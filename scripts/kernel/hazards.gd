@@ -100,6 +100,23 @@ static func at_point(repo: DataRepository, state: GameState, at: Vector2) -> Arr
 	return [] if cell < 0 else at_cell(state, cell)
 
 
+## The box (pack px) outside which no point is in hazard `id`: at_point answers
+## with a cell whose centre is within two of the land grid's buckets of the
+## point (MapEconomy.cell_at).
+static func reach_px(repo: DataRepository, state: GameState, id: String) -> Rect2:
+	var land := MapEconomy.land_grid(repo)
+	var centres: Dictionary = land["centres"]
+	var out := Rect2()
+	var first := true
+	for c in state.hazards[id]["cells"]:
+		if not centres.has(int(c)):
+			continue   # water: cell_at never answers with it
+		var at := Rect2(centres[int(c)], Vector2.ZERO)
+		out = at if first else out.merge(at)
+		first = false
+	return Rect2() if first else out.grow(float(land["bucket"]) * 2.0 + 0.001)
+
+
 ## In the crown's realm every hazard is known; abroad only a public kind.
 static func known(repo: DataRepository, state: GameState, id: String) -> bool:
 	if Intel.dev_all:

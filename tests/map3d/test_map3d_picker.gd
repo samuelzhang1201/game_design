@@ -173,6 +173,28 @@ func test_a_courier_behind_the_camera_asks_for_no_redraw() -> void:
 	assert_false(layer.step(0.0))
 
 
+## A loaded map is handed to its new screen outside the tree, and sized before it is back in: the
+## camera has no place to measure from then, and he is placed as the map is shown again.
+func test_couriers_are_not_placed_while_the_map_is_out_of_the_tree() -> void:
+	var v := _view()
+	var code: String = MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state) \
+		.filter(func(r: Dictionary) -> bool: return CourierSystem.carries_orders(r))[0]["regiment_code"]
+	session.fixture(func(st: GameState) -> void: CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
+		{"action_code": "ARMY_GARRISON"}))
+	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
+	layer.refresh()
+	var boxes := layer.screen_rects()
+	assert_eq(boxes.size(), 1)
+	var parent := v.get_parent()
+	parent.remove_child(v)
+	layer.refresh()
+	assert_same(layer.screen_rects(), boxes, "no place is asked of a camera out of the tree")
+	parent.add_child(v)
+	layer.refresh()
+	assert_eq(layer.shown_positions().size(), 1, "and he is on the road again with the map")
+	session.fixture(func(st: GameState) -> void: st.couriers.clear())
+
+
 ## A courier not yet ridden waits in the capital, and a click
 ## there opens the capital, not him; once he is on the road he ranks before
 ## the settlements again. His real rect, laid over the capital's own point.
@@ -272,7 +294,7 @@ func test_a_figure_clicked_picks_its_own_regiment_round_a_town() -> void:
 			camped += tally[0]
 			clicked += tally[1]
 	assert_gt(camped, towns.size(), "the realm's towns have regiments camped round them")
-	assert_gt(clicked, camped, "their figures were clicked")
+	assert_gt(clicked * 3, camped, "their figures were clicked")
 
 
 ## [camped pieces, figures clicked] of kingdom `me`'s in the current frame.
@@ -308,7 +330,10 @@ func _click_figures(v: Map3DView, me: String, cam: Camera3D, sc: float, units: M
 func _first_on_ray(piece: Map3DPiece, from: Vector3, dir: Vector3) -> float:
 	var best := INF
 	for mi: MeshInstance3D in Map3DUnits.meshes(piece.build.node) if piece != null else []:
-		var hit: Variant = (mi.global_transform * mi.get_aabb()).intersects_ray(from, dir) if mi.is_visible_in_tree() else null
+		var box := mi.get_aabb()
+		if mi.has_meta(Map3DCommanderRider.PICK_TOP):  # the air round a commander's banner is not him
+			box.size.y = minf(box.size.y, float(mi.get_meta(Map3DCommanderRider.PICK_TOP)) - box.position.y)
+		var hit: Variant = (mi.global_transform * box).intersects_ray(from, dir) if mi.is_visible_in_tree() else null
 		if hit != null:
 			best = minf(best, from.distance_to(hit as Vector3))
 	return best

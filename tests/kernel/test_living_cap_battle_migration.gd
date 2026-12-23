@@ -1,66 +1,80 @@
 extends "res://tests/kernel/military_reorganization_fixture.gd"
 
-func before_each() -> void:
-	super.before_each()
-	#1m fixture discs separate retained2m-spaced rows; split-boundary coincidences still require repair.
-	for row: Dictionary in repo.unit_footprints.values():
-		row.radius_m = 1
-		row.pitch_m = 4
+## The rows of a hundred an older save keeps of a unit in battle.
+func _legacy_rows(at: Vector2i) -> Array:
+	return [{"count": 50, "role": "front", "x_m": at.x, "y_m": at.y, "slot": 11},
+		{"count": 1, "role": "reserve", "x_m": at.x, "y_m": at.y + 40, "slot": 12}]
 
-func _legacy_rows(fit: int, at: Vector2i, first_slot := 0) -> Array:
-	var rows: Array = []
-	for count: int in BattleGroups.counts(fit, 50):
-		rows.append({"count": count, "role": "front", "x_m": at.x + rows.size(),
-			"y_m": at.y, "slot": first_slot + rows.size()})
-	return rows
 
-func test_active_battle_keeps_saved_points_and_singular_intent() -> void:
+## A battle of an older save with `unit` alone on the attacking side.
+func _old_battle(unit: String, more := {}) -> Dictionary:
+	var at := Units.at_m(repo, state, original)
+	var battle := {"id": 7, "place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [unit], "def": [], "rounds": 0,
+		"actions": {}, "groups": {unit: _legacy_rows(at)}, "group_facing": {unit: 37}, "group_anchor_m": {unit: [at.x, at.y]}}
+	battle.merge(more, true)
+	return battle
+
+
+func _all_fit() -> void:
 	state.military_cohorts.common.fit = 1000
 	state.military_cohorts.common.wounded = 0
-	var rows: Array = []
-	for i: int in 20:
-		rows.append({"count": 50, "role": "front", "x_m": 100 + i, "y_m": 200, "slot": i})
-	rows.append({"count": 1, "role": "reserve", "x_m": 999, "y_m": 333, "slot": 20})
-	state.battles = [{"id": 7, "place_x_m": Units.at_m(repo,state,original).x,
-		"place_y_m": Units.at_m(repo,state,original).y, "att": [original], "def": [], "groups": {original: rows},
-		"group_facing": {original: 37}, "pending_round": {}, "rounds": 3,
-		"unit_formations": {original: {"current": "line"}}, "reports": [{"unit": original, "loss": 9}]}]
+
+
+func test_a_split_unit_keeps_the_cell_its_children_wait() -> void:
+	_all_fit()
+	state.battles = [_old_battle(original, {"pending_round": {}, "rounds": 3,
+		"unit_formations": {original: {"current": "line"}}, "reports": [{"unit": original, "loss": 9}]})]
 	state.battle_aliases = {"6": 7}
 	state.unit_tasks = {original: {"current_id": "charge", "received": {"charge": {"status": "received", "request": {"task": "charge"}}}}}
 	state.regiments[original].charge = {"phase": "impact", "target": "foe"}
+	state.regiments[original].group_next_slot = 90
 	state.king_state.follow_unit = original
 	var tasks := state.unit_tasks.duplicate(true)
 	assert_eq(_reconcile().status, "complete")
 	var children := _children()
+	assert_eq(children.size(), 2)
 	if children.size() != 2: return
 	var battle: Dictionary = state.battles[0]
 	assert_eq(battle.att, children)
+	assert_eq(battle.brought.att, children)
+	assert_eq(int(battle.rounds), 3)
 	assert_eq(battle.reports, [{"unit": original, "loss": 9}])
 	assert_eq(state.battle_aliases, {"6": 7})
 	assert_eq(state.unit_tasks, tasks)
 	assert_eq(state.king_state.follow_unit, original)
-	assert_false(state.regiments[children[1]].has("charge"))
-	var counts := [0, 0]
-	for i: int in children.size():
-		var code: String = children[i]
-		assert_eq(battle.group_facing[code], 37)
-		for group: Dictionary in battle.groups[code]:
-			counts[i] += int(group.count)
-			assert_true(rows.any(func(saved: Dictionary) -> bool: return saved.slot == group.slot), "Each admitted row retains a surviving source slot")
-	assert_eq(counts, [501, 500])
-	assert_eq(battle.groups[original][-1].slot, battle.groups[children[1]][0].slot, "Both fragments retain the boundary source slot")
-	assert_true(BattleGroups.placement(repo, state, battle).ok, "Public reconciliation admits disjoint physical fragments")
+	for code: String in children:
+		assert_false(state.regiments[code].has("charge"))
+		assert_false(state.regiments[code].has("group_next_slot"))
+	for key: String in BattleCellsMigration.OLD_KEYS:
+		assert_false(battle.has(key), key)
+	assert_eq(BattleLines.cell_of(battle, original), {"line": BattleCells.FRONT, "file": 0})
 	var hash_before := SaveLoad.state_hash(state)
 	assert_eq(_reconcile().status, "complete")
 	assert_eq(SaveLoad.state_hash(state), hash_before)
 
-func test_wounded_only_battle_child_has_no_groups() -> void:
-	state.battles = [{"id": 7, "place_x_m": Units.at_m(repo,state,original).x,
-		"place_y_m": Units.at_m(repo,state,original).y, "att": [original], "def": [], "groups": {original: [{"count": 1, "x_m": 9, "y_m": 8, "role": "front"}]}, "group_facing": {original: 90}}]
+
+func test_a_battle_laid_out_in_cells_keeps_them_when_its_unit_splits() -> void:
+	_all_fit()
+	state.battles = [{"id": 7, "place_x_m": 0, "place_y_m": 0, "town": "", "att": [original], "def": [], "rounds": 2,
+		"actions": {}, "cells_version": 1, "cells": {original: {"line": BattleCells.FRONT, "file": 0}},
+		"brought": {"att": [original], "def": []}, "formed_day": {original: 1}}]
 	assert_eq(_reconcile().status, "complete")
 	var children := _children()
+	assert_eq(children.size(), 2)
 	if children.size() != 2: return
-	assert_eq(state.battles[0].groups[children[1]], [])
+	var battle: Dictionary = state.battles[0]
+	assert_eq(battle.cells, {original: {"line": BattleCells.FRONT, "file": 0}}, "the child waits for a cell")
+	assert_eq(battle.brought.att, children, "both count in what the side brought")
+	assert_eq(BattleTaskSystem.combat_action(repo, state, battle, children[1]).kind, "hold")
+
+
+func test_a_wounded_only_child_takes_no_cell() -> void:
+	state.battles = [_old_battle(original)]
+	assert_eq(_reconcile().status, "complete")
+	var children := _children()
+	assert_eq(children.size(), 2)
+	if children.size() != 2: return
+	assert_true(BattleLines.cell_of(state.battles[0], children[1]).is_empty())
 
 func test_paid_assembling_reservations_partition_without_receipt_or_gear_replay() -> void:
 	state.military_cohorts.common.wounded = 899
@@ -93,19 +107,9 @@ func test_paid_assembling_reservations_partition_without_receipt_or_gear_replay(
 	assert_eq(_reconcile().status, "complete")
 	assert_eq(state.to_dict(), before)
 
-func test_bad_group_fit_total_refuses_entire_candidate() -> void:
-	state.battles = [{"id": 7, "place_x_m": Units.at_m(repo,state,original).x,
-		"place_y_m": Units.at_m(repo,state,original).y, "att": [original], "def": [], "groups": {original: [{"count": 99, "x_m": 9, "y_m": 8}]}}]
-	var before := SaveLoad.state_hash(state)
-	assert_eq(_reconcile().status, "error")
-	assert_eq(SaveLoad.state_hash(state), before)
-
 func test_new_child_without_a_task_holds_under_an_attacking_side() -> void:
-	state.military_cohorts.common.fit = 1000
-	state.military_cohorts.common.wounded = 0
-	state.battles = [{"id": 7, "place_x_m": Units.at_m(repo,state,original).x,
-		"place_y_m": Units.at_m(repo,state,original).y, "att": [original], "def": [], "actions": {"att": {"kind": "attack"}},
-		"groups": {original: _legacy_rows(1001, Vector2i(9, 8))}, "group_facing": {original: 37}}]
+	_all_fit()
+	state.battles = [_old_battle(original, {"actions": {"att": {"kind": "attack"}}})]
 	assert_eq(_reconcile().status, "complete")
 	var children := _children()
 	if children.size() != 2: return
@@ -139,9 +143,7 @@ func test_unrelated_idle_units_migrate_while_a_frozen_round_waits() -> void:
 	source.initial = 1001
 	state.military_cohorts.frozen = source
 	var round_input := {"att": ["frozen"], "roll": 99, "costs": {"frozen": 17}}
-	state.battles = [{"id": 7, "place_x_m": Units.at_m(repo,state,original).x,
-		"place_y_m": Units.at_m(repo,state,original).y, "att": ["frozen"], "def": [], "pending_round": round_input.duplicate(true),
-		"groups": {"frozen": _legacy_rows(1001, Vector2i(123, 456))}, "group_facing": {"frozen": 0}}]
+	state.battles = [_old_battle("frozen", {"pending_round": round_input.duplicate(true)})]
 	assert_eq(_reconcile().status, "deferred")
 	assert_eq(_children().size(), 2)
 	assert_eq(state.battles[0].pending_round, round_input)
@@ -155,31 +157,9 @@ func test_unrelated_idle_units_migrate_while_a_frozen_round_waits() -> void:
 	assert_eq(state.military_migration.living_cap_version, 2)
 	assert_eq(state.battles[0].att, ["frozen", "frozen:living:v2:1"])
 
-func test_migration_seeds_child_anchor_and_preserves_retired_slot_counter() -> void:
-	state.military_cohorts.common.fit = 1000
-	state.military_cohorts.common.wounded = 0
-	var at := Units.at_m(repo, state, original)
-	state.regiments[original].group_next_slot = 90
-	state.battles = [{"id": 7, "place_x_m": Units.at_m(repo,state,original).x,
-		"place_y_m": Units.at_m(repo,state,original).y, "att": [original], "def": [], "groups": {original: _legacy_rows(1001, at, 11)},
-		"group_anchor_m": {original: [at.x, at.y]}, "group_facing": {original: 37}}]
-	assert_eq(_reconcile().status, "complete")
-	var children := _children()
-	if children.size() != 2: return
-	var child: String = children[1]
-	var admitted := Units.at_m(repo, state, child)
-	assert_eq(state.battles[0].get("group_anchor_m", {}).get(child, []), [admitted.x, admitted.y])
-	assert_eq(state.regiments[child].group_next_slot, 90)
-	var before := SaveLoad.state_hash(state)
-	BattleGroups.follow_anchor(repo, state, state.battles[0], child)
-	assert_eq(SaveLoad.state_hash(state), before, "Zero movement after migration must not initialize or translate rows again")
-
 func test_migration_hold_follows_saved_battle_alias_without_a_task() -> void:
-	state.military_cohorts.common.fit = 1000
-	state.military_cohorts.common.wounded = 0
-	state.battles = [{"id": 7, "place_x_m": Units.at_m(repo,state,original).x,
-		"place_y_m": Units.at_m(repo,state,original).y, "att": [original], "def": [], "actions": {"att": {"kind": "attack"}},
-		"groups": {original: _legacy_rows(1001, Vector2i(9, 8))}, "group_facing": {original: 37}}]
+	_all_fit()
+	state.battles = [_old_battle(original, {"actions": {"att": {"kind": "attack"}}})]
 	assert_eq(_reconcile().status, "complete")
 	var children := _children()
 	if children.size() != 2: return
@@ -190,11 +170,8 @@ func test_migration_hold_follows_saved_battle_alias_without_a_task() -> void:
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], children[1]).kind, "hold")
 
 func test_no_task_child_uses_defensive_strength_under_attacking_side() -> void:
-	state.military_cohorts.common.fit = 1000
-	state.military_cohorts.common.wounded = 0
-	state.battles = [{"id": 7, "place_x_m": Units.at_m(repo,state,original).x,
-		"place_y_m": Units.at_m(repo,state,original).y, "att": [original], "def": [], "actions": {"att": {"kind": "attack"}},
-		"groups": {original: _legacy_rows(1001, Vector2i(9, 8))}, "group_facing": {original: 37}}]
+	_all_fit()
+	state.battles = [_old_battle(original, {"actions": {"att": {"kind": "attack"}}})]
 	assert_eq(_reconcile().status, "complete")
 	var children := _children()
 	if children.size() != 2: return
@@ -207,32 +184,3 @@ func test_no_task_child_uses_defensive_strength_under_attacking_side() -> void:
 	assert_eq(strength, defence, "A held child's strength cannot inherit its side's attack flag")
 	assert_eq(BattleRounds.side_power(repo, state, [child], Callable(), true), defence.power)
 	assert_true(BattleTaskSystem.current(state, child).is_empty(), "No synthetic task is needed for defence")
-
-func test_partitioned_rows_survive_refresh_and_json_without_movement() -> void:
-	state.military_cohorts.common.fit = 1000
-	state.military_cohorts.common.wounded = 0
-	var rows: Array = []
-	for i: int in 20:
-		rows.append({"count": 50, "role": "front", "x_m": 100 + i, "y_m": 200, "slot": i})
-	rows.append({"count": 1, "role": "reserve", "x_m": 999, "y_m": 333, "slot": 20})
-	state.battles = [{"id": 7, "place_x_m": Units.at_m(repo,state,original).x,
-		"place_y_m": Units.at_m(repo,state,original).y, "att": [original], "def": [], "groups": {original: rows}, "group_facing": {original: 37}}]
-	assert_eq(_reconcile().status, "complete")
-	var before: Dictionary = state.battles[0].groups.duplicate(true)
-	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	BattleGroups.refresh(repo, state, state.battles[0])
-	assert_eq(state.battles[0].groups, before, "A refresh cannot relocate the boundary group's people")
-	BattleGroups.refresh(repo, state, state.battles[0])
-	assert_eq(state.battles[0].groups, before, "Repeated refresh preserves partial rows and retired slots")
-	var child: String = _children()[0]
-	assert_false(MilitaryRoster.transfer_units(repo, state, "boundary-wound",
-		[{"unit_code": child, "from": "fit", "to": "wounded", "count": 1}], "Boundary continuity wound").has("error"))
-	BattleGroups.refresh(repo, state, state.battles[0])
-	var survivors: Array = before[child].slice(0, 5)
-	assert_eq(state.battles[0].groups[child], survivors, "Only the one-person tail retires")
-	assert_false(MilitaryRoster.transfer_units(repo, state, "boundary-recover",
-		[{"unit_code": child, "from": "wounded", "to": "fit", "count": 1}], "Boundary continuity recovery").has("error"))
-	BattleGroups.refresh(repo, state, state.battles[0])
-	assert_eq(state.battles[0].groups[child].slice(0, 5), survivors)
-	assert_eq(state.battles[0].groups[child][-1].count, 1)
-	assert_eq(state.battles[0].groups[child][-1].slot, 21, "Recovery cannot reuse retired slot10")

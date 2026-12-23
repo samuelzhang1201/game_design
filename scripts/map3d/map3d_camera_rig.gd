@@ -2,7 +2,8 @@
 class_name Map3DCameraRig
 extends Node3D
 ## The 3D map's camera: a target on the ground, a
-## distance, a yaw, and a tilt that follows the distance (Map3DGeometry). The
+## distance, a yaw, and a tilt that follows the distance (Map3DGeometry). Its
+## height follows the wide ground (Map3DWideGround), not each hill under it. The
 ## pose lives in Map3DCameraView — every part reads it there — and each move
 ## ends in cam.camera_moved. A press on the compass eases the view back to
 ## north over map3d_compass_reset_s.
@@ -16,6 +17,7 @@ var ctx: Map3DContext
 ## The camera this part reads (Map3DCameraView), given at bind.
 var cam: Map3DCameraView
 var _camera: Camera3D
+var __ground: Map3DWideGround
 var _north_t := -1.0
 var _north_from := 0.0
 
@@ -53,6 +55,7 @@ func preview_build(p_ctx: Map3DContext) -> void:
 	if p_ctx.meta.is_empty():
 		return
 	ctx = p_ctx
+	__ground = Map3DWideGround.new(ctx)
 	cam = p_ctx.cam
 	var preview_cam := Camera3D.new()
 	preview_cam.name = "PreviewCamera"
@@ -82,6 +85,7 @@ func _ensure_camera() -> void:
 func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView) -> void:
 	_ensure_camera()
 	ctx = p_ctx
+	__ground = Map3DWideGround.new(ctx)
 	cam = p_cam
 	_camera.fov = ctx.repo.bal("map3d_fov_deg")
 	_camera.near = ctx.repo.bal("map3d_near_m")
@@ -122,15 +126,19 @@ func place(target_xz: Vector2, distance_m: float, yaw_deg: float) -> void:
 	apply()
 
 
-## The camera at the pose Map3DCameraView holds.
+## The camera at the pose Map3DCameraView holds: as high over the wide ground as its
+## distance and tilt make it, or higher where the land behind the target would swallow it.
 func apply() -> void:
 	var r := ctx.repo
 	var pitch := Map3DGeometry.pitch_for(cam.distance, r.bal("map3d_zoom_min_m"),
 		r.bal("map3d_zoom_max_m"), r.bal("map3d_pitch_near_deg"), r.bal("map3d_pitch_far_deg"))
-	var ground := Vector3(cam.target.x, ctx.height_at(cam.target), cam.target.y)
-	pitch = Map3DGeometry.clear_pitch(ground, cam.distance, cam.yaw, pitch, ctx.height_at,
-		r.bal("map3d_camera_clear_m"), r.bal("map3d_camera_clear_step_deg"), int(r.bal("map3d_camera_clear_samples")))
-	_camera.transform = Map3DGeometry.pose(ground, cam.distance, cam.yaw, pitch)
+	var back := Map3DGeometry.pose(Vector3.ZERO, cam.distance, cam.yaw, pitch).origin
+	var under := cam.target + Vector2(back.x, back.z)
+	var height := Map3DGeometry.smooth_max(
+		__ground.mean(cam.target, cam.distance * r.bal("map3d_camera_ground_share")) + back.y,
+		__ground.top(under) + r.bal("map3d_camera_clear_m"), cam.distance * r.bal("map3d_camera_clear_band_share"))
+	height = maxf(height, ctx.height_at(under) + _camera.near)
+	_camera.transform = Map3DGeometry.pose(Vector3(cam.target.x, height - back.y, cam.target.y), cam.distance, cam.yaw, pitch)
 	if hold_moved:
 		_moved_held = true
 	else:

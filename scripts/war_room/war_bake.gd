@@ -4,8 +4,8 @@ extends RefCounted
 ## Terrain3D was built from, read here directly so the room needs no 3D map
 ## loaded and runs headless): bake/height_war.r16 — half floats over the pack's
 ## own `vertex_m` vertices, the file the repository carries (the padded float32
-## bake/height.r32 is 128 MB, past a git host's limit; it is read instead when
-## only it is there) — of which only the rows a sheet needs are read, and
+## bake/height.r32 is more than twice its size and git-ignored; it is read instead
+## when only it is there) — of which only the rows a sheet needs are read, and
 ## bake/woods.png — R the canopy's share, G the conifers', one texel per two
 ## vertices from the pack's corner. Reads only. Null when the bake is not built
 ## (a fresh clone).
@@ -125,35 +125,54 @@ func heights(rect: Rect2, nx: int, nz: int) -> PackedFloat32Array:
 		for c in n:
 			block[r * cols + c] = raw.decode_half(c * 2) if _bytes == 2 else raw.decode_float(c * 4)
 	f.close()
+	# a vertex's column depends on i alone and its row on j alone (Vector2's
+	# arithmetic is per component): each is worked out once, not per vertex
+	var col_i0 := PackedInt32Array()
+	col_i0.resize(nx)
+	var col_i1 := PackedInt32Array()
+	col_i1.resize(nx)
+	var col_fu := PackedFloat64Array()
+	col_fu.resize(nx)
+	for i in nx:
+		var v := _vertex(rect.position + rect.size * Vector2(float(i) / float(maxi(nx - 1, 1)), 0.0))
+		var u := clampf(v.x - float(lo_x), 0.0, float(cols - 1))
+		col_i0[i] = mini(int(u), maxi(cols - 2, 0))
+		col_i1[i] = mini(col_i0[i] + 1, cols - 1)
+		col_fu[i] = u - float(col_i0[i])
 	for j in nz:
+		var v := _vertex(rect.position + rect.size * Vector2(0.0, float(j) / float(maxi(nz - 1, 1))))
+		var w := clampf(v.y - float(lo_z), 0.0, float(rows - 1))
+		var j0 := mini(int(w), maxi(rows - 2, 0))
+		var j1 := mini(j0 + 1, rows - 1)
+		var fv := w - float(j0)
+		var row0 := j0 * cols
+		var row1 := j1 * cols
+		var o := j * nx
 		for i in nx:
-			var px := rect.position + rect.size * Vector2(float(i) / float(maxi(nx - 1, 1)), float(j) / float(maxi(nz - 1, 1)))
-			var v := _vertex(px)
-			var u := clampf(v.x - float(lo_x), 0.0, float(cols - 1))
-			var w := clampf(v.y - float(lo_z), 0.0, float(rows - 1))
-			var i0 := mini(int(u), maxi(cols - 2, 0))
-			var j0 := mini(int(w), maxi(rows - 2, 0))
-			var i1 := mini(i0 + 1, cols - 1)
-			var j1 := mini(j0 + 1, rows - 1)
-			var fu := u - float(i0)
-			var fv := w - float(j0)
-			var top := lerpf(block[j0 * cols + i0], block[j0 * cols + i1], fu)
-			var bot := lerpf(block[j1 * cols + i0], block[j1 * cols + i1], fu)
-			out[j * nx + i] = lerpf(top, bot, fv) - _sea_y
+			var i0 := col_i0[i]
+			var i1 := col_i1[i]
+			var fu := col_fu[i]
+			var top := lerpf(block[row0 + i0], block[row0 + i1], fu)
+			var bot := lerpf(block[row1 + i0], block[row1 + i1], fu)
+			out[o + i] = lerpf(top, bot, fv) - _sea_y
 	return out
+
+
+## Reads the woods' bitmap, once (~20 ms: WarRelief's worker reads it for the
+## first sheet's ink, ahead of the main thread asking).
+func read_woods() -> void:
+	var path := _dir + "/woods.png"
+	if _woods == null and FileAccess.file_exists(path):
+		_woods = Image.load_from_file(path)  # res://: exported, the res:// tree is the pack
 
 
 ## The woods over a pack rect, every `step_px` pack px where a canopy is:
 ## {at (pack px), cover, conifer}.
 func woods(rect: Rect2, step_px: float) -> Array:
 	var out: Array = []
+	read_woods()
 	if _woods == null:
-		var path := _dir + "/woods.png"
-		if not FileAccess.file_exists(path):
-			return out
-		_woods = Image.load_from_file(path)  # res://: exported, the res:// tree is the pack
-		if _woods == null:
-			return out
+		return out
 	var k := _m_per_px / (_vm * 2.0)   # woods texels per pack px
 	var y := rect.position.y
 	while y < rect.end.y:

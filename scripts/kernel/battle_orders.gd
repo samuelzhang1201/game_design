@@ -16,6 +16,15 @@ static func available_gold(state: GameState) -> int:
 static func kind(battle: Dictionary, side: String) -> String:
 	return String(battle.get("actions", {}).get(side, {}).get("kind", "hold"))
 
+## How a unit is being fought this day (its combat context's kind): the words battle.phase.<kind>.
+const PHASES := ["melee", "shock", "ranged", "pursuit", "withdrawal"]
+
+## What a side or a unit does, by its label: a battle order's, a unit task's, or how it is being fought.
+static func word(repo: DataRepository, action: String) -> Variant:
+	if action in PHASES:
+		return Msg.make("battle.phase." + action)
+	return DataRepository.label_of_code(repo.battle_orders if repo.battle_orders.has(action) else repo.battle_behaviors, action)
+
 static func refusal(repo: DataRepository, state: GameState, order: Dictionary) -> Dictionary:
 	var battle := BattleSystem.battle_by_id(state, int(order.get("battle_id", -1)))
 	var side := String(order.get("side", ""))
@@ -25,7 +34,7 @@ static func refusal(repo: DataRepository, state: GameState, order: Dictionary) -
 	if battle.is_empty() or not side in BattleSystem.SIDES:
 		return Msg.make("order.refused.warrant_no_battle")
 	if not repo.battle_orders.has(action):
-		return Msg.make("order.refused.warrant_unknown_kind", {"kind": action})
+		return Msg.make("order.refused.warrant_unknown_kind", {"kind": word(repo, action)})
 	var code := String(order.get("params", {}).get("regiment", ""))
 	if code == "" or not code in battle.get(side, []) or Units.record_or_start(repo, state, code).is_empty():
 		return Msg.make("order.refused.warrant_army_left")
@@ -159,15 +168,16 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 			battle["actions"] = {}
 		if action in ["hold", "attack"]:
 			for code: String in battle[side]:
-				BattleRetreat.stop_withdrawal(state, code)
+				if not battle.get("broken", {}).has(code):   # no order turns back a unit that broke
+					BattleRetreat.stop_withdrawal(state, code)
 		if action == "attack":
 			for code: String in battle[side]:
 				battle.get("reserves", {}).erase(code)
 		battle["actions"][side] = {"kind": action, "order_id": id, "day": state.absolute_day(),
-			"reason": Msg.make("army.warrant.orders", {"action": action})}
+			"reason": Msg.make("army.warrant.orders", {"action": word(repo, action)})}
 	record["reserved_gold"] = 0
 	record["status"] = "delivered"
-	record["reason"] = Msg.make("army.warrant.executed", {"action": action})
+	record["reason"] = Msg.make("army.warrant.executed", {"action": word(repo, action)})
 	record["result"] = result
 	return record.duplicate(true)
 
@@ -200,7 +210,9 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 	var commander := UnitRoster.commander_of(state, captor)
 	var codes: Array = battle[side].duplicate()
 	for code: String in codes:
-		for cohort_id: String in UnitRoster.cohort_ids_of(state, code):
+		var fielded: Array = UnitRoster.cohort_ids_of(state, code).filter(func(id: String) -> bool:
+			return (state.military_cohorts[id] as MilitaryCohort).stage == "active")   # recruits still muster in their town
+		for cohort_id: String in fielded:
 			var cohort: MilitaryCohort = state.military_cohorts[cohort_id]
 			var person := cohort.person_id
 			var character: Character = state.characters.get(person) as Character
@@ -212,7 +224,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 					changes.append({"cohort_id": cohort_id, "from": from, "to": "captured_current", "count": count})
 		var reg := Units.row(repo, code, state)
 		evidence.append({"unit_code": code, "equipment": _equipment(repo, reg),
-			"cohort_ids": UnitRoster.cohort_ids_of(state, code).duplicate(),
+			"cohort_ids": fielded,
 			"commander_id": UnitRoster.commander_of(state, code),
 			"equipment_sources": reg.get("source_parts", []).duplicate(true)})
 	if changes.is_empty():

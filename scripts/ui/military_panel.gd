@@ -48,14 +48,14 @@ static func create() -> MilitaryPanel:
 func _ready() -> void:
 	%Prisoners.pressed.connect(func() -> void: prisoners_requested.emit())
 	%BattleReports.pressed.connect(func() -> void: battle_reports_requested.emit())
-	$Recruit.pressed.connect(func() -> void: recruitment_requested.emit())
+	$Scroll/Body/Recruit.pressed.connect(func() -> void: recruitment_requested.emit())
 	_title = $Head/Title
 	($Head/Close as Button).pressed.connect(func() -> void: closed.emit())
-	_summary = $Summary
-	_arms = $Arms
-	_regiments = $Regiments
-	_neighbours = $Neighbours
-	_officers = $Officers
+	_summary = $Scroll/Body/Summary
+	_arms = $Scroll/Body/Arms
+	_regiments = $Scroll/Body/Regiments
+	_neighbours = $Scroll/Body/Neighbours
+	_officers = $Scroll/Body/Officers
 	# It refreshes live while it is up, so a battle or a muster shows in
 	# the column as it happens.
 	session.on(&"revision", func() -> void:

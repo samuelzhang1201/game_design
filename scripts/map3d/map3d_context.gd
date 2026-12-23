@@ -29,6 +29,8 @@ var _marked: Array = []
 var _burg_ground: Dictionary = {}
 var _pack_ground: Dictionary = {}
 var _houses: Dictionary = {}
+## What a camp and a town's fire keep off in this world.
+var clear_ground := Map3DCampGround.Seeker.new()
 var _houses_loaded := false
 
 
@@ -139,5 +141,3 @@ func houses() -> Dictionary:
 		_houses_loaded = true
 		_houses = Map3DAssetCache.houses(repo.map3d_dir() + "/bake/houses.csv", world)
 	return _houses
-
-

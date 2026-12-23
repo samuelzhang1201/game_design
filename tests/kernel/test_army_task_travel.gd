@@ -138,6 +138,22 @@ func test_arrival_waits_for_search_without_claiming_completion() -> void:
 	assert_false(s.army_tasks[id].has("completed_day"))
 	assert_true(s.army_tasks[id].get("coverage", {}).is_empty())
 
+## A regiment can wait at its circle for years: the history says so once.
+func test_a_day_that_says_nothing_new_adds_no_history() -> void:
+	_receive()
+	s.regiments[code]["x_m"] = center.x
+	s.regiments[code]["y_m"] = center.y
+	ArmyTasks.step_day(repo, s)
+	var history: Array = s.army_tasks[id]["history"]
+	assert_eq(history.back()["status"], "awaiting_search")
+	assert_eq(int(history.back()["day"]), s.absolute_day(), "the day it began to wait")
+	var lines := history.size()
+	for d in 5:
+		s.day += 1
+		ArmyTasks.step_day(repo, s)
+	assert_eq(history.size(), lines)
+	assert_eq(int(_unit()["travel_day"]), s.absolute_day(), "the day still counts as done")
+
 func test_battle_gates_travel_and_recall_stops_its_departure() -> void:
 	_receive()
 	s.battles.append({"id": 1, "att": [code], "def": ["foe"]})

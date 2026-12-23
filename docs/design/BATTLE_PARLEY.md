@@ -50,7 +50,7 @@ The stand-off should be the tense, ceremonious moment before a medieval battle, 
 
 **Who decides.** As for battlefield events: the king if he is present, else the side's battle commander, by his traits, with no stop. A commander without the king may make or answer a challenge. He may not spend crown gold or give up the field, so the talk ends in nothing, and there is no rite. His choice and its result reach the king in the battle's report. The enemy's side is always decided by its battle commander.
 
-**Present, for the parley**, means within `king_command_radius_m` of any of the crown's units in this battle. `KingSystem.present` measures from the battle's place, and at the stand-off each line stands about 3.4 km from it, so a king riding with his army would never count. The other readers of `present` (battlefield events, orders, morale support, safe departure) are not changed here.
+**Present** means within `king_command_radius_m` of the battle's place or of any of the crown's units in it (`KingSystem.present`), here as for battlefield events, orders, morale support and safe departure: the lines stand 3 km off the place at the stand-off and 1.5 km off it once they have closed, so a king riding with his army counts.
 
 **Whom terms bind.** The terms bind every enemy host with a unit in the battle, and the crown's units in it. Where hosts of different roles share the field, the strictest sets what may be offered: main, then reserve, then raider.
 

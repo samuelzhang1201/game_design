@@ -288,7 +288,10 @@ static func recruit(repo: DataRepository, state: GameState, request: Dictionary)
 	var enlisted := MilitaryRoster.mobilize(repo, candidate, "recruit:" + id, rows, Msg.make("army.personnel.assembly_enlisted", {"town": String(req["assembly_town"])}))
 	if enlisted.has("error"):
 		return enlisted
-	var paid := WorldLedger.apply(repo, candidate, "metrics.treasury", -int(offer["gold"]), Msg.make("world.reason.recruitment_paid", {"regiment": code}), "recruit:" + id)
+	# a new unit has no name before it is mustered: the town stands for it
+	var why := Msg.make("world.reason.recruitment_paid", {"regiment": code}) if req["mode"] != "new" \
+		else Msg.make("world.reason.recruitment_paid_new", {"town": String(req["assembly_town"])})
+	var paid := WorldLedger.apply(repo, candidate, "metrics.treasury", -int(offer["gold"]), why, "recruit:" + id)
 	if paid.has("error") or int(paid["delta"]) != -int(offer["gold"]):
 		return {"error": Msg.make("order.refused.recruit_treasury_failed")}
 	var result := {"status": "assembling", "request_id": id, "unit_code": code, "gold": int(offer["gold"]),
@@ -308,29 +311,30 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 		var original: Dictionary = state.recruitment_projects[id]
 		if original["status"] == "complete" or int(original["last_processed_day"]) >= state.absolute_day():
 			continue
-		var tx := StateTx.begin(state)
-		var candidate := tx.work
-		var project: Dictionary = candidate.recruitment_projects[id]
-		project["last_processed_day"] = state.absolute_day()
-		var refusal: Variant = _progress_refusal(repo, candidate, project)
+		var project := original
+		var refusal: Variant = _progress_refusal(repo, state, project)
 		if Msg.is_ok(refusal):
-			project["worked_days"] = int(project["worked_days"]) + 1
-			if int(project["worked_days"]) >= int(project["build_days"]):
-				refusal = _complete(repo, candidate, id)
-				if not Msg.is_ok(refusal):
-					# Failed completion must not publish partial units or activation.
+			if int(project["worked_days"]) + 1 < int(project["build_days"]):
+				project["worked_days"] = int(project["worked_days"]) + 1
+			else:
+				# Only the last day changes more than the project itself: a
+				# completion that fails must not publish partial units or activation.
+				var tx := StateTx.begin(state)
+				var done: Dictionary = tx.work.recruitment_projects[id]
+				done["worked_days"] = int(done["worked_days"]) + 1
+				refusal = _complete(repo, tx.work, id)
+				if Msg.is_ok(refusal):
+					_commit(tx)
+					project = done
+				else:
 					tx.rollback()
-					tx = StateTx.begin(state)
-					candidate = tx.work
-					project = candidate.recruitment_projects[id]
-					project["last_processed_day"] = state.absolute_day()
+		project["last_processed_day"] = state.absolute_day()
 		if not Msg.is_ok(refusal):
 			project["status"] = "paused"
 			project["pause_reason"] = refusal
 		elif project["status"] != "complete":
 			project["status"] = "assembling"
 			project["pause_reason"] = ""
-		_commit(tx)
 		events.append({"kind": "recruitment", "request_id": id, "status": project["status"],
 			"reason": project.get("completion_reason", project["pause_reason"]),
 			"composition": project.get("completion_composition", {}).duplicate(true)})
@@ -359,6 +363,8 @@ static func _progress_refusal(repo: DataRepository, state: GameState, project: D
 					or ArmySystem.realm_of(repo, code, state) != realm:
 				return Msg.make("order.refused.recruit_unit_gone")
 			var entry: Dictionary = state.regiments[code]
+			if bool(entry.get("captured", false)):
+				return Msg.make("order.refused.regiment_surrendered")
 			if entry.get("order", "") == ArmySystem.ORDER_MARCH:
 				return Msg.make("order.refused.recruit_unit_absent")
 			if ArmyRoute.is_naval(repo, state, code):

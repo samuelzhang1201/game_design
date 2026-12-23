@@ -688,3 +688,73 @@ func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
 	panel.select_supply("")
 	_map.route_bent.emit(PackedVector2Array())   # a re-open keeps the player's own choice
 	assert_eq(_menu.supply_choice(), "", "the player's none is kept")
+
+
+## The Commit's hint names what the treasury then loses: the march, its courier, and the supply
+## point and the load when the panel changes them.
+func test_the_commit_names_all_the_gold_the_march_takes() -> void:
+	var code := _marcher()
+	var to := _land_near(ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state)))
+	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
+	_menu.hide()
+	_menu.id_pressed.emit(0)
+	_map.ground_clicked.emit(to, Vector2(-1, -1))
+	var panel := _menu.shown_confirm()
+	assert_ne(_menu.supply_choice(), "", "a town is pressed to begin with")
+	var with_town := panel.confirm_button().tooltip_text
+	panel.select_supply("")
+	assert_ne(panel.confirm_button().tooltip_text, with_town, "no supply point: one order less to pay")
+	var other: Array = panel.shown_rows().filter(func(r: Dictionary) -> bool: return not bool(r["pressed"]))
+	panel.pick(int(other[0]["days"]))
+	assert_eq(panel.confirm_button().tooltip_text, with_town, "another load: one order more")
+	var before := int(session.kernel.state.metrics["treasury"])
+	_commit()
+	assert_string_contains(with_town, "%d gold" % (before - int(session.kernel.state.metrics["treasury"])))
+
+
+## A destination clicked on ground the kernel refuses: the confirm says why where it would be pressed.
+func test_a_march_no_unit_could_make_is_not_offered() -> void:
+	var fleet := _fleet()
+	var reg := Units.row(session.kernel.data, fleet, session.kernel.state)
+	var inland: Vector2 = ArmyRoute.position_of(session.kernel.data, session.kernel.state,
+		Units.row(session.kernel.data, _marcher(), session.kernel.state))
+	assert_eq(String(reg["is_naval"]), "1")
+	_map.army_menu_requested.emit(fleet, Vector2(10.0, 10.0))
+	assert_false(_menu.is_item_disabled(0), "the ground is not chosen yet: " + _menu.get_item_tooltip(0))
+	_menu.hide()
+	_menu.id_pressed.emit(0)
+	_map.ground_clicked.emit(inland, Vector2(-1, -1))
+	var confirm := _menu.shown_confirm().confirm_button()
+	assert_true(confirm.disabled)
+	assert_eq(confirm.tooltip_text, Words.text(session.kernel.data, session.kernel.state,
+		Msg.make("order.refused.fleet_inland", {"regiment": fleet})))
+
+
+## On the campaign map the confirm keeps off the open left column: with the route over the middle of
+## the map it goes to the free side.
+func test_the_confirm_keeps_off_the_open_column() -> void:
+	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
+	add_child_autofree(r)
+	await wait_process_frames(2)
+	r._switch_to(GameShell.State.COURT)
+	var court := r.current_screen as CourtScreen
+	court.enter_court(null)
+	court.set_military_view(true)
+	await wait_seconds(1.0)   # the column slides in
+	var orders := court.find_child("ArmyOrders", true, false) as ArmyOrderMenu
+	var column := court.left_column().get_global_rect()
+	assert_gte(column.position.x, 0.0, "the column is out")
+	var map := court.map_panel().get_global_rect()
+	var p := orders.confirm_panel()
+	p.show()
+	var box := p.get_combined_minimum_size()
+	var from := map.position.x + box.x + 60.0
+	var route := Rect2(from, map.position.y, map.end.x - box.x - 60.0 - from, map.size.y)
+	var blocked: Array[Rect2] = []
+	if orders.blocked_rects.is_valid():
+		blocked.assign(orders.blocked_rects.call())
+	p.place_near(route.get_center(), route, map, blocked)
+	var at := Rect2(p.global_position, box)
+	assert_gt(route.size.x, 0.0, "both sides of the route have room")
+	assert_false(at.intersects(column), "%s over the column %s" % [at, column])
+	assert_false(at.intersects(route), "%s over the route %s" % [at, route])

@@ -4,7 +4,8 @@ extends RefCounted
 ## replaces its battle groups stands (or marches) at once, and each of its figures starts where a
 ## man of the battle stood and walks to his own place in it. He moves only the way he faces
 ## (he wheels as he goes, so he never slides), faster than his piece marches, so a unit that
-## leaves the field gathers on the road. His player is held from the piece's (meta `duel`,
+## leaves the field gathers on the road. A piece of a single figure starts from the man nearest the
+## middle, and every figure grows from the size he fought at to his piece's. His player is held from the piece's (meta `duel`,
 ## Map3DAnimator.act) until he is in his place. A unit drawn no more when its battle ends (beaten
 ## and gone out of sight) has no block to walk to: its men turn their backs on the foe, walk away
 ## and fade (`leave`); one with no man left falls. View-only; real seconds, no RNG.
@@ -36,6 +37,17 @@ static func begin(piece: Map3DPiece, starts: Array[Map3DPiece.Stand]) -> void:
 		return
 	piece.rally = Map3DPiece.Rally.new()
 	piece.rally.starts = starts
+	if piece.build.figs.size() == 1:
+		var middle := Vector2.ZERO
+		for start in starts:
+			middle += start.xz / starts.size()
+		var nearest := starts[0]
+		for start in starts:
+			if start.xz.distance_to(middle) < nearest.xz.distance_to(middle):
+				nearest = start
+		piece.rally.starts = [nearest]
+	for fig: Node3D in piece.build.figs:
+		piece.rally.sizes.append(fig.scale)
 	for anim: AnimationPlayer in piece.build.anims:
 		Map3DClipChain.stop(anim)
 		anim.set_meta("duel", true)
@@ -63,6 +75,7 @@ static func lay(repo: DataRepository, piece: Map3DPiece, height_at: Callable) ->
 			continue
 		fig.position = node.transform.affine_inverse() * Vector3(man.xz.x, node.position.y, man.xz.y)
 		fig.rotation.y = man.yaw - seat_yaw
+		fig.scale = rally.sizes[i] * lerpf(1.0 / repo.bal("map3d_piece_size"), 1.0, rally.grown)
 	Map3DUnitRig.plant(repo, height_at, piece)
 
 
@@ -78,6 +91,7 @@ static func step(repo: DataRepository, piece: Map3DPiece, code: String, delta: f
 	var marched := centre.distance_to(rally.centre if rally.has_centre else centre) / delta
 	rally.centre = centre
 	rally.has_centre = true
+	rally.grown = minf(1.0, rally.grown + delta / repo.bal("map3d_rally_grow_s"))
 	var pace := maxf(own * repo.bal("map3d_rally_pace"), marched * repo.bal("map3d_rally_catch"))
 	var turn := deg_to_rad(repo.bal("map3d_rally_turn_deg_per_s")) * delta
 	for i in rally.men.size():
@@ -88,9 +102,10 @@ static func step(repo: DataRepository, piece: Map3DPiece, code: String, delta: f
 		var there := walk(man, to, float(piece.seat.key[1]), pace * delta, turn)
 		var anim: AnimationPlayer = piece.build.anims[i]
 		var fig: Node3D = piece.build.figs[i]
-		if there:
+		if there and rally.grown >= 1.0:
 			rally.men[i] = null
 			fig.rotation.y = 0.0
+			fig.scale = rally.sizes[i]
 			fig.position = piece.build.slots[i] + _trail(piece, i)
 			Map3DDuelPace.hand_back(anim, piece, "%s:%d" % [code, i],
 				{"chain_lo": repo.bal("map3d_unit_chain_rest_min_s"), "chain_hi": repo.bal("map3d_unit_chain_rest_max_s"),

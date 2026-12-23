@@ -10,21 +10,24 @@ const SIDES := {"n": "↑", "s": "↓", "e": "→", "w": "←"}
 
 ## The wall map on the north wall:
 ## its quad's size is the scene's (the rods hold it); the picture is the pack's
-## continent on parchment, `war_wall_map_px` across.
-static func build_wall_map(node: MeshInstance3D, repo: DataRepository) -> void:
+## continent on parchment, `war_wall_map_px` across, painted by `pictures` from
+## the pack's `relief` bitmap (WarRoomTable.relief_of).
+static func build_wall_map(node: MeshInstance3D, repo: DataRepository, relief: Image, pictures: WarPictures) -> void:
 	var quad := node.mesh as QuadMesh
 	if quad == null:
 		return
 	var mat := node.material_override.duplicate() as StandardMaterial3D
-	mat.albedo_texture = ImageTexture.create_from_image(WarIndexChart.wall_image(repo, int(repo.bal("war_wall_map_px")),
-			quad.size.x / maxf(quad.size.y, 0.001)))
+	var px := int(repo.bal("war_wall_map_px"))
+	var aspect := quad.size.x / maxf(quad.size.y, 0.001)
+	pictures.paint(mat, repo, [&"wall", px, aspect],
+		func() -> Image: return WarIndexChart.wall_image(repo, relief, px, aspect))
 	node.material_override = mat
 
 
-## Dress the chart quad: its size from the map's ratio, the picture, and the
+## Dress the chart quad: its size from the map's ratio, the picture (painted by `pictures`), and the
 ## graticule's column letters along its NEAR (south) edge, the margin nearest the officer, and row
 ## numbers down its west edge.
-static func build_chart(chart: MeshInstance3D, repo: DataRepository, font: Font) -> void:
+static func build_chart(chart: MeshInstance3D, repo: DataRepository, font: Font, relief: Image, pictures: WarPictures) -> void:
 	var w := float(repo.map_info.get("width", "1"))
 	var h := float(repo.map_info.get("height", "1"))
 	var size := Vector2(repo.bal("war_chart_w_m"), repo.bal("war_chart_w_m") * h / w)   # the MAP's size on the chart
@@ -41,8 +44,11 @@ static func build_chart(chart: MeshInstance3D, repo: DataRepository, font: Font)
 	chart.rotation_degrees = Vector3(-(90.0 - repo.bal("war_chart_tilt_deg")), 0.0, 0.0)
 	chart.set_meta("foot_y_m", repo.bal("war_chart_y_m"))   # the oak the tray's markers stand on
 	var mat := chart.material_override.duplicate() as StandardMaterial3D
-	mat.albedo_texture = ImageTexture.create_from_image(WarIndexChart.image_with_margin(repo, int(repo.bal("war_chart_px")),
-			int(round(pad / size.x * repo.bal("war_chart_px")))))
+	var px := int(repo.bal("war_chart_px"))
+	var margin_px := int(round(pad / size.x * px))
+	var ruling := WarIndexChart.ruling_of(repo)
+	pictures.paint(mat, repo, [&"chart", px, margin_px],
+		func() -> Image: return WarIndexChart.image_with_margin(repo, relief, ruling, px, margin_px))
 	chart.material_override = mat
 	for n in chart.get_children():
 		chart.remove_child(n)

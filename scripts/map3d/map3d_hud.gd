@@ -118,11 +118,24 @@ func bind(p_ctx: Map3DContext, p_src: Map3DHudSources) -> void:
 			(c as Map3DHudPiece).bind(ctx, src)
 	if _needle != null:
 		_needle.hud = self
-	var tab := get_node_or_null("LegendTab") as Button
-	if tab != null: tab.text = Words.say(ctx.repo, src.game.state(), "ui.map.legend")
+	reword()
 	if not cam.camera_moved.is_connected(refresh):
 		cam.camera_moved.connect(refresh)
 	refresh()
+
+
+## A language change words this again: Godot tells every node in the tree.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and ctx != null:
+		reword()
+		refresh()
+
+
+## The legend and its tab in the current language; the pieces word themselves as they draw.
+func reword() -> void:
+	var tab := get_node_or_null("LegendTab") as Button
+	if tab != null: tab.text = Words.say(ctx.repo, src.game.state(), "ui.map.legend")
+	if __legend() != null: __legend().queue_redraw()
 
 
 ## Redraw every piece, the wheel and the needle (queue_redraw itself cannot
@@ -178,8 +191,12 @@ func badges() -> Map3DHudBadges: return get_node_or_null("Badges") as Map3DHudBa
 func armies() -> Map3DHudArmies: return get_node_or_null("Armies") as Map3DHudArmies
 
 
+func __legend() -> Map3DMilitaryLegend:
+	return get_node_or_null("LegendScroll/MilitaryLegend") as Map3DMilitaryLegend
+
+
 func apply_military_mode(symbols: bool, military: bool, immediate: bool) -> void:
-	var legend := get_node_or_null("LegendScroll/MilitaryLegend") as Map3DMilitaryLegend
+	var legend := __legend()
 	if legend != null:
 		var shown := symbols and military and legend.symbols != null
 		if immediate or legend.visible != shown: legend.apply_mode(symbols, military)

@@ -85,3 +85,12 @@ func test_a_right_click_while_aiming_withdraws_the_aim_not_a_spy() -> void:
 	assert_false(map.aim.aiming)
 	map.ground_menu_requested.emit(_land(), Vector2(20, 20))
 	assert_true(spies.visible, "with no aim, the ground offers a spy again")
+
+
+func test_the_row_names_all_the_gold_the_spy_takes() -> void:
+	var before := int(session.kernel.state.metrics["treasury"])
+	_map.ground_menu_requested.emit(_land(), Vector2(20, 20))
+	var said := _menu.get_item_text(0)
+	_menu.hide()
+	_menu.id_pressed.emit(SpyOrderMenu.SEND)
+	assert_string_contains(said, "%d gold" % (before - int(session.kernel.state.metrics["treasury"])))

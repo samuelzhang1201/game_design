@@ -260,3 +260,59 @@ func _sea_within(at: Vector2, reach_m: float) -> bool:
 				return true
 			d += 50.0
 	return false
+
+
+## A building's drawn rectangle in world XZ, `grow` metres wider on every side.
+func _corners(r: Dictionary, grow: float) -> PackedVector2Array:
+	var row: Dictionary = session.kernel.data.map3d_houses[String(r["type"])]
+	var w := float(row["width_m"])
+	var d := float(row["depth_m"])
+	var stretch := String(r.get("stretch", ""))
+	return Map3DHouseApron.corners({"at": Vector2(float(r["x_m"]), float(r["z_m"])), "scale": float(r["scale"]),
+		"stretch": 1.0 if stretch.is_empty() else float(stretch), "yaw_deg": float(r["yaw_deg"])},
+		AABB(Vector3(-w * 0.5, 0, -d * 0.5), Vector3(w, 1, d)), grow)
+
+
+## The houses give way to a road: it runs through the town as its main street, at the width it is
+## drawn, and a river runs past every building.
+func test_no_building_stands_on_a_drawn_road_or_in_a_river() -> void:
+	if _skip():
+		return
+	var repo := session.kernel.data
+	var ways := Map3DCampGround.new()
+	for group: String in ["roads", "trails"]:
+		var half := repo.bal("map3d_road_width_m" if group == "roads" else "map3d_trail_width_m") * 0.5
+		for line: PackedVector2Array in Map3DBorders.route_lines(repo, _meta, group, repo.bal("map3d_road_step_m")):
+			for i: int in range(1, line.size()):
+				ways.keep_off(_stretch(line[i - 1], line[i], half))
+	for river: Dictionary in Map3DRivers.parse(FileAccess.get_file_as_string(repo.map3d_dir().path_join("rivers.json")),
+			repo.bal("map3d_river_split_rise_m")):
+		var points: PackedVector3Array = river["pos"]
+		var widths: PackedFloat32Array = river["width"]
+		for i: int in range(1, points.size()):
+			ways.keep_off(_stretch(Vector2(points[i - 1].x, points[i - 1].z), Vector2(points[i].x, points[i].z),
+				minf(widths[i - 1], widths[i]) * 0.5))
+	var over: Array = _rows.filter(func(r: Dictionary) -> bool: return not _laid(r) and not ways.clear(_corners(r, 0.0)))
+	assert_eq(over.size(), 0, "every building is clear of the roads and rivers; first: %s" % [over.slice(0, 3)])
+
+
+func _stretch(a: Vector2, b: Vector2, half: float) -> PackedVector2Array:
+	var n := (b - a).normalized().orthogonal() * half
+	return PackedVector2Array([a - n, b - n, b + n, a + n])
+
+
+## A town's wall runs round its buildings, its landmark at the middle among them, and through none.
+func test_no_wall_runs_through_a_building() -> void:
+	if _skip():
+		return
+	var built: Dictionary = {}
+	for r: Dictionary in _rows:
+		if _laid(r):
+			continue
+		var code := String(r["burg_code"])
+		if not built.has(code):
+			built[code] = Map3DCampGround.new()
+		(built[code] as Map3DCampGround).keep_off(_corners(r, 0.0))
+	var through: Array = _rows.filter(func(r: Dictionary) -> bool:
+		return _role(r) == "wall" and not (built[String(r["burg_code"])] as Map3DCampGround).clear(_corners(r, 0.0)))
+	assert_eq(through.size(), 0, "no wall, tower or gate stands in a building; first: %s" % [through.slice(0, 3)])

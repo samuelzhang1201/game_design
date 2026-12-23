@@ -52,6 +52,35 @@ func test_the_card_says_what_he_carries_and_when() -> void:
 	assert_eq(_field(card, "ordered"), Words.text(repo, s, Calendar.date(s.tick, s.day)))
 
 
+## Every courier's card names whom he rides to and what he bears: a battle
+## report to the king, a prisoner letter to a court, a summons to a house.
+func test_a_courier_to_no_regiment_is_named_on_his_card() -> void:
+	var s := SuiteData.campaign(repo, 7)
+	var of := func(c: Dictionary) -> Array:
+		s.couriers = [c]
+		return [Words.text(repo, s, CourierCard.title(repo, s, int(c["id"]))), Words.text(repo, s, CourierCard.carrying_words(repo, s, c))]
+	var foe := String(repo.kingdoms.keys().filter(func(k: String) -> bool: return k != repo.resolve_realm("player_realm"))[0])
+	assert_eq(of.call({"id": 1, "kind": CourierSystem.KING_REPORT, "target": "", "orders": [{"action_code": "KING_REPORT"}]}),
+		["Courier to the king", "A battle report"])
+	assert_eq(of.call({"id": 1, "kind": "ordinary", "target": PrisonerCommunications.TO_REALM + foe,
+		"orders": [{"action_code": PrisonerCommunications.ACTION, "phase": "offer"}]}),
+		["Courier to %s's court" % MarketSystem.label_of(repo, foe), "A letter about prisoners"])
+	assert_eq(of.call({"id": 1, "kind": "ordinary", "target": "", "orders": [{"action_code": HouseSummons.ACTION, "house": "Harrow"}]}),
+		["Courier to House Harrow", "The summons"])
+
+
+## A warrant's courier says what it commands, never "Orders to stand".
+func test_a_warrants_courier_says_what_it_commands() -> void:
+	var s := SuiteData.campaign(repo, 7)
+	s.battle_orders["w1"] = {"request": {"kind": "attack"}}
+	s.army_tasks["t1"] = {"kind": "raid", "revisions": {"1": {"kind": "raid", "cancel": false}, "2": {"kind": "raid", "cancel": true}}}
+	var said := func(o: Dictionary) -> String:
+		return Words.text(repo, s, CourierCard.carrying_words(repo, s, {"target": _code(), "orders": [o]}))
+	assert_eq(said.call({"action_code": "BATTLE_ORDER", "battle_order_id": "w1"}), "Battlefield warrant: all-out attack")
+	assert_eq(said.call({"action_code": "ARMY_TASK", "army_task_id": "t1", "revision": 1}), "Area task: raid")
+	assert_eq(said.call({"action_code": "ARMY_TASK", "army_task_id": "t1", "revision": 2}), "Recall of the area task")
+
+
 ## The card's values stay short in the fixed left column ("Rain (march and
 ## couriers ×0.85)" would wrap to five lines).
 func test_the_weather_reads_short_on_his_card() -> void:

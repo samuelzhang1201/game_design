@@ -8,7 +8,6 @@ const MAX_CARDS := 4
 
 @export var glyphs: Dictionary = {}
 @export var frames: Dictionary = {}
-@export var labels: Dictionary = {}
 @export var legend_keys: PackedStringArray = []
 @export var marker_size := Vector2.ZERO
 @export var line_px := 0.0

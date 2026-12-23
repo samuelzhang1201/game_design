@@ -487,7 +487,7 @@ static func refusal_of(repo: DataRepository, state: GameState, law: String, val:
 		return {"message": Msg.make("law.refusal_honour_bound"), "key": "honour_bound", "days": 0}
 	var resend := _resend(repo, state, law, val)
 	if decreed(repo, state, law) == val and not resend:
-		return {"message": Msg.make("order.refused.law_unchanged", {"law_label": law, "value": val}),
+		return {"message": Msg.make("order.refused.law_unchanged", {"law_label": law, "value_word_lower": val}),
 			"key": "unchanged", "days": 0}
 	var until := int(state.law_cooldown.get(law, 0))
 	if not resend and until > state.tick:

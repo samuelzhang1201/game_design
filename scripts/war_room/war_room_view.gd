@@ -77,6 +77,8 @@ var _nx := 2
 var _nz := 2
 var _y_scale := 0.0
 var _relief: Image
+var __relief_work := WarRelief.new()   # the relief being worked out for the next lay
+var __pictures := WarPictures.new()   # the wall map and the chart, painted at the first lay
 var _inks := WarRoomInk.new()
 var _dwell := WarHoverDwell.new()
 var _detail_state: Dictionary = {}   # the near-zoom patch drawn now: {level, rect, key}
@@ -158,10 +160,7 @@ func bind(repo: DataRepository, state_fn: Callable, paused_fn: Callable, drawn_f
 	set_tier(Map3DQuality.resolve_here(GameSettings.path))
 	var env: WorldEnvironment = %Env
 	env.environment.background_color = repo.war_palette["background"]
-	var tex := load(repo.relief_path) as Texture2D if not repo.relief_path.is_empty() else null
-	_relief = tex.get_image() if tex != null else null
-	if _relief != null and _relief.is_compressed():
-		_relief.decompress()
+	_relief = WarRoomTable.relief_of(repo)
 
 
 ## The graphics tier: the view renders at window px x its render scale, with
@@ -337,24 +336,23 @@ func lay_sheet(index: int) -> void:
 	if not tossing():
 		_tray.hold(index)
 	st.sheet = index
-	_union = WarSheets.union(st.repo, _tray.held() if _tray.slot_of(index) >= 0 else [index])
+	_union = __union_for(index)
+	__relief_work.begin(st.repo, _union, _relief)   # begun already when the sheet was rolled
+	if not _chart_built:
+		_chart_built = true
+		WarRoomWall.build_chart(_chart, st.repo, lettering(), _relief, __pictures)
+		var wall_map := get_node_or_null(^"%WallMap") as MeshInstance3D
+		if wall_map != null:
+			WarRoomWall.build_wall_map(wall_map, st.repo, _relief, __pictures)
 	st.rect = _union["rect"]
 	st.table_w = WarRoomTable.width_for(st.repo, _union)
 	_depth = WarRoomTable.depth_m(st.rect, st.table_w)
-	# the grid budget stands on the sheet's longer side, as the ink's does
-	_nx = maxi(2, roundi(st.repo.bal("war_relief_grid") * minf(1.0, st.rect.size.x / st.rect.size.y)))
-	_nz = WarRoomTable.rows_for(st.rect, _nx)
-	# the build's own heights (WarBake: what Terrain3D was built from), else the
-	# pack's relief bitmap, else flat
-	var bake := WarBake.of(st.repo)
-	var raw := bake.heights(st.rect, _nx, _nz) if bake != null \
-		else (WarRoomTable.raw_heights(st.repo, _relief, st.rect, _nx, _nz) if _relief != null else WarRoomTable.flat(_nx, _nz))
-	# the relief stands on the tapered field (the collar lies flat); the contours
-	# and the shore keep the true one
-	_heights = WarRoomTable.clamp_sea(WarRoomTable.taper_collar(raw, _nx, _nz, st.rect, _union.get("cell", st.rect)))
-	_y_scale = WarRoomTable.table_y(st.repo, st.rect, st.table_w, 1.0)
-	var shore := WarRoomTable.shore_share(st.repo, raw, _nx, _nz, st.table_w, _depth)
-	_table.mesh = WarRoomTable.build_mesh(WarRoomTable.clamp_sea(raw), _nx, _nz, st.table_w, _depth, _y_scale, raw, shore, _heights)
+	var relief := __relief_work.take()
+	_nx = relief.nx
+	_nz = relief.nz
+	_heights = relief.heights
+	_y_scale = relief.y_scale
+	_table.mesh = relief.mesh()
 	var mat := _table.get_active_material(0) as ShaderMaterial
 	mat.set_shader_parameter("intel_tex", null)   # no sheet wears another's intelligence
 	mat.set_shader_parameter("plan_tex", null)    # nor another's plans
@@ -367,12 +365,6 @@ func lay_sheet(index: int) -> void:
 	_rig.yaw_deg = 0.0
 	_rig.distance = st.repo.bal("war_cam_distance_m")
 	apply_camera()
-	if not _chart_built:
-		_chart_built = true
-		WarRoomWall.build_chart(_chart, st.repo, lettering())
-		var wall_map := get_node_or_null(^"%WallMap") as MeshInstance3D
-		if wall_map != null:
-			WarRoomWall.build_wall_map(wall_map, st.repo)
 	WarRoomWall.lay_arrows(_arrows, st.repo, _tray, index, st.table_w, _depth, lettering())
 	_tray_nodes.sync(_tray)
 	_pieces.rebuild(state())
@@ -384,9 +376,16 @@ func lay_sheet(index: int) -> void:
 	if _selected != "" and not _selected in _plan_input.sel:
 		_selected = ""
 		selection_cleared.emit()
+	__pictures.hang()   # last, so the workers paint while the sheet is laid
 	sheet_laid.emit(index)
 	await _paint_ink(mat)
 	await _paint_intel(mat)
+
+
+## The sheet a lay of `index` puts on the table: the held cells' union, or that
+## cell alone when no marker stands on it.
+func __union_for(index: int) -> Dictionary:
+	return WarSheets.union(st.repo, _tray.held() if _tray.slot_of(index) >= 0 else [index])
 
 
 ## Roll the laid sheet up and lay `index` at the midpoint. With no sheet
@@ -406,6 +405,7 @@ func swap_to(index: int) -> void:
 		lay_sheet(index)
 		return
 	_swap.start(index, st.repo)
+	__relief_work.begin(st.repo, __union_for(index), _relief)   # ready by the midpoint, where it is laid
 
 
 func _process(delta: float) -> void:

@@ -143,6 +143,7 @@ func _ready() -> void:
 	_map3d = MapScreen.attach(%MapPanel, _detail, _country_panel, _refresh_left, %ArmyOrders,
 		TitleRealm.take_handed(session))  # the title's live map, as the reign begins
 	%SpyOrders.follow(_map3d, %ArmyOrders)
+	%ArmyOrders.blocked_rects = map_furniture
 	_detail.visibility_changed.connect(_refresh_left)
 	# The host opens from a regiment's card and closes back
 	# (the regiments are always on the map).

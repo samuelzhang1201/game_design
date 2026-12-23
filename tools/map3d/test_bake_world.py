@@ -35,20 +35,20 @@ def test_a_lake_cuts_the_land():
 
 
 def test_shore_heights_cross_the_water_plane_at_half_coverage():
-    # High coast: the fringe crosses the plane at cov 0.5 and rises to the
-    # land's own height (no flat shelf); seaward it ramps to shore_m under.
+    # High coast: the fringe crosses the plane at cov 0.5 as gently landward as
+    # seaward, then climbs to the land's own height.
     h = np.array([[100.0, 100.0, 100.0, -50.0, -50.0]], dtype=np.float32)
     cov = np.array([[1.0, 0.75, 0.5, 0.25, 0.0]], dtype=np.float32)
     out = bw.shore_heights(h, cov, 5.0, 4.0)
     assert out[0, 0] == 100.0                 # inland keeps its ground
-    assert abs(out[0, 1] - 52.5) < 1e-4       # 5 + 0.5 * (100 - 5)
+    assert abs(out[0, 1] - 18.625) < 1e-4     # 5 + 0.5 * 0.875 * 4 + 0.125 * (100 - 5)
     assert abs(out[0, 2] - 5.0) < 1e-4        # on the plane
     assert abs(out[0, 3] - 3.0) < 1e-4        # 5 - 0.5 * 4: seaward only to shore_m under
     assert out[0, 4] == -50.0                 # open sea keeps its depth
     # Low coast: land held shore_m over the plane, sea shore_m under it.
     low = bw.shore_heights(np.zeros((1, 4), np.float32),
                            np.array([[1.0, 0.75, 0.25, 0.0]], np.float32), 5.0, 4.0)
-    assert np.allclose(low, [[9.0, 7.0, 3.0, 0.0]])  # 9, 5 + 0.5 * 4, 5 - 0.5 * 4, 0
+    assert np.allclose(low, [[9.0, 7.25, 3.0, 0.0]])  # 9, 5 + 0.4375 * 4 + 0.125 * 4, 5 - 0.5 * 4, 0
 
 
 def test_sample_bilinear():
@@ -149,13 +149,6 @@ def test_river_bed_restarts_after_a_lake():
     bed = bw.river_bed(np.array([100.0, 90.0, 0.0, 50.0]), 2.0, 0.5, -10.0,
                        restart=np.array([True, True, False, False]))
     assert np.allclose(bed, [98.0, 88.0, -2.0, -2.5]), bed
-
-
-def test_smooth_open_is_the_2d_b_spline():
-    # MapGeometry.smooth_open: clamped uniform cubic B-spline, ends kept
-    out = bw.smooth_open([(0.0, 0.0), (3.0, 0.0), (3.0, 3.0)], 1)
-    assert np.allclose(out, [[0, 0], [0.5, 0], [2.5, 0.5], [3, 2.5], [3, 3]]), out
-    assert len(bw.smooth_open([(0.0, 0.0), (1.0, 1.0)], 4)) == 2   # too short: as is
 
 
 def test_carve_eases_into_ground_rising_to_one_side():
@@ -433,6 +426,35 @@ def test_footprint_radius_agrees_between_the_two_modules():
                    bake_world.house_radius_m(b, rules)
             assert bake_houses.footprint_radius_m(b, rules) == \
                    bake_world.footprint_radius_m(b, rules)
+
+def test_settlements_near_each_other_share_a_group():
+    at = [(0, 0), (1000, 0), (150, 0), (5000, 0), (290, 0), (1000, 90)]
+    assert bw.near_groups(at, [80, 50, 80, 80, 80, 50]) == [[0, 2, 4], [1, 5], [3]]
+    assert bw.near_groups(at, [1] * 6) == [[i] for i in range(6)]
+    assert bw.near_groups([], []) == []
+
+
+def test_the_layout_is_the_same_for_any_number_of_processes():
+    rules, types = bw.load_rules(), bw.house_types()
+    n, k = 200, bw.M_PER_PX / bw.VERTEX_M
+    foot, land, height = np.ones((n, n), np.float32), np.ones((n, n), bool), np.zeros((n, n), np.float32)
+    ground = bw.taken_ground.TakenGround()
+    ground.add_line(bw.taken_ground.ROAD, [(0.0, 1000.0), (4000.0, 1100.0)], 5.0)
+    towns, spots, reach = [], [], []
+    for i, (x, y, group) in enumerate(((1000, 1000, "town"), (3000, 1000, "city"), (1130, 1040, "town"), (2000, 3000, "village"))):
+        b = {"burg_code": "toy%d" % i, "group": group, "x": x / bw.M_PER_PX, "y": y / bw.M_PER_PX,
+             "features": "walls" if group == "city" else "", "is_port": 0}
+        site = bw.bake_houses.landmark_of(b, rules, types, land, height, k, n, n, ground=ground.at(x, y))
+        towns.append((b, float(x), float(y), site))
+        spots.append((x + site[2][0], y + site[2][1]))
+        reach.append(bw.bake_houses.town_reach_m(b, rules, types))
+    assert len(bw.near_groups(spots, reach)) == 3
+    before = ground.count(bw.taken_ground.BUILDING)
+    one, two = (bw.lay_out(towns, spots, reach, jobs, ground, foot, land, height, rules=rules, types=types,
+                           k=k, vw=n, vh=n) for jobs in (1, 2))
+    assert one == two
+    assert ground.count(bw.taken_ground.BUILDING) == before
+    assert all(len(rows) > 10 for rows, _wall, _took in one) and one[1][1] and not one[0][1]
 
 
 if __name__ == "__main__":

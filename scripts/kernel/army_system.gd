@@ -209,27 +209,9 @@ static func recover_month(repo: DataRepository, state: GameState) -> void:
 		if restored > 0:
 			var battle := BattleSystem.battle_of(state, code)
 			if not (battle.get("pending_round", {}) as Dictionary).is_empty(): continue
-			# in a battle the transfer and the battle's regrouping land together
-			var tx: StateTx = null if battle.is_empty() else StateTx.begin(state)
-			var candidate := state if tx == null else tx.work
-			var result := MilitaryRoster.transfer_units(repo, candidate, "recovery:%d:%s" % [state.tick, code],
+			var result := MilitaryRoster.transfer_units(repo, state, "recovery:%d:%s" % [state.tick, code],
 				[{"unit_code": code, "from": "wounded", "to": "fit", "count": restored}], Msg.make("army.personnel.wound_recovery", {"regiment": code}))
-			if result.has("error"):
-				if tx != null: tx.rollback()   # in a loop: undo now, not when `tx` is next reassigned
-				continue
-			if not battle.is_empty():
-				var proposed := BattleSystem.battle_of(candidate, code)
-				if not BattleGroups.refresh(repo, candidate, proposed):
-					tx.rollback()
-					continue
-				tx.commit(["military_cohorts", "military_rosters", "military_events"])
-				for side: String in BattleSystem.SIDES:
-					for member: String in proposed[side]:
-						var entry := Units.record(state, member)
-						entry.clear()
-						entry.merge(Units.record(candidate, member))
-				battle.clear()
-				battle.merge(proposed)
+			if result.has("error"): continue
 		state.conduct_marks[marker] = state.tick
 
 

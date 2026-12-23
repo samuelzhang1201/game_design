@@ -131,6 +131,14 @@ static func choices_for(repo: DataRepository, state: GameState, event: Dictionar
 	return out
 
 
+## A choice's label; its code for one the event's rows lack.
+static func choice_label(repo: DataRepository, event_id: String, choice: String) -> Variant:
+	for row: Dictionary in repo.battle_event_choices:
+		if String(row.event_id) == event_id and String(row.choice_id) == choice:
+			return DataRepository.authored(row, "label")
+	return choice
+
+
 static func choose(repo: DataRepository, state: GameState, token: String, choice: String) -> Dictionary:
 	if not state.battle_events.has(token) or state.battle_events[token].get("event_id", "") == "":
 		return {"status": "stale"}
@@ -168,7 +176,15 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 			"permille": int(row.power_permille), "exposure_permille": 1000 + int(row.amount) if row.effect == "charge" else 1000, "reason": reason})
 	_apply_special(repo, state, battle, event, row, effects)
 	event["selected"] = choice
-	event["reason"] = reason if event.authority == "king" else Msg.make("battle.reason.commander_chose", {"character": String(event.commander_id), "choice": choice, "reason": reason})
+	if event.authority == "king":
+		event["reason"] = reason
+	else:
+		var chose := {"choice": DataRepository.authored(row, "label"), "reason": reason}
+		if String(event.commander_id) == "":
+			event["reason"] = Msg.make("battle.reason.unit_chose", chose)
+		else:
+			chose["character"] = String(event.commander_id)
+			event["reason"] = Msg.make("battle.reason.commander_chose", chose)
 	event["received_day"] = state.absolute_day() if event.authority == "king" else -1
 	event["receipt"] = {"choice": choice, "reason": event.reason, "effects": effects, "day": state.absolute_day()}
 	return {"status": "accepted", "receipt": event.receipt.duplicate(true)}
@@ -211,7 +227,8 @@ static func _trigger(repo: DataRepository, state: GameState, battle: Dictionary,
 		var codes: Array = battle.get(side, []).duplicate()
 		codes.sort()
 		for code: String in codes:
-			if not state.regiments.has(code) or ArmySystem.fit_count(repo, state, code) <= 0:
+			if not state.regiments.has(code) or ArmySystem.fit_count(repo, state, code) <= 0 \
+					or battle.get("broken", {}).has(code):   # nobody leads a unit that broke
 				continue
 			var entry: Dictionary = state.regiments[code]
 			var matches := false

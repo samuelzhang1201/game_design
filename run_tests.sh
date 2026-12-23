@@ -48,9 +48,12 @@ fi
 # it runs, so a narrow selection would pass over a parse error elsewhere that
 # CI's full matrix then meets, one error a round.
 # tools/parse_all.gd loads every .gd under scripts/, tests/ and tools/.
+# PARSE_ALL=0 leaves it out: in CI one job of a run does it for all.
 code=0
-python3 tools/run_with_timeout.py "$TEST_TIMEOUT_SECONDS" "$GODOT" --headless --path . \
-  -s tools/parse_all.gd > "$TEST_OUTPUT" 2>&1 || code=$?
+if [ "${PARSE_ALL:-1}" = 1 ]; then
+  python3 tools/run_with_timeout.py "$TEST_TIMEOUT_SECONDS" "$GODOT" --headless --path . \
+    -s tools/parse_all.gd > "$TEST_OUTPUT" 2>&1 || code=$?
+fi
 if [ "$code" = 124 ]; then
   cat "$TEST_OUTPUT"
   KEEP_TEST_OUTPUT=1
@@ -62,7 +65,7 @@ if [ "$code" != "0" ]; then
   echo "FATAL: not every script compiles (tools/parse_all.gd, exit $code)"
   exit 1
 fi
-grep "^parse_all:" "$TEST_OUTPUT" || true
+[ "${PARSE_ALL:-1}" != 1 ] || grep "^parse_all:" "$TEST_OUTPUT" || true
 
 # Run tests. Redirect (not pipe) to a file so we can capture Godot/GUT's own
 # exit code: piping into `tee` under /bin/sh yields the pipeline's status,

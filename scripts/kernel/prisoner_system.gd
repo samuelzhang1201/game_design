@@ -148,7 +148,7 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 	# A replayed capture returned early above, so this runs once per id.
 	# bare battle records carry no place
 	var place: Variant = BattleSystem.place_label(repo, state, battle) if battle.has("town") else Msg.make("prisoner.the_field")
-	var rows: Variant = FamilyLosses.consume(repo, state, "capture:" + id, request["changes"], {"place": place, "order": "capture"})
+	var rows: Variant = FamilyLosses.consume(repo, state, "capture:" + id, request["changes"], {"place": place, "order": Msg.make("battle.reason.capture")})
 	var loss_id := "capture:" + id
 	if rows is Array and not battle.is_empty() and not (battle.get("family_loss_ids", []) as Array).has(loss_id):
 		battle["family_loss_ids"] = battle.get("family_loss_ids", []) + [loss_id]

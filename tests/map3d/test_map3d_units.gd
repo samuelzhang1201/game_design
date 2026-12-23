@@ -53,6 +53,7 @@ func test_the_window_height_does_not_change_a_pieces_world_size() -> void:
 func test_far_out_a_courier_becomes_his_mark() -> void:
 	repo.balance["map3d_unit_ref_px"] = 12.0
 	repo.balance["map3d_unit_mark_px"] = 14.0
+	repo.balance["map3d_piece_size"] = 1.0
 	repo.balance["map3d_zoom_start_scale"] = 25.0
 	repo.balance["map_scale_bar_max_px"] = 220.0
 	repo.balance["map3d_fov_deg"] = 45.0
@@ -74,10 +75,10 @@ func test_a_hidden_piece_stops_animating() -> void:
 	var piece := Fixture.piece(node, [anim])
 	Map3DUnits.show_piece(piece, false)
 	assert_false(node.visible)
-	assert_false(anim.active, "a hidden piece's figures stand still")
+	assert_false(Map3DAnimator.runs(anim), "a hidden piece's figures stand still")
 	Map3DUnits.show_piece(piece, true)
 	assert_true(node.visible)
-	assert_true(anim.active, "shown again, they move again")
+	assert_true(Map3DAnimator.runs(anim), "shown again, they move again")
 	node.free()
 
 

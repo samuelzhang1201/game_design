@@ -84,8 +84,8 @@ func __on_deployment() -> void:
 func show_decision(decision: Dictionary) -> void:
 	if host.state == GameShell.State.MENU or encounter == null or host.session.kernel.state == null:
 		return
-	# the session hands the raw pending decision; its title may be a message, worded here
-	decision = Words.worded(host.session.kernel.data, host.session.kernel.state, BattlePresentation.decision(host.session.kernel.data, host.session.kernel.state, decision))
+	# the session hands the raw pending decision; each window words what it shows
+	decision = BattlePresentation.decision(host.session.kernel.data, host.session.kernel.state, decision)
 	var view: Dictionary = host.session.kernel.query(&"battle_view")
 	if String(decision.get("kind", "")) == BattleParley.KIND:
 		encounter.hide()
@@ -128,7 +128,7 @@ func __on_parley_selected(token: String, choice: String) -> void:
 		return
 	for battle: Dictionary in host.session.kernel.query(&"battle_view")["battles"]:
 		if int(battle["id"]) == battle_id:
-			parley.show_result(Words.worded(host.session.kernel.data, host.session.kernel.state, battle["duel"]))
+			parley.show_result(battle["duel"])
 			host.session.clock.hold("parley_result")
 			__fit_encounter()
 

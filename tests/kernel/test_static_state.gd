@@ -45,6 +45,7 @@ const DATA := [
 	"map3d/map3d_world_loader.gd:_packed",
 	"common/theme/ui_palette.gd:__look",
 	"war_room/war_bake.gd:_opened",
+	"war_room/war_pictures.gd:_pictures", "war_room/war_pictures.gd:__generation",
 ]
 
 ## Loaded resources and memos of pure functions of constants: scenes, materials,
@@ -73,12 +74,13 @@ const ASSETS := [
 	"common/theme/ui_palette.gd:_art_bytes", "common/theme/ui_palette.gd:_art_total",
 ]
 
-## Process settings and test seams: how this run is configured, not a campaign.
+## Process settings and test seams: how this run is configured, not a campaign (the sky's hour is
+## a look, kept from one screen's map to the next).
 const SWITCHES := [
 	"kernel/intel.gd:dev_all",
 	"kernel/kernel.gd:check_writes",
 	"common/settings/map3d_quality.gd:forced",
-	"map3d/map3d_view.gd:world_override",
+	"map3d/map3d_view.gd:world_override", "map3d/map3d_daylight.gd:_hour", "map3d/map3d_daylight.gd:__lamps",
 	"common/settings/frame_cap.gd:forced",
 	"ui/game_shell.gd:stepwise_overlays",
 	"common/settings/game_settings.gd:path",
@@ -88,7 +90,7 @@ const SWITCHES := [
 ## Counters and warn-once flags: read by tests, benches and the log, never by
 ## the simulation.
 const INSTRUMENTS := [
-	"common/draw/draw_text.gd:heard", "common/draw/draw_text.gd:listening",
+	"common/draw/draw_text.gd:heard", "common/draw/draw_text.gd:listening", "common/draw/draw_text.gd:places",
 	"kernel/map_coords.gd:_warned",
 	"kernel/realm_economy.gd:compute_count",
 	"map3d/map3d_unit_turn.gd:spent",

@@ -1,27 +1,33 @@
 extends GutTest
+## What a unit's own battle order does to its day of fighting: whom it strikes, at what strength, what it
+## pays and what the round keeps.
 const SuiteData := preload("res://tests/suite_data.gd")
+const Drawn := preload("res://tests/fixtures/battle_drawn_up.gd")
 
+const MEN := 600
+
+
+## Two foot units of the crown's, `a` in the middle file and `b` beside it, before two foes who hold.
+## Nobody attacks without an order of his own. The day is one on which every unit eats.
 func _fixture() -> Dictionary:
-	var repo := SuiteData.repo()
-	var state := SuiteData.campaign(repo, 9443)
-	state.day = 30
-	var codes := state.regiments.keys()
-	codes.sort()
-	var enemy := String(state.foes.keys()[0])
-	var battle := {"id": 9443, "att": [codes[0], codes[1]], "def": [enemy], "rounds": 0,
-		"town": "", "place_x_m": 0, "place_y_m": 0,
-		"actions": {"att": {"kind": "hold"}, "def": {"kind": "hold"}}}
-	state.battles = [battle]
-	for code: String in battle.att + battle.def:
-		Units.record(state, code)["supplies"] = 100000
-		Units.record(state, code)["morale"] = 100
-	return {"repo": repo, "state": state, "a": String(codes[0]), "b": String(codes[1]),
-		"enemy": enemy, "battle": battle}
+	var f := Drawn.draw_up(Drawn.field(SuiteData.repo(), 9443, ["infantry", "infantry"], ["infantry", "infantry"], MEN))
+	f.battle.actions.att.kind = "hold"
+	f.state.day = 30
+	f["a"] = f.att[0]
+	f["b"] = f.att[1]
+	f["enemy"] = f.def[0]
+	f["other"] = f.def[1]
+	return f
 
 func _issue(f: Dictionary, id: String, task: String, unit := "") -> void:
 	var result := BattleTaskSystem.issue_task(f.repo, f.state, {"id": id,
-		"unit": f.a if unit == "" else unit, "battle_id": 9443, "task": task})
+		"unit": f.a if unit == "" else unit, "battle_id": Drawn.ID, "task": task})
 	assert_eq(result.get("status"), "pending", str(result))
+
+## Takes `other` off the field: `b`, with nobody opposite it, joins `a`'s fight with `enemy`.
+func _one_foe(f: Dictionary) -> void:
+	f.battle.def.erase(f.other)
+	BattleLines.release(f.battle, f.other)
 
 func _receive(f: Dictionary, id: String) -> void:
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, id).get("status"), "received")
@@ -68,6 +74,7 @@ func test_live_terms_and_charge_law_block_only_actual_actions() -> void:
 
 func test_mixed_round_uses_unit_power_morale_and_extra_supplies_once_after_json() -> void:
 	var f := _fixture()
+	_one_foe(f)
 	_issue(f, "advance", "advance")
 	_receive(f, "advance")
 	var before_a := int(f.state.regiments[f.a].supplies)
@@ -82,14 +89,15 @@ func test_mixed_round_uses_unit_power_morale_and_extra_supplies_once_after_json(
 	var events: Array = []
 	var replay_events: Array = []
 	BattleSystem.fight(f.repo, f.state, f.battle, events)
-	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, 9443), replay_events)
+	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, Drawn.ID), replay_events)
 	assert_eq(f.battle.rounds, 1)
+	assert_eq(events.size(), 1)
 	if events.is_empty(): return
-	assert_eq(events[0].att_power, expected)
+	assert_eq(events[0].att_power, expected, "one attacks, the holder beside it defends")
 	assert_eq(events[0].costs.size(), 1)
 	assert_eq(int(f.state.regiments[f.a].supplies), before_a - extra)
 	assert_eq(int(f.state.regiments[f.b].supplies), before_b)
-	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state), "whole JSON state including the terminal report")
+	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state), "the whole JSON state")
 	var saved: Dictionary = f.state.to_dict()
 	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	assert_eq(f.state.to_dict(), saved)
@@ -104,13 +112,16 @@ func test_empty_tasked_unit_falls_back_without_stopping_other_tasked_unit() -> v
 	var events: Array = []
 	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	assert_eq(f.battle.rounds, 1)
-	assert_eq(events[0].costs.size(), 1)
+	assert_eq(events.size(), 1)
 	if events.is_empty(): return
-	assert_eq(events[0].costs[0].code, f.b)
+	assert_eq(events[0].costs.map(func(cost: Dictionary) -> String: return cost.code), [f.b])
+	assert_eq(events[0].pairs.map(func(pair: Dictionary) -> String: return pair.att), [f.b], "only the fight that somebody can afford")
 	assert_eq(_action_factor(f, f.a).source, "order:hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).reason, Msg.make("battle.reason.task_holds"))
 
 func test_task_morale_uses_existing_hold_reduction_once() -> void:
 	var f := _fixture()
+	_one_foe(f)
 	_issue(f, "advance", "advance")
 	_receive(f, "advance")
 	for code: String in [f.a, f.b]:
@@ -129,12 +140,10 @@ func test_failed_personnel_commit_keeps_task_actions_draw_and_costs_through_json
 	_issue(f, "advance", "advance")
 	_receive(f, "advance")
 	for tier: Dictionary in f.repo.battle_outcomes:
-		tier.attacker_loss_permille = 1000
+		tier.attacker_loss_permille = 100
 		tier.defender_loss_permille = 1000
 		tier.rout = "none"
-	var cohort := String(f.state.military_rosters[f.enemy].cohort_ids[0])
-	var origin := String(f.state.military_cohorts[cohort].source_population_field)
-	f.state.military_cohorts[cohort].source_population_field = "invalid"
+	var spoilt := Drawn.spoil(f.state, f.enemy)
 	var food := int(f.state.regiments[f.a].supplies)
 	var events: Array = []
 	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, events).has("error"))
@@ -145,12 +154,12 @@ func test_failed_personnel_commit_keeps_task_actions_draw_and_costs_through_json
 	assert_eq(f.state.rng.to_dict(), draw)
 	assert_eq(f.battle.pending_round, pending)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
-	f.state.military_cohorts[cohort].source_population_field = origin
-	restored.military_cohorts[cohort].source_population_field = origin
+	Drawn.mend(f.state, spoilt)
+	Drawn.mend(restored, spoilt)
 	var replay: Array = []
-	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, 9443), replay)
+	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, Drawn.ID), replay)
 	BattleSystem.fight(f.repo, f.state, f.battle, events)
-	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state), "whole JSON state including the terminal report")
+	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state), "the whole JSON state")
 	assert_eq(f.state.rng.to_dict(), draw)
 	assert_eq(int(f.state.regiments[f.a].supplies), food - int(pending.costs[0].supplies))
 
@@ -163,13 +172,13 @@ func test_live_unit_law_and_stale_battle_task_are_isolated() -> void:
 	f.state.law_in_force["unit:" + f.a] = {"battle_tactics": {"value": "restrained", "decree_id": 100}}
 	assert_eq(_action_factor(f, f.a).source, "order:hold")
 	assert_eq(_action_factor(f, f.b).source, "order:attack")
-	f.battle.id = 9444
+	f.battle.id = Drawn.ID + 1
 	assert_eq(_action_factor(f, f.b).source, "order:hold")
 
 func test_missing_or_captured_target_suspends_attack_without_mutating_task() -> void:
 	var f := _fixture()
 	var sent := BattleTaskSystem.issue_task(f.repo, f.state, {"id": "target", "unit": f.a,
-		"battle_id": 9443, "task": "flank", "target_unit": f.enemy})
+		"battle_id": Drawn.ID, "task": "flank", "target_unit": f.enemy})
 	assert_eq(sent.status, "pending")
 	_receive(f, "target")
 	var before: Dictionary = f.state.unit_tasks.duplicate(true)
@@ -207,12 +216,16 @@ func test_received_attack_uses_reserved_recipient_and_hold_excludes_its_attack_c
 	assert_eq(events[0].costs.size(), 1)
 	assert_eq(events[0].costs[0].code, f.b)
 
-func test_task_attack_does_not_authorize_pursuit_context() -> void:
+func test_an_advance_follows_a_side_that_leaves_but_not_one_unit_that_does() -> void:
 	var f := _fixture()
 	_issue(f, "advance", "advance")
 	_receive(f, "advance")
+	f.state.foes[f.enemy].battle_retreat = true
+	assert_eq(Drawn.pair_of(f, f.enemy), {}, "one foe who draws off is left to go")
+	f.state.foes[f.enemy].erase("battle_retreat")
 	f.battle.actions.def.kind = "retreat"
-	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def").kind, "withdrawal")
+	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
+	assert_false(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).has("pursuit_target"))
 
 func test_legacy_pending_round_keeps_side_effects_and_new_plan_freezes_received_action() -> void:
 	var f := _fixture()
@@ -227,31 +240,17 @@ func test_legacy_pending_round_keeps_side_effects_and_new_plan_freezes_received_
 	f.battle.erase("pending_round")
 	assert_eq(_action_factor(f, f.a).source, "order:hold", "the next round uses the new receipt")
 
-func test_holding_cavalry_cannot_supply_an_infantry_tasks_shock_context() -> void:
+func test_holding_cavalry_lends_no_shock_to_the_foot_beside_it() -> void:
 	var f := _fixture()
-	var arms: Dictionary = f.repo.world_table("military", "unit_types")
-	var mounted := ""
-	var foot := ""
-	for arm: String in arms:
-		if arms[arm].type == "mounted": mounted = arm
-		if arms[arm].type == "melee": foot = arm
-	assert_ne(mounted, "")
-	if foot == "": foot = "infantry"
-	arms[mounted].crew = "1"
-	arms[foot].crew = "1"
-	for code: String in [f.a, f.b]:
-		for arm: String in arms:
-			f.state.army_roster[code][arm] = "0"
-		f.state.army_roster[code][mounted if code == f.a else foot] = "600"
-	f.repo.balance["battle_context_arm_threshold_permille"] = 400
+	_one_foe(f)
+	Drawn.set_arm(f.repo, f.state, f.a, "cavalry", MEN)
 	_issue(f, "foot", "advance", f.b)
 	_receive(f, "foot")
-	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def").kind, "melee",
-		"holding mounted personnel do not contribute to an attack context")
+	assert_eq(Drawn.pair_of(f, f.enemy).att_flank, [f.b])
+	assert_eq(Drawn.context(f, f.enemy).kind, "melee", "horse that hold their ground charge nobody")
 	_issue(f, "mounted", "advance", f.a)
 	_receive(f, "mounted")
-	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def").kind, "melee",
-		"600 mounted attackers still need actual run-up and contact before supplying shock")
+	assert_eq(Drawn.context(f, f.enemy).kind, "shock")
 
 func test_successful_task_attack_commits_reserve_after_failed_round_retry() -> void:
 	var f := _fixture()
@@ -262,13 +261,11 @@ func test_successful_task_attack_commits_reserve_after_failed_round_retry() -> v
 		tier.attacker_loss_permille = 10
 		tier.defender_loss_permille = 10
 		tier.rout = "none"
-	var cohort := String(f.state.military_rosters[f.enemy].cohort_ids[0])
-	var origin := String(f.state.military_cohorts[cohort].source_population_field)
-	f.state.military_cohorts[cohort].source_population_field = "invalid"
+	var spoilt := Drawn.spoil(f.state, f.enemy)
 	var events: Array = []
 	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, events).has("error"))
 	assert_true(f.battle.reserves.has(f.a), "failed rounds do not commit reserves")
-	f.state.military_cohorts[cohort].source_population_field = origin
+	Drawn.mend(f.state, spoilt)
 	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	assert_false(f.battle.reserves.has(f.a), "an actual attack commits this reserve")
 	_issue(f, "cancel", "cancel")
@@ -286,43 +283,39 @@ func test_pursuit_waits_for_receipt_and_a_withdrawing_enemy() -> void:
 	f.state.foes[f.enemy].battle_retreat = true
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "attack")
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.b).kind, "hold")
-	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def").kind, "pursuit")
+	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
 	f.state.regiments[f.a].supplies = 0
-	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def").kind, "withdrawal")
+	assert_eq(Drawn.pair_of(f, f.enemy), {}, "a hungry unit pursues nobody")
 
 func test_pursuit_live_terms_control_and_cancellation_stop_authorization() -> void:
 	var f := _fixture()
 	_issue(f, "pursue", "pursue")
 	_receive(f, "pursue")
 	f.state.foes[f.enemy].battle_retreat = true
-	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def").kind, "pursuit")
+	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
 	f.state.law_in_force["unit:" + f.a] = {"battle_tactics": {"value": "restrained", "decree_id": 100}}
-	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def").kind, "withdrawal")
+	assert_eq(Drawn.pair_of(f, f.enemy), {})
 	f.state.law_in_force.erase("unit:" + f.a)
 	f.battle["parley"] = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}
-	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def").loss_permille, 0)
+	assert_eq(Drawn.pair_of(f, f.enemy), {}, "nobody strikes a protected withdrawal")
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	f.battle.erase("parley")
 	_issue(f, "cancel-pursue", "cancel")
-	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def").kind, "pursuit")
+	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
 	_receive(f, "cancel-pursue")
-	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def").kind, "withdrawal")
+	assert_eq(Drawn.pair_of(f, f.enemy), {})
 
 func test_designated_pursuit_does_not_chase_another_withdrawing_enemy() -> void:
 	var f := _fixture()
-	var second := "pursuit_other"
-	f.state.foes[second] = f.state.foes[f.enemy].duplicate(true)
-	f.state.military_rosters[second] = f.state.military_rosters[f.enemy].clone()
-	f.battle.def.append(second)
 	var sent := BattleTaskSystem.issue_task(f.repo, f.state, {"id": "target-pursue", "unit": f.a,
-		"battle_id": 9443, "task": "pursue", "target_unit": f.enemy})
+		"battle_id": Drawn.ID, "task": "pursue", "target_unit": f.enemy})
 	assert_eq(sent.status, "pending")
 	_receive(f, "target-pursue")
-	f.state.foes[second].battle_retreat = true
+	f.state.foes[f.other].battle_retreat = true
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	f.state.foes[f.enemy].battle_retreat = true
-	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def", f.enemy).kind, "pursuit")
-	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def", second).kind, "withdrawal")
+	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
+	assert_eq(Drawn.pair_of(f, f.other), {})
 	f.state.foes[f.enemy].captured = true
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 
@@ -330,8 +323,6 @@ func test_pursuit_round_uses_existing_attack_cost_and_json_replay() -> void:
 	var f := _fixture()
 	_issue(f, "pursue", "pursue")
 	_receive(f, "pursue")
-	var at := Units.at_m(f.repo, f.state, f.a)
-	preload("res://tests/invasion_play.gd").place(f.repo, f.state, f.enemy, at, ArmySystem.ORDER_STANDBY)
 	f.battle.actions.def.kind = "retreat"
 	var reg := Units.row(f.repo, f.a, f.state)
 	var bite := ArmyStores.day_bite(ArmyStores.supply_use(f.repo, reg, f.state), f.state.day)
@@ -340,7 +331,7 @@ func test_pursuit_round_uses_existing_attack_cost_and_json_replay() -> void:
 	var events: Array = []
 	var replay: Array = []
 	BattleSystem.fight(f.repo, f.state, f.battle, events)
-	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, 9443), replay)
+	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, Drawn.ID), replay)
 	events = events.filter(func(event: Dictionary) -> bool: return event.kind == "round")
 	assert_eq(events.size(), 1)
 	if events.is_empty(): return
@@ -349,16 +340,11 @@ func test_pursuit_round_uses_existing_attack_cost_and_json_replay() -> void:
 	assert_eq(int(f.state.regiments[f.a].supplies), food - BattleRounds.attack_supply(f.repo, bite))
 	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state))
 
-func test_targeted_pursuit_freezes_distinct_loss_rates_and_costs_after_failed_commit() -> void:
+func test_targeted_pursuit_freezes_its_loss_rate_and_costs_after_failed_commit() -> void:
 	var f := _fixture()
 	f.state.regiments[f.a].stance = "hold" # Isolate frozen costs from autonomous low-odds retreat.
-	f.battle.att = [f.a]
-	f.battle.def = [f.enemy, f.b]
-	var at := Units.at_m(f.repo, f.state, f.a)
-	for code: String in f.battle.def:
-		preload("res://tests/invasion_play.gd").place(f.repo, f.state, code, at, ArmySystem.ORDER_STANDBY)
 	var sent := BattleTaskSystem.issue_task(f.repo, f.state, {"id": "pursue-one", "unit": f.a,
-		"battle_id": 9443, "task": "pursue", "target_unit": f.enemy})
+		"battle_id": Drawn.ID, "task": "pursue", "target_unit": f.enemy})
 	assert_eq(sent.status, "pending")
 	_receive(f, "pursue-one")
 	f.battle.actions.def.kind = "retreat"
@@ -366,14 +352,12 @@ func test_targeted_pursuit_freezes_distinct_loss_rates_and_costs_after_failed_co
 		tier.attacker_loss_permille = 100
 		tier.defender_loss_permille = 100
 		tier.rout = "none"
-	var cohort := String(f.state.military_rosters[f.enemy].cohort_ids[0])
-	var origin := String(f.state.military_cohorts[cohort].source_population_field)
-	f.state.military_cohorts[cohort].source_population_field = "invalid"
+	var spoilt := Drawn.spoil(f.state, f.enemy)
 	var events: Array = []
 	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, events).has("error"))
 	var pending: Dictionary = f.battle.pending_round.duplicate(true)
 	assert_eq(int(pending.tier.unit_loss_permille[f.enemy]), 150, "100 * 1500 / 1000: designated pursued enemy")
-	assert_eq(int(pending.tier.unit_loss_permille[f.b]), 60, "100 * 600 / 1000: other withdrawal")
+	assert_false(pending.tier.unit_loss_permille.has(f.other), "nobody strikes the other as he leaves")
 	assert_eq(pending.unit_actions[f.a].pursuit_target, f.enemy)
 	var food := int(f.state.regiments[f.a].supplies)
 	var draw: Dictionary = f.state.rng.to_dict()
@@ -383,10 +367,10 @@ func test_targeted_pursuit_freezes_distinct_loss_rates_and_costs_after_failed_co
 	assert_eq(f.battle.pending_round, pending)
 	assert_eq(int(f.state.regiments[f.a].supplies), food)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
-	f.state.military_cohorts[cohort].source_population_field = origin
-	restored.military_cohorts[cohort].source_population_field = origin
+	Drawn.mend(f.state, spoilt)
+	Drawn.mend(restored, spoilt)
 	var replay: Array = []
-	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, 9443), replay)
+	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, Drawn.ID), replay)
 	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state))
 	assert_eq(f.state.rng.to_dict(), draw)

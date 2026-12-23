@@ -1,0 +1,7 @@
+# What the map's Python bake and the Python tests of the tools need (the tool-tests job of .github/workflows/tests.yml).
+numba
+numpy
+pillow
+pytest
+scikit-image
+scipy

@@ -169,7 +169,11 @@ fifth.
    (or the request's digest) and result under an id. A repeat returns the result; a
    different request under the same id is refused. `military_events`
    (`MilitaryRoster._record` / `_replay`), `battle_orders`, `unit_tasks`,
-   `army_tasks`, `battle_events`, `prisoner_events`, `recruitment_projects`.
+   `army_tasks`, `battle_events`, `prisoner_events`, `recruitment_projects`. A
+   receipt that nothing can replay any more is dropped at the month's end
+   (`MilitaryRoster.forget_spent`: a past day's desertions, a past month's wages, a
+   battle that is over), or a long war fills the save with them; a total that must
+   last is kept as a figure (a regiment's `deserters`).
 4. **Reason logs**: `world_log`, `territory_log`, `manor_log`, `opinion_log`,
    `development_log`, `army_group_log`. They record why, not how to undo.
 
@@ -232,7 +236,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Laws and development | `law_system`, `law_effects`, `development_system` | decrees, their effects, development axes |
 | Armies | `army_system` (the roster, the month), `army_pay` (pay by the day and by payer, arrears), `army_stores` (supplies, morale), `army_terrain` (where a unit stands), `army_power`, `army_route` (place, order, route, pace), `army_march` (the march day), `units`, `army_split`, `army_ground`, `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_plan`, `march_clearance`, `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
 | Personnel | `military_cohort`, `unit_roster`, `military_roster`, `military_commanders`, `military_population`, `military_quality`, `military_index`, `military_bootstrap`, `military_reorganization`, `military_migration`, `recruitment_system`, `town_militia` | the personnel ledger: cohorts, rosters, commanders, enlistment, the living cap |
-| Battles | `battle_system` (a battle's life), `battle_rounds` (the arithmetic), `battle_contacts` (how battles begin), `battle_retreat` (how a side leaves), `battle_groups` (groups laid out and moved), `battle_deployment` (how the sides stand), `battle_group_migration` (older saves' groups, groups put onto ground), `battle_group_geometry`, `battle_formation`, `battle_strength`, `battle_matchup`, `battle_charge`, `battle_ranged`, `battle_rules`, `battle_merge`, `battle_command`, `battle_orders`, `battle_events`, `battle_parley`, `battle_report`, `battle_presentation`, `battle_task_system`, `army_tasks`, `task_coverage` | contact, rounds, losses, orders and tasks, reports |
+| Battles | `battle_system` (a battle's life), `battle_cells` (the ground in equal cells), `battle_lines` (who holds which cell), `battle_deployment` (how the sides draw up, close and pursue), `battle_engagement` (who fights whom today), `battle_pairs` (a fight's arithmetic), `battle_rounds` (strength, odds, tiers), `battle_break` (who breaks, who is beaten, the draw), `battle_retreat` (how a unit leaves), `battle_contacts` (how battles begin), `battle_cells_migration` (older saves' battles laid out in cells), `battle_formation`, `battle_strength`, `battle_matchup`, `battle_charge`, `battle_ranged`, `battle_rules`, `battle_merge`, `battle_command`, `battle_orders`, `battle_events`, `battle_parley`, `battle_report`, `battle_presentation`, `battle_task_system`, `army_tasks`, `task_coverage` | contact, rounds, losses, orders and tasks, reports |
 | Prisoners | `prisoner_system`, `prisoner_disposition`, `prisoner_communications`, `prisoner_burden` | custody, proposals, ransom and release |
 | Sieges and raids | `siege_system`, `siege_storm` (who storms a town and how they reach its defenders), `siege_record`, `siege_blockade`, `siege_tactics`, `raid_system`, `defeat_system`, `war_beats` | sieges, raids, lost towns, the beat a foray leaves |
 | Enemy | `enemy_ai`, `enemy_targets`, `enemy_host_march` | the raider hosts' minds: modes and orders; what a host could take and its pick; a host on the ground (meals, stations, deployments) |
@@ -253,7 +257,13 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 - **No outside input.** No wall-clock, no frame time, no camera, no `day_progress`.
 - **The check.** `SaveLoad.state_hash(state)`: two runs from the same save and inputs
   must hash the same. `tests/kernel/test_determinism.gd` and `tests/simulation/` run it
-  (the opt-in simulation category).
+  (the opt-in simulation category). The hash sorts every table's keys, so it does not see a
+  lost order; `tools/random_reign.gd` does. It plays reigns by random orders, saves them on
+  the way, and compares the loaded game with the one never saved.
+- **What must hold in every state.** `tools/state_rules.gd` says it, a function a table:
+  people are neither made nor lost, a thing is in one place, a reference names something
+  there is, no stock is below nothing. `tools/random_reign.gd` asks after every order and
+  every day. A new table that holds people, units or stocks gets its rule there.
 
 ## 9. Tests and gates
 

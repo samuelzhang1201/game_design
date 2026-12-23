@@ -38,6 +38,31 @@ func test_every_unit_model_is_a_scene_that_inherits_its_glb() -> void:
 			path + " inherits " + glb + " (New Inherited Scene), so a re-export carries over")
 
 
+## A Skeleton3D runs its modifiers every frame, in view or not, and the map holds hundreds. A figure
+## has none but the ragdoll the engine puts in each, which it never uses: its scene says MANUAL,
+## and its clips move it all the same.
+func test_a_figures_skeleton_does_nothing_by_itself() -> void:
+	for folder: String in ["res://scenes/models/units/", "res://scenes/models/characters/"]:
+		for file in DirAccess.get_files_at(folder):
+			if file.get_extension() != "tscn":
+				continue
+			var node: Node = (load(folder + file) as PackedScene).instantiate()
+			add_child_autofree(node)
+			var skeletons := node.find_children("*", "Skeleton3D", true, false)
+			for skeleton: Skeleton3D in skeletons:
+				for m: Node in skeleton.find_children("*", "SkeletonModifier3D", true, false):
+					assert_true(m is PhysicalBoneSimulator3D, file + ": a modifier of its own would not run")
+				assert_false(skeleton.is_processing_internal(), file + ": the skeleton does nothing by itself")
+			var anim := Map3DUnits.find_anim(node)
+			if skeletons.is_empty() or anim == null:
+				continue
+			watch_signals(skeletons[0])
+			anim.play(anim.get_animation_list()[0])
+			anim.advance(0.1)
+			await wait_process_frames(2)
+			assert_signal_emitted(skeletons[0], "skeleton_updated", file + ": its clip moves it")
+
+
 func test_every_surface_wears_its_scenes_own_material_with_file_textures() -> void:
 	for path in _scenes():
 		var node: Node = (load(path) as PackedScene).instantiate()

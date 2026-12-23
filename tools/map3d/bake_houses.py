@@ -8,7 +8,8 @@ writes the CSV.
 
 "never in the sea" is structural here: a candidate is tested against the very
 land mask the footprint was multiplied by, so nothing downstream can place a
-house the footprint did not claim.
+house the footprint did not claim. Roads, rivers and other buildings are asked
+of one map, taken_ground.TakenGround, in offsets from the burg's point.
 
 The count is a target per settlement GROUP, never derived from population, and
 the positions are baked once, never recomputed. A town must look medieval —
@@ -18,11 +19,15 @@ out from the centre first, then packs house rectangles along its frontage,
 then fills whatever block remains between lanes: compact, messy, with real
 negative space (the lanes themselves) and uneven roofs (`height_scale`).
 """
+import bisect
 import hashlib
 import math
 import statistics
 
 import numpy as np
+
+import taken_ground
+from taken_ground import BUILDING, RIVER, ROAD, SQUARE, axes as _axes, half_extents
 
 VERTEX_M = 20.0          # Terrain3D vertex_spacing, as bake_world.py
 GROUP_ORDER = ["village", "fort", "town", "city", "capital"]
@@ -96,6 +101,17 @@ def cluster_radius_m(burg, rules, types):
     return math.sqrt(r * r + 4.0 * reach[0] * reach[1] / math.pi)
 
 
+def town_reach_m(burg, rules, types):
+    """How far from its landmark a settlement's houses and wall may take ground
+    or ask who took it."""
+    built = [t for t in types.values() if t["role"] in ("house", "barn", "landmark")]
+    half = max((math.hypot(half_extents(t)[0], half_extents(t)[1] * (1.0 + float(t.get("stretch") or 0.0)))
+                for t in built), default=0.0)
+    return max(cluster_radius_m(burg, rules, types) + half, float(rules["wall_min_r_m"])) \
+        + float(rules["wall_margin_m"]) + 2.0 * (float(rules["wall_clear_m"]) + _wall_half(types)) \
+        + float(rules["house_gap_m"])
+
+
 def square_inner_m(burg, rules, types):
     """How near its landmark's centre the first house can stand: the square's
     shorter reach (0 with no landmark). The ring quotas start here."""
@@ -111,22 +127,33 @@ def _group_allows(group, min_group):
 
 
 def landmark_height_scale(row, rules):
-    """A landmark stands house_height_max tall — the tallest thing in its
-    settlement — unless its row names its own `landmark_height_scale`: a
-    Tripo palace is modelled in true proportion, and stretched 1.5x upright
-    its towers read thin and false."""
+    """A landmark's height over its model's: its row's own `landmark_height_scale`
+    (1.0, the proportion it was modelled in: stretched upright its towers read
+    thin and false), house_height_max where the row names none."""
     own = str(row.get("landmark_height_scale", "") or "").strip()
     return float(own) if own else float(rules["house_height_max"])
 
 
-def _pick(rng, types, role, group, t=0.0, rules=None):
+def _pick(rng, types, role, group, t=0.0, rules=None, tables=None):
     """One type of this role by weight. `t` is how far out the house stands
     (0 the core, 1 the rim of the cluster): past `house_rim_frac` a type's
     `rim_mul` scales its weight (cottages crowd the edge, townhouses thin
     out); inside it a type the group does NOT allow may stray in by its
     `stray_weight` (a workshop in a village's core). A table without those
-    columns draws by `weight` alone."""
+    columns draws by `weight` alone. `tables` ({} to begin with) keeps the
+    shares between the draws of one settlement."""
     rim = t >= float((rules or {}).get("house_rim_frac", 1.0))
+    if tables is None:
+        tables = {}
+    if (role, rim) not in tables:
+        tables[(role, rim)] = _shares(types, role, group, rim)
+    keys, upto = tables[(role, rim)]
+    return keys[bisect.bisect_right(upto, rng.random())] if keys else None
+
+
+def _shares(types, role, group, rim):
+    """(the types of `role` this group draws from, each one's running share of
+    their weights): see _pick."""
     keys, ws = [], []
     for k in sorted(types):
         r = types[k]
@@ -141,10 +168,9 @@ def _pick(rng, types, role, group, t=0.0, rules=None):
         if w > 0.0:
             keys.append(k)
             ws.append(w)
-    if not keys:
-        return None
     w = np.array(ws, dtype=np.float64)
-    return keys[int(rng.choice(len(keys), p=w / w.sum()))]
+    upto = np.cumsum(w / w.sum()) if keys else w
+    return keys, (upto / upto[-1]).tolist() if keys else []
 
 
 def palette_of(code, salt, palettes):
@@ -278,23 +304,42 @@ def _dry(land, vx, vy, vw, vh, shore_m):
     return bool(np.all(land[y0:y1, x0:x1] > 0.5))
 
 
-def _find_landmark_spot(cx, cy, land, vw, vh, shore_m, bound_m, on_water=None, drop=None,
-                        max_drop=None):
+def _footprint_dry(land, vx, vy, half, yaw_deg, vw, vh, shore_m):
+    """Whether the whole of a building's rectangle, and `shore_m` round it, is land."""
+    (fx, fz), (rx, rz) = _axes(yaw_deg)
+    hd, hw = half[0] + shore_m, half[1] + shore_m
+    nd, nw = (max(int(math.ceil(2.0 * h / (0.5 * VERTEX_M))), 1) for h in (hd, hw))
+    a = (hd * (2.0 * np.arange(nd + 1) / nd - 1.0))[:, None]
+    b = hw * (2.0 * np.arange(nw + 1) / nw - 1.0)
+    ix = np.rint(vx + (fx * a + rx * b) / VERTEX_M).astype(np.int64)
+    iy = np.rint(vy + (fz * a + rz * b) / VERTEX_M).astype(np.int64)
+    if ix.min() < 0 or ix.max() >= vw or iy.min() < 0 or iy.max() >= vh:
+        return False
+    return bool((land[iy, ix] >= 0.5).all())
+
+
+def _find_landmark_spot(cx, cy, land, vw, vh, shore_m, bound_m, free=None, drop=None,
+                        max_drop=None, room=None, room_share=1.0, off_street=None, step=11.0):
     """The nearest point to the burg's own centre that stands on land with
     its shore buffer clear, searched in rings out to bound_m; None if
     nothing within it passes ("never in the sea" is structural even for the
     landmark).
 
-    `on_water(vx, vy)` refuses a river as well: Azgaar puts a
-    riverside burg's own centre ON its river, so the one building that is
-    NOT placed by the house passes — the palace, the church, the chapel a
-    settlement is read by — would be the one standing in the water.
+    `free(ox, oz)` refuses taken ground as well: the pack's roads meet AT a
+    burg's own point, and a riverside burg's lies ON its river, so the one
+    building a settlement is read by would stand in the crossing or the water.
 
-    `drop(vx, vy)` is how far the ground falls across the landmark's own
+    `drop(ox, oz)` is how far the ground falls across the landmark's own
     footprint there (the runtime
     stands it on its highest ground over a foundation down to its lowest,
     and a church across a 155 m fall would stand on a tower of stone). The nearest
-    spot within `max_drop` wins; when none is, the flattest spot searched."""
+    spot within `max_drop` wins; when none is, the flattest spot searched.
+
+    `room(ox, oz)` is the share of the settlement's ground round a spot that
+    can be built on: a spot with less than `room_share` of the best one's is
+    passed over, so a town is not laid out over a cliff or a bay for the sake
+    of a few metres. `off_street(spots)` is what each of the spots left costs
+    in metres for standing back from a road, added to how far off it is."""
     def _ok(vx, vy):
         if not (0 <= vx < vw and 0 <= vy < vh):
             return False
@@ -302,11 +347,11 @@ def _find_landmark_spot(cx, cy, land, vw, vh, shore_m, bound_m, on_water=None, d
             return False
         if not _dry(land, vx, vy, vw, vh, shore_m):
             return False
-        return not (on_water is not None and on_water(vx, vy))
+        return True
 
+    level = []    # (room, ox, oz) of every spot that will do, the nearest first
     best = None   # (drop, ox, oz) of the flattest spot that passed _ok
     candidates = [(0.0, 0.0)]
-    step = 11.0   # metres: half a house's jittered-grid cell, fine enough to hug the shore
     ring = 1
     while (ring - 1) * step < bound_m:
         rad = min(ring * step, bound_m)
@@ -318,66 +363,22 @@ def _find_landmark_spot(cx, cy, land, vw, vh, shore_m, bound_m, on_water=None, d
         ring += 1
     for ox, oz in candidates:
         vx, vy = cx + ox / VERTEX_M, cy + oz / VERTEX_M
-        if not _ok(vx, vy):
+        if not _ok(vx, vy) or (free is not None and not free(ox, oz)):
             continue
-        if drop is None:
-            return ox, oz
-        d = drop(vx, vy)
+        d = 0.0 if drop is None else drop(ox, oz)
         if max_drop is None or d <= max_drop:
-            return ox, oz
+            if room is None:
+                return ox, oz
+            level.append((room(ox, oz), ox, oz))
+            continue
         if best is None or d < best[0]:
             best = (d, ox, oz)
+    if level:
+        enough = room_share * max(r for r, _x, _z in level)
+        spots = [(ox, oz) for r, ox, oz in level if r >= enough]
+        far = np.hypot(*np.array(spots).T) + (0.0 if off_street is None else off_street(spots))
+        return spots[int(np.argmin(far))]
     return None if best is None else (best[1], best[2])
-
-
-def _axes(yaw_deg):
-    """The two unit axes of a footprint's own local frame (its "width" and
-    "length" directions), for the separating-axis test below."""
-    r = math.radians(yaw_deg)
-    return (math.sin(r), math.cos(r)), (math.cos(r), -math.sin(r))
-
-
-def _rects_too_close(ax, az, ahalf, ayaw, bx, bz, bhalf, byaw, gap):
-    """Oriented rectangle overlap: true when two footprints (centre, half
-    extents, yaw in degrees) come closer than `gap` metres apart, tested by
-    the separating axis theorem over each box's own two edge normals — a
-    circle-distance bound is not tight enough for rotated rectangles (two
-    boxes can sit closer, corner to corner, than the sum of their
-    half-widths would suggest along an axis).
-
-    `ahalf` / `bhalf` are (half_depth, half_width): half extents along the
-    building's own FACING axis and across it, the pair `half_extents()`
-    returns. A scalar is accepted as a square, for a type with no depth (a
-    square of the LONG side reserves a 14 x 14 m plot for a 14 x 10 m
-    cottage: a third of the ground is air the packer has already spent)."""
-    aux, auz = _axes(ayaw)
-    bux, buz = _axes(byaw)
-    ad, aw = (ahalf, ahalf) if np.isscalar(ahalf) else ahalf
-    bd, bw = (bhalf, bhalf) if np.isscalar(bhalf) else bhalf
-    ad, aw = ad + gap * 0.5, aw + gap * 0.5
-    bd, bw = bd + gap * 0.5, bw + gap * 0.5
-    tx, tz = bx - ax, bz - az
-    for lx, lz in (aux, auz, bux, buz):
-        t = abs(tx * lx + tz * lz)
-        ra = ad * abs(aux[0] * lx + aux[1] * lz) + aw * abs(auz[0] * lx + auz[1] * lz)
-        rb = bd * abs(bux[0] * lx + bux[1] * lz) + bw * abs(buz[0] * lx + buz[1] * lz)
-        if t > ra + rb:
-            return False   # a separating axis: the two rectangles clear each other
-    return True
-
-
-def half_extents(row):
-    """(half along the building's facing axis, half across it) for one type
-    of data/screens/map3d/map3d_houses.csv. The mesh faces +Z and Map3DLayerHouses turns
-    it about the vertical by the row's yaw, so the mesh's own Z span lies
-    along `_axes(yaw)`'s first axis and its X span along the second.
-
-    `width_m` / `depth_m` are MEASURED off the built mesh (they are written
-    by tools/map3d/scale_houses.py, like height_m); a table that carries
-    neither falls back to the square of footprint_m."""
-    w = float(row.get("width_m") or 0.0) or float(row["footprint_m"])
-    d = float(row.get("depth_m") or 0.0) or float(row["footprint_m"])
-    return 0.5 * d, 0.5 * w
 
 
 def _walk_lane(rng, lanes, x0, z0, bearing, r_house, step, wander,
@@ -464,9 +465,7 @@ def _frontage_candidates(lanes, plot_step_m, r_house):
     """(d0, x, z, bearing_deg, side) for every plot offered along every
     lane's own frontage, both sides, sorted nearest-centre first — geometry
     only, before any type is picked or any mask applied (`side` is +1/-1,
-    the perpendicular a house at that plot would face: bearing + side*90).
-    Pulled out of place() so a test can regenerate the exact same candidates
-    it placed against, without re-deriving the RNG's own type/jitter draws."""
+    the perpendicular a house at that plot would face: bearing + side*90)."""
     out = []
     for lane in lanes:
         for x, z, bearing in _resample_lane(lane, plot_step_m):
@@ -479,40 +478,75 @@ def _frontage_candidates(lanes, plot_step_m, r_house):
     return out
 
 
-def _nearest_lane(lanes, x, z):
-    """(distance_m, bearing_deg) of the lane point nearest (x, z), or
-    (None, 0.0) with no lanes at all — the local street's own direction, for
-    a block-fill house that reads as belonging to that street rather than
-    spun by its own hash."""
-    best_d, best_b = None, 0.0
-    for lane in lanes:
-        for i in range(len(lane) - 1):
-            x0, z0, _ = lane[i]
-            x1, z1, b1 = lane[i + 1]
-            dx, dz = x1 - x0, z1 - z0
-            seg_len2 = dx * dx + dz * dz
-            if seg_len2 < 1e-9:
-                px, pz = x0, z0
-            else:
-                # a plain min/max, not np.clip: this runs in _nearest_lane's
-                # innermost loop, potentially thousands of times per call
-                # as the ring quotas make the fill try far more
-                # candidates than a flat cap would, and a
-                # scalar np.clip's array-wrapping overhead dominates a
-                # profile of that (13M calls, ~14s) for no numeric benefit
-                t = min(1.0, max(0.0, ((x - x0) * dx + (z - z0) * dz) / seg_len2))
-                px, pz = x0 + t * dx, z0 + t * dz
-            d = math.hypot(x - px, z - pz)
-            if best_d is None or d < best_d:
-                best_d, best_b = d, b1
-    return best_d, best_b
+def _nearest_lanes(lanes, points):
+    """(distance_m, bearing_deg), an array each, of the lane point nearest each
+    of `points` (n x 2) — the local street's own direction, for a block-fill
+    house that reads as belonging to that street rather than spun by its own
+    hash. The distances are inf with no lanes at all."""
+    segs = np.array([(x0, z0, x1 - x0, z1 - z0, b1) for lane in lanes
+                     for (x0, z0, _b0), (x1, z1, b1) in zip(lane, lane[1:])], np.float64).reshape(-1, 5)
+    near, bearing = np.full(len(points), np.inf), np.zeros(len(points))
+    if not len(segs):
+        return near, bearing
+    x0, z0, dx, dz, turn = segs.T
+    len2 = dx * dx + dz * dz
+    flat = len2 < 1e-9
+    for i in range(0, len(points), 1024):
+        x, z = points[i:i + 1024, 0, None], points[i:i + 1024, 1, None]
+        t = np.where(flat, 0.0, np.clip(((x - x0) * dx + (z - z0) * dz) / np.where(flat, 1.0, len2), 0.0, 1.0))
+        ox, oz = x - (x0 + t * dx), z - (z0 + t * dz)
+        d = np.hypot(ox, oz)
+        best = np.argmin(d, axis=1)
+        least = d[np.arange(len(d)), best]
+        # two segments meet at a lane's bend, and a point nearest the bend is as
+        # far from both but for the last bit: math.hypot, the same on every
+        # machine, says which
+        level = d <= least[:, None] + 1e-6
+        for j in np.flatnonzero(level.sum(axis=1) > 1):
+            best[j] = min(np.flatnonzero(level[j]), key=lambda s: math.hypot(ox[j, s], oz[j, s]))
+        near[i:i + 1024], bearing[i:i + 1024] = least, turn[best]
+    return near, bearing
 
 
-def _landmark_site(burg, rules, types, land, height, k, vw, vh, wet, rng, r_house):
+class _Site:
+    """The ground a settlement may build on, by the bake's vertices: dry with
+    `shore_m` round it (_dry) and no steeper than house_max_slope (_slope), read
+    once for the square of `reach_m` round the vertex (cx, cy)."""
+
+    def __init__(self, foot, land, height, cx, cy, reach_m, shore_m, rules, vw, vh):
+        r = int(math.ceil(reach_m / VERTEX_M)) + 1
+        self.x0, self.x1 = max(int(cx) - r, 0), min(int(cx) + r + 1, vw)
+        self.y0, self.y1 = max(int(cy) - r, 0), min(int(cy) + r + 1, vh)
+        ys, xs = np.arange(self.y0, max(self.y1, self.y0)), np.arange(self.x0, max(self.x1, self.x0))
+        self.__foot = foot[np.ix_(ys, xs)].astype(np.float64)
+        e, w = np.minimum(xs + 1, vw - 1), np.maximum(xs - 1, 0)
+        s, n = np.minimum(ys + 1, vh - 1), np.maximum(ys - 1, 0)
+
+        def ground(iy, ix):
+            return height[np.ix_(iy, ix)].astype(np.float64)
+        dx = (ground(ys, e) - ground(ys, w)) / np.maximum((e - w) * VERTEX_M, 1e-6)
+        dy = (ground(s, xs) - ground(n, xs)) / np.maximum((s - n) * VERTEX_M, 1e-6)[:, None]
+        firm = np.hypot(dx, dy) <= rules["house_max_slope"]
+        rad = max(int(math.ceil(shore_m / VERTEX_M)), 0)
+        for oy in range(-rad, rad + 1):
+            for ox in range(-rad, rad + 1):
+                iy, ix = ys + oy, xs + ox
+                inside = ((iy >= 0) & (iy < vh))[:, None] & ((ix >= 0) & (ix < vw))
+                firm &= inside & (land[np.ix_(np.clip(iy, 0, vh - 1), np.clip(ix, 0, vw - 1))] > 0.5)
+        self.__firm = firm
+
+    def built_on(self, foot_min):
+        """The mask of its vertices that will do where the built ground is
+        `foot_min` or more."""
+        return self.__firm & (self.__foot >= foot_min)
+
+
+def _landmark_site(burg, rules, types, land, height, k, vw, vh, ground, yaw0, r_house):
     """(landmark type, yaw, (x_m, z_m) from the burg's point) for a
-    settlement, drawing its yaw from `rng` right after the lanes; the spot is
-    None when no ground within reach takes it, and the type None when the
-    group allows no landmark at all."""
+    settlement: the nearest spot to the burg's own point clear of the drawn
+    roads, the rivers and other settlements, facing the nearest road (`yaw0`
+    with none by); the spot is None when no ground within reach takes it, and
+    the type None when the group allows no landmark at all."""
     group = str(burg.get("group", "village"))
     landmark = _pick_landmark(types, group, str(burg["burg_code"]))
     if landmark is None:
@@ -520,65 +554,102 @@ def _landmark_site(burg, rules, types, land, height, k, vw, vh, wet, rng, r_hous
     cx, cy = float(burg["x"]) * k, float(burg["y"]) * k
     shore_m = (rules["house_port_shore_min_m"] if int(burg.get("is_port", 0) or 0)
                else rules["house_shore_min_m"])
-    # the landmark's own search never reaches past the cluster it is
-    # meant to stand in -- the buffer ring beyond r_house must stay
-    # empty (its own requirement), so house_landmark_search_m is
-    # an outer bound only; r_house also caps it
+    # the landmark stands within the cluster it is meant to stand in, so the
+    # burg's own point stays in its town
     search_m = min(float(rules["house_landmark_search_m"]), r_house)
-    # a landmark keeps clear of a river by its own half-size, like every
-    # other building (see _try_place): Azgaar puts a riverside burg's
-    # centre ON the water, and the landmark is the one building the
-    # house passes never vet.
-    lm_clear = float(rules.get("house_river_clear_m", 0.0)) + max(half_extents(types[landmark]))
+    half = half_extents(types[landmark])
+    road, river = float(rules.get("house_road_clear_m", 0.0)), float(rules.get("house_river_clear_m", 0.0))
+    gap = float(rules["house_gap_m"])
 
-    def _lm_on_water(vx, vy):
-        if wet is None:
-            return False
-        return (1.0 - float(wet[int(vy), int(vx)])) * rules["river_wet_m"] < lm_clear
+    turn = 0.0
 
-    # the yaw is drawn BEFORE the spot (the same single draw, so the
-    # stream is unchanged) because the footprint's fall depends on it
-    yaw0 = float(round(rng.uniform(0.0, 360.0), 2))
-    lm_half = half_extents(types[landmark])
-    lm_max = float(rules["house_landmark_max_drop_m"])
+    streets = {}   # the bearing to the nearest road from each spot asked
 
-    def _lm_drop(vx, vy):
-        return _footprint_drop(height, vx, vy, lm_half, yaw0, vw, vh)
+    def yaw_at(ox, oz):
+        if (ox, oz) not in streets:
+            streets[(ox, oz)] = ground.bearing_to_line(ROAD, ox, oz, r_house)
+        b = streets[(ox, oz)]
+        return yaw0 if b is None else float(round((b + turn) % 360.0, 2))
 
-    spot = _find_landmark_spot(cx, cy, land, vw, vh, shore_m, search_m,
-                               on_water=_lm_on_water, drop=_lm_drop, max_drop=lm_max)
-    if spot is None:
-        # A settlement always shows its landmark. The river clearance is
-        # a LOOK rule and the sea gate is the structural one, so when a
-        # burg's whole cluster is within a river's reach the clearance
-        # gives way rather than the settlement disappearing — measured,
-        # the strict rule alone left 3 of the pack's 684 with no
-        # building at all, which reads as a named dot standing on empty
-        # ground.
-        spot = _find_landmark_spot(cx, cy, land, vw, vh, shore_m, search_m,
-                                   drop=_lm_drop, max_drop=lm_max)
-    if spot is not None:
-        spot = (float(round(spot[0], 2)), float(round(spot[1], 2)))
-    return landmark, yaw0, spot
+    def drop(ox, oz):
+        return _footprint_drop(height, cx + ox / VERTEX_M, cy + oz / VERTEX_M, half, yaw_at(ox, oz), vw, vh)
+
+    # the ground the settlement could build on round a spot, by the vertex
+    reach = int(math.ceil((max(search_m, float(rules["house_landmark_search_m"])) + r_house) / VERTEX_M)) + 1
+    x0, y0 = int(cx) - reach, int(cy) - reach
+    yy, xx = np.mgrid[y0:y0 + 2 * reach + 1, x0:x0 + 2 * reach + 1]
+    ix, iy = np.clip(xx, 1, vw - 2), np.clip(yy, 1, vh - 2)
+    fall = np.hypot(height[iy, ix + 1] - height[iy, ix - 1], height[iy + 1, ix] - height[iy - 1, ix]) / (2.0 * VERTEX_M)
+    good = (land[iy, ix] > 0.5) & (fall <= rules["house_max_slope"]) & (ix == xx) & (iy == yy)
+
+    def room(ox, oz):
+        near = np.hypot(xx - cx - ox / VERTEX_M, yy - cy - oz / VERTEX_M) * VERTEX_M <= r_house
+        return float(good[near].mean())
+    # a walled town's wall runs between its landmark and the shore
+    walled = "walls" in str(burg.get("features", "")).split("|")
+    own_shore = max(shore_m, float(rules["house_shore_min_m"])) if walled else shore_m
+
+    def dry(ox, oz):
+        return _footprint_dry(land, cx + ox / VERTEX_M, cy + oz / VERTEX_M, half, yaw_at(ox, oz), vw, vh, own_shore)
+
+    def off_street(spots):
+        back = ground.distances(ROAD, spots, 2.0 * r_house) - half[0] - road
+        return float(rules.get("house_landmark_street_weight", 0.0)) * np.clip(back, 0.0, r_house)
+
+    def search(gaps, whole, step=11.0, side=0.0, bound=search_m):
+        nonlocal turn
+        turn = side
+        spot = _find_landmark_spot(cx, cy, land, vw, vh, shore_m, bound,
+                                   free=lambda ox, oz: ground.clear(ox, oz, half, yaw_at(ox, oz), gaps)
+                                   and (not whole or dry(ox, oz)),
+                                   step=step, room=room, room_share=float(rules.get("house_landmark_room_share", 1.0)),
+                                   off_street=off_street,
+                                   drop=drop, max_drop=float(rules["house_landmark_max_drop_m"]))
+        return None if spot is None else \
+            (landmark, yaw_at(*spot), (float(round(spot[0], 2)), float(round(spot[1], 2))))
+
+    others = {BUILDING: gap, SQUARE: gap}
+    clear = {ROAD: road, RIVER: river, **others}
+    site = search(clear, True)
+    if site is not None:
+        return site
+    # A settlement always shows its landmark. Clear ground is a look rule and
+    # the sea gate the structural one: a cluster with no dry spot at all has
+    # no landmark, and in any other the search goes on — in finer rings, with
+    # the landmark's side to the road, then past its own cluster — and where
+    # all of that fails the road gives way, then the river and the shore under
+    # its own walls, rather than the settlement disappearing.
+    last = search({BUILDING: gap}, False)
+    if last is None:
+        return landmark, yaw0, None
+    return search(clear, True, step=3.0) or search(clear, True, step=3.0, side=90.0) \
+        or search(clear, True, bound=float(rules["house_landmark_search_m"])) \
+        or search({RIVER: river, **others}, True) or last
 
 
-def landmark_of(burg, rules, types, land, height, k, vw, vh, wet=None):
-    """(type, yaw, spot) of this settlement's landmark exactly as place()
-    would choose it — the spot in metres from the burg's own point, None
-    when nothing takes it — so the bake can stamp the built ground round it
-    and level its terrace BEFORE the houses are placed, then hand it to
-    place() as `site`. Replays place()'s own draws."""
+def _draw_plan(burg, rules, types):
+    """The first draws of a settlement's own stream: (rng, its lanes, the yaw
+    its landmark takes with no road by)."""
     rng = np.random.default_rng(_seed(str(burg["burg_code"])))
-    r_house = cluster_radius_m(burg, rules, types)
-    _grow_lanes(rng, r_house, rules)
-    return _landmark_site(burg, rules, types, land, height, k, vw, vh, wet, rng, r_house)
+    lanes = _grow_lanes(rng, cluster_radius_m(burg, rules, types), rules)
+    return rng, lanes, float(round(rng.uniform(0.0, 360.0), 2))
 
 
-def landmark_centre(burg, rules, types, land, height, k, vw, vh, wet=None):
-    """Where place() will stand this settlement's landmark, in metres from
-    the burg's own point ((0, 0) when it has none)."""
-    spot = landmark_of(burg, rules, types, land, height, k, vw, vh, wet)[2]
-    return spot if spot is not None else (0.0, 0.0)
+def landmark_of(burg, rules, types, land, height, k, vw, vh, ground=None):
+    """(type, yaw, spot) of this settlement's landmark — the spot in metres
+    from the burg's own point, None when nothing takes it — so the bake can
+    stamp the built ground round it and level its terrace BEFORE the houses
+    are placed, then hand it to place() as `site`. The landmark and its open
+    square are taken on `ground` (in offsets from the burg's point)."""
+    ground = ground or taken_ground.TakenGround()
+    yaw0 = _draw_plan(burg, rules, types)[2]
+    site = _landmark_site(burg, rules, types, land, height, k, vw, vh, ground, yaw0,
+                          cluster_radius_m(burg, rules, types))
+    if site[2] is not None:
+        (hd, hw), plaza = half_extents(types[site[0]]), float(rules["house_plaza_m"])
+        ground.add_rect(BUILDING, site[2][0], site[2][1], (hd, hw), site[1])
+        ground.add_rect(SQUARE, site[2][0], site[2][1], (hd + plaza, hw + plaza), site[1])
+    return site
 
 
 def level_pad(height, vx, vy, half, yaw_deg, rules, land=None, wet=None):
@@ -772,7 +843,7 @@ def _square_lane(a, c, yaw_deg, step):
     return pts
 
 
-def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, wet=None, site=None):
+def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, ground=None, site=None):
     """The houses of one settlement, ranked from the centre outward.
 
     `foot`, `land`, `height` are the bake's vertex-resolution arrays; `k` is
@@ -788,11 +859,16 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
     The layout, centred on the landmark's own spot (which moves off water
     or a slope; the houses move with it): an open square round the
     landmark (house_plaza_m) ringed by a lane, a branching lane network
-    grown out from the centre, house rectangles packed
-    along its frontage (both sides, oriented to face the
-    lane), then whatever block is left between lanes filled with a jittered
+    grown out from the centre, house rectangles packed first along the
+    drawn roads that pass (`ground`'s: the town's main streets, which the
+    houses front and never stand on), then along the lanes' frontage (both
+    sides, oriented to face the lane), then whatever block is left between lanes filled with a jittered
     close-spaced grid — oriented to the nearest lane, not spun independently
     — until the group's target count is reached or candidates run out.
+
+    `ground` is the taken ground in offsets from the burg's point, and every
+    house placed is added to it; `site` is what landmark_of chose there, its
+    landmark already taken on it.
 
     `debug_counts`, if a dict is passed, is updated in place with
     {"frontage": n, "infill": n} — how many non-landmark houses each pass
@@ -802,7 +878,10 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
     """
     code = str(burg["burg_code"])
     group = str(burg.get("group", "village"))
-    rng = np.random.default_rng(_seed(code))
+    ground = ground or taken_ground.TakenGround()
+    if site is None:
+        site = landmark_of(burg, rules, types, land, height, k, vw, vh, ground)
+    rng, lanes, _yaw = _draw_plan(burg, rules, types)
     cx, cy = float(burg["x"]) * k, float(burg["y"]) * k
     r_house = cluster_radius_m(burg, rules, types)
     r_inner = square_inner_m(burg, rules, types)
@@ -810,19 +889,9 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
                else rules["house_shore_min_m"])
 
     rows = []
-    taken = []   # (x_m, z_m, half_footprint_m, yaw_deg) of every accepted rectangle
-    pass_counts = {"frontage": 0, "infill": 0}   # for debug_counts only
+    pass_counts = {"frontage": 0, "infill": 0}
 
-    # lanes are grown FIRST, before anything else draws from `rng` — a test
-    # (or a future caller) can reproduce them exactly from a freshly seeded
-    # rng and this same call, with no need to replay the landmark's own draws
-    lanes = _grow_lanes(rng, r_house, rules)
-
-    landmark, yaw0, spot = _landmark_site(burg, rules, types, land, height, k, vw, vh, wet, rng, r_house)
-    if site is not None:
-        # the bake chose the site (landmark_of) before it levelled the
-        # ground there; the search above only keeps the stream in step
-        landmark, yaw0, spot = site
+    landmark, yaw0, spot = site
     if landmark is not None and spot is None:
         return []
     # THE SETTLEMENT STANDS ROUND ITS LANDMARK, not round its burg's point (a palace moved 59 m
@@ -830,6 +899,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
     # centred on the landmark's own spot, and shifted back at the end.
     lx, lz = spot if spot is not None else (0.0, 0.0)
     cx, cy = cx + lx / VERTEX_M, cy + lz / VERTEX_M
+    ground = ground.at(lx, lz)
     half_w = float(rules["lane_half_width_m"])
     if landmark is not None:
         rows.append({"burg_code": code, "rank": 0, "x_m": 0.0, "z_m": 0.0, "yaw_deg": yaw0,
@@ -840,13 +910,17 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
         # to whichever radial lane happens to pass
         hx, hz = half_extents(types[landmark])
         plaza = float(rules["house_plaza_m"])
-        taken.append((0.0, 0.0, (hx + plaza, hz + plaza), yaw0))
         lanes = lanes + [_square_lane(hx + plaza + half_w, hz + plaza + half_w, yaw0,
                                       float(rules["lane_step_m"]))]
 
     n_target = house_count(burg, rules)
     gap = float(rules["house_gap_m"])
+    road_clear = float(rules.get("house_road_clear_m", 0.0))
+    gaps = {ROAD: road_clear, RIVER: float(rules.get("house_river_clear_m", 0.0)), BUILDING: gap, SQUARE: gap}
     jitter = float(rules["house_yaw_jitter_deg"])
+    street_jitter = float(rules.get("house_street_jitter_deg", jitter))
+    # the drawn roads through the settlement: its main streets
+    streets = ground.courses_near(ROAD, 0.0, 0.0, r_house, float(rules["lane_step_m"]))
     barn_r = rules["house_barn_ratio"] * r_house
     hmin, hmax = float(rules["house_height_min"]), float(rules["house_height_max"])
     span = hmax - hmin
@@ -883,6 +957,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
             diff += 1
         guard += 1
     ring_counts = [0] * n_rings
+    tables = {}   # _pick's
 
     # Lane frontage alone can supply essentially
     # the WHOLE target before block fill ever gets a slot, and then the blocks
@@ -904,24 +979,44 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
         idx = int((d - r_inner) / max(r_house - r_inner, 1e-6) * n_rings)
         return min(max(idx, 0), n_rings - 1)
 
-    def _try_place(ox, oz, yaw, pick, ring, foot_min=None):
+    # the least ground any house here takes, whichever way it is turned
+    core = min((min(half_extents(t)[0], half_extents(t)[1] * (1.0 - float(t.get("stretch") or 0.0)))
+                for t in types.values() if t["role"] in ("house", "barn")), default=0.0)
+    core_gaps = {kind: g + core for kind, g in gaps.items()}
+
+    firm = _Site(foot, land, height, cx, cy, r_house, shore_m, rules, vw, vh)
+    settled = firm.built_on(rules["house_foot_min"])
+
+    def _open_ground(ox, oz):
+        """Whether any house at all could stand at a spot."""
+        d = math.hypot(ox, oz)
+        vx, vy = cx + ox / VERTEX_M, cy + oz / VERTEX_M
+        if d > r_house or d < 1e-6 or not (0 <= vx < vw and 0 <= vy < vh):
+            return False
+        return bool(settled[int(vy) - firm.y0, int(vx) - firm.x0]) \
+            and ground.clear(ox, oz, (0.0, 0.0), 0.0, core_gaps)
+
+    def _open_spots(spots, foot_min):
+        """Those of `spots` ((n x 3): how far out, x, z) where any house at all
+        could stand: what is cheap to ask before a type is picked and a lane
+        found."""
+        vx, vy = cx + spots[:, 1] / VERTEX_M, cy + spots[:, 2] / VERTEX_M
+        spots = spots[(vx >= 0) & (vx < vw) & (vy >= 0) & (vy < vh)]
+        ix = (cx + spots[:, 1] / VERTEX_M).astype(np.int64) - firm.x0
+        iy = (cy + spots[:, 2] / VERTEX_M).astype(np.int64) - firm.y0
+        spots = spots[(settled if foot_min is None else firm.built_on(foot_min))[iy, ix]]
+        return spots[ground.open_points(spots[:, 1:], core_gaps)]
+
+    def _try_place(ox, oz, yaw, pick, ring, known_open=False):
         d = math.hypot(ox, oz)
         # the type's own width stretch: drawn from its own
         # stream so the layout's rng is untouched; the rectangle reserved is
         # the stretched one
         st = float(types[pick].get("stretch") or 0.0)
         stretch = 1.0 + float(vrng.uniform(-st, st)) if st > 0.0 else 1.0
-        if d > r_house or d < 1e-6:
-            return False
+        if not known_open and not _open_ground(ox, oz):
+            return None
         vx, vy = cx + ox / VERTEX_M, cy + oz / VERTEX_M
-        if not (0 <= vx < vw and 0 <= vy < vh):
-            return False
-        if float(foot[int(vy), int(vx)]) < (rules["house_foot_min"] if foot_min is None else foot_min):
-            return False
-        if not _dry(land, vx, vy, vw, vh, shore_m):
-            return False
-        if _slope(height, vx, vy, vw, vh) > rules["house_max_slope"]:
-            return False
         half = half_extents(types[pick])
         half = (half[0], half[1] * stretch)
         # (no part may sink under the ground): the runtime stands a house on
@@ -929,24 +1024,9 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
         # the ground falls across by more than this would stand on a tower
         # of stone -- the house is placed elsewhere instead
         if _footprint_drop(height, vx, vy, half, yaw, vw, vh) > rules["house_max_drop_m"]:
-            return False
-        # a river is water too: `wet` is 1 inside the drawn
-        # channel and fades to 0 over river_wet_m beyond it, so
-        # (1 - wet) * river_wet_m is this point's distance from the water's
-        # EDGE. A house needs its own reach plus house_river_clear_m of it —
-        # the clearance covers the runtime's bank wobble
-        # (map3d_river_bank_wobble_amp of the local width), and adding the
-        # house's own half-size is what stops a building standing clear at
-        # its centre and hanging over the water at its corner. NOT the sea's
-        # house_shore_min_m: a town stands ON its river, which is what its
-        # bridge is for.
-        if wet is not None:
-            edge_m = (1.0 - float(wet[int(vy), int(vx)])) * rules["river_wet_m"]
-            if edge_m < rules["house_river_clear_m"] + max(half):
-                return False
-        for tx, tz, thalf, tyaw in taken:
-            if _rects_too_close(ox, oz, half, yaw, tx, tz, thalf, tyaw, gap):
-                return False
+            return None
+        if not ground.clear(ox, oz, half, yaw, gaps):
+            return None
         # taper size AND height into the rim ("visibly smaller and lower",
         # not merely sparser) -- against
         # the nominal r_house, which the ring quotas reach
@@ -956,23 +1036,26 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
         h_jitter = rng.uniform(-hj * span, hj * span) if span > 0 else 0.0
         height_scale = float(np.clip(base_h + h_jitter, hmin, hmax))
         base_scale = 1.0 - (1.0 - scale_min) * t
-        taken.append((ox, oz, half, yaw))
+        ground.add_rect(BUILDING, ox, oz, half, yaw)
         rows.append({"burg_code": code, "rank": 0, "x_m": float(round(ox, 2)),
                      "z_m": float(round(oz, 2)), "yaw_deg": float(round(yaw % 360.0, 2)),
                      "type": pick, "stretch": float(round(stretch, 3)),
                      "scale": float(round(base_scale * rng.uniform(1.0 - sj, 1.0 + sj), 3)),
                      "height_scale": float(round(height_scale, 3))})
         ring_counts[ring] += 1
-        return True
+        return half
 
     # 2. pack houses along their frontage, both sides, nearest to the centre
     # first, gated by each candidate's own ring quota rather than a flat cap
     plot_step = float(rules["plot_step_m"])
-    frontage = _frontage_candidates(lanes, plot_step, r_house)
+    frontage = [c + (None,) for c in _frontage_candidates(lanes, plot_step, r_house)]
+    street_front = [c + (wide,) for run, wide in streets for c in _frontage_candidates([run], plot_step, r_house)]
+    street_front.sort(key=lambda c: c[:5])
+    frontage = street_front + frontage   # a main street is built up before the back lanes
 
     def _frontage_pass(enforce_quota):
-        for d0, x, z, bearing, side in frontage:
-            if sum(ring_counts) >= n_target:
+        for d0, x, z, bearing, side, street in frontage:
+            if sum(pass_counts.values()) >= n_target:
                 break
             ring = _ring_of(d0)
             # capped by its OWN share of the ring's quota, not the ring's
@@ -981,19 +1064,27 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
             if enforce_quota and ring_counts[ring] >= frontage_cap[ring]:
                 continue   # frontage's own share of this band is spent
             role = "barn" if d0 > barn_r else "house"
-            pick = _pick(rng, types, role, group, d0 / max(r_house, 1e-6), rules)
+            pick = _pick(rng, types, role, group, d0 / max(r_house, 1e-6), rules, tables)
             if pick is None:
                 continue
-            half = 0.5 * float(types[pick]["footprint_m"])
-            offset = half_w + half
+            turn = rng.uniform(-jitter, jitter)
+            if street is None:
+                offset = half_w + 0.5 * float(types[pick]["footprint_m"])
+            else:
+                # its front on the street's edge, however it is turned
+                turn *= street_jitter / max(jitter, 1e-6)
+                hd, hw = half_extents(types[pick])
+                hw *= 1.0 + float(types[pick].get("stretch") or 0.0)
+                offset = street + road_clear + 0.05 + hd * abs(math.cos(math.radians(turn))) \
+                    + hw * abs(math.sin(math.radians(turn)))
             perp = math.radians(bearing + side * 90.0)
             ox, oz = x + offset * math.sin(perp), z + offset * math.cos(perp)
             # face the lane, not away from it: forward is (sin(yaw), cos(yaw))
             # (_axes' own convention), and the lane sits back along -side*90
             # from the outward perpendicular the plot was offset along, so
             # the house faces its own street
-            yaw = bearing - side * 90.0 + rng.uniform(-jitter, jitter)
-            if _try_place(ox, oz, yaw, pick, ring):
+            yaw = bearing - side * 90.0 + turn
+            if _try_place(ox, oz, yaw, pick, ring) is not None:
                 pass_counts["frontage"] += 1
 
     _frontage_pass(enforce_quota=True)
@@ -1002,42 +1093,47 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
     # grid, oriented to the nearest lane rather than spun on its own, same
     # per-ring quota gate topping up whatever frontage left short
     def _build_grid(step):
-        out = []
+        """The grid's spots, nearest first, as _open_spots takes them."""
         reach_g = int(math.ceil(r_house / step))
-        for gy in range(-reach_g, reach_g + 1):
-            for gx in range(-reach_g, reach_g + 1):
-                ox = gx * step + rng.uniform(-0.4, 0.4) * step
-                oz = gy * step + rng.uniform(-0.4, 0.4) * step
-                d = math.hypot(ox, oz)
-                if d > r_house or d < 1e-6:
-                    continue
-                out.append((d, ox, oz))
-        out.sort(key=lambda c: c[0])
-        return out
+        g = np.arange(-reach_g, reach_g + 1)
+        shift = rng.uniform(-0.4, 0.4, (len(g), len(g), 2)) * step
+        ox, oz = (g * step + shift[..., 0]).ravel(), (g[:, None] * step + shift[..., 1]).ravel()
+        d = np.hypot(ox, oz)
+        near = (d <= r_house) & (d >= 1e-6)
+        out = np.stack([d, ox, oz], axis=1)[near]
+        return out[np.argsort(out[:, 0], kind="stable")]
 
     grid = _build_grid(plot_step)
+    ways = lanes + [run for run, _wide in streets]
 
     def _infill_pass(enforce_quota, candidates=None, foot_min=None):
-        for d, ox, oz in (grid if candidates is None else candidates):
-            if sum(ring_counts) >= n_target:
+        spots = _open_spots(grid if candidates is None else candidates, foot_min)
+        still = np.ones(len(spots), bool)   # not taken by a house of this very pass
+        lane_ds, lane_bearings = (a.tolist() for a in _nearest_lanes(ways, spots[:, 1:]))
+        for i, (d, ox, oz) in enumerate(spots.tolist()):
+            if sum(pass_counts.values()) >= n_target:
                 break
             ring = _ring_of(d)
             if enforce_quota and ring_counts[ring] >= quotas[ring]:
                 continue
+            if not still[i]:
+                continue
             role = "barn" if d > barn_r else "house"
-            pick = _pick(rng, types, role, group, d / max(r_house, 1e-6), rules)
+            pick = _pick(rng, types, role, group, d / max(r_house, 1e-6), rules, tables)
             if pick is None:
                 continue
             half = 0.5 * float(types[pick]["footprint_m"])
-            lane_d, lane_bearing = _nearest_lane(lanes, ox, oz)
-            if lane_d is not None and lane_d < half_w + half:
+            if lane_ds[i] < half_w + half:
                 continue   # sits over a lane's own clear strip: leave it be
-            base_yaw = lane_bearing if lane_d is not None else float(rng.uniform(0.0, 360.0))
+            base_yaw = lane_bearings[i] if ways else float(rng.uniform(0.0, 360.0))
             yaw = base_yaw + rng.uniform(-jitter, jitter)
-            if _try_place(ox, oz, yaw, pick, ring, foot_min=foot_min):
+            taken = _try_place(ox, oz, yaw, pick, ring, known_open=True)
+            if taken is not None:
                 pass_counts["infill"] += 1
+                still &= ~taken_ground.points_too_close(spots[:, 1], spots[:, 2], ox, oz, taken, yaw,
+                                                        core_gaps[BUILDING])
 
-    if sum(ring_counts) < n_target:
+    if sum(pass_counts.values()) < n_target:
         _infill_pass(enforce_quota=True)
 
     # 3b. TOP UP: real terrain (shore, slope, a small island) can leave a
@@ -1048,7 +1144,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
     # candidate. This only ever runs once the
     # quota-respecting passes above have genuinely exhausted every ring's
     # own allowance or its own ground -- a settlement with room to spare
-    # never reaches here (both loops break out via sum(ring_counts) >=
+    # never reaches here (both loops break out via the count reaching
     # n_target on their very first check)
     # infill runs first here: frontage already had first pick of every ring
     # in pass 2 above, so handing the quota-respecting shortfall to infill
@@ -1057,9 +1153,9 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
     # refuses) -- reversed, frontage's untried candidates soak up nearly
     # every leftover slot before infill gets a turn, far past
     # house_frontage_share
-    if sum(ring_counts) < n_target:
+    if sum(pass_counts.values()) < n_target:
         _infill_pass(enforce_quota=False)
-    if sum(ring_counts) < n_target:
+    if sum(pass_counts.values()) < n_target:
         _frontage_pass(enforce_quota=False)
 
     # 3c. FINE-GRID TOP UP: a small or awkwardly
@@ -1073,7 +1169,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
     # settlement is still short after every pass above -- a normal
     # settlement never reaches here, so this changes nothing for the vast
     # majority that already meet their target
-    if sum(ring_counts) < n_target:
+    if sum(pass_counts.values()) < n_target:
         fine_step = plot_step * float(rules["house_small_site_grid_ratio"])
         if fine_step > 1e-6:
             _infill_pass(enforce_quota=False, candidates=_build_grid(fine_step))
@@ -1094,7 +1190,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
     # is correctly left at its landmark: this never
     # touches the slope or shore tests, so a real cliff or a real sea still
     # refuses a house.
-    if sum(ring_counts) < n_target:
+    if sum(pass_counts.values()) < n_target:
         relaxed_foot_min = rules["house_foot_min"] * float(rules["house_small_site_foot_min_ratio"])
         fine_step = plot_step * float(rules["house_small_site_grid_ratio"])
         if fine_step > 1e-6:
@@ -1128,44 +1224,6 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
 # runtime's houses layer draws them with no new layer; every number is
 # data/screens/map3d/map3d_bake.csv's wall_* / pier_*.
 
-def smooth_open(pts, steps):
-    """MapGeometry.smooth_open, the runtime's road smoothing, in Python: a
-    uniform cubic B-spline through the polyline, the ends clamped, so a gate
-    stands where the DRAWN road crosses the wall."""
-    n = len(pts)
-    if n < 3 or steps < 1:
-        return list(pts)
-    out = []
-    for i in range(-2, n - 1):
-        p0 = pts[min(max(i, 0), n - 1)]
-        p1 = pts[min(max(i + 1, 0), n - 1)]
-        p2 = pts[min(max(i + 2, 0), n - 1)]
-        p3 = pts[min(max(i + 3, 0), n - 1)]
-        for j in range(steps):
-            t = j / steps
-            t2, t3 = t * t, t * t * t
-            a, b = 1 - 3 * t + 3 * t2 - t3, 4 - 6 * t2 + 3 * t3
-            c, d = 1 + 3 * t + 3 * t2 - 3 * t3, t3
-            out.append(((p0[0] * a + p1[0] * b + p2[0] * c + p3[0] * d) / 6.0,
-                        (p0[1] * a + p1[1] * b + p2[1] * c + p3[1] * d) / 6.0))
-    out.append(pts[-1])
-    return out
-
-
-def _seg_cross(a, b, c, d):
-    """The point where segment ab crosses segment cd, or None."""
-    r = (b[0] - a[0], b[1] - a[1])
-    s = (d[0] - c[0], d[1] - c[1])
-    den = r[0] * s[1] - r[1] * s[0]
-    if abs(den) < 1e-9:
-        return None
-    t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den
-    u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den
-    if 0.0 <= t <= 1.0 and 0.0 <= u <= 1.0:
-        return (a[0] + t * r[0], a[1] + t * r[1])
-    return None
-
-
 def _half_reach(t):
     """Half a building's diagonal, metres: how far its corners reach."""
     w = float(t.get("width_m") or t["footprint_m"])
@@ -1182,9 +1240,29 @@ def _on_land(land, wet, vx, vy, vw, vh):
     return wet is None or wet[iy, ix] < 0.5
 
 
+def _wall_half(types):
+    """Half a town wall's thickness, metres."""
+    return 0.5 * float(types["wall"].get("depth_m") or 0.0) if "wall" in types else 0.0
+
+
+def _far_wall(row, half, centre, rays):
+    """How far out along each bearing of `rays` (radians) from `centre` a
+    building's far wall stands, 0 where the bearing misses it."""
+    (fx, fz), (rx, rz) = _axes(row["yaw_deg"])
+    dx, dz = np.cos(rays), np.sin(rays)
+    near, far = np.zeros(len(rays)), np.full(len(rays), np.inf)
+    for (ax, az), h in (((fx, fz), half[0]), ((rx, rz), half[1])):
+        p = (centre[0] - row["x_m"]) * ax + (centre[1] - row["z_m"]) * az
+        d = dx * ax + dz * az
+        d = np.where(np.abs(d) < 1e-9, 1e-9, d)
+        t0, t1 = (-h - p) / d, (h - p) / d
+        near, far = np.maximum(near, np.minimum(t0, t1)), np.minimum(far, np.maximum(t0, t1))
+    return np.where(near <= far, far, 0.0)
+
+
 def wall_ring(rows, types, rules, centre, dry_at=None, river_at=None):
     """The wall's line round a settlement's houses: for each of wall_bins
-    bearings from `centre` the farthest corner of any building, spread over wall_dilate_bins either way and smoothed (a circular
+    bearings from `centre` the farthest wall and corner of any building, spread over wall_dilate_bins either way and smoothed (a circular
     [1, 2, 1] pass, wall_smooth_passes times) — never pulled back inside that
     spread, so never inside a building — plus wall_margin_m, never under
     wall_min_r_m. Then each bearing's line is pulled back to the last point
@@ -1199,6 +1277,14 @@ def wall_ring(rows, types, rules, centre, dry_at=None, river_at=None):
     n = max(int(rules["wall_bins"]), 8)
     raw = np.zeros(n)
     cx, cz = centre
+    # a building holds the line off on every bearing its walls stand on: the
+    # landmark, round the centre, on all of them
+    rays = 2 * math.pi * np.arange(n) / n
+    off = float(rules["wall_clear_m"]) + _wall_half(types)
+    for r in rows:
+        if r["type"] in types:
+            hd, hw = taken_ground.drawn_half(r, types)
+            raw = np.maximum(raw, _far_wall(r, (hd + off, hw + off), centre, rays))
     pts = [(r["x_m"], r["z_m"], _half_reach(types[r["type"]])) for r in rows if r["type"] in types]
     for x, z, half in pts:
         dx, dz = x - cx, z - cz
@@ -1237,21 +1323,113 @@ def wall_ring(rows, types, rules, centre, dry_at=None, river_at=None):
             for i in range(n)]
 
 
-def fortify(burg, rows, rules, types, land, wet, k, vw, vh, roads, height=None):
-    """A walled settlement's wall as house rows: its modules round wall_ring,
-    each `wall` module wall_len_m along
-    the line (the ring cut into whole modules, so they meet), a `wall_gate`
-    where a drawn road crosses the line (at least one, on the side facing the
-    nearest road) and one where it crosses a river (a water gate), a `wall_tower`
-    at every joint the line turns by wall_tower_turn_deg or more and every
-    wall_tower_every modules, never within wall_tower_gap_m of another tower
-    or a gate. The line keeps wall_shore_m back from the sea,
+def wall_sides(ring, tol, min_len, bad, clear):
+    """The corners of the wall's straight sides: `ring` (wall_ring's points) cut
+    to as few points as leave no point of it farther than `tol` metres off its
+    side, then a side shorter than `min_len` joined to its neighbour where that
+    still holds. A side never comes nearer a building than `clear` ((a, b) ->
+    bool) allows, and runs over no more bad ground (`bad`, a point -> bool: the
+    sea, a cliff, a river's channel) than the stretch of ring it stands for."""
+    n = len(ring)
+
+    def off(p, a, b):
+        vx, vz = b[0] - a[0], b[1] - a[1]
+        t = max(0.0, min(1.0, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / max(vx * vx + vz * vz, 1e-9)))
+        return math.hypot(p[0] - a[0] - t * vx, p[1] - a[1] - t * vz)
+
+    def bad_m(a, b):
+        c = max(int(math.hypot(b[0] - a[0], b[1] - a[1]) / 4.0), 1)
+        return sum(4.0 for i in range(c) if bad((a[0] + (b[0] - a[0]) * (i + 0.5) / c, a[1] + (b[1] - a[1]) * (i + 0.5) / c)))
+    rough = [bad_m(ring[i], ring[(i + 1) % n]) for i in range(n)]
+
+    def holds(i, j, reach):
+        a, b = ring[i % n], ring[j % n]
+        return max((off(ring[k % n], a, b) for k in range(i + 1, j)), default=0.0) <= reach and \
+            clear(a, b) and bad_m(a, b) <= sum(rough[k % n] for k in range(i, j)) + 4.0
+
+    def cut(i, j):
+        if j - i < 2 or holds(i, j, tol):
+            return [i]
+        a, b = ring[i % n], ring[j % n]
+        k = max(range(i + 1, j), key=lambda q: off(ring[q % n], a, b))
+        return cut(i, k) + cut(k, j)
+
+    def far(p):
+        return max(range(n), key=lambda q: math.hypot(ring[q][0] - p[0], ring[q][1] - p[1]))
+    first = far(ring[0])
+    second = far(ring[first])
+    if second < first:
+        second += n
+    at = cut(first, second) + cut(second, first + n)
+    k = 0
+    while k < len(at) and len(at) > 4:
+        i, j = at[k], at[(k + 1) % len(at)]
+        a, b = ring[i % n], ring[j % n]
+        if math.hypot(b[0] - a[0], b[1] - a[1]) < min_len:
+            before, after = at[k - 1], at[(k + 2) % len(at)]
+            # drop whichever end leaves a side that holds
+            if holds(i, i + (after - i) % n, tol * 1.5):
+                at.pop((k + 1) % len(at))
+                continue
+            if holds(before, before + (j - before) % n, tol * 1.5):
+                at.pop(k)
+                k = 0
+                continue
+        k += 1
+    return [ring[i % n] for i in at]
+
+
+def _wall_modules(side, crossings, seg_len):
+    """One straight side of a wall cut into modules: (start, end, whether a
+    gate), metres along it. A gate stands astride each of `crossings` (metres
+    along the side where a road or river crosses), two nearer each other than
+    a gate share one, and the wall between is cut evenly."""
+    if side <= 1.5 * seg_len:
+        return [(0.0, side, bool(crossings))]
+    gates = []   # [first crossing, last crossing] each gate spans
+    for c in sorted(crossings):
+        if gates and c - gates[-1][0] < seg_len:
+            gates[-1][1] = c
+        else:
+            gates.append([c, c])
+    out, at = [], 0.0
+
+    def fill(to):
+        n = max(int(round((to - at) / seg_len)), 1)
+        out.extend((at + (to - at) * i / n, at + (to - at) * (i + 1) / n, False) for i in range(n))
+    for i, (c0, c1) in enumerate(gates):
+        start = min(max(0.5 * (c0 + c1 - seg_len), at), side - seg_len * (len(gates) - i))
+        if start < at:
+            continue   # no room left for another gate on this side
+        # a sliver of wall beside a gate is given up to it
+        if start - at < 0.25 * seg_len:
+            start = at
+        elif side - start - seg_len < 0.25 * seg_len:
+            start = side - seg_len
+        if start > at:
+            fill(start)
+        out.append((start, start + seg_len, True))
+        at = start + seg_len
+    if side - at > 1e-6:
+        fill(side)
+    return out
+
+
+def fortify(burg, rows, rules, types, land, k, vw, vh, ground=None, height=None):
+    """A walled settlement's wall as house rows: straight sides that
+    turn at their corners (wall_sides of wall_ring), each cut into whole `wall`
+    modules of about wall_len_m (`stretch` makes them fit), a `wall_gate`
+    standing astride each drawn road that crosses the line (at least one, on
+    the side nearest a road) and each river (a water gate), a `wall_tower`
+    at every corner of wall_tower_turn_deg or more and along a side no more than
+    wall_tower_every modules apart, never on a road or in a river, nor within
+    wall_tower_gap_m of another tower or a gate. The line keeps wall_shore_m back from the sea,
     off a river's water and, given `height`, back from ground steeper than
-    wall_max_slope — a cliff's edge, where a module sheared over the drop
-    would stand as a stretched screen (wall_ring) — so the circuit is whole: no
+    wall_max_slope — a cliff's edge, where a wall would hang
+    down the drop (wall_ring) — so the circuit is whole: no
     module is ever left out. Every row faces OUT
-    (yaw puts the module's front, +Z, along its outward normal). `roads` are
-    polylines of offsets in metres from the burg's point. [] for a settlement
+    (yaw puts the module's front, +Z, along its outward normal). `ground` is
+    the taken ground in offsets from the burg's point. [] for a settlement
     without walls or with too few houses to ring."""
     feats = str(burg.get("features", "")).split("|")
     if "walls" not in feats or len(rows) < int(rules["wall_min_houses"]):
@@ -1259,13 +1437,11 @@ def fortify(burg, rows, rules, types, land, wet, k, vw, vh, roads, height=None):
     centre = (rows[0]["x_m"], rows[0]["z_m"])
     bx, bz = float(burg["x"]) * k, float(burg["y"]) * k
     shore = float(rules["wall_shore_m"])
+    ground = ground or taken_ground.TakenGround()
+    bank = {RIVER: float(rules.get("house_river_clear_m", 0.0))}
 
-    def river(p, edge=0.5):
-        # `wet` is 1 in a river's drawn channel and fades out over its bank
-        if wet is None:
-            return False
-        ix, iy = int(round(bx + p[0] / VERTEX_M)), int(round(bz + p[1] / VERTEX_M))
-        return 0 <= ix < vw and 0 <= iy < vh and wet[iy, ix] >= edge
+    def river(x, z):
+        return not ground.clear(x, z, (0.0, 0.0), 0.0, bank)
 
     def dry(x, z):
         # the coast's land with a shore buffer, as a house's own test (_dry):
@@ -1275,81 +1451,69 @@ def fortify(burg, rows, rules, types, land, wet, k, vw, vh, roads, height=None):
         vx, vy = bx + x / VERTEX_M, bz + z / VERTEX_M
         return _on_land(land, None, vx, vy, vw, vh) and _dry(land, vx, vy, vw, vh, shore) and \
             (height is None or _slope(height, vx, vy, vw, vh) <= float(rules["wall_max_slope"]))
-    ring = wall_ring(rows, types, rules, centre, dry,
-                     None if wet is None else (lambda x, z: river((x, z), 0.95)))
+    ring = wall_ring(rows, types, rules, centre, dry, river)
     seg_len = float(types["wall"]["footprint_m"]) if "wall" in types else float(rules["wall_len_m"])
-    per = [math.hypot(ring[(i + 1) % len(ring)][0] - ring[i][0], ring[(i + 1) % len(ring)][1] - ring[i][1])
-           for i in range(len(ring))]
-    total = sum(per)
-    m = max(int(math.ceil(total / seg_len)), 6)
+    built = {BUILDING: float(rules["wall_clear_m"])}
+    thick = _wall_half(types)
 
-    def at(s):
-        s %= total
-        for i, L in enumerate(per):
-            if s <= L:
-                a, b = ring[i], ring[(i + 1) % len(ring)]
-                f = s / max(L, 1e-9)
-                return (a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1]))
-            s -= L
-        return ring[0]
-    joints = [at(total * j / m) for j in range(m)]
-    segs = []
-    for j in range(m):
-        a, b = joints[j], joints[(j + 1) % m]
-        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-        tx, tz = b[0] - a[0], b[1] - a[1]
-        tl = math.hypot(tx, tz) or 1.0
-        ox, oz = tz / tl, -tx / tl
-        if (mid[0] - centre[0]) * ox + (mid[1] - centre[1]) * oz < 0:
+    def clear(a, b):
+        vx, vz = b[0] - a[0], b[1] - a[1]
+        return ground.clear(a[0] + 0.5 * vx, a[1] + 0.5 * vz, (thick, 0.5 * math.hypot(vx, vz)),
+                            math.degrees(math.atan2(vz, -vx)), built)
+    corners = wall_sides(ring, float(rules["wall_corner_tol_m"]), float(rules["wall_side_min_m"]),
+                         lambda p: not dry(*p) or river(*p), clear)
+    every = max(int(rules["wall_tower_every"]), 1)
+    segs, stands = [], []   # stands: the modules whose first end a tower may take, the corners first
+    for i, a in enumerate(corners):
+        b = corners[(i + 1) % len(corners)]
+        side = math.hypot(b[0] - a[0], b[1] - a[1])
+        spans_of = _wall_modules(side, [t * side for kind in (ROAD, RIVER) for t in ground.crossings(kind, a, b)],
+                                 seg_len)
+        count = len(spans_of)
+        runs = int(math.ceil(count / every))
+        stands += [(1, len(segs) + int(round(t * count / runs))) for t in range(1, runs)]
+        stands.append((0, len(segs)))
+        ox, oz = (b[1] - a[1]) / max(side, 1e-9), -(b[0] - a[0]) / max(side, 1e-9)
+        if (0.5 * (a[0] + b[0]) - centre[0]) * ox + (0.5 * (a[1] + b[1]) - centre[1]) * oz < 0:
             ox, oz = -ox, -oz
-        segs.append({"a": a, "b": b, "mid": mid, "out": (ox, oz), "wet": river(mid, 0.95), "gate": False})
-    # a water gate in the middle of each run the line crosses a river's channel by
-    for j, sg in enumerate(segs):
-        if sg["wet"] and not segs[j - 1]["wet"]:
-            run = 1
-            while run < m and segs[(j + run) % m]["wet"]:
-                run += 1
-            segs[(j + run // 2) % m]["gate"] = True
-    # gates where a drawn road crosses the line
-    for line in roads:
-        for p, q in zip(line, line[1:]):
-            for s in segs:
-                if _seg_cross(p, q, s["a"], s["b"]) is not None:
-                    s["gate"] = True
+        for s0, s1, gate in spans_of:
+            p, q = ((a[0] + (b[0] - a[0]) * s / max(side, 1e-9), a[1] + (b[1] - a[1]) * s / max(side, 1e-9))
+                    for s in (s0, s1))
+            segs.append({"a": p, "b": q, "mid": ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), "out": (ox, oz),
+                         "len": s1 - s0, "gate": gate})
     if not any(s["gate"] for s in segs):
-        best, bd = None, None
-        for line in roads:
-            for p in line:
-                for s in segs:
-                    d = math.hypot(p[0] - s["mid"][0], p[1] - s["mid"][1])
-                    if bd is None or d < bd:
-                        best, bd = s, d
-        (best or segs[0])["gate"] = True
+        away = ground.distances(ROAD, [s["mid"] for s in segs], 4.0 * max(math.hypot(*p) for p in ring))
+        segs[int(np.argmin(away))]["gate"] = True
     out = []
     rank = max((int(r["rank"]) for r in rows), default=0) + 1
     code = str(burg["burg_code"])
 
-    def add(kind, p, out_dir):
+    def add(kind, p, out_dir, stretch=1.0):
         nonlocal rank
         out.append({"burg_code": code, "rank": rank, "x_m": float(round(p[0], 2)),
                     "z_m": float(round(p[1], 2)),
                     "yaw_deg": float(round(math.degrees(math.atan2(out_dir[0], out_dir[1])), 2)),
-                    "type": kind, "scale": 1.0, "height_scale": 1.0})
+                    "type": kind, "scale": 1.0, "height_scale": 1.0, "stretch": float(round(stretch, 3))})
         rank += 1
     for s in segs:
-        add("wall_gate" if s["gate"] else "wall", s["mid"], s["out"])
+        if s["gate"]:
+            add("wall_gate", s["mid"], s["out"])
+        else:
+            add("wall", s["mid"], s["out"], s["len"] / seg_len)
     turn_min = math.radians(float(rules["wall_tower_turn_deg"]))
-    every = max(int(rules["wall_tower_every"]), 1)
     gap_min = float(rules.get("wall_tower_gap_m", 0.0))
-    for j in range(m):
+    tower = half_extents(types["wall_tower"]) if "wall_tower" in types else (0.0, 0.0)
+    for between, j in sorted(stands):
         prev, nxt = segs[j - 1], segs[j]
         if prev["gate"] or nxt["gate"]:
             continue
         t0 = math.atan2(prev["b"][1] - prev["a"][1], prev["b"][0] - prev["a"][0])
         t1 = math.atan2(nxt["b"][1] - nxt["a"][1], nxt["b"][0] - nxt["a"][0])
         turn = abs((t1 - t0 + math.pi) % (2 * math.pi) - math.pi)
-        if turn >= turn_min or j % every == 0:
-            p = joints[j]
+        if between or turn >= turn_min:
+            p = nxt["a"]
+            if not ground.clear(p[0], p[1], tower, 0.0, {ROAD: 0.0, RIVER: 0.0}):
+                continue
             if any(r["type"] != "wall" and math.hypot(r["x_m"] - p[0], r["z_m"] - p[1]) < gap_min for r in out):
                 continue
             o = ((prev["out"][0] + nxt["out"][0]) / 2, (prev["out"][1] + nxt["out"][1]) / 2)
@@ -1495,7 +1659,7 @@ def _head_mid(kind, at, d, sc):
     return (at[0] + d[0] * 0.5 * (x0 + x1), at[1] + d[1] * 0.5 * (x0 + x1))
 
 
-def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types=None, sea_cells=None):
+def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types=None, sea_cells=None, taken=None):
     """A port's pier and its moored ships as house rows. From the
     settlement's centre every bearing (pier_bearing_step_deg) is walked to
     its shore within pier_search_m. A LOW shore — its ground no more than
@@ -1522,8 +1686,10 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
     given, is where BOTH the coastline and the game's cell index say water;
     without it, water is wherever `land` is not. `sea_cells`, when given, is
     the game's own cell index at pack resolution (True: no cell, the sea),
-    which a timber pier's head must stand over; without it, `water`. [] for a
-    settlement that is not a port."""
+    which a timber pier's head must stand over; without it, `water`. `taken`
+    is the taken ground in offsets from the burg's point: a timber pier never
+    runs under the landmark while another shore takes it, and gives a house's
+    spot up for one up to pier_house_clear_m farther. [] for a settlement that is not a port."""
     if not int(burg.get("is_port", 0) or 0) or not rows:
         return []
     types = types or {}
@@ -1552,6 +1718,21 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
                           -abs(float(rules.get(kind + "_root_step_m", 10.0))))
         landings[kind] = (s_k, h_k, roots, 0.5 * float(types[kind].get("width_m") or 140.0),
                           sea_y + _HEADS[kind][4] * s_k * h_k)
+    taken = taken or taken_ground.TakenGround()
+    lm = taken_ground.TakenGround()
+    if rows[0]["type"] in types:
+        taken_ground.add_building(lm, rows[0], types)
+
+    def nearness(root, gap, shore):
+        """How good a timber pier's place is, the least the best: off the
+        landmark, then near the houses without standing on one."""
+        if "pier" not in types:
+            return 0, gap, shore
+        at = (root[0] + root[2] * plen / 2, root[1] + root[3] * plen / 2, half_extents(types["pier"]),
+              _yaw_onto((root[2], root[3])))
+        on_house = not taken.clear(*at, {BUILDING: 0.0})
+        return (int(not lm.clear(*at, {BUILDING: 0.0})),
+                gap + (float(rules.get("pier_house_clear_m", 0.0)) if on_house else 0.0), shore)
     open_reach = float(rules.get("ship_anchor_m", 0.0)) + 2.0 * float(rules.get("ship_step_m", 0.0))
     homes = _houses_of(rows, types)
     root_m = float(rules["pier_root_m"])
@@ -1725,8 +1906,8 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
             gap = near_houses(cx + dx * shore, cz + dz * shore) if types else shore
             if rise <= max_shore and clear(dx, dz, shore, plen):
                 root = pier_root(dx, dz, shore, 0.0)
-                if root is not None and (low is None or (gap, shore) < low[0]):
-                    low = ((gap, shore), (root[0] + root[2] * plen / 2, root[1] + root[3] * plen / 2)) + root[2:]
+                if root is not None and (low is None or nearness(root, gap, shore) < low[0]):
+                    low = (nearness(root, gap, shore), (root[0] + root[2] * plen / 2, root[1] + root[3] * plen / 2)) + root[2:]
             for kind, (s_k, _h, roots, front, _f) in landings.items() if rise >= cliff_min else ():
                 for root in roots:
                     mid = shore - root * s_k
@@ -1755,8 +1936,8 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
                     if last_h - sea_y <= max_shore and clear(dx, dz, shore, plen) else None
                 if root is not None:
                     gap = near_houses(cx + dx * shore, cz + dz * shore) if types else shore
-                    if low is None or (gap, shore) < low[0]:
-                        low = ((gap, shore), (root[0] + root[2] * plen / 2, root[1] + root[3] * plen / 2)) + root[2:]
+                    if low is None or nearness(root, gap, shore) < low[0]:
+                        low = (nearness(root, gap, shore), (root[0] + root[2] * plen / 2, root[1] + root[3] * plen / 2)) + root[2:]
                     break
             deg += float(rules["pier_bearing_step_deg"])
     lofty = statistics.median([land_at(x, z)[1] if land_at(x, z) else sea_y for x, z in homes] or [sea_y]) \
@@ -1807,8 +1988,8 @@ def _pier_root(p, types):
 
 
 def clear_under(rows, laid, types, rules=None):
-    """`rows` less every building and wall module whose centre stands under a
-    laid pier — a timber pier's own rectangle (its table width x depth at its
+    """`rows` less every building that stands on a laid pier and every wall
+    module whose centre does — a timber pier's own rectangle (its table width x depth at its
     scale), a cliff landing's head (_HEADS; its rock stands against the
     land's own cliff) — never the landmark; a tower set where the wall it cut now ends; the wall module
     nearest a pier's landward end made a gate (the quay gate, within
@@ -1825,6 +2006,10 @@ def clear_under(rows, laid, types, rules=None):
         hw = 0.5 * float(t["width_m"] or t["footprint_m"]) * sc
         hd = 0.5 * float(t["depth_m"] or t["footprint_m"]) * sc
         return (-hw, hw, -hd, hd)
+    piers_taken = taken_ground.TakenGround()
+    for p in piers:
+        if p["type"] not in _HEADS:
+            taken_ground.add_building(piers_taken, p, types)
     for r in rows:
         under = False
         if int(r["rank"]) != 0:
@@ -1834,7 +2019,9 @@ def clear_under(rows, laid, types, rules=None):
                 u = ox * d[0] + oz * d[1]
                 v = ox * d[1] - oz * d[0]
                 x0, x1, y0, y1 = box(p)
-                if x0 <= u <= x1 and y0 <= v <= y1:
+                if x0 <= u <= x1 and y0 <= v <= y1 or p["type"] not in _HEADS and \
+                        types[r["type"]]["role"] != "wall" and not piers_taken.clear(
+                            r["x_m"], r["z_m"], taken_ground.drawn_half(r, types), r["yaw_deg"], {BUILDING: 0.0}):
                     under = True
                     break
         if not under:
@@ -1846,11 +2033,11 @@ def clear_under(rows, laid, types, rules=None):
         if r["type"] != "wall" or not cut:
             continue
         yaw = math.radians(float(r["yaw_deg"]))
-        half = 0.5 * float(types["wall"]["width_m"] or types["wall"]["footprint_m"])
+        half = 0.5 * float(types["wall"]["width_m"] or types["wall"]["footprint_m"]) * float(r.get("stretch", 1.0))
         for sgn in (-1.0, 1.0):
             e = (r["x_m"] + sgn * half * math.cos(yaw), r["z_m"] - sgn * half * math.sin(yaw))
             if any(math.hypot(c["x_m"] - e[0], c["z_m"] - e[1]) < half + 2.0 for c in cut):
-                ends.append(dict(r, type="wall_tower", x_m=float(round(e[0], 2)), z_m=float(round(e[1], 2))))
+                ends.append(dict(r, type="wall_tower", stretch=1.0, x_m=float(round(e[0], 2)), z_m=float(round(e[1], 2))))
     keep += ends
     # the quay gate: the wall module nearest each pier's landward end (a
     # small landing's stair head), within pier_gate_reach_m of it
@@ -1861,7 +2048,7 @@ def clear_under(rows, laid, types, rules=None):
         a = _pier_root(p, types)
         w = min(walls, key=lambda r: math.hypot(r["x_m"] - a[0], r["z_m"] - a[1]))
         if math.hypot(w["x_m"] - a[0], w["z_m"] - a[1]) <= float((rules or {}).get("pier_gate_reach_m", 0.0)):
-            w["type"] = "wall_gate"
+            w["type"], w["stretch"] = "wall_gate", 1.0
     out = sorted(keep, key=lambda r: int(r["rank"])) + sorted(laid, key=lambda r: int(r["rank"]))
     for i, r in enumerate(out):
         r["rank"] = i

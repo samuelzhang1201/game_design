@@ -18,11 +18,19 @@ func test_save_load_round_trip_hash_equal() -> void:
 	engine.advance(s)
 	engine.actions.execute(ActionRequest.make("LAW_SET", {"law": "church_policy", "value": "tithe"}), s)
 	engine.actions.execute(ActionRequest.make("LAW_SET", {"law": "tax_rate", "value": 7}), s)
+	assert_true(__turn_a_manor(s), "a manor set to other work")
 	var path := RunDir.dir("save_load").path_join("test_save.json")
 	assert_true(SaveLoad.save_game(s, path))
 	var loaded := SaveLoad.load_game(path)
 	assert_not_null(loaded)
 	assert_eq(SaveLoad.state_hash(loaded), SaveLoad.state_hash(s))
+
+func __turn_a_manor(s: GameState) -> bool:
+	for cell: int in data.cells:
+		for focus: String in data.manor_focus:
+			if ManorFocus.set_focus(data, s, cell, focus, Msg.legacy("turned")):
+				return true
+	return false
 
 ## Saves are versioned (GameState.SAVE_VERSION): the current version round
 ## trips, a save from a NEWER build is refused (null) rather than half-loaded,

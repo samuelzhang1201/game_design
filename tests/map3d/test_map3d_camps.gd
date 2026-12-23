@@ -259,8 +259,6 @@ func test_a_camp_is_pitched_once_a_worker_has_found_its_ground() -> void:
 	var step := Map3DQualityView.new(repo).road_step()
 	presenter.sync(layer, ctx, ctx.game, step, "u", null, Vector2.ZERO, 0.0, 1.0, 0.0)
 	assert_true(presenter.camps.is_empty())
-	WorkerThreadPool.wait_for_task_completion(presenter._job_id)
-	presenter._job_id = -1
-	presenter._ground = presenter._job["ground"]
+	ctx.clear_ground.finish()
 	presenter.sync(layer, ctx, ctx.game, step, "u", null, Vector2.ZERO, 0.0, 1.0, 0.0)
 	assert_true(presenter.camps.has("u"))

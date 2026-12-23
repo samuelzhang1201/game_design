@@ -184,12 +184,14 @@ static func refusal(repo: DataRepository, state: GameState, lender: String, gold
 	var kind := lender_kind(repo, state, lender)
 	if kind == "" or (kind == "house" and not lender in HouseContract.houses(repo, state)):
 		return Msg.make("order.refused.no_such_lender", {"lender": lender})
-	if not ArmySplit.is_whole_count(gold) or int(gold) <= 0:
-		return Msg.make("order.refused.bad_gold_amount")
 	var word := lender_word(repo, state, lender)
 	if gift_permille(repo, lender_regard(repo, state, lender)) < 0:
 		return Msg.make("order.refused.will_not_lend", {"lender": word})
 	var have := can_lend(repo, state, lender)
+	if have <= 0:
+		return Msg.make("order.refused.lender_empty", {"lender": word})
+	if not ArmySplit.is_whole_count(gold) or int(gold) <= 0:
+		return Msg.make("order.refused.bad_gold_amount")
 	if int(gold) > have:
 		return Msg.make("order.refused.lender_short", {"lender": word, "gold": have})
 	var security := security_of(named)

@@ -9,6 +9,11 @@ extends RefCounted
 ## The laws a kind's actions are limited by: kind -> [law, forbidding value, words key].
 
 
+## An area task's name (`task`: anything with its `kind`), its kind's label.
+static func kind_label(repo: DataRepository, task: Dictionary) -> Variant:
+	return DataRepository.label_of_code(repo.task_kinds, String(task.get("kind", "")))
+
+
 ## A refusal: {ok: false, reason: the message `key`}.
 static func _refuse(_repo: DataRepository, key: String) -> Dictionary:
 	return {"ok": false, "reason": Msg.make(key)}
@@ -125,8 +130,17 @@ static func courier_fees(repo: DataRepository, state: GameState, codes: Array) -
 
 ## ---- the saved order: GameState.army_tasks ----
 
+## A line of the task's history, kept only when it says something new of `unit`:
+## a unit that waits says the same every day.
 static func _note(state: GameState, task: Dictionary, revision: int, status: String, unit: String, reason: Variant) -> void:
-	(task["history"] as Array).append({"day": state.absolute_day(), "revision": revision,
+	var history: Array = task["history"]
+	for i: int in range(history.size() - 1, -1, -1):
+		var last: Dictionary = history[i]
+		if last["unit"] == unit:
+			if int(last["revision"]) == revision and last["status"] == status and last["reason"] == reason:
+				return
+			break
+	history.append({"day": state.absolute_day(), "revision": revision,
 		"status": status, "unit": unit, "reason": reason})
 
 
@@ -206,7 +220,7 @@ static func issue(repo: DataRepository, state: GameState, task: Dictionary, requ
 		for key: String in snap:
 			if key != "cancel":
 				rec[key] = snap[key]
-		_revise(state, rec, snap, Msg.make("army.task.changed_awaits", {"kind": snap["kind"]}))
+		_revise(state, rec, snap, Msg.make("army.task.changed_awaits", {"kind": kind_label(repo, snap)}))
 	else:
 		state.army_task_next_id += 1
 		id = "AT%d" % state.army_task_next_id
@@ -221,7 +235,7 @@ static func issue(repo: DataRepository, state: GameState, task: Dictionary, requ
 			rec["return_target"][code] = {"x_m": home.x, "y_m": home.y}
 			rec["units"][code] = {"status": "pending", "received_revision": 0, "received_day": 0}
 		state.army_tasks[id] = rec
-		_revise(state, rec, snap, Msg.make("army.task.new_awaits", {"kind": snap["kind"]}))
+		_revise(state, rec, snap, Msg.make("army.task.new_awaits", {"kind": kind_label(repo, snap)}))
 	if request_id != "":
 		rec["requests"][request_id] = {"task_id": id, "params": {}, "outcome": {}}
 	return {"ok": true, "id": id, "revision": int(rec["revision"]), "units": codes}
@@ -266,7 +280,7 @@ static func receive(repo: DataRepository, state: GameState, id: String, revision
 	var status := "cancelled" if recall else "received"
 	u["status"] = status if revision == int(task["revision"]) else "pending"
 	var said := Msg.make("army.task.recall_reached", {"revision": revision}) if recall \
-		else Msg.make("army.task.task_reached", {"kind": snap["kind"], "revision": revision})
+		else Msg.make("army.task.task_reached", {"kind": kind_label(repo, snap), "revision": revision})
 	_note(state, task, revision, status, unit, said)
 	return {"status": status, "reason": said}
 
@@ -377,9 +391,8 @@ static func pause_battles(state: GameState) -> Array:
 
 ## Search travel only. Arrival waits for the search executor; it never marks
 ## coverage or claims a search result. Called before route freeze.
-static func step_day(repo: DataRepository, state: GameState) -> Array:
+static func step_day(repo: DataRepository, state: GameState) -> void:
 	pause_battles(state)
-	var out: Array = []
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for code: String in codes:
@@ -424,8 +437,6 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 		u["phase"] = phase
 		u["reason"] = reason
 		_note(state, task, revision, phase, code, reason)
-		out.append((task["history"] as Array).back().duplicate(true))
-	return out
 
 
 static func _distance_squared(a: Vector2i, b: Vector2i) -> int:

@@ -235,6 +235,23 @@ func test_the_easel_shows_the_missive_board_and_a_note_opens_the_full_board_over
 	assert_true(screen.visible, "over the room, which stays open")
 
 
+## A letter that comes while the room is shut stands on the easel when it opens again.
+func test_the_easel_shows_the_letters_that_came_while_the_room_was_shut() -> void:
+	var r: GameRoot = await _court()
+	var screen := r.war_room_screen()
+	r.tools.toggle_war_room()
+	await wait_process_frames(2)
+	r.tools.toggle_war_room()
+	await wait_process_frames(2)
+	assert_false(screen.visible, "the room is shut")
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
+		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
+	await wait_process_frames(2)
+	r.tools.toggle_war_room()
+	await wait_process_frames(2)
+	assert_not_null(screen.board_screen().find_child("Note%d" % id, true, false), "the new letter is on the board")
+
+
 ## A march armed from the menu (its destination pinned) must not show its arrow
 ## once the camera turns to the board: studying the board gives the armed order up.
 func test_turning_to_the_board_gives_an_armed_march_up() -> void:
@@ -318,6 +335,21 @@ func test_a_screen_switch_under_the_room_unrolls_no_stale_report() -> void:
 	await wait_process_frames(1)
 	var rolls := r.get_children().filter(func(n: Node) -> bool: return n is WarScrollReveal and not n.is_queued_for_deletion())
 	assert_eq(rolls.size(), 0, "the old column's picture is not drawn over the new screen")
+
+
+## Restart pressed in the room as it comes down: it closes with no reign behind it, and nothing
+## of it is drawn over the title.
+func test_a_restart_from_the_room_leaves_nothing_of_it() -> void:
+	var r: GameRoot = await _court()
+	r.bottom_bar().button("WAR ROOM").pressed.emit()
+	await wait_process_frames(2)
+	var view := r.war_room_screen().view()
+	r.restart_reign()
+	await wait_process_frames(1)
+	assert_null(session.kernel.state)
+	assert_false(r.war_room_screen().visible)
+	assert_eq(view._pointer.orders(), [], "no reign, no march to draw")
+	assert_false(r.get_children().any(func(n: Node) -> bool: return n is WarScrollReveal), "no scroll is drawn over the title")
 
 
 ## A piece stands

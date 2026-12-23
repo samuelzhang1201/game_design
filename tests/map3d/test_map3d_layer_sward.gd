@@ -30,6 +30,19 @@ func test_the_levels_overlap() -> void:
 		assert_lte(float(rows[i]["min_grain"]), float(rows[i - 1]["min_grain"]), "a lighter tier drops the nearest first")
 
 
+## A zoom in lays the levels it can see first, and a jump lays at once only what stands in sight.
+func test_the_levels_are_laid_as_the_eye_comes_down_to_them() -> void:
+	var levels: Array[Dictionary] = [{"to": 220.0}, {"to": 540.0}, {"to": 1150.0}]
+	var order := func(height: float) -> Array:
+		return Map3DLayerSward.by_need(levels, height).map(func(l: Dictionary) -> float: return l["to"])
+	assert_eq(order.call(1100.0), [1150.0, 220.0, 540.0])
+	assert_eq(order.call(300.0), [540.0, 1150.0, 220.0])
+	assert_eq(order.call(50.0), [220.0, 540.0, 1150.0])
+	assert_false(Map3DLayerSward.in_sight(1150.0, 1100.0), "its blades have only begun to grow")
+	assert_true(Map3DLayerSward.in_sight(1150.0, 900.0))
+	assert_almost_eq(float(Map3DLayerSward.MATERIAL.get_shader_parameter("to_band")), Map3DLayerSward.TO_BAND, 1e-6)
+
+
 func test_a_tile_is_the_triangles_its_level_says() -> void:
 	for pair: Array in [[5, 2, 15], [5, 1, 5], [4, 1, 4]]:
 		var arrays := Map3DLayerSward.carpet(pair[0], pair[1], 0.2).surface_get_arrays(0)

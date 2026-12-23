@@ -25,18 +25,28 @@ static func spiral(step: float, reach: float) -> Array:
 	if _spirals.has(key):
 		return _spirals[key]
 	var n := int(floor(reach / maxf(step, 0.000001)))
-	var out: Array = []
+	# (distance squared in steps, angle, cell): sorted by the engine, not by a call a pair
+	var keys := PackedVector3Array()
+	var side := 2 * n + 1
 	for j in range(-n, n + 1):
 		for i in range(-n, n + 1):
-			out.append(Vector2(i * step, j * step))
-	out.sort_custom(func(a: Vector2, b: Vector2) -> bool:
-		var la := a.length()
-		var lb := b.length()
-		if absf(la - lb) > step * 0.0001:
-			return la < lb
-		return fposmod(atan2(a.x, -a.y), TAU) < fposmod(atan2(b.x, -b.y), TAU))
+			keys.append(Vector3(i * i + j * j, fposmod(atan2(i, -j), TAU), (j + n) * side + i + n))
+	keys.sort()
+	var out: Array = []
+	for key_at: Vector3 in keys:
+		var cell := int(key_at.z)
+		@warning_ignore("integer_division")  # its row
+		out.append(Vector2((cell % side - n) * step, (cell / side - n) * step))
 	_spirals[key] = out
 	return out
+
+
+## Works out what `place` needs for `step` and `reach`, once: a caller that draws asks for it as it
+## loads, for a long reach takes some milliseconds. Returns the spiral's grid.
+static func prepare(step: float, reach: float) -> Dictionary:
+	var key := Vector2(step, reach)
+	if not _grids.has(key): _grids[key] = _grid_of(spiral(step, reach))
+	return _grids[key]
 
 
 ## One offset per box (Vector2), or null for a hideable box with no room.
@@ -46,9 +56,7 @@ static func place(boxes: Array, hideable: Array, obstacles: Array, step: float, 
 	placed.assign(obstacles)
 	var out: Array = []
 	var offs := spiral(step, reach)
-	var grid_key := Vector2(step, reach)
-	if not _grids.has(grid_key): _grids[grid_key] = _grid_of(offs)
-	var grid: Dictionary = _grids[grid_key]
+	var grid := prepare(step, reach)
 	for i in boxes.size():
 		var b: Rect2 = boxes[i]
 		# only what lies within reach can be met: the rest is never tested

@@ -67,8 +67,10 @@ func screen_rects() -> Dictionary:
 	return _rects
 
 
+## Nothing is placed while the map is out of the tree (a loaded map handed to a new screen is sized
+## as it enters, before its camera has): activate() places the camera again.
 func refresh() -> void:
-	if ctx == null or cam.camera == null:
+	if ctx == null or cam.camera == null or not cam.camera.is_inside_tree():
 		return
 	_rects = {}
 	var live: Dictionary = {}
@@ -214,7 +216,7 @@ func _place(c: Dictionary, xz: Vector2) -> void:
 	node.visible = true
 	var ref_m := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
 	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_m,
-		piece.height_m, piece.size)
+		piece.height_m, piece.size * repo.bal("map3d_piece_size"))
 	var eye := Vector2(cam.camera.global_position.x, cam.camera.global_position.z)
 	var heading := _heading_from(id, xz, c)
 	var yaw := Map3DUnits.yaw_for(heading, eye, xz)
