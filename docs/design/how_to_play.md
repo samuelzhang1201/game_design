@@ -4,7 +4,7 @@
 
 ## Starting
 
-- The title offers **Take the Throne** (or press **Space**), **Continue the Chronicle**, which loads your saved reign, the settings, and **Quit to Desktop**. The settings include the language, English or Chinese.
+- The title offers **Take the Throne** (or press **Space**), **Continue the Chronicle**, which loads your saved reign, the settings, and **Quit to Desktop**. The settings include the language, English or Chinese, and a **Graphics** page: quality, the frame rate, its counter, and whether the map's sky turns once a month, on its own, or stays day or night.
 - A reign opens with a short narration of the realm's situation; turn its pages, and the last one begins the reign. You are the king of the realm and the lord of ONE province, the capital's.
 - Everything you can click works without a network. **Typing in your own words** needs the AI model: without an API key a typed order is refused.
 

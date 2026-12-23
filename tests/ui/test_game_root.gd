@@ -429,6 +429,53 @@ func test_r_restarts_to_menu() -> void:
 func _menu_btn(r: GameRoot, node_name: String) -> Button:
 	return r.pause_menu().find_child(node_name, true, false)
 
+func _graphics_btn(r: GameRoot, node_name: String) -> Button:
+	r.open_graphics_page()
+	return r.graphics_page().find_child(node_name, true, false)
+
+## The Graphics page opens from the title and from the pause menu, whose window waits behind it.
+func test_the_graphics_page_opens_from_both_menus() -> void:
+	var r := _root()
+	await wait_process_frames(2)
+	(r.current_screen as MainMenu).row("Graphics").pressed.emit()
+	assert_true(r.graphics_page().visible, "over the title")
+	r.graphics_page()._input(_space())
+	assert_eq(r.state, GameShell.State.MENU, "Space begins no reign under it")
+	(r.graphics_page().find_child("Back", true, false) as Button).pressed.emit()
+	assert_false(r.graphics_page().visible)
+	r.current_screen.start_requested.emit()
+	await wait_process_frames(2)
+	session.menu_requested.emit()
+	_menu_btn(r, "Graphics").pressed.emit()
+	var window := r.pause_menu().get_node("Panel") as Control
+	assert_true(r.graphics_page().visible and r.pause_menu().visible, "the pause menu stays open, and the clock stopped")
+	assert_false(window.visible, "its window waits")
+	assert_eq(r.graphics_page().get_index(), r.get_child_count() - 1, "the page is on top")
+	var key := InputEventKey.new()
+	key.keycode = KEY_ESCAPE
+	key.pressed = true
+	r.graphics_page()._input(key)
+	assert_false(r.graphics_page().visible, "Esc goes back")
+	assert_true(window.visible and r.pause_menu().visible, "to the pause menu")
+
+## The sky's way is applied to the map at once and remembered.
+func test_the_day_and_night_row_turns_the_maps_sky() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
+	var r := _root()
+	await wait_process_frames(2)
+	assert_eq(Map3DDaylight.mode, "month", "a first run's sky goes by the month")
+	var button := _graphics_btn(r, "Daylight")
+	assert_eq(button.text, "Day and night: By the month")
+	button.pressed.emit()
+	button.pressed.emit()
+	assert_eq(Map3DDaylight.mode, "day")
+	assert_eq(button.text, "Day and night: Always day")
+	var again := _root()
+	await wait_process_frames(2)
+	assert_eq(again.settings().daylight(), "day", "remembered by the next session")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
+	Map3DDaylight.mode = "month"
+
 ## Pause menu: the TopBar's MENU button (via
 ## Session.menu_requested) opens Resume / Save / Load / Restart / Quit; it
 ## stays hidden on the main menu, and Restart lands back there.
@@ -650,8 +697,8 @@ func test_the_frame_rate_row_caps_the_engine_and_remembers() -> void:
 	await wait_process_frames(2)
 	assert_eq(r.settings().frame_cap(), int(bal["ui_frame_cap_default"]), "a first run's default")
 	assert_eq(Engine.max_fps, int(bal["ui_frame_cap_default"]), "and the engine runs at it")
-	var button := _menu_btn(r, "FrameCap")
-	assert_not_null(button, "the pause menu carries the row")
+	var button := _graphics_btn(r, "FrameCap")
+	assert_not_null(button, "the Graphics page carries the row")
 	button.pressed.emit()
 	var next := FrameCap.next_setting(int(bal["ui_frame_cap_default"]), bal)
 	assert_eq(r.settings().frame_cap(), next, "a press takes the next choice")
@@ -713,7 +760,7 @@ func test_the_title_and_pause_menus_share_their_settings() -> void:
 	var r := _root()
 	await wait_process_frames(2)
 	var title: MainMenu = r.current_screen
-	for n: String in ["MusicToggle", "GraphicsQuality", "FrameCap", "FpsToggle", "DevMode", "Quit"]:
+	for n: String in ["MusicToggle", "Graphics", "DevMode", "Language", "Quit"]:
 		var a := title.row(n)
 		var b := _menu_btn(r, n)
 		assert_not_null(a, "the title screen has " + n)
@@ -736,12 +783,11 @@ func test_the_fps_row_shows_the_counter_apart_from_dev_mode() -> void:
 	var was_dev := r.settings().dev_mode()
 	r.settings().set_dev_mode(false)
 	r.settings().set_show_fps(false)
-	var row := (r.current_screen as MainMenu).row("FpsToggle")
+	var row := _graphics_btn(r, "FpsToggle")
 	assert_eq(row.text, "FPS: Off")
 	row.pressed.emit()
 	assert_true(r.fps_counter().visible, "the row shows the counter without dev mode")
 	assert_eq(row.text, "FPS: On")
-	assert_eq(_menu_btn(r, "FpsToggle").text, "FPS: On", "the pause menu's row follows")
 	assert_true(r.fps_counter().text().ends_with(" FPS"), "it reads frames a second")
 	var cfg := ConfigFile.new()
 	cfg.load(GameSettings.path)

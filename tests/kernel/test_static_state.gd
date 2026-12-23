@@ -81,6 +81,7 @@ const SWITCHES := [
 	"kernel/kernel.gd:check_writes",
 	"common/settings/map3d_quality.gd:forced",
 	"map3d/map3d_view.gd:world_override", "map3d/map3d_daylight.gd:_hour", "map3d/map3d_daylight.gd:__lamps",
+	"map3d/map3d_daylight.gd:mode", "map3d/map3d_daylight.gd:__held",
 	"common/settings/frame_cap.gd:forced",
 	"ui/game_shell.gd:stepwise_overlays",
 	"common/settings/game_settings.gd:path",

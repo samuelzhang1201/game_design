@@ -33,7 +33,7 @@ The game's UI is layer 4, the flow (`scripts/app/`), and layer 3, the game UI (`
 - the LEDGER, the WAR ROOM, the MISSIVE board and the LAWS, each laid over the map panel;
 - the report popup and the info screen;
 - the bottom bar and the news ticker;
-- the pause menu.
+- the pause menu, and the Graphics page (`GraphicsPage`) that it and the title open.
 
 Each is placed with its rule for a screen switch (`place_overlay`), and `_overlays_in_order` is their stacking.
 
@@ -54,7 +54,7 @@ The king's order menu (`KingOrderMenu`, with the spies' `SpyOrderMenu`) follows 
 | The clock's speed, holds and banked days | `PlayClock`, one per session (`Session.clock`) |
 | Whether time may run | `ShellDay.time_may_run` |
 | The map view switches (height, manors, armies) | `GameShell` (`set_height_view`, `set_manor_view`, `set_army_view`), which passes them to the reign screen; `show_manor` lights the manors and opens one's card, asked for by an event's answer (`ConversationScene.manor_requested`) |
-| The saved settings (language, music, quality, frame cap, DEV MODE) | `GameSettings`; the flow applies each change as GameSettings reports it |
+| The saved settings (language, music, quality, frame cap, day and night, DEV MODE) | `GameSettings`; the flow applies each change as GameSettings reports it |
 | The map's selection, aim and display state | the 3D map's owners (`MAP3D.md`, "Who owns what") |
 | Game facts | the kernel; the UI only reads them |
 

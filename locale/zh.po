@@ -11833,6 +11833,15 @@ msgstr "宫廷记录"
 msgid "ui.scene.screens.court.sidepanel.svbox.sideheader.text"
 msgstr "议会进言"
 
+msgid "ui.scene.screens.graphics_page.panel.col.back.text"
+msgstr "返回"
+
+msgid "ui.scene.screens.graphics_page.panel.col.back.tooltip_text"
+msgstr "或按 Esc"
+
+msgid "ui.scene.screens.graphics_page.panel.col.title.text"
+msgstr "画质"
+
 msgid "ui.scene.screens.info_screen.panel.col.closebutton.text"
 msgstr "关闭"
 
@@ -12109,6 +12118,21 @@ msgstr "等候觐见：{items}"
 msgid "ui.settings.auto"
 msgstr "自动"
 
+msgid "ui.settings.daylight"
+msgstr "昼夜：{way}"
+
+msgid "ui.settings.daylight.day"
+msgstr "常昼"
+
+msgid "ui.settings.daylight.month"
+msgstr "随月份"
+
+msgid "ui.settings.daylight.night"
+msgstr "常夜"
+
+msgid "ui.settings.daylight.own"
+msgstr "自行轮转"
+
 msgid "ui.settings.dev_off"
 msgstr "开发模式：关"
 
@@ -12125,7 +12149,7 @@ msgid "ui.settings.frame_rate"
 msgstr "帧率上限：{fps}"
 
 msgid "ui.settings.graphics"
-msgstr "画质：{tier}"
+msgstr "画质"
 
 msgid "ui.settings.language"
 msgstr "语言：{name}"
@@ -12138,6 +12162,9 @@ msgstr "音乐：关"
 
 msgid "ui.settings.music_on"
 msgstr "音乐：开"
+
+msgid "ui.settings.quality"
+msgstr "画质档：{tier}"
 
 msgid "ui.settings.quality.high"
 msgstr "高"

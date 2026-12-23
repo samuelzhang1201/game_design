@@ -239,8 +239,7 @@ func _ready() -> void:
 	var hi := args.find("--hour")
 	var hour := float(args[hi + 1]) if hi >= 0 and hi + 1 < args.size() else NOON
 	if hi >= 0 or not args.has("--days"):
-		session.kernel.data.balance["map3d_daylight_turn_s"] = INF
-		Map3DDaylight.set_hour(hour)
+		Map3DDaylight.hold(hour)
 	var bi := args.find("--battle-arm")
 	if bi >= 0 and bi + 1 < args.size():
 		_battle = BattleStage.stage(session, args[bi + 1])
