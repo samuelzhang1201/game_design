@@ -15,6 +15,7 @@ static func broken(repo: DataRepository, state: GameState, settled := true) -> A
 		rules.call(repo, state, out)
 	if settled:
 		__filled(repo, state, out)
+		__points(repo, state, out)
 	return out
 
 
@@ -324,13 +325,24 @@ static func __court(repo: DataRepository, state: GameState, out: Array[String]) 
 		__want(out, state.characters.has(tie["from"]) and state.characters.has(tie["to"]), "a tie between %s and %s" % [tie["from"], tie["to"]])
 
 
-## Every figure is a number, a pool is not below nothing, and what is counted in points is within 0 and
-## 100 as a month begins: TickEngine cuts it at the month's end, not at each change.
+## Every figure is a number, and a pool is not below nothing.
 static func __numbers(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	for metric: String in state.metrics:
 		var value := float(state.metrics[metric])
-		var row := WorldLedger.schema_for(repo, "metrics." + metric)
 		__want(out, is_finite(value), "%s is %s" % [metric, value])
-		if metric in ["treasury", "lord_gold"] or row.is_empty() or (WorldLedger.in_points(repo, metric) and state.day != 1):
-			continue
-		__want(out, value >= float(row["min"]) and value <= float(row["max"]), "%s is %s, outside %s to %s" % [metric, value, row["min"], row["max"]])
+		if not metric in ["treasury", "lord_gold"] and not WorldLedger.in_points(repo, metric):
+			__in_bounds(repo, metric, value, out)
+
+
+## What is counted in points is within 0 and 100 as a month begins: TickEngine cuts it at the month's end,
+## not at each change, so an order or an answer of the new month's first day may carry it past them.
+static func __points(repo: DataRepository, state: GameState, out: Array[String]) -> void:
+	for metric: String in state.metrics:
+		if state.day == 1 and WorldLedger.in_points(repo, metric):
+			__in_bounds(repo, metric, float(state.metrics[metric]), out)
+
+
+static func __in_bounds(repo: DataRepository, metric: String, value: float, out: Array[String]) -> void:
+	var row := WorldLedger.schema_for(repo, "metrics." + metric)
+	__want(out, row.is_empty() or (value >= float(row["min"]) and value <= float(row["max"])),
+		"%s is %s, outside %s to %s" % [metric, value, row.get("min"), row.get("max")])
