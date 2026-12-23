@@ -91,7 +91,10 @@ func test_a_bar_stands_over_its_block_and_goes_with_the_battle() -> void:
 	var bar := _bar(own)
 	var box: Rect2 = layer.screen_rects()[own]
 	assert_between(bar.at.x + bar.full_px / 2.0, box.position.x, box.end.x)
-	assert_lt(bar.at.y, box.get_center().y)
+	for group in layer.built_piece(own).battle.groups:
+		var man := group.figure.build
+		var head := ctx.cam.camera.unproject_position(man.node.global_position + Vector3.UP * man.height_m * man.node.global_basis.get_scale().y)
+		assert_lt(bar.at.y + hud.height_px / 2.0, head.y / ctx.cam.viewport_px_scale(), "clear of every man's head")
 	hud.src.mode.symbols = true
 	assert_eq(hud.bars().size(), 0, "none where units are symbols")
 	hud.src.mode.symbols = false
@@ -106,5 +109,7 @@ func test_a_unit_close_to_breaking_and_one_without_word_are_told_apart() -> void
 	Units.record(state, own)["morale"] = 25
 	assert_true(_bar(own).shaken)
 	state.king_state["x_m"] = int(state.king_state["x_m"]) + 100 * int(repo.bal("king_command_radius_m"))
-	assert_true(_bar(own).stale, "the king rode off")
+	state.battles[0]["rounds"] = 1
+	state.battles[0]["last_resolved_day"] = state.absolute_day()
+	assert_true(_bar(own).stale, "the king rode off, and it has fought since")
 	assert_eq(_bar(own).shaken, false, "and no one has told him of its heart")

@@ -36,6 +36,8 @@ The decisions about what to show stay pure functions where a test can call them 
 | DEV MODE | `Map3DGameView.dev` | the view's `set_dev_mode` (it changes which regiments the map reads) |
 | The king's snapshot | `Map3DSelection.snapshot`, `Map3DKing` | the view's `apply_snapshot` |
 
+- **A unit's strength in a battle is `KnownStrength.of`** (the kernel's reading of what the crown knows). The block's figures (`Map3DBattleGroups`) and the bar over it (`Map3DHudStrength`) both draw from it, and nothing else on the map reads a fighting unit's men.
+
 The HUD's pieces read their owners through `Map3DHudSources`, handed to `Map3DHud.bind`.
 
 The same rule holds inside a part that has grown several jobs.
@@ -51,7 +53,7 @@ The same rule holds inside a part that has grown several jobs.
   - `Map3DDuelPairing` says who fights whom each frame: a man pairs only with a foe that a blow of one of them reaches from where they stand.
   - `Map3DDuelPace` claims a figure from its unit's clip, plays its answer and hands it back.
   - `Map3DDuelBout` handles a pair's turns.
-  - `Map3DDuelFalls` owns the bodies and the losses shown.
+  - `Map3DDuelFalls` owns the bodies. A body is the figure of the man who fell, taken out of his block (`Map3DFall.step_up`): it lies until its battle is over, is not animated once it lies, and is never saved.
   - Pairing, pace and bout are static: they work on what the driver hands them and keep nothing.
   - What they hand each other is typed. `Map3DDuellist` is one figure in a duel, made afresh each frame. `Map3DDuelPairing.Fight` is two engaged units' front men (the kernel's `BattleEngagement.pairs`), with the men who strike with no foe of their own. `Map3DDuelBout.Pair` lasts as long as two figures fight, with its running `Turn`; a `Blow` is what the sounds hear. `Map3DFall.Body` is a man fallen.
 

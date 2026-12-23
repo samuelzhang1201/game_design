@@ -29,11 +29,13 @@ func fall(child: Map3DPiece, art: Dictionary, tune: Dictionary, battle := -1, wa
 	var body := Map3DFall.Body.new(child, anim.get_animation(clip).length)
 	body.clip = clip
 	body.blend_s = float(row["blend_s"])
-	body.battle = battle
+	body.fight = battle
 	body.t = -wait_s
 	body.yaw = child.build.node.rotation.y
 	body.spot = child.build.node.position
-	body.turn = Map3DFall.turn_of(__lying_at(body), float(tune.get("fall_fan", 0.0)))
+	var lying := __lying_at(body)
+	body.fan = Map3DFall.turn_of(lying, float(tune.get("fall_fan", 0.0)))
+	body.aside = child.build.node.basis.x * child.build.height_m * float(tune.get("fall_aside", 0.0)) * (1.0 if lying % 2 == 0 else -1.0)
 	_bodies.append(body)
 	if wait_s <= 0.0:
 		__drop(body)
@@ -63,8 +65,8 @@ func watch(state: GameState) -> void:
 				body.child.build.node.queue_free()
 		_bodies.clear()
 	for body in _bodies:
-		if body.battle >= 0 and BattleSystem.battle_by_id(state, body.battle).is_empty():
-			body.battle = -1
+		if body.fight >= 0 and BattleSystem.battle_by_id(state, body.fight).is_empty():
+			body.fight = -1
 			body.over_t = body.t
 
 
@@ -85,12 +87,14 @@ func step(delta: float, running: bool, tune: Dictionary) -> void:
 		if body.t >= 0.0 and not body.down:
 			__drop(body)
 		if body.down and not body.still:
-			child.build.node.rotation.y = body.yaw + body.turn * smoothstep(0.0, body.clip_s, body.t)
+			var share := smoothstep(0.0, body.clip_s, body.t)
+			child.build.node.rotation.y = body.yaw + body.fan * share
+			child.build.node.position = body.spot + body.aside * share
 			if body.t >= body.clip_s:
 				body.still = true
 				Map3DAnimator.play_at(anim, body.clip, 0.0, body.clip_s)
 				anim.pause()
-		if body.battle >= 0:
+		if body.fight >= 0:
 			continue
 		var a := Map3DFall.alpha(body.t - maxf(body.clip_s, body.over_t), float(tune["fall_hold"]), float(tune["fall_fade"]))
 		Map3DCourierRide.fade(child.build.node, a)

@@ -5,9 +5,9 @@ extends Map3DHudPiece
 ## (`battle_unit_full_men`), so a weak unit's bar is short however full its block stands; a thin line
 ## runs on to the full length. A mark stands at what the unit brought, and the ground it has lost
 ## since is dark. It says what the crown knows and no more (KnownStrength): a foe's is cut into the
-## steps his strength is reckoned in; an own unit's with no fresh report is dimmed; one close to
-## breaking wears a second, warning outline with a point at either end. The look is these exports,
-## edited on the Hud's Strength node in world_map_3d.tscn.
+## steps his strength is reckoned in; that of an own unit which has fought since the king last had
+## word of it is dimmed; one close to breaking wears a second, warning outline with a point at
+## either end. The look is these exports, edited on the Hud's Strength node in world_map_3d.tscn.
 
 ## A full unit's bar: this share of the room of a battle cell, between these widths, design px.
 @export var width_share := 0.5
@@ -25,7 +25,7 @@ extends Map3DHudPiece
 @export var mark := Color("f3eedf")
 @export var mark_out_px := 2.0
 @export var mark_px := 1.5
-## How much of a bar is seen when the king has only an old report of the unit.
+## How much of a bar is seen when the unit has fought since the king last had word of it.
 @export var stale_alpha := 0.45
 ## The outline of a unit close to breaking: its colour, width, and the points at the bar's ends.
 @export var warn := Color("f2b233")
@@ -87,10 +87,10 @@ func bars() -> Array[Bar]:
 		var piece := src.units.built_piece(code)
 		if piece == null or not piece.in_battle() or piece.battle.groups.is_empty() or not piece.build.node.is_visible_in_tree():
 			continue
-		var over := __over(piece)
-		if cam.camera.is_position_behind(over):
+		var over: Variant = __over(piece)
+		if over == null:
 			continue
-		var at := cam.camera.unproject_position(over) / cam.viewport_px_scale() - Vector2(width / 2.0, above_px)
+		var at: Vector2 = over - Vector2(width / 2.0, above_px)
 		if not frame.has_point(at):
 			continue
 		var reading: KnownStrength.Reading = known[code]
@@ -109,12 +109,18 @@ func bars() -> Array[Bar]:
 	return out
 
 
-## Over the heads of `piece`'s block, above the middle of the men drawn now.
-static func __over(piece: Map3DPiece) -> Vector3:
-	var middle := Vector3.ZERO
+## The middle of `piece`'s block as it is drawn, over the highest of its men's heads, design px: the
+## bar stands clear of the men behind the first. Null with a man of it behind the camera.
+func __over(piece: Map3DPiece) -> Variant:
+	var heads := Rect2()
 	for group in piece.battle.groups:
-		middle += group.figure.build.node.global_position / piece.battle.groups.size()
-	return middle + Vector3.UP * piece.battle.height_m
+		var build := group.figure.build
+		var head := build.node.global_position + Vector3.UP * build.height_m * build.node.global_basis.get_scale().y
+		if cam.camera.is_position_behind(head):
+			return null
+		var at := cam.camera.unproject_position(head) / cam.viewport_px_scale()
+		heads = Rect2(at, Vector2.ZERO) if heads == Rect2() else heads.expand(at)
+	return Vector2(heads.get_center().x, heads.position.y)
 
 
 func _draw() -> void:

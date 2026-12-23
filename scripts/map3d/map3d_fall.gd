@@ -3,7 +3,7 @@ extends RefCounted
 ## A lost figure falls AT THE FRONT. A block thins from its back (Map3DBlock); the view shows the
 ## fall on the front man of the lost figure's file and walks the men behind him up a rank, straight
 ## ahead, so the falls equal the figures lost and nobody walks through another. The fallen lie where
-## they fell; a man who takes a fallen man's place stands over him. View-only, never saved.
+## they fell, beside their file, so a man who takes a fallen man's place does not stand in him. View-only, never saved.
 
 
 ## A man fallen (Map3DDuelFalls keeps them).
@@ -13,11 +13,12 @@ class Body:
 	var clip := ""  ## the clip he falls by
 	var clip_s := 0.0  ## how long it is
 	var blend_s := 0.0
-	var battle := -1  ## the battle he fell in, until it is over; -1 none
+	var fight := -1  ## the battle he fell in, until it is over; -1 none
 	var over_t := 0.0  ## his clock when it was over
 	var spot := Vector3.ZERO  ## where he stood
 	var yaw := 0.0  ## the way he stood
-	var turn := 0.0  ## how far he turns as he falls (turn_of)
+	var fan := 0.0  ## how far he turns as he falls (turn_of)
+	var aside := Vector3.ZERO  ## how far he comes to lie from there: beside his file, on the slope he stood on
 	var down := false  ## his clip has begun
 	var still := false  ## he lies, no longer animated
 

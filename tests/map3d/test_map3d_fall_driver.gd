@@ -9,7 +9,7 @@ const ART := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
 	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"}
 const TUNE_DATA := {"steal": 0.0, "double": 0.0, "hit": 0.0, "rest_min": 0.2, "rest_max": 0.2, "open_max": 0.0,
 	"chain_lo": 0.1, "chain_hi": 0.2,
-	"fall_hold": 2.0, "fall_fade": 1.5, "fall_apart": 0.3, "fall_fan": 0.5,
+	"fall_hold": 2.0, "fall_fade": 1.5, "fall_apart": 0.3, "fall_fan": 0.5, "fall_aside": 0.25,
 	"hitstop": 0.0, "near_m": 1000.0}
 ## TUNE_DATA with the game's map3d_animation.csv rows (which clip a step, a halt and a fall play).
 var TUNE: Dictionary = TUNE_DATA.merged({"rows": preload("res://tests/suite_data.gd").repo().map3d_animation})
@@ -205,6 +205,8 @@ func test_men_lost_at_once_fall_one_after_the_other_and_side_by_side() -> void:
 		driver.run([], 0.1, true, TUNE)
 	var turns := men.map(func(man: Map3DPiece) -> float: return snappedf(man.build.node.rotation.y, 0.001))
 	assert_eq(turns, [0.0, 0.5, -0.5], "each lies another way from where the first fell")
+	var sides := men.map(func(man: Map3DPiece) -> float: return snappedf(man.build.node.position.x, 0.001))
+	assert_eq(sides, [0.25, -0.25, 0.25], "beside the file, clear of the man who steps up")
 
 
 ## A man taken along by his block as it moves (Map3DBattleGroups.stand_on) waits for no body.

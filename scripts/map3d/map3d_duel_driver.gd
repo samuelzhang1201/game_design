@@ -75,6 +75,7 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 	out["fall_fade"] = repo.bal("map3d_fall_fade_s")
 	out["fall_apart"] = repo.bal("map3d_fall_apart_s")
 	out["fall_fan"] = deg_to_rad(repo.bal("map3d_fall_fan_deg"))
+	out["fall_aside"] = repo.bal("map3d_fall_aside_h")
 	out["rows"] = repo.map3d_animation  # which clip a halt and a fall play (Map3DAnimator.pick)
 	out.merge(Map3DImpact.tune_of(repo))
 	out["near_m"] = repo.bal("map3d_impact_near_m")

@@ -545,3 +545,20 @@ marches nowhere is drawn on the open ground by its place (`Map3DUnitStands`), so
 | `Map3DUnitWalk.day_of(ctx, game, code)` | `day_of(ctx, cam, game, code, piece)` |
 | `Map3DUnitWalk.step_piece(ctx, game, …)` | `step_piece(ctx, cam, game, …)` |
 | `walk.put(code, target_xz(…))` for a new piece | `walk.settle(ctx, cam, game, code, piece)` |
+
+## A battle shows the strength the crown knows, and its dead lie till it is over
+
+**Date:** 2026-12-23. Issue #1090.
+
+A block counted its unit's true men, a foe's too. The kernel now has one reading of what the crown
+knows of a fighting unit's strength, `KnownStrength.of`, and the block and the new bar over it both
+draw from that. The fallen are figures of the block that lie where they fell, in place of the living
+men they were, so a battle never draws more figures than it began with.
+
+| Was | Now |
+|---|---|
+| a block's figures from `ArmySystem.fit_count` | from `KnownStrength.of(repo, state, battle, code)`: a foe's in quarters of a full unit, an own unit's out of the king's reach by its last report |
+| nothing floats over a piece | but `Map3DHudStrength`, the bar over each unit in a battle (`Map3DHud.strength()`) |
+| `Map3DDuelDriver.fall(child, art, tune)` for each man lost | `lose(men, art, tune, battle)`: one after the other, each for his battle; `fall` takes the battle and a wait |
+| a body fades after `map3d_fall_hold_s` | after its battle is over; `Map3DDuelFalls.watch(state)` lets it go |
+| a block marched while any man who was not stepping up walked | until the walks it set out with end (`Map3DPiece.Battle.ends`), so its commander stays clear when it loses men in flight |

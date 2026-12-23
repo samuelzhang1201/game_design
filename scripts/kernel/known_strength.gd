@@ -8,7 +8,7 @@ class Reading:
 	var men := 0  ## the men it has: an own unit's fit men, a foe's as the crown reckons them
 	var brought := 0  ## the men it brought to the battle, reckoned the same way
 	var estimate := false  ## a foe's: a step count, never a head count
-	var stale := false  ## an own unit whose last report is all the king has
+	var stale := false  ## an own unit that has fought since the king last had word of it
 	var shaken := false  ## an own unit close to breaking, as far as the king knows
 
 
@@ -24,14 +24,16 @@ static func of(repo: DataRepository, state: GameState, battle: Dictionary, code:
 		out.brought = maxi(out.men, __stepped(repo, came))
 		return out
 	out.brought = __brought(battle, code, ["fit"])
-	out.stale = not ArmySystem.is_foe(state, code) and out.brought > 0 and BattlePresentation.awaits_report(repo, state, code)
-	var known := BattlePresentation.known_unit(repo, state, code) if out.stale else {}
-	if out.stale and known.is_empty():
+	var remote := not ArmySystem.is_foe(state, code) and out.brought > 0 and BattlePresentation.awaits_report(repo, state, code)
+	var known := BattlePresentation.known_unit(repo, state, code) if remote else {}
+	# a round fought since the last word of it: what the king knows is no longer what stands
+	out.stale = remote and int(battle.get("rounds", 0)) > 0 and int(battle.get("last_resolved_day", -1)) > int(known.get("day", -1))
+	if remote and known.is_empty():
 		out.men = out.brought
 		return out
-	out.men = int(known["fit"]) if out.stale else ArmySystem.fit_count(repo, state, code)
+	out.men = int(known["fit"]) if remote else ArmySystem.fit_count(repo, state, code)
 	out.brought = maxi(out.men, out.brought)
-	var morale := int(known["morale"]) if out.stale else int(Units.record_or_start(repo, state, code).get("morale", 0))
+	var morale := int(known["morale"]) if remote else int(Units.record_or_start(repo, state, code).get("morale", 0))
 	out.shaken = morale <= int(repo.bal("battle_break_morale")) + int(repo.bal("battle_shaken_margin"))
 	return out
 
