@@ -45,10 +45,13 @@ msgid "army.card.morale_tip"
 msgstr "士气 — {morale}（满 100）；将士{band}"
 
 msgid "army.card.supplies_tip"
-msgstr "补给 — {held}，约可支撑 {in_hand} 天；最多携带 {carry} 天；不足 {low} 天时士气每日下降"
+msgstr "补给 — {held}，约可支撑 {in_hand_as_days}；最多携带 {carry_as_days}；不足 {low_as_days}时士气每日下降"
 
 msgid "army.card.supplies_tip_living"
-msgstr "补给 — {held}，约可支撑 {in_hand} 天；最多携带 {carry} 天；不足 {low} 天时士气每日下降；{living}"
+msgstr "补给 — {held}，约可支撑 {in_hand_as_days}；最多携带 {carry_as_days}；不足 {low_as_days}时士气每日下降；{living}"
+
+msgid "army.card.supplies_tip_unmanned"
+msgstr "补给 — {held}；该军团已无人需要供给"
 
 msgid "army.compass.e"
 msgstr "东"
@@ -503,7 +506,7 @@ msgid "battle.effect.hold"
 msgstr "防御 {defence}‰。坚守阵线，正常消耗补给，放弃追击。"
 
 msgid "battle.effect.inspire"
-msgstr "士气 +{morale}，国王在场再 +{king}；坚持 {resist_days} 天，冷却 {cooldown_days} 天。预留的赏金在送达时发放。"
+msgstr "士气 +{morale}，国王在场再 +{king}；坚持 {resist_days_as_days}，冷却 {cooldown_days_as_days}。预留的赏金在送达时发放。"
 
 msgid "battle.effect.retreat"
 msgstr "沿实际道路撤退，让出阵地，损失士气与存粮。拔营和合法追击的规则仍然适用。"
@@ -894,6 +897,9 @@ msgstr "每天 {km} 公里"
 msgid "card.army.regiment_of"
 msgstr "{kingdom}的军团"
 
+msgid "card.army.unmanned"
+msgstr "已无人需要供给"
+
 msgid "card.army.wounded_short"
 msgstr "{men}（伤 {wounded}）"
 
@@ -1235,7 +1241,7 @@ msgid "card.store.house"
 msgstr "家族存货"
 
 msgid "card.store.last"
-msgstr "按今日消耗可支撑 {days} 天"
+msgstr "按今日消耗可支撑 {days_as_days}"
 
 msgid "card.store.lines"
 msgstr "由此出发 {count} 条"
@@ -1406,7 +1412,7 @@ msgid "card.weather_roads"
 msgstr "{weather} — {roads}"
 
 msgid "card.work"
-msgstr "{Building}（还需 {days} 天{artisans}）"
+msgstr "{Building}（还需 {days_as_days}{artisans}）"
 
 msgid "conduct.deserting"
 msgstr "夜里有人从{regiment}溜走。"
@@ -7882,10 +7888,10 @@ msgid "letter.battle.siege_begin"
 msgstr "{raider_realm}的大军已合围{town}，守军实力为 {defend}。该城每天失守千分之 {gain}。"
 
 msgid "letter.battle.siege_fallen"
-msgstr "{town}被围 {days} 天后，落入{raider_realm}大军之手。残余的守军撤出城外。"
+msgstr "{town}被围 {days_as_days}后，落入{raider_realm}大军之手。残余的守军撤出城外。"
 
 msgid "letter.battle.siege_fallen_slain"
-msgstr "{town}被围 {days} 天后，落入{raider_realm}大军之手。守军无一幸存。"
+msgstr "{town}被围 {days_as_days}后，落入{raider_realm}大军之手。守军无一幸存。"
 
 msgid "letter.battle.siege_liberated"
 msgstr "{town}重获自由：{raider_realm}的大军已经离开，各庄园归还原来的家族。"
@@ -8149,13 +8155,13 @@ msgid "letter.marshal.loss_robbed"
 msgstr " · 途中损耗 {lost}%（{items}）"
 
 msgid "letter.marshal.row"
-msgstr "携带 {carry} 天中尚余 {days} 天 · {where}{loss} · 到达 {arrived} · 运费 {fee} 金"
+msgstr "携带 {carry} 天中尚余 {days_as_days} · {where}{loss} · 到达 {arrived} · 运费 {fee} 金"
 
 msgid "letter.marshal.where"
 msgstr "{town} · {times}× · {km} 公里"
 
 msgid "letter.order.carry"
-msgstr "携带 {days} 天补给"
+msgstr "携带 {days_as_days}补给"
 
 msgid "letter.order.loan_repay"
 msgstr "偿还 {gold} 金"
@@ -8203,7 +8209,7 @@ msgid "letter.supply.fed_from"
 msgstr "由{town}供给"
 
 msgid "letter.supply.low"
-msgstr "{regiment}的补给已不足 {days} 天（{fed}）。"
+msgstr "{regiment}的补给已不足 {days_as_days}（{fed}）。"
 
 msgid "letter.supply.no_point"
 msgstr "没有补给点"
@@ -8224,7 +8230,7 @@ msgid "letter.supply.town_dry"
 msgstr "{town}的存粮已空：{regiment}改由{from}供给。"
 
 msgid "letter.supply.town_low"
-msgstr "{town}只能再供给{regiment} {days} 天。"
+msgstr "{town}只能再供给{regiment} {days_as_days}。"
 
 msgid "letter.the_field"
 msgstr "战场"
@@ -8335,7 +8341,7 @@ msgid "manor.reason.bought_joined"
 msgstr "以 {gold} 金购自{family}家族，并入{province}"
 
 msgid "manor.reason.finished"
-msgstr "历时 {days} 天完工"
+msgstr "历时 {days_as_days}完工"
 
 msgid "manor.reason.focus_turned"
 msgstr "由王室从{focus_from}改营{focus}"
@@ -9557,7 +9563,7 @@ msgid "order.refused.rush_no_work"
 msgstr "{manor}的{building}已没有剩余工程"
 
 msgid "order.refused.rush_purse_short"
-msgstr "你的私库付不起让{manor}加快 {days} 天的费用（{price} 金）"
+msgstr "你的私库付不起让{manor}加快 {days_as_days}的费用（{price} 金）"
 
 msgid "order.refused.seat_already_held"
 msgstr "{regiment}已驻守{town}"
@@ -9584,16 +9590,16 @@ msgid "order.refused.spy_own_lands"
 msgstr "王室自己的土地不需要密探"
 
 msgid "order.refused.spy_too_far"
-msgstr "没有密探能在 {max_days} 天内抵达那里（约需 {days}）"
+msgstr "没有密探能在 {max_days_as_days}内抵达那里（约需 {days_as_days}）"
 
 msgid "order.refused.supply_ahead"
 msgstr "{town}：位于纵队靠前线的一侧"
 
 msgid "order.refused.supply_too_far"
-msgstr "{town}：大车需要 {days} 天，最多 {max} 天"
+msgstr "{town}：大车需要 {days_as_days}，最多 {max} 天"
 
 msgid "order.refused.supply_too_far_end"
-msgstr "{town}：大车到行军终点需要 {days} 天，最多 {max} 天"
+msgstr "{town}：大车到行军终点需要 {days_as_days}，最多 {max} 天"
 
 msgid "order.refused.task_bad_kind"
 msgstr "元帅们不懂这种任务。"
@@ -9878,7 +9884,7 @@ msgid "order.supply.change.label"
 msgstr "更改补给点…"
 
 msgid "order.supply.confirm.hint"
-msgstr "由{town}供给：{km} 公里，途中损耗 {loss}%，大车需 {wagon_days} 天，存粮可用 {stock_days} 天；信使需 {courier_days} 天"
+msgstr "由{town}供给：{km} 公里，途中损耗 {loss}%，大车需 {wagon_days_as_days}，存粮可用 {stock_days_as_days}；信使需 {courier_days_as_days}"
 
 msgid "order.supply.confirm.label"
 msgstr "{times}× — 每天 {fee} 金"
@@ -9926,7 +9932,7 @@ msgid "order.supply.march_none.label"
 msgstr "没有补给点"
 
 msgid "order.supply.set_out_news.hint"
-msgstr "给{regiment}的大车已从{town}出发：首批 {days} 天后抵达纵队"
+msgstr "给{regiment}的大车已从{town}出发：首批 {days_as_days}后抵达纵队"
 
 msgid "order.supply.set_out_news.label"
 msgstr "大车已出发"
@@ -10130,7 +10136,7 @@ msgid "outcome.manor.bought_abroad"
 msgstr "从境外的{family}家族买下{manor}"
 
 msgid "outcome.manor.build_begun"
-msgstr "{manor}开始建造{building}，工期 {days} 天"
+msgstr "{manor}开始建造{building}，工期 {days_as_days}"
 
 msgid "outcome.manor.build_paid"
 msgstr "{manor}的{building}所用木料与石料"
@@ -10142,7 +10148,7 @@ msgid "outcome.manor.focus_paid"
 msgstr "将{manor}改营{focus}"
 
 msgid "outcome.manor.focus_turns"
-msgstr "{manor}改营{focus}；{ticks} 个月后步入正轨"
+msgstr "{manor}改营{focus}；{ticks_as_months}后步入正轨"
 
 msgid "outcome.manor.joins_crown"
 msgstr "{manor}购自{family}家族，并入王室名下的{province}"
@@ -10163,10 +10169,10 @@ msgid "outcome.manor.refund"
 msgstr "{manor}的{building}退回的木料与石料"
 
 msgid "outcome.manor.rush_paid"
-msgstr "将{manor}的{building}加快 {days} 天"
+msgstr "将{manor}的{building}加快 {days_as_days}"
 
 msgid "outcome.manor.rushed"
-msgstr "{manor}的{building}提前 {days} 天完工"
+msgstr "{manor}的{building}提前 {days_as_days}完工"
 
 msgid "outcome.manor.seized"
 msgstr "从{family}家族手中强夺{manor}"
@@ -10207,7 +10213,7 @@ msgid "outcome.spy.rumours_answered"
 msgstr "流言已悄悄平息"
 
 msgid "outcome.supply.wagons_leave"
-msgstr "{regiment}的大车离开{town}，需 {days} 天"
+msgstr "{regiment}的大车离开{town}，需 {days_as_days}"
 
 msgid "outcome.trade.closed"
 msgstr "与{kingdom}的贸易已关闭；不再收取过路税"
@@ -11147,7 +11153,7 @@ msgid "ui.report.field_officers"
 msgstr "战地军官"
 
 msgid "ui.report.head"
-msgstr "{place} — {days} 天（第 {from}–{to} 天）"
+msgstr "{place} — {days_as_days}（第 {from}–{to} 天）"
 
 msgid "ui.report.item"
 msgstr "{place} — 第 {day} 天"
@@ -12565,6 +12571,9 @@ msgid "war.folio.in_hand"
 msgid_plural "war.folio.in_hand"
 msgstr[0] "{supplies}（可支 {n} 天，满额 {carry} 天）"
 
+msgid "war.folio.in_hand_unmanned"
+msgstr "{supplies}（已无人需要供给）"
+
 msgid "war.folio.km_day"
 msgstr "每天 {km} 公里"
 
@@ -12967,6 +12976,10 @@ msgstr "{items}"
 
 msgid "words.list"
 msgstr "{parts}"
+
+msgid "words.months"
+msgid_plural "words.months"
+msgstr[0] "{n} 个月"
 
 msgid "words.or"
 msgstr "或"
@@ -13498,6 +13511,9 @@ msgstr "各家族已为此缴过协助金：{occasion}"
 msgid "order.refused.aid_not_yet"
 msgstr "尚不能为此向各家族征收协助金：{occasion}"
 
+msgid "order.refused.lender_empty"
+msgstr "{Lender}没有金可借"
+
 msgid "order.refused.manor_unheld"
 msgstr "{Manor}位于荒野：没有家族持有它，也就无人可卖"
 
@@ -13534,8 +13550,14 @@ msgstr "受资助者"
 msgid "letter.label.plot_gold"
 msgstr "本月所付（金）"
 
+msgid "letter.marshal.row_unmanned"
+msgstr "已无人需要供给 · {where}{loss} · 到达 {arrived} · 运费 {fee} 金"
+
 msgid "letter.plot.paid_house"
 msgstr "{house}家族"
+
+msgid "letter.supply.town_low_today"
+msgstr "{town}已撑不到明天，无法继续供给{regiment}。"
 
 msgid "card.field.you_owe"
 msgstr "王室欠其"
@@ -13595,6 +13617,9 @@ msgstr "停止纳贡"
 
 msgid "card.order.aid_ask"
 msgstr "为{occasion}征收协助金"
+
+msgid "card.order.loan_borrow_none"
+msgstr "借款"
 
 msgid "data.card_section.realm.label"
 msgstr "邦国"

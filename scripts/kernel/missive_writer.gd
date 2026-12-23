@@ -321,7 +321,7 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 			"town_low", "low":
 				words["days"] = int(e["days"]) if String(e["type"]) == "town_low" else int(repo.bal("army_supply_low_days"))
 				words["fed"] = _fed_from(town)
-				text = Msg.make("letter.supply." + String(e["type"]), words)
+				text = Msg.make("letter.supply.town_low_today" if int(words["days"]) == 0 else "letter.supply." + String(e["type"]), words)
 			"empty":
 				words["fed"] = _fed_from(town)
 				text = Msg.make("letter.supply.empty", words)
@@ -398,7 +398,7 @@ static func marshal_report(repo: DataRepository, state: GameState, tick: int, ro
 		var loss: Variant = "" if town == "" else (Msg.make("letter.marshal.loss", {"lost": lost}) if robbers.is_empty() \
 			else Msg.make("letter.marshal.loss_robbed", {"lost": lost, "items": robbers}))
 		facts.append(MissiveLog.words("days@" + String(r["code"]), Msg.make("letter.label.regiment", {"regiment": String(r["code"])}),
-			Msg.make("letter.marshal.row", {"days": int(r["days"]), "carry": int(r["carry"]), "where": where, "loss": loss,
+			Msg.make("letter.marshal.row_unmanned" if int(r["days"]) == ArmyStores.NO_ONE_EATS else "letter.marshal.row", {"days": int(r["days"]), "carry": int(r["carry"]), "where": where, "loss": loss,
 				"arrived": int(r["claimed"]), "fee": int(r["fee"])})))
 		fee += int(r["fee"])
 		buy += int(r["buy"])
