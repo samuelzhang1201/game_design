@@ -1,0 +1,137 @@
+extends GutTest
+const SuiteData := preload("res://tests/suite_data.gd")
+## Map3DLayerFarms: the farmsteads of the manors with no settlement, drawn near the camera in the
+## Houses layer's meshes, a batch a building type, outside its budget.
+
+const RunDir := preload("res://tests/run_dir.gd")
+const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
+	"pack_px": [2560, 929], "sea_y": 5.0}
+const HEIGHT := 777.5  ## the ground's, no default of anything
+const HEAD := "burg_code,rank,x_m,z_m,yaw_deg,type,scale,height_scale"
+
+var _repo: DataRepository
+var _ctx: Map3DContext
+var _houses: Map3DLayerHouses
+var _farms: Map3DLayerFarms
+var _all: Dictionary
+var _burg := ""
+
+
+func before_all() -> void:
+	_repo = SuiteData.repo()
+	var codes: Array = _repo.burgs.keys()
+	codes.sort()
+	_burg = codes[0]
+
+
+## One settlement of a chapel, two farms near (0, 0) and one a kilometre out of their reach.
+func before_each() -> void:
+	var path := RunDir.dir("map3d_layer_farms").path_join("houses.csv")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_line(HEAD)
+	f.store_line("%s,0,0,0,0,chapel,1,1" % _burg)
+	f.store_line("manor_7,0,500,0,30,cottage_a,0.9,1")
+	f.store_line("manor_7,1,530,0,300,byre,0.9,1")
+	f.store_line("manor_8,0,-500,0,90,cottage_a,0.9,1")
+	f.store_line("manor_8,1,-500,30,0,barn,0.9,1")
+	f.store_line("manor_8,2,-530,0,0,cottage_a,0.8,1")
+	f.store_line("manor_9,0,%f,0,0,cottage_a,0.9,1" % (_repo.bal("map3d_farm_view_m") + 1000.0))
+	f.close()
+	_all = Map3DHouses.load_csv(path)
+	_ctx = Map3DContext.new(_repo, WORLD)
+	_ctx.height_fn = func(_xz: Vector2) -> float: return HEIGHT
+	_ctx.cam.distance = 1000.0
+	var world := Node3D.new()
+	add_child_autofree(world)
+	_houses = Map3DLayerHouses.new()
+	_houses.houses_override = Map3DHouses.only(_all, false)
+	_farms = Map3DLayerFarms.new()
+	_farms.farms_override = Map3DHouses.only(_all, true)
+	_houses.farms = _farms
+	world.add_child(_houses)
+	world.add_child(_farms)
+	_houses.bind(_ctx, _ctx.cam, _ctx.game)
+
+
+func _batches() -> Dictionary:
+	var out: Dictionary = {}
+	for node: MultiMeshInstance3D in _farms.get_children():
+		if node.multimesh.instance_count > 0:
+			out[String(node.name)] = node.multimesh.instance_count
+	return out
+
+
+func test_a_farm_is_no_settlement() -> void:
+	assert_eq(Map3DHouses.only(_all, false).keys(), [_burg])
+	assert_eq(Map3DHouses.only(_all, true).keys(), ["manor_7", "manor_8", "manor_9"])
+
+
+func test_the_farms_in_reach_are_one_batch_a_type() -> void:
+	assert_true(_farms.refresh(Vector2.ZERO))
+	assert_eq(_farms.shown(), ["manor_7", "manor_8"] as Array[String])
+	assert_eq(_batches(), {"farm_cottage_a": 3, "farm_byre": 1, "farm_barn": 1})
+	_farms.refresh(Vector2(_repo.bal("map3d_farm_view_m") + 1000.0, 0.0))
+	assert_eq(_batches(), {"farm_cottage_a": 1}, "the far one, and the types it has not are empty")
+
+
+func test_a_farm_stands_on_the_ground_in_the_houses_meshes() -> void:
+	_farms.refresh(Vector2.ZERO)
+	var clear := _repo.bal("map3d_house_seat_clear_m")
+	for type: String in _farms.transforms():
+		for t: Transform3D in _farms.transforms()[type]:
+			assert_almost_eq(t.origin.y, HEIGHT + clear, 0.001, type)
+	var node := _farms.get_node("farm_cottage_a") as MultiMeshInstance3D
+	assert_same(node.multimesh.mesh, _houses.mesh_of("cottage_a"), "its weather and its windows by night are the houses'")
+
+
+func test_the_farms_take_nothing_of_the_houses_budget() -> void:
+	_houses.refresh(_ctx.to_world(Vector2(float(_repo.burgs[_burg]["x"]), float(_repo.burgs[_burg]["y"]))))
+	assert_eq(_houses.counts().get("chapel", 0), 1)
+	assert_eq(_houses.counts().get("cottage_a", 0), 0, "no farm among the houses")
+
+
+func test_a_small_move_cuts_nothing_again() -> void:
+	assert_true(_farms.refresh(Vector2.ZERO))
+	assert_false(_farms.refresh(Vector2(_repo.bal("map3d_house_rebuild_move_m") * 0.5, 0.0)))
+
+
+func test_from_far_out_no_farm_is_drawn() -> void:
+	_ctx.cam.camera_moved.emit()
+	assert_false(_farms.shown().is_empty())
+	_ctx.cam.distance = _repo.bal("map3d_farm_lod_m") + 1.0
+	_ctx.cam.camera_moved.emit()
+	assert_true(_farms.shown().is_empty())
+	for node: MultiMeshInstance3D in _farms.get_children():
+		assert_false(node.visible, String(node.name))
+	_ctx.cam.distance = 1000.0
+	_ctx.cam.camera_moved.emit()
+	for node: MultiMeshInstance3D in _farms.get_children():
+		assert_true(node.visible, String(node.name))
+
+
+func test_the_yard_is_the_villages_dirt() -> void:
+	var aprons := Map3DLayerAprons.new()
+	aprons.dirt_material = load("res://scenes/map3d/materials/apron_dirt.tres")
+	add_child_autofree(aprons)
+	aprons.bind(_ctx, _ctx.cam, _houses)
+	_farms.aprons = aprons
+	_farms.refresh(Vector2.ZERO)
+	assert_eq(_batches().get("farm_dirt", 0), 5, "one under each building")
+	_farms.refresh(Vector2(500000.0, 0.0))
+	assert_true(_batches().is_empty(), "and none where no farm is")
+
+
+func test_new_house_meshes_make_new_farms() -> void:
+	_farms.refresh(Vector2.ZERO)
+	_houses.build()
+	assert_eq(_farms.get_child_count(), 0, "the old batches wore the old meshes")
+	_farms.refresh(Vector2.ZERO)
+	assert_same((_farms.get_node("farm_byre") as MultiMeshInstance3D).multimesh.mesh, _houses.mesh_of("byre"))
+
+
+func test_the_world_scene_wires_the_farms() -> void:
+	var world := (load("res://scenes/map3d/map3d_world.tscn") as PackedScene).instantiate()
+	var farms := world.get_node("Farms") as Map3DLayerFarms
+	assert_same((world.get_node("Houses") as Map3DLayerHouses).farms, farms)
+	assert_same(farms.aprons, world.get_node("Aprons"))
+	world.free()

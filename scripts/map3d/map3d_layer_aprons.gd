@@ -91,6 +91,17 @@ func _apply() -> void:
 func _build(code: String, rows: Array, boxes: Dictionary) -> MultiMeshInstance3D:
 	var group := String(ctx.repo.burgs.get(code, {}).get("group", "village"))
 	var kind := Map3DHouseApron.kind_of(group, ctx.repo)
+	var node := batch_of(rows, boxes, kind)
+	if node == null:
+		return null
+	node.name = "apron_" + code
+	add_child(node)  # no owner: never saved
+	return node
+
+
+## One MultiMesh of `kind`'s aprons under the houses of `rows`, in no tree yet; null when none of
+## them wears one, or the kind has no material.
+func batch_of(rows: Array, boxes: Dictionary, kind: String) -> MultiMeshInstance3D:
 	var mat := material_of(kind)
 	if mat == null:
 		return null
@@ -119,14 +130,12 @@ func _build(code: String, rows: Array, boxes: Dictionary) -> MultiMeshInstance3D
 	mm.instance_count = buffer.size() / 12
 	mm.buffer = buffer
 	var node := MultiMeshInstance3D.new()
-	node.name = "apron_" + code
 	node.multimesh = mm
 	node.material_override = mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.custom_aabb = AABB(Vector3(ground.position.x, -Map3DShaderGround.TALL_M, ground.position.y),
 		Vector3(ground.size.x, 2.0 * Map3DShaderGround.TALL_M, ground.size.y))
 	node.set_meta("kind", kind)
-	add_child(node)  # no owner: never saved
 	return node
 
 
