@@ -99,12 +99,12 @@ func test_capture_writes_one_occupation() -> void:
 	assert_eq(String(occ["occupier"]), raider)
 	assert_eq(String(occ["from"]), player)
 	assert_eq(String(occ["host"]), f.main)
-	assert_eq(occ["by"], SiegeSystem.host_label(repo, f.main))
+	assert_eq(occ["by"], SiegeSystem.host_label(repo, s, f.main))
 	var cells: Dictionary = occ["cells"]
 	assert_eq(cells.size(), (f.before as Dictionary).size(), "every taken manor kept")
 	for cell: int in f.before:
 		assert_eq(String(cells.get(str(cell), "")), String(f.before[cell]), "manor %d's house before" % cell)
-		assert_eq(_last_reason(s, cell), "taken by %s: siege of %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, f.main)),
+		assert_eq(_last_reason(s, cell), "taken by %s: siege of %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, s, f.main)),
 			_label(town)], "the occupation's reason")
 	assert_eq(SiegeSystem.holder_of(repo, s, town), raider, "held by its occupier")
 	assert_true(ArmyGround.holds(repo, s, raider, town), "the occupier holds it")
@@ -204,7 +204,7 @@ func test_foe_held_town_is_retaken_through_the_shared_path() -> void:
 	s.sieges[id]["progress"] = 1000
 	var ev := SiegeSystem.settle_day(repo, s, [])
 	var back := "liberated: %s's royal army retook %s from %s" % [repo.realm_label("player_realm"), _label(town),
-		Words.text(repo, s, SiegeSystem.host_label(repo, f.main))]
+		Words.text(repo, s, SiegeSystem.host_label(repo, s, f.main))]
 	for cell: int in f.before:
 		assert_eq(MapManors.owner_of(repo, s, cell), String(f.before[cell]), "manor %d back to its house" % cell)
 		assert_eq(_last_reason(s, cell), back, "the liberation's reason")
