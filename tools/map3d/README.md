@@ -479,8 +479,9 @@ by the same margin.
   of `data/screens/map3d/map3d_tree_species.csv`, picked by the ground under it. It writes
   `bake/trees.bin` (x, y, z, yaw, scale, species kind) and `bake/woods.png`
   (the canopy's share and its conifer share per 40 m texel). `Map3DLayerTrees`
-  draws the clumps as photo cards, one MultiMesh per 2 km square, species
-  and variant, shown by Godot's own visibility ranges and hidden whole past
+  draws the clumps as photo cards, one MultiMesh per 2 km square, level of
+  detail and number of crowns in a clump (`Map3DTreeCards`: how a clump's crowns
+  stand is read by the shader from one texture), shown by Godot's own visibility ranges and hidden whole past
   `map3d_lod_trees_m`: built once at load, nothing per frame. Past them the
   ground's canopy tint (`Map3DGroundTint`'s woods stage, `ground_look.tres`
   `wood_*`) carries the wood.

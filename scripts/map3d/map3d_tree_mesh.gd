@@ -7,7 +7,8 @@ extends RefCounted
 ## houses do (at a 10 px draw size what reads is silhouette and
 ## colour). LOD 0 is the near clump; LOD 1 the same crowns as octahedra and
 ## pyramids for the middle distance. Deterministic: a (kind, variant) pair is
-## always the same mesh. Pure: no scene, no autoload.
+## always the same mesh. Pure: no scene, no autoload. The photo cards drawn in their place are
+## Map3DTreeCards'.
 
 const BROADLEAF := 0
 const CONIFER := 1
@@ -167,79 +168,3 @@ static func _ico(subdiv: int) -> Array:
 	for tri in f:
 		out.append([tri[0], tri[2], tri[1]])
 	return [v, out]
-
-
-## The same clump as PHOTO CARDS (below a 20 km scale the
-## 3D crowns read fake): one camera-facing card per crown, drawn by
-## tree_card.gdshader from the crown atlas. Every corner of a card sits at its
-## crown's centre; CUSTOM0 carries (corner x, corner y, half size m, atlas
-## cell), the cell drawn by the crown's own rng from `cells` (the atlas cells
-## of this kind, data/screens/map3d/map3d_tree_crowns.csv). Two triangles a tree. `count`,
-## `spread` and `size` override the kind's own (a species row's crowns,
-## spread_m and size: species_cards); `in_row` lays the crowns in a row along
-## local x instead of a disc (a hedge: the species row's `row` 1).
-static func cards(kind: int, variant: int, cells: PackedInt32Array, count := -1,
-		spread := -1.0, size := 1.0, in_row := false) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7919 * (kind + 1) + 104729 * (variant + 1) + 31
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
-	if count < 0:
-		count = 3 if kind == LONE else 8
-	if spread < 0.0:
-		spread = 7.0 if kind == LONE else 15.0
-	var placed: Array[Vector2] = []
-	var reach := 0.0
-	for i in count:
-		var at := Vector2.ZERO
-		# a ROW species (a hedge): its
-		# crowns evenly along local x, -spread..spread, a little off the line;
-		# the bake turns the clump along its hedge line
-		if in_row:
-			at = Vector2(spread * ((i + 0.5) / count * 2.0 - 1.0) + rng.randf_range(-0.2, 0.2) * spread / count,
-				rng.randf_range(-0.12, 0.12) * spread)
-		for _t in (0 if in_row else 12):   # in a disc, kept apart: a clump is trees side by side
-			at = Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * spread
-			var clear := true
-			for p in placed:
-				if p.distance_to(at) < 6.5 * size:
-					clear = false
-			if clear:
-				break
-		placed.append(at)
-		var half: float
-		var centre: Vector3
-		if kind == CONIFER:
-			var h := rng.randf_range(22.0, 32.0) * size
-			half = h * 0.55
-			centre = Vector3(at.x, h * 0.5, at.y)
-		else:
-			var r := rng.randf_range(4.2, 7.4) * size
-			var trunk := rng.randf_range(4.0, 7.0) * size
-			half = (trunk + 2.0 * r) * 0.62
-			centre = Vector3(at.x, (trunk + 2.0 * r) * 0.5, at.y)
-		var cell := cells[rng.randi() % cells.size()] if not cells.is_empty() else 0
-		reach = maxf(reach, at.length() + half * 1.5)
-		var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
-		for idx in [0, 2, 1, 0, 3, 2]:
-			var cn: Vector2 = corners[idx]
-			st.set_custom(0, Color(cn.x, cn.y, half, float(cell)))
-			st.set_normal(Vector3.UP)
-			st.set_color(Color.WHITE)
-			st.add_vertex(centre)
-	var mesh := st.commit()
-	# every vertex sits at its crown's centre: the box must hold the cards
-	mesh.custom_aabb = AABB(Vector3(-reach, -4.0, -reach), Vector3(reach * 2.0, 40.0 + reach, reach * 2.0))
-	return mesh
-
-
-## A species' clump (data/screens/map3d/map3d_tree_species.csv row): its form, atlas cells, crowns, spread and size; variant
-## `variant` of it, seeded by the species' kind so no two species share a layout.
-static func species_cards(row: Dictionary, variant: int) -> ArrayMesh:
-	var cells := PackedInt32Array()
-	for c: String in String(row["cells"]).split("|", false):
-		cells.append(int(c))
-	var form := CONIFER if String(row.get("form", "")) == "conifer" else BROADLEAF
-	return cards(form, variant + 64 * int(row["kind"]), cells, int(row["crowns"]),
-		float(row["spread_m"]), float(row["size"]), int(row.get("row", 0)) == 1)

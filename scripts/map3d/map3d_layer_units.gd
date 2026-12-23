@@ -295,6 +295,7 @@ func set_selected(codes: Array) -> void:
 	refresh()
 
 
+func rests(code: String) -> bool: return _resting.has(code)  ## it stands as it stood at the last step
 func has_piece(code: String) -> bool: return _build.pieces.has(code)  ## a fleet has none: its counter
 func built_piece(code: String) -> Map3DPiece: return _build.pieces.get(code)  ## its piece (null none)
 
