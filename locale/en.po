@@ -13709,6 +13709,9 @@ msgstr "The houses have given their aid for this already: {occasion}"
 msgid "order.refused.aid_not_yet"
 msgstr "The houses cannot be asked for this aid yet: {occasion}"
 
+msgid "order.refused.manor_unheld"
+msgstr "{Manor} lies in the wildlands: no house holds it, so nobody can sell it"
+
 msgid "aid.occasion.knight"
 msgstr "the knighting of the heir"
 

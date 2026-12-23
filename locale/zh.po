@@ -13498,6 +13498,9 @@ msgstr "各家族已为此缴过协助金：{occasion}"
 msgid "order.refused.aid_not_yet"
 msgstr "尚不能为此向各家族征收协助金：{occasion}"
 
+msgid "order.refused.manor_unheld"
+msgstr "{Manor}位于荒野：没有家族持有它，也就无人可卖"
+
 msgid "aid.occasion.knight"
 msgstr "王嗣受封骑士"
 
