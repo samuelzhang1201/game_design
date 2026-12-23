@@ -53,6 +53,7 @@ func test_the_window_height_does_not_change_a_pieces_world_size() -> void:
 func test_far_out_a_courier_becomes_his_mark() -> void:
 	repo.balance["map3d_unit_ref_px"] = 12.0
 	repo.balance["map3d_unit_mark_px"] = 14.0
+	repo.balance["map3d_piece_size"] = 1.0
 	repo.balance["map3d_zoom_start_scale"] = 25.0
 	repo.balance["map_scale_bar_max_px"] = 220.0
 	repo.balance["map3d_fov_deg"] = 45.0

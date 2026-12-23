@@ -71,7 +71,9 @@ shared by every pack and built once. The steps one by one:
    writes `bake/manor_land.csv` (each manor's starting chief good, decided
    by the game's own `ManorFocus.default_focus`) for the bake's fields.
    Without it every manor is sown as `*` (kitchen gardens only).
-4. **Bake** — `python3 tools/map3d/bake_world.py [--map ID]` (~12 s), tuned by
+4. **Bake** — `python3 tools/map3d/bake_world.py [--map ID] [--jobs N]`
+   (about 1 min 50 s on eight cores that other work shares; the Python stages
+   after it add 20 s), tuned by
    `data/screens/map3d/map3d_bake.csv` (coast supersample and edge warp, the beach mix,
    river widths and carving — the numbers moved out of the script; the rest
    is still in `bake_world.py` itself, see Open items). Height comes from
@@ -83,7 +85,13 @@ shared by every pack and built once. The steps one by one:
    this scale. The same pass carves rivers into that heightmap and writes
    each course, source to mouth, to `rivers.json` beside the built scene,
    for `Map3DRivers` to draw at runtime. The bake's pure functions have
-   their own test: `python3 tools/map3d/test_bake_world.py`.
+   their own test: `python3 tools/map3d/test_bake_world.py`. The stages need
+   the packages of `tools/requirements-tests.txt` (`python3 -m pip install -r`;
+   numba, which compiles the loops that numpy cannot take whole, has ready
+   builds for Apple silicon). The settlements' houses and walls are laid out in
+   `--jobs` processes, as many as the machine has cores by default: those near
+   enough to take each other's ground stay in one process, in order
+   (`bake_world.lay_out`), so the bake is byte for byte the same for any number.
    **The patchwork** (`sow_patchwork`): village footprints (built ground by
    the square root of the people, thinning outward), strip FIELDS round
    every settlement within their chief good's reach (`data/screens/map3d/map3d_fields.csv`:
@@ -483,7 +491,7 @@ by the same margin.
   no spot in reach is clear of everything a settlement still shows its
   landmark, and the road gives way before the river does.
 - **Woods** are `bake_trees.py` (run by `build_pack.sh` after `bake_world.py`;
-  numpy, ~15 s; it reads `bake/height_war.r16` when the raw `height.r32` is
+  ~15 s; it reads `bake/height_war.r16` when the raw `height.r32` is
   older or absent, so it re-runs on any checkout): tree CLUMPS on a seeded
   blue-noise (Poisson-disk) set no two nearer than `poisson_r_m`, kept by each
   biome's woodedness (`data/screens/map3d/map3d_trees.csv`), gathered by a grove noise into

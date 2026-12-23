@@ -31,7 +31,6 @@ static func context(repo: DataRepository, state: GameState, battle: Dictionary, 
 	var out := {"width_m": 0, "terrain": "", "centre": "", "arms": [],
 		"morale": 100, "training": 100, "flanked": false, "missiles": false}
 	var narrow: PackedStringArray = String(repo.battle_formations.get("line", {}).get("narrow_terrains", "")).split("|", false)
-	var place := Vector2i(int(battle["place_x_m"]), int(battle["place_y_m"]))
 	var members: Array = battle[side] if unit == "" else [unit]
 	for code: String in members:
 		var reg := Units.row(repo, code, state)
@@ -44,28 +43,12 @@ static func context(repo: DataRepository, state: GameState, battle: Dictionary, 
 		out["training"] = mini(int(out["training"]), int(entry.get("training", 0)))
 		if ArmySystem.wounded_count(repo, state, code) > 0:
 			out["centre"] = "wounded:" + code
-		if not ArmySystem.is_foe(state, code) and Vector2(KingSystem.position(state)).distance_to(Vector2(place)) <= repo.bal("king_command_radius_m"):
+		if not ArmySystem.is_foe(state, code) and KingSystem.attends(repo, state, battle):
 			out["centre"] = "king"
 	var other := "def" if side == "att" else "att"
-	var reach := float(repo.bal("battle_group_contact_m"))
-	var frontal := cos(deg_to_rad(float(repo.bal("battle_flank_front_half_deg"))))
+	out["flanked"] = BattleEngagement.flanked(repo, state, battle, members)
 	for code: String in battle[other]:
 		var reg := Units.row(repo, code, state)
-		for member: String in members:
-			if bool(out["flanked"]):
-				break
-			var facing := WarFront.facing_vector(int(battle.get("group_facing", {}).get(member, 0)))
-			for own: Dictionary in battle.get("groups", {}).get(member, []):
-				if bool(out["flanked"]):
-					break
-				for incoming: Dictionary in battle.get("groups", {}).get(code, []):
-					if incoming["role"] != "front":
-						continue
-					var offset := Vector2(int(incoming["x_m"]) - int(own["x_m"]), int(incoming["y_m"]) - int(own["y_m"]))
-					if offset.length_squared() > 0.0 and BattleGroups.in_reach(repo, state, member, own, code, incoming, int(reach)) \
-							and facing.dot(offset.normalized()) < frontal:
-						out["flanked"] = true
-						break
 		if MapRegiments.regiment_arm(repo, reg) in ["archers", "artillery"]:
 			out["missiles"] = true
 	return out
@@ -87,12 +70,3 @@ static func refusal(repo: DataRepository, state: GameState, battle_id: int, side
 		return Msg.make("order.refused.formation_unit_gone")
 	return Msg.make(RETIRED)
 
-
-## The two ranks `figures` groups are seeded in, front rank first (x across the front, y toward the
-## rear, in groups). Shape only: the caller owns pitch and rotation.
-static func slots(figures: int) -> Array[Vector2]:
-	var out: Array[Vector2] = []
-	for i: int in figures:
-		@warning_ignore("integer_division")
-		out.append(Vector2(float(i / 2) - float(ceili(float(figures) / 2.0) - 1) / 2.0, i % 2))
-	return out

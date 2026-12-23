@@ -236,37 +236,35 @@ func test_the_columns_of_a_host_storm_together_and_take_the_town() -> void:
 	assert_eq(String(battle.get("town", "")), town)
 	assert_eq((battle.get("att", []) as Array).size(), 2, "both columns are in it")
 	for code: String in battle.get("att", []):
-		var hits := BattleRanged.counts(repo, s, battle, code, "", {}, true, true)
-		assert_gt(int(hits["firing"]) + int(hits["melee"]), 0, code + " has reached the defenders")
-	assert_true(BattleGroups.placement(repo, s, battle).ok, "no rows overlap")
+		assert_true(BattleEngagement.reaches(repo, s, code, guard), code + " has reached the defenders")
+	assert_false(Units.within(Units.at_m(repo, s, first), Units.at_m(repo, s, late), BattleCells.cell_m(repo) - 1),
+		"neither stands on the other's ground")
 	var fought := BattleSystem.settle_day(repo, s)
 	var fallen := SiegeSystem.settle_day(repo, s, fought).filter(
 		func(e: Dictionary) -> bool: return e.get("kind", "") == "siege_fallen")
 	assert_eq(fallen.size(), 1, "the rout of its last defender takes the town")
 
 
-## In a storm the foes in reach cost a unit men as battle_storm_press_permille of their share,
-## never as more than all of them; the same battle in the field costs it their share alone.
-func test_a_storm_costs_more_men_than_a_field_battle() -> void:
+## The stand-off is a field battle's: a storm holds no cells, forms no line, and is fought where
+## the stormers stand beside the defenders on the day they go in.
+func test_a_storm_forms_on_the_town_without_a_standoff() -> void:
+	SuiteData.with_standoff(repo)
 	EnemyAi.step_day(repo, s)
 	Play.place(repo, s, first, Play.town_m(repo, town) + Vector2i(15000, 0), ArmySystem.ORDER_GARRISON)
 	SiegeRecord.ensure_for(repo, s, host)["assault"] = 1
-	BattleContacts.prepare_day(repo, s)
+	var events := BattleSystem.settle_day(repo, s)
+	var rounds: Array = events.filter(func(e: Dictionary) -> bool: return e["kind"] == "round")
+	assert_eq(rounds.size(), 1, "a round on the day of contact")
+	if rounds.is_empty():
+		return
+	assert_eq(rounds[0]["pairs"].map(func(pair: Dictionary) -> Array: return [pair["kind"], pair["att"], pair["def"]]),
+		[["storm", first, guard]])
+	assert_eq(Units.at_m(repo, s, guard), Play.town_m(repo, town), "the defender keeps his seat")
 	var battle := BattleSystem.battle_of(s, guard)
-	assert_eq(String(battle.get("town", "")), town)
-	for side: String in BattleSystem.SIDES:
-		var code := String(battle[side][0])
-		var reaching := BattleRanged.incoming_permille(repo, s, battle, side, code)
-		assert_between(reaching, 1, 499, "only part of the foes reach it")
-		battle["town"] = ""
-		var field := int(BattleSystem.combat_context(repo, s, battle, side, code, true)["loss_permille"])
-		battle["town"] = town
-		assert_gt(field, 0)
-		repo.balance["battle_storm_press_permille"] = 2000
-		assert_almost_eq(int(BattleSystem.combat_context(repo, s, battle, side, code, true)["loss_permille"]), field * 2, 1)
-		repo.balance["battle_storm_press_permille"] = 1000000
-		assert_almost_eq(int(BattleSystem.combat_context(repo, s, battle, side, code, true)["loss_permille"]) * reaching,
-			field * 1000, 1000, "never more than the whole force")
+	assert_false(battle.is_empty())
+	assert_eq(battle.get("cells"), {})
+	assert_false(battle.has("joined_day"))
+	assert_true(Msg.is_blank(BattleDeployment.standing_off(repo, s, battle, first)))
 
 
 ## Every round of this test is tier `tier`.

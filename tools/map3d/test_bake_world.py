@@ -427,6 +427,35 @@ def test_footprint_radius_agrees_between_the_two_modules():
             assert bake_houses.footprint_radius_m(b, rules) == \
                    bake_world.footprint_radius_m(b, rules)
 
+def test_settlements_near_each_other_share_a_group():
+    at = [(0, 0), (1000, 0), (150, 0), (5000, 0), (290, 0), (1000, 90)]
+    assert bw.near_groups(at, [80, 50, 80, 80, 80, 50]) == [[0, 2, 4], [1, 5], [3]]
+    assert bw.near_groups(at, [1] * 6) == [[i] for i in range(6)]
+    assert bw.near_groups([], []) == []
+
+
+def test_the_layout_is_the_same_for_any_number_of_processes():
+    rules, types = bw.load_rules(), bw.house_types()
+    n, k = 200, bw.M_PER_PX / bw.VERTEX_M
+    foot, land, height = np.ones((n, n), np.float32), np.ones((n, n), bool), np.zeros((n, n), np.float32)
+    ground = bw.taken_ground.TakenGround()
+    ground.add_line(bw.taken_ground.ROAD, [(0.0, 1000.0), (4000.0, 1100.0)], 5.0)
+    towns, spots, reach = [], [], []
+    for i, (x, y, group) in enumerate(((1000, 1000, "town"), (3000, 1000, "city"), (1130, 1040, "town"), (2000, 3000, "village"))):
+        b = {"burg_code": "toy%d" % i, "group": group, "x": x / bw.M_PER_PX, "y": y / bw.M_PER_PX,
+             "features": "walls" if group == "city" else "", "is_port": 0}
+        site = bw.bake_houses.landmark_of(b, rules, types, land, height, k, n, n, ground=ground.at(x, y))
+        towns.append((b, float(x), float(y), site))
+        spots.append((x + site[2][0], y + site[2][1]))
+        reach.append(bw.bake_houses.town_reach_m(b, rules, types))
+    assert len(bw.near_groups(spots, reach)) == 3
+    before = ground.count(bw.taken_ground.BUILDING)
+    one, two = (bw.lay_out(towns, spots, reach, jobs, ground, foot, land, height, rules=rules, types=types,
+                           k=k, vw=n, vh=n) for jobs in (1, 2))
+    assert one == two
+    assert ground.count(bw.taken_ground.BUILDING) == before
+    assert all(len(rows) > 10 for rows, _wall, _took in one) and one[1][1] and not one[0][1]
+
 
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):

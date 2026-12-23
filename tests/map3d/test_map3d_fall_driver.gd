@@ -71,15 +71,22 @@ func test_a_figure_with_no_duellist_falls_where_it_stands() -> void:
 	assert_eq(c, {0: figs[0]})
 
 
+## What Map3DBattleGroups.sample gives for a unit whose figures stand for these men, facing 0.
+func _sampled(counts: Array) -> Dictionary:
+	var rows: Array = []
+	for slot: int in counts.size():
+		rows.append({"slot": slot, "count": counts[slot], "role": "front" if slot % 2 == 0 else "reserve", "x_m": 0, "y_m": 0})
+	return {"mode": "groups", "rows": rows, "facing_deg": 0, "key": ["groups", rows.duplicate(true), 0]}
+
+
 func test_only_a_loss_falls() -> void:
 	var piece := _counted([100, 100, 50])
-	piece.battle.sample_key = ["groups", [], 0, "", 2, 100]
-	assert_true(Map3DFall.is_loss(piece, {"key": ["groups", [], 0, "", 2, 100], "rows": [{"count": 100}, {"count": 100}]}))
-	assert_false(Map3DFall.is_loss(piece, {"key": ["groups", [], 0, "", 3, 100], "rows": [{"count": 100}]}),
-		"a regroup to a new version is no loss")
-	assert_false(Map3DFall.is_loss(piece, {"key": ["groups", [], 0, "", 2, 100], "rows": [{"count": 100}, {"count": 100}, {"count": 90}]}),
-		"reinforced: no loss")
-	assert_false(Map3DFall.is_loss(_counted([]), {"key": ["groups", [], 0, "", 2, 100], "rows": []}), "a first sample")
+	piece.battle.sample_key = _sampled([100, 100, 50])["key"]
+	assert_true(Map3DFall.is_loss(piece, _sampled([100, 100])), "a figure's men lost")
+	assert_true(Map3DFall.is_loss(piece, _sampled([100, 100, 40])), "a few men lost")
+	assert_false(Map3DFall.is_loss(piece, _sampled([100, 100, 50])), "none lost")
+	assert_false(Map3DFall.is_loss(piece, _sampled([100, 100, 90])), "reinforced: no loss")
+	assert_false(Map3DFall.is_loss(_counted([]), _sampled([])), "a first sample")
 
 
 ## A duellist whose clips play apart from his figure `child`.
@@ -280,11 +287,10 @@ func test_sync_shows_a_fall_for_men_lost_with_no_group_removed() -> void:
 	repo.army_art["probe_arm"] = ART
 	var piece := Fixture.battle(add_child_autofree(Node3D.new()), [duellist, rear])
 	piece.build.model = "probe_arm"
-	piece.battle.sample_key = ["groups", [], 0, "", 2, 100]
+	piece.battle.sample_key = _sampled([100, 60])["key"]
 	piece.battle.groups[0].count = 100
 	piece.battle.groups[1].count = 60
-	var sampled := {"key": ["groups", [], 0, "", 2, 100], "facing_deg": 0,
-		"rows": [{"slot": 0, "count": 100, "role": "front", "x_m": 0, "y_m": 0}, {"slot": 1, "count": 48, "role": "reserve", "x_m": 0, "y_m": 0}]}
+	var sampled := _sampled([100, 48])
 	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0].duplicate()
 	reg["regiment_code"] = "A"
 	Map3DBattleGroups.sync(repo, reg, piece, sampled, driver)

@@ -11,9 +11,6 @@ func _fixture(apart_m := 4000, standoff := false) -> Dictionary:
 	var repo := SuiteData.open_country(SuiteData.repo())
 	if standoff:
 		SuiteData.with_standoff(repo)
-	for row: Dictionary in repo.unit_footprints.values():
-		row.radius_m = 20
-		row.pitch_m = 80
 	var state := SuiteData.campaign(repo, 896)
 	state.town_seat.clear()
 	var codes := state.regiments.keys()
@@ -36,8 +33,12 @@ func _fixture(apart_m := 4000, standoff := false) -> Dictionary:
 		entry["y_m"] = 0
 	state.battles = [battle]
 	BattleFormation.ensure(battle)
-	assert_true(BattleGroups.refresh(repo, state, battle))
+	BattleDeployment.choose_ground(repo, state, battle)
 	return {"repo": repo, "state": state, "a": a, "enemy": enemy, "battle": battle, "events": []}
+
+
+func _at(f: Dictionary, code: String) -> Vector2i:
+	return Units.at_m(f.repo, f.state, code)
 
 
 ## The foe withdraws but its march is held: it stands where it is, as a unit does that is
@@ -55,7 +56,6 @@ func _held_withdrawal(f: Dictionary) -> void:
 func _day(f: Dictionary) -> bool:
 	f.state.day += 1
 	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
-	assert_true(BattleGroups.refresh(f.repo, f.state, f.battle))
 	return bool(BattleSystem.fight(f.repo, f.state, f.battle, f.events).get("ended", false))
 
 
@@ -93,33 +93,34 @@ func test_a_pursuit_closes_on_a_withdrawal_that_is_held() -> void:
 		for i in 6:
 			ended = _day(f) or ended
 		assert_false(ended, "the battle stands while the pursuit closes and fights")
-		assert_gt(BattleGroups.engaged_counts(f.repo, f.state, f.battle, f.a).x, 0, "the pursuer reaches it")
+		assert_true(BattleEngagement.reaches(f.repo, f.state, f.a, f.enemy), "the pursuer reaches it")
 		assert_gt(_rounds(f).size(), 0, "and fights it")
 		for round: Dictionary in _rounds(f):
 			assert_gt(_lost(round), 0, "round %d costs men" % int(round.round))
 
 
 func test_a_pursuer_steps_no_farther_than_a_days_deployment() -> void:
-	var f := _fixture(4000)
+	var f := _fixture(9000)
 	_held_withdrawal(f)
 	f.state.day += 1
 	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
-	assert_eq(Units.at_m(f.repo, f.state, f.a), Vector2i(4000 - int(f.repo.bal("battle_deploy_step_m")), 0))
-	assert_eq(Units.at_m(f.repo, f.state, f.enemy), Vector2i.ZERO, "the withdrawing unit moves by its march alone")
+	assert_eq(_at(f, f.a), Vector2i(9000 - int(f.repo.bal("battle_deploy_step_m")), 0))
+	assert_eq(_at(f, f.enemy), Vector2i.ZERO, "the withdrawing unit moves by its march alone")
 
 
 func test_a_pursuit_that_cannot_close_ends_the_battle() -> void:
-	var f := _fixture()
+	var f := _fixture(4900)
 	_held_withdrawal(f)
+	# Five 1000 m cells along x, the one at 3000..3999 water: the step into contact enters it.
 	f.repo.balance["army_march_grid_px"] = 1.0
-	MarchPath.use(f.repo, MarchPath.build(f.repo, 5, 1, 1000, PackedByteArray([0, 0, 255, 0, 0])))
+	MarchPath.use(f.repo, MarchPath.build(f.repo, 5, 1, 1000, PackedByteArray([0, 0, 0, 255, 0])))
 	var ended := false
 	var days := 0
 	while not ended and days < 10:
 		ended = _day(f)
 		days += 1
 	MarchPath.forget()
-	assert_eq(Units.at_m(f.repo, f.state, f.a), Vector2i(4000, 0), "water between them")
+	assert_eq(_at(f, f.a), Vector2i(4900, 0), "water between them")
 	assert_true(ended, "a battle nobody can fight is not kept")
 	assert_eq(days, int(f.repo.bal("battle_quiet_end_days")) + 1, "ended once it stood quiet")
 	assert_eq(_rounds(f).size(), 0)
@@ -133,11 +134,11 @@ func test_a_holding_side_does_not_pursue() -> void:
 	f.battle.actions.att = {"kind": "hold"}
 	f.state.day += 1
 	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
-	assert_eq(Units.at_m(f.repo, f.state, f.a), Vector2i(4000, 0))
+	assert_eq(_at(f, f.a), Vector2i(4000, 0))
 
 
 func test_a_bounded_pursuit_stops_at_its_farthest() -> void:
-	var f := _fixture()
+	var f := _fixture(4900)
 	_held_withdrawal(f)
 	f.battle.actions.att = {"kind": "hold"}
 	var order := {"id": "p", "unit": f.a, "battle_id": 896, "task": "pursue", "max_route_m": 1000}
@@ -146,7 +147,7 @@ func test_a_bounded_pursuit_stops_at_its_farthest() -> void:
 	var ended := false
 	while not ended and int(f.state.day) < 20:
 		ended = _day(f)
-		assert_eq(Units.at_m(f.repo, f.state, f.a), Vector2i(3000, 0), "1 000 m and no farther")
+		assert_eq(_at(f, f.a), Vector2i(3900, 0), "1 000 m and no farther")
 	assert_true(ended, "nobody pursues any more: the battle ends")
 
 
@@ -158,8 +159,8 @@ func test_pursuing_archers_stop_within_their_reach() -> void:
 	_held_withdrawal(f)
 	for i in 4:
 		_day(f)
-	assert_eq(BattleGroups.engaged_counts(f.repo, f.state, f.battle, f.a).x, 0, "never into contact")
-	assert_gt(int(BattleRanged.counts(f.repo, f.state, f.battle, f.a).firing), 0, "in range and shooting")
+	assert_false(BattleCells.touch(f.repo, _at(f, f.a), _at(f, f.enemy)), "never into contact")
+	assert_true(BattleRanged.fires(f.repo, f.state, f.battle, f.a), "in range and shooting")
 	assert_gt(_rounds(f).size(), 0)
 	for round: Dictionary in _rounds(f):
 		assert_gt(_lost(round), 0, "round %d costs men" % int(round.round))
@@ -168,10 +169,14 @@ func test_pursuing_archers_stop_within_their_reach() -> void:
 ## Only a field battle has pursuers: at a town the defenders keep their posts and SiegeStorm
 ## brings the stormers up.
 func test_nobody_pursues_in_a_battle_at_a_town() -> void:
-	var f := _fixture()
+	var f := _fixture(4900)
 	_held_withdrawal(f)
 	f.battle["town"] = String(f.repo.burgs.keys()[0])
-	f.state.day += 1
-	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
-	assert_eq(Units.at_m(f.repo, f.state, f.a), Vector2i(4000, 0))
-	assert_ne(int(f.battle.get("deployed_day", -1)), f.state.absolute_day(), "nobody closes: the day is quiet")
+	var ended := false
+	var days := 0
+	while not ended and days < 10:
+		ended = _day(f)
+		days += 1
+		assert_eq(_at(f, f.a), Vector2i(4900, 0))
+	assert_true(ended, "nobody closes: the days are quiet and the battle ends")
+	assert_eq(days, int(f.repo.bal("battle_quiet_end_days")) + 1)

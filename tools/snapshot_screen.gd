@@ -2446,7 +2446,7 @@ func _frozen_capture() -> void:
 
 
 ## Checks the instantiated nodes against permitted source facts, never hidden rows.
-## `pieces` ({code: its drawn piece}): each figure stands where Map3DBattleGroups.stand_xz draws its saved point.
+## `pieces` ({code: its drawn piece}): each figure stands where Map3DBattleGroups.stand_xz draws its row's point.
 func battle_capture_check(ctx: Map3DContext, measured: Dictionary, loaded_hash: String, final_hash: String, pieces := {}) -> Dictionary:
 	if loaded_hash != final_hash:
 		return {"error": "loaded state changed during capture"}
@@ -2496,8 +2496,6 @@ func battle_capture_source(ctx: Map3DContext) -> Dictionary:
 	for reg: Dictionary in ctx.game.regiments():
 		var code := String(reg["regiment_code"])
 		var sampled := Map3DBattleGroups.sample(ctx, ctx.game, code)
-		if sampled["mode"] == "invalid":
-			return {"error": code + ": " + String(sampled["error"])}
 		if sampled["mode"] == "groups":
 			source[code] = {"rows": sampled["rows"], "facing_deg": sampled["facing_deg"]}
 			count += sampled["rows"].size()

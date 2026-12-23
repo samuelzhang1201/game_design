@@ -78,6 +78,7 @@ var _nz := 2
 var _y_scale := 0.0
 var _relief: Image
 var __relief_work := WarRelief.new()   # the relief being worked out for the next lay
+var __pictures := WarPictures.new()   # the wall map and the chart, painted at the first lay
 var _inks := WarRoomInk.new()
 var _dwell := WarHoverDwell.new()
 var _detail_state: Dictionary = {}   # the near-zoom patch drawn now: {level, rect, key}
@@ -159,10 +160,7 @@ func bind(repo: DataRepository, state_fn: Callable, paused_fn: Callable, drawn_f
 	set_tier(Map3DQuality.resolve_here(GameSettings.path))
 	var env: WorldEnvironment = %Env
 	env.environment.background_color = repo.war_palette["background"]
-	var tex := load(repo.relief_path) as Texture2D if not repo.relief_path.is_empty() else null
-	_relief = tex.get_image() if tex != null else null
-	if _relief != null and _relief.is_compressed():
-		_relief.decompress()
+	_relief = WarRoomTable.relief_of(repo)
 
 
 ## The graphics tier: the view renders at window px x its render scale, with
@@ -340,12 +338,12 @@ func lay_sheet(index: int) -> void:
 	st.sheet = index
 	_union = __union_for(index)
 	__relief_work.begin(st.repo, _union, _relief)   # begun already when the sheet was rolled
-	if not _chart_built:   # while the worker is at the relief
+	if not _chart_built:
 		_chart_built = true
-		WarRoomWall.build_chart(_chart, st.repo, lettering())
+		WarRoomWall.build_chart(_chart, st.repo, lettering(), _relief, __pictures)
 		var wall_map := get_node_or_null(^"%WallMap") as MeshInstance3D
 		if wall_map != null:
-			WarRoomWall.build_wall_map(wall_map, st.repo)
+			WarRoomWall.build_wall_map(wall_map, st.repo, _relief, __pictures)
 	st.rect = _union["rect"]
 	st.table_w = WarRoomTable.width_for(st.repo, _union)
 	_depth = WarRoomTable.depth_m(st.rect, st.table_w)
@@ -378,6 +376,7 @@ func lay_sheet(index: int) -> void:
 	if _selected != "" and not _selected in _plan_input.sel:
 		_selected = ""
 		selection_cleared.emit()
+	__pictures.hang()   # last, so the workers paint while the sheet is laid
 	sheet_laid.emit(index)
 	await _paint_ink(mat)
 	await _paint_intel(mat)

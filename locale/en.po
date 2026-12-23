@@ -348,6 +348,9 @@ msgstr "The battlefield courier exceeded the delivery deadline."
 msgid "army.warrant.end.called_off"
 msgstr "called off"
 
+msgid "army.warrant.end.draw"
+msgstr "neither side could win; the attackers marched off"
+
 msgid "army.warrant.end.emptied"
 msgstr "no one is left to fight"
 
@@ -612,9 +615,6 @@ msgstr "Received advance plan"
 msgid "battle.reason.attack_barred"
 msgstr "Attack is barred by current laws or the frozen agreement"
 
-msgid "battle.reason.attack_falls_back"
-msgstr "Attack falls back to hold: insufficient personnel or carried supplies"
-
 msgid "battle.reason.attack_supplies"
 msgstr "Additional supplies for an actual all-out attack day"
 
@@ -681,9 +681,6 @@ msgstr "{character} was sent against a better lance while a stronger champion co
 msgid "battle.reason.duel_won"
 msgstr "{character} won the single combat before the lines."
 
-msgid "battle.reason.engaged"
-msgstr "{contact} of {of} in contact with the enemy line"
-
 msgid "battle.reason.first_deployment"
 msgstr "Initial compact deployment"
 
@@ -738,9 +735,6 @@ msgstr "Commanders negotiate under received military laws at first contact."
 
 msgid "battle.reason.parley_differs"
 msgstr "Received policies or complete conditions differ."
-
-msgid "battle.reason.ranged_contact"
-msgstr "{firing} firing and {melee} in melee of {fit}; ranged personnel share {share} permille"
 
 msgid "battle.reason.ranged_defends"
 msgstr "Ranged unit defends at actual close contact"
@@ -12823,6 +12817,10 @@ msgstr "People"
 msgid "ui.map.build"
 msgstr "BUILD"
 
+#. An entry of the menu of buildings a manor may raise: its cost in civil goods, its days
+msgid "ui.map.build_entry"
+msgstr "{building_upper} — {civil} civil, {days}d"
+
 msgid "ui.map.card.house_page"
 msgstr "{what}\nClick to open the house's page."
 
@@ -13735,28 +13733,28 @@ msgstr "The town whose wagons follow the march — or click a lit town on the ma
 msgid "ui.scene.panels.march_confirm_panel.body.title.text"
 msgstr "March to Hallow Ford"
 
-msgid "ui.scene.panels.military_panel.armshead.text"
-msgstr "BY ARM"
-
-msgid "ui.scene.panels.military_panel.battlereports.text"
-msgstr "Battle reports"
-
 msgid "ui.scene.panels.military_panel.head.close.tooltip_text"
 msgstr "Close"
 
 msgid "ui.scene.panels.military_panel.head.title.text"
 msgstr "THE HOST"
 
-msgid "ui.scene.panels.military_panel.neighbourshead.text"
+msgid "ui.scene.panels.military_panel.scroll.body.armshead.text"
+msgstr "BY ARM"
+
+msgid "ui.scene.panels.military_panel.scroll.body.battlereports.text"
+msgstr "Battle reports"
+
+msgid "ui.scene.panels.military_panel.scroll.body.neighbourshead.text"
 msgstr "NEIGHBOURS, AS REPORTED"
 
-msgid "ui.scene.panels.military_panel.prisoners.text"
+msgid "ui.scene.panels.military_panel.scroll.body.prisoners.text"
 msgstr "Prisoners and agreements"
 
-msgid "ui.scene.panels.military_panel.recruit.text"
+msgid "ui.scene.panels.military_panel.scroll.body.recruit.text"
 msgstr "Recruit & reinforce"
 
-msgid "ui.scene.panels.military_panel.regimentshead.text"
+msgid "ui.scene.panels.military_panel.scroll.body.regimentshead.text"
 msgstr "REGIMENTS"
 
 msgid "ui.scene.panels.missive_report_popup.center.window.row.col.seal.text"

@@ -83,7 +83,7 @@ static func stage(session: Session, arm: String, foe_arm := "", skip := 0) -> St
 						or session.kernel.state.regiments.keys().any(func(o: String) -> bool: return o != code \
 							and not ArmyRoute.is_naval(session.kernel.data, session.kernel.state, o) and Vector2(spot + d).distance_to(
 							Vector2(int(session.kernel.state.regiments[o]["x_m"]), int(session.kernel.state.regiments[o]["y_m"]))) < 6000.0) \
-						or not _fits(session, code, spot, String(foes[0]), spot + d):
+						or not _fits(session, spot, spot + d):
 					continue  # no other unit of ours in the battle's reach, and room for both lines
 				skip -= 1
 				if skip >= 0:
@@ -117,11 +117,9 @@ static func stage(session: Session, arm: String, foe_arm := "", skip := 0) -> St
 
 ## A LATE reinforcement for each side of `own`'s battle: the nearest
 ## land unit of each allegiance not in a battle (`arm` suffix first) stood ABREAST of its side's
-## first unit, one unit's width plus `battle_line_gap_m` along the front (a battle's rows refuse a
-## newcomer whose own rows overlap theirs: BattleGroups' occupied discs), on the first side whose
-## ground is open, at a stand. The kernel's contact scan joins it on the next day IF it lies within
-## `battle_contact_km` of a foe: one unit's width (unit_footprints.csv, ~9.6 km) is more than the
-## data's 5 km, so a review run lifts it (`--bal battle_contact_km=15`). Returns the codes placed.
+## first unit, one cell to the side (BattleCells.pitch_m), on the first side whose
+## ground is open, at a stand. The kernel's contact scan joins it on the next day: it lies within
+## `battle_contact_km` of a friend who stands in the line. Returns the codes placed.
 static func reinforce(session: Session, own: String, arm: String) -> Array:
 	var battle := BattleSystem.battle_of(session.kernel.state, own)
 	if battle.is_empty():
@@ -150,8 +148,7 @@ static func reinforce(session: Session, own: String, arm: String) -> Array:
 			push_error("reinforce: no free unit for %s" % side)
 			continue
 		var code := String(pool[0])
-		var wide := float(session.kernel.data.unit_footprints[String(BattleGroups.piece(session.kernel.data, session.kernel.state, code).get("piece", "infantry"))]["width_m"])
-		var step := (them - at).normalized().orthogonal() * (wide + session.kernel.data.bal("battle_line_gap_m"))
+		var step := (them - at).normalized().orthogonal() * BattleCells.pitch_m(session.kernel.data)
 		var spot := Vector2i((at + step).round())
 		if grid.is_water(grid.cell_of(spot)):
 			spot = Vector2i((at - step).round())
@@ -169,21 +166,17 @@ static func reinforce(session: Session, own: String, arm: String) -> Array:
 	return placed
 
 
-## Whether the battle's rows can stand with `own` at `at` and `foe` at `foe_at`: the
-## kernel's own layout rule (BattleGroups.refresh, which declines a contact with no open
-## ground for a line) asked on a copy of the state, so a spot by the shore is passed over.
-static func _fits(session: Session, own: String, at: Vector2i, foe: String, foe_at: Vector2i) -> bool:
-	var probe := GameState.from_dict(session.kernel.state.to_dict())
-	ArmyGround.leave(session.kernel.data, probe, own)
-	for pair: Array in [[own, at], [foe, foe_at]]:
-		var e := Units.record(probe, String(pair[0]))
-		e["x_m"] = pair[1].x
-		e["y_m"] = pair[1].y
-		e["dest_x_m"] = pair[1].x
-		e["dest_y_m"] = pair[1].y
-	Units.record(probe, foe)["order"] = ArmySystem.ORDER_STANDBY
-	var battle := BattleContacts.contact_skeleton_candidate(session.kernel.data, probe, own, foe)
-	return BattleGroups.refresh(session.kernel.data, probe, battle, {})
+## Whether a battle between a unit at `at` and a foe at `foe_at` has open ground for its middle
+## file on both lines, so a spot by the shore is passed over.
+static func _fits(session: Session, at: Vector2i, foe_at: Vector2i) -> bool:
+	var repo: DataRepository = session.kernel.data
+	var gap := int(repo.bal("battle_standoff_gap_m"))
+	var ground := BattleCells.ground(repo, foe_at, at, gap)
+	var grid := MarchPath.of_pack(repo)
+	return BattleSystem.SIDES.all(func(side: String) -> bool:
+		var spot := BattleCells.centre(repo, ground["place"], WarFront.facing_vector(int(ground["axis_deg"])), side,
+			BattleCells.FRONT, BattleCells.FILES[0], gap)
+		return grid.clear(spot, spot) and not grid.is_water(grid.cell_of(spot)))
 
 
 ## A crown town with no defenders invested by the main raid host, so it raises

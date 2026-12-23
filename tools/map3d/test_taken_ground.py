@@ -106,3 +106,17 @@ def test_only_what_is_drawn_on_the_land_is_a_way(tmp_path):
         "map_route_smoothing_steps": 3, "map3d_road_width_m": 18.0, "map3d_trail_width_m": 9.0})
     assert [(g, h) for g, _p, h in got] == [("roads", 9.0), ("trails", 4.5)]
     assert np.allclose(got[0][1][-1], (600.0, 200.0))
+
+
+def test_many_spots_at_once_are_judged_as_one_by_one():
+    rng = np.random.default_rng(8)
+    g = TakenGround()
+    g.add_line(ROAD, rng.uniform(-150, 150, (6, 2)), 6.0)
+    g.add_line(RIVER, rng.uniform(-150, 150, (4, 2)), [4.0, 5.0, 7.0, 9.0])
+    for x, z in rng.uniform(-150, 150, (12, 2)):
+        g.add_rect(BUILDING, x, z, tuple(rng.uniform(3, 15, 2)), rng.uniform(0, 360))
+    gaps = {ROAD: 5.0, RIVER: 8.0, BUILDING: 6.0}
+    here, spots = g.at(20.0, -10.0), rng.uniform(-150, 150, (3000, 2))
+    one = [here.clear(x, z, (0.0, 0.0), 0.0, gaps) for x, z in spots]
+    assert here.open_points(spots, gaps).tolist() == one
+    assert 200 < sum(one) < 2800

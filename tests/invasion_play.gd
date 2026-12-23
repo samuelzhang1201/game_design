@@ -202,6 +202,13 @@ static func town_m(repo: DataRepository, town: String) -> Vector2i:
 	return EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 
 
+## Sets unit `code` `by` metres from where it stands, its orders and its road untouched.
+static func shift(s: GameState, code: String, by: Vector2i) -> void:
+	var entry := Units.record(s, code)
+	entry["x_m"] = int(entry["x_m"]) + by.x
+	entry["y_m"] = int(entry["y_m"]) + by.y
+
+
 ## Stands a unit (the player's or a foe) at `at` under `order`, as an order
 ## already carried out. A unit of the player's leaves its camp and any seat it
 ## held (state.town_seat); under a garrison order within the reach of a town

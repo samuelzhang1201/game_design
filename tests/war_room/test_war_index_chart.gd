@@ -11,7 +11,7 @@ func before_all() -> void:
 
 
 func test_the_chart_keeps_the_maps_ratio() -> void:
-	var img := WarIndexChart.image(repo, 512)
+	var img := WarIndexChart.image(repo, WarRoomTable.relief_of(repo), WarIndexChart.ruling_of(repo), 512)
 	assert_eq(img.get_width(), 512)
 	assert_eq(img.get_height(), int(round(512.0 * 929.0 / 2560.0)))
 
@@ -51,8 +51,10 @@ func test_uv_of_cell_is_the_cell_over_the_map() -> void:
 func test_the_margin_leaves_the_maps_pixels_where_the_pick_expects_them() -> void:
 	var px := 256
 	var m := 16
-	var plain := WarIndexChart.image(repo, px)
-	var framed := WarIndexChart.image_with_margin(repo, px, m)
+	var relief := WarRoomTable.relief_of(repo)
+	var ruling := WarIndexChart.ruling_of(repo)
+	var plain := WarIndexChart.image(repo, relief, ruling, px)
+	var framed := WarIndexChart.image_with_margin(repo, relief, ruling, px, m)
 	assert_eq(framed.get_width(), px + 2 * m)
 	assert_eq(framed.get_height(), plain.get_height() + 2 * m)
 	for at: Vector2i in [Vector2i(40, 30), Vector2i(128, 50), Vector2i(200, 90)]:
