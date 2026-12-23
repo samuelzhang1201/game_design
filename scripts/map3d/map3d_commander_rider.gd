@@ -300,7 +300,9 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	var before := _at
 	var carried := _drawn and battle and _from.is_empty() and _route.is_empty() and _piece.battle.marching
 	if carried:  # his block walks with him at his place: he goes with it, step for step, turned as his men are
-		_at += _step_of(_piece.battle.groups)
+		var step := _step_of(_piece.battle.groups)
+		# and a share of each step the nearer to it, when the rear rank walks faster or slower than the rest
+		_at = (_at + step).move_toward(goal, _repo.bal("map3d_commander_keep_share") * step.length())
 		goal_yaw = _piece.battle.groups[0].figure.figure.at.yaw
 		_pace = _gait_m(_gallops)
 	_men.clear()

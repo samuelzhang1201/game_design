@@ -6,6 +6,7 @@ extends GutTest
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const DrawnUp := preload("res://tests/fixtures/battle_drawn_up.gd")
+const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const FLAGS := "res://assets/2D/flags/realms/national_flags.tres"
 const DT := 0.1
 const FOOT := ["infantry", "heavy_infantry", "axemen", "archers", "archers", "infantry"]
@@ -191,6 +192,15 @@ func _battle(att: Array, def: Array) -> void:
 	DrawnUp.next_day(f)
 	__lead(f)
 	_check(_play(f, layer, 12.0), "rout")
+	# it runs on, and loses men on the road: nobody stays behind with them
+	var fleeing := Units.record(f.state, fight["def"])
+	fleeing["x_m"] = int(fleeing["x_m"]) - 6000
+	layer.refresh()
+	_check(_play(f, layer, 2.0), "flight")
+	Personnel.move(repo, f.state, fight["def"], "fit", "dead", 80)
+	__lead(f)
+	layer.refresh()
+	_check(_play(f, layer, 12.0), "flight with losses")
 
 
 ## A commander for every unit: the fixture's rosters name none, and a round clears a name nobody bears.
