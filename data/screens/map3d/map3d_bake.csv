@@ -308,6 +308,8 @@ street_people_min_capital,18000,3D bake streets: a capital of this many people o
 street_people_max_capital,48500,3D bake streets: a capital of this many people or more has the most houses
 street_yard_m,10,3D bake streets: the ground is trodden this far round each building
 street_ground_rough_m,3,"3D bake streets: ...but no more of it than leaves the shelf this rough (metres, one standard deviation)"
+street_river_bank_m,80,"3D bake streets: ...and beside a river the valley it was carved into stays, the shelf full only this far from its water"
+street_river_over_m,2,"3D bake streets: ...and nowhere is the ground cut lower than this over the water of the river next to it"
 wall_hull_share,0.8,"3D bake: how far a wall's line is drawn out from the houses toward their convex hull (0: it follows every hollow, 1: none)"
 street_yard_ground,0.8,"3D bake streets: how much of the ground inside a town's wall is yards and trodden earth (1 as beside a house)"
 street_highland_m,450,"3D bake streets: a settlement this high builds as the highlands do (map3d_places.csv); from 0.4 of it where the manors round it live on stone, iron or sheep"

@@ -508,13 +508,28 @@ def _way(a, b):
     return (b - a + 180.0) % 360.0 - 180.0
 
 
-def ease_ground(burg, rules, land, height, k, reach, keep=None):
+def river_line(rivers, origin):
+    """The rivers of rivers.json as one array (n x 4), a point a vertex: x, y in vertices, the
+    water's height, half its width in metres."""
+    out = [np.zeros((0, 4))]
+    for r in rivers:
+        p = np.asarray(r["points"], dtype=np.float64)
+        along = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(p[:, :2], axis=0).T))])
+        at = np.arange(0.0, along[-1] + VERTEX_M, VERTEX_M)
+        x, z, water, width = (np.interp(at, along, p[:, c]) for c in range(4))
+        out.append(np.stack([(x - origin[0]) / VERTEX_M, (z - origin[1]) / VERTEX_M, water, 0.5 * width], 1))
+    return np.concatenate(out)
+
+
+def ease_ground(burg, rules, land, height, k, reach, keep=None, line=None):
     """The shelf a settlement stands on, cut and filled into `height` in place: within
     `reach` metres of its middle the ground becomes the plane that fits it, no steeper
     than street_ground_grade_max, with street_ground_relief of its own rise and fall
     left on it, and it eases back to the hillside over street_ground_blend times the
-    reach. The shore, and a river and its banks (`keep`, 0..1), stay as they are.
-    -> the largest cut or fill, metres."""
+    reach. The shore, and a river and its banks (`keep`, 0..1), stay as they are, and so does
+    the valley beside a river (`line`: river_line), full street_river_bank_m from its water: no
+    ground is cut lower than street_river_over_m over the water next to it, and the town falls
+    with its river. -> the largest cut or fill, metres."""
     cx, cy = float(burg["x"]) * k, float(burg["y"]) * k
     blend = max(rules["street_ground_blend"] * reach, VERTEX_M)
     n = int(math.ceil((reach + blend) / VERTEX_M))
@@ -545,6 +560,17 @@ def ease_ground(burg, rules, land, height, k, reach, keep=None):
     t = np.clip(1.0 - (far - reach) / blend, 0.0, 1.0)
     t = t * t * (3.0 - 2.0 * t) * free
     moved = (new - part) * t
+    if line is not None:
+        line = line[(line[:, 0] >= x0 - n) & (line[:, 0] <= x1 + n) & (line[:, 1] >= y0 - n) & (line[:, 1] <= y1 + n)]
+    if line is not None and len(line):
+        off, water = np.empty(part.shape), np.empty(part.shape)
+        for i in range(len(part)):   # a row at a time: the whole table would not fit the cache
+            d = np.hypot(xx[i, :, None] / VERTEX_M + cx - line[:, 0], zz[i, :, None] / VERTEX_M + cy - line[:, 1]) * VERTEX_M
+            near = d.argmin(1)
+            off[i], water[i] = d.min(1) - line[near, 3], line[near, 2]
+        bank = np.clip(off / rules["street_river_bank_m"], 0.0, 1.0)
+        moved *= bank * bank * (3.0 - 2.0 * bank)
+        moved = np.maximum(moved, np.minimum(water + rules["street_river_over_m"] - part, 0.0))
     part += moved.astype(height.dtype)
     return float(np.abs(moved).max())
 

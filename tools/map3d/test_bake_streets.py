@@ -104,6 +104,20 @@ def test_a_town_whose_point_is_in_the_river_stands_beside_it():
     assert len(role(p, "house")) > 0.5 * p.target
 
 
+def test_the_shelf_never_lies_under_its_river():
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
+    fall = 0.2 * bake_streets.VERTEX_M * (N - yy)   # the river falls 1 in 5 to the south, steeper than a shelf
+    height = 10.0 + fall + 0.3 * bake_streets.VERTEX_M * np.abs(xx - MID)
+    was, mid = height.copy(), int(MID)
+    origin = (0.0, 0.0)
+    river = {"points": [[mid * bake_streets.VERTEX_M, y * bake_streets.VERTEX_M, float(was[y, mid]) + 1.0, 20.0, 0.0] for y in range(0, N, 3)]}
+    line = bake_streets.river_line([river], origin)
+    assert bake_streets.ease_ground(burg(), RULES, np.ones((N, N), np.float32), height, K, 300.0, line=line) > 5.0
+    water = np.interp(yy[:, 0], line[:, 1], line[:, 2])[:, None]
+    assert (height >= np.minimum(was, water + RULES["street_river_over_m"]) - 1.0).all()
+    assert np.abs(height - was)[:, mid].max() < 1.0
+
+
 def test_the_shelf_is_gentle_and_leaves_the_shore():
     xx = np.mgrid[0:N, 0:N][1].astype(np.float32)
     height = 5.0 + 0.4 * bake_streets.VERTEX_M * np.maximum(xx - 80.0, 0.0)
