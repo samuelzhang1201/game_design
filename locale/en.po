@@ -60,6 +60,9 @@ msgstr "There is no legal camp space at the assembly town."
 msgid "army.assembly.regiment_destroyed"
 msgstr "Nobody is left of the regiment to receive its recruits."
 
+msgid "army.attack.foe_unnamed"
+msgstr "the enemy"
+
 msgid "army.card.morale_tip"
 msgstr "Morale — {morale} of 100; the ranks are {band}"
 
@@ -544,16 +547,16 @@ msgid "battle.duel.worst.wounded"
 msgstr "Carried off wounded."
 
 msgid "battle.effect.attack"
-msgstr "Attack {attack}‰; defence {defence}‰; extra carried supplies {supply}‰ each attack day. Commits available reserves."
+msgstr "{attack_signed}% attack and {defence_signed}% defence. The reserves go in, and each day of attack eats {supply}% more of the carried supplies."
 
 msgid "battle.effect.hold"
-msgstr "Defence {defence}‰. Holds the line, consumes normal supplies and gives up pursuit."
+msgstr "{defence_signed}% defence, and morale falls {morale}% slower. The line stands and does not pursue."
 
 msgid "battle.effect.inspire"
-msgstr "+{morale} morale, and {king} more if the king is there; the men stand firm for {resist_days_as_days}. The reward is paid when the order arrives, and none can be offered again for {cooldown_days_as_days}."
+msgstr "+{morale} morale, and +{king} more with the king present. Morale falls {slower}% slower for {resist_days_as_days}. It cannot be repeated for {cooldown_days_as_days}."
 
 msgid "battle.effect.retreat"
-msgstr "Fall back by road, giving up the field and losing morale and stores. The camp must still be struck, and the enemy may pursue."
+msgstr "The whole side leaves the field by the roads and gives up ground, morale and stores. Breaking camp takes its time, and the enemy may pursue."
 
 msgid "battle.effect.surrender"
 msgstr "If the enemy accepts, every man left and all their gear are given up. If not, the men go on as they are."
@@ -2147,6 +2150,24 @@ msgstr "You say that you have been meaning to settle the matter of the meadow. N
 msgid "council.template.event_c0_23p_refuse.any.0.text"
 msgstr "Nobody argues. Lady Corina curtsies, and Lord Edgar puts on his gloves, and your brother thanks you for hearing it so patiently. He takes the paper off the cushion himself this time, folds it along its old creases and puts it inside his coat. He has the look of a man who has been given a receipt."
 
+msgid "council.template.event_c0_24_honours.any.0.text"
+msgstr "It turns out that one of them has always wanted to be Warden of something, and another would like a chain to wear, and that nobody minds much what is on the end of it. The Steward counts it out. By the end of the week the sixty men have found the right bridge, and it is remarked how much the roads have improved. Your brother congratulates you on it. He has not been offered anything, and he does not mention that either."
+
+msgid "council.template.event_c0_24_name_it.any.0.text"
+msgstr "You say that there is one bridge on that road, and that your brother has crossed it every autumn since he was nine. The room is very quiet. He looks at you, and for once he has nothing pleasant ready, and then he laughs, and says that he had forgotten how well you remember things. The letters are taken up off the oak. Two or three people discover that they are expected at home."
+
+msgid "council.template.event_c0_24_officers.any.0.text"
+msgstr "They go out in pairs, with a clerk and a strongbox, and they are received with every courtesy and given the room over the stables. They read your decrees out in the hall at supper, in full, standing up. The dues come in to the penny after that. So does a good deal of news about who has been dining with whom, and all of it is about people who have stopped writing beautiful letters and stopped writing altogether."
+
+msgid "council.template.event_c0_24w_honours.any.0.text"
+msgstr "It turns out that one of them has always wanted to be Warden of something, and another would like a chain to wear, and that nobody minds much what is on the end of it. The Steward counts it out. By the end of the week the sixty men have found the right bridge, and it is remarked how much the roads have improved. Your brother congratulates you on it. He has not been offered anything, and he does not mention that either."
+
+msgid "council.template.event_c0_24w_name_it.any.0.text"
+msgstr "You say that there is one bridge on that road, and that your brother has crossed it every autumn since he was nine. The room is very quiet. He looks at you, and for once he has nothing pleasant ready, and then he laughs, and says that he had forgotten how well you remember things. The letters are taken up off the oak. Two or three people discover that they are expected at home."
+
+msgid "council.template.event_c0_24w_officers.any.0.text"
+msgstr "They go out in pairs, with a clerk and a strongbox, and they are received with every courtesy and given the room over the stables. They read your decrees out in the hall at supper, in full, standing up. The dues come in to the penny after that. So does a good deal of news about who has been dining with whom, and all of it is about people who have stopped writing beautiful letters and stopped writing altogether."
+
 msgid "council.template.event_c0_25_open_stores.any.0.text"
 msgstr "Twelve thousand goes down the river road, and the law rides ahead of it. The Brotherhood's carts meet the crown's in the mill yards, and there is some confusion about who is to thank whom. In the end, the Steward hears, they thanked the drivers."
 
@@ -3255,6 +3276,9 @@ msgstr "Recall of the area task"
 msgid "courier.order.area_task"
 msgstr "Area task: {kind_lower}"
 
+msgid "courier.order.attack"
+msgstr "Orders to attack {foe}"
+
 msgid "courier.order.battle_report"
 msgstr "A battle report"
 
@@ -3298,7 +3322,6 @@ msgstr "Battlefield warrant: {kind_lower}"
 
 msgid "courier.said.no_commander"
 msgstr "Departure requires an eligible commander"
-
 
 msgid "courier.said.stale"
 msgstr "Newer orders stand: this one is set aside"
@@ -3766,7 +3789,7 @@ msgid "data.battle_order.retreat.label"
 msgstr "Organized retreat"
 
 msgid "data.battle_order.surrender.label"
-msgstr "Request surrender"
+msgstr "Offer our surrender"
 
 msgid "data.battle_task.advance.label"
 msgstr "Steady advance"
@@ -5338,6 +5361,120 @@ msgstr "the king said no, and said it to their faces"
 
 msgid "data.chapter_choice.c0_23p.refuse.label"
 msgstr "The answer is no"
+
+msgid "data.chapter_choice.c0_24.honours.effects.1"
+msgstr "offices, chains and pensions for the lords"
+
+msgid "data.chapter_choice.c0_24.honours.effects.2"
+msgstr "the king found places for them"
+
+msgid "data.chapter_choice.c0_24.honours.effects.3"
+msgstr "an office found for her house"
+
+msgid "data.chapter_choice.c0_24.honours.effects.4"
+msgstr "an office found for his house"
+
+msgid "data.chapter_choice.c0_24.honours.effects.5"
+msgstr "two thousand gold spent on chains"
+
+msgid "data.chapter_choice.c0_24.honours.effects.6"
+msgstr "places were found for the lords who would not serve"
+
+msgid "data.chapter_choice.c0_24.honours.label"
+msgstr "Find out what each of them would like to be called"
+
+msgid "data.chapter_choice.c0_24.name_it.effects.1"
+msgstr "the king said aloud what they were doing"
+
+msgid "data.chapter_choice.c0_24.name_it.effects.2"
+msgstr "the king named him before the council"
+
+msgid "data.chapter_choice.c0_24.name_it.effects.3"
+msgstr "named before the council"
+
+msgid "data.chapter_choice.c0_24.name_it.effects.4"
+msgstr "the king said aloud what everybody knew"
+
+msgid "data.chapter_choice.c0_24.name_it.label"
+msgstr "Say it to my brother, in front of everybody"
+
+msgid "data.chapter_choice.c0_24.officers.effects.1"
+msgstr "horses and clerks for the crown's officers"
+
+msgid "data.chapter_choice.c0_24.officers.effects.2"
+msgstr "the king's officers sat down in their halls"
+
+msgid "data.chapter_choice.c0_24.officers.effects.3"
+msgstr "given officers and leave to use them"
+
+msgid "data.chapter_choice.c0_24.officers.effects.4"
+msgstr "a crown clerk at her own table"
+
+msgid "data.chapter_choice.c0_24.officers.effects.5"
+msgstr "a crown clerk at his own table"
+
+msgid "data.chapter_choice.c0_24.officers.effects.6"
+msgstr "the king's decrees were read out in every hall"
+
+msgid "data.chapter_choice.c0_24.officers.label"
+msgstr "Send my own officers to sit in their halls"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.1"
+msgstr "offices, chains and pensions for the lords"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.2"
+msgstr "the king found places for them"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.3"
+msgstr "an office found for her house"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.4"
+msgstr "an office found for his house"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.5"
+msgstr "two thousand gold spent on chains"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.6"
+msgstr "places were found for the lords who would not serve"
+
+msgid "data.chapter_choice.c0_24w.honours.label"
+msgstr "Find out what each of them would like to be called"
+
+msgid "data.chapter_choice.c0_24w.name_it.effects.1"
+msgstr "the king said aloud what they were doing"
+
+msgid "data.chapter_choice.c0_24w.name_it.effects.2"
+msgstr "the king named him before the council"
+
+msgid "data.chapter_choice.c0_24w.name_it.effects.3"
+msgstr "named before the council"
+
+msgid "data.chapter_choice.c0_24w.name_it.effects.4"
+msgstr "the king said aloud what everybody knew"
+
+msgid "data.chapter_choice.c0_24w.name_it.label"
+msgstr "Say it to my brother, in front of everybody"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.1"
+msgstr "horses and clerks for the crown's officers"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.2"
+msgstr "the king's officers sat down in their halls"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.3"
+msgstr "given officers and leave to use them"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.4"
+msgstr "a crown clerk at her own table"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.5"
+msgstr "a crown clerk at his own table"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.6"
+msgstr "the king's decrees were read out in every hall"
+
+msgid "data.chapter_choice.c0_24w.officers.label"
+msgstr "Send my own officers to sit in their halls"
 
 msgid "data.chapter_choice.c0_25.open_stores.effects.1"
 msgstr "relief grain for the second hungry gap"
@@ -10796,6 +10933,9 @@ msgstr "its men left unpaid"
 msgid "house.reason.withheld"
 msgstr "withheld dues of {gold} gold (regard {regard_signed})"
 
+msgid "house.reason.withheld_for_party"
+msgstr "withheld dues of {gold} gold, with the lords who stand against the crown"
+
 msgid "ideology.axis.centralism"
 msgstr "centralism"
 
@@ -10995,6 +11135,13 @@ msgstr "Conduct in the field"
 
 msgid "law.group_discipline"
 msgstr "Discipline in camp"
+
+msgid "law.laid_aside"
+msgstr "laid aside by its house"
+
+#. After a number: 2 laid aside. The places whose house laid the decree aside.
+msgid "law.laid_aside_places"
+msgstr "laid aside"
 
 msgid "law.last_in"
 msgstr "the last in"
@@ -11681,6 +11828,9 @@ msgstr "Known to stand with it"
 msgid "letter.label.faction_next"
 msgstr "What comes next"
 
+msgid "letter.label.faction_obstructs"
+msgstr "House {house}"
+
 msgid "letter.label.faction_stage"
 msgstr "It has come to"
 
@@ -11831,6 +11981,9 @@ msgstr "An enemy on House {house}'s land"
 msgid "letter.label.summons_enemy_realm"
 msgstr "An enemy on the realm's land"
 
+msgid "letter.label.summons_faction"
+msgstr "The party it stands with"
+
 msgid "letter.label.summons_gap"
 msgstr "Points short of a better answer"
 
@@ -11938,6 +12091,9 @@ msgstr "no one left to feed · {where}{loss} · {arrived} arrived · {fee} gold 
 
 msgid "letter.marshal.where"
 msgstr "{town} · {times}× · {km} km"
+
+msgid "letter.order.attack"
+msgstr "Attack {foe}"
 
 msgid "letter.order.carry"
 msgstr "Carry {days_as_days}"
@@ -12067,14 +12223,23 @@ msgstr "{town} can feed {regiment} for only {days_as_days} more."
 msgid "letter.supply.town_low_today"
 msgstr "{town} cannot feed {regiment} for another whole day."
 
+msgid "letter.text.faction_lays_aside"
+msgstr "holds back {percent}% of its dues, lays your decrees aside in its provinces, and is slow to answer a summons"
+
 msgid "letter.text.faction_member"
 msgstr "{character}"
 
 msgid "letter.text.faction_next"
 msgstr "{next}, no sooner than {date}, if it grows"
 
+msgid "letter.text.faction_slow"
+msgstr "is slow to answer a summons"
+
 msgid "letter.the_field"
 msgstr "the field"
+
+msgid "letter.title.attack_ended"
+msgstr "Pursuit ended — {regiment}"
 
 #. a letter's title (GameState.missives[*].title; I18N step 20a)
 msgid "letter.title.audit"
@@ -12573,6 +12738,18 @@ msgstr "{text}"
 msgid "news.army.arrived"
 msgstr "{regiment} reaches {place}."
 
+msgid "news.army.attack_broken_off"
+msgstr "{regiment} can no longer pursue {foe} and stands near {place}."
+
+msgid "news.army.attack_destroyed"
+msgstr "{Foe} is no longer in the field. {regiment} ends its pursuit near {place}."
+
+msgid "news.army.attack_foe_home"
+msgstr "{Foe} is back in its own camp. {regiment} ends its pursuit near {place}."
+
+msgid "news.army.attack_lost"
+msgstr "{regiment} has lost sight of {foe} and stops near {place}."
+
 msgid "news.army.halt_short"
 msgstr "{regiment} halts short of {blocker} near {place}."
 
@@ -12671,6 +12848,9 @@ msgid "news.decree.in_force_everywhere"
 msgid_plural "news.decree.in_force_everywhere"
 msgstr[0] "The decree on {law_label} is in force everywhere: {reached} of {total} places in {n} day."
 msgstr[1] "The decree on {law_label} is in force everywhere: {reached} of {total} places in {n} days."
+
+msgid "news.decree.laid_aside"
+msgstr "The decree on {law_label} has reached {place}, and the house there has laid it aside."
 
 msgid "news.decree.lost"
 msgstr "{count} couriers of the decree on {law_label} were lost."
@@ -12847,6 +13027,27 @@ msgstr "puppet"
 msgid "opinion.tie.type.rival"
 msgstr "rival"
 
+msgid "order.foe.attack.hint"
+msgstr "They follow it while it is in sight, and fight when they reach it."
+
+msgid "order.foe.attack.label"
+msgstr "Attack {regiment}"
+
+msgid "order.foe.pursue.hint"
+msgstr "Chase an enemy that is leaving the field. While none is, the unit holds its ground."
+
+msgid "order.foe.pursue.label"
+msgstr "Pursue"
+
+msgid "order.foe.retreat.hint"
+msgstr "Leave the line and fall back from the battle."
+
+msgid "order.foe.retreat.label"
+msgstr "Retreat"
+
+msgid "order.foe.with_cost"
+msgstr "{order} · {gold} gold"
+
 #. P6.1b law limit listed for a raid when the unit's received plunder law is forbid
 msgid "order.limit.law_plunder"
 msgstr "The plunder law in force forbids this unit to plunder."
@@ -12889,6 +13090,12 @@ msgstr "The unit is too small for a commander within the noble cap."
 
 msgid "order.refused.army_total_not_positive"
 msgstr "The personnel total must be positive."
+
+msgid "order.refused.attack_by_fleet"
+msgstr "{regiment} is a fleet and cannot attack a unit on land"
+
+msgid "order.refused.attack_unseen"
+msgstr "None of our men can see that enemy now"
 
 msgid "order.refused.audit_no_books"
 msgstr "{Flow} keeps no books to audit"
@@ -14446,16 +14653,28 @@ msgstr "Battlefield agreements\n{agreements}"
 msgid "ui.battle.choice_gold"
 msgstr "{choice} — {gold} gold"
 
-msgid "ui.battle.command_at"
-msgstr "Command at {place}"
-
 msgid "ui.battle.contact_at"
 msgstr "Contact at {place}"
 
 msgid "ui.battle.cooldown"
 msgid_plural "ui.battle.cooldown"
-msgstr[0] "\nCannot be given again for {n} day."
-msgstr[1] "\nCannot be given again for {n} days."
+msgstr[0] "It can be given again in {n} day."
+msgstr[1] "It can be given again in {n} days."
+
+msgid "ui.battle.cost_courier"
+msgstr "{gold} gold for the courier"
+
+msgid "ui.battle.cost_reward"
+msgstr "{gold} gold in rewards"
+
+msgid "ui.battle.cost_writ"
+msgstr "{gold} gold for the writ"
+
+msgid "ui.battle.costs"
+msgstr "Costs {items}. {when}"
+
+msgid "ui.battle.costs_nothing"
+msgstr "Costs nothing. {when}"
 
 msgid "ui.battle.current"
 msgstr "Current order: {order}."
@@ -14465,20 +14684,17 @@ msgid "ui.battle.decision"
 msgstr "Battlefield decision"
 
 msgid "ui.battle.executed_here"
-msgstr "Carried out at once."
+msgstr "The men obey at once."
 
 #. a battle's slip over the map, and the name of its mark on the map
 msgid "ui.battle.field_at"
 msgstr "Battle at {place}"
 
-msgid "ui.battle.none"
-msgstr "You know of no battle being fought."
-
 msgid "ui.battle.on_arrival"
 msgstr "Takes effect when the courier arrives."
 
-msgid "ui.battle.order_details"
-msgstr "{effects}\n{courier} gold courier; {warrant} gold warrant; {reserved} gold reserved. {when}"
+msgid "ui.battle.order_failed"
+msgstr "{order}: {status_lower}. {why}"
 
 msgid "ui.battle.order_issued"
 msgstr "Order issued."
@@ -14523,6 +14739,9 @@ msgstr "The lines stand at {place}"
 msgid "ui.battle.parley.uncalled"
 msgstr "The lines stand formed and no one has ridden out. You may send a champion to call theirs out."
 
+msgid "ui.battle.riding"
+msgstr "A courier rides with: {order}."
+
 msgid "ui.battle.strength_unknown"
 msgstr "Strength unknown"
 
@@ -14531,15 +14750,6 @@ msgstr "the field"
 
 msgid "ui.battle.troops"
 msgstr "Troops"
-
-msgid "ui.battle.unit"
-msgstr "{who} — {commander}\n{fit} fit, {wounded} wounded; morale {morale}; supplies {supplies}. Observed on day {day}."
-
-msgid "ui.battle.unit_unknown"
-msgstr "{who} — {commander}\nTheir numbers, morale and supplies are unknown until a report comes."
-
-msgid "ui.battle.warrant"
-msgstr "{kind}: {status_lower}; {gold} gold reserved. {why}"
 
 msgid "ui.court.cannot"
 msgstr "The council cannot: {why}"
@@ -15585,8 +15795,32 @@ msgstr "Scroll to review all troops and battlefield agreements."
 msgid "ui.scene.panels.battle_encounter_panel.center.window.body.title.text"
 msgstr "Enemy contact"
 
-msgid "ui.scene.panels.battle_panel.panel.body.close.text"
-msgstr "Return to the map"
+msgid "ui.scene.panels.battle_order_panel.body.choices.entry.text"
+msgstr "An order"
+
+msgid "ui.scene.panels.battle_order_panel.body.cost.text"
+msgstr "Costs 2 gold for the courier."
+
+msgid "ui.scene.panels.battle_order_panel.body.current.text"
+msgstr "Current order: Hold position."
+
+msgid "ui.scene.panels.battle_order_panel.body.effects.text"
+msgstr "What the chosen order does."
+
+msgid "ui.scene.panels.battle_order_panel.body.foot.close.text"
+msgstr "Close"
+
+msgid "ui.scene.panels.battle_order_panel.body.foot.terms.text"
+msgstr "Rules agreed with the foe"
+
+msgid "ui.scene.panels.battle_order_panel.body.riding.text"
+msgstr "A courier rides with: All-out attack."
+
+msgid "ui.scene.panels.battle_order_panel.body.send.text"
+msgstr "Issue this order"
+
+msgid "ui.scene.panels.battle_order_panel.body.title.text"
+msgstr "The ford"
 
 msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.choices.row1.choice1.text"
 msgstr "Authored choice"
@@ -15600,14 +15834,11 @@ msgstr "Authored choice"
 msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.choices.row4.choice4.text"
 msgstr "Authored choice"
 
-msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.orders.send.text"
-msgstr "Issue this order"
-
 msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.summary.text"
-msgstr "Received reports and orders appear here."
+msgstr "The scene of the question."
 
 msgid "ui.scene.panels.battle_panel.panel.body.title.text"
-msgstr "Battlefield command"
+msgstr "Battlefield decision"
 
 msgid "ui.scene.panels.battle_parley_panel.window.body.middle.head.title.text"
 msgstr "The lines stand"
@@ -17350,7 +17581,6 @@ msgstr "−{points}: lost {town} to the raiders"
 
 msgid "world.reason.town_lost_treasury"
 msgstr "lost {town} to {host}"
-
 
 msgid "world.reason.trade_tolls"
 msgstr "tolls on the trade with {kingdom}"

@@ -1,2 +1,3 @@
 faction_id,stage,branch,from_tick,notes
 half_brother,petition,c0_br_petition,16,"C0-23, once the faction stands at the stage or past it and no earlier than the month from_tick; it goes no further before the king has heard it"
+half_brother,obstruction,c0_br_obstruction,18,C0-24

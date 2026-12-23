@@ -200,6 +200,8 @@ static func arrival_headline(repo: DataRepository, state: GameState, code: Strin
 		return Msg.make("news.army.halt_short", {"regiment": code,
 			"blocker": String(Units.row(repo, halted_by, state).get("label", halted_by)),
 			"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, reg))})
+	if ArmyAttack.foe_of(state, code) != "":
+		return ""   # its foe may have moved on: the attack says itself how it ends
 	return Msg.make("news.army.arrived", {"regiment": code,
 		"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, reg))})
 

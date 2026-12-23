@@ -693,7 +693,7 @@ PALACES = {"palace": palace, "palace_b": palace_b, "palace_c": palace_c}
 
 
 def write_glb(path, name, surfaces):
-    """One mesh, a primitive a surface, in the order of SURFACES."""
+    """One mesh, a primitive a surface, in the order they come in."""
     blob, views, accessors, primitives, materials = b"", [], [], [], []
 
     def add(values, kind, target, component, bounds=False):
@@ -706,8 +706,7 @@ def write_glb(path, name, surfaces):
         blob += values.tobytes() + b"\0" * (-values.nbytes % 4)
         return len(accessors) - 1
 
-    for surface in SURFACES:
-        o = surfaces[surface]
+    for surface, o in surfaces.items():
         rows = np.hstack([np.asarray(o[k], np.float32) for k in ("p", "n", "uv", "c")])
         rows = np.round(rows, 5) + 0.0
         unique, index = np.unique(rows, axis=0, return_inverse=True)
@@ -717,7 +716,7 @@ def write_glb(path, name, surfaces):
         primitives.append({"attributes": attributes, "material": len(materials),
             "indices": add(index.reshape(-1).astype(np.uint32), "SCALAR", 34963, 5125)})
         materials.append({"name": "hh_%s_%s" % (surface, name), "doubleSided": True})
-    head = {"asset": {"version": "2.0", "generator": "tools/map3d/palaces/build_palaces.py"}, "scene": 0,
+    head = {"asset": {"version": "2.0", "generator": "tools/map3d"}, "scene": 0,
         "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0, "name": name + "_export"}],
         "meshes": [{"name": name, "primitives": primitives}], "materials": materials,
         "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}

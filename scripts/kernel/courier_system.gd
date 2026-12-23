@@ -804,7 +804,7 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 	if action.begins_with("SUPPLY_"):
 		var e := SupplyLines.deliver(repo, state, c, order)
 		var out := {"type": String(e["type"]), "said": stale_said() if String(e["type"]) == "stale"
-			else MissiveWriter.order_said(repo, order)}
+			else MissiveWriter.order_said(repo, state, order)}
 		if e.has("set_out"):
 			out["set_out"] = e["set_out"]
 		return out
@@ -824,16 +824,19 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 					return {"type": "lapsed", "said": Msg.make("courier.said.no_commander")}
 			ArmyRoute.set_march_m(repo, state, code, Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])),
 				MarchRoute.from_pairs(order.get("waypoints_m", [])), not local)
+			if order.has("foe") and state.regiments.has(code):
+				state.regiments[code]["follow_foe"] = String(order["foe"])
 		"ARMY_GARRISON":
 			ArmyRoute.set_garrison(repo, state, code)
 		"ARMY_SEAT":
+			entry.erase("follow_foe")
 			if not ArmyGround.take_seat(repo, state, code):
 				if state.regiments.has(code):
 					state.regiments[code]["order_id"] = int(c["id"])
 				return {"type": "lapsed", "said": ""}
 	if state.regiments.has(code):
 		state.regiments[code]["order_id"] = int(c["id"])
-	return {"type": "delivered", "said": MissiveWriter.order_said(repo, order)}
+	return {"type": "delivered", "said": MissiveWriter.order_said(repo, state, order)}
 
 
 ## A standing battle order (ARMY_STANCE) has its own newest-wins count
@@ -844,7 +847,7 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 ## courier's, delivered just before) runs, and ArmyMarch.march_day gives it
 ## on the day the column arrives; a stale march (a newer order_id) makes it
 ## stale too, and a column not marching takes it at once.
-static func _deliver_stance(repo: DataRepository, _state: GameState, c: Dictionary, order: Dictionary, entry: Dictionary) -> Dictionary:
+static func _deliver_stance(repo: DataRepository, state: GameState, c: Dictionary, order: Dictionary, entry: Dictionary) -> Dictionary:
 	if entry.is_empty() or int(entry.get("stance_order_id", 0)) > int(c["id"]):
 		return {"type": "stale", "said": stale_said()}
 	var stance := String(order.get("stance", ArmySystem.STANCE_DEFAULT))
@@ -855,9 +858,9 @@ static func _deliver_stance(repo: DataRepository, _state: GameState, c: Dictiona
 			return {"type": "stale", "said": stale_said()}
 		if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH:
 			entry["hold_after"] = {"stance": stance, "facing": maxi(facing, 0), "id": int(c["id"])}
-			return {"type": "delivered", "said": MissiveWriter.order_said(repo, order)}
+			return {"type": "delivered", "said": MissiveWriter.order_said(repo, state, order)}
 	ArmyRoute.apply_hold(entry, stance, facing, int(c["id"]))
-	return {"type": "delivered", "said": MissiveWriter.order_said(repo, order)}
+	return {"type": "delivered", "said": MissiveWriter.order_said(repo, state, order)}
 
 
 ## Whether he stands on the capital's own spot — where dispatch puts him when
@@ -1014,7 +1017,7 @@ static func __report_headline(repo: DataRepository, e: Dictionary) -> Variant:
 ## "is in force everywhere" when it reached every place, else how many it
 ## reached. A decree's couriers set aside, lost or out of time in the batch
 ## are ONE counted line ("N couriers of the decree on <law> were set aside"),
-## a lone one its `headline` — so an event that overrides a riding decree is
+## a lone one its `headline`, and one that a house lays aside is said by its place — so an event that overrides a riding decree is
 ## no flood. Every other courier is said by `headline`. The lines are
 ## messages.
 static func news(repo: DataRepository, events: Array) -> Array:
@@ -1047,6 +1050,8 @@ static func news(repo: DataRepository, events: Array) -> Array:
 					said[k] = true
 					var n := int(counts[k])
 					out.append(Msg.make("news.decree.sent", {"law_label": law, "n": n}))
+			"laid_aside":
+				out.append(headline(repo, e))
 			"stale", "lost", "fuse":
 				var m: Array = missed[k]
 				if int(m[0]) + int(m[1]) == 1:
@@ -1083,6 +1088,8 @@ static func _law_headline(repo: DataRepository, e: Dictionary) -> Variant:
 			return Msg.make("news.decree.in_force_at", {"law_label": law, "place": place})
 		"stale":
 			return Msg.make("news.decree.stale", {"law_label": law, "place": place})
+		"laid_aside":
+			return Msg.make("news.decree.laid_aside", {"law_label": law, "place": place})
 		"lost":
 			if not to_place:
 				return Msg.make("news.decree.unit_gone", {"law_label": law, "place": place})

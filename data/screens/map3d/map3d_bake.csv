@@ -23,8 +23,6 @@ river_depth_m,3.0,3D bake: how far the bed lies under the ground it runs through
 river_fill,0.7,3D bake: the water stands this share of the depth over the bed
 river_over_sea_m,0.3,"3D bake: a river's water line never stands lower than this far over the water plane it runs to, so the line keeps falling to the sea without ever dipping under it"
 river_min_drop_m,0.04,"3D bake: the bed falls at least this much per 20 m step, so every river runs downhill to the sea"
-river_bank_slope,0.35,3D bake: the banks rise this many metres per metre out from the water's edge (a valley)
-river_bank_max_m,1500.0,3D bake: a bank never reaches further out than this
 river_wet_m,120.0,3D bake: the wet-soil band beside the water reaches this far
 river_wet_weight,0.4,3D bake: how strongly that band pulls dirt_floor in
 river_wet_darken,0.4,3D bake: how much it darkens the colour map
@@ -77,63 +75,27 @@ river_bank_rock_hold,2.5,"3D bake: how strongly the band beside a river (the car
 low_rock_free_m,60,"3D bake: below this many metres over the sea no ground wears cliff or scree (fading out over the 30 m above): on this map a low steep bank is a carved river mouth meeting the shore ramp, and the cliff texture drew a pixelated blue-grey scar there"
 river_bank_rock_reach_m,240,"3D bake: how far from the water the carve's walls are held off rock — the gorge wall by the capital stood 250 m out, beyond the wet band, and kept its pixelated cliff"
 far_color_snow,#A6AAAF,"3D bake: what the snow reads as (sRGB). snow_02's own mean is ~#A5A5A7 and the sky lights it cyan: this takes blue and green out and a little value — the colour map can only darken, and the snow wears none of the country's tints (bake_world.py)"
-house_built_share,0.53,"3D bake houses: the house cluster's share of the BUILT GROUND's radius, so a settlement's footprint is r_house / this and the ring from the last house out to the footprint's edge is built ground with no houses on it. The cluster is the primitive; the disc is derived from it. 0.53 is not a free look choice. The footprint mask fades from 1 at 0.3 of its radius to 0 at its edge, and a house candidate needs foot >= house_foot_min (0.55), which lands at 0.53 of the radius on average — so a cluster wider than that simply has its outer ring refused: over the pack 0.53 places 87-93% of every group's target, 0.78 only 78-82%. Raising it means lowering house_foot_min in step, or the cluster is truncated and the outer ring quotas are spent inward"
-house_m2_each_capital,740,"3D bake houses: the capital's ground per house, square metres, set at its measured packing floor: the least ground per house at which the group still seats its full target on bake_houses' flat test canvas (tools/map3d/test_bake_houses.py, the worst of six seeds). Less costs houses: the ring quotas push them outward. The houses are 2x life size (data/map3d_houses.csv, tools/map3d/scale_houses.py), a true cottage being 7-12 px at the closest zoom"
-house_m2_each_city,740,"3D bake houses: the city's ground per house, square metres, set at its measured packing floor: the least ground per house at which the group still seats its full target on bake_houses' flat test canvas (tools/map3d/test_bake_houses.py, the worst of six seeds). Less costs houses: the ring quotas push them outward. The houses are 2x life size (data/map3d_houses.csv, tools/map3d/scale_houses.py), a true cottage being 7-12 px at the closest zoom"
-house_m2_each_town,700,"3D bake houses: the town's ground per house, square metres, set at its measured packing floor: the least ground per house at which the group still seats its full target on bake_houses' flat test canvas (tools/map3d/test_bake_houses.py, the worst of six seeds). Less costs houses: the ring quotas push them outward. The houses are 2x life size (data/map3d_houses.csv, tools/map3d/scale_houses.py), a true cottage being 7-12 px at the closest zoom"
-house_m2_each_fort,700,"3D bake houses: the fort's ground per house, square metres, set at its measured packing floor: the least ground per house at which the group still seats its full target on bake_houses' flat test canvas (tools/map3d/test_bake_houses.py, the worst of six seeds). Less costs houses: the ring quotas push them outward. The houses are 2x life size (data/map3d_houses.csv, tools/map3d/scale_houses.py), a true cottage being 7-12 px at the closest zoom"
-house_m2_each_village,700,"3D bake houses: the village's ground per house, square metres, set at its measured packing floor: the least ground per house at which the group still seats its full target on bake_houses' flat test canvas (tools/map3d/test_bake_houses.py, the worst of six seeds). Less costs houses: the ring quotas push them outward. The houses are 2x life size (data/map3d_houses.csv, tools/map3d/scale_houses.py), a true cottage being 7-12 px at the closest zoom"
-house_barn_ratio,0.75,3D bake houses: past this share of the house radius only barn-role types are placed
-house_foot_min,0.55,3D bake houses: the footprint mask must be at least this for a candidate to be kept
 house_max_slope,0.62,"3D bake houses: the largest ground gradient (rise over run) a house may stand on — the pack's own 93rd-percentile land slope (assets/3D/terrain/<map>/bake/world.json's slope_percentiles[1]), where bake_world.py's t_rock (ramping from the 82nd percentile) reaches FULL strength, so the rule is a house stands anywhere the ground is not fully drawn as rock; a new pack should read its own world.json rather than assume 0.62"
-house_max_drop_m,8.0,"3D bake houses: the most the ground may fall across a house's own rotated footprint (bake_houses._footprint_drop, a 3 x 3 grid) — the runtime stands every house on its HIGHEST ground over a stone foundation down to its lowest, so this is the tallest foundation a house may need; a steeper plot is refused and the house placed elsewhere (measured on beria: 7.7% of plots)"
+house_max_drop_m,3,"3D bake houses: the most the ground may fall across a house's own footprint (bake_houses._footprint_drop): the runtime stands every house on its HIGHEST ground over a stone foundation down to its lowest, so this is the tallest foundation a house shows; a steeper plot stays empty"
 house_landmark_max_drop_m,10.0,"3D bake houses: the same for a settlement's landmark, whose footprint is 2-4x a house's — its spot search takes the NEAREST spot within this fall, else the flattest it found (a church across a 155 m fall stood on a tower of stone)"
 house_shore_min_m,25,3D bake houses: a house stays this many metres from water
 house_river_clear_m,4,"3D bake houses: how far a building's own wall stays off a river's drawn water edge. It covers the runtime's bank wobble (map3d_river_bank_wobble_amp 0.3 of the local width) at the sizes most courses run. It is not the sea's house_shore_min_m (25 m): a medieval town stands ON its river, and 25 m would leave the bank by its bridge empty"
-house_road_clear_m,2,"3D bake houses: how far a building's own wall stays off the edge of a drawn road or trail (map3d_road_width_m, map3d_trail_width_m): the houses give way to it, so it runs through the town as its main street"
 house_port_shore_min_m,6,3D bake houses: a burg with is_port 1 may build this close to the water instead
 house_pad_blend_m,100,"3D bake houses: a settlement's landmark stands on a levelled terrace — its rectangle grown by house_plaza_m and one vertex, levelled to the mean height there (cut uphill, fill downhill, bake_houses.level_pad) — and the ground eases back to the hillside over this many metres. Never the sea, never a river's channel or banks"
 house_plaza_m,14,"3D bake houses: a settlement is laid out round its LANDMARK's own spot, with an open square this many metres wide on every side of the landmark's walls, and a lane round the square whose frontage houses face the landmark"
-house_landmark_search_m,300,"3D bake houses: how far bake_houses.place() searches outward, in rings, for land clear of the shore buffer when the burg's own centre fails it — a port's registered point can sit right on the water; the landmark is placed there instead, offset from (0,0). This is an outer bound only: the search is also capped by house_radius_ratio x the settlement's own footprint radius, so a relocated landmark never lands past its own cluster in the buffer ring meant to stay empty. Nothing found leaves the settlement with no landmark and no houses at all"
-house_landmark_room_share,0.8,"3D bake houses: a landmark's spot must have at least this share of the buildable ground (land no steeper than house_max_slope, within the settlement's radius) of the best spot searched; the nearest of those wins"
-house_landmark_street_weight,2,"3D bake houses: of the spots with room enough, the landmark takes the one with the least of its distance from the burg's point plus this many times the metres it would stand back from the nearest drawn road, so the road runs through the town and not past it"
-house_yaw_jitter_deg,35,"3D bake houses: a house faces its lane (or the nearest lane, for a block-fill house) plus this much jitter, never uniform random"
-house_street_jitter_deg,6,"3D bake houses: the same for a house that fronts a drawn road: a main street's fronts stand nearly in line, where a back lane's turn every way"
-house_gap_m,1.0,"3D bake houses: the deliberate clearance kept between two accepted house rectangles, so a medieval town reads as nearly touching walls — about a person's width, not a road's"
 house_height_min,0.7,3D bake houses: the height_scale (independent of the horizontal scale jitter) a house at the rim of the cluster settles to — roughly a squat single-storey cottage against the tallest building's height_m
 house_height_max,1.05,"3D bake houses: the height_scale a house at the cluster's own core reaches — a medieval town is tallest at its centre, so the bias runs house_height_max at d=0 down to house_height_min at r_house itself, jittered per house so neighbours differ. This only reads true because the ring-quota fill (house_edge_rings) actually reaches r_house (a flat fill stops a capital at 220 m of its own 342 m, where the taper barely starts)"
-house_scale_jitter,0.12,3D bake houses: each house's horizontal scale is its ring taper times a uniform draw of 1 plus or minus this; on top of it each TYPE's own width stretch (map3d_houses.csv stretch) is drawn
-house_height_jitter,0.4,"3D bake houses: a house's height_scale jitters by plus or minus this share of the (house_height_max - house_height_min) span around the radial bias, so neighbours stand at visibly different heights"
-house_rim_frac,0.6,"3D bake houses: past this share of a settlement's radius a house is drawn with its type's rim_mul (cottages more often at the edge, townhouses less); inside it a type outside the group's min_group may stray in by its stray_weight (a workshop or townhouse in a village's core)"
 house_wall_palettes,4,"3D bake houses: the Houses node's wall_tints are this many palettes of house_wall_palette_size colours (a test asserts the node's array is exactly palettes x size); a settlement wears ONE palette, picked by a hash of its code, so towns differ from each other"
 house_wall_palette_size,4,3D bake houses: colours in one wall palette; see house_wall_palettes
 house_roof_palettes,4,3D bake houses: the Houses node's roof_tints are this many palettes of house_roof_palette_size colours; a settlement's roof palette is hashed apart from its wall palette
 house_roof_palette_size,3,3D bake houses: colours in one roof palette; see house_roof_palettes
 house_variant_clear_m,45,"3D bake houses: no two houses of the same type, wall and roof stand within this many metres of each other while another wall/roof pair of the palette is free (bake_houses.assign_variants)"
-house_count_capital,100,"3D bake houses: the capital's target house count. A settlement's tier reads from what stands in it (palace, church tower, church, chapel, townhouses against thatch), not from the number of its roofs, so the five groups stay within 5:1"
-house_count_city,80,"3D bake houses: the city's target house count. A settlement's tier reads from what stands in it (palace, church tower, church, chapel, townhouses against thatch), not from the number of its roofs, so the five groups stay within 5:1"
-house_count_town,50,"3D bake houses: the town's target house count. A settlement's tier reads from what stands in it (palace, church tower, church, chapel, townhouses against thatch), not from the number of its roofs, so the five groups stay within 5:1"
-house_count_fort,30,"3D bake houses: the fort's target house count. A settlement's tier reads from what stands in it (palace, church tower, church, chapel, townhouses against thatch), not from the number of its roofs, so the five groups stay within 5:1"
-house_count_village,20,"3D bake houses: the village's target house count. A settlement's tier reads from what stands in it (palace, church tower, church, chapel, townhouses against thatch), not from the number of its roofs, so the five groups stay within 5:1"
-lane_seeds,4,"3D bake houses: how many lanes leave the settlement's own centre on roughly even, jittered bearings before any of them branch"
-lane_step_m,20,3D bake houses: how far a lane's random walk steps before its heading is perturbed again
-lane_wander_deg,25,"3D bake houses: how far a lane's heading may drift, plus or minus, at each step — enough to wander like a real medieval street, not enough to double back on itself"
-lane_branch_chance,0.15,"3D bake houses: the chance a lane forks a child at each step, while lane_max_depth still allows it"
-lane_max_depth,3,3D bake houses: how many levels of lane branching are allowed (the seed lanes are depth 0) before a fork stops spawning further forks
-lane_half_width_m,2.5,"3D bake houses: a lane's own half-width. Wider than the real 1.75 m because every building is 2x life size: a true-width lane between them does not read at any zoom. It stays narrow against its own houses, not widened the way roads and rivers are"
-plot_step_m,7,"3D bake houses: how often, walking a lane's own length, a frontage plot is offered on each side — and the spacing of the block-fill grid that packs whatever is left between the lanes. It is a step measured against a building's width, and at 5 m a 14-20 m house is offered four plots it can never take."
-house_edge_rings,8,"3D bake houses: a flat count budget spent by a single greedy nearest-first fill cuts a hard circle — full density, then nothing, however far short of r_house that budget runs out (measured: a capital's fill stopped at 220 m of its own 342 m). The group's target is instead split into this many concentric ring quotas (richest at the centre, thinning by house_edge_falloff_gamma), so the outermost ring still gets a nonzero share and the cluster is built to reach near r_house rather than exhaust itself in one dense core. If real terrain leaves a ring short of its own quota (a shore, a slope, a small island), bake_houses.place() spends the shortfall on whatever ring still has room rather than leaving it unbuilt, so the group's target is still reached wherever the settlement's own ground allows it"
-house_edge_falloff_gamma,1.5,"3D bake houses: how hard the ring quotas thin from centre to rim — weight(ring) = (1 - ring's own mid-radius fraction) ^ this, so 1.0 is a straight linear taper and higher values spend more of the budget on the core, leaving the rim sparser still; it only grades how a FIXED total spends its ring quotas across a network that already has its own negative space from the lanes"
-house_edge_scale_min,0.75,"3D bake houses: the horizontal scale (independent of the 0.92..1.08 per-house jitter) a house at r_house itself shrinks to, tapering from 1.0 at the centre — paired with house_height_min so the rim reads smaller AND lower, not just sparser"
-house_frontage_share,0.45,"3D bake houses: uncapped, lane frontage supplies nearly the whole target and the town reads as a starburst of strings with empty wedges between the lanes. Caps what the frontage pass may take of EACH ring's own quota to this share, reserving the rest for block fill — most of a medieval town's buildings sit behind the street frontage, not on it. Applied within the ring-quota system (a share of quotas[ring], not of the flat total) so the edge feathering is unaffected; if capping frontage leaves a ring's remainder unfillable by infill (small blocks, refusing terrain), the leftover pass lets frontage take it back rather than lose it"
-house_small_site_grid_ratio,0.35,"3D bake houses: a small or narrow site (a harbour village whose buildable land is a sliver, most of its r_house being open water) can leave a settlement at just its landmark plus one house — not from lack of room, but because the plot_step_m infill grid never happens to land a candidate in the sliver that IS buildable (measured on one such village: 4 of 96 candidates passed at the normal 10 m step, 49 of ~1500 at a third of it). Only spent as a last-resort top up once every other pass has left the settlement short of its target, so it changes nothing for a settlement that already reaches its target"
-house_small_site_foot_min_ratio,0,"3D bake houses: the last resort for a settlement still short of its houses after the fine grid: house_foot_min scaled by this ratio (0: the built-ground mask, whose frayed edge can thin over a whole small town, no longer refuses a spot). The shore, slope, road, river and overlap tests always hold, so a steep or wet site keeps fewer houses"
-terrace_strength,0.8,"3D bake TERRACES: how far the high ground is folded into plateaus and escarpments, 0 (off) .. 1 — look only, the engine's heights are the cells'"
+terrace_strength,0.5,"3D bake TERRACES: how far the high ground is folded into plateaus and escarpments, 0 (off) .. 1 — look only, the engine's heights are the cells'"
 terrace_seed,907,3D bake terraces: the terraces' own random stream (nothing sown after them moves)
 terrace_from_m,260,3D bake terraces: ground above this many metres is stepped
 terrace_fade_m,200,3D bake terraces: ...fading in over this many metres above terrace_from_m
 terrace_step_m,500,3D bake terraces: the height of one step (a plateau and its face)
-terrace_face,0.45,"3D bake terraces: the share of a step its face takes — small is a sheer escarpment, 0.5 a smooth staircase"
+terrace_face,0.6,"3D bake terraces: the share of a step its face takes — small is a sheer escarpment, 0.5 a smooth staircase"
 terrace_warp_m,150,3D bake terraces: how far a slow noise pushes a step's edge up or down (so a face does not trace a contour)
 terrace_warp_wave_m,2500,3D bake terraces: that noise's wavelength
 terrace_mask_wave_m,9000,3D bake terraces: the wavelength of the mask that decides which high ground is terraced
@@ -151,8 +113,8 @@ terrace_max_steps,2,"3D bake terraces: no slope takes more than this many steps 
 rock_from_m,180,3D bake: below this many metres over the sea a slope wears little scree or bare soil (rock_low_share of it)
 rock_full_m,450,3D bake: ...and the full share from here up
 rock_low_share,0.15,3D bake: the share of the slope's scree kept on low ground
-footprint_ground_cut,0.35,3D bake village footprints: how much of the ground under the built ground gives way
-footprint_dirt,0.35,"3D bake village footprints: the trodden earth laid over it — with the grass kept, a village stands on yards, not a brown pad"
+footprint_ground_cut,0.6,3D bake village footprints: how much of the ground under the built ground gives way
+footprint_dirt,0.7,"3D bake village footprints: the trodden earth laid over it — with the grass kept, a village stands on yards, not a brown pad"
 moist_river_m,1500,"3D bake moisture: the reach, metres, over which a river's wet band greens the country round it"
 moist_river_gain,6.0,3D bake moisture: how strongly (the band is thin: its mean over that reach is small)
 moist_coast_m,2500,3D bake moisture: the reach over which the coast greens the land behind it
@@ -206,15 +168,8 @@ pier_root_out_max_m,20,"piers: the furthest a pier's landward end may walk out a
 pier_side_clear_m,16,"piers: the ground this far either side of a pier's outer half must lie under the sea, as must the ground under that half"
 pier_max_skew_deg,35,"piers: a pier whose bearing is more than this many degrees off the ground's fall at its landward end (probed pier_root_back_m either side) is turned down the fall, its root kept where the bearing found it"
 pier_cliff_landings,0,"cliff landings: 1 = a cliff port may take pier_cliff / pier_stair (pier_cliff_*, pier_stair_*); 0 = never — every port takes the timber pier, a cliff port lowered onto a plain landing first (port_plain_*). The cliff models stay in the repo unused"
-port_plain_rise_m,3,"3D bake PORT PLAINS: a port whose harbour bearing rises over pier_max_shore_m, or whose built ground stands (median) pier_stair_town_rise_m or more over the sea, has that ground and a corridor to its nearest shore cut down to sea_y_m + this (bake_houses.port_plain, beside level_pad) — cut only, never a fill, never the sea or a river's channel and banks; bake_world greens the cut face (cliff, rocky and soil weight moved to grass)"
-port_plain_blend_m,120,"port plains: the cut ground eases back to the land round it over at least this many metres — more for a deep cut (1.5 x cut / port_plain_max_grade), the rim's cut never deeper than the plain's, so a hill behind the town comes down with it, never sliced"
-port_plain_corridor_m,80,"port plains: the corridor's least width, metres, from the landmark to the harbour shore — never narrower than the built ground (cluster_radius / house_built_share round the landmark), so the plain opens onto the sea as a cove, not a bowl"
-port_plain_max_cut_m,45,"port plains (R9 kept: 45 m): a port whose landing would need a deeper cut than this — the HIGHEST ground of its built ground and corridor over sea_y_m + port_plain_rise_m — is left as it is and logged by bake_world; it still takes the normal pier (pier_search_fallback_m). The cliff ports need 92-449 m cuts with ~1 km blends, and with a river band untouched 43-163 m steps stay: new cliffs. On this pack nothing is cut; raise this to carve"
-port_plain_lofty,0,"port plains: 0 = only ports with no low shore in reach are considered; 1 = also a lofty town (built ground pier_stair_town_rise_m or more over the sea) that has a low shore in reach"
-port_plain_max_grade,0.5,"port plains: the steepest rise over run the cut adds at its rim (it sets the blend: 1.5 x cut / this) — below army_max_slope (army/balance.csv, 1000 per mille) and wall_max_slope 0.9, so a column marches and a wall closes over the new slope"
-port_plain_keep_river_band,1,"port plains (R18 brief: a partial cut in the wet band leaves a levee): 1 = a river's channel and its whole river_wet_m band stand untouched by the cut, the band's edge then a step down to the plain; 0 = the band takes the cut eased by its wetness (a lower ramp up to the bank). Its channel is never cut either way"
 wall_shore_m,10,"3D bake WALLS: the wall's line keeps back from the sea until every vertex within this far is land (bake_houses.wall_ring) — less than a house's house_shore_min_m, so a wall closes along the shore OUTSIDE the houses that come down to it"
-wall_river_pull_m,40,walls: a wall's line is pulled back to a river's near bank when that is no more than this far in; a river further in runs through the town and the wall crosses it with a water gate
+wall_river_pull_m,40,walls: a wall's line is pulled back to a river's near bank when that is no more than this far in; a river further in runs through the town: the wall crosses a stream no wider than a gate and stops at the banks of a wider one (bake_houses.open_at_water)
 wall_max_slope,0.9,"walls: the wall's line keeps back from ground steeper than this (rise over run) — a cliff's edge, where a wall would hang down the drop"
 pier_cliff_min_shore_m,20,"3D bake CLIFF HARBOURS: a port's shore whose ground stands this many metres or more over the sea is a cliff, and takes pier_cliff (data/map3d_houses.csv) — the rock, its stair and castle, the quay at its foot"
 pier_cliff_root_m,-25,"cliff harbours: the model's centre this far inland of the shore — NEGATIVE, out to sea: its rock's seaward face, gate and stair stand proud of the shore, its back against the terrain's own cliff"
@@ -276,12 +231,9 @@ ridge_hi,0.62,3D bake: ...and is full here (the snow and its scree band take ove
 ridge_weight,1.4,3D bake: the ridge rock's weight against the grounds under it (the grass is 1)
 river_head_m,2500,"3D bake: over this many metres from a river's source its ridge and terrace fade holds only river_head_share of its reach — a valley starts in a narrow notch, never a round bowl cleared round its source"
 river_head_share,0.25,3D bake: ...that share of the fade's reach at the head
-river_bank_profile,1.0,"3D bake: the bank's concavity (1 straight, as before): the floor rises as slope * s^p / L^(p-1), gentle by the water and steepening outward"
-river_bank_slope_jitter,0.0,3D bake: how far the bank slope swings along a course (a share of river_bank_slope) — no single even slope for every valley
-river_bank_jitter_m,1500,3D bake: the wavelength of that swing along the course
 relief_ridge_waves_m,6000|3000|1500|750|380,"3D bake: the ridged noise's octave wavelengths in metres, coarse to fine"
 relief_ridge_gain,0.5,3D bake: the ridged noise's amplitude falloff per octave
-relief_ridge_m,520,3D bake: the ridges' full amplitude in metres where the ground is highest
+relief_ridge_m,480,3D bake: the ridges' full amplitude in metres where the ground is highest
 relief_ridge_from_m,150,3D bake: below this height the ridges fade to nothing
 relief_ridge_full_m,1600,3D bake: ...and reach full strength here
 relief_ridge_coast_m,1200,3D bake: the ridges' fade-in distance from the shore
@@ -292,8 +244,79 @@ erosion_k,2.5,3D bake erosion: the stream-power coefficient (F = k * drained cel
 erosion_m_exp,0.5,3D bake erosion: the drained area's exponent
 erosion_talus,0.9,3D bake erosion: the steepest slope (rise over run) that holds; steeper sheds half its excess downhill
 erosion_max_cut_m,100,"3D bake erosion: the most it may cut (and a third of it, deposit), softly — the engine cell heights (landmarks N m) stay within this of the drawn ground"
-erosion_from_m,300,3D bake erosion: below this height the land keeps its shape (plains and coasts)
-erosion_full_m,700,3D bake erosion: ...and is fully eroded from here
+erosion_from_m,200,3D bake erosion: below this height the land keeps its shape (plains and coasts)
+erosion_full_m,600,3D bake erosion: ...and is fully eroded from here
+relief_low_share,0.4,"3D bake: how much of its height the lowest ground keeps, easing up to all of it at relief_low_to_m: gentle plains under the mountains"
+relief_low_to_m,1900,3D bake: ...and from this height up the land is as high as its cells
+valley_floor_slope,0.02,3D bake valleys (landform.valley): the valley's bottom rises this many metres per metre out from the water
+valley_rise_m,100,"3D bake valleys: ...and its sides, bending ever steeper, stand this much higher at one spread from the water"
+valley_spread_low_m,1100,3D bake valleys: the spread on ground by the sea (wide and open)
+valley_spread_high_m,420,3D bake valleys: the spread from valley_high_m up (narrow)
+valley_high_m,900,3D bake valleys: the river's height at which a valley is as narrow as the hills make it
+valley_blend_m,40,3D bake valleys: the valley side and the hill are blended over at most this much height where they meet
+valley_reach_m,3600,3D bake valleys: no valley reaches further from its water than this; it fades out over the last third
+valley_wobble,0.3,3D bake valleys: how far a slow noise stretches or narrows the valley (a share of the distance)
+valley_wobble_wave_m,900,3D bake valleys: that noise's wavelength
+erosion_seed,1931,"3D bake erosion: the random stream of its water's ways, its bumps and the valleys' wobble"
+erosion_rough_m,14,"3D bake erosion: bumps this high under the running water, so that it winds; they are not laid on the land"
+erosion_rough_wave_m,600,3D bake erosion: the wavelength of the largest bumps (a half and a quarter of it are laid over them)
+erosion_creep,0.12,3D bake erosion: how far a hillside creeps toward its neighbours each round (rounds the crests)
+relief_swell_m,22,3D bake: slow swells this high roll the low ground (with a half and a quarter of it at half and a quarter of the wavelength)
+relief_swell_wave_m,1600,3D bake: ...the largest swells' wavelength
+relief_swell_seed,1187,3D bake: ...their own random stream
+street_ground_grade_max,0.07,3D bake streets: the shelf a settlement stands on slopes no more than this
+street_ground_relief,0.25,3D bake streets: ...with this share of the ground's own rise and fall left on it
+street_ground_blend,1.2,3D bake streets: ...and eases back to the hillside over this many times its reach
+street_grade_max,0.12,3D bake streets: a main or side street climbs no steeper than this; it bends along the slope instead
+street_lane_grade_max,0.2,3D bake streets: ...and a back lane no steeper than this
+street_church_rise_worth,4,3D bake streets: a metre of higher ground is worth this many metres of walk to the church
+street_wall_margin_m,3,3D bake streets: how far a town's wall stands outside its last houses
+street_wall_dilate_bins,1,3D bake streets: the wall's ring spreads each house over this many bearings either way (wall_dilate_bins for a street town)
+street_wall_smooth_passes,3,3D bake streets: wall_smooth_passes for a street town
+street_suburb_m,170,3D bake streets: houses line a road outside its gate as far as this
+street_main_half_m,7,3D bake streets: half the width of a main street
+street_side_half_m,5,3D bake streets: half the width of a side street
+street_lane_half_m,3,3D bake streets: half the width of a back lane
+street_block_m,74,3D bake streets: the distance between a town's side streets
+street_deep_m,62,3D bake streets: the distance between its lanes along the main street
+street_front_m,5,3D bake streets: how far a village house stands back from its street
+street_gap_village_m,5,3D bake streets: the least gap between two village buildings
+street_market_village_m,34,3D bake streets: the length of a village's market
+street_market_town_m,52,3D bake streets: the length of a town's market
+street_market_city_m,64,3D bake streets: the length of a city's market
+street_market_reach,0.24,"3D bake streets: this share of a town's reach from its market the houses are its market quarter's (map3d_quarters.csv)"
+street_edge_from,0.6,3D bake streets: past this share of its reach a town's houses are its edge's
+street_corner_m,17,"3D bake streets: a plot this near a side street that leaves on its right hand takes a corner house"
+street_water_m,38,"3D bake streets: a town plot this near a river or the sea is the waterside's"
+street_shed_village,0.85,3D bake streets: the share of village houses with a shed in the yard
+street_shed_town,0.35,"3D bake streets: ...and of town houses, off the edge of the town"
+street_houses_min_village,10,3D bake streets: the fewest houses of a village
+street_houses_max_village,28,3D bake streets: the most houses of a village
+street_people_min_village,400,3D bake streets: a village of this many people or fewer has the fewest houses
+street_people_max_village,2000,3D bake streets: a village of this many people or more has the most houses
+street_houses_min_town,30,3D bake streets: the fewest houses of a town
+street_houses_max_town,100,3D bake streets: the most houses of a town
+street_people_min_town,2000,3D bake streets: a town of this many people or fewer has the fewest houses
+street_people_max_town,13300,3D bake streets: a town of this many people or more has the most houses
+street_houses_min_city,90,3D bake streets: the fewest houses of a city
+street_houses_max_city,140,3D bake streets: the most houses of a city
+street_people_min_city,13300,3D bake streets: a city of this many people or fewer has the fewest houses
+street_people_max_city,52000,3D bake streets: a city of this many people or more has the most houses
+street_houses_min_capital,140,3D bake streets: the fewest houses of a capital
+street_houses_max_capital,170,3D bake streets: the most houses of a capital
+street_people_min_capital,18000,3D bake streets: a capital of this many people or fewer has the fewest houses
+street_people_max_capital,48500,3D bake streets: a capital of this many people or more has the most houses
+street_yard_m,10,3D bake streets: the ground is trodden this far round each building
+street_ground_rough_m,3,"3D bake streets: ...but no more of it than leaves the shelf this rough (metres, one standard deviation)"
+wall_hull_share,0.8,"3D bake: how far a wall's line is drawn out from the houses toward their convex hull (0: it follows every hollow, 1: none)"
+street_yard_ground,0.8,"3D bake streets: how much of the ground inside a town's wall is yards and trodden earth (1 as beside a house)"
+street_highland_m,450,"3D bake streets: a settlement this high builds as the highlands do (map3d_places.csv); from 0.4 of it where the manors round it live on stone, iron or sheep"
+street_lives_on_m,2500,"3D bake streets: the manors this near a settlement say what it lives on"
+house_gap_m,1.0,"3D bake farmsteads: the least clearance kept between two of a farm's buildings"
+house_scale_jitter,0.12,3D bake farmsteads: each building's scale is drawn 1 plus or minus this
+house_road_clear_m,2,"3D bake farmsteads: how far a building's own wall stays off a drawn road's edge"
+farmstead_worn_m,30,"3D bake farmsteads: the trodden earth reaches this far from the middle of a farm's buildings"
+farmstead_max_height_m,1500,"3D bake farmsteads: no farm stands higher than this: above it are summer grazing and rock"
 farmstead_yard_min_m,24,"3D bake farmsteads (bake_farmsteads.py): the least a farmstead's yard measures, either way; its house stands behind it, its barn or byre along one side, a second cottage along the other"
 farmstead_yard_max_m,34,3D bake farmsteads: ...and the most
 farmstead_second_share,0.3,3D bake farmsteads: the share of farmsteads with a second cottage

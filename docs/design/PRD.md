@@ -79,7 +79,7 @@ Build strictly in this order; each step is independently playtestable.
 | Workstream | PRD | Weight | Done | Evidence |
 |---|---|---:|---:|---|
 | Base loop, council core, ambient events | BG, Steps 1–2, EV | 12 | 95% | Handlers and tests in place; CS-1.5 scaffolding phases missing |
-| Council politics | Steps 3–5 | 13 | 5% | No debates or courtier recruitment; the relationship graph, and Tomas's faction as far as its petition |
+| Council politics | Steps 3–5 | 13 | 5% | No debates or courtier recruitment; the relationship graph, and Tomas's faction as far as open obstruction |
 | Chapter story | Steps 6, 7, 9 | 22 | 20% | Act I (22 beats and eight variants), Act II's C0-20 to C0-22, C0-25 and C0-26, and Act III's opening (C0-30, C0-31) are built; the rest of Acts II–III, the arc tracker, stages 4–6 and the chapter close are designed in `docs/design/PROLOGUE_ACTS.md`, not built |
 | Military | Step 8 and its replacement | 20 | 65% | Battle phases P1–P5 and P6.1 merged; P6.2–P6.3 and P7 have no PR; physical cluster formations 6 of 29 tasks merged, none wired into production; known defects #716, #717 |
 | Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute; the list of extra nodes open |
@@ -137,7 +137,7 @@ Full design in `ECONOMY_SYSTEM.md`. A faction lives on its houses' money and men
 - **CS-5.3** Counters: `FACTION_NEGOTIATE`, `FACTION_SPLIT`, `CHARACTER_REWARD/PUNISH/CONFIDE`, concessions.
 - **CS-5.4** Stage-3 obstruction gets loud, explicit in-fiction signalling.
 
-*Status: CS-5.1 and stages 1 and 2 of CS-5.2 are built for Tomas's faction, founded by C0-20 (`FactionSystem`). Not built: factions that form by themselves, obstruction, and the orders of CS-5.3 but `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE`.*
+*Status: CS-5.1, CS-5.2 and CS-5.4 are built for Tomas's faction, founded by C0-20 (`FactionSystem`). Not built: factions that form by themselves, and the orders of CS-5.3 but `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE`.*
 
 ### Credit and diplomacy (after Step 5)
 
@@ -189,12 +189,12 @@ Full design in `RANDOM_EVENTS.md`.
 - **EC-2** Chain events reference arc stage in their triggers (via the trigger DSL) so story beats land in order and react to how the player has treated the arc so far.
 - **EC-3** All chain prose is authored, never model-written — unchanged hard rule.
 
-*Status: not yet built. The chain events are Act I's 22 beats with their eight variants, the beats of Acts II and III that need no new system (C0-20, C0-21, C0-22, C0-23, C0-25, C0-26, C0-30, C0-31, C0-39) and the war beats (a town lost, the foray's end, and the second wave's C0-28 and C0-29 with the war chest) (`data/story/chapter_events.csv`); nothing yet carries the three arcs through Acts II–III.*
+*Status: not yet built. The chain events are Act I's 22 beats with their eight variants, the beats of Acts II and III that need no new system (C0-20, C0-21, C0-22, C0-23, C0-24, C0-25, C0-26, C0-30, C0-31, C0-39) and the war beats (a town lost, the foray's end, and the second wave's C0-28 and C0-29 with the war chest) (`data/story/chapter_events.csv`); nothing yet carries the three arcs through Acts II–III.*
 
 ### Step 10 — Art integration pass
 
 - **AR-1 Cast art.** Final full-body portrait for every character of the prologue: the five ministers, the royal family (queen, princess, Duke Tomas, Lady Ysolde), court and city figures (Hale, Corina, Edgar, Malvern, Tessa, Cassian, Corvin), and the foreign cast (Osric, Isabeau, Petra, Emperor Constans). *Status: done for the whole cast of 21 (`data/council/founding_council.csv` + `data/council/roles.csv`). The pipeline is `assets/imagegen/`: one library `K-` entry per character in `docs/references/art_prompt_library.md`, `assets/imagegen/cast_art.csv`, `install_map_art.py cast` → `assets/2D/portraits/cast/<id>.png` (chip) and `assets/2D/portraits/cast/full/<id>.png` (figure), colour kept. Aymer has none yet (`docs/design/PROLOGUE_ACTS.md` §7.5).*
-- **AR-2 Event art.** One illustration per chain event of the prologue and per ambient event it uses, shown in the event popup where the placeholder frame sits today. Same pipeline; a shared default per event category is acceptable as fallback during development but **no placeholder may be visible at MVP sign-off**. *Status: partly: all 21 Act I beats and the war beats `war_01` and `war_02t`/`war_02l`/`war_02e` (`assets/2D/events/illustrations/`) and six battle events (`assets/2D/events/battle/`) have illustrations; the beats of Acts II and III and the second wave's (`V-58`–`V-73`) and the 30 ambient events do not.*
+- **AR-2 Event art.** One illustration per chain event of the prologue and per ambient event it uses, shown in the event popup where the placeholder frame sits today. Same pipeline; a shared default per event category is acceptable as fallback during development but **no placeholder may be visible at MVP sign-off**. *Status: partly: all 21 Act I beats and the war beats `war_01` and `war_02t`/`war_02l`/`war_02e` (`assets/2D/events/illustrations/`) and six battle events (`assets/2D/events/battle/`) have illustrations; the beats of Acts II and III and the second wave's (`V-58`–`V-74`) and the 30 ambient events do not.*
 - **AR-3 Chapter cards.** The prologue's four cards (`docs/design/PROLOGUE_ACTS.md` §7.2): title, Act I close, chapter close (variant art or tinting per outcome mix is a stretch goal) and game over. *Status: not yet built.*
 - **AR-4** The world map is done and interactive in all gameplay screens, and is the standing bar for art finish: nothing shipped in the prologue should look less finished than the map view. *Status: the campaign map is the 3D Terrain3D map, the only map (`scripts/map3d/`), with clickable towns and provinces, live borders, weather and regiment pieces. Installed unit models are infantry, cavalry, archers, royal and courier; artillery borrows the infantry body and the spy has no model of its own.*
 

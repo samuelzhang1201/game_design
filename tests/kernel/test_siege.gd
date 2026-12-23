@@ -445,8 +445,9 @@ func test_hold_host_leaving_liberates_the_manors() -> void:
 	SiegeRecord.ensure_for(repo, s, main)["progress"] = 1000
 	SiegeSystem.settle_day(repo, s, [])
 	assert_eq(String(s.ai_hosts[main]["mode"]), "HOLD")
-	# beaten in the town: a column falls back
-	s.foes[EnemyAi.regiments_of(s, main)[0]]["disengaging"] = 1
+	# beaten in the town: its columns fall back
+	for c: String in EnemyAi.regiments_of(s, main):
+		s.foes[c]["disengaging"] = 1
 	EnemyAi.step_day(repo, s)
 	assert_eq(String(s.ai_hosts[main]["mode"]), "RETREAT", "beaten: home")
 	var ev := SiegeSystem.settle_day(repo, s, [])
@@ -486,7 +487,8 @@ func test_liberation_restores_a_non_default_prior_holder() -> void:
 	assert_eq(String(s.ai_hosts[main]["mode"]), "HOLD")
 	assert_ne(MapManors.owner_of(repo, s, cell), buyer, "taken")
 	assert_eq(String((s.occupations[town]["cells"] as Dictionary).get(str(cell), "")), buyer, "its holder kept")
-	s.foes[EnemyAi.regiments_of(s, main)[0]]["disengaging"] = 1
+	for c: String in EnemyAi.regiments_of(s, main):
+		s.foes[c]["disengaging"] = 1
 	EnemyAi.step_day(repo, s)
 	SiegeSystem.settle_day(repo, s, [])
 	assert_eq(MapManors.owner_of(repo, s, cell), buyer, "back to the house that held it, not " + default)
@@ -523,7 +525,8 @@ func test_save_and_load_mid_occupation_continues_identically() -> void:
 	assert_eq(c.occupations[town]["cells"], s.occupations[town]["cells"], "the holders before, kept")
 	for st: GameState in [s, c]:
 		SiegeSystem.settle_day(repo, st, [])  # a day held
-		st.foes[EnemyAi.regiments_of(st, main)[0]]["disengaging"] = 1
+		for code: String in EnemyAi.regiments_of(st, main):
+			st.foes[code]["disengaging"] = 1
 		EnemyAi.step_day(repo, st)
 		SiegeSystem.settle_day(repo, st, [])
 	assert_eq(String(c.ai_hosts[main]["mode"]), "RETREAT")
@@ -808,15 +811,16 @@ func test_relief_force_joins_battle_and_can_lift_siege() -> void:
 	assert_eq(String(starts[0]["town"]), "", "a field battle, not the assault")
 	# Contact need not rout a side on its first roll; observe the actual battle.
 	for _day: int in range(Calendar.DAYS_PER_TICK):
-		if EnemyAi.regiments_of(s, main).any(func(c: String) -> bool:
-			return int(s.foes[c].get("disengaging", 0)) == 1):
+		if EnemyAi.should_retreat(repo, s, main) != "":
 			break
 		var absolute := s.absolute_day() + 1
 		@warning_ignore("integer_division")
 		s.tick = 1 + (absolute - 1) / Calendar.DAYS_PER_TICK
 		s.day = 1 + (absolute - 1) % Calendar.DAYS_PER_TICK
 		ArmyMarch.march_day(repo, s)
-		ev.append_array(BattleSystem.settle_day(repo, s))
+		var today := BattleSystem.settle_day(repo, s)
+		WarBeats.settle_day(repo, s, today)
+		ev.append_array(today)
 	assert_eq(_of(ev, "error"), [], "each observed battle day completes")
 	for e: Dictionary in ev:
 		for k: String in ["att", "def"]:

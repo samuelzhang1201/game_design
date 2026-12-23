@@ -160,7 +160,7 @@ static func in_sector(p: Vector2i, fan: Dictionary) -> bool:
 
 
 ## The crown's land units with men under arms: [{code, at}] in code order.
-static func _land_units(repo: DataRepository, state: GameState) -> Array:
+static func crown_units(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	var realm := repo.resolve_realm("player_realm")
 	var codes: Array = state.regiments.keys()
@@ -216,7 +216,7 @@ static func unit_at_m(repo: DataRepository, state: GameState, code: String) -> V
 static func contacts(repo: DataRepository, state: GameState) -> Dictionary:
 	var out: Dictionary = {}
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
-	var mine := _land_units(repo, state)
+	var mine := crown_units(repo, state)
 	for code: String in hostile_units(repo, state):
 		var at := unit_at_m(repo, state, code)
 		for u: Dictionary in mine:
