@@ -5,6 +5,7 @@ extends RefCounted
 
 const CAUSES := {"dead": "dead", "captured_current": "captured"}
 ## The words of a loss's cause and of who was lost: a noble of the family's following, or one of its own named kin.
+## `captured` words the opinions of older saves; a capture now has its own line, which names no order.
 const CAUSE_WORDS := {"dead": "opinion.reason.family_loss_dead", "captured": "opinion.reason.family_loss_captured"}
 const PART_WORDS := {"cadre": "opinion.reason.family_loss_cadre", "named": "opinion.reason.family_loss_named"}
 
@@ -62,10 +63,13 @@ static func rows_for(repo: DataRepository, state: GameState, changes: Array, con
 				if delta == 0:
 					continue
 				var parts := slot.split("_")
-				var reason := Msg.make("opinion.reason.family_losses", {"family": family, "heads": heads,
-					"part": Msg.make(PART_WORDS[String(parts[1])], {"n": heads}), "kind": Msg.make(CAUSE_WORDS[String(parts[0])]),
-					"place": context.get("place", Msg.make("prisoner.the_field")),
-					"order": __order(repo, context.get("order", Msg.make("battle.reason.no_order")))})
+				var said := {"family": family, "heads": heads, "part": Msg.make(PART_WORDS[String(parts[1])], {"n": heads}),
+					"place": context.get("place", Msg.make("prisoner.the_field"))}
+				var reason := Msg.make("opinion.reason.family_captured", said)
+				if String(parts[0]) != "captured":
+					said["kind"] = Msg.make(CAUSE_WORDS[String(parts[0])])
+					said["order"] = __order(repo, context.get("order", Msg.make("battle.reason.no_order")))
+					reason = Msg.make("opinion.reason.family_losses", said)
 				rows.append({"family": family, "person": person, "delta": delta, "reason": reason})
 	return rows
 

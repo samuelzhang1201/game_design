@@ -812,7 +812,7 @@ static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, 
 		var morale := int(r["morale"])
 		facts.append(MissiveLog.words("loss@%d.%d.%s" % [id, n, code], Msg.make("letter.label.losses"), letter_words("battle_loss", {
 			"unit": _fighter_label(repo, state, e, code), "dead": int(r["dead"]), "wounded": int(r["wounded"]),
-			"morale": ("%+d" % morale) if morale != 0 else "0", "reason": r["reason"]})))
+			"morale": ("%+d" % morale).replace("-", "−") if morale != 0 else "0", "reason": r["reason"]})))
 	for l: Dictionary in e["left"]:
 		facts.append(MissiveLog.words("left@%d.%d.%s" % [id, n, l["code"]], Msg.make("letter.label.left_field"),
 			letter_words("battle_left_" + String(l["why"]), {"unit": _fighter_label(repo, state, e, String(l["code"]))})))
