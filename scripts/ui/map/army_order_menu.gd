@@ -46,6 +46,8 @@ signal drafts_planted(codes: Array)
 ## The route menu's ids, after the order rows'; CANCEL is the supply
 ## rates' Cancel row.
 const BATTLE := 500
+## The orders that name an enemy (ArmyFoeOrders): FOE_BASE + the row's place in `_foe_rows`.
+const FOE_BASE := 510
 const CANCEL := 101
 const EDIT := 200
 const HALT := 201
@@ -74,6 +76,8 @@ var _code := ""
 ## The units this menu's orders go to: the map's selection when `_code` is
 ## in it, else [_code].
 var _codes: Array = []
+## The open menu's orders that name an enemy, ArmyFoeOrders' rows.
+var _foe_rows: Array = []
 var _aiming := ""
 ## The aimed march's destination (pack px) while the confirm is asked;
 ## Vector2(-1, -1) when none waits.
@@ -93,7 +97,7 @@ var _supply_for := ""
 var _supply_town := ""
 ## A march drawn for several regiments (the WAR ROOM, plan_group): every one
 ## in the selection's order, each one's waypoints (the lead's are _waypoints),
-## why each is left out ("" it marches) and the ones the player unticked.
+## why each is left out (a message; Msg.ok() it marches) and the ones the player unticked.
 var _group: Array = []
 var _group_wps: Dictionary = {}
 var _group_why: Dictionary = {}
@@ -136,7 +140,9 @@ func open_for(code: String, at: Vector2) -> void:
 	if session.kernel.state == null:
 		return
 	# an enemy unit the crown sees, or a ghost of one, takes no order: its
-	# card is the click's answer
+	# card is the click's answer, or the selected units' attack on it
+	if __open_attack(code, at):
+		return
 	if code.begins_with(Sighting.GHOST_CODE) or (ArmySystem.is_foe(session.kernel.state, code) and not Intel.dev_all):
 		return
 	_end_supply_pick()
@@ -152,21 +158,52 @@ func open_for(code: String, at: Vector2) -> void:
 			continue
 		add_item(Words.data_line(session.kernel.data, row, "label"), i)
 		var why := _refusal_any(String(row["action_code"]), row.get("params", {}))
-		set_item_disabled(i, why != "")
-		set_item_tooltip(i, why if why != "" else Words.data_line(session.kernel.data, row, "hint"))
+		set_item_disabled(i, not Msg.is_ok(why))
+		set_item_tooltip(i, Words.data_line(session.kernel.data, row, "hint") if Msg.is_ok(why) else Words.text(session.kernel.data, session.kernel.state, why))
 	_add_supply_rows(code)
 	if not BattleSystem.battle_of(session.kernel.state, code).is_empty() and not drafting:
 		add_item(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.battlefield_orders"), BATTLE)
+	if not drafting:
+		__add_foe_rows(ArmyFoeOrders.in_battle(session, _codes))
 	if item_count == 0:
 		return
 	_pop(at)
 
 
-func _supply_row(key: String, id: int, why: String) -> void:
+## With units selected, a click on a foe the crown sees offers their attack on him; false for
+## any other unit, or with none of the player's selected.
+func __open_attack(foe: String, at: Vector2) -> bool:
+	var state := session.kernel.state
+	if drafting or _map == null or not state.foes.has(foe) or not foe in Sighting.seen_foes(session.kernel.data, state):
+		return false
+	var mine := _map.selected_armies().filter(func(c: String) -> bool: return state.regiments.has(c))
+	if mine.is_empty():
+		return false
+	_end_supply_pick()
+	_set_aim("")
+	_codes = mine
+	_code = String(mine[0])
+	clear()
+	__add_foe_rows([ArmyFoeOrders.attack(session, mine, foe)])
+	_pop(at)
+	return true
+
+
+func __add_foe_rows(rows: Array) -> void:
+	_foe_rows = rows
+	for i in rows.size():
+		var row: Dictionary = rows[i]
+		add_item(String(row["label"]), FOE_BASE + i)
+		var at := get_item_index(FOE_BASE + i)
+		set_item_disabled(at, bool(row["off"]))
+		set_item_tooltip(at, String(row["tip"]))
+
+
+func _supply_row(key: String, id: int, why: Dictionary) -> void:
 	add_item(Words.say(session.kernel.data, session.kernel.state, "order.supply.%s.label" % key), id)
 	var i := get_item_index(id)
-	set_item_disabled(i, why != "")
-	set_item_tooltip(i, why if why != "" else Words.say(session.kernel.data, session.kernel.state, "order.supply.%s.hint" % key))
+	set_item_disabled(i, not Msg.is_ok(why))
+	set_item_tooltip(i, Words.text(session.kernel.data, session.kernel.state, Msg.make("order.supply.%s.hint" % key) if Msg.is_ok(why) else why))
 
 
 ## The regiment's supply rows: offered only for a land regiment of the realm.
@@ -182,7 +219,7 @@ func _add_supply_rows(code: String) -> void:
 	var paused := ArmyOrderChecks.paused_reason(session)
 	_supply_row("change" if has_line else "add", SUPPLY_ADD, paused)
 	if has_line:
-		_supply_row("withdraw", SUPPLY_WITHDRAW, paused if paused != "" else ArmyOrderChecks.refusal(session, drafting, "SUPPLY_POINT_CLEAR", code))
+		_supply_row("withdraw", SUPPLY_WITHDRAW, paused if not Msg.is_ok(paused) else ArmyOrderChecks.refusal(session, drafting, "SUPPLY_POINT_CLEAR", code))
 
 
 ## A committed march's end ring (or the war room's pennant, which also stands
@@ -203,10 +240,10 @@ func _open_route(code: String, at: Vector2) -> void:
 	clear()
 	_add_row("edit", EDIT, ArmyOrderChecks.paused_reason(session))
 	if draft:
-		_add_row("strike", STRIKE, "")
+		_add_row("strike", STRIKE, Msg.ok())
 	else:
 		_add_row("halt_draft" if drafting else ArmyOrderChecks.row_key(session, "halt", code), HALT,
-			ArmyOrderChecks.paused_reason(session) if ArmyOrderChecks.paused_reason(session) != "" else ArmyOrderChecks.refusal(session, drafting, "ARMY_GARRISON", code))
+			ArmyOrderChecks.paused_reason(session) if not Msg.is_ok(ArmyOrderChecks.paused_reason(session)) else ArmyOrderChecks.refusal(session, drafting, "ARMY_GARRISON", code))
 	_pop(at)
 
 
@@ -219,6 +256,7 @@ func _open_confirm(at: Vector2) -> void:
 		var d := WarDrafts.of(session.kernel.state, _aiming)
 		carry = int(d.get("carry_days", carry))
 	p.set_meta("carry", carry)
+	_lay_places()
 	var plan := _plan()
 	p.show_plan(plan["title"], plan["sub"], plan["rows"], carry if not (plan["rows"] as Array).is_empty() else -1,
 		{}, _add_waypoint_row(), ArmyOrderChecks.route_row(session, "cancel"))
@@ -245,12 +283,27 @@ func _price() -> void:
 	if drafting:
 		_panel.show_commit(ArmyOrderChecks.route_row(session, "commit_draft"))
 		return
-	var plan := ArmyOrderChecks.march_sends(session, _lead_first(), _pending, _pairs(), _panel.chosen_carry(), _supply_choice)
+	var plan := ArmyOrderChecks.march_sends(session, _lead_first(), _pending, _aim.places, _pairs(), _panel.chosen_carry(), _supply_choice)
 	var row := ArmyOrderChecks.route_row(session, ArmyOrderChecks.row_key(session, "commit", _aiming),
 		ArmyOrderChecks.gold_of_sends(session, plan["sends"]))
 	if (plan["sends"] as Array).is_empty():
-		row["why"] = String(plan["refused"][0][1])
+		row["why"] = Words.text(session.kernel.data, session.kernel.state, plan["refused"][0][1])
 	_panel.show_commit(row)
+
+
+## Where the marching units will stand at the march's end, side by side (ArmyAbreast): the ones that
+## can take the order, laid out again whenever the end, the way or the units change. The map draws them.
+func _lay_places() -> void:
+	var from := {}
+	for c: String in _marching():
+		if Msg.is_ok(ArmyOrderChecks.refusal(session, drafting, "ARMY_MARCH", c)):
+			from[c] = _pos_of(c)
+	_aim.places = ArmyAbreast.places(session.kernel.data, session.kernel.state, from, _waypoints, _pending)
+
+
+## Where the pending march takes the unit: its own place in the line, else the point itself.
+func _place_of(code: String) -> Vector2:
+	return _aim.places.get(code, _pending)
 
 
 ## The marching units, the one aimed first.
@@ -292,7 +345,7 @@ func confirm_panel() -> MarchConfirmPanel:
 		host.add_child(_panel)
 		_panel.confirmed.connect(func(_carry: int) -> void: _commit())
 		_panel.waypoint_added.connect(_add_waypoint)
-		_panel.cancelled.connect(func() -> void: _withdraw(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.march_given_up")))
+		_panel.cancelled.connect(func() -> void: _withdraw(Msg.make("ui.map.army.march_given_up")))
 		_panel.carry_changed.connect(func(_d: int) -> void:
 			_panel.show_group(_group_rows())
 			_price())
@@ -307,12 +360,12 @@ func _plan() -> Dictionary:
 	var code := _aiming
 	var reg := Units.row(session.kernel.data, code, session.kernel.state)
 	var naval := String(reg.get("is_naval", "0")) == "1"
-	var rows := [] if naval else MarchPlan.carry_rows(session.kernel.data, session.kernel.state, code, _pending, _waypoints)
+	var rows := [] if naval else MarchPlan.carry_rows(session.kernel.data, session.kernel.state, code, _place_of(code), _waypoints)
 	var many := _marching()
 	if many.size() > 1:
 		var per := {}
 		for c: String in many:
-			per[c] = MarchPlan.carry_rows(session.kernel.data, session.kernel.state, c, _pending, _wps_of(c))
+			per[c] = MarchPlan.carry_rows(session.kernel.data, session.kernel.state, c, _place_of(c), _wps_of(c))
 		rows = MarchPlan.group_rows(per)
 	var from := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
 	var metres := 0.0
@@ -334,21 +387,25 @@ func _plan() -> Dictionary:
 
 func _add_waypoint_row() -> Dictionary:
 	var row := ArmyOrderChecks.route_row(session, "add_waypoint")
-	var most := int(session.kernel.data.bal("army_march_waypoints_max"))
-	if _waypoints.size() >= most:
-		row["why"] = Words.say(session.kernel.data, session.kernel.state, "order.route.waypoints_full.hint", {"max": most})
+	row["why"] = Words.text(session.kernel.data, session.kernel.state, _waypoints_full())
 	return row
+
+
+## Why the route takes no further waypoint, Msg.ok() when it does.
+func _waypoints_full() -> Dictionary:
+	var most := int(session.kernel.data.bal("army_march_waypoints_max"))
+	return Msg.make("order.route.waypoints_full.hint", {"max": most}) if _waypoints.size() >= most else Msg.ok()
 
 
 ## The route rows a fleet reads in its own words (order.route.<key>_fleet.*).
 const FLEET_ROWS := ["commit", "halt"]
 
 
-func _add_row(key: String, id: int, why: String) -> void:
+func _add_row(key: String, id: int, why: Dictionary) -> void:
 	add_item(Words.say(session.kernel.data, session.kernel.state, "order.route.%s.label" % key), id)
 	var i := get_item_index(id)
-	set_item_disabled(i, why != "")
-	set_item_tooltip(i, why if why != "" else Words.say(session.kernel.data, session.kernel.state, "order.route.%s.hint" % key))
+	set_item_disabled(i, not Msg.is_ok(why))
+	set_item_tooltip(i, Words.text(session.kernel.data, session.kernel.state, Msg.make("order.route.%s.hint" % key) if Msg.is_ok(why) else why))
 
 
 ## `at` in the map's own px.
@@ -363,27 +420,31 @@ func _on_chosen(id: int) -> void:
 	if id == BATTLE:
 		session.battle_view_requested.emit(_code)
 		return
+	if id >= FOE_BASE and id < FOE_BASE + _foe_rows.size():
+		for request: ActionRequest in _foe_rows[id - FOE_BASE]["requests"]:
+			_run(request)
+		return
 	if id >= RATE_BASE and id < RATE_BASE + SupplyLines.RATES.size():
 		_send_supply(int(SupplyLines.RATES[id - RATE_BASE]))
 		return
 	if id == SUPPLY_ADD:
-		if _code != "" and ArmyOrderChecks.paused_reason(session) == "":
+		if _code != "" and Msg.is_ok(ArmyOrderChecks.paused_reason(session)):
 			_start_supply_pick(_code)
 		return
 	if id == SUPPLY_WITHDRAW:
-		if _code != "" and ArmyOrderChecks.paused_reason(session) == "":
+		if _code != "" and Msg.is_ok(ArmyOrderChecks.paused_reason(session)):
 			_run_each("SUPPLY_POINT_CLEAR", {})
 		return
 	match id:
 		CANCEL:
 			if _supply_for != "":
 				_end_supply_pick()
-				session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.no_supply_point"))
+				session.publish_news(Msg.make("ui.map.army.no_supply_point"))
 				return
-			_withdraw(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.march_given_up"))
+			_withdraw(Msg.make("ui.map.army.march_given_up"))
 			return
 		EDIT:
-			if _code != "" and ArmyOrderChecks.paused_reason(session) == "":
+			if _code != "" and Msg.is_ok(ArmyOrderChecks.paused_reason(session)):
 				_edit_route(_code)
 			return
 		HALT:
@@ -391,21 +452,21 @@ func _on_chosen(id: int) -> void:
 				drafts_planting.emit([_code])
 				session.send(&"plant_draft", [_code, WarDrafts.GARRISON, Vector2.ZERO])
 				drafts_planted.emit([_code])
-				session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.halt_pencilled", {"who": ArmyOrderChecks.name_of(session, _code)}))
+				session.publish_news(Msg.make("ui.map.army.halt_pencilled", {"regiment": _code}))
 			elif _code != "":
 				_run(ActionRequest.make("ARMY_GARRISON", {"regiment": _code}))
 			return
 		STRIKE:
 			if _code != "":
 				session.send(&"strike_draft", [_code])
-				session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.draft_struck", {"who": ArmyOrderChecks.name_of(session, _code)}))
+				session.publish_news(Msg.make("ui.map.army.draft_struck", {"regiment": _code}))
 			return
 	if _code == "" or id < 0 or id >= session.kernel.data.army_orders.size():
 		return
 	var row: Dictionary = session.kernel.data.army_orders[id]
 	if String(row["action_code"]) == "ARMY_MARCH":
 		_set_aim(_code)
-		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.awaits_orders", {"who": ArmyOrderChecks.name_of(session, _code)}))
+		session.publish_news(Msg.make("ui.map.army.awaits_orders", {"regiment": _code}))
 		return
 
 
@@ -454,43 +515,43 @@ func _commit() -> void:
 		# a draft costs nothing yet, but no seal could ever send one into the sea
 		var why := session.kernel.engine.actions.validate_place(march, session.kernel.state)
 		if Words.refuses(why):
-			session.publish_news(Words.text(session.kernel.data, session.kernel.state, why))
+			session.publish_news(why)
 			return
 		var many := _marching()
-		var dests := {}
+		var ways := {}
 		for c: String in many:
-			dests[c] = _wps_of(c).duplicate()
+			ways[c] = _wps_of(c).duplicate()
+		var places := _aim.places.duplicate()
 		_set_aim("")
 		drafts_planting.emit(many)
 		for c: String in many:
 			var mine := ArmyStores.carry_of(session.kernel.data, Units.record_or_start(session.kernel.data, session.kernel.state, c))
 			var kept: Dictionary = _edit_hold.get(c, {})
-			session.send(&"plant_draft", [c, WarDrafts.MARCH, to, dests[c], carry if carry >= 0 and carry != mine else -1,
+			session.send(&"plant_draft", [c, WarDrafts.MARCH, places.get(c, to), ways[c], carry if carry >= 0 and carry != mine else -1,
 				town if town != String(SupplyLines.line(session.kernel.state, c).get("town", "")) else "", ArmyOrderChecks.rate_of(session, c),
 				kept.get("hold", {}), String(kept.get("front", ""))])
 		_edit_hold = {}
 		drafts_planted.emit(many)
-		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.march_pencilled", {"who": ArmyOrderChecks.name_of(session, code)}) if many.size() <= 1 \
-			else Words.say(session.kernel.data, session.kernel.state, "ui.map.army.marches_pencilled", {"n": many.size()}))
+		session.publish_news(Msg.make("ui.map.army.march_pencilled", {"regiment": code}) if many.size() <= 1 \
+			else Msg.make("ui.map.army.marches_pencilled", {"n": many.size()}))
 		return
-	# one destination for the whole selection: each unit its own supply point,
-	# load and march, judged alone
-	var plan := ArmyOrderChecks.march_sends(session, _lead_first(), to, pairs, carry, town)
+	# each unit its own place, supply point, load and march, judged alone
+	var plan := ArmyOrderChecks.march_sends(session, _lead_first(), to, _aim.places, pairs, carry, town)
 	var sends: Array = plan["sends"]
-	var refused: Array = (plan["refused"] as Array).map(func(r: Array) -> String:
-		return String(r[1]) if r[0] == code else "%s: %s" % [ArmyOrderChecks.name_of(session, String(r[0])), r[1]])
+	var refused: Array = (plan["refused"] as Array).map(func(r: Array) -> Dictionary:
+		return r[1] if r[0] == code else Msg.make("ui.map.army.refused_one", {"regiment": String(r[0]), "why": r[1]}))
 	if sends.is_empty():
-		session.publish_news(String(refused[0]))   # the route stays up to be mended
+		session.publish_news(refused[0])   # the route stays up to be mended
 		return
 	_set_aim("")
-	for why: String in refused:
+	for why: Dictionary in refused:
 		session.publish_news(why)
 	for reqs: Array in sends:
 		var ok := true
 		for req: ActionRequest in reqs.slice(0, reqs.size() - 1):
 			var out: Dictionary = await session.ask(&"try_execute", [req])   # the first sends the courier, the rest ride with him; the march's news follows
 			if not bool(out.get("ok", false)):
-				session.publish_news(Words.text(session.kernel.data, session.kernel.state, out["error"]))
+				session.publish_news(out["error"])
 				ok = false
 				break
 		if ok:
@@ -502,16 +563,17 @@ func _commit() -> void:
 func _add_waypoint() -> void:
 	if _aiming == "" or _pending.x < 0.0:
 		return
-	if String(_add_waypoint_row()["why"]) != "":
-		session.publish_news(String(_add_waypoint_row()["why"]))
+	if not Msg.is_ok(_waypoints_full()):
+		session.publish_news(_waypoints_full())
 		return
 	_waypoints.append(_pending)
 	_pending = Vector2(-1, -1)
 	_aim.dest = Vector2(-1, -1)
+	_aim.places = {}
 	_aim.waypoints = PackedVector2Array(_waypoints)
 	if _panel != null:
 		_panel.hide()
-	session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.click_next", {"who": ArmyOrderChecks.name_of(session, _aiming)}))
+	session.publish_news(Msg.make("ui.map.army.click_next", {"regiment": _aiming}))
 
 
 ## The map bent the pending route (a waypoint dragged or inserted): taken when
@@ -525,7 +587,7 @@ func _on_route_bent(route: PackedVector2Array) -> void:
 	var why := session.kernel.engine.actions.validate_place(ActionRequest.make("ARMY_MARCH",
 		{"regiment": _aiming, "x": _pending.x, "y": _pending.y, "waypoints": pairs}), session.kernel.state)
 	if Words.refuses(why):
-		session.publish_news(Words.text(session.kernel.data, session.kernel.state, why))
+		session.publish_news(why)
 		_aim.waypoints = PackedVector2Array(_waypoints)
 		return
 	_waypoints = Array(route)
@@ -537,6 +599,7 @@ func _on_route_bent(route: PackedVector2Array) -> void:
 			if c != _aiming:
 				_group_wps[c] = WarOrderSketch.route_for(session.kernel.data, _pos_of(c), path)
 		_push_group()
+	_lay_places()
 	if _panel != null and _panel.visible:
 		var plan := _plan()
 		_panel.refresh(plan["title"], plan["sub"], plan["rows"], _add_waypoint_row())
@@ -546,7 +609,7 @@ func _on_route_bent(route: PackedVector2Array) -> void:
 
 
 ## An aim or a waiting confirm given up.
-func _withdraw(news: String) -> void:
+func _withdraw(news: Dictionary) -> void:
 	if _aiming == "":
 		return
 	_set_aim("")
@@ -585,7 +648,7 @@ func _edit_route(code: String) -> void:
 func _after_hide() -> void:
 	if _supply_town != "" and not visible:   # the rates, closed with no row chosen
 		_end_supply_pick()
-		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.no_supply_point"))
+		session.publish_news(Msg.make("ui.map.army.no_supply_point"))
 
 
 ## The clock started: no route is planned while time runs.
@@ -594,11 +657,11 @@ func _process(_delta: float) -> void:
 		if visible:
 			hide()
 		_end_supply_pick()
-		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.supply_withdrawn_time"))
+		session.publish_news(Msg.make("ui.map.army.supply_withdrawn_time"))
 	if _aiming != "" and session.clock.speed > 0:
 		if visible:
 			hide()
-		_withdraw(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.march_withdrawn_time"))
+		_withdraw(Msg.make("ui.map.army.march_withdrawn_time"))
 
 
 ## The units this menu's orders go to: the map's selection when the unit the
@@ -617,15 +680,15 @@ func selected_codes() -> Array:
 	return _codes
 
 
-## "" when any of the units would take the order (with the row's `params`),
+## Msg.ok() when any of the units would take the order (with the row's `params`),
 ## else the first refusal.
-func _refusal_any(action_code: String, params: Dictionary = {}) -> String:
-	var first := ""
+func _refusal_any(action_code: String, params: Dictionary = {}) -> Dictionary:
+	var first := Msg.ok()
 	for c: String in _codes:
 		var why := ArmyOrderChecks.refusal(session, drafting, action_code, c, params)
-		if why == "":
-			return ""
-		if first == "":
+		if Msg.is_ok(why):
+			return why
+		if Msg.is_ok(first):
 			first = why
 	return first
 
@@ -644,28 +707,28 @@ func _run_each(action_code: String, extra: Dictionary) -> void:
 func _run(req: ActionRequest) -> void:
 	var out: Dictionary = await session.ask(&"try_execute", [req])
 	if not bool(out.get("ok", false)):
-		session.publish_news(Words.text(session.kernel.data, session.kernel.state, out["error"]))
+		session.publish_news(out["error"])
 		return
 	# A draft the order set aside is said even on a stopped clock.
 	var said: Dictionary = out.get("outcome", {})
 	for e: Dictionary in said.get("effects", []):
 		if String(e.get("metric", "")) == "war_draft":
-			session.publish_news(Words.text(session.kernel.data, session.kernel.state, e["reason"]))
+			session.publish_news(e["reason"])
 	# An order on a stopped clock waits for play — and since
 	# it rides by courier, who waits in the capital with it.
 	if session.clock.speed <= 0 and (req.action_code in ["ARMY_MARCH", "ARMY_GARRISON", "ARMY_STANCE", "ARMY_SEAT"] \
 			or req.action_code.begins_with("SUPPLY_")):
 		var code := String(req.params["regiment"])
 		if CourierSystem.carries_orders(Units.row(session.kernel.data, code, session.kernel.state)):
-			session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.courier_will_ride", {"who": ArmyOrderChecks.name_of(session, code)}))
+			session.publish_news(Msg.make("ui.map.army.courier_will_ride", {"regiment": code}))
 			return
 		if req.action_code == "ARMY_MARCH":
-			session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.will_set_out", {"who": ArmyOrderChecks.name_of(session, code)}))
+			session.publish_news(Msg.make("ui.map.army.will_set_out", {"regiment": code}))
 			return
 	var outcome: Dictionary = out.get("outcome", {})
 	for e: Dictionary in outcome.get("effects", []):
 		if String(e.get("metric", "")) == "army":
-			session.publish_news(Words.text(session.kernel.data, session.kernel.state, e["reason"]))
+			session.publish_news(e["reason"])
 			return
 
 
@@ -686,6 +749,7 @@ func _set_aim(code: String) -> void:
 		_panel.hide()
 	_aim.waypoints = PackedVector2Array()
 	_aim.group = {}
+	_aim.places = {}
 	_aim.dest = Vector2(-1, -1)
 	if _aiming == code:
 		return
@@ -706,7 +770,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _supply_for != "" and event is InputEventKey and (event as InputEventKey).pressed \
 			and (event as InputEventKey).keycode == KEY_ESCAPE:
 		_end_supply_pick()
-		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.supply_withdrawn"))
+		session.publish_news(Msg.make("ui.map.army.supply_withdrawn"))
 		get_viewport().set_input_as_handled()
 		return
 	if _aiming == "" and _map != null and map_shown and _map.selected_army() != "" and event is InputEventKey \
@@ -716,7 +780,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _aiming != "" and event is InputEventKey and (event as InputEventKey).pressed \
 			and (event as InputEventKey).keycode == KEY_ESCAPE:
-		_withdraw(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.order_withdrawn"))
+		_withdraw(Msg.make("ui.map.army.order_withdrawn"))
 		get_viewport().set_input_as_handled()
 
 
@@ -727,23 +791,23 @@ func withdraw_aim() -> void:
 		hide()
 	if _supply_for != "":
 		_end_supply_pick()
-		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.supply_withdrawn"))
-	_withdraw(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.order_withdrawn"))
+		session.publish_news(Msg.make("ui.map.army.supply_withdrawn"))
+	_withdraw(Msg.make("ui.map.army.order_withdrawn"))
 
 
 ## Arm a MARCH for `code` without the menu — the WAR ROOM's rake: the same
-## questions MARCH… asks before it is offered. "" when armed, else why not
+## questions MARCH… asks before it is offered. Msg.ok() when armed, else why not
 ## (nothing is armed).
-func aim_for(code: String) -> String:
+func aim_for(code: String) -> Dictionary:
 	if session.kernel.state == null:
-		return Words.say(session.kernel.data, session.kernel.state, "ui.map.no_reign")
+		return Msg.make("ui.map.no_reign")
 	var why := ArmyOrderChecks.refusal(session, drafting, "ARMY_MARCH", code)
-	if why != "":
+	if not Msg.is_ok(why):
 		return why
 	_code = code
 	_codes = [code]
 	_set_aim(code)
-	return ""
+	return why
 
 
 ## The supply point pick: the map lights
@@ -757,7 +821,7 @@ func _start_supply_pick(code: String) -> void:
 	_aim.supply_towns = pick
 	_aim.supply_road = PackedVector2Array()
 	_aim.aiming = true   # the next left click only says where it landed
-	session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.click_town_to_supply", {"who": ArmyOrderChecks.name_of(session, code)}))
+	session.publish_news(Msg.make("ui.map.army.click_town_to_supply", {"regiment": code}))
 
 
 func _end_supply_pick() -> void:
@@ -776,10 +840,10 @@ func _on_supply_ground(pack_px: Vector2, at: Vector2) -> void:
 	var town := ArmyTerrain.town_at(session.kernel.data, pack_px)
 	var pick: Dictionary = _aim.supply_towns
 	if town == "" or not pick.has(town):
-		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.click_lit_town"))
+		session.publish_news(Msg.make("ui.map.army.click_lit_town"))
 		return
 	if not Msg.is_ok(pick[town]):
-		session.publish_news(Words.text(session.kernel.data, session.kernel.state, pick[town]))
+		session.publish_news(pick[town])
 		return
 	_supply_town = town
 	var route := SupplyLines.road_px(session.kernel.data, session.kernel.state, _supply_for, town)
@@ -810,7 +874,7 @@ func _open_rates(town: String, route: PackedVector2Array, at: Vector2) -> void:
 			"wagon_days": SupplyLines.wagon_days(session.kernel.data, km), "stock_days": stock_days,
 			"courier_days": CourierSystem.eta_days_to(session.kernel.data, session.kernel.state, CourierSystem.ORDINARY,
 				Vector2(float(session.kernel.data.burgs[town]["x"]), float(session.kernel.data.burgs[town]["y"])))}))
-	_add_row("cancel", CANCEL, "")
+	_add_row("cancel", CANCEL, Msg.ok())
 	_pop(at)
 
 
@@ -829,28 +893,28 @@ func _send_supply(rate: int) -> void:
 ## leaves it out with its reason. The confirm opens beside `at` (the view's
 ## px) with every one's figures, the first that may march leading. "" when it
 ## opened, else why not.
-func plan_group(codes: Array, routes: Dictionary, dest: Vector2, at: Vector2) -> String:
+func plan_group(codes: Array, routes: Dictionary, dest: Vector2, at: Vector2) -> Dictionary:
 	if session.kernel.state == null:
-		return Words.say(session.kernel.data, session.kernel.state, "ui.map.no_reign")
+		return Msg.make("ui.map.no_reign")
 	_end_supply_pick()
 	_edit_hold = {}   # a new arrow drawn for the selection drops a front's hold
 	var why := {}
 	var wps := {}
 	var ok: Array = []
-	var first := ""
+	var first := Msg.ok()
 	for c: Variant in codes:
 		var code := String(c)
 		var w := ArmyOrderChecks.refusal(session, drafting, "ARMY_MARCH", code)
 		var route: Array = (routes.get(code, []) as Array).duplicate()
-		if w == "":
+		if Msg.is_ok(w):
 			var fit := ArmyOrderChecks.fit_route(session, code, dest, route)
 			route = fit["wps"]
-			w = String(fit["why"])
+			w = fit["why"]
 		why[code] = w
 		wps[code] = route
-		if w == "":
+		if Msg.is_ok(w):
 			ok.append(code)
-		elif first == "":
+		elif Msg.is_ok(first):
 			first = w
 	if ok.is_empty():
 		return first
@@ -866,7 +930,7 @@ func plan_group(codes: Array, routes: Dictionary, dest: Vector2, at: Vector2) ->
 	_aim.dest = dest
 	_push_group()
 	_open_confirm(at)
-	return ""
+	return Msg.ok()
 
 
 ## Where a regiment stands as the map shows it.
@@ -885,7 +949,7 @@ func _marching() -> Array:
 		if _aiming != "" and _codes.has(_aiming):
 			return _codes.duplicate()
 		return [_aiming] if _aiming != "" else []
-	return _group.filter(func(c: String) -> bool: return String(_group_why.get(c, "")) == "" and not _group_off.has(c))
+	return _group.filter(func(c: String) -> bool: return Msg.is_ok(_group_why.get(c, "")) and not _group_off.has(c))
 
 
 ## A marching unit's waypoints: the lead's (and, on the map, every selected
@@ -911,9 +975,9 @@ func _group_rows() -> Array:
 	var carry := _panel.chosen_carry()
 	var out: Array = []
 	for c: String in _group:
-		var row := {"code": c, "label": ArmyOrderChecks.name_of(session, c), "why": String(_group_why.get(c, "")), "on": not _group_off.has(c)}
+		var row := {"code": c, "label": ArmyOrderChecks.name_of(session, c), "why": Words.text(session.kernel.data, session.kernel.state, _group_why.get(c, "")), "on": not _group_off.has(c)}
 		if row["why"] == "":
-			for r: Dictionary in MarchPlan.carry_rows(session.kernel.data, session.kernel.state, c, _pending, _wps_of(c)):
+			for r: Dictionary in MarchPlan.carry_rows(session.kernel.data, session.kernel.state, c, _place_of(c), _wps_of(c)):
 				if int(r["days"]) == carry:
 					var arrive := int(r["arrive"])
 					row["line"] = Words.say(session.kernel.data, session.kernel.state, "ui.map.supply_line", {"n": arrive, "units": UiPalette.format_int(int(r["units"]))})
@@ -941,6 +1005,7 @@ func _on_regiment_toggled(code: String, on: bool) -> void:
 		_aim.code = next
 		_aim.waypoints = PackedVector2Array(_waypoints)
 	_push_group()
+	_lay_places()
 	var plan := _plan()
 	_panel.refresh(plan["title"], plan["sub"], plan["rows"], _add_waypoint_row())
 	_panel.show_group(_group_rows())
@@ -1035,7 +1100,7 @@ func _on_supply_click(pack_px: Vector2) -> void:
 	if town == "" or not _supply_ok.has(town):
 		return
 	if not Msg.is_ok(_supply_ok[town]):
-		session.publish_news(Words.text(session.kernel.data, session.kernel.state, _supply_ok[town]))
+		session.publish_news(_supply_ok[town])
 		return
 	if _panel != null:
 		_panel.select_supply(town)

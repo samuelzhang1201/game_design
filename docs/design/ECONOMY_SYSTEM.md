@@ -97,7 +97,7 @@ Only a regiment of the king's with living men, and not captured, defends a provi
 
 ### 4.3 Dues
 
-A house owes the crown 200‰ of its tax, today's `crown_share_permille`. At regard 0 or better it pays in full. Below 0 it withholds 6‰ of the dues for each point, at most 600‰ *(tune)*. What it withholds is recorded as **unpaid dues**, with its reason, and the king may:
+A house owes the crown 200‰ of its tax, today's `crown_share_permille`. At regard 0 or better it pays in full. Below 0 it withholds 6‰ of the dues for each point, at most 600‰ *(tune)*. A house that stands openly in a faction at obstruction withholds at least 500‰, whatever its regard (`COUNCIL_SYSTEM.md`, "Factions"). What it withholds is recorded as **unpaid dues**, with its reason, and the king may:
 
 - **press**: the house pays what it can of them at once; memory falls;
 - **forgive**: they are struck out; memory rises with what was owed, so a small debt buys little goodwill;
@@ -132,6 +132,7 @@ The king names the regiments he wants; by default all of the house's except thos
 score = regard
       + 20 if an enemy is on the realm's land, + 20 more if on the house's
       − 20 if the crown owes its men pay
+      − 40 if it stands openly in a faction at obstruction (`COUNCIL_SYSTEM.md`)
 ```
 
 | Score *(tune)* | Answer |

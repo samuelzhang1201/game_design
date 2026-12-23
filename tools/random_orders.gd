@@ -71,6 +71,8 @@ func params_of(code: String, state: GameState) -> Dictionary:
 			var beside := state.battles.filter(func(b: Dictionary) -> bool: return KingSystem.present(repo, state, int(b["id"])))
 			return {"battle_id": int(of(beside, {"id": battle})["id"])}
 		"ARMY_MARCH":
+			var seen := Sighting.seen_foes(repo, state)
+			if not seen.is_empty() and chance(0.5): return {"regiment": unit, "foe": of(seen)}
 			var ways: Array = [ArmyRoute.metres_to_pack(repo, __place(state))] if chance(0.3) else []
 			return {"regiment": unit, "x": pack.x, "y": pack.y, "waypoints": ways}
 		"ARMY_GARRISON", "ARMY_SEAT": return {"regiment": unit, "town": of(repo.burgs.keys())}

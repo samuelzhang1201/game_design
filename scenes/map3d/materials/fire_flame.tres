@@ -3,6 +3,7 @@
 [ext_resource type="Shader" path="res://scripts/map3d/fire_flame.gdshader" id="1"]
 
 [resource]
+render_priority = 9
 shader = ExtResource("1")
 shader_parameter/core = Color(1, 0.86, 0.5, 1)
 shader_parameter/body = Color(1, 0.42, 0.07, 1)
