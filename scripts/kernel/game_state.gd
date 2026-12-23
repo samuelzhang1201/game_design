@@ -316,7 +316,7 @@ var regiments: Dictionary = {}
 ## lines, the LEDGER, hazards, the map) never see a foe. Units.record_or_start
 ## reads both.
 var foes: Dictionary = {}
-## The enemy hosts' minds (EnemyAi): host code -> {mode, target_kind,
+## The enemy hosts' minds (EnemyAi), each from its host's camp_day: host code -> {mode, target_kind,
 ## target_id, think_day, plunder, siege_id (the record in `sieges` it is in),
 ## kept_home (why it stayed home on its appear_day: "tribute" / "road_closed",
 ## ForeignCourts.keeps_home), and what the war beats read of it (WarBeats)},

@@ -149,3 +149,23 @@ func test_a_pose_never_depends_on_what_the_figure_showed_before() -> void:
 	assert_true(out.ok, out.reason)
 	assert_eq(var_to_bytes(out.pose), var_to_bytes(_pose(45000000, 1.0 / 12.0)), "same pose from a foreign start")
 	model.free()
+
+
+## The clips leave out the channels that stand at the rest in all of them (tools/units3d/cavalry_arp/clip_import.gd):
+## a turn that posed such a bone otherwise would leave the horse crooked for the rest of the reign.
+func test_a_turn_leaves_no_bone_off_that_the_clips_do_not_bring_back() -> void:
+	var march := _player.get_animation("MARCH")
+	var driven := {}
+	for track in march.get_track_count():
+		driven["%d:%s" % [march.track_get_type(track), march.track_get_path(track).get_concatenated_subnames()]] = true
+	for turn: int in [60000000, -120000000]:
+		for phase: float in [0.2, 0.5, 0.8]:
+			_sk.reset_bone_poses()
+			Shell.set_pose(_sk, _pose(turn, phase))
+			for bone in _sk.get_bone_count():
+				var name := _sk.get_bone_name(bone)
+				var rest := _sk.get_bone_rest(bone)
+				if not driven.has("%d:%s" % [Animation.TYPE_POSITION_3D, name]):
+					assert_lt(_sk.get_bone_pose_position(bone).distance_to(rest.origin), 0.001, "%s stands where it hangs" % name)
+				if not driven.has("%d:%s" % [Animation.TYPE_ROTATION_3D, name]):
+					assert_lt(_sk.get_bone_pose_rotation(bone).angle_to(rest.basis.get_rotation_quaternion()), 0.01, "%s is not turned" % name)

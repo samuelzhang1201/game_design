@@ -287,6 +287,7 @@ func step(delta: float) -> bool:
 	if now != _rest_of or now[1] < 0:  # with no kernel behind the state nothing says when it moves
 		_rest_of = now
 		_resting.clear()
+	Map3DBattleRides.step(ctx, cam, game, pieces)  # who of the horse rides out today, before their blocks are placed
 	for code: String in pieces:
 		if _resting.has(code):
 			continue
@@ -297,6 +298,10 @@ func step(delta: float) -> bool:
 			if BattleGroupsView.tick(piece, delta):  # its figures walk to their battle points
 				_place(code, piece)
 				moved = moved or piece.battle.easing
+			if piece.battle.ride != null:
+				BattleGroupsView.ride_on(ctx, cam, piece, game.clock_speed(), _selected.has(code))
+				_box(code, piece)
+				moved = true
 			if not settling: _sync_action(code)
 			continue
 		var played := piece.clip.action

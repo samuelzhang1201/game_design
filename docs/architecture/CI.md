@@ -1,6 +1,6 @@
 # CI
 
-How CI chooses, batches and guards its tests. Read it before changing the workflow, the selector or the runner; to work on the game, `cicd_procedure.md` is enough.
+How CI chooses, batches and guards its tests. Read it before changing the workflow, the selector or the runner; to work on the game, `docs/architecture/CICD_PROCEDURE.md` is enough.
 
 ## The workflow
 
@@ -30,7 +30,7 @@ A job that fails without naming a test, such as a crash or a deadline, is listed
 | Changed | Runs |
 |---|---|
 | UI, map, ledger, war room or model code | the categories its route names, and `source-scan` |
-| Kernel, `data/`, assets, `RANDOM_EVENTS.md`, `game_story/`, anything unknown | every functional category |
+| Kernel, `data/`, assets, `game_story/`, anything unknown | every functional category |
 | A test, deleted ones included | its category, and `source-scan` |
 | Documents, the harness itself, a script or shader changed only in its comments, `tools/**/*.py` without a route | no GUT |
 

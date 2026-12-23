@@ -29,7 +29,7 @@ class SelectionTests(unittest.TestCase):
         self.assertNotEqual(self.select('.gitignore', 'data/economy/balance.csv')['files'], [])
 
     def test_runtime_prose_and_data_are_functional(self):
-        for path in ['RANDOM_EVENTS.md', 'game_story/opening.md', 'data/economy/balance.csv']:
+        for path in ['game_story/RANDOM_EVENTS.md', 'game_story/zh/RANDOM_EVENTS.md', 'game_story/opening.md', 'data/economy/balance.csv']:
             with self.subTest(path=path):
                 result = self.select(path)
                 self.assertIn('kernel-core', result['categories'])
