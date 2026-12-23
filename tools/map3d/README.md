@@ -263,8 +263,8 @@ Forward+.
 `ultra` — each a render scale, shadow/cloud/mesh settings and the step
 multipliers for lines, roads and rivers (`Map3DQuality`). A first run
 detects a tier from the GPU's name (integrated Intel/AMD, llvmpipe → low;
-base Apple M-series, GTX ≤ 10xx, MX → medium; else high); the pause menu's
-Graphics button cycles auto → low → medium → high → ultra → auto and saves
+base Apple M-series, GTX ≤ 10xx, MX → medium; else high); the settings'
+Graphics page cycles auto → low → medium → high → ultra → auto and saves
 the choice to `user://settings.cfg`.
 
 The bench (`tools/map3d/bench.gd`) gates each tier against its own row:
@@ -295,7 +295,7 @@ player drags the map; the pan oscillates, so the framing stays where the row
 put it. A run is one or the other, and its rows are labelled `[pan]` (and
 `[manors]` / `[heights]` / `[military]` for a `--layer` run) so one `--out`
 CSV can hold them all.
-**The hour** (`--hour H`). The map's sky turns in two or three minutes, so the
+**The hour** (`--hour H`). The map's sky turns with the date, so the
 bench holds it at noon; `--hour 0` prices the night, with the fires and the
 windows lit. Only `--days` lets it turn.
 **Zooming** (`--zoom`). The rows above settle on a pose before they measure, so

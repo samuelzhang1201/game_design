@@ -150,8 +150,9 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   is still lit by the sky: dark and cool, never black.
 - **Day and night are real.** The sun rises, stands high and sets, and the moon
   crosses after it. The night is a true night, blue, quiet and poor in colour,
-  and its warmth is the towns' own windows. The sky turns at its own slow pace,
-  never at the game's speed, and the night is the shorter part of it.
+  and its warmth is the towns' own windows. The sky turns once in a month of the
+  game, morning as it begins and night in its last week, slow enough never to
+  flicker. The night is the shorter part of it.
 - **Fire lights the towns at night.** Torches at the gates, along the walk and on
   the wall's outer face, fire baskets on the open towers, small fires on the open
   ground, and by the church of a walled place one great bonfire, a crib of whole logs. They keep
