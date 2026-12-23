@@ -101,6 +101,10 @@ shared by every pack and built once. The steps one by one:
    every manor cell its own slight shade. Its noise has its own random
    stream, so the rest of the look is untouched; `map3d_bake.csv`
    `field_*`, `hedge_*`, `footprint_*`, `manor_jitter_*`. It also writes `bake/fields.png` (RGB each field's own colour multiplier, A its strip direction, `FIELD_MAP_STEP` vertices a texel), read at runtime — not imported — for the terrain shader's furrows and far fade (`Map3DGroundTint`, `scenes/map3d/ground_look.tres` `furrow_*` / `field_fade*`). **The same pass now also places every settlement's houses** (spec 2026-09-20 §1; `tools/map3d/bake_houses.py`, called from `sow_patchwork` right where the land mask, each burg's population and footprint radius already live, so "never in the sea" is structural) and writes `bake/houses.csv` (world metres, no `y`, plus `rank`, `height_scale`, `stretch` and the `wall` / `roof` tint indices of the settlement's palettes; tuned by `map3d_bake.csv`'s `house_*` keys and `data/screens/map3d/map3d_houses.csv`'s type table) — see "House meshes" below for the models those rows place.
+   **The farmsteads**: `tools/map3d/bake_farmsteads.py` gives each manor that has no settlement one farm, in rows
+   of the same form (`burg_code` is `manor_<cell>`), tuned by `map3d_bake.csv`'s `farmstead_*` keys. `bake_world.py`
+   does not call it yet; run by itself it lays them on the committed bake, says how many found a place, and
+   writes the rows where `--to` asks.
 5. **Scene** — `GDAI_MCP_SERVER_PORT=3999 Godot --headless --path . -s tools/map3d/build_world.gd [-- --map ID]`
    (~2 s, no editor; every tool defaults to `data/world/maps.csv`'s `is_default` pack). Nothing visual is baked into the scene beyond the
    terrain: headless, a MultiMesh saves without its transforms, which is one
