@@ -68,6 +68,19 @@ def test_nothing_stands_on_anything_else(group, people):
         ways.add_rect(BUILDING, r["x_m"], r["z_m"], (half[0] - 0.05, half[1] - 0.05), r["yaw_deg"])
 
 
+@pytest.mark.parametrize("code", ["alerid", "birham", "bridle"])
+def test_every_street_of_a_town_whose_road_ends_there_leads_to_it_and_through_no_building(code):
+    p, _ = plan(burg(code), roads=([(0.0, 0.0), (1500.0, 30.0)],))
+    led = [s for s in p.streets if s.rank == 0]
+    for s in led:
+        led += [o for o in p.streets if o not in led and bake_streets._meet(o, s)]
+    assert len(led) == len(p.streets)
+    for r in role(p, "house", "landmark"):
+        half = taken_ground.drawn_half(r, TYPES)
+        assert all(taken_ground.rect_segment_m(r["x_m"], r["z_m"], half, r["yaw_deg"], a, b) > 0.0
+                   for s in p.streets for a, b in zip(s.points, s.points[1:])), r
+
+
 def test_the_same_settlement_twice_and_two_that_differ():
     a, b, c = (plan(burg(code), roads=CROSSROADS)[0] for code in ("one", "one", "two"))
     assert a.rows == b.rows and a.rows != c.rows
@@ -102,6 +115,29 @@ def test_streets_and_houses_keep_to_gentle_ground():
 def test_a_town_whose_point_is_in_the_river_stands_beside_it():
     p, _ = plan(burg(), rivers=[([(-1500.0, 0.0), (1500.0, 0.0)], 90.0)])
     assert len(role(p, "house")) > 0.5 * p.target
+
+
+def test_the_shelf_never_lies_under_its_river():
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
+    fall = 0.2 * bake_streets.VERTEX_M * (N - yy)   # the river falls 1 in 5 to the south, steeper than a shelf
+    height = 10.0 + fall + 0.3 * bake_streets.VERTEX_M * np.abs(xx - MID)
+    was, mid = height.copy(), int(MID)
+    origin = (0.0, 0.0)
+    river = {"points": [[mid * bake_streets.VERTEX_M, y * bake_streets.VERTEX_M, float(was[y, mid]) + 1.0, 20.0, 0.0] for y in range(0, N, 3)]}
+    line = bake_streets.river_line([river], origin)
+    assert bake_streets.ease_ground(burg(), RULES, np.ones((N, N), np.float32), height, K, 300.0, line=line) > 5.0
+    water = np.interp(yy[:, 0], line[:, 1], line[:, 2])[:, None]
+    assert (height >= np.minimum(was, water + RULES["street_river_over_m"]) - 1.0).all()
+    assert np.abs(height - was)[:, mid].max() < 1.0
+
+
+def test_a_village_whose_road_runs_along_the_shore_stands_beside_it_on_land():
+    yy = np.mgrid[0:N, 0:N][0].astype(np.float32)
+    land = (yy < MID).astype(np.float32)
+    height = np.where(land > 0, 12.0, 1.0).astype(np.float32)
+    p, _ = plan(burg(group="village", people=1200, port=1, features=""), height=height, land=land, roads=CROSSROADS)
+    assert len(role(p, "house")) >= 7
+    assert all(p.height_at(r["x_m"], r["z_m"]) > RULES["sea_y_m"] for r in p.rows)
 
 
 def test_the_shelf_is_gentle_and_leaves_the_shore():

@@ -45,7 +45,8 @@ def valley(height, wet, pts, bed, widths_v, rules, wobble=None):
     steepen until they meet the hill. Where they meet, the two are blended over at
     most valley_blend_m of height, so no edge shows. Each vertex takes the sample
     of the course whose floor is lowest there, and past valley_reach_m the land is
-    its own again. `wobble` (about 1, the height's shape) stretches the distance, so
+    its own again. No floor beside the water lies lower than bank_over_sea_m over
+    the sea. `wobble` (about 1, the height's shape) stretches the distance, so
     no valley is an even trough. `wet` takes the band beside the water (0..1)."""
     if not len(pts):
         return
@@ -73,6 +74,8 @@ def valley(height, wet, pts, bed, widths_v, rules, wobble=None):
         t = np.clip((far - near_m) / (full_m - near_m), 0.0, 1.0)
         t = t * t * (3.0 - 2.0 * t)
         floor = np.where(inside, np.where(inside, floor, 0.0) * (1.0 - t) + soft * t, np.inf)
+    # its banks stay dry where the bed lies under the sea's level
+    floor = np.where(far > 0.0, np.maximum(floor, rules["sea_y_m"] + rules["bank_over_sea_m"]), floor)
     _lay_valley(part, wet[y0:y1, x0:x1], far, floor, shape)
 
 
@@ -90,6 +93,50 @@ def mean_round(a, r):
 def _floor(d, spread, lip, slope, rise):
     """Metres over the bed, d metres out from the water."""
     return lip * min(d / VERTEX_M, 1.0) + slope * d + rise * (d / spread) ** 2
+
+
+def graded(courses, rules, height):
+    """The beds of `courses` [(pts, bed, widths_v)] cut down to what `height` and all the
+    valleys together leave of them, in place. A valley's wide floor undercuts its own course further up, where
+    that falls faster than the floor, and any other course beside it that runs higher: such a
+    river cuts back into its hill too, or its water would hang in the air. A bed still falls
+    wherever it did."""
+    if not courses:
+        return
+    shape = (float(rules["river_depth_m"]), float(rules["valley_floor_slope"]), float(rules["valley_rise_m"]))
+    ends = np.cumsum([len(c[0]) for c in courses])[:-1]
+    pts = np.concatenate([c[0] for c in courses]).astype(np.float64) * VERTEX_M
+    bed = np.concatenate([c[1] for c in courses]).astype(np.float64)
+    half = np.concatenate([c[2] for c in courses]).astype(np.float64) * 0.5 * VERTEX_M
+    spread = np.concatenate([valley_spreads(c[1], rules) for c in courses])
+    falls = np.concatenate([[False], bed[1:] <= bed[:-1]])
+    falls[ends] = False
+    at = np.clip(np.round(pts / VERTEX_M).astype(np.int64), 0, [height.shape[1] - 1, height.shape[0] - 1])
+    bed = np.minimum(bed, height[at[:, 1], at[:, 0]])
+    _graded(bed, pts[:, 0], pts[:, 1], half, spread, falls, shape,
+            1.0 - float(rules["valley_wobble"]), 0.65 * float(rules["valley_reach_m"]))
+    for (_pts, own, _w), new in zip(courses, np.split(bed, ends)):
+        own[:] = new
+
+
+@numba.njit(cache=True)
+def _graded(bed, px, py, half, spread, falls, shape, bend, reach):
+    lip, slope, rise = shape
+    n = len(bed)
+    for _ in range(12):
+        cut = 0.0
+        for i in range(n):
+            to = min(bed[i], bed[i - 1]) if falls[i] else bed[i]
+            for s in range(n):
+                if bed[s] >= to or abs(px[i] - px[s]) > reach + half[s] or abs(py[i] - py[s]) > reach + half[s]:
+                    continue
+                d = max(math.hypot(px[i] - px[s], py[i] - py[s]) - half[s], 0.0)
+                if d <= reach:
+                    to = min(to, bed[s] + _floor(d * bend if d > VERTEX_M else d, spread[s], lip, slope, rise))
+            cut = max(cut, bed[i] - to)
+            bed[i] = to
+        if cut < 0.05:
+            break
 
 
 @numba.njit(cache=True)
