@@ -33,7 +33,7 @@ func before_each() -> void:
 	f.store_line("manor_7,0,500,0,30,cottage_a,0.9,1")
 	f.store_line("manor_7,1,530,0,300,byre,0.9,1")
 	f.store_line("manor_8,0,-500,0,90,cottage_a,0.9,1")
-	f.store_line("manor_8,1,-500,30,0,barn,0.9,1")
+	f.store_line("manor_8,1,-500,30,0,barn_b,0.9,1")
 	f.store_line("manor_8,2,-530,0,0,cottage_a,0.8,1")
 	f.store_line("manor_9,0,%f,0,0,cottage_a,0.9,1" % (_repo.bal("map3d_farm_view_m") + 1000.0))
 	f.close()
@@ -75,7 +75,7 @@ func test_a_mill_stands_alone_like_a_farm() -> void:
 func test_the_farms_in_reach_are_one_batch_a_type() -> void:
 	assert_true(_farms.refresh(Vector2.ZERO))
 	assert_eq(_farms.shown(), ["manor_7", "manor_8"] as Array[String])
-	assert_eq(_batches(), {"farm_cottage_a": 3, "farm_byre": 1, "farm_barn": 1})
+	assert_eq(_batches(), {"farm_cottage_a": 3, "farm_byre": 1, "farm_barn_b": 1})
 	_farms.refresh(Vector2(_repo.bal("map3d_farm_view_m") + 1000.0, 0.0))
 	assert_eq(_batches(), {"farm_cottage_a": 1}, "the far one, and the types it has not are empty")
 
