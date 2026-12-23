@@ -80,7 +80,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | | `restart()` | — ; drops the reign |
 | Day | `advance_day(parts := 0)` | `{status, ticked, finished, arrived, couriers, supply, raids, ended, missives_from, day_start, idled, hazards}`; with `parts` > 0, `{status: "running"}` until the day's last part (section 5) |
 | | `next_tick()` | `TickReport`, or `null` when a decision blocks the month |
-| | `resolve_battle_decision(token, choice)` | `{status: "accepted" \| "duplicate" \| "stale" \| "invalid" \| "error", ..., encounter}`; accepted adds `kind`, `battle_id`, `choice`; an `invalid` `battle_event` or `parley` answer carries its `reason` |
+| | `resolve_battle_decision(token, choice)` | `{status: "accepted" \| "duplicate" \| "stale" \| "invalid" \| "error", ..., encounter}`; accepted adds `kind`, `battle_id`, `choice`; an `invalid` `battle_event` or `parley` answer carries its `reason`; an answer to a parley's envoys adds `talk`, how it ended (`BattleEnvoysView.result` puts it in messages), because the battle it ends is no longer in `battle_view` |
 | | `apply_event_choice(choice_id)` | the event's effects (`{kind, …}` rows; a `show_manor` row names the manor the screen should open) and the choice's authored `pose` (a `talk_poses.csv` code or `""`), `{}` when no such choice waits |
 | Orders | `try_execute(req: ActionRequest)` | `{ok, error, outcome}`; `validate` first, then `execute` |
 | | `form_army_group(codes)`, `disband_army_group(id)` | selection groups; bookkeeping, not orders |
@@ -100,7 +100,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 
 | Query (args) | Returns |
 |---|---|
-| `pending_decision()` | the decision the day waits on (`{token, kind, battle_id, choices, ...}`), `{}` when none. `kind`: `encounter` (a face-off's notice, `continue`), `battle_event` (`BattleEvents`), `parley` (`BattleParley`: `step`, `called`, choices `champion:<id>`, `pass` or `refuse`) |
+| `pending_decision()` | the decision the day waits on (`{token, kind, battle_id, choices, ...}`), `{}` when none. `kind`: `encounter` (a face-off's notice, `continue`), `battle_event` (`BattleEvents`), `parley` (`BattleParley`), a `step` at a time: `envoys` (`BattleEnvoys`: `called` is the enemy's opening, `pay:<gold>`, `truce`, `leave` or `defiance`; choices `accept`, `offer:<term>`, `refuse`), then `duel` (`called` is the enemy's champion; choices `champion:<id>`, `pass` or `refuse`) |
 | `battle_view()` | `BattlePresentation.snapshot`: copied facts and delivered estimates, never battle truth |
 | `review_drafts()` | the war room's resolutions as they would be sealed now: a what-if |
 
@@ -205,7 +205,8 @@ and a face-off's notice runs it on at the resume speed.
 
 ### 3.3 Notifications between views
 
-`news_published(text)` (through `session.publish_news`), `menu_requested`,
+`news_published(said)` (through `session.publish_news`, which takes a message, never a
+worded line, and lets `Msg.ok()` pass unsaid), `menu_requested`,
 `realm_card_requested` and `battle_view_requested(regiment)` are signals on the session.
 They are UI to UI and carry no kernel state.
 
@@ -316,7 +317,7 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 | Positions | `ArmyRoute.position_of`, `ArmyRoute.metres_to_pack`, `ArmyRoute.pack_to_metres`, `ArmyRoute.metres_per_pack_px`, `ArmyRoute.order_of`, `ArmyRoute.curve_px` |
 | Counts | `ArmySystem.fit_count`, `ArmySystem.wounded_count`, `MilitaryRoster.fit(state, code)`, `MilitaryRoster.living(state, code)`, `MilitaryQuality.profile` |
 | Commander, cohorts | `UnitRoster.commander_of(state, code)`, `UnitRoster.cohort_ids_of(state, code)` |
-| Battles | `BattleSystem.battle_of(state, code)`, `BattleSystem.battle_by_id`, `BattlePresentation.snapshot`; a unit's strength as the crown knows it: `KnownStrength.of(repo, state, battle, code)` |
+| Battles | `BattleSystem.battle_of(state, code)`, `BattleSystem.battle_by_id`, `BattlePresentation.snapshot`; a unit's strength as the crown knows it: `KnownStrength.of(repo, state, battle, code)`, and of a foe in a battle that is over: `KnownStrength.of_record(repo, record, side)` |
 | Land and towns | `MapManors.province_of`, `MapManors.owner_of`, `MapManors.label_of`, `MapManors.crown`, `MapOwnership.owner_of`, `MapTerrain.is_water`, `MapTerrain.cell_center` |
 | Supply | `SupplyLines.line`, `SupplyLines.road_between_px`, `SupplySystem` |
 | Letters | `MissiveLog.find`, `Calendar.date_of_day` |

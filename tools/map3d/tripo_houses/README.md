@@ -46,3 +46,59 @@ of the world's bake). A new type's `<type>.glb.import` must carry
   black, the gutters and missed texels bled black into every mip.
 * **The footing** is traced from the walls' cross-section `SLICE_Z` above the floor, and
   takes its UVs from the wall's own foot only — the eaves' roof UVs painted it orange.
+
+## A round building from a high-detail generation: the dovecote
+
+The dovecote's source is a high-detail generation (about five million triangles, 4K PBR), filed as
+`assets/3D/model_wip/tripo_inbox/buildings/dovecote/dovecote_tripo.glb`. The last part of
+`tripo_houses.py` builds it (`ROUND` holds its numbers), in two halves with one step outside Blender
+between them, because Blender's Python has neither PIL nor scipy:
+
+```python
+T["round_load"]("dovecote")      # the source as dovecote_hd, on a free cell
+T["round_build"]("dovecote")     # the near level and the far levels' outlines, baked
+```
+
+```bash
+python3 tools/map3d/tripo_houses/grade_atlas.py dovecote
+```
+
+```python
+T["round_finish"]("dovecote")    # the lantern, the second level, posts, footings, roof and wall
+T["round_export"]("dovecote")    # dovecote.glb, the CSV's sizes, houses.json
+```
+
+It needs the decimation kit of the `blender-decimate-quality` skill (`DECIKIT`), as
+`tools/units3d/cavalry_arp/game_export.py` does. The model is worked in the source's own units, the
+building about 1 high, and comes to metres at export.
+
+* **The near level** is the source's voxel shell collapsed in halving passes. The shell closes the
+  pigeon holes, so they are cut in again: a ring of rays finds them on the source, and each is a
+  wedge-shaped box taken out of the wall.
+* **Normal, colour and roughness are baked** from the source through a cage pushed out along the
+  smooth normals. The game's material uses the colour and the normal.
+* **The lantern is opened.** The shell's posts are thick and leave only slits; what lies between
+  the lantern's floor and its ceiling is cut away, the stubs are closed level, and six thin posts
+  stand in their place, wearing a patch of the door's boards.
+* **The second level** is a collapse of the near one. **The third and the fourth** are the
+  building's outline turned round its axis, 24 and 10 sides, on a strip of the same atlas above the
+  near level's islands; the third is baked, the fourth shares its rows.
+* **The footing** is a plain round wall 18 m deep that repeats two rows of the wall from the strip.
+* **The colours** of the bake are brought to the new houses' stone, slate and timber by
+  `grade_atlas.py`, which also writes the game's two pictures (`dovecote_atlas.jpg`,
+  `dovecote_nrm.jpg`).
+* **One mesh, eight surfaces**: each level's roof and wall, named `hh_roof<n>_dovecote` and
+  `hh_wall<n>_dovecote` for `house_lods_import.gd`.
+
+**What a rebuild gives.** Run again on the same source, the build gives the same shape: every
+point of the near level outside the lantern lies where the installed model has it, and the levels
+come to 4,562 / 2,002 / 476 / 102 triangles against the installed 4,550 / 2,002 / 476 / 102 (the
+twelve are in the lantern's lids). The atlas does not come out the same: the packing of the islands
+turns on differences of a ten-millionth in the points, and those depend on where in the scene the
+model stands while it is cut. So a rebuild replaces the mesh and both pictures together.
+
+**The kit's audit** (`round_finish` returns it) passes for the second level. For the near level
+against the shell it reports two things, and both are meant: the largest deviation is 2.2 % of the
+diagonal against a limit of 2 %, because the holes are cut deeper than the shell has them, and the
+model is two parts where the shell is one, because the open lantern parts the little roof from the
+body.

@@ -42,6 +42,7 @@ func before_each() -> void:
 		e["forage"] = ""
 		e["forage_days"] = 0
 		e["desert_rem"] = 0
+		e["house"] = MapManors.crown(state)   # the king's own: his name pays
 
 
 ## Stand `c` in the first manor cell of `province`.
@@ -345,6 +346,38 @@ func _check_havoc(starter: String, follower: String) -> void:
 	assert_eq(int(state.regiments[starter]["forage_days"]), 1)
 	assert_true("forage_havoc" in _types(ev))
 	assert_almost_eq(float(state.metrics["legitimacy"]), 47.0, 0.001, "charged once, for the starter")
+
+
+## Two regiments on an enemy's land with no bread, under a law that forbids plunder.
+func _plunder(codes: Array) -> Array:
+	for c: String in codes:
+		_place(c, foreign)
+		_law(c, "plunder", "forbid")
+		_law(c, "no_havoc", "on")
+		_put(c, 0, 50, 50)
+	H.set_food(repo, foreign, 9)
+	return ArmyConduct.day_step(repo, state).filter(func(e: Dictionary) -> bool: return e["type"] == "forage_unlawful")
+
+
+func test_the_crowns_name_pays_once_a_month_however_many_plunder() -> void:
+	assert_eq(_plunder([a, b]).size(), 2, "each is reported")
+	assert_almost_eq(float(state.metrics["legitimacy"]), 47.0, 0.001)
+	state.tick += 1
+	for c: String in [a, b]:
+		state.regiments[c]["forage"] = ""
+	_plunder([a, b])
+	assert_almost_eq(float(state.metrics["legitimacy"]), 44.0, 0.001, "and again the next month")
+
+
+func test_the_crown_does_not_answer_for_a_regiment_it_cannot_order() -> void:
+	for c: String in [a, b]:
+		state.regiments[c]["house"] = "Harrow"
+		state.regiments[c]["service"] = {"from_day": state.absolute_day()}
+	state.regiments[a]["going_home"] = true
+	assert_eq(_plunder([a]).size(), 1, "it plunders all the same")
+	assert_almost_eq(float(state.metrics["legitimacy"]), 50.0, 0.001)
+	_plunder([b])
+	assert_almost_eq(float(state.metrics["legitimacy"]), 47.0, 0.001, "one that serves him is his to answer for")
 
 
 func test_havoc_follower_takes_the_same_day_starter_first() -> void:

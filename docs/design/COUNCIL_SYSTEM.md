@@ -135,13 +135,29 @@ That last one is the sharpest tool in the box. Executing a troublesome noble sol
 
 ## Factions
 
-*Not yet built* — only the data exists (`data/council/faction_escalation.csv`, the `faction_seed` / `claimant` trait flags, and the `FACTION_NEGOTIATE` / `FACTION_SPLIT` rows in `policy_actions_court_additions.csv`, which `ActionSystem` does not execute yet). PRD §6 Steps 5 and 7 schedule it.
+*Built as far as open obstruction, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132). Not built: a faction that forms by itself, `FACTION_NEGOTIATE` and `FACTION_SPLIT` as orders, and stages 4 to 6. PRD §6 Steps 5 and 7 schedule them.
 
-Factions form when the kernel detects ≥2 characters sharing a grievance axis, with `loyalty` below threshold and `ambition` above it. A `kin_of_king` or `amb_ruthless` character can seed one alone.
+A faction has a row in `data/council/factions.csv`: its leader, and the highest stage it may stand at (`stage_cap`). `data/council/faction_beats.csv` names the story branch it brings before the council at a stage, and the month before which it does not. An event founds it (`PROLOGUE_ACTS.md` §7.3). To come: factions form when the kernel detects ≥2 characters sharing a grievance axis, with `loyalty` below threshold and `ambition` above it; a `kin_of_king` or `amb_ruthless` character can seed one alone.
 
-**Faction power** = Σ over members of (`sk_intrigue` + `sk_martial` + personal levy + noble title weight) × cohesion. Cohesion falls as membership grows and ideology spread widens — which is what makes `FACTION_SPLIT` work.
+**Commitment** is how far a member will go, 0 to 100. Each month it moves 2 toward his resolve: 50, plus half of (his tie to the leader − his opinion of the king); the leader's own tie counts as 50. So whatever moves an opinion, a reward or a broken promise, works on the faction by itself, slowly. A member below 25 leaves, and one whom an event takes out of it is not drawn in again; the leader never does, and a faction whose leader dies or leaves the court is over. Once a month the faction draws in the one person of the king's family, the nobility or the council with the highest resolve, among those who sit at the council or have a tie to its leader, if it is 60 or more, his loyalty at most 45 and his ambition at least 45. He begins at 40.
+
+**Faction power** = Σ over members of (`sk_intrigue` + `sk_martial` + title weight) × commitment × cohesion, where each house among them adds one for every 400 living men of its regiments, once, at the commitment of its most committed member, plus the leverage the state gives it (`data/council/faction_leverage.csv`). Cohesion falls with each member, with each pair of rivals among them and with the spread of their ideologies, which is what makes `FACTION_SPLIT` work. The numbers are the `faction_*` rows of `data/council/balance.csv`.
+
+Once a month, after the opinions have moved, a faction goes up one stage if it has stood out the dwell time and has the next stage's power, and down one if it has less than its own. It does not go past a stage before the king has heard that stage's beat, such as the petition's demand.
+
+A faction keeps a log, each line with its reason: who joined and who left, what an answer of the king's really moved a member's commitment by, each stage, and the end. The monthly drift of commitment is not in it; what the person thinks of the king and of the leader explains it where it is shown.
 
 Escalation runs through six stages (`faction_escalation.csv`): grumbling → petition → obstruction → conspiracy → open revolt → deposition. Each has a dwell time, the fewest months a faction stands at it (`min_ticks_at_stage`: 2, 5, 7, 3 for stages 1–4) and a power threshold (`min_faction_power`: 5, 15, 25, 40, 55, 75), so nothing goes from grumbling to civil war in one month. The dwell times are set by the prologue's calendar (`PROLOGUE_ACTS.md` §7.3).
+
+A stage takes from the crown's administrative capacity (`admin_capacity`; petition −0.5, obstruction −2). The king has a letter when a faction comes to a stage he can see: which stage, the members known to him, and what comes next and from when. Grumbling is seen only with a Spymaster.
+
+**Open obstruction** is done by houses, never by chance: an order that fails has an author, a place and a remedy. While a faction stands at a stage that asks it of them (`dues_withheld_permille`, `summons`, `lays_decrees_aside` in `faction_escalation.csv`), each house with an open member in it, but the crown's own,
+
+- holds back half its dues, or more where its regard of the crown is worse than that (`ECONOMY_SYSTEM.md`);
+- lays the king's decrees aside: a courier who reaches a province it holds puts nothing in force there, the news and the laws screen say so, and the decree may be sent again once the house has come round;
+- answers a summons 40 points worse.
+
+The faction's `enforced_by` (`factions.csv`) stops the first two while it holds: for Tomas's, the crown's officers sent out in C0-24.
 
 **Telegraphing is a hard design rule.** Stage 2 (petition) is always visible and always states the demand explicitly. A player who reaches stage 5 has ignored at least three clear warnings. The exception is stage 4 (conspiracy), which is hidden *without a Spymaster* — that's the mechanical consequence of leaving the seat empty, and it needs to be spelled out in the tutorial.
 
@@ -231,7 +247,7 @@ Don't build all of this at once. Order (the authoritative build order is PRD §6
 2. **Opinion drift from ideology distance.** Ministers start visibly agreeing and disagreeing. — *built*
 3. **Council debates and `COUNCIL_DEBATE_RULE`.** — *not yet built*
 4. **Recruitment pool and `RECRUIT_COURTIER`** at year 1. — *not yet built* (the action row and its cost exist; `ActionSystem` does not execute it)
-5. **Factions through stage 3 (obstruction).** Stop here for the first playable build. — *not yet built*
+5. **Factions through stage 3 (obstruction).** Stop here for the first playable build. — *built, for Tomas's*
 6. Stages 4–6, conspiracies, assassination, succession. — *not yet built*
 
 Steps 1–3 give you a council that feels alive. Steps 5–6 give you the drama, but they're only meaningful once players have spent enough hours to have real relationships to betray.

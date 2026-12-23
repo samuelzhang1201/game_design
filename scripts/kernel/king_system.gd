@@ -27,13 +27,16 @@ static func position(state: GameState) -> Vector2i:
 	return Vector2i(int(king.get("x_m", 0)), int(king.get("y_m", 0)))
 
 
+## Whether an order of the king's reaches his unit `code` with no courier: he is by it, or at the
+## battle it fights in.
 static func can_command(repo: DataRepository, state: GameState, code: String) -> bool:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or ArmySystem.is_foe(state, code) or not state.regiments.has(code):
 		return false
 	var target := ArmyRoute.pack_to_metres(repo,
 		ArmyRoute.position_of(repo, state, reg))
-	return Vector2(position(state)).distance_to(Vector2(target)) <= int(repo.bal("king_command_radius_m"))
+	return Vector2(position(state)).distance_to(Vector2(target)) <= int(repo.bal("king_command_radius_m")) \
+		or attends_battle_of(repo, state, code)
 
 
 ## Set a route in whole metres. The final point is the destination; all prior
@@ -197,22 +200,34 @@ static func present(repo: DataRepository, state: GameState, battle_id: int) -> b
 	return not battle.is_empty() and attends(repo, state, battle)
 
 
-## Whether the king is at `battle`, a battle or an event of one: within `king_command_radius_m` of
+## Whether the king is at `battle`, a battle or an event of one: within `king_battle_reach_m` of
 ## its place or of a unit of the crown's in it, as the lines stand well off the place between them.
 static func attends(repo: DataRepository, state: GameState, battle: Dictionary) -> bool:
-	var radius := int(repo.bal("king_command_radius_m"))
+	return __within(repo, state, battle, int(repo.bal("king_battle_reach_m")))
+
+
+## Whether the king is at the battle his unit `code` fights in; false for one in none and for a foe.
+static func attends_battle_of(repo: DataRepository, state: GameState, code: String) -> bool:
+	if not state.regiments.has(code):
+		return false
+	var battle := BattleSystem.battle_of(state, code)
+	return not battle.is_empty() and attends(repo, state, battle)
+
+
+static func __within(repo: DataRepository, state: GameState, battle: Dictionary, radius: int) -> bool:
 	return Units.within(position(state), Vector2i(int(battle.get("place_x_m", 0)), int(battle.get("place_y_m", 0))), radius) \
 		or (battle.get("att", []) + battle.get("def", [])).any(func(code: String) -> bool:
 			return state.regiments.has(code) and Units.within(position(state), Units.at_m(repo, state, code), radius))
 
 
-## A battle's passive royal morale support; derived on read, never stored.
+## A battle's passive royal morale support: the king close to it, within `king_command_radius_m`.
+## Derived on read, never stored.
 static func morale_support(repo: DataRepository, state: GameState, code: String) -> int:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or ArmySystem.is_foe(state, code):
 		return 0
 	var battle := BattleSystem.battle_of(state, code)
-	if battle.is_empty() or not present(repo, state, int(battle.get("id", -1))):
+	if battle.is_empty() or not __within(repo, state, battle, int(repo.bal("king_command_radius_m"))):
 		return 0
 	return int(repo.bal("king_battle_morale_support"))
 

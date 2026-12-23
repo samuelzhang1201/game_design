@@ -80,7 +80,7 @@ class SelectionTests(unittest.TestCase):
         self.assertIn('tests/simulation/test_conduct_replay.gd', self.catalog['simulation'])
         unit = Path('tests/kernel/test_army_conduct_day.gd').read_text()
         self.assertNotIn('func test_twenty_four_months_twice_identical', unit)
-        self.assertEqual(unit.count('\nfunc test_'), 10)
+        self.assertEqual(unit.count('\nfunc test_'), 12)
 
     def test_deleted_test_still_selects_surviving_category(self):
         chosen = self.select('tests/kernel/test_army_deleted.gd')

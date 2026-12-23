@@ -106,7 +106,7 @@ func __start() -> void:
 	for row: Dictionary in __pending:
 		var crown: Map3DPiece = __pieces.get(String(row.get("crown_code", "")))
 		var enemy: Map3DPiece = __pieces.get(String(row.get("enemy_code", "")))
-		if __lined(crown) and __lined(enemy):
+		if lined(crown) and lined(enemy):
 			__shown[String(row["key"])] = true
 			__pending.erase(row)
 			__begin(row, crown, enemy)
@@ -114,7 +114,7 @@ func __start() -> void:
 
 
 ## Whether `piece` stands on the field as a battle block.
-static func __lined(piece: Map3DPiece) -> bool:
+static func lined(piece: Map3DPiece) -> bool:
 	return piece != null and piece.in_battle() and not piece.battle.groups.is_empty()
 
 
@@ -124,7 +124,7 @@ func __begin(row: Dictionary, crown: Map3DPiece, enemy: Map3DPiece) -> void:
 	if champions.has(null):
 		return  # no model to ride (Map3DFormation warned)
 	var repo := __ctx.repo
-	var fronts: Array[Vector2] = [__front(crown), __front(enemy)]
+	var fronts: Array[Vector2] = [front(__ctx, crown), front(__ctx, enemy)]
 	var u := (fronts[1] - fronts[0]).normalized()  # from the crown's line to the foe's
 	if u == Vector2.ZERO:
 		u = WarFront.facing_vector(crown.battle.facing_deg)
@@ -221,12 +221,12 @@ func __rider(champion: Map3DPiece, block: Map3DPiece) -> Dictionary:
 
 
 ## A battle block's first-rank front, at its middle, world XZ: where its figures stand.
-func __front(piece: Map3DPiece) -> Vector2:
+static func front(ctx: Map3DContext, piece: Map3DPiece) -> Vector2:
 	var points := PackedVector2Array()
 	var reaches := PackedFloat32Array()
 	for group: Map3DPiece.Group in piece.battle.groups:
 		var figure := group.figure.build
-		points.append(Map3DBattleGroups.stand_xz(__ctx, piece, group))
+		points.append(Map3DBattleGroups.stand_xz(ctx, piece, group))
 		reaches.append(figure.extent.y * figure.node.global_basis.get_scale().x)
 	return Map3DCommanderRider.front_of(points, reaches, WarFront.facing_vector(piece.battle.facing_deg))
 

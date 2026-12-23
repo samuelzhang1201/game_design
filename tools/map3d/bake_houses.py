@@ -314,7 +314,7 @@ def _hull_reach(r, rays):
     return out
 
 
-def wall_ring(rows, types, rules, centre, dry_at=None, river_at=None):
+def wall_ring(rows, types, rules, centre, dry_at=None, river_at=None, within=()):
     """The wall's line round a settlement's houses: for each of wall_bins
     bearings from `centre` the farthest wall and corner of any building, spread over wall_dilate_bins either way and smoothed (a circular
     [1, 2, 1] pass, wall_smooth_passes times), drawn wall_hull_share of the way out to
@@ -328,6 +328,7 @@ def wall_ring(rows, types, rules, centre, dry_at=None, river_at=None):
     near bank, crosses a river that runs through the town (fortify's water
     gate), and always CLOSES, never inside a
     building's own corner; the pulled-back line is eased, only inwards.
+    It runs round the spots of `within` too, (x, z, metres round it).
     Returns the ring's points, offsets in metres."""
     n = max(int(rules["wall_bins"]), 8)
     raw = np.zeros(n)
@@ -341,7 +342,7 @@ def wall_ring(rows, types, rules, centre, dry_at=None, river_at=None):
             hd, hw = taken_ground.drawn_half(r, types)
             raw = np.maximum(raw, _far_wall(r, (hd + off, hw + off), centre, rays))
     pts = [(r["x_m"], r["z_m"], _half_reach(types[r["type"]])) for r in rows if r["type"] in types]
-    for x, z, half in pts:
+    for x, z, half in pts + list(within):
         dx, dz = x - cx, z - cz
         reach = math.hypot(dx, dz) + half
         b = int(round(math.atan2(dz, dx) / (2 * math.pi) * n)) % n
@@ -534,7 +535,7 @@ def open_at_water(segs, wet, span_m, island_m):
     return ends
 
 
-def fortify(burg, rows, rules, types, land, k, vw, vh, ground=None, height=None, centre=None):
+def fortify(burg, rows, rules, types, land, k, vw, vh, ground=None, height=None, centre=None, within=()):
     """A walled settlement's wall as house rows: straight sides that
     turn at their corners (wall_sides of wall_ring), each cut into whole `wall`
     modules of about wall_len_m (`stretch` makes them fit), a `wall_gate`
@@ -550,7 +551,7 @@ def fortify(burg, rows, rules, types, land, k, vw, vh, ground=None, height=None,
     (open_at_water). Every row faces OUT
     (yaw puts the module's front, +Z, along its outward normal). `ground` is
     the taken ground in offsets from the burg's point. The ring is drawn round
-    `centre`, the landmark without it. [] for a settlement
+    `centre`, the landmark without it, and round `within` (wall_ring). [] for a settlement
     without walls or with too few houses to ring."""
     feats = str(burg.get("features", "")).split("|")
     if "walls" not in feats or len(rows) < int(rules["wall_min_houses"]):
@@ -572,7 +573,7 @@ def fortify(burg, rows, rules, types, land, k, vw, vh, ground=None, height=None,
         vx, vy = bx + x / VERTEX_M, bz + z / VERTEX_M
         return _on_land(land, None, vx, vy, vw, vh) and _dry(land, vx, vy, vw, vh, shore) and \
             (height is None or _slope(height, vx, vy, vw, vh) <= float(rules["wall_max_slope"]))
-    ring = wall_ring(rows, types, rules, centre, dry, river)
+    ring = wall_ring(rows, types, rules, centre, dry, river, within)
     seg_len = float(types["wall"]["footprint_m"]) if "wall" in types else float(rules["wall_len_m"])
     built = {BUILDING: float(rules["wall_clear_m"])}
     thick = _wall_half(types)

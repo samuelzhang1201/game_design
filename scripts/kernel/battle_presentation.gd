@@ -167,11 +167,15 @@ static func decision(repo: DataRepository, state: GameState, pending: Dictionary
 ## refusal_price).
 static func __parley_view(repo: DataRepository, state: GameState, pending: Dictionary, out: Dictionary) -> void:
 	var battle := BattleSystem.battle_by_id(state, int(out["battle_id"]))
+	if String(pending.get("step", "")) == BattleEnvoys.STEP:
+		out.merge(BattleEnvoysView.asked(repo, state, battle, pending))
+		return
 	var crown := BattleParley.crown_side(state, battle)
 	var called := String(pending.get("called", ""))
 	var foe := BattleParley.best_fighter(state, BattleParley.champions(repo, state, battle, "def" if crown == "att" else "att")) if called == "" else called
 	var margin := int(repo.bal("duel_odds_word_margin_permille"))
 	out["step"] = String(pending.get("step", "duel"))
+	out["place"] = BattleSystem.place_label(repo, state, battle)
 	out["place_pack"] = ArmyRoute.metres_to_pack(repo, Vector2i(int(battle.get("place_x_m", 0)), int(battle.get("place_y_m", 0))))
 	out["enemy"] = man_view(repo, state, called) if called != "" else {}
 	var options: Array = []
@@ -303,21 +307,35 @@ static func task_quote(repo: DataRepository, state: GameState, code: String, tas
 		"filing_gold": int(OrderCosts.gold_of(repo, action)), "courier_gold": ActionValidators.fee_for(repo, state, code),
 		"local": KingSystem.can_command(repo, state, code)}
 
-## What a side action does, a message ("" for a kind with no words).
+## What a side action does, a message ("" for a kind with no words): each figure is a per cent of
+## change from the plain 1000 permille.
 static func effect_text(kind: String, row: Dictionary) -> Variant:
 	match kind:
-		"attack": return Msg.make("battle.effect.attack", {"attack": int(row["attack_permille"]), "defence": int(row["defence_permille"]), "supply": int(row["extra_supply_permille"])})
-		"hold": return Msg.make("battle.effect.hold", {"defence": int(row["defence_permille"])})
-		"inspire": return Msg.make("battle.effect.inspire", {"morale": int(row["morale_gain"]), "king": int(row["king_morale_bonus"]), "resist_days": int(row["inspire_duration_days"]), "cooldown_days": int(row["cooldown_days"])})
+		"attack": return Msg.make("battle.effect.attack", {"attack_signed": __change_percent(row["attack_permille"]), "defence_signed": __change_percent(row["defence_permille"]),
+			"supply": int(row["extra_supply_permille"]) / 10})
+		"hold": return Msg.make("battle.effect.hold", {"defence_signed": __change_percent(row["defence_permille"]), "morale": -__change_percent(row["morale_decay_permille"])})
+		"inspire": return Msg.make("battle.effect.inspire", {"morale": int(row["morale_gain"]), "king": int(row["king_morale_bonus"]), "slower": -__change_percent(row["inspire_morale_decay_permille"]), "resist_days": int(row["inspire_duration_days"]), "cooldown_days": int(row["cooldown_days"])})
 		"retreat": return Msg.make("battle.effect.retreat")
 		"surrender": return Msg.make("battle.effect.surrender")
 	return ""
 
+
+@warning_ignore("integer_division")
+static func __change_percent(permille: int) -> int:
+	return (permille - 1000) / 10
+
+
+## What the 3D map draws of the battles the crown knows. `fields` has one row for each battle with a
+## unit of the crown's in it: its id, its place in words and on the pack, and the units in it the
+## crown sees.
 static func map_snapshot(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
-	var out := {"map_units": {}, "battle_signals": [], "duel_shows": []}
+	var out := {"map_units": {}, "battle_signals": [], "duel_shows": [], "envoy_shows": [], "fields": []}
 	if state == null or state.battles.is_empty() or realm != repo.resolve_realm("player_realm"): return out
 	var seen := Sighting.seen_foes(repo, state)
 	for battle: Dictionary in state.battles:
+		var meeting := BattleEnvoysView.meeting(repo, state, battle)
+		if not meeting.is_empty():
+			out["envoy_shows"].append(meeting)
 		# A foe the crown sees in a fought battle fights: one clip for all, so it never tells its order.
 		if int(battle.get("rounds", 0)) > 0:
 			for side: String in BattleSystem.SIDES:
@@ -330,6 +348,10 @@ static func map_snapshot(repo: DataRepository, state: GameState, realm: String) 
 				if state.regiments.has(code) and ArmySystem.realm_of(repo, code, state) == realm:
 					own.append(code)
 			if own.is_empty(): continue
+			out["fields"].append({"id": int(battle["id"]), "place": BattleSystem.place_label(repo, state, battle),
+				"at_pack": ArmyRoute.metres_to_pack(repo, Vector2i(int(battle.get("place_x_m", 0)), int(battle.get("place_y_m", 0)))),
+				"units": (battle["att"] + battle["def"]).filter(func(code: String) -> bool:
+					return not ArmySystem.is_foe(state, code) or Intel.dev_all or code in seen)})
 			var action := BattleOrders.kind(battle, side)
 			for code: String in own:
 				var clip := "GARRISON"
@@ -358,10 +380,13 @@ static func map_snapshot(repo: DataRepository, state: GameState, realm: String) 
 					out["battle_signals"].append({"key": "%d:%s:herald" % [id, side], "kind": "herald", "unit_code": herald})
 	return out
 
+## Whether the king sees unit `code` with his own eyes: he is by it, or it is his and he is at the
+## battle it fights in.
 static func local_unit(repo: DataRepository, state: GameState, code: String) -> bool:
 	var unit := Units.record_or_start(repo, state, code)
-	return not unit.is_empty() and Units.within(KingSystem.position(state),
+	return not unit.is_empty() and (Units.within(KingSystem.position(state),
 		Vector2i(int(unit.get("x_m", 0)), int(unit.get("y_m", 0))), int(repo.bal("king_command_radius_m")))
+		or KingSystem.attends_battle_of(repo, state, code))
 
 ## Copied observations travel with a report. Reading an own holder is not delivery.
 static func custody_observations(repo: DataRepository, state: GameState, realm: String, battle_id := -1) -> Array:
@@ -418,6 +443,13 @@ static func prisoner_view(repo: DataRepository, state: GameState, realm: String)
 		if not local_unit(repo, state, observing): continue
 		row.current_verified = true
 		known[row.id] = row
+	# A holder gone from the roster, a militia sent home, is never near the king again: its town tells who has them now.
+	for row: Dictionary in known.values():
+		if row.holder_code == "" or not Units.row(repo, String(row.holder_code), state).is_empty(): continue
+		var batch: Dictionary = state.prisoner_batches[row.id]
+		row.holder_code = String(batch.holder_code)
+		row.holder_label = Units.row(repo, row.holder_code, state).get("label", Msg.make("battle.prisoner.released"))
+		row.count = int(batch.commoners) + int(batch.nobles) if batch.disposition == "held" else 0
 	var batches: Array = []
 	var current := 0
 	var historical := 0

@@ -90,13 +90,15 @@ func test_the_same_message_reads_in_another_language() -> void:
 ## Key prefixes the code builds from a code (`"army.arm." + arm`): a line
 ## under one is named by its code, which the data's completeness test below
 ## checks, not by a literal.
-const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "ui.recruit.status.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
+const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "letter.battle.envoys_opening_", "letter.battle.envoys_agreed_", "letter.battle.envoys_parted_",
+	"battle.envoys.opening.", "battle.envoys.agreed.", "battle.envoys.parted.", "battle.envoys.answer.", "battle.envoys.follows.", "battle.envoys.price.",
+	"ui.recruit.status.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
 	"army.terrain.", "battle.outcome.", "battle.phase.", "supply.line.", "development.axis.", "battle.policy.", "battle.warrant_status.", "prisoner.status.", "card.king.travel.", "ui.settings.quality.", "ui.settings.daylight.",
 	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "ui.skill.", "ui.skill_short.",
 	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.", "hazard.label.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_", "battle.duel.fate.", "battle.duel.worst.", "battle.duel.odds."]
 ## The domains a key literal starts with.
-const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan)"
+const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan|faction)"
 
 
 func _table() -> Dictionary:
@@ -297,6 +299,21 @@ const CODE_PARAMS := {
 	"ui.war.deploy.supplied_from|town": "the supply town's code",
 	"ui.news.build_milestone|building": "the work's building code",
 	"ui.news.build_milestone|manor": "the manor's cell",
+	"ui.map.army.awaits_orders|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.click_next|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.click_town_to_supply|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.courier_will_ride|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.draft_struck|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.halt_pencilled|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.march_pencilled|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.refused_one|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.waypoints_left_out|regiment": "the regiment's code: the news bar words the line again",
+	"ui.map.army.will_set_out|regiment": "the regiment's code: the news bar words the line again",
+	"ui.news.built|building": "the work's building code",
+	"ui.news.built|manor": "the manor's cell",
+	"ui.news.stands_idle|building": "the idle building's code",
+	"ui.news.stands_idle|manor": "the manor's cell",
+	"ui.shell.waits|character": "the presenter's id",
 	"ui.battle.parley.duel_won|character": "the person's id, the duel's winner",
 	"ui.battle.parley.effect_morale|regiment": "the unit's code, a duel effect's `who`",
 	"ui.battle.parley.effect_opinion|character": "the person's id, a duel effect's `who`",
@@ -605,7 +622,7 @@ func test_campaign_messages_word_their_detail() -> void:
 		"Cannot restore the army's personnel: No saved realm found.")
 	assert_eq(CampaignMessages.text(repo, null, Kernel.Result.CAMPAIGN_INVALID, "a raw reason"),
 		"This reign cannot begin: a raw reason")
-	assert_eq(CampaignMessages.day_stopped(repo, null, Msg.make("campaign.invalid_organization")),
+	assert_eq(Words.text(repo, null, CampaignMessages.day_stopped(Msg.make("campaign.invalid_organization"))),
 		"The day's resolution stopped: invalid organization")
 
 

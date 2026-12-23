@@ -1,0 +1,390 @@
+extends GutTest
+## FactionSystem: a faction founded, moved, drawn to and told of, and the demand it
+## brings before the council (COUNCIL_SYSTEM.md, "Factions"; C0-20, C0-23).
+
+const SuiteData := preload("res://tests/suite_data.gd")
+
+const DUKE := "char_duke_tomas"
+const CORINA := "char_lady_corina"
+const EDGAR := "char_lord_edgar"
+const QUEEN := "char_queen"
+const PARTY := "half_brother"
+
+var data: DataRepository
+var s: GameState
+
+
+func before_all() -> void:
+	data = SuiteData.repo()
+
+
+func before_each() -> void:
+	s = SuiteData.campaign(data, 7)
+	s.tick = 13
+	s.event_state["scheduled"] = []
+
+
+func __party() -> Faction:
+	return s.factions[PARTY]
+
+
+## The next month, its settlement alone.
+func __month() -> void:
+	s.tick += 1
+	FactionSystem.settle_month(data, s)
+
+
+func __letters() -> Array:
+	return s.missives.filter(func(m: Dictionary) -> bool: return m["kind"] == "faction")
+
+
+func test_each_ending_founds_the_faction_it_earned() -> void:
+	for ending: Array in [["c0_20j", "grumbling", 1], ["c0_20cn", "grumbling", 1], ["c0_20i", "grumbling", 1], ["c0_20w", "petition", 4]]:
+		for c: Dictionary in data.chapter_event_choices.filter(func(r: Dictionary) -> bool: return r["event_id"] == ending[0]):
+			var one := s.copy()
+			EventEffects.apply(String(c["effects"]), one, data)
+			var f := one.factions[PARTY]
+			assert_eq(f.stage, ending[1], ending[0])
+			assert_eq(f.members.size(), ending[2], ending[0])
+			assert_true(f.members.has(DUKE))
+			if ending[0] == "c0_20w":
+				assert_true(f.members[QUEEN].hidden, "the king does not see the Queen in it")
+
+
+func test_a_faction_is_founded_once() -> void:
+	assert_true(FactionSystem.found(data, s, PARTY, "grumbling", 60, []))
+	assert_false(FactionSystem.found(data, s, PARTY, "petition", 90, [CORINA]))
+	assert_eq(__party().stage, "grumbling")
+
+
+func test_commitment_follows_what_a_member_thinks_of_the_king() -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 50, [CORINA])
+	s.characters[CORINA].opinion = -60
+	__month()
+	assert_eq(__party().members[CORINA].commitment, 52)
+	s.characters[CORINA].opinion = 100
+	__month()
+	assert_eq(__party().members[CORINA].commitment, 50)
+	for i in 20:
+		__month()
+	assert_false(__party().members.has(CORINA), "a friend of the king's leaves in the end")
+	assert_true(__party().members.has(DUKE), "the leader stays")
+
+
+## The log says what a member really gained, and says nothing where nothing moved.
+func test_an_answer_moves_commitment_within_its_bounds() -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 95, [CORINA])
+	assert_eq(FactionSystem.commit(s, PARTY, CORINA, 20, "refused"), {CORINA: 5} as Dictionary[String, int])
+	assert_eq(__party().members[CORINA].commitment, 100)
+	assert_eq(__party().history.back()["delta"], 5)
+	var lines := __party().history.size()
+	assert_eq(FactionSystem.commit(s, PARTY, CORINA, 20, "refused again"), {} as Dictionary[String, int])
+	assert_eq(__party().history.size(), lines)
+
+
+## A copy of the state is its own, and the write seal sees a faction written past it.
+func test_a_faction_is_copied_and_sealed() -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 75, [CORINA])
+	var one := s.copy()
+	assert_eq(one.fingerprints()["factions"], s.fingerprints()["factions"])
+	FactionSystem.commit(one, PARTY, CORINA, -10, "elsewhere")
+	assert_eq(__party().members[CORINA].commitment, 75)
+	assert_ne(one.fingerprints()["factions"], s.fingerprints()["factions"])
+
+
+func test_it_draws_in_who_has_a_grievance_and_no_loyalty() -> void:
+	FactionSystem.found(data, s, PARTY, "grumbling", 60, [])
+	__month()
+	assert_eq(__party().member_ids(), [DUKE, CORINA] as Array[String])
+	s.characters[EDGAR].opinion = -60
+	s.characters[EDGAR].attributes.merge({"loyalty": 45, "ambition": 45}, true)
+	__month()
+	assert_does_not_have(__party().member_ids(), EDGAR, "nobody has spoken to him")
+	RelationshipGraph.adjust(s, EDGAR, DUKE, 5.0, "a dinner", s.tick)
+	__month()
+	assert_has(__party().member_ids(), EDGAR)
+	s.characters["char_princess"].opinion = -100
+	__month()
+	assert_does_not_have(__party().member_ids(), "char_princess", "Nora is loyal enough")
+
+
+func test_a_house_brings_its_men_once() -> void:
+	FactionSystem.found(data, s, PARTY, "grumbling", 60, [CORINA])
+	var kin := s.copy()
+	FactionSystem.join(kin, PARTY, "char_adela_ashvale", 60, "with her cousin")
+	var her := (FactionSystem.weight_of(data, kin, "char_adela_ashvale") + FactionSystem.weight_of(data, kin, CORINA) + FactionSystem.weight_of(data, kin, DUKE)
+		+ FactionSystem.men_of(data, kin, "Ashvale")) * 60
+	@warning_ignore("integer_division")
+	assert_eq(FactionSystem.power_of(data, kin, PARTY), her * FactionSystem.cohesion_of(data, kin, kin.factions[PARTY]) / 1000)
+	assert_eq(FactionSystem.men_of(data, s, "Valorin"), 0, "the crown's own men are the king's")
+
+
+func test_rivals_hold_together_badly() -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 60, [CORINA, EDGAR])
+	var feud := FactionSystem.cohesion_of(data, s, __party())
+	RelationshipGraph.edge(s, CORINA, EDGAR)["sentiment"] = 20.0
+	__month()
+	assert_gt(FactionSystem.cohesion_of(data, s, __party()), feud)
+
+
+func test_the_keys_of_the_louthton_are_leverage() -> void:
+	FactionSystem.found(data, s, PARTY, "grumbling", 60, [])
+	var bare := FactionSystem.power_of(data, s, PARTY)
+	s.factions.clear()
+	s.event_state["flags"].append("c0_warden_tomas")
+	FactionSystem.found(data, s, PARTY, "grumbling", 60, [])
+	assert_eq(FactionSystem.power_of(data, s, PARTY), bare + 500)
+
+
+func test_a_stage_is_stood_out_before_the_next() -> void:
+	FactionSystem.found(data, s, PARTY, "grumbling", 90, [CORINA])
+	__month()
+	assert_eq(__party().stage, "grumbling", "month 14")
+	__month()
+	assert_eq(__party().stage, "petition", "month 15")
+	for i in 12:
+		__month()
+	assert_eq(__party().stage, "obstruction", "its cap")
+
+
+func test_a_faction_waits_until_the_king_has_heard_it() -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 90, [CORINA, EDGAR])
+	s.tick = 30
+	__party().heard.clear()
+	FactionSystem.settle_month(data, s)
+	assert_eq(__party().stage, "petition", "the demand is only now put to him")
+	__month()
+	assert_eq(__party().stage, "obstruction")
+	assert_eq(__party().heard, {"petition": 30, "obstruction": 31} as Dictionary[String, int])
+
+
+func test_a_faction_without_the_power_goes_back() -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 90, [CORINA])
+	FactionSystem.commit(s, PARTY, FactionSystem.ALL, -80, Msg.make("faction.reason.cooled"))
+	__month()
+	assert_eq(__party().stage, "grumbling")
+
+
+func test_a_faction_without_its_leader_is_over() -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 90, [CORINA])
+	EventEffects.apply("leave_court:%s:gone" % DUKE, s, data)
+	__month()
+	assert_false(FactionSystem.stands(s, PARTY))
+	assert_eq(FactionSystem.admin_capacity(data, s), 0.0)
+	assert_eq(FactionSystem.commit(s, PARTY, FactionSystem.ALL, 5, "late"), {} as Dictionary[String, int])
+
+
+func test_the_king_is_told_of_what_can_be_seen() -> void:
+	s.council.erase("spymaster")
+	FactionSystem.found(data, s, PARTY, "grumbling", 90, ["?" + QUEEN])
+	__month()
+	assert_eq(__letters().size(), 0, "nobody hears grumbling without a Spymaster")
+	__month()
+	assert_eq(__letters().size(), 1, "a petition is seen by everybody")
+	var letter := Words.text(data, s, (__letters()[0]["facts"] as Array)[1]["text"])
+	assert_string_contains(letter, "Tomas")
+	assert_false(letter.contains("Victoria"), "the hidden member is not named")
+	__month()
+	assert_eq(__letters().size(), 1, "and told once")
+	assert_eq(FactionSystem.admin_capacity(data, s), -0.5)
+
+
+func test_the_demand_is_the_law_that_can_still_be_asked_for() -> void:
+	for case: Array in [["5", "none", "c0_23"], ["3", "none", "c0_23c"], ["2", "endow", "c0_23p"]]:
+		var one := s.copy()
+		LawSystem.impose(data, one, "tax_rate", case[0])
+		LawSystem.impose(data, one, "church_policy", case[1])
+		FactionSystem.found(data, one, PARTY, "petition", 75, [CORINA, EDGAR])
+		for tick in [14, 15]:
+			one.tick = tick
+			FactionSystem.settle_month(data, one)
+			assert_eq(one.event_state["scheduled"], [], "not before month 16")
+		one.tick = 16
+		FactionSystem.settle_month(data, one)
+		assert_eq(one.event_state["scheduled"], [{"event_id": case[2], "due_tick": 16}])
+		one.event_state["scheduled"] = []
+		one.tick = 17
+		FactionSystem.settle_month(data, one)
+		assert_eq(one.event_state["scheduled"], [], "once")
+
+
+func test_the_demand_waits_behind_the_story() -> void:
+	s.event_state["scheduled"] = [{"event_id": "c0_23", "due_tick": 13}, {"event_id": "c0_22", "due_tick": 13}]
+	var events := EventSystem.new(data)
+	assert_eq(events.roll(s)["event_id"], "c0_22")
+	events.apply_choice("ranks" if __offers("ranks") else String(s.pending_event["choices"][0]["choice_id"]), s)
+	assert_eq(s.pending_event.get("event_id", ""), "c0_23", "and opens in the same council")
+
+
+func __offers(choice: String) -> bool:
+	return s.pending_event["choices"].any(func(c: Dictionary) -> bool: return c["choice_id"] == choice)
+
+
+func test_what_each_answer_to_the_petition_does() -> void:
+	var power := {}
+	for choice: String in ["grant", "meadow", "refuse"]:
+		var one := s.copy()
+		one.tick = 16
+		FactionSystem.found(data, one, PARTY, "petition", 60, [])
+		one.event_state["scheduled"] = [{"event_id": "c0_23", "due_tick": 16}]
+		var events := EventSystem.new(data)
+		events.roll(one)
+		events.apply_choice(choice, one)
+		assert_eq(one.factions[PARTY].member_ids(), [DUKE, CORINA, EDGAR] as Array[String], "they signed it")
+		assert_eq(LawSystem.decreed(data, one, "tax_rate"), "3" if choice == "grant" else "5", choice)
+		one.tick = 17
+		FactionSystem.settle_month(data, one)
+		power[choice] = FactionSystem.power_of(data, one, PARTY)
+		if choice == "meadow":
+			assert_does_not_have(one.factions[PARTY].member_ids(), EDGAR, "he has his meadow")
+	assert_lt(int(power["grant"]), int(power["meadow"]))
+	assert_lt(int(power["meadow"]), int(power["refuse"]))
+
+
+func test_a_faction_is_saved_as_it_stands() -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 75, [CORINA, "?" + QUEEN])
+	__month()
+	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	var kept := back.factions[PARTY]
+	assert_eq(kept.to_dict(), __party().to_dict())
+	assert_eq(kept.members[QUEEN].hidden, true)
+	assert_eq(kept.history, __party().history)
+	assert_eq(SaveLoad.state_hash(back), SaveLoad.state_hash(s))
+	var old := s.to_dict()
+	old.erase("factions")
+	assert_eq(GameState.from_dict(old).factions.size(), 0, "a save from before factions has none")
+
+
+## The faction at obstruction, with Corina in it openly and the Queen not.
+func __obstruct() -> void:
+	FactionSystem.found(data, s, PARTY, "obstruction", 75, [CORINA, "?" + QUEEN])
+
+
+func test_the_houses_of_open_members_obstruct() -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 75, [CORINA])
+	assert_eq(FactionSystem.obstructing(data, s), {}, "a petition keeps nothing back")
+	s.factions.clear()
+	__obstruct()
+	assert_eq(FactionSystem.obstructing(data, s).keys(), ["Ashvale"], "neither the crown's own house nor a hidden member's")
+
+
+func test_a_house_that_obstructs_holds_back_half_its_dues() -> void:
+	s.characters[CORINA].opinion = 50
+	var before: Dictionary = RealmEconomy.purses(data, s)["houses"]
+	assert_eq(before["Ashvale"]["withheld"], 0)
+	__obstruct()
+	var after: Dictionary = RealmEconomy.purses(data, s)["houses"]
+	@warning_ignore("integer_division")
+	assert_eq(after["Ashvale"]["withheld"], int(before["Ashvale"]["dues"]) / 2)
+	assert_true(after["Ashvale"]["for_party"])
+	assert_eq(after["Harrow"], before["Harrow"])
+	HouseContract.ensure(data, s)
+	HouseContract.settle_month(data, s, after)
+	assert_eq((s.houses["Ashvale"]["log"] as Array).back()["reason"]["key"], "house.reason.withheld_for_party")
+
+
+func test_a_house_that_obstructs_answers_a_summons_worse() -> void:
+	var before := int(HouseSummons.score(data, s, "Ashvale")["total"])
+	__obstruct()
+	assert_eq(int(HouseSummons.score(data, s, "Ashvale")["total"]), before - 40)
+	s.event_state["flags"].append("crown_officers")
+	assert_eq(int(HouseSummons.score(data, s, "Ashvale")["total"]), before - 40, "an officer raises no levy")
+
+
+func test_a_house_that_obstructs_lays_a_decree_aside() -> void:
+	__obstruct()
+	s.metrics["treasury"] = 50000.0
+	var hers: Array = HouseContract.provinces_of(data, s, "Ashvale")
+	assert_gt(hers.size(), 0)
+	LawSystem.decree(data, s, "tax_rate", "3")
+	var events := __ride_all()
+	for province: String in hers:
+		assert_eq(LawSystem.value(data, s, "tax_rate", province), "5", "the old tax stands in " + province)
+	assert_eq(LawSystem.value(data, s, "tax_rate", MapManors.home_province(data, s)), "3")
+	var aside := events.filter(func(e: Dictionary) -> bool: return e["type"] == "laid_aside")
+	assert_eq(aside.size(), hers.size())
+	assert_string_contains(Words.text(data, s, CourierSystem.news(data, [aside[0]])[0]), "laid it aside")
+	var untold := LawSystem.untold(data, s, "tax_rate").filter(func(u: Dictionary) -> bool: return u["laid_aside"])
+	assert_eq(untold.size(), hers.size())
+	var told := LawSystem.delivery(data, s, "tax_rate")
+	assert_eq([told["laid_aside"], told["lost"]], [hers.size(), 0], "counted as laid aside, not as lost")
+	s.event_state["flags"].append("crown_officers")
+	LawSystem.decree(data, s, "tax_rate", "3")
+	__ride_all()
+	for province: String in hers:
+		assert_eq(LawSystem.value(data, s, "tax_rate", province), "3", "read out by the crown's officers")
+
+
+func __ride_all() -> Array:
+	var events: Array = []
+	for i in int(data.bal("courier_max_days")) + 2:
+		if s.couriers.is_empty():
+			break
+		events.append_array(CourierSystem.ride_day(data, s))
+	return events
+
+
+func test_obstruction_is_told_in_the_text_the_war_has_earned() -> void:
+	EventEffects.apply("branch:c0_br_obstruction", s, data)
+	assert_eq(s.event_state["scheduled"].back()["event_id"], "c0_24")
+
+
+func test_what_each_answer_to_the_obstruction_does() -> void:
+	var power := {}
+	for choice: String in ["honours", "officers", "name_it"]:
+		var one := s.copy()
+		one.tick = 20
+		one.metrics["treasury"] = 5000.0
+		FactionSystem.found(data, one, PARTY, "obstruction", 60, [CORINA, EDGAR])
+		one.event_state["scheduled"] = [{"event_id": "c0_24", "due_tick": 20}]
+		var events := EventSystem.new(data)
+		events.roll(one)
+		events.apply_choice(choice, one)
+		assert_eq(bool(FactionSystem.obstructing(data, one)["Ashvale"]["lays_decrees_aside"]), choice != "officers", choice)
+		one.tick = 21
+		FactionSystem.settle_month(data, one)
+		power[choice] = FactionSystem.power_of(data, one, PARTY)
+	assert_lt(int(power["honours"]), int(power["name_it"]))
+	assert_lt(int(power["name_it"]), int(power["officers"]))
+
+
+## C0-27W: the Queen leaves the faction, or stands with it openly.
+func test_the_queen_chooses() -> void:
+	for case: Array in [["husband", false], ["secret", false], ["house", true]]:
+		var one := s.copy()
+		one.tick = 20
+		FactionSystem.found(data, one, PARTY, "petition", 75, [CORINA, EDGAR, "?" + QUEEN])
+		one.event_state["scheduled"] = [{"event_id": "c0_27w", "due_tick": 20}]
+		var events := EventSystem.new(data)
+		events.roll(one)
+		events.apply_choice(case[0], one)
+		var members := one.factions[PARTY].members
+		assert_eq(members.has(QUEEN), case[1], case[0])
+		one.characters[QUEEN].opinion = -100
+		one.characters[QUEEN].attributes.merge({"loyalty": 0, "ambition": 100}, true)
+		one.tick = 21
+		FactionSystem.settle_month(data, one)
+		assert_eq(members.has(QUEEN), case[1], "and is not drawn in again: " + String(case[0]))
+		if case[1]:
+			assert_false(members[QUEEN].hidden, "the king knows")
+	FactionSystem.found(data, s, PARTY, "petition", 75, [CORINA])
+	assert_false(FactionSystem.leave(data, s, PARTY, DUKE, "x"), "the leader never leaves")
+	assert_false(FactionSystem.leave(data, s, PARTY, QUEEN, "x"), "nor one who is no member")
+	FactionSystem.join(s, PARTY, QUEEN, 40, "x")
+	assert_true(FactionSystem.leave(data, s, PARTY, QUEEN, "x"))
+	assert_eq(GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict()))).factions[PARTY].left, [QUEEN] as Array[String])
+	EventEffects.apply("faction_join:%s:%s:40:asked back" % [PARTY, QUEEN], s, data)
+	assert_true(__party().members.has(QUEEN))
+	assert_eq(__party().left.size(), 0, "one asked back is off the list")
+
+
+## C0-27 opens two months after the second gap, by the money or the third rider.
+func test_the_counting_house_opens_where_it_should() -> void:
+	for case: Array in [[["coup_pending"], 9000.0, "c0_27w"], [[], 3999.0, "c0_27"], [[], 4000.0, ""]]:
+		var one := s.copy()
+		one.tick = 18
+		one.event_state["flags"].append_array(case[0])
+		one.metrics["treasury"] = case[1]
+		EventEffects.apply("branch:c0_br_counting", one, data)
+		var due: Array = one.event_state["scheduled"]
+		assert_eq(due, [] if case[2] == "" else [{"event_id": case[2], "due_tick": 20}])

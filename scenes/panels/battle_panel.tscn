@@ -75,13 +75,8 @@ theme_override_constants/separation = 10
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"CardTitle"
-text = "Battlefield command"
+text = "Battlefield decision"
 autowrap_mode = 3
-
-[node name="Battle" type="OptionButton" parent="Panel/Body" unique_id=751845273]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"CardMenu"
 
 [node name="Scroll" type="ScrollContainer" parent="Panel/Body" unique_id=1333777153]
 layout_mode = 2
@@ -104,7 +99,7 @@ stretch_mode = 5
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"CardText"
-text = "Received reports and orders appear here."
+text = "The scene of the question."
 autowrap_mode = 3
 
 [node name="Choices" type="VBoxContainer" parent="Panel/Body/Scroll/Content" unique_id=1054761716]
@@ -180,36 +175,8 @@ layout_mode = 2
 theme_type_variation = &"CardText"
 autowrap_mode = 3
 
-[node name="Orders" type="VBoxContainer" parent="Panel/Body/Scroll/Content" unique_id=1778038505]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Order" type="OptionButton" parent="Panel/Body/Scroll/Content/Orders" unique_id=74794051]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"CardMenu"
-
-[node name="OrderDetails" type="Label" parent="Panel/Body/Scroll/Content/Orders" unique_id=1994524940]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"CardText"
-autowrap_mode = 3
-
-[node name="Send" type="Button" parent="Panel/Body/Scroll/Content/Orders" unique_id=1935104088]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"CardCommand"
-text = "Issue this order"
-
 [node name="Status" type="Label" parent="Panel/Body" unique_id=2095137443]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"CardWarn"
 autowrap_mode = 3
-
-[node name="Close" type="Button" parent="Panel/Body" unique_id=206315855]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"CardCommandSmall"
-text = "Return to the map"

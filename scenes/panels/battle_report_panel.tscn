@@ -40,7 +40,7 @@ shade_top = 0.05
 shade_bottom = 0.14
 
 [node name="BattleReportPanel" type="Control" unique_id=250375755]
-editor_description = "Editor owns layout, scrolling, controls and theme. Code fills permitted information and selections."
+editor_description = "The one result window: who holds the field, what became of each side, and the full account folded under it. The editor owns the layout and the look; code fills the figures."
 visible = false
 layout_mode = 3
 anchors_preset = 15
@@ -51,59 +51,211 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_yobn1")
 
-[node name="Panel" type="PanelContainer" parent="." unique_id=197940299]
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Window" type="PanelContainer" parent="Center"]
 unique_name_in_owner = true
-layout_mode = 0
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -462.0
-offset_top = -334.0
-offset_right = 462.0
-offset_bottom = 334.0
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBox_i5kou")
 
-[node name="Body" type="VBoxContainer" parent="Panel" unique_id=1967026718]
+[node name="Body" type="VBoxContainer" parent="Center/Window"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Panel/Body" unique_id=817388379]
+[node name="Title" type="Label" parent="Center/Window/Body"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "The battle"
 size_flags_horizontal = 3
-theme_type_variation = &"CardTitle"
-text = "Battle reports"
 autowrap_mode = 3
 
-[node name="Scroll" type="ScrollContainer" parent="Panel/Body" unique_id=132156235]
+[node name="Report" type="OptionButton" parent="Center/Window/Body"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 3
+
+[node name="Verdict" type="Label" parent="Center/Window/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "We hold the field"
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="When" type="Label" parent="Center/Window/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardStatName"
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="Losses" type="GridContainer" parent="Center/Window/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 7
+columns = 3
+
+[node name="Side" type="Label" parent="Center/Window/Body/Losses"]
+layout_mode = 2
+theme_type_variation = &"CardStatName"
+size_flags_horizontal = 3
+
+[node name="OwnSide" type="Label" parent="Center/Window/Body/Losses"]
+layout_mode = 2
+theme_type_variation = &"CardStatName"
+text = "Ours"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="FoeSide" type="Label" parent="Center/Window/Body/Losses"]
+layout_mode = 2
+theme_type_variation = &"CardStatName"
+text = "The enemy, by estimate"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="Brought" type="Label" parent="Center/Window/Body/Losses"]
+layout_mode = 2
+theme_type_variation = &"CardText"
+text = "Came to the field"
+size_flags_horizontal = 3
+
+[node name="OwnBrought" type="Label" parent="Center/Window/Body/Losses"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardText"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="FoeBrought" type="Label" parent="Center/Window/Body/Losses"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardText"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="Dead" type="Label" parent="Center/Window/Body/Losses"]
+layout_mode = 2
+theme_type_variation = &"CardText"
+text = "Dead"
+size_flags_horizontal = 3
+
+[node name="OwnDead" type="Label" parent="Center/Window/Body/Losses"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardText"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="FoeDead" type="Label" parent="Center/Window/Body/Losses"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardText"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="Wounded" type="Label" parent="Center/Window/Body/Losses"]
+layout_mode = 2
+theme_type_variation = &"CardText"
+text = "Wounded"
+size_flags_horizontal = 3
+
+[node name="OwnWounded" type="Label" parent="Center/Window/Body/Losses"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardText"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="FoeWounded" type="Label" parent="Center/Window/Body/Losses"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardText"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="Captured" type="Label" parent="Center/Window/Body/Losses"]
+layout_mode = 2
+theme_type_variation = &"CardText"
+text = "Captured"
+size_flags_horizontal = 3
+
+[node name="OwnCaptured" type="Label" parent="Center/Window/Body/Losses"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardText"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="FoeCaptured" type="Label" parent="Center/Window/Body/Losses"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardText"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="Fled" type="Label" parent="Center/Window/Body/Losses"]
+layout_mode = 2
+theme_type_variation = &"CardText"
+text = "Fled"
+size_flags_horizontal = 3
+
+[node name="OwnFled" type="Label" parent="Center/Window/Body/Losses"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardText"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="FoeFled" type="Label" parent="Center/Window/Body/Losses"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardText"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Window/Body"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 250)
+layout_mode = 2
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 2
 
-[node name="Content" type="VBoxContainer" parent="Panel/Body/Scroll" unique_id=1919304916]
+[node name="Summary" type="Label" parent="Center/Window/Body/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 10
-
-[node name="Report" type="OptionButton" parent="Panel/Body/Scroll/Content" unique_id=1724254494]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="Summary" type="Label" parent="Panel/Body/Scroll/Content" unique_id=426151794]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
 theme_type_variation = &"CardText"
 text = "No detailed battle report has been delivered or witnessed locally."
+size_flags_horizontal = 3
 autowrap_mode = 3
 
-[node name="Close" type="Button" parent="Panel/Body" unique_id=559173389]
+[node name="Actions" type="HBoxContainer" parent="Center/Window/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 2
+
+[node name="Account" type="Button" parent="Center/Window/Body/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
 theme_type_variation = &"CardCommand"
+toggle_mode = true
+text = "The full account"
+
+[node name="Close" type="Button" parent="Center/Window/Body/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"Command"
 text = "Close"

@@ -162,7 +162,7 @@ func _land_near(from: Vector2) -> Vector2:
 func _news(of: Object) -> Array:
 	var out: Array = []
 	for i in get_signal_emit_count(of, "news_published"):
-		out.append(String(get_signal_parameters(of, "news_published", i)[0]))
+		out.append(Words.text(session.kernel.data, session.kernel.state, get_signal_parameters(of, "news_published", i)[0]))
 	return out
 
 
@@ -336,6 +336,7 @@ func test_one_march_sends_a_courier_to_each() -> void:
 		return
 	autofree(panel)   # made beside the menu, a child of this test
 	panel.select_supply("")   # the march alone is charged here (the default supply town is its own order)
+	var shown := v.aim.places.duplicate()
 	panel.confirm_button().pressed.emit()
 	var marches: Array = []
 	for c: Dictionary in session.kernel.state.couriers:
@@ -347,9 +348,11 @@ func test_one_march_sends_a_courier_to_each() -> void:
 	var want := [a, b]
 	want.sort()
 	assert_eq(targets, want)
-	if marches.size() == 2:
-		assert_eq(int(CourierSystem.march_order(marches[0])["dest_x_m"]), int(CourierSystem.march_order(marches[1])["dest_x_m"]), "the same point")
-		assert_eq(int(CourierSystem.march_order(marches[0])["dest_y_m"]), int(CourierSystem.march_order(marches[1])["dest_y_m"]), "the same point")
+	assert_eq(shown.size(), 2, "the map showed a place for each")
+	for c: Dictionary in marches:
+		var order := CourierSystem.march_order(c)
+		assert_eq(Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])), ArmyRoute.pack_to_metres(session.kernel.data, shown[c["target"]]),
+			"and each is sent to the one shown")
 	var one := OrderCosts.gold_of(session.kernel.data, "ARMY_MARCH") \
 		+ float(CourierSystem.fee_gold(session.kernel.data, CourierSystem.ORDINARY))
 	assert_gt(one, 0.0)

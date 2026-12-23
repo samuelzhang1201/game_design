@@ -277,6 +277,8 @@ static func receive(repo: DataRepository, state: GameState, id: String, revision
 	if _current_task(state, unit) == task and (bool(snap["cancel"]) or String(snap["kind"]) != "search"):
 		_stop_travel(state, unit)
 	var recall := bool(snap["cancel"])
+	if not recall:
+		(state.regiments[unit] as Dictionary).erase("follow_foe")
 	var status := "cancelled" if recall else "received"
 	u["status"] = status if revision == int(task["revision"]) else "pending"
 	var said := Msg.make("army.task.recall_reached", {"revision": revision}) if recall \

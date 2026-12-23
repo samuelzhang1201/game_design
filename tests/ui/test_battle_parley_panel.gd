@@ -32,13 +32,13 @@ func after_all() -> void:
 	Map3DWorldCache.clear()
 
 
-## The stand-off on, the king beside the crown's line (his command radius takes in the
+## The stand-off on, the king beside the crown's line (his reach takes in the
 ## line it deploys to), so the parley stops for the player.
 func before_each() -> void:
 	_locale = TranslationServer.get_locale()
 	old_data = session.kernel.data
 	var repo := SuiteData.with_standoff(SuiteData.open_country(SuiteData.repo()))
-	repo.balance["king_command_radius_m"] = 10000
+	repo.balance["king_battle_reach_m"] = 10000
 	repo.balance["map3d_default"] = 1.0
 	repo.balance["time_day_seconds"] = 8.0
 	session.use_data(repo)
@@ -370,8 +370,8 @@ func test_an_open_battle_window_follows_a_change_of_language() -> void:
 	await _follows(battles.encounter, func() -> void:
 		battles.encounter.open(session.kernel.data, session.kernel.state, contact))
 	battles.encounter.hide()
-	await _follows(battles.panel, func() -> void: battles.panel.show_view(view, int(battle["id"])))
-	battles.panel.hide()
+	await _follows(battles.orders, func() -> void: battles.orders.show_battle(battle))
+	battles.orders.hide()
 	battles.open_prisoners()
 	await _follows(battles.prisoner_panel, func() -> void: battles.prisoner_panel.show_view({"player_realm": "home",
 		"current_count": 60, "historical_captured": 100, "proposals": [], "batches": [{"id": "batch", "holder_label": "H",
@@ -379,7 +379,7 @@ func test_an_open_battle_window_follows_a_change_of_language() -> void:
 	battles.prisoner_panel.hide()
 	battles.open_reports()
 	await _follows(battles.report_panel, func() -> void: battles.report_panel.show_view({"detailed_reports": [
-		{"battle_id": 7, "place": Msg.make("ui.battle.the_field"), "duration_days": 3, "outcome": {}}]}))
+		{"battle_id": 7, "place": Msg.make("letter.the_field"), "duration_days": 3, "outcome": {}}]}))
 
 
 ## Opens `window` in English, switches to Chinese, and compares it with one opened in Chinese.
@@ -407,3 +407,104 @@ func _texts(window: Control) -> Array:
 		elif "text" in n:
 			out.append(str(n.get("text")))
 	return out
+
+
+## The fixture's enemy given a host of its own (`role`), so envoys ride before the champions; it opens
+## with no terms and takes (`takes`) or refuses what the king offers.
+func _with_envoys(role: String, takes: bool) -> void:
+	var repo := session.kernel.data
+	repo.balance["envoys_open_truce"] = 9999
+	repo.balance["envoys_open_defiance"] = 9999
+	repo.balance["envoys_take_truce"] = -9999 if takes else 9999
+	var host := Play.host(repo, role)
+	session.fixture(func(s: GameState) -> void:
+		for code: String in s.foes:
+			s.foes[code]["host"] = host
+		s.ai_hosts[host] = {"mode": EnemyAi.MODE_ADVANCE, "target_kind": "", "target_id": "", "think_day": 0, "plunder": 0})
+
+
+## Presses the envoys' answer `choice` and waits for the talk's result; the "Go on" button.
+func _tell_envoys(parley: BattleParleyPanel, choice: String) -> Button:
+	var answer := parley.find_child(choice.replace(":", "_"), true, false) as Button
+	assert_not_null(answer, "the king may answer " + choice)
+	var go_on: Button = parley.find_child("GoOn", true, false)
+	if answer != null:
+		answer.pressed.emit()
+		await wait_until(func() -> bool: return go_on.visible, 3.0)
+	return go_on
+
+
+func test_the_envoys_part_and_the_champions_step_follows() -> void:
+	_with_envoys(EnemyAi.ROLE_MAIN, false)
+	var root: GameRoot = await _to_parley(2)
+	var parley := _parley(root)
+	assert_null(_first_champion(parley), "the envoys come before the champions")
+	var go_on := await _tell_envoys(parley, "offer:truce")
+	assert_true(go_on.visible)
+	assert_true(session.clock.is_holding("parley_result"), "the clock waits until the answer is read")
+	assert_false((parley.find_child("ToBattle", true, false) as Button).visible)
+	go_on.pressed.emit()
+	assert_eq(session.clock.speed, 2, "the clock runs on")
+	for i: int in 4:
+		if parley.visible:
+			break
+		root._process(8.0)
+	assert_true(parley.visible, "and stops on the champions")
+	assert_not_null(_first_champion(parley))
+	assert_false(go_on.visible)
+
+
+func test_no_terms_go_to_the_champions_in_one_click() -> void:
+	_with_envoys(EnemyAi.ROLE_MAIN, false)
+	var root: GameRoot = await _to_parley(2)
+	var parley := _parley(root)
+	assert_true((parley.find_child("Customs", true, false) as Label).visible, "the customs both sides keep are shown")
+	(parley.find_child("refuse", true, false) as Button).pressed.emit()
+	await wait_until(func() -> bool: return session.clock.speed == 2, 3.0)
+	for i: int in 4:
+		if _first_champion(parley) != null:
+			break
+		root._process(8.0)
+	assert_true(parley.visible)
+	assert_not_null(_first_champion(parley), "the champions' step, with nothing between")
+
+
+func test_an_agreed_truce_is_told_though_the_battle_is_gone() -> void:
+	_with_envoys(EnemyAi.ROLE_MAIN, true)
+	var root: GameRoot = await _to_parley(1)
+	var parley := _parley(root)
+	var go_on := await _tell_envoys(parley, "offer:truce")
+	assert_eq(session.kernel.query(&"battle_view")["battles"], [], "there is no battle left to ask")
+	assert_true(parley.visible, "the result stays")
+	var call: Label = parley.find_child("Call", true, false)
+	assert_string_contains(call.text, "Agreed.")
+	TranslationServer.set_locale("zh")
+	await wait_process_frames(2)
+	assert_string_contains(call.text, "谈成了", "and follows a change of language")
+	go_on.pressed.emit()
+	assert_false(parley.visible)
+	assert_eq(session.clock.speed, 1)
+
+
+## Every line the envoys may say, in the window and in the letter, has its words in both languages.
+func test_every_answer_and_every_end_has_its_words() -> void:
+	var repo := session.kernel.data
+	var s := session.kernel.state
+	var enemy := String(s.characters.keys()[0])
+	var said: Array = []
+	for opened: String in ["pay:100", "truce", "leave", "defiance"]:
+		said.append(BattleEnvoysView.opening_words("battle.envoys.opening.", opened, enemy))
+		for ended: Array in [["", ""], ["refuse", ""], ["offer:pay:50", ""], ["offer:truce", ""], ["offer:leave", ""],
+				["accept", "paid_home"], ["accept", "paid_truce"], ["accept", "truce"], ["offer:leave", "foe_leaves"], ["accept", "crown_leaves"]]:
+			var talk := {"crown": enemy, "enemy": enemy, "opening": opened, "choice": ended[0], "agreed": ended[1], "gold": 100, "effects": []}
+			said.append(BattleEnvoysView.letter(talk, "the ford"))
+			if ended[0] != "":
+				said.append_array(BattleEnvoysView.result(repo, s, talk)["said"])
+	for end: String in BattleEnvoys.ENDS.values():
+		said.append(Msg.make(BattleSystem.ENDS[end]))
+		said.append(MissiveWriter.letter_words("battle_end_" + end, {"place": "the ford"}))
+	for locale: String in ["en", "zh"]:
+		TranslationServer.set_locale(locale)
+		for message: Dictionary in said:
+			var text := Words.text(repo, s, message)
+			assert_false(text.contains("{") or text.contains(String(message["key"])), "%s: %s: %s" % [locale, message["key"], text])

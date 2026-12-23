@@ -583,3 +583,21 @@ land's shape now and does both another way.
 | `Map3DHouses.house_radius_m`, `cluster_radius_m`, `footprint_radius_m` | `map3d_settlements.csv` `ground_m`, by kind |
 | `Map3DCameraView.pick_reach_px(code, spec, dist_m)` | `pick_reach_px(spec, dist_m)` |
 | — | `bake/streets.csv`: each settlement's streets and market |
+
+## A battle's start and end are read on the map and in one window
+
+**Date:** 2026-12-24. Issue #1111.
+
+"Review deployment" opened the WAR ROOM on the capital's sheet, and a battle's end was one letter
+among others, its totals behind a button of the military page. The deployment is now read on the 3D
+map, each battle has a mark and a slip that lead to it, and the panel with the totals is the one
+result window: it opens by itself, from a letter, or from the military page.
+
+| Was | Now |
+|---|---|
+| `ShellBattles` opened the WAR ROOM for a deployment | it calls `Map3DView.look_at_battle(id)`, and `BattleStrip` carries the way back |
+| `BattlePresentation.map_snapshot`: `map_units`, `battle_signals`, `duel_shows` | and `fields`, a row a battle: `id`, `place`, `at_pack`, `units` |
+| `ShellReports` queued spies' reports | and the end of a battle the king attended (`ShellBattles.open_result_of_the_day`) |
+| `BattleReportPanel.show_view(view)` | `show_view(view, only)`: one battle, or a menu of all; `closed(from)` tells where it stood |
+| `BattleReport.for_realm` and `MissiveWriter` each estimated the foe's fallen | `KnownStrength.of_record` and `KnownStrength.fallen` |
+| a record's `participants`: who each unit is | and `fled`, the fit men of a unit that broke, 0 for one that did not. An older save's record has none, and the window says "not reported" |
