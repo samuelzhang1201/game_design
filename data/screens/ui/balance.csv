@@ -81,6 +81,7 @@ missive_seal_s,0.5,the report dialog's shrink into its envelope (EnvelopeFlight)
 missive_fly_s,0.9,the envelope's flight to the Missive tab
 missive_fly_turns,2,whole turns the envelope spins in flight
 ui_missive_desk_painting_aspect,1.6,"the desk's %DeskPainting box (width / this = its drawn height), which follows the desk's own flexible width"
+ui_missive_desk_painting_share,0.46,"the most of the desk's height that %DeskPainting may take, on a window wide for its height"
 ui_slot_idle_alpha,0.4,"LEDGER M5: the opacity of an IDLE building's art in the manor card's slot row (its inputs went unpaid; the word idle stands under it)"
 ui_slot_work_alpha,0.35,the opacity of a work in progress's art in the manor card's slot row
 ui_fps_right_px,104,"UI: DEV MODE's FPS counter — its right edge's inset from the window's right, design px: left of the top bar's MENU button"
@@ -102,11 +103,7 @@ ui_war_table,1,"UI: 1 lays the main screens on the WAR TABLE — oak planks by d
 ui_table_shadow_dx,6,WAR TABLE: design px every object's shadow falls to the right (the light is upper left)
 ui_table_shadow_dy,10,WAR TABLE: design px every object's shadow falls down
 ui_table_shadow_alpha,0.34,WAR TABLE: the darkest of an object's shadow (three soft layers step out from it)
-ui_table_shadow_soft_px,7,WAR TABLE: design px each of the shadow's three layers grows by
-ui_paper_deckle_px,2.5,WAR TABLE: design px a paper edge wanders in and out (the deckle)
-ui_paper_deckle_step_px,11,WAR TABLE: design px between the deckle's points
 ui_sheet_margin_px,13,WAR TABLE: design px of vellum round the map on the sheet (the ink rule sits inside it)
-ui_pin_px,12,WAR TABLE: design px across the brass pin at the report's head
 ui_board_nail_px,9,WAR TABLE: design px across a tally-board nail
 ui_seal_inset_px,0,"WAR TABLE: design px from the map's top-right corner to the council seal, inside the sheet's margin"
 ui_tally_per_mark,10,WAR TABLE: points of a temper gauge one tally mark stands for (gated in fives)
@@ -140,12 +137,11 @@ war_formation_dot_r_px,6,"WAR ROOM: the formation diagram's dot radius, design p
 war_formation_label_px,11,"WAR ROOM: the formation diagram's FRONT mark size, design px"
 war_formation_label_gap_px,14,"WAR ROOM: the gap between the formation diagram's front rank and its FRONT mark, design px"
 ui_title_living,1,TITLE: 1 shows the live 3D map of the home province behind the title menu while the war table is on and the world is built (TitleRealm); 0 keeps the painted page
-ui_title_seed,44,"TITLE: the seed of the preview reign the title shows — the one Start begins (Game.start_campaign's default), so the picture is the reign the player takes"
-ui_title_distance_m,5000,"TITLE: the camera's distance from the home province's middle while the title stands, world metres (the opening view is ~24 km; nearer shows fields, towns and woods)"
+ui_title_seed,44,"TITLE: the seed of the reign Take the Throne begins; the title shows it beforehand"
+ui_title_distance_m,5000,"TITLE: the camera's distance from the home province's middle while the title stands, world metres (about the opening view's, map3d_zoom_start_scale; near enough to show fields, towns and woods)"
 ui_title_yaw_deg,185,"TITLE: the camera's bearing when the title opens, degrees (0 north up)"
 ui_title_drift_deg_per_s,0.8,TITLE: degrees a second the camera drifts round the home province while the title stands
-ui_title_day_share,0.62,"TITLE: the share of the day the title opens on (0.25 noon in the south, past 0.5 the north's dusk): a low warm sun"
-ui_title_day_per_s,0.004,"TITLE: how fast the title's sun turns, day shares a second (a slow sweep, not the game's clock)"
+ui_title_hour,17.6,"TITLE: the hour the map shows as the title opens (Map3DDaylight): a low warm sun, evening coming on. The reign goes on from the hour the title left"
 ui_title_sweep_s,1.8,TITLE: seconds the camera sweeps from the title's height down to the game's opening view when the reign begins
 ui_title_reveal_frames,3,"TITLE: the frames the black is shown before the living map is made behind it (it waits too for the boot's threaded loads, BootLoads.title_ready), so the window answers at once"
 ui_title_failsafe_s,8,"TITLE: seconds after launch the title enters over the bare table if the living map is not open yet (it then fades the table off the map when it opens); the entrance itself is data/title_entrance.csv"

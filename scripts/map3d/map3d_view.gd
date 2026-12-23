@@ -63,6 +63,8 @@ var _supply := Map3DSupplyLines.new()
 var _input := Map3DInput.new()
 ## How the map shows itself: the regiments, symbols or figures, the theme.
 var _mode := Map3DDisplayMode.new()
+## The map's own hour (Map3DDaylight), made with the world.
+var daylight: Map3DDaylight
 ## The graphics tier worn (Map3DQualityView): the parts whose look follows it get it at bind.
 var _qual: Map3DQualityView
 ## DEV MODE: every realm's regiments, set from the pause menu (the context's once loaded).
@@ -223,6 +225,7 @@ func _load_world() -> bool:
 	_built = got
 	_meta = _built.get_meta("map3d_world")
 	_ctx = Map3DContext.new(_repo, _meta, _built)
+	daylight = Map3DDaylight.new(_repo)
 	_ctx.cam.viewport = _viewport
 	_ctx.cam.view_size = size
 	__feed.apply(_ctx)  # fed by the screen (feed)
@@ -238,6 +241,7 @@ func _load_world() -> bool:
 	_houses.bind(_ctx, _ctx.cam, _ctx.game, _qual)
 	_ctx.cam.camera_moved.connect(_sync_unit_mode)
 	_units.bind(_ctx, _ctx.cam, _ctx.game, _qual)
+	if _houses.fires != null: _houses.fires.share_with(_units.fires)  # the armies' torches and campfires
 	_king.bind(_ctx, _ctx.cam, _ctx.game)
 	apply_snapshot(_snapshot)
 	apply_battle_snapshot(_battle_snapshot)
@@ -375,7 +379,8 @@ func _process(delta: float) -> void:
 		_king.step(delta)
 		if _units.step(delta): _hud.refresh()  # the routes and the glow follow walking pieces
 		if _couriers.step(delta): _hud.refresh()  # the couriers' roads and counters follow them
-		_sun.sweep(_ctx.game.day_round())  # a round a game day, the north half dusk
+		daylight.step(delta, _ctx.game.clock_speed() > 0, _sun)
+		daylight.show(_sun, _sky)
 	if live:
 		_weather.step()
 		_dust.step()  # behind the pieces, the dust they raise
@@ -450,7 +455,7 @@ func look_at_home(at_distance: float) -> void: if _loaded: _rig.place(_ctx.home(
 func layer_names() -> PackedStringArray:
 	var out := PackedStringArray()
 	if _loaded:
-		out.append_array(["Markers", "Houses", "Trees", "Sward", "Lines", "Clouds", "Precip", "Dust"])
+		out.append_array(["Markers", "Units", "Houses", "Walls", "Fires", "Trees", "Sward", "Lines", "Clouds", "Precip", "Dust"])
 		out.append_array(["Rivers"] if _rivers.mesh != null else [])
 		out.append_array(["Sea"] if _sea.has_water() else [])
 	out.append_array(["Shadows", "Hud"] if _loaded else [])

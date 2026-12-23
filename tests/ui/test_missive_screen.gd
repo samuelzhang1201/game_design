@@ -368,6 +368,29 @@ func test_the_desk_paintings_height_follows_its_width_at_the_aspect_key() -> voi
 			[painting.size.y, painting.size.x, aspect])
 
 
+## On an ultrawide screen the desk is wide and no higher: the painting stops at its share of the
+## desk, whole, and the letter's lines keep room under it.
+func test_the_desk_painting_leaves_the_letter_its_room_on_an_ultrawide_screen() -> void:
+	var was := get_tree().root.size
+	get_tree().root.size = Vector2i(3440, 1440)
+	session.run(&"start_campaign", [42])
+	var subj := MissiveLog.subject("point", "", -1, Vector2(500, 300))
+	var receipt: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st,
+		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", [])))
+	var r := _root()
+	await _enter(r)
+	r.tools.toggle_missives()
+	var ms := r.missive_screen()
+	ms.select(receipt)
+	await wait_process_frames(4)
+	var painting := ms.desk_painting()
+	var desk := (painting.get_parent() as Control).size.y
+	assert_lte(painting.size.y, desk * session.kernel.data.bal("ui_missive_desk_painting_share") + 1.0)
+	assert_eq(painting.stretch_mode, TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "no rider loses his head to the crop")
+	assert_gt((ms.find_child("FactsScroll", true, false) as Control).size.y, 60.0, "the letter can be read")
+	get_tree().root.size = was
+
+
 ## An audit letter is about the LEDGER's books,
 ## not a place — its button opens the LEDGER on a lens that draws the flow.
 func test_an_audit_letter_opens_the_ledger() -> void:
@@ -425,3 +448,38 @@ func test_a_letters_orders_go_through_the_session() -> void:
 	assert_true(summon.disabled, "drawn again: one summons at a time")
 	assert_ne(summon.tooltip_text, "")
 	assert_false("SUMMON" in ms.desk_text(), "an order is not one of the letter's facts")
+
+
+## An order the kernel refuses when it is given, since the letter was drawn
+## before what refuses it, says why under the orders, as a card does; the next
+## letter starts without it.
+func test_a_letters_refused_order_says_why() -> void:
+	session.run(&"start_campaign", [44])
+	var data := session.kernel.data
+	var ids: Array = []
+	for i in 2:
+		ids.append(session.fixture(func(st: GameState) -> Variant:
+			st.houses["Harrow"]["unpaid"] = 90
+			return MissiveLog.add(data, st, MissiveLog.make("rumour", "rumour", 3,
+				MissiveLog.subject("point", "", -1, Vector2(500, 300)), "Riders", [],
+				[{"action_code": "DUES_PRESS", "params": {"house": "Harrow"}, "label": Msg.make("card.order.dues_press")}]))))
+	var r := _root()
+	await _enter(r)
+	r.tools.toggle_missives()
+	var ms := r.missive_screen()
+	ms.select(int(ids[0]))
+	await wait_process_frames(1)
+	var hint := ms.find_child("LetterHint", true, false) as Label
+	assert_not_null(hint)
+	assert_false(hint.visible, "nothing refused yet")
+	var press := ms.find_child("LetterOrder_0", true, false) as Button
+	assert_false(press.disabled)
+	session.fixture(func(st: GameState) -> void: st.houses["Harrow"]["unpaid"] = 0)
+	press.pressed.emit()
+	await wait_process_frames(3)
+	assert_true(hint.visible)
+	assert_eq(hint.text, Words.say(data, null, "order.refused.nothing_owed", {"house": "Harrow"}))
+	assert_true((ms.find_child("LetterOrder_0", true, false) as Button).disabled, "and the desk is drawn again")
+	ms.select(int(ids[1]))
+	await wait_process_frames(1)
+	assert_false(hint.visible, "the refusal was the other letter's")

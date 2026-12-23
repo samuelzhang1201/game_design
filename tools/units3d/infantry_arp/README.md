@@ -140,8 +140,7 @@ variable as JSON):
 A texture-only re-author needs no new pivot solve: export to a scratch ROOT, copy its three atlas
 files and the tunic mask in, and `pivot.bake(ROOT's <ARM>.glb, the fixture's canonical-samples.json,
 assets/3D/units/<ARM>/<ARM>.glb, 4.0)` re-appends the committed pair (every buffer view but the three
-images comes out as it was); then renew the arm's `binary` in
-`tools/units3d/soldier_arp/test_pivot_mapping.py` (the export's binary chunk's length).
+images comes out as it was). `pivot_mapping.py unpack` takes the samples out of the fixture.
 
 The new clips' loop modes are the `.glb.import` settings (STANDBY / DEFEND loop). Then the pivot
 pair is regenerated (below) and appended to the GLB.
@@ -207,7 +206,7 @@ Steps after the export:
    (its `ARMS` table holds what differs: this body keeps the infantry's phases, its bounds are
    22699 / 1892 µm at k 26.4330); `pivot.bake` onto the bare export; `plan` writes
    `assets/3D/units/heavy_infantry/heavy_infantry_pivot_plan.json`, `fixture`
-   `tests/fixtures/heavy_infantry_pivot_mapping.json`; `test_pivot_mapping.py` checks both arms.
+   `tests/fixtures/heavy_infantry_pivot_mapping.json`.
 3. Scene: `make_scene.gd -- ARM` writes `scenes/models/units/<ARM>.tscn` (an inherited scene
    wearing the infantry scene's material with this arm's atlas) and its `army_models.tres` row; a
    script run drops the ext_resource UIDs, put them back and read `git diff`.

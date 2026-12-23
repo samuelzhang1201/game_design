@@ -209,7 +209,7 @@ func reword() -> void:
 ## word; bottom right the place, like a painting's label. Every look is the
 ## scene's; this fills the words and wires the rows.
 func _fill_living_title() -> void:
-	_preview = CampaignFactory.new_campaign(session.kernel.data, int(session.kernel.data.bal("ui_title_seed")))
+	_preview = session.kernel.preview_campaign(int(session.kernel.data.bal("ui_title_seed")))
 	if _preview == null:
 		_status = %Status
 		_status.text = Words.text(session.kernel.data, null, CampaignFactory.last_error)

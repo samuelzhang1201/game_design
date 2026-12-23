@@ -80,7 +80,7 @@ A convention nobody wrote down is a quirk: the next agent cannot know it, so it 
 
 1. `Godot --headless --path . -s tools/parse_all.gd`: every script compiles. What a parse does not catch: `KERNEL_INTERNALS.md` §9.
 2. `./run_tests.sh --test <file>` for the suites your change touches; CI runs the selected categories (`cicd_procedure.md`).
-3. A change to how state is held or copied: `tools/state_golden.gd -- --days 20` on your branch and on `main` must print the same hashes (`KERNEL_INTERNALS.md` §9).
+3. A change to how state is held or copied: `tools/state_golden.gd -- --days 20` on your branch and on `main` must print the same hashes (`KERNEL_INTERNALS.md` §9). A change to the kernel's rules or to what a save holds: `tools/random_reign.gd` plays reigns by random orders and finds what no test asks for; its header says how.
 4. A change to a document or a comment: `python3 tools/check_doc_links.py` and `python3 tools/check_attribution_wording.py` both exit 0.
 5. Issues, pull requests and commits follow `cicd_procedure.md`, "Issues, pull requests and commits". Never write down anyone's approval of anything without their own words.
 6. A change to what a value is (a return type, a field that becomes a message, a dictionary's shape) means checking every reader of that value: the kernel, the screens, the views, the tools and the tests. Search for each name the value is read by, not only for the function that makes it, and change the readers that would now break.

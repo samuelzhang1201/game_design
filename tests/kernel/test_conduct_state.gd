@@ -1,8 +1,7 @@
 extends GutTest
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## The saved state of foraging and desertion: three maps on GameState and a
-## `deserted` term in fit_heads.
+## The saved state of foraging and desertion: three maps on GameState.
 
 var repo: DataRepository
 var s: GameState
@@ -10,11 +9,6 @@ var s: GameState
 func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 42)
-
-func test_fit_heads_takes_the_deserted() -> void:
-	assert_eq(ArmySystem.fit_heads(1000, {"wounded": 100, "dead": 50, "deserted": 30}), 820)
-	assert_eq(ArmySystem.fit_heads(1000, {"wounded": 100, "dead": 50}), 850, "an old state: none deserted")
-	assert_eq(ArmySystem.fit_heads(1000, {"wounded": 700, "dead": 200, "deserted": 600}), 0, "never below nothing")
 
 func test_new_maps_round_trip() -> void:
 	var prov: String = String(repo.provinces.keys()[0])

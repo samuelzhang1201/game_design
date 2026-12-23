@@ -5,7 +5,7 @@ extends RefCounted
 ## light and shade rolling down the wind over the crops (bake/fields.png's
 ## sown share) and, fainter, open level grass away from the woods — near, the
 ## crop's own waves; far out, broad gusts the Wind node's far_scale times as big
-## and as fast, so the wind still reads at the opening zoom, ~24 km out.
+## and as fast, so the wind still reads ~24 km out.
 ## `wind_time` is Map3DLayerWind.live_time(): it runs whenever the map is shown, the
 ## game paused or not, the same clock as the blades standing near the eye
 ## (Map3DLayerSward) and the woods, so the far waves and the near blades never part on
@@ -91,7 +91,7 @@ const STAGE := """	if (wind_on > 0.0) {
 		if (wd_k > 0.0) {
 			// two scales: the crop's own waves near, and far out broad gusts
 			// sweeping the country (wind_far_scale times as big and as fast:
-			// a true-speed wave does not move a pixel at the opening zoom)
+			// a true-speed wave does not move a pixel at ~24 km)
 			float wd_far = smoothstep(wind_near_m * 0.5, wind_mid_m, wd_d);
 			float wd_across = dot(v_vertex.xz, vec2(-wind_dir.y, wind_dir.x));
 			float wd_pa = dot(v_vertex.xz, wind_dir);

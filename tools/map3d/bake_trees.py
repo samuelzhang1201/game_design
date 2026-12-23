@@ -16,8 +16,12 @@ not scattered), capped inside a wood (`wood_cap`) and opened by glades, with
 a few lone clumps on open land. Each clump's species is picked from the
 ground under it (`pick_species`: biome shares, height, a slow noise per
 species so a mixed wood holds patches of each). Never in water, on a sown field, a road, a river's bank, a
-settlement, a cliff or above the snow line — the same structural "never"
-bake_houses.py keeps for houses. Seeded: a re-run plants the same wood.
+settlement, a cliff or above the snow line; the roads, rivers and buildings are
+asked of the taken ground (taken_ground.py), at the clump's own spot.
+
+A re-run plants the same wood. The candidates' spacing comes from one seeded
+stream that reads nothing of the ground; everything else a clump draws (`own`)
+comes from its own place, so a clump lost here changes no clump elsewhere.
 
   python3 tools/map3d/bake_trees.py [--map ID]
 """
@@ -33,6 +37,11 @@ from PIL import Image
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from packs import default_pack, map3d_dir  # noqa: E402
+import data_index  # noqa: E402
+import taken_ground  # noqa: E402
+from bake_world import hash01, house_types  # noqa: E402
+from taken_ground import BUILDING, RIVER, ROAD  # noqa: E402
+import bake_inputs  # noqa: E402
 SEED = 20260930
 HABITS = {"wood": 0, "lone": 1, "hedge": 2, "bank": 3, "hedgerow": 4}
 EDGE_ZERO, EDGE_PER_M = 128.0, 2.0   # bake_world EDGE_MAP_ZERO / _PER_M (field_edges.png, hedge_lines.png)
@@ -74,20 +83,27 @@ def load_species(path=None):
     return out
 
 
+def lattice01(seed, ix, iz):
+    """A fixed pseudo-random number in [0, 1) for each cell (ix, iz)."""
+    a = (np.asarray(iz, np.int64) << 32) ^ (np.asarray(ix, np.int64) & 0xFFFFFFFF)
+    return hash01(a.astype(np.uint64), seed)
+
+
+def own(seed, x, z):
+    """A fixed pseudo-random number in [0, 1) for each place (x, z), to half a
+    metre: what stands there draws it, whatever stands elsewhere."""
+    return lattice01(seed, np.round(np.asarray(x, np.float64) * 2.0), np.round(np.asarray(z, np.float64) * 2.0))
+
+
 def noise_at(seed, x, z, wave):
     """Smooth value noise in 0..1 at points (x, z) in metres, one lattice cell
     per `wave` metres — value_noise's sampled at the points alone."""
     fx, fz = np.asarray(x, np.float64) / wave, np.asarray(z, np.float64) / wave
     x0, z0 = np.floor(fx).astype(np.int64), np.floor(fz).astype(np.int64)
-    gx0, gz0 = int(x0.min()) if len(fx) else 0, int(z0.min()) if len(fz) else 0
-    gw = int(x0.max() - gx0) + 2 if len(fx) else 2
-    gh = int(z0.max() - gz0) + 2 if len(fz) else 2
-    g = np.random.default_rng(seed).random((gh, gw))
     tx, tz = fx - x0, fz - z0
     tx, tz = tx * tx * (3 - 2 * tx), tz * tz * (3 - 2 * tz)
-    xi, zi = x0 - gx0, z0 - gz0
-    a, b = g[zi, xi], g[zi, xi + 1]
-    c, d = g[zi + 1, xi], g[zi + 1, xi + 1]
+    a, b = lattice01(seed, x0, z0), lattice01(seed, x0 + 1, z0)
+    c, d = lattice01(seed, x0, z0 + 1), lattice01(seed, x0 + 1, z0 + 1)
     top = a + (b - a) * tx
     return top + (c + (d - c) * tx - top) * tz
 
@@ -143,7 +159,6 @@ def pick_species(species, habit, shares, hshare, x, z, rules, seed):
     kinds = np.full(len(habit), -1, np.int32)
     wood = [s for s in species if s["enabled"] and s["habit"] == HABITS["wood"]]
     amp, dith = rules["species_noise"], rules["species_dither"]
-    drng = np.random.default_rng(seed + 3)
     for h in HABITS.values():
         rows = [s for s in species if s["enabled"] and s["habit"] == h] or wood
         idx = np.nonzero(habit == h)[0]
@@ -156,7 +171,7 @@ def pick_species(species, habit, shares, hshare, x, z, rules, seed):
         for j, s in enumerate(rows):
             n = noise_at(seed + 100 + s["kind"], x[idx], z[idx], rules["species_wave_m"])
             score[:, j] *= 1.0 - amp * 0.5 + amp * n
-        score *= 1.0 + dith * (drng.random(score.shape) - 0.5)
+            score[:, j] *= 1.0 + dith * (own(seed + 200 + s["kind"], x[idx], z[idx]) - 0.5)
         kinds[idx] = np.array([s["kind"] for s in rows])[np.argmax(score, axis=1)]
     return kinds
 
@@ -195,42 +210,7 @@ def value_noise(rng, w, h, wave):
     return top + (bot - top) * fy[:, None]
 
 
-def stamp_lines(mask, lines, radius_cells):
-    """Mark every cell within radius_cells of any polyline (cell units)."""
-    h, w = mask.shape
-    r = int(np.ceil(radius_cells))
-    for pts in lines:
-        pts = np.asarray(pts, dtype=np.float32)
-        for a, b in zip(pts[:-1], pts[1:]):
-            n = max(int(np.hypot(*(b - a)) / 0.5) + 1, 2)
-            for t in np.linspace(0, 1, n):
-                x, y = a + (b - a) * t
-                xi, yi = int(round(x)), int(round(y))
-                mask[max(yi - r, 0):min(yi + r + 1, h), max(xi - r, 0):min(xi + r + 1, w)] = True
-
-
-def stamp_course(mask, pts, radii):
-    """Mark every cell within each sample's own radius (cell units) of a
-    river's course: a river is narrow at its source and broad at its mouth,
-    and one radius for the whole course (its widest) would clear its whole
-    valley of trees."""
-    h, w = mask.shape
-    pts = np.asarray(pts, dtype=np.float32)
-    for a, b, ra, rb in zip(pts[:-1], pts[1:], radii[:-1], radii[1:]):
-        n = max(int(np.hypot(*(b - a)) / 0.5) + 1, 2)
-        for t in np.linspace(0, 1, n):
-            x, y = a + (b - a) * t
-            r = ra + (rb - ra) * t
-            ri = int(np.ceil(r))
-            xi, yi = int(round(x)), int(round(y))
-            y0, y1, x0, x1 = max(yi - ri, 0), min(yi + ri + 1, h), max(xi - ri, 0), min(xi + ri + 1, w)
-            if y0 >= y1 or x0 >= x1:
-                continue
-            yy, xx = np.mgrid[y0:y1, x0:x1]
-            mask[y0:y1, x0:x1] |= (xx - x) ** 2 + (yy - y) ** 2 <= r * r
-
-
-def riparian(courses, ok, run, rng, rules, vm):
+def riparian(courses, ok, run, seed, rules, vm):
     """BANKSIDE trees (without them the rivers read as ribbons laid on
     the land): a row of clumps along each bank, `riparian_gap_m` out from the
     water's edge and scattered over `riparian_band_m`, offered every
@@ -254,14 +234,15 @@ def riparian(courses, ok, run, rng, rules, vm):
         dx, dz = np.gradient(px), np.gradient(pz)
         ln = np.maximum(np.hypot(dx, dz), 1e-6)
         nx, nz = -dz / ln, dx / ln
-        for side in (-1.0, 1.0):
-            off = wl * 0.5 + gap + rng.random(len(t)) * band
-            along = (rng.random(len(t)) - 0.5) * sp * 0.6
+        for n, side in enumerate((-1.0, 1.0)):
+            r_off, r_along, r_keep = (own(seed + 3 * n + i, px, pz) for i in range(3))
+            off = wl * 0.5 + gap + r_off * band
+            along = (r_along - 0.5) * sp * 0.6
             x = px + side * nx * off + dx / ln * along
             z = pz + side * nz * off + dz / ln * along
             xi = np.clip((x / vm).astype(int), 0, w - 1)
             zi = np.clip((z / vm).astype(int), 0, h - 1)
-            keep = ok[zi, xi] & (rng.random(len(t)) < rules["riparian_chance"]
+            keep = ok[zi, xi] & (r_keep < rules["riparian_chance"]
                                  * np.clip((run[zi, xi] - 0.3) / 0.3, 0, 1))
             out.append(np.stack([x[keep], z[keep]], axis=1))
     return np.concatenate(out) if out else np.zeros((0, 2))
@@ -291,7 +272,7 @@ def resample(line, spacing, phase):
     return p, d
 
 
-def hedge_line_points(sd, vm, spacing, rng):
+def hedge_line_points(sd, vm, spacing, seed):
     """The hedgerow's clumps: every
     `spacing` metres along each hedge line of bake_world's hedge_lines.png
     (`sd`: h x w x levels, signed metres per level), as (x, z, yaw) in metres
@@ -304,7 +285,7 @@ def hedge_line_points(sd, vm, spacing, rng):
     for c in range(sd.shape[2]):
         for line in find_contours(sd[..., c], 0.0):
             pts = line[:, ::-1] * vm            # (row, col) -> (x, z) metres
-            p, d = resample(pts, spacing, rng.random())
+            p, d = resample(pts, spacing, float(own(seed, *pts[0])))
             if len(p) == 0:
                 continue
             keep = np.ones(len(p), bool)
@@ -318,7 +299,7 @@ def hedge_line_points(sd, vm, spacing, rng):
     return np.concatenate(xs), np.concatenate(zs), np.concatenate(yaws)
 
 
-def lane_points(roads_m, spacing, off_m, rng):
+def lane_points(roads_m, spacing, off_m, seed):
     """Both verges of each lane (polylines in metres), `off_m` out from its
     middle, every `spacing` metres, as (x, z, yaw)."""
     xs, zs, yaws = [], [], []
@@ -326,7 +307,7 @@ def lane_points(roads_m, spacing, off_m, rng):
         line = np.asarray(line, np.float64)
         if len(line) < 2:
             continue
-        p, d = resample(line, spacing, rng.random())
+        p, d = resample(line, spacing, float(own(seed, *line[0])))
         if len(p) == 0:
             continue
         n = np.stack([-d[:, 1], d[:, 0]], axis=1)
@@ -415,68 +396,32 @@ def main(argv=None):
         sv = np.repeat(np.repeat(sm, step, axis=0), step, axis=1)[:vh, :vw]
         settled[:sv.shape[0], :sv.shape[1]] = sv
         del sm, sv
-    roads, road_off, road_keep = [], [], []
-    with open(os.path.join(ROOT, "data", "maps", MAP, "geography", "routes.csv")) as f:
-        for r in csv.DictReader(f):
-            if r["group"] in ("roads", "trails"):
-                road_off.append(rules.get("lane_hedge_off_%s_m" % r["group"][:-1], 0.0))
-                road_keep.append(rules.get("hedge_road_clear_%s_m" % r["group"][:-1], 0.0))
-                roads.append([(float(a) * m_per_px / vm, float(b) * m_per_px / vm)
-                              for a, b in (p.split() for p in r["points"].split("|") if p.strip())])
-    stamp_lines(bad, roads, rules["road_clear_m"] / vm)
-    rv = json.load(open(os.path.join(OUT, "rivers.json")))
-    courses = []
-    water = np.zeros_like(bad)   # the water itself and a hair beyond it
-    for river in rv["rivers"]:
-        pts = [((p[0] - ox) / vm, (p[1] - oz) / vm) for p in river["points"]]
-        wd = np.array([p[3] for p in river["points"]], np.float64)
-        courses.append(([(x * vm, z * vm) for x, z in pts], wd))
-        stamp_course(water, pts, (wd * 0.5 + rules["riparian_gap_m"] * 0.5) / vm)
-    river_clear = np.zeros_like(bad)   # the woods' clearance; the bankside rows ignore it
-    for (pts_m, wd) in courses:
-        stamp_course(river_clear, [(x / vm, z / vm) for x, z in pts_m], (wd * 0.5 + rules["river_clear_m"]) / vm)
+    ground = taken_ground.TakenGround()
+    rivers = json.load(open(os.path.join(OUT, "rivers.json")))["rivers"]
+    routes = taken_ground.drawn_routes(os.path.join(ROOT, "data", "maps", MAP, "geography", "routes.csv"),
+                                       (ox, oz), m_per_px, data_index.balance())
+    taken_ground.add_ways(ground, routes, rivers)
+    types = house_types()
     with open(os.path.join(OUT, "houses.csv")) as f:
-        near = rules["house_clear_m"] / vm
         for r in csv.DictReader(f):
-            x, z = (float(r["x_m"]) - ox) / vm, (float(r["z_m"]) - oz) / vm
-            xi, zi, rr = int(x), int(z), int(np.ceil(near))
-            bad[max(zi - rr, 0):zi + rr + 1, max(xi - rr, 0):xi + rr + 1] = True
-    bank_ok = ~bad & ~water   # the bankside rows' ground: everything else's "never" holds
-    # a HEDGE's own "never": the woods'
-    # ground mask would cut 40% of the hedge lines — a croft's hedge stands by the
-    # houses, a lane's on its verge, a hedge on a bank steeper than a wood
-    # would take — so a hedge clump is tested at its own spot: off the water,
-    # the cliffs and the snow, `hedge_house_clear_m` from a house, off the road
-    # itself (`hedge_road_clear_<group>_m` from its middle)
-    from scipy.spatial import cKDTree
-    with open(os.path.join(OUT, "houses.csv")) as f:
-        hxz = np.array([((float(r["x_m"]) - ox), (float(r["z_m"]) - oz)) for r in csv.DictReader(f)]).reshape(-1, 2)
-    house_tree = cKDTree(hxz) if len(hxz) else None
-    rsp, rpts, rkeep = 5.0, [], []
-    for line, keep_m in zip(roads, road_keep):
-        p, _ = resample(np.asarray(line, np.float64) * vm, rsp, 0.0) if len(line) > 1 else (np.zeros((0, 2)), None)
-        rpts.append(p)
-        rkeep.append(np.full(len(p), keep_m))
-    rpts = np.concatenate(rpts) if rpts else np.zeros((0, 2))
-    rkeep = np.concatenate(rkeep) if rkeep else np.zeros(0)
-    road_tree = cKDTree(rpts) if len(rpts) else None
-    ground_bad = (height < sea_y + rules["min_above_sea_m"]) | (slope > rules["hedge_max_slope"]) \
-        | (height > top * rules["max_height_share"]) | water
+            taken_ground.add_building(ground, r, types)
+    ground = ground.at(ox, oz)   # read in metres from the pack's own corner, as the clumps are
 
-    def hedge_bad(x, z):
+    def off(kind, x, z, gap):
+        """Whether each spot keeps `gap` metres from everything of `kind`."""
+        return ground.distances(kind, np.stack([x, z], axis=1), gap) >= gap
+    bank_ok = ~bad   # the bankside rows' ground: everything else's "never" holds
+    # a HEDGE's own "never": a croft's hedge stands by the houses, a lane's on
+    # its verge, a hedge on a bank steeper than a wood would take, so it keeps
+    # its own, shorter distances
+    ground_bad = (height < sea_y + rules["min_above_sea_m"]) | (slope > rules["hedge_max_slope"]) \
+        | (height > top * rules["max_height_share"])
+
+    def hedge_ok(x, z):
         xi_ = np.clip((x / vm).astype(int), 0, vw - 1)
         zi_ = np.clip((z / vm).astype(int), 0, vh - 1)
-        out = ground_bad[zi_, xi_].copy()
-        q = np.stack([x, z], axis=1)
-        if house_tree is not None:
-            out |= house_tree.query(q, distance_upper_bound=rules["hedge_house_clear_m"])[0] < np.inf
-        if road_tree is not None:
-            d, i = road_tree.query(q, distance_upper_bound=float(rkeep.max(initial=0.0)) + rsp)
-            hit = d < np.inf
-            out[hit] |= d[hit] < rkeep[i[hit]]
-        return out
-    bad |= river_clear
-    del water, river_clear
+        return ~ground_bad[zi_, xi_] & off(BUILDING, x, z, rules["hedge_house_clear_m"]) \
+            & off(ROAD, x, z, rules["hedge_road_clear_m"]) & off(RIVER, x, z, rules["riparian_gap_m"] * 0.5)
 
     # groves: a slow noise swings the woodedness so woods gather and open up
     grove = value_noise(rng, vw, vh, rules["grove_wave_m"] / vm) * 0.65 \
@@ -508,6 +453,8 @@ def main(argv=None):
     zi = np.clip((Z / vm).astype(int), 0, vh - 1)
     c = chance[zi, xi]
     keep = rng.random(c.shape) < c
+    for kind, key in ((ROAD, "road_clear_m"), (RIVER, "river_clear_m"), (BUILDING, "house_clear_m")):
+        keep[keep] = off(kind, X[keep], Z[keep], rules[key])
     X, Z, xi, zi = X[keep], Z[keep], xi[keep], zi[keep]
     # HEDGES where history put them: along bake_world's hedge_lines.png — round
     # the crofts, the open field's outside, the meadows — a CONTINUOUS row of
@@ -515,57 +462,54 @@ def main(argv=None):
     # broken only in gateways and short gaps (hedge_run_m below
     # hedge_gap_cut), a hedge tree standing out of it every hedge_tree_every_m;
     # the closes inside the crofts on field_edges.png; both verges of
-    # the lanes within a village's reach. Their own streams: they never move
-    # the woods above.
+    # the lanes within a village's reach.
     hedge = np.zeros(len(X), bool)
     bank = np.zeros(len(X), bool)
     row = np.zeros(len(X), bool)
     yaw_of = np.full(len(X), np.nan)
     hp = os.path.join(OUT, "hedge_lines.png")
     if rules.get("hedge_line_spacing_m", 0.0) > 0.0 and os.path.exists(hp):
-        hrng = np.random.default_rng(SEED + 31)
         hm = np.asarray(Image.open(hp).convert("RGBA"), dtype=np.float32)
         sd = (hm[..., :3] - EDGE_ZERO) / EDGE_PER_M
         rank = np.round(hm[..., 3] / 85.0).astype(np.int8)   # bake_world HEDGE_RANK_BYTE
         del hm
         runs = value_noise(np.random.default_rng(SEED + 32), vw, vh, rules["hedge_run_m"] / vm)
         sp = rules["hedge_line_spacing_m"]
-        hx, hz, hyaw = hedge_line_points(sd, vm, sp, hrng)
+        hx, hz, hyaw = hedge_line_points(sd, vm, sp, SEED + 31)
         infield_sd = sd[..., 0].copy()   # bake_world.hedge_map R: the in-field, inside positive
         del sd
         # the closes inside the crofts: short hedges along their own edges
         em = np.asarray(Image.open(os.path.join(OUT, "field_edges.png")), dtype=np.float32)
         csp = rules["hedge_spacing_m"]
         cx_, cz_ = np.meshgrid(np.arange(csp * 0.5, vw * vm, csp), np.arange(csp * 0.5, vh * vm, csp))
-        cx_ = (cx_ + hrng.uniform(-0.5, 0.5, cx_.shape) * csp).ravel()
-        cz_ = (cz_ + hrng.uniform(-0.5, 0.5, cz_.shape) * csp).ravel()
+        cx_, cz_ = ((cx_ + (own(SEED + 33, cx_, cz_) - 0.5) * csp).ravel(),
+                    (cz_ + (own(SEED + 34, cx_, cz_) - 0.5) * csp).ravel())
         dm = (bilinear(em, cx_ / vm, cz_ / vm) - EDGE_ZERO) / EDGE_PER_M
         close = (rank[np.clip((cz_ / vm).astype(int), 0, vh - 1), np.clip((cx_ / vm).astype(int), 0, vw - 1)] == 3) \
-            & (dm >= 0.0) & (dm < rules["hedge_band_m"]) & (hrng.random(cx_.shape) < rules["hedge_chance"])
+            & (dm >= 0.0) & (dm < rules["hedge_band_m"]) & (own(SEED + 35, cx_, cz_) < rules["hedge_chance"])
         hx, hz = np.concatenate([hx, cx_[close]]), np.concatenate([hz, cz_[close]])
-        hyaw = np.concatenate([hyaw, hrng.uniform(0, 2 * np.pi, int(close.sum()))])
-        n_line = len(hx)
+        hyaw = np.concatenate([hyaw, own(SEED + 36, cx_[close], cz_[close]) * 2 * np.pi])
         del em, cx_, cz_, dm, close
         # the lanes' verges within a village's reach (never in the built ground)
         lx = lz = lyaw = np.zeros(0)
         if rules.get("lane_hedge_chance", 0.0) > 0.0:
-            parts = [lane_points([[(a * vm, b * vm) for a, b in r]], sp, off, hrng)
-                     for r, off in zip(roads, road_off) if off > 0.0]
+            parts = [lane_points([line - (ox, oz)], sp, half + rules["lane_hedge_off_m"], SEED + 37)
+                     for _group, line, half in routes]
             if parts:
                 lx, lz, lyaw = (np.concatenate([q[i] for q in parts]) for i in range(3))
             lxi = np.clip((lx / vm).astype(int), 0, vw - 1)
             lzi = np.clip((lz / vm).astype(int), 0, vh - 1)
             # ...outside the in-field: a lane through the open field runs unhedged
             lane = (settled[lzi, lxi] > 0.0) & (bilinear(infield_sd, lx / vm, lz / vm) < 0.0) \
-                & (hrng.random(lx.shape) < rules["lane_hedge_chance"])
+                & (own(SEED + 38, lx, lz) < rules["lane_hedge_chance"])
             lx, lz, lyaw = lx[lane], lz[lane], lyaw[lane]
         hx, hz, hyaw = np.concatenate([hx, lx]), np.concatenate([hz, lz]), np.concatenate([hyaw, lyaw])
         hxi = np.clip((hx / vm).astype(int), 0, vw - 1)
         hzi = np.clip((hz / vm).astype(int), 0, vh - 1)
         gap = np.clip((runs[hzi, hxi] - rules["hedge_gap_cut"]) / 0.1, 0, 1)
-        take = (hrng.random(hx.shape) < gap) & ~hedge_bad(hx, hz)
+        take = (own(SEED + 39, hx, hz) < gap) & hedge_ok(hx, hz)
         # a hedge tree out of the row now and then; the rest the row itself
-        tree = hrng.random(hx.shape) < sp / max(rules["hedge_tree_every_m"], sp)
+        tree = own(SEED + 40, hx, hz) < sp / max(rules["hedge_tree_every_m"], sp)
         hx, hz, hyaw, hxi, hzi, tree = hx[take], hz[take], hyaw[take], hxi[take], hzi[take], tree[take]
         X, Z = np.concatenate([X, hx]), np.concatenate([Z, hz])
         xi, zi = np.concatenate([xi, hxi]), np.concatenate([zi, hzi])
@@ -579,7 +523,12 @@ def main(argv=None):
     # BANKSIDE rows along every river (their own stream)
     if rules.get("riparian_chance", 0.0) > 0.0:
         rrun = value_noise(np.random.default_rng(SEED + 42), vw, vh, rules["riparian_run_m"] / vm)
-        rip = riparian(courses, bank_ok, rrun, np.random.default_rng(SEED + 41), rules, vm)
+        courses = [(np.array(r["points"], np.float64)[:, :2] - (ox, oz), np.array(r["points"], np.float64)[:, 3])
+                   for r in rivers]
+        rip = riparian(courses, bank_ok, rrun, SEED + 50, rules, vm)
+        rip = rip[off(RIVER, rip[:, 0], rip[:, 1], rules["riparian_gap_m"] * 0.5)
+                  & off(ROAD, rip[:, 0], rip[:, 1], rules["road_clear_m"])
+                  & off(BUILDING, rip[:, 0], rip[:, 1], rules["house_clear_m"])]
         del rrun
         rxi = np.clip((rip[:, 0] / vm).astype(int), 0, vw - 1)
         rzi = np.clip((rip[:, 1] / vm).astype(int), 0, vh - 1)
@@ -614,13 +563,13 @@ def main(argv=None):
     dry = y >= sea_y + rules["min_above_sea_m"]
     X, Z, y, kind, xi, zi, hedge, bank = X[dry], Z[dry], y[dry], kind[dry], xi[dry], zi[dry], hedge[dry], bank[dry]
     row, yaw_of = row[dry], yaw_of[dry]
-    yaw = rng.uniform(0, 2 * np.pi, len(X))
-    # a hedgerow's row of cards turned along its line (Map3DTreeMesh: a row species' crowns lie along x)
+    yaw = own(SEED + 60, X, Z) * 2 * np.pi
+    # a hedgerow's row of cards turned along its line (Map3DTreeCards: a row species' crowns lie along x)
     yaw = np.where(np.isnan(yaw_of), yaw, yaw_of)
-    scale = rng.uniform(rules["scale_min"], rules["scale_max"], len(X))
+    scale = rules["scale_min"] + (rules["scale_max"] - rules["scale_min"]) * own(SEED + 61, X, Z)
     scale = np.where(hedge, scale * np.where(bank, rules["riparian_scale"], rules["hedge_scale"]), scale)
     # a hedge is kept to one height: its row's scale varies little
-    scale = np.where(row, rules["hedgerow_scale"] * rng.uniform(0.85, 1.15, len(X)), scale)
+    scale = np.where(row, rules["hedgerow_scale"] * (0.85 + 0.3 * own(SEED + 62, X, Z)), scale)
     rows = np.stack([X + ox, y, Z + oz, yaw, scale, kind.astype(np.float32)], axis=1).astype(np.float32)
     rows.tofile(os.path.join(OUT, "trees.bin"))
     # the woods' canopy for the ground shader (Map3DGroundTint): one texel per
@@ -666,6 +615,7 @@ def main(argv=None):
     counts = {s["name"]: int((kind == s["kind"]).sum()) for s in species if s["enabled"]}
     crowns = int(sum(by_kind[k]["crowns"] * n for k, n in zip(*np.unique(kind, return_counts=True))))
     print("bake_trees: %d clumps, %d crowns %s" % (len(rows), crowns, json.dumps(counts)))
+    bake_inputs.stamp("trees", MAP)
 
 
 if __name__ == "__main__":

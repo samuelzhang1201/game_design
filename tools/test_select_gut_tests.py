@@ -48,11 +48,19 @@ class SelectionTests(unittest.TestCase):
                          set(selector.functional_categories()))
 
     def test_expensive_files_require_explicit_opt_in_even_when_changed(self):
-        for category in ['simulation', 'gameplay']:
-            path = self.catalog[category][0]
-            self.assertEqual(self.select(path)['categories'], ['source-scan'])
-            self.assertIn(category, self.select(path, include=[category])['categories'])
+        path = self.catalog['simulation'][0]
+        self.assertEqual(self.select(path)['categories'], ['source-scan'])
+        self.assertIn('simulation', self.select(path, include=['simulation'])['categories'])
         self.assertNotIn('tests/kernel/test_determinism.gd', self.select('scripts/kernel/tick_engine.gd')['files'])
+
+    def test_a_change_to_the_rules_plays_the_campaign_scenarios(self):
+        for path in ['scripts/kernel/battle_groups.gd', 'scripts/kernel/house_levies.gd', 'data/battle/balance.csv']:
+            self.assertIn('gameplay', self.select(path)['categories'], path)
+        for path in ['scripts/ui/top_bar.gd', 'scripts/map3d/map3d_view.gd']:
+            self.assertNotIn('gameplay', self.select(path)['categories'], path)
+
+    def test_a_change_that_runs_every_category_fits_the_jobs_that_run_at_once(self):
+        self.assertLessEqual(len(self.select('scripts/kernel/tick_engine.gd')['matrix']['include']) + 1, 20)  # and tool-tests
 
     def test_campaign_scenarios_are_classified_by_content_not_kernel_folder(self):
         for name in ['army_clearance', 'raid', 'siege', 'invasion_end_to_end', 'sighting_invasion']:
@@ -105,7 +113,7 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(set(selector.changed_paths(base, tmp)), {'scripts/kernel/old.gd', 'scripts/ui/renamed.gd', 'data.csv'})
 
     def test_tool_python_runs_no_gut_unless_a_route_owns_it(self):
-        for path in ['tools/units3d/helpers/cloth_mask.py', 'tools/units3d/soldier_arp/test_pivot_mapping.py',
+        for path in ['tools/units3d/helpers/cloth_mask.py', 'tools/units3d/infantry_arp/test_tunic_mask.py',
                      'tools/imagegen/commander_portrait_pipeline.py', 'tools/data_index.py']:
             self.assertEqual(self.select(path)['categories'], [], path)
         self.assertEqual(set(self.select('tools/map3d/bake_houses.py')['categories']), {'kernel-economy', 'map3d', 'ui'})
@@ -278,7 +286,8 @@ class SelectionTests(unittest.TestCase):
             fake = Path(tmp, 'godot')
             fake.write_text("#!/usr/bin/env python3\nimport os, sys\nassert os.environ['CC_FORCE_OFFLINE'] == '1'\nif '--import' in sys.argv: sys.exit(0)\nif 'tools/parse_all.gd' in sys.argv: print('parse_all: 1 scripts compile'); sys.exit(0)\nfiles = next(arg for arg in sys.argv if arg.startswith('-gtest=')).split('=', 1)[1].split(',')\nassert files\nprint('Scripts', len(files))\nsys.exit(int(os.environ['FAKE_EXIT']))\n")
             fake.chmod(0o755)
-            for batch, code in [(1, 0), (2, 0), (3, 0), (4, 0), (4, 3)]:
+            last = json.loads(Path('tests/categories.json').read_text())['categories']['kernel-military']['ci_batches']
+            for batch, code in [*((n, 0) for n in range(1, last + 1)), (last, 3)]:
                 result = subprocess.run(['./run_tests.sh', '--category', 'kernel-military',
                                          '--batch', str(batch)], capture_output=True, text=True,
                     env={**os.environ, 'GODOT': str(fake), 'FAKE_EXIT': str(code)})
@@ -294,8 +303,34 @@ class SelectionTests(unittest.TestCase):
                 *[('true', state, 1) for state in ['failure', 'cancelled', 'skipped', '', 'timed_out']],
                 ('false', 'success', 1)]:
             result = subprocess.run(['bash', '-e', '-c', aggregate], env={**os.environ,
-                'HARNESS_RESULT': 'success', 'RUN_GUT': run_gut, 'SELECTED_RESULT': selected})
+                'HARNESS_RESULT': 'success', 'RUN_GUT': run_gut, 'SELECTED_RESULT': selected,
+                'TOOL_TESTS': 'false', 'TOOL_RESULT': 'skipped'})
             self.assertEqual(result.returncode, expected)
+        for chosen, tools, expected in [('true', 'success', 0), ('false', 'skipped', 0), ('', 'skipped', 1),
+                *[('true', state, 1) for state in ['failure', 'cancelled', 'skipped', '']], ('false', 'failure', 1)]:
+            result = subprocess.run(['bash', '-e', '-c', aggregate], env={**os.environ,
+                'HARNESS_RESULT': 'success', 'RUN_GUT': 'false', 'SELECTED_RESULT': 'skipped',
+                'TOOL_TESTS': chosen, 'TOOL_RESULT': tools})
+            self.assertEqual(result.returncode, expected, (chosen, tools))
+
+    def test_the_tools_tests_run_only_for_what_they_read(self):
+        for path in ['tools/map3d/bake_trees.py', 'data/maps/beria/geography/routes.csv', 'data/screens/map3d/map3d_trees.csv',
+                     'assets/3D/terrain/beria/bake/houses.csv', 'tools/units3d/archer_arp/march_transplant.py']:
+            self.assertTrue(selector.tool_tests_needed([path]), path)
+        self.assertFalse(selector.tool_tests_needed([]))
+        self.assertFalse(selector.tool_tests_needed(['scripts/ui/top_bar.gd', 'scripts/kernel/tick_engine.gd',
+                                                     'data/council/balance.csv', 'tools/daily_report.py', 'README.md']))
+
+    def test_every_python_test_runs_in_one_of_the_two_jobs(self):
+        workflow = Path('.github/workflows/tests.yml').read_text()
+        tracked = subprocess.check_output(['git', 'ls-files', '*test_*.py'], text=True).split()
+        for path in tracked:
+            if not Path(path).name.startswith('test_'):
+                continue
+            by_folder = re.fullmatch(r'(tools|assets)/.+/test_[^/]+\.py', path)
+            self.assertTrue(by_folder or path in workflow, f'{path} runs in no job of tests.yml')
+            if by_folder:
+                self.assertTrue(selector.tool_tests_needed([path]), f'{path}: tests/categories.json, tool_tests')
 
     def test_scheduled_run_selects_every_category_without_a_base(self):
         workflow = Path('.github/workflows/tests.yml').read_text()
@@ -310,6 +345,7 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             lines = output.read_text()
         self.assertIn('run-gut=true', lines)
+        self.assertIn('tool-tests=true', lines)
         matrix = json.loads(lines.split('matrix=', 1)[1].splitlines()[0])
         self.assertEqual({entry['category'] for entry in matrix['include']},
                          set(json.loads(Path('tests/categories.json').read_text())['categories']))

@@ -447,3 +447,55 @@ file to file: a figure's walk, a duel's figures and turns, the fallen, the couri
 | a body `{child, t, clip_s, key}` | `Map3DFall.Body` |
 | `Map3DDuelPace.hand_back(f, tune)` | `hand_back(anim, piece, key, tune)` |
 | a courier's piece, a man leaving the field | `Map3DLayerCouriers.Courier`, `Map3DRally.Leaver`, both a `Map3DCourierRide.Fading` |
+
+## Code nothing reads is gone
+
+**Date:** 2026-12-23. Issue #885.
+
+Functions, fields, a data column and a tool that no code outside their own tests reached.
+A branch that adds a reader of one brings it back with it.
+
+| Was | Now |
+|---|---|
+| `MapGeometry.ribbon`, `ArmySystem.fit_heads` | gone; a regiment's fit men are `ArmySystem.fit_count` |
+| `DataRepository.biome_weights_path` | gone; the bakes and their pictures stay, and so does the `maps.csv` column |
+| `DataRepository.settlement_path`, `maps.csv` `settlement_texture`, `tools/bake_settlements.gd`, `world_settlement_distance.png`, `map_town_halo_*` | gone: the 2D map's ground shader was their reader |
+| `Voicer.parse_player_text`, `PromptBuilder.parse_prompts`, `ResponseValidator.parse`, the `model_parse` tier (`LLM_MODEL_PARSE`) | gone; typed words are one call, `Voicer.order` |
+| `WarTable.report_style`, `slip_style`, `PaperStyle.make`, `WarScrollReveal.draw_roller` | gone; a paper's look is its `.tres` |
+| `ui_paper_deckle_px`, `ui_paper_deckle_step_px`, `ui_pin_px`, `ui_table_shadow_soft_px`; colours `paper_rule`, `paper_lift` | gone with `PaperStyle.make` |
+| the army menu's `_open_for` | `open_for` |
+
+## Everything the map's bake builds asks one map of taken ground
+
+**Date:** 2026-12-23. Issue #1016.
+
+Houses, landmarks, walls, piers and woods each had their own idea of what was in the way, and
+none knew the roads. `tools/map3d/taken_ground.py` holds the drawn roads, the rivers and the
+buildings, and all of them ask it. A branch that adds something the bake stands on the ground
+asks it too.
+
+| Was | Now |
+|---|---|
+| `bake_houses.place(…, wet=)`, `landmark_of(…, wet=)` | `place(…, ground=)`, `landmark_of(…, ground=)`: a `TakenGround` in offsets from the settlement's point |
+| `bake_houses.fortify(…, land, wet, k, vw, vh, roads, height)` | `fortify(…, land, k, vw, vh, ground, height)` |
+| `bake_houses._rects_too_close`, `_axes`, `half_extents`, `smooth_open`; `bake_world.smooth_open` | `taken_ground.rects_too_close`, `axes`, `half_extents`, `smooth_open` |
+| `bake_houses.landmark_centre`, `_seg_cross`; `bake_trees.stamp_lines`, `stamp_course` | gone |
+| the settlements inside `bake_world.sow_patchwork` | `bake_world.settle`, which `sow_patchwork` calls |
+| `map3d_trees.csv` `lane_hedge_off_road_m`, `lane_hedge_off_trail_m`; `hedge_road_clear_road_m`, `hedge_road_clear_trail_m` | `lane_hedge_off_m`; `hedge_road_clear_m`: from the road's edge, not its middle, as the other clearances now are |
+| a stale bake went unnoticed | each stage records its inputs in `bake/inputs.json`; `tools/map3d/bake_inputs.py` compares them, and CI runs it with the Python tests of `tools/map3d` |
+
+## A unit outside a battle is one large piece
+
+**Date:** 2026-12-23. Issue #927; it replaces what #817 chose.
+
+A unit outside a battle is drawn as one figure (`map3d_piece_figures` 1), three times a battle
+figure's height (`map3d_piece_size`), and so are its commander, the king and the couriers.
+`Map3DUnits.height_m` is a battle figure's height; who draws a piece multiplies it. A unit that
+marches nowhere is drawn on the open ground by its place (`Map3DUnitStands`), so
+`shown_positions()` of a standing unit is no longer its kernel place.
+
+| Was | Now |
+|---|---|
+| `Map3DUnitWalk.day_of(ctx, game, code)` | `day_of(ctx, cam, game, code, piece)` |
+| `Map3DUnitWalk.step_piece(ctx, game, …)` | `step_piece(ctx, cam, game, …)` |
+| `walk.put(code, target_xz(…))` for a new piece | `walk.settle(ctx, cam, game, code, piece)` |

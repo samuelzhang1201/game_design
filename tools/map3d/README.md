@@ -1,14 +1,13 @@
 # 3D map pipeline (Terrain3D)
 
-The 3D campaign map is built from the same Azgaar pack as the 2D map
+The campaign map is built from the pack's Azgaar export
 (`data/maps/<id>/`, `assets/maps/<id>/`) at **50 m per pack px** — `beria` is a
-128 × 46 km world, a Terrain3D vertex every 20 m, regions of 2048. The game
-shows it as the default map (`scripts/map3d/map3d_view.gd`) in the map
-panel, in place of the 2D `WorldMapView` except while a 2D-only layer is on;
-a checkout that has not built it shows the 2D map.
+128 × 46 km world, a Terrain3D vertex every 20 m, regions of 256 (the ground
+kept in memory is whole regions, so small ones keep little beyond the pack). It is the
+game's only map (`scripts/map3d/map3d_view.gd`), and its build is committed.
 
-Plugin: `addons/terrain_3d/` (Terrain3D 1.0.2, committed). Renderer: GL
-Compatibility (see the traps below).
+Plugin: `addons/terrain_3d/` (Terrain3D 1.0.2, committed). Renderer: Forward+
+(see the traps below).
 
 ## Where things live
 
@@ -33,7 +32,7 @@ Runtime game code is `scripts/map3d/` — `Map3DGeometry` (pure: pack px ↔
 metres, the camera rig's pose, zoom, tilt, pan, ray to ground),
 `Map3DBorders` (pure: live outlines and seams as draped ribbons,
 `border_line.gdshader` keeping them a constant screen width) and `Map3DView`,
-the map panel's view (there is no 3D tab: the 3D map is the default map). It
+the map panel's view. It
 is a COORDINATOR over `Map3DContext` — what every piece shares — with one
 script per layer under `scenes/map3d/world_map_3d.tscn` and a rig, input,
 picker, selection and HUD piece beside them: lazy load, the SubViewport
@@ -80,13 +79,12 @@ shared by every pack and built once. The steps one by one:
    (`bake_world.terrace`, `map3d_bake.csv` `terrace_*`: the high ground over
    260 m folded into plateaus and escarpments, look only — the kernel's
    heights stay the cells'), NOT from `world_relief.png` (read only
-   for the open sea), whose 2D-tuned detail is a 660 m bump every 800 m at
+   for the open sea), whose detail is a 660 m bump every 800 m at
    this scale. The same pass carves rivers into that heightmap and writes
    each course, source to mouth, to `rivers.json` beside the built scene,
    for `Map3DRivers` to draw at runtime. The bake's pure functions have
    their own test: `python3 tools/map3d/test_bake_world.py`.
-   **The patchwork** (2026-09-19, "make the ground read like a
-   satellite map"; `sow_patchwork`): village footprints (built ground by
+   **The patchwork** (`sow_patchwork`): village footprints (built ground by
    the square root of the people, thinning outward), strip FIELDS round
    every settlement within their chief good's reach (`data/screens/map3d/map3d_fields.csv`:
    crops by share, a bake texture and a darkening tint each), laid per
@@ -157,7 +155,10 @@ scene's materials as long as its surfaces keep their order.
 has saved: `format_version` (`Map3DWorldLoader.FORMAT_VERSION`, 2 = data
 only), `meta` (the root's `map3d_world`) and `built_at` (UTC). A change to a
 bake table (`data/screens/map3d/map3d_bake.csv`, `map3d_fields.csv`,
-`map3d_houses.csv`) needs `build_pack.sh` again; nothing detects it.
+`map3d_houses.csv`) or a bake script needs `build_pack.sh` again. Every stage
+records what it was made from in `bake/inputs.json`, and `python3
+tools/map3d/bake_inputs.py`, which CI runs, names each stage whose inputs have
+changed since; comments, docstrings and `notes` do not count.
 `Map3DWorldLoader.status(scene_path)` reads it
 before the view loads anything, and the view's notice says honestly why
 there is no 3D map and what to run:
@@ -212,7 +213,10 @@ Python tools through `tools/packs.py` `map3d_dir(id)` (`bake_world.py`'s
 `bake/`). The shared `assets/3D/terrain/textures/` and `trees/` (and the sources in `assets/3D/model_wip/sources/terrain/`) do not
 move with it.
 
-## Known traps (macOS, GL Compatibility)
+## Known traps (macOS)
+
+Those that name GL Compatibility were measured under it; the map draws in
+Forward+.
 
 - `Terrain3DData` only initialises inside the tree ("Data not initialized").
 - `import_images` slices from a region corner — pad to whole regions.
@@ -283,6 +287,9 @@ player drags the map; the pan oscillates, so the framing stays where the row
 put it. A run is one or the other, and its rows are labelled `[pan]` (and
 `[manors]` / `[heights]` / `[military]` for a `--layer` run) so one `--out`
 CSV can hold them all.
+**The hour** (`--hour H`). The map's sky turns in two or three minutes, so the
+bench holds it at noon; `--hour 0` prices the night, with the fires and the
+windows lit. Only `--days` lets it turn.
 **Zooming** (`--zoom`). The rows above settle on a pose before they measure, so
 a hitch while the zoom crosses a level of detail is in none of them. `--zoom`
 takes the camera from the farthest zoom to the closest three times and prints
@@ -455,18 +462,26 @@ by the same margin.
   a regression test in `tools/map3d/test_bake_houses.py`; recorded here only
   because the work ledger's own entry still called it "OPEN, not yet
   dispatched" at the time it was written.
-- `house_road_align_m` and the routes parameter named in the original spec
-  were removed as dead code during the lane redesign: a house's yaw comes
-  from its own lane, not the pack's drawn roads, so a real road can run into
-  a settlement whose invented lanes do not meet it at the edge. "No streets"
-  (through-roads) was chosen explicitly this round; revisit if that
-  changes.
 - Compare Compatibility vs Forward+ on the target PC (without trees
   Compatibility measured 5.0 vs 8.4 ms at 1440p).
 
 
 ## Woods and aerial ground (look route, 2026-09-30)
 
+- **What stands where is asked of one map**, `taken_ground.py`: the roads and
+  trails as they are drawn (smoothed, at their drawn width), the rivers, and
+  every building. `bake_world.settle` begins it with the pack's ways and each
+  settlement adds its own; `bake_trees.py` reads it back from `rivers.json`
+  and `houses.csv`. Distances are exact, never read off the 20 m vertices. A
+  new thing the bake stands on the ground asks this map too.
+- **Main streets.** The houses give way to a drawn road, and the road runs
+  through the town: a landmark stands beside it and faces it, wherever the
+  ground there is level enough to take it
+  (`house_landmark_street_weight`); the road's frontage is
+  built up before the settlement's own lanes (`house_road_clear_m`,
+  `house_street_jitter_deg`), and a walled town has a gate astride it. Where
+  no spot in reach is clear of everything a settlement still shows its
+  landmark, and the road gives way before the river does.
 - **Woods** are `bake_trees.py` (run by `build_pack.sh` after `bake_world.py`;
   numpy, ~15 s; it reads `bake/height_war.r16` when the raw `height.r32` is
   older or absent, so it re-runs on any checkout): tree CLUMPS on a seeded
@@ -474,12 +489,15 @@ by the same margin.
   biome's woodedness (`data/screens/map3d/map3d_trees.csv`), gathered by a grove noise into
   woods with an edge, capped inside and opened by glades, never in water, on
   a sown field, a road, a river bank, a settlement, a cliff or above the tree
-  line (`test_bake_trees.py` checks the built pack). Each clump is a SPECIES
+  line (`test_bake_trees.py` checks the built pack). What a clump draws at
+  random comes from its own place, so a clump lost in one spot changes no
+  other. Each clump is a SPECIES
   of `data/screens/map3d/map3d_tree_species.csv`, picked by the ground under it. It writes
   `bake/trees.bin` (x, y, z, yaw, scale, species kind) and `bake/woods.png`
   (the canopy's share and its conifer share per 40 m texel). `Map3DLayerTrees`
-  draws the clumps as photo cards, one MultiMesh per 2 km square, species
-  and variant, shown by Godot's own visibility ranges and hidden whole past
+  draws the clumps as photo cards, one MultiMesh per 2 km square, level of
+  detail and number of crowns in a clump (`Map3DTreeCards`: how a clump's crowns
+  stand is read by the shader from one texture), shown by Godot's own visibility ranges and hidden whole past
   `map3d_lod_trees_m`: built once at load, nothing per frame. Past them the
   ground's canopy tint (`Map3DGroundTint`'s woods stage, `ground_look.tres`
   `wood_*`) carries the wood.

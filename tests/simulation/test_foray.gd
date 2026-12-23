@@ -7,7 +7,8 @@ const Play := preload("res://tests/invasion_play.gd")
 ## council, was told of by a rumour, and its beat opens in the first council
 ## after it has gone.
 
-const SEEDS := [7, 11, 3]
+## The houses beat the foray on the first three; on the last it goes home unfought, with little.
+const SEEDS := [7, 11, 3, 4]
 const C0_07_TICK := 6
 
 

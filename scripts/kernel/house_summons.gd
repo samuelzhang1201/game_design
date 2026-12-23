@@ -7,8 +7,7 @@ extends RefCounted
 ## GameState.houses[family]["summons"]: {sent_day, regiments (the ones the king
 ## named, [] for the default), answer ("" while the courier rides),
 ## answered_day, shield_gold (what the house paid), countered, sent_early (the
-## +5 of an early send-home given, HouseLevies.send_home), free_days_warned (the
-## marshal's free-days letter filed, HouseLevies.step_day)}. The king may
+## +5 of an early send-home given, HouseLevies.send_home)}. The king may
 ## counter a short answer once (counter).
 
 const ACTION := "HOUSE_SUMMON"
@@ -38,7 +37,8 @@ static func score(repo: DataRepository, state: GameState, family: String, memory
 
 ## What the house answers a summons for `wanted` ([] for the default: all of
 ## its regiments but those on a town's seat), without writing anything:
-## {answer, delay_days, sent, shield_gold, score, next_gap}. The answer is the
+## {answer, delay_days, sent, asked (how many it was asked for), shield_gold,
+## score, next_gap}. The answer is the
 ## first row of repo.summons_answers whose min_score the score reaches; a house
 ## that controls no province refuses. A men answer sends its row's men_permille
 ## of the wanted regiments, whole and rounded up, in ArmySystem.ordered order,
@@ -78,7 +78,7 @@ static func answer(repo: DataRepository, state: GameState, family: String, wante
 		var room := maxi(purse - __keep_exact(repo, state, sent) / ArmyPay.DIVISOR, 0)
 		shield = mini(rest * int(repo.bal("summons_shield_permille")) / (1000 * ArmyPay.DIVISOR), room)
 	return {"answer": String(row["answer"]), "delay_days": int(row["delay_days"]), "sent": sent,
-		"shield_gold": shield, "score": sc, "next_gap": gap}
+		"asked": asked.size(), "shield_gold": shield, "score": sc, "next_gap": gap}
 
 ## Sends the summons: the house's record and an ordinary courier to the town
 ## of its first province (MissiveWriter.house_province), the province's centre

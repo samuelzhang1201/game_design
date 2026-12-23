@@ -259,8 +259,22 @@ static func set_owner(repo: DataRepository, state: GameState, cell_id: int, fami
 ## of its manors; a tie goes to the province's own house (the crown's, if
 ## that is the royal house), else to the first by name. The crown starts
 ## with the capital's province and gains or loses others manor by manor.
+## Kept on the state per manor ownership (a reader asks it for every regiment
+## or town, and a count walks the province's manors).
 static func controller_of(repo: DataRepository, state: GameState, province_code: String) -> String:
-	return controller_among(repo, state, province_code, holdings_of_province(repo, state, province_code))
+	if state == null:
+		return controller_among(repo, state, province_code, holdings_of_province(repo, state, province_code))
+	var sig := hash([repo.get_instance_id(), repo.manors.size(), state.manor_owner.hash(),
+		state.manor_province.hash(), crown(state), String(state.player_setup.get("house_was", ""))])
+	var kept := _state_cache(state, "controller")
+	if int(kept.get("sig", 0)) != sig or not kept.has("of"):
+		kept["sig"] = sig
+		kept["of"] = {}
+	var of: Dictionary = kept["of"]
+	if not of.has(province_code):
+		of[province_code] = controller_among(repo, state, province_code,
+			holdings_of_province(repo, state, province_code))
+	return of[province_code]
 
 ## The controller of a province whose manors are held as `counts` ({family:
 ## count}), by the rule of controller_of: the live holdings, or a holding as it
@@ -407,7 +421,8 @@ static func annex_target(repo: DataRepository, state: GameState, cell_id: int) -
 ## province of the realm that borders one the crown controls. Both are paid
 ## from the LORD's purse. "foreign" — a manor across the border whose cell
 ## touches the realm's land, paid from the CROWN's treasury and annexed into
-## `province` (annex_target). kind "" with the reason for anything else.
+## `province` (annex_target). kind "" with the reason for anything else,
+## the wildlands among it: no house holds a manor there, so nobody can sell it.
 ## {kind: "own" | "domestic" | "foreign" | "", province, error: a Msg (ok
 ## when a kind is found)}.
 static func purchase_kind(repo: DataRepository, state: GameState, cell_id: int) -> Dictionary:
@@ -425,6 +440,8 @@ static func purchase_kind(repo: DataRepository, state: GameState, cell_id: int) 
 	if target == "":
 		return {"kind": "", "province": prov,
 			"error": Msg.make("order.refused.manor_abroad_not_touching", {"manor": cell_id})}
+	if owner_of(repo, state, cell_id) == "":
+		return {"kind": "", "province": prov, "error": Msg.make("order.refused.manor_unheld", {"manor": cell_id})}
 	return {"kind": "foreign", "error": Msg.ok(), "province": target}
 
 # ---- land and people --------------------------------------------------------

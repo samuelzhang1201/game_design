@@ -62,6 +62,23 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					if String(LawSystem.def(data, p[1])["kind"]) == "range":
 						lr["delta"] = float(int(String(l["value"])) - int(String(l["was"])))
 					results.append(lr)
+			"decree":
+				# decree:<law>:<value> — the council decrees a law, as the LAWS
+				# screen's order does (ActionSystem.send_decree): the order's price,
+				# and couriers who bring it into force place by place. It is the
+				# answer to a matter before the council, so nothing refuses it: not
+				# the law's cooldown (which starts again), not a short treasury,
+				# not the value that already stands (it is proclaimed again).
+				var to := LawSystem.canonical(data, p[1], p[2] if p.size() > 2 else "")
+				if not LawSystem.allowed(data, p[1], to):
+					push_error("EventEffects: no such law or value: " + op)
+					continue
+				results.append_array(OrderCosts.charge(data, state, LawSystem.ACTION, ""))
+				var sent := ActionSystem.send_decree(data, state, p[1], to)
+				for paid: Dictionary in sent["paid"]:
+					results.append({"kind": "metric"}.merged(paid, true))
+				results.append({"kind": "decree", "law": p[1], "value": to, "was": sent["was"],
+					"couriers": sent["couriers"], "days": sent["days"], "reason": sent["reason"]})
 			"world":
 				# world:<path>:<delta>:<reason> — any ledger field; the
 				# ledger clamps, logs, and refuses the unlisted.

@@ -18,9 +18,9 @@ const Play := preload("res://tests/invasion_play.gd")
 ##      test gives the town them; the host keeps its plan, ai_think_days out of
 ##      reach — with its own mind it turns away from a garrison it sees) — the
 ##      town never falls, the garrison never starves, the host goes home.
-##   C  STORMED: one unit holds the seat with no camp round the town, so a column
-##      reaches the gate and storms it — held behind walls and a citadel, lost
-##      without them. The battle stand-off is on, as in the game.
+##   C  STORMED: the rest of the crown's army is far off. Eight units behind walls
+##      and a citadel hold the town, four in an open town lose it. The battle
+##      stand-off is on, as in the game.
 ## A and B are deterministic: the same save played twice is the same state, and
 ## a save on day SAVE_DAY played on equals the run that never stopped. The
 ## war's state holds no float; each battle round records its one saved-stream draw.
@@ -38,15 +38,21 @@ func before_each() -> void:
 
 ## --- the scenarios ------------------------------------------------------------
 
-## The town the main host chooses on its crossing day (no defence anywhere).
+## The town the main host chooses on its crossing day (no defence anywhere), played
+## once for each content of the data: the same data and seed choose the same town.
+static var _chosen := {}   # SuiteData.content_hash -> town
+
 func _chosen_town() -> String:
-	var engine := TickEngine.new(repo)
-	var s := Play.opened_summoned(repo, engine)
-	Play.play_through(engine, s, Play.first_appear(repo), true)
-	var mind: Dictionary = s.ai_hosts[Play.host(repo, "main")]
-	assert_eq(String(mind["mode"]), "ADVANCE", "the main host has crossed")
-	assert_eq(String(mind["target_kind"]), "town", "the main host goes for a town")
-	return String(mind["target_id"])
+	var key := SuiteData.content_hash(repo)
+	if not _chosen.has(key):
+		var engine := TickEngine.new(repo)
+		var s := Play.opened_summoned(repo, engine)
+		Play.play_through(engine, s, Play.first_appear(repo), true)
+		var mind: Dictionary = s.ai_hosts[Play.host(repo, "main")]
+		assert_eq(String(mind["mode"]), "ADVANCE", "the main host has crossed")
+		assert_eq(String(mind["target_kind"]), "town", "the main host goes for a town")
+		_chosen[key] = String(mind["target_id"])
+	return _chosen[key]
 
 
 ## The defence of `scenario` ("weak" | "strong"): the player's smallest
@@ -177,6 +183,8 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 				if String(left["why"]) == "withdrawn" and String(s.foes.get(code, {}).get("host", "")) == main:
 					var enemy_side := "def" if left["side"] == "att" else "att"
 					seen["main_withdrawals"].append({"code": code, "day": today,
+						# a quiet battle lets its withdrawing units go where they stand (GAME_RULES.md, "Battles")
+						"let_go": e["kind"] == "end" and String(e.get("why", "")) == "withdrawn",
 						"separated": BattleRetreat.separated(repo, s, code, e.get(enemy_side, []))})
 			var k := String(e.get("kind", ""))
 			var participants: Array = (e.get("att", []) as Array) + (e.get("def", []) as Array)
@@ -371,18 +379,8 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 ## --- B: a strong defence holds until the besieger retreats ----------------------
 
 func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
-	_prepare("weak")
-	var weak_garrison := _garrison("weak")
-	var weak_state := _opened_trial(TickEngine.new(repo), "weak")
-	var weak_seen := _run(TickEngine.new(repo), weak_state, DAYS, weak_garrison)
-	var weak_fall := int(weak_seen["fell"])
-	repo = Play.open_on_invasion(SuiteData.repo())
-	Weather.forget()
 	var town := _prepare("strong")
 	var garrison := _garrison("strong")
-	var starting_heads := 0
-	for code: String in garrison:
-		starting_heads += ArmySystem.headcount(repo, Units.row(repo, code))
 	var engine := TickEngine.new(repo)
 	var s := Play.opened_summoned(repo, engine)
 	var seen := _run(engine, s, DAYS, garrison)
@@ -415,8 +413,13 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 			assert_false(motion["moved"], "%s waits for its camp departure gate on day %d" % [motion["code"], motion["day"]])
 	assert_gt((seen["main_withdrawals"] as Array).size(), 0, "columns actually disengage before the trial ends")
 	for left: Dictionary in seen["main_withdrawals"]:
-		assert_true(left["separated"], "%s leaves combat only after physical separation" % left["code"])
+		assert_true(left["separated"] or left["let_go"],
+			"%s leaves combat only after physical separation, or let go by a battle nobody fights any more" % left["code"])
+	assert_true((seen["main_withdrawals"] as Array).any(func(left: Dictionary) -> bool: return left["separated"]),
+		"and some march clear of it")
+	assert_gt((seen["storm_rounds"] as Array).size(), 0, "the host storms the town")
 	var total := int(seen["dead"][DAYS])
+	assert_gt(total, 0, "and the garrison loses men holding it")
 	assert_eq(total, int(seen["garrison_battle_dead"]),
 		"all recorded garrison deaths equal its round-by-round battle losses, across hosts")
 	assert_eq(_war_floats(s), [], "no float in the war's state")
@@ -430,14 +433,16 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 
 ## --- C: the town stormed -------------------------------------------------------
 
-## One unit in the seat, the rest of the crown's army far off: the main host's
-## siege of the town, with or without walls and a citadel. Returns what _run saw,
-## with the storm's cost: {garrison_dead, garrison_wounded, host_dead, host_wounded}.
-func _stormed(walls: bool) -> Dictionary:
+## The first `units` of the strong garrison in the town, the rest of the crown's army far
+## off: the main host's siege of it, with walls and a citadel or with no works. Returns what
+## _run saw, with the storm's cost: {garrison_dead, garrison_wounded, host_dead, host_wounded}.
+func _stormed(units: int, walls: bool) -> Dictionary:
 	SuiteData.with_standoff(repo)
-	var town := _prepare("strong") if walls else _chosen_town()
-	repo.balance["ai_think_days"] = 999.0   # the host keeps its plan
-	var garrison := _garrison("strong").slice(0, 1)
+	var town := _prepare("strong")
+	if not walls:
+		repo.burgs[town]["features"] = ""
+		ArmyTerrain.forget_grids()
+	var garrison := _garrison("strong").slice(0, units)
 	var engine := TickEngine.new(repo)
 	var s := Play.opened_summoned(repo, engine)
 	Play.park_army(repo, s, Play.town_m(repo, town))
@@ -452,39 +457,42 @@ func _stormed(walls: bool) -> Dictionary:
 			var side := "garrison" if code in garrison else "host"
 			seen[side + "_dead"] += int(e["results"][code]["dead"])
 			seen[side + "_wounded"] += int(e["results"][code]["wounded"])
-	if not (seen["assaults"] as Array).is_empty() and not (seen["storm_rounds"] as Array).is_empty():
-		assert_gt(int(seen["storm_rounds"][0]["on"]), int(seen["assaults"][0]["on"]),
-			"the column crosses the open ground before the first round")
+	if not (seen["storm_rounds"] as Array).is_empty():
+		var opening: Dictionary = seen["storm_rounds"][0]
+		assert_eq(int(opening["on"]), int(seen["siege_begin"]) + int(repo.bal("siege_assault_days")), "on the day it is owed")
+		assert_gt((opening["att"] as Array).size(), 1, "several columns go in together")
+		assert_lte((opening["att"] as Array).size(), int(repo.bal("battle_max_units")))
 		var first := 0
-		for result: Dictionary in (seen["storm_rounds"][0]["results"] as Dictionary).values():
+		for result: Dictionary in (opening["results"] as Dictionary).values():
 			first += int(result["dead"]) + int(result["wounded"])
 		assert_gt(first, 0, "the first round costs men")
 	assert_gt(int(seen["garrison_dead"]) + int(seen["garrison_wounded"]), 0, "the storm costs the garrison men")
 	assert_gt(int(seen["host_dead"]) + int(seen["host_wounded"]), 0, "and the stormers")
-	gut.p("stormed, walls %s: siege d%d, storm d%d, %d rounds, fell d%d, lifted d%d, garrison dead %d wounded %d, host dead %d wounded %d" % [
-		walls, int(seen["siege_begin"]), int(seen["assaults"][0]["on"]) if not (seen["assaults"] as Array).is_empty() else -1,
+	gut.p("stormed, %d units, walls %s: siege d%d, storm d%d, %d rounds, fell d%d, lifted d%d, garrison dead %d wounded %d, host dead %d wounded %d" % [
+		units, walls, int(seen["siege_begin"]), int(seen["assaults"][0]["on"]) if not (seen["assaults"] as Array).is_empty() else -1,
 		(seen["storm_rounds"] as Array).size(), int(seen["fell"]), int(seen["lifted"]), int(seen["garrison_dead"]),
 		int(seen["garrison_wounded"]), int(seen["host_dead"]), int(seen["host_wounded"])])
 	return seen
 
 
 func test_a_storm_held_costs_both_sides_men() -> void:
-	var seen := _stormed(true)
+	var seen := _stormed(8, true)
 	assert_eq(int(seen["fell"]), -1, "the walls hold")
 	assert_gt(int(seen["lifted"]), 0, "the siege is lifted")
 
 
 func test_a_storm_lost_costs_both_sides_men() -> void:
-	var seen := _stormed(false)
+	var seen := _stormed(4, false)
 	assert_gt(int(seen["fell"]), 0, "the open town falls")
+	assert_gt(int(seen["garrison_dead"]) + int(seen["garrison_wounded"]), 300, "and the storm costs its garrison dear")
 	if not (seen["storm_rounds"] as Array).is_empty():
 		assert_gte(int(seen["fell"]), int(seen["storm_rounds"][0]["on"]), "after the storm has reached its defenders")
 
 
 ## --- determinism ------------------------------------------------------------------
 
-## `scenario` from one opened save: played twice to DAYS, and saved to disk on
-## SAVE_DAY, loaded and played on — all three the same state.
+## `scenario` from one opened save: played twice to DAYS, the second run saved to disk
+## on SAVE_DAY on its way, and that save loaded and played on: all three the same state.
 func _deterministic(scenario: String) -> void:
 	_prepare(scenario)
 	var garrison := _garrison(scenario)
@@ -492,13 +500,13 @@ func _deterministic(scenario: String) -> void:
 	var a := GameState.from_dict(opened)
 	var seen := _run(TickEngine.new(repo), a, DAYS, garrison)
 	var b := GameState.from_dict(opened)
-	_run(TickEngine.new(repo), b, DAYS, garrison)
-	assert_eq(SaveLoad.state_hash(b), SaveLoad.state_hash(a), scenario + ": the same save twice, the same state")
-	var c := GameState.from_dict(opened)
-	var mid := _run(TickEngine.new(repo), c, SAVE_DAY, garrison)
+	var engine := TickEngine.new(repo)
+	var mid := _run(engine, b, SAVE_DAY, garrison)
 	assert_gt(int(mid["siege_begin"]), 0, scenario + ": saved mid-siege")
 	var path := RunDir.dir("invasion_e2e").path_join("%s_day_%d.json" % [scenario, SAVE_DAY])
-	assert_true(SaveLoad.save_game(c, path), "saved")
+	assert_true(SaveLoad.save_game(b, path), "saved")
+	_run(engine, b, DAYS, garrison, mid.duplicate(true))
+	assert_eq(SaveLoad.state_hash(b), SaveLoad.state_hash(a), scenario + ": the same save twice, the same state")
 	var loaded := SaveLoad.load_game(path)
 	_run(TickEngine.new(repo), loaded, DAYS, garrison, mid)
 	assert_eq(SaveLoad.state_hash(loaded), SaveLoad.state_hash(a), scenario + ": a save on day %d plays on the same" % SAVE_DAY)

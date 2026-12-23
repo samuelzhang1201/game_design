@@ -33,7 +33,9 @@ static func title(repo: DataRepository, state: GameState, id: int) -> Dictionary
 	var to_town := String(CourierSystem.first_order(c).get("to_town", ""))
 	if to_town != "":
 		return Msg.make("courier.title.to_town", {"town": to_town})
-	return Msg.make("courier.title.to_regiment", {"regiment": String(c["target"])})
+	if CourierSystem.house_bound(c):
+		return Msg.make("courier.title.to_house", {"house": String(CourierSystem.first_order(c).get("house", ""))})
+	return Msg.make("courier.title.to_regiment", {"regiment": CourierSystem.recipient(String(c["target"]))})
 
 
 ## What a courier carries, an order after another in the sequence they run
@@ -42,22 +44,44 @@ static func title(repo: DataRepository, state: GameState, id: int) -> Dictionary
 static func carrying_words(repo: DataRepository, state: GameState, c: Dictionary) -> Dictionary:
 	var out: Array = []
 	for o: Dictionary in CourierSystem.orders_of(c):
-		var order := String(o.get("action_code", ""))
-		var said := Msg.make("courier.order.march") if order == "ARMY_MARCH" else Msg.make("courier.order.stand")
-		if order == "ARMY_STANCE":
-			var stance := String(o.get("stance", ""))
-			said = Msg.make("courier.order.stance", {"stance_label": BattleSystem.stance_label(repo, stance)})
-		elif order == "ARMY_SEAT":
-			said = Msg.make("courier.order.seat")
-		elif order == "SUPPLY_CARRY_SET":
-			said = Msg.make("courier.order.carry", {"n": int(o.get("days", 0))})
-		elif order.begins_with("SUPPLY_"):
-			said = Msg.make("courier.order.supply", {"regiment": String(c["target"])})
-		elif order == LawSystem.ACTION:
-			out.append(decree_words(o))
-			continue
-		out.append(said)
+		out.append(__order_words(repo, state, c, o))
 	return Msg.make("courier.carrying", {"orders": out})
+
+
+## One of his orders in words: an order, a warrant with what it commands, or the letter he bears.
+static func __order_words(repo: DataRepository, state: GameState, c: Dictionary, o: Dictionary) -> Dictionary:
+	match String(o.get("action_code", "")):
+		"ARMY_MARCH":
+			return Msg.make("courier.order.march")
+		"ARMY_STANCE":
+			return Msg.make("courier.order.stance", {"stance_label": BattleSystem.stance_label(repo, String(o.get("stance", "")))})
+		"ARMY_SEAT":
+			return Msg.make("courier.order.seat")
+		"ARMY_TASK":
+			var task := ArmyTasks.task_of(state, String(o.get("army_task_id", "")))
+			var snap: Dictionary = task.get("revisions", {}).get(str(int(o.get("revision", 0))), {})
+			return Msg.make("courier.order.area_recall") if bool(snap.get("cancel", false)) \
+				else Msg.make("courier.order.area_task", {"kind": ArmyTasks.kind_label(repo, task)})
+		"BATTLE_ORDER":
+			var warrant: Dictionary = state.battle_orders.get(String(o.get("battle_order_id", "")), {}).get("request", {})
+			return Msg.make("courier.order.warrant", {"kind": BattleOrders.word(repo, String(warrant.get("kind", "")))})
+		"BATTLE_TASK":
+			var request: Dictionary = BattleTaskSystem.task_by_id(state, String(o.get("unit_task_id", ""))).get("request", {})
+			return Msg.make("courier.order.unit_recall") if String(request.get("task", "")) == "cancel" \
+				else Msg.make("courier.order.unit_task", {"task": BattleOrders.word(repo, String(request.get("task", "")))})
+		"SUPPLY_CARRY_SET":
+			return Msg.make("courier.order.carry", {"n": int(o.get("days", 0))})
+		"SUPPLY_POINT_SET", "SUPPLY_POINT_CLEAR":
+			return Msg.make("courier.order.supply", {"regiment": String(c["target"])})
+		"KING_REPORT":
+			return Msg.make("courier.order.battle_report")
+		PrisonerCommunications.ACTION:
+			return Msg.make("courier.order.hand_over" if String(o.get("phase", "")) == "fulfill" else "courier.order.prisoner_letter")
+		HouseSummons.ACTION:
+			return Msg.make("courier.order.summons")
+		LawSystem.ACTION:
+			return decree_words(o)
+	return Msg.make("courier.order.stand")
 
 
 ## What a decree's courier carries: "Decree: <law> → <value>", as a message.

@@ -135,13 +135,11 @@ func __reign_replaced(report: TickReport) -> void:
 	pending_report = report
 	tools.refresh_missive_badge()
 
-## The reign laid on the table: the title hands its map over; the opening
+## The reign laid on the table (the title's map goes with it: _switch_to); the opening
 ## narration (when `story` has beats) or the court; the matter waiting is
 ## announced; the map is laid from the title's last frame when the title
 ## swept into it.
 func __lay_reign(story: Array = []) -> void:
-	if current_screen is MainMenu:
-		(current_screen as MainMenu).hand_over()
 	if not story.is_empty():
 		_switch_to(State.CONVERSATION)
 		(current_screen as ConversationScene).start(story, pending_report)
@@ -167,7 +165,7 @@ func begin_new_reign() -> void:
 	# The reign and its opening month go in one step: the month runs only on a
 	# reign that started (the kernel's next_tick does nothing without one).
 	var started := {}
-	session.send(&"start_campaign", [44], func(r: Kernel.Result) -> void: started["result"] = r)
+	session.send(&"start_campaign", [int(session.kernel.data.bal("ui_title_seed"))], func(r: Kernel.Result) -> void: started["result"] = r)
 	var opening: TickReport = await session.ask(&"next_tick")   # the opening month
 	if started["result"] != Kernel.Result.OK:
 		__entering = false

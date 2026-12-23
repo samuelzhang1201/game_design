@@ -7,12 +7,24 @@ var repo: DataRepository
 var s: GameState
 var code := ""
 var town := ""
+var _line: GameState   # the campaign with its one flowing line; every test starts from a copy
 
 func before_each() -> void:
+	if _line == null:
+		_open_a_line()
+	assert_ne(town, "", "a regiment in the field with a town in reach")
+	repo = SuiteData.repo()
+	s = _line.copy()
+
+
+func after_all() -> void:
+	_line = null
+
+
+## `_line`, `code` and `town`: a regiment in the field and the town that supplies it.
+func _open_a_line() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 42))
-	code = ""   # GUT keeps one instance for the script's tests
-	town = ""
 	# an able, honest marshal: efficiency 1000, no skim, so the arithmetic is plain
 	var m: Character = s.characters[String(s.council["marshal"])]
 	m.skills["sk_admin"] = 16
@@ -31,7 +43,6 @@ func before_each() -> void:
 		town = _eligible_town()
 	if town == "":   # no usable field line: place one on reachable open ground
 		_march_one_out(codes)
-	assert_ne(town, "", "a regiment in the field with a town in reach")
 	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
 	s.supply_lines[code]["state"] = SupplyLines.FLOWING
 	# every OTHER regiment carries more than it may take, so no town refill
@@ -41,6 +52,7 @@ func before_each() -> void:
 			continue
 		var use := ArmyStores.supply_use(repo, Units.row(repo, String(c)), s)
 		s.regiments[c]["supplies"] = ArmyStores.max_units(repo, use) + use
+	_line = s
 
 func _eligible_town() -> String:
 	var e := SupplyLines.mark_ahead(repo, s, code, SupplyLines.eligibility(repo, s, code))

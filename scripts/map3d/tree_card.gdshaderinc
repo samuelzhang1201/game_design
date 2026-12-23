@@ -1,5 +1,5 @@
 // The woods as PHOTOGRAPHS: smooth CG crowns on the aerial ground read as fake below a
-// 20 km scale and break "one world, one medium". Every crown of a clump (Map3DTreeMesh.cards) is one card turned
+// 20 km scale and break "one world, one medium". Every crown of a clump (Map3DTreeCards) is one card turned
 // to face the camera about its own centre, wearing a cut-out aerial
 // photograph of a real tree from the crown atlas; it is lit as a soft sphere
 // so the sun still turns it, moves in the wind, and casts the crown's own
@@ -10,10 +10,10 @@
 // tree_card_smooth.gdshader (SMOOTH_EDGE) smooths the cut through MSAA, alpha to
 // coverage; Map3DLayerTrees picks the smooth one where the view wears MSAA.
 //
-// A card's four corners share their crown's centre as VERTEX; CUSTOM0 holds
-// (corner x, corner y, half size m, atlas cell). Colour is the instance's
-// tint (sRGB, turned linear here, like tree_sway.gdshader); COLOR.a is the
-// species' sway (map3d_tree_species.csv: 0 a stone, 1 a tree), in the instance's colour.
+// VERTEX is (corner x, corner y, the crown's number in its clump). Colour is the instance's:
+// its tint (sRGB, turned linear here, like tree_sway.gdshader), and in COLOR.a the line of
+// `layouts` the clump stands by (Map3DTreeCards.book), two texels a crown: its centre and
+// half size in metres, then its atlas cell and its species' sway (0 a stone, 1 a tree).
 //
 // THE WIND, three motions of one wind (Map3DLayerWind hands over the look):
 // - the GUST (wind_gust.gdshaderinc, the grass's own) runs through the wood
@@ -28,6 +28,7 @@
 // clock multiplied by would jump when the weather turns.
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform highp sampler2D layouts : filter_nearest, repeat_disable;
 uniform int atlas_cols = 4;
 uniform int atlas_rows = 4;
 uniform float alpha_cut = 0.5;
@@ -97,12 +98,16 @@ float standing(vec2 p) {
 }
 
 void vertex() {
-	corner = CUSTOM0.xy;
-	float half_m = CUSTOM0.z * length(MODEL_MATRIX[0].xyz);
-	int cell = int(CUSTOM0.w + 0.5);
+	corner = VERTEX.xy;
+	ivec2 at = ivec2(int(VERTEX.z + 0.5) * 2, int(COLOR.a + 0.5));
+	vec4 crown = texelFetch(layouts, at, 0);
+	vec2 wears = texelFetch(layouts, at + ivec2(1, 0), 0).rg;
+	float half_m = crown.w * length(MODEL_MATRIX[0].xyz);
+	int cell = int(wears.x + 0.5);
+	float sways = wears.y;
 	cell_uv0 = vec2(float(cell % atlas_cols), float(cell / atlas_cols)) / vec2(float(atlas_cols), float(atlas_rows));
 	tint = COLOR.rgb;
-	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 wp = (MODEL_MATRIX * vec4(crown.xyz, 1.0)).xyz;
 	// the tree's height: its crown's centre stands at half of it over the clump's foot
 	float tree_h = max(2.0 * (wp.y - MODEL_MATRIX[3].y), 1.0);
 	float left = standing(wp.xz);
@@ -113,7 +118,7 @@ void vertex() {
 	v_limb = 0.0;
 	v_own = wp.x * 0.37 + wp.z * 0.23;
 	float far = distance(wp, eye);
-	float lean_k = (1.0 - smoothstep(gust_fade_m.x, gust_fade_m.y, far)) * COLOR.a * left;
+	float lean_k = (1.0 - smoothstep(gust_fade_m.x, gust_fade_m.y, far)) * sways * left;
 	if (lean_k > 0.0) {
 		float storm = 0.0;
 		if (fall_on > 0.0) {
@@ -133,7 +138,7 @@ void vertex() {
 		// the limbs stay still in the sun's shadow pass (an orthographic "camera"): a limb's
 		// shade is under a pixel of the crown's, and the pass draws every card again
 		bool shadow_pass = PROJECTION_MATRIX[3][3] > 0.5;
-		v_limb = shadow_pass ? 0.0 : mix(branch_m, storm_branch_m, storm) * COLOR.a * left * (0.3 + 0.7 * g)
+		v_limb = shadow_pass ? 0.0 : mix(branch_m, storm_branch_m, storm) * sways * left * (0.3 + 0.7 * g)
 			* (1.0 - smoothstep(branch_fade_m.x, branch_fade_m.y, far)) / max(half_m, 0.01);
 	}
 	vec4 centre = VIEW_MATRIX * vec4(wp + sway, 1.0);

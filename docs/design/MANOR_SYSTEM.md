@@ -128,10 +128,10 @@ reeve…); the prices below are charged by the order itself.
 
 | Order | Params | Legal when | Effect | Costs |
 |---|---|---|---|---|
-| `MANOR_BUY` | `manor` | not crown-held, and one of (§5c): in a province the crown controls or a province of the realm bordering one — `lord_gold` ≥ price; across the border, a manor whose cell touches the realm — `treasury` ≥ price + fee | inside the realm: owner → crown, `lord_gold` −price, which enters the selling house's purse. A house of the realm does not sell the manor whose loss would cost it control of its province (its regiments follow that control) unless its regard is `house_sell_keep_regard` (50) or more or its unpaid dues pass `house_sell_keep_dues_months` (12) months of its dues (`ECONOMY_SYSTEM.md` §5.1). Across the border: `treasury` −price, the manor is annexed into the richest bordering province of the realm (`MapManors.annex`) and held by that province's house. Either way the selling house's characters: opinion +`manor_trade_goodwill`; its councillor's `wealth` +`manor_trade_wealth`; `manor_log` "bought from House X for N" | price (formula) + 2 gold fee |
+| `MANOR_BUY` | `manor` | not crown-held, and one of (§5c): in a province the crown controls or a province of the realm bordering one — `lord_gold` ≥ price; across the border, a manor a house holds whose cell touches the realm (nobody sells the wildlands) — `treasury` ≥ price + fee | inside the realm: owner → crown, `lord_gold` −price, which enters the selling house's purse. A house of the realm does not sell the manor whose loss would cost it control of its province (its regiments follow that control) unless its regard is `house_sell_keep_regard` (50) or more or its unpaid dues pass `house_sell_keep_dues_months` (12) months of its dues (`ECONOMY_SYSTEM.md` §5.1). Across the border: `treasury` −price, the manor is annexed into the richest bordering province of the realm (`MapManors.annex`) and held by that province's house. Either way the selling house's characters: opinion +`manor_trade_goodwill`; its councillor's `wealth` +`manor_trade_wealth`; `manor_log` "bought from House X for N" | price (formula) + 2 gold fee |
 | `MANOR_SELL` | `manor` | crown-held, in the realm, the province's house is not the crown, and its purse holds the price | owner → the province's house; `lord_gold` +value × `manor_sell_ratio`, out of that house's purse | 2 gold fee |
 | `MANOR_BUILD` | `manor, building` | crown-held, province crown-controlled, the ground and prerequisites allow it (§5d), not standing or begun, a free slot, the lord's CIVIL stores (`lord_civil`) ≥ the building's `civil_cost` | the work begins (`manor_works`), finishing after `build_days`; `lord_civil` −`civil_cost` | building's `civil_cost` + 1 gold fee |
-| `MANOR_SEIZE` | `manor` | in the player's realm, not crown-held, `manor_seize_enabled` = 1 (it is **0**: the order is refused and its button hidden) | **skeleton**: owner → crown with reason "seized by force"; legitimacy −`manor_seize_legitimacy`; unrest +`manor_seize_unrest`; the house's characters opinion −`manor_seize_outrage`; `manor_log`. Resolution is automatic success; the defence number is displayed but not rolled. The regiments now have state (`ArmySystem`, 2026-09-17: morale, wounded, supplies, training and a power figure) but no combat resolution yet — when it lands (PRD RD-1..3) the outcome tier plugs in here. **Not yet built.** | 10 gold fee (the men-at-arms' pay) |
+| `MANOR_SEIZE` | `manor` | in the player's realm, not crown-held, `manor_seize_enabled` = 1 (it is **0**: the order is refused and its button hidden) | **skeleton**: owner → crown with reason "seized by force"; legitimacy −`manor_seize_legitimacy`; unrest +`manor_seize_unrest`; the house's characters opinion −`manor_seize_outrage`; `manor_log`. Resolution is automatic success; the defence number is displayed but not rolled. Field battles are resolved (`GAME_RULES.md`, "Battles"), but a seizure fights none: its outcome tier (PRD RD-1..3) would plug in here. **Not yet built.** | 10 gold fee (the men-at-arms' pay) |
 
 **Price** (`MapManors.price_of`), every term in `balance.csv`:
 
@@ -251,8 +251,8 @@ columnar index (rebuilt when the annexations change). A province's live
 outline is `MapOwnership.province_loops`: its pack loops merged with the
 outline of every cell annexed into or out of it by EDGE PARITY — cells share
 the provinces' exact vertices — so the kingdom border, the seams and the
-political wash redraw with no new art, on the 2D map and on the 3D MAP
-(whose borders rebuild when `manor_province` changes). The card of a
+political wash redraw with no new art (the map's borders rebuild when
+`manor_province` changes). The card of a
 `foreign` border manor (a "basic" card otherwise) offers its one BUY, and
 every BUY button names the purse that pays.
 
@@ -400,8 +400,7 @@ prerequisite refusals, SEIZE gated by the flag),
 
 ## 10. Out of scope (named so they are not forgotten)
 
-Still not built: seizure resolution (needs combat; the regiments have state
-since 2026-09-17 but nothing rolls), AI houses trading among
+Still not built: seizure resolution (no battle is fought for a manor), AI houses trading among
 themselves, manor loyalty, and the diplomacy that cross-border
 purchases imply. Since built: construction time (§5b), cross-border purchases
 (§5c), building art (`bld_*`, §5d).

@@ -95,6 +95,8 @@ func _chosen(id: int) -> void:
 		var out: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(String(request["action"]), request["params"])])
 		if not bool(out.get("ok", false)): session.publish_news(Words.text(session.kernel.data, session.kernel.state, out["error"]))
 	elif row.has("action"):
+		# next frame: as this menu closes, the window takes the focus back and shuts any popup then open
+		await get_tree().process_frame
 		_confirm(row, _at)
 	else:
 		var row_mode := String(row.get("mode", ""))
@@ -117,7 +119,7 @@ func _ground(pack_px: Vector2, screen_px: Vector2) -> void:
 	if cur_mode == "orders":
 		var code := String(picked.get("code", ""))
 		if String(picked.get("kind", "")) == "army" and session.kernel.state.regiments.has(code) and _army != null:
-			_army._open_for(code, screen_px)
+			_army.open_for(code, screen_px)
 		return
 	var dest := ArmyRoute.pack_to_metres(session.kernel.data, pack_px)
 	_confirm({"action": "KING_MOVE", "params": {"x_m": dest.x, "y_m": dest.y, "route_m": [dest]}}, screen_px)

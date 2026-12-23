@@ -151,8 +151,9 @@ static func recompute_province(repo: DataRepository, state: GameState, code: Str
 	var strategic := 0
 	var civil := 0
 	var rates := ManorEconomy.rates_of(repo, state, code)
+	var people := MapManors.people_table(repo, state, code)
 	for i in range(int(r[0]), int(r[1])):
-		var line := ManorEconomy.line_of(repo, state, c.cells[i], state.tick, rates)
+		var line := ManorEconomy.line_of(repo, state, c.cells[i], state.tick, rates, int(people.get(c.cells[i], 0)))
 		c.people[i] = int(line["people"])
 		c.tax[i] = int(line["tax"])
 		c.strategic[i] = int(line["strategic"])

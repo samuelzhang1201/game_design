@@ -142,24 +142,31 @@ static func settle_month(repo: DataRepository, state: GameState, months: Diction
 		h["memory"] = int(h["memory"]) - clampi(int(h["memory"]), -fade, fade)
 	return began
 
+## Whether the family has a purse: a house of the realm, or one with a record
+## that held land and lost it. Its purse is its own still: it is paid into and
+## paid out of (ECONOMY_SYSTEM.md §4.1), though no tax fills it.
+static func has_purse(repo: DataRepository, state: GameState, family: String) -> bool:
+	return state.houses.has(family) or family in houses(repo, state)
+
 ## Pays `gold` whole gold to a family: the crown's house into lord_gold, a house
-## of the realm or a house with a record (one that held land) into its purse
-## (seeded first), any other nothing.
+## with a purse (has_purse) into it, seeded first; any other nothing.
 static func pay_in(repo: DataRepository, state: GameState, family: String, gold: int) -> void:
 	if gold <= 0:
 		return
 	if family == MapManors.crown(state):
 		state.metrics["lord_gold"] = float(state.metrics.get("lord_gold", 0.0)) + float(gold)
-	elif state.houses.has(family) or family in houses(repo, state):
-		ensure(repo, state)
+	elif has_purse(repo, state, family):
+		if not state.houses.has(family):
+			ensure(repo, state)
 		state.houses[family]["purse"] = int(state.houses[family]["purse"]) + gold
 
-## Takes up to `gold` from a house of the realm's purse, never below 0; returns
-## what it took. Any other family has no purse and gives 0.
+## Takes up to `gold` from a house's purse (has_purse), never below 0; returns
+## what it took. Any other family gives 0.
 static func pay_out(repo: DataRepository, state: GameState, family: String, gold: int) -> int:
-	if gold <= 0 or not family in houses(repo, state):
+	if gold <= 0 or not has_purse(repo, state, family):
 		return 0
-	ensure(repo, state)
+	if not state.houses.has(family):
+		ensure(repo, state)
 	var took := mini(gold, int(state.houses[family]["purse"]))
 	state.houses[family]["purse"] = int(state.houses[family]["purse"]) - took
 	return took
@@ -187,20 +194,24 @@ static func aid_refusal(repo: DataRepository, state: GameState, occasion: String
 
 ## Each house pays aid_permille of its year's tax (Calendar.TICKS_PER_YEAR
 ## months of the tax CrownLoans reads), floored, as far as its purse goes, into
-## the treasury: one ledger line and one "aid" log line per house. A custom
-## occasion is recorded in aids_asked; "other" costs every house
-## aid_memory_outside. Returns the gold.
+## the treasury: one ledger line and one "aid" log line per house. A house gives
+## what the ledger's line put into the treasury, so what the chest cannot take
+## stays in its purse. A custom occasion is recorded in aids_asked; "other"
+## costs every house aid_memory_outside. Returns the gold.
 @warning_ignore("integer_division")  # whole gold, floored once
 static func ask_aid(repo: DataRepository, state: GameState, occasion: String) -> int:
+	ensure(repo, state)
 	var by_house: Dictionary = RealmEconomy.realm(repo, state)["by_house"]
 	var total := 0
 	for family: String in houses(repo, state):
 		var why := Msg.make("world.reason.aid", {"house": family, "occasion": aid_occasion_word(occasion)})
 		var year := int(by_house.get(family, 0)) * Calendar.TICKS_PER_YEAR
-		var gold := pay_out(repo, state, family, year * int(repo.bal("aid_permille")) / 1000)
-		if gold > 0:
-			WorldLedger.apply(repo, state, "metrics.treasury", float(gold), why, "aid:" + family)
-			log_line(repo, state, family, "aid", -gold, why)
+		var due := mini(year * int(repo.bal("aid_permille")) / 1000, purse_of(state, family))
+		if due > 0:
+			var line := WorldLedger.apply(repo, state, "metrics.treasury", float(due), why, "aid:" + family)
+			var gold := pay_out(repo, state, family, int(line.get("delta", 0)))
+			if gold > 0:
+				log_line(repo, state, family, "aid", -gold, why)
 			total += gold
 		if occasion == "other":
 			remember(repo, state, family, int(repo.bal("aid_memory_outside")),

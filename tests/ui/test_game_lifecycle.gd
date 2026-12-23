@@ -81,12 +81,18 @@ func test_the_chosen_speed_rides_the_save() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
-## PlayClock's read-only properties (speed, resume_speed, day_progress, held)
-## and the kernel's members have no setter, so `session.clock.speed = 1`
-## writes a dead backing field and changes nothing. Every write goes through
-## the kernel's commands or session.clock's setters.
-func test_no_script_assigns_a_read_only_game_property() -> void:
-	var re := RegEx.create_from_string("\\bGame\\.(state|data|engine|current_report|last_error_detail)\\s*[-+*/]?=[^=]|\\bGame\\.clock\\.(speed|resume_speed|day_progress|held)\\s*[-+*/]?=[^=]")
+## PlayClock's read-only properties (speed, resume_speed, day_progress, held,
+## settling) have no setter, so `session.clock.speed = 1` writes a dead backing
+## field and changes nothing. Every write goes through session.clock's setters.
+## (Writes into the kernel are test_kernel_access.gd's.)
+func test_no_script_assigns_a_read_only_clock_property() -> void:
+	var re := RegEx.create_from_string("clock\\.(speed|resume_speed|day_progress|held|settling)\\s*[-+*/]?=[^=]")
+	# the pattern catches a write and leaves a comparison (split, so the scan
+	# below does not find these two lines)
+	var write := "session.clock" + ".speed += 1"
+	var compare := "session.clock" + ".speed == 1"
+	assert_not_null(re.search(write), "a write is caught")
+	assert_null(re.search(compare), "a comparison is not")
 	var offences: Array = []
 	for root: String in ["res://scripts", "res://tests", "res://tools"]:
 		var stack: Array[String] = [root]
@@ -106,4 +112,4 @@ func test_no_script_assigns_a_read_only_game_property() -> void:
 					n += 1
 					if re.search(line) != null:
 						offences.append("%s/%s:%d" % [dir, f, n])
-	assert_eq(offences, [], "use the kernel's commands, and session.clock.set_speed / set_resume_speed / set_day_progress")
+	assert_eq(offences, [], "use session.clock.set_speed / set_resume_speed / set_day_progress")

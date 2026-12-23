@@ -29,6 +29,8 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 		return false
 	if c == "host_hungry":
 		return SupplySystem.any_hungry(data, state)
+	if c == "in_debt":
+		return CrownLoans.owed_total(state) > 0
 	if c.begins_with("season="):
 		return state.season() == c.substr(7)
 	if c.begins_with("year>="):
@@ -66,6 +68,18 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 		return last >= state.tick - int(parts2[1])
 	if c.begins_with("flag="):
 		return c.substr(5) in state.event_state["flags"]
+	if c.begins_with("law=") or c.begins_with("law>="):
+		# law=<code>:<value>, law>=<code>:<value> — what the crown has decreed
+		# (LawSystem.decreed), whether or not its couriers have arrived; `>=`
+		# compares numbers (LawSystem.as_number)
+		var asked := c.get_slice("=", 1).split(":")
+		if asked.size() != 2 or not LawSystem.allowed(data, asked[0], asked[1]):
+			push_error("TriggerDsl: no such law or value: " + c)
+			return false
+		var stands := LawSystem.decreed(data, state, asked[0])
+		if c.begins_with("law="):
+			return stands == asked[1]
+		return LawSystem.as_number(data, asked[0], stands) >= LawSystem.as_number(data, asked[0], asked[1])
 	if c.begins_with("host_beaten="):
 		# host_beaten=<host role>: the crown beat a raid host of that role
 		return EnemyAi.beaten(data, state, c.substr(12))

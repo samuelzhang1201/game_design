@@ -104,10 +104,10 @@ python3 tools/select_gut_tests.py --base origin/main  # show what would run
 
 Git does not list untracked files: add a new test to the index, or name it with `--test`. `$GODOT` selects the binary.
 
-`simulation` and `gameplay` play whole campaigns and are slow, so a PR runs them only when its body has this line. Ask for them when a change can alter how a campaign plays out:
+`simulation` plays whole campaigns and is slow, so a PR runs it only when its body has this line. Ask for it when a change can alter how a campaign plays out:
 
 ```text
-GUT_INCLUDE: simulation,gameplay
+GUT_INCLUDE: simulation
 ```
 
 - **A test that passes and fails on the same code is a bug**, in the test or in the code. Find the cause and fix it; a rerun does not settle it. Loosening an assertion, raising a limit or skipping is a fix only when the cause shows the test itself was wrong, and then say why.

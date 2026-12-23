@@ -7,9 +7,10 @@ extends RefCounted
 ## requests a confirmed march sends. Static; each takes the menu's session.
 
 
-static func route_row(session: Session, key: String) -> Dictionary:
+## `fee` is the gold the row's order takes, for a hint that names it.
+static func route_row(session: Session, key: String, fee := 0) -> Dictionary:
 	return {"label": Words.say(session.kernel.data, session.kernel.state, "order.route.%s.label" % key), "hint": Words.say(session.kernel.data, session.kernel.state, "order.route.%s.hint" % key,
-		{"fee": CourierSystem.fee_gold(session.kernel.data, CourierSystem.ORDINARY)}), "why": ""}
+		{"fee": fee}), "why": ""}
 
 
 ## A fleet's orders take no courier yet (CourierSystem.carries_orders), so
@@ -48,7 +49,7 @@ static func refusal(session: Session, drafting: bool, action_code: String, code:
 		else session.kernel.engine.actions.validate(req, session.kernel.state)
 	# The one refusal a MARCH cannot answer yet is about the ground it has not
 	# been aimed at; everything else is a real reason to grey the row out.
-	if action_code == "ARMY_MARCH" and Msg.key_of(err) in ["order.refused.march_into_sea", "order.refused.off_map"]:
+	if action_code == "ARMY_MARCH" and Msg.key_of(err) in ["order.refused.march_into_sea", "order.refused.fleet_inland", "order.refused.off_map"]:
 		return ""
 	return Words.text(session.kernel.data, session.kernel.state, err)
 
@@ -108,3 +109,33 @@ static func march_reqs(session: Session, c: String, to: Vector2, pairs: Array, c
 		out.append(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": c, "days": carry}))
 	out.append(ActionRequest.make("ARMY_MARCH", params))
 	return out
+
+
+## What a confirmed march would send: `sends`, each unit's requests (march_reqs) where the kernel
+## takes them all, and `refused`, [code, why] for the others.
+static func march_sends(session: Session, codes: Array, to: Vector2, pairs: Array, carry: int, town := "") -> Dictionary:
+	var sends: Array = []
+	var refused: Array = []
+	for c: String in codes:
+		var reqs := march_reqs(session, c, to, pairs, carry, town)
+		var why := ""
+		for req: ActionRequest in reqs:
+			why = Words.text(session.kernel.data, session.kernel.state, session.kernel.engine.actions.validate(req, session.kernel.state))
+			if why != "":
+				break
+		if why == "":
+			sends.append(reqs)
+		else:
+			refused.append([c, why])
+	return {"sends": sends, "refused": refused}
+
+
+## The gold `sends` take together: each order's own cost, and one courier a unit, who carries
+## all of the unit's orders (none where the king commands it himself).
+static func gold_of_sends(session: Session, sends: Array) -> int:
+	var gold := 0
+	for reqs: Array in sends:
+		gold += ActionValidators.fee_for(session.kernel.data, session.kernel.state, String((reqs[0] as ActionRequest).params["regiment"]))
+		for req: ActionRequest in reqs:
+			gold += int(OrderCosts.gold_of(session.kernel.data, req.action_code))
+	return gold

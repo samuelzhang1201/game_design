@@ -154,6 +154,16 @@ func test_choosing_a_champion_shows_the_result_and_holds_the_clock() -> void:
 	assert_string_contains(text, String(winner["name"]), "the result names the winner")
 	assert_string_contains(text, tr("battle.duel.fate." + String(duel["fate"])), "and the loser's fate")
 	assert_eq(session.clock.speed, 0, "the clock waits on the result")
+	# whatever befalls the loser is told: a harm by its effect, a fall that harms nobody all the same
+	var loser: Dictionary = duel["enemy"] if winner == duel["crown"] else duel["crown"]
+	for fate: String in ["unhorsed", "wounded", "captured", "killed"]:
+		var told := duel.duplicate(true)
+		told["fate"] = fate
+		told["effects"] = [] if fate == "unhorsed" else [{"kind": fate, "who": loser["id"], "delta": -1,
+			"reason": Msg.make("battle.reason.duel_fate", {"character": loser["id"], "fate": fate})}]
+		parley.show_result(told)
+		assert_string_contains(String((parley.find_child("Call", true, false) as Label).text),
+			tr("battle.duel.fate." + fate), "the loser's fate: " + fate)
 
 
 func test_to_battle_resumes_at_the_remembered_speed() -> void:
@@ -335,3 +345,65 @@ func _usual_result_fits(locale: String) -> void:
 	assert_gte(window.position.y, map.position.y + map.size.y * 2.0 / 3.0 - 0.5, "and stands in the lower third")
 	var to_battle := parley.find_child("ToBattle", true, false) as Control
 	assert_true(to_battle.visible and window.encloses(to_battle.get_global_rect()), "To battle stays inside the window")
+
+
+## The settings open over a battle's windows too: a language chosen there leaves each window
+## as if it had been opened in that language, not with its scene's stand-in lines or in the
+## language it was opened in.
+func test_an_open_battle_window_follows_a_change_of_language() -> void:
+	TranslationServer.set_locale("en")
+	var root: GameRoot = await _to_parley(1)
+	var battles := root.battles
+	var pending: Dictionary = session.kernel.query(&"pending_decision")
+	var parley := _parley(root)
+	assert_true(parley.visible, "the parley stands")
+	await _follows(parley, func() -> void: battles.show_decision(pending))
+	_first_champion(parley).pressed.emit()
+	var to_battle: Button = parley.find_child("ToBattle", true, false)
+	await wait_until(func() -> bool: return to_battle.visible, 3.0)
+	var view: Dictionary = session.kernel.query(&"battle_view")
+	var battle: Dictionary = view["battles"][0]
+	await _follows(parley, func() -> void: parley.show_result(battle["duel"]))
+	assert_true(to_battle.visible, "the result stays the result")
+	parley.hide()
+	var contact := {"token": "1:encounter:1", "kind": "encounter", "battle_id": int(battle["id"])}
+	await _follows(battles.encounter, func() -> void:
+		battles.encounter.open(session.kernel.data, session.kernel.state, contact))
+	battles.encounter.hide()
+	await _follows(battles.panel, func() -> void: battles.panel.show_view(view, int(battle["id"])))
+	battles.panel.hide()
+	battles.open_prisoners()
+	await _follows(battles.prisoner_panel, func() -> void: battles.prisoner_panel.show_view({"player_realm": "home",
+		"current_count": 60, "historical_captured": 100, "proposals": [], "batches": [{"id": "batch", "holder_label": "H",
+		"holder_realm": "home", "origin_realm": "away", "count": 60, "wounded_count": 20, "named": [], "current_verified": true}]}))
+	battles.prisoner_panel.hide()
+	battles.open_reports()
+	await _follows(battles.report_panel, func() -> void: battles.report_panel.show_view({"detailed_reports": [
+		{"battle_id": 7, "place": Msg.make("ui.battle.the_field"), "duration_days": 3, "outcome": {}}]}))
+
+
+## Opens `window` in English, switches to Chinese, and compares it with one opened in Chinese.
+func _follows(window: Control, open: Callable) -> void:
+	TranslationServer.set_locale("en")
+	open.call()
+	var english := _texts(window)
+	TranslationServer.set_locale("zh")
+	await wait_process_frames(1)
+	var switched := _texts(window)
+	open.call()
+	assert_ne(switched, english, "%s changes its language" % window.name)
+	assert_eq(switched, _texts(window), "%s reads as if opened in it" % window.name)
+
+
+## Every text standing in `window`, a menu's entries with it.
+func _texts(window: Control) -> Array:
+	var out: Array = []
+	for n: Node in window.find_children("*", "Control", true, false):
+		if n.is_queued_for_deletion() or not (n as Control).is_visible_in_tree():
+			continue
+		if n is OptionButton:
+			for i: int in (n as OptionButton).item_count:
+				out.append((n as OptionButton).get_item_text(i))
+		elif "text" in n:
+			out.append(str(n.get("text")))
+	return out

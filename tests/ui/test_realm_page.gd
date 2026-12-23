@@ -62,11 +62,13 @@ func _open(p: MapDetailPanel, kingdom: String) -> void:
 
 func test_the_stance_of_a_foreign_province_opens_its_realm_page() -> void:
 	var p := await _panel()
+	var strays := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	p.show_province(_province_of(_foreign()))
 	await wait_process_frames(1)
 	var link := p.find_child("RealmLink_stance", true, false) as Button
 	assert_not_null(link, "the stance is a button")
 	assert_eq(link.text, Words.text(_data(), _state(), Intel.stance_word(Intel.stance_of(_data(), _state(), _foreign()))))
+	assert_eq(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), strays, "and no label is left behind for it")
 	assert_eq(link.mouse_default_cursor_shape, Control.CURSOR_POINTING_HAND)
 	assert_eq(link.focus_mode, Control.FOCUS_NONE, "the cards' convention")
 	link.pressed.emit()

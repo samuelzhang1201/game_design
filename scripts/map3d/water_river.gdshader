@@ -37,7 +37,7 @@ uniform float flow_m_s = 0.8;
 uniform float px_per_dist = 0.001;
 uniform float min_px = 1.5;
 // The floor grows with the river: at
-// the opening zoom a screen px is ~25 m and most courses are narrower, so
+// ~24 km a screen px is ~25 m and most courses are narrower, so
 // under one floor every one would draw the same, source to mouth. A river of floor_ref_m
 // gets min_px; the floor scales as (width / floor_ref_m)^floor_gamma, held
 // within floor_lo..floor_hi of min_px, so a main river reads broad and its
@@ -72,6 +72,7 @@ uniform float lod_near_m = 1500.0;
 uniform float lod_far_m = 8000.0;
 // Natural water near: the sea's
 // `natural` share, a natural river colour and mouth, lit like the sea.
+global uniform vec4 daylight : source_color;
 uniform float natural = 0.0;
 uniform vec4 nat_water : source_color = vec4(0.2, 0.37, 0.42, 1.0);
 uniform vec4 nat_mouth : source_color = vec4(0.27, 0.44, 0.43, 1.0);
@@ -270,6 +271,7 @@ void fragment() {
 	// a fall's water in streaks running down it, white where it breaks
 	float streak = texture(ripples, vec2(v_across * fall_streaks / 8.0, v_along / 30.0 - TIME * 0.35)).x;
 	ALBEDO = mix(ALBEDO, fall_foam.rgb, fall * smoothstep(0.45, 0.75, streak) * 0.6);
+	EMISSION *= daylight.rgb;
 	ALPHA = mix(mix(opacity, mouth_opacity, to_sea), fall_opacity, fall) * edge * v_fade
 		* mix(1.0, 0.35 + 0.9 * streak, fall) * v_thin;
 }

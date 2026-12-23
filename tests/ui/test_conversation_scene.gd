@@ -103,6 +103,23 @@ func test_a_war_beat_follows_the_answer_in_the_same_council() -> void:
 	await wait_process_frames(2)
 	assert_true(_finished)
 
+## An answer that decrees a law says so under its outcome line: which law, how
+## many couriers, and how long the last one rides (the laws tutorial, C0-07).
+func test_an_answer_that_decrees_a_law_says_that_it_rides() -> void:
+	session.run(&"start_campaign", [42])
+	var report: TickReport = session.run(&"next_tick")
+	session.fixture(func(st: GameState) -> void:
+		st.event_state["scheduled"] = []
+		st.pending_event = {}
+		session.kernel.engine.events._fire("c0_07", st))
+	var c := _scene_with([{"kind": "event", "portrait_id": "round_table",
+		"speaker": "council", "event": session.kernel.state.pending_event.duplicate(true)}], report)
+	await wait_process_frames(3)
+	c.reply_buttons()[0].pressed.emit()
+	await wait_until(func() -> bool: return "Grain policy" in c.said_text(), 1.0)
+	assert_string_contains(c.said_text(), "Six thousand out of the stores")
+	assert_string_contains(c.said_text(), "Grain policy decreed release: %d couriers" % session.kernel.state.couriers.size())
+
 ## A beat's default reply options belong to the minister who raised them —
 ## selecting people who do NOT include that minister hides the options;
 ## adding them back restores them.

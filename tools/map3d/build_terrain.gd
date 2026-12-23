@@ -25,8 +25,8 @@ const TEXTURES := [
 	# houses and fields
 	["p3_rock_face", 120.0, 0.1, 0.0],   # a frontal rock face: projected on the steep faces (an aerial picture laid on a vertical face reads as streaks)
 	["g2_meadow_a", 240.0, 0.16, 0.5],   # the meadow (low-feature variant sets; aerial pictures, tools/map3d/pack_aerial.py)
-	["dry_decay_leaves", 160.0, 0.2, 0.5],
-	["dirt_floor", 180.0, 0.16, 0.5],
+	["dry_decay_leaves", 40.0, 0.2, 0.5],
+	["dirt_floor", 60.0, 0.16, 0.5],
 	# the upland (scree patches tens of metres across)
 	# at 350 m: at 200 m its patches read as specks and their repeat shows
 	["aerial_upland", 350.0, 0.12, 0.5],

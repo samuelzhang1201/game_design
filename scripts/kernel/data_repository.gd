@@ -119,7 +119,7 @@ var map3d_bake: Dictionary = {}
 ## data/screens/ui/graphics_quality.csv rows keyed by tier (low/medium/high/ultra): the
 ## 3D map's graphics tiers (Map3DQuality).
 var graphics_quality: Dictionary = {}
-## data/screens/map3d/army_art.csv: piece -> {piece, stand_deg, size, stride_m, rank_depth, exact_pace, steps, spacing, chains, phase_map, duel, contact, reach, commander_gallops, pivot} —
+## data/screens/map3d/army_art.csv: piece -> {piece, stand_deg, size, stride_m, rank_depth, exact_pace, steps, spacing, chains, phase_map, duel, contact, reach, commander_gallops, pivot, torch} —
 ## how a regiment's 3D piece stands and walks (MapRegiments.army_piece); its
 ## model and its card's painting are GameArt's tables.
 var army_art: Dictionary = {}
@@ -418,19 +418,11 @@ var biome_texture_path: String = ""
 ## data/world/maps.csv sea_texture: world_sea_distance.png, every pixel its
 ## distance to land in native px (MapIndex.bake_sea_distance); Map3DLayerSea.
 var sea_texture_path: String = ""
-## data/world/maps.csv biome_weights: the base path of
-## world_biome_weights_N.png, each biome's blurred share of the land
-## (MapIndex.bake_biome_weights). "" when unbaked.
-var biome_weights_path: String = ""
 
 ## data/world/maps.csv relief_texture:
 ## the pack's baked height field (MapIndex.bake_relief, tools/bake_relief.gd);
 ## the war room's table and its chart read the land from it. "" when unbaked.
 var relief_path: String = ""
-## data/world/maps.csv settlement_texture: world_settlement_distance.png, every
-## pixel its distance in km to the nearest settlement's worked ground
-## (tools/bake_settlements.gd).
-var settlement_path: String = ""
 ## data/world/maps.csv cell_texture: world_cell_index.png, R | G<<8 = the land
 ## cell under a pixel (white = water) — how a click finds its manor.
 var cell_texture_path: String = ""
@@ -802,6 +794,12 @@ static func authored(row: Dictionary, column: String) -> Variant:
 	if key == "" or cell == "":
 		return cell
 	return Msg.make(key + "." + column)
+
+
+## The label of `code`'s row in `table` (code -> row, mirrored), as authored
+## hands it on; the code itself for one the table lacks.
+static func label_of_code(table: Dictionary, code: String) -> Variant:
+	return authored(table[code], "label") if table.has(code) else code
 
 
 ## The key the reasons of a mirrored cell of effect ops stand under (words.csv's

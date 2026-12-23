@@ -1,8 +1,8 @@
 class_name TitleRealm
 extends Control
 ## THE TITLE'S LIVING REALM: behind the title menu, the live 3D map of the player's own seat —
-## the reign the player is about to take, as Start would begin it (a preview
-## GameState of the same seed, never session.kernel.state) — the camera drifting slowly
+## the reign the player is about to take, which Start then begins
+## (Kernel.preview_campaign) — the camera drifting slowly
 ## round the home province, the sun turning, the clouds and the wind moving.
 ## No HUD, no picking: it is a picture. Start sweeps the camera down to the
 ## game's own opening view (`sweep`) so the reign opens where the title left it;
@@ -20,11 +20,12 @@ signal opened
 
 var view: Map3DView
 var preview: GameState
+## The pack the map is of: a save of another swaps the pack under the title.
+var _map_id := ""
 var _yaw := 0.0
-var _day := 0.0
 var _distance := 0.0
 var _sweep_t := -1.0
-var _sweep_from := Vector3.ZERO  # distance, yaw, day share at the sweep's start
+var _sweep_from := Vector2.ZERO  # distance, yaw at the sweep's start
 var _view_filter := Control.MOUSE_FILTER_STOP
 var _centre := Vector2.ZERO   # where the camera looks; the sweep carries it home
 var _sweep_home := Vector2.ZERO  # the sweep's start and end centres
@@ -46,7 +47,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if preview == null:
-		preview = CampaignFactory.new_campaign(session.kernel.data, int(session.kernel.data.bal("ui_title_seed")))
+		preview = session.kernel.preview_campaign(int(session.kernel.data.bal("ui_title_seed")))
+	_map_id = session.kernel.data.map_id
 	view = Map3DView.create(session.kernel.data).feed(func() -> GameState: return preview,   # whose reign the map draws
 		func() -> int: return session.clock.speed, func() -> float: return session.clock.day_progress)
 	_view_filter = view.mouse_filter
@@ -71,8 +73,8 @@ func _open_step() -> void:
 	# a picture, not a map: no HUD, the clouds and wind running, the day ours
 	view.get_node("Hud").visible = false
 	ctx.game.clock_fn = func() -> int: return 1
-	ctx.game.day_fn = func() -> float: return _day
-	_day = session.kernel.data.bal("ui_title_day_share")
+	ctx.game.day_fn = func() -> float: return 0.0
+	Map3DDaylight.set_hour(session.kernel.data.bal("ui_title_hour"))
 	_distance = session.kernel.data.bal("ui_title_distance_m")
 	_yaw = session.kernel.data.bal("ui_title_yaw_deg")
 	_centre = ctx.home()
@@ -90,7 +92,6 @@ func _process(delta: float) -> void:
 		_step_sweep(delta)
 		return
 	_yaw += session.kernel.data.bal("ui_title_drift_deg_per_s") * delta
-	_day = fposmod(_day + session.kernel.data.bal("ui_title_day_per_s") * delta, 1.0)
 	_place()
 
 func _place() -> void:
@@ -106,7 +107,7 @@ func sweep(to: GameState = null) -> void:
 	if ctx == null:
 		swept.emit.call_deferred()
 		return
-	_sweep_from = Vector3(_distance, wrapf(_yaw, -180.0, 180.0), _day)
+	_sweep_from = Vector2(_distance, wrapf(_yaw, -180.0, 180.0))
 	_sweep_home = _centre
 	_sweep_to = ctx.home(to)
 	_sweep_t = 0.0
@@ -127,9 +128,17 @@ func _step_sweep(delta: float) -> void:
 ## MapScreen.attach), so the map the title showed IS the map laid on the table,
 ## not a second one built from nothing (~2.5 s of the screen swap): out of the
 ## title, made a map again — the live reign's
-## state and clock, its HUD, its picking. Nothing when the world never opened.
+## state and clock, its HUD, its picking. A map still being made is finished here:
+## the first screen needs one now, and a second world beside it would cost its
+## load again and ~1 GB. Nothing when the world would not open; one of another
+## pack than the reign's goes at once, so its world is not held beside the new one.
 func hand_over() -> void:
-	var ctx := view.context() if view != null and _open else null
+	if view != null and _map_id != session.kernel.data.map_id:
+		view.free()
+		view = null
+	while view != null and not _open:
+		_open_step()
+	var ctx := view.context() if view != null else null
 	if ctx == null:
 		return
 	set_process(false)

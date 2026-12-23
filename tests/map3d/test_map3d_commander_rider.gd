@@ -165,7 +165,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 		# his horse at the cavalry's world scale, whatever arm he leads
 		var k := root.scale.x * rider.scale.x
 		var cavalry_k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y, reference,
-			rider._height, repo.bal("map3d_commander_size"))
+			rider._height, repo.bal("map3d_commander_size") * repo.bal("map3d_piece_size"))
 		assert_almost_eq(k, cavalry_k, cavalry_k * 0.0001, code)
 		# centred on the files, ahead of the first rank (the piece's front is -z): the foremost slot,
 		# a figure's half depth, then one of his lengths clear and half his length, in the piece's metres
@@ -345,10 +345,10 @@ func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -
 	# hidden with his piece (symbol mode, a hidden view): his clip stops
 	(layer.built_piece(own).build.node as Node3D).visible = false
 	(riders[own] as Map3DCommanderRider).stand()
-	assert_false((riders[own] as Map3DCommanderRider)._anim.active, "a hidden piece's commander animates nothing")
+	assert_false(Map3DAnimator.runs((riders[own] as Map3DCommanderRider)._anim), "a hidden piece's commander animates nothing")
 	(layer.built_piece(own).build.node as Node3D).visible = true
 	(riders[own] as Map3DCommanderRider).stand()
-	assert_true((riders[own] as Map3DCommanderRider)._anim.active)
+	assert_true(Map3DAnimator.runs((riders[own] as Map3DCommanderRider)._anim))
 	var apart := (riders[own] as Node3D).global_position.distance_to((riders[foe] as Node3D).global_position)
 	assert_gt(apart, 2.0 * (riders[own] as Map3DCommanderRider)._half.y * (riders[own] as Node3D).global_basis.get_scale().x,
 		"the two commanders stand more than a horse's length apart")
@@ -600,7 +600,7 @@ func test_when_the_fight_begins_he_keeps_his_corner_and_commands() -> void:
 		assert_almost_eq(Vector2(ahead.x, ahead.z).normalized().dot(face), 1.0, 1e-4, code + " faces the enemy with his unit")
 		assert_eq(_clip(rider), "COMMAND")
 		assert_eq(rider._anim.speed_scale, 1.0)
-		assert_true(rider._anim.active)
+		assert_true(Map3DAnimator.runs(rider._anim))
 		# no group is his, and a click on him there is a click on his unit
 		assert_eq(int(piece.build.figures), (piece.battle.groups as Array).size())
 		assert_lt(Map3DPicker.ray_depth(piece, rider.global_position + Vector3.UP * 500.0, Vector3.DOWN), INF,
@@ -1011,7 +1011,9 @@ func test_from_his_blocks_far_side_he_gallops_round_and_stands_as_his_men_do() -
 	# both commanders start 170 m outside their new blocks' right files, the block between them and
 	# the left end of its first rank; the foe's archers walk in (their turns in place lengthen the
 	# walk-in, Map3DBattleWalk.walk_share), the crown's horse gallop in
-	var f := _walk_in(0.0, 170.0)
+	# as many figures as in the battle and as large, so that how far each starts is the fixture's alone
+	const SAME := {"map3d_piece_size": 1.0, "map3d_piece_figures": 100.0}
+	var f := _walk_in(0.0, 170.0, SAME)
 	var repo: DataRepository = f["repo"]
 	var layer: Map3DLayerUnits = f["layer"]
 	var foot := String(f["foe"])
@@ -1041,12 +1043,12 @@ func test_from_his_blocks_far_side_he_gallops_round_and_stands_as_his_men_do() -
 	# with no gallop (no way is long) he walks the same way and stands seconds after them: his way
 	# keeps clear of where his men will STAND, so no rank walking out to its place comes over him
 	# (every frame of _walk_in: no jump, never inside his block)
-	var slow := _walk_in(0.0, 150.0, {"map3d_commander_hurry_far": 1000000.0})
+	var slow := _walk_in(0.0, 150.0, SAME.merged({"map3d_commander_hurry_far": 1000000.0}))
 	assert_eq(int(slow["ran"][foot]), 0)
 	assert_lt(int(f["late"][foot]), int(slow["late"][foot]), "ahead of foot he stands sooner after his men for the gallop")
 	assert_lt(int(f["late"][horse]), 10, "ahead of horse he stands within a second of them too")
 	# the short hook from ahead of his first rank is still walked
-	var near := _walk_in(0.0)
+	var near := _walk_in(0.0, 0.0, SAME)
 	assert_eq(int(near["ran"][foot]), 0, "a short way is walked")
 
 
@@ -1121,7 +1123,7 @@ func test_no_ride_after_a_state_swap_or_from_nowhere() -> void:
 	assert_true(rider.riding())
 	(layer.built_piece(f["own"]).build.node as Node3D).visible = false
 	rider.stand(0.1)
-	assert_false(rider._anim.active)
+	assert_false(Map3DAnimator.runs(rider._anim))
 	(layer.built_piece(f["own"]).build.node as Node3D).visible = true
 	rider.stand(0.1)
 	assert_false(rider.riding())

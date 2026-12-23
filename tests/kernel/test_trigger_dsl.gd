@@ -40,6 +40,15 @@ func test_action_since_and_flags() -> void:
 	s.event_state["flags"].append("black_market")
 	assert_true(TriggerDsl.evaluate("flag=black_market", s, data))
 
+## EV-18's lender calls in a loan: with an empty purse and no loan there is nothing to call in.
+func test_the_debt_that_comes_due_is_a_loan_the_crown_has() -> void:
+	var trigger: String = data.events_by_id["ev_18"]["trigger"]
+	s.metrics["treasury"] = 0.0
+	assert_false(TriggerDsl.evaluate(trigger, s, data))
+	CrownLoans.borrow(data, s, "Harrow", 400, {})
+	assert_true(TriggerDsl.evaluate("in_debt", s, data))
+	assert_true(TriggerDsl.evaluate(trigger, s, data))
+
 func test_host_hungry_reads_the_regiments() -> void:
 	for c in s.regiments.keys():
 		s.regiments[c]["supplies"] = 0
@@ -103,3 +112,21 @@ func test_trait_at_court_includes_king_and_tolerates_missing_records() -> void:
 	assert_true(TriggerDsl.evaluate("trait_at_court=maimed", s, data))
 	s.characters.erase("you")
 	assert_false(TriggerDsl.evaluate("trait_at_court=maimed", s, data))
+
+
+## A law's clause reads what the crown has decreed, before any courier arrives.
+func test_law_clauses_read_the_decree() -> void:
+	assert_true(TriggerDsl.evaluate("law=grain_ration:market", s, data))
+	assert_false(TriggerDsl.evaluate("law=grain_ration:release", s, data))
+	LawSystem.decree(data, s, "grain_ration", "release")
+	assert_true(TriggerDsl.evaluate("law=grain_ration:release", s, data))
+	assert_true(TriggerDsl.evaluate("law>=justice_severity:3", s, data))
+	assert_false(TriggerDsl.evaluate("law>=justice_severity:4", s, data))
+	assert_true(TriggerDsl.evaluate("!law>=justice_severity:4", s, data))
+	LawSystem.decree(data, s, "justice_severity", "5")
+	assert_true(TriggerDsl.evaluate("law>=justice_severity:4&law=grain_ration:release", s, data))
+
+
+func test_a_law_clause_that_names_no_law_is_false() -> void:
+	for clause: String in ["law=no_such_law:on", "law>=no_such_law:0", "law=grain_ration", "law=grain_ration:feast"]:
+		assert_false(TriggerDsl.evaluate(clause, s, data), clause)

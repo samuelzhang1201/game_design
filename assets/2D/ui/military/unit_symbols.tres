@@ -63,21 +63,6 @@ frames = {
 "hostile": PackedVector2Array(0, -1, 1, 0, 0, 1, -1, 0, 0, -1),
 "own": PackedVector2Array(-1, -1, 1, -1, 1, 1, -1, 1, -1, -1)
 }
-labels = {
-"archers": "Archers",
-"artillery": "Artillery",
-"axemen": "Axemen",
-"cavalry": "Cavalry",
-"fleet": "Fleet",
-"ghost": "Last known (stale)",
-"heavy_infantry": "Heavy infantry",
-"hostile": "Observed hostile",
-"infantry": "Infantry",
-"militia": "Militia",
-"own": "Own unit",
-"royal": "Royal household",
-"unknown": "Unknown arm"
-}
 legend_keys = PackedStringArray("infantry", "heavy_infantry", "axemen", "militia", "archers", "cavalry", "artillery", "fleet", "royal", "unknown", "own", "hostile", "ghost")
 marker_size = Vector2(30, 24)
 line_px = 1.6

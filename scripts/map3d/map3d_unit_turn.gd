@@ -69,7 +69,7 @@ static func turning(piece: Map3DPiece) -> bool:
 ## radians a second. A turn under way runs to its end; a new `want` is turned to after it.
 static func pivot(repo: DataRepository, piece: Map3DPiece, yaw: float, want: float, delta: float,
 		rate: float) -> float:
-	if not piece.lag.running:  # off screen its players are stopped (Map3DUnits.show_piece): a seek poses nothing
+	if not piece.lag.running:  # off screen its players are stopped (Map3DUnits.show_piece): no steps to see
 		stop(piece)
 		return rotate_toward(yaw, want, rate * delta)
 	if piece.turn == null:

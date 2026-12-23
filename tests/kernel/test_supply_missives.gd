@@ -108,7 +108,7 @@ func test_a_day_with_events_files_one_letter_and_a_quiet_day_none() -> void:
 	assert_eq(supply.size(), 1)
 	assert_true(s.missives.size() >= before + 1)
 	var facts: Array = supply[0]["facts"]
-	assert_eq(facts.filter(func(f: Dictionary) -> bool: return Words.text(repo, s, f["label"]) == "Empty").size(), 1,
+	assert_eq(facts.filter(func(f: Dictionary) -> bool: return Words.text(repo, s, f["label"]) == "Supplies gone").size(), 1,
 		"the hungry regiment's 'empty' event is in the letter")
 
 func test_the_marshals_report_has_a_row_per_land_regiment_and_resets_the_month() -> void:
@@ -123,6 +123,10 @@ func test_the_marshals_report_has_a_row_per_land_regiment_and_resets_the_month()
 	var m := MissiveWriter.marshal_report(repo, s, 1, rows)
 	assert_eq(String(m["kind"]), "supply_month")
 	assert_true((m["facts"] as Array).size() >= rows.size())
+	row["days"] = ArmyStores.days_in_hand(50, 0)
+	m = MissiveWriter.marshal_report(repo, s, 1, [row])
+	assert_string_starts_with(Words.text(repo, s, (m["facts"] as Array).filter(func(f: Dictionary) -> bool:
+		return String(f["key"]) == "days@" + code)[0]["text"]), "no one left to feed", "never 999 days")
 
 func test_the_row_adds_the_regiments_own_refill_purchases_and_keeps_the_remainders() -> void:
 	var code := _land()

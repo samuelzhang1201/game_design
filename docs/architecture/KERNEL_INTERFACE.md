@@ -60,6 +60,11 @@ deterministic. A command's reply goes out as `{id, kind, reply}`. An event the k
 raises by itself goes out as `{id: 0, kind, payload}`, before the reply of the command
 that raised it.
 
+`preview_campaign(seed) -> GameState` is the one read that hands out a whole state: the
+campaign `start_campaign(seed)` would begin, made once, for the title to show. Nobody
+writes it; the start then takes this very state, so a campaign the title has shown is not
+made twice. It is dropped when any reign begins.
+
 The kernel is single-threaded. Every caller runs on the main thread; a worker thread
 hands its result to the main thread before anything is posted.
 
@@ -181,8 +186,7 @@ A day's end is spread over frames: each frame runs parts of it for `time_settle_
 (`balance.csv`; 0 runs it whole, as the test suite does). It begins before the day is out,
 by a little more than the last one took, so the day is settled about as it ends. Until it
 completes `settling` is true and `revision` does not move. The day goes on on the map
-meanwhile: a part walks what it already knows of the day (its march, its ride, the sun's
-round) and takes nothing new from the state (`Map3DGameView.settling`). A day caught
+meanwhile: a part walks what it already knows of the day (its march, its ride) and takes nothing new from the state (`Map3DGameView.settling`). A day caught
 part-way by a pause or a menu still runs to its end.
 
 | Member | Meaning |
@@ -190,7 +194,7 @@ part-way by a pause or a menu still runs to its end.
 | `speed`, `set_speed(speed) -> bool` | 0 paused, 1, `time_speed_fast`, `time_speed_faster`; refused while held. A change of speed or a stop keeps the share of the day already gone; a stop forgets whole days banked (a long frame's), so none runs in a burst after it |
 | `resume_speed`, `set_resume_speed(speed)` | the speed Space resumes at; saved with the campaign |
 | `day_progress`, `set_day_progress(share)` | share of the current day gone, 0..1; presentation only. A stopped clock holds it, so all the map draws from it stands still |
-| `banked()`, `forget_banked()` | the days banked toward the next one: `day_progress` is this number held to 0..1. It passes 1 when a day settles late and falls under 0 when one settles early, so what must never stop or step back reads it (the sun, the marches). Forgetting it puts the day back to its dawn: a report, a battle decision, a day that stops short and a new reign do |
+| `banked()`, `forget_banked()` | the days banked toward the next one: `day_progress` is this number held to 0..1. It passes 1 when a day settles late and falls under 0 when one settles early, so what must never stop or step back reads it (the marches). Forgetting it puts the day back to its dawn: a report, a battle decision, a day that stops short and a new reign do |
 | `hold(who)`, `release(who, force := false)`, `is_holding(who)`, `held` | named holds ("ledger", "war_room", "recruitment", "battle_decision", "simulation_error"); a held clock does not start |
 | `speed_changed(speed)`, `held_changed(held)` | its own signals |
 
@@ -279,9 +283,9 @@ lines, so an overreaching narrative shows as such. Low-stakes minister lines use
 and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 
 - one call ends the current day, unless it blocks on a decision;
-- with `parts` > 0 a call runs that many parts (a phase, a piece of a long
-  one, or one tactical substep) and
-  replies `running` while more are left; the day ends exactly as one run whole. Between
+- with `parts` > 0 a call runs that many parts (a phase, a piece of a long one,
+  or of a tactical substep the march with its contacts, then each battle) and replies
+  `running` while more are left; the day ends exactly as one run whole. Between
   parts no command meets half a day: the kernel runs the rest of the day before any other
   command, and the next `advance_day` gives that day's reply;
 - a blocked day is saved half-done; saving and loading in between is allowed, and the

@@ -5,6 +5,8 @@ signal closed
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). It words the messages a report holds.
 var session: Session
+## The view as it was handed over, its messages not yet worded.
+var _handed: Dictionary = {}
 var _reports: Array = []
 var _report: Dictionary = {}
 
@@ -15,7 +17,19 @@ func _ready() -> void:
 	%Close.pressed.connect(func() -> void: hide(); closed.emit())
 	%Report.item_selected.connect(_selected)
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The open report in the current language.
+func reword() -> void:
+	if visible:
+		show_view(_handed)
+
 func show_view(view: Dictionary) -> void:
+	_handed = view
 	# the battle view holds messages: worded once here
 	view = Words.worded(session.kernel.data, session.kernel.state, view)
 	_reports = view.get("detailed_reports", [])

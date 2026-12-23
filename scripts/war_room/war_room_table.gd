@@ -79,15 +79,21 @@ static func taper_collar(raw: PackedFloat32Array, nx: int, nz: int, rect: Rect2,
 	var out := raw.duplicate()
 	var cw := maxf((rect.size.x - cell.size.x) * 0.5, 0.0001)
 	var ch := maxf((rect.size.y - cell.size.y) * 0.5, 0.0001)
+	# a vertex's distance out across x depends on i alone, across y on j alone
+	# (Vector2's arithmetic is per component): each is worked out once
+	var col_dx := PackedFloat64Array()
+	col_dx.resize(nx)
+	for i in nx:
+		var p := rect.position + rect.size * Vector2(float(i) / float(maxi(nx - 1, 1)), 0.0)
+		col_dx[i] = maxf(maxf(cell.position.x - p.x, p.x - cell.end.x), 0.0) / cw
 	for j in nz:
+		var p := rect.position + rect.size * Vector2(0.0, float(j) / float(maxi(nz - 1, 1)))
+		var dy := maxf(maxf(cell.position.y - p.y, p.y - cell.end.y), 0.0) / ch
+		var row := j * nx
 		for i in nx:
-			var p := rect.position + rect.size * Vector2(float(i) / float(maxi(nx - 1, 1)), float(j) / float(maxi(nz - 1, 1)))
-			var dx := maxf(maxf(cell.position.x - p.x, p.x - cell.end.x), 0.0) / cw
-			var dy := maxf(maxf(cell.position.y - p.y, p.y - cell.end.y), 0.0) / ch
-			var t := clampf(maxf(dx, dy), 0.0, 1.0)
-			var k := j * nx + i
+			var k := row + i
 			if out[k] > 0.0:
-				out[k] *= 1.0 - smoothstep(0.0, 1.0, t)
+				out[k] *= 1.0 - smoothstep(0.0, 1.0, clampf(maxf(col_dx[i], dy), 0.0, 1.0))
 	return out
 
 
@@ -120,6 +126,8 @@ static func shore_distance(raw_m: PackedFloat32Array, nx: int, nz: int, dx: floa
 		for i in nx:
 			var k := j * nx + i
 			var best := d[k]
+			if best == 0.0:   # land: nothing is nearer
+				continue
 			if i > 0:
 				best = minf(best, d[k - 1] + dx)
 			if j > 0:
@@ -133,6 +141,8 @@ static func shore_distance(raw_m: PackedFloat32Array, nx: int, nz: int, dx: floa
 		for i in range(nx - 1, -1, -1):
 			var k := j * nx + i
 			var best := d[k]
+			if best == 0.0:
+				continue
 			if i < nx - 1:
 				best = minf(best, d[k + 1] + dx)
 			if j < nz - 1:
@@ -183,39 +193,67 @@ static func build_mesh(heights_m: PackedFloat32Array, nx: int, nz: int, table_w:
 		y_scale: float, raw_m: PackedFloat32Array = PackedFloat32Array(),
 		shore_t: PackedFloat32Array = PackedFloat32Array(),
 		shape_m: PackedFloat32Array = PackedFloat32Array()) -> ArrayMesh:
+	return mesh_of(mesh_arrays(heights_m, nx, nz, table_w, depth, y_scale, raw_m, shore_t, shape_m))
+
+
+## build_mesh's surface arrays: the whole of its work but the upload, so a
+## worker thread may do it (WarRelief).
+static func mesh_arrays(heights_m: PackedFloat32Array, nx: int, nz: int, table_w: float, depth: float,
+		y_scale: float, raw_m: PackedFloat32Array = PackedFloat32Array(),
+		shore_t: PackedFloat32Array = PackedFloat32Array(),
+		shape_m: PackedFloat32Array = PackedFloat32Array()) -> Array:
 	# `shape_m` (when given) raises the vertices and turns the normals — the
 	# collar tapered flat — while `heights_m` / `raw_m` still carry the TRUE
 	# metres for the contours and the shore (tapered metres drew false rings
 	# and a phantom coast in the collar)
 	var form := shape_m if not shape_m.is_empty() else heights_m
+	var true_m := raw_m if not raw_m.is_empty() else heights_m
+	var n := nx * nz
 	var verts := PackedVector3Array()
+	verts.resize(n)
 	var normals := PackedVector3Array()
+	normals.resize(n)
 	var uvs := PackedVector2Array()
+	uvs.resize(n)
 	var uv2s := PackedVector2Array()
+	uv2s.resize(n)
 	var colors := PackedColorArray()
-	var idx := PackedInt32Array()
+	colors.resize(n)
 	var dx := table_w / float(nx - 1)
 	var dz := depth / float(nz - 1)
+	# the arrays are sized once and written in place: an append per vertex and
+	# an Array per quad cost more than the relief itself
 	for j in nz:
+		var v := float(j) / float(nz - 1)
+		var row := j * nx
+		var north_row := maxi(j - 1, 0) * nx
+		var south_row := mini(j + 1, nz - 1) * nx
+		var span_z := dz * float(mini(j + 1, nz - 1) - maxi(j - 1, 0))
 		for i in nx:
+			var k := row + i
 			var u := float(i) / float(nx - 1)
-			var v := float(j) / float(nz - 1)
-			var m := heights_m[j * nx + i]
-			verts.append(Vector3((u - 0.5) * table_w, form[j * nx + i] * y_scale, (v - 0.5) * depth))
-			uvs.append(Vector2(u, v))
-			uv2s.append(Vector2(m, raw_m[j * nx + i] if not raw_m.is_empty() else m))
-			colors.append(Color(shore_t[j * nx + i] if not shore_t.is_empty() else 0.0, 0.0, 0.0, 1.0))
-			var west := form[j * nx + maxi(i - 1, 0)]
-			var east := form[j * nx + mini(i + 1, nx - 1)]
-			var north := form[maxi(j - 1, 0) * nx + i]
-			var south := form[mini(j + 1, nz - 1) * nx + i]
+			verts[k] = Vector3((u - 0.5) * table_w, form[k] * y_scale, (v - 0.5) * depth)
+			uvs[k] = Vector2(u, v)
+			uv2s[k] = Vector2(heights_m[k], true_m[k])
+			colors[k] = Color(shore_t[k] if not shore_t.is_empty() else 0.0, 0.0, 0.0, 1.0)
+			var west := form[row + maxi(i - 1, 0)]
+			var east := form[row + mini(i + 1, nx - 1)]
 			var sx := (east - west) * y_scale / (dx * float(mini(i + 1, nx - 1) - maxi(i - 1, 0)))
-			var sz := (south - north) * y_scale / (dz * float(mini(j + 1, nz - 1) - maxi(j - 1, 0)))
-			normals.append(Vector3(-sx, 1.0, -sz).normalized())
+			var sz := (form[south_row + i] - form[north_row + i]) * y_scale / span_z
+			normals[k] = Vector3(-sx, 1.0, -sz).normalized()
+	var idx := PackedInt32Array()
+	idx.resize((nx - 1) * (nz - 1) * 6)
+	var q := 0
 	for j in nz - 1:
 		for i in nx - 1:
 			var a := j * nx + i
-			idx.append_array([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx])
+			idx[q] = a
+			idx[q + 1] = a + 1
+			idx[q + 2] = a + nx
+			idx[q + 3] = a + 1
+			idx[q + 4] = a + nx + 1
+			idx[q + 5] = a + nx
+			q += 6
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -224,6 +262,10 @@ static func build_mesh(heights_m: PackedFloat32Array, nx: int, nz: int, table_w:
 	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = idx
+	return arrays
+
+
+static func mesh_of(arrays: Array) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh

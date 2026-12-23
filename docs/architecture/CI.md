@@ -6,9 +6,10 @@ How CI chooses, batches and guards its tests. Read it before changing the workfl
 
 `.github/workflows/tests.yml` runs on PRs into `main`, on manual dispatch and twice a day on `main` (the `schedule` crons). It does not rerun on merge, and a branch need not be up to date before merging, so the scheduled full run is the only one that checks every category together on merged code.
 
-- `harness-checks` runs the Python and shell self-checks: the PR gate, the selector, the runner, the hooks, the document links, the size of `CLAUDE.md`, and the Python tests of `tools/imagegen` and `tools/units3d`.
+- `harness-checks` runs the Python and shell self-checks: the PR gate, the selector, the runner, the hooks, the document links and the size of `CLAUDE.md`. Every PR waits for it, so it holds nothing else, installs no package, and runs its checks side by side (`tools/side_by_side.py`).
 - `gut-selected` runs the chosen GUT batches, each on its own runner.
-- `gut-tests` passes only when `harness-checks` and every chosen batch passed. Skipped game jobs count only when the selector said that no GUT is needed.
+- `tool-tests` runs the Python tests of the tools, and `tools/map3d/bake_inputs.py`: whether each built 3D map still answers to the tables and scripts it was made from. It runs beside the GUT batches, when the selector chooses it.
+- `gut-tests` passes only when `harness-checks`, every chosen batch and a chosen `tool-tests` passed. Skipped jobs count only when the selector said that they are not needed.
 
 The PR gate, `tools/check_pr_gate.py`, checks the branch name. Editing a PR's body runs the workflow again.
 
@@ -39,14 +40,22 @@ A script or shader (`.gd`, `.gdshader`, `.gdshaderinc`, `.py`, `.sh`, YAML, TOML
 
 Some tests read scripts and shaders as text: the guards of the layers, the kernel's state, the words and the like. A change to any code can fail one, so `source-scan` runs them all, in one job, whenever code changes and the full set does not run already. Such a test reads a source file with `SourceCode.of(path)` (`tests/source_code.gd`), which takes the comments out; that is how the selector finds it, and why a change to comments alone runs none. A check on comments themselves is a Python check in `harness-checks`, which runs on every change (`tools/check_doc_links.py`, `tools/check_attribution_wording.py`).
 
-`simulation` and `gameplay` run in the full run and on request (`GUT_INCLUDE`). They hold whole campaigns and long scenarios; a new long sweep goes there. Short tests with hand-computed values stay functional, even when they use a campaign fixture. An unknown name in `GUT_INCLUDE` fails the selector. A manual run takes extra categories in its `include` input.
+`harness-checks` checks out the tree without its large art files (the `sparse-checkout` list in `tests.yml`). A check that opens one adds it to that list; `tool-tests` checks out only what the tools and the bake read.
+
+`tool-tests` runs when a file under `tool_tests` in `tests/categories.json` changes, or one that a bake of the map reads, which `bake_inputs.py` names itself; the runs on `main` always include it. A `test_*.py` in a folder under `tools/` or `assets/` is found by its place, needs its folder in that list, and may use the packages of `tools/requirements-tests.txt`. A test of a script directly in `tools/` is named in the workflow. `tools/test_select_gut_tests.py` fails for a Python test that no job runs.
+
+`simulation` runs in the full run and on request (`GUT_INCLUDE`). It holds whole campaigns; a new long sweep goes there. `gameplay` holds the scenarios played day by day (the invasion, the raid, the siege) and runs like any other category. Short tests with hand-computed values stay in the category of what they test, even when they use a campaign fixture. An unknown name in `GUT_INCLUDE` fails the selector. A manual run takes extra categories in its `include` input.
+
+## The import cache
+
+A job restores the imported art instead of importing it, which would take it two to four minutes. The cache's key is a hash of the `.import` files and `project.godot`. Only `main` saves one: `.github/workflows/import-cache.yml` runs when a push to `main` changes those files. A PR that changes art starts from `main`'s copy and imports the difference, twice, because the first pass prints errors that are gone on the second. PRs save none: at 0.9 GB each, their copies would push `main`'s out of the 10 GB a repository has.
 
 ## Batches
 
 A category may set `ci_batches: N` in `tests/categories.json`. The selector deals its files into N batches by measured time (`tests/suite_times.json`), longest first, each to the lightest batch; a file not measured yet counts as `default_seconds`. Inside a batch the files keep sorted order, which the map's hover and picker tests rely on.
 
 - Choose N so that the slowest batch takes under about four minutes of GUT; a job adds about two for setup.
-- Keep a PR's whole matrix under the account's 20 concurrent jobs.
+- Keep a PR's whole matrix within the account's 20 concurrent jobs: all open PRs share them, and what goes beyond waits.
 - A file longer than a batch's share is split by topic.
 - Refresh the times from a run's log: `gh run view <run> --log | python3 tools/suite_times.py --update -`.
 
@@ -54,7 +63,7 @@ A category may set `ci_batches: N` in `tests/categories.json`. The selector deal
 
 `run_tests.sh` is the same locally and in CI. It forces offline mode, imports, then runs exactly the chosen files. It fails on a GUT failure, an ignored script, a wrong number of scripts, or an engine error outside its short allow-list. With nothing chosen it ends before starting Godot.
 
-Each phase has a deadline, `TEST_TIMEOUT_SECONDS` (2700 locally, 2100 in CI); past it the runner exits 124 and keeps the log. CI imports twice, because the first pass prints errors that are gone on the second, and a job may take 75 minutes.
+Each phase has a deadline, `TEST_TIMEOUT_SECONDS` (2700 locally, 2100 in CI); past it the runner exits 124 and keeps the log. A job may take 75 minutes. In CI the first job of a run checks that every script compiles (`tools/parse_all.gd`), the others leave it out (`PARSE_ALL=0`).
 
 After a change to the harness:
 
@@ -64,6 +73,7 @@ python3 tools/test_select_gut_tests.py
 python3 tools/test_run_tests.py
 python3 tools/test_run_with_timeout.py
 python3 tools/test_daily_report.py
+python3 tools/test_side_by_side.py
 sh -n run_tests.sh
 ```
 

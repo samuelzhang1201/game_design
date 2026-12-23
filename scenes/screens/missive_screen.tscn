@@ -174,6 +174,7 @@ size_flags_horizontal = 3
 theme_override_styles/panel = ExtResource("4_ef5a2")
 
 [node name="Letter" type="VBoxContainer" parent="Frame/Col/Body/Desk" unique_id=207404099]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
@@ -213,6 +214,13 @@ theme_override_constants/separation = 4
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 4
+
+[node name="LetterHint" type="Label" parent="Frame/Col/Body/Desk/Letter" unique_id=1604417293]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"MissiveFact"
+autowrap_mode = 3
 
 [node name="ShowOnMap" type="Button" parent="Frame/Col/Body/Desk/Letter" unique_id=1390984967]
 unique_name_in_owner = true

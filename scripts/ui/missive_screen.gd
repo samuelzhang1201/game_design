@@ -17,21 +17,11 @@ signal note_chosen(id: int)
 const HEADERS := ["truth", "credible", "consult", "rumour"]
 ## An empty column is simply empty: no column carries a description.
 
-## A note's type, design px (at the body's 18 px the date "Spring
-## 30, Year 1" overflows a column).
-const NOTE_FONT_SIZE := 13
 ## The pin astride a note's top edge, design px (at 12 it reads as a speck).
 const PIN_PX := 18.0
 ## A note's width, design px: a slip pinned in its column, not the column's
 ## full width.
 const NOTE_WIDTH := 150.0
-## The frame's clear opening begins this many TEXTURE px in from its edge
-## (frame_open.png, tools/missive_board_art.py FRAME_OPEN_FROM): the wood is
-## laid from there, under the moulding's shadowed lip.
-const FRAME_OPEN_FROM := 62.0
-## A column plaque's size: the cards' section headers (MilitaryPanel, the
-## realm dashboard) are 14.
-const PLAQUE_FONT_SIZE := 14
 
 ## The frame's fixed corner margin (left/right/bottom, and the floor for its
 ## top edge before any screen's top bar height is known).
@@ -69,6 +59,7 @@ func _ready() -> void:
 	# The desk's painting follows its OWN width at
 	# ui_missive_desk_painting_aspect, recomputed live as the column changes.
 	%DeskPainting.resized.connect(_fit_desk_painting)
+	%Letter.resized.connect(_fit_desk_painting)
 	visibility_changed.connect(func() -> void:
 		if visible:
 			refresh())
@@ -86,12 +77,17 @@ static func _shadow(sz: int, offset: Vector2) -> StyleBoxFlat:
 
 
 ## width / ui_missive_desk_painting_aspect = height, so a wider desk column
-## still shows the whole rider, not a taller crop of the same slice.
+## still shows the whole rider, not a taller crop of the same slice. On a window wide for its
+## height it stops at ui_missive_desk_painting_share of the desk's, shown whole in the middle, so
+## that the letter under it keeps its room.
 func _fit_desk_painting() -> void:
 	var aspect := session.kernel.data.bal("ui_missive_desk_painting_aspect")
 	if aspect <= 0.0:
 		return
 	var h: float = %DeskPainting.size.x / aspect
+	var most: float = %Letter.size.y * session.kernel.data.bal("ui_missive_desk_painting_share")
+	%DeskPainting.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if h > most else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	h = minf(h, most)
 	if not is_equal_approx(%DeskPainting.custom_minimum_size.y, h):
 		%DeskPainting.custom_minimum_size.y = h
 
@@ -132,6 +128,18 @@ func refresh() -> void:
 		for m: Dictionary in MissiveLog.column(session.kernel.state, col):
 			box.add_child(_note(m))
 	_fill_desk()
+
+
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The notes and the letter on the desk in the current language.
+func reword() -> void:
+	if visible and session.kernel.state != null:
+		refresh()
 
 
 func notes_in(col: String) -> int:
@@ -218,6 +226,7 @@ func _fill_desk() -> void:
 		for c in box.get_children():
 			box.remove_child(c)
 			c.queue_free()
+	%LetterHint.visible = false
 	var m := MissiveLog.find(session.kernel.state, _selected)
 	%ShowOnMap.visible = not m.is_empty()
 	if m.is_empty():
@@ -269,10 +278,15 @@ func _fill_orders(m: Dictionary) -> void:
 
 ## A letter's order: through the session to the kernel, which validates and
 ## executes it; then the desk is drawn again, so an order now refused is grey
-## with its reason.
+## with its reason. A refusal of this one (what refuses it came after the desk
+## was drawn) is said under the orders, as a card's is, until the desk is next
+## drawn (_fill_desk).
 func _give_order(request: ActionRequest) -> void:
-	await session.ask(&"try_execute", [request])
+	var result: Dictionary = await session.ask(&"try_execute", [request])
 	refresh()
+	if not bool(result.get("ok", false)):
+		%LetterHint.text = Words.text(session.kernel.data, session.kernel.state, result.get("error", ""))
+		%LetterHint.visible = %LetterHint.text != ""
 
 
 func _show_on_map() -> void:

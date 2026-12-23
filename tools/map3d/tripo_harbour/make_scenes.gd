@@ -22,9 +22,6 @@ const SHIP_NOTE := " A SHIP: bob_on rocks it on the swell about its origin, the 
 
 ## type: [category, kind, swell (roll deg, pitch deg, heave m, period s) for a ship]
 const TYPES := {
-	"wall": ["buildings", "fort"],
-	"wall_tower": ["buildings", "fort"],
-	"wall_gate": ["buildings", "fort"],
 	"pier": ["buildings", "pier"],
 	"pier_cliff": ["buildings", "pier"],
 	"pier_stair": ["buildings", "pier"],
@@ -37,7 +34,6 @@ const TYPES := {
 
 ## The warm lift of a type's stone or rock, multiplied into its colour.
 const WARM := {
-	"wall": Color(1.1, 1.02, 0.88), "wall_tower": Color(1.1, 1.02, 0.88), "wall_gate": Color(1.1, 1.02, 0.88),
 	"pier_cliff": Color(1.16, 1.04, 0.86), "pier_stair": Color(1.16, 1.04, 0.86),
 }
 
@@ -109,8 +105,7 @@ func _dress(scene_root: Node, type: String, spec: Array) -> bool:
 		mat.set_shader_parameter("albedo_tex", atlas)
 		mat.set_shader_parameter("roughness", 0.9)
 		mat.set_shader_parameter("role", 0)   # stone, slate, timber, a hull: none takes the town's tints
-		# a fortification's stone (its second surface) carries the grime in its vertex colour
-		mat.set_shader_parameter("use_vertex_color", spec[1] == "fort" and i == 1)
+		mat.set_shader_parameter("use_vertex_color", false)
 		if spec[1] == "ship":
 			var swell: Array = spec[2]
 			mat.set_shader_parameter("bob_on", 1.0)
@@ -119,8 +114,8 @@ func _dress(scene_root: Node, type: String, spec: Array) -> bool:
 			mat.set_shader_parameter("bob_heave_m", swell[2])
 			mat.set_shader_parameter("bob_period_s", swell[3])
 		# Rock and stone sit WARM beside the golden grass: Tripo's own
-		# blue-grey crag and curtain read pasted on and too dark
-		if WARM.has(type) and not (spec[1] == "fort" and i == 0):   # never the slate
+		# blue-grey crag read pasted on and too dark
+		if WARM.has(type):
 			mat.set_shader_parameter("albedo_color", WARM[type])
 		mi.set_surface_override_material(i, mat)
 	return true

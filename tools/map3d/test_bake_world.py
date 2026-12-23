@@ -35,20 +35,20 @@ def test_a_lake_cuts_the_land():
 
 
 def test_shore_heights_cross_the_water_plane_at_half_coverage():
-    # High coast: the fringe crosses the plane at cov 0.5 and rises to the
-    # land's own height (no flat shelf); seaward it ramps to shore_m under.
+    # High coast: the fringe crosses the plane at cov 0.5 as gently landward as
+    # seaward, then climbs to the land's own height.
     h = np.array([[100.0, 100.0, 100.0, -50.0, -50.0]], dtype=np.float32)
     cov = np.array([[1.0, 0.75, 0.5, 0.25, 0.0]], dtype=np.float32)
     out = bw.shore_heights(h, cov, 5.0, 4.0)
     assert out[0, 0] == 100.0                 # inland keeps its ground
-    assert abs(out[0, 1] - 52.5) < 1e-4       # 5 + 0.5 * (100 - 5)
+    assert abs(out[0, 1] - 18.625) < 1e-4     # 5 + 0.5 * 0.875 * 4 + 0.125 * (100 - 5)
     assert abs(out[0, 2] - 5.0) < 1e-4        # on the plane
     assert abs(out[0, 3] - 3.0) < 1e-4        # 5 - 0.5 * 4: seaward only to shore_m under
     assert out[0, 4] == -50.0                 # open sea keeps its depth
     # Low coast: land held shore_m over the plane, sea shore_m under it.
     low = bw.shore_heights(np.zeros((1, 4), np.float32),
                            np.array([[1.0, 0.75, 0.25, 0.0]], np.float32), 5.0, 4.0)
-    assert np.allclose(low, [[9.0, 7.0, 3.0, 0.0]])  # 9, 5 + 0.5 * 4, 5 - 0.5 * 4, 0
+    assert np.allclose(low, [[9.0, 7.25, 3.0, 0.0]])  # 9, 5 + 0.4375 * 4 + 0.125 * 4, 5 - 0.5 * 4, 0
 
 
 def test_sample_bilinear():
@@ -149,13 +149,6 @@ def test_river_bed_restarts_after_a_lake():
     bed = bw.river_bed(np.array([100.0, 90.0, 0.0, 50.0]), 2.0, 0.5, -10.0,
                        restart=np.array([True, True, False, False]))
     assert np.allclose(bed, [98.0, 88.0, -2.0, -2.5]), bed
-
-
-def test_smooth_open_is_the_2d_b_spline():
-    # MapGeometry.smooth_open: clamped uniform cubic B-spline, ends kept
-    out = bw.smooth_open([(0.0, 0.0), (3.0, 0.0), (3.0, 3.0)], 1)
-    assert np.allclose(out, [[0, 0], [0.5, 0], [2.5, 0.5], [3, 2.5], [3, 3]]), out
-    assert len(bw.smooth_open([(0.0, 0.0), (1.0, 1.0)], 4)) == 2   # too short: as is
 
 
 def test_carve_eases_into_ground_rising_to_one_side():

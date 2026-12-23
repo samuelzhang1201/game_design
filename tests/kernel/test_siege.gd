@@ -12,6 +12,8 @@ const Play := preload("res://tests/invasion_play.gd")
 ## when the town is no longer the crown's. A relief force in the open fights
 ## the besiegers; the garrison waits for the assault. Sieges are placed by hand
 ## for the rules and played on the real day loop for the whole of it.
+## A test makes its campaign before it tunes the siege's rules, which the opening does
+## not read: SuiteData then hands every test a copy of one campaign.
 
 var repo: DataRepository
 
@@ -169,9 +171,9 @@ func test_day_gain_with_hunger() -> void:
 
 
 func test_progress_accumulates_daily() -> void:
+	var s := SuiteData.campaign(repo, 7)
 	repo.balance["siege_rate"] = 100.0
 	repo.balance["siege_assault_days"] = 99.0
-	var s := SuiteData.campaign(repo, 7)
 	var main := _host("main")
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
@@ -203,9 +205,9 @@ func test_progress_accumulates_daily() -> void:
 
 
 func test_starving_town_speeds_the_siege() -> void:
+	var s := SuiteData.campaign(repo, 7)
 	repo.balance["siege_rate"] = 100.0
 	var main := _host("main")
-	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
 	s.town_stock.erase(town)
@@ -250,9 +252,9 @@ func test_a_besieged_garrison_is_fed_only_by_its_town() -> void:
 ## --- the assault (the ordinary town battle) -------------------------
 
 func test_assault_cadence() -> void:
+	var s := SuiteData.campaign(repo, 7)
 	repo.balance["siege_assault_days"] = 3.0
 	var main := _host("main")
-	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
 	_stocked(s, town)
@@ -277,9 +279,9 @@ func test_assault_cadence() -> void:
 
 
 func test_an_assault_with_no_battle_is_tried_again_and_never_sticks() -> void:
+	var s := SuiteData.campaign(repo, 7)
 	repo.balance["siege_assault_days"] = 1.0
 	var main := _host("main")
-	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
 	_stocked(s, town)
@@ -310,11 +312,11 @@ func test_an_assault_with_no_battle_is_tried_again_and_never_sticks() -> void:
 ## attacker_checked) costs the besieger siege_assault_fail_permille — read
 ## from the REAL round the day's battle fought.
 func test_checked_assault_lowers_progress() -> void:
+	var s := SuiteData.campaign(repo, 7)
 	repo.balance["siege_rate"] = 100.0
 	_only_tier("attacker_checked")
 	assert_eq(String(repo.battle_outcomes[0].get("siege", "")), "repulsed", "the tier's siege effect is data")
 	var main := _host("main")
-	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
 	_stocked(s, town)
@@ -343,10 +345,10 @@ func test_checked_assault_lowers_progress() -> void:
 
 
 func test_a_standoff_assault_changes_nothing() -> void:
+	var s := SuiteData.campaign(repo, 7)
 	repo.balance["siege_rate"] = 100.0
 	_only_tier("stalemate")
 	var main := _host("main")
-	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
 	_stocked(s, town)
@@ -359,9 +361,9 @@ func test_a_standoff_assault_changes_nothing() -> void:
 
 
 func test_routed_defender_adds_the_rest() -> void:
+	var s := SuiteData.campaign(repo, 7)
 	_only_tier("defender_routed")
 	var main := _host("main")
-	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
 	_besiege(s, main, [g])
 	SiegeRecord.ensure_for(repo, s, main)["progress"] = 120
@@ -372,9 +374,9 @@ func test_routed_defender_adds_the_rest() -> void:
 
 
 func test_routed_besiegers_go_home() -> void:
+	var s := SuiteData.campaign(repo, 7)
 	_only_tier("attacker_routed")
 	var main := _host("main")
-	var s := SuiteData.campaign(repo, 7)
 	s.tick = 1
 	s.day = 20
 	var g := String(_town_and_garrison(s)[1])
@@ -392,9 +394,9 @@ func test_routed_besiegers_go_home() -> void:
 ## --- the fall (manor-level) ------------------------------------------------------
 
 func test_capture_at_1000_takes_the_towns_manors_with_a_reason() -> void:
+	var s := SuiteData.campaign(repo, 7)
 	repo.balance["siege_rate"] = 100.0
 	var main := _host("main")
-	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
 	_stocked(s, town)
@@ -613,10 +615,10 @@ func test_hold_host_stays_and_is_not_rethought() -> void:
 
 
 func test_other_hosts_skip_an_occupied_town() -> void:
+	var s := SuiteData.campaign(repo, 7)
 	repo.balance["ai_target_reach_km"] = 1000.0
 	var main := _host("main")
 	var raiders := _host("raider")
-	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
 	for c: String in EnemyAi.regiments_of(s, raiders):
@@ -713,9 +715,9 @@ func test_retaken_town_sends_hold_host_retreating() -> void:
 
 
 func test_capture_mid_assault_ends_the_assault() -> void:
+	var s := SuiteData.campaign(repo, 7)
 	_only_tier("stalemate")
 	var main := _host("main")
-	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
 	s.regiments[g]["stance"] = "hold"
@@ -922,9 +924,9 @@ func test_a_homeward_host_remains_exposed_at_the_garrison() -> void:
 
 ## Lifting a siege requests withdrawal without erasing a running field contact.
 func test_a_running_assault_withdraws_without_immediate_contact_immunity() -> void:
+	var s := SuiteData.campaign(repo, 7)
 	_only_tier("stalemate")
 	var main := _host("main")
-	var s := SuiteData.campaign(repo, 7)
 	s.tick = 1
 	s.day = 20
 	var g := String(_town_and_garrison(s)[1])
@@ -1041,8 +1043,8 @@ func _with_reserve(s: GameState) -> Array:
 
 
 func test_one_siege_a_town_with_the_reserve_beside_its_main_host() -> void:
-	repo.balance["siege_rate"] = 100.0
 	var s := SuiteData.campaign(repo, 7)
+	repo.balance["siege_rate"] = 100.0
 	var r := _with_reserve(s)
 	var main: String = r[0]
 	var reserve: String = r[1]
@@ -1068,8 +1070,8 @@ func test_one_siege_a_town_with_the_reserve_beside_its_main_host() -> void:
 ## A siege the reserve began alone is the main host's when it comes up —
 ## the progress follows the lead, none is left behind on the reserve.
 func test_progress_follows_the_lead_host() -> void:
-	repo.balance["siege_rate"] = 100.0
 	var s := SuiteData.campaign(repo, 7)
+	repo.balance["siege_rate"] = 100.0
 	var r := _with_reserve(s)
 	var main: String = r[0]
 	var reserve: String = r[1]
@@ -1113,9 +1115,9 @@ func test_siege_reserve_follows_its_main_host_home() -> void:
 ## --- the letter ------------------------------------------------------------------
 
 func test_siege_news_is_a_battle_letter_in_fixed_words() -> void:
+	var s := SuiteData.campaign(repo, 7)
 	_only_tier("attacker_checked")
 	var main := _host("main")
-	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
 	var ev := SiegeSystem.settle_day(repo, s, [])
@@ -1192,12 +1194,14 @@ func _invaded(engine: TickEngine, n: int, weakest: bool) -> Array:
 ## {begun (absolute day), fell (day), lifted (day), events}.
 func _siege_run(engine: TickEngine, s: GameState, days: int) -> Dictionary:
 	var main := _host("main")
-	var out := {"begun": -1, "fell": -1, "lifted": -1, "events": [], "homeward_reasons": [], "assault_rounds": []}
+	var out := {"begun": -1, "fell": -1, "lifted": -1, "events": [], "homeward_reasons": [], "first_homeward": "", "assault_rounds": []}
 	var town := String(s.ai_hosts[main]["target_id"])
 	for n in days:
 		var today := s.absolute_day()
 		_day(engine, s)
 		for event: Dictionary in engine.day_ai:
+			if event.get("type", "") == "host_mode" and event.get("mode", "") in EnemyAi.HOMEWARD and String(out["first_homeward"]) == "":
+				out["first_homeward"] = String(event["why"])
 			if event.get("type", "") == "host_mode" and event.get("host", "") == main and event.get("mode", "") in EnemyAi.HOMEWARD:
 				out["homeward_reasons"].append(String(event["why"]))
 		(out["assault_rounds"] as Array).append_array(engine.day_battles.filter(func(event: Dictionary) -> bool:
@@ -1376,8 +1380,9 @@ func test_a_strongly_held_walled_town_outlasts_the_besiegers_supplies() -> void:
 	assert_eq(int(run["fell"]), -1, "the town does not fall")
 	assert_gt(int(run["lifted"]), 0, "the siege is lifted")
 	assert_true(String(s.ai_hosts[main]["mode"]) in ["RETREAT", "WITHDRAW"], "the host goes home")
-	assert_true((run["homeward_reasons"] as Array).any(func(reason: String) -> bool: return reason.begins_with("supplies for ")),
-		"the actual decision to withdraw is caused by exhausted supplies: " + str(run["homeward_reasons"]))
+	# the hosts before the town fight side by side, so the first that goes home hungry takes the others along
+	assert_true(String(run["first_homeward"]).begins_with("supplies for "),
+		"the decision to withdraw is caused by exhausted supplies: " + str(run["first_homeward"]))
 	assert_true(EnemyTargets.target_held(repo, s, "town", town), "the town is still the crown's")
 	assert_true(s.manor_log.filter(func(e: Dictionary) -> bool:
 		return Words.text(repo, s, e["reason"]).contains("siege of " + String(repo.burgs[town]["label"]))).is_empty(), "this siege took no manor")
