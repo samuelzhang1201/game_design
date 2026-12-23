@@ -306,6 +306,8 @@ func test_a_house_that_obstructs_lays_a_decree_aside() -> void:
 	assert_string_contains(Words.text(data, s, CourierSystem.news(data, [aside[0]])[0]), "laid it aside")
 	var untold := LawSystem.untold(data, s, "tax_rate").filter(func(u: Dictionary) -> bool: return u["laid_aside"])
 	assert_eq(untold.size(), hers.size())
+	var told := LawSystem.delivery(data, s, "tax_rate")
+	assert_eq([told["laid_aside"], told["lost"]], [hers.size(), 0], "counted as laid aside, not as lost")
 	s.event_state["flags"].append("crown_officers")
 	LawSystem.decree(data, s, "tax_rate", "3")
 	__ride_all()

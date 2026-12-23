@@ -11114,6 +11114,10 @@ msgstr "Discipline in camp"
 msgid "law.laid_aside"
 msgstr "laid aside by its house"
 
+#. After a number: 2 laid aside. The places whose house laid the decree aside.
+msgid "law.laid_aside_places"
+msgstr "laid aside"
+
 msgid "law.last_in"
 msgstr "the last in"
 

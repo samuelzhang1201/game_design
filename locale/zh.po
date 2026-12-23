@@ -10881,6 +10881,10 @@ msgstr "营中纪律"
 msgid "law.laid_aside"
 msgstr "被当地家族搁置"
 
+#. After a number: 2 laid aside. The places whose house laid the decree aside.
+msgid "law.laid_aside_places"
+msgstr "处被搁置"
+
 msgid "law.last_in"
 msgstr "最后一名还需"
 
