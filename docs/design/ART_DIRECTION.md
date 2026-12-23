@@ -98,6 +98,9 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   follows the ground, but its courses, its walk and its battlements stay level and
   step down, with stairs between: masonry is never sheared or stretched to a
   slope. Damp low down, rain's streaks under the crest, moss on what faces the sky.
+- **A palace is of the town's own masonry.** The same dressed stone, paler, and the same
+  slate, at the same size of block, over crisp built edges: buttress, tracery and
+  battlement are cut stone, and no picture is stretched over a melted shape.
 - **A piece stands on clear ground.** The wood and hedge give way under a
   formation, with a ragged edge, and a soft shade lies at each figure's feet: a
   man drawn in front of leaves floats. The shade is dark near the body and gone a
