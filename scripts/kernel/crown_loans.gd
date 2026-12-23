@@ -290,6 +290,39 @@ static func owed_to(state: GameState, lender: String) -> int:
 			sum += owed(loan)
 	return sum
 
+## The loan a lender calls in before its term: the one the crown owes most on
+## that is not in default (a loan in default is already taken from its
+## security), the earliest made on a tie; {} for none.
+static func to_call(state: GameState) -> Dictionary:
+	var most := {}
+	for loan: Dictionary in state.loans:
+		if not bool(loan["defaulted"]) and (most.is_empty() or owed(loan) > owed(most)):
+			most = loan
+	return most
+
+## A loan called in falls due today, by the rules of its term (__fall_due):
+## `pays` false is a king who refuses, so nothing is paid and all of it is in
+## default. Returns the treasury's lines.
+static func call_in(repo: DataRepository, state: GameState, loan: Dictionary, pays: bool) -> Array:
+	var lines: Array = []
+	__fall_due(repo, state, loan, lines, pays)
+	return lines
+
+## Whether the lender would give the loan new terms: whoever would lend today
+## (gift_permille).
+static func renewable(repo: DataRepository, state: GameState, loan: Dictionary) -> bool:
+	return not loan.is_empty() and gift_permille(repo, lender_regard(repo, state, String(loan["lender"]))) >= 0
+
+## New terms for a loan, on the same security: a whole term from now, and the
+## lender's gift at his regard today once more, on all the crown owes. No gold
+## passes.
+@warning_ignore("integer_division")  # whole gold, floored once
+static func renew(repo: DataRepository, state: GameState, loan: Dictionary) -> void:
+	var gift := gift_permille(repo, lender_regard(repo, state, String(loan["lender"])))
+	loan["repay"] = owed(loan) * (1000 + gift) / 1000
+	loan["due_tick"] = state.tick + int(repo.bal("loan_term_months"))
+	loan["warned"] = 0
+
 ## What the crown owes on every open loan, whole gold.
 static func owed_total(state: GameState) -> int:
 	var sum := 0
@@ -331,12 +364,14 @@ static func settle_month(repo: DataRepository, state: GameState, income: int) ->
 			Msg.make("opinion.reason.crown_in_debt", {"gold": debt}), state.tick)
 	return lines
 
-## The loan at its term: paid whole and closed, or defaulted on.
-static func __fall_due(repo: DataRepository, state: GameState, loan: Dictionary, lines: Array) -> void:
+## The loan at its term: paid whole and closed, or defaulted on; `pays` false
+## pays nothing.
+static func __fall_due(repo: DataRepository, state: GameState, loan: Dictionary, lines: Array,
+		pays := true) -> void:
 	var lender := String(loan["lender"])
 	var word := lender_word(repo, state, lender)
 	var due := int(loan["repay"])
-	var paid := mini(due, __treasury(state))
+	var paid := mini(due, __treasury(state)) if pays else 0
 	var why := Msg.make("loan.reason.repaid", {"lender": word}) if paid == due \
 		else Msg.make("loan.reason.paid_short", {"lender": word, "gold": paid})
 	__take(repo, state, lender, paid, why, lines)
