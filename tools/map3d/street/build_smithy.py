@@ -5,7 +5,8 @@
 
 In metres, twice life size like the houses: x to the right, y up, z towards the street, the ground
 at 0. Three stone walls under a slate roof, the fourth side open to the street under a heavy beam on
-oak posts: the forge with its hood and chimney at the back, the bellows beside it, the anvil on its
+oak posts. The map is seen from above, so what tells a smithy stands at the street: the forge with
+its hood and chimney against the left wall, open to the street and the room, the bellows behind it, the anvil on its
 stump, the quenching trough, the tools on the wall, bars and horseshoes. At the right end a lean-to
 over the charcoal and the logs. The live coals are a surface of their own (town_kit/embers.tres):
 dull red by day, and lit every night.
@@ -27,7 +28,7 @@ FOOT = -18.0
 L, D, T = 6.6, 4.8, 0.85      # half the length and the depth to the walls' outer faces; the walls' thickness
 EAVE, APEX = 5.6, 10.6
 RISE = (APEX - EAVE) / D
-FORGE = (-4.4, -0.6, -3.95, -1.5)     # x0, x1, z0, z1 of the hearth
+FORGE = (-5.85, -3.3, 0.9, 4.1)     # x0, x1, z0, z1 of the hearth
 BED = 1.9                     # its top
 SOOT = (0.5, 0.48, 0.47)
 SHED = 3.4                    # how far the lean-to stands out
@@ -91,53 +92,54 @@ def roof(y, slates):
 def forge(y, embers):
     x0, x1, z0, z1 = FORGE
     stone, soot = y.on("stone", (0.9, 0.86, 0.8), near(1)), y.on("stone", SOOT, near(1))
-    mid = (x0 + x1) / 2
-    cz = z0 + 0.95
-    stack = lambda half, h, z: [(mid - half, h, z - half), (mid + half, h, z - half), (mid + half, h, z + half), (mid - half, h, z + half)]
+    mid, cz = x0 + 1.0, z0 + 0.75
+    stack = lambda half, h: [(mid - half, h, cz - half), (mid + half, h, cz - half), (mid + half, h, cz + half), (mid - half, h, cz + half)]
     if near(2):
-        box(stone, x0, x1, 0.0, BED, z0 - 0.1, z1)
-        for a, b in ((x0, x0 + 0.5), (x1 - 0.5, x1)):                      # its cheeks, and the hood over the fire
-            box(soot, a, b, BED - 0.05, 3.5, z0 - 0.1, z1 - 0.5)
-        hood = [(x0, 3.4, z0 - 0.1), (x1, 3.4, z0 - 0.1), (x1, 3.4, z1), (x0, 3.4, z1)]
-        soot.solid("door", [hood, [(x, 3.85, z) for x, _, z in hood], [(p[0], p[1], max(p[2], z0 - 0.1)) for p in stack(1.05, 6.4, cz)]])
-    soot.solid("door", [stack(1.05, 6.3 if near(2) else 0.0, cz), stack(0.95, 12.6, cz)])
-    box(y.on("stone", (0.42, 0.4, 0.4)), mid - 1.2, mid + 1.2, 12.5, 13.1, cz - 1.2, cz + 1.2)
+        box(stone, x0, x1, 0.0, BED, z0, z1)
+        box(soot, x0, x1, BED - 0.05, 3.7, z0 - 0.15, z0 + 0.4)            # the wall behind the fire, and the hood over it
+        hood = [(x0, 3.6, z0 - 0.15), (x1 - 0.2, 3.6, z0 - 0.15), (x1 - 0.2, 3.6, z1 - 1.0), (x0, 3.6, z1 - 1.0)]
+        soot.solid("door", [hood, [(x, 3.95, z) for x, _, z in hood], stack(0.95, 6.4)])
+        if near(1):
+            timber(y.on("iron"), (x1 - 0.3, BED, z1 - 1.1), (x1 - 0.3, 3.65, z1 - 1.1), 0.12, 0.12)
+    soot.solid("door", [stack(1.0, 6.3 if near(2) else 0.0), stack(0.9, 12.6)])
+    box(y.on("stone", (0.42, 0.4, 0.4)), mid - 1.15, mid + 1.15, 12.5, 13.1, cz - 1.15, cz + 1.15)
     if near(1):
-        box(soot, mid - 1.12, mid + 1.12, 11.4, 11.65, cz - 1.12, cz + 1.12)
+        box(soot, mid - 1.06, mid + 1.06, 11.6, 11.85, cz - 1.06, cz + 1.06)
         for q in (-1, 1):                                                  # two pots, dark within
             turned(y.on("cloth", (0.7, 0.35, 0.22)), (mid + q * 0.5, 13.0, cz), (0, 1, 0), [(0.36, 0.0), (0.28, 0.8)], 8)
-    fire = (x0 + 0.62, x1 - 0.62, z0 + 0.5, z1 - 0.35)
+    fire = (x0 + 0.2, x1 - 0.3, z0 + 0.55, z1 - 0.2)
     if near(2):
         box(y.on("daub", DARK), fire[0] - 0.05, fire[1] + 0.05, BED - 0.02, BED + 0.12, fire[2] - 0.05, fire[3] + 0.05)
     count = of(22, 12, 5, 1)
     for i in range(count):                                                 # dead coals round the rim, live ones heaped in the middle
         a, r = i * 2.399, math.sqrt((i + 0.5) / count)
         live = r < 0.8
-        at = (mid + r * math.cos(a) * (fire[1] - fire[0]) * 0.46, BED + 0.06 + 0.22 * (1.0 - r), (fire[2] + fire[3]) / 2 + r * math.sin(a) * (fire[3] - fire[2]) * 0.46)
+        at = ((fire[0] + fire[1]) / 2 + r * math.cos(a) * (fire[1] - fire[0]) * 0.46, BED + 0.06 + 0.22 * (1.0 - r), (fire[2] + fire[3]) / 2 + r * math.sin(a) * (fire[3] - fire[2]) * 0.46)
         lump = [(0.17, 0.0), (0.23, 0.17), (0.1, 0.36)] if near(1) else [(0.36, 0.0), (0.22, 0.36)]
         turned(embers.on("cloth", ((2.5, 0.42, 0.08), (2.6, 0.8, 0.16), (1.5, 0.2, 0.06))[i % 3]) if live else y.on("daub", DARK), at, (0.2 * math.cos(a), 1, 0.2 * math.sin(a)), lump, 5, smooth=False)
 
 
 def bellows(y):
+    """Behind the forge, their nose through the wall behind the fire."""
     if not near(1):
         return
-    x, z, h = 0.75, -2.7, 2.1
-    for k, dye in ((0.0, WEATHERED), (0.75, WEATHERED)):                   # two boards and the leather between them
-        rim = lambda up: [(x - 1.0, h + up * 0.4, z - 0.14), (x + 0.6, h + up, z - 0.75), (x + 1.7, h + up * 1.1, z - 0.55), (x + 1.7, h + up * 1.1, z + 0.55), (x + 0.6, h + up, z + 0.75), (x - 1.0, h + up * 0.4, z + 0.14)]
-        y.on("plank", dye).solid("door", [rim(k), [(a, b + 0.12, c) for a, b, c in rim(k)]])
+    h = 2.1
+    at = lambda along, up, side: (-4.55 + side, h + up, -1.35 - along)
+    for k in (0.0, 0.75):                                                  # two boards and the leather between them
+        rim = lambda up, q=1.0: [at(a, up * lift, s * q) for a, lift, s in ((-1.0, 0.4, -0.14), (0.6, 1.0, -0.75), (1.7, 1.1, -0.55), (1.7, 1.1, 0.55), (0.6, 1.0, 0.75), (-1.0, 0.4, 0.14))]
+        y.on("plank", WEATHERED).solid("door", [rim(k), [(a, b + 0.12, c) for a, b, c in rim(k)]])
         if k == 0.0:
-            inner = lambda up, q: [(a, b, z + (c - z) * q) for a, b, c in rim(up)]
-            y.on("cloth", (0.55, 0.3, 0.17)).solid("door", [inner(0.08, 0.92), inner(0.42, 0.72), inner(0.78, 0.92)])
-    timber(y.on("iron"), (x - 0.95, h + 0.2, z), (x - 1.8, BED + 0.2, z + 0.05), 0.2, 0.2)
+            y.on("cloth", (0.55, 0.3, 0.17)).solid("door", [rim(0.08, 0.92), rim(0.42, 0.72), rim(0.78, 0.92)])
+    timber(y.on("iron"), at(-0.95, 0.2, 0.0), at(-2.3, 0.0, 0.0), 0.2, 0.2)
     for s in (-1, 1):
-        box(y.on("beam"), x + 0.7, x + 0.95, 0.0, 3.6, z + s * 0.95 - 0.12, z + s * 0.95 + 0.12)
-    timber(y.on("beam"), (x + 0.82, 3.55, z - 1.3), (x + 0.82, 3.55, z + 1.3), 0.2, 0.22)
-    timber(y.on("plank"), (x + 1.9, 3.95, z), (x - 1.6, 3.5, z + 0.3), 0.14, 0.14)          # the pole that works them
+        box(y.on("beam"), -4.67 + s * 0.98, -4.43 + s * 0.98, 0.0, 3.6, -2.3, -2.05)
+    timber(y.on("beam"), (-5.8, 3.55, -2.18), (-3.3, 3.55, -2.18), 0.2, 0.22)
+    timber(y.on("plank"), at(1.9, 1.85, 0.0), at(-1.3, 1.4, 1.75), 0.14, 0.14)          # the pole that works them
 
 
 def anvil(y):
     iron = y.on("iron", (1.7, 1.75, 1.85))
-    x, z = -0.5, 1.6
+    x, z = -0.35, 3.35
     turned(y.on("plank"), (x, 0.0, z), (0, 1, 0), [(0.62, 0.0), (0.55, 1.15)], of(10, 8, 6))
     if not near(1):
         box(iron, x - 0.7, x + 0.7, 1.1, 1.75, z - 0.2, z + 0.2)

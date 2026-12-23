@@ -19,7 +19,7 @@ import math
 import os
 import sys
 
-from yard import (DARK, HEMP, LINEN, MADDER, OAK, PALE, WEATHERED, WELD, WOAD, Yard, box, ring, turned)  # noqa: I001
+from yard import (DARK, HEMP, LINEN, MADDER, OAK, PALE, WEATHERED, WELD, WOAD, Yard, box, ring, sheet, turned)  # noqa: I001
 import hand_house as hh
 from hand_house import near, of, timber
 
@@ -68,7 +68,7 @@ def cloth(y, dye, wide, line, widths, thick=0.07):
         a, b = -wide / 2 + wide * i / widths, -wide / 2 + wide * (i + 1) / widths
         tone = (1.0, 0.9)[i % 2] if near(1) else 0.95
         stations = [(a, 0.0), ((a + b) / 2, -0.07), (b, 0.0)] if near(0) else [(a, 0.0), (b, 0.0)]
-        y.on("cloth", dye).solid("door", [[(x, h + drop, z) for h, z in line] + [(x, h + drop - thick, z) for h, z in reversed(line)] for x, drop in stations], shade=tone)
+        sheet(y.on("cloth", dye), [[(x, h + drop, z) for h, z in line] for x, drop in stations], thick, shade=tone)
 
 
 def loaf(y, x, h, z, r=0.2, dye=(1.5, 0.8, 0.35)):

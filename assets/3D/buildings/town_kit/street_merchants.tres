@@ -8,7 +8,7 @@
 resource_name = "hh_street_merchants"
 render_priority = 0
 shader = ExtResource("house")
-shader_parameter/albedo_color = Color(2.6, 2.6, 2.6, 1)
+shader_parameter/albedo_color = Color(1.516, 1.516, 1.516, 1)
 shader_parameter/use_vertex_color = true
 shader_parameter/role = 3
 shader_parameter/wall_count = 0

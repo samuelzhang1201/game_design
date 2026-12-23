@@ -214,7 +214,7 @@
   "footprint_m": 18.24,
   "height_m": 4.52,
   "source": "tools/map3d/street",
-  "tris": 5120
+  "tris": 4996
  },
  "handcart": {
   "footing_m": 0.125,

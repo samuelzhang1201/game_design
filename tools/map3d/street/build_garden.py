@@ -60,7 +60,7 @@ def walls(y):
         if near(2):
             box(pale, x - 0.68, x + 0.68, 2.95, 3.2, D - T - 0.25, D + 0.25, shade=0.94)
         if near(1):
-            turned(pale, (x, 3.2, D - T / 2), (0, 1, 0), [(0.2, 0.0), (0.38, 0.3), (0.3, 0.58), (0.05, 0.75)], of(8, 6))
+            turned(pale, (x, 3.2, D - T / 2), (0, 1, 0), [(0.2, 0.0), (0.38, 0.3), (0.3, 0.58), (0.05, 0.75)], 6)
         board = y.on("plank", WEATHERED)
         a, b = sorted((s * 0.03, s * (GATE - 0.12)))
         if near(1):
@@ -137,15 +137,15 @@ def arbour(y):
     if near(1):
         for z in (z0, z1):
             timber(oak, (-w - 0.4, h, z), (w + 0.4, h, z), 0.2, 0.22)
-        for i in range(of(7, 4)):
-            x = -w + 2 * w * i / of(6, 3)
+        for i in range(of(6, 4)):
+            x = -w + 2 * w * i / of(5, 3)
             timber(oak, (x, h + 0.16, z0 - 0.3), (x, h + 0.16, z1 + 0.4), 0.12, 0.14)
         box(y.on("plank", WEATHERED), -1.6, 1.6, 0.85, 1.0, z0 + 0.1, z0 + 0.8)
         for x in (-1.35, 1.35):
             box(oak, x - 0.12, x + 0.12, 0.0, 0.87, z0 + 0.15, z0 + 0.75)
         for x in (-w, w):                                                  # the vine's stems up the front posts
             timber(y.on("plank"), (x + 0.2, 0.0, z1 + 0.15), (x - 0.1, h, z1 + 0.18), 0.12, 0.12)
-        for i in range(of(8, 6)):
+        for i in range(of(6, 6)):
             u = -w - 0.1 + (2 * w + 0.2) * ((i * 0.618) % 1.0)
             v = z0 + 0.2 + (z1 - z0) * ((i * 0.414 + 0.1) % 1.0)
             clump(y.on("cloth", LEAF if i % 3 else DEEP), (u, h + 0.02, v), 0.8, 0.6, of(5, 4), i)
@@ -182,7 +182,7 @@ def built(at):
     for i, (x, z) in enumerate(((-7.1, -5.1), (7.1, -5.1), (-7.1, 5.0), (7.1, 5.0))):
         tree(y, x, z, 3 * i + 1)
     if near(0):                                                            # a watering jar and a basket by the well
-        turned(y.on("cloth", (1.25, 0.6, 0.32)), (1.5, 0.1, 0.35), (0, 1, 0), [(0.2, 0.0), (0.33, 0.35), (0.18, 0.7), (0.22, 0.78)], 7)
+        turned(y.on("cloth", (1.25, 0.6, 0.32)), (1.5, 0.1, 0.35), (0, 1, 0), [(0.2, 0.0), (0.33, 0.35), (0.18, 0.7), (0.22, 0.78)], 6)
         turned(y.on("cloth", HEMP), (-1.5, 0.1, 0.3), (0, 1, 0), [(0.3, 0.0), (0.42, 0.4)], 8)
         turned(y.on("cloth", PALE_LEAF), (-1.5, 0.48, 0.3), (0, 1, 0), [(0.38, 0.0), (0.12, 0.2)], 7)
     return {"wall": y.laid()}

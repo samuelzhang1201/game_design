@@ -20,7 +20,7 @@ import hand_house as hh  # noqa: E402
 
 # The pictures: the merchants' own, and two of them at another size.
 PICTURES = dict(hh.MERCHANTS, cloth=(hh.MERCHANTS["daub"][0], 9.0, None))      # the daub, its grain drawn out until it is a weave
-LIFT = 2.6                    # street_merchants.tres, albedo_color
+LIFT = 2.6                    # linear; street_merchants.tres says it in sRGB, albedo_color 1.516
 ON = "door"                   # the one surface every mason here lays on
 ANY = ((None, True), (None, True))        # a picture repeating both ways
 
@@ -29,8 +29,8 @@ CREASE = 0.6                  # the cosine of the sharpest edge a round thing is
 OAK, WEATHERED = (1.0, 1.0, 1.0), (1.0, 1.08, 1.2)       # dyes: linear multipliers of the atlas's picture
 PALE = (1.35, 1.3, 1.2)       # dressed stone
 HEMP = (1.7, 1.35, 0.85)      # sacking, on the cloth
-LINEN = (2.4, 2.2, 1.75)      # undyed cloth, on the cloth
-MADDER, WOAD, WELD = (1.75, 0.3, 0.17), (0.38, 0.62, 1.2), (2.1, 1.25, 0.28)      # dyed, on the cloth
+LINEN = (2.1, 1.92, 1.52)      # undyed cloth, on the cloth
+MADDER, WOAD, WELD = (1.45, 0.25, 0.15), (0.32, 0.52, 1.0), (1.75, 1.02, 0.24)      # dyed, on the cloth
 DARK = (0.12, 0.12, 0.13)     # the inside of a vessel
 
 
@@ -106,3 +106,30 @@ def ring(m, r0, r1, y0, y1, sides, shade=1.0, x=0.0, z=0.0, turn=0.0):
 
 def box(m, x0, x1, y0, y1, z0, z1, shade=1.0):
     m.solid(ON, [[(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)] for y in (y0, y1)], shade=shade)
+
+
+def sheet(m, stations, thick, shade=1.0):
+    """A sheet bent along lines: `stations` its upper lines, one after the other, each of as many
+    points; `thick` straight down. (A mason's own cap would close the bend at the ends.)"""
+    top = np.array(stations, float)
+    low = top - (0.0, thick, 0.0)
+    quads = []
+    for a, b, c, d in zip(top, top[1:], low, low[1:]):
+        for j in range(len(a) - 1):
+            quads += [((a[j], b[j], b[j + 1], a[j + 1]), 1), ((c[j], c[j + 1], d[j + 1], d[j]), -1)]
+        quads += [((a[0], c[0], d[0], b[0]), 0), ((a[-1], b[-1], d[-1], c[-1]), 0)]
+    for a, c in ((top[0], low[0]), (top[-1], low[-1])):
+        quads += [((a[j], a[j + 1], c[j + 1], c[j]), 0) for j in range(len(a) - 1)]
+    o, middle = m.out[ON], top.reshape(-1, 3).mean(0)
+    for q, looks in quads:
+        q = [np.asarray(p) for p in q]
+        n = bp.newell(q)
+        away = n[1] * looks if looks else np.dot(n, sum(q) / 4 - middle)
+        if away < 0.0:
+            q, n = q[::-1], -n
+        uv = bp.laid(q, n)
+        for tri in ((0, 1, 2), (0, 2, 3)):
+            o["p"] += [list(map(float, q[k])) for k in tri]
+            o["n"] += [list(map(float, n))] * 3
+            o["uv"] += [[uv[k][0] / bp.TILE_M[ON], uv[k][1] / bp.TILE_M[ON]] for k in tri]
+            o["c"] += [[shade, shade, shade, 1.0]] * 3
