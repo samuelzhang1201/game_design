@@ -78,7 +78,7 @@ func test_settlement_releases_once_to_civilians() -> void:
 	var before := state.to_dict()
 	assert_eq(system.settle(repo, state, "ransom52"), result)
 	assert_eq(state.to_dict(), before)
-	assert_eq(BattleReport.tally(state, state.battles[0]).att, {"participants": 60, "fit": 0, "wounded": 0, "dead": 0, "captured": 60, "released": 0})
+	assert_eq(BattleReport.tally(state, state.battles[0]).att, {"participants": 60, "fit": 0, "wounded": 0, "dead": 0, "captured": 60, "released": 0, "fled": 0})
 
 func test_proposal_freezes_without_payment_and_needs_actual_acceptance() -> void:
 	var system := _system()

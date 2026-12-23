@@ -10410,6 +10410,9 @@ msgstr "战场决断"
 msgid "ui.battle.executed_here"
 msgstr "已在此执行。"
 
+msgid "ui.battle.field_at"
+msgstr "{place}之战"
+
 msgid "ui.battle.none"
 msgstr "没有已知的交战战场。"
 
@@ -11143,6 +11146,9 @@ msgstr "实际幸存者：{people} 人 · 贵族 {nobles}（{share}%，含统领
 msgid "ui.recruit.urban"
 msgstr "城镇居民"
 
+msgid "ui.report.battle_at"
+msgstr "{place}之战"
+
 msgid "ui.report.battlefield_event"
 msgstr "战场事件"
 
@@ -11163,6 +11169,15 @@ msgstr "{name}：{delta}。{why}"
 
 msgid "ui.report.family_standing"
 msgstr "家族声望"
+
+msgid "ui.report.field.foe"
+msgstr "敌军据有战场。"
+
+msgid "ui.report.field.none"
+msgstr "双方均未据有战场。"
+
+msgid "ui.report.field.own"
+msgstr "我军据有战场。"
 
 msgid "ui.report.field_officers"
 msgstr "战地军官"
@@ -11242,11 +11257,20 @@ msgstr "{who}补给：{before} → {after}。"
 msgid "ui.report.the_regiment"
 msgstr "该军团"
 
+msgid "ui.report.title"
+msgstr "战报"
+
 msgid "ui.report.town"
 msgstr "城镇：{name}"
 
 msgid "ui.report.victorious"
 msgstr "胜方：{who}"
+
+msgid "ui.report.when"
+msgstr "历时 {days_as_days}，自{from}至{to}"
+
+msgid "ui.scene.hud.battle_strip.row.back.text"
+msgstr "返回通告"
 
 msgid "ui.scene.hud.bottom_bar.bar.row.families.text"
 msgstr "家族"
@@ -11494,14 +11518,41 @@ msgstr "我方勇士"
 msgid "ui.scene.panels.battle_parley_panel.window.body.theirs.name.text"
 msgstr "敌方勇士"
 
-msgid "ui.scene.panels.battle_report_panel.panel.body.close.text"
+msgid "ui.scene.panels.battle_report_panel.center.window.body.actions.account.text"
+msgstr "详细经过"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.actions.close.text"
 msgstr "关闭"
 
-msgid "ui.scene.panels.battle_report_panel.panel.body.scroll.content.summary.text"
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.brought.text"
+msgstr "投入战场"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.captured.text"
+msgstr "被俘"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.dead.text"
+msgstr "阵亡"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.fled.text"
+msgstr "溃逃"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.foeside.text"
+msgstr "敌军（估计）"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.ownside.text"
+msgstr "我军"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.wounded.text"
+msgstr "负伤"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.scroll.summary.text"
 msgstr "尚无详细战报送达，也无人在当地目睹。"
 
-msgid "ui.scene.panels.battle_report_panel.panel.body.title.text"
-msgstr "战报"
+msgid "ui.scene.panels.battle_report_panel.center.window.body.title.text"
+msgstr "战斗"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.verdict.text"
+msgstr "我军据有战场"
 
 msgid "ui.scene.panels.character_dossier.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.portraitside.dossierhead.opinionrow.opinioncaption.text"
 msgstr "好感"
@@ -11874,6 +11925,9 @@ msgstr "传闻"
 
 msgid "ui.scene.screens.missive_screen.frame.col.body.boardpanel.board.truth.truthplaque.text"
 msgstr "确凿事实"
+
+msgid "ui.scene.screens.missive_screen.frame.col.body.desk.letter.openresult.text"
+msgstr "查看战果"
 
 msgid "ui.scene.screens.missive_screen.frame.col.body.desk.letter.showonmap.text"
 msgstr "在地图上显示"
