@@ -168,11 +168,11 @@
   "tris": 1929
  },
  "fishing_boat": {
-  "footing_m": 0.595,
+  "footing_m": 0.623,
   "footprint_m": 12.0,
-  "height_m": 7.554,
-  "source": "tripo",
-  "tris": 1238
+  "height_m": 7.55,
+  "source": "tools/map3d/ships",
+  "tris": 1198
  },
  "harbour_crane": {
   "footing_m": 18.0,
