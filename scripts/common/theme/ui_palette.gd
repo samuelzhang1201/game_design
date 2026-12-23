@@ -555,8 +555,9 @@ static var _art_total := 0
 
 static func _keep_art(path: String, tex: Texture2D) -> void:
 	var bytes := tex.get_width() * tex.get_height() * 4 if tex != null else 0
+	_art_total += bytes - int(_art_bytes.get(path, 0))  # counted once, though it left `art_cache` another way
 	_art_bytes[path] = bytes
-	_art_total += bytes
+	_art_lru.erase(path)
 	_art_lru.append(path)
 	var cap := int(bal_or("ui_art_cache_mb", 160.0) * 1048576.0)
 	while _art_total > cap and _art_lru.size() > 1:
