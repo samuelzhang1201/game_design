@@ -310,7 +310,7 @@ static func charge_court(repo: DataRepository, state: GameState, token: String, 
 	var realm := repo.resolve_realm("player_realm")
 	var line := WorldLedger.apply(repo, state, "metrics.legitimacy", float(price["legitimacy"]), reason, token)
 	if not line.has("error"):
-		effects.append({"kind": "legitimacy", "who": realm, "delta": float(line["delta"]), "reason": reason})
+		effects.append({"kind": "legitimacy", "who": realm, "delta": roundi(float(line["delta"])), "reason": reason})
 	var seats: Array = state.council.keys()
 	seats.sort()
 	for seat: String in seats:

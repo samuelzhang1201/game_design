@@ -112,6 +112,7 @@ func test_a_foray_paid_goes_home_loaded_and_the_court_remembers() -> void:
 	assert_has(kinds, "end")
 	assert_does_not_have(kinds, "round", "nobody fought")
 	assert_false((f.state.ai_hosts[f.host] as Dictionary).has("field_lost_day"), "terms are no lost field")
+	assert_eq(str(Scenario.roundtrip(f.state).battle_records), str(f.state.battle_records), "the record reads back from a save as it was written")
 
 
 func test_a_truce_holds_its_days_then_the_host_marches_again() -> void:
