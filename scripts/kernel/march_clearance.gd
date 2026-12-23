@@ -574,7 +574,14 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 	if grid != null:
 		leg_ok = func(a: Vector2i, b: Vector2i) -> bool:
 			return grid.clear(a, b, [grid.cell_of(a), grid.cell_of(b)])
-	var d := MarchClearance.detour(here, path, round_centres, round_ds, leg_ok, round_hull)
+	var d := {}
+	if free_of >= 0:
+		# out of a battle it goes round by the side that keeps off its foes' cells, where one does
+		var foes := BattleWayRound.foes_about(repo, state, code)
+		d = MarchClearance.detour(here, path, round_centres, round_ds, func(a: Vector2i, b: Vector2i) -> bool:
+			return (not leg_ok.is_valid() or bool(leg_ok.call(a, b))) and BattleWayRound.keeps_off(repo, here, a, [b], foes), round_hull)
+	if String(d.get("kind", "wait")) == "wait":
+		d = MarchClearance.detour(here, path, round_centres, round_ds, leg_ok, round_hull)
 	if String(d["kind"]) == "wait":
 		return {"kind": "wait", "dist": int(d["dist"]), "blocker": blocker}
 	return {"kind": "detour", "path": d["path"], "members": round_names, "blocker": blocker}

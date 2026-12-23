@@ -1301,9 +1301,9 @@ func _resolve_event(out: Dictionary, since: int) -> void:
 	_say("herald", TemplateVoicer.line(session.kernel.data,
 		"event_%s_%s" % [out["event_id"], out["choice_id"]], [], session.kernel.state.tick))
 	# A law the answer decreed: which, how many couriers and how long they ride.
-	# A loan it answered: what was paid, or the new terms.
+	# A loan it answered: what was paid, or the new terms. The king setting out: to whom.
 	for e: Dictionary in out["effects"]:
-		if String(e["kind"]) in ["decree", "loan"]:
+		if String(e["kind"]) in ["decree", "loan", "king_rides"]:
 			_say("herald", e["reason"])
 
 func _on_free_text(text: String) -> void:

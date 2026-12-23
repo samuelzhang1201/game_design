@@ -12,7 +12,7 @@ static func piece(node: Node3D, anims: Array = [], figs: Array = []) -> Map3DPie
 	return Map3DPiece.new(b)
 
 
-## A battle group's figure (it has a walk and duel steps).
+## A battle group's figure (it has a walk).
 static func figure(node: Node3D, anims: Array = []) -> Map3DPiece:
 	var p := piece(node, anims)
 	p.figure = Map3DPiece.Figure.new()
@@ -67,13 +67,10 @@ static func duellist(code: String, slot: int, xz: Vector2, art: Dictionary, chil
 	return f
 
 
-## The one battle of these duellists, its front along x.
-static func fights(a: Array, b: Array, rounds := 1, scrum := false) -> Array[Map3DDuelPairing.Fight]:
+## The one fight of these duellists; `loose` strike with no foe of their own.
+static func fights(a: Array, b: Array, loose: Array = []) -> Array[Map3DDuelPairing.Fight]:
 	var fight := Map3DDuelPairing.Fight.new()
-	fight.id = 1
-	fight.rounds = rounds
-	fight.across = Vector2(1, 0)
-	fight.scrum = scrum
 	fight.a.assign(a)
 	fight.b.assign(b)
+	fight.loose.assign(loose)
 	return [fight]

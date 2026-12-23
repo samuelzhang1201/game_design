@@ -9,7 +9,7 @@ extends GutTest
 const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const ART := {"duel": "STRIKE:ATTACK|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH", "contact": "ATTACK:0.5;BLOCK:0.5;HIT:0.5"}
 const TUNE_DATA := {"steal": 0.0, "double": 0.0, "hit": 1.0, "rest_min": 0.25, "rest_max": 0.25,
-	"reach_h": 30.0, "close_h": 0.6, "step_max_h": 1.0, "chain_lo": 0.1, "chain_hi": 0.2, "open_max": 0.0,
+	"chain_lo": 0.1, "chain_hi": 0.2, "open_max": 0.0,
 	"hitstop": 0.125, "near_m": 1000.0, "at_h": 0.6}
 ## TUNE_DATA with the game's map3d_animation.csv rows (which clip a step, a halt and a fall play).
 var TUNE: Dictionary = TUNE_DATA.merged({"rows": preload("res://tests/suite_data.gd").repo().map3d_animation})
@@ -72,7 +72,7 @@ func test_contact_freezes_the_pair() -> void:
 
 
 ## A struck figure answers with its clip and nothing else: hit or blocked, whatever its arm,
-## neither figure is drawn off its stand (a blow with no `reach` has no step to its reach).
+## neither figure is drawn off its stand.
 func test_a_struck_figure_is_never_moved() -> void:
 	for hit: float in [1.0, 0.0]:
 		var a := [_fig("A", Vector2(0, 10))]
@@ -83,11 +83,11 @@ func test_a_struck_figure_is_never_moved() -> void:
 		var impacts := _to_contact(driver, a, b, tune)
 		assert_eq(impacts[0].kind, "HIT" if hit > 0.0 else "BLOCK")
 		assert_eq(b[0].anim.current_animation, impacts[0].kind, "it answers with its clip")
-		var stand := Map3DDuelMelee.aimed(b[0])
+		var stand: Vector3 = Map3DDuelMelee.drawn(b[0])
 		for i in 10:
 			driver.run(_battle(a, b), DT, true, tune)
-			assert_false(b[0].child.figure.steps.reach_offset != Vector2.ZERO, "and is not moved (frame %d)" % i)
-			assert_eq(Map3DDuelMelee.aimed(b[0]), stand, "nor stepped (frame %d)" % i)
+			assert_eq(Map3DDuelMelee.drawn(b[0]), stand, "and is not moved (frame %d)" % i)
+			assert_false((b[0] as Map3DDuellist).child.figure.walking)
 
 
 func test_contact_emits_one_impact() -> void:
@@ -175,12 +175,9 @@ func test_a_battle_ending_mid_impact_restores_the_figures() -> void:
 	_to_contact(driver, a, b)
 	driver.run(_battle(a, b), DT, true, TUNE)
 	assert_eq(_speeds(a, b), [0.0, 0.0], "held")
-	b[0].child.figure.steps.reach_offset = Vector2(0.3, 0.0)  # stepped to its blow's reach
-	var placed := driver.run([], DT, true, TUNE)
+	driver.run([], DT, true, TUNE)
 	assert_eq(_speeds(a, b), [1.0, 1.0], "no figure stays frozen")
-	assert_false(b[0].child.figure.steps.reach_offset != Vector2.ZERO, "nor left at its reach")
-	assert_false(a[0].child.figure.steps.reach_offset != Vector2.ZERO)
-	assert_true("B" in placed)
+	assert_false(driver.is_duelling(a[0].anim) or driver.is_duelling(b[0].anim), "and both are handed back")
 
 
 func test_a_pause_inside_the_hitstop_keeps_its_remainder() -> void:

@@ -98,6 +98,9 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   follows the ground, but its courses, its walk and its battlements stay level and
   step down, with stairs between: masonry is never sheared or stretched to a
   slope. Damp low down, rain's streaks under the crest, moss on what faces the sky.
+- **A palace is of the town's own masonry.** The same dressed stone, paler, and the same
+  slate, at the same size of block, over crisp built edges: buttress, tracery and
+  battlement are cut stone, and no picture is stretched over a melted shape.
 - **A piece stands on clear ground.** The wood and hedge give way under a
   formation, with a ragged edge, and a soft shade lies at each figure's feet: a
   man drawn in front of leaves floats. The shade is dark near the body and gone a
@@ -109,7 +112,8 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   its arm, its commander one more before it, the king and a courier of the same
   size: far larger than the houses, like a chessman on a painted board. Its
   strength is on its card. In a battle the piece breaks up into its men, small and
-  many, and they become the piece again when they leave the field.
+  many, and they become the piece again when they leave the field: a beaten unit
+  as soon as it has given up its place and nobody strikes it.
 - **A piece never stands on a roof.** A unit quartered in a town stands on the open
   ground before its walls, facing out, no piece inside another. The town stays whole
   and visible behind it.
@@ -133,14 +137,18 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   earth, never smoke or steam: plain on a road, half as much on grass, white on
   snow, next to none in rain. It adds weight and never costs a man: no piece is
   hidden by its own dust, and one behind another's dims as a whole.
-- **A melee is a crowd of separate bodies.** Every arm closes and fights, but no
-  figure passes through another: a fight short of room takes the depth of the
-  ground between the two lines, looser rather than packed, and never more front.
-- **A battle reads as a diagram you could sketch.** Two lines face each other
-  across open ground; the fight happens in the middle of that ground and
-  nowhere else, and each commander stands clear on his own corner of it.
-  Nothing in the fight may redraw the field: short of room it uses the ground
-  between the lines, never more front.
+- **Units fight as blocks, never as a mixed crowd.** A unit in a battle is twelve
+  figures, four files by three ranks. Opposed blocks close until their front
+  ranks stand a weapon's length apart, and hold there until one breaks: the
+  front rank strikes and guards, the ranks behind stand ready. No figure passes
+  through another.
+- **The fallen stay on the field.** A man lost lies where he fell until the battle
+  is over, and then fades. His unit's rear rank steps up, so a block that has
+  suffered is thinner behind and has its dead before it.
+- **A battle reads as a diagram you could sketch.** Two lines of blocks face each
+  other across open ground, with ground between neighbours, and each commander
+  stands close behind the middle of his own block and moves with it. Nothing in
+  the fight may redraw the field.
 - **Sharp up close, clean from far, at any window size.**
 
 ## Light and atmosphere
@@ -180,9 +188,12 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **Lines rank by pattern and weight, not by colour alone.** A tool never
   borrows the map's line language.
 - **A mark on the map is ink, not a badge.**
-- **The object is its own label.** Nothing floats over a piece on the map —
-  no counters, numbers or bars; what it is and how it fares live in its card.
-  Lettering shows only at the zoom where it helps.
+- **The object is its own label.** Nothing floats over a piece on the map except
+  the strength bar in a battle: thin, in the realm's hue, its length the unit's
+  men, with a mark at what it brought. It never tells more of a foe than the
+  crown's estimate, and no warning on it rests on colour alone. No counters and no
+  numbers; what a piece is and how else it fares live in its card. Lettering shows
+  only at the zoom where it helps.
 - **Figures near, symbols far, never neither.** From a scale bar of 20 km out
   (where the map opens) land units are ink symbols; below 16 km they are the
   physical miniatures. A figure keeps one size in the world: it is not grown to

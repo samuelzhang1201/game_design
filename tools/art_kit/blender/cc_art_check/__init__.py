@@ -25,7 +25,7 @@ of the repository. Built into a zip by tools/art_kit/build_kit.py.
 bl_info = {
     "name": "Beyond the King's Words · 美术自检",
     "author": "Beyond the King's Words",
-    "version": (1, 1, 0),
+    "version": (1, 2, 0),
     "blender": (4, 2, 0),
     "location": "3D 视图 › 侧栏（N）› 王冠与议会",
     "description": "检查并导出《王冠与议会》的房屋和兵种模型",
@@ -91,7 +91,7 @@ def _house_spec(props):
     if props.house_type != NEW:
         return t, SPECS["houses"][t]
     return t, {"role": "house", "footprint_m": props.new_footprint, "tris": props.new_tris,
-               "atlas_px": 1024, "materials": ["hh_roof_" + t, "hh_wall_" + t], "hd": False,
+               "atlas_px": 2048, "materials": ["hh_roof_" + t, "hh_wall_" + t], "hd": False,
                "object": t + "_export", "images": [t + "_atlas"]}
 
 
@@ -863,7 +863,7 @@ class CCArtProps(bpy.types.PropertyGroup):
     house_type: bpy.props.EnumProperty(name="房屋类型", items=_house_items)
     new_type: bpy.props.StringProperty(name="新类型英文名", default="")
     new_footprint: bpy.props.FloatProperty(name="占地（米）", default=18.0, min=4.0, max=120.0)
-    new_tris: bpy.props.IntProperty(name="面数上限", default=2200, min=500, max=61000)
+    new_tris: bpy.props.IntProperty(name="面数上限", default=5000, min=500, max=63000)
     unit: bpy.props.EnumProperty(name="兵种", items=_unit_items)
     out_dir: bpy.props.StringProperty(name="导出到", subtype="DIR_PATH", default="")
     results: bpy.props.StringProperty(default="[]")

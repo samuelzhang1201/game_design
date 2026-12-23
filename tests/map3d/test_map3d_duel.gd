@@ -1,46 +1,9 @@
 extends GutTest
-## Front-rank duels, the pure part (Map3DDuel): who pairs with whom along the front, and each
-## pair's hashed turns.
+## The front ranks' blows, the pure part (Map3DDuel): which arms duel, and each pair's hashed turns.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const ART := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
 	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.3;HIT:0.1"}
-
-
-func _side(prefix: String, xs: Array) -> Array[Map3DDuellist]:
-	var out: Array[Map3DDuellist] = []
-	for i in xs.size():
-		out.append(Map3DDuellist.new(prefix, i))
-		out[-1].xz = Vector2(float(xs[i]), 10.0 if prefix == "a" else -10.0)
-	return out
-
-
-func _keys(pairs: Array) -> Array:
-	return pairs.map(func(p: Array[Map3DDuellist]) -> String: return "%s-%s" % [p[0].key, p[1].key])
-
-
-func test_pairs_in_order_along_the_front() -> void:
-	var pairs := Map3DDuel.pairs(_side("a", [10, -10, 0]), _side("b", [0, 10, -10]), Vector2(1, 0), 100.0)
-	assert_eq(_keys(pairs), ["a:1-b:2", "a:2-b:0", "a:0-b:1"], "sorted along the front, paired in order")
-
-
-func test_pairs_centre_the_shorter_side() -> void:
-	# a at -20..20, b at -5, 5: the sums by offset are 30, 10, 10, 30; the tie takes the smallest offset.
-	var pairs := Map3DDuel.pairs(_side("a", [-20, -10, 0, 10, 20]), _side("b", [-5, 5]), Vector2(1, 0), 100.0)
-	assert_eq(_keys(pairs), ["a:1-b:0", "a:2-b:1"])
-	var flipped := Map3DDuel.pairs(_side("a", [-5, 5]), _side("b", [-20, -10, 0, 10, 20]), Vector2(1, 0), 100.0)
-	assert_eq(_keys(flipped), ["a:0-b:1", "a:1-b:2"], "either side may be the shorter")
-
-
-func test_no_front_no_pairs() -> void:
-	assert_eq(Map3DDuel.pairs([], _side("b", [0, 10]), Vector2(1, 0), 100.0), [])
-	assert_eq(Map3DDuel.pairs(_side("a", [0]), [], Vector2(1, 0), 100.0), [])
-
-
-func test_beyond_reach_is_not_a_pair() -> void:
-	# a0 (0, 10) to b0 (0, -10) is 20 apart; a1 (50, 10) to b1 (80, -10) is 36.06 apart.
-	var pairs := Map3DDuel.pairs(_side("a", [0, 50]), _side("b", [0, 80]), Vector2(1, 0), 30.0)
-	assert_eq(_keys(pairs), ["a:0-b:0"])
 
 
 func _anim(clips: Array) -> AnimationPlayer:

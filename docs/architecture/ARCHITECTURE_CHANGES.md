@@ -489,6 +489,29 @@ are the view's: it draws them round the point the kernel holds for the unit.
 `BattleCellsMigration` lays an older save's battle out in cells once, when its military state is
 reconciled; one stopped in the middle of a round finishes that round first.
 
+## A battle's units are drawn as blocks that meet front to front
+
+**Date:** 2026-12-23. Issue #972 (package B of #908).
+
+A joined battle was drawn as one crowd: every figure of two units went into a scrum between the
+lines, paired across it, stepped to his foe and back, and stood on in the crowd when his unit had no
+fight. The commander kept the corner of a line his men had left. A unit is now a compact block all
+through its battle. `Map3DBlock` says where each man of it stands, and nobody leaves his place but to
+step up for a man who fell, or to go with his block.
+
+| Was | Now |
+|---|---|
+| a figure a hundred men, two ranks deep | twelve figures in four files by three ranks whatever the headcount, one fewer for every twelfth lost (`Map3DBlock.figures`) |
+| `Map3DScrum`, `Map3DDuelScrum` | gone; the blocks close until their front ranks stand a weapon's length apart (`Map3DBlock.shape_of`) |
+| the men step in to their blow's reach and back out: `figure.steps` (`Map3DPiece.Steps`), `Map3DDuelPace.walk_up` / `arrived` | gone; a man strikes only the foe his blow reaches from where he stands (`Map3DDuel.strikes_from`) |
+| `Map3DDuel.pairs`, `drop_strikeless`, `strike_heading`; `Map3DDuelPairing.Frame` | `Map3DDuelPairing.pair_up` pairs the front men of the two units the kernel has fighting (`BattleEngagement.pairs`) |
+| `Map3DFall.plan`, `fall_swap`, `rear_fall`, `extra_falls`; `battle.falls`, `fall_men` | `Map3DFall.step_up`: one figure lost is one fall, the front man of its file, and the men behind him step up |
+| a battle block's clip from the battle's projection; `Map3DSituations.VOLLEY_AIM`, the `volley_aim` row | it stands ready, marches while it moves, and shoots while the kernel has it firing (`Map3DUnitAction`) |
+| the commander at his line's left rear: `Map3DCommanderRider.left_rear_of`, `side_m`; `Map3DDuelScrum.line_back` | behind the middle of his rear rank as it is drawn (`rear_of`), carried along when it moves |
+| a unit's figures file one by one from its piece into the battle | a piece of one figure breaks up into its whole block where it stood, and the blocks of one battle step off together (`Map3DBattleGroups.set_off_together`) |
+| every unit its battle lists is drawn in its battle | one that has given up its cell and is struck by nobody is a piece on its road (`Map3DBattleGroups.sample`); the battle's fights of the day are asked once for it and the duels (`Map3DBattleGroups.fights`) |
+| `map3d_melee_*` but `press_h` and `skin_m`, `map3d_duel_reach_h`, `map3d_duel_step_max_h`, `map3d_fall_men`, `map3d_commander_corner_back` | gone; `map3d_block_*`, `map3d_commander_flank_gap`, `map3d_commander_keep_share` |
+
 ## Everything the map's bake builds asks one map of taken ground
 
 **Date:** 2026-12-23. Issue #1016.
@@ -523,3 +546,20 @@ marches nowhere is drawn on the open ground by its place (`Map3DUnitStands`), so
 | `Map3DUnitWalk.day_of(ctx, game, code)` | `day_of(ctx, cam, game, code, piece)` |
 | `Map3DUnitWalk.step_piece(ctx, game, …)` | `step_piece(ctx, cam, game, …)` |
 | `walk.put(code, target_xz(…))` for a new piece | `walk.settle(ctx, cam, game, code, piece)` |
+
+## A battle shows the strength the crown knows, and its dead lie till it is over
+
+**Date:** 2026-12-23. Issue #1090.
+
+A block counted its unit's true men, a foe's too. The kernel now has one reading of what the crown
+knows of a fighting unit's strength, `KnownStrength.of`, and the block and the new bar over it both
+draw from that. The fallen are figures of the block that lie where they fell, in place of the living
+men they were, so a battle never draws more figures than it began with.
+
+| Was | Now |
+|---|---|
+| a block's figures from `ArmySystem.fit_count` | from `KnownStrength.of(repo, state, battle, code)`: a foe's in quarters of a full unit, an own unit's out of the king's reach by its last report |
+| nothing floats over a piece | but `Map3DHudStrength`, the bar over each unit in a battle (`Map3DHud.strength()`) |
+| `Map3DDuelDriver.fall(child, art, tune)` for each man lost | `lose(men, art, tune, battle)`: one after the other, each for his battle; `fall` takes the battle and a wait |
+| a body fades after `map3d_fall_hold_s` | after its battle is over; `Map3DDuelFalls.watch(state)` lets it go |
+| a block marched while any man who was not stepping up walked | until the walks it set out with end (`Map3DPiece.Battle.ends`), so its commander stays clear when it loses men in flight |

@@ -59,7 +59,8 @@ func test_every_surface_wears_a_house_material_set_in_its_scene() -> void:
 				where + " carries no tints of its own: the editor shows the house as built")
 
 
-func test_the_textures_import_as_basis_universal_with_mipmaps() -> void:
+## A colour picture is Basis Universal; a normal map keeps its detail in the card's own format.
+func test_the_textures_import_compressed_for_the_card_with_mipmaps() -> void:
 	var seen := {}
 	for type: String in repo.map3d_houses:
 		if not Map3DHouses.has_model(repo.map3d_houses[type]):
@@ -71,13 +72,13 @@ func test_the_textures_import_as_basis_universal_with_mipmaps() -> void:
 			for key: String in ["albedo_tex", "normal_tex"]:
 				var tex := (mat as ShaderMaterial).get_shader_parameter(key) as Texture2D
 				if tex != null and not tex.resource_path.contains("::"):
-					seen[tex.resource_path] = true
+					seen[tex.resource_path] = 2 if key == "normal_tex" else 4
 	assert_gt(seen.size(), 0, "the house textures were found")
 	for path: String in seen:
 		var cf := ConfigFile.new()
 		assert_eq(cf.load(path + ".import"), OK, path + " has its .import")
-		assert_eq(int(cf.get_value("params", "compress/mode", -1)), 4,
-			path + " is Basis Universal, GPU-compressed like the textures the .glb embedded")
+		assert_eq(int(cf.get_value("params", "compress/mode", -1)), int(seen[path]),
+			path + " is GPU-compressed: 4 is Basis Universal, 2 the card's own format")
 		assert_true(bool(cf.get_value("params", "mipmaps/generate", false)), path + " has mipmaps")
 
 

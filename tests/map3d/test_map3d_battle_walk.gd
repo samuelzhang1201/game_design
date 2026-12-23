@@ -96,9 +96,12 @@ func test_entering_a_battle_walks_the_figures_in() -> void:
 	var piece: Map3DPiece = layer.built_piece(foe)
 	assert_true(piece.in_battle())
 	var node: Node3D = piece.battle.groups[0].figure.build.node
-	var at := Vector2(node.global_position.x, node.global_position.z)
-	assert_true(stood.any(func(xz: Vector2) -> bool: return xz.distance_to(at) < 0.01),
-		"the first group starts where a figure of the block stood")
+	var middle := Vector2.ZERO
+	var files := int(repo.bal("map3d_block_files"))
+	for group: Map3DPiece.Group in piece.battle.groups.slice(0, files):
+		var man := group.figure.build.node.global_position
+		middle += Vector2(man.x, man.z) / files
+	assert_almost_eq(middle, stood[0] as Vector2, Vector2(0.01, 0.01), "the block starts with its front rank on the spot its one figure stood on")
 	assert_true(bool(piece.battle.easing))
 	layer.step(0.1)
 	assert_eq(String(piece.clip.action), "MARCH", "it walks in, on a stopped clock too")
@@ -143,15 +146,6 @@ func test_a_loaded_save_places_its_battle_without_a_walk() -> void:
 	var piece: Map3DPiece = layer.built_piece(foe)
 	assert_true(piece.in_battle())
 	assert_false(bool(piece.battle.easing), "nobody walks in from the previous campaign's ground")
-
-
-## A duel's step in or out (Map3DDuelDriver's `step_facing`) keeps facing the foe: never turned to its way.
-func test_a_duel_step_keeps_its_facing() -> void:
-	var from := Vector2(0, 0)
-	var to := Vector2(0, -3)
-	var half := Map3DBattleWalk.eased(from, 1.0, to, 1.2, 0.5, 0.0, true)
-	assert_eq(half.xz, Vector2(0, -1.5))
-	assert_almost_eq(half.yaw, lerp_angle(1.0, 1.2, 0.5), 0.0001, "it turns straight from its facing to the next")
 
 
 ## A block's walk-in lasts what its farthest walker needs at the stride's own pace
