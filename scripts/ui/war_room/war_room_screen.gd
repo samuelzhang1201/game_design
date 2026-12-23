@@ -553,7 +553,7 @@ func _make_way() -> void:
 func _on_order_drawn(codes: Array, samples: PackedVector2Array, tol: float) -> void:
 	var path := WarOrderSketch.fit(session.kernel.data, samples, tol)
 	if path.size() < 2:
-		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.war.screen.route_longer"))
+		session.publish_news(Msg.make("ui.war.screen.route_longer"))
 		return
 	var routes := {}
 	for c: Variant in codes:
@@ -561,5 +561,5 @@ func _on_order_drawn(codes: Array, samples: PackedVector2Array, tol: float) -> v
 		routes[code] = WarOrderSketch.route_for(session.kernel.data, _view.position_of(code), path)
 	var tip: Variant = _view.screen_pos_of_px(path[path.size() - 1])
 	var why := _orders.plan_group(codes, routes, path[path.size() - 1], tip if tip != null else Vector2.ZERO)
-	if why != "":
+	if not Msg.is_ok(why):
 		session.publish_news(why)

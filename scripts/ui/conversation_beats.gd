@@ -1,6 +1,7 @@
 class_name ConversationBeats
 extends RefCounted
-## Builds the turn's conversation as a beat queue. Pure - no Nodes.
+## Builds the turn's conversation as a beat queue. Pure - no Nodes. What a beat says
+## (`text`) is messages, a list of them said together; the stage words it.
 
 static func build(report: TickReport, state: GameState, data: DataRepository) -> Array:
 	var beats: Array = []
@@ -17,7 +18,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		var pc: Character = state.characters[pid]
 		beats.append({"kind": "minister", "portrait_id": pid,
 			"speaker": pc.display_name,
-			"text": TemplateVoicer.line_for(data, "promise_" + String(pe["status"]),
+			"text": TemplateVoicer.line(data, "promise_" + String(pe["status"]),
 				pc.traits, report.tick),
 			"suggestions": []})
 	var per_minister := {}   # char_id -> {texts: [], suggestions: []}
@@ -29,8 +30,8 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		# a concern that carries a date (treasury_months) names it as {day}
 		var vars := {"value": int(c["value"])}
 		if c.has("day"):
-			vars["day"] = Words.text(data, state, c["day"])
-		entry["texts"].append(TemplateVoicer.line_for(data, "concern_" + String(c["metric"]),
+			vars["day"] = c["day"]
+		entry["texts"].append(TemplateVoicer.line(data, "concern_" + String(c["metric"]),
 			state.characters[id].traits, report.tick, vars))
 	for sug in report.suggestions:
 		# Standing-menu fillers raise no topic of their own, so they neither
@@ -42,18 +43,18 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		if id == "":
 			continue
 		var entry: Dictionary = per_minister.get_or_add(id, {"texts": [], "suggestions": []})
-		entry["texts"].append(TemplateVoicer.line_for(data, "pitch_" + String(sug["pitch_key"]),
-			state.characters[id].traits, report.tick, {"tradeoff": Words.text(data, state, sug["tradeoff"])}))
+		entry["texts"].append(TemplateVoicer.line(data, "pitch_" + String(sug["pitch_key"]),
+			state.characters[id].traits, report.tick, {"tradeoff": sug["tradeoff"]}))
 		entry["suggestions"].append(sug)
 	for seat in state.council:   # seat order = insertion order (deterministic)
 		var id: String = state.council[seat]
 		if per_minister.has(id):
 			beats.append({"kind": "minister", "portrait_id": id,
 				"speaker": state.characters[id].display_name,
-				"text": " ".join(per_minister[id]["texts"]),
+				"text": per_minister[id]["texts"],
 				"suggestions": per_minister[id]["suggestions"]})
 	# The summary beat carries no "text" - it's
-	# computed at display time by summary_text below, from whatever has
+	# computed at display time by summary_lines below, from whatever has
 	# actually happened by the moment the player reaches it (report.outcomes
 	# PLUS anything the player just decided earlier in this very
 	# conversation via a quick-reply/free-text, which live-appends to
@@ -97,25 +98,25 @@ static func event_presenter(state: GameState, data: DataRepository) -> String:
 			return id
 	return ""
 
-## Composes the summary line at the moment it's shown (called from
+## Composes the summary's lines (messages) at the moment it's shown (called from
 ## ConversationScene._advance, not from build): last-tick's already-decided
 ## outcomes (report.outcomes, prefixed once by council_summary_open) followed
 ## by anything resolved live during THIS conversation (state.recent_outcomes,
 ## one council_summary_now line each - see ActionSystem.execute, which
 ## appends there immediately on execution). Idle only when both are empty.
-static func summary_text(report: TickReport, state: GameState, data: DataRepository) -> String:
+static func summary_lines(report: TickReport, state: GameState, data: DataRepository) -> Array:
 	var lines: Array = []
 	if not report.outcomes.is_empty():
-		lines.append(TemplateVoicer.line_for(data, "council_summary_open", [], report.tick))
+		lines.append(TemplateVoicer.line(data, "council_summary_open", [], report.tick))
 		for o in report.outcomes:
-			lines.append(TemplateVoicer.line_for(data, "council_summary_decision", [],
-				report.tick, {"label": Words.text(data, state, o["notes"])}))
+			lines.append(TemplateVoicer.line(data, "council_summary_decision", [],
+				report.tick, {"label": o["notes"]}))
 	for o in state.recent_outcomes:
-		lines.append(TemplateVoicer.line_for(data, "council_summary_now", [],
-			report.tick, {"label": Words.text(data, state, o["notes"])}))
+		lines.append(TemplateVoicer.line(data, "council_summary_now", [],
+			report.tick, {"label": o["notes"]}))
 	if lines.is_empty():
-		lines.append(TemplateVoicer.line_for(data, "council_summary_idle", [], report.tick))
-	return " ".join(lines)
+		lines.append(TemplateVoicer.line(data, "council_summary_idle", [], report.tick))
+	return lines
 
 static func _seat_char(seat: String, state: GameState) -> String:
 	return String(state.council.get(seat, ""))
