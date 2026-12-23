@@ -1,0 +1,2 @@
+faction_id,label,leader,stage_cap,notes
+half_brother,The Duke's party,char_duke_tomas,2,"PROLOGUE_ACTS.md §3.3, §7.3. stage_cap: the highest stage it may stand at"
