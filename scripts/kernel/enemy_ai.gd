@@ -402,16 +402,16 @@ static func engages(repo: DataRepository, state: GameState, host_code: String, s
 	return BattleRounds.odds_permille(att, def) >= int(doctrine_of(repo, host_code).get("engage_odds_permille", 0))
 
 
-## Why the host turns for home, "" when it holds on: a column of it fell back
-## beaten from a battle (`disengaging`, BattleSystem); its live columns' mean
+## Why the host turns for home, "" when it holds on: it lost a battle
+## (__lost_battle; one column that broke in a battle still going on, or one its
+## side won, is no reason); its live columns' mean
 ## morale below the doctrine's retreat_morale; or its hungriest live column's
 ## days in hand (ArmyStores.days_in_hand) below ai_retreat_supply_days — but a
 ## host that HOLDs a town it took lives off the town and never goes home hungry.
 static func should_retreat(repo: DataRepository, state: GameState, host_code: String, after_meal := false) -> String:
-	for c: String in regiments_of(state, host_code):
-		if int((state.foes[c] as Dictionary).get("disengaging", 0)) == 1:
-			return "beaten: %s fell back from the battle" % c
 	var live := live_regiments(repo, state, host_code)
+	if __lost_battle(state, host_code, live):
+		return "beaten: it lost a battle"
 	if live.is_empty():
 		return ""
 	var morale := 0
@@ -427,6 +427,19 @@ static func should_retreat(repo: DataRepository, state: GameState, host_code: St
 	if least < floor_days and String((state.ai_hosts.get(host_code, {}) as Dictionary).get("mode", "")) != MODE_HOLD:
 		return "supplies for %d days, below %d" % [least, floor_days]
 	return ""
+
+
+## Whether the host lost a battle: it left the crown its field (WarBeats' `field_lost_day`), its
+## side is routed in one not over yet, or every one of its `live` columns is falling back.
+static func __lost_battle(state: GameState, host_code: String, live: Array) -> bool:
+	if (state.ai_hosts.get(host_code, {}) as Dictionary).has("field_lost_day"):
+		return true
+	var own := func(c: String) -> bool: return String((state.foes.get(c, {}) as Dictionary).get("host", "")) == host_code
+	for battle: Dictionary in state.battles:
+		if battle.has("routed_side") and (battle[battle["routed_side"]] as Array).any(own):
+			return true
+	return not live.is_empty() and live.all(func(c: String) -> bool:
+		return int((state.foes[c] as Dictionary).get("disengaging", 0)) == 1)
 
 
 ## Whether the crown has beaten a host of `role`: it left the crown a battle's
