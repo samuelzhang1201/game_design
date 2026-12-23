@@ -243,6 +243,7 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 			out.events.append({"event_id": row.event_id, "title": StorySource.title_of(repo, String(row.event_id), Msg.make("battle.report.event")), "day": row.get("day", 0), "selected": row.get("selected", ""), "choice": _choice_label(repo, row), "receipt": row.get("receipt", {}).duplicate(true)})
 		elif row.get("kind", "") == "end":
 			out.events.append({"kind": "end", "why": row.get("why", ""), "winner": row.get("winner", "")})
+	out.merge(__tactics_seen(record, side, other))
 	out["prisoners"] = []
 	for row: Dictionary in record.get("prisoners", []):
 		if row.get("holder_code", "") in own_codes or row.get("origin_realm", "") == realm:
@@ -255,6 +256,28 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 	for row: Dictionary in record.get("supplies", []):
 		if row.get("unit_code", "") in own_codes: out.supplies.append(row.duplicate(true))
 	out["family_changes"] = record.get("family_changes", []).duplicate(true)
+	return out
+
+
+## What `side` saw of the foe's tactics, nothing when no round was fought: `foe_tactics`, each he used
+## once, and the commander's word beside the truth, `hint` `{name, tactic, did}`.
+static func __tactics_seen(record: Dictionary, side: String, other: String) -> Dictionary:
+	var used := {}
+	var names := {}
+	for unit: Dictionary in record.get("participants", []):
+		if unit.side == other and unit.has("tactic"):
+			used[unit.code] = unit.tactic
+		elif unit.side == side:
+			names[unit.get("commander_id", "")] = unit.get("commander", "")
+	if int(record.get("rounds", 0)) == 0 or used.is_empty():
+		return {}
+	var seen := {}
+	for code: String in used:
+		seen[used[code]] = true
+	var out := {"foe_tactics": seen.keys()}
+	var hint: Dictionary = record.get("hint", {})
+	if used.has(hint.get("unit", "")):
+		out["hint"] = {"name": names.get(hint["by"], Msg.make("battle.report.field_officers")), "tactic": hint["tactic"], "did": used[hint["unit"]]}
 	return out
 
 

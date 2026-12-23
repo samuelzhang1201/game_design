@@ -95,7 +95,7 @@ const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "o
 	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "ui.skill.", "ui.skill_short.",
 	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.", "hazard.label.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_", "battle.duel.fate.", "battle.duel.worst.", "battle.duel.odds.",
-	"battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics.hint_"]
+	"battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics."]
 ## The domains a key literal starts with.
 const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan)"
 
@@ -413,6 +413,7 @@ func test_every_code_word_is_in_the_table() -> void:
 			want.append("battle.tactic.%s.%s" % [part, tactic])
 	for sure: int in 3:
 		want.append("ui.battle.tactics.hint_%d" % sure)
+	want.append_array(["ui.battle.tactics.strong", "ui.battle.tactics.weak"])
 	for phase: String in BattleOrders.PHASES:
 		want.append("battle.phase." + phase)
 	for line_state: String in [SupplyLines.ORDERED, SupplyLines.RIDING, SupplyLines.FLOWING, SupplyLines.CUT, SupplyLines.FRONT]:

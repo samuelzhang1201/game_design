@@ -15089,8 +15089,20 @@ msgstr "Family standing"
 msgid "ui.report.field_officers"
 msgstr "the field officers"
 
+#. {how} is a tactic of the enemy, as battle.tactic.name
+msgid "ui.report.foe_tactic"
+msgstr "The enemy’s tactic on the field: {how}."
+
 msgid "ui.report.head"
 msgstr "{place} — {days_as_days} (day {from}–{to})"
+
+#. {name} is the commander; {how} the enemy tactic he foretold
+msgid "ui.report.hint_right"
+msgstr "{name} read them rightly before the battle: {how}."
+
+#. {name} is the commander; {how} the enemy tactic he foretold
+msgid "ui.report.hint_wrong"
+msgstr "{name} was wrong before the battle: he looked for “{how}”."
 
 #. the battle report panel's own lines (BattleReportPanel; I18N step 22d4)
 msgid "ui.report.item"
@@ -15161,6 +15173,10 @@ msgstr "Battlefield spoils: {count}."
 
 msgid "ui.report.supplies"
 msgstr "{who} supplies: {before} → {after}."
+
+#. {who} is a regiment; {how} its tactic, as battle.tactic.name
+msgid "ui.report.tactic"
+msgstr "{who} fought by its orders: {how}."
 
 msgid "ui.report.the_regiment"
 msgstr "The regiment"

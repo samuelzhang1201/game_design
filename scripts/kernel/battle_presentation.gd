@@ -165,13 +165,18 @@ static func decision(repo: DataRepository, state: GameState, pending: Dictionary
 
 ## The choice of tactics for the king: each of his units that has one, with what its commander
 ## would do (`pick`) and every tactic of its arm: why it cannot be taken, what it is worth, and
-## which tactics it beats and loses to. `hint`: his commander's word on one unit of the foe, {} for
+## which tactics it beats and loses to. `place_pack`: half way from the field to his line, where a
+## camera sees both and his nearer. `hint`: his commander's word on one unit of the foe, {} for
 ## none. What the foe has truly chosen is told nowhere here.
 static func __tactics_view(repo: DataRepository, state: GameState, out: Dictionary) -> void:
 	var battle := BattleSystem.battle_by_id(state, int(out["battle_id"]))
-	out["place_pack"] = ArmyRoute.metres_to_pack(repo, Vector2i(int(battle.get("place_x_m", 0)), int(battle.get("place_y_m", 0))))
+	var mine := BattleTacticChoice.crown_units(repo, state, battle)
+	var line := Vector2.ZERO
+	for code: String in mine:
+		line += Vector2(Units.at_m(repo, state, code)) / mine.size()
+	out["place_pack"] = ArmyRoute.metres_to_pack(repo, Vector2i((line + Vector2(int(battle["place_x_m"]), int(battle["place_y_m"]))) / 2.0))
 	out["units"] = []
-	for code: String in BattleTacticChoice.crown_units(repo, state, battle):
+	for code: String in mine:
 		var options := BattleTacticChoice.options(repo, state, battle, code)
 		for option: Dictionary in options:
 			var row: Dictionary = repo.battle_tactics[option["tactic"]]

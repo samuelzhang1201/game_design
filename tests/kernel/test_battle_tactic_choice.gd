@@ -161,3 +161,9 @@ func test_the_record_names_each_units_tactic_and_the_hint() -> void:
 	assert_eq(record["hint"], f.battle["hint"])
 	for unit: Dictionary in record["participants"]:
 		assert_eq(unit["tactic"], f.battle["tactics"][unit["code"]])
+	var realm := String(f.repo.resolve_realm("player_realm"))
+	assert_false(BattleReport.for_realm(f.repo, record, realm).has("foe_tactics"), "the lines never closed: nobody saw the foe's tactic")
+	record["rounds"] = 3
+	var told := BattleReport.for_realm(f.repo, record, realm)
+	assert_eq(told["foe_tactics"], [f.battle["tactics"][f.def[0]]])
+	assert_eq(told["hint"]["did"], f.battle["tactics"][f.battle["hint"]["unit"]], "his word stands beside what they did")

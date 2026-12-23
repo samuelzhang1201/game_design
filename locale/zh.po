@@ -14377,8 +14377,17 @@ msgstr "家族声望"
 msgid "ui.report.field_officers"
 msgstr "战地军官"
 
+msgid "ui.report.foe_tactic"
+msgstr "敌军在战场上用了：{how}。"
+
 msgid "ui.report.head"
 msgstr "{place} — {days_as_days}（第 {from}–{to} 天）"
+
+msgid "ui.report.hint_right"
+msgstr "{name}战前看准了：{how}。"
+
+msgid "ui.report.hint_wrong"
+msgstr "{name}战前看错了，以为他们会用“{how}”。"
 
 msgid "ui.report.item"
 msgstr "{place} — 第 {day} 天"
@@ -14448,6 +14457,9 @@ msgstr "战利品：{count}。"
 
 msgid "ui.report.supplies"
 msgstr "{who}补给：{before} → {after}。"
+
+msgid "ui.report.tactic"
+msgstr "{who}的战术：{how}。"
 
 msgid "ui.report.the_regiment"
 msgstr "该军团"
