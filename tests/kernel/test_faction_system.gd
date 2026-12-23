@@ -477,7 +477,7 @@ func test_who_leaves_the_court_leaves_his_command() -> void:
 			code = unit
 	if code == "":
 		code = MilitaryCommanders.serving(s).values()[0]
-		s.military_rosters[code].appoint(s.absolute_day(), DUKE, s.military_rosters[code].commander_cohort_id, "test")
+		UnitRoster.edit_of(s, code).appoint(s.absolute_day(), DUKE, s.military_rosters[code].commander_cohort_id, "test")
 	EventEffects.apply("leave_court:%s:taken" % DUKE, s, data)
 	assert_eq(s.military_rosters[code].commander_id, "")
 	assert_false(Msg.is_ok(MilitaryCommanders.candidate_error(data, s, DUKE)))

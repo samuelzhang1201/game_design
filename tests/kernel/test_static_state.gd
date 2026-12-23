@@ -58,6 +58,7 @@ const ASSETS := [
 	"map3d/map3d_asset_cache.gd:_streets_key", "map3d/map3d_asset_cache.gd:_streets",
 	"map3d/map3d_asset_cache.gd:_quays_key", "map3d/map3d_asset_cache.gd:_quays",
 	"map3d/map3d_commander_figure.gd:_cloths", "map3d/map3d_commander_figure.gd:_dyed",
+	"kernel/state_record.gd:__plans",
 	"common/draw/map3d_declutter.gd:_spirals", "common/draw/map3d_declutter.gd:_grids",
 	"map3d/map3d_duel.gd:_spacings",
 	"map3d/map3d_figure_front.gd:_fronts",
@@ -80,7 +81,7 @@ const ASSETS := [
 ## a look, kept from one screen's map to the next).
 const SWITCHES := [
 	"kernel/intel.gd:dev_all",
-	"kernel/kernel.gd:check_writes",
+	"kernel/kernel.gd:check_writes", "kernel/state_tx.gd:check_shared",
 	"common/settings/map3d_quality.gd:forced",
 	"map3d/map3d_view.gd:world_override", "map3d/map3d_daylight.gd:_hour", "map3d/map3d_daylight.gd:__lamps",
 	"map3d/map3d_fire_shadows.gd:on", "map3d/map3d_daylight.gd:mode", "map3d/map3d_daylight.gd:__held",
@@ -107,11 +108,9 @@ const ERRORS := [
 	"kernel/save_load.gd:last_error",
 ]
 
-## Scoped to one call that empties it at both ends: the running command's open
-## transactions; one Ledger.snapshot's memo.
+## Scoped to one call that empties it at both ends: one Ledger.snapshot's memo.
 const SCOPED := [
 	"kernel/ledger_resolvers.gd:_memo", "kernel/ledger_resolvers.gd:_memo_on",
-	"kernel/state_tx.gd:__open",
 ]
 
 func test_every_static_var_is_listed_with_its_reason() -> void:

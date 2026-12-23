@@ -100,7 +100,7 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 		var cohort: MilitaryCohort = candidate.military_cohorts[original.source_cohort]
 		if request.terms.has("no_fighting_until_day"):
 			cohort = cohort.clone()   # replaced, never edited in place
-			StateTx.put(candidate.military_cohorts, original.source_cohort, cohort)
+			candidate.military_cohorts[original.source_cohort] = cohort
 			cohort.add_promise({"count": int(selection.count), "until_day": int(request.terms.no_fighting_until_day),
 				"reason": Msg.make("prisoner.agreed_not_to_fight", {"reason": request.reason}), "proposal_id": id})
 		var family := cohort.family_name

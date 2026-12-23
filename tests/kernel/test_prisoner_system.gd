@@ -162,13 +162,13 @@ func test_legacy_capture_migrates_without_recapturing_and_replays() -> void:
 	var f := _fixture()
 	_legacy_capture(f)
 	var s: GameState = f.state
-	var cohort_before := GameState.cohorts_to_dict(s.military_cohorts)
+	var cohort_before := StateRecord.save_table(s.military_cohorts)
 	var result := Prisoners.migrate_legacy(f.repo, s)
 	assert_eq(result.get("status", ""), "applied", str(result))
 	assert_eq(Prisoners.held_counts(s, "u_a"), {"commoners": 10, "nobles": 0, "wounded": 2, "total": 10})
-	assert_eq(GameState.cohorts_to_dict(s.military_cohorts), cohort_before)
+	assert_eq(StateRecord.save_table(s.military_cohorts), cohort_before)
 	assert_eq(Prisoners.migrate_legacy(f.repo, s).get("status", ""), "unchanged")
-	assert_eq(GameState.cohorts_to_dict(s.military_cohorts), cohort_before)
+	assert_eq(StateRecord.save_table(s.military_cohorts), cohort_before)
 
 func test_legacy_capture_without_unique_receipt_is_atomic_error() -> void:
 	for invalid: String in ["missing", "conflicting", "partial", "gone_holder"]:

@@ -16,7 +16,7 @@ static func assign(repo: DataRepository, state: GameState, code: String, person:
 	var cohort_id := String(eligibility["cohort_id"])
 	if roster.commander_id == person and roster.commander_cohort_id == cohort_id:
 		return {"status": "unchanged", "commander_id": person}
-	_record(state, roster, person, cohort_id, reason)
+	_record(state, code, person, cohort_id, reason)
 	return {"status": "appointed", "commander_id": person}
 
 static func _eligibility(repo: DataRepository, state: GameState, code: String, person: String) -> Dictionary:
@@ -136,14 +136,14 @@ static func clear_unfit(state: GameState, reason: Variant) -> void:
 			continue
 		var cohort: MilitaryCohort = state.military_cohorts.get(roster.commander_cohort_id)
 		if cohort == null or cohort.fit != 1 or cohort.stage != "active":
-			_record(state, roster, "", "", reason)
+			_record(state, code, "", "", reason)
 
 ## `person` commands no regiment any longer; whoever follows is a separate decision.
 static func relieve(state: GameState, person: String, reason: Variant) -> void:
 	for code: String in state.military_rosters:
 		var roster: UnitRoster = state.military_rosters[code]
 		if roster.commander_id == person:
-			_record(state, roster, "", "", reason)
+			_record(state, code, "", "", reason)
 
-static func _record(state: GameState, roster: UnitRoster, person: String, cohort_id: String, reason: Variant) -> void:
-	roster.appoint(state.absolute_day(), person, cohort_id, reason)
+static func _record(state: GameState, code: String, person: String, cohort_id: String, reason: Variant) -> void:
+	UnitRoster.edit_of(state, code).appoint(state.absolute_day(), person, cohort_id, reason)

@@ -357,7 +357,7 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 		roster.set_cohorts([])
 		if child != code:
 			roster.vacate(Msg.make("army.personnel.awaiting_noble"))
-		StateTx.put(state.military_rosters, child, roster)
+		state.military_rosters[child] = roster
 	for id: String in ordered:
 		var source: MilitaryCohort = state.military_cohorts[id].clone()
 		var pieces: Array[MilitaryCohort] = []
@@ -371,9 +371,9 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 			var recipient := int(named_recipients[id])
 			var named := source.clone()
 			named.unit_code = children[recipient]
-			StateTx.put(state.military_cohorts, id, named)
+			state.military_cohorts[id] = named
 			MilitaryIndex.added(state, id)
-			state.military_rosters[children[recipient]].add_cohort(id)
+			UnitRoster.edit_of(state, children[recipient]).add_cohort(id)
 			mapping[id] = [id]
 			continue
 		for count: String in ["captured_current", "dead", "released"]: pieces[0].set_count(count, source.count_of(count))
@@ -389,9 +389,9 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 			if i > 0 and state.military_cohorts.has(fragment_id): return Msg.diag("military_reorganization.living_cohort_id_already_exists", {"detail": fragment_id})
 			piece.id = fragment_id
 			piece.extra["organization_reason"] = partition_reason()
-			StateTx.put(state.military_cohorts, fragment_id, piece)
+			state.military_cohorts[fragment_id] = piece
 			MilitaryIndex.added(state, fragment_id)
-			state.military_rosters[children[i]].add_cohort(fragment_id)
+			UnitRoster.edit_of(state, children[i]).add_cohort(fragment_id)
 			fragment_ids.append(fragment_id)
 		mapping[id] = fragment_ids
 	return ""
@@ -430,22 +430,22 @@ static func _appoint(repo: DataRepository, state: GameState, children: Array, ma
 		named.family_name = (state.characters[person] as Character).family_name
 		source.fit -= 1
 		source.initial -= 1
-		StateTx.put(state.military_cohorts, named_id, named)
+		state.military_cohorts[named_id] = named
 		MilitaryIndex.added(state, named_id)
-		roster.add_cohort(named_id)
+		UnitRoster.edit_of(state, child).add_cohort(named_id)
 		if source.initial > 0:
-			StateTx.put(state.military_cohorts, donor, source)
+			state.military_cohorts[donor] = source
 		else:
 			# his was the fragment's only place: the named cohort stands for it
-			StateTx.drop(state.military_cohorts, donor)
+			state.military_cohorts.erase(donor)
 			MilitaryIndex.removed(state)
-			roster.remove_cohort(donor)
+			UnitRoster.edit_of(state, child).remove_cohort(donor)
 			for fragments: Array in mapping.values():
 				if donor in fragments: fragments[fragments.find(donor)] = named_id
 		taken[person] = true
 		var appointed := Commanders.assign(repo, state, child, person, Msg.make("army.personnel.split_appointed"))
 		if appointed.has("error"): return "%s: %s" % [child, appointed.error]
-		roster.clear_vacancy()
+		UnitRoster.edit_of(state, child).clear_vacancy()
 	return ""
 
 static func _quantities(out: Dictionary, old: Dictionary, weights: Array, index: int) -> void:

@@ -102,10 +102,10 @@ bit-exact. Some tables are typed (section 4); the rest are dictionaries and arra
 
 ### 3.3 Copies
 
-`GameState.copy(share := [])` duplicates every container, clones every `Character`, `Faction`,
-`MilitaryCohort` and `UnitRoster`, and clones `rng`. Unsaved caches start empty, the
-`StateCache` included. Fields named in `share` are not copied but shared; only
-`StateTx.begin` uses that, for the journaled tables and for `cache`.
+`GameState.copy()` duplicates every container of plain data, clones every `Character`, every
+`Faction` and `rng`, and gives the copy its own tables of the same records
+(`GameState.RECORDS`). A record two states hold is never written again: whoever writes takes
+a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache` included.
 
 ## 4. Typed records and indexes
 
@@ -113,15 +113,46 @@ bit-exact. Some tables are typed (section 4); the rest are dictionaries and arra
 |---|---|---|---|
 | `Character` | `character.gd` | `characters` | attributes, skills, ideology, traits, opinion + `opinion_log` |
 | `Faction` | `faction.gd` | `factions` | stage, members (`Faction.Member`: commitment, hidden, joined month), who left by the story's word, what the king has heard, `history`. Written by `FactionSystem`. Power and cohesion are not in it: `FactionSystem.power_of` and `cohesion_of` work them out. |
-| `MilitaryCohort` | `military_cohort.gd` | `military_cohorts` | people enlisted together: one origin (province + rural/urban field), one identity, one unit. Counts `fit + wounded + captured_current + dead + released == initial`. Optional saved keys tracked: `person_id` (`has_person()`), `civilian_promises`; other keys in `extra`. Replaced, never edited in place. |
-| `UnitRoster` | `unit_roster.gd` | `military_rosters` | a unit's cohort ids, commander, commander's cohort, living cap, appointment history, vacancy reason. Edited in place through its methods; each bumps the roster's `revision` (`UnitRoster.revision_of(rosters)` is a table's change key) and calls `StateTx.touch`. |
+| `MilitaryCohort` | `military_cohort.gd` | `military_cohorts` | people enlisted together: one origin (province + rural/urban field), one identity, one unit. Counts `fit + wounded + captured_current + dead + released == initial`. Optional saved keys tracked: `person_id` (`has_person()`), `civilian_promises`. A `StateRecord`. Replaced, never edited in place. |
+| `UnitRoster` | `unit_roster.gd` | `military_rosters` | a unit's cohort ids, commander, commander's cohort, living cap, appointment history, vacancy reason. A `StateRecord`, edited in place through its methods. |
 | `Rng` | `rng.gd` | `rng` | the one seeded stream |
+
+**`StateRecord`** (`state_record.gd`) is the base of a record in the state. A class names its
+saved fields in two lists, `_always` (in every save) and `_sometimes` (saved only when not
+at the value an untouched record has, or when `_hold` says so); `to_dict`, `read`, `clone`,
+`fingerprint` and the keys it does not know (`extra`) come from the base. To put
+one into the state:
+
+1. The class extends `StateRecord`: typed fields, the two lists, and the methods that read
+   or change it. `static func from_dict` and a typed `clone` are two lines each
+   (`unit_roster.gd`). A saved form that differs from the field (a flag saved as 0 or 1)
+   is turned in `to_dict` and `read`, around `super`.
+2. The field in `GameState` is typed (`Dictionary[String, Siege]`, `Array[Battle]`, or one
+   record) and named in `GameState.RECORDS`. That makes `copy`, `fingerprints` and `StateTx`
+   handle it. `GameState.to_dict` writes it with `StateRecord.save_table` / `save_list`
+   (inside `encode_values` where the table was encoded before), `from_dict` reads it with
+   `load_table` / `load_list` into the empty typed container.
+3. A record is written only by its own methods, and each calls `touch()` first. The caller
+   takes the record with `StateRecord.edit(table, key)` (`edit_at` for a list, `to_write()` for
+   a field that is one record), which the class wraps once with its type (`UnitRoster.edit_of`). It clones a shared record the first
+   time, puts the clone in the table and hands out that one afterwards. A variable read
+   before the edit still holds the old record.
+4. A field may hold a record, a typed array or a typed dictionary of records (a part). It is
+   saved and cloned with its owner, and written by the owner's methods, after the owner's
+   `touch()`. A part that is null at rest needs `_new_part`.
+5. Look for what read the table as plain data: `table.hash()` now sees only which records are
+   in it, so a cache key adds `StateRecord.revision_of(table)`, and `duplicate(true)` copies
+   the table and not the records in it.
+
+`touch()` on a shared record is an error. In the test suite (`StateTx.check_shared`) a
+transaction that ends also compares every record it shared with how it began, which finds a
+field set from outside or without a `touch()`.
 
 Derived indexes are never saved and are rebuilt when stale:
 
 - `MilitaryIndex` (`state.military_index`): person → cohort ids. Kept current by
   `added` / `removed` after each write; rebuilt when the table object or its size
-  changes; dropped by `StateTx` on a rollback. `cohorts_of` re-checks each id, so it
+  changes; a commit takes the work's along with its table. `cohorts_of` re-checks each id, so it
   never returns a cohort that no longer holds the person.
 - `MilitaryCommanders.__order`: a realm's officers in pick order, memoised in
   `repo.commander_order_cache`.
@@ -148,7 +179,7 @@ A `static var` is process-wide, so it never holds what depends on a campaign's
 state. It may hold data derived only from the repository or the map pack and keyed
 by it, loaded assets and memos of pure functions, process switches and test seams,
 instrumentation, a static loader's last error, or the scope of one call
-(`StateTx.__open`, `LedgerResolvers._memo`). `tests/kernel/test_static_state.gd`
+(`LedgerResolvers._memo`). `tests/kernel/test_static_state.gd`
 lists every one under `scripts/` with its reason; a new one fails until listed. A
 screen's state for one game is never one of them: it is the session's (`Session`).
 
@@ -157,13 +188,13 @@ screen's state for one game is never one of them: it is the session's (`Session`
 Four mechanisms keep changes atomic or once-only. Use the one that fits; do not add a
 fifth.
 
-1. **`StateTx`** (`state_tx.gd`): all-or-nothing for one operation. `work` copies the
-   dictionary fields and shares the journaled typed tables; writes to those are
-   journaled (`put`, `drop`, `clear`, `touch`) and undone on rollback. A transaction
-   dropped without a commit rolls back when freed. `StateTx.__open` lists the open
-   transactions by instance id (innermost last); a journaled write goes to the
-   innermost. Used by orders (`ActionSystem`, `BattleOrders`, `RecruitmentSystem`,
-   `PrisonerDisposition`), wound recovery in battle, reorganization and bootstrap.
+1. **`StateTx`** (`state_tx.gd`): all-or-nothing for one operation. `work` is a copy of the
+   state (§3.3) that shares its records. A commit puts the named fields of `work`, and every
+   table of records in which one was written, into the live state; a transaction that ends
+   without one, or is dropped, has changed nothing. A commit over another one made since the
+   transaction began is an error. Used by orders (`ActionSystem`, `BattleOrders`,
+   `RecruitmentSystem`, `PrisonerDisposition`), wound recovery in battle, reorganization and
+   bootstrap.
 2. **The day transaction** (`day_resolution.gd`): the day is a saved cursor
    (`phase_cursor`, `substep_index`, `battle_ids`, `battle_index`, `battle_step`,
    `pending_decision`, `consumed_tokens`) and an output `journal`. A day that blocks
@@ -300,7 +331,8 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | `test_static_state.gd` | a `static var` under `scripts/` that is not listed with its reason (§4.1), or a listed one that is gone |
 | `tests/test_suite_memory.gd` | a finished test file is still held (`tests/pre_run.gd` frees each one as it ends, with the repository and campaign in its fields) |
 | `test_session_lookup.gd` | code names the old `Game` autoload; a script under `scripts/` other than `GameRoot` and `Session` makes or provides a session; code reads a kernel member through the session (`session.state`); a getter calls `Session.of`, or a view's `session` is not set in `_enter_tree` |
-| `test_state_tx.gd` | a script copies state through `from_dict(to_dict())`, or writes a journaled table directly |
+| `test_state_record.gd` | a record class has a field that is in neither of its lists, or a field of `GameState` holds records and is not in `RECORDS` |
+| `test_state_tx.gd` | a script copies state through `from_dict(to_dict())` |
 | `test_military_cohort.gd` | a cohort is written outside its owners, or a stored cohort is edited in place |
 | `test_unit_roster.gd` | a roster field is written outside `UnitRoster`'s methods |
 | `test_military_index.gd` | the person index disagrees with a full scan |
