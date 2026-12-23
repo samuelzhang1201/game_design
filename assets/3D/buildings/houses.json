@@ -114,9 +114,9 @@
  "dovecote": {
   "footing_m": 18.0,
   "footprint_m": 12.2,
-  "height_m": 13.96,
+  "height_m": 13.94,
   "source": "tripo",
-  "tris": 4438
+  "tris": 4550
  },
  "dwelling_a": {
   "footing_m": 18.0,
