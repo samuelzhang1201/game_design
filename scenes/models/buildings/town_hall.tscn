@@ -22,6 +22,8 @@ shader_parameter/use_normal = true
 shader_parameter/normal_depth = 1.0
 shader_parameter/roughness = 0.9
 shader_parameter/lamp_share = 0.0
+shader_parameter/stain_foot = 0.7
+shader_parameter/stain_foot_m = 3.0
 
 [node name="TownHall" instance=ExtResource("glb")]
 editor_description = "One house type of the 3D map. Map3DLayerHouses draws every house of this type as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader). The mesh is built by tools/map3d/town_hall/build_town_hall.py: its walls are the town wall's ashlar by the metre, tinted here to the merchants' stone and, as a wall (role 1), by each house's own wall tint like theirs; its slates and boards are the merchants' atlas; its glass is the town's. The Houses node adds the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
