@@ -279,6 +279,13 @@
   "source": "tools/map3d/build_town_houses.py",
   "tris": 2068
  },
+ "town_hall": {
+  "footing_m": 18.0,
+  "footprint_m": 31.43,
+  "height_m": 36.0,
+  "source": "tools/map3d/town_hall",
+  "tris": 6384
+ },
  "townhouse_a": {
   "footing_m": 18.061,
   "footprint_m": 18.0,
