@@ -60,14 +60,14 @@
   "footprint_m": 60.0,
   "height_m": 54.9,
   "source": "tools/map3d/churches",
-  "tris": 12718
+  "tris": 12730
  },
  "church_tower": {
   "footing_m": 22.0,
   "footprint_m": 88.0,
   "height_m": 92.57,
   "source": "tools/map3d/churches",
-  "tris": 24983
+  "tris": 25007
  },
  "cog": {
   "footing_m": 1.858,

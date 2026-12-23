@@ -585,8 +585,8 @@ def door_steps(m, f, u, half, reach=1.1):
     """Steps from the sill of a door `half` wide to each side, out to `reach`. They go on under the
     model's ground, for a church that stands on a slope."""
     if near(1):
-        rise, run = 0.25, 0.2
-        count = 1 + int((reach - 0.5) / run + 0.01)
+        rise, run = 0.3, 0.19
+        count = 1 + int((reach - 0.4) / run + 0.01)
         for i in range(count):
             top, wide = 0.5 - rise * i, half + 0.4 + 0.15 * i
             f.box(m, u - wide, u + wide, FOOT if i == count - 1 else top - rise - 0.05, top, -0.4, reach - run * (count - 1 - i), shade=0.92)
@@ -963,7 +963,7 @@ def church_tower(m):
         top, deep=1.6, reach=2.0, feet=("+x", "-x", "+z"), half=1.3, steps=4, high=50.0)
     f = faces["+z"]
     portal(m, f, 0.0, 2.4, 6.0, 1.6, 4)
-    door_steps(m, f, 0.0, 4.4, 1.6)
+    door_steps(m, f, 0.0, 4.4, 1.4)
     if near(1):
         band(m, f, [(-5.6, 7.6), (0.0, 15.2), (5.6, 7.6)], 0.6, -0.3, 0.9, shade=1.05)
     for side, f in faces.items():
