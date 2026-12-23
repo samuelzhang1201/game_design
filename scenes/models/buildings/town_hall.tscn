@@ -11,9 +11,9 @@
 resource_name = "hh_wall_town_hall"
 render_priority = 0
 shader = ExtResource("house")
-shader_parameter/albedo_color = Color(0.957, 0.993, 1.18, 1)
+shader_parameter/albedo_color = Color(0.859, 0.885, 0.941, 1)
 shader_parameter/use_vertex_color = true
-shader_parameter/role = 0
+shader_parameter/role = 1
 shader_parameter/wall_count = 0
 shader_parameter/roof_count = 0
 shader_parameter/albedo_tex = ExtResource("ashlar")
@@ -24,7 +24,7 @@ shader_parameter/roughness = 0.9
 shader_parameter/lamp_share = 0.0
 
 [node name="TownHall" instance=ExtResource("glb")]
-editor_description = "One house type of the 3D map. Map3DLayerHouses draws every house of this type as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader). The mesh is built by tools/map3d/town_hall/build_town_hall.py: its walls are the town wall's ashlar by the metre, tinted here to the merchants' stone; its slates and boards are the merchants' atlas; its glass is the town's. The Houses node adds the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
+editor_description = "One house type of the 3D map. Map3DLayerHouses draws every house of this type as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader). The mesh is built by tools/map3d/town_hall/build_town_hall.py: its walls are the town wall's ashlar by the metre, tinted here to the merchants' stone and, as a wall (role 1), by each house's own wall tint like theirs; its slates and boards are the merchants' atlas; its glass is the town's. The Houses node adds the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
 
 [node name="town_hall_export" parent="." index="0"]
 surface_material_override/0 = ExtResource("roof")

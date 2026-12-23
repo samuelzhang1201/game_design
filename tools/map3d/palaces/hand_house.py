@@ -20,14 +20,15 @@ EDGE_PX = 6.0                # kept free inside a rectangle, so that no mip blee
 
 # The merchants' atlas (assets/3D/buildings/town_kit/merchants_atlas.jpg): each picture's rectangle
 # in pixels from the top left, the pixels a metre the houses lay it at, and how it repeats on a face
-# larger than itself: (along, down) in pixels where the picture repeats cleanly at that step (whole
-# tiles and whole rows), "mirror" where every other repeat is turned over, None where the face is
-# laid smaller until it fits.
+# larger than itself: None where the face is laid smaller until it fits, else for along and for down
+# (the step in pixels, None for the whole rectangle; whether every other repeat is turned over). A
+# roof's rows repeat as they are, at a whole number of them, and are turned over along, so that the
+# picture's light and dark meet themselves; daub and stone are turned both ways.
 MERCHANTS = {
-    "slate": ((1035, 1581, 2037, 2037), 45.0, (980.0, 384.0)),
-    "tile": ((6, 1581, 1018, 2037), 45.0, (960.0, 435.0)),
-    "stone": ((7, 1019, 753, 1563), 36.0, "mirror"),
-    "daub": ((880, 1394, 987, 1556), 36.0, "mirror"),
+    "slate": ((1035, 1581, 2037, 2037), 45.0, ((None, True), (384.0, False))),
+    "tile": ((6, 1581, 1018, 2037), 45.0, ((None, True), (435.0, False))),
+    "stone": ((7, 1019, 753, 1563), 36.0, ((None, True), (None, True))),
+    "daub": ((880, 1394, 987, 1556), 36.0, ((None, True), (None, True))),
     "boards": ((762, 1014, 1440, 1196), 36.0, None),       # upright boards: doors
     "beam": ((1441, 1468, 2048, 1568), 36.0, None),        # dark oak, its grain along the rectangle
     "plank": ((1441, 1366, 2048, 1468), 36.0, None),       # lighter oak, its grain along the rectangle
@@ -84,7 +85,7 @@ def __clip(poly, axis, low, high):
     return poly
 
 
-def __cells(rows, cell, mirror):
+def __cells(rows, cell, turned):
     """A triangle cut along the picture's repeats, each piece brought back onto the picture."""
     out = []
     first = np.floor(rows[:, :2].min(0) / cell + 1e-6).astype(int)
@@ -96,8 +97,7 @@ def __cells(rows, cell, mirror):
             for k in range(1, len(piece) - 1):
                 tri = np.array([piece[0], piece[k], piece[k + 1]])
                 tri[:, :2] -= (i * cell[0], j * cell[1])
-                if mirror:
-                    tri[:, :2] = np.where((i % 2, j % 2), cell - tri[:, :2], tri[:, :2])
+                tri[:, :2] = np.where((turned[0] and i % 2, turned[1] and j % 2), cell - tri[:, :2], tri[:, :2])
                 out.append(tri)
     return out
 
@@ -130,7 +130,9 @@ def lay(o, tile, rect, px_m, repeat=None, grain=False):
     uv, c = np.array(o["uv"]).reshape(count, 3, 2) * tile, np.array(o["c"]).reshape(count, 3, 4)
     plane = np.round(np.column_stack((n[:, 0], (n[:, 0] * p[:, 0]).sum(1))) * (20, 20, 20, 5)).astype(int)
     room = np.array((rect[2] - rect[0] - 2 * EDGE_PX, rect[3] - rect[1] - 2 * EDGE_PX))
-    cell = room if repeat in (None, "mirror") else np.array(repeat)
+    if repeat:
+        cell = np.array([step or room[k] for k, (step, _) in enumerate(repeat)])
+        turned = [turn for _, turn in repeat]
     laid = []
     _, group = np.unique(plane, axis=0, return_inverse=True)
     group = group.reshape(-1) if repeat else group.reshape(-1) * count + __faces(p)
@@ -142,7 +144,7 @@ def lay(o, tile, rect, px_m, repeat=None, grain=False):
         span = np.maximum(at.max((0, 1)), 1e-6)
         rows = np.concatenate((at * (px_m if repeat else min(px_m, *(room / span))), p[own], n[own], c[own]), axis=2)
         for tri in rows:
-            laid += __cells(tri, cell, repeat == "mirror") if repeat else [tri]
+            laid += __cells(tri, cell, turned) if repeat else [tri]
     laid = np.array([t for t in laid if np.linalg.norm(np.cross(t[1, 2:5] - t[0, 2:5], t[2, 2:5] - t[0, 2:5])) > 1e-6])
     laid[:, :, :2] = (np.array(rect[:2]) + EDGE_PX + laid[:, :, :2]) / ATLAS
     flat = laid.reshape(-1, 12)
