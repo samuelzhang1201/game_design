@@ -64,7 +64,7 @@ static func __set(repo: DataRepository, state: GameState, clause: String, wanted
 			if wanted: __seat(state, value)
 			else: state.council.erase(value)
 		"trait_at_court", "trait_of":
-			var who := TriggerDsl._resolve(value.get_slice(":", 0), state) if name == "trait_of" else String(state.council.values()[0])
+			var who := String(state.council.get(value.get_slice(":", 0), value.get_slice(":", 0))) if name == "trait_of" else String(state.council.values()[0])
 			if who != "" and wanted: state.characters[who].traits.append(value.get_slice(":", 1) if name == "trait_of" else value)
 			elif who != "": state.characters[who].traits.erase(value.get_slice(":", 1))
 		"in_debt":
@@ -103,7 +103,7 @@ static func unsaid(effects: String, done: Array) -> Array[String]:
 	for raw: String in effects.split(";", false):
 		var op := raw.strip_edges()
 		var kind := op.get_slice(":", 0)
-		if op == "" or kind in ["harvest_works", "manor_work", "show_manor"]:
+		if op == "" or kind in ["branch", "harvest_works", "manor_work", "show_manor"]:
 			continue
 		var at := left.find_custom(func(r: Dictionary) -> bool: return r["kind"] == kinds.get(kind, kind))
 		if at < 0:

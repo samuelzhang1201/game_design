@@ -112,7 +112,9 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 		print("  EVENT %s: %s & %s is not met by a fixture, opened all the same" % [what, trigger, row["requires"]])
 	var twin := Kernel.new(__repo)
 	__ask(twin, &"adopt_state", [GameState.from_dict(kernel.state.to_dict())])
-	__ask(kernel, &"fixture", [func(state: GameState) -> void: kernel.engine.events._fire(id, state)])
+	__ask(kernel, &"fixture", [func(state: GameState) -> void:
+		state.event_state["scheduled"] = [{"event_id": id, "due_tick": state.tick}]
+		kernel.engine.events.roll(state)])
 	if not kernel.state.pending_event.get("choices", []).any(func(c: Dictionary) -> bool: return c["choice_id"] == row["choice_id"]):
 		__fault("%s is not offered" % what)
 		return
