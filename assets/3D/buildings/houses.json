@@ -342,6 +342,13 @@
   "source": "tools/map3d/watermill",
   "tris": 3160
  },
+ "windmill": {
+  "footing_m": 18.0,
+  "footprint_m": 21.0,
+  "height_m": 24.0,
+  "source": "tools/map3d/windmill",
+  "tris": 1636
+ },
  "workshop": {
   "footing_m": 17.886,
   "footprint_m": 19.0,

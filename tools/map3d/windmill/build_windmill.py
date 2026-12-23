@@ -14,10 +14,19 @@ ground, so that it meets a slope. The file's origin is the plot's middle (hand_h
 builder prints where the axle then is.
 
 The file holds the mill four times, each time with less on it: its four levels of detail
-(palaces/hand_house.py). Three kinds of surface, bound in scenes/models/buildings/windmill.tscn:
-wall, all that stands; window; and wheel, all that turns about the axle (AXLE, along z): the
-shaft's head and the four sails, each a stock with a lattice on one side and its cloth spread on
-two thirds of it. The sails stand upright as a +, so that the model's box holds them at every angle.
+(palaces/hand_house.py). Four kinds of surface, all but the glass from the merchants' atlas
+(assets/3D/buildings/town_kit/), bound in scenes/models/buildings/windmill.tscn:
+
+  * roof: the mill's weathered skin, which is more than its roof: the body's upright boards, the
+    roof's boards, the body's own timbers and the tail pole. Its material is the mill's own and
+    lifts the atlas's brown boards to a weathered grey (windmill_boards.tres, albedo_color);
+  * wall: all else that stands, as the merchants' wall: the piers' stone, the trestle's dark oak,
+    the lighter oak of ladder and landing, the door's boards;
+  * window: the town's glass; each window's vertex colour is its own number;
+  * wheel, all that turns about the axle (AXLE, along z): the shaft's head and the four sails,
+    each a stock with a lattice on one side and its cloth spread on two thirds of it. The cloth is
+    laid on the atlas's daub. The sails stand upright as a +, so that the model's box holds them at
+    every angle.
 """
 import os
 import sys
@@ -46,6 +55,10 @@ TAIL = ((4.6, -3.0), (1.0, -11.5))            # the tail pole's ends
 TIMBER, BOARDS = "door", "stone"              # the mason's surfaces timber and the body's boards are laid on
 CLOTH = "stone"               # and, in the sails' own mason, the cloth
 CLOTH_SHARE = 2.0 / 3.0       # how much of the lattice's width the cloth is spread on: the bars' ends show from the front too
+# The sails' material lifts its picture (windmill_wheel.tres, albedo_color), so that the daub's pale
+# plaster is a cloth's off-white; these vertex colours then say how much of that each piece keeps.
+WORN = (0.84, 0.8, 0.7)        # the cloth: a worn off-white, not a clean one
+LATTICE = (0.43, 0.7, 1.0)    # stocks, laths and bars: the lighter oak brought back down, and greyed
 
 
 def trestle(m):
@@ -144,7 +157,7 @@ def sails(m):
 
 
 def built(at):
-    """The mill at one level: all that stands, its windows, and the sails."""
+    """The mill at one level: its weathered skin, all else that stands, its windows, and the sails."""
     under, house, wood, doors, wheel = bp.Mason(), bp.Mason(), bp.Mason(), bp.Mason(), bp.Mason()
     trestle(under)
     body(house)
@@ -152,15 +165,16 @@ def built(at):
     sails(wheel)
     kit = hh.MERCHANTS
     both_ways = ((None, True), (None, True))
+    boards = hh.join(house.out[BOARDS], house.out["slate"])
+    skin = hh.join(hh.lay(boards, bp.TILE_M[BOARDS], kit["boards"][0], kit["boards"][1], both_ways),
+        hh.lay(house.out[TIMBER], bp.TILE_M[TIMBER], *kit["beam"], grain=True))
     stands = hh.join(hh.lay(under.out["stone"], bp.TILE_M["stone"], *kit["stone"]),
-        hh.lay(hh.join(under.out[TIMBER], house.out[TIMBER]), bp.TILE_M[TIMBER], *kit["beam"], grain=True),
-        hh.lay(house.out[BOARDS], bp.TILE_M[BOARDS], kit["boards"][0], kit["boards"][1], both_ways),
-        hh.lay(house.out["slate"], bp.TILE_M["slate"], *kit["plank"], grain=True),
+        hh.lay(under.out[TIMBER], bp.TILE_M[TIMBER], *kit["beam"], grain=True),
         hh.lay(wood.out[TIMBER], bp.TILE_M[TIMBER], *kit["plank"], grain=True),
         hh.lay(doors.out[TIMBER], bp.TILE_M[TIMBER], *kit["boards"]))
-    turns = hh.join(hh.lay(wheel.out[TIMBER], bp.TILE_M[TIMBER], *kit["plank"], grain=True),
-        hh.lay(wheel.out[CLOTH], bp.TILE_M[CLOTH], kit["daub"][0], kit["daub"][1]))
-    return {"wall": stands, "window": house.out["glass"], "wheel": dict(turns, p=(np.array(turns["p"]) + AXLE).tolist())}
+    turns = hh.join(hh.dyed(hh.lay(wheel.out[TIMBER], bp.TILE_M[TIMBER], *kit["plank"], grain=True), LATTICE),
+        hh.dyed(hh.lay(wheel.out[CLOTH], bp.TILE_M[CLOTH], kit["daub"][0], kit["daub"][1]), WORN))
+    return {"roof": skin, "wall": stands, "window": house.out["glass"], "wheel": dict(turns, p=(np.array(turns["p"]) + AXLE).tolist())}
 
 
 def main():
