@@ -34,9 +34,10 @@ The decisions about what to show stay pure functions where a test can call them 
 | Whether the regiments show, symbols or figures, the ground's theme | `Map3DDisplayMode` | the view, from `set_military`, `set_manor_theme` and the camera's distance |
 | The sky's hour (a look with its own pace; no rule reads it) | `Map3DDaylight`, one for every view | its `step` in the view's frame, by the date or on its own (`mode`, the player's choice); the title sets it. The light (`Map3DSun`), the sky (`Map3DSky`) and the shader globals `daylight` and `night_lamps` take it from there |
 | DEV MODE | `Map3DGameView.dev` | the view's `set_dev_mode` (it changes which regiments the map reads) |
-| The king's snapshot | `Map3DSelection.snapshot`, `Map3DKing` | the view's `apply_snapshot` |
+| The king's snapshot | `Map3DSelection.snapshot`, `Map3DKing` (which reads the block of the regiment he rides with from `Map3DLayerUnits.built_piece`) | the view's `apply_snapshot` |
 
 - **A unit's strength in a battle is `KnownStrength.of`** (the kernel's reading of what the crown knows). The block's figures (`Map3DBattleGroups`) and the bar over it (`Map3DHudStrength`) both draw from it, and nothing else on the map reads a fighting unit's men.
+- **The battles the crown knows are the `fields` of `BattlePresentation.map_snapshot`.** The screen hands the snapshot to `apply_battle_snapshot`; `Map3DHudBattles` draws a mark for each far out, and `look_at_battle(id)` frames one. The slips over the map (`BattleStrip`, a screen's) read the same rows, so mark and slip always name the same battles.
 
 The HUD's pieces read their owners through `Map3DHudSources`, handed to `Map3DHud.bind`.
 
@@ -46,8 +47,9 @@ The same rule holds inside a part that has grown several jobs.
   - `Map3DUnitBuild` owns the pieces, the drawn set and the men leaving a battlefield. It says `piece_ready` and `dropped`.
   - `Map3DUnitWalk` owns where each piece is drawn, its track, its yaws and its day's march. Its `Map3DUnitStands` finds the open ground a unit that marches nowhere is drawn on, by its place in the kernel.
   - `Map3DUnitAction` picks and plays the clips, and owns the halts held to the next footfall.
-  - `Map3DUnitFires` hangs the torches on the figures' bones and lays the campfires, by night only. The Fires layer casts their light, out of the tier's `fire_lights`, and `Map3DFireShadows` picks the few that throw shadows.
+  - `Map3DUnitFires` hangs the torches in the fists (the bone `army_art.csv` `torch` names) and lays the campfires, by night only. The Fires layer casts their light, out of the tier's `fire_lights`, and `Map3DFireShadows` picks the few that throw shadows.
   - `Map3DDuelShow` plays the champions' duel before a field battle, from the battle snapshot's `duel_shows` rows. It owns its two champions, each a `Map3DPiece` of its own that is no unit's. `Map3DInput` asks it first whether a left click is its (`take_click`).
+  - `Map3DEnvoyShow` rides the two envoys out between the lines and back, from the battle snapshot's `envoy_shows` rows: a row is there while the king has the envoys' choice.
   - A part changes another's state only through that part's methods, such as `Map3DUnitWalk.put`.
 - **The duel driver** (`Map3DDuelDriver`) owns the pairs: which front men trade blows. It moves nobody: `Map3DBlock` says where a man of a block stands, a weapon's length from the foe opposite, and `Map3DBattleGroups` puts him there. Its parts:
   - `Map3DDuelPairing` says who fights whom each frame: a man pairs only with a foe that a blow of one of them reaches from where they stand.
@@ -95,7 +97,7 @@ A part gets the narrow views it reads, never the whole map. Here is where the co
 - The signals: the five above, plus `object_selected`, `province_selected`, `country_hovered`, `king_menu_requested`.
 - Creating and feeding: `create`, `scene_path_for`, `has_scene`, `feed`, `context`.
 - Life: `activate`, `deactivate`, `load_step`, `is_loaded`, `release_world`.
-- Commands: `set_quality` / `quality_tier`, `set_dev_mode`, `set_manor_theme`, `set_military`, `refresh_borders`, `look_at_pack`, `look_at_home`, `select_object`, `select_armies`, `pick_at`, `opens_stack`, `observe_king`, `apply_snapshot`, `apply_battle_snapshot`.
+- Commands: `set_quality` / `quality_tier`, `set_dev_mode`, `set_manor_theme`, `set_military`, `refresh_borders`, `look_at_pack`, `look_at_battle`, `look_at_home`, `select_object`, `select_armies`, `pick_at`, `opens_stack`, `observe_king`, `apply_snapshot`, `apply_battle_snapshot`.
 - `unit_pack_positions`, read by the WAR ROOM.
 - `layer_names` / `set_layer_visible`, used by the bench.
 - The `Map3DOrderView` methods.

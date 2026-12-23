@@ -17,7 +17,7 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   no state of their own. Exceptions that are instances: `TickEngine` (holds the
   `ActionSystem`, `SuggestionGenerator`, `EventSystem` and the last month's report),
   `ActionSystem`, `EventSystem`, `SuggestionGenerator`, `StateTx`, and the records
-  `GameState`, `Character`, `MilitaryCohort`, `UnitRoster`, `Rng`, `ActionRequest`,
+  `GameState`, `Character`, `Faction`, `MilitaryCohort`, `UnitRoster`, `Rng`, `ActionRequest`,
   `TickReport`.
 - **One class per file**, `class_name` = the file name in PascalCase.
 - **Private is a double underscore.** `__name` is used only by its own class
@@ -69,6 +69,7 @@ only what differs from the map pack, plus a log for each kind of change.
 | Realm numbers | `metrics` (treasury, strategic, grain, lord pools, tax, legitimacy, unrest, ...; keys from `CampaignFactory.default_metrics`) |
 | People | `characters` (id → `Character`), `council`, `relationships`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `player_setup`, `king_state`, `current_location` |
 | Events and promises | `event_state`, `pending_event`, `cooldowns`, `promises`, `recent_outcomes` |
+| Factions | `factions` (id → `Faction`) |
 | Territory | `province_owner` + `territory_log`, `occupations`, `town_losses`, `town_takes` |
 | World ledger | `world` + `world_log` (paths from `world_schema.csv`) |
 | Manors and economy | `manor_owner`, `manor_province`, `manor_buildings`, `manor_works`, `manor_focus`, `manor_log`, `houses` (family → purse, unpaid dues, memory, log), `aids_asked` (the custom occasions the houses have given an aid for this reign), `workshop_rate`, `idle_buildings`, `closed_routes`, `wealth_tiers`, `town_stock` |
@@ -97,11 +98,11 @@ once the state has loaded: each system's `ensure(data, state)` seeds what the sa
 `PrisonerSystem.close_dead` closes the batch of a captive who died and is still held.
 
 In memory the structure is free, as long as `to_dict` / `from_dict` round-trip
-bit-exact. Two tables are typed (section 4); the rest are dictionaries and arrays.
+bit-exact. Some tables are typed (section 4); the rest are dictionaries and arrays.
 
 ### 3.3 Copies
 
-`GameState.copy(share := [])` duplicates every container, clones every `Character`,
+`GameState.copy(share := [])` duplicates every container, clones every `Character`, `Faction`,
 `MilitaryCohort` and `UnitRoster`, and clones `rng`. Unsaved caches start empty, the
 `StateCache` included. Fields named in `share` are not copied but shared; only
 `StateTx.begin` uses that, for the journaled tables and for `cache`.
@@ -111,6 +112,7 @@ bit-exact. Two tables are typed (section 4); the rest are dictionaries and array
 | Record | File | Held in | Notes |
 |---|---|---|---|
 | `Character` | `character.gd` | `characters` | attributes, skills, ideology, traits, opinion + `opinion_log` |
+| `Faction` | `faction.gd` | `factions` | stage, members (`Faction.Member`: commitment, hidden, joined month), who left by the story's word, what the king has heard, `history`. Written by `FactionSystem`. Power and cohesion are not in it: `FactionSystem.power_of` and `cohesion_of` work them out. |
 | `MilitaryCohort` | `military_cohort.gd` | `military_cohorts` | people enlisted together: one origin (province + rural/urban field), one identity, one unit. Counts `fit + wounded + captured_current + dead + released == initial`. Optional saved keys tracked: `person_id` (`has_person()`), `civilian_promises`; other keys in `extra`. Replaced, never edited in place. |
 | `UnitRoster` | `unit_roster.gd` | `military_rosters` | a unit's cohort ids, commander, commander's cohort, living cap, appointment history, vacancy reason. Edited in place through its methods; each bumps the roster's `revision` (`UnitRoster.revision_of(rosters)` is a table's change key) and calls `StateTx.touch`. |
 | `Rng` | `rng.gd` | `rng` | the one seeded stream |
@@ -191,7 +193,7 @@ fifth.
 | Phase | What runs |
 |---|---|
 | `WORKS` | `ManorBuildings.advance_works` (manor construction) |
-| `MARCH_ORDERS_AND_ROUTE_SETUP` | `ArmySystem.ensure`, `BattleTaskSystem.track_day`, `ArmyTasks.step_day`; withdrawals resume; each marching unit's day budget and route entry are fixed for the day |
+| `MARCH_ORDERS_AND_ROUTE_SETUP` | `ArmySystem.ensure`, `ArmyAttack.follow_day` (a regiment after a foe is aimed at him anew, or its attack ends), `BattleTaskSystem.track_day`, `ArmyTasks.step_day`; withdrawals resume; each marching unit's day budget and route entry are fixed for the day |
 | `COURIERS` | `CourierSystem.ride_day`: couriers move; a delivered order takes effect |
 | `AI_AND_SCOUT` | `EnemyAi.step_day`, `EnemyAi.think_day`, `HouseLevies.defend_day` (a house's free regiments march on a foe seen in its land, or home), warnings as letters |
 | `SIGHTING_AND_INTEL_REFRESH` | `Sighting.scout_day` |
@@ -215,7 +217,7 @@ town stores, the monthly letter, the Steward's letter on the houses that began t
 withhold their dues, army pay by the days counted, the crown's arrears and the houses' purses (`ArmyPay.settle_month`, from `ArmySystem.settle_month`), the marshal's letter on pay owed and the houses leaving unpaid (`ArmyPay.settle_arrears`), recovery,
 the houses' memory of men kept late or unpaid (`HouseLevies.settle_month`), regiments passing with their raising provinces (`HouseLevies.settle_owners`, after the pay, so a
 house is charged for the days it kept a regiment), the month abroad (`ForeignCourts.settle_month`: trade moves each foreign realm's standing, the tribute is paid after the men, a hostile realm with gold to spare pays a house, its treasury refills), conduct, law and development effects, supply lines, the marshal's report, hazards,
-relationship drift, due claims, opinion drift, and the concern scan
+relationship drift, due claims, opinion drift, the factions (`FactionSystem.settle_month`: members, power, stage, the demand), and the concern scan
 (`ConcernScanner.scan`) that feeds the council's suggestions. Each metric change carries
 a reason in the `TickReport`. `TickEngine.began_withholding` carries those houses from the
 settlement to their letter within the one call, so it is never saved.
@@ -229,7 +231,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Kernel of the day | `tick_engine`, `day_resolution`, `tick_report`, `calendar` | the day and the month |
 | State and saves | `game_state`, `save_load`, `campaign_factory`, `character_factory`, `rng`, `state_tx` | the state, its copies and transactions |
 | Orders | `action_system` (validate and execute: the dispatch), `action_validators` (the per-kind checks, warrants and replays), `action_request`, `order_pipeline`, `order_costs`, `world_ledger`, `world_rules`, `suggestion_generator`, `concern_scanner`, `court_speech` | validating and executing orders; the world ledger |
-| Council and people | `character`, `opinion_drift`, `relationship_graph`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `belief`, `character_tools`, `family_losses` | opinions, relationships, who knows what |
+| Council and people | `character`, `opinion_drift`, `relationship_graph`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `belief`, `character_tools`, `family_losses`, `faction`, `faction_system` | opinions, relationships, who knows what, the factions |
 | Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `story_people`, `location_system` | random events (`RANDOM_EVENTS.md`), whom the story keeps through the war, locations |
 | Territory and map | `map_ownership`, `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` (labels, descriptions), `map_cards` (the info cards), `map_regiments` (the regiments as the map shows them) | who holds what; map math |
 | Manors and economy | `map_manors` (identity, ownership, land and people, price), `manor_buildings` (buildings, slots, works), `manor_focus` (the chief good, rent, defence, output), `manor_names`, `manor_economy`, `manor_bars`, `realm_economy`, `map_economy`, `industry_system`, `workshop_system`, `market_system`, `town_stores` | production, taxes, trade, stores |
@@ -237,12 +239,12 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Credit and abroad | `crown_loans` (lenders, securities, borrowing, repaying, the month's loans due and defaults, the church), `foreign_courts` (each foreign realm's standing, the band it shows, the lock after its host crosses, gifts, tribute and the reserve it keeps home, plots), `realm_cards` (a realm's page: a foreign realm's standing and orders, the crown's own credit) | the crown's loans and the realms abroad (`ECONOMY_SYSTEM.md` §6, §7) |
 | Governance and LEDGER | `governance`, `audit_writer`, `ledger`, `ledger_resolvers` (the readers' dispatch, memo, properties, instances and names), `ledger_links` (the links), `ledger_flows` (supply, industry and trade), `ledger_cards` | who runs a flow, skims, audits; the ledger's ontology |
 | Laws and development | `law_system`, `law_effects`, `development_system` | decrees, their effects, development axes |
-| Armies | `army_system` (the roster, the month), `army_pay` (pay by the day and by payer, arrears), `army_stores` (supplies, morale), `army_terrain` (where a unit stands), `army_power`, `army_route` (place, order, route, pace), `army_march` (the march day), `units`, `army_split`, `army_ground`, `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_plan`, `march_clearance`, `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
+| Armies | `army_system` (the roster, the month), `army_pay` (pay by the day and by payer, arrears), `army_stores` (supplies, morale), `army_terrain` (where a unit stands), `army_power`, `army_route` (place, order, route, pace), `army_march` (the march day), `army_attack` (a march after a foe), `units`, `army_split`, `army_ground`, `army_abreast` (the places of several units sent to one point), `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_plan`, `march_clearance`, `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
 | Personnel | `military_cohort`, `unit_roster`, `military_roster`, `military_commanders`, `military_population`, `military_quality`, `military_index`, `military_bootstrap`, `military_reorganization`, `military_migration`, `recruitment_system`, `town_militia` | the personnel ledger: cohorts, rosters, commanders, enlistment, the living cap |
-| Battles | `battle_system` (a battle's life), `battle_cells` (the ground in equal cells), `battle_lines` (who holds which cell), `battle_deployment` (how the sides draw up, close and pursue), `battle_engagement` (who fights whom today), `battle_pairs` (a fight's arithmetic), `battle_rounds` (strength, odds, tiers), `battle_break` (who breaks, who is beaten, the draw), `battle_retreat` (how a unit leaves), `battle_way_round` (the road of a unit that leaves, round the foes who stand), `battle_contacts` (how battles begin), `battle_cells_migration` (older saves' battles laid out in cells), `battle_formation`, `battle_strength`, `battle_matchup`, `battle_charge`, `battle_ranged`, `battle_rules`, `battle_merge`, `battle_command`, `battle_orders`, `battle_events`, `battle_parley`, `battle_report`, `battle_presentation`, `battle_task_system`, `army_tasks`, `task_coverage` | contact, rounds, losses, orders and tasks, reports |
+| Battles | `battle_system` (a battle's life), `battle_cells` (the ground in equal cells), `battle_lines` (who holds which cell), `battle_deployment` (how the sides draw up, close and pursue), `battle_engagement` (who fights whom today), `battle_pairs` (a fight's arithmetic), `battle_rounds` (strength, odds, tiers), `battle_break` (who breaks, who is beaten, the draw), `battle_retreat` (how a unit leaves), `battle_way_round` (the road of a unit that leaves, round the foes who stand), `battle_contacts` (how battles begin), `battle_cells_migration` (older saves' battles laid out in cells), `battle_formation`, `battle_strength`, `battle_matchup`, `battle_charge`, `battle_ranged`, `battle_rules`, `battle_merge`, `battle_command`, `battle_orders`, `battle_events`, `battle_parley` (the steps before a field battle, and the champions'), `battle_envoys` (the envoys' step: the enemy's score, the terms and what they do), `battle_envoys_view` (what the screens and letters are told of it), `battle_report`, `battle_presentation`, `battle_task_system`, `army_tasks`, `task_coverage` | contact, rounds, losses, orders and tasks, reports |
 | Prisoners | `prisoner_system`, `prisoner_disposition`, `prisoner_communications`, `prisoner_burden` | custody, proposals, ransom and release |
 | Sieges and raids | `siege_system`, `siege_storm` (who storms a town and how they reach its defenders), `siege_record`, `siege_blockade`, `siege_tactics`, `raid_system`, `defeat_system`, `war_beats` | sieges, raids, lost towns, the beat a foray leaves |
-| Enemy | `enemy_ai`, `enemy_targets`, `enemy_host_march` | the raider hosts' minds: modes and orders; what a host could take and its pick; a host on the ground (meals, stations, deployments) |
+| Enemy | `enemy_ai`, `enemy_targets`, `enemy_host_march` | the raider hosts' minds: modes and orders (a host under a parley's truce is in `TRUCE` until its columns' `let_go_until`); what a host could take and its pick; a host on the ground (meals, stations, deployments) |
 | Supply | `supply_lines`, `supply_system` | supply lines and helpers |
 | Intelligence | `intel`, `sighting`, `spy_system` | what the crown knows; ghosts; spies |
 | Couriers and letters | `courier_system`, `courier_card`, `missive_log`, `missive_writer`, `weather` | couriers on roads, letters, weather |

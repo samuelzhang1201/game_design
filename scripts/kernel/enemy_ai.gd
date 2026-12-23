@@ -15,6 +15,9 @@ const MODE_RAID := "RAID"
 const MODE_HOLD := "HOLD"
 const MODE_RETREAT := "RETREAT"
 const MODE_WITHDRAW := "WITHDRAW"
+## A host that granted the crown a truce (BattleEnvoys): it camps where it stands and keeps its
+## target, until the days its columns were let go for are out (`let_go_until`).
+const MODE_TRUCE := "TRUCE"
 ## The modes in which a host's target is its own: another host counts it as
 ## taken (the overlap), and a host in one of them can be turned to RETREAT.
 const TARGETING := [MODE_ADVANCE, MODE_DEPLOYING, MODE_SIEGE, MODE_RAID, MODE_HOLD]
@@ -120,8 +123,9 @@ static func host_units(repo: DataRepository, state: GameState, host: Dictionary)
 ## assembled until its appear_day (the campaign's absolute day, the pack's
 ## row) sets out on that day's end: ASSEMBLE becomes ADVANCE, unless
 ## ForeignCourts.keeps_home keeps it home that day; then its mind keeps the
-## reason (kept_home) and it stays assembled for good. A host in the field
-## then
+## reason (kept_home) and it stays assembled for good. A host under a truce eats
+## its own supplies and does nothing else; the day after its last it is in
+## ADVANCE again. A host in the field then
 ##  1. reserves its day-end meal (assembling and town-holding hosts are fed locally);
 ##  2. in a TARGETING mode, turns to RETREAT when should_retreat gives a reason,
 ##     else to WITHDRAW once its doctrine's leave_after_days have passed since
@@ -154,6 +158,12 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 			mind["mode"] = MODE_ADVANCE
 			events.append({"type": "host_advance", "host": code, "day": today})
 			continue
+		if mode == MODE_TRUCE:
+			if __truce_holds(state, code):
+				mind["meal_due_day"] = today
+				continue
+			mode = MODE_ADVANCE
+			set_mode(state, code, mode, "the truce is out", events)
 		if mode != MODE_HOLD:
 			mind["meal_due_day"] = today
 		if mode in TARGETING:
@@ -404,16 +414,16 @@ static func engages(repo: DataRepository, state: GameState, host_code: String, s
 	return BattleRounds.odds_permille(att, def) >= int(doctrine_of(repo, host_code).get("engage_odds_permille", 0))
 
 
-## Why the host turns for home, "" when it holds on: a column of it fell back
-## beaten from a battle (`disengaging`, BattleSystem); its live columns' mean
+## Why the host turns for home, "" when it holds on: it lost a battle
+## (__lost_battle; one column that broke in a battle still going on, or one its
+## side won, is no reason); its live columns' mean
 ## morale below the doctrine's retreat_morale; or its hungriest live column's
 ## days in hand (ArmyStores.days_in_hand) below ai_retreat_supply_days — but a
 ## host that HOLDs a town it took lives off the town and never goes home hungry.
 static func should_retreat(repo: DataRepository, state: GameState, host_code: String, after_meal := false) -> String:
-	for c: String in regiments_of(state, host_code):
-		if int((state.foes[c] as Dictionary).get("disengaging", 0)) == 1:
-			return "beaten: %s fell back from the battle" % c
 	var live := live_regiments(repo, state, host_code)
+	if __lost_battle(state, host_code, live):
+		return "beaten: it lost a battle"
 	if live.is_empty():
 		return ""
 	var morale := 0
@@ -429,6 +439,19 @@ static func should_retreat(repo: DataRepository, state: GameState, host_code: St
 	if least < floor_days and String((state.ai_hosts.get(host_code, {}) as Dictionary).get("mode", "")) != MODE_HOLD:
 		return "supplies for %d days, below %d" % [least, floor_days]
 	return ""
+
+
+## Whether the host lost a battle: it left the crown its field (WarBeats' `field_lost_day`), its
+## side is routed in one not over yet, or every one of its `live` columns is falling back.
+static func __lost_battle(state: GameState, host_code: String, live: Array) -> bool:
+	if (state.ai_hosts.get(host_code, {}) as Dictionary).has("field_lost_day"):
+		return true
+	var own := func(c: String) -> bool: return String((state.foes.get(c, {}) as Dictionary).get("host", "")) == host_code
+	for battle: Dictionary in state.battles:
+		if battle.has("routed_side") and (battle[battle["routed_side"]] as Array).any(own):
+			return true
+	return not live.is_empty() and live.all(func(c: String) -> bool:
+		return int((state.foes[c] as Dictionary).get("disengaging", 0)) == 1)
 
 
 ## The hosts whose role is one of `roles` ("main", or several: "main|reserve"), in code order.
@@ -563,6 +586,27 @@ static func main_host(repo: DataRepository, state: GameState) -> String:
 		if role_of(repo, h) == ROLE_MAIN and String(state.ai_hosts[h]["mode"]) != MODE_ASSEMBLE:
 			return h
 	return ""
+
+
+## The host keeps the terms its commander gave (BattleEnvoys), all its columns `parley_truce_days`
+## out of reach of any battle with `foes` or another: it goes `home`, or it halts and camps under
+## the truce. A column in another battle fights that one out.
+static func keep_terms(repo: DataRepository, state: GameState, host_code: String, foes: Array, home: bool) -> void:
+	set_mode(state, host_code, MODE_WITHDRAW if home else MODE_TRUCE, "the terms its commander gave", [])
+	for c: String in regiments_of(state, host_code):
+		if not BattleSystem.battle_of(state, c).is_empty():
+			continue
+		BattleBreak.let_go(repo, state, c, foes, int(repo.bal("parley_truce_days")))
+		if not home:
+			BattleContacts.halt(state, c)
+	if home:
+		_march_host(repo, state, host_code)
+
+
+## Whether a day of the host's truce is left: the last its columns were let go for.
+static func __truce_holds(state: GameState, host_code: String) -> bool:
+	return regiments_of(state, host_code).any(func(c: String) -> bool:
+		return int((state.foes[c] as Dictionary).get("let_go_until", -1)) >= state.absolute_day())
 
 
 ## Halts every live column of the host that is in no battle where it stands

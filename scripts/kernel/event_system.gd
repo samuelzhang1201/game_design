@@ -13,9 +13,9 @@ func roll(state: GameState) -> Dictionary:
 		return state.pending_event
 	# chains first: due scheduled events fire regardless of the random roll.
 	# The first due entry in queue order fires, except that a beat the kernel
-	# fires off the war (DefeatSystem.BEAT_PREFIX) yields to any other due
-	# entry, so the prologue's month-exact chain never slips: the war beat
-	# opens once that beat is answered (__open_war_beat).
+	# fires off the war or a faction (_yields) yields to any other due
+	# entry, so the prologue's month-exact chain never slips: the waiting beat
+	# opens once that beat is answered (__open_waiting_beat).
 	var remaining: Array = []
 	for sc in state.event_state["scheduled"]:
 		var event_id := String(sc["event_id"])
@@ -63,13 +63,14 @@ func eligible(state: GameState) -> Array[Dictionary]:
 			out.append(row)
 	return out
 
-## A war beat yields the council's first place to any other due beat.
-static func _yields(event_id: String) -> bool:
-	return event_id.begins_with(DefeatSystem.BEAT_PREFIX)
+## A beat that is not the chain's yields the council's first place to any other
+## due beat: a war beat, or a faction's demand (FactionSystem.is_beat).
+func _yields(event_id: String) -> bool:
+	return event_id.begins_with(DefeatSystem.BEAT_PREFIX) or FactionSystem.is_beat(data, event_id)
 
 ## Opens the next matter of the council that has just answered one: the beat its
 ## answer scheduled for this same month (`schedule:<id>:0`, or a branch whose rule
-## has no delay), else a due war beat.
+## has no delay), else a due beat that waited (_yields).
 func __open_next(state: GameState, effects: Array) -> void:
 	var scheduled: Array = state.event_state["scheduled"]
 	for e: Dictionary in effects:
@@ -82,12 +83,12 @@ func __open_next(state: GameState, effects: Array) -> void:
 				if not state.pending_event.is_empty():
 					return
 				break
-	__open_war_beat(state)
+	__open_waiting_beat(state)
 
 
-## Opens the first due war beat in the council that has just answered its
-## matter, so news of the war never waits for a month the chain leaves empty.
-func __open_war_beat(state: GameState) -> void:
+## Opens the first due beat that yielded (_yields) in the council that has just answered its
+## matter, so its news never waits for a month the chain leaves empty.
+func __open_waiting_beat(state: GameState) -> void:
 	var scheduled: Array = state.event_state["scheduled"]
 	for i in scheduled.size():
 		var event_id := String(scheduled[i]["event_id"])

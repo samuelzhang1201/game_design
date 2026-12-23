@@ -1,12 +1,14 @@
 """Plain-assert tests of bake_world.py's pure functions (no pytest here):
     python3 tools/map3d/test_bake_world.py
 """
+import json
 import os
 import sys
 
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
+import bake_streets  # noqa: E402
 import bake_world as bw  # noqa: E402
 
 
@@ -456,3 +458,19 @@ def test_a_valley_starts_in_a_notch():
     plain = bw.river_fade([course], 200, 100, 40)
     assert 0.0 < plain[70, 30] < 1.0
 
+
+BAKED = os.path.join(bw.ROOT, "assets", "3D", "terrain", "beria", "bake")
+
+
+def test_no_river_of_the_baked_map_hangs_over_its_bed():
+    with open(os.path.join(BAKED, "world.json")) as f:
+        world = json.load(f)
+    with open(os.path.join(BAKED, "rivers.json")) as f:
+        line = bake_streets.river_line(json.load(f)["rivers"], world["pack_origin"])
+    vw, vh = world["vertices"]
+    height = np.fromfile(os.path.join(BAKED, "height_war.r16"), np.float16).reshape(vh, vw)
+    x, y = (np.clip(np.rint(line[:, c]).astype(int), 0, n - 1) for c, n in ((0, vw), (1, vh)))
+    # a lake or the sea on its way is as deep as it is
+    over = np.where(line[:, 2] > world["sea_y"] + 1.0, line[:, 2] - height[y, x], 0.0)
+    worst = int(over.argmax())
+    assert over[worst] < 12.0, "water %.0f m over its bed at vertex %d, %d" % (over[worst], x[worst], y[worst])

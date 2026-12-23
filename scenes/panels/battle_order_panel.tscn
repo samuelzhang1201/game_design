@@ -1,0 +1,105 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/battle_order_panel.gd" id="1_orders"]
+[ext_resource type="StyleBox" uid="uid://dqadyp0wbwm2i" path="res://assets/2D/ui/panels/styles/leather_popup.tres" id="2_leather"]
+
+[node name="BattleOrderPanel" type="PanelContainer"]
+editor_description = "The order for the whole side, at the map's right edge. Entry is the button every order's is copied from."
+visible = false
+custom_minimum_size = Vector2(284, 0)
+offset_right = 284.0
+offset_bottom = 420.0
+theme_override_styles/panel = ExtResource("2_leather")
+script = ExtResource("1_orders")
+
+[node name="Body" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardTitle"
+text = "The ford"
+autowrap_mode = 3
+
+[node name="Current" type="Label" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardText"
+text = "Current order: Hold position."
+autowrap_mode = 3
+
+[node name="Riding" type="Label" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardText"
+text = "A courier rides with: All-out attack."
+autowrap_mode = 3
+
+[node name="Choices" type="VBoxContainer" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Entry" type="Button" parent="Body/Choices"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"CardCommandSmall"
+toggle_mode = true
+text = "An order"
+alignment = 0
+
+[node name="Effects" type="Label" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardText"
+text = "What the chosen order does."
+autowrap_mode = 3
+
+[node name="Cost" type="Label" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardText"
+text = "Costs 2 gold for the courier."
+autowrap_mode = 3
+
+[node name="Refusal" type="Label" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardWarn"
+autowrap_mode = 3
+
+[node name="Status" type="Label" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardWarn"
+autowrap_mode = 3
+
+[node name="Send" type="Button" parent="Body"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"CardCommand"
+text = "Issue this order"
+
+[node name="Foot" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+
+[node name="Terms" type="Label" parent="Body/Foot"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 0
+theme_type_variation = &"CardHint"
+text = "Rules agreed with the foe"
+autowrap_mode = 3
+
+[node name="Close" type="Button" parent="Body/Foot"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"CardCommandSmall"
+text = "Close"

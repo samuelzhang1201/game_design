@@ -44,7 +44,8 @@ static func _close(out: Array, side: String, lines: Array, data: DataRepository)
 		"portrait_id": LEFT_ID if side == "left" else RIGHT_ID})
 
 ## The beats ConversationScene plays: a nameless "narration" beat per segment,
-## carrying its page number, the page count and its side.
+## carrying its page number, the page count, its side and the document it is read
+## from (`text_of` reads it again).
 static func beats(data: DataRepository, path: String = PATH) -> Array:
 	var segs := segments(data, path)
 	var out: Array = []
@@ -52,5 +53,13 @@ static func beats(data: DataRepository, path: String = PATH) -> Array:
 		var s: Dictionary = segs[i]
 		out.append({"kind": "narration", "portrait_id": "round_table", "speaker": "",
 			"text": s["text"], "side": s["side"], "left_id": LEFT_ID,
-			"right_id": RIGHT_ID, "page": i + 1, "pages": segs.size()})
+			"right_id": RIGHT_ID, "page": i + 1, "pages": segs.size(), "path": path})
 	return out
+
+
+## A narration beat's text in the current language, read again from its page of its
+## document; the beat's own text for one that names no document.
+static func text_of(data: DataRepository, beat: Dictionary) -> String:
+	var page := int(beat.get("page", 1)) - 1
+	var segs := segments(data, String(beat["path"])) if beat.has("path") else []
+	return String(segs[page]["text"]) if page < segs.size() else String(beat["text"])

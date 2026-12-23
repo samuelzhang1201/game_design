@@ -347,6 +347,8 @@ func __advance_day(parts := 0) -> Dictionary:
 		"arrived": journal["arrivals"], "couriers": journal["couriers"], "ended": result["ended"],
 		"missives_from": int(start["missive_id"]), "day_start": start,
 		"supply": journal["supply"], "raids": journal["raids"],
+		"attacks_ended": (journal["reports"] as Array).filter(func(r: Dictionary) -> bool:
+			return String(r.get("kind", "")) == TickEngine.ATTACK_ENDED).map(func(r: Dictionary) -> Dictionary: return r["said"]),
 		"idled": engine.newly_idle if result["ticked"] else [],
 		"hazards": engine.month_hazard_news if result["ticked"] else []}
 

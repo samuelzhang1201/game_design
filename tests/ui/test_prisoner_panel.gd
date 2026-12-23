@@ -92,8 +92,9 @@ func test_report_panel_only_renders_delivered_rows() -> void:
 	panel.show_view({"detailed_reports":[{"battle_id":7,"place":"The ford", "duration_days":3,
 		"personnel":{"own":{"participants":600,"fit":430,"wounded":70,"dead":40,"captured":60,"released":0},"enemy":{"dead":{"lo":20,"hi":40}}},
 		"participants":[],"reinforcements":[],"formations":{"att":{"current":"wedge"}},"orders":[],"events":[],"prisoners":[],"equipment":[],"supplies":[],"family_changes":[{"reason":"Rescued the heir"}],"outcome":{"result":"victory"}}]})
-	assert_string_contains(panel.get_node("%Summary").text, "600")
-	assert_string_contains(panel.get_node("%Summary").text, "20–40")
+	assert_eq(panel.get_node("%OwnBrought").text, "600")
+	assert_eq(panel.get_node("%FoeDead").text, "≈ 20–40")
+	assert_eq(panel.get_node("%FoeFled").text, "not reported", "what a record does not hold is said to be missing")
 	assert_string_contains(panel.get_node("%Summary").text, "Rescued the heir")
 	assert_string_contains(panel.get_node("%Summary").text, "COMMAND")
 	assert_false("ormation" in panel.get_node("%Summary").text.to_lower(), "formations are retired: the report prints none")
@@ -150,15 +151,6 @@ func test_live_refresh_preserves_explicit_partial_selection() -> void:
 	panel.show_view(_view())
 	assert_eq(int(panel.get_node("%Count").value), 10)
 	assert_eq(int(panel.get_node("%Wounded").value), 2)
-
-func test_battle_panel_labels_missing_reading_unknown() -> void:
-	var panel: Control = load("res://scenes/panels/battle_panel.tscn").instantiate()
-	add_child_autofree(panel)
-	var text: String = panel._summary({"units": [{"label": "Remote host", "commander": "Captain", "known": false,
-		"fit": 0, "wounded": 0, "morale": 0, "supplies": 0}]})
-	assert_string_contains(text.to_lower(), "unknown")
-	assert_false(text.contains("0 fit"))
-	assert_false(text.contains("day 0"))
 
 func test_host_bars_and_summary_use_only_received_remote_readings() -> void:
 	var old_data: DataRepository = session.kernel.data

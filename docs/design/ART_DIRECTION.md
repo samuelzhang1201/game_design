@@ -126,7 +126,8 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   size: far larger than the houses, like a chessman on a painted board. Its
   strength is on its card. In a battle the piece breaks up into its men, small and
   many, and they become the piece again when they leave the field: a beaten unit
-  as soon as it has given up its place and nobody strikes it.
+  as soon as it has given up its place and nobody strikes it. A king who rides with
+  it stands behind its rear rank then, as small as its men.
 - **A piece never stands on a roof.** A unit quartered in a town stands on the open
   ground before its walls, facing out, no piece inside another. The town stays whole
   and visible behind it.
@@ -184,6 +185,7 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **An army is seen by its own fires.** On a night march some of its men and its
   commander carry torches, so a column is a string of moving lights; where it stands, a
   campfire of the land's own scale burns by its men. In a battle only the reserves hold torches.
+  A torch is held in the fist; a gun crew, with both hands on the gun, leaves it to the commander.
   One warm pool a unit, and never a fire for a foe the crown does not see.
 - **Time of day is a light, never a filter.** The hour changes the lamp and the
   sky that fills the shadows, not the painted colours of the land.
@@ -200,7 +202,8 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 ## Lines and marks
 - **Lines rank by pattern and weight, not by colour alone.** A tool never
   borrows the map's line language.
-- **A mark on the map is ink, not a badge.**
+- **A mark on the map is ink, not a badge.** A battle's, far out, is two crossed
+  swords in ink with a thin pale line round them, one for the whole battle.
 - **The object is its own label.** Nothing floats over a piece on the map except
   the strength bar in a battle: thin, in the realm's hue, its length the unit's
   men, with a mark at what it brought. It never tells more of a foe than the

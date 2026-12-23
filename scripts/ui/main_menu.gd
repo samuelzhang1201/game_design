@@ -26,6 +26,8 @@ var quit: Button = null
 
 var _menu_col: BoxContainer
 var _status: Label
+## What the status line says: a message, "" for nothing.
+var _status_said: Variant = ""
 ## THE LIVING REALM: the live map behind the
 ## title (null without a built world), the reign it shows, and the words that
 ## fade as the camera sweeps in.
@@ -188,9 +190,11 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		reword()
 
-## The title's own lines in the current language: the tagline and the
-## caption under the realm (again on a language change).
+## The title's own lines in the current language: the status line, the tagline and
+## the caption under the realm (again on a language change).
 func reword() -> void:
+	if _status != null:
+		_status.text = Words.text(session.kernel.data, session.kernel.state, _status_said)
 	if _preview == null:
 		return
 	_show_sound()
@@ -212,7 +216,8 @@ func _fill_living_title() -> void:
 	_preview = session.kernel.preview_campaign(int(session.kernel.data.bal("ui_title_seed")))
 	if _preview == null:
 		_status = %Status
-		_status.text = Words.text(session.kernel.data, null, CampaignFactory.last_error)
+		_status_said = CampaignFactory.last_error
+		reword()
 		(%StartGame as Button).disabled = true
 		return
 	_realm_waiting = TitleRealm.available(session.kernel.data)
@@ -381,10 +386,10 @@ func _on_load_pressed() -> void:
 	if not _starting:
 		load_requested.emit()
 
-func show_load_failed(why := "") -> void:
-	if why == "":
-		why = Words.say(session.kernel.data, session.kernel.state, "ui.menu.no_save")
-	_status.text = why
+## Why a reign did not begin or load, on the status line; no `why` is a missing save.
+func show_load_failed(why := Msg.ok()) -> void:
+	_status_said = Msg.make("ui.menu.no_save") if Msg.is_ok(why) else why
+	reword()
 
 ## Test seam: the settings rows and Quit (the leather menu's whole column).
 func menu_column() -> BoxContainer:

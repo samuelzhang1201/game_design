@@ -14,7 +14,7 @@ extends SceneTree
 ## With a renderer, `--shots "LAWS,COURT" --to <folder>` saves pictures of the
 ## screens named, and measures only those.
 ##
-## It opens the battle meeting and the battle, not the parley between them.
+## It opens the battle meeting, its deployment, the battle and its result, not the parley between them.
 ##
 ## A finding is something to look at, not yet a fault. Known and meant: a text `(whole in its tooltip)`,
 ## the title's lines in their own masks, the compass and scale in the margin of the war room's key,
@@ -366,6 +366,9 @@ func __battle(sizes: PackedStringArray) -> void:
 		for s: String in sizes:
 			await __resize(s)
 			await __open("DECISION " + String(decision.get("kind", "encounter")), __root.battles.refresh_encounter)
+			if __root.battles.encounter.visible:
+				await __open("DEPLOYMENT", func() -> void: __root.battles.encounter.deployment_requested.emit())
+				__root.battles.strip.notice_requested.emit()
 		__session.run(&"resolve_battle_decision", [String(decision["token"]), String(decision["choices"][0])])
 		__session.run(&"advance_day")
 	var view: Dictionary = __session.kernel.query(&"battle_view")
@@ -375,3 +378,16 @@ func __battle(sizes: PackedStringArray) -> void:
 	for s: String in sizes:
 		await __resize(s)
 		await __open("BATTLE", __root.battles.open_for.bind(String(view["battles"][0]["units"][0]["code"])))
+	__root.battles.orders.hide()
+	var id := int(view["battles"][0]["id"])
+	for day in 60:   # fought to its end, every question answered by its first choice
+		if __session.kernel.state.battle_records.has(str(id)):
+			break
+		var asked: Dictionary = __session.kernel.query(&"pending_decision")
+		if not asked.is_empty():
+			__session.run(&"resolve_battle_decision", [String(asked["token"]), String(asked["choices"][0])])
+		__session.run(&"advance_day")
+	for s: String in sizes:
+		await __resize(s)
+		await __open("RESULT", __root.battles.open_result.bind(id))
+		await __open("RESULT ACCOUNT", func() -> void: __root.battles.report_panel.get_node("%Account").button_pressed = true)

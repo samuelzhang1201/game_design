@@ -113,7 +113,8 @@ def hill_plan(planned, rules, types):
     barn or byre there is, as small as they are built, and no second cottage."""
     def least(kind):
         same = [t for t in sorted(types) if types[t]["role"] == types[kind]["role"]
-                and bake_houses._group_allows("village", types[t]["min_group"])]
+                and bake_houses._group_allows("village", types[t]["min_group"])
+                and types[t].get("in", {}).get("farm", 0.0) > 0.0]
         return min(same, key=lambda t: math.hypot(*half_extents(types[t])))
     yard, buildings = planned
     out = []

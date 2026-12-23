@@ -48,7 +48,7 @@ var _battle_raise := ""
 var _battle_foe := ""
 var _battle_skip := 0  ## --battle-skip N: the field battle stands on the N-th next usable ground (BattleStage.stage)
 var _battle_frame := false
-## --battle-king: the king rides beside the staged unit, so the parley stops for him and
+## --battle-king: the king rides with the staged unit, as he does when he follows it, so the parley stops for him and
 ## its window opens over the field (BATTLE_PARLEY.md §6) instead of the commander answering.
 var _battle_king := false
 ## --duel-fate FATE (with --battle-king): the loser's fate drawn from FATE alone (every other row of
@@ -59,6 +59,13 @@ var _duel_fate := ""
 ## standing before it is answered (default 0: as soon as its options stand).
 var _duel_at := 0
 var _duel_sent := false
+## --envoys ANSWER (with --battle-king): the parley window's answer to the envoys (a choice of
+## BattleEnvoys: accept, offer:truce, offer:leave, offer:pay, refuse; offer:pay is whatever sum the
+## window offers), sent by a real click from frame --duel-at on; the result is read for
+## ENVOYS_READ_FRAMES, then "Go on" is clicked. Without it --duel-fate gives them no terms.
+var _envoys := ""
+var _envoys_read := -1  ## the frame "Go on" is clicked at, -1 for none
+const ENVOYS_READ_FRAMES := 90
 var _battle_save := ""
 var _battle_reinforce := -1  ## --battle-reinforce F: at frame F a late unit for each side (BattleStage.reinforce)
 var _battle_own := ""
@@ -439,6 +446,8 @@ func _ready() -> void:
 			_battle_king = true
 		elif args[i] == "--duel-fate":
 			_duel_fate = args[i + 1]
+		elif args[i] == "--envoys":
+			_envoys = args[i + 1]
 		elif args[i] == "--duel-at":
 			_duel_at = int(args[i + 1])
 		elif args[i] == "--battle-skip":
@@ -473,6 +482,7 @@ func _ready() -> void:
 			_manor = args[i + 1]
 		elif args[i] == "--lang":
 			_lang = args[i + 1]
+			TranslationServer.set_locale(_lang)   # before a screen says its first words
 		elif args[i] == "--house":
 			_house = args[i + 1]
 		elif args[i] == "--house-dues":
@@ -747,8 +757,8 @@ func _ready() -> void:
 	else:
 		session.run(&"start_campaign", [_seed])
 	# the news bar's lines, so a run shows what the player was told
-	session.news_published.connect(func(t: String) -> void:
-		print("news [%s]: %s" % [Words.text(null, null, Calendar.date_of_day(NewsDate.day(session.kernel.state))) if session.kernel.state != null else "", t]))
+	session.news_published.connect(func(said: Dictionary) -> void:
+		print("news [%s]: %s" % [Words.text(null, null, Calendar.date_of_day(NewsDate.day(session.kernel.state))) if session.kernel.state != null else "", Words.text(session.kernel.data, session.kernel.state, said)]))
 	for key: String in _bal:
 		session.kernel.data.balance[key] = _bal[key]
 	if _duel_fate != "":
@@ -1100,7 +1110,7 @@ func _minister_beat(id: String) -> Dictionary:
 			% [id, ", ".join(speakers), ", ".join(seats)])
 	var st := session.kernel.state
 	var who := id
-	var texts: Array[String] = []
+	var texts: Array = []
 	var sugs: Array = []
 	if st != null and st.characters.has(id):
 		var pc: Character = st.characters[id]
@@ -1112,11 +1122,11 @@ func _minister_beat(id: String) -> Dictionary:
 			if String(st.council.get(String(sug["seat"]), "")) != id or sugs.size() >= 3:
 				continue
 			sugs.append(sug)
-			texts.append(TemplateVoicer.line_for(session.kernel.data, "pitch_" + String(sug["pitch_key"]),
-				pc.traits, report.tick, {"tradeoff": Words.text(session.kernel.data, st, sug["tradeoff"])}))
+			texts.append(TemplateVoicer.line(session.kernel.data, "pitch_" + String(sug["pitch_key"]),
+				pc.traits, report.tick, {"tradeoff": sug["tradeoff"]}))
 	return {
 		"kind": "minister", "portrait_id": id, "speaker": who,
-		"text": " ".join(texts) if not texts.is_empty() else "Your Grace, the accounts are before you.",
+		"text": texts if not texts.is_empty() else "Your Grace, the accounts are before you.",
 		"suggestions": sugs,
 	}
 
@@ -1137,9 +1147,15 @@ func _process(_delta: float) -> void:
 		session.run(&"resolve_battle_decision", [String(session.kernel.query(&"pending_decision")["token"]), "continue"])
 		if _battle_arm != "" and _speed >= 0:
 			_start_clock()  # the encounter stopped the clock: play the battle on
-	if _duel_fate != "" and not _duel_sent and _frames >= _duel_at and _root != null \
+	if _envoys_read >= 0 and _frames >= _envoys_read:
+		_envoys_read = -1
+		_click_parley("GoOn")
+	if (_duel_fate != "" or _envoys != "") and _frames >= _duel_at and _root != null \
 			and String(session.kernel.query(&"pending_decision").get("kind", "")) == BattleParley.KIND:
-		_send_champion()
+		if String(session.kernel.query(&"pending_decision")["step"]) == BattleEnvoys.STEP:
+			_answer_envoys()
+		elif _duel_fate != "" and not _duel_sent and _click_parley("champion_*"):
+			_duel_sent = true
 	if _root != null and _pause_menu and _frames == 20:
 		_root.toggle_pause_menu()
 	if _root != null and _frames == _title_click_frame and _root.current_screen is MainMenu \
@@ -2275,7 +2291,9 @@ func _stage_battle_encounter() -> void:
 		var at := Units.at_m(session.kernel.data, session.kernel.state, own)
 		session.fixture(func(s: GameState) -> void:
 			s.king_state["x_m"] = at.x
-			s.king_state["y_m"] = at.y)
+			s.king_state["y_m"] = at.y
+			s.king_state["follow_code"] = own
+			s.king_state["travel_state"] = "following")
 	# the staged unit was put on its ground, it did not march there: its piece is built anew, or its
 	# figures (and its commander with them) would walk in from its camp for the whole stand-off
 	var staged: Map3DLayerUnits = _root.current_screen.map3d_view()._units \
@@ -2290,15 +2308,24 @@ func _stage_battle_encounter() -> void:
 		_battle_frame = true
 
 
-## --duel-fate: a real click on the parley window's first champion, once its options stand.
-func _send_champion() -> void:
+## The envoys' answer (--envoys, else no terms) by a real click, and when its result is read.
+func _answer_envoys() -> void:
+	var answer := _envoys if _envoys != "" else BattleEnvoys.REFUSE
+	if _click_parley(answer.replace(":", "_") + "*") and answer != BattleEnvoys.REFUSE:
+		_envoys_read = _frames + ENVOYS_READ_FRAMES
+
+
+## A real click on the parley window's first shown button named like `pattern`; whether there was one.
+func _click_parley(pattern: String) -> bool:
 	var panel := _root.find_child("BattleParleyPanel", true, false) as Control
-	var options := panel.find_child("Options", true, false) if panel != null and panel.visible else null
-	for b: Node in options.find_children("champion_*", "Button", true, false) if options != null else []:
-		_duel_sent = true
-		_real_click(b as Control, (b as Control).size * 0.5)
-		print("duel: sent %s at frame %d (fate %s)" % [b.name, _frames, _duel_fate])
-		return
+	if panel == null or not panel.visible:
+		return false
+	for b: Node in panel.find_children(pattern, "Button", true, false):
+		if (b as Control).is_visible_in_tree():
+			_real_click(b as Control, (b as Control).size * 0.5)
+			print("parley: clicked %s at frame %d" % [b.name, _frames])
+			return true
+	return false
 
 
 ## Frame first, then orbit the same ground target without touching campaign state.
