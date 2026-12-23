@@ -184,3 +184,37 @@ def test_each_quarter_of_a_town_has_its_houses():
     corners = [r for r in p.rows if r["type"].startswith("corner")]
     assert corners, "a corner house where two streets meet"
     assert not any(r["type"].startswith("warehouse") for r in p.rows), "no warehouse without water"
+
+
+@pytest.mark.parametrize("group,people,halls", [("town", 5000, []), ("town", 6000, ["market_hall"]),
+                                                ("town", 9000, ["market_hall", "town_hall"]), ("city", 14000, ["market_hall", "town_hall"]),
+                                                ("capital", 30000, ["market_hall", "town_hall"]), ("village", 1900, [])])
+def test_the_halls_come_with_the_people(group, people, halls):
+    p, _ = plan(burg(group=group, people=people), roads=CROSSROADS)
+    assert sorted(r["type"] for r in p.rows if r["type"].endswith("_hall")) == halls
+
+
+@pytest.mark.parametrize("code", ["toy", "tay", "tey", "tiy"])
+def test_the_halls_stand_at_the_market_and_leave_its_fire_room(code):
+    p, _ = plan(burg(code), roads=CROSSROADS)
+    x, z, hd, hw, face = p.market
+    at = {r["type"]: r for r in p.rows}
+    ahead, across = taken_ground.axes(face)
+    for name in ("town_hall", "market_hall"):
+        r = at[name]
+        (fx, fz), _side = taken_ground.axes(r["yaw_deg"])
+        dx, dz = x - r["x_m"], z - r["z_m"]
+        assert fx * dx + fz * dz > 0.99 * math.hypot(dx, dz), "its front to the middle of the market"
+    off = [abs((at[n]["x_m"] - x) * across[0] + (at[n]["z_m"] - z) * across[1]) for n in ("market_hall", "town_hall")]
+    assert off[0] < hw < off[1], "one on the market, one at its head"
+    # the great fire's own places (Map3DTownFires.__on_market) and the room it asks for
+    corners = [(a * hd, c * hw) for a, c in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
+    room = [min(math.dist((x + ahead[0] * s * a + across[0] * s * c, z + ahead[1] * s * a + across[1] * s * c), (r["x_m"], r["z_m"]))
+                - 0.5 * TYPES[r["type"]]["footprint_m"] for r in p.rows) for a, c in corners for s in (0.0, 0.5)]
+    assert max(room) > 10.0
+
+
+def test_some_villages_have_one_dovecote_and_no_other_place_has():
+    got = [len([r for r in plan(burg("v%d" % i, "village", 900), roads=CROSSROADS)[0].rows if r["type"] == "dovecote"]) for i in range(60)]
+    assert max(got) == 1 and 4 <= sum(got) <= 24
+    assert not [r for r in plan(burg(), roads=CROSSROADS)[0].rows if r["type"] == "dovecote"]

@@ -323,6 +323,8 @@ class Plan:
             return False
         half = bake_houses.half_extents(self.types[name])
         size = float(r["street_market_%s_m" % ("village" if self.rural else "town" if self.group == "town" else "city")]) * 0.5
+        if self.__has("square"):
+            size = max(size, 0.5 * float(r["street_market_hall_m"]))
         main = [s for s in self.streets if s.rank == 0]
         spots = []
         for s in main:
@@ -366,6 +368,68 @@ class Plan:
                     self.__add(name, x, z, turn + 180.0, 1.0, bake_houses.landmark_height_scale(self.types[name], r), half)
                     return True
         return False
+
+    def __has(self, quarter):
+        """Whether this town is great enough for a building of its market's own: `hall` at its
+        head, `square` on it (map3d_quarters.csv)."""
+        return not self.rural and (self.group != "town" or float(self.burg.get("population") or 0) >= self.rules["street_%s_people" % quarter])
+
+    def lay_halls(self):
+        """The town hall at one head of the market, its front to it, or over the street from it
+        where neither head has the room; the market hall on the market by the other head, across
+        it, which leaves the middle and the rest to the great fire. A market too small for both
+        has the town hall alone."""
+        if not self.market:
+            return
+        r = self.rules
+        # a stream of its own: the rest of the town falls as it would without them
+        rng = np.random.default_rng(bake_houses._seed(self.code + "|halls"))
+        x, z, hd, hw, face = self.market
+        allow = 0.5 * r["house_landmark_max_drop_m"]   # half a church's length, half its fall
+        head = 1.0 if rng.random() < 0.5 else -1.0
+        name = bake_houses._pick(rng, self.build, "house", self.group, "hall") if self.__has("hall") else None
+        if name is not None:
+            half = bake_houses.half_extents(self.types[name])
+            spots = [(0.0, h * (hw + half[0] + 1.0), face - 90.0 * h, h) for h in (head, -head)]
+            spots += [(hd + 2.0 * r["street_main_half_m"] + half[0] + 1.0, h * off, face + 180.0, h)
+                      for off in (0.0, 0.5 * hw, hw) for h in (head, -head)]
+            for ahead, across, yaw, h in spots:
+                ox, oz = _turn(ahead, across, face)
+                if self.buildable(x + ox, z + oz, half, yaw, {ROAD: 0.3, RIVER: r["house_river_clear_m"], BUILDING: 2.0, SQUARE: 0.5}, allow):
+                    self.__add(name, x + ox, z + oz, yaw, 1.0, 1.0, half)
+                    head = h
+                    break
+        name = bake_houses._pick(rng, self.build, "house", self.group, "square") if self.__has("square") else None
+        if name is None or 2.0 * hw < r["street_market_hall_m"] - 0.1:
+            return
+        half = bake_houses.half_extents(self.types[name])
+        for h in (-head, head):
+            ox, oz = _turn(0.0, h * (hw - r["street_square_edge_m"] - half[0]), face)
+            if self.buildable(x + ox, z + oz, half, face - 90.0 * h, {ROAD: 2.0, RIVER: 6.0, BUILDING: 6.0}, allow):
+                self.__add(name, x + ox, z + oz, face - 90.0 * h, 1.0, 1.0, half)
+                return
+
+    def lay_lone(self):
+        """In some villages one lone building, a dovecote, behind a house at the edge."""
+        if self.group != "village":
+            return
+        rng = np.random.default_rng(bake_houses._seed(self.code + "|lone"))
+        if rng.random() >= self.rules["street_lone_share"]:
+            return
+        name = bake_houses._pick(rng, self.build, "barn", self.group, "lone")
+        if name is None:
+            return
+        half = bake_houses.half_extents(self.types[name])
+        homes = [q for q in self.rows if self.types[q["type"]]["role"] == "house"]
+        homes.sort(key=lambda q: (-math.dist((q["x_m"], q["z_m"]), self.mid), q["rank"]))
+        for q in homes[:8]:
+            back = taken_ground.drawn_half(q, self.types)[0] + half[0]
+            for yard, across in ((12.0, 16.0), (12.0, -16.0), (22.0, 0.0), (30.0, 0.0)):
+                ox, oz = _turn(-(back + yard), across, q["yaw_deg"])
+                x, z = q["x_m"] + ox, q["z_m"] + oz
+                if self.buildable(x, z, half, q["yaw_deg"], {ROAD: 3.0, RIVER: 8.0, BUILDING: 4.0, SQUARE: 2.0}):
+                    self.__add(name, x, z, q["yaw_deg"], 1.0, 1.0, half)
+                    return
 
     def lay_castle(self):
         """A capital's palace: on the highest ground near the edge of the town, its
@@ -670,9 +734,11 @@ def place(burg, rules, types, land, height, k, vw, vh, ground):
     plan = Plan(burg, rules, types, land, height, k, vw, vh, ground)
     plan.lay_main()
     plan.lay_market()
+    plan.lay_halls()
     plan.lay_castle()
     plan.lay_lanes()
     plan.lay_houses()
+    plan.lay_lone()
     plan.trim_lanes()
     wall = []
     if plan.rows:

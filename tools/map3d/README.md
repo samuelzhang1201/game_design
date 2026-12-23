@@ -467,7 +467,9 @@ by the same margin.
   `street_*`). First the ground under it is eased into a shelf
   (`ease_ground`). Then, in this order: the drawn roads that pass are its main
   streets, and where none does one street runs along the slope; the market lies
-  beside them with the church on its far side; a capital's palace takes high
+  beside them with the church on its far side, a town hall at its head and a
+  market hall on it where the town has the people for them
+  (`street_hall_people`, `street_square_people`); a capital's palace takes high
   ground near the edge; side streets and back lanes make the blocks; the houses
   stand along them from the middle outward, wall to wall in a town, with yards
   and sheds in a village; the wall is drawn round them (`bake_houses.fortify`);

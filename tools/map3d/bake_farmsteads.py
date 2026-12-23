@@ -27,7 +27,7 @@ import numpy as np
 
 import bake_houses
 from bake_houses import VERTEX_M
-from taken_ground import BUILDING, RIVER, ROAD, TakenGround, axes, half_extents
+from taken_ground import BUILDING, RIVER, ROAD, TakenGround, axes, half_extents, rects_too_close
 
 ROAD_STEP_M = 25.0   # how often along a road a yard is offered, on either side
 ROADSIDE, FIELDSIDE, OPEN = "road", "field", "open"
@@ -113,7 +113,8 @@ def hill_plan(planned, rules, types):
     barn or byre there is, as small as they are built, and no second cottage."""
     def least(kind):
         same = [t for t in sorted(types) if types[t]["role"] == types[kind]["role"]
-                and bake_houses._group_allows("village", types[t]["min_group"])]
+                and bake_houses._group_allows("village", types[t]["min_group"])
+                and types[t].get("in", {}).get("farm", 0.0) > 0.0]
         return min(same, key=lambda t: math.hypot(*half_extents(types[t])))
     yard, buildings = planned
     out = []
@@ -213,15 +214,38 @@ def lay(manors, rules, types, land, height, cell_of, k, ground, field_m=None, co
             xs, zs = x[~by_field], z[~by_field]   # down the hill
             yield OPEN, [(float(xs[j]), float(zs[j]), uphill(height, xs[j], zs[j]) + 180.0) for j in easiest(xs, zs)]
 
+        def free(r, half):
+            return fits(r["x_m"], r["z_m"], half, r["yaw_deg"], rules, land, height, field_m, vw, vh, ground)
+
         def built(plans, spots):
-            """The first of `spots` where one of `plans` may stand whole: its rows, or None."""
+            """The first of `spots` where one of `plans` may stand whole: (its rows, each with its
+            half extents; its yard and where that lies), or None."""
             for p in plans:
                 for x, z, yaw in spots:
                     farm = stand(p, x, z, yaw, rules, types)
-                    if all(fits(r["x_m"], r["z_m"], half, r["yaw_deg"], rules, land, height, field_m, vw, vh, ground)
-                           for r, half in farm):
-                        return [r for r, _half in farm]
+                    if all(free(r, half) for r, half in farm):
+                        return farm, (p[0], x, z, yaw)
             return None
+
+        def with_lone(farm, yard, x, z, yaw):
+            """The farm's rows, and on some farms one lone building, a dovecote, by the yard: at
+            the first of its corners with room, never in the way of the farm itself."""
+            rows = [r for r, _half in farm]
+            chance = np.random.default_rng(bake_houses._seed(code + "|lone"))   # the farm stands as it would without
+            kind = bake_houses._pick(chance, types, "barn", "village", "lone") if chance.random() < rules["farmstead_lone_share"] else None
+            if kind is None:
+                return rows
+            half = half_extents(types[kind])
+            (fx, fz), (rx, rz) = axes(yaw)
+            along, across = 0.5 * yard[0], 0.5 * yard[1] + half[1] + rules["house_gap_m"]
+            for a, c in ((along - half[0], across), (along - half[0], -across), (-along, across), (-along, -across),
+                         (-along - 24.0, across), (-along - 24.0, -across), (along, across + 24.0), (along, -across - 24.0)):
+                r = {"x_m": float(round(x + fx * a + rx * c, 2)), "z_m": float(round(z + fz * a + rz * c, 2)), "yaw_deg": float(round(yaw % 360.0, 2)),
+                     "type": kind, "scale": 1.0, "height_scale": 1.0, "stretch": 1.0}
+                if free(r, half) and not any(rects_too_close(r["x_m"], r["z_m"], half, r["yaw_deg"], q["x_m"], q["z_m"], h, q["yaw_deg"], rules["house_gap_m"])
+                                             for q, h in farm):
+                    return rows + [r]
+            return rows
 
         plans = (planned, hill_plan(planned, rules, types))
         got, by = None, None
@@ -232,7 +256,7 @@ def lay(manors, rules, types, land, height, cell_of, k, ground, field_m=None, co
         if counts is not None:
             counts[by if got else None] = counts.get(by if got else None, 0) + 1
         if got:
-            own = [dict({"burg_code": code, "rank": n}, **r) for n, r in enumerate(got)]
+            own = [dict({"burg_code": code, "rank": n}, **r) for n, r in enumerate(with_lone(got[0], *got[1]))]
             rows.extend(bake_houses.assign_variants(own, code, rules, types))
     return rows
 
