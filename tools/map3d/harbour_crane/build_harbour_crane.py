@@ -45,7 +45,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "palaces"))
 import build_palaces as bp  # noqa: E402
 import hand_house as hh  # noqa: E402
-from hand_house import near, of  # noqa: E402
+from hand_house import hoop, near, of, round_x, timber  # noqa: E402
 
 NAME = "harbour_crane"
 # The mason's surfaces the dark oak, the lighter oak, the rope and the iron are laid on. Dark are
@@ -68,34 +68,6 @@ TIP = (0.0, 22.5, 7.0)                          # the jib's head
 SHEAVE = (0.0, 22.1, 7.1)                       # the sheave under it; the rope hangs from its front
 HOOK_Y = 4.4
 RIDGE, EAVE_X = 14.0, 2.0
-
-
-def timber(m, a, b, wide, tall, surface=DARK, taper=1.0):
-    """A squared timber from a to b, `wide` across and `tall` upright; `taper`: its size at b."""
-    a, b = np.array(a, float), np.array(b, float)
-    along = (b - a) / np.linalg.norm(b - a)
-    side = np.cross(along, (0.0, 1.0, 0.0))
-    if np.linalg.norm(side) < 1e-6:                    # an upright timber
-        side = np.array((1.0, 0.0, 0.0))
-    side /= np.linalg.norm(side)
-    top = np.cross(side, along)
-    ring = lambda at, k: [at + side * wide / 2 * i * k + top * tall / 2 * j * k for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    m.solid(surface, [ring(a, 1.0), ring(b, taper)])
-
-
-def round_x(m, x0, x1, r, sides, surface=DARK, at=(0.0, 0.0, 0.0)):
-    """A round piece along x: an axle, a drum, a sheave."""
-    ring = lambda x: [(at[0] + x, at[1] + r * math.cos(math.tau * i / sides), at[2] + r * math.sin(math.tau * i / sides)) for i in range(sides)]
-    m.solid(surface, [ring(x0), ring(x1)], smooth=True)
-
-
-def hoop(m, x0, x1, r0, r1, sides, surface):
-    """A ring round the axle from x0 to x1, between the radii r0 and r1."""
-    rings = []
-    for i in range(sides + 1):
-        c, s = math.cos(math.tau * i / sides), math.sin(math.tau * i / sides)
-        rings.append([(x0, r0 * c, r0 * s), (x1, r0 * c, r0 * s), (x1, r1 * c, r1 * s), (x0, r1 * c, r1 * s)])
-    m.solid(surface, rings)
 
 
 def trestle(m):

@@ -15,9 +15,18 @@ framed storey's floor, and a stone stair runs down from it along the wall; the b
 of the stair as it is high. Walls, pier and stair go down to FOOT under the water.
 
 The file holds the mill four times, each time with less on it: its four levels of detail
-(palaces/hand_house.py). Four kinds of surface, bound in scenes/models/buildings/watermill.tscn:
-roof, wall and window as the market hall's, and wheel, all that turns about the axle (AXLE, along
-z): the shaft, the two rims with their arms, and the floats.
+(palaces/hand_house.py). Four kinds of surface, all but the glass from the merchants' atlas
+(assets/3D/buildings/town_kit/), bound in scenes/models/buildings/watermill.tscn:
+
+  * roof: its red tiles;
+  * wall: its stone for the storey, the stair, the chimney and the pier, its daub between the studs,
+    its dark oak for the frame, its lighter oak for the rail, its boards for the door. The wall's
+    material is the mill's own: it takes the vertex colour, which is green on the pier (MOSS), and
+    it darkens the stone as high as the water wets it;
+  * window: the town's glass; each window's vertex colour is its own number;
+  * wheel, all that turns about the axle (AXLE, along z), of the lighter oak: the shaft and the
+    arms as it is, the two rims and the floats darker by their vertex colour (WET), for they run
+    through the water at every turn.
 """
 import math
 import os
@@ -26,14 +35,11 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-for other in ("palaces", "harbour_crane", "market_hall"):
-    sys.path.insert(0, os.path.join(os.path.dirname(HERE), other))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "palaces"))
 import build_palaces as bp  # noqa: E402
 import hand_house as hh  # noqa: E402
-from build_harbour_crane import hoop, round_x, timber  # noqa: E402
-from build_market_hall import block, light  # noqa: E402
 from build_palaces import Face  # noqa: E402
-from hand_house import near, of  # noqa: E402
+from hand_house import block, hoop, light, near, of, round_x, timber  # noqa: E402
 
 NAME = "watermill"
 FOOT = -18.0                  # the bottom of walls, pier and stair, as under the houses
@@ -48,25 +54,36 @@ AXLE = (3.0, 3.2, 1.5)        # the wheel's middle: 3 m towards the gear's end, 
 WHEEL_R, WHEEL_W = 4.0, 1.8
 SHAFT = (-2.1, 2.2)           # the shaft's ends along the axle, from the wheel's middle: in the wall, on the pier
 DOOR_X = -4.0                 # the door, on the land side, in the miller's end
+CHIMNEY_X, CHIMNEY_TOP = -5.4, 18.4
+WET = (0.55, 0.55, 0.53)      # the vertex colour of oak that runs through the water: rims and floats
+MOSS = (0.76, 0.88, 0.64)     # and of the pier's stone, green where the stream wets it
 STAIR = (-2.6, 5.1)           # the flight along the land wall, from the landing down
 STAIR_W, LAND = 1.7, 0.5      # how far the stair stands out from the wall; its lowest step over the water
 TIMBER = "door"               # the mason's surface that timber is laid on
 
 
-def stone(m):
+def stone(m, pier):
     """The stone storey, the shaft's and the hatch's surrounds, and the pier in the stream."""
     block(m, -L, L, FOOT, FLOOR, -D, 0.0, "stone")
     front = Face(0.0, 0.0, "+z")
     if near(2):
         for f, half in ((front, L), (Face(0.0, -D, "-z"), L), (Face(L, -D / 2, "+x"), D / 2), (Face(-L, -D / 2, "-x"), D / 2)):
             f.box(m, -half - 0.15, half + 0.15, FLOOR - 0.5, FLOOR, -0.2, 0.15, "stone", shade=1.05, head=0.15)
-    block(m, AXLE[0] - 0.6, AXLE[0] + 0.6, FOOT, AXLE[1] - 0.8, 2.8, 3.9, "stone")             # the pier, lower than the hub
+    block(pier, AXLE[0] - 0.6, AXLE[0] + 0.6, FOOT, AXLE[1] - 0.8, 2.8, 3.9, "stone")          # the pier, lower than the hub
     block(m, AXLE[0] - 0.5, AXLE[0] + 0.5, AXLE[1] - 0.8, AXLE[1] - 0.4, 2.9, 3.8)             # the block the shaft's end turns on
     if not near(1):
         return
     front.box(m, AXLE[0] - 1.0, AXLE[0] + 1.0, AXLE[1] - 1.0, AXLE[1] + 1.1, -0.2, 0.22, "stone", shade=1.05, head=0.1)
     front.box(m, -4.3, -2.3, 2.3, 2.6, -0.2, 0.3, "stone", shade=1.05, head=0.1)                # the hatch's sill and head
     front.box(m, -4.3, -2.3, 4.0, 4.3, -0.2, 0.3, "stone", shade=1.05, head=0.1)
+
+
+def chimney(m):
+    """The miller's hearth: a square stone stack through the ridge at his end, with a collar."""
+    x, z, half = CHIMNEY_X, -D / 2, 0.7
+    block(m, x - half, x + half, APEX - 1.6, CHIMNEY_TOP, z - half, z + half, "stone")
+    if near(2):
+        block(m, x - half - 0.2, x + half + 0.2, CHIMNEY_TOP - 0.75, CHIMNEY_TOP - 0.3, z - half - 0.2, z + half + 0.2, "stone")
 
 
 def stair(m):
@@ -151,9 +168,9 @@ def joinery(m, doors):
         rail(m)
 
 
-def turning(m):
-    """All that turns, built about the wheel's middle with the axle along x: the shaft, two rims
-    with their arms, and the floats between them."""
+def turning(m, wet):
+    """All that turns, built about the wheel's middle with the axle along x: the shaft and the
+    arms, and what runs through the water (`wet`): two rims and the floats between them."""
     sides = of(24, 12, 8, 8)
     round_x(m, SHAFT[0], SHAFT[1], 0.4, of(8, 8, 6, 4), TIMBER)
     edge = WHEEL_W / 2
@@ -161,11 +178,11 @@ def turning(m):
         for i in range(of(24, 16)):                                   # the floats, boards the stream pushes
             a = math.tau * i / of(24, 16)
             c, s = math.cos(a), math.sin(a)
-            timber(m, (0.0, (WHEEL_R - 0.95) * c, (WHEEL_R - 0.95) * s), (0.0, WHEEL_R * c, WHEEL_R * s), WHEEL_W, 0.1, "slate")
+            timber(wet, (0.0, (WHEEL_R - 0.95) * c, (WHEEL_R - 0.95) * s), (0.0, WHEEL_R * c, WHEEL_R * s), WHEEL_W, 0.1)
     elif near(2):
-        hoop(m, -edge, edge, WHEEL_R - 0.7, WHEEL_R - 0.1, sides, "slate")
+        hoop(wet, -edge, edge, WHEEL_R - 0.7, WHEEL_R - 0.1, sides, TIMBER)
     for x in (-edge + 0.14, edge - 0.14):
-        hoop(m, x - 0.11, x + 0.11, WHEEL_R - 0.6, WHEEL_R - 0.15, sides, TIMBER)
+        hoop(wet, x - 0.11, x + 0.11, WHEEL_R - 0.6, WHEEL_R - 0.15, sides, TIMBER)
         if near(1):
             for i in range(of(8, 6)):
                 a = math.tau * i / of(8, 6)
@@ -188,12 +205,13 @@ def along_z(o):
 
 def built(at):
     """The mill at one level: its roof, wall and window surfaces, and the wheel."""
-    under, hall, wood, doors, wheel = bp.Mason(), bp.Mason(), bp.Mason(), bp.Mason(), bp.Mason()
-    stone(under)
+    under, pier, hall, wood, doors, wheel, wet = (bp.Mason() for _ in range(7))
+    stone(under, pier)
     stair(under)
+    chimney(under)
     house(hall)
     joinery(wood, doors)
-    turning(wheel)
+    turning(wheel, wet)
     kit = hh.MERCHANTS
     tiles = hh.lay(hall.out["slate"], bp.TILE_M["slate"], *kit["tile"])
     oak = hh.lay(hh.join(under.out[TIMBER], hall.out[TIMBER]), bp.TILE_M[TIMBER], *kit["beam"], grain=True)
@@ -201,9 +219,10 @@ def built(at):
     boards = hh.lay(doors.out[TIMBER], bp.TILE_M[TIMBER], *kit["boards"])
     daub = hh.lay(hall.out["stone"], bp.TILE_M["stone"], *kit["daub"])
     rock = hh.lay(under.out["stone"], bp.TILE_M["stone"], *kit["stone"])
-    turns = hh.join(hh.lay(wheel.out[TIMBER], bp.TILE_M[TIMBER], *kit["beam"], grain=True),
-        hh.lay(wheel.out["slate"], bp.TILE_M["slate"], *kit["plank"], grain=True))
-    return {"roof": tiles, "wall": hh.join(daub, oak, light_oak, boards, rock), "window": hall.out["glass"], "wheel": along_z(turns)}
+    mossy = hh.dyed(hh.lay(pier.out["stone"], bp.TILE_M["stone"], *kit["stone"]), MOSS)
+    turns = hh.join(hh.lay(wheel.out[TIMBER], bp.TILE_M[TIMBER], *kit["plank"], grain=True),
+        hh.dyed(hh.lay(wet.out[TIMBER], bp.TILE_M[TIMBER], *kit["plank"], grain=True), WET))
+    return {"roof": tiles, "wall": hh.join(daub, oak, light_oak, boards, rock, mossy), "window": hall.out["glass"], "wheel": along_z(turns)}
 
 
 def main():

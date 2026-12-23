@@ -2,12 +2,16 @@
 
   * the level of detail being built (`near`, `of`, `levels`): a builder leaves a piece out, or makes
     it plainer, from a level on;
-  * laying a surface on a rectangle of a town kit atlas (`lay`, `MERCHANTS`);
+  * the pieces they are made of (`block`, `timber`, `round_x`, `hoop`, `light`): timber goes on the
+    mason's surface "door" unless another is named;
+  * laying a surface on a rectangle of a town kit atlas (`lay`, `MERCHANTS`), and colouring it
+    (`dyed`);
   * writing the house (`write`): its levels as surfaces named the way
     tools/map3d/house_lods_import.gd folds them (hh_roof2_<type>: the roof of level 2), and its
     entry in assets/3D/buildings/houses.json.
 """
 import json
+import math
 import os
 
 import numpy as np
@@ -69,6 +73,58 @@ def lamp(p):
 def join(*surfaces):
     """Several laid surfaces as one."""
     return {k: sum((s[k] for s in surfaces), []) for k in ("p", "n", "uv", "c", "t") if all(k in s for s in surfaces)}
+
+
+def dyed(o, rgb):
+    """A laid surface with its vertex colour multiplied: wet or weathered, where its material
+    takes the vertex colour (house_surface.gdshader, use_vertex_color)."""
+    return dict(o, c=[[c[0] * rgb[0], c[1] * rgb[1], c[2] * rgb[2], c[3]] for c in o["c"]])
+
+
+def block(m, x0, x1, y0, y1, z0, z1, surface="door"):
+    m.solid(surface, [[(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)] for y in (y0, y1)])
+
+
+def timber(m, a, b, wide, tall, surface="door", taper=1.0):
+    """A squared timber from a to b, `wide` across and `tall` upright; `taper`: its size at b."""
+    a, b = np.array(a, float), np.array(b, float)
+    along = (b - a) / np.linalg.norm(b - a)
+    side = np.cross(along, (0.0, 1.0, 0.0))
+    if np.linalg.norm(side) < 1e-6:                    # an upright timber
+        side = np.array((1.0, 0.0, 0.0))
+    side /= np.linalg.norm(side)
+    top = np.cross(side, along)
+    ring = lambda at, k: [at + side * wide / 2 * i * k + top * tall / 2 * j * k for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    m.solid(surface, [ring(a, 1.0), ring(b, taper)])
+
+
+def round_x(m, x0, x1, r, sides, surface="door", at=(0.0, 0.0, 0.0)):
+    """A round piece along x: an axle, a drum, a sheave."""
+    ring = lambda x: [(at[0] + x, at[1] + r * math.cos(math.tau * i / sides), at[2] + r * math.sin(math.tau * i / sides)) for i in range(sides)]
+    m.solid(surface, [ring(x0), ring(x1)], smooth=True)
+
+
+def hoop(m, x0, x1, r0, r1, sides, surface):
+    """A ring round the axle from x0 to x1, between the radii r0 and r1."""
+    rings = []
+    for i in range(sides + 1):
+        c, s = math.cos(math.tau * i / sides), math.sin(math.tau * i / sides)
+        rings.append([(x0, r0 * c, r0 * s), (x1, r0 * c, r0 * s), (x1, r1 * c, r1 * s), (x0, r1 * c, r1 * s)])
+    m.solid(surface, rings)
+
+
+def light(m, f, u, sill, w, tall):
+    """One window, made once: three lights in an oak frame."""
+    f.box(m, u - w / 2, u + w / 2, sill, sill + tall, -0.2, 0.05, "glass", shade=lamp(f.p(u, sill, 0.0)))
+    if not near(1):
+        return
+    bars = [(-w / 2 - 0.22, -w / 2), (w / 2, w / 2 + 0.22)]
+    if near(0):
+        bars += [(-w / 6 - 0.07, -w / 6 + 0.07), (w / 6 - 0.07, w / 6 + 0.07)]
+    for a, b in bars:
+        f.box(m, u + a, u + b, sill, sill + tall, -0.1, 0.2, "door")
+    f.box(m, u - w / 2 - 0.22, u + w / 2 + 0.22, sill + tall, sill + tall + 0.24, -0.1, 0.24, "door")
+    f.box(m, u - w / 2 - 0.3, u + w / 2 + 0.3, sill - 0.26, sill, -0.1, 0.34, "door", head=0.1)
 
 
 def __tangents(p, n, uv):
