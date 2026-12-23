@@ -215,8 +215,10 @@ static func transform_of(h: Dictionary, height: float) -> Transform3D:
 
 ## Where a row of a type stands, Vector2(lowest, seat), by its table's `seat`
 ## (data/screens/map3d/map3d_houses.csv): "sea" a pier's deck `deck_m` over the sea, "water"
-## a moored ship's waterline on it, and anything else its highest ground (seat()), a house or a
-## church (role house, landmark) with its door at the street. `box`:
+## a moored ship's waterline on it, and anything else its highest ground (seat()): "highest" a
+## house, with a footing down to the steepest plot's foot, a house or a church (role house,
+## landmark) with its door at the street; "paved" a small thing of the streets (a stall, a
+## barrel), which has no footing and is placed on nearly level ground only. `box`:
 ## the AABB. A "wall" row (has_model) is never seated.
 static func seat_of(h: Dictionary, row: Dictionary, box: AABB, sea_y: float, deck_m: float,
 		inset: float, samples: int, clear: float, height_at: Callable, step := 0.0, bury := 0.0) -> Vector2:

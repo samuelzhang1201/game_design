@@ -6,6 +6,8 @@
     `body`, `roof`, `door`, `shutters`, `stack`, `framed`, `gable_frame`);
   * the pieces they are made of (`block`, `timber`, `round_x`, `hoop`, `light`): timber goes on the
     mason's surface "door" unless another is named;
+  * a masonry body whose openings are cut into it (`shell`), and the wall over a round arch
+    (`arch_head`);
   * laying a surface on a rectangle of a town kit atlas (`lay`, `MERCHANTS`), and colouring it
     (`dyed`);
   * writing the house (`write`): its levels as surfaces named the way
@@ -114,6 +116,83 @@ def hoop(m, x0, x1, r0, r1, sides, surface):
         c, s = math.cos(math.tau * i / sides), math.sin(math.tau * i / sides)
         rings.append([(x0, r0 * c, r0 * s), (x1, r0 * c, r0 * s), (x1, r1 * c, r1 * s), (x0, r1 * c, r1 * s)])
     m.solid(surface, rings)
+
+
+def arch_head(m, f, middle, half, spring, top, o0, o1, shade=1.0):
+    """The wall over one round arch, from foot to foot."""
+    steps = of(10, 6, 4, 2)
+    rings = []
+    for i in range(steps + 1):
+        a = math.pi * (1.0 - i / steps)
+        u, y = middle + half * math.cos(a), spring + half * math.sin(a)
+        rings.append([f.p(u, y, o0), f.p(u, y, o1), f.p(u, top, o1), f.p(u, top, o0)])
+    m.solid("stone", rings, shade=shade)
+
+
+def shell(m, sides, y0, y1, smooth=False, shade=1.0, dark=0.12):
+    """A masonry body from y0 to y1 with its openings cut into it, closed at its foot and its head.
+
+    `sides` go once round it, each a (at, u0, u1, holes): at(u, y, o) is the point at u along that
+    side, y up and o out of it, and a side ends where the next begins. A hole is (u0, u1, y0, y1,
+    deep): the wall is really open there, down to a dark stone `deep` behind the face, so what
+    stands in the opening (a window, a door) goes before that. `smooth`: a round body's sides are
+    lit as one curve. The stone is laid by the metre, its courses at the heights the mason's other
+    pieces have them. Every side is cut along the same heights and at every edge of its holes, so no
+    corner stands on another's edge and no crack opens."""
+    ys = sorted({y0, y1} | {y for side in sides for hole in side[3] for y in hole[2:4]})
+    laid, run = [], 0.0
+    for at, u0, u1, holes in sides:
+        us = sorted({u0, u1} | {u for hole in holes for u in hole[:2]})
+        out = bp.newell([at(u0, y0, 0.0), at(u1, y0, 0.0), at(u1, y1, 0.0), at(u0, y1, 0.0)])
+        laid.append((at, us, holes, out, run - u0))
+        run += u1 - u0
+    normal = lambda k: laid[k % len(laid)][3]
+    o = m.out["stone"]
+
+    def face(corners, normals, uv, tone):
+        for tri in ((0, 1, 2), (0, 2, 3)):
+            o["p"] += [list(map(float, corners[i])) for i in tri]
+            o["n"] += [list(map(float, normals[i])) for i in tri]
+            o["uv"] += [[uv[i][0] / bp.TILE_M["stone"], uv[i][1] / bp.TILE_M["stone"]] for i in tri]
+            o["c"] += [[tone, tone, tone, 1.0]] * 3
+
+    def flat(corners, tone):
+        n = bp.newell(corners)
+        face(corners, [n] * 4, bp.laid(corners, n), tone)
+
+    for k, (at, us, holes, out, start) in enumerate(laid):
+        inside = lambda i, j: next((h for h in holes if 0 <= i < len(us) - 1 and 0 <= j < len(ys) - 1
+            and h[0] <= us[i] < h[1] and h[2] <= ys[j] < h[3]), None)
+        for i in range(len(us) - 1):
+            a, b = us[i], us[i + 1]
+            ends = (bp.rounded(out, normal(k - 1)) if smooth and i == 0 else out,
+                bp.rounded(out, normal(k + 1)) if smooth and i == len(us) - 2 else out)
+            for j in range(len(ys) - 1):
+                low, high, hole = ys[j], ys[j + 1], inside(i, j)
+                deep = -hole[4] if hole else 0.0
+                face([at(a, low, deep), at(b, low, deep), at(b, high, deep), at(a, high, deep)], [out if hole else ends[0],
+                    out if hole else ends[1], out if hole else ends[1], out if hole else ends[0]],
+                    [(start + a, -low), (start + b, -low), (start + b, -high), (start + a, -high)], dark if hole else shade)
+                if not hole:
+                    continue
+                if inside(i - 1, j) != hole:
+                    flat([at(a, low, 0.0), at(a, low, deep), at(a, high, deep), at(a, high, 0.0)], shade)
+                if inside(i + 1, j) != hole:
+                    flat([at(b, low, deep), at(b, low, 0.0), at(b, high, 0.0), at(b, high, deep)], shade)
+                if inside(i, j - 1) != hole:
+                    flat([at(a, low, 0.0), at(b, low, 0.0), at(b, low, deep), at(a, low, deep)], shade)
+                if inside(i, j + 1) != hole:
+                    flat([at(a, high, deep), at(b, high, deep), at(b, high, 0.0), at(a, high, 0.0)], shade)
+    for y, up in ((y0, -1.0), (y1, 1.0)):
+        rim = [at(u, y, 0.0) for at, us, _, _, _ in laid for u in us[:-1]]
+        middle = np.mean(rim, axis=0)
+        for i, p in enumerate(rim):
+            q = rim[(i + 1) % len(rim)]
+            tri = [middle, p, q] if up > 0.0 else [middle, q, p]
+            o["p"] += [list(map(float, x)) for x in tri]
+            o["n"] += [[0.0, up, 0.0]] * 3
+            o["uv"] += [[x[0] / bp.TILE_M["stone"], x[2] / bp.TILE_M["stone"]] for x in tri]
+            o["c"] += [[shade, shade, shade, 1.0]] * 3
 
 
 def light(m, f, u, sill, w, tall):
@@ -352,8 +431,9 @@ def gable_frame(k, e, half, eave, apex):
 
 def write(name, source, built, out=None, origin=None):
     """Write the house: `built` is, for each level, {kind: surface} with the kinds roof, wall and
-    window, and wheel for what turns about an axle. The plot's middle becomes the origin, or
-    `origin` where the house has a point of its own to stand by. Without `out` the file is the
+    window, trim for dressed stone of a material of its own, and wheel for what turns about an
+    axle; a kind has something at every level. The plot's middle becomes the origin, or `origin`
+    where the house has a point of its own to stand by. Without `out` the file is the
     game's, and the house's entry in houses.json is written with it."""
     points = np.array(sum((o["p"] for o in built[0].values()), []))
     low, high = points.min(0), points.max(0)

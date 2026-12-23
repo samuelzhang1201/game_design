@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3D/buildings/smithy/smithy.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/slate_merchants.tres" id="roof"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/street_merchants.tres" id="wall"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/embers.tres" id="trim"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/window_town.tres" id="window"]
+
+[node name="Smithy" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map: a smithy open to the street. Map3DLayerHouses draws every one as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader). The mesh is built by tools/map3d/street/build_smithy.py; its front faces +z. Its walls and all that stands in it wear the material the small things of the streets share (town_kit/street_merchants.tres), the same on every one (role 3). That material lifts the merchants' atlas with an albedo_color above 1 on purpose: the vertex colour divides the lift out again, and what is left over dyes the cloth, the leaves and the pale stone, which the atlas has no picture of. The live coals are a surface of their own (town_kit/embers.tres), lit every night; each gable window lights by itself. The Houses node adds the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
+
+[node name="smithy_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("roof")
+surface_material_override/1 = ExtResource("wall")
+surface_material_override/2 = ExtResource("trim")
+surface_material_override/3 = ExtResource("window")
