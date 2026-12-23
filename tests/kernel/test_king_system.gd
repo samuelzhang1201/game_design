@@ -74,11 +74,11 @@ func test_presence_uses_only_actual_battle_distance() -> void:
 	var state := SuiteData.campaign(repo, 42)
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
-	state.battles = [{"id": 73, "place_x_m": 2000, "place_y_m": 2000}]
+	state.battles = [{"id": 73, "place_x_m": 1000 + int(repo.bal("king_battle_reach_m")), "place_y_m": 2000}]
 	assert_true(KingSystem.present(repo, state, 73), "the configured radius includes its edge")
 	state.current_location = "some-other-place"
 	assert_true(KingSystem.present(repo, state, 73), "prose location cannot alter physical presence")
-	state.battles[0]["place_x_m"] = 2001
+	state.battles[0]["place_x_m"] += 1
 	assert_false(KingSystem.present(repo, state, 73), "one metre outside the radius is absent")
 	assert_false(KingSystem.present(repo, state, 74), "screen selection cannot invent presence")
 
@@ -381,12 +381,40 @@ func test_the_king_is_at_the_battle_his_army_fights_however_far_its_line_stands_
 	var ours: String = state.regiments.keys()[0]
 	var theirs: String = state.foes.keys()[0]
 	var entry: Dictionary = state.regiments[ours]
-	state.battles = [{"id": 73, "att": [theirs], "def": [ours], "place_x_m": int(entry["x_m"]) + 3000, "place_y_m": int(entry["y_m"])}]
+	state.battles = [{"id": 73, "att": [theirs], "def": [ours], "place_x_m": int(entry["x_m"]) + 30000, "place_y_m": int(entry["y_m"])}]
 	state.king_state["x_m"] = int(entry["x_m"])
 	state.king_state["y_m"] = int(entry["y_m"])
 	assert_true(KingSystem.present(repo, state, 73))
-	state.king_state["x_m"] = int(entry["x_m"]) - 1001
+	state.king_state["x_m"] = int(entry["x_m"]) - int(repo.bal("king_battle_reach_m")) - 1
 	assert_false(KingSystem.present(repo, state, 73))
-	state.foes[theirs]["x_m"] = int(entry["x_m"]) - 1001
+	state.foes[theirs]["x_m"] = int(state.king_state["x_m"])
 	state.foes[theirs]["y_m"] = int(entry["y_m"])
 	assert_false(KingSystem.present(repo, state, 73), "beside the enemy's men he is not with his own")
+
+
+## The king by one wing of his line: the other wing, however far along it, takes his orders with no
+## courier and is seen as it is. Ridden off beyond the reach, he has word of neither.
+func test_the_king_commands_and_sees_the_whole_line_of_the_battle_he_stands_at() -> void:
+	var repo := SuiteData.repo()
+	var state := SuiteData.campaign(repo, 42)
+	var land := Play.land_regiments(repo, 400)
+	var near: String = land[0]
+	var far: String = land[1]
+	var foe: String = state.foes.keys()[0]
+	var reach := int(repo.bal("king_battle_reach_m"))
+	for code: String in [near, far, foe]:
+		Units.record(state, code)["x_m"] = 200000 + (0 if code == near else 3 * reach)
+		Units.record(state, code)["y_m"] = 200000
+	state.king_state["x_m"] = 200000 - reach
+	state.king_state["y_m"] = 200000
+	assert_false(KingSystem.can_command(repo, state, near), "out of a battle an order rides from here")
+	state.battles = [{"id": 73, "att": [foe], "def": [near, far], "place_x_m": 200000 + 2 * reach, "place_y_m": 200000}]
+	for code: String in [near, far]:
+		assert_true(KingSystem.can_command(repo, state, code))
+		assert_false(BattlePresentation.awaits_report(repo, state, code))
+	assert_false(BattlePresentation.local_unit(repo, state, foe), "a foe is seen no better for it")
+	assert_eq(KingSystem.morale_support(repo, state, near), 0, "the men take heart only when he is close")
+	state.king_state["x_m"] -= 1
+	for code: String in [near, far]:
+		assert_false(KingSystem.can_command(repo, state, code))
+		assert_true(BattlePresentation.awaits_report(repo, state, code))

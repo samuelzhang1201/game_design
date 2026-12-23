@@ -308,9 +308,11 @@ static func purses(repo: DataRepository, state: GameState) -> Dictionary:
 	var crown_share: Dictionary = {"tax": 0}
 	var houses: Dictionary = {}
 	var regards := HouseContract.regards(repo, state, HouseContract.houses(repo, state))
+	var obstructing := FactionSystem.obstructing(repo, state)
 	for family: String in regards:
 		var m := HouseContract.month(repo, int(by_house.get(family, 0)),
-			HouseContract.purse_of(state, family), regards[family])
+			HouseContract.purse_of(state, family), regards[family],
+			int((obstructing.get(family, {}) as Dictionary).get("dues_withheld_permille", 0)))
 		houses[family] = m
 		crown_share["tax"] += int(m["paid"])
 	for k: String in ["strategic", "civil"]:

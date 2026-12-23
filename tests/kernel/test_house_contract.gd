@@ -71,9 +71,9 @@ func test_the_log_keeps_the_newest() -> void:
 
 func test_the_months_arithmetic() -> void:
 	assert_eq(HouseContract.month(data, 1504, 1507, 10),
-		{"tax": 1504, "dues": 300, "withheld": 0, "paid": 300, "household": 602, "change": 602})
+		{"tax": 1504, "dues": 300, "withheld": 0, "for_party": false, "paid": 300, "household": 602, "change": 602})
 	assert_eq(HouseContract.month(data, 1504, 1507, -25),
-		{"tax": 1504, "dues": 300, "withheld": 45, "paid": 255, "household": 624, "change": 625})
+		{"tax": 1504, "dues": 300, "withheld": 45, "for_party": false, "paid": 255, "household": 624, "change": 625})
 	assert_eq(HouseContract.month(data, 1504, 1507, -100)["withheld"], 180, "never past 600 permille")
 	assert_eq(HouseContract.month(data, 1504, 12000, 10)["household"], 959, "a hoard is spent down")
 	assert_eq(HouseContract.month(data, 0, 10, 0)["change"], -1, "with no tax the whole purse is a hoard")

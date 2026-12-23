@@ -35,3 +35,19 @@ func test_a_roomy_slot_keeps_the_design_size() -> void:
 	await wait_process_frames(2)
 	assert_almost_eq(view.size.y, LocationView.VIEW_SIZE.y, 0.5,
 		"with no slot minimum the view keeps its own design size")
+
+
+## The place's name and note follow a change of language.
+func test_the_place_line_follows_a_change_of_language() -> void:
+	TranslationServer.set_locale("en")
+	var view := LocationView.instantiate_for("council_chamber")
+	add_child_autofree(view)
+	var label := view.get_node("Gen_Label") as Label
+	var english := label.text
+	TranslationServer.set_locale("zh")
+	var said := label.text
+	var chinese := Words.data_line(session.kernel.data, LocationSystem.location(session.kernel.data, "council_chamber"), "label")
+	TranslationServer.set_locale("en")
+	assert_eq(english, "Council Chamber")
+	assert_ne(chinese, english)
+	assert_eq(said, chinese)

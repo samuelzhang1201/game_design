@@ -18,12 +18,12 @@ class Reading:
 static func of(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> Reading:
 	var out := Reading.new()
 	if ArmySystem.is_foe(state, code) and not Intel.dev_all:
-		var came := __brought(battle, code, ["fit", "wounded"])
+		var came := __brought(battle.get("personnel_entries", {}), code, ["fit", "wounded"])
 		out.estimate = true
 		out.men = __stepped(repo, Sighting.men_of(repo, state, code))
 		out.brought = maxi(out.men, __stepped(repo, came))
 		return out
-	out.brought = __brought(battle, code, ["fit"])
+	out.brought = __brought(battle.get("personnel_entries", {}), code, ["fit"])
 	var remote := not ArmySystem.is_foe(state, code) and out.brought > 0 and BattlePresentation.awaits_report(repo, state, code)
 	var known := BattlePresentation.known_unit(repo, state, code) if remote else {}
 	# a round fought since the last word of it: what the king knows is no longer what stands
@@ -38,10 +38,33 @@ static func of(repo: DataRepository, state: GameState, battle: Dictionary, code:
 	return out
 
 
-## The men of `code` in these `states` when it came to `battle` (BattleReport.enroll).
-static func __brought(battle: Dictionary, code: String, states: Array[String]) -> int:
+## What the crown knows of the foe on `side` once a battle is over, out of its record
+## (BattleReport.snapshot): what he brought and how many fled, unit by unit in the same whole steps as
+## his bar; the dead and the wounded as our men count them on the field, a span; the captured as they
+## are, for the crown holds them. A record that does not say who fled leaves `fled` out.
+static func of_record(repo: DataRepository, record: Dictionary, side: String) -> Dictionary:
+	var foe: Dictionary = record["personnel"][side]
+	var out := {"dead": fallen(repo, int(foe["dead"])), "wounded": fallen(repo, int(foe["wounded"])),
+		"captured": int(foe["captured"]), "brought": 0}
+	for unit: Dictionary in record["participants"]:
+		if unit["side"] == side:
+			out["brought"] += __stepped(repo, __brought(record["entries"], unit["code"], ["fit", "wounded"]))
+			if unit.has("fled"):
+				out["fled"] = int(out.get("fled", 0)) + __stepped(repo, int(unit["fled"]))
+	return out
+
+
+## `men` of the foe who fell, dead or wounded, as our own men count them on the field: {lo, hi}.
+static func fallen(repo: DataRepository, men: int) -> Dictionary:
+	var span := SpySystem.estimate(repo, men, int(repo.bal("battle_foe_estimate_quality")), 0,
+		int((repo.intel_facts.get("foe_losses", {}) as Dictionary).get("round_to", 1)))
+	return {"lo": int(span[0]), "hi": int(span[1])}
+
+
+## The men of `code` in these `states` when it came to the battle with these `entries` (BattleReport.enroll).
+static func __brought(entries: Dictionary, code: String, states: Array[String]) -> int:
 	var out := 0
-	for entry: Dictionary in battle.get("personnel_entries", {}).values():
+	for entry: Dictionary in entries.values():
 		if entry["unit_code"] == code:
 			for state: String in states:
 				out += int(entry["counts"][state])
