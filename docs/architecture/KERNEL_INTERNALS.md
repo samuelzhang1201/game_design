@@ -112,7 +112,7 @@ bit-exact. Some tables are typed (section 4); the rest are dictionaries and arra
 | Record | File | Held in | Notes |
 |---|---|---|---|
 | `Character` | `character.gd` | `characters` | attributes, skills, ideology, traits, opinion + `opinion_log` |
-| `Faction` | `faction.gd` | `factions` | stage, members (`Faction.Member`: commitment, hidden, joined month), what the king has heard, `history`. Written by `FactionSystem`. Power and cohesion are not in it: `FactionSystem.power_of` and `cohesion_of` work them out. |
+| `Faction` | `faction.gd` | `factions` | stage, members (`Faction.Member`: commitment, hidden, joined month), who left by the story's word, what the king has heard, `history`. Written by `FactionSystem`. Power and cohesion are not in it: `FactionSystem.power_of` and `cohesion_of` work them out. |
 | `MilitaryCohort` | `military_cohort.gd` | `military_cohorts` | people enlisted together: one origin (province + rural/urban field), one identity, one unit. Counts `fit + wounded + captured_current + dead + released == initial`. Optional saved keys tracked: `person_id` (`has_person()`), `civilian_promises`; other keys in `extra`. Replaced, never edited in place. |
 | `UnitRoster` | `unit_roster.gd` | `military_rosters` | a unit's cohort ids, commander, commander's cohort, living cap, appointment history, vacancy reason. Edited in place through its methods; each bumps the roster's `revision` (`UnitRoster.revision_of(rosters)` is a table's change key) and calls `StateTx.touch`. |
 | `Rng` | `rng.gd` | `rng` | the one seeded stream |
