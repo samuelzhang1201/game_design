@@ -9898,9 +9898,6 @@ msgstr "Choose an eligible commander."
 msgid "order.refused.recruit_commander_busy"
 msgstr "The commander is already serving, assembling, or cannot serve."
 
-msgid "order.refused.recruit_commander_gone"
-msgstr "The supervising commander is no longer fit or in command."
-
 msgid "order.refused.recruit_commander_unqualified"
 msgstr "The commander is not qualified for this realm and arm."
 

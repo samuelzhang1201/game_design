@@ -9478,9 +9478,6 @@ msgstr "请选择一名合格的统领。"
 msgid "order.refused.recruit_commander_busy"
 msgstr "该统领已在任、正在集结，或无法服役。"
 
-msgid "order.refused.recruit_commander_gone"
-msgstr "负责监督的统领已不健全或不在任。"
-
 msgid "order.refused.recruit_commander_unqualified"
 msgstr "该统领不具备指挥此王国这一兵种的资格。"
 

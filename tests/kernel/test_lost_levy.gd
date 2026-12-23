@@ -204,6 +204,66 @@ func test_a_levy_ends_when_its_unit_is_no_more() -> void:
 	assert_eq(_fact(letter, "home")["exact"], MEN)
 
 
+## The regiment's commander is no longer fit: hurt, dead or taken.
+func _lose_the_commander(code: String, to: String) -> void:
+	var cohort := String(state.military_rosters[code].commander_cohort_id)
+	assert_false(MilitaryRoster.transition(repo, state, "officer-lost",
+		[{"cohort_id": cohort, "from": "fit", "to": to, "count": 1}], "fixture officer lost").has("error"))
+	assert_eq(UnitRoster.commander_of(state, code), "")
+
+
+## The recruits join a living regiment that has lost its commander, and it takes
+## a new one with its next levy.
+func test_recruits_join_a_regiment_that_lost_its_commander() -> void:
+	for fate: String in ["wounded", "dead", "captured_current"]:
+		before_each()
+		var code := _regiment_with_levy()
+		var books := _books()
+		_lose_the_commander(code, fate)
+		var living := MilitaryRoster.living(state, code)
+		_days(2)
+		assert_eq(_levy()["status"], "complete", "%s: %s" % [fate, _levy()["pause_reason"]])
+		assert_eq(MilitaryRoster.living(state, code), living + MEN, fate)
+		assert_eq(UnitRoster.commander_of(state, code), "", "nobody is appointed by it")
+		assert_eq(_books()["gold"], books["gold"], "nothing more is paid")
+		assert_eq(_letters(), [])
+		assert_eq(MilitaryReorganization.reconcile(repo, state)["status"], "complete")
+		var next := RecruitmentSystem.recruit(repo, state, _order("next", "reinforce", code, spare))
+		assert_false(next.has("error"), str(next))
+		_days(2)
+		assert_eq(UnitRoster.commander_of(state, code), spare)
+
+
+## An old save whose levy has waited for its commander, under a reason no longer given, goes on.
+func test_an_old_save_waiting_for_a_commander_goes_on() -> void:
+	var code := _regiment_with_levy()
+	_lose_the_commander(code, "wounded")
+	_levy()["status"] = "paused"
+	_levy()["pause_reason"] = Msg.make("order.refused.recruit_commander_gone")
+	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
+	state.tick += 20
+	_days(2)
+	assert_eq(_levy()["status"], "complete")
+	assert_eq(_levy()["pause_reason"], "")
+
+
+## A levy that brings the new commander still needs that person.
+func test_a_levy_that_brings_a_commander_waits_for_that_person() -> void:
+	var code := _regiment()
+	_lose_the_commander(code, "wounded")
+	assert_false(RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, spare)).has("error"))
+	var seat: String = state.council.keys()[0]
+	var held: Variant = state.council[seat]
+	state.council[seat] = spare
+	_days(2)
+	assert_eq(_levy()["status"], "paused")
+	assert_eq(_why(), "order.refused.commander_conflicting_office")
+	state.council[seat] = held
+	_days(2)
+	assert_eq(_levy()["status"], "complete")
+	assert_eq(UnitRoster.commander_of(state, code), spare)
+
+
 ## A town can be taken back, so its levy waits for that.
 func test_a_levy_waits_for_its_town_and_goes_on() -> void:
 	_regiment_with_levy()
