@@ -79,6 +79,20 @@ static func commit(state: GameState, faction: String, who: String, delta: int, r
 	return moved
 
 
+## `who` leaves `faction` by the story's word, and is not drawn in again; an event may
+## still bring him back (`join`). False for its leader and for one who is no member.
+static func leave(repo: DataRepository, state: GameState, faction: String, who: String, reason: Variant) -> bool:
+	if not stands(state, faction) or who == String(repo.factions[faction]["leader"]) \
+			or not (state.factions[faction]["members"] as Dictionary).has(who):
+		return false
+	var f: Dictionary = state.factions[faction]
+	f["members"].erase(who)
+	f["left"] = (f.get("left", []) as Array) + [who]
+	__log(state, f, "leave", who, 0, reason)
+	__weigh(repo, state, faction)
+	return true
+
+
 ## The ids of a faction's members, sorted.
 static func members_of(f: Dictionary) -> Array:
 	var ids: Array = (f["members"] as Dictionary).keys()
@@ -231,7 +245,7 @@ static func __draw_in(repo: DataRepository, state: GameState, f: Dictionary, lea
 	ids.sort()
 	for who: String in ids:
 		var c: Character = state.characters[who]
-		if (f["members"] as Dictionary).has(who) or not c.category in __SETTLED_BY or c.kingdom != realm \
+		if (f["members"] as Dictionary).has(who) or who in f.get("left", []) or not c.category in __SETTLED_BY or c.kingdom != realm \
 				or int(c.attributes.get("loyalty", 100)) > int(repo.bal("faction_join_max_loyalty")) \
 				or int(c.attributes.get("ambition", 0)) < int(repo.bal("faction_join_min_ambition")) \
 				or not __may_stand(state, who) \

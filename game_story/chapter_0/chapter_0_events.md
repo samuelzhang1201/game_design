@@ -1,6 +1,6 @@
 # Chapter 0 — The Bond of the Louthton
 
-Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), the first seven beats of Act II (C0-20 to C0-26 in 25 entries) and the two beats that turn it into Act III (C0-30 and C0-31 in 11 entries) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
+Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), the first eight beats of Act II (C0-20 to C0-27 in 27 entries) and the two beats that turn it into Act III (C0-30 and C0-31 in 11 entries) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
 
 **This file is loaded at runtime.** `StorySource` reads each `### C0-NN` heading — the title after the `·` and the prose after the `**Scene:**` label on the Trigger line — and the game shows both verbatim. Keep the headings and the labels intact. The `**Choices:**` line is design description only; the implemented choices are the CSV's.
 
@@ -37,6 +37,7 @@ A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1**
 | 18 | Summer 61 | C0-24 Open Obstruction, or C0-24W while a host of the second wave is in the realm: the first council from this month on at which the faction stands at obstruction. Another matter due that month goes first |
 | 18 | Summer 61 | C0-25 The Hungry Gap Again, in the text that what became of the Brotherhood earned |
 | 19 | Autumn 1 | C0-26 or C0-26H Sermons in the Market Towns, where the realm is past its line |
+| 20 | Autumn 31 | C0-27 or C0-27W The Queen's Counting-House, where the crown is short or the third rider was the Weighhouse's |
 | 24 | Winter 61 | C0-30 The Old Man's Last Night: Act III begins |
 | 25 | Spring 1, Year 3 | C0-31 The Funeral, in the text the king's answer earned — and behind it, in the same council, the lament: C0-31F, C0-31G or C0-31C |
 | 26 | Spring 31 | C0-31Q At the Churchyard Gate, where a Spymaster sits in his seat |
@@ -354,6 +355,14 @@ The endings close the act and not the chain. The next council sits in month 13, 
 
 **Choices:** ① Take up everyone who climbs the steps (`sermons_stopped`; unrest up, contentment down). ② Let the Church answer with bread (as C0-26). ③ Bring him up, and answer him at the market cross (clears `c0_cassian_held`; `prophet_debated`). ④ Let them read (`prophet_grievance`).
 
+### C0-27 · The Queen's Counting-House — `chapter · template`
+**Trigger:** chained from C0-25 (`c0_br_counting`), month 20, where the treasury was below 4,000 when C0-25 was answered. **Scene:** Queen Victoria takes you across the square herself, after dark, with one lantern, to the house she was married out of. The head of her family has had a fire lit and gone to bed, which is his way of saying that he was never in the room. On the table there is a page of figures in her own neat hand. It is your chest, and it is right to the penny. The Steward looks at the page, and then at the fire. There will be an army to feed before the leaves are down, the Queen says, and you cannot feed it on that. Her family can. They would like the salt duty for six years, and they would like Guildmaster Marden to stop asking people what salt costs. She says it as she might read out somebody else's letter. She does not say what she would do in your place. She waits a moment, in case you should ask.
+**Choices:** ① Take the money for the salt duty (`weighhouse_salt`; 5,000 gold, the Queen +4, Guildmaster Tessa −12, contentment −4, legitimacy −2). ② Borrow of the weavers (`guild_money`; 2,500 gold, Tessa +10, the Queen −6, legitimacy +1). ③ Ask the Queen what she would do (`queen_asked`; 800 gold, the Queen +14, the Steward +4, legitimacy +2).
+
+### C0-27W · The Queen's Counting-House — `chapter · template`
+**Trigger:** chained from C0-25 (`c0_br_counting`), month 20, where the act closed on The Empty Winter (`coup_pending`): the third rider was the Weighhouse's. **Scene:** Queen Victoria takes you across the square herself, after dark, with one lantern, to the house she was married out of. Nobody has lit a fire. She opens a day-book on the table, turns back to the last week of the year, and puts her finger under a line. Oats for one horse, ridden by night, it says; one saddle cloth, to be returned clean. There were three riders in the snow that week and three colours, and you have had most of a year to wonder about them. The third was ours, she says. She did not send him. She was told of it at breakfast, and since then she has dined at your brother's table on the strength of it, and the dinners have been very good. There will be an army to feed before the leaves are down, and her family is in some doubt about lending money to a king it may have to bury. She says this quite steadily. Then she closes the book, and keeps her hand on it.
+**Choices:** ① Keep her on the king's side (`queen_husband`; she leaves Tomas's faction, 1,500 gold, the Queen +15, Tomas −4, legitimacy +2). ② Let her house lend (`queen_house`; 4,000 gold, and she stands with the faction openly; the Queen −8, legitimacy −2). ③ Both in secret (`queen_secret`; she leaves the faction and keeps her chair at Tomas's table; the Queen −3, the Spymaster −3).
+
 ### C0-30 · The Old Man's Last Night — `chapter · template`
 **Trigger:** chained from every answer to C0-25, month 24. **Act III begins.** **Scene:** The Chaplain comes out of Malvern's study and leaves the door open behind him, which is how you know. You pull the chair up to the bed. You think that he means to leave you something, and so does he. Elene would have lived, he says. It was a fever, and she was mending. He sent the court physician down to Dunsbury with an order, and the physician stopped her medicine, and it took nine days. You were a prince with a war in the north and nothing to pay for it, and the Weighhouse had the money and a daughter, and you had a wife. He did it for the crown. He says it as he used to say the four figures, to see whether you have them by heart. You never knew; he took care that you never knew. Victoria does not know to this day. He could not look at the girl, afterwards. He does not ask you for anything, except whether somebody would open the window. Toward morning you notice that you have been listening for some time to a room with one person breathing in it.
 
@@ -490,6 +499,9 @@ The endings close the act and not the chain. The next council sits in month 13, 
 | `c0_br_sermons` (C0-25 and its variants) | `unrest>30` **or** `peasant_contentment<35`, **and** `flag=c0_cassian_held` (two rules) | C0-26H, the next month |
 | | `unrest>30` **or** `peasant_contentment<35` (two rules) | C0-26, the next month |
 | | `always` | nothing |
+| `c0_br_counting` (C0-25 and its variants) | `flag=coup_pending` | C0-27W, in two months |
+| | `treasury<4000` | C0-27, in two months |
+| | `always` | nothing |
 | `c0_br_funeral` (C0-30) | `flag=malvern_shamed` **and** `flag=c0_betrothal` | C0-31SN, the next month |
 | | `flag=malvern_shamed` | C0-31S |
 | | `flag=nora_told` **and** `flag=c0_betrothal` | C0-31TN |
@@ -555,6 +567,8 @@ Every flag the chapter sets, and who may read it (the war beats' own are below t
 | `nora_west` / `nora_heir` / `nora_ranks` | C0-22 ①②③ | what the king gave his daughter: the west when they come, the place beside his, or the command she had |
 | `petition_granted` / `petition_split` / `petition_refused` | C0-23 ①②③ | how the king answered the lords' demand. `petition_granted` takes from the faction's power (`faction_leverage.csv`); C0-32 may read them |
 | `obstruction_bought` / `crown_officers` / `obstruction_named` | C0-24 ①②③ | what the king did about it. The first takes from the faction's power; while the second holds, its houses hold back no dues and lay no decree aside (`factions.csv`, `enforced_by`) |
+| `weighhouse_salt` / `guild_money` / `queen_asked` | C0-27 ①②③ | who paid for the army of the second wave |
+| `queen_husband` / `queen_house` / `queen_secret` | C0-27W ①②③ | what the Queen chose, or was asked to: her husband, her house, or both in secret. C0-32 will read the last |
 | `gap_fed` / `gap_shared` / `gap_shut` | C0-25 and its variants ①②③ | what the king made of the second gap: the crown fed them, let them feed themselves with its help, or stopped it (C0-25M's two last answers are one, by the law). **The first and the last are read by `c0_br_lament`**; C0-38 may read them |
 | `sermons_stopped` | C0-26 ①, C0-26H ① | **read by `c0_br_lament`** — the sermons were ended by arrests |
 | `church_bread` | C0-26 ②, C0-26H ② | the Church was endowed, and gives bread in the market towns |

@@ -299,7 +299,8 @@ func __ride_all() -> Array:
 
 
 func test_obstruction_is_told_in_the_text_the_war_has_earned() -> void:
-	assert_eq(EventSystem.new(data).branch_event("c0_br_obstruction", s), "c0_24")
+	EventEffects.apply("branch:c0_br_obstruction", s, data)
+	assert_eq(s.event_state["scheduled"].back()["event_id"], "c0_24")
 
 
 func test_what_each_answer_to_the_obstruction_does() -> void:
@@ -319,3 +320,39 @@ func test_what_each_answer_to_the_obstruction_does() -> void:
 		power[choice] = int(one.factions[PARTY]["power"])
 	assert_lt(int(power["honours"]), int(power["name_it"]))
 	assert_lt(int(power["name_it"]), int(power["officers"]))
+
+
+## C0-27W: the Queen leaves the faction, or stands with it openly.
+func test_the_queen_chooses() -> void:
+	for case: Array in [["husband", false], ["secret", false], ["house", true]]:
+		var one := s.copy()
+		one.tick = 20
+		FactionSystem.found(data, one, PARTY, "petition", 75, [CORINA, EDGAR, "?" + QUEEN])
+		one.event_state["scheduled"] = [{"event_id": "c0_27w", "due_tick": 20}]
+		var events := EventSystem.new(data)
+		events.roll(one)
+		events.apply_choice(case[0], one)
+		var members: Dictionary = one.factions[PARTY]["members"]
+		assert_eq(members.has(QUEEN), case[1], case[0])
+		one.characters[QUEEN].opinion = -100
+		one.characters[QUEEN].attributes.merge({"loyalty": 0, "ambition": 100}, true)
+		one.tick = 21
+		FactionSystem.settle_month(data, one)
+		assert_eq(members.has(QUEEN), case[1], "and is not drawn in again: " + String(case[0]))
+		if case[1]:
+			assert_false(members[QUEEN]["hidden"], "the king knows")
+	FactionSystem.found(data, s, PARTY, "petition", 75, [CORINA])
+	assert_false(FactionSystem.leave(data, s, PARTY, DUKE, "x"), "the leader never leaves")
+	assert_false(FactionSystem.leave(data, s, PARTY, QUEEN, "x"), "nor one who is no member")
+
+
+## C0-27 opens two months after the second gap, by the money or the third rider.
+func test_the_counting_house_opens_where_it_should() -> void:
+	for case: Array in [[["coup_pending"], 9000.0, "c0_27w"], [[], 3999.0, "c0_27"], [[], 4000.0, ""]]:
+		var one := s.copy()
+		one.tick = 18
+		one.event_state["flags"].append_array(case[0])
+		one.metrics["treasury"] = case[1]
+		EventEffects.apply("branch:c0_br_counting", one, data)
+		var due: Array = one.event_state["scheduled"]
+		assert_eq(due, [] if case[2] == "" else [{"event_id": case[2], "due_tick": 20}])
