@@ -47,6 +47,17 @@ static func play_from(anim: AnimationPlayer, clip: String, blend_s: float, share
 	anim.seek(share * anim.current_animation_length, true)
 
 
+## Lets `anim` run, or stops it where it is. By its processing, not by `active`: a player made
+## active looks up every track of its clips again, and a zoom starts all the figures' in one frame.
+static func run(anim: AnimationPlayer, on: bool) -> void:
+	anim.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+
+
+## Whether `anim` runs (`run`).
+static func runs(anim: AnimationPlayer) -> bool:
+	return anim.process_mode != Node.PROCESS_MODE_DISABLED
+
+
 ## Leaves the skeleton at `clip`'s pose at `time_s`, the player stopped with its
 ## state kept (a turn's pivot pose, Map3DPivotProvider).
 static func pose(anim: AnimationPlayer, clip: String, time_s: float) -> void:

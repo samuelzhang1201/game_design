@@ -510,11 +510,11 @@ func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() 
 	var before := SaveLoad.state_hash(view._ctx.game.state())
 	view.look_at_pack(target + Vector2(100, 0), 100)
 	assert_true(node.visible, "clip culling preserves scouting fans, sound and render culling")
-	for anim: AnimationPlayer in piece.build.anims: assert_false(anim.active)
+	for anim: AnimationPlayer in piece.build.anims: assert_false(Map3DAnimator.runs(anim))
 	view.look_at_pack(target, 1500)
 	assert_same(units._build.pieces[code].build.node, node)
 	assert_true(node.visible)
-	for anim: AnimationPlayer in piece.build.anims: assert_true(anim.active)
+	for anim: AnimationPlayer in piece.build.anims: assert_true(Map3DAnimator.runs(anim))
 	assert_eq(SaveLoad.state_hash(view._ctx.game.state()), before)
 
 
