@@ -507,3 +507,19 @@ asks it too.
 | the settlements inside `bake_world.sow_patchwork` | `bake_world.settle`, which `sow_patchwork` calls |
 | `map3d_trees.csv` `lane_hedge_off_road_m`, `lane_hedge_off_trail_m`; `hedge_road_clear_road_m`, `hedge_road_clear_trail_m` | `lane_hedge_off_m`; `hedge_road_clear_m`: from the road's edge, not its middle, as the other clearances now are |
 | a stale bake went unnoticed | each stage records its inputs in `bake/inputs.json`; `tools/map3d/bake_inputs.py` compares them, and CI runs it with the Python tests of `tools/map3d` |
+
+## A unit outside a battle is one large piece
+
+**Date:** 2026-12-23. Issue #927; it replaces what #817 chose.
+
+A unit outside a battle is drawn as one figure (`map3d_piece_figures` 1), three times a battle
+figure's height (`map3d_piece_size`), and so are its commander, the king and the couriers.
+`Map3DUnits.height_m` is a battle figure's height; who draws a piece multiplies it. A unit that
+marches nowhere is drawn on the open ground by its place (`Map3DUnitStands`), so
+`shown_positions()` of a standing unit is no longer its kernel place.
+
+| Was | Now |
+|---|---|
+| `Map3DUnitWalk.day_of(ctx, game, code)` | `day_of(ctx, cam, game, code, piece)` |
+| `Map3DUnitWalk.step_piece(ctx, game, …)` | `step_piece(ctx, cam, game, …)` |
+| `walk.put(code, target_xz(…))` for a new piece | `walk.settle(ctx, cam, game, code, piece)` |

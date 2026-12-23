@@ -61,7 +61,24 @@ func test_other_receipts_keep_their_request() -> void:
 	var code := String(state.military_rosters.keys()[0])
 	var moved := MilitaryRoster.transfer_units(repo, state, "test:wound", [{"unit_code": code, "from": "fit", "to": "wounded", "count": 1}], "a test wound")
 	assert_false(moved.has("error"), str(moved))
-	assert_true(state.military_events["test:wound"].has("request"), "Desertion.total reads transfer requests")
+	assert_true(state.military_events["test:wound"].has("request"))
+
+
+## What nothing can replay any more goes at a month's end; an order's receipt stays.
+func test_spent_receipts_are_dropped() -> void:
+	state.military_events.clear()
+	state.tick = 5
+	state.battles = [{"id": 7}]
+	var last_month := Calendar.absolute_day(4, 1)
+	var spent := ["desertion:%d:x" % (last_month - 1), "military_wages:3", "forage:3:x", "hazard:3:x:h", "recovery:3:x",
+		"battle:6:round:1", "battle:6:round:1:personnel", "family:battle:6:round:1:x"]
+	var kept := ["desertion:%d:x" % last_month, "military_wages:4", "forage:4:x", "hazard:4:x:h", "recovery:4:x",
+		"battle:7:round:1", "family:battle:7:round:1:x", "family:capture:a", "battle_surrender:6", "recruit:a", "militia:1:broke",
+		MilitaryBootstrap.INITIAL_EVENT]
+	for id: String in spent + kept:
+		state.military_events[id] = {"request": {}, "result": {}}
+	MilitaryRoster.forget_spent(state)
+	assert_eq(state.military_events.keys(), kept)
 
 
 ## A message reason replays like a sentence: its canonical JSON

@@ -24,7 +24,8 @@ static func symbol_mode(previous: bool, distance_m: float, enter_m: float, leave
 	return previous
 
 
-## The world height one piece is drawn at: `map3d_unit_ref_px` of SCREEN as
+## The world height one battle figure is drawn at (whoever is on the map outside a battle stands
+## `map3d_piece_size` times as high, a piece on a board): `map3d_unit_ref_px` of SCREEN as
 ## seen from `ref_m` — the opening view's distance — and from there ONE world
 ## height at every zoom, so a piece grows and shrinks with the camera exactly
 ## as the ground and the houses do while near models are shown.
@@ -45,11 +46,11 @@ static func show_piece(piece: Map3DPiece, on: bool, animate: bool = true) -> voi
 ## Whether the camera is far enough out that a COURIER is its flat mark
 ## instead of a rider (Map3DLayerCouriers): once a piece, one world size at
 ## every zoom (height_m), would be drawn under `map3d_unit_mark_px` design px
-## at the camera's target. Its px there: ref_px x ref_m / distance.
+## at the camera's target. Its px there: ref_px x map3d_piece_size x ref_m / distance.
 static func as_counters(repo: DataRepository, meta: Dictionary, camera_distance_m: float,
 		view_h_px: float) -> bool:
 	var ref_m := Map3DGeometry.distance_for_bar(repo, meta, repo.bal("map3d_zoom_start_scale"), view_h_px)
-	return repo.bal("map3d_unit_ref_px") * ref_m < repo.bal("map3d_unit_mark_px") * maxf(camera_distance_m, 1.0)
+	return repo.bal("map3d_unit_ref_px") * repo.bal("map3d_piece_size") * ref_m < repo.bal("map3d_unit_mark_px") * maxf(camera_distance_m, 1.0)
 
 
 ## That height as a scale on the model's own metres, times `size`

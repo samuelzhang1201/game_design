@@ -305,6 +305,7 @@ func test_a_piece_no_longer_drawn_is_freed() -> void:
 
 ## A ghost shows the men the crown reckons, not the unit's own number.
 func test_a_ghost_is_as_strong_as_it_was_reckoned() -> void:
+	session.kernel.data.balance["map3d_piece_figures"] = 100.0
 	var v := _view()
 	v.set_military(true)
 	var foes: Array = session.kernel.state.foes.keys()
@@ -316,12 +317,14 @@ func test_a_ghost_is_as_strong_as_it_was_reckoned() -> void:
 			Sighting.record(st, "unit:" + foe, Sighting.unit_entry(st, foe, "spy", int(reckoned[0]))))
 		units.refresh()
 		assert_eq((units._build.pieces[Sighting.GHOST_CODE + "unit:" + foe] as Map3DPiece).build.figures, int(reckoned[1]))
+	session.kernel.data.balance["map3d_piece_figures"] = 1.0
 
 
 ## The drawn set is cut once per change of the state it reads, not per camera
 ## move — but men lost on a stopped clock, with the camera still and the day
 ## unchanged, still take a figure off the map, and its other figures stay where they stood.
 func test_men_lost_on_a_stopped_clock_take_a_figure_with_the_camera_still() -> void:
+	session.kernel.data.balance["map3d_piece_figures"] = 100.0
 	var v := _view()
 	v.set_military(true)
 	var r := _first_regiment()
@@ -337,6 +340,7 @@ func test_men_lost_on_a_stopped_clock_take_a_figure_with_the_camera_still() -> v
 	var now: Array = (units._build.pieces[code] as Map3DPiece).build.slots
 	assert_eq(now.size(), was.size() - 1, "a figure fewer, no pan needed")
 	assert_eq(now, was.slice(0, now.size()), "the rest keep their places")
+	session.kernel.data.balance["map3d_piece_figures"] = 1.0
 
 
 ## A standing piece keeps its facing when the camera moves:
@@ -499,7 +503,7 @@ func test_a_piece_walks_on_while_the_day_settles() -> void:
 	units.game.clock_fn = func() -> int: return 1
 	units.step(0.1)
 	now["settling"] = true
-	var end: Vector2 = units._walk.day_of(units.ctx, units.game, code)["to"]
+	var end: Vector2 = units._walk.day_of(units.ctx, units.cam, units.game, code, units.built_piece(code))["to"]
 	# what a phase of the day under way would do
 	session.fixture(func(st: GameState) -> void: st.regiments[code]["x_m"] = 0)
 	var was: Vector2 = units.shown_positions()[code]

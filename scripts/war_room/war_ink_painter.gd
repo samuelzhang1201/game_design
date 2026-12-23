@@ -68,10 +68,14 @@ func _draw() -> void:
 	for b: Dictionary in ink["borders"]:
 		for loop: PackedVector2Array in b["loops"]:
 			var parts := WarSheetInk.dashed(_closed(loop), float(px["dash"]), float(px["gap"]))
+			var dot_r := float(px["border"]) * float(px["border_dot_ratio"])
+			var canvas := get_viewport_rect().size
 			for i in parts.size():
-				draw_polyline(parts[i], c_ink, float(px["border"]), true)
+				__dash(parts[i], c_ink, float(px["border"]))
 				if i + 1 < parts.size():  # the dot between dashes
-					draw_circle(parts[i][parts[i].size() - 1].lerp(parts[i + 1][0], 0.5), float(px["border"]) * float(px["border_dot_ratio"]), c_ink)
+					var dot := parts[i][parts[i].size() - 1].lerp(parts[i + 1][0], 0.5)
+					if on_canvas(canvas, dot, dot, dot_r):
+						draw_circle(dot, dot_r, c_ink)
 	var c_wood: Color = pal.get("wood_ink", c_faint)
 	for wd: Dictionary in ink.get("woods", []):
 		var wat: Vector2 = wd["at"]
@@ -83,14 +87,14 @@ func _draw() -> void:
 		draw_line(wat + Vector2(0, ws * 0.2), wat + Vector2(0, ws * 0.6), c_wood, maxf(ws * 0.15, 1.0), true)
 	for e: PackedVector2Array in ink.get("manor_edges", []):
 		for d: PackedVector2Array in WarSheetInk.dashed(e, float(px["manor_dash"]), float(px["manor_gap"])):
-			draw_polyline(d, c_seam, float(px["manor"]), true)
+			__dash(d, c_seam, float(px["manor"]))
 	for mn: Dictionary in ink.get("manors", []):
 		var mw := float(String(mn["label"]).length()) * float(px["manor_label"]) * float(px["char_w"])
 		DrawText.line(self, font, (mn["at"] as Vector2) + Vector2(-mw * 0.5, float(px["manor_label"]) * 0.35), String(mn["label"]),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, int(px["manor_label"]), c_faint)
 	for poly: PackedVector2Array in ink["trails"]:
 		for d: PackedVector2Array in WarSheetInk.dashed(poly, float(px["dash"]), float(px["gap"])):
-			draw_polyline(d, c_ink, float(px["trail"]), true)
+			__dash(d, c_ink, float(px["trail"]))
 	for tre: Dictionary in ink.get("trade", []):   # a trade road weighs more, by tier; a trail stays dashed
 		if String(tre.get("kind", "road")) == "trail":   # a pale band under the trail's own dashes
 			var band := c_ink
@@ -112,7 +116,7 @@ func _draw() -> void:
 		var across := (fd["dir"] as Vector2).orthogonal()
 		var bs := float(px["bridge"])
 		for d: PackedVector2Array in WarSheetInk.dashed(PackedVector2Array([at - across * bs, at + across * bs]), bs * 0.35, bs * 0.3):
-			draw_polyline(d, c_ink, maxf(bs * 0.2, 1.0), true)
+			__dash(d, c_ink, maxf(bs * 0.2, 1.0))
 	for t: Dictionary in ink["towns"]:
 		var r := float(px["town"]) * (1.0 + float(px["town_tier_growth"]) * float(int(t["tier"])))
 		var knock: Color = pal.get("parchment", pal.get("paper", Color.WHITE))
@@ -178,7 +182,7 @@ func _draw() -> void:
 			for i in 65:
 				ring.append((p.get("ring_at", p["at"]) as Vector2) + Vector2.from_angle(TAU * float(i) / 64.0) * hr)
 			for d: PackedVector2Array in WarSheetInk.dashed(ring, float(px["dash"]) * 0.3, float(px["gap"])):
-				draw_polyline(d, ring_c, float(px.get("mark_reach", px["seam"])), true)
+				__dash(d, ring_c, float(px.get("mark_reach", px["seam"])))
 		WarMarkGlyph.draw(self, String(p["glyph"]), p["at"], float(px["mark"]), glyph_c)
 	_draw_hollows(c_ink)
 	_draw_graticule(c_ink)
@@ -334,14 +338,14 @@ func _draw_intel() -> void:
 		for l: PackedVector2Array in h["lines"]:
 			if String(h["ink"]) == "rock":
 				for d: PackedVector2Array in WarSheetInk.dashed(l, w * 4.0, w * 3.0):
-					draw_polyline(d, hz_c, w, true)
+					__dash(d, hz_c, w)
 			else:
 				draw_polyline(l, hz_c, w, true)
 		for p: Vector2 in h["dots"]:
 			draw_circle(p, w * 1.6, hz_c)
 		for e: PackedVector2Array in h["edges"]:
 			for d: PackedVector2Array in WarSheetInk.dashed(e, float(px["supply_dash"]), float(px["supply_gap"])):
-				draw_polyline(d, pal["intel_ink"], w, true)
+				__dash(d, pal["intel_ink"], w)
 		var size := int(px.get("hazard_label", px["intel_label"]))
 		var at := (h["at"] as Vector2) - Vector2(font.get_string_size(String(h["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5, 0)
 		_haloed_text(at, String(h["text"]), size, pal["intel_ink"], w)
@@ -351,7 +355,7 @@ func _draw_intel() -> void:
 		_haloed_text(at, String(st["text"]), size, c, float(px.get("hazard", 3.0)))
 	for cr: Dictionary in ink["couriers"]:
 		for d: PackedVector2Array in WarSheetInk.dashed(cr["poly"], float(px["supply_dash"]) / 1.5, float(px["supply_gap"])):
-			draw_polyline(d, c, float(px["supply"]) * 0.7, true)
+			__dash(d, c, float(px["supply"]) * 0.7)
 		var at: Vector2 = cr["at"]
 		var s := float(px["courier"])
 		draw_circle(at, s * 0.5, c)
@@ -378,7 +382,7 @@ func _draw_intel() -> void:
 		for i in 49:
 			ring.append(at + Vector2.from_angle(TAU * float(i) / 48.0) * float(sp["radius"]))
 		for d: PackedVector2Array in WarSheetInk.dashed(ring, float(px["supply_dash"]), float(px["supply_gap"])):
-			draw_polyline(d, pal["rubric"], float(px["supply"]), true)
+			__dash(d, pal["rubric"], float(px["supply"]))
 		_haloed_text(at + Vector2(float(sp["radius"]) + 4.0, 0), String(sp["text"]),
 			int(px["intel_label"]), pal["rubric"], float(px.get("hazard", 3.0)))
 
@@ -444,6 +448,32 @@ func _draw_hollows(c_ink: Color) -> void:
 			c_ink, maxf(s * 0.12, 1.0), true)
 		DrawText.line(self, font, at + Vector2(hw + s * float(px["label_gap_ratio"]), drop), "%d m" % int(p["metres"]),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, int(float(px["label"]) * float(px["peak_label_ratio"])), c_ink)
+
+
+## One dash, or nothing when it lies off the canvas: an outline runs round the
+## whole realm, and nearly all of its dashes fall outside the sheet. A straight
+## dash goes by draw_line: the same antialiased stroke as draw_polyline's to
+## within 1/255, which the engine batches, where every polyline is a mesh of its
+## own to make and to free (~10 us each, thousands a sheet).
+func __dash(dash: PackedVector2Array, color: Color, width: float) -> void:
+	var lo := dash[0]
+	var hi := dash[0]
+	for p in dash:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	if not on_canvas(get_viewport_rect().size, lo, hi, width):
+		return
+	if dash.size() == 2:
+		draw_line(dash[0], dash[1], color, width, true)
+	else:
+		draw_polyline(dash, color, width, true)
+
+
+## Whether the box `lo`..`hi`, grown by `reach` px and the antialiasing's
+## feather, touches a canvas of `canvas` px.
+static func on_canvas(canvas: Vector2, lo: Vector2, hi: Vector2, reach: float) -> bool:
+	var pad := reach + 2.0
+	return hi.x >= -pad and hi.y >= -pad and lo.x <= canvas.x + pad and lo.y <= canvas.y + pad
 
 
 static func _closed(loop: PackedVector2Array) -> PackedVector2Array:

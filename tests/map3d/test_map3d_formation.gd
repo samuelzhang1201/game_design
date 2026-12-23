@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A unit's piece as a loose crowd, a figure per battle_group_size fit men
+## A unit's piece as a loose crowd, at most map3d_piece_figures
 ## (Map3DFormation.crowd), and the WAR ROOM's tin pieces in their tiers'
 ## slots (data/army/army_formations.csv).
 
@@ -13,10 +13,18 @@ func before_all() -> void:
 	repo = SuiteData.repo()
 
 
+func test_a_unit_outside_a_battle_is_one_piece() -> void:
+	for pair: Array in [[0, 0], [1, 1], [1000, 1]]:
+		assert_eq(Map3DFormation.figures_of(repo, int(pair[0])), int(pair[1]))
+
+
 func test_a_figure_shows_a_hundred_men_and_a_remainder_its_own() -> void:
 	assert_eq(int(repo.bal("battle_group_size")), 100)
+	var was: Variant = repo.balance["map3d_piece_figures"]
+	repo.balance["map3d_piece_figures"] = 100.0
 	for pair: Array in [[0, 0], [1, 1], [100, 1], [101, 2], [900, 9], [1000, 10]]:
 		assert_eq(Map3DFormation.figures_of(repo, int(pair[0])), int(pair[1]))
+	repo.balance["map3d_piece_figures"] = was
 
 
 func test_no_figure_of_a_crowd_stands_in_another_s_room() -> void:

@@ -34,6 +34,7 @@ func test_the_home_sheets_relief_is_unchanged() -> void:
 	var heights := WarRoomTable.clamp_sea(tapered)
 	var y := WarRoomTable.table_y(repo, rect, table_w, 1.0)
 	var shore := WarRoomTable.shore_share(repo, raw, nx, nz, table_w, depth)
+	assert_eq(shore, _plain_shore(raw, nx, nz, table_w, depth), "the shore")
 	var land := WarRoomTable.clamp_sea(raw)
 	_assert_same_mesh(WarRoomTable.build_mesh(land, nx, nz, table_w, depth, y, raw, shore, heights),
 		_plain_mesh(land, nx, nz, table_w, depth, y, raw, shore, heights), "the full mesh")
@@ -53,6 +54,7 @@ func test_small_grids_are_unchanged() -> void:
 			raw.append(sin(float(k) * 1.7) * 300.0 - 40.0)
 		assert_eq(WarRoomTable.taper_collar(raw, nx, nz, rect, cell), _plain_taper(raw, nx, nz, rect, cell), "taper %s" % size)
 		var shore := WarRoomTable.shore_share(repo, raw, nx, nz, 1.3, 0.9)
+		assert_eq(shore, _plain_shore(raw, nx, nz, 1.3, 0.9), "shore %s" % size)
 		var land := WarRoomTable.clamp_sea(raw)
 		_assert_same_mesh(WarRoomTable.build_mesh(land, nx, nz, 1.3, 0.9, 0.002, raw, shore, land),
 			_plain_mesh(land, nx, nz, 1.3, 0.9, 0.002, raw, shore, land), "mesh %s" % size)
@@ -130,6 +132,32 @@ func _plain_taper(raw: PackedFloat32Array, nx: int, nz: int, rect: Rect2, cell: 
 			if out[k] > 0.0:
 				out[k] *= 1.0 - smoothstep(0.0, 1.0, t)
 	return out
+
+
+## WarRoomTable.shore_share, every vertex compared with every neighbour of its pass.
+func _plain_shore(raw: PackedFloat32Array, nx: int, nz: int, table_w: float, depth: float) -> PackedFloat32Array:
+	var reach := maxf(repo.bal("war_sea_hatch_reach_m"), 0.001)
+	var dx := table_w / float(nx - 1)
+	var dz := depth / float(nz - 1)
+	var d := PackedFloat32Array()
+	for m in raw:
+		d.append(0.0 if m >= 0.0 else reach)
+	var steps := [[Vector2i(-1, 0), dx], [Vector2i(0, -1), dz], [Vector2i(-1, -1), sqrt(dx * dx + dz * dz)],
+		[Vector2i(1, -1), sqrt(dx * dx + dz * dz)]]
+	for back: int in [1, -1]:   # down the grid, then back up it with the steps turned round
+		for n in nx * nz:
+			var k := n if back == 1 else nx * nz - 1 - n
+			@warning_ignore("integer_division")
+			var at := Vector2i(k % nx, k / nx)
+			var best := d[k]
+			for s: Array in steps:
+				var from := at + (s[0] as Vector2i) * back
+				if from.x >= 0 and from.x < nx and from.y >= 0 and from.y < nz:
+					best = minf(best, d[from.y * nx + from.x] + float(s[1]))
+			d[k] = best
+	for k in d.size():
+		d[k] = minf(d[k] / reach, 1.0)
+	return d
 
 
 ## WarRoomTable.build_mesh, appended vertex by vertex.
