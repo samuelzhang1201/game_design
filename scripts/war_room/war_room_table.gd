@@ -44,6 +44,18 @@ static func raw_metres_of_relief(repo: DataRepository, value_0_255: float) -> fl
 	return (units - repo.bal("elevation_sea_level")) * repo.bal("elevation_m_per_unit")
 
 
+## The pack's relief bitmap, uncompressed; null when it has none. On the main
+## thread: a texture gives its image through the rendering server.
+static func relief_of(repo: DataRepository) -> Image:
+	if repo.relief_path.is_empty() or not ResourceLoader.exists(repo.relief_path):
+		return null
+	var tex := load(repo.relief_path) as Texture2D
+	var img := tex.get_image() if tex != null else null
+	if img != null and img.is_compressed():
+		img.decompress()
+	return img
+
+
 ## Real metres per vertex over the sheet, row-major (z outer); the sea is 0.
 static func heights(repo: DataRepository, relief: Image, sheet_rect: Rect2, nx: int, nz: int) -> PackedFloat32Array:
 	return _sample(repo, relief, sheet_rect, nx, nz, false)

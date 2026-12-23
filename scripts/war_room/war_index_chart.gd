@@ -7,30 +7,48 @@ extends RefCounted
 ## sheet (after the war marker is tossed onto it). Pure: an Image and a pick
 ## (the letters and numbers are Label3Ds, WarRoomWall). The chart and the wall map
 ## are painted when the room first opens, from the pack and its balance alone: they
-## show no border and nothing of a campaign, so no conquest makes them stale.
+## show no border and nothing of a campaign, so no conquest makes them stale. A
+## worker thread may paint them (WarPictures): what lies in the kernel's caches
+## (`ruling_of`) and the relief bitmap (WarRoomTable.relief_of) are handed in.
 
 
-static func image(repo: DataRepository, px: int) -> Image:
+## The chart's lines, pack px: the graticule's columns and rows, and the cells
+## that have a sheet.
+class Ruling extends RefCounted:
+	var columns := PackedFloat32Array()
+	var rows := PackedFloat32Array()
+	var cells: Array[Rect2] = []
+
+
+static func ruling_of(repo: DataRepository) -> Ruling:
+	var out := Ruling.new()
+	var deg := repo.bal("war_sheet_deg")
+	var g := MapCoords.grid_size(repo, deg)
+	for col in g.x + 1:
+		out.columns.append(MapCoords.cell_rect(repo, Vector2i(col, 0), deg).position.x)
+	for row in g.y + 1:
+		out.rows.append(MapCoords.cell_rect(repo, Vector2i(0, row), deg).position.y)
+	for s: Dictionary in WarSheets.series(repo):
+		out.cells.append(s["cell"])
+	return out
+
+
+static func image(repo: DataRepository, relief: Image, ruling: Ruling, px: int) -> Image:
 	var w := float(repo.map_info.get("width", "1"))
 	var h := float(repo.map_info.get("height", "1"))
 	var ih := int(round(float(px) * h / w))
 	var pal: Dictionary = repo.war_palette
 	var paper: Color = pal.get("parchment", pal["paper"])
-	var img := _parchment(repo, px, ih, paper, pal.get("parchment_age", pal["paper_age"]))
+	var img := _parchment(repo, relief, px, ih, paper, pal.get("parchment_age", pal["paper_age"]))
 	var k := float(px) / w
-	var deg := repo.bal("war_sheet_deg")
-	var g := MapCoords.grid_size(repo, deg)
 	var faint: Color = pal["ink_faint"]
-	for col in g.x + 1:
-		var x := clampi(int(MapCoords.cell_rect(repo, Vector2i(col, 0), deg).position.x * k), 0, px - 1)
-		_blend_rect(img, Rect2i(x, 0, 1, ih), faint)
-	for row in g.y + 1:
-		var y := clampi(int(MapCoords.cell_rect(repo, Vector2i(0, row), deg).position.y * k), 0, ih - 1)
-		_blend_rect(img, Rect2i(0, y, px, 1), faint)
+	for at in ruling.columns:
+		_blend_rect(img, Rect2i(clampi(int(at * k), 0, px - 1), 0, 1, ih), faint)
+	for at in ruling.rows:
+		_blend_rect(img, Rect2i(0, clampi(int(at * k), 0, ih - 1), px, 1), faint)
 	var rubric: Color = pal["rubric"]
 	rubric.a = repo.bal("war_chart_frame_alpha")   # the cells stay second to the coast
-	for s: Dictionary in WarSheets.series(repo):
-		var r: Rect2 = s["cell"]
+	for r in ruling.cells:
 		var a := Vector2i(r.position * k).clamp(Vector2i.ZERO, Vector2i(px - 1, ih - 1))
 		var b := (Vector2i(r.end * k) - Vector2i(1, 1)).clamp(Vector2i.ZERO, Vector2i(px - 1, ih - 1))
 		_blend_rect(img, Rect2i(a.x, a.y, b.x - a.x + 1, 1), rubric)
@@ -44,7 +62,7 @@ static func image(repo: DataRepository, px: int) -> Image:
 ## The WALL MAP: the same continent
 ## on parchment with no cells, `px` across, filling a sheet of `aspect` (w / h)
 ## — a pack of another shape is centred on the parchment, never stretched.
-static func wall_image(repo: DataRepository, px: int, aspect: float) -> Image:
+static func wall_image(repo: DataRepository, relief: Image, px: int, aspect: float) -> Image:
 	var w := float(repo.map_info.get("width", "1"))
 	var h := float(repo.map_info.get("height", "1"))
 	var pal: Dictionary = repo.war_palette
@@ -56,12 +74,12 @@ static func wall_image(repo: DataRepository, px: int, aspect: float) -> Image:
 	if mh > ch:   # a taller pack: fit its height
 		mh = ch
 		mw = int(round(float(ch) * w / h))
-	var map := _parchment(repo, mw, mh, paper, age)
+	var map := _parchment(repo, relief, mw, mh, paper, age)
 	if mw != px or mh != ch:
 		@warning_ignore("integer_division")
 		var at := Vector2i((px - mw) / 2, (ch - mh) / 2)
 		var covered := mh if mw == px else 0   # rows the map hides from edge to edge
-		var sheet := _parchment(repo, px, ch, paper, age, at.y, at.y + covered)
+		var sheet := _parchment(repo, relief, px, ch, paper, age, at.y, at.y + covered)
 		sheet.blit_rect(map, Rect2i(Vector2i.ZERO, map.get_size()), at)
 		map = sheet
 	_burn_rim(map, pal["ink"], int(repo.bal("war_wall_map_rim_px")), repo.bal("war_wall_map_rim_alpha"))
@@ -90,7 +108,7 @@ static func _burn_rim(img: Image, ink: Color, reach: int, alpha: float) -> void:
 ## Most pixels are open land or open sea off the rim, one colour a blotch step: those
 ## are looked up, and only the rim and the shore are mixed pixel by pixel.
 ## Rows `skip_from` to `skip_to` (excluded) stay blank, for a caller that covers them.
-static func _parchment(repo: DataRepository, px: int, ih: int, paper: Color, age: Color,
+static func _parchment(repo: DataRepository, relief: Image, px: int, ih: int, paper: Color, age: Color,
 		skip_from := 0, skip_to := 0) -> Image:
 	var pal: Dictionary = repo.war_palette
 	var sea_ink: Color = pal["sea_ink"]
@@ -105,7 +123,7 @@ static func _parchment(repo: DataRepository, px: int, ih: int, paper: Color, age
 	# the land mask at the bitmap's own size, shrunk to the chart smoothly
 	# (an even, antialiased coast), then blurred at two reaches for the
 	# shore's two water lines; no bitmap is a sea with no wash
-	var mask := _land_mask(repo)
+	var mask := _land_mask(repo, relief)
 	var wash := repo.bal("war_chart_sea_wash") if mask != null else 0.0
 	if mask == null:
 		mask = Image.create(px, ih, false, Image.FORMAT_L8)
@@ -168,8 +186,8 @@ static func _rim_shares(n: int) -> PackedFloat64Array:
 ## The chart's picture with a parchment margin of `margin_px` round the map's
 ## own image, the letters and numbers printed on it: the map's pixels sit at
 ## (margin_px, margin_px), the sheet picks (`sheet_at_uv`) stay in the map's UV.
-static func image_with_margin(repo: DataRepository, px: int, margin_px: int) -> Image:
-	var map := image(repo, px)
+static func image_with_margin(repo: DataRepository, relief: Image, ruling: Ruling, px: int, margin_px: int) -> Image:
+	var map := image(repo, relief, ruling, px)
 	if margin_px <= 0:
 		return map
 	map.clear_mipmaps()
@@ -191,15 +209,10 @@ static func image_with_margin(repo: DataRepository, px: int, margin_px: int) -> 
 
 ## The pack's land at its relief bitmap's own size: 255 above the waterline, 0
 ## at it and below; null without the bitmap.
-static func _land_mask(repo: DataRepository) -> Image:
-	if repo.relief_path.is_empty() or not ResourceLoader.exists(repo.relief_path):
+static func _land_mask(repo: DataRepository, relief: Image) -> Image:
+	if relief == null:
 		return null
-	var tex := load(repo.relief_path) as Texture2D
-	var img := tex.get_image() if tex != null else null
-	if img == null:
-		return null
-	if img.is_compressed():
-		img.decompress()
+	var img := relief.duplicate() as Image
 	img.clear_mipmaps()   # get_data() must be the one level the loops index
 	img.convert(Image.FORMAT_L8)
 	# the step between the last byte at the waterline and the first above it, brought
