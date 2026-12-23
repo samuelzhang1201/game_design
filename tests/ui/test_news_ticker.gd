@@ -57,7 +57,7 @@ func test_published_news_joins_the_crawl_and_moves_leftward() -> void:
 	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(1)
-	session.publish_news("Wolves were heard close to the north villages.")
+	session.publish_news(Msg.model("Wolves were heard close to the north villages."))
 	await wait_process_frames(1)
 	var ticker := r.news_ticker()
 	assert_has(ticker.items(), "Wolves were heard close to the north villages.")
@@ -77,10 +77,10 @@ func test_published_news_joins_the_crawl_and_moves_leftward() -> void:
 	# What a day's END brings is dated the day that ended, not the day begun;
 	# GameRoot dates it so as it tells it.
 	session.news_day = session.kernel.state.absolute_day() + 2   # any day other than today's
-	session.publish_news("The column reached the ford.")
+	session.publish_news(Msg.model("The column reached the ford."))
 	session.news_day = -1
 	assert_eq(String(ticker.history()[0]["date"]), Words.text(null, null, Calendar.date_of_day(session.kernel.state.absolute_day() + 2)))
-	session.publish_news("A rider was seen on the road.")
+	session.publish_news(Msg.model("A rider was seen on the road."))
 	assert_eq(String(ticker.history()[0]["date"]), Words.text(null, null, Calendar.date(session.kernel.state.tick, session.kernel.state.day)),
 		"anything else is dated the day now running")
 	ticker.show_history(true)
@@ -109,7 +109,7 @@ func test_works_are_announced_at_their_milestones() -> void:
 	assert_true(session.fixture(func(st: GameState) -> Variant: return ManorBuildings.start_work(session.kernel.data, st, cell, "chapel", "test")))
 	session.fixture(func(st: GameState) -> void: (st.manor_works[str(cell)] as Array)[0]["days"] = 10)
 	var got: Array = []
-	var handler := func(text: String) -> void: got.append(text)
+	var handler := func(m: Dictionary) -> void: got.append(Words.text(session.kernel.data, session.kernel.state, m))
 	session.news_published.connect(handler)
 	session.kernel.data.balance["time_day_seconds"] = 0.001
 	session.clock.set_speed(1)
@@ -155,7 +155,7 @@ func test_a_newly_idle_building_is_announced() -> void:
 	session.fixture(func(s: GameState) -> void: s.day = Calendar.DAYS_PER_TICK)
 	var tick := session.kernel.state.tick
 	var got: Array = []
-	var handler := func(text: String) -> void: got.append(text)
+	var handler := func(m: Dictionary) -> void: got.append(Words.text(session.kernel.data, session.kernel.state, m))
 	session.news_published.connect(handler)
 	session.kernel.data.balance["time_day_seconds"] = 0.001
 	session.clock.set_speed(1)
@@ -172,3 +172,33 @@ func test_a_newly_idle_building_is_announced() -> void:
 	session.kernel.state.cache.drop(&"realm_economy")
 	var joined := "\n".join(got)
 	assert_string_contains(joined, "The smithy at %s stands idle: no iron." % MapManors.label_of(session.kernel.data, cell))
+
+
+## The bar keeps a headline's message: the crawl, where it is, and the open log follow a
+## change of language, each headline's date with it.
+func test_headlines_follow_a_change_of_language() -> void:
+	session.run(&"start_campaign", [42])
+	var r := _root()
+	await wait_process_frames(2)
+	r._switch_to(GameShell.State.COURT)
+	r.current_screen.enter_court(null)
+	await wait_process_frames(1)
+	TranslationServer.set_locale("en")
+	var ticker := r.news_ticker()
+	session.publish_news(Msg.make("ui.shell.drafts_kept"))
+	session.publish_news(Msg.model("As the model wrote it."))
+	ticker.show_history(true)
+	ticker.crawl_label().position.x = 40.0
+	TranslationServer.set_locale("zh")
+	await wait_process_frames(2)
+	var chinese := Words.say(session.kernel.data, session.kernel.state, "ui.shell.drafts_kept")
+	var today := Words.text(session.kernel.data, session.kernel.state, Calendar.date(session.kernel.state.tick, session.kernel.state.day))
+	var log_lines: Array = ticker.history_panel().find_child("Entries", true, false).get_children().map(func(l: Label) -> String: return l.text)
+	var crawl := ticker.crawl_label().text
+	var at := ticker.crawl_label().position.x
+	TranslationServer.set_locale("en")
+	assert_ne(chinese, Words.say(session.kernel.data, session.kernel.state, "ui.shell.drafts_kept"))
+	assert_string_contains(crawl, chinese)
+	assert_string_contains(crawl, "As the model wrote it.")
+	assert_eq(at, 40.0, "the line does not jump")
+	assert_has(log_lines, "%s — %s" % [today, chinese])

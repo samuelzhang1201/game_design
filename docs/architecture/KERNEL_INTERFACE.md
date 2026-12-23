@@ -205,7 +205,8 @@ and a face-off's notice runs it on at the resume speed.
 
 ### 3.3 Notifications between views
 
-`news_published(text)` (through `session.publish_news`), `menu_requested`,
+`news_published(said)` (through `session.publish_news`, which takes a message, never a
+worded line, and lets `Msg.ok()` pass unsaid), `menu_requested`,
 `realm_card_requested` and `battle_view_requested(regiment)` are signals on the session.
 They are UI to UI and carry no kernel state.
 
