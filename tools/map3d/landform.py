@@ -68,15 +68,15 @@ def valley(height, wet, pts, bed, widths_v, rules, wobble=None):
     # smoothed, the more the further from the water, whose banks stay exact.
     inside = np.isfinite(floor)
     for r, near_m, full_m in ((2, 40.0, 160.0), (8, 160.0, 700.0)):
-        share = np.maximum(_mean(_mean(inside.astype(np.float64), r), r), 1e-6)
-        soft = _mean(_mean(np.where(inside, floor, 0.0), r), r) / share
+        share = np.maximum(mean_round(mean_round(inside.astype(np.float64), r), r), 1e-6)
+        soft = mean_round(mean_round(np.where(inside, floor, 0.0), r), r) / share
         t = np.clip((far - near_m) / (full_m - near_m), 0.0, 1.0)
         t = t * t * (3.0 - 2.0 * t)
         floor = np.where(inside, np.where(inside, floor, 0.0) * (1.0 - t) + soft * t, np.inf)
     _lay_valley(part, wet[y0:y1, x0:x1], far, floor, shape)
 
 
-def _mean(a, r):
+def mean_round(a, r):
     """The mean over a (2r+1)-square round each cell, the edge repeated."""
     for axis in (0, 1):
         p = np.pad(a, [(r + 1, r) if n == axis else (0, 0) for n in range(2)], mode="edge")

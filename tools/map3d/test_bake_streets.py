@@ -1,0 +1,126 @@
+"""Settlements laid out by their streets, on a toy ground.
+
+  python3 -m pytest tools/map3d/test_bake_streets.py
+"""
+import math
+
+import numpy as np
+import pytest
+
+import bake_streets
+import bake_world
+import taken_ground
+from taken_ground import BUILDING, RIVER, ROAD
+
+N, K, MID = 200, 2.5, 100.0
+RULES, TYPES = bake_world.load_rules(), bake_world.house_types()
+
+
+def burg(code="toy", group="town", people=9000, port=0, features="walls"):
+    return {"burg_code": code, "population": people, "group": group, "is_port": port, "x": MID / K, "y": MID / K, "features": features}
+
+
+def plan(b, height=None, land=None, roads=(), rivers=()):
+    ground = taken_ground.TakenGround()
+    for line in roads:
+        ground.add_line(ROAD, line, 9.0)
+    for line, width in rivers:
+        ground.add_line(RIVER, line, width / 2)
+    land = np.ones((N, N), np.float32) if land is None else land
+    height = np.full((N, N), 50.0, np.float32) if height is None else height
+    return bake_streets.place(b, RULES, TYPES, land, height, K, N, N, ground), ground
+
+
+def role(p, *roles):
+    return [r for r in p.rows if TYPES[r["type"]]["role"] in roles]
+
+
+CROSSROADS = ([(-1500.0, 0.0), (1500.0, 30.0)],)
+
+
+def test_a_town_fills_its_streets():
+    p, _ = plan(burg(), roads=CROSSROADS)
+    assert p.rows[0]["type"].startswith("church") and p.market
+    assert len(role(p, "house")) >= 0.9 * p.target
+    assert {s.rank for s in p.streets} >= {0, 2}
+
+
+def test_every_town_house_fronts_a_street_or_the_market():
+    p, _ = plan(burg(), roads=CROSSROADS)
+    for r in role(p, "house"):
+        (ax, az), _side = taken_ground.axes(r["yaw_deg"])
+        half = taken_ground.drawn_half(r, TYPES)[0]
+        fx, fz = r["x_m"] + ax * half, r["z_m"] + az * half
+        near = min(math.hypot(x - fx, z - fz) - s.half for s in p.streets for x, z, _y, _g in s.walk(3.0))
+        mx, mz, hd, hw, _face = p.market
+        assert near < 6.0 or math.hypot(fx - mx, fz - mz) < math.hypot(hd, hw) + 8.0, r
+
+
+@pytest.mark.parametrize("group,people", [("village", 900), ("town", 9000), ("capital", 30000)])
+def test_nothing_stands_on_anything_else(group, people):
+    p, _ = plan(burg(group=group, people=people), roads=CROSSROADS, rivers=[([(-900.0, 260.0), (900.0, 200.0)], 40.0)])
+    ways = taken_ground.TakenGround()
+    ways.add_line(ROAD, CROSSROADS[0], 9.0)
+    ways.add_line(RIVER, [(-900.0, 260.0), (900.0, 200.0)], 20.0)
+    for r in p.rows:
+        half = taken_ground.drawn_half(r, TYPES)
+        assert ways.clear(r["x_m"], r["z_m"], half, r["yaw_deg"], {ROAD: 0.0, RIVER: 0.0, BUILDING: 0.0}), r
+        ways.add_rect(BUILDING, r["x_m"], r["z_m"], (half[0] - 0.05, half[1] - 0.05), r["yaw_deg"])
+
+
+def test_the_same_settlement_twice_and_two_that_differ():
+    a, b, c = (plan(burg(code), roads=CROSSROADS)[0] for code in ("one", "one", "two"))
+    assert a.rows == b.rows and a.rows != c.rows
+
+
+def test_a_village_is_one_street_with_yards():
+    p, _ = plan(burg(group="village", people=1200, features=""))
+    assert p.rows[0]["type"] == "chapel" and not p.wall
+    assert all(s.rank == 0 for s in p.streets)
+    assert role(p, "barn")
+
+
+def test_a_capital_has_its_palace_apart_and_a_church_on_the_market():
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
+    height = 50.0 + 25.0 * np.exp(-((xx - 112) ** 2 + (yy - 100) ** 2) / 90.0)
+    p, _ = plan(burg(group="capital", people=30000), height=height, roads=CROSSROADS)
+    marks = role(p, "landmark")
+    assert p.rows[0] is marks[0] and marks[0]["type"].startswith("palace") and marks[1]["type"].startswith("church")
+    assert [r["rank"] for r in p.rows] == list(range(len(p.rows)))
+
+
+def test_streets_and_houses_keep_to_gentle_ground():
+    xx = np.mgrid[0:N, 0:N][1].astype(np.float32)
+    height = 50.0 + 0.25 * bake_streets.VERTEX_M * np.maximum(xx - MID - 6, 0.0)   # a hillside of 1 in 4 to the east
+    p, _ = plan(burg(), height=height)
+    for s in p.streets:
+        for (x0, z0), (x1, z1) in zip(s.points, s.points[1:]):
+            climb = abs(p.height_at(x1, z1) - p.height_at(x0, z0)) / math.dist((x0, z0), (x1, z1))
+            assert climb <= RULES["street_lane_grade_max"] + 1e-6 or s.rank < 0
+
+
+def test_a_town_whose_point_is_in_the_river_stands_beside_it():
+    p, _ = plan(burg(), rivers=[([(-1500.0, 0.0), (1500.0, 0.0)], 90.0)])
+    assert len(role(p, "house")) > 0.5 * p.target
+
+
+def test_the_shelf_is_gentle_and_leaves_the_shore():
+    xx = np.mgrid[0:N, 0:N][1].astype(np.float32)
+    height = 5.0 + 0.4 * bake_streets.VERTEX_M * np.maximum(xx - 80.0, 0.0)
+    land = (xx >= 80.0).astype(np.float32)
+    height[land == 0] = -10.0
+    was = height.copy()
+    cut = bake_streets.ease_ground(burg(), RULES, land, height, K, 200.0)
+    assert cut > 10.0
+    assert np.array_equal(height[land == 0], was[land == 0]) and np.array_equal(height[:, 80], was[:, 80])
+    inner = height[96:105, 96:105]
+    assert np.abs(np.diff(inner, axis=1)).max() / bake_streets.VERTEX_M < 0.2
+    assert height[0, 0] == was[0, 0] and height[-1, -1] == was[-1, -1]
+
+
+def test_the_rows_of_streets_csv():
+    p, _ = plan(burg(), roads=CROSSROADS)
+    rows = bake_streets.street_rows(p)
+    market = [r for r in rows if r["rank"] == 3]
+    assert len(market) == 1 and market[0]["points"].count("|") == 3
+    assert len(rows) == len(p.streets) + 1

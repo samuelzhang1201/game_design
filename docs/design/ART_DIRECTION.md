@@ -36,6 +36,15 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **Places are systems, not decorations.** A town grows round its centre with
   lanes and open space, fields belong to a settlement, a wall closes, a
   harbour belongs to its town.
+- **The street comes first.** A town is its streets and its market, and the houses
+  stand along them, gable to the street and wall to wall in the middle, looser
+  toward the edge, with yards behind; the wall is drawn round what is there and the
+  road goes on past the gate with a few houses. A village is one street with yards,
+  barns and sheds. The church stands on the market, a palace on high ground at the
+  edge. Streets run along a slope before they climb it.
+- **The land is worn, not dug.** Plains and valleys lie gentle and mountains stay
+  mountains. A valley's sides steepen until they meet the hill: no wall at its rim,
+  no bowl at a spring, no gully that runs straight.
 - **The land is of one age.** Open fields are parted by grass balks and
   headlands; hedges stand only where they stood then — round closes, the
   great fields' outside, meadows and lanes — never as a net over every field.

@@ -67,33 +67,6 @@ func test_no_house_stands_in_the_sea() -> void:
 	assert_eq(wet, 0, "every one of %d houses is on land; first wet: %s" % [_rows.size(), worst])
 
 
-## A settlement is laid out round
-## its LANDMARK's own spot (rank 0), which moves off water or a slope, and
-## its cluster is the group's house radius grown by the landmark's square.
-func test_every_house_is_inside_its_own_cluster() -> void:
-	if _skip():
-		return
-	var landmark_of: Dictionary = {}
-	for r: Dictionary in _rows:
-		if int(r["rank"]) == 0:
-			landmark_of[String(r["burg_code"])] = r
-	for r: Dictionary in _rows:
-		var code := String(r["burg_code"])
-		assert_true(session.kernel.data.burgs.has(code), code + " is a burg of this pack")
-		if not session.kernel.data.burgs.has(code) or not landmark_of.has(code) or _laid(r):
-			continue
-		var b: Dictionary = session.kernel.data.burgs[code]
-		var lm: Dictionary = landmark_of[code]
-		var centre := Vector2(float(lm["x_m"]), float(lm["z_m"]))
-		var at := Vector2(float(r["x_m"]), float(r["z_m"]))
-		# the bake's own cluster radius: the group's fixed house count at that
-		# group's density plus the landmark's square — the runtime and the
-		# bake read the ONE formula, which is what this re-derivation holds
-		var r_cluster := Map3DHouses.cluster_radius_m(b, session.kernel.data, String(lm["type"]))
-		assert_lte(at.distance_to(centre), r_cluster + 0.5,
-			code + " rank " + String(r["rank"]) + " is inside its cluster round the landmark")
-
-
 func test_rank_is_dense_and_starts_at_a_landmark() -> void:
 	if _skip():
 		return

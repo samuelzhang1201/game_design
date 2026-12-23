@@ -438,39 +438,6 @@ by the same margin.
   standing still (6.87 ms vs. 6.49 ms). Old (editor-resident) and new
   (editor-closed) numbers are both kept above for comparison; nothing was
   retuned to close the gap either way.
-- **The generated house meshes are narrower than the CSV claims they are.**
-  The first house generator's `join_and_normalise()` scaled a mesh uniformly by
-  `min(footprint_m / span, height_m / tall)`, so a tall, narrow type is
-  bounded by its height ratio and comes out narrower than its footprint —
-  measured `townhouse_c` at 8.50 m against a claimed 11.00 m footprint, and
-  `church_tower` at 16.39 m against a claimed 22.00 m. `bake_houses.py`'s own
-  overlap test uses the CSV's `footprint_m`, not the mesh's real size, so
-  houses are spaced as if they were up to a quarter wider than they actually
-  render. Not fixed this round; whoever resumes the density work should
-  either measure the real mesh bounds after generation (`houses.json`
-  already carries `footprint_m` and `height_m`, but they are the CSV's
-  claimed values, not measured ones) or stop scaling non-uniformly-bounded
-  types down in the first place.
-  **RESOLVED 2026-09-21 (density v5), by the first of those two routes.**
-  The meshes (then Hunyuan3D retopos; hand-modelled since 2026-09-24) are scaled uniformly to `footprint_m` on
-  their long horizontal axis, and `data/screens/map3d/map3d_houses.csv` carries `width_m`
-  and `depth_m` — the mesh's own measured spans, written back by
-  `tools/map3d/scale_houses.py` exactly as `height_m` is.
-  `bake_houses.half_extents()` packs against those, so a house reserves its
-  real rectangle rather than a square of its long side. That square was the
-  larger half of this finding: it gave a 14 × 10 m cottage a 14 × 14 m plot,
-  i.e. ~37% of every settlement's ground spent on air, which read as a loose
-  scatter no `house_m2_each_*` could tighten.
-- **`house_frontage_share` leaked well past its target during this branch's
-  work** (measured 60–72% against a 0.45 target: the uncapped top-up ran
-  `_frontage_pass(enforce_quota=False)` before `_infill_pass(enforce_quota=False)`,
-  so infill's own shortfall — routine, since frontage places first and
-  already holds the near-lane ground — went back to frontage's untried
-  candidates instead of infill's). **This is fixed as of commit `3af24da`**
-  (the pass order was swapped, infill's uncapped pass now runs first), with
-  a regression test in `tools/map3d/test_bake_houses.py`; recorded here only
-  because the work ledger's own entry still called it "OPEN, not yet
-  dispatched" at the time it was written.
 - Compare Compatibility vs Forward+ on the target PC (without trees
   Compatibility measured 5.0 vs 8.4 ms at 1440p).
 
@@ -483,14 +450,25 @@ by the same margin.
   settlement adds its own; `bake_trees.py` reads it back from `rivers.json`
   and `houses.csv`. Distances are exact, never read off the 20 m vertices. A
   new thing the bake stands on the ground asks this map too.
-- **Main streets.** The houses give way to a drawn road, and the road runs
-  through the town: a landmark stands beside it and faces it, wherever the
-  ground there is level enough to take it
-  (`house_landmark_street_weight`); the road's frontage is
-  built up before the settlement's own lanes (`house_road_clear_m`,
-  `house_street_jitter_deg`), and a walled town has a gate astride it. Where
-  no spot in reach is clear of everything a settlement still shows its
-  landmark, and the road gives way before the river does.
+- **A settlement is laid out by its streets** (`bake_streets.py`, numbers
+  `street_*`). First the ground under it is eased into a shelf
+  (`ease_ground`). Then, in this order: the drawn roads that pass are its main
+  streets, and where none does one street runs along the slope; the market lies
+  beside them with the church on its far side; a capital's palace takes high
+  ground near the edge; side streets and back lanes make the blocks; the houses
+  stand along them from the middle outward, wall to wall in a town, with yards
+  and sheds in a village; the wall is drawn round them (`bake_houses.fortify`);
+  a few houses line the roads outside the gates. No street climbs steeper than
+  `street_grade_max`: it bends along the slope, or ends. How many houses a place
+  has follows its kind and its people. The streets are written to
+  `bake/streets.csv` (rank 0 main, 1 side, 2 lane, 3 the market's corners).
+- **The land** (`landform.py`). The low ground keeps only a share of its height
+  (`relief_low_*`), so the plains are gentle and the peaks as high as their
+  cells. Each river lays a valley whose sides steepen until they meet the hill
+  (`valley_*`): there is no reach at which a bank ends, so no wall and no bowl
+  at a source. Running water then carves the hills down to those rivers
+  (`erosion_*`), its ways drawn afresh each round so that no gully keeps to the
+  grid. All of it is look only: the kernel's heights stay the cells'.
 - **Woods** are `bake_trees.py` (run by `build_pack.sh` after `bake_world.py`;
   ~15 s; it reads `bake/height_war.r16` when the raw `height.r32` is
   older or absent, so it re-runs on any checkout): tree CLUMPS on a seeded
