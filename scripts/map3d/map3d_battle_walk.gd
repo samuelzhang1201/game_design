@@ -44,17 +44,13 @@ static func lanes(starts: Array[Map3DPiece.Stand], targets: PackedVector2Array, 
 ## A figure on its walk from where it stood to a new saved point, at
 ## share `t` 0..1: it turns IN PLACE into its way, walks there facing it, and
 ## turns in place to its saved facing. Each turn takes
-## `turn_share` of the walk, by its angle; one already on its point, or on a
-## duel's step (`keep_facing`: it faces its foe in and out, Map3DDuelDriver), only turns.
+## `turn_share` of the walk, by its angle; one already on its point only turns.
 ## A turn in place is named (the stand's `turn`), so the figure STEPS it
-## (Map3DUnitTurn.step_figure: the model turns in place); a duel's step names none.
-static func eased(from_xz: Vector2, from_yaw: float, to_xz: Vector2, to_yaw: float, t: float, stand_deg := 0.0,
-		keep_facing := false) -> Map3DPiece.Stand:
+## (Map3DUnitTurn.step_figure: the model turns in place).
+static func eased(from_xz: Vector2, from_yaw: float, to_xz: Vector2, to_yaw: float, t: float, stand_deg := 0.0) -> Map3DPiece.Stand:
 	if t >= 1.0:
 		return Map3DPiece.Stand.new(to_xz, to_yaw)
 	t = maxf(t, 0.0)
-	if keep_facing:
-		return Map3DPiece.Stand.new(from_xz.lerp(to_xz, t), lerp_angle(from_yaw, to_yaw, t))
 	if from_xz.is_equal_approx(to_xz):
 		return Map3DPiece.Stand.new(to_xz, lerp_angle(from_yaw, to_yaw, t), [from_yaw, to_yaw, t])
 	var way := Map3DUnits.facing_yaw(to_xz - from_xz, stand_deg)

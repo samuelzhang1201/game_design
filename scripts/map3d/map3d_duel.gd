@@ -1,6 +1,6 @@
 class_name Map3DDuel
 extends RefCounted
-## Front-rank infantry duels. Pure: which figures pair, and each pair's hashed
+## Two figures of a battle's front ranks fighting. Pure: which blows reach, and each pair's hashed
 ## turns (Map3DMarchLag.unit), so a replay looks the same. View-only: the kernel
 ## never sees it.
 
@@ -103,13 +103,30 @@ static func strikes_at(s: Map3DDuellist, d: Map3DDuellist, close_h: float, press
 	return reach if not reach.is_empty() else all
 
 
+## The blows `s` throws at `d` as the two stand and face now: its STRIKE clips whose blow ends
+## inside `d`'s rest box; none when nothing it strikes with reaches him. An unmeasured blow (or
+## figure) counts as reaching.
+static func strikes_from(s: Map3DDuellist, d: Map3DDuellist) -> Array:
+	var reach := reach_of(s.art)
+	var ks := scale_of(s)
+	var kd := scale_of(d)
+	var box: Vector2 = built(d).extent * kd
+	var ahead := Vector2(-sin(s.yaw), -cos(s.yaw))
+	var ahead_d := Vector2(-sin(d.yaw), -cos(d.yaw))
+	return (Map3DClipChain.of_column(s.art, "duel").get("STRIKE", []) as Array).filter(func(clip: String) -> bool:
+		if not reach.has(clip) or ks <= 0.0 or kd <= 0.0:
+			return true
+		var r: Vector2 = reach[clip] * ks
+		var off := s.xz + Vector2(-ahead.y, ahead.x) * r.x + ahead * r.y - d.xz
+		return absf(off.dot(ahead_d.orthogonal())) <= box.x and absf(off.dot(ahead_d)) <= box.y)
+
+
 ## Where a pair stands: the least of its turns' `spacing`, every blow each
 ## figure throws at the other (`strikes_at`), so between blows it stands as
 ## close as its shortest blow (a longer blow's turn opens out to its reach).
 static func pair_spacing(a: Map3DDuellist, b: Map3DDuellist, close_h: float, press_h := 0.0, skin_m := 0.0) -> float:
-	# Asked for every pair of the mixed fight every frame, and the same every frame: kept by
-	# everything it reads (each figure's duel and reach cells, drawn height, model height and
-	# rest box; the three tunings). Working it out afresh was most of that fight's cost.
+	# Kept by everything it reads: each figure's duel and reach cells, drawn height, model height
+	# and rest box, and the three tunings.
 	var key := [_shape(a), _shape(b), close_h, press_h, skin_m]
 	if not _spacings.has(key):
 		if _spacings.size() >= 8192:
@@ -156,12 +173,6 @@ static func pair_axis(base: Vector2, a: Map3DDuellist, b: Map3DDuellist) -> Vect
 	return base.normalized().rotated((bearing(a.art) + bearing(b.art)) / 2.0)
 
 
-## The heading a figure faces to strike a foe lying `to_foe` from it: turned
-## off it by its arm's `bearing`, so its blows' forward reach points at the foe.
-static func strike_heading(to_foe: Vector2, art: Dictionary) -> Vector2:
-	return to_foe.rotated(-bearing(art))
-
-
 ## Whether an arm duels: its `duel` names HIT or STRIKE clips, and every STRIKE,
 ## BLOCK and HIT clip it names is installed on `anim` with its `contact` share
 ## (DEATH is the fall's, not the duel's). An arm with no STRIKE (the archers) only
@@ -194,16 +205,6 @@ static func reply_count(figs: Array[Map3DDuellist]) -> int:
 	return n
 
 
-## Two that only take blows never pair: such pairs leave `wanted`, their figures `taken`.
-static func drop_strikeless(wanted: Dictionary, taken: Dictionary) -> void:
-	for key: String in wanted.keys():
-		var pair: Array[Map3DDuellist] = wanted[key]
-		if not strikes(pair[0].art) and not strikes(pair[1].art):
-			wanted.erase(key)
-			taken.erase(pair[0].key)
-			taken.erase(pair[1].key)
-
-
 ## Turn `turn`'s striker `s`, struck `d` and reply `kind` for pair `figs`: one
 ## that only takes blows (the archers) is struck every turn; one with no BLOCK takes a HIT.
 static func cast(figs: Array[Map3DDuellist], turn: Dictionary) -> Dictionary:
@@ -215,38 +216,6 @@ static func cast(figs: Array[Map3DDuellist], turn: Dictionary) -> Dictionary:
 		d = was
 	var kind := String(turn["reply"]) if Map3DClipChain.of_column(d.art, "duel").has(turn["reply"]) else "HIT"
 	return {"s": s, "d": d, "kind": kind}
-
-
-## The front figures of the two sides paired along the front (`across`), never
-## crossing: each side sorted along it, the shorter laid against the longer at
-## the offset closest along the front (ties: the smallest), a pair farther apart
-## than `reach_m` dropped. Each pair `a`'s figure first.
-static func pairs(a: Array[Map3DDuellist], b: Array[Map3DDuellist], across: Vector2, reach_m: float) -> Array[Array]:
-	var along := func(rows: Array) -> Array:
-		var sorted := rows.duplicate()
-		sorted.sort_custom(func(p: Map3DDuellist, q: Map3DDuellist) -> bool: return p.xz.dot(across) < q.xz.dot(across))
-		return sorted
-	var sa: Array = along.call(a)
-	var sb: Array = along.call(b)
-	var short_a := sa.size() <= sb.size()
-	var s: Array = sa if short_a else sb
-	var l: Array = sb if short_a else sa
-	var best := 0
-	var best_sum := INF
-	for o in l.size() - s.size() + 1:
-		var sum := 0.0
-		for i in s.size():
-			sum += absf(s[i].xz.dot(across) - l[i + o].xz.dot(across))
-		if sum < best_sum:
-			best_sum = sum
-			best = o
-	var out: Array[Array] = []
-	for i in s.size():
-		var pa: Map3DDuellist = s[i] if short_a else l[i + best]
-		var pb: Map3DDuellist = l[i + best] if short_a else s[i]
-		if pa.xz.distance_to(pb.xz) <= reach_m:
-			out.append(Map3DDuellist.pair(pa, pb))
-	return out
 
 
 ## Turn `n` of pair `pair_key`: who strikes ("a" is the battle's attacking side),

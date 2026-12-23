@@ -75,21 +75,21 @@ func test_frozen_capture_checks_actual_nodes_and_unchanged_state() -> void:
 	ctx.game.state_fn = func() -> GameState: return state
 	var piece := Map3DBattleGroups.build(repo, Units.row(repo, code, state), Map3DBattleGroups.sample(ctx, ctx.game, code))
 	add_child_autofree(piece.build.node)
-	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, 1.6, false)
+	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, false)
 	var measured := {code: Map3DBattleGroups.evidence(piece)}
-	assert_eq(shot.battle_capture_check(ctx, measured, "same", "same").get("error", ""), "")
-	assert_ne(shot.battle_capture_check(ctx, measured, "before", "after").get("error", ""), "")
-	assert_ne(shot.battle_capture_check(ctx, {}, "same", "same").get("error", ""), "")
+	assert_eq(shot.battle_capture_check(ctx, measured, "same", "same", {code: piece}).get("error", ""), "")
+	assert_ne(shot.battle_capture_check(ctx, measured, "before", "after", {code: piece}).get("error", ""), "")
+	assert_ne(shot.battle_capture_check(ctx, {}, "same", "same", {code: piece}).get("error", ""), "")
 	measured[code][0]["xz_world"][0] += 1.0
-	assert_ne(shot.battle_capture_check(ctx, measured, "same", "same").get("error", ""), "")
+	assert_ne(shot.battle_capture_check(ctx, measured, "same", "same", {code: piece}).get("error", ""), "")
 	measured = {code: Map3DBattleGroups.evidence(piece)}
 	measured[code][0]["yaw_rad"] += 0.1
-	assert_ne(shot.battle_capture_check(ctx, measured, "same", "same").get("error", ""), "")
+	assert_ne(shot.battle_capture_check(ctx, measured, "same", "same", {code: piece}).get("error", ""), "")
 	measured = {code: Map3DBattleGroups.evidence(piece)}
 	state.regiments[code]["x_m"] = 230
-	assert_ne(shot.battle_capture_check(ctx, measured, "same", "same").get("error", ""), "", "the figures stand where the unit no longer is")
+	assert_ne(shot.battle_capture_check(ctx, measured, "same", "same", {code: piece}).get("error", ""), "", "the figures stand where the unit no longer is")
 	state.battles = []
-	assert_ne(shot.battle_capture_check(ctx, {}, "same", "same").get("error", ""), "")
+	assert_ne(shot.battle_capture_check(ctx, {}, "same", "same", {code: piece}).get("error", ""), "")
 
 func test_a_save_with_no_battle_figure_is_rejected_before_world_startup() -> void:
 	var shot := load("res://tools/snapshot_screen.gd").new() as Node
