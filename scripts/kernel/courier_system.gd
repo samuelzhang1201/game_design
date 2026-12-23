@@ -211,6 +211,7 @@ static func dispatch_king_report(repo: DataRepository, state: GameState, battle_
 	var c := {"id": state.next_courier_id, "kind": KING_REPORT,
 		"x_m": from_m.x, "y_m": from_m.y, "path": path_between(repo, from, to),
 		"target": "", "orders": [{"action_code": "KING_REPORT", "battle_id": battle_id,
+			"place": BattleSystem.place_label(repo, state, {"town": String(place.get("town", "")), "place_x_m": from_m.x, "place_y_m": from_m.y}),
 			"report": battle_event.get("report", {}).duplicate(true)}],
 		"issued": state.absolute_day(), "aim_x_m": KingSystem.position(state).x,
 		"aim_y_m": KingSystem.position(state).y, "days": 0, "day_m": 0, "slow_spell": -1,
@@ -878,7 +879,15 @@ static func event_of(type: String, c: Dictionary, weather: String = "") -> Dicti
 		e["decree_id"] = int(order.get("decree_id", 0))
 	if String(order.get("action_code", "")) == HouseSummons.ACTION:
 		e["house"] = String(order.get("house", ""))
+	if not Msg.is_blank(report_place(c)):
+		e["battle_place"] = report_place(c)
 	return e
+
+
+## Where the battle was whose report `c` carries, in words; "" for any other courier, and for one
+## that set out before his order named it.
+static func report_place(c: Dictionary) -> Variant:
+	return first_order(c).get("place", "") if _is_king_report(c) else ""
 
 
 ## The newest courier riding for a regiment with a MARCH or a HALT among his
@@ -937,6 +946,8 @@ static func headline(repo: DataRepository, e: Dictionary) -> Variant:
 			"fuse":
 				return Msg.make("news.courier.summons_fuse", {"house": String(e["house"])})
 		return ""
+	if e.has("battle_place"):
+		return __report_headline(repo, e)
 	var regiment: Variant = recipient(String(e.get("regiment", "")))
 	match String(e.get("type", "")):
 		"set_out":
@@ -976,6 +987,22 @@ static func headline(repo: DataRepository, e: Dictionary) -> Variant:
 			if not Msg.is_blank(e.get("place", "")):
 				return Msg.make("news.courier.spy_slow", {"place": e["place"], "weather_lower": wx})
 			return Msg.make("news.courier.slow", {"regiment": regiment, "weather_lower": wx})
+	return ""
+
+
+## The line for a battle report's courier: it names the battle's place.
+static func __report_headline(repo: DataRepository, e: Dictionary) -> Variant:
+	var words := {"place": e["battle_place"]}
+	match String(e["type"]):
+		"set_out":
+			return Msg.make("news.courier.report_rides", words)
+		"delivered":
+			return Msg.make("news.courier.report_delivered", words)
+		"fuse":
+			return Msg.make("news.courier.report_fuse", words)
+		"slow":
+			words["weather_lower"] = Weather.label_of(repo, String(e["weather"]))
+			return Msg.make("news.courier.report_slow", words)
 	return ""
 
 

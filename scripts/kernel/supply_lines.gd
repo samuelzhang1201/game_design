@@ -781,12 +781,15 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 	return events
 
 
-## Low and empty regiments, and supply towns running short — each said once
-## until it recovers (the `supply_warn` mark on the regiment, `warned` on the
-## line). TickEngine runs it after the host has eaten the day.
+## Low and empty regiments, and supply towns running short, each said when its
+## state gets worse and not again until it has recovered (the `supply_warn` mark on
+## the regiment, `warned` on the line): it holds `supply_recovered_days` more than
+## the days it was warned at. One that lives from hand to mouth, a day's bread one day
+## and none the next, is told of once. TickEngine runs it after the host has eaten the day.
 static func warn_day(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	var low := int(repo.bal("army_supply_low_days"))
+	var margin := int(repo.bal("supply_recovered_days"))
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for c in codes:
@@ -800,10 +803,12 @@ static func warn_day(repo: DataRepository, state: GameState) -> Array:
 			continue   # it eats nothing: never low, never empty
 		var days := ArmyStores.days_in_hand(int(entry["supplies"]), use)
 		var now := "empty" if int(entry["supplies"]) <= 0 else ("low" if days < low else "")
-		if now != String(entry.get("supply_warn", "")):
+		var warned := String(entry.get("supply_warn", ""))
+		if now == "" and days >= low + margin:
+			entry["supply_warn"] = ""
+		elif now != "" and now != warned and warned != "empty":
 			entry["supply_warn"] = now
-			if now != "":
-				out.append({"type": now, "regiment": code, "town": String(line(state, code).get("town", ""))})
+			out.append({"type": now, "regiment": code, "town": String(line(state, code).get("town", ""))})
 	var warn_days := int(repo.bal("supply_warn_town_days"))
 	var draw: Dictionary = {}
 	var keys: Array = state.supply_lines.keys()
@@ -826,7 +831,10 @@ static func warn_day(repo: DataRepository, state: GameState) -> Array:
 			var short := holds < warn_days
 			if short and String(ln.get("warned", "")) != "town_low":
 				out.append({"type": "town_low", "regiment": code, "town": t, "days": holds})
-			ln["warned"] = "town_low" if short else ""
+			if short:
+				ln["warned"] = "town_low"
+			elif holds >= warn_days + margin:
+				ln["warned"] = ""
 	return out
 
 

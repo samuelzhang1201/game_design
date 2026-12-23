@@ -88,7 +88,7 @@ func test_report_panel_only_renders_delivered_rows() -> void:
 	var panel: Control = load(path).instantiate()
 	add_child_autofree(panel)
 	panel.show_view({"detailed_reports":[]})
-	assert_string_contains(panel.get_node("%Summary").text, "delivered")
+	assert_string_contains(panel.get_node("%Summary").text, "No report of a battle has reached you")
 	panel.show_view({"detailed_reports":[{"battle_id":7,"place":"The ford", "duration_days":3,
 		"personnel":{"own":{"participants":600,"fit":430,"wounded":70,"dead":40,"captured":60,"released":0},"enemy":{"dead":{"lo":20,"hi":40}}},
 		"participants":[],"reinforcements":[],"formations":{"att":{"current":"wedge"}},"orders":[],"events":[],"prisoners":[],"equipment":[],"supplies":[],"family_changes":[{"reason":"Rescued the heir"}],"outcome":{"result":"victory"}}]})

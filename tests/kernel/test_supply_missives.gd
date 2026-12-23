@@ -31,6 +31,18 @@ func test_one_dispatch_gathers_the_days_events() -> void:
 	assert_eq(String(m["column"]), "truth", "the crown's own supply: ground truth (2026-10-10)")
 	assert_eq((m["facts"] as Array).size(), 2)
 
+## Regiments that run out on one day at one town make one line that names them all.
+func test_regiments_that_run_out_together_share_a_line() -> void:
+	var codes: Array = s.regiments.keys().slice(0, 3)
+	var labels: Array = codes.map(func(c: String) -> String: return String(Units.row(repo, c, s)["label"]))
+	var facts: Array = MissiveWriter.supply_dispatch(repo, s, codes.map(func(c: String) -> Dictionary: return {"type": "empty", "regiment": c, "town": ""}))["facts"]
+	assert_eq(facts.size(), 1)
+	assert_string_starts_with(Words.text(repo, s, facts[0]["text"]), "%s, %s and %s have eaten" % labels)
+	facts = MissiveWriter.conduct_dispatch(repo, s, codes.map(func(c: String) -> Dictionary: return {"type": "deserting", "regiment": c, "lost": 2}))["facts"]
+	assert_eq(facts.size(), 1)
+	for label: String in labels:
+		assert_string_contains(Words.text(repo, s, facts[0]["text"]), label)
+
 func test_every_event_kind_reads_as_a_sentence() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(repo, s)[0]

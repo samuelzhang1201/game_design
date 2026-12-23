@@ -192,7 +192,7 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 	if __emptied(repo, state, b, events, left):
 		return {"ended": true}
 	if not b.has("pending_round"):
-		__settle_breaks(repo, state, b)
+		__settle_breaks(repo, state, b, events)
 		__settle_orders(repo, state, b)
 		var pairs := BattleEngagement.pairs(repo, state, b)
 		if pairs.is_empty():
@@ -213,8 +213,13 @@ static func __emptied(repo: DataRepository, state: GameState, b: Dictionary, eve
 
 
 ## The units that break now (`routed`: by a fight of the day), and the side they lose the battle for.
-static func __settle_breaks(repo: DataRepository, state: GameState, b: Dictionary, routed: Array[String] = []) -> void:
-	BattleBreak.settle(repo, state, b, routed)
+## Those with men left to flee are the day's `break` event.
+static func __settle_breaks(repo: DataRepository, state: GameState, b: Dictionary, events: Array, routed: Array[String] = []) -> void:
+	var fled := BattleBreak.settle(repo, state, b, routed).filter(func(code: String) -> bool:
+		return ArmySystem.fit_count(repo, state, code) > 0)
+	if not fled.is_empty():
+		events.append({"kind": "break", "battle_id": int(b["id"]), "codes": fled, "att": (b["att"] as Array).duplicate(),
+			"def": (b["def"] as Array).duplicate(), "town": String(b["town"]), "place_x_m": int(b["place_x_m"]), "place_y_m": int(b["place_y_m"])})
 	if b.has("routed_side"):
 		return
 	var side := BattleBreak.loser(repo, state, b)
@@ -332,7 +337,8 @@ static func __finish_round(repo: DataRepository, state: GameState, b: Dictionary
 	b["last_resolved_day"] = state.absolute_day()
 	b.erase("pending_round")
 	b.erase("quiet_since")
-	__settle_breaks(repo, state, b, __routed(repo, pending))
+	var broke: Array = []
+	__settle_breaks(repo, state, b, broke, __routed(repo, pending))
 	left.append_array(BattleRetreat.exits(repo, state, b, __own_odds(pending)))
 	events.append({"kind": "round", "battle_id": int(b["id"]), "round": n, "att_power": pending["att_power"],
 		"def_power": pending["def_power"], "odds": pending["odds"], "roll": pending["roll"], "eff": pending["eff"],
@@ -340,6 +346,7 @@ static func __finish_round(repo: DataRepository, state: GameState, b: Dictionary
 		"unit_actions": pending.get("unit_actions", {}), "pairs": pending.get("pairs", []),
 		"results": results, "att": pending["att"], "def": pending["def"],
 		"town": String(b["town"]), "place_x_m": int(b["place_x_m"]), "place_y_m": int(b["place_y_m"]), "left": left.duplicate(true)})
+	events.append_array(broke)
 	if __emptied(repo, state, b, events, left):
 		return {"ended": true}
 	if BattleBreak.draw_due(repo, state, b):
