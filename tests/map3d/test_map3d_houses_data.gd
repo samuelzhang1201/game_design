@@ -24,7 +24,7 @@ func test_the_table_loads_and_every_row_is_well_formed() -> void:
 		var r: Dictionary = rows[type]
 		assert_true(ROLES.has(String(r["role"])) or LAID_ROLES.has(String(r["role"])),
 			type + " has a known role")
-		assert_gt(float(r["weight"]), 0.0, type + " has a positive weight")
+		assert_gte(float(r["weight"]), 0.0, type + " has a weight; at 0 the bake never picks it by itself")
 		assert_gt(float(r["footprint_m"]), 0.0, type + " has a footprint")
 		assert_gt(float(r["height_m"]), 0.0, type + " has a height")
 		assert_true(GROUPS.has(String(r["min_group"])), type + " names a settlement group")
