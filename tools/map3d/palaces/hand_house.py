@@ -4,8 +4,8 @@
     it plainer, from a level on;
   * the pieces they are made of (`block`, `timber`, `round_x`, `hoop`, `light`): timber goes on the
     mason's surface "door" unless another is named;
-  * laying a surface on a rectangle of a town kit atlas (`lay`, `MERCHANTS`), and colouring it
-    (`dyed`);
+  * laying a surface on a rectangle of a town kit atlas (`lay`, `MERCHANTS`), a strip that bends
+    along one (`band`), and colouring it (`dyed`);
   * writing the house (`write`): its levels as surfaces named the way
     tools/map3d/house_lods_import.gd folds them (hh_roof2_<type>: the roof of level 2), and its
     entry in assets/3D/buildings/houses.json.
@@ -39,6 +39,7 @@ MERCHANTS = {
     "beam": ((1441, 1468, 2048, 1568), 36.0, None),        # dark oak, its grain along the rectangle
     "plank": ((1441, 1366, 2048, 1468), 36.0, None),       # lighter oak, its grain along the rectangle
     "iron": ((1444, 1014, 1541, 1148), 36.0, None),        # one flat dark colour: iron
+    "gold": ((1441, 1264, 2048, 1366), 36.0, None),        # fresh golden oak, its grain along the rectangle
 }
 
 level = 0                    # the level of detail being built: 0 is the nearest
@@ -234,11 +235,49 @@ def lay(o, tile, rect, px_m, repeat=None, grain=False):
         "t": tangents.reshape(-1, 4).tolist()}
 
 
-def write(name, source, built, out=None, origin=None):
+def band(low, high, normal_low, normal_high, rect, px_m, colour_low, colour_high, start=(0.0, 0.0)):
+    """A strip that bends, laid along a rectangle of an atlas as one piece: a ship's plank, a cloth
+    of a sail. `low` and `high` are its two edges, the same number of points in each, with a normal
+    and a colour (r, g, b) for every point; its length runs along the rectangle, from `start` (in
+    pixels), and it is laid smaller if it must be to fit. The normals say which side is out."""
+    low, high = np.asarray(low, float), np.asarray(high, float)
+    n0, n1 = np.asarray(normal_low, float), np.asarray(normal_high, float)
+    c0, c1 = np.asarray(colour_low, float), np.asarray(colour_high, float)
+    middle = (low + high) / 2
+    along = np.concatenate(([0.0], np.cumsum(np.linalg.norm(np.diff(middle, axis=0), axis=1))))
+    across = np.linalg.norm(high - low, axis=1)
+    room = np.array((rect[2] - rect[0] - 2 * EDGE_PX - start[0], rect[3] - rect[1] - 2 * EDGE_PX - start[1]))
+    px = min(px_m, room[0] / max(along[-1], 1e-6), room[1] / max(across.max(), 1e-6))
+    base = np.array(rect[:2]) + EDGE_PX + np.array(start)
+    uv0 = np.column_stack((along * px, across * px)) + base
+    uv1 = np.column_stack((along * px, across * 0.0)) + base
+    p, n, uv, c = [], [], [], []
+    for i in range(len(low) - 1):
+        quad = [(low, n0, uv0, c0, i), (low, n0, uv0, c0, i + 1), (high, n1, uv1, c1, i + 1), (high, n1, uv1, c1, i)]
+        for corners in ((0, 1, 2), (0, 2, 3)):
+            tri = [quad[k] for k in corners]
+            at = np.array([q[0][q[4]] for q in tri])
+            face = np.cross(at[1] - at[0], at[2] - at[0])
+            if np.linalg.norm(face) < 1e-6:
+                continue
+            if np.dot(face, sum(q[1][q[4]] for q in tri)) < 0.0:
+                tri = tri[::-1]
+            p += [q[0][q[4]] for q in tri]
+            n += [q[1][q[4]] for q in tri]
+            uv += [q[2][q[4]] / ATLAS for q in tri]
+            c += [list(q[3][q[4]]) + [1.0] for q in tri]
+    count = len(p) // 3
+    p, n, uv = np.array(p), np.array(n), np.array(uv)
+    t = __tangents(p.reshape(count, 3, 3), n.reshape(count, 3, 3), uv.reshape(count, 3, 2))
+    return {"p": p.tolist(), "n": n.tolist(), "uv": uv.tolist(), "c": c, "t": t.reshape(-1, 4).tolist()}
+
+
+def write(name, source, built, out=None, origin=None, folder=None):
     """Write the house: `built` is, for each level, {kind: surface} with the kinds roof, wall and
-    window, and wheel for what turns about an axle. The plot's middle becomes the origin, or
+    window, wheel for what turns about an axle, and cloth for a ship's sails. The plot's middle becomes the origin, or
     `origin` where the house has a point of its own to stand by. Without `out` the file is the
-    game's, and the house's entry in houses.json is written with it."""
+    game's, and the house's entry in houses.json is written with it. `folder`: where the game keeps
+    its own folder, when it is not among the buildings (a ship: assets/3D/ships)."""
     points = np.array(sum((o["p"] for o in built[0].values()), []))
     low, high = points.min(0), points.max(0)
     shift = np.array([(low[0] + high[0]) / 2, 0.0, (low[2] + high[2]) / 2] if origin is None else origin, float)
@@ -247,7 +286,7 @@ def write(name, source, built, out=None, origin=None):
         tris.append({kind: len(o["p"]) // 3 for kind, o in kinds.items()})
         for kind, o in kinds.items():
             surfaces["%s%d" % (kind, at)] = dict(o, p=(np.array(o["p"]) - shift).tolist())
-    path = out or os.path.join(bp.OUT, name, name + ".glb")
+    path = out or os.path.join(folder or bp.OUT, name, name + ".glb")
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     bp.write_glb(path, name, surfaces)
     size = high - low
