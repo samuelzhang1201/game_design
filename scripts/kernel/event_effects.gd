@@ -216,10 +216,12 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 			"leave_court":
 				# leave_court:<who>:<reason> — a person goes from the court: the
 				# council seat they hold falls vacant and no place of the court
-				# finds them (LocationSystem.occupants). They stay a character.
+				# finds them (LocationSystem.occupants). A regiment they led is without
+				# a commander. They stay a character.
 				# A person already gone stays gone: no second result.
 				var gone := _resolve(p[1], state)
 				if gone != "" and not Character.LEFT_COURT in state.characters[gone].flags:
+					MilitaryCommanders.relieve(state, gone, why)
 					results.append({"kind": "leave_court", "character_id": gone, "seat": __vacate(state, gone), "reason": why})
 			"return_court":
 				# return_court:<who>:<reason> — the way back from `leave_court`: the
@@ -260,6 +262,10 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# and for one who is no member
 				if FactionSystem.leave(data, state, p[1], _resolve(p[2], state), why):
 					results.append({"kind": "faction_leave", "faction": p[1], "character_id": _resolve(p[2], state), "reason": why})
+			"faction_end":
+				# faction_end:<faction>:<reason> — nothing where it does not stand
+				if FactionSystem.end(data, state, p[1], why):
+					results.append({"kind": "faction_end", "faction": p[1], "reason": why})
 			"faction_commit":
 				# faction_commit:<faction>:<who|all>:<delta>:<reason> — how far
 				# its members will go for it. Nothing where it is not founded.
@@ -300,7 +306,7 @@ static func __answer_loan(data: DataRepository, state: GameState, loan: Dictiona
 ## mirrors the same part).
 const REASON_AT := {"metric": 3, "gold": 2, "law": 3, "world": 3, "attribute": 4, "opinion": 3,
 	"rel": 4, "leave_court": 2, "return_court": 2, "die": 2, "harvest_works": 1,
-	"faction_join": 4, "faction_commit": 4, "faction_leave": 3}
+	"faction_join": 4, "faction_commit": 4, "faction_leave": 3, "faction_end": 2}
 
 
 ## Op `n`'s own reason: its line of the table, the text as written when no table

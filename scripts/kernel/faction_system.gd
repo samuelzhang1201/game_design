@@ -93,6 +93,16 @@ static func leave(repo: DataRepository, state: GameState, faction: String, who: 
 	return true
 
 
+## The faction is over: nobody stands in it any longer, and no month moves it. False
+## where it does not stand.
+static func end(repo: DataRepository, state: GameState, faction: String, reason: Variant) -> bool:
+	if not stands(state, faction):
+		return false
+	state.factions[faction]["over_tick"] = state.tick
+	__log(state, state.factions[faction], "over", String(repo.factions[faction]["leader"]), 0, reason)
+	return true
+
+
 ## The ids of a faction's members, sorted.
 static func members_of(f: Dictionary) -> Array:
 	var ids: Array = (f["members"] as Dictionary).keys()
@@ -112,8 +122,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 		var f: Dictionary = state.factions[faction]
 		var leader := String(repo.factions[faction]["leader"])
 		if not __may_stand(state, leader):
-			f["over_tick"] = state.tick
-			__log(state, f, "over", leader, 0, Msg.make("faction.reason.leaderless"))
+			end(repo, state, faction, Msg.make("faction.reason.leaderless"))
 			continue
 		__move_members(repo, state, f, leader)
 		__draw_in(repo, state, f, leader)
@@ -323,26 +332,40 @@ static func __settle_stage(repo: DataRepository, state: GameState, faction: Stri
 
 
 ## The letter about a stage the king has not been told of, where it can be seen:
-## by anybody, or by a Spymaster.
+## by anybody, or by a Spymaster; a stage with a secret beat, once the king has heard it.
 static func __tell(repo: DataRepository, state: GameState, faction: String) -> void:
 	var f: Dictionary = state.factions[faction]
 	var row: Dictionary = repo.faction_stages[String(f["stage"])]
 	if String(f["told"]) == String(f["stage"]) \
-			or (String(row["visible_without_spymaster"]) != "yes" and not state.council.has("spymaster")):
+			or (String(row["visible_without_spymaster"]) != "yes" and not state.council.has("spymaster")) \
+			or __hidden(repo, state, faction, String(f["stage"])):
 		return
 	f["told"] = f["stage"]
 	MissiveLog.add(repo, state, MissiveWriter.faction_stage(repo, state, faction))
 
 
-## Whether the faction has a beat at `stage` that the king has yet to hear.
+## Whether the faction has a beat at `stage` that the king has yet to hear, one it
+## brings itself: a faction that keeps a secret waits for nobody to find it out.
 static func __waits(repo: DataRepository, state: GameState, faction: String, stage: String) -> bool:
+	return __unheard(repo, state, faction, stage, false)
+
+
+## Whether the faction keeps a secret at `stage` that nobody has found out.
+static func __hidden(repo: DataRepository, state: GameState, faction: String, stage: String) -> bool:
+	return __unheard(repo, state, faction, stage, true)
+
+
+static func __unheard(repo: DataRepository, state: GameState, faction: String, stage: String, secret: bool) -> bool:
 	return repo.faction_beats.any(func(beat: Dictionary) -> bool:
 		return String(beat["faction_id"]) == faction and String(beat["stage"]) == stage \
+			and (String(beat["secret"]) == "yes") == secret \
 			and not (state.factions[faction]["heard"] as Dictionary).has(stage))
 
 
 ## Each beat goes before the council once, when the faction first stands at its
-## stage or past it and no earlier than the story allows; one a month.
+## stage or past it and no earlier than the story allows; one a month. A secret one
+## is looked for every month the faction stands at that very stage, until its branch
+## opens a scene.
 static func __bring(repo: DataRepository, state: GameState, faction: String) -> void:
 	var f: Dictionary = state.factions[faction]
 	var stands_at := int(repo.faction_stages[String(f["stage"])]["stage"])
@@ -351,6 +374,10 @@ static func __bring(repo: DataRepository, state: GameState, faction: String) -> 
 		if String(beat["faction_id"]) != faction or (f["heard"] as Dictionary).has(stage) \
 				or state.tick < int(beat["from_tick"]) or stands_at < int(repo.faction_stages[stage]["stage"]):
 			continue
+		var secret := String(beat["secret"]) == "yes"
+		if secret and stage != String(f["stage"]):
+			continue
+		if EventEffects.apply("branch:" + String(beat["branch"]), state, repo).is_empty() and secret:
+			continue
 		f["heard"][stage] = state.tick
-		EventEffects.apply("branch:" + String(beat["branch"]), state, repo)
 		return

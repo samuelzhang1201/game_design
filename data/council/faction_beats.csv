@@ -1,3 +1,4 @@
-faction_id,stage,branch,from_tick,notes
-half_brother,petition,c0_br_petition,16,"C0-23, once the faction stands at the stage or past it and no earlier than the month from_tick; it goes no further before the king has heard it"
-half_brother,obstruction,c0_br_obstruction,18,C0-24
+faction_id,stage,branch,from_tick,secret,notes
+half_brother,petition,c0_br_petition,16,no,"C0-23, once the faction stands at the stage or past it and no earlier than the month from_tick; it goes no further before the king has heard it"
+half_brother,obstruction,c0_br_obstruction,18,no,C0-24
+half_brother,conspiracy,c0_br_conspiracy,25,yes,"C0-32. secret: looked for each month while the faction stands at the stage, until the branch opens a scene; the faction does not wait for it"
