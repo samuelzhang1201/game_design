@@ -44,6 +44,9 @@ msgstr "集结城镇已没有合法的扎营地。"
 msgid "army.assembly.regiment_destroyed"
 msgstr "军团已无一人，无人接收新兵。"
 
+msgid "army.attack.foe_unnamed"
+msgstr "敌军"
+
 msgid "army.card.morale_tip"
 msgstr "士气 — {morale}（满 100）；将士{band}"
 
@@ -3049,6 +3052,9 @@ msgstr "召回区域任务"
 
 msgid "courier.order.area_task"
 msgstr "区域任务：{kind_lower}"
+
+msgid "courier.order.attack"
+msgstr "进攻{foe}的命令"
 
 msgid "courier.order.battle_report"
 msgstr "战报"
@@ -11638,6 +11644,9 @@ msgstr "携带 {carry} 天中尚余 {days_as_days} · {where}{loss} · 到达 {a
 msgid "letter.marshal.where"
 msgstr "{town} · {times}× · {km} 公里"
 
+msgid "letter.order.attack"
+msgstr "进攻{foe}"
+
 msgid "letter.order.carry"
 msgstr "携带 {days_as_days}补给"
 
@@ -11724,6 +11733,9 @@ msgstr "应召出兵十分迟缓"
 
 msgid "letter.the_field"
 msgstr "战场"
+
+msgid "letter.title.attack_ended"
+msgstr "追击结束 — {regiment}"
 
 msgid "letter.title.audit"
 msgstr "查账 — {Flow}"
@@ -12196,6 +12208,18 @@ msgstr "{text}"
 msgid "news.army.arrived"
 msgstr "{regiment}抵达{place}。"
 
+msgid "news.army.attack_broken_off"
+msgstr "{regiment}无力再追击{foe}，停在{place}附近。"
+
+msgid "news.army.attack_destroyed"
+msgstr "{Foe}已不在战场上，{regiment}在{place}附近停止追击。"
+
+msgid "news.army.attack_foe_home"
+msgstr "{Foe}已退回自己的营地，{regiment}在{place}附近停止追击。"
+
+msgid "news.army.attack_lost"
+msgstr "{regiment}失去了{foe}的踪迹，停在{place}附近。"
+
 msgid "news.army.halt_short"
 msgstr "{regiment}在{place}附近遇{blocker}而止步。"
 
@@ -12446,6 +12470,27 @@ msgstr "傀儡"
 msgid "opinion.tie.type.rival"
 msgstr "对手"
 
+msgid "order.foe.attack.hint"
+msgstr "只要看得见它就一路追去，追上便交战。"
+
+msgid "order.foe.attack.label"
+msgstr "进攻{regiment}"
+
+msgid "order.foe.pursue.hint"
+msgstr "追击正在离开战场的敌军。没有敌军撤离时，部队坚守原地。"
+
+msgid "order.foe.pursue.label"
+msgstr "追击"
+
+msgid "order.foe.retreat.hint"
+msgstr "离开战线，从战场后撤。"
+
+msgid "order.foe.retreat.label"
+msgstr "撤退"
+
+msgid "order.foe.with_cost"
+msgstr "{order} · {gold}金"
+
 msgid "order.limit.law_plunder"
 msgstr "现行掠夺法令禁止该部队掠夺。"
 
@@ -12481,6 +12526,12 @@ msgstr "部队太小，在贵族上限之内容不下一名统领。"
 
 msgid "order.refused.army_total_not_positive"
 msgstr "人员总数必须大于零。"
+
+msgid "order.refused.attack_by_fleet"
+msgstr "{regiment}是舰队，不能进攻陆上部队"
+
+msgid "order.refused.attack_unseen"
+msgstr "此刻我军无人看得见这支敌军"
 
 msgid "order.refused.audit_no_books"
 msgstr "{Flow}没有账目可查"

@@ -274,7 +274,7 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 				# Received intent and receipts belong to the retained source alone.
 				for key: String in ["charge", "route_m", "waypoints_m", "hold_after", "stance_next", "stance_order_id",
 						"dest_x_m", "dest_y_m", "order_id", "last_order_id", "carry_order_id", "departure", "camp_state", "battle_retreat",
-						"withdrawal_reason", "withdrawal_dest", "gait", "gait_reason"]:
+						"withdrawal_reason", "withdrawal_dest", "gait", "gait_reason", "follow_foe"]:
 					entry.erase(key)
 				entry.order = ArmySystem.ORDER_STANDBY
 				var point := ArmyRoute.pack_to_metres(repo, Vector2(float(units[i].x), float(units[i].y)))
