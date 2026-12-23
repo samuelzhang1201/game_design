@@ -90,7 +90,7 @@ func test_the_same_message_reads_in_another_language() -> void:
 ## under one is named by its code, which the data's completeness test below
 ## checks, not by a literal.
 const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
-	"army.terrain.", "battle.outcome.", "battle.policy.", "battle.warrant_status.", "prisoner.status.", "card.king.travel.", "ui.settings.quality.",
+	"army.terrain.", "battle.outcome.", "battle.phase.", "battle.policy.", "battle.warrant_status.", "prisoner.status.", "card.king.travel.", "ui.settings.quality.",
 	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "ui.skill.", "ui.skill_short.",
 	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.", "hazard.label.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_", "battle.duel.fate.", "battle.duel.worst.", "battle.duel.odds."]
@@ -391,6 +391,8 @@ func test_every_code_word_is_in_the_table() -> void:
 		want.append("army.terrain." + String(row["tier"]))
 	for row: Dictionary in repo.battle_outcomes:
 		want.append("battle.outcome." + String(row["tier"]))
+	for phase: String in BattleOrders.PHASES:
+		want.append("battle.phase." + phase)
 	want.append("battle.policy.unspecified")   # a law's value a clause has no policy for (BattleRules)
 	for row: Dictionary in repo.parley_clauses.values():
 		for pair: String in String(row["policy_map"]).split("|"):
@@ -475,6 +477,21 @@ func test_law_phrases_and_values() -> void:
 	assert_eq(Words.value_word("sometimes"), "Sometimes", "a value with no word is capitalised")
 	assert_eq(Words.text(repo, state, Msg.make("law.reason.decreed", {"law_label": "tax_rate", "value_word_lower": "on",
 		"n": 3, "days": Msg.make("words.days", {"n": 1})})), "Tax rate decreed on: 3 couriers, the last in about 1 day")
+
+
+## An order, a task or a battle choice is named by its label, never by its
+## code; {…_lower} puts the label inside a sentence.
+func test_orders_tasks_and_battle_choices_are_named_by_their_labels() -> void:
+	var r := func(key: String, p: Dictionary) -> String: return Words.text(repo, state, Msg.make(key, p))
+	assert_eq(r.call("outcome.carry.warrant", {"kind": BattleOrders.word(repo, "attack")}), "with a battlefield warrant: all-out attack")
+	assert_eq(r.call("outcome.carry.task", {"task": BattleOrders.word(repo, "flank")}), "with a unit task: flank attack")
+	assert_eq(r.call("outcome.carry.area_task", {"kind": ArmyTasks.kind_label(repo, {"kind": "raid"})}), "with an area task: raid")
+	assert_eq(r.call("battle.report_line", {"title": "The Nobles Ask to Charge",
+		"choice": BattleEvents.choice_label(repo, "ev_32", "charge"), "reason": "They ride."}),
+		"The Nobles Ask to Charge — Approve the noble charge. They ride.")
+	assert_eq(r.call("battle.reason.casualties", {"phase": "shock"}),
+		"Incoming casualties in a mounted charge under current actions, events and agreements")
+	assert_eq(BattleOrders.word(repo, "no_such_order"), "no_such_order")
 
 
 ## Figures in tenths, plurals and lists.

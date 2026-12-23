@@ -47,10 +47,13 @@ extends RefCounted
 ##   *_lower, *_upper — the name without the suffix, in lower / upper case;
 ##   *_from, *_to — shown as the name without the suffix, for a message that
 ##     names two of a kind (kingdom_from, kingdom_to; focus_from);
+##   phase — how a unit is fighting (BattleOrders.PHASES), its word;
 ##   anything else — shown as it is (numbers, codes, raw ids such as code,
 ##     building_id, focus_id, market_id).
 ## A placeholder written with a capital first letter ({Flow}) gets the same
-## name with its first letter in upper case, for a sentence that opens with it.
+## name with its first letter in upper case, for a sentence that opens with it;
+## one written with _lower ({kind_lower}) gets it in lower case, for a label
+## that stands inside a sentence.
 ## A message with a param `n` reads its key's plural form for n: the key must
 ## have one (msgid_plural in the table), or English shows the key.
 
@@ -230,8 +233,8 @@ static func refuses(m: Variant) -> bool:
 	return not Msg.is_ok(m)
 
 
-## The placeholder values for `params`: every param by its own name and by
-## its name with a capital first letter.
+## The placeholder values for `params`: every param by its own name, by its
+## name with a capital first letter, and by its name with _lower.
 static func args(data: DataRepository, state: GameState, params: Dictionary) -> Dictionary:
 	var out := {}
 	for k: Variant in params:
@@ -239,6 +242,7 @@ static func args(data: DataRepository, state: GameState, params: Dictionary) -> 
 		var shown := __shown(data, state, name, params[k])
 		out[name] = shown
 		out[name.left(1).to_upper() + name.substr(1)] = shown.left(1).to_upper() + shown.substr(1)
+		out[name + "_lower"] = shown.to_lower()
 	return out
 
 
@@ -247,7 +251,7 @@ static func args(data: DataRepository, state: GameState, params: Dictionary) -> 
 ## takes another name (test_words checks the UI's own lines).
 const RESERVED: Array[String] = ["regiment", "character", "manor", "building", "prereq", "land", "focus", "flow",
 	"kingdom", "market", "town", "province", "law", "arm", "law_label", "value_word", "channel", "law_phrase",
-	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "column", "story_title", "story_scene", "good", "fate"]
+	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "column", "story_title", "story_scene", "good", "fate", "phase"]
 
 
 static func __shown(data: DataRepository, state: GameState, name: String, value: Variant) -> String:
@@ -327,6 +331,8 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 			return data_line(data, good, "label").to_lower() if not good.is_empty() else id
 		"fate":
 			return String(TranslationServer.translate("battle.duel.fate." + id))
+		"phase":
+			return String(TranslationServer.translate("battle.phase." + id))
 		"story_title":
 			return story_title(data, id)
 		"story_scene":

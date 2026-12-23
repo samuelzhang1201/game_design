@@ -171,7 +171,7 @@ msgid "army.personnel.awaiting_noble"
 msgstr "Awaiting a qualified existing noble identity after reorganization"
 
 msgid "army.personnel.battle_round"
-msgstr "{outcome} at {place}, battle day {day}; attacker {attacker_lower}, defender {defender_lower}"
+msgstr "{outcome} at {place}, battle day {day}; the attacker in {attacker_lower}, the defender in {defender_lower}"
 
 msgid "army.personnel.desertion"
 msgstr "Desertion into civilian life: {regiment}"
@@ -238,7 +238,7 @@ msgid "army.task.cancelled_by_crown"
 msgstr "The crown cancels the unit task: {order}"
 
 msgid "army.task.changed_awaits"
-msgstr "a changed {kind} task awaits delivery"
+msgstr "a changed area task awaits delivery: {kind_lower}"
 
 msgid "army.task.enemy_cannot_fight"
 msgstr "The visible designated enemy can no longer fight"
@@ -250,7 +250,7 @@ msgid "army.task.interception_cleared"
 msgstr "Interception cleared; original flank remains subject to its received task"
 
 msgid "army.task.new_awaits"
-msgstr "a {kind} task awaits delivery"
+msgstr "a new area task awaits delivery: {kind_lower}"
 
 msgid "army.task.newer_arrived"
 msgstr "A newer unit task has already arrived."
@@ -304,7 +304,7 @@ msgid "army.task.sent_home"
 msgstr "sent home to House {house}"
 
 msgid "army.task.task_reached"
-msgstr "the {kind} task reached the unit (revision {revision})"
+msgstr "the area task ({kind_lower}) reached the unit (revision {revision})"
 
 msgid "army.terrain.desert"
 msgstr "Desert"
@@ -361,10 +361,10 @@ msgid "army.warrant.end.withdrawn"
 msgstr "both sides drew apart"
 
 msgid "army.warrant.executed"
-msgstr "The battlefield warrant is executed once: {action}."
+msgstr "The battlefield warrant is executed once: {action_lower}."
 
 msgid "army.warrant.orders"
-msgstr "The last delivered lawful warrant orders {action}."
+msgstr "The last delivered lawful warrant orders: {action_lower}."
 
 msgid "army.warrant.reward_gone"
 msgstr "The promised reward is no longer available."
@@ -550,6 +550,22 @@ msgstr "defender routed"
 msgid "battle.outcome.stalemate"
 msgstr "stalemate"
 
+#. how a unit is fighting this day, inside a sentence
+msgid "battle.phase.melee"
+msgstr "close combat"
+
+msgid "battle.phase.pursuit"
+msgstr "a pursuit"
+
+msgid "battle.phase.ranged"
+msgstr "an exchange of shots"
+
+msgid "battle.phase.shock"
+msgstr "a mounted charge"
+
+msgid "battle.phase.withdrawal"
+msgstr "an unpursued withdrawal"
+
 msgid "battle.policy.accept"
 msgstr "accepted"
 
@@ -608,6 +624,9 @@ msgstr "an explicit appointment"
 msgid "battle.reason.camp"
 msgstr "Camp at its real saved site"
 
+msgid "battle.reason.capture"
+msgstr "capture"
+
 msgid "battle.reason.casualties"
 msgstr "Incoming casualties in {phase} under current actions, events and agreements"
 
@@ -618,7 +637,7 @@ msgid "battle.reason.command_union"
 msgstr "Battles merged: {character} commands the {side} side by {by}."
 
 msgid "battle.reason.commander_chose"
-msgstr "Commander {character} chose {choice} from lawful affordable options using own morale, skills and personality. {reason}"
+msgstr "Commander {character} chose: {choice_lower}. It was lawful and affordable, and followed from own morale, skills and personality. {reason}"
 
 msgid "battle.reason.defend_engagement"
 msgstr "Defend saved active engagement"
@@ -730,7 +749,7 @@ msgid "battle.reason.resume_engagement"
 msgstr "Resume saved active engagement"
 
 msgid "battle.reason.side_action"
-msgstr "Existing delivered side action: {action}"
+msgstr "Existing delivered side action: {action_lower}"
 
 msgid "battle.reason.stance_defence"
 msgstr "Delivered defensive stance"
@@ -760,13 +779,16 @@ msgid "battle.reason.task_not_ours"
 msgstr "Unit task holds: the recipient is no longer under crown control"
 
 msgid "battle.reason.task_received"
-msgstr "Received unit task: {task}"
+msgstr "Received unit task: {task_lower}"
 
 msgid "battle.reason.terrain"
 msgstr "Equipment-weighted terrain and defensive works"
 
 msgid "battle.reason.training"
 msgstr "Training of fit personnel"
+
+msgid "battle.reason.unit_chose"
+msgstr "With no commander present, the regiment chose: {choice_lower}. It was lawful and affordable, and followed from its morale. {reason}"
 
 msgid "battle.reason.withdrawal_first"
 msgstr "Actual withdrawal or rout takes precedence over a unit task"
@@ -9122,8 +9144,22 @@ msgstr "decreed {law} ({stance} {dev_axis} development)"
 msgid "opinion.reason.drift"
 msgstr "{label} ({stance}, {axis})"
 
+msgid "opinion.reason.family_loss_cadre"
+msgid_plural "opinion.reason.family_loss_cadre"
+msgstr[0] "noble of its following"
+msgstr[1] "nobles of its following"
+
+msgid "opinion.reason.family_loss_captured"
+msgstr "taken prisoner"
+
+msgid "opinion.reason.family_loss_dead"
+msgstr "killed"
+
+msgid "opinion.reason.family_loss_named"
+msgstr "of its own kin"
+
 msgid "opinion.reason.family_losses"
-msgstr "{delta}: {family} lost {heads} {part} ({kind}) at {place} under {order}"
+msgstr "{family} lost {heads} {part}, {kind}, at {place} ({order_lower})"
 
 msgid "opinion.reason.given_to_govern"
 msgstr "given {flow_lower} to govern"
@@ -10127,7 +10163,7 @@ msgid "order.refused.warrant_unknown"
 msgstr "Unknown battle warrant."
 
 msgid "order.refused.warrant_unknown_kind"
-msgstr "Unknown battle order: {kind}"
+msgstr "No battlefield warrant orders this: {kind_lower}"
 
 msgid "order.refused.waypoint_off_map"
 msgstr "That waypoint is off the map"
@@ -10338,7 +10374,7 @@ msgid "outcome.carry.area_recall"
 msgstr "with a recall of the area task"
 
 msgid "outcome.carry.area_task"
-msgstr "with a {kind} task"
+msgstr "with an area task: {kind_lower}"
 
 msgid "outcome.carry.carry_days"
 msgid_plural "outcome.carry.carry_days"
@@ -10370,7 +10406,7 @@ msgid "outcome.carry.supply_warrant"
 msgstr "with a supply warrant from {town}"
 
 msgid "outcome.carry.task"
-msgstr "with a unit task to {task}"
+msgstr "with a unit task: {task_lower}"
 
 msgid "outcome.carry.task_cancel"
 msgstr "with a unit task cancellation"
@@ -10382,7 +10418,7 @@ msgid "outcome.carry.to_town_warrant"
 msgstr "to {town} with a supply warrant"
 
 msgid "outcome.carry.warrant"
-msgstr "with a battlefield warrant to {kind}"
+msgstr "with a battlefield warrant: {kind_lower}"
 
 msgid "outcome.council.books_in_order"
 msgstr "The books on {flow_lower} are in order"
@@ -13706,6 +13742,19 @@ msgstr "The Realm"
 
 msgid "data.card_section.credit.label"
 msgstr "The Crown's Credit"
+
+msgid "data.task_kind.destroy.label"
+msgstr "Destroy"
+
+msgid "data.task_kind.raid.label"
+msgstr "Raid"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.task_kind.search.label"
+msgstr "Search"
+
+msgid "data.task_kind.siege.label"
+msgstr "Siege"
 
 msgid "ui.map.card.realm_page"
 msgstr "{what}\nClick to open the realm's page."

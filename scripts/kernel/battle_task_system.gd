@@ -12,7 +12,7 @@ static func current(state: GameState, unit: String) -> Dictionary:
 static func combat_action(repo: DataRepository, state: GameState, battle: Dictionary, unit: String) -> Dictionary:
 	var side := BattleRules.side_of(battle, unit)
 	var fallback := BattleOrders.kind(battle, side)
-	var result := {"kind": fallback, "reason": Msg.make("battle.reason.side_action", {"action": fallback}), "task_id": ""}
+	var result := {"kind": fallback, "reason": Msg.make("battle.reason.side_action", {"action": BattleOrders.word(repo, fallback)}), "task_id": ""}
 	var hold_battle := int(Units.record(state, unit).get("living_hold_battle", -1))
 	if hold_battle >= 0 and BattleSystem.canonical(state, hold_battle) == int(battle.get("id", -1)):
 		result = {"kind": "hold", "reason": Msg.make("battle.reason.detachment_holds"), "task_id": "", "living_hold": true}
@@ -45,7 +45,7 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 	var action := String(repo.battle_behaviors.get(request["task"], {}).get("legal_action", ""))
 	if not action in ["attack", "charge", "hold", "retreat", "pursue"]:
 		return result
-	result = {"kind": "hold", "task_id": String(request["id"]), "reason": Msg.make("battle.reason.task_received", {"task": String(request["task"])})}
+	result = {"kind": "hold", "task_id": String(request["id"]), "reason": Msg.make("battle.reason.task_received", {"task": BattleOrders.word(repo, String(request["task"]))})}
 	var target := String(request["target_unit"])
 	var legal := BattleRules.legal_actions(repo, state, int(battle["id"]), side, unit, target)
 	if not action in legal or not Units.can_fight(repo, state, unit) \

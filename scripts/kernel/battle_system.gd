@@ -567,7 +567,6 @@ static func outcome_word(repo: DataRepository, tier: String) -> Variant:
 		func(r: Dictionary) -> bool: return r["tier"] == tier) else tier
 
 
-## A warrant's order by its authored label, the code for one the table does not hold.
+## What a side was in this round (its combat context's kind) in words.
 static func __order_word(repo: DataRepository, kind: String) -> Variant:
-	var row: Dictionary = repo.battle_orders.get(kind, {})
-	return DataRepository.authored(row, "label") if not row.is_empty() else kind
+	return BattleOrders.word(repo, kind)
