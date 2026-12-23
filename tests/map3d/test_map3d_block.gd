@@ -101,7 +101,6 @@ func test_two_blocks_forming_up_never_pass_through_each_other() -> void:
 					break
 				layer.step(DT)
 			assert_between(frames, 2, 1999, "%s: they walked" % what)
-			layer.free()
 
 
 static func __mixed(a: Map3DPiece, b: Map3DPiece) -> bool:
@@ -306,3 +305,26 @@ func test_six_a_side_with_horse_from_the_stand_off_to_a_rout() -> void:
 
 func test_horse_against_foot_from_the_stand_off_to_a_rout() -> void:
 	_battle(HORSE, FOOT)
+
+
+## A unit kept in reserve is in no fight (BattleEngagement.pairs): its block stands ready behind the
+## line while the line before it fights. The same bows, sent in, shoot.
+func test_a_block_in_reserve_stands_and_does_not_strike() -> void:
+	for held: bool in [true, false]:
+		var f := DrawnUp.field(SuiteData.with_standoff(SuiteData.repo()), 7, ["infantry", "infantry", "archers"], ["infantry", "infantry"], 400)
+		__lead(f)
+		var bows := String(f.att[2])
+		if held:
+			f.battle["reserves"] = {bows: {"since_day": f.state.absolute_day(), "reason": Msg.make("battle.reason.task_holds")}}
+		DrawnUp.draw_up(f)
+		for day in 3:
+			if not f.battle.has("joined_day"):
+				DrawnUp.next_day(f)
+		assert_true(f.battle.has("joined_day"), "the lines close")
+		var layer := _view(f)
+		var seen := _play(f, layer, 8.0)
+		assert_gt(seen.blows.size(), 0, "the line fights")
+		assert_eq(BattleEngagement.pair_of(DrawnUp.pairs(f), bows).is_empty(), held)
+		assert_eq(String(layer.built_piece(bows).clip.action), "GARRISON" if held else "ATTACK")
+		assert_eq(seen.blows.has(bows), not held, "nobody of it strikes or shoots in reserve")
+		assert_eq(seen.idle, PackedStringArray())
