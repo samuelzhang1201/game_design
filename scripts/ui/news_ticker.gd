@@ -84,10 +84,10 @@ func __named(said: Dictionary) -> Dictionary:
 	var out := said.duplicate(true)
 	var params: Dictionary = out["params"]
 	for name: String in params:
-		if name == "regiment":
-			params[name] = String(Units.row(session.kernel.data, String(params[name]), session.kernel.state).get("label", params[name]))
-		elif Msg.is_message(params[name]):
+		if Msg.is_message(params[name]):
 			params[name] = __named(params[name])
+		elif name == "regiment":
+			params[name] = Units.row(session.kernel.data, String(params[name]), session.kernel.state).get("label", params[name])
 		elif params[name] is Array:
 			params[name] = (params[name] as Array).map(func(v: Variant) -> Variant: return __named(v) if Msg.is_message(v) else v)
 	return out
