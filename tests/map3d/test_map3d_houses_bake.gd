@@ -3,7 +3,8 @@ extends SessionTest
 ## assertion is this: NO HOUSE STANDS IN THE SEA.
 ## A checkout with no 3D build skips.
 
-var _rows: Array = []
+var _rows: Array = []   # the settlements' buildings
+var _farms: Array = []  # the farmsteads', which are no settlement's
 var _meta: Dictionary = {}
 var _picker: Map3DPicker
 
@@ -16,6 +17,9 @@ func before_all() -> void:
 		return
 	_rows = DataCsv.parse_csv(path,
 		["burg_code", "rank", "x_m", "z_m", "yaw_deg", "type", "scale", "height_scale"])
+	var farm := func(r: Dictionary) -> bool: return String(r["burg_code"]).begins_with(Map3DHouses.FARM)
+	_farms = _rows.filter(farm)
+	_rows = _rows.filter(func(r: Dictionary) -> bool: return not farm.call(r))
 	var manifest := dir + "/manifest.json"
 	if FileAccess.file_exists(manifest):
 		var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(manifest))
@@ -52,7 +56,7 @@ func test_no_house_stands_in_the_sea() -> void:
 		return
 	var wet := 0
 	var worst := ""
-	for r: Dictionary in _rows:
+	for r: Dictionary in _rows + _farms:
 		# a pier and a ship stand on the water; a town wall closes along its
 		# shore, its foot at the waterline,
 		# which the game's 50 m cells read as sea
@@ -64,7 +68,7 @@ func test_no_house_stands_in_the_sea() -> void:
 			wet += 1
 			if worst == "":
 				worst = "%s rank %s at pack %s" % [r["burg_code"], r["rank"], pack]
-	assert_eq(wet, 0, "every one of %d houses is on land; first wet: %s" % [_rows.size(), worst])
+	assert_eq(wet, 0, "every one of %d houses is on land; first wet: %s" % [_rows.size() + _farms.size(), worst])
 
 
 func test_rank_is_dense_and_starts_at_a_landmark() -> void:
@@ -265,7 +269,7 @@ func test_no_building_stands_on_a_drawn_road_or_in_a_river() -> void:
 		for i: int in range(1, points.size()):
 			ways.keep_off(_stretch(Vector2(points[i - 1].x, points[i - 1].z), Vector2(points[i].x, points[i].z),
 				minf(widths[i - 1], widths[i]) * 0.5))
-	var over: Array = _rows.filter(func(r: Dictionary) -> bool: return not _laid(r) and not ways.clear(_corners(r, 0.0)))
+	var over: Array = (_rows + _farms).filter(func(r: Dictionary) -> bool: return not _laid(r) and not ways.clear(_corners(r, 0.0)))
 	assert_eq(over.size(), 0, "every building is clear of the roads and rivers; first: %s" % [over.slice(0, 3)])
 
 

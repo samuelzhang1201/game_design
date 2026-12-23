@@ -105,6 +105,10 @@ shared by every pack and built once. The steps one by one:
    of the same form (`burg_code` is `manor_<cell>`), tuned by `map3d_bake.csv`'s `farmstead_*` keys. `bake_world.py`
    does not call it yet; run by itself it lays them on the committed bake, says how many found a place, and
    writes the rows where `--to` asks.
+   The game draws them in a layer of their own (`scripts/map3d/map3d_layer_farms.gd`): only those near what the
+   camera looks at (`balance.csv`'s `map3d_farm_*` keys), one batch a building type, outside the houses' budget.
+   In the game `Map3DContext.houses()` gives the settlements alone and `farms()` the farms; a tool or test that
+   reads `houses.csv` by burg skips the `manor_` rows.
 5. **Scene** — `GDAI_MCP_SERVER_PORT=3999 Godot --headless --path . -s tools/map3d/build_world.gd [-- --map ID]`
    (~2 s, no editor; every tool defaults to `data/world/maps.csv`'s `is_default` pack). Nothing visual is baked into the scene beyond the
    terrain: headless, a MultiMesh saves without its transforms, which is one

@@ -10,6 +10,20 @@ extends RefCounted
 const COLUMNS := ["burg_code", "rank", "x_m", "z_m", "yaw_deg", "type", "scale", "height_scale"]
 
 
+## What the code of a farmstead begins with in houses.csv, its manor's cell after it
+## (tools/map3d/bake_farmsteads.py): the farm of a manor with no settlement, no burg's.
+const FARM := "manor_"
+
+
+## `all` of load_csv's groups that are farmsteads, or, with `farms` false, the settlements'.
+static func only(all: Dictionary, farms: bool) -> Dictionary:
+	var out: Dictionary = {}
+	for code: String in all:
+		if code.begins_with(FARM) == farms:
+			out[code] = all[code]
+	return out
+
+
 ## The bake's houses.csv, grouped by burg and sorted by rank. A missing file
 ## is {} — a build without houses draws none, as the other optional bake
 ## inputs do.
