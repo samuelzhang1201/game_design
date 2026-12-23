@@ -42,6 +42,13 @@
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/barn_b.tscn" id="barn_b"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/barn_c.tscn" id="barn_c"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/dovecote.tscn" id="dovecote"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/harbour_crane.tscn" id="harbour_crane"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/haystack.tscn" id="haystack"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/hay_cart.tscn" id="hay_cart"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/woodpile.tscn" id="woodpile"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/manor_house.tscn" id="manor_house"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/watermill.tscn" id="watermill"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/windmill.tscn" id="windmill"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/market_hall.tscn" id="market_hall"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/town_hall.tscn" id="town_hall"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/warehouse_a.tscn" id="warehouse_a"]
@@ -78,10 +85,15 @@ art = Dictionary[String, Resource]({
 "farmhouse_b": ExtResource("farmhouse_b"),
 "farmhouse_c": ExtResource("farmhouse_c"),
 "fishing_boat": ExtResource("23_y8vrd"),
+"harbour_crane": ExtResource("harbour_crane"),
+"woodpile": ExtResource("woodpile"),
+"hay_cart": ExtResource("hay_cart"),
+"haystack": ExtResource("haystack"),
 "inn": ExtResource("inn"),
 "longhouse": ExtResource("10_fvx6t"),
 "longhouse_b": ExtResource("longhouse_b"),
 "longhouse_c": ExtResource("longhouse_c"),
+"manor_house": ExtResource("manor_house"),
 "longship": ExtResource("25_xct51"),
 "market_hall": ExtResource("market_hall"),
 "merchant_a": ExtResource("merchant_a"),
@@ -100,5 +112,7 @@ art = Dictionary[String, Resource]({
 "townhouse_c": ExtResource("17_q2n5j"),
 "warehouse_a": ExtResource("warehouse_a"),
 "warehouse_b": ExtResource("warehouse_b"),
+"watermill": ExtResource("watermill"),
+"windmill": ExtResource("windmill"),
 "workshop": ExtResource("21_raoie")
 })

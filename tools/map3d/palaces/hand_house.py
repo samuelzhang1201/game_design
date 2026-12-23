@@ -2,12 +2,18 @@
 
   * the level of detail being built (`near`, `of`, `levels`): a builder leaves a piece out, or makes
     it plainer, from a level on;
-  * laying a surface on a rectangle of a town kit atlas (`lay`, `MERCHANTS`);
+  * a house of walls under a pitched roof (`Kit`, one mason for each picture of the kit's strip, and
+    `body`, `roof`, `door`, `shutters`, `stack`, `framed`, `gable_frame`);
+  * the pieces they are made of (`block`, `timber`, `round_x`, `hoop`, `light`): timber goes on the
+    mason's surface "door" unless another is named;
+  * laying a surface on a rectangle of a town kit atlas (`lay`, `MERCHANTS`), and colouring it
+    (`dyed`);
   * writing the house (`write`): its levels as surfaces named the way
     tools/map3d/house_lods_import.gd folds them (hh_roof2_<type>: the roof of level 2), and its
     entry in assets/3D/buildings/houses.json.
 """
 import json
+import math
 import os
 
 import numpy as np
@@ -34,6 +40,8 @@ MERCHANTS = {
     "boards": ((762, 1014, 1440, 1196), 36.0, None),       # upright boards: doors
     "beam": ((1441, 1468, 2048, 1568), 36.0, None),        # dark oak, its grain along the rectangle
     "plank": ((1441, 1366, 2048, 1468), 36.0, None),       # lighter oak, its grain along the rectangle
+    "pale_oak": ((1441, 1264, 2048, 1366), 36.0, None),    # the palest oak, its grain along the rectangle: straw and hay too
+    "iron": ((1444, 1014, 1541, 1148), 36.0, None),        # one flat dark colour: iron
 }
 
 level = 0                    # the level of detail being built: 0 is the nearest
@@ -68,6 +76,58 @@ def lamp(p):
 def join(*surfaces):
     """Several laid surfaces as one."""
     return {k: sum((s[k] for s in surfaces), []) for k in ("p", "n", "uv", "c", "t") if all(k in s for s in surfaces)}
+
+
+def dyed(o, rgb):
+    """A laid surface with its vertex colour multiplied: wet or weathered, where its material
+    takes the vertex colour (house_surface.gdshader, use_vertex_color)."""
+    return dict(o, c=[[c[0] * rgb[0], c[1] * rgb[1], c[2] * rgb[2], c[3]] for c in o["c"]])
+
+
+def block(m, x0, x1, y0, y1, z0, z1, surface="door"):
+    m.solid(surface, [[(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)] for y in (y0, y1)])
+
+
+def timber(m, a, b, wide, tall, surface="door", taper=1.0):
+    """A squared timber from a to b, `wide` across and `tall` upright; `taper`: its size at b."""
+    a, b = np.array(a, float), np.array(b, float)
+    along = (b - a) / np.linalg.norm(b - a)
+    side = np.cross(along, (0.0, 1.0, 0.0))
+    if np.linalg.norm(side) < 1e-6:                    # an upright timber
+        side = np.array((1.0, 0.0, 0.0))
+    side /= np.linalg.norm(side)
+    top = np.cross(side, along)
+    ring = lambda at, k: [at + side * wide / 2 * i * k + top * tall / 2 * j * k for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    m.solid(surface, [ring(a, 1.0), ring(b, taper)])
+
+
+def round_x(m, x0, x1, r, sides, surface="door", at=(0.0, 0.0, 0.0)):
+    """A round piece along x: an axle, a drum, a sheave."""
+    ring = lambda x: [(at[0] + x, at[1] + r * math.cos(math.tau * i / sides), at[2] + r * math.sin(math.tau * i / sides)) for i in range(sides)]
+    m.solid(surface, [ring(x0), ring(x1)], smooth=True)
+
+
+def hoop(m, x0, x1, r0, r1, sides, surface):
+    """A ring round the axle from x0 to x1, between the radii r0 and r1."""
+    rings = []
+    for i in range(sides + 1):
+        c, s = math.cos(math.tau * i / sides), math.sin(math.tau * i / sides)
+        rings.append([(x0, r0 * c, r0 * s), (x1, r0 * c, r0 * s), (x1, r1 * c, r1 * s), (x0, r1 * c, r1 * s)])
+    m.solid(surface, rings)
+
+
+def light(m, f, u, sill, w, tall):
+    """One window, made once: three lights in an oak frame."""
+    f.box(m, u - w / 2, u + w / 2, sill, sill + tall, -0.2, 0.05, "glass", shade=lamp(f.p(u, sill, 0.0)))
+    if not near(1):
+        return
+    bars = [(-w / 2 - 0.22, -w / 2), (w / 2, w / 2 + 0.22)]
+    if near(0):
+        bars += [(-w / 6 - 0.07, -w / 6 + 0.07), (w / 6 - 0.07, w / 6 + 0.07)]
+    for a, b in bars:
+        f.box(m, u + a, u + b, sill, sill + tall, -0.1, 0.2, "door")
+    f.box(m, u - w / 2 - 0.22, u + w / 2 + 0.22, sill + tall, sill + tall + 0.24, -0.1, 0.24, "door")
+    f.box(m, u - w / 2 - 0.3, u + w / 2 + 0.3, sill - 0.26, sill, -0.1, 0.34, "door", head=0.1)
 
 
 def __tangents(p, n, uv):
@@ -177,13 +237,127 @@ def lay(o, tile, rect, px_m, repeat=None, grain=False):
         "t": tangents.reshape(-1, 4).tolist()}
 
 
-def write(name, source, built, out=None):
+LIFT, CAP = 0.45, 0.25        # a roof's top over its gable's apex, and the ridge's cap over the roof
+SLAB = 0.5                    # a roof's thickness, measured upright
+TIMBER = "door"               # the mason's surface that timber is laid on
+UPRIGHT = ((None, True), (None, True))   # boards laid as they stand, the picture repeating both ways
+
+
+class Kit:
+    """One mason for each picture of the kit's strip the house is laid on."""
+
+    def __init__(self):
+        self.rock, self.daub, self.oak, self.pale, self.boards, self.straw, self.tiles = (bp.Mason() for _ in range(7))
+
+    def laid(self, roof):
+        """The house's three kinds of surface; `roof`: the strip's picture its roof is laid on."""
+        kit, t = MERCHANTS, bp.TILE_M
+        whole = lambda name, level: kit[name] if near(level) else kit[name][:2]    # from far each face is one piece, uncut
+        wall = join(lay(self.rock.out["stone"], t["stone"], *whole("stone", 2)),
+            lay(self.daub.out["stone"], t["stone"], *whole("daub", 1)),
+            lay(self.oak.out[TIMBER], t[TIMBER], *kit["beam"], grain=True),
+            lay(self.pale.out[TIMBER], t[TIMBER], *kit["plank"], grain=True),
+            lay(self.boards.out[TIMBER], t[TIMBER], kit["boards"][0], kit["boards"][1], UPRIGHT if near(2) else None),
+            lay(self.straw.out[TIMBER], t[TIMBER], *kit["pale_oak"], grain=True))
+        return {"roof": lay(self.tiles.out["slate"], t["slate"], *whole(roof, 2)), "wall": wall, "window": self.oak.out["glass"]}
+
+
+def body(m, end, half, length, y0, eave, apex):
+    """A house's walls as one solid behind the gable `end`: `half` wide each side, `length` deep."""
+    ring = [(-half, y0), (half, y0), (half, eave), (0.0, apex), (-half, eave)]
+    m.solid("stone", [[end.p(a, b, o) for a, b in ring] for o in (-length, 0.0)])
+
+
+def roof(k, end, half, length, eave, apex, over, verge, tails=True):
+    """Two slabs over the body behind `end`, `over` past the eaves and `verge` past the gables,
+    with the ridge's cap, a barge board under each verge and, with `tails`, the rafters' feet."""
+    rise = (apex - eave) / half
+    for s in (-1, 1):
+        low, top = (s * (half + over), eave - over * rise + LIFT), (0.0, apex + LIFT)
+        slab = lambda o: [end.p(a, b, o) for a, b in (low, top, (top[0], top[1] - SLAB), (low[0], low[1] - SLAB))]
+        k.tiles.solid("slate", [slab(-length - verge), slab(verge)])
+        if not near(1):
+            continue
+        a, b = (low[0], low[1] - SLAB - 0.15), (0.0, apex + LIFT - SLAB)
+        for o in (verge - 0.26, -length - verge):
+            k.oak.solid(TIMBER, [[end.p(p[0], p[1] + h, at) for p, h in ((a, -0.4), (b, -0.4), (b, 0.0), (a, 0.0))] for at in (o, o + 0.26)])
+    if near(1):
+        end.box(k.tiles, -0.3, 0.3, apex + LIFT - 0.1, apex + LIFT + CAP, -length - verge, verge, "slate")
+    if tails and near(0):                                             # the rafters' feet under each eave
+        count = round(length / 1.45)
+        for i in range(count):
+            o = -length + (i + 0.5) * length / count
+            for s in (-1, 1):
+                under = lambda u: apex + LIFT - SLAB - u * rise - 0.12
+                timber(k.oak, end.p(s * (half - 0.15), under(half - 0.15), o), end.p(s * (half + over - 0.2), under(half + over - 0.2), o), 0.17, 0.22)
+
+
+def door(k, f, u, wide, tall, y=0.0, split=None):
+    """A board door in an oak frame on a door stone; `split`: the height its lower leaf ends at."""
+    f.box(k.boards, u - wide / 2, u + wide / 2, y, y + tall, -0.2, 0.08, TIMBER)
+    if not near(1):
+        return
+    for s in (-1, 1):
+        f.box(k.oak, u + s * (wide / 2 + 0.17) - 0.17, u + s * (wide / 2 + 0.17) + 0.17, y, y + tall + 0.1, -0.2, 0.2, TIMBER)
+    f.box(k.oak, u - wide / 2 - 0.5, u + wide / 2 + 0.5, y + tall, y + tall + 0.36, -0.2, 0.24, TIMBER)
+    if split:
+        f.box(k.oak, u - wide / 2, u + wide / 2, y + split - 0.09, y + split + 0.09, -0.2, 0.15, TIMBER)
+    if near(0):
+        f.box(k.rock, u - wide / 2 - 0.45, u + wide / 2 + 0.45, y - 0.4, y + 0.12, -0.1, 0.45, "stone")
+
+
+def shutters(k, f, u, sill, w, tall):
+    """A board shutter folded back each side of a window."""
+    if near(0):
+        for s in (-1, 1):
+            f.box(k.boards, u + s * (w / 2 + 0.6) - 0.32, u + s * (w / 2 + 0.6) + 0.32, sill - 0.06, sill + tall + 0.06, 0.0, 0.07, TIMBER)
+
+
+def stack(k, x0, x1, z0, z1, y0, top):
+    """A chimney's stone stack, with a band under its top."""
+    block(k.rock, x0, x1, y0, top, z0, z1, "stone")
+    if near(1):
+        block(k.rock, x0 - 0.14, x1 + 0.14, top - 0.62, top - 0.26, z0 - 0.14, z1 + 0.14, "stone")
+
+
+def framed(k, f, half, y0, y1, gaps=(), rail=True):
+    """A wall's oak frame: the sill beam, the plate, the corner posts, the studs between them
+    (none where `gaps`, (u, half its width), leaves a door or a window) and a rail."""
+    if not near(2):
+        return
+    f.box(k.oak, -half - 0.08, half + 0.08, y0 - 0.1, y0 + 0.36, -0.2, 0.2, TIMBER)
+    f.box(k.oak, -half - 0.08, half + 0.08, y1 - 0.4, y1, -0.2, 0.2, TIMBER)
+    count = round(2 * half / 1.6)
+    for i in range(count + 1):
+        corner = i in (0, count)
+        u = -half + 0.28 + i * (2 * half - 0.56) / count
+        if any(abs(u - c) < w + 0.25 for c, w in gaps) or not (corner or near(0) or (near(1) and i % 2 == 0)):
+            continue
+        wide = 0.3 if corner else 0.18
+        f.box(k.oak, u - wide, u + wide, y0 + 0.36, y1 - 0.4, -0.2, 0.2 if corner else 0.14, TIMBER)
+    if rail and near(0):
+        middle = (y0 + y1) / 2
+        f.box(k.oak, -half, half, middle - 0.13, middle + 0.13, -0.2, 0.12, TIMBER)
+
+
+def gable_frame(k, e, half, eave, apex):
+    """A framed gable's timbers over the plate: a king post, two struts and a collar."""
+    if near(1):
+        e.box(k.oak, -0.2, 0.2, eave, apex - 0.5, -0.2, 0.14, TIMBER)
+        for s in (-1, 1):
+            timber(k.oak, e.p(s * 0.6, eave + 0.2, 0.05), e.p(s * half * 0.56, eave + (apex - eave) * 0.4, 0.05), 0.18, 0.3)
+    if near(0):
+        e.box(k.oak, -half * 0.5, half * 0.5, eave + (apex - eave) * 0.5 - 0.14, eave + (apex - eave) * 0.5 + 0.14, -0.2, 0.12, TIMBER)
+
+
+def write(name, source, built, out=None, origin=None):
     """Write the house: `built` is, for each level, {kind: surface} with the kinds roof, wall and
-    window. The plot's middle becomes the origin. Without `out` the file is the game's, and the
-    house's entry in houses.json is written with it."""
+    window, and wheel for what turns about an axle. The plot's middle becomes the origin, or
+    `origin` where the house has a point of its own to stand by. Without `out` the file is the
+    game's, and the house's entry in houses.json is written with it."""
     points = np.array(sum((o["p"] for o in built[0].values()), []))
     low, high = points.min(0), points.max(0)
-    shift = np.array([(low[0] + high[0]) / 2, 0.0, (low[2] + high[2]) / 2])
+    shift = np.array([(low[0] + high[0]) / 2, 0.0, (low[2] + high[2]) / 2] if origin is None else origin, float)
     surfaces, tris = {}, []
     for at, kinds in enumerate(built):
         tris.append({kind: len(o["p"]) // 3 for kind, o in kinds.items()})
@@ -201,7 +375,7 @@ def write(name, source, built, out=None):
     manifest = os.path.join(bp.OUT, "houses.json")
     with open(manifest) as f:
         houses = json.load(f)
-    houses[name] = {"footing_m": round(float(-low[1]), 3), "footprint_m": round(float(max(size[0], size[2])), 2),
+    houses[name] = {"footing_m": round(float(-low[1]), 3) + 0.0, "footprint_m": round(float(max(size[0], size[2])), 2),
         "height_m": round(float(high[1]), 3), "source": source, "tris": sum(tris[0].values())}
     with open(manifest, "w") as f:
         f.write(json.dumps(houses, indent=1, sort_keys=True) + "\n")
