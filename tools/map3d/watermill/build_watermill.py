@@ -26,14 +26,11 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-for other in ("palaces", "harbour_crane", "market_hall"):
-    sys.path.insert(0, os.path.join(os.path.dirname(HERE), other))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "palaces"))
 import build_palaces as bp  # noqa: E402
 import hand_house as hh  # noqa: E402
-from build_harbour_crane import hoop, round_x, timber  # noqa: E402
-from build_market_hall import block, light  # noqa: E402
 from build_palaces import Face  # noqa: E402
-from hand_house import near, of  # noqa: E402
+from hand_house import block, hoop, light, near, of, round_x, timber  # noqa: E402
 
 NAME = "watermill"
 FOOT = -18.0                  # the bottom of walls, pier and stair, as under the houses
