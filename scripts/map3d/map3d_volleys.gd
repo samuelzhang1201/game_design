@@ -43,7 +43,8 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 ## `share` -1 when the figure looses nothing now. A unit fires when the KERNEL
 ## says it does (`BattleRanged.fires`, asked once a day): its
 ## standing figures are claimed (the `duel` meta, so the piece's action leaves
-## them be) and loop their ATTACK, each from its hashed phase, so a bow never looses
+## them be) and loop their ATTACK, each from its hashed phase, or all from one where the unit's
+## tactic is the volley, so a bow never looses
 ## without an arrow. Otherwise, or a figure walking, the figure is handed back its
 ## piece's action.
 ## Arrows are drawn only within `near_m` of the camera.
@@ -92,7 +93,8 @@ func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, piec
 				anim.set_meta("duel", true)
 				Map3DClipChain.stop(anim)
 			if anim.current_animation != clip:
-				Map3DAnimator.play_from(anim, clip, float(row["blend_s"]), Map3DMarchLag.unit("%s|volley" % key))
+				var together: String = code if BattleTacticUse.of(battle, code) == "volley" else key
+				Map3DAnimator.play_from(anim, clip, float(row["blend_s"]), Map3DMarchLag.unit("%s|volley" % together))
 			anim.speed_scale = float(tune["rate"]) if running else 0.0  # a quicker shot, not more arrows
 			var shot := {"key": key, "share": -1.0, "release": share_at, "targets": foe["at"], "figs": foe["figs"]}
 			if near:

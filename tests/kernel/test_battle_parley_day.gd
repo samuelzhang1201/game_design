@@ -57,8 +57,9 @@ func test_the_day_stops_on_the_parley_once_lines_stand() -> void:
 	var done := engine.resolve_day(s)
 	while done["status"] == "blocked" and done["decision"]["kind"] != "parley":
 		var other: Dictionary = done["decision"]
-		var answer := "continue" if other["kind"] == "encounter" \
-			else BattleEvents.commander_choice(f.repo, s, s.battle_events[String(other["token"])])
+		var answer := Play.unattended_choice(f.repo, s, other)
+		if answer == "":
+			answer = BattleEvents.commander_choice(f.repo, s, s.battle_events[String(other["token"])])
 		engine.resolve_decision(s, String(other["token"]), answer)
 		done = engine.resolve_day(s)
 	assert_eq(done["status"], "complete", "the answered parley lets the day finish")

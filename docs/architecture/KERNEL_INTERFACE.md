@@ -80,7 +80,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | | `restart()` | — ; drops the reign |
 | Day | `advance_day(parts := 0)` | `{status, ticked, finished, arrived, couriers, supply, raids, ended, missives_from, day_start, idled, hazards}`; with `parts` > 0, `{status: "running"}` until the day's last part (section 5) |
 | | `next_tick()` | `TickReport`, or `null` when a decision blocks the month |
-| | `resolve_battle_decision(token, choice)` | `{status: "accepted" \| "duplicate" \| "stale" \| "invalid" \| "error", ..., encounter}`; accepted adds `kind`, `battle_id`, `choice`; an `invalid` `battle_event` or `parley` answer carries its `reason`; an answer to a parley's envoys adds `talk`, how it ended (`BattleEnvoysView.result` puts it in messages), because the battle it ends is no longer in `battle_view` |
+| | `resolve_battle_decision(token, choice)` | `{status: "accepted" \| "duplicate" \| "stale" \| "invalid" \| "error", ..., encounter}`; accepted adds `kind`, `battle_id`, `choice`; an `invalid` `battle_event`, `parley` or `tactics` answer carries its `reason`; an answer to a parley's envoys adds `talk`, how it ended (`BattleEnvoysView.result` puts it in messages), because the battle it ends is no longer in `battle_view` |
 | | `apply_event_choice(choice_id)` | the event's effects (`{kind, …}` rows; a `show_manor` row names the manor the screen should open) and the choice's authored `pose` (a `talk_poses.csv` code or `""`), `{}` when no such choice waits |
 | Orders | `try_execute(req: ActionRequest)` | `{ok, error, outcome}`; `validate` first, then `execute` |
 | | `form_army_group(codes)`, `disband_army_group(id)` | selection groups; bookkeeping, not orders |
@@ -100,7 +100,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 
 | Query (args) | Returns |
 |---|---|
-| `pending_decision()` | the decision the day waits on (`{token, kind, battle_id, choices, ...}`), `{}` when none. `kind`: `encounter` (a face-off's notice, `continue`), `battle_event` (`BattleEvents`), `parley` (`BattleParley`), a `step` at a time: `envoys` (`BattleEnvoys`: `called` is the enemy's opening, `pay:<gold>`, `truce`, `leave` or `defiance`; choices `accept`, `offer:<term>`, `refuse`), then `duel` (`called` is the enemy's champion; choices `champion:<id>`, `pass` or `refuse`) |
+| `pending_decision()` | the decision the day waits on (`{token, kind, battle_id, choices, ...}`), `{}` when none. `kind`: `encounter` (a face-off's notice, `continue`), `battle_event` (`BattleEvents`), `parley` (`BattleParley`), a `step` at a time: `envoys` (`BattleEnvoys`: `called` is the enemy's opening, `pay:<gold>`, `truce`, `leave` or `defiance`; choices `accept`, `offer:<term>`, `refuse`), then `duel` (`called` is the enemy's champion; choices `champion:<id>`, `pass` or `refuse`), `tactics` (`BattleTacticChoice`: the choice `commanders` takes every commander's pick, and `<unit>=<tactic>,…` names some or all) |
 | `battle_view()` | `BattlePresentation.snapshot`: copied facts and delivered estimates, never battle truth |
 | `review_drafts()` | the war room's resolutions as they would be sealed now: a what-if |
 

@@ -1,0 +1,9 @@
+tactic,arm,stance,attack_permille,defence_permille,flanked_permille,needs_open_side,rest_days,bold_lean,notes
+guard_flanks,foot,hold,850,1200,950,0,0,0,"what a unit does for the whole of a field battle, in the order it is offered (BattleTactics). arm: foot, horse or archers. stance: attack or hold, the button that sets it. attack_permille and defence_permille are of the unit's normal. flanked_permille: what is left of its strength while another unit strikes its flank or rear. needs_open_side: it can only ride at a foe whose cell has nobody beside it, and stands at 1000 until then. rest_days: days it stands at 1000 after each ride. bold_lean: per mille its commander favours it by for each point of boldness over 50"
+advance,foot,attack,1200,900,750,0,0,2,
+turtle,foot,hold,650,1400,600,0,0,-2,
+raid_rear,horse,attack,1500,800,800,1,0,2,
+strike_flank,horse,attack,1300,900,800,1,0,0,
+charge,horse,attack,1400,900,800,0,1,1,
+volley,archers,attack,1350,900,800,0,0,1,
+shoot_at_will,archers,hold,1000,1100,800,0,0,-1,
