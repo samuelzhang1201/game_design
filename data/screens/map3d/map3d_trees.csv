@@ -25,7 +25,7 @@ road_clear_m,18,woods: a road or trail keeps this many metres clear each side
 river_clear_m,25,woods: a river keeps this many metres clear beyond its widest half-width
 house_clear_m,50,woods: no clump within this many metres of a house (the settlement and its yards)
 scale_min,0.6,woods: the smallest clump scale
-scale_max,1.5,woods: the largest
+scale_max,1.25,woods: the largest
 biome_3,0.06,"woods by biome id: density (the species are data/map3d_tree_species.csv) — savanna, a few copses"
 biome_4,0.04,grassland: a few copses
 biome_5,0.5,tropical seasonal forest
@@ -54,12 +54,12 @@ hedge_tree_every_m,60,"woods: on average one clump in this many metres of hedge 
 hedgerow_scale,0.8,"woods: a hedge row clump's scale (x 0.85..1.15: a hedge is kept to one height), against a wood's"
 hedgerow_canopy,0,"woods: how much of a hedge row clump counts in woods.png's canopy (the wood carried far out where no tree is drawn); 1 smeared every hedge over its 40 m texels into a dark ink line round the fields at the opening zoom. The hedge trees standing out of the row count the same: whole, they still joined into the line at 3 km"
 lane_hedge_chance,1,"woods: the share of the lanes' verges within a village's reach (settled.png) and outside its in-field (hedge_lines.png R: a lane through the open field ran unhedged) that are hedged (0: none)"
-lane_hedge_off_road_m,24,woods: how far out from a road's middle its verge hedge stands (the drawn road is map3d_road_width_m 38 wide)
-lane_hedge_off_trail_m,12,woods: how far out from a trail's middle its verge hedge stands (map3d_trail_width_m 16)
+lane_hedge_off_road_m,13,woods: how far out from a road's middle its verge hedge stands (the drawn road is map3d_road_width_m wide)
+lane_hedge_off_trail_m,8,woods: how far out from a trail's middle its verge hedge stands (map3d_trail_width_m)
 hedge_max_slope,0.9,woods: a hedge clump stands on ground up to this rise over run (a hedge runs along a bank a wood would not take: max_slope cut a tenth of the hedge lines)
 hedge_house_clear_m,12,"woods: no hedge clump within this many metres of a house (house_clear_m, the woods' 50, cut every croft's hedge)"
-hedge_road_clear_road_m,21,woods: no hedge clump within this many metres of a road's middle (the drawn road is map3d_road_width_m 38 wide)
-hedge_road_clear_trail_m,10,woods: ...and of a trail's (map3d_trail_width_m 16)
+hedge_road_clear_road_m,11,woods: no hedge clump within this many metres of a road's middle (the drawn road is map3d_road_width_m wide)
+hedge_road_clear_trail_m,6.5,woods: ...and of a trail's (map3d_trail_width_m)
 riparian_chance,0.7,"woods: BANKSIDE trees — the chance of a clump at each offer along a river's bank, times the run noise (bake_trees.riparian); 0 plants none"
 riparian_spacing_m,16,woods: how far apart along the river the bankside clumps are offered (each bank)
 riparian_gap_m,22,woods: how far out from the water's edge the bankside row begins

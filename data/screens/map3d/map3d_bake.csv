@@ -96,8 +96,8 @@ house_plaza_m,14,"3D bake houses: a settlement is laid out round its LANDMARK's 
 house_landmark_search_m,300,"3D bake houses: how far bake_houses.place() searches outward, in rings, for land clear of the shore buffer when the burg's own centre fails it — a port's registered point can sit right on the water; the landmark is placed there instead, offset from (0,0). This is an outer bound only: the search is also capped by house_radius_ratio x the settlement's own footprint radius, so a relocated landmark never lands past its own cluster in the buffer ring meant to stay empty. Nothing found leaves the settlement with no landmark and no houses at all"
 house_yaw_jitter_deg,35,"3D bake houses: a house faces its lane (or the nearest lane, for a block-fill house) plus this much jitter, never uniform random"
 house_gap_m,1.0,"3D bake houses: the deliberate clearance kept between two accepted house rectangles, so a medieval town reads as nearly touching walls — about a person's width, not a road's"
-house_height_min,0.75,3D bake houses: the height_scale (independent of the horizontal scale jitter) a house at the rim of the cluster settles to — roughly a squat single-storey cottage against the tallest building's height_m
-house_height_max,1.5,"3D bake houses: the height_scale a house at the cluster's own core reaches — a medieval town is tallest at its centre, so the bias runs house_height_max at d=0 down to house_height_min at r_house itself, jittered per house so neighbours differ. This only reads true because the ring-quota fill (house_edge_rings) actually reaches r_house (a flat fill stops a capital at 220 m of its own 342 m, where the taper barely starts)"
+house_height_min,0.7,3D bake houses: the height_scale (independent of the horizontal scale jitter) a house at the rim of the cluster settles to — roughly a squat single-storey cottage against the tallest building's height_m
+house_height_max,1.05,"3D bake houses: the height_scale a house at the cluster's own core reaches — a medieval town is tallest at its centre, so the bias runs house_height_max at d=0 down to house_height_min at r_house itself, jittered per house so neighbours differ. This only reads true because the ring-quota fill (house_edge_rings) actually reaches r_house (a flat fill stops a capital at 220 m of its own 342 m, where the taper barely starts)"
 house_scale_jitter,0.12,3D bake houses: each house's horizontal scale is its ring taper times a uniform draw of 1 plus or minus this; on top of it each TYPE's own width stretch (map3d_houses.csv stretch) is drawn
 house_height_jitter,0.4,"3D bake houses: a house's height_scale jitters by plus or minus this share of the (house_height_max - house_height_min) span around the radial bias, so neighbours stand at visibly different heights"
 house_rim_frac,0.6,"3D bake houses: past this share of a settlement's radius a house is drawn with its type's rim_mul (cottages more often at the edge, townhouses less); inside it a type outside the group's min_group may stray in by its stray_weight (a workshop or townhouse in a village's core)"
@@ -176,20 +176,23 @@ croft_edge_noise,0.6,"3D bake open fields: how far (as a share of its width) noi
 croft_edge_wave_m,260,3D bake open fields: the wavelength of that noise
 wall_bins,64,3D bake WALLS: bearings round a walled settlement's centre at which the wall's line is measured (bake_houses.wall_ring)
 wall_dilate_bins,4,"walls: each bearing's farthest building spread this many bearings either way before smoothing (a wall never cuts a corner off a house; 4, not 2, so the line is not pulled out house by house into a zigzag)"
-wall_smooth_passes,10,walls: circular [1 2 1] smoothing passes over the line — a medieval wall curves round its town
+wall_smooth_passes,10,walls: circular [1 2 1] smoothing passes over the line before its straight sides are cut from it (wall_corner_tol_m)
+wall_corner_tol_m,14,"walls: the line is laid in straight sides that turn at their corners, as a medieval wall ran from tower to tower; a side may leave the smoothed line by this much, so a larger number makes fewer sides and sharper corners"
+wall_side_min_m,60,walls: a side shorter than this joins its neighbour where the ground allows
+wall_clear_m,6,walls: a side keeps this far from every building's corner
 wall_margin_m,18,walls: the wall's line this far out beyond the farthest building's corner (a lane inside the wall)
 wall_min_r_m,60,walls: no wall ring smaller than this radius
-wall_len_m,24,walls: a wall module's length when data/map3d_houses.csv has no `wall` row (it does: its footprint_m)
-wall_tower_turn_deg,45,walls: a tower stands at every joint the line turns by this much or more
-wall_tower_every,12,walls: and at every this-many-th joint regardless
-wall_tower_gap_m,60,"walls: no tower within this far of another tower or a gate (a line pulled back along a shore turns often, and its towers bunched three to a corner)"
+wall_len_m,24,walls: the length of one step of the line when data/map3d_houses.csv has no `wall` row (it does: its footprint_m)
+wall_tower_turn_deg,12,walls: a tower stands at every corner that turns by this much or more
+wall_tower_every,5,"walls: and along a side, no more than this many steps apart (a bowshot at twice life size)"
+wall_tower_gap_m,42,"walls: no tower within this far of another tower or a gate (its own width and the wall's between them); the corners are served first"
 wall_min_houses,8,walls: a walled settlement with fewer buildings than this gets no wall
 pier_len_m,60,"3D bake PIERS: a pier's length, metres — data/map3d_houses.csv pier footprint_m; this much water must lie beyond the shore on its bearing"
 pier_root_m,6,piers: the pier's landward end this far inland of the shore (its deck meets the bank)
 pier_search_m,700,piers: how far from a port's centre its shore is looked for
 pier_search_fallback_m,2000,"piers: a port with no low shore (pier_max_shore_m) within pier_search_m looks again out to this far and lays the normal timber pier there — never a pier_cliff / pier_stair while pier_cliff_landings is 0"
 pier_step_m,10,piers: the march step along a bearing
-pier_bearing_step_deg,5,piers: the bearings tried
+pier_bearing_step_deg,2.5,piers: the bearings tried
 pier_max_shore_m,6,piers: the shore's ground at most this far over the sea (a pier never runs off a cliff)
 pier_root_scan_m,2,"piers: the fine step a pier's landward end is found by — the drawn waterline walked landward from the masks' shore, then the end walked seaward off a bank"
 pier_root_back_m,10,"piers: the ground this far behind a pier's landward end, and under its whole deck, must stand no higher than its deck (map3d_pier_deck_m) plus pier_root_rise_m — else the end walks seaward"
@@ -207,7 +210,7 @@ port_plain_max_grade,0.5,"port plains: the steepest rise over run the cut adds a
 port_plain_keep_river_band,1,"port plains (R18 brief: a partial cut in the wet band leaves a levee): 1 = a river's channel and its whole river_wet_m band stand untouched by the cut, the band's edge then a step down to the plain; 0 = the band takes the cut eased by its wetness (a lower ramp up to the bank). Its channel is never cut either way"
 wall_shore_m,10,"3D bake WALLS: the wall's line keeps back from the sea until every vertex within this far is land (bake_houses.wall_ring) — less than a house's house_shore_min_m, so a wall closes along the shore OUTSIDE the houses that come down to it"
 wall_river_pull_m,40,walls: a wall's line is pulled back to a river's near bank when that is no more than this far in; a river further in runs through the town and the wall crosses it with a water gate
-wall_max_slope,0.9,"walls: the wall's line keeps back from ground steeper than this (rise over run) — a cliff's edge, where a module sheared over the drop stood as a stretched screen"
+wall_max_slope,0.9,"walls: the wall's line keeps back from ground steeper than this (rise over run) — a cliff's edge, where a wall would hang down the drop"
 pier_cliff_min_shore_m,20,"3D bake CLIFF HARBOURS: a port's shore whose ground stands this many metres or more over the sea is a cliff, and takes pier_cliff (data/map3d_houses.csv) — the rock, its stair and castle, the quay at its foot"
 pier_cliff_root_m,-25,"cliff harbours: the model's centre this far inland of the shore — NEGATIVE, out to sea: its rock's seaward face, gate and stair stand proud of the shore, its back against the terrain's own cliff"
 pier_cliff_capital_first,1,"cliff harbours: 1 = a capital with a cliff shore takes the cliff harbour even where it also has a low one (the capital on its cliff); any other port only when it has no low shore"

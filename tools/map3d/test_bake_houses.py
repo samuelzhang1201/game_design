@@ -854,32 +854,30 @@ def test_the_real_table_gives_every_capital_a_palace_variant():
 
 
 def test_a_landmark_keeps_its_own_height_scale_when_its_row_names_one():
-    """The palaces stand in true proportion (1.0), every
-    other landmark still at house_height_max."""
+    """Every landmark stands in the proportion it was modelled in (1.0); a row
+    that names no scale takes house_height_max."""
     assert bake_houses.landmark_height_scale({"landmark_height_scale": "1.0"}, RULES) == 1.0
     assert bake_houses.landmark_height_scale({"landmark_height_scale": ""}, RULES) == RULES["house_height_max"]
     assert bake_houses.landmark_height_scale({}, RULES) == RULES["house_height_max"]
     with open(os.path.join(ROOT, "data", "screens", "map3d", "map3d_houses.csv"), newline="") as f:
         types = {r["type"]: r for r in csv.DictReader(f)}
-    for t in ("palace", "palace_b", "palace_c"):
+    for t in ("palace", "palace_b", "palace_c", "church", "church_b", "church_tower", "chapel"):
         assert bake_houses.landmark_height_scale(types[t], RULES) == 1.0
-    assert bake_houses.landmark_height_scale(types["church"], RULES) == RULES["house_height_max"]
 
 
 def test_the_world_bake_hands_the_landmark_height_scale_through():
     """bake_world reads the house table for the bake: it must carry the
-    palaces' landmark_height_scale (without the column
-    every palace would stand 1.5x tall)."""
+    landmarks' own landmark_height_scale."""
     import bake_world
     types = bake_world.house_types()
-    for t in ("palace", "palace_b", "palace_c"):
+    for t in ("palace", "palace_b", "palace_c", "church", "church_b", "church_tower", "chapel"):
         assert bake_houses.landmark_height_scale(types[t], RULES) == 1.0
-    assert bake_houses.landmark_height_scale(types["church"], RULES) == RULES["house_height_max"]
 
 
 # -- walls and piers ------------------------------------------------
 WALL_RULES = dict(RULES, wall_bins=64, wall_dilate_bins=2, wall_smooth_passes=4, wall_margin_m=18,
-                  wall_min_r_m=60, wall_len_m=24, wall_tower_turn_deg=24, wall_tower_every=4,
+                  wall_min_r_m=60, wall_len_m=24, wall_tower_turn_deg=12, wall_tower_every=4,
+                  wall_corner_tol_m=14, wall_side_min_m=60, wall_clear_m=6, wall_tower_gap_m=42,
                   wall_min_houses=8, wall_shore_m=30, wall_river_pull_m=40, pier_len_m=60, pier_root_m=6, pier_search_m=700,
                   pier_step_m=10, pier_bearing_step_deg=5, pier_max_shore_m=6)
 WALL_TYPES = dict(TYPES,
@@ -923,14 +921,14 @@ def test_a_walled_town_is_ringed_outside_its_houses_with_a_gate_on_its_road():
     assert ranks == list(range(len(rows), len(rows) + len(out))), "ranks run on densely after the houses"
 
 
-def _circuit_closes(out, gap=3.0):
+def _circuit_closes(out, gap=5.0):
     """Every wall module's two ends touch another module (or a gate): the
     circuit is whole."""
     segs = []
     for r in out:
         if r["type"] not in ("wall", "wall_gate"):
             continue
-        half = 0.5 * WALL_TYPES[r["type"]]["width_m"]
+        half = 0.5 * WALL_TYPES[r["type"]]["width_m"] * r["stretch"]
         yaw = math.radians(r["yaw_deg"])
         a = (r["x_m"] - half * math.cos(yaw), r["z_m"] + half * math.sin(yaw))
         b = (r["x_m"] + half * math.cos(yaw), r["z_m"] - half * math.sin(yaw))
@@ -942,6 +940,28 @@ def _circuit_closes(out, gap=3.0):
         t = max(0.0, min(1.0, ((p[0] - ax) * vx + (p[1] - az) * vz) / max(vx * vx + vz * vz, 1e-9)))
         return math.hypot(p[0] - ax - t * vx, p[1] - az - t * vz)
     return all(any(j != i and dist(e, t) < gap for j, t in enumerate(segs)) for i, s in enumerate(segs) for e in s)
+
+
+def test_a_wall_is_straight_sides_that_turn_at_towers():
+    _, land, _ = flat_world()
+    rows = _toy_town()
+    out = bake_houses.fortify(dict(burg(), features="walls"), rows, WALL_RULES, WALL_TYPES, land, None, K, VW, VH, [])
+    ring = [r for r in out if r["type"] != "wall_tower"]
+    towers = [r for r in out if r["type"] == "wall_tower"]
+    corners = 0
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        turn = abs((b["yaw_deg"] - a["yaw_deg"] + 180.0) % 360.0 - 180.0)
+        if turn < 0.1:
+            continue
+        corners += 1
+        assert turn > 12.0, "the line is straight or it turns, never a slow bend"
+        if "wall_gate" in (a["type"], b["type"]):
+            continue
+        yaw = math.radians(a["yaw_deg"])
+        half = 12.0 * a["stretch"]
+        ends = [(a["x_m"] + g * half * math.cos(yaw), a["z_m"] - g * half * math.sin(yaw)) for g in (-1, 1)]
+        assert any(math.hypot(t["x_m"] - e[0], t["z_m"] - e[1]) < 43.0 for t in towers for e in ends), "a corner has its tower"
+    assert 4 <= corners <= 12
 
 
 def test_a_town_without_walls_gets_none_and_a_walled_shore_town_closes_its_wall_on_the_bank():

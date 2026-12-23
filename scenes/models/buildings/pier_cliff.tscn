@@ -15,6 +15,7 @@ shader_parameter/use_vertex_color = false
 shader_parameter/use_normal = false
 shader_parameter/normal_depth = 1.0
 shader_parameter/role = 0
+shader_parameter/lamp_share = 0.0
 shader_parameter/wall_tints = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 shader_parameter/roof_tints = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 shader_parameter/wall_count = 0

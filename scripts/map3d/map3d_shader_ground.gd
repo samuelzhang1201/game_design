@@ -1,7 +1,7 @@
 class_name Map3DShaderGround
 extends RefCounted
 ## Hands a loaded map's ground to a material whose shader lies on it (terrain_ground.gdshaderinc:
-## the scouting fans, the houses' aprons).
+## the scouting fans, the houses' aprons, the roads).
 
 ## The regions of Terrain3D's map a side.
 const REGION_MAP_SIZE := 32

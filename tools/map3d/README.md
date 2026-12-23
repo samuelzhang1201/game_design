@@ -2,7 +2,8 @@
 
 The campaign map is built from the pack's Azgaar export
 (`data/maps/<id>/`, `assets/maps/<id>/`) at **50 m per pack px** — `beria` is a
-128 × 46 km world, a Terrain3D vertex every 20 m, regions of 2048. It is the
+128 × 46 km world, a Terrain3D vertex every 20 m, regions of 256 (the ground
+kept in memory is whole regions, so small ones keep little beyond the pack). It is the
 game's only map (`scripts/map3d/map3d_view.gd`), and its build is committed.
 
 Plugin: `addons/terrain_3d/` (Terrain3D 1.0.2, committed). Renderer: Forward+

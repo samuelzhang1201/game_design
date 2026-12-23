@@ -1,0 +1,179 @@
+extends GutTest
+## A settlement's walls: the line planned from the bake's rows (Map3DTownWall), the masonry built
+## on it (Map3DWallMasonry) and the layer that shows it (Map3DLayerWalls).
+
+const SuiteData := preload("res://tests/suite_data.gd")
+const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
+	"pack_px": [2560, 929], "sea_y": 5.0}
+const MODULE_M := 24.0
+const SIDES := 24
+
+
+## A round town of SIDES steps with gates at `gates`, each step's front to the field.
+func __ring(gates: Array) -> Array:
+	var rows := []
+	var r := MODULE_M * 0.5 / tan(PI / SIDES)
+	for i in SIDES:
+		var a := TAU * i / SIDES
+		rows.append({"type": "wall_gate" if gates.has(i) else "wall", "at": Vector2(cos(a), sin(a)) * r,
+			"yaw_deg": rad_to_deg(PI / 2.0 - a), "scale": 1.0, "height_scale": 1.0})
+	return rows
+
+
+func __hill(p: Vector2) -> float: return 100.0 + p.x * 0.1
+
+
+func test_the_wall_runs_from_gate_to_gate() -> void:
+	assert_eq(Map3DTownWall.runs_of(__ring([0]), MODULE_M, __hill).size(), 1)
+	var two := Map3DTownWall.runs_of(__ring([0, 12]), MODULE_M, __hill)
+	assert_eq(two.size(), 2)
+	for run in two:
+		assert_false(run.closed)
+		assert_almost_eq(run.length(), 11.0 * MODULE_M + 2.0 * Map3DTownWall.INTO_GATE_M, 4.0)
+	assert_eq(Map3DTownWall.runs_of(__ring([4, 5]), MODULE_M, __hill).size(), 1, "nothing between two gates side by side")
+	assert_eq(Map3DTownWall.runs_of([], MODULE_M, __hill).size(), 0, "an open village has no wall")
+
+
+func test_the_wall_stops_at_the_water() -> void:
+	var ring := __ring([0])
+	ring.remove_at(12)
+	ring.remove_at(12)
+	var runs := Map3DTownWall.runs_of(ring, MODULE_M, __hill)
+	assert_eq(runs.size(), 2, "no wall across the gap the bake left")
+	var bank: Vector3 = runs[0].at[runs[0].at.size() - 1]
+	assert_almost_eq(Vector2(bank.x, bank.z).distance_to(ring[11]["at"]), MODULE_M * 0.5, 0.1, "it ends with its last step")
+
+
+## A square town, two steps a side.
+func test_a_corner_is_sharp_and_its_faces_meet() -> void:
+	var square := []
+	for side in 4:
+		var out := Vector2.RIGHT.rotated(side * PI / 2.0)
+		for along: float in [-12.0, 12.0]:
+			square.append({"type": "wall", "at": out * 24.0 + out.orthogonal() * -along,
+				"yaw_deg": rad_to_deg(atan2(out.x, out.y)), "scale": 1.0, "height_scale": 1.0})
+	var run := Map3DTownWall.runs_of(square, MODULE_M, func(_p: Vector2) -> float: return 0.0)[0]
+	assert_eq(run.corners.size(), 5, "four sides")
+	var far := 0.0
+	for i in run.at.size():
+		var p := Vector2(run.at[i].x, run.at[i].z)
+		assert_true(is_equal_approx(maxf(absf(p.x), absf(p.y)), 24.0), "the line keeps to the square")
+		var face := p + run.lean[i] * Map3DWallMasonry.HALF_M
+		assert_almost_eq(maxf(absf(face.x), absf(face.y)), 24.0 + Map3DWallMasonry.HALF_M, 0.01, "as thick at the corner as along the side")
+		far = maxf(far, face.length())
+	assert_almost_eq(far, (24.0 + Map3DWallMasonry.HALF_M) * sqrt(2.0), 0.01, "its outer corner is whole")
+
+
+func test_a_ring_without_a_gate_closes() -> void:
+	var runs := Map3DTownWall.runs_of(__ring([]), MODULE_M, __hill)
+	assert_eq(runs.size(), 1)
+	assert_true(runs[0].closed)
+	assert_almost_eq(runs[0].at[0], runs[0].at[runs[0].at.size() - 1], Vector3.ONE * 0.01)
+
+
+func test_it_follows_the_ground_and_faces_the_field() -> void:
+	for run in Map3DTownWall.runs_of(__ring([0, 9]), MODULE_M, __hill):
+		for i in run.at.size():
+			var p := run.at[i]
+			assert_almost_eq(p.y, __hill(Vector2(p.x, p.z)), 0.3)
+			assert_gt(run.out[i].dot(Vector2(p.x, p.z).normalized()), 0.9)
+
+
+## The ring with a tower on the field side of its step `tower`, built.
+func __built(hill: Callable) -> Map3DWallMasonry.Built:
+	var rows := __ring([0])
+	var tower: Dictionary = rows[7].duplicate()
+	tower["type"] = "wall_tower"
+	rows.append(tower)
+	return Map3DWallMasonry.build(Map3DTownWall.works(rows, MODULE_M, hill), true)
+
+
+func test_every_triangle_is_drawn_from_the_side_its_normal_faces() -> void:
+	var triangles := 0
+	var wrong := 0
+	for arrays: Array in __built(__hill).surfaces:
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var ids: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		triangles += ids.size() / 3
+		for i in range(0, ids.size(), 3):
+			if (v[ids[i + 2]] - v[ids[i]]).cross(v[ids[i + 1]] - v[ids[i]]).dot(n[ids[i]]) <= 0.0:
+				wrong += 1
+	assert_eq(wrong, 0)
+	assert_lt(triangles, 40000, "a whole ring stays light")
+
+
+## On a slope the walk and the battlements step; only the foot leans with the hill.
+func test_the_walk_is_level_on_a_slope() -> void:
+	var arrays: Array = __built(__hill).surfaces[Map3DWallMasonry.STONE]
+	var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var ids: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var heights := {}
+	var tilted := 0
+	for i in range(0, ids.size(), 3):
+		if n[ids[i]].y < 0.999:
+			continue
+		heights[snappedf(v[ids[i]].y, 0.01)] = true
+		if absf(v[ids[i]].y - v[ids[i + 1]].y) > 0.06 or absf(v[ids[i]].y - v[ids[i + 2]].y) > 0.06:
+			tilted += 1
+	assert_eq(tilted, 0)
+	assert_gt(heights.size(), 8, "the hill is climbed in steps")
+
+
+func test_the_layer_shows_a_settlements_wall_with_its_houses() -> void:
+	var repo := SuiteData.repo()
+	var ctx := Map3DContext.new(repo, WORLD)
+	ctx.height_fn = __hill
+	var layer := Map3DLayerWalls.new()
+	layer.stone = load("res://scenes/map3d/materials/town_wall.tres")
+	layer.slate = load("res://scenes/map3d/materials/town_wall_slate.tres")
+	layer.ashlar = load("res://scenes/map3d/materials/town_wall_ashlar.tres")
+	add_child_autofree(layer)
+	layer.bind(ctx, null)
+	var houses := {"A": __ring([0]), "B": []}
+	layer.show_burgs(["A", "B"], ["A"], houses, Vector2.ZERO)
+	layer.finish()
+	var wall := layer.node_of("A")
+	assert_not_null(wall)
+	assert_null(layer.node_of("B"), "no rows, no wall")
+	assert_true(wall.visible)
+	assert_eq(wall.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	layer.set_lod_shown(false)
+	assert_false(wall.visible, "gone with the houses' zoom")
+	layer.set_lod_shown(true)
+	layer.show_burgs(["B"], [], houses, Vector2.ZERO)
+	assert_false(layer.node_of("A").visible, "gone with its settlement")
+	var far := Vector2(9000, 0)
+	layer.show_burgs(["A"], [], houses, far)
+	assert_true(layer.node_of("A") != wall, "its carving is dropped far off")
+	wall = layer.node_of("A")
+	assert_true(wall.visible)
+	assert_eq(wall.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+
+
+func test_a_wall_lands_a_surface_a_frame_and_then_nothing_is_sought() -> void:
+	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
+	ctx.height_fn = __hill
+	var layer := Map3DLayerWalls.new()
+	layer.stone = load("res://scenes/map3d/materials/town_wall.tres")
+	layer.slate = load("res://scenes/map3d/materials/town_wall_slate.tres")
+	layer.ashlar = load("res://scenes/map3d/materials/town_wall_ashlar.tres")
+	add_child_autofree(layer)
+	layer.set_process(false)
+	layer.bind(ctx, null)
+	layer.show_burgs(["A"], ["A"], {"A": __ring([0])}, Vector2.ZERO)
+	var waited := Time.get_ticks_msec()
+	var laid := 0
+	while not layer.__settled or layer.__landing != null or not layer.__jobs.is_empty():
+		var was := layer.__landing.laid if layer.__landing != null else 0
+		layer._process(0.0)
+		if layer.__landing != null:
+			laid = maxi(laid, layer.__landing.laid)
+			assert_lte(layer.__landing.laid - was, 2, "a surface a frame (an empty one is passed over)")
+		if Time.get_ticks_msec() - waited > 20000:
+			fail_test("the wall never settles")
+			return
+	assert_gt(laid, 0)
+	assert_not_null(layer.__walls["A"].plain)
+	assert_not_null(layer.__walls["A"].carved)

@@ -1,27 +1,23 @@
-"""The town walls, the piers and the harbour ships from Tripo 3D, processed
+"""The piers and the harbour ships from Tripo 3D, processed
 INSIDE Blender. Generated on the PAID plan
 (Tripo terms §5.2.2) from the reference pictures (tools/map3d/gen_house_refs.py).
 
     H = {"CC_ROOT": "<repo or worktree>"}
     exec(open(H["CC_ROOT"] + "/tools/map3d/tripo_harbour/tripo_harbour.py").read(), H)
     H["load_all"]()          # every source into the scene Tripo_Harbour, fitted and laid out
-    H["build"]("wall")       # one type: shell, trim, reduce, uv, bake, footing, grime
-    H["export"]("wall")      # assets/3D/<category>/<type>/<type>.glb + its CSV row + houses.json
+    H["build"]("pier")       # one type: shell, reduce, uv, bake
+    H["export"]("pier")      # assets/3D/<category>/<type>/<type>.glb + its CSV row + houses.json
 
 It is tools/map3d/tripo_houses/tripo_houses.py's pipeline (exec'd here, its
 helpers reused) with what these kinds need on top:
 
   * FITTED by JOBS' `fit` (the longer ground span, game metres at twice life
     like the houses) after turning by `yaw`, and stood with `z0` at z = 0:
-    a wall's foot, a pier's DECK (the runtime seats a `pier` row's origin on
+    a pier's DECK (the runtime seats a `pier` row's origin on
     the sea, map3d_pier_deck_m over it), a ship's WATERLINE (a `ship` row's
     origin is the sea's level).
-  * A WALL module is cut to `trim` metres along X with flat ends, so modules
-    meet (the source is a long curtain; its ends were towers), and squeezed
-    by `squeeze` across its thickness.
-  * Fortifications are untinted stone (hh_stone_, the town's wall tints would
-    patch a wall module by module) under slate (hh_slate_); a pier and a ship
-    are one untinted surface (hh_pier_ / hh_ship_) with no footing.
+  * A pier and a ship are one untinted surface (hh_pier_ / hh_ship_) with no
+    footing.
   * The voxel shell is finer than the houses' (JOBS `voxel`): a ship's sails
     are sheets a few centimetres thick, and only a fine shell keeps them
     whole and closed.
@@ -42,20 +38,11 @@ exec(open(ROOT + "/tools/map3d/tripo_houses/tripo_houses.py").read(), T)
 K = T["K"]
 
 # type: category, source glb (under assets/3D/model_wip/tripo_inbox/<cat>/<type>/tripo/), yaw degrees,
-# fit (metres, the longer ground span before any trim), z0 (metres over the fitted
+# fit (metres, the longer ground span), z0 (metres over the fitted
 # source's bottom that becomes z = 0), triangle budget, atlas px, voxel metres,
 # (0: no shell — the source is open sheets, welded, filled and collapsed like the palaces),
-# kind (fort / pier / ship), trim (metres kept along X, centred; wall only), squeeze (y scale)
+# kind (pier / ship)
 JOBS = {
-    "wall": dict(cat="buildings", src="wall_tripo.glb", yaw=90, fit=48.0, z0=0.0, budget=1500,
-                 px=1024, voxel=0.12, kind="fort", trim=24.0, squeeze=0.7),
-    "wall_tower": dict(cat="buildings", src="wall_tower_tripo.glb", yaw=0, fit=18.0, z0=0.0,
-                       budget=2500, px=1024, voxel=0.08, kind="fort"),
-    # passage: (width, springing height) of an arched way cut through it along y
-    # (a gate passage: the voxel shell fills Tripo's door in, and without one
-    # the gate reads as a tower on an unbroken curtain)
-    "wall_gate": dict(cat="buildings", src="wall_gate_tripo.glb", yaw=0, fit=23.0, z0=0.0,
-                      budget=4000, px=2048, voxel=0.1, kind="fort", passage=(5.0, 5.5)),
     "pier": dict(cat="buildings", src="pier_tripo.glb", yaw=-90, fit=60.0, z0=5.9, budget=3000,
                  px=2048, voxel=0.1, kind="pier"),
     # the capital's cliff harbour:
@@ -80,7 +67,7 @@ JOBS = {
     "carrack": dict(cat="ships", src="carrack_tripo.glb", yaw=90, fit=56.0, z0=5.0, budget=10000,
                     px=2048, voxel=0.0, kind="ship"),
 }
-LAYOUT = [["wall", "wall_gate", "wall_tower", "pier"], ["pier_cliff", "pier_stair"],
+LAYOUT = [["pier"], ["pier_cliff", "pier_stair"],
           ["fishing_boat", "cog", "carrack", "longship"]]
 GAP = 30.0                                  # metres between models in the scene
 GAME_OFFSET = Vector((0.0, -340.0, 0.0))    # the game models: the same layout, south of the sources
@@ -194,36 +181,11 @@ def _shell(ob, voxel):
     bpy.ops.object.modifier_apply(modifier=rm.name)
 
 
-def _trim(ob, length, squeeze):
-    """Keep |x| <= length / 2, each cut end capped flat; squeeze y."""
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    for sign in (-1.0, 1.0):
-        res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:],
-                                     plane_co=(sign * length / 2, 0, 0), plane_no=(sign, 0, 0),
-                                     clear_outer=True)
-        cut = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
-        if cut:
-            bmesh.ops.holes_fill(bm, edges=cut, sides=0)
-    bmesh.ops.triangulate(bm, faces=bm.faces)
-    for v in bm.verts:
-        v.co.y *= squeeze
-    bm.to_mesh(ob.data)
-    bm.free()
-
-
 def _one_slot(ob, name, img):
     ob.data.materials.clear()
     ob.data.materials.append(T["_mat"](name, img))
     for p in ob.data.polygons:
         p.material_index = 0
-
-
-def _fort_slots(ob, t, img):
-    """Slot 0 the slate roofs (faces tilted up, above the eaves' share), slot 1
-    the untinted stone: a fortification takes no wall tint."""
-    T["_split"](ob, t, img, False)
-    ob.data.materials[1] = T["_mat"]("hh_stone_" + t, img)
 
 
 def _scrub(ob, rounds=6):
@@ -253,65 +215,7 @@ def _scrub(ob, rounds=6):
     return c
 
 
-PASSAGE_STONE = (0.34, 0.31, 0.27, 1.0)   # the passage's own masonry, baked as the atlas colour inside it (0.20 reads as a flat black hole)
-
-
-def _passage(ob, width, spring):
-    """An arched way cut through `ob` along y: `width` wide, its arch springing
-    at `spring` (a half circle over it), from under the ground through both
-    faces. The cutter's faces carry a dark stone material, so a bake from a
-    cut source reads masonry inside the arch. EXACT boolean: both meshes are
-    closed shells, and so is the result (the census's holes stay 0)."""
-    lo, hi = T["_bounds"](ob)
-    bm = bmesh.new()
-    r, steps = width / 2.0, 12
-    y0, y1 = lo.y - 2.0, hi.y + 2.0
-    prof = [(-r, -2.0)] + [(-r * math.cos(math.pi * i / steps), spring + r * math.sin(math.pi * i / steps))
-                           for i in range(steps + 1)] + [(r, -2.0)]
-    front = [bm.verts.new((x, y0, z)) for x, z in prof]
-    back = [bm.verts.new((x, y1, z)) for x, z in prof]
-    n = len(prof)
-    bm.faces.new(front[::-1])
-    bm.faces.new(back)
-    for i in range(n):
-        j = (i + 1) % n
-        bm.faces.new((front[i], front[j], back[j], back[i]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    me = bpy.data.meshes.new(ob.name + "_passage")
-    bm.to_mesh(me)
-    bm.free()
-    cut = bpy.data.objects.new(ob.name + "_passage", me)
-    bpy.context.scene.collection.objects.link(cut)
-    cut.location = ob.location
-    mat = bpy.data.materials.get("passage_stone") or bpy.data.materials.new("passage_stone")
-    mat.use_nodes = True
-    bsdf = next(nd for nd in mat.node_tree.nodes if nd.type == "BSDF_PRINCIPLED")
-    bsdf.inputs["Base Color"].default_value = PASSAGE_STONE
-    me.materials.append(mat)
-    mod = ob.modifiers.new("passage", "BOOLEAN")
-    mod.operation = "DIFFERENCE"
-    mod.solver = "EXACT"
-    mod.object = cut
-    T["_select"](ob)
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-    bpy.data.objects.remove(cut, do_unlink=True)
-    return sum(len(p.vertices) - 2 for p in ob.data.polygons)
-
-
 SPECK_M = 1.2   # a loose piece smaller than this across is dropped
-BASE_M = 8.0    # a fortification's own foot runs this far below z = 0
-
-
-def _sink_base(ob, depth):
-    """Every vertex at the floor (z under 0.05) moved `depth` down: the wall's
-    lowest course stretched into the ground. Returns how many moved."""
-    n = 0
-    for v in ob.data.vertices:
-        if v.co.z < 0.05:
-            v.co.z = -depth
-            n += 1
-    ob.data.update()
-    return n
 
 
 def _drop_specks(ob):
@@ -365,9 +269,6 @@ def build(t):
     bpy.context.scene.collection.objects.link(low)
     if j["voxel"] > 0.0:
         _shell(low, j["voxel"])
-        if j.get("trim"):
-            _trim(low, j["trim"], j.get("squeeze", 1.0))
-            _trim(high, j["trim"] + 4.0, j.get("squeeze", 1.0))   # the bake's source squeezed alike
         T["_collapse"](low, j["budget"])
         T["_tidy"](low)
     else:
@@ -376,45 +277,31 @@ def build(t):
         T["SHEETS"].add(t)
         T["_reduce"](low, j["budget"], j["fit"])
     T["_reclose"](low)
-    if j.get("passage"):
-        _passage(high, *j["passage"])
-        _passage(low, *j["passage"])
     img = bpy.data.images.get(t + "_atlas")
     if img is not None:
         bpy.data.images.remove(img)
     img = bpy.data.images.new(t + "_atlas", j["px"], j["px"])
-    if j["kind"] == "fort":
-        _fort_slots(low, t, img)
-    else:
-        _one_slot(low, ("hh_pier_" if j["kind"] == "pier" else "hh_ship_") + t, img)
+    _one_slot(low, ("hh_pier_" if j["kind"] == "pier" else "hh_ship_") + t, img)
     T["_uv"](low)
     lo, hi = T["_bounds"](low)
     T["_bake"](low, high, img, extrusion=max(0.1, 0.012 * (hi - lo).length))
-    loops = 0
-    if j["kind"] == "fort":
-        # no house footing: the
-        # masonry's own foot runs on BASE_M down, so a module sheared onto the
-        # slope, or a tower on its centre's ground, never shows a gap under it
-        loops = _sink_base(low, BASE_M)
-        T["_grime"](low)
     bpy.data.objects.remove(high, do_unlink=True)
     T["_shade_by_angle"](low, T["HD_SHARP_DEG"])
     arrange()
     c = _scrub(low)
-    if j["kind"] != "fort":
-        _drop_specks(low)
-        for p in low.data.polygons:    # the fills put their faces on slot 1
-            p.material_index = 0
+    _drop_specks(low)
+    for p in low.data.polygons:    # the fills put their faces on slot 1
+        p.material_index = 0
     lo, hi = T["_bounds"](low)
     return {"type": t, "tris": sum(len(p.vertices) - 2 for p in low.data.polygons),
-            "footing_loops": loops, "census": c,
+            "census": c,
             "size": [round(hi.x - lo.x, 1), round(hi.y - lo.y, 1), round(lo.z, 1), round(hi.z, 1)]}
 
 
 def export(t):
     """kit.export's glb into assets/3D/<category>/<type>/, its CSV row's sizes
-    and houses.json; a fortification is fitted by what stands above z = 0
-    (its footing reaches below), a pier or a ship by all of it."""
+    and houses.json; fitted by all of it: a pier's piles, a cliff harbour's rock and
+    a ship's hull under the water are drawn."""
     import csv
     import io
     ob = bpy.data.objects[t + "_game"]
@@ -426,11 +313,8 @@ def export(t):
     bpy.context.scene.collection.objects.link(exp)
     exp.location = (0, 0, 0)
     vs = [v.co for v in exp.data.vertices]
-    # a house's footing hides in the ground; a pier's piles, a cliff harbour's rock and
-    # a ship's hull under the water are drawn, so they count toward the footprint
-    up = vs if JOBS[t]["kind"] != "fort" else [v for v in vs if v.z >= -0.01]
-    lo = Vector((min(v.x for v in up), min(v.y for v in up), min(v.z for v in vs)))
-    hi = Vector((max(v.x for v in up), max(v.y for v in up), max(v.z for v in vs)))
+    lo = Vector((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs)))
+    hi = Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))
     s = foot / max(hi.x - lo.x, hi.y - lo.y)
     exp.data.transform(Matrix.Diagonal((s, s, s, 1)) @
                        Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, 0.0)))

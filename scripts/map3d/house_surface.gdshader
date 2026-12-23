@@ -75,6 +75,16 @@ uniform float stain_streak = 0.0;
 uniform float stain_streak_m = 1.4;
 uniform float stain_streak_top_m = 12.0;
 uniform float stain_streak_len_m = 7.0;
+// Windows by night: the shader global `night_lamps` lights the windows of some of
+// the houses.
+global uniform float night_lamps;
+uniform vec4 lamp_color : source_color = vec4(1.0, 0.54, 0.02, 1.0);
+uniform float lamp_energy = 3.0;
+uniform float lamp_share = 0.7;
+uniform float lamp_far = 0.06;
+uniform float window_px = 16.0;
+uniform float window_dark = 0.42;
+varying flat vec2 house_at;
 varying float l_up;   // the vertex's own height over the model's ground (z = 0 in the bake)
 
 float stain_hash(vec2 p) {
@@ -101,6 +111,7 @@ void vertex() {
 		NORMAL = rx * rz * NORMAL;
 	}
 	l_up = VERTEX.y;
+	house_at = MODEL_MATRIX[3].xz;
 	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	w_up = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	tint = vec3(1.0);
@@ -151,6 +162,22 @@ void fragment() {
 	if (use_normal) {
 		NORMAL_MAP = texture(normal_tex, UV).rgb;
 		NORMAL_MAP_DEPTH = normal_depth;
+	}
+	if (night_lamps > 0.0 && role < 2 && bob_on == 0.0 && lamp_share > 0.0) {
+		// a window is a dark patch of the wall's own picture, wider than a timber or a joint:
+		// dark still when the picture is blurred to window_px, against the wall round it
+		float size = log2(float(textureSize(albedo_tex, 0).x));
+		float here = dot(textureLod(albedo_tex, UV, log2(window_px)).rgb, vec3(0.3, 0.6, 0.1));
+		float wall = dot(textureLod(albedo_tex, UV, size - 2.0).rgb, vec3(0.3, 0.6, 0.1));
+		float point = dot(textureLod(albedo_tex, UV, 1.0).rgb, vec3(0.3, 0.6, 0.1));
+		float pane = 1.0 - smoothstep(window_dark * 0.6, window_dark, max(here, point) / max(wall, 0.001));
+		pane *= smoothstep(0.5, 2.0, l_up);
+		// too far to make a window out, the lit ones warm the whole wall
+		pane = mix(pane, lamp_far, smoothstep(0.6, 2.0, max(fwidth(w_pos.x), max(fwidth(w_pos.y), fwidth(w_pos.z)))));
+		float luck = stain_hash(floor(house_at));
+		float upright = 1.0 - smoothstep(0.25, 0.4, abs(w_up.y));
+		EMISSION = lamp_color.rgb * lamp_energy * night_lamps * pane * upright
+			* step(1.0 - lamp_share, luck) * (0.6 + 0.4 * luck);
 	}
 	ROUGHNESS = roughness;
 	METALLIC = 0.0;
