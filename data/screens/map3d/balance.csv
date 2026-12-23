@@ -110,7 +110,7 @@ map3d_house_shadow_m,3000,"3D MAP houses: a settlement within this of the camera
 map3d_house_shadow_view_m,4000,"3D MAP houses: with the camera farther than this from its target no house casts a shadow at all (a house there is a few px tall, its shadow about one); crossing it rebuilds the clusters once"
 map3d_tree_on,1,"3D MAP woods: 1 draws the bake's tree clumps (tools/map3d/bake_trees.py, Map3DLayerTrees), 0 leaves the ground bare"
 map3d_tree_density,1.0,"3D MAP woods: the share of the baked clumps drawn, times graphics_quality.csv tree_density — thinned EVENLY over the ground (Map3DGeometry.thin_rank over map3d_tree_thin_cell_m squares), never in random holes"
-map3d_tree_chunk_m,2000,"3D MAP woods: the side of one square of clumps, metres — one MultiMesh per square, kind, variant and level of detail, shown by Godot's own visibility range from the camera"
+map3d_tree_chunk_m,2000,"3D MAP woods: the side of one square of clumps, metres — one MultiMesh per square, level of detail and number of crowns in a clump, shown by Godot's own visibility range from the camera"
 map3d_tree_scale,1.2,"3D MAP woods: every clump's size against the mesh's own (Map3DTreeMesh builds crowns ~12-17 m across, drawn larger than life like the houses)"
 map3d_tree_near_m,2500,3D MAP woods: the near clump (LOD 0) is drawn out to this camera distance to its square
 map3d_tree_far_m,12000,"3D MAP woods: the plain clump (LOD 1) out to this; past it no tree is drawn and the ground's colour carries the wood"

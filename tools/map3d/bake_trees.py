@@ -616,7 +616,7 @@ def main(argv=None):
     X, Z, y, kind, xi, zi, hedge, bank = X[dry], Z[dry], y[dry], kind[dry], xi[dry], zi[dry], hedge[dry], bank[dry]
     row, yaw_of = row[dry], yaw_of[dry]
     yaw = rng.uniform(0, 2 * np.pi, len(X))
-    # a hedgerow's row of cards turned along its line (Map3DTreeMesh: a row species' crowns lie along x)
+    # a hedgerow's row of cards turned along its line (Map3DTreeCards: a row species' crowns lie along x)
     yaw = np.where(np.isnan(yaw_of), yaw, yaw_of)
     scale = rng.uniform(rules["scale_min"], rules["scale_max"], len(X))
     scale = np.where(hedge, scale * np.where(bank, rules["riparian_scale"], rules["hedge_scale"]), scale)
