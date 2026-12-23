@@ -64,9 +64,9 @@ map3d_pinch_zoom_gain,1.6,3D MAP: a trackpad pinch's ratio is bent by this aroun
 map3d_pan_gesture_px,6.0,3D MAP: a two-finger trackpad drag moves the ground this many screen px per unit of the gesture's delta
 map3d_pitch_near_deg,-22,"3D MAP: the tilt at the closest zoom — oblique, the land seen across"
 map3d_pitch_far_deg,-55,"3D MAP: the tilt at the farthest zoom — nearly straight down, a campaign map — tilted so the land is seen across, ~-37 at 6 km"
-map3d_camera_clear_m,60,"3D MAP camera: the least it stands over the ground at its end of the sight line to the target (ramped from 0 at the target); where the oblique pitch would put it lower — inside a ridge behind the target, which then vanished from within and left a trail over it as a black streak across the view — the pitch steepens (Map3DGeometry.clear_pitch)"
-map3d_camera_clear_step_deg,1,"3D MAP camera: the steps the pitch steepens by to clear the ground (a finer step jumps less as the view pans over a ridge)"
-map3d_camera_clear_samples,16,"3D MAP camera: points tested along the sight line from the target to the camera for ground clearance"
+map3d_camera_ground_share,0.9,"3D MAP camera: its height follows the ground averaged over this share of its distance (Map3DWideGround), so a pan over hills does not lift and drop the view"
+map3d_camera_clear_m,15,"3D MAP camera: the least it stands over the highest ground close under it; where hills behind the target reach that high it rises, and its tilt stays"
+map3d_camera_clear_band_share,0.5,"3D MAP camera: it begins to rise for such hills while still this share of its distance above that height, so that it eases over them"
 map3d_rotate_deg_per_px,0.25,3D MAP: middle-drag turns the view by this many degrees per screen px
 map3d_key_pan_screens_per_s,0.7,3D MAP: WASD / arrow keys pan this many view-heights a second
 map3d_near_m,20.0,3D MAP: the camera's near clip plane
