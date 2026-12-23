@@ -1552,6 +1552,27 @@ msgstr "就地取食（依法）"
 msgid "conduct.stripped_bare"
 msgstr "{province}已被搜刮一空，任何军队都无法在此取食。"
 
+msgid "council.faction.half_brother.label"
+msgstr "公爵党"
+
+msgid "council.faction_stage.conspiracy.label"
+msgstr "密谋"
+
+msgid "council.faction_stage.deposition.label"
+msgstr "国王被废"
+
+msgid "council.faction_stage.grumbling.label"
+msgstr "私下抱怨"
+
+msgid "council.faction_stage.obstruction.label"
+msgstr "公开阻挠"
+
+msgid "council.faction_stage.open_revolt.label"
+msgstr "公开叛乱"
+
+msgid "council.faction_stage.petition.label"
+msgstr "正式请愿"
+
 msgid "council.seat.admiral.label"
 msgstr "海军上将"
 
@@ -1968,6 +1989,51 @@ msgstr "她行的是军官的礼，不是女儿的礼。元帅事后对你说，
 
 msgid "council.template.event_c0_22_west.any.0.text"
 msgstr "等他们来的时候，她跟着你念了一遍，好把这句话记准。那片边疆是 Edgar 勋爵的，还没到晚饭时候，他就已经听说了。第二天早上，天还没亮，她已经在校场上了。"
+
+msgid "council.template.event_c0_23_grant.any.0.text"
+msgstr "Corina 夫人向你道谢，好像这主意是你自己想出来的。总管开始算这一下要少收多少，算到一半停了，把石板翻了过去。站在你面前的人里，只有你弟弟露出失望的神色，而且一闪就没了。"
+
+msgid "council.template.event_c0_23_meadow.any.0.text"
+msgstr "你说，草场那件事你早就想了结了。刚才并没有人提过草场。Edgar 勋爵看了看 Corina 夫人，又盯着天花板看了更久，然后说，反正他的牛早就在那儿了。当天下午他就回家去了。文书放回垫子上，两枚印里有一枚，背后已经没有人了。"
+
+msgid "council.template.event_c0_23_refuse.any.0.text"
+msgstr "没有人争辩。Corina 夫人行了屈膝礼，Edgar 勋爵戴上手套，你弟弟谢你这样耐心地听完。这一次他亲自从垫子上拿起文书，照原来的折痕折好，收进外衣里。他的神情，像是刚拿到了一张收据。"
+
+msgid "council.template.event_c0_23c_grant.any.0.text"
+msgstr "Corina 夫人代教会向你道谢，教会自己还不知道这件事。Edgar 勋爵见没人肯开口，便问二十岁的人最快多久能当上教士。这些人里只有你弟弟露出失望的神色，而且一闪就没了。"
+
+msgid "council.template.event_c0_23c_meadow.any.0.text"
+msgstr "你说，草场那件事你早就想了结了。刚才并没有人提过草场。Edgar 勋爵看了看 Corina 夫人，又盯着天花板看了更久，然后说，反正他的牛早就在那儿了。当天下午他就回家去了。文书放回垫子上，两枚印里有一枚，背后已经没有人了。"
+
+msgid "council.template.event_c0_23c_refuse.any.0.text"
+msgstr "没有人争辩。Corina 夫人行了屈膝礼，Edgar 勋爵戴上手套，你弟弟谢你这样耐心地听完。这一次他亲自从垫子上拿起文书，照原来的折痕折好，收进外衣里。他的神情，像是刚拿到了一张收据。"
+
+msgid "council.template.event_c0_23p_grant.any.0.text"
+msgstr "你签了字。Corina 夫人亲自撒沙吸墨，吹了吹，又举到窗前看干透了没有。这下她手里有国王的亲笔了。你注意到她没有把它交给你弟弟拿着，你弟弟也注意到了。"
+
+msgid "council.template.event_c0_23p_meadow.any.0.text"
+msgstr "你说，草场那件事你早就想了结了。刚才并没有人提过草场。Edgar 勋爵看了看 Corina 夫人，又盯着天花板看了更久，然后说，反正他的牛早就在那儿了。当天下午他就回家去了。文书放回垫子上，两枚印里有一枚，背后已经没有人了。"
+
+msgid "council.template.event_c0_23p_refuse.any.0.text"
+msgstr "没有人争辩。Corina 夫人行了屈膝礼，Edgar 勋爵戴上手套，你弟弟谢你这样耐心地听完。这一次他亲自从垫子上拿起文书，照原来的折痕折好，收进外衣里。他的神情，像是刚拿到了一张收据。"
+
+msgid "council.template.event_c0_24_honours.any.0.text"
+msgstr "原来他们当中有一位，一直想做个什么地方的守护，另一位想要条金链子戴，至于链子底下挂的是什么，倒都不太在意。总管把钱点了出来。不到一个星期，那六十个人找对了桥，大家都说路好走多了。你弟弟为此向你道贺。没有人许过他什么，这一点他也没有提。"
+
+msgid "council.template.event_c0_24_name_it.any.0.text"
+msgstr "你说，那条路上只有一座桥，你弟弟从九岁起，每年秋天都要从上面走一趟。屋里安静极了。他看着你，这一回没有备好什么中听的话，然后他笑了，说他都忘了你记性有多好。桌上的信被收了起来。有两三个人忽然想起家里还有人在等。"
+
+msgid "council.template.event_c0_24_officers.any.0.text"
+msgstr "他们两人一组上路，带着一个书记和一只钱箱，到哪里都受到周到的接待，住的是马厩楼上那一间。晚饭时，他们在厅堂里站着，把你的法令从头到尾念一遍。从那以后，该缴的钱一文不少。跟着送来的还有不少消息，说的是谁和谁一起吃过饭；消息里的那些人，已经不再写漂亮的信了，什么信都不写了。"
+
+msgid "council.template.event_c0_24w_honours.any.0.text"
+msgstr "原来他们当中有一位，一直想做个什么地方的守护，另一位想要条金链子戴，至于链子底下挂的是什么，倒都不太在意。总管把钱点了出来。不到一个星期，那六十个人找对了桥，大家都说路好走多了。你弟弟为此向你道贺。没有人许过他什么，这一点他也没有提。"
+
+msgid "council.template.event_c0_24w_name_it.any.0.text"
+msgstr "你说，那条路上只有一座桥，你弟弟从九岁起，每年秋天都要从上面走一趟。屋里安静极了。他看着你，这一回没有备好什么中听的话，然后他笑了，说他都忘了你记性有多好。桌上的信被收了起来。有两三个人忽然想起家里还有人在等。"
+
+msgid "council.template.event_c0_24w_officers.any.0.text"
+msgstr "他们两人一组上路，带着一个书记和一只钱箱，到哪里都受到周到的接待，住的是马厩楼上那一间。晚饭时，他们在厅堂里站着，把你的法令从头到尾念一遍。从那以后，该缴的钱一文不少。跟着送来的还有不少消息，说的是谁和谁一起吃过饭；消息里的那些人，已经不再写漂亮的信了，什么信都不写了。"
 
 msgid "council.template.event_c0_25_open_stores.any.0.text"
 msgstr "一万二千沿着河边大道运下去，法令走在前头。兄弟会的车和王室的车在磨坊的院子里碰了面，一时弄不清该是谁谢谁。总管听说，最后他们谢了车夫。"
@@ -4922,6 +4988,309 @@ msgstr "一个十九岁的姑娘压在 Harrow 家族的边疆之上"
 
 msgid "data.chapter_choice.c0_22.west.label"
 msgstr "西境——等他们来的时候，那里的军团归你"
+
+msgid "data.chapter_choice.c0_23.grant.effects.0"
+msgstr "请愿书是她写的"
+
+msgid "data.chapter_choice.c0_23.grant.effects.1"
+msgstr "他在请愿书上盖了印"
+
+msgid "data.chapter_choice.c0_23.grant.effects.4"
+msgstr "国王准了请愿"
+
+msgid "data.chapter_choice.c0_23.grant.effects.5"
+msgstr "她的请愿获准"
+
+msgid "data.chapter_choice.c0_23.grant.effects.6"
+msgstr "他盖过印的请愿获准"
+
+msgid "data.chapter_choice.c0_23.grant.effects.7"
+msgstr "贵族们递了一纸文书，国王就让了步"
+
+msgid "data.chapter_choice.c0_23.grant.label"
+msgstr "准了：税率降到三"
+
+msgid "data.chapter_choice.c0_23.meadow.effects.0"
+msgstr "请愿书是她写的"
+
+msgid "data.chapter_choice.c0_23.meadow.effects.1"
+msgstr "他在请愿书上盖了印"
+
+msgid "data.chapter_choice.c0_23.meadow.effects.3"
+msgstr "草场判给了 Harrow 家"
+
+msgid "data.chapter_choice.c0_23.meadow.effects.4"
+msgstr "他父亲当年争过的那片草场"
+
+msgid "data.chapter_choice.c0_23.meadow.effects.5"
+msgstr "她的草场给了 Harrow 家"
+
+msgid "data.chapter_choice.c0_23.meadow.effects.6"
+msgstr "他拿走了草场，把请愿书留在她手里"
+
+msgid "data.chapter_choice.c0_23.meadow.label"
+msgstr "把草场判给 Edgar 勋爵，把文书退给其他人"
+
+msgid "data.chapter_choice.c0_23.refuse.effects.0"
+msgstr "请愿书是她写的"
+
+msgid "data.chapter_choice.c0_23.refuse.effects.1"
+msgstr "他在请愿书上盖了印"
+
+msgid "data.chapter_choice.c0_23.refuse.effects.3"
+msgstr "国王驳回了请愿"
+
+msgid "data.chapter_choice.c0_23.refuse.effects.4"
+msgstr "她的请愿被当庭驳回"
+
+msgid "data.chapter_choice.c0_23.refuse.effects.5"
+msgstr "他盖过印的请愿被驳回"
+
+msgid "data.chapter_choice.c0_23.refuse.effects.6"
+msgstr "国王说了不，而且是当面说的"
+
+msgid "data.chapter_choice.c0_23.refuse.label"
+msgstr "答复是不准"
+
+msgid "data.chapter_choice.c0_23c.grant.effects.0"
+msgstr "请愿书是她写的"
+
+msgid "data.chapter_choice.c0_23c.grant.effects.1"
+msgstr "他在请愿书上盖了印"
+
+msgid "data.chapter_choice.c0_23c.grant.effects.4"
+msgstr "国王准了请愿"
+
+msgid "data.chapter_choice.c0_23c.grant.effects.5"
+msgstr "她的请愿获准"
+
+msgid "data.chapter_choice.c0_23c.grant.effects.6"
+msgstr "他盖过印的请愿获准"
+
+msgid "data.chapter_choice.c0_23c.grant.effects.7"
+msgstr "贵族们递了一纸文书，国王就让了步"
+
+msgid "data.chapter_choice.c0_23c.grant.label"
+msgstr "准了：由王室供养教会"
+
+msgid "data.chapter_choice.c0_23c.meadow.effects.0"
+msgstr "请愿书是她写的"
+
+msgid "data.chapter_choice.c0_23c.meadow.effects.1"
+msgstr "他在请愿书上盖了印"
+
+msgid "data.chapter_choice.c0_23c.meadow.effects.3"
+msgstr "草场判给了 Harrow 家"
+
+msgid "data.chapter_choice.c0_23c.meadow.effects.4"
+msgstr "他父亲当年争过的那片草场"
+
+msgid "data.chapter_choice.c0_23c.meadow.effects.5"
+msgstr "她的草场给了 Harrow 家"
+
+msgid "data.chapter_choice.c0_23c.meadow.effects.6"
+msgstr "他拿走了草场，把请愿书留在她手里"
+
+msgid "data.chapter_choice.c0_23c.meadow.label"
+msgstr "把草场判给 Edgar 勋爵，把文书退给其他人"
+
+msgid "data.chapter_choice.c0_23c.refuse.effects.0"
+msgstr "请愿书是她写的"
+
+msgid "data.chapter_choice.c0_23c.refuse.effects.1"
+msgstr "他在请愿书上盖了印"
+
+msgid "data.chapter_choice.c0_23c.refuse.effects.3"
+msgstr "国王驳回了请愿"
+
+msgid "data.chapter_choice.c0_23c.refuse.effects.4"
+msgstr "她的请愿被当庭驳回"
+
+msgid "data.chapter_choice.c0_23c.refuse.effects.5"
+msgstr "他盖过印的请愿被驳回"
+
+msgid "data.chapter_choice.c0_23c.refuse.effects.6"
+msgstr "国王说了不，而且是当面说的"
+
+msgid "data.chapter_choice.c0_23c.refuse.label"
+msgstr "答复是不准"
+
+msgid "data.chapter_choice.c0_23p.grant.effects.0"
+msgstr "请愿书是她写的"
+
+msgid "data.chapter_choice.c0_23p.grant.effects.1"
+msgstr "他在请愿书上盖了印"
+
+msgid "data.chapter_choice.c0_23p.grant.effects.3"
+msgstr "国王准了请愿"
+
+msgid "data.chapter_choice.c0_23p.grant.effects.4"
+msgstr "她的请愿获准"
+
+msgid "data.chapter_choice.c0_23p.grant.effects.5"
+msgstr "他盖过印的请愿获准"
+
+msgid "data.chapter_choice.c0_23p.grant.effects.6"
+msgstr "贵族们递了一纸文书，国王就让了步"
+
+msgid "data.chapter_choice.c0_23p.grant.label"
+msgstr "我签字"
+
+msgid "data.chapter_choice.c0_23p.meadow.effects.0"
+msgstr "请愿书是她写的"
+
+msgid "data.chapter_choice.c0_23p.meadow.effects.1"
+msgstr "他在请愿书上盖了印"
+
+msgid "data.chapter_choice.c0_23p.meadow.effects.3"
+msgstr "草场判给了 Harrow 家"
+
+msgid "data.chapter_choice.c0_23p.meadow.effects.4"
+msgstr "他父亲当年争过的那片草场"
+
+msgid "data.chapter_choice.c0_23p.meadow.effects.5"
+msgstr "她的草场给了 Harrow 家"
+
+msgid "data.chapter_choice.c0_23p.meadow.effects.6"
+msgstr "他拿走了草场，把请愿书留在她手里"
+
+msgid "data.chapter_choice.c0_23p.meadow.label"
+msgstr "把草场判给 Edgar 勋爵，把文书退给其他人"
+
+msgid "data.chapter_choice.c0_23p.refuse.effects.0"
+msgstr "请愿书是她写的"
+
+msgid "data.chapter_choice.c0_23p.refuse.effects.1"
+msgstr "他在请愿书上盖了印"
+
+msgid "data.chapter_choice.c0_23p.refuse.effects.3"
+msgstr "国王驳回了请愿"
+
+msgid "data.chapter_choice.c0_23p.refuse.effects.4"
+msgstr "她的请愿被当庭驳回"
+
+msgid "data.chapter_choice.c0_23p.refuse.effects.5"
+msgstr "他盖过印的请愿被驳回"
+
+msgid "data.chapter_choice.c0_23p.refuse.effects.6"
+msgstr "国王说了不，而且是当面说的"
+
+msgid "data.chapter_choice.c0_23p.refuse.label"
+msgstr "答复是不准"
+
+msgid "data.chapter_choice.c0_24.honours.effects.1"
+msgstr "给贵族们的官职、金链和年金"
+
+msgid "data.chapter_choice.c0_24.honours.effects.2"
+msgstr "国王给他们安排了位子"
+
+msgid "data.chapter_choice.c0_24.honours.effects.3"
+msgstr "给她家安排了一个官职"
+
+msgid "data.chapter_choice.c0_24.honours.effects.4"
+msgstr "给他家安排了一个官职"
+
+msgid "data.chapter_choice.c0_24.honours.effects.5"
+msgstr "两千金币花在了金链上"
+
+msgid "data.chapter_choice.c0_24.honours.effects.6"
+msgstr "不肯出力的贵族反倒得了位子"
+
+msgid "data.chapter_choice.c0_24.honours.label"
+msgstr "问问他们各自想要个什么头衔"
+
+msgid "data.chapter_choice.c0_24.name_it.effects.1"
+msgstr "国王当众说破了他们在做什么"
+
+msgid "data.chapter_choice.c0_24.name_it.effects.2"
+msgstr "国王当着议会点了他的名"
+
+msgid "data.chapter_choice.c0_24.name_it.effects.3"
+msgstr "在议会上被点了名"
+
+msgid "data.chapter_choice.c0_24.name_it.effects.4"
+msgstr "国王说出了人人都知道的事"
+
+msgid "data.chapter_choice.c0_24.name_it.label"
+msgstr "当着所有人的面，对我弟弟说破"
+
+msgid "data.chapter_choice.c0_24.officers.effects.1"
+msgstr "给王室官员配的马匹和书记"
+
+msgid "data.chapter_choice.c0_24.officers.effects.2"
+msgstr "国王的官员坐进了他们的厅堂"
+
+msgid "data.chapter_choice.c0_24.officers.effects.3"
+msgstr "拿到了官员，也得了用他们的准许"
+
+msgid "data.chapter_choice.c0_24.officers.effects.4"
+msgstr "王室的书记坐上了她家的饭桌"
+
+msgid "data.chapter_choice.c0_24.officers.effects.5"
+msgstr "王室的书记坐上了他家的饭桌"
+
+msgid "data.chapter_choice.c0_24.officers.effects.6"
+msgstr "国王的法令在每一座厅堂里都念了出来"
+
+msgid "data.chapter_choice.c0_24.officers.label"
+msgstr "派我自己的官员坐进他们的厅堂"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.1"
+msgstr "给贵族们的官职、金链和年金"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.2"
+msgstr "国王给他们安排了位子"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.3"
+msgstr "给她家安排了一个官职"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.4"
+msgstr "给他家安排了一个官职"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.5"
+msgstr "两千金币花在了金链上"
+
+msgid "data.chapter_choice.c0_24w.honours.effects.6"
+msgstr "不肯出力的贵族反倒得了位子"
+
+msgid "data.chapter_choice.c0_24w.honours.label"
+msgstr "问问他们各自想要个什么头衔"
+
+msgid "data.chapter_choice.c0_24w.name_it.effects.1"
+msgstr "国王当众说破了他们在做什么"
+
+msgid "data.chapter_choice.c0_24w.name_it.effects.2"
+msgstr "国王当着议会点了他的名"
+
+msgid "data.chapter_choice.c0_24w.name_it.effects.3"
+msgstr "在议会上被点了名"
+
+msgid "data.chapter_choice.c0_24w.name_it.effects.4"
+msgstr "国王说出了人人都知道的事"
+
+msgid "data.chapter_choice.c0_24w.name_it.label"
+msgstr "当着所有人的面，对我弟弟说破"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.1"
+msgstr "给王室官员配的马匹和书记"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.2"
+msgstr "国王的官员坐进了他们的厅堂"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.3"
+msgstr "拿到了官员，也得了用他们的准许"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.4"
+msgstr "王室的书记坐上了她家的饭桌"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.5"
+msgstr "王室的书记坐上了他家的饭桌"
+
+msgid "data.chapter_choice.c0_24w.officers.effects.6"
+msgstr "国王的法令在每一座厅堂里都念了出来"
+
+msgid "data.chapter_choice.c0_24w.officers.label"
+msgstr "派我自己的官员坐进他们的厅堂"
 
 msgid "data.chapter_choice.c0_25.open_stores.effects.1"
 msgstr "第二次青黄不接时的赈济粮"
@@ -10236,6 +10605,27 @@ msgstr "未知"
 msgid "diplomacy.stance.vassal"
 msgstr "附庸"
 
+msgid "faction.reason.cooled"
+msgstr "对这件事失了兴致"
+
+msgid "faction.reason.drawn_in"
+msgstr "因对王室不满而加入"
+
+msgid "faction.reason.founded"
+msgstr "从一开始就站在其中"
+
+msgid "faction.reason.gone"
+msgstr "已离开宫廷"
+
+msgid "faction.reason.leaderless"
+msgstr "再没有人领头"
+
+msgid "faction.reason.stronger"
+msgstr "势力足以再进一步"
+
+msgid "faction.reason.weaker"
+msgstr "势力已不足以维持原状"
+
 msgid "goods.pool.civil"
 msgstr "民用"
 
@@ -10265,6 +10655,9 @@ msgstr "{regiment}因{what}损失 {lost} 人。"
 
 msgid "hazard.trouble_on_the_road"
 msgstr "路上的麻烦"
+
+msgid "house.reason.withheld_for_party"
+msgstr "扣留了 {gold} 金的税，与对抗王室的贵族们同进退"
 
 msgid "ideology.axis.centralism"
 msgstr "中央集权"
@@ -10463,6 +10856,13 @@ msgstr "战场行为"
 
 msgid "law.group_discipline"
 msgstr "营中纪律"
+
+msgid "law.laid_aside"
+msgstr "被当地家族搁置"
+
+#. After a number: 2 laid aside. The places whose house laid the decree aside.
+msgid "law.laid_aside_places"
+msgstr "处被搁置"
 
 msgid "law.last_in"
 msgstr "最后一名还需"
@@ -11118,6 +11518,18 @@ msgstr "阵前单挑"
 msgid "letter.label.enemy"
 msgstr "敌军"
 
+msgid "letter.label.faction_members"
+msgstr "已知的成员"
+
+msgid "letter.label.faction_next"
+msgstr "下一步"
+
+msgid "letter.label.faction_obstructs"
+msgstr "{house} 家"
+
+msgid "letter.label.faction_stage"
+msgstr "已发展到"
+
 msgid "letter.label.good_a_month"
 msgstr "每月{Good}"
 
@@ -11219,6 +11631,9 @@ msgstr "斥候"
 
 msgid "letter.label.siege"
 msgstr "围城"
+
+msgid "letter.label.summons_faction"
+msgstr "它所站的那一派"
 
 msgid "letter.label.supplies"
 msgstr "补给"
@@ -11385,6 +11800,18 @@ msgstr "{town}的存粮已空：{regiment}改由{from}供给。"
 msgid "letter.supply.town_low"
 msgstr "{town}只能再供给{regiment} {days_as_days}。"
 
+msgid "letter.text.faction_lays_aside"
+msgstr "扣留 {percent}% 的税，在自家各省搁置你的法令，应召出兵也十分迟缓"
+
+msgid "letter.text.faction_member"
+msgstr "{character}"
+
+msgid "letter.text.faction_next"
+msgstr "若势力继续壮大，最早在{date}发展为{next}"
+
+msgid "letter.text.faction_slow"
+msgstr "应召出兵十分迟缓"
+
 msgid "letter.the_field"
 msgstr "战场"
 
@@ -11402,6 +11829,9 @@ msgstr "法令已送达 {total} 处中的 {reached} 处 — {law_label}"
 
 msgid "letter.title.decree_sent"
 msgstr "法令已发出 — {law_label}"
+
+msgid "letter.title.faction"
+msgstr "派系密报：{faction}"
 
 msgid "letter.title.king_report"
 msgstr "战报"
@@ -11931,6 +12361,9 @@ msgstr "{law_label}法令已在{place}生效。"
 msgid "news.decree.in_force_everywhere"
 msgid_plural "news.decree.in_force_everywhere"
 msgstr[0] "{law_label}法令已在各地生效：{n} 天内送达 {total} 处中的 {reached} 处。"
+
+msgid "news.decree.laid_aside"
+msgstr "{law_label}法令已送达{place}，当地的家族把它搁置了。"
 
 msgid "news.decree.lost"
 msgstr "{law_label}法令有 {count} 名信使失踪。"
@@ -13581,6 +14014,9 @@ msgstr "战场决断"
 msgid "ui.battle.executed_here"
 msgstr "已在此执行。"
 
+msgid "ui.battle.field_at"
+msgstr "{place}之战"
+
 msgid "ui.battle.none"
 msgstr "没有已知的交战战场。"
 
@@ -14353,14 +14789,14 @@ msgstr "实际幸存者：{people} 人 · 贵族 {nobles}（{share}%，含统领
 msgid "ui.recruit.urban"
 msgstr "城镇居民"
 
+msgid "ui.report.battle_at"
+msgstr "{place}之战"
+
 msgid "ui.report.battlefield_event"
 msgstr "战场事件"
 
 msgid "ui.report.captured"
 msgstr "俘虏 {count} 人；实际看管者：{holder}；俘虏总数中有 {wounded} 名伤员。"
-
-msgid "ui.report.enemy"
-msgstr "敌军损失（据报估计）：阵亡 {dead}；负伤 {wounded}。"
 
 msgid "ui.report.equipment"
 msgstr "缴获装备：{count} {kind}。{why}"
@@ -14374,14 +14810,20 @@ msgstr "{name}：{delta}。{why}"
 msgid "ui.report.family_standing"
 msgstr "家族声望"
 
+msgid "ui.report.field.foe"
+msgstr "敌军据有战场。"
+
+msgid "ui.report.field.none"
+msgstr "双方均未据有战场。"
+
+msgid "ui.report.field.own"
+msgstr "我军据有战场。"
+
 msgid "ui.report.field_officers"
 msgstr "战地军官"
 
 msgid "ui.report.foe_tactic"
 msgstr "敌军在战场上用了：{how}。"
-
-msgid "ui.report.head"
-msgstr "{place} — {days_as_days}（第 {from}–{to} 天）"
 
 msgid "ui.report.hint_right"
 msgstr "{name}战前看准了：{how}。"
@@ -14406,9 +14848,6 @@ msgstr "未报告"
 
 msgid "ui.report.order"
 msgstr "{order} — {status}。{why}"
-
-msgid "ui.report.own"
-msgstr "参战：{participants}\n健全：{fit}     负伤：{wounded}\n阵亡：{dead}     被俘：{captured}\n战斗中获释：{released}。"
 
 msgid "ui.report.participant"
 msgstr "{who}，由{commander}统领；第 {day} 天加入。"
@@ -14464,11 +14903,20 @@ msgstr "{who}的战术：{how}。"
 msgid "ui.report.the_regiment"
 msgstr "该军团"
 
+msgid "ui.report.title"
+msgstr "战报"
+
 msgid "ui.report.town"
 msgstr "城镇：{name}"
 
 msgid "ui.report.victorious"
 msgstr "胜方：{who}"
+
+msgid "ui.report.when"
+msgstr "历时 {days_as_days}，自{from}至{to}"
+
+msgid "ui.scene.hud.battle_strip.row.back.text"
+msgstr "返回通告"
 
 msgid "ui.scene.hud.bottom_bar.bar.row.families.text"
 msgstr "家族"
@@ -14716,14 +15164,41 @@ msgstr "我方勇士"
 msgid "ui.scene.panels.battle_parley_panel.window.body.theirs.name.text"
 msgstr "敌方勇士"
 
-msgid "ui.scene.panels.battle_report_panel.panel.body.close.text"
+msgid "ui.scene.panels.battle_report_panel.center.window.body.actions.account.text"
+msgstr "详细经过"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.actions.close.text"
 msgstr "关闭"
 
-msgid "ui.scene.panels.battle_report_panel.panel.body.scroll.content.summary.text"
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.brought.text"
+msgstr "投入战场"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.captured.text"
+msgstr "被俘"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.dead.text"
+msgstr "阵亡"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.fled.text"
+msgstr "溃逃"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.foeside.text"
+msgstr "敌军（估计）"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.ownside.text"
+msgstr "我军"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.losses.wounded.text"
+msgstr "负伤"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.scroll.summary.text"
 msgstr "尚无详细战报送达，也无人在当地目睹。"
 
-msgid "ui.scene.panels.battle_report_panel.panel.body.title.text"
-msgstr "战报"
+msgid "ui.scene.panels.battle_report_panel.center.window.body.title.text"
+msgstr "战斗"
+
+msgid "ui.scene.panels.battle_report_panel.center.window.body.verdict.text"
+msgstr "我军据有战场"
 
 msgid "ui.scene.panels.battle_tactics_panel.window.body.all.allattack.text"
 msgstr "全军进攻"
@@ -15117,6 +15592,9 @@ msgstr "传闻"
 
 msgid "ui.scene.screens.missive_screen.frame.col.body.boardpanel.board.truth.truthplaque.text"
 msgstr "确凿事实"
+
+msgid "ui.scene.screens.missive_screen.frame.col.body.desk.letter.openresult.text"
+msgstr "查看战果"
 
 msgid "ui.scene.screens.missive_screen.frame.col.body.desk.letter.showonmap.text"
 msgstr "在地图上显示"

@@ -15,9 +15,11 @@ const SEALED := "sealed"
 ## [{lead, kind, dest, members: [codes, the lead first]}]. Two rows are one
 ## arrow when they are of one kind, end at one point and the one's bends are
 ## the tail of the other's (they joined one drawn path: WarOrderSketch.
-## route_for); the lead has the most bends, a tie to the lower code.
-static func group(rows: Array) -> Array:
-	var sorted := rows.duplicate()
+## route_for); the lead has the most bends, a tie to the lower code. Units sent
+## to one point stand side by side there: ends no further than `near_px` from
+## another of the arrow's count as its end, and the head points at their middle.
+static func group(rows: Array, near_px := 0.0) -> Array:
+	var sorted := __gathered(rows, near_px) if near_px > 0.0 else rows.duplicate()
 	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if String(a["kind"]) != String(b["kind"]):
 			return String(a["kind"]) < String(b["kind"])
@@ -42,6 +44,28 @@ static func group(rows: Array) -> Array:
 		if not joined:
 			leads.append(r)
 			out.append({"lead": String(r["code"]), "kind": String(r["kind"]), "dest": r["dest"], "members": [String(r["code"])]})
+	return out
+
+
+## The rows with each line of ends side by side drawn together: a row's `dest` is the middle of the
+## ends that reach it by steps of at most `near_px`, among the rows of its kind.
+static func __gathered(rows: Array, near_px: float) -> Array:
+	var out: Array = []
+	var left := rows.duplicate()
+	while not left.is_empty():
+		var line: Array = [left.pop_back()]
+		var i := 0
+		while i < line.size():
+			for r: Dictionary in left.duplicate():
+				if String(r["kind"]) == String(line[i]["kind"]) and (r["dest"] as Vector2).distance_to(line[i]["dest"]) <= near_px:
+					line.append(r)
+					left.erase(r)
+			i += 1
+		var middle := Vector2.ZERO
+		for r: Dictionary in line:
+			middle += (r["dest"] as Vector2) / float(line.size())
+		for r: Dictionary in line:
+			out.append(r.merged({"dest": middle if line.size() > 1 else r["dest"]}, true))
 	return out
 
 

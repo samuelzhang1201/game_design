@@ -157,7 +157,8 @@ func refresh(places := "") -> void:
 
 
 ## "20 / 20 provinces"; "8 / 10 camps and 3 / 5 units in the field"; then
-## " · 6 couriers riding · the last in 5 days" while any ride, " · 1 lost".
+## " · 6 couriers riding · the last in 5 days" while any ride, " · 1 lost",
+## " · 2 laid aside".
 func _delivery_words(d: Dictionary) -> String:
 	var kinds: Dictionary = d["kinds"]
 	var parts: PackedStringArray = []
@@ -175,6 +176,8 @@ func _delivery_words(d: Dictionary) -> String:
 			_word("day") if last == 1 else _word("days")]
 	if int(d["lost"]) > 0:
 		text += " · %d %s" % [int(d["lost"]), _word("lost")]
+	if int(d["laid_aside"]) > 0:
+		text += " · %d %s" % [int(d["laid_aside"]), _word("laid_aside_places")]
 	if int(d["not_sent"]) > 0:
 		text += " · %d %s" % [int(d["not_sent"]), _word("not_sent")]
 	return text

@@ -354,8 +354,11 @@ static func effect_text(kind: String, row: Dictionary) -> Variant:
 		"surrender": return Msg.make("battle.effect.surrender")
 	return ""
 
+## What the 3D map draws of the battles the crown knows. `fields` has one row for each battle with a
+## unit of the crown's in it: its id, its place in words and on the pack, and the units in it the
+## crown sees.
 static func map_snapshot(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
-	var out := {"map_units": {}, "battle_signals": [], "duel_shows": []}
+	var out := {"map_units": {}, "battle_signals": [], "duel_shows": [], "fields": []}
 	if state == null or state.battles.is_empty() or realm != repo.resolve_realm("player_realm"): return out
 	var seen := Sighting.seen_foes(repo, state)
 	for battle: Dictionary in state.battles:
@@ -371,6 +374,10 @@ static func map_snapshot(repo: DataRepository, state: GameState, realm: String) 
 				if state.regiments.has(code) and ArmySystem.realm_of(repo, code, state) == realm:
 					own.append(code)
 			if own.is_empty(): continue
+			out["fields"].append({"id": int(battle["id"]), "place": BattleSystem.place_label(repo, state, battle),
+				"at_pack": ArmyRoute.metres_to_pack(repo, Vector2i(int(battle.get("place_x_m", 0)), int(battle.get("place_y_m", 0)))),
+				"units": (battle["att"] + battle["def"]).filter(func(code: String) -> bool:
+					return not ArmySystem.is_foe(state, code) or Intel.dev_all or code in seen)})
 			var action := BattleOrders.kind(battle, side)
 			for code: String in own:
 				var clip := "GARRISON"
