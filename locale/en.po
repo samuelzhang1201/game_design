@@ -535,16 +535,16 @@ msgid "battle.duel.worst.wounded"
 msgstr "Carried off wounded."
 
 msgid "battle.effect.attack"
-msgstr "Attack {attack}‰; defence {defence}‰; extra carried supplies {supply}‰ each attack day. Commits available reserves."
+msgstr "{attack_signed}% attack and {defence_signed}% defence. The reserves go in, and each day of attack eats {supply}% more of the carried supplies."
 
 msgid "battle.effect.hold"
-msgstr "Defence {defence}‰. Holds the line, consumes normal supplies and gives up pursuit."
+msgstr "{defence_signed}% defence, and morale falls {morale}% slower. The line stands and does not pursue."
 
 msgid "battle.effect.inspire"
-msgstr "+{morale} morale, +{king} more with the king present; {resist_days_as_days} of resistance, {cooldown_days_as_days} of cooldown. The reserved reward is paid on arrival."
+msgstr "+{morale} morale, and +{king} more with the king present. Morale falls {slower}% slower for {resist_days_as_days}. It cannot be repeated for {cooldown_days_as_days}."
 
 msgid "battle.effect.retreat"
-msgstr "Withdraw along a real route, yielding ground and losing morale and stores. Camp departure and lawful pursuit still apply."
+msgstr "The whole side leaves the field by the roads and gives up ground, morale and stores. Breaking camp takes its time, and the enemy may pursue."
 
 msgid "battle.effect.surrender"
 msgstr "If accepted, surrender all surviving troops and their equipment. Rejection preserves the current action."
@@ -3696,7 +3696,7 @@ msgid "data.battle_order.retreat.label"
 msgstr "Organized retreat"
 
 msgid "data.battle_order.surrender.label"
-msgstr "Request surrender"
+msgstr "Offer our surrender"
 
 msgid "data.battle_task.advance.label"
 msgstr "Steady advance"
@@ -14442,16 +14442,28 @@ msgstr "Battlefield agreements\n{agreements}"
 msgid "ui.battle.choice_gold"
 msgstr "{choice} — {gold} gold"
 
-msgid "ui.battle.command_at"
-msgstr "Command at {place}"
-
 msgid "ui.battle.contact_at"
 msgstr "Contact at {place}"
 
 msgid "ui.battle.cooldown"
 msgid_plural "ui.battle.cooldown"
-msgstr[0] "\nCooldown: {n} day."
-msgstr[1] "\nCooldown: {n} days."
+msgstr[0] "It can be given again in {n} day."
+msgstr[1] "It can be given again in {n} days."
+
+msgid "ui.battle.cost_courier"
+msgstr "{gold} gold for the courier"
+
+msgid "ui.battle.cost_reward"
+msgstr "{gold} gold in rewards"
+
+msgid "ui.battle.cost_writ"
+msgstr "{gold} gold for the writ"
+
+msgid "ui.battle.costs"
+msgstr "Costs {items}. {when}"
+
+msgid "ui.battle.costs_nothing"
+msgstr "Costs nothing. {when}"
 
 msgid "ui.battle.current"
 msgstr "Current order: {order}."
@@ -14461,20 +14473,17 @@ msgid "ui.battle.decision"
 msgstr "Battlefield decision"
 
 msgid "ui.battle.executed_here"
-msgstr "Executed here."
+msgstr "The men obey at once."
 
 #. a battle's slip over the map, and the name of its mark on the map
 msgid "ui.battle.field_at"
 msgstr "Battle at {place}"
 
-msgid "ui.battle.none"
-msgstr "No active battlefield is known."
-
 msgid "ui.battle.on_arrival"
 msgstr "Takes effect when the courier arrives."
 
-msgid "ui.battle.order_details"
-msgstr "{effects}\n{courier} gold courier; {warrant} gold warrant; {reserved} gold reserved. {when}"
+msgid "ui.battle.order_failed"
+msgstr "{order}: {status_lower}. {why}"
 
 msgid "ui.battle.order_issued"
 msgstr "Order issued."
@@ -14519,6 +14528,9 @@ msgstr "The lines stand at {place}"
 msgid "ui.battle.parley.uncalled"
 msgstr "The lines stand formed and no one has ridden out. You may send a champion to call theirs out."
 
+msgid "ui.battle.riding"
+msgstr "A courier rides with: {order}."
+
 msgid "ui.battle.strength_unknown"
 msgstr "Strength unknown"
 
@@ -14527,15 +14539,6 @@ msgstr "the field"
 
 msgid "ui.battle.troops"
 msgstr "Troops"
-
-msgid "ui.battle.unit"
-msgstr "{who} — {commander}\n{fit} fit, {wounded} wounded; morale {morale}; supplies {supplies}. Observed on day {day}."
-
-msgid "ui.battle.unit_unknown"
-msgstr "{who} — {commander}\nPersonnel, morale and supplies unknown; awaiting a report."
-
-msgid "ui.battle.warrant"
-msgstr "{kind}: {status_lower}; {gold} gold reserved. {why}"
 
 msgid "ui.court.cannot"
 msgstr "The council cannot: {why}"
@@ -15578,8 +15581,32 @@ msgstr "Scroll to review all troops and battlefield agreements."
 msgid "ui.scene.panels.battle_encounter_panel.center.window.body.title.text"
 msgstr "Enemy contact"
 
-msgid "ui.scene.panels.battle_panel.panel.body.close.text"
-msgstr "Return to the map"
+msgid "ui.scene.panels.battle_order_panel.body.choices.entry.text"
+msgstr "An order"
+
+msgid "ui.scene.panels.battle_order_panel.body.cost.text"
+msgstr "Costs 2 gold for the courier."
+
+msgid "ui.scene.panels.battle_order_panel.body.current.text"
+msgstr "Current order: Hold position."
+
+msgid "ui.scene.panels.battle_order_panel.body.effects.text"
+msgstr "What the chosen order does."
+
+msgid "ui.scene.panels.battle_order_panel.body.foot.close.text"
+msgstr "Close"
+
+msgid "ui.scene.panels.battle_order_panel.body.foot.terms.text"
+msgstr "Rules agreed with the foe"
+
+msgid "ui.scene.panels.battle_order_panel.body.riding.text"
+msgstr "A courier rides with: All-out attack."
+
+msgid "ui.scene.panels.battle_order_panel.body.send.text"
+msgstr "Issue this order"
+
+msgid "ui.scene.panels.battle_order_panel.body.title.text"
+msgstr "The ford"
 
 msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.choices.row1.choice1.text"
 msgstr "Authored choice"
@@ -15593,14 +15620,11 @@ msgstr "Authored choice"
 msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.choices.row4.choice4.text"
 msgstr "Authored choice"
 
-msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.orders.send.text"
-msgstr "Issue this order"
-
 msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.summary.text"
-msgstr "Received reports and orders appear here."
+msgstr "The scene of the question."
 
 msgid "ui.scene.panels.battle_panel.panel.body.title.text"
-msgstr "Battlefield command"
+msgstr "Battlefield decision"
 
 msgid "ui.scene.panels.battle_parley_panel.window.body.middle.scroll.facts.call.text"
 msgstr "The enemy's champion rides out between the lines."
