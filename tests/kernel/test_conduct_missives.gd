@@ -71,6 +71,23 @@ func test_letter_for_each_event_type() -> void:
 	assert_eq(m["facts"][5]["text"], Msg.make("conduct.deserting_big", {"regiment": c}), "no number in the message")
 
 
+## The crown's name falls once a month for plunder: the letter says so, by how much and for whom.
+func test_the_letter_says_why_the_crowns_name_fell() -> void:
+	var units := H.land_units(repo, state).filter(func(c: String) -> bool: return HouseLevies.is_kings(repo, state, c)).slice(0, 2)
+	var prov := H.foreign_province(repo, state)
+	var was := float(state.metrics["legitimacy"])
+	var events: Array = []
+	for c: String in units:
+		state.regiments[c]["supplies"] = 0
+		events.append_array(ArmyConduct.switch(repo, state, c, prov, Forage.GREY)
+			.filter(func(e: Dictionary) -> bool: return e["type"] == "forage_incident"))
+	assert_eq(events.size(), 2, "both plunder")
+	var said: Array = MissiveWriter.conduct_dispatch(repo, state, events)["facts"].filter(
+		func(f: Dictionary) -> bool: return f["text"]["key"] == "conduct.crown_answers")
+	assert_eq(said.map(func(f: Dictionary) -> Dictionary: return f["text"]["params"]),
+		[{"regiment": units[0], "legitimacy": int(was - float(state.metrics["legitimacy"]))}])
+
+
 func test_stripped_bare_event_names_the_last_taker() -> void:
 	var units := H.land_units(repo, state)
 	var first := String(units[0])

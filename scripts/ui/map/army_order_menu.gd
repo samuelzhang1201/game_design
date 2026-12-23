@@ -119,6 +119,21 @@ func _ready() -> void:
 	# menu BEFORE it emits id_pressed, so clearing it there threw every chosen
 	# order away. open_for sets it anew.
 	id_pressed.connect(_on_chosen)
+	window_input.connect(__right_click_past)
+
+
+## A right click past the open menu is the map's: the menu goes and the map gets the press, so the
+## unit just clicked, whose menu this is, can be sent at the foe clicked next.
+func __right_click_past(event: InputEvent) -> void:
+	var press := event as InputEventMouseButton
+	if press == null or not press.pressed or press.button_index != MOUSE_BUTTON_RIGHT \
+			or Rect2(Vector2.ZERO, size).has_point(press.position):
+		return
+	var passed := press.duplicate() as InputEventMouseButton
+	passed.position += Vector2(position)
+	passed.global_position = passed.position
+	hide()
+	get_parent().get_viewport().push_input(passed, true)
 
 
 ## Follow a map — the 3D map or the WAR ROOM (which draws its orders and

@@ -337,13 +337,14 @@ static func starving(repo: DataRepository, state: GameState, town: String) -> bo
 
 ## The events settle_day returns that make a letter's line: the siege_* kinds
 ## but the quiet day's wearing down and the crown's own sieges (siege_ours_*:
-## their letters ride by the commander's courier), and a
+## their letters ride by the commander's courier), the crown's own militia gone
+## home (militia_stood_down with `ours`, TownMilitia), and a
 ## fall's cost (defeat_*, DefeatSystem); host_mode events are EnemyAi's.
 static func news(events: Array) -> Array:
 	return events.filter(func(e: Dictionary) -> bool:
 		var k := String(e.get("kind", ""))
 		return k == "end" or (k.begins_with("siege_") and k != "siege_day" and not k.begins_with(OURS)) \
-			or k.begins_with("defeat_"))
+			or k.begins_with("defeat_") or (k == "militia_stood_down" and bool(e.get("ours", false))))
 
 
 ## The sieges' day, run once a day right AFTER BattleSystem.settle_day (an

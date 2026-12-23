@@ -1528,6 +1528,10 @@ msgstr "{weather} — {roads}"
 msgid "card.work"
 msgstr "{Building}（还需 {days_as_days}{artisans}）"
 
+#. {legitimacy}: points lost, a positive number
+msgid "conduct.crown_answers"
+msgstr "正统性 −{legitimacy}：{regiment}奉国王之命行军，其劫掠由国王担责。每月只计一次，无论有多少军团劫掠。"
+
 msgid "conduct.deserting"
 msgstr "夜里有人从{regiment}溜走。"
 
@@ -11575,6 +11579,17 @@ msgstr "敌军消息"
 msgid "letter.battle.host_news_withdraw"
 msgstr "{raider_realm}在{place}附近的人马已掉头回国。"
 
+msgid "letter.battle.militia_home"
+msgstr "{town}的民兵已放下武器，各自回家。"
+
+#. {prisoners}: a count
+msgid "letter.battle.militia_home_freed"
+msgstr "{town}的民兵已放下武器，各自回家。附近没有我方军团可以接管他们手里的{prisoners}名俘虏，只好放走。"
+
+#. {prisoners}: a count; {unit}: a regiment's name
+msgid "letter.battle.militia_home_handed"
+msgstr "{town}的民兵已放下武器，各自回家。他们手里的{prisoners}名俘虏，现由{unit}看押。"
+
 msgid "letter.battle.raid_begin"
 msgstr "{raider_realm}的人马正在搜刮{place}：他们运走收成和存粮，周围的道路也不安全。"
 
@@ -11664,6 +11679,9 @@ msgstr "购自{house}家族（单位）"
 
 msgid "letter.label.bought_unheld"
 msgstr "购自无主城镇（单位）"
+
+msgid "letter.label.conduct_crown_answers"
+msgstr "王室名声"
 
 msgid "letter.label.conduct_deserting"
 msgstr "逃亡"
