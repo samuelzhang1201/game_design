@@ -85,7 +85,7 @@ var _waypoints: Array = []
 var _panel: MarchConfirmPanel = null
 var _route_at := Vector2.ZERO
 ## Set by a screen that has furniture over its map (the war room's slips and
-## book): returns the global rects the confirm keeps off. The 3D map sets none.
+## book, a reign screen's columns): returns the global rects the confirm keeps off.
 var blocked_rects: Callable = Callable()
 ## The regiment whose supply point is being picked, "" when none; and the
 ## town clicked, whose rate the confirm asks.

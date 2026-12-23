@@ -31,6 +31,7 @@ import json
 import os
 import sys
 
+import numba
 import numpy as np
 from PIL import Image
 
@@ -113,7 +114,7 @@ def poisson_disk(width_m, height_m, r, rng, trials):
     nearer than r. Dart throwing on a grid of r/sqrt(2) cells (one point a
     cell at most) in nine phases, the cells of one phase three apart so their
     darts cannot meet; each phase throws one dart per empty cell, `trials`
-    rounds. Vectorised, and seeded by `rng`: the same call is the same set.
+    rounds. Seeded by `rng`: the same call is the same set.
     Returns (N, 2) metres."""
     cell = r / np.sqrt(2.0)
     gw, gh = int(np.ceil(width_m / cell)), int(np.ceil(height_m / cell))
@@ -121,8 +122,6 @@ def poisson_disk(width_m, height_m, r, rng, trials):
     px = np.full((gh + 2 * pad, gw + 2 * pad), np.nan, np.float32)
     pz = np.full_like(px, np.nan)
     r2 = np.float32(r * r)
-    offs = [(dy, dx) for dy in range(-2, 3) for dx in range(-2, 3)
-            if (dy, dx) != (0, 0) and not (abs(dy) == 2 and abs(dx) == 2)]
     for _t in range(int(trials)):
         for oy in range(3):
             for ox in range(3):
@@ -132,19 +131,33 @@ def poisson_disk(width_m, height_m, r, rng, trials):
                     continue
                 sy = slice(oy + pad, oy + pad + 3 * len(ys), 3)
                 sx = slice(ox + pad, ox + pad + 3 * len(xs), 3)
-                empty = np.isnan(px[sy, sx])
                 cx = ((xs[None, :] + rng.random((len(ys), len(xs)))) * cell).astype(np.float32)
                 cz = ((ys[:, None] + rng.random((len(ys), len(xs)))) * cell).astype(np.float32)
-                ok = empty & (cx < width_m) & (cz < height_m)
-                for dy, dx in offs:
-                    ny = slice(sy.start + dy, sy.stop + dy, 3)
-                    nx = slice(sx.start + dx, sx.stop + dx, 3)
-                    d2 = (px[ny, nx] - cx) ** 2 + (pz[ny, nx] - cz) ** 2
-                    ok &= ~(d2 < r2)   # NaN (an empty neighbour) compares False
-                px[sy, sx] = np.where(ok, cx, px[sy, sx])
-                pz[sy, sx] = np.where(ok, cz, pz[sy, sx])
+                _throw(px, pz, sy.start, sx.start, cx, cz, (cx < width_m) & (cz < height_m), r2)
     got = ~np.isnan(px)
     return np.stack([px[got], pz[got]], axis=1).astype(np.float64)
+
+
+@numba.njit(cache=True)
+def _throw(px, pz, y0, x0, cx, cz, inside, r2):
+    """One phase's darts (cx, cz): each takes its cell of (px, pz), every third
+    from (y0, x0) on, where that is empty and no point round it is nearer than
+    the root of r2. All in float32, as the darts are kept."""
+    for i in range(cx.shape[0]):
+        for j in range(cx.shape[1]):
+            y, x = y0 + 3 * i, x0 + 3 * j
+            if not inside[i, j] or not np.isnan(px[y, x]):
+                continue
+            free = True
+            for dy in range(-2, 3):
+                for dx in range(-2, 3):
+                    if abs(dy) == 2 and abs(dx) == 2:
+                        continue
+                    a, b = px[y + dy, x + dx] - cx[i, j], pz[y + dy, x + dx] - cz[i, j]
+                    if a * a + b * b < r2:   # an empty cell's NaN is never less
+                        free = False
+            if free:
+                px[y, x], pz[y, x] = cx[i, j], cz[i, j]
 
 
 def pick_species(species, habit, shares, hshare, x, z, rules, seed):
