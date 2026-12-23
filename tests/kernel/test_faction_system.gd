@@ -299,7 +299,8 @@ func __ride_all() -> Array:
 
 
 func test_obstruction_is_told_in_the_text_the_war_has_earned() -> void:
-	assert_eq(EventSystem.new(data).branch_event("c0_br_obstruction", s), "c0_24")
+	EventEffects.apply("branch:c0_br_obstruction", s, data)
+	assert_eq(s.event_state["scheduled"].back()["event_id"], "c0_24")
 
 
 func test_what_each_answer_to_the_obstruction_does() -> void:
