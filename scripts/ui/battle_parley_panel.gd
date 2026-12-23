@@ -4,9 +4,9 @@ extends Control
 ## the map and leaves the field in view, undimmed. The crown's man is on the left, the
 ## enemy's on the right; between them what was said and one button per answer. The envoys'
 ## step comes first: each answer has what follows from it and its price, the customs the law
-## settles stand under them, and the talk's result ends in "Go on". Then the champions': each man has his odds, his worst fate and his
-## price, and the duel's result ends in "To battle". Every effect is shown with its reason.
-## It asks and shows; the kernel decides.
+## settles stand under them, and the talk's result ends in "Go on". Then the champions': each
+## man has his odds, his worst fate and his price, and the duel's result ends in "To battle".
+## Every effect is shown with its reason. It asks and shows; the kernel decides.
 
 signal decision_selected(token: String, choice: String)
 signal to_battle
