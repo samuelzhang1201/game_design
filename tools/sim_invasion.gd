@@ -90,7 +90,7 @@ func _init() -> void:
 	var main := ""
 	var cross := 0
 	for h: String in EnemyAi.host_codes(s):
-		if main == "" and EnemyAi.role_of(repo, h) == EnemyAi.ROLE_MAIN:
+		if main == "" and EnemyAi.role_of(repo, s, h) == EnemyAi.ROLE_MAIN:
 			main = h
 	for row: Dictionary in repo.raid_hosts:
 		if String(row["host_code"]) == main:

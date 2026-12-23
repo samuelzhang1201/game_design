@@ -127,7 +127,7 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "faction_leverage"), ["faction_id", "requires", "power"],
 			func(r): repo.faction_leverage.append(r)):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "faction_beats"), ["faction_id", "stage", "branch", "from_tick"],
+	if not repo.load_if_present(DataCsv.table_path(dir, "faction_beats"), ["faction_id", "stage", "branch", "from_tick", "secret"],
 			func(r): repo.faction_beats.append(r)):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "world_schema"),
@@ -521,14 +521,15 @@ static func intel_and_battle(repo: DataRepository, dir: String) -> bool:
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "ai_doctrines"),
 			["role", "greed_permille", "caution_permille", "dist_cost", "engage_odds_permille",
-			"retreat_morale", "town_bonus", "target_kinds", "leave_after_days"] + DataRepository.SIEGE_DOCTRINE,
+			"retreat_morale", "town_bonus", "target_kinds", "leave_after_days", "hold_days", "garrison_permille"] + DataRepository.SIEGE_DOCTRINE,
 			func(r):
 				var row := {"greed_permille": int(r["greed_permille"]),
 					"caution_permille": int(r["caution_permille"]), "dist_cost": int(r["dist_cost"]),
 					"engage_odds_permille": int(r["engage_odds_permille"]),
 					"retreat_morale": int(r["retreat_morale"]), "town_bonus": int(r["town_bonus"]),
 					"target_kinds": Array(String(r["target_kinds"]).split("|", false)),
-					"leave_after_days": int(r["leave_after_days"])}
+					"leave_after_days": int(r["leave_after_days"]),
+					"hold_days": int(r["hold_days"]), "garrison_permille": int(r["garrison_permille"])}
 				for k: String in DataRepository.SIEGE_DOCTRINE:
 					row[k] = int(r[k])
 				repo.ai_doctrines[String(r["role"])] = row):

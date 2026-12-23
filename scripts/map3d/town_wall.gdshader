@@ -51,6 +51,13 @@ uniform float weather_wet_dark = 0.22;
 // the least a face looks up (its normal's y) for snow to begin to lie on it
 uniform float snow_steep = 0.3;
 
+// A quay's walk (Map3DQuays), just under its wall's top, is laid with cobbles this wide; 0: none.
+uniform float cobble_m = 0.0;
+uniform vec4 cobble_a : source_color = vec4(0.6, 0.55, 0.47, 1.0);
+uniform vec4 cobble_b : source_color = vec4(0.45, 0.41, 0.36, 1.0);
+uniform vec4 cobble_joint : source_color = vec4(0.27, 0.22, 0.16, 1.0);
+#include "res://scripts/map3d/cobble.gdshaderinc"
+
 const float RELIEF_STEPS = 12.0;
 
 varying vec3 w_pos;
@@ -104,6 +111,12 @@ void fragment() {
 	c *= mix(joint_dark, 1.0, smoothstep(joint_low, joint_high, height));
 	NORMAL_MAP = texture(stone_normal, uv).rgb;
 	NORMAL_MAP_DEPTH = normal_depth;
+	float moss_here = moss_mix;
+	if (cobble_m > 0.0 && w_up.y > 0.9 && UV2.y < -0.04) {
+		c = cobbles(w_pos.xz, cobble_m, max(length(dFdx(w_pos.xz)), length(dFdy(w_pos.xz))), cobble_a.rgb, cobble_b.rgb, cobble_joint.rgb);
+		NORMAL_MAP_DEPTH = 0.0;
+		moss_here = 0.0;  // feet keep it off
+	}
 	float older = 0.65 * noise(UV / patch_m) + 0.35 * noise(UV / (patch_m * 0.31) + 7.0);
 	c *= 1.0 + patch_gain * (older * 2.0 - 1.0);
 	float edge = damp_m * (0.4 + 1.2 * noise(vec2(UV.x / 7.0, 3.1)));
@@ -112,7 +125,7 @@ void fragment() {
 	float below = clamp(1.0 + (UV2.y + 0.6) / (streak_len_m * (0.5 + run)), 0.0, 1.0) * step(UV2.y, -0.6);
 	c *= 1.0 - streak * smoothstep(0.18, 0.45, run) * below;
 	float sky = smoothstep(0.5, 0.9, w_up.y);
-	c = mix(c, moss.rgb * (0.6 + 0.8 * dot(c, vec3(0.33))), moss_mix * sky * smoothstep(0.35, 0.65, noise(UV / 3.0)));
+	c = mix(c, moss.rgb * (0.6 + 0.8 * dot(c, vec3(0.33))), moss_here * sky * smoothstep(0.35, 0.65, noise(UV / 3.0)));
 	c *= COLOR.rgb;
 	if (weather_on > 0.0) {
 		vec2 at = ((w_pos.xz - weather_origin) / weather_m_per_px) / (weather_step_px * vec2(textureSize(weather_now, 0)));

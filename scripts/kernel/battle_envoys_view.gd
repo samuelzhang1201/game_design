@@ -20,7 +20,7 @@ static func asked(repo: DataRepository, state: GameState, battle: Dictionary, pe
 	var hosts := BattleEnvoys.bound_hosts(repo, state, battle)
 	var options: Array = []
 	for choice: String in pending["choices"]:
-		options.append(__option(repo, hosts, opened, choice))
+		options.append(__option(repo, state, hosts, opened, choice))
 	return {"step": BattleEnvoys.STEP, "place": BattleSystem.place_label(repo, state, battle),
 		"place_pack": ArmyRoute.metres_to_pack(repo, Vector2i(int(battle["place_x_m"]), int(battle["place_y_m"]))),
 		"crown": BattlePresentation.man_view(repo, state, BattleEnvoys.speaker(repo, state, battle, crown)),
@@ -87,14 +87,14 @@ static func __parted(prefix: String, talk: Dictionary, params: Dictionary) -> Di
 
 ## One answer: its button, which names the gold, what follows if it is agreed, and what else to weigh:
 ## its price at court, and that the enemy may refuse an offer.
-static func __option(repo: DataRepository, hosts: Array[String], opened: String, choice: String) -> Dictionary:
+static func __option(repo: DataRepository, state: GameState, hosts: Array[String], opened: String, choice: String) -> Dictionary:
 	if choice == BattleEnvoys.REFUSE:
 		return {"choice": choice, "label": Msg.make("battle.envoys.answer.refuse"),
 			"detail": Msg.make("battle.envoys.follows.nothing"), "price": []}
 	var by_crown := choice.begins_with(BattleEnvoys.OFFER)
 	var term := choice.trim_prefix(BattleEnvoys.OFFER) if by_crown else opened
 	var gold := BattleEnvoys.gold_of(term)
-	var outcome := BattleEnvoys.outcome_of(repo, hosts, term, by_crown)
+	var outcome := BattleEnvoys.outcome_of(repo, state, hosts, term, by_crown)
 	var label := ("offer_" if by_crown else "accept_") + ("pay" if gold > 0 else term)
 	var price := __price(repo, outcome)
 	if by_crown:
