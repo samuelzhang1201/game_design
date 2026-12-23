@@ -133,7 +133,9 @@ Blender on the shared kit in `tools/map3d/blender_houses/` (`kit.py`: export, fo
 `blender_houses/README.md`). `scale_houses.py` scales a built mesh's vertices to the table's
 `footprint_m` and writes the measured `width_m` / `depth_m` / `height_m` / `tris` back into
 `data/screens/map3d/map3d_houses.csv` and `houses.json`; `census_house_meshes.py` reports holes
-and flipped faces (read-only). `metre_uvs.py` gives the built palaces a second UV set that places every
+and flipped faces (read-only). `check_house_models.py` measures a model against the acceptance standard
+(`docs/art_team/建筑模型验收标准.md`): triangles, texels a metre, slivers and, with its source, how far the
+reduction moved the surface. `metre_uvs.py` gives the built palaces a second UV set that places every
 face in metres, for a stone laid by the metre (its header says what each value is).
 
 **No AI 3D for the houses** (2026-09-24): Hunyuan3D was removed over its licence
