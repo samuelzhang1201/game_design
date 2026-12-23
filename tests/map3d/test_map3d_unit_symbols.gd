@@ -249,7 +249,7 @@ func test_every_arm_has_its_own_glyph_and_label() -> void:
 	var repo := SuiteData.repo()
 	for key: String in repo.world_table("military", "unit_types").keys() + ["royal", "unknown"]:
 		assert_true(symbols.glyphs.has(key), key)
-		assert_true(symbols.labels.has(key), key)
+		assert_false(Map3DMilitaryLegend.label_of(key).contains("."), key + "'s label is a line of the table")
 		assert_has(Array(symbols.legend_keys), key)
 	assert_eq(symbols.arm_of(repo, {"organization_arm": "unknown_future_arm"}), "unknown")
 
