@@ -139,7 +139,7 @@ face in metres, for a stone laid by the metre (its header says what each value i
 **No AI 3D for the houses** (2026-09-24): Hunyuan3D was removed over its licence
 (it excludes the EU, the UK and South Korea), with its whole pipeline. ComfyUI's job ends at the IMAGE: `gen_house_refs.py` renders the
 photoreal reference pictures (`assets/imagegen/house_ref_prompts.csv`, on
-`generate.py`'s presets, into `assets/3D/model_wip/comfy-out/buildings/<type>/references/<type>_ref.png`; `cottage_a`'s is the
+`generate.py`'s presets, into `assets/3D/model_wip/comfy-out/buildings/<type>/<type>_ref_<model>.png`, or that folder's `references/` where it has one; `cottage_a`'s is the
 hand-supplied one and is never overwritten without `--force`) that the houses are
 modelled against. A building is SIMPLE REALISM, never toy; roofs are tile or
 slate, never thatch.
