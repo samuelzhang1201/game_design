@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3D/buildings/dovecote/dovecote.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/buildings/dovecote/stone_dovecote.tres" id="stone"]
+
+[node name="Dovecote" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map. Map3DLayerHouses draws every house of this type as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader). Roof and wall wear one material: the slates, the stone and the timber are one picture, baked from the Tripo model the mesh was reduced from. The Houses node adds the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
+
+[node name="dovecote_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("stone")
+surface_material_override/1 = ExtResource("stone")
