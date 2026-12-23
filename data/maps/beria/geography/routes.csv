@@ -1,15 +1,15 @@
 route_code,label,group,from_burg,to_burg,length,points
 coclifnal_road,Coclifnal road,roads,newbury,coclifnal_2,292.5,1561.73 250.39|1556.34 250.23|1541.2 242.7|1534.84 246.73|1527.63 245.92|1521.47 241.14|1508.6 248.7|1503.92 258.46|1500.51 266.5|1493.99 267.72|1488.13 263.35|1476.94 264.03|1466.8 259.1|1456.63 254.14|1446.91 249.98|1436.22 246.24|1430.2 245.6|1412.49 249.42|1395.12 257.95|1380 264.93|1364.26 270.9|1352.19 274.49|1343.6 284.77|1339.19 289.94|1328.03 294.36|1321.81 297.29|1309.76 305.85
-the_cobbled_felnan_road,The Cobbled Felnan road,roads,shorough,felney,353.0,1700.66 556.52|1707.73 551.33|1714.19 553.01|1719.7 557.9|1721.53 567.44|1735.21 562.88|1754.52 561.14|1763.65 559.71|1784.77 566.84|1796.45 560.87|1806.5 554.09|1813.38 542.82|1817.16 534.62|1823.02 529.43|1836.01 519.41|1851.58 510.29|1859.58 506.64|1867.59 495.7|1884.51 484.42|1895.65 465.55|1907.26 451.7|1910.06 441.13|1916.74 433.74|1936.18 428.03|1933.68 414.92|1935.93 386.77
+the_cobbled_felnan_road,The Cobbled Felnan road,roads,shorough,felney,354.9,1700.66 556.52|1701.5 553.5|1703.5 551.5|1706.5 550.5|1707.73 551.33|1714.19 553.01|1719.7 557.9|1721.53 567.44|1735.21 562.88|1754.52 561.14|1763.65 559.71|1784.77 566.84|1796.45 560.87|1806.5 554.09|1813.38 542.82|1817.16 534.62|1823.02 529.43|1836.01 519.41|1851.58 510.29|1859.58 506.64|1867.59 495.7|1884.51 484.42|1895.65 465.55|1907.26 451.7|1910.06 441.13|1916.74 433.74|1936.18 428.03|1933.68 414.92|1935.93 386.77
 the_shaky_copper_road,The Shaky Copper road,roads,wiverton,ormstonwich,217.5,1563.82 317.49|1575 320.9|1574.61 331.17|1579.8 338.8|1579.89 346.94|1584.71 359.3|1595.8 366.5|1602.75 379.75|1606.7 389.1|1610.69 398.51|1613.4 406.9|1614.26 415.2|1611.36 423.21|1609 442.5|1618.05 448.97|1626.41 455.17|1639.84 461.78|1655.93 458.62|1664.46 474.79
-sholean_route,Sholean route,roads,shole,,189.1,1282.53 265.6|1276.32 273.83|1270.84 283.71|1256.49 276.8|1240.33 257.04|1223.67 238.52|1208.85 225.37|1198.07 219.83|1193.52 211.79|1186.2 202.8|1178.96 193.71|1168.5 190|1158.02 186.28|1151.36 185.62|1144.6 181.6
+sholean_route,Sholean route,roads,shole,,189.8,1282.53 265.6|1276.32 273.83|1270.84 283.71|1256.49 276.8|1240.33 257.04|1223.67 238.52|1208.85 225.37|1198.07 219.83|1193.52 211.79|1186.2 202.8|1178.96 193.71|1168.5 190|1158.02 186.28|1155.5 187.5|1152.5 186.5|1151.36 185.62|1144.6 181.6
 wabinghambean_route,Wabinghambean route,roads,wabinghambe,,64.2,1117.91 206.37|1108.31 214.89|1097.58 218.89|1090.73 224.37|1077.08 228.17|1068.97 231.49|1060.87 229.89
 yeoretony_road,Yeoretony road,roads,,yeoretony,500.4,1045.99 239.61|1030.49 244.33|1024.42 250.1|1007.62 260.01|1009.78 272.39|1003.23 274.93|999.33 280.03|980.29 279.15|977.86 298.96|974.3 311.45|976.37 325.74|980.87 340.31|967.83 351.84|946.77 347.19|926.74 358.63|923.66 363|918.16 371.51|905.52 377.76|905.72 398.32|892.09 400.02|884.65 406.11|876.11 417.94|873.22 434.66|860.19 456.1|854.83 464.4|843.84 471.51|838.04 481.11|829.06 489.02|819.49 496.61|811.15 500.54|793.42 501.71|784.61 502.31|774.99 506.51|764.34 507.33|756.83 511.11|744.31 516.89|729.09 528.02
 sylvan_route,Sylvan route,roads,showey,,284.7,1411.28 583.09|1398.32 579.13|1374.05 580.94|1360.45 580.91|1357.93 569.59|1355.54 567.61|1353.38 546.24|1345.42 537.85|1328.23 529.56|1322.66 518.17|1317.03 503.39|1316.08 486.57|1314.98 470.13|1319.73 448.8|1323.36 436.8|1320.42 420.5|1314.16 414.81|1303.77 411.22|1304.88 389.74|1301.76 377.47
-road_from_maldon_to_helshead,Road from Maldon to Helshead,roads,maldon,helshead,20.5,1315.7 359.2|1318.36 350.26|1315.74 339.38
+road_from_maldon_to_helshead,Road from Maldon to Helshead,roads,maldon,helshead,21.6,1315.7 359.2|1318.36 350.26|1318.5 347.5|1318.5 344.5|1318.5 341.5|1315.74 339.38
 road_from_bingham_to_winchel,Road from Bingham to Winchel,roads,bingham,winchel,37.7,657.5 664.12|664.44 663.95|660.93 694.46
 the_echoing_shorough_road,The Echoing Shorough road,roads,shorough,,119.3,1700.66 556.52|1690.18 554.24|1684.19 558.19|1679.42 565.7|1674.56 585|1666.98 591.67|1663.59 594.14|1657.12 610.39|1644.42 606.18|1632.27 608.73|1620.8 618.4
-the_winding_showey_road,The Winding Showey road,roads,wiveniling,showey,242.2,1609.84 610.77|1607.41 624.14|1602.32 628.75|1589.5 628.1|1572.66 631.75|1570.47 623.92|1564.19 622.29|1557.3 624|1549.04 625.39|1540.12 623.1|1534.1 615.9|1526.02 610.55|1517.23 612.07|1511.8 616.9|1498.4 622.6|1489.1 618.64|1484 611.45|1475.14 598.78|1452.81 597.26|1444.6 590.24|1431.2 588.66|1421.83 583.03|1411.28 583.09
+the_winding_showey_road,The Winding Showey road,roads,wiveniling,showey,250.9,1609.84 610.77|1607.41 624.14|1605.5 622.5|1602.5 622.5|1599.5 625.5|1599.5 628.5|1602.32 628.75|1589.5 628.1|1572.66 631.75|1570.47 623.92|1564.19 622.29|1557.3 624|1549.04 625.39|1540.12 623.1|1534.1 615.9|1526.02 610.55|1517.23 612.07|1511.8 616.9|1498.4 622.6|1489.1 618.64|1484 611.45|1475.14 598.78|1452.81 597.26|1444.6 590.24|1431.2 588.66|1421.83 583.03|1411.28 583.09
 salborough_path,Salborough path,trails,guildge,salborough,55.1,1208.26 488.19|1199.05 486.5|1199.12 474.79|1212.35 469.7|1232.16 470.33
 trail_from_skiple_to_guildge,Trail from Skiple to Guildge,trails,skiple_2,guildge,19.1,1209.48 507.24|1208.26 488.19
 paved_path,Paved path,trails,perstedbu,besokewich,318.9,1232.8 513.65|1222.3 507.79|1209.48 507.24|1203.61 511.04|1191.69 513.99|1176.24 516.39|1162.67 510.29|1149.86 511.13|1140.67 509.6|1134.18 511.37|1118.73 507.1|1102.64 501.13|1091.54 487.66|1084.39 469.33|1084.02 457.9|1087.52 436.61|1081.92 427.93|1077.13 420.23|1076.04 410.27|1088.88 389.22|1092.06 382.36|1090.76 364.96|1094.65 351.97|1102.83 345.78|1102.71 336.67
@@ -23,7 +23,7 @@ trail_from_yeoledigan_to_hornsey,Trail from Yeoledigan to Hornsey,trails,yeoledi
 trail_to_yeoledigan,Trail to Yeoledigan,trails,,yeoledigan,24.5,1317.03 503.39|1312.34 527.39
 bethambean_trail,Bethambean trail,trails,treton,bethambe,55.6,1270.71 595.4|1266 575.42|1256.36 564.01|1248.96 557.05|1245.78 547.55
 haldockan_track,Haldockan track,trails,walbover,haldock,123.8,1216.79 601.05|1212.49 594|1204 593.1|1191.31 598.38|1184.13 588.2|1175.43 589.64|1167.6 597.15|1159.61 586.99|1153.76 575.69|1157.95 564.98|1165.99 559.09|1177.51 551.15
-tutbury_trail,Tutbury trail,trails,walbover,tutbury,63.1,1216.79 601.05|1221.54 607.5|1234.6 615.7|1242.38 624.7|1241.46 638.36|1244.15 652.23
+tutbury_trail,Tutbury trail,trails,walbover,tutbury,70.6,1216.79 601.05|1219.5 600.5|1222.5 603.5|1223.5 606.5|1221.54 607.5|1234.6 615.7|1242.38 624.7|1241.46 638.36|1244.5 639.5|1246.5 642.5|1246.5 645.5|1246.5 648.5|1244.15 652.23
 newcesbury_track,Newcesbury track,trails,botfield,newcesbury,187.6,1212.11 398.62|1212.19 377.07|1216.09 366.23|1213.32 344.04|1219.69 331.84|1247.7 333.35|1259.16 315.33|1247.96 301.52|1253.39 294.97|1277.81 301.11|1289.9 288.48
 trail_from_dydontef_to_botfield,Trail from Dydontef to Botfield,trails,dydontef,botfield,16.0,1196.57 402.23|1212.11 398.62
 clitford_track,Clitford track,trails,,clitford,221.9,1314.16 414.81|1340.14 411.89|1352.82 409.06|1363.1 412.9|1372.56 413.81|1380.78 407.44|1384.22 397.17|1389.61 389.89|1405.96 381.42|1432.66 379.69|1448.31 376.08|1453.7 369.21|1478.38 356.59|1493 361.23|1507.95 372.87
@@ -33,14 +33,14 @@ trail_from_treton_to_flokburgh,Trail from Treton to Flokburgh,trails,treton,flok
 perstowan_trail,Perstowan trail,trails,treton,perstow,77.5,1270.71 595.4|1277.45 612.84|1292.66 625.65|1297.32 640.81|1303.54 647.95|1316.07 653.26
 bartonese_trail,Bartonese trail,trails,chary,barton,55.6,1247.7 333.35|1249.98 335.69|1254.91 341.11|1263.62 349.36|1267.6 359.23|1281.68 376.57
 trail_from_thaxtedford_to_harton,Trail from Thaxtedford to Harton,trails,thaxtedford,harton,29.4,1304.85 348.83|1315.7 359.2|1330 357.9
-boldonbeck_pass,Boldonbeck pass,trails,rothin,boldonbeck,31.3,1375.55 483.39|1377.5 476.2|1385.59 473.51|1394.98 475.37|1399.34 479.05
+boldonbeck_pass,Boldonbeck pass,trails,rothin,boldonbeck,41.0,1375.55 483.39|1377.5 476.2|1385.59 473.51|1388.5 473.5|1391.5 471.5|1394.5 472.5|1394.98 475.37|1396.5 473.5|1399.5 476.5|1401.5 479.5|1399.34 479.05
 weyfieldgean_trail,Weyfieldgean trail,trails,weyfieldge,,67.9,1363.1 412.9|1360.26 424.14|1363.09 437.88|1374.94 451.39|1366.88 458.49|1365.4 471.99
-trail_from_wigdongay_to_boldonbeck,Trail from Wigdongay to Boldonbeck,trails,wigdongay,boldonbeck,6.1,1397.76 484.96|1399.34 479.05
-trail_from_ormsham_to_tutbury,Trail from Ormsham to Tutbury,trails,ormsham,tutbury,25.1,1258.12 652.85|1255.54 642.86|1244.15 652.23
+trail_from_wigdongay_to_boldonbeck,Trail from Wigdongay to Boldonbeck,trails,wigdongay,boldonbeck,10.4,1397.76 484.96|1400.5 484.5|1402.5 481.5|1399.34 479.05
+trail_from_ormsham_to_tutbury,Trail from Ormsham to Tutbury,trails,ormsham,tutbury,24.7,1258.12 652.85|1259.5 649.5|1257.5 646.5|1254.5 645.5|1251.5 644.5|1248.5 645.5|1246.5 648.5|1244.15 652.23
 trail_from_ormsham_to_boston,Trail from Ormsham to Boston,trails,ormsham,boston,9.9,1258.12 652.85|1266.49 658.15
 trail_from_bridle_to_boston,Trail from Bridle to Boston,trails,bridle,boston,35.5,1297.32 640.81|1285.9 645.51|1266.49 658.15
 hertheran_trail,Hertheran trail,trails,bostovilbor,herther,277.9,1114.32 600.15|1103.74 601.47|1097.76 603.92|1084.89 605.64|1081.26 600.54|1080.73 592.61|1083.49 582.71|1079.64 570.44|1068.47 565.75|1053.98 566.85|1036.02 573.4|1021.75 573.84|1008.02 573.25|997.88 580.35|990.84 595.48|989.03 603.48|984.04 625.73|981.01 633.29|970.14 650.18|960.6 643.23|950.15 642.06|938.92 639.21|927.77 630.03
-bostovilbor_trail,Bostovilbor trail,trails,duntonton,bostovilbor,43.2,1137.1 628.1|1128.43 621.98|1117.34 620.5|1113.02 611.05|1114.32 600.15
+bostovilbor_trail,Bostovilbor trail,trails,duntonton,bostovilbor,47.1,1137.1 628.1|1128.43 621.98|1117.34 620.5|1113.02 611.05|1111.5 609.5|1110.5 606.5|1109.5 603.5|1111.5 600.5|1114.32 600.15
 trail_from_conginces_to_totesbute,Trail from Conginces to Totesbute,trails,conginces,totesbute,11.4,1290.34 655.96|1285.9 645.51
 weydonese_trail,Weydonese trail,trails,louthboury,weydon,78.5,1404.04 513.43|1401.31 536.29|1391.76 545.7|1376.68 551.9|1357.93 569.59
 mackingan_pass,Mackingan pass,trails,conginces,macking,44.9,1290.34 655.96|1293.8 664.33|1293.7 686.4|1280.79 691.23
@@ -50,7 +50,7 @@ osbury_trail,Osbury trail,trails,,osbury,123.7,1219.69 331.84|1211.01 326.48|120
 bostovilbor_track,Bostovilbor track,trails,,bostovilbor,52.9,1159.61 586.99|1156.07 591.5|1154.7 594.6|1147.56 597.11|1139.3 596.4|1130.44 594.14|1120.51 593.87|1114.32 600.15
 walboran_trail,Walboran trail,trails,altonbeck,walbor,91.8,1053.98 566.85|1058.21 553.54|1065.97 542.83|1067.9 534.92|1074.84 527.63|1081.05 525.08|1086.22 513.98|1086.25 499.31|1091.54 487.66
 duntontonese_trail,Duntontonese trail,trails,bridford,duntonton,75.2,1185.53 677.23|1175.7 672.9|1167.38 666.29|1162.08 655.27|1162.3 645.2|1153.52 638.32|1144.58 636.47|1137.1 628.1
-trail_from_bridford_to_witley,Trail from Bridford to Witley,trails,bridford,witley,10.0,1185.53 677.23|1186.47 687.21
+trail_from_bridford_to_witley,Trail from Bridford to Witley,trails,bridford,witley,12.9,1185.53 677.23|1185.5 680.5|1183.5 683.5|1183.5 686.5|1186.47 687.21
 gamertonese_trail,Gamertonese trail,trails,clifract,gamerton,96.6,1126.87 335.05|1124.82 347.12|1118.5 350.82|1111.26 346.73|1102.71 336.67|1091.26 329.11|1085.6 320.76|1082.78 298.22|1086.96 290.3
 betford_trail,Betford trail,trails,laundolexe,betford,29.5,1379.21 597.04|1373.23 603.71|1368.31 613.47|1360.44 618.97
 perstow_trail,Perstow trail,trails,laundolexe,perstow,291.7,1379.21 597.04|1396.84 594.05|1411.28 583.09|1413.59 593.06|1422.31 603.21|1415.15 612.64|1420.51 623.5|1420.18 643.23|1407.32 643.34|1393.69 641.13|1382.18 643.86|1382.05 662.43|1373.83 668.21|1370.49 676.69|1361.18 674.54|1351.43 677.26|1339.9 676.3|1328.27 675.4|1325.09 679.92|1322.28 688.32|1310.46 694.08|1315.7 678.8|1316.07 653.26
@@ -74,7 +74,7 @@ trail_from_altnesbury_to_redckingin,Trail from Altnesbury to Redckingin,trails,a
 trail_from_ormsfordge_to_bolingham,Trail from Ormsfordge to Bolingham,trails,ormsfordge,bolingham,29.1,1205.99 247.65|1220.21 273.09
 shifnalsean_track,Shifnalsean track,trails,,shifnalsea,95.3,1124.82 347.12|1136.8 352.25|1154.43 351.85|1167.51 347.71|1176.25 342.41|1186.08 337.9|1192.81 324.36|1190.84 309.78
 trail_from_shole_to_rothing,Trail from Shole to Rothing,trails,shole,rothing,22.5,1282.53 265.6|1283.27 259.65|1288.18 243.91
-trail_from_coclesfield_to_kington,Trail from Coclesfield to Kington,trails,coclesfield,kington,23.5,1177.3 721.23|1167.91 728.13|1163.82 739.25
+trail_from_coclesfield_to_kington,Trail from Coclesfield to Kington,trails,coclesfield,kington,24.3,1177.3 721.23|1167.91 728.13|1164.5 731.5|1164.5 734.5|1164.5 737.5|1163.82 739.25
 trail_from_ostable_to_clifton,Trail from Ostable to Clifton,trails,ostable,clifton,28.2,1223.67 238.52|1206.39 235.73|1208.85 225.37
 botry_trail,Botry trail,trails,shersbury,botry,65.8,1128.57 723.06|1119.1 715.93|1115.13 706.7|1106.65 700.1|1091.28 701.94|1074.2 697.39
 mitnesbutean_trail,Mitnesbutean trail,trails,portsterlis,mitnesbute,66.3,1450.41 580.18|1469.46 584.93|1475.14 598.78|1471.45 603.8|1469.46 613.8|1473.68 628.5
@@ -92,9 +92,9 @@ trail_to_gamerton,Trail to Gamerton,trails,,gamerton,19.8,1067.75 294.45|1073.47
 trail_from_blandbury_to_sokemaford,Trail from Blandbury to Sokemaford,trails,blandbury,sokemaford,27.1,1122.89 729.06|1132.32 734.46|1142.1 747.4
 trail_from_folive_to_caustoke,Trail from Folive to Caustoke,trails,folive,caustoke,11.1,1152.71 751.23|1156.2 740.7
 trail_from_bingdoney_to_towbury,Trail from Bingdoney to Towbury,trails,bingdoney,towbury,15.4,990.29 381.33|978.07 390.78
-mackean_trail,Mackean trail,trails,mitfield,macke,70.1,1458.4 638.56|1441.34 645.78|1428 652.74|1437.37 665.37|1433.85 670.02|1422.52 679.86
+mackean_trail,Mackean trail,trails,mitfield,macke,72.8,1458.4 638.56|1441.34 645.78|1428 652.74|1437.37 665.37|1434.5 665.5|1432.5 668.5|1433.85 670.02|1422.52 679.86
 trail_from_redckerton_to_tarbotford,Trail from Redckerton to Tarbotford,trails,redckerton,tarbotford,25.7,980.3 364.26|990.35 365.12|1003.31 356.48
-mitfield_trail,Mitfield trail,trails,mitfield,,37.1,1458.4 638.56|1465.53 631.29|1473.68 628.5|1480.3 624.3|1489.1 618.64
+mitfield_trail,Mitfield trail,trails,mitfield,,41.0,1458.4 638.56|1456.5 636.5|1458.5 633.5|1461.5 631.5|1465.53 631.29|1473.68 628.5|1480.3 624.3|1489.1 618.64
 feltonor_track,Feltonor track,trails,osbury_2,feltonor,35.7,1515.72 565.46|1509.25 569.23|1493.91 568.03|1481.97 572.63
 trail_from_westle_to_louthetford,Trail from Westle to Louthetford,trails,westle,louthetford,31.3,1504.91 544.64|1492.27 548.45|1478.79 560.5
 stotresan_path,Stotresan path,trails,,stotreso,65.6,990.35 365.12|990.29 381.33|980.3 364.26|969.27 369.27|967.83 351.84
@@ -158,7 +158,7 @@ hathampound_trail,Hathampound trail,trails,tetham,hathampound,48.6,906.07 604.34
 tetrean_trail,Tetrean trail,trails,harden,tetre,92.9,911.75 670.19|906.34 677.59|881.5 670.06|869.5 653.37|854.58 653.6|846.4 657.76|837.9 667.74
 hathampound_pass,Hathampound pass,trails,cocleston,hathampound,124.9,854.83 464.4|864.56 470.59|867.54 483.24|872.09 504.7|867.64 515.98|863.55 523.44|861.12 538.67|877.62 544.21|882.5 545.62|897.98 558.12
 trail,Trail,trails,,,23.3,933.2 488.68|910.97 481.75
-trail_from_horsfield_to_cleone,Trail from Horsfield to Cleone,trails,horsfield,cleone,35.2,1590.11 416.66|1599.04 418.43|1609 442.5
+trail_from_horsfield_to_cleone,Trail from Horsfield to Cleone,trails,horsfield,cleone,41.6,1590.11 416.66|1590.5 419.5|1593.5 422.5|1596.5 421.5|1599.5 420.5|1599.04 418.43|1609 442.5
 thatckean_trail,Thatckean trail,trails,wiverton,thatcke,68.2,1563.82 317.49|1559.4 306.1|1547.59 311.98|1541.17 320.43|1540.73 333.23|1544.4 342.5|1550.02 350.08
 hathampound_track,Hathampound track,trails,balworth,hathampound,40.6,861.38 573.35|872.29 568.44|886.29 566.8|897.98 558.12
 trail_from_clitbury_to_kingragel,Trail from Clitbury to Kingragel,trails,clitbury_2,kingragel,16.4,960.59 240.72|944.48 243.63
@@ -217,7 +217,7 @@ trail_from_bedonbeck_to_tarbot,Trail from Bedonbeck to Tarbot,trails,bedonbeck,t
 trail_from_draxningin_to_persbury,Trail from Draxningin to Persbury,trails,draxningin,persbury,18.2,836.24 706.05|845.09 690.15
 trail_from_portscom_to_lympstow,Trail from Portscom to Lympstow,trails,portscom,lympstow,9.1,844.23 722.21|852.55 718.57
 trail_from_marshelmond_to_bostowces,Trail from Marshelmond to Bostowces,trails,marshelmond,bostowces,36.7,903.13 748.84|890.82 747.17|870.96 733.29
-quathowenese_path,Quathowenese path,trails,thetle,quathowen,209.5,1594.4 239.83|1593.26 227.89|1613.12 217.85|1621.22 217.47|1627.8 220.7|1632.93 227.52|1640.83 240.59|1660.69 234.37|1668.21 236.61|1676.74 235.45|1683.22 229.51|1697.02 226.2|1704.8 226.9|1708.81 234.21|1716.6 238.54|1704.56 248.59|1710.8 264.54|1721.65 278.77
+quathowenese_path,Quathowenese path,trails,thetle,quathowen,213.4,1594.4 239.83|1593.26 227.89|1613.12 217.85|1621.22 217.47|1627.8 220.7|1632.93 227.52|1640.83 240.59|1660.69 234.37|1668.21 236.61|1676.74 235.45|1683.22 229.51|1697.02 226.2|1704.8 226.9|1708.81 234.21|1709.5 237.5|1712.5 240.5|1715.5 240.5|1716.6 238.54|1704.56 248.59|1710.8 264.54|1721.65 278.77
 bedoningt_trail,Bedoningt trail,trails,rothester,bedoningt,44.5,843.69 258.8|859.85 270.8|867.39 272.25|882.39 264.86
 hatonese_track,Hatonese track,trails,haton,,76.2,823.67 667.71|822.45 659.4|819.02 646.04|806.19 643.44|795.61 635.51|788.01 625.15|774.23 619.56
 trail_from_draxningin_to_altleyme,Trail from Draxningin to Altleyme,trails,draxningin,altleyme,33.2,836.24 706.05|819.91 705.48|803.93 699.99
@@ -245,7 +245,7 @@ trail_from_harhamburgh_to_durmouthin,Trail from Harhamburgh to Durmouthin,trails
 arcane_path,Arcane path,trails,stansho,marshetley,57.4,805.86 757.94|804.16 770.79|781.76 764.72|771.67 783.38
 skiptonese_trail,Skiptonese trail,trails,sasaltonce,skipton_3,104.9,821.51 749.92|812.94 751.08|805.86 757.94|799.07 754.4|780.93 751.48|766.18 738.33|767.78 713.55|774.9 699.47
 trail_from_betfordbu_to_skipton,Trail from Betfordbu to Skipton,trails,betfordbu,skipton_3,26.1,799.92 706.82|774.9 699.47
-the_misty_ormswest_track,The Misty Ormswest track,trails,chipton,ormswest,301.5,1721.53 567.44|1731.2 571.4|1735.24 579.13|1734.3 588.1|1730.8 597.76|1728.8 605.8|1736.03 611.52|1745.6 615.2|1755.13 618.91|1760.05 627.69|1760.6 636.4|1767.99 651.12|1777.81 646.28|1789.26 648.55|1797.9 655.88|1808.38 658.49|1801.13 673.4|1812 679.1|1823.6 682.6|1830.11 673.41|1844.29 690.63|1835.84 704.18|1829.72 714.71|1840.08 715.63|1846.52 721.57|1852.68 729.83|1854.22 742.63
+the_misty_ormswest_track,The Misty Ormswest track,trails,chipton,ormswest,308.3,1721.53 567.44|1731.2 571.4|1735.24 579.13|1734.3 588.1|1730.8 597.76|1728.8 605.8|1736.03 611.52|1745.6 615.2|1755.13 618.91|1760.05 627.69|1760.6 636.4|1767.99 651.12|1777.81 646.28|1789.26 648.55|1797.9 655.88|1808.38 658.49|1801.13 673.4|1804.5 674.5|1807.5 674.5|1810.5 675.5|1812 679.1|1823.6 682.6|1830.11 673.41|1844.29 690.63|1835.84 704.18|1829.72 714.71|1832.5 714.5|1835.5 714.5|1838.5 713.5|1841.5 714.5|1844.5 715.5|1847.5 718.5|1848.5 721.5|1846.52 721.57|1852.68 729.83|1854.22 742.63
 ancient_track,Ancient track,trails,seagelbovil,,60.5,1753.74 518.1|1740.08 519.02|1728.4 529.75|1716.32 536.58|1707.73 551.33
 trail_to_uxbrid,Trail to Uxbrid,trails,,uxbrid,16.3,1719.7 557.9|1735.21 562.88
 trail_from_harhamburgh_to_reasalnego,Trail from Harhamburgh to Reasalnego,trails,harhamburgh,reasalnego,23.1,1736.25 458.1|1734.17 467.52|1738.9 480.15
@@ -253,7 +253,7 @@ trail_from_harhamburgh_to_soutbury,Trail from Harhamburgh to Soutbury,trails,har
 trail_from_guildhurst_to_harhamburgh,Trail from Guildhurst to Harhamburgh,trails,guildhurst,harhamburgh,21.3,1721.79 442.41|1736.25 458.1
 searenese_trail,Searenese trail,trails,pewich,searen,102.5,1708.38 388.43|1715.23 388.22|1723.24 383.77|1727.83 378.32|1752.88 376.07|1759.8 377.4|1768.38 397.71|1779.93 393.54|1792.45 396.28
 reasalnegan_path,Reasalnegan path,trails,seagelbovil,reasalnego,57.4,1753.74 518.1|1767.31 501.93|1755.05 495.76|1747.68 486.91|1738.9 480.15
-trail_to_gaveringra,Trail to Gaveringra,trails,gaveringra,,19.2,743.96 258.68|751.25 266.18|759.44 269.25
+trail_to_gaveringra,Trail to Gaveringra,trails,gaveringra,,20.3,743.96 258.68|744.5 261.5|746.5 264.5|749.5 265.5|751.25 266.18|759.44 269.25
 imperial_pass,Imperial pass,trails,gadingham,tetburydon,46.0,727.62 305.18|719.08 314.09|714.45 329.12|718.92 346.5
 gaveringran_trail,Gaveringran trail,trails,hertre,gaveringra,85.9,762.92 311.76|746.8 307.34|727.62 305.18|736.26 290.89|739.17 282.49|743.96 258.68
 soutbury_track,Soutbury track,trails,atford,soutbury,63.2,1768.38 397.71|1765.55 409.27|1766.93 427.07|1764.83 439.2|1754.66 457.71
@@ -281,7 +281,7 @@ trail_from_sherster_to_redcham,Trail from Sherster to Redcham,trails,sherster,re
 trail_from_casthowey_to_sherster,Trail from Casthowey to Sherster,trails,casthowey,sherster,18.6,631.44 502.56|638.11 504.99|646.08 513.26
 skipleton_trail,Skipleton trail,trails,godgeven,skipleton,83.1,692.54 768.75|705.5 764.2|719.08 765.07|730.84 757.8|737.85 750.88|744.1 749.42|756.17 747.19|766.18 738.33
 bingham_trail,Bingham trail,trails,hatfordley,bingham,58.1,676.75 708.73|677.9 699.8|670.93 694.82|660.93 694.46|659.8 682.84|657.5 664.12
-trail_from_hatfordley_to_marshbury,Trail from Hatfordley to Marshbury,trails,hatfordley,marshbury,4.2,676.75 708.73|674.68 712.38
+trail_from_hatfordley_to_marshbury,Trail from Hatfordley to Marshbury,trails,hatfordley,marshbury,8.2,676.75 708.73|678.5 710.5|676.5 713.5|674.68 712.38
 trail_from_salnemaring_to_hatfordley,Trail from Salnemaring to Hatfordley,trails,salnemaring,hatfordley,13.1,687.03 716.79|676.75 708.73
 trail_from_creterbute_to_chiltash,Trail from Creterbute to Chiltash,trails,creterbute,chiltash,11.2,646.96 360.32|657.76 363.43
 winchtonese_pass,Winchtonese pass,trails,casthowey,winchton,142.5,631.44 502.56|644.26 482.67|640.13 471.92|642.83 460|643.68 441.09|625.15 432.96|610.7 432.53|603.65 415.07|626.08 412.13
@@ -306,7 +306,7 @@ trail_from_creterbute_to_buclifract,Trail from Creterbute to Buclifract,trails,c
 southaman_pass,Southaman pass,trails,chisford,southam,61.1,1836.01 519.41|1845.11 537.44|1841.24 553.11|1861.8 566.91
 moonlit_trail,Moonlit trail,trails,helsmouth,brampton,53.6,618.44 627.82|638.72 619.68|636.16 615.53|628.03 603.35|622.54 592.43
 whirlwind_trail,Whirlwind trail,trails,coleshover,coverne,39.2,610.69 305.74|618.8 303.3|627.33 300.78|634.3 297.5|646.06 289.71
-trail_to_horstedford,Trail to Horstedford,trails,,horstedford,12.5,648 320.7|643.58 332.42
+trail_to_horstedford,Trail to Horstedford,trails,,horstedford,15.0,648 320.7|648.5 323.5|648.5 326.5|648.5 329.5|645.5 332.5|643.58 332.42
 prestertonese_trail_2,Prestertonese trail,trails,shifordge,presterton,30.1,609.99 380.52|619 374.4|627.38 375.07|635.1 382.6
 stansted_trail_2,Stansted trail,trails,grambering,stansted,87.2,1836.09 378.87|1846.3 359.31|1847.1 350.3|1847.35 341.03|1837.7 336.6|1828.1 332.19|1817.4 334.5|1802.76 332.85
 chawbigdonese_trail,Chawbigdonese trail,trails,soutfordbu,chawbigdon,53.7,1859.58 506.64|1875.56 519.3|1878.84 531.52|1883.76 536.67|1886.19 549.99
@@ -317,7 +317,7 @@ trail_from_helsmouth_to_chister,Trail from Helsmouth to Chister,trails,helsmouth
 casthowey_trail,Casthowey trail,trails,felton,casthowey,72.1,579.09 501.24|581.5 491.9|589.98 483.05|604.02 482.32|618.66 485.81|631.44 502.56
 trail_from_seamers_to_chister,Trail from Seamers to Chister,trails,seamers,chister,24.5,594.74 636.45|600.18 625.68|599.32 613.23
 trail_4,Trail,trails,,,16.8,627.38 375.07|636.7 361.11
-chiltonese_track,Chiltonese track,trails,coleshover,chilton,162.4,610.69 305.74|595.36 305.19|584.53 311.72|575.7 317.7|569.8 330.02|567.21 334.9|572.47 339.56|568.52 351.92|568.8 360.7|564.2 368.24|564.2 375.9|568.9 383.76|580.51 392.41|582.58 384.48|568.8 360.7
+chiltonese_track,Chiltonese track,trails,coleshover,chilton,164.0,610.69 305.74|595.36 305.19|584.53 311.72|575.7 317.7|569.8 330.02|566.5 331.5|567.21 334.9|572.47 339.56|568.52 351.92|568.8 360.7|564.2 368.24|564.2 375.9|568.9 383.76|580.51 392.41|582.58 384.48|568.8 360.7
 seamersan_track,Seamersan track,trails,berbotlere,seamers,30.1,603.34 649.7|597.53 650.8|586.8 646.1|594.74 636.45
 trail_from_southeling_to_framplewen,Trail from Southeling to Framplewen,trails,southeling,framplewen,17.1,1848.5 610.84|1862.95 619.96
 trail_from_galistoli_to_hatheterlow,Trail from Galistoli to Hatheterlow,trails,galistoli,hatheterlow,10.9,1853.83 685.38|1844.29 690.63
@@ -353,7 +353,7 @@ trail_from_chawces_to_skiple,Trail from Chawces to Skiple,trails,chawces,skiple_
 trail_from_norliston_to_causterley,Trail from Norliston to Causterley,trails,norliston,causterley,23.1,561.52 604.01|552.72 609.45|547.57 621.15
 ghost_trail,Ghost trail,trails,,binehomer,53.1,567.42 475.04|544.14 466.75|549.46 452.18|546.76 439.64
 trail_from_flokneth_to_flokhamp,Trail from Flokneth to Flokhamp,trails,flokneth,flokhamp_2,30.0,534.9 494.3|535.29 481.42|544.14 466.75
-berlis_trail,Berlis trail,trails,cambrigham,berlis,26.7,551.02 647.43|560.62 645.92|568.18 646.17|576.09 651.35
+berlis_trail,Berlis trail,trails,cambrigham,berlis,28.9,551.02 647.43|552.5 644.5|555.5 644.5|558.5 644.5|560.62 645.92|568.18 646.17|576.09 651.35
 trail_from_newcescom_to_tamersterne,Trail from Newcescom to Tamersterne,trails,newcescom,tamersterne,25.0,1921.27 485.86|1922.04 500.47|1920.93 510.77
 trail_from_causmouth_to_newcescom,Trail from Causmouth to Newcescom,trails,causmouth,newcescom,33.5,1895.65 465.55|1904.35 477.14|1921.27 485.86
 trail_from_modhurst_to_ashwelbo,Trail from Modhurst to Ashwelbo,trails,modhurst,ashwelbo,35.9,1932.91 577.95|1913.87 577.19|1910.62 593.72
@@ -390,7 +390,7 @@ trail_from_babingdon_to_bramptonce,Trail from Babingdon to Bramptonce,trails,bab
 bramptoncean_trail,Bramptoncean trail,trails,leighelme,bramptonce,68.8,1932.39 305.37|1936.8 309.25|1950.18 313.22|1971.55 310.58|1977.01 314.42|1981.5 334.64
 trail_to_harford,Trail to Harford,trails,harford,,34.1,1977.01 314.42|1995.16 310.14|2000.41 324.64
 winkhamptonese_trail,Winkhamptonese trail,trails,quathersbo,winkhampton,63.8,1977.34 288.07|1987.44 263.3|1990.4 263.04|2009.63 270.02|2022.1 275.43
-whitbusean_trail,Whitbusean trail,trails,aldock,whitbuse,88.0,1811.07 238.42|1811.71 245.74|1810.51 253.53|1813 264|1817.36 275.74|1816.92 282.47|1814.1 289.7|1811.27 297.01|1805.9 303.8|1800.51 310.56|1800.29 320.37
+whitbusean_trail,Whitbusean trail,trails,aldock,whitbuse,91.9,1811.07 238.42|1811.71 245.74|1810.51 253.53|1813 264|1817.36 275.74|1816.92 282.47|1814.1 289.7|1811.27 297.01|1805.9 303.8|1800.51 310.56|1798.5 313.5|1797.5 316.5|1796.5 319.5|1800.29 320.37
 trail_from_chilbovil_to_milton,Trail from Chilbovil to Milton,trails,chilbovil,milton,13.9,1880.02 766.54|1874.04 779.05
 whitletonese_trail,Whitletonese trail,trails,candole,whitleton,112.1,2029.7 537.6|2026.04 545.65|2017.59 552.46|2012.9 558.9|2008.18 565.39|2001.6 569.7|1996.65 575.06|1994.9 582.7|1992.99 590.16|1987.5 595|1980.16 598.62|1968.37 603.42|1962.64 586.91
 trail_from_dodbleven_to_skipingham,Trail from Dodbleven to Skipingham,trails,dodbleven,skipingham,20.9,2010.17 295.57|1995.16 310.14
@@ -416,14 +416,14 @@ the_winding_mondonzanese_track,The Winding Mondonzanese track,trails,kinghambe,m
 trail_from_thethorough_to_kinghambe,Trail from Thethorough to Kinghambe,trails,thethorough,kinghambe,17.0,2052.06 259.45|2042.2 245.63
 trail_to_winkhampton,Trail to Winkhampton,trails,,winkhampton,23.0,2030.67 254.05|2022.1 275.43
 whisper_trail,Whisper trail,trails,stansbuton,dunshilbo,66.3,2063.29 258.76|2068.11 249.99|2079.36 252.57|2087.05 244.3|2092.5 234.1|2101.52 214.17
-trail_from_thethorough_to_stansbuton,Trail from Thethorough to Stansbuton,trails,thethorough,stansbuton,11.3,2052.06 259.45|2063.29 258.76
+trail_from_thethorough_to_stansbuton,Trail from Thethorough to Stansbuton,trails,thethorough,stansbuton,15.6,2052.06 259.45|2053.5 256.5|2055.5 254.5|2058.5 256.5|2061.5 256.5|2063.29 258.76
 skiplean_trail,Skiplean trail,trails,grantho,skiple,41.7,1992.55 693.93|1993.85 707.29|2003.8 704.3|2015.08 690.45
-trail_from_louthestow_to_grantho,Trail from Louthestow to Grantho,trails,louthestow,grantho,5.8,1987.58 690.91|1992.55 693.93
+trail_from_louthestow_to_grantho,Trail from Louthestow to Grantho,trails,louthestow,grantho,8.2,1987.58 690.91|1988.5 693.5|1991.5 695.5|1992.55 693.93
 combermouth_trail,Combermouth trail,trails,clifract_2,combermouth,55.8,1977.97 715.47|1970.13 714.68|1960.7 709.9|1951.26 705.13|1945.93 692.24|1941.98 680.08
 albolewenese_trail,Albolewenese trail,trails,soleston,albolewen,52.2,1993.85 707.29|1977.97 715.47|1976.2 721.8|1971.74 738.52|1962.23 734.28
 trail_from_bramping_to_louthestow,Trail from Bramping to Louthestow,trails,bramping,louthestow,43.9,1964.3 666.65|1962.98 685.3|1987.58 690.91
 trail_from_bramping_to_combermouth,Trail from Bramping to Combermouth,trails,bramping,combermouth,26.7,1964.3 666.65|1953.59 669.62|1941.98 680.08
-behobutondan_track,Behobutondan track,trails,sealiscom,behobutondo,59.1,1971.74 738.52|1979.92 742.21|1980.84 748.61|1978 754.5|1971.38 759.84|1971 769.4|1959.2 784.37
+behobutondan_track,Behobutondan track,trails,sealiscom,behobutondo,61.4,1971.74 738.52|1973.5 736.5|1976.5 739.5|1979.92 742.21|1980.84 748.61|1978 754.5|1971.38 759.84|1971 769.4|1959.2 784.37
 trail_to_tetrinch,Trail to Tetrinch,trails,tetrinch,,11.9,1992.43 745.94|1980.84 748.61
 trail_from_louthleach_to_bolingham,Trail from Louthleach to Bolingham,trails,louthleach,bolingham_2,16.1,2014.87 752.36|2013.7 745.11|2018.13 737.58
 trail_from_louthleach_to_tetrinch,Trail from Louthleach to Tetrinch,trails,louthleach,tetrinch,23.3,2014.87 752.36|1992.43 745.94
