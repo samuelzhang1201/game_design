@@ -114,6 +114,7 @@ screens/map3d,map3d_sward
 screens/map3d,map3d_houses
 screens/map3d,map3d_aprons
 screens/map3d,map3d_animation
+screens/map3d,tactic_places
 screens/map3d,map3d_places
 screens/map3d,map3d_quarters
 screens/map3d,map3d_settlements
@@ -136,6 +137,8 @@ battle,duel_fates
 battle,formations
 battle,orders
 battle,behaviors
+battle,tactics
+battle,tactic_matchups
 battle,battle_events
 battle,battle_event_choices
 army,game_arms

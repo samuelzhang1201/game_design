@@ -115,6 +115,7 @@ func toggle_war_room() -> void:
 	__step_aside_for(host.war_room_screen())
 	# the parley's window does not stand over the room: a pending choice opens again as it closes
 	host.battles.parley.hide()
+	host.battles.tactics.hide()
 	var screen := host.reign_screen()
 	if screen == null:
 		return

@@ -1,5 +1,5 @@
 extends SessionTest
-## Explicit opt-in: the foray of the prologue's first summer (beria, seed 44)
+## Explicit opt-in: the foray of the prologue's first summer (beria, seed 48)
 ## played through the session as the game plays it, against the houses' men
 ## (docs/design/ECONOMY_SYSTEM.md §5.2-5.3, PROLOGUE_ACTS.md §3.5). The king's
 ## own regiments stand far from the western march, and a house's men are his
@@ -8,7 +8,7 @@ extends SessionTest
 ## king's hand in time to beat it.
 
 const Play := preload("res://tests/invasion_play.gd")
-const SEED := 44
+const SEED := 48
 const LAST_DAY := 160
 ## How many days ahead of the foray's lead column, along its last day's march,
 ## the summoned men are sent: where a player who watches it go would meet it.

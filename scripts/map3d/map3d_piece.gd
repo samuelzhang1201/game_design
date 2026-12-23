@@ -122,6 +122,7 @@ class Rally:
 ## One group of a battle piece: its saved row and its figure.
 class Group:
 	var slot := 0
+	var place: Map3DBlock.Place  ## where it stands in the block
 	var count := 0
 	var role := ""  ## "front" or "reserve"
 	var x_m := 0
@@ -142,6 +143,7 @@ class Battle:
 	var forming := false  ## its piece has just broken up into it (Map3DBattleGroups.set_off_together)
 	var facing_deg := 0  ## the saved facing
 	var lay_deg := 0  ## the way the block's front lies (Map3DBattleGroups.sample)
+	var tactic := ""  ## the one its figures stand in (Map3DBlock.place_of); "" the plain block
 	var closed := true  ## the lines have met: its front stands at a weapon's length
 	var sample_key: Array = []  ## the sample its groups were made from
 	var figure_rects: Array[Rect2] = []  ## each figure's box on screen (Map3DPicker.figure_at)

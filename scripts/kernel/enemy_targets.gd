@@ -63,7 +63,7 @@ static func rank(cands: Array, doctrine: Dictionary, taken: Dictionary, overlap_
 static func taken_by_others(repo: DataRepository, state: GameState, host_code: String) -> Dictionary:
 	var out: Dictionary = {}
 	for h: String in EnemyAi.host_codes(state):
-		if h == host_code or EnemyAi.role_of(repo, h) == EnemyAi.ROLE_RESERVE:
+		if h == host_code or EnemyAi.role_of(repo, state, h) == EnemyAi.ROLE_RESERVE:
 			continue
 		var m: Dictionary = state.ai_hosts[h]
 		if String(m["mode"]) in EnemyAi.TARGETING and String(m["target_id"]) != "":
@@ -227,7 +227,7 @@ static func gather(repo: DataRepository, state: GameState, host_code: String) ->
 		return out
 	var from := EnemyAi.place_m(repo, state, anchor)
 	var reach := int(round(repo.bal("ai_target_reach_km") * 1000.0))
-	var doctrine := EnemyAi.doctrine_of(repo, host_code)
+	var doctrine := EnemyAi.doctrine_of(repo, state, host_code)
 	var kinds: Array = doctrine.get("target_kinds", [])
 	var seen := seen_by(repo, state, host_code)
 	var player := repo.resolve_realm("player_realm")
@@ -293,7 +293,7 @@ static func _better(sc: int, c: Dictionary, best_score: int, best: Dictionary) -
 ## rank(candidates(...)), for a fraction of the walks.
 static func choose_target(repo: DataRepository, state: GameState, host_code: String) -> Dictionary:
 	var cands := gather(repo, state, host_code)
-	var doctrine := EnemyAi.doctrine_of(repo, host_code)
+	var doctrine := EnemyAi.doctrine_of(repo, state, host_code)
 	var taken := taken_by_others(repo, state, host_code)
 	var permille := int(repo.bal("ai_target_overlap_permille"))
 	var anchor := anchor_of(repo, state, host_code)

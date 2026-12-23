@@ -350,7 +350,7 @@ func test_think_picks_what_rank_picks_over_every_candidate() -> void:
 	var s := _field(_appear(_host("main")))
 	for role: String in ["main", "raider"]:
 		var host := _host(role)
-		var want := EnemyTargets.rank(EnemyTargets.candidates(repo, s, host), EnemyAi.doctrine_of(repo, host),
+		var want := EnemyTargets.rank(EnemyTargets.candidates(repo, s, host), EnemyAi.doctrine_of(repo, s, host),
 			EnemyTargets.taken_by_others(repo, s, host), int(repo.bal("ai_target_overlap_permille")))
 		EnemyAi.think(repo, s, host)
 		assert_eq(String(s.ai_hosts[host]["target_kind"]), String(want["kind"]), role)

@@ -223,7 +223,7 @@ func test_no_surviving_controller_explicitly_releases_civilians_once() -> void:
 	for batch: Dictionary in s.prisoner_batches.values():
 		assert_true(batch.civilian)
 		assert_eq(batch.reason, Msg.make("army.personnel.prisoners_unguarded", {"regiment": "u_a"}))
-		assert_true("No surviving field controller" in Words.text(f.repo, s, batch.reason))
+		assert_true("No one is left to guard" in Words.text(f.repo, s, batch.reason))
 	assert_eq(Prisoners.holder_defeated(f.repo, s, "u_a", [], "mutual_destruction"), result)
 
 func test_saved_capture_replays_after_sources_and_holders_change() -> void:

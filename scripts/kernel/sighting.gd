@@ -246,7 +246,7 @@ static func scouted(repo: DataRepository, state: GameState, in_contact: Dictiona
 ## The day's scouting, once a day after the hosts have moved and before the
 ## battles (TickEngine): a foe in CONTACT of a crown land unit gets a
 ## contact letter (kind `contact`, the truth column) unless one was sent within
-## scout_report_gap_days; a foe in a marching unit's SECTOR but not in contact a
+## scout_report_gap_days or it is in a battle, whose letters tell of it; a foe in a marching unit's SECTOR but not in contact a
 ## scout letter (kind `scout`, credible) on the same footing. The day of the last
 ## sight is kept fresh while it lasts, so a foe in view all along is written of
 ## once, an episode. A foe in contact counts as scouted too (a scout letter is not
@@ -270,7 +270,9 @@ static func scout_day(repo: DataRepository, state: GameState) -> void:
 	for code: String in hostile:
 		var seen_on: Dictionary = state.scout_log.get(code, {})
 		if touching.has(code):
-			if not seen_on.has("contact") or today - int(seen_on["contact"]) > gap:
+			if not BattleSystem.battle_of(state, code).is_empty():
+				pass   # the battle's own letters tell of it
+			elif not seen_on.has("contact") or today - int(seen_on["contact"]) > gap:
 				contact_rows.append({"foe": code, "unit": String(touching[code])})
 			seen_on["contact"] = today      # kept fresh while it lasts: one letter an episode
 			seen_on["scout"] = today
@@ -335,7 +337,7 @@ static func update(repo: DataRepository, state: GameState) -> void:
 		return
 	var host := EnemyAi.rumoured_host(repo, state)
 	if host != "" and not _host_has_unit_ghost(state, host):
-		var at := EnemyAi.home_m(repo, host)
+		var at := EnemyAi.home_m(repo, state, host)
 		record(state, HOST_KEY + host, {"kind": KIND_HOST, "code": host, "x_m": at.x, "y_m": at.y,
 			"day": state.absolute_day(), "source": RUMOUR, "men": 0})
 	var q := int(repo.bal("player_sight_estimate_quality"))
