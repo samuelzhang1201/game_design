@@ -126,11 +126,12 @@ settlements with no Blender install. They are not part of `build_pack.sh`.
 
 ### The shipped meshes are Tripo 3D generations
 
-Every type but the three palaces, which `palaces/build_palaces.py` builds without Blender, is built by `tools/map3d/tripo_houses/` (see its README), which runs inside the
+Every type but the three palaces, which `palaces/build_palaces.py` builds without Blender, and the 21 town and farm buildings, which `build_town_houses.py` takes from Tommy's own models (Poly Haven CC0 wood, plaster and brick; the archives are not in the repo), is built by `tools/map3d/tripo_houses/` (see its README), which runs inside the
 Blender on the shared kit in `tools/map3d/blender_houses/` (`kit.py`: export, footings, grime;
 `textures.py`: the tinted Poly Haven CC0 textures the footings and slate wear). Every
 `<type>.glb.import` sets `meshes/force_disable_compression=true` (multi-surface meshes; see
-`blender_houses/README.md`). `scale_houses.py` scales a built mesh's vertices to the table's
+`blender_houses/README.md`). A town building's `.glb` holds its own four levels of detail as surfaces of one
+mesh; `house_lods_import.gd` folds them together at import, so Blender shows all four at once. `scale_houses.py` scales a built mesh's vertices to the table's
 `footprint_m` and writes the measured `width_m` / `depth_m` / `height_m` / `tris` back into
 `data/screens/map3d/map3d_houses.csv` and `houses.json`; `census_house_meshes.py` reports holes
 and flipped faces (read-only).
