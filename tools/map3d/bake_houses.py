@@ -484,19 +484,83 @@ def _wall_modules(side, crossings, seg_len):
     return out
 
 
+def open_at_water(segs, wet, span_m, island_m):
+    """Break the wall's closed line of modules (`segs`, in order: a, b, mid, len, gate) where it
+    runs over water, in place: `wet` ((x, z) -> bool). A stream no wider than `span_m` keeps its
+    module, an arch over it; wider water takes away the modules on it, and the wall's line on
+    either side ends at the bank. A stretch shorter than `island_m` between two waters goes too.
+    A module taken away is marked `gone`. -> the points where the wall ends."""
+    step = 2.0
+    line = []   # (module, metres along it, wet)
+    for i, s in enumerate(segs):
+        n = max(int(math.ceil(s["len"] / step)), 1)
+        for c in range(n):
+            t = (c + 0.5) / n
+            line.append([i, t, bool(wet(s["a"][0] + (s["b"][0] - s["a"][0]) * t, s["a"][1] + (s["b"][1] - s["a"][1]) * t)),
+                         s["len"] / n])
+
+    def runs(value):
+        """The stretches of the closed line whose wetness is `value`: lists of samples."""
+        first = next((i for i in range(len(line)) if line[i][2] == value and line[i - 1][2] != value), None)
+        if first is None:
+            return [line] if line and line[0][2] == value else []
+        found, at = [], None
+        for q in line[first:] + line[:first]:
+            if q[2] != value:
+                at = None
+            elif at is None:
+                at = [q]
+                found.append(at)
+            else:
+                at.append(q)
+        return found
+    for run in runs(True):
+        if sum(q[3] for q in run) <= span_m:
+            for q in run:
+                q[2] = False
+    for run in runs(False):
+        if len(run) < len(line) and sum(q[3] for q in run) < island_m:
+            for q in run:
+                q[2] = True
+    ends = []
+    for i, s in enumerate(segs):
+        own = [q for q in line if q[0] == i]
+        dry = [q[1] for q in own if not q[2]]
+        if len(dry) == len(own):
+            continue
+        half = 0.5 / len(own)
+        # the bank lies inside this module: it keeps its dry end
+        from_a, to_b = not own[0][2], not own[-1][2]
+        if s["gate"] or not dry or from_a == to_b or len(dry) * step < 0.3 * s["len"]:
+            s["gone"] = True
+            continue
+        t0, t1 = min(dry) - half, max(dry) + half
+        a, b = (tuple(s["a"][c] + (s["b"][c] - s["a"][c]) * t for c in (0, 1)) for t in (t0, t1))
+        s.update(a=a, b=b, mid=((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), len=s["len"] * (t1 - t0))
+        ends.append(b if from_a else a)
+    n = len(segs)
+    for i, s in enumerate(segs):
+        if s.get("gone") and not segs[i - 1].get("gone") and segs[i - 1]["b"] not in ends:
+            ends.append(segs[i - 1]["b"])
+        if s.get("gone") and not segs[(i + 1) % n].get("gone") and segs[(i + 1) % n]["a"] not in ends:
+            ends.append(segs[(i + 1) % n]["a"])
+    return ends
+
+
 def fortify(burg, rows, rules, types, land, k, vw, vh, ground=None, height=None, centre=None):
     """A walled settlement's wall as house rows: straight sides that
     turn at their corners (wall_sides of wall_ring), each cut into whole `wall`
     modules of about wall_len_m (`stretch` makes them fit), a `wall_gate`
     standing astride each drawn road that crosses the line (at least one, on
-    the side nearest a road) and each river (a water gate), a `wall_tower`
+    the side nearest a road) and each stream (a water gate), a `wall_tower`
     at every corner of wall_tower_turn_deg or more and along a side no more than
     wall_tower_every modules apart, never on a road or in a river, nor within
     wall_tower_gap_m of another tower or a gate. The line keeps wall_shore_m back from the sea,
     off a river's water and, given `height`, back from ground steeper than
     wall_max_slope — a cliff's edge, where a wall would hang
-    down the drop (wall_ring) — so the circuit is whole: no
-    module is ever left out. Every row faces OUT
+    down the drop (wall_ring). Where it still meets the sea or a river wider than a gate
+    the wall stops at the bank, a tower at its end, and the water stays open
+    (open_at_water). Every row faces OUT
     (yaw puts the module's front, +Z, along its outward normal). `ground` is
     the taken ground in offsets from the burg's point. The ring is drawn round
     `centre`, the landmark without it. [] for a settlement
@@ -551,9 +615,18 @@ def fortify(burg, rows, rules, types, land, k, vw, vh, ground=None, height=None,
                     for s in (s0, s1))
             segs.append({"a": p, "b": q, "mid": ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), "out": (ox, oz),
                          "len": s1 - s0, "gate": gate})
-    if not any(s["gate"] for s in segs):
-        away = ground.distances(ROAD, [s["mid"] for s in segs], 4.0 * max(math.hypot(*p) for p in ring))
-        segs[int(np.argmin(away))]["gate"] = True
+
+    def wet(x, z):
+        return not _on_land(land, None, bx + x / VERTEX_M, bz + z / VERTEX_M, vw, vh) \
+            or not ground.clear(x, z, (0.0, 0.0), 0.0, {RIVER: 0.0})
+    ends = open_at_water(segs, wet, seg_len, float(rules["wall_side_min_m"]))
+    left = [s for s in segs if not s.get("gone")]
+    if not left:
+        return []
+    if not any(s["gate"] for s in left):
+        inner = [s for s in left if all(math.dist(s["mid"], p) > 2.0 * seg_len for p in ends)] or left
+        away = ground.distances(ROAD, [s["mid"] for s in inner], 4.0 * max(math.hypot(*p) for p in ring))
+        inner[int(np.argmin(away))]["gate"] = True
     out = []
     rank = max((int(r["rank"]) for r in rows), default=0) + 1
     code = str(burg["burg_code"])
@@ -565,7 +638,7 @@ def fortify(burg, rows, rules, types, land, k, vw, vh, ground=None, height=None,
                     "yaw_deg": float(round(math.degrees(math.atan2(out_dir[0], out_dir[1])), 2)),
                     "type": kind, "scale": 1.0, "height_scale": 1.0, "stretch": float(round(stretch, 3))})
         rank += 1
-    for s in segs:
+    for s in left:
         if s["gate"]:
             add("wall_gate", s["mid"], s["out"])
         else:
@@ -573,9 +646,14 @@ def fortify(burg, rows, rules, types, land, k, vw, vh, ground=None, height=None,
     turn_min = math.radians(float(rules["wall_tower_turn_deg"]))
     gap_min = float(rules.get("wall_tower_gap_m", 0.0))
     tower = half_extents(types["wall_tower"]) if "wall_tower" in types else (0.0, 0.0)
+    for p in ends:
+        s = min(left, key=lambda q: min(math.dist(p, q["a"]), math.dist(p, q["b"])))
+        # no second tower where a gatehouse already ends the wall
+        if not any(q["gate"] and math.dist(q["mid"], p) < 0.75 * seg_len + tower[1] for q in left):
+            add("wall_tower", p, s["out"])
     for between, j in sorted(stands):
         prev, nxt = segs[j - 1], segs[j]
-        if prev["gate"] or nxt["gate"]:
+        if prev["gate"] or nxt["gate"] or prev.get("gone") or nxt.get("gone"):
             continue
         t0 = math.atan2(prev["b"][1] - prev["a"][1], prev["b"][0] - prev["a"][0])
         t1 = math.atan2(nxt["b"][1] - nxt["a"][1], nxt["b"][0] - nxt["a"][0])

@@ -270,8 +270,6 @@ class Plan:
         spots = []
         for s in main:
             for x, z, yaw, _gone in s.walk(10.0):
-                if math.dist((x, z), self.mid) > 0.45 * self.reach:
-                    continue
                 for side in (90.0, -90.0):
                     spots.append((math.dist((x, z), self.mid), x, z, yaw, side, s.half))
         gaps = {ROAD: 2.0, RIVER: 6.0, BUILDING: 6.0}
@@ -280,16 +278,35 @@ class Plan:
             up = _turn(c[5] + 1.44 * size + half[0], 0.0, c[3] + c[4])
             return c[0] - r["street_church_rise_worth"] * (self.height_at(c[1] + up[0], c[2] + up[1]) - self.height_at(*self.mid))
         spots.sort(key=lambda c: (order(c), c))
-        for allow in (r["house_landmark_max_drop_m"], 2.5 * r["house_landmark_max_drop_m"]):
-            for _d, x, z, yaw, side, wide in spots:
+        fall = r["house_landmark_max_drop_m"]
+        # A town on a slope or a spit has a small market, or none and its church on the street:
+        # it never goes without its church.
+        for room, allow, near in ((1.0, fall, 0.45), (1.0, 2.5 * fall, 0.45), (0.5, 2.5 * fall, 0.45),
+                                  (0.5, 2.5 * fall, 1.0), (0.0, 2.5 * fall, 1.0), (0.0, 6.0 * fall, 1.0)):
+            deep, long = size * room * 0.72, size * room
+            for away, x, z, yaw, side, wide in spots:
+                if away > near * self.reach:
+                    continue
                 face = yaw + side + 180.0   # the church looks back over the market to the street
-                mx, mz = _turn(-(wide + size * 0.72), 0.0, face)
-                lx, lz = _turn(-(wide + 2.0 * size * 0.72 + half[0] + 4.0), 0.0, face)
-                if self.buildable(x + lx, z + lz, half, face, gaps, allow) \
-                        and self.buildable(x + mx, z + mz, (size * 0.7, size), face, {ROAD: 0.0, RIVER: 6.0}, allow):
-                    self.ground.add_rect(SQUARE, x + mx, z + mz, (size * 0.72, size), face)
-                    self.market = (x + mx, z + mz, size * 0.72, size, face)
-                    self.__add(name, x + lx, z + lz, face, 1.0, bake_houses.landmark_height_scale(self.types[name], r), half)
+                mx, mz = _turn(-(wide + deep), 0.0, face)
+                lx, lz = _turn(-(wide + 2.0 * deep + half[0] + 4.0), 0.0, face)
+                if not self.buildable(x + lx, z + lz, half, face, gaps, allow):
+                    continue
+                if room and not self.buildable(x + mx, z + mz, (size * room * 0.7, long), face, {ROAD: 0.0, RIVER: 6.0}, allow):
+                    continue
+                if room:
+                    self.ground.add_rect(SQUARE, x + mx, z + mz, (deep, long), face)
+                    self.market = (x + mx, z + mz, deep, long, face)
+                self.__add(name, x + lx, z + lz, face, 1.0, bake_houses.landmark_height_scale(self.types[name], r), half)
+                return True
+        # no room on any street (a spit, a strip between a road and a river): the nearest free
+        # ground, its front to the middle
+        for r_m in np.arange(half[0], self.reach * 1.4, 12.0):
+            for turn in range(0, 360, 15):
+                x, z = _turn(float(r_m), 0.0, float(turn))
+                x, z = x + self.mid[0], z + self.mid[1]
+                if self.buildable(x, z, half, turn + 180.0, {ROAD: 1.0, RIVER: 4.0, BUILDING: 6.0}, 6.0 * fall):
+                    self.__add(name, x, z, turn + 180.0, 1.0, bake_houses.landmark_height_scale(self.types[name], r), half)
                     return True
         return False
 

@@ -41,7 +41,8 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   toward the edge, with yards behind; the wall is drawn round what is there and the
   road goes on past the gate with a few houses. A village is one street with yards,
   barns and sheds. The church stands on the market, a palace on high ground at the
-  edge. Streets run along a slope before they climb it.
+  edge. Streets run along a slope before they climb it. A wall never stands in
+  water: it stops at the bank in a tower, and only a stream is crossed by an arch.
 - **The land is worn, not dug.** Plains and valleys lie gentle and mountains stay
   mountains. A valley's sides steepen until they meet the hill: no wall at its rim,
   no bowl at a spring, no gully that runs straight.

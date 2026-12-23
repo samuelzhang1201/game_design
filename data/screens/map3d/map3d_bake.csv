@@ -170,7 +170,7 @@ pier_side_clear_m,16,"piers: the ground this far either side of a pier's outer h
 pier_max_skew_deg,35,"piers: a pier whose bearing is more than this many degrees off the ground's fall at its landward end (probed pier_root_back_m either side) is turned down the fall, its root kept where the bearing found it"
 pier_cliff_landings,0,"cliff landings: 1 = a cliff port may take pier_cliff / pier_stair (pier_cliff_*, pier_stair_*); 0 = never — every port takes the timber pier, a cliff port lowered onto a plain landing first (port_plain_*). The cliff models stay in the repo unused"
 wall_shore_m,10,"3D bake WALLS: the wall's line keeps back from the sea until every vertex within this far is land (bake_houses.wall_ring) — less than a house's house_shore_min_m, so a wall closes along the shore OUTSIDE the houses that come down to it"
-wall_river_pull_m,40,walls: a wall's line is pulled back to a river's near bank when that is no more than this far in; a river further in runs through the town and the wall crosses it with a water gate
+wall_river_pull_m,40,walls: a wall's line is pulled back to a river's near bank when that is no more than this far in; a river further in runs through the town: the wall crosses a stream no wider than a gate and stops at the banks of a wider one (bake_houses.open_at_water)
 wall_max_slope,0.9,"walls: the wall's line keeps back from ground steeper than this (rise over run) — a cliff's edge, where a wall would hang down the drop"
 pier_cliff_min_shore_m,20,"3D bake CLIFF HARBOURS: a port's shore whose ground stands this many metres or more over the sea is a cliff, and takes pier_cliff (data/map3d_houses.csv) — the rock, its stair and castle, the quay at its foot"
 pier_cliff_root_m,-25,"cliff harbours: the model's centre this far inland of the shore — NEGATIVE, out to sea: its rock's seaward face, gate and stair stand proud of the shore, its back against the terrain's own cliff"
@@ -309,6 +309,9 @@ wall_hull_share,0.8,"3D bake: how far a wall's line is drawn out from the houses
 street_yard_ground,0.8,"3D bake streets: how much of the ground inside a town's wall is yards and trodden earth (1 as beside a house)"
 street_highland_m,450,"3D bake streets: a settlement this high builds as the highlands do (map3d_places.csv); from 0.4 of it where the manors round it live on stone, iron or sheep"
 street_lives_on_m,2500,"3D bake streets: the manors this near a settlement say what it lives on"
+house_gap_m,1.0,"3D bake farmsteads: the least clearance kept between two of a farm's buildings"
+house_scale_jitter,0.12,3D bake farmsteads: each building's scale is drawn 1 plus or minus this
+house_road_clear_m,2,"3D bake farmsteads: how far a building's own wall stays off a drawn road's edge"
 farmstead_yard_min_m,24,"3D bake farmsteads (bake_farmsteads.py): the least a farmstead's yard measures, either way; its house stands behind it, its barn or byre along one side, a second cottage along the other"
 farmstead_yard_max_m,34,3D bake farmsteads: ...and the most
 farmstead_second_share,0.3,3D bake farmsteads: the share of farmsteads with a second cottage

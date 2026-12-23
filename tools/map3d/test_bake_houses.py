@@ -253,17 +253,30 @@ def test_a_town_without_walls_gets_none_and_a_walled_shore_town_closes_its_wall_
         "an inland wall closes too"
 
 
-def test_a_river_through_a_walled_town_takes_a_water_gate():
-    """A river through the town: the wall crosses it, once each side, by a
-    gate standing on its channel."""
+def _river_town(width):
     _, land, _ = flat_world()
-    river = [([(-700.0, 0.0), (700.0, 0.0)], 60.0)]   # 60 m wide, running east-west through the centre
+    river = [([(-700.0, 0.0), (700.0, 0.0)], width)]   # running east-west through the centre
     rows = [r for r in _toy_town() if abs(r["z_m"]) > 35.0 or r["rank"] == 0]
-    out = bake_houses.fortify(dict(burg(), features="walls"), rows, WALL_RULES, WALL_TYPES, land,
-                              K, VW, VH, _ways(rivers=river))
+    return bake_houses.fortify(dict(burg(), features="walls"), rows, WALL_RULES, WALL_TYPES, land,
+                               K, VW, VH, _ways(rivers=river))
+
+
+def test_a_stream_through_a_walled_town_takes_a_water_gate():
+    out = _river_town(14.0)
     assert _circuit_closes(out)
-    on_river = [r for r in out if r["type"] == "wall_gate" and abs(r["z_m"]) < 30.0]
-    assert len(on_river) == 2, "a water gate where the wall crosses the river, each side of the town"
+    on_river = [r for r in out if r["type"] == "wall_gate" and abs(r["z_m"]) < 15.0]
+    assert len(on_river) == 2, "a water gate where the wall crosses the stream, each side of the town"
+
+
+def test_the_wall_stops_at_a_wide_river_with_a_tower_on_each_bank():
+    out = _river_town(60.0)
+    for r in out:
+        half = 0.5 * WALL_TYPES[r["type"]]["width_m"] * r["stretch"] if r["type"] != "wall_tower" else 0.0
+        reach = abs(half * math.sin(math.radians(r["yaw_deg"])))
+        assert abs(r["z_m"]) - reach > 26.0, f"{r['type']} keeps out of the river"
+    banks = [r for r in out if r["type"] == "wall_tower" and abs(r["z_m"]) < 40.0]
+    assert sorted((r["x_m"] > 0, r["z_m"] > 0) for r in banks) == \
+        [(False, False), (False, True), (True, False), (True, True)], "a tower ends the wall on each bank"
 
 
 def test_a_port_runs_its_pier_from_the_shore_out_to_sea():
