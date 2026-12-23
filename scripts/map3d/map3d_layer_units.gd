@@ -222,7 +222,10 @@ func _box(code: String, piece: Map3DPiece) -> void:
 ## Per FRAME: draw every piece where the day's share has it on its march
 ## (Map3DUnitWalk), turned the way it last advanced; true when one moved (the HUD redraws).
 func step(delta: float) -> bool:
-	if ctx == null or not shown:
+	if ctx == null:
+		return false
+	_build.warm()
+	if not shown:
 		return false
 	var settling := game.settling()  # the pieces end their day's march; what they do next waits
 	if not settling and Map3DUnitBuild.roster_key(ctx, game) != _build.roster_was:

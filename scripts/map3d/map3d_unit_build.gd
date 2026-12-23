@@ -30,6 +30,7 @@ var pieces: Dictionary = {}
 var live: Array = []  ## the codes drawn, in roster order
 var roster_was: Array = []  ## the state the drawn set was last cut for (roster_key)
 var same_state := false  ## the drawn set was last cut from the state it was cut from before
+var _cold: Array[Map3DPiece] = []  ## the pieces whose players have looked up no clip yet (warm)
 var leaving: Array[Map3DRally.Leaver] = []  ## men of units drawn no more, walking off a battlefield (Map3DRally.leave)
 
 
@@ -108,6 +109,7 @@ func piece_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Map3DPiec
 			var built := BattleGroupsView.build(ctx.repo, reg, sampled, starts)
 			parent.add_child(built.build.node)
 			pieces[code] = built
+			_cold.append(built)
 		elif was.battle.sample_key != sampled["key"]:
 			BattleGroupsView.sync(ctx.repo, reg, pieces[code], sampled, duels if same_state else null)  # a loss falls in the duel
 		walk.put(code, Map3DUnitWalk.target_xz(ctx, game, reg))
@@ -168,7 +170,19 @@ func build(ctx: Map3DContext, key: String, reg: Dictionary, figures: int) -> Map
 	built.build.node.name = key.replace(":", "_")
 	parent.add_child(built.build.node)  # no owner: never saved into the authored scene
 	pieces[key] = built
+	_cold.append(built)
 	return built
+
+
+## Each frame, shown or not: one new piece's players look up the tracks of their clips, so that
+## the frame which first shows the pieces finds it done for all of them.
+func warm() -> void:
+	while not _cold.is_empty():
+		var piece: Map3DPiece = _cold.pop_back()
+		if is_instance_valid(piece.build.node) and piece.build.node.is_inside_tree():
+			for anim: AnimationPlayer in piece.build.node.find_children("*", "AnimationPlayer", true, false):
+				Map3DAnimator.warm(anim)
+			return
 
 
 ## Each frame: the men of freed units walk off the field (a loaded state keeps none).

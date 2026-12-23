@@ -25,16 +25,18 @@ static func spiral(step: float, reach: float) -> Array:
 	if _spirals.has(key):
 		return _spirals[key]
 	var n := int(floor(reach / maxf(step, 0.000001)))
-	var out: Array = []
+	# (distance squared in steps, angle, cell): sorted by the engine, not by a call a pair
+	var keys := PackedVector3Array()
+	var side := 2 * n + 1
 	for j in range(-n, n + 1):
 		for i in range(-n, n + 1):
-			out.append(Vector2(i * step, j * step))
-	out.sort_custom(func(a: Vector2, b: Vector2) -> bool:
-		var la := a.length()
-		var lb := b.length()
-		if absf(la - lb) > step * 0.0001:
-			return la < lb
-		return fposmod(atan2(a.x, -a.y), TAU) < fposmod(atan2(b.x, -b.y), TAU))
+			keys.append(Vector3(i * i + j * j, fposmod(atan2(i, -j), TAU), (j + n) * side + i + n))
+	keys.sort()
+	var out: Array = []
+	for key_at: Vector3 in keys:
+		var cell := int(key_at.z)
+		@warning_ignore("integer_division")  # its row
+		out.append(Vector2((cell % side - n) * step, (cell / side - n) * step))
 	_spirals[key] = out
 	return out
 

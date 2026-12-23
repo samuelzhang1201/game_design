@@ -17,9 +17,10 @@ extends Node3D
 const MATERIAL := preload("res://scenes/map3d/materials/sward.tres")
 const ROWS := 40          ## a tile is this many tufts a side
 const BLADE_M := 12.0     ## over the ground's highest point in a tile: the tallest corn, and to spare
-## The tiles made in one frame, at most, while the view moves.
-const TILES_A_FRAME := 12
-const JUMP_M := 400.0     ## the eye moved this far in a frame: another place, laid at once
+## The tiles made in one frame, at most, but for what a jump has in sight.
+const TILES_A_FRAME := 40
+const JUMP_M := 400.0     ## the eye moved this far in a frame: another place
+const TO_BAND := 0.2      ## the share of a level's reach its blades shrink over (sward.gdshader's to_band)
 const PROBES := 6         ## a tile's ground is read at this many points a side
 const REGION_MAP_SIZE := 32  ## Terrain3D's regions a side (its shader's _region_map_size)
 
@@ -79,22 +80,27 @@ func _process(_delta: float) -> void:
 		__make_levels()
 	var eye := cam.camera.global_position
 	var reach: float = 0.0 if _levels.is_empty() else _levels[-1]["to"]
-	var on := mode.theme == "" and eye.y - ctx.height_at(cam.target) < reach
+	var height := eye.y - ctx.height_at(cam.target)
+	var on := mode.theme == "" and height < reach
 	for level: Dictionary in _levels:
 		(level["node"] as Node3D).visible = on
 	if not on:
 		_eye = Vector3.INF
 		return
 	var bare_moved := _bare.follow(Vector2(eye.x, eye.z), reach)
-	# the first look and a jump are laid whole, a drifting view a few tiles a frame
+	# the first look and a jump lay at once each level that stands in sight; the rest, and a
+	# moving view, a few tiles a frame
 	var jumped := not _eye.is_finite() or _eye.distance_to(eye) > JUMP_M
 	_eye = eye
 	var weather := _weather.ground_uniforms() if _weather != null and _weather.turns() != _turns else {}
 	if not weather.is_empty():
 		_turns = _weather.turns()
-	var left := 1 << 30 if jumped else TILES_A_FRAME
-	for level: Dictionary in _levels:
-		left = __lay(level, Vector2(eye.x, eye.z), left)
+	var left := TILES_A_FRAME
+	for level: Dictionary in by_need(_levels, height):
+		if jumped and in_sight(level["to"], height):
+			__lay(level, Vector2(eye.x, eye.z), 1 << 30)
+		else:
+			left = __lay(level, Vector2(eye.x, eye.z), left)
 		var mat: ShaderMaterial = level["mat"]
 		if _wind != null:
 			mat.set_shader_parameter("wind_time", _wind.live_time() if _wind.wind_on else 0.0)
@@ -110,6 +116,20 @@ func _process(_delta: float) -> void:
 					(level["new"] as Array).append(__job(node))
 		lay.lay(level["new"])
 		(level["new"] as Array).clear()
+
+
+## Whether blades drawn out to `to` metres stand at their full height on level ground under an
+## eye `height` metres up.
+static func in_sight(to: float, height: float) -> bool:
+	return height < to * (1.0 - TO_BAND)
+
+
+## The levels in the order they are laid: nearest first, but those the eye is still too high for
+## last, so a zoom in lays first what it shows first.
+static func by_need(levels: Array[Dictionary], height: float) -> Array[Dictionary]:
+	var out := levels.filter(func(l: Dictionary) -> bool: return height < float(l["to"]))
+	out.append_array(levels.filter(func(l: Dictionary) -> bool: return height >= float(l["to"])))
+	return out
 
 
 ## The tier's levels, empty of tiles; the nearest one drawn comes right up to the eye.

@@ -58,6 +58,11 @@ static func runs(anim: AnimationPlayer) -> bool:
 	return anim.process_mode != Node.PROCESS_MODE_DISABLED
 
 
+## Has `anim` look up the tracks of its clips now, which its first frame would do.
+static func warm(anim: AnimationPlayer) -> void:
+	anim.advance(0.0)
+
+
 ## Leaves the skeleton at `clip`'s pose at `time_s`, the player stopped with its
 ## state kept (a turn's pivot pose, Map3DPivotProvider).
 static func pose(anim: AnimationPlayer, clip: String, time_s: float) -> void:
