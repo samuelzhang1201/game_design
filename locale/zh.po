@@ -2465,12 +2465,27 @@ msgstr "普通"
 msgid "courier.kind.secret"
 msgstr "秘密"
 
+msgid "courier.order.area_recall"
+msgstr "召回区域任务"
+
+msgid "courier.order.area_task"
+msgstr "区域任务：{kind_lower}"
+
+msgid "courier.order.battle_report"
+msgstr "战报"
+
 msgid "courier.order.carry"
 msgid_plural "courier.order.carry"
 msgstr[0] "命令携带 {n} 天的补给"
 
+msgid "courier.order.hand_over"
+msgstr "移交战俘的命令"
+
 msgid "courier.order.march"
 msgstr "行军命令"
+
+msgid "courier.order.prisoner_letter"
+msgstr "商议战俘的信"
 
 msgid "courier.order.seat"
 msgstr "进驻治所的命令"
@@ -2481,8 +2496,20 @@ msgstr "姿态命令：{stance_label}"
 msgid "courier.order.stand"
 msgstr "驻扎命令"
 
+msgid "courier.order.summons"
+msgstr "召集令"
+
 msgid "courier.order.supply"
 msgstr "给{regiment}的补给命令"
+
+msgid "courier.order.unit_recall"
+msgstr "取消部队任务"
+
+msgid "courier.order.unit_task"
+msgstr "部队任务：{task_lower}"
+
+msgid "courier.order.warrant"
+msgstr "战场军令：{kind_lower}"
 
 msgid "courier.said.no_commander"
 msgstr "出发需要一名合格的指挥官"
@@ -2496,6 +2523,9 @@ msgstr "致{place}的法令"
 msgid "courier.title.spy"
 msgstr "前往{place}的密探"
 
+msgid "courier.title.to_house"
+msgstr "前往{house}家族的信使"
+
 msgid "courier.title.to_regiment"
 msgstr "前往{regiment}的信使"
 
@@ -2504,6 +2534,12 @@ msgstr "前往{town}的信使"
 
 msgid "courier.title.unknown"
 msgstr "一名信使"
+
+msgid "courier.to_court"
+msgstr "{kingdom}宫廷"
+
+msgid "courier.to_king"
+msgstr "国王"
 
 msgid "court.clerk_struck"
 msgstr "书记官划去了 {path}（{why}）"
@@ -8651,6 +8687,12 @@ msgstr "给{regiment}的命令未能送达：信使始终没有找到他们。"
 
 msgid "news.courier.leaves_capital"
 msgstr "一名信使离开都城，前往{regiment}。"
+
+msgid "news.courier.letter_delivered"
+msgstr "信件已送达{recipient}。"
+
+msgid "news.courier.letter_fuse"
+msgstr "给{recipient}的信件始终没有送到。"
 
 msgid "news.courier.lost"
 msgstr "给{regiment}的命令未能送达：该军团已不复存在。"

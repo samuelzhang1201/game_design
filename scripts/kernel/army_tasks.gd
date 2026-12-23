@@ -11,7 +11,7 @@ extends RefCounted
 
 ## An area task's name (`task`: anything with its `kind`), its kind's label.
 static func kind_label(repo: DataRepository, task: Dictionary) -> Variant:
-	return DataRepository.label_of_code(repo.task_kinds, String(task["kind"]))
+	return DataRepository.label_of_code(repo.task_kinds, String(task.get("kind", "")))
 
 
 ## A refusal: {ok: false, reason: the message `key`}.

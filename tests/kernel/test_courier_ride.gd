@@ -225,6 +225,12 @@ func test_headlines() -> void:
 	assert_string_contains(Words.text(repo, null, CourierSystem.headline(repo, {"type": "stale", "regiment": code})), "set aside")
 	assert_string_contains(Words.text(repo, null, CourierSystem.headline(repo, {"type": "lost", "regiment": code})), "undelivered")
 	assert_string_contains(Words.text(repo, null, CourierSystem.headline(repo, {"type": "fuse", "regiment": code})), "undelivered")
+	var line := func(type: String, target: String) -> String:
+		return Words.text(repo, null, CourierSystem.headline(repo, {"type": type, "regiment": target, "weather": "snow"}))
+	assert_eq(line.call("set_out", ""), "A courier rides for the king.", "a battle report")
+	assert_eq(line.call("delivered", PrisonerCommunications.TO_KING), "The letter reaches the king.")
+	assert_string_contains(line.call("slow", PrisonerCommunications.TO_REALM + "farhold"), "'s court is held up by snow")
+	assert_string_contains(line.call("fuse", PrisonerCommunications.TO_REALM + "farhold"), "never arrived")
 
 
 ## The map draws the courier riding his NEXT day, which ride_ahead previews on a

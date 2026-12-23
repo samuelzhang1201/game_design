@@ -2600,13 +2600,28 @@ msgstr "Ordinary"
 msgid "courier.kind.secret"
 msgstr "Secret"
 
+msgid "courier.order.area_recall"
+msgstr "Recall of the area task"
+
+msgid "courier.order.area_task"
+msgstr "Area task: {kind_lower}"
+
+msgid "courier.order.battle_report"
+msgstr "A battle report"
+
 msgid "courier.order.carry"
 msgid_plural "courier.order.carry"
 msgstr[0] "Orders to carry {n} day"
 msgstr[1] "Orders to carry {n} days"
 
+msgid "courier.order.hand_over"
+msgstr "Orders to hand over prisoners"
+
 msgid "courier.order.march"
 msgstr "Orders to march"
+
+msgid "courier.order.prisoner_letter"
+msgstr "A letter about prisoners"
 
 msgid "courier.order.seat"
 msgstr "Orders to take the seat"
@@ -2617,8 +2632,20 @@ msgstr "Stance orders: {stance_label}"
 msgid "courier.order.stand"
 msgstr "Orders to stand"
 
+msgid "courier.order.summons"
+msgstr "The summons"
+
 msgid "courier.order.supply"
 msgstr "Supply orders for {regiment}"
+
+msgid "courier.order.unit_recall"
+msgstr "Cancellation of the unit task"
+
+msgid "courier.order.unit_task"
+msgstr "Unit task: {task_lower}"
+
+msgid "courier.order.warrant"
+msgstr "Battlefield warrant: {kind_lower}"
 
 msgid "courier.said.no_commander"
 msgstr "Departure requires an eligible commander"
@@ -2633,6 +2660,9 @@ msgstr "Decree to {place}"
 msgid "courier.title.spy"
 msgstr "Spy bound for {place}"
 
+msgid "courier.title.to_house"
+msgstr "Courier to House {house}"
+
 msgid "courier.title.to_regiment"
 msgstr "Courier to {regiment}"
 
@@ -2641,6 +2671,12 @@ msgstr "Courier to {town}"
 
 msgid "courier.title.unknown"
 msgstr "A courier"
+
+msgid "courier.to_court"
+msgstr "{kingdom}'s court"
+
+msgid "courier.to_king"
+msgstr "the king"
 
 #. a typed order's ledger (OrderPipeline; I18N step 21d)
 msgid "court.clerk_struck"
@@ -9007,6 +9043,12 @@ msgstr "Orders to {regiment} undelivered: the courier never found them."
 
 msgid "news.courier.leaves_capital"
 msgstr "A courier leaves the capital for {regiment}."
+
+msgid "news.courier.letter_delivered"
+msgstr "The letter reaches {recipient}."
+
+msgid "news.courier.letter_fuse"
+msgstr "The letter to {recipient} never arrived."
 
 msgid "news.courier.lost"
 msgstr "Orders to {regiment} undelivered: the regiment is gone."
