@@ -204,6 +204,12 @@ static func set_enum(data: DataRepository, state: GameState, path: String, value
 		"value": value, "reason": reason, "source": source})
 	return {"path": resolved, "delta": 0.0, "value": value, "reason": reason, "source": source}
 
+## Whether a metric is counted in points, 0 to 100 (unrest, legitimacy), and is no pool of gold or goods.
+static func in_points(data: DataRepository, metric: String) -> bool:
+	var row := schema_for(data, "metrics." + metric)
+	return String(row.get("min", "")) == "0" and String(row.get("max", "")) == "100"
+
+
 static func _write(state: GameState, resolved: String, target: float, applied: float,
 		reason: Variant) -> void:
 	var p := resolved.split(SEP)
