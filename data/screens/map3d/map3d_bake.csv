@@ -285,6 +285,11 @@ street_gap_village_m,5,3D bake streets: the least gap between two village buildi
 street_market_village_m,34,3D bake streets: the length of a village's market
 street_market_town_m,52,3D bake streets: the length of a town's market
 street_market_city_m,64,3D bake streets: the length of a city's market
+street_market_hall_m,62,"3D bake streets: ...and the least length of a market with a market hall on it, so that the great fire keeps its room"
+street_hall_people,8000,"3D bake streets: a town of this many people or more, and every city and capital, has a building at the head of its market (map3d_quarters.csv's hall)"
+street_square_people,5500,"3D bake streets: ...and from this many one on the market itself (its square)"
+street_square_edge_m,5,3D bake streets: a hall on the market keeps this far from the market's edges
+street_lone_share,0.2,"3D bake streets: the share of villages with one lone building at the edge, a dovecote (map3d_quarters.csv's lone)"
 street_market_reach,0.24,"3D bake streets: this share of a town's reach from its market the houses are its market quarter's (map3d_quarters.csv)"
 street_edge_from,0.6,3D bake streets: past this share of its reach a town's houses are its edge's
 street_corner_m,17,"3D bake streets: a plot this near a side street that leaves on its right hand takes a corner house"
@@ -323,6 +328,7 @@ farmstead_max_height_m,1500,"3D bake farmsteads: no farm stands higher than this
 farmstead_yard_min_m,24,"3D bake farmsteads (bake_farmsteads.py): the least a farmstead's yard measures, either way; its house stands behind it, its barn or byre along one side, a second cottage along the other"
 farmstead_yard_max_m,34,3D bake farmsteads: ...and the most
 farmstead_second_share,0.3,3D bake farmsteads: the share of farmsteads with a second cottage
+farmstead_lone_share,0.2,"3D bake farmsteads: the share of farmsteads with a lone building by the yard, a dovecote (map3d_quarters.csv's lone)"
 farmstead_scale,0.9,"3D bake farmsteads: a farm's buildings against a village's core ones, before house_scale_jitter (a village's own rim is at house_edge_scale_min)"
 farmstead_turn_deg,5,"3D bake farmsteads: how far each building may turn off the yard's lines, plus or minus"
 farmstead_road_gap_m,8,3D bake farmsteads: a roadside yard keeps this far from the drawn road's edge

@@ -134,7 +134,7 @@ settlements with no Blender install. They are not part of `build_pack.sh`.
 
 ### The shipped meshes are Tripo 3D generations
 
-Every type but the three palaces, which `palaces/build_palaces.py` builds without Blender, and the 21 town and farm buildings, which `build_town_houses.py` takes from Tommy's own models (Poly Haven CC0 wood, plaster and brick; the archives are not in the repo), is built by `tools/map3d/tripo_houses/` (see its README), which runs inside the
+Every type but the three palaces, which `palaces/build_palaces.py` builds without Blender, the town hall and the market hall, which `town_hall/build_town_hall.py` and `market_hall/build_market_hall.py` build with the same mason (four levels of detail in one file, `palaces/hand_house.py`), and the 21 town and farm buildings, which `build_town_houses.py` takes from Tommy's own models (Poly Haven CC0 wood, plaster and brick; the archives are not in the repo), is built by `tools/map3d/tripo_houses/` (see its README), which runs inside the
 Blender on the shared kit in `tools/map3d/blender_houses/` (`kit.py`: export, footings, grime;
 `textures.py`: the tinted Poly Haven CC0 textures the footings and slate wear). Every
 `<type>.glb.import` sets `meshes/force_disable_compression=true` (multi-surface meshes; see
@@ -467,7 +467,9 @@ by the same margin.
   `street_*`). First the ground under it is eased into a shelf
   (`ease_ground`). Then, in this order: the drawn roads that pass are its main
   streets, and where none does one street runs along the slope; the market lies
-  beside them with the church on its far side; a capital's palace takes high
+  beside them with the church on its far side, a town hall at its head and a
+  market hall on it where the town has the people for them
+  (`street_hall_people`, `street_square_people`); a capital's palace takes high
   ground near the edge; side streets and back lanes make the blocks; the houses
   stand along them from the middle outward, wall to wall in a town, with yards
   and sheds in a village; the wall is drawn round them (`bake_houses.fortify`);

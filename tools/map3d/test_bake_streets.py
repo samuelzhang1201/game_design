@@ -170,8 +170,8 @@ def test_a_place_builds_of_what_it_has():
     assert bake_streets.place_of(burg(), 60.0, {}, RULES) == "plain"
     share = {}
     for place in ("highland", "forest"):
-        p, _ = plan(dict(burg(), place=places[place]), roads=CROSSROADS)
-        homes = role(p, "house")
+        # several towns: one alone is a roll of the dice
+        homes = [r for i in range(6) for r in role(plan(dict(burg("toy%d" % i), place=places[place]), roads=CROSSROADS)[0], "house")]
         share[place] = sum(TYPES[r["type"]]["wall"] == "house_wall_daub" for r in homes) / len(homes)
     assert share["highland"] < 0.2 < 0.6 < share["forest"]
 
@@ -183,13 +183,70 @@ def test_a_people_has_its_roofs():
 
 
 def test_each_quarter_of_a_town_has_its_houses():
-    p, _ground = plan(burg("quarters", "city", 20000))
-    x, z = p.market[:2]
     far = {}
-    for r in role(p, "house"):
-        far.setdefault(r["type"].rsplit("_", 1)[0], []).append(math.dist((r["x_m"], r["z_m"]), (x, z)))
+    for i in range(6):   # several towns: one alone is a roll of the dice
+        p, _ground = plan(burg("quarters%d" % i, "city", 20000))
+        for r in role(p, "house"):
+            far.setdefault(r["type"].rsplit("_", 1)[0], []).append(math.dist((r["x_m"], r["z_m"]), p.market[:2]))
     assert np.median(far["merchant"]) < np.median(far["dwelling"]), "merchants live round the market"
-    assert "farmhouse" not in far or min(far["farmhouse"]) > np.median(far["dwelling"])
+    assert np.median(far["farmhouse"]) > np.median(far["dwelling"]), "farmhouses at the edge"
     corners = [r for r in p.rows if r["type"].startswith("corner")]
     assert corners, "a corner house where two streets meet"
     assert not any(r["type"].startswith("warehouse") for r in p.rows), "no warehouse without water"
+
+
+@pytest.mark.parametrize("group,people,halls", [("town", 5000, []), ("town", 6000, ["market_hall"]),
+                                                ("town", 9000, ["market_hall", "town_hall"]), ("city", 14000, ["market_hall", "town_hall"]),
+                                                ("capital", 30000, ["market_hall", "town_hall"]), ("village", 1900, [])])
+def test_the_halls_come_with_the_people(group, people, halls):
+    p, _ = plan(burg(group=group, people=people), roads=CROSSROADS)
+    assert sorted(r["type"] for r in p.rows if r["type"].endswith("_hall")) == halls
+
+
+@pytest.mark.parametrize("code", ["toy", "tay", "tey", "tiy"])
+def test_the_halls_stand_at_the_market_and_leave_its_fire_room(code):
+    p, _ = plan(burg(code), roads=CROSSROADS)
+    x, z, hd, hw, face = p.market
+    at = {r["type"]: r for r in p.rows}
+    ahead, across = taken_ground.axes(face)
+    for name in ("town_hall", "market_hall"):
+        r = at[name]
+        (fx, fz), _side = taken_ground.axes(r["yaw_deg"])
+        dx, dz = x - r["x_m"], z - r["z_m"]
+        assert fx * dx + fz * dz > 0.99 * math.hypot(dx, dz), "its front to the middle of the market"
+    off = [abs((at[n]["x_m"] - x) * across[0] + (at[n]["z_m"] - z) * across[1]) for n in ("market_hall", "town_hall")]
+    assert off[0] < hw < off[1], "one on the market, one at its head"
+    # the great fire's own places (Map3DTownFires.__on_market) and the room it asks for
+    corners = [(a * hd, c * hw) for a, c in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
+    room = [min(math.dist((x + ahead[0] * s * a + across[0] * s * c, z + ahead[1] * s * a + across[1] * s * c), (r["x_m"], r["z_m"]))
+                - 0.5 * TYPES[r["type"]]["footprint_m"] for r in p.rows) for a, c in corners for s in (0.0, 0.5)]
+    assert max(room) > 10.0
+
+
+def test_some_villages_have_one_dovecote_and_no_other_place_has():
+    got = [len([r for r in plan(burg("v%d" % i, "village", 900), roads=CROSSROADS)[0].rows if r["type"] == "dovecote"]) for i in range(60)]
+    assert max(got) == 1 and 4 <= sum(got) <= 24
+    assert not [r for r in plan(burg(), roads=CROSSROADS)[0].rows if r["type"] == "dovecote"]
+
+
+@pytest.mark.parametrize("group,people", [("village", 900), ("town", 9000), ("city", 20000), ("capital", 30000)])
+def test_nothing_stands_on_ground_taken_as_a_way(group, people):
+    """A strip taken as rectangles of ROAD (a paved walk) stays free of the market, the halls, the
+    church and every house, and is no road of the town's own."""
+    for i in range(4):
+        ground = taken_ground.TakenGround()
+        ground.add_line(ROAD, CROSSROADS[0], 9.0)
+        strip = [(x, 45.0 + 0.2 * x, (7.0, 6.0), math.degrees(math.atan2(1.0, 0.2)) - 90.0) for x in range(-400, 401, 10)]
+        for x, z, half, yaw in strip:
+            ground.add_rect(ROAD, float(x), z, half, yaw)
+        b = burg("walk%d" % i, group, people)
+        p = bake_streets.place(b, RULES, TYPES, np.ones((N, N), np.float32), np.full((N, N), 50.0, np.float32), K, N, N, ground)
+        assert len(role(p, "house")) > 0.5 * p.target
+        assert all(s.rank for s in p.streets if s.points[0][1] > 40.0 and abs(s.points[-1][0] - s.points[0][0]) > 300.0)
+        taken = [(r["x_m"], r["z_m"], taken_ground.drawn_half(r, TYPES), r["yaw_deg"], r["type"]) for r in role(p, "house", "barn", "landmark")]
+        if p.market:
+            x, z, hd, hw, face = p.market
+            taken.append((x, z, (hd, hw), face, "market"))
+        for x, z, half, yaw, name in taken:
+            for sx, sz, shalf, syaw in strip:
+                assert not taken_ground.rects_too_close(x, z, half, yaw, float(sx), sz, shalf, syaw, 0.0), (b["burg_code"], name, x, z)

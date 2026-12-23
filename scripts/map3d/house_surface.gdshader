@@ -19,7 +19,8 @@ uniform bool use_vertex_color = true;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool use_normal = false;
 uniform float normal_depth = 1.0;
-// 0 takes no tint (a recess, timber, slate), 1 a wall's, 2 a roof's
+// 0 takes a trim's tint (timber, slate), 1 a wall's, 2 a roof's; 3 takes none and keeps the
+// colour its scene gives it, the same on every house
 uniform int role = 0;
 // linear multipliers, already raised from the table's sRGB hexes; the layer
 // sets them on its own copy of each surface's material. A count of 0 (the
