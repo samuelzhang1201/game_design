@@ -94,6 +94,7 @@ defaults, a main-v7 military ledger is kept raw in `military_import_cohorts` /
 body-layer keys are dropped. What only the data tables can fill, `load_campaign` adds
 once the state has loaded: each system's `ensure(data, state)` seeds what the save lacks
 (a new row of `data/intel/facts.csv`: `KnowledgeBase.ensure`) and leaves what it holds.
+`PrisonerSystem.close_dead` closes the batch of a captive who died and is still held.
 
 In memory the structure is free, as long as `to_dict` / `from_dict` round-trip
 bit-exact. Two tables are typed (section 4); the rest are dictionaries and arrays.

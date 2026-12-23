@@ -214,7 +214,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# court finds the person again. The seat they held stays as it is.
 				# One who never left, or is dead, gives no result.
 				var back := _resolve(p[1], state)
-				if back != "" and Character.LEFT_COURT in state.characters[back].flags and not state.characters[back].is_dead():
+				if back != "" and Character.LEFT_COURT in state.characters[back].flags and not MilitaryRoster.is_dead(state, back):
 					state.characters[back].flags.erase(Character.LEFT_COURT)
 					results.append({"kind": "return_court", "character_id": back, "reason": why})
 			"die":
@@ -224,7 +224,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# and the command falls vacant (MilitaryRoster.person_died). No house
 				# holds it against the crown. It happens once.
 				var late := _resolve(p[1], state)
-				if late != "" and not state.characters[late].is_dead():
+				if late != "" and not MilitaryRoster.is_dead(state, late):
 					var d: Character = state.characters[late]
 					d.change_attribute("health", -int(d.attributes.get("health", 0)), why, state.tick)
 					var post := MilitaryRoster.person_died(data, state, late, why)

@@ -35,7 +35,8 @@ func change_attribute(name: String, delta: int, reason: Variant, tick: int) -> v
 	attributes[name] = clampi(int(attributes.get(name, 50)) + delta, 0, 100)
 	attribute_log.append({"tick": tick, "attribute": name, "delta": delta, "reason": reason})
 
-## Whether the person is dead: their health is gone (EventEffects `die`).
+## Whether the person died of age or illness: their health is gone (EventEffects
+## `die`). One who fell in battle keeps his health; MilitaryRoster.is_dead knows both.
 func is_dead() -> bool:
 	return attributes.has("health") and int(attributes["health"]) <= 0
 

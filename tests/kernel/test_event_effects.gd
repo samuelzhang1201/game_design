@@ -1,5 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
+const RunDir := preload("res://tests/run_dir.gd")
 
 var data: DataRepository
 var s: GameState
@@ -210,6 +211,90 @@ func test_die_takes_a_person_from_court_and_command() -> void:
 	assert_true(heir != "" and heir != who, "another of the house speaks for it")
 	assert_eq(EventEffects.apply("die:%s:again; return_court:%s:walks again" % [who, who], s, data), [])
 	assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s))
+
+## A captive's death closes his batch in the same step: nobody holds a dead man, and the next day ends.
+func test_a_captive_who_dies_leaves_no_prisoner_behind() -> void:
+	var who := "char_lord_malvern"
+	var foe := __take_prisoner(who)
+	var batch: Dictionary = s.prisoner_batches.values()[0]
+	EventEffects.apply("die:%s:he was old" % who, s, data)
+	assert_eq(PrisonerSystem.held_counts(s, foe).total, 0, "nobody holds a dead man")
+	batch = s.prisoner_batches[batch["id"]]
+	assert_eq([batch["disposition"], batch["holder_code"], batch["named_ids"], batch["initial_count"]], ["dead", "", [], 1])
+	assert_eq(TickEngine.new(data).resolve_day(s)["status"], "complete", "the next day ends")
+	assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s))
+
+
+## A ransom agreed for a man who then dies moves no money: there is nobody to give up.
+func test_a_ransom_for_a_captive_who_died_is_refused() -> void:
+	var who := "char_lord_malvern"
+	var foe := __take_prisoner(who)
+	var realm := ArmySystem.realm_of(data, foe, s)
+	var ours := data.resolve_realm("player_realm")
+	var asked := PrisonerDisposition.propose(data, s, {"id": "ransom", "kind": "ransom", "reason": "agreed", "money": 1,
+		"batches": [{"batch_id": s.prisoner_batches.keys()[0], "count": 1, "named_ids": [who]}],
+		"parties": {"proposer": realm, "payer": ours}})
+	assert_false(asked.has("error"), str(asked))
+	PrisonerDisposition.respond(data, s, "ransom", ours, true)
+	EventEffects.apply("die:%s:he was old" % who, s, data)
+	var before := SaveLoad.state_hash(s)
+	assert_true(PrisonerDisposition.settle(data, s, "ransom").has("error"))
+	assert_eq(SaveLoad.state_hash(s), before, "nothing was paid")
+	assert_eq(TickEngine.new(data).resolve_day(s)["status"], "complete")
+
+
+## A prisoner who goes from the court is still a prisoner, and so is one the court finds again.
+func test_a_captive_who_leaves_the_court_stays_a_prisoner() -> void:
+	var who := "char_lord_malvern"
+	var foe := __take_prisoner(who)
+	for op: String in ["leave_court", "return_court"]:
+		EventEffects.apply("%s:%s:his place is elsewhere" % [op, who], s, data)
+		assert_eq(PrisonerSystem.held_counts(s, foe).total, 1, op)
+		assert_eq(TickEngine.new(data).resolve_day(s)["status"], "complete", op)
+
+
+## A man who fell in battle is dead as one who died in his bed is: another speaks for
+## his house, and neither a second death nor a way home does anything.
+func test_a_commander_who_fell_is_dead() -> void:
+	var who := "char_lord_malvern"
+	var place := (s.military_rosters[__command_of(who)] as UnitRoster).commander_cohort_id
+	assert_false(MilitaryRoster.transition(data, s, "battle", [{"cohort_id": place, "from": "fit", "to": "dead", "count": 1}], "he fell").has("error"))
+	assert_true(MilitaryRoster.is_dead(s, who))
+	assert_ne(MapManors.house_voice(data, s, "Malvern"), who)
+	assert_eq(EventEffects.apply("leave_court:%s:he fell; die:%s:again; return_court:%s:walks again" % [who, who, who], s, data),
+		[{"kind": "leave_court", "character_id": who, "seat": "", "reason": "he fell"}])
+
+
+## A save written while a dead man was still held plays on: the load closes his batch.
+func test_a_save_that_still_holds_a_dead_man_plays_on() -> void:
+	var who := "char_lord_malvern"
+	__take_prisoner(who)
+	var place := MilitaryIndex.cohorts_of(s, who)[0] as String
+	MilitaryRoster.transition(data, s, "died", [{"cohort_id": place, "from": "captured_current", "to": "dead", "count": 1}], "he was old")
+	assert_eq(TickEngine.new(data).resolve_day(GameState.from_dict(s.to_dict()))["status"], "error", "the state is stuck")
+	var path := RunDir.dir("event_effects_held_dead").path_join("reign.json")
+	assert_true(SaveLoad.save_game(s, path))
+	var kernel := Kernel.new(data)
+	kernel.post(&"load_campaign", [path])
+	kernel.step()
+	assert_eq(kernel.state.prisoner_batches.values()[0]["disposition"], "dead")
+	assert_eq(TickEngine.new(data).resolve_day(GameState.from_dict(kernel.state.to_dict()))["status"], "complete")
+	DirAccess.remove_absolute(path)
+
+
+## Gives `who` as a prisoner to a raider regiment that stands on the map; its code.
+func __take_prisoner(who: String) -> String:
+	var raiders := data.resolve_realm("raider_realm")
+	var foe: String = s.army_roster.keys().filter(func(c: String) -> bool:
+		return ArmySystem.realm_of(data, c, s) == raiders and MilitaryRoster.fit(s, c) > 100)[0]
+	s.foes[foe] = ArmySystem.starting_state(data, s.army_roster[foe], s)
+	var place := (s.military_rosters[__command_of(who)] as UnitRoster).commander_cohort_id
+	var taken := PrisonerSystem.capture(data, s, {"capture_id": "taken", "battle_id": 900001, "participants": {foe: 1},
+		"named_holders": {who: foe}, "reason": "taken",
+		"changes": [{"cohort_id": place, "from": "fit", "to": "captured_current", "count": 1}]})
+	assert_false(taken.has("error"), str(taken))
+	return foe
+
 
 func test_a_minister_who_dies_leaves_his_seat_empty() -> void:
 	assert_eq(EventEffects.apply("die:chaplain:a fever", s, data),

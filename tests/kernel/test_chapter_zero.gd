@@ -1,6 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const RunDir := preload("res://tests/run_dir.gd")
+const StateRules := preload("res://tools/state_rules.gd")
 ## Chapter 0 — the prologue tutorial (game_story/chapter_0/chapter_0_events.md,
 ## data/story/chapter_events.csv, chapter_event_choices.csv, chapter_branches.csv).
 ##
@@ -934,6 +935,33 @@ func test_an_old_reign_hears_the_confession_as_a_new_one_does() -> void:
 			reigns.append(kernel.state)
 			DirAccess.remove_absolute(path)
 		assert_eq(SaveLoad.state_hash(reigns[1]), SaveLoad.state_hash(reigns[0]), answer)
+
+## Whatever the war did to Malvern, his last night leaves a state the reign goes on
+## from: every answer closes the batch of a captive one, and kills a fallen one no
+## second time.
+func test_the_last_night_holds_wherever_the_war_left_malvern() -> void:
+	for place: String in ["dead", "captured_current"]:
+		for answer: String in ["tell_nora", "bury_it", "read_it_out"]:
+			var said := "%s, %s" % [place, answer]
+			var s := __council_of(DEATH, 24)
+			var cohort := String(MilitaryIndex.cohorts_of(s, OLD_MAN)[0])
+			var lost := [{"cohort_id": cohort, "from": "fit", "to": place, "count": 1}]
+			var took := MilitaryRoster.transition(data, s, "field", lost, "the field") if place == "dead" else __take(s, lost)
+			assert_false(took.has("error"), str(took))
+			EventSystem.new(data).apply_choice(answer, s)
+			assert_true(MilitaryRoster.is_dead(s, OLD_MAN), said)
+			assert_eq(s.military_cohorts[cohort].dead, 1, said)
+			assert_eq(StateRules.broken(data, s), [] as Array[String], said)
+			assert_eq(TickEngine.new(data).resolve_day(s)["status"], "complete", said)
+
+## Gives the people of `lost` to a raider regiment that stands on the map.
+func __take(s: GameState, lost: Array) -> Dictionary:
+	var raiders := data.resolve_realm("raider_realm")
+	var foe: String = s.army_roster.keys().filter(func(c: String) -> bool:
+		return ArmySystem.realm_of(data, c, s) == raiders and MilitaryRoster.fit(s, c) > 100)[0]
+	s.foes[foe] = ArmySystem.starting_state(data, s.army_roster[foe], s)
+	return PrisonerSystem.capture(data, s, {"capture_id": "taken", "battle_id": 900001, "participants": {foe: 1},
+		"reason": "taken", "changes": lost})
 
 ## The three answers cost what §6b says: the one read out in the hall is paid
 ## for in legitimacy, and the buried one by the king alone.
