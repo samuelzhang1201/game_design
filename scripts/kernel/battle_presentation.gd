@@ -368,10 +368,13 @@ static func map_snapshot(repo: DataRepository, state: GameState, realm: String) 
 					out["battle_signals"].append({"key": "%d:%s:herald" % [id, side], "kind": "herald", "unit_code": herald})
 	return out
 
+## Whether the king sees unit `code` with his own eyes: he is by it, or it is his and he is at the
+## battle it fights in.
 static func local_unit(repo: DataRepository, state: GameState, code: String) -> bool:
 	var unit := Units.record_or_start(repo, state, code)
-	return not unit.is_empty() and Units.within(KingSystem.position(state),
+	return not unit.is_empty() and (Units.within(KingSystem.position(state),
 		Vector2i(int(unit.get("x_m", 0)), int(unit.get("y_m", 0))), int(repo.bal("king_command_radius_m")))
+		or KingSystem.attends_battle_of(repo, state, code))
 
 ## Copied observations travel with a report. Reading an own holder is not delivery.
 static func custody_observations(repo: DataRepository, state: GameState, realm: String, battle_id := -1) -> Array:

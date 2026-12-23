@@ -26,8 +26,9 @@ extends Node
 
 const PROVIDES := &"session"
 
-## A headline for the news bar (NewsTicker, which GameShell owns).
-signal news_published(text: String)
+## A headline for the news bar (NewsTicker, which GameShell owns): a message (Msg),
+## worded by whoever shows it, so it follows a change of language.
+signal news_published(said: Dictionary)
 ## The TopBar's MENU button asks for the pause menu; GameRoot shows it.
 signal menu_requested
 ## The TopBar's Crown asks for the realm's card in the facts column.
@@ -250,10 +251,10 @@ func save_campaign(path: String, on_reply := Callable()) -> int:
 	return send(&"save_campaign", [path, clock.resume_speed], on_reply)
 
 ## Headlines are UI to UI: empty ones are dropped.
-func publish_news(text: String) -> void:
-	if text.strip_edges() == "":
+func publish_news(said: Dictionary) -> void:
+	if Msg.is_ok(said):
 		return
-	news_published.emit(text)
+	news_published.emit(said)
 
 
 # --- The model ------------------------------------------------------------------

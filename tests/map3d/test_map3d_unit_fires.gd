@@ -91,7 +91,7 @@ func test_every_arms_torch_hand_is_a_bone_of_its_figure() -> void:
 	var repo := session.kernel.data
 	var checked := 0
 	for arm: String in repo.army_art:
-		var hand := String(repo.army_art[arm].get("torch", ""))
+		var hand := String(repo.army_art[arm].get("torch", "")).get_slice(" ", 0)
 		var path := GameArt.path(GameArt.ARMY_MODELS, arm)
 		if path == "" or hand == "":
 			continue
