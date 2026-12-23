@@ -34,6 +34,13 @@
   "source": "tools/map3d/castle",
   "tris": 5752
  },
+ "barrels": {
+  "footing_m": 0.6,
+  "footprint_m": 5.56,
+  "height_m": 2.752,
+  "source": "tools/map3d/street",
+  "tris": 800
+ },
  "belfry": {
   "footing_m": 18.0,
   "footprint_m": 13.8,
@@ -125,6 +132,13 @@
   "source": "tripo",
   "tris": 1272
  },
+ "crates": {
+  "footing_m": 0.36,
+  "footprint_m": 3.58,
+  "height_m": 2.25,
+  "source": "tools/map3d/street",
+  "tris": 792
+ },
  "dovecote": {
   "footing_m": 18.0,
   "footprint_m": 12.2,
@@ -188,6 +202,27 @@
   "source": "tripo",
   "tris": 1238
  },
+ "fountain": {
+  "footing_m": 18.0,
+  "footprint_m": 9.59,
+  "height_m": 9.05,
+  "source": "tools/map3d/street",
+  "tris": 2502
+ },
+ "garden": {
+  "footing_m": 18.0,
+  "footprint_m": 18.24,
+  "height_m": 4.52,
+  "source": "tools/map3d/street",
+  "tris": 5120
+ },
+ "handcart": {
+  "footing_m": 0.125,
+  "footprint_m": 5.32,
+  "height_m": 2.0,
+  "source": "tools/map3d/street",
+  "tris": 672
+ },
  "harbour_crane": {
   "footing_m": 18.0,
   "footprint_m": 16.37,
@@ -243,6 +278,13 @@
   "height_m": 19.702,
   "source": "tripo",
   "tris": 2974
+ },
+ "market_cross": {
+  "footing_m": 0.6,
+  "footprint_m": 6.25,
+  "height_m": 11.3,
+  "source": "tools/map3d/street",
+  "tris": 544
  },
  "market_hall": {
   "footing_m": 18.0,
@@ -321,6 +363,41 @@
   "source": "tools/map3d/build_town_houses.py",
   "tris": 2068
  },
+ "sacks": {
+  "footing_m": 0.427,
+  "footprint_m": 4.26,
+  "height_m": 1.713,
+  "source": "tools/map3d/street",
+  "tris": 484
+ },
+ "smithy": {
+  "footing_m": 18.0,
+  "footprint_m": 17.69,
+  "height_m": 13.8,
+  "source": "tools/map3d/street",
+  "tris": 2614
+ },
+ "stall_blue": {
+  "footing_m": 0.611,
+  "footprint_m": 5.9,
+  "height_m": 5.1,
+  "source": "tools/map3d/street",
+  "tris": 724
+ },
+ "stall_gold": {
+  "footing_m": 0.611,
+  "footprint_m": 5.9,
+  "height_m": 5.1,
+  "source": "tools/map3d/street",
+  "tris": 800
+ },
+ "stall_red": {
+  "footing_m": 0.611,
+  "footprint_m": 5.9,
+  "height_m": 5.1,
+  "source": "tools/map3d/street",
+  "tris": 796
+ },
  "town_hall": {
   "footing_m": 18.0,
   "footprint_m": 31.43,
@@ -369,6 +446,13 @@
   "height_m": 18.4,
   "source": "tools/map3d/watermill",
   "tris": 3336
+ },
+ "well": {
+  "footing_m": 0.6,
+  "footprint_m": 5.35,
+  "height_m": 6.42,
+  "source": "tools/map3d/street",
+  "tris": 676
  },
  "windmill": {
   "footing_m": 18.0,

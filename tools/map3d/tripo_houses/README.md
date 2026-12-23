@@ -6,7 +6,8 @@ as a variant (`church_b`). The three palaces are built by
 `tools/map3d/palaces/build_palaces.py`, the town hall by `tools/map3d/town_hall/build_town_hall.py`, the market hall by
 `tools/map3d/market_hall/build_market_hall.py`, the harbour crane by `tools/map3d/harbour_crane/build_harbour_crane.py`, the watermill by
 `tools/map3d/watermill/build_watermill.py`, the windmill by `tools/map3d/windmill/build_windmill.py`, the
-two keeps, the barracks and the belfry by the builders in `tools/map3d/castle/`. A new house comes in through the Tripo canvas line,
+two keeps, the barracks and the belfry by the builders in `tools/map3d/castle/`, the smithy, the fountain, the walled garden and
+the small things of the streets by those in `tools/map3d/street/`. A new house comes in through the Tripo canvas line,
 `tools/art_pipeline/` (recipe `building`), filed without the `tripo/` subfolder the table below names. Generated on a **paid** plan
 only — paid-plan outputs are ours (Tripo terms §5.2.2), free-tier ones are Tripo's.
 

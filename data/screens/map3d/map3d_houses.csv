@@ -57,3 +57,15 @@ fishing_boat,ship,1.0,12.0,12.00,5.59,7.55,house_roof_slate,house_wall_stone,vil
 cog,ship,1.0,27.0,27.00,16.09,21.95,house_roof_slate,house_wall_stone,town,0,"a merchant cog, from a town's port upward",,water,,0
 longship,ship,0.6,30.0,30.00,16.03,19.70,house_roof_slate,house_wall_stone,town,0,"an oared longship, from a town's port upward",,water,,0
 carrack,ship,1.0,40.0,40.00,21.89,30.64,house_roof_slate,house_wall_stone,city,0,"a three-masted carrack, only at a city's or a capital's port",,water,,0
+well,house,0,5.35,5.35,5.00,6.42,house_roof_slate,house_wall_stone,town,0,"a public well: a stone curb, a tiled roof on two oak posts, a windlass with its bucket; placed by hand",,paved,0,0
+stall_red,house,0,5.90,5.90,4.13,5.10,house_roof_slate,house_wall_stone,town,0,"a market stall under a madder-red cloth: loaves and baskets; placed by hand",,paved,0,0
+stall_blue,house,0,5.90,5.90,4.13,5.10,house_roof_slate,house_wall_stone,town,0,"a market stall under a woad-blue cloth: bolts of cloth; placed by hand",,paved,0,0
+stall_gold,house,0,5.90,5.90,4.13,5.10,house_roof_slate,house_wall_stone,town,0,"a market stall under a weld-yellow cloth: crocks and cheeses; placed by hand",,paved,0,0
+market_cross,house,0,6.25,6.25,6.25,11.30,house_roof_slate,house_wall_stone,town,0,"the stone cross of a market place on three eight-sided steps; placed by hand",,paved,0,0
+barrels,house,0,5.56,5.56,2.11,2.75,house_roof_slate,house_wall_stone,town,0,"three barrels lying in a stack, one standing and a small cask; placed by hand",,paved,0,0
+sacks,house,0,4.26,4.26,2.35,1.71,house_roof_slate,house_wall_stone,town,0,"six sacks, one open and full of grain; placed by hand",,paved,0,0
+crates,house,0,3.58,3.58,2.98,2.25,house_roof_slate,house_wall_stone,town,0,"four crates, two of them open with greens and apples; placed by hand",,paved,0,0
+handcart,house,0,5.32,2.70,5.32,2.00,house_roof_slate,house_wall_stone,town,0,"a two-wheeled handcart on its rests with two sacks; placed by hand",,paved,0,0
+smithy,house,0,17.69,17.69,11.10,13.80,house_roof_slate,house_wall_stone,town,0,"the smith's: a forge with hood, chimney and bellows, an anvil, a quenching trough, open to the street under a slate roof; a lean-to with logs and charcoal; placed by hand",,highest,0,1
+fountain,house,0,9.59,9.59,9.59,9.05,house_roof_slate,house_wall_stone,town,0,"a public fountain: two steps, an eight-sided basin, a gabled pillar with four spouts; placed by hand",,highest,0,1
+garden,house,0,18.24,18.24,14.37,4.52,house_roof_slate,house_wall_stone,town,0,"a walled kitchen garden: a gate, four beds, a dipping well, an arbour, four apple trees; placed by hand",,highest,0,1
