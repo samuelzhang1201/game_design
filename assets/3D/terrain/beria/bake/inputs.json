@@ -15,7 +15,7 @@
   "tools/map3d/bake_relief_ao.py": "465faa525303"
  },
  "terrain": {
-  "assets/3D/terrain/beria/bake/color_preview.png": "d698d82973f9",
+  "assets/3D/terrain/beria/bake/color_preview.png": "cbb6e7b592a3",
   "assets/3D/terrain/beria/bake/height_war.r16": "aff44a3b05fd",
   "assets/3D/terrain/beria/bake/world.json": "0ec0b9e45262"
  },
@@ -24,7 +24,7 @@
   "assets/3D/terrain/beria/bake/fields.png": "611747d7242f",
   "assets/3D/terrain/beria/bake/hedge_lines.png": "62179f95777a",
   "assets/3D/terrain/beria/bake/height_war.r16": "aff44a3b05fd",
-  "assets/3D/terrain/beria/bake/houses.csv": "7e8a548382f5",
+  "assets/3D/terrain/beria/bake/houses.csv": "e98a1d82443e",
   "assets/3D/terrain/beria/bake/rivers.json": "69a2e7f1c0d1",
   "assets/3D/terrain/beria/bake/settled.png": "99f313742dee",
   "assets/3D/terrain/beria/bake/world.json": "0ec0b9e45262",
@@ -68,7 +68,7 @@
   "data/screens/map3d/map3d_places.csv": "3aea71d5bca3",
   "data/screens/map3d/map3d_quarters.csv": "7dfbb54f7e1f",
   "tools/map3d/bake_farmsteads.py": "b5d9dc74fd2a",
-  "tools/map3d/bake_houses.py": "df2d9fc3e1a1",
+  "tools/map3d/bake_houses.py": "2e3bd2ae1c9f",
   "tools/map3d/bake_streets.py": "de755555d5c9",
   "tools/map3d/bake_world.py": "d133a756a097",
   "tools/map3d/landform.py": "508ce530a2f2",

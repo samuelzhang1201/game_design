@@ -635,8 +635,10 @@ def fortify(burg, rows, rules, types, land, k, vw, vh, ground=None, height=None,
     tower = half_extents(types["wall_tower"]) if "wall_tower" in types else (0.0, 0.0)
     for p in ends:
         s = min(left, key=lambda q: min(math.dist(p, q["a"]), math.dist(p, q["b"])))
-        # no second tower where a gatehouse already ends the wall
-        if not any(q["gate"] and math.dist(q["mid"], p) < 0.75 * seg_len + tower[1] for q in left):
+        # no second tower where a gatehouse already ends the wall, and none in a house by the bank
+        gated = any(q["gate"] and math.dist(q["mid"], p) < 0.75 * seg_len + tower[1] for q in left)
+        yaw = math.degrees(math.atan2(*s["out"]))
+        if not gated and ground.clear(p[0], p[1], tower, yaw, {BUILDING: 0.0}):
             add("wall_tower", p, s["out"])
     for between, j in sorted(stands):
         prev, nxt = segs[j - 1], segs[j]
