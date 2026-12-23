@@ -57,7 +57,7 @@ func test_the_realm_tints_mask_covers_the_dyed_cloth_only() -> void:
 	var atlas := load("res://assets/3D/units/militia/militia_militia_atlas.jpg") as Texture2D
 	assert_not_null(mask, "exported with the atlases (tools/units3d/militia_arp/game_export.py)")
 	assert_eq(mask.get_size(), atlas.get_size(), "in the atlas's frame")
-	var img := mask.get_image()
+	var img := Image.load_from_file(ProjectSettings.globalize_path(mask.resource_path))  # the import is compressed
 	img.convert(Image.FORMAT_L8)
 	var set_texels := 0
 	for byte in img.get_data():
