@@ -94,6 +94,20 @@ func test_map_projection_obeys_our_delivered_law_and_omits_hidden_armies() -> vo
 	state.foes[enemy]["morale"] = 1
 	assert_eq(presentation.map_snapshot(repo, state, repo.resolve_realm("player_realm")), before)
 
+## One row a battle of the crown's: where it is, and the units in it the crown sees.
+func test_the_map_is_told_each_battle_of_the_crowns_once() -> void:
+	var battle: Dictionary = state.battles[0]
+	var realm := repo.resolve_realm("player_realm")
+	var fields: Array = presentation.map_snapshot(repo, state, realm)["fields"]
+	assert_eq(fields.size(), 1)
+	assert_eq(int(fields[0]["id"]), int(battle["id"]))
+	assert_true(String(battle["def"][0]) in fields[0]["units"])
+	var seen: Array = Sighting.seen_foes(repo, state)
+	for code: String in fields[0]["units"]:
+		assert_true(not ArmySystem.is_foe(state, code) or code in seen, "a foe out of sight is not told")
+	battle["def"] = []
+	assert_eq(presentation.map_snapshot(repo, state, realm)["fields"], [], "a battle with no unit of the crown's is not its battle")
+
 func test_a_seen_foe_in_a_fought_battle_fights_without_telling_its_order() -> void:
 	var battle: Dictionary = state.battles[0]
 	var enemy := String(battle["att"][0])
