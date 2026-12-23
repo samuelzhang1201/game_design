@@ -44,6 +44,9 @@ msgstr "集结城镇已没有合法的扎营地。"
 msgid "army.assembly.regiment_destroyed"
 msgstr "军团已无一人，无人接收新兵。"
 
+msgid "army.attack.foe_unnamed"
+msgstr "敌军"
+
 msgid "army.card.morale_tip"
 msgstr "士气 — {morale}（满 100）；将士{band}"
 
@@ -2985,7 +2988,7 @@ msgid "courier.order.area_task"
 msgstr "区域任务：{kind_lower}"
 
 msgid "courier.order.attack"
-msgstr "进攻{regiment_to}的命令"
+msgstr "进攻{foe}的命令"
 
 msgid "courier.order.battle_report"
 msgstr "战报"
@@ -11227,7 +11230,7 @@ msgid "letter.marshal.where"
 msgstr "{town} · {times}× · {km} 公里"
 
 msgid "letter.order.attack"
-msgstr "进攻{regiment_to}"
+msgstr "进攻{foe}"
 
 msgid "letter.order.carry"
 msgstr "携带 {days_as_days}补给"
@@ -11303,6 +11306,9 @@ msgstr "{town}只能再供给{regiment} {days_as_days}。"
 
 msgid "letter.the_field"
 msgstr "战场"
+
+msgid "letter.title.attack_ended"
+msgstr "追击结束 — {regiment}"
 
 msgid "letter.title.audit"
 msgstr "查账 — {Flow}"
@@ -11773,16 +11779,16 @@ msgid "news.army.arrived"
 msgstr "{regiment}抵达{place}。"
 
 msgid "news.army.attack_broken_off"
-msgstr "{regiment}无力再追击{regiment_to}，停在{place}附近。"
+msgstr "{regiment}无力再追击{foe}，停在{place}附近。"
 
 msgid "news.army.attack_destroyed"
-msgstr "{regiment_to}已不复存在，{regiment}在{place}附近停止追击。"
+msgstr "{foe}已不在战场上，{regiment}在{place}附近停止追击。"
 
 msgid "news.army.attack_foe_home"
-msgstr "{regiment_to}已退回自己的营地，{regiment}在{place}附近停止追击。"
+msgstr "{foe}已退回自己的营地，{regiment}在{place}附近停止追击。"
 
 msgid "news.army.attack_lost"
-msgstr "{regiment}失去了{regiment_to}的踪迹，停在{place}附近。"
+msgstr "{regiment}失去了{foe}的踪迹，停在{place}附近。"
 
 msgid "news.army.halt_short"
 msgstr "{regiment}在{place}附近遇{blocker}而止步。"

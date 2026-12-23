@@ -48,6 +48,9 @@ msgstr "There is no legal camp space at the assembly town."
 msgid "army.assembly.regiment_destroyed"
 msgstr "Nobody is left of the regiment to receive its recruits."
 
+msgid "army.attack.foe_unnamed"
+msgstr "the enemy"
+
 msgid "army.card.morale_tip"
 msgstr "Morale — {morale} of 100; the ranks are {band}"
 
@@ -3120,7 +3123,7 @@ msgid "courier.order.area_task"
 msgstr "Area task: {kind_lower}"
 
 msgid "courier.order.attack"
-msgstr "Orders to attack {regiment_to}"
+msgstr "Orders to attack {foe}"
 
 msgid "courier.order.battle_report"
 msgstr "A battle report"
@@ -11527,7 +11530,7 @@ msgid "letter.marshal.where"
 msgstr "{town} · {times}× · {km} km"
 
 msgid "letter.order.attack"
-msgstr "Attack {regiment_to}"
+msgstr "Attack {foe}"
 
 msgid "letter.order.carry"
 msgstr "Carry {days_as_days}"
@@ -11647,6 +11650,9 @@ msgstr "{town} can feed {regiment} for only {days_as_days} more."
 
 msgid "letter.the_field"
 msgstr "the field"
+
+msgid "letter.title.attack_ended"
+msgstr "Pursuit ended — {regiment}"
 
 #. a letter's title (GameState.missives[*].title; I18N step 20a)
 msgid "letter.title.audit"
@@ -12140,16 +12146,16 @@ msgid "news.army.arrived"
 msgstr "{regiment} reaches {place}."
 
 msgid "news.army.attack_broken_off"
-msgstr "{regiment} can no longer pursue {regiment_to} and stands near {place}."
+msgstr "{regiment} can no longer pursue {foe} and stands near {place}."
 
 msgid "news.army.attack_destroyed"
-msgstr "{regiment_to} is no more. {regiment} ends its pursuit near {place}."
+msgstr "{Foe} is no longer in the field. {regiment} ends its pursuit near {place}."
 
 msgid "news.army.attack_foe_home"
-msgstr "{regiment_to} is back in its own camp. {regiment} ends its pursuit near {place}."
+msgstr "{Foe} is back in its own camp. {regiment} ends its pursuit near {place}."
 
 msgid "news.army.attack_lost"
-msgstr "{regiment} has lost sight of {regiment_to} and stops near {place}."
+msgstr "{regiment} has lost sight of {foe} and stops near {place}."
 
 msgid "news.army.halt_short"
 msgstr "{regiment} halts short of {blocker} near {place}."

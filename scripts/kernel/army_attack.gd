@@ -20,6 +20,12 @@ static func foe_of(state: GameState, code: String) -> String:
 	return String((state.regiments.get(code, {}) as Dictionary).get("follow_foe", ""))
 
 
+## The foe's name, kept in what is written about him: a town's militia leaves the roster when it is
+## gone, and is then only "the enemy" (a message).
+static func name_of(repo: DataRepository, state: GameState, foe: String) -> Variant:
+	return Units.row(repo, foe, state).get("label", Msg.make("army.attack.foe_unnamed"))
+
+
 ## Whether the regiment knows where `foe` stands today: it sees him itself or scouts him on its
 ## march, or a unit of the crown's near enough to report to it the same day (player_sight_km) does.
 static func sees(repo: DataRepository, state: GameState, code: String, foe: String) -> bool:
@@ -55,7 +61,7 @@ static func follow_day(repo: DataRepository, state: GameState) -> Array:
 			entry.erase("follow_foe")
 			if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH and not bool(entry.get("battle_retreat", false)):
 				ArmyRoute.set_garrison(repo, state, code)
-			said.append(Msg.make(end, {"regiment": code, "regiment_to": foe,
+			said.append(Msg.make(end, {"regiment": code, "foe": name_of(repo, state, foe),
 				"place": Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo, Units.at_m(repo, state, code)))}))
 			continue
 		var there := Units.at_m(repo, state, foe)

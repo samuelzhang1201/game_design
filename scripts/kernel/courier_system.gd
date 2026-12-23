@@ -803,7 +803,7 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 	if action.begins_with("SUPPLY_"):
 		var e := SupplyLines.deliver(repo, state, c, order)
 		var out := {"type": String(e["type"]), "said": stale_said() if String(e["type"]) == "stale"
-			else MissiveWriter.order_said(repo, order)}
+			else MissiveWriter.order_said(repo, state, order)}
 		if e.has("set_out"):
 			out["set_out"] = e["set_out"]
 		return out
@@ -835,7 +835,7 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 				return {"type": "lapsed", "said": ""}
 	if state.regiments.has(code):
 		state.regiments[code]["order_id"] = int(c["id"])
-	return {"type": "delivered", "said": MissiveWriter.order_said(repo, order)}
+	return {"type": "delivered", "said": MissiveWriter.order_said(repo, state, order)}
 
 
 ## A standing battle order (ARMY_STANCE) has its own newest-wins count
@@ -846,7 +846,7 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 ## courier's, delivered just before) runs, and ArmyMarch.march_day gives it
 ## on the day the column arrives; a stale march (a newer order_id) makes it
 ## stale too, and a column not marching takes it at once.
-static func _deliver_stance(repo: DataRepository, _state: GameState, c: Dictionary, order: Dictionary, entry: Dictionary) -> Dictionary:
+static func _deliver_stance(repo: DataRepository, state: GameState, c: Dictionary, order: Dictionary, entry: Dictionary) -> Dictionary:
 	if entry.is_empty() or int(entry.get("stance_order_id", 0)) > int(c["id"]):
 		return {"type": "stale", "said": stale_said()}
 	var stance := String(order.get("stance", ArmySystem.STANCE_DEFAULT))
@@ -857,9 +857,9 @@ static func _deliver_stance(repo: DataRepository, _state: GameState, c: Dictiona
 			return {"type": "stale", "said": stale_said()}
 		if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH:
 			entry["hold_after"] = {"stance": stance, "facing": maxi(facing, 0), "id": int(c["id"])}
-			return {"type": "delivered", "said": MissiveWriter.order_said(repo, order)}
+			return {"type": "delivered", "said": MissiveWriter.order_said(repo, state, order)}
 	ArmyRoute.apply_hold(entry, stance, facing, int(c["id"]))
-	return {"type": "delivered", "said": MissiveWriter.order_said(repo, order)}
+	return {"type": "delivered", "said": MissiveWriter.order_said(repo, state, order)}
 
 
 ## Whether he stands on the capital's own spot — where dispatch puts him when

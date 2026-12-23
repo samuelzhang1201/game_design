@@ -106,9 +106,28 @@ func _battle() -> void:
 			"place_x_m": int(s.foes[_foe]["x_m"]), "place_y_m": int(s.foes[_foe]["y_m"])}])
 
 
-## How each attack ends is said in the news with both units' names, never a code.
-func test_the_words_name_both_units() -> void:
-	for key: String in ["news.army.attack_lost", "news.army.attack_destroyed", "news.army.attack_foe_home", "news.army.attack_broken_off"]:
-		var said := Words.text(session.kernel.data, session.kernel.state, Msg.make(key, {"regiment": _mine[0], "regiment_to": _foe, "place": "X"}))
-		for code: String in [_mine[0], _foe]:
-			assert_string_contains(said, String(Units.row(session.kernel.data, code, session.kernel.state)["label"]))
+## The player learns why an attack ended, in the news and in the regiment's letter, by the units' names.
+func test_the_news_and_a_letter_say_why_an_attack_ended() -> void:
+	var data := session.kernel.data
+	var code := String(_mine[0])
+	session.fixture(func(s: GameState) -> void:
+		for unit: String in s.foes: s.foes[unit]["x_m"] = 1
+		s.ai_hosts.clear()
+		s.regiments[code]["order"] = ArmySystem.ORDER_GARRISON
+		s.regiments[code]["follow_foe"] = _foe)
+	var out: Dictionary = session.run(&"advance_day")
+	assert_eq(String(out["status"]), "complete")
+	var why := "%s has lost sight of %s and stops near" % [Units.row(data, code, session.kernel.state)["label"],
+		Units.row(data, _foe, session.kernel.state)["label"]]
+	var news := DayNews.lines(data, session.kernel.state, out).map(func(m: Dictionary) -> String: return Words.text(data, session.kernel.state, m))
+	assert_true(news.any(func(line: String) -> bool: return line.contains(why)), str(news))
+	var letters := session.kernel.state.missives.filter(func(m: Dictionary) -> bool: return Msg.key_of(m["title"]) == "letter.title.attack_ended")
+	assert_eq(letters.size(), 1)
+	assert_string_contains(Words.text(data, session.kernel.state, letters[0]["facts"][0]["text"]), why)
+
+
+## A town's militia leaves the roster when it is gone: what is written of it never shows its code.
+func test_a_foe_off_the_roster_is_never_named_by_its_code() -> void:
+	var name: Variant = ArmyAttack.name_of(session.kernel.data, session.kernel.state, "gone_militia")
+	var said := Words.text(session.kernel.data, session.kernel.state, Msg.make("news.army.attack_destroyed", {"regiment": _mine[0], "foe": name, "place": "X"}))
+	assert_string_starts_with(said, "The enemy is no longer in the field.")

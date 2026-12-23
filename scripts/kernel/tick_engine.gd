@@ -201,6 +201,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts :=
 			ArmySystem.ensure(data, state)
 			for said: Dictionary in ArmyAttack.follow_day(data, state):
 				(journal["reports"] as Array).append({"kind": ATTACK_ENDED, "said": said})
+				MissiveLog.add(data, state, MissiveWriter.attack_ended(data, state, said))
 			BattleTaskSystem.track_day(data, state)
 			ArmyTasks.step_day(data, state)
 			var moving: Array = []

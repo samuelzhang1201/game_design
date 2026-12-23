@@ -34,12 +34,21 @@ static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said:
 		MissiveLog.subject("regiment", code, -1, at), Msg.make("letter.title.receipt", {"regiment": code}), facts)
 
 
+## A regiment's letter that its march after a foe has ended, and why (`said`, ArmyAttack.follow_day).
+static func attack_ended(repo: DataRepository, state: GameState, said: Dictionary) -> Dictionary:
+	var code := String(said["params"]["regiment"])
+	var letter := receipt(repo, state, {"target": code}, [said])
+	letter["title"] = Msg.make("letter.title.attack_ended", {"regiment": code})
+	letter["facts"][0]["label"] = Msg.make("letter.label.report")
+	return letter
+
+
 ## A receipt's line for one order carried out: what the column now does.
-static func order_said(repo: DataRepository, order: Dictionary) -> Dictionary:
+static func order_said(repo: DataRepository, state: GameState, order: Dictionary) -> Dictionary:
 	match String(order.get("action_code", "")):
 		"ARMY_MARCH":
 			if order.has("foe"):
-				return Msg.make("letter.order.attack", {"regiment_to": String(order["foe"])})
+				return Msg.make("letter.order.attack", {"foe": ArmyAttack.name_of(repo, state, String(order["foe"]))})
 			return Msg.make("letter.order.march")
 		"ARMY_SEAT":
 			return Msg.make("letter.order.seat")
