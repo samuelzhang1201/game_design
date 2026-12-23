@@ -156,7 +156,7 @@ All values *(tune)*. A champion's own gain or loss of prestige (§5.2) stays: it
 | Batch | Art |
 |---|---|
 | 1 Duel | A champion on horseback: crest, surcoat and horse cloth in his house's or realm's arms, on the existing cavalry body and its attack, block, hit and fall clips; new clips for the salute and for being led away; a cheer for each foot arm; a horn, a cheer and a groan sound |
-| 2 Envoys | A herald with a tabard and a parley banner, replacing the courier figure that stands in for him and for both envoys today: not made yet |
+| 2 Envoys | A herald with a tabard and a parley banner, replacing the courier figure that stands in for him, and the mounted commander under his realm's banner who stands in for each envoy: not made yet |
 | 3 Rites | Kneel and rise for each foot arm; the king cutting the pennon and a kneeling knight; a pennon and a banneret's banner; the royal banner with its bearer; drums |
 
 House rules hold: game-budget models, dress that is real for about 1450, portraits from the existing cast. No painted event picture is needed.

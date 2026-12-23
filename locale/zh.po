@@ -550,8 +550,14 @@ msgstr "谈成了。{character}收下 {gold} 金，休战 {days} 天。"
 msgid "battle.envoys.agreed.truce"
 msgstr "谈成了。{character}休战 {days} 天。"
 
-msgid "battle.envoys.answer.accept"
-msgstr "接受"
+msgid "battle.envoys.answer.accept_leave"
+msgstr "撤离战场"
+
+msgid "battle.envoys.answer.accept_pay"
+msgstr "付 {gold} 金"
+
+msgid "battle.envoys.answer.accept_truce"
+msgstr "同意休战"
 
 msgid "battle.envoys.answer.offer_leave"
 msgstr "要他们回国"
@@ -581,13 +587,13 @@ msgid "battle.envoys.follows.paid_home"
 msgstr "敌军带着金子回国。"
 
 msgid "battle.envoys.follows.paid_truce"
-msgstr "不打这一仗，敌军休战 {days} 天。"
+msgstr "不打这一仗，休战 {days} 天。"
 
 msgid "battle.envoys.follows.truce"
-msgstr "不打这一仗，敌军休战 {days} 天。"
+msgstr "不打这一仗，休战 {days} 天。"
 
-msgid "battle.envoys.if_taken"
-msgstr "若敌军答应：{text}"
+msgid "battle.envoys.may_refuse"
+msgstr "敌军未必答应。"
 
 msgid "battle.envoys.opening.defiance"
 msgstr "{character}不谈条件。"
@@ -613,11 +619,11 @@ msgstr "你没有给{character}任何条件。使节各自回营。"
 msgid "battle.envoys.parted.truce"
 msgstr "{character}不肯休战。使节各自回营。"
 
-msgid "battle.envoys.price.cautious_opinion"
-msgstr "朝中谨慎之士对你的好感增加 {amount}。"
+msgid "battle.envoys.price.left"
+msgstr "正统性 −{legitimacy}，朝中勇武之士好感 −{bold}，谨慎之士 +{cautious}"
 
-msgid "battle.envoys.price.gold"
-msgstr "花费 {amount} 金。"
+msgid "battle.envoys.price.paid"
+msgstr "正统性 −{legitimacy}，朝中勇武之士好感 −{bold}"
 
 msgid "battle.envoys.strength"
 msgstr "战场上你有 {ours} 人；据探马估计，敌军约 {theirs} 人。"

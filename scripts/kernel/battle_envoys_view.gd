@@ -50,14 +50,17 @@ static func letter(line: Dictionary, place: Variant) -> Dictionary:
 
 
 ## The two riders between the lines while the king has the envoys' choice, for the map: {key,
-## crown_code, enemy_code: the units they ride from}; {} at any other time.
-static func meeting(state: GameState, battle: Dictionary) -> Dictionary:
+## crown_code, enemy_code: the units they ride from, crown_realm, enemy_realm: whose colours they
+## wear}; {} at any other time.
+static func meeting(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
 	var pending: Dictionary = (battle.get("rites", {}) as Dictionary).get("pending", {})
 	if String(pending.get("step", "")) != BattleEnvoys.STEP:
 		return {}
 	var crown := BattleParley.crown_side(state, battle)
-	return {"key": String(pending["token"]), "crown_code": __rides_from(state, battle, crown),
-		"enemy_code": __rides_from(state, battle, BattleParley.other_side(crown))}
+	var ours := __rides_from(state, battle, crown)
+	var theirs := __rides_from(state, battle, BattleParley.other_side(crown))
+	return {"key": String(pending["token"]), "crown_code": ours, "enemy_code": theirs,
+		"crown_realm": ArmySystem.realm_of(repo, ours, state), "enemy_realm": ArmySystem.realm_of(repo, theirs, state)}
 
 
 ## The unit `side`'s envoy rides from: its commander's, else its first.
@@ -82,7 +85,8 @@ static func __parted(prefix: String, talk: Dictionary, params: Dictionary) -> Di
 	return Msg.make(prefix + ("pay" if gold > 0 else term), params.merged({"gold": gold}))
 
 
-## One answer: its button, what follows if it is agreed, and its price.
+## One answer: its button, which names the gold, what follows if it is agreed, and what else to weigh:
+## its price at court, and that the enemy may refuse an offer.
 static func __option(repo: DataRepository, hosts: Array[String], opened: String, choice: String) -> Dictionary:
 	if choice == BattleEnvoys.REFUSE:
 		return {"choice": choice, "label": Msg.make("battle.envoys.answer.refuse"),
@@ -91,26 +95,21 @@ static func __option(repo: DataRepository, hosts: Array[String], opened: String,
 	var term := choice.trim_prefix(BattleEnvoys.OFFER) if by_crown else opened
 	var gold := BattleEnvoys.gold_of(term)
 	var outcome := BattleEnvoys.outcome_of(repo, hosts, term, by_crown)
-	var label := ("offer_" + ("pay" if gold > 0 else term)) if by_crown else "accept"
-	var follows := Msg.make("battle.envoys.follows." + outcome, {"days": int(repo.bal("parley_truce_days"))})
+	var label := ("offer_" if by_crown else "accept_") + ("pay" if gold > 0 else term)
+	var price := __price(repo, outcome)
+	if by_crown:
+		price.append(Msg.make("battle.envoys.may_refuse"))
 	return {"choice": choice, "label": Msg.make("battle.envoys.answer." + label, {"gold": gold}),
-		"detail": Msg.make("battle.envoys.if_taken", {"text": follows}) if by_crown else follows,
-		"price": __price(repo, outcome, gold)}
+		"detail": Msg.make("battle.envoys.follows." + outcome, {"days": int(repo.bal("parley_truce_days"))}), "price": price}
 
 
-## What `outcome` costs the king, as messages: what BattleEnvoys charges him.
-static func __price(repo: DataRepository, outcome: String, gold: int) -> Array:
-	var out: Array = []
-	if gold > 0:
-		out.append(Msg.make("battle.envoys.price.gold", {"amount": gold}))
+## What `outcome` costs the king at court, as messages: what BattleEnvoys charges him.
+static func __price(repo: DataRepository, outcome: String) -> Array:
 	var court := BattleEnvoys.court_price(repo, outcome)
 	if court.is_empty():
-		return out
-	out.append(Msg.make("battle.duel.price.legitimacy", {"amount": -int(court["legitimacy"])}))
-	out.append(Msg.make("battle.duel.price.bold_opinion", {"amount": -int(court["bold"])}))
-	if int(court["cautious"]) > 0:
-		out.append(Msg.make("battle.envoys.price.cautious_opinion", {"amount": int(court["cautious"])}))
-	return out
+		return []
+	return [Msg.make("battle.envoys.price." + ("left" if outcome == BattleEnvoys.CROWN_LEAVES else "paid"),
+		{"legitimacy": -int(court["legitimacy"]), "bold": -int(court["bold"]), "cautious": int(court["cautious"])})]
 
 
 ## The men of `side` as the crown knows them (KnownStrength).

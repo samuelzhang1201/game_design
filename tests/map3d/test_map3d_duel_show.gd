@@ -455,17 +455,40 @@ func test_the_winners_line_cheers_at_the_fate() -> void:
 		assert_gt(float(times.max()), float(times.min()), winner + ": never all in step")
 
 
+## The king who rides with a regiment stands behind its line in a battle, as small as its men, and not
+## between the lines, where he would hide the envoys and the champions.
+func test_the_king_stands_behind_the_line_he_rides_with() -> void:
+	var f := _field()
+	var ctx: Map3DContext = f["ctx"]
+	var layer: Map3DLayerUnits = f["layer"]
+	var block := layer.built_piece(f["own"])
+	var at := Units.at_m(f["repo"], f["state"], f["own"])
+	var king := Map3DKing.new()
+	king.model = load("res://scenes/models/characters/king.tscn")
+	add_child_autofree(king)
+	king.bind(ctx, ctx.cam, ctx.game, layer)
+	var alone := {"x_m": at.x, "y_m": at.y, "travel_state": "stationary"}
+	king.apply_snapshot({"king": alone, "king_path": []})
+	king.step(STEP)
+	var tall := king.scale.y
+	king.apply_snapshot({"king": alone.merged({"follow_code": f["own"], "travel_state": "following"}, true), "king_path": []})
+	king.step(STEP)
+	var face := WarFront.facing_vector(block.battle.facing_deg)
+	for group: Map3DPiece.Group in block.battle.groups:
+		assert_lt(_xz(king).dot(face), _xz(group.figure.build.node).dot(face), "behind every man of it")
+	assert_almost_eq(king.scale.y * ctx.repo.bal("map3d_piece_size"), tall, 0.01, "and a man among them")
+
+
 ## The envoys (BATTLE_PARLEY.md §5.1): while the king has the choice two riders come out and halt
 ## facing each other in the middle; when it is made each rides back to his own line and is gone.
 func test_the_envoys_meet_in_the_middle_and_ride_home() -> void:
 	var f := _field()
 	var ctx: Map3DContext = f["ctx"]
 	var layer: Map3DLayerUnits = f["layer"]
-	layer.battle_herald = load("res://scenes/models/units/courier.tscn")
-	layer.bind(ctx, ctx.cam, ctx.game)
 	var fronts: Array = [_block(ctx, layer.built_piece(f["own"]))["front"], _block(ctx, layer.built_piece(f["foe"]))["front"]]
 	var middle: Vector2 = (fronts[0] + fronts[1]) / 2.0
-	var row := {"key": "parley:1:1:envoys", "crown_code": f["own"], "enemy_code": f["foe"]}
+	var row := {"key": "parley:1:1:envoys", "crown_code": f["own"], "enemy_code": f["foe"],
+		"crown_realm": ctx.repo.resolve_realm("player_realm"), "enemy_realm": ctx.repo.resolve_realm("raider_realm")}
 	layer.apply_battle_snapshot({"envoy_shows": [row]})
 	var show := layer.envoy_show
 	assert_eq(show.riders().size(), 2)
@@ -476,7 +499,9 @@ func test_the_envoys_meet_in_the_middle_and_ride_home() -> void:
 	assert_almost_eq((_xz(show.riders()[0]) + _xz(show.riders()[1])) / 2.0, middle, Vector2.ONE * 0.01, "they meet in the middle")
 	assert_gt(apart.length(), 0.0)
 	assert_lt(apart.length(), (fronts[1] as Vector2).distance_to(fronts[0]) / 2.0)
-	assert_gt(apart.normalized().dot(((fronts[1] as Vector2) - fronts[0]).normalized()), 0.99, "each on his own side")
+	var way: Vector2 = ((fronts[1] as Vector2) - fronts[0]).normalized()
+	assert_gt(apart.dot(way), 0.0, "each on his own side")
+	assert_gt(absf(apart.dot(way.orthogonal())), apart.length() / 4.0, "and beside the other, not hidden behind him, seen from a line")
 	layer.apply_battle_snapshot({"envoy_shows": []})
 	show._process(STEP)
 	assert_lt(_xz(show.riders()[0]).distance_to(fronts[0]), middle.distance_to(fronts[0]), "he turns for his own line")

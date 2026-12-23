@@ -13,6 +13,8 @@ signal to_battle
 ## The envoys' result is read: on to the champions, or to the field with no battle on it.
 signal go_on
 
+const WIDTH := 1120.0  ## the window's, at most: five answers stand side by side in it
+
 ## This view's session (Session.of), found as it enters the tree.
 var session: Session
 var _token := ""
@@ -78,7 +80,7 @@ func fit_to(map_rect: Rect2) -> void:
 	var margin := 16.0
 	var map := get_global_transform().affine_inverse() * map_rect   # in this panel's own units
 	var window: Control = %Window
-	window.size = Vector2(minf(map.size.x - 2.0 * margin, 980.0), floorf(map.size.y / 3.0) - margin)
+	window.size = Vector2(minf(map.size.x - 2.0 * margin, WIDTH), floorf(map.size.y / 3.0) - margin)
 	window.position = map.position + Vector2((map.size.x - window.size.x) / 2.0, map.size.y - window.size.y - margin)
 
 ## The waiting choice (BattlePresentation.decision for kind "parley").
@@ -132,17 +134,16 @@ func show_parley(view: Dictionary) -> void:
 	fit_to(_map_rect)
 
 ## The envoys' step, worded (BattleEnvoysView.asked): what the enemy opened with, the two sides'
-## strength as the king knows it, and one button per answer.
+## strength as the king knows it, and the answers side by side, so that all of them are in sight.
 func __show_envoys(view: Dictionary) -> void:
 	%Title.text = Words.say(session.kernel.data, session.kernel.state, "ui.battle.parley.title_envoys", {"place": _place()})
-	%Call.text = "\n".join(PackedStringArray(view["said"]))
+	%Call.text = " ".join(PackedStringArray(view["said"]))
 	_clear_options()
 	show_status("")
-	%Options.show()
+	%Options.hide()
+	%Answers.show()
 	for option: Dictionary in view["options"]:
-		var row := __add_option(String(option["choice"]))
-		(row[0] as Button).text = String(option["label"])
-		(row[1] as Label).text = " ".join(PackedStringArray([option["detail"]] + (option["price"] as Array)))
+		__add_answer(option)
 	%Customs.text = Words.say(session.kernel.data, session.kernel.state, "ui.battle.agreements", {"agreements": view["customs"]})
 	%Customs.visible = String(view["customs"]) != ""
 	_first_man = view["crown"]
@@ -170,12 +171,31 @@ func show_talk(talk: Dictionary) -> void:
 	%GoOn.show()
 	show()
 
-## A row for the answer `choice`: [its button, the words beside it], both still blank.
-func __add_option(choice: String) -> Array:
+## One of the king's answers to the envoys: its button over what follows from it and its price.
+func __add_answer(option: Dictionary) -> void:
+	var button := __answer_button(String(option["choice"]))
+	button.text = String(option["label"])
+	var detail := Label.new()
+	detail.theme_type_variation = &"CardText"
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.text = "\n".join(PackedStringArray([option["detail"]] + (option["price"] as Array)))
+	var card := VBoxContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_child(button)
+	card.add_child(detail)
+	%Answers.add_child(card)
+
+## The button that gives the answer `choice`, still blank.
+func __answer_button(choice: String) -> Button:
 	var button := Button.new()
 	button.name = choice.replace(":", "_")
 	button.theme_type_variation = &"CardCommand"
 	button.pressed.connect(func() -> void: decision_selected.emit(_token, choice))
+	return button
+
+## A row for the champions' answer `choice`: [its button, the words beside it], both still blank.
+func __add_option(choice: String) -> Array:
+	var button := __answer_button(choice)
 	var detail := Label.new()
 	detail.theme_type_variation = &"CardText"
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -256,8 +276,9 @@ func _show_man(column: Control, man: Dictionary) -> void:
 
 func _clear_options() -> void:
 	%Customs.hide()
-	for row: Node in %Options.get_children():
-		%Options.remove_child(row)
+	%Answers.hide()
+	for row: Node in %Options.get_children() + %Answers.get_children():
+		row.get_parent().remove_child(row)
 		row.queue_free()
 
 func _place() -> String:

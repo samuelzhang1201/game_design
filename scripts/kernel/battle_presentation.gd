@@ -322,7 +322,7 @@ static func map_snapshot(repo: DataRepository, state: GameState, realm: String) 
 	if state == null or state.battles.is_empty() or realm != repo.resolve_realm("player_realm"): return out
 	var seen := Sighting.seen_foes(repo, state)
 	for battle: Dictionary in state.battles:
-		var meeting := BattleEnvoysView.meeting(state, battle)
+		var meeting := BattleEnvoysView.meeting(repo, state, battle)
 		if not meeting.is_empty():
 			out["envoy_shows"].append(meeting)
 		# A foe the crown sees in a fought battle fights: one clip for all, so it never tells its order.

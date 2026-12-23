@@ -116,7 +116,8 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   size: far larger than the houses, like a chessman on a painted board. Its
   strength is on its card. In a battle the piece breaks up into its men, small and
   many, and they become the piece again when they leave the field: a beaten unit
-  as soon as it has given up its place and nobody strikes it.
+  as soon as it has given up its place and nobody strikes it. A king who rides with
+  it stands behind its rear rank then, as small as its men.
 - **A piece never stands on a roof.** A unit quartered in a town stands on the open
   ground before its walls, facing out, no piece inside another. The town stays whole
   and visible behind it.

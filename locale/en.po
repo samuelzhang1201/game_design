@@ -570,11 +570,17 @@ msgstr "Agreed. {character} takes {gold} gold and keeps a truce for {days} days.
 msgid "battle.envoys.agreed.truce"
 msgstr "Agreed. {character} keeps a truce for {days} days."
 
-msgid "battle.envoys.answer.accept"
-msgstr "Accept"
+msgid "battle.envoys.answer.accept_leave"
+msgstr "Leave the field"
+
+msgid "battle.envoys.answer.accept_pay"
+msgstr "Pay {gold} gold"
+
+msgid "battle.envoys.answer.accept_truce"
+msgstr "Agree to a truce"
 
 msgid "battle.envoys.answer.offer_leave"
-msgstr "Bid them go home"
+msgstr "Send them home"
 
 msgid "battle.envoys.answer.offer_pay"
 msgstr "Offer {gold} gold"
@@ -589,25 +595,25 @@ msgid "battle.envoys.cannot_pay"
 msgstr "Your treasury does not hold {gold} gold."
 
 msgid "battle.envoys.follows.crown_leaves"
-msgstr "Your men march to the nearest town you hold, and nobody pursues them."
+msgstr "Your men march to your nearest town, unpursued."
 
 msgid "battle.envoys.follows.foe_leaves"
-msgstr "The enemy goes home with what it has."
+msgstr "They go home with what they have."
 
 msgid "battle.envoys.follows.nothing"
 msgstr "The champions, then the battle."
 
 msgid "battle.envoys.follows.paid_home"
-msgstr "The enemy goes home with the gold."
+msgstr "They go home with the gold."
 
 msgid "battle.envoys.follows.paid_truce"
-msgstr "There is no battle, and the enemy keeps a truce for {days} days."
+msgstr "No battle, and {days} days of truce."
 
 msgid "battle.envoys.follows.truce"
-msgstr "There is no battle, and the enemy keeps a truce for {days} days."
+msgstr "No battle, and {days} days of truce."
 
-msgid "battle.envoys.if_taken"
-msgstr "If the enemy accepts: {text}"
+msgid "battle.envoys.may_refuse"
+msgstr "They may refuse."
 
 msgid "battle.envoys.opening.defiance"
 msgstr "{character} offers no terms."
@@ -633,11 +639,11 @@ msgstr "You gave {character} no terms. The envoys ride back."
 msgid "battle.envoys.parted.truce"
 msgstr "{character} will have no truce. The envoys ride back."
 
-msgid "battle.envoys.price.cautious_opinion"
-msgstr "Each cautious councillor's regard for you rises by {amount}."
+msgid "battle.envoys.price.left"
+msgstr "Legitimacy −{legitimacy}, the bold at court −{bold}, the cautious +{cautious}"
 
-msgid "battle.envoys.price.gold"
-msgstr "It costs {amount} gold."
+msgid "battle.envoys.price.paid"
+msgstr "Legitimacy −{legitimacy}, the bold at court −{bold}"
 
 msgid "battle.envoys.strength"
 msgstr "Your men on the field: {ours}. The enemy's, as your scouts reckon: about {theirs}."

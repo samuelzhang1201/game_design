@@ -48,7 +48,7 @@ var _battle_raise := ""
 var _battle_foe := ""
 var _battle_skip := 0  ## --battle-skip N: the field battle stands on the N-th next usable ground (BattleStage.stage)
 var _battle_frame := false
-## --battle-king: the king rides beside the staged unit, so the parley stops for him and
+## --battle-king: the king rides with the staged unit, as he does when he follows it, so the parley stops for him and
 ## its window opens over the field (BATTLE_PARLEY.md §6) instead of the commander answering.
 var _battle_king := false
 ## --duel-fate FATE (with --battle-king): the loser's fate drawn from FATE alone (every other row of
@@ -2290,7 +2290,9 @@ func _stage_battle_encounter() -> void:
 		var at := Units.at_m(session.kernel.data, session.kernel.state, own)
 		session.fixture(func(s: GameState) -> void:
 			s.king_state["x_m"] = at.x
-			s.king_state["y_m"] = at.y)
+			s.king_state["y_m"] = at.y
+			s.king_state["follow_code"] = own
+			s.king_state["travel_state"] = "following")
 	# the staged unit was put on its ground, it did not march there: its piece is built anew, or its
 	# figures (and its commander with them) would walk in from its camp for the whole stand-off
 	var staged: Map3DLayerUnits = _root.current_screen.map3d_view()._units \

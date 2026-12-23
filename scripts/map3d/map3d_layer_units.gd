@@ -111,7 +111,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 	duel_show.bind(ctx, cam, _duels)
 	if duel_show.get_parent() == null:
 		add_child(duel_show)  # no owner: never saved into the authored scene
-	envoy_show.bind(ctx, cam, battle_herald)
+	envoy_show.bind(ctx, cam, realm_flags)
 	if envoy_show.get_parent() == null:
 		add_child(envoy_show)
 	if not cam.camera_moved.is_connected(_on_camera_moved):
