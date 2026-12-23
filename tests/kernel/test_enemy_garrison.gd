@@ -115,7 +115,8 @@ func test_the_town_stays_taken_while_the_host_is_away() -> void:
 func test_a_beaten_garrison_gives_the_town_back_and_the_host_goes_on() -> void:
 	var s := _taken()
 	_think_after(s, HOLD_DAYS)
-	s.foes[EnemyAi.regiments_of(s, garrison)[0]]["disengaging"] = 1
+	for c: String in EnemyAi.regiments_of(s, garrison):
+		s.foes[c]["disengaging"] = 1
 	EnemyAi.step_day(repo, s)
 	SiegeSystem.settle_day(repo, s, [])
 	assert_eq(s.ai_hosts[garrison]["mode"], EnemyAi.MODE_RETREAT)
