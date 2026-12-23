@@ -283,7 +283,7 @@ msgid "army.task.primary_received"
 msgstr "The unit has its orders."
 
 msgid "army.task.pursuit_bound_reached"
-msgstr "The pursuit stops: {why}"
+msgstr "The unit holds here. {why}"
 
 msgid "army.task.pursuit_farthest"
 msgstr "The pursuit has gone as far as it was allowed: {metres} m"

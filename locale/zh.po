@@ -257,7 +257,7 @@ msgid "army.task.primary_received"
 msgstr "部队已接到任务。"
 
 msgid "army.task.pursuit_bound_reached"
-msgstr "追击停止：{why}"
+msgstr "部队就地停驻。{why}"
 
 msgid "army.task.pursuit_farthest"
 msgstr "追击已达准许的最远距离：{metres} 米"
