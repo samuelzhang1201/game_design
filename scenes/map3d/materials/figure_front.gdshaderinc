@@ -20,6 +20,7 @@ float pulled_distance(float d, float near, float pull) {
 // a fragment at a time: under MSAA a fragment on a triangle's rim is shaded at the pixel's middle,
 // which lies outside the triangle, and an edge-on one there would be given a depth far in front of
 // what it borders, the lit back of a sleeve showing as white dots along its dark side.
+// `extra` metres more bring a torch's flame before the man who holds it.
 vec4 figure_front_position(vec3 view, mat4 proj, float extra) {
 	vec4 clip = proj * vec4(view, 1.0);
 	if (proj[3][3] == 1.0 || clip.w <= 0.0) {
@@ -27,7 +28,9 @@ vec4 figure_front_position(vec3 view, mat4 proj, float extra) {
 	}
 	float d = length(view);
 	float near = proj[3][2] / (1.0 + proj[2][2]) * d / -view.z;  // the near plane (reversed Z), along this ray
-	vec4 pulled = proj * vec4(view * (pulled_distance(d, near, figure_pull) - extra) / d, 1.0);
+	float at = pulled_distance(d, near, figure_pull);
+	at -= min(extra, (at - near) * 0.5);  // never past the near plane, which would cut it away
+	vec4 pulled = proj * vec4(view * at / d, 1.0);
 	return vec4(clip.xy, pulled.z / pulled.w * clip.w, clip.w);
 }
 

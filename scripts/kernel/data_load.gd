@@ -114,6 +114,21 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	for id: String in repo.chapter_branches:
 		(repo.chapter_branches[id] as Array).sort_custom(
 			func(a: Dictionary, b: Dictionary) -> bool: return int(a["order"]) < int(b["order"]))
+	if not repo.load_if_present(DataCsv.table_path(dir, "faction_escalation"),
+			["stage", "stage_code", "label", "min_faction_power", "min_ticks_at_stage",
+			"visible_without_spymaster", "admin_capacity", "escalates_to", "deescalates_to"],
+			func(r): repo.faction_stages[r["stage_code"]] = r):
+		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "factions"),
+			["faction_id", "label", "leader", "stage_cap"],
+			func(r): repo.factions[r["faction_id"]] = r):
+		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "faction_leverage"), ["faction_id", "requires", "power"],
+			func(r): repo.faction_leverage.append(r)):
+		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "faction_beats"), ["faction_id", "stage", "branch", "from_tick"],
+			func(r): repo.faction_beats.append(r)):
+		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "world_schema"),
 			["path", "type", "good_direction", "llm_cap"],
 			func(r): repo.world_schema.append(r)):

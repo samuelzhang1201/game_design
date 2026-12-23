@@ -65,9 +65,9 @@
 ## Armies
 
 - **Marching.** Pause, click a regiment of yours, choose **March…**, then click where to send it. The panel shows how long the march takes for each load of supplies, and which town feeds it. **Add waypoint** or drag the line to bend the route, then **Confirm order**. Click the ring at a march's end to edit or cancel it.
-- An order rides by courier unless the king is close by, so it takes effect only when it arrives.
+- An order rides by courier, and takes effect only when it arrives, unless the king is close by. When he stands at a battle, his whole line there hears him at once.
 - **Supply.** The same menu gives a regiment a **supply point**, a town whose wagons follow it. In the field without one, it eats what it carries, then goes hungry.
-- **Armies.** Select several regiments and their card offers **Form army**. One click then selects them all; each keeps its own march and supply.
+- **Armies.** Select several regiments and their card offers **Form army**. One click then selects them all; each keeps its own march and supply. Sent to one point they line up there side by side; the rings on the map show who will stand where.
 - **Towns.** Men in a town defend it. Behind walls or a citadel a few regiments can throw back a host that would take the same town open, or hold until the host has eaten its food and goes home. Engines that bring the walls down end that, and so does hunger inside; a single small garrison falls either way.
 - **The king.** Click him to send him somewhere (pause first), have him follow a regiment, look at him up close, or give a regiment its orders.
 - **The host.** **The Host — all regiments** on any regiment's card lists the whole army, with **Recruit & reinforce**, **Prisoners and agreements** and **Battle reports**.

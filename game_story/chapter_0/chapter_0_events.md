@@ -1,6 +1,6 @@
 # Chapter 0 — The Bond of the Louthton
 
-Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), the first five beats of Act II (C0-20, C0-21, C0-22, C0-25 and C0-26 in 20 entries) and the two beats that turn it into Act III (C0-30 and C0-31 in 11 entries) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
+Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), the first six beats of Act II (C0-20, C0-21, C0-22, C0-23, C0-25 and C0-26 in 23 entries) and the two beats that turn it into Act III (C0-30 and C0-31 in 11 entries) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
 
 **This file is loaded at runtime.** `StorySource` reads each `### C0-NN` heading — the title after the `·` and the prose after the `**Scene:**` label on the Trigger line — and the game shows both verbatim. Keep the headings and the labels intact. The `**Choices:**` line is design description only; the implemented choices are the CSV's.
 
@@ -33,6 +33,7 @@ A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1**
 | 13 | Spring 1, Year 2 | C0-20 The New Year's Council, in the text the ending earned — and behind it, where the hunt was paid for, C0-20K or C0-20KC Who Paid for the Knife |
 | 14 | Spring 31 | C0-21 The Muster in the West (or C0-21S) |
 | 15 | Spring 61 | C0-22 The Princess Comes Home |
+| 16 | Summer 1 | C0-23 The Formal Petition, in the text the law as it stands earns: the first council from this month on at which Tomas's faction stands at petition. Another matter due that month goes first |
 | 18 | Summer 61 | C0-25 The Hungry Gap Again, in the text that what became of the Brotherhood earned |
 | 19 | Autumn 1 | C0-26 or C0-26H Sermons in the Market Towns, where the realm is past its line |
 | 24 | Winter 61 | C0-30 The Old Man's Last Night: Act III begins |
@@ -297,6 +298,18 @@ The endings close the act and not the chain. The next council sits in month 13, 
 
 **Choices:** ① The west: when they come, its regiments are yours (`nora_west`; Nora +15, the Marshal +4, the Duke −8, Lord Edgar −4). ② The place beside mine; you are my heir (`nora_heir`; legitimacy +3, Nora −8, the Duke −10, the Queen −4). ③ The one you have earned: go back to it (`nora_ranks`; Nora −4, the Marshal +5, the Duke +4).
 
+### C0-23 · The Formal Petition — `chapter · template`
+**Trigger:** the first council in or after month 16 at which Tomas's faction stands at petition (`c0_br_petition`), the tax decreed at four or more. **Scene:** The paper has been read aloud at a number of dinner tables before it reaches yours. Your brother has not brought it himself; he mentions that it exists, and a clerk comes in with it on a cushion. Lady Corina wrote it. You can tell, because there is not an ill-tempered word in it from one end to the other. The lords of {player_realm}, it says, ask their king to bring the tax down to three. They ask it as loyal men, for the sake of their people, whom they have not consulted. There are two seals at the foot of it, Ashvale's and Harrow's, and they have been set as far apart as the sheet allows. Lord Edgar says that he does not care for writing, but he has signed it. It is only a petition, your brother says, and he says it very pleasantly. It is what one sends first.
+**Choices:** ① Decree a tax of three (`petition_granted`; the faction's commitment −30, Lady Corina +8, Lord Edgar +6, legitimacy −3). ② Give Lord Edgar the meadow Harrow and Ashvale quarrel over (`petition_split`; Edgar's commitment −35, Edgar +12, Lady Corina −8, and she holds it against him). ③ Refuse (`petition_refused`; the faction's commitment +15, Lady Corina −6, Lord Edgar −6, legitimacy +3). Whatever the answer, both are open members of the faction from now on.
+
+### C0-23C · The Formal Petition — `chapter · template`
+**Trigger:** the first council in or after month 16 at which Tomas's faction stands at petition (`c0_br_petition`), the tax at three or less and the Church not endowed. **Scene:** The paper has been read aloud at a number of dinner tables before it reaches yours. Your brother has not brought it himself; he mentions that it exists, and a clerk comes in with it on a cushion. Lady Corina wrote it. You can tell, because there is not an ill-tempered word in it from one end to the other. The tax is already as low as they could decently ask for, so they have thought of something else. The lords of {player_realm} ask their king to endow the Church, out of the crown's own purse. A good many of them have second sons. There are two seals at the foot of it, Ashvale's and Harrow's, and they have been set as far apart as the sheet allows. Lord Edgar says that he does not care for writing, but he has signed it. It is only a petition, your brother says, and he says it very pleasantly. It is what one sends first.
+**Choices:** ① Decree the Church's endowment (`petition_granted`; the faction's commitment −30, Lady Corina +8, Lord Edgar +6, legitimacy −3). ② Give Lord Edgar the meadow Harrow and Ashvale quarrel over (`petition_split`; Edgar's commitment −35, Edgar +12, Lady Corina −8, and she holds it against him). ③ Refuse (`petition_refused`; the faction's commitment +15, Lady Corina −6, Lord Edgar −6, legitimacy +3). Whatever the answer, both are open members of the faction from now on.
+
+### C0-23P · The Formal Petition — `chapter · template`
+**Trigger:** the first council in or after month 16 at which Tomas's faction stands at petition (`c0_br_petition`), the tax at three or less and the Church endowed. **Scene:** The paper has been read aloud at a number of dinner tables before it reaches yours. Your brother has not brought it himself; he mentions that it exists, and a clerk comes in with it on a cushion. Lady Corina wrote it. You can tell, because there is not an ill-tempered word in it from one end to the other. It asks for nothing that they do not have. The tax is low, and the Church has its endowment, and the lords of {player_realm} are grateful for both. They would only like to have it in writing, in their king's own hand, that neither will ever be taken back. There are two seals at the foot of it, Ashvale's and Harrow's, and they have been set as far apart as the sheet allows. Lord Edgar says that he does not care for writing, but he has signed it. It is only a petition, your brother says, and he says it very pleasantly. It is what one sends first.
+**Choices:** ① Sign it; nothing is decreed (`petition_granted`; the faction's commitment −30, Lady Corina +8, Lord Edgar +6, legitimacy −3). ② Give Lord Edgar the meadow Harrow and Ashvale quarrel over (`petition_split`; Edgar's commitment −35, Edgar +12, Lady Corina −8, and she holds it against him). ③ Refuse (`petition_refused`; the faction's commitment +15, Lady Corina −6, Lord Edgar −6, legitimacy +3). Whatever the answer, both are open members of the faction from now on.
+
 ### C0-25 · The Hungry Gap Again — `chapter · template`
 **Trigger:** chained from C0-22, month 18: the charter was refused, and Cassian is at liberty. **Scene:** The letter is in the same schoolroom hand. Last summer it asked for six thousand out of your stores, and in the autumn it asked for a charter, and was told that these people were a society and not a guild. This summer it asks for nothing. The corn is standing and green, it says, and the gap has come round again, and the Brotherhood of the Sheaf will carry the valley through it: whoever has grain will put in, whoever has none will draw, and a widow will keep the list, as she did before. It tells you so that the crown's officers need not wonder about the carts. It is signed, which the others never were: Cassian, for the society. The Steward reads it twice. It is courteous, she says, and she can find no law against it, and if she wore a crown she would sooner be begged.
 
@@ -454,6 +467,9 @@ The endings close the act and not the chain. The next council sits in month 13, 
 | | `always` | C0-21, the next month |
 | `c0_br_muster` (C0-20K, C0-20KC) | `flag=foray_silver_seen` | C0-21S, the next month |
 | | `always` | C0-21, the next month |
+| `c0_br_petition` (Tomas's faction, `FactionSystem`) | `law>=tax_rate:4` | C0-23, in the same council |
+| | `!law=church_policy:endow` | C0-23C |
+| | `always` | C0-23P |
 | `c0_br_gap2` (C0-22) | `flag=brotherhood_underground` | C0-25U, in three months |
 | | `flag=c0_charter` | C0-25G |
 | | `flag=c0_charter_tithe` | C0-25G |
@@ -526,6 +542,7 @@ Every flag the chapter sets, and who may read it (the war beats' own are below t
 | `knife_traced` | C0-20K, C0-20KC | the king holds the proof that the Chancellor paid for the knife |
 | `chancellor_held` | C0-20K ①, C0-20KC | Aldwin Reeve is in the crown's cells |
 | `nora_west` / `nora_heir` / `nora_ranks` | C0-22 ①②③ | what the king gave his daughter: the west when they come, the place beside his, or the command she had |
+| `petition_granted` / `petition_split` / `petition_refused` | C0-23 ①②③ | how the king answered the lords' demand. C0-24 and C0-32 may read them |
 | `gap_fed` / `gap_shared` / `gap_shut` | C0-25 and its variants ①②③ | what the king made of the second gap: the crown fed them, let them feed themselves with its help, or stopped it (C0-25M's two last answers are one, by the law). **The first and the last are read by `c0_br_lament`**; C0-38 may read them |
 | `sermons_stopped` | C0-26 ①, C0-26H ① | **read by `c0_br_lament`** — the sermons were ended by arrests |
 | `church_bread` | C0-26 ②, C0-26H ② | the Church was endowed, and gives bread in the market towns |

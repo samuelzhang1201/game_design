@@ -10,6 +10,7 @@ func before_each() -> void:
 	state.metrics.treasury = 100
 	state.king_state = {"x_m": 0, "y_m": 0}
 	repo.balance.king_command_radius_m = 1
+	state.battles.clear()  # the battle they were taken in is over
 	var cap := String(repo.kingdoms[buyer].capital_burg)
 	var at := ArmyRoute.metres_to_pack(repo, Vector2i(1000, 0))
 	repo.burgs[cap].x = at.x

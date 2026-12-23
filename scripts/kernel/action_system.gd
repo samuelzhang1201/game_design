@@ -889,7 +889,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			# This pseudo-effect
 			# isn't a real metric mutation (nothing named "promise" lives in
 			# state.metrics); it exists solely so the effects-driven
-			# narration (ConversationScene's and CourtScreen's own
+			# narration (ConversationScene's _promises_kept, CourtScreen's
 			# _promise_kept_suffix) voices the kept promise.
 			effects.append({"metric": "promise", "delta": data.bal("promise_kept_opinion"),
 				"reason": Msg.make("outcome.promise_kept", {"action_label": named})})
