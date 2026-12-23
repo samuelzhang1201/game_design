@@ -164,6 +164,32 @@ func test_the_record_names_each_units_tactic_and_the_hint() -> void:
 	var realm := String(f.repo.resolve_realm("player_realm"))
 	assert_false(BattleReport.for_realm(f.repo, record, realm).has("foe_tactics"), "the lines never closed: nobody saw the foe's tactic")
 	record["rounds"] = 3
-	var told := BattleReport.for_realm(f.repo, record, realm)
+	var told := BattleReport.for_realm(f.repo, record, realm, true)
 	assert_eq(told["foe_tactics"], [f.battle["tactics"][f.def[0]]])
 	assert_eq(told["hint"]["did"], f.battle["tactics"][f.battle["hint"]["unit"]], "his word stands beside what they did")
+
+
+## Two foes, of whom our one unit meets the nearer: the courier's letter knows nothing of the other,
+## and a word about him is neither right nor wrong. The king on the field would have seen both.
+func test_a_report_from_afar_tells_only_the_tactics_our_men_met() -> void:
+	var f := _joined(["infantry"], ["infantry", "cavalry"], ["advance", "turtle", "charge"])
+	for side: String in BattleSystem.SIDES:
+		for code: String in f.battle[side]:
+			BattleReport.enroll(f.state, f.battle, code, side)
+	var met: String = f.def[0]
+	var unmet: String = f.def[1]
+	f.battle["hint"] = {"by": "", "unit": unmet, "tactic": "raid_rear", "sure": 0}
+	f.battle["rounds"] = 1
+	var fights := BattlePairs.plan(f.battle, [f.att[0], met] as Array[String], [f.att[0]] as Array[String], [] as Array[String])
+	BattleReport.note(f.battle, [{"kind": "round", "battle_id": Drawn.ID, "pairs": fights}])
+	var end := {"kind": "end", "battle_id": Drawn.ID, "rounds": 1, "why": "", "winner": "", "town": "",
+		"place_x_m": Drawn.PLACE.x, "place_y_m": Drawn.PLACE.y}
+	BattleReport.snapshot(f.repo, f.state, Drawn.ID)
+	var letter: Dictionary = MissiveWriter.king_report_payload(f.repo, f.state, [end])["details"]
+	assert_eq(letter["foe_tactics"], ["turtle"])
+	assert_false(letter.has("hint"))
+	f.state.king_state["x_m"] = Drawn.PLACE.x
+	f.state.king_state["y_m"] = Drawn.PLACE.y
+	var seen: Dictionary = MissiveWriter.king_report_payload(f.repo, f.state, [end])["details"]
+	assert_eq(seen["foe_tactics"], ["turtle", "charge"])
+	assert_eq(seen["hint"]["did"], "charge")

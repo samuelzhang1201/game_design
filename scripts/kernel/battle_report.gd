@@ -213,8 +213,9 @@ static func note(battle: Dictionary, events: Array) -> void:
 		if int(event.get("battle_id", -1)) == int(battle["id"]) and not event in battle.report_events:
 			battle.report_events.append(event.duplicate(true))
 
-## Only this filtered copy may leave kernel truth in a report courier.
-static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -> Dictionary:
+## Only this filtered copy may leave kernel truth in a report courier. `king_there`: `realm`'s king saw
+## the field himself.
+static func for_realm(repo: DataRepository, record: Dictionary, realm: String, king_there := false) -> Dictionary:
 	var out := {}
 	for key: String in ["battle_id", "place", "start_day", "end_day", "duration_days", "rounds", "outcome"]:
 		var value: Variant = record.get(key, {}) if key == "outcome" else record.get(key, "")
@@ -251,7 +252,7 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 			out.events.append({"event_id": row.event_id, "title": StorySource.title_of(repo, String(row.event_id), Msg.make("battle.report.event")), "day": row.get("day", 0), "selected": row.get("selected", ""), "choice": _choice_label(repo, row), "receipt": row.get("receipt", {}).duplicate(true)})
 		elif row.get("kind", "") == "end":
 			out.events.append({"kind": "end", "why": row.get("why", ""), "winner": row.get("winner", "")}.merged(__end_words(row)))
-	out.merge(__tactics_seen(record, side, other))
+	out.merge(__tactics_seen(record, side, other, king_there))
 	out["prisoners"] = []
 	for row: Dictionary in record.get("prisoners", []):
 		if row.get("holder_code", "") in own_codes or row.get("origin_realm", "") == realm:
@@ -267,17 +268,22 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 	return out
 
 
-## What `side` saw of the foe's tactics, nothing when no round was fought: `foe_tactics`, each he used
-## once, and the commander's word beside the truth, `hint` `{name, tactic, did}`.
-static func __tactics_seen(record: Dictionary, side: String, other: String) -> Dictionary:
+## What `side` saw of the foe's tactics, nothing when no round was fought: `foe_tactics`, each once, and
+## the commander's word beside the truth, `hint` `{name, tactic, did}`. A king on the field saw every
+## unit; without him, only those his men met (KnownStrength.met_in_record) are told of.
+static func __tactics_seen(record: Dictionary, side: String, other: String, king_there: bool) -> Dictionary:
+	if int(record.get("rounds", 0)) == 0:
+		return {}
+	var met := KnownStrength.met_in_record(record, other)
 	var used := {}
 	var names := {}
 	for unit: Dictionary in record.get("participants", []):
-		if unit.side == other and unit.has("tactic"):
-			used[unit.code] = unit.tactic
-		elif unit.side == side:
+		if unit.side == other:
+			if unit.has("tactic") and (king_there or met.has(unit.code)):
+				used[unit.code] = unit.tactic
+		else:
 			names[unit.get("commander_id", "")] = unit.get("commander", "")
-	if int(record.get("rounds", 0)) == 0 or used.is_empty():
+	if used.is_empty():
 		return {}
 	var seen := {}
 	for code: String in used:
