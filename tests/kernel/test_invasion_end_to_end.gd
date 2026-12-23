@@ -320,7 +320,7 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 		assert_eq(String(seen["liberation"]["why"]), "retreat")
 		assert_eq(String(s.ai_hosts[main]["mode"]), "RETREAT")
 		assert_true(EnemyTargets.target_held(repo, s, "town", town), "retreat restores the crown's town")
-		var reason := "liberated: %s left %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, main)), label]
+		var reason := "liberated: %s left %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, s, main)), label]
 		var liberation_log: Array = s.manor_log.filter(func(line: Dictionary) -> bool: return Words.text(repo, s, line["reason"]) == reason)
 		assert_eq(liberation_log.size(), cells.size(), "each occupied manor is restored exactly once")
 		for cell: Variant in cells:

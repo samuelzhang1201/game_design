@@ -39,7 +39,7 @@ func test_the_no_orders_run_sees_the_invasion() -> void:
 	Play.play_through(engine, s, rumour_day - 1, true)
 	assert_true(s.sightings.is_empty(), "before the rumour the crown knows of no one")
 	Play.day(engine, s, true)   # the rumour's day ends
-	var home := EnemyAi.home_m(repo, host)
+	var home := EnemyAi.home_m(repo, s, host)
 	assert_eq(s.sightings.get(Sighting.HOST_KEY + host, {}), {"kind": "host", "code": host,
 		"x_m": home.x, "y_m": home.y, "day": rumour_day, "source": "rumour", "men": 0},
 		"the rumour's ghost, where its host gathers")

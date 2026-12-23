@@ -956,7 +956,8 @@ func _drift(state: GameState, r: TickReport) -> void:
 		cap += ch.skills["sk_admin"] * capacity_bonus_per_skill
 	else:
 		cap -= data.bal("chancellor_vacancy_penalty")
-	cap += FactionSystem.admin_capacity(data, state)
+	# an empty seat and a strong faction together may take more than there is
+	cap = maxf(0.0, cap + FactionSystem.admin_capacity(data, state))
 	_set_metric(r, m, "admin_capacity", cap, Msg.make("world.month.admin"))
 	# What the crown's finished buildings do each tick: a
 	# chapel's sermons, a hall's order, its walls (the gold and the goods

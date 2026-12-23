@@ -132,14 +132,20 @@ func test_it_ends_with_the_foe() -> void:
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_GARRISON)
 
 
+## The home of a garrison driven out of a town is that of the host that left it.
 func test_it_ends_when_he_is_home() -> void:
-	_attack()
 	var host := String(repo.raid_hosts[0]["host_code"])
-	s.foes[foe]["host"] = host
+	var garrison := EnemyGarrison.key_of(host, "castleton")
 	s.ai_hosts[host] = {"mode": EnemyAi.MODE_RETREAT}
-	assert_eq(ArmyAttack.follow_day(repo, s), [], "a foe on his way home is still followed")
-	_put(s.foes[foe], EnemyAi.home_m(repo, host) + Vector2i(8800, 0))   # an outer place of its camp
-	assert_eq(ArmyAttack.follow_day(repo, s).map(func(m: Dictionary) -> String: return String(m["key"])), ["news.army.attack_foe_home"])
+	s.ai_hosts[garrison] = {"parent": host, "mode": EnemyAi.MODE_RETREAT}
+	var there := Units.at_m(repo, s, foe)
+	for of: String in [host, garrison]:
+		_put(s.foes[foe], there)
+		_attack()
+		s.foes[foe]["host"] = of
+		assert_eq(ArmyAttack.follow_day(repo, s), [], "a foe on his way home is still followed: " + of)
+		_put(s.foes[foe], EnemyAi.home_m(repo, s, host) + Vector2i(8800, 0))   # an outer place of its camp
+		assert_eq(ArmyAttack.follow_day(repo, s).map(func(m: Dictionary) -> String: return String(m["key"])), ["news.army.attack_foe_home"], of)
 
 
 func test_any_other_order_ends_it() -> void:

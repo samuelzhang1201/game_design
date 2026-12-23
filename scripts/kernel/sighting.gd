@@ -337,7 +337,7 @@ static func update(repo: DataRepository, state: GameState) -> void:
 		return
 	var host := EnemyAi.rumoured_host(repo, state)
 	if host != "" and not _host_has_unit_ghost(state, host):
-		var at := EnemyAi.home_m(repo, host)
+		var at := EnemyAi.home_m(repo, state, host)
 		record(state, HOST_KEY + host, {"kind": KIND_HOST, "code": host, "x_m": at.x, "y_m": at.y,
 			"day": state.absolute_day(), "source": RUMOUR, "men": 0})
 	var q := int(repo.bal("player_sight_estimate_quality"))
