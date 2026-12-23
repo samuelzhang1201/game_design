@@ -135,9 +135,9 @@ def test_a_farm_keeps_off_water_and_towns():
 
 
 def test_a_hill_manor_gets_the_small_farm_and_a_cliff_none():
-    tilt = 0.4   # a barn's end would hang over the house rules' fall, a byre's does not
+    # A barn's end would hang over the house rules' fall, a byre's does not.
     barn = 2.0 * half_extents(TYPES["barn"])[0] * RULES["farmstead_scale"]
-    assert barn * tilt > RULES["house_max_drop_m"]
+    tilt = 1.2 * RULES["house_max_drop_m"] / barn
     rows = laid(tilt=tilt)
     assert len(by_farm(rows)) == len(MANORS)
     _land, height, _cells = country(tilt)

@@ -20,7 +20,6 @@ own cell heights, smoothed, plus ridges made for this scale.
 """
 import argparse
 import csv
-import heapq
 import json
 import math
 import multiprocessing
@@ -38,7 +37,10 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from packs import default_pack, map3d_dir  # noqa: E402
 import data_index  # noqa: E402
+import bake_farmsteads  # noqa: E402
 import bake_houses  # noqa: E402
+import bake_streets  # noqa: E402
+import landform  # noqa: E402
 import taken_ground  # noqa: E402
 from taken_ground import smooth_open  # noqa: E402
 import bake_inputs  # noqa: E402
@@ -563,167 +565,6 @@ def join_water(water, start):
     return w
 
 
-# --- stream-power erosion ------------
-# On a coarse grid: flow is routed down the steepest of the 8 neighbours (D8),
-# each cell's drained area accumulated, and the ground cut by an implicit
-# Braun-Willett stream-power step (n = 1), then slopes over the repose angle
-# shed half their excess downhill. No randomness: the same heights always give
-# the same valleys.
-
-_D8 = ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1))
-
-
-def fill_pits(h, outlet):
-    """Priority-flood (Barnes 2014): every cell raised to the lowest spill
-    height reachable from an `outlet` cell (bool mask), plus a hair per step so
-    the filled flats still drain. A copy."""
-    out = h.astype(np.float64)
-    if outlet.any():
-        _flood(out, outlet.copy())
-    return out
-
-
-@numba.njit(cache=True)
-def _flood(out, done):
-    H, W = out.shape
-    heap = [(out[y, x], y, x) for y in range(H) for x in range(W) if done[y, x]]
-    heapq.heapify(heap)
-    while heap:
-        z, y, x = heapq.heappop(heap)
-        for dy, dx in _D8:
-            ny, nx = y + dy, x + dx
-            if 0 <= ny < H and 0 <= nx < W and not done[ny, nx]:
-                done[ny, nx] = True
-                if out[ny, nx] <= z:
-                    out[ny, nx] = z + 1e-3
-                heapq.heappush(heap, (out[ny, nx], ny, nx))
-
-
-def d8_receivers(h, dx):
-    """Each cell's receiver (flat index) down its steepest drop over the 8
-    neighbours (a diagonal is dx*sqrt2 away); a cell with no lower neighbour
-    receives itself."""
-    H, W = h.shape
-    idx = np.arange(H * W).reshape(H, W)
-    best = np.zeros((H, W))
-    rcv = idx.copy()
-    pad = np.pad(h, 1, mode="edge")
-    pidx = np.pad(idx, 1, mode="edge")
-    for dy, dx_ in _D8:
-        nb = pad[1 + dy:1 + dy + H, 1 + dx_:1 + dx_ + W]
-        drop = (h - nb) / (dx * (1.4142135623730951 if dy and dx_ else 1.0))
-        take = drop > best
-        best = np.where(take, drop, best)
-        rcv = np.where(take, pidx[1 + dy:1 + dy + H, 1 + dx_:1 + dx_ + W], rcv)
-    return rcv.ravel()
-
-
-def drainage_area(h, rcv):
-    """Cells drained through each cell (itself included), accumulated from the
-    highest down; the order is a STABLE sort of the heights, so ties fall the
-    same way on every run. Returns (area, order low -> high)."""
-    order = np.argsort(h.ravel(), kind="stable")
-    area = np.ones(h.size)
-    _drain(area, rcv, order)
-    return area, order
-
-
-@numba.njit(cache=True)
-def _drain(area, rcv, order):
-    for i in order[::-1]:
-        r = rcv[i]
-        if r != i:
-            area[r] += area[i]
-
-
-def stream_power(h, rcv, order, area, k, dx, m):
-    """One implicit stream-power step (n = 1), worked from the outlets up:
-    h_i <- (h_i + F h_rcv) / (1 + F), F = k * area^m / dx. A copy."""
-    z = h.ravel().astype(np.float64).copy()
-    _cut_down(z, rcv, order, k * area ** m / dx)
-    return z.reshape(h.shape)
-
-
-@numba.njit(cache=True)
-def _cut_down(z, rcv, order, f):
-    for i in order:
-        r = rcv[i]
-        if r != i:
-            z[i] = (z[i] + f[i] * z[r]) / (1.0 + f[i])
-
-
-def thermal(h, dx, talus):
-    """Slopes steeper than `talus` (rise over run) toward their lowest of the
-    4 neighbours shed half the excess onto it — once, all cells at once."""
-    z = h.astype(np.float64)
-    out = z.copy()
-    pad = np.pad(z, 1, mode="edge")
-    low = np.full(z.shape, np.inf)
-    arg = np.zeros(z.shape, np.int8)
-    for n, (dy, dx_) in enumerate(((-1, 0), (1, 0), (0, -1), (0, 1))):
-        nb = pad[1 + dy:1 + dy + z.shape[0], 1 + dx_:1 + dx_ + z.shape[1]]
-        take = nb < low
-        low = np.where(take, nb, low)
-        arg = np.where(take, n, arg)
-    move = np.maximum(z - low - talus * dx, 0.0) * 0.5
-    out -= move
-    for n, (dy, dx_) in enumerate(((-1, 0), (1, 0), (0, -1), (0, 1))):
-        part = np.where(arg == n, move, 0.0)
-        out += _shift(part, dy, dx_)
-    return out
-
-
-def _shift(a, dy, dx):
-    """`a` moved by (dy, dx) cells, edges dropped (the mass lands on the
-    neighbour each cell sent it to)."""
-    out = np.zeros_like(a)
-    H, W = a.shape
-    yd = slice(max(dy, 0), H + min(dy, 0))
-    ys = slice(max(-dy, 0), H + min(-dy, 0))
-    xd = slice(max(dx, 0), W + min(dx, 0))
-    xs = slice(max(-dx, 0), W + min(-dx, 0))
-    out[yd, xd] = a[ys, xs]
-    return out
-
-
-def erode(height, land, rules):
-    """The landform carved by running water: the vertex heights
-    averaged onto an erosion_cell_m grid, pits filled to the sea, then
-    erosion_iters rounds of D8 routing + stream power + talus; only the
-    CHANGE is brought back to the vertices (bilinear), capped by
-    erosion_max_cut_m, faded in from erosion_from_m to erosion_full_m, times
-    erosion_strength. Returns the new heights."""
-    if rules.get("erosion_strength", 0.0) <= 0.0:
-        return height
-    vh, vw = height.shape
-    f = max(int(round(rules["erosion_cell_m"] / VERTEX_M)), 1)
-    ch, cw = vh // f, vw // f
-    dx = f * VERTEX_M
-    coarse = height[:ch * f, :cw * f].reshape(ch, f, cw, f).mean(axis=(1, 3)).astype(np.float64)
-    wet = ~(land[:ch * f, :cw * f].reshape(ch, f, cw, f).mean(axis=(1, 3)) > 0.5)
-    edge = np.zeros_like(wet)
-    edge[0, :] = edge[-1, :] = True
-    edge[:, 0] = edge[:, -1] = True
-    z0 = fill_pits(coarse, wet | edge)
-    z = z0.copy()
-    for _ in range(int(rules["erosion_iters"])):
-        rcv = d8_receivers(z, dx)
-        area, order = drainage_area(z, rcv)
-        z = stream_power(z, rcv, order, area, rules["erosion_k"], dx, rules["erosion_m_exp"])
-        z = thermal(z, dx, rules["erosion_talus"])
-        z[wet] = z0[wet]
-    # saturated softly, never clipped flat (a clipped cut leaves a level floor)
-    cap = rules["erosion_max_cut_m"]
-    delta = z - z0
-    delta = np.where(delta < 0, -cap * np.tanh(-delta / cap), cap * 0.3 * np.tanh(delta / (cap * 0.3)))
-    up = np.asarray(Image.fromarray(delta.astype(np.float32)).resize((cw * f, ch * f), Image.BILINEAR))
-    full = np.zeros((vh, vw), np.float32)
-    full[:ch * f, :cw * f] = up
-    lift = np.clip((height - rules["erosion_from_m"])
-                   / max(rules["erosion_full_m"] - rules["erosion_from_m"], 1.0), 0, 1)
-    return np.where(land, height + rules["erosion_strength"] * lift * full, height).astype(np.float32)
-
-
 def river_fade(courses, vw, vh, reach, head_v=0.0, head_share=1.0):
     """0 on every course (vertex-unit polylines, source -> mouth), easing up to
     1 at `reach` vertices (4-neighbour steps, smoothstep): the ridges are
@@ -829,71 +670,6 @@ def estuary(n, n_est, to_sea, widen, power, wobble=0.0, wave=1.0, salt=0):
         swing = 1.0 + wobble * (knots[i] * (1.0 - f) + knots[i + 1] * f)
     return 1.0 + widen * s ** power * swing
 
-
-def bank_jitter(i, wave, amount, salt=0):
-    """1 +- `amount`: a slow wave along a course, sample `i` of it, `wave`
-    samples between its knots (hash01 at each knot, smoothstep between), so
-    a bank is steeper in one reach and gentler in the next; the same course
-    always draws the same wave."""
-    if amount <= 0.0:
-        return 1.0
-    k = int(i // wave)
-    t = (i - k * wave) / wave
-    t = t * t * (3.0 - 2.0 * t)
-    a, b = hash01(np.array([k, k + 1]) + salt * 7919, 31)
-    return 1.0 + amount * ((a * (1.0 - t) + b * t) - 0.5) * 2.0
-
-
-def carve(height, wet, pts, bed, widths_v, rules):
-    """Cut each sample's valley into `height` (vertex units, in place): a flat
-    bed across the water, then banks easing out over the valley's width
-    L = (ground - bed) / river_bank_slope + 1 (at most river_bank_max_m),
-    the ground at centre fixing it. A bank vertex s out from the water sinks
-    by its OWN height over the bed times (1 - s / L), never under the slope
-    rising from the bed: on flat ground that is the slope, where the ground
-    rises to one side the bank climbs with it (a slope sized from the centre
-    alone would stop short of it and leave a wall), and nothing past L is
-    touched (a slope out to where it meets the ground planes whole hillsides).
-    `wet` takes the band beside the water (0..1).
-    The bank is CONCAVE
-    (river_bank_profile p: the floor rises as slope * s^p / L^(p-1), gentle by
-    the water and steepening out to the same height at L), and its slope swings
-    along the course by river_bank_slope_jitter on a slow wave of
-    river_bank_jitter_m — one even trench everywhere reads as smooth
-    gutters."""
-    H, W = height.shape
-    slope0_v = rules["river_bank_slope"] * VERTEX_M      # metres per vertex
-    prof = max(rules.get("river_bank_profile", 1.0), 1.0)
-    jit = rules.get("river_bank_slope_jitter", 0.0)
-    jwave = max(rules.get("river_bank_jitter_m", 1.0) / VERTEX_M, 1.0)
-    salt = int(abs(sum(float(x) for x, _ in pts[:4])) * 1000) if len(pts) else 0
-    bank_max_v = rules["river_bank_max_m"] / VERTEX_M
-    wet_v = rules["river_wet_m"] / VERTEX_M
-    # every centre's ground read BEFORE any stamp: each sample lies inside
-    # the last one's water, and read after it, the depth is one step's drop
-    # and the valley collapses to a wall a vertex wide
-    ci = np.clip(np.round(np.asarray(pts)).astype(np.int64), 0, [W - 1, H - 1]) if len(pts) else None
-    grounds = height[ci[:, 1], ci[:, 0]].copy() if len(pts) else []
-    for i, ((x, y), b, w, g) in enumerate(zip(pts, bed, widths_v, grounds)):
-        xi, yi = int(round(x)), int(round(y))
-        slope_v = slope0_v * bank_jitter(i, jwave, jit, salt)
-        ease = min(max(g - b, 0.0) / slope_v + 1.0, bank_max_v)
-        r = int(np.ceil(w * 0.5 + max(ease, wet_v))) + 1
-        x0, x1 = max(xi - r, 0), min(xi + r + 1, W)
-        y0, y1 = max(yi - r, 0), min(yi + r + 1, H)
-        if x0 >= x1 or y0 >= y1:
-            continue
-        yy, xx = np.mgrid[y0:y1, x0:x1]
-        s = np.maximum(np.hypot(xx - x, yy - y) - w * 0.5, 0.0)   # out from the water's edge
-        sub = height[y0:y1, x0:x1]
-        eased = sub - np.maximum(sub - b, 0.0) * (1.0 - np.clip(s / ease, 0.0, 1.0) ** prof)
-        floor_s = b + slope_v * s ** prof / max(ease, 1.0) ** (prof - 1.0)
-        np.minimum(sub, np.maximum(floor_s, eased), out=sub)
-        wsub = wet[y0:y1, x0:x1]
-        np.maximum(wsub, np.clip(1.0 - s / wet_v, 0.0, 1.0), out=wsub)
-
-# --- the patchwork (the ground between villages reads like a satellite map, never one
-# flat plain) -----------------------------------------
 
 def hash01(a, salt=0):
     """A fixed pseudo-random number in [0, 1) per integer in `a` (any shape):
@@ -1059,26 +835,6 @@ def field_map(ftint, fangle, step=FIELD_MAP_STEP):
     return out
 
 
-def house_radius_m(burg, rules):
-    """A settlement's house-cluster radius: sqrt(count * m2_each / pi), both
-    the count (house_count_<group>) and the density (house_m2_each_<group>)
-    fixed by the burg's own GROUP, never by its population. Duplicated from
-    bake_houses.house_radius_m — kept independent, not a call-through, so a
-    slip between the two shows up as a test failure
-    (test_footprint_radius_agrees_between_the_two_modules) rather than
-    silently agreeing with itself."""
-    group = str(burg.get("group", "village"))
-    n = float(rules.get("house_count_%s" % group, rules["house_count_village"]))
-    m2 = float(rules.get("house_m2_each_%s" % group, rules["house_m2_each_village"]))
-    return float(np.sqrt(max(n, 0.0) * m2 / np.pi))
-
-
-def footprint_radius_m(burg, rules):
-    """A settlement's built ground: the house cluster grown out by a buffer
-    ring, house_built_share the cluster's own share of it."""
-    return house_radius_m(burg, rules) / rules["house_built_share"]
-
-
 def house_types(path=None):
     """data/screens/map3d/map3d_houses.csv as the house bake reads it: each type's role,
     weight, footprint, measured rectangle, least group and — for a landmark
@@ -1095,29 +851,14 @@ def house_types(path=None):
                                 "width_m": float(r.get("width_m") or 0.0),
                                 "depth_m": float(r.get("depth_m") or 0.0),
                                 "min_group": r["min_group"],
+                                "wall": r.get("wall") or "", "roof": r.get("roof") or "",
                                 "height_m": float(r.get("height_m") or 0.0),
                                 "landmark_height_scale": r.get("landmark_height_scale", "") or "",
-                                # the type's own width stretch,
-                                # its rim weight multiplier and the weight with
-                                # which it strays into a group below its own
-                                "stretch": float(r.get("stretch") or 0.0),
-                                "rim_mul": float(r.get("rim_mul") or 1.0),
-                                "stray_weight": float(r.get("stray_weight") or 0.0)}
+                                "stretch": float(r.get("stretch") or 0.0)}   # the type's own width stretch
+    with open(os.path.join(ROOT, "data", "screens", "map3d", "map3d_quarters.csv")) as f:
+        for r in csv.DictReader(f):   # where a house or barn stands, and how often
+            types[r["type"]]["in"] = {q: float(v) for q, v in r.items() if q not in ("type", "notes")}
     return types
-
-
-def green_cut(tw, t_rock, window, w):
-    """A port plain's cut ground is grass, not the cliff it was: the ground weights are read from the slope BEFORE
-    bake_houses.port_plain cut it, so over its `window` (y0, y1, x0, x1) the
-    CLIFF, ROCKY and SOIL weight moves to GRASS by the cut's weight `w`, and
-    `t_rock` (the fields' slope test) falls with it. In place."""
-    y0, y1, x0, x1 = window
-    sub = tw[y0:y1, x0:x1]
-    for t in (CLIFF, ROCKY, SOIL):
-        moved = sub[..., t] * w
-        sub[..., t] -= moved
-        sub[..., GRASS] += moved
-    t_rock[y0:y1, x0:x1] *= 1.0 - w
 
 
 def near_groups(points, reach):
@@ -1138,29 +879,25 @@ _shared = {}   # in a process that lays settlements out: lay_out's arguments tha
 def _open_shared(folder):
     with open(os.path.join(folder, "rest.pickle"), "rb") as f:
         _shared.update(pickle.load(f))
-    for name in ("foot", "land", "height"):
+    for name in ("land", "height"):
         _shared[name] = np.load(os.path.join(folder, name + ".npy"), mmap_mode="r")
 
 
 def _lay_group(group):
     """Each settlement of `group` in order: (its rows of houses, its wall's
-    rows, the ground its houses took)."""
+    rows, its streets' rows, the ground its houses took)."""
     c = _shared
     out = []
-    for b, x, z, site in group:
+    for b, x, z in group:
         near = c["ground"].at(x, z)
         before = near.count(taken_ground.BUILDING)
-        rows = bake_houses.place(b, c["rules"], c["types"], c["foot"], c["land"], c["height"], c["k"], c["vw"],
-                                 c["vh"], ground=near, site=site)
-        wall = bake_houses.fortify(b, rows, c["rules"], c["types"], c["land"], c["k"], c["vw"], c["vh"], near,
-                                   height=c["height"]) if rows else []
-        out.append((rows, wall, near.shapes_from(taken_ground.BUILDING, before)))
+        plan = bake_streets.place(b, c["rules"], c["types"], c["land"], c["height"], c["k"], c["vw"], c["vh"], near)
+        out.append((plan.rows, plan.wall, bake_streets.street_rows(plan), near.shapes_from(taken_ground.BUILDING, before)))
     return out
 
 
-def lay_out(towns, spots, reach, jobs, ground, foot, land, height, **rest):
-    """The houses and walls of `towns` ([(burg's row, world x, z, landmark_of's
-    site)]) as _lay_group gives them, in the same order, by `jobs` processes.
+def lay_out(towns, spots, reach, jobs, ground, land, height, **rest):
+    """The houses and walls of `towns` ([(burg's row, world x, z)]) as _lay_group gives them, in the same order, by `jobs` processes.
     Towns whose `reach` (metres round `spots`) meet may take each other's
     ground, so one process lays them, in order; the rest cannot tell, so the
     result is the same whatever the number of processes. `ground` itself is
@@ -1168,7 +905,7 @@ def lay_out(towns, spots, reach, jobs, ground, foot, land, height, **rest):
     groups = sorted(near_groups(spots, reach), key=len, reverse=True)
     out = [None] * len(towns)
     with tempfile.TemporaryDirectory() as folder:
-        for name, a in (("foot", foot), ("land", land), ("height", height)):
+        for name, a in (("land", land), ("height", height)):
             np.save(os.path.join(folder, name + ".npy"), a)
         with open(os.path.join(folder, "rest.pickle"), "wb") as f:
             pickle.dump(dict(rest, ground=ground), f)
@@ -1186,14 +923,14 @@ def lay_out(towns, spots, reach, jobs, ground, foot, land, height, **rest):
     return out
 
 
-def settle(rules, MAP, has_cell, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers, jobs=1):
+def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers, jobs=1):
     """The settlements of the map, laid on the taken ground (taken_ground.py)
-    its roads and `rivers` (rivers.json's) begin: each landmark finds its spot
-    and its terrace is levelled in `height`, then the houses, piers and walls.
-    Returns ([(burg's row, its landmark's vertex x, y)], the rows of
-    houses.csv, the built ground's radius per burg in vertices, the built
-    ground's mask, the mask of the ground under roofs, [(window, weight)] of
-    the plains port_plain cut)."""
+    its roads and `rivers` (rivers.json's) begin: the ground under each is eased
+    in `height`, then its streets, houses and wall are laid and its piers.
+    `lives_on` (pack x, y) -> {chief good: manors round there}. Returns ([(burg's
+    row, its middle's vertex x, y)], the rows of houses.csv, the rows of
+    streets.csv, the vertices from each middle to its last building (0: none),
+    the trodden ground's mask, the taken ground)."""
     def stamp_foot(foot, cx, cy, r):
         reach = r * (1.0 + rules["footprint_edge_noise"]) + 2
         x0, x1 = max(int(cx - reach), 0), min(int(cx + reach) + 1, vw)
@@ -1230,107 +967,67 @@ def settle(rules, MAP, has_cell, land, height, wet, k, vw, vh, pw, ph, origin, f
     # cell index is sea too
     open_water = ~(land.astype(bool) | has_cell[pyi_g][:, pxi_g])
     del pxi_g, pyi_g
-    # every settlement is laid out round its LANDMARK's own spot,
-    # which moves off water or a slope,
-    # so its built ground is stamped round that spot and not the burg's point
-    burgs, plains = [], []
+    # each settlement stands on a shelf of eased ground, and there on its streets
+    burgs, moved = [], []
+    places = bake_streets.load_places(os.path.join(ROOT, "data", "screens", "map3d", "map3d_places.csv"))
     with open(os.path.join(ROOT, "data", "maps", MAP, "political", "burgs.csv")) as f:
-        for b in csv.DictReader(f):
-            b = dict(b)
+        table = [dict(b) for b in csv.DictReader(f)]
+        peoples = sorted({b["culture_code"] for b in table})
+        for b in table:
+            b["people"] = peoples.index(b["culture_code"])
             b["population"] = float(b["population"] or 0)
-            near = ground.at(origin[0] + float(b["x"]) * M_PER_PX, origin[1] + float(b["y"]) * M_PER_PX)
-            site = bake_houses.landmark_of(b, rules, types, land_gate, height, k, vw, vh, ground=near)
-            lx, lz = site[2] if site[2] is not None else (0.0, 0.0)
-            cx, cy = float(b["x"]) * k + lx / VERTEX_M, float(b["y"]) * k + lz / VERTEX_M
-            if site[0] is not None and site[2] is not None:
-                # the landmark stands on a levelled terrace, not on a tower
-                # of its own footing
-                bake_houses.level_pad(height, cx, cy, bake_houses.half_extents(types[site[0]]), site[1],
-                                      rules, land=land, wet=wet)
-                # a cliff port is lowered onto a plain landing so it takes the
-                # timber pier
-                # (a cliff-top town too, though a low shore is in reach, while port_plain_lofty is 1)
-                plain = bake_houses.port_plain(b, height, cx, cy, rules, types, rules["sea_y_m"],
-                                               open_water, land=land, wet=wet)
-                if plain["cut"] is None:
-                    print("bake_world: port %s left on its cliff — its landing needs %.0f m cut, more than "
-                          "port_plain_max_cut_m (%g m); it still takes a pier by pier_search_fallback_m" % (b["burg_code"], plain["need"],
-                                                          rules["port_plain_max_cut_m"]))
-                elif plain["window"] is not None:
-                    print("bake_world: port %s lowered onto a plain landing (cut %.1f m, blend %.0f m)"
-                          % (b["burg_code"], plain["cut"], plain["blend"]))
-                    plains.append((plain["window"], plain["w"]))
-            burgs.append((b, cx, cy, site, near))
-    foot = np.zeros((vh, vw), dtype=np.float32)
-    for b, cx, cy, _site, _near in burgs:
-        stamp_foot(foot, cx, cy, bake_houses.cluster_radius_m(b, rules, types)
-                   / rules["house_built_share"] / VERTEX_M)
-
-    # the houses that stand on that built ground. The
-    # footprint mask is finished, so "inside the built ground" and "never in
-    # the sea" are the same test the footprint already passed.
-    house_rows = []
-    built = []          # (cx, cy, r) per settlement that actually built something
-    built_r = np.zeros(len(burgs), dtype=np.float32)   # the same r, by burg (0: none)
-    r_house_mask = np.zeros((vh, vw), dtype=np.float32)
-    # A river is water too, and `land` is the COASTLINE's mask alone. It is
-    # deliberately NOT folded into `land_gate`: _dry() applies house_shore_min_m
-    # (25 m) around everything in that mask, and a town does not stand 25 m
-    # back from its own river — it stands ON it, which is what the bridge is
-    # for. The houses keep house_river_clear_m from it by the taken ground.
-    laid_out = lay_out([(b, origin[0] + float(b["x"]) * M_PER_PX, origin[1] + float(b["y"]) * M_PER_PX, site)
-                        for b, _cx, _cy, site, _near in burgs],
-                       [(cx * VERTEX_M, cy * VERTEX_M) for _b, cx, cy, _site, _near in burgs],
-                       [bake_houses.town_reach_m(b, rules, types) for b, *_rest in burgs], jobs,
-                       ground, foot, land_gate, height, rules=rules, types=types, k=k, vw=vw, vh=vh)
-    for bi, ((b, cx, cy, site, near), (rows, wall, shapes)) in enumerate(zip(burgs, laid_out)):
+            at = bake_houses._height_at(height, float(b["x"]) * k, float(b["y"]) * k, vw, vh)
+            b["place"] = places[bake_streets.place_of(b, at, lives_on(float(b["x"]), float(b["y"])), rules)]
+            reach = bake_streets.reach_m(b, rules)
+            moved.append(bake_streets.ease_ground(b, rules, land_gate, height, k, 0.9 * reach, wet))
+            burgs.append((b, origin[0] + float(b["x"]) * M_PER_PX, origin[1] + float(b["y"]) * M_PER_PX, reach))
+    print("bake_world: the ground under the settlements cut or filled by %.0f m at the median, %.0f m at the 90th percentile, %.0f m at most"
+          % tuple(np.percentile(moved, [50, 90, 100])))
+    half_wall = 2.0 * float(rules["wall_clear_m"]) + 40.0
+    # A river is water too, and `land_gate` is the coast's mask alone: a house keeps
+    # house_shore_min_m from the sea, and only house_river_clear_m (by the taken
+    # ground) from the river its town stands on.
+    laid_out = lay_out([b[:3] for b in burgs], [(x, z) for _b, x, z, _r in burgs],
+                       [max(1.35 * r, r + rules["street_suburb_m"]) + half_wall for *_b, r in burgs], jobs,
+                       ground, land_gate, height, rules=rules, types=types, k=k, vw=vw, vh=vh)
+    house_rows, streets, middles = [], [], []
+    foot = np.zeros((vh, vw), dtype=np.float32)        # the trodden ground round the buildings
+    built_r = np.zeros(len(burgs), dtype=np.float32)   # vertices from a settlement's middle to its last building (0: none)
+    for bi, ((b, x, z, _reach), (rows, wall, ways, shapes)) in enumerate(zip(burgs, laid_out)):
+        near = ground.at(x, z)
         near.add_shapes(taken_ground.BUILDING, shapes)
-        lx, lz = (cx - float(b["x"]) * k) * VERTEX_M, (cy - float(b["y"]) * k) * VERTEX_M
-        r_house = bake_houses.cluster_radius_m(b, rules, types) / VERTEX_M
-        # the block noise stops where the real roofs begin: roofs
-        # painted on the ground beside real roofs read as a mistake --
-        # but only where there ARE roofs; a settlement place() gave
-        # nothing to (no dry land within its search) keeps its painted
-        # blocks, which is what the fade is for
+        bx, by = float(b["x"]) * k, float(b["y"]) * k
+        cx, cy = bx, by
         if rows:
-            x0, x1 = max(int(cx - r_house) - 1, 0), min(int(cx + r_house) + 2, vw)
-            y0, y1 = max(int(cy - r_house) - 1, 0), min(int(cy + r_house) + 2, vh)
-            if x0 < x1 and y0 < y1:
-                yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
-                d = np.hypot(xx - cx, yy - cy) / max(r_house, 1e-6)
-                r_house_mask[y0:y1, x0:x1] = np.maximum(
-                    r_house_mask[y0:y1, x0:x1], np.clip(1.5 - 1.5 * d, 0, 1))
-        # the built ground this settlement ACTUALLY earned: the cluster
-        # that got placed, grown back out by house_built_share into the
-        # buffer ring between a settlement and the terrain round it. The nominal radius is what the
-        # group would fill on open, level ground; a site that is half
-        # water or too steep to build on fills less of it, and stamping
-        # the nominal disc there would leave a bare brown pancake with nothing
-        # standing on it — worst on a settlement whose ground
-        # refuses every house, a disc and not one roof.
-        spread = max((math.hypot(r["x_m"] - lx, r["z_m"] - lz) for r in rows), default=0.0)
-        if spread > 0.0:
-            built.append((cx, cy, min(spread / VERTEX_M / rules["house_built_share"],
-                                      r_house / rules["house_built_share"])))
-            built_r[bi] = built[-1][2]
-        # a walled town's wall and a port's pier, as more
-        # rows of its own, laid round the houses that just got placed
-        if rows:
+            xs, zs = [r["x_m"] for r in rows], [r["z_m"] for r in rows]
+            cx, cy = bx + 0.5 * (min(xs) + max(xs)) / VERTEX_M, by + 0.5 * (min(zs) + max(zs)) / VERTEX_M
+            built_r[bi] = max(math.hypot(bx + r["x_m"] / VERTEX_M - cx, by + r["z_m"] / VERTEX_M - cy) for r in rows) + 1.0
+            for r in rows:
+                stamp_foot(foot, bx + r["x_m"] / VERTEX_M, by + r["z_m"] / VERTEX_M,
+                           (math.hypot(*taken_ground.drawn_half(r, types)) + rules["street_yard_m"]) / VERTEX_M)
+            if wall:   # inside the wall it is yards, lanes and trodden earth
+                ring = sorted(((q["x_m"], q["z_m"]) for q in wall), key=lambda p: math.atan2(
+                    by + p[1] / VERTEX_M - cy, bx + p[0] / VERTEX_M - cx))
+                ox, oy, n = int(bx) - 60, int(by) - 60, 120
+                yard = Image.new("L", (4 * n, 4 * n), 0)
+                ImageDraw.Draw(yard).polygon([(4 * (bx + px / VERTEX_M - ox), 4 * (by + pz / VERTEX_M - oy)) for px, pz in ring], fill=255)
+                yard = np.asarray(yard.resize((n, n), Image.BOX), np.float32) / 255.0 * rules["street_yard_ground"]
+                y0, y1, x0, x1 = max(oy, 0), min(oy + n, vh), max(ox, 0), min(ox + n, vw)
+                foot[y0:y1, x0:x1] = np.maximum(foot[y0:y1, x0:x1], yard[y0 - oy:y1 - oy, x0 - ox:x1 - ox])
+            for r in rows:
+                if types[r["type"]]["role"] == "landmark":   # on a level terrace, not on a tower of its own footing
+                    bake_houses.level_pad(height, bx + r["x_m"] / VERTEX_M, by + r["z_m"] / VERTEX_M,
+                                          bake_houses.half_extents(types[r["type"]]), r["yaw_deg"], rules, land=land, wet=wet)
+            # a port's pier and ships, laid round the houses that just got placed
             laid = bake_houses.harbour(b, rows, rules, land_gate, height, k, vw, vh, rules["sea_y_m"],
                                        water=open_water, types=types, sea_cells=~has_cell, taken=near)
             rows = bake_houses.clear_under(rows + wall, laid, types, rules)
+        middles.append((b, cx, cy))
         for r in rows:
-            r["x_m"] = origin[0] + float(b["x"]) * M_PER_PX + r["x_m"]
-            r["z_m"] = origin[1] + float(b["y"]) * M_PER_PX + r["z_m"]
+            r["x_m"], r["z_m"] = x + r["x_m"], z + r["z_m"]
         house_rows.extend(rows)
-
-    # second pass: the disc each settlement earned replaces the one it was
-    # offered. It can only ever shrink (the placement was gated on the first
-    # pass's own mask), so no house can fall outside its own built ground.
-    foot = np.zeros((vh, vw), dtype=np.float32)
-    for cx, cy, r in built:
-        stamp_foot(foot, cx, cy, r)
-    return [b[:3] for b in burgs], house_rows, built_r, foot, r_house_mask, plains
+        streets.extend(ways)
+    return middles, house_rows, streets, built_r, foot, ground
 
 
 def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn, t_rock,
@@ -1372,11 +1069,17 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
     grain_n = value_noise(prng, vw, vh, rules["field_grain_m"] / VERTEX_M)
     snow = np.clip((hn - rules["snow_line_lo"]) / max(rules["snow_line_hi"] - rules["snow_line_lo"], 1e-6), 0, 1)
 
+    def lives_on(x, y):
+        """{chief good: manors} round a point of the pack."""
+        r = max(int(rules["street_lives_on_m"] / M_PER_PX), 1)
+        part = (slice(max(int(y) - r, 0), int(y) + r + 1), slice(max(int(x) - r, 0), int(x) + r + 1))
+        cells = np.unique(cell_id[part][has_cell[part]])
+        kinds, n = np.unique(cell_focus[cells[cell_focus[cells] != other]], return_counts=True)
+        return {focus_keys[i]: int(c) for i, c in zip(kinds, n)}
+
     # the settlements first: fields never cover the houses
-    burgs, house_rows, built_r, foot, r_house_mask, plains = settle(
-        rules, MAP, has_cell, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers, jobs)
-    for window, w in plains:
-        green_cut(tw, t_rock, window, w)
+    burgs, house_rows, streets, built_r, foot, ground = settle(
+        rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers, jobs)
     del fray_n
 
     tint = np.ones((vh, vw, 3), dtype=np.float32)
@@ -1619,15 +1322,45 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
     tw *= (1.0 - rules["footprint_ground_cut"] * foot)[..., None]
     tw[..., DIRT] += rules["footprint_dirt"] * foot
     built = srgb_to_lin(hex_rgb(rules["footprint_tint"])).astype(np.float32)
-    block_amt = rules["footprint_block_depth"] * (1.0 - r_house_mask)
+    block_amt = rules["footprint_block_depth"] * (1.0 - np.minimum(2.0 * foot, 1.0))   # none where real roofs stand
     blocks = (1.0 - block_amt * block_n)[..., None] * built
     tint = tint * (1.0 - foot[..., None]) + blocks * foot[..., None]
     print("bake_world: patchwork %.1f%% of the land sown, %.2f%% built" % (
         100.0 * float(farm[land].mean()), 100.0 * float(foot[land].mean())))
-    return tint, field_map(ftint, fangle), house_rows, settled_map(settled), edge_map(edge_in), \
+    emap = edge_map(edge_in)
+    # a farm on every manor that has no settlement, by its road or its fields
+    burg_cells = bake_farmsteads.cells_at(np.where(has_cell, cell_id, -1), k, *np.array([(float(b["x"]) * k, float(b["y"]) * k) for b, *_at in burgs]).T)
+    empty = bake_farmsteads.empty_manors(np.flatnonzero(cell_focus != other).tolist(), burg_cells.tolist())
+    farms = bake_farmsteads.lay(empty, rules, house_types(), land & has_cell[np.minimum((np.arange(vh) / k).astype(int), ph - 1)][:, np.minimum((np.arange(vw) / k).astype(int), pw - 1)],
+                                height, np.where(has_cell, cell_id, -1), k, ground.at(*origin), (emap.astype(np.float32) - EDGE_MAP_ZERO) / EDGE_MAP_PER_M)
+    tread_yards(farms, tw, tint, built, rules)
+    print("bake_world: %d farmsteads on %d manors without a settlement" % (len({r["burg_code"] for r in farms}), len(empty)))
+    house_rows.extend(dict(r, x_m=r["x_m"] + origin[0], z_m=r["z_m"] + origin[1]) for r in farms)
+    return tint, field_map(ftint, fangle), house_rows, streets, settled_map(settled), emap, \
         field_marks(edge_in, edge_id, edge_ang), \
         hedge_map(hrank, rules["hedge_line_smooth_m"] / VERTEX_M, rules["hedge_infield_close_m"] / VERTEX_M,
                   rules["hedge_infield_min_km2"] * 1e6 / VERTEX_M ** 2)
+
+
+def tread_yards(farms, tw, tint, built, rules):
+    """The trodden yard of each farmstead of `farms` (bake_farmsteads.lay), painted into the
+    ground's weights `tw` and `tint` in place: earth round the middle of its buildings, whole
+    to farmstead_worn_m and gone over the next vertex."""
+    middles = {}
+    for r in farms:
+        middles.setdefault(r["burg_code"], []).append((r["x_m"] / VERTEX_M, r["z_m"] / VERTEX_M))
+    worn = rules["farmstead_worn_m"] / VERTEX_M
+    n = int(math.ceil(worn)) + 1
+    for spots in middles.values():
+        cx, cy = np.mean(spots, axis=0)
+        y0, x0 = max(int(cy) - n, 0), max(int(cx) - n, 0)
+        part = np.s_[y0:int(cy) + n + 2, x0:int(cx) + n + 2]
+        yy, xx = np.mgrid[part]
+        yy, xx = yy[:tw.shape[0] - y0, :tw.shape[1] - x0], xx[:tw.shape[0] - y0, :tw.shape[1] - x0]
+        w = np.clip(worn + 0.5 - np.hypot(xx - cx, yy - cy), 0.0, 1.0).astype(np.float32)[..., None]
+        tw[part] *= 1.0 - rules["footprint_ground_cut"] * w
+        tw[part][..., DIRT] += rules["footprint_dirt"] * w[..., 0]
+        tint[part] += (built - tint[part]) * w
 
 
 EDGE_MAP_ZERO = 128    # bake/field_edges.png: the byte of a field's edge...
@@ -1772,7 +1505,7 @@ def main(argv=None):
     # which lies under an opaque water plane.
     units = np.where(has_cell, heights[cell_id], relief * 100.0 / 255.0) - SEA_LEVEL
     metres = np.where(units >= 0, units * LAND_M_PER_UNIT, units * SEA_M_PER_UNIT)
-    metres = box(box(metres, BASE_BLUR_PX), BASE_BLUR_PX)
+    metres = landform.ease_low_ground(box(box(metres, BASE_BLUR_PX), BASE_BLUR_PX), rules)
 
     k = M_PER_PX / VERTEX_M
     vw, vh = round(pw * k), round(ph * k)
@@ -1854,15 +1587,19 @@ def main(argv=None):
                         rules["river_head_m"] / VERTEX_M, rules["river_head_share"])
     coast_steps = int(rules["relief_ridge_coast_m"] / VERTEX_M)
     from_coast = distance_steps(~land, coast_steps) / coast_steps
+    srng = np.random.default_rng(int(rules["relief_swell_seed"]))   # its own stream
     lift = np.clip((height - rules["relief_ridge_from_m"])
                    / (rules["relief_ridge_full_m"] - rules["relief_ridge_from_m"]), 0, 1)
     # the fringe (0 < ramp < 1) keeps its ramp through the water plane
     height = np.where(ramp >= 1.0, np.maximum(height + rules["relief_ridge_m"] * lift * from_coast * ridge * 2.0,
                                              SEA_Y + rules["shore_m"]), height)
-    del ridge, lift
+    # the low ground rolls: slow swells, gone at the shore and by the rivers
+    swell = sum(rules["relief_swell_m"] / n * (2.0 * value_noise(srng, vw, vh, rules["relief_swell_wave_m"] / n / VERTEX_M) - 1.0)
+                for n in (1, 2, 4))
+    height = np.where(ramp >= 1.0, np.maximum(height + swell * from_coast * np.clip((height - SEA_Y) / 60.0, 0, 1),
+                                             np.minimum(height, SEA_Y + rules["shore_m"])), height)
+    del ridge, lift, swell
     height = terrace(height, ramp, land, from_coast, rules, vw, vh, [c for _, c in courses])
-    # the landform carved by running water, before the rivers cut their own beds into it
-    height = erode(height, land, rules)
 
     # --- rivers -------------------------------------------------------------------
     # Carved after the ridges and the shore (so a bed is measured from the
@@ -1873,6 +1610,11 @@ def main(argv=None):
     # already cut and its bed falls into the confluence (carved first, it would
     # measure the uncut ground and end up to 110 m over its river).
     wet = np.zeros((vh, vw), dtype=np.float32)
+    # their own stream: nothing sown after them moves
+    lrng = np.random.default_rng(int(rules["erosion_seed"]))
+    wobble = 1.0 + rules["valley_wobble"] * (2.0 * value_noise(lrng, vw, vh, rules["valley_wobble_wave_m"] / VERTEX_M) - 1.0)
+    bumps = sum(rules["erosion_rough_m"] / n * (2.0 * value_noise(lrng, vw, vh, rules["erosion_rough_wave_m"] / n / VERTEX_M) - 1.0)
+                for n in (1, 2, 4))
     rivers_out = []
     gamma = taper_gamma()   # screens/map3d/balance.csv map_river_taper_gamma
     floor = SEA_Y - rules["shore_m"] - rules["river_depth_m"]
@@ -1911,7 +1653,7 @@ def main(argv=None):
                                           len(rivers_out)) - 1.0) * e_hold)
         # open sea (cov 0) is never dug: the water line still reaches it
         cut = c > 0.0
-        carve(height, wet, pts[cut], bed[cut], widths[cut] / VERTEX_M, rules)
+        landform.valley(height, wet, pts[cut], bed[cut], widths[cut] / VERTEX_M, rules, wobble)
         # the water never stands under the sea it runs to (river_over_sea_m
         # over it, as over the fringe and at the mouth), so the line keeps falling
         water = np.maximum(bed + rules["river_depth_m"] * rules["river_fill"],
@@ -1924,6 +1666,9 @@ def main(argv=None):
              round(float(water[i]), 2), round(float(widths[i]), 1), round(float(mouth[i]), 3)]
             for i in keep]})
     wet *= land
+    # the hills carved by running water, down to the rivers in their valleys
+    height = landform.erode(height, land, wet, rules, bumps)
+    del wobble, bumps
 
     # --- texture weights ------------------------------------------------------------
     wts = np.zeros((ph, pw, 16), dtype=np.float32)
@@ -2076,7 +1821,7 @@ def main(argv=None):
     tw[..., DIRT] += 2.0 * beach * (1.0 - grain)
     tw[..., SAND] += 2.0 * beach * grain
     del grain
-    tint, fmap, house_rows, smap, emap, marks, hmap = sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn,
+    tint, fmap, house_rows, streets, smap, emap, marks, hmap = sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn,
                                t_rock, beach, wet, k, vw, vh, pw, ph, origin, rivers_out, args.jobs)
     # read by Map3DView for the patched terrain shader (Map3DGroundTint):
     # FIELD_MAP_STEP vertices to a texel, from the pack's own corner
@@ -2213,6 +1958,10 @@ def main(argv=None):
         w.writeheader()
         for r in sorted(house_rows, key=lambda r: (r["burg_code"], r["rank"])):
             w.writerow(r)
+    with open(os.path.join(OUT, "streets.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, ["burg_code", "rank", "half_m", "points"])
+        w.writeheader()
+        w.writerows(sorted(streets, key=lambda r: (r["burg_code"], r["rank"])))
     print("bake_world: %d houses over %d settlements" % (
         len(house_rows), len({r["burg_code"] for r in house_rows})))
     summary = {k: v for k, v in world.items() if k != "far_multipliers_lin"}
