@@ -1,6 +1,6 @@
 # Chapter 0 — The Bond of the Louthton
 
-Status: Built — the 22 beats below and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design doc: `docs/design/CHAPTER_0.md`.
+Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), and the opening of Act II (C0-20, C0-21 and C0-22 in 13 entries) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
 
 **This file is loaded at runtime.** `StorySource` reads each `### C0-NN` heading — the title after the `·` and the prose after the `**Scene:**` label on the Trigger line — and the game shows both verbatim. Keep the headings and the labels intact. The `**Choices:**` line is design description only; the implemented choices are the CSV's.
 
@@ -12,9 +12,9 @@ Chapter 0 is the tutorial. It is **entirely free of the model**: every scene is 
 
 ## How the chapter runs
 
-The chapter is a **chain**, not a pool. `GameState.new_campaign` schedules `c0_01` for tick 1; every choice either schedules the next entry a month or two out (`schedule:<id>:<ticks>`; 0 opens it behind the answer, in the same council) or hands the decision to a branch table (`branch:<branch_id>:<ticks>`, `data/story/chapter_branches.csv`, first matching rule wins). Chained events fire before the monthly random roll, so a chapter beat always takes its month — and the months the chain leaves empty belong to the ordinary pool.
+The chapter is a **chain**, not a pool. `GameState.new_campaign` schedules `c0_01` for tick 1; every choice either schedules the next entry a month or two out (`schedule:<id>:<ticks>`; 0 opens it behind the answer, in the same council) or hands the decision to a branch table (`branch:<branch_id>:<ticks>`, `data/story/chapter_branches.csv`, first matching rule wins; a rule of 0 ticks opens its beat in the same council too). Chained events fire before the monthly random roll, so a chapter beat always takes its month — and the months the chain leaves empty belong to the ordinary pool.
 
-A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1** and the chapter is settled at the **autumn harvest**, tick 9, with the last reckoning in the first month of winter.
+A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1** and Act I is settled at the **autumn harvest**, tick 9, with the last reckoning in the first month of winter. Act II opens with the new year.
 
 | Tick | Date | Beat |
 |---|---|---|
@@ -30,6 +30,9 @@ A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1**
 | 10 | Winter 1 | C0-12 The Last Reckoning or C0-12P (Harvest Day, if the carts were held) |
 | 11 | Winter 31 | the ending (C0-12 or C0-12P, if the carts were held) |
 | 12 | Winter 61 | the ending, on the long road |
+| 13 | Spring 1, Year 2 | C0-20 The New Year's Council, in the text the ending earned — and behind it, where the hunt was paid for, C0-20K or C0-20KC Who Paid for the Knife |
+| 14 | Spring 31 | C0-21 The Muster in the West (or C0-21S) |
+| 15 | Spring 61 | C0-22 The Princess Comes Home |
 
 Obstruction costs a month: hold the king's tax carts and every beat after it lands a month later, and the year is read out in the first week of winter instead of on the threshing floor. The two shortcuts through C0-03 that never open the ledger (burning it, leaving it in Quill's box) wait two months instead of one, so the chapter keeps its calendar whichever way it is played.
 
@@ -219,6 +222,75 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 
 **Choices:** ① The reign goes on.
 
+## Act II · The Rising Wind
+
+The endings close the act and not the chain. The next council sits in month 13, the first of the new year.
+
+### C0-20J · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on A Just Beginning. **Scene:** The new year opens with a council, and the table is emptier than it was. Aldwin Reeve's chair is empty. Your brother holds no office now; he has sent his good wishes in a clerk's hand, and has not come. The lords who have come sit straighter than they did last spring, because they have all seen what this king will do to his own blood. Malvern gets halfway through the greeting on one breath and has to wait for another. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. Her house has read about the winter, she says, and it finds the crown a better risk than it was. Then she looks along the table, politely, as one looks for a chair.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Write to my brother's son (the Duke +6, legitimacy −1).
+
+### C0-20JN · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on A Just Beginning, and Ysolde was sent north. **Scene:** The new year opens with a council, and the table is emptier than it was. Aldwin Reeve's chair is empty. Your brother holds no office now; he has sent his good wishes in a clerk's hand, and has not come. Lady Ysolde's place is empty, down at the end where she used to listen and say nothing. She writes from the north, short letters, and they come to you already opened. The lords who have come sit straighter than they did last spring, because they have all seen what this king will do to his own blood. Malvern gets halfway through the greeting on one breath and has to wait for another. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. Her house has read about the winter, she says, and it finds the crown a better risk than it was. Then she looks along the table, politely, as one looks for a chair.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Write to my brother's son (the Duke +6, legitimacy −1).
+
+### C0-20C · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on The Compromising King. **Scene:** The new year opens with a council, and it is a civil one. The accounts balance. Your brother is on his estates in good health, and three of the lords at this table have been to wish him a good year before they came to wish you one; the mud on their boots is the wrong colour. Nobody mentions it. This council learned over the winter how a thing is not mentioned, and it does it very well. Malvern has fallen asleep with the pen in his hand, and nobody mentions that either. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. A house that lends money, she says, likes to know which table it is lending to, and this winter the realm has seemed to have two.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Send my brother a New Year's gift, and a man to count his guests (300 gold).
+
+### C0-20CN · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on The Compromising King, and Ysolde was sent north. **Scene:** The new year opens with a council, and it is a civil one. The accounts balance. Your brother is on his estates in good health, and three of the lords at this table have been to wish him a good year before they came to wish you one; the mud on their boots is the wrong colour. Nobody mentions it. This council learned over the winter how a thing is not mentioned, and it does it very well. Malvern has fallen asleep with the pen in his hand, and nobody mentions that either. Lady Ysolde's place is empty, down at the end where she used to listen and say nothing. She writes from the north, short letters, and they come to you already opened. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. A house that lends money, she says, likes to know which table it is lending to, and this winter the realm has seemed to have two.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Send my brother a New Year's gift, and a man to count his guests (300 gold).
+
+### C0-20I · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on The Iron Crown. **Scene:** The new year opens with a council, and everybody is punctual. The Marshal has the valley's report, and it is one word long. Quiet, he reads, and then, being an honest man, he turns the page over to see whether there is any more. On the stair up to this room somebody has scratched a sheaf into the wall, low down. The servants scoured it off last night, and this morning it was there again. It was Malvern who found it, because he can no longer climb that stair without stopping, and that is where he stops. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. Her house has lent to quiet kingdoms before, she says, and it has always asked them for a little more.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Bring the column home from the valley (contentment up, unrest up a little, the Marshal −5).
+
+### C0-20IN · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on The Iron Crown, and Ysolde was sent north. **Scene:** The new year opens with a council, and everybody is punctual. The Marshal has the valley's report, and it is one word long. Quiet, he reads, and then, being an honest man, he turns the page over to see whether there is any more. On the stair up to this room somebody has scratched a sheaf into the wall, low down. The servants scoured it off last night, and this morning it was there again. It was Malvern who found it, because he can no longer climb that stair without stopping, and that is where he stops. Lady Ysolde's place is empty, down at the end where she used to listen and say nothing. She writes from the north, short letters, and they come to you already opened. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. Her house has lent to quiet kingdoms before, she says, and it has always asked them for a little more.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Bring the column home from the valley (contentment up, unrest up a little, the Marshal −5).
+
+### C0-20W · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on The Empty Winter. **Scene:** The new year opens with a council, and nobody has brought you anything to decide. The four figures your brother made them write down are not mentioned. Lady Corina wishes you a good year, and so does Lord Edgar, who has not agreed with her about anything since their fathers quarrelled over a meadow, and they do it in very nearly the same words. Malvern has been carried down in a chair by two footmen, against his physician's orders, and he watches the pair of them over his furs and does not blink. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. She asks what the crown means to do with the year. It is the first plain question anybody has put to you since the snow.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Find out whose colours the three riders wore (400 gold).
+
+### C0-20WN · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on The Empty Winter, and Ysolde was sent north. **Scene:** The new year opens with a council, and nobody has brought you anything to decide. The four figures your brother made them write down are not mentioned. Lady Corina wishes you a good year, and so does Lord Edgar, who has not agreed with her about anything since their fathers quarrelled over a meadow, and they do it in very nearly the same words. Malvern has been carried down in a chair by two footmen, against his physician's orders, and he watches the pair of them over his furs and does not blink. Lady Ysolde's place is empty, down at the end where she used to listen and say nothing. She writes from the north, short letters, and they come to you already opened. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. She asks what the crown means to do with the year. It is the first plain question anybody has put to you since the snow.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Find out whose colours the three riders wore (400 gold).
+
+### C0-20K · Who Paid for the Knife — `chapter · template`
+**Trigger:** the same council, behind C0-20, where the hunt was paid for (C0-04A ①) and the Chancellor still sits. **Scene:** Quill stays when the others go. You paid him once to look for a man instead of hanging a few, and it has taken him ten months. The knife was bought in the capital, he says, by a clerk, and the clerk was paid out of a counting-house. He lays one sheet on the oak and turns it round so that you can read it. The counting-house is the Chancellor's. The ledger was coming to you in a preacher's coat, and it was his hand in the ledger, and he would have given a good deal for it not to arrive. Quill has the clerk, and he has the receipt, because a man who has kept accounts all his life cannot help keeping that one. An hour ago Aldwin Reeve wished you a good year across this table. His cup is still on it.
+
+**Choices:** ① Take him from his chair tonight (he leaves the court for a cell and his seat is vacant; legitimacy +2, the Duke −8). ② Lock it away; he keeps his chair (the king holds the proof; the Spymaster −4).
+
+### C0-20KC · Who Paid for the Knife — `chapter · template`
+**Trigger:** the same council, behind C0-20, where the hunt was paid for (C0-04A ①) and the Chancellor has left the court. **Scene:** Quill stays when the others go, and asks you to come down some stairs with him. You paid him once to look for a man instead of hanging a few, and it has taken him ten months. The knife was bought in the capital, he says, by a clerk, and the clerk was paid out of Aldwin Reeve's counting-house, and a week ago Quill's people took Aldwin Reeve off a ferry on the river road. He is in the last cell. He has asked for a better candle. He does not trouble to deny it: the ledger was coming to you in a preacher's coat, it was his hand in the ledger, and any man would have done as much for his own handwriting. Quill asks him who else knew. It is the first question he takes any care over. Nobody knew beforehand, he says, and then he asks for some water.
+
+**Choices:** ① The council will hear it from his own mouth (legitimacy +2, the Duke −6). ② I have heard it; shut the door (the Spymaster +4).
+
+### C0-21 · The Muster in the West — `chapter · template`
+**Trigger:** chained from C0-20 or Quill's answer, month 14; the king never saw the riders' silver. **Scene:** Quill lays five ribbons side by side on the oak. Each is a colour his people have counted over tents beyond the western march: five regiments, foot and bows and horse, and bakers with them. You do not take bakers on a raid, the Marshal says. What came over the border last summer was a hand put into a purse to feel the weight of it, and this is the man coming back. Warchief Osric has sent for all of them and he is feeding them, and Quill does not expect them before the corn is in, because an army that size waits for somebody else's harvest. He has one thing more, and he likes it less. The riders who came last summer had been paid, and not in cattle, which is how a warchief pays. They were paid in foreign silver, all of it new, with no mint's mark. He would like to know whose it was.
+
+**Choices:** ① Scouts to the west (500 gold; the king is surer of the muster than Quill is; the Spymaster +4). ② Ask Envoy Kolev what her queen knows (Petra −8, the Spymaster −4, legitimacy +1). ③ Drill the regiments (1,200 gold, army quality +5, the Marshal +5, contentment −2). ④ Write the articles of war: decrees `obey_command`, `no_havoc` and `wear_badges` (the Marshal +3). Every answer teaches the king `fact_raider_muster`.
+
+### C0-21S · The Muster in the West — `chapter · template`
+**Trigger:** as C0-21, where the king saw the saddlebag turned out (`foray_silver_seen`, W-02T). **Scene:** Quill lays five ribbons side by side on the oak. Each is a colour his people have counted over tents beyond the western march: five regiments, foot and bows and horse, and bakers with them. You do not take bakers on a raid, the Marshal says. What came over the border last summer was a hand put into a purse to feel the weight of it, and this is the man coming back. Warchief Osric has sent for all of them and he is feeding them, and Quill does not expect them before the corn is in, because an army that size waits for somebody else's harvest. He has one thing more, but the Marshal is there before him, and puts a coin down at the end of the row of ribbons. You do not need to pick it up. You have seen forty like it on this table: foreign silver, all of it new, with no mint's mark. That is what the riders were paid in, Quill says, and not in cattle, which is how a warchief pays. Somebody has spent a great deal on this and would sooner not put a name to it.
+
+**Choices:** the four of C0-21; the envoy is shown the coin.
+
+### C0-22 · The Princess Comes Home — `chapter · template`
+**Trigger:** chained from C0-21, month 15. **Scene:** She comes in by the stable door with the road still on her, in the colours of her mother's house and not in yours, and half the war council is on its feet before it has decided to be. Princess Nora is nineteen and has been four years with the army, and she looks at the map before she looks at anybody. Your brother, called up with the other lords who owe the crown men, admires her boots. The Queen says that she is welcome home, and Nora thanks her and calls her my lady. Malvern, who has had himself carried down for this, studies the table. When the rest have gone she stays, and what she asks about is not the war. She asks why Malvern never meets her eyes. He has not done it since she was thirteen, she says, the winter that Elene O-kala died of a fever at Dunsbury; she remembers who looked at her that winter and who did not. It is the first time in years that she has said her mother's name to you. You have no answer. She nods, as if that were one, and pulls her gloves on again, and asks which command you mean to give her.
+
+**Choices:** ① The west: when they come, its regiments are yours (`nora_west`; Nora +15, the Marshal +4, the Duke −8, Lord Edgar −4). ② The place beside mine; you are my heir (`nora_heir`; legitimacy +3, Nora −8, the Duke −10, the Queen −4). ③ The one you have earned: go back to it (`nora_ranks`; Nora −4, the Marshal +5, the Duke +4).
+
 ---
 
 ## Branch tables
@@ -260,6 +332,20 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 | | bond kept, no charter | C0-14L |
 | | bond kept | C0-14P The Compromising King |
 | | `always` | C0-16 |
+| `c0_br_newyear` (the endings) | `flag=c0_end_just` **and** `flag=c0_betrothal` | C0-20JN, the next month |
+| | `flag=c0_end_just` | C0-20J |
+| | `flag=c0_end_compromise` **and** `flag=c0_betrothal` | C0-20CN |
+| | `flag=c0_end_compromise` | C0-20C |
+| | `flag=c0_end_iron` **and** `flag=c0_betrothal` | C0-20IN |
+| | `flag=c0_end_iron` | C0-20I |
+| | `flag=c0_betrothal` | C0-20WN |
+| | `always` | C0-20W |
+| `c0_br_knife` (C0-20) | `flag=c0_knife_hunt` **and** `seat_filled=chancellor` | C0-20K, in the same council |
+| | `flag=c0_knife_hunt` | C0-20KC, in the same council |
+| | `flag=foray_silver_seen` | C0-21S, the next month |
+| | `always` | C0-21, the next month |
+| `c0_br_muster` (C0-20K, C0-20KC) | `flag=foray_silver_seen` | C0-21S, the next month |
+| | `always` | C0-21, the next month |
 
 The *iron bond* is the bond of a king who burned the mills: the purse and the stores at the same lines, unrest below 35, and contentment not read at all. The other two figures are read only as whether the valley is quiet.
 
@@ -271,11 +357,11 @@ Repression is checked before the ledger on purpose: burning the mills cannot be 
 
 ## Paths
 
-Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, twice over — once with the year's four figures kept and once with them lost: **422,010 distinct paths**, every one of the 22 beats and the eight variants reached, every ending reached, no path on which a scene states what that path denies (`docs/design/PROLOGUE_ACTS.md` §3.6), no beat that leads nowhere and no beat that can have every choice gated off.
+Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, four times over — with the year's four figures kept and lost, and with the foray's silver seen and not: **35,108,640 distinct paths**, every one of the 22 beats of Act I, its eight variants and the 13 entries that open Act II reached, every ending reached, no path on which a scene states what that path denies (`docs/design/PROLOGUE_ACTS.md` §3.6), no beat that leads nowhere and no beat that can have every choice gated off.
 
 ## What the chapter leaves behind
 
-Every flag the chapter sets, and who may read it. The ones the chain reads itself are marked; the rest are the record of what the player did, for Acts II and III, for the random pool (`trigger: flag=...`) and for the endings' own prose.
+Every flag the chapter sets, and who may read it (`foray_silver_seen` is the war beats': `war_events.md`). The ones the chain reads itself are marked; the rest are the record of what the player did, for Acts II and III, for the random pool (`trigger: flag=...`) and for the endings' own prose.
 
 | flag | set by | meaning |
 |---|---|---|
@@ -288,19 +374,22 @@ Every flag the chapter sets, and who may read it. The ones the chain reads itsel
 | `c0_ledger_public` / `c0_ledger_secret` / `c0_ysolde_told` | C0-05 | **the first is read by `c0_br_offer` and `c0_br_reckoning`, the last by C0-09 ①** — what was done with the truth in summer |
 | `c0_cassian_held` | C0-04S ②, cleared by C0-08S ① | **read by `c0_br_charter`, `c0_br_ending`, `c0_br_spared` and EV-10** — the preacher is in the cells |
 | `c0_attempt` | C0-04S, C0-04A | someone paid for a knife: set on both summons paths, and on no other (`docs/design/PROLOGUE_ACTS.md` §3.7) |
-| `c0_knife_hunt` | C0-04A ① | the king paid Quill to find who paid for it; C0-20 reads it for his answer |
+| `c0_knife_hunt` | C0-04A ① | **read by `c0_br_knife`** — the king paid Quill to find who paid for it, and has his answer in C0-20K or C0-20KC |
 | `c0_warden_tomas` | C0-06 ①, C0-06P ① | **read by `c0_br_tax` and `c0_br_reckoning`** — the granary keys stayed in his hand |
 | `c0_warden_crown` / `c0_warden_split` | C0-06 ②③, C0-06P ②③ | **the first is read by `c0_br_ending`** — who holds them instead |
 | `c0_seed_lent` | C0-07 ① | **read by `c0_br_harvest` and `c0_br_tax`** — the valley was fed through the gap |
 | `c0_charter` / `c0_charter_tithe` | C0-08, C0-08S | **read by `c0_br_ending` and `c0_br_spared`** — the Louthton weavers hold a crown charter |
 | `c0_martyr` | C0-08S ③ | a preacher was tried for preaching |
-| `c0_betrothal` / `c0_betrothal_refused` | C0-09 ①② | what was done with the king's cousin |
+| `c0_betrothal` / `c0_betrothal_refused` | C0-09 ①② | **the first is read by `c0_br_newyear`** — what was done with the king's cousin |
 | `c0_ysolde_betrayed` | C0-09 ①, where `c0_ysolde_told` is set | she told the king about her dowry, and he sent her north for a coffer |
 | `c0_smuggling_cut` | C0-09 ③ | the northern grain road is closed |
 | `c0_ledger_shown` | C0-10 ③, C0-12 ①, C0-12P ① | **read by `c0_br_reckoning` and `c0_br_ending`** — the book was read out |
 | `c0_ledger_sold` | C0-12 ② | it was sold back for silence |
-| `c0_end_just` / `c0_end_compromise` / `c0_end_iron` / `c0_end_winter` | the endings | which one was reached |
+| `c0_end_just` / `c0_end_compromise` / `c0_end_iron` / `c0_end_winter` | the endings | **the first three are read by `c0_br_newyear`** — which one was reached |
 | `aymer_resentful` | C0-13, C0-13K | the Warden's son saw his father broken in open council |
 | `tomas_retired` | C0-14, C0-14P, C0-14L, C0-14LH | he went quietly, with his lands and his health |
 | `brotherhood_underground` | C0-15 | the Sheaf went under the floorboards |
 | `coup_pending` | C0-16 | three riders, three colours, one lit window |
+| `knife_traced` | C0-20K, C0-20KC | the king holds the proof that the Chancellor paid for the knife |
+| `chancellor_held` | C0-20K ①, C0-20KC | Aldwin Reeve is in the crown's cells |
+| `nora_west` / `nora_heir` / `nora_ranks` | C0-22 ①②③ | what the king gave his daughter: the west when they come, the place beside his, or the command she had |

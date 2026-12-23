@@ -44,6 +44,7 @@ placeholders and checks are in `docs/design/I18N.md`.
 | Duke / Lord | 公爵 / 勋爵 | a lord who holds land: 领主 |
 | reeve | 庄头 | a workshop's: 管事 |
 | the chancery | 文书院 | its clerk: 书记官; the clerk who speaks at court: 宫廷书记 |
+| Warchief (Osric's title) | 战争首领 | |
 | envoy / herald | 使节 / 传令官 | not 使者 |
 | courier | 信使 | |
 | preacher | 布道者 | |
@@ -129,6 +130,7 @@ placeholders and checks are in `docs/design/I18N.md`.
 | supplies / supply line / supply point | 补给 / 补给线 / 补给点 | |
 | warrant (battlefield) | 军令 | a supply warrant: 凭令 |
 | raid, raiders | 劫掠, 劫掠者 | |
+| articles of war | 军中条令 | one article: 条 |
 | Havoc | 纵兵劫掠 | the plunder law: 掠夺 |
 | foraging | 就地征粮 | |
 | desertion | 逃亡 | a deserter: 逃兵 |

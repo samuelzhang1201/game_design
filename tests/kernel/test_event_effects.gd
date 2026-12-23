@@ -62,6 +62,19 @@ func test_leave_court_vacates_the_seat_and_the_chamber() -> void:
 	assert_does_not_have(LocationSystem.occupants(data, s, "royal_apartments"), "char_lady_ysolde")
 	assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s))
 
+## A person is taught a fact at a credibility, and never loses a surer hold on it.
+func test_learn_teaches_a_fact() -> void:
+	assert_false(KnowledgeBase.knows(s, "you", "fact_raider_muster"))
+	var res := EventEffects.apply("learn:you:fact_raider_muster:60", s, data)
+	assert_eq(res, [{"kind": "learn", "character_id": "you", "fact": "fact_raider_muster", "credibility": 60.0}])
+	assert_eq(KnowledgeBase.credibility_of(s, "you", "fact_raider_muster"), 60.0)
+	EventEffects.apply("learn:you:fact_raider_muster:90", s, data)
+	EventEffects.apply("learn:you:fact_raider_muster:60", s, data)
+	assert_eq(KnowledgeBase.credibility_of(s, "you", "fact_raider_muster"), 90.0)
+	EventEffects.apply("learn:steward:fact_raider_muster:50", s, data)
+	assert_true(KnowledgeBase.knows(s, "char_steward", "fact_raider_muster"), "a seat stands for who holds it")
+	assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s))
+
 func test_clear_flag_ends_a_standing_fact() -> void:
 	EventEffects.apply("flag:held; flag:other; clear_flag:held; clear_flag:never_set", s, data)
 	assert_does_not_have(s.event_state["flags"], "held")

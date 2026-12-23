@@ -1753,6 +1753,123 @@ msgstr "议会不再向你禀报事情。Malvern 捎话来，说你今年冬天�
 msgid "council.template.event_c0_16p_on.any.0.text"
 msgstr "裁决要等到解冻，而议会不再向你禀报事情。Malvern 捎话来，说你今年冬天该睡在主堡里。"
 
+msgid "council.template.event_c0_20c_as_it_was.any.0.text"
+msgstr "她听了，和她听任何事一样，脸上纹丝不动，把那份年账留在桌上，谁看得懂谁就去看。门在她身后关上，关得很轻。"
+
+msgid "council.template.event_c0_20c_chair.any.0.text"
+msgstr "一名侍童搬来一把椅子，用眼睛问该放在哪里，你指给他看。王后在总管身边坐下，总管是她的表亲；她把那份年账翻到第一页。到了傍晚，都城里每一间会客厅都听说了这把椅子。"
+
+msgid "council.template.event_c0_20c_gift.any.0.text"
+msgstr "一对猎犬带着你的祝愿去了你兄长的庄园，Quill 的一个人跟着猎犬同去。他带回了你兄长的谢意，还有院子里马匹的数目。"
+
+msgid "council.template.event_c0_20cn_as_it_was.any.0.text"
+msgstr "她听了，和她听任何事一样，脸上纹丝不动，把那份年账留在桌上，谁看得懂谁就去看。门在她身后关上，关得很轻。"
+
+msgid "council.template.event_c0_20cn_chair.any.0.text"
+msgstr "一名侍童搬来一把椅子，用眼睛问该放在哪里，你指给他看。王后在总管身边坐下，总管是她的表亲；她把那份年账翻到第一页。到了傍晚，都城里每一间会客厅都听说了这把椅子。"
+
+msgid "council.template.event_c0_20cn_gift.any.0.text"
+msgstr "一对猎犬带着你的祝愿去了你兄长的庄园，Quill 的一个人跟着猎犬同去。他带回了你兄长的谢意，还有院子里马匹的数目。"
+
+msgid "council.template.event_c0_20i_as_it_was.any.0.text"
+msgstr "她听了，和她听任何事一样，脸上纹丝不动，把那份年账留在桌上，谁看得懂谁就去看。门在她身后关上，关得很轻。"
+
+msgid "council.template.event_c0_20i_bring_home.any.0.text"
+msgstr "长矛沿着河边的大道整整齐齐地回来了，没有人出来看他们离开。元帅说，到第二天早上，他们身后的路已经有人扫过了。"
+
+msgid "council.template.event_c0_20i_chair.any.0.text"
+msgstr "一名侍童搬来一把椅子，用眼睛问该放在哪里，你指给他看。王后在总管身边坐下，总管是她的表亲；她把那份年账翻到第一页。到了傍晚，都城里每一间会客厅都听说了这把椅子。"
+
+msgid "council.template.event_c0_20in_as_it_was.any.0.text"
+msgstr "她听了，和她听任何事一样，脸上纹丝不动，把那份年账留在桌上，谁看得懂谁就去看。门在她身后关上，关得很轻。"
+
+msgid "council.template.event_c0_20in_bring_home.any.0.text"
+msgstr "长矛沿着河边的大道整整齐齐地回来了，没有人出来看他们离开。元帅说，到第二天早上，他们身后的路已经有人扫过了。"
+
+msgid "council.template.event_c0_20in_chair.any.0.text"
+msgstr "一名侍童搬来一把椅子，用眼睛问该放在哪里，你指给他看。王后在总管身边坐下，总管是她的表亲；她把那份年账翻到第一页。到了傍晚，都城里每一间会客厅都听说了这把椅子。"
+
+msgid "council.template.event_c0_20j_as_it_was.any.0.text"
+msgstr "她听了，和她听任何事一样，脸上纹丝不动，把那份年账留在桌上，谁看得懂谁就去看。门在她身后关上，关得很轻。"
+
+msgid "council.template.event_c0_20j_chair.any.0.text"
+msgstr "一名侍童搬来一把椅子，用眼睛问该放在哪里，你指给他看。王后在总管身边坐下，总管是她的表亲；她把那份年账翻到第一页。到了傍晚，都城里每一间会客厅都听说了这把椅子。"
+
+msgid "council.template.event_c0_20j_write_son.any.0.text"
+msgstr "信是你亲手写的，四行，没有回音。你兄长院子里的一个马夫告诉 Quill 的人，那孩子收到了信，也没有烧掉。"
+
+msgid "council.template.event_c0_20jn_as_it_was.any.0.text"
+msgstr "她听了，和她听任何事一样，脸上纹丝不动，把那份年账留在桌上，谁看得懂谁就去看。门在她身后关上，关得很轻。"
+
+msgid "council.template.event_c0_20jn_chair.any.0.text"
+msgstr "一名侍童搬来一把椅子，用眼睛问该放在哪里，你指给他看。王后在总管身边坐下，总管是她的表亲；她把那份年账翻到第一页。到了傍晚，都城里每一间会客厅都听说了这把椅子。"
+
+msgid "council.template.event_c0_20jn_write_son.any.0.text"
+msgstr "信是你亲手写的，四行，没有回音。你兄长院子里的一个马夫告诉 Quill 的人，那孩子收到了信，也没有烧掉。"
+
+msgid "council.template.event_c0_20k_keep_him.any.0.text"
+msgstr "那张纸进了你的保险箱。早上，首相照旧为你念信，而你发觉自己在听他的呼吸。"
+
+msgid "council.template.event_c0_20k_take_him.any.0.text"
+msgstr "他们在书桌前找到了他，他请求把正在写的那一行写完，也果真写完了。早上没有人问他在哪里，你由此知道，对他起过疑心的有多少人。"
+
+msgid "council.template.event_c0_20kc_before_council.any.0.text"
+msgstr "他站着讲给议会听，条理分明，连日期都有。讲完之后是一阵沉默，沉默之中，有几个人忽然发现自己手边有文书要看。"
+
+msgid "council.template.event_c0_20kc_shut_the_door.any.0.text"
+msgstr "你走上楼梯，Quill 跟在后面。他说，一件事有两个人知道，这个数目正好。他没有说他指的是哪两个人。"
+
+msgid "council.template.event_c0_20w_as_it_was.any.0.text"
+msgstr "她听了，和她听任何事一样，脸上纹丝不动，把那份年账留在桌上，谁看得懂谁就去看。门在她身后关上，关得很轻。"
+
+msgid "council.template.event_c0_20w_chair.any.0.text"
+msgstr "一名侍童搬来一把椅子，用眼睛问该放在哪里，你指给他看。王后在总管身边坐下，总管是她的表亲；她把那份年账翻到第一页。到了傍晚，都城里每一间会客厅都听说了这把椅子。"
+
+msgid "council.template.event_c0_20w_riders.any.0.text"
+msgstr "花了四百金和两个马童的嘴。Quill 说，一块鞍布是 Ashvale 家族的，一块是 Harrow 家族的，这两家凑到一起，他原本是不会信的。第三块，他的人赶到马厩之前就已经烧掉了。"
+
+msgid "council.template.event_c0_20wn_as_it_was.any.0.text"
+msgstr "她听了，和她听任何事一样，脸上纹丝不动，把那份年账留在桌上，谁看得懂谁就去看。门在她身后关上，关得很轻。"
+
+msgid "council.template.event_c0_20wn_chair.any.0.text"
+msgstr "一名侍童搬来一把椅子，用眼睛问该放在哪里，你指给他看。王后在总管身边坐下，总管是她的表亲；她把那份年账翻到第一页。到了傍晚，都城里每一间会客厅都听说了这把椅子。"
+
+msgid "council.template.event_c0_20wn_riders.any.0.text"
+msgstr "花了四百金和两个马童的嘴。Quill 说，一块鞍布是 Ashvale 家族的，一块是 Harrow 家族的，这两家凑到一起，他原本是不会信的。第三块，他的人赶到马厩之前就已经烧掉了。"
+
+msgid "council.template.event_c0_21_articles.any.0.text"
+msgstr "条令一共三条。人人听命行事；未经准许，谁也不得呼喊纵兵劫掠；人人佩戴徽记。书记官们抄到换过一轮蜡烛，天刚亮，信使的马已经备好了鞍。"
+
+msgid "council.template.event_c0_21_ask_envoy.any.0.text"
+msgstr "使节 Kolev 掂量着这个问题，仿佛它是一枚钱币。她说，银子花出去之后，看上去都是一个样；听说邻邦有难，她的女王会很难过。她没有问有多少个军团。"
+
+msgid "council.template.event_c0_21_drill.any.0.text"
+msgstr "不到一周，元帅就把他们拉到雨里操练去了。九座庄园写信来说现在是春耕时节，他叫人一一作答，九封回信，都是同样的三个词。"
+
+msgid "council.template.event_c0_21_scouts.any.0.text"
+msgstr "六个人赶着一辆补锅匠的车往西去。他们从不同的路回来，数出来的结果与 Quill 的相差不过一顶帐篷。全都在那里，而且有人在供它吃饭。"
+
+msgid "council.template.event_c0_21s_articles.any.0.text"
+msgstr "条令一共三条。人人听命行事；未经准许，谁也不得呼喊纵兵劫掠；人人佩戴徽记。书记官们抄到换过一轮蜡烛，天刚亮，信使的马已经备好了鞍。"
+
+msgid "council.template.event_c0_21s_ask_envoy.any.0.text"
+msgstr "你把那枚银币放到她手里。使节 Kolev 两面都欣赏了一番，又还给你。她说，银子花出去之后，看上去都是一个样；听说邻邦有难，她的女王会很难过。她没有问有多少个军团。"
+
+msgid "council.template.event_c0_21s_drill.any.0.text"
+msgstr "不到一周，元帅就把他们拉到雨里操练去了。九座庄园写信来说现在是春耕时节，他叫人一一作答，九封回信，都是同样的三个词。"
+
+msgid "council.template.event_c0_21s_scouts.any.0.text"
+msgstr "六个人赶着一辆补锅匠的车往西去。他们从不同的路回来，数出来的结果与 Quill 的相差不过一顶帐篷。全都在那里，而且有人在供它吃饭。"
+
+msgid "council.template.event_c0_22_heir.any.0.text"
+msgstr "整整一个漫长的下午，她坐在你安排的位置上，宫廷的人一个个过来看她，看得最久的是你的兄长。那天晚上，她在漆黑的校场上，对着一根木桩挥剑。"
+
+msgid "council.template.event_c0_22_ranks.any.0.text"
+msgstr "她行的是军官的礼，不是女儿的礼。元帅事后对你说，这个回答是对的。你并没有问他。"
+
+msgid "council.template.event_c0_22_west.any.0.text"
+msgstr "等他们来的时候，她跟着你念了一遍，好把这句话记准。那片边疆是 Edgar 勋爵的，还没到晚饭时候，他就已经听说了。第二天早上，天还没亮，她已经在校场上了。"
+
 msgid "council.template.event_ev_01_accept.any.0.text"
 msgstr "你道谢收下。大厅里某个地方，有人认定你是谦和之人。"
 
@@ -3884,6 +4001,444 @@ msgstr "四个数字，王室一个也没做到"
 
 msgid "data.chapter_choice.c0_16p.on.label"
 msgstr "统治仍在继续"
+
+msgid "data.chapter_choice.c0_20c.as_it_was.effects.0"
+msgstr "在议会上被晾在一旁站着"
+
+msgid "data.chapter_choice.c0_20c.as_it_was.effects.1"
+msgstr "旧日的议会照原样保留"
+
+msgid "data.chapter_choice.c0_20c.as_it_was.label"
+msgstr "这张桌子，照我父亲留下的样子"
+
+msgid "data.chapter_choice.c0_20c.chair.effects.0"
+msgstr "在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20c.chair.effects.1"
+msgstr "她的亲族在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20c.chair.effects.2"
+msgstr "银行家的女儿坐到了领主们上首"
+
+msgid "data.chapter_choice.c0_20c.chair.effects.3"
+msgstr "如今连议会上的椅子也有了"
+
+msgid "data.chapter_choice.c0_20c.chair.label"
+msgstr "给王后搬一把椅子"
+
+msgid "data.chapter_choice.c0_20c.gift.effects.0"
+msgstr "送往公爵庄园的新年礼物"
+
+msgid "data.chapter_choice.c0_20c.gift.effects.1"
+msgstr "国王在新年送来的礼物"
+
+msgid "data.chapter_choice.c0_20c.gift.effects.2"
+msgstr "奉命去数公爵的客人"
+
+msgid "data.chapter_choice.c0_20c.gift.label"
+msgstr "给我兄长送一份新年礼物，再派个人去数数他的客人"
+
+msgid "data.chapter_choice.c0_20cn.as_it_was.effects.0"
+msgstr "在议会上被晾在一旁站着"
+
+msgid "data.chapter_choice.c0_20cn.as_it_was.effects.1"
+msgstr "旧日的议会照原样保留"
+
+msgid "data.chapter_choice.c0_20cn.as_it_was.label"
+msgstr "这张桌子，照我父亲留下的样子"
+
+msgid "data.chapter_choice.c0_20cn.chair.effects.0"
+msgstr "在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20cn.chair.effects.1"
+msgstr "她的亲族在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20cn.chair.effects.2"
+msgstr "银行家的女儿坐到了领主们上首"
+
+msgid "data.chapter_choice.c0_20cn.chair.effects.3"
+msgstr "如今连议会上的椅子也有了"
+
+msgid "data.chapter_choice.c0_20cn.chair.label"
+msgstr "给王后搬一把椅子"
+
+msgid "data.chapter_choice.c0_20cn.gift.effects.0"
+msgstr "送往公爵庄园的新年礼物"
+
+msgid "data.chapter_choice.c0_20cn.gift.effects.1"
+msgstr "国王在新年送来的礼物"
+
+msgid "data.chapter_choice.c0_20cn.gift.effects.2"
+msgstr "奉命去数公爵的客人"
+
+msgid "data.chapter_choice.c0_20cn.gift.label"
+msgstr "给我兄长送一份新年礼物，再派个人去数数他的客人"
+
+msgid "data.chapter_choice.c0_20i.as_it_was.effects.0"
+msgstr "在议会上被晾在一旁站着"
+
+msgid "data.chapter_choice.c0_20i.as_it_was.effects.1"
+msgstr "旧日的议会照原样保留"
+
+msgid "data.chapter_choice.c0_20i.as_it_was.label"
+msgstr "这张桌子，照我父亲留下的样子"
+
+msgid "data.chapter_choice.c0_20i.bring_home.effects.0"
+msgstr "长矛从河谷撤了回来"
+
+msgid "data.chapter_choice.c0_20i.bring_home.effects.1"
+msgstr "河边的大道上，再没有人需要对着他安静"
+
+msgid "data.chapter_choice.c0_20i.bring_home.effects.2"
+msgstr "他的队伍被从河谷召回"
+
+msgid "data.chapter_choice.c0_20i.bring_home.label"
+msgstr "把队伍从河谷撤回来"
+
+msgid "data.chapter_choice.c0_20i.chair.effects.0"
+msgstr "在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20i.chair.effects.1"
+msgstr "她的亲族在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20i.chair.effects.2"
+msgstr "银行家的女儿坐到了领主们上首"
+
+msgid "data.chapter_choice.c0_20i.chair.effects.3"
+msgstr "如今连议会上的椅子也有了"
+
+msgid "data.chapter_choice.c0_20i.chair.label"
+msgstr "给王后搬一把椅子"
+
+msgid "data.chapter_choice.c0_20in.as_it_was.effects.0"
+msgstr "在议会上被晾在一旁站着"
+
+msgid "data.chapter_choice.c0_20in.as_it_was.effects.1"
+msgstr "旧日的议会照原样保留"
+
+msgid "data.chapter_choice.c0_20in.as_it_was.label"
+msgstr "这张桌子，照我父亲留下的样子"
+
+msgid "data.chapter_choice.c0_20in.bring_home.effects.0"
+msgstr "长矛从河谷撤了回来"
+
+msgid "data.chapter_choice.c0_20in.bring_home.effects.1"
+msgstr "河边的大道上，再没有人需要对着他安静"
+
+msgid "data.chapter_choice.c0_20in.bring_home.effects.2"
+msgstr "他的队伍被从河谷召回"
+
+msgid "data.chapter_choice.c0_20in.bring_home.label"
+msgstr "把队伍从河谷撤回来"
+
+msgid "data.chapter_choice.c0_20in.chair.effects.0"
+msgstr "在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20in.chair.effects.1"
+msgstr "她的亲族在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20in.chair.effects.2"
+msgstr "银行家的女儿坐到了领主们上首"
+
+msgid "data.chapter_choice.c0_20in.chair.effects.3"
+msgstr "如今连议会上的椅子也有了"
+
+msgid "data.chapter_choice.c0_20in.chair.label"
+msgstr "给王后搬一把椅子"
+
+msgid "data.chapter_choice.c0_20j.as_it_was.effects.0"
+msgstr "在议会上被晾在一旁站着"
+
+msgid "data.chapter_choice.c0_20j.as_it_was.effects.1"
+msgstr "旧日的议会照原样保留"
+
+msgid "data.chapter_choice.c0_20j.as_it_was.label"
+msgstr "这张桌子，照我父亲留下的样子"
+
+msgid "data.chapter_choice.c0_20j.chair.effects.0"
+msgstr "在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20j.chair.effects.1"
+msgstr "她的亲族在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20j.chair.effects.2"
+msgstr "银行家的女儿坐到了领主们上首"
+
+msgid "data.chapter_choice.c0_20j.chair.effects.3"
+msgstr "如今连议会上的椅子也有了"
+
+msgid "data.chapter_choice.c0_20j.chair.label"
+msgstr "给王后搬一把椅子"
+
+msgid "data.chapter_choice.c0_20j.write_son.effects.0"
+msgstr "给他儿子的一封客气的信"
+
+msgid "data.chapter_choice.c0_20j.write_son.effects.1"
+msgstr "对王室惩处过的家族说了句好话"
+
+msgid "data.chapter_choice.c0_20j.write_son.label"
+msgstr "给我兄长的儿子写封信"
+
+msgid "data.chapter_choice.c0_20jn.as_it_was.effects.0"
+msgstr "在议会上被晾在一旁站着"
+
+msgid "data.chapter_choice.c0_20jn.as_it_was.effects.1"
+msgstr "旧日的议会照原样保留"
+
+msgid "data.chapter_choice.c0_20jn.as_it_was.label"
+msgstr "这张桌子，照我父亲留下的样子"
+
+msgid "data.chapter_choice.c0_20jn.chair.effects.0"
+msgstr "在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20jn.chair.effects.1"
+msgstr "她的亲族在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20jn.chair.effects.2"
+msgstr "银行家的女儿坐到了领主们上首"
+
+msgid "data.chapter_choice.c0_20jn.chair.effects.3"
+msgstr "如今连议会上的椅子也有了"
+
+msgid "data.chapter_choice.c0_20jn.chair.label"
+msgstr "给王后搬一把椅子"
+
+msgid "data.chapter_choice.c0_20jn.write_son.effects.0"
+msgstr "给他儿子的一封客气的信"
+
+msgid "data.chapter_choice.c0_20jn.write_son.effects.1"
+msgstr "对王室惩处过的家族说了句好话"
+
+msgid "data.chapter_choice.c0_20jn.write_son.label"
+msgstr "给我兄长的儿子写封信"
+
+msgid "data.chapter_choice.c0_20k.keep_him.effects.1"
+msgstr "十个月的功夫被锁进了箱子"
+
+msgid "data.chapter_choice.c0_20k.keep_him.label"
+msgstr "锁起来——他的椅子照旧"
+
+msgid "data.chapter_choice.c0_20k.take_him.effects.2"
+msgstr "王室凭自己的证据拿下了一名大臣"
+
+msgid "data.chapter_choice.c0_20k.take_him.effects.3"
+msgstr "首相从自己的椅子上被带走"
+
+msgid "data.chapter_choice.c0_20k.take_him.effects.4"
+msgstr "因那把刀从自己的椅子上被带走"
+
+msgid "data.chapter_choice.c0_20k.take_him.effects.6"
+msgstr "因那把刀从自己的椅子上被带走"
+
+msgid "data.chapter_choice.c0_20k.take_him.label"
+msgstr "今晚就把他从椅子上带走"
+
+msgid "data.chapter_choice.c0_20kc.before_council.effects.2"
+msgstr "那把刀背后的人在议会上当众开了口"
+
+msgid "data.chapter_choice.c0_20kc.before_council.effects.3"
+msgstr "Aldwin Reeve 被迫在议会面前开口"
+
+msgid "data.chapter_choice.c0_20kc.before_council.label"
+msgstr "让议会听他亲口说"
+
+msgid "data.chapter_choice.c0_20kc.shut_the_door.effects.2"
+msgstr "国王与密探总管之间守住的一件事"
+
+msgid "data.chapter_choice.c0_20kc.shut_the_door.label"
+msgstr "我听见了——把门关上"
+
+msgid "data.chapter_choice.c0_20w.as_it_was.effects.0"
+msgstr "在议会上被晾在一旁站着"
+
+msgid "data.chapter_choice.c0_20w.as_it_was.effects.1"
+msgstr "旧日的议会照原样保留"
+
+msgid "data.chapter_choice.c0_20w.as_it_was.label"
+msgstr "这张桌子，照我父亲留下的样子"
+
+msgid "data.chapter_choice.c0_20w.chair.effects.0"
+msgstr "在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20w.chair.effects.1"
+msgstr "她的亲族在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20w.chair.effects.2"
+msgstr "银行家的女儿坐到了领主们上首"
+
+msgid "data.chapter_choice.c0_20w.chair.effects.3"
+msgstr "如今连议会上的椅子也有了"
+
+msgid "data.chapter_choice.c0_20w.chair.label"
+msgstr "给王后搬一把椅子"
+
+msgid "data.chapter_choice.c0_20w.riders.effects.0"
+msgstr "在三处马厩里打听消息"
+
+msgid "data.chapter_choice.c0_20w.riders.effects.1"
+msgstr "受命去查一个名字，也收到了报酬"
+
+msgid "data.chapter_choice.c0_20w.riders.label"
+msgstr "查清楚那三名骑手带的是谁的颜色"
+
+msgid "data.chapter_choice.c0_20wn.as_it_was.effects.0"
+msgstr "在议会上被晾在一旁站着"
+
+msgid "data.chapter_choice.c0_20wn.as_it_was.effects.1"
+msgstr "旧日的议会照原样保留"
+
+msgid "data.chapter_choice.c0_20wn.as_it_was.label"
+msgstr "这张桌子，照我父亲留下的样子"
+
+msgid "data.chapter_choice.c0_20wn.chair.effects.0"
+msgstr "在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20wn.chair.effects.1"
+msgstr "她的亲族在议会上得了一把椅子"
+
+msgid "data.chapter_choice.c0_20wn.chair.effects.2"
+msgstr "银行家的女儿坐到了领主们上首"
+
+msgid "data.chapter_choice.c0_20wn.chair.effects.3"
+msgstr "如今连议会上的椅子也有了"
+
+msgid "data.chapter_choice.c0_20wn.chair.label"
+msgstr "给王后搬一把椅子"
+
+msgid "data.chapter_choice.c0_20wn.riders.effects.0"
+msgstr "在三处马厩里打听消息"
+
+msgid "data.chapter_choice.c0_20wn.riders.effects.1"
+msgstr "受命去查一个名字，也收到了报酬"
+
+msgid "data.chapter_choice.c0_20wn.riders.label"
+msgstr "查清楚那三名骑手带的是谁的颜色"
+
+msgid "data.chapter_choice.c0_21.articles.effects.1"
+msgstr "全军立下了条令"
+
+msgid "data.chapter_choice.c0_21.articles.label"
+msgstr "写下军中条令，送往每一座营地"
+
+msgid "data.chapter_choice.c0_21.ask_envoy.effects.1"
+msgstr "在议会桌前被问起那是谁的银子"
+
+msgid "data.chapter_choice.c0_21.ask_envoy.effects.2"
+msgstr "他的报告被念给了一名使节听"
+
+msgid "data.chapter_choice.c0_21.ask_envoy.effects.3"
+msgstr "问题问得光明正大"
+
+msgid "data.chapter_choice.c0_21.ask_envoy.label"
+msgstr "问问使节 Kolev，她的女王知道些什么"
+
+msgid "data.chapter_choice.c0_21.drill.effects.1"
+msgstr "春操用的稻草、弓弦和靴子"
+
+msgid "data.chapter_choice.c0_21.drill.effects.2"
+msgstr "春季操练"
+
+msgid "data.chapter_choice.c0_21.drill.effects.3"
+msgstr "他有了自己的军团，还有一整个春天来操练"
+
+msgid "data.chapter_choice.c0_21.drill.effects.4"
+msgstr "春耕时节把人留在校场上"
+
+msgid "data.chapter_choice.c0_21.drill.label"
+msgstr "操练各军团，这个星期就开始"
+
+msgid "data.chapter_choice.c0_21.scouts.effects.1"
+msgstr "派往西部边疆之外的斥候"
+
+msgid "data.chapter_choice.c0_21.scouts.effects.2"
+msgstr "他的报告值得再数一遍"
+
+msgid "data.chapter_choice.c0_21.scouts.label"
+msgstr "派斥候往西——我要再数一遍"
+
+msgid "data.chapter_choice.c0_21s.articles.effects.1"
+msgstr "全军立下了条令"
+
+msgid "data.chapter_choice.c0_21s.articles.label"
+msgstr "写下军中条令，送往每一座营地"
+
+msgid "data.chapter_choice.c0_21s.ask_envoy.effects.1"
+msgstr "在议会桌前被问起那是谁的银子"
+
+msgid "data.chapter_choice.c0_21s.ask_envoy.effects.2"
+msgstr "他的报告被念给了一名使节听"
+
+msgid "data.chapter_choice.c0_21s.ask_envoy.effects.3"
+msgstr "问题问得光明正大"
+
+msgid "data.chapter_choice.c0_21s.ask_envoy.label"
+msgstr "问问使节 Kolev，她的女王知道些什么"
+
+msgid "data.chapter_choice.c0_21s.drill.effects.1"
+msgstr "春操用的稻草、弓弦和靴子"
+
+msgid "data.chapter_choice.c0_21s.drill.effects.2"
+msgstr "春季操练"
+
+msgid "data.chapter_choice.c0_21s.drill.effects.3"
+msgstr "他有了自己的军团，还有一整个春天来操练"
+
+msgid "data.chapter_choice.c0_21s.drill.effects.4"
+msgstr "春耕时节把人留在校场上"
+
+msgid "data.chapter_choice.c0_21s.drill.label"
+msgstr "操练各军团，这个星期就开始"
+
+msgid "data.chapter_choice.c0_21s.scouts.effects.1"
+msgstr "派往西部边疆之外的斥候"
+
+msgid "data.chapter_choice.c0_21s.scouts.effects.2"
+msgstr "他的报告值得再数一遍"
+
+msgid "data.chapter_choice.c0_21s.scouts.label"
+msgstr "派斥候往西——我要再数一遍"
+
+msgid "data.chapter_choice.c0_22.heir.effects.1"
+msgstr "继承人出现在国王身边"
+
+msgid "data.chapter_choice.c0_22.heir.effects.2"
+msgstr "学的就是打仗，却被留在仗外"
+
+msgid "data.chapter_choice.c0_22.heir.effects.3"
+msgstr "继承人在整个宫廷面前亮相"
+
+msgid "data.chapter_choice.c0_22.heir.effects.4"
+msgstr "先王后的女儿在整个宫廷面前亮相"
+
+msgid "data.chapter_choice.c0_22.heir.label"
+msgstr "我身边的位置——你是我的继承人"
+
+msgid "data.chapter_choice.c0_22.ranks.effects.1"
+msgstr "被打发回去，和别的军官没有两样"
+
+msgid "data.chapter_choice.c0_22.ranks.effects.2"
+msgstr "没有向他的军队讨人情"
+
+msgid "data.chapter_choice.c0_22.ranks.effects.3"
+msgstr "继承人被送回了军营"
+
+msgid "data.chapter_choice.c0_22.ranks.label"
+msgstr "你自己挣来的那一支——回去吧"
+
+msgid "data.chapter_choice.c0_22.west.effects.1"
+msgstr "西境托付给了她"
+
+msgid "data.chapter_choice.c0_22.west.effects.2"
+msgstr "西境许给了他最好的军官"
+
+msgid "data.chapter_choice.c0_22.west.effects.3"
+msgstr "西境许给了那个丫头"
+
+msgid "data.chapter_choice.c0_22.west.effects.4"
+msgstr "一个十九岁的姑娘压在 Harrow 家族的边疆之上"
+
+msgid "data.chapter_choice.c0_22.west.label"
+msgstr "西境——等他们来的时候，那里的军团归你"
 
 msgid "data.chapter_choice.war_01.blame.effects.0"
 msgstr "因城镇陷落在议会面前受责"
