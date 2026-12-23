@@ -250,13 +250,13 @@ func test_the_news_bar_says_the_stewards_report_is_in() -> void:
 
 
 ## A battle's result as the king holds it, and its letter of `kind`; the letter's id.
-func _battle_letter(kind: String, battle_id: int) -> int:
+func _battle_letter(kind: String, battle_id: int, outcome := {"why": "rout_defender", "winner": "att"}) -> int:
 	return session.fixture(func(st: GameState) -> Variant:
 		var details := {"battle_id": battle_id, "place": "The ford", "start_day": 0, "end_day": 1, "duration_days": 2,
 			"personnel": {"own": {"participants": 600, "fit": 430, "wounded": 70, "dead": 40, "captured": 60, "released": 0, "fled": 0},
 				"enemy": {"dead": {"lo": 20, "hi": 40}, "wounded": {"lo": 0, "hi": 0}, "captured": 5, "brought": 750, "fled": 500}},
 			"participants": [{"side": "att", "code": "x", "label": "First Foot", "commander": "A", "joined_day": 0}],
-			"outcome": {"winner": "att"}}
+			"outcome": outcome}
 		BattleEvents.receive_report(st, {"battle_id": battle_id, "day": 1, "details": details})
 		var letter := MissiveLog.make(kind, "truth", 1, MissiveLog.subject("point", "", -1, Vector2(500, 300)), "The ford", [])
 		letter.merge({"battle_id": battle_id, "details": details})
@@ -288,6 +288,14 @@ func test_the_end_of_an_attended_battle_opens_its_one_result() -> void:
 	assert_false(r._pause_menu.visible, "and not over to the pause menu")
 	assert_eq(session.clock.speed, 0, "nothing restarts the clock")
 	assert_false(session.clock.is_holding("battle_result"))
+
+
+## The parley window has said what was agreed; a result of a field nobody fought on would say nothing.
+func test_a_field_left_on_the_envoys_terms_opens_no_result() -> void:
+	var r: GameRoot = await _root()
+	r.reports.on_new_missives([_battle_letter("battle", 7, {"why": "truce", "winner": ""})])
+	assert_true(r.battles.report_panel == null or not r.battles.report_panel.visible)
+	assert_true(r.reports.none_waiting(), "the days go on")
 
 
 func test_two_battles_and_a_spy_open_one_after_the_other() -> void:

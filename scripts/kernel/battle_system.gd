@@ -432,7 +432,8 @@ static func settle_defeated_holders(repo: DataRepository, state: GameState, batt
 const ENDS := {"town_fallen": "army.warrant.end.town_fallen", "called_off": "army.warrant.end.called_off",
 	"rout_attacker": "army.warrant.end.rout_attacker", "rout_defender": "army.warrant.end.rout_defender",
 	"emptied": "army.warrant.end.emptied", "withdrawn": "army.warrant.end.withdrawn",
-	"rounds": "army.warrant.end.draw"}
+	"rounds": "army.warrant.end.draw", "truce": "army.warrant.end.truce",
+	"terms_foe": "army.warrant.end.terms_foe", "terms_crown": "army.warrant.end.terms_crown"}
 
 
 ## A day with no round and no attack that is `closing` (out of reach, but somebody stepped
