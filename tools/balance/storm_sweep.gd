@@ -1,6 +1,6 @@
 extends SceneTree
 ## A town besieged and stormed by the main host, on many seeds, for tuning what works are worth:
-##   Godot --headless --path . -s tools/storm_sweep.gd [-- --seeds N --units 1,4,8
+##   Godot --headless --path . -s tools/balance/storm_sweep.gd [-- --seeds N --units 1,4,8
 ##       --works open,walls,citadel --feed --set battle_storm_columns=2 --defend walls=1500]
 ## The first `units` of the crown's three largest regiments garrison the town the host chose, the
 ## rest of the army far off, the host keeping its plan (tests/kernel/test_invasion_end_to_end.gd,

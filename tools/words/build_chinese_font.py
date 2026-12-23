@@ -28,14 +28,14 @@ folder SubsetOTF/CN, into one folder. The same originals, texts and fontTools
 version (FONTTOOLS) give the same bytes.
 
     python3 -m pip install fonttools==4.66.1
-    python3 tools/build_chinese_font.py <folder>
+    python3 tools/words/build_chinese_font.py <folder>
 """
 import glob
 import hashlib
 import os
 import sys
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "assets", "fonts")
 FONTTOOLS = "4.66.1"
 FAMILY = "BKW Song"

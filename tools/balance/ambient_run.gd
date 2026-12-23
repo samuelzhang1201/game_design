@@ -1,10 +1,10 @@
 extends RefCounted
 ## Whole campaigns played for the ambient event pool: every event answered by a
 ## seeded random choice, and what the pool did each month. Used by
-## tools/ambient_events.gd, which prints the runs, and
+## tools/balance/ambient_events.gd, which prints the runs, and
 ## tests/simulation/test_ambient_pool.gd, which holds the pool to them.
 
-const Policies := preload("res://tools/chapter0_policies.gd")
+const Policies := preload("res://tools/balance/chapter0_policies.gd")
 ## The months in which a king who gives orders moves the tariff and commissions
 ## a road, which EV-07 and EV-09 wait for.
 const ORDER_MONTHS := [10, 22, 34]

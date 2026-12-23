@@ -1,11 +1,11 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-const Policies := preload("res://tools/chapter0_policies.gd")
+const Policies := preload("res://tools/balance/chapter0_policies.gd")
 ## Explicit opt-in: the balance statements of the hungry year
 ## (docs/design/PROLOGUE_ACTS.md §3.4), held to Act I played on the real day
 ## loop with no map orders (beria, seed 44), each beat answered by a policy
-## (tools/chapter0_policies.gd). Five policies, each played once for the file:
-## together they reach all four endings. tools/chapter0_balance.gd prints the
+## (tools/balance/chapter0_policies.gd). Five policies, each played once for the file:
+## together they reach all four endings. tools/balance/chapter0_balance.gd prints the
 ## wider sweep the bond's lines were set from.
 
 const SEED := 44

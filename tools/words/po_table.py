@@ -2,13 +2,13 @@
 
 A generator owns every line under its key prefix: `write` drops those lines,
 adds the given ones and keeps the file sorted by key; `check` lists the keys
-that are missing, differ or are stale. Used by tools/scene_words.py and
-tools/data_words.py.
+that are missing, differ or are stale. Used by tools/words/scene_words.py and
+tools/words/data_words.py.
 """
 import os
 import re
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 EN = os.path.join(ROOT, "locale", "en.po")
 
 

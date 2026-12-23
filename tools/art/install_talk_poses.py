@@ -20,7 +20,7 @@ chin's foot in `<id>.png` px and then in the listening picture's px. The scale
 is then the face's height and the chins line up.
 
 Needs Pillow and numpy.
-Usage:  python3 tools/install_talk_poses.py WORK_DIR ID [ID ...] [--face ID=E,C:E,C] [--dry-run]
+Usage:  python3 tools/art/install_talk_poses.py WORK_DIR ID [ID ...] [--face ID=E,C:E,C] [--dry-run]
 """
 import argparse
 from pathlib import Path
@@ -29,7 +29,7 @@ import numpy as np
 from PIL import Image
 
 POSES = ("listening", "speaking", "pleased", "displeased", "angry", "afraid", "scheming")
-FULL_DIR = Path(__file__).resolve().parent.parent / "assets/2D/portraits/cast/full"
+FULL_DIR = Path(__file__).resolve().parent.parent.parent / "assets/2D/portraits/cast/full"
 HEAD_ROWS = (40, 100)  # pose-art px below the head's top: the head, above the shoulders
 
 

@@ -1,14 +1,14 @@
 extends SceneTree
 ## The hungry year measured (docs/design/PROLOGUE_ACTS.md §3.4): Act I played
-## under each policy (tools/chapter0_policies.gd, which names them), one CSV
+## under each policy (tools/balance/chapter0_policies.gd, which names them), one CSV
 ## line each: the four figures when the last reckoning opens (C0-12 or C0-12P,
 ## whose answer reads the bond), the civil stores when C0-07 opens, the peak
 ## unrest before the harvest and the lean year's share of it, and the ending.
-##   Godot --headless --path . -s tools/chapter0_balance.gd [-- --policies first,last,random:1-8 --seed 44]
+##   Godot --headless --path . -s tools/balance/chapter0_balance.gd [-- --policies first,last,random:1-8 --seed 44]
 ## `random:N` is random1 … randomN, `random:A-B` randomA … randomB. The default
 ## is the six named policies.
 
-const Policies := preload("res://tools/chapter0_policies.gd")
+const Policies := preload("res://tools/balance/chapter0_policies.gd")
 
 
 func _init() -> void:

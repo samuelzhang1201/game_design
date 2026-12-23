@@ -6,8 +6,8 @@ Every `text`, `tooltip_text`, `placeholder_text` or `title` with a letter in a
 scene's. test_words checks the two agree; run this after changing a scene's
 text.
 
-    python3 tools/scene_words.py           # rewrite en.po's ui.scene.* lines
-    python3 tools/scene_words.py --check   # exit 1 if any line is missing or differs
+    python3 tools/words/scene_words.py           # rewrite en.po's ui.scene.* lines
+    python3 tools/words/scene_words.py --check   # exit 1 if any line is missing or differs
 """
 import glob
 import os
@@ -83,7 +83,7 @@ def main() -> int:
         for k in bad:
             print(k)
         return 1 if bad else 0
-    po_table.write(PREFIX, want, "a scene's own text, by scene, node and property (SceneWords; tools/scene_words.py; I18N step 24e)")
+    po_table.write(PREFIX, want, "a scene's own text, by scene, node and property (SceneWords; tools/words/scene_words.py; I18N step 24e)")
     print(len(want), "scene texts")
     return 0
 

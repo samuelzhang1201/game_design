@@ -1,7 +1,7 @@
 extends SceneTree
 ## The prologue's invasion played headless, day by day, for tuning and as a
 ## demo:
-##   Godot --headless --path . -s tools/sim_invasion.gd [-- --map ID --seed N
+##   Godot --headless --path . -s tools/balance/sim_invasion.gd [-- --map ID --seed N
 ##         --defence none|weak|strong --days N --walls --bal key=value ...]
 ## The campaign opens as GameRoot opens it and the clock runs as
 ## the kernel's advance_day runs it (the thirtieth day is the tick). On the main host's
@@ -22,7 +22,7 @@ extends SceneTree
 const Play := preload("res://tests/invasion_play.gd")
 const SIDE := {"att": "attacker", "def": "defender", "": "none"}
 const VALUE_FLAGS := ["--map", "--seed", "--defence", "--days", "--bal"]
-const USAGE := "usage: Godot --headless --path . -s tools/sim_invasion.gd -- [--map ID] [--seed N] [--defence none|weak|strong] [--days N] [--walls] [--acknowledge-encounters] [--bal key=value ...]"
+const USAGE := "usage: Godot --headless --path . -s tools/balance/sim_invasion.gd -- [--map ID] [--seed N] [--defence none|weak|strong] [--days N] [--walls] [--acknowledge-encounters] [--bal key=value ...]"
 
 
 ## A wrong argument stops the run (a typo such as --defense must never run

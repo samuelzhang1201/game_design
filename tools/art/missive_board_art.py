@@ -21,7 +21,7 @@ No new generation: every output is a refit of an existing picture.
                   to the slips' paper, its edge darkened — a clean white
                   sheet reads as a second medium beside the aged slips.
 
-Run from the repo root: python3 tools/missive_board_art.py [--wood planks|rough]
+Run from the repo root: python3 tools/art/missive_board_art.py [--wood planks|rough]
 Seeded, so a rerun writes the same files.
 """
 import argparse
@@ -30,7 +30,7 @@ import random
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BOARD = os.path.join(ROOT, "assets/2D/ui/missive_board")
 POLYHAVEN = os.path.join(ROOT, "assets/3D/model_wip/sources/buildings/polyhaven")
 WOODS = {"planks": "old_planks_02_Diffuse_1k.jpg", "rough": "rough_wood_Diffuse_1k.jpg"}

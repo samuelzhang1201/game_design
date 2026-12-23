@@ -140,7 +140,7 @@ static func by_size(repo: DataRepository, codes: Array, smallest: bool) -> Array
 ## The units of the player's `n` smallest (`smallest`) or largest pack
 ## regiments — by the men of their units (ArmySplit: a regiment's units share
 ## its `parent_code`), code order on ties — in code order. The pick of
-## tools/sim_invasion.gd's defences, but for the opening militia regiments
+## tools/balance/sim_invasion.gd's defences, but for the opening militia regiments
 ## (data/army/game_arm_starts.csv), which are left out: these scenarios were
 ## built on a line regiment as the weakest garrison, and a militia one a
 ## quarter its size gives way before the assault they check.

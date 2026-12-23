@@ -140,7 +140,7 @@ func test_a_bow_sinks_and_a_lean_comes_in() -> void:
 
 ## Every installed pose picture is `<id>__<pose>.png` for a known pose beside
 ## that person's own full figure, and a person with any pose has listening,
-## which frames the rest (tools/install_talk_poses.py).
+## which frames the rest (tools/art/install_talk_poses.py).
 func test_installed_pose_pictures_name_a_pose_and_a_figure() -> void:
 	var dir := CharacterPortrait.FULL_PNG_DIR
 	var files := DirAccess.get_files_at(dir)
