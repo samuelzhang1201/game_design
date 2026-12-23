@@ -371,6 +371,9 @@ func test_the_queen_chooses() -> void:
 	FactionSystem.join(s, PARTY, QUEEN, 40, "x")
 	assert_true(FactionSystem.leave(data, s, PARTY, QUEEN, "x"))
 	assert_eq(GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict()))).factions[PARTY].left, [QUEEN] as Array[String])
+	EventEffects.apply("faction_join:%s:%s:40:asked back" % [PARTY, QUEEN], s, data)
+	assert_true(__party().members.has(QUEEN))
+	assert_eq(__party().left.size(), 0, "one asked back is off the list")
 
 
 ## C0-27 opens two months after the second gap, by the money or the third rider.

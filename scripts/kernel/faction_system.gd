@@ -55,6 +55,7 @@ static func join(state: GameState, faction: String, who: String,
 		__push(state, f, who, maxi(0, commitment - f.members[who].commitment), reason)
 	else:
 		__enter(state, f, who, commitment, false, reason)
+	f.left.erase(who)
 	return true
 
 
