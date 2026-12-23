@@ -36,6 +36,7 @@ const MARCH := "MARCH"
 const BattleGroupsView := preload("res://scripts/map3d/map3d_battle_groups.gd")
 var _battle := Map3DBattleSignals.new()
 var _scouts := Map3DUnitScout.new()  ## the fans of the marching crown units
+var fires := Map3DUnitFires.new()  ## the torches and campfires by night; the Fires layer casts their light
 var _camps := Map3DUnitCamps.new()  ## the camps pitched behind held lines
 var _sound := Map3DUnitSound.new()  ## the marching pieces' loops
 ## How solid a GHOST's figures stand,
@@ -263,7 +264,9 @@ func step(delta: float) -> bool:
 		var k := piece.seat.camp_scale if piece.seat.camp_scale > 0.0 else piece.build.node.basis.get_scale().x
 		_camps.sync(self, ctx, game, qual.road_step(), code, piece, _walk.position_of(code),
 			_walk.yaw_of(code), k * camp_size_ratio, camp_back_m)
-	_camps.prune(pieces); _sound.sync(repo, cam.camera, pieces, delta)  # the march's sound
+	_camps.prune(pieces)
+	fires.step(self, pieces, _walk, delta)
+	_sound.sync(repo, cam.camera, pieces, delta)  # the march's sound
 	_act.settle.step(self, delta)  # held halts drop into their guard on the footfall
 	_sync_scouts()
 	_build.step_leaving(ctx, delta)
@@ -298,6 +301,8 @@ func set_selected(codes: Array) -> void:
 	refresh()
 
 
+## The ground `code`'s pitched tents cover, world XZ.
+func tents_of(code: String) -> Array[Rect2]: return _camps.covered(code)
 func rests(code: String) -> bool: return _resting.has(code)  ## it stands as it stood at the last step
 func has_piece(code: String) -> bool: return _build.pieces.has(code)  ## a fleet has none: its counter
 func built_piece(code: String) -> Map3DPiece: return _build.pieces.get(code)  ## its piece (null none)
