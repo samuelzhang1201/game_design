@@ -191,7 +191,8 @@ func _show_places(law: String) -> void:
 	%Detail.visible = true
 
 
-## Each place not yet told, a line: "Name — 4 days", a lost one "Name — lost";
+## Each place not yet told, a line: "Name — 4 days", a lost one "Name — lost",
+## one its house lays aside "Name — laid aside";
 ## Send again while a place is lost and the decree may ride again.
 func _fill_detail() -> void:
 	%DetailTitle.text = "%s — %s" % [_word("not_told"), Words.law_label(session.kernel.data, _detail_law)]
@@ -200,7 +201,8 @@ func _fill_detail() -> void:
 	for u: Dictionary in LawSystem.untold(session.kernel.data, session.kernel.state, _detail_law):
 		if bool(u["lost"]):
 			any_lost = true
-			lines.append("%s — %s" % [String(u["label"]), _word("lost" if bool(u["sent"]) else "not_sent")])
+			lines.append("%s — %s" % [String(u["label"]), _word("laid_aside") if bool(u["laid_aside"])
+				else _word("lost" if bool(u["sent"]) else "not_sent")])
 		else:
 			var d := int(u["days"])
 			lines.append("%s — %d %s" % [String(u["label"]), d, _word("day") if d == 1 else _word("days")])

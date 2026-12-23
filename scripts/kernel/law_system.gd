@@ -649,7 +649,8 @@ static func impose(repo: DataRepository, state: GameState, law: String, raw: Str
 ## A law courier arrives (CourierSystem.deliver): his place's entry takes
 ## the decree when it is newer than the entry's, or the same decree with a
 ## different value; else he is set aside ("stale"). A province the realm no
-## longer holds, or a town with no camp now, is "lost": nothing is written.
+## longer holds, or a town with no camp now, is "lost", and one held by a house
+## that obstructs (FactionSystem.lays_aside) is "laid_aside": nothing is written.
 ## A unit's courier was already lost by CourierSystem if the unit is gone.
 static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Dictionary:
 	var order := CourierSystem.first_order(c)   # a decree's courier carries it alone
@@ -659,6 +660,9 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 	if key.begins_with(PROVINCE_PREFIX):
 		if MapOwnership.owner_of(repo, state, key.trim_prefix(PROVINCE_PREFIX)) != repo.resolve_realm("player_realm"):
 			ev["type"] = "lost"
+			return ev
+		if FactionSystem.lays_aside(repo, state, key.trim_prefix(PROVINCE_PREFIX)):
+			ev["type"] = "laid_aside"
 			return ev
 	elif key.begins_with(TOWN_PREFIX):
 		if not has_camp(repo, state, key.trim_prefix(TOWN_PREFIX)):
@@ -726,7 +730,8 @@ static func _riders(state: GameState, law: String) -> Array:
 ## The places the standing decree of `law` has not reached (the laws
 ## screen's list), sorted by scope key: each {scope_key, label, days: the
 ## ride its courier has left (-1 for none), lost: no courier rides for it — a
-## decree of the same value sends it again — and sent: a courier set out
+## decree of the same value sends it again —, laid_aside: the house that holds
+## the province lays the king's decrees aside, and sent: a courier set out
 ## for it (lost and not sent: a place gained since the decree)}.
 static func untold(repo: DataRepository, state: GameState, law: String) -> Array:
 	var days := {}
@@ -742,7 +747,9 @@ static func untold(repo: DataRepository, state: GameState, law: String) -> Array
 	for k in keys:
 		var key := String(k)
 		out.append({"scope_key": key, "label": place_label(repo, state, key),
-			"days": int(days.get(key, -1)), "lost": not days.has(key), "sent": sent.has(key)})
+			"days": int(days.get(key, -1)), "lost": not days.has(key), "sent": sent.has(key),
+			"laid_aside": not days.has(key) and sent.has(key) and key.begins_with(PROVINCE_PREFIX) \
+				and FactionSystem.lays_aside(repo, state, key.trim_prefix(PROVINCE_PREFIX))})
 	return out
 
 

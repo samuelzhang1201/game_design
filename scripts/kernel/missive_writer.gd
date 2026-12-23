@@ -111,7 +111,7 @@ static func dues_withheld(repo: DataRepository, state: GameState, families: Arra
 
 
 ## A faction's stage (FactionSystem): where it stands, those of its members the king
-## can see, and, where it may go further, how it does and from when. About the court.
+## can see, what each of their houses keeps from the crown, and, where it may go further, how it does and from when. About the court.
 static func faction_stage(repo: DataRepository, state: GameState, faction: String) -> Dictionary:
 	var f: Dictionary = state.factions[faction]
 	var row: Dictionary = repo.faction_stages[String(f["stage"])]
@@ -119,6 +119,13 @@ static func faction_stage(repo: DataRepository, state: GameState, faction: Strin
 	var facts: Array = [MissiveLog.words("stage", Msg.make("letter.label.faction_stage"), DataRepository.authored(row, "label")),
 		MissiveLog.words("members", Msg.make("letter.label.faction_members"), Msg.make("words.items",
 			{"items": seen.map(func(who: String) -> Dictionary: return Msg.make("letter.text.faction_member", {"character": who}))}))]
+	var obstructing := FactionSystem.obstructing(repo, state)
+	for family: String in obstructing:
+		var asked: Dictionary = obstructing[family]
+		@warning_ignore("integer_division")  # whole per cent
+		var said := {"percent": int(asked["dues_withheld_permille"]) / 10}
+		facts.append(MissiveLog.words("obstructs@" + family, Msg.make("letter.label.faction_obstructs", {"house": family}),
+			Msg.make("letter.text.faction_lays_aside" if bool(asked["lays_decrees_aside"]) else "letter.text.faction_slow", said)))
 	var next: Dictionary = repo.faction_stages.get(String(row["escalates_to"]), {})
 	if not next.is_empty() and int(next["stage"]) <= int(repo.factions[faction]["stage_cap"]):
 		facts.append(MissiveLog.words("next", Msg.make("letter.label.faction_next"), Msg.make("letter.text.faction_next",
@@ -253,7 +260,7 @@ static func __house_subject(repo: DataRepository, state: GameState, family: Stri
 ## The label of each part of a summons score (HouseSummons.score).
 const SUMMONS_PART_LABELS := {"regard": "letter.label.summons_regard",
 	"enemy_realm": "letter.label.summons_enemy_realm", "enemy_house": "letter.label.summons_enemy_house",
-	"owed": "letter.label.summons_owed"}
+	"owed": "letter.label.summons_owed", "faction": "letter.label.summons_faction"}
 ## The words of each answer of data/realm/summons_answers.csv.
 const SUMMONS_ANSWER_WORDS := {"all": "letter.summons.all", "all_late": "letter.summons.all_late",
 	"half": "letter.summons.half", "money": "letter.summons.money", "refuse": "letter.summons.refuse"}

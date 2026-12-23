@@ -118,6 +118,43 @@ static func admin_capacity(repo: DataRepository, state: GameState) -> float:
 	return taken
 
 
+## The houses that stand in the crown's way, sorted: family -> the row of the highest
+## stage a faction with an open member of theirs stands at, {dues_withheld_permille,
+## summons, lays_decrees_aside}, where that stage asks anything of its houses. The
+## crown's own house is never one. While the faction's `enforced_by` holds, its houses
+## pay their dues and read out the decrees, and are no readier to answer a summons.
+static func obstructing(repo: DataRepository, state: GameState) -> Dictionary:
+	var out := {}
+	for faction: String in state.factions:
+		if not stands(state, faction) or not repo.factions.has(faction):
+			continue
+		var f: Dictionary = state.factions[faction]
+		var row: Dictionary = repo.faction_stages[String(f["stage"])]
+		var held := int(row["dues_withheld_permille"])
+		var aside := String(row["lays_decrees_aside"]) == "yes"
+		var summons := int(row["summons"])
+		if held == 0 and not aside and summons == 0:
+			continue
+		if TriggerDsl.evaluate(String(repo.factions[faction]["enforced_by"]), state, repo):
+			held = 0
+			aside = false
+		for who: String in members_of(f):
+			var family := (state.characters[who] as Character).family_name
+			if family == "" or family == MapManors.crown(state) or bool(f["members"][who]["hidden"]):
+				continue
+			var worst: Dictionary = out.get(family, {"dues_withheld_permille": 0, "summons": 0, "lays_decrees_aside": false})
+			out[family] = {"dues_withheld_permille": maxi(held, int(worst["dues_withheld_permille"])),
+				"summons": mini(summons, int(worst["summons"])),
+				"lays_decrees_aside": aside or bool(worst["lays_decrees_aside"])}
+	out.sort()
+	return out
+
+
+## Whether the house that holds `province` lays the king's decrees aside there.
+static func lays_aside(repo: DataRepository, state: GameState, province: String) -> bool:
+	return bool((obstructing(repo, state).get(MapManors.controller_of(repo, state, province), {}) as Dictionary).get("lays_decrees_aside", false))
+
+
 ## Whether the event is one a faction brings before the council by itself.
 static func is_beat(repo: DataRepository, event_id: String) -> bool:
 	return repo.faction_beats.any(func(beat: Dictionary) -> bool:
