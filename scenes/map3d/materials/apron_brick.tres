@@ -3,7 +3,7 @@
 [ext_resource type="Shader" uid="uid://l71fayuvp37t" path="res://scripts/map3d/house_apron.gdshader" id="1_viotd"]
 
 [resource]
-render_priority = -2
+render_priority = -3
 shader = ExtResource("1_viotd")
 shader_parameter/color_a = Color(0.38, 0.28, 0.22, 1)
 shader_parameter/color_b = Color(0.3, 0.27, 0.25, 1)

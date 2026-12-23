@@ -1,6 +1,6 @@
 # Chapter 0 — The Bond of the Louthton
 
-Status: Built — the 22 beats below and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design doc: `docs/design/CHAPTER_0.md`.
+Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), the first five beats of Act II (C0-20, C0-21, C0-22, C0-25 and C0-26 in 20 entries) and the two beats that turn it into Act III (C0-30 and C0-31 in 11 entries) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
 
 **This file is loaded at runtime.** `StorySource` reads each `### C0-NN` heading — the title after the `·` and the prose after the `**Scene:**` label on the Trigger line — and the game shows both verbatim. Keep the headings and the labels intact. The `**Choices:**` line is design description only; the implemented choices are the CSV's.
 
@@ -12,9 +12,9 @@ Chapter 0 is the tutorial. It is **entirely free of the model**: every scene is 
 
 ## How the chapter runs
 
-The chapter is a **chain**, not a pool. `GameState.new_campaign` schedules `c0_01` for tick 1; every choice either schedules the next entry a month or two out (`schedule:<id>:<ticks>`; 0 opens it behind the answer, in the same council) or hands the decision to a branch table (`branch:<branch_id>:<ticks>`, `data/story/chapter_branches.csv`, first matching rule wins). Chained events fire before the monthly random roll, so a chapter beat always takes its month — and the months the chain leaves empty belong to the ordinary pool.
+The chapter is a **chain**, not a pool. `GameState.new_campaign` schedules `c0_01` for tick 1; every choice either schedules the next entry a month or two out (`schedule:<id>:<ticks>`; 0 opens it behind the answer, in the same council) or hands the decision to a branch table (`branch:<branch_id>`, `data/story/chapter_branches.csv`, first matching rule wins; a rule of 0 ticks opens its beat in the same council too, and one that names no event opens nothing). Chained events fire before the monthly random roll, so a chapter beat always takes its month — and the months the chain leaves empty belong to the ordinary pool.
 
-A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1** and the chapter is settled at the **autumn harvest**, tick 9, with the last reckoning in the first month of winter.
+A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1** and Act I is settled at the **autumn harvest**, tick 9, with the last reckoning in the first month of winter. Act II opens with the new year.
 
 | Tick | Date | Beat |
 |---|---|---|
@@ -30,6 +30,15 @@ A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1**
 | 10 | Winter 1 | C0-12 The Last Reckoning or C0-12P (Harvest Day, if the carts were held) |
 | 11 | Winter 31 | the ending (C0-12 or C0-12P, if the carts were held) |
 | 12 | Winter 61 | the ending, on the long road |
+| 13 | Spring 1, Year 2 | C0-20 The New Year's Council, in the text the ending earned — and behind it, where the hunt was paid for, C0-20K or C0-20KC Who Paid for the Knife |
+| 14 | Spring 31 | C0-21 The Muster in the West (or C0-21S) |
+| 15 | Spring 61 | C0-22 The Princess Comes Home |
+| 18 | Summer 61 | C0-25 The Hungry Gap Again, in the text that what became of the Brotherhood earned |
+| 19 | Autumn 1 | C0-26 or C0-26H Sermons in the Market Towns, where the realm is past its line |
+| 24 | Winter 61 | C0-30 The Old Man's Last Night: Act III begins |
+| 25 | Spring 1, Year 3 | C0-31 The Funeral, in the text the king's answer earned — and behind it, in the same council, the lament: C0-31F, C0-31G or C0-31C |
+| 26 | Spring 31 | C0-31Q At the Churchyard Gate, where a Spymaster sits in his seat |
+| 33 | Autumn 61 | C0-39 A Letter from the North, in the text the river road and the war chest earned |
 
 Obstruction costs a month: hold the king's tax carts and every beat after it lands a month later, and the year is read out in the first week of winter instead of on the threshing floor. The two shortcuts through C0-03 that never open the ledger (burning it, leaving it in Quill's box) wait two months instead of one, so the chapter keeps its calendar whichever way it is played.
 
@@ -219,11 +228,182 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 
 **Choices:** ① The reign goes on.
 
+## Act II · The Rising Wind
+
+The endings close the act and not the chain. The next council sits in month 13, the first of the new year.
+
+### C0-20J · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on A Just Beginning. **Scene:** The new year opens with a council, and the table is emptier than it was. Aldwin Reeve's chair is empty. Your brother holds no office now; he has sent his good wishes in a clerk's hand, and has not come. The lords who have come sit straighter than they did last spring, because they have all seen what this king will do to his own blood. Malvern gets halfway through the greeting on one breath and has to wait for another. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. Her house has read about the winter, she says, and it finds the crown a better risk than it was. Then she looks along the table, politely, as one looks for a chair.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Write to my brother's son (the Duke +6, legitimacy −1).
+
+### C0-20JN · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on A Just Beginning, and Ysolde was sent north. **Scene:** The new year opens with a council, and the table is emptier than it was. Aldwin Reeve's chair is empty. Your brother holds no office now; he has sent his good wishes in a clerk's hand, and has not come. Lady Ysolde's place is empty, down at the end where she used to listen and say nothing. She writes from the north, short letters, and they come to you already opened. The lords who have come sit straighter than they did last spring, because they have all seen what this king will do to his own blood. Malvern gets halfway through the greeting on one breath and has to wait for another. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. Her house has read about the winter, she says, and it finds the crown a better risk than it was. Then she looks along the table, politely, as one looks for a chair.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Write to my brother's son (the Duke +6, legitimacy −1).
+
+### C0-20C · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on The Compromising King. **Scene:** The new year opens with a council, and it is a civil one. The accounts balance. Your brother is on his estates in good health, and three of the lords at this table have been to wish him a good year before they came to wish you one; the mud on their boots is the wrong colour. Nobody mentions it. This council learned over the winter how a thing is not mentioned, and it does it very well. Malvern has fallen asleep with the pen in his hand, and nobody mentions that either. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. A house that lends money, she says, likes to know which table it is lending to, and this winter the realm has seemed to have two.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Send my brother a New Year's gift, and a man to count his guests (300 gold).
+
+### C0-20CN · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on The Compromising King, and Ysolde was sent north. **Scene:** The new year opens with a council, and it is a civil one. The accounts balance. Your brother is on his estates in good health, and three of the lords at this table have been to wish him a good year before they came to wish you one; the mud on their boots is the wrong colour. Nobody mentions it. This council learned over the winter how a thing is not mentioned, and it does it very well. Malvern has fallen asleep with the pen in his hand, and nobody mentions that either. Lady Ysolde's place is empty, down at the end where she used to listen and say nothing. She writes from the north, short letters, and they come to you already opened. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. A house that lends money, she says, likes to know which table it is lending to, and this winter the realm has seemed to have two.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Send my brother a New Year's gift, and a man to count his guests (300 gold).
+
+### C0-20I · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on The Iron Crown. **Scene:** The new year opens with a council, and everybody is punctual. The Marshal has the valley's report, and it is one word long. Quiet, he reads, and then, being an honest man, he turns the page over to see whether there is any more. On the stair up to this room somebody has scratched a sheaf into the wall, low down. The servants scoured it off last night, and this morning it was there again. It was Malvern who found it, because he can no longer climb that stair without stopping, and that is where he stops. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. Her house has lent to quiet kingdoms before, she says, and it has always asked them for a little more.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Bring the column home from the valley (contentment up, unrest up a little, the Marshal −5).
+
+### C0-20IN · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on The Iron Crown, and Ysolde was sent north. **Scene:** The new year opens with a council, and everybody is punctual. The Marshal has the valley's report, and it is one word long. Quiet, he reads, and then, being an honest man, he turns the page over to see whether there is any more. On the stair up to this room somebody has scratched a sheaf into the wall, low down. The servants scoured it off last night, and this morning it was there again. It was Malvern who found it, because he can no longer climb that stair without stopping, and that is where he stops. Lady Ysolde's place is empty, down at the end where she used to listen and say nothing. She writes from the north, short letters, and they come to you already opened. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. Her house has lent to quiet kingdoms before, she says, and it has always asked them for a little more.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Bring the column home from the valley (contentment up, unrest up a little, the Marshal −5).
+
+### C0-20W · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on The Empty Winter. **Scene:** The new year opens with a council, and nobody has brought you anything to decide. The four figures your brother made them write down are not mentioned. Lady Corina wishes you a good year, and so does Lord Edgar, who has not agreed with her about anything since their fathers quarrelled over a meadow, and they do it in very nearly the same words. Malvern has been carried down in a chair by two footmen, against his physician's orders, and he watches the pair of them over his furs and does not blink. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. She asks what the crown means to do with the year. It is the first plain question anybody has put to you since the snow.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Find out whose colours the three riders wore (400 gold).
+
+### C0-20WN · The New Year's Council — `chapter · template`
+**Trigger:** chained from the ending, month 13: the act closed on The Empty Winter, and Ysolde was sent north. **Scene:** The new year opens with a council, and nobody has brought you anything to decide. The four figures your brother made them write down are not mentioned. Lady Corina wishes you a good year, and so does Lord Edgar, who has not agreed with her about anything since their fathers quarrelled over a meadow, and they do it in very nearly the same words. Malvern has been carried down in a chair by two footmen, against his physician's orders, and he watches the pair of them over his furs and does not blink. Lady Ysolde's place is empty, down at the end where she used to listen and say nothing. She writes from the north, short letters, and they come to you already opened. Then the side door opens and Queen Victoria walks in, with the Weighhouse's reckoning of the year under her arm. She has never come to a council before, and she does not ask to sit. She asks what the crown means to do with the year. It is the first plain question anybody has put to you since the snow.
+
+**Choices:** ① Set a chair for the Queen (the Queen +12, the Steward +5, Lady Corina −5; Nora holds it against her). ② The table stays as my father left it (the Queen −8, legitimacy +1). ③ Find out whose colours the three riders wore (400 gold).
+
+### C0-20K · Who Paid for the Knife — `chapter · template`
+**Trigger:** the same council, behind C0-20, where the hunt was paid for (C0-04A ①) and the Chancellor still sits. **Scene:** Quill stays when the others go. You paid him once to look for a man instead of hanging a few, and it has taken him ten months. The knife was bought in the capital, he says, by a clerk, and the clerk was paid out of a counting-house. He lays one sheet on the oak and turns it round so that you can read it. The counting-house is the Chancellor's. The ledger was coming to you in a preacher's coat, and it was his hand in the ledger, and he would have given a good deal for it not to arrive. Quill has the clerk, and he has the receipt, because a man who has kept accounts all his life cannot help keeping that one. An hour ago Aldwin Reeve wished you a good year across this table. His cup is still on it.
+
+**Choices:** ① Take him from his chair tonight (he leaves the court for a cell and his seat is vacant; legitimacy +2, the Duke −8). ② Lock it away; he keeps his chair (the king holds the proof; the Spymaster −4).
+
+### C0-20KC · Who Paid for the Knife — `chapter · template`
+**Trigger:** the same council, behind C0-20, where the hunt was paid for (C0-04A ①) and the Chancellor has left the court. **Scene:** Quill stays when the others go, and asks you to come down some stairs with him. You paid him once to look for a man instead of hanging a few, and it has taken him ten months. The knife was bought in the capital, he says, by a clerk, and the clerk was paid out of Aldwin Reeve's counting-house, and a week ago Quill's people took Aldwin Reeve off a ferry on the river road. He is in the last cell. He has asked for a better candle. He does not trouble to deny it: the ledger was coming to you in a preacher's coat, it was his hand in the ledger, and any man would have done as much for his own handwriting. Quill asks him who else knew. It is the first question he takes any care over. Nobody knew beforehand, he says, and then he asks for some water.
+
+**Choices:** ① The council will hear it from his own mouth (legitimacy +2, the Duke −6). ② I have heard it; shut the door (the Spymaster +4).
+
+### C0-21 · The Muster in the West — `chapter · template`
+**Trigger:** chained from C0-20 or Quill's answer, month 14; the king never saw the riders' silver. **Scene:** Quill lays five ribbons side by side on the oak. Each is a colour his people have counted over tents beyond the western march: five regiments, foot and bows and horse, and bakers with them. You do not take bakers on a raid, the Marshal says. What came over the border last summer was a hand put into a purse to feel the weight of it, and this is the man coming back. Warchief Osric has sent for all of them and he is feeding them, and Quill does not expect them before the corn is in, because an army that size waits for somebody else's harvest. He has one thing more, and he likes it less. The riders who came last summer had been paid, and not in cattle, which is how a warchief pays. They were paid in foreign silver, all of it new, with no mint's mark. He would like to know whose it was.
+
+**Choices:** ① Scouts to the west (500 gold; the king is surer of the muster than Quill is; the Spymaster +4). ② Ask Envoy Kolev what her queen knows (Petra −8, the Spymaster −4, legitimacy +1). ③ Drill the regiments (1,200 gold, army quality +5, the Marshal +5, contentment −2). ④ Write the articles of war: decrees `obey_command`, `no_havoc` and `wear_badges` (the Marshal +3). Every answer teaches the king `fact_raider_muster`.
+
+### C0-21S · The Muster in the West — `chapter · template`
+**Trigger:** as C0-21, where the king saw the saddlebag turned out (`foray_silver_seen`, W-02T). **Scene:** Quill lays five ribbons side by side on the oak. Each is a colour his people have counted over tents beyond the western march: five regiments, foot and bows and horse, and bakers with them. You do not take bakers on a raid, the Marshal says. What came over the border last summer was a hand put into a purse to feel the weight of it, and this is the man coming back. Warchief Osric has sent for all of them and he is feeding them, and Quill does not expect them before the corn is in, because an army that size waits for somebody else's harvest. He has one thing more, but the Marshal is there before him, and puts a coin down at the end of the row of ribbons. You do not need to pick it up. You have seen forty like it on this table: foreign silver, all of it new, with no mint's mark. That is what the riders were paid in, Quill says, and not in cattle, which is how a warchief pays. Somebody has spent a great deal on this and would sooner not put a name to it.
+
+**Choices:** the four of C0-21; the envoy is shown the coin.
+
+### C0-22 · The Princess Comes Home — `chapter · template`
+**Trigger:** chained from C0-21, month 15. **Scene:** She comes in by the stable door with the road still on her, in the colours of her mother's house and not in yours, and half the war council is on its feet before it has decided to be. Princess Nora is nineteen and has been four years with the army, and she looks at the map before she looks at anybody. Your brother, called up with the other lords who owe the crown men, admires her boots. The Queen says that she is welcome home, and Nora thanks her and calls her my lady. Malvern, who has had himself carried down for this, studies the table. When the rest have gone she stays, and what she asks about is not the war. She asks why Malvern never meets her eyes. He has not done it since she was thirteen, she says, the winter that Elene O-kala died of a fever at Dunsbury; she remembers who looked at her that winter and who did not. It is the first time in years that she has said her mother's name to you. You have no answer. She nods, as if that were one, and pulls her gloves on again, and asks which command you mean to give her.
+
+**Choices:** ① The west: when they come, its regiments are yours (`nora_west`; Nora +15, the Marshal +4, the Duke −8, Lord Edgar −4). ② The place beside mine; you are my heir (`nora_heir`; legitimacy +3, Nora −8, the Duke −10, the Queen −4). ③ The one you have earned: go back to it (`nora_ranks`; Nora −4, the Marshal +5, the Duke +4).
+
+### C0-25 · The Hungry Gap Again — `chapter · template`
+**Trigger:** chained from C0-22, month 18: the charter was refused, and Cassian is at liberty. **Scene:** The letter is in the same schoolroom hand. Last summer it asked for six thousand out of your stores, and in the autumn it asked for a charter, and was told that these people were a society and not a guild. This summer it asks for nothing. The corn is standing and green, it says, and the gap has come round again, and the Brotherhood of the Sheaf will carry the valley through it: whoever has grain will put in, whoever has none will draw, and a widow will keep the list, as she did before. It tells you so that the crown's officers need not wonder about the carts. It is signed, which the others never were: Cassian, for the society. The Steward reads it twice. It is courteous, she says, and she can find no law against it, and if she wore a crown she would sooner be begged.
+
+**Choices:** ① Open the stores (12,000 grain, decrees the grain policy `release`; `gap_fed`). ② Send six thousand to the widow (6,000 grain, Cassian +12; `gap_shared`). ③ Nobody gathers grain but the crown (the carts are taken, 1,500 grain; decrees `ration`; `gap_shut`).
+
+### C0-25G · The Hungry Gap Again — `chapter · template`
+**Trigger:** chained from C0-22, month 18: the Louthton guild holds its charter. **Scene:** The corn is standing and green, the gap has come round again, and this year it comes with a book. A woman from the Louthton sets it in front of the Steward, and Guildmaster Tessa Marden has walked over from the Guildhall with her to see that it is read properly. It is all there, who put in and who drew out, and it carries every household in the valley to within three weeks of the harvest, and then the columns stop. They did the sum right, the Steward says. It was the doors they counted wrong. Word went round last winter that there was a place on the Louthton where nobody was turned away, and people walked to it. The guild does not want alms. It wants to buy six thousand out of the crown's stores, at the autumn's price and not this month's, and it has brought the money: fifteen hundred gold, in a flour bag.
+
+**Choices:** ① Open the stores to the valley and to whoever walked there (12,000 grain, decrees `release`; `gap_fed`). ② Sell it to them (6,000 grain for 1,500 gold; `gap_shared`). ③ The warehouse is the crown's until the harvest (3,000 grain taken; decrees `ration`; `gap_shut`).
+
+### C0-25L · The Hungry Gap Again — `chapter · template`
+**Trigger:** chained from C0-22, month 18: Cassian is in the cells and was never tried. **Scene:** The Chaplain brings it up from the cells himself. The corn is standing and green, the gap has come round again, and Cassian has written this summer's list. He had no letters to work from, and no book. He wrote it out of his head, lane by lane: every household in the valley that will run out of bread before the harvest, how many sit down at the table, and beside each name the day on which it will be bare. The Steward has had forty of the names looked into. He is right about thirty-nine, she says, and in the other house the old man had died. The first date on the list is Thursday. He has not asked to be let out, says the Chaplain, and he has not asked for anything else either. He only wants to know who is going to carry it.
+
+**Choices:** ① The crown will carry it (12,000 grain, decrees `release`; `gap_fed`). ② Let him out to carry it himself (clears `c0_cassian_held`; 6,000 grain, legitimacy −2; `gap_shared`). ③ The list stays here, and so does he (decrees `ration`; `gap_shut`).
+
+### C0-25M · The Hungry Gap Again — `chapter · template`
+**Trigger:** chained from C0-22, month 18: Cassian was tried for sedition. **Scene:** It began with one pair of shoes. Somebody left them at the gate of the keep on a Monday, side by side, toes to the wall, and the guard took them for a drunkard's. By Friday there were two hundred pairs, and nobody had seen them come. The corn is standing and green and the gap has come round again, and nobody from the Louthton has written to you about it, because the crown has shown them what it does with a man who asks. They are walking barefoot to the fields and to church, the Chaplain says, the old women too, in the hungriest weeks of the year, until you let go of the man you tried. They do not shout. Cassian cannot see the gate from his cell. He has asked twice why it is so quiet, and nobody has liked to tell him.
+
+**Choices:** ① Open the stores, and leave the shoes (12,000 grain, decrees `release`; `gap_fed`). ② Pardon him, and let him carry the bread (clears `c0_cassian_held`; 6,000 grain, legitimacy −2; `gap_shared`). ③ Clear the gate, and write a harder law (decrees `justice_severity` 4; `gap_shut`); where justice is decreed at 4 or harsher already: *the law is hard enough*, quieter and dearer with the people.
+
+### C0-25U · The Hungry Gap Again — `chapter · template`
+**Trigger:** chained from C0-22, month 18: the act closed on The Iron Crown. Wins over C0-25G. **Scene:** No letter has come. The corn is standing and green and the gap has come round again, and by the Steward's reckoning the valley ran out of bread three weeks ago, and nobody has asked, and nobody has stolen, and nobody has died. She does not like a sum that comes out better than it should. Quill waits until she has finished. There is a chapel at Mandfow, he says, with a cellar under it that nobody will admit to, and sacks in the cellar. One household comes for one every night, and no two households ever meet. On the underside of the trapdoor, where a man would have to be on the ladder to see it, somebody has cut a sheaf. He has found eleven such cellars. He has not touched them. He thought that you would want to be asked.
+
+**Choices:** ① Open the stores, and ask nothing about the cellars (12,000 grain, decrees `release`; `gap_fed`). ② Leave forty carts by the chapel (6,000 grain, Cassian +15, legitimacy −1; `gap_shared`). ③ Open the cellars, all eleven, in one night (2,500 grain taken; decrees `ration`; `gap_shut`).
+
+### C0-26 · Sermons in the Market Towns — `chapter · template`
+**Trigger:** chained from C0-25, month 19, where unrest is above 30 or contentment below 35 once the gap is answered, and Cassian is at liberty. **Scene:** It is not the mill yards now, it is the market towns. Cassian the Barefoot takes one a day, and by the time the bailiffs have written to say that he is coming he has been. He stands on the steps of the market cross, where the people who sell corn and the people who cannot buy it have to look at one another, and he says one thing. God made the harvest, so who exactly does the crown think it is taxing? The stores may be open or they may be shut, he says; he is not asking about the door, he is asking whose hand is on it. The Chaplain wants him arrested. A third of his own pews were empty on Sunday. Then, because he is an honest man, he adds that he had been to hear the fellow himself, at the back, with his hood up, and that it was a good sermon.
+
+**Choices:** ① Arrest him (`c0_cassian_held`, `sermons_stopped`; unrest up, contentment down). ② Let the Church answer him with bread (1,000 gold, decrees `church_policy` `endow`; `church_bread`). ③ Go and answer him yourself (legitimacy +3; `prophet_debated`). ④ Let him preach (`prophet_grievance`).
+
+### C0-26H · Sermons in the Market Towns — `chapter · template`
+**Trigger:** as C0-26, where Cassian is in the cells. **Scene:** Cassian has not left his cell, and he has preached in five market towns since Sunday. He writes it down, and somebody takes it out under the straw, and on market day whoever can read climbs the steps of the market cross, takes off their shoes, and reads it. It was a weaver in one town and an alewife in the next. It is always the same sermon. God made the harvest, so who exactly does the crown think it is taxing? The stores may be open or they may be shut, it says; the question is not about the door, it is about whose hand is on it. The Chaplain wants it stopped. A third of his own pews were empty on Sunday. The Marshal wants to know where a man in the cells gets so much paper. There is a silence, and then the Chaplain says that a prisoner has to have something to pray from.
+
+**Choices:** ① Take up everyone who climbs the steps (`sermons_stopped`; unrest up, contentment down). ② Let the Church answer with bread (as C0-26). ③ Bring him up, and answer him at the market cross (clears `c0_cassian_held`; `prophet_debated`). ④ Let them read (`prophet_grievance`).
+
+### C0-30 · The Old Man's Last Night — `chapter · template`
+**Trigger:** chained from every answer to C0-25, month 24. **Act III begins.** **Scene:** The Chaplain comes out of Malvern's study and leaves the door open behind him, which is how you know. You pull the chair up to the bed. You think that he means to leave you something, and so does he. Elene would have lived, he says. It was a fever, and she was mending. He sent the court physician down to Dunsbury with an order, and the physician stopped her medicine, and it took nine days. You were a prince with a war in the north and nothing to pay for it, and the Weighhouse had the money and a daughter, and you had a wife. He did it for the crown. He says it as he used to say the four figures, to see whether you have them by heart. You never knew; he took care that you never knew. Victoria does not know to this day. He could not look at the girl, afterwards. He does not ask you for anything, except whether somebody would open the window. Toward morning you notice that you have been listening for some time to a room with one person breathing in it.
+
+**Choices:** Malvern dies, whatever is answered (`die`), and the king knows `fact_elene_death`. ① Tell Nora yourself (`nora_told`; Nora +8, but her tie to her father −15; her tie to the Queen +10). ② Let him take it with him (`malvern_secret_buried`; the king's health −5, the Chaplain −3). ③ Have it read out in the hall, and take back his honours (`malvern_shamed`; legitimacy −6, Nora +12, the Queen −10, Ser Dorian Malvern, who speaks for the house after him, −25; the court learns the fact).
+
+### C0-31 · The Funeral — `chapter · template`
+**Trigger:** chained from C0-30, month 25: the secret went with him (`malvern_secret_buried`). **Scene:** They bury Malvern with everything that he was owed. There are black horses, and the banner of his house, and behind the bier a page carries the chain that he wore on the day he set the crown on your head. The council has come. It stands a little apart from itself, you notice, every one of them alone. There was always an old man whom they all had to go past to get to you, and now there is not. Nora has come, in her mother's colours, and she throws in her handful of earth like the rest. Then she says to you, quite quietly, that she supposes she will never know now why he could not look at her. Your brother stands at the edge of the grave longer than anybody, for a man who could not abide him. The Chaplain shuts his book, and looks round to see who is going to speak.
+
+**Choices:** ① Speak over him yourself (legitimacy +2, his house +6, the Duke −4). ② Ask your brother to say the words (the Duke +8, the Marshal −4, his house −4, legitimacy −1). ③ Take the council in to supper, and share out his work (400 gold; the Marshal, the Steward, the Chaplain and the Spymaster +3 each, the Duke −4).
+
+### C0-31N · The Funeral — `chapter · template`
+**Trigger:** chained from C0-30, month 25: the secret went with him (`malvern_secret_buried`), and Ysolde comes home from the north. **Scene:** They bury Malvern with everything that he was owed. There are black horses, and the banner of his house, and behind the bier a page carries the chain that he wore on the day he set the crown on your head. The council has come. It stands a little apart from itself, you notice, every one of them alone. There was always an old man whom they all had to go past to get to you, and now there is not. Nora has come, in her mother's colours, and she throws in her handful of earth like the rest. Then she says to you, quite quietly, that she supposes she will never know now why he could not look at her. Your brother stands at the edge of the grave longer than anybody, for a man who could not abide him. Lady Ysolde has come home for it, eleven days on the road, with a northern cloak over her black. Her husband writes that she may stay as long as she is needed; he is a mild man, she says, and it was a mild letter. The Chaplain shuts his book, and looks round to see who is going to speak.
+
+**Choices:** as C0-31, and each answer brings Lady Ysolde back to the court (`return_court`).
+
+### C0-31T · The Funeral — `chapter · template`
+**Trigger:** chained from C0-30, month 25: Nora was told (`nora_told`). **Scene:** They bury Malvern with everything that he was owed. There are black horses, and the banner of his house, and behind the bier a page carries the chain that he wore on the day he set the crown on your head. The council has come. It stands a little apart from itself, you notice, every one of them alone. There was always an old man whom they all had to go past to get to you, and now there is not. Nora has come, in her mother's colours, and she does not throw in any earth. She looks at the box as if it might still answer. The court thinks that she is cold. You are the only one in the churchyard who knows what she is, or you think that you are. Your brother stands at the edge of the grave longer than anybody, for a man who could not abide him. The Chaplain shuts his book, and looks round to see who is going to speak.
+
+**Choices:** ① Speak over him yourself (legitimacy +2, his house +6, the Duke −4; Nora −8). ② Ask your brother to say the words (the Duke +8, the Marshal −4, his house −4, legitimacy −1). ③ Take the council in to supper, and share out his work (400 gold; the Marshal, the Steward, the Chaplain and the Spymaster +3 each, the Duke −4).
+
+### C0-31TN · The Funeral — `chapter · template`
+**Trigger:** chained from C0-30, month 25: Nora was told (`nora_told`), and Ysolde comes home from the north. **Scene:** They bury Malvern with everything that he was owed. There are black horses, and the banner of his house, and behind the bier a page carries the chain that he wore on the day he set the crown on your head. The council has come. It stands a little apart from itself, you notice, every one of them alone. There was always an old man whom they all had to go past to get to you, and now there is not. Nora has come, in her mother's colours, and she does not throw in any earth. She looks at the box as if it might still answer. The court thinks that she is cold. You are the only one in the churchyard who knows what she is, or you think that you are. Your brother stands at the edge of the grave longer than anybody, for a man who could not abide him. Lady Ysolde has come home for it, eleven days on the road, with a northern cloak over her black. Her husband writes that she may stay as long as she is needed; he is a mild man, she says, and it was a mild letter. The Chaplain shuts his book, and looks round to see who is going to speak.
+
+**Choices:** as C0-31T, and each answer brings Lady Ysolde back to the court (`return_court`).
+
+### C0-31S · The Funeral — `chapter · template`
+**Trigger:** chained from C0-30, month 25: his honours were taken back (`malvern_shamed`). **Scene:** There are no horses, and no bell. A plain box has been set down beside a hole on the north side of the churchyard, and the Chaplain is there, and six men who have been paid. Nobody told the council to come. It has come, and it stands where it can be seen to have come, and not near. Nora is at the front, in her mother's colours. She has brought nothing, and she says nothing. Somebody has laid a sprig of rosemary on the lid, and nobody will say who. Your brother stands at the edge of the grave longer than anybody, for a man who could not abide him. A few of the old lord's own people are waiting at the gate with a cart, bareheaded, in case they are let have him.
+
+**Choices:** ① Stay until the grave is filled (his house +8, the Chaplain +4, Nora −4). ② Let his own people take him home (his house +12, Nora −6, legitimacy −1). ③ The supper, as in C0-31.
+
+### C0-31SN · The Funeral — `chapter · template`
+**Trigger:** chained from C0-30, month 25: his honours were taken back (`malvern_shamed`), and Ysolde comes home from the north. **Scene:** There are no horses, and no bell. A plain box has been set down beside a hole on the north side of the churchyard, and the Chaplain is there, and six men who have been paid. Nobody told the council to come. It has come, and it stands where it can be seen to have come, and not near. Nora is at the front, in her mother's colours. She has brought nothing, and she says nothing. Somebody has laid a sprig of rosemary on the lid, and nobody will say who. Your brother stands at the edge of the grave longer than anybody, for a man who could not abide him. Lady Ysolde has come home for it, eleven days on the road, with a northern cloak over her black. Her husband writes that she may stay as long as she is needed; he is a mild man, she says, and it was a mild letter. A few of the old lord's own people are waiting at the gate with a cart, bareheaded, in case they are let have him.
+
+**Choices:** as C0-31S, and each answer brings Lady Ysolde back to the court (`return_court`).
+
+### C0-31F · The Lament — `chapter · template`
+**Trigger:** behind the funeral, in the same council, where the crown opened its stores in the second gap (`gap_fed`) and did not stop the sermons. **Scene:** On the way back the High Street is too full to ride through. Nobody at court asked Master Corvin Lute for a lament, so he is singing one here, standing on a cooper's block, for nothing. He is Lady Ysolde's bard, and half the realm's, and he is thirty-one and very well dressed, and he knows all of it. Half of the song is about Malvern. The other half is about the second summer, when the doors of the stores stood open, and nobody in the line was asked whose man he was. The street has that half by heart already, which means that he has been singing it for some time. When he sees you he bows without losing the note, and several hundred people turn round to see who it is for, and go on singing.
+
+**Choices:** ① Throw him a purse, and ride on (50 gold; Corvin +6, contentment +2). ② Ask him to sing it at your table (Corvin +10, Ysolde +5, legitimacy +1, the Duke −4).
+
+### C0-31G · The Lament — `chapter · template`
+**Trigger:** as C0-31F, where the people carried the gap themselves with the crown's help (`gap_shared`). **Scene:** On the way back the High Street is too full to ride through. Nobody at court asked Master Corvin Lute for a lament, so he is singing one here, standing on a cooper's block, for nothing. He is Lady Ysolde's bard, and half the realm's, and he is thirty-one and very well dressed, and he knows all of it. Half of the song is about Malvern. The other half is about the second summer, and people who counted their own sacks and carried their own bread. There is one line in it about the crown's corn. It is a fair line. The street sings all the rest to itself. When it comes to that one it turns round and sings it to you, quite politely, and then it turns back.
+
+**Choices:** ① and ② as in C0-31F, with their own words.
+
+### C0-31C · The Lament — `chapter · template`
+**Trigger:** as C0-31F, where the crown shut its stores or stopped the sermons (`gap_shut`, `sermons_stopped`). **Scene:** On the way back the High Street is too full to ride through. Nobody at court asked Master Corvin Lute for a lament, so he is singing one here, standing on a cooper's block, for nothing. He is Lady Ysolde's bard, and half the realm's, and he is thirty-one and very well dressed, and he knows all of it. Half of the song is about Malvern. When he has finished that half he looks at the guard on the corner, and then at you, and he plays the rest without the words. The street knows the words. Nobody sings them. They stand there with their mouths shut, some hundreds of them, until the tune is done. It is the loudest thing that you have heard from this city since they crowned you.
+
+**Choices:** ① Get down, and ask him for the words (Corvin +12, contentment +4, legitimacy −2, the Marshal −4). ② Ride on, and let them stand (Corvin −4, unrest +3). ③ Clear the street (Corvin −15, the Marshal +3, contentment −8, unrest +6).
+
+### C0-31Q · At the Churchyard Gate — `chapter · template`
+**Trigger:** chained from the lament, month 26, where a Spymaster sits in his seat; with none, the king never hears of it. **Scene:** Your Spymaster has taken a month to decide whether to trouble you with this, he says, so you may judge what he thinks of it. After the funeral, when everybody had gone in, the Duke walked as far as the churchyard gate with Princess Nora, and they stood under it and talked. It took about as long as a paternoster, said slowly. Nobody was near enough to hear. The man who saw them says that the Duke did the talking, with his hat in his hand, and that she looked at the road. At the end he offered her his arm, and she did not take it. She did not walk away either. That is all there is. It may be nothing, he says. A man may speak to his niece at a funeral. He has only noticed that it was the first time.
+
+**Choices:** ① Ask her what he wanted (Nora −5, the Spymaster −4). ② Have the two of them watched (300 gold; the Spymaster +4). ③ Leave it (the Spymaster −3).
+
+### C0-39 · A Letter from the North — `chapter · template`
+**Trigger:** chained from the lament, month 33: the river road was never closed, and no silver was found on it. **Scene:** Envoy Petra Kolev has asked for the small room and not the hall. The Steward has already been paid for the candles in the Envoys' Wing, to the last stub, and through the window you can see the trunks being roped on to a cart. She thanks you for two years of dinners, item by item, as if somebody were going to check it. The letter is from her queen, and it is beautifully written. The Emperor's health is delicate, it says, and he has gone to live in her winter palace, where the air is good. He has been pleased to name her Protector of {empire_realm}, and to let her sign for him in everything that might tire him. She is sure that all his neighbours will wish to come in the spring and kneel to him, and she looks forward to receiving them. The Emperor has put his own name to it, to show that he is content. Under the name, in the same ink and very small, he has added that every window in the palace looks on to the courtyard. Envoy Kolev has watched you read as far as that, and now she is looking at the fire. She has been called home, she says. Her queen does not need an envoy here any longer. She would like to have an answer to carry, and to be on the north road before the snow is.
+**Choices:** ① Greet the Protector (`north_acknowledged`; Queen Isabeau +10, Petra +4, the Chaplain −4, legitimacy −3). ② Write to the Emperor, and to nobody else (`emperor_answered`; the Emperor +12, Queen Isabeau −12, the Chaplain +4, legitimacy +3). ③ Send no answer (`letter_unanswered`; Queen Isabeau −4, the Spymaster +4, Petra −3). Every answer sends Petra home (`leave_court`).
+
+### C0-39C · A Letter from the North — `chapter · template`
+**Trigger:** chained from the lament, month 33: the king named the sickle at C0-09 (`c0_smuggling_cut`). **Scene:** Envoy Petra Kolev has asked for the small room and not the hall. The Steward has already been paid for the candles in the Envoys' Wing, to the last stub, and through the window you can see the trunks being roped on to a cart. Two years ago, she says, you signed her treaty, and then you asked her about the sickle at the foot of the tallies. She has often thought about it since. You were the first king she had met who read to the bottom of the page. The letter is from her queen, and it is beautifully written. The Emperor's health is delicate, it says, and he has gone to live in her winter palace, where the air is good. He has been pleased to name her Protector of {empire_realm}, and to let her sign for him in everything that might tire him. She is sure that all his neighbours will wish to come in the spring and kneel to him, and she looks forward to receiving them. The Emperor has put his own name to it, to show that he is content. Under the name, in the same ink and very small, he has added that every window in the palace looks on to the courtyard. Envoy Kolev has watched you read as far as that, and now she is looking at the fire. She has been called home, she says. Her queen does not need an envoy here any longer. She would like to have an answer to carry, and to be on the north road before the snow is.
+**Choices:** as C0-39.
+
+### C0-39S · A Letter from the North — `chapter · template`
+**Trigger:** chained from the lament, month 33: the raiders' war chest was found (`war_silver_found`, W-05). **Scene:** Envoy Petra Kolev has asked for the small room and not the hall. The Steward has already been paid for the candles in the Envoys' Wing, to the last stub, and through the window you can see the trunks being roped on to a cart. The wax on the letter is red, with a silver sickle pressed into it, and you have both seen it before. Nobody mentions a chest. The letter is from her queen, and it is beautifully written. The Emperor's health is delicate, it says, and he has gone to live in her winter palace, where the air is good. He has been pleased to name her Protector of {empire_realm}, and to let her sign for him in everything that might tire him. She is sure that all his neighbours will wish to come in the spring and kneel to him, and she looks forward to receiving them. The Emperor has put his own name to it, to show that he is content. Under the name, in the same ink and very small, he has added that every window in the palace looks on to the courtyard. Envoy Kolev has watched you read as far as that, and now she is looking at the fire. She has been called home, she says. Her queen does not need an envoy here any longer. She would like to have an answer to carry, and to be on the north road before the snow is.
+**Choices:** as C0-39.
+
 ---
 
 ## Branch tables
 
-`data/story/chapter_branches.csv`, evaluated top to bottom; the first rule whose `requires` holds wins. Every table ends in an `always` rule, so no branch can dead-end.
+`data/story/chapter_branches.csv`, evaluated top to bottom; the first rule whose `requires` holds wins. Every table ends in an `always` rule, so no branch can dead-end by accident.
 
 | branch | rule | goes to |
 |---|---|---|
@@ -260,6 +440,45 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 | | bond kept, no charter | C0-14L |
 | | bond kept | C0-14P The Compromising King |
 | | `always` | C0-16 |
+| `c0_br_newyear` (the endings) | `flag=c0_end_just` **and** `flag=c0_betrothal` | C0-20JN, the next month |
+| | `flag=c0_end_just` | C0-20J |
+| | `flag=c0_end_compromise` **and** `flag=c0_betrothal` | C0-20CN |
+| | `flag=c0_end_compromise` | C0-20C |
+| | `flag=c0_end_iron` **and** `flag=c0_betrothal` | C0-20IN |
+| | `flag=c0_end_iron` | C0-20I |
+| | `flag=c0_betrothal` | C0-20WN |
+| | `always` | C0-20W |
+| `c0_br_knife` (C0-20) | `flag=c0_knife_hunt` **and** `seat_filled=chancellor` | C0-20K, in the same council |
+| | `flag=c0_knife_hunt` | C0-20KC, in the same council |
+| | `flag=foray_silver_seen` | C0-21S, the next month |
+| | `always` | C0-21, the next month |
+| `c0_br_muster` (C0-20K, C0-20KC) | `flag=foray_silver_seen` | C0-21S, the next month |
+| | `always` | C0-21, the next month |
+| `c0_br_gap2` (C0-22) | `flag=brotherhood_underground` | C0-25U, in three months |
+| | `flag=c0_charter` | C0-25G |
+| | `flag=c0_charter_tithe` | C0-25G |
+| | `flag=c0_martyr` | C0-25M |
+| | `flag=c0_cassian_held` | C0-25L |
+| | `always` | C0-25 |
+| `c0_br_sermons` (C0-25 and its variants) | `unrest>30` **or** `peasant_contentment<35`, **and** `flag=c0_cassian_held` (two rules) | C0-26H, the next month |
+| | `unrest>30` **or** `peasant_contentment<35` (two rules) | C0-26, the next month |
+| | `always` | nothing |
+| `c0_br_funeral` (C0-30) | `flag=malvern_shamed` **and** `flag=c0_betrothal` | C0-31SN, the next month |
+| | `flag=malvern_shamed` | C0-31S |
+| | `flag=nora_told` **and** `flag=c0_betrothal` | C0-31TN |
+| | `flag=nora_told` | C0-31T |
+| | `flag=c0_betrothal` | C0-31N |
+| | `always` | C0-31 |
+| `c0_br_lament` (C0-31 and its variants) | `flag=gap_shut` **or** `flag=sermons_stopped` (two rules) | C0-31C, in the same council |
+| | `flag=gap_fed` | C0-31F, in the same council |
+| | `always` | C0-31G, in the same council |
+| `c0_br_graveside` (the lament) | `seat_filled=spymaster` | C0-31Q, the next month |
+| | `always` | nothing |
+| `c0_br_letter` (the lament) | `flag=war_silver_found` | C0-39S, eight months on |
+| | `flag=c0_smuggling_cut` | C0-39C |
+| | `always` | C0-39 |
+
+C0-30 needs no branch: every answer to C0-25 and its variants schedules it six months on, whether or not a sermon comes in between.
 
 The *iron bond* is the bond of a king who burned the mills: the purse and the stores at the same lines, unrest below 35, and contentment not read at all. The other two figures are read only as whether the valley is quiet.
 
@@ -271,11 +490,11 @@ Repression is checked before the ledger on purpose: burning the mills cannot be 
 
 ## Paths
 
-Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, twice over — once with the year's four figures kept and once with them lost: **422,010 distinct paths**, every one of the 22 beats and the eight variants reached, every ending reached, no path on which a scene states what that path denies (`docs/design/PROLOGUE_ACTS.md` §3.6), no beat that leads nowhere and no beat that can have every choice gated off.
+Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, four times over — with the year's four figures kept and lost, and with the foray's silver seen and not — and both ways where the crowd's line is read: **35,073,531,360 distinct paths**, every one of the 22 beats of Act I, its eight variants and the 31 entries after them reached, every ending reached, no path on which a scene states what that path denies (`docs/design/PROLOGUE_ACTS.md` §3.6), no beat that leads nowhere and no beat that can have every choice gated off.
 
 ## What the chapter leaves behind
 
-Every flag the chapter sets, and who may read it. The ones the chain reads itself are marked; the rest are the record of what the player did, for Acts II and III, for the random pool (`trigger: flag=...`) and for the endings' own prose.
+Every flag the chapter sets, and who may read it (the war beats' own are below the table). The ones the chain reads itself are marked; the rest are the record of what the player did, for Acts II and III, for the random pool (`trigger: flag=...`) and for the endings' own prose.
 
 | flag | set by | meaning |
 |---|---|---|
@@ -286,21 +505,40 @@ Every flag the chapter sets, and who may read it. The ones the chain reads itsel
 | `c0_ledger_held` | C0-03S ②, C0-03L, C0-03A ②, C0-04S, C0-04A | **read by three choices' `requires`** — the king has the book |
 | `c0_ledger_burned` / `c0_ledger_quill` | C0-03S ①, C0-03A ① | the two roads that never open it |
 | `c0_ledger_public` / `c0_ledger_secret` / `c0_ysolde_told` | C0-05 | **the first is read by `c0_br_offer` and `c0_br_reckoning`, the last by C0-09 ①** — what was done with the truth in summer |
-| `c0_cassian_held` | C0-04S ②, cleared by C0-08S ① | **read by `c0_br_charter`, `c0_br_ending`, `c0_br_spared` and EV-10** — the preacher is in the cells |
+| `c0_cassian_held` | C0-04S ②, C0-26 ①; cleared by C0-08S ①, C0-25L ②, C0-25M ②, C0-26H ③ | **read by `c0_br_charter`, `c0_br_ending`, `c0_br_spared`, `c0_br_gap2` and `c0_br_sermons`** — the preacher is in the cells |
 | `c0_attempt` | C0-04S, C0-04A | someone paid for a knife: set on both summons paths, and on no other (`docs/design/PROLOGUE_ACTS.md` §3.7) |
-| `c0_knife_hunt` | C0-04A ① | the king paid Quill to find who paid for it; C0-20 reads it for his answer |
+| `c0_knife_hunt` | C0-04A ① | **read by `c0_br_knife`** — the king paid Quill to find who paid for it, and has his answer in C0-20K or C0-20KC |
 | `c0_warden_tomas` | C0-06 ①, C0-06P ① | **read by `c0_br_tax` and `c0_br_reckoning`** — the granary keys stayed in his hand |
 | `c0_warden_crown` / `c0_warden_split` | C0-06 ②③, C0-06P ②③ | **the first is read by `c0_br_ending`** — who holds them instead |
 | `c0_seed_lent` | C0-07 ① | **read by `c0_br_harvest` and `c0_br_tax`** — the valley was fed through the gap |
-| `c0_charter` / `c0_charter_tithe` | C0-08, C0-08S | **read by `c0_br_ending` and `c0_br_spared`** — the Louthton weavers hold a crown charter |
-| `c0_martyr` | C0-08S ③ | a preacher was tried for preaching |
-| `c0_betrothal` / `c0_betrothal_refused` | C0-09 ①② | what was done with the king's cousin |
+| `c0_charter` / `c0_charter_tithe` | C0-08, C0-08S | **read by `c0_br_ending`, `c0_br_spared` and `c0_br_gap2`** — the Louthton weavers hold a crown charter |
+| `c0_martyr` | C0-08S ③ | **read by `c0_br_gap2`** — a preacher was tried for preaching, whether or not he is still held |
+| `c0_betrothal` / `c0_betrothal_refused` | C0-09 ①② | **the first is read by `c0_br_newyear` and `c0_br_funeral`** — what was done with the king's cousin |
 | `c0_ysolde_betrayed` | C0-09 ①, where `c0_ysolde_told` is set | she told the king about her dowry, and he sent her north for a coffer |
 | `c0_smuggling_cut` | C0-09 ③ | the northern grain road is closed |
 | `c0_ledger_shown` | C0-10 ③, C0-12 ①, C0-12P ① | **read by `c0_br_reckoning` and `c0_br_ending`** — the book was read out |
 | `c0_ledger_sold` | C0-12 ② | it was sold back for silence |
-| `c0_end_just` / `c0_end_compromise` / `c0_end_iron` / `c0_end_winter` | the endings | which one was reached |
+| `c0_end_just` / `c0_end_compromise` / `c0_end_iron` / `c0_end_winter` | the endings | **the first three are read by `c0_br_newyear`** — which one was reached |
 | `aymer_resentful` | C0-13, C0-13K | the Warden's son saw his father broken in open council |
 | `tomas_retired` | C0-14, C0-14P, C0-14L, C0-14LH | he went quietly, with his lands and his health |
-| `brotherhood_underground` | C0-15 | the Sheaf went under the floorboards |
+| `brotherhood_underground` | C0-15 | **read by `c0_br_gap2`** — the Sheaf went under the floorboards |
 | `coup_pending` | C0-16 | three riders, three colours, one lit window |
+| `knife_traced` | C0-20K, C0-20KC | the king holds the proof that the Chancellor paid for the knife |
+| `chancellor_held` | C0-20K ①, C0-20KC | Aldwin Reeve is in the crown's cells |
+| `nora_west` / `nora_heir` / `nora_ranks` | C0-22 ①②③ | what the king gave his daughter: the west when they come, the place beside his, or the command she had |
+| `gap_fed` / `gap_shared` / `gap_shut` | C0-25 and its variants ①②③ | what the king made of the second gap: the crown fed them, let them feed themselves with its help, or stopped it (C0-25M's two last answers are one, by the law). **The first and the last are read by `c0_br_lament`**; C0-38 may read them |
+| `sermons_stopped` | C0-26 ①, C0-26H ① | **read by `c0_br_lament`** — the sermons were ended by arrests |
+| `church_bread` | C0-26 ②, C0-26H ② | the Church was endowed, and gives bread in the market towns |
+| `prophet_debated` / `prophet_grievance` | C0-26 ③④, C0-26H ③④ (and EV-10, in an older save) | the king answered the sermon himself, or nobody answered it |
+| `nora_told` / `malvern_secret_buried` / `malvern_shamed` | C0-30 ①②③ | **the first and the last are read by `c0_br_funeral`** — who learned how Elene O-kala died: Nora from her father, nobody, or the whole court. C0-33 reads the second |
+| `north_acknowledged` / `emperor_answered` / `letter_unanswered` | C0-39 ①②③ | how the king answered the north: its queen as Protector, the Emperor himself, or nobody. C0-40's hook may read them |
+
+The war beats (`war_events.md`) set these:
+
+| flag | set by | meaning |
+|---|---|---|
+| `foray_silver_seen` | W-02T | **read by the branches to C0-21**: the king saw the new silver in the raiders' saddlebag |
+| `spears_rode` / `spears_home` / `spears_parley` | W-03 (C0-28) | what the king did when the invasion came: rode to the army, stayed with the council, or asked {raider_realm} its price |
+| `border_lost` / `border_burned` / `spears_turned` / `spears_never_came` | W-04 (C0-29) | how the invasion ended, one of the four (`docs/design/PROLOGUE_ACTS.md` §4.1) |
+| `war_silver_found` | W-05 | **read by `c0_br_letter`**: the raiders' war chest was taken, sealed with the north's sickle |
+| `war_chest_kept` | W-05 ① | it is locked up whole, seal and all: the evidence C0-32 will ask for |

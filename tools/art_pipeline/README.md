@@ -23,7 +23,7 @@ A model's **name** is `<category>__<object>`, a `/` in the category written as `
 
 ## In Studio (step 4)
 
-1. Open the recipe's saved workflow in the Agentic Canvas and load the batch folder into its image input.
+1. Open the recipe's saved workflow in the Agentic Canvas and load the batch folder into its image input. A workflow is a canvas project named after its recipe (`building`, `figure`), under All projects.
 2. Check the credit total the canvas shows, then run.
 3. Review each result in the canvas.
 4. **Rename each model you keep to its batch file's name** (`buildings__cottage_a`). Studio names a model itself (`building #12`); the Bridge gives the Blender object the name Studio shows, so an unrenamed model is never filed.
@@ -33,7 +33,7 @@ A model's **name** is `<category>__<object>`, a `/` in the category written as `
 
 | recipe | canvas workflow | send |
 | --- | --- | --- |
-| `building` | single image → high-detail model, texture 2K, de-lighting on, PBR | Bridge |
+| `building` | single image → four views (front, right, left, back) → smart-topology mesh → smart UV → texture 2K, de-lighting on → PBR | Bridge |
 | `figure` | multiview front / left / back → model → segmentation into parts (the units' `parts.glb`) | Bridge |
 | `prop`, `ship` | written here when the first batch is made | |
 

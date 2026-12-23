@@ -3,7 +3,7 @@ extends RefCounted
 ## What every 3D view loads and none of them changes, kept between views,
 ## as Map3DWorldCache keeps the world: a screen switch frees its
 ## view, and the next one would load it all again — the regiments' and couriers'
-## .glb models (~0.5 s), the house meshes with the palaces' 2K maps (~1.1 s),
+## .glb models (~0.5 s), the house meshes (~1.1 s),
 ## the bake's houses.csv (~0.26 s) and the woods' clumps (Map3DLayerTrees,
 ## ~0.5 s; kept there, by its own inputs) — ~2.4 s a swap, measured.
 ##
@@ -16,6 +16,8 @@ static var _models: Dictionary = {}   # path -> a house scene's {mesh, materials
 static var _houses_key := ""
 static var _houses_world := 0
 static var _houses: Dictionary = {}
+static var _streets_key := ""
+static var _streets: Dictionary[String, Array] = {}
 
 
 ## The PackedScene at `path`, loaded once; null when there is none.
@@ -63,6 +65,15 @@ static func houses(csv_path: String, world: Node3D) -> Dictionary:
 	return _houses
 
 
+## The bake's streets at `csv_path` (Map3DStreets.load_csv), parsed once per file version.
+static func streets(csv_path: String, place: Callable) -> Dictionary[String, Array]:
+	var key := "%s@%d" % [csv_path, FileAccess.get_modified_time(csv_path)]
+	if key != _streets_key:
+		_streets_key = key
+		_streets = Map3DStreets.load_csv(csv_path, place)
+	return _streets
+
+
 ## Forget everything (a test that rebuilds an asset in place).
 static func clear() -> void:
 	_scenes.clear()
@@ -70,3 +81,5 @@ static func clear() -> void:
 	_houses_key = ""
 	_houses_world = 0
 	_houses = {}
+	_streets_key = ""
+	_streets = {}

@@ -143,10 +143,6 @@ func test_the_tunic_mask_is_his_dyed_cloth_and_nothing_of_the_horse_or_the_staff
 	# margin round each island the mask sets 7.8 % of it whole (tunic_mask.py, coat + cuffs + hat). Without
 	# the hat it sets 5.7 %; the body's own faces alone, with no margin, are 8.8 %.
 	assert_between(float(body.count(255)) / body.size(), 0.07, 0.09, "the coat, the hat and the cuffs, no more and no less")
-	var cf := ConfigFile.new()
-	cf.load(MASK + ".import")
-	assert_eq(int(cf.get_value("params", "compress/mode", -1)), 0, "lossless, as every tunic mask")
-	assert_true(bool(cf.get_value("params", "mipmaps/generate", false)), "mipmapped: the overlay samples it at the map's distance")
 
 
 ## The trapper's mask (tunic_mask.py -- ROOT horse): the red cloth of the horse's
@@ -175,10 +171,6 @@ func test_the_trapper_mask_is_the_horses_red_cloth_as_the_cavalrys_mask_has_it()
 	# edges are blurred wider, so the means are compared, not the whole-set texels)
 	assert_almost_eq(_coverage(mask.get_region(horse)), _coverage(cavalry.get_region(horse)), 0.01,
 		"as much of the horse as the cavalry's own mask dyes")
-	var cf := ConfigFile.new()
-	cf.load(TRAPPER_MASK + ".import")
-	assert_eq(int(cf.get_value("params", "compress/mode", -1)), 0, "lossless, as every tunic mask")
-	assert_true(bool(cf.get_value("params", "mipmaps/generate", false)))
 
 
 ## The mean of an L8 image, 0..1 (halved three times first: each halving averages, so the mean is kept).

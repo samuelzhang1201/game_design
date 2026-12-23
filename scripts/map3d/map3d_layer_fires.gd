@@ -6,7 +6,7 @@ extends Node3D
 ## at dusk, each in its own time. Every flame is an instance of one MultiMesh in the exported
 ## material. Those of the nearest settlements also cast light, one each, and a settlement beyond
 ## them lies in one broad glow (graphics_quality.csv `fire_lights`); the armies' fires
-## (Map3DUnitFires) share that number. No shadows. Never reaches for the session.
+## (Map3DUnitFires) share that number. The few nearest the camera throw shadows (Map3DFireShadows). Never reaches for the session.
 
 @export var flame: ShaderMaterial
 @export var wood: ShaderMaterial
@@ -30,10 +30,19 @@ extends Node3D
 
 ## The lights change fires this often, in seconds.
 const RESEAT_S := 0.25
+## The shadow maps of all the fires together, a side in pixels, while any throws one.
+const SHADOWS_PX := 4096
+## The ground stands on render layers of its own (the second is Terrain3D's mouse layer): it takes
+## the fires' shadows and throws none, so that it is not drawn into six more maps a fire.
+const GROUND_LAYER := 1 << 19
+const GROUND_LAYERS := GROUND_LAYER | 1 << 31
 ## How a light falls off: with the distance to this power.
 const FALL := 1.2
-## How a taller fire of a town shines brighter: with its height to this power.
-const GROWTH := 0.8
+## How a taller fire of a town shines brighter: with its height to this power. Its light hangs so
+## high over the flame's foot, in heights: over an open fire higher, or the ground is only grazed.
+const GROWTH := 1.0
+const HANGS := 0.8
+const HANGS_OPEN := 1.3
 
 var ctx: Map3DContext
 var cam: Map3DCameraView
@@ -53,6 +62,7 @@ var __piles: Dictionary[bool, MultiMeshInstance3D] = {}  ## the wood of the smal
 var __lights: Array[OmniLight3D] = []
 var __towns: Array[Town] = []  ## the settlements shown that have fires
 var __lit: Array[Seat] = []  ## where each light stands
+var __shadows := Map3DFireShadows.new()
 var __wait := 0.0
 var __time := 0.0
 
@@ -72,6 +82,7 @@ class Seat:
 	var energy := 0.0
 	var carried: Node3D  ## it goes where this goes, `lift` over it
 	var lift := 0.0
+	var ground := ""  ## a fire burning on the ground, which may throw shadows: its name
 
 
 	func _init(p_at: Vector3, p_reach: float, p_energy: float) -> void:
@@ -135,7 +146,14 @@ func _process(delta: float) -> void:
 	if __wait <= 0.0:
 		__wait = RESEAT_S
 		__seat_lights(lamps)
+	__shadows.step(delta)
+	var atlas := SHADOWS_PX if __shadows.any() else 0
+	if get_viewport().positional_shadow_atlas_size != atlas:
+		get_viewport().positional_shadow_atlas_size = atlas
 	for k in __lit.size():
+		var shadow := __shadows.of(__lit[k].ground)
+		__lights[k].shadow_enabled = shadow > 0.0
+		__lights[k].shadow_opacity = shadow
 		if __lit[k].carried != null and is_instance_valid(__lit[k].carried):
 			__lights[k].global_position = __lit[k].carried.global_position + Vector3.UP * __lit[k].lift
 		var t := __time * 7.0 + k * 13.7
@@ -154,7 +172,7 @@ func __gather() -> void:
 	for code: String in __shown:
 		if ground != null and not __open.has(code):
 			__open[code] = Map3DTownFires.in_the_open(__of.get(code, []), String((ctx.repo.burgs.get(code, {}) as Dictionary).get("group", "")),
-				ctx.repo.map3d_houses, ctx.height_at, ground.clear)
+				ctx.repo.map3d_houses, ctx.height_at, ground.clear, __market(code))
 		var town := Town.new()
 		town.fires.assign(__open.get(code, []))
 		if walls != null:
@@ -168,6 +186,13 @@ func __gather() -> void:
 		for f in town.fires:
 			town.size = maxf(town.size, f.at.distance_to(town.middle))
 		town.size = maxf(town.size, 60.0)  # a village's one fire lights its houses
+
+
+func __market(code: String) -> PackedVector2Array:
+	for street: Map3DStreets.Street in ctx.streets().get(code, []):
+		if street.rank == Map3DStreets.Rank.MARKET:
+			return Map3DStreets.ring(street)
+	return PackedVector2Array()
 
 
 func __draw() -> void:
@@ -246,19 +271,33 @@ func __seat_lights(lamps: float) -> void:
 					var spot := Seat.new(town.middle, fire.tall * carried_reach, light_energy * pow(fire.tall / carried_as_torch_m, FALL) * fire.share)
 					spot.carried = fire.node
 					spot.lift = fire.tall * fire.lift
+					if fire.ground:
+						spot.ground = str(fire.node.get_instance_id())
 					__lit.append(spot)
 			elif __lit.size() - glows + town.fires.size() <= most:
 				for f in town.fires:
 					var size := f.tall / Map3DWallMasonry.TORCH_M
-					__lit.append(Seat.new(f.at + Vector3.UP * f.tall * 0.8, light_reach * sqrt(size), light_energy * pow(size, GROWTH)))
+					var place := Seat.new(f.at + Vector3.UP * f.tall * (HANGS_OPEN if f.open else HANGS), light_reach * sqrt(size), light_energy * pow(size, GROWTH))
+					if f.open:
+						place.ground = str(f.at)
+					__lit.append(place)
 			elif glows < most:
 				glows += 1
 				__lit.append(Seat.new(town.middle + Vector3.UP * town.size * glow_height, town.size * glow_reach, glow_energy * pow(town.size, FALL)))
+	var may: Dictionary[String, Vector3] = {}
+	for seat in __lit:
+		if seat.ground != "":
+			may[seat.ground] = seat.at
+	__shadows.choose(may, cam.target, cam.distance, int(Map3DQuality.num(qual.q(), "fire_shadows", 0.0)), ctx.repo.bal("map3d_fire_shadow_m"))
+	if ctx.terrain != null and "render_layers" in ctx.terrain and __lights.is_empty():
+		ctx.terrain.set("render_layers", GROUND_LAYERS)
 	while __lights.size() < __lit.size():
 		var light := OmniLight3D.new()
 		light.light_color = light_color
 		light.omni_attenuation = FALL
 		light.light_specular = 0.2
+		light.shadow_caster_mask = 0xFFFFF & ~GROUND_LAYER
+		light.omni_shadow_mode = OmniLight3D.SHADOW_CUBE  # the ground's large faces bend in the two halves of the cheaper one
 		add_child(light)
 		__lights.append(light)
 	for k in __lights.size():

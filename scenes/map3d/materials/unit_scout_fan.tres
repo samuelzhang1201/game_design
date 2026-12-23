@@ -3,7 +3,7 @@
 [ext_resource type="Shader" uid="uid://da066ii3u66v3" path="res://scripts/map3d/unit_scout_fan.gdshader" id="1_kvm4o"]
 
 [resource]
-render_priority = -3
+render_priority = -4
 shader = ExtResource("1_kvm4o")
 shader_parameter/colour = Color(1, 0.93, 0.75, 1)
 shader_parameter/fill_alpha = 0.02000000095

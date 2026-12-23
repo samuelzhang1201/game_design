@@ -68,11 +68,12 @@ static func _yields(event_id: String) -> bool:
 	return event_id.begins_with(DefeatSystem.BEAT_PREFIX)
 
 ## Opens the next matter of the council that has just answered one: the beat its
-## answer scheduled for this same month (`schedule:<id>:0`), else a due war beat.
+## answer scheduled for this same month (`schedule:<id>:0`, or a branch whose rule
+## has no delay), else a due war beat.
 func __open_next(state: GameState, effects: Array) -> void:
 	var scheduled: Array = state.event_state["scheduled"]
 	for e: Dictionary in effects:
-		if String(e["kind"]) != "schedule":
+		if String(e["kind"]) not in ["schedule", "branch"]:
 			continue
 		for i in scheduled.size():
 			if scheduled[i]["event_id"] == e["event_id"] and int(scheduled[i]["due_tick"]) <= state.tick:

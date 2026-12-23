@@ -80,7 +80,7 @@ Build strictly in this order; each step is independently playtestable.
 |---|---|---:|---:|---|
 | Base loop, council core, ambient events | BG, Steps 1–2, EV | 12 | 95% | Handlers and tests in place; CS-1.5 scaffolding phases missing |
 | Council politics | Steps 3–5 | 13 | 5% | No debates, courtier recruitment or faction system; only the relationship graph |
-| Chapter story | Steps 6, 7, 9 | 22 | 20% | Act I (22 beats and eight variants) is built; Acts II–III, the arc tracker, stages 4–6 and the chapter close are designed in `docs/design/PROLOGUE_ACTS.md`, not built |
+| Chapter story | Steps 6, 7, 9 | 22 | 20% | Act I (22 beats and eight variants), Act II's C0-20 to C0-22, C0-25 and C0-26, and Act III's opening (C0-30, C0-31) are built; the rest of Acts II–III, the arc tracker, stages 4–6 and the chapter close are designed in `docs/design/PROLOGUE_ACTS.md`, not built |
 | Military | Step 8 and its replacement | 20 | 65% | Battle phases P1–P5 and P6.1 merged; P6.2–P6.3 and P7 have no PR; physical cluster formations 6 of 29 tasks merged, none wired into production; known defects #716, #717 |
 | Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute; the list of extra nodes open |
 | 3D map look | AR-4, look route | 8 | 80% | Route phases landed; the last critic rounds barely moved scores, and the next step is approved art |
@@ -181,7 +181,7 @@ Full design in `RANDOM_EVENTS.md`.
 - **RD-2** Readiness is what the player does on the map before the raid: recruiting (`LEVY_RAISE`), garrisons, works, supply and laws. No order exists only to raise readiness. The outcome narration names what was prepared ("the levies raised in the winter held the ford").
 - **RD-3** Every outcome is survivable; "disaster" scars metrics and the Chronicle but never ends the campaign (the fairness rule EV-3 extended to raids).
 
-*Status: RD-1 built through battle plan phases P1–P5 and P6.1; player siege works P6.2, their staging P6.3 and final integration P7 have no PR. RD-3 holds: a lost town costs the crown and never ends the campaign (`DefeatSystem`). RD-2: the orders on the map are built; the narration that names them comes with C0-28 and C0-29 (`docs/design/PROLOGUE_ACTS.md` §4.1).*
+*Status: RD-1 built through battle plan phases P1–P5 and P6.1; player siege works P6.2, their staging P6.3 and final integration P7 have no PR. RD-3 holds: a lost town costs the crown and never ends the campaign (`DefeatSystem`). RD-2: the orders on the map are built; C0-28 and C0-29 (`docs/design/PROLOGUE_ACTS.md` §4.1) open the invasion and tell its aftermath from the state.*
 
 ### Step 9 — The prologue's event chains
 
@@ -189,12 +189,12 @@ Full design in `RANDOM_EVENTS.md`.
 - **EC-2** Chain events reference arc stage in their triggers (via the trigger DSL) so story beats land in order and react to how the player has treated the arc so far.
 - **EC-3** All chain prose is authored, never model-written — unchanged hard rule.
 
-*Status: not yet built. Act I's 22 beats with their eight variants and the two war beats (a town lost, and the foray's, in three variants) are the only chain events (`data/story/chapter_events.csv`); nothing yet carries the three arcs through Acts II–III.*
+*Status: not yet built. The chain events are Act I's 22 beats with their eight variants, the beats of Acts II and III that need no new system (C0-20, C0-21, C0-22, C0-25, C0-26, C0-30, C0-31, C0-39) and the war beats (a town lost, the foray's end, and the second wave's C0-28 and C0-29 with the war chest) (`data/story/chapter_events.csv`); nothing yet carries the three arcs through Acts II–III.*
 
 ### Step 10 — Art integration pass
 
 - **AR-1 Cast art.** Final full-body portrait for every character of the prologue: the five ministers, the royal family (queen, princess, Duke Tomas, Lady Ysolde), court and city figures (Hale, Corina, Edgar, Malvern, Tessa, Cassian, Corvin), and the foreign cast (Osric, Isabeau, Petra, Emperor Constans). *Status: done for the whole cast of 21 (`data/council/founding_council.csv` + `data/council/roles.csv`). The pipeline is `assets/imagegen/`: one library `K-` entry per character in `docs/references/art_prompt_library.md`, `assets/imagegen/cast_art.csv`, `install_map_art.py cast` → `assets/2D/portraits/cast/<id>.png` (chip) and `assets/2D/portraits/cast/full/<id>.png` (figure), colour kept. Aymer has none yet (`docs/design/PROLOGUE_ACTS.md` §7.5).*
-- **AR-2 Event art.** One illustration per chain event of the prologue and per ambient event it uses, shown in the event popup where the placeholder frame sits today. Same pipeline; a shared default per event category is acceptable as fallback during development but **no placeholder may be visible at MVP sign-off**. *Status: partly: all 21 Act I beats and the war beats `war_01` and `war_02t`/`war_02l`/`war_02e` (`assets/2D/events/illustrations/`) and six battle events (`assets/2D/events/battle/`) have illustrations; the 30 ambient events do not.*
+- **AR-2 Event art.** One illustration per chain event of the prologue and per ambient event it uses, shown in the event popup where the placeholder frame sits today. Same pipeline; a shared default per event category is acceptable as fallback during development but **no placeholder may be visible at MVP sign-off**. *Status: partly: all 21 Act I beats and the war beats `war_01` and `war_02t`/`war_02l`/`war_02e` (`assets/2D/events/illustrations/`) and six battle events (`assets/2D/events/battle/`) have illustrations; the beats of Acts II and III and the second wave's (`V-58`–`V-72`) and the 30 ambient events do not.*
 - **AR-3 Chapter cards.** The prologue's four cards (`docs/design/PROLOGUE_ACTS.md` §7.2): title, Act I close, chapter close (variant art or tinting per outcome mix is a stretch goal) and game over. *Status: not yet built.*
 - **AR-4** The world map is done and interactive in all gameplay screens, and is the standing bar for art finish: nothing shipped in the prologue should look less finished than the map view. *Status: the campaign map is the 3D Terrain3D map, the only map (`scripts/map3d/`), with clickable towns and provinces, live borders, weather and regiment pieces. Installed unit models are infantry, cavalry, archers, royal and courier; artillery borrows the infantry body and the spy has no model of its own.*
 

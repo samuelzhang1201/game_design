@@ -187,6 +187,7 @@ static func transfer_units(repo: DataRepository, state: GameState, event_id: Str
 					if count > 0:
 						changes.append({"cohort_id": ids[i], "from": from, "to": to, "count": count})
 						remaining[i] = int(remaining[i]) - count
+	StoryPeople.spare_the_dead(repo, state, changes)
 	return _apply_transition(repo, state, event_id, changes, reason, request)
 
 static func _apply_transition(repo: DataRepository, state: GameState, event_id: String, changes: Array, reason: Variant, request: Dictionary) -> Dictionary:
@@ -253,6 +254,33 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 		lines.append(line)
 	return _record(state, event_id, request, {"status": "applied", "population": lines, "changes": changes.duplicate(true)})
 
+## The death, off the field, of `person`, wherever a roster holds him as a named
+## place (fit, wounded or captured): that place is dead, the province he came
+## from counts one fewer, a command he held falls vacant, and whoever held him
+## captive holds nobody (PrisonerSystem.close_dead). {} for a person no roster
+## holds.
+static func person_died(repo: DataRepository, state: GameState, person: String, reason: Variant) -> Dictionary:
+	var ids := state.military_cohorts.keys()
+	ids.sort()
+	for id: String in ids:
+		var cohort: MilitaryCohort = state.military_cohorts[id]
+		if cohort.person_id != person:
+			continue
+		for from: String in ["fit", "wounded", "captured_current"]:
+			if cohort.count_of(from) > 0:
+				var result := transition(repo, state, "died:" + person, [{"cohort_id": id, "from": from, "to": "dead", "count": 1}], reason)
+				if not result.has("error"):
+					PrisonerSystem.close_dead(state, reason)
+				return result
+	return {}
+
+## Whether `person` is dead: of age or illness (Character.is_dead), or on the
+## field, where only the place on the roster records it.
+static func is_dead(state: GameState, person: String) -> bool:
+	var c: Character = state.characters.get(person)
+	return c != null and (c.is_dead() or MilitaryIndex.cohorts_of(state, person).any(
+		func(id: String) -> bool: return state.military_cohorts[id].dead > 0))
+
 static func assign_commander(repo: DataRepository, state: GameState, code: String, character_id: String, reason: Variant) -> Dictionary:
 	return Commanders.assign(repo, state, code, character_id, reason)
 
@@ -280,6 +308,28 @@ static func activate(state: GameState, event_id: String, ids: Array, reason: Var
 		active.stage = "active"
 		StateTx.put(state.military_cohorts, id, active)
 	return _record(state, event_id, request, {"status": "active", "cohort_ids": ids.duplicate()})
+
+## Ends the mustering of cohorts `ids` (those already gone are passed over):
+## their fit and wounded go home (transition, event `event_id`, `reason`), and
+## none of them is assembling any more, so what is left is the unit's record.
+## The transition's {error}, with nothing changed, when they cannot be released.
+static func send_home(repo: DataRepository, state: GameState, event_id: String, ids: Array, reason: Variant) -> Dictionary:
+	var held: Array = ids.filter(func(id: String) -> bool: return state.military_cohorts.has(id))
+	var leaving: Array = []
+	for id: String in held:
+		for from: String in ["fit", "wounded"]:
+			var count: int = state.military_cohorts[id].count_of(from)
+			if count > 0:
+				leaving.append({"cohort_id": id, "from": from, "to": "released", "count": count})
+	if not leaving.is_empty():
+		var gone := transition(repo, state, event_id, leaving, reason)
+		if gone.has("error"):
+			return gone
+	for id: String in held:
+		var closed := state.military_cohorts[id].clone()   # replaced, never edited in place
+		closed.stage = "active"
+		StateTx.put(state.military_cohorts, id, closed)
+	return {}
 
 ## Active and paid assembling people share one reservation budget; custody does not.
 static func assigned_living(state: GameState, code: String) -> int:

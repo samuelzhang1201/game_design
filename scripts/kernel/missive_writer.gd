@@ -122,6 +122,28 @@ static func pay_missed(repo: DataRepository, state: GameState, owed: int, regime
 	return MissiveLog.make("pay_missed", "truth", state.absolute_day(), _law_subject(repo, state),
 		Msg.make("letter.title.pay_missed"), facts)
 
+## The marshal's letter as a levy ends unfinished (RecruitmentSystem): the
+## regiment and why, the men gone home (`home`), the price of the gear
+## (`gear`) and whether the stores have it (`kept`), and the gold that is not
+## coming back. About the muster town.
+static func levy_ended(repo: DataRepository, state: GameState, project: Dictionary, ended: Dictionary) -> Dictionary:
+	var req: Dictionary = project["request"]
+	var town := String(req["assembly_town"])
+	var burg: Dictionary = repo.burgs[town]
+	var facts: Array = []
+	if state.army_roster.has(project["unit_code"]):
+		facts.append(MissiveLog.words("regiment", Msg.make("letter.label.levy_regiment"),
+			Msg.make("letter.levy.regiment", {"regiment": String(project["unit_code"])})))
+	facts.append(MissiveLog.words("why", Msg.make("letter.label.levy_why"), project["pause_reason"]))
+	facts.append(MissiveLog.exact("home", Msg.make("letter.label.levy_home", {"province": String(req["source_province"])}), int(ended["home"])))
+	if int(ended["gear"]) > 0:
+		facts.append(MissiveLog.exact("gear", Msg.make("letter.label.levy_gear", {"town": town}), int(ended["gear"])) if bool(ended["kept"]) \
+			else MissiveLog.words("gear", Msg.make("letter.label.levy_gear_lost"), Msg.make("letter.levy.gear_lost", {"town": town})))
+	facts.append(MissiveLog.exact("gold", Msg.make("letter.label.levy_gold"), int(project["quote"]["gold"])))
+	return MissiveLog.make("levy", "truth", state.absolute_day(),
+		MissiveLog.subject("burg", town, -1, Vector2(float(burg["x"]), float(burg["y"]))),
+		Msg.make("letter.title.levy_ended", {"town": town}), facts)
+
 ## The lender's letter `months` before a loan's term (CrownLoans.settle_month):
 ## what the crown owes, the day it is due, the months to it and the security. It offers the
 ## repayment. About a house's province, else the realm's home province.

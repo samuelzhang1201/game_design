@@ -132,7 +132,7 @@ func _army_at(pos: Vector2, armies: Array, on_badge: bool, town_d: float) -> Dic
 			rects[marker.code] = marker.rect
 	elif not on_badge:
 		rects = hud.armies().unit_rects()
-	var piece := _soldier_at(units, mode, rects, pos)  # in a scrum the soldier under the click names his unit
+	var piece := _soldier_at(units, mode, rects, pos)  # where blocks overlap on screen the soldier under the click names his unit
 	if piece != "":
 		return {"kind": "army", "code": piece}
 	# the piece whose box holds the click (the nearest centre among several);

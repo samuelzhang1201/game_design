@@ -208,6 +208,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts :=
 					var code := String(code_value)
 					if BattleRetreat.may_withdraw(state, code):
 						ArmyMarch.resume_departure(data, state, code, table[code])
+						BattleWayRound.look_ahead(data, state, code)
 					if String(table[code].get("order", "")) == ArmySystem.ORDER_MARCH:
 						moving.append(code)
 						var budget := ArmyMarch.day_walk_budget(data, state, code)

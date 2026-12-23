@@ -175,7 +175,8 @@ func __lay_for(gap: float, min_h: float, slots: int, row_m: float) -> Map3DSward
 		"wood_m_per_texel": __ground_value(ground, "wood_m_per_texel"), "bare_m": Map3DSwardBare.SIDE}
 	var maps := {"height": data.call("get_height_maps_rid"), "control": data.call("get_control_maps_rid"),
 		"color": data.call("get_color_maps_rid"), "albedo": (ctx.terrain.get("assets") as Object).call("get_albedo_array_rid"),
-		"field_edges": __rid_of(__ground_value(ground, "field_edges")), "wood": __rid_of(__ground_value(ground, "wood_map")),
+		"field_edges": __rid_of(__ground_value(ground, "field_edges")),
+		"field_marks": __rid_of(__ground_value(ground, "field_marks")), "wood": __rid_of(__ground_value(ground, "wood_map")),
 		"bare": _bare.texture.get_rid() if _bare.texture != null else RID()}  # else handed over when it is drawn
 	return Map3DSwardLay.new(ROWS, slots, params, maps)
 

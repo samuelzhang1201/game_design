@@ -476,6 +476,23 @@ func test_the_day_and_night_row_turns_the_maps_sky() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
 	Map3DDaylight.mode = "month"
 
+## The fires' shadows go off at once and stay off in the next session.
+func test_the_fire_shadows_row_turns_them_off() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
+	var r := _root()
+	await wait_process_frames(2)
+	assert_true(Map3DFireShadows.on, "a first run has them")
+	var button := _graphics_btn(r, "FireShadows")
+	assert_eq(button.text, "Fire shadows: On")
+	button.pressed.emit()
+	assert_false(Map3DFireShadows.on)
+	assert_eq(button.text, "Fire shadows: Off")
+	var again := _root()
+	await wait_process_frames(2)
+	assert_false(again.settings().fire_shadows(), "remembered by the next session")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
+	Map3DFireShadows.on = true
+
 ## Pause menu: the TopBar's MENU button (via
 ## Session.menu_requested) opens Resume / Save / Load / Restart / Quit; it
 ## stays hidden on the main menu, and Restart lands back there.

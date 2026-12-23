@@ -63,5 +63,6 @@ func test_entering_a_battle_keeps_the_figures_spacing() -> void:
 		assert_true(piece.in_battle())
 		var stood: Array = piece.battle.groups.map(func(group: Map3DPiece.Group) -> Vector2: return xz.call(group.figure.build.node))
 		gut.p("%s: room %.2f, crowd %.2f m, battle %.2f / %.2f m" % [code, before[code][0], before[code][1], _pitch(stood), _span(stood)])
-		assert_almost_eq(_pitch(stood), float(before[code][0]), 0.5, code + " keeps its figures' room into the battle")
+		assert_almost_eq(_pitch(stood), piece.battle.shape.pitch.x, 0.5, code + " stands a file's room apart")
+		assert_almost_eq(_pitch(stood), float(before[code][0]), float(before[code][0]) * 0.05, code + " keeps its figures' room into the battle")
 		assert_lt(_span(stood), float(before[code][1]) * 1.5, code + " spreads no wider in the battle")

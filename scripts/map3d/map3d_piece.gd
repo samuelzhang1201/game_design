@@ -96,7 +96,6 @@ class Walk:
 	var t0 := 0.0  ## when it began
 	var s := 0.0  ## seconds it takes
 	var need := NAN  ## seconds it needs by itself, until `s` is set to its block's longest; NAN after
-	var charged := false  ## `s` has been cut to the charge's pace (Map3DDuelScrum.aim)
 
 	func _init(p_from: Stand, p_to: Stand, p_t0: float, p_s: float) -> void:
 		from = p_from
@@ -133,20 +132,21 @@ class Group:
 
 
 class Battle:
+	var id := -1  ## the battle it stands in
 	var groups: Array[Group] = []
 	var starts: Array[Stand] = []  ## where the block it replaces stood, until the first placing pairs them
 	var clock := 0.0  ## the walks' own clock (Map3DBattleGroups.tick)
 	var easing := false  ## a figure is on its way
-	var falls := 0  ## rear falls shown (Map3DFall.rear_fall)
-	var fall_men := 0  ## men lost since the last fall shown (Map3DFall.extra_falls)
+	var marching := false  ## the block walks, not only a man stepping up in it
+	var ends := 0.0  ## when that walk ends, on `clock`: it goes on though every man left has stepped up in it
+	var forming := false  ## its piece has just broken up into it (Map3DBattleGroups.set_off_together)
 	var facing_deg := 0  ## the saved facing
+	var lay_deg := 0  ## the way the block's front lies (Map3DBattleGroups.sample)
+	var closed := true  ## the lines have met: its front stands at a weapon's length
 	var sample_key: Array = []  ## the sample its groups were made from
 	var figure_rects: Array[Rect2] = []  ## each figure's box on screen (Map3DPicker.figure_at)
-	var gap := 0.0  ## the layer's formation gap; 0 before it is placed by the layer
-	var centre := Vector2.ZERO  ## the unit's place, where its groups are drawn in toward
-	var close := Vector2.ONE  ## how far in (Map3DBattleGroups.close_of)
-	var has_close := false
-	var line_back := Vector2.ZERO  ## its line, where the battlefield is drawn from (Map3DDuelScrum.line_back)
+	var centre := Vector2.ZERO  ## the unit's place, which the block is laid out round
+	var shape: Map3DBlock.Shape  ## how the block lies there; null before it is placed
 	var reference_height_m := 0.0  ## a group figure's own height: the scale's measure
 	var reference_size := 1.0
 	var height_m := 0.0  ## what its figures cover now, world metres (place)
@@ -165,22 +165,9 @@ class Figure:
 	var ease: Array = []  ## [clock, bone poses] it eases out of into a pivot
 	var duels_for := 0  ## the AnimationPlayer `duels` was worked out for
 	var duels := false  ## whether it can duel (Map3DDuelDriver.can_duel)
-	var walker: Map3DPiece  ## a body's: the figure walking up into its row (Map3DFall.fall_swap)
-	var steps := Steps.new()  ## its duel's steps
-
-
-## A duelling figure's steps: owned by the duel.
-class Steps:
-	var offset := Vector2.ZERO  ## its step toward its opponent
-	var has_offset := false
-	var yaw := NAN  ## the way it turns to face him; NAN when none
-	var reach_offset := Vector2.ZERO  ## its step on to a blow's reach
-	var scrum_far := false
-	var paced_at := Vector2.ZERO  ## where it stood when its step was last paced
-	var has_paced_at := false
-	var pace := 0.0  ## its walk's speed share into the fight (the charge); 0 none
-	var step_facing := false  ## it walks this step facing its way (in, out)
-	var step_up := false  ## a tail man's walk up into his row
+	var step_up := false  ## it walks up into a fallen man's place (Map3DFall.step_up)
+	var fell_ahead := false  ## a body's: he fell at the front, ahead of his place
+	var walkers: Array[Map3DPiece] = []  ## a body's: the men of its file stepping up, held until it lies
 
 
 class Looks:

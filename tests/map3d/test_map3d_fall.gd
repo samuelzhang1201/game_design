@@ -1,39 +1,49 @@
 extends GutTest
-## Which figure falls for a lost group (Map3DFall; the front rank falls, the
-## rear steps up): a duelling front figure, one per removed group.
+## Which man falls for a lost figure (Map3DFall.step_up): the front man of its file, the men
+## behind him stepping up a rank.
+
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 
 
-func test_one_fall_per_removal_from_the_duel() -> void:
-	var plan := Map3DFall.plan("REG", [9], [1, 2, 3], [0, 1, 2, 3, 4], 0)
-	assert_eq(plan.size(), 1)
-	assert_eq(int(plan[0]["removed"]), 9)
-	assert_true(int(plan[0]["faller"]) in [1, 2, 3], "a duellist falls")
-	assert_eq(plan, Map3DFall.plan("REG", [9], [1, 2, 3], [0, 1, 2, 3, 4], 0), "the same loss, the same faller")
+## A block of `n` bare figures, slot -> figure.
+static func _block(n: int) -> Dictionary:
+	var out := {}
+	for slot in n:
+		out[slot] = Fixture.figure(null)
+	return out
 
 
-func test_more_removals_than_pairs() -> void:
-	var plan := Map3DFall.plan("REG", [8, 9], [2], [0, 1, 2], 0)
-	assert_eq(plan.size(), 2, "one fall per removed group")
-	var fallers: Array = plan.map(func(p: Dictionary) -> int: return int(p["faller"]))
-	assert_eq(fallers.count(2), 1, "the one duellist falls once")
-	assert_ne(fallers[0], fallers[1], "never the same figure twice")
-	for p: Dictionary in plan:
-		if int(p["faller"]) != 2:
-			assert_eq(int(p["faller"]), int(p["removed"]), "the other falls where it stands")
+func test_one_man_lost_falls_at_the_front_of_his_file_and_the_men_behind_step_up() -> void:
+	var men := _block(12)
+	var was := men.duplicate()
+	var bodies := Map3DFall.step_up(men, 11, 4)
+	assert_eq(bodies, [was[3]], "slot 11 stood in file 3: its front man falls")
+	assert_eq(men.keys().size(), 11)
+	assert_same(men[3], was[7], "the second man of the file takes the front")
+	assert_same(men[7], was[11], "the third the second place")
+	assert_true(was[3].figure.fell_ahead, "clear of the man who takes his place")
+	assert_eq(was[3].figure.walkers, [was[7], was[11]], "both wait for the body")
+	for slot: int in men:
+		assert_eq(men[slot].figure.step_up, slot in [3, 7], "slot %d: only that file moves" % slot)
+		if not slot in [3, 7]:
+			assert_same(men[slot], was[slot], "slot %d stands where it stood" % slot)
 
 
-func test_no_pairs_falls_where_it_stands() -> void:
-	assert_eq(Map3DFall.plan("REG", [7], [], [0, 1], 0), [{"removed": 7, "faller": 7}])
+func test_as_many_fall_as_the_block_loses() -> void:
+	for n in range(1, 13):
+		for left in range(0, n + 1):
+			var men := _block(n)
+			var bodies := Map3DFall.step_up(men, left, 4)
+			assert_eq(bodies.size(), n - left, "%d to %d" % [n, left])
+			var slots: Array = men.keys()
+			slots.sort()
+			assert_eq(slots, range(left), "%d to %d: the block closes up from the front" % [n, left])
+			for body in bodies:
+				assert_false(body in men.values())
 
 
-func test_a_duellist_no_longer_kept_does_not_fall_for_another() -> void:
-	# slot 3 is paired but is itself removed: it falls as itself, not for slot 9.
-	var plan := Map3DFall.plan("REG", [3, 9], [3, 5], [0, 5], 0)
-	var by: Dictionary = {}
-	for p: Dictionary in plan:
-		by[int(p["removed"])] = int(p["faller"])
-	assert_eq(by[9], 5)
-	assert_eq(by[3], 3)
+func test_the_fallen_of_one_place_turn_apart() -> void:
+	assert_eq(range(5).map(func(n: int) -> float: return Map3DFall.turn_of(n, 1.0)), [0.0, 1.0, -1.0, 2.0, -2.0])
 
 
 func test_alpha_holds_then_fades() -> void:

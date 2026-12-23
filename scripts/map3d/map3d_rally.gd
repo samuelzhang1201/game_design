@@ -124,7 +124,7 @@ static func step(repo: DataRepository, piece: Map3DPiece, code: String, delta: f
 
 
 ## The men of `code`'s battle `piece`, about to be freed, leave the field on their own: handed to
-## `layer` and added to `leaving`, or, the unit `dead`, to `duels` as bodies (Map3DDuelDriver.fall).
+## `layer` and added to `leaving`, or, the unit `dead`, to `duels` as bodies (Map3DDuelDriver.lose).
 ## They go straight away from the foe they faced, so where the unit marched to is not told.
 static func leave(layer: Node3D, leaving: Array[Leaver], piece: Map3DPiece, code: String, dead: bool, repo: DataRepository,
 		duels: Map3DDuelDriver) -> void:
@@ -132,19 +132,21 @@ static func leave(layer: Node3D, leaving: Array[Leaver], piece: Map3DPiece, code
 	var away := Map3DUnits.facing_yaw(-WarFront.facing_vector(piece.battle.facing_deg))
 	var hurry := repo.bal("map3d_leave_pace")
 	var action := String(Map3DAnimator.row_of(repo.map3d_animation, Map3DSituations.LEAVING_FIELD).get("action", ""))
+	var fallen: Array[Map3DPiece] = []
 	for group: Map3DPiece.Group in piece.battle.groups:
 		var child := group.figure
 		var node := child.build.node
 		node.reparent(layer)
 		if dead:
-			duels.fall(child, art, {"rows": repo.map3d_animation})
+			fallen.append(child)
 			continue
-		Map3DBattleGroups.halt(child)  # a duel's step he was on is over
+		Map3DBattleGroups.halt(child)  # the walk he was on is over
 		var man := Leaver.new(node, child.build.anims[0])
 		man.clip = Map3DAnimator.clip_named(man.anim, action)
 		man.rate = hurry
 		man.speed = hurry * child.build.stride_m * node.global_basis.get_scale().x / maxf(child.build.clip_s, 0.0001)
 		_set_off(leaving, man, code, away)
+	duels.lose(fallen, art, Map3DDuelDriver.tune_of(repo), piece.battle.id)
 	var rider := Map3DCommanderRider.of_piece(piece)
 	if rider != null and rider.visible:
 		_set_off(leaving, rider.let_go(layer), code, away)
@@ -184,7 +186,7 @@ static func step_leaving(repo: DataRepository, leaving: Array[Leaver], pieces: D
 		Map3DCourierRide.apply(man, a)
 
 
-## The bodies lying under `root`, about to be freed, are handed to `layer`: they fade in their own time.
+## The bodies lying under `root`, about to be freed, are handed to `layer`: they lie there until their battle is over.
 static func keep_fallen(root: Node3D, layer: Node3D) -> void:
 	for node: Node in root.get_children():
 		var anim := Map3DUnits.find_anim(node)

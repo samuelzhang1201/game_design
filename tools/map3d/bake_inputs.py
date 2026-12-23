@@ -42,7 +42,7 @@ ROUTES = ["map_route_smoothing_steps", "map3d_road_width_m", "map3d_trail_width_
 # reads in a key,value table) and the balance rows. The order is build_pack.sh's.
 STAGES = {
     "world": {
-        "files": WORLD + [TABLES + "map3d_bake.csv ^(?!relief_ao_)", TABLES + "map3d_fields.csv", TABLES + "map3d_houses.csv",
+        "files": WORLD + [TABLES + "map3d_bake.csv ^(?!relief_ao_|farmstead_)", TABLES + "map3d_fields.csv", TABLES + "map3d_houses.csv",
                           "data/maps/{map}/geography/cells.csv", "data/maps/{map}/geography/coasts.csv",
                           "data/maps/{map}/geography/rivers.csv", "data/maps/{map}/geography/routes.csv",
                           "data/maps/{map}/political/burgs.csv", "assets/maps/{map}/world_relief.png",
