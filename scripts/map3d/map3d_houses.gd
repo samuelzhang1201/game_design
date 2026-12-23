@@ -10,16 +10,21 @@ extends RefCounted
 const COLUMNS := ["burg_code", "rank", "x_m", "z_m", "yaw_deg", "type", "scale", "height_scale"]
 
 
-## What the code of a farmstead begins with in houses.csv, its manor's cell after it
-## (tools/map3d/bake_farmsteads.py): the farm of a manor with no settlement, no burg's.
-const FARM := "manor_"
+## What the codes of the buildings that are no settlement's begin with in houses.csv: a farmstead's, its
+## manor's cell after it (tools/map3d/bake_farmsteads.py), and a mill's (tools/map3d/bake_works.py).
+const LONE: Array[String] = ["manor_", "mill_"]
 
 
-## `all` of load_csv's groups that are farmsteads, or, with `farms` false, the settlements'.
-static func only(all: Dictionary, farms: bool) -> Dictionary:
+## Whether a code of houses.csv is a farmstead's or a mill's, not a settlement's.
+static func is_lone(code: String) -> bool:
+	return LONE.any(func(start: String) -> bool: return code.begins_with(start))
+
+
+## `all` of load_csv's groups that are farmsteads and mills, or, with `lone` false, the settlements'.
+static func only(all: Dictionary, lone: bool) -> Dictionary:
 	var out: Dictionary = {}
 	for code: String in all:
-		if code.begins_with(FARM) == farms:
+		if is_lone(code) == lone:
 			out[code] = all[code]
 	return out
 
@@ -50,6 +55,8 @@ static func load_csv(path: String) -> Dictionary:
 			"stretch": float(r["stretch"]) if String(r.get("stretch", "")) != "" else 1.0,
 			"wall": int(r["wall"]) if String(r.get("wall", "")) != "" else -1,
 			"roof": int(r["roof"]) if String(r.get("roof", "")) != "" else -1,
+			# the height of a building that does not take its own from the ground (seat_of's "own")
+			"y": float(r["y_m"]) if String(r.get("y_m", "")) != "" else 0.0,
 		})
 	for code: String in out:
 		(out[code] as Array).sort_custom(func(a, b): return int(a["rank"]) < int(b["rank"]))
@@ -208,7 +215,8 @@ static func transform_of(h: Dictionary, height: float) -> Transform3D:
 
 ## Where a row of a type stands, Vector2(lowest, seat), by its table's `seat`
 ## (data/screens/map3d/map3d_houses.csv): "sea" a pier's deck `deck_m` over the sea, "water"
-## a moored ship's waterline on it, and anything else its highest ground (seat()). `box`:
+## a moored ship's waterline on it, "own" the height its row gives (a crane on its quay's walk, a
+## watermill at its river's water), and anything else its highest ground (seat()). `box`:
 ## the AABB. A "wall" row (has_model) is never seated.
 static func seat_of(h: Dictionary, row: Dictionary, box: AABB, sea_y: float, deck_m: float,
 		inset: float, samples: int, clear: float, height_at: Callable) -> Vector2:
@@ -217,6 +225,8 @@ static func seat_of(h: Dictionary, row: Dictionary, box: AABB, sea_y: float, dec
 			return Vector2(sea_y, sea_y + deck_m)
 		"water":
 			return Vector2(sea_y, sea_y)
+		"own":
+			return Vector2(h["y"], h["y"])
 	return seat(ground_under(h, box, inset, samples, height_at), clear)
 
 

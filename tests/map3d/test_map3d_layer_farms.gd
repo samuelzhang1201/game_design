@@ -66,6 +66,12 @@ func test_a_farm_is_no_settlement() -> void:
 	assert_eq(Map3DHouses.only(_all, true).keys(), ["manor_7", "manor_8", "manor_9"])
 
 
+func test_a_mill_stands_alone_like_a_farm() -> void:
+	assert_true(Map3DHouses.is_lone("mill_%s_1" % _burg))
+	assert_true(Map3DHouses.is_lone("mill_manor_7_1"))
+	assert_false(_repo.burgs.keys().any(Map3DHouses.is_lone), "no settlement's code reads as a farm's or a mill's")
+
+
 func test_the_farms_in_reach_are_one_batch_a_type() -> void:
 	assert_true(_farms.refresh(Vector2.ZERO))
 	assert_eq(_farms.shown(), ["manor_7", "manor_8"] as Array[String])

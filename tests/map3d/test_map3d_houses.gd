@@ -64,6 +64,23 @@ func test_the_bakes_stretch_and_tint_columns_load() -> void:
 	assert_eq(int(rows[1]["wall"]), -1)
 
 
+## A crane stands on its quay's walk and a watermill at its river's water: their rows say how high.
+func test_a_building_with_a_height_of_its_own_does_not_take_the_grounds() -> void:
+	var path := RunDir.dir("map3d_houses").path_join("own_height.csv")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_line("burg_code,rank,x_m,z_m,yaw_deg,type,scale,height_scale,stretch,wall,roof,y_m")
+	f.store_line("a,0,0,0,0,harbour_crane,1.0,1.0,1.0,,,9.1")
+	f.store_line("a,1,50,0,0,cottage_a,1.0,1.0,1.0,3,4,")
+	f.close()
+	var rows: Array = Map3DHouses.load_csv(path)["a"]
+	var ground := func(_xz: Vector2) -> float: return 30.0
+	var box := AABB(Vector3(-4, 0, -8), Vector3(8, 20, 16))
+	var seat := func(row: Dictionary) -> float:
+		return Map3DHouses.seat_of(row, session.kernel.data.map3d_houses[row["type"]], box, 5.0, 2.0, 1.0, 3, 0.0, ground).y
+	assert_almost_eq(seat.call(rows[0]), 9.1, 0.001)
+	assert_almost_eq(seat.call(rows[1]), 30.0, 0.001)
+
+
 func test_a_baked_tint_wins_over_the_position_hash() -> void:
 	var h := {"at": Vector2(123.4, 567.8), "wall": 9, "roof": 14}
 	assert_eq(Map3DHouses.variant_of(h, 16, 0), 9)
