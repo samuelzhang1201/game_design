@@ -141,7 +141,10 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   snow, next to none in rain. It adds weight and never costs a man: no piece is
   hidden by its own dust, and one behind another's dims as a whole.
 - **Units fight as blocks, never as a mixed crowd.** A unit in a battle is twelve
-  figures, four files by three ranks. Opposed blocks close until their front
+  figures, four files by three ranks, or the arrangement of its tactic: a line
+  with its rear turned outward, a tight square, a wedge, two troops. Each is told
+  from the others by its outline alone, at the zoom a battle is played at, and the
+  same places are its picture on the button. Opposed blocks close until their front
   ranks stand a weapon's length apart, and hold there until one breaks: the
   front rank strikes and guards, the ranks behind stand ready. No figure passes
   through another.
