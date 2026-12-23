@@ -36,7 +36,7 @@ extends SceneTree
 ##   <pack>/society/cultures.csv, religions.csv, zones.csv (hazards -> provinces)
 ##   <pack>/geography/routes.csv       roads/trails/sea routes as polylines,
 ##       endpoints snapped to a burg within SNAP_RADIUS px; a road that the export
-##       draws across a bay is led round it by land (tools/routes_ashore.gd)
+##       draws across a bay is led round it by land, one down a river along its bank (tools/routes_ashore.gd)
 ##   <pack>/geography/rivers.csv       named rivers as polylines through their cells
 ##   <pack>/geography/markers.csv      points of interest with their legend notes
 ##   <pack>/geography/biomes.csv       biome id -> label, color, habitability
@@ -1328,8 +1328,8 @@ func _run() -> int:
 	var sea_img := MapIndex.bake_sea_distance(biome_img)
 	if not _save_png(sea_img, out_art + "/world_sea_distance.png"):
 		return 1
-	# the export draws some roads across a bay: they go round it
-	if not RoutesAshore.mend_pack(out_data, sea_img):
+	# the export draws some roads across a bay or down a river: they go round it, or beside it
+	if not RoutesAshore.mend_pack(out_data, sea_img, RoutesAshore.drawn_rivers(map_id)):
 		return 1
 
 	# --- report -----------------------------------------------------------

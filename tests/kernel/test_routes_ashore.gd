@@ -35,6 +35,34 @@ func test_a_road_over_a_strait_stays_as_it_is() -> void:
 	assert_eq(RoutesAshore.mended([road], _sea(Rect2i(20, 0, 20, 60)), [], STEPS, {}), [road])
 
 
+func test_a_road_down_a_river_goes_along_its_bank_and_keeps_its_town_and_its_branch() -> void:
+	var river := RoutesAshore.Rivers.new()
+	river.add(Vector2(0, 30), Vector2(60, 30), 0.4, 0.4)
+	var road := PackedVector2Array([Vector2(5, 20), Vector2(12, 30), Vector2(20, 30), Vector2(30, 30), Vector2(40, 30), Vector2(48, 20)])
+	var branch := PackedVector2Array([Vector2(30, 30), Vector2(30, 50)])
+	assert_gt(RoutesAshore.in_river(road, river, STEPS), 20.0)
+	assert_eq(RoutesAshore.in_river(branch, river, STEPS), 0.0, "a crossing is none")
+	var out := RoutesAshore.off_rivers([road, branch], _sea(Rect2i()), river, STEPS, {})
+	for i in 2:
+		assert_eq(RoutesAshore.in_river(out[i], river, STEPS), 0.0, "course %d" % i)
+	assert_eq([out[0][0], out[0][-1], out[1][-1]], [road[0], road[-1], branch[-1]], "the ends stay")
+	assert_has(out[0], out[1][0], "the branch leaves the road where the road now runs")
+	assert_lt(RoutesAshore.length_of(out[0]), RoutesAshore.length_of(road) + 4.0)
+	assert_eq(RoutesAshore.off_rivers(out, _sea(Rect2i()), river, STEPS, {}), out, "a second time changes nothing")
+
+
+func test_no_road_or_trail_of_the_map_runs_down_a_river() -> void:
+	var repo := DataRepository.load_all("res://data")
+	var drawn := RoutesAshore.drawn_rivers(repo.map_id)
+	assert_false(drawn.empty())
+	var wet := PackedStringArray()
+	for code: String in repo.routes:
+		if String(repo.routes[code]["group"]) in RoutesAshore.GROUPS and \
+				RoutesAshore.in_river(repo.routes[code]["polyline"], drawn, int(repo.bal("map_route_smoothing_steps"))) > 0.0:
+			wet.append(code)
+	assert_eq(wet, PackedStringArray(), "run tools/routes_ashore.gd, then the map's bake")
+
+
 func test_no_road_or_trail_of_the_map_runs_over_the_sea() -> void:
 	var repo := DataRepository.load_all("res://data")
 	var sea: Image = (load("res://assets/maps/%s/world_sea_distance.png" % repo.map_id) as Texture2D).get_image()
