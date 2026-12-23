@@ -209,6 +209,13 @@
   "source": "tripo",
   "tris": 2974
  },
+ "market_hall": {
+  "footing_m": 18.0,
+  "footprint_m": 31.4,
+  "height_m": 22.0,
+  "source": "tools/map3d/market_hall",
+  "tris": 4842
+ },
  "merchant_a": {
   "footing_m": 18.0,
   "footprint_m": 24.08,
