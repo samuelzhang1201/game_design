@@ -337,6 +337,21 @@ func test_a_screen_switch_under_the_room_unrolls_no_stale_report() -> void:
 	assert_eq(rolls.size(), 0, "the old column's picture is not drawn over the new screen")
 
 
+## Restart pressed in the room as it comes down: it closes with no reign behind it, and nothing
+## of it is drawn over the title.
+func test_a_restart_from_the_room_leaves_nothing_of_it() -> void:
+	var r: GameRoot = await _court()
+	r.bottom_bar().button("WAR ROOM").pressed.emit()
+	await wait_process_frames(2)
+	var view := r.war_room_screen().view()
+	r.restart_reign()
+	await wait_process_frames(1)
+	assert_null(session.kernel.state)
+	assert_false(r.war_room_screen().visible)
+	assert_eq(view._pointer.orders(), [], "no reign, no march to draw")
+	assert_false(r.get_children().any(func(n: Node) -> bool: return n is WarScrollReveal), "no scroll is drawn over the title")
+
+
 ## A piece stands
 ## where the 3D map DRAWS its regiment (mid-day ahead of the kernel's spot),
 ## and the margin sorts by that place too.
