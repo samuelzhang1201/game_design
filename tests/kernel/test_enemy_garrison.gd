@@ -39,7 +39,7 @@ func _taken() -> GameState:
 			town = seat
 			break
 	assert_ne(town, "", "the pack quarters a regiment in a town that is not the depot")
-	garrison = main + EnemyGarrison.MARK + town
+	garrison = EnemyGarrison.key_of(main, town)
 	for c: String in s.regiments.keys():
 		Play.place(repo, s, c, Play.town_m(repo, depot), ArmySystem.ORDER_STANDBY)
 	for c: String in EnemyAi.regiments_of(s, main):
@@ -85,7 +85,7 @@ func test_it_leaves_a_garrison_and_goes_for_the_next_target() -> void:
 	assert_eq(s.ai_hosts[garrison]["mode"], EnemyAi.MODE_HOLD)
 	assert_eq(s.ai_hosts[garrison]["target_id"], town)
 	assert_eq(s.occupations[town]["host"], garrison, "the town is the garrison's to hold")
-	assert_eq(EnemyAi.role_of(repo, garrison), EnemyAi.role_of(repo, main))
+	assert_eq(EnemyAi.role_of(repo, s, garrison), EnemyAi.role_of(repo, s, main))
 	assert_true(_fit(s, garrison) * 1000 >= men * GARRISON_PERMILLE, "the garrison is as strong as the doctrine asks")
 	assert_gt(_fit(s, main), 0)
 	assert_eq(_fit(s, garrison) + _fit(s, main), men, "nobody is made or lost")
@@ -124,12 +124,26 @@ func test_a_beaten_garrison_gives_the_town_back_and_the_host_goes_on() -> void:
 	assert_eq(s.ai_hosts[main]["mode"], EnemyAi.MODE_ADVANCE)
 
 
+func test_a_loaded_garrison_is_still_its_hosts() -> void:
+	var before := _taken()
+	_think_after(before, HOLD_DAYS)
+	var s := GameState.from_dict(JSON.parse_string(JSON.stringify(before.to_dict())))
+	assert_eq(s.to_dict(), before.to_dict())
+	assert_eq(s.ai_hosts[garrison]["parent"], main)
+	assert_eq(EnemyAi.role_of(repo, s, garrison), EnemyAi.ROLE_MAIN)
+	for c: String in EnemyAi.regiments_of(s, garrison):
+		s.foes[c]["disengaging"] = 1
+	EnemyAi.step_day(repo, s)
+	SiegeSystem.settle_day(repo, s, [])
+	assert_false(s.occupations.has(town), "beaten after the load, it gives the town back")
+
+
 func test_a_garrison_never_sets_out() -> void:
 	var s := _taken()
 	_think_after(s, HOLD_DAYS)
 	_think_after(s, HOLD_DAYS * 3)
 	assert_eq(s.ai_hosts[garrison]["mode"], EnemyAi.MODE_HOLD)
-	assert_eq(s.ai_hosts.keys().filter(func(h: String) -> bool: return EnemyGarrison.is_garrison(h)), [garrison])
+	assert_eq(s.ai_hosts.keys().filter(func(h: String) -> bool: return EnemyGarrison.is_garrison(s, h)), [garrison])
 
 
 func test_the_crown_is_told_it_goes_on() -> void:

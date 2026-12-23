@@ -36,7 +36,7 @@ func _at_day(absolute: int) -> void:
 
 
 func _appear(host: String) -> int:
-	return int(EnemyAi.row_of(repo, host)["appear_day"])
+	return int(EnemyAi.row_of(repo, s, host)["appear_day"])
 
 
 func _due() -> Array:
@@ -61,7 +61,7 @@ func _all_home() -> void:
 			continue
 		s.ai_hosts[host]["mode"] = EnemyAi.MODE_WITHDRAW
 		for c: String in EnemyAi.regiments_of(s, host):
-			Play.place(repo, s, c, EnemyAi.home_m(repo, host), ArmySystem.ORDER_STANDBY)
+			Play.place(repo, s, c, EnemyAi.home_m(repo, s, host), ArmySystem.ORDER_STANDBY)
 
 
 ## A battle of `code`'s with the main host's first column, which left it the field.
@@ -229,7 +229,7 @@ func test_a_garrisons_town_won_back_is_the_border_burned_once_no_other_is_held()
 		s.occupations.erase(towns[0])
 		s.ai_hosts[garrison]["mode"] = EnemyAi.MODE_RETREAT
 		for c: String in EnemyAi.regiments_of(s, garrison):
-			Play.place(repo, s, c, EnemyAi.home_m(repo, garrison), ArmySystem.ORDER_STANDBY)
+			Play.place(repo, s, c, EnemyAi.home_m(repo, s, garrison), ArmySystem.ORDER_STANDBY)
 		if not held_still:
 			s.occupations.erase(towns[1])
 		assert_eq(_beat(), "war_04l" if held_still else "war_04b", "the second town held: %s" % held_still)

@@ -7,21 +7,25 @@ extends RefCounted
 ## has lived off the town meanwhile, so it sets out with the food a host crosses
 ## the border with.
 ##
-## The garrison is a host of its own in GameState.ai_hosts, "<host>@<town>", with
-## its parent's row and doctrine (EnemyAi.row_of): it HOLDs the town, the
-## occupation is its own, and it ends as any holding host's does (SiegeSystem).
+## The garrison is a host of its own in GameState.ai_hosts, its `parent` the host
+## that left it, whose row and doctrine it has (EnemyAi.row_of): it HOLDs the town,
+## the occupation is its own, and it ends as any holding host's does (SiegeSystem).
 ## It never sets out itself. Read from the state alone, no random number.
 
-const MARK := "@"
 
-
-static func is_garrison(host: String) -> bool:
-	return MARK in host
+## An entry without `parent` is a host of the pack's raid_hosts.csv.
+static func is_garrison(state: GameState, host: String) -> bool:
+	return (state.ai_hosts.get(host, {}) as Dictionary).has("parent")
 
 
 ## The host a garrison came from; any other host is its own.
-static func parent_of(host: String) -> String:
-	return host.get_slice(MARK, 0)
+static func parent_of(state: GameState, host: String) -> String:
+	return String((state.ai_hosts.get(host, {}) as Dictionary).get("parent", host))
+
+
+## The key in ai_hosts of the garrison `host` leaves in `town`: a name, which nothing reads apart.
+static func key_of(host: String, town: String) -> String:
+	return "%s@%s" % [host, town]
 
 
 ## `host`, holding a town, sets out if it is time (above); its host_mode event is
@@ -29,10 +33,10 @@ static func parent_of(host: String) -> String:
 ## go with it: they are set to ADVANCE too, and follow its target (EnemyAi.think).
 static func move_on(repo: DataRepository, state: GameState, host: String, events: Array) -> void:
 	var mind: Dictionary = state.ai_hosts[host]
-	var days := int(EnemyAi.doctrine_of(repo, host).get("hold_days", 0))
+	var days := int(EnemyAi.doctrine_of(repo, state, host).get("hold_days", 0))
 	var held := SiegeSystem.occupation_of_host(state, host)
 	var today := state.absolute_day()
-	if days <= 0 or held.is_empty() or is_garrison(host) or today - int(held["day"]) < days \
+	if days <= 0 or held.is_empty() or is_garrison(state, host) or today - int(held["day"]) < days \
 			or today - int(mind["think_day"]) < int(repo.bal("ai_think_days")):
 		return
 	mind["think_day"] = today
@@ -44,8 +48,8 @@ static func move_on(repo: DataRepository, state: GameState, host: String, events
 	if pick.is_empty():
 		return
 	var town := String(held["town"])
-	var garrison := host + MARK + town
-	state.ai_hosts[garrison] = {"mode": EnemyAi.MODE_HOLD, "target_kind": EnemyAi.KIND_TOWN, "target_id": town,
+	var garrison := key_of(host, town)
+	state.ai_hosts[garrison] = {"parent": host, "mode": EnemyAi.MODE_HOLD, "target_kind": EnemyAi.KIND_TOWN, "target_id": town,
 		"think_day": today, "plunder": 0}
 	for code: String in stay:
 		state.foes[code]["host"] = garrison
@@ -56,7 +60,7 @@ static func move_on(repo: DataRepository, state: GameState, host: String, events
 	EnemyAi.march_host(repo, state, host)
 	for h: String in EnemyAi.host_codes(state):
 		var other: Dictionary = state.ai_hosts[h]
-		if EnemyAi.role_of(repo, h) == EnemyAi.ROLE_RESERVE and other["mode"] == EnemyAi.MODE_HOLD and other["target_id"] == town:
+		if EnemyAi.role_of(repo, state, h) == EnemyAi.ROLE_RESERVE and other["mode"] == EnemyAi.MODE_HOLD and other["target_id"] == town:
 			__set_out(state, h, town, events)
 
 
@@ -88,7 +92,7 @@ static func __who_stays(repo: DataRepository, state: GameState, host: String, to
 		far[c] = EnemyAi.place_m(repo, state, c).distance_squared_to(at)
 		men += MilitaryRoster.fit(state, c)
 	live.sort_custom(func(a: String, b: String) -> bool: return a < b if far[a] == far[b] else far[a] < far[b])
-	var share := int(EnemyAi.doctrine_of(repo, host).get("garrison_permille", 0))
+	var share := int(EnemyAi.doctrine_of(repo, state, host).get("garrison_permille", 0))
 	var out: Array = []
 	var staying := 0
 	for c: String in live:

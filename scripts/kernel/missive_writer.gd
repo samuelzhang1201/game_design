@@ -792,7 +792,7 @@ static func _host_at_m(repo: DataRepository, state: GameState, host: String) -> 
 	for c: String in EnemyAi.regiments_of(state, host):
 		var e: Dictionary = state.foes[c]
 		return Vector2i(int(e["x_m"]), int(e["y_m"]))
-	return EnemyAi.home_m(repo, host)
+	return EnemyAi.home_m(repo, state, host)
 
 
 ## Where a battle was fought, in words ("" with no event to ask).

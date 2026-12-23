@@ -411,7 +411,7 @@ func test_the_raid_rumour_offers_the_summons_of_the_threatened_march() -> void:
 	for row: Dictionary in data.raid_hosts:
 		if String(row["role"]) == EnemyAi.ROLE_RAIDER:
 			host = String(row["host_code"])
-	var letter := MissiveWriter.raid_rumour(data, s, EnemyAi.home_m(data, host))
+	var letter := MissiveWriter.raid_rumour(data, s, EnemyAi.home_m(data, s, host))
 	var actions: Array = letter["actions"]
 	assert_eq(actions.size(), 1)
 	assert_eq(String(actions[0]["action_code"]), "HOUSE_SUMMON")

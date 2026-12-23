@@ -144,7 +144,7 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 		var mind: Dictionary = state.ai_hosts[code]
 		var mode := String(mind["mode"])
 		if mode == MODE_ASSEMBLE:
-			var row := row_of(repo, code)
+			var row := row_of(repo, state, code)
 			if row.is_empty() or today < int(row["appear_day"]) or mind.has("kept_home"):
 				continue
 			var kept := ForeignCourts.keeps_home(repo, state, code)
@@ -162,7 +162,7 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 				set_mode(state, code, MODE_RETREAT, why, events)
 				_march_host(repo, state, code)
 				continue
-			if _overstayed(repo, code, today):
+			if _overstayed(repo, state, code, today):
 				set_mode(state, code, MODE_WITHDRAW, "its days over the border are done", events)
 				_march_host(repo, state, code)
 				continue
@@ -264,19 +264,19 @@ static func live_regiments(repo: DataRepository, state: GameState, host_code: St
 
 
 ## The host's role (raid_hosts.csv: main / raider / reserve), "" for none.
-static func role_of(repo: DataRepository, host_code: String) -> String:
-	return String(row_of(repo, host_code).get("role", ""))
+static func role_of(repo: DataRepository, state: GameState, host_code: String) -> String:
+	return String(row_of(repo, state, host_code).get("role", ""))
 
 
 ## The host's doctrine: its role's row of data/battle/ai_doctrines.csv.
-static func doctrine_of(repo: DataRepository, host_code: String) -> Dictionary:
-	return repo.ai_doctrines.get(role_of(repo, host_code), {})
+static func doctrine_of(repo: DataRepository, state: GameState, host_code: String) -> Dictionary:
+	return repo.ai_doctrines.get(role_of(repo, state, host_code), {})
 
 
 ## Where the host goes home to: its start point (raid_hosts.csv start_x /
 ## start_y, PACK px), in whole metres.
-static func home_m(repo: DataRepository, host_code: String) -> Vector2i:
-	var row := row_of(repo, host_code)
+static func home_m(repo: DataRepository, state: GameState, host_code: String) -> Vector2i:
+	var row := row_of(repo, state, host_code)
 	return ArmyRoute.pack_to_metres(repo,
 		Vector2(float(row.get("start_x", 0)), float(row.get("start_y", 0))))
 
@@ -306,7 +306,7 @@ static func think(repo: DataRepository, state: GameState, host_code: String) -> 
 	var today := state.absolute_day()
 	var pick: Dictionary = {}
 	var why := "nothing within reach is worth taking"
-	if role_of(repo, host_code) == ROLE_RESERVE:
+	if role_of(repo, state, host_code) == ROLE_RESERVE:
 		var lead := _main_mind(repo, state)
 		if lead.is_empty():
 			return events                # no main host out yet: the reserve waits
@@ -343,7 +343,7 @@ static func think_day(repo: DataRepository, state: GameState) -> Array:
 	var events: Array = []
 	var reserves: Array = []
 	for h: String in host_codes(state):
-		if role_of(repo, h) == ROLE_RESERVE:
+		if role_of(repo, state, h) == ROLE_RESERVE:
 			reserves.append(h)
 		elif String(state.ai_hosts[h]["mode"]) == MODE_HOLD:
 			EnemyGarrison.move_on(repo, state, h, events)
@@ -364,7 +364,7 @@ static func warnings(repo: DataRepository, state: GameState) -> Array:
 	var first := rumoured_host(repo, state)
 	if first == "":
 		return []
-	return [MissiveWriter.raid_rumour(repo, state, home_m(repo, first))]
+	return [MissiveWriter.raid_rumour(repo, state, home_m(repo, state, first))]
 
 
 ## The host the border rumour is about TODAY, "" for none: the one that opens a
@@ -378,7 +378,7 @@ static func rumoured_host(repo: DataRepository, state: GameState) -> String:
 	var crossing := state.absolute_day() + lead
 	var opens := ""
 	for h: String in host_codes(state):
-		var row := row_of(repo, h)
+		var row := row_of(repo, state, h)
 		if row.is_empty():
 			continue
 		var day := int(row["appear_day"])
@@ -404,7 +404,7 @@ static func engages(repo: DataRepository, state: GameState, host_code: String, s
 	var stance := func(c: String) -> String: return BattleSystem.stance_of(state, c)
 	var att := BattleRounds.side_power(repo, state, live, stance, true, seen_player_codes)
 	var def := BattleRounds.side_power(repo, state, seen_player_codes, stance, false, live)
-	return BattleRounds.odds_permille(att, def) >= int(doctrine_of(repo, host_code).get("engage_odds_permille", 0))
+	return BattleRounds.odds_permille(att, def) >= int(doctrine_of(repo, state, host_code).get("engage_odds_permille", 0))
 
 
 ## Why the host turns for home, "" when it holds on: it lost a battle
@@ -425,7 +425,7 @@ static func should_retreat(repo: DataRepository, state: GameState, host_code: St
 	var least := EnemyTargets.least_days(repo, state, host_code, after_meal)
 	@warning_ignore("integer_division")  # whole points
 	morale /= live.size()
-	var floor_morale := int(doctrine_of(repo, host_code).get("retreat_morale", 0))
+	var floor_morale := int(doctrine_of(repo, state, host_code).get("retreat_morale", 0))
 	if morale < floor_morale:
 		return "morale %d below %d" % [morale, floor_morale]
 	var floor_days := int(repo.bal("ai_retreat_supply_days"))
@@ -452,7 +452,7 @@ static func hosts_in(repo: DataRepository, state: GameState, roles: String) -> A
 	var wanted := roles.split("|")
 	var out: Array[String] = []
 	for h: String in host_codes(state):
-		if role_of(repo, h) in wanted:
+		if role_of(repo, state, h) in wanted:
 			out.append(h)
 	return out
 
@@ -477,9 +477,9 @@ static func plunder_of(repo: DataRepository, state: GameState, roles: String) ->
 
 ## Whether a host has been over the border its doctrine's leave_after_days
 ## (0: it never leaves on that account).
-static func _overstayed(repo: DataRepository, host_code: String, today: int) -> bool:
-	var days := int(doctrine_of(repo, host_code).get("leave_after_days", 0))
-	return days > 0 and today >= int(row_of(repo, host_code).get("appear_day", today)) + days
+static func _overstayed(repo: DataRepository, state: GameState, host_code: String, today: int) -> bool:
+	var days := int(doctrine_of(repo, state, host_code).get("leave_after_days", 0))
+	return days > 0 and today >= int(row_of(repo, state, host_code).get("appear_day", today)) + days
 
 
 ## --- arrival --------------------------------------------------------------
@@ -523,7 +523,7 @@ static func arrival_mode(repo: DataRepository, state: GameState, host_code: Stri
 				for p: String in garrison:
 					touches = touches or within_m(here, place_m(repo, state, p), reach)
 				if touches:
-					if role_of(repo, host_code) != ROLE_RESERVE and _besieged_by_another(repo, state, host_code, id):
+					if role_of(repo, state, host_code) != ROLE_RESERVE and _besieged_by_another(repo, state, host_code, id):
 						return ARRIVAL_RETHINK
 					return MODE_DEPLOYING
 			return ""
@@ -538,7 +538,7 @@ static func arrival_mode(repo: DataRepository, state: GameState, host_code: Stri
 		return ""
 	if kind == KIND_TOWN:
 		# an empty town is besieged, its militia raised
-		if role_of(repo, host_code) != ROLE_RESERVE and _besieged_by_another(repo, state, host_code, id):
+		if role_of(repo, state, host_code) != ROLE_RESERVE and _besieged_by_another(repo, state, host_code, id):
 			return ARRIVAL_RETHINK
 		return MODE_DEPLOYING
 	return MODE_RAID
@@ -559,8 +559,8 @@ static func garrison_of(repo: DataRepository, state: GameState, town: String) ->
 ## --- inside ------------------------------------------------------------------------
 
 ## The host's row of repo.raid_hosts, a garrison's its parent's (EnemyGarrison), {} for none.
-static func row_of(repo: DataRepository, host_code: String) -> Dictionary:
-	var parent := EnemyGarrison.parent_of(host_code)
+static func row_of(repo: DataRepository, state: GameState, host_code: String) -> Dictionary:
+	var parent := EnemyGarrison.parent_of(state, host_code)
 	for row: Dictionary in repo.raid_hosts:
 		if String(row["host_code"]) == parent:
 			return row
@@ -577,7 +577,7 @@ static func _main_mind(repo: DataRepository, state: GameState) -> Dictionary:
 ## follows; "" when none.
 static func main_host(repo: DataRepository, state: GameState) -> String:
 	for h: String in host_codes(state):
-		if role_of(repo, h) == ROLE_MAIN and String(state.ai_hosts[h]["mode"]) != MODE_ASSEMBLE:
+		if role_of(repo, state, h) == ROLE_MAIN and String(state.ai_hosts[h]["mode"]) != MODE_ASSEMBLE:
 			return h
 	return ""
 
@@ -602,7 +602,7 @@ static func _stand_aside(repo: DataRepository, state: GameState, host_code: Stri
 ## True when a non-reserve host other than `host_code` sits in SIEGE at `town`.
 static func _besieged_by_another(repo: DataRepository, state: GameState, host_code: String, town: String) -> bool:
 	for h: String in host_codes(state):
-		if h == host_code or role_of(repo, h) == ROLE_RESERVE:
+		if h == host_code or role_of(repo, state, h) == ROLE_RESERVE:
 			continue
 		var m: Dictionary = state.ai_hosts[h]
 		if String(m["mode"]) in [MODE_DEPLOYING, MODE_SIEGE] and String(m["target_kind"]) == KIND_TOWN and String(m["target_id"]) == town:
@@ -653,7 +653,7 @@ static func _march_host(repo: DataRepository, state: GameState, host_code: Strin
 	var to := Vector2i.ZERO
 	var homeward := mode in HOMEWARD
 	if homeward:
-		to = home_m(repo, host_code)
+		to = home_m(repo, state, host_code)
 	elif mode in [MODE_ADVANCE, MODE_DEPLOYING, MODE_SIEGE, MODE_RAID] and String(mind["target_id"]) != "":
 		to = EnemyTargets.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
 	else:

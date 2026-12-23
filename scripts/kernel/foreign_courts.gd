@@ -220,7 +220,7 @@ static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: Strin
 ## settled last before the host's appear_day (no month boundary between
 ## them). The main host and the foray always come.
 static func keeps_home(repo: DataRepository, state: GameState, host_code: String) -> String:
-	var row := EnemyAi.row_of(repo, host_code)
+	var row := EnemyAi.row_of(repo, state, host_code)
 	var flag := String(row.get("stays_if_flag", ""))
 	if flag != "" and flag in state.event_state["flags"]:
 		return "road_closed"
@@ -252,7 +252,7 @@ static func tribute_buys(repo: DataRepository, state: GameState, kingdom: String
 	var first := {}
 	var any := false
 	for code: String in EnemyAi.host_codes(state):
-		var row := EnemyAi.row_of(repo, code)
+		var row := EnemyAi.row_of(repo, state, code)
 		var mind: Dictionary = state.ai_hosts[code]
 		if String(row.get("role", "")) != EnemyAi.ROLE_RESERVE \
 				or String(mind["mode"]) != EnemyAi.MODE_ASSEMBLE or mind.has("kept_home") \
