@@ -7,7 +7,7 @@
 resource_name = "hh_window_church"
 render_priority = 0
 shader = ExtResource("house")
-shader_parameter/albedo_color = Color(0.42, 0.42, 0.46, 1)
+shader_parameter/albedo_color = Color(0.36, 0.36, 0.38, 1)
 shader_parameter/use_vertex_color = false
 shader_parameter/role = 0
 shader_parameter/wall_count = 0

@@ -270,7 +270,7 @@ def louvres(m, g, hole):
         if wide < 0.3:
             continue
         cut = [(0.05, y + step * 0.95), (0.8, y + 0.02), (0.8, y + 0.14), (0.05, y + step * 0.95 + 0.12)]
-        m.solid("door", [[g.p(hole.u + s * (wide + 0.12), b, o) for o, b in cut] for s in (-1, 1)], shade=0.9)
+        m.solid("door", [[g.p(hole.u + s * (wide + 0.12), b, o) for o, b in cut] for s in (-1, 1)], shade=0.42)
 
 
 def filled(m, f, hole, deep):
@@ -282,7 +282,7 @@ def filled(m, f, hole, deep):
     lit = lit if surface == "glass" else None
     if not near(1):
         if surface and hole.half > of(0, 0, 0.35, 0.6):
-            shade = (hole.lamp + 0.5) / 255.0 if surface == "glass" else 0.8
+            shade = (hole.lamp + 0.5) / 255.0 if surface == "glass" else 0.42 if hole.fill == "louvre" else 0.8
             sheet(m, f, hole.outline(0.1), 0.05, surface, shade, lit)
         return
     g = moved(f, -deep)
@@ -292,7 +292,7 @@ def filled(m, f, hole, deep):
     elif hole.fill == "louvre":
         louvres(m, g, hole)
     elif hole.fill == "door":
-        sheet(m, g, hole.outline(0.12), 0.08, "door", 1.0)
+        sheet(m, g, hole.outline(0.12), 0.08, "door", 0.8)
         if near(0):
             g.box(m, hole.u - 0.09, hole.u + 0.09, hole.sill, hole.spring + hole.half * 1.5, 0.0, 0.2, "door")
 
@@ -377,15 +377,17 @@ def course(m, f, u0, u1, y, out=0.28):
 
 
 @on_wall
-def eaves(m, f, u0, u1, y, out=0.5):
-    """The head of a wall under a roof's edge: a moulding on small corbels."""
+def eaves(m, f, u0, u1, y, out=0.5, under=0.5):
+    """The head of a wall: a moulding on small corbels, `under` the slope of a roof that comes down
+    past it."""
+    y -= under
     if near(1):
         f.box(m, u0, u1, y - 0.5, y + 0.1, -0.3, out, shade=1.04)
     if near(0):
         count = max(2, round((u1 - u0) / (3.3 if y > 25.0 else 2.2 if y > 14.0 else 1.7)))
         for i in range(count):
             at = u0 + (u1 - u0) * (i + 0.5) / count
-            f.box(m, at - 0.2, at + 0.2, y - 1.05, y - 0.45, -0.2, out * 0.75, shade=0.96)
+            f.box(m, at - 0.2, at + 0.2, y - 0.9, y - 0.45, -0.2, out * 0.75, shade=0.96)
 
 
 def buttress(m, f, u, half, top, reach, spire=0.0, steps=3):
@@ -562,7 +564,7 @@ def spire(m, x, z, r, y0, tip, square=0.0, sides=8, over=0.4):
 def bell(m, x, z, y, size):
     """A bell hung from its beam at y."""
     if near(1):
-        bp.lathe(m, x, z, [(size * 0.2, y), (size * 0.55, y - size * 0.25), (size * 0.65, y - size * 1.0), (size, y - size * 1.7), (size, y - size * 1.8)], of(12, 8, 6, 6), "door", shade=0.6)
+        bp.lathe(m, x, z, [(size * 0.2, y), (size * 0.55, y - size * 0.25), (size * 0.65, y - size * 1.0), (size, y - size * 1.7), (size, y - size * 1.8)], of(12, 8, 6, 6), "door", shade=0.3)
 
 
 def portal(m, f, u, half, spring, deep, orders):
@@ -594,7 +596,7 @@ def chapel(m):
     hall(m, -w, w, -l, l, eave, ridge, "z")
     for s, out in ((-1, "-x"), (1, "+x")):
         f = Face(s * w, 0.0, out)
-        pierced(m, f, -l, l, FOOT, eave, [Hole(u, 2.9, 5.3, 0.85) for u in (-9.0, 0.0, 9.0)])
+        pierced(m, f, -l, l, FOOT, eave, [Hole(u, 2.8, 5.0, 0.85) for u in (-9.0, 0.0, 9.0)])
         plinth(m, f, -l, l)
         eaves(m, f, -l + 0.6, l - 0.6, eave)
         for u in (-l + 0.75, -4.5, 4.5, l - 0.75):
@@ -635,7 +637,7 @@ def chapel(m):
         course(m, f, -c, c, 20.4, 0.22)
         course(m, moved(back, thick - 0.25 - 2 * l), -c, c, 20.4, 0.22)
         band(m, f, [(-c - 0.3, head - 0.4), (0.0, peak), (c + 0.3, head - 0.4)], 0.5, -thick - 0.2, 0.2, shade=1.05, whole=True)
-        f.box(m, -1.3, 1.3, 23.1, 23.45, -thick / 2 - 0.2, -thick / 2 + 0.2, "door")
+        f.box(m, -1.3, 1.3, 23.1, 23.45, -thick / 2 - 0.2, -thick / 2 + 0.2, "door", 0.45)
     mid = f.p(0.0, 0.0, -thick / 2)
     bell(m, mid[0], mid[2], 23.15, 0.72)
     cross(m, f, peak + 0.2, 28.36, -thick / 2)
@@ -698,7 +700,7 @@ def church(m):
     for s, out in ((-1, "-x"), (1, "+x")):
         f = Face(s * w, 0.0, out)
         shut = 1 if s > 0 else 3                              # the bay the porch or the vestry stands before
-        holes = [Hole(-s * z, 3.0, 5.5, 1.3, lights=2) for i, z in enumerate(bays) if i != shut]
+        holes = [Hole(-s * z, 2.8, 5.2, 1.3, lights=2) for i, z in enumerate(bays) if i != shut]
         if s > 0:
             holes.append(Hole(-s * bays[1], 0.5, 3.3, 1.25, "door"))
         low, high = sorted((-s * z0, -s * z1))
@@ -749,7 +751,7 @@ def church(m):
             plinth(m, f, 2.9, h)
         elif side != "-z":
             plinth(m, f, -h, h)
-        eaves(m, f, -h - 0.4, h + 0.4, top)
+        eaves(m, f, -h - 0.4, h + 0.4, top, under=0.0)
     over = h + 0.75
     square = lambda q, y: [(-q, y, z - q), (q, y, z - q), (q, y, z + q), (-q, y, z + q)]
     m.solid("slate", [square(over, top - 0.1), square(over, top + 0.25), square(h * 0.8, top + 2.6), square(0.08, 46.4)])
@@ -832,7 +834,7 @@ def church_b(m):
     cx, w, aisle, z0, z1 = 1.35, 7.8, 15.6, -15.6, 27.4
     low, lean, eave, ridge = 10.4, 16.0, 24.2, 34.2
     basilica(m, cx, z0, z1, w, aisle, low, lean, eave, ridge, 5, "tile",
-        lambda u: Hole(u, 3.0, 5.4, 1.45, lights=2), lambda u: Hole(u, 17.6, 19.8, 1.25, lights=2), 1.8, skip=((-1, 0),))
+        lambda u: Hole(u, 3.0, 5.2, 1.45, lights=2), lambda u: Hole(u, 17.6, 19.4, 1.25, lights=2), 1.8, skip=((-1, 0),))
     front, back = Face(cx, z1, "+z"), Face(cx, z0, "-z")
     gable(m, front, w, eave, ridge, [(10.6, [Hole(0.0, 0.5, 4.6, 1.9, "door", splay=1.5)]), (25.4, [Hole(0.0, 12.0, 17.4, 3.3, lights=4, splay=0.6)]),
         (None, [Hole(0.0, 28.3, None, 1.2)])])
@@ -881,7 +883,7 @@ def church_b(m):
     for side, f in faces.items():
         if side in ("-x", "+z"):
             plinth(m, f, -h, h)
-        eaves(m, f, -h - 0.4, h + 0.4, top)
+        eaves(m, f, -h - 0.4, h + 0.4, top, under=0.0)
     spire(m, x, z, h, top + 0.1, 52.6, square=h)
     finial(m, x, z, 52.3, 54.9)
 
@@ -965,7 +967,7 @@ def church_tower(m):
             plinth(m, f, 5.0, h)
         elif side != "-z":
             plinth(m, f, -h, h)
-        eaves(m, f, -h - 0.5, h + 0.5, top, 0.6)
+        eaves(m, f, -h - 0.5, h + 0.5, top, 0.6, 0.0)
         if near(1):                                          # the parapet
             f.box(m, -h - 0.6, h + 0.6, top, top + 1.5, -0.1, 0.6)
             f.box(m, -h - 0.75, h + 0.75, top + 1.4, top + 1.75, -0.25, 0.75, head=0.12, shade=1.06)
@@ -981,7 +983,7 @@ def church_tower(m):
         out = (math.cos(a), 0.0, math.sin(a))
         g = Face(r * out[0], z + r * out[2], out)
         pierced(m, g, -side, side, top - 0.4, head, [Hole(0.0, 62.8, 67.4, 1.05, "louvre", splay=0.3)], 0.9, whole=True)
-        eaves(m, g, -side - 0.15, side + 0.15, head, 0.4)
+        eaves(m, g, -side - 0.15, side + 0.15, head, 0.4, 0.0)
         a += math.pi / 8
         if near(1):
             far = r / math.cos(math.pi / 8)
@@ -1031,7 +1033,7 @@ def ashlar():
         for (stone, _), x0, x1 in zip(picked, at, at[1:]):
             row, a, b = stone
             turned = rng.random() < 0.5
-            tone = rng.uniform(0.86, 1.13) * np.array([rng.uniform(0.985, 1.015), 1.0, rng.uniform(0.97, 1.03)])
+            tone = rng.uniform(0.9, 1.09) * np.array([rng.uniform(0.985, 1.015), 1.0, rng.uniform(0.97, 1.03)])
             for k, picture in enumerate(wide):
                 cut = Image.fromarray(picture[round(rows[row] * size):round(rows[row + 1] * size), round(a * size):round(b * size)]).resize((x1 - x0, y1 - y0), Image.LANCZOS)
                 piece = np.asarray(cut).astype(float)
