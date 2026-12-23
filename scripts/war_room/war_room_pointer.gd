@@ -261,13 +261,14 @@ func _supply_rings() -> Array:
 ## DRAFT (not one the confirm is drawing again), from where its piece is drawn
 ## along the curve the column will walk to its end — so a marching arrow
 ## shortens as the piece advances. Columns on one drawn path are one arrow
-## (WarOrderArrows.group). None while the table rolls. [{lead, kind, dest,
+## (WarOrderArrows.group). None while the table rolls, or with no reign behind the room (it
+## closes after a restart has cleared it). [{lead, kind, dest,
 ## members, lines: screen polylines, the lead's first}].
 func orders() -> Array:
 	var out: Array = []
-	if _view.rolling():
-		return out
 	var state := _view.state()
+	if _view.rolling() or state == null:
+		return out
 	var rows: Array = []
 	var from := {}
 	var rect := _view.sheet_rect()

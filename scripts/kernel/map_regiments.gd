@@ -216,8 +216,12 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		var supplies_tip := {"held": held, "in_hand": in_hand, "carry": carry, "low": int(repo.bal("army_supply_low_days"))}
 		if String(st.get("forage", "")) != "" and not Msg.is_ok(living):
 			supplies_tip["living"] = living
-		stats.append(MapCards.stat_row("army_supply", Msg.make("card.army.in_hand", {"n": in_hand}),
-			Msg.make("army.card.supplies_tip_living" if supplies_tip.has("living") else "army.card.supplies_tip", supplies_tip)))
+		if use <= 0:
+			stats.append(MapCards.stat_row("army_supply", Msg.make("card.army.unmanned"),
+				Msg.make("army.card.supplies_tip_unmanned", {"held": held})))
+		else:
+			stats.append(MapCards.stat_row("army_supply", Msg.make("card.army.in_hand", {"n": in_hand}),
+				Msg.make("army.card.supplies_tip_living" if supplies_tip.has("living") else "army.card.supplies_tip", supplies_tip)))
 		var drill: Variant = ArmySystem.training_grade(repo, int(st["training"]))
 		stats.append(MapCards.stat_row("army_training", drill, Msg.make("card.tip.training", {"what": drill})))
 		var might: Dictionary = ArmySystem.strength_grade(repo, state, code)

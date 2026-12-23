@@ -48,6 +48,21 @@ func test_twin_runs_identical() -> void:
 func test_save_load_mid_run_changes_nothing() -> void:
 	assert_eq(_run_campaign(1234, 24), _base())
 
+## A loop may follow the order a table's keys were added in (KERNEL_INTERNALS.md §8). The hash sorts
+## them, so it does not see a save that loses it: day 100 of a battle's events sorts before day 98.
+func test_a_save_keeps_the_order_of_every_table() -> void:
+	var s := CampaignFactory.new_campaign(data, 1234)
+	for day: int in [98, 99, 100]:
+		s.battle_events["battle-event:1:%d" % day] = {"token": "battle-event:1:%d" % day, "day": day, "battle_id": 1}
+	var path := RunDir.dir("determinism").path_join("order.json")
+	SaveLoad.save_game(s, path)
+	var back := SaveLoad.load_game(path)
+	assert_eq(back.battle_events.values().map(func(e: Dictionary) -> int: return int(e["day"])), [98, 99, 100])
+	var was := s.to_dict()
+	var is_now := back.to_dict()
+	for table: String in was:
+		assert_eq(JSON.stringify(is_now[table], "", false, true), JSON.stringify(was[table], "", false, true), table)
+
 func test_different_seeds_diverge() -> void:
 	# Different seeds diverge through gameplay (events consume rng, affecting random rolls)
 	assert_ne(_run_campaign(9999), _base())

@@ -494,6 +494,8 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 			if not crowns:
 				return Msg.make("order.refused.manor_not_the_crowns", {"manor": cell})
 			var building_r := String(req.params.get("building", ""))
+			if building_r == "":
+				return Msg.make("order.refused.rush_no_building", {"manor": cell})
 			# 0 is a work whose days are up but which the day step has not
 			# turned into a building yet: there is nothing left to hurry.
 			if ManorBuildings.work_days_left(data, state, cell, building_r) <= 0:

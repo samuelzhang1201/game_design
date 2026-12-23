@@ -12,7 +12,7 @@ static func current(state: GameState, unit: String) -> Dictionary:
 static func combat_action(repo: DataRepository, state: GameState, battle: Dictionary, unit: String) -> Dictionary:
 	var side := BattleRules.side_of(battle, unit)
 	var fallback := BattleOrders.kind(battle, side)
-	var result := {"kind": fallback, "reason": Msg.make("battle.reason.side_action", {"action": fallback}), "task_id": ""}
+	var result := {"kind": fallback, "reason": Msg.make("battle.reason.side_action", {"action": BattleOrders.word(repo, fallback)}), "task_id": ""}
 	var hold_battle := int(Units.record(state, unit).get("living_hold_battle", -1))
 	if hold_battle >= 0 and BattleSystem.canonical(state, hold_battle) == int(battle.get("id", -1)):
 		result = {"kind": "hold", "reason": Msg.make("battle.reason.detachment_holds"), "task_id": "", "living_hold": true}
@@ -45,7 +45,7 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 	var action := String(repo.battle_behaviors.get(request["task"], {}).get("legal_action", ""))
 	if not action in ["attack", "charge", "hold", "retreat", "pursue"]:
 		return result
-	result = {"kind": "hold", "task_id": String(request["id"]), "reason": Msg.make("battle.reason.task_received", {"task": String(request["task"])})}
+	result = {"kind": "hold", "task_id": String(request["id"]), "reason": Msg.make("battle.reason.task_received", {"task": BattleOrders.word(repo, String(request["task"]))})}
 	var target := String(request["target_unit"])
 	var legal := BattleRules.legal_actions(repo, state, int(battle["id"]), side, unit, target)
 	if not action in legal or not Units.can_fight(repo, state, unit) \
@@ -136,7 +136,8 @@ static func note_interception(repo: DataRepository, state: GameState, battle: Di
 		return
 	if old.get("units", []) == enemies and bool(old.get("active", false)) == not enemies.is_empty():
 		return
-	var reason := Msg.make("army.task.flank_obstructed", {"items": enemies}) if not enemies.is_empty() else Msg.make("army.task.interception_cleared")
+	var reason := Msg.make("army.task.flank_obstructed", {"items": enemies.map(
+		func(code: String) -> Dictionary: return Msg.make("words.regiment", {"regiment": code}))}) if not enemies.is_empty() else Msg.make("army.task.interception_cleared")
 	record["obstruction"] = {"active": not enemies.is_empty(), "units": enemies,
 		"battle_id": int(battle.get("id", -1)), "day": state.absolute_day(), "reason": reason}
 	_transition(state, record, "received", reason)
@@ -360,8 +361,8 @@ static func deliver_task(repo: DataRepository, state: GameState, order_id: Strin
 	var cancelling: bool = order["task"] == "cancel"
 	if not previous.is_empty():
 		_transition(state, previous, "cancelled" if cancelling else "replaced",
-			Msg.make("army.task.cancelled_by_crown", {"order": order_id}) if cancelling else \
-			Msg.make("army.task.replaced", {"order": order_id}))
+			Msg.make("army.task.cancelled_by_crown") if cancelling else \
+			Msg.make("army.task.replaced"))
 	ledger["current_id"] = "" if cancelling else order_id
 	ledger["received_sequence"] = maxi(int(ledger["received_sequence"]), int(record["sequence"]))
 	if order["source"] == "player":

@@ -253,7 +253,13 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 - **No outside input.** No wall-clock, no frame time, no camera, no `day_progress`.
 - **The check.** `SaveLoad.state_hash(state)`: two runs from the same save and inputs
   must hash the same. `tests/kernel/test_determinism.gd` and `tests/simulation/` run it
-  (the opt-in simulation category).
+  (the opt-in simulation category). The hash sorts every table's keys, so it does not see a
+  lost order; `tools/random_reign.gd` does. It plays reigns by random orders, saves them on
+  the way, and compares the loaded game with the one never saved.
+- **What must hold in every state.** `tools/state_rules.gd` says it, a function a table:
+  people are neither made nor lost, a thing is in one place, a reference names something
+  there is, no stock is below nothing. `tools/random_reign.gd` asks after every order and
+  every day. A new table that holds people, units or stocks gets its rule there.
 
 ## 9. Tests and gates
 

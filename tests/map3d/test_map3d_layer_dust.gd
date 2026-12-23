@@ -309,7 +309,7 @@ func test_the_dust_is_drawn_over_every_pass_a_figure_wears() -> void:
 	assert_gt(seen, 7)
 
 
-func test_by_day_the_puffs_wear_their_own_colours_and_dusk_warms_them() -> void:
+func test_by_day_the_puffs_wear_their_own_colours_and_a_low_sun_warms_them() -> void:
 	var sun := Map3DSun.new()
 	sun.name = "Sun"
 	sun.day_color = Color(1.0, 0.96, 0.89)
@@ -320,7 +320,7 @@ func test_by_day_the_puffs_wear_their_own_colours_and_dusk_warms_them() -> void:
 	sun.light_energy = sun.day_energy
 	_start("a")
 	assert_almost_eq(_dust.material().get_shader_parameter("sun_color") as Vector3, Vector3.ONE, Vector3.ONE * 0.001)
-	sun.light_color = sun.dusk_color
+	sun.light_color = sun.low_color
 	_dust.step()
-	var dusk: Vector3 = _dust.material().get_shader_parameter("sun_color")
-	assert_lt(dusk.z, dusk.x, "dusk is warmer")
+	var low: Vector3 = _dust.material().get_shader_parameter("sun_color")
+	assert_lt(low.z, low.x, "a low sun is warmer")

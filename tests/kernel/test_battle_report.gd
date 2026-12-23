@@ -281,8 +281,8 @@ func test_every_morale_change_carries_a_reason() -> void:
 		changed += 1
 		assert_ne(Words.text(repo, s, r["reason"]), "", "the engine gave a reason")
 		var label := String(Units.row(repo, code, s)["label"])
-		assert_string_contains(text, "%s: %d dead, %d wounded; morale %+d (%s)" % [label,
-			int(r["dead"]), int(r["wounded"]), int(r["morale"]), Words.text(repo, s, r["reason"])])
+		assert_string_contains(text, "%s: %d dead, %d wounded; morale %s (%s)" % [label,
+			int(r["dead"]), int(r["wounded"]), ("%+d" % int(r["morale"])).replace("-", "−"), Words.text(repo, s, r["reason"])])
 	assert_eq(changed, 1, "our side lost heart and says why")
 
 
@@ -327,7 +327,7 @@ func test_the_letter_gives_no_exact_foe_figure() -> void:
 	var fr_why := Words.text(repo, s, fr["reason"])
 	assert_false(text.contains(fr_why) and fr_why != Words.text(repo, s, round_ev["results"][m[1]]["reason"]),
 		"no foe morale reason")
-	assert_false(text.contains("morale %+d" % int(fr["morale"])) and int(fr["morale"]) != int(round_ev["results"][m[1]]["morale"]),
+	assert_false(text.contains("morale " + ("%+d" % int(fr["morale"])).replace("-", "−")) and int(fr["morale"]) != int(round_ev["results"][m[1]]["morale"]),
 		"no foe morale")
 	for k: String in ["att_power", "def_power"]:
 		assert_false(text.contains(str(int(round_ev[k]))), "no exact strength (%s %d)" % [k, int(round_ev[k])])

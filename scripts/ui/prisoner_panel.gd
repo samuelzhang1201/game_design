@@ -11,6 +11,8 @@ signal action_requested(code: String, params: Dictionary)
 signal character_selected(id: String)
 signal closed
 var _view: Dictionary = {}
+## The view as it was handed over, its messages not yet worded.
+var _handed: Dictionary = {}
 
 func _enter_tree() -> void:
 	session = Session.of(self)
@@ -33,6 +35,7 @@ func _ready() -> void:
 		if not %Settle.disabled: action_requested.emit("PRISONER_SETTLE", {"proposal_id":_proposal_id()}))
 
 func show_view(view: Dictionary) -> void:
+	_handed = view
 	# the battle view's prisoners hold messages: worded once here
 	view = Words.worded(session.kernel.data, session.kernel.state, view)
 	_view = view
@@ -203,11 +206,13 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		reword()
 
-## The Kind menu's entries by their terms' labels, in the current language
-## (again on a language change).
+## The Kind menu's entries by their terms' labels, and the open view, in the current
+## language (again on a language change).
 func reword() -> void:
 	for i: int in KINDS.size():
 		%Kind.set_item_text(i, _kind_label(String(KINDS[i])))
+	if visible and not _handed.is_empty():
+		show_view(_handed)
 
 
 ## A proposal's kind by its authored label (prisoner_terms.csv).

@@ -67,14 +67,14 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 	if not Msg.is_ok(not_his):
 		return not_his
 	if state.cooldowns.get(req.action_code, 0) > state.tick:
-		return Msg.make("order.refused.cooldown", {"action": req.action_code, "tick": int(state.cooldowns[req.action_code])})
+		return Msg.make("order.refused.cooldown", {"action": DataRepository.authored(row, "label"), "tick": int(state.cooldowns[req.action_code])})
 	# The cost row's gold counts too (RECRUIT_COURTIER's retainer, the dowry...),
 	# so an order never leaves the chest below zero.
 	var needs := gold_cost(row) + OrderCosts.gold_of(data, req.action_code)
 	if req.action_code == "BATTLE_ORDER" and req.params.get("kind", "") == "surrender":
 		needs = 0
 	if needs > 0 and BattleOrders.available_gold(state) < needs:
-		return Msg.make("order.refused.no_gold", {"action": req.action_code, "gold": int(needs)})
+		return Msg.make("order.refused.no_gold", {"action": DataRepository.authored(row, "label"), "gold": int(needs)})
 	# A pool the cost row draws on cannot be spent below empty (the levy's
 	# baggage train): EventEffects adds the row straight into metrics, so
 	# the refusal has to happen here.
@@ -83,10 +83,10 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 		var pool_needs := OrderCosts.metric_cost_of(data, req.action_code, metric)
 		var stock := float(state.metrics.get(metric, 0.0))
 		if pool_needs > stock:
-			return Msg.make("order.refused.no_goods", {"action": req.action_code, "need": int(pool_needs),
+			return Msg.make("order.refused.no_goods", {"action": DataRepository.authored(row, "label"), "need": int(pool_needs),
 				"pool": pool, "have": int(stock)})
 	if row.get("target_type", "none") == "character" and not state.characters.has(req.target):
-		return Msg.make("order.refused.no_target_character", {"action": req.action_code})
+		return Msg.make("order.refused.no_target_character", {"action": DataRepository.authored(row, "label")})
 	match req.action_code:
 		"KING_MOVE":
 			return ActionValidators.validate_king_move(data, req)
@@ -197,7 +197,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return soon
 			var fee := needs + float(CourierSystem.fee_gold(data, CourierSystem.ORDINARY))
 			if BattleOrders.available_gold(state) < fee:
-				return Msg.make("order.refused.no_gold", {"action": req.action_code, "gold": int(fee)})
+				return Msg.make("order.refused.no_gold", {"action": DataRepository.authored(row, "label"), "gold": int(fee)})
 		"HOUSE_COUNTER":
 			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
 			if family == "":
@@ -211,7 +211,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 					if not (gold is int or gold is float) or int(gold) <= 0:
 						return Msg.make("order.refused.counter_bad_offer", {"house": family})
 					if BattleOrders.available_gold(state) < needs + int(gold):
-						return Msg.make("order.refused.no_gold", {"action": req.action_code, "gold": int(needs) + int(gold)})
+						return Msg.make("order.refused.no_gold", {"action": DataRepository.authored(row, "label"), "gold": int(needs) + int(gold)})
 				"manor":
 					var cell := int(req.params.get("manor", -1)) if (req.params.get("manor") is int or req.params.get("manor") is float) else -1
 					if not MapManors.is_manor(data, cell) or not MapManors.is_crowns(data, state, cell):
@@ -652,7 +652,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			assert(issued["status"] == "pending")
 			var c := _send_courier(state, effects, String(req.params["regiment"]),
 				{"action_code": "BATTLE_ORDER", "battle_order_id": String(warrant["id"])},
-				Msg.make("outcome.carry.warrant", {"kind": String(req.params["kind"])}))
+				Msg.make("outcome.carry.warrant", {"kind": BattleOrders.word(data, String(req.params["kind"]))}))
 			if bool(c.get("local_delivered", false)):
 				effects.append_array(state.battle_orders[String(warrant["id"])].get("result", {}).get("effects", []))
 		"BATTLE_TASK", "BATTLE_TASK_CANCEL":
@@ -662,7 +662,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			_send_courier(state, effects, String(req.params["regiment"]),
 				{"action_code": "BATTLE_TASK", "unit_task_id": String(warrant["id"])},
 				Msg.make("outcome.carry.task_cancel") if req.action_code == "BATTLE_TASK_CANCEL" else \
-				Msg.make("outcome.carry.task", {"task": String(req.params["task"])}))
+				Msg.make("outcome.carry.task", {"task": BattleOrders.word(data, String(req.params["task"]))}))
 		"ARMY_TASK", "ARMY_TASK_CANCEL":
 			var rid := String(req.params["request_id"])
 			var issued: Dictionary
@@ -676,7 +676,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			ArmyTasks.request_of(state, rid)["params"] = req.params.duplicate(true)
 			var task := ArmyTasks.task_of(state, String(issued["id"]))
 			var what := Msg.make("outcome.carry.area_recall") if req.action_code == "ARMY_TASK_CANCEL" \
-				else Msg.make("outcome.carry.area_task", {"kind": String(task["kind"])})
+				else Msg.make("outcome.carry.area_task", {"kind": ArmyTasks.kind_label(data, task)})
 			for code: String in issued["units"]:
 				_send_courier(state, effects, code, {"action_code": "ARMY_TASK",
 					"army_task_id": String(issued["id"]), "revision": int(issued["revision"])}, what)
@@ -808,9 +808,10 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 				_apply(state, effects, "treasury", -float(int(req.params["gold"])),
 					Msg.make("outcome.counter.gold", {"house": family, "gold": int(req.params["gold"])}))
 			var again := HouseSummons.counter(data, state, family, req.params)
+			var more := (again["sent"] as Array).size()
 			effects.append({"metric": "regard", "delta": float(int(again["memory"])),
-				"reason": Msg.make("outcome.counter.answered", {"house": family,
-					"n": (again["sent"] as Array).size()})})
+				"reason": Msg.make("outcome.counter.answered", {"house": family, "n": more}) if more > 0 \
+					else Msg.make("outcome.counter.answered_none", {"house": family})})
 		"REALM_GIFT":
 			var k := str(req.params["kingdom"])
 			var gold := int(req.params["gold"])

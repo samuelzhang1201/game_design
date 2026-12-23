@@ -24,6 +24,16 @@ def table_path(table: str, data: str = DATA) -> str:
 
 def balance(data: str = DATA) -> dict:
     """Every folder's balance.csv as key -> float; a key in two files raises."""
+    return {key: value for key, (value, _path) in _balance_rows(data).items()}
+
+
+def balance_paths(data: str = DATA) -> dict:
+    """key -> the absolute path of the balance.csv that holds it."""
+    return {key: path for key, (_value, path) in _balance_rows(data).items()}
+
+
+def _balance_rows(data: str) -> dict:
+    """key -> (its value, the path of the file it is in)."""
     out, where = {}, {}
     for folder in sorted(set(_index(data).values())):
         path = os.path.join(data, folder, "balance.csv")
@@ -36,5 +46,5 @@ def balance(data: str = DATA) -> dict:
                     raise ValueError("balance key %s is in both %s/balance.csv and %s/balance.csv"
                                      % (key, where[key], folder))
                 where[key] = folder
-                out[key] = float(r["value"])
+                out[key] = (float(r["value"]), path)
     return out

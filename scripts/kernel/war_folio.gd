@@ -249,7 +249,8 @@ static func _supply(repo: DataRepository, state: GameState, code: String, reg: D
 	var use := ArmyStores.supply_use(repo, reg, state)
 	var supplies := int(st["supplies"])
 	var rows: Array = [
-		_row(Msg.make("war.folio.label.in_hand"), Msg.make("war.folio.in_hand", {"supplies": WarRoom.group(supplies),
+		_row(Msg.make("war.folio.label.in_hand"), Msg.make("war.folio.in_hand_unmanned", {"supplies": WarRoom.group(supplies)}) if use <= 0 \
+			else Msg.make("war.folio.in_hand", {"supplies": WarRoom.group(supplies),
 			"n": mini(ArmyStores.days_in_hand(supplies, use), 999), "carry": ArmyStores.carry_of(repo, st)})),
 		_row(Msg.make("war.folio.label.eaten_today"), WarRoom.group(ArmyStores.day_bite(use, state.day)))]
 	if state.regiments.has(code):

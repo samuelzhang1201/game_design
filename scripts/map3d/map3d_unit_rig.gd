@@ -261,7 +261,7 @@ static func run(piece: Map3DPiece, active: bool) -> void:
 		return
 	piece.lag.running = active
 	for anim: AnimationPlayer in piece.build.anims:
-		anim.active = active
+		Map3DAnimator.run(anim, active)
 
 
 ## keep_pace for a phase-mapped piece: each figure from its own clip phase (its hashed

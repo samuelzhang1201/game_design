@@ -119,7 +119,7 @@ var map3d_bake: Dictionary = {}
 ## data/screens/ui/graphics_quality.csv rows keyed by tier (low/medium/high/ultra): the
 ## 3D map's graphics tiers (Map3DQuality).
 var graphics_quality: Dictionary = {}
-## data/screens/map3d/army_art.csv: piece -> {piece, stand_deg, size, stride_m, rank_depth, exact_pace, steps, spacing, chains, phase_map, duel, contact, reach, commander_gallops, pivot} —
+## data/screens/map3d/army_art.csv: piece -> {piece, stand_deg, size, stride_m, rank_depth, exact_pace, steps, spacing, chains, phase_map, duel, contact, reach, commander_gallops, pivot, torch} —
 ## how a regiment's 3D piece stands and walks (MapRegiments.army_piece); its
 ## model and its card's painting are GameArt's tables.
 var army_art: Dictionary = {}
@@ -794,6 +794,12 @@ static func authored(row: Dictionary, column: String) -> Variant:
 	if key == "" or cell == "":
 		return cell
 	return Msg.make(key + "." + column)
+
+
+## The label of `code`'s row in `table` (code -> row, mirrored), as authored
+## hands it on; the code itself for one the table lacks.
+static func label_of_code(table: Dictionary, code: String) -> Variant:
+	return authored(table[code], "label") if table.has(code) else code
 
 
 ## The key the reasons of a mirrored cell of effect ops stand under (words.csv's

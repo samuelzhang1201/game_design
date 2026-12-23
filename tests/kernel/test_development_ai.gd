@@ -132,7 +132,7 @@ func test_ai_lines_carry_reasons() -> void:
 	var down := _line(lines, "chivalry")
 	var name := DevelopmentSystem.ruler_of(repo, s, realm).display_name
 	assert_eq(up["reason"], Msg.make("development.reason.ruler_favours", {"character": DevelopmentSystem.ruler_of(repo, s, realm).id, "dev_axis": "renaissance"}))
-	assert_eq(Words.text(repo, s, up["reason"]), "%s favours renaissance" % name)
+	assert_eq(Words.text(repo, s, up["reason"]), "%s favours the Renaissance" % name)
 	assert_eq(Words.text(repo, s, down["reason"]), "%s turns from chivalry" % name)
 
 

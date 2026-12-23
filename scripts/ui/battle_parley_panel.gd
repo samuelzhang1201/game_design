@@ -17,6 +17,10 @@ var _battle_id := -1
 ## The first champion offered: the left column shows him when no other is hovered.
 var _first_man: Dictionary = {}
 var _map_rect := Rect2()
+## The choice shown last and, once it is answered, its result, as they were handed over:
+## their messages not yet worded.
+var _asked: Dictionary = {}
+var _result: Dictionary = {}
 
 func _enter_tree() -> void:
 	session = Session.of(self)
@@ -25,6 +29,22 @@ func _ready() -> void:
 	%ToBattle.pressed.connect(func() -> void: to_battle.emit())
 	# new lines wrap only once laid out: the window is fitted again as its content settles
 	%Window.minimum_size_changed.connect(func() -> void: fit_to(_map_rect))
+
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The open parley, or its result, in the current language.
+func reword() -> void:
+	if not visible:
+		return
+	var result := _result
+	if not _asked.is_empty():
+		show_parley(_asked)
+	if not result.is_empty():
+		show_result(result)
 
 ## The token of the parley shown last.
 func token() -> String:
@@ -50,10 +70,13 @@ func fit_to(map_rect: Rect2) -> void:
 	window.size = Vector2(minf(map.size.x - 2.0 * margin, 980.0), floorf(map.size.y / 3.0) - margin)
 	window.position = map.position + Vector2((map.size.x - window.size.x) / 2.0, map.size.y - window.size.y - margin)
 
-## The waiting choice (BattlePresentation.decision for kind "parley", worded).
+## The waiting choice (BattlePresentation.decision for kind "parley").
 func show_parley(view: Dictionary) -> void:
 	var d := session.kernel.data
 	var s := session.kernel.state
+	_asked = view
+	_result = {}
+	view = Words.worded(d, s, view)
 	_token = String(view["token"])
 	_battle_id = int(view["battle_id"])
 	%Title.text = Words.say(d, s, "ui.battle.parley.title", {"place": _place()})
@@ -101,10 +124,12 @@ func show_parley(view: Dictionary) -> void:
 	show()
 	fit_to(_map_rect)
 
-## The answer's result: the battle view's `duel` (BattlePresentation.duel_view, worded).
+## The answer's result: the battle view's `duel` (BattlePresentation.duel_view).
 func show_result(duel: Dictionary) -> void:
 	var d := session.kernel.data
 	var s := session.kernel.state
+	_result = duel
+	duel = Words.worded(d, s, duel)
 	var crown: Dictionary = duel.get("crown", {})
 	var enemy: Dictionary = duel.get("enemy", {})
 	var lines: PackedStringArray = []

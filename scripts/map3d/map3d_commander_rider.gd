@@ -161,7 +161,7 @@ func _process(delta: float) -> void:
 func stand(delta := 0.0) -> void:
 	var root := get_parent() as Node3D
 	if root == null or not root.is_visible_in_tree():
-		_anim.active = false  # hidden with his piece (symbol mode, a hidden view): his clip stops too
+		Map3DAnimator.run(_anim, false)  # hidden with his piece (symbol mode, a hidden view): his clip stops too
 		_drawn = false  # and shown again he stands where he belongs
 		_moving = false
 		_keeping = false
@@ -211,7 +211,7 @@ func stand(delta := 0.0) -> void:
 				float(pace_key[0]), _piece.build.stride_m, _piece.build.clip_s, root_k,
 				_repo.bal("map3d_commander_gallop_stride_m" if _gallops else "map3d_commander_walk_stride_m"),
 				_clip_s(clip), k))
-	_anim.active = visible and _piece.lag.running
+	Map3DAnimator.run(_anim, visible and _piece.lag.running)
 
 
 ## His figure handed to `layer` as his piece is freed, to ride off the field with his men

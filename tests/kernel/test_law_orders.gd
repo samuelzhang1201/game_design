@@ -42,8 +42,8 @@ func test_law_set_is_refused_for_an_unknown_law_value_or_unchanged_value() -> vo
 	assert_eq(actions.validate(_law("tax_rate", "11"), s), Msg.make("order.refused.law_bad_value", {"value": "11", "law_label": "tax_rate"}))
 	assert_eq(actions.validate(_law("plunder", "sometimes"), s), Msg.make("order.refused.law_bad_value", {"value": "sometimes", "law_label": "plunder"}))
 	var now := LawSystem.decreed(repo, s, "tax_rate")
-	assert_eq(actions.validate(_law("tax_rate", now), s), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value": now}))
-	assert_eq(actions.validate(_law("plunder", "forbid"), s), Msg.make("order.refused.law_unchanged", {"law_label": "plunder", "value": "forbid"}))
+	assert_eq(actions.validate(_law("tax_rate", now), s), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value_word_lower": now}))
+	assert_eq(actions.validate(_law("plunder", "forbid"), s), Msg.make("order.refused.law_unchanged", {"law_label": "plunder", "value_word_lower": "forbid"}))
 	assert_eq(actions.validate(_law("tax_rate", _other_tax()), s), Msg.ok(), "a new value is legal")
 	assert_eq(actions.validate(_law("tax_rate", int(_other_tax())), s), Msg.ok(), "a whole number is read as its digits")
 
@@ -67,7 +67,7 @@ func test_an_unchanged_value_is_allowed_while_places_are_missing() -> void:
 	var value := _other_tax()
 	actions.execute(_law("tax_rate", value), s)
 	var id := int(s.law_decree["tax_rate"]["decree_id"])
-	assert_eq(actions.validate(_law("tax_rate", value), s), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value": value}),
+	assert_eq(actions.validate(_law("tax_rate", value), s), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value_word_lower": value}),
 		"every courier still rides: nothing is missing")
 	# one province's courier is lost on the road
 	var gone: Dictionary = s.couriers[0]
@@ -249,9 +249,9 @@ func test_a_range_value_is_stored_in_plain_digits() -> void:
 	actions.execute(_law("tax_rate", padded), s)
 	assert_eq(String(s.law_decree["tax_rate"]["value"]), str(to), "stored as its digits")
 	assert_eq(String(CourierSystem.first_order(s.couriers[0])["value"]), str(to), "and carried so")
-	assert_eq(actions.validate(_law("tax_rate", str(to)), s), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value": str(to)}),
+	assert_eq(actions.validate(_law("tax_rate", str(to)), s), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value_word_lower": str(to)}),
 		"the plain digits are the same value")
-	assert_eq(actions.validate(_law("tax_rate", "+%d" % to), s), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value": str(to)}))
+	assert_eq(actions.validate(_law("tax_rate", "+%d" % to), s), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value_word_lower": str(to)}))
 	assert_eq(LawSystem.decree(repo, s, "justice_severity", "04").size() > 0, true)
 	assert_eq(String(s.law_decree["justice_severity"]["value"]), "4")
 
@@ -287,5 +287,5 @@ func test_each_refusal_has_its_key_and_a_cooldown_its_days() -> void:
 	assert_eq(int(LawSystem.refusal_of(repo, s, "tax_rate", back)["days"]), 1, "the last day of the month before")
 	s.tick = until
 	assert_eq(LawSystem.refusal_of(repo, s, "tax_rate", back)["key"], "", "the named month: free again")
-	assert_eq(LawSystem.refusal(repo, s, "tax_rate", v), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value": v}),
+	assert_eq(LawSystem.refusal(repo, s, "tax_rate", v), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value_word_lower": v}),
 		"the order's own message names the law and the value (the model and the news read its words)")
