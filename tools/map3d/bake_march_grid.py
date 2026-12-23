@@ -31,6 +31,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from packs import default_pack, map3d_dir  # noqa: E402
 import data_index  # noqa: E402
+import bake_inputs  # noqa: E402
 
 WATER = 255
 
@@ -104,6 +105,7 @@ def main(argv=None):
     blocked = int((land & (grid > limit)).sum())
     print("bake_march_grid: %s %dx%d cells, %d land, %d steeper than army_max_slope -> %s"
           % (pack, grid.shape[1], grid.shape[0], int(land.sum()), blocked, os.path.relpath(out, ROOT)))
+    bake_inputs.stamp("march_grid", pack)
 
 
 if __name__ == "__main__":

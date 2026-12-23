@@ -95,6 +95,8 @@ func _chosen(id: int) -> void:
 		var out: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(String(request["action"]), request["params"])])
 		if not bool(out.get("ok", false)): session.publish_news(Words.text(session.kernel.data, session.kernel.state, out["error"]))
 	elif row.has("action"):
+		# next frame: as this menu closes, the window takes the focus back and shuts any popup then open
+		await get_tree().process_frame
 		_confirm(row, _at)
 	else:
 		var row_mode := String(row.get("mode", ""))

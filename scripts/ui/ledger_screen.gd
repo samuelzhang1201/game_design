@@ -378,13 +378,34 @@ func _build_lenses() -> void:
 		var b := Button.new()
 		var lens_id := String(row["lens"])
 		b.name = "Lens_" + lens_id
-		b.text = Words.data_line(session.kernel.data, row, "label")
 		b.toggle_mode = true
 		b.button_pressed = lens_id == _lens
 		b.focus_mode = Control.FOCUS_NONE
 		UiPalette.flat_tab(b, 14, 8.0)
 		b.pressed.connect(func() -> void: set_lens(lens_id))
 		%Lenses.add_child(b)
+	__word_lenses()
+
+
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The tabs, the stars and their cards in the current language; a LEDGER that is shut words
+## its stars as it opens.
+func reword() -> void:
+	if not _bound:
+		return
+	__word_lenses()
+	clear_search()   # its matches are named in the old language
+	refresh()
+
+
+func __word_lenses() -> void:
+	for row: Dictionary in session.kernel.data.ledger_lenses:
+		(%Lenses.get_node("Lens_" + String(row["lens"])) as Button).text = Words.data_line(session.kernel.data, row, "label")
 
 
 ## A star's card in the left column; empty sky closes it.

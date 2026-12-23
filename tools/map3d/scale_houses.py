@@ -122,7 +122,8 @@ def main():
         scaling = abs(k - 1.0) >= 1e-6
         lo, hi = scale_positions(doc, blob, k if scaling else 1.0)
         span = [hi[i] - lo[i] for i in range(3)]
-        height = round(span[1], 3)          # glTF is Y-up
+        # glTF is Y-up; the floor is the origin, the stone footing runs on below it
+        height, footing = round(hi[1], 3), round(-lo[1], 3)
         long_axis = max(span[0], span[2])
         assert abs(long_axis - want) < 1e-2, \
             "%s came out %.3f m across, not its declared %.2f" % (t, long_axis, want)
@@ -143,6 +144,7 @@ def main():
             entry["tris"] = tris
             entry["footprint_m"] = want
             entry["height_m"] = height
+            entry["footing_m"] = footing
         cells[hi_col] = "%.2f" % height
         # width_m / depth_m are the mesh's own horizontal spans, which
         # bake_houses.half_extents() packs against: measured like height_m,

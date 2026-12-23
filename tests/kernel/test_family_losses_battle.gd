@@ -59,7 +59,7 @@ func test_round_death_moves_opinion_and_reports_place_and_order() -> void:
 	assert_gt(rows.size(), 0)
 	var reason := Words.text(repo, state, rows[0]["reason"])
 	assert_true(reason.contains(BattleSystem.place_label(repo, state, state.battles[0])), reason)
-	assert_true(reason.contains("under attack") or reason.contains("under hold"), reason)
+	assert_true(reason.contains("(all-out attack)") or reason.contains("(hold position)"), reason)
 
 func test_same_round_replay_applies_and_appends_nothing_twice() -> void:
 	_make_nobles(true)

@@ -3,7 +3,7 @@ extends RefCounted
 ## Desertion: a land unit that is
 ## broken, untrained, unfed or unpaid (ECONOMY_SYSTEM.md §8 step 3) loses men
 ## each day. Whole men, integers only: the rate is per 100000 of the fit men
-## and the fraction carries in `desert_rem`.
+## and the fraction carries in `desert_rem`; `deserters` is the sum so far.
 
 const SCALE := 100000
 
@@ -40,19 +40,24 @@ static func multiplier_permille(repo: DataRepository, state: GameState, code: St
 	return int(repo.bal("desert_mult_" + LawSystem.value(repo, state, "desertion_penalty", code)))
 
 
-## Actual historical desertion, excluding other releases such as prisoners.
+## How many men a regiment lost to desertion so far (`deserters`), not counting other releases such as prisoners.
 static func total(state: GameState, code: String) -> int:
-	var count := 0
+	return int((state.regiments.get(code, {}) as Dictionary).get("deserters", 0))
+
+
+## A save from before `deserters` was kept has every desertion's receipt: each
+## regiment's count is their sum (GameState.from_dict).
+static func count_receipts(state: GameState) -> void:
+	var lost: Dictionary[String, int] = {}
 	for id: String in state.military_events:
 		if not id.begins_with("desertion:"):
 			continue
-		var request: Dictionary = state.military_events[id].get("request", {})
-		if String(request.get("kind", "")) != "transfer_units":
-			continue
-		for order: Dictionary in request.get("orders", []):
-			if String(order.get("unit_code", "")) == code and String(order.get("from", "")) == "fit" and String(order.get("to", "")) == "released":
-				count += int(order["count"])
-	return count
+		for order: Dictionary in state.military_events[id].get("request", {}).get("orders", []):
+			var code := String(order.get("unit_code", ""))
+			lost[code] = int(lost.get(code, 0)) + int(order.get("count", 0))
+	for code: String in lost:
+		if state.regiments.has(code) and not (state.regiments[code] as Dictionary).has("deserters"):
+			state.regiments[code]["deserters"] = lost[code]
 
 ## A day's release and fractional carry commit together; even a zero-loss
 ## day consumes its cursor. Repeating it cannot build up another fraction.
@@ -78,6 +83,7 @@ static func daily_loss(repo: DataRepository, state: GameState, code: String) -> 
 			[{"unit_code": code, "from": "fit", "to": "released", "count": lost}], Msg.make("army.personnel.desertion", {"regiment": code}))
 		if result.has("error"):
 			return 0
+		entry["deserters"] = int(entry.get("deserters", 0)) + lost
 	entry["desert_rem"] = 0 if lost >= fit else units % SCALE
 	entry["desert_day"] = today
 	return lost

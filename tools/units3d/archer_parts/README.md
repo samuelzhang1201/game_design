@@ -58,8 +58,7 @@ Then, as the militia: `.import` files (MARCH, GARRISON, STANDBY, ATTACK, SPRINT 
 ## Pivots and the locomotion policy
 
 `pivot_native.gd … archers`, `pivot_mapping.py --arm archers` (`ARMS`: on a 420-phase scan of this MARCH, the thighs most nearly parallel at 400/420, right sole planted, are both the entry/exit and the held frame, and the held feet stand where that frame's soles do (`PLACE_NATIVE`); left foot shape from its flattest planted sole, 160/420. A pivot's step lifts in proportion to the turn but travels whatever the turn, so a mid-stride entry (359/420) slid the right sole 197 mm at a 1 µ° turn and feet held under the hips 118 mm; bounds 23325 / 1944 µm at k 25.7242), `pivot_solve.gd`, `audit` (skin introduced 0, penetration 12 µm, hover 7.7 mm (the left foot up at the entry), slide and seam 1 µm), `pivot.bake`,
-`plan` (`archers_pivot_plan.json`), `fixture` (`tests/fixtures/archers_pivot_mapping.json`;
-`test_pivot_mapping.py` re-audits and re-bakes it). Provider `Map3DFootPivot`, policy row
+`plan` (`archers_pivot_plan.json`), `fixture` (`tests/fixtures/archers_pivot_mapping.json`). Provider `Map3DFootPivot`, policy row
 `data/army/unit_locomotion.csv`. A re-export writes the bare thirteen-clip GLB again: re-run all of it.
 
 ## Known

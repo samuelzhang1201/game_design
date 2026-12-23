@@ -9,6 +9,8 @@ signal decision_selected(token: String, choice: String)
 signal order_requested(regiment: String, battle_id: int, kind: String)
 signal closed
 var _view: Dictionary = {}
+## The view as it was handed over, its messages not yet worded.
+var _handed: Dictionary = {}
 var _battle_id := -1
 var _decision: Dictionary = {}
 
@@ -20,11 +22,28 @@ func _ready() -> void:
 	%Close.pressed.connect(func() -> void: hide(); closed.emit())
 	%Send.pressed.connect(_send)
 	%Order.item_selected.connect(_order_selected)
-	%Battle.item_selected.connect(func(index: int) -> void: show_view(_view, int(%Battle.get_item_metadata(index))))
+	%Battle.item_selected.connect(func(index: int) -> void: show_view(_handed, int(%Battle.get_item_metadata(index))))
 	for index: int in %Choices.get_child_count():
 		get_node("%%Choice%d" % (index + 1)).pressed.connect(_choose.bind(index))
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The open battle in the current language, the chosen order kept.
+func reword() -> void:
+	if not visible:
+		return
+	var order: int = %Order.selected
+	show_view(_handed, _battle_id)
+	if order >= 0 and order < %Order.item_count:
+		%Order.select(order)
+		_order_selected(order)
+
 func show_view(view: Dictionary, for_battle := -1) -> void:
+	_handed = view
 	# the battle view holds messages: worded once here
 	view = Words.worded(session.kernel.data, session.kernel.state, view)
 	_view = view

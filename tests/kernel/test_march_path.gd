@@ -42,6 +42,42 @@ func _gap_wall(wall: int) -> MarchPath:
 ## crossed above y 4000 — a closed cell. So the road is pulled taut to the
 ## gap's centre, and from there the end is in sight (it leaves column 4 at
 ## y = 4500 - 500 x 2000 / 3000 = 4167, the gap's row again).
+func test_ground_joins_exactly_where_a_walk_reaches() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for k in 60:
+		var cols := rng.randi_range(1, 9)
+		var rows := rng.randi_range(1, 9)
+		var walls: Array = []
+		var share := rng.randf()   # from open country to nearly all walled
+		for i in cols * rows:
+			if rng.randf() < share:
+				@warning_ignore("integer_division")
+				walls.append(Vector2i(i % cols, i / cols))
+		var g := _grid(cols, rows, 20, walls, 150)
+		for i in cols * rows:
+			@warning_ignore("integer_division")
+			var from := Vector2i(i % cols, i / cols)
+			if g.is_closed(from):
+				continue
+			var reached := {from: true}
+			var queue: Array[Vector2i] = [from]
+			while not queue.is_empty():
+				var c: Vector2i = queue.pop_back()
+				for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var n := c + d
+					if Rect2i(0, 0, cols, rows).has_point(n) and not reached.has(n) and not g.is_closed(n):
+						reached[n] = true
+						queue.append(n)
+			for y in rows:
+				for x in cols:
+					var to := Vector2i(x, y)
+					if g.joins(g.centre_m(from), g.centre_m(to)) != reached.has(to):
+						fail_test("%d x %d, walls %s: %s to %s" % [cols, rows, walls, from, to])
+						return
+	pass_test("60 grids")
+
+
 func test_a_march_across_a_scarp_goes_round_by_its_gap() -> void:
 	var g := _gap_wall(150)   # 1.5 rise per run: steeper than army_max_slope (1000 per mille)
 	assert_false(g.clear(Vector2i(1500, 2500), Vector2i(7500, 2500)), "the straight line meets the scarp")

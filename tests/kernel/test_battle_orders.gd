@@ -271,6 +271,23 @@ func test_captured_unit_cannot_receive_regular_orders_or_march() -> void:
 	assert_false(ArmyMarch.march_one(f.repo, f.state, f.code, entry, f.state.absolute_day()))
 	assert_eq(Vector2i(int(entry["x_m"]), int(entry["y_m"])), at)
 
+## Reinforcements that still muster in their town are not on the field: the
+## regiment surrenders without them, and they stay with the crown.
+func test_a_regiment_surrenders_without_the_recruits_still_mustering() -> void:
+	var f := _fixture()
+	var first: MilitaryCohort = f.state.military_cohorts[f.state.military_rosters[f.code].cohort_ids[0]]
+	var recruits := first.clone()
+	recruits.stage = "assembling"
+	recruits.initial = 50
+	recruits.fit = 50
+	f.state.military_cohorts["recruits"] = recruits
+	f.state.military_rosters[f.code].cohort_ids.append("recruits")
+	BattleOrders.issue(f.repo, f.state, _order(f, "with-recruits", "surrender"))
+	var done := BattleOrders.deliver(f.repo, f.state, "with-recruits")
+	assert_eq(done.status, "delivered", str(done.reason))
+	assert_eq(int(f.state.military_cohorts[f.state.military_rosters[f.code].cohort_ids[0]].captured_current), 1000)
+	assert_eq(int(f.state.military_cohorts["recruits"].fit), 50, "never taken")
+
 func test_surrender_includes_an_army_with_only_wounded_survivors() -> void:
 	var f := _fixture()
 	assert_false(MilitaryRoster.transfer_units(f.repo, f.state, "all-wounded", [{"unit_code": f.code,

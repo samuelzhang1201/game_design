@@ -217,6 +217,8 @@ const SUMMONS_PART_LABELS := {"regard": "letter.label.summons_regard",
 ## The words of each answer of data/realm/summons_answers.csv.
 const SUMMONS_ANSWER_WORDS := {"all": "letter.summons.all", "all_late": "letter.summons.all_late",
 	"half": "letter.summons.half", "money": "letter.summons.money", "refuse": "letter.summons.refuse"}
+## The words of an answer short of all that pays no shield money.
+const SUMMONS_UNPAID_WORDS := {"half": "letter.summons.half_unpaid", "money": "letter.summons.money_unpaid"}
 
 ## A house's reply to a summons (HouseSummons.answer's `result`), filed the day
 ## it arrives: each part of its score exactly (`summons_<part>@<family>`), the
@@ -242,11 +244,22 @@ static func summons_answer(repo: DataRepository, state: GameState, family: Strin
 		MissiveLog.subject("province", subject, -1, centre), Msg.make("letter.title.summons", house), facts, actions)
 
 
-## A house's answer to a summons (HouseSummons.answer's `result`) in words.
+## A house's answer to a summons (HouseSummons.answer's `result`) in words: the
+## regiments it sends now and the gold it pays for the rest. A house with no
+## regiment left to ask says so, unless it refuses; one that pays nothing says no gold.
 static func summons_said(state: GameState, family: String, result: Dictionary) -> Dictionary:
-	return Msg.make(String(SUMMONS_ANSWER_WORDS[String(result["answer"])]), {"house": family,
-		"n": (result["sent"] as Array).size(), "gold": int(result["shield_gold"]),
-		"day": Calendar.date_of_day(state.absolute_day() + int(result["delay_days"]))})
+	var answer := String(result["answer"])
+	var sent := (result["sent"] as Array).size()
+	var gold := int(result["shield_gold"])
+	if answer != "refuse" and int(result["asked"]) == 0:
+		return Msg.make("letter.summons.none_left", {"house": family})
+	var said := {"house": family, "day": Calendar.date_of_day(state.absolute_day() + int(result["delay_days"]))}
+	if sent > 0:
+		said["n"] = sent
+	if gold == 0 and SUMMONS_UNPAID_WORDS.has(answer):
+		return Msg.make(String(SUMMONS_UNPAID_WORDS[answer]), said)
+	said["gold"] = gold
+	return Msg.make(String(SUMMONS_ANSWER_WORDS[answer]), said)
 
 
 ## The first (sorted) province of the realm the house controls, else the first
@@ -308,7 +321,7 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 			"town_low", "low":
 				words["days"] = int(e["days"]) if String(e["type"]) == "town_low" else int(repo.bal("army_supply_low_days"))
 				words["fed"] = _fed_from(town)
-				text = Msg.make("letter.supply." + String(e["type"]), words)
+				text = Msg.make("letter.supply.town_low_today" if int(words["days"]) == 0 else "letter.supply." + String(e["type"]), words)
 			"empty":
 				words["fed"] = _fed_from(town)
 				text = Msg.make("letter.supply.empty", words)
@@ -385,7 +398,7 @@ static func marshal_report(repo: DataRepository, state: GameState, tick: int, ro
 		var loss: Variant = "" if town == "" else (Msg.make("letter.marshal.loss", {"lost": lost}) if robbers.is_empty() \
 			else Msg.make("letter.marshal.loss_robbed", {"lost": lost, "items": robbers}))
 		facts.append(MissiveLog.words("days@" + String(r["code"]), Msg.make("letter.label.regiment", {"regiment": String(r["code"])}),
-			Msg.make("letter.marshal.row", {"days": int(r["days"]), "carry": int(r["carry"]), "where": where, "loss": loss,
+			Msg.make("letter.marshal.row_unmanned" if int(r["days"]) == ArmyStores.NO_ONE_EATS else "letter.marshal.row", {"days": int(r["days"]), "carry": int(r["carry"]), "where": where, "loss": loss,
 				"arrived": int(r["claimed"]), "fee": int(r["fee"])})))
 		fee += int(r["fee"])
 		buy += int(r["buy"])
@@ -480,7 +493,7 @@ static func letter_words(key: String, vars: Dictionary) -> Dictionary:
 ## (DefeatSystem: defeat_*) follows its siege_fallen line (`_defeat_fact`).
 static func battle_report(repo: DataRepository, state: GameState, events: Array) -> Dictionary:
 	var pick := state.absolute_day()   # names a declined fight's fact
-	var at: Dictionary = {}       # battle id -> an event that carries its place
+	var at: Dictionary = {}       # battle id -> what carries its place: an event, else the battle
 	var rounds: Dictionary = {}   # battle id -> its round event today
 	var first_battle := -1
 	var siege_town := ""
@@ -498,7 +511,9 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 			continue
 		var id := int(e["battle_id"])
 		first_battle = id if first_battle < 0 else first_battle
-		if e.has("place_x_m") and not at.has(id):
+		if not at.has(id):
+			at[id] = BattleSystem.place_of(state, id)
+		if e.has("place_x_m"):
 			at[id] = e
 		if String(e["kind"]) == "round":
 			rounds[id] = e
@@ -797,7 +812,7 @@ static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, 
 		var morale := int(r["morale"])
 		facts.append(MissiveLog.words("loss@%d.%d.%s" % [id, n, code], Msg.make("letter.label.losses"), letter_words("battle_loss", {
 			"unit": _fighter_label(repo, state, e, code), "dead": int(r["dead"]), "wounded": int(r["wounded"]),
-			"morale": ("%+d" % morale) if morale != 0 else "0", "reason": r["reason"]})))
+			"morale": ("%+d" % morale).replace("-", "−") if morale != 0 else "0", "reason": r["reason"]})))
 	for l: Dictionary in e["left"]:
 		facts.append(MissiveLog.words("left@%d.%d.%s" % [id, n, l["code"]], Msg.make("letter.label.left_field"),
 			letter_words("battle_left_" + String(l["why"]), {"unit": _fighter_label(repo, state, e, String(l["code"]))})))

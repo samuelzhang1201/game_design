@@ -9,6 +9,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, blend_mix;
 
+global uniform vec4 daylight : source_color;
 uniform vec4 colour : source_color = vec4(1.0, 0.95, 0.8, 1.0);
 // the fill's alpha over the whole arc
 uniform float fill_alpha : hint_range(0.0, 1.0) = 0.06;
@@ -28,6 +29,8 @@ uniform float rim_width : hint_range(0.001, 0.2) = 0.04;
 uniform float period_s : hint_range(0.5, 20.0) = 3.5;
 
 #include "res://scripts/map3d/terrain_ground.gdshaderinc"
+// how much of its colour is left at night, when it would outshine the torches
+uniform float night : hint_range(0.0, 1.0) = 0.22;
 uniform float lift_m = 4.0;  // over the ground
 
 instance uniform float half_arc = 1.0471976;
@@ -51,6 +54,6 @@ void fragment() {
 	float wedge = 1.0 - smoothstep(0.0, radians(wedge_width_deg), off);
 	float rim = smoothstep(1.0 - rim_width, 1.0 - rim_width * 0.5, v)
 		* (1.0 - smoothstep(1.0 - rim_width * 0.5, 1.0, v));
-	ALBEDO = colour.rgb;
+	ALBEDO = colour.rgb * mix(vec3(night), vec3(1.0), daylight.rgb);
 	ALPHA = clamp(((fill_alpha + wedge_alpha * wedge) * shape + rim_alpha * rim * side) * colour.a, 0.0, 1.0);
 }

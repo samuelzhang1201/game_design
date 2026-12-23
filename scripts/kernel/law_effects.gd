@@ -106,8 +106,8 @@ static func once_lines(repo: DataRepository, state: GameState, law: String, old_
 	return out
 
 
-## Apply effect lines to the realm's metrics (no clamp: unrest is clamped at
-## the month's end) and gather them, with their reasons, under the month's
+## Apply effect lines to the realm's metrics (no clamp: a metric in points
+## is clamped at the month's end) and gather them, with their reasons, under the month's
 ## one LAW_EFFECTS outcome in `state.recent_outcomes` (ActionSystem's
 ## {metric, delta, reason} shape), which the month's report voices.
 static func apply_lines(repo: DataRepository, state: GameState, lines: Array) -> void:

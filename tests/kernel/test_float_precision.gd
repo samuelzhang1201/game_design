@@ -24,11 +24,17 @@ func test_save_load_bit_exact_for_adversarial_metric_values() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var s := SuiteData.campaign(data, 42)
+	# all the values in one save: a whole campaign written and read is most of a second
+	var values := {}
 	for i in 30:
-		s.metrics["treasury"] = (rng.randf() - 0.5) * pow(10.0, rng.randi_range(-2, 5))
-		s.metrics["unrest"] = rng.randf() * 100.0
-		var path := RunDir.dir("float_precision").path_join("float_test.json")
-		SaveLoad.save_game(s, path)
-		var loaded := SaveLoad.load_game(path)
-		assert_eq(SaveLoad.state_hash(loaded), SaveLoad.state_hash(s), "hash diverged at %d" % i)
-		assert_eq(var_to_bytes(loaded.metrics["treasury"]), var_to_bytes(s.metrics["treasury"]), "treasury bits at %d" % i)
+		values["treasury_%d" % i] = (rng.randf() - 0.5) * pow(10.0, rng.randi_range(-2, 5))
+		values["unrest_%d" % i] = rng.randf() * 100.0
+	s.metrics.merge(values)
+	s.metrics["treasury"] = values["treasury_0"]
+	s.metrics["unrest"] = values["unrest_0"]
+	var path := RunDir.dir("float_precision").path_join("float_test.json")
+	SaveLoad.save_game(s, path)
+	var loaded := SaveLoad.load_game(path)
+	assert_eq(SaveLoad.state_hash(loaded), SaveLoad.state_hash(s), "the hash diverged")
+	for key: String in values.keys() + ["treasury", "unrest"]:
+		assert_eq(var_to_bytes(loaded.metrics[key]), var_to_bytes(s.metrics[key]), "the bits of " + key)

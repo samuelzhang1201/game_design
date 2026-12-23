@@ -16,7 +16,7 @@ ev_14,court,seat_filled=steward&year>=2,2,48,0,template,event_ev_14
 ev_15,folk,legitimacy>40&year>=2,2,48,1,template,event_ev_15
 ev_16,folk,always,2,60,1,template,event_ev_16
 ev_17,personal,season=autumn&seat_filled=marshal,2,60,1,template,event_ev_17
-ev_18,realm,treasury<150,4,48,0,template,event_ev_18
+ev_18,realm,in_debt&treasury<150,4,48,0,template,event_ev_18
 ev_19,personal,year>=4&legitimacy<60,2,999,1,template,event_ev_19
 ev_20,court,season=winter&seat_filled=chancellor,2,48,0,template,event_ev_20
 ev_21,realm,flag=dev_renaissance_up_1,50,999,1,template,event_ev_21

@@ -147,3 +147,14 @@ func test_prompt_catalog_lists_writable_fields_with_caps() -> void:
 	assert_string_contains(cat, "cap")
 	assert_false(cat.contains("metrics.tax_rate"), "engine-only fields are not offered")
 	assert_string_contains(cat, "Your provinces:")
+
+
+func test_the_months_end_holds_every_metric_in_points_within_its_bounds() -> void:
+	var points := ["unrest", "legitimacy", "army_quality", "church_opinion", "peasant_contentment"]
+	for metric: String in points:
+		assert_true(WorldLedger.in_points(data, metric), metric)
+		state.metrics[metric] = 140.0
+	TickEngine.new(data)._drift(state, TickReport.new())
+	for metric: String in points:
+		assert_eq(state.metrics[metric], 100.0, metric)
+	assert_false(WorldLedger.in_points(data, "treasury"), "the crown may owe")

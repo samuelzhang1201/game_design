@@ -29,7 +29,8 @@ var water := PackedByteArray()       # 1 per WATER cell (open to a courier's gri
 var water_open := false              # true: water is no barrier (couriers and wagons), a scarp still is
 var _snap := 0                       # army_march_snap_cells
 var _astar: _Grid = null
-var _piece := PackedInt32Array()     # per cell: its piece of open ground, -1 closed
+var _run_from := PackedInt32Array()  # the rows' runs of open cells, in cell order: each one's first cell
+var _run_piece := PackedInt32Array() # and the piece of open ground it belongs to
 var _found: Dictionary = {}          # "start,goal" cell ids -> Array of Vector2i cells
 
 static var _cached: Dictionary = {}  # "map id:army_max_slope:open|land" -> MarchPath (null: no grid)
@@ -147,6 +148,9 @@ func centre_m(c: Vector2i) -> Vector2i:
 ## and one sent onto it may reach it). Every cell the line touches is walked
 ## (cells_on), corners included.
 func clear(a: Vector2i, b: Vector2i, open: Array = []) -> bool:
+	if a == b:
+		var cell := cell_of(a)
+		return not is_closed(cell) or open.has(cell)
 	for c: Vector2i in cells_on(a, b):
 		if is_closed(c) and not open.has(c):
 			return false
@@ -360,7 +364,7 @@ func joins(a: Vector2i, b: Vector2i) -> bool:
 	if is_closed(g) or s.x < 0:
 		return false
 	_ensure_astar()
-	return _piece[s.y * cols + s.x] == _piece[g.y * cols + g.x]
+	return _piece_of(s) == _piece_of(g)
 
 
 ## The A* cells from `s` to `g`, both open; [] when none joins them.
@@ -370,7 +374,7 @@ func _cells(s: Vector2i, g: Vector2i) -> Array:
 		return _found[key]
 	_ensure_astar()
 	var out: Array = []
-	if _piece[s.y * cols + s.x] != _piece[g.y * cols + g.x]:
+	if _piece_of(s) != _piece_of(g):
 		return out
 	for c: Vector2i in _astar.get_id_path(s, g):
 		out.append(c)
@@ -387,35 +391,63 @@ func _ensure_astar() -> void:
 	_astar.region = Rect2i(0, 0, cols, rows)
 	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_astar.update()
+	# Run by run, not cell by cell: a row's open runs join those they touch in the row
+	# above (four ways: a diagonal needs both sides open, so it joins nothing four ways
+	# do not). So a road to another piece is known to be none without searching the
+	# whole of this one.
+	var run_to := PackedInt32Array()   # the cell after each run
+	var above := 0                     # the first run of the row above
+	var open_at := -1                  # the next open and the next closed cell found so far
+	var closed_at := -1
 	for y in rows:
-		for x in cols:
-			if closed[y * cols + x] == 1:
-				_astar.set_point_solid(Vector2i(x, y), true)
-	# the open cells' pieces (four ways: a diagonal needs both sides open, so
-	# it joins nothing four ways do not), so a road to another piece is known
-	# to be none without searching the whole of this one
-	_piece.resize(cols * rows)
-	_piece.fill(-1)
-	var queue := PackedInt32Array()
-	queue.resize(cols * rows)
-	var n := 0
-	for i in cols * rows:
-		if closed[i] == 1 or _piece[i] >= 0:
-			continue
-		_piece[i] = n
-		var head := 0
-		var tail := 1
-		queue[0] = i
-		while head < tail:
-			var at := queue[head]
-			head += 1
-			var x := at % cols
-			for j: int in [at - 1 if x > 0 else -1, at + 1 if x < cols - 1 else -1, at - cols, at + cols]:
-				if j >= 0 and j < cols * rows and closed[j] == 0 and _piece[j] < 0:
-					_piece[j] = n
-					queue[tail] = j
-					tail += 1
-		n += 1
+		var row := y * cols
+		var row_end := row + cols
+		var first := _run_from.size()
+		var up := above
+		var at := row
+		while at < row_end:
+			if open_at < at:
+				open_at = closed.find(0, at)
+				if open_at < 0:
+					open_at = closed.size()
+			if open_at > at:
+				_astar.fill_solid_region(Rect2i(at - row, y, mini(open_at, row_end) - at, 1))
+				at = open_at
+				continue
+			if closed_at < at:
+				closed_at = closed.find(1, at)
+				if closed_at < 0:
+					closed_at = closed.size()
+			var to := mini(closed_at, row_end)
+			var run := _run_from.size()
+			_run_from.append(at)
+			run_to.append(to)
+			_run_piece.append(run)
+			while up < first and run_to[up] <= at - cols:
+				up += 1
+			var touched := up
+			while touched < first and _run_from[touched] < to - cols:
+				var a := _root(touched)
+				var b := _root(run)
+				_run_piece[maxi(a, b)] = mini(a, b)
+				touched += 1
+			at = to
+		above = first
+	for run in _run_piece.size():
+		_run_piece[run] = _root(run)
+
+
+## The run that names the piece `run` belongs to (its lowest), the way there shortened.
+func _root(run: int) -> int:
+	while _run_piece[run] != run:
+		_run_piece[run] = _run_piece[_run_piece[run]]
+		run = _run_piece[run]
+	return run
+
+
+## The piece of open ground an open cell lies in.
+func _piece_of(c: Vector2i) -> int:
+	return _run_piece[_run_from.bsearch(c.y * cols + c.x, false) - 1]
 
 
 ## `pts` pulled taut: from each corner kept, the farthest point still in a

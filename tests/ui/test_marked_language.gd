@@ -7,6 +7,7 @@ extends SessionTest
 ## (test_message_guard) see only when it is two words long.
 
 const BattleScenario := preload("res://tests/fixtures/battle_scenario.gd")
+const PackNames := preload("res://tests/pack_names.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const MARKED := "qq"
 ## Words a screen shows as they are, each with its reason.
@@ -42,7 +43,7 @@ func before_each() -> void:
 	TranslationServer.add_translation(_marked)
 	TranslationServer.set_locale(MARKED)
 	session.run(&"start_campaign", [42])
-	_names = _pack_names()
+	_names = PackNames.of(session.kernel.data, session.kernel.state)
 	_story = []
 	var data := session.kernel.data
 	for rows: Dictionary in [data.event_titles, data.event_scenes]:
@@ -67,27 +68,6 @@ func after_each() -> void:
 ## the marks, so that what fills it must be marked itself, or be a name or a figure.
 static func _mark(line: String) -> String:
 	return "⟦" + RegEx.create_from_string("\\{\\w+\\}").sub(line, "⟧$0⟦", true) + "⟧"
-
-
-## Every name that reads the same in every language, longest first, lower case.
-func _pack_names() -> Array:
-	var out := {}
-	var repo := session.kernel.data
-	for rows: Dictionary in [repo.kingdoms, repo.provinces, repo.burgs, repo.manors, repo.rivers, repo.routes, repo.markers,
-			repo.world_table("society", "cultures"), repo.world_table("society", "religions"), repo.world_table("society", "zones"),
-			session.kernel.state.army_roster]:
-		for row: Dictionary in rows.values():
-			for col: String in ["label", "full_name"]:
-				out[String(row.get(col, "")).to_lower()] = true
-	for family: String in repo.house_bindings.values():
-		out[family.to_lower()] = true
-	for c: Character in session.kernel.state.characters.values():
-		out[c.display_name.to_lower()] = true
-		out[c.family_name.to_lower()] = true
-	out.erase("")
-	var names := out.keys()
-	names.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
-	return names
 
 
 ## What is left of `text` once the marked lines and the names are taken out.
@@ -261,6 +241,48 @@ func test_the_rooms_and_panels_write_no_english_of_their_own() -> void:
 	assert_eq(found, [], "a room's and a panel's words are lines of the table")
 
 
+## A language chosen in the pause menu while a screen stands open under it: every word on the
+## screen follows, as if it had been opened in that language.
+func test_an_open_screen_follows_a_change_of_language() -> void:
+	TranslationServer.set_locale("en")
+	session.run(&"next_tick")
+	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
+	add_child_autofree(r)
+	await wait_process_frames(2)
+	r._switch_to(GameShell.State.COURT)
+	r.current_screen.enter_court(null)
+	await wait_process_frames(2)
+	var found: Array = []
+	var tab := func(name: String) -> void: r.bottom_bar().button(name).pressed.emit()
+	var letter: Dictionary = session.kernel.state.missives[0]
+	var card := r.reign_screen().detail_panel()
+	var cell := int(MapManors.manors_of_province(session.kernel.data, MapManors.home_province(session.kernel.data, session.kernel.state), session.kernel.state)[0])
+	var opens := {"COURT": func() -> void: pass,
+		"PROVINCE": func() -> void: card.show_province(MapManors.home_province(session.kernel.data, session.kernel.state)),
+		"MANOR": func() -> void: card.show_manor(cell),
+		"HOUSE": func() -> void: card.show_house(String(session.kernel.data.house_bindings.values()[0])),
+		"REGIMENT": func() -> void: card.show_entry({"title": "", "lines": [], "ask": "", "obj": {"kind": "army", "code": _land_regiment()}}),
+		"MANORS": tab.bind("MANORS"), "FAMILIES": tab.bind("FAMILIES"),
+		"LAWS": tab.bind("LAWS"), "RELIGION": tab.bind("RELIGION"), "MISSIVE": tab.bind("MISSIVE"),
+		"LETTER": func() -> void: r.missive_screen().select(int(letter["id"])),
+		"SPY REPORT": func() -> void: (r.find_child("MissiveReportPopup", true, false) as MissiveReportPopup).open(letter),
+		"WAR ROOM": r.tools.toggle_war_room, "FOLIO": func() -> void: r.war_room_screen().view().piece_selected.emit(_land_regiment()),
+		"FOLIO HELD UP": func() -> void: (r.war_room_screen().get_node("%Folio") as WarFolioPanel).set_full(true),
+		"LEDGER": r.tools.toggle_ledger, "PRISONERS": r.battles.open_prisoners,
+		"REPORTS": r.battles.open_reports, "RECRUIT": r.open_recruitment}
+	for name: String in opens:
+		TranslationServer.set_locale("en")
+		(opens[name] as Callable).call()
+		await wait_process_frames(3)
+		DrawText.heard.clear()
+		TranslationServer.set_locale(MARKED)
+		await wait_process_frames(3)
+		DrawText.heard.clear()   # what was drawn before the change was heard
+		found.append_array(_offences(r).map(func(o: String) -> String: return name + " / " + o))
+	_print(found)
+	assert_eq(found, [], "nothing stays in the language it was opened in")
+
+
 ## A regiment's folio over the war room: docked, then the whole book held up, whose
 ## formation diagram draws its own word.
 func test_the_folio_writes_no_english_of_its_own() -> void:
@@ -337,7 +359,7 @@ func test_a_battle_writes_no_english_of_its_own() -> void:
 	session.kernel.data.balance["map3d_default"] = 0.0
 	session.run(&"adopt_state", [BattleScenario.contact(session.kernel.data, 10)])
 	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
-	_names = _pack_names()
+	_names = PackNames.of(session.kernel.data, session.kernel.state)
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)

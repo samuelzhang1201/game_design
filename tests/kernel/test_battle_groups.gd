@@ -1150,3 +1150,36 @@ func test_a_held_withdrawal_takes_the_longest_step_its_rows_allow() -> void:
 	assert_true(BattleGroups.motion(f.repo, f.state, f.battle, f.a, Vector2i(1000, 2000), at - Vector2i(1000, 2000),
 		at.x - 1000), "by a step the rows allow")
 	assert_eq(held, [], "a column that moves is not held")
+
+
+## Discs by square of ground answer as BattleGroupGeometry.pair does over every one of them,
+## touching discs and moved ones included.
+func test_discs_by_square_crowd_a_point_as_every_pair_does() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 935
+	var discs := BattleGroupMigration.Discs.new()
+	var rows: Array = []   # [row, radius]
+	for i in 120:
+		var row := {"x_m": rng.randi_range(-20000, 20000), "y_m": rng.randi_range(-20000, 20000)}
+		rows.append([row, rng.randi_range(700, 950)])
+		discs.add(row, rows[i][1])
+	var wrong: Array = []
+	var crowded := 0
+	for i in 600:
+		var own: Dictionary = rows[i % rows.size()][0]
+		var radius: int = rows[i % rows.size()][1]
+		var other: Array = rows[rng.randi() % rows.size()]
+		var point := Vector2i(rng.randi_range(-22000, 22000), rng.randi_range(-22000, 22000))
+		if i % 3 == 0:   # touching another, or a metre into it
+			point = Vector2i(int(other[0].x_m) + radius + int(other[1]) - i % 2, int(other[0].y_m))
+		var want := rows.any(func(disc: Array) -> bool:
+			return not is_same(disc[0], own) and BattleGroupGeometry.pair([point.x, point.y], radius,
+				[disc[0].x_m, disc[0].y_m], disc[1], 0).overlap)
+		crowded += int(want)
+		if discs.crowded(own, point, radius) != want:
+			wrong.append(point)
+		if i % 4 == 0:
+			discs.move(own, point)
+			assert_eq(BattleGroupMigration.Discs.at(own), point)
+	assert_eq(wrong, [])
+	assert_between(crowded, 100, 500, "both answers are asked for")

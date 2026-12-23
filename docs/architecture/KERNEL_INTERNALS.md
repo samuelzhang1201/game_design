@@ -169,7 +169,11 @@ fifth.
    (or the request's digest) and result under an id. A repeat returns the result; a
    different request under the same id is refused. `military_events`
    (`MilitaryRoster._record` / `_replay`), `battle_orders`, `unit_tasks`,
-   `army_tasks`, `battle_events`, `prisoner_events`, `recruitment_projects`.
+   `army_tasks`, `battle_events`, `prisoner_events`, `recruitment_projects`. A
+   receipt that nothing can replay any more is dropped at the month's end
+   (`MilitaryRoster.forget_spent`: a past day's desertions, a past month's wages, a
+   battle that is over), or a long war fills the save with them; a total that must
+   last is kept as a figure (a regiment's `deserters`).
 4. **Reason logs**: `world_log`, `territory_log`, `manor_log`, `opinion_log`,
    `development_log`, `army_group_log`. They record why, not how to undo.
 
@@ -253,7 +257,13 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 - **No outside input.** No wall-clock, no frame time, no camera, no `day_progress`.
 - **The check.** `SaveLoad.state_hash(state)`: two runs from the same save and inputs
   must hash the same. `tests/kernel/test_determinism.gd` and `tests/simulation/` run it
-  (the opt-in simulation category).
+  (the opt-in simulation category). The hash sorts every table's keys, so it does not see a
+  lost order; `tools/random_reign.gd` does. It plays reigns by random orders, saves them on
+  the way, and compares the loaded game with the one never saved.
+- **What must hold in every state.** `tools/state_rules.gd` says it, a function a table:
+  people are neither made nor lost, a thing is in one place, a reference names something
+  there is, no stock is below nothing. `tools/random_reign.gd` asks after every order and
+  every day. A new table that holds people, units or stocks gets its rule there.
 
 ## 9. Tests and gates
 

@@ -2,6 +2,9 @@ class_name PrisonerCommunications
 extends RefCounted
 ## Negotiation and fulfillment letters disclose only what has reached the king.
 const ACTION := "PRISONER_LETTER"
+## A letter's target when it is no holder: the king, or a kingdom's court (its code follows).
+const TO_KING := "king"
+const TO_REALM := "realm:"
 
 static func is_letter(c: Dictionary) -> bool:
 	return String(CourierSystem.first_order(c).get("action_code", "")) == ACTION
@@ -38,7 +41,7 @@ static func propose(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 			return destination
 		var letter := _letter(String(raw.id), "offer")
 		letter["realm"] = realm
-		var sent := _send(repo, state, "realm:" + realm, Vector2i(destination.x_m, destination.y_m), letter)
+		var sent := _send(repo, state, TO_REALM + realm, Vector2i(destination.x_m, destination.y_m), letter)
 		if sent.has("error"):
 			return sent
 		effects.append_array(sent.effects)
@@ -115,7 +118,7 @@ static func _send(repo: DataRepository, state: GameState, target: String, at: Ve
 	var fee := CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)
 	if BattleOrders.available_gold(state) < fee:
 		return {"error": Msg.make("order.refused.prisoner_postage_unaffordable")}
-	var reason := Msg.make("world.reason.prisoner_postage", {"id": String(letter.proposal_id)})
+	var reason := Msg.make("world.reason.prisoner_postage")
 	var paid := WorldLedger.apply(repo, state, "metrics.treasury", -fee, reason, ACTION)
 	if paid.has("error") or float(paid.get("delta", 0)) != -fee:
 		return {"error": Msg.make("order.refused.prisoner_postage_failed")}
@@ -181,7 +184,7 @@ static func ride(repo: DataRepository, state: GameState, c: Dictionary, today: i
 	if returning.is_empty():
 		return false
 	c.orders = returning
-	c.target = "king"
+	c.target = TO_KING
 	c.days = 0
 	c.day_m = 0
 	route(repo, c, KingSystem.position(state))

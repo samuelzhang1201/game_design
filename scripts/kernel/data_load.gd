@@ -538,7 +538,7 @@ static func army_and_world(repo: DataRepository, dir: String) -> bool:
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "task_kinds"),
 			["kind", "label", "needs_target", "default_encounter", "allowed_encounters"],
-			func(r): repo.task_kinds[String(r["kind"])] = {"label": String(r["label"]),
+			func(r): repo.task_kinds[String(r["kind"])] = {"kind": String(r["kind"]), "label": String(r["label"]),
 				"needs_target": String(r["needs_target"]) == "1",
 				"default_encounter": String(r["default_encounter"]),
 				"allowed_encounters": String(r["allowed_encounters"]).split("|"),

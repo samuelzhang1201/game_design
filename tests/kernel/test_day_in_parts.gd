@@ -45,6 +45,28 @@ func test_a_day_in_parts_ends_as_the_day_run_whole() -> void:
 		assert_eq(SaveLoad.state_hash(parted), SaveLoad.state_hash(whole), name)
 
 
+func test_a_part_fights_one_battle_at_most_and_none_beside_the_march() -> void:
+	var repo := Corpus.repo_for("battle")
+	var s := Corpus.build("battle")
+	assert_false(s.battles.is_empty())
+	var engine := TickEngine.new(repo)
+	var fought := 0
+	while true:
+		var before: Array = s.day_resolution.get("processed_battle_ids", []).duplicate()
+		var marched := String(s.day_resolution.get("battle_step", "")) == "fighting"
+		var out := engine.resolve_day(s, false, 1)
+		var now := (s.day_resolution.get("processed_battle_ids", []) as Array).size()
+		if now > before.size():
+			assert_eq(now, before.size() + 1, "one battle")
+			assert_true(marched, "the march and its contacts were a part before")
+			fought += 1
+		if out["status"] == "blocked":
+			engine.resolve_decision(s, String(out["decision"]["token"]), String(out["decision"]["choices"][0]))
+		elif out["status"] != "running":
+			break
+	assert_gt(fought, 0, "a battle was fought")
+
+
 func test_a_command_runs_after_the_rest_of_the_day() -> void:
 	var k := Kernel.new(SuiteData.repo())
 	k.campaign_maker = SuiteData.campaign

@@ -236,6 +236,26 @@ func test_foes_withdraw_when_nothing_is_worth_it() -> void:
 
 ## --- the whole invasion, headless ---------------------------------------------------
 
+## The campaign's first DAYS days, played once: the three tests below read this same run.
+class Straight:
+	const DAYS := 35
+	var state: GameState      # as the last day leaves it
+	var opened := {}          # the save it started from
+	var seen := {}            # what _invade saw
+
+var _played: Straight = null
+
+
+func _straight() -> Straight:
+	if _played == null:
+		_played = Straight.new()
+		var engine := TickEngine.new(repo)
+		_played.state = _opened(engine)
+		_played.opened = _played.state.to_dict()
+		_played.seen = _invade(engine, _played.state, Straight.DAYS)
+	return _played
+
+
 ## Plays `days` days from the opened campaign; returns what it saw.
 func _invade(engine: TickEngine, s: GameState, days: int) -> Dictionary:
 	var seen := {"targets": {}, "modes": {}, "advanced_on": {}, "events": []}
@@ -254,12 +274,13 @@ func _invade(engine: TickEngine, s: GameState, days: int) -> Dictionary:
 
 
 func test_invasion_runs_headless_for_thirty_five_days() -> void:
-	var engine := TickEngine.new(repo)
-	var s := _opened(engine)
+	var run := _straight()
+	var s := run.state
+	var seen := run.seen
 	var start := {}
-	for c: Variant in s.foes:
-		start[c] = Vector2i(int(s.foes[c]["x_m"]), int(s.foes[c]["y_m"]))
-	var seen := _invade(engine, s, 35)
+	var opened := GameState.from_dict(run.opened)
+	for c: Variant in opened.foes:
+		start[c] = Vector2i(int(opened.foes[c]["x_m"]), int(opened.foes[c]["y_m"]))
 	for row: Dictionary in repo.raid_hosts:
 		var h := String(row["host_code"])
 		assert_eq(int(seen["advanced_on"].get(h, -1)), int(row["appear_day"]), h + " leaves ASSEMBLE on its day")
@@ -285,27 +306,21 @@ func test_invasion_runs_headless_for_thirty_five_days() -> void:
 
 
 func test_two_runs_from_one_save_are_identical() -> void:
-	var a_engine := TickEngine.new(repo)
-	var a := _opened(a_engine)
-	var b_engine := TickEngine.new(repo)
-	var b := GameState.from_dict(a.to_dict())
-	_invade(a_engine, a, 35)
-	_invade(b_engine, b, 35)
-	assert_eq(SaveLoad.state_hash(a), SaveLoad.state_hash(b), "same save, same days, same state")
+	var a := _straight()
+	var b := GameState.from_dict(a.opened)
+	_invade(TickEngine.new(repo), b, Straight.DAYS)
+	assert_eq(SaveLoad.state_hash(a.state), SaveLoad.state_hash(b), "same save, same days, same state")
 
 
 func test_save_and_load_mid_invasion_changes_nothing() -> void:
-	var a_engine := TickEngine.new(repo)
-	var a := _opened(a_engine)
-	var b := GameState.from_dict(a.to_dict())
-	_invade(a_engine, a, 35)
-	var b_engine := TickEngine.new(repo)
-	_invade(b_engine, b, 20)
+	var a := _straight()
+	var b := GameState.from_dict(a.opened)
+	_invade(TickEngine.new(repo), b, 20)
 	var path := RunDir.dir("invasion").path_join("mid_invasion.json")
 	SaveLoad.save_game(b, path)
 	var c := SaveLoad.load_game(path)
-	_invade(TickEngine.new(repo), c, 15)
-	assert_eq(SaveLoad.state_hash(c), SaveLoad.state_hash(a), "a save mid-invasion plays on the same")
+	_invade(TickEngine.new(repo), c, Straight.DAYS - 20)
+	assert_eq(SaveLoad.state_hash(c), SaveLoad.state_hash(a.state), "a save mid-invasion plays on the same")
 
 
 ## The minds and their letters draw no random number: the stream's STATE
