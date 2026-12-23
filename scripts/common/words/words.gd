@@ -267,7 +267,7 @@ static func args(data: DataRepository, state: GameState, params: Dictionary) -> 
 ## takes another name (test_words checks the UI's own lines).
 const RESERVED: Array[String] = ["regiment", "character", "manor", "building", "prereq", "land", "focus", "flow",
 	"kingdom", "market", "town", "province", "law", "arm", "law_label", "value_word", "channel", "law_phrase",
-	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "column", "story_title", "story_scene", "good", "fate", "phase",
+	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "column", "story_title", "story_scene", "good", "fate", "phase", "tactic",
 	"line_state", "dev_axis", "tick"]
 
 
@@ -348,6 +348,8 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 			return data_line(data, good, "label").to_lower() if not good.is_empty() else id
 		"fate":
 			return String(TranslationServer.translate("battle.duel.fate." + id))
+		"tactic":
+			return String(TranslationServer.translate("battle.tactic.name." + id))
 		"phase":
 			return String(TranslationServer.translate("battle.phase." + id))
 		"line_state":

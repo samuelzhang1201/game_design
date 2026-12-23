@@ -147,7 +147,7 @@ class CaptureView extends Map3DView:
 	var capture_rig := CaptureRig.new()
 	func _init() -> void:
 		_rig = capture_rig
-	func look_at_pack(pack_px: Vector2, at_distance: float = -1.0) -> void:
+	func look_at_pack(pack_px: Vector2, at_distance: float = -1.0, _aside_px := Vector2.ZERO) -> void:
 		_ctx.cam.target = pack_px
 		_ctx.cam.distance = at_distance
 	func look_at_home(at_distance: float) -> void:
