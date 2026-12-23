@@ -453,3 +453,33 @@ func test_the_winners_line_cheers_at_the_fate() -> void:
 		assert_gt(float(times.min()), repo.bal("map3d_duel_ride_s") + repo.bal("map3d_duel_pass_s"), winner + ": at the fate, after the passes")
 		assert_lte(float(times.max()) - float(times.min()), repo.bal("map3d_duel_cheer_spread_s") + STEP, winner + ": within the spread")
 		assert_gt(float(times.max()), float(times.min()), winner + ": never all in step")
+
+
+## The envoys (BATTLE_PARLEY.md §5.1): while the king has the choice two riders come out and halt
+## facing each other in the middle; when it is made each rides back to his own line and is gone.
+func test_the_envoys_meet_in_the_middle_and_ride_home() -> void:
+	var f := _field()
+	var ctx: Map3DContext = f["ctx"]
+	var layer: Map3DLayerUnits = f["layer"]
+	layer.battle_herald = load("res://scenes/models/units/courier.tscn")
+	layer.bind(ctx, ctx.cam, ctx.game)
+	var fronts: Array = [_block(ctx, layer.built_piece(f["own"]))["front"], _block(ctx, layer.built_piece(f["foe"]))["front"]]
+	var middle: Vector2 = (fronts[0] + fronts[1]) / 2.0
+	var row := {"key": "parley:1:1:envoys", "crown_code": f["own"], "enemy_code": f["foe"]}
+	layer.apply_battle_snapshot({"envoy_shows": [row]})
+	var show := layer.envoy_show
+	assert_eq(show.riders().size(), 2)
+	assert_almost_eq(_xz(show.riders()[0]), fronts[0], Vector2.ONE * 0.01, "the crown's rides from its own front")
+	for i: int in 100:
+		show._process(STEP)
+	var apart := _xz(show.riders()[1]) - _xz(show.riders()[0])
+	assert_almost_eq((_xz(show.riders()[0]) + _xz(show.riders()[1])) / 2.0, middle, Vector2.ONE * 0.01, "they meet in the middle")
+	assert_gt(apart.length(), 0.0)
+	assert_lt(apart.length(), (fronts[1] as Vector2).distance_to(fronts[0]) / 2.0)
+	assert_gt(apart.normalized().dot(((fronts[1] as Vector2) - fronts[0]).normalized()), 0.99, "each on his own side")
+	layer.apply_battle_snapshot({"envoy_shows": []})
+	show._process(STEP)
+	assert_lt(_xz(show.riders()[0]).distance_to(fronts[0]), middle.distance_to(fronts[0]), "he turns for his own line")
+	for i: int in 100:
+		show._process(STEP)
+	assert_eq(show.riders(), [], "and is gone")

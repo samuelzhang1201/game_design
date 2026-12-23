@@ -48,6 +48,7 @@ The same rule holds inside a part that has grown several jobs.
   - `Map3DUnitAction` picks and plays the clips, and owns the halts held to the next footfall.
   - `Map3DUnitFires` hangs the torches on the figures' bones and lays the campfires, by night only. The Fires layer casts their light, out of the tier's `fire_lights`, and `Map3DFireShadows` picks the few that throw shadows.
   - `Map3DDuelShow` plays the champions' duel before a field battle, from the battle snapshot's `duel_shows` rows. It owns its two champions, each a `Map3DPiece` of its own that is no unit's. `Map3DInput` asks it first whether a left click is its (`take_click`).
+  - `Map3DEnvoyShow` rides the two envoys out between the lines and back, from the battle snapshot's `envoy_shows` rows: a row is there while the king has the envoys' choice.
   - A part changes another's state only through that part's methods, such as `Map3DUnitWalk.put`.
 - **The duel driver** (`Map3DDuelDriver`) owns the pairs: which front men trade blows. It moves nobody: `Map3DBlock` says where a man of a block stands, a weapon's length from the foe opposite, and `Map3DBattleGroups` puts him there. Its parts:
   - `Map3DDuelPairing` says who fights whom each frame: a man pairs only with a foe that a blow of one of them reaches from where they stand.

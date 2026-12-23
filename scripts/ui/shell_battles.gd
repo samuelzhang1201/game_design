@@ -43,7 +43,8 @@ func make_encounter() -> void:
 func make_parley() -> void:
 	parley = host.new_overlay("res://scenes/panels/battle_parley_panel.tscn", "BattleParleyPanel")
 	parley.decision_selected.connect(__on_parley_selected)
-	parley.to_battle.connect(__on_to_battle)
+	parley.to_battle.connect(__on_parley_read)
+	parley.go_on.connect(__on_parley_read)
 	# the result holds the clock while it stands; however it closes, the hold goes with it
 	parley.visibility_changed.connect(func() -> void:
 		if not parley.visible:
@@ -106,18 +107,20 @@ func show_decision(decision: Dictionary) -> void:
 
 
 ## A new parley turns the camera to the field between the lines (the player may move it
-## after: showing the same parley again leaves the camera where he put it).
+## after: showing the same parley again, or its champions after its envoys, leaves the camera
+## where he put it).
 func __open_parley(decision: Dictionary) -> void:
 	var screen := host.reign_screen()
 	var view := screen.map3d_view() if screen != null else null
-	if view != null and parley.token() != String(decision["token"]):
+	if view != null and parley.token().trim_suffix(":" + BattleEnvoys.STEP) != String(decision["token"]).trim_suffix(":" + BattleEnvoys.STEP):
 		view.look_at_pack(decision["place_pack"], host.session.kernel.data.bal("map3d_parley_camera_m"))
 	parley.show_parley(decision)
 	__fit_encounter()
 
 
 ## The parley answered: an accepted answer (or one already given) keeps the window, shows
-## the duel's result and holds the clock until "To battle"; a refused one says why.
+## how the envoys' talk or the duel ended and holds the clock until it is read; the envoys sent
+## back with no terms bring the champions at once; a refused answer says why.
 func __on_parley_selected(token: String, choice: String) -> void:
 	var battle_id := parley.battle_id()
 	var result: Dictionary = await __on_decision_selected(token, choice)
@@ -126,6 +129,14 @@ func __on_parley_selected(token: String, choice: String) -> void:
 		return
 	if not result["status"] in ["accepted", "duplicate"]:
 		return
+	if result.has("talk"):
+		if choice == BattleEnvoys.REFUSE:   # nothing was asked, so there is nothing to read
+			__on_parley_read()
+			return
+		parley.show_talk(result["talk"])
+		host.session.clock.hold("parley_result")
+		__fit_encounter()
+		return
 	for battle: Dictionary in host.session.kernel.query(&"battle_view")["battles"]:
 		if int(battle["id"]) == battle_id:
 			parley.show_result(battle["duel"])
@@ -133,9 +144,9 @@ func __on_parley_selected(token: String, choice: String) -> void:
 			__fit_encounter()
 
 
-## "To battle": the window closes (letting the result's hold go) and the clock runs on at
-## the speed the player had.
-func __on_to_battle() -> void:
+## The result is read ("Go on", "To battle"): the window closes (letting the result's hold go)
+## and the clock runs on at the speed the player had; the champions' step stops it again.
+func __on_parley_read() -> void:
 	parley.hide()
 	host.session.clock.set_speed(host.session.clock.resume_speed)
 

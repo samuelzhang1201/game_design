@@ -2,13 +2,16 @@ class_name BattleParleyPanel
 extends Control
 ## The parley's window (docs/design/BATTLE_PARLEY.md §6): it stands in the lower third of
 ## the map and leaves the field in view, undimmed. The crown's man is on the left, the
-## enemy's on the right; between them the call and one button per answer, each with its
-## odds, its worst fate and its price. After the answer it shows the duel and every effect
-## with its reason, and "To battle" sends the player on. It asks and shows; the kernel
-## decides.
+## enemy's on the right; between them what was said and one button per answer. The envoys'
+## step comes first: each answer has what follows from it and its price, the customs the law
+## settles stand under them, and the talk's result ends in "Go on". Then the champions': each man has his odds, his worst fate and his
+## price, and the duel's result ends in "To battle". Every effect is shown with its reason.
+## It asks and shows; the kernel decides.
 
 signal decision_selected(token: String, choice: String)
 signal to_battle
+## The envoys' result is read: on to the champions, or to the field with no battle on it.
+signal go_on
 
 ## This view's session (Session.of), found as it enters the tree.
 var session: Session
@@ -21,12 +24,17 @@ var _map_rect := Rect2()
 ## their messages not yet worded.
 var _asked: Dictionary = {}
 var _result: Dictionary = {}
+## The envoys' talk whose result is shown, as the kernel replied it; {} for none.
+var _talk: Dictionary = {}
+## Where the lines stand, a message: the battle is gone once the envoys agree.
+var _where: Variant = ""
 
 func _enter_tree() -> void:
 	session = Session.of(self)
 
 func _ready() -> void:
 	%ToBattle.pressed.connect(func() -> void: to_battle.emit())
+	%GoOn.pressed.connect(func() -> void: go_on.emit())
 	# new lines wrap only once laid out: the window is fitted again as its content settles
 	%Window.minimum_size_changed.connect(func() -> void: fit_to(_map_rect))
 
@@ -41,10 +49,13 @@ func reword() -> void:
 	if not visible:
 		return
 	var result := _result
+	var talk := _talk
 	if not _asked.is_empty():
 		show_parley(_asked)
 	if not result.is_empty():
 		show_result(result)
+	elif not talk.is_empty():
+		show_talk(talk)
 
 ## The token of the parley shown last.
 func token() -> String:
@@ -76,9 +87,14 @@ func show_parley(view: Dictionary) -> void:
 	var s := session.kernel.state
 	_asked = view
 	_result = {}
-	view = Words.worded(d, s, view)
+	_talk = {}
 	_token = String(view["token"])
 	_battle_id = int(view["battle_id"])
+	_where = view["place"]
+	view = Words.worded(d, s, view)
+	if String(view["step"]) == BattleEnvoys.STEP:
+		__show_envoys(view)
+		return
 	%Title.text = Words.say(d, s, "ui.battle.parley.title", {"place": _place()})
 	var enemy: Dictionary = view.get("enemy", {})
 	%Call.text = Words.say(d, s, "ui.battle.parley.called", {"name": enemy["name"], "house": enemy["house"]}) \
@@ -90,13 +106,9 @@ func show_parley(view: Dictionary) -> void:
 	for option: Dictionary in view.get("options", []):
 		var choice := String(option["choice"])
 		var man: Dictionary = option.get("man", {})
-		var button := Button.new()
-		button.name = choice.replace(":", "_")
-		button.theme_type_variation = &"CardCommand"
-		var detail := Label.new()
-		detail.theme_type_variation = &"CardText"
-		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var row := __add_option(choice)
+		var button: Button = row[0]
+		var detail: Label = row[1]
 		if man.is_empty():
 			button.text = Words.say(d, s, "ui.battle.parley.refuse" if choice == "refuse" else "ui.battle.parley.pass")
 			detail.text = " ".join(PackedStringArray(option.get("price", [])))
@@ -112,17 +124,68 @@ func show_parley(view: Dictionary) -> void:
 			button.focus_exited.connect(_show_first)
 			if _first_man.is_empty():
 				_first_man = man
-		button.pressed.connect(func() -> void: decision_selected.emit(_token, choice))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		row.add_child(button)
-		row.add_child(detail)
-		%Options.add_child(row)
 	_show_first()
 	_show_man(%Theirs, enemy)
 	%ToBattle.hide()
+	%GoOn.hide()
 	show()
 	fit_to(_map_rect)
+
+## The envoys' step, worded (BattleEnvoysView.asked): what the enemy opened with, the two sides'
+## strength as the king knows it, and one button per answer.
+func __show_envoys(view: Dictionary) -> void:
+	%Title.text = Words.say(session.kernel.data, session.kernel.state, "ui.battle.parley.title_envoys", {"place": _place()})
+	%Call.text = "\n".join(PackedStringArray(view["said"]))
+	_clear_options()
+	show_status("")
+	%Options.show()
+	for option: Dictionary in view["options"]:
+		var row := __add_option(String(option["choice"]))
+		(row[0] as Button).text = String(option["label"])
+		(row[1] as Label).text = " ".join(PackedStringArray([option["detail"]] + (option["price"] as Array)))
+	%Customs.text = Words.say(session.kernel.data, session.kernel.state, "ui.battle.agreements", {"agreements": view["customs"]})
+	%Customs.visible = String(view["customs"]) != ""
+	_first_man = view["crown"]
+	_show_first()
+	_show_man(%Theirs, view["enemy"])
+	%ToBattle.hide()
+	%GoOn.hide()
+	show()
+	fit_to(_map_rect)
+
+## How the envoys' talk ended (`talk` of resolve_battle_decision's reply).
+func show_talk(talk: Dictionary) -> void:
+	_talk = talk
+	var view: Dictionary = Words.worded(session.kernel.data, session.kernel.state,
+		BattleEnvoysView.result(session.kernel.data, session.kernel.state, talk))
+	var lines := PackedStringArray(view["said"])
+	for e: Dictionary in view["effects"]:
+		lines.append(_effect_line(e))
+	%Call.text = "\n".join(lines)
+	show_status("")
+	_clear_options()
+	%Options.hide()   # an empty box would still take its gap
+	_show_man(%Ours, view["crown"])
+	_show_man(%Theirs, view["enemy"])
+	%GoOn.show()
+	show()
+
+## A row for the answer `choice`: [its button, the words beside it], both still blank.
+func __add_option(choice: String) -> Array:
+	var button := Button.new()
+	button.name = choice.replace(":", "_")
+	button.theme_type_variation = &"CardCommand"
+	button.pressed.connect(func() -> void: decision_selected.emit(_token, choice))
+	var detail := Label.new()
+	detail.theme_type_variation = &"CardText"
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.add_child(button)
+	row.add_child(detail)
+	%Options.add_child(row)
+	return [button, detail]
 
 ## The answer's result: the battle view's `duel` (BattlePresentation.duel_view).
 func show_result(duel: Dictionary) -> void:
@@ -174,6 +237,8 @@ func _effect_line(e: Dictionary) -> String:
 		"prestige":
 			p["character"] = e["who"]
 			return Words.say(d, s, "ui.battle.parley.effect_prestige", p)
+		"gold":
+			return Words.say(d, s, "ui.battle.parley.effect_gold", p)
 		"legitimacy":
 			return Words.say(d, s, "ui.battle.parley.effect_legitimacy", p)
 	# a fate: its reason names the man and what befell him
@@ -190,11 +255,10 @@ func _show_man(column: Control, man: Dictionary) -> void:
 	(column.get_node("Name") as Label).text = String(man["name"])
 
 func _clear_options() -> void:
+	%Customs.hide()
 	for row: Node in %Options.get_children():
 		%Options.remove_child(row)
 		row.queue_free()
 
 func _place() -> String:
-	var battle := BattleSystem.battle_by_id(session.kernel.state, _battle_id)
-	return Words.text(session.kernel.data, session.kernel.state, BattleSystem.place_label(session.kernel.data, session.kernel.state, battle)) \
-		if not battle.is_empty() else Words.say(session.kernel.data, session.kernel.state, "ui.battle.the_field")
+	return Words.text(session.kernel.data, session.kernel.state, _where)

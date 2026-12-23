@@ -167,11 +167,15 @@ static func decision(repo: DataRepository, state: GameState, pending: Dictionary
 ## refusal_price).
 static func __parley_view(repo: DataRepository, state: GameState, pending: Dictionary, out: Dictionary) -> void:
 	var battle := BattleSystem.battle_by_id(state, int(out["battle_id"]))
+	if String(pending.get("step", "")) == BattleEnvoys.STEP:
+		out.merge(BattleEnvoysView.asked(repo, state, battle, pending))
+		return
 	var crown := BattleParley.crown_side(state, battle)
 	var called := String(pending.get("called", ""))
 	var foe := BattleParley.best_fighter(state, BattleParley.champions(repo, state, battle, "def" if crown == "att" else "att")) if called == "" else called
 	var margin := int(repo.bal("duel_odds_word_margin_permille"))
 	out["step"] = String(pending.get("step", "duel"))
+	out["place"] = BattleSystem.place_label(repo, state, battle)
 	out["place_pack"] = ArmyRoute.metres_to_pack(repo, Vector2i(int(battle.get("place_x_m", 0)), int(battle.get("place_y_m", 0))))
 	out["enemy"] = man_view(repo, state, called) if called != "" else {}
 	var options: Array = []
@@ -314,10 +318,13 @@ static func effect_text(kind: String, row: Dictionary) -> Variant:
 	return ""
 
 static func map_snapshot(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
-	var out := {"map_units": {}, "battle_signals": [], "duel_shows": []}
+	var out := {"map_units": {}, "battle_signals": [], "duel_shows": [], "envoy_shows": []}
 	if state == null or state.battles.is_empty() or realm != repo.resolve_realm("player_realm"): return out
 	var seen := Sighting.seen_foes(repo, state)
 	for battle: Dictionary in state.battles:
+		var meeting := BattleEnvoysView.meeting(state, battle)
+		if not meeting.is_empty():
+			out["envoy_shows"].append(meeting)
 		# A foe the crown sees in a fought battle fights: one clip for all, so it never tells its order.
 		if int(battle.get("rounds", 0)) > 0:
 			for side: String in BattleSystem.SIDES:

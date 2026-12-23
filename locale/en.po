@@ -369,8 +369,17 @@ msgstr "the attackers are routed"
 msgid "army.warrant.end.rout_defender"
 msgstr "the defenders are routed"
 
+msgid "army.warrant.end.terms_crown"
+msgstr "the envoys agreed, and the crown's men left the field"
+
+msgid "army.warrant.end.terms_foe"
+msgstr "the envoys agreed, and the enemy went home"
+
 msgid "army.warrant.end.town_fallen"
 msgstr "the town has fallen"
+
+msgid "army.warrant.end.truce"
+msgstr "the envoys agreed a truce"
 
 msgid "army.warrant.end.withdrawn"
 msgstr "both sides drew apart"
@@ -546,6 +555,93 @@ msgstr "Withdraw along a real route, yielding ground and losing morale and store
 msgid "battle.effect.surrender"
 msgstr "If accepted, surrender all surviving troops and their equipment. Rejection preserves the current action."
 
+msgid "battle.envoys.agreed.crown_leaves"
+msgstr "Agreed. Your men leave the field, and {character} lets them go."
+
+msgid "battle.envoys.agreed.foe_leaves"
+msgstr "Agreed. {character} goes home."
+
+msgid "battle.envoys.agreed.paid_home"
+msgstr "Agreed. {character} takes {gold} gold and goes home."
+
+msgid "battle.envoys.agreed.paid_truce"
+msgstr "Agreed. {character} takes {gold} gold and keeps a truce for {days} days."
+
+msgid "battle.envoys.agreed.truce"
+msgstr "Agreed. {character} keeps a truce for {days} days."
+
+msgid "battle.envoys.answer.accept"
+msgstr "Accept"
+
+msgid "battle.envoys.answer.offer_leave"
+msgstr "Bid them go home"
+
+msgid "battle.envoys.answer.offer_pay"
+msgstr "Offer {gold} gold"
+
+msgid "battle.envoys.answer.offer_truce"
+msgstr "Offer a truce"
+
+msgid "battle.envoys.answer.refuse"
+msgstr "No terms"
+
+msgid "battle.envoys.cannot_pay"
+msgstr "Your treasury does not hold {gold} gold."
+
+msgid "battle.envoys.follows.crown_leaves"
+msgstr "Your men march to the nearest town you hold, and nobody pursues them."
+
+msgid "battle.envoys.follows.foe_leaves"
+msgstr "The enemy goes home with what it has."
+
+msgid "battle.envoys.follows.nothing"
+msgstr "The champions, then the battle."
+
+msgid "battle.envoys.follows.paid_home"
+msgstr "The enemy goes home with the gold."
+
+msgid "battle.envoys.follows.paid_truce"
+msgstr "There is no battle, and the enemy keeps a truce for {days} days."
+
+msgid "battle.envoys.follows.truce"
+msgstr "There is no battle, and the enemy keeps a truce for {days} days."
+
+msgid "battle.envoys.if_taken"
+msgstr "If the enemy accepts: {text}"
+
+msgid "battle.envoys.opening.defiance"
+msgstr "{character} offers no terms."
+
+msgid "battle.envoys.opening.leave"
+msgstr "{character} bids your men leave the field with honour."
+
+msgid "battle.envoys.opening.pay"
+msgstr "{character} asks {gold} gold to spare the field."
+
+msgid "battle.envoys.opening.truce"
+msgstr "{character} asks for a truce."
+
+msgid "battle.envoys.parted.leave"
+msgstr "{character} will not go home. The envoys ride back."
+
+msgid "battle.envoys.parted.pay"
+msgstr "{character} will not take {gold} gold. The envoys ride back."
+
+msgid "battle.envoys.parted.refused"
+msgstr "You gave {character} no terms. The envoys ride back."
+
+msgid "battle.envoys.parted.truce"
+msgstr "{character} will have no truce. The envoys ride back."
+
+msgid "battle.envoys.price.cautious_opinion"
+msgstr "Each cautious councillor's regard for you rises by {amount}."
+
+msgid "battle.envoys.price.gold"
+msgstr "It costs {amount} gold."
+
+msgid "battle.envoys.strength"
+msgstr "Your men on the field: {ours}. The enemy's, as your scouts reckon: about {theirs}."
+
 #. a battle's words (BattlePresentation; I18N step 21c)
 msgid "battle.field_officers"
 msgstr "The field officers"
@@ -689,6 +785,12 @@ msgstr "{character} was sent against a better lance while a stronger champion co
 
 msgid "battle.reason.duel_won"
 msgstr "{character} won the single combat before the lines."
+
+msgid "battle.reason.envoys_left"
+msgstr "The crown left the field on {character}'s terms."
+
+msgid "battle.reason.envoys_paid"
+msgstr "The crown paid {character} to spare the field."
 
 msgid "battle.reason.first_deployment"
 msgstr "Initial compact deployment"
@@ -11053,6 +11155,15 @@ msgstr "The battle at {place} is over on its day {rounds}: {raider_realm}'s host
 msgid "letter.battle.battle_end_none"
 msgstr "The battle at {place} is over on its day {rounds}: no one is left standing to claim the field."
 
+msgid "letter.battle.battle_end_terms_crown"
+msgstr "There was no battle at {place}: {player_realm}'s men left the field unpursued."
+
+msgid "letter.battle.battle_end_terms_foe"
+msgstr "There was no battle at {place}: {raider_realm}'s host is on its way home."
+
+msgid "letter.battle.battle_end_truce"
+msgstr "There was no battle at {place}: a truce holds."
+
 msgid "letter.battle.battle_end_withdrawn"
 msgstr "The battle at {place} is broken off on its day {rounds}: {raider_realm}'s host draws off for home, and {player_realm}'s men are left holding the field."
 
@@ -11124,6 +11235,48 @@ msgstr "At {place}, {character} called for a champion and the crown sent none."
 
 msgid "letter.battle.duel_refused_foe"
 msgstr "At {place}, {character} declined the challenge of {character_to}."
+
+msgid "letter.battle.envoys_agreed_crown_leaves"
+msgstr "{text} The king accepted, and his men left the field."
+
+msgid "letter.battle.envoys_agreed_foe_leaves"
+msgstr "{text} The king bade the enemy go home, and the enemy went."
+
+msgid "letter.battle.envoys_agreed_paid_home"
+msgstr "{text} The king paid {gold} gold, and the enemy went home."
+
+msgid "letter.battle.envoys_agreed_paid_truce"
+msgstr "{text} The king paid {gold} gold for a truce."
+
+msgid "letter.battle.envoys_agreed_truce"
+msgstr "{text} The two sides agreed a truce."
+
+msgid "letter.battle.envoys_opening_defiance"
+msgstr "At {place}, {character} offered no terms."
+
+msgid "letter.battle.envoys_opening_leave"
+msgstr "At {place}, {character} bade the crown's men leave the field with honour."
+
+msgid "letter.battle.envoys_opening_pay"
+msgstr "At {place}, {character} asked {gold} gold to spare the field."
+
+msgid "letter.battle.envoys_opening_truce"
+msgstr "At {place}, {character} asked for a truce."
+
+msgid "letter.battle.envoys_parted_leave"
+msgstr "{text} The king bade the enemy go home, and the enemy would not."
+
+msgid "letter.battle.envoys_parted_pay"
+msgstr "{text} The king offered {gold} gold, and the enemy would not take it."
+
+msgid "letter.battle.envoys_parted_refused"
+msgstr "{text} The king gave no terms."
+
+msgid "letter.battle.envoys_parted_truce"
+msgstr "{text} The king offered a truce, and the enemy would not have it."
+
+msgid "letter.battle.envoys_unanswered"
+msgstr "{text} The king was not there, and his commander may grant no terms."
 
 msgid "letter.battle.host_news_advance"
 msgstr "{raider_realm}'s men have crossed the border near {place}."
@@ -11276,6 +11429,9 @@ msgstr "Single combat"
 
 msgid "letter.label.enemy"
 msgstr "The enemy"
+
+msgid "letter.label.envoys"
+msgstr "The envoys"
 
 msgid "letter.label.free_days_left"
 msgstr "House {house} — fewest free days left"
@@ -13998,6 +14154,9 @@ msgstr "{name} of House {house} rides out between the lines and calls for a cham
 msgid "ui.battle.parley.duel_won"
 msgstr "{character} bested {character_to} in single combat."
 
+msgid "ui.battle.parley.effect_gold"
+msgstr "Treasury {delta_signed} — {reason}"
+
 msgid "ui.battle.parley.effect_legitimacy"
 msgstr "Legitimacy {delta_signed} — {reason}"
 
@@ -14027,6 +14186,9 @@ msgstr "Send {name}"
 
 msgid "ui.battle.parley.title"
 msgstr "The lines stand at {place}"
+
+msgid "ui.battle.parley.title_envoys"
+msgstr "The envoys meet at {place}"
 
 msgid "ui.battle.parley.uncalled"
 msgstr "The lines stand formed and no one has ridden out. You may send a champion to call theirs out."
@@ -15097,6 +15259,9 @@ msgstr "Received reports and orders appear here."
 
 msgid "ui.scene.panels.battle_panel.panel.body.title.text"
 msgstr "Battlefield command"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.head.goon.text"
+msgstr "Go on"
 
 msgid "ui.scene.panels.battle_parley_panel.window.body.middle.scroll.facts.call.text"
 msgstr "The enemy's champion rides out between the lines."

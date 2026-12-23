@@ -352,8 +352,17 @@ msgstr "攻方溃败"
 msgid "army.warrant.end.rout_defender"
 msgstr "守方溃败"
 
+msgid "army.warrant.end.terms_crown"
+msgstr "双方使节议定，王室的人马离开战场"
+
+msgid "army.warrant.end.terms_foe"
+msgstr "双方使节议定，敌军回国"
+
 msgid "army.warrant.end.town_fallen"
 msgstr "城镇已陷落"
+
+msgid "army.warrant.end.truce"
+msgstr "双方使节议定休战"
 
 msgid "army.warrant.end.withdrawn"
 msgstr "双方已脱离接触"
@@ -526,6 +535,93 @@ msgstr "沿实际道路撤退，让出阵地，损失士气与存粮。拔营和
 msgid "battle.effect.surrender"
 msgstr "若被接受，所有幸存部队及其装备一并投降。若遭拒绝，则维持当前行动。"
 
+msgid "battle.envoys.agreed.crown_leaves"
+msgstr "谈成了。你的人马离开战场，{character}不加追击。"
+
+msgid "battle.envoys.agreed.foe_leaves"
+msgstr "谈成了。{character}率军回国。"
+
+msgid "battle.envoys.agreed.paid_home"
+msgstr "谈成了。{character}收下 {gold} 金，率军回国。"
+
+msgid "battle.envoys.agreed.paid_truce"
+msgstr "谈成了。{character}收下 {gold} 金，休战 {days} 天。"
+
+msgid "battle.envoys.agreed.truce"
+msgstr "谈成了。{character}休战 {days} 天。"
+
+msgid "battle.envoys.answer.accept"
+msgstr "接受"
+
+msgid "battle.envoys.answer.offer_leave"
+msgstr "要他们回国"
+
+msgid "battle.envoys.answer.offer_pay"
+msgstr "出价 {gold} 金"
+
+msgid "battle.envoys.answer.offer_truce"
+msgstr "提议休战"
+
+msgid "battle.envoys.answer.refuse"
+msgstr "不谈条件"
+
+msgid "battle.envoys.cannot_pay"
+msgstr "国库里没有 {gold} 金。"
+
+msgid "battle.envoys.follows.crown_leaves"
+msgstr "你的人马退往最近的己方城镇，无人追击。"
+
+msgid "battle.envoys.follows.foe_leaves"
+msgstr "敌军带着已有的东西回国。"
+
+msgid "battle.envoys.follows.nothing"
+msgstr "接着是勇士出阵，然后开战。"
+
+msgid "battle.envoys.follows.paid_home"
+msgstr "敌军带着金子回国。"
+
+msgid "battle.envoys.follows.paid_truce"
+msgstr "不打这一仗，敌军休战 {days} 天。"
+
+msgid "battle.envoys.follows.truce"
+msgstr "不打这一仗，敌军休战 {days} 天。"
+
+msgid "battle.envoys.if_taken"
+msgstr "若敌军答应：{text}"
+
+msgid "battle.envoys.opening.defiance"
+msgstr "{character}不谈条件。"
+
+msgid "battle.envoys.opening.leave"
+msgstr "{character}要你的人马体面地离开战场。"
+
+msgid "battle.envoys.opening.pay"
+msgstr "{character}索要 {gold} 金，方肯罢战。"
+
+msgid "battle.envoys.opening.truce"
+msgstr "{character}请求休战。"
+
+msgid "battle.envoys.parted.leave"
+msgstr "{character}不肯回国。使节各自回营。"
+
+msgid "battle.envoys.parted.pay"
+msgstr "{character}不肯收这 {gold} 金。使节各自回营。"
+
+msgid "battle.envoys.parted.refused"
+msgstr "你没有给{character}任何条件。使节各自回营。"
+
+msgid "battle.envoys.parted.truce"
+msgstr "{character}不肯休战。使节各自回营。"
+
+msgid "battle.envoys.price.cautious_opinion"
+msgstr "朝中谨慎之士对你的好感增加 {amount}。"
+
+msgid "battle.envoys.price.gold"
+msgstr "花费 {amount} 金。"
+
+msgid "battle.envoys.strength"
+msgstr "战场上你有 {ours} 人；据探马估计，敌军约 {theirs} 人。"
+
 msgid "battle.field_officers"
 msgstr "战地军官"
 
@@ -666,6 +762,12 @@ msgstr "明有更强者可以出阵，{character}却被派去迎战胜过自己�
 
 msgid "battle.reason.duel_won"
 msgstr "{character}在两军阵前的单挑中获胜。"
+
+msgid "battle.reason.envoys_left"
+msgstr "王室按{character}的条件离开了战场。"
+
+msgid "battle.reason.envoys_paid"
+msgstr "王室付钱给{character}，换他罢战。"
 
 msgid "battle.reason.first_deployment"
 msgstr "初次紧密布阵"
@@ -10806,6 +10908,15 @@ msgstr "{place}之战在第 {rounds} 天结束：{raider_realm}的大军占据�
 msgid "letter.battle.battle_end_none"
 msgstr "{place}之战在第 {rounds} 天结束：再没有人站着去争夺战场。"
 
+msgid "letter.battle.battle_end_terms_crown"
+msgstr "{place}没有开战：{player_realm}的人马离开了战场，无人追击。"
+
+msgid "letter.battle.battle_end_terms_foe"
+msgstr "{place}没有开战：{raider_realm}的大军正在回国。"
+
+msgid "letter.battle.battle_end_truce"
+msgstr "{place}没有开战：双方休战。"
+
 msgid "letter.battle.battle_end_withdrawn"
 msgstr "{place}之战在第 {rounds} 天中止：{raider_realm}的大军撤兵回国，战场留在了{player_realm}的人手中。"
 
@@ -10877,6 +10988,48 @@ msgstr "在{place}，{character}叫阵求战，王室没有应战。"
 
 msgid "letter.battle.duel_refused_foe"
 msgstr "在{place}，{character}拒绝了{character_to}的挑战。"
+
+msgid "letter.battle.envoys_agreed_crown_leaves"
+msgstr "{text}国王答应了，王室的人马离开了战场。"
+
+msgid "letter.battle.envoys_agreed_foe_leaves"
+msgstr "{text}国王要敌军回国，敌军照办了。"
+
+msgid "letter.battle.envoys_agreed_paid_home"
+msgstr "{text}国王付了 {gold} 金，敌军回国。"
+
+msgid "letter.battle.envoys_agreed_paid_truce"
+msgstr "{text}国王付了 {gold} 金，换来休战。"
+
+msgid "letter.battle.envoys_agreed_truce"
+msgstr "{text}双方议定休战。"
+
+msgid "letter.battle.envoys_opening_defiance"
+msgstr "在{place}，{character}不谈条件。"
+
+msgid "letter.battle.envoys_opening_leave"
+msgstr "在{place}，{character}要王室的人马体面地离开战场。"
+
+msgid "letter.battle.envoys_opening_pay"
+msgstr "在{place}，{character}索要 {gold} 金，方肯罢战。"
+
+msgid "letter.battle.envoys_opening_truce"
+msgstr "在{place}，{character}请求休战。"
+
+msgid "letter.battle.envoys_parted_leave"
+msgstr "{text}国王要敌军回国，敌军不肯。"
+
+msgid "letter.battle.envoys_parted_pay"
+msgstr "{text}国王出价 {gold} 金，敌军不肯收。"
+
+msgid "letter.battle.envoys_parted_refused"
+msgstr "{text}国王没有答应任何条件。"
+
+msgid "letter.battle.envoys_parted_truce"
+msgstr "{text}国王提议休战，敌军不肯。"
+
+msgid "letter.battle.envoys_unanswered"
+msgstr "{text}国王不在场，指挥官无权答应任何条件。"
 
 msgid "letter.battle.host_news_advance"
 msgstr "{raider_realm}的人马已在{place}附近越过边境。"
@@ -11027,6 +11180,9 @@ msgstr "阵前单挑"
 
 msgid "letter.label.enemy"
 msgstr "敌军"
+
+msgid "letter.label.envoys"
+msgstr "使节"
 
 msgid "letter.label.good_a_month"
 msgstr "每月{Good}"
@@ -13503,6 +13659,9 @@ msgstr "{house}家族的{name}策马驰入两军之间，叫阵求战。"
 msgid "ui.battle.parley.duel_won"
 msgstr "{character}单挑击败了{character_to}。"
 
+msgid "ui.battle.parley.effect_gold"
+msgstr "国库 {delta_signed} 金 — {reason}"
+
 msgid "ui.battle.parley.effect_legitimacy"
 msgstr "正统性 {delta_signed} — {reason}"
 
@@ -13532,6 +13691,9 @@ msgstr "派{name}出阵"
 
 msgid "ui.battle.parley.title"
 msgstr "两军对阵于{place}"
+
+msgid "ui.battle.parley.title_envoys"
+msgstr "双方使节会于{place}"
 
 msgid "ui.battle.parley.uncalled"
 msgstr "两军已列阵，尚无人出阵。你可派一名勇士出阵，向对方叫阵。"
@@ -14565,6 +14727,9 @@ msgstr "收到的报告与命令会显示在这里。"
 
 msgid "ui.scene.panels.battle_panel.panel.body.title.text"
 msgstr "战场指挥"
+
+msgid "ui.scene.panels.battle_parley_panel.window.body.middle.head.goon.text"
+msgstr "继续"
 
 msgid "ui.scene.panels.battle_parley_panel.window.body.middle.head.title.text"
 msgstr "两军对阵"

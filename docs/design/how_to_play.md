@@ -70,7 +70,7 @@
 - **Armies.** Select several regiments and their card offers **Form army**. One click then selects them all; each keeps its own march and supply.
 - **The king.** Click him to send him somewhere (pause first), have him follow a regiment, look at him up close, or give a regiment its orders.
 - **The host.** **The Host — all regiments** on any regiment's card lists the whole army, with **Recruit & reinforce**, **Prisoners and agreements** and **Battle reports**.
-- **Battles.** When your men meet the enemy, a notice shows both sides: **Continue**, or **Review deployment** in the WAR ROOM. During the battle, **Battlefield orders…** in the regiment's menu gives its commands. A battle you do not watch is reported when its courier arrives.
+- **Battles.** When your men meet the enemy, a notice shows both sides: **Continue**, or **Review deployment** in the WAR ROOM. If you ride with the army, the enemy's envoy speaks to you once the lines stand: pay, agree a truce, leave the field, make one offer of your own, or give no terms. Then each side may send a champion. During the battle, **Battlefield orders…** in the regiment's menu gives its commands. A battle you do not watch is reported when its courier arrives.
 
 ## The tabs
 
