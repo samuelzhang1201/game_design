@@ -81,3 +81,22 @@ func test_a_piece_the_camera_stands_in_is_not_drawn() -> void:
 	assert_true(layer._inside(piece))
 	__ctx.cam.camera.position = Vector3(0, 60, 90)
 	assert_false(layer._inside(piece), "close by it is drawn")
+
+
+func test_a_piece_put_on_its_stand_faces_out_at_once() -> void:
+	__town()
+	var walk := Map3DUnitWalk.new()
+	walk._stands = __stands
+	var state := SuiteData.campaign(__ctx.repo, 7)
+	__ctx.game.state_fn = func() -> GameState: return state
+	var code := String(state.regiments.keys()[0])
+	var here := Map3DUnitWalk.target_xz(__ctx, __ctx.game, Units.row(__ctx.repo, code, state))
+	__stands.__ground.keep_off(PackedVector2Array([here + Vector2(-90, -90), here + Vector2(90, -90), here + Vector2(90, 90), here + Vector2(-90, 90)]))
+	var b := Map3DPieceBuild.new()
+	b.node = autofree(Node3D.new())
+	b.height_m = 2.0
+	b.half_w_m = 0.5
+	walk._yaw[code] = 1.0
+	walk.settle(__ctx, __ctx.cam, __ctx.game, code, Map3DPiece.new(b))
+	assert_gt(walk.position_of(code).distance_to(here), 90.0)
+	assert_false(walk._yaw.has(code), "seated facing its way, with no turn to make")

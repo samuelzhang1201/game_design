@@ -78,6 +78,7 @@ func settle(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: 
 			var out: Vector2 = day["to"] - position_of(code)
 			if out.length() > Map3DUnits.TRACK_MIN_M:
 				_track[code] = {"heading": out.normalized(), "trail": day["to"]}
+				_yaw.erase(code)  # it stands so, it does not turn there
 			put(code, day["to"])
 			day["from"] = day["to"]
 
