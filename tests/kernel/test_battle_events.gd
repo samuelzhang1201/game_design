@@ -160,7 +160,9 @@ func test_local_decision_revalidates_before_consuming_day_token() -> void:
 	assert_true(event.token in f.state.day_resolution.consumed_tokens)
 	assert_eq(engine.resolve_decision(f.state, event.token, "contract").status, "duplicate")
 
-func test_true_join_reserve_changes_only_attacking_contribution() -> void:
+## The unit that joined, kept in reserve, holds: it strikes nobody and still defends itself. An order
+## to attack commits it.
+func test_a_joiner_kept_in_reserve_holds_until_it_is_committed() -> void:
 	var f := _fixture()
 	SuiteData.open_country(f.repo) # The one who joins needs a way to the battle, which the pack's shore may bar.
 	_only(f, "ev_33")
@@ -174,20 +176,20 @@ func test_true_join_reserve_changes_only_attacking_contribution() -> void:
 	assert_eq(f.battle.reinforcement_evidence[0].unit, other)
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, 430).decision
 	assert_eq(event.unit, other)
-	var both: Array = f.battle.att
 	var total_fit := ArmySystem.fit_count(f.repo, f.state, f.code) + ArmySystem.fit_count(f.repo, f.state, other)
-	var before_attack := BattleRounds.side_power(f.repo, f.state, both, Callable(), true)
-	var before_defence := BattleRounds.side_power(f.repo, f.state, both, Callable(), false)
+	f.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+	for code: String in [f.code, other]:
+		Units.record(f.state, code)["supplies"] = 1000000
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, other).kind, "attack")
 	assert_eq(BattleEvents.choose(f.repo, f.state, event.token, "reserve").status, "accepted")
-	var front := BattleRounds.side_power(f.repo, f.state, [f.code], Callable(), true)
-	assert_eq(BattleRounds.side_power(f.repo, f.state, both, Callable(), true), front)
-	assert_lt(front, before_attack)
-	assert_eq(BattleRounds.side_power(f.repo, f.state, both, Callable(), false), before_defence)
+	var held := BattleRounds.unit_action(f.repo, f.state, f.battle, other)
+	assert_eq([held.kind, held.reason], ["hold", f.battle.reserves[other].reason])
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.code).kind, "attack", "the other goes on")
 	assert_eq(ArmySystem.fit_count(f.repo, f.state, f.code) + ArmySystem.fit_count(f.repo, f.state, other), total_fit)
 	BattleOrders.issue(f.repo, f.state, {"id": "commit-reserve", "battle_id": 430, "side": "att", "kind": "attack", "params": {"regiment": f.code}})
 	BattleOrders.deliver(f.repo, f.state, "commit-reserve")
 	assert_false(f.battle.reserves.has(other))
-	assert_gt(BattleRounds.side_power(f.repo, f.state, both, Callable(), true), front)
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, other).kind, "attack")
 
 func test_event_factor_hand_calculation_and_expiry() -> void:
 	var f := _fixture()
@@ -323,6 +325,9 @@ func test_a_day_whose_events_carry_no_place_is_reported_from_the_battle() -> voi
 		if over:
 			state.battle_records["430"] = f.battle.duplicate(true)
 			state.battles.clear()
+		else:   # he rides with his unit, which stands off the battle's place
+			state.regiments[f.code].merge({"x_m": 700000, "y_m": 310000}, true)
+			state.king_state.x_m = 700000
 		TickEngine.new(f.repo)._route_battle_reports(state, [{"kind": "join", "battle_id": 430, "side": "att", "code": f.code}])
 		assert_eq(state.couriers.size(), 0, "the king is there")
 		assert_eq(state.missives.size(), 1)

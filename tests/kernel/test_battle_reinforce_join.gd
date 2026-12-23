@@ -408,3 +408,81 @@ func test_two_pairs_that_meet_at_once_fight_one_battle() -> void:
 	for side: Array in sides:
 		side.sort()
 	assert_true([f.a, f.b] in sides and [f.enemy, f.foes[1]] in sides, str(sides))
+
+
+func test_a_unit_kept_in_reserve_does_not_strike() -> void:
+	var f := _fixture()
+	_last_round(f)
+	f.battle.rounds = 0
+	assert_true(BattleContacts.join(f.repo, f.state, int(f.battle.id), f.b, "att"))
+	f.battle.reserves = {f.b: {"since_day": f.state.absolute_day(), "reason": "held"}}   # as the choice ev_33 "reserve" writes it
+	_stand(f, f.b, BattleDeployment.cell_place(f.repo, f.state, f.battle, f.b))
+	_day(f)
+	var rounds: Array = BattleSystem.step_battle(f.repo, f.state, int(f.battle.id)).events.filter(func(e: Dictionary) -> bool: return e.kind == "round")
+	assert_eq(rounds.size(), 1)
+	assert_false(f.b in rounds[0].att, "it waits until it is committed")
+
+
+func test_a_march_out_of_a_battle_keeps_its_road() -> void:
+	var f := _fixture()
+	assert_true(BattleContacts.join(f.repo, f.state, int(f.battle.id), f.b, "att"))
+	_last_round(f)
+	var roster := ArmySystem.roster(f.repo, f.state)
+	var place := ArmyGround.NONE   # dry ground with nobody on it
+	for town: String in f.repo.burgs:
+		var at := ArmyGround.town_point_m(f.repo, town) + Vector2i(0, 25000)
+		if [5000, 10000, 15000].all(func(r: int) -> bool: return ArmyGround.is_dry_disc(f.repo, at, r)) \
+				and not roster.keys().any(func(c: String) -> bool: return Units.within(at, Units.at_m(f.repo, f.state, c), 20000)):
+			place = at
+			break
+	assert_ne(place, ArmyGround.NONE)
+	f.battle.place_x_m = place.x
+	f.battle.place_y_m = place.y
+	_stand(f, f.enemy, place + Vector2i(2000, 0))
+	for code: String in [f.a, f.b]:   # one on the other, as a battle leaves them
+		_stand(f, code, place + Vector2i(9000, 0))
+	var here := _at(f, f.a)
+	ArmyRoute.set_march_m(f.repo, f.state, f.a, here + Vector2i(80000, 0), [here + Vector2i(30000, 40000)], true)
+	var entry := Units.record(f.state, f.a)
+	entry["hold_after"] = {"stance": "hold", "facing": 90, "id": 1}
+	BattleSystem.step_battle(f.repo, f.state, int(f.battle.id))
+	assert_true(BattleSystem.battle_of(f.state, f.a).is_empty(), "it left on its order")
+	assert_true(entry.has("waypoints_m"), "by the way it was ordered")
+	assert_true(entry.has("hold_after"), "to the front it was ordered to")
+
+
+func test_a_worn_unit_touching_the_foe_stays_out_of_a_battle_under_way() -> void:
+	var f := _fixture()
+	_stand(f, f.b, _at(f, f.enemy) + Vector2i(0, 1000))
+	Units.record(f.state, f.b)["morale"] = int(f.repo.bal("battle_break_morale"))
+	BattleContacts.detect(f.repo, f.state, [])
+	assert_true(BattleSystem.battle_of(f.state, f.b).is_empty())
+	Units.record(f.state, f.b)["morale"] = int(f.repo.bal("battle_break_morale")) + 1
+	BattleContacts.detect(f.repo, f.state, [])
+	assert_eq(int(BattleSystem.battle_of(f.state, f.b).get("id", -1)), int(f.battle.id))
+
+
+func test_a_worn_unit_that_meets_the_foe_does_not_lose_it_for_the_friend_beside_it() -> void:
+	for friend: bool in [true, false]:
+		var f := _meeting()
+		Units.record(f.state, f.a)["morale"] = int(f.repo.bal("battle_break_morale"))
+		if friend:
+			_stand(f, f.b, Vector2i(4000, 3000))
+		BattleContacts.detect(f.repo, f.state, [])
+		var battle: Dictionary = f.state.battles[0]
+		var side := BattleRules.side_of(battle, f.a)
+		assert_eq(f.b in battle[side], friend)
+		assert_eq(BattleBreak.settle(f.repo, f.state, battle), [f.a] as Array[String])
+		assert_eq(BattleBreak.beaten(f.repo, f.state, battle, side), not friend, "alone it is beaten")
+
+
+func test_a_reserve_with_a_foe_opposite_defends_itself() -> void:
+	var f := _fixture()
+	f.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
+	f.battle.reserves = {f.a: {"since_day": f.state.absolute_day(), "reason": "held"}}
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
+	_day(f)
+	var fights := BattleEngagement.pairs(f.repo, f.state, f.battle)
+	assert_eq([fights.size(), fights[0].att, fights[0].def], [1, f.a, f.enemy])
+	f.battle.actions.def.kind = "hold"
+	assert_eq(BattleEngagement.pairs(f.repo, f.state, f.battle), [] as Array[Dictionary], "it strikes nobody by itself")

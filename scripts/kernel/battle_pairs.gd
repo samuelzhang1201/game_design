@@ -11,9 +11,10 @@ extends RefCounted
 ## `ready`: the units standing in their cells and free to fight. `attacking`: those of them on the
 ## attack; a fight none of whose units attacks is not fought. `shooting`: those that can shoot from
 ## the second line. `flanking`: code -> the foe it is ordered to strike on the flank, which waits
-## while a foe stands opposite it or the target's sides are covered.
+## while a foe stands opposite it or the target's sides are covered. `held`: those kept in reserve,
+## who fight only a foe opposite, or one who finds nobody else before him.
 static func plan(battle: Dictionary, ready: Array[String], attacking: Array[String],
-		shooting: Array[String], flanking := {}) -> Array[Dictionary]:
+		shooting: Array[String], flanking := {}, held: Array[String] = []) -> Array[Dictionary]:
 	var att := __front(battle, "att", ready)
 	var def := __front(battle, "def", ready)
 	var pairs: Array[Dictionary] = []
@@ -21,7 +22,7 @@ static func plan(battle: Dictionary, ready: Array[String], attacking: Array[Stri
 		if att.has(file) and def.has(file):
 			pairs.append(__pair(file, att[file], def[file]))
 	if pairs.is_empty():
-		var met := __nearest_two(att, def)
+		var met := __nearest_two(__but(att, held), __but(def, held))
 		if met.is_empty():
 			return pairs
 		pairs.append(met)
@@ -31,7 +32,7 @@ static func plan(battle: Dictionary, ready: Array[String], attacking: Array[Stri
 		used[pair["def"]] = true
 	for side: String in BattleSystem.SIDES:
 		for code: String in __in_cell_order(battle, side, ready):
-			if used.has(code):
+			if used.has(code) or code in held:
 				continue
 			var cell := BattleLines.cell_of(battle, code)
 			var file := int(cell["file"])
@@ -201,6 +202,15 @@ static func __nearest_two(att: Dictionary, def: Dictionary) -> Dictionary:
 				least = absi(a - d)
 				best = __pair(a, att[a], def[d])
 	return best
+
+
+## `front` without the units of `held`, or the whole of it when it has no others.
+static func __but(front: Dictionary, held: Array[String]) -> Dictionary:
+	var rest := {}
+	for file: int in front:
+		if not front[file] in held:
+			rest[file] = front[file]
+	return front if rest.is_empty() else rest
 
 
 ## The fight nearest to `file`, of two as near the lower.

@@ -24,10 +24,11 @@ func _battle(att: Array, def: Array, att_second: Array = ["", "", ""], def_secon
 	return battle
 
 
-func _plan(battle: Dictionary, attacking: Array, shooting: Array = [], flanking := {}, unready: Array = []) -> Array[Dictionary]:
+func _plan(battle: Dictionary, attacking: Array, shooting: Array = [], flanking := {}, unready: Array = [],
+		held: Array = []) -> Array[Dictionary]:
 	var ready: Array = battle["att"] + battle["def"]
 	ready = ready.filter(func(code: String) -> bool: return not code in unready)
-	return BattlePairs.plan(battle, _codes(ready), _codes(attacking), _codes(shooting), flanking)
+	return BattlePairs.plan(battle, _codes(ready), _codes(attacking), _codes(shooting), flanking, _codes(held))
 
 
 func _pair(more := {}) -> Dictionary:
@@ -62,6 +63,16 @@ func test_nobody_attacking_makes_no_pair() -> void:
 	assert_eq(_plan(_battle(["a1", "a2", ""], ["d1", "d2", ""]), []), [] as Array[Dictionary])
 	var pairs := _plan(_battle(["a1", "a2", ""], ["d1", "d2", ""]), ["d2"])
 	assert_eq(pairs.map(func(p: Dictionary) -> int: return p.file), [0], "only where somebody attacks")
+
+
+func test_a_unit_held_in_reserve_fights_only_a_foe_before_it() -> void:
+	var pairs := _plan(_battle(["a1", "a2", "a3"], ["", "d2", ""]), ["a2"], [], {}, [], ["a1", "a3"])
+	assert_eq([pairs.size(), pairs[0].att, pairs[0].att_flank], [1, "a2", _codes([])], "it strikes no flank")
+	pairs = _plan(_battle(["a1", "", "a3"], ["", "d2", ""]), ["a3"], [], {}, [], ["a1"])
+	assert_eq([pairs.size(), pairs[0].att], [1, "a3"], "the one committed goes, though the other is as near")
+	assert_eq(pairs[0].att_flank, _codes([]))
+	pairs = _plan(_battle(["a1", "", ""], ["", "", "d3"]), ["d3"], [], {}, [], ["a1"])
+	assert_eq([pairs.size(), pairs[0].att], [1, "a1"], "with nobody else it stands up to him who comes")
 
 
 func test_a_unit_not_ready_is_in_no_pair() -> void:

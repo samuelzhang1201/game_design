@@ -76,6 +76,7 @@ static func pairs(repo: DataRepository, state: GameState, battle: Dictionary) ->
 static func __lines(repo: DataRepository, state: GameState, battle: Dictionary) -> Array[Dictionary]:
 	var ready: Array[String] = []
 	var attacking: Array[String] = []
+	var held: Array[String] = []
 	for side: String in BattleSystem.SIDES:
 		for code: String in battle[side]:
 			if BattleLines.cell_of(battle, code).is_empty() or not BattleDeployment.formed(battle, code) \
@@ -85,9 +86,11 @@ static func __lines(repo: DataRepository, state: GameState, battle: Dictionary) 
 			var action := BattleRounds.unit_action(repo, state, battle, code)
 			if action["kind"] == "attack" and not action.has("pursuit_target"):   # a pursuer kept from its chase defends itself
 				attacking.append(code)
+			if battle.get("reserves", {}).has(code) and action["task_id"] == "":
+				held.append(code)
 	var out: Array[Dictionary] = []
 	for pair: Dictionary in BattlePairs.plan(battle, ready, attacking, BattleRanged.shooting(repo, state, battle, ready),
-			BattleTaskSystem.flanking(repo, state, battle)):
+			BattleTaskSystem.flanking(repo, state, battle), held):
 		if __keep_lawful(repo, state, battle, pair, attacking):
 			out.append(pair)
 	return out

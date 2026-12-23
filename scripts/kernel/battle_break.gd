@@ -11,6 +11,11 @@ static func bring(battle: Dictionary, side: String, code: String) -> void:
 		(brought[side] as Array).append(code)
 
 
+## Whether `code`'s morale is too low to stand in a battle: it breaks on the day it is in one.
+static func worn(repo: DataRepository, state: GameState, code: String) -> bool:
+	return int(Units.record(state, code).get("morale", 0)) <= int(repo.bal("battle_break_morale"))
+
+
 ## Breaks every unit still standing whose morale has fallen to `battle_break_morale`, or which has
 ## no fit man left, or which a fight of the day routed (`routed`): it leaves its cell and takes to
 ## the road. Returns them, sorted. One that already withdraws on an order does not break.
@@ -19,9 +24,7 @@ static func settle(repo: DataRepository, state: GameState, battle: Dictionary, r
 	for code: String in battle["att"] + battle["def"]:
 		if BattleEngagement.leaving(state, battle, code):
 			continue
-		var entry := Units.record(state, code)
-		if ArmySystem.fit_count(repo, state, code) <= 0 or code in routed \
-				or int(entry.get("morale", 0)) <= int(repo.bal("battle_break_morale")):
+		if ArmySystem.fit_count(repo, state, code) <= 0 or code in routed or worn(repo, state, code):
 			out.append(code)
 	out.sort()
 	for code: String in out:
@@ -33,12 +36,17 @@ static func settle(repo: DataRepository, state: GameState, battle: Dictionary, r
 	return out
 
 
-## A side is beaten when half the units it brought have broken, or one has and none is left standing.
+## A side is beaten when half the units it brought have broken, or one of its units has and none is
+## left standing. One that met the foe already worn is not among those it brought
+## (BattleContacts.start_battle).
 static func beaten(repo: DataRepository, state: GameState, battle: Dictionary, side: String) -> bool:
 	var brought: Array = battle.get("brought", {}).get(side, battle[side])
-	var broken := brought.filter(func(code: String) -> bool: return battle.get("broken", {}).has(code)).size()
-	return broken > 0 and (broken * 2 >= brought.size() or not (battle[side] as Array).any(
-		func(code: String) -> bool: return BattleEngagement.stands(repo, state, battle, code)))
+	var gone := func(code: String) -> bool: return battle.get("broken", {}).has(code)
+	var broken := brought.filter(gone).size()
+	if broken > 0 and broken * 2 >= brought.size():
+		return true
+	return (broken > 0 or (battle[side] as Array).any(gone)) and not (battle[side] as Array).any(
+		func(code: String) -> bool: return BattleEngagement.stands(repo, state, battle, code))
 
 
 ## The side that leaves the field beaten today, "" for none. Of two beaten on one day the one with
