@@ -278,17 +278,70 @@ func _battle(att: Array, def: Array) -> void:
 	DrawnUp.next_day(f)
 	__lead(f)
 	_check(_play(f, layer, 12.0), "rout")
-	# it runs on, and loses men on the road: nobody stays behind with them
+	# out of reach of every foe it is a unit on its road, though the battle lists it still
 	var fleeing := Units.record(f.state, fight["def"])
 	fleeing["x_m"] = int(fleeing["x_m"]) - 6000
 	layer.refresh()
+	assert_true(fight["def"] in f.battle["def"], "the battle lists it")
+	var piece := layer.built_piece(fight["def"])
+	assert_false(piece.in_battle(), "no block")
+	assert_eq(piece.build.figures, 1, "one large figure")
 	_check(_play(f, layer, 2.0), "flight")
-	var stood := layer.built_piece(fight["def"]).build.figures
-	Personnel.move(repo, f.state, fight["def"], "fit", "dead", 300)
+
+
+func test_a_block_that_loses_men_as_it_closes_keeps_its_commander_clear() -> void:
+	var repo := SuiteData.with_standoff(SuiteData.repo())
+	var f := DrawnUp.field(repo, 7, FOOT, FOOT, 400)
+	__lead(f)
+	repo.balance["battle_standoff_days"] = 9
+	DrawnUp.draw_up(f)
+	BattleReport.enroll(f.state, f.battle, f.att[0], "att")  # the men it brought
+	var layer := _view(f)
+	_play(f, layer, 3.0)
+	repo.balance["battle_standoff_days"] = 1
+	DrawnUp.next_day(f)
+	_play(f, layer, 0.5)
+	assert_true(layer.built_piece(f.att[0]).battle.marching, "the lines close")
+	Personnel.move(repo, f.state, f.att[0], "fit", "dead", 300)
 	__lead(f)
 	layer.refresh()
-	assert_lt(layer.built_piece(fight["def"]).build.figures, stood, "men fall as it flees")
-	_check(_play(f, layer, 12.0), "flight with losses")
+	assert_lt(layer.built_piece(f.att[0]).build.figures, 12, "men fall as it goes")
+	_check(_play(f, layer, 12.0), "closing with losses")
+
+
+## A unit that has given up its cell stays in its battle's lists until it is apart. It is drawn as a
+## block while a pursuer strikes it, and as one figure on its road once nobody does.
+func test_a_unit_on_its_way_out_is_drawn_on_its_road() -> void:
+	var repo := SuiteData.with_standoff(SuiteData.repo())
+	var f := DrawnUp.draw_up(DrawnUp.field(repo, 7, ["infantry", "infantry"], ["infantry", "infantry"], 400))
+	repo.balance["battle_standoff_days"] = 1
+	DrawnUp.next_day(f)
+	assert_true(f.battle.has("joined_day"), "the lines close")
+	var layer := _view(f)
+	var code := String(f.att[0])
+	f.battle["actions"] = {"att": {"kind": "retreat"}, "def": {"kind": "attack"}}
+	layer.refresh()
+	assert_true(layer.built_piece(code).in_battle(), "a block while it holds its cell")
+	(f.battle["cells"] as Dictionary).erase(code)
+	layer.refresh()
+	assert_false(DrawnUp.pair_of(f, code).is_empty(), "a pursuer strikes it")
+	assert_true(layer.built_piece(code).in_battle(), "a block while it is struck")
+	var at := Units.at_m(repo, f.state, code)
+	var entry := Units.record(f.state, code)
+	entry["y_m"] = at.y + 9000
+	entry.merge({"order": ArmySystem.ORDER_MARCH, "dest_x_m": at.x, "dest_y_m": at.y + 40000}, true)
+	layer.refresh()
+	assert_true(DrawnUp.pair_of(f, code).is_empty(), "nobody strikes it")
+	assert_true(code in f.battle["att"], "the battle lists it")
+	var piece := layer.built_piece(code)
+	assert_false(piece.in_battle(), "no block")
+	assert_eq(piece.build.figures, 1, "one large figure")
+	assert_not_null(piece.rally, "its men close into it")
+	var road := Vector2(0, 1)
+	for i in 20:
+		layer.step(DT)
+	assert_almost_eq(wrapf(layer._walk.wanted_yaw_of(code) - Map3DUnits.facing_yaw(road, piece.build.stand_deg), -PI, PI), 0.0, 0.05,
+		"it faces along its road")
 
 
 ## A commander for every unit: the fixture's rosters name none, and a round clears a name nobody bears.

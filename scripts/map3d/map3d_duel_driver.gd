@@ -100,9 +100,7 @@ static func gather(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary) -
 			if not battle.is_empty():
 				battles[int(battle.get("id", 0))] = battle  # a hand-built battle may carry none
 	for id: int in battles:
-		var pairs: Array[Dictionary] = game.per_revision(StringName("battle_fights|%d" % id),
-			func() -> Array[Dictionary]: return BattleEngagement.pairs(ctx.repo, st, battles[id]))
-		for pair: Dictionary in pairs:
+		for pair in Map3DBattleGroups.fights(ctx, game, battles[id]):
 			var fight := Map3DDuelPairing.Fight.new()
 			fight.a = __front(ctx.repo, pieces, String(pair["att"]))
 			fight.b = __front(ctx.repo, pieces, String(pair["def"]))

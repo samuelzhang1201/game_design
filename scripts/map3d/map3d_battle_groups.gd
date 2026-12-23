@@ -4,8 +4,8 @@ extends RefCounted
 ## the kernel holds for it, admitted through the ordinary player-map sight.
 
 ## How a unit's figures stand today: `{mode, rows, facing_deg, lay_deg, closed, key}`. `mode` is "groups" for
-## a unit in a battle, "fallback" for any other; a row is one figure, `{slot, count, role, x_m, y_m}`,
-## the last two its unit's point. `facing_deg` is the way the figures look, `lay_deg` the way the
+## a unit in a battle, "fallback" for any other and for one that left its battle's lines (`_left`);
+## a row is one figure, `{slot, count, role, x_m, y_m}`, the last two its unit's point. `facing_deg` is the way the figures look, `lay_deg` the way the
 ## block's front lies: a unit that turns to leave keeps its files and ranks and turns about in them.
 ## `closed`: the lines have met (a storm forms none), so its front stands at a weapon's length.
 static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dictionary:
@@ -13,7 +13,7 @@ static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dict
 	if state == null or code.begins_with(Sighting.GHOST_CODE):
 		return _result("fallback")
 	var battle := BattleSystem.battle_of(state, code)
-	if battle.is_empty() or not game.regiments().any(
+	if battle.is_empty() or _left(ctx, game, battle, code) or not game.regiments().any(
 			func(reg: Dictionary) -> bool: return String(reg["regiment_code"]) == code):
 		return _result("fallback")
 	var facing := BattleDeployment.facing(ctx.repo, state, battle, code)
@@ -23,6 +23,20 @@ static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dict
 		lay = WarFront.facing_deg(-axis if code in battle["att"] else axis)
 	return _result("groups", _block(ctx.repo, state, battle, code), facing, lay,
 		battle.has("joined_day") or not BattleDeployment.standoff_on(ctx.repo, battle))
+
+
+## Whether `code` is on its way out of `battle`, which lists it still: it has given up its cell and
+## nobody strikes it today. It is drawn as any unit on its road, or in the town it has reached.
+static func _left(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary, code: String) -> bool:
+	return BattleLines.cell_of(battle, code).is_empty() and BattleEngagement.leaving(game.state(), battle, code) \
+		and not fights(ctx, game, battle).any(func(fight: Dictionary) -> bool:
+			return BattleSystem.SIDES.any(func(side: String) -> bool: return code in BattlePairs.fighters(fight, side)))
+
+
+## The fights of `battle` today (BattleEngagement.pairs), worked out once a revision.
+static func fights(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary) -> Array[Dictionary]:
+	return game.per_revision(StringName("battle_fights|%d" % int(battle.get("id", 0))),  # a hand-built battle may carry none
+		func() -> Array[Dictionary]: return BattleEngagement.pairs(ctx.repo, game.state(), battle))
 
 
 static func _result(mode: String, rows: Array = [], facing := 0, lay := 0, closed := false) -> Dictionary:
