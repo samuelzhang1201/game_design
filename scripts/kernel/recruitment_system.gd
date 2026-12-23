@@ -469,10 +469,12 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Var
 	var realm := repo.resolve_realm("player_realm")
 	var codes: Array = project.get("unit_codes", [code])
 	if req["mode"] == "new":
-		for target: String in codes:
+		var label := String(repo.burgs[town]["label"]) + " " + String(repo.world_table("military", "unit_types")[arm]["label"])
+		for i: int in codes.size():
+			var target: String = codes[i]
 			if state.army_roster.has(target):
 				return Msg.make("army.assembly.identity_in_use")
-			var row := {"regiment_code": target, "label": String(repo.burgs[town]["label"]) + " " + String(repo.world_table("military", "unit_types")[arm]["label"]),
+			var row := {"regiment_code": target, "label": label if codes.size() == 1 else ArmySplit.part_label(label, i),
 				"kingdom_code": realm, "province_code": req["source_province"], "parent_code": code,
 				"organization_arm": arm, "is_royal": "0", "is_naval": "1" if arm == "fleet" else "0", "camp_town": town,
 				"x": String(repo.burgs[town]["x"]), "y": String(repo.burgs[town]["y"]), "source_parts": []}

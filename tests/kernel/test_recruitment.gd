@@ -560,6 +560,9 @@ func test_legacy_paid_new_fleet_is_partitioned_and_completes_once() -> void:
 	RecruitmentSystem.step_day(repo, state)
 	project = state.recruitment_projects[request.request_id]
 	assert_eq(project.status, "complete", str(project.get("pause_reason", "")))
+	var parts: Array = codes.map(func(code: String) -> String: return String(state.army_roster[code].label))
+	assert_eq(parts.map(func(name: String) -> String: return name.get_slice(" ", name.get_slice_count(" ") - 1)),
+		["I", "II", "III", "IV"], "the parts of one levy are told apart: %s" % [parts])
 	var people := 0
 	var ships := 0
 	var officers := 0

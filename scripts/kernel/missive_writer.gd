@@ -745,15 +745,19 @@ static func _defeat_fact(repo: DataRepository, e: Dictionary) -> Dictionary:
 
 
 ## A town's militia gone home (TownMilitia.stand_down): `letter.battle.militia_home`, and with
-## prisoners on its hands who took them over (`_handed`) or that they were let go (`_freed`).
+## prisoners on its hands who took them over (`_handed`), that they were let go (`_freed`) or that
+## the enemy freed them (`_lost`). Of a town the crown has lost only the prisoners are told
+## (`letter.battle.militia_fallen_*`): the fall has its own line.
 static func _militia_fact(repo: DataRepository, state: GameState, e: Dictionary) -> Dictionary:
 	var town := String(e["town"])
-	var key := "militia_home"
+	var crown := repo.resolve_realm("player_realm")
+	var to := String(e["to"])
+	var key := "militia_home" if SiegeSystem.holder_of(repo, state, town) == crown else "militia_fallen"
 	if int(e["prisoners"]) > 0:
-		key += "_handed" if String(e["to"]) != "" else "_freed"
+		key += "_freed" if to == "" else ("_handed" if ArmySystem.realm_of(repo, to, state) == crown else "_lost")
 	return MissiveLog.words("%s@%s.%d" % [MILITIA_HOME, town, int(e.get("day", 0))], Msg.make("letter.label.siege"),
 		letter_words(key, {"town": String((repo.burgs.get(town, {}) as Dictionary).get("label", town)),
-			"prisoners": int(e["prisoners"]), "unit": _unit_label(repo, state, String(e["to"]))}))
+			"prisoners": int(e["prisoners"]), "unit": _unit_label(repo, state, to)}))
 
 
 ## One line of siege news: `letter.battle.<kind>` (siege_begin, siege_starving,
