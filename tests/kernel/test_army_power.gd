@@ -196,8 +196,9 @@ func test_archers_alone_on_hills_by_the_terrain_table() -> void:
 	# army_terrain.csv: hills,archers,1150,1050
 	assert_almost_eq(float(ArmyPower.power_on(r, s, code, "defend", "hills", "")) / plains_d, 1.15, 0.01)
 	assert_almost_eq(float(ArmyPower.power_on(r, s, code, "attack", "hills", "")) / plains_a, 1.05, 0.01)
-	# army_town_defence.csv: walls,archers defend 1250, attack untouched
-	assert_almost_eq(float(ArmyPower.power_on(r, s, code, "defend", "plains", "walls")) / plains_d, 1.25, 0.01)
+	# army_town_defence.csv: the walls' row for archers when they defend, attack untouched
+	assert_almost_eq(float(ArmyPower.power_on(r, s, code, "defend", "plains", "walls")) / plains_d,
+		int(r.army_town_defence["walls|archers"]["defend"]) / 1000.0, 0.01)
 	assert_eq(ArmyPower.power_on(r, s, code, "attack", "plains", "walls"), plains_a)
 
 
@@ -245,16 +246,16 @@ func test_the_dead_never_recover() -> void:
 
 ## power_of_arms: a host of given arms with no state — no wounds, the float at 1000. By hand from the CSVs: archers'
 ## base is the mean of (1200+800)/2, (1000+1000)/2, (800+700)/2, (1000+900)/2, (1200+800)/2, (900+800)/2, (1300+900)/2 =
-## 6650/7 = 950; training 10 -> 600, morale 75 -> 875; hills archers defend 1150; a citadel archers 1350.
+## 6650/7 = 950; training 10 -> 600, morale 75 -> 875; hills archers defend 1150; a citadel archers 2650.
 func test_power_of_arms_is_worked_by_hand() -> void:
 	var arms := {"archers": 2000}
 	# 2000 * 1000 milli-heads * 950 * 600 * 875 / 1000^3 = 997,500 -> ceil to 998
 	assert_eq(ArmyPower.power_of_arms(repo, arms, 2000, 10, 75, "defend", "plains", ""), 998)
 	# 997,500 * 1150 / 1000 = 1,147,125 -> ceil to 1148
 	assert_eq(ArmyPower.power_of_arms(repo, arms, 2000, 10, 75, "defend", "hills", ""), 1148)
-	# and behind a citadel's works: the terrain factor is 1150 * 1350 / 1000 = 1552,
-	# 997,500 * 1552 / 1000 = 1,548,120 -> 1549
-	assert_eq(ArmyPower.power_of_arms(repo, arms, 2000, 10, 75, "defend", "hills", "citadel"), 1549)
+	# and behind a citadel's works: the terrain factor is 1150 * 2650 / 1000 = 3047,
+	# 997,500 * 3047 / 1000 = 3,039,382 -> 3040
+	assert_eq(ArmyPower.power_of_arms(repo, arms, 2000, 10, 75, "defend", "hills", "citadel"), 3040)
 	# works never help the attacker: hills archers attack 1050: 1,047,375 -> 1048
 	assert_eq(ArmyPower.power_of_arms(repo, arms, 2000, 10, 75, "attack", "hills", "citadel"), 1048)
 

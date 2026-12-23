@@ -3,3 +3,5 @@ half_brother,flag=c0_warden_tomas,5,he holds the Louthton's keys: grain is lever
 half_brother,flag=c0_warden_split,2,he holds half of the keys
 half_brother,flag=c0_warden_crown,-3,the crown took the keys from him
 half_brother,flag=tomas_retired,-4,he sits on his estates and has to be visited
+half_brother,flag=petition_granted,-10,the lords have what they asked for
+half_brother,flag=obstruction_bought,-8,the lords have places to lose
