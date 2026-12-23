@@ -42,6 +42,15 @@ func test_another_path_or_another_end_or_kind_is_its_own_arrow() -> void:
 	assert_eq(leads, ["a", "b", "c", "d"], "four arrows, each with its own head")
 
 
+func test_units_side_by_side_at_the_end_are_one_arrow_to_their_middle() -> void:
+	var rows: Array = [Vector2(300, 94), Vector2(300, 100), Vector2(300, 97), Vector2(320, 97)].map(func(at: Vector2) -> Dictionary:
+		return _row("u%d" % at.y if at.x < 310.0 else "far", WarOrderArrows.DRAFT, at, []))
+	var arrows := WarOrderArrows.group(rows, 4.0)
+	arrows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["members"] as Array).size() > (b["members"] as Array).size())
+	assert_eq(arrows.map(func(g: Dictionary) -> int: return (g["members"] as Array).size()), [3, 1])
+	assert_almost_eq((arrows[0]["dest"] as Vector2).distance_to(Vector2(300, 97)), 0.0, 0.01)
+
+
 func test_a_tie_in_bends_leads_by_code_and_the_order_is_stable() -> void:
 	var end := Vector2(50, 50)
 	var rows := [_row("z", WarOrderArrows.SEALED, end, []), _row("m", WarOrderArrows.SEALED, end, [])]
