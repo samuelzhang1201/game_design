@@ -1,6 +1,6 @@
 # Chapter 0 — The Bond of the Louthton
 
-Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), the first eight beats of Act II (C0-20 to C0-27 in 27 entries) and the two beats that turn it into Act III (C0-30 and C0-31 in 11 entries) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
+Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), the first eight beats of Act II (C0-20 to C0-27 in 27 entries) the two beats that turn it into Act III (C0-30 and C0-31 in 11 entries) and C0-32 (in 3) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
 
 **This file is loaded at runtime.** `StorySource` reads each `### C0-NN` heading — the title after the `·` and the prose after the `**Scene:**` label on the Trigger line — and the game shows both verbatim. Keep the headings and the labels intact. The `**Choices:**` line is design description only; the implemented choices are the CSV's.
 
@@ -40,6 +40,7 @@ A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1**
 | 20 | Autumn 31 | C0-27 or C0-27W The Queen's Counting-House, where the crown is short or the third rider was the Weighhouse's |
 | 24 | Winter 61 | C0-30 The Old Man's Last Night: Act III begins |
 | 25 | Spring 1, Year 3 | C0-31 The Funeral, in the text the king's answer earned — and behind it, in the same council, the lament: C0-31F, C0-31G or C0-31C |
+| 25 | Spring 1, Year 3 | C0-32 The Conspiracy, C0-32C or C0-32Q, by who found it out: the first council from this month on at which the faction stands at conspiracy and somebody has. Nobody may. Another matter due that month goes first |
 | 26 | Spring 31 | C0-31Q At the Churchyard Gate, where a Spymaster sits in his seat |
 | 33 | Autumn 61 | C0-39 A Letter from the North, in the text the river road and the war chest earned |
 
@@ -418,6 +419,18 @@ The endings close the act and not the chain. The next council sits in month 13, 
 
 **Choices:** ① Ask her what he wanted (Nora −5, the Spymaster −4). ② Have the two of them watched (300 gold; the Spymaster +4). ③ Leave it (the Spymaster −3).
 
+### C0-32 · The Conspiracy — `chapter · template`
+**Trigger:** the first council in or after month 25 at which Tomas's faction stands at conspiracy and somebody has found it out (`c0_br_conspiracy`): a Spymaster sits and has been sent out in the last six months. **Scene:** Quill shuts the door himself, and then opens it again to see who was behind it. His people have been listening at your brother's kitchens for weeks, he says, because that is where a house does its talking. It is to be done at Ashvale, at the hunt, on the first clear morning. You are to be taken ill. There is a coach ordered, with blinds, and a physician who has already written down what is the matter with you, and a paper in which you resign the crown to your brother, by reason of your health, with real affection. The witnesses have signed it. Only your own name is wanting, and the date has been filled in to save you the trouble. Lady Corina has sent the usual invitation. She hopes that you will bring a warm cloak.
+**Choices:** ① Take Tomas tonight (`tomas_held`, `arc1_crushed`; the faction is over and he leaves the court for a cell; Lady Corina −15, Lord Edgar −10, legitimacy −4). Where the ledger lies in Quill's strongbox it is read out (`ledger_answered`; legitimacy +3 instead), for 500 gold where he thinks well of the king (20 or more), else 2,000. ② Go to Ashvale and ask him for the pen, or, where the knife was seen, about the knife (`conspiracy_named`, and `knife_answered`; the faction's commitment −15, Tomas +6 or +12, legitimacy +1). ③ Strike first at Ashvale and Harrow (`struck_first`; 1,500 gold, both lords leave the faction for good, Lady Corina −20, Lord Edgar −15, legitimacy −5). ④ Give him half of the crown (`tomas_regent`; the faction is over, Tomas +35, Princess Nora −15, Lady Corina +8, legitimacy −10).
+
+### C0-32C · The Conspiracy — `chapter · template`
+**Trigger:** the first council in or after month 25 at which Tomas's faction stands at conspiracy and somebody has found it out (`c0_br_conspiracy`): a Spymaster sits and the war chest was kept as it was found (`war_chest_kept`). **Scene:** Quill has the war chest carried up, and sets a candle beside the seal. He has been to a good deal of trouble over that seal. Silver of the same casting has paid for eleven horses, a coach and a physician, and every piece of it was spent within a mile of your brother's house. It is to be done at Ashvale, at the hunt, on the first clear morning. You are to be taken ill. There is a coach ordered, with blinds, and a physician who has already written down what is the matter with you, and a paper in which you resign the crown to your brother, by reason of your health, with real affection. The witnesses have signed it. Only your own name is wanting, and the date has been filled in to save you the trouble. Lady Corina has sent the usual invitation. She hopes that you will bring a warm cloak.
+**Choices:** ① Take Tomas tonight (`tomas_held`, `arc1_crushed`; the faction is over and he leaves the court for a cell; Lady Corina −15, Lord Edgar −10, legitimacy +2). Where the ledger lies in Quill's strongbox it is read out (`ledger_answered`; legitimacy +5 instead), for 500 gold where he thinks well of the king (20 or more), else 2,000. ② Go to Ashvale and ask him for the pen, or, where the knife was seen, about the knife (`conspiracy_named`, and `knife_answered`; the faction's commitment −15, Tomas +6 or +12, legitimacy +1). ③ Strike first at Ashvale and Harrow (`struck_first`; 1,500 gold, both lords leave the faction for good, Lady Corina −20, Lord Edgar −15, legitimacy −5). ④ Give him half of the crown (`tomas_regent`; the faction is over, Tomas +35, Princess Nora −15, Lady Corina +8, legitimacy −10).
+
+### C0-32Q · The Conspiracy — `chapter · template`
+**Trigger:** the first council in or after month 25 at which Tomas's faction stands at conspiracy and somebody has found it out (`c0_br_conspiracy`): the Queen went on dining at Tomas's table (`queen_secret`). **Scene:** Queen Victoria comes back from your brother's table earlier than usual, and does not take off her gloves. She has kept her chair there all these months, as you asked, and she says that tonight, over the pears, they forgot that she was in it. It is to be done at Ashvale, at the hunt, on the first clear morning. You are to be taken ill. There is a coach ordered, with blinds, and a physician who has already written down what is the matter with you, and a paper in which you resign the crown to your brother, by reason of your health, with real affection. The witnesses have signed it. Only your own name is wanting, and the date has been filled in to save you the trouble. She repeats the whole of it without raising her voice, as if she were checking a bill. Then she takes off her gloves. They had put her down as a witness, she says.
+**Choices:** ① Take Tomas tonight (`tomas_held`, `arc1_crushed`; the faction is over and he leaves the court for a cell; Lady Corina −15, Lord Edgar −10, legitimacy −4). ② Go to Ashvale and ask him for the pen, or, where the knife was seen, about the knife (`conspiracy_named`, and `knife_answered`; the faction's commitment −15, Tomas +6 or +12, legitimacy +1). ③ Strike first at Ashvale and Harrow (`struck_first`; 1,500 gold, both lords leave the faction for good, Lady Corina −20, Lord Edgar −15, legitimacy −5). ④ Give him half of the crown (`tomas_regent`; the faction is over, Tomas +35, Princess Nora −15, Lady Corina +8, legitimacy −10).
+
 ### C0-39 · A Letter from the North — `chapter · template`
 **Trigger:** chained from the lament, month 33: the river road was never closed, and no silver was found on it. **Scene:** Envoy Petra Kolev has asked for the small room and not the hall. The Steward has already been paid for the candles in the Envoys' Wing, to the last stub, and through the window you can see the trunks being roped on to a cart. She thanks you for two years of dinners, item by item, as if somebody were going to check it. The letter is from her queen, and it is beautifully written. The Emperor's health is delicate, it says, and he has gone to live in her winter palace, where the air is good. He has been pleased to name her Protector of {empire_realm}, and to let her sign for him in everything that might tire him. She is sure that all his neighbours will wish to come in the spring and kneel to him, and she looks forward to receiving them. The Emperor has put his own name to it, to show that he is content. Under the name, in the same ink and very small, he has added that every window in the palace looks on to the courtyard. Envoy Kolev has watched you read as far as that, and now she is looking at the fire. She has been called home, she says. Her queen does not need an envoy here any longer. She would like to have an answer to carry, and to be on the north road before the snow is.
 **Choices:** ① Greet the Protector (`north_acknowledged`; Queen Isabeau +10, Petra +4, the Chaplain −4, legitimacy −3). ② Write to the Emperor, and to nobody else (`emperor_answered`; the Emperor +12, Queen Isabeau −12, the Chaplain +4, legitimacy +3). ③ Send no answer (`letter_unanswered`; Queen Isabeau −4, the Spymaster +4, Petra −3). Every answer sends Petra home (`leave_court`).
@@ -490,6 +503,10 @@ The endings close the act and not the chain. The next council sits in month 13, 
 | | `always` | C0-23P |
 | `c0_br_obstruction` (Tomas's faction, `FactionSystem`) | `host_out=main\|reserve` | C0-24W, in the same council |
 | | `always` | C0-24 |
+| `c0_br_conspiracy` (Tomas's faction, `FactionSystem`; asked again each month until a scene opens) | `seat_filled=spymaster` **and** `flag=war_chest_kept` | C0-32C, in the same council |
+| | `flag=queen_secret` | C0-32Q, in the same council |
+| | `seat_filled=spymaster` **and** `action_since=SPY_MISSION:6` | C0-32, in the same council |
+| | `always` | nothing |
 | `c0_br_gap2` (C0-22) | `flag=brotherhood_underground` | C0-25U, in three months |
 | | `flag=c0_charter` | C0-25G |
 | | `flag=c0_charter_tithe` | C0-25G |
@@ -565,10 +582,16 @@ Every flag the chapter sets, and who may read it (the war beats' own are below t
 | `knife_traced` | C0-20K, C0-20KC | the king holds the proof that the Chancellor paid for the knife |
 | `chancellor_held` | C0-20K ①, C0-20KC | Aldwin Reeve is in the crown's cells |
 | `nora_west` / `nora_heir` / `nora_ranks` | C0-22 ①②③ | what the king gave his daughter: the west when they come, the place beside his, or the command she had |
-| `petition_granted` / `petition_split` / `petition_refused` | C0-23 ①②③ | how the king answered the lords' demand. `petition_granted` takes from the faction's power (`faction_leverage.csv`); C0-32 may read them |
+| `petition_granted` / `petition_split` / `petition_refused` | C0-23 ①②③ | how the king answered the lords' demand. `petition_granted` takes from the faction's power (`faction_leverage.csv`) |
 | `obstruction_bought` / `crown_officers` / `obstruction_named` | C0-24 ①②③ | what the king did about it. The first takes from the faction's power; while the second holds, its houses hold back no dues and lay no decree aside (`factions.csv`, `enforced_by`) |
 | `weighhouse_salt` / `guild_money` / `queen_asked` | C0-27 ①②③ | who paid for the army of the second wave |
-| `queen_husband` / `queen_house` / `queen_secret` | C0-27W ①②③ | what the Queen chose, or was asked to: her husband, her house, or both in secret. C0-32 will read the last |
+| `queen_husband` / `queen_house` / `queen_secret` | C0-27W ①②③ | what the Queen chose, or was asked to: her husband, her house, or both in secret. **The last is read by `c0_br_conspiracy`** |
+| `tomas_held` / `arc1_crushed` | C0-32 ① | Tomas is in the crown's cells, and his faction is over: the first arc is settled |
+| `conspiracy_named` | C0-32 ② | the king asked him for the pen |
+| `struck_first` | C0-32 ③ | the crown's men sat down in Ashvale's and Harrow's halls |
+| `tomas_regent` | C0-32 ④ | Tomas has half of the crown |
+| `ledger_answered` | C0-32 ①, C0-32C ① | the ledger from Quill's strongbox was read out |
+| `knife_answered` | C0-32 ② | the king asked his brother about the knife |
 | `gap_fed` / `gap_shared` / `gap_shut` | C0-25 and its variants ①②③ | what the king made of the second gap: the crown fed them, let them feed themselves with its help, or stopped it (C0-25M's two last answers are one, by the law). **The first and the last are read by `c0_br_lament`**; C0-38 may read them |
 | `sermons_stopped` | C0-26 ①, C0-26H ① | **read by `c0_br_lament`** — the sermons were ended by arrests |
 | `church_bread` | C0-26 ②, C0-26H ② | the Church was endowed, and gives bread in the market towns |
@@ -584,4 +607,4 @@ The war beats (`war_events.md`) set these:
 | `spears_rode` / `spears_home` / `spears_parley` | W-03 (C0-28) | what the king did when the invasion came: rode to the army, stayed with the council, or asked {raider_realm} its price |
 | `border_lost` / `border_burned` / `spears_turned` / `spears_never_came` | W-04 (C0-29) | how the invasion ended, one of the four (`docs/design/PROLOGUE_ACTS.md` §4.1) |
 | `war_silver_found` | W-05 | **read by `c0_br_letter`**: the raiders' war chest was taken, sealed with the north's sickle |
-| `war_chest_kept` | W-05 ① | it is locked up whole, seal and all: the evidence C0-32 will ask for |
+| `war_chest_kept` | W-05 ① | it is locked up whole, seal and all: **read by `c0_br_conspiracy`** as the evidence |
