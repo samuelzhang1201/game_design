@@ -431,11 +431,13 @@ func test_second_battle_does_not_replay_first() -> void:
 	assert_eq(SaveLoad.state_hash(state), SaveLoad.state_hash(loaded))
 
 
-func test_later_substep_reinforcement_joins_after_round_and_fights_next_day() -> void:
+func test_later_substep_reinforcement_joins_after_round_and_fights_once_in_line() -> void:
 	var repo := SuiteData.flat_ground(SuiteData.repo())
 	var state := BattleScenario.moving_contact(repo, 10)
 	_journal_geometry(repo)
-	repo.balance["battle_contact_km"] = 0.14
+	repo.balance["battle_contact_km"] = 5
+	for stance: Dictionary in repo.battle_stances.values():
+		stance["retreat_odds_permille"] = 0   # the outmatched foe stays for the second day
 	# This journal fixture needs an active melee attacker, independent of ranged geometry.
 	for code: String in state.foes:
 		var fit := ArmySystem.fit_count(repo, state, code)
@@ -449,17 +451,17 @@ func test_later_substep_reinforcement_joins_after_round_and_fights_next_day() ->
 	state.regiments[player]["order"] = ArmySystem.ORDER_GARRISON
 	state.regiments[player]["dest_x_m"] = contact.x
 	state.regiments[player]["dest_y_m"] = contact.y
-	state.foes[foe]["x_m"] = contact.x + 140
+	state.foes[foe]["x_m"] = contact.x + 3100
 	state.foes[foe]["y_m"] = contact.y
 	state.foes[foe]["order"] = ArmySystem.ORDER_GARRISON
-	state.foes[foe]["dest_x_m"] = contact.x + 140
+	state.foes[foe]["dest_x_m"] = contact.x + 3100
 	state.foes[foe]["dest_y_m"] = contact.y
 	var reinforcement := String(codes.filter(func(code: String) -> bool: return code != player)[0])
-	Play.place(repo, state, reinforcement, contact + Vector2i(200, 200), ArmySystem.ORDER_MARCH)
+	Play.place(repo, state, reinforcement, contact - Vector2i(5400, 0), ArmySystem.ORDER_MARCH)
 	state.regiments[reinforcement]["carry_days"] = 10
 	state.regiments[reinforcement]["supplies"] = ArmyStores.supply_use(repo,
 		Units.row(repo, reinforcement, state), state) * 6
-	ArmyRoute.set_march_m(repo, state, reinforcement, contact + Vector2i(40, 80))
+	ArmyRoute.set_march_m(repo, state, reinforcement, contact)
 	var engine := TickEngine.new(repo)
 	var blocked := engine.resolve_day(state)
 	assert_eq(blocked["status"], "blocked")
@@ -475,14 +477,16 @@ func test_later_substep_reinforcement_joins_after_round_and_fights_next_day() ->
 	assert_eq(rounds_day_one.size(), 1)
 	assert_eq(joins_day_one.size(), 1, "the reinforcement arrives after the battle already fought today")
 	assert_gt(int(joins_day_one[0]["substep_index"]), int(rounds_day_one[0]["substep_index"]))
-	var second_day := engine.resolve_day(state)
-	assert_eq(second_day["status"], "complete")
-	var rounds_day_two: Array = (second_day["journal"]["battles"] as Array).filter(
-		func(event: Dictionary) -> bool: return int(event.get("battle_id", -1)) == battle_id and String(event.get("kind", "")) == "round")
-	assert_eq(rounds_day_two.size(), 1)
-	assert_true(reinforcement in (rounds_day_two[0]["att"] as Array)
-		or reinforcement in (rounds_day_two[0]["def"] as Array),
-		"the joined regiment is present in the next day's combat participants")
+	# it walks to its cell battle_deploy_step_m a day, and fights on the day it stands in it
+	var fought := false
+	for day: int in 3:
+		var next := engine.resolve_day(state)
+		assert_eq(next["status"], "complete")
+		var rounds: Array = (next["journal"]["battles"] as Array).filter(
+			func(event: Dictionary) -> bool: return int(event.get("battle_id", -1)) == battle_id and String(event.get("kind", "")) == "round")
+		assert_eq(rounds.size(), 1)
+		fought = fought or rounds.any(func(event: Dictionary) -> bool: return reinforcement in event["att"] + event["def"])
+	assert_true(fought, "the joined regiment fights once it is in the line")
 
 
 func test_month_end_blocks_before_settlement() -> void:

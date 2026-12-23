@@ -8,11 +8,6 @@ var repo: DataRepository
 
 func before_each() -> void:
 	repo = SuiteData.no_clearance(SuiteData.open_country(SuiteData.repo()))
-	# Duration tiers assume fully engaged units; one synthetic 1 m front disc per unit.
-	repo.balance["battle_group_size"] = 10000
-	for row: Dictionary in repo.unit_footprints.values():
-		row.radius_m = 1
-		row.pitch_m = 4
 
 func _battle(attack := true) -> GameState:
 	var state := Scenario.contact(repo, 10)
@@ -34,7 +29,7 @@ func _battle(attack := true) -> GameState:
 	for entry: Dictionary in state.regiments.values() + state.foes.values():
 		entry["morale"] = 80
 		entry["supplies"] = 10000
-	assert_true(BattleGroups.refresh(repo, state, state.battles[0]))
+	BattleDeployment.lay_out(repo, state, state.battles[0])
 	BattleDeployment.deploy_day(repo, state, state.battles[0])
 	return state
 
@@ -161,11 +156,6 @@ func _force(state: GameState, code: String, heads: int, morale: int, token: Stri
 
 func _benchmark(label: String, size: int, morale: int, reinforce := false) -> Dictionary:
 	repo = SuiteData.no_clearance(SuiteData.flat_ground(SuiteData.repo()))
-	# Duration tiers assume fully engaged units; one synthetic 1 m front disc per unit.
-	repo.balance["battle_group_size"] = 10000
-	for row: Dictionary in repo.unit_footprints.values():
-		row.radius_m = 1
-		row.pitch_m = 4
 	var outcomes := repo.battle_outcomes.duplicate(true)
 	var state := _battle()
 	repo.battle_outcomes = outcomes
@@ -204,7 +194,7 @@ func _benchmark(label: String, size: int, morale: int, reinforce := false) -> Di
 		if day > 0:
 			ArmyMarch.march_day(repo, state)
 		if reinforce and day == 2:
-			# Fresh units on both sides preserve equal numbers; their actual morale extends resistance.
+			# Fresh units on both sides preserve equal numbers; their actual morale outlasts the first pair.
 			for side: String in ["att", "def"]:
 				var is_foe := side == "att"
 				var reserve := ""
@@ -250,7 +240,7 @@ func test_fixed_seed_duration_benchmarks_use_depletion_not_round_count() -> void
 	assert_between(int(equal["fought"]), 3, 5)
 	assert_between(int(larger["fought"]), 3, 5)
 	assert_gt(int(supplied["fought"]), 5)
-	assert_gt(int(reinforced["fought"]), 5)
+	assert_eq(int(reinforced["fought"]), int(equal["fought"]), "one of two broken is half: a single fresh unit does not save its side")
 	assert_lt(int(advantage["fought"]), int(equal["fought"]))
 
 func test_withdrawal_walks_real_route_through_camp_gate_before_leaving() -> void:
@@ -289,16 +279,18 @@ func test_context_losses_and_protected_withdrawal_hand_values() -> void:
 	for code: String in b["att"]:
 		if state.foes.has(code):
 			state.foes[code]["received_laws"] = {"battle_tactics": {"value": "unrestricted", "decree_id": 0}}
-	var context := BattleSystem.combat_context(repo, state, b, "def")
+	var pursuit := BattleEngagement.pairs(repo, state, b)
+	assert_eq(pursuit.map(func(pair: Dictionary) -> String: return pair["kind"]), ["pursuit"])
+	var context := BattleEngagement.context(repo, state, b, pursuit[0], b["def"][0])
 	assert_eq(context["kind"], "pursuit")
 	assert_eq(context["loss_permille"], 1500)
 	# 150 *1500/1000 =225; 333 *225/1000 =74; 74 *600/1000 =44 wounded,30 dead.
 	assert_eq(BattleRounds.split_losses(333, 225, 600), {"lost": 74, "wounded": 44, "dead": 30})
 	b["parley"]["agreed"]["safe_withdrawal"] = {"policy": "protect", "until_day": 0}
-	assert_eq(BattleSystem.combat_context(repo, state, b, "def")["loss_permille"], 0)
+	assert_eq(BattleEngagement.pairs(repo, state, b), [] as Array[Dictionary], "a protected withdrawal is not struck")
 	b["parley"]["agreed"].erase("safe_withdrawal")
 	b["actions"]["att"] = {"kind": "hold"}
-	assert_eq(BattleSystem.combat_context(repo, state, b, "def")["loss_permille"], 600)
+	assert_eq(BattleEngagement.pairs(repo, state, b), [] as Array[Dictionary], "nobody who holds gives chase")
 
 func test_rout_keeps_same_battle_until_actual_separation() -> void:
 	var state := _battle()
@@ -324,15 +316,17 @@ func test_zero_morale_holding_side_collapses_without_a_combat_round() -> void:
 	assert_eq(int(b["rounds"]), 0)
 	assert_eq(state.rng.to_dict(), rng)
 
-func test_empty_attack_stores_fall_back_without_free_bonus_or_draw() -> void:
+func test_empty_attack_stores_hold_without_free_bonus_or_draw() -> void:
 	var state := _battle()
 	var b: Dictionary = state.battles[0]
 	for code: String in b["att"]:
 		Units.record(state, code)["supplies"] = 0
 	var before := state.rng.to_dict()
 	BattleSystem.settle_day(repo, state)
-	assert_eq(BattleOrders.kind(b, "att"), "hold")
-	assert_string_contains(Words.text(repo, state, b["actions"]["att"]["reason"]), "insufficient")
+	for code: String in b["att"]:
+		var action := BattleRounds.unit_action(repo, state, b, code)
+		assert_eq(action["kind"], "hold")
+		assert_eq(action["reason"], Msg.make("battle.reason.task_holds"))
 	assert_eq(int(b["rounds"]), 0)
 	assert_eq(state.rng.to_dict(), before)
 

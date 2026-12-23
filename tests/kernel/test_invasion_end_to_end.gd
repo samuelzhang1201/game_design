@@ -448,7 +448,10 @@ func _stormed(units: int, walls: bool) -> Dictionary:
 	Play.park_army(repo, s, Play.town_m(repo, town))
 	var seen := _run(engine, s, DAYS, garrison)
 	assert_eq(String(seen["town"]), town, "the main host's town")
-	assert_eq((seen["assaults"] as Array).size(), 1, "one storm")
+	var began: Array = (seen["assaults"] as Array).map(func(a: Dictionary) -> int: return a["on"])
+	assert_gt(began.size(), 0, "stormed")
+	for on: int in began:
+		assert_eq(began.count(on), 1, "one storm a day at most: day %d" % on)
 	assert_gt((seen["storm_rounds"] as Array).size(), 0, "fought")
 	for key: String in ["garrison_dead", "garrison_wounded", "host_dead", "host_wounded"]:
 		seen[key] = 0
@@ -476,7 +479,7 @@ func _stormed(units: int, walls: bool) -> Dictionary:
 
 
 func test_a_storm_held_costs_both_sides_men() -> void:
-	var seen := _stormed(8, true)
+	var seen := _stormed(10, true)
 	assert_eq(int(seen["fell"]), -1, "the walls hold")
 	assert_gt(int(seen["lifted"]), 0, "the siege is lifted")
 

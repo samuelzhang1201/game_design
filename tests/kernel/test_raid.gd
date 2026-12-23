@@ -324,9 +324,9 @@ func test_spoils_into_strategic_with_reason() -> void:
 		"no spoils to a winner that is not the crown")
 
 
-## A field battle by hand: the raider host's columns stand on the player's first
-## regiment, the outcome table forced to the attacker's rout (the foes attack:
-## neither side marched). Returns the day's battle events.
+## A field battle by hand: one column of the raider host stands on the player's first
+## regiment, the others far off, the outcome table forced to the attacker's rout (the foe
+## attacks: neither side marched). Returns the day's battle events.
 func _rout_the_raiders(s: GameState, h: String) -> Array:
 	var keep: Dictionary = {}
 	for r: Dictionary in repo.battle_outcomes:
@@ -336,24 +336,22 @@ func _rout_the_raiders(s: GameState, h: String) -> Array:
 	keep["eff_max"] = 1000
 	repo.battle_outcomes.clear()
 	repo.battle_outcomes.append(keep)
-	# Battle rows need legal ground, and the rout leaves through its saved rows.
+	# The two sides draw up on open ground.
 	repo = SuiteData.open_country(repo)
 	var mine := String(Play.land_regiments(repo, 400)[0])
 	var at := Vector2i(int(s.regiments[mine]["x_m"]), int(s.regiments[mine]["y_m"]))
 	# the rest of the army out of the way: a camp round the spot would join
 	Play.park_army(repo, s, at)
 	Play.place(repo, s, mine, at, ArmySystem.ORDER_STANDBY)
-	for c: String in EnemyAi.regiments_of(s, h):
-		_place(s, c, at + Vector2i(500, 0), ArmySystem.ORDER_GARRISON)
+	var host := EnemyAi.regiments_of(s, h)
+	for c: String in host:
+		_place(s, c, at + Vector2i(500 if c == host[0] else 100000, 0), ArmySystem.ORDER_GARRISON)
 	s.ai_hosts[h]["mode"] = "RAID"
 	for c: String in EnemyAi.regiments_of(s, h):
 		s.foes[c]["battle_plan"] = "attack"
 	var events := BattleSystem.settle_day(repo, s)
 	# Spoils pass only after this routed host physically yields the field.
 	for c: String in EnemyAi.regiments_of(s, h):
-		var battle := BattleSystem.battle_of(s, c)
-		if not battle.is_empty():
-			assert_true(BattleGroups.translate(repo, s, battle, c, at + Vector2i(100000, 0) - Vector2i(int(s.foes[c]["x_m"]), int(s.foes[c]["y_m"]))))
 		_place(s, c, at + Vector2i(100000, 0), ArmySystem.ORDER_STANDBY)
 	s.day += 1
 	events.append_array(BattleSystem.settle_day(repo, s))
@@ -507,6 +505,7 @@ func test_raiding_keeps_a_host_in_the_field_but_not_for_ever() -> void:
 	var home_by := -1
 	var begun := -1
 	var storm := -1
+	var broken := -1
 	var fell := -1
 	var town := ""
 	var days_played := 0
@@ -524,6 +523,8 @@ func test_raiding_keeps_a_host_in_the_field_but_not_for_ever() -> void:
 			if String(e.get("kind", "")) == "siege_fallen" and String(e.get("town", "")) == town and fell < 0:
 				fell = today
 		for e: Dictionary in engine.day_battles:
+			if String(e.get("kind", "")) == "end" and String(e.get("town", "")) == town and town != "" and broken < 0:
+				broken = today
 			if String(e.get("kind", "")) == "start" and storm < 0 and (e["def"] as Array).any(
 					func(c: String) -> bool: return c.begins_with("militia:")):
 				storm = today
@@ -544,7 +545,8 @@ func test_raiding_keeps_a_host_in_the_field_but_not_for_ever() -> void:
 	# raised; siege_assault_days paces its fall
 	assert_gt(begun, 0, "the main host sits down before a town")
 	assert_eq(storm, begun + int(repo.bal("siege_assault_days")), "its militia meet the first storm siege_assault_days in")
-	assert_eq(fell, storm, "the town falls the day its militia break")
+	assert_between(broken, storm, storm + 2, "a militia does not stand long")
+	assert_eq(fell, broken, "the town falls the day its militia break")
 	assert_eq(String(s.ai_hosts[main]["mode"]), EnemyAi.MODE_HOLD, "and the main host holds it")
 	assert_ne(raided, "", "a host raids a plain manor and takes from it")
 	assert_true(home_by > 0 and home_by <= 120, "and every host has turned for home or holds what it took by day 120 (%d)" % home_by)

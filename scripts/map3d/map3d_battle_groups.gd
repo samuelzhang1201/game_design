@@ -1,64 +1,50 @@
 class_name Map3DBattleGroups
 extends RefCounted
-## Read-only physical groups, admitted through the ordinary player-map sight.
+## A battle's units as the map draws them: each a block of figures round the point the kernel holds
+## for it, one for every `battle_group_size` fit men, admitted through the ordinary player-map sight.
 
-static func _result(mode: String, rows: Array = [], facing := 0, error := "") -> Dictionary:
-	return {"mode": mode, "rows": rows, "facing_deg": facing,
-		"key": [mode, rows.duplicate(true), facing, error], "error": error}
-
-static func _integer(value: Variant) -> bool:
-	return (value is int or value is float) and is_finite(float(value)) and float(value) == float(int(value))
-
+## How a unit's figures stand today: `{mode, rows, facing_deg, key}`. `mode` is "groups" for a
+## unit in a battle, "fallback" for any other; a row is one figure, `{slot, count, role, x_m, y_m}`.
 static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dictionary:
-	if game.state() == null or code.begins_with(Sighting.GHOST_CODE):
+	var state := game.state()
+	if state == null or code.begins_with(Sighting.GHOST_CODE):
 		return _result("fallback")
-	var battle := BattleSystem.battle_of(game.state(), code)
-	if battle.is_empty() or not battle.has("groups") or not game.regiments().any(
+	var battle := BattleSystem.battle_of(state, code)
+	if battle.is_empty() or not game.regiments().any(
 			func(reg: Dictionary) -> bool: return String(reg["regiment_code"]) == code):
 		return _result("fallback")
-	if not battle["groups"] is Dictionary:
-		return _result("invalid", [], 0, "groups must be a dictionary")
-	if not battle["groups"].has(code):
-		return _result("fallback")
-	var raw: Variant = battle["groups"][code]
-	var facings: Variant = battle.get("group_facing", {})
-	if not raw is Array or not facings is Dictionary or not _integer(facings.get(code)):
-		return _result("invalid", [], 0, "missing rows or whole-degree facing")
-	var facing := int(facings[code])
-	if facing < 0 or facing >= 360:
-		return _result("invalid", [], 0, "facing outside 0..359")
+	var facing := BattleDeployment.facing(ctx.repo, state, battle, code)
+	return _result("groups", _block(ctx.repo, state, battle, code, facing), facing)
+
+
+static func _result(mode: String, rows: Array = [], facing := 0) -> Dictionary:
+	return {"mode": mode, "rows": rows, "facing_deg": facing, "key": [mode, rows.duplicate(true), facing]}
+
+
+## The figures of `code`, two ranks deep round its point, its footprint's pitch apart. The files
+## are those it entered the battle with, so a figure lost moves no other.
+static func _block(repo: DataRepository, state: GameState, battle: Dictionary, code: String, facing: int) -> Array:
+	var size := int(repo.bal("battle_group_size"))
+	var counts := Map3DFormation.counts(ArmySystem.fit_count(repo, state, code), size)
+	var entered := 0
+	for entry: Dictionary in battle.get("personnel_entries", {}).values():
+		if entry["unit_code"] == code:
+			entered += int(entry["counts"]["fit"])
+	var files := ceili(maxi(counts.size(), Map3DFormation.counts(entered, size).size()) / 2.0)
+	var pitch := float(repo.unit_footprints[MapRegiments.army_piece(repo, Units.row(repo, code, state))]["pitch_m"])
+	var face := WarFront.facing_vector(facing)
+	var across := Vector2(-face.y, face.x) * pitch
+	var at := Units.at_m(repo, state, code)
 	var rows: Array = []
-	var slots: Dictionary = {}
-	var total := 0
-	var size := BattleGroups.saved_size(ctx.repo, battle)
-	if size <= 0:
-		return _result("invalid", [], 0, "invalid group size/version")
-	var version := int(battle.get("group_size_version", 1))
-	for i in raw.size():
-		var row: Variant = raw[i]
-		if not row is Dictionary:
-			return _result("invalid", [], 0, "group must be a dictionary")
-		for field: String in ["count", "x_m", "y_m"]:
-			if not _integer(row.get(field)):
-				return _result("invalid", [], 0, "missing/nonintegral " + field)
-		if not row.get("role") is String or row["role"] not in ["front", "reserve"] \
-				or int(row["count"]) <= 0 or int(row["count"]) > size:
-			return _result("invalid", [], 0, "invalid group count/role")
-		if row.has("slot") and (not _integer(row["slot"]) or int(row["slot"]) < 0):
-			return _result("invalid", [], 0, "invalid slot")
-		var slot := int(row.get("slot", i))
-		if slots.has(slot):
-			return _result("invalid", [], 0, "duplicate slot")
-		slots[slot] = true
-		total += int(row["count"])
-		rows.append({"slot": slot, "count": int(row["count"]), "role": String(row["role"]),
-			"x_m": int(row["x_m"]), "y_m": int(row["y_m"])})
-	var fit := ArmySystem.fit_count(ctx.repo, game.state(), code)
-	if total != fit or (version >= 2 and rows.size() != ceili(float(fit) / size)):
-		return _result("invalid", [], 0, "groups do not match fit personnel")
-	var result := _result("groups", rows, facing)
-	result["key"].append_array([version, size])
-	return result
+	for slot: int in counts.size():
+		var rank := slot % 2
+		@warning_ignore("integer_division")
+		var file := float(slot / 2) - float(files - 1) / 2.0
+		var point := at + Vector2i((across * file - face * pitch * rank).round())
+		rows.append({"slot": slot, "count": counts[slot], "role": "front" if rank == 0 else "reserve",
+			"x_m": point.x, "y_m": point.y})
+	return rows
+
 
 ## `starts` (starts_of the piece it replaces): where each group's figure walks in from.
 static func build(repo: DataRepository, reg: Dictionary, sampled: Dictionary,
@@ -126,11 +112,11 @@ static func tick(piece: Map3DPiece, delta: float) -> bool:
 	return true
 
 
-## Where a group's figure is DRAWN now: on its saved point, or walking to it over
+## Where a group's figure is DRAWN now: on its row's point, or walking to it over
 ## `map3d_battle_walk_s` from where it last stood; a duel's step from where it stands
 ## (in, to a blow's reach, out or up: `step_facing` / `step_up`) over `paced_s`
 ## instead, so its MARCH plays at its own cadence (Map3DDuelPace.step_rate).
-## View-only; the saved point is never moved.
+## View-only; the kernel's point is never moved.
 static func walk_figure(repo: DataRepository, piece: Map3DPiece, child: Map3DPiece, xz: Vector2, yaw: float,
 		k := 0.0) -> Map3DPiece.Stand:
 	var fig := child.figure
@@ -160,7 +146,7 @@ static func walk_figure(repo: DataRepository, piece: Map3DPiece, child: Map3DPie
 		Map3DDuelPace.arrived(steps)
 	return fig.at
 
-## Optional saved slots retain their model and animation player across removal/refresh.
+## Slots retain their model and animation player across removal/refresh.
 ## With `duels` (Map3DDuelDriver; none after a state swap) a LOSS shows each removed
 ## group as a duellist falling and the removed figure walking up into its row.
 static func sync(repo: DataRepository, reg: Dictionary, piece: Map3DPiece, sampled: Dictionary, duels: Map3DDuelDriver = null) -> void:
@@ -384,23 +370,23 @@ static func _target_xz(ctx: Map3DContext, piece: Map3DPiece, group: Map3DPiece.G
 	return stand_xz(ctx, piece, group) + steps.offset + steps.reach_offset
 
 
-## The yaw a group's figure turns to: its saved facing, or a duelling one's toward its opponent.
+## The yaw a group's figure turns to: its block's facing, or a duelling one's toward its opponent.
 static func _target_yaw(piece: Map3DPiece, child: Map3DPiece) -> float:
 	var steps := child.figure.steps
 	return steps.yaw if not is_nan(steps.yaw) \
 		else Map3DUnits.facing_yaw(WarFront.facing_vector(piece.battle.facing_deg), child.build.stand_deg)
 
 
-## A group's saved point in world XZ.
+## A group's point in world XZ.
 static func saved_xz(ctx: Map3DContext, group: Map3DPiece.Group) -> Vector2:
 	var pack_px := ArmyRoute.metres_to_pack(ctx.repo, Vector2i(group.x_m, group.y_m))
 	return ctx.to_world(pack_px)
 
 
-## Where a group's figure STANDS, world XZ: its saved point drawn in toward
-## the unit's place (`centre`, the layer's) across and along the saved facing
+## Where a group's figure STANDS, world XZ: its row's point drawn in toward
+## the unit's place (`centre`, the layer's) across and along the facing
 ## by `close`, so neighbours stand the ordinary piece's pitch apart.
-## View-only; a piece given neither stands on its saved points.
+## View-only; a piece given neither stands on its rows' points.
 static func stand_xz(ctx: Map3DContext, piece: Map3DPiece, group: Map3DPiece.Group) -> Vector2:
 	var saved := saved_xz(ctx, group)
 	var battle := piece.battle
@@ -412,7 +398,7 @@ static func stand_xz(ctx: Map3DContext, piece: Map3DPiece, group: Map3DPiece.Gro
 	return battle.centre + across * from.dot(across) * battle.close.x + face * from.dot(face) * battle.close.y
 
 
-## The share of the kernel's body pitch at which `piece`'s figures stand, across
+## The share of the footprint's pitch at which `piece`'s figures stand, across
 ## and back: the ordinary piece's pitch (Map3DFormation.piece `pitch` x `gap`,
 ## the layer's formation_gap, at the piece's scale) over the arm's
 ## unit_footprints.csv pitch_m in world metres; ONE for an arm with no footprint.

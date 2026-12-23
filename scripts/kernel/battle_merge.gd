@@ -1,7 +1,7 @@
 class_name BattleMerge
 extends RefCounted
-## Compatible live battles join on actual close group contact or lawful ranged
-## fire across their fronts. The lower id survives (the other stays an alias
+## Compatible live battles join when blocks of two foes touch across them, or
+## one shoots at the other. The lower id survives (the other stays an alias
 ## in `GameState.battle_aliases`), unless only the other holds a town: an
 ## assault stays linked to its town. Units are unioned by allegiance; every
 ## per-unit and accumulated record is carried over without re-running
@@ -21,14 +21,13 @@ static func day(repo: DataRepository, state: GameState) -> Array:
 	var again := true
 	while again:
 		again = false
-		var seen := {}   # this pass's reads (`mergeable`); a merge starts another pass
 		var ids: Array = state.battles.map(func(b: Dictionary) -> int: return int(b["id"]))
 		ids.sort()
 		for i: int in ids.size():
 			for j: int in range(i + 1, ids.size()):
 				var a := BattleSystem.battle_by_id(state, int(ids[i]))
 				var b := BattleSystem.battle_by_id(state, int(ids[j]))
-				if mergeable(repo, state, a, b, seen):
+				if mergeable(repo, state, a, b):
 					events.append(fold_battles(repo, state, a, b))
 					again = true
 					break
@@ -37,58 +36,51 @@ static func day(repo: DataRepository, state: GameState) -> Array:
 	return events
 
 
-## True when `a` and `b` (a.id < b.id) may merge: neither mid-round, not two
-## towns, every side occupied, and an actual contact between compatible allegiances.
-## `seen` keeps what a pass over many pairs reads of one battle (while no state changes):
-## whether its rows stand (battle id) and each unit's rows' bounds ("id:unit").
-static func mergeable(repo: DataRepository, state: GameState, a: Dictionary, b: Dictionary, seen: Dictionary = {}) -> bool:
+## True when `a` and `b` (a.id < b.id) may merge: neither mid-round nor already decided (a side of
+## it beaten), not two towns, every side occupied, compatible allegiances, and two foes across them
+## whose blocks touch or one of whom shoots at the other.
+static func mergeable(repo: DataRepository, state: GameState, a: Dictionary, b: Dictionary) -> bool:
 	if a.is_empty() or b.is_empty() or int(a["id"]) == int(b["id"]):
 		return false
 	if String(a.get("town", "")) != "" and String(b.get("town", "")) != "":
 		return false
 	for battle: Dictionary in [a, b]:
-		if not (battle.get("pending_round", {}) as Dictionary).is_empty():
+		if not (battle.get("pending_round", {}) as Dictionary).is_empty() or battle.has("routed_side") \
+				or (battle["att"] as Array).is_empty() or (battle["def"] as Array).is_empty():
 			return false
-		var id := int(battle["id"])
-		if not seen.has(id):
-			seen[id] = BattleGroups.placement(repo, state, battle).ok
-		if not seen[id]:
-			return false
-		for side: String in BattleSystem.SIDES:
-			if (battle[side] as Array).is_empty():
-				return false
-	if not _compatible(repo, state, a, b):
-		return false
-	var reach := int(repo.bal("battle_group_contact_m"))
+	return __in_contact(repo, state, a, b) and _compatible(repo, state, a, b)
+
+
+static func __in_contact(repo: DataRepository, state: GameState, a: Dictionary, b: Dictionary) -> bool:
 	for ua: String in _units(a):
 		for ub: String in _units(b):
-			if ArmySystem.is_foe(state, ua) == ArmySystem.is_foe(state, ub):
-				continue
-			if _apart(_bounds(repo, state, a, ua, seen), _bounds(repo, state, b, ub, seen), reach):
-				continue    # no group of one within reach of any of the other
-			for ga: Dictionary in a.get("groups", {}).get(ua, []):
-				for gb: Dictionary in b.get("groups", {}).get(ub, []):
-					if BattleGroups.in_reach(repo, state, ua, ga, ub, gb, reach):
-						return true
-	return _ranged_contact(repo, state, a, b) or _ranged_contact(repo, state, b, a)
+			if ArmySystem.is_foe(state, ua) != ArmySystem.is_foe(state, ub) \
+					and (BattleCells.touch(repo, Units.at_m(repo, state, ua), Units.at_m(repo, state, ub))
+						or __shoots_at(repo, state, a, ua, b, ub) or __shoots_at(repo, state, b, ub, a, ua)):
+				return true
+	return false
 
 
-## `code`'s rows in `battle`, as BattleGroupGeometry.envelope: their centres' world-axis
-## bounds grown by its piece radius; not ok for a bad piece or row (never told apart then).
-static func _bounds(repo: DataRepository, state: GameState, battle: Dictionary, code: String, seen: Dictionary) -> Dictionary:
-	var key := "%d:%s" % [int(battle["id"]), code]
-	if not seen.has(key):
-		var piece := BattleGroups.piece(repo, state, code)
-		seen[key] = BattleGroupGeometry.envelope(battle.get("groups", {}).get(code, []), int(piece.radius_m)) if piece.ok \
-			else {"ok": false}
-	return seen[key]
+## Whether `code`, a shooter on the attack in `battle` and not held in reserve, has `foe` of the
+## battle `other` within its bows' range, free to be struck by the terms of both and by its own
+## orders, which may name another foe.
+static func __shoots_at(repo: DataRepository, state: GameState, battle: Dictionary, code: String, other: Dictionary, foe: String) -> bool:
+	return BattleLines.is_shooter(repo, state, code) and BattleEngagement.reaches(repo, state, code, foe) \
+		and BattleEngagement.stands(repo, state, battle, code) and Units.can_fight(repo, state, foe) \
+		and not battle.get("reserves", {}).has(code) and not bool(Units.record(state, foe).get("captured", false)) \
+		and BattleRounds.unit_action(repo, state, battle, code)["kind"] == "attack" \
+		and String(BattleTaskSystem.current(state, code).get("request", {}).get("target_unit", "")) in ["", foe] \
+		and BattleEngagement.lawful(repo, state, battle, code, foe) \
+		and not __spared(state, other, code, foe)
 
 
-## True when two units' bounds stand more than `reach` apart on an axis: every pair of their
-## groups is then farther than both radii and the reach (BattleGroups.in_reach refuses each).
-static func _apart(p: Dictionary, q: Dictionary, reach: int) -> bool:
-	return p.ok and q.ok and (int(p.min_x_m) - int(q.max_x_m) > reach or int(q.min_x_m) - int(p.max_x_m) > reach
-		or int(p.min_y_m) - int(q.max_y_m) > reach or int(q.min_y_m) - int(p.max_y_m) > reach)
+## Whether the terms agreed in `battle`, where `foe` is, keep `code` of another field from striking him.
+static func __spared(state: GameState, battle: Dictionary, code: String, foe: String) -> bool:
+	var clauses := {"ceasefire": "protect"}
+	if BattleEngagement.leaving(state, battle, foe):
+		clauses.merge({"safe_withdrawal": "protect", "tactics": "restrained"})
+	return clauses.keys().any(func(clause: String) -> bool:
+		return BattleRules.binds(battle, clause, clauses[clause], state.absolute_day(), [code], foe))
 
 
 ## The allegiance union must preserve every pair's existing realm hostility.
@@ -102,14 +94,6 @@ static func _compatible(repo: DataRepository, state: GameState, a: Dictionary, b
 			if ra == "" or rb == "" or MarchClearance.hostile(relations, ra, rb) != (ArmySystem.is_foe(state, ua) != ArmySystem.is_foe(state, ub)):
 				return false
 	return true
-
-
-static func _ranged_contact(repo: DataRepository, state: GameState, source: Dictionary, other: Dictionary) -> bool:
-	for code: String in _units(source):
-		if BattleRanged.share(repo, state, code) > 0 and BattleRounds.unit_action(repo, state, source, code)["kind"] == "attack" \
-				and int(BattleRanged.counts(repo, state, source, code, "", other)["firing"]) > 0:
-			return true
-	return false
 
 
 static func _units(battle: Dictionary) -> Array:
@@ -136,9 +120,7 @@ static func fold_battles(repo: DataRepository, state: GameState, a: Dictionary, 
 				survivor[into].append(code)
 				moved[code] = side
 	var event := absorb(repo, state, survivor, gone, side_map, moved)
-	var facings: Dictionary = survivor.get("group_facing", {}).duplicate()
-	BattleGroups.refresh(repo, state, survivor)
-	survivor["group_facing"].merge(facings, true)
+	BattleDeployment.lay_out(repo, state, survivor)
 	BattleReport.note(survivor, [event])
 	return event
 
@@ -186,8 +168,13 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Dictionary,
 			survivor.unit_formations[code] = _copy(gone.formations[side_old])
 	for side: String in BattleSystem.SIDES:
 		survivor[side] = _dedupe(survivor[side])
+	# a unit that broke in one of the two and has since come to stand in the other fights on
+	var stood: Array = (survivor["att"] + survivor["def"]).filter(func(code: String) -> bool:
+		return not (gone if moved.has(code) else survivor).get("broken", {}).has(code))
 	_fold_dicts(survivor, gone, ["personnel_entries", "unit_entries", "unit_formations", "reserves",
-		"abandoned_supplies", "event_checks", "groups", "group_facing", "group_anchor_m"])
+		"abandoned_supplies", "event_checks", "broken"])
+	for code: String in stood:
+		survivor.get("broken", {}).erase(code)
 	_fold_lists(survivor, gone, ["reinforcement_evidence", "withdrawal_costs", "event_modifiers", "event_reinforcements",
 		"event_reinforcements_consumed", "report_events", "family_changes"])
 	for key: String in ["personnel_entries", "unit_entries"]:   # the side an entry names is the merged battle's
@@ -206,7 +193,12 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Dictionary,
 		var side := BattleRules.side_of(survivor, String(cache.get("unit", "")))
 		if side != "":
 			cache["side"] = side
+	for side: String in side_map:
+		for code: String in gone.get("brought", {}).get(side, gone[side]):
+			BattleBreak.bring(survivor, side_map[side], code)
 	fold_standoff(survivor, gone, moved)
+	if gone.has("joined_day") and not survivor.has("joined_day"):   # one line already fights: both do
+		survivor["joined_day"] = int(gone["joined_day"])
 	if not survivor.has("rites") and gone.has("rites"):   # one parley a battle: a survivor without one takes the absorbed's
 		survivor["rites"] = _copy(gone["rites"])
 	survivor["start_day"] = mini(int(survivor.get("start_day", 0)), int(gone.get("start_day", 0)))

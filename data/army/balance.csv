@@ -129,7 +129,7 @@ recruitment_port_reach_m,4400,"Fleet crew reinforcements require a stationary re
 army_noble_start_permille,50,"Opening noble personnel share including each named commander; initial calibration for the military ledger"
 army_noble_cap_permille,100,"Maximum noble share of a recruited ordinary unit including its commander; casualty survivors are not deleted to enforce this cap"
 king_travel_km_per_day,30,physical royal travel pace in clear metres per day
-king_command_radius_m,1000,the king is present at a battle within this actual distance; never based on the open screen
+king_command_radius_m,1000,"whole metres from the battle's place or from a crown unit in it within which the king is present at it (KingSystem.attends); never based on the open screen"
 king_battle_morale_support,5,derived morale support for a friendly regiment in a battle while the king is physically present
 army_initial_noble_permille,0,Initial units have a commander and no additional noble backbone
 army_run_speed_permille,1200,"a running substep's ground speed over the walk of the same substep, after every walk modifier (UnitGait.run_step_m)"

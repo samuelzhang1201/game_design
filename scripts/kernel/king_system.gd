@@ -157,17 +157,19 @@ static func _advance(repo: DataRepository, state: GameState, step: int) -> void:
 	king["travel_state"] = "rendezvous" if follow_code != "" else "travelling"
 
 
+## Whether the king is at the battle `battle_id`; false for one that is over.
 static func present(repo: DataRepository, state: GameState, battle_id: int) -> bool:
-	var battle: Dictionary = {}
-	for candidate: Dictionary in state.battles:
-		if int(candidate.get("id", -1)) == battle_id:
-			battle = candidate
-			break
-	if battle.is_empty():
-		return false
+	var battle := BattleSystem.battle_by_id(state, battle_id)
+	return not battle.is_empty() and attends(repo, state, battle)
+
+
+## Whether the king is at `battle`, a battle or an event of one: within `king_command_radius_m` of
+## its place or of a unit of the crown's in it, as the lines stand well off the place between them.
+static func attends(repo: DataRepository, state: GameState, battle: Dictionary) -> bool:
 	var radius := int(repo.bal("king_command_radius_m"))
-	return Vector2(position(state)).distance_to(Vector2i(int(battle.get("place_x_m", 0)),
-		int(battle.get("place_y_m", 0)))) <= radius
+	return Units.within(position(state), Vector2i(int(battle.get("place_x_m", 0)), int(battle.get("place_y_m", 0))), radius) \
+		or (battle.get("att", []) + battle.get("def", [])).any(func(code: String) -> bool:
+			return state.regiments.has(code) and Units.within(position(state), Units.at_m(repo, state, code), radius))
 
 
 ## A battle's passive royal morale support; derived on read, never stored.

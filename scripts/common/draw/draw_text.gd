@@ -16,12 +16,20 @@ extends RefCounted
 static var listening := false
 ## The strings drawn while `listening`, as keys.
 static var heard: Dictionary = {}
+## Where on its canvas item each of them was last drawn: text -> [the item, its Rect2]
+## (`line` only; tools/screen_measure.gd reads it).
+static var places: Dictionary = {}
 
 
 static func line(ci: CanvasItem, font: Font, pos: Vector2, text: String,
 		align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0, size: int = 16,
 		color: Color = Color.WHITE, justification: int = 3) -> void:
 	note(text)
+	if listening:
+		var of := font.get_string_size(text, align, width, size)
+		var left := pos.x if width < 0.0 or align == HORIZONTAL_ALIGNMENT_LEFT or align == HORIZONTAL_ALIGNMENT_FILL \
+			else pos.x + (width - of.x) * (0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else 1.0)
+		places[text] = [ci, Rect2(left, pos.y - font.get_ascent(size), of.x, of.y)]
 	ci.draw_string(font, pos, text, align, width, size, color, justification)
 
 
