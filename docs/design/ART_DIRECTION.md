@@ -174,6 +174,7 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **An army is seen by its own fires.** On a night march some of its men and its
   commander carry torches, so a column is a string of moving lights; where it stands, a
   campfire of the land's own scale burns by its men. In a battle only the reserves hold torches.
+  A torch is held in the fist; a gun crew, with both hands on the gun, leaves it to the commander.
   One warm pool a unit, and never a fire for a foe the crown does not see.
 - **Time of day is a light, never a filter.** The hour changes the lamp and the
   sky that fills the shadows, not the painted colours of the land.
