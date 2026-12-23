@@ -162,6 +162,7 @@ func open() -> void:
 		_view.refresh()
 		_fill_margin()   # the regiments moved while the room was shut
 	(%Deploy as WarDeployScroll).refresh()   # kept drafts light it at once
+	refresh_board()   # the letters that came while the room was shut
 
 
 ## Facing the easel, the margin's slips would lie over the board: they make
