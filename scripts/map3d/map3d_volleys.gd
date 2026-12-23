@@ -41,7 +41,7 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 
 ## This frame's archer figures: [{key, share, release, from, h, targets}];
 ## `share` -1 when the figure looses nothing now. A unit fires when the KERNEL
-## says it does (`BattleRanged.counts` `firing` > 0, worked out once a day): its
+## says it does (`BattleRanged.fires`, asked once a day): its
 ## standing figures are claimed (the `duel` meta, so the piece's action leaves
 ## them be) and loop their ATTACK, each from its hashed phase. A unit whose piece
 ## is told to fight (ATTACK) while the kernel has it not firing holds its aim
@@ -114,13 +114,13 @@ func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, piec
 	return out
 
 
-## Whether `code` fires today, by the kernel's own count (cached for the day).
+## Whether `code` fires today, by the kernel's own word (cached for the day).
 func _fires(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary, code: String, day: int) -> bool:
 	var k := "%s|%d" % [code, day]
 	if not _firing.has(k):
 		if _firing.size() > 256:
 			_firing.clear()
-		_firing[k] = int(BattleRanged.counts(ctx.repo, game.state(), battle, code).get("firing", 0)) > 0
+		_firing[k] = BattleRanged.fires(ctx.repo, game.state(), battle, code)
 	return _firing[k]
 
 

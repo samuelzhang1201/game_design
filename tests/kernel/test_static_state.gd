@@ -45,7 +45,7 @@ const DATA := [
 	"map3d/map3d_world_loader.gd:_packed",
 	"common/theme/ui_palette.gd:__look",
 	"war_room/war_bake.gd:_opened",
-	"war_room/war_room_wall.gd:_pictures", "war_room/war_room_wall.gd:__generation",
+	"war_room/war_pictures.gd:_pictures", "war_room/war_pictures.gd:__generation",
 ]
 
 ## Loaded resources and memos of pure functions of constants: scenes, materials,
@@ -90,7 +90,7 @@ const SWITCHES := [
 ## Counters and warn-once flags: read by tests, benches and the log, never by
 ## the simulation.
 const INSTRUMENTS := [
-	"common/draw/draw_text.gd:heard", "common/draw/draw_text.gd:listening",
+	"common/draw/draw_text.gd:heard", "common/draw/draw_text.gd:listening", "common/draw/draw_text.gd:places",
 	"kernel/map_coords.gd:_warned",
 	"kernel/realm_economy.gd:compute_count",
 	"map3d/map3d_unit_turn.gd:spent",

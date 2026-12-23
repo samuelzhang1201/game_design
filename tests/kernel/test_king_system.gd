@@ -373,3 +373,20 @@ func test_order_courier_starts_at_the_saved_king_position() -> void:
 		{"action_code": "ARMY_GARRISON"})
 	assert_eq(Vector2i(int(courier["x_m"]), int(courier["y_m"])), current,
 		"the dispatch snapshots the king's actual position")
+
+
+func test_the_king_is_at_the_battle_his_army_fights_however_far_its_line_stands_from_the_place() -> void:
+	var repo := SuiteData.repo()
+	var state := SuiteData.campaign(repo, 42)
+	var ours: String = state.regiments.keys()[0]
+	var theirs: String = state.foes.keys()[0]
+	var entry: Dictionary = state.regiments[ours]
+	state.battles = [{"id": 73, "att": [theirs], "def": [ours], "place_x_m": int(entry["x_m"]) + 3000, "place_y_m": int(entry["y_m"])}]
+	state.king_state["x_m"] = int(entry["x_m"])
+	state.king_state["y_m"] = int(entry["y_m"])
+	assert_true(KingSystem.present(repo, state, 73))
+	state.king_state["x_m"] = int(entry["x_m"]) - 1001
+	assert_false(KingSystem.present(repo, state, 73))
+	state.foes[theirs]["x_m"] = int(entry["x_m"]) - 1001
+	state.foes[theirs]["y_m"] = int(entry["y_m"])
+	assert_false(KingSystem.present(repo, state, 73), "beside the enemy's men he is not with his own")

@@ -5,14 +5,11 @@ const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 
 ## Battle 1: crown p1 (att) vs foe f1 (def). Battle 2: foe f2 attacks crown p2 when
-## `flip`, else crown p2 attacks f2. f2 stands 80 m from p1 (contact 100 m).
+## `flip`, else crown p2 attacks f2. f2 stands 3000 m from p1: their blocks touch (3100 m).
 func _fixture(flip: bool) -> Dictionary:
 	var repo := SuiteData.open_country(SuiteData.repo())
-	for row: Dictionary in repo.unit_footprints.values():
-		row.radius_m = 20
-		row.pitch_m = 80
 	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 9448))
-	state.town_seat.clear() # The four 40-person mobile columns occupy distinct discs.
+	state.town_seat.clear()  # Four mobile columns in the field.
 	var mine := state.regiments.keys()
 	mine.sort()
 	var foes := state.foes.keys()
@@ -21,7 +18,7 @@ func _fixture(flip: bool) -> Dictionary:
 	var p2 := String(mine[1])
 	var f1 := String(foes[0])
 	var f2 := String(foes[1])
-	var at := {p1: Vector2i(0, 0), f1: Vector2i(0, 3000), p2: Vector2i(5000, 20000), f2: Vector2i(80, 0)}
+	var at := {p1: Vector2i(0, 0), f1: Vector2i(0, 3100), p2: Vector2i(6100, 0), f2: Vector2i(3000, 0)}
 	for code: String in at:
 		var e: Dictionary = state.foes.get(code, state.regiments.get(code, {}))
 		e["x_m"] = at[code].x
@@ -41,7 +38,7 @@ func _fixture(flip: bool) -> Dictionary:
 		BattleFormation.ensure(b)
 		BattleReport.enroll(state, b, String(b["att"][0]), "att")
 		BattleReport.enroll(state, b, String(b["def"][0]), "def")
-		BattleGroups.refresh(repo, state, b)
+		BattleDeployment.choose_ground(repo, state, b)
 	return {"repo": repo, "state": state, "p1": p1, "p2": p2, "f1": f1, "f2": f2}
 
 func _warrant(f: Dictionary, side: String) -> void:

@@ -43,6 +43,20 @@ func _enter_tree() -> void:
 @abstract func council_handle() -> Button
 
 
+## What stands over or beside the map, in global rects: the top bar, the council's
+## handle, the open left column, and what the right one has taken from the map. A march's confirm keeps off them.
+func map_furniture() -> Array[Rect2]:
+	var out: Array[Rect2] = [top_bar().get_global_rect()]
+	for c: Control in [council_handle(), left_column()]:
+		if c != null and c.is_visible_in_tree():
+			out.append(c.get_global_rect())
+	var window := get_viewport_rect()
+	var map_end := map_panel().get_global_rect().end.x
+	if map_end < window.end.x:
+		out.append(Rect2(map_end, 0.0, window.end.x - map_end, window.size.y))
+	return out
+
+
 ## The host in the left column (opened from a regiment's
 ## card, closed by its own ×; the regiments are always on the map).
 func set_military_view(on: bool) -> void:

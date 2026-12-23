@@ -16,6 +16,8 @@ const BattleGroupsView := preload("res://scripts/map3d/map3d_battle_groups.gd")
 
 ## The node the pieces stand under (the units layer).
 var parent: Node3D
+## The camera's view, whose size sets the pieces' (handed in at bind).
+var cam: Map3DCameraView
 ## The layer's look, handed in at each refresh: figure spacing, a ghost's opacity, the flags.
 var formation_gap := 1.6
 var ghost_alpha := 0.35
@@ -68,7 +70,7 @@ func _cut(ctx: Map3DContext, game: Map3DGameView) -> void:
 			piece.looks.worn = worn
 		drawn[code] = true
 		if not walk.has_position(code):
-			walk.put(code, Map3DUnitWalk.target_xz(ctx, game, reg))
+			walk.settle(ctx, cam, game, code, piece)
 	# the GHOSTS (Map3DGameView.ghosts): where the crown last knew a foe, its unit's
 	# piece (a host's: its first column's) as strong as it was reckoned then (one figure when
 	# nobody knew), see-through, standing still
@@ -96,10 +98,6 @@ func piece_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Map3DPiec
 	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 		return null
 	var sampled: Dictionary = BattleGroupsView.sample(ctx, game, code)
-	if sampled.is_empty(): sampled = {"mode": "fallback"}
-	if sampled["mode"] == "invalid":
-		if pieces.has(code): drop(code)
-		return null
 	var was: Map3DPiece = pieces.get(code)
 	if sampled["mode"] == "groups":
 		if was == null or not was.in_battle():

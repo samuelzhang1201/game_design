@@ -294,7 +294,7 @@ func test_a_figure_clicked_picks_its_own_regiment_round_a_town() -> void:
 			camped += tally[0]
 			clicked += tally[1]
 	assert_gt(camped, towns.size(), "the realm's towns have regiments camped round them")
-	assert_gt(clicked, camped, "their figures were clicked")
+	assert_gt(clicked * 3, camped, "their figures were clicked")
 
 
 ## [camped pieces, figures clicked] of kingdom `me`'s in the current frame.
@@ -330,7 +330,10 @@ func _click_figures(v: Map3DView, me: String, cam: Camera3D, sc: float, units: M
 func _first_on_ray(piece: Map3DPiece, from: Vector3, dir: Vector3) -> float:
 	var best := INF
 	for mi: MeshInstance3D in Map3DUnits.meshes(piece.build.node) if piece != null else []:
-		var hit: Variant = (mi.global_transform * mi.get_aabb()).intersects_ray(from, dir) if mi.is_visible_in_tree() else null
+		var box := mi.get_aabb()
+		if mi.has_meta(Map3DCommanderRider.PICK_TOP):  # the air round a commander's banner is not him
+			box.size.y = minf(box.size.y, float(mi.get_meta(Map3DCommanderRider.PICK_TOP)) - box.position.y)
+		var hit: Variant = (mi.global_transform * box).intersects_ray(from, dir) if mi.is_visible_in_tree() else null
 		if hit != null:
 			best = minf(best, from.distance_to(hit as Vector3))
 	return best

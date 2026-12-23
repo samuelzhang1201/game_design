@@ -124,7 +124,7 @@ func step(delta: float) -> void:
 	var yaw := Map3DUnits.yaw_for(heading, Vector2.ZERO, at)
 	var ref_m := Map3DGeometry.distance_for_bar(ctx.repo, ctx.meta, ctx.repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
 	var scale_m := Map3DUnits.scale_for(ctx.repo, ctx.repo.bal("map3d_fov_deg"), cam.view_size.y,
-		ref_m, _piece.build.height_m, size_ratio)
+		ref_m, _piece.build.height_m, size_ratio * ctx.repo.bal("map3d_piece_size"))
 	if _seated != [at, yaw, scale_m]:
 		_seated = [at, yaw, scale_m]
 		Map3DUnitRig.seat(ctx.repo, ctx.height_at, _piece, at, yaw, scale_m)

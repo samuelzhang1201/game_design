@@ -82,26 +82,44 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 	return result
 
 
-## Only live opposing contacts obstruct a flank. Battle membership from a new
-## encounter pauses field travel; within its original battle use actual fronts.
+## The foes that keep a unit from its flank: on the way to it, in another battle, those within
+## contact of it; in the battle itself the one that stands face to face with it. The target is none.
 static func _interceptors(repo: DataRepository, state: GameState, battle: Dictionary, unit: String, record: Dictionary) -> Array:
 	var side := BattleRules.side_of(battle, unit)
 	if side == "":
 		return []
-	var elsewhere := BattleSystem.canonical(state, int(record["request"]["battle_id"])) != int(battle["id"])
-	var out: Array = []
-	for enemy: String in battle["def" if side == "att" else "att"]:
-		var entry := Units.record(state, enemy)
-		if enemy == record["request"]["target_unit"] or not Units.can_fight(repo, state, enemy) \
-				or bool(entry.get("captured", false)) or bool(entry.get("battle_retreat", false)) \
-				or BattleOrders.kind(battle, "def" if side == "att" else "att") == "retreat":
-			continue
-		if (elsewhere and Units.within(Units.at_m(repo, state, unit), Units.at_m(repo, state, enemy),
-				int(repo.bal("battle_contact_km") * 1000))) \
-				or BattleCharge.first_contact_along(repo, state, battle, unit, enemy, Vector2.ZERO) == 0.0:
-			out.append(enemy)
+	var target := String(record["request"]["target_unit"])
+	var near: Array = [BattleLines.opposite(battle, unit)]
+	if BattleSystem.canonical(state, int(record["request"]["battle_id"])) != int(battle["id"]):
+		near = (battle["def" if side == "att" else "att"] as Array).filter(func(enemy: String) -> bool:
+			return Units.within(Units.at_m(repo, state, unit), Units.at_m(repo, state, enemy), int(repo.bal("battle_contact_km") * 1000)))
+	var out := near.filter(func(enemy: String) -> bool:
+		return enemy != "" and enemy != target and BattleEngagement.stands(repo, state, battle, enemy))
 	out.sort()
 	return out
+
+
+## The units of a battle that go for a foe's flank today, code -> that foe.
+static func flanking(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
+	var out := {}
+	for code: String in battle["att"] + battle["def"]:
+		var action := BattleRounds.unit_action(repo, state, battle, code)
+		var request: Dictionary = task_by_id(state, String(action["task_id"])).get("request", {})
+		if action["kind"] == "attack" and request.get("task", "") == "flank" and String(request["target_unit"]) != "":
+			out[code] = String(request["target_unit"])
+	return out
+
+
+## A fight of the day was fought: a unit whose task was the flank it struck there has made its
+## contact, and never circles for it again.
+static func note_flank(state: GameState, pair: Dictionary) -> void:
+	for side: String in BattleSystem.SIDES:
+		for unit: String in pair[side + "_flank"]:
+			var ledger: Dictionary = state.unit_tasks.get(unit, {})
+			var record: Dictionary = ledger.get("orders", {}).get(String(ledger.get("current_id", "")), {})
+			if not record.is_empty() and record["status"] == "received" and record["request"]["task"] == "flank" \
+					and record["request"]["target_unit"] == BattleEngagement.faced(pair, side):
+				record.get_or_add("flank", {})["phase"] = "contact"
 
 
 ## Save obstruction transitions once, outside read-only action/strength queries.
@@ -138,6 +156,11 @@ static func _canonical(order: Dictionary) -> Dictionary:
 		"formation": String(order.get("formation", "")), "target_unit": String(order.get("target_unit", "")),
 		"source": String(order.get("source", "player")), "issuer": String(order.get("issuer", "")),
 		"max_route_m": int(order.get("max_route_m", 0)), "region": "|".join(_region_codes(String(order.get("region", ""))))}
+
+
+## Whether `unit` stands in one of the provinces `region` names ("a|b"); "" names them all.
+static func in_region(repo: DataRepository, state: GameState, unit: String, region: String) -> bool:
+	return region == "" or ArmyTerrain.province_of(repo, state, Units.row(repo, unit, state)) in region.split("|")
 
 
 static func _region_codes(region: String) -> Array:
@@ -416,9 +439,8 @@ static func credit_pursuit(repo: DataRepository, state: GameState, unit: String,
 		why = Msg.make("army.task.pursuit_farthest", {"metres": int(progress["route_m"])})
 	var region := String(request.get("region", ""))
 	if Msg.is_blank(why) and region != "":
-		var here := ArmyTerrain.province_of(repo, state, Units.record(state, unit))
-		if not here in region.split("|"):
-			why = Msg.make("army.task.pursuit_region_edge_at", {"at": here})
+		if not in_region(repo, state, unit, region):
+			why = Msg.make("army.task.pursuit_region_edge_at", {"at": ArmyTerrain.province_of(repo, state, Units.row(repo, unit, state))})
 	if Msg.is_blank(why):
 		return false
 	_transition(state, record, "bounded", why)
@@ -539,29 +561,16 @@ static func snapshot_flank(repo: DataRepository, state: GameState, unit: String,
 	var battle := BattleSystem.battle_of(state, target)
 	var flank: Dictionary = record.get("flank", {})
 	var previous: Dictionary = flank.get("known", {})
-	var facing := int(entry.get("facing_deg", battle.get("group_facing", {}).get(target, previous.get("facing_deg", 0))))
+	var facing := int(entry.get("facing_deg", previous.get("facing_deg", 0))) if battle.is_empty() \
+		else BattleDeployment.facing(repo, state, battle, target)
 	if not entry.has("facing_deg") and battle.is_empty() and not previous.is_empty():
 		var observed := there - Vector2i(int(previous["x_m"]), int(previous["y_m"]))
 		if observed != Vector2i.ZERO:
 			facing = WarFront.facing_deg(Vector2(observed))
-	var size := BattleGroups.saved_size(repo, battle) if battle.has("groups") else int(repo.bal("battle_group_size"))
-	if size <= 0: return
-	var n := BattleGroups.counts(ArmySystem.fit_count(repo, state, target), size).size()
-	var footprint := BattleGroups.piece(repo, state, target)
-	var own := BattleGroups.piece(repo, state, unit)
-	if not footprint.ok or not own.ok: return
-	var positions: Array[Vector2i] = []
-	if battle.get("groups", {}).has(target):
-		for row: Dictionary in battle.groups[target]:
-			if int(row.count) > 0: positions.append(Vector2i(int(row.x_m), int(row.y_m)))
-	else:
-		positions = BattleGroups.layout(repo, n, there, facing, int(footprint.pitch_m))
-	var radius := int(footprint.radius_m)
-	for point: Vector2i in positions:
-		radius = maxi(radius, ceili(Vector2(point - there).length()) + int(footprint.radius_m))
-	var geometry := {"x_m": there.x, "y_m": there.y, "facing_deg": facing, "radius_m": radius,
-		"piece_radius_m": footprint.radius_m, "own_radius_m": own.radius_m,
-		"points_m": MarchRoute.to_pairs(positions)}
+	@warning_ignore("integer_division")
+	var half := BattleCells.cell_m(repo) / 2
+	var geometry := {"x_m": there.x, "y_m": there.y, "facing_deg": facing, "radius_m": half,
+		"piece_radius_m": half, "own_radius_m": half, "points_m": [[there.x, there.y]]}
 	if flank.get("known", {}) != geometry:
 		flank["known"] = geometry
 		flank.erase("path_m")
@@ -652,47 +661,4 @@ static func _aim_flank(repo: DataRepository, state: GameState, unit: String, rec
 		return true
 	aim(repo, state, unit, Units.record(state, unit), path[0])
 	return false
-
-
-## Called instead of generic deployment. Once contact commits this approach,
-## the task never automatically circles again, including synonymous receipts.
-static func deploy_flank(repo: DataRepository, state: GameState, battle: Dictionary, unit: String) -> bool:
-	note_interception(repo, state, battle, unit)
-	var action := BattleRounds.unit_action(repo, state, battle, unit)
-	var record := task_by_id(state, String(action.get("task_id", "")))
-	if record.is_empty() or record["request"]["task"] != "flank" or record["request"]["target_unit"] == "":
-		return false
-	if action["kind"] != "attack":
-		return true
-	snapshot_flank(repo, state, unit, record)
-	BattleGroups.refresh(repo, state, battle)
-	var flank: Dictionary = record.get("flank", {})
-	if flank.get("phase", "") == "contact":
-		return true
-	if BattleGroups.engaged_counts(repo, state, battle, unit, String(record["request"]["target_unit"])).x > 0:
-		flank["phase"] = "contact"
-		record["flank"] = flank
-		return true
-	var path := _flank_path(repo, state, unit, record)
-	if path.is_empty():
-		return true
-	var here := Units.at_m(repo, state, unit)
-	var budget := int(repo.bal("battle_deploy_step_m"))
-	var axis := Vector2(Vector2i(path[0]) - here).normalized()
-	var contact := BattleCharge.first_contact_along(repo, state, battle, unit, String(record["request"]["target_unit"]), axis)
-	var distance := mini(budget, ceili(contact)) if not is_inf(contact) else budget
-	var walked := MarchRoute.walk(here, [path[0]], distance)
-	var to: Vector2i = walked["at"]
-	while here.distance_squared_to(to) > budget * budget:
-		distance -= 1
-		walked = MarchRoute.walk(here, [path[0]], distance)
-		to = walked["at"]
-	if not BattleCharge.corridor_clear(repo, state, battle, unit, to - here):
-		return true
-	if not BattleGroups.translate(repo, state, battle, unit, to - here, budget): return true
-	flank["path_m"] = MarchRoute.to_pairs((walked["path"] as Array) + path.slice(1))
-	BattleGroups.refresh(repo, state, battle)
-	if BattleGroups.engaged_counts(repo, state, battle, unit, String(record["request"]["target_unit"])).x > 0:
-		flank["phase"] = "contact"
-	return true
 

@@ -216,7 +216,7 @@ func _place(c: Dictionary, xz: Vector2) -> void:
 	node.visible = true
 	var ref_m := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), cam.view_size.y)
 	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y, ref_m,
-		piece.height_m, piece.size)
+		piece.height_m, piece.size * repo.bal("map3d_piece_size"))
 	var eye := Vector2(cam.camera.global_position.x, cam.camera.global_position.z)
 	var heading := _heading_from(id, xz, c)
 	var yaw := Map3DUnits.yaw_for(heading, eye, xz)

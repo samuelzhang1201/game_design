@@ -311,29 +311,30 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 		var original: Dictionary = state.recruitment_projects[id]
 		if original["status"] == "complete" or int(original["last_processed_day"]) >= state.absolute_day():
 			continue
-		var tx := StateTx.begin(state)
-		var candidate := tx.work
-		var project: Dictionary = candidate.recruitment_projects[id]
-		project["last_processed_day"] = state.absolute_day()
-		var refusal: Variant = _progress_refusal(repo, candidate, project)
+		var project := original
+		var refusal: Variant = _progress_refusal(repo, state, project)
 		if Msg.is_ok(refusal):
-			project["worked_days"] = int(project["worked_days"]) + 1
-			if int(project["worked_days"]) >= int(project["build_days"]):
-				refusal = _complete(repo, candidate, id)
-				if not Msg.is_ok(refusal):
-					# Failed completion must not publish partial units or activation.
+			if int(project["worked_days"]) + 1 < int(project["build_days"]):
+				project["worked_days"] = int(project["worked_days"]) + 1
+			else:
+				# Only the last day changes more than the project itself: a
+				# completion that fails must not publish partial units or activation.
+				var tx := StateTx.begin(state)
+				var done: Dictionary = tx.work.recruitment_projects[id]
+				done["worked_days"] = int(done["worked_days"]) + 1
+				refusal = _complete(repo, tx.work, id)
+				if Msg.is_ok(refusal):
+					_commit(tx)
+					project = done
+				else:
 					tx.rollback()
-					tx = StateTx.begin(state)
-					candidate = tx.work
-					project = candidate.recruitment_projects[id]
-					project["last_processed_day"] = state.absolute_day()
+		project["last_processed_day"] = state.absolute_day()
 		if not Msg.is_ok(refusal):
 			project["status"] = "paused"
 			project["pause_reason"] = refusal
 		elif project["status"] != "complete":
 			project["status"] = "assembling"
 			project["pause_reason"] = ""
-		_commit(tx)
 		events.append({"kind": "recruitment", "request_id": id, "status": project["status"],
 			"reason": project.get("completion_reason", project["pause_reason"]),
 			"composition": project.get("completion_composition", {}).duplicate(true)})

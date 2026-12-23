@@ -3,7 +3,7 @@ ev_01,accept,"Accept them with thanks",0,0,0,10,0,"metric:peasant_contentment:2;
 ev_01,feast,"Feast the court on them tonight",0,0,0,0,0,"gold:-10; opinion:steward:2:a merry table; opinion:marshal:2:a merry table",
 ev_01,refuse,"Decline curtly",5,0,0,-10,0,"metric:peasant_contentment:-2; metric:legitimacy:-1",
 ev_02,investigate,"Have the Steward investigated",20,0,0,0,0,"gold:15; opinion:steward:-12:accused before the whole court",
-ev_02,ignore,"Say nothing",-10,0,0,0,0,"schedule:ev_18:24; flag:steward_unwatched",
+ev_02,ignore,"Say nothing",-10,0,0,0,0,"schedule:ev_18:12; flag:steward_unwatched",
 ev_02,compliment,"Compliment it publicly",-10,0,0,0,0,"opinion:steward:8:a compliment costs nothing and buys goodwill",
 ev_03,forbid,"Forbid it",20,0,0,0,0,"metric:unrest:1; opinion:marshal:-3:a duel forbidden feels like honor denied",
 ev_03,allow,"Allow it",-20,10,0,0,0,"flag:duel_allowed; opinion:marshal:3:approves a fair duel fought clean",

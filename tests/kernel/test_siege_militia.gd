@@ -317,7 +317,7 @@ func test_a_beaten_militia_breaks_up_instead_of_marching() -> void:
 	assert_gt(fit, 0)
 	assert_eq(Words.text(repo, s, s.military_events[code + ":broke"]["request"]["reason"]),
 		"militia of %s broke" % String(repo.burgs[f.town]["label"]))
-	assert_eq(BattleRetreat.exit_why(repo, s, code, "def", "none", 0), "broken", "the battle reads it broken")
+	assert_eq(BattleRetreat.exit_why(repo, s, code, 0), "broken", "the battle reads it broken")
 	assert_eq(TownMilitia.disperse(repo, s, code), 0, "once")
 	assert_eq(MilitaryBootstrap.integrity_error(repo, s), "", "the personnel model holds")
 

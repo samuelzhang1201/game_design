@@ -116,6 +116,8 @@ class Rally:
 	var men: Array[RallyMan] = []  ## each figure on its way; null once in his place
 	var centre := Vector2.ZERO  ## where the piece stood last frame
 	var has_centre := false
+	var sizes: Array[Vector3] = []  ## each figure's own scale in the piece
+	var grown := 0.0  ## 0 the size he fought at .. 1 his piece's
 
 
 ## One group of a battle piece: its saved row and its figure.

@@ -54,7 +54,7 @@ class SelectionTests(unittest.TestCase):
         self.assertNotIn('tests/kernel/test_determinism.gd', self.select('scripts/kernel/tick_engine.gd')['files'])
 
     def test_a_change_to_the_rules_plays_the_campaign_scenarios(self):
-        for path in ['scripts/kernel/battle_groups.gd', 'scripts/kernel/house_levies.gd', 'data/battle/balance.csv']:
+        for path in ['scripts/kernel/battle_pairs.gd', 'scripts/kernel/house_levies.gd', 'data/battle/balance.csv']:
             self.assertIn('gameplay', self.select(path)['categories'], path)
         for path in ['scripts/ui/top_bar.gd', 'scripts/map3d/map3d_view.gd']:
             self.assertNotIn('gameplay', self.select(path)['categories'], path)
