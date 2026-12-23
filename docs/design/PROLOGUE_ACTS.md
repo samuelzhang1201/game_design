@@ -318,7 +318,7 @@ The chapter is the tutorial, so it teaches the laws. They are woven into existin
   | petition (C0-16) | m13 | m18 | m25 | m28 |
   | grumbling (the other closes) | m15 | m20 | m27 | m30 |
 
-  After C0-16 the faction stands at petition from its founding, but its demand, C0-23, is not put before the council earlier than m16 (`petition_from_tick`), the first month the chain leaves free.
+  After C0-16 the faction stands at petition from its founding, but its demand, C0-23, is not put before the council earlier than m16 (`from_tick`, `data/council/faction_beats.csv`), the first month the chain leaves free.
 - **The revolt on the map** (C0-34) needs two things the invasion does not have: a hostile host made from the crown's own regiments (the rebel lords' levies, and Nora's western command under `nora_defected`), which then fights under `EnemyAi`; and an end condition that reads the revolt as won or lost from the state, such as towns held, a field won and the king's person. Both are designed with the faction work (§8 step 4).
 
 ### 7.4 The invasion

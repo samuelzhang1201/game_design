@@ -1,2 +1,2 @@
-faction_id,label,leader,stage_cap,petition_branch,petition_from_tick,notes
-half_brother,The Duke's party,char_duke_tomas,2,c0_br_petition,16,"PROLOGUE_ACTS.md §3.3, §7.3. stage_cap: the highest stage it may stand at. petition_branch: the branch opened once the faction stands at petition, no earlier than the month petition_from_tick"
+faction_id,label,leader,stage_cap,notes
+half_brother,The Duke's party,char_duke_tomas,2,"PROLOGUE_ACTS.md §3.3, §7.3. stage_cap: the highest stage it may stand at"

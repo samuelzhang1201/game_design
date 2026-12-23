@@ -301,8 +301,8 @@ func test_every_beat_is_reachable_from_the_opener() -> void:
 	var seen := {"c0_01": true}
 	var queue: Array = ["c0_01"]
 	# a faction brings its demand by itself, off the chain (FactionSystem)
-	for faction: String in data.factions:
-		for rule: Dictionary in data.chapter_branches[data.factions[faction]["petition_branch"]]:
+	for beat: Dictionary in data.faction_beats:
+		for rule: Dictionary in data.chapter_branches[beat["branch"]]:
 			seen[String(rule["event_id"])] = true
 			queue.append(String(rule["event_id"]))
 	while not queue.is_empty():

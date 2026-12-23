@@ -4,7 +4,7 @@ extends RefCounted
 ## who stands in one, how far each will go for it, and the stage it has reached.
 ## An event effect founds one (EventEffects `faction_found`); once a month
 ## settle_month moves its members and its stage. Rows: data/council/factions.csv,
-## faction_escalation.csv, faction_leverage.csv. No random number.
+## faction_escalation.csv, faction_leverage.csv, faction_beats.csv. No random number.
 ##
 ## Power is kept in hundredths and cohesion per mille, both whole, so a stage is
 ## never decided by a rounding.
@@ -26,7 +26,7 @@ static func found(repo: DataRepository, state: GameState, faction: String, stage
 		push_error("FactionSystem: no such faction, stage or leader: %s at %s" % [faction, stage])
 		return false
 	var f := {"stage": stage, "stage_tick": state.tick, "founded_tick": state.tick, "power": 0, "cohesion": 1000,
-		"told": "", "petition_tick": -1, "over_tick": -1, "members": {}, "log": []}
+		"told": "", "heard": {}, "over_tick": -1, "members": {}, "log": []}
 	state.factions[faction] = f
 	var why := Msg.make("faction.reason.founded")
 	__enter(state, f, String(row["leader"]), commitment, false, why)
@@ -88,7 +88,7 @@ static func members_of(f: Dictionary) -> Array:
 
 ## The month of every faction that stands: a leader who is dead or gone ends it;
 ## its members' commitment moves, some leave, one may be drawn in; then its stage,
-## the letter about it and the beat of its petition.
+## the letter about it and the beat it brings.
 static func settle_month(repo: DataRepository, state: GameState) -> void:
 	var ids: Array = state.factions.keys()
 	ids.sort()
@@ -106,7 +106,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 		__weigh(repo, state, faction)
 		__settle_stage(repo, state, faction)
 		__tell(repo, state, faction)
-		__petition(repo, state, faction)
+		__bring(repo, state, faction)
 
 
 ## What the factions' stages take from the crown's administrative capacity (0 or less).
@@ -120,11 +120,9 @@ static func admin_capacity(repo: DataRepository, state: GameState) -> float:
 
 ## Whether the event is one a faction brings before the council by itself.
 static func is_beat(repo: DataRepository, event_id: String) -> bool:
-	for faction: String in repo.factions:
-		for rule: Dictionary in repo.chapter_branches.get(String(repo.factions[faction]["petition_branch"]), []):
-			if String(rule["event_id"]) == event_id:
-				return true
-	return false
+	return repo.faction_beats.any(func(beat: Dictionary) -> bool:
+		return (repo.chapter_branches.get(String(beat["branch"]), []) as Array).any(func(rule: Dictionary) -> bool:
+			return String(rule["event_id"]) == event_id))
 
 
 ## How far `who` would go against the king beside `leader`, 0..100: half way for
@@ -250,8 +248,8 @@ static func __cohesion(repo: DataRepository, state: GameState, ids: Array) -> in
 
 
 ## One stage up once it has stood out the stage's months and has the next one's
-## power, never past the faction's cap, and past petition only once the king has
-## heard the demand; one stage down when it has lost the power of its own.
+## power, never past the faction's cap, nor past a stage whose beat the king has yet
+## to hear; one stage down when it has lost the power of its own.
 static func __settle_stage(repo: DataRepository, state: GameState, faction: String) -> void:
 	var f: Dictionary = state.factions[faction]
 	var row: Dictionary = repo.faction_stages[String(f["stage"])]
@@ -263,7 +261,7 @@ static func __settle_stage(repo: DataRepository, state: GameState, faction: Stri
 	elif repo.faction_stages.has(next) and state.tick - int(f["stage_tick"]) >= int(row["min_ticks_at_stage"]) \
 			and int(repo.faction_stages[next]["stage"]) <= int(repo.factions[faction]["stage_cap"]) \
 			and power >= int(repo.faction_stages[next]["min_faction_power"]) * 100 \
-			and (String(f["stage"]) != "petition" or int(f["petition_tick"]) >= 0):
+			and not __waits(repo, state, faction, String(f["stage"])):
 		to = next
 	if not repo.faction_stages.has(to):
 		return
@@ -285,13 +283,23 @@ static func __tell(repo: DataRepository, state: GameState, faction: String) -> v
 	MissiveLog.add(repo, state, MissiveWriter.faction_stage(repo, state, faction))
 
 
-## The demand goes before the council once, when the faction first stands at
-## petition or past it, and no earlier than the story allows.
-static func __petition(repo: DataRepository, state: GameState, faction: String) -> void:
+## Whether the faction has a beat at `stage` that the king has yet to hear.
+static func __waits(repo: DataRepository, state: GameState, faction: String, stage: String) -> bool:
+	return repo.faction_beats.any(func(beat: Dictionary) -> bool:
+		return String(beat["faction_id"]) == faction and String(beat["stage"]) == stage \
+			and not (state.factions[faction]["heard"] as Dictionary).has(stage))
+
+
+## Each beat goes before the council once, when the faction first stands at its
+## stage or past it and no earlier than the story allows; one a month.
+static func __bring(repo: DataRepository, state: GameState, faction: String) -> void:
 	var f: Dictionary = state.factions[faction]
-	var row: Dictionary = repo.factions[faction]
-	if int(f["petition_tick"]) >= 0 or state.tick < int(row["petition_from_tick"]) \
-			or int(repo.faction_stages[String(f["stage"])]["stage"]) < int(repo.faction_stages["petition"]["stage"]):
+	var stands_at := int(repo.faction_stages[String(f["stage"])]["stage"])
+	for beat: Dictionary in repo.faction_beats:
+		var stage := String(beat["stage"])
+		if String(beat["faction_id"]) != faction or (f["heard"] as Dictionary).has(stage) \
+				or state.tick < int(beat["from_tick"]) or stands_at < int(repo.faction_stages[stage]["stage"]):
+			continue
+		f["heard"][stage] = state.tick
+		EventEffects.apply("branch:" + String(beat["branch"]), state, repo)
 		return
-	f["petition_tick"] = state.tick
-	EventEffects.apply("branch:" + String(row["petition_branch"]), state, repo)

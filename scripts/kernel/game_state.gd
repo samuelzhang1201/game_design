@@ -280,10 +280,10 @@ var loan_next_id: int = 0
 ## reign (HouseContract.ask_aid), once each.
 var aids_asked: Array = []
 ## The factions founded this reign (FactionSystem): faction_id -> {stage, stage_tick,
-## founded_tick, power (hundredths), cohesion (per mille), told, petition_tick, over_tick,
+## founded_tick, power (hundredths), cohesion (per mille), told, heard, over_tick,
 ## members: {character_id: {commitment, hidden, joined_tick}}, log: [{tick, kind,
 ## who, delta, reason}]}. The leader is a member; `told` is the stage the king has
-## been told of; `petition_tick` and `over_tick` are -1 until they happen.
+## been told of, `heard` {stage: tick} the beats it has brought; `over_tick` is -1 until it happens.
 var factions: Dictionary = {}
 ## The player's regiments (ArmySystem): code ->
 ## {morale, wounded, dead, supplies, training, carry_days, the march fields

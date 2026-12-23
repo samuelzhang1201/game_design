@@ -30,6 +30,7 @@ army,commanders
 council,faction_escalation
 council,factions
 council,faction_leverage
+council,faction_beats
 council,policy_actions_court_additions
 council,templates
 economy,manor_buildings

@@ -120,11 +120,14 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 			func(r): repo.faction_stages[r["stage_code"]] = r):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "factions"),
-			["faction_id", "label", "leader", "stage_cap", "petition_branch", "petition_from_tick"],
+			["faction_id", "label", "leader", "stage_cap"],
 			func(r): repo.factions[r["faction_id"]] = r):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "faction_leverage"), ["faction_id", "requires", "power"],
 			func(r): repo.faction_leverage.append(r)):
+		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "faction_beats"), ["faction_id", "stage", "branch", "from_tick"],
+			func(r): repo.faction_beats.append(r)):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "world_schema"),
 			["path", "type", "good_direction", "llm_cap"],

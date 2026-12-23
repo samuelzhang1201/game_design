@@ -362,10 +362,12 @@ var chapter_event_choices: Array[Dictionary] = []
 ## effect op schedules the first rule whose `requires` holds.
 var chapter_branches: Dictionary = {}
 ## The factions (FactionSystem): faction_id -> its row of data/council/factions.csv;
-## stage_code -> its row of faction_escalation.csv; the rows of faction_leverage.csv.
+## stage_code -> its row of faction_escalation.csv; the rows of faction_leverage.csv
+## and of faction_beats.csv, the beats a faction brings before the council.
 var factions: Dictionary = {}
 var faction_stages: Dictionary = {}
 var faction_leverage: Array[Dictionary] = []
+var faction_beats: Array[Dictionary] = []
 var world_rules: Dictionary = {}
 var claim_types: Dictionary = {}
 ## event_id -> scene prose from RANDOM_EVENTS.md (see StorySource), with
