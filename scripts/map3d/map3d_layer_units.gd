@@ -73,6 +73,7 @@ var _selected: Array = []  ## the selected codes: their pieces glow (Map3DUnitGl
 var _moves := 0
 var _marks: Map3DTacticMarks  ## a tactic's places, laid while the player points at it
 var duel_show := Map3DDuelShow.new()  ## the champions' duel before a battle; Map3DInput hands it a click
+var envoy_show := Map3DEnvoyShow.new()  ## the envoys who meet between the lines before it
 
 
 func _init() -> void:
@@ -108,6 +109,7 @@ func apply_battle_snapshot(snapshot: Dictionary) -> void:
 		_sync_action(code)
 	_sync_battle_signals()
 	duel_show.apply(snapshot.get("duel_shows", []), _build.pieces)
+	envoy_show.apply(snapshot.get("envoy_shows", []), _build.pieces)
 
 
 ## The ground its marching feet sound on.
@@ -124,6 +126,9 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 	duel_show.bind(ctx, cam, _duels)
 	if duel_show.get_parent() == null:
 		add_child(duel_show)  # no owner: never saved into the authored scene
+	envoy_show.bind(ctx, cam, realm_flags)
+	if envoy_show.get_parent() == null:
+		add_child(envoy_show)
 	if not cam.camera_moved.is_connected(_on_camera_moved):
 		cam.camera_moved.connect(_on_camera_moved)
 

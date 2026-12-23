@@ -229,6 +229,7 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 			out.participants.append(unit.duplicate(true))
 	if side == "": return {}
 	var other := "def" if side == "att" else "att"
+	out.outcome.merge(__end_words(out.outcome))
 	out.outcome["winner_label"] = Msg.make("battle.report.our_side") if String(out.outcome.get("winner", "")) == side else Msg.make("battle.report.their_side") if String(out.outcome.get("winner", "")) == other else Msg.make("battle.report.neither_side")
 	out.outcome["town_label"] = String(repo.burgs.get(String(out.outcome.get("town", "")), {}).get("label", ""))
 	out["personnel"] = {"own": record.personnel[side].duplicate(true), "enemy": KnownStrength.of_record(repo, record, other)}
@@ -249,7 +250,7 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 		if row.has("event_id") and row.get("side", "") == side:
 			out.events.append({"event_id": row.event_id, "title": StorySource.title_of(repo, String(row.event_id), Msg.make("battle.report.event")), "day": row.get("day", 0), "selected": row.get("selected", ""), "choice": _choice_label(repo, row), "receipt": row.get("receipt", {}).duplicate(true)})
 		elif row.get("kind", "") == "end":
-			out.events.append({"kind": "end", "why": row.get("why", ""), "winner": row.get("winner", "")})
+			out.events.append({"kind": "end", "why": row.get("why", ""), "winner": row.get("winner", "")}.merged(__end_words(row)))
 	out.merge(__tactics_seen(record, side, other))
 	out["prisoners"] = []
 	for row: Dictionary in record.get("prisoners", []):
@@ -294,3 +295,9 @@ static func _choice_label(repo: DataRepository, event: Dictionary) -> Variant:
 		if row["event_id"] == event["event_id"] and row["choice_id"] == event.get("selected", ""):
 			return DataRepository.authored(row, "label")
 	return ""
+
+
+## How a battle ended, in words: {reason} (BattleSystem.ENDS), {} for a code with none.
+static func __end_words(row: Dictionary) -> Dictionary:
+	var why := String(row.get("why", ""))
+	return {"reason": Msg.make(String(BattleSystem.ENDS[why]))} if BattleSystem.ENDS.has(why) else {}

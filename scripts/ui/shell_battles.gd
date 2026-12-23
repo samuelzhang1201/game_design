@@ -53,7 +53,8 @@ func make_encounter() -> void:
 func make_parley() -> void:
 	parley = host.new_overlay("res://scenes/panels/battle_parley_panel.tscn", "BattleParleyPanel")
 	parley.decision_selected.connect(__on_parley_selected)
-	parley.to_battle.connect(__on_to_battle)
+	parley.to_battle.connect(__on_parley_read)
+	parley.go_on.connect(__on_parley_read)
 	# the result holds the clock while it stands; however it closes, the hold goes with it
 	parley.visibility_changed.connect(func() -> void:
 		if not parley.visible:
@@ -181,24 +182,28 @@ func show_decision(decision: Dictionary) -> void:
 	host.raise_overlays()
 
 
+## A new parley turns the camera to the field between the lines (the player may move it
+## after: showing the same parley again, or its champions after its envoys, leaves the camera
+## where he put it).
 func __open_parley(decision: Dictionary) -> void:
-	__look_at_field(decision, parley.token(), "map3d_parley_camera_m")
+	if parley.token().trim_suffix(":" + BattleEnvoys.STEP) != String(decision["token"]).trim_suffix(":" + BattleEnvoys.STEP):
+		__look_at_field(decision, "map3d_parley_camera_m")
 	parley.show_parley(decision)
 	__fit_encounter()
 
 
+## A new choice of tactics turns the camera as a new parley does, with the field beside the panel.
 func __open_tactics(decision: Dictionary) -> void:
-	var shown := tactics.token()
+	var is_new := tactics.token() != String(decision["token"])
 	tactics.show_choice(decision)
 	__fit_encounter()
-	__look_at_field(decision, shown, "map3d_tactics_camera_m", Vector2(tactics.aside(), 0))
+	if is_new:
+		__look_at_field(decision, "map3d_tactics_camera_m", Vector2(tactics.aside(), 0))
 
 
-## A new parley or choice of tactics turns the camera to the field between the lines (the player may
-## move it after: the one `shown` already leaves the camera where he put it).
-func __look_at_field(decision: Dictionary, shown: String, distance_key: String, aside := Vector2.ZERO) -> void:
+func __look_at_field(decision: Dictionary, distance_key: String, aside := Vector2.ZERO) -> void:
 	var view := __map3d()
-	if view != null and shown != String(decision["token"]):
+	if view != null:
 		view.look_at_pack(decision["place_pack"], host.session.kernel.data.bal(distance_key), aside)
 
 
@@ -225,7 +230,8 @@ func __on_tactics_selected(token: String, choice: String) -> void:
 
 
 ## The parley answered: an accepted answer (or one already given) keeps the window, shows
-## the duel's result and holds the clock until "To battle"; a refused one says why.
+## how the envoys' talk or the duel ended and holds the clock until it is read; the envoys sent
+## back with no terms bring the champions at once; a refused answer says why.
 func __on_parley_selected(token: String, choice: String) -> void:
 	var battle_id := parley.battle_id()
 	var result: Dictionary = await __on_decision_selected(token, choice)
@@ -234,6 +240,14 @@ func __on_parley_selected(token: String, choice: String) -> void:
 		return
 	if not result["status"] in ["accepted", "duplicate"]:
 		return
+	if result.has("talk"):
+		if choice == BattleEnvoys.REFUSE:   # nothing was asked, so there is nothing to read
+			__on_parley_read()
+			return
+		parley.show_talk(result["talk"])
+		host.session.clock.hold("parley_result")
+		__fit_encounter()
+		return
 	for battle: Dictionary in host.session.kernel.query(&"battle_view")["battles"]:
 		if int(battle["id"]) == battle_id:
 			parley.show_result(battle["duel"])
@@ -241,9 +255,9 @@ func __on_parley_selected(token: String, choice: String) -> void:
 			__fit_encounter()
 
 
-## "To battle": the window closes (letting the result's hold go) and the clock runs on at
-## the speed the player had.
-func __on_to_battle() -> void:
+## The result is read ("Go on", "To battle"): the window closes (letting the result's hold go)
+## and the clock runs on at the speed the player had; the champions' step stops it again.
+func __on_parley_read() -> void:
 	parley.hide()
 	host.session.clock.set_speed(host.session.clock.resume_speed)
 

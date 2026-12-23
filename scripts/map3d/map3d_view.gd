@@ -243,7 +243,7 @@ func _load_world() -> bool:
 	_ctx.cam.camera_moved.connect(_sync_unit_mode)
 	_units.bind(_ctx, _ctx.cam, _ctx.game, _qual)
 	if _houses.fires != null: _houses.fires.share_with(_units.fires)  # the armies' torches and campfires
-	_king.bind(_ctx, _ctx.cam, _ctx.game)
+	_king.bind(_ctx, _ctx.cam, _ctx.game, _units)
 	apply_snapshot(_snapshot)
 	apply_battle_snapshot(_battle_snapshot)
 	_dust.bind(_ctx, _ctx.cam, _ctx.game, _weather, _qual); _units.hear(_dust.ground)  # the dust the columns raise, the ground their feet sound on
@@ -503,7 +503,7 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		_king.apply_snapshot(snapshot)
 		_units.apply_snapshot(snapshot)
 
-## The informed projection's map fields (`map_units`, `battle_signals`, `duel_shows`, `fields`), copied, for the battle pieces and marks.
+## The informed projection's map fields (`map_units`, `battle_signals`, `duel_shows`, `envoy_shows`, `fields`), copied, for the battle pieces and marks.
 func apply_battle_snapshot(snapshot: Dictionary) -> void:
 	_battle_snapshot = snapshot.duplicate(true)
 	if _units != null:

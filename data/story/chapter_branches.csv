@@ -98,3 +98,6 @@ c0_br_petition,2,!law=church_policy:endow,c0_23c,0
 c0_br_petition,3,always,c0_23p,0
 c0_br_obstruction,1,host_out=main|reserve,c0_24w,0
 c0_br_obstruction,2,always,c0_24,0
+c0_br_counting,1,flag=coup_pending,c0_27w,2
+c0_br_counting,2,treasury<4000,c0_27,2
+c0_br_counting,3,always,,0
