@@ -89,11 +89,12 @@ def palette_of(code, salt, palettes):
     return _seed("%s|%s" % (code, salt)) % max(int(palettes), 1)
 
 
-def assign_variants(rows, code, rules, types):
+def assign_variants(rows, code, rules, types, people=None):
     """Give every row of one settlement its `wall` and `roof` tint index
     so that its houses do not repeat: the settlement wears one
-    wall palette and one roof palette (palette_of), each house a colour of
-    those, and no house takes the (type, wall, roof) of another within
+    wall palette (palette_of) and the roof palette of its `people` (their number; a
+    hash of its code without one),
+    each house a colour of those, and no house takes the (type, wall, roof) of another within
     `house_variant_clear_m` while another pair of the palette is free.
     Deterministic from the burg's code and the rows' order. Positions are in
     metres in any one frame."""
@@ -103,7 +104,7 @@ def assign_variants(rows, code, rules, types):
         return rows
     clear = float(rules.get("house_variant_clear_m", 0.0))
     wall0 = palette_of(code, "wall", pw) * sw
-    roof0 = palette_of(code, "roof", pr) * sr
+    roof0 = (palette_of(code, "roof", pr) if people is None else people % max(pr, 1)) * sr
     rng = np.random.default_rng(_seed(code + "|variants"))
     pairs = [(wall0 + a, roof0 + b) for a in range(sw) for b in range(sr)]
     placed = []   # (x, z, type, wall, roof)

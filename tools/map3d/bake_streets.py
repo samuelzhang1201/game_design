@@ -7,6 +7,7 @@ east, +z south.
 A yaw turns a building's front to (sin yaw, cos yaw). Every number is
 data/screens/map3d/map3d_bake.csv's street_*.
 """
+import csv
 import math
 
 import numpy as np
@@ -17,6 +18,39 @@ import taken_ground
 from taken_ground import BUILDING, RIVER, ROAD, SQUARE
 
 VERTEX_M = bake_houses.VERTEX_M
+
+
+def load_places(path):
+    """data/screens/map3d/map3d_places.csv: {place: {kind of building: how much likelier}}."""
+    with open(path) as f:
+        return {r["place"]: {k: float(r[k]) for k in ("daub", "plain", "stone", "slate", "barns")} for r in csv.DictReader(f)}
+
+
+def place_of(burg, height_m, lives_on, rules):
+    """What kind of place a settlement is: a key of map3d_places.csv. `lives_on` is
+    {a manor's chief good: how many of the manors round it}."""
+    most = max(sorted(lives_on), key=lambda k: lives_on[k]) if lives_on else ""
+    if height_m >= rules["street_highland_m"] or (most in ("stone", "iron", "sheep") and height_m >= 0.4 * rules["street_highland_m"]):
+        return "highland"
+    if int(burg.get("is_port", 0) or 0) or most == "fish":
+        return "coast"
+    return "forest" if most == "wood" else "plain"
+
+
+def types_of(types, place):
+    """The type table as a place builds: each house's and barn's weight by its walls and
+    roof, and where stone is the rule a stone house one rank of settlement lower."""
+    out = {}
+    for k, r in types.items():
+        r = dict(r)
+        if r["role"] == "house":
+            wall = {"house_wall_daub": "daub", "house_wall_stone": "stone"}.get(r["wall"], "plain")
+            r["weight"] = float(r["weight"]) * place[wall] * (place["slate"] if r["roof"] == "house_roof_slate" else 1.0)
+            if wall == "stone" and place["stone"] > 1.0:
+                order = bake_houses.GROUP_ORDER
+                r["min_group"] = order[max(order.index(r["min_group"]) - 1, 0)]
+        out[k] = r
+    return out
 
 
 class Street:
@@ -54,6 +88,9 @@ class Plan:
 
     def __init__(self, burg, rules, types, land, height, k, vw, vh, ground):
         self.burg, self.rules, self.types = burg, rules, types
+        place = burg.get("place") or {}   # its row of map3d_places.csv
+        self.build = types_of(types, place) if place else types
+        self.barns = place.get("barns", 1.0)
         self.code, self.group = str(burg["burg_code"]), str(burg.get("group", "village"))
         self.features = set(str(burg.get("features") or "").split("|"))
         self.ground = ground
@@ -329,7 +366,7 @@ class Plan:
             skip = edge.get((id(s), side))
             if skip and math.hypot(x - skip[0], z - skip[1]) < skip[2]:
                 continue
-            name = bake_houses._pick(self.rng, self.types, "house", self.group, t, r, tables)
+            name = bake_houses._pick(self.rng, self.build, "house", self.group, t, r, tables)
             if name is None:
                 break
             st = float(self.types[name].get("stretch") or 0.0)
@@ -348,7 +385,7 @@ class Plan:
             count += 1
             if self.rng.random() < (0.55 if self.rural else 0.04 + 0.5 * max(t - 0.45, 0.0)):
                 edge[(id(s), side)] = (x, z, hw + float(self.rng.uniform(10.0, 26.0)))
-            if self.rng.random() < (r["street_shed_village"] if self.rural else r["street_shed_town"] if t < 0.6 else 0.0):
+            if self.rng.random() < self.barns * (r["street_shed_village"] if self.rural else r["street_shed_town"] if t < 0.6 else 0.0):
                 self.__shed(x, z, face, back + hd)
 
     def trim_lanes(self):
@@ -390,7 +427,7 @@ class Plan:
                     far = math.hypot(x - g["x_m"], z - g["z_m"])
                     if math.hypot(x - mx, z - mz) < out or far < free or far > self.rules["street_suburb_m"]:
                         continue
-                    name = bake_houses._pick(self.rng, self.types, "house", "village", 1.0, self.rules, tables)
+                    name = bake_houses._pick(self.rng, self.build, "house", "village", 1.0, self.rules, tables)
                     hd, hw = bake_houses.half_extents(self.types[name])
                     face = yaw - side * 90.0
                     hx, hz = _turn(-(s.half + hd + 2.0), 0.0, face)
@@ -476,7 +513,7 @@ def place(burg, rules, types, land, height, k, vw, vh, ground):
         wall = bake_houses.fortify(burg, plan.rows, tight, types, land, k, vw, vh, ground, height=height, centre=plan.middle())
         if wall:
             plan.lay_suburb(wall)
-    bake_houses.assign_variants(plan.rows, plan.code, rules, types)
+    bake_houses.assign_variants(plan.rows, plan.code, rules, types, burg.get("people"))
     plan.wall = wall
     return plan
 

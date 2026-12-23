@@ -124,3 +124,23 @@ def test_the_rows_of_streets_csv():
     market = [r for r in rows if r["rank"] == 3]
     assert len(market) == 1 and market[0]["points"].count("|") == 3
     assert len(rows) == len(p.streets) + 1
+
+
+def test_a_place_builds_of_what_it_has():
+    places = bake_streets.load_places(bake_world.os.path.join(bake_world.ROOT, "data", "screens", "map3d", "map3d_places.csv"))
+    assert bake_streets.place_of(burg(), 700.0, {"grain": 5}, RULES) == "highland"
+    assert bake_streets.place_of(burg(port=1), 10.0, {"grain": 5}, RULES) == "coast"
+    assert bake_streets.place_of(burg(), 60.0, {"wood": 5, "grain": 1}, RULES) == "forest"
+    assert bake_streets.place_of(burg(), 60.0, {}, RULES) == "plain"
+    share = {}
+    for place in ("highland", "forest"):
+        p, _ = plan(dict(burg(), place=places[place]), roads=CROSSROADS)
+        homes = role(p, "house")
+        share[place] = sum(TYPES[r["type"]]["wall"] == "house_wall_daub" for r in homes) / len(homes)
+    assert share["highland"] < 0.2 < 0.6 < share["forest"]
+
+
+def test_a_people_has_its_roofs():
+    a, b = (plan(dict(burg(code), people=2), roads=CROSSROADS)[0] for code in ("one", "two"))
+    size = int(RULES["house_roof_palette_size"])
+    assert {r["roof"] // size for p in (a, b) for r in role(p, "house")} == {2}

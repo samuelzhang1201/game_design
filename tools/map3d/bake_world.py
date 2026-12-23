@@ -850,6 +850,7 @@ def house_types(path=None):
                                 "width_m": float(r.get("width_m") or 0.0),
                                 "depth_m": float(r.get("depth_m") or 0.0),
                                 "min_group": r["min_group"],
+                                "wall": r.get("wall") or "", "roof": r.get("roof") or "",
                                 "height_m": float(r.get("height_m") or 0.0),
                                 "landmark_height_scale": r.get("landmark_height_scale", "") or "",
                                 # the type's own width stretch,
@@ -923,7 +924,7 @@ def lay_out(towns, spots, reach, jobs, ground, land, height, **rest):
     return out
 
 
-def settle(rules, MAP, has_cell, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers, jobs=1):
+def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers, jobs=1):
     """The settlements of the map, laid on the taken ground (taken_ground.py)
     its roads and `rivers` (rivers.json's) begin: each landmark finds its spot
     and its terrace is levelled in `height`, then the houses, piers and walls.
@@ -969,10 +970,15 @@ def settle(rules, MAP, has_cell, land, height, wet, k, vw, vh, pw, ph, origin, f
     del pxi_g, pyi_g
     # each settlement stands on a shelf of eased ground, and there on its streets
     burgs, moved = [], []
+    places = bake_streets.load_places(os.path.join(ROOT, "data", "screens", "map3d", "map3d_places.csv"))
     with open(os.path.join(ROOT, "data", "maps", MAP, "political", "burgs.csv")) as f:
-        for b in csv.DictReader(f):
-            b = dict(b)
+        table = [dict(b) for b in csv.DictReader(f)]
+        peoples = sorted({b["culture_code"] for b in table})
+        for b in table:
+            b["people"] = peoples.index(b["culture_code"])
             b["population"] = float(b["population"] or 0)
+            at = bake_houses._height_at(height, float(b["x"]) * k, float(b["y"]) * k, vw, vh)
+            b["place"] = places[bake_streets.place_of(b, at, lives_on(float(b["x"]), float(b["y"])), rules)]
             reach = bake_streets.reach_m(b, rules)
             moved.append(bake_streets.ease_ground(b, rules, land_gate, height, k, 0.9 * reach, wet))
             burgs.append((b, origin[0] + float(b["x"]) * M_PER_PX, origin[1] + float(b["y"]) * M_PER_PX, reach))
@@ -1064,9 +1070,17 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
     grain_n = value_noise(prng, vw, vh, rules["field_grain_m"] / VERTEX_M)
     snow = np.clip((hn - rules["snow_line_lo"]) / max(rules["snow_line_hi"] - rules["snow_line_lo"], 1e-6), 0, 1)
 
+    def lives_on(x, y):
+        """{chief good: manors} round a point of the pack."""
+        r = max(int(rules["street_lives_on_m"] / M_PER_PX), 1)
+        part = (slice(max(int(y) - r, 0), int(y) + r + 1), slice(max(int(x) - r, 0), int(x) + r + 1))
+        cells = np.unique(cell_id[part][has_cell[part]])
+        kinds, n = np.unique(cell_focus[cells[cell_focus[cells] != other]], return_counts=True)
+        return {focus_keys[i]: int(c) for i, c in zip(kinds, n)}
+
     # the settlements first: fields never cover the houses
     burgs, house_rows, streets, built_r, foot = settle(
-        rules, MAP, has_cell, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers, jobs)
+        rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph, origin, fray_n, rivers, jobs)
     del fray_n
 
     tint = np.ones((vh, vw, 3), dtype=np.float32)
