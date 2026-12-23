@@ -1,8 +1,12 @@
 extends SceneTree
-## Bring a pack's roads and trails off the sea: where the drawn curve of one
+## Bring a pack's roads and trails off the sea and out of the rivers: where the drawn curve of one
 ## runs over the water, its course goes round by land (geography/routes.csv,
 ## the points and the length). A stretch with no way round within DETOUR
 ## times its length stays as it is, a ferry's; it is printed.
+## Where one runs along inside a river, as wide as the 3D map draws it, its course goes along the
+## bank and crosses the water square. The export runs a road and a river through the same cells.
+## The rivers are the bake's own (rivers.json), which come of the pack's rivers and not of its
+## routes; a pack without a bake keeps its roads until it has one.
 ## tools/import_azgaar.gd calls mend_pack after it has written a pack; by hand:
 ##   Godot --headless --path . -s tools/routes_ashore.gd [-- --map ID]
 ## The routes are an input of the map's bake: bake it again afterwards.
@@ -17,6 +21,45 @@ const SHORE := 2         ## a road would rather keep this far from the water
 const SHORE_COST := 3.0
 const RIVER_COST := 8.0
 const TRIES := 4
+## The way beside a river is looked for on a finer grid, FINE cells to a px.
+const FINE := 4
+const FINE_BOX := 10     ## px round a stretch
+const BANK := 0.3        ## a road's middle keeps this far from the drawn water, px
+const WADE_COST := 14.0  ## a cell of river against a cell of land: a crossing is short, not along
+const BANK_COST := 1.5   ## ...and a cell just beside the water
+const WET := 0.06        ## a road's middle this near the water has its edge in it, px
+const CROSSING := 1.8    ## a road is over a river for this many widths at a slanting bridge, and CROSSING_MORE px
+const CROSSING_MORE := 0.5
+
+
+## The drawn rivers of a map near a spot: their middles and half widths, filed by px.
+class Rivers:
+	const SIDE := 4.0
+	var __filed: Dictionary[Vector2i, PackedVector3Array] = {}  # (x, y, half width)
+
+	func add(a: Vector2, b: Vector2, half_a: float, half_b: float) -> void:
+		var n := maxi(ceili(a.distance_to(b) / 0.1), 1)
+		for k in n + 1:
+			var p := a.lerp(b, float(k) / n)
+			var key := Vector2i((p / SIDE).floor())
+			var got: PackedVector3Array = __filed.get(key, PackedVector3Array())
+			got.append(Vector3(p.x, p.y, lerpf(half_a, half_b, float(k) / n)))
+			__filed[key] = got
+
+	func empty() -> bool:
+		return __filed.is_empty()
+
+	## (px from the nearest river's edge, less than 0 inside it; that river's width).
+	func edge(p: Vector2) -> Vector2:
+		var out := Vector2(INF, 0.0)
+		var key := Vector2i((p / SIDE).floor())
+		for y in range(-1, 2):
+			for x in range(-1, 2):
+				for q: Vector3 in __filed.get(key + Vector2i(x, y), PackedVector3Array()):
+					var d := p.distance_to(Vector2(q.x, q.y)) - q.z
+					if d < out.x:
+						out = Vector2(d, q.z * 2.0)
+		return out
 
 
 func _init() -> void:
@@ -26,11 +69,12 @@ func _init() -> void:
 	if at >= 0 and at + 1 < args.size():
 		map = args[at + 1]
 	var sea := Image.load_from_file(ProjectSettings.globalize_path("res://assets/maps/%s/world_sea_distance.png" % map))
-	quit(0 if sea != null and mend_pack("res://data/maps/" + map, sea) else 1)
+	quit(0 if sea != null and mend_pack("res://data/maps/" + map, sea, drawn_rivers(map)) else 1)
 
 
-## Mend the routes of the pack whose tables lie in `data_dir`; `sea`: its world_sea_distance.png.
-static func mend_pack(data_dir: String, sea: Image) -> bool:
+## Mend the routes of the pack whose tables lie in `data_dir`; `sea`: its world_sea_distance.png,
+## `drawn`: drawn_rivers.
+static func mend_pack(data_dir: String, sea: Image, drawn: Rivers) -> bool:
 	var path := data_dir + "/geography/routes.csv"
 	var lines := FileAccess.get_file_as_string(path).split("\n")
 	var steps := int(DataCsv.parse_csv("res://data/screens/map3d/balance.csv", ["key", "value"]).filter(
@@ -43,7 +87,7 @@ static func mend_pack(data_dir: String, sea: Image) -> bool:
 	var towns: Dictionary = {}
 	for burg: Dictionary in DataCsv.parse_csv(data_dir + "/political/burgs.csv", ["x", "y"]):
 		towns[Vector2(float(burg["x"]), float(burg["y"]))] = true
-	var after := mended(before, sea, rivers, steps, towns)
+	var after := off_rivers(mended(before, sea, rivers, steps, towns), sea, drawn, steps, towns)
 	var new_rows: Dictionary = {}
 	for i in land.size():
 		var code := String(land[i]["route_code"])
@@ -52,6 +96,9 @@ static func mend_pack(data_dir: String, sea: Image) -> bool:
 		var wet := over_sea(after[i], sea, steps, towns)
 		if wet > 0.0:
 			print("routes_ashore: %s stays over the sea for %.1f px" % [code, wet])
+		var along := in_river(after[i], drawn, steps)
+		if along > 0.0:
+			print("routes_ashore: %s stays in a river for %.1f px" % [code, along])
 	for i in lines.size():
 		var code := lines[i].get_slice(",", 0)
 		if new_rows.has(code):
@@ -59,9 +106,170 @@ static func mend_pack(data_dir: String, sea: Image) -> bool:
 			var head := lines[i].rsplit(",", true, 2)[0]  # the last two fields hold no comma
 			lines[i] = "%s,%s,%s" % [head, String.num(length_of(course), 1), "|".join(Array(course).map(
 				func(p: Vector2) -> String: return "%s %s" % [__num(p.x), __num(p.y)]))]
-	print("routes_ashore: %d of %d roads and trails go round by land" % [new_rows.size(), land.size()])
+	print("routes_ashore: %d of %d roads and trails go another way" % [new_rows.size(), land.size()])
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	return f != null and f.store_string("\n".join(lines))
+
+
+## The rivers of map `map` as its bake draws them, in pack px; none without a bake.
+static func drawn_rivers(map: String) -> Rivers:
+	var out := Rivers.new()
+	var dir := DataRepository.map3d_dir_of(map) + "/bake/"
+	if not (FileAccess.file_exists(dir + "rivers.json") and FileAccess.file_exists(dir + "world.json")):
+		print("routes_ashore: %s has no baked rivers; its roads may lie in them" % map)
+		return out
+	var world: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "world.json"))
+	var m := float(world["m_per_px"])
+	var origin := Vector2(world["pack_origin"][0], world["pack_origin"][1])
+	for river: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(dir + "rivers.json"))["rivers"]:
+		var points: Array = river["points"]
+		for i in points.size() - 1:
+			var a: Array = points[i]
+			var b: Array = points[i + 1]
+			out.add((Vector2(a[0], a[1]) - origin) / m, (Vector2(b[0], b[1]) - origin) / m, float(a[3]) * 0.5 / m, float(b[3]) * 0.5 / m)
+	return out
+
+
+## How far the drawn curve of `course` runs along inside a river; a crossing is none of it.
+static func in_river(course: PackedVector2Array, drawn: Rivers, steps: int) -> float:
+	return __waded(course, drawn, steps).size() * 0.1
+
+
+## `courses` with every stretch along a river led beside it, through the same `towns`. Where they
+## meet in the water they meet on its bank instead.
+static func off_rivers(courses: Array, sea: Image, drawn: Rivers, steps: int, towns: Dictionary) -> Array:
+	if drawn.empty():
+		return courses
+	var used: Dictionary = {}
+	for course: PackedVector2Array in courses:
+		for p in course:
+			used[p] = int(used.get(p, 0)) + 1
+	var waded: Array = courses.map(func(course: PackedVector2Array) -> PackedVector2Array: return __waded(course, drawn, steps))
+	var moved: Dictionary = {}
+	for i in courses.size():
+		for p: Vector2 in courses[i]:
+			if int(used[p]) > 1 and not towns.has(p) and not moved.has(p) and drawn.edge(p).x < BANK \
+					and Array(waded[i]).any(func(q: Vector2) -> bool: return q.distance_to(p) < 1.0):
+				moved[p] = __on_bank(p, sea, drawn)
+	var joints := towns.duplicate()
+	for p: Vector2 in used:
+		if int(used[p]) > 1:
+			joints[moved.get(p, p)] = true
+	var out: Array = []
+	for course: PackedVector2Array in courses:
+		var line := course.duplicate()
+		for i in line.size():
+			line[i] = moved.get(line[i], line[i])
+		for t in TRIES:
+			var next := __beside(line, sea, drawn, joints, steps)
+			if next == line:
+				break
+			line = next
+		out.append(line)
+	return out
+
+
+## The spots of the drawn curve, a tenth of a px apart, that lie in a river for longer than a crossing.
+static func __waded(course: PackedVector2Array, drawn: Rivers, steps: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var run := PackedVector2Array()
+	var wide := 0.0
+	var curve := MapGeometry.smooth_open(course, steps)
+	for i in curve.size() - 1:
+		var n := maxi(ceili(curve[i].distance_to(curve[i + 1]) * 10.0), 1)
+		for k in n:
+			var p := curve[i].lerp(curve[i + 1], float(k) / n)
+			var edge := drawn.edge(p)
+			if edge.x < WET:
+				run.append(p)
+				wide = maxf(wide, edge.y)
+			if edge.x >= WET or (i == curve.size() - 2 and k == n - 1):
+				if run.size() * 0.1 > CROSSING * wide + CROSSING_MORE:
+					out.append_array(run)
+				run.clear()
+				wide = 0.0
+	return out
+
+
+## The dry spot nearest `p` that keeps BANK from every river.
+static func __on_bank(p: Vector2, sea: Image, drawn: Rivers) -> Vector2:
+	for ring in range(1, 8 * FINE):
+		var best := INF
+		var out := p
+		for k in 24:
+			var q := (p + Vector2.from_angle(TAU * k / 24.0) * ring / FINE).snapped(Vector2.ONE * 0.01)
+			var edge := drawn.edge(q).x
+			if __depth(sea, Vector2i(q)) == 0 and edge >= BANK and edge < best:
+				best = edge
+				out = q
+		if best < INF:
+			return out
+	return p
+
+
+## `course` with the ways beside the river put in for the stretches that lie along in it.
+static func __beside(course: PackedVector2Array, sea: Image, drawn: Rivers, joints: Dictionary, steps: int) -> PackedVector2Array:
+	var bad: Dictionary[int, bool] = {}
+	for p in __waded(course, drawn, steps):
+		bad[__leg_of(course, p)] = true
+	if bad.is_empty():
+		return course
+	var out := PackedVector2Array([course[0]])
+	var i := 0
+	while i < course.size() - 1:
+		if not bad.has(i):
+			out.append(course[i + 1])
+			i += 1
+			continue
+		var from := i
+		while from > 0 and not joints.has(course[from]) and drawn.edge(course[from]).x < BANK:
+			from -= 1
+		var to := i + 1
+		while to < course.size() - 1 and not joints.has(course[to]) and (bad.has(to) or drawn.edge(course[to]).x < BANK):
+			to += 1
+		out.resize(maxi(out.size() - (i - from), 1))
+		var way := __by_bank(course[from], course[to], sea, drawn)
+		if way.is_empty() or length_of(way) > length_of(course.slice(from, to + 1)) * DETOUR:
+			way = course.slice(from, to + 1)
+		out.append_array(way.slice(1))
+		i = to
+	return out
+
+
+static func __leg_of(course: PackedVector2Array, p: Vector2) -> int:
+	var best := INF
+	var out := 0
+	for i in course.size() - 1:
+		var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, course[i], course[i + 1]))
+		if d < best:
+			best = d
+			out = i
+	return out
+
+
+static func __by_bank(a: Vector2, b: Vector2, sea: Image, drawn: Rivers) -> PackedVector2Array:
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i(Vector2i(a), Vector2i.ZERO).expand(Vector2i(b)).grow(FINE_BOX).intersection(Rect2i(Vector2i.ZERO, sea.get_size()))
+	grid.region = Rect2i(grid.region.position * FINE, grid.region.size * FINE)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.update()
+	var ends: Array[Vector2i] = [Vector2i(a * FINE), Vector2i(b * FINE)]
+	for y in range(grid.region.position.y, grid.region.end.y):
+		for x in range(grid.region.position.x, grid.region.end.x):
+			var c := Vector2i(x, y)
+			if __depth(sea, c / FINE) > 0 and not c in ends:
+				grid.set_point_solid(c)
+				continue
+			var edge := drawn.edge((Vector2(c) + Vector2(0.5, 0.5)) / FINE).x
+			grid.set_point_weight_scale(c, WADE_COST if edge < BANK else (BANK_COST if edge < BANK * 2.0 else 1.0))
+	var cells := grid.get_id_path(ends[0], ends[1])
+	if cells.is_empty():
+		return PackedVector2Array()
+	var out := PackedVector2Array([a])
+	for k in range(FINE, cells.size() - FINE + 1, FINE):
+		out.append(((Vector2(cells[k]) + Vector2(0.5, 0.5)) / FINE).snapped(Vector2.ONE * 0.01))
+	out.append(b)
+	return out
 
 
 ## `courses` with every stretch over the sea led round by land, through the same `towns` (their
