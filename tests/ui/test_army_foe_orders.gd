@@ -80,14 +80,14 @@ func test_pursue_and_retreat_are_offered_only_in_a_battle_and_are_sent() -> void
 	_map.army_menu_requested.emit(code, Vector2(10, 10))
 	assert_eq(_row(ArmyOrderMenu.FOE_BASE), -1, "no battle, no such row")
 	_battle()
-	_map.army_menu_requested.emit(code, Vector2(10, 10))
 	for i in 2:
+		_map.army_menu_requested.emit(code, Vector2(10, 10))
 		assert_false(_menu.is_item_disabled(_row(ArmyOrderMenu.FOE_BASE + i)))
 		assert_string_contains(_menu.get_item_text(_row(ArmyOrderMenu.FOE_BASE + i)), "gold")
-	_menu.id_pressed.emit(ArmyOrderMenu.FOE_BASE + 1)
-	await wait_process_frames(2)
+		_menu.id_pressed.emit(ArmyOrderMenu.FOE_BASE + i)
+		await wait_process_frames(2)
 	var orders: Dictionary = session.kernel.state.unit_tasks[code]["orders"]
-	assert_eq(orders.values().map(func(r: Dictionary) -> String: return r["request"]["task"]), ["retreat"])
+	assert_eq(orders.values().map(func(r: Dictionary) -> String: return r["request"]["task"]), ["pursue", "retreat"])
 
 
 func test_an_empty_chest_greys_them_with_the_reason() -> void:
