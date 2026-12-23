@@ -135,7 +135,7 @@ That last one is the sharpest tool in the box. Executing a troublesome noble sol
 
 ## Factions
 
-*Built as far as open obstruction, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132). Not built: a faction that forms by itself, `FACTION_NEGOTIATE` and `FACTION_SPLIT` as orders, and stages 4 to 6. PRD §6 Steps 5 and 7 schedule them.
+*Built as far as conspiracy, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132, #1145). Not built: a faction that forms by itself, `FACTION_NEGOTIATE` and `FACTION_SPLIT` as orders, and stages 5 and 6. PRD §6 Steps 5 and 7 schedule them.
 
 A faction has a row in `data/council/factions.csv`: its leader, and the highest stage it may stand at (`stage_cap`). `data/council/faction_beats.csv` names the story branch it brings before the council at a stage, and the month before which it does not. An event founds it (`PROLOGUE_ACTS.md` §7.3). To come: factions form when the kernel detects ≥2 characters sharing a grievance axis, with `loyalty` below threshold and `ambition` above it; a `kin_of_king` or `amb_ruthless` character can seed one alone.
 
@@ -145,11 +145,13 @@ A faction has a row in `data/council/factions.csv`: its leader, and the highest 
 
 Once a month, after the opinions have moved, a faction goes up one stage if it has stood out the dwell time and has the next stage's power, and down one if it has less than its own. It does not go past a stage before the king has heard that stage's beat, such as the petition's demand.
 
+A beat may be **secret** (`faction_beats.csv`, `secret`), as the conspiracy's is. The faction does not wait for the king to hear it. Its branch is asked each month while the faction stands at that very stage, and the beat comes when a rule of the branch finds somebody who has found it out; until then the king has no letter about the stage either. An event may also end a faction (`faction_end`).
+
 A faction keeps a log, each line with its reason: who joined and who left, what an answer of the king's really moved a member's commitment by, each stage, and the end. The monthly drift of commitment is not in it; what the person thinks of the king and of the leader explains it where it is shown.
 
 Escalation runs through six stages (`faction_escalation.csv`): grumbling → petition → obstruction → conspiracy → open revolt → deposition. Each has a dwell time, the fewest months a faction stands at it (`min_ticks_at_stage`: 2, 5, 7, 3 for stages 1–4) and a power threshold (`min_faction_power`: 5, 15, 25, 40, 55, 75), so nothing goes from grumbling to civil war in one month. The dwell times are set by the prologue's calendar (`PROLOGUE_ACTS.md` §7.3).
 
-A stage takes from the crown's administrative capacity (`admin_capacity`; petition −0.5, obstruction −2). The king has a letter when a faction comes to a stage he can see: which stage, the members known to him, and what comes next and from when. Grumbling is seen only with a Spymaster.
+A stage takes from the crown's administrative capacity (`admin_capacity`; petition −0.5, obstruction −2, conspiracy −2.5), which never falls below 0. The king has a letter when a faction comes to a stage he can see: which stage, the members known to him, and what comes next and from when. Grumbling is seen only with a Spymaster.
 
 **Open obstruction** is done by houses, never by chance: an order that fails has an author, a place and a remedy. While a faction stands at a stage that asks it of them (`dues_withheld_permille`, `summons`, `lays_decrees_aside` in `faction_escalation.csv`), each house with an open member in it, but the crown's own,
 
@@ -247,7 +249,7 @@ Don't build all of this at once. Order (the authoritative build order is PRD §6
 2. **Opinion drift from ideology distance.** Ministers start visibly agreeing and disagreeing. — *built*
 3. **Council debates and `COUNCIL_DEBATE_RULE`.** — *not yet built*
 4. **Recruitment pool and `RECRUIT_COURTIER`** at year 1. — *not yet built* (the action row and its cost exist; `ActionSystem` does not execute it)
-5. **Factions through stage 3 (obstruction).** Stop here for the first playable build. — *built, for Tomas's*
+5. **Factions through stage 3 (obstruction).** Stop here for the first playable build. — *built, for Tomas's, and stage 4 with it*
 6. Stages 4–6, conspiracies, assassination, succession. — *not yet built*
 
 Steps 1–3 give you a council that feels alive. Steps 5–6 give you the drama, but they're only meaningful once players have spent enough hours to have real relationships to betray.

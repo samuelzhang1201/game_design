@@ -202,6 +202,8 @@ static func present(repo: DataRepository, state: GameState, battle_id: int) -> b
 
 ## Whether the king is at `battle`, a battle or an event of one: within `king_battle_reach_m` of
 ## its place or of a unit of the crown's in it, as the lines stand well off the place between them.
+## A unit that left it in the event counts. At its end so does whoever holds the field: from there
+## the king sees who does, however far his own men have run.
 static func attends(repo: DataRepository, state: GameState, battle: Dictionary) -> bool:
 	return __within(repo, state, battle, int(repo.bal("king_battle_reach_m")))
 
@@ -215,9 +217,12 @@ static func attends_battle_of(repo: DataRepository, state: GameState, code: Stri
 
 
 static func __within(repo: DataRepository, state: GameState, battle: Dictionary, radius: int) -> bool:
+	var codes: Array = battle.get("att", []) + battle.get("def", []) \
+		+ battle.get("left", []).map(func(departure: Dictionary) -> String: return departure["code"])
+	var over := String(battle.get("kind", "")) == "end"
 	return Units.within(position(state), Vector2i(int(battle.get("place_x_m", 0)), int(battle.get("place_y_m", 0))), radius) \
-		or (battle.get("att", []) + battle.get("def", [])).any(func(code: String) -> bool:
-			return state.regiments.has(code) and Units.within(position(state), Units.at_m(repo, state, code), radius))
+		or codes.any(func(code: String) -> bool:
+			return (state.regiments.has(code) or over and state.foes.has(code)) and Units.within(position(state), Units.at_m(repo, state, code), radius))
 
 
 ## A battle's passive royal morale support: the king close to it, within `king_command_radius_m`.

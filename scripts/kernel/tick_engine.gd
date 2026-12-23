@@ -44,6 +44,12 @@ func resolve_decision(state: GameState, token: String, choice: String) -> Dictio
 			return result
 		if not choice in pending["choices"]:
 			pending["choices"].append(choice)
+	if pending.get("kind", "") == BattleTacticChoice.KIND and pending.get("token", "") == token:
+		var result := BattleTacticChoice.choose(data, state, token, choice)
+		if result.status != "accepted":
+			return result
+		if not choice in pending["choices"]:
+			pending["choices"].append(choice)
 	if pending.get("kind", "") == BattleParley.KIND and pending.get("token", "") == token:
 		var result := BattleParley.choose(data, state, token, choice)
 		if not result.status in ["accepted", "duplicate"]:
@@ -386,6 +392,10 @@ func _resolve_battles(state: GameState, tx: Dictionary, in_parts := false) -> Di
 			var parley := _offer_parley(state, tx, battle_id)
 			if parley.get("status", "") == "blocked":
 				return parley
+			var tactics := BattleTacticChoice.offer(data, state, battle_id)
+			if tactics["status"] == "blocked":
+				tx["pending_decision"] = tactics["decision"]
+				return tactics
 			var offer := _offer_battle_event(state, tx, battle_id)
 			if offer.get("status", "") in ["blocked", "error"]:
 				return offer
@@ -991,7 +1001,8 @@ func _drift(state: GameState, r: TickReport) -> void:
 		cap += ch.skills["sk_admin"] * capacity_bonus_per_skill
 	else:
 		cap -= data.bal("chancellor_vacancy_penalty")
-	cap += FactionSystem.admin_capacity(data, state)
+	# an empty seat and a strong faction together may take more than there is
+	cap = maxf(0.0, cap + FactionSystem.admin_capacity(data, state))
 	_set_metric(r, m, "admin_capacity", cap, Msg.make("world.month.admin"))
 	# What the crown's finished buildings do each tick: a
 	# chapel's sermons, a hall's order, its walls (the gold and the goods

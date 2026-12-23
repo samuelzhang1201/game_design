@@ -75,7 +75,7 @@ static func _treasury(repo: DataRepository, state: GameState, town: String, host
 	if gold <= 0:
 		return 0
 	var out := WorldLedger.apply(repo, state, "metrics.treasury", -float(gold),
-		Msg.make("world.reason.town_lost_treasury", {"town": town, "host": SiegeSystem.host_label(repo, host_code)}), SOURCE)
+		Msg.make("world.reason.town_lost_treasury", {"town": town, "host": SiegeSystem.host_label(repo, state, host_code)}), SOURCE)
 	return 0 if out.has("error") else -int(float(out["delta"]))
 
 

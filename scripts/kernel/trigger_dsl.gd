@@ -68,6 +68,12 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 		return String(parts[1]) in state.characters[who].traits
 	if c.begins_with("seat_filled="):
 		return state.council.has(c.substr(12))
+	if c.begins_with("opinion>="):
+		# opinion>=<seat or character id>:<n> — what that person thinks of the
+		# king; false for an empty seat
+		var asks := c.substr(9).split(":")
+		var whose := _resolve(asks[0], state)
+		return asks.size() == 2 and whose != "" and state.characters[whose].opinion >= int(asks[1])
 	if c.begins_with("action_since="):
 		var parts2 := c.substr(13).split(":")
 		var last := int(state.event_state["last_action_tick"].get(parts2[0], -99999))

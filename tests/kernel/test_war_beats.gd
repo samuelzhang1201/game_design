@@ -45,7 +45,7 @@ func _homeward(at: Vector2i) -> void:
 
 ## Settles the day with the foray home, and gives the beat it scheduled.
 func _beat() -> String:
-	_homeward(EnemyAi.home_m(repo, foray))
+	_homeward(EnemyAi.home_m(repo, s, foray))
 	WarBeats.settle_day(repo, s)
 	var due: Array = s.event_state["scheduled"]
 	assert_eq(due.size(), 1, "one beat")
@@ -137,7 +137,7 @@ func test_a_lost_field_is_turned_back_whatever_they_carry() -> void:
 	s.ai_hosts[foray]["plunder"] = 50
 	var mine := String(Play.land_regiments(repo)[0])
 	var theirs := String(EnemyAi.regiments_of(s, foray)[0])
-	var ended := {"kind": "end", "battle_id": 1, "winner": "att", "left": [{"code": mine, "side": "def", "why": "rout"}]}
+	var ended := {"kind": "end", "battle_id": 1, "winner": "att", "rounds": 1, "left": [{"code": mine, "side": "def", "why": "rout"}]}
 	WarBeats.settle_day(repo, s, [ended])
 	assert_false(EnemyAi.beaten(repo, s, EnemyAi.ROLE_RAIDER), "a field the crown lost")
 	ended["winner"] = ""
@@ -169,6 +169,16 @@ func test_a_foray_that_drew_off_alone_is_turned_back() -> void:
 	WarBeats.settle_day(repo, s, [ended])
 	assert_true(EnemyAi.beaten(repo, s, EnemyAi.ROLE_RAIDER), "one unit of the crown's still stands there")
 	assert_eq(_beat(), "war_02t")
+
+
+## The riders turn away from the crown's men before a blow is struck. The battle names the crown its
+## winner, for no one else is left there, but the council is told of no victory.
+func test_a_foray_that_drew_off_before_a_blow_is_not_turned_back() -> void:
+	var theirs := String(EnemyAi.regiments_of(s, foray)[0])
+	WarBeats.settle_day(repo, s, [{"kind": "end", "battle_id": 1, "why": "emptied", "winner": "def", "rounds": 0,
+		"att": [theirs], "def": [Play.land_regiments(repo)[0]], "left": [{"code": theirs, "side": "att", "why": "withdrawn"}]}])
+	assert_false(EnemyAi.beaten(repo, s, EnemyAi.ROLE_RAIDER))
+	assert_eq(_beat(), "war_02e")
 
 
 func test_a_column_that_gave_itself_up_is_turned_back() -> void:

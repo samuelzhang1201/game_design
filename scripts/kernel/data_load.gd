@@ -127,7 +127,7 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "faction_leverage"), ["faction_id", "requires", "power"],
 			func(r): repo.faction_leverage.append(r)):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "faction_beats"), ["faction_id", "stage", "branch", "from_tick"],
+	if not repo.load_if_present(DataCsv.table_path(dir, "faction_beats"), ["faction_id", "stage", "branch", "from_tick", "secret"],
 			func(r): repo.faction_beats.append(r)):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "world_schema"),
@@ -230,6 +230,12 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 			func(r): (repo.map3d_animation.get_or_add(String(r["situation"]), []) as Array).append({
 				"situation": String(r["situation"]), "arm": String(r["arm"]), "action": String(r["action"]),
 				"priority": int(r["priority"]), "blend_s": float(r["blend_s"])})):
+		return false
+	if not repo.load_if_present(DataCsv.table_path("res://data", "tactic_places"),
+			["tactic", "slot", "file", "rank", "across", "back", "turn_deg"],
+			func(r): (repo.tactic_places.get_or_add(String(r["tactic"]), []) as Array).append({
+				"file": int(r["file"]), "rank": int(r["rank"]), "across": float(r["across"]),
+				"back": float(r["back"]), "turn_deg": int(r["turn_deg"])})):
 		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_tree_crowns"), ["cell", "kind"],
 			func(r): repo.map3d_tree_crowns.append(r)):
@@ -456,6 +462,18 @@ static func intel_and_battle(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "behaviors"), ["task", "label", "legal_action"],
 			func(r): repo.battle_behaviors[String(r["task"])] = r.duplicate()):
 		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "tactics"),
+			["tactic", "arm", "stance", "attack_permille", "defence_permille", "flanked_permille", "needs_open_side", "rest_days", "bold_lean"],
+			func(r):
+				var row: Dictionary = r.duplicate()
+				for key: String in ["attack_permille", "defence_permille", "flanked_permille", "rest_days", "bold_lean"]:
+					row[key] = int(row[key])
+				row["needs_open_side"] = String(row["needs_open_side"]) == "1"
+				repo.battle_tactics[String(r["tactic"])] = row):
+		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "tactic_matchups"), ["tactic", "vs_tactic", "attack_permille"],
+			func(r): repo.battle_tactic_matchups.get_or_add(String(r["tactic"]), {})[String(r["vs_tactic"])] = int(r["attack_permille"])):
+		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "battle_events"),
 			["event_id", "trigger", "art_key", "phase", "weight", "chance_permille", "cooldown_days", "threshold"],
 			func(r):
@@ -503,14 +521,15 @@ static func intel_and_battle(repo: DataRepository, dir: String) -> bool:
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "ai_doctrines"),
 			["role", "greed_permille", "caution_permille", "dist_cost", "engage_odds_permille",
-			"retreat_morale", "town_bonus", "target_kinds", "leave_after_days"] + DataRepository.SIEGE_DOCTRINE,
+			"retreat_morale", "town_bonus", "target_kinds", "leave_after_days", "hold_days", "garrison_permille"] + DataRepository.SIEGE_DOCTRINE,
 			func(r):
 				var row := {"greed_permille": int(r["greed_permille"]),
 					"caution_permille": int(r["caution_permille"]), "dist_cost": int(r["dist_cost"]),
 					"engage_odds_permille": int(r["engage_odds_permille"]),
 					"retreat_morale": int(r["retreat_morale"]), "town_bonus": int(r["town_bonus"]),
 					"target_kinds": Array(String(r["target_kinds"]).split("|", false)),
-					"leave_after_days": int(r["leave_after_days"])}
+					"leave_after_days": int(r["leave_after_days"]),
+					"hold_days": int(r["hold_days"]), "garrison_permille": int(r["garrison_permille"])}
 				for k: String in DataRepository.SIEGE_DOCTRINE:
 					row[k] = int(r[k])
 				repo.ai_doctrines[String(r["role"])] = row):

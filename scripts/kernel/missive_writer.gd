@@ -656,7 +656,7 @@ static func king_report_payload(repo: DataRepository, state: GameState, events: 
 		var id := int(event.get("battle_id", -1))
 		if id < 0: continue
 		if event.get("kind", "") == "end" and state.battle_records.has(str(id)):
-			payload.details = BattleReport.for_realm(repo, state.battle_records[str(id)], realm)
+			payload.details = BattleReport.for_realm(repo, state.battle_records[str(id)], realm, KingSystem.attends(repo, state, event))
 		if event.get("kind", "") == "raid_spoils":
 			payload.settlements.append({"battle_id": id, "kind": "spoils", "strategic": int(event.get("spoils", 0)), "reason": Msg.make("letter.battle_spoils_at", {"place": event.get("place", Msg.make("letter.the_field"))})})
 		var active := BattleSystem.battle_by_id(state, id)
@@ -788,7 +788,8 @@ static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) 
 
 ## The hosts' day (EnemyAi.step_day / think_day events) in ONE letter, a line
 ## per host that crossed the border (`host_advance`) or changed its mode
-## (`host_mode`: SIEGE, RAID, WITHDRAW, RETREAT — `letter.battle.host_news_*`);
+## (`host_mode`: SIEGE, RAID, WITHDRAW, RETREAT — `letter.battle.host_news_*`),
+## and one for a host that goes on from the town it holds (`left`, moves_on);
 ## {} when none of them is news. Where: a siege's or a raid's target, else the
 ## host's first column. No figure and no kernel reason (the enemy's morale and
 ## stores are not the crown's to read). Column `credible` when a siege or a raid
@@ -801,13 +802,18 @@ static func host_news(repo: DataRepository, state: GameState, events: Array) -> 
 		var host := String(e.get("host", ""))
 		var mode := "ADVANCE" if String(e["type"]) == "host_advance" else String(e.get("mode", ""))
 		if String(e["type"]) == "host_mode" and mode == "ADVANCE":
-			continue                    # setting out again from a stripped manor is no crossing
-		if not mode in ["ADVANCE", "DEPLOYING", "SIEGE", "RAID", "WITHDRAW", "RETREAT"]:
+			if not e.has("left"):
+				continue                # setting out again from a stripped manor is no crossing
+			mode = "MOVES_ON"
+		if not mode in ["ADVANCE", "DEPLOYING", "SIEGE", "RAID", "WITHDRAW", "RETREAT", "MOVES_ON"]:
 			continue
 		var mind: Dictionary = state.ai_hosts.get(host, {})
 		var at_m := _host_at_m(repo, state, host)
 		if mode in ["DEPLOYING", "SIEGE", "RAID"] and String(mind.get("target_id", "")) != "":
 			at_m = EnemyTargets.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
+			seen_close = true
+		elif mode == "MOVES_ON":
+			at_m = EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, String(e["left"]))
 			seen_close = true
 		var at := ArmyRoute.metres_to_pack(repo, at_m)
 		if facts.is_empty():
@@ -825,7 +831,7 @@ static func _host_at_m(repo: DataRepository, state: GameState, host: String) -> 
 	for c: String in EnemyAi.regiments_of(state, host):
 		var e: Dictionary = state.foes[c]
 		return Vector2i(int(e["x_m"]), int(e["y_m"]))
-	return EnemyAi.home_m(repo, host)
+	return EnemyAi.home_m(repo, state, host)
 
 
 ## Where a battle was fought, in words ("" with no event to ask).

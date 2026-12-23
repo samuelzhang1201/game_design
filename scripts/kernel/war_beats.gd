@@ -134,11 +134,14 @@ static func __host_of(state: GameState, code: String) -> String:
 	return String((state.foes.get(code, {}) as Dictionary).get("host", ""))
 
 
-## The side that kept the field of the battle `end` closes, "" for neither: its winner, or, where the
-## battle was fought and then ended "withdrawn" (BattleSystem's quiet end, which names no winner), the
-## side with a unit that did not draw off when every unit of the other did.
+## The side that kept the field of the battle `end` closes, "" for neither. No field is lost where no
+## round was fought, whoever the end names its winner. Else it is the winner's, or, where the battle
+## ended "withdrawn" (BattleSystem's quiet end, which names no winner), the side's with a unit that
+## did not draw off when every unit of the other did.
 static func __field_kept_by(end: Dictionary) -> String:
-	if String(end["winner"]) != "" or end.get("why", "") != "withdrawn" or int(end["rounds"]) == 0:
+	if int(end["rounds"]) == 0:
+		return ""
+	if String(end["winner"]) != "" or end.get("why", "") != "withdrawn":
 		return String(end["winner"])
 	var gone_codes: Array = (end["left"] as Array).map(func(l: Dictionary) -> String: return String(l["code"]))
 	var standing := BattleSystem.SIDES.filter(func(side: String) -> bool:

@@ -115,7 +115,7 @@ static func serving(state: GameState) -> Dictionary:
 static func candidate_error(repo: DataRepository, state: GameState, person: String) -> Dictionary:
 	var character: Character = state.characters.get(person) as Character
 	var definition: Dictionary = repo.commanders.get(person, {})
-	if character == null or definition.get("eligible", "0") != "1":
+	if character == null or definition.get("eligible", "0") != "1" or Character.LEFT_COURT in character.flags:
 		return Msg.make("order.refused.commander_not_eligible")
 	if character.category == "player" or character.family_name.is_empty():
 		return Msg.make("order.refused.commander_cannot_enlist")
@@ -136,6 +136,13 @@ static func clear_unfit(state: GameState, reason: Variant) -> void:
 			continue
 		var cohort: MilitaryCohort = state.military_cohorts.get(roster.commander_cohort_id)
 		if cohort == null or cohort.fit != 1 or cohort.stage != "active":
+			_record(state, roster, "", "", reason)
+
+## `person` commands no regiment any longer; whoever follows is a separate decision.
+static func relieve(state: GameState, person: String, reason: Variant) -> void:
+	for code: String in state.military_rosters:
+		var roster: UnitRoster = state.military_rosters[code]
+		if roster.commander_id == person:
 			_record(state, roster, "", "", reason)
 
 static func _record(state: GameState, roster: UnitRoster, person: String, cohort_id: String, reason: Variant) -> void:

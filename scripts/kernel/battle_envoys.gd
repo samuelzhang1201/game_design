@@ -40,7 +40,7 @@ static func bound_hosts(repo: DataRepository, state: GameState, battle: Dictiona
 	var foe := BattleParley.other_side(BattleParley.crown_side(state, battle))
 	for code: String in battle.get(foe, []):
 		var host := String((state.foes.get(code, {}) as Dictionary).get("host", ""))
-		if EnemyAi.role_of(repo, host) == "" or not state.ai_hosts.has(host) or BattleRetreat.homeward(state, code):
+		if EnemyAi.role_of(repo, state, host) == "" or not state.ai_hosts.has(host) or BattleRetreat.homeward(state, code):
 			return []
 		if not host in out:
 			out.append(host)
@@ -49,17 +49,17 @@ static func bound_hosts(repo: DataRepository, state: GameState, battle: Dictiona
 
 
 ## The bound host whose role is the strictest: its role decides what the enemy may grant.
-static func leading_host(repo: DataRepository, hosts: Array[String]) -> String:
+static func leading_host(repo: DataRepository, state: GameState, hosts: Array[String]) -> String:
 	for role: String in __STRICTEST:
 		for host: String in hosts:
-			if EnemyAi.role_of(repo, host) == role:
+			if EnemyAi.role_of(repo, state, host) == role:
 				return host
 	return ""
 
 
 ## Whether the enemy may go home on terms: a foray, with no host of the invasion beside it.
-static func may_go_home(repo: DataRepository, hosts: Array[String]) -> bool:
-	return EnemyAi.role_of(repo, leading_host(repo, hosts)) == EnemyAi.ROLE_RAIDER
+static func may_go_home(repo: DataRepository, state: GameState, hosts: Array[String]) -> bool:
+	return EnemyAi.role_of(repo, state, leading_host(repo, state, hosts)) == EnemyAi.ROLE_RAIDER
 
 
 ## The one who speaks for `side`: its commander, else its ablest officer; "" for none.
@@ -120,7 +120,7 @@ static func reluctance(repo: DataRepository, state: GameState, battle: Dictionar
 
 ## How far gold moves the enemy, per mille: his doctrine's greed, and his commander's own.
 static func greed(repo: DataRepository, state: GameState, battle: Dictionary, hosts: Array[String]) -> int:
-	var out := int(EnemyAi.doctrine_of(repo, leading_host(repo, hosts)).get("greed_permille", 0))
+	var out := int(EnemyAi.doctrine_of(repo, state, leading_host(repo, state, hosts)).get("greed_permille", 0))
 	var foe := BattleParley.other_side(BattleParley.crown_side(state, battle))
 	var chief: Character = state.characters.get(speaker(repo, state, battle, foe)) as Character
 	if chief != null:
@@ -153,7 +153,7 @@ static func takes(repo: DataRepository, state: GameState, battle: Dictionary, te
 	if term == TRUCE:
 		return want >= int(repo.bal("envoys_take_truce"))
 	if term == LEAVE:
-		return may_go_home(repo, hosts) and want >= int(repo.bal("envoys_take_leave"))
+		return may_go_home(repo, state, hosts) and want >= int(repo.bal("envoys_take_leave"))
 	var worth := int(repo.bal("envoys_gold_weight")) * gold_of(term) / price(repo, state, hosts)
 	return want + worth * greed(repo, state, battle, hosts) / 1000 >= int(repo.bal("envoys_take_gold"))
 
@@ -173,7 +173,7 @@ static func affordable(state: GameState, term: String) -> bool:
 ## truce; that a foray go home), or no terms. A term the treasury cannot cover is left out.
 static func choices_for(repo: DataRepository, state: GameState, battle: Dictionary, opened: String) -> Array:
 	var hosts := bound_hosts(repo, state, battle)
-	var home := may_go_home(repo, hosts)
+	var home := may_go_home(repo, state, hosts)
 	var out: Array = []
 	if opened != DEFIANCE and affordable(state, opened):
 		out.append(ACCEPT)
@@ -194,12 +194,12 @@ static func choices_for(repo: DataRepository, state: GameState, battle: Dictiona
 
 
 ## What `term` comes to once agreed; `by_crown`: the king asks it of the enemy, not the enemy of him.
-static func outcome_of(repo: DataRepository, hosts: Array[String], term: String, by_crown: bool) -> String:
+static func outcome_of(repo: DataRepository, state: GameState, hosts: Array[String], term: String, by_crown: bool) -> String:
 	if term == TRUCE:
 		return AGREED_TRUCE
 	if term == LEAVE:
 		return FOE_LEAVES if by_crown else CROWN_LEAVES
-	return PAID_HOME if may_go_home(repo, hosts) else PAID_TRUCE
+	return PAID_HOME if may_go_home(repo, state, hosts) else PAID_TRUCE
 
 
 ## What `outcome` costs the king at court: {legitimacy, bold, cautious}, each signed; {} for nothing.
@@ -239,7 +239,7 @@ static func answer(repo: DataRepository, state: GameState, battle: Dictionary, a
 	var by_crown := choice.begins_with(OFFER)
 	var term := String(asked["called"]) if choice == ACCEPT else choice.trim_prefix(OFFER)
 	if choice != REFUSE and affordable(state, term) and (choice == ACCEPT or takes(repo, state, battle, term)):
-		line["agreed"] = outcome_of(repo, hosts, term, by_crown)
+		line["agreed"] = outcome_of(repo, state, hosts, term, by_crown)
 		line["gold"] = gold_of(term)
 	var events: Array = [line] if is_news(line) else []
 	if line["agreed"] == "":
@@ -296,7 +296,7 @@ static func __carry_out(repo: DataRepository, state: GameState, battle: Dictiona
 	BattleSystem.close(repo, state, battle, String(ENDS[outcome]), events)
 	state.battles = state.battles.filter(func(b: Dictionary) -> bool: return int(b["id"]) != int(battle["id"]))
 	if int(line["gold"]) > 0:
-		var purse: Dictionary = state.ai_hosts[leading_host(repo, hosts)]
+		var purse: Dictionary = state.ai_hosts[leading_host(repo, state, hosts)]
 		purse["plunder"] = int(purse.get("plunder", 0)) + int(line["gold"])
 	for host: String in hosts:
 		if outcome != CROWN_LEAVES:
