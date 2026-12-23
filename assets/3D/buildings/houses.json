@@ -216,6 +216,13 @@
   "source": "tripo",
   "tris": 2974
  },
+ "manor_house": {
+  "footing_m": 18.0,
+  "footprint_m": 32.0,
+  "height_m": 22.0,
+  "source": "tools/map3d/manor_house",
+  "tris": 3464
+ },
  "market_hall": {
   "footing_m": 18.0,
   "footprint_m": 31.4,
