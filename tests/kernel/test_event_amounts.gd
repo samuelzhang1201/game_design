@@ -1,6 +1,6 @@
 extends GutTest
 ## What the random pool pays, asks for and reads, against the realm it plays in
-## (RANDOM_EVENTS.md, "Amounts"): its gold and goods in the crown's months, the
+## (game_story/RANDOM_EVENTS.md, "Amounts"): its gold and goods in the crown's months, the
 ## two thresholds, and the events that follow a raised tariff and a real loan.
 
 const SuiteData := preload("res://tests/suite_data.gd")

@@ -542,7 +542,7 @@ C0-10 costs a month, so the reckoning waits one month after a late harvest and t
 
 Repression is checked before the ledger on purpose: burning the mills cannot be redeemed by producing the truth afterwards.
 
-**No fork is a hidden die.** The design rule the random pool follows — gate the *option*, never roll where the player cannot see (`RANDOM_EVENTS.md`) — holds here. The knife in the side chamber is not bad luck: a veteran captain offers, in the open, to empty the room first, and C0-04A is what happens to a king who did not take him up on it (or has no veteran at his door). And the Spymaster's fork is the first hour of the reign coming back: Quill is `paranoid` and `lowborn`, and a king who let every office speak before he did has earned a straight report, where a king who called for the books and the oaths has taught him to keep his own counsel.
+**No fork is a hidden die.** The design rule the random pool follows — gate the *option*, never roll where the player cannot see (`game_story/RANDOM_EVENTS.md`) — holds here. The knife in the side chamber is not bad luck: a veteran captain offers, in the open, to empty the room first, and C0-04A is what happens to a king who did not take him up on it (or has no veteran at his door). And the Spymaster's fork is the first hour of the reign coming back: Quill is `paranoid` and `lowborn`, and a king who let every office speak before he did has earned a straight report, where a king who called for the books and the oaths has taught him to keep his own counsel.
 
 ## Paths
 
