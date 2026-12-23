@@ -89,8 +89,9 @@ static func rides(repo: DataRepository, state: GameState, battle: Dictionary) ->
 
 ## The horse that ride out in the round this day ends with, code -> the foe they ride at: by their tactic,
 ## or on a charge where they have none. Read while the day runs, the morning of the day the lines close
-## included; nothing is written. A chase or a storm has no such ride.
-static func riding_out(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
+## included; nothing is written. A chase or a storm has no such ride. `fights`: the day's
+## (BattleEngagement.pairs) where the caller has them; before the lines close they are not yet his to have.
+static func riding_out(repo: DataRepository, state: GameState, battle: Dictionary, fights: Array[Dictionary] = []) -> Dictionary:
 	var out := {}
 	if String(battle.get("town", "")) != "":
 		return out
@@ -100,7 +101,7 @@ static func riding_out(repo: DataRepository, state: GameState, battle: Dictionar
 			return out
 		met = battle.duplicate()
 		met["joined_day"] = state.absolute_day()
-	for pair: Dictionary in BattleEngagement.pairs(repo, state, met):
+	for pair: Dictionary in fights if battle.has("joined_day") and not fights.is_empty() else BattleEngagement.pairs(repo, state, met):
 		if pair["kind"] != "line":
 			continue
 		for side: String in BattleSystem.SIDES:

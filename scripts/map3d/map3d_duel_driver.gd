@@ -124,10 +124,13 @@ static func gather(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary) -
 			out.append(fight)
 	for code: String in pieces:  # the horse out on their ride, at the men they have come to
 		var piece: Map3DPiece = pieces[code]
-		if piece.in_battle() and piece.battle.ride != null:
+		var ride := piece.battle.ride if piece.in_battle() else null
+		if ride != null and ride.t >= ride.first_blow and ride.t < ride.strikes.y:
 			var fight := Map3DDuelPairing.Fight.new()
 			fight.a = __standing(ctx.repo, pieces, code, true, func(group: Map3DPiece.Group) -> bool: return group.figure.figure.rider != null and group.figure.figure.rider.strikes)
-			fight.b = __standing(ctx.repo, pieces, piece.battle.ride.struck, true, func(group: Map3DPiece.Group) -> bool: return true)
+			# those who have turned to them, and before a charge the front rank besides
+			fight.b = __standing(ctx.repo, pieces, ride.struck, true, func(group: Map3DPiece.Group) -> bool:
+				return not is_nan(group.figure.figure.look) or (ride.tactic in ["", "charge"] and group.place.rank == 0))
 			for f in fight.a:
 				f.at_once = true
 			out.append(fight)

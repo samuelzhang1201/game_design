@@ -84,6 +84,12 @@ class Stand:
 		yaw = p_yaw
 		turn = p_turn
 
+	## The same stand, moved.
+	func be(p_xz: Vector2, p_yaw: float, p_turn: Array = []) -> void:
+		xz = p_xz
+		yaw = p_yaw
+		turn = p_turn
+
 	## Where `node` stands now.
 	static func of(node: Node3D) -> Stand:
 		return Stand.new(Vector2(node.global_position.x, node.global_position.z), node.global_rotation.y)
@@ -129,6 +135,9 @@ class Ride:
 	var strikes := Vector2.ZERO  ## from when to when they stand and strike
 	var inside := Vector2.ZERO  ## from when to when any of them is among the men they strike; else as `strikes`
 	var ends := 0.0  ## when the last of them is back
+	var first_blow := 0.0  ## when the first of those who strike is there
+	var pace := 1.0  ## how many times their gallop's own speed they ride, at the clock's first speed
+	var aside := 0  ## the hand the commander of those they strike goes to
 	var riders: Array[Rider] = []
 
 
@@ -145,6 +154,9 @@ class Rider:
 	var strike_yaw := 0.0  ## the way he strikes
 	var to_yaw := 0.0  ## the way he faces in his place
 	var strikes := false  ## he stands before a foe of his own
+	var out_m := 0.0  ## the length of his way out, and of his way back
+	var back_m := 0.0
+	var still := false  ## he stands, and is drawn where he stands. Owner: Map3DBattleGroups.ride_on
 
 
 ## One group of a battle piece: its saved row and its figure.
@@ -174,6 +186,8 @@ class Battle:
 	var tactic := ""  ## the one its figures stand in (Map3DBlock.place_of); "" the plain block
 	var ride: Ride  ## its horse are out on their ride; null else. Owner: Map3DBattleRides
 	var parted := 0.0  ## how far its files stand aside to either hand for horse riding in, world metres. Owner: Map3DBattleRides
+	var yields := 0  ## what its men do for horse who come at it: 1 its files are open, and 2 for each unit they turn to; 0 nothing. Owner: Map3DBattleRides
+	var hurried := false  ## its men give way or fall in again: they turn on the spot, with no pivot stepped. Owner: Map3DBattleRides
 	var aside := 0  ## the hand its commander keeps to while horse ride behind it, 1 its right; 0 none. Owner: Map3DBattleRides
 	var closed := true  ## the lines have met: its front stands at a weapon's length
 	var sample_key: Array = []  ## the sample its groups were made from
@@ -195,6 +209,8 @@ class Figure:
 	var look := NAN  ## the yaw he turns to for horse who come at him from elsewhere; NAN his block's. Owner: Map3DBattleRides
 	var paced: Array = []  ## [xz, clock] its MARCH was last paced from
 	var stand_key: Array = []  ## [xz, yaw, k] it was last seated at
+	var up := Vector3.UP  ## the ground's own up under it when its whole footprint was last sampled
+	var rise := 0.0  ## and how far its seat was then over the ground at its middle
 	var pivot := ""  ## the PIVOT clip of a turn in place it is posed by
 	var posed: Array = []  ## the solve's key it was last posed by
 	var ease: Array = []  ## [clock, bone poses] it eases out of into a pivot

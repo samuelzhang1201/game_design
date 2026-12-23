@@ -298,6 +298,10 @@ func step(delta: float) -> bool:
 			if BattleGroupsView.tick(piece, delta):  # its figures walk to their battle points
 				_place(code, piece)
 				moved = moved or piece.battle.easing
+			if piece.battle.ride != null:
+				BattleGroupsView.ride_on(ctx, cam, piece, game.clock_speed(), _selected.has(code))
+				_box(code, piece)
+				moved = true
 			if not settling: _sync_action(code)
 			continue
 		var played := piece.clip.action

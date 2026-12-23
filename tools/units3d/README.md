@@ -25,7 +25,7 @@ Shared by several arms:
 - `soldier_arp/`: the pivot solve and pivot mapping every foot arm's turn clips use
   (`pivot.py`, `pivot_mapping.py`). The ARP knight it was written for
   is no longer in the game.
-- `archer_arp/`: `pivot_import.gd` (the post-import script every unit `.glb.import` names) and
+- `archer_arp/`: `pivot_import.gd` (the post-import script every unit `.glb.import` names, the cavalry's through `cavalry_arp/clip_import.gd`) and
   `march_transplant.py`.
 - `helpers/`: `crisp_atlas.py`, `loop_seam.py`, `shoot_glb.py`, `cloth_mask.py`,
   `measure_unit_bodies.gd`, `bench_pivot_solve.gd`: atlas, loop, photograph, cloth and measurement

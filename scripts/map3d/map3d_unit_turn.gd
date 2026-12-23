@@ -159,17 +159,17 @@ static func grid_udeg(degs: int, step: int) -> int:
 ## stood in over `map3d_battle_pivot_blend_s` (the pivot starts from MARCH's hold, not its guard).
 ## The turn over, it marches off from the MARCH phase the pivot ends on, or takes its guard again
 ## (`_release`).
-## A duellist is its driver's.
+## A duellist is its driver's; men who give way to horse (`Battle.hurried`) turn plainly.
 static func step_figure(repo: DataRepository, piece: Map3DPiece, child: Map3DPiece) -> void:
 	var fig := child.figure
 	var turn: Array = fig.at.turn if fig.at != null else []
-	if turn.is_empty() and fig.pivot.is_empty():
-		return  # walking or standing: nothing to step, nothing to hand back
+	if fig.pivot.is_empty() and (turn.is_empty() or piece.battle.hurried):
+		return  # walking or standing, or giving way to horse: nothing to step, nothing to hand back
 	var anim: AnimationPlayer = child.build.anims[0]
 	var degs := 0 if turn.is_empty() else roundi(rad_to_deg(angle_difference(turn[0], turn[1])))
 	var rule := Map3DLocomotionPolicy.policy(repo, piece.build.model)
 	# its piece told to walk first (the layer's MARCH, played on every figure, would start a posed one)
-	if anim.has_meta("duel") or not piece.lag.running or rule.has("error") \
+	if anim.has_meta("duel") or not piece.lag.running or piece.battle.hurried or rule.has("error") \
 			or absi(degs) < int(repo.bal("map3d_unit_pivot_min_deg")) or piece.clip.action != "MARCH":
 		_release(child, anim, rule, repo.map3d_animation)
 		return

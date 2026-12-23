@@ -218,7 +218,7 @@ static func __by(f: Field, key: Callable) -> Array[int]:
 ## legs allow.
 static func rounded(corners: PackedVector2Array, radius: float) -> Curve2D:
 	var curve := Curve2D.new()
-	curve.bake_interval = 2.0
+	curve.bake_interval = 4.0
 	curve.add_point(corners[0])
 	for i in range(1, corners.size() - 1):
 		var a := corners[i - 1]
@@ -253,58 +253,62 @@ static func time(ride: Map3DPiece.Ride, riders: Dictionary[int, Map3DPiece.Rider
 		gates[way.column] = minf(gates.get(way.column, INF), held[slot])
 	for slot in ways_:
 		held[slot] -= gates[ways_[slot].column]
-		longest = maxf(longest, held[slot] + riders[slot].out.get_baked_length())
+		longest = maxf(longest, held[slot] + riders[slot].out_m)
 	var last := 0.0
 	for slot in ways_:
-		last = maxf(last, longest - held[slot] - riders[slot].out.get_baked_length() + riders[slot].back.get_baked_length())
+		last = maxf(last, longest - held[slot] - riders[slot].out_m + riders[slot].back_m)
 	var room := ends - begins - 3.0 * turn_s - strike_s
 	var speed := maxf(gallop, (longest + last) / maxf(room, 0.1))
 	var struck := begins + turn_s + longest / speed
 	var stays := clampf(ends - turn_s * 2.0 - last / speed - struck, strike_s, most_s)
 	ride.strikes = Vector2(struck, struck + stays)
 	ride.inside = ride.strikes
+	ride.first_blow = struck
+	ride.pace = speed / maxf(gallop, 0.001)
 	ride.ends = 0.0
 	for slot in ways_:
 		var rider := riders[slot]
-		var length := rider.out.get_baked_length()
+		var length := rider.out_m
 		rider.sets_off = begins + turn_s + held[slot] / speed
 		rider.arrives = rider.sets_off + length / speed
+		if rider.strikes:
+			ride.first_blow = minf(ride.first_blow, rider.arrives)
 		rider.turns_back = ride.strikes.y + turn_s + (struck - rider.arrives)
-		rider.home = rider.turns_back + rider.back.get_baked_length() / speed
+		rider.home = rider.turns_back + rider.back_m / speed
 		ride.ends = maxf(ride.ends, rider.home + turn_s)
 		ride.inside.x = minf(ride.inside.x, rider.arrives - ways_[slot].inside / speed)
 		ride.inside.y = maxf(ride.inside.y, rider.turns_back + ways_[slot].inside / speed)
 
 
-## Where `rider` is at the ride's second `t`, and whether he gallops there.
-static func at(rider: Map3DPiece.Rider, t: float, turn_s: float) -> Array:
+## Stands `at` where `rider` is at the ride's second `t`, and says whether he gallops there.
+static func stand(rider: Map3DPiece.Rider, t: float, turn_s: float, at: Map3DPiece.Stand) -> bool:
 	if t < rider.sets_off:
-		return [__turned(rider.out.sample_baked(0.0), rider.from_yaw, __heading(rider.out, 0.0), (t - rider.sets_off + turn_s) / turn_s), false]
-	if t < rider.arrives:
-		return [__on(rider.out, (t - rider.sets_off) / (rider.arrives - rider.sets_off)), true]
-	var there := rider.out.sample_baked(rider.out.get_baked_length())
-	if t < rider.turns_back:
-		if t < rider.turns_back - turn_s:
-			return [__turned(there, __heading(rider.out, 1.0), rider.strike_yaw, (t - rider.arrives) / turn_s), false]
-		return [__turned(there, rider.strike_yaw, __heading(rider.back, 0.0), (t - rider.turns_back + turn_s) / turn_s), false]
-	if t < rider.home:
-		return [__on(rider.back, (t - rider.turns_back) / (rider.home - rider.turns_back)), true]
-	return [__turned(rider.back.get_point_position(rider.back.point_count - 1), __heading(rider.back, 1.0), rider.to_yaw, (t - rider.home) / turn_s), false]
+		__turned(at, rider.out.get_point_position(0), rider.from_yaw, rider.out, 0.0, (t - rider.sets_off + turn_s) / turn_s)
+	elif t < rider.arrives:
+		__on(at, rider.out, (t - rider.sets_off) / (rider.arrives - rider.sets_off) * rider.out_m)
+		return true
+	elif t < rider.turns_back - turn_s:
+		__turned(at, rider.back.get_point_position(0), rider.strike_yaw, rider.out, rider.out_m, 1.0 - (t - rider.arrives) / turn_s)
+	elif t < rider.turns_back:
+		__turned(at, rider.back.get_point_position(0), rider.strike_yaw, rider.back, 0.0, (t - rider.turns_back + turn_s) / turn_s)
+	elif t < rider.home:
+		__on(at, rider.back, (t - rider.turns_back) / (rider.home - rider.turns_back) * rider.back_m)
+		return true
+	else:
+		__turned(at, rider.back.get_point_position(rider.back.point_count - 1), rider.to_yaw, rider.back, rider.back_m, 1.0 - (t - rider.home) / turn_s)
+	return false
 
 
-static func __on(way: Curve2D, share: float) -> Map3DPiece.Stand:
-	return Map3DPiece.Stand.new(way.sample_baked(share * way.get_baked_length()), __heading(way, share))
+static func __on(at: Map3DPiece.Stand, way: Curve2D, along_m: float) -> void:
+	var there := way.sample_baked_with_rotation(along_m)
+	at.be(there.origin, Map3DUnits.facing_yaw(there.x))
 
 
-## The way a horse on `way` looks at `share` of it: along the ground under his body.
-static func __heading(way: Curve2D, share: float) -> float:
-	var length := way.get_baked_length()
-	var s := clampf(share * length, 4.0, maxf(length - 4.0, 4.0))
-	return Map3DUnits.facing_yaw(way.sample_baked(s + 4.0) - way.sample_baked(s - 4.0))
-
-
-## He turns in place from `a` to `b`, `share` of it done.
-static func __turned(xz: Vector2, a: float, b: float, share: float) -> Map3DPiece.Stand:
-	if share <= 0.0 or share >= 1.0 or is_equal_approx(a, b):
-		return Map3DPiece.Stand.new(xz, a if share <= 0.0 else b)
-	return Map3DPiece.Stand.new(xz, lerp_angle(a, b, share), [a, b, share])
+## He stands at `xz` and turns in place between `yaw` and the way his road runs at `along_m` of it: `share`
+## of the turn is into that road.
+static func __turned(at: Map3DPiece.Stand, xz: Vector2, yaw: float, way: Curve2D, along_m: float, share: float) -> void:
+	if share <= 0.0:
+		at.be(xz, yaw)
+		return
+	var into := Map3DUnits.facing_yaw(way.sample_baked_with_rotation(along_m).x)
+	at.be(xz, lerp_angle(yaw, into, minf(share, 1.0)), [yaw, into, share] if share < 1.0 and not is_equal_approx(yaw, into) else [])
