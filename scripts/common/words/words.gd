@@ -47,6 +47,9 @@ extends RefCounted
 ##   *_lower, *_upper — the name without the suffix, in lower / upper case;
 ##   *_from, *_to — shown as the name without the suffix, for a message that
 ##     names two of a kind (kingdom_from, kingdom_to; focus_from);
+##   line_state — a supply line's state (SupplyLines), its word; dev_axis — a
+##     development axis, its name; tick — a month by its tick, as its season,
+##     place in the season and year (Calendar.month);
 ##   phase — how a unit is fighting (BattleOrders.PHASES), its word;
 ##   anything else — shown as it is (numbers, codes, raw ids such as code,
 ##     building_id, focus_id, market_id).
@@ -172,7 +175,7 @@ static func law_phrase(data: DataRepository, law: String, value: String) -> Stri
 	if __has(own):
 		return String(TranslationServer.translate(own))
 	var d := LawSystem.def(data, law)
-	var p := {"law": law_label(data, law).to_lower(), "value": value}
+	var p := {"law": law_label(data, law).to_lower(), "value": value_word(value).to_lower()}
 	if String(d.get("kind", "")) == "toggle":
 		return String(TranslationServer.translate("law.phrase_toggle_on" if value == "on" else "law.phrase_toggle")).format(p)
 	return String(TranslationServer.translate("law.phrase_choice")).format(p)
@@ -251,7 +254,8 @@ static func args(data: DataRepository, state: GameState, params: Dictionary) -> 
 ## takes another name (test_words checks the UI's own lines).
 const RESERVED: Array[String] = ["regiment", "character", "manor", "building", "prereq", "land", "focus", "flow",
 	"kingdom", "market", "town", "province", "law", "arm", "law_label", "value_word", "channel", "law_phrase",
-	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "column", "story_title", "story_scene", "good", "fate", "phase"]
+	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "column", "story_title", "story_scene", "good", "fate", "phase",
+	"line_state", "dev_axis", "tick"]
 
 
 static func __shown(data: DataRepository, state: GameState, name: String, value: Variant) -> String:
@@ -333,6 +337,12 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 			return String(TranslationServer.translate("battle.duel.fate." + id))
 		"phase":
 			return String(TranslationServer.translate("battle.phase." + id))
+		"line_state":
+			return String(TranslationServer.translate("supply.line." + id))
+		"dev_axis":
+			return String(TranslationServer.translate("development.axis." + id))
+		"tick":
+			return text(data, state, Calendar.month(int(value)))
 		"story_title":
 			return story_title(data, id)
 		"story_scene":

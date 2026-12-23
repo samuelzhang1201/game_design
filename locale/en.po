@@ -854,6 +854,9 @@ msgstr "Unreported"
 msgid "calendar.date"
 msgstr "{Season} {day}, Year {year}"
 
+msgid "calendar.month"
+msgstr "{Season} {month}, Year {year}"
+
 msgid "calendar.season.autumn"
 msgstr "autumn"
 
@@ -940,13 +943,13 @@ msgid "card.building_idle"
 msgstr "{Building} ({why})"
 
 msgid "card.changed_hands_crown"
-msgstr "to the crown, tick {tick} ({reason})"
+msgstr "to the crown, {tick} ({reason})"
 
 msgid "card.changed_hands_house"
-msgstr "to House {family}, tick {tick} ({reason})"
+msgstr "to House {family}, {tick} ({reason})"
 
 msgid "card.changed_hands_province"
-msgstr "from {kingdom_from} to {kingdom_to}, tick {tick} ({reason})"
+msgstr "from {kingdom_from} to {kingdom_to}, {tick} ({reason})"
 
 msgid "card.chief_good"
 msgstr "{Focus} — {units} {good} a month{settling}"
@@ -7401,11 +7404,29 @@ msgstr "the open sea"
 msgid "intel.reported"
 msgstr "{exact} (he reported {claimed})"
 
+msgid "intel.source.audit"
+msgstr "an audit"
+
+msgid "intel.source.battle"
+msgstr "a battle report"
+
 msgid "intel.source.common_knowledge"
 msgstr "common knowledge"
 
+msgid "intel.source.letter"
+msgstr "a letter"
+
 msgid "intel.source.own_records"
 msgstr "own records"
+
+msgid "intel.source.rumour"
+msgstr "a rumour"
+
+msgid "intel.source.scout"
+msgstr "scouts"
+
+msgid "intel.source.spy"
+msgstr "spy"
 
 msgid "intel.span"
 msgstr "≈ {lo}–{hi}"
@@ -9181,7 +9202,7 @@ msgid "opinion.reason.crown_in_debt"
 msgstr "the crown owes {gold} gold"
 
 msgid "opinion.reason.decreed_development"
-msgstr "decreed {law} ({stance} {dev_axis} development)"
+msgstr "decreed {law} ({stance} development towards {dev_axis})"
 
 msgid "opinion.reason.drift"
 msgstr "{label} ({stance}, {axis})"
@@ -9415,7 +9436,7 @@ msgid "order.refused.commander_promised_until"
 msgstr "{reason} (through absolute day {day}, inclusive)."
 
 msgid "order.refused.cooldown"
-msgstr "{action} is on cooldown until tick {tick}"
+msgstr "Too soon to {action_lower} again: not before {tick}"
 
 msgid "order.refused.counter_bad_offer"
 msgstr "Offer House {house} gold, a manor of the crown's, or its unpaid dues"
@@ -9532,7 +9553,7 @@ msgid "order.refused.law_bad_value"
 msgstr "{value} is not a value of {law_label}"
 
 msgid "order.refused.law_cooldown"
-msgstr "{law_label} is on cooldown until tick {tick}"
+msgstr "{law_label} was changed too lately: not again before {tick}"
 
 msgid "order.refused.law_no_gold"
 msgstr "The chancery cannot pay the couriers"
@@ -9541,7 +9562,7 @@ msgid "order.refused.law_no_recipient"
 msgstr "No place to send it to"
 
 msgid "order.refused.law_unchanged"
-msgstr "{law_label} is already {value}"
+msgstr "{law_label} is already set to: {value_word_lower}"
 
 msgid "order.refused.law_unknown"
 msgstr "No such law: {law_id}"
@@ -9614,10 +9635,10 @@ msgid "order.refused.no_focus"
 msgstr "No such focus: {focus_id}"
 
 msgid "order.refused.no_gold"
-msgstr "Cannot afford {action} (needs {gold} gold)"
+msgstr "Cannot afford to {action_lower} (needs {gold} gold)"
 
 msgid "order.refused.no_goods"
-msgstr "Cannot afford {action} (needs {need} {pool} goods, the stores hold {have})"
+msgstr "Cannot afford to {action_lower} (needs {need} {pool} goods, the stores hold {have})"
 
 msgid "order.refused.no_kingdom"
 msgstr "No such kingdom"
@@ -9650,7 +9671,7 @@ msgid "order.refused.no_supply_point"
 msgstr "{regiment} has no supply point"
 
 msgid "order.refused.no_target_character"
-msgstr "No such target character for {action}"
+msgstr "There is no such person to order this for: {action_lower}"
 
 msgid "order.refused.no_trade_route"
 msgstr "The realm has no trade route to {kingdom}"
@@ -13800,3 +13821,24 @@ msgstr "Siege"
 
 msgid "ui.map.card.realm_page"
 msgstr "{what}\nClick to open the realm's page."
+
+msgid "development.axis.chivalry"
+msgstr "chivalry"
+
+msgid "development.axis.renaissance"
+msgstr "the Renaissance"
+
+msgid "supply.line.cut"
+msgstr "cut"
+
+msgid "supply.line.flowing"
+msgstr "flowing"
+
+msgid "supply.line.front"
+msgstr "broken"
+
+msgid "supply.line.ordered"
+msgstr "ordered"
+
+msgid "supply.line.riding"
+msgstr "on the way"

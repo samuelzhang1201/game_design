@@ -829,6 +829,9 @@ msgstr "未回报"
 msgid "calendar.date"
 msgstr "第 {year} 年{Season}第 {day} 日"
 
+msgid "calendar.month"
+msgstr "第 {year} 年{Season} {month}"
+
 msgid "calendar.season.autumn"
 msgstr "秋季"
 
@@ -910,13 +913,13 @@ msgid "card.building_idle"
 msgstr "{Building}（{why}）"
 
 msgid "card.changed_hands_crown"
-msgstr "归于王室，第 {tick} 月（{reason}）"
+msgstr "{tick}归于王室（{reason}）"
 
 msgid "card.changed_hands_house"
-msgstr "归于{family}家族，第 {tick} 月（{reason}）"
+msgstr "{tick}归于{family}家族（{reason}）"
 
 msgid "card.changed_hands_province"
-msgstr "由{kingdom_from}归于{kingdom_to}，第 {tick} 月（{reason}）"
+msgstr "{tick}由{kingdom_from}归于{kingdom_to}（{reason}）"
 
 msgid "card.chief_good"
 msgstr "{Focus} — 每月 {units} {good}{settling}"
@@ -7170,11 +7173,29 @@ msgstr "外海"
 msgid "intel.reported"
 msgstr "{exact}（他上报 {claimed}）"
 
+msgid "intel.source.audit"
+msgstr "查账"
+
+msgid "intel.source.battle"
+msgstr "战报"
+
 msgid "intel.source.common_knowledge"
 msgstr "众所周知"
 
+msgid "intel.source.letter"
+msgstr "信件"
+
 msgid "intel.source.own_records"
 msgstr "自有记录"
+
+msgid "intel.source.rumour"
+msgstr "传闻"
+
+msgid "intel.source.scout"
+msgstr "斥候"
+
+msgid "intel.source.spy"
+msgstr "密探"
 
 msgid "intel.span"
 msgstr "≈ {lo}–{hi}"
@@ -9032,7 +9053,7 @@ msgid "order.refused.commander_promised_until"
 msgstr "{reason}（至绝对第 {day} 天，含当天）。"
 
 msgid "order.refused.cooldown"
-msgstr "{action}仍在冷却，至第 {tick} 月"
+msgstr "“{action_lower}”为时过早：{tick}之前不能再下此令"
 
 msgid "order.refused.courier_fee"
 msgstr "文书院付不起派信使前往{regiment}的费用"
@@ -9125,7 +9146,7 @@ msgid "order.refused.law_bad_value"
 msgstr "{value} 不是{law_label}的可选值"
 
 msgid "order.refused.law_cooldown"
-msgstr "{law_label}仍在冷却，至第 {tick} 月"
+msgstr "{law_label}刚刚改过：{tick}之前不能再改"
 
 msgid "order.refused.law_no_gold"
 msgstr "文书院付不起信使的费用"
@@ -9134,7 +9155,7 @@ msgid "order.refused.law_no_recipient"
 msgstr "没有可以送达的地方"
 
 msgid "order.refused.law_unchanged"
-msgstr "{law_label}已是{value}"
+msgstr "{law_label}已是：{value_word_lower}"
 
 msgid "order.refused.law_unknown"
 msgstr "没有这条法律：{law_id}"
@@ -9224,10 +9245,10 @@ msgid "order.refused.no_focus"
 msgstr "没有这种产业：{focus_id}"
 
 msgid "order.refused.no_gold"
-msgstr "付不起{action}的费用（需要 {gold} 金）"
+msgstr "付不起“{action_lower}”的费用（需要 {gold} 金）"
 
 msgid "order.refused.no_goods"
-msgstr "物资不足以{action}（需要 {need} {pool}物资，储备有 {have}）"
+msgstr "物资不足以“{action_lower}”（需要 {need} {pool}物资，储备有 {have}）"
 
 msgid "order.refused.no_kingdom"
 msgstr "没有这个王国"
@@ -9248,7 +9269,7 @@ msgid "order.refused.no_supply_point"
 msgstr "{regiment}没有补给点"
 
 msgid "order.refused.no_target_character"
-msgstr "{action}没有这个目标人物"
+msgstr "“{action_lower}”没有这个目标人物"
 
 msgid "order.refused.no_trade_route"
 msgstr "王国没有通往{kingdom}的商路"
@@ -13574,3 +13595,24 @@ msgstr "王室借贷"
 
 msgid "ui.map.card.realm_page"
 msgstr "{what}\n点击查看该国的页面。"
+
+msgid "development.axis.chivalry"
+msgstr "骑士风尚"
+
+msgid "development.axis.renaissance"
+msgstr "文艺复兴"
+
+msgid "supply.line.cut"
+msgstr "被切断"
+
+msgid "supply.line.flowing"
+msgstr "运转中"
+
+msgid "supply.line.front"
+msgstr "已中断"
+
+msgid "supply.line.ordered"
+msgstr "已下令"
+
+msgid "supply.line.riding"
+msgstr "大车在途"
