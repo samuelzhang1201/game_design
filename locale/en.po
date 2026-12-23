@@ -12149,28 +12149,28 @@ msgstr "The town whose wagons follow the march — or click a lit town on the ma
 msgid "ui.scene.panels.march_confirm_panel.body.title.text"
 msgstr "March to Hallow Ford"
 
-msgid "ui.scene.panels.military_panel.armshead.text"
-msgstr "BY ARM"
-
-msgid "ui.scene.panels.military_panel.battlereports.text"
-msgstr "Battle reports"
-
 msgid "ui.scene.panels.military_panel.head.close.tooltip_text"
 msgstr "Close"
 
 msgid "ui.scene.panels.military_panel.head.title.text"
 msgstr "THE HOST"
 
-msgid "ui.scene.panels.military_panel.neighbourshead.text"
+msgid "ui.scene.panels.military_panel.scroll.body.armshead.text"
+msgstr "BY ARM"
+
+msgid "ui.scene.panels.military_panel.scroll.body.battlereports.text"
+msgstr "Battle reports"
+
+msgid "ui.scene.panels.military_panel.scroll.body.neighbourshead.text"
 msgstr "NEIGHBOURS, AS REPORTED"
 
-msgid "ui.scene.panels.military_panel.prisoners.text"
+msgid "ui.scene.panels.military_panel.scroll.body.prisoners.text"
 msgstr "Prisoners and agreements"
 
-msgid "ui.scene.panels.military_panel.recruit.text"
+msgid "ui.scene.panels.military_panel.scroll.body.recruit.text"
 msgstr "Recruit & reinforce"
 
-msgid "ui.scene.panels.military_panel.regimentshead.text"
+msgid "ui.scene.panels.military_panel.scroll.body.regimentshead.text"
 msgstr "REGIMENTS"
 
 msgid "ui.scene.panels.missive_report_popup.center.window.row.col.seal.text"

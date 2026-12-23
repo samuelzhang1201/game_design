@@ -11617,28 +11617,28 @@ msgstr "由哪座城镇的大车跟随行军 — 也可点击地图上亮起的�
 msgid "ui.scene.panels.march_confirm_panel.body.title.text"
 msgstr "行军至 Hallow Ford"
 
-msgid "ui.scene.panels.military_panel.armshead.text"
-msgstr "按兵种"
-
-msgid "ui.scene.panels.military_panel.battlereports.text"
-msgstr "战报"
-
 msgid "ui.scene.panels.military_panel.head.close.tooltip_text"
 msgstr "关闭"
 
 msgid "ui.scene.panels.military_panel.head.title.text"
 msgstr "大军"
 
-msgid "ui.scene.panels.military_panel.neighbourshead.text"
+msgid "ui.scene.panels.military_panel.scroll.body.armshead.text"
+msgstr "按兵种"
+
+msgid "ui.scene.panels.military_panel.scroll.body.battlereports.text"
+msgstr "战报"
+
+msgid "ui.scene.panels.military_panel.scroll.body.neighbourshead.text"
 msgstr "邻国，据报告"
 
-msgid "ui.scene.panels.military_panel.prisoners.text"
+msgid "ui.scene.panels.military_panel.scroll.body.prisoners.text"
 msgstr "战俘与协议"
 
-msgid "ui.scene.panels.military_panel.recruit.text"
+msgid "ui.scene.panels.military_panel.scroll.body.recruit.text"
 msgstr "募兵与补员"
 
-msgid "ui.scene.panels.military_panel.regimentshead.text"
+msgid "ui.scene.panels.military_panel.scroll.body.regimentshead.text"
 msgstr "军团"
 
 msgid "ui.scene.panels.missive_report_popup.center.window.row.col.seal.text"

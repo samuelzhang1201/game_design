@@ -30,7 +30,14 @@ const BAR_H := 8.0
 const NAMED_ROW_H := 26.0
 const NAMED_BAR_H := 5.0
 
+## STACKED rows (a chart whose names and figures are too long to stand side by side in the
+## column): the name, the figure under it, and a thin bar under both, each the row's whole width.
+const STACKED_ROW_H := 40.0
+const STACKED_BAR_H := 3.0
+const GLYPH_W := 18.0  ## the column a row's glyph takes
+
 var rows: Array = []
+@export var stacked := false
 ## Whether a dimension row writes its name beside its art (balance
 ## ui_dimension_labels picks it for the realm card).
 var named := false
@@ -63,7 +70,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 	return ResourceIcon.tooltip_of(key) if key != "" else ""
 
 func row_h() -> float:
-	return NAMED_ROW_H if named else ROW_H
+	return STACKED_ROW_H if stacked else (NAMED_ROW_H if named else ROW_H)
 
 func set_rows(new_rows: Array, top: float) -> void:
 	rows = new_rows
@@ -76,6 +83,9 @@ func _draw() -> void:
 	if font == null:
 		return
 	var track := UiPalette.ink("track")
+	if stacked:
+		__draw_stacked(font, track)
+		return
 	if named:
 		_draw_named(font, track)
 		return
@@ -106,6 +116,22 @@ func _draw() -> void:
 		var text := String(r.get("text", str(int(float(r.get("value", 0.0))))))
 		DrawText.line(self, font, Vector2(x1 + 4.0, y + 14.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
 			UiPalette.ink("soft"))
+
+
+func __draw_stacked(font: Font, track: Color) -> void:
+	var wide := size.x - GLYPH_W
+	for i in rows.size():
+		var r: Dictionary = rows[i]
+		var y := STACKED_ROW_H * i
+		var ink: Color = r.get("color", UiPalette.GOLD)
+		ResourceIcon.draw_glyph(self, String(r.get("icon", "")), Vector2(8.0, y + 9.0), 14.0, ink)
+		DrawText.line(self, font, Vector2(GLYPH_W, y + 13.0), String(r.get("label", "")),
+			HORIZONTAL_ALIGNMENT_LEFT, wide, LABEL_PX, UiPalette.ink("soft"))
+		DrawText.line(self, font, Vector2(GLYPH_W, y + 28.0), String(r.get("text", "")),
+			HORIZONTAL_ALIGNMENT_LEFT, wide, LABEL_PX, UiPalette.ink("muted"))
+		var yb := y + 32.0
+		draw_rect(Rect2(GLYPH_W, yb, wide, STACKED_BAR_H), track)
+		draw_rect(Rect2(GLYPH_W, yb, wide * clampf(float(r.get("value", 0.0)) / max_value, 0.0, 1.0), STACKED_BAR_H), ink)
 
 
 func _draw_named(font: Font, track: Color) -> void:

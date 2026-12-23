@@ -104,3 +104,28 @@ func test_the_column_follows_the_state_while_it_is_up() -> void:
 	for row in panel.arms_chart().rows:
 		if String(row.get("dimension", "")) == "infantry":
 			assert_eq(int(row["value"]), int(before) - 5, "the bar follows personnel losses with no click")
+
+
+## The whole host fits the column: nothing pushes it wider than its paper, and what is longer than
+## the window is scrolled to, down to the officers.
+func test_the_host_is_no_wider_than_the_column_and_scrolls_to_its_end() -> void:
+	var r: GameRoot = await _court()
+	r.set_army_view(true)
+	await wait_process_frames(3)
+	var panel: MilitaryPanel = r.current_screen.military_panel()
+	var column := panel.get_parent() as Control
+	assert_lte(panel.get_combined_minimum_size().x, ScreenLayout.LEFT_WIDTH - 40.0, "the column's paper is not widened")
+	var scroll := panel.get_node("Scroll") as ScrollContainer
+	assert_lte(scroll.get_global_rect().end.y, get_viewport().get_visible_rect().end.y, "the list ends on the screen")
+	var officers := panel.find_child("Officers", true, false) as Control
+	assert_gt(officers.get_global_rect().end.y, scroll.get_global_rect().end.y, "the host is longer than the column")
+	scroll.scroll_vertical = 100000
+	await wait_process_frames(2)
+	assert_lte(officers.get_global_rect().end.y, scroll.get_global_rect().end.y + 1.0, "and its last line can be reached")
+	assert_true(column.is_visible_in_tree())
+	var chart := panel.regiments_chart()
+	var font := chart.get_theme_default_font()
+	for row: Dictionary in chart.rows:
+		assert_lte(font.get_string_size(String(row["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, BarChart.LABEL_PX).x,
+			chart.size.x - BarChart.GLYPH_W, "%s: its figures fit the row" % row["label"])
+
