@@ -3,9 +3,10 @@ extends RefCounted
 ## When a battle writes to the king, and what each letter covers. It writes on the day it begins, a
 ## day one of its units breaks and the day it ends. What happens between is held in
 ## `king_state.battle_untold` (battle id -> the events of those days) and told in the next letter, so
-## nothing is lost and nothing is told twice. A king who is there has each day's report all the same
-## (`king_state.battle_reports`): only the letter waits. The events of a day he was away are marked
-## `unseen`, and the first report he has when he is back tells them too.
+## nothing is lost and nothing is told twice.
+## The report of each day is filed all the same for a king who is there
+## (`king_state.battle_reports`, what he knows of his units): only the letter waits. The events of a
+## day he was away are marked `unseen`, and the first report he has when he is back tells them too.
 
 ## The events that do not make a letter by themselves. Any other kind does: a battle's start and
 ## end, a unit that breaks, a raid's spoils.
