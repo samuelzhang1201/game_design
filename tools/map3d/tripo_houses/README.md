@@ -5,7 +5,8 @@ Since 2026-09-30 every house type in `data/screens/map3d/map3d_houses.csv` but t
 as a variant (`church_b`). The three palaces are built by
 `tools/map3d/palaces/build_palaces.py`, the town hall by `tools/map3d/town_hall/build_town_hall.py`, the market hall by
 `tools/map3d/market_hall/build_market_hall.py`, the harbour crane by `tools/map3d/harbour_crane/build_harbour_crane.py`, the watermill by
-`tools/map3d/watermill/build_watermill.py`, the windmill by `tools/map3d/windmill/build_windmill.py`. A new house comes in through the Tripo canvas line,
+`tools/map3d/watermill/build_watermill.py`, the windmill by `tools/map3d/windmill/build_windmill.py`, `cottage_a`, `cottage_b`, `cottage_c` and `byre` by
+`tools/map3d/cottages/build_cottages.py`. A new house comes in through the Tripo canvas line,
 `tools/art_pipeline/` (recipe `building`), filed without the `tripo/` subfolder the table below names. Generated on a **paid** plan
 only — paid-plan outputs are ours (Tripo terms §5.2.2), free-tier ones are Tripo's.
 
