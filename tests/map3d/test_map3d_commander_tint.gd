@@ -179,3 +179,19 @@ func test_on_the_map_a_seen_foes_commander_wears_the_foes_colour() -> void:
 	var cloth := Map3DFigureFront.source_of(mesh.get_surface_override_material(Map3DCommanderFigure.cloth_surface(mesh))) as BaseMaterial3D
 	assert_eq(cloth.albedo_texture, Map3DNationalFlag.texture_for(repo, layer.realm_flags, realm), "his banner is untouched")
 	assert_eq(SaveLoad.state_hash(state), frozen)
+
+
+## By night he carries a torch (Map3DUnitFires), a mesh of its own on his hand: his realm's dye is
+## his coat's, whichever mesh comes first.
+func test_the_torch_in_his_hand_is_not_dyed() -> void:
+	var repo := SuiteData.repo()
+	var he := _commander()
+	var torch := MeshInstance3D.new()
+	torch.mesh = BoxMesh.new()
+	he.add_child(torch)
+	he.move_child(torch, 0)
+	Map3DCommanderFigure.set_tint(he, repo, repo.resolve_realm("player_realm"))
+	assert_null(torch.get_surface_override_material(0), "the torch keeps its own look")
+	assert_null(torch.get_instance_shader_parameter("realm_tint"))
+	assert_eq((Map3DUnits.meshes(he)[1] as MeshInstance3D).get_instance_shader_parameter("realm_tint"),
+		_soldiers_dye(repo, repo.resolve_realm("player_realm")), "and he wears his realm's colour")
