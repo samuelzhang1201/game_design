@@ -9,11 +9,11 @@ const Play := preload("res://tests/invasion_play.gd")
 const DAYS := 8
 
 
-## A stand-off contact battle with the king beside the crown's line (his command radius
+## A stand-off contact battle with the king beside the crown's line (his reach
 ## takes in the line it deploys to).
 func _field() -> Dictionary:
 	var repo := SuiteData.with_standoff(SuiteData.loaded())
-	repo.balance["king_command_radius_m"] = 10000
+	repo.balance["king_battle_reach_m"] = 10000
 	var s := Scenario.contact(repo, 10)
 	var at := Units.at_m(repo, s, String(Play.land_regiments(repo, 400)[0]))
 	s.king_state["x_m"] = at.x
