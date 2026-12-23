@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bf1x2gutngn55"
-path="res://.godot/imported/palace_c_wall_ashlar.jpg-5dedb8b30ecaed44cead737c812a3b57.ctex"
+uid="uid://ve78nung811o"
+path="res://.godot/imported/palace_glass.jpg-4a7e0c941879080c7f8bdce665649760.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "8c01e3ff8eedbcbc8420ca70973ccc8b"
 }
 
 [deps]
 
-source_file="res://assets/3D/buildings/palace_c/palace_c_wall_ashlar.jpg"
-dest_files=["res://.godot/imported/palace_c_wall_ashlar.jpg-5dedb8b30ecaed44cead737c812a3b57.ctex"]
+source_file="res://assets/3D/buildings/palace_kit/palace_glass.jpg"
+dest_files=["res://.godot/imported/palace_glass.jpg-4a7e0c941879080c7f8bdce665649760.ctex"]
 
 [params]
 
@@ -24,7 +21,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=2
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
