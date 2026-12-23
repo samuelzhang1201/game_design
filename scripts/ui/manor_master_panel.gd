@@ -212,7 +212,7 @@ func _rebuild() -> void:
 		var value_shown: Variant = MapManors.value_of_line(repo, state, cell, line)
 		if not full:
 			var tax_est := Intel.estimate(repo, state, subj, "tax")
-			rent_shown = String(tax_est["text"]) if not tax_est.is_empty() else "—"
+			rent_shown = Words.text(repo, state, tax_est["text"]) if not tax_est.is_empty() else "—"
 			value_shown = "—"
 		# No raw "people" int here: only people_text is read, and the true
 		# figure beside the fogged text that replaces it would invite a leak.
