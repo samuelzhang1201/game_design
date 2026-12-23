@@ -131,6 +131,15 @@ def test_the_shelf_never_lies_under_its_river():
     assert np.abs(height - was)[:, mid].max() < 1.0
 
 
+def test_a_village_whose_road_runs_along_the_shore_stands_beside_it_on_land():
+    yy = np.mgrid[0:N, 0:N][0].astype(np.float32)
+    land = (yy < MID).astype(np.float32)
+    height = np.where(land > 0, 12.0, 1.0).astype(np.float32)
+    p, _ = plan(burg(group="village", people=1200, port=1, features=""), height=height, land=land, roads=CROSSROADS)
+    assert len(role(p, "house")) >= 7
+    assert all(p.height_at(r["x_m"], r["z_m"]) > RULES["sea_y_m"] for r in p.rows)
+
+
 def test_the_shelf_is_gentle_and_leaves_the_shore():
     xx = np.mgrid[0:N, 0:N][1].astype(np.float32)
     height = 5.0 + 0.4 * bake_streets.VERTEX_M * np.maximum(xx - 80.0, 0.0)
