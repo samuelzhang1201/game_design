@@ -287,6 +287,7 @@ func step(delta: float) -> bool:
 	if now != _rest_of or now[1] < 0:  # with no kernel behind the state nothing says when it moves
 		_rest_of = now
 		_resting.clear()
+	Map3DBattleRides.step(ctx, cam, game, pieces)  # who of the horse rides out today, before their blocks are placed
 	for code: String in pieces:
 		if _resting.has(code):
 			continue

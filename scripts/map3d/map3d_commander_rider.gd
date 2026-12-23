@@ -286,7 +286,8 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 			var at := b.node.global_position
 			var figure_k := b.node.global_basis.get_scale().x
 			stands.append(Map3DBattleGroups.stand_xz(_ctx, _piece, group) - here)
-			points.append(Vector2(at.x, at.z) - here)
+			# his men out on their ride come back to their places: he waits behind those
+			points.append(stands[-1] if group.figure.figure.rider != null else Vector2(at.x, at.z) - here)
 			reaches.append(-b.bounds_model.position.z * figure_k)
 			tails.append(b.bounds_model.end.z * figure_k)
 			sides.append(b.extent.x * figure_k)
@@ -304,6 +305,11 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	if battle:
 		var behind := face * lead_m(_half.y, _repo.bal("map3d_commander_rear_gap"), k) / root_k
 		goal = rear_of(points, tails, face) - behind
+		if _piece.battle.aside != 0:  # horse come round behind his men: he goes to their flank, level with the rear rank
+			var wide := 0.0
+			for i in stands.size():
+				wide = maxf(wide, stands[i].dot(across) * _piece.battle.aside + sides[i])
+			goal += face * length + across * (_piece.battle.aside * (wide + side) - goal.dot(across))
 		var there := rear_of(stands, tails, face) - behind
 		var coming := there.dot(face) < goal.dot(face)  # his men walk back toward him
 		_joining = _piece.battle.marching and (_joining or not _from.is_empty()) \
@@ -399,7 +405,7 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 static func _stands_of(groups: Array[Map3DPiece.Group]) -> Dictionary[int, Vector2]:
 	var out: Dictionary[int, Vector2] = {}
 	for group in groups:
-		if group.figure.figure.at != null and not group.figure.figure.step_up:
+		if group.figure.figure.at != null and not group.figure.figure.step_up and group.figure.figure.rider == null:
 			out[group.figure.get_instance_id()] = group.figure.figure.at.xz
 	return out
 

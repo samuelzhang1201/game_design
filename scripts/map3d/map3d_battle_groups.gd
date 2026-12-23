@@ -106,7 +106,7 @@ static func pace_walk(rows: Dictionary, piece: Map3DPiece, child: Map3DPiece, k:
 	var anim: AnimationPlayer = child.build.anims[0]
 	var march := Map3DAnimator.clip_named(anim, "MARCH")
 	var fig := child.figure
-	if anim.has_meta("duel") or march == "" or not fig.walking or (piece.clip.action != "MARCH" and not fig.step_up):
+	if anim.has_meta("duel") or march == "" or not fig.walking or (piece.clip.action != "MARCH" and not fig.step_up and fig.rider == null):
 		if not fig.paced.is_empty() and not anim.has_meta("duel"):
 			anim.speed_scale = 1.0
 			if anim.current_animation == march and piece.clip.action != "MARCH":
@@ -134,12 +134,17 @@ static func pace_walk(rows: Dictionary, piece: Map3DPiece, child: Map3DPiece, k:
 	anim.speed_scale = rate
 
 
-## The walks' own clock: true (and `delta` counted) while a figure of `piece` is on its way.
+## The walks' own clock: true (and `delta` counted) while a figure of `piece` is on its way, or is to be.
 static func tick(piece: Map3DPiece, delta: float) -> bool:
-	if piece.battle == null or not piece.battle.easing:
+	if piece.battle == null or not (piece.battle.easing or piece.battle.ride != null):
 		return false
 	piece.battle.clock += delta
 	return true
+
+
+## `piece`'s men have a new place or a new way to face: a block that stands is placed again from the next frame.
+static func rouse(piece: Map3DPiece) -> void:
+	piece.battle.easing = true
 
 
 ## Where a group's figure is DRAWN now: in its place, or walking to it over
@@ -148,6 +153,12 @@ static func tick(piece: Map3DPiece, delta: float) -> bool:
 static func walk_figure(repo: DataRepository, piece: Map3DPiece, child: Map3DPiece, xz: Vector2, yaw: float,
 		k := 0.0) -> Map3DPiece.Stand:
 	var fig := child.figure
+	if fig.rider != null:  # out on his unit's ride: the day's share says where, and his place waits
+		var rides := Map3DBattleRide.at(fig.rider, piece.battle.ride.t, repo.bal("map3d_ride_turn_s"))
+		fig.at = rides[0]
+		fig.walking = rides[1] or not fig.at.turn.is_empty()
+		fig.walk = null
+		return fig.at
 	var walk := fig.walk
 	var clock := piece.battle.clock
 	if walk == null or walk.to.xz != xz or walk.to.yaw != yaw:
@@ -316,7 +327,7 @@ static func set_back(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece,
 	if ahead == null or not ahead.in_battle() or ahead.battle.groups.is_empty() or piece.battle.groups.is_empty():
 		return 0.0
 	var figure := piece.battle.groups[0].figure.build
-	var nose := shape_of(ctx, cam, piece).front - figure.bounds_model.position.z * _scale(ctx, cam, figure.reference_height_m, figure.size)
+	var nose := shape_of(ctx, cam, piece).front - figure.bounds_model.position.z * scale_of(ctx, cam, figure.reference_height_m, figure.size)
 	return maxf(0.0, shape_of(ctx, cam, ahead).back + nose - lane_m(ctx))
 
 
@@ -332,11 +343,12 @@ static func shape_of(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece,
 	var figure := piece.battle.groups[0].figure.build
 	var rider := Map3DCommanderRider.of_piece(piece)
 	return Map3DBlock.shape_of(ctx.repo, figure, ctx.repo.army_art.get(piece.build.model, {}),
-		_scale(ctx, cam, figure.reference_height_m, figure.size), lane_m(ctx), rider.room_m() if rider != null else 0.0,
+		scale_of(ctx, cam, figure.reference_height_m, figure.size), lane_m(ctx), rider.room_m() if rider != null else 0.0,
 		piece.battle.closed, tactic if tactic != "" else piece.battle.tactic)
 
 
-static func _scale(ctx: Map3DContext, cam: Map3DCameraView, height_m: float, size: float) -> float:
+## The scale a battle figure of `height_m` and `size` is drawn at.
+static func scale_of(ctx: Map3DContext, cam: Map3DCameraView, height_m: float, size: float) -> float:
 	var repo := ctx.repo
 	return Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), cam.view_size.y,
 		Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), cam.view_size.y), height_m, size)
@@ -372,7 +384,7 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 	var root := piece.build.node
 	root.global_transform = Transform3D(Basis.IDENTITY, Vector3(anchor.x, ctx.height_at(anchor), anchor.y))
 	var repo := ctx.repo
-	Map3DUnitWalk.size_seat(piece, _scale(ctx, cam, battle.reference_height_m, battle.reference_size))
+	Map3DUnitWalk.size_seat(piece, scale_of(ctx, cam, battle.reference_height_m, battle.reference_size))
 	battle.shape = shape_of(ctx, cam, piece) if not battle.groups.is_empty() else null
 	var extent := Vector2.ZERO
 	var height := 0.0
@@ -393,12 +405,12 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 		var child := group.figure
 		var fig := child.figure
 		var node := child.build.node
-		var k := _scale(ctx, cam, child.build.reference_height_m, child.build.size)
-		var drawn := walk_figure(repo, piece, child, stand_xz(ctx, piece, group), _target_yaw(piece, group), k)
+		var k := scale_of(ctx, cam, child.build.reference_height_m, child.build.size)
+		var drawn := walk_figure(repo, piece, child, stand_xz(ctx, piece, group), target_yaw(piece, group), k)
 		var xz := drawn.xz
 		var yaw := drawn.yaw
 		easing = easing or fig.walking
-		marching = marching or (fig.walking and not fig.step_up)
+		marching = marching or (fig.walking and not fig.step_up and fig.rider == null)
 		Map3DUnitTurn.step_figure(repo, piece, child)  # its turn in place is stepped
 		pace_walk(repo.map3d_animation, piece, child, k, "%s:%d" % [root.name, group.slot])
 		if not fig.walking:
@@ -418,13 +430,15 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 				round_it = round_it.expand(Vector2(point.x, point.z))
 			group.bounds_world = [round_it.position.x, round_it.position.y, round_it.size.x, round_it.size.y]
 		Map3DUnitGlow.place(repo, ctx.height_at, child, selected, k)
+		if fig.rider != null:
+			continue  # his block's ground is where it stands, not where he rides
 		var b: Array = group.bounds_world
 		var bounds := Rect2(b[0], b[1], b[2], b[3])
 		extent.x = maxf(extent.x, maxf(absf(bounds.position.x - anchor.x), absf(bounds.end.x - anchor.x)))
 		extent.y = maxf(extent.y, maxf(absf(bounds.position.y - anchor.y), absf(bounds.end.y - anchor.y)))
 		height = maxf(height, child.build.height_m * k)
 	var begun: Array = battle.groups.map(func(group: Map3DPiece.Group) -> Map3DPiece.Walk: return group.figure.figure.walk) \
-		.filter(func(walk: Map3DPiece.Walk) -> bool: return not is_nan(walk.need))
+		.filter(func(walk: Map3DPiece.Walk) -> bool: return walk != null and not is_nan(walk.need))
 	var walk_s: float = begun.reduce(func(s: float, walk: Map3DPiece.Walk) -> float: return maxf(s, walk.need), repo.bal("map3d_battle_walk_s"))
 	for walk: Map3DPiece.Walk in begun:
 		walk.s = walk_s  # begun this frame, still on its first step: every walk of the block ends together
@@ -432,7 +446,7 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 	if marching:
 		battle.ends = battle.groups.reduce(func(ends: float, group: Map3DPiece.Group) -> float:
 			var fig := group.figure.figure
-			return maxf(ends, fig.walk.t0 + fig.walk.s) if fig.walking and not fig.step_up else ends, battle.clock)
+			return maxf(ends, fig.walk.t0 + fig.walk.s) if fig.walking and not fig.step_up and fig.rider == null else ends, battle.clock)
 	marching = marching or (easing and battle.marching and battle.clock < battle.ends)
 	if marching:
 		_take_along(battle)
@@ -478,8 +492,11 @@ static func seat_basis(normal: Vector3, yaw: float) -> Basis:
 	return Basis.from_euler(Vector3(atan2(n.z, n.y), yaw, asin(clampf(-n.x, -1.0, 1.0))))
 
 
-## The yaw a group's figure turns to: its block's facing, and its place's own turn from it.
-static func _target_yaw(piece: Map3DPiece, group: Map3DPiece.Group) -> float:
+## The yaw a group's figure turns to: horse who come at him, else its block's facing and its place's
+## own turn from it.
+static func target_yaw(piece: Map3DPiece, group: Map3DPiece.Group) -> float:
+	if not is_nan(group.figure.figure.look):
+		return group.figure.figure.look
 	return Map3DUnits.facing_yaw(WarFront.facing_vector(piece.battle.facing_deg + group.place.turn_deg), group.figure.build.stand_deg)
 
 
@@ -489,7 +506,11 @@ static func stand_xz(ctx: Map3DContext, piece: Map3DPiece, group: Map3DPiece.Gro
 	var battle := piece.battle
 	if battle.shape == null:
 		return ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(group.x_m, group.y_m)))
-	return spot_xz(battle, battle.shape, group.place)
+	var spot := spot_xz(battle, battle.shape, group.place)
+	if battle.parted > 0.0:  # his files stand aside, to the hand they are on
+		var face := WarFront.facing_vector(battle.lay_deg)
+		spot += Vector2(-face.y, face.x) * battle.parted * signf(group.place.across)
+	return spot
 
 
 ## Where `place` of a block of `shape` lies round `battle`'s unit, world XZ.

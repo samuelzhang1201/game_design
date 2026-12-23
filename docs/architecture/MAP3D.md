@@ -72,10 +72,13 @@ A unit piece is a `Map3DPiece` (`scripts/map3d/map3d_piece.gd`). Its build, a `M
 | `rally` | its men walking back to their places | `Map3DRally` | |
 | `battle` | a battle block's figures, its shape (`Map3DBlock.Shape`), its clock, its drawn bounds | `Map3DBattleGroups`, with `Map3DFall` | `Map3DBattleGroups.stand_on` |
 | `figure` | a block figure's walk and stand, whether he steps up into a fallen man's place | `Map3DBattleGroups`, with `Map3DFall` | `Map3DBattleGroups.halt` |
+| `battle.ride`, `parted`, `aside`; `figure.rider`, `look` | the horse's ride of the day and each rider's way; how a block makes way for horse who come at it | `Map3DBattleRides` | |
 | `figure` turn and duel cache (`ease`, `pivot`, `posed`; `duels`, `duels_for`) | its stepped turn in place; whether it can duel | `Map3DUnitTurn`; `Map3DDuelDriver` | |
 | `looks` | what its glow, dress and signals were last drawn with | each of `Map3DUnitGlow`, `Map3DUnitDress`, `Map3DBattleSignals`, its own field | |
 
 A figure's walk is a `Map3DPiece.Walk` between two `Stand`s. `Map3DBattleGroups` starts it; the falls hold back the men stepping up by moving its start (`Map3DFall`). In a block on the march nobody is held: they are taken along and stand when it stands. A piece of one figure that enters a battle breaks up into its whole block at once, the front rank where the figure stood, and the block walks to its place as one; the blocks forming up for the same battle at one refresh step off together at the slowest one's pace (`Map3DBattleGroups.set_off_together`), so that none walks through another. A unit on its way out of a battle is a piece of one figure again once it has given up its cell and nobody strikes it, though the battle still lists it: whether a unit is drawn in its battle is `Map3DBattleGroups.sample`'s answer, read off the piece (`Map3DPiece.in_battle`), not the battle's lists.
+
+The horse's ride on their tactic is a function of the day's share: `Map3DBattleRides` asks the kernel while the day runs who rides in the round it ends with (`BattleTacticUse.riding_out`), lays out each rider's way once (`Map3DBattleRide`, geometry only), and `Map3DBattleGroups.walk_figure` stands him on it. The state turns a little before the day is over on the map, so a ride belongs to its day and is ridden out on the next one's state. A block that stands is not placed each frame: whoever gives its men a new place or facing calls `Map3DBattleGroups.rouse`.
 
 `tests/map3d/test_map3d_structure.gd` checks the writers above by a source scan; tests build pieces with `tests/map3d/piece_fixture.gd`.
 

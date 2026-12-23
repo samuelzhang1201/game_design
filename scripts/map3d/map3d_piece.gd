@@ -119,6 +119,34 @@ class Rally:
 	var grown := 0.0  ## 0 the size he fought at .. 1 his piece's
 
 
+## A battle block's horse out on their tactic's ride for the day (Map3DBattleRides).
+class Ride:
+	var day := 0  ## the day it belongs to
+	var foe := ""  ## the unit they ride at
+	var struck := ""  ## the unit they strike: it, or the one in the line behind it
+	var tactic := ""  ## the one they ride by
+	var t := 0.0  ## seconds into the day, at the clock's first speed
+	var strikes := Vector2.ZERO  ## from when to when they stand and strike
+	var inside := Vector2.ZERO  ## from when to when any of them is among the men they strike; else as `strikes`
+	var ends := 0.0  ## when the last of them is back
+	var riders: Array[Rider] = []
+
+
+## One of them: his way out and back.
+class Rider:
+	var man: Map3DPiece  ## his figure
+	var out: Curve2D  ## world XZ, from where he stood to where he strikes
+	var back: Curve2D  ## and home to his place
+	var sets_off := 0.0  ## when he leaves his place
+	var arrives := 0.0
+	var turns_back := 0.0  ## when he leaves the foe
+	var home := 0.0
+	var from_yaw := 0.0
+	var strike_yaw := 0.0  ## the way he strikes
+	var to_yaw := 0.0  ## the way he faces in his place
+	var strikes := false  ## he stands before a foe of his own
+
+
 ## One group of a battle piece: its saved row and its figure.
 class Group:
 	var slot := 0
@@ -144,6 +172,9 @@ class Battle:
 	var facing_deg := 0  ## the saved facing
 	var lay_deg := 0  ## the way the block's front lies (Map3DBattleGroups.sample)
 	var tactic := ""  ## the one its figures stand in (Map3DBlock.place_of); "" the plain block
+	var ride: Ride  ## its horse are out on their ride; null else. Owner: Map3DBattleRides
+	var parted := 0.0  ## how far its files stand aside to either hand for horse riding in, world metres. Owner: Map3DBattleRides
+	var aside := 0  ## the hand its commander keeps to while horse ride behind it, 1 its right; 0 none. Owner: Map3DBattleRides
 	var closed := true  ## the lines have met: its front stands at a weapon's length
 	var sample_key: Array = []  ## the sample its groups were made from
 	var figure_rects: Array[Rect2] = []  ## each figure's box on screen (Map3DPicker.figure_at)
@@ -160,6 +191,8 @@ class Figure:
 	var walk: Walk  ## the walk it is on (Map3DBattleGroups.walk_figure); null before its first
 	var at: Stand  ## where it is drawn now; null before its first placing
 	var walking := false
+	var rider: Rider  ## his way on his unit's ride; null while he keeps to the block. Owner: Map3DBattleRides
+	var look := NAN  ## the yaw he turns to for horse who come at him from elsewhere; NAN his block's. Owner: Map3DBattleRides
 	var paced: Array = []  ## [xz, clock] its MARCH was last paced from
 	var stand_key: Array = []  ## [xz, yaw, k] it was last seated at
 	var pivot := ""  ## the PIVOT clip of a turn in place it is posed by

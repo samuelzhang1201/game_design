@@ -87,6 +87,33 @@ static func rides(repo: DataRepository, state: GameState, battle: Dictionary) ->
 	return out
 
 
+## The horse that ride out in the round this day ends with, code -> the foe they ride at: by their tactic,
+## or on a charge where they have none. Read while the day runs, the morning of the day the lines close
+## included; nothing is written. A chase or a storm has no such ride.
+static func riding_out(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
+	var out := {}
+	if String(battle.get("town", "")) != "":
+		return out
+	var met := battle
+	if not battle.has("joined_day"):
+		if not BattleDeployment.closes_today(repo, state, battle):
+			return out
+		met = battle.duplicate()
+		met["joined_day"] = state.absolute_day()
+	for pair: Dictionary in BattleEngagement.pairs(repo, state, met):
+		if pair["kind"] != "line":
+			continue
+		for side: String in BattleSystem.SIDES:
+			var foe := BattleEngagement.faced(pair, side)
+			for code: String in BattlePairs.fighters(pair, side):
+				var tactic := of(met, code)
+				var rides_at := BattleCharge.charging(repo, state, met, code, foe) if tactic in ["", "charge"] \
+					else bool(repo.battle_tactics[tactic]["needs_open_side"]) and acts(repo, state, met, code, foe)
+				if rides_at:
+					out[code] = foe
+	return out
+
+
 static func __open_foe(repo: DataRepository, state: GameState, battle: Dictionary, code: String, file: int) -> String:
 	var best := ""
 	var best_key: Array = []
