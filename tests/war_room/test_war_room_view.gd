@@ -84,6 +84,33 @@ func test_the_ink_viewport_is_smallest_at_rest_and_after_a_paint() -> void:
 	assert_eq(ink.size, WarRoomInk.REST, "the render target is given back after the paint")
 
 
+## A layer with nothing on it is a small clear texture, never a sheet-sized one
+## drawn and read back; a plan drawn on it takes the viewport again.
+func test_an_empty_layer_is_not_drawn() -> void:
+	var ink: SubViewport = view.get_node("%InkViewport")
+	var painter: WarInkPainter = view.get_node("%Ink")
+	view._inks.frame_done = get_tree().process_frame
+	var row := WarSheets.union(repo, [_town_sheet()])
+	var wanted := func() -> bool: return true
+	var tex: Texture2D = await view._inks.plan_for(repo, state, row, ink, painter, view.lettering(), view.caps_font(), wanted)
+	assert_not_null(tex, "no plans: a clear layer, headless too")
+	assert_eq(Vector2i(tex.get_size()), WarRoomInk.REST)
+	assert_true(tex.get_image().is_invisible(), "nothing on it")
+	assert_eq(ink.size, WarRoomInk.REST, "the viewport was left alone")
+	assert_eq(int(view._inks.plan["key"]), WarPlanInk.cache_key(state, row["key"]), "and it is kept until the plans turn")
+
+
+## A dash is drawn when any of it, its width or its feather, is on the canvas.
+func test_only_what_reaches_the_canvas_is_drawn() -> void:
+	var canvas := Vector2(100, 80)
+	assert_true(WarInkPainter.on_canvas(canvas, Vector2(10, 10), Vector2(20, 10), 2.0))
+	assert_true(WarInkPainter.on_canvas(canvas, Vector2(-30, 40), Vector2(130, 40), 2.0), "across it, both ends off")
+	assert_true(WarInkPainter.on_canvas(canvas, Vector2(-9, 40), Vector2(-3, 40), 2.0), "its feather comes in")
+	assert_false(WarInkPainter.on_canvas(canvas, Vector2(-30, 40), Vector2(-5, 40), 2.0))
+	assert_false(WarInkPainter.on_canvas(canvas, Vector2(105, 40), Vector2(130, 40), 2.0))
+	assert_false(WarInkPainter.on_canvas(canvas, Vector2(50, 85), Vector2(50, 99), 2.0))
+
+
 func test_the_ink_texture_is_sized_to_the_sheet_not_square() -> void:
 	var r: Rect2 = WarSheets.series(repo)[0]["rect"]
 	var s := WarRoomInk.tex_size(repo, r)

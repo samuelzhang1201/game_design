@@ -7,6 +7,27 @@ extends RefCounted
 
 const SIDES := {"n": "↑", "s": "↓", "e": "→", "w": "←"}
 
+## The wall map's and the chart's pictures, painted once per repository and
+## shared by every room drawn on it: each is a pixel loop over the whole
+## continent (about 0.2 s the two), and what they show is the repository's
+## alone, never a campaign's. [repository id, picture, its sizes] -> ImageTexture.
+static var _pictures: Dictionary = {}
+## The DataRepository.derived_generation the pictures were painted under.
+static var __generation: int = -1
+
+
+## The picture under `key` for `repo`, painted by `paint` (-> Image) the first
+## time; dropped when DataRepository.forget_derived has run since (the kernel
+## bumps a counter and names no class out here).
+static func _picture(repo: DataRepository, key: Array, paint: Callable) -> ImageTexture:
+	if __generation != DataRepository.derived_generation:
+		__generation = DataRepository.derived_generation
+		_pictures.clear()
+	var k := [repo.get_instance_id()] + key
+	if not _pictures.has(k):
+		_pictures[k] = ImageTexture.create_from_image(paint.call())
+	return _pictures[k]
+
 
 ## The wall map on the north wall:
 ## its quad's size is the scene's (the rods hold it); the picture is the pack's
@@ -16,8 +37,10 @@ static func build_wall_map(node: MeshInstance3D, repo: DataRepository) -> void:
 	if quad == null:
 		return
 	var mat := node.material_override.duplicate() as StandardMaterial3D
-	mat.albedo_texture = ImageTexture.create_from_image(WarIndexChart.wall_image(repo, int(repo.bal("war_wall_map_px")),
-			quad.size.x / maxf(quad.size.y, 0.001)))
+	var px := int(repo.bal("war_wall_map_px"))
+	var aspect := quad.size.x / maxf(quad.size.y, 0.001)
+	mat.albedo_texture = _picture(repo, [&"wall", px, aspect],
+		func() -> Image: return WarIndexChart.wall_image(repo, px, aspect))
 	node.material_override = mat
 
 
@@ -41,8 +64,10 @@ static func build_chart(chart: MeshInstance3D, repo: DataRepository, font: Font)
 	chart.rotation_degrees = Vector3(-(90.0 - repo.bal("war_chart_tilt_deg")), 0.0, 0.0)
 	chart.set_meta("foot_y_m", repo.bal("war_chart_y_m"))   # the oak the tray's markers stand on
 	var mat := chart.material_override.duplicate() as StandardMaterial3D
-	mat.albedo_texture = ImageTexture.create_from_image(WarIndexChart.image_with_margin(repo, int(repo.bal("war_chart_px")),
-			int(round(pad / size.x * repo.bal("war_chart_px")))))
+	var px := int(repo.bal("war_chart_px"))
+	var margin_px := int(round(pad / size.x * px))
+	mat.albedo_texture = _picture(repo, [&"chart", px, margin_px],
+		func() -> Image: return WarIndexChart.image_with_margin(repo, px, margin_px))
 	chart.material_override = mat
 	for n in chart.get_children():
 		chart.remove_child(n)

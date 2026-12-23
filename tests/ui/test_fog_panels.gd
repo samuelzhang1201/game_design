@@ -100,6 +100,30 @@ func test_the_manor_master_shows_no_foreign_figures() -> void:
 			break
 
 
+## A foreign manor a spy reported on: its rent is the letter's estimate, in words, and the
+## whole table still stands.
+func test_the_manor_master_words_a_spys_estimate_of_the_rent() -> void:
+	var repo := session.kernel.data
+	var realm := repo.resolve_realm("player_realm")
+	var p := ManorMasterPanel.create()
+	add_child_autofree(p)
+	p.set_scope(true)
+	var cell := -1
+	for row: Dictionary in p.rows():
+		if MapOwnership.owner_of(repo, session.kernel.state, MapManors.province_of(repo, int(row["cell"]), session.kernel.state)) != realm:
+			cell = int(row["cell"])
+			break
+	assert_gt(cell, -1, "a foreign manor is listed")
+	var listed := p.rows().size()
+	session.fixture(func(s: GameState) -> void: MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 1,
+		MissiveLog.subject("manor", MapManors.code_of(repo, cell), cell, MapTerrain.cell_center(repo, repo.cells[cell])),
+		"Spy report", [MissiveLog.span("tax", "Tax", 2100, 5900)])))
+	p.refresh()
+	assert_eq(p.rows().size(), listed, "every row is there")
+	var seen: Array = p.rows().filter(func(r: Dictionary) -> bool: return int(r["cell"]) == cell)
+	assert_eq(str(seen[0]["rent"]) if not seen.is_empty() else "", "≈ 2,100–5,900", "the letter's estimate")
+
+
 ## A spy's count is the headcount within
 ## spy_radius_km of ONE point — never a kingdom's strength. The kingdom's
 ## row keeps its common-talk magnitude, and the newest sighting inside it is

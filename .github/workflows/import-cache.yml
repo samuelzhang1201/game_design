@@ -1,0 +1,75 @@
+name: import cache
+
+# Imports the art on main when it changes, for the test jobs of every PR to restore
+# (docs/architecture/CI.md, "The import cache").
+on:
+  push:
+    branches: [main]
+    paths: ['**/*.import', 'project.godot', '.github/workflows/import-cache.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-cache
+  cancel-in-progress: true
+
+jobs:
+  import:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GODOT_VERSION: 4.7-stable
+      GODOT_DIR: ${{ github.workspace }}/.godot-bin
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Restore the last import
+        id: import-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: godot-import-${{ hashFiles('**/*.import', 'project.godot') }}
+          restore-keys: |
+            godot-import-
+
+      - name: Cache Godot binary
+        id: cache-godot
+        if: steps.import-cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.GODOT_DIR }}
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Download Godot
+        if: steps.import-cache.outputs.cache-hit != 'true' && steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$GODOT_DIR"
+          curl -fsSL --retry 3 --retry-delay 2 -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip /tmp/godot.zip -d "$GODOT_DIR"
+
+      - name: Import
+        if: steps.import-cache.outputs.cache-hit != 'true'
+        run: |
+          GODOT="$GODOT_DIR/Godot_v${GODOT_VERSION}_linux.x86_64"
+          chmod +x "$GODOT"
+          # Twice: the first pass prints font and theme errors that are gone on the second.
+          for pass in 1 2; do
+            code=0
+            python3 tools/run_with_timeout.py 1200 "$GODOT" --headless --path . --import || code=$?
+            if [ "$code" != 0 ] && [ "$code" != 134 ]; then
+              exit "$code"
+            fi
+          done
+
+      - name: Save the import
+        if: steps.import-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .godot
+          key: ${{ steps.import-cache.outputs.cache-primary-key }}

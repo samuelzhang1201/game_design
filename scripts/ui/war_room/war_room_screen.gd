@@ -162,6 +162,7 @@ func open() -> void:
 		_view.refresh()
 		_fill_margin()   # the regiments moved while the room was shut
 	(%Deploy as WarDeployScroll).refresh()   # kept drafts light it at once
+	refresh_board()   # the letters that came while the room was shut
 
 
 ## Facing the easel, the margin's slips would lie over the board: they make
@@ -289,14 +290,34 @@ func lay_sheet(index: int) -> void:
 	_view.lay_sheet(index)
 
 
+## A language change words this again: Godot tells every node in the tree
+## (a node not ready yet words itself as it is built).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		reword()
+
+## The sheet's title, the margin, the folio and the board in the current language; a room
+## that is shut is worded as it opens.
+func reword() -> void:
+	if _view.sheet_index() >= 0:
+		__word_title(_view.sheet_index())
+	_margin_sig = []
+	refresh()
+
+
 ## A sheet was laid (at once, or at the roll-up's midpoint): its title, and
 ## the margin of the regiments standing on the others.
 func _on_laid(index: int) -> void:
+	__word_title(index)
+	_fill_margin()
+	%Key.queue_redraw()   # a new sheet, a new scale
+
+
+## The laid sheet's title; `index` names it while the view has no sheet of its own yet.
+func __word_title(index: int) -> void:
 	var s: Dictionary = _view.laid_sheet() if not _view.laid_sheet().is_empty() else WarSheets.series(session.kernel.data)[index]
 	%Title.text = Words.say(session.kernel.data, session.kernel.state, "ui.war.sheet", {"id": s["id"], "name": s["name"]}) if String(s["name"]) != "" \
 		else Words.say(session.kernel.data, session.kernel.state, "ui.war.sheet_plain", {"id": s["id"]})
-	_fill_margin()
-	%Key.queue_redraw()   # a new sheet, a new scale
 
 
 ## The leather (`ui_war_table` 0): the margin's slips are dark cards with

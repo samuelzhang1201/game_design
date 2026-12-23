@@ -104,8 +104,9 @@ func _build(code: String, rows: Array, boxes: Dictionary) -> MultiMeshInstance3D
 		var c := Map3DHouseApron.corners(h, boxes[type], float(row["margin_m"]))
 		ground = MapGeometry.bounds(c) if buffer.is_empty() else ground.merge(MapGeometry.bounds(c))
 		var t := Map3DHouseApron.place(c)
-		for axis in 3:
-			buffer.append_array([t.basis.x[axis], t.basis.y[axis], t.basis.z[axis], t.origin[axis]])
+		var o := buffer.size()
+		buffer.resize(o + 12)
+		Map3DGeometry.write_transform(buffer, o, t)
 	if buffer.is_empty():
 		return null
 	var cells := int(row["grid_n"])

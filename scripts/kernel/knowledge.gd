@@ -101,9 +101,7 @@ static func add_fact(state: GameState, fact_code: String, fields: Dictionary) ->
 	}
 
 ## Every fact this character knows, each as the stored fact plus its "code",
-## sorted by fact_code. Insertion order into state.knowledge is not stable
-## across a save round-trip (SaveLoad stringifies with sort_keys=true), so
-## this sorts defensively rather than relying on Dictionary iteration order.
+## sorted by fact_code.
 static func known_facts(state: GameState, char_id: String) -> Array:
 	var codes: Array = []
 	for code in state.knowledge:

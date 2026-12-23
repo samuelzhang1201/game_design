@@ -104,7 +104,7 @@ static func borrow_action(repo: DataRepository, state: GameState, lender: String
 			security = best["security"]
 			gold = mini(gold, int(best["worth"]))
 	return {"action_code": "LOAN_BORROW", "params": {"lender": lender, "gold": gold, "security": security},
-		"label": Msg.make("card.order.loan_borrow", {"gold": MapRegiments.grouped(gold)})}
+		"label": Msg.make("card.order.loan_borrow", {"gold": MapRegiments.grouped(gold)}) if gold > 0 else Msg.make("card.order.loan_borrow_none")}
 
 ## The order to repay the loan, all the crown owes on it.
 static func repay_action(loan: Dictionary) -> Dictionary:

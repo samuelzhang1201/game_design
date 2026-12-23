@@ -33,7 +33,7 @@ All event selection is **engine math on the seeded RNG stream — the LLM never 
 |---|---|
 | `event_id` | `ev_NN`, matching the `### EV-NN` heading here. A scripted chapter's beats live in `data/story/chapter_events.csv` instead, with their own document — see `docs/design/CHAPTER_0.md`; they share this anatomy exactly, and only differ in being fired by id off a chain rather than sampled by weight |
 | `category` | `court` · `realm` · `folk` · `church` · `windfall` · `personal` |
-| `trigger` | `TriggerDsl` clauses joined by `&`, any of them negatable with a leading `!`: `always`, `never` (chained only — a scripted chapter beat), `season=<Season>`, `year>=N`, `trait_at_court=<trait>`, `trait_of=<seat or character id>:<trait>` (ONE person's), `seat_filled=<seat>`, `action_since=<ACTION>:<ticks>`, `flag=<flag>`, `law=<law code>:<value>` and `law>=<law code>:<value>` (what the crown has decreed), `<metric><N>` / `<metric>>N` |
+| `trigger` | `TriggerDsl` clauses joined by `&`, any of them negatable with a leading `!`: `always`, `never` (chained only — a scripted chapter beat), `season=<Season>`, `year>=N`, `trait_at_court=<trait>`, `trait_of=<seat or character id>:<trait>` (ONE person's), `seat_filled=<seat>`, `action_since=<ACTION>:<ticks>`, `flag=<flag>`, `in_debt` (the crown owes on a loan), `law=<law code>:<value>` and `law>=<law code>:<value>` (what the crown has decreed), `<metric><N>` / `<metric>>N` |
 | `weight` | Relative sampling weight (a constant; state modifiers are not built) |
 | `cooldown_ticks` | Min months before this event can repeat (96 on most rows — written for half-month ticks, 8 years now that a tick is a month; to be redesigned, 2026-09-18) |
 | `once` | `1` = fires at most once per campaign |

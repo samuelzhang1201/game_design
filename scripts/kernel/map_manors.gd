@@ -421,7 +421,8 @@ static func annex_target(repo: DataRepository, state: GameState, cell_id: int) -
 ## province of the realm that borders one the crown controls. Both are paid
 ## from the LORD's purse. "foreign" — a manor across the border whose cell
 ## touches the realm's land, paid from the CROWN's treasury and annexed into
-## `province` (annex_target). kind "" with the reason for anything else.
+## `province` (annex_target). kind "" with the reason for anything else,
+## the wildlands among it: no house holds a manor there, so nobody can sell it.
 ## {kind: "own" | "domestic" | "foreign" | "", province, error: a Msg (ok
 ## when a kind is found)}.
 static func purchase_kind(repo: DataRepository, state: GameState, cell_id: int) -> Dictionary:
@@ -439,6 +440,8 @@ static func purchase_kind(repo: DataRepository, state: GameState, cell_id: int) 
 	if target == "":
 		return {"kind": "", "province": prov,
 			"error": Msg.make("order.refused.manor_abroad_not_touching", {"manor": cell_id})}
+	if owner_of(repo, state, cell_id) == "":
+		return {"kind": "", "province": prov, "error": Msg.make("order.refused.manor_unheld", {"manor": cell_id})}
 	return {"kind": "foreign", "error": Msg.ok(), "province": target}
 
 # ---- land and people --------------------------------------------------------

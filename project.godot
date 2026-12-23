@@ -80,6 +80,14 @@ textures/default_filters/anisotropic_filtering_level=4
 
 [shader_globals]
 
+daylight={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}
+night_lamps={
+"type": "float",
+"value": 0.0
+}
 figure_pull={
 "type": "float",
 "value": 40.0

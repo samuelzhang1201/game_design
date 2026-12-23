@@ -40,6 +40,12 @@ var _open_m := 0.0
 var _roads: Dictionary = {}
 
 
+func bind(p_ctx: Map3DContext, p_src: Map3DHudSources) -> void:
+	super(p_ctx, p_src)
+	if ctx != null:  # as the map loads, not in the frame that first shows a counter
+		Map3DDeclutter.prepare(ctx.repo.bal("map3d_declutter_step_px"), ctx.repo.bal("map3d_declutter_max_px"))
+
+
 ## A fleet counter's height in design px: map_army_badge_native_px of the map
 ## at the scale the target is seen at, held between `badge_min_px` and
 ## `badge_max_px` so it reads far out and never swamps the ground close in.

@@ -308,6 +308,31 @@ func test_reports_route_each_battle_and_only_arrival_publishes_frozen_receipts()
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	assert_eq(restored.battle_events["test-report-430"].receipt.choice, "organize")
 
+## A regiment that joins is the whole news of the day, and its event carries no
+## place: the letter still says where, and a king who stands there needs no courier.
+func test_a_day_whose_events_carry_no_place_is_reported_from_the_battle() -> void:
+	for over: bool in [false, true]:
+		var f := _fixture()
+		var state: GameState = f.state
+		state.couriers.clear()
+		state.missives.clear()
+		f.battle.merge({"town": "", "place_x_m": 480000, "place_y_m": 310000}, true)
+		state.king_state.x_m = 480000
+		state.king_state.y_m = 310000
+		if over:
+			state.battle_records["430"] = f.battle.duplicate(true)
+			state.battles.clear()
+		TickEngine.new(f.repo)._route_battle_reports(state, [{"kind": "join", "battle_id": 430, "side": "att", "code": f.code}])
+		assert_eq(state.couriers.size(), 0, "the king is there")
+		assert_eq(state.missives.size(), 1)
+		if state.missives.is_empty():
+			continue
+		var place := Words.text(f.repo, state, BattleSystem.place_label(f.repo, state, f.battle))
+		assert_ne(place, "")
+		var letter: Dictionary = state.missives[0]
+		assert_eq(Words.text(f.repo, state, letter.title), "Field report: " + place)
+		assert_string_ends_with(Words.text(f.repo, state, letter.facts[0].text), " joined the attackers at %s." % place)
+
 func test_report_rides_two_real_days_and_json_resume_does_not_publish_early() -> void:
 	var f := _fixture()
 	var state: GameState = f.state

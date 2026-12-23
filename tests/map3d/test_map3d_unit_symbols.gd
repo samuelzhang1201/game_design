@@ -249,7 +249,7 @@ func test_every_arm_has_its_own_glyph_and_label() -> void:
 	var repo := SuiteData.repo()
 	for key: String in repo.world_table("military", "unit_types").keys() + ["royal", "unknown"]:
 		assert_true(symbols.glyphs.has(key), key)
-		assert_true(symbols.labels.has(key), key)
+		assert_false(Map3DMilitaryLegend.label_of(key).contains("."), key + "'s label is a line of the table")
 		assert_has(Array(symbols.legend_keys), key)
 	assert_eq(symbols.arm_of(repo, {"organization_arm": "unknown_future_arm"}), "unknown")
 
@@ -500,6 +500,18 @@ func test_symbol_admission_cache_is_independent_of_camera_and_refreshes_same_day
 	assert_eq(sight.calls, 6, "scouting definitions are admission inputs")
 
 
+## The clips are looked up a piece a frame while only the symbols show, not when the figures come.
+func test_new_pieces_are_made_ready_while_they_are_hidden() -> void:
+	var units := _view()._world.get_node("Units") as Map3DLayerUnits
+	assert_gt(units._build._cold.size(), 0)
+	units.set_shown(false)
+	for i in units._build.pieces.size():
+		var before := units._build._cold.size()
+		units.step(0.0)
+		assert_eq(units._build._cold.size(), maxi(before - 1, 0), "one a frame")
+	assert_eq(units._build._cold.size(), 0)
+
+
 func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() -> void:
 	var view := _view()
 	var units := view._world.get_node("Units") as Map3DLayerUnits
@@ -510,11 +522,11 @@ func test_offscreen_near_piece_stops_animation_and_returns_with_same_identity() 
 	var before := SaveLoad.state_hash(view._ctx.game.state())
 	view.look_at_pack(target + Vector2(100, 0), 100)
 	assert_true(node.visible, "clip culling preserves scouting fans, sound and render culling")
-	for anim: AnimationPlayer in piece.build.anims: assert_false(anim.active)
+	for anim: AnimationPlayer in piece.build.anims: assert_false(Map3DAnimator.runs(anim))
 	view.look_at_pack(target, 1500)
 	assert_same(units._build.pieces[code].build.node, node)
 	assert_true(node.visible)
-	for anim: AnimationPlayer in piece.build.anims: assert_true(anim.active)
+	for anim: AnimationPlayer in piece.build.anims: assert_true(Map3DAnimator.runs(anim))
 	assert_eq(SaveLoad.state_hash(view._ctx.game.state()), before)
 
 

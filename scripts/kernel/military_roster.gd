@@ -354,6 +354,29 @@ static func _record(state: GameState, event_id: String, request: Dictionary, res
 	state.military_events[event_id] = receipt(request, result)
 	return result
 
+## Drops the receipts that nothing can replay any more; the rest stay, for an
+## order may come again with its id. Spent are those the calendar names, older
+## than last month (a day's desertion; a month's wages, foraging, hazards and
+## recoveries), and the rounds of a battle that is over with their family losses.
+static func forget_spent(state: GameState) -> void:
+	var live := {}
+	for battle: Dictionary in state.battles:
+		live[str(int(battle["id"]))] = true
+	var since := state.tick - 1
+	var since_day := Calendar.absolute_day(since, 1)
+	for id: String in state.military_events.keys():
+		var part := id.trim_prefix("family:").split(":")
+		var spent := false
+		match part[0]:
+			"desertion":
+				spent = int(part[1]) < since_day
+			"military_wages", "forage", "hazard", "recovery":
+				spent = int(part[1]) < since
+			"battle":
+				spent = not live.has(part[1])
+		if spent:
+			state.military_events.erase(id)
+
 ## The saved receipt of a personnel event: the request and its result. A
 ## mobilization's request repeats every recruit row the cohorts already hold
 ## (the opening one ~430 KB of a save) and nothing reads it but the replay

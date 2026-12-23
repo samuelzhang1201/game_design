@@ -116,7 +116,7 @@ func test_a_view_finds_its_session_once_as_it_enters_the_tree() -> void:
 ## `session.kernel.state`, not `session.state`. The parser
 ## does not reject the short form on a typed Session, so a scan does.
 func test_a_session_has_no_forwards_to_its_kernel() -> void:
-	const KERNEL_MEMBERS := ["state", "data", "engine", "current_report", "last_error_detail", "campaign_maker"]
+	const KERNEL_MEMBERS := ["state", "data", "engine", "current_report", "last_error_detail", "campaign_maker", "preview_campaign"]
 	for m: String in KERNEL_MEMBERS:
 		assert_false(m in session, "Session.%s" % m)
 	var re := RegEx.create_from_string("\\b(session|__session|Session\\.of\\([^()]*\\))\\.(%s)\\b" % "|".join(KERNEL_MEMBERS))

@@ -17,6 +17,8 @@ func before_all() -> void:
 
 func test_every_type_names_a_scene_that_inherits_its_glb() -> void:
 	for type: String in repo.map3d_houses:
+		if not Map3DHouses.has_model(repo.map3d_houses[type]):
+			continue
 		var path := GameArt.path(GameArt.HOUSE_MODELS, type)
 		assert_eq(path.get_extension(), "tscn", type + " is drawn from its scene, not the bare .glb: " + path)
 		if not FileAccess.file_exists(path):
@@ -33,6 +35,8 @@ func test_every_type_names_a_scene_that_inherits_its_glb() -> void:
 
 func test_every_surface_wears_a_house_material_set_in_its_scene() -> void:
 	for type: String in repo.map3d_houses:
+		if not Map3DHouses.has_model(repo.map3d_houses[type]):
+			continue
 		var model := Map3DAssetCache.house_model(GameArt.path(GameArt.HOUSE_MODELS, type))
 		if model.is_empty():
 			fail_test(type + " has no mesh in its scene")
@@ -58,6 +62,8 @@ func test_every_surface_wears_a_house_material_set_in_its_scene() -> void:
 func test_the_textures_import_as_basis_universal_with_mipmaps() -> void:
 	var seen := {}
 	for type: String in repo.map3d_houses:
+		if not Map3DHouses.has_model(repo.map3d_houses[type]):
+			continue
 		var model := Map3DAssetCache.house_model(GameArt.path(GameArt.HOUSE_MODELS, type))
 		for mat: Variant in model.get("materials", []):
 			if not (mat is ShaderMaterial):
@@ -102,6 +108,8 @@ func test_the_map_draws_a_copy_of_the_scenes_materials_with_the_tints() -> void:
 func test_a_ship_and_only_a_ship_rides_the_swell() -> void:
 	var ships := 0
 	for type: String in repo.map3d_houses:
+		if not Map3DHouses.has_model(repo.map3d_houses[type]):
+			continue
 		var model := Map3DAssetCache.house_model(GameArt.path(GameArt.HOUSE_MODELS, type))
 		var is_ship := String(repo.map3d_houses[type]["role"]) == "ship"
 		ships += int(is_ship)

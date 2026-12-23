@@ -62,7 +62,7 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 		out["reports"].append({"token": token, "battle_id": int(record.get("battle_id", -1)),
 			"day": int(record.get("day", 0)), "received_day": int(record["received_day"]),
 			"lines": [Msg.make("battle.report_line", {"title": StorySource.title_of(repo, String(record.get("event_id", "")), Msg.make("battle.title.report")),
-				"choice": record["selected"], "reason": receipt.get("reason", "")})]})
+				"choice": BattleEvents.choice_label(repo, String(record.get("event_id", "")), String(record["selected"])), "reason": receipt.get("reason", "")})]})
 	return out
 
 ## A unit's place in its battle's sequence, for the view and any text: "forming" (walking to its
@@ -270,8 +270,7 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> D
 
 ## A unit task's name as its mirrored cell (a message); the code of one the table lacks.
 static func _task_label(repo: DataRepository, task: String) -> Variant:
-	var row: Dictionary = repo.battle_behaviors.get(task, {})
-	return DataRepository.authored(row, "label") if not row.is_empty() else task
+	return DataRepository.label_of_code(repo.battle_behaviors, task)
 
 static func _task_row(repo: DataRepository, state: GameState, record: Dictionary) -> Dictionary:
 	var request: Dictionary = record["request"]
