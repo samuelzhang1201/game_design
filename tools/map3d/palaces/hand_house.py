@@ -56,6 +56,12 @@ def levels(build):
     return out
 
 
+def lamp(p):
+    """A window's own number, from where it stands, as its glass's vertex colour: the night lights
+    each number by itself (house_surface.gdshader, lamp_each), and every level gives a window the same."""
+    return (1 + int(round(p[0] * 73 + p[1] * 31 + p[2] * 57)) % 250 + 0.5) / 255.0
+
+
 def join(*surfaces):
     """Several laid surfaces as one."""
     return {k: sum((s[k] for s in surfaces), []) for k in ("p", "n", "uv", "c")}
@@ -96,11 +102,27 @@ def __cells(rows, cell, mirror):
     return out
 
 
+def __faces(p):
+    """Which flat face each triangle belongs to: triangles that share a corner are one face."""
+    first, face = {}, list(range(len(p)))
+
+    def root(i):
+        while face[i] != i:
+            face[i] = face[face[i]]
+            i = face[i]
+        return i
+    for i, tri in enumerate(np.round(p, 3)):
+        for corner in map(tuple, tri):
+            face[root(i)] = root(first.setdefault(corner, i))
+    return np.array([root(i) for i in range(len(p))])
+
+
 def lay(o, tile, rect, px_m, repeat=None, grain=False):
     """A mason's surface (laid by the metre, `tile` metres to the picture) laid on one rectangle of
-    an atlas instead: each flat face from the rectangle's top left, at `px_m` pixels a metre. A face
-    larger than the rectangle repeats the picture as `repeat` says (MERCHANTS), cut where it starts
-    again. With `grain` a face's longer side lies along the rectangle, as a timber's grain does."""
+    an atlas instead, at `px_m` pixels a metre. With `repeat` (MERCHANTS) all that lies in one plane
+    is laid together from the rectangle's top left, and the picture repeats, cut where it starts
+    again. Without it each flat face is laid by itself, smaller if it must be to fit. With `grain` a
+    face's longer side lies along the rectangle, as a timber's grain does."""
     if not o["p"]:
         return o
     count = len(o["p"]) // 3
@@ -110,8 +132,10 @@ def lay(o, tile, rect, px_m, repeat=None, grain=False):
     room = np.array((rect[2] - rect[0] - 2 * EDGE_PX, rect[3] - rect[1] - 2 * EDGE_PX))
     cell = room if repeat in (None, "mirror") else np.array(repeat)
     laid = []
-    for key in np.unique(plane, axis=0):
-        own = np.flatnonzero((plane == key).all(1))
+    _, group = np.unique(plane, axis=0, return_inverse=True)
+    group = group.reshape(-1) if repeat else group.reshape(-1) * count + __faces(p)
+    for key in np.unique(group):
+        own = np.flatnonzero(group == key)
         at = uv[own] - uv[own].min((0, 1))
         if grain and at[..., 1].max() > at[..., 0].max():
             at = at[..., ::-1]

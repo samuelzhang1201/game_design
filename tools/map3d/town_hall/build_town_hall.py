@@ -14,7 +14,7 @@ The file holds the hall four times, each time with less on it: its four levels o
   * wall: the town wall's ashlar, laid by the metre as the mason lays it;
   * roof: the merchants' atlas (assets/3D/buildings/town_kit/), its slates for the roofs and its
     boards for the doors and the stair's posts;
-  * window: the town's glass, by the metre; each window's vertex colour is its own number (`lamp`).
+  * window: the town's glass, by the metre; each window's vertex colour is its own number.
 """
 import math
 import os
@@ -72,16 +72,10 @@ def pointed(w, tall):
     return [(-w / 2, 0.0)] + [(a, b + tall) for a, b in bp.pointed(w, of(4, 3, 2, 1))] + [(w / 2, 0.0)]
 
 
-def lamp(p):
-    """A window's own number, from where it is, as its glass's vertex colour: the night lights each
-    number by itself (house_surface.gdshader, lamp_each), and every level gives a window the same."""
-    return (1 + int(round(p[0] * 73 + p[1] * 31 + p[2] * 57)) % 250 + 0.5) / 255.0
-
-
 def light(m, f, u, sill, w, tall):
     """One window, made once: a pointed head, one mullion, a sill."""
     outline = pointed(w, tall)
-    m.solid("glass", [[f.p(u + a, sill + b, o) for a, b in outline] for o in (-0.2, 0.06)], shade=lamp(f.p(u, sill, 0.0)))
+    m.solid("glass", [[f.p(u + a, sill + b, o) for a, b in outline] for o in (-0.2, 0.06)], shade=hh.lamp(f.p(u, sill, 0.0)))
     if near(0):
         bp.sweep(m, f, outline, 0.32, 0.4, u, sill, 1.04)
     if near(1):
