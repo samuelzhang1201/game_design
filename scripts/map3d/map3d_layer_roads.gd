@@ -68,12 +68,13 @@ func build_baked(meshes: Dictionary) -> void:
 static func plan_for(p_ctx: Map3DContext, courses: Array, step: float) -> Dictionary:
 	var out: Dictionary = {"bridges": []}
 	var rules := bridge_rules_of(p_ctx.repo)
+	var at_sea := sea_test(p_ctx)
 	for group: String in ["roads", "trails"]:
 		var key := "road" if group == "roads" else "trail"
 		var width_m := p_ctx.repo.bal("map3d_%s_width_m" % key)
 		var plan := Map3DBridges.plan(Map3DBorders.route_lines(p_ctx.repo, p_ctx.meta, group, step),
-			courses, p_ctx.height_at, rules)
-		var dry := dry_runs(plan["lines"], plan["heights"], sea_test(p_ctx))
+			courses, p_ctx.height_at, rules, at_sea)
+		var dry := dry_runs(plan["lines"], plan["heights"], at_sea)
 		out[group.capitalize()] = Map3DBorders.ribbon_arrays(dry["lines"], p_ctx.height_at, dry["heights"])
 		var deck_w := width_m + p_ctx.repo.bal("map3d_bridge_extra_w_m")
 		for b: Dictionary in plan["bridges"]:
@@ -84,7 +85,7 @@ static func plan_for(p_ctx: Map3DContext, courses: Array, step: float) -> Dictio
 
 ## Whether a world XZ lies out at sea, by the pack's sea-distance map (what
 ## draws the sea; the seabed under a shallow bay can stand over the water
-## plane): more than a pack px from the shore. Without the map, never.
+## plane). Without the map, never.
 static func sea_test(p_ctx: Map3DContext) -> Callable:
 	var tex: Texture2D = Map3DLayerSea.pack_params(p_ctx).get("sea_distance")
 	var img: Image = tex.get_image() if tex != null else null
@@ -97,12 +98,12 @@ static func sea_test(p_ctx: Map3DContext) -> Callable:
 		var px := Map3DGeometry.world_to_pack(meta, xz)
 		var x := clampi(int(px.x), 0, img.get_width() - 1)
 		var y := clampi(int(px.y), 0, img.get_height() - 1)
-		return img.get_pixel(x, y).r * 255.0 > 1.0
+		return img.get_pixel(x, y).r8 > 0
 
 
 ## `line_set` (with their bridge `heights`, NAN on the ground) cut where they
-## run out over the sea (`at_sea`; uncut, a road would run straight across a bay,
-## draped on the seabed): the runs on land, 2+ points.
+## run out over the sea (`at_sea`: the pack's courses keep to the land, tools/routes_ashore.gd, but
+## for a harbour's landing; uncut, it would be draped on the seabed): the runs on land, 2+ points.
 static func dry_runs(line_set: Array, heights: Array, at_sea: Callable) -> Dictionary:
 	var out_l: Array = []
 	var out_h: Array = []
