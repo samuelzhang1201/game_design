@@ -220,12 +220,12 @@ func _open_confirm(at: Vector2) -> void:
 		carry = int(d.get("carry_days", carry))
 	p.set_meta("carry", carry)
 	var plan := _plan()
-	var commit := ArmyOrderChecks.route_row(session, "commit_draft" if drafting else ArmyOrderChecks.row_key(session, "commit", _aiming))
 	p.show_plan(plan["title"], plan["sub"], plan["rows"], carry if not (plan["rows"] as Array).is_empty() else -1,
-		commit, _add_waypoint_row(), ArmyOrderChecks.route_row(session, "cancel"))
+		{}, _add_waypoint_row(), ArmyOrderChecks.route_row(session, "cancel"))
 	p.set_add_shown(not drafting)   # the room draws its route
 	p.show_group(_group_rows())
 	_open_supply()
+	_price()
 	var origin := _map.get_global_rect().position if _map != null else Vector2.ZERO
 	var map_rect := _map.get_global_rect() if _map != null else Rect2()
 	if _map != null:
@@ -234,6 +234,33 @@ func _open_confirm(at: Vector2) -> void:
 	if blocked_rects.is_valid():
 		blocked.assign(blocked_rects.call())
 	p.place_near(origin + at, _route_rect(origin), map_rect, blocked)
+
+
+## The confirm's Commit row, its hint naming the gold the march takes as the panel stands: the
+## units ticked, the load pressed, the supply town chosen. Greyed, with the reason, when the kernel
+## would take the march of none of them.
+func _price() -> void:
+	if _panel == null or _aiming == "" or _pending.x < 0.0:
+		return
+	if drafting:
+		_panel.show_commit(ArmyOrderChecks.route_row(session, "commit_draft"))
+		return
+	var plan := ArmyOrderChecks.march_sends(session, _lead_first(), _pending, _pairs(), _panel.chosen_carry(), _supply_choice)
+	var row := ArmyOrderChecks.route_row(session, ArmyOrderChecks.row_key(session, "commit", _aiming),
+		ArmyOrderChecks.gold_of_sends(session, plan["sends"]))
+	if (plan["sends"] as Array).is_empty():
+		row["why"] = String(plan["refused"][0][1])
+	_panel.show_commit(row)
+
+
+## The marching units, the one aimed first.
+func _lead_first() -> Array:
+	return [_aiming] + _marching().filter(func(c: String) -> bool: return c != _aiming)
+
+
+## The pending waypoints as an order's `waypoints`.
+func _pairs() -> Array:
+	return _waypoints.map(func(w: Vector2) -> Array: return [w.x, w.y])
 
 
 ## The planned route's box on screen (global px): the piece, its waypoints and
@@ -266,7 +293,9 @@ func confirm_panel() -> MarchConfirmPanel:
 		_panel.confirmed.connect(func(_carry: int) -> void: _commit())
 		_panel.waypoint_added.connect(_add_waypoint)
 		_panel.cancelled.connect(func() -> void: _withdraw(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.march_given_up")))
-		_panel.carry_changed.connect(func(_d: int) -> void: _panel.show_group(_group_rows()))
+		_panel.carry_changed.connect(func(_d: int) -> void:
+			_panel.show_group(_group_rows())
+			_price())
 		_panel.regiment_toggled.connect(_on_regiment_toggled)
 		_panel.supply_chosen.connect(_choose_supply)
 	return _panel
@@ -319,8 +348,7 @@ func _add_row(key: String, id: int, why: String) -> void:
 	add_item(Words.say(session.kernel.data, session.kernel.state, "order.route.%s.label" % key), id)
 	var i := get_item_index(id)
 	set_item_disabled(i, why != "")
-	set_item_tooltip(i, why if why != "" else Words.say(session.kernel.data, session.kernel.state, "order.route.%s.hint" % key,
-		{"fee": CourierSystem.fee_gold(session.kernel.data, CourierSystem.ORDINARY)}))
+	set_item_tooltip(i, why if why != "" else Words.say(session.kernel.data, session.kernel.state, "order.route.%s.hint" % key))
 
 
 ## `at` in the map's own px.
@@ -415,10 +443,7 @@ func _commit() -> void:
 		return
 	var code := _aiming
 	var to := _pending
-	var wps := _waypoints.duplicate()
-	var pairs: Array = []
-	for w: Vector2 in wps:
-		pairs.append([w.x, w.y])
+	var pairs := _pairs()
 	var params := {"regiment": code, "x": to.x, "y": to.y}
 	if not pairs.is_empty():
 		params["waypoints"] = pairs
@@ -450,20 +475,10 @@ func _commit() -> void:
 		return
 	# one destination for the whole selection: each unit its own supply point,
 	# load and march, judged alone
-	var sends: Array = []
-	var refused: Array = []
-	for c: String in ([code] + _marching().filter(func(x: String) -> bool: return x != code)):
-		var reqs := ArmyOrderChecks.march_reqs(session, c, to, pairs, carry, town)
-		var why := ""
-		for req: ActionRequest in reqs:
-			why = Words.text(session.kernel.data, session.kernel.state, session.kernel.engine.actions.validate(req, session.kernel.state))
-			if why != "":
-				break
-		if why == "":
-			sends.append(reqs)
-		else:
-			refused.append(why if refused.is_empty() and sends.is_empty() and c == code
-				else "%s: %s" % [ArmyOrderChecks.name_of(session, c), why])
+	var plan := ArmyOrderChecks.march_sends(session, _lead_first(), to, pairs, carry, town)
+	var sends: Array = plan["sends"]
+	var refused: Array = (plan["refused"] as Array).map(func(r: Array) -> String:
+		return String(r[1]) if r[0] == code else "%s: %s" % [ArmyOrderChecks.name_of(session, String(r[0])), r[1]])
 	if sends.is_empty():
 		session.publish_news(String(refused[0]))   # the route stays up to be mended
 		return
@@ -527,6 +542,7 @@ func _on_route_bent(route: PackedVector2Array) -> void:
 		_panel.refresh(plan["title"], plan["sub"], plan["rows"], _add_waypoint_row())
 		_panel.show_group(_group_rows())
 		_open_supply()   # the end moved: the wagons' reach to it is read again
+		_price()
 
 
 ## An aim or a waiting confirm given up.
@@ -929,6 +945,7 @@ func _on_regiment_toggled(code: String, on: bool) -> void:
 	_panel.refresh(plan["title"], plan["sub"], plan["rows"], _add_waypoint_row())
 	_panel.show_group(_group_rows())
 	_open_supply()
+	_price()
 
 
 ## The supply point a march's confirm asks for: the towns that
@@ -1008,6 +1025,7 @@ func _choose_supply(town: String) -> void:
 	_aim.supply_road = SupplyLines.road_between_px(session.kernel.data, town, _pending) if town != "" else PackedVector2Array()
 	if _panel != null:
 		_panel.set_supply_figures(_supply_words(town))
+		_price()
 
 
 ## A click on the map while the confirm stands: the realm town there is chosen
