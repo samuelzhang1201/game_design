@@ -33,7 +33,7 @@ Each province has weather in spells, by season and terrain. It slows couriers an
 - A unit carries morale, supplies (days in hand), hidden training, and a roster of people: fit, wounded, captured, dead, released. Strength comes from equipment scaled by the fit crew; the drawn piece shows nine, six or three figures by strength.
 - **Pace** is the slowest arm's pace × readiness (supplies, morale, training) × carried load × weather × ground (roads are faster; height tiers slow). A march may carry waypoints. Slopes too steep and water are gone round on the shortest path.
 - **Camps**: a unit idle in the field builds a camp over days; a camp defends better and cuts loss on incoming supply. Leaving a camp takes one full packing day; a packing column can still be attacked.
-- **Clearance**: no two land units overlap. A column meeting a friendly unit goes round it or waits; two columns blocking each other for two days, one gives way. A column meeting an enemy, or blocked at its destination, halts and faces it.
+- **Clearance**: no two land units overlap. A column meeting a friendly unit goes round it or waits; two columns blocking each other for two days, one gives way. A column meeting an enemy, or blocked at its destination, halts and faces it. An enemy column going home that is blocked by its own host's camp there takes the nearest free place in it.
 - **Stances**: each regiment has a battle stance (default steady), changed by order and courier.
 - **Armies** are named selection groups of regiments — bookkeeping only; each regiment keeps its own march, supply and battle.
 - **Area tasks**: units can be sent to search, raid, destroy or besiege inside a circle; a preview shows cost and couriers before issuing. Arrival is never evidence the area was searched.
