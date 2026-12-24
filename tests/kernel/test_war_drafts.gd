@@ -182,17 +182,17 @@ func test_review_is_raw_and_spends_nothing_then_deploy_sends_it() -> void:
 	WarDrafts.plant(state, code, WarDraft.march(repo, _somewhere()))
 	var chest: float = state.metrics["treasury"]
 	var r := WarDrafts.review(repo, state, actions)
-	var line: Dictionary = r["lines"][0]
-	assert_eq(String(line["code"]), code)
-	assert_eq(line["refusal"], Msg.ok())
-	assert_gt(int(line["gold"]), 0)
-	assert_eq(int(r["total"]), int(line["gold"]))
-	assert_almost_eq((line["dest_px"] as Vector2).distance_to(_somewhere()), 0.0, 1.0)
-	assert_eq(int(line["hold_facing"]), -1, "no front, no hold")
-	assert_eq(String(line["supply_town"]), "")
+	var line := r.lines[0]
+	assert_eq(line.code, code)
+	assert_eq(line.refusal, Msg.ok())
+	assert_gt(line.gold, 0)
+	assert_eq(r.total, line.gold)
+	assert_almost_eq(line.draft.dest_px(repo).distance_to(_somewhere()), 0.0, 1.0)
+	assert_null(line.draft.hold, "no front, no hold")
+	assert_eq(line.draft.supply_town, "")
 	assert_eq(float(state.metrics["treasury"]), chest, "the review spends nothing")
 	var out := WarDrafts.deploy(repo, state, actions)
-	assert_eq(out["sent"], [code])
+	assert_eq(out.done, [code] as Array[String])
 	assert_false(WarDrafts.any(state), "a sent draft is struck")
-	assert_almost_eq(chest - float(state.metrics["treasury"]), float(line["gold"]), 1.0,
+	assert_almost_eq(chest - float(state.metrics["treasury"]), float(line.gold), 1.0,
 		"the seal spends what the review measured")

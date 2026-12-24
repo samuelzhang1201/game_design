@@ -10,6 +10,13 @@ extends RefCounted
 const HOLD_STANCE := "hold"
 
 
+## A regiment's place on the line.
+class Post:
+	var code := ""             ## whose it is, "" before it is assigned
+	var dest_m := Vector2i.ZERO
+	var facing_deg := 0
+
+
 ## The polyline's point `d` metres along it (clamped to its ends).
 static func at_length(path_m: Array, d: float) -> Vector2:
 	if path_m.is_empty():
@@ -34,11 +41,11 @@ static func length_of(path_m: Array) -> float:
 
 
 ## The posts of `n` regiments along `path_m` (whole-metre Vector2i, in
-## drawing order): [{dest_m: Vector2i, facing_deg: int}], post k the middle
+## drawing order), nobody's yet: post k the middle
 ## of the k-th of n equal lengths, facing the normal of that length's CHORD on
 ## the teeth's side. n < 1 or a line without length: [].
-static func split(path_m: Array, flip: int, n: int) -> Array:
-	var out: Array = []
+static func split(path_m: Array, flip: int, n: int) -> Array[Post]:
+	var out: Array[Post] = []
 	var total := length_of(path_m)
 	if n < 1 or total <= 0.0:
 		return out
@@ -46,8 +53,10 @@ static func split(path_m: Array, flip: int, n: int) -> Array:
 		var a := at_length(path_m, total * float(k) / float(n))
 		var b := at_length(path_m, total * float(k + 1) / float(n))
 		var mid := at_length(path_m, total * (float(k) + 0.5) / float(n))
-		out.append({"dest_m": Vector2i(int(round(mid.x)), int(round(mid.y))),
-			"facing_deg": facing_deg(normal_of(a, b, flip))})
+		var post := Post.new()
+		post.dest_m = Vector2i(mid.round())
+		post.facing_deg = facing_deg(normal_of(a, b, flip))
+		out.append(post)
 	return out
 
 
@@ -87,19 +96,17 @@ static func along_of(path_m: Array, p_m: Vector2) -> float:
 	return at
 
 
-## The posts assigned to `codes` for a front stroke: [{code, dest_m,
-## facing_deg}] — the line is the stroke's own curve (MarchRoute.curve at
+## The posts assigned to `codes` for a front stroke: the line is the stroke's own curve (MarchRoute.curve at
 ## army_route_sample_m), the posts taken in the order of each regiment's place
 ## projected along it (ties by code), so columns never cross. `positions_m` is code -> Vector2 (metres)
 ## where each stands.
-static func assign(repo: DataRepository, stroke: WarPlans.Stroke, codes: Array, positions_m: Dictionary) -> Array:
-	var out: Array = []
+static func assign(repo: DataRepository, stroke: WarPlans.Stroke, codes: Array, positions_m: Dictionary) -> Array[Post]:
 	if codes.is_empty():
-		return out
+		return []
 	var path := MarchRoute.curve(stroke.pts, int(repo.bal("army_route_sample_m")))
 	var posts := split(path, stroke.flip, codes.size())
 	if posts.is_empty():
-		return out
+		return posts
 	var ordered: Array = []
 	for c: Variant in codes:
 		ordered.append(String(c))
@@ -108,8 +115,8 @@ static func assign(repo: DataRepository, stroke: WarPlans.Stroke, codes: Array, 
 		var ay := along_of(path, positions_m.get(y, Vector2.ZERO))
 		return ax < ay if not is_equal_approx(ax, ay) else x < y)
 	for k in ordered.size():
-		out.append({"code": ordered[k], "dest_m": posts[k]["dest_m"], "facing_deg": posts[k]["facing_deg"]})
-	return out
+		posts[k].code = ordered[k]
+	return posts
 
 
 ## A facing in words for the scroll and the receipts: the compass point and
@@ -126,10 +133,10 @@ static func compass_words(deg: int) -> Dictionary:
 ## march to the post holding a
 ## `hold` facing the teeth on arrival, or a halt with the hold where it
 ## already stands (within 1 pack px). A march `actions` cannot place is
-## refused with its reason. {planted: [codes], refused: {code: why}}.
+## refused with its reason.
 static func plant(repo: DataRepository, state: GameState, actions: ActionSystem, stroke_id: String,
-		codes: Array) -> Dictionary:
-	var out := {"planted": [], "refused": {}}
+		codes: Array) -> WarDrafts.Answer:
+	var out := WarDrafts.Answer.new()
 	var stroke: WarPlans.Stroke = state.war_plans.strokes.get(stroke_id)
 	if stroke == null:
 		return out
@@ -137,24 +144,23 @@ static func plant(repo: DataRepository, state: GameState, actions: ActionSystem,
 	for c: Variant in codes:
 		var reg := Units.row(repo, String(c), state)
 		positions[String(c)] = Vector2(ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg)))
-	for a: Dictionary in assign(repo, stroke, codes, positions):
-		var code := String(a["code"])
-		var px := ArmyRoute.metres_to_pack(repo, a["dest_m"])
-		var here := ArmyRoute.position_of(repo, state, Units.row(repo, code, state))
+	for post in assign(repo, stroke, codes, positions):
+		var px := ArmyRoute.metres_to_pack(repo, post.dest_m)
+		var here := ArmyRoute.position_of(repo, state, Units.row(repo, post.code, state))
 		if here.distance_to(px) <= 1.0:
-			__post(state, code, WarDraft.halt(), int(a["facing_deg"]), stroke_id)
-			out["planted"].append(code)
+			__pencil(state, post, WarDraft.halt(), stroke_id)
+			out.done.append(post.code)
 			continue
-		var why := actions.validate_place(ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": px.x, "y": px.y}), state)
+		var why := actions.validate_place(ActionRequest.make("ARMY_MARCH", {"regiment": post.code, "x": px.x, "y": px.y}), state)
 		if not Msg.is_ok(why):
-			out["refused"][code] = why
+			out.refused[post.code] = why
 			continue
-		__post(state, code, WarDraft.march(repo, px), int(a["facing_deg"]), stroke_id)
-		out["planted"].append(code)
+		__pencil(state, post, WarDraft.march(repo, px), stroke_id)
+		out.done.append(post.code)
 	return out
 
 
-static func __post(state: GameState, code: String, draft: WarDraft, facing: int, stroke_id: String) -> void:
-	draft.take_post(facing, stroke_id)
-	WarDrafts.plant(state, code, draft)
+static func __pencil(state: GameState, post: Post, draft: WarDraft, stroke_id: String) -> void:
+	draft.take_post(post.facing_deg, stroke_id)
+	WarDrafts.plant(state, post.code, draft)
 

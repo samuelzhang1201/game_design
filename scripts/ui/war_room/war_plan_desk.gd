@@ -311,16 +311,16 @@ func _on_stroke_drawn(id: String, d: Dictionary, kind: String, name: String) -> 
 ## them and names each refusal.
 func _plant_front(id: String, codes: Array) -> void:
 	_on_drafts_planting(codes)
-	session.send(&"plant_front", [id, codes], func(out: Dictionary) -> void: _on_front_planted(codes, out))
+	session.send(&"plant_front", [id, codes], func(out: WarDrafts.Answer) -> void: _on_front_planted(codes, out))
 
 
-func _on_front_planted(codes: Array, out: Dictionary) -> void:
+func _on_front_planted(codes: Array, out: WarDrafts.Answer) -> void:
 	_on_drafts_planted(codes)
-	var n: int = (out["planted"] as Array).size()
+	var n := out.done.size()
 	if n > 0:
 		session.publish_news(Msg.make("ui.war.plan.front_pencilled", {"n": n}))
-	for c: String in out["refused"]:
-		session.publish_news(Msg.make("ui.map.army.refused_one", {"regiment": c, "why": out["refused"][c]}))
+	for c in out.refused:
+		session.publish_news(Msg.make("ui.map.army.refused_one", {"regiment": c, "why": out.refused[c]}))
 
 
 ## A front's facing: toward the nearest of the other side's marks and pieces

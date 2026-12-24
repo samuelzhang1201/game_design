@@ -504,8 +504,8 @@ func test_undo_of_a_march_since_sealed_revives_nothing() -> void:
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
 	assert_true(WarDrafts.of(session.kernel.state, code).is_march(), "M2 pencilled")
-	var out: Dictionary = session.run(&"deploy_drafts")
-	assert_true(code in out["sent"], "M2 went by courier")
+	var out: WarDrafts.Answer = session.run(&"deploy_drafts")
+	assert_true(code in out.done, "M2 went by courier")
 	var said := _news_since(func() -> void: _cmd_z(screen))
 	assert_null(WarDrafts.of(session.kernel.state, code), "M1 is not pencilled again")
 	assert_true(WarDrafts.codes(session.kernel.state).is_empty(), "nothing is pencilled")
@@ -796,7 +796,7 @@ func test_a_blue_front_with_our_piece_chosen_pencils_a_hold_draft() -> void:
 	assert_between(d.hold.facing, 0, 359)
 	assert_ne(d.front, "", "it names its front")
 	assert_true(view.plan_input().tool.in_hand(), "the front stays in hand")
-	var lines: Array = session.kernel.query(&"review_drafts")["lines"]
+	var lines: Array[WarDrafts.Line] = session.kernel.query(&"review_drafts").lines
 	assert_eq(lines.size(), 1)
-	assert_eq(int(lines[0]["hold_facing"]), d.hold.facing, "the resolutions carry the hold")
+	assert_eq(lines[0].draft.hold.facing, d.hold.facing, "the resolutions carry the hold")
 	assert_string_contains(WarDeployScroll.line_words(session.kernel.data, session.kernel.state, lines[0]), "then hold, facing", "and the scroll says it")
