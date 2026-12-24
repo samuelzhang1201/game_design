@@ -264,7 +264,7 @@ static func cut_off(repo: DataRepository, state: GameState, family: String, cut:
 		facts.append(MissiveLog.words("cut_off@" + code, Msg.make("letter.label.report"), text))
 	var first := String((cut[0] as Dictionary)["regiment"])
 	return MissiveLog.make("cut_off", "truth", state.absolute_day(),
-		MissiveLog.subject("regiment", first, -1, ArmyRoute.position_of(repo, state, Units.row(repo, first, state))),
+		MapTarget.regiment(first).on_map(repo, state),
 		Msg.make("letter.title.cut_off", {"house": family}), facts)
 
 ## The marshal's letter as a house's serving regiments near the end of their

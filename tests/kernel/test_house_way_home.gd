@@ -87,6 +87,7 @@ func test_the_king_gets_one_letter_the_day_the_way_home_is_shut() -> void:
 	var letter: Dictionary = _letters()[0]
 	assert_eq(int(letter["day"]), int(s.regiments[code]["cut_off"]), "the same day")
 	assert_eq(String(letter["title"]["params"]["house"]), "Harrow")
+	assert_eq(MissiveLog.subject_of(letter).code, code, "the letter shows the regiment on the map")
 	var said: Dictionary = letter["facts"][0]["text"]["params"]
 	assert_eq(String(said["regiment"]), code)
 	assert_eq(said["foe"], ArmyAttack.name_of(data, s, barrier))
