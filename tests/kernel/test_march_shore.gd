@@ -138,7 +138,7 @@ func test_the_order_carries_the_shore_not_the_water() -> void:
 	var wet := __water_by_the_shore(repo, ArmyRoute.position_of(repo, s, reg))
 	var out := ActionSystem.new(repo).execute(ActionRequest.make("ARMY_MARCH",
 		{"regiment": code, "x": wet.x, "y": wet.y, "waypoints": [[wet.x, wet.y]]}), s)
-	assert_true(bool(out.get("ok", false)), str(out.get("error", "")))
+	assert_true(out.ok, str(out.error))
 	var order := CourierSystem.march_order(CourierSystem.pending_for(s, code))
 	var end := ArmyRoute.pack_to_metres(repo, ArmyRoute.march_end(repo, reg, wet))
 	assert_eq(Vector2i(int(order.get("dest_x_m", 0)), int(order.get("dest_y_m", 0))), end)
