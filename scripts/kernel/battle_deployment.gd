@@ -239,10 +239,10 @@ static func pursue(repo: DataRepository, state: GameState, battle: Dictionary) -
 			var near := from + Vector2i(way * (1.0 - float(BattleEngagement.reach_m(repo, state, code) - 2) / way.length()))
 			var walked := BattleTaskSystem.pursuit_walk(repo, state, code, Units.record(state, code), from, [near],
 				mini(budget, ceili(Vector2(near - from).length())))
-			var at := BattleCells.step(repo, from, walked["at"], budget, foes_of(repo, state, battle, code))
+			var at := BattleCells.step(repo, from, walked.at, budget, foes_of(repo, state, battle, code))
 			__stand(state, code, at)
 			stepped = stepped or at != from
-			BattleTaskSystem.credit_pursuit(repo, state, code, ceili(Vector2(at - from).length()), walked["pursuit_reason"])
+			BattleTaskSystem.credit_pursuit(repo, state, code, ceili(Vector2(at - from).length()), walked.stopped_by)
 	return stepped
 
 

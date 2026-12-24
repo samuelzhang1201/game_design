@@ -85,13 +85,12 @@ static func __spared(state: GameState, battle: Dictionary, code: String, foe: St
 
 ## The allegiance union must preserve every pair's existing realm hostility.
 static func _compatible(repo: DataRepository, state: GameState, a: Dictionary, b: Dictionary) -> bool:
-	var relations := {"player": repo.resolve_realm("player_realm"), "raider": repo.resolve_realm("raider_realm"),
-		"diplomacy": repo.world_table("political", "diplomacy"), "hostile": {}}
+	var feuds := RealmFeuds.new(repo)
 	for ua: String in _units(a):
 		for ub: String in _units(b):
 			var ra := ArmySystem.realm_of(repo, ua, state)
 			var rb := ArmySystem.realm_of(repo, ub, state)
-			if ra == "" or rb == "" or MarchClearance.hostile(relations, ra, rb) != (ArmySystem.is_foe(state, ua) != ArmySystem.is_foe(state, ub)):
+			if ra == "" or rb == "" or feuds.at_war(ra, rb) != (ArmySystem.is_foe(state, ua) != ArmySystem.is_foe(state, ub)):
 				return false
 	return true
 

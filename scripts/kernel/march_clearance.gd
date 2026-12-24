@@ -8,9 +8,59 @@ extends RefCounted
 ## (`first_entry`), the halt point in front of it (`halt_point`), and the way
 ## round a clump of units (`detour`: an octagon round each, their convex hull,
 ## the shorter side of it, the right side on a tie). No random number, no state.
-## The rule that applies it reads the state: who blocks (`clearance_blockers`,
-## `hostile`) and what a walking column does about them (`clearance`); ArmyMarch acts on
-## the answer.
+## The rule that applies it (`clearance`) asks who holds ground (MarchGround) and
+## says what a walking column does about them; ArmyMarch acts on the answer.
+
+## The first unit a walk runs into.
+class Meeting extends RefCounted:
+	## Which one: its place among the centres asked about.
+	var index := -1
+	## The leg of the path that enters its disc (it starts at the point before, or where the walk does).
+	var leg := 0
+	## The halt point, whole metres, and the metres along the path to it.
+	var at := Vector2i.ZERO
+	var dist := 0.0
+
+
+## The way round a clump of units.
+class Detour extends RefCounted:
+	## The whole new road; empty when neither side is open and the column waits.
+	var path: Array = []
+	## Where the road meets the clump, which is where a column waits, and where it leaves it.
+	var entry := Vector2i.ZERO
+	var exit := Vector2i.ZERO
+	## The metres of the road up to `entry`, 0 where the column stands in the clump.
+	var dist := 0
+
+	func is_open() -> bool:
+		return not path.is_empty()
+
+
+## What a column does about the units on its road today.
+class Verdict extends RefCounted:
+	enum Kind { FREE, HALT, ROUND, WAIT }
+	var kind := Kind.FREE
+	## The unit it halts before, goes round or waits behind; "" when the road is free.
+	var blocker := ""
+	## HALT: where, and the leg of the road that point is on.
+	var at := Vector2i.ZERO
+	var leg := 0
+	## ROUND: the new road, and the units it goes round.
+	var path: Array = []
+	var members: Array = []
+	## WAIT: the metres of the road up to where it must stand.
+	var dist := 0
+
+	func _init(p_kind := Kind.FREE, p_blocker := "") -> void:
+		kind = p_kind
+		blocker = p_blocker
+
+
+## Where a road crosses a hull: the edge i runs h[i] -> h[i + 1].
+class Crossing extends RefCounted:
+	var t := 0.0
+	var edge := 0
+	var at := Vector2i.ZERO
 
 ## The octagon's corners, east first and on round to the south (y down): their
 ## signs on the two axes; a corner is round(R8 * these) from the centre.
@@ -166,12 +216,10 @@ static func _entry_t(a: Vector2i, b: Vector2i, q: Vector2i, c: int) -> float:
 	return t if t >= 0.0 and t <= 1.0 else -1.0
 
 
-## The first disc a walk along `here` -> `path` enters: {index (into `centres`),
-## leg (the index into `path` of the leg's end; the leg starts at `here` or the
-## point before), at (the halt point, whole metres), dist (metres along the
-## path to it)}; `ds[i]` is the clearance to centre i. {} when none is entered. Within one leg the disc entered at
+## The first disc a walk along `here` -> `path` enters, null for none;
+## `ds[i]` is the clearance to centre i. Within one leg the disc entered at
 ## the smallest parameter wins, ties to the lower index.
-static func first_entry(here: Vector2i, path: Array, centres: Array, ds: Array) -> Dictionary:
+static func first_entry(here: Vector2i, path: Array, centres: Array, ds: Array) -> Meeting:
 	var prev := here
 	var walked := 0.0
 	for i in path.size():
@@ -184,17 +232,20 @@ static func first_entry(here: Vector2i, path: Array, centres: Array, ds: Array) 
 				best_t = t
 				best = k
 		if best >= 0:
-			var at := halt_point(prev, p, centres[best], int(ds[best]))
-			return {"index": best, "leg": i, "at": at, "dist": walked + Vector2(prev).distance_to(Vector2(at))}
+			var met := Meeting.new()
+			met.index = best
+			met.leg = i
+			met.at = halt_point(prev, p, centres[best], int(ds[best]))
+			met.dist = walked + Vector2(prev).distance_to(Vector2(met.at))
+			return met
 		walked += Vector2(prev).distance_to(Vector2(p))
 		prev = p
-	return {}
+	return null
 
 
-## Where the segment a->b crosses the hull's edges: [{t, edge}] (the edge i runs
-## h[i] -> h[i + 1]) in segment order.
-static func _crossings(a: Vector2i, b: Vector2i, h: Array) -> Array:
-	var out: Array = []
+## Where the segment a->b crosses the hull's edges, in segment order.
+static func _crossings(a: Vector2i, b: Vector2i, h: Array) -> Array[Crossing]:
+	var out: Array[Crossing] = []
 	var d := Vector2(b - a)
 	for i in h.size():
 		var u: Vector2i = h[i]
@@ -206,9 +257,12 @@ static func _crossings(a: Vector2i, b: Vector2i, h: Array) -> Array:
 		var t := (w.x * e.y - w.y * e.x) / den
 		var s := (w.x * d.y - w.y * d.x) / den
 		if t >= -_TOL and t <= 1.0 + _TOL and s >= -_TOL and s <= 1.0 + _TOL:
-			out.append({"t": clampf(t, 0.0, 1.0), "edge": i})
-	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
-		return float(x["t"]) < float(y["t"]) or (float(x["t"]) == float(y["t"]) and int(x["edge"]) < int(y["edge"])))
+			var c := Crossing.new()
+			c.t = clampf(t, 0.0, 1.0)
+			c.edge = i
+			c.at = _point_on(a, b, c.t)
+			out.append(c)
+	out.sort_custom(func(x: Crossing, y: Crossing) -> bool: return x.t < y.t or (x.t == y.t and x.edge < y.edge))
 	return out
 
 
@@ -228,17 +282,16 @@ static func length_of(pts: Array) -> int:
 ## hull's two sides between the path's first crossing E and last crossing X,
 ## the shorter by whole metres (a tie goes to the RIGHT hand: cross(X - E,
 ## v - E) > 0, +y heading east in the y-down frame), a side any of whose legs
-## `leg_ok(a, b)` refuses given up for the other. Returns {kind "route", path
-## (the whole new road: the points before E, E, the hull's corners, X, the
-## points after X), entry E, exit X} or {kind "wait", at E} when both sides are
-## closed (or the walk has no clean crossing: it starts inside the hull, `dist` 0);
-## `dist` is the metres of the road up to E, where the column stands. `leg_ok` unset: every leg is open.
-static func detour(here: Vector2i, path: Array, centres: Array, ds: Array, leg_ok := Callable(), hull_in := []) -> Dictionary:
+## `leg_ok(a, b)` refuses given up for the other. The new road is the points
+## before E, E, the hull's corners, X and the points after X. It is closed when
+## both sides are, or when the walk has no clean crossing (it starts inside the
+## hull). `leg_ok` unset: every leg is open.
+static func detour(here: Vector2i, path: Array, centres: Array, ds: Array, leg_ok := Callable(), hull_in := []) -> Detour:
 	var h: Array = hull_in if not hull_in.is_empty() else hull_of(centres, ds)
 	var n := h.size()
 	var inside := in_hull(h, here)
-	var first := {}
-	var last := {}
+	var first: Crossing = null
+	var last: Crossing = null
 	var first_leg := -1
 	var last_leg := -1
 	var prev := here
@@ -247,20 +300,18 @@ static func detour(here: Vector2i, path: Array, centres: Array, ds: Array, leg_o
 	for i in path.size():
 		var cr := _crossings(prev, path[i], h)
 		if not cr.is_empty():
-			if first.is_empty():
+			if first == null:
 				first = cr[0]
-				first["a"] = prev
-				first["b"] = path[i]
 				first_leg = i
-				e_dist = walked + Vector2(prev).distance_to(Vector2(_point_on(prev, path[i], float(first["t"]))))
-			last = cr[cr.size() - 1]
-			last["a"] = prev
-			last["b"] = path[i]
+				e_dist = walked + Vector2(prev).distance_to(Vector2(first.at))
+			last = cr[-1]
 			last_leg = i
 		walked += Vector2(prev).distance_to(Vector2(path[i]))
 		prev = path[i]
-	if last.is_empty() or n < 3:
-		return {"kind": "wait", "at": here, "dist": 0}
+	var out := Detour.new()
+	if last == null or n < 3:
+		out.entry = here
+		return out
 	var e_pt: Vector2i
 	var i_e: int
 	if inside:
@@ -280,10 +331,13 @@ static func detour(here: Vector2i, path: Array, centres: Array, ds: Array, leg_o
 		first_leg = 0
 		e_dist = 0.0
 	else:
-		e_pt = _point_on(first["a"], first["b"], float(first["t"]))
-		i_e = int(first["edge"])
-	var x_pt := _point_on(last["a"], last["b"], float(last["t"]))
-	var i_x := int(last["edge"])
+		e_pt = first.at
+		i_e = first.edge
+	var x_pt := last.at
+	var i_x := last.edge
+	out.entry = e_pt
+	out.exit = x_pt
+	out.dist = int(e_dist)
 	var fwd: Array = [e_pt]
 	var back: Array = [e_pt]
 	if i_e != i_x:
@@ -303,22 +357,16 @@ static func detour(here: Vector2i, path: Array, centres: Array, ds: Array, leg_o
 	back.append(x_pt)
 	fwd = MarchRoute.distinct(fwd)
 	back = MarchRoute.distinct(back)
-	var sides: Array = []
-	for side: Array in [fwd, back]:
-		sides.append({"pts": side, "len": length_of(side), "right": _rightness(e_pt, x_pt, side)})
-	var order := [0, 1]
-	var l0 := int(sides[0]["len"])
-	var l1 := int(sides[1]["len"])
-	if l1 < l0 or (l1 == l0 and int(sides[1]["right"]) > int(sides[0]["right"])):
-		order = [1, 0]
-	for k2: int in order:
-		var s: Dictionary = sides[k2]
-		if _open(s["pts"], leg_ok):
-			var out: Array = path.slice(0, first_leg)
-			out.append_array(s["pts"])
-			out.append_array(path.slice(last_leg))
-			return {"kind": "route", "path": MarchRoute.distinct(out), "entry": e_pt, "exit": x_pt}
-	return {"kind": "wait", "at": e_pt, "dist": int(e_dist)}
+	var sides := [fwd, back]
+	var l0 := length_of(fwd)
+	var l1 := length_of(back)
+	if l1 < l0 or (l1 == l0 and _rightness(e_pt, x_pt, back) > _rightness(e_pt, x_pt, fwd)):
+		sides = [back, fwd]
+	for side: Array in sides:
+		if _open(side, leg_ok):
+			out.path = MarchRoute.distinct(path.slice(0, first_leg) + side + path.slice(last_leg))
+			break
+	return out
 
 
 ## 1 when the side bulges to the right of E -> X (the farthest corner decides),
@@ -342,169 +390,23 @@ static func _open(side: Array, leg_ok: Callable) -> bool:
 			return false
 	return true
 
-## The whole-metre place of `entry` written into the clearance's record (a unit
-## that moved, settled or halted), when it is in the record.
-static func note_place(blockers: Dictionary, code: String, entry: Dictionary) -> void:
-	if blockers.is_empty() or not (blockers["pos"] as Dictionary).has(code) or not entry.has("x_m"):
-		return
-	var at := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
-	blockers["pos"][code] = at
-	blockers["moving"][code] = String(entry.get("order", ArmySystem.ORDER_STANDBY)) == ArmySystem.ORDER_MARCH
-	var i := int((blockers["index"] as Dictionary)[code])
-	(blockers["xs"] as Array)[i] = at.x
-	(blockers["ys"] as Array)[i] = at.y
-
-
-## The units that hold ground for clearance, in code order: every land unit
-## with men under arms — the crown's, the foes', and the roster's others at
-## their pack places — {codes, pos (code -> whole metres), r (code -> its
-## clearance radius, ArmyGround.unit_radius), realm (code -> kingdom), side
-## (code -> "crown" | "foe" | "other"), maxr, hostile (a cache of kingdom pairs
-## at war)}. {} when the rule is off (army_clearance_on 0). A fleet holds none.
-static func clearance_blockers(repo: DataRepository, state: GameState) -> Dictionary:
-	if not ArmyGround.clearance_on(repo) or state == null:
-		return {}
-	var all := ArmySystem.roster(repo, state)
-	var info := _unit_info(repo, state, all)
-	var keys: Array = info["codes"]
-	if not state.foes.is_empty():
-		for f: Variant in state.foes:
-			if not all.has(f):
-				keys = keys + [f]
-		keys.sort()
-	var codes: Array = []
-	var pos: Dictionary = {}
-	var side: Dictionary = {}
-	var rad: Dictionary = {}
-	var realm: Dictionary = {}
-	var xs: Array = []
-	var ys: Array = []
-	var rs: Array = []
-	var moving: Dictionary = {}
-	var maxr := 0
-	var rows: Dictionary = info["rows"]
-	var fighting := __battle_ids(state)
-	for k: Variant in keys:
-		var code := String(k)
-		var row: Array = rows.get(code, [])
-		if row.is_empty():
-			continue                       # a fleet, or no such unit
-		var st: Dictionary = {}
-		var kind := "other"
-		if state.foes.has(code):
-			st = state.foes[code]
-			kind = "foe"
-		elif state.regiments.has(code):
-			st = state.regiments[code]
-			kind = "crown"
-		if ArmySystem.living_count(repo, state, code) <= 0:
-			continue
-		codes.append(code)
-		side[code] = kind
-		moving[code] = String(st.get("order", ArmySystem.ORDER_STANDBY)) == ArmySystem.ORDER_MARCH
-		realm[code] = row[2]
-		var at: Vector2i = Vector2i(int(st["x_m"]), int(st["y_m"])) if st.has("x_m") \
-			else row[3]
-		var radius := int(row[1])
-		# In a battle its block is the ground it holds; a retreating column is leaving that ground.
-		if fighting.has(code) and not bool(st.get("battle_retreat", false)):
-			@warning_ignore("integer_division")
-			radius = maxi(radius, BattleCells.cell_m(repo) / 2)
-		rad[code] = radius
-		maxr = maxi(maxr, radius)
-		pos[code] = at
-		xs.append(at.x)
-		ys.append(at.y)
-		rs.append(radius)
-	var index: Dictionary = {}
-	for i in codes.size():
-		index[codes[i]] = i
-	return {"codes": codes, "pos": pos, "r": rad, "realm": realm, "side": side, "maxr": maxr, "hostile": {},
-		"moving": moving, "battle": fighting,
-		"xs": xs, "ys": ys, "rs": rs, "index": index,
-		"player": repo.resolve_realm("player_realm"), "raider": repo.resolve_realm("raider_realm"),
-		"diplomacy": repo.world_table("political", "diplomacy")}
-
-
-## The units in a live battle, code -> its id.
-static func __battle_ids(state: GameState) -> Dictionary:
-	var out: Dictionary = {}
-	for b: Dictionary in state.battles:
-		for code: String in b["att"] + b["def"]:
-			out[code] = int(b["id"])
-	return out
-
-
-## What never changes about a roster unit: [headcount, clearance radius, kingdom,
-## its pack place in whole metres] by code (a fleet has no row), with the sorted
-## codes — kept on the state (StateCache, bucket &"army_units") for the roster it was made from (the
-## roster's rows are immutable; a changed size rebuilds).
-static func _unit_info(repo: DataRepository, state: GameState, all: Dictionary) -> Dictionary:
-	var info := StateCache.of(state, &"army_units")
-	var key := [all.size(), repo.get_instance_id(), int(repo.bal("army_clearance_on"))]
-	if info.get("key", []) == key and is_same(info.get("all"), all):
-		return info
-	var rows: Dictionary = {}
-	var codes: Array = all.keys()
-	codes.sort()
-	for code: String in codes:
-		var reg: Dictionary = all[code]
-		if String(reg.get("is_naval", "0")) == "1":
-			continue
-		rows[code] = [ArmySystem.headcount(repo, reg), ArmyGround.unit_radius(repo, reg), String(reg.get("kingdom_code", "")),
-			ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, null, reg))]
-	info["key"] = key
-	info["all"] = all
-	info["rows"] = rows
-	info["codes"] = codes
-	return info
-
-
-## Whether two kingdoms are at war with each other for clearance: the player's
-## and the raider's, or a pair whose diplomacy row says Enemy (cached).
-static func hostile(blockers: Dictionary, ka: String, kb: String) -> bool:
-	if ka == kb:
-		return false
-	var key := ka + "|" + kb
-	var cache: Dictionary = blockers["hostile"]
-	if cache.has(key):
-		return bool(cache[key])
-	var player := String(blockers["player"])
-	var raider := String(blockers["raider"])
-	var war := (ka == player and kb == raider) or (ka == raider and kb == player)
-	if not war:
-		var dip: Dictionary = blockers["diplomacy"]
-		war = String((dip.get("%s>%s" % [ka, kb], {}) as Dictionary).get("stance", "")) == "Enemy" \
-			or String((dip.get("%s>%s" % [kb, ka], {}) as Dictionary).get("stance", "")) == "Enemy"
-	cache[key] = war
-	return war
-
-
-## Whether two of the record's units are at war: their kingdoms are (the raider
-## realm's standing units too, not only its hosts).
-static func enemies(blockers: Dictionary, a: String, b: String) -> bool:
-	if blockers.is_empty():
-		return false
-	var realm: Dictionary = blockers["realm"]
-	return hostile(blockers, String(realm.get(a, "")), String(realm.get(b, "")))
-
 
 ## The clearance's verdict on a day's walk of `walk` metres along `here` ->
 ## `path` (whole metres): the first unit whose disc (the two arms' radii, plus a
 ## metre) the walk enters within today's reach; a unit already inside the disc
-## stops it only if the leg closes on it. {kind "free", path} when none;
-## {kind "halt", at, blocker} before a unit AT WAR with it (anywhere on the
+## stops it only if the leg closes on it. FREE when there is none; HALT
+## before a unit AT WAR with it (anywhere on the
 ## road), or before a unit standing within clearance of the destination, or
-## one whose clump's hull holds the destination; else {kind "detour", path,
-## members, blocker} round the clump of the other units (MarchClearance.detour,
-## each leg checked against the march grid) or {kind "wait", dist, blocker}
-## (the metres up to where it must stand) when neither side of it is open.
+## one whose clump's hull holds the destination; else ROUND the clump of the
+## other units (`detour`, each leg checked against the march grid), or WAIT
+## when neither side of it is open.
 ## `seed_names` are the units an earlier pass of the day went round: kept in the clump.
 ## A unit withdrawing from a battle is held by nobody of that battle: its foes cut it down
 ## (BattleEngagement), they never pin it.
 static func clearance(repo: DataRepository, state: GameState, code: String, entry: Dictionary, here: Vector2i,
-		path: Array, walk: float, blockers: Dictionary, seed_names: Array = []) -> Dictionary:
-	var rs := int((blockers["r"] as Dictionary)[code])
+		path: Array, walk: float, ground: MarchGround, seed_names: Array = []) -> Verdict:
+	var me := ground.unit(code)
+	var rs := me.radius
 	var dest := Vector2i(int(entry["dest_x_m"]), int(entry["dest_y_m"]))
 	# only the units near today's walk can matter: a box round the part of the
 	# road it can cover (wide enough for a clump's octagons once something is hit)
@@ -519,98 +421,82 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 		prev = p
 		if acc > walk:
 			break
-	var free_of := int((blockers["battle"] as Dictionary).get(code, -1)) if bool(entry.get("battle_retreat", false)) else -1
-	var near := _near_units(code, blockers, box_lo, box_hi, rs + int(blockers["maxr"]) + 8, rs, free_of)
-	var hit := MarchClearance.first_entry(here, path, near["centres"], near["ds"])
-	if hit.is_empty() or float(hit["dist"]) > walk:
-		return {"kind": "free", "path": path}
-	var margin := 3 * (rs + int(blockers["maxr"])) + 8
-	near = _near_units(code, blockers, box_lo, box_hi, margin, rs, free_of)
-	var names: Array = near["names"]
-	var centres: Array = near["centres"]
-	var ds: Array = near["ds"]
-	hit = MarchClearance.first_entry(here, path, centres, ds)
-	if hit.is_empty() or float(hit["dist"]) > walk:
-		return {"kind": "free", "path": path}
-	var bi := int(hit["index"])
-	var blocker := String(names[bi])
-	var dm := int(ds[bi]) + 1
+	var free_of := me.battle_id if bool(entry.get("battle_retreat", false)) else -1
+	var near := ground.near(code, box_lo, box_hi, rs + ground.widest + 8, free_of)
+	var hit := __first_met(here, path, near, rs)
+	if hit == null or hit.dist > walk:
+		return Verdict.new()
+	var margin := 3 * (rs + ground.widest) + 8
+	near = ground.near(code, box_lo, box_hi, margin, free_of)
+	hit = __first_met(here, path, near, rs)
+	if hit == null or hit.dist > walk:
+		return Verdict.new()
+	var bi := hit.index
+	var blocker := near[bi].code
+	var dm := rs + near[bi].radius + 1
 	# A withdrawing column goes round an enemy too: halted there it could neither
 	# fight nor ever leave. Every other march stands before the enemy it meets.
 	var withdrawing := bool(entry.get("battle_retreat", false)) or int(entry.get("disengaging", 0)) == 1 \
 		or BattleRetreat.homeward(state, code)
-	if (enemies(blockers, code, blocker) and not withdrawing) or MarchClearance.dist2(dest, centres[bi]) < dm * dm:
-		return {"kind": "halt", "at": hit["at"], "leg": hit["leg"], "blocker": blocker}
+	var halt := Verdict.new(Verdict.Kind.HALT, blocker)
+	halt.at = hit.at
+	halt.leg = hit.leg
+	if (ground.enemies(code, blocker) and not withdrawing) or dist2(dest, near[bi].at) < dm * dm:
+		return halt
 	# go round: the units not at war with it whose octagons touch the first's, and each other's
-	var friends: Array = []
-	var friend_centres: Array = []
-	var friend_ds: Array = []
+	var friends: Array[MarchGround.Unit] = []
 	var first := 0
-	for i in names.size():
-		if i == bi:
+	for u: MarchGround.Unit in near:
+		if u.code == blocker:
 			first = friends.size()
 		# a clump is the first unit and the units STANDING round it; a column on the
 		# march is its own obstacle (a host strung out on a road is not one wall)
-		if i == bi or ((withdrawing or not enemies(blockers, code, String(names[i]))) and not bool((blockers["moving"] as Dictionary)[names[i]])):
-			friends.append(i)
-			friend_centres.append(centres[i])
-			friend_ds.append(ds[i])
-	var members: Array = MarchClearance.clump(first, friend_centres, friend_ds, margin)
+		if u.code == blocker or ((withdrawing or not ground.enemies(code, u.code)) and not u.marching):
+			friends.append(u)
+	var members := clump(first, __places(friends), __clearances(friends, rs), margin)
 	for fi in friends.size():     # and the units an earlier pass went round
-		if not fi in members and String(names[friends[fi]]) in seed_names:
+		if not fi in members and friends[fi].code in seed_names:
 			members.append(fi)
-	var round_centres: Array = []
-	var round_ds: Array = []
-	var round_names: Array = []
+	var clump_units: Array[MarchGround.Unit] = []
 	for m: int in members:
-		round_centres.append(friend_centres[m])
-		round_ds.append(friend_ds[m])
-		round_names.append(names[friends[m]])
-	var round_hull := MarchClearance.hull_of(round_centres, round_ds)
-	if MarchClearance.in_hull(round_hull, dest):
-		return {"kind": "halt", "at": hit["at"], "leg": hit["leg"], "blocker": blocker}
+		clump_units.append(friends[m])
+	var round_centres := __places(clump_units)
+	var round_ds := __clearances(clump_units, rs)
+	var round_hull := hull_of(round_centres, round_ds)
+	if in_hull(round_hull, dest):
+		return halt
 	var grid: MarchPath = null if ArmyRoute.is_naval(repo, state, code) else MarchPath.of_pack(repo)
 	var leg_ok := Callable()
 	if grid != null:
 		leg_ok = func(a: Vector2i, b: Vector2i) -> bool:
 			return grid.clear(a, b, [grid.cell_of(a), grid.cell_of(b)])
-	var d := {}
+	var way: Detour = null
 	if free_of >= 0:
 		# out of a battle it goes round by the side that keeps off its foes' cells, where one does
 		var foes := BattleWayRound.foes_about(repo, state, code)
-		d = MarchClearance.detour(here, path, round_centres, round_ds, func(a: Vector2i, b: Vector2i) -> bool:
+		way = detour(here, path, round_centres, round_ds, func(a: Vector2i, b: Vector2i) -> bool:
 			return (not leg_ok.is_valid() or bool(leg_ok.call(a, b))) and BattleWayRound.keeps_off(repo, here, a, [b], foes), round_hull)
-	if String(d.get("kind", "wait")) == "wait":
-		d = MarchClearance.detour(here, path, round_centres, round_ds, leg_ok, round_hull)
-	if String(d["kind"]) == "wait":
-		return {"kind": "wait", "dist": int(d["dist"]), "blocker": blocker}
-	return {"kind": "detour", "path": d["path"], "members": round_names, "blocker": blocker}
+	if way == null or not way.is_open():
+		way = detour(here, path, round_centres, round_ds, leg_ok, round_hull)
+	if not way.is_open():
+		var wait := Verdict.new(Verdict.Kind.WAIT, blocker)
+		wait.dist = way.dist
+		return wait
+	var go_round := Verdict.new(Verdict.Kind.ROUND, blocker)
+	go_round.path = way.path
+	go_round.members = clump_units.map(func(u: MarchGround.Unit) -> String: return u.code)
+	return go_round
 
 
-## The units standing in the box round a walk, widened by `margin`: {names,
-## centres, ds} with ds the pair clearance to a mover of radius `rs`. Those of battle `free_of` are left out.
-static func _near_units(code: String, blockers: Dictionary, lo: Vector2i, hi: Vector2i, margin: int, rs: int,
-		free_of := -1) -> Dictionary:
-	var names: Array = []
-	var centres: Array = []
-	var ds: Array = []
-	var all_codes: Array = blockers["codes"]
-	var xs: Array = blockers["xs"]
-	var ys: Array = blockers["ys"]
-	var rr: Array = blockers["rs"]
-	var x0 := lo.x - margin
-	var y0 := lo.y - margin
-	var x1 := hi.x + margin
-	var y1 := hi.y + margin
-	for i in all_codes.size():
-		var qx: int = xs[i]
-		var qy: int = ys[i]
-		if qx < x0 or qx > x1 or qy < y0 or qy > y1:
-			continue
-		var o: String = all_codes[i]
-		if o == code or (free_of >= 0 and int((blockers["battle"] as Dictionary).get(o, -1)) == free_of):
-			continue
-		names.append(o)
-		centres.append(Vector2i(qx, qy))
-		ds.append(rs + int(rr[i]))
-	return {"names": names, "centres": centres, "ds": ds}
+## The first of `units` a mover of radius `rs` runs into (its index is into them).
+static func __first_met(here: Vector2i, path: Array, units: Array[MarchGround.Unit], rs: int) -> Meeting:
+	return first_entry(here, path, __places(units), __clearances(units, rs))
+
+
+static func __places(units: Array[MarchGround.Unit]) -> Array:
+	return units.map(func(u: MarchGround.Unit) -> Vector2i: return u.at)
+
+
+## The clearance a mover of radius `rs` keeps to each.
+static func __clearances(units: Array[MarchGround.Unit], rs: int) -> Array:
+	return units.map(func(u: MarchGround.Unit) -> int: return rs + u.radius)

@@ -369,19 +369,21 @@ func confirm_panel() -> MarchConfirmPanel:
 	return _panel
 
 
-## The pending route's title, sub line and load rows (MarchPlan) — a fleet,
+## The pending route's title, sub line and load rows (MarchLoad) — a fleet,
 ## which carries no train, has no rows and says its days in the sub line.
 func _plan() -> Dictionary:
 	var code := _aiming
 	var reg := Units.row(session.kernel.data, code, session.kernel.state)
 	var naval := String(reg.get("is_naval", "0")) == "1"
-	var rows := [] if naval else MarchPlan.carry_rows(session.kernel.data, session.kernel.state, code, _place_of(code), _waypoints)
+	var rows: Array[MarchLoad] = []
+	if not naval:
+		rows = MarchLoad.of(session.kernel.data, session.kernel.state, code, _place_of(code), _waypoints)
 	var many := _marching()
 	if many.size() > 1:
 		var per := {}
 		for c: String in many:
-			per[c] = MarchPlan.carry_rows(session.kernel.data, session.kernel.state, c, _place_of(c), _wps_of(c))
-		rows = MarchPlan.group_rows(per)
+			per[c] = MarchLoad.of(session.kernel.data, session.kernel.state, c, _place_of(c), _wps_of(c))
+		rows = MarchLoad.together(per)
 	var from := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
 	var metres := 0.0
 	var curve := ArmyRoute.curve_px(session.kernel.data, from, _waypoints, _pending, naval)
@@ -992,12 +994,10 @@ func _group_rows() -> Array:
 	for c: String in _group:
 		var row := {"code": c, "label": ArmyOrderChecks.name_of(session, c), "why": Words.text(session.kernel.data, session.kernel.state, _group_why.get(c, "")), "on": not _group_off.has(c)}
 		if row["why"] == "":
-			for r: Dictionary in MarchPlan.carry_rows(session.kernel.data, session.kernel.state, c, _place_of(c), _wps_of(c)):
-				if int(r["days"]) == carry:
-					var arrive := int(r["arrive"])
-					row["line"] = Words.say(session.kernel.data, session.kernel.state, "ui.map.supply_line", {"n": arrive, "units": UiPalette.format_int(int(r["units"]))})
-					var short := int(r["short"])
-					row["short"] = Words.say(session.kernel.data, session.kernel.state, "ui.map.runs_short", {"n": short}) if short > 0 else ""
+			for carried: MarchLoad in MarchLoad.of(session.kernel.data, session.kernel.state, c, _place_of(c), _wps_of(c)):
+				if carried.days == carry:
+					row["line"] = Words.say(session.kernel.data, session.kernel.state, "ui.map.supply_line", {"n": carried.arrive, "units": UiPalette.format_int(carried.units)})
+					row["short"] = Words.say(session.kernel.data, session.kernel.state, "ui.map.runs_short", {"n": carried.short}) if carried.short > 0 else ""
 		out.append(row)
 	return out
 

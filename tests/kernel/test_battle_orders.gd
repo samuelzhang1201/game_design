@@ -268,7 +268,7 @@ func test_captured_unit_cannot_receive_regular_orders_or_march() -> void:
 	entry["order"] = ArmySystem.ORDER_MARCH
 	entry["dest_x_m"] = at.x + 100000
 	entry["dest_y_m"] = at.y
-	assert_false(ArmyMarch.march_one(f.repo, f.state, f.code, entry, f.state.absolute_day()))
+	assert_false(ArmyMarch.march_one(f.repo, f.state, f.code, entry, f.state.absolute_day()).arrived)
 	assert_eq(Vector2i(int(entry["x_m"]), int(entry["y_m"])), at)
 
 ## Reinforcements that still muster in their town are not on the field: the

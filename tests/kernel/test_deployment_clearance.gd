@@ -55,7 +55,7 @@ func _in_battle(s: GameState, code: String) -> void:
 
 
 func _radius(s: GameState, code: String) -> int:
-	return int(MarchClearance.clearance_blockers(repo, s)["r"][code])
+	return MarchGround.of(repo, s).unit(code).radius
 
 
 func _lone() -> GameState:

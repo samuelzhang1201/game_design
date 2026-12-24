@@ -89,8 +89,8 @@ static func stands_halted(repo: DataRepository, state: GameState, code: String, 
 	if theirs != repo.resolve_realm("raider_realm"):
 		var radius := ArmyGround.unit_radius(repo, Units.row(repo, code, state)) \
 			+ ArmyGround.unit_radius(repo, Units.row(repo, b, state))
-		return not MarchClearance.first_entry(here, [to],
-			[Vector2i(int(be["x_m"]), int(be["y_m"]))], [radius]).is_empty()
+		return MarchClearance.first_entry(here, [to],
+			[Vector2i(int(be["x_m"]), int(be["y_m"]))], [radius]) != null
 	return EnemyAi.within_m(here, Vector2i(aim[0], aim[1]), reach)
 
 

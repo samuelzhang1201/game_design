@@ -267,7 +267,7 @@ func test_ride_ahead_on_the_delivery_day_ends_on_the_column() -> void:
 
 ## Where the day now running leaves a regiment, whole metres.
 func _day_ends_at(s: GameState, code: String) -> Vector2i:
-	return CourierSystem.day_path_of(repo, s, code, MarchClearance.clearance_blockers(repo, s)).back()
+	return CourierSystem.day_path_of(repo, s, code, MarchGround.of(repo, s)).back()
 
 
 ## the courier arrives as the day ENDS, after the columns
