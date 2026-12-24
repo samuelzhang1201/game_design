@@ -173,7 +173,7 @@ static func _holds(repo: DataRepository, state: GameState, code: String, entry: 
 ## never while it fights a battle; else it
 ## stays where it stands and the entry waits for it.
 static func _camp(repo: DataRepository, state: GameState, code: String, entry: Siege.Entry, town: String) -> void:
-	if _holds(repo, state, code, entry, town) or not BattleSystem.battle_of(state, code).is_empty():
+	if _holds(repo, state, code, entry, town) or BattleSystem.battle_of(state, code) != null:
 		return
 	var e := Units.record(state, code)
 	if e == null:
@@ -249,15 +249,14 @@ static func yields(repo: DataRepository, state: GameState, id: String) -> bool:
 ## The hand-over with no terms: every defender's fit and wounded become
 ## captives of the first stationed besieger (PrisonerSystem.capture, reason
 ## "<town> yielded to hunger"), and the prisoners they held pass to it.
-## Returns the capture's result ({error} when it cannot be made; then nothing
-## moved).
-static func hand_over(repo: DataRepository, state: GameState, id: String) -> Dictionary:
+## Nothing moves when the capture cannot be made.
+static func hand_over(repo: DataRepository, state: GameState, id: String) -> Answer:
 	var town: String = state.sieges[id].town
 	var besiegers := SiegeSystem.stationed(repo, state, id)
 	besiegers.sort()
 	var defs := SiegeSystem.defenders_of(repo, state, town)
 	if besiegers.is_empty() or defs.is_empty():
-		return {"error": Msg.diag("siege_blockade.no_one_to_yield_to")}
+		return Answer.refused(Msg.diag("siege_blockade.no_one_to_yield_to"))
 	var captor := String(besiegers[0])
 	var changes: Array[MenMove.OfCohort] = []
 	for code: String in defs:
@@ -267,11 +266,10 @@ static func hand_over(repo: DataRepository, state: GameState, id: String) -> Dic
 				if cohort.count_of(from) > 0:
 					changes.append(MenMove.OfCohort.new(cohort_id, from, "captured_current", cohort.count_of(from)))
 	if changes.is_empty():
-		return {"error": Msg.diag("siege_blockade.no_one_left_to_yield")}
-	var label := String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
-	var out := PrisonerSystem.capture(repo, state, {"capture_id": "siege_yield:%s:%d" % [id, state.absolute_day()],
-		"participants": {captor: 1}, "changes": changes, "reason": Msg.make("army.personnel.siege_yield", {"town": town})})
-	if out.has("error"):
+		return Answer.refused(Msg.diag("siege_blockade.no_one_left_to_yield"))
+	var out := PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new("siege_yield:%s:%d" % [id, state.absolute_day()], 0,
+		{captor: 1}, changes, Msg.make("army.personnel.siege_yield", {"town": town})))
+	if not out.is_ok():
 		return out
 	var controllers: Array[String] = [captor]
 	for code: String in defs:

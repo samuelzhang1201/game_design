@@ -201,17 +201,17 @@ static func dispatch_spy(repo: DataRepository, state: GameState, to_px: Vector2)
 static func dispatch_king_report(repo: DataRepository, state: GameState, battle_id: int,
 		battle_event: Dictionary = {}) -> Dictionary:
 	var battle := BattleSystem.battle_by_id(state, battle_id)
-	var place := battle_event if battle_event.has("place_x_m") else battle
-	if place.is_empty():
+	var told := battle_event.has("place_x_m")
+	if not told and battle == null:
 		return {}
-	var from_m := Vector2i(int(place.get("place_x_m", 0)), int(place.get("place_y_m", 0)))
+	var from_m := Vector2i(int(battle_event.get("place_x_m", 0)), int(battle_event.get("place_y_m", 0))) if told else battle.at()
 	var from := ArmyRoute.metres_to_pack(repo, from_m)
 	var to := ArmyRoute.metres_to_pack(repo, KingSystem.position(state))
 	state.next_courier_id += 1
 	var c := {"id": state.next_courier_id, "kind": KING_REPORT,
 		"x_m": from_m.x, "y_m": from_m.y, "path": path_between(repo, from, to),
 		"target": "", "orders": [{"action_code": "KING_REPORT", "battle_id": battle_id,
-			"place": BattleSystem.place_label(repo, state, {"town": String(place.get("town", "")), "place_x_m": from_m.x, "place_y_m": from_m.y}),
+			"place": BattleSystem.place_label(repo, state, String(battle_event.get("town", "")) if told else battle.town, from_m),
 			"report": battle_event.get("report", {}).duplicate(true)}],
 		"issued": state.absolute_day(), "aim_x_m": KingSystem.position(state).x,
 		"aim_y_m": KingSystem.position(state).y, "days": 0, "day_m": 0, "slow_spell": -1,

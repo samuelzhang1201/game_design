@@ -16,19 +16,19 @@ class Reading:
 ## `code`'s strength in `battle`. A foe's is the seers' estimate (Sighting.about) in whole steps. An
 ## own unit out of the king's reach stands as its last report has it, before the first as it came (a
 ## battle that never counted it in: as it is).
-static func of(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> Reading:
+static func of(repo: DataRepository, state: GameState, battle: Battle, code: String) -> Reading:
 	var out := Reading.new()
 	if ArmySystem.is_foe(state, code) and not Intel.dev_all:
-		var came := __brought(battle.get("personnel_entries", {}), code, ["fit", "wounded"])
+		var came := __brought(battle.book.personnel_entries, code, ["fit", "wounded"])
 		out.estimate = true
 		out.men = __stepped(repo, Sighting.men_of(repo, state, code))
 		out.brought = maxi(out.men, __stepped(repo, came))
 		return out
-	out.brought = __brought(battle.get("personnel_entries", {}), code, ["fit"])
+	out.brought = __brought(battle.book.personnel_entries, code, ["fit"])
 	var remote := not ArmySystem.is_foe(state, code) and out.brought > 0 and BattlePresentation.awaits_report(repo, state, code)
 	var known := BattlePresentation.known_unit(repo, state, code) if remote else {}
 	# a round fought since the last word of it: what the king knows is no longer what stands
-	out.stale = remote and int(battle.get("rounds", 0)) > 0 and int(battle.get("last_resolved_day", -1)) > int(known.get("day", -1))
+	out.stale = remote and int(battle.rounds) > 0 and int(battle.last_resolved_day) > int(known.get("day", -1))
 	if remote and known.is_empty():
 		out.men = out.brought
 		return out

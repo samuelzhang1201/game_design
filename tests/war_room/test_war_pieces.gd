@@ -418,7 +418,7 @@ func test_a_regiment_that_loses_men_keeps_its_piece_and_its_tag_says_so() -> voi
 	var before := pieces.piece(code)
 	ArmySystem.ensure(repo, state)
 	@warning_ignore("integer_division")
-	assert_false(Personnel.move(repo, state, code, "fit", "wounded", ArmySystem.fit_count(repo, state, code) * 4 / 10).has("error"))
+	assert_true(Personnel.move(repo, state, code, "fit", "wounded", ArmySystem.fit_count(repo, state, code) * 4 / 10).is_ok())
 	view.refresh()
 	assert_eq(pieces.piece(code), before, "one piece a regiment, whatever its strength")
 	assert_eq((before.get_node("Tag") as Label3D).text, Words.text(repo, state, WarRoom.tag_text(repo, state, code)))

@@ -747,8 +747,8 @@ func _ready() -> void:
 			_frozen_fail(String(source_check["error"]))
 			return
 		var world_status := Map3DWorldLoader.status(Map3DView.scene_path_for(session.kernel.data.map_id))
-		if world_status["state"] not in ["ok", "legacy"]:
-			_frozen_fail("missing/invalid built world: " + String(world_status["why"]))
+		if world_status.state not in ["ok", "legacy"]:
+			_frozen_fail("missing/invalid built world: " + world_status.why)
 			return
 		var warm_error := battle_capture_warm(BootLoads.TABLES + GameShell.OVERLAY_SCENES)
 		if warm_error != "":
@@ -1506,9 +1506,9 @@ func _moment(what: String) -> void:
 
 ## Each battle unit's phase (BattlePresentation.unit_phase), printed with a shot.
 func _print_phases() -> void:
-	for battle: Dictionary in session.kernel.state.battles if session.kernel.state != null else []:
-		print("day %d battle %d rounds=%d phases=%s" % [session.kernel.state.absolute_day(), int(battle["id"]), int(battle.get("rounds", 0)),
-			(battle["att"] + battle["def"]).map(func(c: String) -> String: return c + ":" + BattlePresentation.unit_phase(session.kernel.data, session.kernel.state, battle, c))])
+	for battle: Battle in session.kernel.state.battles if session.kernel.state != null else []:
+		print("day %d battle %d rounds=%d phases=%s" % [session.kernel.state.absolute_day(), int(battle.id), int(battle.rounds),
+			(battle.att + battle.def).map(func(c: String) -> String: return c + ":" + BattlePresentation.unit_phase(session.kernel.data, session.kernel.state, battle, c))])
 		var units: Map3DLayerUnits = _root.current_screen.map3d_view()._units \
 			if _root != null and _root.current_screen != null and _root.current_screen.has_method("map3d_view") else null
 		if units == null:
@@ -1519,15 +1519,15 @@ func _print_phases() -> void:
 ## Each drawn unit's stands along the battle's axis (world metres from the battle's place, toward
 ## the attackers) and the clear ground between the two sides' nearest ranks, in metres and in the
 ## tallest figure's heights: the stand-off's room as the player sees it.
-func _print_lines(battle: Dictionary, units: Map3DLayerUnits) -> void:
-	if not battle.has("deployment_axis_deg") or not battle.has("place_x_m"):
+func _print_lines(battle: Battle, units: Map3DLayerUnits) -> void:
+	if not battle.ground.deployment_axis_deg >= 0 or battle.spot == null:
 		return
-	var place := units.ctx.to_world(ArmyRoute.metres_to_pack(session.kernel.data, Vector2i(int(battle["place_x_m"]), int(battle["place_y_m"]))))
-	var axis := WarFront.facing_vector(int(battle["deployment_axis_deg"]))
+	var place := units.ctx.to_world(ArmyRoute.metres_to_pack(session.kernel.data, battle.at()))
+	var axis := WarFront.facing_vector(int(battle.ground.deployment_axis_deg))
 	var near := {"att": INF, "def": -INF}
 	var h := 0.0
 	for side: String in ["att", "def"]:
-		for code: String in battle[side]:
+		for code: String in battle.units(side):
 			var piece: Map3DPiece = units._build.pieces.get(code)
 			var lo := INF
 			var hi := -INF
@@ -2518,9 +2518,11 @@ func battle_capture_source(ctx: Map3DContext) -> Dictionary:
 	for reg: Dictionary in ctx.game.regiments():
 		var code := String(reg["regiment_code"])
 		var sampled := Map3DBattleGroups.sample(ctx, ctx.game, code)
-		if sampled["mode"] == "groups":
-			source[code] = {"rows": sampled["rows"], "facing_deg": sampled["facing_deg"]}
-			count += sampled["rows"].size()
+		if sampled != null:
+			var rows := sampled.groups.map(func(group: Map3DPiece.Group) -> Dictionary: return {"slot": group.slot,
+				"count": group.count, "role": group.role, "x_m": group.x_m, "y_m": group.y_m})
+			source[code] = {"rows": rows, "facing_deg": sampled.facing_deg}
+			count += rows.size()
 	return {"source": source} if count > 0 else {"error": "no admitted physical groups"}
 
 

@@ -41,7 +41,7 @@ static func roster_key(ctx: Map3DContext, game: Map3DGameView) -> Array:
 	var st := game.state()  # native hashes see same-day edits; worked out once a kernel revision (Map3DGameView.per_revision)
 	return [st, game.per_revision(&"units", func() -> Array: return [st.absolute_day(), StateRecord.revision_of(st.regiments), StateRecord.revision_of(st.foes),
 		st.sightings.hash(), StateRecord.revision_of(st.sightings), st.army_roster.hash(), st.military_rosters.hash(), StateRecord.revision_of(st.military_rosters),
-		st.military_cohorts.hash(), st.battles.hash(), st.province_owner.hash(), st.manor_owner.hash(), st.ai_hosts.hash(), StateRecord.revision_of(st.ai_hosts)]),
+		st.military_cohorts.hash(), StateRecord.revision_of_list(st.battles), st.province_owner.hash(), st.manor_owner.hash(), st.ai_hosts.hash(), StateRecord.revision_of(st.ai_hosts)]),
 		ctx.repo.bal("battle_group_size"), game.weighed, game.dev] if st != null else [null, game.dev]
 
 
@@ -97,9 +97,9 @@ func piece_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Map3DPiec
 	var reg := Units.row(ctx.repo, code, game.state())
 	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 		return null
-	var sampled: Dictionary = BattleGroupsView.sample(ctx, game, code)
+	var sampled := BattleGroupsView.sample(ctx, game, code)
 	var was: Map3DPiece = pieces.get(code)
-	if sampled["mode"] == "groups":
+	if sampled != null:
 		if was == null or not was.in_battle():
 			var starts: Array[Map3DPiece.Stand] = []
 			if same_state: starts = BattleGroupsView.starts_of(was)  # read before the block is dropped
@@ -108,7 +108,7 @@ func piece_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Map3DPiec
 			parent.add_child(built.build.node)
 			pieces[code] = built
 			_cold.append(built)
-		elif was.battle.sample_key != sampled["key"]:
+		elif was.battle.sample_key != sampled.key():
 			BattleGroupsView.sync(ctx.repo, reg, pieces[code], sampled, duels if same_state else null)  # a loss falls in the duel
 		walk.put(code, Map3DUnitWalk.target_xz(ctx, game, reg))
 		piece_ready.emit(code)

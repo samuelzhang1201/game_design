@@ -236,25 +236,25 @@ static func prisoner_share(repo: DataRepository, state: GameState, holder: Strin
 
 ## Execution is never a disposition; an accepted ransom protection remains binding.
 ## Msg.ok() when the holder may dispose of `batch` by `kind`, else why not.
-static func prisoner_refusal(repo: DataRepository, state: GameState, batch: Dictionary, kind: String) -> Dictionary:
+static func prisoner_refusal(repo: DataRepository, state: GameState, batch: PrisonerBatch, kind: String) -> Dictionary:
 	if not kind in ["ransom", "exchange", "release"]:
 		return Msg.make("order.refused.prisoner_kind_unavailable")
 	if kind != "ransom":
 		return Msg.ok()
-	if int(batch.get("commoners", 0)) > 0 or int(batch.get("nobles", 0)) <= 0:
+	if batch.commoners > 0 or batch.nobles <= 0:
 		return Msg.make("order.refused.prisoner_ransom_nobles_only")
-	if bool(batch.get("ransom_protected", false)):
+	if batch.ransom_protected:
 		return Msg.ok()
-	var battle_id := BattleSystem.canonical(state, int(batch.get("battle_id", -1)))
+	var battle_id := BattleSystem.canonical(state, batch.battle_id)
 	var battle := BattleSystem.battle_by_id(state, battle_id)
-	if battle.is_empty():
-		battle = state.battle_records.get(str(battle_id), {})
-	var cohort: MilitaryCohort = state.military_cohorts.get(String(batch.get("source_cohort", "")))
+	if battle == null:
+		battle = Battle.from_dict(state.battle_records.get(str(battle_id), {}))
+	var cohort: MilitaryCohort = state.military_cohorts.get(batch.source_cohort)
 	var source := cohort.unit_code if cohort != null else ""
 	if source != "" and BattleRules.binds(battle, "noble_ransom", "allow", state.absolute_day(),
-			[String(batch.get("holder_code", ""))], source):
+			[batch.holder_code], source):
 		return Msg.ok()
-	if String(received(repo, state, "ransom", String(batch.get("holder_code", "")))["value"]) != "ransom":
+	if String(received(repo, state, "ransom", batch.holder_code)["value"]) != "ransom":
 		return Msg.make("order.refused.prisoner_law_forbids_ransom")
 	return Msg.ok()
 

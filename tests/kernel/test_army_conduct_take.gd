@@ -56,7 +56,7 @@ func _men(n: int) -> void:
 		if row.has(arm):
 			row[arm] = "0"
 	row["infantry"] = str(n)
-	assert_false(Personnel.replace(repo, state, code, n).has("error"))
+	assert_true(Personnel.replace(repo, state, code, n).is_ok())
 
 
 func _law(c: String, law: String, value: String) -> void:

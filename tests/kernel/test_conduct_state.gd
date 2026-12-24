@@ -19,7 +19,7 @@ func test_new_maps_round_trip() -> void:
 	s.conduct_marks["mark_a"] = 11
 	Regiment.edit_of(s, code).provisions.forage = "law"
 	Regiment.edit_of(s, code).provisions.forage_days = 4
-	assert_false(Personnel.move(repo, s, code, "fit", "released", 12).has("error"))
+	assert_true(Personnel.move(repo, s, code, "fit", "released", 12).is_ok())
 	Regiment.edit_of(s, code).desertion.desert_rem = 3
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(back.forage_stripped, {prov: 250})

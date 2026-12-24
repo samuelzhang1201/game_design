@@ -52,7 +52,7 @@ static func follow_day(repo: DataRepository, state: GameState) -> Array:
 		if foe == "":
 			continue
 		var battle := BattleSystem.battle_of(state, code)
-		if not battle.is_empty():
+		if battle != null:
 			if BattleRules.side_of(battle, foe) != "":
 				Regiment.edit_of(state, code).unset("follow_foe")   # it has reached him
 			continue

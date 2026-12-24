@@ -104,7 +104,7 @@ func __take() -> void:
 	clear()
 	__of = farms
 	for code: String in farms:
-		__at[code] = farms[code][0]["at"]
+		__at[code] = (farms[code][0] as Map3DHouse).at
 
 
 func __in_reach(target: Vector2) -> Array[String]:

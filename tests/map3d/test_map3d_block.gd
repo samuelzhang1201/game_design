@@ -87,11 +87,11 @@ func test_two_blocks_forming_up_never_pass_through_each_other() -> void:
 			Regiment.edit_of(state, foe).x_m = state.foes[foe].x_m + apart_m - 1000
 			var layer := _layer(repo, state, Units.at_m(repo, state, foe))
 			assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
-			for code: String in state.battles[0]["att"] + state.battles[0]["def"]:  # the day's steps to their lines
+			for code: String in state.battles[0].att + state.battles[0].def:  # the day's steps to their lines
 				Regiment.edit_of(state, code).x_m += aside_m
 			layer.refresh()
 			var blocks: Array[Map3DPiece] = []
-			for code: String in state.battles[0]["att"] + state.battles[0]["def"]:
+			for code: String in state.battles[0].att + state.battles[0].def:
 				blocks.append(layer.built_piece(code))
 			var what := "%d m apart, %d m to their lines" % [apart_m, aside_m]
 			var frames := 0
@@ -217,7 +217,7 @@ func _play(f: Dictionary, layer: Map3DLayerUnits, seconds: float) -> Seen:
 					continue
 				__commander(piece, seen, code)
 				__blows(f, piece, fights, seen, code)
-				if (f.battle["cells"] as Dictionary).has(code):
+				if (f.battle.ground.cells as Dictionary).has(code):
 					__ground(f, layer, piece, seen, side, code)
 	_hold_state(layer, false)
 	return seen
@@ -255,13 +255,13 @@ func __ground(f: Dictionary, layer: Map3DLayerUnits, piece: Map3DPiece, seen: Se
 	for other_side: String in BattleSystem.SIDES:
 		for other: String in f.battle[other_side]:
 			var foe := layer.built_piece(other)
-			if other == code or not (f.battle["cells"] as Dictionary).has(other) or foe.battle.groups.is_empty():
+			if other == code or not (f.battle.ground.cells as Dictionary).has(other) or foe.battle.groups.is_empty():
 				continue
 			if other_side != side:
 				var hull := Geometry2D.convex_hull(__stood(foe))
 				for p in __stood(piece):
 					seen.inside += int(hull.size() > 3 and Geometry2D.is_point_in_polygon(p, hull))
-			elif BattleDeployment.formed(f.battle, code) and BattleDeployment.formed(f.battle, other) and f.battle["cells"][other]["line"] == f.battle["cells"][code]["line"]:
+			elif BattleDeployment.formed(f.battle, code) and BattleDeployment.formed(f.battle, other) and f.battle.ground.cells[other]["line"] == f.battle.ground.cells[code]["line"]:
 				var mine := __span(__stood(piece), across)
 				var theirs := __span(__stood(foe), across)
 				var gap := maxf(theirs.x - mine.y, mine.x - theirs.y)
@@ -300,16 +300,16 @@ func _battle(att: Array, def: Array) -> void:
 	__lead(f)
 	repo.balance["battle_standoff_days"] = 9  # until the test has seen them stand off
 	DrawnUp.draw_up(f)
-	assert_false(f.battle.has("joined_day"), "they stand off")
+	assert_false(f.battle.ground.joined_day >= 0, "they stand off")
 	var layer := _view(f)
-	for code: String in f.battle["cells"]:
+	for code: String in f.battle.ground.cells:
 		assert_eq(layer.built_piece(code).build.figures, 12, code)
 	var seen := _play(f, layer, 3.0)
 	_check(seen, "stand-off")
 	assert_eq(seen.blows, {}, "no blow in the stand-off")
 	repo.balance["battle_standoff_days"] = 1
 	DrawnUp.next_day(f)
-	assert_true(f.battle.has("joined_day"), "the lines close")
+	assert_true(f.battle.ground.joined_day >= 0, "the lines close")
 	_check(_play(f, layer, 12.0), "closing")
 	assert_false(DrawnUp.fight(f).is_empty(), "a round is fought")
 	DrawnUp.next_day(f)
@@ -321,7 +321,7 @@ func _battle(att: Array, def: Array) -> void:
 	var fight: Dictionary = DrawnUp.pairs(f)[0]
 	Regiment.edit_of(f.state, fight["def"]).morale = 1
 	DrawnUp.fight(f)
-	assert_true((f.battle["broken"] as Dictionary).has(fight["def"]), "one breaks")
+	assert_true((f.battle.flight.broken as Dictionary).has(fight["def"]), "one breaks")
 	DrawnUp.next_day(f)
 	__lead(f)
 	_check(_play(f, layer, 12.0), "rout")
@@ -362,13 +362,13 @@ func test_a_unit_on_its_way_out_is_drawn_on_its_road() -> void:
 	var f := DrawnUp.draw_up(DrawnUp.field(repo, 7, ["infantry", "infantry"], ["infantry", "infantry"], 400))
 	repo.balance["battle_standoff_days"] = 1
 	DrawnUp.next_day(f)
-	assert_true(f.battle.has("joined_day"), "the lines close")
+	assert_true(f.battle.ground.joined_day >= 0, "the lines close")
 	var layer := _view(f)
 	var code := String(f.att[0])
-	f.battle["actions"] = {"att": {"kind": "retreat"}, "def": {"kind": "attack"}}
+	f.battle.conduct.actions = {"att": {"kind": "retreat"}, "def": {"kind": "attack"}}
 	layer.refresh()
 	assert_true(layer.built_piece(code).in_battle(), "a block while it holds its cell")
-	(f.battle["cells"] as Dictionary).erase(code)
+	(f.battle.ground.cells as Dictionary).erase(code)
 	layer.refresh()
 	assert_false(DrawnUp.pair_of(f, code).is_empty(), "a pursuer strikes it")
 	assert_true(layer.built_piece(code).in_battle(), "a block while it is struck")
@@ -418,12 +418,12 @@ func test_a_block_in_reserve_stands_and_does_not_strike() -> void:
 		__lead(f)
 		var bows := String(f.att[2])
 		if held:
-			f.battle["reserves"] = {bows: {"since_day": f.state.absolute_day(), "reason": Msg.make("battle.reason.task_holds")}}
+			f.battle.ground.reserves = {bows: {"since_day": f.state.absolute_day(), "reason": Msg.make("battle.reason.task_holds")}}
 		DrawnUp.draw_up(f)
 		for day in 3:
-			if not f.battle.has("joined_day"):
+			if not f.battle.ground.joined_day >= 0:
 				DrawnUp.next_day(f)
-		assert_true(f.battle.has("joined_day"), "the lines close")
+		assert_true(f.battle.ground.joined_day >= 0, "the lines close")
 		var layer := _view(f)
 		var seen := _play(f, layer, 8.0)
 		assert_gt(seen.blows.size(), 0, "the line fights")

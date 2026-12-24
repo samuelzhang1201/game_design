@@ -30,6 +30,18 @@ const NOTICES := {
 	"stale": "This 3D map was built by an older pipeline.\nRebuild it: tools/map3d/build_pack.sh --map %s",
 	"bad": "This 3D map's build is damaged.\nRebuild it: tools/map3d/build_pack.sh --map %s",
 }
+
+
+## Whether a build can be opened.
+class Status:
+	var state := ""  ## "ok" | "legacy" (no manifest; loads) | "missing" | "stale" | "bad"
+	var why := ""
+
+	func _init(p_state: String, p_why := "") -> void:
+		state = p_state
+		why = p_why
+
+
 ## The warnings already given, so a missing optional input is said once.
 static var _warned: Dictionary = {}
 ## Each world scene a threaded `request` brought in (scene path ->
@@ -75,32 +87,29 @@ static func forget() -> void:
 	_packed.clear()
 
 
-## Whether the build at `scene_path` can be opened: `{state, why, manifest}`,
-## state "ok" | "legacy" (no manifest; loads) | "missing" | "stale" | "bad".
-static func status(scene_path: String) -> Dictionary:
+## Whether the build at `scene_path` can be opened.
+static func status(scene_path: String) -> Status:
 	if not ResourceLoader.exists(scene_path):
-		return {"state": "missing", "why": scene_path + " is not built", "manifest": {}}
+		return Status.new("missing", scene_path + " is not built")
 	var mpath := data_dir(scene_path).path_join("manifest.json")
 	if not FileAccess.file_exists(mpath):
 		warn_once("legacy:" + scene_path,
 			"Map3DWorldLoader: %s has no manifest.json (a build from before 2026-09-20)" % scene_path)
-		return {"state": "legacy", "why": "", "manifest": {}}
+		return Status.new("legacy")
 	var json := JSON.new()  # parse() reports through its return, parse_string() prints an error
 	if json.parse(FileAccess.get_file_as_string(mpath)) != OK or not (json.data is Dictionary):
-		return {"state": "bad", "why": "manifest.json is not a JSON object", "manifest": {}}
+		return Status.new("bad", "manifest.json is not a JSON object")
 	var m: Dictionary = json.data
 	var v := int(m.get("format_version", 0))
 	if v != FORMAT_VERSION:
-		return {"state": "stale", "why": "built by pipeline v%d; the game reads v%d" % [v, FORMAT_VERSION],
-			"manifest": m}
+		return Status.new("stale", "built by pipeline v%d; the game reads v%d" % [v, FORMAT_VERSION])
 	var sm := scene_meta(scene_path)
 	if sm.is_empty():
-		return {"state": "bad", "why": "the scene's root carries no map3d_world", "manifest": m}
+		return Status.new("bad", "the scene's root carries no map3d_world")
 	var mm: Variant = m.get("meta", {})
 	if not (mm is Dictionary) or not same_meta(mm, sm):
-		return {"state": "stale", "why": "manifest.json describes another world than the scene",
-			"manifest": m}
-	return {"state": "ok", "why": "", "manifest": m}
+		return Status.new("stale", "manifest.json describes another world than the scene")
+	return Status.new("ok")
 
 
 ## Where the world at `scene_path` keeps its data (manifest, rivers, bake,

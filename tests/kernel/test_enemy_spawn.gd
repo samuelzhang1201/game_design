@@ -375,8 +375,8 @@ func test_a_foe_in_a_battle_does_not_march() -> void:
 	var f := Regiment.edit_of(s, rc)
 	var x := int(f.x_m)
 	var mine := String((MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0] as Dictionary)["regiment_code"])
-	s.battles.append({"id": 1, "att": [rc], "def": [mine], "start_day": 1, "rounds": 1,
-		"place_x_m": x, "place_y_m": int(f.y_m), "town": ""})
+	s.battles.append(Battle.from_dict({"id": 1, "att": [rc], "def": [mine], "start_day": 1, "rounds": 1,
+		"place_x_m": x, "place_y_m": int(f.y_m), "town": ""}))
 	ArmyMarch.march_day(repo, s)
 	f = s.foes[rc]
 	assert_eq(int(f.x_m), x, "a column in a battle stands")

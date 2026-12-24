@@ -89,14 +89,20 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 			candidate.unit_prize_gold[holder] = int(candidate.unit_prize_gold.get(holder, 0)) + prize
 			payments.append({"holder_code": holder, "realm": received.realm, "gross": int(gross[i]),
 				"captor_gold": prize, "crown_gold": crown, "share_permille": received.share, "reason": request.reason})
-	var released := PrisonerSystem.release(repo, candidate, "disposition:" + id, request.batches, request.reason)
-	if released.has("error"):
-		return released
+	var going: Array[PrisonerBatch.Selection] = []
+	StateRecord.load_list(request.batches, going)
+	var released := PrisonerSystem.release(repo, candidate, "disposition:" + id, going, request.reason)
+	if not released.is_ok():
+		return {"error": released.error}
+	var men := 0
+	for some in going:
+		men += some.count
 	var family_changes: Array[Change.OfOpinion] = []
 	var families := {}
 	var evidence: Array = []
 	for selection: Dictionary in request.batches:
 		var original: Dictionary = checked.batches[selection.batch_id]
+		var now := candidate.prisoner_batches[String(selection.batch_id)]
 		var cohort: MilitaryCohort = candidate.military_cohorts[original.source_cohort]
 		if request.terms.has("no_fighting_until_day"):
 			cohort = cohort.clone()   # replaced, never edited in place
@@ -114,12 +120,12 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 			"origin_realm": original.origin_realm, "source_province": cohort.source_province,
 			"source_population_field": cohort.source_population_field,
 			"owner_now": MapOwnership.owner_of(repo, candidate, cohort.source_province),
-			"capture_id": original.capture_id, "captor_code": PrisonerSystem.captor_of(original),
+			"capture_id": original.capture_id, "captor_code": original.captor_code,
 			"holder_code": original.holder_code, "count": int(selection.count), "wounded_count": int(selection.wounded_count),
 			"named_ids": selection.named_ids.duplicate(), "civilian": true, "reason": request.reason,
-			"released_total": int(candidate.prisoner_batches[selection.batch_id].get("released_count", 0)),
-			"remaining_count": int(candidate.prisoner_batches[selection.batch_id].commoners) + int(candidate.prisoner_batches[selection.batch_id].nobles),
-			"remaining_wounded": int(candidate.prisoner_batches[selection.batch_id].wounded_subset)})
+			"released_total": now.released_count,
+			"remaining_count": now.commoners + now.nobles,
+			"remaining_wounded": now.wounded_subset})
 	var row: Dictionary = repo.prisoner_terms[request.kind]
 	var person_ids := candidate.characters.keys()
 	person_ids.sort()
@@ -143,7 +149,7 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 					between.to = ruler.id
 					family_changes.append(between)
 
-	var result := {"id": id, "status": "fulfilled", "day": state.absolute_day(), "released": int(released.released),
+	var result := {"id": id, "status": "fulfilled", "day": state.absolute_day(), "released": men,
 		"payments": payments, "effects": effects, "family_changes": StateRecord.save_list(family_changes), "civilians": evidence,
 		"reason": request.reason, "forgone_ransom": request.kind == "release"}
 	candidate.prisoner_proposals[id].status = "fulfilled"
@@ -240,25 +246,23 @@ static func inspect(repo: DataRepository, state: GameState, request: Dictionary)
 	var holders := {}
 	var origins := {}
 	for selection: Dictionary in request.batches:
-		var batch: Dictionary = state.prisoner_batches.get(selection.batch_id, {})
-		var count := int(selection.count)
-		var wounds := int(selection.wounded_count)
-		var held := int(batch.get("commoners", 0)) + int(batch.get("nobles", 0))
-		if batch.get("disposition", "") != "held" or count > held or wounds > count \
-				or wounds > int(batch.get("wounded_subset", 0)) or count - wounds > held - int(batch.get("wounded_subset", 0)):
+		var some := PrisonerBatch.Selection.new()
+		some.read(selection)
+		var batch: PrisonerBatch = state.prisoner_batches.get(some.batch_id)
+		if batch == null or not batch.has_people(some):
 			return {"error": Msg.make("order.refused.prisoner_people_gone")}
-		var names: Array = batch.get("named_ids", []).duplicate()
+		var names := batch.named_ids.duplicate()
 		names.sort()
-		if names != selection.named_ids or (not names.is_empty() and (count != held or count != names.size())):
+		if names != some.named_ids or (not names.is_empty() and (some.count != batch.held() or some.count != names.size())):
 			return {"error": Msg.make("order.refused.prisoner_named_once")}
-		var source: MilitaryCohort = state.military_cohorts.get(String(batch.get("source_cohort", "")))
-		if source == null or source.captured_current < count:
+		var source: MilitaryCohort = state.military_cohorts.get(batch.source_cohort)
+		if source == null or source.captured_current < some.count:
 			return {"error": Msg.make("order.refused.prisoner_source_gone")}
-		var holder := String(batch.get("holder_code", ""))
+		var holder := batch.holder_code
 		if not PrisonerSystem.live_holder(repo, state, holder):
 			return {"error": Msg.make("order.refused.prisoner_holder_cannot")}
 		var realm := ArmySystem.realm_of(repo, holder, state)
-		var origin := String(batch.get("origin_realm", ""))
+		var origin := batch.origin_realm
 		if not repo.kingdoms.has(realm) or not repo.kingdoms.has(origin) or realm == origin:
 			return {"error": Msg.make("order.refused.prisoner_same_realm")}
 		var refusal := LawSystem.prisoner_refusal(repo, state, batch, request.kind)
@@ -267,10 +271,10 @@ static func inspect(repo: DataRepository, state: GameState, request: Dictionary)
 		var share := LawSystem.prisoner_share(repo, state, holder)
 		if not share.is_ok():
 			return {"error": share.error}
-		frozen.batches[selection.batch_id] = batch.duplicate(true)
+		frozen.batches[some.batch_id] = batch.to_dict()
 		if not frozen.holders.has(holder):
 			frozen.holders[holder] = {"realm": realm, "share": share.permille, "count": 0}
-		frozen.holders[holder].count += count
+		frozen.holders[holder].count += some.count
 		holders[realm] = true
 		origins[origin] = true
 	var required := holders.duplicate()
@@ -291,3 +295,15 @@ static func inspect(repo: DataRepository, state: GameState, request: Dictionary)
 	frozen.required_parties = required.keys()
 	frozen.required_parties.sort()
 	return frozen
+
+
+## The saved proposals, with the custody each has frozen as a batch saves it now: it is compared with
+## the batch when the terms are carried out.
+static func read_proposals(saved: Dictionary) -> Dictionary:
+	for proposal: Dictionary in saved.values():
+		var batches: Dictionary = proposal.get("frozen", {}).get("batches", {})
+		for id: String in batches:
+			var batch := PrisonerBatch.new()
+			batch.read(batches[id])
+			batches[id] = batch.to_dict()
+	return saved

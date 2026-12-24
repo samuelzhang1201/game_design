@@ -190,7 +190,7 @@ func _reinforcement(code: String, total := 100, share := 50) -> RecruitmentProje
 func test_reinforcements_fill_vacant_crews_then_purchase_only_needed_equipment() -> void:
 	var code := _ready_unit()
 	var commoners := "recruit:" + request.request_id + ":commoners"
-	assert_false(MilitaryRoster.transition(repo, state, "loss-40", [MenMove.OfCohort.new(commoners, "fit", "dead", 40)], "fixture losses").has("error"))
+	assert_true(MilitaryRoster.transition(repo, state, "loss-40", [MenMove.OfCohort.new(commoners, "fit", "dead", 40)], "fixture losses").is_ok())
 	var req := _reinforcement(code)
 	var offer := RecruitmentSystem.quote(repo, state, req)
 	assert_eq(offer.error, Msg.ok())
@@ -232,7 +232,7 @@ func test_reinforcements_pause_while_the_target_is_away_and_go_on_without_its_co
 	Regiment.edit_of(state, code).order = ArmySystem.ORDER_GARRISON
 	Regiment.edit_of(state, code).camp_town = town
 	var commander_cohort := String(state.military_rosters[code]["commander_cohort_id"])
-	assert_false(MilitaryRoster.transition(repo, state, "officer-wound", [MenMove.OfCohort.new(commander_cohort, "fit", "wounded", 1)], "fixture commander wounded").has("error"))
+	assert_true(MilitaryRoster.transition(repo, state, "officer-wound", [MenMove.OfCohort.new(commander_cohort, "fit", "wounded", 1)], "fixture commander wounded").is_ok())
 	state.day += 1
 	RecruitmentSystem.step_day(repo, state)
 	assert_eq(state.recruitment_projects["reinforce"].worked_days, 1, "the recruits muster on without the officer")
@@ -302,8 +302,8 @@ func test_paid_reinforcement_keeps_its_people_after_later_casualties_and_reports
 		{"commoners": 255, "noble_troops": 45, "commander": 0})
 	var treasury := int(state.metrics["treasury"])
 	var commoners := "recruit:" + request.request_id + ":commoners"
-	assert_false(MilitaryRoster.transition(repo, state, "later-loss-270", [
-		MenMove.OfCohort.new(commoners, "fit", "dead", 270)], "losses after the paid contract").has("error"))
+	assert_true(MilitaryRoster.transition(repo, state, "later-loss-270", [
+		MenMove.OfCohort.new(commoners, "fit", "dead", 270)], "losses after the paid contract").is_ok())
 	for day: int in 2:
 		state.day += 1
 		RecruitmentSystem.step_day(repo, state)
@@ -336,25 +336,21 @@ func test_released_commander_is_civilian_and_reenlists_only_after_promise_and_ne
 		state.regiments[code] = Regiment.new()
 	var person: Character = state.characters[officer]
 	var enlisted := MilitaryRoster.mobilize(repo, state, "old_service", [
-		{"id": "old_officer", "unit_code": "captured_unit", "source_province": province,
-			"source_population_field": "rural_population", "identity": "noble", "stage": "active", "count": 1,
-			"person_id": officer, "family_name": person.family_name},
-		{"id": "old_troops", "unit_code": "captured_unit", "source_province": province,
-			"source_population_field": "rural_population", "identity": "commoner", "stage": "active", "count": 59},
-		{"id": "guards", "unit_code": "captor", "source_province": province,
-			"source_population_field": "rural_population", "identity": "commoner", "stage": "active", "count": 10}], "Previous paid service")
-	assert_false(enlisted.has("error"), str(enlisted))
+		MilitaryCohort.of("old_officer", "captured_unit", province, "rural_population",
+				"noble", 1, "active", person.family_name, officer),
+		MilitaryCohort.of("old_troops", "captured_unit", province, "rural_population", "commoner", 59),
+		MilitaryCohort.of("guards", "captor", province, "rural_population", "commoner", 10)], "Previous paid service")
+	assert_true(enlisted.is_ok(), str(enlisted.error))
 	state.military_rosters.captured_unit.commander_id = officer
 	state.military_rosters.captured_unit.commander_cohort_id = "old_officer"
-	var captured := PrisonerSystem.capture(repo, state, {"capture_id": "named", "participants": {"captor": 1},
-		"reason": "Accepted surrender", "changes": [
+	var captured := PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new("named", 0, {"captor": 1}, [
 			MenMove.OfCohort.new("old_officer", "fit", "captured_current", 1),
-			MenMove.OfCohort.new("old_troops", "fit", "captured_current", 59)]})
-	assert_false(captured.has("error"), str(captured))
+			MenMove.OfCohort.new("old_troops", "fit", "captured_current", 59)], "Accepted surrender"))
+	assert_true(captured.is_ok(), str(captured.error))
 	var selections: Array = []
 	for id: String in captured.batch_ids:
-		var batch: Dictionary = state.prisoner_batches[id]
-		selections.append({"batch_id": id, "count": int(batch.commoners) + int(batch.nobles), "named_ids": batch.named_ids})
+		var batch: PrisonerBatch = state.prisoner_batches[id]
+		selections.append({"batch_id": id, "count": batch.held(), "named_ids": batch.named_ids})
 	var proposal := {"id": "named_release", "kind": "release", "money": 0,
 		"batches": selections, "parties": {"proposer": enemy, "payer": ""},
 		"terms": {"no_fighting_until_day": state.absolute_day()}, "reason": "Released on a noncombat undertaking"}
@@ -452,8 +448,8 @@ func test_pending_new_unit_survives_real_save_load_and_migration() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	var before := SaveLoad.state_hash(state)
 	var migrated := MilitaryBootstrap.migrate(repo, state)
-	assert_false(migrated.has("error"), str(migrated))
-	if migrated.has("error"): return
+	assert_true(migrated.is_ok(), str(migrated.error))
+	if not migrated.is_ok(): return
 	assert_eq(MilitaryReorganization.reconcile(repo, state).get("status"), "complete")
 	assert_eq(RecruitmentSystem.recruit(repo, state, request), Msg.ok())
 	assert_eq(SaveLoad.state_hash(state), before, "loading never re-enlists, pays or activates the pending new unit")
@@ -504,8 +500,8 @@ func test_legacy_paid_new_fleet_is_partitioned_and_completes_once() -> void:
 	assert_true(Msg.key_of(refused.get("error", "")).ends_with("already_exists"))
 	assert_eq(SaveLoad.state_hash(conflict), conflict_hash, "failed future-unit allocation publishes no reservations or payment changes")
 	var migrated := MilitaryBootstrap.migrate(repo, state)
-	assert_false(migrated.has("error"), str(migrated))
-	if migrated.has("error"): return
+	assert_true(migrated.is_ok(), str(migrated.error))
+	if not migrated.is_ok(): return
 	assert_eq(MilitaryReorganization.reconcile(repo, state).get("status"), "complete")
 	var project := state.recruitment_projects[request.request_id]
 	var codes := project.units()
@@ -518,10 +514,10 @@ func test_legacy_paid_new_fleet_is_partitioned_and_completes_once() -> void:
 	saved["recruitment_projects"][request.request_id].erase("equipment_by_unit")
 	var missing_gear := GameState.from_dict(saved)
 	var missing_hash := SaveLoad.state_hash(missing_gear)
-	assert_true(MilitaryBootstrap.migrate(repo, missing_gear).has("error"), "split paid reservations must not load without their equipment allocation")
+	assert_false(MilitaryBootstrap.migrate(repo, missing_gear).is_ok(), "split paid reservations must not load without their equipment allocation")
 	assert_eq(SaveLoad.state_hash(missing_gear), missing_hash, "missing gear cannot publish a partial migration")
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	assert_false(MilitaryBootstrap.migrate(repo, state).has("error"))
+	assert_true(MilitaryBootstrap.migrate(repo, state).is_ok())
 	assert_eq(MilitaryReorganization.reconcile(repo, state).get("status"), "complete")
 	assert_eq(SaveLoad.state_hash(state), reserved, "allocated future-unit reservations reload without a second split")
 	RecruitmentSystem.step_day(repo, state)
@@ -575,7 +571,7 @@ func test_pending_new_save_requires_the_original_paid_contract_and_unique_cohort
 		saved["recruitment_projects"][request.request_id].merge(patch, true)
 		state = GameState.from_dict(saved)
 		var before := SaveLoad.state_hash(state)
-		assert_true(MilitaryBootstrap.migrate(repo, state).has("error"), str(patch))
+		assert_false(MilitaryBootstrap.migrate(repo, state).is_ok(), str(patch))
 		assert_eq(SaveLoad.state_hash(state), before)
 
 func test_a_regiment_the_crown_recruits_is_the_kings_for_good() -> void:

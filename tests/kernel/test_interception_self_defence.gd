@@ -14,7 +14,7 @@ func _fixture() -> Dictionary:
 	repo.battle_events = {}   # no event interrupts a day
 	Drawn.fixed_losses(repo, 0)
 	var f := Drawn.draw_up(Drawn.field(repo, 9478, ["infantry"], ["infantry", "infantry", "infantry"]))
-	f.battle.actions.def.kind = "attack"
+	f.battle.conduct.actions.def.kind = "attack"
 	f["a"] = f.att[0]
 	f["interceptor"] = f.def[0]
 	f["target"] = f.def[1]
@@ -36,7 +36,7 @@ func test_interceptor_holds_the_flank_then_clearing_resumes_the_original_order()
 	var at := Units.at_m(f.repo, f.state, f.a)
 	assert_eq(Play.day(TickEngine.new(f.repo), f.state, true).status, "complete")
 	assert_eq(Units.at_m(f.repo, f.state, f.a), at, "it stands its ground")
-	assert_eq(int(BattleSystem.battle_by_id(f.state, Drawn.ID).rounds), 1, "and is fought there")
+	assert_eq(BattleSystem.battle_by_id(f.state, Drawn.ID).rounds, 1, "and is fought there")
 	var task := BattleTaskSystem.current(f.state, f.a)
 	assert_eq(task.request.target_unit, f.target)
 	assert_eq(task.status, "received")
@@ -62,7 +62,7 @@ func test_interceptor_holds_the_flank_then_clearing_resumes_the_original_order()
 func test_another_battle_does_not_replace_the_flank_with_the_sides_attack() -> void:
 	var f := _fixture()
 	f.battle.id = 9479
-	f.battle.def = [f.interceptor]
+	f.battle.def.assign([f.interceptor])
 	var at := Units.at_m(f.repo, f.state, f.a)
 	var action := _action(f)
 	assert_eq(action.kind, "hold", "an interception battlefield cannot inherit its side attack")
@@ -86,7 +86,7 @@ func test_search_exhaustion_cancellation_and_withdrawal_never_resume_old_flank()
 	BattleTaskSystem.track_day(f.repo, f.state)
 	assert_ne(f.state.regiments[f.a].order, ArmySystem.ORDER_MARCH)
 	assert_eq(BattleTaskSystem.current(f.state, f.a).status, "search_failed")
-	f.state.battles = [f.battle]
+	f.state.battles.assign([f.battle])
 	f.state.unit_tasks[f.a].orders.flank.status = "received"
 	Regiment.edit_of(f.state, f.a).tie.battle_retreat = true
 	assert_eq(_action(f).kind, "retreat")
@@ -104,14 +104,14 @@ func test_search_exhaustion_cancellation_and_withdrawal_never_resume_old_flank()
 func test_only_the_foe_opposite_obstructs_and_a_withdrawing_one_grants_no_pursuit() -> void:
 	var f := _fixture()
 	for file: int in [0, 1]:
-		f.battle.cells[f.interceptor].file = file
-		f.battle.cells[f.def[2]].file = 1 - file
+		f.battle.ground.cells[f.interceptor].file = file
+		f.battle.ground.cells[f.def[2]].file = 1 - file
 		if file == 1:
-			f.battle.cells.erase(f.def[2])
+			f.battle.ground.cells.erase(f.def[2])
 		var before: Dictionary = f.state.to_dict()
 		assert_eq(_action(f).kind, "hold" if file == 0 else "attack", "the interceptor in file %d" % file)
 		assert_eq(f.state.to_dict(), before, "contact/action queries never write receipts or RNG")
-	f.battle.cells[f.interceptor].file = 0
+	f.battle.ground.cells[f.interceptor].file = 0
 	Regiment.edit_of(f.state, f.interceptor).tie.battle_retreat = true
 	var action := _action(f)
 	assert_eq(action.kind, "attack", "original flank may continue when interceptor withdraws")
@@ -124,7 +124,7 @@ func test_on_the_way_a_foe_within_contact_obstructs() -> void:
 	for off: int in [5000, 5001]:
 		var f := _fixture()
 		f.battle.id = 9479
-		f.battle.def = [f.interceptor]
+		f.battle.def.assign([f.interceptor])
 		Drawn.stand(f.state, f.interceptor, Units.at_m(f.repo, f.state, f.a) + Vector2i(-off, 0))
 		BattleTaskSystem.note_interception(f.repo, f.state, f.battle, f.a)
 		assert_eq(BattleTaskSystem.current(f.state, f.a).get("obstruction", {}).get("active", false), off == 5000, "%d m off" % off)
@@ -163,8 +163,8 @@ func test_real_field_encounter_pauses_task_and_keeps_known_target_geometry() -> 
 	var known: Dictionary = BattleTaskSystem.current(f.state, f.a).flank.known.duplicate(true)
 	BattleContacts.detect_contacts(f.repo, f.state)
 	var encounter := BattleSystem.battle_of(f.state, f.a)
-	assert_false(encounter.is_empty())
-	assert_ne(int(encounter.get("id", -1)), Drawn.ID)
+	assert_false(encounter == null)
+	assert_ne(encounter.id, Drawn.ID)
 	assert_eq(BattleSystem.battle_of(f.state, f.interceptor), encounter)
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, encounter, f.a).kind, "hold")
 	assert_eq(Play.day(TickEngine.new(f.repo), f.state, true).status, "complete")
@@ -178,11 +178,11 @@ func test_real_field_encounter_pauses_task_and_keeps_known_target_geometry() -> 
 		CourierSystem.deliver_one(f.repo, state, {"target": f.a}, {"action_code": "BATTLE_TASK", "unit_task_id": "flank"})
 		assert_eq(state.unit_tasks, before, "redelivery cannot clear the obstruction or replace the target")
 		var b := BattleSystem.battle_of(state, f.a)
-		b.actions[BattleRules.side_of(b, f.interceptor)] = {"kind": "retreat"}
+		b.conduct.actions[BattleRules.side_of(b, f.interceptor)] = {"kind": "retreat"}
 		Drawn.stand(state, f.interceptor, at + Vector2i(0, -20000))
 		Regiment.edit_of(state, f.interceptor).tie.battle_retreat = true
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")
-		assert_true(BattleSystem.battle_of(state, f.a).is_empty(), "actual separation ends the interception")
+		assert_true(BattleSystem.battle_of(state, f.a) == null, "actual separation ends the interception")
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")
 		assert_false(BattleTaskSystem.current(state, f.a).get("obstruction", {}).get("active", true))
 		assert_eq(BattleTaskSystem.current(state, f.a).request.target_unit, f.target)

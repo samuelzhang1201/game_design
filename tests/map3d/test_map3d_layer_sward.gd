@@ -32,9 +32,13 @@ func test_the_levels_overlap() -> void:
 
 ## A zoom in lays the levels it can see first, and a jump lays at once only what stands in sight.
 func test_the_levels_are_laid_as_the_eye_comes_down_to_them() -> void:
-	var levels: Array[Dictionary] = [{"to": 220.0}, {"to": 540.0}, {"to": 1150.0}]
+	var levels: Array[Map3DLayerSward.Level] = []
+	for to: float in [220.0, 540.0, 1150.0]:
+		var level := Map3DLayerSward.Level.new()
+		level.to = to
+		levels.append(level)
 	var order := func(height: float) -> Array:
-		return Map3DLayerSward.by_need(levels, height).map(func(l: Dictionary) -> float: return l["to"])
+		return Map3DLayerSward.by_need(levels, height).map(func(l: Map3DLayerSward.Level) -> float: return l.to)
 	assert_eq(order.call(1100.0), [1150.0, 220.0, 540.0])
 	assert_eq(order.call(300.0), [540.0, 1150.0, 220.0])
 	assert_eq(order.call(50.0), [220.0, 540.0, 1150.0])
@@ -158,7 +162,9 @@ func test_a_lay_without_a_device_lays_nothing() -> void:
 	assert_eq(lay.take(), -1, "two tiles at once, no more")
 	lay.give_back(a)
 	assert_eq(lay.take(), a)
-	lay.lay([[Vector2.ZERO, 0.0, a, Vector2.ZERO]])
+	var tile := Map3DSwardLay.Tile.new()
+	tile.slot = a
+	lay.lay([tile] as Array[Map3DSwardLay.Tile])
 	assert_eq(lay.textures.size(), Map3DSwardLay.FORMATS.size())
 
 

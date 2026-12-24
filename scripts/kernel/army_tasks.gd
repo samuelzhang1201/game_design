@@ -442,7 +442,7 @@ static func pause_battles(state: GameState) -> Array:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for code: String in codes:
-		if BattleSystem.battle_of(state, code).is_empty():
+		if BattleSystem.battle_of(state, code) == null:
 			continue
 		var task := _current_task(state, code)
 		if task.is_empty():

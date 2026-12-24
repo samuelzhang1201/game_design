@@ -89,11 +89,9 @@ only what differs from the map pack, plus a log for each kind of change.
 ### 3.2 Save format
 
 `to_dict()` is the save (invariant 7): one JSON file, sorted keys, floats as `"f"` + 16
-hex digits. `SAVE_VERSION` is 8 (8 = a mobilization's receipt keeps its request's
-SHA-256, not the request). `from_dict` migrates older saves: missing fields get
-defaults, a main-v7 military ledger is kept raw in `military_import_cohorts` /
-`military_import_rosters` until `MilitaryBootstrap` validates and types it, and removed
-body-layer keys are dropped. What only the data tables can fill, `load_campaign` adds
+hex digits. `SAVE_VERSION` stands in `game_state.gd` with what each version changed. `from_dict` migrates older saves: missing fields get
+defaults, a main-v7 military ledger waits, marked `import_main_v7` in `military_migration`,
+until `MilitaryBootstrap` has checked its counts, and removed body-layer keys are dropped. What only the data tables can fill, `load_campaign` adds
 once the state has loaded: each system's `ensure(data, state)` seeds what the save lacks
 (a new row of `data/intel/facts.csv`: `KnowledgeBase.ensure`) and leaves what it holds.
 `PrisonerSystem.close_dead` closes the batch of a captive who died and is still held.
@@ -118,15 +116,18 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `ChapterArc` | `chapter_arc.gd` | `arcs` | how one of the chapter's stories ended, in which month and why, and the months an ending that has to last has held. A `StateRecord`, written by `ChapterArcs`. Whether the chapter is over is not in it: `ChapterArcs.over` asks. |
 | `MilitaryCohort` | `military_cohort.gd` | `military_cohorts` | people enlisted together: one origin (province + rural/urban field), one identity, one unit. Counts `fit + wounded + captured_current + dead + released == initial`. Optional saved keys tracked: `person_id` (`has_person()`), `civilian_promises`. A `StateRecord`. Replaced, never edited in place. |
 | `UnitRoster` | `unit_roster.gd` | `military_rosters` | a unit's cohort ids, commander, commander's cohort, living cap, appointment history, vacancy reason. A `StateRecord`, edited in place through its methods. |
+| `PersonnelReceipt` | `personnel_receipt.gd` | `military_events` | that a change of the men was made: the digest of its request, its reason, the men it moved (`MenMove.OfCohort`) and, for a battle's round, what each unit lost. `PersonnelReceipt.file` writes one, `repeated` answers a request met again (null for a new one). A `StateRecord`, made once and never written. A repeat is told that it is done; only a round's gets its losses again, for the battle's letter. |
+| `PrisonerBatch` | `prisoner_batch.gd` | `prisoner_batches`; frozen in a proposal and told in a battle's record (`BattleReport.Custody`), as rows | captives of one cohort in one holder's hands since one capture: who holds them, who took them and in which battle, how many are left, who of them is named, how many are wounded, how many went home. The men themselves stay in their cohort. `PrisonerBatch.Selection` is some of them, whom an agreement sends home. A `StateRecord`, written by `PrisonerSystem` after `PrisonerBatch.edit_of`. |
+| `CustodyEvent` | `custody_event.gd` | `prisoner_events` | that captives were taken, passed on or sent home: the digest of the request, the batches it touched and, for a holder that could guard no more, the `Handover` (from whom, to whom, how many went free, how many changed hands). A `StateRecord`, made once and never written; a repeat is told that it is done. A holder with no captives files none. |
 | `RecruitmentProject` | `recruitment_project.gd` | `recruitment_projects` | a levy the crown has paid for: the order (`Request`), the price it was given at (`Quote`), its cohorts, the days worked, why it waits or was ended, who stood in its regiments as it joined (`People`), the payment and the order's receipt. A `StateRecord`, edited in place through its methods. What the save says twice (`unit_code`, `equipment`, `build_days`, `commander_id`, `result`) is written from the request and the quote. |
-| `Siege` | `siege.gd` | `sieges` | one besieged town: its sides (town, attacker, defender, hosts, the crown's units), its figures (days, integrity, progress, the assault flags), the defence it raised, the men's plan and its `history` (`Siege.Line`), the bombardment, the blockade's `entries` (`Siege.Entry`) and `stores`. A `StateRecord`, edited in place through its methods; the flags are `bool`, saved as 0 or 1. |
+| `Siege` | `siege.gd` | `sieges` | one besieged town: its sides (town, attacker, defender, hosts, the crown's units), its figures (days, integrity, progress, the assault flags), the defence it raised, the men's plan and its `history` (`Siege.Line`), the bombardment, the blockade's `entries` (`Siege.Entry`) and `stores`. A `StateRecord`, edited in place through its methods; the flags are `bool`. |
 | `Occupation` | `occupation.gd` | `occupations` | one occupied town, either side's: occupier, who held it before, the house the manors went to, the host that holds it, the taker in words, the day, and each manor's house before. A `StateRecord`; only its holding host changes (`hand_to`). |
 | `TownTake`, `TownTake.Loss` | `town_take.gd` | `town_losses`, `town_takes` | the keys that make a town lost cost the crown once (town, host, day) and a town taken pay it once (town, the occupation's day). `StateRecord`s in a list, made once and never written. |
 | `HostMind` | `host_mind.gd` | `ai_hosts` | a raider host's mind: its mode and target, `think_day`, `plunder`, the `parent` of a garrison, its `deployment` before a town (`HostMind.Deployment`) and `siege_id`, what it has `raided` (`HostMind.Raid`), its truce and war-beat days. A `StateRecord`, edited in place through its methods. The keys an old save kept on a mind stay in `extra` until `Siege.migrate` takes them. |
 | `Regiment` | `regiment.gd` | `regiments`, `foes` | one regiment in the field, the crown's or a foe's, one class for both tables: its men, stores, training, point, order and stance, and its parts: `camp_state` (`Regiment.Camp`), `gait` (`Regiment.Gait`), and the flat groups `march`, `tie` (`Regiment.BattleTie`), `provisions` (with its flat `month`), `desertion` (`Regiment.Deserters`) and `house_service`, which write their keys into the regiment's own row; the groups are always there. The parts with fixed keys are classes, null when there is none: `hold_after`, the march's `departure` and `arrival_told`, the tie's `charge`, the service's `service` and `pay_days`, the camp's `site`. A field saved only sometimes is saved when it is not at rest; where its value at rest would be a real one, the value at rest never occurs (`order_id` and the other order ids, `facing_deg`, `free_days` and `cut_off` are -1 for none, `supply_fed` is `Provisions.UNFED`), and a reader compares with it instead of asking `holds`. Read with `Regiment.of` (null for none), `r.march.halted_by`; assign after `Regiment.edit_of`. |
 | `SupplyLine` | `supply_line.gd` | `supply_lines` | one regiment's supply line, keyed by its code: its town, rate and state, the courier's order id and the day its wagons arrive, where and by whom its road was cut, the thousandths it carries, the month's figures, and a `pending` point (`SupplyLine.Point`, null when none) ordered while it runs. Every field but `pending` is saved always, so a line's save holds every key. Read with `SupplyLines.line` (null for none), `town_of`, `state_of`; assign after `SupplyLine.edit_of`. |
 | `Sighting` | `sighting.gd` | `sightings` | one ghost of the crown's fog: the unit or host, where it was, the day, the source and the estimate of its men. A `StateRecord`; a newer one replaces it, never edited in place. |
-| `MenMove` | `men_move.gd` | the requests and results in `military_events`, `prisoner_events` and a surrender's hand-over, as rows | so many men going from one condition to another: `OfUnit` (a unit's, `MilitaryRoster.transfer_units`) or `OfCohort` (one cohort's, `MilitaryRoster.transition`). |
+| `MenMove` | `men_move.gd` | the `moves` of a `PersonnelReceipt`; as rows in a surrender's hand-over | so many men going from one condition to another: `OfUnit` (a unit's, `MilitaryRoster.transfer_units`) or `OfCohort` (one cohort's, `MilitaryRoster.transition`). |
 | `WarPlans` | `war_plans.gd` | `war_plans` (one record) | the player's paper on the plotting table: `pieces` (`WarPlans.Piece`: arm, heads, side, place, facing), `strokes` (`WarPlans.Stroke`: kind, colour, points), the last number given, and `rev`, the key of the room's caches. A `StateRecord`, edited in place through its methods; no kernel rule reads it. |
 | `WarDraft` | `war_draft.gd` | `war_drafts` | an order pencilled for one regiment: a march or a halt, its waypoints, load and supply town, the `WarDraft.Hold` it takes and the front it was pencilled for, and why the last seal refused it. It says which real orders it stands for (`orders`). A `StateRecord`. |
 | `OrderOutcome` | `order_outcome.gd` | `recent_outcomes`; as rows in the receipts of paid orders | what an order did, or why it did nothing: `effects`, the order's name, `drift` (what the council thinks of it). The month's laws and development file theirs the same way. `OfEvent` answers a council's choice. |
@@ -152,8 +153,11 @@ one into the state:
 
 1. The class extends `StateRecord`: typed fields, the two lists, and the methods that read
    or change it. `static func from_dict` and a typed `clone` are two lines each
-   (`unit_roster.gd`). A saved form that differs from the field (a flag saved as 0 or 1)
-   is turned in `to_dict` and `read`, around `super` (`WarPlans.Stroke`).
+   (`unit_roster.gd`). A field is saved as what it is: a flag as true or false, a number
+   as a number. `read` also takes an old save's spelling of it (a flag as 0 or 1, or "0" or
+   "1"; a number as text), as the type of the field. A saved form that is a different
+   shape (`WarPlans.Stroke`'s points as pairs) is turned in `to_dict` and `read`, around
+   `super`.
 2. The field in `GameState` is typed (`Dictionary[String, Siege]`, `Array[Battle]`, or one
    record) and named in `GameState.RECORDS`. That makes `copy`, `fingerprints` and `StateTx`
    handle it. `GameState.to_dict` writes it with `StateRecord.save_table` / `save_list`
@@ -177,17 +181,21 @@ one into the state:
    checks every kernel record). How the save lies decides only `to_dict` and `read`, never
    which class a field belongs to.
 5. Look for what read the table as plain data: `table.hash()` now sees only which records are
-   in it, so a cache key adds `StateRecord.revision_of(table)`, and `duplicate(true)` copies
-   the table and not the records in it.
+   in it, so a cache key adds `StateRecord.revision_of(table)` (`revision_of_list` for a
+   list), `==` compares identity, and `duplicate(true)` copies the table and not the records
+   in it.
 
 `touch()` on a shared record is an error. In the test suite (`StateTx.check_shared`) a
 transaction that ends also compares every record it shared with how it began, which finds a
 field set from outside or without a `touch()`.
 
-A battle is still a Dictionary in the list `battles`, and has the same two doors as a
-record: whoever writes one takes it with `BattleSystem.edit_by_id` (or `edit_all`, for every
-battle), a reader takes `battle_of` or `battle_by_id`. A variable taken before a transaction
-committed battles still holds the old one.
+A `Battle` (`battle.gd`) is a record in the list `battles`. Whoever writes one takes it with
+`BattleSystem.edit_by_id` (or `edit_all`, for every battle), a reader takes `battle_of` or
+`battle_by_id`; each is null when there is no such battle. A variable taken before a
+transaction committed battles still holds the old one. Its groups (`ground`, `conduct`,
+`talk`, `flight`, `happenings`, `book`) are flat parts and always there; `spot`, the place of
+a battle, is null when the save names none. `conduct.tactics` is null until the choice was
+offered; `chosen()` reads it.
 
 Derived indexes are never saved and are rebuilt when stale:
 
@@ -245,7 +253,7 @@ fifth.
 3. **Receipts** (replay logs): an operation that spends or reserves saves its request
    (or the request's digest) and result under an id. A repeat returns the result; a
    different request under the same id is refused. `military_events`
-   (`MilitaryRoster._record` / `_replay`), `battle_orders`, `unit_tasks`,
+   (`PersonnelReceipt`, which keeps a round's losses and no other result), `battle_orders`, `unit_tasks`,
    `army_tasks`, `battle_events`, `prisoner_events`, `recruitment_projects`. A
    receipt that nothing can replay any more is dropped at the month's end
    (`MilitaryRoster.forget_spent`: a past day's desertions, a past month's wages, a
@@ -383,9 +391,6 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 
 ## 10. Known debts
 
-- `regiments`, `foes` and `battles` are still dictionaries (#490 M4, deferred). Their
-  records carry many optional keys; `battles` is nested and edited in place. Typing
-  them would need journaling through `StateTx` like the military tables.
 - `GameState.copy()` clones the typed tables one record at a time; test fixtures pay
   for it (about 28 ms on the opening state).
 - The day's cost is mostly algorithmic (contact detection, marching, reorganization),

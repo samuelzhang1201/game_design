@@ -45,7 +45,8 @@ extends RefCounted
 ##     func _flat() -> Array[String]: return ["march"]
 ##     var march := March.new()   # March extends StateRecord; its fields are row keys
 ##
-## A table of records hashes by identity: what keys a cache on it adds revision_of(table).
+## A table or a list of records hashes by identity: what keys a cache on it adds revision_of(table)
+## or revision_of_list(list).
 
 ## Moves with every write. A change key: never saved, never read by the simulation.
 var revision := 0
@@ -166,6 +167,14 @@ static func revision_of(table: Dictionary) -> int:
 	var h := table.size()
 	for key: Variant in table:
 		h = hash([h, key, (table[key] as StateRecord).revision])
+	return h
+
+
+## The same for a list of records.
+static func revision_of_list(records: Array) -> int:
+	var h := records.size()
+	for record: StateRecord in records:
+		h = hash([h, record.get_instance_id(), record.revision])
 	return h
 
 
@@ -405,7 +414,8 @@ func __give(other: StateRecord) -> void:
 		other.__held = __held.duplicate()
 
 
-## Set `field` from its saved value, as the type the field is.
+## Set `field` from its saved value, as the type the field is. A flag is saved as what it is,
+## true or false; an old save's 0 and 1, or "0" and "1", read as the flag too.
 func __take(field: String, saved: Variant) -> void:
 	var now: Variant = get(field)
 	if field in __plan().parts:
@@ -419,6 +429,8 @@ func __take(field: String, saved: Variant) -> void:
 			set(field, __loaded(now if now != null else _new_part(field), saved))
 		return
 	match typeof(now):
+		TYPE_BOOL:
+			set(field, saved if saved is bool else int(saved) != 0)
 		TYPE_INT:
 			set(field, int(saved))
 		TYPE_FLOAT:

@@ -305,7 +305,7 @@ static func scout_day(repo: DataRepository, state: GameState) -> void:
 	for unit: String in hostile:
 		var seen_on: Dictionary = state.scout_log.get(unit, {})
 		if touching.has(unit):
-			if not BattleSystem.battle_of(state, unit).is_empty():
+			if BattleSystem.battle_of(state, unit) != null:
 				pass   # the battle's own letters tell of it
 			elif not seen_on.has("contact") or today - int(seen_on["contact"]) > gap:
 				contact_rows.append({"foe": unit, "unit": String(touching[unit])})

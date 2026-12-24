@@ -124,7 +124,7 @@ func test_a_house_on_a_slope_has_its_door_at_the_street() -> void:
 	_ctx.height_fn = func(xz: Vector2) -> float: return HEIGHT - 0.04 * (xz.y - at.y)
 	_layer.refresh(at)
 	var box: AABB = _layer._aabbs["chapel"]
-	var door := Map3DHouses.door_xz({"at": at, "scale": 1.0, "yaw_deg": 0.0}, box)
+	var door := Map3DHouses.door_xz(Map3DHouse.new("chapel", at), box)
 	assert_gt(door.y, at.y + box.end.z, "the door is in the front, the mesh's +z")
 	var xforms := _layer.transforms_of("chapel")
 	assert_eq(xforms.size(), 1)
@@ -162,7 +162,7 @@ func test_a_steep_site_buries_no_more_than_the_foot_of_the_wall() -> void:
 	_ctx.height_fn = func(xz: Vector2) -> float: return HEIGHT - 1.5 * (xz.y - at.y)
 	_layer.refresh(at)
 	var data := session.kernel.data
-	var ground := Map3DHouses.ground_under({"at": at, "scale": 1.0, "yaw_deg": 0.0}, _layer._aabbs["chapel"],
+	var ground := Map3DHouses.ground_under(Map3DHouse.new("chapel", at), _layer._aabbs["chapel"],
 		data.bal("map3d_house_ground_inset"), int(data.bal("map3d_house_ground_samples")), _ctx.height_at)
 	for t: Transform3D in _layer.transforms_of("chapel"):
 		assert_almost_eq(t.origin.y, ground.y + data.bal("map3d_house_seat_clear_m") - data.bal("map3d_house_bury_m"), 0.01)
@@ -220,7 +220,7 @@ func test_houses_wear_their_own_colour_variants() -> void:
 	assert_gt(roofs, 1, "and roof variants")
 	var seen := {}
 	for i in 40:
-		var h := {"at": Vector2(1000.0 + 37.0 * i, 2000.0 - 23.0 * i)}
+		var h := Map3DHouse.new("", Vector2(1000.0 + 37.0 * i, 2000.0 - 23.0 * i))
 		var w := Map3DHouses.variant_of(h, walls, 0)
 		var r := Map3DHouses.variant_of(h, roofs, 1)
 		assert_true(w >= 0 and w < walls and r >= 0 and r < roofs)
@@ -296,10 +296,8 @@ func test_separate_settlements_keep_independent_native_culling_bounds() -> void:
 			farthest = distance
 	assert_ne(second, "", "the pack has another settlement inside the unchanged range")
 	if second == "": return
-	var other: Dictionary = _layer.houses_override[first][0].duplicate(true)
 	var burg: Dictionary = session.kernel.data.burgs[second]
-	other["at"] = _ctx.to_world(Vector2(float(burg["x"]), float(burg["y"])))
-	_layer.houses_override[second] = [other]
+	_layer.houses_override[second] = [Map3DHouse.new(_layer.houses_override[first][0].type, _ctx.to_world(Vector2(float(burg["x"]), float(burg["y"]))))]
 	_layer.refresh(at)
 	var batches: Array = _layer.get_children().filter(func(n: Node) -> bool: return n.get_meta("house_type", "") == "chapel")
 	assert_eq(batches.size(), 2, "distant clusters cannot share one giant culling box")
@@ -334,16 +332,13 @@ func test_separate_settlements_keep_independent_native_culling_bounds() -> void:
 func test_the_far_batch_follows_the_settlements_in_sight() -> void:
 	var at := _home()
 	var view_m := session.kernel.data.bal("map3d_house_view_m")
-	var row: Dictionary = (_layer.houses_override.values()[0] as Array).filter(func(h: Dictionary) -> bool: return h["type"] == "chapel")[0]
 	var places: Dictionary = {}
 	for code: String in session.kernel.data.burgs:
 		var burg: Dictionary = session.kernel.data.burgs[code]
 		var stands := _ctx.to_world(Vector2(float(burg["x"]), float(burg["y"])))
 		if stands.distance_to(at) < view_m * 2.0:
 			places[code] = stands
-			var chapel := row.duplicate(true)
-			chapel["at"] = stands
-			_layer.houses_override[code] = [chapel]
+			_layer.houses_override[code] = [Map3DHouse.new("chapel", stands)]
 	assert_gt(places.size(), 3, "a country with several settlements")
 	_ctx.cam.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1.0
 	var seen: Dictionary = {}
@@ -461,7 +456,7 @@ func test_replacing_house_source_refreshes_even_without_camera_movement() -> voi
 	var old := _layer.get_children().duplicate()
 	var source := _layer.houses_override.duplicate(true)
 	for code: String in source:
-		source[code] = (source[code] as Array).filter(func(h: Dictionary) -> bool: return h["type"] != "cottage_a")
+		source[code] = (source[code] as Array).filter(func(h: Map3DHouse) -> bool: return h.type != "cottage_a")
 	_layer.houses_override = source
 	assert_true(_layer.refresh(at), "source identity invalidates the movement-only guard")
 	assert_eq(_layer.counts()["cottage_a"], 0)
@@ -478,25 +473,24 @@ func test_houses_out_of_sight_are_seated_ahead_the_nearest_first() -> void:
 	var houses := {}
 	for code: String in codes.slice(0, 5):
 		var b: Dictionary = session.kernel.data.burgs[code]
-		houses[code] = [{"at": _ctx.to_world(Vector2(float(b["x"]), float(b["y"]))), "rank": 0, "yaw_deg": 0.0,
-			"type": "chapel", "scale": 1.0, "height_scale": 1.0}]
+		houses[code] = [Map3DHouse.new("chapel", _ctx.to_world(Vector2(float(b["x"]), float(b["y"]))))]
 	_layer.houses_override = houses
 	_layer.refresh(Vector2.ONE * 1e7)  # nothing in sight
-	assert_false(houses.values().any(func(l: Array) -> bool: return l[0].has("_seat")))
+	assert_false(houses.values().any(func(l: Array) -> bool: return l[0].seat.is_finite()))
 	var near := func(p: String, q: String) -> bool:
-		return _ctx.cam.target.distance_to(houses[p][0]["at"]) < _ctx.cam.target.distance_to(houses[q][0]["at"])
+		return _ctx.cam.target.distance_to(houses[p][0].at) < _ctx.cam.target.distance_to(houses[q][0].at)
 	var order: Array = houses.keys()
 	order.sort_custom(near)
 	var seated: Array = []
 	for i in 10000:
 		_layer.seat_ahead(1)
 		for code: String in houses:
-			if houses[code][0].has("_seat") and not code in seated:
+			if houses[code][0].seat.is_finite() and not code in seated:
 				seated.append(code)
 		if seated.size() == houses.size():
 			break
 	assert_eq(seated, order)
-	assert_almost_eq((houses[order[0]][0]["_seat"] as Vector2).y,
+	assert_almost_eq(houses[order[0]][0].seat.y,
 		HEIGHT + session.kernel.data.bal("map3d_house_seat_clear_m"), 0.001)
 
 
@@ -509,7 +503,7 @@ func test_a_small_thing_stands_at_the_ground_at_its_middle() -> void:
 	var data := session.kernel.data
 	var box := AABB(Vector3(-3.0, -0.3, -2.0), Vector3(6.0, 5.0, 4.0))
 	for role: String in ["house", "barn"]:
-		var seat := Map3DHouses.seat_of({"at": at, "scale": 1.0, "yaw_deg": 30.0}, {"seat": "ground", "role": role}, box,
+		var seat := Map3DHouses.seat_of(Map3DHouse.new("", at, 1.0, 30.0), {"seat": "ground", "role": role}, box,
 			0.0, data.bal("map3d_pier_deck_m"), data.bal("map3d_house_ground_inset"), int(data.bal("map3d_house_ground_samples")),
 			data.bal("map3d_house_seat_clear_m"), height, data.bal("map3d_house_door_step_m"), data.bal("map3d_house_bury_m"))
 		assert_almost_eq(seat.y, HEIGHT, 0.0001, "a " + role + " row that follows the ground stands at its middle's height")

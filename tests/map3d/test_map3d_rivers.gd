@@ -12,11 +12,11 @@ const JSON_TEXT := '{"rivers": [{"code": "a", "points": [[0, 0, 10, 6, 0], [100,
 func test_parse_reads_positions_widths_and_mouth() -> void:
 	var courses := Map3DRivers.parse(JSON_TEXT)
 	assert_eq(courses.size(), 1)
-	var c: Dictionary = courses[0]
-	assert_eq((c["pos"] as PackedVector3Array)[1], Vector3(100, 9, 0))
-	assert_eq((c["width"] as PackedFloat32Array)[2], 80.0)
-	assert_eq((c["mouth"] as PackedFloat32Array)[2], 1.0)
-	assert_true(c["true_mouth"], "the only strip carries the river's own last sample")
+	var c := courses[0]
+	assert_eq(c.pos[1], Vector3(100, 9, 0))
+	assert_eq(c.width[2], 80.0)
+	assert_eq(c.mouth[2], 1.0)
+	assert_true(c.true_mouth, "the only strip carries the river's own last sample")
 
 
 func test_the_ribbon_pairs_every_point() -> void:
@@ -52,16 +52,16 @@ func test_a_big_rise_splits_the_course_but_stays_continuous() -> void:
 		+ '[[0, 0, 10, 6, 0], [50, 0, 9, 10, 0], [60, 0, 40, 8, 0], [120, 0, 38, 20, 1]]}]}'
 	var courses := Map3DRivers.parse(text)
 	assert_eq(courses.size(), 2, "one split, two strips")
-	var first: PackedVector3Array = courses[0]["pos"]
-	var second: PackedVector3Array = courses[1]["pos"]
+	var first := courses[0].pos
+	var second := courses[1].pos
 	assert_eq(first.size(), 3, "points 0, 1, 2 — the strip ends ON the jump point")
 	assert_eq(first[2], Vector3(60, 40, 0))
 	assert_eq(second.size(), 2, "the jump point again, then the rest of the river")
 	assert_eq(second[0], first[2], "the two strips share the split vertex: no gap")
 	assert_eq(second[1], Vector3(120, 38, 0))
-	assert_eq(courses[1]["code"], "b#2")
-	assert_false(courses[0]["true_mouth"])
-	assert_true(courses[1]["true_mouth"], "the second strip carries the river's real end")
+	assert_eq(courses[1].code, "b#2")
+	assert_false(courses[0].true_mouth)
+	assert_true(courses[1].true_mouth, "the second strip carries the river's real end")
 
 
 func test_a_small_rise_does_not_split() -> void:
@@ -76,7 +76,7 @@ func test_a_custom_threshold_is_honoured() -> void:
 	assert_eq(Map3DRivers.parse(text).size(), 1, "1m rise under the default 10m threshold")
 	var split := Map3DRivers.parse(text, 0.5)
 	assert_eq(split.size(), 2, "but over a stricter 0.5m threshold")
-	assert_eq((split[0]["pos"] as PackedVector3Array)[-1], (split[1]["pos"] as PackedVector3Array)[0],
+	assert_eq(split[0].pos[-1], split[1].pos[0],
 		"still continuous")
 
 
@@ -89,13 +89,13 @@ func test_back_to_back_splits_keep_continuity_with_no_one_point_strips() -> void
 		+ '[[0, 0, 5.3, 6, 0], [50, 0, 19.5, 6, 0], [100, 0, 107.45, 6, 0], [150, 0, 113.46, 6, 1]]}]}'
 	var courses := Map3DRivers.parse(text)
 	assert_eq(courses.size(), 3)
-	for c: Dictionary in courses:
-		assert_gte((c["pos"] as PackedVector3Array).size(), 2, "never a 1-point strip")
-	assert_eq((courses[0]["pos"] as PackedVector3Array)[-1], (courses[1]["pos"] as PackedVector3Array)[0])
-	assert_eq((courses[1]["pos"] as PackedVector3Array)[-1], (courses[2]["pos"] as PackedVector3Array)[0])
-	assert_false(courses[0]["true_mouth"])
-	assert_false(courses[1]["true_mouth"])
-	assert_true(courses[2]["true_mouth"])
+	for c in courses:
+		assert_gte(c.pos.size(), 2, "never a 1-point strip")
+	assert_eq(courses[0].pos[-1], courses[1].pos[0])
+	assert_eq(courses[1].pos[-1], courses[2].pos[0])
+	assert_false(courses[0].true_mouth)
+	assert_false(courses[1].true_mouth)
+	assert_true(courses[2].true_mouth)
 
 
 ## The end-fade channel (COLOR.a): 0 at every cut (a strip's own start, since
@@ -139,7 +139,7 @@ func test_a_joined_tributary_end_is_not_a_true_mouth_and_fades() -> void:
 		+ '[[0, 0, 10, 6, 0], [100, 0, 10, 6, 0], [200, 0, 10, 6, 0]]}]}'
 	var courses := Map3DRivers.parse(text)
 	assert_eq(courses.size(), 1)
-	assert_false(courses[0]["true_mouth"],
+	assert_false(courses[0].true_mouth,
 		"mouth is 0 throughout: this course joins another river, it never reaches the sea")
 	var arrays := Map3DRivers.ribbon_arrays(courses, 50.0)
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
@@ -150,7 +150,7 @@ func test_a_joined_tributary_end_is_not_a_true_mouth_and_fades() -> void:
 ## mouth: the rule above must not over-correct and fade every ending.
 func test_a_sea_ending_river_is_still_a_true_mouth() -> void:
 	var courses := Map3DRivers.parse(JSON_TEXT)
-	assert_true(courses[0]["true_mouth"])
+	assert_true(courses[0].true_mouth)
 
 
 ## The ribbon is flat across its width and built only at the
@@ -169,7 +169,7 @@ func test_clear_terrain_lifts_a_point_whose_edge_dips_below_ground() -> void:
 	var ground := func(xz: Vector2) -> float:
 		return 15.0 if absf(xz.x) < 1.0 and xz.y < 0.0 else 0.0
 	var cleared := Map3DRivers.clear_terrain(courses, ground, 2.0)
-	var pos: PackedVector3Array = cleared[0]["pos"]
+	var pos := cleared[0].pos
 	assert_almost_eq(pos[0].y, 17.0, 0.01, "lifted to clear the ridge under its own edge, plus the margin")
 	assert_almost_eq(pos[1].y, 10.0, 0.01, "flat ground under the second point: its baked height already clears it")
 
@@ -190,11 +190,11 @@ const JOIN_TEXT := '{"rivers": [' \
 
 func test_a_joined_end_fades_over_the_main_rivers_half_width() -> void:
 	var courses := Map3DRivers.parse(JOIN_TEXT)
-	var t: Dictionary = courses[1]
-	assert_eq(t["code"], "t")
-	assert_almost_eq(float(t["end_fade_m"]), 20.0, 0.001, "half the main river's width at the tip")
+	var t := courses[1]
+	assert_eq(t.code, "t")
+	assert_almost_eq(t.end_fade_m, 20.0, 0.001, "half the main river's width at the tip")
 	# A sample is inserted at the bank, 20 m before the tip.
-	var pos: PackedVector3Array = t["pos"]
+	var pos := t.pos
 	assert_eq(pos.size(), 4)
 	assert_almost_eq(pos[2].x, 20.0, 0.001)
 	assert_almost_eq(pos[2].y, 11.0, 0.001, "height interpolated between 15 and 10")
@@ -215,9 +215,9 @@ func test_a_source_still_fades_over_end_fade() -> void:
 
 func test_a_sea_mouth_does_not_fade_and_gets_no_join_fade() -> void:
 	var courses := Map3DRivers.parse(JOIN_TEXT)
-	var m: Dictionary = courses[0]
-	assert_true(m["true_mouth"])
-	assert_false(m.has("end_fade_m"))
+	var m := courses[0]
+	assert_true(m.true_mouth)
+	assert_true(is_nan(m.end_fade_m))
 	var colors: PackedColorArray = Map3DRivers.ribbon_arrays([m], 80.0)[Mesh.ARRAY_COLOR]
 	assert_almost_eq(colors[-1].a, 1.0, 0.001)
 
@@ -226,14 +226,14 @@ func test_a_joined_end_far_from_any_river_keeps_the_end_fade() -> void:
 	var text := '{"rivers": [' \
 		+ '{"code": "m", "points": [[0, 0, 10, 40, 0], [0, 100, 10, 40, 1]]}, ' \
 		+ '{"code": "t", "points": [[300, 50, 20, 10, 0], [200, 50, 10, 10, 0]]}]}'
-	var t: Dictionary = Map3DRivers.parse(text)[1]
-	assert_false(t.has("end_fade_m"), "200 m off a 40 m river is more than twice its width")
+	var t := Map3DRivers.parse(text)[1]
+	assert_true(is_nan(t.end_fade_m), "200 m off a 40 m river is more than twice its width")
 
 
 func test_clear_terrain_keeps_the_join_fade() -> void:
 	var ground := func(_xz: Vector2) -> float: return 0.0
 	var cleared := Map3DRivers.clear_terrain(Map3DRivers.parse(JOIN_TEXT), ground, 1.0)
-	assert_almost_eq(float(cleared[1]["end_fade_m"]), 20.0, 0.001)
+	assert_almost_eq(cleared[1].end_fade_m, 20.0, 0.001)
 
 
 # --- densify ----------------------------------
@@ -243,25 +243,25 @@ const BEND_TEXT := '{"rivers": [{"code": "b", "points": [[0, 0, 10, 6, 0], [50, 
 
 
 func test_densify_steps_every_segment_and_keeps_the_samples_on_the_curve() -> void:
-	var c: Dictionary = Map3DRivers.parse(BEND_TEXT)[0]
-	var orig: PackedVector3Array = c["pos"]
+	var c := Map3DRivers.parse(BEND_TEXT)[0]
+	var orig := c.pos
 	var d := Map3DRivers.densify(c, 12.0)
-	var pos: PackedVector3Array = d["pos"]
+	var pos := d.pos
 	# Segments 50, 50, 50.99 m -> ceil(/12) = 5, 5, 5 pieces, plus the end.
 	assert_eq(pos.size(), 16)
-	assert_eq((d["width"] as PackedFloat32Array).size(), 16)
-	assert_eq((d["mouth"] as PackedFloat32Array).size(), 16)
+	assert_eq(d.width.size(), 16)
+	assert_eq(d.mouth.size(), 16)
 	for k in orig.size():
 		assert_eq(pos[k * 5], orig[k], "sample %d stays exactly on the curve" % k)
 	for i in range(1, pos.size()):
 		var step := Vector2(pos[i].x - pos[i - 1].x, pos[i].z - pos[i - 1].z).length()
 		assert_true(step <= 12.5, "no gap over the step (got %.2f at %d)" % [step, i])
 	# Width and height are linear between samples; the curve bends the path.
-	assert_almost_eq((d["width"] as PackedFloat32Array)[7], lerpf(10.0, 14.0, 0.4), 0.001)
+	assert_almost_eq(d.width[7], lerpf(10.0, 14.0, 0.4), 0.001)
 	assert_almost_eq(pos[7].y, lerpf(9.0, 8.0, 0.4), 0.001)
 	var chord := Vector2(50, 0).lerp(Vector2(90, 30), 0.4)
 	assert_gt(Vector2(pos[7].x, pos[7].z).distance_to(chord), 0.5, "the ribbon bends, not a ruled chord")
-	assert_true(d["true_mouth"], "the course's own keys are kept")
+	assert_true(d.true_mouth, "the rest of the course is kept")
 
 
 func test_a_densified_ribbon_keeps_its_end_fades() -> void:
@@ -277,13 +277,13 @@ func test_a_densified_ribbon_keeps_its_end_fades() -> void:
 
 
 func test_a_densified_joined_end_still_fades_over_the_main_rivers_half_width() -> void:
-	var t: Dictionary = Map3DRivers.parse(JOIN_TEXT)[1]
+	var t := Map3DRivers.parse(JOIN_TEXT)[1]
 	var colors: PackedColorArray = Map3DRivers.ribbon_arrays([t], 80.0, 5.0)[Mesh.ARRAY_COLOR]
 	assert_almost_eq(colors[-1].a, 0.0, 0.001, "gone at the main river's centreline")
-	var pos: PackedVector3Array = Map3DRivers.densify(t, 5.0)["pos"]
+	var pos := Map3DRivers.densify(t, 5.0).pos
 	var bank := -1
 	for i in pos.size():
-		if is_equal_approx(pos[i].x, 20.0) and is_equal_approx(pos[i].z, (t["pos"] as PackedVector3Array)[2].z):
+		if is_equal_approx(pos[i].x, 20.0) and is_equal_approx(pos[i].z, t.pos[2].z):
 			bank = i
 	assert_gt(bank, -1, "the inserted bank sample is kept")
 	assert_almost_eq(colors[bank * 2].a, 1.0, 0.001, "full strength at the bank")
@@ -294,8 +294,8 @@ func test_split_strips_still_share_their_cut_vertex_when_densified() -> void:
 		+ '[[0, 0, 10, 6, 0], [50, 0, 10, 6, 0], [100, 0, 10, 6, 0], [150, 0, 50, 6, 0], ' \
 		+ '[200, 0, 50, 6, 0], [250, 0, 50, 6, 1]]}]}'
 	var courses := Map3DRivers.parse(text, 5.0)
-	var a: PackedVector3Array = Map3DRivers.densify(courses[0], 12.0)["pos"]
-	var b: PackedVector3Array = Map3DRivers.densify(courses[1], 12.0)["pos"]
+	var a := Map3DRivers.densify(courses[0], 12.0).pos
+	var b := Map3DRivers.densify(courses[1], 12.0).pos
 	assert_eq(a[-1], b[0], "the cut vertex is shared")
 
 
@@ -339,7 +339,7 @@ func test_the_run_out_follows_the_last_segments_direction() -> void:
 
 func test_only_a_true_mouth_runs_on() -> void:
 	var courses := Map3DRivers.parse(JOIN_TEXT)
-	var joined: Dictionary = courses[1]
+	var joined := courses[1]
 	var plain := Map3DRivers.ribbon_arrays([joined], 80.0)
 	var asked := Map3DRivers.ribbon_arrays([joined], 80.0, 0.0, 1.0, 5.0)
 	assert_eq((asked[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(),

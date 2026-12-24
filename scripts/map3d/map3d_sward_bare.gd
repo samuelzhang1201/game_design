@@ -28,9 +28,9 @@ func _init(ctx: Map3DContext) -> void:
 				__file(p, repo.bal(pair[1]) * 0.5)
 	var rivers := Map3DWorldLoader.data_dir(repo.map3d_scene()).path_join("rivers.json")
 	if FileAccess.file_exists(rivers):
-		for course: Dictionary in Map3DRivers.parse(FileAccess.get_file_as_string(rivers)):
-			var pos: PackedVector3Array = course["pos"]
-			var width: PackedFloat32Array = course["width"]
+		for course in Map3DRivers.parse(FileAccess.get_file_as_string(rivers)):
+			var pos := course.pos
+			var width := course.width
 			for i in pos.size() - 1:
 				var n := maxi(ceili(pos[i].distance_to(pos[i + 1]) / STEP_M), 1)
 				for s in n:
@@ -76,11 +76,11 @@ func __file_houses(repo: DataRepository, houses: Dictionary) -> void:
 	for code: String in houses:
 		var paved := Map3DHouseApron.kind_of(String(repo.burgs.get(code, {}).get("group", "")), repo) == "brick"
 		var yard := repo.bal("map3d_sward_yard_paved_m" if paved else "map3d_sward_yard_m")
-		for h: Dictionary in houses[code]:
-			var row: Dictionary = repo.map3d_houses.get(h["type"], {})
+		for h: Map3DHouse in houses[code]:
+			var row: Dictionary = repo.map3d_houses.get(h.type, {})
 			if String(row.get("role", "")) == "wall":
 				continue  # it grows up to the stone
-			__file(h["at"], float(row.get("footprint_m", 0.0)) * float(h["scale"]) * 0.5 + yard)
+			__file(h.at, float(row.get("footprint_m", 0.0)) * h.scale * 0.5 + yard)
 
 
 func __file(p: Vector2, half: float) -> void:

@@ -176,8 +176,8 @@ func test_the_next_letter_tells_the_days_between() -> void:
 			between[figure] += int(_round_events(engine.day_battles)[0]["results"][m[1]][figure])
 	assert_gt(int(between["dead"]), 0, "the days between cost men")
 	s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	var battle: Dictionary = s.battles[0]
-	BattleLetters.route(repo, s, [{"kind": "break", "battle_id": int(battle["id"]), "codes": [m[1]]}])
+	var battle: Battle = s.battles[0]
+	BattleLetters.route(repo, s, [{"kind": "break", "battle_id": int(battle.id), "codes": [m[1]]}])
 	var letters := _battle_letters(s)
 	assert_eq(letters.size(), 2)
 	var text := _text_of(letters.filter(func(l: Dictionary) -> bool: return "breaks and flees" in _text_of(l))[0])
@@ -193,10 +193,10 @@ func test_a_militia_gone_home_is_told_in_the_letter_of_the_battle_that_ended() -
 	var s: GameState = m[0]
 	_day(TickEngine.new(repo), s)
 	var had := _battle_letters(s).size()
-	var b: Dictionary = s.battles[0]
+	var b: Battle = s.battles[0]
 	BattleLetters.route(repo, s, [
-		{"kind": "end", "battle_id": int(b["id"]), "why": "routed", "winner": "def", "att": [], "def": b["def"], "rounds": 2,
-			"town": "altnesbury", "place_x_m": int(b["place_x_m"]), "place_y_m": int(b["place_y_m"]), "left": []},
+		{"kind": "end", "battle_id": int(b.id), "why": "routed", "winner": "def", "att": [], "def": b.def, "rounds": 2,
+			"town": "altnesbury", "place_x_m": int(b.spot.place_x_m), "place_y_m": int(b.spot.place_y_m), "left": []},
 		{"kind": MissiveWriter.MILITIA_HOME, "town": "altnesbury", "prisoners": 0, "to": "", "ours": true}])
 	assert_eq(_battle_letters(s).size(), had + 1)
 	assert_string_contains(_text_of(_battle_letters(s).filter(func(l: Dictionary) -> bool: return "is over" in _text_of(l))[0]), "gone home")
@@ -244,7 +244,8 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 	var couriers: Array = s.couriers.filter(func(c: Dictionary) -> bool: return c.kind == CourierSystem.KING_REPORT)
 	assert_eq(couriers.size(), 2, "one physical report courier per battlefield")
 	for courier: Dictionary in couriers:
-		var place := Words.text(repo, s, BattleSystem.place_label(repo, s, BattleSystem.battle_by_id(s, int(CourierSystem.first_order(courier)["battle_id"]))))
+		var fought := BattleSystem.battle_by_id(s, int(CourierSystem.first_order(courier)["battle_id"]))
+		var place := Words.text(repo, s, BattleSystem.place_label(repo, s, fought.town, fought.at()))
 		assert_ne(place, "")
 		assert_eq(Words.text(repo, s, CourierSystem.headline(repo, CourierSystem.event_of("delivered", courier))),
 			"The battle report from %s has come." % place, "the news names the battle's place")
@@ -438,7 +439,7 @@ func test_report_text_uses_templates_and_no_realm_names() -> void:
 	var text := _text_of(letter)
 	assert_false(text.contains("{") or text.contains("[missing") or text.contains("%"), text)
 	var start: Dictionary = engine.day_battles.filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "start")[0]
-	var place := Words.text(repo, s, BattleSystem.place_label(repo, s, start))
+	var place := Words.text(repo, s, BattleSystem.event_place_label(repo, s, start))
 	assert_string_contains(text, place)
 	assert_string_contains(Words.text(repo, null, letter["title"]), place)
 	var p_label := String(Units.row(repo, String(m[1]), s)["label"])
@@ -453,11 +454,11 @@ func _separate_routed_side(s: GameState, engine: TickEngine, meeting: Array, rou
 	var code := String(meeting[2] if rout == "attacker" else meeting[1])
 	var entry := Regiment.edit_of(s, code)
 	var reach := int(repo.bal("battle_contact_km")) * 1000
-	var battle: Dictionary = s.battles[0]
+	var battle: Battle = s.battles[0]
 	var from := Units.at_m(repo, s, code)
 	var away := Vector2.ZERO
 	var side := BattleRules.side_of(battle, code)
-	for enemy: String in battle["def" if side == "att" else "att"]:
+	for enemy: String in battle.units("def" if side == "att" else "att"):
 		away += Vector2(from - Units.at_m(repo, s, enemy))
 	Play.shift(s, code, Vector2i((away.normalized() * reach * 3).round()))
 	entry.dest_x_m = entry.x_m
@@ -474,7 +475,7 @@ func _ending_text(rout: String) -> Array:
 	_day(engine, s)
 	_separate_routed_side(s, engine, m, rout)
 	var end: Dictionary = engine.day_battles.filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "end")[0]
-	var place := Words.text(repo, s, BattleSystem.place_label(repo, s, end))
+	var place := Words.text(repo, s, BattleSystem.event_place_label(repo, s, end))
 	return [_text_of(_battle_letters(s).back()), place, int(end["rounds"])]
 
 
@@ -531,8 +532,8 @@ func test_under_arms_does_not_count_the_dead() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var code: String = _mine()[0]
 	var heads := MilitaryRoster.living(s, code)
-	assert_false(People.move(repo, s, code, "fit", "dead", 123, "reported_dead").has("error"))
-	assert_false(People.move(repo, s, code, "fit", "wounded", 45, "reported_wounded").has("error"))
+	assert_true(People.move(repo, s, code, "fit", "dead", 123, "reported_dead").is_ok())
+	assert_true(People.move(repo, s, code, "fit", "wounded", 45, "reported_wounded").is_ok())
 	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
 	var under := ""
 	for st: Dictionary in card["stats"]:

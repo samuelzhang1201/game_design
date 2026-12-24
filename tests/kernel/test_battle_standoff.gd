@@ -21,9 +21,9 @@ func _fixture(apart_m := 4000) -> Dictionary:
 		_arm(f, code, "infantry")
 	_stand(f, f.a, Vector2i(apart_m, 0))
 	_stand(f, f.enemy, Vector2i.ZERO)
-	f["battle"] = {"id": 9446, "att": [f.a], "def": [f.enemy], "rounds": 0,
-		"town": "", "place_x_m": 0, "place_y_m": 0, "actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}}
-	state.battles = [f.battle]
+	f["battle"] = Battle.from_dict({"id": 9446, "att": [f.a], "def": [f.enemy], "rounds": 0,
+		"town": "", "place_x_m": 0, "place_y_m": 0, "actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
+	state.battles.assign([f.battle])
 	BattleFormation.ensure(f.battle)
 	BattleDeployment.choose_ground(repo, state, f.battle)
 	return f
@@ -35,7 +35,7 @@ func _arm(f: Dictionary, code: String, arm: String) -> void:
 		f.state.army_roster[code][other] = "0"
 	f.state.army_roster[code].is_royal = "0"
 	f.state.army_roster[code][arm] = "500"
-	assert_false(Personnel.replace(f.repo, f.state, code, 500).has("error"))
+	assert_true(Personnel.replace(f.repo, f.state, code, 500).is_ok())
 	var unit := Regiment.edit_of(f.state, code)
 	unit.supplies = 100000
 	unit.morale = 100
@@ -58,7 +58,7 @@ func _day(f: Dictionary) -> void:
 
 
 func _formed(f: Dictionary, code: String) -> int:
-	return int(f.battle.get("formed_day", {}).get(code, -1))
+	return int(f.battle.ground.formed_day.get(code, -1))
 
 
 func _fight(f: Dictionary) -> Array:
@@ -97,7 +97,7 @@ func test_formed_the_day_it_arrives() -> void:
 	assert_eq(_formed(f, f.a), arrived)
 	_day(f)
 	assert_eq(_formed(f, f.a), arrived, "never rewritten")
-	assert_true(f.battle.get("standoff", false))
+	assert_true(f.battle.ground.standoff)
 
 
 func test_blocked_a_whole_day_counts_as_formed() -> void:
@@ -119,8 +119,8 @@ func test_standing_off_reasons() -> void:
 	var f := _fixture()
 	assert_eq(BattleDeployment.standing_off(f.repo, f.state, f.battle, f.a), Msg.make("battle.reason.forming"))
 	var d: int = f.state.absolute_day()
-	f.battle["standoff"] = true
-	f.battle["formed_day"] = {f.a: d}
+	f.battle.ground.standoff = true
+	f.battle.ground.formed_day = {f.a: d}
 	var why := Msg.make("battle.reason.standing_off", {"formed": d, "from": d + 1})
 	assert_eq(BattleDeployment.standing_off(f.repo, f.state, f.battle, f.a), why)
 	f.state.day += 1
@@ -133,7 +133,7 @@ func test_a_battle_fought_without_the_flag_is_never_standing_off() -> void:
 	assert_true(Msg.is_blank(BattleDeployment.standing_off(f.repo, f.state, f.battle, f.a)))
 	assert_true(Msg.is_blank(BattleDeployment.standing_off(f.repo, f.state, f.battle, f.enemy)))
 	_day(f)
-	assert_false(f.battle.has("standoff"))
+	assert_false(f.battle.ground.standoff)
 	assert_eq(_at(f, f.a) - _at(f, f.enemy), Vector2i(3100, 0), "it stands at the lines' gap, not the stand-off's")
 
 
@@ -172,9 +172,9 @@ func test_formed_day_survives_json() -> void:
 	var f := _fixture()
 	_formed_on_lines(f)
 	var back := Scenario.roundtrip(f.state)
-	var battle: Dictionary = back.battles[0]
-	assert_true(battle.get("standoff", false))
-	assert_eq(int(battle.formed_day[f.a]), _formed(f, f.a))
+	var battle: Battle = back.battles[0]
+	assert_true(battle.ground.standoff)
+	assert_eq(int(battle.ground.formed_day[f.a]), _formed(f, f.a))
 	assert_eq(BattleDeployment.standing_off(f.repo, back, battle, f.a), BattleDeployment.standing_off(f.repo, f.state, f.battle, f.a))
 
 
@@ -221,7 +221,7 @@ func test_a_joiner_after_the_lines_closed_needs_no_standoff() -> void:
 	var f := _fixture()
 	_formed_on_lines(f)
 	_day(f)
-	assert_true(f.battle.has("joined_day"))
+	assert_true(f.battle.ground.joined_day >= 0)
 	var b := String(f.codes[1])
 	_arm(f, b, "infantry")
 	_stand(f, b, Vector2i(6000, -3100))
@@ -235,8 +235,8 @@ func test_a_joiner_after_the_lines_closed_needs_no_standoff() -> void:
 func test_no_round_when_one_side_has_no_participant() -> void:
 	var f := _fixture()
 	_formed_on_lines(f)
-	f.battle.formed_day[f.a] -= 5
-	f.battle.formed_day[f.enemy] += 1
+	f.battle.ground.formed_day[f.a] -= 5
+	f.battle.ground.formed_day[f.enemy] += 1
 	var rng: Dictionary = f.state.rng.to_dict()
 	_day(f)
 	_fight(f)
@@ -247,7 +247,7 @@ func test_no_round_when_one_side_has_no_participant() -> void:
 
 func test_retreat_wins_over_standoff() -> void:
 	var f := _fixture()
-	f.battle.actions.att = {"kind": "retreat"}
+	f.battle.conduct.actions.att = {"kind": "retreat"}
 	assert_eq(BattleTaskSystem.combat_action(f.repo, f.state, f.battle, f.a).kind, "retreat")
 
 
@@ -255,7 +255,7 @@ func test_standoff_hold_carries_reason() -> void:
 	var f := _fixture()
 	var action := BattleTaskSystem.combat_action(f.repo, f.state, f.battle, f.a)
 	assert_eq(action.kind, "hold")
-	assert_true(action.get("standoff", false))
+	assert_true(action.standoff)
 	assert_eq(action.reason, BattleDeployment.standing_off(f.repo, f.state, f.battle, f.a))
 
 
@@ -265,10 +265,10 @@ func test_lines_close_the_day_somebody_may_attack() -> void:
 	var f := _fixture()
 	var d := _formed_on_lines(f)   # attacking all along: in its cell, no closing
 	assert_false(Msg.is_blank(BattleDeployment.standing_off(f.repo, f.state, f.battle, f.a)))
-	assert_false(f.battle.has("joined_day"))
+	assert_false(f.battle.ground.joined_day >= 0)
 	assert_eq(BattleDeployment.line_offset_m(f.repo, f.state, f.battle, f.a), Vector2i.ZERO, "on its saved place")
 	_day(f)
-	assert_eq(int(f.battle.joined_day), d + 1)
+	assert_eq(int(f.battle.ground.joined_day), d + 1)
 	assert_eq(_at(f, f.a), Vector2i(3550, 0))
 	assert_eq(_at(f, f.enemy), Vector2i(450, 0), "the holder steps up too: a cell and the lines' gap between their centres")
 	assert_eq(BattleEngagement.pairs(f.repo, f.state, f.battle).size(), 1, "they fight the same day")
@@ -276,20 +276,20 @@ func test_lines_close_the_day_somebody_may_attack() -> void:
 	assert_eq(BattleDeployment.line_offset_m(f.repo, f.state, f.battle, f.a), Vector2i(1450, 0))
 	assert_eq(BattleDeployment.line_offset_m(f.repo, f.state, f.battle, f.enemy), Vector2i(-1450, 0))
 	f.battle.rounds = 1
-	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
 	_day(f)
 	assert_eq(_at(f, f.a), Vector2i(3550, 0), "in a lull nobody falls back to the stand-off's line")
 	assert_eq(_at(f, f.enemy), Vector2i(450, 0))
-	assert_eq(int(f.battle.joined_day), d + 1)
+	assert_eq(int(f.battle.ground.joined_day), d + 1)
 
 
 func test_holding_side_does_not_close() -> void:
 	var f := _fixture()
-	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
 	_formed_on_lines(f)
 	for i: int in 4:
 		_day(f)
-	assert_false(f.battle.has("joined_day"))
+	assert_false(f.battle.ground.joined_day >= 0)
 	assert_eq(_at(f, f.a), Vector2i(5000, 0))
 	assert_eq(_at(f, f.enemy), Vector2i(-1000, 0))
 
@@ -297,7 +297,7 @@ func test_holding_side_does_not_close() -> void:
 func test_formed_units_keep_places_once_the_newcomer_forms() -> void:
 	var f := _fixture()
 	var b := String(f.codes[1])
-	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
 	var formed := _formed_on_lines(f)
 	_stand(f, b, Vector2i(3000, 3000))
 	assert_true(BattleContacts.join(f.repo, f.state, 9446, b, "att"))
@@ -331,11 +331,11 @@ func test_ranged_fire_waits_until_a_unit_has_formed() -> void:
 		_day(f)
 	assert_eq(BattleEngagement.pairs(f.repo, f.state, f.battle)[0].att_shots, [bow] as Array[String], "formed: it shoots over its front")
 	assert_true(BattleRanged.fires(f.repo, f.state, f.battle, bow))
-	f.battle.formed_day.erase(bow)
+	f.battle.ground.formed_day.erase(bow)
 	assert_eq(BattleEngagement.pairs(f.repo, f.state, f.battle)[0].att_shots, [] as Array[String], "still walking to its cell: no shot")
 	assert_false(BattleRanged.fires(f.repo, f.state, f.battle, bow))
-	f.battle.formed_day[bow] = f.state.absolute_day()
-	f.battle.formed_day.erase(f.enemy)
+	f.battle.ground.formed_day[bow] = f.state.absolute_day()
+	f.battle.ground.formed_day.erase(f.enemy)
 	assert_false(BattleRanged.fires(f.repo, f.state, f.battle, bow), "nor is a foe still walking shot at")
 
 
@@ -359,26 +359,26 @@ func test_archers_against_archers_shoot_from_their_cells() -> void:
 # --- merge ---
 
 func test_merge_unions_formed_day() -> void:
-	var survivor := {"att": ["a"], "def": ["e"], "rounds": 0, "standoff": true, "formed_day": {"a": 5}}
-	var gone := {"att": ["b"], "def": ["f"], "rounds": 0, "standoff": true, "formed_day": {"f": 7}}
+	var survivor := Battle.from_dict({"att": ["a"], "def": ["e"], "rounds": 0, "standoff": true, "formed_day": {"a": 5}})
+	var gone := Battle.from_dict({"att": ["b"], "def": ["f"], "rounds": 0, "standoff": true, "formed_day": {"f": 7}})
 	BattleMerge.fold_standoff(survivor, gone, {})
-	assert_eq(survivor.formed_day, {"a": 5, "f": 7})
-	assert_true(survivor.standoff)
+	assert_eq(survivor.ground.formed_day, {"a": 5, "f": 7})
+	assert_true(survivor.ground.standoff)
 
 
 func test_merge_into_a_fought_battle_keeps_it_fighting() -> void:
-	var survivor := {"att": ["a", "x"], "def": ["e"], "rounds": 2}
-	var gone := {"att": ["x"], "def": ["f"], "rounds": 0, "standoff": true, "formed_day": {"x": 9}}
+	var survivor := Battle.from_dict({"att": ["a", "x"], "def": ["e"], "rounds": 2})
+	var gone := Battle.from_dict({"att": ["x"], "def": ["f"], "rounds": 0, "standoff": true, "formed_day": {"x": 9}})
 	BattleMerge.fold_standoff(survivor, gone, {"x": "att"})
-	assert_eq(survivor.formed_day, {"x": 9, "a": 0, "e": 0}, "the fought battle's units count as formed; the newcomer keeps its day")
-	assert_true(survivor.standoff)
+	assert_eq(survivor.ground.formed_day, {"x": 9, "a": 0, "e": 0}, "the fought battle's units count as formed; the newcomer keeps its day")
+	assert_true(survivor.ground.standoff)
 
 
 func test_merge_of_two_battles_without_the_flag_adds_nothing() -> void:
-	var survivor := {"att": ["a"], "def": ["e"], "rounds": 2}
-	BattleMerge.fold_standoff(survivor, {"att": ["b"], "def": ["f"], "rounds": 1}, {})
-	assert_false(survivor.has("standoff"))
-	assert_false(survivor.has("formed_day"))
+	var survivor := Battle.from_dict({"att": ["a"], "def": ["e"], "rounds": 2})
+	BattleMerge.fold_standoff(survivor, Battle.from_dict({"att": ["b"], "def": ["f"], "rounds": 1}), {})
+	assert_false(survivor.ground.standoff)
+	assert_false(not survivor.ground.formed_day.is_empty())
 
 
 # --- a field battle day by day through BattleSystem.settle_day (cells, deployment, rounds) ---
@@ -388,8 +388,8 @@ func test_field_battle_forms_stands_off_closes_then_fights() -> void:
 	var state := Scenario.contact(repo, 10)
 	state.town_seat.clear()
 	BattleContacts.detect_contacts(repo, state)
-	var battle: Dictionary = state.battles[0]
-	battle["actions"] = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
+	var battle: Battle = state.battles[0]
+	battle.conduct.actions = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
 	for entry: Regiment in state.regiments.values() + state.foes.values():
 		entry.morale = 80
 		entry.supplies = 10000
@@ -407,8 +407,8 @@ func test_field_battle_forms_stands_off_closes_then_fights() -> void:
 			- Units.at_m(repo, state, String(battle.def[0])).x))
 		ArmyStores.eat_day(repo, state)
 		state.day += 1
-	assert_true(battle.get("standoff", false))
+	assert_true(battle.ground.standoff)
 	assert_almost_eq(widest, 6000, 1, "the lines stood the stand-off gap apart")
-	var formed: int = battle.formed_day.values().max()
+	var formed: int = battle.ground.formed_day.values().max()
 	assert_eq(first_round, formed + 1, "the first round comes on the day the stand-off ends")
-	assert_eq(int(battle.joined_day), first_round)
+	assert_eq(int(battle.ground.joined_day), first_round)

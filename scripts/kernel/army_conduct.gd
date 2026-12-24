@@ -204,7 +204,7 @@ static func settle_units(repo: DataRepository, state: GameState) -> void:
 		if hurt > 0:
 			var result := MilitaryRoster.transfer_units(repo, state, "forage:%d:%s" % [state.tick, c],
 				[MenMove.OfUnit.new(c, "fit", "wounded", hurt)], Msg.make("army.personnel.forage_harassment", {"regiment": c}))
-			if result.has("error"):
+			if not result.is_ok():
 				continue
 		state.conduct_marks[marker] = state.tick
 		if d <= 0:

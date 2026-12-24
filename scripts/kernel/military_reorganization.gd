@@ -14,9 +14,9 @@ static func reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 	var living_complete := int(state.military_migration.get("living_cap_version", 0)) == 2 \
 		and not bool(state.military_migration.get("organization_pending", false))
 	var ground_pending := false
-	for battle: Dictionary in state.battles:
-		if not bool(battle.get("ended", false)) and not bool(battle.get("finished", false)) \
-				and not battle.has("cells_version"):
+	for battle: Battle in state.battles:
+		if not bool(battle.ended) and not bool(battle.finished) \
+				and not battle.ground.cells_version > 0:
 			ground_pending = true
 	if living_complete and not ground_pending:
 		return {"status": "complete"}
@@ -27,8 +27,8 @@ static func reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 	var result := {"status": "complete"} if living_complete else _reconcile(repo, candidate)
 	if result.status == "error":
 		return result
-	for battle: Dictionary in BattleSystem.edit_all(candidate):
-		if bool(battle.get("ended", false)) or bool(battle.get("finished", false)): continue
+	for battle: Battle in BattleSystem.edit_all(candidate):
+		if bool(battle.ended) or bool(battle.finished): continue
 		if BattleCellsMigration.lay_out_old(repo, candidate, battle).status == "deferred":
 			result.status = "deferred"
 	tx.commit(["army_roster", "military_rosters", "military_cohorts", "military_migration",
@@ -183,16 +183,16 @@ static func _validate(repo: DataRepository, state: GameState, code: String) -> D
 	return {"living": living, "parts": provenance.parts}
 
 static func _frozen(state: GameState, code: String) -> bool:
-	for battle: Dictionary in state.battles:
-		if code in battle.get("att", []) or code in battle.get("def", []):
-			if not (battle.get("pending_round", {}) as Dictionary).is_empty():
+	for battle: Battle in state.battles:
+		if code in battle.att or code in battle.def:
+			if not (battle.pending_round as Dictionary).is_empty():
 				return true
 	return false
 
 static func _in_battle(state: GameState, code: String) -> bool:
-	for battle: Dictionary in state.battles:
-		if not bool(battle.get("ended", false)) and not bool(battle.get("finished", false)) \
-				and (code in battle.get("att", []) or code in battle.get("def", [])):
+	for battle: Battle in state.battles:
+		if not bool(battle.ended) and not bool(battle.finished) \
+				and (code in battle.att or code in battle.def):
 			return true
 	return false
 
@@ -305,9 +305,9 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 		var prizes := BattleRounds.apportion(targets, int(state.unit_prize_gold[code]))
 		for i: int in children.size(): state.unit_prize_gold[children[i]] = int(prizes[i])
 	LawSystem.inherit_unit_scopes(state, code, children)
-	for current: Dictionary in BattleSystem.edit_all(state):
-		if bool(current.get("ended", false)) or bool(current.get("finished", false)): continue
-		if not code in current.get("att", []) and not code in current.get("def", []): continue
+	for current: Battle in BattleSystem.edit_all(state):
+		if bool(current.ended) or bool(current.finished): continue
+		if not code in current.att and not code in current.def: continue
 		_battle(state, current, code, children)
 	for host: String in state.ai_hosts:
 		var kept: Dictionary = state.ai_hosts[host].extra
@@ -462,7 +462,7 @@ static func _appoint(repo: DataRepository, state: GameState, children: Array, ma
 				if donor in fragments: fragments[fragments.find(donor)] = named_id
 		taken[person] = true
 		var appointed := Commanders.assign(repo, state, child, person, Msg.make("army.personnel.split_appointed"))
-		if appointed.has("error"): return "%s: %s" % [child, appointed.error]
+		if not appointed.is_ok(): return "%s: %s" % [child, appointed.error]
 		UnitRoster.edit_of(state, child).clear_vacancy()
 	return ""
 
@@ -525,19 +525,19 @@ static func _quantities(out: Dictionary, old: Dictionary, weights: Array, index:
 
 ## The unit that was split keeps its cell and its record in the battle; its children stand by it,
 ## holding, until a cell is empty (BattleDeployment.lay_out).
-static func _battle(state: GameState, battle: Dictionary, code: String, children: Array) -> void:
+static func _battle(state: GameState, battle: Battle, code: String, children: Array) -> void:
 	for child: String in children:
 		if child == code:
 			continue
 		var held := Regiment.edit_of(state, child)
 		if held != null:
-			held.tie.living_hold_battle = int(battle["id"])
-		if battle.get("unit_formations", {}).has(code):
-			battle.unit_formations[child] = battle.unit_formations[code].duplicate(true)
+			held.tie.living_hold_battle = int(battle.id)
+		if battle.conduct.unit_formations.has(code):
+			battle.conduct.unit_formations[child] = battle.conduct.unit_formations[code].duplicate(true)
 	for side: String in BattleSystem.SIDES:
-		battle[side] = _expanded_codes(battle[side], code, children)
-		if (battle.get("brought", {}).get(side, []) as Array).has(code):
-			battle["brought"][side] = _expanded_codes(battle["brought"][side], code, children)
+		battle.units(side).assign(_expanded_codes(battle.units(side), code, children))
+		if (battle.flight.brought.get(side, []) as Array).has(code):
+			battle.flight.brought[side] = _expanded_codes(battle.flight.brought[side], code, children)
 
 
 static func _projects(repo: DataRepository, state: GameState, code: String, children: Array,

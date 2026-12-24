@@ -29,9 +29,15 @@ var cam: Map3DCameraView
 var game: Map3DGameView
 var weather: Map3DLayerWeather
 var _ratio := 1.0
-## kind -> {node: GPUParticles3D, fall: ShaderMaterial, drop: ShaderMaterial}
-var _parts: Dictionary = {}
+var _parts: Dictionary[String, Part] = {}  ## by kind (KINDS)
 var _strength := 0.0
+
+
+## One kind of falling weather.
+class Part:
+	var node: Map3DPrecipKind
+	var fall: ShaderMaterial  ## moves the drops
+	var drop: ShaderMaterial  ## draws one
 
 
 func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_weather: Map3DLayerWeather) -> void:
@@ -55,14 +61,18 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p
 		fall.set_shader_parameter("m_per_px", float(ctx.meta.get("m_per_px", 50.0)))
 		fall.set_shader_parameter("step_px", float(weather.look.field_step_px))
 		drop.set_shader_parameter("kind", float(node.kind))
-		_parts[kind] = {"node": node, "fall": fall, "drop": drop}
+		var part := Part.new()
+		part.node = node
+		part.fall = fall
+		part.drop = drop
+		_parts[kind] = part
 
 
 ## A tier's share of the drops (graphics_quality weather_particles).
 func apply_quality(row: Dictionary) -> void:
 	_ratio = clampf(Map3DQuality.num(row, "weather_particles"), 0.0, 1.0)
 	for kind: String in _parts:
-		(_parts[kind]["node"] as GPUParticles3D).amount_ratio = _ratio
+		_parts[kind].node.amount_ratio = _ratio
 
 
 ## How much falls now: 0 with the clock stopped, the look off or the camera
@@ -85,14 +95,14 @@ func step() -> void:
 	var wind_node := get_node_or_null("../Wind") as Map3DLayerWind
 	var wind := wind_node.direction() if wind_node != null else Vector2.RIGHT
 	for kind: String in _parts:
-		var node: Map3DPrecipKind = _parts[kind]["node"]
+		var node := _parts[kind].node
 		var on := _strength > 0.01 and weather.falls(kind)
 		if node.emitting != on:
 			node.emitting = on
 		if not on:
 			continue
-		var fall: ShaderMaterial = _parts[kind]["fall"]
-		var drop: ShaderMaterial = _parts[kind]["drop"]
+		var fall := _parts[kind].fall
+		var drop := _parts[kind].drop
 		var height := d * height_share
 		var speed := height / maxf(node.lifetime, 0.01)
 		var slant := node.slant * speed
@@ -114,4 +124,4 @@ func step() -> void:
 
 func strength() -> float: return _strength
 func emitting(kind: String) -> bool:
-	return _parts.has(kind) and (_parts[kind]["node"] as GPUParticles3D).emitting
+	return _parts.has(kind) and _parts[kind].node.emitting

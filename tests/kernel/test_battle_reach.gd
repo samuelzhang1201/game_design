@@ -17,21 +17,21 @@ func _fixture(apart_m := 4000, standoff := false) -> Dictionary:
 	codes.sort()
 	var a := String(codes[0])
 	var enemy := String(state.foes.keys()[0])
-	var battle := {"id": 896, "att": [a], "def": [enemy], "rounds": 0, "start_day": state.absolute_day(),
+	var battle := Battle.from_dict({"id": 896, "att": [a], "def": [enemy], "rounds": 0, "start_day": state.absolute_day(),
 		"town": "", "place_x_m": 0, "place_y_m": 0,
-		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}}
+		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
 	for code: String in [a, enemy]:
 		for arm: String in repo.world_table("military", "unit_types"):
 			state.army_roster[code][arm] = "0"
 		state.army_roster[code].infantry = "500"
-		assert_false(Personnel.replace(repo, state, code, 100).has("error"))
+		assert_true(Personnel.replace(repo, state, code, 100).is_ok())
 		var entry := Regiment.edit_of(state, code)
 		entry.supplies = 100000
 		entry.morale = 100
 		entry.order = ArmySystem.ORDER_GARRISON
 		entry.x_m = apart_m if code == a else 0
 		entry.y_m = 0
-	state.battles = [battle]
+	state.battles.assign([battle])
 	BattleFormation.ensure(battle)
 	BattleDeployment.choose_ground(repo, state, battle)
 	return {"repo": repo, "state": state, "a": a, "enemy": enemy, "battle": battle, "events": []}
@@ -131,7 +131,7 @@ func test_a_pursuit_that_cannot_close_ends_the_battle() -> void:
 func test_a_holding_side_does_not_pursue() -> void:
 	var f := _fixture()
 	_held_withdrawal(f)
-	f.battle.actions.att = {"kind": "hold"}
+	f.battle.conduct.actions.att = {"kind": "hold"}
 	f.state.day += 1
 	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(_at(f, f.a), Vector2i(4000, 0))
@@ -140,7 +140,7 @@ func test_a_holding_side_does_not_pursue() -> void:
 func test_a_bounded_pursuit_stops_at_its_farthest() -> void:
 	var f := _fixture(4900)
 	_held_withdrawal(f)
-	f.battle.actions.att = {"kind": "hold"}
+	f.battle.conduct.actions.att = {"kind": "hold"}
 	var order := {"id": "p", "unit": f.a, "battle_id": 896, "task": "pursue", "max_route_m": 1000}
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, order).get("status"), "pending")
 	BattleTaskSystem.deliver_task(f.repo, f.state, "p")

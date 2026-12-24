@@ -69,13 +69,13 @@ static func works(rows: Array, module_m: float, height_at: Callable) -> Works:
 	out.runs = runs_of(rows, module_m, height_at)
 	if not out.runs.is_empty():
 		out.origin = out.runs[0].at[0]
-	for h: Dictionary in rows:
-		if h["type"] != GATE and h["type"] != TOWER:
+	for h: Map3DHouse in rows:
+		if h.type != GATE and h.type != TOWER:
 			continue
 		var post := Post.new()
-		var at: Vector2 = h["at"]
-		var yaw := deg_to_rad(float(h["yaw_deg"]))
-		post.gate = h["type"] == GATE
+		var at := h.at
+		var yaw := deg_to_rad(h.yaw_deg)
+		post.gate = h.type == GATE
 		post.out = Vector2(sin(yaw), cos(yaw))
 		post.at = Vector3(at.x, float(height_at.call(at)), at.y)
 		post.high = post.at.y
@@ -89,9 +89,9 @@ static func works(rows: Array, module_m: float, height_at: Callable) -> Works:
 ## The way from a tower at `at` along the wall on either hand: to the steps next to it.
 static func __ways(rows: Array, at: Vector2) -> Array[Vector2]:
 	var steps: Array[Vector2] = []
-	for h: Dictionary in rows:
-		if (h["type"] == CURTAIN or h["type"] == GATE) and (h["at"] as Vector2).distance_to(at) > 1.0:
-			steps.append(h["at"])
+	for h: Map3DHouse in rows:
+		if (h.type == CURTAIN or h.type == GATE) and h.at.distance_to(at) > 1.0:
+			steps.append(h.at)
 	steps.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(at) < b.distance_squared_to(at))
 	var out: Array[Vector2] = []
 	for p: Vector2 in steps.slice(0, 2):
@@ -102,9 +102,9 @@ static func __ways(rows: Array, at: Vector2) -> Array[Vector2]:
 ## The runs of one settlement's `rows` (Map3DHouses.load_csv's, by rank), `module_m` long each,
 ## on the ground `height_at` (world XZ -> metres).
 static func runs_of(rows: Array, module_m: float, height_at: Callable) -> Array[Run]:
-	var ring: Array[Dictionary] = []
-	for h: Dictionary in rows:
-		if h["type"] == CURTAIN or h["type"] == GATE:
+	var ring: Array[Map3DHouse] = []
+	for h: Map3DHouse in rows:
+		if h.type == CURTAIN or h.type == GATE:
 			ring.append(h)
 	var runs: Array[Run] = []
 	var n := ring.size()
@@ -112,7 +112,7 @@ static func runs_of(rows: Array, module_m: float, height_at: Callable) -> Array[
 		return runs
 	# where the line stops after a step: at a gate, or at the water, which the bake lays none across
 	var stops := func(i: int) -> bool:
-		return ring[i]["type"] == GATE or ring[(i + 1) % n]["type"] == GATE \
+		return ring[i].type == GATE or ring[(i + 1) % n].type == GATE \
 			or __gap(ring[i], ring[(i + 1) % n], module_m) > module_m * GAP_SHARE
 	var first := range(n).find_custom(stops)
 	var line := PackedVector2Array()
@@ -124,7 +124,7 @@ static func runs_of(rows: Array, module_m: float, height_at: Callable) -> Array[
 	for k in range(1, n + 1):
 		var i := (first + k) % n
 		var h := ring[i]
-		if h["type"] == GATE:
+		if h.type == GATE:
 			continue
 		if line.is_empty():
 			line.append(__start(ring[posmod(i - 1, n)], h, ring[(i + 1) % n], module_m))
@@ -139,42 +139,42 @@ static func runs_of(rows: Array, module_m: float, height_at: Callable) -> Array[
 
 
 ## Where two neighbouring modules meet: midway between their nearest ends.
-static func __joint(a: Dictionary, b: Dictionary, half: float) -> Vector2:
-	return (__end_toward(a, b["at"], half) + __end_toward(b, a["at"], half)) * 0.5
+static func __joint(a: Map3DHouse, b: Map3DHouse, half: float) -> Vector2:
+	return (__end_toward(a, b.at, half) + __end_toward(b, a.at, half)) * 0.5
 
 
-static func __end_toward(h: Dictionary, to: Vector2, half: float) -> Vector2:
-	var yaw := deg_to_rad(float(h["yaw_deg"]))
+static func __end_toward(h: Map3DHouse, to: Vector2, half: float) -> Vector2:
+	var yaw := deg_to_rad(h.yaw_deg)
 	var dir := Vector2(cos(yaw), -sin(yaw))
-	var at: Vector2 = h["at"]
-	return at + dir * half * float(h.get("stretch", 1.0)) * (1.0 if dir.dot(to - at) >= 0.0 else -1.0)
+	var at := h.at
+	return at + dir * half * h.stretch * (1.0 if dir.dot(to - at) >= 0.0 else -1.0)
 
 
 ## The open ground between two neighbouring steps' near ends.
-static func __gap(a: Dictionary, b: Dictionary, module_m: float) -> float:
-	return __end_toward(a, b["at"], module_m * 0.5).distance_to(__end_toward(b, a["at"], module_m * 0.5))
+static func __gap(a: Map3DHouse, b: Map3DHouse, module_m: float) -> float:
+	return __end_toward(a, b.at, module_m * 0.5).distance_to(__end_toward(b, a.at, module_m * 0.5))
 
 
 ## Where a run that ends with step `h` ends: some way into the gate `beyond` it, or, at the water,
 ## at the step's own end, the one away from its other neighbour `back`.
-static func __start(beyond: Dictionary, h: Dictionary, back: Dictionary, module_m: float) -> Vector2:
+static func __start(beyond: Map3DHouse, h: Map3DHouse, back: Map3DHouse, module_m: float) -> Vector2:
 	var half := module_m * 0.5
-	if beyond["type"] == GATE and __gap(beyond, h, module_m) <= module_m * GAP_SHARE:
+	if beyond.type == GATE and __gap(beyond, h, module_m) <= module_m * GAP_SHARE:
 		var joint := __joint(beyond, h, half)
-		return joint + (joint - (h["at"] as Vector2)).normalized() * INTO_GATE_M
-	var at: Vector2 = h["at"]
-	return at * 2.0 - __end_toward(h, back["at"], half)
+		return joint + (joint - h.at).normalized() * INTO_GATE_M
+	var at := h.at
+	return at * 2.0 - __end_toward(h, back.at, half)
 
 
 ## The line through `pts`, cut every STEP_M; `facing` a module of it, whose front says which side
 ## is out.
-static func __run(pts: PackedVector2Array, facing: Dictionary, closed: bool, height_at: Callable) -> Run:
+static func __run(pts: PackedVector2Array, facing: Map3DHouse, closed: bool, height_at: Callable) -> Run:
 	var sides := pts.size() - 1
-	var yaw := deg_to_rad(float(facing["yaw_deg"]))
+	var yaw := deg_to_rad(facing.yaw_deg)
 	var front := Vector2(sin(yaw), cos(yaw))
 	var nearest := 0
 	for s in sides:
-		if __middle(pts, s).distance_squared_to(facing["at"]) < __middle(pts, nearest).distance_squared_to(facing["at"]):
+		if __middle(pts, s).distance_squared_to(facing.at) < __middle(pts, nearest).distance_squared_to(facing.at):
 			nearest = s
 	var hand := 1.0 if (pts[nearest + 1] - pts[nearest]).orthogonal().dot(front) >= 0.0 else -1.0
 	var outs := PackedVector2Array()

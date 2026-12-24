@@ -50,7 +50,7 @@ func test_encounter_stops_catchup_and_resumes_without_a_second_day_fee() -> void
 	root._process(40.0)
 	assert_eq(session.kernel.state.day, 10)
 	assert_eq(session.clock.speed, 0)
-	assert_eq(int(session.kernel.state.battles[0]["rounds"]), 0)
+	assert_eq(session.kernel.state.battles[0].rounds, 0)
 	var panel := root.get_node_or_null("BattleEncounterPanel")
 	assert_not_null(panel, "encounter has an authored, actionable panel")
 	if panel == null:
@@ -127,8 +127,8 @@ func test_duplicate_old_confirmation_does_not_hide_the_next_encounter() -> void:
 
 func test_local_battle_order_can_be_reissued_after_a_different_order() -> void:
 	session.fixture(func(st: GameState) -> void: BattleContacts.detect_contacts(session.kernel.data, st))
-	var battle: Dictionary = session.kernel.state.battles[0]
-	var code := String(battle["def"][0])
+	var battle: Battle = session.kernel.state.battles[0]
+	var code := String(battle.def[0])
 	session.fixture(func(s: GameState) -> void: s.king_state["x_m"] = session.kernel.state.regiments[code].x_m)
 	session.fixture(func(s: GameState) -> void: s.king_state["y_m"] = session.kernel.state.regiments[code].y_m)
 	var root: GameRoot = load("res://scenes/game_root.tscn").instantiate()
@@ -136,6 +136,6 @@ func test_local_battle_order_can_be_reissued_after_a_different_order() -> void:
 	await wait_process_frames(2)
 	root.set_process(false)
 	for kind: String in ["attack", "hold", "attack"]:
-		root.battles.on_order(code, int(battle["id"]), kind)
+		root.battles.on_order(code, int(battle.id), kind)
 		assert_eq(BattleOrders.kind(battle, "def"), kind)
 	assert_eq(session.kernel.state.battle_orders.size(), 3, "Three player commands need three durable warrant IDs")

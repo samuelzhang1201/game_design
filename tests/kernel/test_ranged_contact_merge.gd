@@ -34,17 +34,17 @@ func _fixture(gap := 3300) -> Dictionary:
 		stored.morale = 100
 		stored.order = ArmySystem.ORDER_STANDBY
 		stored.unset("camp_town")
-	var a := {"id": 1, "att": [f1], "def": [p1], "rounds": 1, "start_day": 0,
+	var a := Battle.from_dict({"id": 1, "att": [f1], "def": [p1], "rounds": 1, "start_day": 0,
 		"town": "", "place_x_m": 1000, "place_y_m": 1000,
-		"actions": {"def": {"kind": "attack"}, "att": {"kind": "hold"}}}
-	var b := {"id": 2, "att": [p2], "def": [f2], "rounds": 3, "start_day": 0,
-		"town": "", "place_x_m": 1300, "place_y_m": 1000, "actions": {}}
-	state.battles = [a, b]
-	for battle: Dictionary in state.battles:
+		"actions": {"def": {"kind": "attack"}, "att": {"kind": "hold"}}})
+	var b := Battle.from_dict({"id": 2, "att": [p2], "def": [f2], "rounds": 3, "start_day": 0,
+		"town": "", "place_x_m": 1300, "place_y_m": 1000, "actions": {}})
+	state.battles.assign([a, b])
+	for battle: Battle in state.battles:
 		BattleFormation.ensure(battle)
 		BattleRules.freeze(repo, state, battle)
 		BattleDeployment.choose_ground(repo, state, battle)
-		battle["deployed_day"] = state.absolute_day()
+		battle.ground.deployed_day = state.absolute_day()
 	return {"repo": repo, "state": state, "a": a, "b": b, "p1": p1, "p2": p2, "f1": f1, "f2": f2}
 
 
@@ -74,7 +74,7 @@ func test_units_out_of_range_and_non_ranged_units_do_not_merge() -> void:
 
 func test_retreating_shooter_does_not_merge() -> void:
 	var f := _fixture()
-	f.a.actions.def.kind = "retreat"
+	f.a.conduct.actions.def.kind = "retreat"
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
 
 
@@ -90,7 +90,7 @@ func test_json_and_retry_preserve_once_only_daily_receipt() -> void:
 	var personnel := JSON.stringify(StateRecord.save_table(loaded.military_cohorts)).sha256_text()
 	var supplies := int(loaded.regiments[f.p1].supplies)
 	BattleSystem.step_battle(f.repo, loaded, 2)
-	assert_eq(int(loaded.battles[0].rounds), 3)
+	assert_eq(loaded.battles[0].rounds, 3)
 	assert_eq(JSON.stringify(StateRecord.save_table(loaded.military_cohorts)).sha256_text(), personnel)
 	assert_eq(int(loaded.regiments[f.p1].supplies), supplies)
 
@@ -105,8 +105,8 @@ func test_incompatible_enemy_relations_do_not_merge() -> void:
 func test_source_terms_protect_actual_cross_battle_target() -> void:
 	for source: String in ["a", "b"]:
 		var f := _fixture()
-		f[source].parley.parties = {"att": [f.p1], "def": [f.f2]}
-		f[source].parley.agreed = {"ceasefire": {"policy": "protect"}}
+		f[source].talk.parley.parties = {"att": [f.p1], "def": [f.f2]}
+		f[source].talk.parley.agreed = {"ceasefire": {"policy": "protect"}}
 		assert_eq(BattleMerge.day(f.repo, f.state), [], "Protection follows parties in either source")
 
 
@@ -128,12 +128,12 @@ func test_received_designated_task_cannot_authorize_other_field() -> void:
 
 func test_protected_withdrawal_reserve_and_captured_cannot_trigger_fire() -> void:
 	var f := _fixture()
-	f.b.parley.parties = {"att": [f.p1], "def": [f.f2]}
-	f.b.parley.agreed = {"safe_withdrawal": {"policy": "protect"}}
-	f.b.actions["def"] = {"kind": "retreat"}
+	f.b.talk.parley.parties = {"att": [f.p1], "def": [f.f2]}
+	f.b.talk.parley.agreed = {"safe_withdrawal": {"policy": "protect"}}
+	f.b.conduct.actions["def"] = {"kind": "retreat"}
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
 	var reserve := _fixture()
-	reserve.a["reserves"] = {reserve.p1: true}
+	reserve.a.ground.reserves = {reserve.p1: true}
 	assert_eq(BattleMerge.day(reserve.repo, reserve.state), [])
 	var captured := _fixture()
 	Regiment.edit_of(captured.state, captured.f2).tie.captured = true
@@ -146,7 +146,7 @@ func test_json_before_merge_and_reversed_battle_order_choose_same_survivor() -> 
 	loaded.battles.reverse()
 	assert_eq(BattleMerge.day(f.repo, f.state), BattleMerge.day(f.repo, loaded))
 	assert_eq(loaded.battle_aliases, f.state.battle_aliases)
-	assert_eq(loaded.battles, f.state.battles)
+	assert_eq(StateRecord.save_list(loaded.battles), StateRecord.save_list(f.state.battles))
 
 
 func test_actual_merged_round_settles_once_through_either_alias() -> void:
@@ -184,17 +184,17 @@ func test_actual_merged_round_settles_once_through_either_alias() -> void:
 
 func test_target_source_restrained_agreement_bars_cross_field_pursuit() -> void:
 	var f := _fixture()
-	f.b.parley.parties = {"att": [f.p1], "def": [f.f2]}
-	f.b.parley.agreed = {"tactics": {"policy": "restrained"}}
-	f.b.actions["def"] = {"kind": "retreat"}
+	f.b.talk.parley.parties = {"att": [f.p1], "def": [f.f2]}
+	f.b.talk.parley.agreed = {"tactics": {"policy": "restrained"}}
+	f.b.conduct.actions["def"] = {"kind": "retreat"}
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
 
 
 func test_target_source_protects_routed_unit_with_hold_side_order() -> void:
 	var f := _fixture()
-	f.b.parley.parties = {"att": [f.p1], "def": [f.f2]}
-	f.b.parley.agreed = {"safe_withdrawal": {"policy": "protect"}}
-	f.b.actions["def"] = {"kind": "hold"}
-	f.b["routed_side"] = "def"
+	f.b.talk.parley.parties = {"att": [f.p1], "def": [f.f2]}
+	f.b.talk.parley.agreed = {"safe_withdrawal": {"policy": "protect"}}
+	f.b.conduct.actions["def"] = {"kind": "hold"}
+	f.b.flight.routed_side = "def"
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.b, f.f2).kind, "retreat")
 	assert_eq(BattleMerge.day(f.repo, f.state), [], "Protected actual retreat cannot trigger cross-field fire")

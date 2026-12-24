@@ -479,13 +479,13 @@ static func _take(repo: DataRepository, state: GameState, town: String, attacker
 	var days := rec.days if rec != null else 0
 	var progress := rec.progress if rec != null else 0
 	# the assault under way ends with the town
-	for bt: Dictionary in state.battles.duplicate():
-		if String(bt["town"]) == town and _holds_side(state, bt, hosts, units):
+	for bt: Battle in state.battles.duplicate():
+		if String(bt.town) == town and _holds_side(state, bt, hosts, units):
 			var winner := ""
 			for side: String in BattleSystem.SIDES:
-				for unit: String in bt.get(side, []):
+				for unit: String in bt.units(side):
 					if ArmySystem.realm_of(repo, unit, state) == attacker: winner = side
-			events.append(BattleRetreat.call_off(state, int(bt["id"]), repo, winner))
+			events.append(BattleRetreat.call_off(state, int(bt.id), repo, winner))
 	var garrison := defenders_of(repo, state, town)
 	# the town's month, read before its manors move (the sack's measure)
 	var month := RaidSystem.month_of(repo, state, EnemyTargets.target_cell(repo, state, EnemyAi.KIND_TOWN, town)) \
@@ -782,7 +782,7 @@ static func _siege_day(repo: DataRepository, state: GameState, lead: String, id:
 	SiegeTactics.day(repo, state, sid)
 	SiegeTactics.bombard(repo, state, sid)
 	var blockade := SiegeBlockade.day(repo, state, sid)
-	if SiegeBlockade.yields(repo, state, sid) and not SiegeBlockade.hand_over(repo, state, sid).has("error"):
+	if SiegeBlockade.yields(repo, state, sid) and SiegeBlockade.hand_over(repo, state, sid).is_ok():
 		_fall(repo, state, lead, id, hosts, events, true)
 		return
 	var att := attack_power(repo, state, town)
@@ -979,15 +979,15 @@ static func _besiegers_side(state: GameState, e: Dictionary, hosts: Array, units
 
 ## True while a battle at the town holds a besieging unit.
 static func _assault_running(state: GameState, town: String, hosts: Array, units: Array) -> bool:
-	for b: Dictionary in state.battles:
-		if String(b["town"]) == town and _holds_side(state, b, hosts, units):
+	for b: Battle in state.battles:
+		if String(b.town) == town and _holds_side(state, b, hosts, units):
 			return true
 	return false
 
 
-static func _holds_side(state: GameState, b: Dictionary, hosts: Array, units: Array) -> bool:
+static func _holds_side(state: GameState, b: Battle, hosts: Array, units: Array) -> bool:
 	for side: String in BattleSystem.SIDES:
-		for c: Variant in b[side]:
+		for c: Variant in b.units(side):
 			if _of_side(state, String(c), hosts, units):
 				return true
 	return false

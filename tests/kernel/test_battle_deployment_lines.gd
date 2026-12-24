@@ -70,7 +70,7 @@ func _foot(f: Dictionary, code: String, men: int) -> void:
 		f.state.army_roster[code][arm] = "0"
 	f.state.army_roster[code].is_royal = "0"
 	f.state.army_roster[code].infantry = str(men)
-	assert_false(Personnel.replace(f.repo, f.state, code, men).has("error"))
+	assert_true(Personnel.replace(f.repo, f.state, code, men).is_ok())
 
 
 func _at(f: Dictionary, code: String) -> Vector2i:
@@ -88,8 +88,8 @@ func test_two_with_no_standoff_draw_up_on_the_day_of_contact() -> void:
 	assert_eq(_at(f, f.a), Vector2i(4050, 0))
 	assert_eq(_at(f, f.enemy), Vector2i(950, 0))
 	var today: int = f.state.absolute_day()
-	assert_eq(f.battle.formed_day, {f.a: today, f.enemy: today})
-	assert_eq(int(f.battle.joined_day), today, "nothing holds them: the lines are closed")
+	assert_eq(f.battle.ground.formed_day, {f.a: today, f.enemy: today})
+	assert_eq(int(f.battle.ground.joined_day), today, "nothing holds them: the lines are closed")
 
 
 func test_targets_and_two_day_approach() -> void:
@@ -98,11 +98,11 @@ func test_targets_and_two_day_approach() -> void:
 	assert_eq(BattleDeployment.cell_place(f.repo, f.state, f.battle, f.enemy), Vector2i(4450, 0))
 	assert_eq(_at(f, f.a), Vector2i(8500, 0), "a day's step on the day of contact")
 	assert_eq(_at(f, f.enemy), Vector2i(3500, 0))
-	assert_false(f.battle.has("joined_day"), "nobody has formed")
+	assert_false(f.battle.ground.joined_day >= 0, "nobody has formed")
 	_day(f)
 	assert_eq(_at(f, f.a), Vector2i(7550, 0))
 	assert_eq(_at(f, f.enemy), Vector2i(4450, 0))
-	assert_eq(int(f.battle.joined_day), f.state.absolute_day())
+	assert_eq(int(f.battle.ground.joined_day), f.state.absolute_day())
 
 
 func test_diagonal_deployment_uses_a_positive_step_inside_the_integer_budget() -> void:
@@ -151,12 +151,12 @@ func test_a_seated_or_captured_unit_does_not_step() -> void:
 func test_the_line_does_not_turn_with_a_unit_that_strays() -> void:
 	var f := _fixture()
 	_day(f)
-	var axis := int(f.battle.deployment_axis_deg)
-	var place := Vector2i(int(f.battle.place_x_m), int(f.battle.place_y_m))
+	var axis := int(f.battle.ground.deployment_axis_deg)
+	var place := Vector2i(int(f.battle.spot.place_x_m), int(f.battle.spot.place_y_m))
 	_stand(f, f.a, _at(f, f.a) + Vector2i(0, 5000))
 	_day(f)
-	assert_eq(int(f.battle.deployment_axis_deg), axis)
-	assert_eq(Vector2i(int(f.battle.place_x_m), int(f.battle.place_y_m)), place)
+	assert_eq(int(f.battle.ground.deployment_axis_deg), axis)
+	assert_eq(Vector2i(int(f.battle.spot.place_x_m), int(f.battle.spot.place_y_m)), place)
 	assert_eq(_at(f, f.enemy), Vector2i(4450, 0), "nobody else moves for it")
 	_day(f)
 	assert_eq(_at(f, f.a), Vector2i(7550, 0), "it comes back to its own cell")
@@ -194,7 +194,7 @@ func test_retreat_order_stops_both_sides() -> void:
 	var f := _fixture()
 	_stand(f, f.a, Vector2i(12000, 0))
 	_stand(f, f.enemy, Vector2i.ZERO)
-	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "retreat"}}
+	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "retreat"}}
 	_day(f)
 	assert_eq(_at(f, f.a), Vector2i(12000, 0))
 	assert_eq(_at(f, f.enemy), Vector2i.ZERO)
@@ -205,7 +205,7 @@ func test_once_per_day_and_save_roundtrip() -> void:
 	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(_at(f, f.a), Vector2i(8500, 0), "the day of contact was its deployment day")
 	var back := BattleScenario.roundtrip(f.state)
-	assert_eq(back.battles[0], f.battle, "cells, ground and formed days survive the save")
+	assert_eq(back.battles[0].to_dict(), f.battle.to_dict(), "cells, ground and formed days survive the save")
 	BattleDeployment.deploy_day(f.repo, back, back.battles[0])
 	assert_eq(Units.at_m(f.repo, back, f.a), Vector2i(8500, 0), "nor does a loaded game walk twice")
 	back.day += 1
@@ -263,13 +263,13 @@ func test_six_a_side_all_reach_their_cells() -> void:
 	assert_eq(events.filter(func(e: Dictionary) -> bool: return e.kind == "start").size(), 1)
 	f["battle"] = f.state.battles[0]
 	for side: String in BattleSystem.SIDES:
-		f.battle.actions[side] = {"kind": "hold"}
+		f.battle.conduct.actions[side] = {"kind": "hold"}
 	for i: int in 4:
 		f.state.day += 1
 		BattleContacts.prepare_day(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1)
 	assert_eq([f.battle.att.size(), f.battle.def.size()], [6, 6])
-	assert_eq(f.battle.cells.size(), 12, "every one holds a cell")
+	assert_eq(f.battle.ground.cells.size(), 12, "every one holds a cell")
 	for code: String in twelve:
 		assert_true(BattleDeployment.formed(f.battle, code), code + " has formed")
 		assert_eq(_at(f, code), BattleDeployment.cell_place(f.repo, f.state, f.battle, code), code + " stands in its cell")

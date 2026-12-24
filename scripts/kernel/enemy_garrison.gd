@@ -83,7 +83,7 @@ static func __fill_stores(repo: DataRepository, state: GameState, host: String) 
 ## column, or while one of the host's is in a battle.
 static func __who_stays(repo: DataRepository, state: GameState, host: String, town: String) -> Array:
 	var live := EnemyAi.live_regiments(repo, state, host)
-	if live.any(func(c: String) -> bool: return not BattleSystem.battle_of(state, c).is_empty()):
+	if live.any(func(c: String) -> bool: return BattleSystem.battle_of(state, c) != null):
 		return []
 	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	var far := {}

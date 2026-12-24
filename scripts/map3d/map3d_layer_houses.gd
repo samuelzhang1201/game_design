@@ -219,13 +219,12 @@ func build() -> void:
 		if not Map3DHouses.has_model(ctx.repo.map3d_houses[type]):
 			continue
 		var model := _model_of(type)
-		if model.is_empty():
+		if model == null:
 			continue
-		var mesh: Mesh = model["mesh"]
-		var drawn := Map3DHouseMaterials.tinted(mesh, model["materials"], _wall_tints, _roof_tints,
+		var drawn := Map3DHouseMaterials.tinted(model, _wall_tints, _roof_tints,
 			weather, surface_mats, _trim_tints)
 		_meshes[type] = drawn
-		_aabbs[type] = mesh.get_aabb()
+		_aabbs[type] = model.mesh.get_aabb()
 		_cull_aabbs[type] = _animated_bounds(drawn)
 
 
@@ -397,12 +396,12 @@ func __packs_of(code: String, rows: Array) -> Dictionary[String, Map3DHousePack]
 ## The houses of `rows`, of each type that has a mesh (mesh_of), seated on the ground and packed.
 func packs_of(rows: Array) -> Dictionary[String, Map3DHousePack]:
 	var of_type: Dictionary[String, Array] = {}
-	for h: Dictionary in rows:
-		if _meshes.has(h["type"]):
-			of_type.get_or_add(h["type"], []).append(h)
+	for h: Map3DHouse in rows:
+		if _meshes.has(h.type):
+			of_type.get_or_add(h.type, []).append(h)
 	var out: Dictionary[String, Map3DHousePack] = {}
 	for type in of_type:
-		out[type] = Map3DHouses.pack(type, of_type[type], _seat.bind(type),
+		out[type] = Map3DHouses.pack(type, of_type[type], _seat,
 			_wall_tints.size(), _roof_tints.size(), _trim_tints.size())
 	return out
 
@@ -417,17 +416,17 @@ func boxes() -> Dictionary:
 	return _aabbs
 
 
-## Where a house stands, (lowest, seat) — sampled ONCE and kept on its row:
+## Where a house stands, (lowest, seat) — sampled ONCE and kept on it (Map3DHouse.seat):
 ## re-sampling a 5x5 grid under every house each rebuild cost ~40 ms a pan.
 ## How it stands is its table's `seat` (Map3DHouses.seat_of).
-func _seat(h: Dictionary, type: String) -> Vector2:
-	if not h.has("_seat"):
+func _seat(h: Map3DHouse) -> Vector2:
+	if not h.seat.is_finite():
 		var r := ctx.repo
-		h["_seat"] = Map3DHouses.seat_of(h, r.map3d_houses.get(type, {}), _aabbs[type],
+		h.seat = Map3DHouses.seat_of(h, r.map3d_houses.get(h.type, {}), _aabbs[h.type],
 			float(ctx.meta.get("sea_y", 0.0)), r.bal("map3d_pier_deck_m"), r.bal("map3d_house_ground_inset"),
 			int(r.bal("map3d_house_ground_samples")), r.bal("map3d_house_seat_clear_m"), ctx.height_at,
 			r.bal("map3d_house_door_step_m"), r.bal("map3d_house_bury_m"))
-	return h["_seat"]
+	return h.seat
 
 
 const SEAT_AHEAD_USEC := 800  ## how long of each frame seats houses not seen yet
@@ -450,9 +449,9 @@ func seat_ahead(usec: int) -> void:
 			_unseated.erase(next)
 			_seating = (_pos_of[next] as Array).duplicate()
 			continue
-		var h: Dictionary = _seating.pop_back()
-		if _aabbs.has(h["type"]):
-			_seat(h, h["type"])
+		var h: Map3DHouse = _seating.pop_back()
+		if _aabbs.has(h.type):
+			_seat(h)
 
 
 const BATCH_AHEAD_USEC := 2000  ## how long of each frame makes the settlements' own batches
@@ -517,12 +516,11 @@ func _budget() -> int:
 	return int(Map3DQuality.num(qual.q(), "house_budget"))
 
 
-## `type`'s scene's {mesh, materials} (Map3DAssetCache.house_model), {} when
-## it has none.
-func _model_of(type: String) -> Dictionary:
+## `type`'s model; null when it has none.
+func _model_of(type: String) -> Map3DAssetCache.HouseModel:
 	var path := GameArt.path(GameArt.HOUSE_MODELS, type)
 	if not ResourceLoader.exists(path):
 		Map3DWorldLoader.warn_once("houses:" + path, "map3d houses: no house scene at " + path)
-		return {}
+		return null
 	return Map3DAssetCache.house_model(path)  # loaded once, kept between views
 

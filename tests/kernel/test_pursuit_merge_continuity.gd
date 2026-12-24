@@ -23,20 +23,20 @@ func _fixture(flip: bool) -> Dictionary:
 		e.x_m = at[code].x
 		e.y_m = at[code].y
 		Personnel.replace(repo, state, code, 40)
-	var b1 := {"id": 1, "att": [f1] if flip else [p1], "def": [p1] if flip else [f1], "rounds": 1, "start_day": 5, "town": "",
-		"place_x_m": 0, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 1, "agreed": {}}}
-	var b2 := {"id": 2, "att": [p2], "def": [f2], "rounds": 3, "start_day": 3,
-		"town": "", "place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {}}}
-	state.battles = [b1, b2]
+	var b1 := Battle.from_dict({"id": 1, "att": [f1] if flip else [p1], "def": [p1] if flip else [f1], "rounds": 1, "start_day": 5, "town": "",
+		"place_x_m": 0, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 1, "agreed": {}}})
+	var b2 := Battle.from_dict({"id": 2, "att": [p2], "def": [f2], "rounds": 3, "start_day": 3,
+		"town": "", "place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {}}})
+	state.battles.assign([b1, b2])
 	state.tick = 1
 	state.day = 7
 	state.metrics.treasury = 100
 	state.king_state.x_m = 100000000
 	state.king_state.y_m = 100000000
-	for b: Dictionary in state.battles:
+	for b: Battle in state.battles:
 		BattleFormation.ensure(b)
-		BattleReport.enroll(state, b, String(b["att"][0]), "att")
-		BattleReport.enroll(state, b, String(b["def"][0]), "def")
+		BattleReport.enroll(state, b, String(b.att[0]), "att")
+		BattleReport.enroll(state, b, String(b.def[0]), "def")
 		BattleDeployment.choose_ground(repo, state, b)
 	return {"repo": repo, "state": state, "p1": p1, "p2": p2, "f1": f1, "f2": f2}
 
@@ -153,7 +153,7 @@ func test_a_distinct_battle_starts_a_new_pursuit() -> void:
 	var f := _fixture(false)
 	_receive(f, "original")
 	assert_false(BattleTaskSystem.credit_pursuit(f.repo, f.state, f.p2, 400))
-	f.state.battles[1]["id"] = 3 # another encounter, with no alias connecting the two
+	f.state.battles[1].id = 3 # another encounter, with no alias connecting the two
 	Regiment.edit_of(f.state, f.p2).x_m = 6000
 	var fresh := _receive(f, "new_battle", {"battle_id": 3})
 	assert_eq(fresh.status, "received")

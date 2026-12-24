@@ -215,18 +215,19 @@ func has_compass_art() -> bool:
 	return _compass != null and _compass.has_art()
 
 
-## {distance, text, width_px} for the largest 1-2-5 distance whose bar fits
-## in `max_px` at `units_per_px` (the pack's distance_unit per screen px); {}
-## when nothing
-## sensible fits.
-static func scale_bar_for(units_per_px: float, max_px: float, unit: String) -> Dictionary:
+## The scale bar for the largest 1-2-5 distance that fits in `max_px` at `units_per_px` (the pack's
+## distance_unit per screen px); null when nothing sensible fits.
+static func scale_bar_for(units_per_px: float, max_px: float, unit: String) -> ScaleBar.Bar:
 	if units_per_px <= 0.0 or max_px <= 0.0:
-		return {}
+		return null
 	var d := MapGeometry.nice_step(max_px * units_per_px)
 	if d <= 0.0:
-		return {}
-	return {"distance": d, "text": ("%s %s" % [ScaleBar.trim_zeros(d), unit]).strip_edges(),
-		"width_px": d / units_per_px}
+		return null
+	var out := ScaleBar.Bar.new()
+	out.distance = d
+	out.text = ("%s %s" % [ScaleBar.trim_zeros(d), unit]).strip_edges()
+	out.width_px = d / units_per_px
+	return out
 
 
 ## The needle's turn, clockwise from screen-up, at a view yaw (Map3DGeometry

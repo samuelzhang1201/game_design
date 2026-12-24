@@ -176,7 +176,7 @@ func open_for(code: String, at: Vector2) -> void:
 		set_item_disabled(i, not Msg.is_ok(why))
 		set_item_tooltip(i, Words.data_line(session.kernel.data, row, "hint") if Msg.is_ok(why) else Words.text(session.kernel.data, session.kernel.state, why))
 	_add_supply_rows(code)
-	if not BattleSystem.battle_of(session.kernel.state, code).is_empty() and not drafting:
+	if BattleSystem.battle_of(session.kernel.state, code) != null and not drafting:
 		add_item(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.battlefield_orders"), BATTLE)
 	if not drafting:
 		__add_foe_rows(ArmyFoeOrders.in_battle(session, _codes))

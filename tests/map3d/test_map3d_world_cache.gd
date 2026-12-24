@@ -210,9 +210,9 @@ func test_another_world_gets_the_houses_without_the_first_ones_seats() -> void:
 	var b: Node3D = autofree(Node3D.new())
 	var first := Map3DAssetCache.houses(csv, a)
 	var code: String = first.keys()[0]
-	first[code][0]["_seat"] = Vector2(3, 4)
+	first[code][0].seat = Vector2(3, 4)
 	assert_true(is_same(Map3DAssetCache.houses(csv, a), first), "one parse for a world")
 	var second := Map3DAssetCache.houses(csv, b)
 	assert_eq(second.size(), first.size())
-	assert_false((second[code][0] as Dictionary).has("_seat"), "a seat is read off its own world's ground")
+	assert_false((second[code][0] as Map3DHouse).seat.is_finite(), "a seat is read off its own world's ground")
 	Map3DAssetCache.clear()

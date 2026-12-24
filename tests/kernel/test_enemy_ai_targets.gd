@@ -428,7 +428,7 @@ func test_a_host_held_in_a_battle_chooses_when_it_is_free() -> void:
 	var mind: HostMind = s.ai_hosts[host]
 	var target := String(mind.target_id)
 	var anchor := EnemyTargets.anchor_of(repo, s, host)
-	s.battles.append({"id": 900, "att": [anchor], "def": []})
+	s.battles.append(Battle.from_dict({"id": 900, "att": [anchor], "def": []}))
 	assert_false(BattleRetreat.may_withdraw(s, anchor), "its battle holds it")
 	_at_day(s, d0 + int(repo.bal("ai_think_days")))
 	assert_eq(EnemyAi.think(repo, s, host), [])
@@ -569,12 +569,12 @@ func test_one_broken_column_does_not_send_a_host_home() -> void:
 	var columns := EnemyAi.regiments_of(s, host)
 	Regiment.edit_of(s, columns[0]).tie.disengaging = 1
 	assert_eq(EnemyAi.should_retreat(repo, s, host), "", "the others stand")
-	var battle := {"id": 1, "att": columns.slice(0, 2), "def": [], "town": ""}
+	var battle := Battle.from_dict({"id": 1, "att": columns.slice(0, 2), "def": [], "town": ""})
 	s.battles.append(battle)
 	assert_eq(EnemyAi.should_retreat(repo, s, host), "", "and the battle goes on")
-	battle["routed_side"] = "def"
+	battle.flight.routed_side = "def"
 	assert_eq(EnemyAi.should_retreat(repo, s, host), "", "or is won")
-	battle["routed_side"] = "att"
+	battle.flight.routed_side = "att"
 	assert_string_contains(EnemyAi.should_retreat(repo, s, host), "beaten", "its side is routed")
 
 
@@ -906,8 +906,8 @@ func test_a_halted_column_of_an_advancing_host_marches_on() -> void:
 	assert_eq(Vector2i(int(s.foes[c0].dest_x_m), int(s.foes[c0].dest_y_m)), to)
 	# but never one still in a battle: an order would take it out of the fight
 	Regiment.edit_of(s, c0).order = ArmySystem.ORDER_GARRISON
-	s.battles.append({"id": 99, "att": [c0], "def": [_mine()[0]], "start_day": 1, "rounds": 1,
-		"place_x_m": 0, "place_y_m": 0, "town": ""})
+	s.battles.append(Battle.from_dict({"id": 99, "att": [c0], "def": [_mine()[0]], "start_day": 1, "rounds": 1,
+		"place_x_m": 0, "place_y_m": 0, "town": ""}))
 	EnemyAi.step_day(repo, s)
 	assert_eq(String(s.foes[c0].order), ArmySystem.ORDER_GARRISON, "it stays in the fight")
 

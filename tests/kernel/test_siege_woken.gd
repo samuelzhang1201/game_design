@@ -104,7 +104,7 @@ func test_the_woken_unit_returns_with_its_losses() -> void:
 	var living := MilitaryRoster.living(s, code)
 	var died := MilitaryRoster.transfer_units(repo, s, "test:deaths",
 		[MenMove.OfUnit.new(code, "fit", "dead", 10)], "test: ten fall on the walls")
-	assert_false(died.has("error"), str(died))
+	assert_true(died.is_ok(), str(died.error))
 	assert_eq(TownMilitia.send_back(repo, s), [], "not while its siege runs")
 	s.sieges.erase(f.id)
 	var events := TownMilitia.send_back(repo, s)
@@ -123,7 +123,7 @@ func test_the_woken_unit_returns_with_its_losses() -> void:
 func test_a_woken_unit_in_battle_waits() -> void:
 	var f := _woken()
 	var s: GameState = f.s
-	s.battles.append({"id": 999, "att": [f.unit], "def": [f.seat], "town": f.town})
+	s.battles.append(Battle.from_dict({"id": 999, "att": [f.unit], "def": [f.seat], "town": f.town}))
 	s.sieges.erase(f.id)
 	TownMilitia.send_back(repo, s)
 	assert_true(s.foes.has(f.seat), "not while it fights")

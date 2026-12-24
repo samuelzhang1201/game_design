@@ -75,9 +75,9 @@ func __twin() -> void:
 	UnitRoster.edit_of(s, unit).add_cohort("twin")
 
 
-func __battle(att: Array, def: Array, id := 1) -> Dictionary:
+func __battle(att: Array, def: Array, id := 1) -> Battle:
 	s.foe_next_id = maxi(s.foe_next_id, id)
-	return {"id": id, "att": att, "def": def, "town": ""}
+	return Battle.from_dict({"id": id, "att": att, "def": def, "town": ""})
 
 
 func __rider(target: String) -> void:

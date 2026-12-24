@@ -229,9 +229,9 @@ func test_an_absent_kings_commander_grants_nothing_and_the_letter_says_what_was_
 func test_a_starving_weak_enemy_asks_a_truce_and_a_strong_bold_one_offers_nothing() -> void:
 	var f := _field(EnemyAi.ROLE_MAIN)
 	_to_parley(f)
-	var battle: Dictionary = f.state.battles[0]
+	var battle: Battle = f.state.battles[0]
 	var chief: Character = f.state.characters[BattleEnvoys.speaker(f.repo, f.state, battle, BattleParley.other_side(BattleParley.crown_side(f.state, battle)))]
-	battle.erase("rites")
+	battle.talk.rites = {}
 	var theirs := Regiment.edit_of(f.state, f.foe)
 	theirs.supplies = 0
 	theirs.morale = 30

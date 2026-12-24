@@ -418,7 +418,7 @@ static func set_garrison(repo: DataRepository, state: GameState, code: String) -
 	entry.unset("follow_foe")
 	drop_hold(entry)
 	clear_route(entry)
-	if marching and BattleSystem.battle_of(state, code).is_empty():
+	if marching and BattleSystem.battle_of(state, code) == null:
 		ArmyGround.settle(repo, state, code)
 
 

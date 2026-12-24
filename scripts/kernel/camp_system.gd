@@ -41,7 +41,7 @@ static func ensure_legacy(repo: DataRepository, state: GameState, code: String) 
 	var cap := int(repo.bal("camp_after_days"))
 	if cap <= 0 or entry.hold_days < cap \
 			or entry.order == ArmySystem.ORDER_MARCH \
-			or not BattleSystem.battle_of(state, code).is_empty() \
+			or BattleSystem.battle_of(state, code) != null \
 			or ArmyGround.garrison_town(repo, state, code) != "":
 		return
 	var camp := _camp(state, code)   # made with its site where the regiment stands
@@ -126,7 +126,7 @@ static func finish_day(repo: DataRepository, state: GameState, day: int) -> void
 				continue
 			if String(Units.row(repo, code, state).get("is_naval", "0")) == "1":
 				continue
-			var in_battle := not BattleSystem.battle_of(state, code).is_empty()
+			var in_battle := BattleSystem.battle_of(state, code) != null
 			var marching := entry.order == ArmySystem.ORDER_MARCH
 			if in_battle or marching:
 				if phase == NONE:
