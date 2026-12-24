@@ -169,4 +169,10 @@ func test_task_preview_does_not_reveal_hidden_state() -> void:
 	s2.foes[foe] = ArmySystem.starting_state(repo, Units.row(repo, foe))
 	s2.foes[foe]["x_m"] = at.x
 	s2.foes[foe]["y_m"] = at.y
-	assert_eq(ArmyTasks.preview(repo, s2, realm, _task("search", at, 1500)), a, "a hidden foe changes nothing")
+	assert_eq(_shown(ArmyTasks.preview(repo, s2, realm, _task("search", at, 1500))), _shown(a), "a hidden foe changes nothing")
+
+
+## All a preview tells the player.
+func _shown(p: ArmyTasks.Preview) -> Array:
+	return [p.error, p.units.map(func(u: ArmyTasks.UnitLine) -> Array: return [u.code, u.commander_id, u.eta_days]),
+		p.towns, p.target, p.cells, p.gold, p.courier, p.encounter_policy, p.law_limits]

@@ -16181,12 +16181,6 @@ msgid_plural "outcome.house.sent_home"
 msgstr[0] "{n} regiment of House {house}'s marches home"
 msgstr[1] "{n} regiments of House {house}'s march home"
 
-msgid "outcome.king.cannot_follow"
-msgstr "The king cannot follow that regiment."
-
-msgid "outcome.king.cannot_leave"
-msgstr "The king cannot leave safely."
-
 msgid "outcome.king.journey"
 msgstr "the king begins a journey from his present position"
 

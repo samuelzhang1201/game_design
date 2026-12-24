@@ -37,8 +37,8 @@ func after_each() -> void:
 func _issue(at: Vector2i, task_id := "") -> String:
 	var out := ArmyTasks.issue(repo, s, {"id": task_id, "kind": "search", "unit_codes": [code],
 		"center_x_m": at.x, "center_y_m": at.y, "radius_m": 2000})
-	assert_true(out["ok"], str(out))
-	return String(out.get("id", ""))
+	assert_true(out.is_ok(), str(out.error))
+	return out.id
 
 func _unit() -> Dictionary:
 	return s.army_tasks[id]["units"][code]

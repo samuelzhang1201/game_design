@@ -887,8 +887,7 @@ static func _camp_told(state: GameState, town: String, codes: Array, law: String
 	return true
 
 
-## `delivery` without the days (no ride is reckoned): the counts, missing,
-## the kinds, and riding_keys (the places a courier still rides for).
+## `delivery` without the days: no ride is reckoned.
 static func _tally(repo: DataRepository, state: GameState, law: String) -> Reach:
 	var id := _decree_id(state, law)
 	var riding := {}
