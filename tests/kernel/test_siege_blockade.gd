@@ -267,7 +267,7 @@ func test_no_yield_under_refused_quarter() -> void:
 	for c: String in SiegeSystem.defenders_of(repo, s, town):
 		Regiment.edit_of(s, c).morale = 10
 	Siege.edit_of(s, f["id"]).set_stores(0)
-	s.law_in_force["unit:" + String(f["unit"])] = {"quarter": {"value": "refuse", "decree_id": 1}}
+	s.law_in_force["unit:" + String(f["unit"])] = LawsHeld.new({"quarter": LawVersion.new("refuse", 1)})
 	assert_eq(LawSystem.value(repo, s, "quarter", f["unit"]), "refuse")
 	SiegeSystem.settle_day(repo, s)
 	assert_false(s.occupations.has(town), "no yield is accepted")

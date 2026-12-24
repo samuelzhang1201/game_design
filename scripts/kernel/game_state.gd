@@ -37,10 +37,7 @@ var current_location: String = LocationSystem.DEFAULT_LOCATION
 var cooldowns: Dictionary = {}
 var recent_outcomes: Array[OrderOutcome] = []
 var promises: Array[RoyalPromise] = []
-var event_state: Dictionary = {
-	"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
-	"flags": [], "last_action_tick": {},
-}
+var event_state := EventState.new()
 var pending_event: PendingEvent = null
 
 const SEASONS := ["spring", "summer", "autumn", "winter"]
@@ -408,7 +405,7 @@ var commits := 0
 ## The laws (LawSystem). Values are
 ## Strings ("on", a choice's name, a range's digits).
 ## law_code -> {value, decree_id, day}: what the crown has decreed.
-var law_decree: Dictionary = {}
+var law_decree: Dictionary[String, LawDecree] = {}
 ## The development axes
 ## (DevelopmentSystem): realm code -> {renaissance, chivalry, tier_renaissance,
 ## tier_chivalry}, whole numbers; and every move with its reason.
@@ -417,7 +414,7 @@ var development_log: Array = []
 ## scope_key ("province:<code>", "town:<code>", "unit:<code>") -> {law_code ->
 ## {value, decree_id}}: what each place or unit follows. A place with no entry
 ## follows the law's default. Read it through LawSystem.value.
-var law_in_force: Dictionary = {}
+var law_in_force: Dictionary[String, LawsHeld] = {}
 ## law_code -> the tick until which the law is on cooldown.
 var law_cooldown: Dictionary = {}
 ## The orders the council proposed (SuggestionGenerator.order_key) -> the tick it last did.
@@ -478,7 +475,7 @@ func to_dict() -> Dictionary:
 		"cooldowns": encode_values(cooldowns.duplicate()),
 		"recent_outcomes": encode_values(StateRecord.save_list(recent_outcomes)),
 		"promises": encode_values(StateRecord.save_list(promises)),
-		"event_state": encode_values(event_state.duplicate(true)),
+		"event_state": encode_values(event_state.to_dict()),
 		"pending_event": encode_values(pending_event.to_dict()) if pending_event != null else {},
 		"province_owner": province_owner.duplicate(),
 		"territory_log": encode_values(territory_log.duplicate(true)),
@@ -551,10 +548,10 @@ func to_dict() -> Dictionary:
 		"supply_lines": encode_values(StateRecord.save_table(supply_lines)),
 		"hazards": encode_values(StateRecord.save_table(hazards)),
 		"hazards_seeded": hazards_seeded,
-		"law_decree": encode_values(law_decree.duplicate(true)),
+		"law_decree": encode_values(StateRecord.save_table(law_decree)),
 		"development": encode_values(development.duplicate(true)),
 		"development_log": encode_values(development_log.duplicate(true)),
-		"law_in_force": encode_values(law_in_force.duplicate(true)),
+		"law_in_force": encode_values(StateRecord.save_table(law_in_force)),
 		"law_cooldown": encode_values(law_cooldown.duplicate(true)),
 		"advice": encode_values(advice.duplicate()),
 		"forage_stripped": encode_values(forage_stripped.duplicate(true)),
@@ -573,7 +570,7 @@ const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "militar
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
-	"loans", "promises", "caught", "hazards", "town_stock", "manor_works"]
+	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "event_state", "law_decree", "law_in_force"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -719,10 +716,7 @@ static func from_dict(d: Dictionary) -> GameState:
 		s.cooldowns[k] = int(decoded_cooldowns[k])
 	StateRecord.load_list(decode_values(d["recent_outcomes"]), s.recent_outcomes)
 	StateRecord.load_list(decode_values(d["promises"]), s.promises)
-	s.event_state = decode_values(d.get("event_state", {
-		"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
-		"flags": [], "last_action_tick": {},
-	}))
+	s.event_state.read(decode_values(d.get("event_state", {})))
 	var waiting: Dictionary = decode_values(d.get("pending_event", {}))
 	if not waiting.is_empty():
 		s.pending_event = PendingEvent.new()
@@ -848,12 +842,12 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.hazards_seeded = bool(d.get("hazards_seeded", false))
 	# Saves from before the laws carry none: the kernel's load_campaign seeds them from
 	# the metrics (LawSystem.ensure).
-	s.law_decree = decode_values(d.get("law_decree", {}))
+	StateRecord.load_table(decode_values(d.get("law_decree", {})), s.law_decree)
 	s.development = decode_values(d.get("development", {}))
 	s.development_log = decode_values(d.get("development_log", []))
 	if s.loaded_save_version < 12:
 		wrap_old_reasons(s.development_log)
-	s.law_in_force = decode_values(d.get("law_in_force", {}))
+	StateRecord.load_table(decode_values(d.get("law_in_force", {})), s.law_in_force)
 	s.law_cooldown = decode_values(d.get("law_cooldown", {}))
 	s.advice = decode_values(d.get("advice", {}))
 	s.forage_stripped = decode_values(d.get("forage_stripped", {}))

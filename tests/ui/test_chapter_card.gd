@@ -55,7 +55,7 @@ func __answer_the_ending() -> void:
 	session.fixture(func(s: GameState) -> void:
 		s.tick = 12
 		s.pending_event = null
-		s.event_state["scheduled"] = [{"event_id": ENDING, "due_tick": 12}]
+		EventState.edit_of(s).scheduled = [EventState.Beat.new(ENDING, 12)]
 		EventSystem.new(session.kernel.data).roll(s))
 	assert_eq(PendingEvent.id_of(session.kernel.state.pending_event), ENDING)
 	var stage := __talk()

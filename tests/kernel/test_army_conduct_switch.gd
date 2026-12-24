@@ -45,9 +45,7 @@ func _put(c: String, days: int, morale: int, training: int) -> void:
 
 func _law(c: String, law: String, value: String) -> void:
 	var key: String = LawSystem.UNIT_PREFIX + c
-	var row: Dictionary = state.law_in_force.get(key, {})
-	row[law] = {"value": value, "decree_id": 1}
-	state.law_in_force[key] = row
+	LawsHeld.follow(state, key, law, LawVersion.new(value, 1))
 
 
 func _forage(c: String) -> String:
