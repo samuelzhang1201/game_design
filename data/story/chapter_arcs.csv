@@ -1,0 +1,21 @@
+arc_id,order,outcome,requires,from_tick,run_months,reason,notes
+half_brother,1,reconciled,flag=arc1_reconciled,13,1,the king and his brother made their peace,C0-36
+half_brother,2,crushed,flag=arc1_crushed,13,1,Duke Tomas was taken for his plot against the crown,"C0-32; C0-34 where the revolt is won"
+half_brother,3,marginalized,flag=arc1_marginalized,13,1,nobody of weight stands with Duke Tomas any more,C0-37
+half_brother,4,conceded,flag=tomas_regent,13,1,the king gave his brother half of the crown,"C0-32: he is neither beaten, nor without friends, nor reconciled"
+half_brother,5,marginalized,!faction>=half_brother:obstruction,36,1,Duke Tomas's friends never went further than a petition,the deadline (PROLOGUE_ACTS.md §5.2)
+half_brother,6,unsettled,always,36,1,the king and his brother still stand against each other,the deadline with a faction at obstruction or beyond
+hungry_crowd,1,fed,grain>30000&peasant_contentment>45,25,6,the valley has had bread for half a year,the lines and the run are tuned (PROLOGUE_ACTS.md §1a)
+hungry_crowd,2,co_opted,flag=gap_shared&flag=c0_charter&!flag=sermons_stopped&!flag=prophet_grievance&!flag=c0_cassian_held&unrest<40,25,3,Cassian's people feed their own with the crown's leave,"the guild has its charter, and the crown let it do its work"
+hungry_crowd,3,co_opted,flag=gap_shared&flag=c0_charter_tithe&!flag=sermons_stopped&!flag=prophet_grievance&!flag=c0_cassian_held&unrest<40,25,3,Cassian's people feed their own with the crown's leave,the same with the charter the Church had a hand in
+hungry_crowd,4,co_opted,flag=gap_shared&flag=church_bread&unrest<40,25,3,Cassian's people and the Church hand out the bread together,the Church answered his sermons with bread
+hungry_crowd,5,co_opted,flag=gap_shared&flag=prophet_debated&unrest<40,25,3,Cassian has a place to speak and speaks there,the king answered him before the people
+hungry_crowd,6,suppressed,flag=gap_shut&unrest<40,25,6,the crown shut the stores and the crowd went home hungry,C0-25
+hungry_crowd,7,suppressed,flag=sermons_stopped&unrest<40,25,6,the crown stopped the sermons and the squares are quiet,C0-26
+hungry_crowd,8,fed,grain>30000&peasant_contentment>45,36,1,there is bread in the valley as the third year ends,the deadline
+hungry_crowd,9,suppressed,always,36,1,the crowd is quiet because it has to be,the deadline
+spears,1,border_lost,flag=border_lost,13,1,the enemy came and was not driven out,C0-29
+spears,2,border_burned,flag=border_burned,13,1,"the enemy was driven out, and the west was burned",C0-29
+spears,3,spears_turned,flag=spears_turned,13,1,the crown turned the enemy back,C0-29
+spears,4,spears_never_came,flag=spears_never_came,13,1,the enemy came to the border and went home,C0-29
+spears,5,spears_never_came,always,36,1,three years passed and no host of the enemy's came,the deadline where no host crossed and C0-29 never came

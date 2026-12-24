@@ -80,6 +80,18 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 		return last >= state.tick - int(parts2[1])
 	if c.begins_with("flag="):
 		return c.substr(5) in state.event_state["flags"]
+	if c.begins_with("faction>="):
+		# faction>=<faction>:<stage> — it stands, at that stage or past it
+		var reached := c.substr(9).split(":")
+		if reached.size() != 2 or not data.faction_stages.has(reached[1]):
+			push_error("TriggerDsl: no such stage: " + c)
+			return false
+		return FactionSystem.stands(state, reached[0]) \
+			and int(data.faction_stages[state.factions[reached[0]].stage]["stage"]) >= int(data.faction_stages[reached[1]]["stage"])
+	if c.begins_with("arc="):
+		# arc=<arc>:<outcome> — how one of the chapter's stories ended
+		var ended := c.substr(4).split(":")
+		return ended.size() == 2 and ended[1] != "" and ChapterArcs.outcome_of(state, ended[0]) == ended[1]
 	if c.begins_with("law=") or c.begins_with("law>="):
 		# law=<code>:<value>, law>=<code>:<value> — what the crown has decreed
 		# (LawSystem.decreed), whether or not its couriers have arrived; `>=`

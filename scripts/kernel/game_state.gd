@@ -268,6 +268,9 @@ var aids_asked: Array = []
 ## The factions founded this reign: faction_id -> Faction, written by FactionSystem;
 ## saved as each one's to_dict().
 var factions: Dictionary[String, Faction] = {}
+## The chapter's stories (ChapterArcs): arc_id -> ChapterArc. A story none of whose
+## endings has begun to hold has no record.
+var arcs: Dictionary[String, ChapterArc] = {}
 ## The player's regiments (ArmySystem): code ->
 ## {morale, wounded, dead, supplies, training, carry_days, the march fields
 ## x_m / y_m / dest_x_m / dest_y_m / order, the battle stance (a
@@ -515,6 +518,7 @@ func to_dict() -> Dictionary:
 		"loan_next_id": loan_next_id,
 		"aids_asked": aids_asked.duplicate(),
 		"factions": factions_to_dict(factions),
+		"arcs": StateRecord.save_table(arcs),
 		"regiments": encode_values(regiments.duplicate(true)),
 		"foes": encode_values(foes.duplicate(true)),
 		"ai_hosts": encode_values(ai_hosts.duplicate(true)),
@@ -581,7 +585,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
-const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations"]
+const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "arcs"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -787,6 +791,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	# Saves from before the aids carry none: nothing has been asked.
 	s.aids_asked = decode_values(d.get("aids_asked", []))
 	s.factions = factions_from_dict(d.get("factions", {}))
+	StateRecord.load_table(whole(d.get("arcs", {})), s.arcs)   # absent from an earlier save
 	s.regiments = decode_values(d.get("regiments", {}))
 	Desertion.count_receipts(s)
 	# Saves from before the raiders carry none of these: no foe in the field.
