@@ -109,9 +109,9 @@ func test_the_seal_shows_who_waits_until_the_council_is_entered() -> void:
 	session.heard_all = false
 	session.heard_ids = []
 	# the opening months are calm: give two ministers a matter — the church
-	# and the army below their concern marks — and turn the month
-	session.fixture(func(s: GameState) -> void: s.metrics["church_opinion"] = session.kernel.data.bal("concern_church_low") - 5.0)
-	session.fixture(func(s: GameState) -> void: s.metrics["army_quality"] = session.kernel.data.bal("concern_army_low") - 5.0)
+	# and the army below their lines in concerns.csv — and turn the month
+	session.fixture(func(s: GameState) -> void: s.metrics["church_opinion"] = 30.0)
+	session.fixture(func(s: GameState) -> void: s.metrics["army_quality"] = 40.0)
 	session.run(&"next_tick")
 	if not session.kernel.state.pending_event.is_empty():
 		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])

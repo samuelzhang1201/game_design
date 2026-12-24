@@ -28,12 +28,14 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 			continue
 		var entry: Dictionary = per_minister.get_or_add(id, {"texts": [], "suggestions": []})
 		# a concern that carries a date (treasury_months) names it as {day}
-		var vars := {"value": int(c["value"])}
+		var vars := {"value": MapRegiments.grouped(int(c["value"]))}
+		if c.has("line"):   # one past a line names it as {line}
+			vars["line"] = MapRegiments.grouped(int(c["line"]))
 		if c.has("day"):
 			vars["day"] = c["day"]
 		if c.has("faction"):   # and one about a faction names it as {faction}
 			vars["faction"] = DataRepository.authored(data.factions[c["faction"]], "label")
-		entry["texts"].append(TemplateVoicer.line(data, "concern_" + String(c["metric"]),
+		entry["texts"].append(TemplateVoicer.line(data, "concern_" + String(c["told"]),
 			state.characters[id].traits, report.tick, vars))
 	for sug in report.suggestions:
 		# Standing-menu fillers raise no topic of their own, so they neither

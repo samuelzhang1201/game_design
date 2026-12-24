@@ -1884,17 +1884,32 @@ msgstr "存粮还有 {value}——冬天将至，这数目比我希望的要薄�
 msgid "council.template.concern_grain.cynical.0.text"
 msgstr "我们有 {value} 存粮。不管宫廷神父怎么说，祈祷可填不满粮仓。"
 
+msgid "council.template.concern_grain_bond.any.0.text"
+msgstr "照现在的样子，到约定到期时，不算秋收，仓里只有 {value}。约定要的是 {line}。"
+
 msgid "council.template.concern_legitimacy.any.0.text"
 msgstr "陛下，有人在私下议论王室本身。最好趁流言尚未坐大就加以回应。"
 
+msgid "council.template.concern_peasant_contentment.any.0.text"
+msgstr "陛下，我到村子里听过他们说话。他们要的已经不多了，只问您知不知道。民心只剩 {value}。"
+
+msgid "council.template.concern_peasant_contentment_bond.any.0.text"
+msgstr "陛下，民心现在是 {value}。约定要它高过 {line}，粮仓再满也抵不了这一条。"
+
 msgid "council.template.concern_treasury.any.0.text"
 msgstr "国库里有 {value} 金，而我们的开支并不会随之缩减。"
+
+msgid "council.template.concern_treasury_bond.any.0.text"
+msgstr "陛下，照现在的样子，到约定到期时国库只有 {value} 金。约定要的是 {line}。"
 
 msgid "council.template.concern_treasury_months.any.0.text"
 msgstr "照这样下去，陛下，到{day}国库就会被军饷掏空。进账抵不上这笔开销。"
 
 msgid "council.template.concern_unrest.any.0.text"
 msgstr "陛下，村子里已有议论。动荡已到 {value}，还在上升。"
+
+msgid "council.template.concern_unrest_bond.any.0.text"
+msgstr "陛下，动荡已到 {value}。到了 {line}，仓里有再多粮，约定也算毁了。"
 
 msgid "council.template.converse_no_one.any.0.text"
 msgstr "这些话无人听见。您要找的人不在这里——请到他们常在之处去寻。"
@@ -3105,6 +3120,12 @@ msgstr "你对请愿的答复已盖上御玺，署名的人逐字掂量。"
 msgid "council.template.outcome_faction_split.any.0.text"
 msgstr "金子在夜里送到，他们桌边空出了一把椅子。"
 
+msgid "council.template.outcome_goods_buy.any.0.text"
+msgstr "经纪点清了金币，粮车进了城。"
+
+msgid "council.template.outcome_goods_sell.any.0.text"
+msgstr "经纪的车满载而去，钱箱也沉了些。"
+
 msgid "council.template.outcome_law_effects.any.0.text"
 msgstr "信使所到之处，新法立刻见效。"
 
@@ -3123,6 +3144,12 @@ msgstr "下令建一座粮仓。{tradeoff}"
 msgid "council.template.pitch_build_road.any.0.text"
 msgstr "道路假以时日自会回本。{tradeoff}"
 
+msgid "council.template.pitch_buy_grain.any.0.text"
+msgstr "外头有粮可买，只要出得起钱。{tradeoff}"
+
+msgid "council.template.pitch_charter_guilds.any.0.text"
+msgstr "行会想要一张特许状。给他们吧。{tradeoff}"
+
 msgid "council.template.pitch_ease_tax.any.0.text"
 msgstr "把税率降一点。{tradeoff}"
 
@@ -3138,11 +3165,35 @@ msgstr "各让一步，看看谁会回家。{tradeoff}"
 msgid "council.template.pitch_faction_split.any.0.text"
 msgstr "并不是人人都真心为了那件事。{tradeoff}"
 
+msgid "council.template.pitch_forbid_havoc.any.0.text"
+msgstr "没有您的话，哪个营地也不许纵兵劫掠。{tradeoff}"
+
+msgid "council.template.pitch_gentle_justice.any.0.text"
+msgstr "让法庭手下留些情。{tradeoff}"
+
 msgid "council.template.pitch_grain_ration.any.0.text"
 msgstr "现在就对存粮实行配给。{tradeoff}"
 
 msgid "council.template.pitch_harsh_justice.any.0.text"
 msgstr "让法庭更严厉些。{tradeoff}"
+
+msgid "council.template.pitch_hold_tournaments.any.0.text"
+msgstr "开场比武吧，让骑士们露露脸。{tradeoff}"
+
+msgid "council.template.pitch_honour_envoys.any.0.text"
+msgstr "立誓：不论谁派来的使者，在我们的路上都平安无事。{tradeoff}"
+
+msgid "council.template.pitch_keep_scholars.any.0.text"
+msgstr "由王室出钱养几位学者吧。{tradeoff}"
+
+msgid "council.template.pitch_open_stores.any.0.text"
+msgstr "向村子开仓吧。{tradeoff}"
+
+msgid "council.template.pitch_protect_church.any.0.text"
+msgstr "让王室护住教堂，连自己的军队也不许犯。{tradeoff}"
+
+msgid "council.template.pitch_protect_villages.any.0.text"
+msgstr "下令军队不得碰村里的妇女，并且说到做到。{tradeoff}"
 
 msgid "council.template.pitch_quiet_rumors.any.0.text"
 msgstr "让我的人悄悄回应那些流言。{tradeoff}"
@@ -3155,6 +3206,9 @@ msgstr "给我钱，我给您一支令人生畏的军队。{tradeoff}"
 
 msgid "council.template.pitch_raise_tax.any.0.text"
 msgstr "把税率提高一点。{tradeoff}"
+
+msgid "council.template.pitch_sell_grain.any.0.text"
+msgstr "仓里的粮比用得着的多。卖掉一些吧。{tradeoff}"
 
 msgid "council.template.pitch_tithe_church.any.0.text"
 msgstr "教会拿得出什一税。{tradeoff}"
@@ -3171,6 +3225,12 @@ msgstr "建粮仓吧。今天我们动工，明天王国才有饭吃。"
 msgid "council.template.reply_build_road.any.0.text"
 msgstr "修路吧。贸易必须流通。"
 
+msgid "council.template.reply_buy_grain.any.0.text"
+msgstr "买吧。金子磨不成面粉。"
+
+msgid "council.template.reply_charter_guilds.any.0.text"
+msgstr "把特许状拟好，我来盖印。"
+
 msgid "council.template.reply_ease_tax.any.0.text"
 msgstr "降低税率，让村庄喘口气。"
 
@@ -3186,11 +3246,35 @@ msgstr "给他们一半，看看谁肯接。"
 msgid "council.template.reply_faction_split.any.0.text"
 msgstr "把钱付了，少一张嘴是一张。"
 
+msgid "council.template.reply_forbid_havoc.any.0.text"
+msgstr "没有我的话，不许纵兵劫掠。让每个营地都听见。"
+
+msgid "council.template.reply_gentle_justice.any.0.text"
+msgstr "让法庭宽和些。规矩他们已经立下了。"
+
 msgid "council.template.reply_grain_ration.any.0.text"
 msgstr "好吧——对存粮实行配给。务必温和行事。"
 
 msgid "council.template.reply_harsh_justice.any.0.text"
 msgstr "那就让法庭更严厉些。秩序为先。"
+
+msgid "council.template.reply_hold_tournaments.any.0.text"
+msgstr "开场吧。王国也该热闹一回了。"
+
+msgid "council.template.reply_honour_envoys.any.0.text"
+msgstr "使者一个也不许动。我说话算话。"
+
+msgid "council.template.reply_keep_scholars.any.0.text"
+msgstr "给他们找几间屋子，让他们安心读书。"
+
+msgid "council.template.reply_open_stores.any.0.text"
+msgstr "开仓。让他们吃上饭。"
+
+msgid "council.template.reply_protect_church.any.0.text"
+msgstr "教堂由我护着。告诉全军。"
+
+msgid "council.template.reply_protect_villages.any.0.text"
+msgstr "就这么下令。谁犯了，就来见我。"
 
 msgid "council.template.reply_quiet_rumors.any.0.text"
 msgstr "派出你的耳目。要悄悄地。"
@@ -3200,6 +3284,9 @@ msgstr "征召士兵，好好操练。"
 
 msgid "council.template.reply_raise_tax.any.0.text"
 msgstr "提高税率。怨言由我来承受。"
+
+msgid "council.template.reply_sell_grain.any.0.text"
+msgstr "能省出来的就卖，多一袋也不行。"
 
 msgid "council.template.reply_tithe_church.any.0.text"
 msgstr "收取什一税。这一季教会拿得出来。"
@@ -14797,6 +14884,12 @@ msgstr "眼下花金子；收成不再白白烂掉。"
 msgid "order.tradeoff.build_road"
 msgstr "花金子；此后每月贸易都更快。"
 
+msgid "order.tradeoff.buy_grain"
+msgstr "国库出 {gold} 金，粮仓离够用近一步。"
+
+msgid "order.tradeoff.charter_guilds"
+msgstr "百工逐月兴旺；行会会盯着总管的账。"
+
 msgid "order.tradeoff.ease_tax"
 msgstr "损失收入；安抚村庄最快。"
 
@@ -14812,11 +14905,35 @@ msgstr "{Law_label}：{value_word}。犹豫的人会冷下来，其余的人会�
 msgid "order.tradeoff.faction_split"
 msgstr "{gold} 金可让{character}离开{faction}，其首领不会原谅。"
 
+msgid "order.tradeoff.forbid_havoc"
+msgstr "乡间逐月安稳；士兵没了掳掠的机会，士气也低一些。"
+
+msgid "order.tradeoff.gentle_justice"
+msgstr "百姓松一口气；胆大的会更胆大。"
+
 msgid "order.tradeoff.grain_ration"
 msgstr "存粮能撑过冬天；村庄会有怨言。"
 
 msgid "order.tradeoff.harsh_justice"
 msgstr "以恐惧换秩序；代价是民心。"
+
+msgid "order.tradeoff.hold_tournaments"
+msgstr "骑士之风逐月兴盛；总管会算比武场花了多少。"
+
+msgid "order.tradeoff.honour_envoys"
+msgstr "王室的名声每月都好一点。"
+
+msgid "order.tradeoff.keep_scholars"
+msgstr "学问逐月增长；总管会为年金发愁。"
+
+msgid "order.tradeoff.open_stores"
+msgstr "王室出粮；百姓吃饱了，也会这么说。"
+
+msgid "order.tradeoff.protect_church"
+msgstr "军队守规矩一个月，教会对王室的看法就好一分。"
+
+msgid "order.tradeoff.protect_villages"
+msgstr "村子对军队的惧怕逐月减轻；士兵会嫌这规矩碍事。"
 
 msgid "order.tradeoff.quiet_rumors"
 msgstr "花钱买闲话；酒馆里的议论会变得和气。"
@@ -14826,6 +14943,9 @@ msgstr "花金子，惹怨言；队伍得以补满。"
 
 msgid "order.tradeoff.raise_tax"
 msgstr "眼下有金子；税率高一天，动荡就涨一天。"
+
+msgid "order.tradeoff.sell_grain"
+msgstr "国库进 {gold} 金；卖掉的粮，荒年就没有了。"
 
 msgid "order.tradeoff.tithe_church"
 msgstr "银子来得快；Odo 神父可不会感谢你。"

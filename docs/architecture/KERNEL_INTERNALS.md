@@ -68,6 +68,7 @@ only what differs from the map pack, plus a log for each kind of change.
 | Realm numbers | `metrics` (treasury, strategic, grain, lord pools, tax, legitimacy, unrest, ...; keys from `CampaignFactory.default_metrics`) |
 | People | `characters` (id → `Character`), `council`, `relationships`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `player_setup`, `king_state`, `current_location` |
 | Events and promises | `event_state`, `pending_event`, `cooldowns`, `promises`, `recent_outcomes` |
+| The council's advice | `advice` (order → the tick it was last proposed) |
 | Factions | `factions` (id → `Faction`) |
 | The chapter's stories | `arcs` (arc id → `ChapterArc`) |
 | Territory | `province_owner` + `territory_log`, `occupations`, `town_losses`, `town_takes` |

@@ -438,6 +438,8 @@ var development_log: Array = []
 var law_in_force: Dictionary = {}
 ## law_code -> the tick until which the law is on cooldown.
 var law_cooldown: Dictionary = {}
+## The orders the council proposed (SuggestionGenerator.order_key) -> the tick it last did.
+var advice: Dictionary = {}
 ## Foraging and desertion. Whole
 ## numbers and plain Strings only. province code -> per mille of its stores
 ## stripped by foragers (non-zero entries only).
@@ -573,6 +575,7 @@ func to_dict() -> Dictionary:
 		"development_log": encode_values(development_log.duplicate(true)),
 		"law_in_force": encode_values(law_in_force.duplicate(true)),
 		"law_cooldown": encode_values(law_cooldown.duplicate(true)),
+		"advice": encode_values(advice.duplicate()),
 		"forage_stripped": encode_values(forage_stripped.duplicate(true)),
 		"grievance": encode_values(grievance.duplicate(true)),
 		"conduct_marks": encode_values(conduct_marks.duplicate(true)),
@@ -870,6 +873,7 @@ static func from_dict(d: Dictionary) -> GameState:
 		wrap_old_reasons(s.development_log)
 	s.law_in_force = decode_values(d.get("law_in_force", {}))
 	s.law_cooldown = decode_values(d.get("law_cooldown", {}))
+	s.advice = decode_values(d.get("advice", {}))
 	s.forage_stripped = decode_values(d.get("forage_stripped", {}))
 	s.grievance = decode_values(d.get("grievance", {}))
 	s.conduct_marks = decode_values(d.get("conduct_marks", {}))

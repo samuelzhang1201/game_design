@@ -372,6 +372,9 @@ var chapter_branches: Dictionary = {}
 ## The rules of data/story/chapter_arcs.csv in file order: how each of the chapter's
 ## stories ends (ChapterArcs).
 var chapter_arcs: Array[Dictionary] = []
+## The rows of data/council/concerns.csv in file order: when a minister worries about a
+## figure (ConcernScanner).
+var concerns: Array[Dictionary] = []
 ## The factions (FactionSystem): faction_id -> its row of data/council/factions.csv;
 ## stage_code -> its row of faction_escalation.csv; the rows of faction_leverage.csv
 ## and of faction_beats.csv, the beats a faction brings before the council

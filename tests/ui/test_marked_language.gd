@@ -313,7 +313,7 @@ func test_an_open_stage_and_news_log_follow_a_change_of_language() -> void:
 	var state := session.kernel.state
 	assert_false(state.pending_event.is_empty(), "an event waits within two months")
 	var report := TickReport.new()
-	report.concerns = [{"seat": "marshal", "metric": "grain", "value": 40, "severity": 0.5}]
+	report.concerns = [{"seat": "marshal", "metric": "grain", "told": "grain", "value": 40, "severity": 0.5}]
 	report.suggestions = [{"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"), "pitch_key": "raise_levies",
 		"tradeoff": Msg.make("order.tradeoff.raise_levies"), "source": "concern"}]
 	var matters: Array = ConversationBeats.build(report, state, data).filter(func(b: Dictionary) -> bool:

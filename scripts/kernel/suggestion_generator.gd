@@ -8,38 +8,79 @@ func _init(d: DataRepository, a: ActionSystem) -> void:
 	data = d
 	actions = a
 
-## Each suggestion carries its `source`: "concern" when a scanned concern
-## raised the topic this tick, "standing" for the always-available menu
-## fillers. The conversation stage offers only concern-driven suggestions as
-## reply options (no default options for topics
-## nobody raised); the court order bar shows both.
+const MOST := 3
+## Fewer than this from the month's concerns, and the standing menu fills up to it.
+const FEWEST := 2
+
+## The month's orders to propose, MOST at the most. Each concern in turn, the gravest
+## first, brings its first two answers from different ministers: where two of them would
+## meet one trouble in opposite ways, the king hears both. An order that rests (resting)
+## is passed over. Each carries its `source`: "concern" when a concern of the month
+## raised it, "standing" for the menu's. The conversation stage offers only the former
+## as replies; the court's order bar shows both.
 func generate(state: GameState, concerns: Array) -> Array:
 	var out: Array = []
-	for concern in concerns:
-		for cand in _candidates_for(concern, state):
-			if out.size() >= 3:
+	for concern: Dictionary in concerns:
+		var heard: Array[String] = []
+		for cand: Dictionary in _candidates_for(concern, state):
+			if out.size() >= MOST or heard.size() >= 2:
 				break
-			if Msg.is_ok(actions.validate(cand["request"], state)) and not _duplicate(out, cand):
-				cand["source"] = "concern"
-				out.append(cand)
-	for cand in _standing_menu(state):
-		if out.size() >= 3:
+			# whose answer it is; `seat` is who speaks it when that chair is empty
+			var from := String(cand["seat"])
+			if from in heard or not __may_propose(state, out, cand):
+				continue
+			heard.append(from)
+			if not state.council.has(from):
+				cand["seat"] = concern["seat"]
+			cand["source"] = "concern"
+			out.append(cand)
+	# The menu turns over: what was proposed longest ago comes first.
+	var menu := _standing_menu(state)
+	var place := {}
+	for i in menu.size():
+		place[order_key(menu[i]["request"])] = i
+	menu.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var one := order_key(a["request"])
+		var two := order_key(b["request"])
+		var before := int(state.advice.get(one, -1))
+		var after := int(state.advice.get(two, -1))
+		return before < after if before != after else int(place[one]) < int(place[two]))
+	for cand: Dictionary in menu:
+		if out.size() >= FEWEST:
 			break
-		if out.size() < 2 and Msg.is_ok(actions.validate(cand["request"], state)) and not _duplicate(out, cand):
+		if __may_propose(state, out, cand):
+			cand["seat"] = ConcernScanner.speaker(state, data, String(cand["seat"]))
 			cand["source"] = "standing"
 			out.append(cand)
 	return out
 
-## One suggestion an order: two laws are two orders, and an order against two
-## factions is two; one law twice (easing and raising the tax) is one.
-func _duplicate(out: Array, cand: Dictionary) -> bool:
-	for s in out:
-		if _order_key(s["request"]) == _order_key(cand["request"]):
-			return true
-	return false
 
-func _order_key(req: ActionRequest) -> String:
-	return req.action_code + ":" + str(req.params.get("law", req.params.get("faction", "")))
+func __may_propose(state: GameState, out: Array, cand: Dictionary) -> bool:
+	var key := order_key(cand["request"])
+	return not resting(state, key) and Msg.is_ok(actions.validate(cand["request"], state)) \
+		and not out.any(func(s: Dictionary) -> bool: return order_key(s["request"]) == key)
+
+
+## Whether an order was proposed so lately (advice_rest_months) that it is not proposed again.
+func resting(state: GameState, key: String) -> bool:
+	return state.advice.has(key) and state.tick - int(state.advice[key]) <= int(data.bal("advice_rest_months"))
+
+
+## Writes down what the council proposed this month (GameState.advice).
+static func remember(state: GameState, suggestions: Array) -> void:
+	for sug: Dictionary in suggestions:
+		state.advice[order_key(sug["request"])] = state.tick
+
+
+## What makes two proposals the same advice: the order, and of its params the law and the
+## value it would take, the faction, the works, the goods. The gold of a purchase and the
+## member bought out of a faction do not make a new one.
+static func order_key(req: ActionRequest) -> String:
+	var parts: Array[String] = [req.action_code]
+	for param: String in ["law", "value", "faction", "project", "pool"]:
+		if req.params.has(param):
+			parts.append(str(req.params[param]))
+	return ":".join(parts)
 
 ## A LAW_SET suggestion from the decreed value: a range law's `step` (+1 or
 ## -1) clamped to its range, or a choice's `value`. [] when it would change
@@ -91,42 +132,73 @@ func _faction_sug(state: GameState, seat: String, faction: String) -> Array:
 	return [_sug(seat, granted[0], "faction_" + String(granted[0].params["terms"]),
 		{"law_label": String(decree["law"]), "value_word": String(decree["value"]), "faction": label})]
 
+## The answers to a concern, the first two seats' first (generate).
 func _candidates_for(concern: Dictionary, state: GameState) -> Array:
 	match concern["metric"]:
 		"grain":
-			return _law_sug(state, "steward", "grain_ration", 0, "ration",
-					"grain_ration") + [
-				_sug("steward", ActionRequest.make("BUILD_ECONOMIC", {"project": "granary"}),
-					"build_granary"),
-			]
-		"treasury":
-			return _law_sug(state, "steward", "tax_rate", 1, "",
-					"raise_tax") \
-				+ _law_sug(state, "steward", "church_policy", 0, "tithe",
-					"tithe_church")
+			return _law_sug(state, "steward", "grain_ration", 0, "ration", "grain_ration") \
+				+ __buy_grain(state, concern) \
+				+ [_sug("steward", ActionRequest.make("BUILD_ECONOMIC", {"project": "granary"}), "build_granary")]
+		"treasury", "treasury_months":
+			return _law_sug(state, "steward", "tax_rate", 1, "", "raise_tax") \
+				+ _law_sug(state, "chancellor", "church_policy", 0, "tithe", "tithe_church") \
+				+ __sell_grain(state)
 		"unrest":
-			return _law_sug(state, "chancellor", "tax_rate", -1, "",
-					"ease_tax") \
-				+ _law_sug(state, "chancellor", "justice_severity", 1, "",
-					"harsh_justice")
+			return _law_sug(state, "chancellor", "tax_rate", -1, "", "ease_tax") \
+				+ _law_sug(state, "marshal", "justice_severity", 1, "", "harsh_justice") \
+				+ _law_sug(state, "marshal", "no_havoc", 0, "on", "forbid_havoc")
+		"peasant_contentment":
+			return _law_sug(state, "chaplain", "grain_ration", 0, "release", "open_stores") \
+				+ _law_sug(state, "chancellor", "justice_severity", -1, "", "gentle_justice") \
+				+ _law_sug(state, "marshal", "protect_women", 0, "on", "protect_villages") \
+				+ _law_sug(state, "chaplain", "no_havoc", 0, "on", "forbid_havoc")
 		"church_opinion":
-			return _law_sug(state, "chaplain", "church_policy", 0, "endow",
-				"endow_church")
+			return _law_sug(state, "chaplain", "church_policy", 0, "endow", "endow_church") \
+				+ _law_sug(state, "marshal", "protect_church", 0, "on", "protect_church")
 		"army_quality":
-			return [_sug("marshal", ActionRequest.make("LEVY_RAISE"),
-				"raise_levies")]
+			return [_sug("marshal", ActionRequest.make("LEVY_RAISE"), "raise_levies")]
 		"legitimacy":
-			return [_sug("spymaster", ActionRequest.make("SPY_MISSION", {"target": "rumors"}),
-				"quiet_rumors")]
+			return [_sug("spymaster", ActionRequest.make("SPY_MISSION", {"target": "rumors"}), "quiet_rumors")] \
+				+ _law_sug(state, "marshal", "envoys", 0, "on", "honour_envoys")
 		"faction":
 			return _faction_sug(state, String(concern["seat"]), String(concern["faction"]))
 	return []
 
+
+## The grain that would close the gap to the concern's line, as far as the purse goes.
+func __buy_grain(state: GameState, concern: Dictionary) -> Array:
+	var most := int(state.metrics["treasury"] * data.bal("advice_trade_permille") / 1000.0 / (1.0 + data.bal("goods_trade_spread")))
+	var gold := __in_steps(mini(most, ceili(float(concern["line"]) - float(concern["value"]))))
+	if gold == 0:
+		return []
+	var req := ActionRequest.make("GOODS_BUY", {"pool": "civil", "gold": gold})
+	return [_sug("chancellor", req, "buy_grain", {"gold": MapRegiments.grouped(ActionValidators.goods_trade_gold(data, req, state))})]
+
+
+## The grain the realm can spare: what stands above the Steward's line for it.
+func __sell_grain(state: GameState) -> Array:
+	var spare: float = state.metrics["grain"] - ConcernScanner.line_of(state, data, "grain")
+	var gold := __in_steps(mini(int(spare), int(state.metrics["grain"] * data.bal("advice_trade_permille") / 1000.0)))
+	if gold == 0:
+		return []
+	var req := ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": gold})
+	return [_sug("steward", req, "sell_grain", {"gold": MapRegiments.grouped(ActionValidators.goods_trade_gold(data, req, state))})]
+
+
+## `gold` in whole steps of advice_trade_step, 0 when it is less than one.
+@warning_ignore("integer_division")  # whole steps
+func __in_steps(gold: int) -> int:
+	var step := int(data.bal("advice_trade_step"))
+	return maxi(gold, 0) / step * step
+
+
+## What a minister would see done when nothing presses.
 func _standing_menu(state: GameState) -> Array:
 	return [
-		_sug("marshal", ActionRequest.make("LEVY_RAISE"),
-			"raise_levies"),
-		_sug("steward", ActionRequest.make("BUILD_ECONOMIC", {"project": "road"}),
-			"build_road"),
-	] + _law_sug(state, "chaplain", "church_policy", 0, "endow",
-		"endow_church")
+		_sug("marshal", ActionRequest.make("LEVY_RAISE"), "raise_levies"),
+		_sug("steward", ActionRequest.make("BUILD_ECONOMIC", {"project": "road"}), "build_road"),
+	] + _law_sug(state, "chaplain", "church_policy", 0, "endow", "endow_church") \
+		+ _law_sug(state, "chancellor", "patronage", 0, "scholars", "keep_scholars") \
+		+ _law_sug(state, "steward", "guild_charter", 0, "granted", "charter_guilds") \
+		+ _law_sug(state, "marshal", "tournaments", 0, "on", "hold_tournaments") \
+		+ [_sug("spymaster", ActionRequest.make("SPY_MISSION", {"target": "rumors"}), "quiet_rumors")]

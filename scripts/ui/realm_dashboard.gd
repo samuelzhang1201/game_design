@@ -99,7 +99,7 @@ func refresh() -> void:
 		var label := Words.icon_label(data, key, key)
 		var value := float(m.get(key, 0.0))
 		var color := UiPalette.ink("soft")
-		if key == "unrest" and value >= data.bal("concern_unrest_high"):
+		if key == "unrest" and ConcernScanner.worries(state, data, key, value):
 			color = UiPalette.ink("bad")
 		# The dimension's art stands for the label on the card; the label is
 		# the tooltip.
