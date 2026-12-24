@@ -89,11 +89,11 @@ func test_the_manor_bars_show_only_under_manors() -> void:
 	var bars := (v.get_node("Hud") as Map3DHud).piece("ManorBars") as Map3DHudManorBars
 	assert_not_null(bars)
 	v.look_at_home(20000.0)
-	assert_eq(bars.bars(), [], "no bars off MANORS")
+	assert_eq(bars.bars().size(), 0, "no bars off MANORS")
 	v.set_manor_theme("manors")
 	assert_gt(bars.bars().size(), 0, "the crown's manors stand in bars")
 	v.set_manor_theme("heights")
-	assert_eq(bars.bars(), [])
+	assert_eq(bars.bars().size(), 0)
 
 func test_under_heights_land_still_means_its_province() -> void:
 	var v := _view()
