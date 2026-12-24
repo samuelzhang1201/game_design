@@ -79,8 +79,8 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 				var wet := false
 				for d: Vector2 in [Vector2(10, 0), Vector2(-10, 0), Vector2(0, 10), Vector2(0, -10)]:
 					wet = wet or bool(sea_test.call(ctx.to_world(p + d))) or not MapEconomy.contains_land(ctx.repo, p + d)
-				for river: Dictionary in rivers:
-					var points: PackedVector3Array = river["pos"]
+				for river in rivers:
+					var points := river.pos
 					for i: int in range(1, points.size()):
 						var closest := Geometry2D.get_closest_point_to_segment(w, Vector2(points[i-1].x,points[i-1].z),Vector2(points[i].x,points[i].z))
 						wet = wet or w.distance_to(closest) < 400.0

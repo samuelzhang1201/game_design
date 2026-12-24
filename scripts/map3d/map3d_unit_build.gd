@@ -97,9 +97,9 @@ func piece_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Map3DPiec
 	var reg := Units.row(ctx.repo, code, game.state())
 	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 		return null
-	var sampled: Dictionary = BattleGroupsView.sample(ctx, game, code)
+	var sampled := BattleGroupsView.sample(ctx, game, code)
 	var was: Map3DPiece = pieces.get(code)
-	if sampled["mode"] == "groups":
+	if sampled != null:
 		if was == null or not was.in_battle():
 			var starts: Array[Map3DPiece.Stand] = []
 			if same_state: starts = BattleGroupsView.starts_of(was)  # read before the block is dropped
@@ -108,7 +108,7 @@ func piece_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Map3DPiec
 			parent.add_child(built.build.node)
 			pieces[code] = built
 			_cold.append(built)
-		elif was.battle.sample_key != sampled["key"]:
+		elif was.battle.sample_key != sampled.key():
 			BattleGroupsView.sync(ctx.repo, reg, pieces[code], sampled, duels if same_state else null)  # a loss falls in the duel
 		walk.put(code, Map3DUnitWalk.target_xz(ctx, game, reg))
 		piece_ready.emit(code)

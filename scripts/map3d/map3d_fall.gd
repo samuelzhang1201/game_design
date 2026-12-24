@@ -64,10 +64,6 @@ static func men_of(piece: Map3DPiece) -> int:
 		if piece.battle != null else 0
 
 
-static func _men(rows: Array) -> int:
-	return rows.reduce(func(n: int, row: Dictionary) -> int: return n + int(row["count"]), 0)
-
-
 ## How far a man turns as he falls where `lying` others lie already: by turns to one side and the other
 ## of the way he faced, `fan` radians further each time, so the fallen of one place do not lie as one.
 static func turn_of(lying: int, fan: float) -> float:
@@ -85,10 +81,8 @@ static func age(body: Body, delta: float) -> void:
 			walker.figure.walk.t0 += delta
 
 
-## Whether a new sample only LOST people: the unit stands as it did (the key's mode), fewer of them.
-static func is_loss(piece: Map3DPiece, sampled: Dictionary) -> bool:
-	var was: Array = piece.battle.sample_key if piece.battle != null else []
-	var now: Array = sampled.get("key", [])
-	if was.is_empty() or now.is_empty() or was[0] != now[0]:
+## Whether a new sample only LOST people: fewer of them than the figures of `piece` stand for.
+static func is_loss(piece: Map3DPiece, sampled: Map3DBattleGroups.Sample) -> bool:
+	if piece.battle == null or piece.battle.sample_key.is_empty():
 		return false
-	return _men(sampled.get("rows", [])) < men_of(piece)
+	return sampled.men() < men_of(piece)
