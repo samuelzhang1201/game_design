@@ -72,21 +72,21 @@ the thirtieth day ends the month = the tick
 
 Build strictly in this order; each step is independently playtestable.
 
-**Status:** Step 1 built except the scaffolding phases; Step 2 built; the random-events pool built; Steps 3, 5, 6, 7 and 9 not built, and Step 4 only its relationship graph; Step 8 replaced by a full battle system; Step 10 partly. The systems are well ahead of the story: the arcs of §7 cannot yet be played, and Steps 3–7 are next.
+**Status:** Step 1 built except the scaffolding phases; Step 2 built; the random-events pool built; Step 3 not built, and Step 4 only its relationship graph; Step 5 built for Tomas's faction, and its conspiracy of Step 7; of Step 6 how the arcs end and when the chapter is over; Step 8 replaced by a full battle system; Steps 9 and 10 partly. The arcs of §7 can be played into Year 3 and each comes to an ending, but the scenes that tell those endings, the revolt and the chapter's close are next.
 
-**MVP completion: about 52%.** The percentages and weights are a judgement from the evidence named in each row, not a measurement; read the total as ±10 points.
+**MVP completion: about 59%.** The percentages and weights are a judgement from the evidence named in each row, not a measurement; read the total as ±10 points.
 
 | Workstream | PRD | Weight | Done | Evidence |
 |---|---|---:|---:|---|
 | Base loop, council core, ambient events | BG, Steps 1–2, EV | 12 | 95% | Handlers and tests in place; CS-1.5 scaffolding phases missing |
 | Council politics | Steps 3–5 | 13 | 5% | No debates or courtier recruitment, and no new ties in the relationship graph; Tomas's faction is built as far as conspiracy, with `FACTION_NEGOTIATE` and `FACTION_SPLIT`; no faction forms by itself |
-| Chapter story | Steps 6, 7, 9 | 22 | 20% | Act I (22 beats and eight variants), Act II's C0-20 to C0-22, C0-25 and C0-26, and Act III's opening (C0-30, C0-31) are built; the rest of Acts II–III, the arc tracker, stages 4–6 and the chapter close are designed in `docs/design/PROLOGUE_ACTS.md`, not built |
+| Chapter story | Steps 6, 7, 9 | 22 | 45% | Act I (22 beats and eight variants), Act II (C0-20 to C0-30), Act III's C0-31, C0-32 and C0-39, the faction's stages 1–4 and the arcs' outcomes are built; C0-33 to C0-38, stages 5–6, the chapter close, its cards and the CHRONICLE are designed in `docs/design/PROLOGUE_ACTS.md`, not built |
 | Military | Step 8 and its replacement | 20 | 65% | Battle phases P1–P5 and P6.1 merged; P6.2–P6.3 and P7 have no PR; physical cluster formations 6 of 29 tasks merged, none wired into production; known defects #716, #717 |
 | Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute; the list of extra nodes open |
 | 3D map look | AR-4, look route | 8 | 80% | Route phases landed; the last critic rounds barely moved scores, and the next step is approved art |
 | Screens and HUD | Goals | 5 | 80% | Every screen exists; no CHRONICLE, no chapter cards |
 | Art integration | Step 10 | 8 | 55% | Cast and Act I illustrations done; ambient event art, chapter cards, artillery model missing |
-| Balance, performance, export | §9, §11 | 4 | 20% | Balance not tuned; the game has never been exported (no `export_presets.cfg`) |
+| Balance, performance, export | §9, §11 | 4 | 40% | Balance not tuned. The game is exported: `export_presets.cfg` holds macOS, Windows and Linux, and CI builds and plays the pack once a day (`docs/architecture/CI.md`). The macOS build has been played on a Mac; nobody has looked at the Windows build yet (#1199) |
 
 **Cluster formations** all stay behind candidate APIs; ordinary campaign play keeps the existing route. Merged: CF01, CF02, CF03, CF04a, CF04b, CF08. CF04c: render in draft #201 (each arm's locomotion policy is its `unit_locomotion.csv` row). CF05: 10 of 13 B-steps merged (B-WITHDRAW is #272, with its follow-up #277); B-MERGE, B-END and B-ROUND are unstarted. CF06: contracts only. CF07 and CF09–CF25, which include the eight formations the player would actually see, are unstarted.
 
@@ -158,13 +158,13 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 
 ### Step 6 — Chapter framework
 
-- **CH-1** Arc tracker: chapter arcs (`docs/design/PROLOGUE_ACTS.md` §1a) live in data (`data/chapter_arcs.csv` + stage rows), each with kernel-checkable stage-advance and resolution conditions over metrics, faction state, event-chain outcomes, and character states. No arc logic hardcoded in scripts.
+- **CH-1** Arc tracker: chapter arcs (`docs/design/PROLOGUE_ACTS.md` §1a) live in data (`data/story/chapter_arcs.csv`), each with kernel-checkable stage-advance and resolution conditions over metrics, faction state, event-chain outcomes, and character states. No arc logic hardcoded in scripts.
 - **CH-2** Chapter close: when the chapter's close condition holds, the kernel fires the authored chapter-close scene — a full-screen card + narration summarizing how each arc ended (outcome-keyed authored prose, model never writes it). Deposition fires the game-over close instead. The prologue's close condition, scene and game over are `docs/design/PROLOGUE_ACTS.md` §2 and §5 (C0-35, C0-40).
 - **CH-3** Arc visibility: the info tabs gain a CHRONICLE view listing each arc, its current stage, and what has moved it — same readable-causality rule as opinions.
 - **CH-4** The chapter's title card on campaign start, after the opening narration.
 - **CH-5** Pacing guardrails in data: dwell minimums, forced escalation for an idle arc, and a deadline. The prologue's are `docs/design/PROLOGUE_ACTS.md` §2 and §5.2.
 
-*Status: not yet built (no `data/chapter_arcs.csv`, no CHRONICLE). The opening narration from `game_story/chapter_0/game_start.md` is built; the title card is not. The story's calendar and handover are designed in `docs/design/PROLOGUE_ACTS.md`, not built.*
+*Status: partly. CH-1: how each arc ends, and that none is open past month 36, is built (`ChapterArcs`, `data/story/chapter_arcs.csv`); an arc's stages are the faction's own and the story's flags, and no table names them. CH-5: the deadline is built, the forced escalation from month 33 is not. Not built: the chapter's close (CH-2), the CHRONICLE (CH-3) and the title card (CH-4). The opening narration from `game_story/chapter_0/game_start.md` is built.*
 
 ### Step 7 — Faction stages 4–6, Tomas only
 

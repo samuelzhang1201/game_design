@@ -69,6 +69,7 @@ only what differs from the map pack, plus a log for each kind of change.
 | People | `characters` (id → `Character`), `council`, `relationships`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `player_setup`, `king_state`, `current_location` |
 | Events and promises | `event_state`, `pending_event`, `cooldowns`, `promises`, `recent_outcomes` |
 | Factions | `factions` (id → `Faction`) |
+| The chapter's stories | `arcs` (arc id → `ChapterArc`) |
 | Territory | `province_owner` + `territory_log`, `occupations`, `town_losses`, `town_takes` |
 | World ledger | `world` + `world_log` (paths from `world_schema.csv`) |
 | Manors and economy | `manor_owner`, `manor_province`, `manor_buildings`, `manor_works`, `manor_focus`, `manor_log`, `houses` (family → purse, unpaid dues, memory, log), `aids_asked` (the custom occasions the houses have given an aid for this reign), `workshop_rate`, `idle_buildings`, `closed_routes`, `wealth_tiers`, `town_stock` |
@@ -112,6 +113,7 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 |---|---|---|---|
 | `Character` | `character.gd` | `characters` | attributes, skills, ideology, traits, opinion + `opinion_log` |
 | `Faction` | `faction.gd` | `factions` | stage, members (`Faction.Member`: commitment, hidden, joined month), who left by the story's word, what the king has heard, `history`. Written by `FactionSystem`. Power and cohesion are not in it: `FactionSystem.power_of` and `cohesion_of` work them out. |
+| `ChapterArc` | `chapter_arc.gd` | `arcs` | how one of the chapter's stories ended, in which month and why, and the months an ending that has to last has held. A `StateRecord`, written by `ChapterArcs`. Whether the chapter is over is not in it: `ChapterArcs.over` asks. |
 | `MilitaryCohort` | `military_cohort.gd` | `military_cohorts` | people enlisted together: one origin (province + rural/urban field), one identity, one unit. Counts `fit + wounded + captured_current + dead + released == initial`. Optional saved keys tracked: `person_id` (`has_person()`), `civilian_promises`. A `StateRecord`. Replaced, never edited in place. |
 | `UnitRoster` | `unit_roster.gd` | `military_rosters` | a unit's cohort ids, commander, commander's cohort, living cap, appointment history, vacancy reason. A `StateRecord`, edited in place through its methods. |
 | `Siege` | `siege.gd` | `sieges` | one besieged town: its sides (town, attacker, defender, hosts, the crown's units), its figures (days, integrity, progress, the assault flags), the defence it raised, the men's plan and its `history` (`Siege.Line`), the bombardment, the blockade's `entries` (`Siege.Entry`) and `stores`. A `StateRecord`, edited in place through its methods; the flags are `bool`, saved as 0 or 1. |
@@ -250,7 +252,7 @@ town stores, the monthly letter, the Steward's letter on the houses that began t
 withhold their dues, army pay by the days counted, the crown's arrears and the houses' purses (`ArmyPay.settle_month`, from `ArmySystem.settle_month`), the marshal's letter on pay owed and the houses leaving unpaid (`ArmyPay.settle_arrears`), recovery,
 the houses' memory of men kept late or unpaid (`HouseLevies.settle_month`), regiments passing with their raising provinces (`HouseLevies.settle_owners`, after the pay, so a
 house is charged for the days it kept a regiment), the month abroad (`ForeignCourts.settle_month`: trade moves each foreign realm's standing, the tribute is paid after the men, a hostile realm with gold to spare pays a house, its treasury refills), conduct, law and development effects, supply lines, the marshal's report, hazards,
-relationship drift, due claims, opinion drift, the factions (`FactionSystem.settle_month`: members, power, stage, the demand), and the concern scan
+relationship drift, due claims, opinion drift, the factions (`FactionSystem.settle_month`: members, power, stage, the demand), the chapter's stories (`ChapterArcs.settle_month`: after the faction, whose stage they read, and before the council's matter is chosen), and the concern scan
 (`ConcernScanner.scan`) that feeds the council's suggestions. Each metric change carries
 a reason in the `TickReport`. `TickEngine.began_withholding` carries those houses from the
 settlement to their letter within the one call, so it is never saved.
@@ -265,7 +267,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | State and saves | `game_state`, `save_load`, `campaign_factory`, `character_factory`, `rng`, `state_tx` | the state, its copies and transactions |
 | Orders | `action_system` (validate and execute: the dispatch), `action_validators` (the per-kind checks, warrants and replays), `action_request`, `order_pipeline`, `order_costs`, `world_ledger`, `world_rules`, `suggestion_generator`, `concern_scanner`, `court_speech` | validating and executing orders; the world ledger |
 | Council and people | `character`, `opinion_drift`, `relationship_graph`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `belief`, `character_tools`, `family_losses`, `faction`, `faction_system`, `faction_orders` | opinions, relationships, who knows what, the factions |
-| Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `story_people`, `location_system` | random events (`game_story/RANDOM_EVENTS.md`), whom the story keeps through the war, locations |
+| Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `story_people`, `location_system`, `chapter_arc`, `chapter_arcs` | how the chapter's stories end, random events (`game_story/RANDOM_EVENTS.md`), whom the story keeps through the war, locations |
 | Territory and map | `map_ownership`, `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` (labels, descriptions), `map_cards` (the info cards), `line_card` (a card of plain lines), `map_regiments` (the regiments as the map shows them) | who holds what; map math |
 | Manors and economy | `map_manors` (identity, ownership, land and people, price), `manor_buildings` (buildings, slots, works), `manor_focus` (the chief good, rent, defence, output), `manor_names`, `manor_economy`, `manor_bars`, `realm_economy`, `map_economy`, `industry_system`, `workshop_system`, `market_system`, `town_stores` | production, taxes, trade, stores |
 | Houses | `house_contract` (purse, dues, regard and memory, press and forgive, what is known of a purse), `house_levies` (whose a regiment is, its service and free days, the house's men at home), `house_summons` (the summons, its answer, the counter-offer) | the houses of the player's realm and their men (`ECONOMY_SYSTEM.md` §4, §5) |
