@@ -22,9 +22,7 @@ static func opens_when(repo: DataRepository, id: String) -> String:
 static func stand(repo: DataRepository, state: GameState, id: String) -> void:
 	for beat: Dictionary in repo.faction_beats:
 		var faction := String(beat["faction_id"])
-		var brings: bool = (repo.chapter_branches.get(String(beat["branch"]), []) as Array).any(func(rule: Dictionary) -> bool:
-			return rule["event_id"] == id)
-		if not brings or FactionSystem.stands(state, faction):
+		if not repo.branch_opens(String(beat["branch"]), id) or FactionSystem.stands(state, faction):
 			continue
 		var nobles := state.characters.keys().filter(func(who: String) -> bool:
 			return state.characters[who].category == "noble" and not Character.LEFT_COURT in state.characters[who].flags)
@@ -91,6 +89,8 @@ static func __set(repo: DataRepository, state: GameState, clause: String, wanted
 			var thinks := value.get_slice(":", 0)
 			thinks = String(state.council.get(thinks, thinks))
 			if state.characters.has(thinks): state.characters[thinks].opinion = int(value.get_slice(":", 1)) - (0 if wanted else 1)
+		"arc":
+			ChapterArc.edit_of(state, value.get_slice(":", 0)).end(value.get_slice(":", 1) if wanted else "", state.tick, {})
 		"faction_spent":
 			state.factions.erase(value)
 			FactionSystem.found(repo, state, value, "petition", 60, [])

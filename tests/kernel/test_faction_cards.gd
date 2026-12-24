@@ -166,7 +166,7 @@ func test_its_orders_are_the_kings_two_each_validated() -> void:
 
 func test_a_faction_that_is_over_keeps_its_log_and_nothing_else() -> void:
 	FactionSystem.end(data, s, PARTY, "it came to nothing")
-	assert_eq(__rows("faction_stage"), ["It is over"])
+	assert_eq(__rows("faction_stage"), ["An end"])
 	assert_eq(__rows("faction_member"), [])
 	assert_eq(FactionCards.card(data, s, PARTY)["actions"], [])
 	assert_string_contains(__log()[0], "it came to nothing")
@@ -220,9 +220,9 @@ func test_what_the_minister_says_names_the_faction_and_the_price() -> void:
 	report.concerns = ConcernScanner.scan(s, data)
 	report.suggestions = SuggestionGenerator.new(data, ActionSystem.new(data)).generate(s, report.concerns)
 	var said := ""
-	for beat: Dictionary in ConversationBeats.build(report, s, data):
-		if beat["portrait_id"] == s.council["chancellor"]:
-			said = " ".join(Words.each(data, s, beat["text"]))
+	for beat in ConversationBeats.build(report, s, data):
+		if beat.portrait_id == s.council["chancellor"]:
+			said = " ".join(Words.each(data, s, (beat as ConversationBeats.OfMinister).text))
 	assert_string_contains(said, "the Duke's party")
 	assert_string_contains(said, "Lord Edgar")
 	assert_string_contains(said, MapRegiments.grouped(FactionOrders.price_of(data, s, PARTY, EDGAR)))

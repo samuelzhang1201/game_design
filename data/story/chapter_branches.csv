@@ -113,3 +113,11 @@ c0_br_alone,2,faction_spent=half_brother&flag=petition_granted,c0_37,0
 c0_br_alone,3,faction_spent=half_brother&flag=petition_split,c0_37,0
 c0_br_alone,4,faction_spent=half_brother&flag=petition_refused,c0_37,0
 c0_br_alone,5,always,,0
+c0_br_valley,1,arc=hungry_crowd:fed&flag=c0_cassian_held,c0_38fh,0
+c0_br_valley,2,arc=hungry_crowd:fed,c0_38f,0
+c0_br_valley,3,arc=hungry_crowd:co_opted&flag=church_bread,c0_38b,0
+c0_br_valley,4,arc=hungry_crowd:co_opted&flag=prophet_debated,c0_38d,0
+c0_br_valley,5,arc=hungry_crowd:co_opted,c0_38g,0
+c0_br_valley,6,arc=hungry_crowd:suppressed&flag=c0_cassian_held,c0_38sh,0
+c0_br_valley,7,arc=hungry_crowd:suppressed&flag=gap_shut,c0_38s,0
+c0_br_valley,8,always,c0_38w,0

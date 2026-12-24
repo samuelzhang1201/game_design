@@ -21,12 +21,12 @@ static func due(repo: DataRepository, battle: Dictionary) -> bool:
 		func(code: String) -> bool: return BattleDeployment.formed(battle, code)))
 
 
-## Today's choice for `battle_id`: `{status: "blocked", decision}` while the king has it, else
-## `{status: "none"}`, with a tactic written for every unit that had none.
-static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
+## Today's choice for `battle_id`: BLOCKED while the king has it, else
+## NONE, with a tactic written for every unit that had none.
+static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Progress:
 	var battle := BattleSystem.battle_by_id(state, battle_id)
 	if battle.is_empty() or String(battle.get("town", "")) != "" or not (battle.has("tactics") or due(repo, battle)):
-		return {"status": "none"}
+		return Progress.new(Progress.NONE)
 	if not battle.has("tactics"):
 		battle["tactics"] = {}
 	var mine := crown_units(repo, state, battle)
@@ -37,19 +37,19 @@ static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Dic
 	if first and not battle.has("joined_day") and KingSystem.attends(repo, state, battle):
 		if not battle.has("hint"):
 			__draw_hint(repo, state, battle)
-		return {"status": "blocked", "decision": {"token": "tactics:%d:%d" % [battle_id, state.absolute_day()],
-			"kind": KIND, "battle_id": battle_id, "choices": [AS_PICKED], "selected": ""}}
+		return Progress.new(Progress.BLOCKED, {"token": "tactics:%d:%d" % [battle_id, state.absolute_day()],
+			"kind": KIND, "battle_id": battle_id, "choices": [AS_PICKED], "selected": ""})
 	for code: String in mine:
 		__settle(repo, state, battle, code)
-	return {"status": "none"}
+	return Progress.new(Progress.NONE)
 
 
 ## The king's answer to the choice that waits on `token`: `accepted`, with every tactic written, or
 ## `invalid` with a reason, with nothing written.
-static func choose(repo: DataRepository, state: GameState, token: String, choice: String) -> Dictionary:
+static func choose(repo: DataRepository, state: GameState, token: String, choice: String) -> DecisionReply:
 	var battle := BattleSystem.battle_by_id(state, int(token.get_slice(":", 1)))
 	if battle.is_empty():
-		return {"status": "stale"}
+		return DecisionReply.new(DecisionReply.STALE)
 	var mine := crown_units(repo, state, battle)
 	var named := {}
 	for code: String in mine:
@@ -59,16 +59,16 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 			var code := part.get_slice("=", 0)
 			var tactic := part.get_slice("=", 1)
 			if not code in mine:
-				return {"status": "invalid", "reason": Msg.make("battle.tactic.refused.not_yours")}
+				return DecisionReply.new(DecisionReply.INVALID, Msg.make("battle.tactic.refused.not_yours"))
 			var offered := options(repo, state, battle, code).filter(func(row: Dictionary) -> bool: return row["tactic"] == tactic)
 			if offered.is_empty():
-				return {"status": "invalid", "reason": Msg.make("battle.tactic.refused.other_arm")}
+				return DecisionReply.new(DecisionReply.INVALID, Msg.make("battle.tactic.refused.other_arm"))
 			if not Msg.is_ok(offered[0]["reason"]):
-				return {"status": "invalid", "reason": offered[0]["reason"]}
+				return DecisionReply.new(DecisionReply.INVALID, offered[0]["reason"])
 			named[code] = tactic
 	for code: String in mine:
 		battle["tactics"][code] = named[code]
-	return {"status": "accepted"}
+	return DecisionReply.new()
 
 
 ## The crown's own units in `battle` that have tactics to choose from, in code order.

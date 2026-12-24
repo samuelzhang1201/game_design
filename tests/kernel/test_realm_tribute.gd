@@ -137,8 +137,8 @@ func test_tribute_is_paid_after_the_mens_pay() -> void:
 	_run(k, &"fixture", [func(st: GameState) -> void:
 		ForeignCourts.set_tribute(repo, st, "corwyn", 100000000, 3)])
 	for d in Calendar.DAYS_PER_TICK:
-		var out: Dictionary = _run(k, &"advance_day")
-		assert_eq(out["status"], "complete", "the day %d plays through" % d)
+		var out: DayReply = _run(k, &"advance_day")
+		assert_eq(out.status, "complete", "the day %d plays through" % d)
 	var wages := 0
 	for id: String in k.state.military_events:
 		if id.begins_with("military_wages:"):

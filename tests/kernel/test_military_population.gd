@@ -86,7 +86,9 @@ func test_duplicate_after_json_does_not_repeat_and_changed_request_is_refused() 
 
 func test_gathering_is_reserved_once_and_released_people_need_new_enlistment() -> void:
 	Roster.mobilize(repo, state, "raise", [_recruit("c", 600, "rural_population", "assembling")], "paid recruitment")
-	state.recruitment_projects["project"] = {"cohort_ids": ["c"], "completion_day": 2}
+	var levy := RecruitmentProject.new()
+	levy.cohort_ids = ["c"]
+	state.recruitment_projects["project"] = levy
 	assert_eq(Population.occupied(state, province, "rural_population"), 600)
 	assert_eq(Roster.fit(state, "unit"), 0)
 	var before := SaveLoad.state_hash(state)

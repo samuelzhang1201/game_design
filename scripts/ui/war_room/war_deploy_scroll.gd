@@ -13,7 +13,7 @@ extends Control
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 
-signal sealed(result: WarDrafts.Answer)
+signal sealed(result: WarDrafts.Outcome)
 signal withdrawn
 
 var _phase := ""   # "", "wax", "press", "roll", "fly"
@@ -227,7 +227,7 @@ func _send() -> void:
 	if _phase != "fly" or session.kernel.state == null or session.kernel.state != _sealing_state:
 		cancel()   # another reign took the table while the envelope flew: it sends nothing of its own
 		return
-	var result: WarDrafts.Answer = await session.ask(&"deploy_drafts")
+	var result: WarDrafts.Outcome = await session.ask(&"deploy_drafts")
 	_phase = ""
 	_sealing_state = null
 	(%Seal as Button).disabled = false

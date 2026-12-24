@@ -76,8 +76,8 @@ func _attack() -> void:
 ## The news of the attack's end in one day's play, [] while it goes on.
 func _day() -> Array:
 	var out := engine.resolve_day(s)
-	assert_eq(String(out["status"]), "complete", str(out.get("error", "")))
-	return (out["journal"]["reports"] as Array).filter(func(r: Dictionary) -> bool:
+	assert_eq(String(out.status), "complete", str(out.error))
+	return (out.journal["reports"] as Array).filter(func(r: Dictionary) -> bool:
 		return String(r["kind"]) == TickEngine.ATTACK_ENDED).map(func(r: Dictionary) -> String: return String(r["said"]["key"]))
 
 
@@ -163,7 +163,7 @@ func test_any_other_order_ends_it() -> void:
 func test_reaching_him_it_fights_and_is_after_nobody() -> void:
 	_attack()
 	for i in 5:
-		if String(engine.resolve_day(s)["status"]) == "blocked":
+		if String(engine.resolve_day(s).status) == "blocked":
 			break   # the day waits on the king: the hosts have met
 	assert_ne(BattleRules.side_of(BattleSystem.battle_of(s, code), foe), "", "it met him")
 	ArmyAttack.follow_day(repo, s)

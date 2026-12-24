@@ -11,7 +11,7 @@ func _ready() -> void:
 func show_character(id: String) -> void:
 	if session.kernel.state == null or not session.kernel.state.characters.has(id): return
 	inspected_id = id
-	dossier.show_speaker({"portrait_id":id, "speaker":session.kernel.state.characters[id].display_name})
+	dossier.show_speaker(id, session.kernel.state.characters[id].display_name)
 	__word_title()
 	if dossier.tab_index != 0: dossier.select_tab(0)
 	show()

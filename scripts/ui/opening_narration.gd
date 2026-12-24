@@ -12,54 +12,64 @@ const PATH := "res://game_story/chapter_0/game_start.md"
 const LEFT_ID := "char_lord_malvern"
 const RIGHT_ID := "you"
 
-## [{side: "left"|"right", portrait_id, text}], in reading order. Empty when
-## the file is absent.
-static func segments(data: DataRepository, path: String = PATH) -> Array:
-	var out: Array = []
-	path = StorySource.path_for(path, TranslationServer.get_locale())
-	if not FileAccess.file_exists(path):
+
+## One page of it, as the stage plays it: nameless, its side's portrait lit.
+class Page extends ConversationBeats.Beat:
+	var side := ""     ## "left" or "right"
+	var text := ""
+	var number := 1    ## which page it is, from 1
+	var count := 1     ## of how many
+	var path := ""     ## the document it is read from
+
+	func _init() -> void:
+		speaker = ""
+
+	func is_authored() -> bool:
+		return true
+
+	func is_last() -> bool:
+		return number >= count
+
+	## Reads its words again, in the current language.
+	func reword(data: DataRepository) -> void:
+		var pages := OpeningNarration.pages(data, path)
+		if number <= pages.size():
+			text = pages[number - 1].text
+
+
+## The pages in reading order. Empty when the file is absent.
+static func pages(data: DataRepository, path: String = PATH) -> Array[Page]:
+	var out: Array[Page] = []
+	var told := StorySource.path_for(path, TranslationServer.get_locale())
+	if not FileAccess.file_exists(told):
 		return out
-	var side := ""
-	var lines: Array = []
-	for raw in FileAccess.get_file_as_string(path).split("\n"):
-		var l := String(raw).strip_edges()
+	var lines: Array[String] = []
+	for raw in FileAccess.get_file_as_string(told).split("\n"):
+		var l := raw.strip_edges()
 		if l.begins_with("## "):
-			_close(out, side, lines, data)
-			side = l.substr(3).strip_edges().to_lower()
-			lines = []
-		elif l.begins_with("#"):
-			continue
-		elif side != "":
+			__fill(out, lines, data)
+			var page := Page.new()
+			page.side = l.substr(3).strip_edges().to_lower()
+			page.path = path
+			page.number = out.size() + 1
+			out.append(page)
+			lines.clear()
+		elif not l.begins_with("#"):
 			lines.append(l.replace("**", ""))
-	_close(out, side, lines, data)
-	return out
-
-static func _close(out: Array, side: String, lines: Array, data: DataRepository) -> void:
-	if side == "":
-		return
-	var text := "\n".join(lines).strip_edges()
-	if data != null:
-		text = data.fill_realms(text)
-	out.append({"side": side, "text": text,
-		"portrait_id": LEFT_ID if side == "left" else RIGHT_ID})
-
-## The beats ConversationScene plays: a nameless "narration" beat per segment,
-## carrying its page number, the page count, its side and the document it is read
-## from (`text_of` reads it again).
-static func beats(data: DataRepository, path: String = PATH) -> Array:
-	var segs := segments(data, path)
-	var out: Array = []
-	for i in segs.size():
-		var s: Dictionary = segs[i]
-		out.append({"kind": "narration", "portrait_id": "round_table", "speaker": "",
-			"text": s["text"], "side": s["side"], "left_id": LEFT_ID,
-			"right_id": RIGHT_ID, "page": i + 1, "pages": segs.size(), "path": path})
+	__fill(out, lines, data)
+	for page in out:
+		page.count = out.size()
 	return out
 
 
-## A narration beat's text in the current language, read again from its page of its
-## document; the beat's own text for one that names no document.
-static func text_of(data: DataRepository, beat: Dictionary) -> String:
-	var page := int(beat.get("page", 1)) - 1
-	var segs := segments(data, String(beat["path"])) if beat.has("path") else []
-	return String(segs[page]["text"]) if page < segs.size() else String(beat["text"])
+## The pages as the stage takes them.
+static func beats(data: DataRepository) -> Array[ConversationBeats.Beat]:
+	var out: Array[ConversationBeats.Beat] = []
+	out.assign(pages(data))
+	return out
+
+
+## The lines read under a heading are its page's; those before the first are nobody's.
+static func __fill(out: Array[Page], lines: Array[String], data: DataRepository) -> void:
+	if not out.is_empty():
+		out[-1].text = data.fill_realms("\n".join(lines).strip_edges())

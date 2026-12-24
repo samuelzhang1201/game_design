@@ -402,7 +402,7 @@ func test_a_redirect_rebuilds_tomorrows_waypoint_route_from_todays_final_positio
 		courier["x_m"] = start.x - 10
 		courier["y_m"] = start.y
 		s.couriers = [courier]
-		assert_eq(TickEngine.new(repo).resolve_day(s)["status"], "complete")
+		assert_eq(TickEngine.new(repo).resolve_day(s).status, "complete")
 		assert_true(s.couriers.is_empty(), "the redirect was delivered")
 		entry = s.regiments[code]
 		assert_eq(Vector2i(int(entry["x_m"]), int(entry["y_m"])), today_end,
@@ -410,7 +410,7 @@ func test_a_redirect_rebuilds_tomorrows_waypoint_route_from_todays_final_positio
 		assert_eq(entry.get("waypoints_m"), [[waypoint.x, waypoint.y]], "tomorrow still visits the ordered waypoint")
 		# JSON must preserve the pending order, with its road starting at today's actual finish.
 		s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-		assert_eq(TickEngine.new(repo).resolve_day(s)["status"], "complete")
+		assert_eq(TickEngine.new(repo).resolve_day(s).status, "complete")
 		entry = s.regiments[code]
 		assert_eq(Vector2i(int(entry["x_m"]), int(entry["y_m"])), today_end + Vector2i(0, 1000),
 			"the new straight north route starts here, never via yesterday's curve samples")
