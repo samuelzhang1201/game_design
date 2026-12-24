@@ -32,7 +32,7 @@ func test_the_foray_spares_the_towns_and_is_gone_before_the_hungry_gap() -> void
 					beat = id
 					beat_tick = s.tick
 				engine.events.apply_choice(String(s.pending_event["choices"][0]["choice_id"]), s)
-		assert_eq(s.town_losses, [], "seed %d: no town is lost" % seed_value)
+		assert_true(s.town_losses.is_empty(), "seed %d: no town is lost" % seed_value)
 		assert_eq(Play.letters(s, "rumour").size(), 1, "seed %d: one rumour so far" % seed_value)
 		assert_true(WarBeats.gone(repo, s, foray), "seed %d: gone before C0-07" % seed_value)
 		var left := int(s.ai_hosts[foray].get("beat_day", 0))

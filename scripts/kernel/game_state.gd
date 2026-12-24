@@ -317,14 +317,10 @@ var army_tasks: Dictionary = {}
 var army_task_next_id := 0
 ## Saved daily offers (including no-event), decisions and durable report receipts.
 var battle_events: Dictionary = {}
-## The towns lost to a siege
-## (DefeatSystem): an Array of {town, host, day (absolute)}, one per loss; the
-## key that makes a loss cost the crown once.
-var town_losses: Array = []
-## The towns the crown took (SiegeSystem.occupation_gains): an
-## Array of {town, day (absolute, the occupation's)}; the key that makes a
-## capture pay the crown once per occupation.
-var town_takes: Array = []
+## The towns lost to a siege (DefeatSystem), one TownTake.Loss per loss.
+var town_losses: Array[TownTake.Loss] = []
+## The towns the crown took (SiegeSystem.occupation_gains), one TownTake per occupation.
+var town_takes: Array[TownTake] = []
 ## What the crown last knew of the enemy's men (Sighting): key (a foe unit's
 ## code, or Sighting.HOST_KEY + a host code for the border rumour) -> {kind
 ## ("unit" | "host"), code, x_m, y_m (whole metres), day (absolute), source
@@ -546,8 +542,8 @@ func to_dict() -> Dictionary:
 		"battle_records": battle_records.duplicate(true),
 		"recruitment_projects": recruitment_projects.duplicate(true),
 		"military_migration": military_migration.duplicate(true),
-		"town_losses": encode_values(town_losses.duplicate(true)),
-		"town_takes": encode_values(town_takes.duplicate(true)),
+		"town_losses": encode_values(StateRecord.save_list(town_losses)),
+		"town_takes": encode_values(StateRecord.save_list(town_takes)),
 		"sightings": encode_values(sightings.duplicate(true)),
 		"scout_log": encode_values(scout_log.duplicate(true)),
 		"foe_next_id": encode_values(foe_next_id),
@@ -585,7 +581,8 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
-const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "arcs", "war_drafts", "war_plans", "recent_outcomes"]
+const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "arcs", "war_drafts",
+	"war_plans", "recent_outcomes", "town_losses", "town_takes"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -817,8 +814,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.army_task_next_id = int(d.get("army_task_next_id", 0))
 	s.battle_events = decode_values(d.get("battle_events", {}))
 	# Saves from before defeat carry no losses.
-	s.town_losses = decode_values(d.get("town_losses", []))
-	s.town_takes = decode_values(d.get("town_takes", []))
+	StateRecord.load_list(decode_values(d.get("town_losses", [])), s.town_losses)
+	StateRecord.load_list(decode_values(d.get("town_takes", [])), s.town_takes)
 	# Saves from before the crown's sight carry no ghosts.
 	s.sightings = decode_values(d.get("sightings", {}))
 	s.scout_log = decode_values(d.get("scout_log", {}))
