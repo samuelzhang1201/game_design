@@ -7,10 +7,10 @@ extends RefCounted
 
 ## The km a day a regiment's SLOWEST arm marches (data/army/army_speed.csv): horse
 ## waits for foot, and everyone waits for the guns. 0 for an empty banner.
-static func base_pace_km(repo: DataRepository, reg: Dictionary) -> int:
+static func base_pace_km(repo: DataRepository, reg: Unit) -> int:
 	var slowest := 0
 	for arm: String in repo.army_speed:
-		if int(float(reg.get(arm, 0))) <= 0:
+		if reg.men(arm) <= 0:
 			continue
 		var km := int(repo.army_speed[arm])
 		if slowest == 0 or km < slowest:
@@ -31,7 +31,7 @@ static func pace_tenths(repo: DataRepository, base_km: int, supply_permille: int
 static func speed_km_per_day(repo: DataRepository, state: GameState, code: String) -> float:
 	var reg := Units.row(repo, code, state)
 	var st := Units.record_or_start(repo, state, code)
-	if reg.is_empty() or st == null:
+	if reg == null or st == null:
 		return 0.0
 	# the ground it stands on now; the weather is its own line
 	return pace_tenths(repo, base_pace_km(repo, reg),
@@ -79,11 +79,11 @@ static func metres_to_pack(repo: DataRepository, m: Vector2i) -> Vector2:
 ## else the pack's own row. Everything that draws or measures a regiment goes
 ## through this — the counters, the 3D pieces, the terrain it fights on — so
 ## a regiment on the road is somewhere else on every one of them at once.
-static func position_of(repo: DataRepository, state: GameState, reg: Dictionary) -> Vector2:
-	var home := Vector2(float(reg.get("x", 0)), float(reg.get("y", 0)))
+static func position_of(repo: DataRepository, state: GameState, reg: Unit) -> Vector2:
+	var home := Vector2(float(reg.x), float(reg.y))
 	if state == null:
 		return home
-	var code := String(reg.get("regiment_code", ""))
+	var code := reg.regiment_code
 	var entry := Regiment.of(state, code)   # a foe's live place is its own
 	if entry == null:
 		return home
@@ -167,7 +167,7 @@ static func heading_of(repo: DataRepository, state: GameState, code: String) -> 
 static func day_step_m(repo: DataRepository, state: GameState, code: String, carry := -1) -> int:
 	var reg := Units.row(repo, code, state)
 	var st := Units.record_or_start(repo, state, code)
-	if reg.is_empty() or st == null:
+	if reg == null or st == null:
 		return 0
 	@warning_ignore("integer_division")  # whole metres
 	var step := pace_tenths(repo, base_pace_km(repo, reg),
@@ -295,15 +295,15 @@ static func resume_road(repo: DataRepository, state: GameState, code: String) ->
 
 ## Where a march of `reg` to `at` (pack px) ends, its waypoints too: a column sent to the water near a
 ## shore goes to that shore (MapEconomy.ashore). A fleet's end is as given.
-static func march_end(repo: DataRepository, reg: Dictionary, at: Vector2) -> Vector2:
-	if String(reg.get("is_naval", "0")) == "1":
+static func march_end(repo: DataRepository, reg: Unit, at: Vector2) -> Vector2:
+	if reg.is_naval:
 		return at
 	return MapEconomy.ashore(repo, at, repo.bal("army_march_shore_step_m") / metres_per_pack_px(repo))
 
 
 ## True for a fleet.
 static func is_naval(repo: DataRepository, state: GameState, code: String) -> bool:
-	return String(Units.row(repo, code, state).get("is_naval", "0")) == "1"
+	return Units.is_naval(repo, code, state)
 
 
 ## The road from `from` (left off) through `waypoints` to `to`, whole metres —

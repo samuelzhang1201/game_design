@@ -92,10 +92,10 @@ static func __rosters(repo: DataRepository, state: GameState, out: Array[String]
 			"%s commands %s from no place in it (%s)" % [who, code, roster.commander_cohort_id])
 		__want(out, place == null or place.fit + place.wounded == 1, "%s commands %s dead, captive or released" % [who, code])
 	for code: String in state.army_roster:
-		var row: Dictionary = state.army_roster[code]
-		__want(out, row.get("is_naval", "0") == "1" or state.military_rosters.has(code), "unit %s has no people's roster" % code)
+		var row: Unit = state.army_roster[code]
+		__want(out, row.is_naval or state.military_rosters.has(code), "unit %s has no people's roster" % code)
 		for arm: String in repo.world_table("military", "unit_types"):
-			__want(out, int(row.get(arm, 0)) >= 0, "%s has %s %s" % [code, row.get(arm), arm])
+			__want(out, row.men(arm) >= 0, "%s has %s %s" % [code, row.get(arm), arm])
 
 
 static func __prisoners(repo: DataRepository, state: GameState, out: Array[String]) -> void:
@@ -110,7 +110,7 @@ static func __prisoners(repo: DataRepository, state: GameState, out: Array[Strin
 			continue
 		held[batch.source_cohort] = int(held.get(batch.source_cohort, 0)) + count
 		var keeper := Units.row(repo, batch.holder_code, state)
-		__want(out, not keeper.is_empty() and keeper.get("kingdom_code") != batch.origin_realm, "batch %s of %s is kept by %s" % [id, batch.origin_realm, batch.holder_code])
+		__want(out, keeper != null and keeper.kingdom_code != batch.origin_realm, "batch %s of %s is kept by %s" % [id, batch.origin_realm, batch.holder_code])
 		for person in batch.named_ids:
 			__want(out, not named.has(person), "%s is a prisoner twice" % person)
 			named[person] = id
@@ -147,9 +147,10 @@ static func __units(repo: DataRepository, state: GameState, out: Array[String]) 
 		var ours := is_same(table, state.regiments)
 		for code: String in table:
 			var entry: Regiment = table[code]
-			var row: Dictionary = state.army_roster.get(code, {})
-			__want(out, not row.is_empty(), "%s has a record and is no unit" % code)
-			__want(out, (row.get("kingdom_code") == repo.resolve_realm("player_realm")) == ours, "%s of %s is among the %s" % [code, row.get("kingdom_code"), "crown's" if ours else "foes"])
+			var row: Unit = state.army_roster.get(code)
+			__want(out, row != null, "%s has a record and is no unit" % code)
+			var realm := row.kingdom_code if row != null else ""
+			__want(out, (realm == repo.resolve_realm("player_realm")) == ours, "%s of %s is among the %s" % [code, realm, "crown's" if ours else "foes"])
 			var shares := {"morale": entry.morale, "training": entry.training}
 			for key: String in shares:
 				var share: int = shares[key]
@@ -207,7 +208,7 @@ static func __seats(repo: DataRepository, state: GameState, out: Array[String]) 
 	for town: String in state.town_seat:
 		var code: String = state.town_seat[town]
 		var row := Units.row(repo, code, state)
-		__want(out, repo.burgs.has(town) and not row.is_empty(), "%s has the seat of %s" % [code, town])
+		__want(out, repo.burgs.has(town) and row != null, "%s has the seat of %s" % [code, town])
 		__want(out, not sits.has(code), "%s has the seats of %s and %s" % [code, sits.get(code), town])
 		sits[code] = town
 		if state.regiments.has(code) and TownMilitia.town_of(state, code) == "":   # a militia stands beside a point that is taken

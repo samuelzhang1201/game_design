@@ -49,7 +49,7 @@ func test_remote_quote_is_what_executing_it_spends_and_status_turns_received() -
 	var view: Dictionary = Words.worded(f.repo, f.state, BattlePresentation.task_view(f.repo, f.state, f.a))
 	assert_eq(view.pending.size(), 1)
 	assert_eq([view.pending[0].task, view.pending[0].target, view.pending[0].status],
-		["Flank attack", String(Units.row(f.repo, f.enemy, f.state).label), "pending"])
+		["Flank attack", Units.label_of(f.repo, f.enemy, f.state), "pending"])
 	# a second task the same day joins the waiting courier: filing only, a fresh request id
 	var again := BattlePresentation.task_quote(f.repo, f.state, f.a, "defend")
 	assert_ne(again.params.request_id, quote.params.request_id)

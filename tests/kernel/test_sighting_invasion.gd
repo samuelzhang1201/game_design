@@ -62,7 +62,7 @@ func test_the_no_orders_run_sees_the_invasion() -> void:
 		if seen.is_empty():
 			continue
 		seen_on = today
-		var drawn: Array = ctx.game.regiments().map(func(r: Dictionary) -> String: return String(r["regiment_code"]))
+		var drawn: Array = ctx.game.regiments().map(func(r: Unit) -> String: return r.regiment_code)
 		for c: String in seen:
 			assert_true(c in drawn, c + " is drawn on the map")
 			assert_eq(s.sightings[c].source, "seen")

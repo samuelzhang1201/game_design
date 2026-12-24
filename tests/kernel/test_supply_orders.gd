@@ -18,7 +18,7 @@ func _land() -> String:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, String(c)):
 			return String(c)
 	return ""
 
@@ -63,10 +63,10 @@ func test_refusals() -> void:
 		"no line to withdraw")
 	assert_ne(actions.validate(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": 12}), s), Msg.ok(),
 		"12 days is not a load")
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
-		if String(r.get("is_naval", "0")) == "1":
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+		if r.is_naval:
 			assert_ne(actions.validate(ActionRequest.make("SUPPLY_CARRY_SET",
-				{"regiment": String(r["regiment_code"]), "days": 20}), s), Msg.ok(), "a fleet carries no train")
+				{"regiment": r.regiment_code, "days": 20}), s), Msg.ok(), "a fleet carries no train")
 			break
 
 func test_carry_rides_to_the_regiment_and_sets_the_load() -> void:
@@ -99,7 +99,7 @@ func test_local_column_warrant_starts_the_supply_line_immediately() -> void:
 	codes.sort()
 	for candidate: String in codes:
 		var reg := Units.row(repo, candidate, s)
-		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+		if reg == null or reg.is_naval:
 			continue
 		var pos := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, reg))
 		s.king_state["x_m"] = pos.x
@@ -220,7 +220,7 @@ func test_a_town_bound_courier_is_named_by_its_town() -> void:
 	var town := _eligible(code)
 	var c := _order_set(code, town, 1000)
 	var tl := String(repo.burgs[town]["label"])
-	var rl := String(Units.row(repo, code)["label"])
+	var rl := Units.label_of(repo, code)
 	assert_eq(Words.text(repo, s, CourierCard.title(repo, s, int(c["id"]))), "Courier to " + tl)
 	var fields: Array = CourierCard.card(repo, s, int(c["id"]))["fields"]
 	assert_eq(Words.text(repo, s, fields[0][1]), "Supply orders for " + rl)

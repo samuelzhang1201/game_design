@@ -18,8 +18,8 @@ func _raised_in(province: String) -> String:
 	codes.sort()
 	for code: String in codes:
 		var r := Units.row(data, code, s)
-		if String(r.get("province_code", "")) == province and String(r.get("is_royal", "0")) == "0" \
-				and String(r.get("is_naval", "0")) == "0" and String(r.get("parent_code", "")) != "" \
+		if r.province_code == province and not r.is_royal \
+				and not r.is_naval and r.parent_code != "" \
 				and TownMilitia.town_of(s, code) == "":
 			return code
 	return ""
@@ -45,11 +45,11 @@ func _give_province(province: String, family: String) -> void:
 
 func test_the_royal_household_the_train_and_a_fleet_are_the_crowns() -> void:
 	var crown := MapManors.crown(s)
-	var royal := _first(func(r: Dictionary) -> bool: return String(r.get("is_royal", "0")) == "1")
-	var train := _first(func(r: Dictionary) -> bool:
-		return String(r.get("is_royal", "0")) == "0" and String(r.get("parent_code", "")) == "" \
-			and String(r.get("is_naval", "0")) == "0")
-	var fleet := _first(func(r: Dictionary) -> bool: return String(r.get("is_naval", "0")) == "1")
+	var royal := _first(func(r: Unit) -> bool: return r.is_royal)
+	var train := _first(func(r: Unit) -> bool:
+		return not r.is_royal and r.parent_code == "" \
+			and not r.is_naval)
+	var fleet := _first(func(r: Unit) -> bool: return r.is_naval)
 	for code: String in [royal, train, fleet]:
 		assert_ne(code, "")
 		assert_eq(HouseLevies.house_of(data, s, code), crown, code)
@@ -61,7 +61,7 @@ func test_a_militia_unit_is_the_crowns() -> void:
 	s.regiments["militia:test"] = s.regiments[code].clone() as Regiment
 	Regiment.edit_of(s, "militia:test").house_service.unset("house")
 	Regiment.edit_of(s, "militia:test").militia_town = "town"
-	s.army_roster["militia:test"] = (s.army_roster[code] as Dictionary).duplicate(true)
+	s.army_roster["militia:test"] = s.army_roster[code].clone() as Unit
 	assert_eq(HouseLevies.house_of(data, s, "militia:test"), MapManors.crown(s))
 
 func test_a_regiment_raised_in_a_crown_province_is_the_crowns() -> void:
@@ -100,7 +100,7 @@ func test_a_serving_regiment_is_the_kings_from_its_day_until_it_goes_home() -> v
 
 func test_the_crown_taking_the_province_takes_its_regiment_at_the_months_end() -> void:
 	var code := _harrow_regiment()
-	var province := String(Units.row(data, code, s)["province_code"])
+	var province := Units.province_of(data, code, s)
 	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(3)
 	Regiment.edit_of(s, code).house_service.free_days = 12
 	_give_province(province, MapManors.crown(s))
@@ -114,7 +114,7 @@ func test_the_crown_taking_the_province_takes_its_regiment_at_the_months_end() -
 ## that goes to the crown and back gives it no new ones (ECONOMY_SYSTEM.md §5.1).
 func test_a_regiment_that_goes_to_the_crown_and_back_keeps_the_free_days_it_had_left() -> void:
 	var code := _harrow_regiment()
-	var province := String(Units.row(data, code, s)["province_code"])
+	var province := Units.province_of(data, code, s)
 	s.tick = 2
 	s.day = 1
 	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day() - 28)
@@ -136,7 +136,7 @@ func test_a_regiment_that_goes_to_the_crown_and_back_keeps_the_free_days_it_had_
 ## men at home, not as one still summoned.
 func test_a_regiment_the_crown_gives_back_at_home_is_at_home() -> void:
 	var code := _harrow_regiment()
-	var province := String(Units.row(data, code, s)["province_code"])
+	var province := Units.province_of(data, code, s)
 	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(3)
 	_at_home(code)
 	_give_province(province, MapManors.crown(s))
@@ -149,7 +149,7 @@ func test_a_regiment_the_crown_gives_back_at_home_is_at_home() -> void:
 
 func test_an_enemy_controlling_the_province_leaves_the_regiment_harrows() -> void:
 	var code := _harrow_regiment()
-	var province := String(Units.row(data, code, s)["province_code"])
+	var province := Units.province_of(data, code, s)
 	var foreign := ""
 	for p: String in data.provinces:
 		var family := MapManors.province_house(data, s, p)
@@ -191,7 +191,7 @@ func test_ensure_restores_houses_and_marks_a_marching_house_regiment_serving() -
 
 func test_ensure_marks_a_house_regiment_away_from_its_provinces_serving() -> void:
 	var code := _harrow_regiment()
-	var crown_reg := _first(func(r: Dictionary) -> bool: return String(r.get("is_royal", "0")) == "1")
+	var crown_reg := _first(func(r: Unit) -> bool: return r.is_royal)
 	Regiment.edit_of(s, code).house_service.unset("house")
 	Regiment.edit_of(s, code).house_service.unset("service")
 	Regiment.edit_of(s, code).x_m = s.regiments[crown_reg].x_m
@@ -226,15 +226,15 @@ func test_a_crown_regiment_passes_to_the_house_that_comes_to_control_its_provinc
 	assert_false(HouseLevies.is_kings(data, s, code))
 
 func test_a_pinned_regiment_stays_the_crowns_when_its_province_passes() -> void:
-	var royal := _first(func(r: Dictionary) -> bool: return String(r.get("is_royal", "0")) == "1")
-	var province := String(Units.row(data, royal, s)["province_code"])
+	var royal := _first(func(r: Unit) -> bool: return r.is_royal)
+	var province := Units.province_of(data, royal, s)
 	_give_province(province, "Harrow")
 	HouseLevies.settle_owners(data, s)
 	assert_eq(HouseLevies.house_of(data, s, royal), MapManors.crown(s))
 
 func test_ensure_counts_a_captured_or_placeless_house_regiment_at_home() -> void:
 	var code := _harrow_regiment()
-	var crown_reg := _first(func(r: Dictionary) -> bool: return String(r.get("is_royal", "0")) == "1")
+	var crown_reg := _first(func(r: Unit) -> bool: return r.is_royal)
 	Regiment.edit_of(s, code).house_service.unset("house")
 	Regiment.edit_of(s, code).tie.captured = true
 	Regiment.edit_of(s, code).x_m = s.regiments[crown_reg].x_m
@@ -505,7 +505,7 @@ func test_a_regiment_halted_on_its_way_home_is_the_houses_where_it_stands() -> v
 
 func test_a_regiment_with_no_known_home_town_is_the_houses_where_it_stands() -> void:
 	var code := String(_serving(s.absolute_day(), 30)[0])
-	var row := Units.row(data, code, s)
+	var row := Unit.edit_of(s, code)
 	row.camp_town = "nowhere"
 	assert_eq(HouseLevies.home_town(data, s, code), "nowhere")
 	HouseLevies.send_home(data, s, "Harrow", [code], false)
@@ -686,7 +686,7 @@ func test_a_foe_in_the_crowns_province_does_not_draw_them() -> void:
 	var free := _harrow_free()
 	var capital := String(data.kingdoms[data.resolve_realm("player_realm")]["capital_burg"])
 	var foes := _foes_at(Play.town_m(data, capital) + Vector2i(3000, 0), true)
-	var province := LedgerLinks.province_now(data, s, {"regiment_code": foes[0]})
+	var province := LedgerLinks.province_now(data, s, Unit.from_row({"regiment_code": foes[0]}))
 	assert_true(province in MapManors.controlled_provinces(data, s), province)
 	assert_true(foes[0] in Sighting.seen_foes(data, s), "seen")
 	HouseLevies.defend_day(data, s)
@@ -708,7 +708,7 @@ func test_an_unseen_foe_in_harrows_land_does_not_draw_them() -> void:
 				far = m
 				far_d = d
 	var foes := _foes_at(far, true)
-	assert_true(LedgerLinks.province_now(data, s, {"regiment_code": foes[0]}) in HouseContract.provinces_of(data, s, "Harrow"))
+	assert_true(LedgerLinks.province_now(data, s, Unit.from_row({"regiment_code": foes[0]})) in HouseContract.provinces_of(data, s, "Harrow"))
 	assert_false(foes[0] in Sighting.seen_foes(data, s), "unseen")
 	HouseLevies.defend_day(data, s)
 	for c: String in free:
@@ -735,7 +735,7 @@ func test_a_house_regiment_outside_its_land_marches_home_not_on_the_foe() -> voi
 	var code := String(free[0])
 	var capital := String(data.kingdoms[data.resolve_realm("player_realm")]["capital_burg"])
 	Play.place(data, s, code, Play.town_m(data, capital), ArmySystem.ORDER_STANDBY)
-	assert_false(LedgerLinks.province_now(data, s, {"regiment_code": code}) in HouseContract.provinces_of(data, s, "Harrow"))
+	assert_false(LedgerLinks.province_now(data, s, Unit.from_row({"regiment_code": code})) in HouseContract.provinces_of(data, s, "Harrow"))
 	var foes := _foes_at(_near_penkley(), true)
 	HouseLevies.defend_day(data, s)
 	assert_eq(String(s.regiments[code].order), ArmySystem.ORDER_MARCH)
@@ -818,7 +818,7 @@ func test_a_crown_regiment_standing_outside_its_new_houses_land_serves_too() -> 
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 	Regiment.edit_of(s, code).order = ArmySystem.ORDER_GARRISON
-	assert_eq(LedgerLinks.province_now(data, s, {"regiment_code": code}), elsewhere)
+	assert_eq(LedgerLinks.province_now(data, s, Unit.from_row({"regiment_code": code})), elsewhere)
 	HouseLevies.settle_owners(data, s)
 	assert_eq(HouseLevies.house_of(data, s, code), "Harrow")
 	assert_true(HouseLevies.is_kings(data, s, code))

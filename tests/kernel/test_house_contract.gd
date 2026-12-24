@@ -495,7 +495,7 @@ func test_a_foe_outside_the_realm_does_not_count() -> void:
 	for code: String in s.foes:
 		Regiment.edit_of(s, code).x_m = m.x
 		Regiment.edit_of(s, code).y_m = m.y
-		assert_eq(LedgerLinks.province_now(data, s, {"regiment_code": code}), outside)
+		assert_eq(LedgerLinks.province_now(data, s, Unit.from_row({"regiment_code": code})), outside)
 	HouseContract.step_day(data, s)
 	for family: String in s.houses:
 		assert_eq(int(s.houses[family]["enemy_days"]), 0, family)

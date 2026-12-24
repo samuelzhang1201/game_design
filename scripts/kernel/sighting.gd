@@ -70,7 +70,7 @@ static func sight_m(repo: DataRepository) -> int:
 ## A unit's men under arms (ArmySystem.living_count: fit and wounded), 0 for no such unit.
 static func men_of(repo: DataRepository, state: GameState, unit: String) -> int:
 	var reg := Units.row(repo, unit, state)
-	if reg.is_empty():
+	if reg == null:
 		return 0
 	return ArmySystem.living_count(repo, state, unit)
 
@@ -87,7 +87,7 @@ static func viewers_m(repo: DataRepository, state: GameState) -> Array:
 	for c: Variant in codes:
 		var unit := String(c)
 		var reg := Units.row(repo, unit, state)
-		if reg.is_empty() or String(reg.get("kingdom_code", "")) != realm or String(reg.get("is_naval", "0")) == "1":
+		if reg == null or reg.kingdom_code != realm or reg.is_naval:
 			continue
 		if men_of(repo, state, unit) <= 0:
 			continue
@@ -145,8 +145,8 @@ static func scout_shape(repo: DataRepository, state: GameState, unit: String) ->
 			or state.regiments[unit].order != ArmySystem.ORDER_MARCH:
 		return {}
 	var reg := Units.row(repo, unit, state)
-	if reg.is_empty() or String(reg.get("kingdom_code", "")) != repo.resolve_realm("player_realm") \
-			or String(reg.get("is_naval", "0")) == "1" or men_of(repo, state, unit) <= 0:
+	if reg == null or reg.kingdom_code != repo.resolve_realm("player_realm") \
+			or reg.is_naval or men_of(repo, state, unit) <= 0:
 		return {}
 	var row: Dictionary = repo.army_scouting.get(MapRegiments.regiment_arm(repo, reg), {})
 	var km := int(row.get("scout_km", 0))
@@ -204,7 +204,7 @@ static func crown_units(repo: DataRepository, state: GameState) -> Array:
 	for c: Variant in codes:
 		var unit := String(c)
 		var reg := Units.row(repo, unit, state)
-		if reg.is_empty() or String(reg.get("kingdom_code", "")) != realm or String(reg.get("is_naval", "0")) == "1":
+		if reg == null or reg.kingdom_code != realm or reg.is_naval:
 			continue
 		if men_of(repo, state, unit) <= 0:
 			continue
@@ -228,10 +228,10 @@ static func hostile_units(repo: DataRepository, state: GameState) -> Array:
 	codes.sort()
 	for c: Variant in codes:
 		var unit := String(c)
-		var reg: Dictionary = all.get(unit, {})
-		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+		var reg: Unit = all.get(unit)
+		if reg == null or reg.is_naval:
 			continue
-		if not state.foes.has(unit) and String(reg.get("kingdom_code", "")) != raider:
+		if not state.foes.has(unit) and reg.kingdom_code != raider:
 			continue
 		if men_of(repo, state, unit) > 0:
 			out.append(unit)
@@ -452,7 +452,7 @@ static func model_unit(state: GameState, of_kind: String, of_code: String) -> St
 static func label_of(repo: DataRepository, state: GameState, g: Sighting) -> Variant:
 	if g.kind == KIND_HOST:
 		return Msg.make("sighting.host")
-	return String(Units.row(repo, g.code, state).get("label", g.code))
+	return Units.label_of(repo, g.code, state, g.code)
 
 
 ## The sighting line of a ghost, a message: "Seen today", "Last seen N days
@@ -494,8 +494,8 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> D
 		return {}
 	var at := ArmyRoute.metres_to_pack(repo, Vector2i(g.x_m, g.y_m))
 	var reg := Units.row(repo, model_unit(state, g.kind, g.code), state)
-	var kingdom := String(reg.get("kingdom_code", repo.resolve_realm("raider_realm")))
-	var piece := MapRegiments.army_piece(repo, reg) if not reg.is_empty() else ""
+	var kingdom := reg.kingdom_code if reg != null else repo.resolve_realm("raider_realm")
+	var piece := MapRegiments.army_piece(repo, reg) if reg != null else ""
 	var label: Variant = label_of(repo, state, g)
 	var kingdom_label := String((repo.kingdoms.get(kingdom, {}) as Dictionary).get("label", kingdom))
 	var men_text: Variant = Msg.make("sighting.card.about", {"men": Intel.num(g.men)}) if g.men > 0 else Intel.unclear()

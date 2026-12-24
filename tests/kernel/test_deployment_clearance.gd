@@ -18,10 +18,10 @@ func before_each() -> void:
 
 func _mine() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1" and MapRegiments.regiment_arm(repo, r) == "infantry" \
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval and MapRegiments.regiment_arm(repo, r) == "infantry" \
 				and ArmySystem.headcount(repo, r) >= 400:
-			out.append(String(r["regiment_code"]))
+			out.append(r.regiment_code)
 	out.sort()
 	return out
 
@@ -102,7 +102,7 @@ func _passer_detours(fighting: bool) -> bool:
 	for arm: String in repo.army_speed:
 		repo.army_speed[arm] = 3
 	var reg := Units.row(repo, r)
-	var o := ArmyRoute.pack_to_metres(repo, Vector2(float(reg["x"]), float(reg["y"])))
+	var o := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
 	_stand(s, q, o + Vector2i(10000, 2500))
 	_stand(s, r, o)
 	if fighting:

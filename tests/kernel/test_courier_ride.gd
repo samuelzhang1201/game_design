@@ -37,9 +37,9 @@ func _skies(kind: String) -> void:
 
 
 func _marcher() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval:
+			return r.regiment_code
 	return ""
 
 
@@ -199,7 +199,7 @@ func test_he_is_seen_to_leave_the_capital_once() -> void:
 	assert_eq(_types(ev), ["set_out"], "he sets out as his first day begins")
 	assert_eq(int(ev[0]["courier"]), int(c["id"]))
 	assert_eq(int(ev[0]["capital"]), 1, "dispatch put him on the capital's spot")
-	var label := String(Units.row(repo, code)["label"])
+	var label := Units.label_of(repo, code)
 	assert_eq(Words.text(repo, s, CourierSystem.headline(repo, ev[0])), "A courier leaves the capital for %s." % label)
 	assert_eq(CourierSystem.setting_out(repo, s, int(c["id"])), [], "said once")
 	assert_eq(c, s.couriers[0], "nothing written")
@@ -213,13 +213,13 @@ func test_a_courier_not_from_the_capital_just_rides() -> void:
 	_courier(s, 1, code, [[100000, 0, "road"]], {"action_code": "ARMY_GARRISON"})
 	var ev := CourierSystem.setting_out(repo, s, 0)
 	assert_eq(int(ev[0]["capital"]), 0)
-	var label := String(Units.row(repo, code)["label"])
+	var label := Units.label_of(repo, code)
 	assert_eq(Words.text(repo, s, CourierSystem.headline(repo, ev[0])), "A courier rides for %s." % label)
 
 
 func test_headlines() -> void:
 	var code := _marcher()
-	var label := String(Units.row(repo, code)["label"])
+	var label := Units.label_of(repo, code)
 	assert_eq(Words.text(repo, null, CourierSystem.headline(repo, {"type": "delivered", "regiment": code})), "Orders delivered to %s." % label)
 	assert_string_contains(Words.text(repo, null, CourierSystem.headline(repo, {"type": "slow", "regiment": code, "weather": "snow"})), "snow")
 	assert_string_contains(Words.text(repo, null, CourierSystem.headline(repo, {"type": "stale", "regiment": code})), "set aside")

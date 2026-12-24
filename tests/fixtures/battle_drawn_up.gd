@@ -55,11 +55,11 @@ static func __units(repo: DataRepository, state: GameState, table: Dictionary, a
 
 ## `code` is `people` fit men of one arm.
 static func set_arm(repo: DataRepository, state: GameState, code: String, arm: String, people: int) -> void:
-	var row: Dictionary = state.army_roster[code]
-	row["is_royal"] = "0"
+	var row := Unit.edit_of(state, code)
+	row.is_royal = false
 	for other: String in repo.world_table("military", "unit_types"):
-		row[other] = "0"
-	row[arm] = str(people)
+		row.set_men(other, 0)
+	row.set_men(arm, people)
 	var raised := Personnel.replace(repo, state, code, people)
 	if not raised.is_ok():
 		push_error("battle_drawn_up: %s" % raised["error"])

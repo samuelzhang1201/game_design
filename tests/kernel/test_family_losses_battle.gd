@@ -19,8 +19,8 @@ func before_each() -> void:
 	for code: String in state.foes:
 		var fit := ArmySystem.fit_count(repo, state, code)
 		for arm: String in repo.world_table("military", "unit_types"):
-			state.army_roster[code][arm] = "0"
-		state.army_roster[code]["infantry"] = str(fit)
+			Unit.edit_of(state, code).set_men(arm, 0)
+		Unit.edit_of(state, code).infantry = fit
 	realm = repo.resolve_realm("player_realm")
 	BattleContacts.detect_contacts(repo, state)
 	state.battles[0].conduct.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}

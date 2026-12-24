@@ -20,8 +20,8 @@ func _setup() -> Dictionary:
 	s.metrics["treasury"] = 10000.0
 	var town := String(repo.kingdoms[repo.resolve_realm("player_realm")]["capital_burg"])
 	var camper := ""
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
-		var c := String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+		var c := r.regiment_code
 		if ArmyGround.camped_by(repo, s, c) == town and ArmyGround.seated_in(repo, s, c) == "":
 			camper = c
 			break
@@ -128,8 +128,8 @@ func test_refill_prefers_infantry_then_the_earlier_code_then_the_larger() -> voi
 	var s: GameState = x["s"]
 	var town := String(x["town"])
 	var camped: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
-		var c := String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+		var c := r.regiment_code
 		if ArmyGround.camped_by(repo, s, c) == town:
 			camped.append(c)
 	camped.sort()
@@ -144,12 +144,12 @@ func test_refill_prefers_infantry_then_the_earlier_code_then_the_larger() -> voi
 	var arms: Array = repo.world_table("military", "unit_types").keys()
 	var rows := func(ia: int, ib: int, other_a: int, other_b: int) -> void:
 		for unit: String in arms:
-			s.army_roster[a][unit] = 0
-			s.army_roster[b][unit] = 0
-		s.army_roster[a]["infantry"] = ia
-		s.army_roster[b]["infantry"] = ib
-		s.army_roster[a]["archers"] = other_a
-		s.army_roster[b]["archers"] = other_b
+			Unit.edit_of(s, a).set_men(unit, 0)
+			Unit.edit_of(s, b).set_men(unit, 0)
+		Unit.edit_of(s, a).infantry = ia
+		Unit.edit_of(s, b).infantry = ib
+		Unit.edit_of(s, a).archers = other_a
+		Unit.edit_of(s, b).archers = other_b
 		s.town_seat.erase(town)
 	# more infantry wins even against a far larger unit: b 200 foot beats a 100 foot + 900 archers
 	rows.call(100, 200, 900, 0)

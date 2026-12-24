@@ -12,9 +12,9 @@ extends RefCounted
 ## every figure drawn over the houses and woods it stands among (Map3DFigureFront).
 ## No SOLDIER carries a standard (every soldier of a unit alike); the standard's
 ## scene stays an argument because the Units layer still passes it.
-static func sync(repo: DataRepository, piece: Map3DPiece, reg: Dictionary, realm_flags: ArtTable,
+static func sync(repo: DataRepository, piece: Map3DPiece, reg: Unit, realm_flags: ArtTable,
 		_national_standard: PackedScene) -> void:
-	dress(repo, piece, String(reg.get("kingdom_code", "")), GameArt.table(GameArt.UNIT_REALM_TINT))
+	dress(repo, piece, reg.kingdom_code, GameArt.table(GameArt.UNIT_REALM_TINT))
 	Map3DCommanderRider.sync(repo, piece, reg, realm_flags)
 	if piece.build.node != null:
 		Map3DFigureFront.apply(piece.build.node)  # drawn over houses and woods

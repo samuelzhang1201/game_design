@@ -633,9 +633,9 @@ func _set_marching() -> void:
 	var at := _view.context().to_pack(_view.context().cam.target)
 	session.fixture(func(st: GameState) -> void:
 		var n := 0
-		for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-			var code := String(r["regiment_code"])
-			if n >= _march or String(r.get("is_naval", "0")) == "1" or not st.regiments.has(code):
+		for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+			var code := r.regiment_code
+			if n >= _march or r.is_naval or not st.regiments.has(code):
 				continue
 			@warning_ignore("integer_division")  # ranks of four
 			var off := Vector2(-4.0 - float(n / 4) * 5.0, (float(n % 4) - 1.5) * 3.0)

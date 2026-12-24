@@ -381,7 +381,7 @@ static func __host_in_realm(repo: DataRepository, state: GameState, kingdom: Str
 	for code: String in state.foes:
 		if ArmySystem.realm_of(repo, code, state) != kingdom or ArmySystem.living_count(repo, state, code) <= 0:
 			continue
-		var province := LedgerLinks.province_now(repo, state, {"regiment_code": code})
+		var province := LedgerLinks.province_of_unit(repo, state, code)
 		if province != "" and MapObjects.province_is_players(repo, state, province):
 			return true
 	return false

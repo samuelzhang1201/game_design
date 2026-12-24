@@ -229,11 +229,10 @@ func test_slip_with_a_unit_chosen() -> void:
 	for c: String in state.regiments:
 		Regiment.edit_of(state, c).supplies = 0
 	# a host whose need is far above the 100 a day: the whole day is its share
-	var row: Dictionary = state.army_roster[code]
+	var row := Unit.edit_of(state, code)
 	for arm: String in repo.world_table("military", "unit_types"):
-		if row.has(arm):
-			row[arm] = "0"
-	row["infantry"] = "900"
+		row.set_men(arm, 0)
+	row.infantry = 900
 	repo.balance["army_supply_per_head_permille"] = 1000 # 900 × 1000‰: 900 a month.
 	assert_true(Personnel.replace(repo, state, code, 900).is_ok())
 	var use := ArmyStores.supply_use(repo, Units.row(repo, code, state), state)

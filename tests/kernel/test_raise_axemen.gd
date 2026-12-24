@@ -53,7 +53,7 @@ func test_raise_an_axe_regiment() -> void:
 	assert_eq(MilitaryRoster.fit(state, code), 300)
 	var reg := Units.row(repo, code, state)
 	assert_eq(MapRegiments.regiment_arm(repo, reg), "axemen")
-	assert_gt(int(float(reg.get("axemen", 0))), 0)
+	assert_gt(reg.axemen, 0)
 
 func test_old_save_without_axemen_loads() -> void:
 	var data: Dictionary = JSON.parse_string(JSON.stringify(state.to_dict()))
@@ -67,7 +67,7 @@ func test_old_save_without_axemen_loads() -> void:
 	assert_ne(organization.get("status", "error"), "error", str(organization))
 	for code: String in loaded.army_roster:
 		var reg := Units.row(repo, code, loaded)
-		assert_eq(int(float(reg.get("axemen", 0))), 0, code)
+		assert_eq(reg.axemen, 0, code)
 		assert_ne(MapRegiments.regiment_arm(repo, reg), "axemen", code)
 
 func _strip(value: Variant) -> void:

@@ -24,7 +24,7 @@ static func level(repo: DataRepository, state: GameState, about: MapTarget) -> S
 	var realm := repo.resolve_realm("player_realm")
 	if about.kind == MapTarget.Kind.REGIMENT:
 		var reg := Units.row(repo, about.code, state)
-		return "full" if String(reg.get("kingdom_code", "")) == realm else "basic"
+		return "full" if reg != null and reg.kingdom_code == realm else "basic"
 	var prov := about.province_in(repo, state)
 	if prov == "":
 		return "basic"

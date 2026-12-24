@@ -22,7 +22,7 @@ func before_each() -> void:
 	# one, so the galaxy holds the chain it held under the monthly refill
 	var town: String = TownStores.realm_towns(repo, s)[0]
 	for c in s.regiments.keys():
-		if String(Units.row(repo, String(c), s).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, String(c), s):
 			s.supply_lines[c] = SupplyLines.new_record(town, 1000, 1)
 			s.supply_lines[c]["state"] = SupplyLines.FLOWING
 	view = _new_view()
@@ -99,10 +99,10 @@ func _one_unit_a_regiment() -> void:
 	var codes: Array = s.army_roster.keys()
 	codes.sort()
 	for c: String in codes:
-		var reg: Dictionary = s.army_roster[c]
-		if String(reg["kingdom_code"]) != repo.resolve_realm("player_realm"):
+		var reg: Unit = s.army_roster[c]
+		if reg.kingdom_code != repo.resolve_realm("player_realm"):
 			continue
-		var parent := String(reg["parent_code"])
+		var parent := reg.parent_code
 		if opening.has(MapRegiments.regiment_arm(repo, reg)):
 			pass
 		elif parent == "" or not seen.has(parent):

@@ -56,12 +56,12 @@ func test_a_pack_regiment_raises_its_land_units() -> void:
 			var men := 0
 			for u: String in units:
 				var r := Units.row(repo, u)
-				assert_eq(String(r["parent_code"]), entry, u + " is split from " + entry)
-				assert_eq(String(r["kingdom_code"]), raider)
-				assert_ne(String(r.get("is_naval", "0")), "1", "no fleet")
+				assert_eq(r.parent_code, entry, u + " is split from " + entry)
+				assert_eq(r.kingdom_code, raider)
+				assert_false(r.is_naval, "no fleet")
 				men += ArmySystem.headcount(repo, r)
 				for arm: String in equipment:
-					equipment[arm] += int(r.get(arm, 0))
+					equipment[arm] += r.men(arm)
 			assert_eq(men, want, entry + ": the regiment's personnel, split")
 			for arm: String in equipment:
 				assert_eq(int(equipment[arm]), int(row.get(arm, 0)), "equipment remains conserved: " + arm)
@@ -184,8 +184,8 @@ func test_a_foe_is_seated_once_at_its_foe_position() -> void:
 	# no town of the raider realm keeps a raised unit on its seat or in its
 	# camp: a seat one held went to the camp it left (ArmyGround.refill)
 	var raider := repo.resolve_realm("raider_realm")
-	for r: Dictionary in MapRegiments.regiments_of(repo, raider, s):
-		var c := String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, raider, s):
+		var c := r.regiment_code
 		if ArmySystem.is_foe(s, c):
 			assert_eq(ArmyGround.seated_in(repo, s, c), "", c + " holds no seat")
 			assert_eq(ArmyGround.camped_by(repo, s, c), "", c + " camps by no town")
@@ -209,7 +209,7 @@ func test_a_foe_is_seated_once_at_its_foe_position() -> void:
 			here += 1
 	assert_eq(on_point, 1, "the first unit stands on its point")
 	assert_gte(here, EnemyAi.host_units(repo, s, h).size(), "the host is round its point")
-	var old_home := ArmyRoute.pack_to_metres(repo, Vector2(float(reg["x"]), float(reg["y"])))
+	var old_home := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
 	if old_home != start:
 		for hs: Array in hostiles:
 			assert_ne(ArmyRoute.pack_to_metres(repo, hs[0]), old_home, "no ghost left at the pack's own quarters")
@@ -374,7 +374,7 @@ func test_a_foe_in_a_battle_does_not_march() -> void:
 	var rc := _march_foe(s, 50)
 	var f := Regiment.edit_of(s, rc)
 	var x := int(f.x_m)
-	var mine := String((MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0] as Dictionary)["regiment_code"])
+	var mine := MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0].regiment_code
 	s.battles.append(Battle.from_dict({"id": 1, "att": [rc], "def": [mine], "start_day": 1, "rounds": 1,
 		"place_x_m": x, "place_y_m": int(f.y_m), "town": ""}))
 	ArmyMarch.march_day(repo, s)
@@ -407,12 +407,12 @@ func test_a_standing_foe_does_not_move() -> void:
 
 func test_foes_march_in_code_order_and_the_player_still_arrives_in_the_news() -> void:
 	var s := SuiteData.campaign(repo, 11)
-	var mine: Dictionary = {}
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
+	var mine: Unit = null
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval:
 			mine = r
 			break
-	var code := String(mine["regiment_code"])
+	var code := mine.regiment_code
 	var e := Regiment.edit_of(s, code)
 	e.dest_x_m = int(e.x_m) + 10
 	e.order = ArmySystem.ORDER_MARCH

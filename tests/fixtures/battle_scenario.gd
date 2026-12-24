@@ -11,7 +11,7 @@ static func contact(repo: DataRepository, day: int) -> GameState:
 	s.day = day
 	var mine: Array = Play.land_regiments(repo, 400)
 	var reg := Units.row(repo, String(mine[0]), s)
-	var at := ArmyRoute.pack_to_metres(repo, Vector2(float(reg["x"]), float(reg["y"])))
+	var at := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
 	Play.park_army(repo, s, at)
 	s.ai_hosts.clear()
 	s.foes.clear()
@@ -72,7 +72,7 @@ static func moving_contact(repo: DataRepository, day: int) -> GameState:
 	var player_code := String(mine[0])
 	var foe_code := String(enemies[0])
 	var player_reg := Units.row(repo, player_code, state)
-	var spot := ArmyRoute.pack_to_metres(repo, Vector2(float(player_reg["x"]), float(player_reg["y"])))
+	var spot := ArmyRoute.pack_to_metres(repo, Vector2(float(player_reg.x), float(player_reg.y)))
 	Play.park_army(repo, state, spot)
 	var contact_point := spot + Vector2i(2000, 0)
 	Play.place(repo, state, player_code, spot, ArmySystem.ORDER_MARCH)
@@ -104,8 +104,8 @@ static func moving_two_battles(repo: DataRepository, day: int) -> GameState:
 	if mine.size() < 2 and not mine.is_empty():
 		var source_player := String(mine[0])
 		var alias_player := source_player + "_fixture_2"
-		var player_row: Dictionary = state.army_roster[source_player].duplicate(true)
-		player_row["regiment_code"] = alias_player
+		var player_row: Unit = state.army_roster[source_player].clone()
+		player_row.regiment_code = alias_player
 		state.army_roster[alias_player] = player_row
 		state.regiments[alias_player] = state.regiments[source_player].clone() as Regiment
 		mine.append(alias_player)
@@ -117,8 +117,8 @@ static func moving_two_battles(repo: DataRepository, day: int) -> GameState:
 	if enemy_codes.is_empty():
 		var source_foe := String(state.foes.keys()[0])
 		var alias_foe := source_foe + "_fixture_2"
-		var foe_row: Dictionary = state.army_roster[source_foe].duplicate(true)
-		foe_row["regiment_code"] = alias_foe
+		var foe_row: Unit = state.army_roster[source_foe].clone()
+		foe_row.regiment_code = alias_foe
 		state.army_roster[alias_foe] = foe_row
 		enemy_codes.append(alias_foe)
 	var second_player := String(mine[1])
@@ -126,7 +126,7 @@ static func moving_two_battles(repo: DataRepository, day: int) -> GameState:
 	var first_foe := String(state.foes.keys()[0])
 	var origin_reg := Units.row(repo, second_player, state)
 	var second_at := ArmyRoute.pack_to_metres(repo,
-		Vector2(float(origin_reg["x"]), float(origin_reg["y"])))
+		Vector2(float(origin_reg.x), float(origin_reg.y)))
 	var first_at := Vector2i(state.regiments[String(mine[0])].x_m,
 		state.regiments[String(mine[0])].y_m)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))

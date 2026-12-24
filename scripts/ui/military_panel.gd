@@ -80,8 +80,8 @@ func refresh() -> void:
 	var unknown_arms := {}
 	for u: String in units:
 		counts[u] = 0
-	for row: Dictionary in _regiments_of(mine):
-		var code := String(row["regiment_code"])
+	for row: Unit in _regiments_of(mine):
+		var code := row.regiment_code
 		var reading := BattlePresentation.known_unit(data, state, code)
 		readings[code] = reading
 		if reading.is_empty():
@@ -113,7 +113,7 @@ func refresh() -> void:
 	var reg_rows: Array[BarChart.Row] = []
 	var reg_top := 1.0
 	var mine_codes: Array = _regiments_of(mine).map(
-		func(r: Dictionary) -> String: return String(r["regiment_code"]))
+		func(r: Unit) -> String: return r.regiment_code)
 	for code: String in ArmySystem.ordered(data, state, mine_codes):
 		var r := Units.row(data, code, state)
 		var reading: Dictionary = readings[code]
@@ -127,7 +127,7 @@ func refresh() -> void:
 				said += Words.say(data, state, "ui.military.observed", {"day": int(reading.day)})
 			else:
 				said += _equipment_note(data, r, main_arm)
-		var reg_row := BarChart.Row.new(short(String(r["label"])), reg_size, said,
+		var reg_row := BarChart.Row.new(short(r.label), reg_size, said,
 			UiPalette.chart_color("cat_%d" % (units.find(main_arm) + 1)))
 		reg_row.glyph = _glyph(main_arm)
 		reg_rows.append(reg_row)
@@ -167,7 +167,7 @@ func refresh() -> void:
 		lines.append(Words.say(data, state, "ui.military.hostile", {"realm": data.realm_label("raider_realm"), "opinion": osric.opinion}))
 	_officers.text = "\n".join(lines)
 
-func _regiments_of(kingdom_code: String) -> Array:
+func _regiments_of(kingdom_code: String) -> Array[Unit]:
 	return MapRegiments.regiments_of(session.kernel.data, kingdom_code, session.kernel.state)
 
 ## A plain text row for the neighbours block.
@@ -227,9 +227,9 @@ func neighbours_chart() -> VBoxContainer:
 
 
 ## Ships and guns remain equipment, separately named from their crews.
-func _equipment_note(repo: DataRepository, row: Dictionary, arm: String) -> String:
+func _equipment_note(repo: DataRepository, row: Unit, arm: String) -> String:
 	if arm == "fleet":
-		return Words.say(repo, null, "ui.military.ships", {"count": UiPalette.format_int(int(row.get(arm, 0)))})
+		return Words.say(repo, null, "ui.military.ships", {"count": UiPalette.format_int(row.men(arm))})
 	if int(repo.world_table("military", "unit_types").get(arm, {}).get("crew", 1)) > 1:
-		return Words.say(repo, null, "ui.military.equipment", {"count": UiPalette.format_int(int(row.get(arm, 0)))})
+		return Words.say(repo, null, "ui.military.equipment", {"count": UiPalette.format_int(row.men(arm))})
 	return ""

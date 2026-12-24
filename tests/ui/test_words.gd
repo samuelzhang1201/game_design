@@ -45,7 +45,7 @@ func test_a_key_is_looked_up_and_its_params_filled() -> void:
 
 func test_an_id_is_named_when_it_is_shown() -> void:
 	var code := _mine()
-	var label := String(Units.row(repo, code, state)["label"])
+	var label := Units.label_of(repo, code, state)
 	assert_eq(Words.text(repo, state, Msg.make("order.refused.not_yours", {"regiment": code})),
 		label + " is not yours to command")
 	var cell: int = repo.manors.keys()[0]
@@ -82,7 +82,7 @@ func test_the_same_message_reads_in_another_language() -> void:
 	TranslationServer.set_locale("xx")
 	var code := _mine()
 	var m := Msg.make("order.refused.not_yours", {"regiment": code})
-	assert_eq(Words.text(repo, state, m), String(Units.row(repo, code, state)["label"]) + "不归你指挥")
+	assert_eq(Words.text(repo, state, m), Units.label_of(repo, code, state) + "不归你指挥")
 	assert_eq(Words.text(repo, state, Msg.make("order.refused.off_map")), "That is off the map",
 		"a key the language lacks falls back to English")
 

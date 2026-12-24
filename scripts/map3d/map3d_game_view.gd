@@ -64,8 +64,8 @@ func per_revision(name: StringName, make: Callable) -> Variant:
 
 
 ## The units the map draws, a foe under the fog, the ghosts: Map3DSight.
-func regiments() -> Array:
-	return per_revision(&"regiments_dev" if dev else &"regiments", func() -> Array: return sight.regiments(repo, state(), dev))
+func regiments() -> Array[Unit]:
+	return per_revision(&"regiments_dev" if dev else &"regiments", func() -> Array[Unit]: return sight.regiments(repo, state(), dev))
 func fogged(code: String) -> bool: return not dev and ArmySystem.is_foe(state(), code)
 func ghosts() -> Array: return [] if dev else Sighting.ghosts(repo, state())
 ## The couriers on the road, as they stood at the kernel's last revision.

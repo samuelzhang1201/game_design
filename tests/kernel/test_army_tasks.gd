@@ -81,9 +81,9 @@ func test_refusals_name_their_keys() -> void:
 
 func test_a_fleet_is_not_a_land_unit() -> void:
 	var fleet := ""
-	for reg: Dictionary in MapRegiments.regiments_of(repo, realm, s):
-		if String(reg.get("is_naval", "0")) == "1" and s.regiments.has(String(reg["regiment_code"])):
-			fleet = String(reg["regiment_code"])
+	for reg: Unit in MapRegiments.regiments_of(repo, realm, s):
+		if reg.is_naval and s.regiments.has(reg.regiment_code):
+			fleet = reg.regiment_code
 	if fleet == "":
 		pending("no fleet in this pack")
 		return
@@ -162,7 +162,7 @@ func test_task_preview_does_not_reveal_hidden_state() -> void:
 	codes.sort()
 	var foe := ""
 	for c: String in codes:
-		if String(roster[c].get("kingdom_code", "")) == raider and String(roster[c].get("is_naval", "0")) != "1":
+		if roster[c].kingdom_code == raider and not roster[c].is_naval:
 			foe = c
 			break
 	assert_ne(foe, "")

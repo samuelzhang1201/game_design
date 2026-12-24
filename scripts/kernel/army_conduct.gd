@@ -80,7 +80,7 @@ static func lay_hazard(repo: DataRepository, state: GameState, province: String)
 
 
 static func _label(repo: DataRepository, state: GameState, code: String) -> String:
-	return String(Units.row(repo, code, state).get("label", code))
+	return Units.label_of(repo, code, state, code)
 
 
 ## Apply `wants` to a unit on land of `kind` in `province`. Returns the events
@@ -134,7 +134,7 @@ static func _havoc(repo: DataRepository, state: GameState, starter: String, prov
 		if state.regiments[c].provisions.forage != "":
 			continue
 		var reg := Units.row(repo, c, state)
-		if String(reg.get("is_naval", "0")) == "1":
+		if reg.is_naval:
 			continue
 		if ArmyTerrain.province_of(repo, state, reg) != province:
 			continue
@@ -255,7 +255,7 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 		if state.foes.has(c):
 			continue
 		var reg := Units.row(repo, c, state)
-		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+		if reg == null or reg.is_naval:
 			continue
 		if ArmySystem.fit_count(repo, state, c) <= 0:
 			continue

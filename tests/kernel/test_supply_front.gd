@@ -33,7 +33,7 @@ func before_each() -> void:
 	codes.sort()
 	for c in codes:
 		var reg := Units.row(repo, String(c))
-		if String(reg.get("is_naval", "0")) != "1" and ArmyGround.seated_in(repo, s, String(c)) == "" \
+		if not reg.is_naval and ArmyGround.seated_in(repo, s, String(c)) == "" \
 				and ArmyStores.supply_use(repo, reg, s) >= Calendar.DAYS_PER_TICK:
 			code = String(c)
 			break
@@ -149,7 +149,7 @@ func test_the_home_town_refill_is_not_touched() -> void:
 	codes.sort()
 	for c in codes:
 		var held := SupplyLines.home_town(repo, s, String(c))
-		if held == "" or String(Units.row(repo, String(c)).get("is_naval", "0")) == "1":
+		if held == "" or Units.is_naval(repo, String(c)):
 			continue
 		var at := ArmyRoute.position_of(repo, s, Units.row(repo, String(c), s))
 		var ahead := ""
@@ -211,7 +211,7 @@ func test_the_cards_the_slip_and_the_news_say_it_plainly() -> void:
 	_no_cut()
 	var ev := SupplyLines.day_step(repo, s)
 	var label := String(repo.burgs[town]["label"])
-	var reg := String(Units.row(repo, code, s)["label"])
+	var reg := Units.label_of(repo, code, s)
 	var broken := "Broken: %s lies ahead of the column, on the frontier side — choose a supply town behind it" % label
 	var stat: Dictionary = (MapRegiments.army_card(repo, code, s)["stats"] as Array).filter(
 		func(x: Dictionary) -> bool: return String(x["key"]) == "army_supply_line")[0]
@@ -253,27 +253,27 @@ func test_a_cut_road_wins_and_clears_into_front() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var dip: Dictionary = repo.world_table("political", "diplomacy")
 	var army := ArmySystem.roster(repo, s)
-	var foe: Dictionary = {}
+	var foe: Unit = null
 	var keys: Array = army.keys()
 	keys.sort()
 	for c: String in keys:
-		if String(army[c]["kingdom_code"]) != realm:
+		if army[c].kingdom_code != realm:
 			foe = army[c]
-			dip["%s>%s" % [realm, String(foe["kingdom_code"])]] = {"stance": "Enemy"}
-			s.realms[String(foe["kingdom_code"])]["band"] = "Enemy"
+			dip["%s>%s" % [realm, foe.kingdom_code]] = {"stance": "Enemy"}
+			s.realms[foe.kingdom_code]["band"] = "Enemy"
 			break
-	assert_false(foe.is_empty(), "the pack has a foreign regiment")
-	var was := [foe["x"], foe["y"]]
+	assert_not_null(foe, "the pack has a foreign regiment")
+	var was := [foe.x, foe.y]
 	@warning_ignore("integer_division")
 	var mid := route[route.size() / 2]
-	foe["x"] = mid.x
-	foe["y"] = mid.y
+	Unit.edit_of(s, foe.regiment_code).x = mid.x
+	Unit.edit_of(s, foe.regiment_code).y = mid.y
 	var ev := SupplyLines.day_step(repo, s)
 	assert_eq(String(_ln()["state"]), SupplyLines.CUT)
 	assert_eq(_of(ev, "cut").size(), 1)
 	assert_eq(_of(ev, "front").size(), 0)
-	foe["x"] = was[0]
-	foe["y"] = was[1]
+	Unit.edit_of(s, foe.regiment_code).x = was[0]
+	Unit.edit_of(s, foe.regiment_code).y = was[1]
 	ev = SupplyLines.day_step(repo, s)
 	assert_eq(String(_ln()["state"]), SupplyLines.FRONT)
 	assert_eq(_of(ev, "front").size(), 1)

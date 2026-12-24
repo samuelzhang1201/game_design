@@ -47,7 +47,7 @@ func before_each() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	for code: String in s.regiments.keys():
 		var reg := Units.row(repo, code, s)
-		if String(reg.get("is_naval", "0")) == "1" or ArmySystem.personnel_capacity(repo, reg) < 400:
+		if reg.is_naval or ArmySystem.personnel_capacity(repo, reg) < 400:
 			continue
 		var arm := MapRegiments.regiment_arm(repo, reg)
 		if arm == "cavalry" and (horse == "" or code < horse):
@@ -56,7 +56,7 @@ func before_each() -> void:
 			foot = code
 	assert_ne(horse, "", "the pack has a cavalry unit of the crown's")
 	assert_ne(foot, "", "and an infantry one")
-	assert_eq(String(Units.row(repo, horse, s)["kingdom_code"]), realm)
+	assert_eq(Units.realm_of(repo, horse, s), realm)
 	var codes: Array = s.foes.keys()
 	codes.sort()
 	foe = String(codes[0])
@@ -151,14 +151,14 @@ func test_the_sector_is_60_degrees_either_side() -> void:
 ## The campaign's roster names a unit, not the pack's opening split: a unit
 ## raised or renamed since is told by the name the army's lists show.
 func test_a_letter_names_a_unit_as_the_campaign_does() -> void:
-	s.army_roster[horse]["label"] = "The Queen's Riders"
-	s.army_roster["raised_in_play"] = s.army_roster[foe].duplicate(true)
-	s.army_roster["raised_in_play"]["label"] = "The New Levy"
+	Unit.edit_of(s, horse).label = "The Queen's Riders"
+	s.army_roster["raised_in_play"] = s.army_roster[foe].clone()
+	Unit.edit_of(s, "raised_in_play").label = "The New Levy"
 	var fact := MissiveWriter.scout_report(repo, s, [{"foe": "raised_in_play", "unit": horse}])["facts"][0] as Dictionary
 	var text := Words.text(repo, s, fact["text"])
 	assert_string_contains(text, "The Queen's Riders")
 	assert_string_contains(text, "The New Levy")
-	assert_string_contains(text, String(repo.kingdoms[s.army_roster[foe]["kingdom_code"]]["label"]), "and whose it is")
+	assert_string_contains(text, String(repo.kingdoms[s.army_roster[foe].kingdom_code]["label"]), "and whose it is")
 
 
 func test_a_scout_letter_once_an_episode() -> void:
@@ -171,8 +171,8 @@ func test_a_scout_letter_once_an_episode() -> void:
 	assert_eq(String(ls[0]["subject"]["kind"]), "point")
 	var text := Words.text(repo, s, (ls[0]["facts"] as Array)[0]["text"])
 	var reg := Units.row(repo, foe, s)
-	assert_true(text.contains(String(reg["label"])), "the foe's unit: " + text)
-	assert_true(text.contains(String(Units.row(repo, horse, s)["label"])), "which of ours saw it")
+	assert_true(text.contains(reg.label), "the foe's unit: " + text)
+	assert_true(text.contains(Units.label_of(repo, horse, s)), "which of ours saw it")
 	assert_true(text.contains("standing"), "what it is doing")
 	assert_false(text.contains("{"), "no template slot left open: " + text)
 	var about := Sighting.about(repo, Sighting.men_of(repo, s, foe), 1000, 0)

@@ -63,10 +63,10 @@ func _open(at: Vector2) -> void:
 	_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.issue_orders"), {"mode": "orders"}, session.clock.speed > 0)
 	for code: String in session.kernel.state.regiments:
 		var reg := Units.row(session.kernel.data, code, session.kernel.state)
-		if String(reg.get("is_naval", "0")) == "1": continue
+		if reg.is_naval: continue
 		var params := {"regiment": code}
 		if Msg.is_ok(ActionSystem.new(session.kernel.data).validate(ActionRequest.make("KING_FOLLOW", params), session.kernel.state)):
-			_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.follow", {"who": String(reg.get("label", code)), "gold": int(OrderCosts.gold_of(session.kernel.data, "KING_FOLLOW"))}), {"action": "KING_FOLLOW", "params": params})
+			_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.follow", {"who": reg.label, "gold": int(OrderCosts.gold_of(session.kernel.data, "KING_FOLLOW"))}), {"action": "KING_FOLLOW", "params": params})
 	if String(session.kernel.state.king_state.get("follow_code", "")) != "":
 		var here := KingSystem.position(session.kernel.state)
 		_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.leave", {"gold": int(OrderCosts.gold_of(session.kernel.data, "KING_MOVE"))}), {"action": "KING_MOVE", "params": {"x_m": here.x, "y_m": here.y, "route_m": [here]}})

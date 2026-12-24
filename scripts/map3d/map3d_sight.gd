@@ -13,7 +13,7 @@ var _seen: Array = []
 
 
 ## The units the map draws, rows of ArmySystem.roster.
-func regiments(repo: DataRepository, st: GameState, dev: bool) -> Array:
+func regiments(repo: DataRepository, st: GameState, dev: bool) -> Array[Unit]:
 	if dev:
 		return ArmySystem.roster(repo, st).values()
 	var out := MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), st)

@@ -36,7 +36,7 @@ func _open_a_line() -> void:
 	# in the field: camped by no town, so no town tops it up
 	for c in codes:
 		var reg := Units.row(repo, String(c))
-		if String(reg.get("is_naval", "0")) != "1" and ArmyGround.camped_by(repo, s, String(c)) == "":
+		if not reg.is_naval and ArmyGround.camped_by(repo, s, String(c)) == "":
 			code = String(c)
 			break
 	if code != "":
@@ -71,7 +71,7 @@ func _eligible_town() -> String:
 func _march_one_out(codes: Array) -> void:
 	for c in codes:
 		var reg := Units.row(repo, String(c))
-		if String(reg.get("is_naval", "0")) == "1" or ArmyGround.seated_in(repo, s, String(c)) != "" \
+		if reg.is_naval or ArmyGround.seated_in(repo, s, String(c)) != "" \
 				or ArmyStores.supply_use(repo, reg, s) < Calendar.DAYS_PER_TICK:
 			continue
 		var camp := String(s.regiments[c].camp_town)
@@ -257,11 +257,11 @@ func _cut_the_road() -> Array:
 	var codes := army.keys()
 	codes.sort()
 	for c: String in codes:
-		var r: Dictionary = army[c]
-		if String(r["kingdom_code"]) != realm:
-			var key := "%s>%s" % [realm, String(r["kingdom_code"])]
+		var r: Unit = army[c]
+		if r.kingdom_code != realm:
+			var key := "%s>%s" % [realm, r.kingdom_code]
 			var had: Variant = dip.get(key)
-			var record: Dictionary = s.realms[String(r["kingdom_code"])]
+			var record: Dictionary = s.realms[r.kingdom_code]
 			var band := String(record["band"])
 			dip[key] = {"stance": "Enemy"}
 			record["band"] = "Enemy"
@@ -272,9 +272,10 @@ func _cut_the_road() -> Array:
 					dip[key] = had
 				record["band"] = band
 				continue
-			var was := [r, r["x"], r["y"]]
-			r["x"] = mid.x
-			r["y"] = mid.y
+			var was := [c, r.x, r.y]
+			var moved := Unit.edit_of(s, c)
+			moved.x = mid.x
+			moved.y = mid.y
 			return was
 	return []
 
@@ -294,7 +295,7 @@ func test_a_regiment_in_a_realm_town_is_topped_up_free() -> void:
 	for c in codes:
 		var reg := Units.row(repo, String(c))
 		var held := SupplyLines.home_town(repo, s, String(c))
-		if held == "" or String(c) == code or String(reg.get("is_naval", "0")) == "1":
+		if held == "" or String(c) == code or reg.is_naval:
 			continue
 		Regiment.edit_of(s, c).supplies = 0
 		_stock(held, 100000, 0, 0)
@@ -349,7 +350,7 @@ func test_an_ordered_line_whose_courier_is_lost_says_the_orders_never_came() -> 
 	var m := MissiveWriter.supply_dispatch(repo, s, ev.filter(func(e: Dictionary) -> bool:
 		return String(e["type"]) == "order_lost"))
 	assert_eq(Words.text(repo, s, (m["facts"] as Array)[0]["text"]), "The supply orders for %s never reached %s." % [
-		String(Units.row(repo, code, s)["label"]), String(repo.burgs[town]["label"])])
+		Units.label_of(repo, code, s), String(repo.burgs[town]["label"])])
 
 ## The ORDERED line's own courier lost while a newer point still rides: that
 ## point is the order now waited on.
@@ -453,9 +454,9 @@ func test_a_cleared_road_restores_the_line_once() -> void:
 	assert_false(was.is_empty(), "the pack has a foreign regiment")
 	SupplyLines.day_step(repo, s)
 	assert_eq(String(s.supply_lines[code]["state"]), SupplyLines.CUT)
-	var r: Dictionary = was[0]
-	r["x"] = was[1]
-	r["y"] = was[2]
+	var r := Unit.edit_of(s, String(was[0]))
+	r.x = was[1]
+	r.y = was[2]
 	Regiment.edit_of(s, code).supplies = 0
 	var ev := SupplyLines.day_step(repo, s)
 	assert_eq(String(s.supply_lines[code]["state"]), SupplyLines.FLOWING)
@@ -502,7 +503,7 @@ func test_a_refill_that_buys_from_a_house_is_counted_on_the_regiment() -> void:
 	for c in codes:
 		var reg := Units.row(repo, String(c))
 		var held := SupplyLines.home_town(repo, s, String(c))
-		if held == "" or String(c) == code or String(reg.get("is_naval", "0")) == "1":
+		if held == "" or String(c) == code or reg.is_naval:
 			continue
 		Regiment.edit_of(s, c).supplies = 0
 		_stock(held, 0, 0, 100000)

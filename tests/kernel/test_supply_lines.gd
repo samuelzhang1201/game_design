@@ -17,7 +17,7 @@ func _land() -> String:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, String(c)):
 			return String(c)
 	return ""
 
@@ -66,19 +66,19 @@ func test_a_hostile_regiment_on_the_road_cuts_it() -> void:
 	var codes := army.keys()
 	codes.sort()
 	for c: String in codes:
-		if String(army[c]["kingdom_code"]) != realm and String(army[c].get("is_naval", "0")) != "1":
+		if army[c].kingdom_code != realm and not army[c].is_naval:
 			foe = c
 			break
-	var foe_reg: Dictionary = army[foe]
+	var foe_reg: Unit = army[foe]
 	@warning_ignore("integer_division")
 	var mid := route[route.size() / 2]
-	foe_reg["x"] = mid.x
-	foe_reg["y"] = mid.y
-	repo.world_table("political", "diplomacy")["%s>%s" % [realm, String(foe_reg["kingdom_code"])]] = {"stance": "Enemy"}
-	s.realms[String(foe_reg["kingdom_code"])]["band"] = "Enemy"
+	foe_reg.x = mid.x
+	foe_reg.y = mid.y
+	repo.world_table("political", "diplomacy")["%s>%s" % [realm, foe_reg.kingdom_code]] = {"stance": "Enemy"}
+	s.realms[foe_reg.kingdom_code]["band"] = "Enemy"
 	var cut := SupplyLines.cut_point(repo, s, route)
 	assert_false(cut.is_empty())
-	assert_eq(String(cut["by"]), String(foe_reg["kingdom_code"]))
+	assert_eq(String(cut["by"]), foe_reg.kingdom_code)
 
 func test_the_lines_survive_the_save() -> void:
 	s.supply_lines["x"] = {"town": "t", "rate": 1000, "state": SupplyLines.FLOWING}
@@ -104,7 +104,7 @@ func test_the_three_rates_read_three_fees_on_a_long_road() -> void:
 	codes.sort()
 	for c in codes:
 		var reg := Units.row(repo, String(c))
-		if String(reg.get("is_naval", "0")) == "1":
+		if reg.is_naval:
 			continue
 		for town: String in TownStores.realm_towns(repo, s):
 			var km := SupplyLines.road_km(repo, SupplyLines.road_px(repo, s, String(c), town))

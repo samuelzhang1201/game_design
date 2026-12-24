@@ -47,7 +47,7 @@ func _first_land() -> String:
 			return String(c)
 	for c in codes:
 		var reg := Units.row(data, String(c), s)
-		if String(reg.get("is_naval", "0")) != "1" and ArmyGround.seated_in(data, s, String(c)) == "" \
+		if not reg.is_naval and ArmyGround.seated_in(data, s, String(c)) == "" \
 				and ArmyStores.supply_use(data, reg, s) >= Calendar.DAYS_PER_TICK:
 			var previous: Regiment = s.regiments[c].clone()
 			ArmyRoute.set_march(data, s, String(c), ArmyRoute.position_of(data, s, reg) + Vector2(40.0, 0.0))
@@ -68,7 +68,7 @@ func _supply_town(code: String) -> String:
 
 func _in_field(code: String) -> bool:
 	var reg := Units.row(data, code, s)
-	return String(reg.get("is_naval", "0")) != "1" and ArmyGround.camped_by(data, s, code) == ""
+	return not reg.is_naval and ArmyGround.camped_by(data, s, code) == ""
 
 ## A day of `code`'s line with its town well stocked: the line's month counters.
 func _a_day_of_the_line(code: String) -> Dictionary:

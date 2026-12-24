@@ -142,11 +142,11 @@ func test_empty_foreign_town_raises_militia() -> void:
 	assert_eq(ArmyGround.seat_of(repo, s, town), code, "on the seat")
 	assert_eq(ArmyGround.seated_in(repo, s, code), town, "it fights from the works")
 	assert_eq(SiegeSystem.defenders_of(repo, s, town), [code], "the town's defender")
-	var row: Dictionary = s.army_roster[code]
+	var row: Unit = s.army_roster[code]
 	for arm: String in f.want:
 		assert_eq(int(row[arm]), int(f.want[arm]), "%s by the table" % arm)
 	assert_eq(String(row["figure"]), TownMilitia.FIGURE, "drawn with the militia's own figure")
-	assert_eq(MapRegiments.army_piece(repo, row), String(row["organization_arm"]), "its piece stays its first arm's")
+	assert_eq(MapRegiments.army_piece(repo, row), row.organization_arm, "its piece stays its first arm's")
 	assert_eq(ArmySystem.fit_count(repo, s, code), _total(f.want), "every man fit")
 	assert_eq(_urban(s, f.prov), int(f.urban), "no population debit for the levy")
 	assert_eq(MilitaryPopulation.occupied(s, f.prov, TownMilitia.FIELD), int(f.held) + _total(f.want),
@@ -333,7 +333,7 @@ func test_the_letter_knows_a_militia_that_has_stood_down() -> void:
 		var f := _foreign()
 		var s: GameState = f.s
 		var code: String = f.code
-		var name := String(s.army_roster[code]["label"])
+		var name := s.army_roster[code].label
 		var battle := Battle.from_dict({"id": 999, "att": [f.unit], "def": [code], "town": f.town, "place_x_m": 0, "place_y_m": 0, "rounds": 1})
 		BattleReport.enroll(s, battle, f.unit, "att")
 		BattleReport.enroll(s, battle, code, "def")
@@ -377,7 +377,7 @@ func test_the_letter_of_a_declined_contact_knows_the_militia() -> void:
 	var f := _foreign()
 	var s: GameState = f.s
 	var code: String = f.code
-	var name := String(s.army_roster[code]["label"])
+	var name := s.army_roster[code].label
 	var events: Array = []
 	var closed := PackedByteArray()
 	closed.resize(500 * 500)
@@ -449,7 +449,7 @@ func test_a_fallen_towns_prisoners_are_told_of() -> void:
 		assert_has(told.keys, "militia_fallen_handed" if beside else "militia_fallen_freed")
 		assert_string_contains(told.text, "40 in all")
 		if beside:
-			assert_string_contains(told.text, String(Units.row(repo, keeper, s)["label"]))
+			assert_string_contains(told.text, Units.label_of(repo, keeper, s))
 		assert_eq(PrisonerSystem.held_counts(s, keeper).total(), 40 if beside else 0, "as the letter says")
 		assert_false("militia_stood_down" in _kinds(SiegeSystem.settle_day(repo, s, [])), "told once")
 
@@ -505,7 +505,7 @@ func test_prisoners_of_a_militia_pass_to_the_regiment_at_the_town() -> void:
 		assert_false(s.regiments.has(code), "the militia is gone")
 		var told := Words.text(repo, s, letter["facts"][0]["text"])
 		assert_string_contains(told, "40", "the crown is told of its prisoners")
-		assert_string_contains(told, String(Units.row(repo, keeper, s)["label"]) if beside else "let go")
+		assert_string_contains(told, Units.label_of(repo, keeper, s) if beside else "let go")
 		PrisonerSystem.settle_unguarded(repo, s)
 		assert_eq(PrisonerSystem.held_counts(s, keeper).total(), 40 if beside else 0)
 		assert_eq(int(s.military_cohorts[cohort].captured_current), 40 if beside else 0, "nobody is held by a unit that is gone")

@@ -334,11 +334,9 @@ var sightings: Dictionary[String, Sighting] = {}
 var scout_log: Dictionary = {}
 ## The last id handed to a foe or a battle (a higher id is a newer one).
 var foe_next_id := 0
-## Every kingdom's army as UNITS: unit code -> a row shaped as
-## military/regiments.csv's, + parent_code, is_royal, camp_town. Split from
-## the pack once, as the campaign starts (ArmySplit); read through
-## ArmySystem.roster / regiment, never directly.
-var army_roster: Dictionary = {}
+## Every kingdom's army as UNITS: unit code -> its Unit. Split from the pack once, as the
+## campaign starts (ArmySplit); read through Units.row / ArmySystem.roster, never directly.
+var army_roster: Dictionary[String, Unit] = {}
 ## One personnel ledger: projects and prisoner batches reference these cohorts.
 ## unit code -> UnitRoster; saved as each roster's to_dict().
 var military_rosters: Dictionary[String, UnitRoster] = {}
@@ -543,7 +541,7 @@ func to_dict() -> Dictionary:
 		"sightings": encode_values(StateRecord.save_table(sightings)),
 		"scout_log": encode_values(scout_log.duplicate(true)),
 		"foe_next_id": encode_values(foe_next_id),
-		"army_roster": army_roster.duplicate(true), "town_seat": town_seat.duplicate(true),
+		"army_roster": encode_values(StateRecord.save_table(army_roster)), "town_seat": town_seat.duplicate(true),
 		"couriers": encode_values(couriers.duplicate(true)),
 		"war_drafts": encode_values(StateRecord.save_table(war_drafts)),
 		# whole numbers and the player's own words only: written plain, so a
@@ -581,7 +579,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "prisoner_batches", "prisoner_events",
 	"relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
-	"recruitment_projects", "purse_month", "regiments", "foes", "battles"]
+	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "army_roster"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -816,8 +814,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	StateRecord.load_table(decode_values(d.get("sightings", {})), s.sightings)
 	s.scout_log = decode_values(d.get("scout_log", {}))
 	s.foe_next_id = int(decode_values(d.get("foe_next_id", 0)))
-	# CSV fields remain strings; provenance counts are whole save facts.
-	s.army_roster = decode_values(d.get("army_roster", {})) if s.military_migration.has("import_main_v7") else whole(d.get("army_roster", {}))
+	# An old save kept the rows as the pack's text; Unit reads it as the type of each field.
+	StateRecord.load_table(decode_values(d.get("army_roster", {})), s.army_roster)
 	s.town_seat = (d.get("town_seat", {}) as Dictionary).duplicate(true)
 	# Saves from before the couriers carry neither key: no one is on the road.
 	s.couriers = decode_values(d.get("couriers", []))

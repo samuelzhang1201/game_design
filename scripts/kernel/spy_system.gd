@@ -164,11 +164,11 @@ static func troops_near(repo: DataRepository, state: GameState, at: Vector2) -> 
 	var codes := all.keys()
 	codes.sort()
 	for code: String in codes:
-		var reg: Dictionary = all[code]
+		var reg: Unit = all[code]
 		if ArmyRoute.position_of(repo, state, reg).distance_to(at) > reach:
 			continue
 		var men := ArmySystem.living_count(repo, state, code)
-		if String(reg.get("kingdom_code", "")) == realm:
+		if reg.kingdom_code == realm:
 			own += men
 		else:
 			foreign += men

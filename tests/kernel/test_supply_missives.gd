@@ -14,7 +14,7 @@ func _land() -> String:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, String(c)):
 			return String(c)
 	return ""
 
@@ -34,7 +34,7 @@ func test_one_dispatch_gathers_the_days_events() -> void:
 ## Regiments that run out on one day at one town make one line that names them all.
 func test_regiments_that_run_out_together_share_a_line() -> void:
 	var codes: Array = s.regiments.keys().slice(0, 3)
-	var labels: Array = codes.map(func(c: String) -> String: return String(Units.row(repo, c, s)["label"]))
+	var labels: Array = codes.map(func(c: String) -> String: return Units.label_of(repo, c, s))
 	var facts: Array = MissiveWriter.supply_dispatch(repo, s, codes.map(func(c: String) -> Dictionary: return {"type": "empty", "regiment": c, "town": ""}))["facts"]
 	assert_eq(facts.size(), 1)
 	assert_string_starts_with(Words.text(repo, s, facts[0]["text"]), "%s, %s and %s have eaten" % labels)
@@ -305,5 +305,5 @@ func test_the_cut_letter_says_where() -> void:
 	var m := MissiveWriter.supply_dispatch(repo, s, [{"type": "cut", "regiment": code, "town": town,
 		"by": kingdom, "at": at}])
 	assert_eq(Words.text(repo, s, (m["facts"] as Array)[0]["text"]), "The road from %s to %s is cut near %s by %s." % [
-		String(repo.burgs[town]["label"]), String(Units.row(repo, code)["label"]),
+		String(repo.burgs[town]["label"]), Units.label_of(repo, code),
 		Intel.place_label(repo, s, at), String(repo.kingdoms[kingdom]["label"])])

@@ -68,7 +68,7 @@ func test_host_hungry_is_under_the_low_days() -> void:
 	for c in codes:
 		var reg := Units.row(data, String(c))
 		Regiment.edit_of(s, c).supplies = ArmyStores.max_units(data, ArmyStores.supply_use(data, reg, s))
-		if land == "" and String(reg.get("is_naval", "0")) != "1":
+		if land == "" and not reg.is_naval:
 			land = String(c)
 	var use := ArmyStores.supply_use(data, Units.row(data, land), s)
 	var at_low := 0

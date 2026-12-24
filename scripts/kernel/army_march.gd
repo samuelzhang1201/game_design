@@ -180,20 +180,20 @@ static func untold_arrivals(repo: DataRepository, state: GameState, arrivals: Ar
 ## column's march is not news. A message.
 static func arrival_headline(repo: DataRepository, state: GameState, code: String) -> Variant:
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty() or String(reg.get("kingdom_code", "")) != repo.resolve_realm("player_realm"):
+	if reg == null or reg.kingdom_code != repo.resolve_realm("player_realm"):
 		return ""
 	var own: Regiment = state.regiments.get(code)
 	var blocked := own.march.road_blocked_by if own != null else ""
 	if blocked != "":
 		return Msg.make("news.army.road_blocked", {"regiment": code,
-			"blocker": String(Units.row(repo, blocked, state).get("label", blocked)),
+			"blocker": Units.label_of(repo, blocked, state, blocked),
 			"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, reg))})
 	if ArmyAttack.foe_of(state, code) != "":
 		return ""   # its foe may have moved on, and it is sent on in the morning: the attack says itself how it ends
 	var halted_by := own.march.halted_by if own != null else ""
 	if halted_by != "":
 		return Msg.make("news.army.halt_short", {"regiment": code,
-			"blocker": String(Units.row(repo, halted_by, state).get("label", halted_by)),
+			"blocker": Units.label_of(repo, halted_by, state, halted_by),
 			"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, reg))})
 	return Msg.make("news.army.arrived", {"regiment": code,
 		"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, reg))})
@@ -459,7 +459,7 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 		return false
 	if not BattleRetreat.may_withdraw(state, code) \
 			or entry.order != ArmySystem.ORDER_MARCH \
-			or Units.row(repo, code, state).is_empty():
+			or Units.row(repo, code, state) == null:
 		return false
 	if not CampSystem.can_march_entry(entry, abs_day):
 		return false
@@ -649,7 +649,7 @@ static func _stop_blocked(entry: Regiment, at: Vector2i, blocker: String) -> voi
 ## A column halted at `at` before `blocker`: an ARRIVAL there (order garrison,
 ## the destination here, the road and any hold parked for it dropped), marked
 ## `halted_by` and `halt_day`, and facing the unit.
-static func halt_before(entry: Regiment, at: Vector2i, blocker: MarchGround.Unit, abs_day: int) -> void:
+static func halt_before(entry: Regiment, at: Vector2i, blocker: MarchGround.Holder, abs_day: int) -> void:
 	entry.march.halt_aim_m = [entry.dest_x_m, entry.dest_y_m]   # where it was bound
 	entry.x_m = at.x
 	entry.y_m = at.y

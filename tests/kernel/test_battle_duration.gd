@@ -22,9 +22,9 @@ func _battle(attack := true) -> GameState:
 	for attacker: String in state.battles[0].att:
 		var people := ArmySystem.fit_count(repo, state, attacker)
 		for arm: String in repo.world_table("military", "unit_types"):
-			state.army_roster[attacker][arm] = "0"
-		state.army_roster[attacker]["infantry"] = str(people)
-		state.army_roster[attacker]["organization_arm"] = "infantry"
+			Unit.edit_of(state, attacker).set_men(arm, 0)
+		Unit.edit_of(state, attacker).infantry = people
+		Unit.edit_of(state, attacker).organization_arm = "infantry"
 	state.battles[0].conduct.actions = {"att": {"kind": "attack" if attack else "hold"}, "def": {"kind": "hold"}}
 	for entry: Regiment in state.regiments.values() + state.foes.values():
 		entry.morale = 80
@@ -147,9 +147,9 @@ func _force(state: GameState, code: String, heads: int, morale: int, token: Stri
 		assert_true(People.move(repo, state, code, "fit", "released", fit, token + ":release").is_ok())
 	assert_true(People.enlist(repo, state, code, heads, token + ":enlist").is_ok())
 	for arm: String in repo.world_table("military", "unit_types"):
-		state.army_roster[code][arm] = "0"
-	state.army_roster[code]["infantry"] = str(heads)
-	state.army_roster[code]["organization_arm"] = "infantry"
+		Unit.edit_of(state, code).set_men(arm, 0)
+	Unit.edit_of(state, code).infantry = heads
+	Unit.edit_of(state, code).organization_arm = "infantry"
 	var entry := Regiment.edit_of(state, code)
 	entry.morale = morale
 	entry.training = 60
@@ -181,8 +181,8 @@ func _benchmark(label: String, size: int, morale: int, reinforce := false) -> Di
 	codes.sort()
 	for reserve: String in codes:
 		if remaining == 0: break
-		var row: Dictionary = state.army_roster[reserve]
-		if reserve in battle.att + battle.def or row.kingdom_code != state.army_roster[attacker].kingdom_code or row.get("is_naval", "0") == "1": continue
+		var row := Unit.edit_of(state, reserve)
+		if reserve in battle.att + battle.def or row.kingdom_code != state.army_roster[attacker].kingdom_code or row.is_naval: continue
 		state.foes[reserve] = ArmySystem.starting_state(repo, row)
 		var heads := mini(remaining, cap)
 		_force(state, reserve, heads, morale, label + ":att:" + reserve)

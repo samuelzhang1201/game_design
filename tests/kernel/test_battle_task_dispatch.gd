@@ -142,7 +142,7 @@ func test_reserved_gold_and_foreign_realm_cannot_fund_or_receive_task() -> void:
 	assert_ne(actions.validate(_request(f, "reserved"), f.state), Msg.ok())
 	f.state.battle_orders.clear()
 	f.state.metrics.treasury = 100
-	f.state.army_roster[f.a]["kingdom_code"] = f.repo.resolve_realm("raider_realm")
+	Unit.edit_of(f.state, f.a).kingdom_code = f.repo.resolve_realm("raider_realm")
 	assert_ne(actions.validate(_request(f, "foreign"), f.state), Msg.ok())
 
 func test_delivery_rejects_changed_realm_or_wrong_courier_recipient() -> void:
@@ -154,7 +154,7 @@ func test_delivery_rejects_changed_realm_or_wrong_courier_recipient() -> void:
 	wrong.target = f.b
 	assert_eq(CourierSystem.deliver(f.repo, f.state, wrong).type, "lapsed")
 	assert_eq(f.state.unit_tasks[f.a].orders.sent.status, "pending")
-	f.state.army_roster[f.a]["kingdom_code"] = f.repo.resolve_realm("raider_realm")
+	Unit.edit_of(f.state, f.a).kingdom_code = f.repo.resolve_realm("raider_realm")
 	assert_eq(CourierSystem.deliver(f.repo, f.state, courier).type, "lapsed")
 	assert_eq(f.state.unit_tasks[f.a].orders.sent.status, "invalid")
 
@@ -251,7 +251,7 @@ func test_cancellation_receipt_rechecks_control_and_lapses_with_courier() -> voi
 		assert_true(actions.execute(_cancel(f, problem), f.state).ok)
 		var courier: Dictionary = f.state.couriers[0]
 		match problem:
-			"foreign": f.state.army_roster[f.a]["kingdom_code"] = f.repo.resolve_realm("raider_realm")
+			"foreign": Unit.edit_of(f.state, f.a).kingdom_code = f.repo.resolve_realm("raider_realm")
 			"missing": f.state.regiments.erase(f.a)
 			"battle": f.state.battles.clear()
 			"deadline": courier.days = int(f.repo.bal("courier_max_days"))

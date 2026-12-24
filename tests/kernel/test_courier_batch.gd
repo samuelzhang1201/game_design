@@ -33,7 +33,7 @@ func _land() -> String:
 	codes.sort()
 	for c in codes:
 		var r := Units.row(repo, String(c))
-		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0:
+		if not r.is_naval and ArmyRoute.base_pace_km(repo, r) > 0:
 			return String(c)
 	return ""
 

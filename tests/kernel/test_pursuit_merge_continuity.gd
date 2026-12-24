@@ -112,7 +112,7 @@ func test_alias_reissue_canonical_region_keeps_progress_but_new_limits_or_target
 	var f := _fixture(true)
 	var codes: Array = f.repo.provinces.keys()
 	codes.sort()
-	f.state.army_roster[f.p2]["province_code"] = String(codes[0])   # off the land a unit counts as in its own province
+	Unit.edit_of(f.state, f.p2).province_code = String(codes[0])   # off the land a unit counts as in its own province
 	var here := ArmyTerrain.province_of(f.repo, f.state, Units.row(f.repo, f.p2, f.state))
 	var other := String(codes[0]) if String(codes[0]) != here else String(codes[1])
 	var region := here + "|" + other if here < other else other + "|" + here
@@ -133,13 +133,13 @@ func test_alias_reissue_canonical_region_keeps_progress_but_new_limits_or_target
 	away.x_m = 100000000
 	away.y_m = 100000000
 	away.order = ArmySystem.ORDER_MARCH
-	f.state.army_roster[f.p2]["province_code"] = outside
+	Unit.edit_of(f.state, f.p2).province_code = outside
 	assert_true(BattleTaskSystem.credit_pursuit(f.repo, f.state, f.p2, 0))
 	assert_eq(BattleTaskSystem.current(f.state, f.p2).status, "bounded")
 	assert_eq(f.state.regiments[f.p2].order, ArmySystem.ORDER_GARRISON)
 	assert_eq(BattleTaskSystem.combat_action(f.repo, f.state, f.state.battles[0], f.p2).kind, "hold")
 	for patch: Dictionary in [{"max_route_m": 2000}, {"region": other}, {"target_unit": f.f1}]:
-		f.state.army_roster[f.p2]["province_code"] = here
+		Unit.edit_of(f.state, f.p2).province_code = here
 		Regiment.edit_of(f.state, f.p2).x_m = 5000
 		Regiment.edit_of(f.state, f.p2).y_m = 20000
 		_receive(f, "base_" + str(patch), {"region": region})

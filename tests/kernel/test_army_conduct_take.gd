@@ -51,11 +51,10 @@ func _biggest(codes: Array) -> String:
 
 ## The unit's roster row pinned to `n` infantry (so fit is exactly n).
 func _men(n: int) -> void:
-	var row: Dictionary = state.army_roster[code]
+	var row := Unit.edit_of(state, code)
 	for arm: String in repo.world_table("military", "unit_types"):
-		if row.has(arm):
-			row[arm] = "0"
-	row["infantry"] = str(n)
+		row.set_men(arm, 0)
+	row.infantry = n
 	assert_true(Personnel.replace(repo, state, code, n).is_ok())
 
 

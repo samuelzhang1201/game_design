@@ -11,7 +11,7 @@ func before_each() -> void:
 	super()
 	officer = state.military_rosters[original].commander_id
 	leaf = original + ":living:v2:1"
-	var realm := String(state.army_roster[original].kingdom_code)
+	var realm := state.army_roster[original].kingdom_code
 	spare = Commanders.pick(repo, state, realm, "cavalry", {officer: true})
 	# the fixture's 1,000 wounded become 996 fit commoners and 4 fit anonymous nobles: 1,001 living
 	state.military_cohorts.erase("common")

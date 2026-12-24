@@ -26,9 +26,9 @@ func after_all() -> void:
 
 
 func _mine() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0:
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval and ArmyRoute.base_pace_km(repo, r) > 0:
+			return r.regiment_code
 	return ""
 
 
@@ -144,8 +144,8 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 	# Isolate stance timing from whether ranged personnel have a legal shot.
 	var fit := ArmySystem.fit_count(repo, s, p)
 	for arm: String in repo.world_table("military", "unit_types"):
-		s.army_roster[p][arm] = "0"
-	s.army_roster[p]["infantry"] = str(fit)
+		Unit.edit_of(s, p).set_men(arm, 0)
+	Unit.edit_of(s, p).infantry = fit
 	var e: Regiment = s.regiments[p]
 	var at := Vector2i(e.x_m, e.y_m)
 	# the rest of the army out of the way (its camp would join), the column back

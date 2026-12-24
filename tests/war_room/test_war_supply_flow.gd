@@ -16,7 +16,7 @@ func before_each() -> void:
 func _land_codes() -> Array:
 	var out: Array = []
 	for c in state.regiments.keys():
-		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, String(c)):
 			out.append(String(c))
 	out.sort()
 	return out
@@ -34,7 +34,7 @@ func _everywhere() -> Rect2:
 
 func test_only_our_flowing_lines_are_drawn() -> void:
 	var ours: Array = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")).map(
-		func(r: Dictionary) -> String: return String(r["regiment_code"]))
+		func(r: Unit) -> String: return r.regiment_code)
 	for st: String in [SupplyLines.ORDERED, SupplyLines.RIDING, SupplyLines.CUT, SupplyLines.FRONT, SupplyLines.FLOWING]:
 		_supply_all(st)
 		var routes := WarSupplyFlow.routes(repo, state, _everywhere())

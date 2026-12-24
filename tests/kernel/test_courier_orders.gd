@@ -21,14 +21,14 @@ func after_all() -> void:
 	RoadGraph.forget()
 
 
-func _marcher() -> Dictionary:
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
+func _marcher() -> Unit:
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval:
 			return r
-	return {}
+	return null
 
 
-func _land_near(s: GameState, r: Dictionary) -> Vector2:
+func _land_near(s: GameState, r: Unit) -> Vector2:
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	for i in range(3, 60):
 		var probe := home + Vector2(float(i), 0.0)
@@ -41,7 +41,7 @@ func test_the_order_rides_and_the_regiment_waits() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var dest := _land_near(s, r)
 	if dest == Vector2.ZERO:
 		return
@@ -70,7 +70,7 @@ func test_king_in_command_range_delivers_army_order_without_a_courier_or_fee() -
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 70))
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	var pos := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, r))
 	var old_dest := _land_near(s, r)
 	CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code,
@@ -113,7 +113,7 @@ func test_garrison_rides_too() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
-	var code := String(r["regiment_code"])
+	var code := r.regiment_code
 	ArmyRoute.set_march(repo, s, code, ArmyRoute.position_of(repo, s, r) + Vector2(200.0, 0.0))
 	actions.execute(ActionRequest.make("ARMY_GARRISON", {"regiment": code}), s)
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_MARCH, "still marching until the courier comes")
@@ -144,7 +144,7 @@ func test_the_march_window_is_the_fee_and_the_orders_own_cost() -> void:
 	var r := _marcher()
 	var dest := _land_near(s, r)
 	assert_ne(dest, Vector2.ZERO, "open land near the regiment")
-	var req := ActionRequest.make("ARMY_MARCH", {"regiment": String(r["regiment_code"]), "x": dest.x, "y": dest.y})
+	var req := ActionRequest.make("ARMY_MARCH", {"regiment": r.regiment_code, "x": dest.x, "y": dest.y})
 	var needs := OrderCosts.gold_of(repo, "ARMY_MARCH") + float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
 	s.metrics["treasury"] = needs - 0.5
 	assert_eq(Msg.key_of(actions.validate(req, s)), "order.refused.courier_fee", "half a gold under the window")
@@ -155,9 +155,9 @@ func test_the_march_window_is_the_fee_and_the_orders_own_cost() -> void:
 func test_a_fleets_orders_apply_at_once() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var actions := ActionSystem.new(repo)
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) == "1":
-			actions.execute(ActionRequest.make("ARMY_GARRISON", {"regiment": String(r["regiment_code"])}), s)
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if r.is_naval:
+			actions.execute(ActionRequest.make("ARMY_GARRISON", {"regiment": r.regiment_code}), s)
 			assert_eq(s.couriers, [], "a fleet takes no courier in sub-project A")
 			return
 	pass_test("this pack's realm has no fleet")

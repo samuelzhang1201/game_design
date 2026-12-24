@@ -7,9 +7,9 @@ extends RefCounted
 
 
 ## Why no order can name `foe` now; Msg.ok() when one can. The crown must see him.
-static func refusal(repo: DataRepository, state: GameState, reg: Dictionary, foe: String) -> Dictionary:
-	if String(reg.get("is_naval", "0")) == "1":
-		return Msg.make("order.refused.attack_by_fleet", {"regiment": String(reg["regiment_code"])})
+static func refusal(repo: DataRepository, state: GameState, reg: Unit, foe: String) -> Dictionary:
+	if reg.is_naval:
+		return Msg.make("order.refused.attack_by_fleet", {"regiment": reg.regiment_code})
 	if not state.foes.has(foe) or not foe in Sighting.seen_foes(repo, state):
 		return Msg.make("order.refused.attack_unseen")
 	return Msg.ok()
@@ -24,7 +24,8 @@ static func foe_of(state: GameState, code: String) -> String:
 ## The foe's name, kept in what is written about him: a town's militia leaves the roster when it is
 ## gone, and is then only "the enemy" (a message).
 static func name_of(repo: DataRepository, state: GameState, foe: String) -> Variant:
-	return Units.row(repo, foe, state).get("label", Msg.make("army.attack.foe_unnamed"))
+	var row := Units.row(repo, foe, state)
+	return row.label if row != null else Msg.make("army.attack.foe_unnamed")
 
 
 ## Whether the regiment knows where `foe` stands today: it sees him itself or scouts him on its

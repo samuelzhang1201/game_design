@@ -145,12 +145,12 @@ func test_on_the_map_the_crowns_commanders_share_their_soldiers_colour() -> void
 	var layer := _layer(repo, state)
 	var crown := repo.resolve_realm("player_realm")
 	var bodies: Array = []
-	for reg: Dictionary in MapRegiments.regiments_of(repo, crown, state):
-		var piece := layer.built_piece(String(reg["regiment_code"]))
+	for reg: Unit in MapRegiments.regiments_of(repo, crown, state):
+		var piece := layer.built_piece(reg.regiment_code)
 		var rider := Map3DCommanderRider.of_piece(piece)
 		if rider == null:
 			continue
-		assert_eq(_dye(rider), piece.looks.tint, "%s: his coat is his unit's tunic colour" % reg["regiment_code"])
+		assert_eq(_dye(rider), piece.looks.tint, "%s: his coat is his unit's tunic colour" % reg.regiment_code)
 		assert_eq(_dye(rider), Map3DUnitDress.tint_of(repo, crown))
 		bodies.append(_mesh(rider).get_surface_override_material(0))
 	assert_gt(bodies.size(), 1, "the fixture has several commanded crown units")
@@ -166,7 +166,7 @@ func test_on_the_map_a_seen_foes_commander_wears_the_foes_colour() -> void:
 	var frozen := SaveLoad.state_hash(state)
 	var layer := _layer(repo, state)
 	var foe := String(state.foes.keys()[0])
-	var realm := String(Units.row(repo, foe, state)["kingdom_code"])
+	var realm := Units.realm_of(repo, foe, state)
 	var crown := repo.resolve_realm("player_realm")
 	assert_ne(realm, crown)
 	var theirs := Map3DCommanderRider.of_piece(layer.built_piece(foe))

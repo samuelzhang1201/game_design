@@ -136,7 +136,9 @@ static func men_for(repo: DataRepository, state: GameState, id: String, tactic: 
 ## whole (guns whose crews still stand).
 static func fit_guns(repo: DataRepository, state: GameState, code: String) -> int:
 	var reg := Units.row(repo, code, state)
-	var guns := int(float(reg.get("artillery", 0)))
+	if reg == null:
+		return 0
+	var guns := reg.artillery
 	var cap := ArmySystem.personnel_capacity(repo, reg)
 	if guns <= 0 or cap <= 0:
 		return 0

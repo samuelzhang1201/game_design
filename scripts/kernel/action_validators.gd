@@ -33,11 +33,11 @@ static func validate_king_move(data: DataRepository, req: ActionRequest) -> Dict
 static func validate_king_follow(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
 	var code := String(req.params.get("regiment", ""))
 	var reg := Units.row(data, code, state)
-	if reg.is_empty() or ArmySystem.is_foe(state, code) \
-			or String(reg.get("kingdom_code", "")) != data.resolve_realm("player_realm"):
+	if reg == null or ArmySystem.is_foe(state, code) \
+			or reg.kingdom_code != data.resolve_realm("player_realm"):
 		return Msg.make("order.refused.king_follow_not_friendly")
 	var live_entry: Regiment = state.regiments.get(code)
-	var camp_town := live_entry.camp_town if live_entry != null else String(reg.get("camp_town", ""))
+	var camp_town := live_entry.camp_town if live_entry != null else reg.camp_town
 	if not state.army_roster.has(code) or camp_town != "":
 		return Msg.make("order.refused.king_follow_not_in_field")
 	if ArmyRoute.base_pace_km(data, reg) <= 0:
@@ -53,9 +53,9 @@ static func validate_king_safe_departure(data: DataRepository, req: ActionReques
 static func validate_army(data: DataRepository, req: ActionRequest, state: GameState, check_purse := true) -> Dictionary:
 	var code := String(req.params.get("regiment", ""))
 	var reg := Units.row(data, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return Msg.make("order.refused.no_regiment", {"code": code})
-	if ArmySystem.is_foe(state, code) or String(reg["kingdom_code"]) != data.resolve_realm("player_realm"):
+	if ArmySystem.is_foe(state, code) or reg.kingdom_code != data.resolve_realm("player_realm"):
 		return Msg.make("order.refused.not_yours", {"regiment": code})
 	# a town's militia never marches; a halt is no march
 	if req.action_code != "ARMY_GARRISON" and TownMilitia.town_of(state, code) != "":
@@ -114,19 +114,19 @@ static func validate_army(data: DataRepository, req: ActionRequest, state: GameS
 ## cannot stand on — land for a column, the sea for a fleet. Msg.ok() when
 ## it can; `off_map` and `into_sea` are the refusal keys to use,
 ## `into_sea` naming the regiment.
-static func place_refusal(data: DataRepository, reg: Dictionary, at: Vector2, off_map: String, into_sea: String) -> Dictionary:
+static func place_refusal(data: DataRepository, reg: Unit, at: Vector2, off_map: String, into_sea: String) -> Dictionary:
 	var w := float(data.map_info.get("width", "0"))
 	var h := float(data.map_info.get("height", "0"))
 	if at.x < 0.0 or at.y < 0.0 or (w > 0.0 and at.x > w) or (h > 0.0 and at.y > h):
 		return Msg.make(off_map)
-	var naval := String(reg.get("is_naval", "0")) == "1"
+	var naval := reg.is_naval
 	# Columns retain the settlement shoreline tolerance; fleets need the
 	# exact boundary so a port's nearby sea remains a legal destination.
 	var on_land := MapEconomy.contains_land(data, at) if naval else MapEconomy.cell_at(data, at) >= 0
 	if naval and on_land:
-		return Msg.make("order.refused.fleet_inland", {"regiment": String(reg.get("regiment_code", ""))})
+		return Msg.make("order.refused.fleet_inland", {"regiment": reg.regiment_code})
 	if not naval and not on_land:
-		return Msg.make(into_sea, {"regiment": String(reg.get("regiment_code", ""))})
+		return Msg.make(into_sea, {"regiment": reg.regiment_code})
 	return Msg.ok()
 
 
@@ -265,7 +265,7 @@ static func validate_battle_order(data: DataRepository, req: ActionRequest, stat
 		return Msg.make("order.refused.warrant_has_no_target")
 	var code := String(req.params.get("regiment", ""))
 	var reg := Units.row(data, code, state)
-	if reg.is_empty() or not state.regiments.has(code) or ArmySystem.is_foe(state, code) or ArmySystem.realm_of(data, code, state) != data.resolve_realm("player_realm"):
+	if reg == null or not state.regiments.has(code) or ArmySystem.is_foe(state, code) or ArmySystem.realm_of(data, code, state) != data.resolve_realm("player_realm"):
 		return Msg.make("order.refused.army_not_yours")
 	if not CourierSystem.carries_orders(reg):
 		return Msg.make("order.refused.fleet_no_warrant")
@@ -283,8 +283,8 @@ static func validate_battle_order(data: DataRepository, req: ActionRequest, stat
 static func validate_formation(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
 	var code := String(req.params.get("regiment", ""))
 	var reg := Units.row(data, code, state)
-	if reg.is_empty() or not state.regiments.has(code) or ArmySystem.is_foe(state, code) \
-			or String(reg.get("kingdom_code", "")) != data.resolve_realm("player_realm"):
+	if reg == null or not state.regiments.has(code) or ArmySystem.is_foe(state, code) \
+			or reg.kingdom_code != data.resolve_realm("player_realm"):
 		return Msg.make("order.refused.army_not_yours")
 	var id := int(req.params.get("battle_id", -1))
 	var battle := BattleSystem.battle_by_id(state, id)
@@ -297,9 +297,9 @@ static func validate_formation(data: DataRepository, req: ActionRequest, state: 
 static func validate_stance(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
 	var code := String(req.params.get("regiment", ""))
 	var reg := Units.row(data, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return Msg.make("order.refused.no_regiment", {"code": code})
-	if ArmySystem.is_foe(state, code) or String(reg["kingdom_code"]) != data.resolve_realm("player_realm"):
+	if ArmySystem.is_foe(state, code) or reg.kingdom_code != data.resolve_realm("player_realm"):
 		return Msg.make("order.refused.not_yours", {"regiment": code})
 	if not CourierSystem.carries_orders(reg):
 		return Msg.make("order.refused.fleet_no_stance", {"regiment": code})
@@ -320,11 +320,11 @@ static func validate_stance(data: DataRepository, req: ActionRequest, state: Gam
 static func validate_supply(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
 	var code := String(req.params.get("regiment", ""))
 	var reg := Units.row(data, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return Msg.make("order.refused.no_regiment", {"code": code})
-	if ArmySystem.is_foe(state, code) or String(reg["kingdom_code"]) != data.resolve_realm("player_realm"):
+	if ArmySystem.is_foe(state, code) or reg.kingdom_code != data.resolve_realm("player_realm"):
 		return Msg.make("order.refused.not_yours", {"regiment": code})
-	if String(reg.get("is_naval", "0")) == "1":
+	if reg.is_naval:
 		return Msg.make("order.refused.fleet_no_supply", {"regiment": code})
 	var local_ok := (req.action_code == "SUPPLY_CARRY_SET" or (req.action_code == "SUPPLY_POINT_SET"
 		and bool(req.params.get("with_column", false)))) and KingSystem.can_command(data, state, code)

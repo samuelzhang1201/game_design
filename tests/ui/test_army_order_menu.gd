@@ -49,9 +49,9 @@ func after_each() -> void:
 
 
 func _marcher() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if ArmyRoute.base_pace_km(session.kernel.data, r) > 0 and String(r.get("is_naval", "0")) != "1":
-			return String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if ArmyRoute.base_pace_km(session.kernel.data, r) > 0 and not r.is_naval:
+			return r.regiment_code
 	return ""
 
 
@@ -72,7 +72,7 @@ func test_a_regiment_on_the_shore_may_be_given_a_march() -> void:
 		if wet.x < 0.0 and not MapEconomy.is_dry(data, here + Vector2(0, i)):
 			wet = here + Vector2(0, i)
 	assert_gt(wet.x, 0.0, "premise: the sea lies south of Walbover")
-	var shore := ArmyRoute.pack_to_metres(data, ArmyRoute.march_end(data, {}, wet))
+	var shore := ArmyRoute.pack_to_metres(data, ArmyRoute.march_end(data, Unit.from_row({}), wet))
 	session.fixture(func(s: GameState) -> void: ArmyGround.put(s.regiments[code], shore))
 	session.clock.set_speed(0)
 	assert_eq(ArmyOrderChecks.refusal(session, false, "ARMY_MARCH", code), Msg.ok(), "it may march from the shore")
@@ -115,8 +115,8 @@ func test_the_menu_offers_exactly_the_rows_in_the_table() -> void:
 
 ## A land unit of the realm camped by a town but not seated in it, "" for none.
 func _camper() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		var c := String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		var c := r.regiment_code
 		if ArmyGround.camped_by(session.kernel.data, session.kernel.state, c) != "" and ArmyGround.seated_in(session.kernel.data, session.kernel.state, c) == "":
 			return c
 	return ""
@@ -396,9 +396,9 @@ func test_the_route_menu_is_paused_only() -> void:
 
 
 func _fleet() -> String:
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if not CourierSystem.carries_orders(r):
-			return String(r["regiment_code"])
+			return r.regiment_code
 	return ""
 
 
@@ -516,9 +516,9 @@ func test_a_unit_round_a_town_opens_its_own_orders_not_a_list() -> void:
 	var seated := ArmyGround.seat_of(session.kernel.data, session.kernel.state, town)
 	assert_ne(seated, "", "the town's seat is held")
 	var labels: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if ArmyGround.camped_by(session.kernel.data, session.kernel.state, String(r["regiment_code"])) == town:
-			labels.append(String(r["label"]))
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if ArmyGround.camped_by(session.kernel.data, session.kernel.state, r.regiment_code) == town:
+			labels.append(r.label)
 	assert_gt(labels.size(), 1, "more than one unit stands round the town")
 	var map := ClickMap.new()
 	add_child_autofree(map)
@@ -733,7 +733,7 @@ func test_a_march_no_unit_could_make_is_not_offered() -> void:
 	var reg := Units.row(session.kernel.data, fleet, session.kernel.state)
 	var inland: Vector2 = ArmyRoute.position_of(session.kernel.data, session.kernel.state,
 		Units.row(session.kernel.data, _marcher(), session.kernel.state))
-	assert_eq(String(reg["is_naval"]), "1")
+	assert_true(reg.is_naval)
 	_map.army_menu_requested.emit(fleet, Vector2(10.0, 10.0))
 	assert_false(_menu.is_item_disabled(0), "the ground is not chosen yet: " + _menu.get_item_tooltip(0))
 	_menu.hide()

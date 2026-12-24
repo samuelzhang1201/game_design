@@ -17,7 +17,7 @@ static func route_row(session: Session, key: String, fee := 0) -> Dictionary:
 ## its COMMIT and Cancel march read the rows that promise none.
 static func row_key(session: Session, key: String, code: String) -> String:
 	var reg := Units.row(session.kernel.data, code, session.kernel.state)
-	if not reg.is_empty() and not CourierSystem.carries_orders(reg) \
+	if reg != null and not CourierSystem.carries_orders(reg) \
 			and key in ArmyOrderMenu.FLEET_ROWS:
 		return key + "_fleet"
 	return key
@@ -54,7 +54,7 @@ static func refusal(session: Session, drafting: bool, action_code: String, code:
 
 
 static func name_of(session: Session, code: String) -> String:
-	return String(Units.row(session.kernel.data, code, session.kernel.state).get("label", code))
+	return Units.label_of(session.kernel.data, code, session.kernel.state, code)
 
 
 ## The rate a new supply point runs at: the line's own, else supply_rate_default.

@@ -24,8 +24,8 @@ const KING_REPORT := "king_report"
 
 ## Whether a regiment's orders ride by courier: every land regiment; a fleet
 ## takes its orders directly.
-static func carries_orders(reg: Dictionary) -> bool:
-	return String(reg.get("is_naval", "0")) != "1"
+static func carries_orders(reg: Unit) -> bool:
+	return not reg.is_naval
 
 
 static func fee_gold(repo: DataRepository, kind: String) -> int:
@@ -331,7 +331,7 @@ static func spy_eta_days(repo: DataRepository, state: GameState, to_px: Vector2)
 ## first — the route and his first day's weather held. 0 for no regiment.
 static func eta_days(repo: DataRepository, state: GameState, kind: String, code: String) -> int:
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty():
+	if reg == null:
 		return 0
 	var from := origin(repo, state)
 	var path := path_between(repo, from, ArmyRoute.position_of(repo, state, reg))
@@ -359,7 +359,7 @@ static func eta_days_to(repo: DataRepository, state: GameState, kind: String, to
 static func arrival_days(repo: DataRepository, state: GameState, code: String, dest_px: Vector2,
 		from_px := Vector2(-1, -1), ride := -1, waypoints: Array = [], carry := -1) -> int:
 	var reg := Units.row(repo, code, state)
-	if reg.is_empty() or ArmyRoute.day_march_m(repo, state, code) <= 0:
+	if reg == null or ArmyRoute.day_march_m(repo, state, code) <= 0:
 		return 0
 	if ride < 0:
 		ride = eta_days(repo, state, ORDINARY, code) if carries_orders(reg) \
@@ -422,7 +422,7 @@ static func ride_one(repo: DataRepository, state: GameState, c: Dictionary, toda
 		_invalidate_battle_orders(repo, state, c, Msg.make("army.warrant.target_not_ours"))
 		events.append(event_of("lost", c))
 		return _next_recipient(repo, state, c)
-	if _chases(c) and (reg.is_empty() or ArmySystem.is_foe(state, code)
+	if _chases(c) and (reg == null or ArmySystem.is_foe(state, code)
 			or Units.record_or_start(repo, state, code) == null):
 		_invalidate_battle_orders(repo, state, c, Msg.make("army.warrant.target_lost"))
 		events.append(event_of("lost", c))
@@ -559,7 +559,7 @@ static func _ride_copy(repo: DataRepository, state: GameState, c: Dictionary, be
 	var reg := Units.row(repo, code, state)
 	# a spy or a decree to a place rides for a point, not a regiment: nothing
 	# to lose, nothing to re-aim
-	if _chases(c) and (reg.is_empty() or ArmySystem.is_foe(state, code)
+	if _chases(c) and (reg == null or ArmySystem.is_foe(state, code)
 			or Units.record_or_start(repo, state, code) == null):
 		return {}
 	var copy: Dictionary = c.duplicate(true)
@@ -653,7 +653,7 @@ static func advance(repo: DataRepository, state: GameState, c: Dictionary, today
 ## his off-road tail now runs to where it stands, round ground a horse cannot
 ## climb (a column is far slower than a courier, so the network route itself
 ## is not re-planned).
-static func reaim(repo: DataRepository, state: GameState, c: Dictionary, reg: Dictionary) -> void:
+static func reaim(repo: DataRepository, state: GameState, c: Dictionary, reg: Unit) -> void:
 	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg))
 	if Vector2(at).distance_to(Vector2(int(c["aim_x_m"]), int(c["aim_y_m"]))) <= repo.bal("courier_reaim_m"):
 		return

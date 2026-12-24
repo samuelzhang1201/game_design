@@ -39,9 +39,9 @@ func _ride_all() -> Array:
 
 func _land_units() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, realm, s):
-		if String(r.get("is_naval", "0")) != "1":
-			out.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, realm, s):
+		if not r.is_naval:
+			out.append(r.regiment_code)
 	return out
 
 
@@ -137,9 +137,9 @@ func test_a_camp_law_sends_one_per_camp_and_one_per_field_unit() -> void:
 
 func test_fleets_get_no_courier() -> void:
 	var fleets: Array = []
-	for r: Dictionary in MapRegiments.regiments_of(repo, realm, s):
-		if String(r.get("is_naval", "0")) == "1":
-			fleets.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, realm, s):
+		if r.is_naval:
+			fleets.append(r.regiment_code)
 	assert_gt(fleets.size(), 0, "the realm has a fleet in its roster, or this test proves nothing")
 	for c: Dictionary in LawSystem.decree(repo, s, "plunder", "allow"):
 		assert_false(String(c["target"]) in fleets, "no courier rides for a fleet")
@@ -230,8 +230,8 @@ func test_no_recipients_is_refused() -> void:
 	for code: String in MapOwnership.provinces_of(repo, s, realm):
 		MapOwnership.set_owner(repo, s, code, other, "test: the realm is lost")
 	for code: String in s.army_roster:
-		if String(s.army_roster[code]["kingdom_code"]) == realm:
-			s.army_roster[code]["kingdom_code"] = other
+		if s.army_roster[code].kingdom_code == realm:
+			Unit.edit_of(s, code).kingdom_code = other
 	var actions := ActionSystem.new(repo)
 	assert_eq(actions.validate(ActionRequest.make("LAW_SET", {"law": "tax_rate", "value": "7"}), s),
 		Msg.make("order.refused.law_no_recipient"))

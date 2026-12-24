@@ -118,10 +118,10 @@ static func letters(s: GameState, kind: String) -> Array:
 static func land_regiments(repo: DataRepository, min_heads: int = 1) -> Array:
 	var out: Array = []
 	var state := SuiteData.campaign(repo, 42)
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) != "1" and MilitaryRoster.living(state, String(r["regiment_code"])) >= min_heads \
-				and MilitaryCommanders.eligible_for_unit(repo, state, String(r["regiment_code"]), UnitRoster.commander_of(state, r["regiment_code"])):
-			out.append(String(r["regiment_code"]))
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if not r.is_naval and MilitaryRoster.living(state, r.regiment_code) >= min_heads \
+				and MilitaryCommanders.eligible_for_unit(repo, state, r.regiment_code, UnitRoster.commander_of(state, r.regiment_code)):
+			out.append(r.regiment_code)
 	out.sort()
 	return out
 
@@ -149,14 +149,14 @@ static func regiment_units(repo: DataRepository, smallest: bool, n: int) -> Arra
 	var men: Dictionary = {}
 	var units: Dictionary = {}
 	var state := SuiteData.campaign(repo, 42)
-	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		var parent := String(r.get("parent_code", ""))
-		if parent == "" or String(r.get("is_naval", "0")) == "1" or MapRegiments.regiment_arm(repo, r) == "militia":
+	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		var parent := r.parent_code
+		if parent == "" or r.is_naval or MapRegiments.regiment_arm(repo, r) == "militia":
 			continue
-		men[parent] = int(men.get(parent, 0)) + MilitaryRoster.living(state, String(r["regiment_code"]))
+		men[parent] = int(men.get(parent, 0)) + MilitaryRoster.living(state, r.regiment_code)
 		if not units.has(parent):
 			units[parent] = []
-		(units[parent] as Array).append(String(r["regiment_code"]))
+		(units[parent] as Array).append(r.regiment_code)
 	var parents := men.keys()
 	parents.sort_custom(func(a: String, b: String) -> bool:
 		var ha := int(men[a])
@@ -196,7 +196,7 @@ static func park_army(repo: DataRepository, s: GameState, away_from: Vector2i) -
 			far_d = d
 	var at := town_m(repo, far)
 	for c: String in s.regiments:
-		if String(Units.row(repo, c, s).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, c, s):
 			place(repo, s, c, at, ArmySystem.ORDER_STANDBY)
 
 
@@ -235,7 +235,7 @@ static func place(repo: DataRepository, s: GameState, code: String, at: Vector2i
 	if order != ArmySystem.ORDER_GARRISON:
 		return
 	var town := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, at))
-	var k := String(Units.row(repo, code, s).get("kingdom_code", ""))
+	var k := Units.realm_of(repo, code, s)
 	if town != "" and ArmyGround.holds(repo, s, k, town) and ArmyGround.seat_of(repo, s, town) == "":
 		s.town_seat[town] = code
 		e.camp_town = town

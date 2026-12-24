@@ -220,7 +220,7 @@ func test_the_margin_keeps_its_buttons_while_the_list_stands_and_refills_on_reop
 	await wait_process_frames(2)
 	var texts: Array = box.get_children().filter(func(n: Node) -> bool: return n is Button) \
 		.map(func(b: Button) -> String: return b.text)
-	var label := String(Units.row(session.kernel.data, mover, session.kernel.state).get("label", mover))
+	var label := Units.label_of(session.kernel.data, mover, session.kernel.state)
 	assert_true(texts.any(func(t: String) -> bool: return t.begins_with(label)), "%s is in the margin now" % label)
 
 
@@ -381,22 +381,22 @@ func test_the_pieces_stand_where_the_map_draws_them() -> void:
 	# a land regiment whose sheet holds another of ours, so there is a second
 	# piece to compare (the series' scale decides which: derived, not named)
 	var mine := MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)
-	for reg: Dictionary in mine:
-		if String(reg.get("is_naval", "0")) == "1":
+	for reg: Unit in mine:
+		if reg.is_naval:
 			continue
 		var reg_at := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
 		var sheet := WarSheets.sheet_of(session.kernel.data, reg_at + Vector2(4.5, -1.25))
 		var rect: Rect2 = WarSheets.series(session.kernel.data)[sheet]["rect"]
-		var shared := mine.any(func(o: Dictionary) -> bool:
-			return String(o["regiment_code"]) != String(reg["regiment_code"]) \
+		var shared := mine.any(func(o: Unit) -> bool:
+			return o.regiment_code != reg.regiment_code \
 				and rect.has_point(ArmyRoute.position_of(session.kernel.data, session.kernel.state, o)))
 		# and in open ground: a neighbour within a plinth's reach of the drawn point
 		# would spread this piece off it (the 4400 m camp pitch)
-		var crowded := mine.any(func(o: Dictionary) -> bool:
-			return String(o["regiment_code"]) != String(reg["regiment_code"]) \
+		var crowded := mine.any(func(o: Unit) -> bool:
+			return o.regiment_code != reg.regiment_code \
 				and ArmyRoute.position_of(session.kernel.data, session.kernel.state, o).distance_to(reg_at + Vector2(4.5, -1.25)) < 6.0)
 		if shared and not crowded:
-			code = String(reg["regiment_code"])
+			code = reg.regiment_code
 			engine = reg_at
 			break
 	assert_ne(code, "", "some sheet holds two of our regiments")
@@ -415,8 +415,8 @@ func test_the_pieces_stand_where_the_map_draws_them() -> void:
 	assert_almost_eq(screen.view().position_of(code).distance_to(drawn), 0.0, 0.001, "and the rake measures from it")
 	var other := ""
 	var reach := session.kernel.data.bal("war_spread_max_m") * screen.view().sheet_rect().size.x / session.kernel.data.bal("war_table_w_m")
-	for reg: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		var c := String(reg["regiment_code"])
+	for reg: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		var c := reg.regiment_code
 		if c != code and at.has(c):
 			other = c
 			# every unit at its own kernel spot (the seat's is its town's point),
@@ -449,9 +449,9 @@ func test_the_arrows_slip_goes_when_the_aim_ends() -> void:
 	var view := screen.view()
 	var slip := screen.get_node("%HoverSlip") as WarHoverSlip
 	var code := ""
-	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1":
-			code = String(r["regiment_code"])
+	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if not r.is_naval:
+			code = r.regiment_code
 			break
 	view.aim.aiming = true
 	var at := Vector2(view.size) * 0.5

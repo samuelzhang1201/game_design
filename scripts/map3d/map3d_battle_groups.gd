@@ -33,7 +33,7 @@ static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Samp
 		return null
 	var battle := BattleSystem.battle_of(state, code)
 	if battle == null or _left(ctx, game, battle, code) or not game.regiments().any(
-			func(reg: Dictionary) -> bool: return String(reg["regiment_code"]) == code):
+			func(reg: Unit) -> bool: return reg.regiment_code == code):
 		return null
 	var out := Sample.new()
 	out.battle = battle.id
@@ -95,7 +95,7 @@ static func _block(repo: DataRepository, state: GameState, battle: Battle, code:
 
 ## `starts` (starts_of the piece it replaces): where each group's figure walks in from; one alone
 ## breaks up into the block (_broken_up).
-static func build(repo: DataRepository, reg: Dictionary, sampled: Sample,
+static func build(repo: DataRepository, reg: Unit, sampled: Sample,
 		starts: Array[Map3DPiece.Stand] = []) -> Map3DPiece:
 	var b := Map3DPieceBuild.new()
 	b.node = Node3D.new()
@@ -273,7 +273,7 @@ static func _take_along(battle: Map3DPiece.InBattle) -> void:
 ## Slots retain their model and animation player across removal/refresh. With `duels`
 ## (Map3DDuelDriver; none after a state swap) a LOSS is shown: the front man of a lost figure's
 ## file falls and the men behind him step up (Map3DFall.step_up).
-static func sync(repo: DataRepository, reg: Dictionary, piece: Map3DPiece, sampled: Sample, duels: Map3DDuelDriver = null) -> void:
+static func sync(repo: DataRepository, reg: Unit, piece: Map3DPiece, sampled: Sample, duels: Map3DDuelDriver = null) -> void:
 	var battle := piece.battle
 	var previous: Dictionary = {}  # slot -> its figure
 	for group: Map3DPiece.Group in battle.groups:
@@ -295,7 +295,7 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Map3DPiece, sampl
 			piece.build.node.add_child(child.build.node)
 			child.build.node.top_level = true
 			if not piece.clip.action.is_empty():
-				Map3DAnimator.act(child.build.anims, piece.clip.action, 0.0, String(reg["regiment_code"]) + ":" + str(group.slot))
+				Map3DAnimator.act(child.build.anims, piece.clip.action, 0.0, reg.regiment_code + ":" + str(group.slot))
 		previous.erase(group.slot)
 		group.figure = child
 		groups.append(group)
@@ -371,7 +371,7 @@ static func halt(child: Map3DPiece) -> void:
 
 ## One group's figure, built alone and measured by its meshes' box (`model_bounds`): its
 ## `height_m` and `extent` are the box's, its model's own height kept as `reference_height_m`.
-static func figure_of(repo: DataRepository, reg: Dictionary) -> Map3DPiece:
+static func figure_of(repo: DataRepository, reg: Unit) -> Map3DPiece:
 	var child := Map3DFormation.of_regiment(repo, reg, 1, 1.0)
 	if child == null:
 		return null

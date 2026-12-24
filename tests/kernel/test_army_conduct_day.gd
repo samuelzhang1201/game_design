@@ -57,12 +57,11 @@ func _place(c: String, province: String) -> void:
 
 
 func _men(c: String, n: int) -> void:
-	var row: Dictionary = state.army_roster[c]
+	var row := Unit.edit_of(state, c)
 	for arm: String in repo.world_table("military", "unit_types"):
-		if row.has(arm):
-			row[arm] = "0"
-	row["infantry"] = str(n)
-	var source: Dictionary = row.source_parts[0].duplicate(true)
+		row.set_men(arm, 0)
+	row.infantry = n
+	var source := row.source_parts[0].clone() as Unit.Part
 	source.arm = "infantry"
 	source.equipment_count = n
 	source.crew_per_element = int(repo.world_row("military", "unit_types", "infantry").crew)
@@ -198,7 +197,7 @@ func test_fleet_and_foe_untouched() -> void:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for c: String in codes:
-		if String(Units.row(repo, c, state).get("is_naval", "0")) == "1":
+		if Units.is_naval(repo, c, state):
 			fleet = c
 			break
 	if fleet != "":

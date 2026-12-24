@@ -16,8 +16,8 @@ const MILITIA_HOME := "militia_stood_down"
 static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said: Array) -> Dictionary:
 	var code := String(c["target"])
 	var reg := Units.row(repo, code, state)
-	var label := String(reg.get("label", code))
-	var at := ArmyRoute.position_of(repo, state, reg) if not reg.is_empty() else Vector2.ZERO
+	var label := reg.label if reg != null else code
+	var at := ArmyRoute.position_of(repo, state, reg) if reg != null else Vector2.ZERO
 	var st := Units.record_or_start(repo, state, code)
 	# a line an order: the first keyed `orders`, the next `orders_2`, …
 	var facts: Array = []
@@ -513,7 +513,7 @@ static func marshal_report(repo: DataRepository, state: GameState, tick: int, ro
 	var buy := 0
 	var houses: Dictionary = {}
 	for r: Dictionary in rows:
-		var label := String(Units.row(repo, String(r["code"]), state).get("label", r["code"]))
+		var label := Units.label_of(repo, String(r["code"]), state, String(r["code"]))
 		var town := String(r["town"]) if repo.burgs.has(String(r["town"])) else ""
 		var where: Dictionary = Msg.make("letter.supply.no_point") if town == "" else Msg.make("letter.marshal.where", {"town": town, "times": "%.1f" % (float(int(r["rate"])) / 1000.0), "km": int(r["km"])})
 		@warning_ignore("integer_division")  # whole per cent of the permille
@@ -819,7 +819,7 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 	for row: Dictionary in rows:
 		var foe := String(row["foe"])
 		var unit := String(row["unit"])
-		if Units.row(repo, foe, state).is_empty():
+		if Units.row(repo, foe, state) == null:
 			continue
 		var at := ArmyRoute.metres_to_pack(repo, Sighting.unit_at_m(repo, state, foe))
 		if facts.is_empty():
@@ -843,7 +843,7 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 
 ## The label of the kingdom a unit serves (its own realm slot, not a fixed one).
 static func _realm_word(repo: DataRepository, state: GameState, code: String) -> String:
-	var k := String(Units.row(repo, code, state).get("kingdom_code", ""))
+	var k := Units.realm_of(repo, code, state)
 	return String((repo.kingdoms.get(k, {}) as Dictionary).get("label", k))
 
 
@@ -1045,7 +1045,7 @@ static func _first_mine(repo: DataRepository, state: GameState, e: Dictionary) -
 
 
 static func _unit_label(repo: DataRepository, state: GameState, code: String) -> String:
-	return String(Units.row(repo, code, state).get("label", code))
+	return Units.label_of(repo, code, state, code)
 
 
 ## Who a unit in battle event `e` is, {label, realm}: it may be off the roster since.
@@ -1063,7 +1063,7 @@ static func _fighter_label(repo: DataRepository, state: GameState, e: Dictionary
 static func _is_theirs(repo: DataRepository, state: GameState, e: Dictionary, code: String) -> bool:
 	if ArmySystem.is_foe(state, code):
 		return true
-	if not Units.row(repo, code, state).is_empty():
+	if Units.row(repo, code, state) != null:
 		return false
 	return not String(_fighter(repo, state, e, code)["realm"]) in ["", repo.resolve_realm("player_realm")]
 

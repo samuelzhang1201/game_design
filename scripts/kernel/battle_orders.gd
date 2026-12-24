@@ -180,10 +180,10 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 	record["result"] = result
 	return record.duplicate(true)
 
-static func _equipment(repo: DataRepository, reg: Dictionary) -> Dictionary:
+static func _equipment(repo: DataRepository, reg: Unit) -> Dictionary:
 	var equipment := {}
 	for arm: String in repo.world_table("military", "unit_types"):
-		equipment[arm] = int(reg.get(arm, 0))
+		equipment[arm] = reg.men(arm)
 	return equipment
 
 static func surrender(repo: DataRepository, state: GameState, battle: Battle, side: String, id: String) -> Dictionary:
@@ -225,7 +225,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Battle, si
 		evidence.append({"unit_code": code, "equipment": _equipment(repo, reg),
 			"cohort_ids": fielded,
 			"commander_id": UnitRoster.commander_of(state, code),
-			"equipment_sources": reg.get("source_parts", []).duplicate(true)})
+			"equipment_sources": StateRecord.save_list(reg.source_parts)})
 	if moves.is_empty():
 		return {"error": Msg.make("army.warrant.surrender_nobody")}
 	var reason := Msg.make("army.personnel.surrender_captured")

@@ -85,8 +85,10 @@ static func tally(state: GameState, battle: Battle, identity := "") -> Dictionar
 
 ## Who a unit on the roster is, {label, realm}, for what outlives it there.
 static func identity(state: GameState, code: String) -> Dictionary:
-	var row: Dictionary = state.army_roster.get(code, {})
-	return {"label": String(row.get("label", code)), "realm": String(row.get("kingdom_code", ""))}
+	var row: Unit = state.army_roster.get(code)
+	if row == null:
+		return {"label": code, "realm": ""}
+	return {"label": row.label, "realm": row.kingdom_code}
 
 ## A save from before a battle's entries said who its units are: told from the roster.
 static func ensure(state: GameState) -> void:
@@ -98,9 +100,9 @@ static func ensure(state: GameState) -> void:
 ## it entered the battle. A militia is off the roster the day its siege ends, before
 ## that day's letters are written.
 static func fighter(repo: DataRepository, state: GameState, battle_id: int, code: String) -> Dictionary:
-	var row := Units.row(repo, code, state) if repo != null else {}
-	if not row.is_empty():
-		return {"label": String(row.get("label", code)), "realm": String(row.get("kingdom_code", ""))}
+	var row := Units.row(repo, code, state) if repo != null else null
+	if row != null:
+		return {"label": row.label, "realm": row.kingdom_code}
 	var id := BattleSystem.canonical(state, battle_id)
 	var fighting := BattleSystem.battle_by_id(state, id)
 	var entry: Dictionary = fighting.book.unit_entries.get(code, {}) if fighting != null else {}
@@ -129,7 +131,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 	for batch: PrisonerBatch in state.prisoner_batches.values():
 		if BattleSystem.canonical(state, batch.battle_id) == battle_id:
 			var captured := batch.to_dict()
-			captured["holder_label"] = String(Units.row(repo, batch.holder_code, state).get("label", batch.holder_code)) if repo != null else batch.holder_code
+			captured["holder_label"] = Units.label_of(repo, batch.holder_code, state, batch.holder_code) if repo != null else batch.holder_code
 			captured["named"] = []
 			for person in batch.named_ids:
 				var character: Character = state.characters.get(person) as Character

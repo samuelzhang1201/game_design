@@ -42,10 +42,10 @@ static func standing_at(repo: DataRepository, state: GameState, town: String, k:
 	var seat := ArmyGround.seat_of(repo, state, town)
 	var out: Array = []
 	for c: String in state.army_roster:
-		var r: Dictionary = state.army_roster[c]
-		if String(r["kingdom_code"]) == k and String(r.get("is_naval", "0")) != "1" \
+		var r: Unit = state.army_roster[c]
+		if r.kingdom_code == k and not r.is_naval \
 				and not state.foes.has(c) and not state.regiments.has(c) \
-				and (c == seat or String(r.get("camp_town", "")) == town):
+				and (c == seat or r.camp_town == town):
 			out.append(c)
 	out.sort()
 	return out
@@ -113,8 +113,8 @@ static func at_post(repo: DataRepository, state: GameState, code: String, town: 
 		return false
 	if SiegeSystem.at_town(repo, state, code, town):
 		return true
-	var r: Dictionary = state.army_roster.get(code, {})
-	var home := ArmyRoute.pack_to_metres(repo, Vector2(float(r.get("x", 0)), float(r.get("y", 0))))
+	var r: Unit = state.army_roster.get(code)
+	var home := ArmyRoute.pack_to_metres(repo, r.at_px() if r != null else Vector2.ZERO)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	var dx := e.x_m - home.x
 	var dy := e.y_m - home.y
@@ -196,22 +196,19 @@ static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 		return ""
 	var defender := rec.defender
 	var types := repo.world_table("military", "unit_types")
-	var row := {"regiment_code": code, "label": "%s militia" % label, "kingdom_code": defender,
-		"province_code": prov, "parent_code": "", "organization_arm": String(arms.keys()[0]), "is_royal": "0",
-		"is_naval": "0", "camp_town": town, "x": str(b["x"]), "y": str(b["y"]), "source_parts": [],
-		"figure": FIGURE}
-	for kind: String in types:
-		row[kind] = "0"
+	var row := Unit.from_row({"regiment_code": code, "label": "%s militia" % label, "kingdom_code": defender,
+		"province_code": prov, "organization_arm": String(arms.keys()[0]), "camp_town": town,
+		"x": float(b["x"]), "y": float(b["y"]), "figure": FIGURE, "source_parts": []})
 	for arm: String in arms:
 		var crew := maxi(1, int((types[arm] as Dictionary).get("crew", 1)))
 		@warning_ignore("integer_division")  # size gave whole crews
 		var elements := int(arms[arm]) / crew
-		row[arm] = str(elements)
-		(row["source_parts"] as Array).append({"regiment_code": code, "province_code": prov, "arm": arm,
-			"equipment_count": elements, "crew_per_element": crew})
+		row.set(arm, elements)
+		row.source_parts.append(Unit.Part.of({"regiment_code": code, "province_code": prov, "arm": arm,
+			"equipment_count": elements, "crew_per_element": crew}))
 	state.army_roster[code] = row
 	var entry := ArmySystem.starting_state(repo, row, state)
-	ArmyGround.put(entry, _stand(repo, state, code, town, String(row["organization_arm"])))
+	ArmyGround.put(entry, _stand(repo, state, code, town, row.organization_arm))
 	entry.camp_town = town
 	entry.militia_town = town
 	var crown := defender == repo.resolve_realm("player_realm")

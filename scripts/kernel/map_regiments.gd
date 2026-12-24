@@ -10,42 +10,42 @@ extends RefCounted
 ## these read them so the map and the MILITARY panel agree on every number.
 
 ## Every unit of a kingdom (ArmySystem.roster), in code order.
-static func regiments_of(repo: DataRepository, kingdom_code: String, state: GameState = null) -> Array:
-	var out: Array = []
+static func regiments_of(repo: DataRepository, kingdom_code: String, state: GameState = null) -> Array[Unit]:
+	var out: Array[Unit] = []
 	var all := ArmySystem.roster(repo, state)
 	var codes := all.keys()
 	codes.sort()
 	for c: String in codes:
-		if String(all[c]["kingdom_code"]) == kingdom_code:
+		if all[c].kingdom_code == kingdom_code:
 			out.append(all[c])
 	return out
 
 ## Compatibility name: a regiment's size is persons, never equipment elements.
-static func regiment_size(repo: DataRepository, regiment: Dictionary) -> float:
+static func regiment_size(repo: DataRepository, regiment: Unit) -> float:
 	return float(regiment_personnel(repo, regiment))
 
 
-static func regiment_equipment_count(repo: DataRepository, regiment: Dictionary) -> int:
+static func regiment_equipment_count(repo: DataRepository, regiment: Unit) -> int:
 	var total := 0
 	for arm: String in repo.world_table("military", "unit_types"):
-		total += int(float(regiment.get(arm, 0)))
+		total += regiment.men(arm)
 	return total
 
 
-static func regiment_personnel(repo: DataRepository, regiment: Dictionary) -> int:
-	return MilitaryRoster.personnel_capacity(repo, regiment)
+static func regiment_personnel(repo: DataRepository, regiment: Unit) -> int:
+	return MilitaryRoster.unit_capacity(repo, regiment)
 
 
 ## The arm a regiment is mostly made of — what its map marker wears. Ties go
 ## to the earlier arm in unit_types, so the choice is data-ordered.
-static func regiment_arm(repo: DataRepository, regiment: Dictionary) -> String:
-	var assigned := String(regiment.get("organization_arm", ""))
+static func regiment_arm(repo: DataRepository, regiment: Unit) -> String:
+	var assigned := regiment.organization_arm
 	if repo.world_table("military", "unit_types").has(assigned):
 		return assigned
 	var best := ""
 	var most := -1.0
 	for unit: String in repo.world_table("military", "unit_types"):
-		var n := float(regiment.get(unit, 0))
+		var n := float(regiment.men(unit))
 		if n > most:
 			most = n
 			best = unit
@@ -55,10 +55,10 @@ static func regiment_arm(repo: DataRepository, regiment: Dictionary) -> String:
 ## (data/screens/map3d/army_art.csv): the fleet for a naval regiment, the
 ## royal piece for the crown's household (the roster's `is_royal`), else its
 ## chief arm.
-static func army_piece(repo: DataRepository, regiment: Dictionary) -> String:
-	if String(regiment.get("is_naval", "0")) == "1":
+static func army_piece(repo: DataRepository, regiment: Unit) -> String:
+	if regiment.is_naval:
 		return "fleet"
-	if String(regiment.get("is_royal", "0")) == "1":
+	if regiment.is_royal:
 		return "royal"
 	return regiment_arm(repo, regiment)
 
@@ -80,12 +80,12 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 	# a ghost's piece: what the crown knows
 	if code.begins_with(Sighting.GHOST_CODE):
 		return Sighting.ghost_card(repo, state, code.trim_prefix(Sighting.GHOST_CODE))
-	var r: Dictionary = Units.row(repo, code, state)
-	if r.is_empty():
+	var r: Unit = Units.row(repo, code, state)
+	if r == null:
 		return {}
-	var label := String(r["label"])
-	var kingdom := String(r["kingdom_code"])
-	var naval := String(r.get("is_naval", "0")) == "1"
+	var label := r.label
+	var kingdom := r.kingdom_code
+	var naval := r.is_naval
 	var province := ArmyTerrain.province_of(repo, state, r)
 	var total := ArmySystem.headcount(repo, r)
 	var piece := army_piece(repo, r)
@@ -103,10 +103,10 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		# and the painting's, and its men the Under arms row)
 		var arms := 0
 		for unit: String in repo.world_table("military", "unit_types"):
-			if int(float(r.get(unit, 0))) > 0:
+			if r.men(unit) > 0:
 				arms += 1
 		for unit: String in repo.world_table("military", "unit_types"):
-			var n := int(float(r.get(unit, 0)))
+			var n := r.men(unit)
 			if n <= 0 or arms < 2:
 				continue
 			var icon_row: Dictionary = repo.resource_icons.get(unit, {})
@@ -265,7 +265,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 ## crown's own has the row alone. {} for any other regiment.
 static func __house_row(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	if state == null or not state.regiments.has(code) or ArmySystem.is_foe(state, code) \
-			or String(Units.row(repo, code, state).get("is_naval", "0")) == "1" \
+			or Units.is_naval(repo, code, state) \
 			or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm"):
 		return {}
 	var family := HouseLevies.house_of(repo, state, code)

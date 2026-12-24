@@ -59,8 +59,8 @@ func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revi
 			if path.is_empty() or Vector2i(path.back()) != end:
 				path.append(end)
 	var camps: Dictionary = {}
-	for reg: Dictionary in sight.regiments(repo, state, dev):
-		var code := String(reg["regiment_code"])
+	for reg: Unit in sight.regiments(repo, state, dev):
+		var code := reg.regiment_code
 		var held := Regiment.of(state, code)
 		if held == null or held.camp_state == null:
 			continue

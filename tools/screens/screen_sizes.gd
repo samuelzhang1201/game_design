@@ -172,7 +172,7 @@ func __court() -> void:
 	await __frames(6)
 
 
-func __units() -> Array:
+func __units() -> Array[Unit]:
 	var repo := __session.kernel.data
 	return MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), __session.kernel.state)
 
@@ -187,8 +187,8 @@ func __tour() -> void:
 	for code: String in repo.provinces:
 		if foreign == "" and String(repo.provinces[code]["kingdom_code"]) != mine:
 			foreign = code
-	var land := __units().filter(func(r: Dictionary) -> bool: return String(r.get("is_naval", "0")) != "1")
-	var sea := __units().filter(func(r: Dictionary) -> bool: return String(r.get("is_naval", "0")) == "1")
+	var land := __units().filter(func(r: Unit) -> bool: return not r.is_naval)
+	var sea := __units().filter(func(r: Unit) -> bool: return r.is_naval)
 	var tab := func(name: String) -> void: __root.bottom_bar().button(name).pressed.emit()
 	var card := __root.reign_screen().detail_panel()
 	var court := __root.current_screen as CourtScreen
@@ -203,8 +203,8 @@ func __tour() -> void:
 		await __open("TOWN", card.show_card.bind(MapCards.burg_card(repo, state, String(repo.kingdoms[realm]["capital_burg"]))))
 	for house: String in repo.house_bindings.values().slice(0, 3):
 		await __open("HOUSE", card.show_house.bind(house))
-	for r: Dictionary in land.slice(0, 2) + sea.slice(0, 1):
-		await __open("REGIMENT", card.show_target.bind(MapTarget.regiment(String(r["regiment_code"]))))
+	for r: Unit in land.slice(0, 2) + sea.slice(0, 1):
+		await __open("REGIMENT", card.show_target.bind(MapTarget.regiment(r.regiment_code)))
 	card.close_button().pressed.emit()
 	await __open("COUNCIL", court.enter_council)
 	court.leave_council()
@@ -234,7 +234,7 @@ func __tour() -> void:
 		await __open("REPORT POPUP", __root.report_popup().open.bind(state.missives[-1]))
 		__root.report_popup().hide()
 	await __open("WAR ROOM", __root.tools.toggle_war_room)
-	await __open("FOLIO", func() -> void: __root.war_room_screen().view().piece_selected.emit(String(land[0]["regiment_code"])))
+	await __open("FOLIO", func() -> void: __root.war_room_screen().view().piece_selected.emit((land[0] as Unit).regiment_code))
 	await __open("FOLIO HELD UP", func() -> void: (__root.war_room_screen().get_node("%Folio") as WarFolioPanel).set_full(true))
 	__root.war_room_screen().close()
 	await create_timer(1.5).timeout
@@ -291,7 +291,7 @@ func __menus(land: Array) -> void:
 	if v == null:
 		print("NOTE no map: its menus were not opened")
 		return
-	var code := String(land[0]["regiment_code"])
+	var code := (land[0] as Unit).regiment_code
 	var here := ArmyRoute.position_of(__session.kernel.data, __session.kernel.state, land[0])
 	v.look_at_pack(here, 20000.0)
 	await __frames(20)

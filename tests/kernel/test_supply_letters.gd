@@ -13,7 +13,7 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 42)
 	s.missives.clear()
-	codes = s.regiments.keys().filter(func(c: String) -> bool: return String(Units.row(repo, c, s).get("is_naval", "0")) != "1")
+	codes = s.regiments.keys().filter(func(c: String) -> bool: return not Units.is_naval(repo, c, s))
 	codes = codes.filter(func(c: String) -> bool: return HouseLevies.is_kings(repo, s, c))
 	codes.sort()
 	towns = TownStores.realm_towns(repo, s)
@@ -29,7 +29,7 @@ func _titles() -> Array:
 
 
 func _label(regiment: int) -> String:
-	return String(Units.row(repo, codes[regiment], s)["label"])
+	return Units.label_of(repo, codes[regiment], s)
 
 
 func _town(i: int) -> String:

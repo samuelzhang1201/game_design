@@ -73,13 +73,13 @@ func _unit_fixture() -> Array:
 	codes.sort()
 	var code := ""
 	for candidate: String in codes:
-		if String(Units.row(repo, candidate, state).get("is_naval", "0")) != "1":
+		if not Units.is_naval(repo, candidate, state):
 			code = candidate
 			break
-	var row: Dictionary = state.army_roster[code]
+	var row := Unit.edit_of(state, code)
 	for arm: String in repo.world_table("military", "unit_types"):
-		row[arm] = "0"
-	row["infantry"] = "600"
+		row.set_men(arm, 0)
+	row.infantry = 600
 	repo.world_table("military", "unit_types")["infantry"]["crew"] = "1"
 	repo.army_matchups.clear()
 	repo.army_terrain.clear()
@@ -102,7 +102,7 @@ func test_unit_applies_identity_training_morale_discipline_supply_and_action_onc
 	var repo: DataRepository = fixture[0]
 	var state: GameState = fixture[1]
 	var code: String = fixture[2]
-	var row: Dictionary = state.army_roster[code]
+	var row := Unit.edit_of(state, code)
 	var extra: Array[Dictionary] = [{"category": "action", "source": "action:attack", "permille": 800,
 		"reason": "Attack exposes the line"}]
 	var result := Strength.unit(repo, state, code, true, extra)
@@ -112,8 +112,8 @@ func test_unit_applies_identity_training_morale_discipline_supply_and_action_onc
 	Regiment.edit_of(state, code).supplies = 0
 	assert_eq(Strength.unit(repo, state, code, true).get("power"), 0)
 	Regiment.edit_of(state, code).supplies = 100000
-	row["infantry"] = "0"
-	row["fleet"] = "20"
+	row.infantry = 0
+	row.fleet = 20
 	repo.world_table("military", "unit_types")["fleet"]["crew"] = "30"
 	var fleet := Strength.unit(repo, state, code, true)
 	assert_eq(fleet.get("base"), 21, "20 equipment * 1050 identity / 1000, never 600 crew power")
@@ -130,7 +130,7 @@ func test_unit_storming_weights_attack_permille_for_the_attacker_only() -> void:
 	var repo: DataRepository = fixture[0]
 	var state: GameState = fixture[1]
 	var code: String = fixture[2]
-	var row: Dictionary = state.army_roster[code]
+	var row := Unit.edit_of(state, code)
 	var towns := repo.burgs.keys()
 	towns.sort()
 	var town := String(towns[0])
@@ -140,8 +140,8 @@ func test_unit_storming_weights_attack_permille_for_the_attacker_only() -> void:
 	repo.army_town_defence["walls|infantry"] = {"defend": 1300, "attack": 1000}
 	repo.world_table("military", "unit_types")["axemen"]["crew"] = "1"
 	state.battles.append(Battle.from_dict({"id": 1, "att": [code], "def": ["strength_foe"], "town": town}))
-	row["infantry"] = "0"
-	row["axemen"] = "600"
+	row.infantry = 0
+	row.axemen = 600
 	var axes := Strength.unit(repo, state, code, true)
 	assert_false(axes.has("error"), str(axes))
 	assert_eq(axes.get("power"), 570, "630 -> 504 training -> 453 morale -> 475 discipline -> 570 terrain 1000 + storming 1200")
@@ -150,15 +150,15 @@ func test_unit_storming_weights_attack_permille_for_the_attacker_only() -> void:
 	assert_eq(storm.get("category"), "formation_terrain")
 	assert_eq(storm.get("reason"), Msg.make("battle.reason.storming", {"works": "walls", "town": town, "items": ["axemen 1200"]}))
 	assert_eq(Words.text(repo, state, storm.get("reason")), "storming the walls of %s (axemen 1200)" % label)
-	row["axemen"] = "0"
-	row["infantry"] = "600"
+	row.axemen = 0
+	row.infantry = 600
 	var foot := Strength.unit(repo, state, code, true)
 	assert_eq(foot.get("power"), 475, "infantry storm at 1000: no change")
 	assert_eq(_source(foot, "town:storming").get("permille"), 1000)
 	assert_eq(_source(foot, "town:storming").get("reason"), Msg.make("battle.reason.storming", {"works": "walls", "town": town, "items": ["infantry 1000"]}))
 	assert_true(_source(Strength.unit(repo, state, code, false), "town:storming").is_empty(), "holding this round: no storming")
-	row["infantry"] = "0"
-	row["axemen"] = "600"
+	row.infantry = 0
+	row.axemen = 600
 	state.battles[0].att.assign(["strength_foe"])
 	state.battles[0].def.assign([code])
 	var sally := Strength.unit(repo, state, code, true)

@@ -6,11 +6,13 @@ extends RefCounted
 
 static func share(repo: DataRepository, state: GameState, code: String) -> int:
 	var row := Units.row(repo, code, state)
+	if row == null:
+		return 0
 	var total := 0
 	var ranged := 0
 	for arm: String in repo.world_table("military", "unit_types"):
 		var definition: Dictionary = repo.world_table("military", "unit_types")[arm]
-		var people := int(row.get(arm, 0)) * int(definition["crew"])
+		var people := row.men(arm) * int(definition["crew"])
 		total += people
 		if definition["type"] in ["ranged", "machinery"]:
 			ranged += people
@@ -23,8 +25,10 @@ static func share(repo: DataRepository, state: GameState, code: String) -> int:
 ## ponytail: by arm type; a trebuchet arm (machinery that arcs) needs a per-arm flag when it lands.
 static func flat(repo: DataRepository, state: GameState, code: String) -> bool:
 	var row := Units.row(repo, code, state)
+	if row == null:
+		return false
 	for arm: String in repo.world_table("military", "unit_types"):
-		if repo.world_table("military", "unit_types")[arm]["type"] == "machinery" and int(row.get(arm, 0)) > 0:
+		if repo.world_table("military", "unit_types")[arm]["type"] == "machinery" and row.men(arm) > 0:
 			return true
 	return false
 
