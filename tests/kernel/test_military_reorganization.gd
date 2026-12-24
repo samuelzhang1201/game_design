@@ -117,7 +117,7 @@ func test_id_and_cohort_collision_and_bad_origin_are_atomic() -> void:
 func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> void:
 	state.scout_log = {original: {"contact": 7}}
 	state.sightings = {"old": {"unit": original, "x_m": 99}}
-	state.war_drafts = {original: {"order": "march"}}
+	state.war_drafts = {original: WarDraft.march(repo, Vector2.ZERO)}
 	state.regiments[original].charge = {"phase": "impact", "target": "foe"}
 	state.regiments[original].carry_order_id = 88
 	state.regiments[original].dest_x_m = 123

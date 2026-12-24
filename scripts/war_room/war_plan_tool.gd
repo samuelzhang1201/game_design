@@ -211,7 +211,7 @@ func remember(before: WarPlans) -> void:
 ## A drawn march or halt pencilled: each regiment's draft as it was ({} =
 ## none) and as it was left (`after`), so the step is put back only while the
 ## drafts are still as it left them.
-func remember_drafts(before: Dictionary, after: Dictionary = {}) -> void:
+func remember_drafts(before: Dictionary[String, WarDraft], after: Dictionary[String, WarDraft]) -> void:
 	_push({"drafts": before, "expect": after})
 
 

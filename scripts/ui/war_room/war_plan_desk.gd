@@ -27,7 +27,7 @@ var _form_at := Vector2(-1, -1)
 var _form_edit := ""            # the piece the form edits, "" placing
 var _last_side := ""
 var _kinds: Array = []          # the kinds the roll and the menu offer (`cut` 1 in war_plan_kinds), in tool_key order
-var _drafts_before: Dictionary = {}   # the drafts as they were while a march or halt is pencilled
+var _drafts_before: Dictionary[String, WarDraft] = {}   # the drafts as they were while a march or halt is pencilled
 
 
 func bind(screen: Control, view: WarRoomView, menu: PopupMenu, form: WarPlanForm, name_box: WarPlanName,
@@ -103,18 +103,25 @@ func _on_drafts_planting(codes: Array) -> void:
 ## after a seal, a strike or a map order (the drafts since changed) does nothing.
 func _on_drafts_planted(codes: Array) -> void:
 	_input.tool.own(session.kernel.state.get_instance_id())
-	var before := {}
+	var before: Dictionary[String, WarDraft] = {}
 	for c: String in codes:
-		before[c] = _drafts_before.get(c, {})
+		before[c] = _drafts_before.get(c)
 	_drafts_before = {}
 	_input.tool.remember_drafts(before, _drafts_of(codes))
 
 
-func _drafts_of(codes: Variant) -> Dictionary:
-	var out := {}
+## The drafts of `codes` as they are now, copies to keep; null for a regiment with none.
+func _drafts_of(codes: Array) -> Dictionary[String, WarDraft]:
+	var out: Dictionary[String, WarDraft] = {}
 	for c: String in codes:
-		out[c] = WarDrafts.of(session.kernel.state, c).duplicate(true)
+		var draft := WarDrafts.of(session.kernel.state, c)
+		out[c] = draft.clone() if draft != null else null
 	return out
+
+
+## Whether the drafts are still as `left` says.
+func _drafts_stand(left: Dictionary[String, WarDraft]) -> bool:
+	return left.keys().all(func(c: String) -> bool: return WarDraft.same(WarDrafts.of(session.kernel.state, c), left[c]))
 
 
 func _origin() -> Vector2:
@@ -389,11 +396,11 @@ func key(event: InputEventKey) -> bool:
 		_input.tool.own(session.kernel.state.get_instance_id())
 		var now_of := func(e: Dictionary) -> Dictionary:
 			if e.has("drafts"):
-				return {"drafts": _drafts_of(e["drafts"]), "expect": e["drafts"]}
+				return {"drafts": _drafts_of(e["drafts"].keys()), "expect": e["drafts"]}
 			return {"plans": session.kernel.state.war_plans.clone()}
 		# a march's step holds only while its drafts are as it left them
 		var holds := func(e: Dictionary) -> bool:
-			return not e.has("drafts") or _drafts_of(e.get("expect", {})) == e.get("expect", {})
+			return not e.has("drafts") or _drafts_stand(e["expect"])
 		var back: Dictionary = _input.tool.redo(now_of, holds) if event.shift_pressed else _input.tool.undo(now_of, holds)
 		if back.has("stale"):
 			session.publish_news(Msg.make("ui.war.plan.nothing_to_undo"))

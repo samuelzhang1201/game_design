@@ -121,6 +121,7 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `TownTake`, `TownTake.Loss` | `town_take.gd` | `town_losses`, `town_takes` | the keys that make a town lost cost the crown once (town, host, day) and a town taken pay it once (town, the occupation's day). `StateRecord`s in a list, made once and never written. |
 | `MenMove` | `men_move.gd` | the requests and results in `military_events`, `prisoner_events` and a surrender's hand-over, as rows | so many men going from one condition to another: `OfUnit` (a unit's, `MilitaryRoster.transfer_units`) or `OfCohort` (one cohort's, `MilitaryRoster.transition`). |
 | `WarPlans` | `war_plans.gd` | `war_plans` (one record) | the player's paper on the plotting table: `pieces` (`WarPlans.Piece`: arm, heads, side, place, facing), `strokes` (`WarPlans.Stroke`: kind, colour, points), the last number given, and `rev`, the key of the room's caches. A `StateRecord`, edited in place through its methods; no kernel rule reads it. |
+| `WarDraft` | `war_draft.gd` | `war_drafts` | an order pencilled for one regiment: a march or a halt, its waypoints, load and supply town, the `WarDraft.Hold` it takes and the front it was pencilled for, and why the last seal refused it. It says which real orders it stands for (`orders`). A `StateRecord`. |
 | `Rng` | `rng.gd` | `rng` | the one seeded stream |
 
 **`StateRecord`** (`state_record.gd`) is the base of a record in the state. A class names its
@@ -286,7 +287,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Supply | `supply_lines`, `supply_road`, `road_loss` | the lines and their day, a line as it stands and its month to come, what is taken on the way |
 | Intelligence | `intel`, `sighting`, `spy_system` | what the crown knows; ghosts; spies |
 | Couriers and letters | `courier_system`, `courier_card`, `missive_log`, `missive_writer`, `weather` | couriers on roads, letters, weather |
-| War room | `war_room`, `war_drafts`, `war_plans`, `war_front`, `war_sheets`, `war_folio`, `war_ground`, `war_economy`, `war_marks`, `war_piece_slip` | the war room's drafts, plans and readings |
+| War room | `war_room`, `war_draft` (one draft), `war_drafts` (the review and the seal of them all), `war_plans`, `war_front`, `war_sheets`, `war_folio`, `war_ground`, `war_economy`, `war_marks`, `war_piece_slip` | the war room's drafts, plans and readings |
 
 ## 8. Determinism
 

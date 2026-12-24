@@ -1853,7 +1853,7 @@ func _war_room_step() -> void:
 			var marching := menu.marching()
 			var ok := menu.shown_confirm().confirm_button()
 			_real_click(ok, ok.size * 0.5)
-			print("war: committed %s drafts=%s" % [marching, marching.map(func(c: String) -> Dictionary: return WarDrafts.of(session.kernel.state, c))])
+			print("war: committed %s drafts=%s" % [marching, marching.map(func(c: String) -> Dictionary: return WarDrafts.of(session.kernel.state, c).to_dict())])
 			if _war_edit and not marching.is_empty():
 				_war_edit_code = String(marching[0])
 				_war_to(7)
