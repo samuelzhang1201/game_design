@@ -84,7 +84,9 @@ func test_an_area_task_nothing_carries_out_is_refused_before_any_cost() -> void:
 		var order := _area_task(state, kind)
 		assert_eq(ActionSystem.new(data).validate(order, state), Msg.make("order.refused.not_built",
 			{"action": DataRepository.label_of_code(data.task_kinds, kind)}), kind)
-		var out := OrderPipeline.apply_order(data, state, engine, [order], [], {}, "order")
+		var answer := CourtAnswer.new()
+		answer.actions = [order]
+		var out := OrderPipeline.apply_order(data, state, engine, answer, "order")
 		assert_eq([out["executed"].size(), out["rejected"].size()], [0, 1], kind)
 		assert_eq(SaveLoad.state_hash(state), before, "%s charged nothing" % kind)
 
