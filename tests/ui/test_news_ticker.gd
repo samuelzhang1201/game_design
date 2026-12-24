@@ -101,7 +101,7 @@ func test_works_are_announced_at_their_milestones() -> void:
 		cell = c
 		break
 	assert_true(session.fixture(func(st: GameState) -> Variant: return ManorBuildings.start_work(session.kernel.data, st, cell, "chapel", "test")))
-	session.fixture(func(st: GameState) -> void: (st.manor_works[str(cell)] as Array)[0]["days"] = 10)
+	session.fixture(func(st: GameState) -> void: ManorWork.edit_of(st, 0).days = 10)
 	var got: Array = []
 	var handler := func(m: Dictionary) -> void: got.append(Words.text(session.kernel.data, session.kernel.state, m))
 	session.news_published.connect(handler)

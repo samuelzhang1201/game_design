@@ -776,7 +776,7 @@ func _ready() -> void:
 				_held.append(r)
 				print("set %s:%s = %s" % [st[0], st[1], r.get(String(st[1]))])
 	if _quiet:
-		session.fixture(func(s: GameState) -> void: s.event_state["scheduled"] = [])
+		session.fixture(func(s: GameState) -> void: EventState.edit_of(s).scheduled.clear())
 		session.kernel.data.balance["event_base_chance"] = 0.0
 		session.kernel.data.balance["event_pity_ticks"] = 1000000.0
 		# the reign's opening tick, as GameRoot.begin_new_reign runs it —

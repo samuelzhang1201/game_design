@@ -352,10 +352,8 @@ func _tiers_by_hand(s: GameState) -> Dictionary:
 func _mid_month_change(s: GameState) -> void:
 	for c: String in repo.provinces:
 		var key := LawSystem.PROVINCE_PREFIX + c
-		var here: Dictionary = s.law_in_force.get(key, {})
-		here["tax_rate"] = {"value": "1", "decree_id": 0}
-		here["tariff_rate"] = {"value": "10", "decree_id": 0}
-		s.law_in_force[key] = here
+		LawsHeld.follow(s, key, "tax_rate", LawVersion.new("1"))
+		LawsHeld.follow(s, key, "tariff_rate", LawVersion.new("10"))
 
 
 ## The wealth tiers are STATE, settled with the month —

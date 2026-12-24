@@ -123,7 +123,7 @@ func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> vo
 	Regiment.edit_of(state, original).dest_x_m = 123
 	Regiment.edit_of(state, original).dest_y_m = 456
 	state.ai_hosts = {"host": HostMind.from_dict({"unit_codes": [original]})}
-	state.law_in_force = {"unit:" + original: {"test": {"value": "on", "decree_id": 4}}}
+	state.law_in_force = {"unit:" + original: LawsHeld.new({"test": LawVersion.new("on", 4)})}
 	var courier := {"id": 99, "target": original, "orders": [{"action_code": "ARMY_MARCH", "regiment": original}], "recipient_queue": []}
 	state.couriers = [courier.duplicate(true)]
 	var sightings := StateRecord.save_table(state.sightings)
@@ -132,7 +132,7 @@ func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> vo
 	if children.size() != 2: return
 	var child: String = children[1]
 	assert_eq(state.ai_hosts.host.extra.unit_codes, children)
-	assert_eq(state.law_in_force["unit:" + child], state.law_in_force["unit:" + original])
+	assert_true(LawsHeld.at(state, "unit:" + child, "test").same_as(LawsHeld.at(state, "unit:" + original, "test")))
 	assert_false(state.scout_log.has(child))
 	assert_false(state.war_drafts.has(child))
 	assert_false(state.regiments[child].tie.charge != null)

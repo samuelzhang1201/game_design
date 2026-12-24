@@ -138,8 +138,8 @@ func params_of(code: String, state: GameState) -> Dictionary:
 			var built := int(str(of(stands.keys(), cell)))
 			return {"cell": built, "building": of(stands.get(str(built), []))}
 		"MANOR_RUSH":
-			var site := int(str(of(state.manor_works.keys(), cell)))
-			return {"cell": site, "building": of(ManorBuildings.works_of(state, site), {"building": ""})["building"], "days": rng.randi_range(1, 20)}
+			var work: ManorWork = of(state.manor_works, ManorWork.new(int(str(cell))))
+			return {"cell": work.cell, "building": work.building, "days": rng.randi_range(1, 20)}
 		"MANOR_SELL":
 			var bought := crown_manors.filter(func(c: int) -> bool:
 				return not MapManors.default_owner(repo, state, c) in ["", MapManors.crown(state)])

@@ -222,7 +222,7 @@ static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: Strin
 static func keeps_home(repo: DataRepository, state: GameState, host_code: String) -> String:
 	var row := EnemyAi.row_of(repo, state, host_code)
 	var flag := String(row.get("stays_if_flag", ""))
-	if flag != "" and flag in state.event_state["flags"]:
+	if flag != "" and flag in state.event_state.flags:
 		return "road_closed"
 	if String(row.get("role", "")) != EnemyAi.ROLE_RESERVE:
 		return ""

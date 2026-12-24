@@ -322,7 +322,7 @@ func test_captured_goes_to_the_winner_and_killed_without_quarter() -> void:
 	_odds(g, 0)
 	g.repo.duel_fates = [{"fate": "captured", "weight": 1}]
 	(g.state.characters[g.foe] as Character).attributes["boldness"] = 80
-	Regiment.edit_of(g.state, String(g.battle.att.units[0])).received_laws = {"quarter": {"value": "refuse", "decree_id": 0}}
+	Regiment.edit_of(g.state, String(g.battle.att.units[0])).received_laws = {"quarter": LawVersion.new("refuse", 0)}
 	var their_token := String(BattleParley.offer(g.repo, g.state, int(g.battle["id"])).decision.token)
 	assert_eq(BattleParley.choose(g.repo, g.state, their_token, "champion:" + String(g.crown[0])).duel.fate, "killed")
 	assert_true(g.state.prisoner_batches.is_empty())

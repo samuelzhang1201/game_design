@@ -420,9 +420,7 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 	for person: String in state.characters:
 		(state.characters[person] as Character).opinion = (candidate.characters[person] as Character).opinion
 		(state.characters[person] as Character).opinion_log = (candidate.characters[person] as Character).opinion_log
-	if not state.event_state.has("last_action_tick"):
-		state.event_state["last_action_tick"] = {}
-	state.event_state.last_action_tick[req.action_code] = state.tick
+	EventState.edit_of(state).note_action(req.action_code, state.tick)
 	state.recent_outcomes.append(outcome)
 	return outcome
 
@@ -922,7 +920,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 		OrderCosts.ensure(data, state, effects, drift, before, req.action_code, req.target)
 	if req.action_code == "LEDGER_AUDIT":
 		_file_audit(state, String(req.params["flow"]))
-	state.event_state["last_action_tick"][req.action_code] = state.tick
+	EventState.edit_of(state).note_action(req.action_code, state.tick)
 	var outcome := OrderOutcome.new(req.action_code, named, req.target, req.params.duplicate())
 	outcome.effects = effects
 	outcome.drift = drift

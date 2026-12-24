@@ -40,7 +40,7 @@ func test_a_state_with_one_thing_wrong_is_told_of_it() -> void:
 		"has nobody on the side": func() -> void: s.battles = [__battle([unit], [])],
 		"for a battle that is over": func() -> void: s.battle_orders["w"] = {"status": "pending", "reserved_gold": 0, "request": {"battle_id": 9}},
 		"has the seats of": func() -> void: s.town_seat[s.town_seat.keys()[1]] = s.town_seat.values()[0],
-		"units of the": func() -> void: s.town_stock[s.town_stock.keys()[0]]["crown"] = -5,
+		"units of the": func() -> void: TownStock.edit_of(s, s.town_stock.keys()[0]).crown = -5,
 		"no regiment of the crown's": func() -> void: s.supply_lines["nobody"] = SupplyLine.new(repo.burgs.keys()[0]),
 		"rides to": func() -> void: __rider("nobody"),
 		"gold and": func() -> void: s.houses.values()[0]["purse"] = -1,

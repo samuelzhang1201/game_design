@@ -282,7 +282,7 @@ func test_context_losses_and_protected_withdrawal_hand_values() -> void:
 	b.talk.parley["agreed"].erase("tactics")
 	for code: String in b.att.units:
 		if state.foes.has(code):
-			Regiment.edit_of(state, code).received_laws = {"battle_tactics": {"value": "unrestricted", "decree_id": 0}}
+			Regiment.edit_of(state, code).received_laws = {"battle_tactics": LawVersion.new("unrestricted", 0)}
 	var pursuit := BattleEngagement.pairs(repo, state, b)
 	assert_eq(pursuit.map(func(pair: Dictionary) -> String: return pair["kind"]), ["pursuit"])
 	var context := BattleEngagement.context(repo, state, b, pursuit[0], b.def.units[0])

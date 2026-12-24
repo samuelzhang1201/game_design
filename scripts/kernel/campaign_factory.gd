@@ -91,8 +91,7 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	for row: Dictionary in data.chapter_events:
 		var start := String(row.get("start_tick", "")).strip_edges()
 		if start != "":
-			s.event_state["scheduled"].append(
-				{"event_id": String(row["event_id"]), "due_tick": int(start)})
+			s.event_state.schedule(String(row["event_id"]), int(start))
 	s.relationships = RelationshipGraph.init_from_data(data)
 	s.knowledge = KnowledgeBase.init_from_data(data, s)
 	s.source_trust = SourceTrust.init_from_relationships(data, s)

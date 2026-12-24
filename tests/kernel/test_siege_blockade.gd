@@ -267,7 +267,7 @@ func test_no_yield_under_refused_quarter() -> void:
 	for c: String in SiegeSystem.defenders_of(repo, s, town):
 		Regiment.edit_of(s, c).morale = 10
 	Siege.edit_of(s, f["id"]).set_stores(0)
-	s.law_in_force["unit:" + String(f["unit"])] = {"quarter": {"value": "refuse", "decree_id": 1}}
+	s.law_in_force["unit:" + String(f["unit"])] = LawsHeld.new({"quarter": LawVersion.new("refuse", 1)})
 	assert_eq(LawSystem.value(repo, s, "quarter", f["unit"]), "refuse")
 	SiegeSystem.settle_day(repo, s)
 	assert_false(s.occupations.has(town), "no yield is accepted")
@@ -327,19 +327,19 @@ func test_a_crown_towns_month_comes_in_by_its_open_share() -> void:
 	var outside := TownStores.nearest_unbesieged(repo, s, town)
 	assert_ne(outside, town, "another realm town takes what is kept out")
 	var inflow := TownStores.month_inflow(repo, s)
-	var row: Dictionary = inflow.get(town, {"lord": 0, "crown": 0, "house": 0})
-	var other: Dictionary = inflow.get(outside, {"lord": 0, "crown": 0, "house": 0})
-	assert_gt(int(row["lord"]) + int(row["crown"]), 0, "the town has a month")
+	var row: TownStock = inflow.get(town, TownStock.new())
+	var other: TownStock = inflow.get(outside, TownStock.new())
+	assert_gt(row.lord + row.crown, 0, "the town has a month")
 	var upg := TownStores.units_per_gold(repo)
-	var was := TownStores.stock_of(s, town).duplicate()
-	var was_out := TownStores.stock_of(s, outside).duplicate()
+	var was := TownStores.stock_of(s, town).clone() as TownStock
+	var was_out := TownStores.stock_of(s, outside).clone() as TownStock
 	TownStores.deposit_month(repo, s)
 	for pool: String in ["lord", "crown"]:
 		@warning_ignore("integer_division")
-		var got := int(row[pool]) * share / 1000
-		assert_eq(int(TownStores.stock_of(s, town)[pool]) - int(was[pool]), got * upg, pool + " at the open share")
-		assert_eq(int(TownStores.stock_of(s, outside)[pool]) - int(was_out[pool]),
-			(int(other[pool]) + int(row[pool]) - got) * upg, pool + ": the rest lands outside")
+		var got := row.held(pool) * share / 1000
+		assert_eq(TownStores.stock_of(s, town).held(pool) - was.held(pool), got * upg, pool + " at the open share")
+		assert_eq(TownStores.stock_of(s, outside).held(pool) - was_out.held(pool),
+			(other.held(pool) + row.held(pool) - got) * upg, pool + ": the rest lands outside")
 
 
 func test_a_line_is_cut_only_through_a_closed_entry() -> void:

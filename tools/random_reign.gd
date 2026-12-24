@@ -110,7 +110,7 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 	var opened := [false]
 	__ask(kernel, &"fixture", [func(state: GameState) -> void:
 		state.pending_event = null
-		state.event_state["scheduled"] = []
+		EventState.edit_of(state).scheduled.clear()
 		EventRounds.stand(__repo, state, id)
 		opened[0] = EventRounds.meet(__repo, state, trigger) and EventRounds.meet(__repo, state, row["requires"])])
 	if not opened[0]:
@@ -118,7 +118,8 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 	var twin := Kernel.new(__repo)
 	__ask(twin, &"adopt_state", [GameState.from_dict(kernel.state.to_dict())])
 	__ask(kernel, &"fixture", [func(state: GameState) -> void:
-		state.event_state["scheduled"] = [{"event_id": id, "due_tick": state.tick}]
+		EventState.edit_of(state).scheduled.clear()
+		EventState.edit_of(state).schedule(id, state.tick)
 		kernel.engine.events.roll(state)])
 	if kernel.state.pending_event == null or not kernel.state.pending_event.offers(row["choice_id"]):
 		__fault("%s is not offered" % what)
@@ -133,7 +134,7 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 	__look(kernel, what, false)
 	for op: String in EventRounds.unsaid(row["effects"], done.effects):
 		__fault("%s: nothing came of %s" % [what, op])
-	var next: Array = [PendingEvent.id_of(kernel.state.pending_event)] + kernel.state.event_state["scheduled"].map(func(e: Dictionary) -> String: return "%s in %d" % [e["event_id"], int(e["due_tick"]) - kernel.state.tick])
+	var next: Array = [PendingEvent.id_of(kernel.state.pending_event)] + kernel.state.event_state.scheduled.map(func(beat: EventState.Beat) -> String: return "%s in %d" % [beat.event_id, beat.due_tick - kernel.state.tick])
 	var random := RandomOrders.new(__repo, 11)
 	for day in 3:
 		var said := __day(kernel, random, [])
