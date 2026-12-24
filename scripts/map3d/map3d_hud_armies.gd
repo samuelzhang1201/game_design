@@ -29,7 +29,7 @@ var _key: Array = []
 var _observations_key: Array = []
 var _observations: Dictionary = {}
 ## The symbols' points and what they were made of (__standing).
-var __stands: Array = []
+var __stands: Array[Map3DSymbolPoint] = []
 var __stands_key: Array = []
 var _symbol_nodes: Dictionary = {}
 var _ink_look: Array = []
@@ -110,20 +110,20 @@ func _symbol_observations() -> Dictionary:
 func _symbol_markers(observations: Dictionary = {}) -> Array:
 	if symbols == null: return []
 	if observations.is_empty(): observations = _symbol_observations()
-	var points: Array = []
-	for point: Dictionary in __standing(observations):
-		var at: Variant = cam.project(point["world"])
+	var points: Array[Map3DSymbolPoint] = []
+	for point in __standing(observations):
+		var at: Variant = cam.project(point.world)
 		if at == null: continue
-		point["pos"] = at
+		point.pos = at
 		points.append(point)
 	# grouped before the view's edge cuts any: a stack does not lose its cards one by one as it pans out
 	var cell := symbols.cell(ctx.repo)
 	var stacks := Map3DUnitStacks.group(points, _stacked, cell, cell * ctx.repo.bal("map3d_unit_stack_leave"))
 	_stacked.clear()
-	for stack: Dictionary in stacks:
-		for m: Dictionary in stack["members"]: _stacked[m["code"]] = stack["lead"]["code"]
+	for stack in stacks:
+		for code in stack.codes(): _stacked[code] = stack.lead.code
 	var frame := Rect2(Vector2.ZERO, cam.view_size).grow(cell.length())
-	stacks = stacks.filter(func(stack: Dictionary) -> bool: return frame.has_point(stack["lead"]["pos"]))
+	stacks = stacks.filter(func(stack: Map3DSymbolStack) -> bool: return frame.has_point(stack.lead.pos))
 	var out := symbols.layout(ctx.repo, stacks, _on_land, hud().badges().badges().map(func(b: ManorBadge) -> Rect2: return b.rect))
 	return out if _open == "" else _opened(out, stacks)
 
@@ -131,21 +131,21 @@ func _symbol_markers(observations: Dictionary = {}) -> Array:
 ## Every far symbol's point (Map3DUnitSymbols.point_of, ghost_of) with the ground it stands on,
 ## `world`: what a camera's move leaves as it was, so it is kept while the admitted units and
 ## their look are. A cut writes `pos` anew in each, so a point is read within its cut only.
-func __standing(observations: Dictionary) -> Array:
+func __standing(observations: Dictionary) -> Array[Map3DSymbolPoint]:
 	var key := [_observations_key, symbols, symbols.glyphs.hash(), symbols.ink,
 		ctx.repo.bal("map3d_unit_symbol_sat"), ctx.repo.bal("map3d_unit_symbol_lum")]
 	if key == __stands_key: return __stands
-	var out: Array = []
+	var out: Array[Map3DSymbolPoint] = []
 	var hues: Dictionary = {}  # realm -> its frames' hue
 	for reg: Dictionary in observations["regiments"]:
 		var realm := String(reg.get("kingdom_code", ""))
 		if not hues.has(realm): hues[realm] = symbols.hue_of(ctx.repo, realm)
 		var point := symbols.point_of(ctx.repo, reg, Vector2.ZERO, hues[realm])
-		point["world"] = ctx.ground_of_pack(ArmyRoute.position_of(ctx.repo, src.game.state(), reg))
+		point.world = ctx.ground_of_pack(ArmyRoute.position_of(ctx.repo, src.game.state(), reg))
 		out.append(point)
 	for ghost: Dictionary in observations["ghosts"]:
 		var point := symbols.ghost_of(Sighting.GHOST_CODE + String(ghost["key"]), Vector2.ZERO)
-		point["world"] = ctx.ground_of_pack(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(ghost["x_m"], ghost["y_m"])))
+		point.world = ctx.ground_of_pack(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(ghost["x_m"], ghost["y_m"])))
 		out.append(point)
 	__stands = out
 	__stands_key = key
@@ -160,15 +160,16 @@ func _on_land(pos: Vector2) -> bool:
 
 ## `list` with the opened stack's symbol replaced by its units' own cards, over
 ## everything else. It closes when the stack is gone or down to one unit.
-func _opened(list: Array, stacks: Array) -> Array:
+func _opened(list: Array[Map3DSymbolMarker], stacks: Array[Map3DSymbolStack]) -> Array[Map3DSymbolMarker]:
 	for i: int in list.size():
-		var stack: Map3DSymbolMarker = list[i]
-		if not stack.codes.has(_open): continue
-		if stack.codes.size() < 2: break
-		var members: Array = stacks.filter(func(s: Dictionary) -> bool: return (s["lead"]["code"] as String) == _stacked[_open])[0]["members"]
+		var closed := list[i]
+		if not closed.codes.has(_open): continue
+		if closed.codes.size() < 2: break
+		var stack: Map3DSymbolStack = stacks.filter(func(s: Map3DSymbolStack) -> bool: return s.lead.code == _stacked[_open])[0]
+		var members := stack.members
 		var places := Map3DUnitStacks.fan(members.size(), symbols.marker_size + Vector2.ONE * ctx.repo.bal("map_army_stack_gap_px"))
 		list.remove_at(i)
-		for k: int in members.size(): list.append(symbols.marker([members[k]], stack.anchor, places[k]))
+		for k: int in members.size(): list.append(symbols.marker(Map3DSymbolStack.new(members[k]), closed.anchor, places[k]))
 		return list
 	_open = ""
 	return list

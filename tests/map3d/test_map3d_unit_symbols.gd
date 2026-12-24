@@ -151,15 +151,15 @@ func _symbols() -> Map3DUnitSymbols:
 
 
 ## A symbol's grouping point: `realm` "" is the player's.
-func _point(code: String, pos: Vector2, realm := "", more: Dictionary = {}) -> Dictionary:
+func _point(code: String, pos: Vector2, realm := "", more: Dictionary = {}) -> Map3DSymbolPoint:
 	var repo := SuiteData.repo()
 	realm = realm if realm != "" else repo.resolve_realm("player_realm")
 	return _symbols().point_of(repo, {"regiment_code": code, "organization_arm": "infantry", "kingdom_code": realm}.merged(more, true),
 		pos, _symbols().hue_of(repo, realm))
 
 
-func _codes(stacks: Array) -> Array:
-	return stacks.map(func(s: Dictionary) -> Array: return s["members"].map(func(m: Dictionary) -> String: return m["code"]))
+func _codes(stacks: Array[Map3DSymbolStack]) -> Array:
+	return stacks.map(func(s: Map3DSymbolStack) -> Array: return Array(s.codes()))
 
 
 const REACH := Vector2(50, 40)
@@ -169,15 +169,15 @@ func test_a_stack_holds_one_side_and_stands_on_its_leads_ground() -> void:
 	var at := Vector2(100, 100)
 	var near := at + Vector2(20, 0)
 	var foe := SuiteData.repo().resolve_realm("raider_realm")
-	var points := [_point("c", near), _point("b", at), _point("foe", at, foe), _point("other", at, "elsewhere"),
+	var points: Array[Map3DSymbolPoint] = [_point("c", near), _point("b", at), _point("foe", at, foe), _point("other", at, "elsewhere"),
 		_symbols().ghost_of("ghost:x", at), _point("far", at + Vector2(51, 0)),
 		_point("a_fleet", near, "", {"is_naval": "1"})]
 	var stacks := Map3DUnitStacks.group(points, {}, REACH, REACH * 1.35)
 	assert_eq(_codes(stacks), [["b", "c", "a_fleet"], ["far"], ["foe"], ["ghost:x"], ["other"]],
 		"own, each hostile realm and the last-known units stay apart, and a fleet never leads land units")
-	assert_eq(stacks[0]["lead"]["pos"], at, "on a unit's own ground, not between two")
+	assert_eq(stacks[0].lead.pos, at, "on a unit's own ground, not between two")
 	points.append(_point("z", near, "", {"is_royal": "1"}))
-	assert_eq(Map3DUnitStacks.group(points, {}, REACH, REACH)[0]["lead"]["code"], "z", "the household leads")
+	assert_eq(Map3DUnitStacks.group(points, {}, REACH, REACH)[0].lead.code, "z", "the household leads")
 
 
 func test_a_small_pan_or_zoom_neither_makes_nor_breaks_a_stack() -> void:
@@ -185,19 +185,20 @@ func test_a_small_pan_or_zoom_neither_makes_nor_breaks_a_stack() -> void:
 	for gap: Array in [[52.0, 2], [49.0, 1], [52.0, 1], [49.0, 1], [66.0, 1], [68.0, 2], [66.0, 2], [51.0, 2]]:
 		var stacks := Map3DUnitStacks.group([_point("a", Vector2.ZERO), _point("b", Vector2(gap[0], 0))], before, REACH, REACH * 1.35)
 		assert_eq(stacks.size(), gap[1], "%s px apart" % gap[0])
-		for s: Dictionary in stacks:
-			for m: Dictionary in s["members"]: before[m["code"]] = s["lead"]["code"]
+		for s in stacks:
+			for code in s.codes(): before[code] = s.lead.code
 
 
 func test_the_top_card_and_the_count_of_cards() -> void:
 	var symbols := _symbols()
 	var horse := {"organization_arm": "cavalry"}
-	var members := [_point("a", Vector2.ZERO), _point("b", Vector2.ZERO, "", horse), _point("c", Vector2.ZERO, "", horse)]
-	assert_eq(Map3DUnitStacks.top(members)["code"], "b", "the arm most of them belong to")
+	var members: Array[Map3DSymbolPoint] = [_point("a", Vector2.ZERO), _point("b", Vector2.ZERO, "", horse), _point("c", Vector2.ZERO, "", horse)]
+	assert_eq(Map3DUnitStacks.top(members).code, "b", "the arm most of them belong to")
 	members.push_front(_point("r", Vector2.ZERO, "", {"is_royal": "1"}))
-	assert_eq(Map3DUnitStacks.top(members)["code"], "r")
+	assert_eq(Map3DUnitStacks.top(members).code, "r")
 	for n: int in [1, 2, 3, 4, 9]:
-		var many: Array = range(n).map(func(i: int) -> Dictionary: return _point("u%d" % i, Vector2.ZERO))
+		var many := Map3DSymbolStack.new(_point("u0", Vector2.ZERO))
+		for i: int in range(1, n): many.members.append(_point("u%d" % i, Vector2.ZERO))
 		var marker := symbols.marker(many, Vector2.ZERO)
 		assert_eq(marker["cards"], mini(n, 4))
 		assert_eq((marker["codes"] as Array).size(), n)
@@ -238,10 +239,10 @@ func test_a_frame_wears_its_realms_hue_at_one_lightness() -> void:
 	var repo := SuiteData.repo()
 	var own := _point("a", Vector2.ZERO)
 	var foe := _point("b", Vector2.ZERO, repo.resolve_realm("raider_realm"))
-	for p: Dictionary in [own, foe]:
-		assert_almost_eq(Map3DUnitDress.luminance(p["ink"]), repo.bal("map3d_unit_symbol_lum"), 0.005)
-	assert_gt(absf((own["ink"] as Color).h - (foe["ink"] as Color).h), 0.05)
-	assert_almost_eq((own["ink"] as Color).h, Map3DUnitDress.tint_of(repo, repo.resolve_realm("player_realm")).h, 0.01, "the tunics' family")
+	for p: Map3DSymbolPoint in [own, foe]:
+		assert_almost_eq(Map3DUnitDress.luminance(p.ink), repo.bal("map3d_unit_symbol_lum"), 0.005)
+	assert_gt(absf(own.ink.h - foe.ink.h), 0.05)
+	assert_almost_eq(own.ink.h, Map3DUnitDress.tint_of(repo, repo.resolve_realm("player_realm")).h, 0.01, "the tunics' family")
 
 
 func test_every_arm_has_its_own_glyph_and_label() -> void:
