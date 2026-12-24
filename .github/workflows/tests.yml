@@ -80,14 +80,16 @@ jobs:
       - name: Select content categories for this change
         id: scope
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           EVENT_NAME: ${{ github.event_name }}
           PR_BODY: ${{ github.event.pull_request.body }}
           MANUAL_INCLUDE: ${{ inputs.include }}
         run: |
           if [ "$EVENT_NAME" = pull_request ]; then
-            git fetch --no-tags --depth=1 origin "$BASE_SHA"
-            python3 tools/select_gut_tests.py --base "$BASE_SHA" \
+            # The main this PR is merged into here. The event's base.sha may be older: what
+            # others merged since would count as this PR's own change.
+            base=$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -n 1)
+            git fetch --no-tags --depth=1 origin "$base"
+            python3 tools/select_gut_tests.py --base "$base" \
               --request-text "$PR_BODY" --github-output "$GITHUB_OUTPUT"
           else
             # The daily run is the only one that plays whole campaigns unasked.

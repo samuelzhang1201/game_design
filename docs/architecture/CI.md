@@ -25,7 +25,7 @@ A job that fails without naming a test, such as a crash or a deadline, is listed
 
 ## Which tests run
 
-`tools/select_gut_tests.py` compares the base commit with the tree, deletions and both sides of a rename included. `tests/categories.json` assigns each test file to one category, in order: the expensive patterns come first. It routes by category and does not follow dependencies.
+`tools/select_gut_tests.py` compares the base commit with the tree, deletions and both sides of a rename included. For a PR the base is the `main` that CI merged it into, so what others merged meanwhile does not count. `tests/categories.json` assigns each test file to one category, in order: the expensive patterns come first. It routes by category and does not follow dependencies.
 
 | Changed | Runs |
 |---|---|
