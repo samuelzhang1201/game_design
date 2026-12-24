@@ -125,9 +125,16 @@ float stain_noise(vec2 p) {
 		mix(stain_hash(i + vec2(0.0, 1.0)), stain_hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 
-// 0..1, a building's own by its place.
-float phase_of(vec2 at) {
-	return fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453);
+// 0..1, a building's own by the metre it stands on; `n` gives each of its parts a share of its own.
+// Whole numbers only: their arithmetic is the same on every graphics card and at every place on
+// the map, which the sin of a product in the millions, far from the map's middle, is not.
+float own_share(vec2 at, int n) {
+	ivec2 cell = ivec2(floor(at));
+	uint h = uint(cell.x) * 2654435761u + uint(cell.y) * 2246822519u + uint(n) * 3266489917u;
+	h = (h ^ (h >> 16u)) * 2146121005u;
+	h = (h ^ (h >> 15u)) * 2221713035u;
+	h ^= h >> 16u;
+	return float(h >> 8u) / 16777216.0;
 }
 
 // The turn by `angle` about the unit vector `k`.
@@ -140,7 +147,7 @@ mat3 turn_about(vec3 k, float angle) {
 
 void vertex() {
 	if (turn_deg_s != 0.0) {
-		float phase = phase_of(MODEL_MATRIX[3].xz);
+		float phase = own_share(MODEL_MATRIX[3].xz, 0);
 		float run = turn_back_s > 0.0 ? turn_back_s / 6.2831853 * sin(6.2831853 * (TIME / turn_back_s + phase)) : TIME + phase * 360.0;
 		mat3 turn = turn_about(normalize(turn_axis), mod(radians(turn_deg_s) * run, 6.2831853));
 		VERTEX = turn * (VERTEX - turn_axle) + turn_axle;
@@ -149,7 +156,7 @@ void vertex() {
 		BINORMAL = turn * BINORMAL;
 	}
 	if (bob_on > 0.0) {
-		float t = TIME * 6.2831853 / bob_period_s + phase_of(MODEL_MATRIX[3].xz) * 6.2831853;
+		float t = TIME * 6.2831853 / bob_period_s + own_share(MODEL_MATRIX[3].xz, 0) * 6.2831853;
 		float roll = radians(bob_roll_deg) * sin(t) * bob_on;
 		float pitch = radians(bob_pitch_deg) * sin(t * 0.71 + 1.7) * bob_on;
 		mat3 rx = mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, cos(roll), sin(roll)), vec3(0.0, -sin(roll), cos(roll)));
@@ -158,7 +165,7 @@ void vertex() {
 		NORMAL = rx * rz * NORMAL;
 	}
 	l_up = VERTEX.y;
-	luck = stain_hash(floor(MODEL_MATRIX[3].xz) + floor(COLOR.r * 255.0) * lamp_each);
+	luck = own_share(MODEL_MATRIX[3].xz, 1 + int(floor(COLOR.r * 255.0) * lamp_each));
 	luck *= 1.0 - lamp_each * (1.0 - step(1.0, COLOR.r * 255.0));
 	ledge_m = COLOR.a * 100.0;
 	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
