@@ -90,7 +90,7 @@ static func identity(state: GameState, code: String) -> Dictionary:
 
 ## A save from before a battle's entries said who its units are: told from the roster.
 static func ensure(state: GameState) -> void:
-	for battle: Dictionary in state.battles:
+	for battle: Dictionary in BattleSystem.edit_all(state):
 		for code: String in battle.get("unit_entries", {}):
 			battle.unit_entries[code].merge(identity(state, code))
 

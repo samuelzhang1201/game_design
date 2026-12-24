@@ -499,7 +499,7 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 		"unit_mapping": imported.get("unit_mapping", {}).duplicate(true),
 		"conflicts": conflicts, "recruitment_blocked": not conflicts.is_empty(),
 		"import_evidence": imported.duplicate(true), "historical_population_rule": "not_replayed"}, true)
-	for battle: Dictionary in candidate.battles:
+	for battle: Dictionary in BattleSystem.edit_all(candidate):
 		if bool(battle.get("ended", false)) or bool(battle.get("finished", false)):
 			continue
 		if not battle.has("id") or not battle.get("att", null) is Array or not battle.get("def", null) is Array:

@@ -111,7 +111,7 @@ static func side_for(state: GameState, b: Dictionary, code: String) -> String:
 ## other allegiance, one that broke in this battle or is too worn to stand in
 ## any (BattleBreak.worn), a side that is beaten, and one without room (`has_room`). A joiner halts, and takes an empty cell (BattleDeployment.lay_out).
 static func join(repo: DataRepository, state: GameState, battle_id: int, code: String, side: String) -> bool:
-	var b := BattleSystem.battle_by_id(state, battle_id)
+	var b := BattleSystem.edit_by_id(state, battle_id)
 	if b.is_empty() or not side in BattleSystem.SIDES or Units.record(state, code).is_empty() \
 			or not (b.get("pending_round", {}) as Dictionary).is_empty():
 		return false
@@ -550,7 +550,7 @@ static func _decline(state: GameState, p: String, f: String, b: Dictionary, reas
 ##  town, place_x_m, place_y_m}.
 static func prepare_day(repo: DataRepository, state: GameState) -> Array:
 	var events: Array = []
-	for battle: Dictionary in state.battles:
+	for battle: Dictionary in BattleSystem.edit_all(state):
 		BattleRules.freeze(repo, state, battle)
 		BattleFormation.ensure(battle)
 		BattleDeployment.deploy_day(repo, state, battle)
@@ -558,7 +558,7 @@ static func prepare_day(repo: DataRepository, state: GameState) -> Array:
 	BattleRetreat.withdraw_homeward(repo, state, events)
 	SiegeStorm.day(repo, state, events)
 	detect(repo, state, events)
-	for battle: Dictionary in state.battles:
+	for battle: Dictionary in BattleSystem.edit_all(state):
 		SiegeStorm.close_in(repo, state, battle)
 	return events
 

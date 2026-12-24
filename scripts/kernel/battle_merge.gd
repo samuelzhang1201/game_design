@@ -25,8 +25,8 @@ static func day(repo: DataRepository, state: GameState) -> Array:
 		ids.sort()
 		for i: int in ids.size():
 			for j: int in range(i + 1, ids.size()):
-				var a := BattleSystem.battle_by_id(state, int(ids[i]))
-				var b := BattleSystem.battle_by_id(state, int(ids[j]))
+				var a := BattleSystem.edit_by_id(state, int(ids[i]))
+				var b := BattleSystem.edit_by_id(state, int(ids[j]))
 				if mergeable(repo, state, a, b):
 					events.append(fold_battles(repo, state, a, b))
 					again = true

@@ -27,7 +27,7 @@ static func reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 	var result := {"status": "complete"} if living_complete else _reconcile(repo, candidate)
 	if result.status == "error":
 		return result
-	for battle: Dictionary in candidate.battles:
+	for battle: Dictionary in BattleSystem.edit_all(candidate):
 		if bool(battle.get("ended", false)) or bool(battle.get("finished", false)): continue
 		if BattleCellsMigration.lay_out_old(repo, candidate, battle).status == "deferred":
 			result.status = "deferred"
@@ -306,7 +306,7 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 		var prizes := BattleRounds.apportion(targets, int(state.unit_prize_gold[code]))
 		for i: int in children.size(): state.unit_prize_gold[children[i]] = int(prizes[i])
 	LawSystem.inherit_unit_scopes(state, code, children)
-	for current: Dictionary in state.battles:
+	for current: Dictionary in BattleSystem.edit_all(state):
 		if bool(current.get("ended", false)) or bool(current.get("finished", false)): continue
 		if not code in current.get("att", []) and not code in current.get("def", []): continue
 		_battle(state, current, code, children)

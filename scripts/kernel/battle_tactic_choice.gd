@@ -24,7 +24,7 @@ static func due(repo: DataRepository, battle: Dictionary) -> bool:
 ## Today's choice for `battle_id`: `{status: "blocked", decision}` while the king has it, else
 ## `{status: "none"}`, with a tactic written for every unit that had none.
 static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
-	var battle := BattleSystem.battle_by_id(state, battle_id)
+	var battle := BattleSystem.edit_by_id(state, battle_id)
 	if battle.is_empty() or String(battle.get("town", "")) != "" or not (battle.has("tactics") or due(repo, battle)):
 		return {"status": "none"}
 	if not battle.has("tactics"):
@@ -47,7 +47,7 @@ static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Dic
 ## The king's answer to the choice that waits on `token`: `accepted`, with every tactic written, or
 ## `invalid` with a reason, with nothing written.
 static func choose(repo: DataRepository, state: GameState, token: String, choice: String) -> Dictionary:
-	var battle := BattleSystem.battle_by_id(state, int(token.get_slice(":", 1)))
+	var battle := BattleSystem.edit_by_id(state, int(token.get_slice(":", 1)))
 	if battle.is_empty():
 		return {"status": "stale"}
 	var mine := crown_units(repo, state, battle)

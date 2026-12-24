@@ -82,6 +82,17 @@ static func battle_by_id(state: GameState, id: int) -> Dictionary:
 	return {}
 
 
+## The battle a caller is about to write, {} when none. A writer takes it here or from edit_all;
+## a reader takes battle_of or battle_by_id.
+static func edit_by_id(state: GameState, id: int) -> Dictionary:
+	return battle_by_id(state, id)
+
+
+## Every battle, in their order, for a caller that writes them.
+static func edit_all(state: GameState) -> Array:
+	return state.battles
+
+
 ## {town, place_x_m, place_y_m} of a battle, or of its record once it is over; {}
 ## when neither is left. For a day whose events carry no place (a join, a duel).
 static func place_of(state: GameState, id: int) -> Dictionary:
@@ -95,7 +106,7 @@ static func place_of(state: GameState, id: int) -> Dictionary:
 
 static func step_battle(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
 	var events: Array = []
-	var battle := battle_by_id(state, battle_id)
+	var battle := edit_by_id(state, battle_id)
 	if not battle.is_empty():
 		if not battle.has("pending_round") and not battle.has("cells_version"):
 			var admission := MilitaryReorganization.reconcile(repo, state)
@@ -103,7 +114,7 @@ static func step_battle(repo: DataRepository, state: GameState, battle_id: int) 
 				return {"status": "error", "error": admission.error, "events": []}
 			if admission.status == "deferred":
 				return {"status": "complete", "events": []}
-			battle = battle_by_id(state, battle_id)
+			battle = edit_by_id(state, battle_id)
 		var had_commanders := battle.has("commanders")
 		var previous: Dictionary = battle.get("commanders", {}).duplicate(true)
 		var leadership := BattleCommand.update_battle(repo, state, battle)

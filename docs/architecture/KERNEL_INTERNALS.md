@@ -167,6 +167,11 @@ one into the state:
 transaction that ends also compares every record it shared with how it began, which finds a
 field set from outside or without a `touch()`.
 
+A battle is still a Dictionary in the list `battles`, and has the same two doors as a
+record: whoever writes one takes it with `BattleSystem.edit_by_id` (or `edit_all`, for every
+battle), a reader takes `battle_of` or `battle_by_id`. A variable taken before a transaction
+committed battles still holds the old one.
+
 Derived indexes are never saved and are rebuilt when stale:
 
 - `MilitaryIndex` (`state.military_index`): person → cohort ids. Kept current by

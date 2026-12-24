@@ -168,6 +168,7 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 	var rows: Variant = FamilyLosses.consume(repo, state, "capture:" + id, taken, {"place": place, "order": Msg.make("battle.reason.capture")})
 	var loss_id := "capture:" + id
 	if rows is Array and not battle.is_empty() and not (battle.get("family_loss_ids", []) as Array).has(loss_id):
+		battle = BattleSystem.edit_by_id(state, int(request["battle_id"]))
 		battle["family_loss_ids"] = battle.get("family_loss_ids", []) + [loss_id]
 		battle["family_changes"] = battle.get("family_changes", []) + rows
 	state.prisoner_batches.merge(batches)
