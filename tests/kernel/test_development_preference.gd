@@ -71,7 +71,7 @@ func test_decree_reason_is_nonempty() -> void:
 	var reason := Words.text(repo, s, out[0].reason)
 	assert_ne(reason, "")
 	assert_string_contains(reason, "favours development towards the Renaissance")
-	assert_eq(c.opinion_log.back()["reason"], out[0].reason)
+	assert_eq(c.opinion_log.back().reason, out[0].reason)
 
 
 func test_undecreed_or_neutral_law_changes_no_opinion() -> void:

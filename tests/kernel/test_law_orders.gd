@@ -228,9 +228,9 @@ func test_a_wrong_typed_law_param_is_refused_not_a_crash() -> void:
 	var answer := CourtAnswer.new()
 	answer.actions = [ActionRequest.make("LAW_SET", {"law": 5, "value": null})]
 	var out := OrderPipeline.apply_order(repo, s, TickEngine.new(repo), answer, "order")
-	assert_eq(out["executed"].size(), 0)
-	assert_eq(out["rejected"].size(), 1)
-	assert_eq(out["rejected"][0]["error"], Msg.make("order.refused.law_unknown", {"law_id": "5"}))
+	assert_eq(out.executed.size(), 0)
+	assert_eq(out.rejected.size(), 1)
+	assert_eq(out.rejected[0].error, Msg.make("order.refused.law_unknown", {"law_id": "5"}))
 
 
 func test_a_range_value_is_stored_in_plain_digits() -> void:

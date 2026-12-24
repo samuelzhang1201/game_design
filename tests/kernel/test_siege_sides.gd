@@ -28,8 +28,8 @@ func _label(town: String) -> String:
 
 ## The last manor_log line of `cell`.
 func _last_reason(s: GameState, cell: int) -> String:
-	var lines: Array = s.manor_log.filter(func(m: Dictionary) -> bool: return int(m["cell"]) == cell)
-	return "" if lines.is_empty() else Words.text(repo, s, (lines[-1] as Dictionary)["reason"])
+	var lines: Array = s.manor_log.filter(func(m: Change.Entry) -> bool: return int(m.about) == cell)
+	return "" if lines.is_empty() else Words.text(repo, s, lines[-1].reason)
 
 
 ## A land unit of the crown's, not `but`, with men.
@@ -291,8 +291,8 @@ func test_crown_besieger_does_not_fight_the_defenders_before_the_assault() -> vo
 	assert_eq(s.battles.size(), 1, "a unit outside the record fights them")
 	if s.battles.size() == 1:
 		var b: Battle = s.battles[0]
-		assert_eq(String(b.town), "", "in the field")
-		assert_false(f.crown in (b.att as Array) or f.crown in (b.def as Array), "the besieger stays out")
+		assert_eq(b.town, "", "in the field")
+		assert_false(f.crown in (b.att.units as Array) or f.crown in (b.def.units as Array), "the besieger stays out")
 
 
 func test_raised_flag_gives_the_town_battle_with_the_crown_attacking() -> void:
@@ -306,9 +306,9 @@ func test_raised_flag_gives_the_town_battle_with_the_crown_attacking() -> void:
 	assert_eq(s.battles.size(), 1, "one battle a town")
 	if s.battles.size() == 1:
 		var b: Battle = s.battles[0]
-		assert_eq(String(b.town), town, "the town battle")
-		assert_eq(b.att, [f.crown], "the crown storms")
-		assert_false((b.def as Array).is_empty())
-		for c: String in b.def:
+		assert_eq(b.town, town, "the town battle")
+		assert_eq(b.att.units, [f.crown], "the crown storms")
+		assert_false((b.def.units as Array).is_empty())
+		for c: String in b.def.units:
 			assert_true(c in SiegeSystem.defenders_of(repo, s, town), c + " holds the works")
-		assert_eq(String((b.conduct.actions as Dictionary)["att"]["kind"]), "attack", "the ordered assault")
+		assert_eq(b.att.order.kind, "attack", "the ordered assault")

@@ -141,7 +141,7 @@ static func opinion_summary(c: Character, data: DataRepository, state: GameState
 	var recent := ""
 	var entries := c.opinion_log
 	for i in range(maxi(0, entries.size() - count), entries.size()):
-		recent += "\n%+d %s" % [int(entries[i]["delta"]), Words.text(data, state, entries[i]["reason"])]
+		recent += "\n%+d %s" % [int(entries[i].delta), Words.text(data, state, entries[i].reason)]
 	return recent
 
 ## Loads a portrait PNG, cached per path. Null when no PNG exists for the id.

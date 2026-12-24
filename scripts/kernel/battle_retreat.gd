@@ -21,18 +21,18 @@ static func homeward(state: GameState, code: String) -> bool:
 static func withdraw_homeward(_repo: DataRepository, state: GameState, _events: Array) -> void:
 	for battle: Battle in BattleSystem.edit_all(state):
 		for side: String in BattleSystem.SIDES:
-			if (battle.units(side) as Array).any(func(code: String) -> bool: return homeward(state, code)):
-				battle.conduct.actions[side] = {"kind": "retreat", "reason": Msg.make("battle.reason.host_withdraws")}
+			if (battle.side(side).units as Array).any(func(code: String) -> bool: return homeward(state, code)):
+				battle.side(side).order = Battle.Order.new("retreat", Msg.make("battle.reason.host_withdraws"))
 
 
 static func mark_rout(repo: DataRepository, state: GameState, battle: Battle, side: String) -> void:
 	battle.flight.routed_side = side
-	for code: String in battle.units(side):
+	for code: String in battle.side(side).units:
 		var entry := Regiment.edit_of(state, code)
 		if entry != null:
 			entry.tie.withdrawal_cause = "rout"
-	battle.conduct.actions[side] = {"kind": "retreat", "reason": Msg.make("battle.reason.collapse")}
-	for code: String in battle.units(side):
+	battle.side(side).order = Battle.Order.new("retreat", Msg.make("battle.reason.collapse"))
+	for code: String in battle.side(side).units:
 		start_retreat(repo, state, code, battle)
 
 
@@ -86,7 +86,7 @@ static func start_retreat(repo: DataRepository, state: GameState, code: String, 
 	entry.supplies = entry.supplies - abandoned
 	if abandoned > 0:
 		var at := Units.at_m(repo, state, code)
-		var source := "withdrawal:%d:%s:%d" % [int(battle.id), code, state.absolute_day()]
+		var source := "withdrawal:%d:%s:%d" % [battle.id, code, state.absolute_day()]
 		battle.flight.abandoned_supplies[source] = {"unit": code, "side": BattleRules.side_of(battle, code),
 			"x_m": at.x, "y_m": at.y, "amount": abandoned,
 			"reason": Msg.make("battle.reason.food_abandoned")}
@@ -139,7 +139,7 @@ static func exits(repo: DataRepository, state: GameState, b: Battle, odds := {})
 	var left: Array = []
 	for side: String in BattleSystem.SIDES:
 		var keep: Array = []
-		var codes: Array = b.codes(side)
+		var codes: Array = b.side(side).codes()
 		codes.sort()
 		var other := "def" if side == "att" else "att"
 		for code: String in codes:
@@ -155,7 +155,7 @@ static func exits(repo: DataRepository, state: GameState, b: Battle, odds := {})
 					Regiment.edit_of(state, code).tie.withdrawal_cause = "rout" if broken else ("withdrawn" if homeward(state, code) else (why if why != "" else "retreat"))
 				if at_refuge(repo, state, code):
 					ArmyGround.settle(repo, state, code, Units.at_m(repo, state, code))
-				elif (start_retreat(repo, state, code, b) or not broken) and not separated(repo, state, code, b.units(other)):
+				elif (start_retreat(repo, state, code, b) or not broken) and not separated(repo, state, code, b.side(other).units):
 					keep.append(code)
 					continue
 				var now := Units.record(state, code)
@@ -167,16 +167,16 @@ static func exits(repo: DataRepository, state: GameState, b: Battle, odds := {})
 				if gone != null:
 					gone.tie.unset("battle_retreat")
 					gone.tie.unset("withdrawal_cause")
-				if ArmySystem.fit_count(repo, state, code) > 0 and (why in FLED or String(b.town) != "" \
-						or not separated(repo, state, code, b.units(other))):
-					BattleBreak.let_go(repo, state, code, b.units(other))
+				if ArmySystem.fit_count(repo, state, code) > 0 and (why in FLED or b.town != "" \
+						or not separated(repo, state, code, b.side(other).units)):
+					BattleBreak.let_go(repo, state, code, b.side(other).units)
 				BattleLines.release(b, code)
 				BattleReport.leave(state, b, code)
 				var row := {"code": code, "side": side, "why": why}
 				if broken:
 					row["broke"] = true
 				left.append(row)
-		b.units(side).assign(keep)
+		b.side(side).units.assign(keep)
 	return left
 
 
@@ -203,7 +203,7 @@ static func fall_back(repo: DataRepository, state: GameState, code: String, b: B
 		var side := BattleRules.side_of(b, code)
 		if side != "":
 			var other := "def" if side == "att" else "att"
-			if (b.units(other) as Array).any(func(enemy: String) -> bool: return Units.within(m, Units.at_m(repo, state, enemy), reach)):
+			if (b.side(other).units as Array).any(func(enemy: String) -> bool: return Units.within(m, Units.at_m(repo, state, enemy), reach)):
 				continue
 		var dx := int(m.x) - int(here.x)
 		var dy := int(m.y) - int(here.y)

@@ -61,8 +61,8 @@ func _fixture() -> Dictionary:
 	_thousand(state, code)
 	state.metrics["treasury"] = 100.0
 	Regiment.edit_of(state, code).morale = 50
-	state.king_state["x_m"] = 100000000
-	state.king_state["y_m"] = 100000000
+	state.king_state.x_m = 100000000
+	state.king_state.y_m = 100000000
 	repo.courier_kinds["ordinary"]["gold"] = 2
 	return {"repo": repo, "state": state, "code": code, "battle": battle}
 
@@ -86,7 +86,7 @@ func test_cancel_end_and_membership_release_only_unspent_reward() -> void:
 	assert_eq(f.state.battle_orders.end.status, "invalid")
 	f = _fixture()
 	BattleOrders.issue(f.repo, f.state, _order(f, "member", "inspire"))
-	f.battle.att.clear()
+	f.battle.att.units.clear()
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "member").status, "invalid")
 	assert_eq(BattleOrders.available_gold(f.state), 100)
 
@@ -171,7 +171,7 @@ func test_other_spenders_cannot_use_reserved_gold() -> void:
 
 func test_surrender_refusal_preserves_action_acceptance_captures_wounded() -> void:
 	var f := _fixture()
-	var enemy := String(f.battle.def[0])
+	var enemy := String(f.battle.def.units[0])
 	Regiment.edit_of(f.state, enemy).received_laws = {"quarter": LawVersion.new("refuse", 1)}
 	BattleOrders.issue(f.repo, f.state, _order(f, "attack-first", "attack"))
 	BattleOrders.deliver(f.repo, f.state, "attack-first")
@@ -191,7 +191,7 @@ func test_surrender_refusal_preserves_action_acceptance_captures_wounded() -> vo
 		captured += int(f.state.military_cohorts[id].captured_current)
 	assert_eq(captured, living)
 	assert_eq(MilitaryRoster.living(f.state, f.code), 0)
-	assert_true(BattleSystem.battle_by_id(f.state, f.battle.id).att.is_empty())
+	assert_true(BattleSystem.battle_by_id(f.state, f.battle.id).att.units.is_empty())
 	assert_eq(BattleOrders.kind(BattleSystem.battle_by_id(f.state, f.battle.id), "att"), "surrender", "the live battle keeps the order")
 	assert_eq(accepted.result.capture_handoff.captor_unit, enemy)
 	assert_false(accepted.result.capture_handoff.units[0].equipment.is_empty())
@@ -227,7 +227,7 @@ func test_surrender_cost_is_personnel_without_a_local_filing_fee() -> void:
 		var at := ArmyRoute.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
 		f.state.king_state.x_m = at.x
 		f.state.king_state.y_m = at.y
-		var enemy := String(f.battle.def[0])
+		var enemy := String(f.battle.def.units[0])
 		Regiment.edit_of(f.state, enemy).received_laws = {"quarter": LawVersion.new("give" if accepts else "refuse", 1)}
 		var outcome := ActionSystem.new(f.repo).execute(ActionRequest.make("BATTLE_ORDER", {"regiment": f.code,
 			"battle_id": 993, "kind": "surrender", "request_id": "no-extra-fee"}), f.state)
@@ -241,7 +241,7 @@ func test_reinforcement_does_not_enlarge_the_promised_reward() -> void:
 	mine.erase(f.code)
 	var extra := String(mine[0])
 	Regiment.edit_of(f.state, extra).morale = 40
-	f.battle.att.append(extra)
+	f.battle.att.units.append(extra)
 	BattleOrders.deliver(f.repo, f.state, "limited")
 	assert_eq(int(f.state.metrics.treasury), 93)
 	assert_eq(f.state.regiments[extra].morale, 40)
@@ -310,7 +310,7 @@ func test_free_local_surrender_survives_underfunded_reward_reservation() -> void
 		var at := ArmyRoute.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
 		f.state.king_state.x_m = at.x
 		f.state.king_state.y_m = at.y
-		var enemy := String(f.battle.def[0])
+		var enemy := String(f.battle.def.units[0])
 		Regiment.edit_of(f.state, enemy).received_laws = {"quarter": LawVersion.new("give" if accepts else "refuse", 1)}
 		var actions := ActionSystem.new(f.repo)
 		assert_eq(BattleOrders.preview(f.repo, f.state, _order(f, "free-preview", "surrender")).reason, Msg.ok())

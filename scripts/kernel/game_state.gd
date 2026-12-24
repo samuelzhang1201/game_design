@@ -30,7 +30,7 @@ var agent_memory: Dictionary = {}
 var player_setup: Dictionary = {}
 ## The king's physical position and current journey. This is separate from
 ## the royal regiment's piece and the prose location.
-var king_state: Dictionary = {}
+var king_state := King.new()
 ## Where the player stands (data/story/locations.csv). Moving within a region is
 ## free (LocationSystem); saved with everything else.
 var current_location: String = LocationSystem.DEFAULT_LOCATION
@@ -195,16 +195,16 @@ var map_id: String = ""
 ## untouched campaign carries nothing here and a pack swap re-reads starting
 ## ownership. Read it through MapOwnership, never directly.
 var province_owner: Dictionary = {}
-## One entry per transfer: {tick, province, from, to, reason}. Same rule as
+## One line per transfer, about the province: whose it was and whose it became. Same rule as
 ## opinion deltas — a border that moved must be able to say why.
-var territory_log: Array = []
+var territory_log: Array[Change.Entry] = []
 ## The world ledger's overrides: resolved path -> value, holding ONLY fields
 ## that have moved (WorldLedger). An absent path still
 ## reads the pack's starting value. Read and write it through WorldLedger,
 ## never directly.
 var world: Dictionary = {}
-## One entry per ledger write: {tick, path, delta, reason, source}.
-var world_log: Array = []
+## One line per ledger write, about the path; `to` where the field holds a word.
+var world_log: Array[Change.Entry] = []
 ## Manors (MANOR_SYSTEM.md): cell id (as a String, for JSON) -> the family
 ## holding it, ONLY for manors that changed hands — an absent manor still
 ## belongs to its province's house. Read through MapManors, never directly.
@@ -243,9 +243,9 @@ var records: Dictionary = {}
 ## province: a manor bought across the border joins the realm's province it
 ## borders. Read through MapManors.province_of, never directly.
 var manor_province: Dictionary = {}
-## One entry per transfer {tick, cell, from, to, reason} or building
-## {tick, cell, building, reason}: a manor that changed must say why.
-var manor_log: Array = []
+## One line per transfer, building, work or focus, about the cell; its `kind` is one of MapManors'
+## (OWNER, BUILT, …): a manor that changed must say why.
+var manor_log: Array[Change.Entry] = []
 ## The player's realm's houses (HouseContract): family -> {purse, unpaid,
 ## memory, enemy_days, log, and from its first summons `summons` (HouseSummons)};
 ## the crown's house has no record.
@@ -351,7 +351,7 @@ var town_seat: Dictionary = {}
 ## (ArmyGroups), by id; every change with its reason in army_group_log. No rule reads them.
 var army_groups: Dictionary[String, ArmyGroups.Group] = {}
 var army_group_next_id := 0
-var army_group_log: Array = []
+var army_group_log: Array[Change.Entry] = []
 ## The couriers on the road (CourierSystem): an Array of
 ## Dictionaries in whole metres and ints, walked in ascending id order.
 var couriers: Array = []
@@ -406,7 +406,7 @@ var law_decree: Dictionary[String, LawDecree] = {}
 ## (DevelopmentSystem): realm code -> {renaissance, chivalry, tier_renaissance,
 ## tier_chivalry}, whole numbers; and every move with its reason.
 var development: Dictionary = {}
-var development_log: Array = []
+var development_log: Array[Change.Entry] = []
 ## scope_key ("province:<code>", "town:<code>", "unit:<code>") -> what the place or unit follows.
 ## One with no entry follows the law's default. Read it through LawSystem.value.
 var law_in_force: Dictionary[String, LawsHeld] = {}
@@ -437,9 +437,9 @@ var resume_speed := 0
 ## 9: an opinion or attribute log entry's reason is a message;
 ## from_dict wraps an older save's sentences as Msg.legacy (Character.wrap_old_reasons).
 ## 10: a territory_log or manor_log entry's reason is a message;
-## from_dict wraps an older save's as Msg.legacy (wrap_old_reasons).
+## from_dict wraps an older save's as Msg.legacy (ChangeLog.keep_sentences).
 ## 11: a world_log entry's reason is a message; from_dict wraps
-## an older save's as Msg.legacy (wrap_old_reasons).
+## an older save's as Msg.legacy (ChangeLog.keep_sentences).
 ## 12: an army_group_log or development_log entry's reason, and a records line,
 ## is a message; from_dict wraps an older save's as Msg.legacy.
 const SAVE_VERSION := 12
@@ -465,7 +465,7 @@ func to_dict() -> Dictionary:
 		"claims": encode_values(claims.duplicate(true)),
 		"agent_memory": encode_values(agent_memory.duplicate(true)),
 		"player_setup": player_setup.duplicate(true),
-		"king_state": encode_values(king_state.duplicate(true)),
+		"king_state": encode_values(king_state.to_dict()),
 		"current_location": current_location,
 		"cooldowns": encode_values(cooldowns.duplicate()),
 		"recent_outcomes": encode_values(StateRecord.save_list(recent_outcomes)),
@@ -473,9 +473,9 @@ func to_dict() -> Dictionary:
 		"event_state": encode_values(event_state.to_dict()),
 		"pending_event": encode_values(pending_event.to_dict()) if pending_event != null else {},
 		"province_owner": province_owner.duplicate(),
-		"territory_log": encode_values(territory_log.duplicate(true)),
+		"territory_log": encode_values(StateRecord.save_list(territory_log)),
 		"world": encode_values(world.duplicate()),
-		"world_log": encode_values(world_log.duplicate(true)),
+		"world_log": encode_values(StateRecord.save_list(world_log)),
 		"manor_owner": manor_owner.duplicate(),
 		"manor_province": manor_province.duplicate(),
 		"manor_buildings": manor_buildings.duplicate(true),
@@ -488,7 +488,7 @@ func to_dict() -> Dictionary:
 		"caught": encode_values(CaughtSkim.save(caught)),
 		"records": encode_values(records.duplicate(true)),
 		"manor_works": encode_values(ManorWork.save(manor_works)),
-		"manor_log": encode_values(manor_log.duplicate(true)),
+		"manor_log": encode_values(StateRecord.save_list(manor_log)),
 		"houses": encode_values(houses.duplicate(true)),
 		"realms": encode_values(realms.duplicate(true)),
 		"loans": encode_values(StateRecord.save_list(loans)),
@@ -533,7 +533,7 @@ func to_dict() -> Dictionary:
 		# name shaped like the codec's "i5" stays a name (whole reads it back)
 		"war_plans": war_plans.to_dict(),
 		"army_groups": StateRecord.save_table(army_groups), "army_group_next_id": army_group_next_id,
-		"army_group_log": army_group_log.duplicate(true),
+		"army_group_log": encode_values(StateRecord.save_list(army_group_log)),
 		"next_courier_id": encode_values(next_courier_id),
 		"missives": encode_values(missives.duplicate(true)),
 		"next_missive_id": encode_values(next_missive_id),
@@ -545,7 +545,7 @@ func to_dict() -> Dictionary:
 		"hazards_seeded": hazards_seeded,
 		"law_decree": encode_values(StateRecord.save_table(law_decree)),
 		"development": encode_values(development.duplicate(true)),
-		"development_log": encode_values(development_log.duplicate(true)),
+		"development_log": encode_values(StateRecord.save_list(development_log)),
 		"law_in_force": encode_values(StateRecord.save_table(law_in_force)),
 		"law_cooldown": encode_values(law_cooldown.duplicate(true)),
 		"advice": encode_values(advice.duplicate()),
@@ -565,8 +565,9 @@ const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "militar
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
-	"loans", "promises", "caught", "hazards", "town_stock", "manor_works",
-	"event_state", "law_decree", "law_in_force", "army_roster"]
+	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state",
+	"event_state", "law_decree", "law_in_force",
+	"territory_log", "world_log", "manor_log", "development_log", "army_group_log", "army_roster"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -705,7 +706,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.player_setup = d.get("player_setup", {}).duplicate(true)
 	# Saves before the king's physical journey carry no location; the kernel's load_campaign
 	# seeds that missing state from the saved world's bound capital.
-	s.king_state = decode_values(d.get("king_state", {}))
+	s.king_state = King.from_dict(decode_values(d.get("king_state", {})))
 	s.current_location = String(d.get("current_location", LocationSystem.DEFAULT_LOCATION))
 	var decoded_cooldowns = decode_values(d["cooldowns"])
 	for k in decoded_cooldowns:
@@ -720,14 +721,14 @@ static func from_dict(d: Dictionary) -> GameState:
 	# Saves written before territory could move carry neither key; an empty
 	# override dict is exactly "everything still belongs to the pack".
 	s.province_owner = d.get("province_owner", {}).duplicate()
-	s.territory_log = decode_values(d.get("territory_log", []))
+	ChangeLog.read(decode_values(d.get("territory_log", [])), s.territory_log)
 	if s.loaded_save_version < 10:
-		wrap_old_reasons(s.territory_log)
+		ChangeLog.keep_sentences(s.territory_log)
 	# Saves from before the ledger carry neither key: nothing has moved.
 	s.world = decode_values(d.get("world", {}))
-	s.world_log = decode_values(d.get("world_log", []))
+	ChangeLog.read(decode_values(d.get("world_log", [])), s.world_log)
 	if s.loaded_save_version < 11:
-		wrap_old_reasons(s.world_log)
+		ChangeLog.keep_sentences(s.world_log)
 	# Saves from before the manor system carry none of these: nothing moved.
 	s.manor_owner = d.get("manor_owner", {}).duplicate()
 	s.manor_province = d.get("manor_province", {}).duplicate()
@@ -751,9 +752,9 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.idle_buildings = d.get("idle_buildings", {}).duplicate(true)
 	# Saves from before the trade routes carry none: every route is open.
 	s.closed_routes = (d.get("closed_routes", []) as Array).duplicate()
-	s.manor_log = decode_values(d.get("manor_log", []))
+	ChangeLog.read(decode_values(d.get("manor_log", [])), s.manor_log)
 	if s.loaded_save_version < 10:
-		wrap_old_reasons(s.manor_log)
+		ChangeLog.keep_sentences(s.manor_log)
 	# Saves from before the house purses carry none: HouseContract.ensure seeds them on load.
 	s.houses = decode_values(d.get("houses", {}))
 	# Saves from before the foreign standing carry none: ForeignCourts.ensure seeds them on load.
@@ -782,7 +783,7 @@ static func from_dict(d: Dictionary) -> GameState:
 			# the saved row can say, and a record reads it as an empty side.
 			if s.military_migration.has("import_main_v7") and not bool(battle.get("ended", false)) \
 					and not bool(battle.get("finished", false)) \
-					and not (battle.get("att") is Array and battle.get("def") is Array):
+					and not Battle.lists_sides(battle):
 				s.military_migration["import_main_v7"]["sideless_battle"] = true
 	StateRecord.load_list(fought, s.battles)
 	s.battle_aliases = whole(d.get("battle_aliases", {}))   # older saves: none merged
@@ -816,9 +817,9 @@ static func from_dict(d: Dictionary) -> GameState:
 	# Saves from before the armies carry none: no groups (plain, like war_plans).
 	StateRecord.load_table(whole(d.get("army_groups", {})), s.army_groups)
 	s.army_group_next_id = int(whole(d.get("army_group_next_id", 0)))
-	s.army_group_log = whole(d.get("army_group_log", []))
+	ChangeLog.read(decode_values(whole(d.get("army_group_log", []))), s.army_group_log)   # an older save has it plain
 	if s.loaded_save_version < 12:
-		wrap_old_reasons(s.army_group_log)
+		ChangeLog.keep_sentences(s.army_group_log)
 	# Saves from before the Missive board carry neither key: an empty board.
 	s.missives = decode_values(d.get("missives", []))
 	s.next_missive_id = int(decode_values(d.get("next_missive_id", 0)))
@@ -840,9 +841,9 @@ static func from_dict(d: Dictionary) -> GameState:
 	# the metrics (LawSystem.ensure).
 	StateRecord.load_table(decode_values(d.get("law_decree", {})), s.law_decree)
 	s.development = decode_values(d.get("development", {}))
-	s.development_log = decode_values(d.get("development_log", []))
+	ChangeLog.read(decode_values(d.get("development_log", [])), s.development_log)
 	if s.loaded_save_version < 12:
-		wrap_old_reasons(s.development_log)
+		ChangeLog.keep_sentences(s.development_log)
 	StateRecord.load_table(decode_values(d.get("law_in_force", {})), s.law_in_force)
 	s.law_cooldown = decode_values(d.get("law_cooldown", {}))
 	s.advice = decode_values(d.get("advice", {}))
@@ -850,15 +851,6 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.grievance = decode_values(d.get("grievance", {}))
 	s.conduct_marks = decode_values(d.get("conduct_marks", {}))
 	return s
-
-
-## An older save's log (before the version that moved it to keys): each entry's
-## reason, a sentence then, becomes Msg.legacy, shown as written and never
-## mapped to a key (I18N.md §7).
-static func wrap_old_reasons(log: Array) -> void:
-	for e: Variant in log:
-		if e is Dictionary and (e as Dictionary).get("reason") is String:
-			e["reason"] = Msg.legacy(String(e["reason"])) if e["reason"] is String else e["reason"]
 
 
 ## The saved rows of a table of regiments without the keys of the retired figure model.

@@ -88,7 +88,7 @@ func _init() -> void:
 	_build.dropped.connect(_forget)
 
 
-func apply_snapshot(snapshot: Dictionary) -> void:
+func apply_snapshot(snapshot: Map3DSnapshot) -> void:
 	_camps.apply_snapshot(snapshot)
 	refresh()
 

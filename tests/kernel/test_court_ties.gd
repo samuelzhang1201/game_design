@@ -58,7 +58,7 @@ func test_a_decision_that_hardly_touches_one_of_them_sets_nobody_apart() -> void
 	state.tick = 3
 	for i in 9:
 		_decide(MARSHAL, CHANCELLOR, false)
-		state.characters[CHANCELLOR].opinion_log[-1]["delta"] = -1
+		state.characters[CHANCELLOR].opinion_log[-1].delta = -1
 	assert_eq(CourtTies.settle_month(data, state).size(), 0)
 
 

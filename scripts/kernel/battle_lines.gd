@@ -17,7 +17,7 @@ static func is_shooter(repo: DataRepository, state: GameState, code: String) -> 
 static func fill(battle: Battle, side: String, files: Array[int], able: Array[String],
 		shooters: Array[String]) -> void:
 	var cells: Dictionary = battle.ground.cells
-	var foes := battle.units("def" if side == "att" else "att")
+	var foes := battle.side("def" if side == "att" else "att").units
 	for code: String in cells.keys():
 		if not code in able and not code in foes:
 			cells.erase(code)
@@ -64,7 +64,7 @@ static func cell_of(battle: Battle, code: String) -> Dictionary:
 
 ## The unit of `side` holding a cell, "" when it is empty.
 static func holder(battle: Battle, side: String, line: int, file: int) -> String:
-	for code: String in battle.units(side):
+	for code: String in battle.side(side).units:
 		var cell := cell_of(battle, code)
 		if not cell.is_empty() and int(cell["line"]) == line and int(cell["file"]) == file:
 			return code
@@ -76,7 +76,7 @@ static func opposite(battle: Battle, code: String) -> String:
 	var cell := cell_of(battle, code)
 	if cell.is_empty() or int(cell["line"]) != BattleCells.FRONT:
 		return ""
-	var other := "def" if code in battle.att else "att"
+	var other := "def" if code in battle.att.units else "att"
 	return holder(battle, other, BattleCells.FRONT, int(cell["file"]))
 
 
@@ -86,7 +86,7 @@ static func open_side(battle: Battle, code: String) -> bool:
 	var cell := cell_of(battle, code)
 	if cell.is_empty() or int(cell["line"]) != BattleCells.FRONT:
 		return false
-	var side := "att" if code in battle.att else "def"
+	var side := "att" if code in battle.att.units else "def"
 	return [-1, 1].any(func(beside: int) -> bool:
 		return holder(battle, side, BattleCells.FRONT, int(cell["file"]) + beside) == "")
 

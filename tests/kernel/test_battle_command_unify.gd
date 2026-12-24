@@ -30,8 +30,8 @@ func _fixture(a_skill := 5, b_skill := 7) -> Dictionary:
 	state.day = 7
 	for b: Battle in state.battles:
 		BattleFormation.ensure(b)
-		BattleReport.enroll(state, b, String(b.att[0]), "att")
-		BattleReport.enroll(state, b, String(b.def[0]), "def")
+		BattleReport.enroll(state, b, String(b.att.units[0]), "att")
+		BattleReport.enroll(state, b, String(b.def.units[0]), "def")
 		BattleDeployment.lay_out(repo, state, b)
 		BattleCommand.update_battle(repo, state, b)
 	var a := String(state.military_rosters[p1].commander_id)
@@ -48,9 +48,9 @@ func _merge(f: Dictionary) -> Battle:
 
 func test_better_martial_commander_wins_and_union_row_names_both() -> void:
 	var f := _fixture(5, 7)
-	assert_eq(f.b1.conduct.commanders.def, f.a)
+	assert_eq(f.b1.def.commander, f.a)
 	var s := _merge(f)
-	assert_eq(s.conduct.commanders.def, f.b)
+	assert_eq(s.def.commander, f.b)
 	var row: Dictionary = s.book.command_unions[0]
 	assert_eq(row.side, "def")
 	assert_eq(row.chosen, f.b)
@@ -61,37 +61,37 @@ func test_prestige_then_smaller_id_break_ties() -> void:
 	var f := _fixture(6, 6)
 	f.state.characters[f.a].attributes["prestige"] = 3
 	f.state.characters[f.b].attributes["prestige"] = 4
-	assert_eq(_merge(f).conduct.commanders.def, f.b)
+	assert_eq(_merge(f).def.commander, f.b)
 	var g := _fixture(6, 6)
 	g.state.characters[g.a].attributes["prestige"] = 4
 	g.state.characters[g.b].attributes["prestige"] = 4
 	var want: String = g.a if g.a < g.b else g.b
-	assert_eq(_merge(g).conduct.commanders.def, want)
+	assert_eq(_merge(g).def.commander, want)
 
 func test_nominee_sequence_decides_between_two_nominees() -> void:
 	var f := _fixture(5, 7)
-	f.b1.conduct.commander_nominees = {"def": f.a}
-	f.b1.conduct.commander_nominee_seq = {"def": 1}
-	f.b2.conduct.commander_nominees = {"att": f.b}
-	f.b2.conduct.commander_nominee_seq = {"att": 2}
+	f.b1.def.nominee = f.a
+	f.b1.def.nominee_seq = 1
+	f.b2.att.nominee = f.b
+	f.b2.att.nominee_seq = 2
 	var s := _merge(f)
-	assert_eq(s.conduct.commanders.def, f.b)
-	assert_eq(s.conduct.commander_nominees.def, f.b)
-	assert_eq(int(s.conduct.commander_nominee_seq.def), 2)
+	assert_eq(s.def.commander, f.b)
+	assert_eq(s.def.nominee, f.b)
+	assert_eq(int(s.def.nominee_seq), 2)
 
 func test_single_nominee_beats_better_martial() -> void:
 	var f := _fixture(5, 9)
-	f.b1.conduct.commander_nominees = {"def": f.a}
-	assert_eq(_merge(f).conduct.commanders.def, f.a)
+	f.b1.def.nominee = f.a
+	assert_eq(_merge(f).def.commander, f.a)
 
 func test_reinforcement_after_merge_keeps_the_unified_commander() -> void:
 	var f := _fixture(5, 7)
 	var s := _merge(f)
 	var spare: Array = f.state.regiments.keys().filter(func(c: String) -> bool: return not c in [f.p1, f.p2])
 	spare.sort()
-	s.def.append(spare[0])
+	s.def.units.append(spare[0])
 	BattleCommand.update_battle(f.repo, f.state, s)
-	assert_eq(s.conduct.commanders.def, f.b)
+	assert_eq(s.def.commander, f.b)
 
 func test_pending_warrant_of_the_losing_commander_is_refused() -> void:
 	var f := _fixture(5, 7)

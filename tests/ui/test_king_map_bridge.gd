@@ -20,17 +20,17 @@ func test_royal_popup_starts_closed_until_requested() -> void:
 func test_projection_keeps_route_corners_and_never_advances_live_king() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 993)
-	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [[2000, 2000], [2000, 42000]],
-		"follow_code": "", "travel_state": "travelling", "last_advanced_day": 0}
-	var before := state.king_state.duplicate(true)
+	state.king_state = King.from_dict({"x_m": 1000, "y_m": 2000, "route": [[2000, 2000], [2000, 42000]],
+		"follow_code": "", "travel_state": "travelling", "last_advanced_day": 0})
+	var before := state.king_state.to_dict()
 	var bridge := Bridge.new()
-	var snapshot: Dictionary = bridge.make(repo, state)
-	assert_eq(snapshot["king"], before)
-	assert_eq(state.king_state, before)
-	assert_eq(snapshot["king_path"][0], Vector2i(2000, 2000), "walk the corner, not its chord")
-	assert_gt(snapshot["king_path"].size(), 1)
-	snapshot["king"]["route"].clear()
-	assert_eq(state.king_state, before, "the renderer owns only copied state")
+	var snapshot := bridge.make(repo, state)
+	assert_eq(snapshot.king.to_dict(), before)
+	assert_eq(state.king_state.to_dict(), before)
+	assert_eq(snapshot.king_path[0], Vector2i(2000, 2000), "walk the corner, not its chord")
+	assert_gt(snapshot.king_path.size(), 1)
+	snapshot.king.route.clear()
+	assert_eq(state.king_state.to_dict(), before, "the renderer owns only copied state")
 
 func test_camps_hide_unseen_enemies_and_keep_attacked_packing_progress() -> void:
 	var repo := SuiteData.repo()
@@ -43,12 +43,12 @@ func test_camps_hide_unseen_enemies_and_keep_attacked_packing_progress() -> void
 	camp.pack_start_day = 3
 	state.battles.assign([Battle.from_dict({"id": 33, "att": [code], "def": [], "status": "active"})])
 	var bridge := Bridge.new()
-	var snapshot: Dictionary = bridge.make(repo, state)
-	assert_true(snapshot["camps"].has(code))
-	assert_eq(snapshot["camps"][code]["phase"], "packing")
-	assert_true(snapshot["camps"][code]["under_attack"])
+	var snapshot := bridge.make(repo, state)
+	assert_true(snapshot.camps.has(code))
+	assert_eq(snapshot.camps[code].stands.phase, "packing")
+	assert_true(snapshot.camps[code].under_attack)
 	var visible: Array = Map3DSight.new().regiments(repo, state, false).map(func(r: Unit) -> String: return r.regiment_code)
-	for shown: String in snapshot["camps"]:
+	for shown: String in snapshot.camps:
 		assert_true(shown in visible)
 
 func test_snapshot_rebuilds_when_a_paused_king_order_changes() -> void:
@@ -56,9 +56,9 @@ func test_snapshot_rebuilds_when_a_paused_king_order_changes() -> void:
 	var state := SuiteData.campaign(repo, 995)
 	var bridge := Bridge.new()
 	bridge.make(repo, state)
-	state.king_state["x_m"] += 17
-	var snapshot: Dictionary = bridge.make(repo, state)
-	assert_eq(snapshot["king"]["x_m"], state.king_state["x_m"])
+	King.edit_of(state).x_m += 17
+	var snapshot := bridge.make(repo, state)
+	assert_eq(snapshot.king.x_m, state.king_state.x_m)
 
 func test_with_the_kernel_revision_the_snapshot_is_checked_only_when_it_moves() -> void:
 	var repo := SuiteData.repo()
@@ -66,10 +66,10 @@ func test_with_the_kernel_revision_the_snapshot_is_checked_only_when_it_moves() 
 	var bridge := Bridge.new()
 	bridge.make(repo, state, false, 7)
 	var built := bridge.revision
-	state.king_state["x_m"] += 17  # what a command would do, moving the revision with it
+	King.edit_of(state).x_m += 17  # what a command would do, moving the revision with it
 	bridge.make(repo, state, false, 7)
 	assert_eq(bridge.revision, built, "the same kernel revision: the state is not hashed again")
-	assert_eq(bridge.make(repo, state, false, 8)["king"]["x_m"], state.king_state["x_m"], "a new one rebuilds")
+	assert_eq(bridge.make(repo, state, false, 8).king.x_m, state.king_state.x_m, "a new one rebuilds")
 
 
 class QuietMenu extends KingOrderMenu:
@@ -81,7 +81,7 @@ func test_cancel_and_unpausing_discard_a_destination_confirmation() -> void:
 	session.use_data(repo)
 	session.run(&"adopt_state", [SuiteData.campaign(repo, 997)])
 	session.clock.set_speed(0)
-	var before := session.kernel.state.king_state.duplicate(true)
+	var before := session.kernel.state.king_state.to_dict()
 	var view := Map3DView.new()
 	autofree(view)
 	var menu := QuietMenu.new()
@@ -102,13 +102,13 @@ func test_cancel_and_unpausing_discard_a_destination_confirmation() -> void:
 	session.clock.set_speed(1)
 	menu._chosen(0)
 	assert_true(menu._pending.is_empty())
-	assert_eq(session.kernel.state.king_state, before, "an expired plan cannot spend or move the king")
+	assert_eq(session.kernel.state.king_state.to_dict(), before, "an expired plan cannot spend or move the king")
 	session.clock.set_speed(0)
 
 class SnapshotView extends Map3DView:
-	var received: Dictionary = {}
+	var received: Map3DSnapshot
 	var forwards := 0
-	func apply_snapshot(snapshot: Dictionary) -> void:
+	func apply_snapshot(snapshot: Map3DSnapshot) -> void:
 		received = snapshot
 		forwards += 1
 
@@ -142,22 +142,22 @@ func test_paused_root_binds_once_and_forwards_only_changed_snapshots() -> void:
 	root.current_screen = screen
 	root.state = GameShell.State.COURT
 	root._process(0.0)
-	assert_eq(view.received["king"], session.kernel.state.king_state)
+	assert_eq(view.received.king.to_dict(), session.kernel.state.king_state.to_dict())
 	assert_eq(view.forwards, 1)
 	root._process(0.0)
 	assert_eq(view.forwards, 1, "unchanged paused frames reuse the projection")
 	assert_eq(view.get_signal_connection_list("king_menu_requested").size(), 1)
-	session.fixture(func(s: GameState) -> void: s.king_state["x_m"] += 4)
+	session.fixture(func(s: GameState) -> void: King.edit_of(s).x_m += 4)
 	root._process(0.0)
 	assert_eq(view.forwards, 2)
-	assert_eq(view.received["king"]["x_m"], session.kernel.state.king_state["x_m"])
+	assert_eq(view.received.king.x_m, session.kernel.state.king_state.x_m)
 
 func test_blocked_encounter_keeps_the_committed_king_and_camp_stationary() -> void:
 	var repo := SuiteData.open_country(SuiteData.repo()) # Royal pause projection needs an admitted open field.
 	var state := SuiteData.campaign(repo, 994)
 	state.day = 16
-	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [[1000, 202000]],
-		"follow_code": "", "travel_state": "travelling", "last_advanced_day": 0}
+	state.king_state = King.from_dict({"x_m": 1000, "y_m": 2000, "route": [[1000, 202000]],
+		"follow_code": "", "travel_state": "travelling", "last_advanced_day": 0})
 	var mine := String(state.regiments.keys()[0])
 	var camp := Regiment.Camp.new()
 	camp.phase = "packing"
@@ -185,54 +185,53 @@ func test_blocked_encounter_keeps_the_committed_king_and_camp_stationary() -> vo
 	var blocked := engine.resolve_day(state)
 	assert_eq(blocked.status, "blocked")
 	assert_gte(int(state.day_resolution.get("king_substep_index", -1)), 0)
-	assert_eq(state.day_resolution["journal"].get("king_state", {}), state.king_state)
-	assert_false((state.king_state["route"] as Array).is_empty(), "a further journey remains")
-	var king_before := state.king_state.duplicate(true)
+	assert_false(state.king_state.route.is_empty(), "a further journey remains")
+	var king_before := state.king_state.to_dict()
 	var camp_before: Dictionary = state.regiments[mine].camp_state.to_dict()
 	var snapshot := Bridge.new().make(repo, state)
-	assert_eq(snapshot["king_path"], [KingSystem.position(state)], "the blocked slice already moved the king")
-	assert_eq(snapshot["camps"][mine]["phase"], camp_before["phase"])
-	assert_eq(state.king_state, king_before)
+	assert_eq(snapshot.king_path, [KingSystem.position(state)], "the blocked slice already moved the king")
+	assert_eq(snapshot.camps[mine].stands.phase, camp_before["phase"])
+	assert_eq(state.king_state.to_dict(), king_before)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	assert_eq(Bridge.new().make(repo, restored)["king_path"], [KingSystem.position(restored)])
+	assert_eq(Bridge.new().make(repo, restored).king_path, [KingSystem.position(restored)])
 	assert_eq(state.regiments[mine].camp_state.to_dict(), camp_before)
 
 func test_day_journal_change_invalidates_the_cached_royal_forecast() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 993)
-	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [[1000, 202000]],
-		"follow_code": "", "travel_state": "travelling", "last_advanced_day": 0}
+	state.king_state = King.from_dict({"x_m": 1000, "y_m": 2000, "route": [[1000, 202000]],
+		"follow_code": "", "travel_state": "travelling", "last_advanced_day": 0})
 	var bridge := Bridge.new()
 	var ahead := bridge.make(repo, state)
-	assert_ne(ahead["king_path"], [KingSystem.position(state)])
+	assert_ne(ahead.king_path, [KingSystem.position(state)])
 	state.day_resolution = {"journal": {"king_advanced": true}}
 	var committed := bridge.make(repo, state)
-	assert_eq(committed["king_path"], [KingSystem.position(state)])
+	assert_eq(committed.king_path, [KingSystem.position(state)])
 
 func test_legacy_transaction_phase_stops_projection_without_a_king_journal() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 993)
-	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [[1000, 202000]],
-		"follow_code": "", "travel_state": "travelling", "last_advanced_day": 0}
+	state.king_state = King.from_dict({"x_m": 1000, "y_m": 2000, "route": [[1000, 202000]],
+		"follow_code": "", "travel_state": "travelling", "last_advanced_day": 0})
 	state.day_resolution = {"phase": "prepare", "journal": {}}
 	var bridge := Bridge.new()
 	var ahead := bridge.make(repo, state)
-	assert_false(ahead.get("day_committed", false))
-	assert_ne(ahead["king_path"], [KingSystem.position(state)])
+	assert_false(ahead.day_committed)
+	assert_ne(ahead.king_path, [KingSystem.position(state)])
 	state.day_resolution["phase"] = "encounters"
 	var committed := bridge.make(repo, state)
-	assert_true(committed.get("day_committed", false))
-	assert_eq(committed["king_path"], [KingSystem.position(state)])
+	assert_true(committed.day_committed)
+	assert_eq(committed.king_path, [KingSystem.position(state)])
 
 func test_saved_advance_stamp_stays_stationary_until_the_next_day() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 993)
-	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [[1000, 202000]],
-		"follow_code": "", "travel_state": "travelling", "last_advanced_day": state.absolute_day()}
+	state.king_state = King.from_dict({"x_m": 1000, "y_m": 2000, "route": [[1000, 202000]],
+		"follow_code": "", "travel_state": "travelling", "last_advanced_day": state.absolute_day()})
 	var bridge := Bridge.new()
-	assert_eq(bridge.make(repo, state)["king_path"], [KingSystem.position(state)])
+	assert_eq(bridge.make(repo, state).king_path, [KingSystem.position(state)])
 	state.day += 1
-	assert_ne(bridge.make(repo, state)["king_path"], [KingSystem.position(state)])
+	assert_ne(bridge.make(repo, state).king_path, [KingSystem.position(state)])
 
 func test_mounted_king_follow_menu_lists_field_armies_not_fleets() -> void:
 	session.use_data(SuiteData.repo())

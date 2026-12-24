@@ -8,12 +8,6 @@ extends RefCounted
 ## anything. The absorbed battle's side-level state is kept verbatim in
 ## `survivor.sources[<id>]`.
 
-## Side-level keys of the absorbed battle that are NOT folded into the survivor:
-## they stay under `sources` (the survivor's own stay as they are).
-const SOURCE_KEYS: Array[String] = ["parley", "commanders", "commander_nominees", "commander_nominee_seq", "actions", "formations",
-	"routed_side", "inspire_cooldown", "inspire_until", "start_day", "place_x_m", "place_y_m"]
-
-
 ## The day's merges, in id order, repeated until none is left (a survivor is
 ## checked again against later battles). Returns one `merge` event per merge.
 static func day(repo: DataRepository, state: GameState) -> Array:
@@ -21,7 +15,7 @@ static func day(repo: DataRepository, state: GameState) -> Array:
 	var again := true
 	while again:
 		again = false
-		var ids: Array = state.battles.map(func(b: Battle) -> int: return int(b.id))
+		var ids: Array = state.battles.map(func(b: Battle) -> int: return b.id)
 		ids.sort()
 		for i: int in ids.size():
 			for j: int in range(i + 1, ids.size()):
@@ -40,13 +34,13 @@ static func day(repo: DataRepository, state: GameState) -> Array:
 ## it beaten), not two towns, every side occupied, compatible allegiances, and two foes across them
 ## whose blocks touch or one of whom shoots at the other.
 static func mergeable(repo: DataRepository, state: GameState, a: Battle, b: Battle) -> bool:
-	if a == null or b == null or int(a.id) == int(b.id):
+	if a == null or b == null or a.id == b.id:
 		return false
-	if String(a.town) != "" and String(b.town) != "":
+	if a.town != "" and b.town != "":
 		return false
 	for battle: Battle in [a, b]:
 		if not (battle.pending_round as Dictionary).is_empty() or battle.flight.routed_side != "" \
-				or (battle.att as Array).is_empty() or (battle.def as Array).is_empty():
+				or (battle.att.units as Array).is_empty() or (battle.def.units as Array).is_empty():
 			return false
 	return __in_contact(repo, state, a, b) and _compatible(repo, state, a, b)
 
@@ -98,7 +92,7 @@ static func _compatible(repo: DataRepository, state: GameState, a: Battle, b: Ba
 static func _units(battle: Battle) -> Array:
 	var out: Array = []
 	for side: String in BattleSystem.SIDES:
-		out.append_array(battle.units(side))
+		out.append_array(battle.side(side).units)
 	out.sort()
 	return out
 
@@ -113,10 +107,10 @@ static func fold_battles(repo: DataRepository, state: GameState, a: Battle, b: B
 	# union by allegiance: survivor members first, then the absorbed in their old order
 	var moved := {}   # absorbed unit -> the side it stood on there
 	for side: String in BattleSystem.SIDES:
-		for code: String in gone.units(side):
+		for code: String in gone.side(side).units:
 			var into := BattleContacts.side_for(state, survivor, code)
-			if into != "" and not code in survivor.units(into):
-				survivor.units(into).append(code)
+			if into != "" and not code in survivor.side(into).units:
+				survivor.side(into).units.append(code)
 				moved[code] = side
 	var event := absorb(repo, state, survivor, gone, side_map, moved)
 	BattleDeployment.lay_out(repo, state, survivor)
@@ -126,14 +120,14 @@ static func fold_battles(repo: DataRepository, state: GameState, a: Battle, b: B
 
 ## The lower id survives unless only the other holds a town.
 static func survivor_of(a: Battle, b: Battle) -> Battle:
-	return b if String(b.town) != "" and String(a.town) == "" else a
+	return b if b.town != "" and a.town == "" else a
 
 
 ## Absorbed side -> the survivor side its units fall on, by allegiance.
 static func side_map_of(state: GameState, survivor: Battle, gone: Battle) -> Dictionary:
 	var side_map := {}
 	for side: String in BattleSystem.SIDES:
-		for code: String in gone.units(side):
+		for code: String in gone.side(side).units:
 			var into := BattleContacts.side_for(state, survivor, code)
 			if into != "":
 				side_map[side] = into
@@ -146,26 +140,22 @@ static func side_map_of(state: GameState, survivor: Battle, gone: Battle) -> Dic
 ## absorbed battle and unifies command. Returns the merge event (not yet noted).
 static func absorb(repo: DataRepository, state: GameState, survivor: Battle, gone: Battle,
 		side_map: Dictionary, moved: Dictionary) -> Dictionary:
-	var sid := int(survivor.id)
-	var gid := int(gone.id)
-	# the absorbed side-level state, verbatim, plus whatever it had already absorbed
-	var source := {}
-	var was := gone.to_dict()
-	for key: String in SOURCE_KEYS:
-		if was.has(key):
-			source[key] = was[key]
-	survivor.sources[str(gid)] = Battle.Absorbed.from_dict(source)
+	var sid := survivor.id
+	var gid := gone.id
+	# what the absorbed battle's sides had, plus whatever it had already absorbed
+	var source := __kept(gone)
+	survivor.sources[str(gid)] = source
 	for key: String in gone.sources:
 		if not survivor.sources.has(key):
 			survivor.sources[key] = gone.sources[key].clone() as Battle.Absorbed
 	for code: String in moved:   # an absorbed unit keeps the formation it stood in
 		var side_old: String = moved[code]
-		if not (gone.conduct.unit_formations as Dictionary).has(code) and gone.conduct.formations.has(side_old):
-			survivor.conduct.unit_formations[code] = _copy(gone.conduct.formations[side_old])
+		if not (gone.conduct.unit_formations as Dictionary).has(code) and not gone.side(side_old).formation.is_empty():
+			survivor.conduct.unit_formations[code] = _copy(gone.side(side_old).formation)
 	for side: String in BattleSystem.SIDES:
-		survivor.units(side).assign(_dedupe(survivor.units(side)))
+		survivor.side(side).units.assign(_dedupe(survivor.side(side).units))
 	# a unit that broke in one of the two and has since come to stand in the other fights on
-	var stood: Array = (survivor.att + survivor.def).filter(func(code: String) -> bool:
+	var stood: Array = (survivor.att.units + survivor.def.units).filter(func(code: String) -> bool:
 		return not (gone if moved.has(code) else survivor).flight.broken.has(code))
 	_fold_dict(survivor.book.personnel_entries, gone.book.personnel_entries)
 	_fold_dict(survivor.book.unit_entries, gone.book.unit_entries)
@@ -203,7 +193,7 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Battle, gon
 		if side != "":
 			cache["side"] = side
 	for side: String in side_map:
-		for code: String in gone.flight.brought.get(side, gone.units(side)):
+		for code: String in gone.side(side).counted():
 			BattleBreak.bring(survivor, side_map[side], code)
 	fold_standoff(survivor, gone, moved)
 	if gone.ground.joined_day >= 0 and not survivor.ground.joined_day >= 0:   # one line already fights: both do
@@ -212,8 +202,8 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Battle, gon
 		survivor.talk.rites = _copy(gone.talk.rites)
 	if survivor.conduct.hint.is_empty() and not gone.conduct.hint.is_empty():
 		survivor.conduct.hint = _copy(gone.conduct.hint)
-	survivor.start_day = mini(int(survivor.start_day), int(gone.start_day))
-	survivor.rounds = maxi(int(survivor.rounds), int(gone.rounds))
+	survivor.start_day = mini(survivor.start_day, gone.start_day)
+	survivor.rounds = maxi(survivor.rounds, gone.rounds)
 	if survivor.last_resolved_day >= 0 or gone.last_resolved_day >= 0:
 		survivor.last_resolved_day = maxi(int(survivor.last_resolved_day), int(gone.last_resolved_day))
 	if survivor.ground.deployed_day >= 0 or gone.ground.deployed_day >= 0:
@@ -235,6 +225,26 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Battle, gon
 	return event
 
 
+## What `gone`'s sides had that is not folded into the survivor, which keeps its own: their
+## orders, commanders and formations, its terms, and where and when it began. Its units and
+## those it brought are folded.
+static func __kept(gone: Battle) -> Battle.Absorbed:
+	var kept := Battle.Absorbed.new()
+	kept.start_day = gone.start_day
+	kept.spot = gone.spot.clone() as Battle.Spot if gone.spot != null else null
+	kept.talk.parley = gone.talk.parley.duplicate(true)
+	kept.flight.routed_side = gone.flight.routed_side
+	for side: String in BattleSystem.SIDES:
+		var had := gone.side(side).clone() as Battle.Side
+		had.units.clear()
+		had.brought = null
+		if side == "att":
+			kept.att = had
+		else:
+			kept.def = had
+	return kept
+
+
 ## The stand-off: formed days fold as a union; a unit of a battle already fought before
 ## the stand-off (rounds > 0, no flag) counts as formed on day 0, so the merge never
 ## stops it fighting.
@@ -245,7 +255,7 @@ static func fold_standoff(survivor: Battle, gone: Battle, moved: Dictionary) -> 
 		if not formed.has(code): formed[code] = int(gone.ground.formed_day[code])
 	for pair: Array in [[survivor, true], [gone, false]]:
 		var battle: Battle = pair[0]
-		if battle.ground.standoff or int(battle.rounds) == 0: continue
+		if battle.ground.standoff or battle.rounds == 0: continue
 		for code: String in _units(battle):
 			if bool(pair[1]) and moved.has(code): continue   # it came from the other battle
 			if not formed.has(code): formed[code] = 0

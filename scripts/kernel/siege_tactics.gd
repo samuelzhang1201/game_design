@@ -18,7 +18,7 @@ const CUT_ORDER := ["engines", "ladders", "mine", "bombard", "blockade"]
 ## battle that is not at the town.
 static func men_of(repo: DataRepository, state: GameState, code: String, town: String) -> int:
 	var b := BattleSystem.battle_of(state, code)
-	if b != null and String(b.town) != town:
+	if b != null and b.town != town:
 		return 0
 	return maxi(0, ArmySystem.fit_count(repo, state, code) - PrisonerBurden.guard_count(repo, state, code))
 

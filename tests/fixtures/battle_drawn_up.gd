@@ -29,12 +29,12 @@ static func field(repo: DataRepository, seed_value: int, att: Array, def: Array,
 		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
 	state.battles.assign([battle])
 	for side: String in BattleSystem.SIDES:
-		for code: String in battle[side]:
+		for code: String in battle.side(side).units:
 			BattleBreak.bring(battle, side, code)
 	BattleFormation.ensure(battle)
 	BattleRules.freeze(repo, state, battle)
 	BattleDeployment.choose_ground(repo, state, battle)
-	return {"repo": repo, "state": state, "battle": battle, "att": battle["att"].duplicate(), "def": battle["def"].duplicate()}
+	return {"repo": repo, "state": state, "battle": battle, "att": battle.att.units.duplicate(), "def": battle.def.units.duplicate()}
 
 
 static func __units(repo: DataRepository, state: GameState, table: Dictionary, arms: Array, side: int, people: int) -> Array:

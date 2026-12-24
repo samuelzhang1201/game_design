@@ -59,7 +59,7 @@ func readings() -> Dictionary:
 	return src.game.per_revision(&"strength", func() -> Dictionary:
 		var out := {}
 		for battle: Battle in state.battles:
-			for code: String in battle.att + battle.def:
+			for code: String in battle.att.units + battle.def.units:
 				out[code] = KnownStrength.of(ctx.repo, state, battle, code)
 		return out)
 

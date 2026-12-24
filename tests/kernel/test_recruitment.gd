@@ -58,7 +58,7 @@ func test_quote_and_paid_reservation_include_commander_without_free_supplies() -
 	assert_eq(SaveLoad.state_hash(state), before, "a preview reserves nothing")
 	assert_eq(RecruitmentSystem.recruit(repo, state, request).error, Msg.ok())
 	assert_eq(int(state.metrics["treasury"]), 560)
-	assert_eq(Words.text(repo, state, state.world_log.back()["reason"]), "paid personnel and equipment for a new regiment mustering at %s"
+	assert_eq(Words.text(repo, state, state.world_log.back().reason), "paid personnel and equipment for a new regiment mustering at %s"
 		% String(repo.burgs[request.assembly_town]["label"]), "it has no name yet")
 	assert_eq(MilitaryPopulation.available(repo, state, province, "rural_population"), 400)
 	assert_eq(int(WorldLedger.value_of(repo, state, MilitaryPopulation.path(province, "rural_population"))), 1000)

@@ -517,9 +517,9 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Answer:
 			return Answer.refused(Msg.diag("military_bootstrap.malformed_saved_active_battlefield"))
 		BattleRules.freeze(repo, candidate, battle)
 		BattleFormation.ensure(battle)
-		if battle.conduct.actions.is_empty():
-			battle.conduct.actions = {"att": {"kind": "attack", "reason": Msg.make("battle.reason.resume_engagement")},
-				"def": {"kind": "hold", "reason": Msg.make("battle.reason.defend_engagement")}}
+		if battle.att.order == null and battle.def.order == null:
+			battle.att.order = Battle.Order.new("attack", Msg.make("battle.reason.resume_engagement"))
+			battle.def.order = Battle.Order.new("hold", Msg.make("battle.reason.defend_engagement"))
 	# Completed main organization IDs are authoritative even if today's cap differs.
 	if version == 1:
 		candidate.military_migration["organization_pending"] = false

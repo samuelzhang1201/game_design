@@ -35,8 +35,8 @@ func _fixture(flip: bool) -> Dictionary:
 	state.king_state.y_m = 100000000
 	for b: Battle in state.battles:
 		BattleFormation.ensure(b)
-		BattleReport.enroll(state, b, String(b.att[0]), "att")
-		BattleReport.enroll(state, b, String(b.def[0]), "def")
+		BattleReport.enroll(state, b, String(b.att.units[0]), "att")
+		BattleReport.enroll(state, b, String(b.def.units[0]), "def")
 		BattleDeployment.choose_ground(repo, state, b)
 	return {"repo": repo, "state": state, "p1": p1, "p2": p2, "f1": f1, "f2": f2}
 

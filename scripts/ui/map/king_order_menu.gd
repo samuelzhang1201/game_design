@@ -67,7 +67,7 @@ func _open(at: Vector2) -> void:
 		var params := {"regiment": code}
 		if Msg.is_ok(ActionSystem.new(session.kernel.data).validate(ActionRequest.make("KING_FOLLOW", params), session.kernel.state)):
 			_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.follow", {"who": reg.label, "gold": int(OrderCosts.gold_of(session.kernel.data, "KING_FOLLOW"))}), {"action": "KING_FOLLOW", "params": params})
-	if String(session.kernel.state.king_state.get("follow_code", "")) != "":
+	if session.kernel.state.king_state.follow_code != "":
 		var here := KingSystem.position(session.kernel.state)
 		_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.leave", {"gold": int(OrderCosts.gold_of(session.kernel.data, "KING_MOVE"))}), {"action": "KING_MOVE", "params": {"x_m": here.x, "y_m": here.y, "route_m": [here]}})
 	for battle: Battle in session.kernel.state.battles:
@@ -92,8 +92,9 @@ func _chosen(id: int) -> void:
 			return
 		var request: Dictionary = _pending.duplicate(true)
 		cancel()
-		var out: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(String(request["action"]), request["params"])])
-		if not bool(out.get("ok", false)): session.publish_news(out["error"])
+		var outcome: OrderOutcome = await session.ask(&"try_execute", [ActionRequest.make(String(request["action"]), request["params"])])
+		if not outcome.ok:
+			session.publish_news(outcome.error)
 	elif row.has("action"):
 		# next frame: as this menu closes, the window takes the focus back and shuts any popup then open
 		await get_tree().process_frame

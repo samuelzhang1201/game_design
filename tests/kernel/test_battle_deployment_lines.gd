@@ -167,7 +167,7 @@ func test_two_units_abreast_across_the_axis() -> void:
 	var b := String(f.ours[1])
 	_foot(f, b, 240)
 	_stand(f, b, Vector2i(9000, 0))
-	assert_true(BattleContacts.join(f.repo, f.state, int(f.battle.id), b, "att"))
+	assert_true(BattleContacts.join(f.repo, f.state, f.battle.id, b, "att"))
 	for i: int in 2:
 		_day(f)
 	assert_eq(_at(f, f.a), Vector2i(7550, 0))
@@ -194,7 +194,8 @@ func test_retreat_order_stops_both_sides() -> void:
 	var f := _fixture()
 	_stand(f, f.a, Vector2i(12000, 0))
 	_stand(f, f.enemy, Vector2i.ZERO)
-	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "retreat"}}
+	f.battle.att.order = Battle.Order.new("hold")
+	f.battle.def.order = Battle.Order.new("retreat")
 	_day(f)
 	assert_eq(_at(f, f.a), Vector2i(12000, 0))
 	assert_eq(_at(f, f.enemy), Vector2i.ZERO)
@@ -238,7 +239,7 @@ func test_friends_pass_through_each_other_a_foe_stops() -> void:
 		_stand(f, f.a, Vector2i(13000, 0))
 		_stand(f, f.enemy, Vector2i(9000, 0) if foe else Vector2i(4000, 0))
 		if not foe:
-			assert_true(BattleContacts.join(f.repo, f.state, int(f.battle.id), b, "att"))
+			assert_true(BattleContacts.join(f.repo, f.state, f.battle.id, b, "att"))
 			_stand(f, b, Vector2i(11500, 0))
 		_day(f)
 		assert_eq(BattleLines.cell_of(f.battle, f.a), {"line": BattleCells.FRONT, "file": 0})
@@ -263,12 +264,12 @@ func test_six_a_side_all_reach_their_cells() -> void:
 	assert_eq(events.filter(func(e: Dictionary) -> bool: return e.kind == "start").size(), 1)
 	f["battle"] = f.state.battles[0]
 	for side: String in BattleSystem.SIDES:
-		f.battle.conduct.actions[side] = {"kind": "hold"}
+		f.battle.side(side).order = Battle.Order.new("hold")
 	for i: int in 4:
 		f.state.day += 1
 		BattleContacts.prepare_day(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1)
-	assert_eq([f.battle.att.size(), f.battle.def.size()], [6, 6])
+	assert_eq([f.battle.att.units.size(), f.battle.def.units.size()], [6, 6])
 	assert_eq(f.battle.ground.cells.size(), 12, "every one holds a cell")
 	for code: String in twelve:
 		assert_true(BattleDeployment.formed(f.battle, code), code + " has formed")

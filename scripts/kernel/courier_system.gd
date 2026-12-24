@@ -43,7 +43,7 @@ static func day_budget(repo: DataRepository, kind: String) -> int:
 ## realm holds, in order: the crown's home province, its controlled provinces,
 ## then any province by code.
 static func origin(repo: DataRepository, state: GameState) -> Vector2:
-	if not state.king_state.is_empty():
+	if state.king_state.is_placed():
 		return ArmyRoute.metres_to_pack(repo, KingSystem.position(state))
 	var realm := repo.resolve_realm("player_realm")
 	var cap := String((repo.kingdoms.get(realm, {}) as Dictionary).get("capital_burg", ""))
@@ -711,8 +711,6 @@ static func _spy_placed(repo: DataRepository, state: GameState, c: Dictionary, e
 ## set_out events, the day's dispatch).
 static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Dictionary:
 	if _is_king_report(c):
-		state.king_state["last_report"] = {"courier_id": int(c["id"]),
-			"battle_id": int(first_order(c).get("battle_id", -1)), "received_day": state.absolute_day()}
 		var report_data: Dictionary = first_order(c).get("report", {}).duplicate(true)
 		BattleEvents.receive_report(state, report_data)
 		var title: Variant = report_data.get("title", Msg.make("letter.title.king_report"))

@@ -159,7 +159,7 @@ func test_a_loan_due_unpaid_takes_the_manor() -> void:
 	assert_eq(_purse(), purse + 100)
 	assert_eq(int(_last_log("Harrow", "loan")["delta"]), 100)
 	assert_eq(MapManors.owner_of(data, s, cell), "Harrow")
-	assert_eq(String((s.manor_log.back() as Dictionary)["reason"]["key"]), "manor.reason.loan_default")
+	assert_eq(Msg.key_of(s.manor_log[-1].reason), "manor.reason.loan_default")
 	assert_eq(int(s.houses["Harrow"]["memory"]), memory - 25)
 	assert_almost_eq(float(s.metrics["legitimacy"]), legit + data.bal("loan_default_legitimacy"), 0.001)
 	assert_eq(s.loans, [])

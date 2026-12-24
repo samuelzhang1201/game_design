@@ -185,10 +185,10 @@ func test_the_month_is_settled_once_and_survives_a_save() -> void:
 	assert_eq(ArmyPay.settle_month(data, s).crown, 125)
 	assert_eq(int(s.metrics["treasury"]), 875)
 	var found := false
-	for line: Dictionary in s.world_log:
-		if String(line.get("source", "")) == "military_wages:2":
+	for line in s.world_log:
+		if line.source == "military_wages:2":
 			found = true
-			assert_false(Msg.is_blank(line.get("reason", "")))
+			assert_false(Msg.is_blank(line.reason))
 	assert_true(found, "the wage debit is a reasoned WorldLedger line")
 	var before := SaveLoad.state_hash(s)
 	s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))

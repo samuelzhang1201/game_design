@@ -16,8 +16,8 @@ func _battle_of(state: GameState, code: String, at: Vector2i, facing := 0) -> Ba
 	var battle := Battle.from_dict({"id": 1, "town": "", "rounds": 0, "place_x_m": at.x, "place_y_m": at.y, "att": [], "def": [code],
 		"deployment_axis_deg": facing, "cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1})
 	BattleReport.enroll(state, battle, code, "def")
-	state.king_state["x_m"] = at.x  # the king is by: he sees his losses as they fall
-	state.king_state["y_m"] = at.y
+	state.king_state.x_m = at.x  # the king is by: he sees his losses as they fall
+	state.king_state.y_m = at.y
 	return battle
 
 
@@ -134,7 +134,7 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 	var contacts := BattleContacts.discover_contacts(repo, state)
 	assert_false(contacts.is_empty(), "real contact starts the encounter")
 	assert_false(state.battles.is_empty())
-	assert_eq(state.battles[0].att, [own], "marching into the enemy garrison makes the player attack")
+	assert_eq(state.battles[0].att.units, [own], "marching into the enemy garrison makes the player attack")
 	var frozen := SaveLoad.state_hash(state)
 	for code: String in [own, foe]:
 		var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
@@ -301,7 +301,7 @@ func test_only_units_in_sight_expose_rows() -> void:
 	var battle := _battle_of(state, own, Vector2i(200, 300))
 	Regiment.edit_of(state, foe).x_m = -1000000
 	Regiment.edit_of(state, foe).y_m = -1000000
-	battle.att.assign([foe])
+	battle.att.units.assign([foe])
 	battle.ground.cells[foe] = {"line": BattleCells.FRONT, "file": 0}
 	state.battles.assign([battle])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})

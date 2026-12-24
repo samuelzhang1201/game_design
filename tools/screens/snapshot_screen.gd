@@ -1507,8 +1507,8 @@ func _moment(what: String) -> void:
 ## Each battle unit's phase (BattlePresentation.unit_phase), printed with a shot.
 func _print_phases() -> void:
 	for battle: Battle in session.kernel.state.battles if session.kernel.state != null else []:
-		print("day %d battle %d rounds=%d phases=%s" % [session.kernel.state.absolute_day(), int(battle.id), int(battle.rounds),
-			(battle.att + battle.def).map(func(c: String) -> String: return c + ":" + BattlePresentation.unit_phase(session.kernel.data, session.kernel.state, battle, c))])
+		print("day %d battle %d rounds=%d phases=%s" % [session.kernel.state.absolute_day(), battle.id, battle.rounds,
+			(battle.att.units + battle.def.units).map(func(c: String) -> String: return c + ":" + BattlePresentation.unit_phase(session.kernel.data, session.kernel.state, battle, c))])
 		var units: Map3DLayerUnits = _root.current_screen.map3d_view()._units \
 			if _root != null and _root.current_screen != null and _root.current_screen.has_method("map3d_view") else null
 		if units == null:
@@ -1527,7 +1527,7 @@ func _print_lines(battle: Battle, units: Map3DLayerUnits) -> void:
 	var near := {"att": INF, "def": -INF}
 	var h := 0.0
 	for side: String in ["att", "def"]:
-		for code: String in battle.units(side):
+		for code: String in battle.side(side).units:
 			var piece: Map3DPiece = units._build.pieces.get(code)
 			var lo := INF
 			var hi := -INF
@@ -2290,10 +2290,10 @@ func _stage_battle_encounter() -> void:
 	if _battle_king and own != "":
 		var at := Units.at_m(session.kernel.data, session.kernel.state, own)
 		session.fixture(func(s: GameState) -> void:
-			s.king_state["x_m"] = at.x
-			s.king_state["y_m"] = at.y
-			s.king_state["follow_code"] = own
-			s.king_state["travel_state"] = "following")
+			var king := King.edit_of(s)
+			king.stand(at)
+			king.follow_code = own
+			king.travel_state = King.FOLLOWING)
 	# the staged unit was put on its ground, it did not march there: its piece is built anew, or its
 	# figures (and its commander with them) would walk in from its camp for the whole stand-off
 	var staged: Map3DLayerUnits = _root.current_screen.map3d_view()._units \

@@ -312,16 +312,16 @@ func test_the_kernels_winner_wins_on_the_field() -> void:
 	repo.balance["parley_min_fit_men"] = 300  # the fixture's foe is 306 men
 	var formed := {}
 	for side: String in BattleSystem.SIDES:
-		for code: String in battle.units(side):
+		for code: String in battle.side(side).units:
 			formed[code] = state.absolute_day()
 	battle.ground.formed_day = formed
 	var at := Units.at_m(repo, state, String(f["own"]))
-	state.king_state["x_m"] = at.x
-	state.king_state["y_m"] = at.y
+	state.king_state.x_m = at.x
+	state.king_state.y_m = at.y
 	repo.balance["duel_odds_min_permille"] = 1000  # the crown's champion wins
 	repo.balance["duel_odds_max_permille"] = 1000
 	repo.duel_fates = [{"fate": "killed", "weight": 1}]
-	var offer := BattleParley.offer(repo, state, int(battle.id))
+	var offer := BattleParley.offer(repo, state, battle.id)
 	assert_eq(offer.status, "blocked", "the king is asked")
 	var crown := BattleParley.champions(repo, state, battle, BattleParley.crown_side(state, battle))
 	var duel: Dictionary = BattleParley.choose(repo, state, String(offer.decision.token), "champion:" + crown[0]).duel
@@ -467,11 +467,14 @@ func test_the_king_stands_behind_the_line_he_rides_with() -> void:
 	king.model = load("res://scenes/models/characters/king.tscn")
 	add_child_autofree(king)
 	king.bind(ctx, ctx.cam, ctx.game, layer)
-	var alone := {"x_m": at.x, "y_m": at.y, "travel_state": "stationary"}
-	king.apply_snapshot({"king": alone, "king_path": []})
+	var alone := King.from_dict({"x_m": at.x, "y_m": at.y, "travel_state": "stationary"})
+	king.apply_snapshot(Map3DSnapshot.new(alone))
 	king.step(STEP)
 	var tall := king.scale.y
-	king.apply_snapshot({"king": alone.merged({"follow_code": f["own"], "travel_state": "following"}, true), "king_path": []})
+	var with_it := alone.clone()
+	with_it.follow_code = f["own"]
+	with_it.travel_state = King.FOLLOWING
+	king.apply_snapshot(Map3DSnapshot.new(with_it))
 	king.step(STEP)
 	var face := WarFront.facing_vector(block.battle.facing_deg)
 	for group: Map3DPiece.Group in block.battle.groups:

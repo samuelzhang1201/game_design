@@ -28,8 +28,8 @@ func _stand(ours: int, theirs: int) -> void:
 	Personnel.replace(repo, state, own, ours)
 	Personnel.replace(repo, state, foe, theirs)
 	BattleContacts.discover_contacts(repo, state)
-	state.king_state["x_m"] = Units.at_m(repo, state, own).x
-	state.king_state["y_m"] = Units.at_m(repo, state, own).y
+	state.king_state.x_m = Units.at_m(repo, state, own).x
+	state.king_state.y_m = Units.at_m(repo, state, own).y
 	ctx = Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	ctx.cam.view_size = Vector2(1280, 720)
@@ -124,7 +124,7 @@ func test_a_unit_close_to_breaking_and_one_without_word_are_told_apart() -> void
 	assert_false(_bar(own).shaken)
 	Regiment.edit_of(state, own).morale = 25
 	assert_true(_bar(own).shaken)
-	state.king_state["x_m"] = int(state.king_state["x_m"]) + 100 * int(repo.bal("king_command_radius_m"))
+	state.king_state.x_m = state.king_state.x_m + 100 * int(repo.bal("king_command_radius_m"))
 	state.battles[0].rounds = 1
 	state.battles[0].last_resolved_day = state.absolute_day()
 	assert_true(_bar(own).stale, "the king rode off, and it has fought since")

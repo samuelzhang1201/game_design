@@ -27,6 +27,10 @@ static func _fields(o: Object) -> Array:
 static func _other(v: Variant) -> Variant:
 	if v is StateRecord:   # a part that may be missing
 		return null
+	if StateRecord.holds_records(v) and v.is_empty():
+		var more: Array = v.duplicate()
+		more.append(v.get_typed_script().new())
+		return more
 	if StateRecord.holds_records(v):   # it takes nothing but records: one goes
 		var fewer: Variant = v.duplicate()
 		fewer.erase(fewer.keys()[0] if fewer is Dictionary else fewer[0])
@@ -60,11 +64,9 @@ func test_reading_twice_gives_the_same_hashes() -> void:
 
 
 func test_only_the_known_fields_hold_objects() -> void:
-	var holding := _fields(state).filter(func(f: String) -> bool:
-		return not f in GameState.UNSAVED and _holds_object(state.get(f)))
-	holding.sort()
-	assert_eq(holding, ["ai_hosts", "army_roster", "characters", "event_state", "foes", "hazards", "law_decree", "law_in_force",
-		"military_cohorts", "military_events", "military_rosters", "regiments", "relationships", "rng", "town_stock", "war_plans"])
+	var known := GameState.RECORDS + ["characters", "factions", "rng"]
+	assert_eq(_fields(state).filter(func(f: String) -> bool:
+		return not (f in GameState.UNSAVED or f in known) and _holds_object(state.get(f))), [])
 
 
 func test_a_write_to_any_field_of_a_held_object_shows() -> void:

@@ -182,7 +182,7 @@ func _offer_battle_event(state: GameState, tx: Dictionary, id: int) -> Progress:
 		if not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == event.token):
 			journal["battles"].append({"kind": "battle_event", "battle_id": id,
 				"token": event.token, "event_id": event.event_id, "receipt": event.receipt.duplicate(true),
-				"unit": event.unit, "att": battle.codes("att"), "def": battle.codes("def"),
+				"unit": event.unit, "att": battle.att.codes(), "def": battle.def.codes(),
 				"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y})
 		tx["pending_decision"] = {}
 	return offer
@@ -206,7 +206,7 @@ func _offer_parley(state: GameState, tx: Dictionary, id: int) -> Progress:
 		if BattleParley.is_news(offer.duel) and not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == token):
 			var line: Dictionary = offer.duel
 			line.merge({"kind": "duel", "battle_id": id, "token": token, "crown_side": BattleParley.crown_side(state, battle),
-				"att": battle.codes("att"), "def": battle.codes("def"),
+				"att": battle.att.codes(), "def": battle.def.codes(),
 				"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y}, true)
 			journal["battles"].append(line)
 		tx["pending_decision"] = {}
@@ -404,7 +404,7 @@ func _resolve_battles(state: GameState, tx: Dictionary, in_parts := false) -> Pr
 		if String(tx.get("battle_step", "")) != "fighting":
 			var ids: Array = []
 			for battle: Battle in state.battles:
-				var id := int(battle.id)
+				var id := battle.id
 				if not id in (tx.get("over_battle_ids", []) as Array) \
 						and not id in (tx.get("processed_battle_ids", []) as Array):
 					ids.append(id)
@@ -497,7 +497,7 @@ func _resolve_legacy_day(state: GameState, _close_month := false) -> Day:
 				if not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == event.token):
 					journal["battles"].append({"kind": "battle_event", "battle_id": id,
 						"token": event.token, "event_id": event.event_id, "receipt": event.receipt.duplicate(true),
-						"unit": event.unit, "att": battle.codes("att"), "def": battle.codes("def"),
+						"unit": event.unit, "att": battle.att.codes(), "def": battle.def.codes(),
 						"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y})
 				tx["pending_decision"] = {}
 			var step := BattleSystem.step_battle(data, state, id)
@@ -574,9 +574,6 @@ func _before_battles(state: GameState, journal: Dictionary) -> Array:
 	if not journal.has("king_advanced"):
 		KingSystem.step_day(data, state)
 		journal["king_advanced"] = true
-		journal["king_state"] = state.king_state.duplicate(true)
-	if state.king_state.is_empty() and journal.has("king_state"):
-		state.king_state = journal["king_state"].duplicate(true)
 	# A province or a camp the realm lost, or a camp left empty, forgets its
 	# laws.
 	LawSystem.reconcile(data, state)

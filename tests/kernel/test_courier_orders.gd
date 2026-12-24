@@ -79,8 +79,8 @@ func test_king_in_command_range_delivers_army_order_without_a_courier_or_fee() -
 	Regiment.edit_of(s, code).x_m = pos.x
 	Regiment.edit_of(s, code).y_m = pos.y
 	Regiment.edit_of(s, code).camp_town = ""
-	s.king_state["x_m"] = pos.x
-	s.king_state["y_m"] = pos.y
+	s.king_state.x_m = pos.x
+	s.king_state.y_m = pos.y
 	var dest := _land_near(s, r)
 	assert_ne(dest, Vector2.ZERO)
 	var dest_m := ArmyRoute.pack_to_metres(repo, dest)

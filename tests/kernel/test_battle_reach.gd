@@ -75,7 +75,7 @@ func test_a_field_battle_fights_no_round_out_of_reach() -> void:
 	var rng: Dictionary = f.state.rng.to_dict()
 	var supplies := Units.record(f.state, f.a).supplies
 	BattleSystem.fight(f.repo, f.state, f.battle, f.events)
-	assert_eq(int(f.battle.rounds), 0, "4 km apart: no round")
+	assert_eq(f.battle.rounds, 0, "4 km apart: no round")
 	assert_eq(f.state.rng.to_dict(), rng, "no draw")
 	assert_eq(Units.record(f.state, f.enemy).morale, 100, "no verdict on anyone's morale")
 	assert_eq(Units.record(f.state, f.a).supplies, supplies, "and no attack to feed")
@@ -131,7 +131,7 @@ func test_a_pursuit_that_cannot_close_ends_the_battle() -> void:
 func test_a_holding_side_does_not_pursue() -> void:
 	var f := _fixture()
 	_held_withdrawal(f)
-	f.battle.conduct.actions.att = {"kind": "hold"}
+	f.battle.att.order = Battle.Order.new("hold")
 	f.state.day += 1
 	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(_at(f, f.a), Vector2i(4000, 0))
@@ -140,7 +140,7 @@ func test_a_holding_side_does_not_pursue() -> void:
 func test_a_bounded_pursuit_stops_at_its_farthest() -> void:
 	var f := _fixture(4900)
 	_held_withdrawal(f)
-	f.battle.conduct.actions.att = {"kind": "hold"}
+	f.battle.att.order = Battle.Order.new("hold")
 	var order := {"id": "p", "unit": f.a, "battle_id": 896, "task": "pursue", "max_route_m": 1000}
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, order).get("status"), "pending")
 	BattleTaskSystem.deliver_task(f.repo, f.state, "p")

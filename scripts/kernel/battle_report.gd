@@ -76,7 +76,7 @@ static func tally(state: GameState, battle: Battle, identity := "") -> Dictionar
 		var captured_here := 0
 		var released_captives := 0
 		for batch: PrisonerBatch in state.prisoner_batches.values():
-			if batch.source_cohort == id and BattleSystem.canonical(state, batch.battle_id) == int(battle.id):
+			if batch.source_cohort == id and BattleSystem.canonical(state, batch.battle_id) == battle.id:
 				captured_here += batch.initial_count
 				released_captives += batch.released_count
 		counts.captured += captured_here
@@ -121,9 +121,9 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 	if battle == null:
 		return {"error": Msg.diag("battle_report.no_battle", {"battle_id": battle_id})}
 	var record := {"battle_id": battle_id, "start_day": battle.start_day,
-		"end_day": state.absolute_day(), "rounds": int(battle.rounds),
+		"end_day": state.absolute_day(), "rounds": battle.rounds,
 		"place_x_m": battle.at().x, "place_y_m": battle.at().y,
-		"town": String(battle.town), "personnel": tally(state, battle),
+		"town": battle.town, "personnel": tally(state, battle),
 		"identities": {"commoner": tally(state, battle, "commoner"), "noble": tally(state, battle, "noble")},
 		"entries": battle.book.personnel_entries.duplicate(true),
 		"reinforcements": battle.happenings.reinforcement_evidence.duplicate(true), "prisoners": [],
@@ -151,7 +151,10 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 		record.participants.append(participant)
 	record.participants.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return String(a.code) < String(b.code) if a.side == b.side else String(a.side) < String(b.side))
-	record["formations"] = battle.conduct.formations.duplicate(true)
+	record["formations"] = {}
+	for side: String in BattleSystem.SIDES:
+		if not battle.side(side).formation.is_empty():
+			record["formations"][side] = battle.side(side).formation.duplicate(true)
 	if not battle.conduct.hint.is_empty():
 		record["hint"] = battle.conduct.hint.duplicate()
 	record["orders"] = []
@@ -227,7 +230,7 @@ static func custody_batches(repo: DataRepository, state: GameState, battle_id: i
 static func note(battle: Battle, events: Array) -> void:
 	if battle.book.report_events.is_empty(): battle.book.report_events = []
 	for event: Dictionary in events:
-		if int(event.get("battle_id", -1)) == int(battle.id) and not event in battle.book.report_events:
+		if int(event.get("battle_id", -1)) == battle.id and not event in battle.book.report_events:
 			battle.book.report_events.append(event.duplicate(true))
 
 ## Only this filtered copy may leave kernel truth in a report courier. `king_there`: `realm`'s king saw

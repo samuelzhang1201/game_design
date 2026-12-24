@@ -61,9 +61,9 @@ func test_an_older_save_s_step_19a_sentences_load_as_legacy() -> void:
 		{"axis": "chivalry", "realm": "x", "delta": -1, "reason": kept, "from_tier": 0, "to_tier": 0, "tick": 1}]
 	d["records"] = {"char_x": ["Caught skimming the war workshops, spring of year 1 (5 gold)"]}
 	var s := GameState.from_dict(d)
-	assert_eq(s.army_group_log[0]["reason"], Msg.legacy("formed by the crown"))
-	assert_eq(s.development_log[0]["reason"], Msg.legacy("a school"))
-	assert_eq(s.development_log[1]["reason"], kept)
+	assert_eq(s.army_group_log[0].reason, Msg.legacy("formed by the crown"))
+	assert_eq(s.development_log[0].reason, Msg.legacy("a school"))
+	assert_eq(s.development_log[1].reason, kept)
 	assert_eq(s.records["char_x"][0], Msg.legacy("Caught skimming the war workshops, spring of year 1 (5 gold)"))
 	assert_eq(Words.text(data, s, s.records["char_x"][0]), "Caught skimming the war workshops, spring of year 1 (5 gold)")
 

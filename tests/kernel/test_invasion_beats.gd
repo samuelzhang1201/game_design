@@ -73,8 +73,8 @@ func _field_lost_to(code: String) -> Dictionary:
 
 
 func _king_at(at: Vector2i) -> void:
-	s.king_state["x_m"] = at.x
-	s.king_state["y_m"] = at.y
+	s.king_state.x_m = at.x
+	s.king_state.y_m = at.y
 
 
 func _far_from(at: Vector2i) -> Vector2i:
@@ -140,7 +140,7 @@ func test_the_king_rides_to_his_army() -> void:
 	assert_eq(String(done[0]["kind"]), "king_rides")
 	var code := String(done[0]["reason"]["params"]["regiment"])
 	assert_true(HouseLevies.is_kings(repo, s, code), code + " takes his orders")
-	assert_ne(String(s.king_state["travel_state"]), "stationary")
+	assert_ne(s.king_state.travel_state, "stationary")
 	KingSystem.step_day(repo, s)
 	var there := Vector2(Units.at_m(repo, s, code))
 	assert_lt(Vector2(KingSystem.position(s)).distance_to(there), Vector2(before).distance_to(there), "a day nearer")
@@ -152,7 +152,7 @@ func test_a_king_already_with_a_regiment_stays_with_it() -> void:
 	Regiment.edit_of(s, code).camp_town = ""
 	assert_true(KingSystem.follow(repo, s, code).is_ok())
 	EventEffects.apply("king_rides", s, repo)
-	assert_eq(String(s.king_state["follow_code"]), code)
+	assert_eq(s.king_state.follow_code, code)
 
 
 ## --- when C0-29 comes -----------------------------------------------------------

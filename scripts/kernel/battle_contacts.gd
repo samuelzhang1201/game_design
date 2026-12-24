@@ -98,11 +98,11 @@ static func halt(state: GameState, code: String, toward := Vector2i(-1, -1)) -> 
 static func side_for(state: GameState, b: Battle, code: String) -> String:
 	var foe := ArmySystem.is_foe(state, code)
 	for side: String in BattleSystem.SIDES:
-		for c: Variant in b.units(side):
+		for c: Variant in b.side(side).units:
 			if ArmySystem.is_foe(state, String(c)) == foe:
 				return side
 	for side: String in BattleSystem.SIDES:
-		if (b.units(side) as Array).is_empty():
+		if (b.side(side).units as Array).is_empty():
 			return side
 	return ""
 
@@ -118,13 +118,13 @@ static func join(repo: DataRepository, state: GameState, battle_id: int, code: S
 			or not (b.pending_round as Dictionary).is_empty():
 		return false
 	if BattleSystem.battle_of(state, code) != null or side_for(state, b, code) != side \
-			or String(b.flight.routed_side) == side or b.flight.broken.has(code) \
+			or b.flight.routed_side == side or b.flight.broken.has(code) \
 			or BattleBreak.worn(repo, state, code) or not has_room(repo, state, b, side):
 		return false
 	BattleRules.ensure_parties(b)   # an old save's default is taken before the newcomer is in the list
 	if not b.talk.parley.is_empty():   # the frozen terms are inherited: the reinforcement becomes a party
 		b.talk.parley.parties[side].append(code)
-	(b.units(side) as Array).append(code)
+	(b.side(side).units as Array).append(code)
 	BattleBreak.bring(b, side, code)
 	BattleReport.enroll(state, b, code, side)
 	b.happenings.event_reinforcements.append(code)
@@ -137,7 +137,7 @@ static func join(repo: DataRepository, state: GameState, battle_id: int, code: S
 
 ## Whether `side` has fewer than battle_max_units units that are not leaving.
 static func has_room(repo: DataRepository, state: GameState, b: Battle, side: String) -> bool:
-	return (b.units(side) as Array).filter(func(c: String) -> bool: return not BattleEngagement.leaving(state, b, c)).size() \
+	return (b.side(side).units as Array).filter(func(c: String) -> bool: return not BattleEngagement.leaving(state, b, c)).size() \
 		< int(repo.bal("battle_max_units"))
 
 
@@ -336,8 +336,8 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 	var lines := {}   # battle index -> where its units stand
 	for i: int in state.battles.size():
 		var b: Battle = state.battles[i]
-		if String(b.town) == "" and not (b.att as Array).is_empty() and not (b.def as Array).is_empty():
-			lines[i] = (b.att + b.def).filter(func(unit: String) -> bool: return _holds_the_line(state, unit)).map(
+		if b.town == "" and not (b.att.units as Array).is_empty() and not (b.def.units as Array).is_empty():
+			lines[i] = (b.att.units + b.def.units).filter(func(unit: String) -> bool: return _holds_the_line(state, unit)).map(
 				func(unit: String) -> Vector2i: return Units.at_m(repo, state, unit))
 	if lines.is_empty(): return
 	var sorted := codes.duplicate()
@@ -360,10 +360,10 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 		for i: int in near_ids:
 			var b: Battle = state.battles[i]
 			var side := side_for(state, b, code)
-			if side == "" or (b.units(side) as Array).is_empty(): continue
+			if side == "" or (b.side(side).units as Array).is_empty(): continue
 			if fields == null:
 				fields = _fields_sig(repo, state)
-			var key := "%s>%d" % [code, int(b.id)]
+			var key := "%s>%d" % [code, b.id]
 			var sig := hash([fields, _unit_sig(repo, state, code)])
 			if state.contact_refused.get(key) == sig:
 				refused[key] = sig
@@ -404,7 +404,7 @@ static func _fields_sig(repo: DataRepository, state: GameState) -> int:
 	var units: Array = []
 	for b: Battle in state.battles:
 		for side: String in BattleSystem.SIDES:
-			for code: Variant in b.units(side):
+			for code: Variant in b.side(side).units:
 				units.append(_unit_sig(repo, state, String(code)))
 	var fields := state.battles.map(func(b: Battle) -> int: return b.fingerprint())
 	return hash([fields, units, state.absolute_day(), state.day_resolution.is_empty(), repo.balance,
@@ -423,23 +423,23 @@ static func _unit_sig(repo: DataRepository, state: GameState, code: String) -> i
 ## Whether `code` joined `b`.
 static func join_event(repo: DataRepository, state: GameState, b: Battle, code: String, events: Array) -> bool:
 	var side := side_for(state, b, code)
-	if side == "" or not join(repo, state, int(b.id), code, side):
+	if side == "" or not join(repo, state, b.id, code, side):
 		return false
-	events.append({"kind": "join", "battle_id": int(b.id), "code": code, "side": side})
+	events.append({"kind": "join", "battle_id": b.id, "code": code, "side": side})
 	return true
 
 
 static func _contact_doctrine(repo: DataRepository, state: GameState, b: Battle) -> void:
 	for side: String in BattleSystem.SIDES:
-		var actor := String(b.units(side)[0])
+		var actor := String(b.side(side).units[0])
 		if ArmySystem.is_foe(state, actor):
 			var host := Units.record(state, actor).host
 			if host != "" and not BattleRetreat.homeward(state, actor):
-				var opposition := b.units("def" if side == "att" else "att")
+				var opposition := b.side("def" if side == "att" else "att").units
 				var seen := EnemyTargets.seen_by(repo, state, host)
 				var visible := opposition.filter(func(c: String) -> bool: return c in seen)
 				var take_fight := not visible.is_empty() and EnemyAi.engages(repo, state, host, visible)
-				b.conduct.actions[side] = {"kind": "attack" if take_fight else "hold", "reason": Msg.make("battle.reason.doctrine")}
+				b.side(side).order = Battle.Order.new("attack" if take_fight else "hold", Msg.make("battle.reason.doctrine"))
 
 
 ## A new battle's record as the contact makes it; allocates nothing and moves nobody.
@@ -462,9 +462,10 @@ static func contact_skeleton_candidate(repo: DataRepository, state: GameState, p
 		place = ArmyRoute.pack_to_metres(repo, Vector2(float(bu["x"]), float(bu["y"])))
 	var b := Battle.from_dict({"id": state.foe_next_id + 1, "att": att, "def": def, "start_day": state.absolute_day(),
 		"rounds": 0, "place_x_m": place.x, "place_y_m": place.y, "town": town})
-	b.conduct.actions = {}
+	b.att.order = null
+	b.def.order = null
 	for side: String in BattleSystem.SIDES:
-		var actor := String(b.units(side)[0])
+		var actor := String(b.side(side).units[0])
 		var entry := Units.record(state, actor)
 		var kind := String(entry.extra.get("battle_plan", "hold"))
 		var advanced := entry.order == ArmySystem.ORDER_MARCH \
@@ -473,7 +474,7 @@ static func contact_skeleton_candidate(repo: DataRepository, state: GameState, p
 			kind = "attack"
 		if BattleRetreat.homeward(state, actor) or entry.tie.battle_retreat:
 			kind = "retreat"
-		b.conduct.actions[side] = {"kind": kind, "reason": Msg.make("battle.reason.advance_plan") if kind == "attack" else Msg.make("battle.reason.keep_distance")}
+		b.side(side).order = Battle.Order.new(kind, Msg.make("battle.reason.advance_plan") if kind == "attack" else Msg.make("battle.reason.keep_distance"))
 	BattleRules.freeze(repo, state, b)
 	BattleFormation.ensure(b)
 	return b
@@ -494,7 +495,7 @@ static func start_battle(repo: DataRepository, state: GameState, p: String, f: S
 	state.foe_next_id += 1
 	state.battles.append(b)
 	for side: String in BattleSystem.SIDES:
-		for member: String in b.units(side):
+		for member: String in b.side(side).units:
 			if not BattleBreak.worn(repo, state, member):   # his flight is no loss to the friends beside him
 				BattleBreak.bring(b, side, member)
 			BattleReport.enroll(state, b, member, side)
@@ -509,7 +510,7 @@ static func start_battle(repo: DataRepository, state: GameState, p: String, f: S
 		b.ground.deployed_day = state.absolute_day()   # the day of contact draws nobody up; the next prepare_day does
 	else:
 		BattleDeployment.deploy_day(repo, state, b)
-	events.append({"kind": "start", "battle_id": int(b.id), "att": b.codes("att"), "def": b.codes("def"),
+	events.append({"kind": "start", "battle_id": b.id, "att": b.att.codes(), "def": b.def.codes(),
 		"town": town, "place_x_m": b.at().x, "place_y_m": b.at().y})
 	return true
 
@@ -535,11 +536,11 @@ static func _decline(state: GameState, p: String, f: String, b: Battle, reason: 
 	seen[f] = today
 	if last >= today - 1: return
 	var fighters := {}
-	for code: String in b.att + b.def:
+	for code: String in b.att.units + b.def.units:
 		fighters[code] = BattleReport.identity(state, code)
-	events.append({"kind": "declined", "battle_id": -1, "att": b.codes("att"), "def": b.codes("def"),
+	events.append({"kind": "declined", "battle_id": -1, "att": b.att.codes(), "def": b.def.codes(),
 		"fighters": fighters,
-		"town": String(b.town), "place_x_m": b.at().x, "place_y_m": b.at().y, "reason": reason})
+		"town": b.town, "place_x_m": b.at().x, "place_y_m": b.at().y, "reason": reason})
 
 
 ## The day's battles: contacts, then one round for every battle in id

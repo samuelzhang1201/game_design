@@ -57,7 +57,7 @@ func test_replay_changes_nothing() -> void:
 
 func test_commoner_capture_records_no_row() -> void:
 	_add_unit("plain", realm, 3, "commoner")
-	state.battles[0].def.assign(["plain"])
+	state.battles[0].def.units.assign(["plain"])
 	assert_true(_capture("c2", "plain").is_ok())
 	assert_eq((state.characters["h1"] as Character).opinion, 10)
 	assert_eq(state.battles[0].book.family_changes, [])

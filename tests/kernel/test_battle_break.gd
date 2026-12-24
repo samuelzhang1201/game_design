@@ -42,7 +42,7 @@ func _field(ours: int, theirs: int, town := "") -> Dictionary:
 	var battle := Battle.from_dict({"id": 1, "att": foes, "def": mine, "rounds": 0, "start_day": s.absolute_day(), "town": town,
 		"place_x_m": AT.x, "place_y_m": AT.y, "actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
 	for side: String in BattleSystem.SIDES:
-		for code: String in battle[side]:
+		for code: String in battle.side(side).units:
 			BattleBreak.bring(battle, side, code)
 	s.battles.assign([battle])
 	BattleRules.freeze(repo, s, battle)
@@ -155,8 +155,8 @@ func test_beaten_at_half() -> void:
 
 func test_those_who_left_on_an_order_are_not_broken() -> void:
 	var f := _field(3, 1)
-	f["battle"].def.assign([f["ours"][0]])
-	assert_eq(f["battle"].flight.brought["def"].size(), 3)
+	f["battle"].def.units.assign([f["ours"][0]])
+	assert_eq(f["battle"].def.brought.size(), 3)
 	assert_false(BattleBreak.beaten(repo, f["state"], f["battle"], "def"))
 
 
@@ -177,7 +177,7 @@ func test_both_beaten_routs_the_weaker_side_once() -> void:
 			Personnel.replace(repo, f["state"], f[side][1], row[0] if side == "ours" else row[1])
 		_day(f)
 		assert_eq(f["battle"].flight.broken.size(), 2)
-		assert_eq(String(f["battle"].flight.routed_side), row[2], "ours %d, theirs %d still stand" % [row[0], row[1]])
+		assert_eq(f["battle"].flight.routed_side, row[2], "ours %d, theirs %d still stand" % [row[0], row[1]])
 
 
 func test_a_hungry_unit_holds_the_rest_attack() -> void:
@@ -250,7 +250,7 @@ func test_a_beaten_unit_leaves_the_battle_at_its_refuge() -> void:
 	var code := String(f["theirs"][0])
 	Regiment.edit_of(s, code).morale = 0
 	_day(f)
-	assert_eq(String(f["battle"].flight.routed_side), "att")
+	assert_eq(f["battle"].flight.routed_side, "att")
 	var entry := Regiment.edit_of(s, code)
 	var foe := Units.at_m(repo, s, f["ours"][0])
 	entry.order = ArmySystem.ORDER_GARRISON
@@ -342,7 +342,7 @@ func test_a_broken_unit_with_nowhere_to_run_is_out_where_it_stands() -> void:
 func test_a_unit_that_broke_does_not_come_back_to_the_battle() -> void:
 	var f := _one_broken()
 	var code := String(f["ours"][0])
-	(f["battle"]["def"] as Array).erase(code)
+	(f["battle"].def.units as Array).erase(code)
 	Regiment.edit_of(f["state"], code).morale = 80
 	assert_false(BattleContacts.join(repo, f["state"], 1, code, "def"))
 

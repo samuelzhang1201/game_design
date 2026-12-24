@@ -130,17 +130,17 @@ static func place_refusal(data: DataRepository, reg: Unit, at: Vector2, off_map:
 	return Msg.ok()
 
 
-static func army_task_replay(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
+static func army_task_replay(req: ActionRequest, state: GameState) -> OrderOutcome:
 	if not req.params.get("request_id", "") is String:
-		return {"error": Msg.make("order.refused.task_bad_params")}
+		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.task_bad_params"))
 	var record := ArmyTasks.request_of(state, String(req.params.get("request_id", "")))
 	if record.is_empty():
-		return {}
+		return null
 	var outcome: Dictionary = record["outcome"]
 	if req.target != "" or record["params"] != req.params or outcome.is_empty() \
 			or outcome["action_code"] != req.action_code:
-		return {"error": Msg.make("order.refused.request_id_reused_area_task")}
-	return {"outcome": outcome.duplicate(true)}
+		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.request_id_reused_area_task"))
+	return OrderOutcome.of_row(outcome)
 
 
 ## The area order: the free preview decides (its words), then the chancery must
@@ -202,16 +202,16 @@ static func task_warrant(data: DataRepository, req: ActionRequest) -> Dictionary
 		"region": req.params.get("region", "") if req.action_code == "BATTLE_TASK" else ""}
 
 
-static func task_replay(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
+static func task_replay(req: ActionRequest, state: GameState) -> OrderOutcome:
 	if not req.params.get("request_id", "") is String:
-		return {"error": Msg.make("order.refused.task_request_id_not_text")}
+		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.task_request_id_not_text"))
 	var record := BattleTaskSystem.task_by_id(state, String(req.params.get("request_id", "")))
 	if record.is_empty():
-		return {}
+		return null
 	if req.target != "" or not record.has("action_params") or record["action_params"] != req.params \
 			or record["action_outcome"]["action_code"] != req.action_code:
-		return {"error": Msg.make("order.refused.request_id_reused_unit_task")}
-	return {"outcome": record["action_outcome"].duplicate(true)}
+		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.request_id_reused_unit_task"))
+	return OrderOutcome.of_row(record["action_outcome"])
 
 
 static func validate_task(data: DataRepository, req: ActionRequest, state: GameState, target_observed := true) -> Dictionary:
@@ -250,14 +250,14 @@ static func battle_warrant(data: DataRepository, req: ActionRequest, state: Game
 		"params": req.params.duplicate(true)}
 
 
-static func battle_replay(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
+static func battle_replay(req: ActionRequest, state: GameState) -> OrderOutcome:
 	var id := String(req.params.get("request_id", ""))
 	if not state.battle_orders.has(id):
-		return {}
+		return null
 	var record: Dictionary = state.battle_orders[id]
 	if req.target != "" or record["request"]["params"] != req.params:
-		return {"error": Msg.make("order.refused.request_id_reused_warrant")}
-	return {"outcome": record.get("action_outcome", {}).duplicate(true)}
+		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.request_id_reused_warrant"))
+	return OrderOutcome.of_row(record.get("action_outcome", {}))
 
 
 static func validate_battle_order(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
@@ -445,15 +445,15 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 	if req.action_code == "MANOR_BUY":
 		if crowns:
 			return Msg.make("order.refused.manor_already_crowns", {"manor": cell})
-		var how := MapManors.purchase_kind(data, state, cell)
-		if String(how["kind"]) == "":
-			return how["error"]
+		var how := MapManors.purchase_of(data, state, cell)
+		if not how.is_ok():
+			return how.error
 		var price := MapManors.price_of(data, state, cell)
 		var asks := {"manor": cell, "house": MapManors.owner_of(data, state, cell), "price": int(price)}
 		var kept := __house_keeps_province(data, state, cell)
 		if kept != "":
 			return Msg.make("order.refused.house_keeps_province", {"manor": cell, "house": asks["house"], "province": kept})
-		if String(how["kind"]) == "foreign":
+		if how.kind == "foreign":
 			if BattleOrders.available_gold(state) < price + needs:
 				return Msg.make("order.refused.manor_treasury_short", asks)
 		elif float(state.metrics.get("lord_gold", 0.0)) < price:

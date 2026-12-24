@@ -149,7 +149,7 @@ static func capture(repo: DataRepository, state: GameState, taking: Capture) -> 
 	var receiver_side := ""
 	if battle != null:
 		for code: String in codes:
-			var side := "att" if code in battle.att else "def" if code in battle.def else ""
+			var side := "att" if code in battle.att.units else "def" if code in battle.def.units else ""
 			if side.is_empty() or (receiver_side != "" and receiver_side != side):
 				return Captured.not_done(Msg.diag("prisoner_system.capture_receivers_actually_share_one"))
 			receiver_side = side
@@ -161,7 +161,7 @@ static func capture(repo: DataRepository, state: GameState, taking: Capture) -> 
 		var refusal := __source_refusal(repo, state, taking, move, cohort)
 		if not Msg.is_ok(refusal):
 			return Captured.not_done(refusal)
-		if receiver_side != "" and not cohort.unit_code in battle.units("def" if receiver_side == "att" else "att"):
+		if receiver_side != "" and not cohort.unit_code in battle.side("def" if receiver_side == "att" else "att").units:
 			return Captured.not_done(Msg.diag("prisoner_system.capture_sources_belong_opposing_battlefield"))
 		if cohort.has_person():
 			if people.has(cohort.person_id):

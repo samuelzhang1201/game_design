@@ -42,7 +42,7 @@ func open(repo: DataRepository, state: GameState, decision: Dictionary) -> void:
 	var own: Array[String] = []
 	var enemy: Array[String] = []
 	for side: String in BattleSystem.SIDES:
-		for code: String in battle.units(side):
+		for code: String in battle.side(side).units:
 			var brief: Dictionary = Words.worded(repo, state, WarFolio.brief(repo, state, code))
 			var rows: Array = brief.get("rows", [])
 			var strength := Words.text(repo, state, rows[0]["text"]) if not rows.is_empty() else Words.say(repo, state, "ui.battle.strength_unknown")
@@ -55,7 +55,7 @@ func open(repo: DataRepository, state: GameState, decision: Dictionary) -> void:
 	%EnemyForces.text = "\n".join(enemy)
 	var view: Dictionary = {}
 	for shown: Dictionary in BattlePresentation.snapshot(repo, state, repo.resolve_realm("player_realm"))["battles"]:
-		if int(shown["id"]) == int(battle.id):
+		if int(shown["id"]) == battle.id:
 			view = shown["formation_view"]
 			break
 	show_decision(decision, Words.text(repo, state, BattleSystem.place_label(repo, state, battle.town, battle.at())), view)

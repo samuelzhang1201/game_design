@@ -149,12 +149,12 @@ func test_a_storm_draws_no_round_until_it_reaches_the_defenders() -> void:
 	f.battle.town = String(f.repo.burgs.keys()[0])
 	var rng: Dictionary = f.state.rng.to_dict()
 	assert_true(_round_of(_fight(f)).is_empty())
-	assert_eq(int(f.battle.rounds), 0, "6 km off: no round")
+	assert_eq(f.battle.rounds, 0, "6 km off: no round")
 	assert_eq(f.state.rng.to_dict(), rng, "and no draw")
 	f.state.day += 1
 	SiegeStorm.close_in(f.repo, f.state, f.battle)
 	var round := _round_of(_fight(f))
-	assert_eq(int(f.battle.rounds), 1, "the storm reaches them and fights")
+	assert_eq(f.battle.rounds, 1, "the storm reaches them and fights")
 	assert_eq(round.pairs.map(func(pair: Dictionary) -> String: return pair.kind), ["storm"])
 	var lost := 0
 	for result: Dictionary in round.results.values():
@@ -185,7 +185,7 @@ func test_new_battle_does_not_fight_on_contact_day() -> void:
 	var rng: Dictionary = f.state.rng.to_dict()
 	var people: Dictionary = StateRecord.save_table(f.state.military_cohorts)
 	_fight(f)
-	assert_eq(int(f.battle.rounds), 0, "no unit is formed on the day of contact")
+	assert_eq(f.battle.rounds, 0, "no unit is formed on the day of contact")
 	assert_eq(f.state.rng.to_dict(), rng, "no combat roll")
 	assert_eq(StateRecord.save_table(f.state.military_cohorts), people, "no casualty")
 
@@ -194,10 +194,10 @@ func test_first_round_comes_on_formed_day_plus_one() -> void:
 	var f := _fixture()
 	_formed_on_lines(f)
 	_fight(f)
-	assert_eq(int(f.battle.rounds), 0, "day D: standing off")
+	assert_eq(f.battle.rounds, 0, "day D: standing off")
 	_day(f)
 	_fight(f)
-	assert_eq(int(f.battle.rounds), 1, "day D+1: the first round")
+	assert_eq(f.battle.rounds, 1, "day D+1: the first round")
 
 
 func test_a_unit_walking_to_its_cell_takes_no_part_in_the_round() -> void:
@@ -211,7 +211,7 @@ func test_a_unit_walking_to_its_cell_takes_no_part_in_the_round() -> void:
 	_day(f)
 	assert_eq(BattleDeployment.standing_off(f.repo, f.state, f.battle, b), Msg.make("battle.reason.forming"))
 	var round := _round_of(_fight(f))
-	assert_eq(int(f.battle.rounds), 1, "the formed units fight")
+	assert_eq(f.battle.rounds, 1, "the formed units fight")
 	assert_eq(round.get("att", []), [f.a], "the newcomer is not in the round")
 	assert_eq(ArmySystem.fit_count(f.repo, f.state, b), 500, "it takes no loss")
 	assert_eq(int(Units.record(f.state, b).morale), 100, "nor any morale")
@@ -240,14 +240,14 @@ func test_no_round_when_one_side_has_no_participant() -> void:
 	var rng: Dictionary = f.state.rng.to_dict()
 	_day(f)
 	_fight(f)
-	assert_eq(int(f.battle.rounds), 0)
+	assert_eq(f.battle.rounds, 0)
 	assert_eq(f.state.rng.to_dict(), rng, "no combat roll")
 	assert_eq(_at(f, f.a), Vector2i(5000, 0), "nor does the attacker close on a foe who still stands off")
 
 
 func test_retreat_wins_over_standoff() -> void:
 	var f := _fixture()
-	f.battle.conduct.actions.att = {"kind": "retreat"}
+	f.battle.att.order = Battle.Order.new("retreat")
 	assert_eq(BattleTaskSystem.combat_action(f.repo, f.state, f.battle, f.a).kind, "retreat")
 
 
@@ -276,7 +276,8 @@ func test_lines_close_the_day_somebody_may_attack() -> void:
 	assert_eq(BattleDeployment.line_offset_m(f.repo, f.state, f.battle, f.a), Vector2i(1450, 0))
 	assert_eq(BattleDeployment.line_offset_m(f.repo, f.state, f.battle, f.enemy), Vector2i(-1450, 0))
 	f.battle.rounds = 1
-	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	f.battle.att.order = Battle.Order.new("hold")
+	f.battle.def.order = Battle.Order.new("hold")
 	_day(f)
 	assert_eq(_at(f, f.a), Vector2i(3550, 0), "in a lull nobody falls back to the stand-off's line")
 	assert_eq(_at(f, f.enemy), Vector2i(450, 0))
@@ -285,7 +286,8 @@ func test_lines_close_the_day_somebody_may_attack() -> void:
 
 func test_holding_side_does_not_close() -> void:
 	var f := _fixture()
-	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	f.battle.att.order = Battle.Order.new("hold")
+	f.battle.def.order = Battle.Order.new("hold")
 	_formed_on_lines(f)
 	for i: int in 4:
 		_day(f)
@@ -297,7 +299,8 @@ func test_holding_side_does_not_close() -> void:
 func test_formed_units_keep_places_once_the_newcomer_forms() -> void:
 	var f := _fixture()
 	var b := String(f.codes[1])
-	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	f.battle.att.order = Battle.Order.new("hold")
+	f.battle.def.order = Battle.Order.new("hold")
 	var formed := _formed_on_lines(f)
 	_stand(f, b, Vector2i(3000, 3000))
 	assert_true(BattleContacts.join(f.repo, f.state, 9446, b, "att"))
@@ -389,7 +392,8 @@ func test_field_battle_forms_stands_off_closes_then_fights() -> void:
 	state.town_seat.clear()
 	BattleContacts.detect_contacts(repo, state)
 	var battle: Battle = state.battles[0]
-	battle.conduct.actions = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
+	battle.att.order = Battle.Order.new("attack")
+	battle.def.order = Battle.Order.new("attack")
 	for entry: Regiment in state.regiments.values() + state.foes.values():
 		entry.morale = 80
 		entry.supplies = 10000
@@ -399,12 +403,12 @@ func test_field_battle_forms_stands_off_closes_then_fights() -> void:
 		var rng := state.rng.to_dict()
 		BattleSystem.settle_day(repo, state)
 		battle = state.battles[0]
-		if int(battle.rounds) > 0:
+		if battle.rounds > 0:
 			first_round = state.absolute_day()
 			break
 		assert_eq(state.rng.to_dict(), rng, "no round, no draw (day %d)" % state.absolute_day())
-		widest = maxi(widest, absi(Units.at_m(repo, state, String(battle.att[0])).x
-			- Units.at_m(repo, state, String(battle.def[0])).x))
+		widest = maxi(widest, absi(Units.at_m(repo, state, String(battle.att.units[0])).x
+			- Units.at_m(repo, state, String(battle.def.units[0])).x))
 		ArmyStores.eat_day(repo, state)
 		state.day += 1
 	assert_true(battle.ground.standoff)

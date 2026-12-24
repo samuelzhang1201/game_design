@@ -97,9 +97,9 @@ func test_three_months_of_tribute_keep_the_reserve_home() -> void:
 		_day(k)
 	@warning_ignore("integer_division")
 	var gold := ForeignCourts.month_income(repo, k.state, raider) * int(repo.bal("tribute_default_permille")) / 1000
-	var out: Dictionary = _run(k, &"try_execute", [ActionRequest.make("TRIBUTE_SET",
+	var out: OrderOutcome = _run(k, &"try_execute", [ActionRequest.make("TRIBUTE_SET",
 		{"kingdom": raider, "gold": gold, "months": TRIBUTE_MONTHS})])
-	assert_eq(out["error"], Msg.ok())
+	assert_eq(out.error, Msg.ok())
 	var main_advanced := false
 	while k.state.absolute_day() < SECOND_WAVE_BY_DAY:
 		_day(k)
@@ -136,8 +136,8 @@ func test_a_loan_repaid_on_time_and_a_loan_defaulted() -> void:
 		_day(k)
 	var guildmaster: Character = k.state.characters[ActionSystem.GUILDMASTER]
 	var opinion := guildmaster.opinion
-	var out: Dictionary = _run(k, &"try_execute", [ActionRequest.make("LOAN_REPAY", {"loan": guild_loan})])
-	assert_eq(out["error"], Msg.ok())
+	var out: OrderOutcome = _run(k, &"try_execute", [ActionRequest.make("LOAN_REPAY", {"loan": guild_loan})])
+	assert_eq(out.error, Msg.ok())
 	assert_null(CrownLoan.of(k.state, guild_loan), "the guilds' loan is gone")
 	assert_eq(guildmaster.opinion, mini(opinion + int(repo.bal("loan_memory_repaid")), 100), "the guildmaster +10")
 
@@ -161,9 +161,9 @@ func test_two_runs_of_one_save_are_the_same() -> void:
 			var pledge: CrownLoans.Pledge = CrownLoans.securities(repo, k.state, CrownLoans.GUILDS).back()
 			var worth := CrownLoans.security_worth(repo, k.state, pledge.security)
 			assert_eq(_borrow(k, CrownLoans.GUILDS, worth, pledge.security.words()), Msg.ok())
-			var out: Dictionary = _run(k, &"try_execute", [ActionRequest.make("TRIBUTE_SET",
+			var out: OrderOutcome = _run(k, &"try_execute", [ActionRequest.make("TRIBUTE_SET",
 				{"kingdom": raider, "gold": 100, "months": 6})])
-			assert_eq(out["error"], Msg.ok())
+			assert_eq(out.error, Msg.ok())
 		if k.state.tick == SAVED_AT and k.state.day == 1 and saved == "":
 			saved = JSON.stringify(k.state.to_dict(), "\t", true, true)
 		_day(k)
@@ -201,9 +201,9 @@ func _lending_house(s: GameState) -> String:
 
 
 func _borrow(k: Kernel, lender: String, gold: int, security: Dictionary) -> Dictionary:
-	var out: Dictionary = _run(k, &"try_execute", [ActionRequest.make("LOAN_BORROW",
+	var out: OrderOutcome = _run(k, &"try_execute", [ActionRequest.make("LOAN_BORROW",
 		{"lender": lender, "gold": gold, "security": security})])
-	return out["error"]
+	return out.error
 
 
 ## A kernel running `s`, adopted as a load would.

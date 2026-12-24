@@ -63,8 +63,8 @@ func battle_id() -> int:
 
 
 ## Why the order given was not taken; one that was shows in what the men do now, or rides.
-func show_result(result: Dictionary) -> void:
-	__say_status("" if bool(result.get("ok", false)) else Words.text(session.kernel.data, session.kernel.state, result.get("error", "")))
+func show_result(outcome: OrderOutcome) -> void:
+	__say_status("" if outcome.ok else Words.text(session.kernel.data, session.kernel.state, outcome.error))
 
 
 ## At the right edge of the map, in global coordinates, below the council and its seal.

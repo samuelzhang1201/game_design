@@ -1,9 +1,9 @@
 class_name Battle
 extends StateRecord
-## One field battle: a record of GameState.battles (BattleSystem). The save keeps its row flat,
-## so what belongs together is a flat part (StateRecord, FLAT PARTS) made with the battle: the
-## ground, the conduct of the two sides, the talk before blows, the flight, what happened and the
-## book kept for the report. A field saved only sometimes is saved when it is not at rest; its
+## One field battle: a record of GameState.battles (BattleSystem). What one side has is a `Side`,
+## `att` and `def`. The rest of the row is flat: what belongs together is a flat part
+## (StateRecord, FLAT PARTS) made with the battle: the ground, the conduct, the talk before blows,
+## the flight, what happened and the book kept for the report. A field saved only sometimes is saved when it is not at rest; its
 ## value at rest is one that never occurs (-1 for a day or an axis, "" or empty), except
 ## `tactics`, where empty is real and null is none.
 
@@ -12,9 +12,14 @@ const SOMETIMES: Array[String] = ["last_resolved_day", "quiet_since", "ended", "
 	"sources", "pending_round"]
 const FLAT: Array[String] = ["spot", "ground", "conduct", "talk", "flight", "happenings", "book"]
 
+## The keys under which an older save keeps what each side has, by side, and the field of `Side`.
+const OLD_SIDE_KEYS: Dictionary[String, String] = {"actions": "order", "commanders": "commander",
+	"commander_nominees": "nominee", "commander_nominee_seq": "nominee_seq", "formations": "formation",
+	"inspire_cooldown": "inspire_cooldown", "inspire_until": "inspire_until", "brought": "brought"}
+
 var id := 0
-var att: Array[String] = []
-var def: Array[String] = []
+var att := Battle.Side.new()
+var def := Battle.Side.new()
 var start_day := 0
 var rounds := 0
 ## The town it is fought at, "" in the open field.
@@ -41,9 +46,14 @@ var happenings := Happenings.new()
 var book := Book.new()
 
 
-## The units of `side`, "att" or "def".
-func units(side: String) -> Array[String]:
-	return att if side == "att" else def
+## The side `which`, "att" or "def".
+func side(which: String) -> Battle.Side:
+	return att if which == "att" else def
+
+
+## The side that stands against `which`.
+func opposite(which: String) -> Battle.Side:
+	return def if which == "att" else att
 
 
 ## The point it is fought at, the origin for a battle with no place.
@@ -84,18 +94,114 @@ func _new_part(field: String) -> StateRecord:
 	return super._new_part(field)
 
 
-## A plain copy of the units of `side`, for a row the save keeps: a typed list in such a row
-## is not what a save reads back.
-func codes(side: String) -> Array:
-	var out: Array = []
-	out.assign(units(side))
-	return out
-
-
 static func from_dict(d: Dictionary) -> Battle:
 	var b := Battle.new()
 	b.read(d)
 	return b
+
+
+func read(d: Dictionary) -> void:
+	super(by_side(d))
+
+
+## `row` with what each side has under its side. An older save keeps the units as two lists and
+## the rest under keys of their own, by side (OLD_SIDE_KEYS): they are turned round here, and
+## nowhere else.
+static func by_side(row: Dictionary) -> Dictionary:
+	if not (row.get("att") is Array or row.get("def") is Array or OLD_SIDE_KEYS.keys().any(
+			func(key: String) -> bool: return row.has(key))):
+		return row
+	var out := row.duplicate()
+	for which: String in ["att", "def"]:
+		var had: Variant = row.get(which)
+		var turned: Dictionary = {}
+		if had is Dictionary:
+			turned = (had as Dictionary).duplicate()
+		elif had is Array:
+			turned["units"] = had
+		for key: String in OLD_SIDE_KEYS:
+			var both: Variant = row.get(key)
+			if both is Dictionary and (both as Dictionary).has(which):
+				turned[OLD_SIDE_KEYS[key]] = both[which]
+		out[which] = turned
+	for key: String in OLD_SIDE_KEYS:
+		out.erase(key)
+	return out
+
+
+## Whether a saved row has a list of units for each side, in either form.
+static func lists_sides(row: Dictionary) -> bool:
+	return ["att", "def"].all(func(which: String) -> bool:
+		var had: Variant = row.get(which)
+		return had is Array or (had is Dictionary and (had as Dictionary).get("units") is Array))
+
+
+## One side of a battle: its units, what it was told and who leads it.
+class Side:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["units"]
+	const SOMETIMES: Array[String] = ["order", "commander", "nominee", "nominee_seq", "formation",
+		"inspire_cooldown", "inspire_until", "brought"]
+	var units: Array[String] = []
+	## What it was last told, null before any order.
+	var order: Order = null
+	## The character who leads it, "" for none.
+	var commander := ""
+	## The one the king named to lead it, and the number of that naming (BattleCommand).
+	var nominee := ""
+	var nominee_seq := 0
+	## How it is drawn up (BattleFormation), empty before.
+	var formation: Dictionary = {}
+	## The day from which it can be inspired again, and the day a reward's heart lasts to.
+	var inspire_cooldown := 0
+	var inspire_until := 0
+	## The units that came to the battle on it, null while none is counted: a side that brought
+	## nobody is real (BattleBreak).
+	var brought: Variant = null
+
+	## A plain copy of the units, for a row the save keeps: a typed list in such a row is not
+	## what a save reads back.
+	func codes() -> Array:
+		var out: Array = []
+		out.assign(units)
+		return out
+
+	## The units it is judged by: those it brought, or those it has while none is counted.
+	func counted() -> Array:
+		return brought if brought != null else codes()
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+	func _sometimes() -> Array[String]:
+		return SOMETIMES
+
+	func _new_part(_field: String) -> StateRecord:
+		return Order.new()
+
+
+## What a side was told: the order, why, and the warrant and the day of one of the king's.
+class Order:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["kind", "reason"]
+	const SOMETIMES: Array[String] = ["order_id", "day"]
+	var kind := ""
+	## A message (Msg); an older save may hold a sentence.
+	var reason: Variant = ""
+	var order_id := ""
+	var day := -1
+
+	func _init(p_kind := "", p_reason: Variant = "", p_order_id := "", p_day := -1) -> void:
+		kind = p_kind
+		reason = p_reason
+		order_id = p_order_id
+		day = p_day
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+	func _sometimes() -> Array[String]:
+		return SOMETIMES
 
 
 ## The point of the field, metres on the map.
@@ -141,24 +247,15 @@ class Ground:
 		return SOMETIMES
 
 
-## What each side does and who leads it.
+## What units are told one by one, and what the crown's commander advises.
 class Conduct:
 	extends StateRecord
-	const SOMETIMES: Array[String] = ["actions", "commanders", "commander_nominees",
-		"commander_nominee_seq", "tactics", "hint", "formations", "unit_formations",
-		"inspire_cooldown", "inspire_until"]
-	## {side: its order}.
-	var actions: Dictionary = {}
-	var commanders: Dictionary = {}
-	var commander_nominees: Dictionary = {}
-	var commander_nominee_seq: Dictionary = {}
+	const SOMETIMES: Array[String] = ["tactics", "hint", "unit_formations"]
 	## {unit: tactic} once the choice was offered, {} included; null before.
 	var tactics: Variant = null
+	## One a battle, not one a side: the word of the crown's commander on one unit.
 	var hint: Dictionary = {}
-	var formations: Dictionary = {}
 	var unit_formations: Dictionary = {}
-	var inspire_cooldown: Dictionary = {}
-	var inspire_until: Dictionary = {}
 
 	## The tactics chosen so far; empty while none was offered.
 	func chosen() -> Dictionary:
@@ -188,12 +285,10 @@ class Talk:
 ## Who broke, who fled and what was left behind.
 class Flight:
 	extends StateRecord
-	const SOMETIMES: Array[String] = ["broken", "brought", "routed_side", "withdrawal_costs",
+	const SOMETIMES: Array[String] = ["broken", "routed_side", "withdrawal_costs",
 		"abandoned_supplies"]
 	## {unit: true}.
 	var broken: Dictionary = {}
-	## {side: the units it brought}.
-	var brought: Dictionary = {}
 	var routed_side := ""
 	var withdrawal_costs: Array = []
 	var abandoned_supplies: Dictionary = {}
@@ -245,24 +340,33 @@ class Book:
 		return SOMETIMES
 
 
-## A battle merged into another: the side-level state it had (BattleMerge.SOURCE_KEYS).
+## A battle merged into another: what its sides had (BattleMerge).
 class Absorbed:
 	extends StateRecord
+	const ALWAYS: Array[String] = ["att", "def"]
 	const SOMETIMES: Array[String] = ["start_day"]
-	const FLAT: Array[String] = ["spot", "conduct", "talk", "flight"]
+	const FLAT: Array[String] = ["spot", "talk", "flight"]
+	var att := Battle.Side.new()
+	var def := Battle.Side.new()
 	var start_day := 0
 	var spot: Spot = null
-	var conduct := Conduct.new()
 	var talk := Talk.new()
 	var flight := Flight.new()
+
+	## The side `which`, "att" or "def".
+	func side(which: String) -> Battle.Side:
+		return att if which == "att" else def
 
 	static func from_dict(d: Dictionary) -> Absorbed:
 		var a := Absorbed.new()
 		a.read(d)
 		return a
 
+	func read(d: Dictionary) -> void:
+		super(Battle.by_side(d))
+
 	func _always() -> Array[String]:
-		return []
+		return ALWAYS
 
 	func _sometimes() -> Array[String]:
 		return SOMETIMES
@@ -274,8 +378,6 @@ class Absorbed:
 		match field:
 			"spot":
 				return Spot.new()
-			"conduct":
-				return Conduct.new()
 			"talk":
 				return Talk.new()
 		return Flight.new()

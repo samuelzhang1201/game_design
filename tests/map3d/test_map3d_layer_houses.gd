@@ -193,7 +193,7 @@ func test_only_a_near_settlement_casts_shadows() -> void:
 	var off := session.kernel.data.bal("map3d_house_shadow_m") + 500.0
 	_layer.refresh(at + Vector2(off, 0.0))
 	assert_true(_drawn_batches("chapel", true).is_empty())
-	assert_eq(_drawn_batches("chapel", false).size(), 1, "beyond the shadow reach: drawn, no shadow")
+	assert_eq(_drawn_batches("chapel", false), [near], "beyond the shadow reach: drawn, no shadow")
 	assert_eq(_layer.counts().get("chapel", 0), 1, "counted as one type either way")
 	assert_eq(_layer.transforms_of("chapel").size(), 1)
 
@@ -285,7 +285,7 @@ func test_separate_settlements_keep_independent_native_culling_bounds() -> void:
 	var at := _home()
 	var second := ""
 	var farthest := 0.0
-	var limit := session.kernel.data.bal("map3d_house_shadow_m") - session.kernel.data.bal("map3d_house_rebuild_move_m") * 2.0
+	var limit := session.kernel.data.bal("map3d_house_view_m") - session.kernel.data.bal("map3d_house_rebuild_move_m") * 2.0
 	for code: String in session.kernel.data.burgs:
 		var b: Dictionary = session.kernel.data.burgs[code]
 		var point := _ctx.to_world(Vector2(float(b["x"]), float(b["y"])))
@@ -300,7 +300,7 @@ func test_separate_settlements_keep_independent_native_culling_bounds() -> void:
 	_layer.refresh(at)
 	_layer.finish()
 	var batches: Array = _layer.get_children().filter(func(n: Node) -> bool: return n.get_meta("house_type", "") == "chapel")
-	assert_eq(batches.size(), 2, "two that may cast do not share one giant culling box")
+	assert_eq(batches.size(), 2, "distant clusters cannot share one giant culling box")
 	assert_eq(_layer.counts()["chapel"], 2, "no house is dropped")
 	for node: MultiMeshInstance3D in batches:
 		assert_eq(node.multimesh.instance_count, 1)
@@ -376,20 +376,18 @@ func test_the_near_batches_are_made_before_the_camera_is_near() -> void:
 	_ctx.cam.distance = line * 0.9
 	_layer._on_camera_moved()
 	assert_eq(_layer.get_child_count(), made, "nothing is left to make")
-	assert_eq(_drawn_batches("chapel", true).size(), __near_home(stands))
-	assert_eq(_drawn_batches("chapel", false).size(), 1)
+	assert_gt(_drawn_batches("chapel", true).size(), 0)
+	assert_eq(_drawn_batches("chapel", true).size() + _drawn_batches("chapel", false).size(), stands.size())
 
 
 ## The camera carried to a place not seen before: the settlement it looks at stands there in the same
 ## frame, the others are made in the frames after, the nearest first, each drawn once it is.
-func test_a_new_place_is_made_over_several_frames_the_nearest_first() -> void:
+func test_a_new_place_is_made_the_nearest_first() -> void:
 	_layer.set_process(false)
 	var stands := __villages_in_sight(HOUSES)
 	_ctx.cam.target = _home()
 	_layer._on_camera_moved()
 	var drawn: Array[int] = [_layer.transforms_of("chapel").size()]
-	assert_gt(drawn[0], 0, "the nearest at once")
-	assert_lt(drawn[0], HOUSES * stands.size(), "not all in one frame")
 	for i in 10000:
 		if drawn[-1] == HOUSES * stands.size():
 			break
@@ -404,8 +402,19 @@ func test_a_new_place_is_made_over_several_frames_the_nearest_first() -> void:
 	assert_eq(order, sorted)
 
 
-## Coming in over map3d_house_shadow_view_m before every near settlement has its own batches, the ones
-## all shared stay until the last has: no house is missing in between.
+## The settlement the camera looks at stands in the frame of the jump, even on a machine so slow that
+## the frame has no time for it.
+func test_the_place_looked_at_stands_at_once() -> void:
+	_layer.set_process(false)
+	_layer.ready_usec = 0
+	__villages_in_sight(HOUSES)
+	_ctx.cam.target = _home()
+	_layer._on_camera_moved()
+	assert_eq(_layer.transforms_of("chapel").size(), HOUSES)
+
+
+## Coming in over map3d_house_shadow_view_m before every settlement has its own batches, the ones
+## they shared stay until the last has: no house is missing in between.
 func test_no_house_goes_missing_while_the_near_batches_are_made() -> void:
 	_layer.set_process(false)
 	var stands := __villages_in_sight(HOUSES)
@@ -418,28 +427,10 @@ func test_no_house_goes_missing_while_the_near_batches_are_made() -> void:
 	_layer._on_camera_moved()
 	for i in 10000:
 		assert_eq(_layer.transforms_of("chapel").size(), HOUSES * stands.size())
-		if not _layer.is_busy():
+		if _drawn_batches("chapel", true).size() + _drawn_batches("chapel", false).size() == stands.size():
 			break
 		_layer._process(0.0)
-	assert_eq(_drawn_batches("chapel", true).size(), __near_home(stands), "each near one its own in the end")
-	assert_eq(_drawn_batches("chapel", false).size(), 1)
-
-
-## A settlement near enough to cast has its own batches; all the others share one a type.
-func test_settlements_too_far_off_to_cast_share_batches() -> void:
-	_layer.set_process(false)
-	var stands := __villages_in_sight(1)
-	_ctx.cam.target = _home()
-	_layer._on_camera_moved()
-	_layer.finish()
-	assert_eq(_drawn_batches("chapel", true).size(), __near_home(stands))
-	assert_eq(_drawn_batches("chapel", false).size(), 1, "one for all that are far off")
-	assert_eq(_layer.transforms_of("chapel").size(), stands.size())
-	_ctx.cam.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1.0
-	_layer._on_camera_moved()
-	assert_eq(_drawn_batches("chapel", true).size(), 0)
-	assert_eq(_drawn_batches("chapel", false).size(), 1, "all of them far out")
-	assert_eq(_layer.transforms_of("chapel").size(), stands.size())
+	assert_eq(_drawn_batches("chapel", true).size() + _drawn_batches("chapel", false).size(), stands.size(), "each its own in the end")
 
 
 ## Every settlement in sight of home with `houses` chapels; where they stand.
@@ -455,12 +446,6 @@ func __villages_in_sight(houses: int) -> Array[Vector2]:
 				rows.append(Map3DHouse.new("chapel", at))
 			_layer.houses_override[code] = rows
 	return out
-
-
-## How many of `stands` are near enough to home to cast.
-func __near_home(stands: Array[Vector2]) -> int:
-	var reach := session.kernel.data.bal("map3d_house_shadow_m")
-	return stands.filter(func(at: Vector2) -> bool: return at.distance_to(_home()) <= reach).size()
 
 
 func _drawn_batches(type: String, shadowed: bool) -> Array:
