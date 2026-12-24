@@ -172,7 +172,7 @@ static func offers(repo: DataRepository, state: GameState, faction: String) -> A
 ## The order to buy one member, with its price.
 static func split_offer(repo: DataRepository, state: GameState, faction: String, who: String) -> Dictionary:
 	return {"action_code": SPLIT, "params": {"faction": faction, "character": who},
-		"label": Msg.make("card.order.faction_split", {"character": who,
+		"label": Msg.make("card.order.faction_split", {"character_upper": who,
 			"gold": MapRegiments.grouped(price_of(repo, state, faction, who))})}
 
 
@@ -195,7 +195,7 @@ static func of_house(repo: DataRepository, state: GameState, family: String) -> 
 static func __concession(faction: String, asked: Demand, terms: String) -> Dictionary:
 	return {"action_code": NEGOTIATE, "params": {"faction": faction, "terms": terms},
 		"label": Msg.make("card.order.faction_all" if terms == ALL else "card.order.faction_part",
-			{"law_label": asked.law, "value_word": __conceded(asked, terms)})}
+			{"law_label_upper": asked.law, "value_word_upper": __conceded(asked, terms)})}
 
 
 static func __conceded(asked: Demand, terms: String) -> String:
