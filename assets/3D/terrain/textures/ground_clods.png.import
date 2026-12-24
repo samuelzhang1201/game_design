@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dw8inrcxa3ssi"
 path.bptc="res://.godot/imported/ground_clods.png-f29e081981176a1b8c4f3af4a1348646.bptc.ctex"
+path.astc="res://.godot/imported/ground_clods.png-f29e081981176a1b8c4f3af4a1348646.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/terrain/textures/ground_clods.png"
-dest_files=["res://.godot/imported/ground_clods.png-f29e081981176a1b8c4f3af4a1348646.bptc.ctex"]
+dest_files=["res://.godot/imported/ground_clods.png-f29e081981176a1b8c4f3af4a1348646.bptc.ctex", "res://.godot/imported/ground_clods.png-f29e081981176a1b8c4f3af4a1348646.astc.ctex"]
 
 [params]
 

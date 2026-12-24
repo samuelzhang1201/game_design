@@ -48,12 +48,11 @@ def fixture_categories(path):
 
 
 HARNESS_PATHS = {
-    '.github/workflows/tests.yml', '.github/workflows/import-cache.yml',
-    '.github/workflows/pr-caches.yml', 'run_tests.sh', 'tests/categories.json',
+    'run_tests.sh', 'tests/categories.json',
     'tools/select_gut_tests.py', 'tools/test_select_gut_tests.py',
     'tools/test_run_tests.py', 'tools/run_with_timeout.py', 'tools/suite_times.py',
     'tests/suite_times.json',
-    'tools/test_run_with_timeout.py', '.github/workflows/daily-report.yml',
+    'tools/test_run_with_timeout.py',
     'tools/daily_report.py', 'tools/test_daily_report.py',
     'tools/side_by_side.py', 'tools/test_side_by_side.py', 'tools/requirements-tests.txt',
 }
@@ -61,7 +60,7 @@ HARNESS_PATHS = {
 
 def not_game_input(path):
     """Repository plumbing the game never reads, so it selects no GUT."""
-    return path in ('.github/pull_request_template.md', '.github/CODEOWNERS', '.gitignore') or path.startswith(('.superpowers/', '.claude/'))
+    return path.startswith(('.', 'docs/'))
 
 
 # A string is matched before a comment, so a comment sign inside one is code: shader text held in a
@@ -70,7 +69,9 @@ GDSCRIPT = re.compile(r'''(?P<string>"""(?:\\.|[^\\])*?"""|\'{3}(?:\\.|[^\\])*?\
 SHADER = re.compile(r'''(?P<string>"(?:\\.|[^"\\\n])*")|//[^\n]*|/\*.*?\*/''', re.DOTALL)
 # Here only a line that holds nothing but a comment is told from code.
 WHOLE_LINE = re.compile(r'^[ \t]*\#(?!!)[^\n]*', re.MULTILINE)
-COMMENTS = {'.gd': GDSCRIPT, '.gdshader': SHADER, '.gdshaderinc': SHADER, '.glsl': SHADER,
+# What Godot writes into an .import file by itself: where the imported copies lie, and in which formats.
+GENERATED = re.compile(r'^(?:path[\w.]*|dest_files)=[^\n]*|^metadata=\{.*?^\}', re.MULTILINE | re.DOTALL)
+COMMENTS = {'.import': GENERATED, '.gd': GDSCRIPT, '.gdshader': SHADER, '.gdshaderinc': SHADER, '.glsl': SHADER,
             '.sh': WHOLE_LINE, '.yml': WHOLE_LINE, '.yaml': WHOLE_LINE, '.toml': WHOLE_LINE}
 
 
@@ -97,7 +98,7 @@ def code_of(suffix, text):
 
 
 def comments_only(path, base, cwd=ROOT):
-    """Whether `path` differs from `base` in its comments and blank lines alone."""
+    """Whether `path` differs from `base` in its comments and blank lines alone, or in what Godot generates there."""
     suffix, now = Path(path).suffix, Path(cwd, path)
     if suffix != '.py' and suffix not in COMMENTS or not now.is_file():
         return False

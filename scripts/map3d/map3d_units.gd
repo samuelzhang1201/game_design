@@ -128,15 +128,15 @@ static func walking(day: Dictionary, share: float) -> bool:
 
 
 ## A piece's day's march for along_day, reckoned at the day's `share`: from where it is `drawn`
-## (or `here`, past the snap) to where the kernel's next day leaves it, by its route's corners. `blockers`
-## as CourierSystem.day_path_of takes them.
+## (or `here`, past the snap) to where the kernel's next day leaves it, by its route's corners. `ground`
+## as CourierSystem.day_path_of takes it.
 static func day_march(repo: DataRepository, state: GameState, code: String, meta: Dictionary,
-		here: Vector2, drawn: Vector2, share: float, blockers: Dictionary) -> Dictionary:
+		here: Vector2, drawn: Vector2, share: float, ground: MarchGround) -> Dictionary:
 	if state == null:
 		return {"from": here, "to": here, "s0": 0.0}
 	var from := here if drawn != here and drawn.distance_to(here) > snap_m(repo, state, code, meta) else drawn
 	var via := PackedVector2Array()
-	for p: Vector2i in CourierSystem.day_path_of(repo, state, code, blockers):
+	for p: Vector2i in CourierSystem.day_path_of(repo, state, code, ground):
 		via.append(Map3DGeometry.pack_to_world(meta, ArmyRoute.metres_to_pack(repo, p)))
 	return {"from": from, "s0": share, "to": via[via.size() - 1], "via": via.slice(0, via.size() - 1)}
 

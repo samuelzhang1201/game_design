@@ -3,8 +3,7 @@
 How the simulation in `scripts/kernel/` is built: its data, its state, its day, its
 subsystems and the rules that keep it deterministic. For calling the kernel from
 outside, read `KERNEL_INTERFACE.md`. For the data schema and lineage at design level,
-read `docs/design/DATA_ARCHITECTURE.md`. For the recent structural steps and what a
-branch must do to catch up, read `ARCHITECTURE_CHANGES.md`.
+read `docs/design/DATA_ARCHITECTURE.md`.
 
 The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
 (`kernel.gd`), which holds the running campaign and is the only code that writes it
@@ -173,7 +172,7 @@ The owners: `MapOwnership` (outlines, seams, pins), `MapManors` (annexed provinc
 house's manors, a province's people, who controls a province, the crown's provinces), `TownStores`
 (catchments, nearest towns), `MarketSystem` (route sums), `RealmEconomy` (its whole
 `Cache`, read with `RealmEconomy.layout(repo, state)`), `Hazards` (cell index),
-`MarchClearance` (unit info).
+`MarchGround` (the units that can hold ground).
 
 A `static var` is process-wide, so it never holds what depends on a campaign's
 state. It may hold data derived only from the repository or the map pack and keyed
@@ -270,7 +269,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Credit and abroad | `crown_loans` (lenders, securities, borrowing, repaying, the month's loans due and defaults, the church), `foreign_courts` (each foreign realm's standing, the band it shows, the lock after its host crosses, gifts, tribute and the reserve it keeps home, plots), `realm_cards` (a realm's page: a foreign realm's standing and orders, the crown's own credit) | the crown's loans and the realms abroad (`ECONOMY_SYSTEM.md` §6, §7) |
 | Governance and LEDGER | `governance`, `audit_writer`, `ledger`, `ledger_resolvers` (the readers' dispatch, memo, properties, instances and names), `ledger_links` (the links), `ledger_flows` (supply, industry and trade), `ledger_cards` | who runs a flow, skims, audits; the ledger's ontology |
 | Laws and development | `law_system`, `law_effects`, `development_system` | decrees, their effects, development axes |
-| Armies | `army_system` (the roster, the month), `army_pay` (pay by the day and by payer, arrears), `army_stores` (supplies, morale), `army_terrain` (where a unit stands), `army_power`, `army_route` (place, order, route, pace), `army_march` (the march day), `army_attack` (a march after a foe), `units`, `army_split`, `army_ground`, `army_abreast` (the places of several units sent to one point), `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_plan`, `march_clearance`, `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
+| Armies | `army_system` (the roster, the month), `army_pay` (pay by the day and by payer, arrears), `army_stores` (supplies, morale), `army_terrain` (where a unit stands), `army_power`, `army_route` (place, order, route, pace), `army_march` (the march day), `army_attack` (a march after a foe), `units`, `army_split`, `army_ground`, `army_abreast` (the places of several units sent to one point), `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_load` (the loads a march may set out with), `march_ground` (who holds ground on a road), `march_clearance`, `march_walk` (how far a column came), `realm_feuds` (which kingdoms are at war), `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
 | Personnel | `military_cohort`, `unit_roster`, `military_roster`, `military_commanders`, `military_population`, `military_quality`, `military_index`, `military_bootstrap`, `military_reorganization`, `military_migration`, `recruitment_system`, `town_militia` | the personnel ledger: cohorts, rosters, commanders, enlistment, the living cap |
 | Battles | `battle_system` (a battle's life), `battle_cells` (the ground in equal cells), `battle_lines` (who holds which cell), `battle_deployment` (how the sides draw up, close and pursue), `battle_engagement` (who fights whom today), `battle_pairs` (a fight's arithmetic), `battle_tactics` (what a tactic is worth, a commander's pick, the hint: pure), `battle_tactic_use` (the tactic a unit has and what it does by it today), `battle_tactic_choice` (the choice in the stand-off), `battle_rounds` (strength, odds, tiers), `battle_break` (who breaks, who is beaten, the draw), `battle_retreat` (how a unit leaves), `battle_way_round` (the road of a unit that leaves, round the foes who stand), `battle_contacts` (how battles begin), `battle_cells_migration` (older saves' battles laid out in cells), `battle_formation`, `battle_strength`, `battle_matchup`, `battle_charge`, `battle_ranged`, `battle_rules`, `battle_merge`, `battle_command`, `battle_orders`, `battle_events`, `battle_parley` (the steps before a field battle, and the champions'), `battle_envoys` (the envoys' step: the enemy's score, the terms and what they do), `battle_envoys_view` (what the screens and letters are told of it), `battle_report`, `battle_presentation`, `battle_task_system`, `army_tasks`, `task_coverage` | contact, rounds, losses, orders and tasks, reports |
 | Prisoners | `prisoner_system`, `prisoner_disposition`, `prisoner_communications`, `prisoner_burden` | custody, proposals, ransom and release |

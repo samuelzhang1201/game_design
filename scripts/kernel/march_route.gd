@@ -92,27 +92,28 @@ static func length_from(here: Vector2i, path: Array) -> float:
 	return Vector2(here).distance_to(Vector2(path[0])) + length_m(path)
 
 
-## `metres` walked from `here` along `path`: {at: where it stops (whole metres),
-## path: the points still ahead, passed: the points it reached}. A stop exactly
+## `metres` walked from `here` along `path`. A stop exactly
 ## on a point stands on it and drops it. `path` itself is never changed (the
 ## map's day-ahead preview walks a copy of a live entry).
-static func walk(here: Vector2i, path: Array, metres: int) -> Dictionary:
+static func walk(here: Vector2i, path: Array, metres: int) -> MarchWalk:
 	var h := Vector2(here)
 	var left := float(metres)
 	var i := 0
-	var passed: Array = []
+	var out := MarchWalk.new()
 	while i < path.size():
 		var p := Vector2(path[i])
 		var seg := h.distance_to(p)
 		if left < seg:
 			var way := (p - h) / seg
-			var at := Vector2i(int(round(h.x + way.x * left)), int(round(h.y + way.y * left)))
-			return {"at": at, "path": path.slice(i), "passed": passed}
+			out.at = Vector2i(int(round(h.x + way.x * left)), int(round(h.y + way.y * left)))
+			out.ahead = path.slice(i)
+			return out
 		left -= seg
 		h = p
-		passed.append(path[i])
+		out.passed.append(path[i])
 		i += 1
-	return {"at": Vector2i(h), "path": [], "passed": passed}
+	out.at = Vector2i(h)
+	return out
 
 
 ## The point `f` (0..1) of the way along a polyline by length (the map's piece

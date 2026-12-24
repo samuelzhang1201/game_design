@@ -345,7 +345,7 @@ static func defend_day(repo: DataRepository, state: GameState) -> void:
 	var in_lands := func(c: String, lands: Array) -> bool:
 		return LedgerLinks.province_now(repo, state, {"regiment_code": c}) in lands
 	# a quiet realm asks no house for its provinces: they are dear to work out
-	var blockers := {}   # made for the first regiment cut off
+	var ground: MarchGround = null   # made for the first regiment cut off
 	var held := {} if seen.is_empty() else HouseContract.provinces_by_holder(repo, state)
 	for family: String in HouseContract.houses(repo, state):
 		var free: Array = regiments_of(repo, state, family).filter(func(c: String) -> bool:
@@ -380,9 +380,9 @@ static func defend_day(repo: DataRepository, state: GameState) -> void:
 				continue
 			var goal := HouseWayHome.home_m(repo, state, code)
 			if (state.regiments[code] as Dictionary).has("cut_off"):
-				if blockers.is_empty():
-					blockers = MarchClearance.clearance_blockers(repo, state)
-				goal = HouseWayHome.goal_m(repo, state, code, blockers)
+				if ground == null:
+					ground = MarchGround.of(repo, state)
+				goal = HouseWayHome.goal_m(repo, state, code, ground)
 			if goal != HouseWayHome.STAY:
 				__march(repo, state, code, goal)
 

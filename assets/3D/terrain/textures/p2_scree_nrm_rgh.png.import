@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bci5pgtha748o"
 path.s3tc="res://.godot/imported/p2_scree_nrm_rgh.png-5e84e7fc7ad19be56a9b16ccbb9d75e2.s3tc.ctex"
+path.etc2="res://.godot/imported/p2_scree_nrm_rgh.png-5e84e7fc7ad19be56a9b16ccbb9d75e2.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/terrain/textures/p2_scree_nrm_rgh.png"
-dest_files=["res://.godot/imported/p2_scree_nrm_rgh.png-5e84e7fc7ad19be56a9b16ccbb9d75e2.s3tc.ctex"]
+dest_files=["res://.godot/imported/p2_scree_nrm_rgh.png-5e84e7fc7ad19be56a9b16ccbb9d75e2.s3tc.ctex", "res://.godot/imported/p2_scree_nrm_rgh.png-5e84e7fc7ad19be56a9b16ccbb9d75e2.etc2.ctex"]
 
 [params]
 

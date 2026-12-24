@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://baxrwafds20h7"
 path.s3tc="res://.godot/imported/rubble_nrm.jpg-1fa0de51c6643e4c53b594d343dbf7c1.s3tc.ctex"
+path.etc2="res://.godot/imported/rubble_nrm.jpg-1fa0de51c6643e4c53b594d343dbf7c1.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/buildings/town_wall/rubble_nrm.jpg"
-dest_files=["res://.godot/imported/rubble_nrm.jpg-1fa0de51c6643e4c53b594d343dbf7c1.s3tc.ctex"]
+dest_files=["res://.godot/imported/rubble_nrm.jpg-1fa0de51c6643e4c53b594d343dbf7c1.s3tc.ctex", "res://.godot/imported/rubble_nrm.jpg-1fa0de51c6643e4c53b594d343dbf7c1.etc2.ctex"]
 
 [params]
 

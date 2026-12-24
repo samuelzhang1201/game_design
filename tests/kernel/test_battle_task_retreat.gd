@@ -215,7 +215,7 @@ func test_a_withdrawing_unit_walks_from_its_cell_once_a_substep() -> void:
 		entry.erase("departure")
 		entry.erase("route_m")
 		ArmyMarch.march_ahead(f.repo, f.state, code, entry.duplicate(true),
-			MarchClearance.clearance_blockers(f.repo, f.state))
+			MarchGround.of(f.repo, f.state))
 		assert_eq(Units.at_m(f.repo, f.state, code), at, "a preview moves nobody")
 		if saved_walk:
 			f.state.day_resolution = DayResolution.begin(f.state.day, false, f.state.absolute_day(), 1)
@@ -250,12 +250,12 @@ func test_a_withdrawing_unit_is_not_held_by_its_own_battle() -> void:
 		var here := Units.at_m(repo, state, code)
 		var out := here + Vector2i(20000 if side == "att" else -20000, 0)
 		entry.merge({"order": ArmySystem.ORDER_MARCH, "dest_x_m": out.x, "dest_y_m": out.y}, true)
-		var verdict := func() -> String:
+		var verdict := func() -> MarchClearance.Verdict.Kind:
 			return MarchClearance.clearance(repo, state, code, entry, here, [out], 20000.0,
-				MarchClearance.clearance_blockers(repo, state)).kind
-		assert_ne(verdict.call(), "free", "%s: the second line stands on its road" % side)
+				MarchGround.of(repo, state)).kind
+		assert_ne(verdict.call(), MarchClearance.Verdict.Kind.FREE, "%s: the second line stands on its road" % side)
 		entry["battle_retreat"] = true
-		assert_eq(verdict.call(), "free", "%s: nobody of its own battle holds it" % side)
+		assert_eq(verdict.call(), MarchClearance.Verdict.Kind.FREE, "%s: nobody of its own battle holds it" % side)
 		ArmyMarch.march_day(repo, state, 1, 0, true, [code], {code: 8000})
 		var went := Units.at_m(repo, state, code) - here
 		assert_eq(Vector2i(absi(went.x), went.y), Vector2i(8000, 0), "%s: straight through, the whole day's march" % side)

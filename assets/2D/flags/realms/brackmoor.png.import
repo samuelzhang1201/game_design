@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfi0ut3ixu3lc"
 path.bptc="res://.godot/imported/brackmoor.png-ae195bff3acc9d6613dfbb89a4b6e48d.bptc.ctex"
+path.astc="res://.godot/imported/brackmoor.png-ae195bff3acc9d6613dfbb89a4b6e48d.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/2D/flags/realms/brackmoor.png"
-dest_files=["res://.godot/imported/brackmoor.png-ae195bff3acc9d6613dfbb89a4b6e48d.bptc.ctex"]
+dest_files=["res://.godot/imported/brackmoor.png-ae195bff3acc9d6613dfbb89a4b6e48d.bptc.ctex", "res://.godot/imported/brackmoor.png-ae195bff3acc9d6613dfbb89a4b6e48d.astc.ctex"]
 
 [params]
 

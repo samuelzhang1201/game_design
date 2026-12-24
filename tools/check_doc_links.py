@@ -5,8 +5,7 @@ A link ([text](path)) is a promise that the reader can follow it, and so is a
 document named by its path in backticks (`docs/x.md`, `../y.md`): documents are never
 planned, only written. A document inside a git-ignored work folder (model_wip) is local
 and not checked; any other name in backticks is a mention and may name a file still to
-be built. Checked: every tracked Markdown file except ARCHITECTURE_CHANGES.md (a history
-log that names removed files on purpose) and addons/ (third-party).
+be built. Checked: every tracked Markdown file except addons/ (third-party).
 
 A table's path (data/<folder>/<table>.csv) in a document, a script or a comment is the one
 data/tables.csv gives it. This reads comments, so it runs here on every change and not in GUT,
@@ -21,7 +20,6 @@ import re
 import subprocess
 import sys
 
-SKIP = {"docs/architecture/ARCHITECTURE_CHANGES.md"}
 SKIP_DIRS = ("addons/", ".pytest_cache/")
 LINK = re.compile(r"\[[^\]\n]*\]\(([^)\s]+)\)")
 CODE_SPAN = re.compile(r"`[^`]*`")
@@ -37,7 +35,7 @@ def tracked_names(root: pathlib.Path, *patterns: str) -> list[str]:
 
 
 def tracked(root: pathlib.Path, *patterns: str) -> list[pathlib.Path]:
-    return [root / p for p in tracked_names(root, *patterns) if p not in SKIP and not p.startswith(SKIP_DIRS) and (root / p).is_file()]
+    return [root / p for p in tracked_names(root, *patterns) if not p.startswith(SKIP_DIRS) and (root / p).is_file()]
 
 
 def documents(root: pathlib.Path) -> list[pathlib.Path]:

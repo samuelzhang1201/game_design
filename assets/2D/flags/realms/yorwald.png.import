@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3p4quad8f5ka"
 path.bptc="res://.godot/imported/yorwald.png-c1e9d8cadd7b846845f1f24df3ae262d.bptc.ctex"
+path.astc="res://.godot/imported/yorwald.png-c1e9d8cadd7b846845f1f24df3ae262d.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/2D/flags/realms/yorwald.png"
-dest_files=["res://.godot/imported/yorwald.png-c1e9d8cadd7b846845f1f24df3ae262d.bptc.ctex"]
+dest_files=["res://.godot/imported/yorwald.png-c1e9d8cadd7b846845f1f24df3ae262d.bptc.ctex", "res://.godot/imported/yorwald.png-c1e9d8cadd7b846845f1f24df3ae262d.astc.ctex"]
 
 [params]
 

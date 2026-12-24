@@ -25,18 +25,18 @@ A job that fails without naming a test, such as a crash or a deadline, is listed
 
 ## Which tests run
 
-`tools/select_gut_tests.py` compares the base commit with the tree, deletions and both sides of a rename included. `tests/categories.json` assigns each test file to one category, in order: the expensive patterns come first. It routes by category and does not follow dependencies.
+`tools/select_gut_tests.py` compares the base commit with the tree, deletions and both sides of a rename included. For a PR the base is the `main` that CI merged it into, so what others merged meanwhile does not count. `tests/categories.json` assigns each test file to one category, in order: the expensive patterns come first. It routes by category and does not follow dependencies.
 
 | Changed | Runs |
 |---|---|
-| UI, map, ledger, war room or model code | the categories its route names, and `source-scan` |
+| UI, map, ledger, war room or model code, the export | the categories its route names, and `source-scan` |
 | Kernel, `data/`, assets, `game_story/`, anything unknown | every functional category |
 | A test, deleted ones included | its category, and `source-scan` |
-| Documents, the harness itself, a script or shader changed only in its comments, `tools/**/*.py` without a route | no GUT |
+| `docs/`, `.github/` and other dot files, documents, the harness itself, a script or shader changed only in its comments, `tools/**/*.py` without a route | no GUT |
 
 Several changes run the union. A test file that no pattern matches fails the selector.
 
-A script or shader (`.gd`, `.gdshader`, `.gdshaderinc`, `.py`, `.sh`, YAML, TOML) counts as changed when its code differs from the base with comments and blank lines taken out, each file on its own. A Python docstring is a comment here; text in a GDScript string, such as a shader's source, is code.
+A script or shader (`.gd`, `.gdshader`, `.gdshaderinc`, `.py`, `.sh`, YAML, TOML) counts as changed when its code differs from the base with comments and blank lines taken out, each file on its own. A Python docstring is a comment here; text in a GDScript string, such as a shader's source, is code. In an `.import` file the lines Godot generates do not count (where the imported copies lie, and in which formats), only its importer and settings.
 
 Some tests read scripts and shaders as text: the guards of the layers, the kernel's state, the words and the like. A change to any code can fail one, so `source-scan` runs them all, as a category of its own, whenever code changes and the full set does not run already. Such a test reads a source file with `SourceCode.of(path)` (`tests/source_code.gd`), which takes the comments out; that is how the selector finds it, and why a change to comments alone runs none. A check on comments themselves is a Python check in `harness-checks`, which runs on every change (`tools/check_doc_links.py`, `tools/check_attribution_wording.py`).
 
@@ -88,7 +88,9 @@ sh -n run_tests.sh
 
 ## A build of the game
 
-The presets are in `export_presets.cfg`: macOS (Apple and Intel in one app), Windows, and Linux for the check. Make one from Project → Export, with Godot's export templates installed, or:
+`.github/workflows/build.yml` makes one from `main` once a day, when something changed since the last, and by hand from any branch (Actions → build → Run workflow). The macOS and the Windows build lie at the foot of the run's page under Artifacts, for seven days. The same run plays the pack, starts the release build on Linux, macOS and Windows without a window, takes the Intel half out of the macOS app, signs it on a Mac and opens it as the Finder does, and searches all three for a key. How it looks, only a person at a real machine can say. It is not run for PRs and saves no cache.
+
+The presets are in `export_presets.cfg`: macOS, Windows, and Linux for the check. Make one yourself from Project → Export, with Godot's export templates installed, or:
 
 ```sh
 godot --headless --path . --export-release Windows /tmp/build/bkw.exe
@@ -97,7 +99,11 @@ godot --headless --path . --export-release Windows /tmp/build/bkw.exe
 - **Files read by their path.** `data/`, `game_story/` and the bakes of the 3D maps lie in folders with a `.gdignore`, and Godot leaves such a folder out of every export, whatever a preset's filter says. The plugin `addons/bkw_export` adds them. A new table or map needs nothing; a new kind of file there needs its ending in `export_files.gd`.
 - **Secrets.** `.env` never goes into a build: every preset leaves `*.env` out, and `tests/kernel/test_export_files.gd` holds them to it.
 - **The check.** `tools/export_check.gd` plays a finished pack away from the project: a reign, both languages, days, the 3D map, the war room. How to run it is at its top. A run from the project proves nothing about a build, because there every file is at hand.
-- **macOS from another system.** The export wants ETC2 textures and fails with "configuration errors" without them. Set `rendering/textures/vram_compression/import_etc2_astc=true` in that checkout only and import again; in the project it would cost every checkout 300 MB. The app is signed ad hoc and not notarized, so macOS asks before the first start: System Settings → Privacy & Security → Open Anyway.
+- **Textures for macOS.** Windows and Linux export with the textures any machine imports. macOS wants ETC2 textures too, on a Mac as well, and fails with "configuration errors" without them. That is why `project.godot` sets `import_etc2_astc`; the second set takes about 300 MB of a checkout's `.godot/`.
+- **Apple chips only.** The game is made for Macs with an Apple chip. The preset still says `universal`: Godot's export templates hold no other program, and with `arm64` the export fails. The workflow then keeps only the `arm64` half; a build made by hand carries both.
+- **Signing for macOS.** The preset signs with the Mac's own `codesign` (`codesign/codesign=3`), which needs Xcode's command line tools (`xcode-select --install`). An app from Godot's built-in signer could not be opened on one Mac ("The application can't be opened") until `codesign --force --deep -s - <app>` signed it again; on another it opened, and why is not known. Off a Mac there is only that signer: set 1 for the export, then sign the app on a Mac with that command.
+- **First start on a Mac.** The app has no Developer ID and is not notarized, so macOS refuses a downloaded one at first: System Settings → Privacy & Security → Open Anyway. A public release needs both.
+- **The name on a Mac.** The Finder may show "King&apos;s": Godot escapes the apostrophe in `Contents/Resources/en.lproj/InfoPlist.strings`, where it is not undone. `config/name_localized` does not help, and `config/name` stays, because the folder of the saves is named after it.
 
 A game whose tables did not load says why in a window and ends, in a release build too, where an assert does nothing.
 

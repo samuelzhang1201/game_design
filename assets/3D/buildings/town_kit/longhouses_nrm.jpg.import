@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5syif5dsyfcq"
 path.s3tc="res://.godot/imported/longhouses_nrm.jpg-db83d05c5d9d9ff3cddd82e67f265aba.s3tc.ctex"
+path.etc2="res://.godot/imported/longhouses_nrm.jpg-db83d05c5d9d9ff3cddd82e67f265aba.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/buildings/town_kit/longhouses_nrm.jpg"
-dest_files=["res://.godot/imported/longhouses_nrm.jpg-db83d05c5d9d9ff3cddd82e67f265aba.s3tc.ctex"]
+dest_files=["res://.godot/imported/longhouses_nrm.jpg-db83d05c5d9d9ff3cddd82e67f265aba.s3tc.ctex", "res://.godot/imported/longhouses_nrm.jpg-db83d05c5d9d9ff3cddd82e67f265aba.etc2.ctex"]
 
 [params]
 

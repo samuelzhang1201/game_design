@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6q8t5gx6xhn7"
 path.bptc="res://.godot/imported/kelvarn.png-f689f87d4de631edc1db37efde3d321a.bptc.ctex"
+path.astc="res://.godot/imported/kelvarn.png-f689f87d4de631edc1db37efde3d321a.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/2D/flags/realms/kelvarn.png"
-dest_files=["res://.godot/imported/kelvarn.png-f689f87d4de631edc1db37efde3d321a.bptc.ctex"]
+dest_files=["res://.godot/imported/kelvarn.png-f689f87d4de631edc1db37efde3d321a.bptc.ctex", "res://.godot/imported/kelvarn.png-f689f87d4de631edc1db37efde3d321a.astc.ctex"]
 
 [params]
 

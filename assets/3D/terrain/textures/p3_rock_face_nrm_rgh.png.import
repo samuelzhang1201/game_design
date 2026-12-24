@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0wpnuwp3k76n"
 path.s3tc="res://.godot/imported/p3_rock_face_nrm_rgh.png-0c1e8e863d063d38d41a9c839146cda2.s3tc.ctex"
+path.etc2="res://.godot/imported/p3_rock_face_nrm_rgh.png-0c1e8e863d063d38d41a9c839146cda2.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/terrain/textures/p3_rock_face_nrm_rgh.png"
-dest_files=["res://.godot/imported/p3_rock_face_nrm_rgh.png-0c1e8e863d063d38d41a9c839146cda2.s3tc.ctex"]
+dest_files=["res://.godot/imported/p3_rock_face_nrm_rgh.png-0c1e8e863d063d38d41a9c839146cda2.s3tc.ctex", "res://.godot/imported/p3_rock_face_nrm_rgh.png-0c1e8e863d063d38d41a9c839146cda2.etc2.ctex"]
 
 [params]
 

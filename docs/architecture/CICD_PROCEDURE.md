@@ -43,7 +43,7 @@ Nothing notifies you of what others do, so read and write issues at these points
 
 Writing one:
 
-- **It holds the whole picture**, so that nobody has to read the PRs to understand the work. Usual order: `## Goal`, `## Plan`, `## Changes`, `## Migration` (how work in progress moves over), `## Status`. Details of one PR stay in that PR.
+- **It holds the whole picture**, so that nobody has to read the PRs to understand the work. Usual order: `## Goal`, `## Plan`, `## Changes`, `## Migration` (how work in progress moves over: the old names and the new), `## Status`. Details of one PR stay in that PR.
 - **Keep the body current.** A changed plan changes the issue first, then the code; a decision taken in a comment goes into the body.
 - **Split a large topic into sub-issues**: a parent for the whole, and an attached sub-issue for each piece (`gh api -X POST repos/{owner}/{repo}/issues/<parent>/sub_issues -F sub_issue_id=<the child's id, not its number>`).
 - **Label it** when you open it. A new label is added here first.
@@ -65,6 +65,7 @@ Writing one:
 ### Pull requests
 
 - **Branch**: `<name>/<topic>`, such as `tommyz/kernel-queue`. An agent uses the name of the person it works for, never a tool's (`claude/`, `codex/`). CI checks this.
+- **Rebase, do not drift**: a branch starts from a freshly fetched `origin/main`, and is rebased onto it before its PR opens and before it is set to merge; push with `--force-with-lease`. While CI runs, only a conflict, or a change on `main` in what the PR touches, calls for another rebase. Each branch has one author, so rewriting it costs nobody anything; if two do share one, or it carries baked files that would conflict at every commit, merge `main` into it instead.
 - **One PR, one complete feature**: when it merges, the feature works, is tested, and the documents that state its rules are updated. Its tests, renames and doc fixes belong in it. A large change may land in steps when each leaves `main` working, tested and documented on its own.
 - **A red `main`** is fixed at once, in a PR of its own. The full run opens the issue ("The full run on main fails"); when a failure belongs to another issue, give that one a line `Covers: <test file>`.
 - **The body** follows the template: the issue line, `## Design` (what was built, how it fits the architecture, why this way), `## Changes`, `## Breaking changes` (what breaks for others and how to migrate), `## Verification on the current HEAD` (what ran, what was not checked, the risk left). A PR that touches more than two subsystems under `scripts/` says why.

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3wuc80vhircn"
 path.s3tc="res://.godot/imported/sand_03_alb_ht.png-d8b9f38ab8b6707254ab8b9e9979ecb7.s3tc.ctex"
+path.etc2="res://.godot/imported/sand_03_alb_ht.png-d8b9f38ab8b6707254ab8b9e9979ecb7.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/terrain/textures/sand_03_alb_ht.png"
-dest_files=["res://.godot/imported/sand_03_alb_ht.png-d8b9f38ab8b6707254ab8b9e9979ecb7.s3tc.ctex"]
+dest_files=["res://.godot/imported/sand_03_alb_ht.png-d8b9f38ab8b6707254ab8b9e9979ecb7.s3tc.ctex", "res://.godot/imported/sand_03_alb_ht.png-d8b9f38ab8b6707254ab8b9e9979ecb7.etc2.ctex"]
 
 [params]
 

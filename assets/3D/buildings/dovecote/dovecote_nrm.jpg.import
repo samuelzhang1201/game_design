@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://btwkho43uad2r"
 path.s3tc="res://.godot/imported/dovecote_nrm.jpg-f82d63be626a1f1a2656c880a1710bf9.s3tc.ctex"
+path.etc2="res://.godot/imported/dovecote_nrm.jpg-f82d63be626a1f1a2656c880a1710bf9.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/buildings/dovecote/dovecote_nrm.jpg"
-dest_files=["res://.godot/imported/dovecote_nrm.jpg-f82d63be626a1f1a2656c880a1710bf9.s3tc.ctex"]
+dest_files=["res://.godot/imported/dovecote_nrm.jpg-f82d63be626a1f1a2656c880a1710bf9.s3tc.ctex", "res://.godot/imported/dovecote_nrm.jpg-f82d63be626a1f1a2656c880a1710bf9.etc2.ctex"]
 
 [params]
 

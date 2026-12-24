@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://wp820k6x5s7f"
 path.s3tc="res://.godot/imported/ashlar_nrm.jpg-e970f2455fece3df24842857d6b7f0dd.s3tc.ctex"
+path.etc2="res://.godot/imported/ashlar_nrm.jpg-e970f2455fece3df24842857d6b7f0dd.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/buildings/town_wall/ashlar_nrm.jpg"
-dest_files=["res://.godot/imported/ashlar_nrm.jpg-e970f2455fece3df24842857d6b7f0dd.s3tc.ctex"]
+dest_files=["res://.godot/imported/ashlar_nrm.jpg-e970f2455fece3df24842857d6b7f0dd.s3tc.ctex", "res://.godot/imported/ashlar_nrm.jpg-e970f2455fece3df24842857d6b7f0dd.etc2.ctex"]
 
 [params]
 

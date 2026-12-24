@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cnc1x6hry2t5s"
 path.bptc="res://.godot/imported/corwyn.png-54032ab250dac36bc34668c13ca0506c.bptc.ctex"
+path.astc="res://.godot/imported/corwyn.png-54032ab250dac36bc34668c13ca0506c.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/2D/flags/realms/corwyn.png"
-dest_files=["res://.godot/imported/corwyn.png-54032ab250dac36bc34668c13ca0506c.bptc.ctex"]
+dest_files=["res://.godot/imported/corwyn.png-54032ab250dac36bc34668c13ca0506c.bptc.ctex", "res://.godot/imported/corwyn.png-54032ab250dac36bc34668c13ca0506c.astc.ctex"]
 
 [params]
 

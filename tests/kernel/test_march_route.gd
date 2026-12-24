@@ -67,23 +67,23 @@ func test_the_length_is_the_sum_of_the_chords() -> void:
 ## first point, so it stops 4/5 of the way: (2400, 3200).
 func test_a_walk_stops_partway_along_its_first_leg() -> void:
 	var out := MarchRoute.walk(Vector2i(0, 0), _v([[3000, 4000], [3000, 9000]]), 4000)
-	assert_eq(out["at"], Vector2i(2400, 3200))
-	assert_eq(out["path"], _v([[3000, 4000], [3000, 9000]]), "the point ahead is not yet passed")
-	assert_eq(out["passed"], [])
+	assert_eq(out.at, Vector2i(2400, 3200))
+	assert_eq(out.ahead, _v([[3000, 4000], [3000, 9000]]), "the point ahead is not yet passed")
+	assert_eq(out.passed, [])
 
 
 ## 7000 m: 5000 m to (3000, 4000), then 2000 m on toward (3000, 9000): (3000, 6000).
 func test_a_walk_turns_the_corner_and_drops_the_point_it_passed() -> void:
 	var out := MarchRoute.walk(Vector2i(0, 0), _v([[3000, 4000], [3000, 9000]]), 7000)
-	assert_eq(out["at"], Vector2i(3000, 6000))
-	assert_eq(out["path"], _v([[3000, 9000]]))
-	assert_eq(out["passed"], _v([[3000, 4000]]))
+	assert_eq(out.at, Vector2i(3000, 6000))
+	assert_eq(out.ahead, _v([[3000, 9000]]))
+	assert_eq(out.passed, _v([[3000, 4000]]))
 
 
 func test_a_walk_that_lands_on_a_point_drops_it_and_stands_on_it() -> void:
 	var out := MarchRoute.walk(Vector2i(0, 0), _v([[3000, 4000], [3000, 9000]]), 5000)
-	assert_eq(out["at"], Vector2i(3000, 4000))
-	assert_eq(out["path"], _v([[3000, 9000]]))
+	assert_eq(out.at, Vector2i(3000, 4000))
+	assert_eq(out.ahead, _v([[3000, 9000]]))
 
 
 func test_a_walk_never_changes_the_path_it_was_given() -> void:

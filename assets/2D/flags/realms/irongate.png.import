@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cs88x83nfaj8f"
 path.bptc="res://.godot/imported/irongate.png-fbb454acf2a7de2ca38e0f0e1fcd6ae2.bptc.ctex"
+path.astc="res://.godot/imported/irongate.png-fbb454acf2a7de2ca38e0f0e1fcd6ae2.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/2D/flags/realms/irongate.png"
-dest_files=["res://.godot/imported/irongate.png-fbb454acf2a7de2ca38e0f0e1fcd6ae2.bptc.ctex"]
+dest_files=["res://.godot/imported/irongate.png-fbb454acf2a7de2ca38e0f0e1fcd6ae2.bptc.ctex", "res://.godot/imported/irongate.png-fbb454acf2a7de2ca38e0f0e1fcd6ae2.astc.ctex"]
 
 [params]
 

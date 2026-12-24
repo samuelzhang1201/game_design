@@ -579,14 +579,12 @@ static func _ride_copy(repo: DataRepository, state: GameState, c: Dictionary, be
 
 ## The day now running's march of a regiment, whole metres: the corners of its route it
 ## passes today (a detour's too), then where the day leaves it (ArmyMarch.march_ahead on a
-## copy of its row; `blockers` as there). A courier delivering today changes nothing: his
+## copy of its row; `ground` as there). A courier delivering today changes nothing: his
 ## order takes effect as the day ENDS, after the march. Nothing is written.
-static func day_path_of(repo: DataRepository, state: GameState, code: String, blockers: Dictionary) -> Array:
+static func day_path_of(repo: DataRepository, state: GameState, code: String, ground: MarchGround) -> Array:
 	var entry: Dictionary = (state.regiments.get(code, {}) as Dictionary).duplicate(true)
-	var passed: Array = []
-	var now := ArmyMarch.march_ahead(repo, state, code, entry, blockers, passed)
-	passed.append(now)
-	return passed
+	var walked := ArmyMarch.march_ahead(repo, state, code, entry, ground)
+	return walked.passed + [walked.at]
 
 
 ## The points (whole metres) a courier passed on a day: the waypoints his road

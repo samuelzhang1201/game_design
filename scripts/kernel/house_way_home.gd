@@ -16,7 +16,7 @@ const STAY := Vector2i(-1, -1)
 ## The day's end: finds the regiments cut off today and tells the king, a letter a house.
 ## After HouseLevies ended the service of those stopped on their march home.
 static func step_day(repo: DataRepository, state: GameState) -> void:
-	var blockers := {}
+	var ground: MarchGround = null   # made for the first regiment that asks
 	var told := {}
 	var codes: Array = state.regiments.keys()
 	codes.sort()
@@ -31,15 +31,15 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 		var family := HouseLevies.house_of(repo, state, code)
 		if family == MapManors.crown(state) or HouseLevies.engaged(repo, state, code):
 			continue
-		if blockers.is_empty():
-			blockers = MarchClearance.clearance_blockers(repo, state)
-		if not MarchClearance.enemies(blockers, code, foe) or LedgerLinks.province_now(repo, state,
+		if ground == null:
+			ground = MarchGround.of(repo, state)
+		if not ground.enemies(code, foe) or LedgerLinks.province_now(repo, state,
 				{"regiment_code": code}) in HouseContract.provinces_of(repo, state, family):
 			continue
 		entry["cut_off"] = state.absolute_day()
 		var line := {"regiment": code, "foe": foe}
-		if __shut(repo, state, code, home_m(repo, state, code), blockers):
-			line["town"] = __refuge(repo, state, code, blockers)
+		if __shut(repo, state, code, home_m(repo, state, code), ground):
+			line["town"] = __refuge(repo, state, code, ground)
 		(told.get_or_add(family, []) as Array).append(line)
 	for family: String in told:
 		MissiveLog.add(repo, state, MissiveWriter.cut_off(repo, state, family, told[family]))
@@ -47,11 +47,11 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 
 ## Where a cut-off regiment goes today, whole metres: home unless an enemy stands there, else the
 ## nearest town the realm holds; STAY to wait where it is.
-static func goal_m(repo: DataRepository, state: GameState, code: String, blockers: Dictionary) -> Vector2i:
+static func goal_m(repo: DataRepository, state: GameState, code: String, ground: MarchGround) -> Vector2i:
 	var home := home_m(repo, state, code)
-	if not __shut(repo, state, code, home, blockers):
+	if not __shut(repo, state, code, home, ground):
 		return home
-	var town := __refuge(repo, state, code, blockers)
+	var town := __refuge(repo, state, code, ground)
 	var standing := String((state.regiments[code] as Dictionary).get("order", "")) != ArmySystem.ORDER_MARCH
 	if town == "" or (standing and __stands_at(repo, state, code, town)):
 		return STAY
@@ -66,7 +66,7 @@ static func home_m(repo: DataRepository, state: GameState, code: String) -> Vect
 
 ## The nearest town the realm holds, one it took abroad too, that is not besieged and where no enemy
 ## stands; "" for none.
-static func __refuge(repo: DataRepository, state: GameState, code: String, blockers: Dictionary) -> String:
+static func __refuge(repo: DataRepository, state: GameState, code: String, ground: MarchGround) -> String:
 	var here := Units.at_m(repo, state, code)
 	var realm := repo.resolve_realm("player_realm")
 	var near: Array = []
@@ -76,7 +76,7 @@ static func __refuge(repo: DataRepository, state: GameState, code: String, block
 	for pair: Array in near:
 		var town := String(pair[1])
 		if ArmyGround.holds(repo, state, realm, town) and not SiegeSystem.besieged(repo, state, town) \
-				and not __shut(repo, state, code, ArmyGround.town_point_m(repo, town), blockers):
+				and not __shut(repo, state, code, ArmyGround.town_point_m(repo, town), ground):
 			return town
 	return ""
 
@@ -88,22 +88,21 @@ static func __stands_at(repo: DataRepository, state: GameState, code: String, to
 
 ## Whether an enemy standing still, alone or in a clump of units, holds the ground at `to`: the march
 ## there would end before him, as MarchClearance.clearance rules.
-static func __shut(repo: DataRepository, state: GameState, code: String, to: Vector2i, blockers: Dictionary) -> bool:
-	if not (blockers.get("r", {}) as Dictionary).has(code):
+static func __shut(repo: DataRepository, state: GameState, code: String, to: Vector2i, ground: MarchGround) -> bool:
+	var me := ground.unit(code)
+	if me == null:
 		return false
-	var radius := int(blockers["r"][code])
-	var limit := 3 * (radius + int(blockers["maxr"])) + 8
+	var limit := 3 * (me.radius + ground.widest) + 8
 	var enemies: Array = []   # indices into the two below
 	var centres: Array = []
 	var reaches: Array = []
-	for other: String in blockers["codes"]:
-		var at: Vector2i = blockers["pos"][other]
-		if other == code or bool(blockers["moving"][other]) or MarchClearance.dist2(at, to) > 4 * limit * limit:
+	for other: MarchGround.Unit in ground.units:
+		if other == me or other.marching or MarchClearance.dist2(other.at, to) > 4 * limit * limit:
 			continue
-		if MarchClearance.enemies(blockers, code, other):
+		if ground.enemies(code, other.code):
 			enemies.append(centres.size())
-		centres.append(at)
-		reaches.append(radius + int(blockers["r"][other]))
+		centres.append(other.at)
+		reaches.append(me.radius + other.radius)
 	for i: int in enemies:
 		var round_him := MarchClearance.clump(i, centres, reaches, limit)
 		if MarchClearance.in_hull(MarchClearance.hull_of(round_him.map(func(k: int) -> Vector2i: return centres[k]),
