@@ -44,7 +44,7 @@ static func stop_withdrawal(state: GameState, code: String) -> void:
 	var entry := Units.record(state, code)
 	if entry == null:
 		return
-	if entry.tie.holds("withdrawal_cause"):
+	if entry.tie.withdrawal_cause != "":
 		entry = Regiment.edit_of(state, code)
 		entry.tie.unset("withdrawal_cause")
 	if not entry.tie.battle_retreat:
@@ -159,7 +159,7 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds :=
 				TownMilitia.disperse(repo, state, code)
 				why = "broken"
 			elif why in ["ordered", "evade", "retreat"] or (why == "" and ordered_off):
-				if not Units.record(state, code).tie.holds("withdrawal_cause"):
+				if not Units.record(state, code).tie.withdrawal_cause != "":
 					Regiment.edit_of(state, code).tie.withdrawal_cause = "rout" if broken else ("withdrawn" if homeward(state, code) else (why if why != "" else "retreat"))
 				if at_refuge(repo, state, code):
 					ArmyGround.settle(repo, state, code, Units.at_m(repo, state, code))
@@ -167,7 +167,7 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds :=
 					keep.append(code)
 					continue
 				var now := Units.record(state, code)
-				why = now.tie.withdrawal_cause if now != null and now.tie.holds("withdrawal_cause") else "withdrawn"
+				why = now.tie.withdrawal_cause if now != null and now.tie.withdrawal_cause != "" else "withdrawn"
 			if why == "":
 				keep.append(code)
 			else:

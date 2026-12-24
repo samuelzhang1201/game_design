@@ -65,7 +65,7 @@ static func facing(repo: DataRepository, state: GameState, battle: Dictionary, c
 	if not BattleLines.cell_of(battle, code).is_empty() and not BattleEngagement.leaving(state, battle, code):
 		return WarFront.facing_deg(-axis_of(battle) if side == "att" else axis_of(battle))
 	var entry := Units.record(state, code)
-	if entry != null and entry.holds("facing_deg"):
+	if entry != null and entry.facing_deg >= 0:
 		return entry.facing_deg
 	var foes: Array = battle.get("def" if side == "att" else "att", [])
 	var sum := Vector2i.ZERO

@@ -278,7 +278,7 @@ static func __start(repo: DataRepository, state: GameState, result: Dictionary) 
 		if not state.couriers.any(func(c: Dictionary) -> bool: return CourierSystem.has_recipient(c, code)):
 			for mark: String in HouseLevies.PLACE_MARKS:
 				entry.unset(mark)
-		if not service.holds("free_days"):
+		if service.free_days < 0:
 			service.free_days = int(repo.bal("house_free_days"))
 
 ## The regiments asked for, in ArmySystem.ordered order, of the house's that
@@ -297,7 +297,7 @@ static func __keep_exact(repo: DataRepository, state: GameState, codes: Array) -
 	var sum := 0
 	for code: String in codes:
 		var service := (state.regiments[code] as Regiment).house_service
-		var days := service.free_days if service.holds("free_days") else int(repo.bal("house_free_days"))
+		var days := service.free_days if service.free_days >= 0 else int(repo.bal("house_free_days"))
 		sum += ArmyPay.exact(repo, int(MilitaryQuality.profile(repo, state, code)["wage_milli"]), 0, days)
 	return sum
 

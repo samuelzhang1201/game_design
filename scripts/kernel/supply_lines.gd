@@ -395,7 +395,7 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary, order
 				return ev
 			entry = Regiment.edit_of(state, code)
 			entry.carry_days = int(order["days"])
-			entry.set_carry_order_id(id)
+			entry.carry_order_id = id
 		"SUPPLY_POINT_SET":
 			var ln := line(state, code)
 			var p: Dictionary = ln.get("pending", {}) if not ln.is_empty() else {}
@@ -485,7 +485,7 @@ static func refill_of(repo: DataRepository, state: GameState, code: String) -> D
 	var eats: Regiment.Provisions = entry.provisions if entry != null else Regiment.Provisions.new()
 	if town == "" or eats.supply_dry != town:
 		return {"town": town, "from": town}
-	return {"town": town, "from": eats.supply_fed if eats.holds("supply_fed") else TownStores.depot(repo, state)}
+	return {"town": town, "from": eats.supply_fed if eats.supply_fed != Regiment.Provisions.UNFED else TownStores.depot(repo, state)}
 
 
 ## The cards' words for refill_of: "" in the field, "<town> tops it up", or
@@ -582,7 +582,7 @@ static func _refill_in_town(repo: DataRepository, state: GameState, code: String
 ## Its own town feeds it again (or it has left town): the dry marks go.
 static func _wet(state: GameState, code: String) -> void:
 	var eats := state.regiments[code].provisions
-	if eats == null or not (eats.holds("supply_dry") or eats.holds("supply_fed")):
+	if eats == null or not (eats.supply_dry != "" or eats.supply_fed != Regiment.Provisions.UNFED):
 		return
 	var marks := Regiment.edit_of(state, code).provisions
 	marks.unset("supply_dry")

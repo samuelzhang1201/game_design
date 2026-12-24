@@ -386,7 +386,7 @@ func test_an_arrival_is_told_once() -> void:
 	assert_eq(ArmyMarch.untold_arrivals(repo, state, [code]), [code])
 	entry.x_m = entry.x_m + 500
 	assert_eq(ArmyMarch.untold_arrivals(repo, state, [code]), [], "it only closed up")
-	entry.order_id = entry.order_id + 1
+	entry.order_id = entry.order_given() + 1
 	assert_eq(ArmyMarch.untold_arrivals(repo, state, [code]), [code], "a new order, a new arrival")
 	entry.x_m = entry.x_m + 2 * int(repo.bal("army_arrival_told_m"))
 	assert_eq(ArmyMarch.untold_arrivals(repo, state, [code]), [code], "it stands somewhere else")

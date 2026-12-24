@@ -96,7 +96,7 @@ static func let_leavers_go(repo: DataRepository, state: GameState, battle: Dicti
 			var entry := Units.record(state, code)
 			var tie := entry.tie if entry != null else Regiment.BattleTie.new()
 			var fleeing: bool = tie.battle_retreat or battle.get("broken", {}).has(code)
-			if tie.holds("battle_retreat") or tie.holds("withdrawal_cause"):
+			if tie.battle_retreat or tie.withdrawal_cause != "":
 				var held := Regiment.edit_of(state, code)
 				held.tie.unset("battle_retreat")
 				held.tie.unset("withdrawal_cause")

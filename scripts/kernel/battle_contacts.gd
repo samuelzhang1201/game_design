@@ -89,7 +89,7 @@ static func halt(state: GameState, code: String, toward := Vector2i(-1, -1)) -> 
 	e.dest_x_m = e.x_m
 	e.dest_y_m = e.y_m
 	ArmyRoute.drop_hold(e)   # caught on the road: no front
-	if toward != Vector2i(-1, -1) and not e.holds("facing_deg"):
+	if toward != Vector2i(-1, -1) and e.facing_deg < 0:
 		e.facing_deg = WarFront.facing_deg(Vector2(toward - e.at()))
 
 
@@ -156,24 +156,24 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 		for code: String in table:
 			var e: Regiment = table[code]
 			var marching := e.order == ArmySystem.ORDER_MARCH
-			if not marching and e.tie.holds("disengaging"):
+			if not marching and e.tie.disengaging != 0:
 				e = Regiment.edit_of(state, code)
 				e.tie.unset("disengaging")
-			if e.tie.holds("let_go_until"):
+			if e.tie.let_go_until >= 0:
 				if state.absolute_day() <= e.tie.let_go_until:
 					continue
 				e = Regiment.edit_of(state, code)
 				e.tie.unset("let_go_until")
 				e.tie.unset("let_go")
-			if e.tie.holds("let_go") and (not marching or BattleRetreat.separated(repo, state, code,
+			if not e.tie.let_go.is_empty() and (not marching or BattleRetreat.separated(repo, state, code,
 					e.tie.let_go.filter(func(c: Variant) -> bool: return Units.can_fight(repo, state, String(c))))):
 				Regiment.edit_of(state, code).tie.unset("let_go")
 	var mine: Array = state.regiments.keys().filter(func(c: Variant) -> bool:
 		var tie: Regiment.BattleTie = state.regiments[c].tie
-		return Units.can_fight(repo, state, String(c)) and not (tie.holds("let_go") or tie.holds("let_go_until")))
+		return Units.can_fight(repo, state, String(c)) and tie.let_go.is_empty() and tie.let_go_until < 0)
 	var theirs: Array = state.foes.keys().filter(func(c: Variant) -> bool:
 		var tie: Regiment.BattleTie = state.foes[c].tie
-		return Units.can_fight(repo, state, String(c)) and not (tie.holds("let_go") or tie.holds("let_go_until")))
+		return Units.can_fight(repo, state, String(c)) and tie.let_go.is_empty() and tie.let_go_until < 0)
 	mine.sort()
 	theirs.sort()
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
@@ -351,7 +351,7 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 		if near_ids.is_empty(): continue
 		var e := Units.record(state, code)
 		if not BattleSystem.battle_of(state, code).is_empty() or e.tie.battle_retreat \
-				or e.tie.holds("disengaging") or e.tie.holds("let_go_until") or BattleRetreat.homeward(state, code) or ArmyGround.seated_in(repo, state, code) != "":
+				or e.tie.disengaging != 0 or e.tie.let_go_until >= 0 or BattleRetreat.homeward(state, code) or ArmyGround.seated_in(repo, state, code) != "":
 			continue
 		if posts == null:
 			posts = _siege_posts(repo, state)
@@ -394,7 +394,7 @@ static func _siege_posts(repo: DataRepository, state: GameState) -> Dictionary:
 static func _holds_the_line(state: GameState, unit: String) -> bool:
 	var e := Units.record(state, unit)
 	var tie := e.tie if e != null else Regiment.BattleTie.new()
-	return not (tie.battle_retreat or tie.holds("disengaging") or BattleRetreat.homeward(state, unit))
+	return not (tie.battle_retreat or tie.disengaging != 0 or BattleRetreat.homeward(state, unit))
 
 
 ## What a start or a join reads of the battles, as one number: every battle whole, every unit

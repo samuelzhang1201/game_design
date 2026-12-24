@@ -123,7 +123,7 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `Occupation` | `occupation.gd` | `occupations` | one occupied town, either side's: occupier, who held it before, the house the manors went to, the host that holds it, the taker in words, the day, and each manor's house before. A `StateRecord`; only its holding host changes (`hand_to`). |
 | `TownTake`, `TownTake.Loss` | `town_take.gd` | `town_losses`, `town_takes` | the keys that make a town lost cost the crown once (town, host, day) and a town taken pay it once (town, the occupation's day). `StateRecord`s in a list, made once and never written. |
 | `HostMind` | `host_mind.gd` | `ai_hosts` | a raider host's mind: its mode and target, `think_day`, `plunder`, the `parent` of a garrison, its `deployment` before a town (`HostMind.Deployment`) and `siege_id`, what it has `raided` (`HostMind.Raid`), its truce and war-beat days. A `StateRecord`, edited in place through its methods. The keys an old save kept on a mind stay in `extra` until `Siege.migrate` takes them. |
-| `Regiment` | `regiment.gd` | `regiments`, `foes` | one regiment in the field, the crown's or a foe's, one class for both tables: its men, stores, training, point, order and stance, and its parts: `camp_state` (`Regiment.Camp`), `gait` (`Regiment.Gait`), and the flat groups `march`, `tie` (`Regiment.BattleTie`), `provisions` (with its flat `month`), `desertion` (`Regiment.Deserters`) and `house_service`, which write their keys into the regiment's own row. A field saved only sometimes is held from its first write, at rest too, until `unset`. Read with `Regiment.of` (null for none) or a group's `*_read()`; write after `Regiment.edit_of`, a group through its `*_part()`. |
+| `Regiment` | `regiment.gd` | `regiments`, `foes` | one regiment in the field, the crown's or a foe's, one class for both tables: its men, stores, training, point, order and stance, and its parts: `camp_state` (`Regiment.Camp`), `gait` (`Regiment.Gait`), and the flat groups `march`, `tie` (`Regiment.BattleTie`), `provisions` (with its flat `month`), `desertion` (`Regiment.Deserters`) and `house_service`, which write their keys into the regiment's own row; the groups are always there. The parts with fixed keys are classes, null when there is none: `hold_after`, the march's `departure` and `arrival_told`, the tie's `charge`, the service's `service` and `pay_days`, the camp's `site`. A field saved only sometimes is saved when it is not at rest; where its value at rest would be a real one, the value at rest never occurs (`order_id` and the other order ids, `facing_deg`, `free_days` and `cut_off` are -1 for none, `supply_fed` is `Provisions.UNFED`), and a reader compares with it instead of asking `holds`. Read with `Regiment.of` (null for none), `r.march.halted_by`; assign after `Regiment.edit_of`. |
 | `Sighting` | `sighting.gd` | `sightings` | one ghost of the crown's fog: the unit or host, where it was, the day, the source and the estimate of its men. A `StateRecord`; a newer one replaces it, never edited in place. |
 | `MenMove` | `men_move.gd` | the requests and results in `military_events`, `prisoner_events` and a surrender's hand-over, as rows | so many men going from one condition to another: `OfUnit` (a unit's, `MilitaryRoster.transfer_units`) or `OfCohort` (one cohort's, `MilitaryRoster.transition`). |
 | `WarPlans` | `war_plans.gd` | `war_plans` (one record) | the player's paper on the plotting table: `pieces` (`WarPlans.Piece`: arm, heads, side, place, facing), `strokes` (`WarPlans.Stroke`: kind, colour, points), the last number given, and `rev`, the key of the room's caches. A `StateRecord`, edited in place through its methods; no kernel rule reads it. |
@@ -159,8 +159,9 @@ one into the state:
    (inside `encode_values` where the table was encoded before), `from_dict` reads it with
    `load_table` / `load_list` into the empty typed container; a field that is one record
    uses its own `to_dict` and `read`.
-3. A record is written only by its own methods, and each calls `touch()` first. The caller
-   takes the record with `StateRecord.edit(table, key)` (`edit_at` for a list, `to_write()` for
+3. A field may be assigned by whoever took the record with `edit` (or the class's `edit_of`,
+   which touches it), and by nobody else; a method of the record's own that writes calls
+   `touch()` first. The caller takes the record with `StateRecord.edit(table, key)` (`edit_at` for a list, `to_write()` for
    a field that is one record), which the class wraps once with its type (`UnitRoster.edit_of`). It clones a shared record the first
    time, puts the clone in the table and hands out that one afterwards. A variable read
    before the edit still holds the old record.
@@ -169,8 +170,8 @@ one into the state:
    `touch()`. A part that is null at rest needs `_new_part`.
    A *flat part* is a part whose keys lie in its owner's row instead of under a key of its
    own, for a group of fields the save keeps flat (`_flat()` names its fields; the part's own
-   `_always` / `_sometimes` are its row keys). It is null at rest and is there when the row
-   holds any of its keys. A key claimed twice, by the owner and a flat part or by two flat
+   `_always` / `_sometimes` are its row keys). The class makes it with the record (Regiment's
+   groups), or leaves it null until the row holds any of its keys. A key claimed twice, by the owner and a flat part or by two flat
    parts, is an error when the class's plan is made (`clashes()`; `test_state_record.gd`
    checks every kernel record). How the save lies decides only `to_dict` and `read`, never
    which class a field belongs to.

@@ -22,13 +22,13 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 	codes.sort()
 	for code: String in codes:
 		var entry: Regiment = state.regiments[code]
-		if entry.house_service.holds("cut_off") and not HouseLevies.on_its_own(state, code):
+		if entry.house_service.cut_off >= 0 and not HouseLevies.on_its_own(state, code):
 			entry = Regiment.edit_of(state, code)
 			entry.house_service.unset("cut_off")   # the king leads it now: it halts before an enemy again
 		var march := entry.march
 		var foe := march.halted_by
-		var halt_aim: Array = march.halt_aim_m if march.holds("halt_aim_m") else [-1, -1]
-		if foe == "" or entry.house_service.holds("cut_off") or not HouseLevies.on_its_own(state, code) \
+		var halt_aim: Array = march.halt_aim_m if not march.halt_aim_m.is_empty() else [-1, -1]
+		if foe == "" or entry.house_service.cut_off >= 0 or not HouseLevies.on_its_own(state, code) \
 				or entry.tie.captured \
 				or MarchRoute.from_pairs([halt_aim])[0] != home_m(repo, state, code):
 			continue

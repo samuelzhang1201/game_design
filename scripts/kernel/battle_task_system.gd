@@ -566,9 +566,9 @@ static func snapshot_flank(repo: DataRepository, state: GameState, unit: String,
 	var battle := BattleSystem.battle_of(state, target)
 	var flank: Dictionary = record.get("flank", {})
 	var previous: Dictionary = flank.get("known", {})
-	var facing := (entry.facing_deg if entry.holds("facing_deg") else int(previous.get("facing_deg", 0))) if battle.is_empty() \
+	var facing := (entry.facing_deg if entry.facing_deg >= 0 else int(previous.get("facing_deg", 0))) if battle.is_empty() \
 		else BattleDeployment.facing(repo, state, battle, target)
-	if not entry.holds("facing_deg") and battle.is_empty() and not previous.is_empty():
+	if entry.facing_deg < 0 and battle.is_empty() and not previous.is_empty():
 		var observed := there - Vector2i(int(previous["x_m"]), int(previous["y_m"]))
 		if observed != Vector2i.ZERO:
 			facing = WarFront.facing_deg(Vector2(observed))

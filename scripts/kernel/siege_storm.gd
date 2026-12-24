@@ -64,7 +64,7 @@ static func __go_in(repo: DataRepository, state: GameState, battle: Dictionary, 
 		guard: String, events: Array) -> bool:
 	var entry := Units.record(state, column)
 	var from := Units.at_m(repo, state, column)
-	var before := entry.facing_deg if entry.holds("facing_deg") else -1
+	var before := entry.facing_deg if entry.facing_deg >= 0 else -1
 	var spot := __beside(repo, state, column, guard)
 	if spot.is_empty():
 		return false
@@ -84,7 +84,7 @@ static func __place(state: GameState, code: String, at: Vector2i, face: int) -> 
 	var entry := Regiment.edit_of(state, code)
 	entry.x_m = at.x
 	entry.y_m = at.y
-	entry.set_facing_deg(face)
+	entry.facing_deg = face
 	if face < 0:
 		entry.unset("facing_deg")
 

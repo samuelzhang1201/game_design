@@ -421,12 +421,12 @@ static func _current_task(state: GameState, code: String) -> Dictionary:
 
 static func _stop_travel(state: GameState, code: String) -> bool:
 	var record: Regiment = state.regiments.get(code)
-	if record == null or not record.march.holds("travel_task_id"):
+	if record == null or record.march.travel_task_id == "":
 		return false
 	var entry := Regiment.edit_of(state, code)
 	entry.march.unset("travel_task_id")
 	# Battle withdrawal owns its route even after separation from combat.
-	if entry.tie.battle_retreat or entry.tie.holds("disengaging"):
+	if entry.tie.battle_retreat or entry.tie.disengaging != 0:
 		return false
 	entry.march.departure = null
 	ArmyRoute.clear_route(entry)

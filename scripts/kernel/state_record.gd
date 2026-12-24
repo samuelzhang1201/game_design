@@ -26,9 +26,10 @@ extends RefCounted
 ##     (StateRecord.edit(state.sieges, id) as Siege).pass_day()
 ##
 ## A class writes that cast once (UnitRoster.edit_of). Whoever held the record before the edit
-## still holds the old one: read it again. A record is written only by its own methods, each
-## of which calls touch() first; touch() refuses a shared record. A new record, or an edited
-## clone(), is put in its table as in any dictionary.
+## still holds the old one: read it again. A field may be assigned by whoever took the record
+## with edit (or its class's edit_of, which touches it), and by nobody else; a method of the
+## record's own that writes calls touch() first, and touch() refuses a shared record. A new
+## record, or an edited clone(), is put in its table as in any dictionary.
 ##
 ## PARTS. A field may hold a record, an Array[…] or a Dictionary[…, …] of them: a part, saved
 ## inside its owner and cloned with it. The typed container says the class. A part has no
@@ -36,12 +37,13 @@ extends RefCounted
 ##
 ## FLAT PARTS. A part may also write its keys into its owner's row instead of under a key of its
 ## own, where the save keeps a group of fields flat beside the owner's (`_flat` names those
-## fields). Its own `_always` and `_sometimes` are its keys in the row; it is null at rest, and
-## is there when the row holds any of them. A key claimed twice, by the owner and a flat part or
+## fields). Its own `_always` and `_sometimes` are its keys in the row. A class may make it with
+## the record (Regiment's groups are always there) or leave it null until the row holds any of
+## its keys. A key claimed twice, by the owner and a flat part or
 ## by two flat parts, is an error when the class's plan is made.
 ##
 ##     func _flat() -> Array[String]: return ["march"]
-##     var march: March = null    # March extends StateRecord; its fields are row keys
+##     var march := March.new()   # March extends StateRecord; its fields are row keys
 ##
 ## A table of records hashes by identity: what keys a cache on it adds revision_of(table).
 

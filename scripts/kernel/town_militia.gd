@@ -66,7 +66,7 @@ static func wake(repo: DataRepository, state: GameState, id: String) -> Array:
 	var codes := standing_at(repo, state, town, defender)
 	for c: String in codes:
 		var entry := ArmySystem.starting_state(repo, state.army_roster[c], state)
-		entry.set_host("")
+		entry.host = ""
 		entry.garrison_of = town
 		state.foes[c] = entry
 	Siege.edit_of(state, id).add_woken(codes)
@@ -223,7 +223,7 @@ static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 		service.free_days = int(repo.bal("house_free_days"))
 		state.regiments[code] = entry
 	else:
-		entry.set_host("")
+		entry.host = ""
 		state.foes[code] = entry
 	state.town_seat[town] = code
 	if crown:

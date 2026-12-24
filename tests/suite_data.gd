@@ -168,7 +168,7 @@ static func summoned(data: DataRepository, state: GameState) -> GameState:
 			var stored := Regiment.edit_of(state, code)
 			stored.house_service.service = Regiment.Service.new(state.absolute_day())
 			if not stored.holds("order_id"):
-				stored.set_order_id(0)
+				stored.order_id = 0
 	return state
 
 

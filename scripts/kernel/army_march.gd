@@ -166,12 +166,12 @@ static func untold_arrivals(repo: DataRepository, state: GameState, arrivals: Ar
 	return arrivals.filter(func(code: String) -> bool:
 		var entry: Regiment = state.regiments[code]
 		var march := entry.march
-		var before := march.road_blocked_by if march.holds("road_blocked_by") else march.halted_by
+		var before := march.road_blocked_by if march.road_blocked_by != "" else march.halted_by
 		var told := march.arrival_told
-		if told != null and told.order_id == entry.order_id and told.before == before \
+		if told != null and told.order_id == entry.order_given() and told.before == before \
 				and Units.within(Vector2i(told.x_m, told.y_m), entry.at(), reach):
 			return false
-		Regiment.edit_of(state, code).march.arrival_told = Regiment.ArrivalTold.new(entry.order_id, before, entry.at())
+		Regiment.edit_of(state, code).march.arrival_told = Regiment.ArrivalTold.new(entry.order_given(), before, entry.at())
 		return true)
 
 
@@ -588,7 +588,7 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 		_release_camp_on_movement(entry)
 	entry.march.moved_day = abs_day
 	today.passed = walked.passed
-	if entry.march.holds("route_m") or detoured:
+	if not entry.march.route_m.is_empty() or detoured:
 		# new arrays, never the old ones cut: a preview walks a copy
 		entry.march.route_m = MarchRoute.to_pairs(walked.ahead)
 		var wps := MarchRoute.from_pairs(entry.march.waypoints_m)
@@ -597,7 +597,7 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 		for p: Vector2i in walked.passed:
 			if not wps.is_empty() and wps[0] == p:
 				wps = wps.slice(1)
-		if entry.march.holds("waypoints_m") or not wps.is_empty():
+		if not entry.march.waypoints_m.is_empty() or not wps.is_empty():
 			entry.march.waypoints_m = MarchRoute.to_pairs(wps)
 	return false
 

@@ -58,7 +58,7 @@ static func count_receipts(state: GameState) -> void:
 			lost[code] = int(lost.get(code, 0)) + int(order.get("count", 0))
 	for code: String in lost:
 		var entry: Regiment = state.regiments.get(code)
-		if entry != null and not entry.desertion.holds("deserters"):
+		if entry != null and entry.desertion.deserters == 0:
 			Regiment.edit_of(state, code).desertion.deserters = lost[code]
 
 ## A day's release and fractional carry commit together; even a zero-loss

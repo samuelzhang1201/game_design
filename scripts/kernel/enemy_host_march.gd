@@ -69,7 +69,7 @@ static func occupation_column(repo: DataRepository, state: GameState, host: Stri
 ## Such a column is not re-aimed (a new aim_entry would wipe
 ## its halt and facing); a changed target, or a blocker gone, releases it.
 static func stands_halted(repo: DataRepository, state: GameState, code: String, e: Regiment, to: Vector2i) -> bool:
-	if not e.march.holds("halted_by") or not e.march.holds("halt_aim_m"):
+	if e.march.halted_by == "" or e.march.halt_aim_m.is_empty():
 		return false
 	var aim: Array = e.march.halt_aim_m
 	if int(aim[0]) != to.x or int(aim[1]) != to.y:

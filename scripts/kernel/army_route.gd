@@ -96,7 +96,7 @@ static func position_of(repo: DataRepository, state: GameState, reg: Dictionary)
 ## frame); < 0 leaves the facing alone.
 static func apply_hold(entry: Regiment, stance: String, facing: int, order_id: int) -> void:
 	entry.stance_next = stance
-	entry.set_stance_order_id(order_id)
+	entry.stance_order_id = order_id
 	if facing >= 0:
 		entry.facing_deg = posmod(facing, 360)
 
@@ -110,7 +110,7 @@ static func drop_hold(entry: Regiment) -> void:
 ## (a column halted before a unit faces it).
 static func facing_of(state: GameState, code: String) -> Vector2:
 	var entry := Regiment.of(state, code)
-	if entry == null or entry.order == ArmySystem.ORDER_MARCH or not entry.holds("facing_deg"):
+	if entry == null or entry.order == ArmySystem.ORDER_MARCH or entry.facing_deg < 0:
 		return Vector2.ZERO
 	return WarFront.facing_vector(entry.facing_deg)
 
@@ -435,7 +435,7 @@ static func days_out(repo: DataRepository, state: GameState, code: String) -> in
 	var st := Units.record_or_start(repo, state, code)
 	var entry := Regiment.from_dict({"x_m": st.x_m, "y_m": st.y_m, "dest_x_m": st.dest_x_m,
 		"dest_y_m": st.dest_y_m, "order": ArmySystem.ORDER_MARCH})
-	if st.march.holds("route_m"):
+	if not st.march.route_m.is_empty():
 		entry.march.route_m = st.march.route_m.duplicate(true)
 	if st.camp_state != null:
 		entry.camp_state = st.camp_state.clone() as Regiment.Camp
