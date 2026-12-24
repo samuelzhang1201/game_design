@@ -160,6 +160,25 @@ func test_the_roads_are_one_builder_writing_lines_and_bridges() -> void:
 	assert_eq(v._roads.bridge_rules()["abut_m"], session.kernel.data.bal("map3d_bridge_abut_m"))
 
 
+## Two bridges far apart are two meshes, so the one off the screen is not drawn; two beside each
+## other are one.
+func test_the_bridges_are_cut_by_place() -> void:
+	var v := _view()
+	var cell := session.kernel.data.bal("map3d_bridge_cell_m")
+	var list: Array = [10.0, 100.0, cell * 3.0].map(func(x: float) -> Dictionary:
+		return {"a": Vector2(x, 10.0), "b": Vector2(x + 40.0, 10.0), "ya": 12.0, "yb": 12.0, "crown": 15.0,
+			"water_y": 5.0, "width": 20.0, "foot": 3.0, "deck_w": 20.0})
+	var cut := Map3DLayerRoads.bridge_meshes(v.context(), list)
+	assert_eq(cut.get_item_list().size(), 2)
+	assert_eq(cut.get_meta("bridges"), list)
+	v._roads._place_bridges(cut)
+	var nodes := v._world.get_node("Bridges").get_children()
+	assert_eq(nodes.size(), 2, "in place of those before")
+	for node: MeshInstance3D in nodes:
+		assert_lt(node.mesh.get_aabb().size.x, cell)
+		assert_not_null(node.material_override)
+
+
 func test_the_borders_rebuild_only_when_ownership_moves() -> void:
 	var v := _view()
 	var borders := v._borders
