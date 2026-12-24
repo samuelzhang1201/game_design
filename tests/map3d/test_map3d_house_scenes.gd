@@ -119,3 +119,19 @@ func test_a_ship_and_only_a_ship_rides_the_swell() -> void:
 			var bob := float(raw) if raw != null else 0.0   # a scene made before the bob never wrote it
 			assert_eq(bob > 0.0, is_ship, type + (" rocks on the swell" if is_ship else " stands still"))
 	assert_gt(ships, 0, "the table has ships")
+
+
+## A building's own numbers (which windows are lit, the phase of a ship's roll or a mill's sails)
+## come from whole numbers. The sin of a place tens of kilometres from the map's middle is another
+## number on another graphics card: with it whole towns stood dark all night.
+func test_a_buildings_own_share_is_made_of_whole_numbers_of_its_place() -> void:
+	var code := HOUSE_SHADER.code
+	assert_string_contains(code, "float own_share(vec2 at, int n)")
+	assert_string_contains(code, "luck = own_share(MODEL_MATRIX[3].xz")
+	var own := code.substr(code.find("float own_share("))
+	own = own.substr(0, own.find("\n}"))
+	for float_only: String in ["sin(", "fract(", "dot("]:
+		assert_false(own.contains(float_only), "own_share takes no " + float_only)
+	for line: String in code.split("\n"):
+		if line.contains("MODEL_MATRIX[3]"):
+			assert_string_contains(line, "own_share(MODEL_MATRIX[3].xz", "a building's place is hashed by own_share only")
