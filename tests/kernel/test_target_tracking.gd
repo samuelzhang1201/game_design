@@ -173,12 +173,12 @@ func test_a_reaim_of_a_packing_march_keeps_its_packing() -> void:
 	e.order = ArmySystem.ORDER_MARCH
 	e.dest_x_m = BASE.x + 900
 	e.dest_y_m = BASE.y
-	e.march.departure = {"dest_x_m": BASE.x + 900, "dest_y_m": BASE.y, "waypoints_m": [], "received_day": 3}
+	e.march.departure = Regiment.Departure.new(Vector2i(BASE.x + 900, BASE.y), [], 3)
 	BattleTaskSystem.track_day(f.repo, f.state)
 	assert_eq(_dest(f), BASE + Vector2i(5000, 0))
 	e = f.state.regiments[f.a]
 	assert_eq(int(e.camp_state.pack_start_day), 3)
-	assert_eq(int(e.march.departure["dest_x_m"]), BASE.x + 5000)
+	assert_eq(int(e.march.departure.dest_x_m), BASE.x + 5000)
 
 func test_the_snapshot_survives_the_save() -> void:
 	var f := _fixture()

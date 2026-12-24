@@ -215,7 +215,7 @@ func test_a_withdrawing_unit_walks_from_its_cell_once_a_substep() -> void:
 		entry.order = ArmySystem.ORDER_MARCH
 		entry.dest_x_m = at.x + 10 * step.x
 		entry.dest_y_m = at.y + 10 * step.y
-		entry.march.unset("departure")
+		entry.march.departure = null
 		entry.march.unset("route_m")
 		ArmyMarch.march_ahead(f.repo, f.state, code, entry.clone(),
 			MarchGround.of(f.repo, f.state))

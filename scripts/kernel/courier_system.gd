@@ -859,7 +859,7 @@ static func _deliver_stance(repo: DataRepository, state: GameState, c: Dictionar
 		if entry.order_id != march_id:
 			return {"type": "stale", "said": stale_said()}
 		if entry.order == ArmySystem.ORDER_MARCH:
-			Regiment.edit_of(state, String(c["target"])).hold_after = {"stance": stance, "facing": maxi(facing, 0), "id": int(c["id"])}
+			Regiment.edit_of(state, String(c["target"])).hold_after = Regiment.HoldAfter.new(stance, maxi(facing, 0), int(c["id"]))
 			return {"type": "delivered", "said": MissiveWriter.order_said(repo, state, order)}
 	ArmyRoute.apply_hold(Regiment.edit_of(state, String(c["target"])), stance, facing, int(c["id"]))
 	return {"type": "delivered", "said": MissiveWriter.order_said(repo, state, order)}

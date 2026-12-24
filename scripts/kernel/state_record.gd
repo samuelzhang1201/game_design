@@ -199,7 +199,7 @@ func read(d: Dictionary) -> void:
 		if d.has(field):
 			known += 1
 			__take(field, d[field])
-			if __at_rest(field):
+			if __at_rest(field) and not (field in plan.parts and get(field) == null):
 				_hold(field)
 	for field in plan.flat:
 		var own := {}
@@ -407,8 +407,8 @@ func __give(other: StateRecord) -> void:
 func __take(field: String, saved: Variant) -> void:
 	var now: Variant = get(field)
 	if field in __plan().parts:
-		if saved == null:
-			return
+		if saved == null or (now == null and saved is Dictionary and (saved as Dictionary).is_empty()):
+			return   # a part saved empty is none
 		if now is Dictionary:
 			load_table(saved, now)
 		elif now is Array:

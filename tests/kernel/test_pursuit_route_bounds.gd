@@ -24,7 +24,7 @@ func _fixture(path: Array, extra: Dictionary) -> Dictionary:
 	e.training = 100
 	e.supplies = 100000
 	e.unset("camp_state")
-	e.march.unset("departure")
+	e.march.departure = null
 	var provinces := repo.provinces.keys()
 	provinces.sort()
 	var inside := String(provinces[0])
@@ -282,11 +282,11 @@ func test_legacy_march_and_preview_share_bounds_without_preview_mutation() -> vo
 func test_zero_walk_bound_cancels_saved_packing_departure() -> void:
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 250})
 	var e := Regiment.edit_of(f.state, f.code)
-	e.march.departure = {"dest_x_m": 900, "dest_y_m": 100, "waypoints_m": []}
+	e.march.departure = Regiment.Departure.new(Vector2i(900, 100))
 	e.camp_state = _camp({"phase": CampSystem.PACKING, "move_not_before_day": f.state.absolute_day() + 2})
 	assert_true(BattleTaskSystem.credit_pursuit(f.repo, f.state, f.code, 250))
 	e = f.state.regiments[f.code]
-	assert_false(e.march.holds("departure"))
+	assert_false(e.march.departure != null)
 	assert_false(e.march.holds("route_m"))
 	f.state.day += 3
 	ArmyMarch.march_day(f.repo, f.state, 1, 0, true, [f.code], {f.code: 800})

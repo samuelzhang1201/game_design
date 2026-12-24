@@ -118,7 +118,7 @@ func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> vo
 	state.scout_log = {original: {"contact": 7}}
 	state.sightings = {"old": Sighting.from_dict({"unit": original, "x_m": 99})}
 	state.war_drafts = {original: WarDraft.march(repo, Vector2.ZERO)}
-	Regiment.edit_of(state, original).tie.charge = {"phase": "impact", "target": "foe"}
+	Regiment.edit_of(state, original).tie.charge = Regiment.Charge.new()
 	Regiment.edit_of(state, original).carry_order_id = 88
 	Regiment.edit_of(state, original).dest_x_m = 123
 	Regiment.edit_of(state, original).dest_y_m = 456
@@ -135,7 +135,7 @@ func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> vo
 	assert_eq(state.law_in_force["unit:" + child], state.law_in_force["unit:" + original])
 	assert_false(state.scout_log.has(child))
 	assert_false(state.war_drafts.has(child))
-	assert_false(state.regiments[child].tie.holds("charge"))
+	assert_false(state.regiments[child].tie.charge != null)
 	assert_eq(state.regiments[original].carry_order_id, 88)
 	assert_false(state.regiments[child].holds("carry_order_id"), "a received supply-load receipt stays singular")
 	assert_false(state.regiments[child].holds("dest_x_m"))

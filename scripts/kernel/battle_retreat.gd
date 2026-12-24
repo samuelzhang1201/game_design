@@ -52,7 +52,7 @@ static func stop_withdrawal(state: GameState, code: String) -> void:
 	entry = Regiment.edit_of(state, code)
 	entry.tie.unset("battle_retreat")
 	entry.tie.unset("disengaging")
-	entry.march.unset("departure")
+	entry.march.departure = null
 	BattleContacts.halt(state, code)
 
 

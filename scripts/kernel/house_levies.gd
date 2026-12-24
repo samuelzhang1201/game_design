@@ -30,9 +30,9 @@ static func is_kings(repo: DataRepository, state: GameState, code: String) -> bo
 	if house_of(repo, state, code) == MapManors.crown(state):
 		return true
 	var entry: Regiment = state.regiments.get(code)
-	if entry == null or not entry.house_service.holds("service") or entry.house_service.going_home:
+	if entry == null or entry.house_service.service == null or entry.house_service.going_home:
 		return false
-	return state.absolute_day() >= int(entry.house_service.service["from_day"])
+	return state.absolute_day() >= int(entry.house_service.service.from_day)
 
 ## Whether the regiment still defends its house's land by itself (§5.2): it
 ## does not serve, or it was summoned and no order of the king's on its place,
@@ -41,11 +41,11 @@ static func is_kings(repo: DataRepository, state: GameState, code: String) -> bo
 static func on_its_own(state: GameState, code: String) -> bool:
 	var entry: Regiment = state.regiments[code]
 	var service := entry.house_service
-	if not service.holds("service"):
+	if service.service == null:
 		return true
 	return not service.going_home \
 		and not PLACE_MARKS.any(func(mark: String) -> bool: return entry.holds(mark)) \
-		and not ArmyTasks.reached_since(state, code, int(service.service["from_day"]))
+		and not ArmyTasks.reached_since(state, code, int(service.service.from_day))
 
 ## Why the king may not give `req` (§5.2, §5.4): the refusal for the first
 ## regiment it names (`regiment`, or each of `unit_codes`) that is his realm's
@@ -69,9 +69,9 @@ static func order_refusal(repo: DataRepository, state: GameState, req: ActionReq
 		var family := house_of(repo, state, code)
 		if service.going_home:
 			return Msg.make("order.refused.going_home", {"regiment": code, "house": family})
-		if service.holds("service"):
+		if service.service != null:
 			return Msg.make("order.refused.house_regiment_late", {"regiment": code, "house": family,
-				"day": Calendar.date_of_day(int(service.service["from_day"]))})
+				"day": Calendar.date_of_day(int(service.service.from_day))})
 		return Msg.make("order.refused.house_regiment", {"regiment": code, "house": family})
 	return Msg.ok()
 
@@ -109,19 +109,19 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 	codes.sort()
 	for code: String in codes:
 		var service := (state.regiments[code] as Regiment).house_service
-		if not service.holds("service"):
+		if service.service == null:
 			if today == spring:
 				Regiment.edit_of(state, code).house_service.free_days = free
 			continue
 		if service.going_home:
 			if (state.regiments[code] as Regiment).order != ArmySystem.ORDER_MARCH and not engaged(repo, state, code):
 				var home := Regiment.edit_of(state, code).house_service
-				if int(home.service["from_day"]) < spring:
+				if int(home.service.from_day) < spring:
 					home.free_days = free
-				home.unset("service")
+				home.service = null
 				home.unset("going_home")
 			continue
-		if today >= int(service.service["from_day"]) and service.free_days > 0 \
+		if today >= int(service.service.from_day) and service.free_days > 0 \
 				and not (state.regiments[code] as Regiment).tie.captured:
 			Regiment.edit_of(state, code).house_service.free_days -= 1
 	__warn_free_days(repo, state)
@@ -139,16 +139,16 @@ static func __warn_free_days(repo: DataRepository, state: GameState) -> void:
 	families.sort()
 	for family: String in families:
 		var came: Array = serving(repo, state, family).filter(func(c: String) -> bool:
-			return today >= int((state.regiments[c] as Regiment).house_service.service["from_day"]))
+			return today >= int((state.regiments[c] as Regiment).house_service.service.from_day))
 		var fewest := warn + 1
 		for c: String in came:
 			var service := (state.regiments[c] as Regiment).house_service
-			if not bool(service.service.get("warned", false)):
+			if not service.service.warned:
 				fewest = mini(fewest, service.free_days)
 		if fewest > warn:
 			continue
 		for c: String in came:
-			Regiment.edit_of(state, c).house_service.service["warned"] = true
+			Regiment.edit_of(state, c).house_service.service.warned = true
 		MissiveLog.add(repo, state, MissiveWriter.free_days_ending(repo, state, family, fewest, came.size()))
 
 ## The king sends regiments of `family` home (ECONOMY_SYSTEM.md §5.4): each
@@ -166,11 +166,11 @@ static func send_home(repo: DataRepository, state: GameState, family: String, co
 	var early := false
 	for code: String in codes:
 		var seen: Regiment = state.regiments.get(code)
-		if seen == null or not seen.house_service.holds("service") or seen.house_service.going_home \
+		if seen == null or seen.house_service.service == null or seen.house_service.going_home \
 				or engaged(repo, state, code):
 			continue
 		sent.append(code)
-		if state.absolute_day() < int(seen.house_service.service["from_day"]):
+		if state.absolute_day() < int(seen.house_service.service.from_day):
 			Regiment.edit_of(state, code).house_service.unset("service")
 			continue
 		early = early or seen.house_service.free_days > 0
@@ -205,7 +205,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 	for code: String in state.regiments:
 		var service := (state.regiments[code] as Regiment).house_service
 		var family := service.house
-		if is_kings(repo, state, code) and service.holds("service") and service.free_days <= 0:
+		if is_kings(repo, state, code) and service.service != null and service.free_days <= 0:
 			late[family] = true
 		if service.owed_months > 0:
 			unpaid[family] = true
@@ -224,7 +224,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 static func serving(repo: DataRepository, state: GameState, family: String) -> Array:
 	return regiments_of(repo, state, family).filter(func(c: String) -> bool:
 		var service := (state.regiments[c] as Regiment).house_service
-		return service.holds("service") and not service.going_home)
+		return service.service != null and not service.going_home)
 
 ## The living, uncaptured land regiments of `family`, in ArmySystem.ordered order.
 static func regiments_of(repo: DataRepository, state: GameState, family: String) -> Array:
@@ -284,7 +284,7 @@ static func settle_owners(repo: DataRepository, state: GameState) -> void:
 		var was := service.house
 		service.house = holder
 		if holder == crown:
-			service.unset("service")
+			service.service = null
 			service.unset("going_home")
 			service.unset("cut_off")
 		elif was == crown:
@@ -305,7 +305,7 @@ static func __serve_if_in_field(repo: DataRepository, state: GameState, code: St
 		and not here in HouseContract.provinces_of(repo, state, family)
 	if seen.order == ArmySystem.ORDER_MARCH or away or engaged(repo, state, code):
 		var entry := Regiment.edit_of(state, code)
-		entry.house_service.service = {"from_day": state.absolute_day()}
+		entry.house_service.service = Regiment.Service.new(state.absolute_day())
 		entry.set_order_id(entry.order_id)
 
 ## The house a regiment is given (ECONOMY_SYSTEM.md §5.1): the crown's for a

@@ -428,7 +428,7 @@ static func _stop_travel(state: GameState, code: String) -> bool:
 	# Battle withdrawal owns its route even after separation from combat.
 	if entry.tie.battle_retreat or entry.tie.holds("disengaging"):
 		return false
-	entry.march.unset("departure")
+	entry.march.departure = null
 	ArmyRoute.clear_route(entry)
 	BattleContacts.halt(state, code)
 	return true

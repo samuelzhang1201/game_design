@@ -49,8 +49,8 @@ static func look_ahead(repo: DataRepository, state: GameState, code: String) -> 
 		return
 	var march := Regiment.edit_of(state, code).march
 	march.waypoints_m = MarchRoute.to_pairs(way)
-	if march.holds("departure"):
-		march.departure["waypoints_m"] = MarchRoute.to_pairs(way)
+	if march.departure != null:
+		march.departure.waypoints_m = MarchRoute.to_pairs(way)
 	ArmyRoute.resume_road(repo, state, code)
 
 

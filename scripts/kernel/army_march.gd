@@ -28,7 +28,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			resume_departure(repo, state, code, state.regiments[code])
 		var entry := Regiment.edit_of(state, code)
 		var origin := entry.at()
-		var had_departure := entry.march.holds("departure")
+		var had_departure := entry.march.departure != null
 		var was_packing := __packing(entry)
 		var pursuit_stopped := false
 		if not entry.tie.battle_retreat and entry.tie.disengaging != 1:
@@ -60,12 +60,12 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			# a front's hold parked for the arrival takes effect now: the
 			# facing always, the stance only when no newer stance order has
 			# come since
-			if entry.holds("hold_after"):
-				var hold: Dictionary = entry.hold_after
-				entry.unset("hold_after")
-				entry.facing_deg = posmod(int(hold.get("facing", 0)), 360)
-				if int(hold.get("id", 0)) >= entry.stance_order_id:
-					ArmyRoute.apply_hold(entry, String(hold.get("stance", ArmySystem.STANCE_DEFAULT)), -1, int(hold.get("id", 0)))
+			if entry.hold_after != null:
+				var hold := entry.hold_after
+				entry.hold_after = null
+				entry.facing_deg = posmod(hold.facing, 360)
+				if hold.id >= entry.stance_order_id:
+					ArmyRoute.apply_hold(entry, hold.stance, -1, hold.id)
 			# the column holds its ground: a halt pencilled in the war room has
 			# nothing left to stop (a pencilled new march still stands; a halt
 			# with a hold of its own still has its stance to give)
@@ -97,11 +97,11 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 
 ## `record` is the regiment `code` as it stands; one with a departure is taken to write.
 static func resume_departure(repo: DataRepository, state: GameState, code: String, record: Regiment) -> void:
-	if not record.march.holds("departure"):
+	if record.march.departure == null:
 		return
 	var entry := Regiment.edit_of(state, code)
-	var departure: Dictionary = entry.march.departure
-	var dest := Vector2i(int(departure["dest_x_m"]), int(departure["dest_y_m"]))
+	var departure := entry.march.departure
+	var dest := departure.dest()
 	# A battle may have replaced the march order with a retreat/halt. Restore its
 	# saved route after combat, but keep packing protection until the column moves.
 	for k: String in ["halted_by", "halt_day", "halt_aim_m", "road_blocked_by"]:
@@ -112,7 +112,7 @@ static func resume_departure(repo: DataRepository, state: GameState, code: Strin
 	entry.unset("facing_deg")
 	ArmyRoute.clear_route(entry)
 	var here := entry.at()
-	var waypoints := MarchRoute.from_pairs(departure.get("waypoints_m", []))
+	var waypoints := MarchRoute.from_pairs(departure.waypoints_m)
 	var route := ArmyRoute.route_m_of(repo, here, waypoints, dest, ArmyRoute.is_naval(repo, state, code))
 	if not waypoints.is_empty() or route.size() > 1:
 		entry.march.route_m = MarchRoute.to_pairs(route)
@@ -166,14 +166,12 @@ static func untold_arrivals(repo: DataRepository, state: GameState, arrivals: Ar
 	return arrivals.filter(func(code: String) -> bool:
 		var entry: Regiment = state.regiments[code]
 		var march := entry.march
-		var now := {"order_id": entry.order_id,
-			"before": march.road_blocked_by if march.holds("road_blocked_by") else march.halted_by,
-			"x_m": entry.x_m, "y_m": entry.y_m}
-		var told: Dictionary = march.arrival_told
-		if not told.is_empty() and told["order_id"] == now["order_id"] and told["before"] == now["before"] \
-				and Units.within(Vector2i(int(told["x_m"]), int(told["y_m"])), Vector2i(now["x_m"], now["y_m"]), reach):
+		var before := march.road_blocked_by if march.holds("road_blocked_by") else march.halted_by
+		var told := march.arrival_told
+		if told != null and told.order_id == entry.order_id and told.before == before \
+				and Units.within(Vector2i(told.x_m, told.y_m), entry.at(), reach):
 			return false
-		Regiment.edit_of(state, code).march.arrival_told = now
+		Regiment.edit_of(state, code).march.arrival_told = Regiment.ArrivalTold.new(entry.order_id, before, entry.at())
 		return true)
 
 
@@ -329,12 +327,12 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 						var before := ground.unit(halted_by)
 						if before != null:
 							current.facing_deg = ArmyRoute.facing_to(saved.at(), before.at)
-						if current.holds("hold_after"):
-							var hold: Dictionary = current.hold_after
-							current.unset("hold_after")
-							current.facing_deg = posmod(int(hold.get("facing", 0)), 360)
-							if int(hold.get("id", 0)) >= current.stance_order_id:
-								ArmyRoute.apply_hold(current, String(hold.get("stance", ArmySystem.STANCE_DEFAULT)), -1, int(hold.get("id", 0)))
+						if current.hold_after != null:
+							var hold := current.hold_after
+							current.hold_after = null
+							current.facing_deg = posmod(hold.facing, 360)
+							if hold.id >= current.stance_order_id:
+								ArmyRoute.apply_hold(current, hold.stance, -1, hold.id)
 						var draft := WarDrafts.of(state, code)
 						if draft != null and draft.only_halts():
 							WarDrafts.strike(state, code)
@@ -400,9 +398,7 @@ static func __packing(entry: Regiment) -> bool:
 
 
 static func __drop_departure(entry: Regiment) -> void:
-	entry.march.unset("departure")
-
-
+	entry.march.departure = null
 ## Make `to` carry each of `keys` as `from` does: saved where `from` saves it, gone where not.
 static func __copy_keys(to: Regiment, from: Regiment, keys: Array[String]) -> void:
 	var source := from.to_dict()

@@ -117,10 +117,10 @@ func test_a_unit_that_packs_its_camp_first_keeps_the_way_round() -> void:
 	var round_it := BattleWayRound.waypoints(f.repo, f.state, f.battle, f.att[0], to)
 	assert_false(round_it.is_empty())
 	entry = Regiment.edit_of(f.state, f.att[0])
-	entry.march.departure = {"dest_x_m": 0, "dest_y_m": 0, "waypoints_m": [], "received_day": f.state.absolute_day()}
+	entry.march.departure = Regiment.Departure.new(Vector2i.ZERO, [], f.state.absolute_day())
 	entry = Regiment.edit_of(f.state, f.att[0])
 	ArmyRoute.aim_entry(f.repo, entry, to, false, round_it)
-	assert_eq(MarchRoute.from_pairs(entry.march.departure["waypoints_m"]), round_it)
+	assert_eq(MarchRoute.from_pairs(entry.march.departure.waypoints_m), round_it)
 	entry = Regiment.edit_of(f.state, f.att[0])
 	ArmyMarch.resume_departure(f.repo, f.state, f.att[0], entry)
 	assert_eq(MarchRoute.from_pairs(entry.march.waypoints_m), round_it, "and marches it once packed")

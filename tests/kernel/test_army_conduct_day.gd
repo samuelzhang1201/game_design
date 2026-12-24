@@ -372,7 +372,7 @@ func test_the_crowns_name_pays_once_a_month_however_many_plunder() -> void:
 func test_the_crown_does_not_answer_for_a_regiment_it_cannot_order() -> void:
 	for c: String in [a, b]:
 		Regiment.edit_of(state, c).house_service.house = "Harrow"
-		Regiment.edit_of(state, c).house_service.service = {"from_day": state.absolute_day()}
+		Regiment.edit_of(state, c).house_service.service = Regiment.Service.new(state.absolute_day())
 	Regiment.edit_of(state, a).house_service.going_home = true
 	assert_eq(_plunder([a]).size(), 1, "it plunders all the same")
 	assert_almost_eq(float(state.metrics["legitimacy"]), 50.0, 0.001)

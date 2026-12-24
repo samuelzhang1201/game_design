@@ -162,7 +162,7 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 	assert_ne(house, "", "the rumour offered a summons")
 	assert_true(EnemyAi.beaten(data, _state(), EnemyAi.ROLE_RAIDER), "the foray is beaten")
 	var summoned := HouseLevies.regiments_of(data, _state(), house).filter(
-		func(c: String) -> bool: return _state().regiments[c].house_service.holds("service"))
+		func(c: String) -> bool: return _state().regiments[c].house_service.service != null)
 	var codes: Array = _lost_to(seen).keys()
 	assert_true(codes.any(func(c: String) -> bool: return c in summoned),
 		"a field was lost to House %s's summoned men: %s" % [house, codes])

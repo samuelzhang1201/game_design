@@ -74,9 +74,7 @@ static func stand(state: GameState, code: String, at: Vector2i) -> void:
 	entry.order = ArmySystem.ORDER_STANDBY
 	for key: String in ["camp_town", "camp_state", "facing_deg"]:
 		entry.unset(key)
-	entry.march.unset("departure")
-
-
+	entry.march.departure = null
 ## The next day's deployment.
 static func next_day(f: Dictionary) -> void:
 	f.state.day += 1

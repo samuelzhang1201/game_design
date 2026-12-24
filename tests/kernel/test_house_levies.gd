@@ -90,9 +90,9 @@ func test_regiments_of_is_in_ordered_order() -> void:
 func test_a_serving_regiment_is_the_kings_from_its_day_until_it_goes_home() -> void:
 	var code := _harrow_regiment()
 	var today := s.absolute_day()
-	Regiment.edit_of(s, code).house_service.service = {"from_day": today + 15}
+	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(today + 15)
 	assert_false(HouseLevies.is_kings(data, s, code), "a late arrival is not his yet")
-	Regiment.edit_of(s, code).house_service.service = {"from_day": today}
+	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(today)
 	assert_true(HouseLevies.is_kings(data, s, code))
 	Regiment.edit_of(s, code).house_service.going_home = true
 	assert_false(HouseLevies.is_kings(data, s, code))
@@ -101,13 +101,13 @@ func test_a_serving_regiment_is_the_kings_from_its_day_until_it_goes_home() -> v
 func test_the_crown_taking_the_province_takes_its_regiment_at_the_months_end() -> void:
 	var code := _harrow_regiment()
 	var province := String(Units.row(data, code, s)["province_code"])
-	Regiment.edit_of(s, code).house_service.service = {"from_day": 3}
+	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(3)
 	Regiment.edit_of(s, code).house_service.free_days = 12
 	_give_province(province, MapManors.crown(s))
 	assert_eq(HouseLevies.house_of(data, s, code), "Harrow", "it moves only at the month's end")
 	HouseLevies.settle_owners(data, s)
 	assert_eq(HouseLevies.house_of(data, s, code), MapManors.crown(s))
-	assert_false(s.regiments[code].house_service.holds("service"), "the king's own men serve nobody")
+	assert_false(s.regiments[code].house_service.service != null, "the king's own men serve nobody")
 	assert_eq(int(s.regiments[code].house_service.free_days), 12, "its free days stay")
 
 ## The forty days are the regiment's for the year, whoever's it is: a province
@@ -117,7 +117,7 @@ func test_a_regiment_that_goes_to_the_crown_and_back_keeps_the_free_days_it_had_
 	var province := String(Units.row(data, code, s)["province_code"])
 	s.tick = 2
 	s.day = 1
-	Regiment.edit_of(s, code).house_service.service = {"from_day": s.absolute_day() - 28}
+	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day() - 28)
 	Regiment.edit_of(s, code).house_service.free_days = 12
 	Regiment.edit_of(s, code).order = ArmySystem.ORDER_MARCH
 	_give_province(province, MapManors.crown(s))
@@ -129,7 +129,7 @@ func test_a_regiment_that_goes_to_the_crown_and_back_keeps_the_free_days_it_had_
 	_give_province(province, "Harrow")
 	HouseLevies.settle_owners(data, s)
 	assert_eq(HouseLevies.house_of(data, s, code), "Harrow")
-	assert_eq(s.regiments[code].house_service.service, {"from_day": s.absolute_day()}, "in the field, it serves from that day")
+	assert_eq(s.regiments[code].house_service.service.from_day, s.absolute_day(), "in the field, it serves from that day")
 	assert_eq(int(s.regiments[code].house_service.free_days), 12, "with the days it has left this year")
 
 ## A regiment the crown let stand at home goes back to its house as one of its
@@ -137,14 +137,14 @@ func test_a_regiment_that_goes_to_the_crown_and_back_keeps_the_free_days_it_had_
 func test_a_regiment_the_crown_gives_back_at_home_is_at_home() -> void:
 	var code := _harrow_regiment()
 	var province := String(Units.row(data, code, s)["province_code"])
-	Regiment.edit_of(s, code).house_service.service = {"from_day": 3}
+	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(3)
 	_at_home(code)
 	_give_province(province, MapManors.crown(s))
 	HouseLevies.settle_owners(data, s)
 	_give_province(province, "Harrow")
 	HouseLevies.settle_owners(data, s)
 	assert_eq(HouseLevies.house_of(data, s, code), "Harrow")
-	assert_false(s.regiments[code].house_service.holds("service"))
+	assert_false(s.regiments[code].house_service.service != null)
 	assert_false(HouseLevies.is_kings(data, s, code))
 
 func test_an_enemy_controlling_the_province_leaves_the_regiment_harrows() -> void:
@@ -185,7 +185,7 @@ func test_ensure_restores_houses_and_marks_a_marching_house_regiment_serving() -
 	HouseLevies.ensure(data, s)
 	for c: String in s.regiments:
 		assert_eq(String(s.regiments[c].house_service.house), want[c], c)
-	assert_eq(s.regiments[code].house_service.service, {"from_day": s.absolute_day()})
+	assert_eq(s.regiments[code].house_service.service.from_day, s.absolute_day())
 	assert_eq(int(s.regiments[code].house_service.free_days), 40)
 	assert_true(HouseLevies.is_kings(data, s, code))
 
@@ -198,17 +198,17 @@ func test_ensure_marks_a_house_regiment_away_from_its_provinces_serving() -> voi
 	Regiment.edit_of(s, code).y_m = s.regiments[crown_reg].y_m
 	HouseLevies.ensure(data, s)
 	assert_eq(String(s.regiments[code].house_service.house), "Harrow")
-	assert_eq(s.regiments[code].house_service.service, {"from_day": s.absolute_day()})
+	assert_eq(s.regiments[code].house_service.service.from_day, s.absolute_day())
 
 func test_a_save_keeps_house_service_and_free_days() -> void:
 	var code := _harrow_regiment()
-	Regiment.edit_of(s, code).house_service.service = {"from_day": 9}
+	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(9)
 	Regiment.edit_of(s, code).house_service.free_days = 31
 	Regiment.edit_of(s, code).house_service.going_home = true
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(StateRecord.save_table(back.regiments), StateRecord.save_table(s.regiments))
 	assert_eq(typeof(back.regiments[code].house_service.free_days), TYPE_INT)
-	assert_eq(typeof(back.regiments[code].house_service.service["from_day"]), TYPE_INT)
+	assert_eq(typeof(back.regiments[code].house_service.service.from_day), TYPE_INT)
 
 func test_a_crown_regiment_passes_to_the_house_that_comes_to_control_its_province() -> void:
 	var code := ""
@@ -240,18 +240,18 @@ func test_ensure_counts_a_captured_or_placeless_house_regiment_at_home() -> void
 	Regiment.edit_of(s, code).x_m = s.regiments[crown_reg].x_m
 	Regiment.edit_of(s, code).y_m = s.regiments[crown_reg].y_m
 	HouseLevies.ensure(data, s)
-	assert_false(s.regiments[code].house_service.holds("service"), "a captured regiment is at home")
+	assert_false(s.regiments[code].house_service.service != null, "a captured regiment is at home")
 	Regiment.edit_of(s, code).house_service.unset("house")
 	Regiment.edit_of(s, code).tie.unset("captured")
 	Regiment.edit_of(s, code).x_m = -100000000
 	Regiment.edit_of(s, code).y_m = -100000000
 	assert_eq(String(LedgerLinks.regiment_provinces(data, s)[code]["province"]), "")
 	HouseLevies.ensure(data, s)
-	assert_false(s.regiments[code].house_service.holds("service"), "one in no province is at home")
+	assert_false(s.regiments[code].house_service.service != null, "one in no province is at home")
 	Regiment.edit_of(s, code).house_service.unset("house")
 	Regiment.edit_of(s, code).order = ArmySystem.ORDER_MARCH
 	HouseLevies.ensure(data, s)
-	assert_eq(s.regiments[code].house_service.service, {"from_day": s.absolute_day()}, "unless it marches")
+	assert_eq(s.regiments[code].house_service.service.from_day, s.absolute_day(), "unless it marches")
 
 ## The orders the king gives a regiment, each naming `code` (§5.2): the house
 ## check runs before each order's own checks, so the rest of its params do not matter.
@@ -279,7 +279,7 @@ func test_every_order_to_a_house_regiment_at_home_is_refused() -> void:
 
 func test_a_summoned_regiment_that_has_come_takes_his_orders() -> void:
 	var code := _harrow_regiment()
-	Regiment.edit_of(s, code).house_service.service = {"from_day": s.absolute_day()}
+	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day())
 	var actions := ActionSystem.new(data)
 	for req: ActionRequest in _orders_to(code):
 		assert_ne(Msg.key_of(actions.validate(req, s)), "order.refused.house_regiment", req.action_code)
@@ -289,7 +289,7 @@ func test_a_summoned_regiment_that_has_come_takes_his_orders() -> void:
 func test_a_late_regiment_is_refused_until_its_day() -> void:
 	var code := _harrow_regiment()
 	var day := s.absolute_day() + 15
-	Regiment.edit_of(s, code).house_service.service = {"from_day": day}
+	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(day)
 	var actions := ActionSystem.new(data)
 	var want := Msg.make("order.refused.house_regiment_late",
 		{"regiment": code, "house": "Harrow", "day": Calendar.date_of_day(day)})
@@ -299,7 +299,7 @@ func test_a_late_regiment_is_refused_until_its_day() -> void:
 
 func test_a_regiment_going_home_is_refused() -> void:
 	var code := _harrow_regiment()
-	Regiment.edit_of(s, code).house_service.service = {"from_day": s.absolute_day()}
+	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day())
 	Regiment.edit_of(s, code).house_service.going_home = true
 	var actions := ActionSystem.new(data)
 	var want := Msg.make("order.refused.going_home", {"regiment": code, "house": "Harrow"})
@@ -315,7 +315,7 @@ func test_a_foe_keeps_its_own_refusal() -> void:
 func test_a_house_regiment_at_home_stands_in_no_army_group() -> void:
 	var code := _harrow_regiment()
 	assert_false(ArmyGroups.eligible(data, s, code))
-	Regiment.edit_of(s, code).house_service.service = {"from_day": s.absolute_day()}
+	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day())
 	assert_true(ArmyGroups.eligible(data, s, code))
 
 ## --- service, free days and sending home (§5.4) ---
@@ -331,7 +331,7 @@ func _serving(since: int, free: int) -> Array:
 	var two: Array = HouseLevies.regiments_of(data, s, "Harrow").slice(0, 2)
 	assert_eq(two.size(), 2)
 	for code: String in two:
-		Regiment.edit_of(s, code).house_service.service = {"from_day": since}
+		Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(since)
 		Regiment.edit_of(s, code).house_service.free_days = free
 	return two
 
@@ -368,10 +368,10 @@ func test_the_march_home_does_not_count_and_home_ends_the_service() -> void:
 	Regiment.edit_of(s, code).order = ArmySystem.ORDER_MARCH
 	HouseLevies.step_day(data, s)
 	assert_eq(int(s.regiments[code].house_service.free_days), 30)
-	assert_true(s.regiments[code].house_service.holds("service"), "still on the road")
+	assert_true(s.regiments[code].house_service.service != null, "still on the road")
 	_at_home(code)
 	HouseLevies.step_day(data, s)
-	assert_false(s.regiments[code].house_service.holds("service"))
+	assert_false(s.regiments[code].house_service.service != null)
 	assert_false(s.regiments[code].house_service.holds("going_home"))
 	assert_eq(int(s.regiments[code].house_service.free_days), 30, "no spring since it was summoned")
 
@@ -500,7 +500,7 @@ func test_a_regiment_halted_on_its_way_home_is_the_houses_where_it_stands() -> v
 	BattleContacts.halt(s, code)   # caught on the road: a battle over, a road blocked
 	assert_false(HouseLevies.engaged(data, s, code))
 	HouseLevies.step_day(data, s)
-	assert_false(s.regiments[code].house_service.holds("service"))
+	assert_false(s.regiments[code].house_service.service != null)
 	assert_false(s.regiments[code].house_service.holds("going_home"))
 
 func test_a_regiment_with_no_known_home_town_is_the_houses_where_it_stands() -> void:
@@ -510,7 +510,7 @@ func test_a_regiment_with_no_known_home_town_is_the_houses_where_it_stands() -> 
 	assert_eq(HouseLevies.home_town(data, s, code), "nowhere")
 	HouseLevies.send_home(data, s, "Harrow", [code], false)
 	HouseLevies.step_day(data, s)
-	assert_false(s.regiments[code].house_service.holds("service"))
+	assert_false(s.regiments[code].house_service.service != null)
 
 func test_a_regiment_halted_in_a_battle_on_its_way_home_waits_for_it() -> void:
 	var code := String(_serving(s.absolute_day(), 30)[0])
@@ -526,7 +526,7 @@ func test_a_regiment_defending_a_besieged_town_is_refused_and_not_sent() -> void
 	var st := SuiteData.campaign(repo, 7)
 	HouseLevies.ensure(repo, st)
 	var code := String(HouseLevies.regiments_of(repo, st, "Harrow")[0])
-	Regiment.edit_of(st, code).house_service.service = {"from_day": st.absolute_day()}
+	Regiment.edit_of(st, code).house_service.service = Regiment.Service.new(st.absolute_day())
 	var host := Play.host(repo, "main")
 	var town := HouseLevies.home_town(repo, st, code)
 	var at := Play.town_m(repo, town)
@@ -796,7 +796,7 @@ func test_a_crown_column_on_campaign_whose_province_is_sold_keeps_his_orders() -
 	_give_province(String(found[1]), "Harrow")
 	HouseLevies.settle_owners(data, s)
 	assert_eq(HouseLevies.house_of(data, s, code), "Harrow")
-	assert_eq(s.regiments[code].house_service.service, {"from_day": s.absolute_day()}, "it serves from that day")
+	assert_eq(s.regiments[code].house_service.service.from_day, s.absolute_day(), "it serves from that day")
 	assert_eq(int(s.regiments[code].house_service.free_days), 3, "with the free days it has left this year")
 	assert_true(HouseLevies.is_kings(data, s, code))
 	assert_eq(HouseLevies.order_refusal(data, s, _march(code)), Msg.ok())
@@ -924,5 +924,5 @@ func test_men_summoned_a_second_time_defend_again_until_the_next_order() -> void
 	HouseLevies.step_day(data, s)
 	assert_true(HouseLevies.on_its_own(s, code), "at home")
 	HouseSummons.arrive(data, s, "Harrow")
-	assert_true(s.regiments[code].house_service.holds("service"), "summoned again")
+	assert_true(s.regiments[code].house_service.service != null, "summoned again")
 	assert_true(HouseLevies.on_its_own(s, code), "last year's order binds it no more")

@@ -454,7 +454,7 @@ static func credit_pursuit(repo: DataRepository, state: GameState, unit: String,
 	if entry != null:
 		ArmyRoute.clear_route(entry)
 		ArmyRoute.drop_hold(entry)
-		entry.march.unset("departure")
+		entry.march.departure = null
 	return true
 
 

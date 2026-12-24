@@ -211,9 +211,9 @@ static func counter(repo: DataRepository, state: GameState, family: String, offe
 	__start(repo, state, result)
 	var latest := state.absolute_day() + int(result["delay_days"])
 	for code: String in HouseLevies.regiments_of(repo, state, family):
-		var service: Dictionary = (state.regiments[code] as Regiment).house_service.service
-		if not service.is_empty() and int(service["from_day"]) > latest:
-			Regiment.edit_of(state, code).house_service.service["from_day"] = latest
+		var service := (state.regiments[code] as Regiment).house_service.service
+		if service != null and service.from_day > latest:
+			Regiment.edit_of(state, code).house_service.service.from_day = latest
 	var paid := int(rec.get("shield_gold", 0))
 	var shield := int(result["shield_gold"])
 	if shield > paid:
@@ -273,7 +273,7 @@ static func __start(repo: DataRepository, state: GameState, result: Dictionary) 
 	for code: String in result["sent"]:
 		var entry := Regiment.edit_of(state, code)
 		var service := entry.house_service
-		service.service = {"from_day": from_day}
+		service.service = Regiment.Service.new(from_day)
 		service.unset("going_home")
 		if not state.couriers.any(func(c: Dictionary) -> bool: return CourierSystem.has_recipient(c, code)):
 			for mark: String in HouseLevies.PLACE_MARKS:
@@ -287,7 +287,7 @@ static func __start(repo: DataRepository, state: GameState, result: Dictionary) 
 ## town's seat.
 static func __asked(repo: DataRepository, state: GameState, family: String, wanted: Array) -> Array:
 	var own := HouseLevies.regiments_of(repo, state, family).filter(
-		func(c: String) -> bool: return not (state.regiments[c] as Regiment).house_service.holds("service"))
+		func(c: String) -> bool: return not (state.regiments[c] as Regiment).house_service.service != null)
 	if wanted.is_empty():
 		return own.filter(func(c: String) -> bool: return ArmyGround.seated_in(repo, state, c) == "")
 	return own.filter(func(c: String) -> bool: return c in wanted)

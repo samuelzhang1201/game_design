@@ -78,11 +78,8 @@ var follow_foe := "":
 	set(value):
 		follow_foe = value
 		_hold("follow_foe")
-## What it does once its march is over: {stance, facing, id}.
-var hold_after: Dictionary = {}:
-	set(value):
-		hold_after = value
-		_hold("hold_after")
+## What it does once its march is over, or null.
+var hold_after: HoldAfter = null
 ## Days it has held its ground in camp (CampSystem.ensure_legacy).
 var hold_days := 0:
 	set(value):
@@ -131,6 +128,8 @@ func _new_part(field: String) -> StateRecord:
 			return Deserters.new()
 		"house_service":
 			return HouseService.new()
+		"hold_after":
+			return HoldAfter.new()
 	return super._new_part(field)
 
 
@@ -201,7 +200,7 @@ func set_facing_deg(deg: int) -> void:
 func camp_part() -> Camp:
 	if camp_state == null:
 		camp_state = Camp.new()
-		camp_state.site = {"x_m": x_m, "y_m": y_m}
+		camp_state.site = Site.new(at())
 	return camp_state
 
 
@@ -214,6 +213,15 @@ class Departure:
 	var waypoints_m: Array = []
 	var received_day := -1
 
+	func _init(dest := Vector2i.ZERO, waypoints: Array = [], day := -1) -> void:
+		dest_x_m = dest.x
+		dest_y_m = dest.y
+		waypoints_m = waypoints
+		received_day = day
+
+	func dest() -> Vector2i:
+		return Vector2i(dest_x_m, dest_y_m)
+
 	func _always() -> Array[String]:
 		return ALWAYS
 
@@ -225,6 +233,11 @@ class HoldAfter:
 	var stance := ""
 	var facing := 0
 	var id := 0
+
+	func _init(stance_code := "", facing_deg := 0, order_id := 0) -> void:
+		stance = stance_code
+		facing = facing_deg
+		id = order_id
 
 	func _always() -> Array[String]:
 		return ALWAYS
@@ -239,6 +252,12 @@ class ArrivalTold:
 	var x_m := 0
 	var y_m := 0
 
+	func _init(order := 0, blocker := "", at := Vector2i.ZERO) -> void:
+		order_id = order
+		before = blocker
+		x_m = at.x
+		y_m = at.y
+
 	func _always() -> Array[String]:
 		return ALWAYS
 
@@ -248,6 +267,9 @@ class Charge:
 	extends StateRecord
 	const ALWAYS: Array[String] = ["ready_day"]
 	var ready_day := 0
+
+	func _init(day := 0) -> void:
+		ready_day = day
 
 	func _always() -> Array[String]:
 		return ALWAYS
@@ -260,6 +282,9 @@ class Service:
 	const SOMETIMES: Array[String] = ["warned"]
 	var from_day := 0
 	var warned := false
+
+	func _init(day := 0) -> void:
+		from_day = day
 
 	func _always() -> Array[String]:
 		return ALWAYS
@@ -288,6 +313,13 @@ class Site:
 	var x_m := 0
 	var y_m := 0
 
+	func _init(at := Vector2i.ZERO) -> void:
+		x_m = at.x
+		y_m = at.y
+
+	func at() -> Vector2i:
+		return Vector2i(x_m, y_m)
+
 	func _always() -> Array[String]:
 		return ALWAYS
 
@@ -296,17 +328,29 @@ class Site:
 class Camp:
 	extends StateRecord
 	const ALWAYS: Array[String] = ["phase", "idle_days", "build_progress", "pack_start_day",
-		"move_not_before_day", "last_updated_day", "site"]
+		"move_not_before_day", "last_updated_day"]
+	const SOMETIMES: Array[String] = ["site"]
 	var phase := "none"
 	var idle_days := 0
 	var build_progress := 0
 	var pack_start_day := -1
 	var move_not_before_day := -1
 	var last_updated_day := -1
-	var site: Dictionary = {}
+	## Where it stands, or null before it has stood anywhere.
+	var site: Site = null
 
 	func _always() -> Array[String]:
 		return ALWAYS
+
+	func _sometimes() -> Array[String]:
+		return SOMETIMES
+
+	func _new_part(_field: String) -> StateRecord:
+		return Site.new()
+
+	## Whether it stands at `at`: a camp is no shelter to a regiment away from it.
+	func stands_at(at: Vector2i) -> bool:
+		return site != null and site.at() == at
 
 
 ## The pace it keeps: walk, or a run with its reason and how long it lasts.
@@ -347,11 +391,8 @@ class March:
 		set(value):
 			waypoints_m = value
 			_hold("waypoints_m")
-	## The order it marches under: {dest_x_m, dest_y_m, waypoints_m, received_day}.
-	var departure: Dictionary = {}:
-		set(value):
-			departure = value
-			_hold("departure")
+	## The march ordered while its camp packs, or null.
+	var departure: Departure = null
 	var halted_by := "":
 		set(value):
 			halted_by = value
@@ -384,11 +425,8 @@ class March:
 		set(value):
 			moved_day = value
 			_hold("moved_day")
-	## What the king was told of its arrival: {order_id, before, x_m, y_m}.
-	var arrival_told: Dictionary = {}:
-		set(value):
-			arrival_told = value
-			_hold("arrival_told")
+	## The last arrival the king was told of, or null.
+	var arrival_told: ArrivalTold = null
 	var travel_task_id := "":
 		set(value):
 			travel_task_id = value
@@ -403,6 +441,9 @@ class March:
 
 	func _sometimes() -> Array[String]:
 		return SOMETIMES
+
+	func _new_part(field: String) -> StateRecord:
+		return Departure.new() if field == "departure" else ArrivalTold.new()
 
 
 ## What ties it to a battle: breaking off, the retreat, the withdrawal, those let go, the
@@ -437,11 +478,8 @@ class BattleTie:
 		set(value):
 			let_go_until = value
 			_hold("let_go_until")
-	## {ready_day}.
-	var charge: Dictionary = {}:
-		set(value):
-			charge = value
-			_hold("charge")
+	## A charge being readied, or null.
+	var charge: Charge = null
 	var captured := false:
 		set(value):
 			captured = value
@@ -465,6 +503,9 @@ class BattleTie:
 
 	func _sometimes() -> Array[String]:
 		return SOMETIMES
+
+	func _new_part(_field: String) -> StateRecord:
+		return Charge.new()
 
 
 ## What it eats: the forage, the days fed and dry, the warning, and the month's figures.
@@ -589,11 +630,8 @@ class HouseService:
 		set(value):
 			free_days = value
 			_hold("free_days")
-	## Present while it serves: {from_day, warned}.
-	var service: Dictionary = {}:
-		set(value):
-			service = value
-			_hold("service")
+	## Its term while it serves, or null.
+	var service: Service = null
 	var going_home := false:
 		set(value):
 			going_home = value
@@ -606,11 +644,8 @@ class HouseService:
 		set(value):
 			crown_raised = value
 			_hold("crown_raised")
-	## {crown_home, crown_field, house_home, house_field}.
-	var pay_days: Dictionary = {}:
-		set(value):
-			pay_days = value
-			_hold("pay_days")
+	## The month's days of pay, or null before the first.
+	var pay_days: PayDays = null
 	var owed := 0:
 		set(value):
 			owed = value
@@ -625,3 +660,6 @@ class HouseService:
 
 	func _sometimes() -> Array[String]:
 		return SOMETIMES
+
+	func _new_part(field: String) -> StateRecord:
+		return Service.new() if field == "service" else PayDays.new()

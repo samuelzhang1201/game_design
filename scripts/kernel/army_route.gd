@@ -104,9 +104,7 @@ static func apply_hold(entry: Regiment, stance: String, facing: int, order_id: i
 ## A hold parked for a march's arrival (`hold_after`) is dropped by any new
 ## order or a halt: a column caught on the road takes no front.
 static func drop_hold(entry: Regiment) -> void:
-	entry.unset("hold_after")
-
-
+	entry.hold_after = null
 ## The way a regiment of the crown FACES where it stands (WarFront's frame,
 ## a unit vector in pack px): ZERO while marching or with none set; a foe's too
 ## (a column halted before a unit faces it).
@@ -128,10 +126,7 @@ static func camped(repo: DataRepository, state: GameState, code: String) -> bool
 	var e: Regiment = state.regiments.get(code)
 	if e == null or e.camp_state == null or e.camp_state.phase != CampSystem.CAMPED:
 		return false
-	var site: Dictionary = e.camp_state.site
-	return e.x_m == int(site.get("x_m", -2)) \
-		and e.y_m == int(site.get("y_m", -2)) \
-		and ArmyGround.garrison_town(repo, state, code) == ""
+	return e.camp_state.stands_at(e.at()) and ArmyGround.garrison_town(repo, state, code) == ""
 
 
 ## The order a regiment is under: "march", "garrison" or "standby" (no order).
@@ -240,8 +235,7 @@ static func set_march_m(repo: DataRepository, state: GameState, code: String, de
 	CampSystem.request_departure(state, code, state.absolute_day(), march_already_done)
 	entry = Regiment.edit_of(state, code)
 	if entry.camp_state != null and entry.camp_state.phase == CampSystem.PACKING:
-		entry.march.departure = {"dest_x_m": dest.x, "dest_y_m": dest.y,
-			"waypoints_m": MarchRoute.to_pairs(waypoints), "received_day": state.absolute_day()}
+		entry.march.departure = Regiment.Departure.new(dest, MarchRoute.to_pairs(waypoints), state.absolute_day())
 	drop_hold(entry)
 	entry.unset("facing_deg")   # a column on the march faces its road
 	for k: String in ["halted_by", "halt_day", "halt_aim_m", "road_blocked_by", "waited", "wait_on"]:
@@ -254,7 +248,7 @@ static func set_march_m(repo: DataRepository, state: GameState, code: String, de
 		entry.march.route_m = MarchRoute.to_pairs(route)
 	if not waypoints.is_empty():
 		entry.march.waypoints_m = MarchRoute.to_pairs(waypoints)
-	if not entry.march.holds("departure"):
+	if entry.march.departure == null:
 		ArmyGround.leave(repo, state, code)
 
 
@@ -270,12 +264,12 @@ static func aim_entry(repo: DataRepository, entry: Regiment, to: Vector2i, naval
 	entry.dest_x_m = to.x
 	entry.dest_y_m = to.y
 	entry.order = ArmySystem.ORDER_MARCH
-	if entry.march.holds("departure"):
-		var departure: Dictionary = entry.march.departure
-		departure["dest_x_m"] = to.x
-		departure["dest_y_m"] = to.y
+	if entry.march.departure != null:
+		var departure := entry.march.departure
+		departure.dest_x_m = to.x
+		departure.dest_y_m = to.y
 		if not same:
-			departure["waypoints_m"] = MarchRoute.to_pairs(waypoints)
+			departure.waypoints_m = MarchRoute.to_pairs(waypoints)
 	if same:
 		return
 	entry.unset("facing_deg")   # a new destination: no halt's facing
@@ -420,7 +414,7 @@ static func set_garrison(repo: DataRepository, state: GameState, code: String) -
 	entry.order = ArmySystem.ORDER_GARRISON
 	entry.dest_x_m = entry.x_m
 	entry.dest_y_m = entry.y_m
-	entry.march.unset("departure")
+	entry.march.departure = null
 	entry.unset("follow_foe")
 	drop_hold(entry)
 	clear_route(entry)
@@ -445,8 +439,8 @@ static func days_out(repo: DataRepository, state: GameState, code: String) -> in
 		entry.march.route_m = st.march.route_m.duplicate(true)
 	if st.camp_state != null:
 		entry.camp_state = st.camp_state.clone() as Regiment.Camp
-	if st.march.holds("departure"):
-		entry.march.departure = st.march.departure.duplicate(true)
+	if st.march.departure != null:
+		entry.march.departure = st.march.departure.clone() as Regiment.Departure
 	if MarchRoute.length_from(st.at(), path_of(entry)) <= 0.0:
 		return 0
 	return _days_walking(repo, state, code, entry, state.absolute_day() if state != null else 0)

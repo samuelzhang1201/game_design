@@ -163,7 +163,7 @@ func _all_come(s: GameState) -> bool:
 			return false
 	for code: String in s.regiments:
 		var entry: Regiment = s.regiments[code]
-		if entry.house_service.holds("service") and int(entry.house_service.service["from_day"]) > s.absolute_day():
+		if entry.house_service.service != null and int(entry.house_service.service.from_day) > s.absolute_day():
 			return false
 	return true
 
@@ -183,7 +183,7 @@ func _kings_share(s: GameState) -> Vector2i:
 
 ## The regiments serving now.
 func _serving(s: GameState) -> int:
-	return s.regiments.values().filter(func(e: Regiment) -> bool: return e.house_service.holds("service")).size()
+	return s.regiments.values().filter(func(e: Regiment) -> bool: return e.house_service.service != null).size()
 
 
 ## One month of days; the month's beat is left unanswered, as nobody is at the

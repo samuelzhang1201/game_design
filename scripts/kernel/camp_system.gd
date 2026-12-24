@@ -74,14 +74,14 @@ static func departure_started(entry: Regiment) -> void:
 	camp.build_progress = 0
 	camp.pack_start_day = -1
 	camp.move_not_before_day = -1
-	camp.site = {"x_m": entry.x_m, "y_m": entry.y_m}
+	camp.site = Regiment.Site.new(entry.at())
 
 static func defence_factor(repo: DataRepository, state: GameState, code: String) -> int:
 	var entry: Regiment = _table(state, code).get(code)
 	if entry == null or entry.camp_state == null:
 		return 1000
 	var camp := entry.camp_state
-	if entry.x_m != int(camp.site.get("x_m", -2)) or entry.y_m != int(camp.site.get("y_m", -2)):
+	if not camp.stands_at(entry.at()):
 		return 1000
 	var bonus := 0
 	match camp.phase:
@@ -98,8 +98,7 @@ static func reduced_supply_loss(repo: DataRepository, state: GameState, code: St
 	var entry: Regiment = state.regiments.get(code)
 	if entry == null or entry.camp_state == null or entry.camp_state.phase != CAMPED:
 		return loss
-	var site := entry.camp_state.site
-	if entry.x_m != int(site.get("x_m", -2)) or entry.y_m != int(site.get("y_m", -2)):
+	if not entry.camp_state.stands_at(entry.at()):
 		return loss
 	return maxi(0, loss - int(repo.bal("army_camp_supply_loss_reduction_permille")))
 
@@ -120,7 +119,7 @@ static func finish_day(repo: DataRepository, state: GameState, day: int) -> void
 			if phase == PACKING:
 				continue
 			if phase == NONE:
-				camp.site = {"x_m": entry.x_m, "y_m": entry.y_m}
+				camp.site = Regiment.Site.new(entry.at())
 			if entry.march.moved_day == day:
 				if phase == NONE:
 					camp.idle_days = 0

@@ -333,7 +333,7 @@ func test_with_its_houses_stock_empty_it_draws_as_a_summoned_one_does() -> void:
 	var code := _harrow_at_home()
 	_set_stock(SupplyLines.home_town(repo, s, code), "house", 0)
 	var twin := s.copy()
-	Regiment.edit_of(twin, code).house_service.service = {"from_day": twin.absolute_day()}
+	Regiment.edit_of(twin, code).house_service.service = Regiment.Service.new(twin.absolute_day())
 	SupplyLines.day_step(repo, s)
 	SupplyLines.day_step(repo, twin)
 	assert_gt(int(s.regiments[code].supplies), 0)
@@ -343,7 +343,7 @@ func test_with_its_houses_stock_empty_it_draws_as_a_summoned_one_does() -> void:
 
 func test_a_summoned_house_regiment_buys_the_houses_stock_as_today() -> void:
 	var code := _harrow_at_home()
-	Regiment.edit_of(s, code).house_service.service = {"from_day": s.absolute_day()}
+	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day())
 	var town := SupplyLines.home_town(repo, s, code)
 	_set_stock(town, "crown", 0)
 	_set_stock(town, "lord", 0)
@@ -377,7 +377,7 @@ func test_a_house_regiment_in_another_houses_town_draws_as_today() -> void:
 	_set_stock(other, "lord", 0)
 	_set_stock(other, "house", 100000)
 	var twin := s.copy()
-	Regiment.edit_of(twin, code).house_service.service = {"from_day": twin.absolute_day()}
+	Regiment.edit_of(twin, code).house_service.service = Regiment.Service.new(twin.absolute_day())
 	SupplyLines.day_step(repo, s)
 	SupplyLines.day_step(repo, twin)
 	assert_gt(int(s.regiments[code].supplies), 0)

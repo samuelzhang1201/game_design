@@ -251,12 +251,12 @@ func test_later_delivered_hold_stops_an_active_withdrawal_route() -> void:
 	entry.tie.battle_retreat = true
 	entry.tie.disengaging = 1
 	entry.order = ArmySystem.ORDER_MARCH
-	entry.march.departure = {"dest_x_m": 100000, "dest_y_m": 100000}
+	entry.march.departure = Regiment.Departure.new(Vector2i(100000, 100000))
 	BattleOrders.issue(f.repo, f.state, _order(f, "hold-again", "hold"))
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "hold-again").status, "delivered")
 	assert_false(entry.tie.battle_retreat)
 	assert_ne(entry.order, ArmySystem.ORDER_MARCH)
-	assert_false(entry.march.holds("departure"))
+	assert_false(entry.march.departure != null)
 
 func test_captured_unit_cannot_receive_regular_orders_or_march() -> void:
 	var f := _fixture()

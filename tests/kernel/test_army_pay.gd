@@ -89,7 +89,7 @@ func _month(days := 30) -> Dictionary:
 	return out
 
 func _serve(code: String, free_days: int) -> void:
-	Regiment.edit_of(s, code).house_service.service = {"from_day": s.absolute_day()}
+	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day())
 	Regiment.edit_of(s, code).house_service.free_days = free_days
 
 func test_the_crowns_men_cost_the_home_rate_at_home_and_the_field_rate_abroad() -> void:
@@ -201,8 +201,8 @@ func test_a_regiment_with_no_men_counts_no_days() -> void:
 	_days(3)
 	for code: String in s.regiments:
 		if code != crown_reg:
-			assert_false(s.regiments[code].house_service.holds("pay_days"), code)
-	assert_eq(int(s.regiments[crown_reg].house_service.pay_days["crown_home"]) + int(s.regiments[crown_reg].house_service.pay_days["crown_field"]), 3)
+			assert_false(s.regiments[code].house_service.pay_days != null, code)
+	assert_eq(int(s.regiments[crown_reg].house_service.pay_days.crown_home) + int(s.regiments[crown_reg].house_service.pay_days.crown_field), 3)
 
 func test_a_crown_fleet_at_sea_costs_the_field_rate() -> void:
 	var fleet := ""

@@ -41,7 +41,7 @@ func before_each() -> void:
 	var start := home + Vector2i(Vector2(capital - home).normalized() * 90000.0)
 	__put(barrier, start + Vector2i(Vector2(home - start).normalized() * 9000.0))
 	Play.place(data, s, code, start, ArmySystem.ORDER_STANDBY)
-	Regiment.edit_of(s, code).house_service.service = {"from_day": s.absolute_day()}
+	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day())
 	HouseLevies.send_home(data, s, "Harrow", [code], false)
 
 
@@ -152,7 +152,7 @@ func test_a_regiment_that_fell_back_into_another_town_does_not_stay_as_its_garri
 
 func test_summoned_again_it_goes_on_home_until_an_order_of_the_kings_reaches_it() -> void:
 	_days_until(func() -> bool: return s.regiments[code].house_service.holds("cut_off"), 5)
-	Regiment.edit_of(s, code).house_service.service = {"from_day": s.absolute_day()}
+	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day())
 	for mark: String in HouseLevies.PLACE_MARKS:   # as a summons does (HouseSummons)
 		Regiment.edit_of(s, code).unset(mark)
 	_days(1)
