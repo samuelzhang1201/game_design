@@ -13145,6 +13145,10 @@ msgstr "No battle"
 msgid "letter.label.not_reached"
 msgstr "Not reached"
 
+#. the date and the kind of a piece of news added to a letter later
+msgid "letter.label.on_date"
+msgstr "{date} · {label}"
+
 msgid "letter.label.orders"
 msgstr "Orders"
 
@@ -13358,6 +13362,12 @@ msgstr "Summon House {house}"
 msgid "letter.order.supply_from"
 msgstr "Supply from {town} at {times}×"
 
+msgid "letter.order.supply_more"
+msgstr "Send {regiment} more from {town}"
+
+msgid "letter.order.supply_regiment"
+msgstr "Supply {regiment} from {town}"
+
 msgid "letter.order.supply_withdrawn"
 msgstr "Supply point withdrawn"
 
@@ -13399,6 +13409,10 @@ msgstr "It has no men left to send"
 msgid "letter.summons.refuse"
 msgstr "It refuses the summons"
 
+#. names in a title, then how many more there are (two or more)
+msgid "letter.supply.and_more"
+msgstr "{items} and {count} more"
+
 msgid "letter.supply.cancelled"
 msgstr "{town} is no longer ours: the line to {regiment} is gone."
 
@@ -13439,7 +13453,7 @@ msgid "letter.supply.sentence"
 msgstr "{line}."
 
 msgid "letter.supply.town_dry"
-msgstr "{town}'s stores are empty: {regiment} is fed from {from}."
+msgstr "{town}'s stores are empty: its regiments are fed from {from}."
 
 msgid "letter.supply.town_low"
 msgstr "{town} can feed {regiment} for only {days_as_days} more."
@@ -13527,7 +13541,13 @@ msgid "letter.title.summons"
 msgstr "House {house}'s answer to the summons"
 
 msgid "letter.title.supply"
-msgstr "Supply dispatch"
+msgstr "Supplies: {who}"
+
+msgid "letter.title.supply_cut"
+msgstr "Supply road cut: {who}"
+
+msgid "letter.title.supply_empty"
+msgstr "Out of supplies: {who}"
 
 msgid "letter.title.supply_month"
 msgstr "Marshal's supply report — {Season} {month}, Year {year}"

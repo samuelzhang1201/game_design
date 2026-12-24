@@ -56,16 +56,17 @@ func test_every_event_kind_reads_as_a_sentence() -> void:
 		assert_ne(Words.text(repo, s, f["text"]), "")
 		assert_false(Words.text(repo, s, f["text"]).contains("%"), "no unfilled placeholder")
 
-## A dry town's regiment fed from the depot says both towns.
-func test_a_dry_town_names_the_depot_that_feeds_the_regiment() -> void:
+## A dry town fed from the depot says both towns, in one line for all its regiments.
+func test_a_dry_town_names_the_depot_that_feeds_its_regiments() -> void:
 	var code := _land()
 	var towns := TownStores.realm_towns(repo, s)
 	var dry := String(towns[0])
 	var dep := TownStores.depot(repo, s)
-	var m := MissiveWriter.supply_dispatch(repo, s, [{"type": "town_dry", "regiment": code, "town": dry, "depot": dep}])
-	var reg := String(Units.row(repo, code)["label"])
-	assert_eq(Words.text(repo, s, (m["facts"] as Array)[0]["text"]), "%s's stores are empty: %s is fed from %s." % [
-		String(repo.burgs[dry]["label"]), reg, String(repo.burgs[dep]["label"])])
+	var m := MissiveWriter.supply_dispatch(repo, s, [{"type": "town_dry", "regiment": code, "town": dry, "depot": dep},
+		{"type": "town_dry", "regiment": "another", "town": dry, "depot": dep}])
+	assert_eq((m["facts"] as Array).size(), 1)
+	assert_eq(Words.text(repo, s, (m["facts"] as Array)[0]["text"]), "%s's stores are empty: its regiments are fed from %s." % [
+		String(repo.burgs[dry]["label"]), String(repo.burgs[dep]["label"])])
 
 ## Fed past the depot, it says the realm's stores.
 func test_a_dry_town_fed_by_the_realm_says_so() -> void:
@@ -73,8 +74,8 @@ func test_a_dry_town_fed_by_the_realm_says_so() -> void:
 	var dry := String(TownStores.realm_towns(repo, s)[0])
 	var m := MissiveWriter.supply_dispatch(repo, s, [{"type": "town_dry", "regiment": code, "town": dry,
 		"depot": TownStores.depot(repo, s), "realm": true}])
-	assert_eq(Words.text(repo, s, (m["facts"] as Array)[0]["text"]), "%s's stores are empty: %s is fed from the realm's stores." % [
-		String(repo.burgs[dry]["label"]), String(Units.row(repo, code)["label"])])
+	assert_eq(Words.text(repo, s, (m["facts"] as Array)[0]["text"]), "%s's stores are empty: its regiments are fed from the realm's stores."
+		% String(repo.burgs[dry]["label"]))
 
 func test_a_low_event_with_no_town_reads_whole() -> void:
 	var m := MissiveWriter.supply_dispatch(repo, s, [
@@ -113,10 +114,10 @@ func test_a_day_with_events_files_one_letter_and_a_quiet_day_none() -> void:
 	# (warnings read after foraging)
 	ConductHelpers.set_food(repo, ArmyTerrain.province_of(repo, s, Units.row(repo, code, s)), 0)
 	engine.advance_day(s)
-	var supply: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "supply" and Words.text(repo, s, m["title"]) == "Supply dispatch")
+	var supply: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "supply" and m.has("about"))
 	assert_eq(supply.size(), 1)
 	engine.advance_day(s)                 # nothing new to say
-	supply = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "supply" and Words.text(repo, s, m["title"]) == "Supply dispatch")
+	supply = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "supply" and m.has("about"))
 	assert_eq(supply.size(), 1)
 	assert_true(s.missives.size() >= before + 1)
 	var facts: Array = supply[0]["facts"]

@@ -359,20 +359,20 @@ static func _last_total(state: GameState) -> int:
 
 
 
-## The day's supply news in ONE letter: a fact per event, or one for all the
-## regiments that ran low, or out, on the same day at the same town. It is about
-## the first event's regiment.
+## A letter of supply news (SupplyLetters says which events go into one): a fact per event, or one for
+## all the regiments that ran low, or out, on the same day at the same town, and for an empty town.
 static func supply_dispatch(repo: DataRepository, state: GameState, events: Array) -> Dictionary:
 	var facts: Array = []
-	var shared := __regiments_by(events.filter(func(e: Dictionary) -> bool: return e["type"] in ["low", "empty"]))
+	var shared := __regiments_by(events.filter(func(e: Dictionary) -> bool: return e["type"] in ["low", "empty", "town_dry"]))
 	for i in events.size():
 		var e: Dictionary = events[i]
 		var with: Array = shared.get(__sort_of(e), [])
-		if with.size() > 1:
-			if with[0] == e["regiment"]:
-				facts.append(MissiveLog.words("supply_%d" % i, Msg.make("letter.label.supply_" + String(e["type"])),
-					Msg.make("letter.supply.low_all" if e["type"] == "low" else "letter.supply.empty_all", {"regiments": __names(repo, state, with),
-						"days": int(repo.bal("army_supply_low_days")), "fed": _fed_from(String(e.get("town", "")))})))
+		if with.size() > 1 and with[0] != e["regiment"]:
+			continue
+		if with.size() > 1 and e["type"] != "town_dry":
+			facts.append(MissiveLog.words("supply_%d" % i, Msg.make("letter.label.supply_" + String(e["type"])),
+				Msg.make("letter.supply.low_all" if e["type"] == "low" else "letter.supply.empty_all", {"regiments": __names(repo, state, with),
+					"days": int(repo.bal("army_supply_low_days")), "fed": _fed_from(String(e.get("town", "")))})))
 			continue
 		var reg := String(e["regiment"])
 		var town := String(e.get("town", ""))
@@ -408,9 +408,11 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 			_:   # opened, restored, cancelled, order_lost
 				text = Msg.make("letter.supply." + String(e["type"]), words)
 		facts.append(MissiveLog.words("supply_%d" % i, fact, text))
-	var first := String((events[0] as Dictionary)["regiment"])
-	return MissiveLog.make("supply", "truth", state.absolute_day(),
-		MapTarget.regiment(first).on_map(repo, state), Msg.make("letter.title.supply"), facts)
+	var about := SupplyLetters.about(events)
+	var letter := MissiveLog.make("supply", "truth", state.absolute_day(),
+		SupplyLetters.subject(repo, state, about), SupplyLetters.title(repo, state, about), facts)
+	letter["about"] = about
+	return letter
 
 
 ## What makes two of a day's events one line: the same kind at the same town.
