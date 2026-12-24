@@ -43,7 +43,7 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(self.select('export_presets.cfg')['categories'], [selector.category_of('tests/kernel/test_export_files.gd')])
 
     def test_every_route_leads_from_files_that_exist(self):
-        tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT, text=True).split('\0')
+        tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=selector.ROOT, text=True).split('\0')
         for route in selector.MANIFEST['routes']:
             for pattern in route['patterns']:
                 self.assertTrue(any(selector.matches(path, [pattern]) for path in tracked), pattern)
