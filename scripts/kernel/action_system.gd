@@ -903,7 +903,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 		OpinionDrift.signature_for(data, req.action_code, sig_params), named)
 	if req.action_code == FactionOrders.NEGOTIATE:   # the law is judged beside the bargain
 		drift.append_array(OpinionDrift.apply(data, state, OpinionDrift.signature_for(data, LawSystem.ACTION, decreed),
-			DataRepository.authored(data.actions[LawSystem.ACTION], "label")))
+			DataRepository.label_of_code(data.actions, LawSystem.ACTION)))
 	if not decreed.is_empty() and not decreed.has("resend"):
 		drift.append_array(DevelopmentSystem.decree_opinions(data, state,
 			String(decreed["law"]), String(decreed["value"])))
