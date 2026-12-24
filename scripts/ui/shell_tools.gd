@@ -166,6 +166,14 @@ func on_ledger_show(subject: MapTarget) -> void:
 	on_missive_show(subject)
 
 
+## A star's card asks the council. The court's order box stands beside the LEDGER; the conversation
+## stage's is on its sheet, which the LEDGER covers, so there the LEDGER closes on the question.
+func on_ledger_ask(text: String) -> void:
+	if host.reign_screen() is ConversationScene:
+		host.ledger_screen().close()
+	host.reign_screen().ask_about(text)
+
+
 ## A regiment's card in the LEDGER asks for the host's list: the LEDGER closes and the list
 ## stands in the screen's left column.
 func on_ledger_host() -> void:

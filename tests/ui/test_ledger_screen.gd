@@ -198,6 +198,19 @@ func test_a_stars_card_asks_the_council() -> void:
 	assert_true(screen.visible)
 
 
+## In an audience the box is on the sheet the LEDGER covers: the LEDGER closes on the question.
+func test_a_stars_card_asked_in_an_audience_shows_the_question() -> void:
+	var r: GameRoot = await _court()
+	r.audience_with(String(session.kernel.state.council["marshal"]))
+	await wait_process_frames(2)
+	var screen := await _open(r)
+	assert_true(screen.visible)
+	screen.card().ask_requested.emit("What of the granary?")
+	await wait_process_frames(1)
+	assert_false(screen.visible)
+	assert_eq((r.current_screen as ConversationScene)._free_text.text, "What of the granary?")
+
+
 ## The host's list stands in the screen's own column, which the LEDGER covers: asking for it
 ## from a regiment's card closes the LEDGER.
 func test_a_regiments_card_opens_the_host_behind_the_ledger() -> void:
