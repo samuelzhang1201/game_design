@@ -149,6 +149,13 @@ one into the state:
 4. A field may hold a record, a typed array or a typed dictionary of records (a part). It is
    saved and cloned with its owner, and written by the owner's methods, after the owner's
    `touch()`. A part that is null at rest needs `_new_part`.
+   A *flat part* is a part whose keys lie in its owner's row instead of under a key of its
+   own, for a group of fields the save keeps flat (`_flat()` names its fields; the part's own
+   `_always` / `_sometimes` are its row keys). It is null at rest and is there when the row
+   holds any of its keys. A key claimed twice, by the owner and a flat part or by two flat
+   parts, is an error when the class's plan is made (`clashes()`; `test_state_record.gd`
+   checks every kernel record). How the save lies decides only `to_dict` and `read`, never
+   which class a field belongs to.
 5. Look for what read the table as plain data: `table.hash()` now sees only which records are
    in it, so a cache key adds `StateRecord.revision_of(table)`, and `duplicate(true)` copies
    the table and not the records in it.
