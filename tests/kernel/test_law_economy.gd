@@ -97,12 +97,12 @@ func test_the_first_month_after_a_change_mixes_rates() -> void:
 			other = code
 			break
 	var reached := [home, other]
-	for courier: Dictionary in s.couriers.duplicate():
-		var key := String(CourierSystem.first_order(courier).get("scope_key", ""))
+	for courier: Courier in s.couriers.duplicate():
+		var key := (courier.first() as CourierOrder.Decree).scope_key
 		if key.trim_prefix(LawSystem.PROVINCE_PREFIX) in reached:
 			LawSystem.deliver(data, s, courier)
-	s.couriers = s.couriers.filter(func(cc: Dictionary) -> bool:
-		return String(CourierSystem.first_order(cc).get("action_code", "")) != LawSystem.ACTION)
+	s.couriers = s.couriers.filter(func(cc: Courier) -> bool:
+		return cc.first().action_code != LawSystem.ACTION)
 	assert_eq(float(s.metrics["tax_rate"]), float(new_rate), "the mirror moved at the decree")
 	var crown := MapManors.crown(s)
 	var by_holder := {}

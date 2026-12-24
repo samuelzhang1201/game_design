@@ -336,16 +336,16 @@ func test_reports_route_each_battle_and_only_arrival_publishes_frozen_receipts()
 	assert_eq(state.couriers.size(), 2)
 	assert_eq(state.missives.size(), 0, "remote decisions do not file immediate battle letters")
 	assert_eq(state.king_state.battle_reports, [])
-	for courier: Dictionary in state.couriers:
-		var payload: Dictionary = CourierSystem.first_order(courier).report
+	for courier in state.couriers:
+		var payload: Dictionary = courier.first().report
 		assert_eq(payload.event_tokens.size(), 1)
-		assert_eq(int(payload.battle_id), int(CourierSystem.first_order(courier).battle_id))
+		assert_eq(int(payload.battle_id), int(courier.first().battle_id))
 		assert_eq(payload.facts.size(), 2, "no other battlefield's fact rides on this courier")
 	# Mutation after dispatch cannot rewrite the letter already on the road.
 	fights[0].receipt.reason = "CHANGED AFTER DISPATCH"
-	var frozen: Dictionary = CourierSystem.first_order(state.couriers[0]).report
+	var frozen: Dictionary = state.couriers[0].first().report
 	assert_false(str(frozen).contains("CHANGED AFTER DISPATCH"))
-	var courier: Dictionary = state.couriers[0]
+	var courier: Courier = state.couriers[0]
 	state.day = 12
 	CourierSystem.deliver(f.repo, state, courier)
 	assert_eq(state.king_state.battle_reports.size(), 1)

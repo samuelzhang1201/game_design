@@ -275,11 +275,11 @@ static func __sieges(repo: DataRepository, state: GameState, out: Array[String])
 
 static func __riders(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var before := 0
-	for courier: Dictionary in state.couriers:
-		__want(out, int(courier["id"]) > before and int(courier["id"]) <= state.next_courier_id, "courier %s rides after %d" % [courier["id"], before])
-		before = int(courier["id"])
-		__want(out, __is_place(repo, state, courier["target"]),
-			"courier %s (%s) rides to %s" % [courier["id"], courier["kind"], courier["target"]])
+	for courier in state.couriers:
+		__want(out, courier.id > before and courier.id <= state.next_courier_id, "courier %s rides after %d" % [courier.id, before])
+		before = courier.id
+		__want(out, __is_place(repo, state, courier.target),
+			"courier %s (%s) rides to %s" % [courier.id, courier.kind, courier.target])
 
 
 ## Whether a courier can be bound for `target`: a unit, the king, or a law's or a proposal's scope.

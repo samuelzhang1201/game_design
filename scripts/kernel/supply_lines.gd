@@ -387,20 +387,18 @@ static func order_set(state: GameState, code: String, town: String, rate: int, o
 ## newest is set aside; a SET for the town a flowing or cut line already
 ## draws on changes only its rate. A SET that starts the wagons from the town
 ## carries `set_out` (the day's supply dispatch: set_out_news).
-static func deliver(repo: DataRepository, state: GameState, c: Dictionary, order: Dictionary = {}) -> Dictionary:
-	var code := String(c["target"])
-	if order.is_empty():
-		order = CourierSystem.first_order(c)
-	var id := int(c["id"])
-	var ev := CourierSystem.event_of("delivered", c)
-	match String(order["action_code"]):
+static func deliver(repo: DataRepository, state: GameState, c: Courier, order: CourierOrder) -> CourierSystem.Delivery:
+	var code := c.target
+	var id := c.id
+	var done := CourierSystem.Delivery.new()
+	match order.action_code:
 		"SUPPLY_CARRY_SET":
 			var entry: Regiment = state.regiments.get(code)
 			if entry == null or entry.carry_order_id > id:
-				ev["type"] = "stale"
-				return ev
+				done.type = CourierSystem.Delivery.STALE
+				return done
 			entry = Regiment.edit_of(state, code)
-			entry.carry_days = int(order["days"])
+			entry.carry_days = (order as CourierOrder.Carry).days
 			entry.carry_order_id = id
 		"SUPPLY_POINT_SET":
 			var ln := line(state, code)
@@ -411,32 +409,32 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary, order
 				ln.rate = p.rate
 				ln.order_id = id
 				ln.pending = null
-				return ev
+				return done
 			if p != null and p.order_id == id:
 				ln = _renewed(ln, p)
 				state.supply_lines[code] = ln
 			elif ln == null or ln.order_id != id:
-				ev["type"] = "stale"
-				return ev
+				done.type = CourierSystem.Delivery.STALE
+				return done
 			else:
 				ln = SupplyLine.edit_of(state, code)
 			ln.state = RIDING
 			var km := road_km(repo, road_px(repo, state, code, ln.town))
 			var days := wagon_days(repo, km)
 			ln.ready_day = state.absolute_day() + days
-			ev["set_out"] = {"type": "set_out", "regiment": code, "town": ln.town, "days": days}
+			done.set_out = {"type": "set_out", "regiment": code, "town": ln.town, "days": days}
 		"SUPPLY_POINT_CLEAR":
 			var ln := line(state, code)
 			if ln == null or ln.order_id > id:
-				ev["type"] = "stale"
-				return ev
+				done.type = CourierSystem.Delivery.STALE
+				return done
 			var held := ln.pending
 			if held != null and held.order_id > id:
 				# a newer SET is still riding: the wagons stop, the new point waits
 				state.supply_lines[code] = _renewed(ln, held)
 			else:
 				retire(state, code)
-	return ev
+	return done
 
 
 ## Draws up to `units` from `town`: crown, lord, then the house's stock
@@ -660,8 +658,8 @@ static func _deliver_line(repo: DataRepository, state: GameState, code: String, 
 ## The order ids the couriers on the road carry now.
 static func _riding_orders(state: GameState) -> Dictionary:
 	var out: Dictionary = {}
-	for c: Dictionary in state.couriers:
-		out[int(c["id"])] = true
+	for c in state.couriers:
+		out[c.id] = true
 	return out
 
 
@@ -678,16 +676,22 @@ static func _still_ordered(state: GameState, code: String, ln: SupplyLine, ridin
 		state.supply_lines[code] = rec
 		return rec
 	var newest := 0
-	for c: Dictionary in state.couriers:
-		var o := CourierSystem.order_with(c, ["SUPPLY_POINT_SET"])
-		if CourierSystem.has_recipient(c, code) and not o.is_empty() \
-				and String(o.get("town", o.get("to_town", ""))) == ln.town and int(c["id"]) > newest:
-			newest = int(c["id"])
+	for c in state.couriers:
+		if c.target == code and c.id > newest and __points_to(c) == ln.town:
+			newest = c.id
 	if newest > 0:
 		ln = SupplyLine.edit_of(state, code)
 		ln.order_id = newest
 		return ln
 	return null
+
+
+## The town `c` tells a regiment to draw on, by the last such order he carries; "" for none.
+static func __points_to(c: Courier) -> String:
+	for i in range(c.orders.size() - 1, -1, -1):
+		if c.orders[i].action_code == "SUPPLY_POINT_SET":
+			return (c.orders[i] as CourierOrder.Supply).town
+	return ""
 
 
 ## The day's supply for every regiment of the realm, in code order

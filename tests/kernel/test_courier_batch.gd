@@ -89,15 +89,15 @@ func test_the_march_batch_is_one_courier_one_fee() -> void:
 		assert_true(bool(actions.execute(req, s).ok), req.action_code)
 		own_costs += OrderCosts.gold_of(repo, req.action_code)
 	assert_eq(s.couriers.size(), 1, "one courier carries all three")
-	var c: Dictionary = s.couriers[0]
-	assert_eq(CourierSystem.orders_of(c).map(func(o: Dictionary) -> String: return String(o["action_code"])),
+	var c: Courier = s.couriers[0]
+	assert_eq(c.orders.map(func(o: CourierOrder) -> String: return o.action_code),
 		["SUPPLY_POINT_SET", "SUPPLY_CARRY_SET", "ARMY_MARCH"], "in the order given")
-	assert_eq(String(CourierSystem.first_order(c).get("to_town", "")), "", "the warrant rides to the column")
+	assert_eq(c.to_town(), "", "the warrant rides to the column")
 	var reg_at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
-	assert_eq(Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"])), reg_at, "he rides for the regiment")
+	assert_eq(c.aim(), reg_at, "he rides for the regiment")
 	assert_almost_eq(before - float(s.metrics["treasury"]),
 		own_costs + float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)), 0.001, "one fee")
-	assert_eq(int(SupplyLines.line(s, code).order_id), int(c["id"]), "the line waits on his id")
+	assert_eq(int(SupplyLines.line(s, code).order_id), c.id, "the line waits on his id")
 	assert_eq(String(SupplyLines.line(s, code).state), SupplyLines.ORDERED)
 	assert_eq(CourierSystem.pending_for(s, code), c, "he is the march's courier")
 	var events := _ride_out()
@@ -112,7 +112,7 @@ func test_the_march_batch_is_one_courier_one_fee() -> void:
 	assert_eq(SupplyLines.set_out_events(events), [{"type": "set_out", "regiment": code, "town": town, "days": days}])
 	assert_eq(ArmyStores.carry_of(repo, s.regiments[code]), 10)
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_MARCH)
-	assert_eq(int(s.regiments[code].order_id), int(c["id"]))
+	assert_eq(int(s.regiments[code].order_id), c.id)
 	var receipts: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "receipt")
 	assert_eq(receipts.size(), 1, "one receipt")
 	var r: Dictionary = receipts[0]
@@ -144,14 +144,14 @@ func test_a_lone_supply_point_rides_to_the_town_unless_a_courier_waits() -> void
 		pending("no town in reach")
 		return
 	actions.execute(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town, "rate": 1000}), s)
-	assert_eq(String(CourierSystem.first_order(s.couriers[0]).get("to_town", "")), town, "to the town")
+	assert_eq(s.couriers[0].to_town(), town, "to the town")
 	s.couriers.clear()
 	s.supply_lines.clear()
 	actions.execute(ActionRequest.make("ARMY_STANCE", {"regiment": code, "stance": "hold"}), s)
 	var before := float(s.metrics["treasury"])
 	actions.execute(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town, "rate": 1000}), s)
 	assert_eq(s.couriers.size(), 1, "rides with the stance's courier")
-	assert_eq(String(CourierSystem.order_with(s.couriers[0], ["SUPPLY_POINT_SET"]).get("to_town", "")), "")
+	assert_eq(s.couriers[0].to_town(), "")
 	assert_almost_eq(before - float(s.metrics["treasury"]), OrderCosts.gold_of(repo, "SUPPLY_POINT_SET"), 0.001,
 		"no second fee")
 
@@ -167,8 +167,7 @@ func test_a_multi_order_courier_survives_the_save() -> void:
 		actions.execute(req, s)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(back.couriers.size(), 1)
-	assert_eq(JSON.stringify(CourierSystem.orders_of(back.couriers[0])), JSON.stringify(CourierSystem.orders_of(s.couriers[0])))
-	assert_false((back.couriers[0] as Dictionary).has("order"))
+	assert_eq(back.couriers[0].to_dict(), s.couriers[0].to_dict())
 
 
 func test_an_old_save_courier_loads_with_orders_of_one() -> void:
@@ -177,10 +176,10 @@ func test_an_old_save_courier_loads_with_orders_of_one() -> void:
 	var d: Dictionary = s.to_dict()
 	var raw: Dictionary = JSON.parse_string(JSON.stringify(d))
 	for c: Dictionary in raw["couriers"]:
-		c["order"] = (c["orders"] as Array)[0]
+		c["order"] = (c.orders as Array)[0]
 		c.erase("orders")
 	var old := GameState.from_dict(raw)
 	assert_eq(old.couriers.size(), 1)
-	assert_false((old.couriers[0] as Dictionary).has("order"))
-	assert_eq(String(CourierSystem.first_order(old.couriers[0])["action_code"]), "ARMY_GARRISON")
+	assert_false(old.couriers[0].to_dict().has("order"))
+	assert_eq(old.couriers[0].first().action_code, "ARMY_GARRISON")
 	assert_eq(CourierSystem.pending_for(old, code), old.couriers[0], "read as a halt")

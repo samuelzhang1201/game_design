@@ -135,7 +135,7 @@ func test_a_decree_is_the_laws_screens_order() -> void:
 	assert_eq(s.metrics["treasury"], twin.metrics["treasury"])
 	assert_eq(StateRecord.save_table(s.law_decree), StateRecord.save_table(twin.law_decree))
 	assert_eq(s.law_cooldown, twin.law_cooldown)
-	assert_eq(s.couriers, twin.couriers)
+	assert_eq(StateRecord.save_list(s.couriers), StateRecord.save_list(twin.couriers))
 	assert_eq(StateRecord.save_table(s.law_in_force), StateRecord.save_table(twin.law_in_force), "nothing is in force before a courier arrives")
 	for code: String in MapOwnership.provinces_of(data, s, data.resolve_realm("player_realm")):
 		assert_eq(LawSystem.value(data, s, "grain_ration", code), "market", code)
