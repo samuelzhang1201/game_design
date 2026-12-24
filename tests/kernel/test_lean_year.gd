@@ -31,7 +31,7 @@ func test_the_op_lays_the_lean_year_over_the_realms_food_land_for_its_months() -
 	var s := SuiteData.campaign(repo, 44)
 	s.tick = 1
 	var out := EventEffects.apply("hazard:Dearth", s, repo)
-	assert_eq(out, [{"kind": "hazard", "hazard_id": "dearth"}])
+	assert_eq(StateRecord.save_list(out), [{"kind": "hazard", "hazard_id": "dearth"}])
 	var h: Dictionary = s.hazards["dearth"]
 	var k := Hazards.kind_of(repo, "Dearth")
 	assert_eq(int(h["start"]), 1)

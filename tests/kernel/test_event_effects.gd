@@ -57,7 +57,7 @@ func test_reason_label_stamps_metric_and_gold_results() -> void:
 func test_no_reason_label_omits_reason_key() -> void:
 	var res := EventEffects.apply("gold:-5; metric:unrest:1", s, data)
 	for r in res:
-		assert_false(r.has("reason"))
+		assert_false(r.to_dict().has("reason"))
 
 ## Going from the court empties the seat and the council chamber, keeps the
 ## person, happens once, and survives a save.

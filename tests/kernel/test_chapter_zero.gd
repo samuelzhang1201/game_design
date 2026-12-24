@@ -472,7 +472,7 @@ func test_the_chain_keeps_the_seasons_it_says_it_keeps() -> void:
 			seen.append(id)
 			when[id] = tick
 			var out := sys.apply_choice(String((s.pending_event["choices"] as Array)[0]["choice_id"]), s)
-			assert_false(out.is_empty(), id + " would not resolve")
+			assert_not_null(out, id + " would not resolve")
 		if id in ENDINGS:
 			break
 	assert_eq(seen[0], "c0_01")
@@ -1182,7 +1182,7 @@ func test_the_harvest_counts_the_works_that_stand() -> void:
 		var out := EventEffects.apply("harvest_works:the mills", s, data)
 		var want := minf(each * n, data.bal("harvest_works_cap"))
 		assert_eq(float(s.metrics["grain"]) - had, want, "%d works" % n)
-		assert_eq(out, [{"kind": "world", "path": "metrics.grain", "delta": want, "reason": "the mills"}])
+		assert_eq(StateRecord.save_list(out), [{"kind": "world", "path": "metrics.grain", "delta": want, "reason": "the mills"}])
 
 
 ## Good husbandry never makes up the whole of a valley left to starve: with

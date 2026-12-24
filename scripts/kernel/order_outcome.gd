@@ -120,6 +120,7 @@ func reasons_under(word: String) -> Array:
 ## A council's choice, answered (EventSystem.apply_choice).
 class OfEvent:
 	extends OrderOutcome
+	const OF_EVENT: Array[String] = ["event_id", "choice_id", "pose"]
 
 	var event_id := ""
 	var choice_id := ""
@@ -128,4 +129,4 @@ class OfEvent:
 
 
 	func _always() -> Array[String]:
-		return ALWAYS + ["event_id", "choice_id", "pose"] as Array[String]
+		return ALWAYS + OF_EVENT
