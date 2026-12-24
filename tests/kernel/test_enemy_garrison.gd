@@ -151,4 +151,4 @@ func test_the_crown_is_told_it_goes_on() -> void:
 	var s := _taken()
 	var letter := MissiveWriter.host_news(repo, s, _think_after(s, HOLD_DAYS))
 	assert_not_null(letter)
-	assert_string_contains(JSON.stringify(letter), "host_news_moves_on")
+	assert_string_contains(JSON.stringify(letter.to_dict()), "host_news_moves_on")

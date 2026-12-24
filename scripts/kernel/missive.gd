@@ -11,6 +11,7 @@ extends StateRecord
 const ALWAYS: Array[String] = ["id", "kind", "column", "day", "title", "facts", "opened"]
 const SOMETIMES: Array[String] = ["seen", "bond"]
 const FLAT: Array[String] = ["supply", "battle"]
+const BY_HAND: Array[String] = ["subject", "orders"]
 
 
 ## One line of a letter, found by its `key`. `told` is what the line says after its label.
@@ -228,6 +229,10 @@ func _sometimes() -> Array[String]:
 
 func _flat() -> Array[String]:
 	return FLAT
+
+
+func _by_hand() -> Array[String]:
+	return BY_HAND
 
 
 func _new_part(field: String) -> StateRecord:

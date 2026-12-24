@@ -541,7 +541,7 @@ func test_a_factions_letter_offers_the_orders_against_it() -> void:
 ## parchment until the end is reached. A letter that fits has no fade.
 func test_a_letter_that_goes_on_fades_at_the_desks_foot() -> void:
 	session.run(&"start_campaign", [44])
-	var facts: Array = []
+	var facts: Array[Missive.Fact] = []
 	for i in 30:
 		facts.append(Missive.Exact.new("n%d" % i, "Men", i))
 	var long: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st,

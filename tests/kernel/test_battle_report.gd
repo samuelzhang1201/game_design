@@ -152,7 +152,7 @@ func test_battle_day_writes_one_missive() -> void:
 	var letters := _battle_letters(s)
 	assert_eq(letters.size(), 1, "one letter")
 	assert_eq(letters[0].column, "credible", "a battle report carries estimates of the foe: never ground truth")
-	assert_eq(String(letters[0]["subject"]["kind"]), "regiment")
+	assert_eq(letters[0].subject.kind, MapTarget.Kind.REGIMENT)
 	assert_eq(letters[0].subject.code, String(m[1]))
 	# the next day the battle goes on and nobody breaks: the king there has the
 	# day's report in his battle panel, and no letter
@@ -510,7 +510,7 @@ func test_battle_letters_are_capped_apart() -> void:
 	assert_not_null(MissiveLog.find(s, first))
 	# the newest three stay
 	var titles: Array = s.missives.filter(func(x: Missive) -> bool: return x.kind == "battle") \
-		.map(func(x: Dictionary) -> String: return Words.text(repo, null, x.title))
+		.map(func(x: Missive) -> String: return Words.text(repo, null, x.title))
 	titles.sort()
 	assert_eq(titles, ["b2", "b3", "b4"])
 	# and the other kinds still run on their own cap

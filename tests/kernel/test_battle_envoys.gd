@@ -286,7 +286,7 @@ func test_an_agreement_writes_one_letter_that_opens_no_result() -> void:
 	_finish_day(f)
 	var letters := _battle_letters(f.state)
 	assert_eq(letters.size(), had + 1)
-	assert_eq(letters.back()["details"]["outcome"]["why"], "truce", "ShellReports knows by the code that nobody fought")
+	assert_eq(letters.back().battle.details["outcome"]["why"], "truce", "ShellReports knows by the code that nobody fought")
 
 
 ## A truce ends the battle before anyone has chosen a tactic; when they meet again after it, that is a
