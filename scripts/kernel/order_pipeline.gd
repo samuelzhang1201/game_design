@@ -58,7 +58,7 @@ static func apply_order(data: DataRepository, state: GameState, engine: TickEngi
 
 ## "treasury -40: surveyors hired, grain +5: a gift" — every effect with its
 ## reason, whatever its kind, so the numbers and their causes read together.
-## Each kind of change writes its own line (Change.line). A message joining them.
+## Each kind writes its own line (Effect.line). A message joining them.
 static func describe_effects(effects: Array[Effect], data: DataRepository) -> Dictionary:
 	var parts: Array = []
 	for effect in effects:

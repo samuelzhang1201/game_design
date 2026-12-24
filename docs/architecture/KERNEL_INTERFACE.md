@@ -81,8 +81,8 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | Day | `advance_day(parts := 0)` | `{status, ticked, finished, arrived, couriers, supply, raids, ended, missives_from, day_start, idled, hazards}`; with `parts` > 0, `{status: "running"}` until the day's last part (section 5) |
 | | `next_tick()` | `TickReport`, or `null` when a decision blocks the month |
 | | `resolve_battle_decision(token, choice)` | `{status: "accepted" \| "duplicate" \| "stale" \| "invalid" \| "error", ..., encounter}`; accepted adds `kind`, `battle_id`, `choice`; an `invalid` `battle_event`, `parley` or `tactics` answer carries its `reason`; an answer to a parley's envoys adds `talk`, how it ended (`BattleEnvoysView.result` puts it in messages), because the battle it ends is no longer in `battle_view` |
-| | `apply_event_choice(choice_id)` | the event's effects (`{kind, …}` rows; a `show_manor` row names the manor the screen should open) and the choice's authored `pose` (a `talk_poses.csv` code or `""`), `{}` when no such choice waits |
-| Orders | `try_execute(req: ActionRequest)` | `{ok, error, outcome}`; `validate` first, then `execute` |
+| | `apply_event_choice(choice_id)` | an `OrderOutcome.OfEvent`: the event's `effects` (a `show_manor` deed names the manor the screen should open), the `drift` of opinions and the choice's authored `pose` (a `talk_poses.csv` code or `""`); `null` when no such choice waits |
+| Orders | `try_execute(req: ActionRequest)` | `{ok, error, outcome}`, the outcome an `OrderOutcome`; `validate` first, then `execute` |
 | | `form_army_group(codes)`, `disband_army_group(id)` | selection groups; bookkeeping, not orders |
 | | `move_to(location_code)` | `bool` |
 | | `hear(speaker, text, heard_by)`, `apply_order(actions, world, court_reaction)` | a typed order's two halves (section 4.4) |
@@ -228,8 +228,10 @@ on (`try_execute`'s `error`, `OrderPipeline`'s `rejected[].error`, `WarDrafts.re
 `refusal`, a draft's `refused`, `WarFront.plant`'s `refused`, `MapObjects`' action
 `error`, `BattlePresentation`'s `reason`) carries the message. How messages, keys and
 translation tables work: `docs/design/I18N.md`.
-`ActionSystem.execute(req, state) -> Dictionary` returns the outcome
-(`{action_code, ok, ...}`). A clicked suggestion is a real `ActionRequest` with real
+`ActionSystem.execute(req, state) -> OrderOutcome` returns what the order did: `ok`, or the
+`error` it was refused with; its `effects` in order, each an `Effect` with its `reason`; and
+the `drift` of opinions. `outcome.under("treasury")` answers what moved under one metric,
+`effect.line(data)` the ledger's line. A clicked suggestion is a real `ActionRequest` with real
 parameters: always legal, always affordable, no model call.
 
 ### 4.2 Action codes
