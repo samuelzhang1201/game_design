@@ -180,11 +180,11 @@ func test_formed_day_survives_json() -> void:
 func test_new_battle_does_not_fight_on_contact_day() -> void:
 	var f := _fixture()
 	var rng: Dictionary = f.state.rng.to_dict()
-	var people: Dictionary = GameState.cohorts_to_dict(f.state.military_cohorts)
+	var people: Dictionary = StateRecord.save_table(f.state.military_cohorts)
 	_fight(f)
 	assert_eq(int(f.battle.rounds), 0, "no unit is formed on the day of contact")
 	assert_eq(f.state.rng.to_dict(), rng, "no combat roll")
-	assert_eq(GameState.cohorts_to_dict(f.state.military_cohorts), people, "no casualty")
+	assert_eq(StateRecord.save_table(f.state.military_cohorts), people, "no casualty")
 
 
 func test_first_round_comes_on_formed_day_plus_one() -> void:

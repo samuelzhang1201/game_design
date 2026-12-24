@@ -22,7 +22,7 @@ func _root() -> GameRoot:
 
 func _letter(column: String) -> int:
 	return session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", column, 3,
-		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter",
+		MapTarget.point(Vector2(500, 300)), "A letter",
 		[MissiveLog.span("people", "People", 2800, 3200)])))
 
 
@@ -259,7 +259,7 @@ func test_an_open_board_takes_in_a_letter_as_it_lands() -> void:
 	var ms := r.missive_screen()
 	assert_true(ms.visible)
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("receipt", "credible", 3,
-		MissiveLog.subject("regiment", "x", -1, Vector2(500, 300)), "Receipt — X", [])))
+		MapTarget.regiment("x").placed(Vector2(500, 300)), "Receipt — X", [])))
 	r.reports.on_new_missives([id])
 	await wait_until(func() -> bool: return ms.find_child("Note%d" % id, true, false) != null, 2.0)
 	session.kernel.data.balance["missive_fly_s"] = keep_fly
@@ -327,7 +327,7 @@ func test_the_desk_and_the_notes_write_in_the_letters_ink() -> void:
 
 func test_a_receipt_on_the_desk_wears_the_delivered_painting() -> void:
 	session.run(&"start_campaign", [42])
-	var subj := MissiveLog.subject("point", "", -1, Vector2(500, 300))
+	var subj := MapTarget.point(Vector2(500, 300))
 	var receipt: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st,
 		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", [])))
 	var monthly: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st,
@@ -350,7 +350,7 @@ func test_a_receipt_on_the_desk_wears_the_delivered_painting() -> void:
 ## courier's head off.
 func test_the_desk_paintings_height_follows_its_width_at_the_aspect_key() -> void:
 	session.run(&"start_campaign", [42])
-	var subj := MissiveLog.subject("point", "", -1, Vector2(500, 300))
+	var subj := MapTarget.point(Vector2(500, 300))
 	var receipt: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st,
 		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", [])))
 	var r := _root()
@@ -374,7 +374,7 @@ func test_the_desk_painting_leaves_the_letter_its_room_on_an_ultrawide_screen() 
 	var was := get_tree().root.size
 	get_tree().root.size = Vector2i(3440, 1440)
 	session.run(&"start_campaign", [42])
-	var subj := MissiveLog.subject("point", "", -1, Vector2(500, 300))
+	var subj := MapTarget.point(Vector2(500, 300))
 	var receipt: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st,
 		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", [])))
 	var r := _root()
@@ -396,7 +396,7 @@ func test_the_desk_painting_leaves_the_letter_its_room_on_an_ultrawide_screen() 
 func test_an_audit_letter_opens_the_ledger() -> void:
 	session.run(&"start_campaign", [42])
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("audit", "credible", 3,
-		MissiveLog.subject("ledger", "supply_line", -1, Vector2.ZERO), "Audit — The supply lines",
+		MapTarget.ledger("supply_line"), "Audit — The supply lines",
 		[MissiveLog.exact("total", "In all, this month", 5)])))
 	var r := _root()
 	await _enter(r)
@@ -422,7 +422,7 @@ func test_a_letters_orders_go_through_the_session() -> void:
 	session.run(&"start_campaign", [44])
 	var data := session.kernel.data
 	var id: int = session.fixture(func(st: GameState) -> Variant:
-		var m := MissiveLog.make("rumour", "rumour", 3, MissiveLog.subject("point", "", -1, Vector2(500, 300)),
+		var m := MissiveLog.make("rumour", "rumour", 3, MapTarget.point(Vector2(500, 300)),
 			"Riders", [], [
 				{"action_code": "HOUSE_SUMMON", "params": {"house": "Harrow"}, "label": Msg.make("letter.order.summon", {"house": "Harrow"})},
 				{"action_code": "DUES_PRESS", "params": {"house": "Harrow"}, "label": Msg.make("card.order.dues_press")}])
@@ -461,7 +461,7 @@ func test_a_letters_refused_order_says_why() -> void:
 		ids.append(session.fixture(func(st: GameState) -> Variant:
 			st.houses["Harrow"]["unpaid"] = 90
 			return MissiveLog.add(data, st, MissiveLog.make("rumour", "rumour", 3,
-				MissiveLog.subject("point", "", -1, Vector2(500, 300)), "Riders", [],
+				MapTarget.point(Vector2(500, 300)), "Riders", [],
 				[{"action_code": "DUES_PRESS", "params": {"house": "Harrow"}, "label": Msg.make("card.order.dues_press")}]))))
 	var r := _root()
 	await _enter(r)

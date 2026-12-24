@@ -22,7 +22,7 @@ func test_a_town_gets_a_card() -> void:
 	await wait_process_frames(1)
 	var realm: Dictionary = session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
 	var code := String(realm["capital_burg"])
-	p.show_entry({"title": "x", "lines": ["y"], "ask": "?", "obj": {"kind": "burg", "code": code}})
+	p.show_target(MapTarget.burg(code))
 	await wait_process_frames(1)
 	assert_true(p.visible)
 	assert_eq(p.title_label().text, String(session.kernel.data.burgs[code]["label"]))
@@ -99,7 +99,7 @@ func test_a_card_wears_the_arms_of_its_house() -> void:
 	assert_same(p.shield().texture,
 		HouseArms.texture_of_house(session.kernel.data, session.kernel.state, MapManors.owner_of(session.kernel.data, session.kernel.state, cell)))
 	var town := String(session.kernel.data.provinces[mine]["capital_burg"])
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "burg", "code": town}})
+	p.show_target(MapTarget.burg(town))
 	await wait_process_frames(1)
 	assert_same(p.shield().texture, HouseArms.texture_of_house(session.kernel.data, session.kernel.state, house))
 
@@ -111,7 +111,7 @@ func test_a_regiment_opens_its_painted_card() -> void:
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var r: Dictionary = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "army", "code": String(r["regiment_code"])}})
+	p.show_target(MapTarget.regiment(String(r["regiment_code"])))
 	await wait_process_frames(1)
 	assert_true(p.visible)
 	assert_eq(p.title_label().text, String(r["label"]))
@@ -150,13 +150,13 @@ func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
 	var rec := SupplyLines.new_record(town, 1000, 1)
 	rec["state"] = SupplyLines.FRONT
 	session.fixture(func(s: GameState) -> void: s.supply_lines[code] = rec)
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "army", "code": code}})
+	p.show_target(MapTarget.regiment(code))
 	await wait_process_frames(1)
 	var cell: Label = p.fields().find_child("Stat_army_supply_line", true, false)
 	assert_not_null(cell)
 	assert_eq(cell.theme_type_variation, &"CardWarn")
 	session.fixture(func(_s: GameState) -> void: rec["state"] = SupplyLines.FLOWING)   # rec is the state's own line
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "army", "code": code}})
+	p.show_target(MapTarget.regiment(code))
 	await wait_process_frames(1)
 	cell = p.fields().find_child("Stat_army_supply_line", true, false)
 	assert_eq(cell.theme_type_variation, &"CardFigure", "a flowing line in the card's own ink")
@@ -175,7 +175,7 @@ func test_a_courier_flies_his_kingdoms_arms() -> void:
 			break
 	var c: Dictionary = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
 		{"action_code": "ARMY_GARRISON"}))
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "courier", "id": int(c["id"])}})
+	p.show_target(MapTarget.courier(int(c["id"])))
 	await wait_process_frames(1)
 	assert_true(p.visible)
 	assert_eq(p.title_label().text, Words.text(session.kernel.data, session.kernel.state, CourierCard.title(session.kernel.data, session.kernel.state, int(c["id"]))))
@@ -186,15 +186,13 @@ func test_other_objects_keep_their_lines() -> void:
 	session.run(&"start_campaign", [42])
 	var p := _panel()
 	await wait_process_frames(1)
-	var route: String = session.kernel.data.routes.keys()[0]
-	p.show_entry({"title": "A road", "lines": ["Road", "Length: 3 km"], "ask": "?",
-		"obj": {"kind": "route", "code": route}})
+	p.show_entry({"title": "A road", "lines": ["Road", "Length: 3 km"], "ask": "?"})
 	await wait_process_frames(1)
 	assert_eq(p.title_label().text, "A road")
 	assert_eq(p.rows().get_child_count(), 2)
 	assert_eq(p.fields().get_child_count(), 0)
 	assert_false(p.preview().visible)
-	p.show_entry({})
+	p.show_target(null)
 	assert_false(p.visible)
 
 ## A manor gets a card with its orders (MANOR_SYSTEM.md §3): a BUY button
@@ -219,7 +217,7 @@ func test_a_manor_card_buys_the_manor_from_its_button() -> void:
 				break
 		if cell >= 0:
 			break
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": cell}})
+	p.show_target(MapTarget.manor(cell))
 	await wait_process_frames(1)
 	assert_true(p.visible)
 	assert_eq(p.shown_manor(), cell)
@@ -267,7 +265,7 @@ func test_a_towns_spy_button_is_disabled_when_the_treasury_cannot_pay() -> void:
 			code = b
 			break
 	assert_ne(code, "", "a town the crown does not control")
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "burg", "code": code}})
+	p.show_target(MapTarget.burg(code))
 	await wait_process_frames(1)
 	var spy: Button = null
 	for b in p.actions_box().get_children():
@@ -291,7 +289,7 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 			session.kernel.data.resolve_realm("player_realm")):
 		cell = c
 		break
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": cell}})
+	p.show_target(MapTarget.manor(cell))
 	await wait_process_frames(1)
 	var slots := ManorBuildings.slots_of(session.kernel.data, cell)
 	assert_eq(p.card_slots.slots_node.get_child_count(), slots, "one box per slot")
@@ -378,7 +376,7 @@ func test_a_manor_card_shows_its_painting_its_facts_as_icons_and_its_output_rate
 		cell = c
 		break
 	assert_gt(cell, -1)
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": cell}})
+	p.show_target(MapTarget.manor(cell))
 	await wait_process_frames(2)
 	var card := MapCards.manor_card(session.kernel.data, session.kernel.state, cell)
 	var path := CardArt.painting(card)
@@ -439,7 +437,7 @@ func test_a_reported_fact_wears_a_small_tag_under_its_estimate() -> void:
 			break
 	var at := MapTerrain.cell_center(session.kernel.data, session.kernel.data.cells[cell])
 	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, SpySystem.report(session.kernel.data, st, at, 900, 0)))
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": cell}})
+	p.show_target(MapTarget.manor(cell))
 	await wait_process_frames(2)
 	var row := p.fields().get_node_or_null("Field_People") as HBoxContainer
 	assert_not_null(row, "the People row")
@@ -482,7 +480,7 @@ func test_a_foreign_manor_card_offers_its_spy_first_and_wastes_no_room() -> void
 			cell = c
 			break
 	assert_gt(cell, -1, "a foreign manor with an order besides the spy")
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": cell}})
+	p.show_target(MapTarget.manor(cell))
 	await wait_process_frames(1)
 	var buttons := p.actions_box().get_children()
 	assert_gt(buttons.size(), 1, "the spy and at least one other order")
@@ -491,7 +489,7 @@ func test_a_foreign_manor_card_offers_its_spy_first_and_wastes_no_room() -> void
 		assert_false(box.visible, "an empty section takes no room: " + String(box.name))
 	# ...and a full card keeps its own sections and order.
 	var home := MapManors.manors_of_province(session.kernel.data, MapManors.home_province(session.kernel.data, session.kernel.state))
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": int(home[0])}})
+	p.show_target(MapTarget.manor(int(home[0])))
 	await wait_process_frames(1)
 	assert_true(p.card_stats.rates_box().visible, "a manor the crown controls shows its output")
 	assert_false(String(p.actions_box().get_child(0).name).begins_with("SPY_SEND"))
@@ -517,7 +515,7 @@ func test_the_buy_button_fits_the_column_and_keeps_its_full_text_as_a_tooltip() 
 			cell = c
 			break
 	assert_gt(cell, -1, "a manor the crown may buy across the border")
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": cell}})
+	p.show_target(MapTarget.manor(cell))
 	await wait_process_frames(1)
 	var buy: Button = null
 	for b in p.actions_box().get_children():
@@ -540,7 +538,7 @@ func test_the_buy_button_fits_the_column_and_keeps_its_full_text_as_a_tooltip() 
 ## 0, same province).
 func _point_report(centre: Vector2) -> void:
 	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", st.absolute_day(),
-		MissiveLog.subject("point", "", -1, centre), "A spy report",
+		MapTarget.point(centre), "A spy report",
 		[MissiveLog.span("people", "People", 9600, 18800)])))
 
 
@@ -570,13 +568,13 @@ func test_the_longest_fogged_and_reported_fact_labels_never_widen_the_left_colum
 			manor_cell = c
 			break
 	assert_gt(manor_cell, -1, "a foreign manor")
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": manor_cell}})
+	p.show_target(MapTarget.manor(manor_cell))
 	await wait_process_frames(1)
 	assert_lte(p.get_combined_minimum_size().x, ScreenLayout.LEFT_WIDTH,
 		"a fogged foreign manor's card fits the column (%d of %d px)" %
 		[p.get_combined_minimum_size().x, ScreenLayout.LEFT_WIDTH])
 	_point_report(MapTerrain.cell_center(session.kernel.data, session.kernel.data.cells.get(manor_cell, {"vertex_ids": PackedInt32Array()})))
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": manor_cell}})
+	p.show_target(MapTarget.manor(manor_cell))
 	await wait_process_frames(1)
 	assert_lte(p.get_combined_minimum_size().x, ScreenLayout.LEFT_WIDTH,
 		"a reported foreign manor's card fits the column (%d of %d px)" %
@@ -617,13 +615,13 @@ func test_the_longest_fogged_and_reported_fact_labels_never_widen_the_left_colum
 	assert_ne(foreign_burg, "", "a foreign town")
 	var burg_row: Dictionary = session.kernel.data.burgs[foreign_burg]
 	var burg_centre := Vector2(float(burg_row["x"]), float(burg_row["y"]))
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "burg", "code": foreign_burg}})
+	p.show_target(MapTarget.burg(foreign_burg))
 	await wait_process_frames(1)
 	assert_lte(p.get_combined_minimum_size().x, ScreenLayout.LEFT_WIDTH,
 		"a fogged foreign town's card fits the column (%d of %d px)" %
 		[p.get_combined_minimum_size().x, ScreenLayout.LEFT_WIDTH])
 	_point_report(burg_centre)
-	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "burg", "code": foreign_burg}})
+	p.show_target(MapTarget.burg(foreign_burg))
 	await wait_process_frames(1)
 	assert_lte(p.get_combined_minimum_size().x, ScreenLayout.LEFT_WIDTH,
 		"a reported foreign town's card fits the column (%d of %d px)" %
@@ -762,7 +760,7 @@ func test_a_build_entry_does_not_say_the_verb() -> void:
 	var was := TranslationServer.get_locale()
 	for lang: String in ["en", "zh"]:
 		TranslationServer.set_locale(lang)
-		p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": cell}})
+		p.show_target(MapTarget.manor(cell))
 		await wait_process_frames(1)
 		var verb := Words.say(session.kernel.data, session.kernel.state, "ui.map.build")
 		assert_gt(p.card_slots.menu.item_count, 0)

@@ -931,7 +931,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 func _file_audit(state: GameState, flow: String) -> void:
 	# the crown's own audit of its own flow: ground truth
 	var letter := MissiveLog.make("audit", "truth", state.absolute_day(),
-		MissiveLog.subject("ledger", flow, -1, Vector2.ZERO), Msg.make("letter.title.audit", {"flow": flow}),
+		MapTarget.ledger(flow), Msg.make("letter.title.audit", {"flow": flow}),
 		AuditWriter.facts(data, state, flow))
 	letter["tick"] = state.tick
 	MissiveLog.add(data, state, letter)

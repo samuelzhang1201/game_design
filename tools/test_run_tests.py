@@ -8,7 +8,7 @@ import unittest
 
 
 class RunnerTests(unittest.TestCase):
-    def run_runner(self, mode='success', args=None, empty_catalog=False):
+    def run_runner(self, mode='success', args=None, empty_catalog=False, processes=1):
         with tempfile.TemporaryDirectory() as tmp:
             fake = Path(tmp, 'godot')
             fake.write_text('''#!/usr/bin/env python3
@@ -22,7 +22,9 @@ if 'tools/parse_all.gd' in sys.argv:
     sys.exit(1 if mode == 'parse' else 0)
 assert any(a.startswith('-gtest=res://tests/') for a in sys.argv)
 if mode == 'timeout': time.sleep(10)
-print('Scripts 0' if mode == 'count' else 'Scripts 1')
+files = next(a for a in sys.argv if a.startswith('-gtest=')).split('=', 1)[1].split(',')
+if mode == 'one-part-fails': mode = 'failure' if 'res://tests/kernel/test_calendar.gd' in files else 'success'
+print('Scripts', 0 if mode == 'count' else len(files))
 if mode == 'ignored': print('Ignoring script broken.gd')
 if mode == 'runtime': print('SCRIPT ERROR: bad call\\n    at: run (res://scripts/broken.gd:1)')
 if mode == 'errors': print('Errors 1')
@@ -38,7 +40,7 @@ sys.exit(3 if mode == 'failure' else 0)
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(name, target)
             return subprocess.run(['./run_tests.sh', *(args or ['--test', 'tests/kernel/test_calendar.gd'])],
-                env={**os.environ, 'GODOT': str(fake), 'FAKE_MODE': mode,
+                env={**os.environ, 'GODOT': str(fake), 'FAKE_MODE': mode, 'TEST_PROCESSES': str(processes),
                      'TEST_TIMEOUT_SECONDS': '1' if mode == 'timeout' else '10'},
                 cwd=runner_root, text=True, capture_output=True)
 
@@ -59,6 +61,19 @@ sys.exit(3 if mode == 'failure' else 0)
                 result = self.run_runner(mode)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(message, result.stdout + result.stderr)
+
+    def test_several_processes_share_the_scripts_and_one_red_part_is_a_red_run(self):
+        args = ['--category', 'kernel-economy']
+        whole = self.run_runner(args=args)
+        shared = self.run_runner(args=args, processes=3)
+        self.assertEqual(shared.returncode, 0, shared.stdout + shared.stderr)
+        scripts = [sorted(line for line in run.stdout.splitlines() if line.startswith('tests/')) for run in (whole, shared)]
+        self.assertEqual(sorted(scripts[0] * 2), scripts[1])  # the whole list, then each part's
+        self.assertEqual(shared.stdout.count('\nScripts '), 3)
+        self.assertEqual(shared.stdout.count('parse_all:'), 1)
+        pair = ['--test', 'tests/kernel/test_calendar.gd', '--test', 'tests/ui/test_words.gd']
+        self.assertNotEqual(self.run_runner('one-part-fails', pair, processes=4).returncode, 0)
+        self.assertEqual(self.run_runner(args=pair, processes=4).returncode, 0)
 
     def test_deadline_still_propagates_and_preserves_output(self):
         result = self.run_runner('timeout')

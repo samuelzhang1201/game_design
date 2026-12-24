@@ -150,7 +150,7 @@ func test_quit_from_the_pause_menu_asks_in_plain_sight() -> void:
 func test_a_tab_with_the_board_over_the_room_asks_in_plain_sight() -> void:
 	var r: GameRoot = await _room_with_a_draft()
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
-		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
+		MapTarget.point(Vector2(500, 300)), "A letter", [])))
 	r.tools.open_missive_over_war_room(id)
 	await wait_process_frames(1)
 	r.bottom_bar().button("LEDGER").pressed.emit()
@@ -164,7 +164,7 @@ func test_a_tab_with_the_board_over_the_room_asks_in_plain_sight() -> void:
 
 func test_an_audit_letters_ledger_from_the_room_asks_then_opens_its_lens() -> void:
 	var r: GameRoot = await _room_with_a_draft()
-	r.tools.on_missive_show({"kind": "ledger", "code": "supply_line"})
+	r.tools.on_missive_show(MapTarget.ledger("supply_line"))
 	await wait_process_frames(1)
 	assert_true(_prompt(r).visible)
 	_prompt(r).chosen.emit("keep")

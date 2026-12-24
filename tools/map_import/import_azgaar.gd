@@ -35,7 +35,8 @@ extends SceneTree
 ##   <pack>/military/unit_types.csv    the unit definitions (rates, crew, power)
 ##   <pack>/society/cultures.csv, religions.csv, zones.csv (hazards -> provinces)
 ##   <pack>/geography/routes.csv       roads/trails/sea routes as polylines,
-##       endpoints snapped to a burg within SNAP_RADIUS px
+##       endpoints snapped to a burg within SNAP_RADIUS px; a road that the export
+##       draws across a bay is led round it by land, one down a river along its bank (tools/map_import/routes_ashore.gd)
 ##   <pack>/geography/rivers.csv       named rivers as polylines through their cells
 ##   <pack>/geography/markers.csv      points of interest with their legend notes
 ##   <pack>/geography/biomes.csv       biome id -> label, color, habitability
@@ -72,6 +73,7 @@ extends SceneTree
 
 const MAPS := "res://assets/maps"
 const ArmyStarts = preload("res://tools/map_import/army_starts.gd")
+const RoutesAshore = preload("res://tools/map_import/routes_ashore.gd")
 
 ## The game's own arms (data/army/game_arms.csv, found through `data`'s tables.csv) in the
 ## export's unit shape: {"defs": [...]}, or {"error": ...} when the table is missing or malformed,
@@ -1323,7 +1325,11 @@ func _run() -> int:
 		return 1
 	# The sea's distance field: every pixel its distance to land
 	# in native px, for Map3DLayerSea's bands. Seconds of GDScript, once.
-	if not _save_png(MapIndex.bake_sea_distance(biome_img), out_art + "/world_sea_distance.png"):
+	var sea_img := MapIndex.bake_sea_distance(biome_img)
+	if not _save_png(sea_img, out_art + "/world_sea_distance.png"):
+		return 1
+	# the export draws some roads across a bay or down a river: they go round it, or beside it
+	if not RoutesAshore.mend_pack(out_data, sea_img, RoutesAshore.drawn_rivers(map_id)):
 		return 1
 
 	# --- report -----------------------------------------------------------

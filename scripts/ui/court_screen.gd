@@ -83,7 +83,7 @@ func _ready() -> void:
 	_detail.name = "DetailPanel"
 	%LogPanel.get_node("LVBox").add_child(_detail)
 	_detail.ask_enabled = true
-	_detail.ask_requested.connect(_on_place_asked)
+	_detail.ask_requested.connect(ask_about)
 	# The world map fills the middle zone — the 3D
 	# map, the only one; a click opens its fact card in the
 	# left column, whose Ask drops the question into
@@ -127,10 +127,7 @@ func _dress_leather() -> void:
 	%CouncilHandle.queue_free()
 	%MapPanel.add_theme_stylebox_override("panel",
 		UiPalette.panel_style(UiPalette.BORDER_GOLD, 2, 4, "map"))
-	%LogPanel.add_theme_stylebox_override("panel",
-		UiPalette.panel_style(UiPalette.BORDER_GOLD, 2, 24, "column"))
-	%LogPanel.theme = null
-	%LogPanel.remove_meta("paper_ground")
+	WarTable.leather_column(%LogPanel, 24)
 	_handle = ScreenLayout.make_handle(Words.say(session.kernel.data, session.kernel.state, "ui.court.enter"))
 	add_child(_handle)
 
@@ -204,7 +201,7 @@ func show_manor(cell: int) -> void:
 
 func __open_manor(cell: int) -> void:
 	_detail.show_manor(cell)
-	_map3d.select_object({"kind": "manor", "cell": cell})
+	_map3d.select_object(MapTarget.manor(cell))
 
 
 func manor_master() -> ManorMasterPanel:
@@ -375,7 +372,7 @@ func _on_free_text_submitted(text: String) -> void:
 
 ## Ask on a card pre-fills the order box and brings the council up so the
 ## player can send it.
-func _on_place_asked(text: String) -> void:
+func ask_about(text: String) -> void:
 	_map3d.clear_selection()
 	_set_right("council")
 	free_text.text = text

@@ -45,10 +45,10 @@ func test_v1_complete_splits_living_not_equipment_and_anchors_history() -> void:
 func test_captives_do_not_consume_living_cap() -> void:
 	state.military_cohorts.common.wounded = 999
 	state.military_cohorts.common.initial -= 1
-	var cohorts := GameState.cohorts_to_dict(state.military_cohorts)
+	var cohorts := StateRecord.save_table(state.military_cohorts)
 	assert_eq(_reconcile().status, "complete")
 	assert_eq(state.army_roster.size(), 1)
-	assert_eq(GameState.cohorts_to_dict(state.military_cohorts), cohorts)
+	assert_eq(StateRecord.save_table(state.military_cohorts), cohorts)
 
 func test_recursive_2500_and_2001_have_binary_path_ids() -> void:
 	for example: Array in [[2500, [625, 625, 625, 625], ["", "01", "10", "11"]], [2001, [501, 500, 1000], ["", "01", "1"]]]:

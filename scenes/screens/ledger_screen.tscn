@@ -5,6 +5,9 @@
 [ext_resource type="PackedScene" path="res://scenes/ledger/ledger_view.tscn" id="2_view"]
 [ext_resource type="Script" uid="uid://mssebfdmj1mq" path="res://scripts/ui/map/ledger_order_menu.gd" id="3_menu"]
 [ext_resource type="StyleBox" uid="uid://bklvmae2882o2" path="res://assets/2D/ui/panels/styles/ledger_search.tres" id="4_vc1il"]
+[ext_resource type="Theme" uid="uid://clxhwl8aidiul" path="res://assets/2D/ui/theme/paper_theme.tres" id="5_paper"]
+[ext_resource type="StyleBox" uid="uid://07pg2yfvp206" path="res://assets/2D/ui/war_table/styles/report_paper.tres" id="6_sheet"]
+[ext_resource type="PackedScene" uid="uid://m1p7rvaxolu5" path="res://scenes/panels/map_detail_panel.tscn" id="7_card"]
 
 [node name="LedgerScreen" type="Control" unique_id=1474602325]
 layout_mode = 3
@@ -89,6 +92,25 @@ layout_mode = 2
 text = "‹ Close"
 
 [node name="Crumb" type="Label" parent="Crumbs" unique_id=944878121]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="CardColumn" type="PanelContainer" parent="." unique_id=1184195502]
+unique_name_in_owner = true
+editor_description = "The card of the star or thread chosen, under the title and over the chart; hidden until one is chosen (LedgerScreen). Its text is turned to paper ink at runtime (WarTable.ink_column)."
+visible = false
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_top = 96.0
+offset_right = 240.0
+offset_bottom = -12.0
+grow_vertical = 2
+theme = ExtResource("5_paper")
+theme_override_styles/panel = ExtResource("6_sheet")
+metadata/paper_ground = Color(0.8235294, 0.7411765, 0.5647059, 1)
+
+[node name="Card" parent="CardColumn" unique_id=1184195503 instance=ExtResource("7_card")]
 unique_name_in_owner = true
 layout_mode = 2
 

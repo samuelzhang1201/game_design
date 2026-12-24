@@ -1,6 +1,5 @@
 [gd_resource type="Resource" script_class="ArtTable" format=3 uid="uid://cvwk0bv6aet4o"]
 
-[ext_resource type="PackedScene" uid="uid://bit5wrjwoeo71" path="res://scenes/models/buildings/barn.tscn" id="1_0igmy"]
 [ext_resource type="PackedScene" uid="uid://xsaenv6ralj8" path="res://scenes/models/buildings/byre.tscn" id="2_jdkuk"]
 [ext_resource type="PackedScene" uid="uid://cngpvocwr2bcr" path="res://scenes/models/buildings/chapel.tscn" id="3_dvmel"]
 [ext_resource type="PackedScene" uid="uid://bm71pr5xrryug" path="res://scenes/models/buildings/church.tscn" id="4_13o7r"]
@@ -9,15 +8,10 @@
 [ext_resource type="PackedScene" uid="uid://c00v7vxhr06pa" path="res://scenes/models/buildings/cottage_a.tscn" id="7_y8vrd"]
 [ext_resource type="PackedScene" uid="uid://c6pyml73kmoip" path="res://scenes/models/buildings/cottage_b.tscn" id="8_acitm"]
 [ext_resource type="PackedScene" uid="uid://dchbjp5bhl172" path="res://scenes/models/buildings/cottage_c.tscn" id="9_xct51"]
-[ext_resource type="PackedScene" uid="uid://ctyqvrnuvd3fv" path="res://scenes/models/buildings/longhouse.tscn" id="10_fvx6t"]
 [ext_resource type="PackedScene" uid="uid://c4ijsd6pr0xoa" path="res://scenes/models/buildings/palace.tscn" id="11_ha4a1"]
 [ext_resource type="PackedScene" uid="uid://14q18tw4phap" path="res://scenes/models/buildings/palace_b.tscn" id="12_3rkox"]
 [ext_resource type="PackedScene" uid="uid://fqmtbhyeesil" path="res://scenes/models/buildings/palace_c.tscn" id="13_oq3am"]
 [ext_resource type="PackedScene" uid="uid://bl06nx6sj3oea" path="res://scenes/models/buildings/pier.tscn" id="14_r4qon"]
-[ext_resource type="PackedScene" uid="uid://147a2n2cn3pb" path="res://scenes/models/buildings/townhouse_a.tscn" id="15_8mcu5"]
-[ext_resource type="PackedScene" uid="uid://gnrqv25jj45" path="res://scenes/models/buildings/townhouse_b.tscn" id="16_eiuq2"]
-[ext_resource type="PackedScene" uid="uid://rmuf74x250a6" path="res://scenes/models/buildings/townhouse_c.tscn" id="17_q2n5j"]
-[ext_resource type="PackedScene" uid="uid://dkspaw73ejyjq" path="res://scenes/models/buildings/workshop.tscn" id="21_raoie"]
 [ext_resource type="PackedScene" uid="uid://dhw4t6qllhi3h" path="res://scenes/models/buildings/pier_cliff.tscn" id="22_4bnxs"]
 [ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art/art_table.gd" id="22_b01ki"]
 [ext_resource type="PackedScene" uid="uid://bb32al00po7f6" path="res://scenes/models/ships/fishing_boat.tscn" id="23_y8vrd"]
@@ -42,6 +36,9 @@
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/barn_b.tscn" id="barn_b"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/barn_c.tscn" id="barn_c"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/dovecote.tscn" id="dovecote"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/harbour_crane.tscn" id="harbour_crane"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/watermill.tscn" id="watermill"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/windmill.tscn" id="windmill"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/market_hall.tscn" id="market_hall"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/town_hall.tscn" id="town_hall"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/warehouse_a.tscn" id="warehouse_a"]
@@ -54,7 +51,6 @@
 script = ExtResource("22_b01ki")
 art = Dictionary[String, Resource]({
 "bakery": ExtResource("bakery"),
-"barn": ExtResource("1_0igmy"),
 "barn_b": ExtResource("barn_b"),
 "barn_c": ExtResource("barn_c"),
 "dovecote": ExtResource("dovecote"),
@@ -78,8 +74,8 @@ art = Dictionary[String, Resource]({
 "farmhouse_b": ExtResource("farmhouse_b"),
 "farmhouse_c": ExtResource("farmhouse_c"),
 "fishing_boat": ExtResource("23_y8vrd"),
+"harbour_crane": ExtResource("harbour_crane"),
 "inn": ExtResource("inn"),
-"longhouse": ExtResource("10_fvx6t"),
 "longhouse_b": ExtResource("longhouse_b"),
 "longhouse_c": ExtResource("longhouse_c"),
 "longship": ExtResource("25_xct51"),
@@ -95,10 +91,8 @@ art = Dictionary[String, Resource]({
 "pier_stair": ExtResource("27_pstr1"),
 "potter": ExtResource("potter"),
 "town_hall": ExtResource("town_hall"),
-"townhouse_a": ExtResource("15_8mcu5"),
-"townhouse_b": ExtResource("16_eiuq2"),
-"townhouse_c": ExtResource("17_q2n5j"),
 "warehouse_a": ExtResource("warehouse_a"),
 "warehouse_b": ExtResource("warehouse_b"),
-"workshop": ExtResource("21_raoie")
+"watermill": ExtResource("watermill"),
+"windmill": ExtResource("windmill")
 })

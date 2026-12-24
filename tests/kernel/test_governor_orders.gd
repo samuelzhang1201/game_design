@@ -91,7 +91,7 @@ func test_no_governor_no_audit() -> void:
 func test_an_audit_letter_is_no_estimate_of_a_place() -> void:
 	var home := MapManors.home_province(data, s)
 	var p: Dictionary = data.provinces[home]
-	var subj := MissiveLog.subject("province", home, -1, Vector2(float(p["center_x"]), float(p["center_y"])))
+	var subj := MapTarget.province(home).placed(Vector2(float(p["center_x"]), float(p["center_y"])))
 	var before := Intel.fact(data, s, subj, "people", 1234)
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "workshop"}), s)
 	assert_eq(Intel.fact(data, s, subj, "people", 1234), before)

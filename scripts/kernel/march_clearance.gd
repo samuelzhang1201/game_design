@@ -437,7 +437,7 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 	# A withdrawing column goes round an enemy too: halted there it could neither
 	# fight nor ever leave. Every other march stands before the enemy it meets.
 	var withdrawing := bool(entry.get("battle_retreat", false)) or int(entry.get("disengaging", 0)) == 1 \
-		or BattleRetreat.homeward(state, code)
+		or BattleRetreat.homeward(state, code) or entry.has("cut_off")
 	var halt := Verdict.new(Verdict.Kind.HALT, blocker)
 	halt.at = hit.at
 	halt.leg = hit.leg

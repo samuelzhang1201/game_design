@@ -74,7 +74,7 @@ const CODE_OWNED := {
 	"Detail/Col/Painting": ["custom_minimum_size"],
 	"Detail/Col/Painting/PaintingImage": ["texture", "anchor_left", "anchor_top", "anchor_right",
 		"anchor_bottom", "offset_left", "offset_top", "offset_right", "offset_bottom"],
-	"Detail/Col/CardScroll/ScrollFade": ["offset_left", "offset_top", "offset_right", "offset_bottom"],
+	"Detail/Over/ScrollFade": ["offset_left", "offset_top", "offset_right", "offset_bottom"],
 	"Detail/Col/CardScroll/CardBody/Stats": ["theme_override_constants/v_separation"],
 	"Detail/Col/CardScroll/CardBody/Head/Shield": ["texture", "color"],
 	# the hovered kingdom's own colour

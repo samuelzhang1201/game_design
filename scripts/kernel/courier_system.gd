@@ -718,7 +718,7 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 		if facts.is_empty():
 			facts.append(MissiveLog.words("battle_report", Msg.make("letter.label.report"), Msg.make("letter.battle_report_reached")))
 		var report := MissiveLog.make("king_report", "credible", state.absolute_day(),
-			MissiveLog.subject("king", "you", -1, ArmyRoute.metres_to_pack(repo, KingSystem.position(state))),
+			MapTarget.king().placed(ArmyRoute.metres_to_pack(repo, KingSystem.position(state))),
 			title, facts)
 		MissiveLog.add(repo, state, MissiveLog.battle_payload(report, report_data))
 		return event_of("delivered", c)

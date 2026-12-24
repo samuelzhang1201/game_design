@@ -37,7 +37,7 @@ func test_type_level_yields_are_the_crowns_own_intake() -> void:
 	assert_eq(String(got[0]["from"]), "type:manor")
 	assert_eq(String(got[0]["to"]), "type:civil_goods")
 	assert_eq(int(got[0]["flow"]), civil)
-	assert_true((got[0]["subj"] as Dictionary).is_empty(), "the crown's own records")
+	assert_null(got[0]["subj"], "the crown's own records")
 
 func test_the_ration_reader_is_the_ticks_ration() -> void:
 	var people := TickEngine.court_people(data, s)
@@ -55,7 +55,7 @@ func test_a_manor_yields_its_own_line() -> void:
 	assert_eq(got.size(), 1)
 	assert_eq(String(got[0]["to"]), "type:civil_goods")
 	assert_eq(int(got[0]["flow"]), int(line["civil"]))
-	assert_eq(String((got[0]["subj"] as Dictionary)["kind"]), "manor")
+	assert_eq((got[0]["subj"] as MapTarget).kind, MapTarget.Kind.MANOR)
 
 func test_a_province_lists_its_manors() -> void:
 	var home := MapManors.home_province(data, s)

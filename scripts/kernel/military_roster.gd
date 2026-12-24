@@ -104,13 +104,13 @@ static func mobilize(repo: DataRepository, state: GameState, event_id: String, r
 		if not Msg.is_ok(refusal): return {"error": refusal}
 	for id: String in additions:
 		var cohort: MilitaryCohort = additions[id]
-		StateTx.put(state.military_cohorts, id, cohort)
+		state.military_cohorts[id] = cohort
 		MilitaryIndex.added(state, id)
 		var code := cohort.unit_code
 		if not state.military_rosters.has(code):
-			StateTx.put(state.military_rosters, code, UnitRoster.new())
-		state.military_rosters[code].add_cohort(id)
-		state.military_rosters[code].set_living_cap(int(repo.bal("army_living_cap_men")))
+			state.military_rosters[code] = UnitRoster.new()
+		UnitRoster.edit_of(state, code).add_cohort(id)
+		UnitRoster.edit_of(state, code).set_living_cap(int(repo.bal("army_living_cap_men")))
 	return _record(state, event_id, request, {"status": "applied", "cohort_ids": additions.keys()})
 
 ## Apply every cohort change and every originating population loss, or none.
@@ -243,7 +243,7 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 		if target < occupied_after:
 			return {"error": Msg.diag("military_roster.origin_population_conflicts_surviving_reserved", {"detail": source})}
 	for id: String in updated:
-		StateTx.put(state.military_cohorts, id, updated[id])
+		state.military_cohorts[id] = updated[id]
 		MilitaryIndex.added(state, id)
 	Commanders.clear_unfit(state, reason)
 	var lines: Array = []
@@ -306,7 +306,7 @@ static func activate(state: GameState, event_id: String, ids: Array, reason: Var
 	for id: String in ids:
 		var active := state.military_cohorts[id].clone()   # replaced, never edited in place
 		active.stage = "active"
-		StateTx.put(state.military_cohorts, id, active)
+		state.military_cohorts[id] = active
 	return _record(state, event_id, request, {"status": "active", "cohort_ids": ids.duplicate()})
 
 ## Ends the mustering of cohorts `ids` (those already gone are passed over):
@@ -328,7 +328,7 @@ static func send_home(repo: DataRepository, state: GameState, event_id: String, 
 	for id: String in held:
 		var closed := state.military_cohorts[id].clone()   # replaced, never edited in place
 		closed.stage = "active"
-		StateTx.put(state.military_cohorts, id, closed)
+		state.military_cohorts[id] = closed
 	return {}
 
 ## Active and paid assembling people share one reservation budget; custody does not.

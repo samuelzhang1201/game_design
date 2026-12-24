@@ -1,15 +1,15 @@
 # CI
 
-How CI chooses, batches and guards its tests. Read it before changing the workflow, the selector or the runner; to work on the game, `docs/architecture/CICD_PROCEDURE.md` is enough.
+How CI chooses, deals and guards its tests. Read it before changing the workflow, the selector or the runner; to work on the game, `docs/architecture/CICD_PROCEDURE.md` is enough.
 
 ## The workflow
 
 `.github/workflows/tests.yml` runs on PRs into `main`, on manual dispatch and twice a day on `main` (the `schedule` crons). It does not rerun on merge, and a branch need not be up to date before merging, so the scheduled full run is the only one that checks every category together on merged code.
 
 - `harness-checks` runs the Python and shell self-checks: the PR gate, the selector, the runner, the hooks, the document links and the size of `CLAUDE.md`. Every PR waits for it, so it holds nothing else, installs no package, and runs its checks side by side (`tools/side_by_side.py`).
-- `gut-selected` runs the chosen GUT batches, each on its own runner.
-- `tool-tests` runs the Python tests of the tools, and `tools/map3d/bake_inputs.py`: whether each built 3D map still answers to the tables and scripts it was made from. It runs beside the GUT batches, when the selector chooses it.
-- `gut-tests` passes only when `harness-checks`, every chosen batch and a chosen `tool-tests` passed. Skipped jobs count only when the selector said that they are not needed.
+- `gut-selected` runs the chosen GUT scripts, the categories dealt to as few machines as they need, four Godots on each.
+- `tool-tests` runs the Python tests of the tools, and `tools/map3d/bake_inputs.py`: whether each built 3D map still answers to the tables and scripts it was made from. It runs beside the GUT jobs, when the selector chooses it.
+- `gut-tests` passes only when `harness-checks`, every GUT job and a chosen `tool-tests` passed. Skipped jobs count only when the selector said that they are not needed.
 
 The PR gate, `tools/check_pr_gate.py`, checks the branch name. Editing a PR's body runs the workflow again.
 
@@ -38,7 +38,7 @@ Several changes run the union. A test file that no pattern matches fails the sel
 
 A script or shader (`.gd`, `.gdshader`, `.gdshaderinc`, `.py`, `.sh`, YAML, TOML) counts as changed when its code differs from the base with comments and blank lines taken out, each file on its own. A Python docstring is a comment here; text in a GDScript string, such as a shader's source, is code.
 
-Some tests read scripts and shaders as text: the guards of the layers, the kernel's state, the words and the like. A change to any code can fail one, so `source-scan` runs them all, in one job, whenever code changes and the full set does not run already. Such a test reads a source file with `SourceCode.of(path)` (`tests/source_code.gd`), which takes the comments out; that is how the selector finds it, and why a change to comments alone runs none. A check on comments themselves is a Python check in `harness-checks`, which runs on every change (`tools/check_doc_links.py`, `tools/check_attribution_wording.py`).
+Some tests read scripts and shaders as text: the guards of the layers, the kernel's state, the words and the like. A change to any code can fail one, so `source-scan` runs them all, as a category of its own, whenever code changes and the full set does not run already. Such a test reads a source file with `SourceCode.of(path)` (`tests/source_code.gd`), which takes the comments out; that is how the selector finds it, and why a change to comments alone runs none. A check on comments themselves is a Python check in `harness-checks`, which runs on every change (`tools/check_doc_links.py`, `tools/check_attribution_wording.py`).
 
 `harness-checks` checks out the tree without its large art files (the `sparse-checkout` list in `tests.yml`). A check that opens one adds it to that list; `tool-tests` checks out only what the tools and the bake read.
 
@@ -48,20 +48,29 @@ Some tests read scripts and shaders as text: the guards of the layers, the kerne
 
 ## The import cache
 
-A job restores the imported art instead of importing it, which would take it two to four minutes. The cache's key is a hash of the `.import` files and `project.godot`. Only `main` saves one: `.github/workflows/import-cache.yml` runs when a push to `main` changes those files. A PR that changes art starts from `main`'s copy and imports the difference, twice, because the first pass prints errors that are gone on the second. PRs save none: at 0.9 GB each, their copies would push `main`'s out of the 10 GB a repository has.
+A job restores the imported art instead of importing it, which would take it two to four minutes. The cache's key is Godot's version and a hash of the `.import` files and `project.godot`. Only `main` saves one: `.github/workflows/import-cache.yml` runs when a push to `main` changes those files, and then deletes the copies before the newest, except those that a test run not yet finished may still read. A PR that changes art starts from `main`'s copy and imports the difference, twice, because the first pass prints errors that are gone on the second. PRs save none: at 0.9 GB each, their copies would push `main`'s out of the 10 GB a repository has.
 
-## Batches
+Every cache's key names the version of what is in it: Godot's for the binary and the imported art, Python's and the packages' for the tools. While that stays the same the copy stays and is read again; a new version gets a new key, never an old copy.
 
-A category may set `ci_batches: N` in `tests/categories.json`. The selector deals its files into N batches by measured time (`tests/suite_times.json`), longest first, each to the lightest batch; a file not measured yet counts as `default_seconds`. Inside a batch the files keep sorted order, which the map's hover and picker tests rely on.
+A cache is not thrown away with the run that saved it, and the repository has 10 GB for all of them. So whoever saves one deletes it, but only when nobody can need it any more: `main` when a newer copy has taken its place, a PR when it is closed (`pr-caches.yml`). A new workflow that saves a cache does the same.
 
-- Choose N so that the slowest batch takes under about four minutes of GUT; a job adds about two for setup.
-- Keep a PR's whole matrix within the account's 20 concurrent jobs: all open PRs share them, and what goes beyond waits.
-- A file longer than a batch's share is split by topic.
-- Refresh the times from a run's log: `gh run view <run> --log | python3 tools/suite_times.py --update -`.
+## Machines and Godots
+
+One Godot uses one processor, and a CI machine has four. So the tests are dealt twice, both times by measured time (`tests/suite_times.json`), longest first, each to the place with the least so far; a file not measured yet counts as `default_seconds`:
+
+1. The selector deals the chosen categories, each as a whole, to machines. A job is called by its categories (`GUT gameplay, kernel-core`), so a red one says where to look. It takes as many machines as give each about `MACHINE_SECONDS` of tests: four for a full run, one for a small change.
+2. `run_tests.sh` deals a machine's files to `TEST_PROCESSES` Godots: 4 in CI, 1 locally unless you set it.
+
+A Godot runs its files in sorted order, which the map's hover and picker tests rely on.
+
+- A run is never shorter than its longest file, however many machines it has. Split a file that takes minutes by topic.
+- Every machine more costs about a minute to set up, and all open PRs share the account's 20 concurrent jobs: what goes beyond waits.
+- A file must pass whatever runs before it in the same Godot: which files share one changes with the times.
+- The times keep themselves: after each green full run on `main`, `daily-report.yml` takes every file's mean over the last three such runs and saves it in the cache as `tests/suite_times.json`, which `tests.yml` lays over the one in the repository. A red run changes nothing. The file in the repository counts where there is no such copy, a local run included; `python3 tools/suite_times.py --update` refreshes it from a log. `harness-checks` prints each job's expected time.
 
 ## The runner
 
-`run_tests.sh` is the same locally and in CI. It forces offline mode, imports, then runs exactly the chosen files. It fails on a GUT failure, an ignored script, a wrong number of scripts, or an engine error outside its short allow-list. With nothing chosen it ends before starting Godot.
+`run_tests.sh` is the same locally and in CI. It forces offline mode, imports, then runs exactly the chosen files. It fails on a GUT failure, an ignored script, a wrong number of scripts, or an engine error outside its short allow-list. With nothing chosen it ends before starting Godot. With several processes it imports once, then runs itself once for each part, so each Godot passes the same checks; each part's log is printed whole when it ends, and one red part makes the run red.
 
 Each phase has a deadline, `TEST_TIMEOUT_SECONDS` (2700 locally, 2100 in CI); past it the runner exits 124 and keeps the log. A job may take 75 minutes. In CI the first job of a run checks that every script compiles (`tools/parse_all.gd`), the others leave it out (`PARSE_ALL=0`).
 
@@ -76,6 +85,21 @@ python3 tools/test_daily_report.py
 python3 tools/test_side_by_side.py
 sh -n run_tests.sh
 ```
+
+## A build of the game
+
+The presets are in `export_presets.cfg`: macOS (Apple and Intel in one app), Windows, and Linux for the check. Make one from Project → Export, with Godot's export templates installed, or:
+
+```sh
+godot --headless --path . --export-release Windows /tmp/build/bkw.exe
+```
+
+- **Files read by their path.** `data/`, `game_story/` and the bakes of the 3D maps lie in folders with a `.gdignore`, and Godot leaves such a folder out of every export, whatever a preset's filter says. The plugin `addons/bkw_export` adds them. A new table or map needs nothing; a new kind of file there needs its ending in `export_files.gd`.
+- **Secrets.** `.env` never goes into a build: every preset leaves `*.env` out, and `tests/kernel/test_export_files.gd` holds them to it.
+- **The check.** `tools/export_check.gd` plays a finished pack away from the project: a reign, both languages, days, the 3D map, the war room. How to run it is at its top. A run from the project proves nothing about a build, because there every file is at hand.
+- **macOS from another system.** The export wants ETC2 textures and fails with "configuration errors" without them. Set `rendering/textures/vram_compression/import_etc2_astc=true` in that checkout only and import again; in the project it would cost every checkout 300 MB. The app is signed ad hoc and not notarized, so macOS asks before the first start: System Settings → Privacy & Security → Open Anyway.
+
+A game whose tables did not load says why in a window and ends, in a release build too, where an assert does nothing.
 
 ## Worktree pruning
 

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3D/buildings/windmill/windmill.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/buildings/windmill/windmill_boards.tres" id="boards"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/wall_merchants.tres" id="wall"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/window_town.tres" id="window"]
+[ext_resource type="Material" path="res://assets/3D/buildings/windmill/windmill_wheel.tres" id="wheel"]
+
+[node name="Windmill" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map: a post mill on open ground. Map3DLayerHouses draws every windmill as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader). The mesh is built by tools/map3d/windmill/build_windmill.py, which lays it on the merchants' atlas; its origin is the plot's middle, the sails towards +z. Surface 0 is the mill's weathered skin, the boarded body and its boarded roof: its material is the mill's own and lifts the atlas's brown boards to a weathered grey with its albedo_color, which is above 1. Surface 1 is all else that stands, as the merchants' wall. Surface 3 is all that turns, the shaft's head and the four sails, about the axle at (0, 13.5, 7.9) along z; its material is the mill's own too: it lifts the atlas's daub to a cloth's off-white, and the vertex colour brings the sails' timber back down. The Houses node adds its colour variants and the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
+
+[node name="windmill_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("boards")
+surface_material_override/1 = ExtResource("wall")
+surface_material_override/2 = ExtResource("window")
+surface_material_override/3 = ExtResource("wheel")

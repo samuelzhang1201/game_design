@@ -85,9 +85,8 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 	var spies: Array = state.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "spy")
 	spies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) > int(b["id"]))
 	for m: Dictionary in spies:
-		var subj: Dictionary = m["subject"]
-		var at := Vector2(float(subj.get("x", 0)), float(subj.get("y", 0)))
-		var key := Vector2i(at.round())
+		var key := MissiveLog.subject_of(m).at
+		var at := Vector2(key)
 		if seen.has(key) or not r.has_point(at):
 			continue
 		seen[key] = true   # the newest report about a place stands for it

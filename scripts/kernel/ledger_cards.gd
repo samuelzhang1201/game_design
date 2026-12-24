@@ -7,21 +7,28 @@ extends RefCounted
 ## credibility.
 
 
+## The thing whose own card the map already has, null for a node with none
+## (its card is `entry`).
+static func carded(repo: DataRepository, state: GameState, node_id: String) -> MapTarget:
+	var rest := LedgerLinks.rest(node_id)
+	match node_id.get_slice(":", 0):
+		"manor":
+			return MapTarget.manor(int(rest))
+		"town":
+			return MapTarget.burg(rest)
+		"regiment":
+			return MapTarget.regiment(rest)
+		"courier":
+			return MapTarget.courier(int(rest))
+		"house":
+			return MapTarget.house(rest) if rest in HouseContract.houses(repo, state) else null
+	return null
+
+
+## The card of a node's threads: {title, lines, ask}.
 static func entry(repo: DataRepository, state: GameState, node_id: String, snap: Dictionary) -> Dictionary:
 	var kind := node_id.get_slice(":", 0)
 	var rest := node_id.substr(kind.length() + 1)
-	match kind:
-		"manor":
-			return {"obj": {"kind": "manor", "cell": int(rest)}}
-		"town":
-			return {"obj": {"kind": "burg", "code": rest}}
-		"regiment":
-			return {"obj": {"kind": "army", "code": rest}}
-		"courier":
-			return {"obj": {"kind": "courier", "id": int(rest)}}
-		"house":
-			if rest in HouseContract.houses(repo, state):
-				return {"obj": {"kind": "house", "family": rest}}
 	var lines: Array = []   # a String, or a message (a link line)
 	var written := LedgerLinks.static_node(repo, node_id)
 	if not written.is_empty() and String(written["note"]) != "":
@@ -194,26 +201,19 @@ static func _governed_flow(repo: DataRepository, link: Dictionary) -> String:
 	return Governance.flow_of_type(repo, String(row["to_type"]))
 
 
-static func subject_of(repo: DataRepository, state: GameState, node_id: String) -> Dictionary:
-	var kind := node_id.get_slice(":", 0)
-	var rest := node_id.substr(kind.length() + 1)
-	match kind:
+## The thing a node stands for, where the map has it; null for a node that has no place there.
+static func place_of(repo: DataRepository, state: GameState, node_id: String) -> MapTarget:
+	var rest := LedgerLinks.rest(node_id)
+	match node_id.get_slice(":", 0):
 		"manor":
-			var cell := int(rest)
-			return MissiveLog.subject("manor", MapManors.code_of(repo, cell), cell,
-				MapTerrain.cell_center(repo, repo.cells[cell]))
+			return MapTarget.manor(int(rest)).on_map(repo)
 		"province", "peasants":
-			var p: Dictionary = repo.provinces.get(rest, {})
-			return {} if p.is_empty() else MissiveLog.subject("province", rest, -1,
-				Vector2(float(p["center_x"]), float(p["center_y"])))
+			return MapTarget.province(rest).on_map(repo) if repo.provinces.has(rest) else null
 		"town":
-			var b: Dictionary = repo.burgs.get(rest, {})
-			return {} if b.is_empty() else MissiveLog.subject("burg", rest, -1, Vector2(float(b["x"]), float(b["y"])))
+			return MapTarget.burg(rest).on_map(repo) if repo.burgs.has(rest) else null
 		"regiment":
-			var reg := Units.row(repo, rest, state)
-			return {} if reg.is_empty() else MissiveLog.subject("regiment", rest, -1,
-				ArmyRoute.position_of(repo, state, reg))
-	return {}
+			return null if Units.row(repo, rest, state).is_empty() else MapTarget.regiment(rest).on_map(repo, state)
+	return null
 
 
 static func _line(repo: DataRepository, state: GameState, l: Dictionary, node_id: String, today: int) -> Variant:

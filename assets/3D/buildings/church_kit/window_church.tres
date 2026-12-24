@@ -1,0 +1,23 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" uid="uid://df10qlt7iekp8" path="res://scripts/map3d/house_surface.gdshader" id="house"]
+[ext_resource type="Texture2D" path="res://assets/3D/buildings/church_kit/church_glass.jpg" id="glass"]
+
+[resource]
+resource_name = "hh_window_church"
+render_priority = 0
+shader = ExtResource("house")
+shader_parameter/albedo_color = Color(0.72, 0.72, 0.76, 1)
+shader_parameter/use_vertex_color = false
+shader_parameter/role = 0
+shader_parameter/wall_count = 0
+shader_parameter/roof_count = 0
+shader_parameter/albedo_tex = ExtResource("glass")
+shader_parameter/roughness = 0.3
+shader_parameter/lamp_color = Color(1, 0.86, 0.62, 1)
+shader_parameter/lamp_share = 3.0
+shader_parameter/lamp_each = 1.0
+shader_parameter/lamp_glass = 1.0
+shader_parameter/lamp_far = 0.6
+shader_parameter/lamp_energy = 1.6
+shader_parameter/window_dark = 4.0

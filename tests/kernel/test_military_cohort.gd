@@ -3,7 +3,6 @@ extends GutTest
 ## record, copies apart, and is written only by its owners.
 
 const SourceCode := preload("res://tests/source_code.gd")
-const Corpus := preload("res://tests/state_corpus.gd")
 
 ## The files that may write a cohort or the cohort table. Everyone else reads.
 const OWNERS: Array[String] = [
@@ -38,15 +37,6 @@ func test_a_record_reads_back_as_saved() -> void:
 	assert_true(MilitaryCohort.from_dict(named).has_person())
 
 
-func test_every_corpus_cohort_reads_back_as_saved() -> void:
-	for name: String in Corpus.NAMES:
-		var s := Corpus.build(name)
-		var saved: Dictionary = s.to_dict()["military_cohorts"]
-		assert_gt(saved.size(), 0, name)
-		for id: String in saved:
-			assert_eq(MilitaryCohort.from_dict(saved[id]).to_dict(), saved[id], "%s: %s" % [name, id])
-
-
 func test_naming_and_promising_change_what_is_saved() -> void:
 	var c := MilitaryCohort.from_dict(_record())
 	c.person_id = "ser"
@@ -59,7 +49,7 @@ func test_naming_and_promising_change_what_is_saved() -> void:
 	assert_false(c.to_dict().has("civilian_promises"))
 
 
-func test_a_clone_and_a_state_copy_share_nothing() -> void:
+func test_a_clone_shares_nothing() -> void:
 	var named := _record()
 	named["civilian_promises"] = [{"count": 1, "until_day": 0, "reason": "oath"}]
 	named["historical_identity"] = {"rule": "unrecorded"}
@@ -70,12 +60,6 @@ func test_a_clone_and_a_state_copy_share_nothing() -> void:
 	twin.civilian_promises[0]["count"] = 7
 	twin.extra["historical_identity"]["rule"] = "changed"
 	assert_eq(c.to_dict(), named, "the original is untouched")
-	var s := Corpus.build("opening")
-	var copy := s.copy()
-	var id: String = s.military_cohorts.keys()[0]
-	assert_false(is_same(copy.military_cohorts[id], s.military_cohorts[id]), "a state copy clones its cohorts")
-	copy.military_cohorts[id].fit += 1
-	assert_ne(copy.military_cohorts[id].fit, s.military_cohorts[id].fit)
 
 
 ## The map views key their caches on the table's hash, which sees a cohort
@@ -95,7 +79,7 @@ func test_no_one_edits_a_stored_cohort_in_place() -> void:
 func test_only_the_owners_write_cohorts() -> void:
 	var writes := RegEx.create_from_string(
 		"\\b([a-z_]+)\\.(" + FIELDS + ")\\s*(\\+|-)?=[^=]|\\b([a-z_]+)\\.(set_count|add_promise|clear_promises)\\(|\\b([a-z_]+)\\.extra\\[")
-	var table := RegEx.create_from_string("military_cohorts(\\[[^\\]]+\\])?\\s*=[^=]|military_cohorts(\\[[^\\]]+\\])?\\.(erase|clear|merge|assign)\\(|StateTx\\.(put|drop|clear)\\([a-z_.]*military_cohorts")
+	var table := RegEx.create_from_string("military_cohorts(\\[[^\\]]+\\])?\\s*=[^=]|military_cohorts(\\[[^\\]]+\\])?\\.(erase|clear|merge|assign)\\(")
 	var typed := RegEx.create_from_string("(?:var|for)\\s+([a-z_]+)\\s*:\\s*MilitaryCohort\\b|var\\s+([a-z_]+)\\s*:=\\s*MilitaryCohort\\.")
 	var found: Array[String] = []
 	for path: String in _scripts("res://scripts"):

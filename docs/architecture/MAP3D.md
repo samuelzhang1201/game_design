@@ -20,21 +20,21 @@
    - `Map3DLandmarkMark`;
    - `Map3DCourierBox`.
 
-   A pick (`{kind, code | cell | id}`) and a selection entry (`{title, lines, ask, obj}`) are not the 3D map's own shapes: the kernel's map-object reference and card shape (`MapObjects`, `MapCards`, the ledger's cards) use the same ones, and they change with the kernel, not here.
+   What a click or the hover picks, and what is selected, is a `MapTarget`, the kernel's class for one thing on the map; `null` is nothing. The same class is what a card shows and what a letter is about, so a pick, a selection and a letter's subject go straight to one another.
 6. **The view wires and steps.** It loads the world, wires the parts, steps them each frame in a fixed order (`Map3DView._process`), relays the picks as its signals and takes the screens' commands. It hands out no part.
 
-The decisions about what to show stay pure functions where a test can call them without a scene: `Map3DUnits.symbol_mode`, `Map3DSituations`, `Map3DPicker.kingdom_of_pick`, and others like them.
+The decisions about what to show stay pure functions where a test can call them without a scene: `Map3DUnits.symbol_mode`, `Map3DSituations`, `MapTarget.realm_in`, and others like them.
 
 ## Who owns what
 
 | State | Owner | Changed by |
 |---|---|---|
-| The selection (province, settlement, manor, king, regiments), the drag box, what glows | `Map3DSelection` | its click methods (`select_at`, `right_click`, `toggle_at`, `select_box`), called by `Map3DInput`; the view's `select_object`, `select_armies`, `clear_selection` |
+| The selection (`target`, one `MapTarget`; `armies()` for the regiments in it), the drag box, what glows | `Map3DSelection` | its click methods (`select_at`, `right_click`, `toggle_at`, `select_box`), called by `Map3DInput`; the view's `select_object`, `select_armies`, `clear_selection` |
 | The order being aimed and the supply pick | `Map3DAim`, one per map view (`Map3DOrderView.aim`) | the order menus; `Map3DRouteEdit` bends the waypoints |
 | Whether the regiments show, symbols or figures, the ground's theme | `Map3DDisplayMode` | the view, from `set_military`, `set_manor_theme` and the camera's distance |
 | The sky's hour (a look with its own pace; no rule reads it) | `Map3DDaylight`, one for every view | its `step` in the view's frame, by the date or on its own (`mode`, the player's choice); the title sets it. The light (`Map3DSun`), the sky (`Map3DSky`) and the shader globals `daylight` and `night_lamps` take it from there |
 | DEV MODE | `Map3DGameView.dev` | the view's `set_dev_mode` (it changes which regiments the map reads) |
-| The king's snapshot | `Map3DSelection.snapshot`, `Map3DKing` (which reads the block of the regiment he rides with from `Map3DLayerUnits.built_piece`) | the view's `apply_snapshot` |
+| The king's snapshot | `Map3DKing` (which reads the block of the regiment he rides with from `Map3DLayerUnits.built_piece`) | the view's `apply_snapshot` |
 
 - **A unit's strength in a battle is `KnownStrength.of`** (the kernel's reading of what the crown knows). The block's figures (`Map3DBattleGroups`) and the bar over it (`Map3DHudStrength`) both draw from it, and nothing else on the map reads a fighting unit's men.
 - **The battles the crown knows are the `fields` of `BattlePresentation.map_snapshot`.** The screen hands the snapshot to `apply_battle_snapshot`; `Map3DHudBattles` draws a mark for each far out, and `look_at_battle(id)` frames one. The slips over the map (`BattleStrip`, a screen's) read the same rows, so mark and slip always name the same battles.
@@ -99,7 +99,7 @@ A part gets the narrow views it reads, never the whole map. Here is where the co
 
 ## What the view offers
 
-- The signals: the five above, plus `object_selected`, `province_selected`, `country_hovered`, `king_menu_requested`.
+- The signals: the five above, plus `object_selected` (a `MapTarget`, `null` when nothing is selected any more), `country_hovered`, `king_menu_requested`.
 - Creating and feeding: `create`, `scene_path_for`, `has_scene`, `feed`, `context`.
 - Life: `activate`, `deactivate`, `load_step`, `is_loaded`, `release_world`.
 - Commands: `set_quality` / `quality_tier`, `set_dev_mode`, `set_manor_theme`, `set_military`, `refresh_borders`, `look_at_pack`, `weigh_tactics` (the tactics the player weighs in the stand-off: the men stand in them, and the one pointed at is laid on the ground), `look_at_battle`, `look_at_home`, `select_object`, `select_armies`, `pick_at`, `opens_stack`, `observe_king`, `apply_snapshot`, `apply_battle_snapshot`.

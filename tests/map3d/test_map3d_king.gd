@@ -49,14 +49,12 @@ func test_selecting_king_clears_army_selection_and_leaves_armies_independent() -
 	var selection := Map3DSelection.new()
 	var sctx := Map3DContext.new(repo, {})
 	selection.bind(sctx, sctx.cam, sctx.game, null, null, Map3DAim.new(), null, null, null)
-	selection.army = "regiment"
-	selection.armies = ["regiment"]
-	selection.select({"kind": "king"})
-	assert_true(selection.king)
-	assert_eq(selection.army, "")
-	assert_true(selection.armies.is_empty(), "king is never a selected regiment")
+	selection.target = MapTarget.regiment("regiment")
+	selection.select(MapTarget.king())
+	assert_eq(selection.target.kind, MapTarget.Kind.KING)
+	assert_true(selection.armies().is_empty(), "king is never a selected regiment")
 	selection.clear()
-	assert_false(selection.king)
+	assert_null(selection.target)
 
 func test_runtime_king_scene_has_all_actions_without_capture_or_death() -> void:
 	var path := "res://scenes/models/characters/king.tscn"
@@ -80,15 +78,15 @@ func test_empty_click_or_box_closes_the_selected_king_card() -> void:
 	var sctx := Map3DContext.new(repo, {})
 	selection.bind(sctx, sctx.cam, sctx.game, null, null, Map3DAim.new(), null, null, null)
 	watch_signals(selection)
-	selection.select({"kind": "king"})
-	selection.select({})
+	selection.select(MapTarget.king())
+	selection.select(null)
 	assert_signal_emit_count(selection, "object_selected", 2)
-	assert_signal_emitted_with_parameters(selection, "object_selected", [{}], 1)
-	selection.select({"kind": "king"})
+	assert_signal_emitted_with_parameters(selection, "object_selected", [null], 1)
+	selection.select(MapTarget.king())
 	selection._select_armies([])
 	assert_signal_emit_count(selection, "object_selected", 4)
-	assert_signal_emitted_with_parameters(selection, "object_selected", [{}], 3)
-	assert_false(selection.king)
+	assert_signal_emitted_with_parameters(selection, "object_selected", [null], 3)
+	assert_null(selection.target)
 
 func test_midday_destination_change_preserves_the_drawn_position() -> void:
 	var layer := Map3DKing.new()

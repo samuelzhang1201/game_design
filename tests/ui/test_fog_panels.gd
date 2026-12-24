@@ -116,7 +116,7 @@ func test_the_manor_master_words_a_spys_estimate_of_the_rent() -> void:
 	assert_gt(cell, -1, "a foreign manor is listed")
 	var listed := p.rows().size()
 	session.fixture(func(s: GameState) -> void: MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 1,
-		MissiveLog.subject("manor", MapManors.code_of(repo, cell), cell, MapTerrain.cell_center(repo, repo.cells[cell])),
+		MapTarget.manor(cell, MapManors.code_of(repo, cell)).placed(MapTerrain.cell_center(repo, repo.cells[cell])),
 		"Spy report", [MissiveLog.span("tax", "Tax", 2100, 5900)])))
 	p.refresh()
 	assert_eq(p.rows().size(), listed, "every row is there")
@@ -143,7 +143,7 @@ func test_a_spy_sighting_is_listed_beneath_its_kingdom_not_as_its_strength() -> 
 	assert_gt(cell, -1, "the neighbour holds a manor")
 	var at := MapTerrain.cell_center(repo, repo.cells[cell])
 	MissiveLog.add(repo, state, MissiveLog.make("spy", "credible", 40,
-		MissiveLog.subject("manor", MapManors.code_of(repo, cell), cell, at), "Spy report",
+		MapTarget.manor(cell, MapManors.code_of(repo, cell)).placed(at), "Spy report",
 		[MissiveLog.span("troops_foreign", "Foreign troops nearby", 1200, 1600)]))
 	var p := MilitaryPanel.create()
 	add_child_autofree(p)

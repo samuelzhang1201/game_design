@@ -51,7 +51,7 @@ func _ready_unit(repo: DataRepository, state: GameState, code: String, at: Vecto
 
 
 func _people(state: GameState) -> String:
-	return JSON.stringify(GameState.cohorts_to_dict(state.military_cohorts)).sha256_text()
+	return JSON.stringify(StateRecord.save_table(state.military_cohorts)).sha256_text()
 
 
 func test_contact_inside_reach_merges_by_allegiance() -> void:

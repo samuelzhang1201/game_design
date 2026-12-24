@@ -144,7 +144,7 @@ func test_an_answer_the_kernel_refuses_says_why() -> void:
 		return
 	# the champion's unit loses its commander while the choice waits
 	var code := String(Play.land_regiments(session.kernel.data, 400)[0])
-	session.fixture(func(s: GameState) -> void: (s.military_rosters[code] as UnitRoster).vacate(Msg.make("test")))
+	session.fixture(func(s: GameState) -> void: UnitRoster.edit_of(s, code).vacate(Msg.make("test")))
 	button.pressed.emit()
 	var status: Label = parley.find_child("Status", true, false)
 	await wait_until(func() -> bool: return status.text != "", 3.0)

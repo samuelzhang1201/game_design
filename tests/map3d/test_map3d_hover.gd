@@ -47,23 +47,23 @@ func _province_of(realm_slot: String) -> String:
 
 func test_a_settlement_names_the_kingdom_holding_its_province() -> void:
 	var code := _capital()
-	assert_eq(Map3DPicker.kingdom_of_pick(session.kernel.data, session.kernel.state, {"kind": "burg", "code": code}),
+	assert_eq(MapTarget.burg(code).realm_in(session.kernel.data, session.kernel.state),
 		session.kernel.data.resolve_realm("player_realm"))
 
 
 func test_a_province_names_its_holder_now_not_the_packs() -> void:
 	var province := _province_of("raider_realm")
-	var pick := {"kind": "province", "code": province}
-	assert_eq(Map3DPicker.kingdom_of_pick(session.kernel.data, session.kernel.state, pick),
+	var pick := MapTarget.province(province)
+	assert_eq(pick.realm_in(session.kernel.data, session.kernel.state),
 		session.kernel.data.resolve_realm("raider_realm"))
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province,
 		session.kernel.data.resolve_realm("player_realm"), "test: conquest"))
-	assert_eq(Map3DPicker.kingdom_of_pick(session.kernel.data, session.kernel.state, pick),
+	assert_eq(pick.realm_in(session.kernel.data, session.kernel.state),
 		session.kernel.data.resolve_realm("player_realm"), "a conquest moves the hover with it")
 
 
 func test_the_sea_names_no_kingdom() -> void:
-	assert_eq(Map3DPicker.kingdom_of_pick(session.kernel.data, session.kernel.state, {}), "")
+	assert_eq(MapTarget.point(Vector2(-900, -900)).realm_in(session.kernel.data, session.kernel.state), "")
 
 
 # --- the view's hover ----------------------------------------------------------
@@ -71,13 +71,13 @@ func test_the_sea_names_no_kingdom() -> void:
 func test_the_hover_signals_only_when_the_kingdom_changes() -> void:
 	var v := _view()
 	watch_signals(v)
-	var mine := {"kind": "province", "code": _province_of("player_realm")}
+	var mine := MapTarget.province(_province_of("player_realm"))
 	v._picker.hover_pick(mine, Vector2(100, 100))
 	v._picker.hover_pick(mine, Vector2(120, 100))
 	assert_signal_emit_count(v, "country_hovered", 1)
 	assert_signal_emitted_with_parameters(v, "country_hovered",
 		[session.kernel.data.resolve_realm("player_realm")])
-	v._picker.hover_pick({}, Vector2(10, 10))
+	v._picker.hover_pick(null, Vector2(10, 10))
 	assert_signal_emit_count(v, "country_hovered", 2)
 	assert_eq(v._picker.hovered_kingdom(), "")
 
@@ -85,10 +85,10 @@ func test_the_hover_signals_only_when_the_kingdom_changes() -> void:
 func test_a_settlement_shows_its_name_beside_the_cursor() -> void:
 	var v := _view()
 	var code := _capital()
-	v._picker.hover_pick({"kind": "burg", "code": code}, Vector2(200, 150))
+	v._picker.hover_pick(MapTarget.burg(code), Vector2(200, 150))
 	assert_eq(v._picker.hover_tooltip(), String(session.kernel.data.burgs[code]["label"]))
 	assert_true(v._picker.tooltip_rect().position.x > 200.0, "beside the cursor, not under it")
-	v._picker.hover_pick({"kind": "province", "code": _province_of("player_realm")}, Vector2(200, 150))
+	v._picker.hover_pick(MapTarget.province(_province_of("player_realm")), Vector2(200, 150))
 	assert_eq(v._picker.hover_tooltip(), "", "open land names nothing, as on the 2D map")
 
 
@@ -98,7 +98,7 @@ func test_a_landmark_shows_its_name_and_its_lines_in_words() -> void:
 	var v := _view()
 	var data := session.kernel.data
 	var m: Dictionary = Elevation.landmarks(data)[0]
-	v._picker.hover_pick({"kind": "landmark", "cell": int(m["cell"])}, Vector2(200, 150))
+	v._picker.hover_pick(MapTarget.landmark(int(m["cell"])), Vector2(200, 150))
 	var want := PackedStringArray([String(m["name"])])
 	want.append_array(Words.each(data, session.kernel.state, MapObjects.landmark_lines(data, session.kernel.state, int(m["cell"]))))
 	assert_eq(v._picker.hover_tooltip(), "\n".join(want))
@@ -107,7 +107,7 @@ func test_a_landmark_shows_its_name_and_its_lines_in_words() -> void:
 
 func test_the_tooltip_stays_inside_the_view() -> void:
 	var v := _view()
-	v._picker.hover_pick({"kind": "burg", "code": _capital()}, v.size - Vector2(2, 2))
+	v._picker.hover_pick(MapTarget.burg(_capital()), v.size - Vector2(2, 2))
 	var r := v._picker.tooltip_rect()
 	assert_true(r.end.x <= v.size.x + 0.5 and r.end.y <= v.size.y + 0.5, str(r))
 
@@ -115,7 +115,7 @@ func test_the_tooltip_stays_inside_the_view() -> void:
 func test_the_hovered_kingdom_is_outlined_from_its_live_outline() -> void:
 	var v := _view()
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	v._picker.hover_pick({"kind": "province", "code": _province_of("player_realm")}, Vector2.ZERO)
+	v._picker.hover_pick(MapTarget.province(_province_of("player_realm")), Vector2.ZERO)
 	var expected: PackedVector3Array = Map3DBorders.ribbon_arrays(
 		Map3DBorders.kingdom_lines(session.kernel.data, session.kernel.state, WORLD, mine,
 			session.kernel.data.bal("map3d_line_step_m")),
@@ -127,7 +127,7 @@ func test_the_hovered_kingdom_is_outlined_from_its_live_outline() -> void:
 	assert_eq(mat.render_priority, Map3DPriority.HOVER)
 	assert_gt(float(Map3DLayerLines.HOVER.get_shader_parameter("width_px")),
 		float(Map3DLayerLines.KINGDOM_INK.get_shader_parameter("width_px")), "bolder than the border it follows")
-	v._picker.hover_pick({}, Vector2.ZERO)
+	v._picker.hover_pick(null, Vector2.ZERO)
 	assert_null(v._lines.line_mesh("Hover"), "gone with the hover")
 
 
@@ -149,20 +149,20 @@ func test_a_real_pointer_move_hovers_on_the_next_frame() -> void:
 
 func test_leaving_or_hiding_the_view_clears_the_hover() -> void:
 	var v := _view()
-	v._picker.hover_pick({"kind": "burg", "code": _capital()}, Vector2(50, 50))
+	v._picker.hover_pick(MapTarget.burg(_capital()), Vector2(50, 50))
 	watch_signals(v)
 	v.deactivate()
 	assert_signal_emitted_with_parameters(v, "country_hovered", [""])
 	assert_eq(v._picker.hover_tooltip(), "")
 	v.activate()
-	v._picker.hover_pick({"kind": "burg", "code": _capital()}, Vector2(50, 50))
+	v._picker.hover_pick(MapTarget.burg(_capital()), Vector2(50, 50))
 	v.mouse_exited.emit()
 	assert_eq(v._picker.hovered_kingdom(), "")
 
 
 func test_a_drag_clears_the_hover() -> void:
 	var v := _view()
-	v._picker.hover_pick({"kind": "burg", "code": _capital()}, Vector2(50, 50))
+	v._picker.hover_pick(MapTarget.burg(_capital()), Vector2(50, 50))
 	var mm := InputEventMouseMotion.new()
 	mm.position = Vector2(300, 200)
 	mm.relative = Vector2(40, 0)
@@ -217,7 +217,7 @@ func test_a_clicked_card_outranks_the_3d_hover() -> void:
 	var r: GameRoot = await _court()
 	var screen: CourtScreen = r.current_screen
 	var view := screen.map3d_view()
-	view.object_selected.emit({"title": "x", "obj": {"kind": "burg", "code": _capital()}})
+	view.object_selected.emit(MapTarget.burg(_capital()))
 	view.country_hovered.emit(session.kernel.data.resolve_realm("raider_realm"))
 	assert_true(screen.detail_panel().visible)
 	assert_false(screen.country_panel().visible)

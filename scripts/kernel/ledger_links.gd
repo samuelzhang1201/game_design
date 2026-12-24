@@ -8,11 +8,11 @@ extends RefCounted
 # --- the links -------------------------------------------------------------
 
 static func type_link(from_t: String, to_t: String, flow: int, key: String) -> Dictionary:
-	return {"from": "type:" + from_t, "to": "type:" + to_t, "flow": flow, "subj": {}, "key": key}
+	return {"from": "type:" + from_t, "to": "type:" + to_t, "flow": flow, "subj": null, "key": key}
 
 
 static func link(from_id: String, to_id: String, flow: int, key: String,
-		subj: Dictionary = {}) -> Dictionary:
+		subj: MapTarget = null) -> Dictionary:
 	return {"from": from_id, "to": to_id, "flow": flow, "subj": subj, "key": key}
 
 
@@ -48,27 +48,15 @@ static func static_node(repo: DataRepository, id: String) -> Dictionary:
 ## for the same manor's subject from several readers (works, yields, holds,
 ## stands_on, part_of), each rebuilding MapTerrain.cell_center's vertex
 ## average afresh; a pure function of repo + cell, safe to cache for the
-## length of one memo. The cached Dictionary is SHARED across every caller
-## within that memo — callers must not mutate the returned `subj`.
-static func manor_subj(repo: DataRepository, cell: int) -> Dictionary:
+## length of one memo. Every caller within that memo shares the cached target.
+static func manor_subj(repo: DataRepository, cell: int) -> MapTarget:
 	if not LedgerResolvers.memo_active():
-		return _manor_subj_raw(repo, cell)
+		return MapTarget.manor(cell).on_map(repo)
 	var subjs: Dictionary = LedgerResolvers.memo_value("manor_subj", {})
 	if not subjs.has(cell):
-		subjs[cell] = _manor_subj_raw(repo, cell)
+		subjs[cell] = MapTarget.manor(cell).on_map(repo)
 		LedgerResolvers.memo_put("manor_subj", subjs)
 	return subjs[cell]
-
-
-static func _manor_subj_raw(repo: DataRepository, cell: int) -> Dictionary:
-	return MissiveLog.subject("manor", MapManors.code_of(repo, cell), cell,
-		MapTerrain.cell_center(repo, repo.cells[cell]))
-
-
-static func _province_subj(repo: DataRepository, code: String) -> Dictionary:
-	var prov: Dictionary = repo.provinces.get(code, {})
-	return MissiveLog.subject("province", code, -1,
-		Vector2(float(prov.get("center_x", 0.0)), float(prov.get("center_y", 0.0))))
 
 
 ## The crown's own intake a month — what reaches its two purses.
@@ -227,7 +215,7 @@ static func sits(state: GameState, id: String) -> Array:
 ## the pack seeded it in.
 static func province_now(repo: DataRepository, state: GameState, reg: Dictionary) -> String:
 	var at := ArmyRoute.position_of(repo, state, reg)
-	return Intel.province_of(repo, state, MissiveLog.subject("point", "", -1, at))
+	return MapTarget.point(at).province_in(repo, state)
 
 
 ## Every regiment's province NOW (province_now) plus its own row, from ONE pass — a galaxy asks `based_in` once per province
@@ -260,13 +248,13 @@ static func based_in(repo: DataRepository, state: GameState, id: String) -> Arra
 		if id == "regiment:" + code or id == "province:" + here:
 			var reg: Dictionary = entry["reg"]
 			out.append(link("regiment:" + code, "province:" + here, ArmySystem.headcount(repo, reg), "heads",
-				MissiveLog.subject("regiment", code, -1, ArmyRoute.position_of(repo, state, reg))))
+				MapTarget.regiment(code).on_map(repo, state)))
 	return out
 
 
 static func _aim_province(repo: DataRepository, state: GameState, c: Dictionary) -> String:
 	var px := ArmyRoute.metres_to_pack(repo, Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"])))
-	return Intel.province_of(repo, state, MissiveLog.subject("point", "", -1, px))
+	return MapTarget.point(px).province_in(repo, state)
 
 
 static func couriers(repo: DataRepository, state: GameState, id: String, spy: bool) -> Array:
@@ -288,28 +276,19 @@ static func couriers(repo: DataRepository, state: GameState, id: String, spy: bo
 	return out
 
 
-static func _subject_node(to_t: String, subj: Dictionary) -> String:
-	match to_t:
-		"manor":
-			return "manor:%d" % int(subj.get("cell", -1))
-		"town":
-			return "town:" + String(subj.get("code", ""))
-	return to_t + ":" + String(subj.get("code", ""))
-
-
 static func describes(state: GameState, id: String, link_id: String, to_t: String) -> Array:
-	var kind := String(LedgerResolvers.REPORT_KINDS.get(link_id, ""))
+	var kind: int = LedgerResolvers.REPORT_KINDS.get(link_id, -1)
 	var about: Array = []
 	for i in range(state.missives.size() - 1, -1, -1):  # newest first
 		var m: Dictionary = state.missives[i]
-		if String((m["subject"] as Dictionary).get("kind", "")) == kind:
+		if MissiveLog.subject_of(m).kind == kind:
 			about.append(m)
 	if id == "":
 		return [type_link("report", to_t, about.size(), "count")]
 	var out: Array = []
 	for m: Dictionary in about:
 		var rid := "report:%d" % int(m["id"])
-		var node := _subject_node(to_t, m["subject"])
+		var node := MissiveLog.subject_of(m).ledger_node()
 		if id == rid or id == node:
 			out.append(link(rid, node, -1, "count"))
 	return out

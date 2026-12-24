@@ -14,7 +14,7 @@ func before_each() -> void:
 	repo = SuiteData.flat_ground(SuiteData.repo())
 	repo.balance["ai_retreat_supply_days"] = 0
 	repo.balance["siege_assault_days"] = 99
-	s = SuiteData.campaign(repo, 7)
+	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 7))   # the guard is a house's: unsummoned it would go home
 	s.tick = 1
 	s.day = 10
 	host = Play.host(repo, "main")

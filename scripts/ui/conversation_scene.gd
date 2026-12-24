@@ -135,7 +135,7 @@ func _ready() -> void:
 	_detail.name = "DetailPanel"
 	%MinisterPanel.get_node("MVBox").add_child(_detail)
 	_detail.ask_enabled = true
-	_detail.ask_requested.connect(_fill_talk_box)
+	_detail.ask_requested.connect(ask_about)
 	# The world map fills the middle zone on every gameplay screen — the 3D
 	# map, the only one — and the audience window draws above it; a click
 	# opens the fact card in the left column, whose Ask pre-fills the talk
@@ -197,10 +197,7 @@ func _dress_leather() -> void:
 	%CouncilHandle.queue_free()
 	%MapPanel.add_theme_stylebox_override("panel",
 		UiPalette.panel_style(UiPalette.BORDER_GOLD, 2, 4, "map"))
-	%MinisterPanel.add_theme_stylebox_override("panel",
-		UiPalette.panel_style(UiPalette.BORDER_GOLD, 2, 16, "column"))
-	%MinisterPanel.theme = null
-	%MinisterPanel.remove_meta("paper_ground")
+	WarTable.leather_column(%MinisterPanel, 16)
 	_handle = ScreenLayout.make_handle(Words.say(session.kernel.data, session.kernel.state, "ui.court.enter"))
 	add_child(_handle)
 
@@ -341,7 +338,7 @@ func council_handle() -> Button:
 
 ## Ask on a card pre-fills the talk box and brings the council up so the
 ## player can send it.
-func _fill_talk_box(text: String) -> void:
+func ask_about(text: String) -> void:
 	_map3d.clear_selection()
 	_set_right("council")
 	_free_text.text = text
