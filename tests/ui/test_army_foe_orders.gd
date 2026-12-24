@@ -134,8 +134,8 @@ func test_the_news_and_a_letter_say_why_an_attack_ended() -> void:
 		s.ai_hosts.clear()
 		s.regiments[code]["order"] = ArmySystem.ORDER_GARRISON
 		s.regiments[code]["follow_foe"] = _foe)
-	var out: Dictionary = session.run(&"advance_day")
-	assert_eq(String(out["status"]), "complete")
+	var out: DayReply = session.run(&"advance_day")
+	assert_eq(String(out.status), "complete")
 	var why := "%s has lost sight of %s and stops near" % [Units.row(data, code, session.kernel.state)["label"],
 		Units.row(data, _foe, session.kernel.state)["label"]]
 	var news := DayNews.lines(data, session.kernel.state, out).map(func(m: Dictionary) -> String: return Words.text(data, session.kernel.state, m))

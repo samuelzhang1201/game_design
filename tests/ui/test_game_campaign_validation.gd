@@ -81,8 +81,8 @@ func test_unknown_day_protocol_refuses_before_ui_journal_write() -> void:
 	session.fixture(func(s: GameState) -> void: s.day_resolution["protocol_version"] = 999)
 	session.clock.set_speed(4)
 	var before := SaveLoad.state_hash(session.kernel.state)
-	var result: Dictionary = session.run(&"advance_day")
-	assert_eq(result.get("status", ""), "error")
+	var result: DayReply = session.run(&"advance_day")
+	assert_eq(result.status, "error")
 	assert_eq(session.clock.speed, 0)
 	assert_eq(SaveLoad.state_hash(session.kernel.state), before, "the UI cannot annotate an unsupported transaction")
 
@@ -125,14 +125,14 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	assert_true(DayResolution.incompatibility_reason(session.kernel.state.day_resolution).is_empty(), "the fixture must reach personnel validation")
 	session.clock.set_speed(4)
 	var day := session.kernel.state.absolute_day()
-	var out: Dictionary = session.run(&"advance_day")
-	assert_eq(out.get("status", ""), "error")
+	var out: DayReply = session.run(&"advance_day")
+	assert_eq(out.status, "error")
 	assert_eq(session.clock.speed, 0)
 	assert_eq(session.kernel.state.absolute_day(), day)
 	assert_eq(int(session.kernel.state.day_resolution.get("battle_index", -1)), 0)
 	assert_eq(int(battle["rounds"]), 0)
 	assert_eq(int(Units.record(session.kernel.state, attacker)["supplies"]), food)
-	assert_false(Msg.is_blank(out.get("error", "")))
+	assert_false(Msg.is_blank(out.error))
 
 func test_failed_legacy_personnel_import_does_not_replace_current_reign() -> void:
 	session.run(&"restart")

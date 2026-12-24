@@ -220,6 +220,22 @@ static func transform_of(h: Dictionary, height: float) -> Transform3D:
 	return Transform3D(turn, Vector3(at.x, height, at.y))
 
 
+## The box round every instance of a mesh of box `mesh_box` that stands at `xforms` (at least one).
+static func box_of(xforms: Array, mesh_box: AABB) -> AABB:
+	var out: AABB = xforms[0] * mesh_box
+	for t: Transform3D in xforms.slice(1):
+		out = out.merge(t * mesh_box)
+	return out
+
+
+## The height of the highest of them, metres (a house's with the footing under its walls).
+static func tall_of(xforms: Array, mesh_box: AABB) -> float:
+	var out := 0.0
+	for t: Transform3D in xforms:
+		out = maxf(out, t.basis.y.length() * mesh_box.size.y)
+	return out
+
+
 ## Where a row of a type stands, Vector2(lowest, seat), by its table's `seat`
 ## (data/screens/map3d/map3d_houses.csv): "sea" a pier's deck `deck_m` over the sea, "water"
 ## a moored ship's waterline on it, "own" the height its row gives (a crane on its quay's walk, a

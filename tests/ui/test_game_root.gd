@@ -47,8 +47,8 @@ func _confirm_encounter() -> void:
 	assert_false(pending.is_empty())
 	if pending.is_empty():
 		return
-	var out: Dictionary = session.run(&"resolve_battle_decision", [String(pending["token"]), "continue"])
-	assert_eq(out.get("status"), "accepted")
+	var out: DecisionReply = session.run(&"resolve_battle_decision", [String(pending["token"]), "continue"])
+	assert_eq(out.status, "accepted")
 	assert_gt(session.clock.speed, 0, "the face-off's continue runs the clock on (2026-12-03)")
 
 func test_encounter_stops_catchup() -> void:
@@ -153,9 +153,9 @@ func test_encounter_month_end_only_publishes_after_completion() -> void:
 	assert_eq(session.kernel.state.tick, 1)
 	assert_eq(session.kernel.state.day, 30)
 	assert_eq(tally.count(&"month_closed"), 0)
-	var blocked: Dictionary = session.run(&"advance_day")
-	assert_eq(blocked.get("status"), "blocked")
-	assert_false(bool(blocked.get("ticked", false)), "no completed-day output while blocked")
+	var blocked: DayReply = session.run(&"advance_day")
+	assert_eq(blocked.status, "blocked")
+	assert_false(bool(blocked.ticked), "no completed-day output while blocked")
 	_confirm_encounter()
 	root._process(0.0)
 	assert_eq(session.kernel.state.tick, 2)
@@ -168,13 +168,13 @@ func test_encounter_refuses_stale_invalid_and_repeated_choices() -> void:
 	root._process(8.0)
 	var token: String = session.kernel.state.day_resolution["pending_decision"]["token"]
 	var before := SaveLoad.state_hash(session.kernel.state)
-	assert_eq(session.run(&"resolve_battle_decision", ["wrong", "continue"])["status"], "stale")
-	assert_eq(session.run(&"resolve_battle_decision", [token, "wrong"])["status"], "invalid")
+	assert_eq(session.run(&"resolve_battle_decision", ["wrong", "continue"]).status, "stale")
+	assert_eq(session.run(&"resolve_battle_decision", [token, "wrong"]).status, "invalid")
 	assert_eq(SaveLoad.state_hash(session.kernel.state), before)
 	assert_true(session.clock.is_holding("battle_decision"))
 	_confirm_encounter()
 	before = SaveLoad.state_hash(session.kernel.state)
-	assert_eq(session.run(&"resolve_battle_decision", [token, "continue"])["status"], "duplicate")
+	assert_eq(session.run(&"resolve_battle_decision", [token, "continue"]).status, "duplicate")
 	assert_eq(SaveLoad.state_hash(session.kernel.state), before)
 	assert_eq(session.clock.speed, 1, "a repeated choice changes nothing")
 

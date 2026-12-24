@@ -249,12 +249,12 @@ func __month(kernel: Kernel, random: RandomOrders) -> String:
 func __day(kernel: Kernel, random: RandomOrders, choices: Array[String], again := false) -> String:
 	var asked := 0
 	while asked < 100:
-		var out: Dictionary = __ask(kernel, &"advance_day")
-		if out["status"] == "complete":
+		var out: DayReply = __ask(kernel, &"advance_day")
+		if out.status == Progress.COMPLETE:
 			return ""
-		if out["status"] != "blocked":
-			return "the day ended as %s" % out
-		var decision: Dictionary = out["decision"]
+		if out.status != Progress.BLOCKED:
+			return "the day ended as %s: %s" % [out.status, out.error]
+		var decision := out.decision
 		if not again:
 			choices.append(random.of(decision["choices"]))
 		elif asked >= choices.size():

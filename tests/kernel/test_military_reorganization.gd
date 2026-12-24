@@ -255,12 +255,11 @@ func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
 	repo.balance.army_living_cap_men = 1800
 	repo.balance.recruitment_eligible_permille = 1000
 	repo.recruitment.cavalry = {"commoner_gold": "2", "noble_gold": "10", "commander_gold": "0", "equipment_gold_per_element": "3", "build_days": "2", "requires_port": "0"}
-	var request := {"request_id": "legacy-paid", "mode": "reinforce", "unit_code": original, "total": 2,
+	var request := RecruitmentProject.Request.of({"request_id": "legacy-paid", "mode": "reinforce", "unit_code": original, "total": 2,
 		"noble_permille": 0, "source_province": origin, "source_population_field": "rural_population",
-		"assembly_town": town, "commander_id": state.military_rosters[original].commander_id}
-	var receipt := RecruitmentSystem.recruit(repo, state, request)
-	assert_false(receipt.has("error"), str(receipt))
-	if receipt.has("error"): return
+		"assembly_town": town, "commander_id": state.military_rosters[original].commander_id})
+	assert_eq(RecruitmentSystem.recruit(repo, state, request), Msg.ok())
+	var gold := state.recruitment_projects["legacy-paid"].quote.gold
 	repo.balance.army_living_cap_men = 1000
 	state.military_migration.organization_pending = true
 	var chest: float = state.metrics.treasury
@@ -273,8 +272,8 @@ func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
 	RecruitmentSystem.step_day(repo, state)
 	state.day += 1
 	RecruitmentSystem.step_day(repo, state)
-	assert_eq(state.recruitment_projects["legacy-paid"].status, "complete", str(state.recruitment_projects["legacy-paid"].get("pause_reason", "")))
-	assert_eq(state.recruitment_projects["legacy-paid"].result, receipt)
+	assert_eq(state.recruitment_projects["legacy-paid"].status, "complete", str(state.recruitment_projects["legacy-paid"].pause_reason))
+	assert_eq(state.recruitment_projects["legacy-paid"].payment.delta, float(-gold))
 	assert_eq(Roster.living(state, children[0]), 600)
 	assert_eq(Roster.living(state, children[1]), 600)
 	assert_eq(int(state.army_roster[children[0]].cavalry) + int(state.army_roster[children[1]].cavalry), 600)
@@ -282,7 +281,7 @@ func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
 	assert_eq(state.world, residents)
 	var before := SaveLoad.state_hash(state)
 	RecruitmentSystem.step_day(repo, state)
-	assert_eq(RecruitmentSystem.recruit(repo, state, request), receipt)
+	assert_eq(RecruitmentSystem.recruit(repo, state, request), Msg.ok())
 	assert_eq(SaveLoad.state_hash(state), before)
 	assert_false(MilitaryBootstrap.migrate(repo, state).has("error"))
 

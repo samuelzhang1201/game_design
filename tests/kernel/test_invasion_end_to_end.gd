@@ -577,7 +577,7 @@ func test_round_only_war_randomness_with_event_opportunities_disabled() -> void:
 		tx.phase_cursor = DayResolution.PHASES.find(tx.phase)
 		var tactical := copy_engine._resolve_phase(copy, tx, "FIXED_TACTICAL_SUBSTEPS")
 		copy_engine._restore_day_outputs(tx)
-		while bool(tactical.get("blocked", false)):
+		while tactical.status == Progress.BLOCKED:
 			var decision := copy_engine.resolve_decision(copy, String(tx.pending_decision.token), "continue")
 			assert_eq(decision.status, "accepted")
 			if decision.status != "accepted":

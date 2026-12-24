@@ -14,7 +14,7 @@ func roll(state: GameState) -> PendingEvent:
 		return state.pending_event
 	# chains first: due scheduled events fire regardless of the random roll.
 	# The first due entry in queue order fires, except that a beat the kernel
-	# fires off the war or a faction (_yields) yields to any other due
+	# fires off the war, a faction or an ended story (_yields) yields to any other due
 	# entry, so the prologue's month-exact chain never slips: the waiting beat
 	# opens once that beat is answered (__open_waiting_beat).
 	var remaining: Array = []
@@ -64,9 +64,11 @@ func eligible(state: GameState) -> Array[Dictionary]:
 	return out
 
 ## A beat that is not the chain's yields the council's first place to any other
-## due beat: a war beat, or a faction's demand (FactionSystem.is_beat).
+## due beat: a war beat, a faction's demand (FactionSystem.is_beat), or the scene of an
+## ended story (ChapterArcs.is_beat).
 func _yields(event_id: String) -> bool:
-	return event_id.begins_with(DefeatSystem.BEAT_PREFIX) or FactionSystem.is_beat(data, event_id)
+	return event_id.begins_with(DefeatSystem.BEAT_PREFIX) or FactionSystem.is_beat(data, event_id) \
+		or ChapterArcs.is_beat(data, event_id)
 
 ## Opens the next matter of the council that has just answered one: the beat its
 ## answer scheduled for this same month (`schedule:<id>:0`, or a branch whose rule

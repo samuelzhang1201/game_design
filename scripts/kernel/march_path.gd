@@ -10,8 +10,10 @@ extends RefCounted
 ## one that does takes the SHORTEST way round them (distance alone;
 ## the ground's pace is the march's own, day by day, never the choice): A*
 ## eight ways over the open cells, then the cells pulled taut into a few
-## straight legs by line of sight. Every cost and estimate is a whole number,
-## so the kernel's float search adds them exactly: the same grid and ends give
+## straight legs by line of sight. A cell half of which is land is open, so a road also
+## asks the drawn shore (MarchShore): a leg is never pulled straight over water, and a step
+## over it costs WET as much, so a bay is gone round where land leads round it.
+## Every cost and estimate is a whole number, so the kernel's float search adds them exactly: the same grid and ends give
 ## the same road on every machine. Cached per pack (forgotten by load_map); a
 ## grid's A* is built the first time a road is needed.
 
@@ -20,6 +22,8 @@ const WATER := 255
 ## and small, so the kernel's float A* adds them exactly (far below 2^24).
 const STEP := 5
 const DIAGONAL := 7
+## How many times its cost a step over water is: whole, like the costs.
+const WET := 4
 
 var cols := 0
 var rows := 0
@@ -27,6 +31,7 @@ var cell_m := 1          # metres of the pack's measure per cell
 var closed := PackedByteArray()
 var water := PackedByteArray()       # 1 per WATER cell (open to a courier's grid, closed to a column's)
 var water_open := false              # true: water is no barrier (couriers and wagons), a scarp still is
+var shore: MarchShore = null         # the pack's coast; null for a grid built by hand and where water is open
 var _snap := 0                       # army_march_snap_cells
 var _astar: _Grid = null
 var _run_from := PackedInt32Array()  # the rows' runs of open cells, in cell order: each one's first cell
@@ -39,14 +44,18 @@ static var _cached: Dictionary = {}  # "map id:army_max_slope:open|land" -> Marc
 ## A* over the cells, eight ways (a diagonal only past two open sides): a
 ## straight step costs STEP, a diagonal DIAGONAL (7 / 5 for the root of two),
 ## the estimate the octile distance in the same units — all whole numbers.
+## A step over water costs WET times as much.
 class _Grid extends AStarGrid2D:
+	var shore: MarchShore = null
+
 	func _estimate_cost(a: Vector2i, b: Vector2i) -> float:
 		var dx := absi(a.x - b.x)
 		var dy := absi(a.y - b.y)
 		return float(DIAGONAL * mini(dx, dy) + STEP * absi(dx - dy))
 
 	func _compute_cost(a: Vector2i, b: Vector2i) -> float:
-		return float(DIAGONAL if a.x != b.x and a.y != b.y else STEP)
+		var cost := DIAGONAL if a.x != b.x and a.y != b.y else STEP
+		return float(cost if shore == null or shore.dry_step(a, b) else cost * WET)
 
 
 static func forget() -> void:
@@ -96,7 +105,10 @@ static func load_pack(repo: DataRepository, open_water := false) -> MarchPath:
 		push_warning("MarchPath: %s is %dx%d, the pack wants %dx%d — rerun bake_march_grid.py"
 			% [path, img.get_width(), img.get_height(), w, h])
 		return null
-	return build(repo, w, h, px * ArmyRoute.metres_per_pack_px(repo), img.get_data(), open_water)
+	var grid := build(repo, w, h, px * ArmyRoute.metres_per_pack_px(repo), img.get_data(), open_water)
+	if not open_water:
+		grid.shore = MarchShore.of(repo, w, h, grid.cell_m)
+	return grid
 
 
 ## A grid of `cols` x `rows` cells of `cell_m` metres from its bytes (the
@@ -155,6 +167,11 @@ func clear(a: Vector2i, b: Vector2i, open: Array = []) -> bool:
 		if is_closed(c) and not open.has(c):
 			return false
 	return true
+
+
+## True when a road may run straight from a to b: clear(), and over no water by the drawn shore.
+func walkable(a: Vector2i, b: Vector2i, open: Array = []) -> bool:
+	return clear(a, b, open) and (shore == null or shore.dry(a, b))
 
 
 ## Every cell the straight line a -> b (whole metres) touches, in travel order
@@ -314,7 +331,7 @@ func road(from: Vector2i, to: Vector2i) -> Array:
 	var fc := cell_of(from)
 	var tc := cell_of(to)
 	var ends := [fc, tc]
-	if clear(from, to, ends):
+	if walkable(from, to, ends):
 		return [to]
 	var s := nearest_open(fc)
 	var g := nearest_open(tc)
@@ -332,7 +349,7 @@ func road_round(from: Vector2i, to: Vector2i, places: Dictionary) -> Array:
 	var out: Array = []
 	var s := nearest_open(cell_of(from))
 	var g := nearest_open(cell_of(to))
-	if clear(from, to, [cell_of(from), cell_of(to)]):
+	if walkable(from, to, [cell_of(from), cell_of(to)]):
 		out = [to]
 	elif s.x >= 0 and g.x >= 0 and _piece_of(s) == _piece_of(g):
 		var cells := _astar.get_id_path(s, g)
@@ -428,6 +445,7 @@ func _ensure_astar() -> void:
 	if _astar != null:
 		return
 	_astar = _Grid.new()
+	_astar.shore = shore
 	_astar.region = Rect2i(0, 0, cols, rows)
 	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_astar.update()
@@ -500,14 +518,14 @@ func _taut(pts: Array, ends: Array) -> Array:
 	while at < last:
 		var ok := at + 1
 		var step := 1
-		while ok + step <= last and clear(pts[at], pts[ok + step], ends):
+		while ok + step <= last and walkable(pts[at], pts[ok + step], ends):
 			ok += step
 			step *= 2
 		var bad := mini(ok + step, last + 1)
 		while bad - ok > 1:
 			@warning_ignore("integer_division")
 			var mid := (ok + bad) / 2
-			if clear(pts[at], pts[mid], ends):
+			if walkable(pts[at], pts[mid], ends):
 				ok = mid
 			else:
 				bad = mid

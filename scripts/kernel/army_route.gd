@@ -301,6 +301,14 @@ static func resume_road(repo: DataRepository, state: GameState, code: String) ->
 		entry["route_m"] = MarchRoute.to_pairs(route)
 
 
+## Where a march of `reg` to `at` (pack px) ends, its waypoints too: a column sent to the water near a
+## shore goes to that shore (MapEconomy.ashore). A fleet's end is as given.
+static func march_end(repo: DataRepository, reg: Dictionary, at: Vector2) -> Vector2:
+	if String(reg.get("is_naval", "0")) == "1":
+		return at
+	return MapEconomy.ashore(repo, at, repo.bal("army_march_shore_step_m") / metres_per_pack_px(repo))
+
+
 ## True for a fleet.
 static func is_naval(repo: DataRepository, state: GameState, code: String) -> bool:
 	return String(Units.row(repo, code, state).get("is_naval", "0")) == "1"
@@ -332,7 +340,7 @@ static func route_m_of(repo: DataRepository, from: Vector2i, waypoints: Array, t
 
 
 ## True when a leg's samples, from `start`, cross no closed cell of `grid`
-## but its two ends'.
+## but its two ends', and no water (MarchPath.walkable).
 static func leg_clear(grid: MarchPath, start: Vector2i, leg: Array) -> bool:
 	if grid == null:
 		return true
@@ -341,7 +349,7 @@ static func leg_clear(grid: MarchPath, start: Vector2i, leg: Array) -> bool:
 	var ends := [grid.cell_of(start), grid.cell_of(leg[leg.size() - 1])]
 	var prev := start
 	for p: Vector2i in leg:
-		if not grid.clear(prev, p, ends):
+		if not grid.walkable(prev, p, ends):
 			return false
 		prev = p
 	return true

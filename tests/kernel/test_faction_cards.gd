@@ -166,7 +166,7 @@ func test_its_orders_are_the_kings_two_each_validated() -> void:
 
 func test_a_faction_that_is_over_keeps_its_log_and_nothing_else() -> void:
 	FactionSystem.end(data, s, PARTY, "it came to nothing")
-	assert_eq(__rows("faction_stage"), ["It is over"])
+	assert_eq(__rows("faction_stage"), ["An end"])
 	assert_eq(__rows("faction_member"), [])
 	assert_eq(FactionCards.card(data, s, PARTY)["actions"], [])
 	assert_string_contains(__log()[0], "it came to nothing")

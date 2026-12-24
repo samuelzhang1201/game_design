@@ -7,7 +7,6 @@
 [ext_resource type="Script" uid="uid://blsrnfbpmcqs2" path="res://scripts/map3d/map3d_layer_sea.gd" id="4_b3dda"]
 [ext_resource type="Material" uid="uid://blcgi53vfweuv" path="res://scenes/map3d/materials/water_river.tres" id="5_vvli4"]
 [ext_resource type="Script" uid="uid://dotqljdc2fmkp" path="res://scripts/map3d/map3d_layer_rivers.gd" id="6_frx4b"]
-[ext_resource type="Material" uid="uid://ckxs4cm6uye8q" path="res://scenes/map3d/materials/bridge_stone.tres" id="7_um84r"]
 [ext_resource type="Script" uid="uid://doh3alf7ojk4r" path="res://scripts/map3d/map3d_layer_lines.gd" id="8_j4xt4"]
 [ext_resource type="Material" uid="uid://bn160h81mvxwr" path="res://scenes/map3d/materials/cloud_deck.tres" id="9_oh2p5"]
 [ext_resource type="Script" uid="uid://prihlsk25ejt" path="res://scripts/map3d/map3d_layer_clouds.gd" id="10_fd4iv"]
@@ -79,8 +78,7 @@ cast_shadow = 0
 extra_cull_margin = 16384.0
 script = ExtResource("6_frx4b")
 
-[node name="Bridges" type="MeshInstance3D" parent="." unique_id=531083100]
-material_override = ExtResource("7_um84r")
+[node name="Bridges" type="Node3D" parent="." unique_id=531083100]
 
 [node name="Lines" type="Node3D" parent="." unique_id=505890697]
 script = ExtResource("8_j4xt4")

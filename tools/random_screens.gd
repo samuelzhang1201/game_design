@@ -166,10 +166,10 @@ func __age(days: int) -> void:
 ## One day, its decisions taken at random.
 func __day() -> void:
 	for asked in 50:
-		var out: Dictionary = __session.run(&"advance_day")
-		if out.get("status", "") != "blocked":
+		var out: DayReply = __session.run(&"advance_day")
+		if out.status != Progress.BLOCKED:
 			return
-		var decision: Dictionary = out["decision"]
+		var decision := out.decision
 		__session.run(&"resolve_battle_decision", [String(decision["token"]), __orders.of(decision["choices"])])
 
 

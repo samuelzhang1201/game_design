@@ -80,9 +80,10 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 	if req.action_code == "ARMY_RECRUIT":
 		if req.target != "":
 			return Msg.make("order.refused.recruit_has_no_target")
-		var previous := RecruitmentSystem.replay(state, req.params)
-		if not previous.is_empty():
-			return Msg.legacy(previous["error"]) if previous.get("error") is String else previous.get("error", Msg.ok())
+		var form := RecruitmentProject.Request.of(req.params)
+		var refused := RecruitmentSystem.form_refusal(state, form)
+		if not Msg.is_ok(refused) or RecruitmentSystem.paid_for(state, form) != null:
+			return refused
 	var row: Dictionary = data.actions[req.action_code]
 	var regiment := str(req.params.get("regiment", ""))
 	if bool(state.regiments.get(regiment, {}).get("captured", false)):
@@ -121,10 +122,10 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 		"ARMY_RECRUIT":
 			if req.target != "":
 				return Msg.make("order.refused.recruit_has_no_target")
-			var offer := RecruitmentSystem.quote(data, state, req.params)
-			if BattleOrders.available_gold(state) < int(offer.get("gold", 0)):
+			var offer := RecruitmentSystem.quote(data, state, RecruitmentProject.Request.of(req.params))
+			if BattleOrders.available_gold(state) < offer.gold:
 				return Msg.make("order.refused.recruit_reserved_rewards")
-			return offer.get("error", Msg.ok())
+			return offer.error
 		"BUILD_ECONOMIC":
 			if not req.params.get("project", "") in ["granary", "road"]:
 				return Msg.make("order.refused.bad_project")
@@ -459,13 +460,13 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			return OrderOutcome.of_row(replay["outcome"])
 	# A paid retry must not replay opinion drift, promises, history or fallback fees.
 	if req.action_code == "ARMY_RECRUIT" and req.target == "":
-		var previous := RecruitmentSystem.replay(state, req.params)
-		if previous.has("error"):
-			return OrderOutcome.refused(req.action_code, Msg.legacy(previous["error"]) if previous["error"] is String else previous["error"])
-		if not previous.is_empty():
-			var id := String(req.params["request_id"])
-			return OrderOutcome.of_row(state.recruitment_projects[id].get("action_outcome",
-				{"action_code": req.action_code, "effects": previous.get("effects", [])}))
+		var form := RecruitmentProject.Request.of(req.params)
+		var refused := RecruitmentSystem.form_refusal(state, form)
+		if not Msg.is_ok(refused):
+			return OrderOutcome.refused(req.action_code, refused)
+		var levy := RecruitmentSystem.paid_for(state, form)
+		if levy != null:
+			return OrderOutcome.of_row(levy.action_outcome)
 	var err := validate(req, state)
 	if (req.action_code in ["ARMY_RECRUIT", "BATTLE_ORDER", "BATTLE_TASK", "BATTLE_TASK_CANCEL"] \
 			or req.action_code in ARMY_TASK_CODES) and not Msg.is_ok(err):
@@ -503,10 +504,11 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 				return OrderOutcome.refused(req.action_code, departure_result.get("error", Msg.make("outcome.king.cannot_leave")))
 			effects.append(Effect.Note.new("army", Msg.make("outcome.king.withdraws")))
 		"ARMY_RECRUIT":
-			var paid := RecruitmentSystem.recruit(data, state, req.params)
-			if paid.has("error"):
-				return OrderOutcome.refused(req.action_code, paid["error"])
-			effects.append_array(OrderOutcome.effects_of(paid["effects"]))
+			var form := RecruitmentProject.Request.of(req.params)
+			var why: Variant = RecruitmentSystem.recruit(data, state, form)
+			if not Msg.is_ok(why):
+				return OrderOutcome.refused(req.action_code, why)
+			effects.append(RecruitmentSystem.paid_for(state, form).payment.clone())
 		"LEVY_RAISE":
 			_apply(state, effects, "army_quality", data.bal("levy_army_gain"), Msg.make("outcome.levy.drilled"))
 			_apply(state, effects, "unrest", data.bal("levy_unrest"), Msg.make("outcome.levy.resented"))
@@ -641,9 +643,9 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			if state.war_drafts.erase(code):
 				effects.append(Effect.Note.new("war_draft", Msg.make("outcome.army.draft_set_aside", {"regiment": code})))
 			var foe := String(req.params.get("foe", ""))
-			var dest := Vector2(float(req.params["x"]), float(req.params["y"])) if foe == "" \
+			var dest := ArmyRoute.march_end(data, reg, Vector2(float(req.params["x"]), float(req.params["y"]))) if foe == "" \
 				else ArmyRoute.metres_to_pack(data, Units.at_m(data, state, foe))
-			var wps := waypoints_of(req)
+			var wps := waypoints_of(req).map(func(w: Vector2) -> Vector2: return ArmyRoute.march_end(data, reg, w))
 			if CourierSystem.carries_orders(reg):
 				var m := ArmyRoute.pack_to_metres(data, dest)
 				var order := {"action_code": "ARMY_MARCH", "dest_x_m": m.x, "dest_y_m": m.y}
@@ -949,7 +951,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 	if req.action_code in ARMY_TASK_CODES:
 		ArmyTasks.request_of(state, String(req.params["request_id"]))["outcome"] = outcome.to_dict()
 	if req.action_code == "ARMY_RECRUIT":
-		state.recruitment_projects[String(req.params["request_id"])]["action_outcome"] = outcome.to_dict()
+		RecruitmentProject.edit_of(state, String(req.params["request_id"])).file_receipt(outcome)
 	return outcome
 
 ## An audit's letter, filed LAST, once every opinion the order moves has

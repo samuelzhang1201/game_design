@@ -26,10 +26,10 @@ func _mine() -> Array:
 
 
 ## This unattended continuation trial explicitly answers each saved legal battle decision.
-func _day(engine: TickEngine, s: GameState) -> Dictionary:
+func _day(engine: TickEngine, s: GameState) -> TickEngine.Day:
 	var out := Play.day(engine, s, true)
-	while out["status"] == "blocked":
-		var decision: Dictionary = out["decision"]
+	while out.status == "blocked":
+		var decision := out.decision
 		assert_eq(String(decision["kind"]), "battle_event")
 		var event: Dictionary = s.battle_events.get(String(decision["token"]), {})
 		var choice := BattleEvents.commander_choice(repo, s, event)
@@ -37,8 +37,8 @@ func _day(engine: TickEngine, s: GameState) -> Dictionary:
 		if choice == "":
 			return out
 		var result := engine.resolve_decision(s, String(decision["token"]), choice)
-		assert_eq(String(result["status"]), "accepted")
-		if result["status"] != "accepted":
+		assert_eq(String(result.status), "accepted")
+		if result.status != "accepted":
 			return out
 		out = Play.day(engine, s, true)
 	return out
@@ -419,10 +419,10 @@ func test_campaign_continues_after_losing_a_town() -> void:
 	var fired: Array = []
 	for i in 40:
 		var day_result := _day(engine, s)
-		assert_eq(String(day_result["status"]), "complete", "day %d resolves after its decisions" % i)
-		if day_result["status"] != "complete":
+		assert_eq(String(day_result.status), "complete", "day %d resolves after its decisions" % i)
+		if day_result.status != "complete":
 			return
-		var r: TickReport = day_result.get("report")
+		var r: TickReport = day_result.report
 		if r != null and r.event != null:
 			fired.append(r.event.event_id)
 			engine.events.apply_choice(r.event.choices[0].choice_id, s)

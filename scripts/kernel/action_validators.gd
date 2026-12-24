@@ -91,6 +91,8 @@ static func validate_army(data: DataRepository, req: ActionRequest, state: GameS
 		if not Msg.is_ok(unseen):
 			return unseen
 		dest = ArmyRoute.metres_to_pack(data, Units.at_m(data, state, foe))
+	else:
+		dest = ArmyRoute.march_end(data, reg, dest)
 	var why := place_refusal(data, reg, dest, "order.refused.off_map", "order.refused.march_into_sea")
 	if not Msg.is_ok(why):
 		return why
