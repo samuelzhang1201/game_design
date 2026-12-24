@@ -13579,11 +13579,20 @@ msgstr "Decree reached {reached} of {total} — {law_label}"
 msgid "letter.title.decree_sent"
 msgstr "Decree sent — {law_label}"
 
+msgid "letter.title.deserting"
+msgstr "Desertion: {who}"
+
+msgid "letter.title.deserting_big"
+msgstr "Mass desertion: {who}"
+
 msgid "letter.title.dues"
 msgstr "Steward's letter — dues withheld"
 
 msgid "letter.title.faction"
 msgstr "Report on a faction — {faction}"
+
+msgid "letter.title.forage_havoc"
+msgstr "Havoc: {who}"
 
 msgid "letter.title.free_days_ending"
 msgstr "The marshal: House {house}'s free days run out"
@@ -13611,6 +13620,9 @@ msgstr "The marshal: the men's pay is behind"
 
 msgid "letter.title.plot_found"
 msgstr "{kingdom} has been paying a house"
+
+msgid "letter.title.plunder"
+msgstr "Plunder: {who}"
 
 msgid "letter.title.receipt"
 msgstr "Receipt — {regiment}"
@@ -18954,6 +18966,9 @@ msgstr[1] "{n} months"
 msgid "words.or"
 msgstr " or "
 
+msgid "words.province"
+msgstr "{province}"
+
 msgid "words.regiment"
 msgstr "{regiment}"
 
@@ -18963,6 +18978,9 @@ msgstr "; "
 #. joins the items of a list param
 msgid "words.sep"
 msgstr " · "
+
+msgid "words.town"
+msgstr "{town}"
 
 msgid "world.month.admin"
 msgstr "council administration"

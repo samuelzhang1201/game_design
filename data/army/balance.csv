@@ -70,7 +70,7 @@ supply_cart_milligold_per_unit_km,1,"army supply: cartage, in thousandths of a g
 supply_buy_markup_permille,200,army supply: a house sells its stock to the crown at its value plus this per mille
 supply_warn_town_days,10,army supply: a supply town whose stores hold fewer days of its lines' draw than this sends a warning
 supply_recovered_days,3,"army supply: a regiment or a supply town is warned of again only after it held this many days more than the days it is warned at (army_supply_low_days, supply_warn_town_days)"
-supply_letter_days,7,"the king's letters: a letter of gathered supply news grows a line for each new piece of news for this many days, then the next one begins"
+army_letter_days,7,"the king's letters: a letter of gathered news of the army (its supplies, its deserters, its plunder) grows a line for each new piece of news for this many days, then the next one begins"
 supply_told_days,90,the king's letters: an empty supply town whose regiments the realm feeds is told of again only after this many days
 ghost_keep_days,20,"the crown's sight: a ghost — where an enemy unit was last seen or reported, or where the border rumour put a host — is forgotten once older than this many days (kept at exactly this age). 20 keeps the rumour's ghost until the hosts have crossed and been seen"
 army_split_cap_men,600,"Legacy equipment-split reconstruction cap; new opening and paid entries use army_living_cap_men"

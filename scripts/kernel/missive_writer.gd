@@ -359,7 +359,7 @@ static func _last_total(state: GameState) -> int:
 
 
 
-## A letter of supply news (SupplyLetters says which events go into one): a fact per event, or one for
+## A letter of supply news (ArmyLetters says which events go into one): a fact per event, or one for
 ## all the regiments that ran low, or out, on the same day at the same town, and for an empty town.
 static func supply_dispatch(repo: DataRepository, state: GameState, events: Array) -> Dictionary:
 	var facts: Array = []
@@ -371,7 +371,7 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 			continue
 		if with.size() > 1 and e["type"] != "town_dry":
 			facts.append(MissiveLog.words("supply_%d" % i, Msg.make("letter.label.supply_" + String(e["type"])),
-				Msg.make("letter.supply.low_all" if e["type"] == "low" else "letter.supply.empty_all", {"regiments": __names(repo, state, with),
+				Msg.make("letter.supply.low_all" if e["type"] == "low" else "letter.supply.empty_all", {"regiments": __names(with),
 					"days": int(repo.bal("army_supply_low_days")), "fed": _fed_from(String(e.get("town", "")))})))
 			continue
 		var reg := String(e["regiment"])
@@ -408,9 +408,14 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 			_:   # opened, restored, cancelled, order_lost
 				text = Msg.make("letter.supply." + String(e["type"]), words)
 		facts.append(MissiveLog.words("supply_%d" % i, fact, text))
-	var about := SupplyLetters.about(events)
-	var letter := MissiveLog.make("supply", "truth", state.absolute_day(),
-		SupplyLetters.subject(repo, state, about), SupplyLetters.title(repo, state, about), facts)
+	return __army_letter(repo, state, "truth", events, facts)
+
+
+## The Marshal's letter of `facts` about `events`, as ArmyLetters titles it, places it and lets it grow.
+static func __army_letter(repo: DataRepository, state: GameState, column: String, events: Array, facts: Array) -> Dictionary:
+	var about := ArmyLetters.about(events)
+	var letter := MissiveLog.make("supply", column, state.absolute_day(),
+		ArmyLetters.subject(repo, state, about), ArmyLetters.title(about), facts)
 	letter["about"] = about
 	return letter
 
@@ -429,8 +434,8 @@ static func __regiments_by(events: Array) -> Dictionary:
 
 
 ## "A, B and C" of regiments.
-static func __names(repo: DataRepository, state: GameState, codes: Array) -> Dictionary:
-	var labels: Array = codes.map(func(code: String) -> String: return _unit_label(repo, state, code))
+static func __names(codes: Array) -> Dictionary:
+	var labels: Array = codes.map(func(code: String) -> Dictionary: return Msg.make("words.regiment", {"regiment": code}))
 	return Msg.make("words.and", {"items": labels.slice(0, -1), "last": labels.back()})
 
 
@@ -440,8 +445,8 @@ const CONDUCT_KEYS := {"forage_unlawful": "conduct.forage_unlawful", "forage_inc
 	"deserting": "conduct.deserting", "deserting_big": "conduct.deserting_big"}
 
 
-## The marshal's report on foraging and desertion: ONE supply-kind letter for the
-## day's conduct events (each carries its regiment); each fact a message
+## A letter of the marshal's on desertion or plunder (ArmyLetters says which events go into
+## one; each carries its regiment); each fact a message
 ## (conduct.<type>), the regiments men slipped away from all in one, and after the plunder that
 ## cost the crown's name, by how much and why (conduct.crown_answers).
 static func conduct_dispatch(repo: DataRepository, state: GameState, events: Array) -> Dictionary:
@@ -453,7 +458,7 @@ static func conduct_dispatch(repo: DataRepository, state: GameState, events: Arr
 		if type == "deserting" and deserted.size() > 1:
 			if deserted[0] == e["regiment"]:
 				facts.append(MissiveLog.words("conduct_%d" % i, Msg.make("letter.label.conduct_deserting"),
-					Msg.make("conduct.deserting_all", {"regiments": __names(repo, state, deserted)})))
+					Msg.make("conduct.deserting_all", {"regiments": __names(deserted)})))
 			continue
 		var reg := String(e["regiment"])
 		var prov := String(e.get("province", ""))
@@ -472,9 +477,7 @@ static func conduct_dispatch(repo: DataRepository, state: GameState, events: Arr
 		if int(e.get("legitimacy", 0)) > 0:
 			facts.append(MissiveLog.words("conduct_%d_crown" % i, Msg.make("letter.label.conduct_crown_answers"),
 				Msg.make("conduct.crown_answers", {"regiment": reg, "legitimacy": int(e["legitimacy"])})))
-	var first := String((events[0] as Dictionary)["regiment"])
-	return MissiveLog.make("supply", "credible", state.absolute_day(),
-		MapTarget.regiment(first).on_map(repo, state), Msg.make("letter.title.conduct"), facts)
+	return __army_letter(repo, state, "credible", events, facts)
 
 
 ## A supply event's label: its row's (order.supply.<key>.label).

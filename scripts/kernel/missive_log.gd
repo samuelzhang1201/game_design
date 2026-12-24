@@ -99,7 +99,7 @@ static func actions_of(repo: DataRepository, state: GameState, m: Dictionary) ->
 		var about := subject_of(m)   # one of an older save is about the realm's home
 		orders = FactionOrders.offers(repo, state, about.code) if about.kind == MapTarget.Kind.FACTION else []
 	elif m.has("about"):
-		orders = SupplyLetters.offers(repo, state, m)
+		orders = ArmyLetters.offers(repo, state, m)
 	for a: Dictionary in orders:
 		var spec := a.duplicate(true)
 		spec["error"] = system.validate(ActionRequest.make(String(a["action_code"]), (a["params"] as Dictionary).duplicate()), state)

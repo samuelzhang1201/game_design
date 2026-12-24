@@ -13083,8 +13083,17 @@ msgstr "法令已送达 {total} 处中的 {reached} 处 — {law_label}"
 msgid "letter.title.decree_sent"
 msgstr "法令已发出 — {law_label}"
 
+msgid "letter.title.deserting"
+msgstr "逃亡：{who}"
+
+msgid "letter.title.deserting_big"
+msgstr "大批逃亡：{who}"
+
 msgid "letter.title.faction"
 msgstr "派系密报：{faction}"
+
+msgid "letter.title.forage_havoc"
+msgstr "纵兵劫掠：{who}"
 
 msgid "letter.title.king_report"
 msgstr "战报"
@@ -13100,6 +13109,9 @@ msgstr "{lender}：借款将到期"
 
 msgid "letter.title.monthly"
 msgstr "总管的报告 — 第 {year} 年{Season} {month}"
+
+msgid "letter.title.plunder"
+msgstr "劫掠：{who}"
 
 msgid "letter.title.receipt"
 msgstr "回执 — {regiment}"
@@ -18188,6 +18200,9 @@ msgstr[0] "{n} 个月"
 msgid "words.or"
 msgstr "或"
 
+msgid "words.province"
+msgstr "{province}"
+
 msgid "words.regiment"
 msgstr "{regiment}"
 
@@ -18196,6 +18211,9 @@ msgstr "；"
 
 msgid "words.sep"
 msgstr " · "
+
+msgid "words.town"
+msgstr "{town}"
 
 msgid "world.month.admin"
 msgstr "议会政务"
