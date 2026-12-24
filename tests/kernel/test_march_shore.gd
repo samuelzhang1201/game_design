@@ -1,0 +1,79 @@
+extends GutTest
+## A column's road keeps to the shore the map draws (MarchShore): a march-grid cell half of
+## which is land is open, so a narrow bay lies across open cells.
+
+const SuiteData := preload("res://tests/suite_data.gd")
+
+
+## Open country, 9 x 5 cells of 1 km, 1 km to the pack px, with a bay from the south coast up
+## to y = 3 between x = 4.2 and 4.7: no cell of it is closed.
+func __bay() -> MarchPath:
+	var r := DataRepository.new()
+	r.map_info = {"distance_scale": "1"}
+	r.balance = {"army_max_slope": 1000, "army_march_snap_cells": 3, "army_march_shore_step_m": 50}
+	var land := PackedVector2Array([Vector2(0, 0), Vector2(9, 0), Vector2(9, 5), Vector2(4.7, 5),
+		Vector2(4.7, 1.8), Vector2(4.2, 1.8), Vector2(4.2, 5), Vector2(0, 5)])
+	r.coasts.append({"kind": "land", "polyline": land, "bbox": MapGeometry.bounds(land)})
+	var bytes := PackedByteArray()
+	bytes.resize(45)
+	var grid := MarchPath.build(r, 9, 5, 1000, bytes)
+	assert_eq(ArmyRoute.metres_per_pack_px(r), 1000, "premise: 1 km to the px")
+	grid.shore = MarchShore.of(r, 9, 5, 1000)
+	return grid
+
+
+func test_a_road_goes_round_a_bay_its_cells_hide() -> void:
+	var grid := __bay()
+	var from := Vector2i(1500, 3500)
+	var to := Vector2i(7500, 3500)
+	assert_true(grid.clear(from, to), "premise: no closed cell on the way")
+	assert_false(grid.walkable(from, to), "but water")
+	var road := grid.road(from, to)
+	assert_gt(road.size(), 1, "it bends")
+	assert_eq(road[-1], to)
+	var prev := from
+	for p: Vector2i in road:
+		assert_true(grid.shore.dry(prev, p), "%s -> %s is on land" % [prev, p])
+		prev = p
+	assert_eq(grid.road(from, Vector2i(3500, 1500)), [Vector2i(3500, 1500)], "no water between: straight on")
+
+
+func test_water_is_crossed_where_no_land_leads_round() -> void:
+	var grid := __bay()
+	for x in range(0, 9):
+		grid.closed[x] = 1      # the rows round the head of the bay
+		grid.closed[9 + x] = 1
+	var road := grid.road(Vector2i(1500, 3500), Vector2i(7500, 3500))
+	assert_eq(road[-1], Vector2i(7500, 3500))
+	assert_false(grid.shore.dry(Vector2i(1500, 3500), road[0]) and road.size() == 1, "over the bay")
+
+
+func test_a_grid_with_no_coast_asks_no_shore() -> void:
+	var r := DataRepository.new()
+	assert_null(MarchShore.of(r, 9, 5, 1000))
+
+
+## The 1st Heavy, sent 30 km west from Walbover: its road ran 8 km through the bay, more than
+## its day's march, so it spent a night there. Played day by day by the kernel's own day.
+func test_a_regiment_sent_past_a_bay_never_stands_in_it() -> void:
+	var repo := SuiteData.loaded()
+	var s := SuiteData.campaign(repo, 42)
+	s.pending_event = {}
+	var code := "kelvarn_1st_heavy_walbover_heavy"
+	var from := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)))
+	var to := from + Vector2i(-30000, 0)
+	var grid := MarchPath.of_pack(repo)
+	assert_false(grid.shore.dry(from, to), "premise: a bay lies on the straight line")
+	var prev := from
+	for p: Vector2i in ArmyRoute.route_m_of(repo, from, [], to):
+		assert_true(grid.shore.dry(prev, p), "%s -> %s is on land" % [prev, p])
+		prev = p
+	ArmyRoute.set_march_m(repo, s, code, to)
+	var engine := TickEngine.new(repo)
+	var nights := 0
+	while ArmyRoute.order_of(repo, s, code) == ArmySystem.ORDER_MARCH and nights < 20:
+		engine.resolve_day(s)
+		nights += 1
+		var at := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
+		assert_true(MapEconomy.is_dry(repo, at), "night %d is on land, at %s" % [nights, at])
+	assert_between(nights, 2, 19, "it arrives, after more than a day")

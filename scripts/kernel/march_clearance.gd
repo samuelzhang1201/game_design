@@ -478,8 +478,11 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 		return go_through
 	var grid: MarchPath = null if ArmyRoute.is_naval(repo, state, code) else MarchPath.of_pack(repo)
 	var leg_ok := Callable()
+	var over_water := Callable()
 	if grid != null:
 		leg_ok = func(a: Vector2i, b: Vector2i) -> bool:
+			return grid.walkable(a, b, [grid.cell_of(a), grid.cell_of(b)])
+		over_water = func(a: Vector2i, b: Vector2i) -> bool:
 			return grid.clear(a, b, [grid.cell_of(a), grid.cell_of(b)])
 	var way: Detour = null
 	if free_of >= 0:
@@ -492,6 +495,9 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 	if not way.is_open():
 		if blocker in camped:
 			return go_through
+		if grid != null:   # no land leads round
+			way = detour(here, path, round_centres, round_ds, over_water, round_hull)
+	if not way.is_open():
 		var wait := Verdict.new(Verdict.Kind.WAIT, blocker)
 		wait.dist = way.dist
 		return wait

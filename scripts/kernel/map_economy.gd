@@ -136,8 +136,13 @@ static func contains_land(repo: DataRepository, p: Vector2) -> bool:
 static func is_dry(repo: DataRepository, p: Vector2) -> bool:
 	if repo.coasts.is_empty():
 		return cell_at(repo, p) >= 0
+	return is_dry_in(repo.coasts, p)
+
+
+## is_dry by the loops alone (`coasts`: DataRepository.coasts, not empty).
+static func is_dry_in(coasts: Array[Dictionary], p: Vector2) -> bool:
 	var inside := false
-	for row: Dictionary in repo.coasts:
+	for row: Dictionary in coasts:
 		if (row["bbox"] as Rect2).has_point(p) and Geometry2D.is_point_in_polygon(p, row["polyline"]):
 			inside = not inside
 	return inside

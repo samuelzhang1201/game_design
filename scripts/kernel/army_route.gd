@@ -332,7 +332,7 @@ static func route_m_of(repo: DataRepository, from: Vector2i, waypoints: Array, t
 
 
 ## True when a leg's samples, from `start`, cross no closed cell of `grid`
-## but its two ends'.
+## but its two ends', and no water (MarchPath.walkable).
 static func leg_clear(grid: MarchPath, start: Vector2i, leg: Array) -> bool:
 	if grid == null:
 		return true
@@ -341,7 +341,7 @@ static func leg_clear(grid: MarchPath, start: Vector2i, leg: Array) -> bool:
 	var ends := [grid.cell_of(start), grid.cell_of(leg[leg.size() - 1])]
 	var prev := start
 	for p: Vector2i in leg:
-		if not grid.clear(prev, p, ends):
+		if not grid.walkable(prev, p, ends):
 			return false
 		prev = p
 	return true
