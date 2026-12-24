@@ -14,7 +14,7 @@ extends RefCounted
 static var _scenes: Dictionary = {}   # path -> PackedScene, null when missing
 static var _models: Dictionary = {}   # path -> a house scene's {mesh, materials}
 static var _houses_key := ""
-static var _houses_world := 0
+static var _houses_ground := ""  # the ground the kept rows are seated on (__ground_of)
 static var _houses: Dictionary = {}
 static var _farms: Dictionary = {}
 static var _streets_key := ""
@@ -52,22 +52,31 @@ static func house_model(path: String) -> Dictionary:
 
 
 ## The settlements' houses at `csv_path` (Map3DHouses.load_csv), parsed once per
-## file version and world. The rows carry each house's seat on `world`'s ground
-## (Map3DLayerHouses.refresh writes `_seat` into them), so another world gets
+## file version and ground. The rows carry each house's seat on `world`'s ground
+## (Map3DLayerHouses.refresh writes `_seat` into them), so another ground gets
 ## a parse of its own: a seat sampled on one world's terrain is never read on
-## another's. One world is kept, like Map3DWorldCache's one, and no untouched
-## copy beside it: the rows are some 40 MB, a parse a quarter of a second, and
-## another world is far slower to open than that.
+## another's. The same scene opened again is the same ground. One ground is kept,
+## like Map3DWorldCache's one world, and no untouched copy beside it: the rows are
+## some 40 MB, a parse a quarter of a second, and another world is far slower to
+## open than that.
 static func houses(csv_path: String, world: Node3D) -> Dictionary:
 	var key := "%s@%d" % [csv_path, FileAccess.get_modified_time(csv_path)]
-	var id := world.get_instance_id() if world != null else -1
-	if key != _houses_key or id != _houses_world:
+	var ground := __ground_of(world)
+	if key != _houses_key or ground != _houses_ground:
 		_houses_key = key
-		_houses_world = id
+		_houses_ground = ground
 		var all := Map3DHouses.load_csv(csv_path)
 		_houses = Map3DHouses.only(all, false)
 		_farms = Map3DHouses.only(all, true)
 	return _houses
+
+
+## Whose ground `world` is: its scene's, so every copy opened from one scene shares it; its own
+## when it was not opened from a scene.
+static func __ground_of(world: Node3D) -> String:
+	if world == null:
+		return ""
+	return world.scene_file_path if world.scene_file_path != "" else str(world.get_instance_id())
 
 
 ## The farmsteads and mills of the same file (Map3DHouses.LONE), kept with its settlements.
@@ -99,7 +108,7 @@ static func clear() -> void:
 	_scenes.clear()
 	_models.clear()
 	_houses_key = ""
-	_houses_world = 0
+	_houses_ground = ""
 	_houses = {}
 	_farms = {}
 	_streets_key = ""
