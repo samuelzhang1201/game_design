@@ -95,7 +95,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> D
 		card["intel"] = _intel_rows(repo, state, about, facts)
 		card["realm_links"] = RealmCards.links(repo, state, owner)
 	if state != null and TownStores.is_realm_town(repo, state, code):
-		var held := TownStores.stock_of(state, code)
+		var stock := TownStores.stock_of(state, code)
 		var lines := state.supply_lines.keys().filter(func(k: String) -> bool:
 			return state.supply_lines[k].town == code)
 		@warning_ignore("integer_division")
@@ -103,11 +103,11 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> D
 		# the whole, then only the purses that hold any (a "crown 0" says nothing)
 		var owners: Array = []
 		var parts: Array = []
-		for p: String in ["crown", "lord", "house"]:
-			if int(held[p]) > 0:
+		for p in TownStock.POOLS:
+			if stock.held(p) > 0:
 				owners.append(Msg.make("card.store." + p))
-				parts.append(Msg.make("card.store.part", {"whose": Msg.make("card.store." + p), "amount": MapRegiments.grouped(int(held[p]))}))
-		var whole := MapRegiments.grouped(int(held["crown"]) + int(held["lord"]) + int(held["house"]))
+				parts.append(Msg.make("card.store.part", {"whose": Msg.make("card.store." + p), "amount": MapRegiments.grouped(stock.held(p))}))
+		var whole := MapRegiments.grouped(stock.total())
 		var stored: Dictionary = Msg.make("card.store.whole", {"amount": whole}) if owners.is_empty() \
 			else (Msg.make("card.store.whole_one", {"amount": whole, "whose": owners[0]}) if owners.size() == 1
 				else Msg.make("card.store.whole_parts", {"amount": whole, "items": parts}))
@@ -219,11 +219,11 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	if state != null:   # the hazards in play there that the crown knows
 		for id: String in Hazards.active_ids(state):
 			if Hazards.known(repo, state, id) and Hazards.touches_province(repo, state, id, code):
-				var h: Dictionary = state.hazards[id]
-				var left := Hazards.months_left(state, id)
-				var kind: Dictionary = Hazards.kind_of(repo, String(h["kind"]))
-				fields.append(["hazard", Msg.make("card.hazard", {"hazard": h["label"],
-					"hazard_kind": DataRepository.authored(kind, "label") if not kind.is_empty() else String(h["kind"]),
+				var h := state.hazards[id]
+				var left := h.months_left(state)
+				var kind: Dictionary = Hazards.kind_of(repo, h.kind)
+				fields.append(["hazard", Msg.make("card.hazard", {"hazard": h.label,
+					"hazard_kind": DataRepository.authored(kind, "label") if not kind.is_empty() else h.kind,
 					"left": Msg.make("card.lasting") if left < 0 else Msg.make("card.months_left", {"n": left})})])
 	if state != null:
 		var moved := ChangeLog.last(state.territory_log, code)
@@ -395,11 +395,11 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	var works: Array = []
 	var artisan_pct := roundi(float(ManorBuildings.work_speed_permille(repo, state, province) - 1000) / 10.0)
 	var province_label := String(prov.get("label", province))
-	for w: Dictionary in ManorBuildings.works_of(state, cell):
-		var b := String(w["building"])
+	for w in ManorBuildings.works_of(state, cell):
+		var b := w.building
 		var left := ManorBuildings.work_days_left(repo, state, cell, b)
 		works.append({"building": b, "days_left": left,
-			"progress": ManorBuildings.work_progress(state, cell, b), "artisan_pct": artisan_pct})
+			"progress": w.progress(state.absolute_day()), "artisan_pct": artisan_pct})
 		names.append(Msg.make("card.work", {"building": b, "days": left,
 			"artisans": Msg.make("card.artisans", {"province": province, "pct": artisan_pct}) if artisan_pct > 0 else ""}))
 	card["works"] = works
@@ -573,8 +573,8 @@ static func slot_actions(repo: DataRepository, state: GameState, cell: int) -> A
 	var code := MapManors.code_of(repo, cell)
 	var specs: Array[OrderOffer] = []
 	var all: Array = ManorBuildings.buildings_of(state, cell)
-	for w: Dictionary in ManorBuildings.works_of(state, cell):
-		all.append(String(w["building"]))
+	for w in ManorBuildings.works_of(state, cell):
+		all.append(w.building)
 	for b: String in all:
 		var row: Dictionary = repo.manor_buildings.get(b, {})
 		var refund := roundf(float(row.get("civil_cost", 0)) * repo.bal("manor_demolish_refund"))
@@ -624,8 +624,8 @@ static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> 
 		# One HURRY per work in progress: gold off the days still to run.
 		var per_click := int(repo.bal("manor_rush_days_per_click"))
 		var rush_gold := per_click * int(repo.bal("build_rush_gold_per_day"))
-		for w: Dictionary in ManorBuildings.works_of(state, cell):
-			var b_w := String(w["building"])
+		for w in ManorBuildings.works_of(state, cell):
+			var b_w := w.building
 			var row_w: Dictionary = repo.manor_buildings.get(b_w, {})
 			specs.append(OrderOffer.make("MANOR_RUSH",
 				{"manor": code, "building": b_w, "days": per_click},

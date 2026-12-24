@@ -66,7 +66,7 @@ func test_cooldown_is_per_law() -> void:
 func test_an_unchanged_value_is_allowed_while_places_are_missing() -> void:
 	var value := _other_tax()
 	actions.execute(_law("tax_rate", value), s)
-	var id := int(s.law_decree["tax_rate"]["decree_id"])
+	var id := s.law_decree["tax_rate"].decree_id
 	assert_eq(actions.validate(_law("tax_rate", value), s), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value_word_lower": value}),
 		"every courier still rides: nothing is missing")
 	# one province's courier is lost on the road
@@ -81,7 +81,7 @@ func test_an_unchanged_value_is_allowed_while_places_are_missing() -> void:
 	var again: Dictionary = s.couriers[s.couriers.size() - 1]
 	assert_eq(String(CourierSystem.first_order(again)["scope_key"]), String(CourierSystem.first_order(gone)["scope_key"]))
 	assert_eq(int(CourierSystem.first_order(again)["decree_id"]), id, "the same decree, not a new one")
-	assert_eq(int(s.law_decree["tax_rate"]["decree_id"]), id)
+	assert_eq(s.law_decree["tax_rate"].decree_id, id)
 
 
 func test_the_cost_is_the_order_the_law_and_the_couriers() -> void:
@@ -239,13 +239,13 @@ func test_a_range_value_is_stored_in_plain_digits() -> void:
 	var padded := "0%d" % to
 	assert_eq(actions.validate(_law("tax_rate", padded), s), Msg.ok())
 	actions.execute(_law("tax_rate", padded), s)
-	assert_eq(String(s.law_decree["tax_rate"]["value"]), str(to), "stored as its digits")
+	assert_eq(s.law_decree["tax_rate"].value, str(to), "stored as its digits")
 	assert_eq(String(CourierSystem.first_order(s.couriers[0])["value"]), str(to), "and carried so")
 	assert_eq(actions.validate(_law("tax_rate", str(to)), s), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value_word_lower": str(to)}),
 		"the plain digits are the same value")
 	assert_eq(actions.validate(_law("tax_rate", "+%d" % to), s), Msg.make("order.refused.law_unchanged", {"law_label": "tax_rate", "value_word_lower": str(to)}))
 	assert_eq(LawSystem.decree(repo, s, "justice_severity", "04").size() > 0, true)
-	assert_eq(String(s.law_decree["justice_severity"]["value"]), "4")
+	assert_eq(s.law_decree["justice_severity"].value, "4")
 
 
 ## The laws screen words a refusal by its key (locale law.refusal_<key>);

@@ -116,10 +116,10 @@ static func _clause(c: String, state: GameState, data: DataRepository, figures: 
 		return FactionSystem.spent(data, state, c.substr(14))
 	if c.begins_with("action_since="):
 		var parts2 := c.substr(13).split(":")
-		var last := int(state.event_state["last_action_tick"].get(parts2[0], -99999))
+		var last := state.event_state.last_action(parts2[0])
 		return last >= state.tick - int(parts2[1])
 	if c.begins_with("flag="):
-		return c.substr(5) in state.event_state["flags"]
+		return c.substr(5) in state.event_state.flags
 	if c.begins_with("faction>="):
 		# faction>=<faction>:<stage> — it stands, at that stage or past it
 		var reached := c.substr(9).split(":")

@@ -35,8 +35,8 @@ var host := ""
 ## The town a garrison was left to hold, or the militia's town.
 var garrison_of := ""
 var militia_town := ""
-## The crown's laws a foe has heard of: {law: {value, decree_id}}.
-var received_laws: Dictionary = {}
+## The crown's laws a foe has heard of, by the law's code.
+var received_laws: Dictionary[String, LawVersion] = {}
 ## Why a split made this regiment: a message.
 var organization_reason: Variant = null
 ## The couriers' ids of the orders it was last given, -1 for none; 0 is an order placed on it

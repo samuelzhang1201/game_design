@@ -123,7 +123,7 @@ static func move(repo: DataRepository, state: GameState, realm: String, axis: St
 
 static func _flag(repo: DataRepository, state: GameState, realm: String, axis: String,
 		from_tier: int, to_tier: int) -> void:
-	var flags: Array = state.event_state.get("flags", [])
+	var story := EventState.edit_of(state)
 	var up := to_tier > from_tier
 	var prefixes: Array = []
 	if realm == repo.resolve_realm("player_realm"):
@@ -143,9 +143,7 @@ static func _flag(repo: DataRepository, state: GameState, realm: String, axis: S
 		while n != to_tier:
 			n += 1 if up else -1
 			var name := "%s_%s_%d" % [prefix, "up" if up else "down", n if up else n + 1]
-			if not flags.has(name):
-				flags.append(name)
-	state.event_state["flags"] = flags
+			story.raise_flag(name)
 
 
 ## The player realm's drift lines on `axis` from the laws: every law_effects row whose channel is
@@ -166,7 +164,7 @@ static func law_drift(repo: DataRepository, state: GameState, axis: String) -> A
 		var v := String(row["value"])
 		# Only a law the crown has actually decreed counts: a law at its seeded
 		# default (decree_id 0) is no policy yet, so a fresh reign drifts nothing.
-		if int(state.law_decree.get(law, {}).get("decree_id", 0)) <= 0:
+		if LawDecree.id_of(state, law) <= 0:
 			continue
 		var held := LawSystem.decreed(repo, state, law)
 		var amount := LawEffects.amount_of(repo, String(row["amount"]))

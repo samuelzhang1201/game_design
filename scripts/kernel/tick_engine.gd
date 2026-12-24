@@ -102,7 +102,7 @@ func resolve_day(state: GameState, close_month := false, parts := 0) -> Day:
 	# journal as "start", so the day's news (works crossing a milestone, the
 	# letters that came) is measured from it even across a pause and a save.
 	var start := {} if not state.day_resolution.is_empty() else {"tick": state.tick, "day": state.day,
-		"missive_id": state.next_missive_id, "works": state.manor_works.duplicate(true)}
+		"missive_id": state.next_missive_id, "works": ManorWork.save(state.manor_works)}
 	if not state.day_resolution.is_empty():
 		var incompatibility: Variant = DayResolution.incompatibility_reason(state.day_resolution)
 		if not incompatibility.is_empty():

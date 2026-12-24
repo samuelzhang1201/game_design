@@ -320,8 +320,7 @@ static func starving(repo: DataRepository, state: GameState, town: String) -> bo
 	if holder_of(repo, state, town) != repo.resolve_realm("player_realm"):
 		var rec := Siege.at_town(state, town)
 		return rec != null and rec.has_blockade() and rec.stores <= 0 and not defenders_of(repo, state, town).is_empty()
-	var st := TownStores.stock_of(state, town)
-	if int(st["crown"]) + int(st["lord"]) + int(st["house"]) > 0:
+	if TownStores.stock_of(state, town).total() > 0:
 		return false
 	var garrison := EnemyAi.garrison_of(repo, state, town)
 	if garrison.is_empty():

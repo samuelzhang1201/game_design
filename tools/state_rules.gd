@@ -240,8 +240,8 @@ static func __groups(repo: DataRepository, state: GameState, out: Array[String])
 
 static func __supplies(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	for town: String in state.town_stock:
-		for pool: String in TownStores.POOLS:
-			var units := int(state.town_stock[town].get(pool, 0))
+		for pool: String in TownStock.POOLS:
+			var units := state.town_stock[town].held(pool)
 			__want(out, units >= 0, "%s has %d units of the %s's" % [town, units, pool])
 	for code: String in state.supply_lines:
 		var line: SupplyLine = state.supply_lines[code]
@@ -317,9 +317,11 @@ static func __loans(repo: DataRepository, state: GameState, out: Array[String]) 
 
 
 static func __manors(repo: DataRepository, state: GameState, out: Array[String]) -> void:
-	for table: Dictionary in [state.manor_owner, state.manor_buildings, state.manor_works, state.manor_focus, state.workshop_rate, state.idle_buildings, state.manor_province]:
+	for table: Dictionary in [state.manor_owner, state.manor_buildings, state.manor_focus, state.workshop_rate, state.idle_buildings, state.manor_province]:
 		for cell: String in table:
 			__want(out, MapManors.is_manor(repo, int(cell)), "%s is no manor" % cell)
+	for work in state.manor_works:
+		__want(out, MapManors.is_manor(repo, work.cell), "%d is no manor" % work.cell)
 	for cell: String in state.manor_buildings:
 		var seen := {}
 		for building: String in state.manor_buildings[cell]:

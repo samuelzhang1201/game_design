@@ -172,7 +172,7 @@ func test_other_spenders_cannot_use_reserved_gold() -> void:
 func test_surrender_refusal_preserves_action_acceptance_captures_wounded() -> void:
 	var f := _fixture()
 	var enemy := String(f.battle.def[0])
-	Regiment.edit_of(f.state, enemy).received_laws = {"quarter": {"value": "refuse", "decree_id": 1}}
+	Regiment.edit_of(f.state, enemy).received_laws = {"quarter": LawVersion.new("refuse", 1)}
 	BattleOrders.issue(f.repo, f.state, _order(f, "attack-first", "attack"))
 	BattleOrders.deliver(f.repo, f.state, "attack-first")
 	BattleOrders.issue(f.repo, f.state, _order(f, "refused", "surrender"))
@@ -228,7 +228,7 @@ func test_surrender_cost_is_personnel_without_a_local_filing_fee() -> void:
 		f.state.king_state.x_m = at.x
 		f.state.king_state.y_m = at.y
 		var enemy := String(f.battle.def[0])
-		Regiment.edit_of(f.state, enemy).received_laws = {"quarter": {"value": "give" if accepts else "refuse", "decree_id": 1}}
+		Regiment.edit_of(f.state, enemy).received_laws = {"quarter": LawVersion.new("give" if accepts else "refuse", 1)}
 		var outcome := ActionSystem.new(f.repo).execute(ActionRequest.make("BATTLE_ORDER", {"regiment": f.code,
 			"battle_id": 993, "kind": "surrender", "request_id": "no-extra-fee"}), f.state)
 		assert_true(outcome.ok)
@@ -311,7 +311,7 @@ func test_free_local_surrender_survives_underfunded_reward_reservation() -> void
 		f.state.king_state.x_m = at.x
 		f.state.king_state.y_m = at.y
 		var enemy := String(f.battle.def[0])
-		Regiment.edit_of(f.state, enemy).received_laws = {"quarter": {"value": "give" if accepts else "refuse", "decree_id": 1}}
+		Regiment.edit_of(f.state, enemy).received_laws = {"quarter": LawVersion.new("give" if accepts else "refuse", 1)}
 		var actions := ActionSystem.new(f.repo)
 		assert_eq(BattleOrders.preview(f.repo, f.state, _order(f, "free-preview", "surrender")).reason, Msg.ok())
 		assert_eq(BattleOrders.preview(f.repo, f.state, _order(f, "hold-preview", "hold")).reason, Msg.ok())
