@@ -42,23 +42,17 @@ func _able_honest_governors() -> void:
 		c.attributes["integrity"] = 50
 
 ## The picture's first link of `type` (that touches `id`, when one is given), or null.
-func _link(g: Dictionary, type: String, id: String = "") -> LedgerLink:
-	for l: LedgerLink in g["links"]:
+func _link(g: LedgerPicture, type: String, id: String = "") -> LedgerLink:
+	for l in g.links:
 		if l.type == type and (id == "" or l.touches(id)):
 			return l
 	return null
 
-func _node(g: Dictionary, id: String) -> Dictionary:
-	for n: Dictionary in g["nodes"]:
-		if String(n["id"]) == id:
-			return n
-	return {}
-
-func _prop(node: Dictionary, key: String) -> Dictionary:
-	for p: Dictionary in node.get("props", []):
-		if String(p["key"]) == key:
-			return p
-	return {}
+func _gauge(star: LedgerPicture.Star, key: String) -> LedgerPicture.Gauge:
+	for g in star.gauges:
+		if g.key == key:
+			return g
+	return null
 
 func test_the_workshop_threads_carry_its_plan() -> void:
 	var g := Ledger.galaxy(data, s, {})
@@ -111,9 +105,9 @@ func test_the_hungry_host_loop_runs_when_the_ranks_go_hungry() -> void:
 	for c in s.regiments.keys():
 		s.regiments[c]["supplies"] = 0
 	var running := false
-	for lp: Dictionary in Ledger.galaxy(data, s, {})["loops"]:
-		if String(lp["id"]) == "hungry_host":
-			running = bool(lp["running"])
+	for lp in Ledger.galaxy(data, s, {}).loops:
+		if lp.id == "hungry_host":
+			running = lp.running
 	assert_true(running)
 
 func test_labels() -> void:
@@ -133,14 +127,14 @@ func test_the_instances_are_the_plans_rows() -> void:
 func test_a_regiment_carries_its_supplies_and_morale() -> void:
 	var code := SupplyRoad.months(data, s)[0].code
 	s.regiments[code]["morale"] = 42
-	var node := _node(Ledger.galaxy(data, s, {}), "regiment:" + code)
-	var sup := _prop(node, "supplies")
-	assert_eq(int(sup["value"]), ArmySystem.bars_of(data, s, code).y)
-	assert_eq(int(sup["max"]), 1000)
-	assert_eq(Words.text(data, s, sup["label"]), "Supplies")
-	var mor := _prop(node, "morale")
-	assert_eq(int(mor["value"]), 42)
-	assert_eq(int(mor["max"]), 100)
+	var star := Ledger.galaxy(data, s, {}).star("regiment:" + code)
+	var sup := _gauge(star, "supplies")
+	assert_eq(sup.value, ArmySystem.bars_of(data, s, code).y)
+	assert_eq(sup.most, 1000)
+	assert_eq(Words.text(data, s, sup.label), "Supplies")
+	var mor := _gauge(star, "morale")
+	assert_eq(mor.value, 42)
+	assert_eq(mor.most, 100)
 
 func test_a_pool_carries_its_stock_against_a_year_of_intake() -> void:
 	s.metrics["grain"] = 30.0
@@ -149,18 +143,18 @@ func test_a_pool_carries_its_stock_against_a_year_of_intake() -> void:
 	s.metrics["lord_strategic"] = 6.0
 	var g := Ledger.galaxy(data, s, {})
 	var months := int(data.bal("ledger_gauge_stock_months"))
-	var civ := _prop(_node(g, "type:civil_goods"), "stock")
-	assert_eq(int(civ["value"]), 100)
+	var civ := _gauge(g.star("type:civil_goods"), "stock")
+	assert_eq(civ.value, 100)
 	var intake := LedgerLinks.intake_of(data, s)
-	assert_eq(int(civ["max"]), maxi(int(intake["civil"]) * months, 1))
-	var strat := _prop(_node(g, "type:strategic_goods"), "stock")
-	assert_eq(int(strat["value"]), 11)
-	assert_eq(int(strat["max"]), maxi(int(intake["strategic"]) * months, 1))
+	assert_eq(civ.most, maxi(int(intake["civil"]) * months, 1))
+	var strat := _gauge(g.star("type:strategic_goods"), "stock")
+	assert_eq(strat.value, 11)
+	assert_eq(strat.most, maxi(int(intake["strategic"]) * months, 1))
 
 func test_a_star_without_a_property_carries_none() -> void:
 	var g := Ledger.galaxy(data, s, {})
-	assert_eq(_node(g, "type:gold")["props"], [])
-	assert_eq(_node(g, "character:you")["props"], [])
+	assert_true(g.star("type:gold").gauges.is_empty())
+	assert_true(g.star("character:you").gauges.is_empty())
 
 func test_a_foreign_regiment_shows_no_gauge_unless_in_dev_mode() -> void:
 	var realm := data.resolve_realm("player_realm")
@@ -174,9 +168,9 @@ func test_a_foreign_regiment_shows_no_gauge_unless_in_dev_mode() -> void:
 	if foreign == "":
 		pass_test("the pack has no foreign regiment")
 		return
-	assert_eq(LedgerResolvers.props_of(data, s, "regiment:" + foreign), [])
+	assert_eq(LedgerResolvers.gauges_of(data, s, "regiment:" + foreign).size(), 0)
 	Intel.dev_all = true
-	assert_eq(LedgerResolvers.props_of(data, s, "regiment:" + foreign).size(), 2)
+	assert_eq(LedgerResolvers.gauges_of(data, s, "regiment:" + foreign).size(), 2)
 
 # --- cards ---------------------------------------------
 

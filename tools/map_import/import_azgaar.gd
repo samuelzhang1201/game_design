@@ -1329,7 +1329,7 @@ func _run() -> int:
 	if not _save_png(sea_img, out_art + "/world_sea_distance.png"):
 		return 1
 	# the export draws some roads across a bay or down a river: they go round it, or beside it
-	if not RoutesAshore.mend_pack(out_data, sea_img, RoutesAshore.drawn_rivers(map_id)):
+	if not RoutesAshore.mend_pack(out_data, sea_img, RoutesAshore.drawn_rivers(map_id)).written:
 		return 1
 
 	# --- report -----------------------------------------------------------

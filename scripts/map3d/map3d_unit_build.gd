@@ -179,6 +179,7 @@ func warm() -> void:
 		var piece: Map3DPiece = _cold.pop_back()
 		if is_instance_valid(piece.build.node) and piece.build.node.is_inside_tree():
 			for anim: AnimationPlayer in piece.build.node.find_children("*", "AnimationPlayer", true, false):
+				Map3DAnimator.by_hand(anim, true)  # before the look-up, which the change would undo (Map3DPoses)
 				Map3DAnimator.warm(anim)
 			return
 

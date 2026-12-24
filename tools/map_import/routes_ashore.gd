@@ -8,8 +8,11 @@ extends SceneTree
 ## The rivers are the bake's own (rivers.json), which come of the pack's rivers and not of its
 ## routes; a pack without a bake keeps its roads until it has one.
 ## tools/map_import/import_azgaar.gd calls mend_pack after it has written a pack; by hand:
-##   Godot --headless --path . -s tools/map_import/routes_ashore.gd [-- --map ID]
+##   Godot --headless --path . -s tools/map_import/routes_ashore.gd [-- --map ID] [--settled]
 ## The routes are an input of the map's bake: bake it again afterwards.
+## The bake runs it as its last step with --settled (tools/map3d/build_pack.sh), since only a
+## bake knows where its rivers are drawn: it fails when a course was moved, which asks for
+## another bake, or when one still lies in the water.
 
 const GROUPS := ["roads", "trails"]
 ## In pack px (beria: 50 m of the 3D map each).
@@ -69,12 +72,34 @@ func _init() -> void:
 	if at >= 0 and at + 1 < args.size():
 		map = args[at + 1]
 	var sea := Image.load_from_file(ProjectSettings.globalize_path("res://assets/maps/%s/world_sea_distance.png" % map))
-	quit(0 if sea != null and mend_pack("res://data/maps/" + map, sea, drawn_rivers(map)) else 1)
+	if sea == null:
+		quit(1)
+		return
+	var got := mend_pack("res://data/maps/" + map, sea, drawn_rivers(map))
+	if not got.written:
+		quit(1)
+		return
+	if "--settled" in args and (got.moved > 0 or got.wet > 0):
+		if got.moved > 0:
+			print("routes_ashore: %d courses were moved off the water: bake the map again" % got.moved)
+		if got.wet > 0:
+			print("routes_ashore: %d courses still lie in the water" % got.wet)
+		quit(1)
+		return
+	quit(0)
+
+
+## What mending a pack came to.
+class Mended:
+	var written := false  ## routes.csv was written
+	var moved := 0        ## the roads and trails that go another way now
+	var wet := 0          ## those that still lie over the sea or along in a river
 
 
 ## Mend the routes of the pack whose tables lie in `data_dir`; `sea`: its world_sea_distance.png,
 ## `drawn`: drawn_rivers.
-static func mend_pack(data_dir: String, sea: Image, drawn: Rivers) -> bool:
+static func mend_pack(data_dir: String, sea: Image, drawn: Rivers) -> Mended:
+	var out := Mended.new()
 	var path := data_dir + "/geography/routes.csv"
 	var lines := FileAccess.get_file_as_string(path).split("\n")
 	var steps := int(DataCsv.parse_csv("res://data/screens/map3d/balance.csv", ["key", "value"]).filter(
@@ -99,6 +124,8 @@ static func mend_pack(data_dir: String, sea: Image, drawn: Rivers) -> bool:
 		var along := in_river(after[i], drawn, steps)
 		if along > 0.0:
 			print("routes_ashore: %s stays in a river for %.1f px" % [code, along])
+		if wet > 0.0 or along > 0.0:
+			out.wet += 1
 	for i in lines.size():
 		var code := lines[i].get_slice(",", 0)
 		if new_rows.has(code):
@@ -107,8 +134,10 @@ static func mend_pack(data_dir: String, sea: Image, drawn: Rivers) -> bool:
 			lines[i] = "%s,%s,%s" % [head, String.num(length_of(course), 1), "|".join(Array(course).map(
 				func(p: Vector2) -> String: return "%s %s" % [__num(p.x), __num(p.y)]))]
 	print("routes_ashore: %d of %d roads and trails go another way" % [new_rows.size(), land.size()])
+	out.moved = new_rows.size()
 	var f := FileAccess.open(path, FileAccess.WRITE)
-	return f != null and f.store_string("\n".join(lines))
+	out.written = f != null and f.store_string("\n".join(lines))
+	return out
 
 
 ## The rivers of map `map` as its bake draws them, in pack px; none without a bake.

@@ -1,21 +1,111 @@
 class_name WarPlans
-extends RefCounted
+extends StateRecord
 ## The WAR ROOM's plans: the player's own paper on the plotting table — SUPPOSED enemy pieces
 ## (one land arm, a headcount, a side) and the staff's STROKES (axis arrows, front lines,
-## phase lines, objectives). Saved whole in `GameState.war_plans`, whole metres of the pack's
+## phase lines, objectives). `state.war_plans`, saved whole, in whole metres of the pack's
 ## measure; no kernel rule reads them (WarGround's read-only reading of a supposed piece
 ## aside). Written only through the kernel's commands. Every write raises `rev`, the key the
 ## room's caches turn on.
 
+
+## A supposed enemy host, standing where the player put it.
+class Piece extends StateRecord:
+	const ALWAYS: Array[String] = ["arm", "heads", "side", "x_m", "y_m", "facing_deg"]
+	var arm := ""
+	var heads := 0
+	var side := UNKNOWN      # a kingdom's code, or UNKNOWN
+	var x_m := 0
+	var y_m := 0
+	var facing_deg := 0      # 0 east, 90 south
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+	## Where it stands, in pack px.
+	func at_px(repo: DataRepository) -> Vector2:
+		return ArmyRoute.metres_to_pack(repo, Vector2i(x_m, y_m))
+
+
+## A mark of the staff's crayon or pen.
+class Stroke extends StateRecord:
+	const ALWAYS: Array[String] = ["kind", "colour", "dashed", "flip", "name", "pts", "r_m"]
+	const SOMETIMES: Array[String] = ["of"]
+	var kind := ""                  # a row of war_plan_kinds
+	var colour := "ink"             # one of COLOURS
+	var dashed := false             # saved as 0 or 1
+	var flip := 0                   # a front's teeth: 0 the drawer's right, 1 the left
+	var name := ""
+	var pts: Array[Vector2i] = []   # its control points, a ring's centre; saved as pairs
+	var r_m := 0                    # a ring's radius, 0 for any other
+	var of := ""                    # the supposed piece or intel hint a red arrow is drawn for, "" none
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+	func _sometimes() -> Array[String]:
+		return SOMETIMES
+
+	func clone() -> Stroke:
+		return super() as Stroke
+
+	func to_dict() -> Dictionary:
+		var d := super()
+		d["dashed"] = 1 if dashed else 0
+		d["pts"] = pts.map(func(p: Vector2i) -> Array: return [p.x, p.y])
+		return d
+
+	func read(d: Dictionary) -> void:
+		var typed := d.duplicate()
+		typed["dashed"] = int(d.get("dashed", 0)) != 0
+		typed["pts"] = MarchRoute.from_pairs(d.get("pts", []))
+		super(typed)
+
+	## Its control points in pack px.
+	func points_px(repo: DataRepository) -> PackedVector2Array:
+		var out := PackedVector2Array()
+		for p in pts:
+			out.append(ArmyRoute.metres_to_pack(repo, p))
+		return out
+
+	## Its radius in pack px (0 but for a ring).
+	func radius_px(repo: DataRepository) -> float:
+		return ArmyRoute.metres_to_pack(repo, Vector2i(r_m, 0)).x
+
+	## The pack-px box it covers (a ring by its rim).
+	func bounds_px(repo: DataRepository) -> Rect2:
+		var line := points_px(repo)
+		var box := Rect2(line[0], Vector2.ZERO)
+		for p in line:
+			box = box.expand(p)
+		return box.grow(maxf(radius_px(repo), 0.5))
+
+
+const ALWAYS: Array[String] = ["pieces", "strokes", "next_id", "rev"]
 const UNKNOWN := "unknown"
+## The two tables, as `clear` names them.
 const PIECES := "pieces"
 const STROKES := "strokes"
 const COLOURS := ["blue", "red", "ink"]
 const _ROMAN := [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]
 
+var pieces: Dictionary[String, Piece] = {}     ## "p<n>" -> Piece
+var strokes: Dictionary[String, Stroke] = {}   ## "s<n>" -> Stroke
+var next_id := 0                               ## the last number given, to either
+var rev := 0
 
-static func empty() -> Dictionary:
-	return {PIECES: {}, STROKES: {}, "next_id": 0, "rev": 0}
+
+func _always() -> Array[String]:
+	return ALWAYS
+
+
+func clone() -> WarPlans:
+	return super() as WarPlans
+
+
+## The plans of `state`, to be written (StateRecord.to_write).
+static func edit_of(state: GameState) -> WarPlans:
+	state.war_plans = state.war_plans.to_write() as WarPlans
+	return state.war_plans
 
 
 ## The land arms a supposed piece may be: every unit type that is not a
@@ -58,162 +148,164 @@ static func default_side(repo: DataRepository, state: GameState, pos: Vector2, l
 	return last if last in sides(repo) else UNKNOWN
 
 
-static func _on_land(repo: DataRepository, pos: Vector2) -> bool:
+static func __on_land(repo: DataRepository, pos: Vector2) -> bool:
 	var cell := MapEconomy.cell_at(repo, pos)
 	return cell >= 0 and not MapTerrain.is_water(repo.cells[cell])
 
 
+func __number() -> int:
+	next_id += 1
+	return next_id
+
+
+func __changed() -> void:
+	touch()
+	rev += 1
+
+
+# --- supposed pieces --------------------------------------------------------
+
 ## Why a supposed piece cannot stand there, a message; "" when it can.
-static func refusal(repo: DataRepository, state: GameState, arm: String, _heads: int, side: String, pos: Vector2) -> Variant:
+func refusal(repo: DataRepository, arm: String, side: String, pos: Vector2) -> Variant:
 	if not arm in arms(repo):
 		return Msg.make("war.plan.refused.arm")
 	if not side in sides(repo):
 		return Msg.make("war.plan.refused.side")
-	if not _on_land(repo, pos):
+	if not __on_land(repo, pos):
 		return Msg.make("war.plan.refused.on_land")
 	var cap := int(repo.bal("war_plan_pieces_max"))
-	if (state.war_plans[PIECES] as Dictionary).size() >= cap:
+	if pieces.size() >= cap:
 		return Msg.make("war.plan.refused.pieces_full", {"cap": cap})
 	return ""
 
 
-static func _metres(repo: DataRepository, pos: Vector2) -> Vector2i:
-	return ArmyRoute.pack_to_metres(repo, pos)
-
-
-static func _next_id(state: GameState, prefix: String) -> String:
-	state.war_plans["next_id"] = int(state.war_plans["next_id"]) + 1
-	return "%s%d" % [prefix, int(state.war_plans["next_id"])]
-
-
-static func bump(state: GameState) -> void:
-	state.war_plans["rev"] = int(state.war_plans["rev"]) + 1
-
-
 ## Places a supposed piece; its id, "" when refused.
-static func place(repo: DataRepository, state: GameState, arm: String, heads: int, side: String,
-		pos: Vector2, facing_deg := 0) -> String:
-	if not Msg.is_blank(refusal(repo, state, arm, heads, side, pos)):
+func place(repo: DataRepository, arm: String, heads: int, side: String, pos: Vector2, facing_deg := 0) -> String:
+	if not Msg.is_blank(refusal(repo, arm, side, pos)):
 		return ""
-	var m := _metres(repo, pos)
-	var id := _next_id(state, "p")
-	state.war_plans[PIECES][id] = {"arm": arm, "heads": heads_of(repo, heads), "side": side,
-		"x_m": m.x, "y_m": m.y, "facing_deg": posmod(facing_deg, 360)}
-	bump(state)
+	__changed()
+	var p := Piece.new()
+	__describe(repo, p, arm, heads, side)
+	__stand(repo, p, pos, facing_deg)
+	var id := "p%d" % __number()
+	pieces[id] = p
 	return id
 
 
-## A piece or a stroke point in pack px.
-static func at_px(repo: DataRepository, item: Dictionary) -> Vector2:
-	return ArmyRoute.metres_to_pack(repo, Vector2i(int(item["x_m"]), int(item["y_m"])))
+static func __describe(repo: DataRepository, p: Piece, arm: String, heads: int, side: String) -> void:
+	p.arm = arm
+	p.heads = heads_of(repo, heads)
+	p.side = side
 
 
-static func move_piece(repo: DataRepository, state: GameState, id: String, to_px: Vector2, facing_deg: int) -> bool:
-	var p: Dictionary = (state.war_plans[PIECES] as Dictionary).get(id, {})
-	if p.is_empty() or not _on_land(repo, to_px):
+static func __stand(repo: DataRepository, p: Piece, pos: Vector2, facing_deg: int) -> void:
+	var m := ArmyRoute.pack_to_metres(repo, pos)
+	p.x_m = m.x
+	p.y_m = m.y
+	p.facing_deg = posmod(facing_deg, 360)
+
+
+func move_piece(repo: DataRepository, id: String, to_px: Vector2, facing_deg: int) -> bool:
+	if not pieces.has(id) or not __on_land(repo, to_px):
 		return false
-	var m := _metres(repo, to_px)
-	p["x_m"] = m.x
-	p["y_m"] = m.y
-	p["facing_deg"] = posmod(facing_deg, 360)
-	bump(state)
+	__changed()
+	__stand(repo, pieces[id], to_px, facing_deg)
 	return true
 
 
-static func edit_piece(repo: DataRepository, state: GameState, id: String, arm: String, heads: int, side: String) -> bool:
-	var p: Dictionary = (state.war_plans[PIECES] as Dictionary).get(id, {})
-	if p.is_empty() or not arm in arms(repo) or not side in sides(repo):
+func edit_piece(repo: DataRepository, id: String, arm: String, heads: int, side: String) -> bool:
+	if not pieces.has(id) or not arm in arms(repo) or not side in sides(repo):
 		return false
-	p["arm"] = arm
-	p["heads"] = heads_of(repo, heads)
-	p["side"] = side
-	bump(state)
+	__changed()
+	__describe(repo, pieces[id], arm, heads, side)
 	return true
 
 
-## Removes a piece or a stroke by id; a piece takes the red arrows drawn
-## for it (`of`) with it.
-static func remove(state: GameState, id: String) -> bool:
-	var gone: bool = (state.war_plans[PIECES] as Dictionary).erase(id) or (state.war_plans[STROKES] as Dictionary).erase(id)
-	if gone and id.begins_with("p"):
-		var strokes: Dictionary = state.war_plans[STROKES]
-		for sid: String in strokes.keys():
-			if String((strokes[sid] as Dictionary).get("of", "")) == id:
-				strokes.erase(sid)
-	if gone:
-		bump(state)
-	return gone
-
-
-## Puts a snapshot of war_plans back (the room's undo): a change like any other.
-static func restore(state: GameState, plans: Dictionary) -> void:
-	var rev := int(state.war_plans["rev"])
-	state.war_plans = plans.duplicate(true)
-	state.war_plans["rev"] = maxi(rev, int(plans.get("rev", 0))) + 1
-
-
-## The supposed pieces standing in a pack-px rect, by id, each with its `id`
-## and `at` (pack px).
-static func pieces_in(repo: DataRepository, state: GameState, rect: Rect2) -> Array:
-	var out: Array = []
-	var ids: Array = (state.war_plans[PIECES] as Dictionary).keys()
+## The supposed pieces standing in a pack-px rect, in the order of their ids.
+func pieces_in(repo: DataRepository, rect: Rect2) -> Dictionary[String, Piece]:
+	var out: Dictionary[String, Piece] = {}
+	var ids := pieces.keys()
 	ids.sort()
 	for id: String in ids:
-		var p: Dictionary = (state.war_plans[PIECES][id] as Dictionary).duplicate()
-		p["at"] = at_px(repo, p)
-		if rect.has_point(p["at"]):
-			p["id"] = id
-			out.append(p)
+		if rect.has_point(pieces[id].at_px(repo)):
+			out[id] = pieces[id]
 	return out
 
 
-## The supposed piece nearest a pack point within `km` of the pack's measure
-## (with its `id` and `at`), {} when none.
-static func piece_near(repo: DataRepository, state: GameState, at: Vector2, km: float) -> Dictionary:
+## The supposed piece nearest a pack point within `km` of the pack's measure,
+## null when none.
+func piece_near(repo: DataRepository, at: Vector2, km: float) -> Piece:
 	var reach := km * WarSheets.px_per_unit(repo)
-	var best := {}
-	var best_d := reach
-	for p: Dictionary in pieces_in(repo, state, Rect2(at - Vector2.ONE * reach, Vector2.ONE * reach * 2.0)):
-		var d := (p["at"] as Vector2).distance_to(at)
-		if d <= best_d:
-			best_d = d
+	var best: Piece = null
+	for p: Piece in pieces_in(repo, Rect2(at - Vector2.ONE * reach, Vector2.ONE * reach * 2.0)).values():
+		var d := p.at_px(repo).distance_to(at)
+		if d <= reach:
+			reach = d
 			best = p
 	return best
 
 
+# --- both -------------------------------------------------------------------
+
+## Removes a piece or a stroke by id; a piece takes the red arrows drawn
+## for it (`of`) with it.
+func remove(id: String) -> bool:
+	if not pieces.has(id) and not strokes.has(id):
+		return false
+	__changed()
+	pieces.erase(id)
+	strokes.erase(id)
+	for sid: String in strokes.keys():
+		if strokes[sid].of == id:
+			strokes.erase(sid)
+	return true
+
+
 ## Removes every piece (`kind` PIECES) or stroke (STROKES) lying in a rect;
 ## how many went.
-static func clear(repo: DataRepository, state: GameState, kind: String, rect: Rect2) -> int:
-	var hits: Array = pieces_in(repo, state, rect) if kind == PIECES else strokes_in(repo, state, rect)
-	for h: Dictionary in hits:
-		(state.war_plans[kind] as Dictionary).erase(String(h["id"]))
-	if not hits.is_empty():
-		bump(state)
+func clear(repo: DataRepository, kind: String, rect: Rect2) -> int:
+	var hits: Array = pieces_in(repo, rect).keys() if kind == PIECES else strokes_in(repo, rect).keys()
+	if hits.is_empty():
+		return 0
+	__changed()
+	for id: String in hits:
+		pieces.erase(id)
+		strokes.erase(id)
 	return hits.size()
+
+
+## Puts a snapshot of the plans back (the room's undo): a change like any other.
+func restore(snapshot: WarPlans) -> void:
+	__changed()
+	var back := snapshot.clone()
+	pieces = back.pieces
+	strokes = back.strokes
+	next_id = back.next_id
+	rev = maxi(rev, back.rev + 1)
 
 
 # --- strokes ----------------------------------------------------------------
 
 ## Why a stroke cannot be drawn; "" when it can. A path needs two points to
 ## war_plan_points_max; a ring one point and a radius.
-static func stroke_refusal(repo: DataRepository, state: GameState, kind: String, colour: String,
-		pts_px: PackedVector2Array, r_px: float, name: String) -> Variant:
+func stroke_refusal(repo: DataRepository, kind: String, colour: String, pts_px: PackedVector2Array, r_px: float,
+		name: String) -> Variant:
 	if not repo.war_plan_kinds.has(kind):
 		return Msg.make("war.plan.refused.mark")
 	if not colour in COLOURS:
 		return Msg.make("war.plan.refused.colour")
-	var shape: Variant = _shape_refusal(repo, kind, pts_px, r_px)
+	var shape: Variant = __shape_refusal(repo, kind, pts_px, r_px)
 	if not Msg.is_blank(shape):
 		return shape
 	if name.length() > int(repo.bal("war_plan_name_chars")):
 		return Msg.make("war.plan.refused.name_long", {"letters": int(repo.bal("war_plan_name_chars"))})
 	var cap := int(repo.bal("war_plan_strokes_max"))
-	if (state.war_plans[STROKES] as Dictionary).size() >= cap:
+	if strokes.size() >= cap:
 		return Msg.make("war.plan.refused.marks_full", {"cap": cap})
 	return ""
 
 
-static func _shape_refusal(repo: DataRepository, kind: String, pts_px: PackedVector2Array, r_px: float) -> Variant:
+static func __shape_refusal(repo: DataRepository, kind: String, pts_px: PackedVector2Array, r_px: float) -> Variant:
 	match String(repo.war_plan_kinds[kind]["gesture"]):
 		"ring":
 			if pts_px.size() != 1 or r_px <= 0.0:
@@ -229,27 +321,31 @@ static func _shape_refusal(repo: DataRepository, kind: String, pts_px: PackedVec
 	return ""
 
 
-static func _pts_m(repo: DataRepository, pts_px: PackedVector2Array) -> Array:
-	var out: Array = []
+static func __set_shape(repo: DataRepository, s: Stroke, pts_px: PackedVector2Array, r_px: float) -> void:
+	s.pts.clear()
 	for p in pts_px:
-		var m := _metres(repo, p)
-		out.append([m.x, m.y])
-	return out
+		s.pts.append(ArmyRoute.pack_to_metres(repo, p))
+	s.r_m = ArmyRoute.pack_to_metres(repo, Vector2(r_px, 0.0)).x
 
 
 ## Draws a stroke; its id, "" when refused. `flip` its facing (a front's
 ## teeth: 0 the drawer's right, 1 the left; -1 the right); `of` the supposed
 ## piece or intel hint a red arrow is drawn for, "" none.
-static func draw(repo: DataRepository, state: GameState, kind: String, colour: String,
-		pts_px: PackedVector2Array, r_px: float, name: String, dashed := false, flip := -1, of := "") -> String:
-	if not Msg.is_blank(stroke_refusal(repo, state, kind, colour, pts_px, r_px, name)):
+func draw(repo: DataRepository, kind: String, colour: String, pts_px: PackedVector2Array, r_px: float, name: String,
+		dashed := false, flip := -1, of := "") -> String:
+	if not Msg.is_blank(stroke_refusal(repo, kind, colour, pts_px, r_px, name)):
 		return ""
-	var id := _next_id(state, "s")
-	state.war_plans[STROKES][id] = {"kind": kind, "colour": colour, "dashed": 1 if dashed else 0,
-		"flip": 1 if flip == 1 else 0, "name": name, "pts": _pts_m(repo, pts_px), "r_m": _metres(repo, Vector2(r_px, 0.0)).x}
-	if of != "":
-		state.war_plans[STROKES][id]["of"] = of
-	bump(state)
+	__changed()
+	var s := Stroke.new()
+	s.kind = kind
+	s.colour = colour
+	s.dashed = dashed
+	s.flip = 1 if flip == 1 else 0
+	s.name = name
+	s.of = of
+	__set_shape(repo, s, pts_px, r_px)
+	var id := "s%d" % __number()
+	strokes[id] = s
 	return id
 
 
@@ -276,114 +372,83 @@ static func facing_flip(pts: PackedVector2Array, targets: Array) -> int:
 ## What a front of `colour` faces (pack px): for red, the blue strokes'
 ## points and `ours` (our pieces); for blue, the red strokes' points and the
 ## supposed pieces; nothing for ink. The stroke `except_id` is left out.
-static func opposing_points(repo: DataRepository, state: GameState, colour: String, ours: Array,
-		except_id := "") -> Array:
+func opposing_points(repo: DataRepository, colour: String, ours: Array, except_id := "") -> Array:
 	var out: Array = []
 	if not colour in ["red", "blue"]:
 		return out
 	var other := "blue" if colour == "red" else "red"
-	var ids: Array = (state.war_plans[STROKES] as Dictionary).keys()
+	var ids := strokes.keys()
 	ids.sort()
 	for id: String in ids:
-		var s: Dictionary = state.war_plans[STROKES][id]
-		if id != except_id and String(s["colour"]) == other:
-			out.append_array(Array(points_px(repo, s)))
+		if id != except_id and strokes[id].colour == other:
+			out.append_array(Array(strokes[id].points_px(repo)))
 	if colour == "red":
 		out.append_array(ours)
 	else:
-		for p: Dictionary in pieces_in(repo, state, Rect2(-Vector2.ONE * 1e9, Vector2.ONE * 2e9)):
-			out.append(p["at"])
+		for p: Piece in pieces_in(repo, Rect2(-Vector2.ONE * 1e9, Vector2.ONE * 2e9)).values():
+			out.append(p.at_px(repo))
 	return out
 
 
-## A stroke's control points in pack px.
-static func points_px(repo: DataRepository, s: Dictionary) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for p: Array in s["pts"]:
-		out.append(ArmyRoute.metres_to_pack(repo, Vector2i(int(p[0]), int(p[1]))))
-	return out
-
-
-## A stroke's radius in pack px (0 but for a ring).
-static func radius_px(repo: DataRepository, s: Dictionary) -> float:
-	return ArmyRoute.metres_to_pack(repo, Vector2i(int(s.get("r_m", 0)), 0)).x
-
-
-## The pack-px box a stroke covers (a ring by its rim).
-static func bounds_of(repo: DataRepository, s: Dictionary) -> Rect2:
-	var pts := points_px(repo, s)
-	var box := Rect2(pts[0], Vector2.ZERO)
-	for p in pts:
-		box = box.expand(p)
-	return box.grow(maxf(radius_px(repo, s), 0.5))
-
-
-## The strokes whose box touches a pack-px rect, by id, each with its `id`.
-static func strokes_in(repo: DataRepository, state: GameState, rect: Rect2) -> Array:
-	var out: Array = []
-	var ids: Array = (state.war_plans[STROKES] as Dictionary).keys()
+## The strokes whose box touches a pack-px rect, in the order they were drawn.
+func strokes_in(repo: DataRepository, rect: Rect2) -> Dictionary[String, Stroke]:
+	var out: Dictionary[String, Stroke] = {}
+	var ids := strokes.keys()
 	ids.sort_custom(func(a: String, b: String) -> bool: return a.substr(1).to_int() < b.substr(1).to_int())
 	for id: String in ids:
-		var s: Dictionary = state.war_plans[STROKES][id]
-		if bounds_of(repo, s).intersects(rect):
-			var row := s.duplicate(true)
-			row["id"] = id
-			out.append(row)
+		if strokes[id].bounds_px(repo).intersects(rect):
+			out[id] = strokes[id]
 	return out
 
 
-static func reshape(repo: DataRepository, state: GameState, id: String, pts_px: PackedVector2Array, r_px := -1.0) -> bool:
-	var s: Dictionary = (state.war_plans[STROKES] as Dictionary).get(id, {})
-	if s.is_empty():
+## Gives a stroke other points, and a ring another radius (below 0: as it is).
+func reshape(repo: DataRepository, id: String, pts_px: PackedVector2Array, r_px := -1.0) -> bool:
+	if not strokes.has(id):
 		return false
-	var r := radius_px(repo, s) if r_px < 0.0 else r_px
-	if not Msg.is_blank(_shape_refusal(repo, String(s["kind"]), pts_px, r)):
+	var r := strokes[id].radius_px(repo) if r_px < 0.0 else r_px
+	if not Msg.is_blank(__shape_refusal(repo, strokes[id].kind, pts_px, r)):
 		return false
-	s["pts"] = _pts_m(repo, pts_px)
-	s["r_m"] = _metres(repo, Vector2(r, 0.0)).x
-	bump(state)
+	__changed()
+	__set_shape(repo, strokes[id], pts_px, r)
 	return true
 
 
-static func shift(repo: DataRepository, state: GameState, id: String, offset_px: Vector2) -> bool:
-	var s: Dictionary = (state.war_plans[STROKES] as Dictionary).get(id, {})
-	if s.is_empty():
+func shift(repo: DataRepository, id: String, offset_px: Vector2) -> bool:
+	if not strokes.has(id):
 		return false
-	var pts := points_px(repo, s)
+	var pts := strokes[id].points_px(repo)
 	for i in pts.size():
 		pts[i] += offset_px
-	return reshape(repo, state, id, pts)
+	return reshape(repo, id, pts)
 
 
 ## Changes a stroke's `colour`, `dashed`, `flip` or `name`.
-static func restyle(repo: DataRepository, state: GameState, id: String, changes: Dictionary) -> bool:
-	var s: Dictionary = (state.war_plans[STROKES] as Dictionary).get(id, {})
-	if s.is_empty():
+func restyle(repo: DataRepository, id: String, changes: Dictionary) -> bool:
+	if not strokes.has(id):
 		return false
 	if changes.has("colour") and not String(changes["colour"]) in COLOURS:
 		return false
 	if changes.has("name") and String(changes["name"]).length() > int(repo.bal("war_plan_name_chars")):
 		return false
-	for k: String in ["colour", "name"]:
-		if changes.has(k):
-			s[k] = String(changes[k])
-	for k: String in ["dashed", "flip"]:
-		if changes.has(k):
-			s[k] = 1 if int(changes[k]) != 0 else 0
-	bump(state)
+	__changed()
+	var s := strokes[id]
+	s.colour = String(changes.get("colour", s.colour))
+	s.name = String(changes.get("name", s.name))
+	s.dashed = bool(changes.get("dashed", s.dashed))
+	s.flip = 1 if int(changes.get("flip", s.flip)) != 0 else 0
 	return true
 
 
 ## The first default name of a kind no stroke carries yet ("Line II",
 ## "Obj. B", "3"); "" for a kind with none.
-static func next_name(repo: DataRepository, state: GameState, kind: String) -> String:
+func next_name(repo: DataRepository, kind: String) -> String:
 	var pattern := String((repo.war_plan_kinds.get(kind, {}) as Dictionary).get("name_default", ""))
 	if pattern == "":
 		return ""
 	var used := {}
-	for s: Dictionary in (state.war_plans[STROKES] as Dictionary).values():
-		if String(s["kind"]) == kind:
-			used[String(s["name"])] = true
+	for s: Stroke in strokes.values():
+		if s.kind == kind:
+			used[s.name] = true
 	var n := 1
 	while true:
 		var name := pattern.format({"roman": roman(n), "letter": letters(n), "n": str(n)})

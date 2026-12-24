@@ -9,6 +9,31 @@ extends RefCounted
 ## view routes the pointer here and hands what is drawn to the screen, which
 ## writes it.
 
+## A stroke as it lies on the screen.
+class Laid extends RefCounted:
+	var id: String
+	var stroke: WarPlans.Stroke
+	var ctrl: PackedVector2Array   # its control points, a ring's centre
+	var r: float                   # a ring's radius, 0 for any other
+
+	func _init(p_id: String, p_stroke: WarPlans.Stroke, p_ctrl: PackedVector2Array, p_r: float) -> void:
+		id = p_id
+		stroke = p_stroke
+		ctrl = p_ctrl
+		r = p_r
+
+	func is_ring(repo: DataRepository) -> bool:
+		return String((repo.war_plan_kinds.get(stroke.kind, {}) as Dictionary).get("gesture", "")) == "ring"
+
+	## Its handles: its control points; a ring its centre and a point on its rim.
+	func handles(repo: DataRepository) -> PackedVector2Array:
+		return PackedVector2Array([ctrl[0], ctrl[0] + Vector2(r, 0.0)]) if is_ring(repo) else ctrl
+
+	func distance_to(repo: DataRepository, at: Vector2) -> float:
+		return WarPlanGeometry.ring_hit(ctrl[0], r, at) if is_ring(repo) \
+			else WarPlanGeometry.hit(WarPlanGeometry.curve(ctrl, 4.0), at)
+
+
 const HAND := "hand"
 const SIDES := ["red", "blue"]
 
@@ -158,41 +183,28 @@ func release(pack_px: Vector2, screen_px: Vector2, shift: bool, px_per_pack: flo
 	return out
 
 
-## What a screen point picks among `strokes` ({id, kind, ctrl, r}, screen
-## px): the chosen stroke's handle first (a ring's: 0 its centre, 1 its rim
+## What a screen point picks among `strokes`: the chosen stroke's handle first (a ring's: 0 its centre, 1 its rim
 ## east of it), then the nearest line or rim within `radius`; {id, handle} or {}.
-static func hit(repo: DataRepository, strokes: Array, at: Vector2, chosen: String, radius: float) -> Dictionary:
-	for s: Dictionary in strokes:
-		if String(s["id"]) != chosen:
+static func hit(repo: DataRepository, strokes: Array[Laid], at: Vector2, chosen: String, radius: float) -> Dictionary:
+	for laid in strokes:
+		if laid.id != chosen:
 			continue
-		var handles := handles_of(repo, s)
+		var handles := laid.handles(repo)
 		for i in handles.size():
 			if handles[i].distance_to(at) <= radius:
 				return {"id": chosen, "handle": i}
 	var best := {}
 	var best_d := radius
-	for s: Dictionary in strokes:
-		var ctrl: PackedVector2Array = s["ctrl"]
-		var d := WarPlanGeometry.ring_hit(ctrl[0], float(s["r"]), at) \
-			if String((repo.war_plan_kinds.get(String(s["kind"]), {}) as Dictionary).get("gesture", "")) == "ring" \
-			else WarPlanGeometry.hit(WarPlanGeometry.curve(ctrl, 4.0), at)
+	for laid in strokes:
+		var d := laid.distance_to(repo, at)
 		if d <= best_d:
 			best_d = d
-			best = {"id": String(s["id"]), "handle": -1}
+			best = {"id": laid.id, "handle": -1}
 	return best
 
 
-## A stroke's handles on the screen: its control points; a ring its centre
-## and a point on its rim.
-static func handles_of(repo: DataRepository, s: Dictionary) -> PackedVector2Array:
-	var ctrl: PackedVector2Array = s["ctrl"]
-	if String((repo.war_plan_kinds.get(String(s["kind"]), {}) as Dictionary).get("gesture", "")) == "ring":
-		return PackedVector2Array([ctrl[0], ctrl[0] + Vector2(float(s["r"]), 0.0)])
-	return ctrl
-
-
-## Before an edit: the plans as they were (a deep copy is the caller's).
-func remember(before: Dictionary) -> void:
+## Before an edit: the plans as they were (the caller's own clone).
+func remember(before: WarPlans) -> void:
 	_push({"plans": before})
 
 

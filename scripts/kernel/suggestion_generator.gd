@@ -30,8 +30,8 @@ func generate(state: GameState, concerns: Array) -> Array:
 			out.append(cand)
 	return out
 
-## One suggestion an order: two laws are two orders, one law twice (easing
-## and raising the tax) is one.
+## One suggestion an order: two laws are two orders, and an order against two
+## factions is two; one law twice (easing and raising the tax) is one.
 func _duplicate(out: Array, cand: Dictionary) -> bool:
 	for s in out:
 		if _order_key(s["request"]) == _order_key(cand["request"]):
@@ -39,7 +39,7 @@ func _duplicate(out: Array, cand: Dictionary) -> bool:
 	return false
 
 func _order_key(req: ActionRequest) -> String:
-	return req.action_code + ":" + str(req.params.get("law", ""))
+	return req.action_code + ":" + str(req.params.get("law", req.params.get("faction", "")))
 
 ## A LAW_SET suggestion from the decreed value: a range law's `step` (+1 or
 ## -1) clamped to its range, or a choice's `value`. [] when it would change
@@ -57,9 +57,39 @@ func _law_sug(state: GameState, seat: String, law: String, step: int, value: Str
 		return []
 	return [_sug(seat, ActionRequest.make(LawSystem.ACTION, {"law": law, "value": to}), pitch_key)]
 
-## A suggestion; its tradeoff is the pitch's line order.tradeoff.<pitch_key>.
-func _sug(seat: String, req: ActionRequest, pitch_key: String) -> Dictionary:
-	return {"seat": seat, "request": req, "pitch_key": pitch_key, "tradeoff": Msg.make("order.tradeoff." + pitch_key)}
+## A suggestion; its tradeoff is the pitch's line order.tradeoff.<pitch_key>, with `said` for its params.
+func _sug(seat: String, req: ActionRequest, pitch_key: String, said: Dictionary = {}) -> Dictionary:
+	return {"seat": seat, "request": req, "pitch_key": pitch_key, "tradeoff": Msg.make("order.tradeoff." + pitch_key, said)}
+
+
+## The cheapest order against a faction that the crown can give now: the member who costs
+## least to buy away, else half of what it asks, else all of it. [] when there is none.
+func _faction_sug(state: GameState, seat: String, faction: String) -> Array:
+	var bought: Array = []
+	var granted: Array = []
+	for order: Dictionary in FactionOrders.offers(data, state, faction):
+		var request := ActionRequest.make(String(order["action_code"]), order["params"])
+		if not Msg.is_ok(actions.validate(request, state)):
+			continue
+		if request.action_code == FactionOrders.SPLIT:
+			bought.append(request)
+		elif request.params["terms"] == FactionOrders.PART:
+			granted.push_front(request)
+		else:
+			granted.append(request)
+	var label: Variant = DataRepository.authored(data.factions[faction], "label")
+	if not bought.is_empty():
+		var price := func(request: ActionRequest) -> int:
+			return FactionOrders.price_of(data, state, faction, String(request.params["character"]))
+		bought.sort_custom(func(a: ActionRequest, b: ActionRequest) -> bool:
+			return price.call(a) < price.call(b) if price.call(a) != price.call(b) else a.params["character"] < b.params["character"])
+		return [_sug(seat, bought[0], "faction_split", {"character": String(bought[0].params["character"]),
+			"gold": MapRegiments.grouped(price.call(bought[0])), "faction": label})]
+	if granted.is_empty():
+		return []
+	var decree := FactionOrders.decree_of(data, state, granted[0].params)
+	return [_sug(seat, granted[0], "faction_" + String(granted[0].params["terms"]),
+		{"law_label": String(decree["law"]), "value_word": String(decree["value"]), "faction": label})]
 
 func _candidates_for(concern: Dictionary, state: GameState) -> Array:
 	match concern["metric"]:
@@ -88,6 +118,8 @@ func _candidates_for(concern: Dictionary, state: GameState) -> Array:
 		"legitimacy":
 			return [_sug("spymaster", ActionRequest.make("SPY_MISSION", {"target": "rumors"}),
 				"quiet_rumors")]
+		"faction":
+			return _faction_sug(state, String(concern["seat"]), String(concern["faction"]))
 	return []
 
 func _standing_menu(state: GameState) -> Array:

@@ -2,6 +2,7 @@ extends GutTest
 ## tools/map_import/routes_ashore.gd leads a pack's roads round the sea by land.
 
 const RoutesAshore = preload("res://tools/map_import/routes_ashore.gd")
+const RunDir := preload("res://tests/run_dir.gd")
 
 const STEPS := 3
 
@@ -75,3 +76,31 @@ func test_no_road_or_trail_of_the_map_runs_over_the_sea() -> void:
 				int(repo.bal("map_route_smoothing_steps")), towns) > 0.0:
 			wet.append(code)
 	assert_eq(wet, PackedStringArray(), "run tools/map_import/routes_ashore.gd, then the map's bake")
+
+
+## A pack of one table of routes under this run's directory, with no river and one town.
+func _pack(name: String, routes: PackedStringArray) -> String:
+	var dir := RunDir.dir("routes_ashore_" + name)
+	for sub: String in ["geography", "political"]:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir.path_join(sub)))
+	var write := func(path: String, text: String) -> void:
+		FileAccess.open(dir.path_join(path), FileAccess.WRITE).store_string(text)
+	write.call("geography/routes.csv", "route_code,label,group,from_burg,to_burg,length,points\n" + "\n".join(routes) + "\n")
+	write.call("geography/rivers.csv", "river_code,points\n")
+	write.call("political/burgs.csv", "burg_code,x,y\ntown,17,20\n")
+	return dir
+
+
+## What the bake's last step (--settled) goes by: mend_pack says how many courses it led another
+## way and how many still lie in the water.
+func test_mending_a_pack_says_what_it_moved_and_what_stays_wet() -> void:
+	var none := RoutesAshore.Rivers.new()
+	var bay := _pack("bay", ["bay_road,Bay road,roads,town,,50,5 20|17 20|30 20|43 20|55 20", "dry_road,Dry road,roads,,,50,5 50|30 50|55 50"])
+	var first := RoutesAshore.mend_pack(bay, _sea(Rect2i(20, 0, 20, 30)), none)
+	assert_true(first.written)
+	assert_eq([first.moved, first.wet], [1, 0], "the road across the bay goes round it")
+	var again := RoutesAshore.mend_pack(bay, _sea(Rect2i(20, 0, 20, 30)), none)
+	assert_eq([again.moved, again.wet], [0, 0], "a mended pack is settled")
+	var strait := _pack("strait", ["ferry_road,Ferry road,roads,,,50,5 20|55 20"])
+	var stays := RoutesAshore.mend_pack(strait, _sea(Rect2i(20, 0, 20, 60)), none)
+	assert_eq([stays.moved, stays.wet], [0, 1], "no way round: it stays, and is counted")

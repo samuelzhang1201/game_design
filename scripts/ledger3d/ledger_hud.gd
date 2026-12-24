@@ -4,7 +4,7 @@ extends Control
 ## The LEDGER's sphere names, drawn on a 2D layer
 ## over the 3D view so they always face the screen, cut once per camera pose
 ## so no two overlap (the Map3DHud practice). The view hands it entries.
-## An entry with `props` (a regiment's supplies and
+## An entry with `gauges` (a regiment's supplies and
 ## morale, a goods pool's stock) carries a row of small ring gauges, each
 ## with its caption, tight under its name: a name over its sphere is lifted by
 ## the row's height, so the row lies between the two and never covers the
@@ -98,30 +98,34 @@ func show_entries(entries: Array, obstacles: Array = [], walls: Array = [], boun
 
 ## "Supplies 64%" for a per-mille gauge, "Morale 70" out of 100, else the
 ## whole figure grouped by thousands ("Stock 12,400").
-static func caption_of(prop: Dictionary) -> String:
-	var v := int(prop["value"])
-	var m := int(prop["max"])
+static func caption_of(of: LedgerPicture.Gauge) -> String:
 	var text := ""
-	if m == 1000:
+	if of.most == 1000:
 		@warning_ignore("integer_division")
-		text = "%d%%" % (clampi(v, 0, 1000) / 10)
+		text = "%d%%" % (clampi(of.value, 0, 1000) / 10)
 	else:
-		text = UiPalette.format_int(v)
-	return "%s %s" % [prop["label"], text]
+		text = UiPalette.format_int(of.value)
+	return "%s %s" % [of.label, text]
 
 
-## The share of the ring filled: value over max, 0..1 (0 for no max).
-static func fill_of(prop: Dictionary) -> float:
-	var m := float(prop["max"])
-	return 0.0 if m <= 0.0 else clampf(float(prop["value"]) / m, 0.0, 1.0)
+## The share of the ring filled, 0..1 (0 for a gauge with no most).
+static func fill_of(of: LedgerPicture.Gauge) -> float:
+	return 0.0 if of.most <= 0 else clampf(float(of.value) / float(of.most), 0.0, 1.0)
+
+
+## The gauges an entry carries under its name.
+static func gauges_of(entry: Dictionary) -> Array[LedgerPicture.Gauge]:
+	if entry.has("gauges"):
+		return entry["gauges"]
+	return []
 
 
 ## The width of a gauge row: each ring, its caption, and the air between.
-static func gauge_row_w(props: Array, gauge: Dictionary, font: Font = null) -> float:
+static func gauge_row_w(gauges: Array[LedgerPicture.Gauge], gauge: Dictionary, font: Font = null) -> float:
 	var cpx := float(gauge["caption_px"])
 	var w := 0.0
-	for i in props.size():
-		var cap := caption_of(props[i])
+	for i in gauges.size():
+		var cap := caption_of(gauges[i])
 		var cw := float(cap.length()) * cpx * 0.55
 		if font != null:
 			cw = font.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, int(cpx)).x
@@ -132,8 +136,8 @@ static func gauge_row_w(props: Array, gauge: Dictionary, font: Font = null) -> f
 
 
 ## Design px the gauge row adds under a name (0 without gauges).
-static func gauge_row_h(props: Array, gauge: Dictionary) -> float:
-	if props.is_empty():
+static func gauge_row_h(gauges: Array[LedgerPicture.Gauge], gauge: Dictionary) -> float:
+	if gauges.is_empty():
 		return 0.0
 	return float(gauge["gap"]) + maxf(float(gauge["radius"]) * 2.0 + float(gauge["width"]),
 		float(gauge["caption_px"]))
@@ -154,7 +158,8 @@ static func _font_of(e: Dictionary, font: Font, title_font: Font) -> Font:
 ## it stands round its own star in eight directions at RINGS distances,
 ## nearest first, so a name in a crowd
 ## stays attached to its star. A name with gauges carries them UNDER it.
-## Inside `bounds` (when given) no box is clipped by the view's edge. The box is the text's measured width when a font is given, else
+## Inside `bounds` (when given) no box is clipped by the view's edge.
+## The box is the text's measured width when a font is given, else
 ## estimated at 0.55 em a glyph (so the cull is testable without one),
 ## centred on the place, with a quarter em of air at each end. A
 ## `title: true` entry is measured in `title_font` (falling back to `font`),
@@ -193,10 +198,10 @@ static func cull(entries: Array, font_px: float, font: Font = null, gauge: Dicti
 		var w := float(text.length()) * px * 0.55
 		if entry_font != null:
 			w = entry_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px)).x
-		var props: Array = e.get("props", [])
-		var extra_h := gauge_row_h(props, gauge)
-		if not props.is_empty():
-			w = maxf(w, gauge_row_w(props, gauge, font))
+		var gauges := gauges_of(e)
+		var extra_h := gauge_row_h(gauges, gauge)
+		if not gauges.is_empty():
+			w = maxf(w, gauge_row_w(gauges, gauge, font))
 		var places := _places(e, w, px)
 		var own := Rect2()
 		if e.has("beside"):
@@ -446,28 +451,28 @@ func _draw() -> void:
 			DrawText.halo(self, font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px), int(pass_[0]),
 				Color(halo, halo.a * fade))
 		DrawText.line(self, font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px), ink)
-		var props: Array = e.get("props", [])
-		if not props.is_empty():
-			var row_h := gauge_row_h(props, _gauge)
+		var gauges := gauges_of(e)
+		if not gauges.is_empty():
+			var row_h := gauge_row_h(gauges, _gauge)
 			var top := (e["at"] as Vector2) + Vector2(0, px * 0.6 + float(_gauge["gap"]))
 			if bool(e.get("gauges_up", false)):
 				top = (e["at"] as Vector2) - Vector2(0, px * 0.45 + row_h)
-			_draw_gauges(props, top, fade)
+			_draw_gauges(gauges, top, fade)
 
 
 ## One row of ring gauges centred under a name, `top` its top centre: each a
 ## dark track ring with its share filled clockwise from twelve o'clock, then
 ## its caption in the name's ink over the same halo.
 ## `fade` (0..1) dims the whole row with its star's name (a ghosted star's gauge stood at full ink).
-func _draw_gauges(props: Array, top: Vector2, fade: float = 1.0) -> void:
+func _draw_gauges(gauges: Array[LedgerPicture.Gauge], top: Vector2, fade: float = 1.0) -> void:
 	var r := float(_gauge["radius"])
 	var width := float(_gauge["width"])
 	var cpx := int(_gauge["caption_px"])
-	var row_h := gauge_row_h(props, _gauge) - float(_gauge["gap"])
-	var x := top.x - gauge_row_w(props, _gauge, _font) * 0.5
+	var row_h := gauge_row_h(gauges, _gauge) - float(_gauge["gap"])
+	var x := top.x - gauge_row_w(gauges, _gauge, _font) * 0.5
 	var cy := top.y + row_h * 0.5
-	for i in props.size():
-		var p: Dictionary = props[i]
+	for i in gauges.size():
+		var p := gauges[i]
 		if i > 0:
 			x += float(cpx) * GAUGE_SPACING_EM
 		var c := Vector2(x + r, cy)

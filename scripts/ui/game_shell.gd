@@ -29,7 +29,6 @@ const OVERLAY_SCENES := ["res://scenes/screens/ledger_screen.tscn", "res://scene
 
 var state: State = State.MENU
 var current_screen: Control
-var pending_report: TickReport
 var _pause_menu: Control
 var _graphics_page: GraphicsPage  ## null until it is first opened
 var _ledger_screen: LedgerScreen
@@ -508,7 +507,6 @@ func audience_with(id: String) -> void:
 		beats.append({"kind": "minister", "portrait_id": id, "speaker": c.display_name,
 			"text": TemplateVoicer.line(session.kernel.data, "audience_open", c.traits, session.kernel.state.tick),
 			"suggestions": []})
-	pending_report = null
 	_switch_to(State.CONVERSATION)
 	var stage := current_screen as ConversationScene
 	stage.seek(id, String(beats[0]["kind"]) != "event")
@@ -516,12 +514,11 @@ func audience_with(id: String) -> void:
 
 ## The conversation stage already spoke the
 ## event/concerns/pitches/outcomes; COURT re-entered after it shows only
-## the order-bar state (metrics + suggestions), not a re-rendered
-## briefing/outcome transcript.
+## the order-bar state (metrics + the month's suggestions), not a
+## re-rendered briefing/outcome transcript.
 func _on_conversation_finished() -> void:
 	_switch_to(State.COURT)
-	(current_screen as CourtScreen).enter_court(pending_report)
-	pending_report = null
+	(current_screen as CourtScreen).enter_court(session.kernel.current_report)
 
 
 ## The paid recruitment window is created only when the host asks for it.

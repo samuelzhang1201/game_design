@@ -17,7 +17,7 @@ Plugin: `addons/terrain_3d/` (Terrain3D 1.0.2, committed). Renderer: Forward+
 | `assets/3D/model_wip/sources/terrain/polyhaven/` | Poly Haven 4K `.blend` texture sets and `models/` (CC0) | no — local download, `.gdignore` |
 | `assets/3D/model_wip/sources/terrain/ambientcg/` | ambientCG Rock023 cliff (CC0), `asset_licenses.txt` | no — local download |
 | `assets/3D/terrain/textures/` | packed Terrain3D texture pairs (`*_alb_ht`, `*_nrm_rgh`, 2048 px) | **yes** (2026-10-02: a pull runs the game) — `pack_textures.py` |
-| `assets/3D/buildings/` | the settlement house meshes (`<type>/<type>.glb`, each type's references in `assets/3D/model_wip/comfy-out/buildings/<type>/references/`) + `houses.json` | **yes** — `tripo_houses/`; committed like the terrain build itself, so a fresh clone sees settlements |
+| `assets/3D/buildings/` | the settlement house meshes (`<type>/<type>.glb`, each type's references in `assets/3D/model_wip/comfy-out/buildings/<type>/references/`) + `houses.json` | **yes** — by the scripts under "How the shipped meshes are made"; committed like the terrain build itself, so a fresh clone sees settlements |
 | `assets/3D/terrain/<map>/bake/` | `height.r32`, `control.r32`, `color.rgba8` (the build's raw inputs), `height_war.r16` (the WAR ROOM's half-float heights), `world.json`, `manor_land.csv`, `fields.png`, `field_edges.png` and `field_marks.png` (per vertex: the metres to a field's edge; its strips' direction and its id), `hedge_lines.png`, `woods.png`, `trees.bin`, `houses.csv`, `streets.csv` (optional: each settlement's own streets and market; without it none are drawn), `quays.csv` (the towns' stone quays; without it none are drawn), previews | **yes** but the three raw inputs (git-ignored: `build_world.gd` reads them once) — `export_manor_land.gd`, `bake_world.py` |
 | `scenes/map3d/worlds/<map>.tscn` (2026-10-04: every scene is under `scenes/`, `assets/` holds none) + `assets/3D/terrain/<map>/terrain_assets.tres`, `terrain/`, `rivers.json` | the Terrain3D scene (root metadata `map3d_world`: scale, origin, canvas, sea level, format version), its assets, region data and river courses — DATA only: sun, sky and sea are `scenes/map3d/world_map_3d.tscn`'s | **yes** — `bake_world.py`, `build_world.gd` |
 | `assets/3D/terrain/<map>/manifest.json` | what built it (below) | **yes** — `build_world.gd` |
@@ -48,7 +48,11 @@ scene, never the built pack (which a test may not assume is current). Camera val
 `export_manor_land.gd`, `bake_world.py`, `build_world.gd` — then
 `bake_layers.gd` (see Baked layers),
 stops at the first failure, and ends with `manifest.json` and `layers/`
-written. Steps 1–2 (sources and the packed textures) are
+written. Its last step is `tools/map_import/routes_ashore.gd --settled`: no
+road or trail may lie over the sea or along in a river as this bake draws
+it. A course the step had to move changes `routes.csv`, an input of the
+bake, so the command fails and is run again; one that cannot be led round
+fails it too, and is named. Steps 1–2 (sources and the packed textures) are
 shared by every pack and built once. The steps one by one:
 
 1. **Sources** — download the Poly Haven sets named in `pack_textures.py`
@@ -145,9 +149,23 @@ the bake places them (above): one `.glb` per type in `data/screens/map3d/map3d_h
 **These files are committed** — see "Where things live" above — so a fresh clone shows
 settlements with no Blender install. They are not part of `build_pack.sh`.
 
-### The shipped meshes are Tripo 3D generations
+### How the shipped meshes are made
 
-Every type but the three palaces, which `palaces/build_palaces.py` builds without Blender, the town hall, the market hall, the harbour crane, the watermill, the windmill, the three cottages, the byre, the manor house, the haystack, the hay cart, the woodpile, the two keeps, the barracks, the belfry and all that stands in the streets (smithy, fountain, walled garden, well, stalls, market cross, barrels, sacks, crates, handcart), which `town_hall/build_town_hall.py`, `market_hall/build_market_hall.py`, `harbour_crane/build_harbour_crane.py`, `watermill/build_watermill.py`, `windmill/build_windmill.py`, `cottages/build_cottages.py`, `manor_house/build_manor_house.py`, `farm_things/build_farm_things.py`, `castle/build_keeps.py`, `castle/build_barracks.py`, `castle/build_belfry.py` and the builders in `street/` build with the same mason (four levels of detail in one file, `palaces/hand_house.py`; the crane's treadwheels, the watermill's wheel and the windmill's sails are a surface of their own, `wheel`, which the house shader turns; the dressed stone of the castle's buildings is one too, `trim`, `castle/stonework.py`; the things of the streets share one material, `street/yard.py`, and those of the farmyard another, `farm_things/build_farm_things.py`), the four churches, which `churches/build_churches.py` builds likewise (their dressed stone is a surface of its own, `dressed`), the four ships, the three piers and the shipwright's yard, which `ships/build_<type>.py`, `piers/build_<type>.py` and `shipyard/build_shipyard.py` build the same way (a ship's sails are a surface of their own, `cloth`; the piers' berths and heads are `bake_houses._BERTHS` and `_HEADS`), and the 21 town and farm buildings, which `build_town_houses.py` takes from Tommy's own models (Poly Haven CC0 wood, plaster and brick; the archives are not in the repo), is built by `tools/map3d/tripo_houses/` (see its README), which runs inside the
+By hand, each by a script with one mason, `palaces/hand_house.py`: four levels of detail in one file, no Blender. What may come from Tripo instead is in `docs/art_team/建筑模型验收标准.md`, "怎么做".
+
+| Script | Builds |
+| --- | --- |
+| `palaces/build_palaces.py` | the three palaces |
+| `churches/build_churches.py` | the four churches; their dressed stone is a surface of its own, `dressed` |
+| `town_hall/`, `market_hall/`, `manor_house/`, `cottages/` | the two halls, the manor house, the three cottages and the byre |
+| `harbour_crane/`, `watermill/`, `windmill/` | the crane and the mills; treadwheels, wheel and sails are a surface `wheel`, which the house shader turns |
+| `castle/` | the two keeps, the barracks, the belfry; their dressed stone is a surface `trim` (`castle/stonework.py`) |
+| `street/` | smithy, fountain, walled garden, well, stalls, market cross, barrels, sacks, crates, handcart; one material for all (`street/yard.py`) |
+| `farm_things/` | haystack, hay cart, woodpile; one material for all |
+| `ships/`, `piers/`, `shipyard/` | the four ships (sails are a surface `cloth`), the three piers (berths and heads: `bake_houses._BERTHS`, `_HEADS`), the shipwright's yard |
+| `build_town_houses.py` | the 21 town and farm buildings, from Tommy's own models (Poly Haven CC0 wood, plaster and brick; the archives are not in the repo) |
+
+The dovecote alone has Tripo's shape: `tripo_houses/` (see its README), which runs inside
 Blender on the shared kit in `tools/map3d/blender_houses/` (`kit.py`: export, footings, grime;
 `textures.py`: the tinted Poly Haven CC0 textures the footings and slate wear). Every
 `<type>.glb.import` sets `meshes/force_disable_compression=true` (multi-surface meshes; see

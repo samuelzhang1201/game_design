@@ -9,7 +9,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 var repo: DataRepository
 var view: LedgerView3D
-var snap: Dictionary
+var picture: LedgerPicture
 
 
 func before_each() -> void:
@@ -18,8 +18,8 @@ func before_each() -> void:
 	view = (load("res://scenes/ledger/ledger_view.tscn") as PackedScene).instantiate()
 	add_child_autofree(view)
 	view.bind(repo)
-	snap = Ledger.galaxy(repo, state, {})
-	view.show_snapshot(LedgerScreen.worded(repo, state, snap), true)
+	picture = Ledger.galaxy(repo, state, {})
+	view.show_picture(LedgerScreen.worded(repo, state, picture), true)
 	view.settle_now()
 
 

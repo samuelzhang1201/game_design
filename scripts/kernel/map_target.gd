@@ -6,7 +6,7 @@ extends RefCounted
 ## `on_map` right after it, where its place matters) and not changed
 ## afterwards, so it may be kept and shared.
 
-enum Kind { MANOR, PROVINCE, BURG, REGIMENT, STACK, COURIER, KING, BATTLE, ROUTE, LANDMARK, HOUSE, POINT, LEDGER }
+enum Kind { MANOR, PROVINCE, BURG, REGIMENT, STACK, COURIER, KING, BATTLE, ROUTE, LANDMARK, HOUSE, POINT, LEDGER, FACTION }
 
 ## No place on the map: a target that was only named, or a flow of the LEDGER.
 const NOWHERE := Vector2i(-1, -1)
@@ -14,11 +14,12 @@ const NOWHERE := Vector2i(-1, -1)
 const KING_CODE := "you"
 ## The kinds a letter may be about, by the word the save keeps.
 const SAVED_KINDS := {"manor": Kind.MANOR, "province": Kind.PROVINCE, "burg": Kind.BURG,
-	"regiment": Kind.REGIMENT, "point": Kind.POINT, "king": Kind.KING, "ledger": Kind.LEDGER}
+	"regiment": Kind.REGIMENT, "point": Kind.POINT, "king": Kind.KING, "ledger": Kind.LEDGER,
+	"faction": Kind.FACTION}
 
 var kind: Kind = Kind.POINT
 ## A manor's, province's, burg's or regiment's code, a house's family, a LEDGER
-## flow, the first regiment of a stack or a march; "" when the kind has none.
+## flow, a faction's id, the first regiment of a stack or a march; "" when the kind has none.
 var code := ""
 ## The cell of a manor or a landmark, -1 for any other kind.
 var cell := -1
@@ -99,6 +100,11 @@ static func point(px: Vector2) -> MapTarget:
 ## A governed flow of the LEDGER: an audit is about it, and it lies nowhere.
 static func ledger(flow: String) -> MapTarget:
 	return __of(Kind.LEDGER, flow)
+
+
+## A faction at court: a letter is about it, and it lies nowhere.
+static func faction(faction_id: String) -> MapTarget:
+	return __of(Kind.FACTION, faction_id)
 
 
 ## This target, standing at `px`.
@@ -210,7 +216,7 @@ static func from_dict(d: Dictionary) -> MapTarget:
 	var t := __of(SAVED_KINDS.get(String(d.get("kind", "")), Kind.POINT), String(d.get("code", "")), int(d.get("cell", -1)))
 	if t.kind == Kind.REGIMENT:
 		t.codes.append(t.code)
-	return t if t.kind == Kind.LEDGER else t.placed(Vector2(float(d.get("x", 0)), float(d.get("y", 0))))
+	return t if t.kind in [Kind.LEDGER, Kind.FACTION] else t.placed(Vector2(float(d.get("x", 0)), float(d.get("y", 0))))
 
 
 ## Every field that is set, for a log line or a failed test.

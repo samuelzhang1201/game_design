@@ -82,7 +82,7 @@ func test_a_real_blue_arrow_drawn_for_a_selected_piece_pencils_its_march() -> vo
 	assert_eq(String(WarDrafts.of(session.kernel.state, code).get("order", "")), "march", "the war room pencils a draft")
 	assert_true(WarRoom.pennant_of(session.kernel.data, session.kernel.state, code).is_empty(), "no courier rides for a draft")
 	assert_not_null((view.get_node("%Pennants") as WarPennants).pennant(code + "_draft"))
-	assert_eq(int(session.kernel.state.war_plans["rev"]), 0, "an order is no mark on the paper")
+	assert_eq(session.kernel.state.war_plans.rev, 0, "an order is no mark on the paper")
 
 
 ## A march drawn for several lists each; the supply town

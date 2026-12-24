@@ -15,14 +15,14 @@ func after_each() -> void:
 	Intel.dev_all = false
 
 ## The picture's first link of `type` (that touches `id`, when one is given), or null.
-func _link(g: Dictionary, type: String, id: String = "") -> LedgerLink:
-	for l: LedgerLink in g["links"]:
+func _link(g: LedgerPicture, type: String, id: String = "") -> LedgerLink:
+	for l in g.links:
 		if l.type == type and (id == "" or l.touches(id)):
 			return l
 	return null
 
 func test_nobody_tells_of_what_is_not_built() -> void:
-	var planned := (Ledger.galaxy(data, s, {})["links"] as Array).filter(func(l: LedgerLink) -> bool: return l.planned)
+	var planned := Ledger.galaxy(data, s, {}).links.filter(func(l: LedgerLink) -> bool: return l.planned)
 	assert_gt(planned.size(), 0)
 	for l: LedgerLink in planned:
 		assert_true(l.accounts.is_empty(), l.id)
@@ -30,7 +30,7 @@ func test_nobody_tells_of_what_is_not_built() -> void:
 
 func test_the_court_is_the_web_of_every_relation() -> void:
 	var by_id := {}
-	for l: LedgerLink in Ledger.galaxy(data, s, {})["links"]:
+	for l in Ledger.galaxy(data, s, {}).links:
 		by_id[l.id] = l
 	assert_gt(s.relationships.size(), 0)
 	for e: Dictionary in s.relationships:
@@ -43,7 +43,7 @@ func test_a_fresh_reign_with_no_letters_still_draws() -> void:
 	s.missives.clear()
 	s.couriers.clear()
 	var g := Ledger.galaxy(data, s, {})
-	assert_gt((g["nodes"] as Array).size(), 0)
+	assert_gt(g.stars.size(), 0)
 	assert_null(_link(g, "describes_province"))
 	assert_null(_link(g, "carries"))
 
@@ -106,16 +106,16 @@ func _told(value: Variant) -> Variant:
 
 func test_a_loop_runs_by_its_condition() -> void:
 	s.metrics["grain"] = 0.0
-	var famine: Dictionary = Ledger.galaxy(data, s, {})["loops"][0]
-	assert_eq(String(famine["id"]), "famine")
-	assert_true(famine["running"])
+	var famine := Ledger.galaxy(data, s, {}).loops[0]
+	assert_eq(famine.id, "famine")
+	assert_true(famine.running)
 	s.metrics["grain"] = 500.0
-	assert_false(Ledger.galaxy(data, s, {})["loops"][0]["running"])
+	assert_false(Ledger.galaxy(data, s, {}).loops[0].running)
 
 func test_a_loop_with_a_planned_link_never_runs() -> void:
-	for lp: Dictionary in Ledger.galaxy(data, s, {})["loops"]:
-		if String(lp["id"]) == "war_chest":
-			assert_false(lp["running"])
+	for lp in Ledger.galaxy(data, s, {}).loops:
+		if lp.id == "war_chest":
+			assert_false(lp.running)
 
 func test_orders_follow_the_node() -> void:
 	var codes := func(id: String) -> Array:

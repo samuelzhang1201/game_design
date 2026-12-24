@@ -240,9 +240,14 @@ func _fill_desk() -> void:
 		%DeskPainting.visible = false
 		return
 	# A letter about the LEDGER's books (an audit) has no place on the map:
-	# its button opens the LEDGER instead.
-	var about_books := MissiveLog.subject_of(m).kind == MapTarget.Kind.LEDGER
-	%ShowOnMap.text = Words.say(session.kernel.data, session.kernel.state, "ui.missive.open_ledger") if about_books else Words.say(session.kernel.data, session.kernel.state, "ui.missive.show_on_map")
+	# its button opens the LEDGER instead; one about a faction, the faction's page.
+	var opens := "ui.missive.show_on_map"
+	match MissiveLog.subject_of(m).kind:
+		MapTarget.Kind.LEDGER:
+			opens = "ui.missive.open_ledger"
+		MapTarget.Kind.FACTION:
+			opens = "ui.missive.open_faction"
+	%ShowOnMap.text = Words.say(session.kernel.data, session.kernel.state, opens)
 	%LetterTitle.text = Words.text(session.kernel.data, session.kernel.state, m["title"])
 	%LetterMeta.text = "%s · %s" % [Words.text(session.kernel.data, session.kernel.state, Calendar.date_of_day(int(m["day"]))), Words.say(session.kernel.data, session.kernel.state, "ui.missive.column." + String(m["column"]))]
 	var tex: Texture2D = GameArt.table(GameArt.COURIER_PAINTINGS).of("delivered") as Texture2D \

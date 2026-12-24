@@ -13,7 +13,8 @@ const RULES := {
 }
 
 ## The concerns of the month: each RULES metric past its threshold, and, when
-## the treasury's month income is given, the Steward's treasury_months.
+## the treasury's month income is given, the Steward's treasury_months; and the
+## factions (__factions).
 static func scan(state: GameState, data: DataRepository, treasury_income: Variant = null) -> Array:
 	var out: Array = []
 	if treasury_income != null:
@@ -27,6 +28,7 @@ static func scan(state: GameState, data: DataRepository, treasury_income: Varian
 			var severity := absf(value - threshold) / maxf(threshold, 1.0)
 			out.append({"seat": rule[1], "metric": metric, "value": value,
 				"severity": clampf(severity, 0.05, 1.0)})
+	out.append_array(__factions(state, data))
 	out.sort_custom(func(a, b): return a["severity"] > b["severity"])
 	return out
 
@@ -47,3 +49,25 @@ static func treasury_months(state: GameState, data: DataRepository, income: int)
 	return [{"seat": "steward", "metric": "treasury_months", "value": months,
 		"day": Calendar.date(state.tick + months - 1),
 		"severity": clampf(float(warn + 1 - months) / float(warn), 0.05, 1.0)}]
+
+
+## A faction at concern_faction_stage or above, by the stage the king was told of: the
+## Chancellor speaks of it, or the Spymaster where there is no Chancellor or the Chancellor
+## stands in it. Who stands in it says nothing, seen in it or not.
+static func __factions(state: GameState, data: DataRepository) -> Array:
+	var out: Array = []
+	var ids: Array = state.factions.keys()
+	ids.sort()
+	for faction: String in ids:
+		var f := state.factions[faction]
+		if not f.stands() or f.told == "" or not data.factions.has(faction):
+			continue
+		var stage := int(data.faction_stages[f.told]["stage"])
+		if stage < int(data.bal("concern_faction_stage")):
+			continue
+		for seat: String in ["chancellor", "spymaster"]:
+			if state.council.has(seat) and not f.members.has(String(state.council[seat])):
+				out.append({"seat": seat, "metric": "faction", "faction": faction, "value": stage,
+					"severity": clampf(float(stage) / float(data.faction_stages.size()), 0.05, 1.0)})
+				break
+	return out

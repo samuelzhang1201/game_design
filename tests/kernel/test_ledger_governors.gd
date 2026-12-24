@@ -30,8 +30,8 @@ func before_each() -> void:
 			given += 1
 
 ## The picture's first link of `type` (that touches `id`, when one is given), or null.
-func _link(g: Dictionary, type: String, id: String = "") -> LedgerLink:
-	for l: LedgerLink in g["links"]:
+func _link(g: LedgerPicture, type: String, id: String = "") -> LedgerLink:
+	for l in g.links:
 		if l.type == type and (id == "" or l.touches(id)):
 			return l
 	return null
@@ -117,7 +117,7 @@ func test_skims_are_drawn_only_once_caught() -> void:
 	WorkshopSystem.settle_month(data, s)
 	assert_null(_link(Ledger.galaxy(data, s, {}), "skims"))
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "workshop"}), s)
-	var skims: Array = (Ledger.galaxy(data, s, {})["links"] as Array).filter(
+	var skims: Array = Ledger.galaxy(data, s, {}).links.filter(
 		func(l: LedgerLink) -> bool: return l.type == "skims")
 	assert_eq(skims.size(), 1, "one link to the flow, not one per workshop")
 	assert_eq(skims[0].from, "character:" + st.id)
@@ -284,7 +284,7 @@ func test_a_governors_card_has_one_line_per_flow() -> void:
 	st.opinion = 50
 	sys.execute(ActionRequest.make("GOVERNOR_SET", {"flow": "supply_line", "character": st.id}), s)
 	var g := Ledger.galaxy(data, s, {})
-	var n := (g["links"] as Array).filter(func(l: LedgerLink) -> bool:
+	var n := g.links.filter(func(l: LedgerLink) -> bool:
 		return l.type == "governs_supply").size()
 	assert_gt(n, 1, "a tie per supply line")
 	var lines: Array = Array(Words.each(data, s, LedgerCards.entry(data, s, "character:" + st.id, g).lines))

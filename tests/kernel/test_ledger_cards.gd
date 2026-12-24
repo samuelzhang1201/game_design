@@ -34,7 +34,7 @@ func test_a_thread_card_names_its_governor() -> void:
 	assert_ne(chancellor, "", "a fresh reign fills the chancellor's seat")
 	var home := "province:" + MapManors.home_province(data, s)
 	var taxed: LedgerLink
-	for l: LedgerLink in Ledger.galaxy(data, s, {})["links"]:
+	for l in Ledger.galaxy(data, s, {}).links:
 		if l.type == "taxed" and l.from == home:
 			taxed = l
 	assert_not_null(taxed, "the home province pays its tax")
@@ -47,7 +47,7 @@ func test_a_thread_card_names_its_governor() -> void:
 func test_a_planned_thread_names_its_milestone() -> void:
 	var cell := int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
 	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
-	for l: LedgerLink in Ledger.galaxy(data, s, {})["links"]:
+	for l in Ledger.galaxy(data, s, {}).links:
 		if l.type == "faction_governs":
 			var e := LedgerCards.thread_entry(data, s, l)
 			assert_has(Array(Words.each(data, s, e.lines)), "Not yet built (PRD Step 5): lit when factions exist")
@@ -69,18 +69,19 @@ func test_show_on_map_has_a_place_for_places_only() -> void:
 func test_a_provinces_card_names_what_it_folds() -> void:
 	var g := Ledger.galaxy(data, s, {})
 	var home := MapManors.home_province(data, s)
-	var folded := {}
-	for n: Dictionary in g["nodes"]:
-		if String(n["id"]) == "province:" + home:
-			folded = n.get("folded", {})
-	assert_gt(int(folded.get("manor", 0)), 1, "the home province folds its manors")
+	var folds := g.star("province:" + home).folds
+	assert_gt(int(folds.get("manor", 0)), 1, "the home province folds its manors")
 	var e := LedgerCards.entry(data, s, "province:" + home, g)
 	var line := String(Array(Words.each(data, s, e.lines)).filter(func(t: String) -> bool: return t.begins_with("Folds "))[0])
-	assert_string_contains(line, "%d manors" % int(folded["manor"]))
-	var one := LedgerCards.entry(data, s, "province:x",
-		{"nodes": [{"id": "province:x", "folded": {"town": 1, "manor": 3}}], "links": []})
+	assert_string_contains(line, "%d manors" % folds["manor"])
+	var few := LedgerPicture.new()
+	var star := LedgerPicture.Star.new()
+	star.id = "province:x"
+	star.folds = {"town": 1, "manor": 3}
+	few.stars.append(star)
+	var one := LedgerCards.entry(data, s, "province:x", few)
 	assert_has(Array(Words.each(data, s, one.lines)), "Folds 3 manors, 1 town", "in the types' order, one named as one")
-	assert_false("\n".join(Array(Words.each(data, s, LedgerCards.entry(data, s, "province:" + home, {}).lines))).contains("Folds"),
+	assert_false("\n".join(Array(Words.each(data, s, LedgerCards.entry(data, s, "province:" + home, LedgerPicture.new()).lines))).contains("Folds"),
 		"a picture with nothing folded says nothing of it")
 
 
@@ -88,7 +89,7 @@ func test_a_merged_thread_names_how_many_it_stands_for() -> void:
 	var g := Ledger.galaxy(data, s, {})
 	var home := "province:" + MapManors.home_province(data, s)
 	var merged: LedgerLink
-	for l: LedgerLink in g["links"]:
+	for l in g.links:
 		if l.count > 1 and l.from == home:
 			merged = l
 			break
@@ -105,6 +106,6 @@ func test_a_merged_thread_names_how_many_it_stands_for() -> void:
 func test_a_house_of_the_realm_opens_its_page() -> void:
 	var family: String = HouseContract.houses(data, s)[0]
 	assert_eq(str(LedgerCards.carded(data, s, "house:" + family)), str(MapTarget.house(family)))
-	var foreign := LedgerCards.entry(data, s, "house:Nobody", {"links": []})
+	var foreign := LedgerCards.entry(data, s, "house:Nobody", LedgerPicture.new())
 	assert_null(LedgerCards.carded(data, s, "house:Nobody"))
 	assert_not_null(foreign)

@@ -382,7 +382,7 @@ var war_drafts: Dictionary = {}
 ## The WAR ROOM's plans (WarPlans): the player's own paper — supposed enemy
 ## pieces and the staff's strokes, in whole metres; no kernel rule reads
 ## them.
-var war_plans: Dictionary = WarPlans.empty()
+var war_plans := WarPlans.new()
 ## The letters the crown has received (MissiveLog): an Array
 ## of Dictionaries, whole numbers and strings only.
 var missives: Array = []
@@ -556,7 +556,7 @@ func to_dict() -> Dictionary:
 		"war_drafts": encode_values(war_drafts.duplicate(true)),
 		# whole numbers and the player's own words only: written plain, so a
 		# name shaped like the codec's "i5" stays a name (whole reads it back)
-		"war_plans": war_plans.duplicate(true),
+		"war_plans": war_plans.to_dict(),
 		"army_groups": army_groups.duplicate(true), "army_group_next_id": army_group_next_id,
 		"army_group_log": army_group_log.duplicate(true),
 		"next_courier_id": encode_values(next_courier_id),
@@ -585,7 +585,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
-const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "arcs", "ai_hosts"]
+const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "arcs", "war_plans", "ai_hosts"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -835,8 +835,8 @@ static func from_dict(d: Dictionary) -> GameState:
 			c["orders"] = [c["order"]]
 		c.erase("order")
 	s.war_drafts = decode_values(d.get("war_drafts", {}))
-	# Saves from before the plans carry none: an empty table.
-	s.war_plans = whole(d.get("war_plans", WarPlans.empty()))
+	# Saves from before the plans carry none.
+	s.war_plans.read(whole(d.get("war_plans", {})))
 	s.next_courier_id = int(decode_values(d.get("next_courier_id", 0)))
 	# Saves from before the armies carry none: no groups (plain, like war_plans).
 	s.army_groups = whole(d.get("army_groups", {}))

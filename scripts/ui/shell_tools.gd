@@ -266,6 +266,10 @@ func on_missive_show(subject: MapTarget) -> void:
 	if host.war_room_screen() != null and host.war_room_screen().visible:
 		host.war_room_screen().close(false)   # the board opened over the room: the place is on the map, not under the room (and the last frame is the board, not the room: no scroll)
 		host.sync_map_view()
+	if subject.kind == MapTarget.Kind.FACTION:   # it lies nowhere: its page alone
+		if host.reign_screen() != null:
+			host.reign_screen().detail_panel().show_target(subject)
+		return
 	var view: Map3DView = host.reign_screen().map3d_view() if host.reign_screen() != null else null
 	if view == null:
 		return

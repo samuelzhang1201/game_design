@@ -62,6 +62,7 @@ var _walk := Map3DUnitWalk.new()
 var _act := Map3DUnitAction.new()
 var _duels := Map3DDuelDriver.new()  ## the front ranks' duels
 ## code -> the piece's box on screen, design px. What a click hits.
+var _poses := Map3DPoses.new()  ## how often each figure is posed
 var _rects: Dictionary = {}
 var _unboxed: Dictionary = {}  ## the battle pieces whose boxes are owed (screen_rects)
 var _placed_size := Vector2.ZERO  ## the view's size the pieces were placed for
@@ -325,6 +326,7 @@ func step(delta: float) -> bool:
 	_sync_scouts()
 	_build.step_leaving(ctx, delta)
 	_sync_battle_signals(); _duels.step(ctx, cam, game, pieces, delta)  # the duels, after the actions are synced
+	_poses.step(repo, cam, pieces, delta)
 	if moved:
 		_moves += 1
 	return moved
