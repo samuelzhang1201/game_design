@@ -490,6 +490,7 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 				var approach := BattleTaskSystem.pursuit_walk(repo, state, code, entry, here, before_contact,
 					ceili(MarchRoute.length_from(here, before_contact)))
 				today.metres = approach.metres_from(here)
+				today.limited = approach.limited
 				today.stopped_by = approach.stopped_by
 				if approach.stopped():
 					_stop_pursuit(entry, approach.at, abs_day)
