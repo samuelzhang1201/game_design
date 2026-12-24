@@ -103,8 +103,6 @@ func test_every_handled_action_leaves_a_cost() -> void:
 		ActionRequest.make("CHARACTER_REWARD", {"mode": "gold"}, "char_marshal"),
 		ActionRequest.make("CHARACTER_PUNISH", {}, "char_marshal"),
 		ActionRequest.make("CHARACTER_CONFIDE", {}, "char_marshal"),
-		ActionRequest.make("RECRUIT_COURTIER", {}, "char_bard_corvin"),
-		ActionRequest.make("GUARD_ADJUST"),
 		ActionRequest.make("LAW_SET", {"law": "plunder", "value": "allow"}),
 	]
 	for req in cases:
@@ -116,10 +114,8 @@ func test_every_handled_action_leaves_a_cost() -> void:
 			"%s left a cost" % req.action_code)
 
 func test_affordability_counts_the_cost_rows_gold() -> void:
-	state.metrics["treasury"] = 20.0
-	assert_eq(Msg.key_of(
-		sys.validate(ActionRequest.make("RECRUIT_COURTIER", {}, "char_bard_corvin"), state)),
-		"order.refused.no_gold")
+	state.metrics["treasury"] = 10.0
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("LEDGER_AUDIT"), state)), "order.refused.no_gold")
 
 ## A screen can tell whose goodwill an option spends: the seats the cost row's
 ## opinion ops name, and nothing for a row without one.

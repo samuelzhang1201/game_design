@@ -17882,6 +17882,9 @@ msgstr "{house}家族的军团都已在为你效力或在路上，无人可召"
 msgid "order.refused.summons_too_soon"
 msgstr "{house}家族刚被召集过；{day}起才能再召"
 
+msgid "order.refused.not_built"
+msgstr "还办不到：{action}"
+
 msgid "order.refused.not_house_regiment"
 msgstr "{regiment}不是{house}家族能派出的兵"
 
