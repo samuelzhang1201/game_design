@@ -177,7 +177,7 @@ func __on_wall_built(_code: String) -> void:
 ## asked for. They wait for the clear ground, which a worker reads; the walls' fires do not. All of
 ## them are drawn together once the last is found.
 func __find(usec: int) -> void:
-	if __unfound.is_empty():
+	if __unfound.is_empty() or (houses_layer != null and houses_layer.is_busy()):
 		return
 	var ground := ctx.clear_ground.find(ctx, qual.road_step())
 	if ground == null:

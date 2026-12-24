@@ -60,7 +60,7 @@ func __on_camera_moved() -> void:
 
 
 func _process(_delta: float) -> void:
-	if ctx == null or Engine.is_editor_hint() or not houses_layer._built:
+	if ctx == null or Engine.is_editor_hint() or not houses_layer._built or houses_layer.is_busy():
 		return
 	if not __near:
 		if not houses_layer.may_go_near or cam.distance > ctx.repo.bal("map3d_farm_lod_m") * AHEAD:

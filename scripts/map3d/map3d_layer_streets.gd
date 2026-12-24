@@ -57,7 +57,7 @@ func node_of(code: String) -> MeshInstance3D:
 
 
 func _process(_delta: float) -> void:
-	if __to_make.is_empty() or not __near():
+	if __to_make.is_empty() or not __near() or (houses_layer != null and houses_layer.is_busy()):
 		return
 	var code: String = __to_make.pop_front()
 	__nodes[code] = __make(code)
