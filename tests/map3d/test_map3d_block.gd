@@ -13,6 +13,7 @@ const FLAGS := "res://assets/2D/flags/realms/national_flags.tres"
 const DT := 0.1
 const FOOT := ["infantry", "heavy_infantry", "axemen", "archers", "archers", "infantry"]
 const HORSE := ["cavalry", "cavalry", "infantry", "archers", "cavalry", "infantry"]
+var _revision := 0  ## the last one _hold_state fed
 
 
 func test_a_block_is_full_at_the_start_whatever_the_headcount_and_loses_a_figure_a_twelfth() -> void:
@@ -95,6 +96,7 @@ func test_two_blocks_forming_up_never_pass_through_each_other() -> void:
 				blocks.append(layer.built_piece(code))
 			var what := "%d m apart, %d m to their lines" % [apart_m, aside_m]
 			var frames := 0
+			_hold_state(layer, true)
 			while blocks.any(func(piece: Map3DPiece) -> bool: return piece.battle.easing) and frames < 2000:
 				frames += 1
 				if __mixed(blocks[0], blocks[1]):
@@ -193,10 +195,20 @@ class Seen:
 	var apart := INF
 
 
-## Plays `seconds` of the drawn field.
+## Feeds `layer` a kernel's revision while nothing writes the state, as the game does between two
+## writes, so that what the map derives from the state is worked out once (Map3DGameView.per_revision)
+## and not every frame. `still` false takes it away: a test edits the state with no kernel to say so.
+func _hold_state(layer: Map3DLayerUnits, still: bool) -> void:
+	_revision += 1
+	var held := _revision
+	layer.ctx.game.revision_fn = (func() -> int: return held) if still else Callable()
+
+
+## Plays `seconds` of the drawn field. The state stands still meanwhile.
 func _play(f: Dictionary, layer: Map3DLayerUnits, seconds: float) -> Seen:
 	var seen := Seen.new()
 	var fights := DrawnUp.pairs(f)
+	_hold_state(layer, true)
 	for i in roundi(seconds / DT):
 		layer.step(DT)
 		for side: String in BattleSystem.SIDES:
@@ -208,6 +220,7 @@ func _play(f: Dictionary, layer: Map3DLayerUnits, seconds: float) -> Seen:
 				__blows(f, piece, fights, seen, code)
 				if (f.battle["cells"] as Dictionary).has(code):
 					__ground(f, layer, piece, seen, side, code)
+	_hold_state(layer, false)
 	return seen
 
 

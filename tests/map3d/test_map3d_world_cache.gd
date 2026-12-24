@@ -190,6 +190,20 @@ func test_a_world_opened_by_the_loader_keeps_its_colours() -> void:
 	assert_eq((maps[0] as Image).get_pixel(5, 5), Color.RED)
 
 
+## A world let go and opened again (GameRoot lets it go as it leaves the tree) stands on the same ground.
+func test_the_same_scene_opened_again_reads_no_houses_again() -> void:
+	var csv := session.kernel.data.map3d_dir() + "/bake/houses.csv"
+	var once := Map3DWorldLoader.instance(_fixture)
+	var first := Map3DAssetCache.houses(csv, once)
+	var farms := Map3DAssetCache.farms(csv, once)
+	once.free()
+	var again: Node3D = autofree(Map3DWorldLoader.instance(_fixture))
+	assert_true(is_same(Map3DAssetCache.houses(csv, again), first), "one parse for a scene")
+	assert_true(is_same(Map3DAssetCache.farms(csv, again), farms))
+	assert_false(is_same(Map3DAssetCache.houses(csv, autofree(Map3DWorldLoader.instance(_other))), first), "another scene, another parse")
+	Map3DAssetCache.clear()
+
+
 func test_another_world_gets_the_houses_without_the_first_ones_seats() -> void:
 	var csv := session.kernel.data.map3d_dir() + "/bake/houses.csv"
 	var a: Node3D = autofree(Node3D.new())

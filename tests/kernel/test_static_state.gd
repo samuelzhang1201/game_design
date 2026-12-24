@@ -53,7 +53,7 @@ const DATA := [
 ## the view, the files the boot asked for.
 const ASSETS := [
 	"map3d/map3d_asset_cache.gd:_scenes", "map3d/map3d_asset_cache.gd:_models",
-	"map3d/map3d_asset_cache.gd:_houses_key", "map3d/map3d_asset_cache.gd:_houses_world",
+	"map3d/map3d_asset_cache.gd:_houses_key", "map3d/map3d_asset_cache.gd:_houses_ground",
 	"map3d/map3d_asset_cache.gd:_houses", "map3d/map3d_asset_cache.gd:_farms",
 	"map3d/map3d_asset_cache.gd:_streets_key", "map3d/map3d_asset_cache.gd:_streets",
 	"map3d/map3d_asset_cache.gd:_quays_key", "map3d/map3d_asset_cache.gd:_quays",
