@@ -25,14 +25,14 @@ A job that fails without naming a test, such as a crash or a deadline, is listed
 
 ## Which tests run
 
-`tools/select_gut_tests.py` compares the base commit with the tree, deletions and both sides of a rename included. `tests/categories.json` assigns each test file to one category, in order: the expensive patterns come first. It routes by category and does not follow dependencies.
+`tools/select_gut_tests.py` compares the base commit with the tree, deletions and both sides of a rename included. For a PR the base is the `main` that CI merged it into, so what others merged meanwhile does not count. `tests/categories.json` assigns each test file to one category, in order: the expensive patterns come first. It routes by category and does not follow dependencies.
 
 | Changed | Runs |
 |---|---|
 | UI, map, ledger, war room or model code, the export | the categories its route names, and `source-scan` |
 | Kernel, `data/`, assets, `game_story/`, anything unknown | every functional category |
 | A test, deleted ones included | its category, and `source-scan` |
-| Documents, the harness itself, a script or shader changed only in its comments, `tools/**/*.py` without a route | no GUT |
+| `docs/`, `.github/` and other dot files, documents, the harness itself, a script or shader changed only in its comments, `tools/**/*.py` without a route | no GUT |
 
 Several changes run the union. A test file that no pattern matches fails the selector.
 

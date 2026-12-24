@@ -48,12 +48,11 @@ def fixture_categories(path):
 
 
 HARNESS_PATHS = {
-    '.github/workflows/tests.yml', '.github/workflows/import-cache.yml',
-    '.github/workflows/pr-caches.yml', 'run_tests.sh', 'tests/categories.json',
+    'run_tests.sh', 'tests/categories.json',
     'tools/select_gut_tests.py', 'tools/test_select_gut_tests.py',
     'tools/test_run_tests.py', 'tools/run_with_timeout.py', 'tools/suite_times.py',
     'tests/suite_times.json',
-    'tools/test_run_with_timeout.py', '.github/workflows/daily-report.yml',
+    'tools/test_run_with_timeout.py',
     'tools/daily_report.py', 'tools/test_daily_report.py',
     'tools/side_by_side.py', 'tools/test_side_by_side.py', 'tools/requirements-tests.txt',
 }
@@ -61,7 +60,7 @@ HARNESS_PATHS = {
 
 def not_game_input(path):
     """Repository plumbing the game never reads, so it selects no GUT."""
-    return path in ('.github/pull_request_template.md', '.github/CODEOWNERS', '.gitignore') or path.startswith(('.superpowers/', '.claude/'))
+    return path.startswith(('.', 'docs/'))
 
 
 # A string is matched before a comment, so a comment sign inside one is code: shader text held in a
