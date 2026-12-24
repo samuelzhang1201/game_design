@@ -39,6 +39,9 @@ The decisions about what to show stay pure functions where a test can call them 
 - **A unit's strength in a battle is `KnownStrength.of`** (the kernel's reading of what the crown knows). The block's figures (`Map3DBattleGroups`) and the bar over it (`Map3DHudStrength`) both draw from it, and nothing else on the map reads a fighting unit's men.
 - **The battles the crown knows are the `fields` of `BattlePresentation.map_snapshot`.** The screen hands the snapshot to `apply_battle_snapshot`; `Map3DHudBattles` draws a mark for each far out, and `look_at_battle(id)` frames one. The slips over the map (`BattleStrip`, a screen's) read the same rows, so mark and slip always name the same battles.
 
+- **A small thing throws a shadow while it is high enough on the screen**, `balance.csv` `map3d_shadow_min_px` pixels of the 3D view, not by a height of the camera: `Map3DCameraView.shadow_reach_m` says how far off that is. The settlements' houses and small things, the farms and the flags are judged a batch at a time by `Map3DShadowCasters`, by the highest thing in the batch and its nearest side; the woods (`Map3DLayerTrees`) a square at a time, by a tree of middle height. The houses and the farms have the outer limits `map3d_house_shadow_m` and `map3d_house_shadow_view_m` besides.
+- **What lies all over the land is cut into squares** (the woods, the farms, the bridges), a batch or a mesh for each, so that what is off the screen and out of the sun's shadow is not drawn.
+
 The HUD's pieces read their owners through `Map3DHudSources`, handed to `Map3DHud.bind`.
 
 The same rule holds inside a part that has grown several jobs.

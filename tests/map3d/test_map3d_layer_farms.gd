@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## Map3DLayerFarms: the farmsteads of the manors with no settlement, drawn near the camera in the
-## Houses layer's meshes, a batch a building type, outside its budget.
+## Houses layer's meshes, a batch a building type and square, outside its budget.
 
 const RunDir := preload("res://tests/run_dir.gd")
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
@@ -24,7 +24,8 @@ func before_all() -> void:
 	_burg = codes[0]
 
 
-## One settlement of a chapel, two farms near (0, 0) and one a kilometre out of their reach.
+## One settlement of a chapel, two farms near (0, 0), in two squares of the batches' grid, and one a
+## kilometre out of their reach.
 func before_each() -> void:
 	var path := RunDir.dir("map3d_layer_farms").path_join("houses.csv")
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -72,12 +73,13 @@ func test_a_mill_stands_alone_like_a_farm() -> void:
 	assert_false(_repo.burgs.keys().any(Map3DHouses.is_lone), "no settlement's code reads as a farm's or a mill's")
 
 
-func test_the_farms_in_reach_are_one_batch_a_type() -> void:
+func test_the_farms_in_reach_are_a_batch_a_type_and_square() -> void:
 	assert_true(_farms.refresh(Vector2.ZERO))
 	assert_eq(_farms.shown(), ["manor_7", "manor_8"] as Array[String])
-	assert_eq(_batches(), {"farm_cottage_a": 3, "farm_byre": 1, "farm_barn_b": 1})
+	assert_eq(_batches(), {"farm_cottage_a_0_0": 1, "farm_byre_0_0": 1, "farm_cottage_a_-1_0": 2, "farm_barn_b_-1_0": 1},
+		"the two farms are off the screen each by itself")
 	_farms.refresh(Vector2(_repo.bal("map3d_farm_view_m") + 1000.0, 0.0))
-	assert_eq(_batches(), {"farm_cottage_a": 1}, "the far one, and the types it has not are empty")
+	assert_eq(_batches().values(), [1], "the far one alone, and no batch left of the others")
 
 
 func test_a_farm_stands_on_the_ground_in_the_houses_meshes() -> void:
@@ -86,7 +88,7 @@ func test_a_farm_stands_on_the_ground_in_the_houses_meshes() -> void:
 	for type: String in _farms.transforms():
 		for t: Transform3D in _farms.transforms()[type]:
 			assert_almost_eq(t.origin.y, HEIGHT + clear, 0.001, type)
-	var node := _farms.get_node("farm_cottage_a") as MultiMeshInstance3D
+	var node := _farms.get_node("farm_cottage_a_0_0") as MultiMeshInstance3D
 	assert_same(node.multimesh.mesh, _houses.mesh_of("cottage_a"), "its weather and its windows by night are the houses'")
 
 
@@ -132,7 +134,7 @@ func test_new_house_meshes_make_new_farms() -> void:
 	_houses.build()
 	assert_eq(_farms.get_child_count(), 0, "the old batches wore the old meshes")
 	_farms.refresh(Vector2.ZERO)
-	assert_same((_farms.get_node("farm_byre") as MultiMeshInstance3D).multimesh.mesh, _houses.mesh_of("byre"))
+	assert_same((_farms.get_node("farm_byre_0_0") as MultiMeshInstance3D).multimesh.mesh, _houses.mesh_of("byre"))
 
 
 func test_the_world_scene_wires_the_farms() -> void:
