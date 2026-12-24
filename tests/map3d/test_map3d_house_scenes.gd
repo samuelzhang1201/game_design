@@ -38,11 +38,11 @@ func test_every_surface_wears_a_house_material_set_in_its_scene() -> void:
 		if not Map3DHouses.has_model(repo.map3d_houses[type]):
 			continue
 		var model := Map3DAssetCache.house_model(GameArt.path(GameArt.HOUSE_MODELS, type))
-		if model.is_empty():
+		if model == null:
 			fail_test(type + " has no mesh in its scene")
 			continue
-		var mats: Array = model["materials"]
-		assert_eq(mats.size(), (model["mesh"] as Mesh).get_surface_count(), type + ": a material per surface")
+		var mats := model.materials
+		assert_eq(mats.size(), model.mesh.get_surface_count(), type + ": a material per surface")
 		for i in mats.size():
 			var mat := mats[i] as ShaderMaterial
 			var where := "%s surface %d" % [type, i]
@@ -66,7 +66,7 @@ func test_the_textures_import_compressed_for_the_card_with_mipmaps() -> void:
 		if not Map3DHouses.has_model(repo.map3d_houses[type]):
 			continue
 		var model := Map3DAssetCache.house_model(GameArt.path(GameArt.HOUSE_MODELS, type))
-		for mat: Variant in model.get("materials", []):
+		for mat in model.materials:
 			if not (mat is ShaderMaterial):
 				continue
 			for key: String in ["albedo_tex", "normal_tex"]:
@@ -87,9 +87,9 @@ func test_the_map_draws_a_copy_of_the_scenes_materials_with_the_tints() -> void:
 	var walls := PackedVector3Array([Vector3.ONE, Vector3(0.9, 0.8, 0.7)])
 	var roofs := PackedVector3Array([Vector3.ONE])
 	var made: Array = []
-	var drawn := Map3DHouseMaterials.tinted(model["mesh"], model["materials"], walls, roofs,
+	var drawn := Map3DHouseMaterials.tinted(model, walls, roofs,
 		{"weather_on": 1.0}, made)
-	var mats: Array = model["materials"]
+	var mats := model.materials
 	assert_eq(made.size(), mats.size(), "a copy of every surface's material")
 	for i in mats.size():
 		var scene_mat := mats[i] as ShaderMaterial
@@ -114,7 +114,7 @@ func test_a_ship_and_only_a_ship_rides_the_swell() -> void:
 		var model := Map3DAssetCache.house_model(GameArt.path(GameArt.HOUSE_MODELS, type))
 		var is_ship := String(repo.map3d_houses[type]["role"]) == "ship"
 		ships += int(is_ship)
-		for mat: Variant in model.get("materials", []):
+		for mat in model.materials:
 			var raw: Variant = (mat as ShaderMaterial).get_shader_parameter("bob_on") if mat is ShaderMaterial else null
 			var bob := float(raw) if raw != null else 0.0   # a scene made before the bob never wrote it
 			assert_eq(bob > 0.0, is_ship, type + (" rocks on the swell" if is_ship else " stands still"))
