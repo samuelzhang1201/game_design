@@ -110,11 +110,11 @@ func test_the_house_of_a_member_leads_to_it() -> void:
 func test_the_dossier_of_a_member_leads_to_it() -> void:
 	var c: ConversationScene = load("res://scenes/screens/conversation.tscn").instantiate()
 	add_child_autofree(c)
-	c.start([{"kind": "summary", "portrait_id": "round_table", "speaker": "council"}], TickReport.new())
+	c.start([ConversationBeats.OfSummary.new()], TickReport.new())
 	await wait_process_frames(2)
-	c.dossier.show_speaker({"portrait_id": QUEEN, "speaker": "x"})
+	c.dossier.show_speaker(QUEEN, "x")
 	assert_eq(c.get_node("%TiesFactions").get_child_count(), 0, "not of one the king does not see in it")
-	c.dossier.show_speaker({"portrait_id": EDGAR, "speaker": "x"})
+	c.dossier.show_speaker(EDGAR, "x")
 	var link := c.get_node("%TiesFactions").get_child(0) as Button
 	assert_string_contains(link.text, "The Duke's party")
 	link.pressed.emit()
