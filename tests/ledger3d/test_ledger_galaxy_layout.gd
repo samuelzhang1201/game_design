@@ -18,8 +18,11 @@ func _snap() -> Dictionary:
 		nodes.append({"id": "regiment:r%d" % i, "type": "regiment", "cluster": "war"})
 	nodes.append({"id": "province:p", "type": "province", "cluster": "economy", "folded": {"manor": 9}})
 	nodes.append({"id": "manor:1", "type": "manor", "cluster": "economy", "home_id": "province:p"})
-	var links: Array = [{"from": "character:c0", "to": "character:c1"}, {"from": "character:c1", "to": "regiment:r0"},
-		{"from": "manor:1", "to": "province:p"}]
+	var links: Array[LedgerLink] = []
+	for ends: Array in [["character:c0", "character:c1"], ["character:c1", "regiment:r0"], ["manor:1", "province:p"]]:
+		var l := LedgerLink.new()
+		l.move(ends[0], ends[1])
+		links.append(l)
 	return {"nodes": nodes, "links": links}
 
 
@@ -102,8 +105,8 @@ func test_other_clusters_push_less_and_no_court_discs_touch() -> void:
 	lay.setup(repo, g)
 	lay.step(lay.passes_left)
 	var deg := {}
-	for l: Dictionary in g["links"]:
-		for e: String in [String(l["from"]), String(l["to"])]:
+	for l: LedgerLink in g["links"]:
+		for e: String in [l.from, l.to]:
 			deg[e] = int(deg.get(e, 0)) + 1
 	var court: Array[String] = []
 	var by := {}

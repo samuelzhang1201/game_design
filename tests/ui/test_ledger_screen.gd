@@ -243,8 +243,8 @@ func test_a_strand_opens_its_links_card() -> void:
 			session.fixture(func(s: GameState) -> void: s.supply_lines[c]["state"] = SupplyLines.FLOWING)
 			break
 	var screen := await _open(r)
-	var link: Dictionary = (screen.snapshot()["links"] as Array).filter(func(l: Dictionary) -> bool:
-		return String(l["type"]) == "supplies_out" and (l["accounts"] as Array).size() == 2)[0]
+	var link: LedgerLink = (screen.snapshot()["links"] as Array).filter(func(l: LedgerLink) -> bool:
+		return l.type == "supplies_out" and l.accounts.size() == 2)[0]
 	screen.view().thread_selected.emit(String(link["id"]) + "#1")
 	await wait_process_frames(1)
 	var detail := screen.card()

@@ -445,8 +445,8 @@ func _on_sphere(id: String) -> void:
 ## strand ("<link id>#<i>") opens its whole link's card, every account on it.
 func _on_thread(id: String) -> void:
 	var link_id := LedgerLinkStyle.link_id_of(id)
-	for l: Dictionary in _snap["links"]:
-		if String(l["id"]) == link_id:
+	for l: LedgerLink in _snap["links"]:
+		if l.id == link_id:
 			_show_card(LedgerCards.thread_entry(session.kernel.data, session.kernel.state, l))
 			return
 

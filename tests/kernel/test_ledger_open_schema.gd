@@ -56,9 +56,9 @@ func test_changing_a_row_changes_the_node_and_the_edge() -> void:
 	for n: Dictionary in g["nodes"]:
 		if String(n["id"]) == "shrine:saint_odo":
 			assert_eq(String(n["label"]), "Shrine of St Odo the Younger")
-	for l: Dictionary in g["links"]:
-		if String(l["id"]) == "venerates|character:you|shrine:saint_odo":
-			assert_eq(int(l["flow"]), 55)
+	for l: LedgerLink in g["links"]:
+		if l.id == "venerates|character:you|shrine:saint_odo":
+			assert_eq(l.flow(), 55)
 
 
 func test_removing_the_rows_removes_them() -> void:

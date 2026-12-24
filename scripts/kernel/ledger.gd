@@ -162,7 +162,7 @@ static func _check_lenses(errors: Array[String], id: String, r: Dictionary, lens
 ## to the type level with focus_lost set.
 static func snapshot(repo: DataRepository, state: GameState, lens: String, focus: Dictionary) -> Dictionary:
 	var out := {"lens": lens, "focus_id": "", "focus_lost": false, "day": state.absolute_day(),
-		"nodes": [], "links": [], "loops": []}
+		"nodes": [], "links": [] as Array[LedgerLink], "loops": []}
 	# The month's plans are read once per snapshot, never across two
 	# (LedgerResolvers' memo).
 	LedgerResolvers.begin_memo()
@@ -197,13 +197,13 @@ static func snapshot(repo: DataRepository, state: GameState, lens: String, focus
 ## `folded` maps each folded instance's id to its province's star id.
 static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -> Dictionary:
 	var out := {"lens": "galaxy", "focus_id": "", "focus_lost": false, "day": state.absolute_day(),
-		"nodes": [], "links": [], "loops": [], "folded": {}}
+		"nodes": [], "links": [] as Array[LedgerLink], "loops": [], "folded": {}}
 	LedgerResolvers.begin_memo()
 	var controlled := {}
 	for code: String in MapManors.controlled_provinces(repo, state):
 		controlled[code] = true
 	var nodes := {}
-	var raw := {}
+	var raw: Dictionary[String, LedgerLink] = {}
 	var queue: Array = []
 	# _fold_target / _province_code once per node id: otherwise the skip below
 	# and the fold loop each ask a busy id's province afresh every time it
@@ -249,13 +249,11 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 		var id: String = queue[i]
 		i += 1
 		for r: Dictionary in rows_of.get(type_of(id), []):
-			for l: Dictionary in LedgerResolvers.run(r, repo, state, {"id": id}):
-				var a := String(l["from"])
-				var b := String(l["to"])
-				if a != id and b != id:
+			for reading in LedgerResolvers.run(r, repo, state, {"id": id}):
+				if not reading.touches(id):
 					continue
 				var gone := false
-				for e: String in [a, b]:
+				for e: String in [reading.from, reading.to]:
 					if not nodes.has(e) and not e.begins_with("type:") \
 							and Msg.is_blank(LedgerResolvers.label_of(repo, state, e)):
 						gone = true
@@ -266,12 +264,12 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 				# believed — skip believing it now (province -> its own
 				# manors is most of the worklist's edges, and its belief is
 				# never read).
-				var fa: String = fold_of.call(a)
-				var fb: String = fold_of.call(b)
-				if (fa if fa != "" else a) != (fb if fb != "" else b):
-					var bl := _believed(repo, state, r, l)
-					raw[String(bl["id"])] = bl
-				for e: String in [a, b]:
+				var fa: String = fold_of.call(reading.from)
+				var fb: String = fold_of.call(reading.to)
+				if (fa if fa != "" else reading.from) != (fb if fb != "" else reading.to):
+					var bl := _believed(repo, state, r, reading)
+					raw[bl.id] = bl
+				for e: String in [reading.from, reading.to]:
 					if nodes.has(e):
 						continue
 					nodes[e] = _galaxy_node(repo, state, e)
@@ -283,9 +281,9 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 			continue
 		if not nodes.has("type:" + String(r["from_type"])) or not nodes.has("type:" + String(r["to_type"])):
 			continue
-		for l: Dictionary in LedgerResolvers.run(r, repo, state, {}):
-			var bl := _believed(repo, state, r, l)
-			raw[String(bl["id"])] = bl
+		for reading in LedgerResolvers.run(r, repo, state, {}):
+			var bl := _believed(repo, state, r, reading)
+			raw[bl.id] = bl
 	# the fold
 	var fold := {}
 	for id: String in nodes:
@@ -303,25 +301,18 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 		var fold_to := String(type_row(repo, type_of(id)).get("fold_to", ""))
 		if fold_to != "" and not fold.has(id):
 			nodes[id]["home_id"] = "province:" + String(prov_of.call(id))
-	var merged := {}
+	var merged: Dictionary[String, LedgerLink] = {}
 	var keys: Array = raw.keys()
 	keys.sort()
 	for k: String in keys:
-		var l: Dictionary = raw[k]
-		var a := String(fold.get(String(l["from"]), String(l["from"])))
-		var b := String(fold.get(String(l["to"]), String(l["to"])))
-		if a == b:
+		var l := raw[k]
+		l.move(String(fold.get(l.from, l.from)), String(fold.get(l.to, l.to)))
+		if l.from == l.to:
 			continue
-		var mid := "%s|%s|%s" % [l["type"], a, b]
-		if merged.has(mid):
-			merge_into(merged[mid], l)
+		if merged.has(l.id):
+			merged[l.id].merge(l)
 		else:
-			var m: Dictionary = l.duplicate(true)
-			m["id"] = mid
-			m["from"] = a
-			m["to"] = b
-			m["count"] = 1
-			merged[mid] = m
+			merged[l.id] = l
 	for id: String in fold:
 		nodes.erase(id)
 	# what each folded instance folded into (its province's star), for the
@@ -334,9 +325,8 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 	# `contradicts` touch no ghost type and are never drawn.
 	var link_counts := {}
 	for lid: String in merged:
-		var m: Dictionary = merged[lid]
-		link_counts[String(m["from"])] = int(link_counts.get(String(m["from"]), 0)) + 1
-		link_counts[String(m["to"])] = int(link_counts.get(String(m["to"]), 0)) + 1
+		for end: String in [merged[lid].from, merged[lid].to]:
+			link_counts[end] = int(link_counts.get(end, 0)) + 1
 	for r: Dictionary in repo.ledger_links:
 		if String(r["status"]) != "planned":
 			continue
@@ -349,10 +339,8 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 		if from_id == "" or to_id == "":
 			continue
 		var pl := _planned(repo, state, r)
-		pl["id"] = "%s|%s|%s" % [r["link_id"], from_id, to_id]
-		pl["from"] = from_id
-		pl["to"] = to_id
-		merged[String(pl["id"])] = pl
+		pl.move(from_id, to_id)
+		merged[pl.id] = pl
 	var ids: Array = nodes.keys()
 	ids.sort()
 	for id: String in ids:
@@ -442,38 +430,6 @@ static func _fold_target(repo: DataRepository, state: GameState, id: String, ope
 	return "province:" + code
 
 
-const _LEVELS := ["full", "general", "basic"]
-
-
-## Adds a folded link into the one it merges with: one more counted; the
-## flow sums only while both are figures at one Intel level — else the
-## merged figure is words at the worse level (never words added to numbers).
-## When the incoming link is the strictly worse one, its SOURCE travels with
-## its words (provenance follows the words) — a tie keeps
-## the accumulator's own source.
-static func merge_into(m: Dictionary, l: Dictionary) -> void:
-	m["count"] = int(m["count"]) + 1
-	var ma: Dictionary = (m["accounts"] as Array)[0]
-	var la: Dictionary = (l["accounts"] as Array)[0] if not (l["accounts"] as Array).is_empty() else ma
-	var from_la := _LEVELS.find(String(la["level"])) > _LEVELS.find(String(ma["level"]))
-	var worse := String(la["level"]) if from_la else String(ma["level"])
-	var f: Variant = null
-	if m["flow"] != null and l["flow"] != null and String(ma["level"]) == String(la["level"]):
-		var a := int(m["flow"])
-		var b := int(l["flow"])
-		f = -1 if a < 0 and b < 0 else maxi(a, 0) + maxi(b, 0)
-	m["flow"] = f
-	var text: Variant = ma["text"]   # a String or a message (an account's text and source)
-	var source: Variant = ma["source"]
-	if f == null and from_la:
-		text = la["text"]
-		source = la["source"]
-	elif f != null:
-		text = Intel.num(int(f)) if int(f) >= 0 else ""
-	m["accounts"] = [{"value": f, "text": text, "source": source,
-		"day": mini(int(ma["day"]), int(la["day"])), "level": worse}]
-
-
 static func exists(repo: DataRepository, state: GameState, node_id: String) -> bool:
 	if node_id.begins_with("type:"):
 		return not type_row(repo, node_id.substr(5)).is_empty()
@@ -498,7 +454,7 @@ static func _type_level(repo: DataRepository, state: GameState, lens: String, ou
 		if String(r["status"]) == "planned":
 			out["links"].append(_planned(repo, state, r))
 			continue
-		for t: Dictionary in LedgerResolvers.run(r, repo, state, {}):
+		for t in LedgerResolvers.run(r, repo, state, {}):
 			out["links"].append(_believed(repo, state, r, t))
 
 
@@ -512,7 +468,7 @@ static func _all_instances(repo: DataRepository, state: GameState, lens: String,
 			continue
 		if String(r["from_type"]) != inst_type or String(r["to_type"]) != inst_type:
 			continue
-		for t: Dictionary in LedgerResolvers.run(r, repo, state, {"all": true}):
+		for t in LedgerResolvers.run(r, repo, state, {"all": true}):
 			out["links"].append(_believed(repo, state, r, t))
 
 
@@ -526,22 +482,21 @@ static func _ego(repo: DataRepository, state: GameState, lens: String, focus_id:
 			continue
 		if String(r["from_type"]) != ftype and String(r["to_type"]) != ftype:
 			continue
-		var found: Array = LedgerResolvers.run(r, repo, state, {"id": focus_id}).filter(
-			func(t: Dictionary) -> bool: return String(t["from"]) == focus_id or String(t["to"]) == focus_id)
+		var found := LedgerResolvers.run(r, repo, state, {"id": focus_id}).filter(
+			func(t: LedgerReading) -> bool: return t.touches(focus_id))
 		for i in found.size():
-			var t: Dictionary = found[i]
-			var outward := String(t["from"]) == focus_id
+			var t := found[i]
+			var outward := t.leaves(focus_id)
 			if i == cap:
 				var more := "more:%s:%d" % [r["link_id"], found.size() - cap]
 				var other_type := String(r["to_type"]) if outward else String(r["from_type"])
 				out["nodes"].append({"id": more, "type": "more", "label": LedgerResolvers.label_of(repo, state, more),
 					"layer": String(type_row(repo, other_type)["layer"]), "status": "live", "milestone": "",
 					"instance": true, "props": []})
-				var folded := {"from": focus_id if outward else more, "to": more if outward else focus_id,
-					"flow": -1, "subj": null, "key": "count"}
+				var folded := LedgerReading.tie(focus_id, more) if outward else LedgerReading.tie(more, focus_id)
 				out["links"].append(_believed(repo, state, r, folded))
 				break
-			var other := String(t["to"]) if outward else String(t["from"])
+			var other := t.other_end(focus_id)
 			if not seen.has(other):
 				seen[other] = true
 				out["nodes"].append(_node(repo, state, other))
@@ -557,57 +512,51 @@ static func _node(repo: DataRepository, state: GameState, id: String) -> Diction
 		"props": LedgerResolvers.props_of(repo, state, id)}
 
 
-static func _planned(repo: DataRepository, state: GameState, r: Dictionary) -> Dictionary:
-	var from := "type:" + String(r["from_type"])
-	var to := "type:" + String(r["to_type"])
-	return {"id": "%s|%s|%s" % [r["link_id"], from, to], "type": String(r["link_id"]), "verb": String(r["verb"]),
-		"from": from, "to": to, "status": "planned", "flow": null, "accounts": [],
-		"governor": governor(repo, state, r), "planned_note": String(r["planned_note"]), "sentiment": 0}
+static func _planned(repo: DataRepository, state: GameState, r: Dictionary) -> LedgerLink:
+	var l := LedgerLink.of_row(r, "type:" + String(r["from_type"]), "type:" + String(r["to_type"]))
+	l.planned = true
+	l.planned_note = String(r["planned_note"])
+	l.governor = governor(repo, state, r)
+	return l
 
 
 ## A live link as the crown believes it. A governed flow's reader hands its
 ## `claims`: the accounts are
 ## built from them, and the thread's flow is the first account's (the
 ## governor's word).
-static func _believed(repo: DataRepository, state: GameState, r: Dictionary, t: Dictionary) -> Dictionary:
-	var accs: Array = _claimed(repo, state, r, t) if t.has("claims") else [_account(repo, state, t)]
-	if bool(t.get("vacant", false)):
-		accs = [{"value": -1, "text": "", "source": Msg.make("ledger.source.ungoverned"), "day": state.absolute_day(),
-			"level": "full"}]
-	return {"id": "%s|%s|%s" % [r["link_id"], t["from"], t["to"]], "type": String(r["link_id"]),
-		"verb": String(r["verb"]), "from": String(t["from"]), "to": String(t["to"]), "status": "live",
-		"flow": (accs[0] as Dictionary)["value"], "accounts": accs, "governor": governor(repo, state, r),
-		"planned_note": "", "sentiment": int(t.get("sentiment", 0)), "vacant": bool(t.get("vacant", false))}
+static func _believed(repo: DataRepository, state: GameState, r: Dictionary, t: LedgerReading) -> LedgerLink:
+	var l := LedgerLink.of_row(r, t.from, t.to)
+	l.governor = governor(repo, state, r)
+	l.sentiment = t.sentiment
+	l.vacant = t.vacant
+	if t.vacant:
+		l.accounts = [LedgerAccount.new(LedgerAccount.TIE, "", Msg.make("ledger.source.ungoverned"), state.absolute_day())]
+	elif not t.claims.is_empty():
+		l.accounts = _claimed(repo, state, r, t)
+	else:
+		l.accounts = [_account(repo, state, t)]
+	return l
 
 
 ## The accounts of a governed flow: each claim, then this month's audit's
 ## figure for this thread — an instance thread its node's fact, the type
 ## level the audit's total — equal figures merged into one account naming
 ## every source. The crown's own books: every account is `full`.
-static func _claimed(repo: DataRepository, state: GameState, r: Dictionary, t: Dictionary) -> Array:
-	var today := state.absolute_day()
-	var raw: Array = []
-	for c: Dictionary in t["claims"]:
-		raw.append({"value": int(c["value"]), "source": c["source"], "day": today})
+static func _claimed(repo: DataRepository, state: GameState, r: Dictionary, t: LedgerReading) -> Array[LedgerAccount]:
+	var told := t.claims.duplicate()
 	var flow := governed_flow(repo, r)
-	var from := String(t["from"])
-	var to := String(t["to"])
-	var node := "total" if from.begins_with("type:") and to.begins_with("type:") \
-		else (from if from.begins_with(Governance.type_of_flow(repo, flow) + ":") else to)
-	var audit := _audit_figure(state, flow, node, int((t["claims"][0] as Dictionary)["value"]))
-	if not audit.is_empty():
-		raw.append(audit)
-	var out: Array = []
-	for a: Dictionary in raw:
-		var merged := false
-		for o: Dictionary in out:
-			if int(o["value"]) == int(a["value"]):
-				o["source"] = Msg.make("ledger.source.both", {"first": o["source"], "next": a["source"]})
-				merged = true
-				break
-		if not merged:
-			out.append({"value": int(a["value"]), "text": Intel.num(int(a["value"])),
-				"source": a["source"], "day": int(a["day"]), "level": "full"})
+	var node := "total" if t.from.begins_with("type:") and t.to.begins_with("type:") \
+		else (t.from if t.from.begins_with(Governance.type_of_flow(repo, flow) + ":") else t.to)
+	var audit := _audit_figure(state, flow, node, t.claims[0].value)
+	if audit != null:
+		told.append(audit)
+	var out: Array[LedgerAccount] = []
+	for account in told:
+		var same := out.find_custom(func(o: LedgerAccount) -> bool: return o.value == account.value)
+		if same < 0:
+			out.append(account)
+		else:
+			out[same].and_by(account)
 	return out
 
 
@@ -623,12 +572,12 @@ static func governed_flow(repo: DataRepository, r: Dictionary) -> String:
 
 ## The newest audit of `flow` filed THIS month (the letter's `tick`): its
 ## figure for `node` (an AuditWriter fact is keyed by the LEDGER node id, or
-## "total"), or {}. An audit is a snapshot of ITS month and of HIS WORD: it
+## "total"), or null. An audit is a snapshot of ITS month and of HIS WORD: it
 ## stands only while the governor's live claim is the one the audit found
 ## beside the truth. When his claim has moved — the civil goods rose, a
 ## regiment marched — the audit no longer speaks to it and is dropped, so an
 ## honest governor's thread never splits against a stale audit.
-static func _audit_figure(state: GameState, flow: String, node: String, claim: int) -> Dictionary:
+static func _audit_figure(state: GameState, flow: String, node: String, claim: int) -> LedgerAccount:
 	for i in range(state.missives.size() - 1, -1, -1):
 		var m: Dictionary = state.missives[i]
 		if String(m.get("kind", "")) != "audit" or int(m.get("tick", -1)) != state.tick:
@@ -638,11 +587,11 @@ static func _audit_figure(state: GameState, flow: String, node: String, claim: i
 		for f: Dictionary in m["facts"]:
 			if String(f["key"]) == node and f.has("exact"):
 				if int(f.get("claimed", -1)) != claim:
-					return {}
-				return {"value": int(f["exact"]), "source": Msg.make("ledger.source.audit", {"date": Calendar.date_of_day(int(m["day"]))}),
-					"day": int(m["day"])}
-		return {}
-	return {}
+					return null
+				return LedgerAccount.figure(int(f["exact"]),
+					Msg.make("ledger.source.audit", {"date": Calendar.date_of_day(int(m["day"]))}), int(m["day"]))
+		return null
+	return null
 
 
 ## The truth turned into what the crown has been told (Intel is the one
@@ -650,21 +599,18 @@ static func _audit_figure(state: GameState, flow: String, node: String, claim: i
 ## its thread at a fixed vague width and fainter ink. A TIE (flow < 0) is
 ## structural, never a figure — it never asks Intel for a magnitude word
 ## (`Intel.fact` on -1 would fall through to `magnitude()`'s "a handful", a
-## bogus quantity on a yes/no tie); its value stays -1 (not
-## null) so the view keeps drawing it at base width.
-static func _account(repo: DataRepository, state: GameState, t: Dictionary) -> Dictionary:
-	var subj: MapTarget = t["subj"]
-	var flow := int(t["flow"])
-	var lvl := "full" if subj == null else LedgerResolvers.intel_level(repo, state, subj)
-	if flow < 0:
-		return {"value": -1, "text": "", "source": Msg.make("intel.source.own_records") if lvl == "full" else Msg.make("intel.source.common_knowledge"),
-			"day": state.absolute_day(), "level": lvl}
-	if subj == null:
-		return {"value": flow, "text": Intel.num(flow), "source": Msg.make("intel.source.own_records"),
-			"day": state.absolute_day(), "level": "full"}
-	var f := fact(repo, state, subj, String(t["key"]), flow)
-	return {"value": (flow as Variant) if lvl == "full" else null, "text": f["text"],
-		"source": f["source"], "day": int(f["day"]), "level": lvl}
+## bogus quantity on a yes/no tie); it stays a tie, not IN_WORDS, so the
+## view keeps drawing it at base width.
+static func _account(repo: DataRepository, state: GameState, t: LedgerReading) -> LedgerAccount:
+	var lvl := "full" if t.subject == null else LedgerResolvers.intel_level(repo, state, t.subject)
+	if t.flow < 0:
+		return LedgerAccount.new(LedgerAccount.TIE, "",
+			Msg.make("intel.source.own_records") if lvl == "full" else Msg.make("intel.source.common_knowledge"),
+			state.absolute_day(), lvl)
+	if t.subject == null:
+		return LedgerAccount.figure(t.flow, Msg.make("intel.source.own_records"), state.absolute_day())
+	var f := fact(repo, state, t.subject, t.key, t.flow)
+	return LedgerAccount.new(t.flow if lvl == "full" else LedgerAccount.IN_WORDS, f["text"], f["source"], int(f["day"]), lvl)
 
 
 ## Who governs a link: for a link touching a governed flow (a type of
