@@ -143,7 +143,7 @@ func __where() -> String:
 func __through_the_narration() -> void:
 	for i in 40:
 		var stage := __root.current_screen as ConversationScene
-		if stage == null or String(stage.current_beat().get("kind", "")) != "narration":
+		if stage == null or not stage.current_beat() is OpeningNarration.Page:
 			return
 		var options := stage.reply_buttons()
 		if options.is_empty():

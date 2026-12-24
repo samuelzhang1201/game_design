@@ -167,10 +167,10 @@ func test_a_councillor_miniature_opens_an_audience() -> void:
 	await wait_process_frames(2)
 	var stage := r.current_screen as ConversationScene
 	assert_not_null(stage, "the conversation stage opens")
-	assert_eq(String(stage.current_beat().get("portrait_id", "")), id, "they speak")
+	assert_eq(stage.current_beat().portrait_id, id, "they speak")
 	assert_has(LocationSystem.occupants(session.kernel.data, session.kernel.state, session.kernel.state.current_location), id,
 		"the player stands where they are")
-	assert_false(Words.text(session.kernel.data, session.kernel.state, stage.current_beat().get("text", "")).begins_with("[missing"), "a greeting")
+	assert_false(Words.text(session.kernel.data, session.kernel.state, (stage.current_beat() as ConversationBeats.OfMinister).text).begins_with("[missing"), "a greeting")
 	stage.continue_button().pressed.emit()
 	await wait_process_frames(2)
 	assert_true(r.current_screen is CourtScreen, "waving them on returns to the court")
@@ -186,12 +186,12 @@ func test_the_first_event_waits_with_its_presenter() -> void:
 	assert_not_null(session.kernel.state.pending_event, "the chapter's first event is pending")
 	var stage := r.current_screen as ConversationScene
 	assert_not_null(stage, "the narration plays first")
-	assert_eq(String(stage.current_beat().get("kind", "")), "narration")
+	assert_true(stage.current_beat() is OpeningNarration.Page)
 	# The narration is paged: press its lone option (Continue, Ready on the
 	# last page) as it shows, until the table is laid.
 	for _i in 40:
 		var st := r.current_screen as ConversationScene
-		if st == null or String(st.current_beat().get("kind", "")) != "narration":
+		if st == null or not st.current_beat() is OpeningNarration.Page:
 			break
 		assert_false(st.continue_button().visible, "a page turns by its option, not the talk's Continue")
 		var options := st.reply_buttons()
@@ -213,7 +213,7 @@ func test_the_first_event_waits_with_its_presenter() -> void:
 	seal.councillor_chosen.emit(presenter)
 	await wait_process_frames(2)
 	stage = r.current_screen as ConversationScene
-	assert_eq(String(stage.current_beat().get("kind", "")), "event", "the event stands in the window")
+	assert_true(stage.current_beat() is ConversationBeats.OfEvent, "the event stands in the window")
 
 ## A matter with nobody to bring it could never be opened: with the Chancellor
 ## gone from the court, the Steward brings what was the Chancellor's.
@@ -247,7 +247,7 @@ func test_the_stewards_accounts_lead_to_a_manors_card() -> void:
 	r.audience_with("char_steward")
 	var stage := r.current_screen as ConversationScene
 	await wait_process_frames(2)
-	assert_eq(String(stage.current_beat().get("kind", "")), "event")
+	assert_true(stage.current_beat() is ConversationBeats.OfEvent)
 	stage.reply_buttons()[0].pressed.emit()
 	await wait_process_frames(2)
 	assert_null(session.kernel.state.pending_event, "answered")
