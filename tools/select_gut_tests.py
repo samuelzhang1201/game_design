@@ -250,6 +250,7 @@ def main():
     parser.add_argument('--category', action='append', choices=[*CATEGORIES, SOURCE_SCAN], default=[], help='Run exactly this explicitly requested category.')
     parser.add_argument('--test', action='append', default=[], help='Run exactly this explicitly requested test script.')
     parser.add_argument('--batch', type=int, help='One CI batch of a single explicit category (count from manifest).')
+    parser.add_argument('--part', help='K/N: the K-th of N parts of the chosen scripts, dealt by time (run_tests.sh gives each to a Godot of its own).')
     parser.add_argument('--format', choices=['json', 'files'], default='json')
     parser.add_argument('--request-text', default='', help='PR body containing a GUT_INCLUDE: category,... line.')
     parser.add_argument('--github-output', type=Path, help='Write the CI matrix and run-gut decision here.')
@@ -277,6 +278,11 @@ def main():
         if not 1 <= args.batch <= count or count > len(chosen['files']):
             parser.error('--batch is outside the nonempty manifest batches')
         chosen['files'] = batches(chosen['files'], count)[args.batch - 1]
+    if args.part:
+        part, parts = map(int, args.part.split('/'))
+        if not 1 <= part <= parts:
+            parser.error('--part K/N needs K from 1 to N')
+        chosen['files'] = batches(chosen['files'], parts)[part - 1]
     if args.github_output:
         with args.github_output.open('a') as output:
             output.write(f"run-gut={str(chosen['run_gut']).lower()}\n")
