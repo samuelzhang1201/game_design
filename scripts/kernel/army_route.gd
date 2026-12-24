@@ -79,7 +79,10 @@ static func metres_to_pack(repo: DataRepository, m: Vector2i) -> Vector2:
 ## else the pack's own row. Everything that draws or measures a regiment goes
 ## through this — the counters, the 3D pieces, the terrain it fights on — so
 ## a regiment on the road is somewhere else on every one of them at once.
+## No unit (a code with no row) stands at the origin.
 static func position_of(repo: DataRepository, state: GameState, reg: Unit) -> Vector2:
+	if reg == null:
+		return Vector2.ZERO
 	var home := Vector2(float(reg.x), float(reg.y))
 	if state == null:
 		return home

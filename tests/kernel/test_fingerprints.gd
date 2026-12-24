@@ -63,7 +63,7 @@ func test_only_the_known_fields_hold_objects() -> void:
 	var holding := _fields(state).filter(func(f: String) -> bool:
 		return not f in GameState.UNSAVED and _holds_object(state.get(f)))
 	holding.sort()
-	assert_eq(holding, ["ai_hosts", "characters", "event_state", "foes", "hazards", "law_decree", "law_in_force",
+	assert_eq(holding, ["ai_hosts", "army_roster", "characters", "event_state", "foes", "hazards", "law_decree", "law_in_force",
 		"military_cohorts", "military_events", "military_rosters", "regiments", "relationships", "rng", "town_stock", "war_plans"])
 
 
