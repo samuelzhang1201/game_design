@@ -160,12 +160,11 @@ static func _besieged_works(repo: DataRepository, state: GameState, code: String
 	var town := String(battle.get("town", ""))
 	if town == "" or not code in (battle.get("def", []) as Array):
 		return {}
-	var id := SiegeRecord.of_town(state, town)
+	var rec := Siege.at_town(state, town)
 	var works := _works_of_town(repo, town)
-	if id == "" or works == "town" or not code in SiegeSystem.defenders_of(repo, state, town):
+	if rec == null or works == "town" or not code in SiegeSystem.defenders_of(repo, state, town):
 		return {}
-	var rec: Dictionary = state.sieges[id]
-	return {"works": works, "integrity": 0 if int(rec.get("breach", 0)) == 1 else int(rec.get("integrity", 0)),
+	return {"works": works, "integrity": rec.standing_integrity(),
 		"label": String((repo.burgs[town] as Dictionary).get("label", town))}
 
 

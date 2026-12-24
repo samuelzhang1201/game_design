@@ -12,8 +12,8 @@ static func day(repo: DataRepository, state: GameState, events: Array) -> void:
 	var ids: Array = state.sieges.keys()
 	ids.sort()
 	for id: String in ids:
-		var rec: Dictionary = state.sieges[id]
-		if int(rec["assault"]) == 1 and not (rec["hosts"] as Array).is_empty():
+		var rec: Siege = state.sieges[id]
+		if rec.assault and not rec.hosts.is_empty():
 			__send(repo, state, id, events)
 
 
@@ -24,7 +24,7 @@ static func day(repo: DataRepository, state: GameState, events: Array) -> void:
 ## over the number waits its turn. Whoever fled a battle neither storms nor is stormed until its
 ## days are out (BattleBreak.let_go), and a column too worn to stand goes in only when no other can.
 static func __send(repo: DataRepository, state: GameState, id: String, events: Array) -> void:
-	var town := String(state.sieges[id]["town"])
+	var town: String = state.sieges[id].town
 	var point := ArmyGround.town_point_m(repo, town)
 	var free := func(c: String) -> bool: return Units.can_fight(repo, state, c) \
 		and state.absolute_day() > int(Units.record(state, c).get("let_go_until", -1))

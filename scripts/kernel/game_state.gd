@@ -294,9 +294,8 @@ var foes: Dictionary = {}
 ## ForeignCourts.keeps_home), and what the war beats read of it (WarBeats)},
 ## ints, strings and an array of ids.
 var ai_hosts: Dictionary = {}
-## One record per besieged town: id "s<n>" -> the fields SiegeRecord's header
-## lists.
-var sieges: Dictionary = {}
+## One record per besieged town: id "s<n>" -> its Siege.
+var sieges: Dictionary[String, Siege] = {}
 var siege_next_id := 0
 ## One entry per occupied town (SiegeSystem: a capture),
 ## either side's: town -> {town, occupier, from (kingdom codes), house (the
@@ -522,7 +521,7 @@ func to_dict() -> Dictionary:
 		"regiments": encode_values(regiments.duplicate(true)),
 		"foes": encode_values(foes.duplicate(true)),
 		"ai_hosts": encode_values(ai_hosts.duplicate(true)),
-		"sieges": encode_values(sieges.duplicate(true)),
+		"sieges": encode_values(StateRecord.save_table(sieges)),
 		"siege_next_id": siege_next_id,
 		"occupations": encode_values(occupations.duplicate(true)),
 		"battles": encode_values(battles.duplicate(true)),
@@ -585,7 +584,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
-const RECORDS: Array[String] = ["military_cohorts", "military_rosters"]
+const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -796,7 +795,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	# Saves from before the raiders carry none of these: no foe in the field.
 	s.foes = decode_values(d.get("foes", {}))
 	s.ai_hosts = decode_values(d.get("ai_hosts", {}))
-	s.sieges = decode_values(d.get("sieges", {}))
+	StateRecord.load_table(decode_values(d.get("sieges", {})), s.sieges)
 	s.siege_next_id = int(d.get("siege_next_id", 0))
 	s.occupations = decode_values(d.get("occupations", {}))
 	s.battles = decode_values(d.get("battles", []))

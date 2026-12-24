@@ -187,8 +187,7 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 	# the mirror: a crown besieger waits for its assault before the town's
 	# defenders, and storms them in the town battle once its record's flag is
 	# up; read only while the crown besieges somewhere
-	var crown_sieges := state.sieges.values().any(func(r: Dictionary) -> bool:
-		return not (r.get("units", []) as Array).is_empty())
+	var crown_sieges := state.sieges.values().any(func(r: Siege) -> bool: return not r.units.is_empty())
 	var invest: Dictionary = {}   # p -> the town it besieges while the flag is down
 	var storm: Dictionary = {}    # p -> the town it storms today
 	var guards: Dictionary = {}   # town -> its defenders (SiegeSystem.defenders_of)
@@ -378,7 +377,7 @@ static func _siege_posts(repo: DataRepository, state: GameState) -> Dictionary:
 		var besiegers := SiegeSystem.stationed(repo, state, id)
 		if besiegers.is_empty():
 			continue
-		for code: String in besiegers + SiegeSystem.defenders_of(repo, state, String(state.sieges[id]["town"])):
+		for code: String in besiegers + SiegeSystem.defenders_of(repo, state, state.sieges[id].town):
 			out[code] = true
 	return out
 
