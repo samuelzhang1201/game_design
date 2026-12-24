@@ -70,7 +70,9 @@ GDSCRIPT = re.compile(r'''(?P<string>"""(?:\\.|[^\\])*?"""|\'{3}(?:\\.|[^\\])*?\
 SHADER = re.compile(r'''(?P<string>"(?:\\.|[^"\\\n])*")|//[^\n]*|/\*.*?\*/''', re.DOTALL)
 # Here only a line that holds nothing but a comment is told from code.
 WHOLE_LINE = re.compile(r'^[ \t]*\#(?!!)[^\n]*', re.MULTILINE)
-COMMENTS = {'.gd': GDSCRIPT, '.gdshader': SHADER, '.gdshaderinc': SHADER, '.glsl': SHADER,
+# What Godot writes into an .import file by itself: where the imported copies lie, and in which formats.
+GENERATED = re.compile(r'^(?:path[\w.]*|dest_files)=[^\n]*|^metadata=\{.*?^\}', re.MULTILINE | re.DOTALL)
+COMMENTS = {'.import': GENERATED, '.gd': GDSCRIPT, '.gdshader': SHADER, '.gdshaderinc': SHADER, '.glsl': SHADER,
             '.sh': WHOLE_LINE, '.yml': WHOLE_LINE, '.yaml': WHOLE_LINE, '.toml': WHOLE_LINE}
 
 
@@ -97,7 +99,7 @@ def code_of(suffix, text):
 
 
 def comments_only(path, base, cwd=ROOT):
-    """Whether `path` differs from `base` in its comments and blank lines alone."""
+    """Whether `path` differs from `base` in its comments and blank lines alone, or in what Godot generates there."""
     suffix, now = Path(path).suffix, Path(cwd, path)
     if suffix != '.py' and suffix not in COMMENTS or not now.is_file():
         return False

@@ -32,6 +32,7 @@
     {"patterns": ["scripts/ledger3d/*", "scenes/ledger3d/*", "tools/ledger/*"], "categories": ["kernel-economy", "ledger3d", "ui"]},
     {"patterns": ["scripts/war_room/*", "scenes/war_room/*", "tools/war_room/*"], "categories": ["kernel-military", "war_room", "ui"]},
     {"patterns": ["scripts/llm/*"], "categories": ["kernel-core", "ui"]},
+    {"patterns": ["export_presets.cfg", "addons/bkw_export/*"], "categories": ["kernel-core"]},
     {"patterns": ["tools/*.py"], "categories": []}
   ],
   "tool_tests": {
