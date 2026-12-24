@@ -60,7 +60,8 @@ static func effects_of(rows: Array) -> Array[Effect]:
 		if row.has("personnel"):
 			effect = Effect.OfMen.new()
 		elif row.has("metric"):
-			effect = Change.OfMetric.new() if row["delta"] != 0 or row.has("kind") or row.has("regiment") else Effect.Note.new()
+			var said: bool = row["delta"] == 0 and row.has("reason") and not row.has("kind") and not row.has("regiment")
+			effect = Effect.Note.new() if said else Change.OfMetric.new()
 		elif row.has("path"):
 			effect = Change.OfWorld.new()
 		elif row.has("attribute"):
