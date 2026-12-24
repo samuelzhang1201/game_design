@@ -35,7 +35,7 @@ static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Off
 
 
 static func _offer_record(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
-	var battle := BattleSystem.battle_by_id(state, battle_id)
+	var battle := BattleSystem.edit_by_id(state, battle_id)
 	if battle.is_empty():
 		return {}
 	# A local unresolved offer survives a new day and the king's departure.
@@ -199,7 +199,7 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 	for candidate: Dictionary in repo.battle_event_choices:
 		if candidate.event_id == event.event_id and candidate.choice_id == choice:
 			row = candidate
-	var battle := BattleSystem.battle_by_id(state, int(event.battle_id))
+	var battle := BattleSystem.edit_by_id(state, int(event.battle_id))
 	var effects: Array = []
 	var reason: Variant = DataRepository.authored(row, "reason")
 	if int(row.gold) > 0:

@@ -122,7 +122,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 			why = Msg.make("order.refused.warrant_named_army_left")
 	if not Msg.is_ok(why):
 		return invalidate(repo, state, id, why)
-	var battle := BattleSystem.battle_by_id(state, int(order["battle_id"]))
+	var battle := BattleSystem.edit_by_id(state, int(order["battle_id"]))
 	var side := String(order["side"])
 	var action := String(order["kind"])
 	var row: Dictionary = repo.battle_orders[action]
@@ -237,7 +237,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 	# Surrender and custody of previously held people commit together.
 	var tx := StateTx.begin(state)
 	var candidate := tx.work
-	var candidate_battle := BattleSystem.battle_by_id(candidate, int(battle["id"]))
+	var candidate_battle := BattleSystem.edit_by_id(candidate, int(battle["id"]))
 	for entry_side: String in BattleSystem.SIDES:
 		for member: String in battle[entry_side]:
 			BattleReport.enroll(candidate, candidate_battle, member, entry_side)
@@ -259,6 +259,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 		king_departure = {"status": "ok"} if left.is_ok() else {"status": "error", "error": left.error}
 	tx.commit(["military_cohorts", "military_rosters", "military_events", "prisoner_batches",
 		"prisoner_events", "king_state"])
+	battle = BattleSystem.edit_by_id(state, int(battle["id"]))   # the commit may have moved the record
 	var taken := moves.filter(func(move: MenMove.OfCohort) -> bool: return not StoryPeople.moves_needed(repo, state, move))
 	battle["personnel_entries"] = candidate_battle.get("personnel_entries", {}).duplicate(true)
 	for code: String in codes:

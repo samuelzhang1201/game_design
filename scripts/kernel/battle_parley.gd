@@ -169,7 +169,7 @@ static func stands_ready(repo: DataRepository, state: GameState, battle: Diction
 ## (saved as `battle.rites.pending` until answered); or COMPLETE when the crown's commander
 ## answered for an absent king.
 static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Offer:
-	var battle := BattleSystem.battle_by_id(state, battle_id)
+	var battle := BattleSystem.edit_by_id(state, battle_id)
 	if battle.is_empty():
 		return Offer.new(Progress.NONE)
 	var rites: Dictionary = battle.get("rites", {})
@@ -239,13 +239,15 @@ static func commander_choice(repo: DataRepository, state: GameState, battle: Dic
 ## waits on `token`, INVALID (with its reason) for a choice not offered or a champion who no longer
 ## commands in the battle. Envoys who part with no terms bring the champions' step at once.
 static func choose(repo: DataRepository, state: GameState, token: String, choice: String) -> Reply:
-	for battle: Dictionary in state.battles:
-		var rites: Dictionary = battle.get("rites", {})
+	for held: Dictionary in state.battles:
+		var rites: Dictionary = held.get("rites", {})
 		if String(rites.get("token", "")) == token:
 			return Reply.with_duel(DecisionReply.DUPLICATE, (rites["duel"] as Dictionary).duplicate(true))
 		var decision: Dictionary = rites.get("pending", {})
 		if String(decision.get("token", "")) != token:
 			continue
+		var battle := BattleSystem.edit_by_id(state, int(held["id"]))
+		decision = battle["rites"]["pending"]
 		if not choice in decision.get("choices", []):
 			return Reply.new(DecisionReply.INVALID, Msg.make("battle.choice.not_this_event"))
 		if String(decision.get("step", "")) == BattleEnvoys.STEP:

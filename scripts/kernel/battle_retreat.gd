@@ -19,7 +19,7 @@ static func homeward(state: GameState, code: String) -> bool:
 
 ## Turning home requests withdrawal while leaving the army exposed in contact.
 static func withdraw_homeward(_repo: DataRepository, state: GameState, _events: Array) -> void:
-	for battle: Dictionary in state.battles:
+	for battle: Dictionary in BattleSystem.edit_all(state):
 		for side: String in BattleSystem.SIDES:
 			if (battle[side] as Array).any(func(code: String) -> bool: return homeward(state, code)):
 				if not battle.has("actions"):
@@ -262,7 +262,7 @@ static func march_out(repo: DataRepository, state: GameState, code: String, plac
 ## the town it was fought for fell under it); its regiments stay where they
 ## stand, halted.
 static func call_off(state: GameState, id: int, repo: DataRepository = null, victorious_side := "") -> Dictionary:
-	var battle := BattleSystem.battle_by_id(state, id)
+	var battle := BattleSystem.edit_by_id(state, id)
 	if battle.is_empty(): return {}
 	var events: Array = []
 	BattleSystem.close(repo, state, battle, "town_fallen" if victorious_side != "" else "called_off", events, [], victorious_side)
