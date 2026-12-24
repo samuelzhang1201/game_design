@@ -853,7 +853,7 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 	r.concerns = ConcernScanner.scan(state, data, treasury_income, grain_income)
 	r.suggestions = suggestions.generate(state, r.concerns)
 	SuggestionGenerator.remember(state, r.suggestions)
-	r.event = events.roll(state).duplicate(true)
+	r.event = events.roll(state)
 	MilitaryRoster.forget_spent(state)
 
 ## The month's settlement: the tax of the crown's own manors to the lord's

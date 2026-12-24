@@ -24,7 +24,7 @@ func _run(closed: bool) -> Dictionary:
 	var engine := TickEngine.new(repo)
 	var s := Play.opened(repo, engine, 7)
 	s.event_state["scheduled"] = []
-	s.pending_event = {}
+	s.pending_event = null
 	s.tick = START_TICK
 	s.day = START_DAY
 	var foray: HostMind = s.ai_hosts[Play.host(repo, EnemyAi.ROLE_RAIDER)]
@@ -42,9 +42,9 @@ func _run(closed: bool) -> Dictionary:
 			engine.resolve_decision(s, token, BattleEvents.commander_choice(repo, s, s.battle_events[token]))
 			out = Play.day(engine, s, true)
 		assert_eq(String(out["status"]), "complete", "day %d" % s.absolute_day())
-		while not s.pending_event.is_empty():
-			beats.append([String(s.pending_event["event_id"]), s.tick])
-			engine.events.apply_choice(String(s.pending_event["choices"][0]["choice_id"]), s)
+		while s.pending_event != null:
+			beats.append([s.pending_event.event_id, s.tick])
+			engine.events.apply_choice(s.pending_event.choices[0].choice_id, s)
 	return {"beats": beats, "s": s}
 
 

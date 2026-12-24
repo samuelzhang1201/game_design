@@ -8,8 +8,9 @@ var data: DataRepository
 func _init(d: DataRepository) -> void:
 	data = d
 
-func roll(state: GameState) -> Dictionary:
-	if not state.pending_event.is_empty():
+## The event that waits, opened now when none did; null for none.
+func roll(state: GameState) -> PendingEvent:
+	if state.pending_event != null:
 		return state.pending_event
 	# chains first: due scheduled events fire regardless of the random roll.
 	# The first due entry in queue order fires, except that a beat the kernel
@@ -41,10 +42,10 @@ func roll(state: GameState) -> Dictionary:
 	state.event_state["pity"] = int(state.event_state["pity"]) + 1
 	var forced: bool = int(state.event_state["pity"]) > int(data.bal("event_pity_ticks"))
 	if not forced and not state.rng.chance(data.bal("event_base_chance")):
-		return {}
+		return null
 	var pool := eligible(state)
 	if pool.is_empty():
-		return {}
+		return null
 	var weights: Array = pool.map(func(row: Dictionary) -> float: return float(row["weight"]))
 	return _fire(String(pool[state.rng.pick_weighted(weights)]["event_id"]), state)
 
@@ -79,7 +80,7 @@ func __open_next(state: GameState, effects: Array[Effect]) -> void:
 		for i in scheduled.size():
 			if scheduled[i]["event_id"] == deed.about and int(scheduled[i]["due_tick"]) <= state.tick:
 				__fire_due(scheduled.pop_at(i), state)
-				if not state.pending_event.is_empty():
+				if state.pending_event != null:
 					return
 				break
 	__open_waiting_beat(state)
@@ -95,36 +96,34 @@ func __open_waiting_beat(state: GameState) -> void:
 			__fire_due(scheduled.pop_at(i), state)
 			return
 
-## Opens a scheduled beat. A `note` it carries (a message) is said before its scene.
-func __fire_due(due: Dictionary, state: GameState) -> Dictionary:
-	var fired := _fire(String(due["event_id"]), state)
-	if not fired.is_empty() and due.has("note"):
-		fired["note"] = due["note"]
-	return fired
+## Opens a scheduled beat, with the note it carries.
+func __fire_due(due: Dictionary, state: GameState) -> PendingEvent:
+	return _fire(String(due["event_id"]), state, due.get("note", {}))
 
 
-func _fire(event_id: String, state: GameState) -> Dictionary:
+## Opens the event `event_id`; `note` is said before its scene.
+func _fire(event_id: String, state: GameState, note := {}) -> PendingEvent:
 	var row: Dictionary = data.events_by_id[event_id]
 	# Build choices FIRST to detect if any are eligible
-	var choices: Array = []
+	var event := PendingEvent.of(event_id, String(row["title_key"]), String(row["voice"]))
+	event.note = note
 	for c in data.event_choices_all():
 		if String(c["event_id"]) != event_id:
 			continue
 		if not _requires_met(String(c.get("requires", "")), state):
 			continue
-		choices.append({"choice_id": String(c["choice_id"]), "label": DataRepository.authored(c, "label")})
-	# If no eligible choices, return empty without mutating state
-	if choices.is_empty():
+		event.offer(String(c["choice_id"]), DataRepository.authored(c, "label"))
+	# If no eligible choices, return null without mutating state
+	if event.choices.is_empty():
 		printerr("EventSystem: event %s fired with no eligible choices — skipped" % event_id)
-		return {}
+		return null
 	# Now mutate state
 	state.event_state["pity"] = 0
 	state.event_state["cooldowns"][event_id] = state.tick + int(row["cooldown_ticks"])
 	if String(row["once"]) == "1":
 		state.event_state["once"].append(event_id)
-	state.pending_event = {"event_id": event_id, "title_key": String(row["title_key"]),
-		"voice": String(row["voice"]), "choices": choices}
-	return state.pending_event
+	state.pending_event = event
+	return event
 
 func _requires_met(requires: String, state: GameState) -> bool:
 	if requires.strip_edges() == "":
@@ -154,10 +153,10 @@ class Cost extends RefCounted:
 ## untouched.
 func costs(state: GameState) -> Dictionary[String, Cost]:
 	var out: Dictionary[String, Cost] = {}
-	if state.pending_event.is_empty():
+	if state.pending_event == null:
 		return out
-	for ch: Dictionary in state.pending_event["choices"]:
-		var id := String(ch["choice_id"])
+	for choice in state.pending_event.choices:
+		var id := choice.choice_id
 		var after := StateTx.trial(state)
 		var answer := apply_choice(id, after)
 		if answer == null:
@@ -178,14 +177,10 @@ func costs(state: GameState) -> Dictionary[String, Cost]:
 ## (__open_next): `pending_event` may hold that beat when this returns. null when no
 ## such choice waits.
 func apply_choice(choice_id: String, state: GameState) -> OrderOutcome.OfEvent:
-	if state.pending_event.is_empty():
+	if state.pending_event == null:
 		return null
-	var event_id := String(state.pending_event["event_id"])
-	var active := false
-	for ch in state.pending_event["choices"]:
-		if String(ch["choice_id"]) == choice_id:
-			active = true
-	if not active:
+	var event_id := state.pending_event.event_id
+	if not state.pending_event.offers(choice_id):
 		return null
 	for c in data.event_choices_all():
 		if String(c["event_id"]) == event_id and String(c["choice_id"]) == choice_id:
@@ -207,7 +202,7 @@ func apply_choice(choice_id: String, state: GameState) -> OrderOutcome.OfEvent:
 					all_zero = false
 			if not all_zero:
 				answered.drift = OpinionDrift.apply(data, state, sig, DataRepository.authored(c, "label"))
-			state.pending_event = {}
+			state.pending_event = null
 			__open_next(state, answered.effects)
 			return answered
 	return null

@@ -85,7 +85,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | Orders | `try_execute(req: ActionRequest)` | `{ok, error, outcome}`, the outcome an `OrderOutcome`; `validate` first, then `execute` |
 | | `form_army_group(codes)`, `disband_army_group(id)` | selection groups; bookkeeping, not orders |
 | | `move_to(location_code)` | `bool` |
-| | `hear(speaker, text, heard_by)`, `apply_order(actions, world, court_reaction)` | a typed order's two halves (section 4.4) |
+| | `hear(speaker, text, heard_by)`, `apply_order(answer: CourtAnswer)` | a typed order's two halves (section 4.4) |
 | War room | `plant_draft`, `plant_front`, `strike_draft`, `discard_drafts`, `restore_drafts`, `deploy_drafts` | the pencilled orders |
 | | `place_plan_piece`, `move_plan_piece`, `edit_plan_piece`, `remove_plan`, `clear_plans`, `draw_plan`, `reshape_plan`, `shift_plan`, `restyle_plan`, `restore_plans` | the annotations: a new id, `true`, or a count when the write landed (`Kernel.landed`) |
 | Letters | `mark_missive_read(id)`, `mark_missives_seen(id := -1)` | — / whether any was unseen |
@@ -278,8 +278,8 @@ live in the state (`military_events`, `battle_orders`, `unit_tasks`, `army_tasks
 
 `Session.submit_free_text` → `CourtVoice` → `Voicer` makes **one** model call that returns a
 narrative and its impacts. The words the player typed reach the kernel first, as the
-`hear` command; the model's answer reaches it as `apply_order`. `ResponseValidator`
-keeps only legal action codes, clamped deltas and schema-listed world paths on the
+`hear` command; the model's answer, a `CourtAnswer`, reaches it as `apply_order`. `ResponseValidator`
+makes it of the model's text and keeps only legal action codes, clamped deltas and schema-listed world paths on the
 player's realm. Inside the kernel, `OrderPipeline.apply_order` executes the actions, applies the world deltas through `WorldLedger`, applies the
 court reaction, charges the generic cost if nothing else cost anything, and returns the
 ledger lines that actually applied. The screen prints the narrative and then those

@@ -39,7 +39,7 @@ var event_state: Dictionary = {
 	"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
 	"flags": [], "last_action_tick": {},
 }
-var pending_event: Dictionary = {}
+var pending_event: PendingEvent = null
 
 const SEASONS := ["spring", "summer", "autumn", "winter"]
 
@@ -492,7 +492,7 @@ func to_dict() -> Dictionary:
 		"recent_outcomes": encode_values(StateRecord.save_list(recent_outcomes)),
 		"promises": encode_values(promises.duplicate(true)),
 		"event_state": encode_values(event_state.duplicate(true)),
-		"pending_event": encode_values(pending_event.duplicate(true)),
+		"pending_event": encode_values(pending_event.to_dict()) if pending_event != null else {},
 		"province_owner": province_owner.duplicate(),
 		"territory_log": encode_values(territory_log.duplicate(true)),
 		"world": encode_values(world.duplicate()),
@@ -585,7 +585,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "relationships", "sieges", "occupations", "arcs",
-	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings"]
+	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -743,7 +743,10 @@ static func from_dict(d: Dictionary) -> GameState:
 		"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
 		"flags": [], "last_action_tick": {},
 	}))
-	s.pending_event = decode_values(d.get("pending_event", {}))
+	var waiting: Dictionary = decode_values(d.get("pending_event", {}))
+	if not waiting.is_empty():
+		s.pending_event = PendingEvent.new()
+		s.pending_event.read(waiting)
 	# Saves written before territory could move carry neither key; an empty
 	# override dict is exactly "everything still belongs to the pack".
 	s.province_owner = d.get("province_owner", {}).duplicate()

@@ -76,8 +76,8 @@ func _init() -> void:
 			if monthly["status"] != "complete":
 				return
 			var rep: TickReport = monthly["report"]
-			if not rep.event.is_empty():
-				state.pending_event = {}  # nobody is at the table to answer it
+			if rep.event != null:
+				state.pending_event = null  # nobody is at the table to answer it
 			var purses_held := 0
 			for family: String in state.houses:
 				purses_held += HouseContract.purse_of(state, family)
