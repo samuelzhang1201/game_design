@@ -95,13 +95,10 @@ static func count_color(repo: DataRepository, kingdom_code: String) -> Color:
 		repo.bal("map_army_count_val"))
 
 
-## How far a counter's drawn rim stands outside its rect, design px: its
-## outline (on the war table the realm-hued ring, if wider).
+## How far a counter's drawn rim (the ring in its realm's hue) stands outside
+## its rect, design px.
 static func outline_px(repo: DataRepository) -> float:
-	var line := repo.bal("map_army_outline_px")
-	if MapPalette.war_table(repo) and repo.balance.has("map_army_outline_px_table"):
-		line = maxf(line, repo.bal("map_army_outline_px_table"))
-	return line
+	return repo.bal("map_army_outline_px")
 
 
 ## Draw `markers` (ArmyCounters from layout) on `ci`; each counter whose code is in
@@ -113,21 +110,20 @@ static func draw(ci: CanvasItem, repo: DataRepository, markers: Array, selected:
 	var icon_bg := MapPalette.named(repo, "army_icon_bg")
 	var glyph_ink := MapPalette.named(repo, "army_glyph")
 	var count_ink := MapPalette.named(repo, "army_count_ink")
-	# THE WAR TABLE: a dark token printed on the sheet, ringed in its realm's hue
-	# (the realm still tells the counters apart) rather than a box OF that hue
-	var table := MapPalette.war_table(repo)
+	# a dark token printed on the sheet, ringed in its realm's hue (the realm
+	# still tells the counters apart)
 	var token := MapPalette.named(repo, "army_count_box")
 	var line := outline_px(repo)
 	var glyph_frac := repo.bal("map_army_glyph_frac")
 	var font := UiPalette.body_font()
 	for m: ArmyCounter in markers:
-		ci.draw_rect(m.icon.merge(m.count).grow(line), m.color if table else outline)
+		ci.draw_rect(m.icon.merge(m.count).grow(line), m.color)
 		ci.draw_rect(m.icon, icon_bg)
-		ci.draw_rect(m.count, token if table else m.color)
+		ci.draw_rect(m.count, token)
 		ci.draw_line(Vector2(m.icon.end.x, m.icon.position.y), Vector2(m.icon.end.x, m.icon.end.y),
 			outline, line)
 		ResourceIcon.draw_icon(ci, m.glyph, m.icon.get_center(),
 			m.icon.size.y * glyph_frac, glyph_ink)
 		ManorBadges.draw_centered_text(ci, font, m.count, m.text, m.font_px, count_ink)
 		if selected.has(m.code):
-			ci.draw_rect(m.rect.grow(repo.bal("map_army_outline_px") + 1.5), UiPalette.GOLD, false, 2.0)
+			ci.draw_rect(m.rect.grow(line + 1.0), UiPalette.GOLD, false, 2.0)

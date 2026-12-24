@@ -148,9 +148,9 @@ static func _rows(repo: DataRepository) -> int:
 	return rows
 
 
-## The sepia ink on the war table's paper; the light type of a dark card.
+## The sepia ink on the war table's paper.
 func _ink() -> Color:
-	return _repo.war_palette["ink"] if UiPalette.war_table() else UiPalette.ink("soft")
+	return _repo.war_palette["ink"]
 
 
 ## A four-point rose, its north point filled and lettered N, turned clockwise

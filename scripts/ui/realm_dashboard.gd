@@ -2,7 +2,7 @@ class_name RealmDashboard
 extends VBoxContainer
 ## The realm's card in the left column (the top bar's Crown asks for it): the player's
 ## own realm at a glance — resources as icons with tooltips, the temper of
-## the realm as bars, the people as a pie, the host by unit type, and the
+## the realm as tally marks, the people and the host in a sentence each, and the
 ## largest provinces — all kernel truth, refreshed on every state change.
 ## Charts follow the dataviz rules: thin marks, text in text ink, categorical
 ## colours in fixed order from data/screens/ui/chart_palette.csv.
@@ -19,12 +19,8 @@ const TEMPER := ["unrest", "legitimacy", "army_quality", "peasant_contentment", 
 var _title: Label
 var _resource_values: Dictionary = {}
 var _temper: BarChart
-var _people: PieChart
-var _host: BarChart
 var _provinces: BarChart
-## THE WAR TABLE's report: the steward's line under the
-## title, and the people and the host written as sentences in place of the
-## pie and the host's bars — the same figures, in the paper's own voice.
+## The steward's line under the title, and the people and the host as sentences.
 var _sub: Label
 var _people_line: Label
 var _host_line: Label
@@ -42,11 +38,7 @@ func _enter_tree() -> void:
 
 ## The card is scenes/panels/realm_dashboard.tscn (the look lives
 ## in the editor): its lines name Dash* theme kinds, which the report's paper
-## theme writes in the paper's ink and size and game_theme.tres in the
-## leather's — so the same card is the steward's report on the war table and
-## the leather card otherwise. What differs beyond the ink (the report's
-## sentences for the pie and the host's bars, the ¶ before a heading, the
-## tally marks) is set here by mode.
+## theme writes in the paper's ink and size.
 static func attach(column: BoxContainer) -> RealmDashboard:
 	var d: RealmDashboard = (load("res://scenes/panels/realm_dashboard.tscn") as PackedScene).instantiate()
 	column.add_child(d)
@@ -54,14 +46,11 @@ static func attach(column: BoxContainer) -> RealmDashboard:
 	return d
 
 func _ready() -> void:
-	var table := UiPalette.war_table()
 	_scroll = $Scroll
 	_body = $Scroll/Body
 	_body.minimum_size_changed.connect(func() -> void: content_resized.emit())
 	_title = _body.get_node("Title")
 	_sub = _body.get_node("Sub")
-	_sub.visible = table
-	_body.get_node("Rule").visible = not table
 	var named_figures: bool = session.kernel.data != null and float(session.kernel.data.balance.get("ui_dimension_labels", 0.0)) > 0.0
 	for key in RESOURCES:
 		_resource_values[key] = _body.get_node("Resources/Pair_%s/Value_%s" % [key, key])
@@ -70,28 +59,16 @@ func _ready() -> void:
 		# the paper's lower case
 		cap.visible = named_figures
 		var word := Words.icon_label(session.kernel.data, key, key)
-		cap.text = word.to_lower() if table else word
-	for head in ["TemperHead", "PeopleHead", "HostHead", "ProvincesHead"]:
-		var h: Label = _body.get_node(head)
-		if not table:
-			h.text = h.text.trim_prefix("¶ ")
+		cap.text = word.to_lower()
 	_temper = _body.get_node("Temper")
-	_people = _body.get_node("People")
 	_people_line = _body.get_node("PeopleLine")
-	_host = _body.get_node("Host")
 	_host_line = _body.get_node("HostLine")
 	_provinces = _body.get_node("Provinces")
-	_people_line.visible = table
-	_host_line.visible = table
-	_temper.tally = table
-	_people.visible = not table
-	_host.visible = not table
+	_temper.tally = true
 	# The gauges name themselves unless the balance keeps
 	# the icons-only card.
 	var named: bool = session.kernel.data != null and float(session.kernel.data.balance.get("ui_dimension_labels", 0.0)) > 0.0
 	_temper.named = named
-	_host.named = named
-	(_people as PieChart).named = named
 	session.on(&"revision", func() -> void:
 		if is_inside_tree():
 			refresh())
@@ -121,7 +98,7 @@ func refresh() -> void:
 	for key in TEMPER:
 		var label := Words.icon_label(data, key, key)
 		var value := float(m.get(key, 0.0))
-		var color := UiPalette.ink("soft") if _temper.tally else UiPalette.ink("fill")
+		var color := UiPalette.ink("soft")
 		if key == "unrest" and value >= data.bal("concern_unrest_high"):
 			color = UiPalette.ink("bad")
 		# The dimension's art stands for the label on the card; the label is
@@ -129,29 +106,10 @@ func refresh() -> void:
 		temper.append({"label": label, "dimension": key, "value": value, "color": color,
 			"text": str(int(value))})
 	_temper.set_rows(temper, 100.0)
-	_people.set_slices([
-		{"label": Words.say(data, state, "ui.dashboard.towns"), "dimension": "towns", "value": pop["urban"],
-			"color": UiPalette.chart_color("cat_1")},
-		{"label": Words.say(data, state, "ui.dashboard.country"), "dimension": "country", "value": pop["rural"],
-			"color": UiPalette.chart_color("cat_2")},
-	])
-	# Count text is personnel; chart strength keeps its equipment-equivalent measure.
-	var host_rows: Array = []
-	var top := 1.0
-	for u in host:
-		var power := float((data.world_row("military", "unit_types", u) as Dictionary).get("power", "1"))
-		var crew := float(data.world_row("military", "unit_types", u)["crew"])
-		var strength := float(host[u]) * maxf(power, 0.0) / crew
-		top = maxf(top, strength)
-		host_rows.append({"label": Words.icon_label(data, u, u),
-			"dimension": u,
-			"value": strength, "color": UiPalette.chart_color("sequential"),
-			"text": compact(float(host[u]))})
-	_host.set_rows(host_rows, top)
 	_people_line.text = _people_sentence(pop)
 	var parts: Array[String] = []
-	for row: Dictionary in host_rows:
-		parts.append("%s\u00a0%s" % [row["label"], row["text"]])
+	for u in host:
+		parts.append("%s\u00a0%s" % [Words.icon_label(data, u, u), compact(float(host[u]))])
 	_host_line.text = " · ".join(parts)
 	var provs: Array = []
 	for code in MapManors.controlled_provinces(data, state):
@@ -172,8 +130,8 @@ func refresh() -> void:
 		shown.append(row)
 	_provinces.set_rows(shown, prov_top)
 
-## "Of every hundred souls, N live in towns and M keep the land." — the pie's
-## two shares, whole, summing to a hundred.
+## "Of every hundred souls, N live in towns and M keep the land." — the two
+## shares, whole, summing to a hundred.
 static func _people_sentence(pop: Dictionary) -> String:
 	var total := float(pop["urban"]) + float(pop["rural"])
 	if total <= 0.0:
@@ -221,11 +179,8 @@ func resource_text(key: String) -> String:
 func temper_chart() -> BarChart:
 	return _temper
 
-func people_chart() -> PieChart:
-	return _people
-
-func host_chart() -> BarChart:
-	return _host
+func host_line() -> Label:
+	return _host_line
 
 func provinces_chart() -> BarChart:
 	return _provinces

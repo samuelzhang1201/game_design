@@ -51,18 +51,13 @@ var _left_shown: Control
 ## editor: THE WAR TABLE's oak (%Table), the map's vellum sheet,
 ## the steward's report, the council's wax seal,
 ## the council column's leather. _ready fetches the nodes and wires signals;
-## log lines and suggestion buttons are spawned at runtime below. Under
-## balance ui_war_table 0 it puts the leather on instead
-## (_dress_leather). The TopBar instance wires itself to the session's notifications.
+## log lines and suggestion buttons are spawned at runtime below. The TopBar
+## instance wires itself to the session's notifications.
 func _ready() -> void:
-	if UiPalette.war_table():
-		_handle = %CouncilHandle
-		var seal := _handle as WaxSeal
-		seal.council_requested.connect(enter_council)
-		seal.councillor_chosen.connect(func(id: String) -> void: audience_requested.emit(id))
-	else:
-		_dress_leather()
-		_handle.pressed.connect(enter_council)
+	_handle = %CouncilHandle
+	var seal := _handle as WaxSeal
+	seal.council_requested.connect(enter_council)
+	seal.councillor_chosen.connect(func(id: String) -> void: audience_requested.emit(id))
 	%LeaveButton.pressed.connect(leave_council)
 	# Hovering a country swaps the left column to its card and back again;
 	# the column's own content returns when it leaves.
@@ -100,11 +95,10 @@ func _ready() -> void:
 		set_military_view(true))
 	_military.closed.connect(func() -> void: set_military_view(false))
 	session.realm_card_requested.connect(toggle_realm_card)
-	if UiPalette.war_table():
-		# the report writes in paper ink and is drawn only as tall as the
-		# realm's card (the compass is the map's own, at its top-left)
-		WarTable.ink_column(%LogPanel)
-		WarTable.fit_report(%LogPanel, _dashboard)
+	# the report writes in paper ink and is drawn only as tall as the
+	# realm's card (the compass is the map's own, at its top-left)
+	WarTable.ink_column(%LogPanel)
+	WarTable.fit_report(%LogPanel, _dashboard)
 	_log_scroll = %LogScroll
 	log_box = %LogBox
 	suggestions_box = %SuggestionsBox
@@ -116,21 +110,6 @@ func _ready() -> void:
 	%LogPanel.visible = false   # nothing is chosen yet: no slide out at the start
 	_refresh_left()
 
-## The leather chrome (balance ui_war_table 0): no table, no seal;
-## the map, the column and the council in the dark leather, and
-## ENTER THE COUNCIL the screen's primary button.
-func _dress_leather() -> void:
-	_leather = true
-	%Bg.color = UiPalette.BG_SCREEN
-	%Bg.z_index = 0
-	%Table.queue_free()
-	%CouncilHandle.queue_free()
-	%MapPanel.add_theme_stylebox_override("panel",
-		UiPalette.panel_style(UiPalette.BORDER_GOLD, 2, 4, "map"))
-	WarTable.leather_column(%LogPanel, 24)
-	_handle = ScreenLayout.make_handle(Words.say(session.kernel.data, session.kernel.state, "ui.court.enter"))
-	add_child(_handle)
-
 ## What holds the right slot: "" (nothing) or "council". The detail card
 ## lives in the left column, so it never competes for this.
 var _right := ""
@@ -140,8 +119,6 @@ var _handle: Button
 @export var council_gap := 8.0
 ## The map's right edge with the council column shut, from the scene.
 var _map_right := 0.0
-## The leather (ui_war_table 0) lays itself out in code.
-var _leather := false
 
 func _set_right(mode: String) -> void:
 	_right = mode
@@ -212,13 +189,8 @@ func manor_view() -> bool:
 
 ## Columns, map, and whichever panel holds the right slot: where the scene
 ## puts them, the map's right edge brought in while the
-## council is open; the leather lays itself out in code (ScreenLayout.apply).
+## council is open.
 func _layout() -> void:
-	if _leather:
-		var top: float = %TopBar.bar_height() + 3.0
-		ScreenLayout.apply(top, %LogPanel, %MapPanel, [%SidePanel], _right != "")
-		ScreenLayout.place_handle(_handle, top)
-		return
 	ScreenLayout.open_right(%MapPanel, _map_right, %SidePanel, council_gap, _right != "")
 
 func enter_council() -> void:

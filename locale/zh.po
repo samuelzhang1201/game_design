@@ -9188,36 +9188,6 @@ msgstr "堡垒"
 msgid "data.icon.citadel.tooltip"
 msgstr "堡垒俯瞰全城；驻军可以据守。"
 
-msgid "data.icon.clock_fast.label"
-msgstr "加快"
-
-msgid "data.icon.clock_fast.tooltip"
-msgstr "日子过得更快。"
-
-msgid "data.icon.clock_faster.label"
-msgstr "最快"
-
-msgid "data.icon.clock_faster.tooltip"
-msgstr "日子过得最快。"
-
-msgid "data.icon.clock_pause.label"
-msgstr "暂停"
-
-msgid "data.icon.clock_pause.tooltip"
-msgstr "让日子停下。"
-
-msgid "data.icon.clock_play.label"
-msgstr "播放"
-
-msgid "data.icon.clock_play.tooltip"
-msgstr "让日子流动。"
-
-msgid "data.icon.country.label"
-msgstr "乡村"
-
-msgid "data.icon.country.tooltip"
-msgstr "王国的乡间百姓：村庄与农场里的所有人。"
-
 msgid "data.icon.crown.label"
 msgstr "王室"
 
@@ -14916,9 +14886,6 @@ msgstr "部队"
 msgid "ui.court.cannot"
 msgstr "议会无法照办：{why}"
 
-msgid "ui.court.enter"
-msgstr "进入议会"
-
 msgid "ui.court.prompt_cap"
 msgstr "本月议会不再听取命令"
 
@@ -14928,9 +14895,6 @@ msgstr "宫廷重新议事。"
 msgid "ui.dashboard.account"
 msgstr "总管的账目\n第 {year} 年{Season}"
 
-msgid "ui.dashboard.country"
-msgstr "乡村"
-
 msgid "ui.dashboard.no_souls"
 msgstr "王室自己的土地上没有人口记录。"
 
@@ -14939,9 +14903,6 @@ msgstr "每一百人中，{towns} 人住在城镇，{rural} 人耕守土地。"
 
 msgid "ui.dashboard.the_realm"
 msgstr "王国"
-
-msgid "ui.dashboard.towns"
-msgstr "城镇"
 
 msgid "ui.dossier.tab.bio"
 msgstr "生平"
@@ -15304,9 +15265,6 @@ msgstr "{place}，{house}家族的治所"
 msgid "ui.menu.caption_when"
 msgstr "{Season}，在位第一年"
 
-msgid "ui.menu.load"
-msgstr "读取存档"
-
 msgid "ui.menu.no_save"
 msgstr "没有找到存档。"
 
@@ -15361,17 +15319,8 @@ msgstr "书记官们失手了。"
 msgid "ui.menu.saved"
 msgstr "王国已妥善保存。"
 
-msgid "ui.menu.start"
-msgstr "开始游戏"
-
-msgid "ui.menu.start_tip"
-msgstr "或按空格键登上王位"
-
 msgid "ui.menu.tagline"
 msgstr "六十年 · 一顶王冠 · 议事桌旁{count}个席位"
-
-msgid "ui.menu.title"
-msgstr "王言之外"
 
 msgid "ui.military.awaiting"
 msgstr "不明；等待报告"
@@ -15851,9 +15800,6 @@ msgstr "你自己家族所有 — 各省份向你这位领主缴纳的收入，�
 
 msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.housenamebox.lordcrest.tooltip_text"
 msgstr "你自己家族所有 — 各省份向你这位领主缴纳的收入，由你支配：用来在王国境内买下和建设庄园"
-
-msgid "ui.scene.hud.top_bar.eventchip.text"
-msgstr "1 桩事件"
 
 msgid "ui.scene.map3d.world_map_3d.notice.text"
 msgstr "这张地图还没有生成 3D 版本。\n请运行 tools/map3d（见 tools/map3d/README.md）。"
@@ -16806,9 +16752,6 @@ msgstr "  — 你在这里"
 
 msgid "ui.ticker.none"
 msgstr "尚未听到任何消息。"
-
-msgid "ui.ticker.quiet"
-msgstr "尚无消息。随着时日推移，消息自会传来。"
 
 msgid "ui.top.metric_tip"
 msgstr "{name} — 上月 {last}，本月约 +{monthly}"

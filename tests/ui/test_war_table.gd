@@ -1,6 +1,6 @@
 extends SessionTest
 ## THE WAR TABLE: the main screens laid out as objects
-## on an oak table. These hold the pieces that carry meaning — the switch, the
+## on an oak table. These hold the pieces that carry meaning — the
 ## paper ink, the bookmark colours as data, the report that ends above
 ## the bottom bar, the seal as the one primary action — not the look,
 ## which the snapshots judge.

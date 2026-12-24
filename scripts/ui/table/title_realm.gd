@@ -36,10 +36,10 @@ func _enter_tree() -> void:
 	session = Session.of(self)
 
 
-## Whether the title can show the realm: the war table on, the 3D map on and
+## Whether the title can show the realm: the 3D map on and
 ## the pack's world built.
 static func available(data: DataRepository) -> bool:
-	return UiPalette.war_table() and data.bal("map3d_default") > 0.0 \
+	return data.bal("map3d_default") > 0.0 \
 		and Map3DView.has_scene(data.map_id) \
 		and float(data.balance.get("ui_title_living", 1.0)) > 0.0
 

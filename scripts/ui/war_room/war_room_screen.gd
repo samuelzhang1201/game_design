@@ -42,11 +42,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	# its look is scenes/screens/war_room_screen.tscn: the frame and
-	# the paper slips (war_slip.tres; the margin slip headed by the sheet's title), each under the paper's theme so their words write in its ink; the leather of
-	# ui_war_table 0 is put on in code (_dress_leather)
+	# the paper slips (war_slip.tres; the margin slip headed by the sheet's title), each under the paper's theme so their words write in its ink
 	visible = false
-	if not UiPalette.war_table():
-		_dress_leather()
 	%Close.pressed.connect(request_close)
 	(%LeavePrompt as WarLeavePrompt).chosen.connect(_on_leave)
 	(%Deploy as WarDeployScroll).sealed.connect(_on_sealed)
@@ -318,15 +315,6 @@ func __word_title(index: int) -> void:
 	var s: Dictionary = _view.laid_sheet() if not _view.laid_sheet().is_empty() else WarSheets.series(session.kernel.data)[index]
 	%Title.text = Words.say(session.kernel.data, session.kernel.state, "ui.war.sheet", {"id": s["id"], "name": s["name"]}) if String(s["name"]) != "" \
 		else Words.say(session.kernel.data, session.kernel.state, "ui.war.sheet_plain", {"id": s["id"]})
-
-
-## The leather (`ui_war_table` 0): the margin's slips are dark cards with
-## light type (the game theme's), not paper. The slips stand in the screen's
-## top-left and top-right corners, never over the sheet.
-func _dress_leather() -> void:
-	for slip: PanelContainer in [%Slip, %KeySlip]:
-		slip.add_theme_stylebox_override("panel", UiPalette.panel_style(UiPalette.BORDER_GOLD, 1, 8, "column"))
-		slip.theme = null
 
 
 ## One flat button per regiment off this sheet ("label → numeral") that lays

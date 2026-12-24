@@ -21,7 +21,6 @@ const TEXT_MUTED := Color("bfae8f")    # secondary text, labels
 const TEXT_DIM := Color("8a7d68")      # de-emphasized hints
 const POSITIVE := Color("7fcf6e")      # metric gains, opinion up
 const NEGATIVE := Color("ec6f5e")      # metric losses, opinion down
-const DIM_OVERLAY := Color(0.02, 0.015, 0.01, 0.62)
 ## Translucent ground: the screen stays visible through it.
 const GLASS_BG := Color(0.09, 0.075, 0.06, 0.9)
 ## Softer glass for the always-on bottom news strip: the ticker is
@@ -29,11 +28,6 @@ const GLASS_BG := Color(0.09, 0.075, 0.06, 0.9)
 const GLASS_BG_SOFT := Color(0.09, 0.075, 0.06, 0.72)
 ## The quiet edge of a panel or chip, under the gold trim's weight.
 const EDGE := Color("4b3e30")
-## The panel ornament's ink. The plate is dark lines on clear, which vanish on
-## a dark card, so VellumPanelStyle draws it in this gold.
-const ORNAMENT_TINT := Color("c9a45a")
-## A card's drop shadow: deep, since the desk under it is already dark.
-const SHADOW := Color(0.0, 0.0, 0.0, 0.45)
 
 ## Per-skill bar colors (diplomacy green, martial red, stewardship gold,
 ## intrigue purple, admin/learning blue), light enough to read on the dark card.
@@ -71,13 +65,6 @@ static func _chart_or(key: String, fallback: Color) -> Color:
 			return Color(hex)
 	return fallback
 
-## THE WAR TABLE: the main screens
-## laid out as objects on an oak table by daylight. balance ui_war_table 1 is
-## on; 0 keeps the dark leather chrome.
-static func war_table() -> bool:
-	return data() != null \
-		and data().balance.has("ui_war_table") and data().bal("ui_war_table") > 0.0
-
 ## The ground a card is drawn on: the war table's paper when an ancestor is a
 ## paper column (meta "paper_ground"), else the leather (PANEL_BG) — for fades
 ## that melt a card's edge into what lies under it.
@@ -97,31 +84,20 @@ static func table_color(key: String, fallback := Color.MAGENTA) -> Color:
 			return Color(hex)
 	return fallback
 
-## The INK a left-column card writes in, by role: on the war table the column
-## is paper, so dark ink (ui_table_palette.csv); otherwise the leather's light
-## ink. Roles: soft (body), muted (labels), dim (hints), accent (names, the
-## title), rubric (section headers), track / fill (a bar), good / bad.
+## The INK a left-column card writes in, by role: the column is paper, so dark
+## ink (ui_table_palette.csv). Roles: soft (body), muted (labels), dim (hints),
+## accent (names, the title), rubric (section headers), track / fill (a bar),
+## good / bad.
 static func ink(role: String) -> Color:
-	if war_table():
-		match role:
-			"soft": return table_color("ink", TEXT_SOFT)
-			"muted": return table_color("ink_muted", TEXT_MUTED)
-			"dim": return table_color("ink_dim", TEXT_DIM)
-			"accent", "rubric": return table_color("rubric", GOLD)
-			"track": return table_color("track", TROUGH)
-			"fill": return table_color("fill", GOLD)
-			"good": return table_color("good", POSITIVE)
-			"bad": return table_color("bad", NEGATIVE)
 	match role:
-		"soft": return TEXT_SOFT
-		"muted": return TEXT_MUTED
-		"dim": return TEXT_DIM
-		"accent", "rubric": return GOLD
-		"track": return chart_color("track") if data() != null and data().chart_palette.has("track") else TROUGH
-		"fill": return chart_color("sequential") if data() != null and data().chart_palette.has("sequential") else GOLD
-		"good": return good_color()
-		"bad": return bad_color()
-	return TEXT_SOFT
+		"muted": return table_color("ink_muted", TEXT_MUTED)
+		"dim": return table_color("ink_dim", TEXT_DIM)
+		"accent", "rubric": return table_color("rubric", GOLD)
+		"track": return table_color("track", TROUGH)
+		"fill": return table_color("fill", GOLD)
+		"good": return table_color("good", POSITIVE)
+		"bad": return table_color("bad", NEGATIVE)
+	return table_color("ink", TEXT_SOFT)
 
 ## A skill's colour: data/screens/ui/chart_palette.csv skill_<key> (the
 ## colours are data, muted to the heraldic set), SKILL_COLORS the fallback.
@@ -151,22 +127,6 @@ const DIALOGUE_FONT_SIZE := 18
 const TITLE_SIZE_SCALE := 1.2
 const LINE_SPACING := 0
 
-## The title's painted page (library U-27), behind the menu of the leather
-## title (MainMenu, balance ui_war_table 0).
-const FRAME_PATH := "res://assets/2D/ui/panels/frame.png"
-
-static func frame() -> Texture2D:
-	return load_art(FRAME_PATH)
-
-## Standard setup for the full-bleed page: stretches
-## edge-to-edge (art and design viewport are both 16:9), never takes input.
-static func setup_frame(rect: TextureRect) -> void:
-	rect.texture = frame()
-	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rect.stretch_mode = TextureRect.STRETCH_SCALE
-	rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
 ## Flat bar styles for attribute/opinion bars (no chip margins).
 static func bar_fill(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -184,184 +144,13 @@ static func bar_bg() -> StyleBoxFlat:
 
 static var art_cache: Dictionary = {}
 
-## The vellum panel plate: library U-01 rendered
-## through assets/imagegen and white-balanced onto the library's Cream Laid.
-## Drawn by VellumPanelStyle, not StyleBoxTexture, so the plate stays at its
-## full 475 px while the corner draws at PANEL_ART_INSET — see that class for why
-## the built-in one cannot. Off while balance ui_panel_art is 0.
-const PANEL_ART_PATH := "res://assets/2D/ui/panels/panel_vellum.png"
-## The border-and-ornament band, in the plate's own pixels.
-const PANEL_ART_SOURCE_INSET := 75.0
-## The same band as drawn on screen, in design px.
-const PANEL_ART_INSET := 40.0
-## Rounded corners on the flat panels and chips, in design px. Tight: the
-## frames are cut, not pillowed.
-const PANEL_RADIUS := 4
+## Rounded corners on the chips, in design px. Tight: the frames are cut, not pillowed.
 const CHIP_RADIUS := 3
-
-## Whether panels are drawn as the plate. Data, not a constant: the whole
-## look turns on this one value in balance.csv and no screen has to change
-## either way.
-static func panel_art_enabled() -> bool:
-	if data() == null:
-		return false
-	return data().bal("ui_panel_art") > 0.0
-
-## The plate as a nine-slice: border and corner ornaments hold their size
-## while the middle stretches. null when the art is missing, so a build
-## without it falls back instead of drawing nothing.
-static func panel_art_style(margin: int) -> VellumPanelStyle:
-	var tex := load_art(PANEL_ART_PATH)
-	if tex == null:
-		return null
-	var style := VellumPanelStyle.new()
-	style.texture = tex
-	style.source_inset = PANEL_ART_SOURCE_INSET
-	style.draw_inset = PANEL_ART_INSET
-	# A floor under the caller's margin so text does not sit ON the ruled
-	# border — but only a quarter of the corner inset, not all of it: the
-	# full 40 px above and below is more than a tab strip is tall.
-	style.set_content_margin_all(maxf(float(margin), PANEL_ART_INSET * 0.25))
-	return style
-
-## The plate's ornament alone: panel_vellum.png with its cream made clear, leaving the double
-## rule, the hairline and the corner flourishes. Drawn over the card in
-## ORNAMENT_TINT, since its own dark ink cannot be seen on the dark theme.
-const PANEL_ORNAMENT_PATH := "res://assets/2D/ui/panels/panel_ornament.png"
-
-static func panel_ornament_enabled() -> bool:
-	if data() == null or not data().balance.has("ui_panel_ornament"):
-		return false
-	return data().bal("ui_panel_ornament") > 0.0
-
-## A card: dark leather body, a thin trim in `border`, cut corners and a deep
-## drop shadow — framed by the gold ornament when ui_panel_ornament is on and
-## the art loads.
-## `kind` says where the panel stands, which decides whether it wears the
-## ornament (balance ui_panel_ornament: 1 every panel, 2 windows and the
-## columns and bars but not the map's frame, 3 floating windows only —
-## one ornament per layer, never a frame inside a frame):
-## "window" floats over the screen (the audience window, popups, menus),
-## "column" is a side column or the top and bottom bars, "map" frames the map.
-static func panel_style(border: Color, border_width: int = 2,
-		margin: int = 12, kind := "window") -> StyleBox:
-	if panel_art_enabled():
-		var art := panel_art_style(margin)
-		if art != null:
-			return art
-	var card := _card_style(border, border_width, margin)
-	var framed := VellumPanelStyle.new()
-	framed.base = card
-	_dress(framed)
-	framed.set_content_margin_all(float(margin))
-	var tex := load_art(PANEL_ORNAMENT_PATH) if _wears_ornament(kind) else null
-	if tex != null:
-		framed.texture = tex
-		framed.tint = ORNAMENT_TINT
-		framed.source_inset = PANEL_ART_SOURCE_INSET
-		framed.draw_inset = PANEL_ART_INSET
-		# Text keeps clear of the rules, as the vellum plate's floor did.
-		framed.set_content_margin_all(maxf(float(margin), PANEL_ART_INSET * 0.25))
-	elif kind != "map":
-		# The map's own edge frames it: a hairline there would stack with the
-		# columns' into a run of parallel gold lines along the gutter.
-		framed.inner_rule = Color(BORDER_GOLD, bal_or("ui_panel_inner_rule_alpha", 0.0))
-		framed.inner_inset = bal_or("ui_panel_inner_rule_inset_px", 4.0)
-	return framed
-
-static func _wears_ornament(kind: String) -> bool:
-	if not panel_ornament_enabled():
-		return false
-	var scope := int(bal_or("ui_panel_ornament", 1.0))
-	match scope:
-		1:
-			return true
-		2:
-			return kind != "map"
-		_:
-			return kind == "window"
-
-## The card's material, every number balance ui_panel_*.
-static func _dress(style: VellumPanelStyle) -> void:
-	style.grain_alpha = bal_or("ui_panel_grain_alpha", 0.0)
-	if style.grain_alpha > 0.0:
-		var grain := panel_grain()
-		style.grain = grain[0]
-		style.grain_dark = grain[1]
-		style.grain_px = bal_or("ui_panel_grain_px", 1.0)
-	style.shade_top = bal_or("ui_panel_shade_top", 0.0)
-	style.shade_bottom = bal_or("ui_panel_shade_bottom", 0.0)
 
 static func bal_or(key: String, fallback: float) -> float:
 	if data() == null or not data().balance.has(key):
 		return fallback
 	return data().bal(key)
-
-## A seamless leather grain, made once: a low mottle and a fine tooth mixed
-## (balance ui_panel_grain_freq, ui_panel_grain_tooth the tooth's frequency
-## over it, ui_panel_grain_mottle the mottle's share). It is TWO textures — white where the grain rises above its mean,
-## black where it falls below, each its alpha — so laying them over a card
-## neither lifts it nor greys it (a grey noise laid over the dark leather
-## greys it toward slate). Procedural, so no art file; fixed seeds.
-static func panel_grain() -> Array[Texture2D]:
-	if art_cache.has("panel_grain"):
-		return art_cache["panel_grain"]
-	var size := 256
-	var mottle := FastNoiseLite.new()
-	mottle.seed = 1409
-	mottle.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	mottle.fractal_type = FastNoiseLite.FRACTAL_FBM
-	mottle.fractal_octaves = 4
-	mottle.frequency = bal_or("ui_panel_grain_freq", 0.02)
-	var tooth := FastNoiseLite.new()
-	tooth.seed = 2203
-	# Simplex, not cellular: cellular's distance field joins into a crack
-	# network and the card reads as veined marble.
-	tooth.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	tooth.frequency = mottle.frequency * bal_or("ui_panel_grain_tooth", 12.0)
-	var share := bal_or("ui_panel_grain_mottle", 0.4)
-	var a := mottle.get_seamless_image(size, size, false, false, 0.1, true)
-	var b := tooth.get_seamless_image(size, size, false, false, 0.1, true)
-	var light := Image.create(size, size, false, Image.FORMAT_LA8)
-	var dark := Image.create(size, size, false, Image.FORMAT_LA8)
-	for y in size:
-		for x in size:
-			var v := a.get_pixel(x, y).r * share + b.get_pixel(x, y).r * (1.0 - share)
-			var d := (v - 0.5) * 2.0
-			light.set_pixel(x, y, Color(1, 1, 1, clampf(d, 0.0, 1.0)))
-			dark.set_pixel(x, y, Color(0, 0, 0, clampf(-d, 0.0, 1.0)))
-	var out: Array[Texture2D] = []
-	for img: Image in [light, dark]:
-		img.generate_mipmaps()
-		out.append(ImageTexture.create_from_image(img))
-	art_cache["panel_grain"] = out
-	return out
-
-## How far content must stand in from a framed panel's edges to clear the
-## ornament. The scrolls fill most of a corner square of PANEL_ART_INSET, so
-## the sides keep that much plus a gap; the rules along the top and bottom
-## are thin, so a strip of text only needs to sit inside the hairline.
-const ORNAMENT_CLEAR_H := PANEL_ART_INSET + 6.0
-const ORNAMENT_CLEAR_V := PANEL_ART_INSET * 0.35
-
-## Give a panel style margins that keep its content off the ornament — a
-## no-op for the plain card, which has none. For a wide, short strip (the
-## top bar), whose content would otherwise run into the corner scrolls.
-static func clear_ornament(style: StyleBox) -> StyleBox:
-	if style is VellumPanelStyle and (style as VellumPanelStyle).texture != null:
-		style.content_margin_left = maxf(style.content_margin_left, ORNAMENT_CLEAR_H)
-		style.content_margin_right = maxf(style.content_margin_right, ORNAMENT_CLEAR_H)
-		style.content_margin_top = maxf(style.content_margin_top, ORNAMENT_CLEAR_V)
-		style.content_margin_bottom = maxf(style.content_margin_bottom, ORNAMENT_CLEAR_V)
-	return style
-
-## A button's four looks, one set for the theme, the compact buttons and the
-## tabs: the chip at rest, lit and gold-edged under the cursor or held, and
-## sunk into the card when disabled.
-static func button_looks() -> Dictionary:
-	return {"normal": chip_style(), "hover": chip_style(CHIP_HOVER, GOLD),
-		"pressed": chip_style(CHIP_PRESSED, GOLD),
-		"disabled": chip_style(PANEL_BG, Color(EDGE, 0.6))}
 
 ## A tab without a box (a boxed tab
 ## inside the bar's own rules is a frame inside a frame): the word alone, a
@@ -389,29 +178,6 @@ static func flat_tab(button: Button, size: int, pad := 10.0) -> void:
 	button.add_theme_color_override("font_hover_color", GOLD)
 	button.add_theme_color_override("font_pressed_color", GOLD)
 	button.add_theme_color_override("font_hover_pressed_color", GOLD)
-
-## The screen's one PRIMARY action (ENTER THE COUNCIL, the
-## game's core move): gold ink on
-## a warm dark ground in a gold rule, brighter under the cursor.
-static func primary_button(button: Button, size: int) -> void:
-	style_tab(button, size)
-	var rest := chip_style(Color("54401f"), GOLD)
-	var hover := chip_style(Color("674e27"), Color("f3d99a"))
-	var pressed := chip_style(Color("735830"), Color("f3d99a"))
-	for box: StyleBoxFlat in [rest, hover, pressed]:
-		box.content_margin_left = 16.0
-		box.content_margin_right = 16.0
-		box.content_margin_top = 6.0
-		box.content_margin_bottom = 6.0
-		box.shadow_color = SHADOW
-		box.shadow_size = 6
-	button.add_theme_stylebox_override("normal", rest)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", pressed)
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	button.add_theme_color_override("font_color", Color("f3d99a"))
-	button.add_theme_color_override("font_hover_color", Color("fff0c8"))
-	button.add_theme_color_override("font_pressed_color", Color("f3d99a"))
 
 ## A COMMAND ("Start Game", "Ask the Council", "Wave Them On"): a verb the player gives —
 ## as against an option or reply, which is a sentence he says and stays in
@@ -461,21 +227,6 @@ static func command_text(text: String) -> String:
 		words[i] = lw if inner and small.has(lw) else lw.substr(0, 1).to_upper() + lw.substr(1)
 	return " ".join(words)
 
-## A small button that sits in a strip without stretching to the strip's
-## height: tight padding, a fixed height, centred in its row.
-static func compact_button(button: Button, height: float, font_px: int, pad: float = 6.0) -> void:
-	button.add_theme_font_size_override("font_size", font_px)
-	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	button.custom_minimum_size = Vector2(button.custom_minimum_size.x, height)
-	var looks := button_looks()
-	for state: String in looks:
-		var box: StyleBoxFlat = looks[state]
-		box.content_margin_left = pad
-		box.content_margin_right = pad
-		box.content_margin_top = 1.0
-		box.content_margin_bottom = 1.0
-		button.add_theme_stylebox_override(state, box)
-
 ## An option as CK3 draws one: a full-width dark bar, text from the left,
 ## a gold rule down its left edge that brightens and thickens under the
 ## cursor.
@@ -498,18 +249,6 @@ static func option_button(button: Button) -> void:
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	button.add_theme_color_override("font_color", TEXT_SOFT)
 	button.add_theme_color_override("font_hover_color", GOLD)
-
-static func _card_style(border: Color, border_width: int, margin: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL_BG
-	style.border_color = border
-	style.set_border_width_all(mini(border_width, 1) if border_width > 0 else 0)
-	style.set_corner_radius_all(PANEL_RADIUS)
-	style.shadow_color = SHADOW
-	style.shadow_size = 8
-	style.shadow_offset = Vector2(0, 3)
-	style.set_content_margin_all(margin)
-	return style
 
 static func chip_style(bg: Color = CHIP_BG, border: Color = EDGE) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -723,37 +462,6 @@ static func style_title(label: Label, size: int, color: Color = GOLD) -> void:
 static func style_header(label: Label, size: int, color: Color = GOLD) -> void:
 	_style_role(label, size, color, "header")
 
-## A section header inside a card ("Temper of the Realm", "The Record"): the
-## header face, muted, over a faint gold rule the width of the column
-## (without it sections read as one run of text; balance
-## ui_section_rule_alpha, 0 draws no rule).
-static func style_section(label: Label, size: int, color: Color = TEXT_MUTED) -> void:
-	style_header(label, size, color)
-	var alpha := bal_or("ui_section_rule_alpha", 0.0)
-	if alpha <= 0.0:
-		return
-	var rule := StyleBoxFlat.new()
-	rule.bg_color = Color(0, 0, 0, 0)
-	rule.border_color = Color(BORDER_GOLD, alpha)
-	rule.border_width_bottom = 1
-	rule.content_margin_bottom = bal_or("ui_section_rule_gap_px", 3.0)
-	rule.content_margin_top = bal_or("ui_section_rule_gap_px", 3.0)
-	label.add_theme_stylebox_override("normal", rule)
-
-## A section header in a left-column card: on THE WAR TABLE the report's red
-## rubric — "¶ " before the words, a faint ink rule under them; otherwise
-## style_section. `label.text` must be set first.
-static func style_rubric(label: Label, size: int) -> void:
-	if not war_table():
-		style_section(label, size)
-		return
-	if not label.text.begins_with("¶"):
-		label.text = "¶ " + label.text
-	style_section(label, size, ink("rubric"))
-	var rule := label.get_theme_stylebox("normal") as StyleBoxFlat
-	if rule != null:
-		rule.border_color = Color(ink("muted"), 0.45)
-
 static func _style_role(label: Label, size: int, color: Color, role: String) -> void:
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_font_size_override("font_size", title_size(size, role))
@@ -764,21 +472,11 @@ static func _style_role(label: Label, size: int, color: Color, role: String) -> 
 			label.text = readable_title(label.text)
 
 ## Tab treatment: tab buttons read in the tab face (tab_font).
-## `pad` narrows the chip's side padding for a strip that must hold many
-## tabs in one row; below 0 keeps the theme's chip.
-static func style_tab(button: Button, size: int, pad: float = -1.0) -> void:
+static func style_tab(button: Button, size: int) -> void:
 	button.add_theme_font_size_override("font_size", size)
 	var font := tab_font()
 	if font != null:
 		button.add_theme_font_override("font", font)
-	if pad < 0.0:
-		return
-	var looks := button_looks()
-	for state: String in looks:
-		var box: StyleBoxFlat = looks[state]
-		box.content_margin_left = pad
-		box.content_margin_right = pad
-		button.add_theme_stylebox_override(state, box)
 
 ## The game's Theme: assets/2D/ui/theme/game_theme.tres,
 ## the project's own theme (project.godot gui/theme/custom), so the editor

@@ -1,7 +1,6 @@
 class_name NewsTicker
 extends Control
-## The news bar: a paper slip between the two groups of bookmarks (with
-## `ui_war_table` 0 a TRANSLUCENT rounded bar between the map and the tab bar),
+## The news bar: a paper slip between the two groups of bookmarks,
 ## where the realm's news crawls right to left. It moves only while TIME
 ## RUNS — pausing the clock stops the crawl where it is — and every headline
 ## is kept, dated, in a history the LOG button opens. Purely presentational:
@@ -13,14 +12,9 @@ extends Control
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 
-const STRIP_HEIGHT := 32.0
 const MAX_ITEMS := 12
 const HISTORY_CAP := 60
-const HISTORY_SIZE := Vector2(420.0, 220.0)
 const SEPARATOR := "      ·      "
-## The bar's glass and ink: dark and see-through, so the map shows through.
-const GLASS := Color(0.09, 0.075, 0.06, 0.6)  # warm dark glass
-const INK := Color(0.97, 0.96, 0.92)
 
 var _label: Label
 var _clip: Control
@@ -42,8 +36,7 @@ func _enter_tree() -> void:
 ## The slip is the scene's (the look lives in the editor —
 ## scenes/hud/news_ticker.tscn: the paper slip news_slip.tres, the rubric LOG, the
 ## crawl and the quiet line in the paper's ink, the log window
-## leather_news_log.tres). _ready finds and wires it; the glass bar of
-## `ui_war_table` 0 is still dressed in code.
+## leather_news_log.tres). _ready finds and wires it.
 func _ready() -> void:
 	_log_button = $Row/LogButton
 	_clip = $Row/Crawl
@@ -56,8 +49,6 @@ func _ready() -> void:
 	_log_button.toggled.connect(func(on: bool) -> void: show_history(on))
 	_clip.resized.connect(_centre_label)
 	session.news_published.connect(add_item)
-	if not UiPalette.war_table():
-		_dress_leather()
 
 ## A language change words this again: Godot tells every node in the tree
 ## (a node not ready yet words itself as it is built).
@@ -66,16 +57,13 @@ func _notification(what: int) -> void:
 		reword()
 
 ## Every headline in the current language, in the crawl (which stays where it is) and
-## in the open log; the glass bar's LOG (the scene's word, in capitals) and quiet line.
+## in the open log.
 func reword() -> void:
 	for entry: Dictionary in _history:
 		__word_entry(entry)
 	_show_crawl()
 	if _history_panel.visible:
 		_fill_history()
-	if not UiPalette.war_table():
-		_log_button.text = Words.say(session.kernel.data, session.kernel.state, "ui.scene.hud.news_ticker.row.logbutton.text").to_upper()
-		_quiet.text = Words.say(session.kernel.data, session.kernel.state, "ui.ticker.quiet")
 
 
 ## The headline with each regiment by its name, the messages inside it too. A town's militia
@@ -104,33 +92,6 @@ func _show_crawl() -> void:
 	_label.text = SEPARATOR.join(items())
 	_label.reset_size()
 	_centre_label()
-
-## The glass bar (`ui_war_table` 0): translucent and
-## rounded, a gold hairline while the nav is grouped (else LOG
-## sits alone in an unmarked dark gap), LOG a compact chip.
-func _dress_leather() -> void:
-	var glass := StyleBoxFlat.new()
-	glass.bg_color = GLASS
-	glass.set_corner_radius_all(8)
-	var framed := session.kernel.data != null and float(session.kernel.data.balance.get("ui_nav_grouped", 0.0)) > 0.0
-	if framed:
-		glass.border_color = Color(UiPalette.BORDER_GOLD, 0.35)
-		glass.set_border_width_all(1)
-	($TickerBg as Panel).add_theme_stylebox_override("panel", glass)
-	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		_log_button.remove_theme_stylebox_override(state)
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		_log_button.remove_theme_color_override(state)
-	reword()
-	UiPalette.compact_button(_log_button, STRIP_HEIGHT - 8.0, 12, 8.0)
-	UiPalette.command_button(_log_button)
-	_label.remove_theme_font_override("font")
-	_label.add_theme_font_size_override("font_size", 16)
-	_label.add_theme_color_override("font_color", INK)
-	_quiet.remove_theme_font_override("font")
-	_quiet.add_theme_font_size_override("font_size", 14)
-	_quiet.add_theme_color_override("font_color", UiPalette.TEXT_DIM)
-	_quiet.visible = framed
 
 ## Lie in `band` (a global rect: the gap between the bookmark groups,
 ## BottomBar.slip_band), centred and ui_slip_width_px wide at most, just

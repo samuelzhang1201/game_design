@@ -14,7 +14,6 @@
 [ext_resource type="PackedScene" uid="uid://rkch67nhd00f" path="res://scenes/war_table/council_seal.tscn" id="12_ew7wg"]
 
 [node name="CourtScreen" type="Control" unique_id=626180433]
-editor_description = "Under balance ui_war_table 0 the screen strips the table, compass and seal and lays out the 2026-09-28 leather in code (_dress_leather)."
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

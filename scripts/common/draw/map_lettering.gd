@@ -6,25 +6,15 @@ extends RefCounted
 ## coast ink at map_label_alpha.
 
 
-## Ink, not gold: a printed map sets its realm names in dark ink over the wash.
+## Parchment, its alpha the row's own (terrain_palette map_label_ink, #rrggbbaa).
 static func ink(repo: DataRepository) -> Color:
-	if MapPalette.war_table(repo) and repo.terrain_palette.has("map_label_ink_table"):
-		return TerrainPaint.palette_color(repo, "map_label_ink_table", TerrainPaint.FALLBACK)
-	var color := TerrainPaint.palette_color(repo, "coast_line", TerrainPaint.FALLBACK)
-	color.a = repo.bal("map_label_alpha")
-	return color
+	return TerrainPaint.palette_color(repo, "map_label_ink", TerrainPaint.FALLBACK)
 
 
-## A faint parchment halo under the ink: the dark ink sinks into the 3D map's
-## dark ground, and the halo lifts it — terrain_palette map_label_halo at
-## map_label_halo_alpha.
+## The dark halo that lifts the name off the 3D map's ground, its alpha the
+## row's own (terrain_palette map_label_halo).
 static func halo(repo: DataRepository) -> Color:
-	if MapPalette.war_table(repo) and repo.terrain_palette.has("map_label_halo_table"):
-		# its alpha is the row's own (#rrggbbaa)
-		return Color(String(repo.terrain_palette["map_label_halo_table"]))
-	var color := TerrainPaint.palette_color(repo, "map_label_halo", Color(0.94, 0.9, 0.82))
-	color.a = repo.bal("map_label_halo_alpha")
-	return color
+	return TerrainPaint.palette_color(repo, "map_label_halo", TerrainPaint.FALLBACK)
 
 
 ## A drawn string has no letter-spacing, and tracking is most of what makes a
