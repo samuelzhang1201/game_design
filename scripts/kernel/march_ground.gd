@@ -76,7 +76,7 @@ static func __today(repo: DataRepository, state: GameState, plain: Unit, fightin
 	var u := Unit.new()
 	u.code = plain.code
 	u.realm = plain.realm
-	u.at = entry.at() if entry != null else plain.at
+	u.at = entry.at() if entry != null and entry.holds("x_m") else plain.at
 	u.radius = plain.radius
 	u.marching = __marches(entry)
 	u.battle_id = int(fighting.get(plain.code, -1))
@@ -108,7 +108,7 @@ func unit(code: String) -> Unit:
 ## A unit that moved, settled or halted: its place and whether it marches, from its row.
 func moved(code: String, entry: Regiment) -> void:
 	var u := unit(code)
-	if u == null or entry == null:
+	if u == null or entry == null or not entry.holds("x_m"):
 		return
 	u.at = entry.at()
 	u.marching = __marches(entry)

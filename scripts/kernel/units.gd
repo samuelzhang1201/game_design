@@ -41,7 +41,7 @@ static func record_or_start(repo: DataRepository, state: GameState, code: String
 ## row places it.
 static func at_m(repo: DataRepository, state: GameState, code: String) -> Vector2i:
 	var e := record(state, code)
-	if e != null:
+	if e != null and e.holds("x_m"):
 		return e.at()
 	return ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, row(repo, code, state)))
 
