@@ -118,7 +118,9 @@ func test_a_long_marshal_report_scrolls_inside_the_desk() -> void:
 		"the frame's bottom (%.1f) fits the %d-tall window" % [frame.get_global_rect().end.y, int(viewport.y)])
 	var button := ms.get_node("%ShowOnMap") as Control
 	assert_true(button.get_global_rect().end.y <= viewport.y + 0.5, "Show on map stays on screen")
-	assert_true(ms.get_node("%LetterFacts").get_parent() is ScrollContainer, "the facts scroll")
+	var scroll := ms.find_child("FactsScroll", true, false) as ScrollContainer
+	assert_true(scroll.is_ancestor_of(ms.get_node("%LetterFacts")), "the facts scroll")
+	assert_gt((ms.get_node("%LetterFacts") as Control).size.y, scroll.size.y, "for there are more than fit")
 
 
 ## Plaques on one line: a plaque that wrapped ("WORTH CONSULTING" breaking

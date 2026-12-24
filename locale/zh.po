@@ -1419,10 +1419,10 @@ msgid "card.order.demolish"
 msgstr "拆除{building} — 收回 {civil} 民用物资"
 
 msgid "card.order.faction_all"
-msgstr "全部答应：{law_label_upper}，{value_word_upper}"
+msgstr "全部答应——{law_label_upper}：{value_word_upper}"
 
 msgid "card.order.faction_part"
-msgstr "各让一步：{law_label_upper}，{value_word_upper}"
+msgstr "各让一步——{law_label_upper}：{value_word_upper}"
 
 msgid "card.order.faction_split"
 msgstr "收买{character_upper}：{gold} 金"

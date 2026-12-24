@@ -1570,10 +1570,10 @@ msgid "card.order.dues_press"
 msgstr "PRESS FOR THE DUES"
 
 msgid "card.order.faction_all"
-msgstr "GIVE THEM ALL THEY ASK: {law_label_upper}, {value_word_upper}"
+msgstr "GIVE THEM ALL THEY ASK — {law_label_upper}: {value_word_upper}"
 
 msgid "card.order.faction_part"
-msgstr "MEET THEM HALF-WAY: {law_label_upper}, {value_word_upper}"
+msgstr "MEET THEM HALF-WAY — {law_label_upper}: {value_word_upper}"
 
 msgid "card.order.faction_split"
 msgstr "BUY {character_upper} AWAY: {gold} GOLD"
