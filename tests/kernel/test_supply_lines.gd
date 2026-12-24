@@ -311,22 +311,20 @@ func _harrow_at_home() -> String:
 	return code
 
 func _set_stock(town: String, pool: String, units: int) -> void:
-	var st := TownStores.stock_of(s, town)
-	st[pool] = units
-	s.town_stock[town] = st
+	TownStock.edit_of(s, town).put(pool, units)
 
 func test_a_house_regiment_at_home_eats_its_houses_stock_first_and_free() -> void:
 	var code := _harrow_at_home()
 	var town := SupplyLines.home_town(repo, s, code)
 	_set_stock(town, "house", 100000)
-	var before := TownStores.stock_of(s, town)
+	var before := TownStores.stock_of(s, town).clone() as TownStock
 	var gold := float(s.metrics["treasury"])
 	SupplyLines.day_step(repo, s)
 	var after := TownStores.stock_of(s, town)
 	var got := int(s.regiments[code].supplies)
 	assert_gt(got, 0)
-	assert_eq(int(before["house"]) - int(after["house"]), got)
-	assert_eq([after["crown"], after["lord"]], [before["crown"], before["lord"]])
+	assert_eq(before.house - after.house, got)
+	assert_eq([after.crown, after.lord], [before.crown, before.lord])
 	assert_eq(float(s.metrics["treasury"]), gold, "the treasury pays nothing")
 
 func test_with_its_houses_stock_empty_it_draws_as_a_summoned_one_does() -> void:
@@ -338,7 +336,7 @@ func test_with_its_houses_stock_empty_it_draws_as_a_summoned_one_does() -> void:
 	SupplyLines.day_step(repo, twin)
 	assert_gt(int(s.regiments[code].supplies), 0)
 	assert_eq(int(s.regiments[code].supplies), int(twin.regiments[code].supplies))
-	assert_eq(s.town_stock, twin.town_stock)
+	assert_eq(StateRecord.save_table(s.town_stock), StateRecord.save_table(twin.town_stock))
 	assert_eq(float(s.metrics["treasury"]), float(twin.metrics["treasury"]))
 
 func test_a_summoned_house_regiment_buys_the_houses_stock_as_today() -> void:
@@ -351,7 +349,7 @@ func test_a_summoned_house_regiment_buys_the_houses_stock_as_today() -> void:
 	var gold := float(s.metrics["treasury"])
 	SupplyLines.day_step(repo, s)
 	assert_gt(int(s.regiments[code].supplies), 0)
-	assert_lt(int(TownStores.stock_of(s, town)["house"]), 100000)
+	assert_lt(TownStores.stock_of(s, town).house, 100000)
 	assert_lt(float(s.metrics["treasury"]), gold, "the crown buys it")
 
 ## A house regiment whose march home was cut short is the house's where it
@@ -381,5 +379,5 @@ func test_a_house_regiment_in_another_houses_town_draws_as_today() -> void:
 	SupplyLines.day_step(repo, s)
 	SupplyLines.day_step(repo, twin)
 	assert_gt(int(s.regiments[code].supplies), 0)
-	assert_eq(s.town_stock, twin.town_stock)
+	assert_eq(StateRecord.save_table(s.town_stock), StateRecord.save_table(twin.town_stock))
 	assert_eq(float(s.metrics["treasury"]), float(twin.metrics["treasury"]))

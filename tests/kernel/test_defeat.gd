@@ -106,8 +106,8 @@ func _log_of(s: GameState, path: String, source: String) -> Array:
 
 
 func _scheduled(s: GameState, id: String) -> Array:
-	return (s.event_state["scheduled"] as Array).filter(func(e: Dictionary) -> bool:
-		return String(e["event_id"]) == id)
+	return s.event_state.scheduled.filter(func(e: EventState.Beat) -> bool:
+		return e.event_id == id)
 
 
 func _opinions(s: GameState) -> Dictionary:
@@ -238,12 +238,12 @@ func test_every_councillor_opinion_change_has_a_reason() -> void:
 
 func test_loss_event_is_scheduled_and_text_names_no_realm() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	s.pending_event = null
 	DefeatSystem.on_town_lost(repo, s, String(_town_and_garrison(s)[0]), _host("main"))
 	var due := _scheduled(s, DefeatSystem.EVENT_ID)
 	assert_eq(due.size(), 1, "the beat is scheduled once")
-	assert_eq(int(due[0]["due_tick"]), s.tick, "for the next roll")
+	assert_eq(due[0].due_tick, s.tick, "for the next roll")
 	# a chapter beat: chained only, never the random pool's
 	assert_true(repo.events_by_id.has(DefeatSystem.EVENT_ID), "findable by id")
 	for row: Dictionary in repo.events:
@@ -300,7 +300,7 @@ func test_every_war_beat_is_one_the_engine_schedules() -> void:
 func test_a_lost_town_never_delays_the_chain() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var sys := EventSystem.new(repo)
-	s.event_state["scheduled"] = [{"event_id": "c0_12", "due_tick": s.tick}]
+	EventState.edit_of(s).scheduled = [EventState.Beat.new("c0_12", s.tick)]
 	s.pending_event = null
 	assert_eq(PendingEvent.id_of(sys.roll(s)), "c0_12", "the last reckoning waits for its answer")
 	DefeatSystem.on_town_lost(repo, s, String(_town_and_garrison(s)[0]), _host("main"))
@@ -317,7 +317,7 @@ func test_a_lost_town_never_delays_the_chain() -> void:
 
 func test_triggers_once_per_loss() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	s.metrics["treasury"] = 10000.0
 	var town := String(_town_and_garrison(s)[0])
 	var host := _host("main")
@@ -340,7 +340,7 @@ func test_capture_pays_the_cost_of_the_loss() -> void:
 	var main := _host("main")
 	var s := SuiteData.campaign(repo, 7)
 	s.metrics["treasury"] = 10000.0
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	var town := _besiege(s, main)
 	Siege.ensure_for(repo, s, main).set_progress(1000)
 	var ev := SiegeSystem.settle_day(repo, s, [])
@@ -408,7 +408,7 @@ func test_campaign_continues_after_losing_a_town() -> void:
 	if s.tick == 0:
 		engine.advance(s)               # the reign's opening tick, as a new reign plays it
 	# the prologue's own queue cleared, so the loss's beat is the next due
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	s.pending_event = null
 	_besiege(s, main)
 	Siege.ensure_for(repo, s, main).set_progress(1000)

@@ -19,7 +19,7 @@ func before_each() -> void:
 	s = SuiteData.campaign(data, 44)
 	ForeignCourts.ensure(data, s)
 	es = EventSystem.new(data)
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 
 
 func _choice(event_id: String, choice_id: String) -> Dictionary:
@@ -43,14 +43,14 @@ func _amounts(choice: Dictionary, pool: String) -> Array:
 
 ## Opens the event and answers it.
 func _answer(event_id: String, choice_id: String) -> OrderOutcome.OfEvent:
-	s.event_state["scheduled"] = [{"event_id": event_id, "due_tick": s.tick}]
+	EventState.edit_of(s).scheduled = [EventState.Beat.new(event_id, s.tick)]
 	es.roll(s)
 	assert_eq(PendingEvent.id_of(s.pending_event), event_id)
 	return es.apply_choice(choice_id, s)
 
 
 func _offered(event_id: String) -> Array:
-	s.event_state["scheduled"] = [{"event_id": event_id, "due_tick": s.tick}]
+	EventState.edit_of(s).scheduled = [EventState.Beat.new(event_id, s.tick)]
 	es.roll(s)
 	return s.pending_event.choices.map(func(c: PendingEvent.Choice) -> String: return c.choice_id)
 
@@ -104,7 +104,7 @@ func test_the_bread_riots_never_take_more_than_the_granary_holds() -> void:
 
 func test_saying_nothing_of_the_cloak_calls_in_no_loan() -> void:
 	_answer("ev_02", "ignore")
-	assert_eq(s.event_state["scheduled"], [])
+	assert_eq(s.event_state.scheduled, [])
 
 
 func test_the_salt_road_follows_a_raised_tariff_and_not_a_cut() -> void:

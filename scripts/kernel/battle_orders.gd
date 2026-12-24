@@ -189,7 +189,7 @@ static func _equipment(repo: DataRepository, reg: Dictionary) -> Dictionary:
 static func surrender(repo: DataRepository, state: GameState, battle: Battle, side: String, id: String) -> Dictionary:
 	var enemy := "def" if side == "att" else "att"
 	for receiver: String in battle.units(enemy):
-		if LawSystem.received(repo, state, "quarter", receiver)["value"] == "give":
+		if LawSystem.received(repo, state, "quarter", receiver).value == "give":
 			continue
 		for unit: String in battle.units(side):
 			if not BattleRules.binds(battle, "surrender", "accept", state.absolute_day(), [receiver], unit):

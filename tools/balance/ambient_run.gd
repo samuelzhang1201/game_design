@@ -60,7 +60,7 @@ func play(seed_value: int) -> Dictionary:
 		var beat := false
 		if player.state().pending_event == null:
 			out["eligible"][month] = events.eligible(player.state()).size()
-			if int(player.state().event_state["pity"]) > int(repo.bal("event_pity_ticks")):
+			if player.state().event_state.pity > int(repo.bal("event_pity_ticks")):
 				(out["dry"] as Array).append(month)
 		var spoke := false
 		while player.state().pending_event != null:
