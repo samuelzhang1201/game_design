@@ -198,6 +198,18 @@ func test_every_record_of_the_corpus_reads_back_as_saved() -> void:
 	pass_test("all read back")
 
 
+## A save must not change by being loaded: what an order did is saved again as it stood, its keys in
+## their order too, also where a number moved by 0 and reads back as something only said.
+func test_an_outcome_is_saved_again_as_it_was_loaded() -> void:
+	var outcome := OrderOutcome.new("TAX_SET")
+	outcome.effects = [Change.OfMetric.new("treasury", -40, "paid", true), Change.OfMetric.new("unrest", 0.0, "nothing moved"),
+		Effect.Note.new("army", "he rides"), Change.OfOpinion.new("char_a", 3, "pleased"),
+		Change.OfRelationship.new("char_a", "char_b", -2.0, "a slight"), Change.OfCommitment.new("char_a", -5, "conceded"),
+		EventEffects.Deed.new("departure", "", "char_a", "bought")]
+	var saved := JSON.stringify(outcome.to_dict(), "", false)
+	assert_eq(JSON.stringify(OrderOutcome.of_row(outcome.to_dict()).to_dict(), "", false), saved)
+
+
 ## GameState.RECORDS names every field that holds records, and only those.
 func test_the_state_names_the_fields_that_hold_records() -> void:
 	var s := Corpus.build("opening")

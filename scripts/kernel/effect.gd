@@ -46,9 +46,8 @@ class Note:
 
 
 	func to_dict() -> Dictionary:
-		var row := super()
-		row["delta"] = 0 if whole else 0.0
-		return row
+		var row := super()   # its keys in a change's order: one that moved by 0 reads back as a note
+		return {"metric": metric, "delta": 0 if whole else 0.0, "reason": row["reason"]}.merged(row)
 
 
 	func read(row: Dictionary) -> void:
