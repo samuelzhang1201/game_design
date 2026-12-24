@@ -398,6 +398,7 @@ static func ride_one(repo: DataRepository, state: GameState, c: Courier, today: 
 		events.append(event_of("lost", c))
 		return false
 	if __lost_his_unit(repo, state, c):
+		__lapse_warrants(repo, state, c, Msg.make("army.warrant.target_lost"))
 		events.append(event_of("lost", c))
 		return false
 	c.days += 1
