@@ -110,6 +110,13 @@ func day_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: 
 	return _days[code]
 
 
+## A hidden piece made ready to be shown: its day and its seat, unless it has today's already.
+func ready_ahead(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: String, piece: Map3DPiece) -> void:
+	var known: Map3DDayMarch = _days.get(code)
+	if day_of(ctx, cam, game, code, piece) != known or piece.seat.key.is_empty():
+		seat(ctx, cam, game, code, piece)
+
+
 ## One frame of a marching piece: along its day, its pace and its lag (the
 ## turn follows in turn_piece, after the action is synced). `place` re-seats
 ## the piece; true when it moved along its march (the HUD redraws).

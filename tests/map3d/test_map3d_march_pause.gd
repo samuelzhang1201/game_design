@@ -71,6 +71,25 @@ func test_a_marching_piece_holds_still_on_a_pause_and_goes_on_from_there() -> vo
 	assert_gt((units._walk.position_of(_code) as Vector2).distance_to(start), there.distance_to(start), "and walks on")
 
 
+## On the way in, a counter's hidden piece already knows its day when the figures come, also the day
+## of an order given a moment before.
+func test_a_piece_has_its_day_before_the_camera_is_near_enough() -> void:
+	var view := _near_a_regiment()
+	var units := view._units as Map3DLayerUnits
+	var leave := view._ctx.cam.distance * 2.0
+	view.look_at_pack(_stands_at(), leave * 1.4)
+	assert_false(units.shown, "counters")
+	_order_march()
+	for i in 200:
+		view._sync_unit_mode()
+	var day: Map3DDayMarch = units._walk._days[_code]
+	assert_true(day.goes(), "the order's march")
+	view.look_at_pack(_stands_at(), leave * 0.9)
+	assert_true(units.shown, "figures")
+	units.step(0.0)
+	assert_same(units._walk._days[_code], day, "nothing is reckoned again in the frame that shows them")
+
+
 ## Units that stand cost a frame next to nothing, and one ordered to march is not left standing.
 func test_standing_pieces_rest_until_the_state_moves() -> void:
 	var v := _near_a_regiment()

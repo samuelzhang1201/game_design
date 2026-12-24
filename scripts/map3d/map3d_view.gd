@@ -272,6 +272,7 @@ func _load_lines() -> void:
 func _load_finish() -> void:
 	_loaded = true
 	_rig.place(_ctx.home(), _rig.start_distance(), 0.0)
+	_ctx.cam.shown_settlements()  # their marks are stood here, not in the first frame that asks for them
 	_update_line_scale()
 	_hud.bind(_ctx, Map3DHudSources.new(_mode, _units, _selection, _couriers, aim, _ctx.game, _ctx.cam))  # the HUD redraws itself on every camera move
 	_hud.visible = true
@@ -407,6 +408,7 @@ func _sync_unit_mode(force: bool = false) -> void:
 	var changed := next != _mode.symbols
 	_mode.symbols = next
 	if _units.shown != (_mode.military and not next): _units.set_shown(_mode.military and not next)
+	elif _mode.military and next and _ctx.cam.distance <= leave * _repo.bal("map3d_unit_ready_ahead"): _units.ready_ahead()
 	_hud.apply_military_mode(next, _mode.military and _loaded, changed or force)
 
 ## Toggle the military presentation together.
