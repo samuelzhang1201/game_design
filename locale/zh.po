@@ -13875,6 +13875,69 @@ msgstr "葡萄酒"
 msgid "map.good.wood.label"
 msgstr "木材"
 
+msgid "map.province_form.barony"
+msgstr "{name}男爵领"
+
+msgid "map.province_form.captaincy"
+msgstr "{name}统领区"
+
+msgid "map.province_form.clan"
+msgstr "{name}氏族领"
+
+msgid "map.province_form.colony"
+msgstr "{name}殖民地"
+
+msgid "map.province_form.county"
+msgstr "{name}郡"
+
+msgid "map.province_form.department"
+msgstr "{name}辖区"
+
+msgid "map.province_form.earldom"
+msgstr "{name}伯爵领"
+
+msgid "map.province_form.islands"
+msgstr "{name}群岛"
+
+msgid "map.province_form.land"
+msgstr "{name}领地"
+
+msgid "map.province_form.landgrave"
+msgstr "{name}方伯领"
+
+msgid "map.province_form.margrave"
+msgstr "{name}边境伯领"
+
+msgid "map.province_form.prefecture"
+msgstr "{name}府"
+
+msgid "map.province_form.province"
+msgstr "{name}省"
+
+msgid "map.province_form.region"
+msgstr "{name}地区"
+
+msgid "map.province_form.republic"
+msgstr "{name}共和国"
+
+msgid "map.province_form.shire"
+msgstr "{name}郡"
+
+msgid "map.province_form.state"
+msgstr "{name}邦"
+
+msgid "map.province_form.territory"
+msgstr "{name}属地"
+
+msgid "map.province_form.tribe"
+msgstr "{name}部落"
+
+msgid "map.realm_form.empire"
+msgstr "{name}帝国"
+
+msgid "map.realm_form.kingdom"
+msgstr "{name}王国"
+
 msgid "map.town_group.capital"
 msgstr "都城"
 
@@ -13943,6 +14006,9 @@ msgstr "步兵"
 
 msgid "map.unit_type.militia.label"
 msgstr "民兵"
+
+msgid "map.within"
+msgstr "{outer}，{inner}"
 
 msgid "model.text"
 msgstr "{text}"
