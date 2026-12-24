@@ -2,10 +2,6 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 
 func test_orders_reserve_and_execute_once() -> void:
-	var orders: GDScript = load("res://scripts/kernel/battle_orders.gd")
-	assert_not_null(orders)
-	if orders == null:
-		return
 	var repo := SuiteData.repo()
 	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 924))
 	var mine := state.regiments.keys()
@@ -15,20 +11,19 @@ func test_orders_reserve_and_execute_once() -> void:
 	_thousand(state, code)
 	state.metrics["treasury"] = 98.0
 	Regiment.edit_of(state, code).morale = 50
-	var order := {"id": "inspire-one", "battle_id": 992, "side": "att", "kind": "inspire",
-		"issued_day": state.absolute_day(), "params": {"regiment": code}}
-	var issued: Dictionary = orders.issue(repo, state, order)
-	assert_eq(issued.get("status"), "pending")
-	assert_eq(orders.available_gold(state), 91)
-	var first: Dictionary = orders.deliver(repo, state, "inspire-one")
-	assert_eq(first.get("status"), "delivered")
+	var order := BattleOrder.Request.new("inspire-one", 992, "att", "inspire", state.absolute_day(), {"regiment": code})
+	var issued := BattleOrders.issue(repo, state, order)
+	assert_eq(issued.order.status, BattleOrder.PENDING)
+	assert_eq(BattleOrders.available_gold(state), 91)
+	var first := BattleOrders.deliver(repo, state, "inspire-one").to_dict()
+	assert_eq(first["status"], "delivered")
 	assert_eq(int(state.metrics["treasury"]), 91)
 	var morale: int = state.regiments[code].morale
 	assert_gt(morale, 50)
-	assert_eq(orders.deliver(repo, state, "inspire-one"), first)
+	assert_eq(BattleOrders.deliver(repo, state, "inspire-one").to_dict(), first)
 	assert_eq(state.regiments[code].morale, morale)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	orders.deliver(repo, restored, "inspire-one")
+	BattleOrders.deliver(repo, restored, "inspire-one")
 	assert_eq(int(restored.metrics["treasury"]), 91)
 	assert_eq(restored.regiments[code].morale, morale)
 
@@ -66,9 +61,8 @@ func _fixture() -> Dictionary:
 	repo.courier_kinds["ordinary"]["gold"] = 2
 	return {"repo": repo, "state": state, "code": code, "battle": battle}
 
-func _order(f: Dictionary, id: String, action: String) -> Dictionary:
-	return {"id": id, "battle_id": 993, "side": "att", "kind": action,
-		"issued_day": f.state.absolute_day(), "params": {"regiment": f.code}}
+func _order(f: Dictionary, id: String, action: String) -> BattleOrder.Request:
+	return BattleOrder.Request.new(id, 993, "att", action, f.state.absolute_day(), {"regiment": f.code})
 
 func test_cancel_end_and_membership_release_only_unspent_reward() -> void:
 	var f := _fixture()
@@ -100,13 +94,13 @@ func test_last_delivered_action_wins_and_inspire_keeps_it() -> void:
 	BattleOrders.issue(f.repo, f.state, _order(f, "aid", "inspire"))
 	BattleOrders.deliver(f.repo, f.state, "aid")
 	assert_eq(BattleOrders.kind(f.battle, "att"), "attack")
-	assert_eq(BattleOrders.issue(f.repo, f.state, _order(f, "aid-two", "inspire")).status, "invalid")
+	assert_false(BattleOrders.issue(f.repo, f.state, _order(f, "aid-two", "inspire")).is_ok())
 	assert_eq(f.state.regiments[f.code].morale, 58)
 
 func test_law_is_revalidated_at_send_and_arrival() -> void:
 	var f := _fixture()
 	f.battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
-	assert_eq(BattleOrders.issue(f.repo, f.state, _order(f, "forbidden", "attack")).status, "invalid")
+	assert_false(BattleOrders.issue(f.repo, f.state, _order(f, "forbidden", "attack")).is_ok())
 	f.battle.talk.parley = {}
 	BattleOrders.issue(f.repo, f.state, _order(f, "sent", "attack"))
 	f.battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
@@ -195,7 +189,7 @@ func test_surrender_refusal_preserves_action_acceptance_captures_wounded() -> vo
 	assert_eq(BattleOrders.kind(BattleSystem.battle_by_id(f.state, f.battle.id), "att"), "surrender", "the live battle keeps the order")
 	assert_eq(accepted.result.capture_handoff.captor_unit, enemy)
 	assert_false(accepted.result.capture_handoff.units[0].equipment.is_empty())
-	assert_eq(BattleOrders.deliver(f.repo, f.state, "accepted"), accepted)
+	assert_eq(BattleOrders.deliver(f.repo, f.state, "accepted").to_dict(), accepted.to_dict())
 
 func test_lost_and_expired_couriers_release_reservations() -> void:
 	for lost: bool in [true, false]:
@@ -293,7 +287,7 @@ func test_surrender_includes_an_army_with_only_wounded_survivors() -> void:
 	var f := _fixture()
 	assert_true(MilitaryRoster.transfer_units(f.repo, f.state, "all-wounded", [MenMove.OfUnit.new(f.code, "fit", "wounded", 1000)], "The last fit personnel are wounded").is_ok())
 	var issued := BattleOrders.issue(f.repo, f.state, _order(f, "wounded-surrender", "surrender"))
-	assert_eq(issued.status, "pending")
+	assert_true(issued.is_ok())
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "wounded-surrender").status, "delivered")
 	assert_eq(MilitaryRoster.living(f.state, f.code), 0)
 	var count := 0
@@ -304,7 +298,7 @@ func test_surrender_includes_an_army_with_only_wounded_survivors() -> void:
 func test_free_local_surrender_survives_underfunded_reward_reservation() -> void:
 	for accepts: bool in [true, false]:
 		var f := _fixture()
-		assert_eq(BattleOrders.issue(f.repo, f.state, _order(f, "pending-reward", "inspire")).status, "pending")
+		assert_true(BattleOrders.issue(f.repo, f.state, _order(f, "pending-reward", "inspire")).is_ok())
 		f.state.metrics.treasury = 3.0
 		assert_eq(BattleOrders.available_gold(f.state), -4)
 		var at := ArmyRoute.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
@@ -313,8 +307,8 @@ func test_free_local_surrender_survives_underfunded_reward_reservation() -> void
 		var enemy := String(f.battle.def.units[0])
 		Regiment.edit_of(f.state, enemy).received_laws = {"quarter": LawVersion.new("give" if accepts else "refuse", 1)}
 		var actions := ActionSystem.new(f.repo)
-		assert_eq(BattleOrders.preview(f.repo, f.state, _order(f, "free-preview", "surrender")).reason, Msg.ok())
-		assert_eq(BattleOrders.preview(f.repo, f.state, _order(f, "hold-preview", "hold")).reason, Msg.ok())
+		assert_eq(BattleOrders.preview(f.repo, f.state, _order(f, "free-preview", "surrender")).error, Msg.ok())
+		assert_eq(BattleOrders.preview(f.repo, f.state, _order(f, "hold-preview", "hold")).error, Msg.ok())
 		for kind: String in ["hold", "inspire"]:
 			var paid := ActionRequest.make("BATTLE_ORDER", {"regiment": f.code, "battle_id": 993,
 				"kind": kind, "request_id": "blocked-" + kind})

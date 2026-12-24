@@ -121,7 +121,7 @@ func test_received_designated_task_cannot_authorize_other_field() -> void:
 	var f := _fixture()
 	var request := {"id": "merge-designated", "unit": f.p1, "battle_id": 1,
 		"task": "advance", "target_unit": f.f1, "source": "player"}
-	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, request).status, "pending")
+	assert_true(BattleTaskSystem.issue_task(f.repo, f.state, request).is_ok())
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "merge-designated").status, "received")
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
 
@@ -160,13 +160,13 @@ func test_actual_merged_round_settles_once_through_either_alias() -> void:
 		tier.rout = "none"
 	var request := {"id": "merge-advance", "unit": f.p1, "battle_id": 1,
 		"task": "advance", "target_unit": "", "source": "player"}
-	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, request).status, "pending")
+	assert_true(BattleTaskSystem.issue_task(f.repo, f.state, request).is_ok())
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "merge-advance").status, "received")
-	var tasks: Dictionary = f.state.unit_tasks.duplicate(true)
+	var tasks: Dictionary = StateRecord.save_table(f.state.unit_tasks)
 	var gold := int(f.state.metrics.treasury)
 	var supplies := int(f.state.regiments[f.p1].supplies)
 	assert_eq(BattleMerge.day(f.repo, f.state).size(), 1)
-	assert_eq(f.state.unit_tasks, tasks)
+	assert_eq(StateRecord.save_table(f.state.unit_tasks), tasks)
 	assert_eq(int(f.state.metrics.treasury), gold)
 	assert_eq(int(f.state.regiments[f.p1].supplies), supplies)
 	# The absorbed walk to their new cells first; the merged lines then fight as one.

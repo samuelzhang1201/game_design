@@ -302,12 +302,12 @@ var battles: Array[Battle] = []
 ## A merged-away battle's id (as a string) -> the id it merged into (BattleMerge);
 ## BattleSystem.battle_by_id and canonical follow it, chains included.
 var battle_aliases: Dictionary = {}
-## Stable paid warrants and terminal results, retained after battlefield removal.
-var battle_orders: Dictionary = {}
-## Canonical pending/current unit task warrants and terminal delivery receipts.
-var unit_tasks: Dictionary = {}
-## Area tasks: id -> the saved order, its revisions and each unit's receipt (ArmyTasks).
-var army_tasks: Dictionary = {}
+## The warrants of battle by their request's id, kept with what came of them after their battle is over (BattleOrders).
+var battle_orders: Dictionary[String, BattleOrder] = {}
+## What each regiment and foe was told to do in its battles, by its code (BattleTaskSystem).
+var unit_tasks: Dictionary[String, UnitTasks] = {}
+## The area tasks by id (ArmyTasks).
+var army_tasks: Dictionary[String, ArmyTask] = {}
 var army_task_next_id := 0
 ## Saved daily offers (including no-event), decisions and durable report receipts.
 var battle_events: Dictionary = {}
@@ -505,9 +505,9 @@ func to_dict() -> Dictionary:
 		"occupations": encode_values(StateRecord.save_table(occupations)),
 		"battles": encode_values(StateRecord.save_list(battles)),
 		"battle_aliases": battle_aliases.duplicate(true),
-		"battle_orders": battle_orders.duplicate(true),
-		"unit_tasks": unit_tasks.duplicate(true),
-		"army_tasks": army_tasks.duplicate(true),
+		"battle_orders": StateRecord.save_table(battle_orders),
+		"unit_tasks": StateRecord.save_table(unit_tasks),
+		"army_tasks": StateRecord.save_table(army_tasks),
 		"army_task_next_id": army_task_next_id,
 		"battle_events": encode_values(battle_events.duplicate(true)),
 		"day_resolution": encode_values(day_resolution.duplicate(true)),
@@ -566,6 +566,7 @@ const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "militar
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
+	"battle_orders", "unit_tasks", "army_tasks",
 	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers", "missives",
 	"event_state", "law_decree", "law_in_force",
 	"territory_log", "world_log", "manor_log", "development_log", "army_group_log"]
@@ -788,9 +789,9 @@ static func from_dict(d: Dictionary) -> GameState:
 				s.military_migration["import_main_v7"]["sideless_battle"] = true
 	StateRecord.load_list(fought, s.battles)
 	s.battle_aliases = whole(d.get("battle_aliases", {}))   # older saves: none merged
-	s.battle_orders = whole(d.get("battle_orders", {}))
-	s.unit_tasks = whole(d.get("unit_tasks", {}))
-	s.army_tasks = whole(d.get("army_tasks", {}))
+	StateRecord.load_table(whole(d.get("battle_orders", {})), s.battle_orders)
+	StateRecord.load_table(whole(d.get("unit_tasks", {})), s.unit_tasks)
+	StateRecord.load_table(whole(d.get("army_tasks", {})), s.army_tasks)
 	s.army_task_next_id = int(d.get("army_task_next_id", 0))
 	s.battle_events = decode_values(d.get("battle_events", {}))
 	# Saves from before defeat carry no losses.

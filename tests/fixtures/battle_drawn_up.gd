@@ -129,7 +129,7 @@ static func fixed_losses(repo: DataRepository, permille: int) -> void:
 static func order(f: Dictionary, id: String, code: String, task: String, target := "") -> void:
 	var issued := BattleTaskSystem.issue_task(f.repo, f.state, {"id": id, "unit": code,
 		"battle_id": int(f.battle["id"]), "task": task, "target_unit": target})
-	if issued["status"] != "pending" or BattleTaskSystem.deliver_task(f.repo, f.state, id)["status"] != "received":
+	if not issued.is_ok() or BattleTaskSystem.deliver_task(f.repo, f.state, id).status != UnitTask.RECEIVED:
 		push_error("battle_drawn_up: %s refused" % id)
 
 

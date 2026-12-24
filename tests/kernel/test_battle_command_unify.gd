@@ -97,6 +97,6 @@ func test_pending_warrant_of_the_losing_commander_is_refused() -> void:
 	var f := _fixture(5, 7)
 	var order := {"id": "w1", "unit": f.p1, "battle_id": 1, "task": "defend", "formation": "", "target_unit": "",
 		"source": "general", "issuer": f.a, "max_route_m": 0, "region": ""}
-	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, order).status, "pending")
+	assert_true(BattleTaskSystem.issue_task(f.repo, f.state, order).is_ok())
 	_merge(f)
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "w1").status, "invalid")
