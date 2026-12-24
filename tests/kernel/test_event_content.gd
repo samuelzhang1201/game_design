@@ -25,7 +25,7 @@ func test_no_event_is_model_voiced() -> void:
 		assert_eq(String(row["voice"]), "template",
 			String(row["event_id"]) + " must not be model-voiced")
 
-## Scene prose lives in RANDOM_EVENTS.md, not templates.csv — the CSV
+## Scene prose lives in game_story/RANDOM_EVENTS.md, not templates.csv — the CSV
 ## keeps only the per-choice outcome lines. Both halves still have to exist.
 func test_every_event_has_authored_scene_and_outcome_lines() -> void:
 	var keys := {}
@@ -191,7 +191,7 @@ func test_battle_only_events_have_authored_scenes_choices_and_no_monthly_entry()
 		assert_true(data.event_scenes.has(id), "Missing authored battle scene " + id)
 		assert_true(data.event_titles.has(id), "Missing authored battle title " + id)
 		assert_false(data.events_by_id.has(id), "Battle-only event must not enter monthly random events")
-		var source := FileAccess.get_file_as_string("res://RANDOM_EVENTS.md")
+		var source := FileAccess.get_file_as_string("res://game_story/RANDOM_EVENTS.md")
 		assert_eq(source.count("### " + id.to_upper().replace("_", "-")), 1, "Unique authored heading")
 		var choices: Array = data.battle_event_choices.filter(func(row: Dictionary) -> bool: return row.event_id == id)
 		assert_between(choices.filter(func(row: Dictionary) -> bool: return row.effect != "report").size(), 2, 4, "Battle event needs real alternatives")

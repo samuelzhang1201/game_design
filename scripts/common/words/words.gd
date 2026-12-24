@@ -121,7 +121,7 @@ static func data_line(data: DataRepository, row: Dictionary, column: String) -> 
 
 
 ## An event's title from the story documents in the current language: the
-## language's document (locale/<lang>/…, StorySource) when it holds the entry,
+## language's document (game_story/<lang>/…, StorySource) when it holds the entry,
 ## else the English; "" for an event with no title.
 static func story_title(data: DataRepository, event_id: String) -> String:
 	var own := String(__story(TranslationServer.get_locale())["titles"].get(event_id, ""))
