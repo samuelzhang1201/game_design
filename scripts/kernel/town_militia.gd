@@ -261,7 +261,7 @@ static func disperse(repo: DataRepository, state: GameState, code: String) -> in
 ## transition, event `event`, `reason`): {released, captives} (its captives
 ## still held), or the transition's {error}.
 static func _release(repo: DataRepository, state: GameState, code: String, event: String, reason: Variant) -> Dictionary:
-	var changes: Array = []
+	var changes: Array[MenMove.OfCohort] = []
 	var released := 0
 	var captives := 0
 	for cid: String in UnitRoster.cohort_ids_of(state, code):
@@ -269,7 +269,7 @@ static func _release(repo: DataRepository, state: GameState, code: String, event
 		captives += co.captured_current
 		for st: String in ["fit", "wounded"]:
 			if co.count_of(st) > 0:
-				changes.append({"cohort_id": cid, "from": st, "to": "released", "count": co.count_of(st)})
+				changes.append(MenMove.OfCohort.new(cid, st, "released", co.count_of(st)))
 				released += co.count_of(st)
 	if not changes.is_empty():
 		var out := MilitaryRoster.transition(repo, state, event, changes, reason)

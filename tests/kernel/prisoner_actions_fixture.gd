@@ -24,7 +24,7 @@ func before_each() -> void:
 	BattleReport.enroll(state, state.battles[0], "source", "att")
 	var result := PrisonerSystem.capture(repo, state, {"capture_id": "capture52", "battle_id": 52,
 		"participants": {"holder": 1}, "reason": "Surrender accepted",
-		"changes": [{"cohort_id": "source", "from": "fit", "to": "captured_current", "count": 60}]})
+		"changes": [MenMove.OfCohort.new("source", "fit", "captured_current", 60)]})
 	assert_false(result.has("error"), str(result))
 	batch_id = String(result.batch_ids[0])
 	BattleReport.snapshot(repo, state, 52)

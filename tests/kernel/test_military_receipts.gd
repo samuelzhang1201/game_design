@@ -59,7 +59,7 @@ func test_a_version_7_receipt_is_converted_on_load_and_still_replays() -> void:
 
 func test_other_receipts_keep_their_request() -> void:
 	var code := String(state.military_rosters.keys()[0])
-	var moved := MilitaryRoster.transfer_units(repo, state, "test:wound", [{"unit_code": code, "from": "fit", "to": "wounded", "count": 1}], "a test wound")
+	var moved := MilitaryRoster.transfer_units(repo, state, "test:wound", [MenMove.OfUnit.new(code, "fit", "wounded", 1)], "a test wound")
 	assert_false(moved.has("error"), str(moved))
 	assert_true(state.military_events["test:wound"].has("request"))
 
@@ -90,7 +90,7 @@ func test_a_message_reason_replays_after_a_save() -> void:
 	var first := MilitaryRoster.mobilize(repo, state, "test:mobilize", _rows("test:one"), why)
 	assert_false(first.has("error"), str(first))
 	var code := String(state.military_rosters.keys()[0])
-	var orders := [{"unit_code": code, "from": "fit", "to": "wounded", "count": 1}]
+	var orders: Array[MenMove.OfUnit] = [MenMove.OfUnit.new(code, "fit", "wounded", 1)]
 	var moved := MilitaryRoster.transfer_units(repo, state, "test:wound", orders, why)
 	assert_false(moved.has("error"), str(moved))
 	var loaded := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))

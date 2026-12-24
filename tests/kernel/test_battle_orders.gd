@@ -180,7 +180,7 @@ func test_surrender_refusal_preserves_action_acceptance_captures_wounded() -> vo
 	assert_eq(refusal.status, "refused")
 	assert_eq(BattleOrders.kind(f.battle, "att"), "attack")
 	var cohort_id := String(f.state.military_rosters[f.code].cohort_ids[0])
-	MilitaryRoster.transition(f.repo, f.state, "wounded-before", [{"cohort_id": cohort_id, "from": "fit", "to": "wounded", "count": 1}], "Wounded before surrender.")
+	MilitaryRoster.transition(f.repo, f.state, "wounded-before", [MenMove.OfCohort.new(cohort_id, "fit", "wounded", 1)], "Wounded before surrender.")
 	var living := MilitaryRoster.living(f.state, f.code)
 	f.battle.parley = {"agreed": {"surrender": {"policy": "accept"}}}
 	BattleOrders.issue(f.repo, f.state, _order(f, "accepted", "surrender"))
@@ -290,8 +290,7 @@ func test_a_regiment_surrenders_without_the_recruits_still_mustering() -> void:
 
 func test_surrender_includes_an_army_with_only_wounded_survivors() -> void:
 	var f := _fixture()
-	assert_false(MilitaryRoster.transfer_units(f.repo, f.state, "all-wounded", [{"unit_code": f.code,
-		"from": "fit", "to": "wounded", "count": 1000}], "The last fit personnel are wounded").has("error"))
+	assert_false(MilitaryRoster.transfer_units(f.repo, f.state, "all-wounded", [MenMove.OfUnit.new(f.code, "fit", "wounded", 1000)], "The last fit personnel are wounded").has("error"))
 	var issued := BattleOrders.issue(f.repo, f.state, _order(f, "wounded-surrender", "surrender"))
 	assert_eq(issued.status, "pending")
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "wounded-surrender").status, "delivered")

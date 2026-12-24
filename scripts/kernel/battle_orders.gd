@@ -197,7 +197,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 		for unit: String in battle[side]:
 			if not BattleRules.binds(battle, "surrender", "accept", state.absolute_day(), [receiver], unit):
 				return {"accepted": false}
-	var changes: Array = []
+	var moves: Array[MenMove.OfCohort] = []
 	var evidence: Array = []
 	var captors: Array = battle[enemy].filter(func(code: String) -> bool:
 		return MilitaryRoster.fit(state, code) > 0 and not bool(Units.record_or_start(repo, state, code).get("captured", false)))
@@ -223,13 +223,13 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 			for from: String in ["fit", "wounded"]:
 				var count := cohort.count_of(from)
 				if count > 0:
-					changes.append({"cohort_id": cohort_id, "from": from, "to": "captured_current", "count": count})
+					moves.append(MenMove.OfCohort.new(cohort_id, from, "captured_current", count))
 		var reg := Units.row(repo, code, state)
 		evidence.append({"unit_code": code, "equipment": _equipment(repo, reg),
 			"cohort_ids": fielded,
 			"commander_id": UnitRoster.commander_of(state, code),
 			"equipment_sources": reg.get("source_parts", []).duplicate(true)})
-	if changes.is_empty():
+	if moves.is_empty():
 		return {"error": Msg.make("army.warrant.surrender_nobody")}
 	var reason := Msg.make("army.personnel.surrender_captured")
 	# Surrender and custody of previously held people commit together.
@@ -241,7 +241,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 			BattleReport.enroll(candidate, candidate_battle, member, entry_side)
 	var moved := PrisonerSystem.capture(repo, candidate, {"capture_id": "battle_surrender:" + id,
 		"battle_id": int(battle["id"]), "round": int(battle.get("rounds", 0)),
-		"participants": {captor: 1}, "changes": changes, "reason": reason})
+		"participants": {captor: 1}, "changes": moves, "reason": reason})
 	if moved.has("error"):
 		return moved
 	var controllers: Array[String] = [captor]
@@ -255,6 +255,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 		king_departure = KingSystem.safe_departure(repo, candidate, int(battle["id"]))
 	tx.commit(["military_cohorts", "military_rosters", "military_events", "prisoner_batches",
 		"prisoner_events", "king_state"])
+	var taken := moves.filter(func(move: MenMove.OfCohort) -> bool: return not StoryPeople.moves_needed(repo, state, move))
 	battle["personnel_entries"] = candidate_battle.get("personnel_entries", {}).duplicate(true)
 	for code: String in codes:
 		Units.record_or_start(repo, state, code)["captured"] = true
@@ -262,5 +263,5 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 		battle[side].erase(code)
 	return {"accepted": true, "battle_id": int(battle["id"]), "captor_side": enemy,
 		"captor_unit": captor, "captor_commander": commander, "units": evidence,
-		"personnel": changes.filter(func(row: Dictionary) -> bool: return not StoryPeople.moves_needed(repo, state, row)),
+		"personnel": StateRecord.save_list(taken),
 		"batch_ids": moved["batch_ids"], "king_departure": king_departure, "reason": reason}

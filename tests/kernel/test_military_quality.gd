@@ -46,8 +46,7 @@ func _add(unit: String, id: String, identity: String, count: int, stage := "acti
 	assert_false(result.has("error"), str(result))
 
 func _move(id: String, cohort: String, from: String, to: String, count: int) -> void:
-	var result := MilitaryRoster.transition(repo, state, id, [{"cohort_id": cohort,
-		"from": from, "to": to, "count": count}], "Quality test casualty")
+	var result := MilitaryRoster.transition(repo, state, id, [MenMove.OfCohort.new(cohort, from, to, count)], "Quality test casualty")
 	assert_false(result.has("error"), str(result))
 
 func test_full_fit_quality_and_food_are_applied_to_the_real_army() -> void:

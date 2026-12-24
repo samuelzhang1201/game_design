@@ -53,7 +53,7 @@ func _cohort(f: Dictionary, source: String) -> String:
 func _request(f: Dictionary, holder: String, source: String, id := "scope") -> Dictionary:
 	return {"capture_id": id, "battle_id": int(f.state.battles[0].id), "participants": {holder: 1},
 		"reason": "Noble captured after merged contact", "changes": [
-			{"cohort_id": _cohort(f, source), "from": "fit", "to": "captured_current", "count": 1}]}
+			MenMove.OfCohort.new(_cohort(f, source), "fit", "captured_current", 1)]}
 
 func _capture(f: Dictionary, holder: String, source: String, id := "scope") -> Dictionary:
 	var result := PrisonerSystem.capture(f.repo, f.state, _request(f, holder, source, id))

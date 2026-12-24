@@ -383,13 +383,14 @@ static func __own_odds(pending: Dictionary) -> Dictionary:
 static func settle_family_losses(repo: DataRepository, state: GameState, b: Dictionary, pending: Dictionary, n: int) -> Dictionary:
 	var refused := {}
 	var receipt: Dictionary = state.military_events.get("battle:%d:round:%d:personnel" % [int(b["id"]), n], {})
-	var by_unit: Dictionary = {}
-	for change: Dictionary in receipt.get("result", {}).get("changes", []):
-		var cohort: MilitaryCohort = state.military_cohorts.get(String(change["cohort_id"]))
+	var by_unit: Dictionary = {}   # code -> Array[MenMove.OfCohort]
+	for move in MenMove.OfCohort.of_rows(receipt.get("result", {}).get("changes", [])):
+		var cohort: MilitaryCohort = state.military_cohorts.get(move.cohort_id)
 		var code := cohort.unit_code if cohort != null else ""
 		if not by_unit.has(code):
-			by_unit[code] = []
-		by_unit[code].append(change)
+			var its: Array[MenMove.OfCohort] = []
+			by_unit[code] = its
+		by_unit[code].append(move)
 	var codes: Array = by_unit.keys()
 	codes.sort()
 	var place: Variant = place_label(repo, state, b)

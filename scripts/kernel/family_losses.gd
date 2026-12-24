@@ -9,41 +9,40 @@ const CAUSES := {"dead": "dead", "captured_current": "captured"}
 const CAUSE_WORDS := {"dead": "opinion.reason.family_loss_dead", "captured": "opinion.reason.family_loss_captured"}
 const PART_WORDS := {"cadre": "opinion.reason.family_loss_cadre", "named": "opinion.reason.family_loss_named"}
 
-## `changes` are MilitaryRoster transition rows {cohort_id, from, to, count}; `context` names
+## `moves` are the men lost; `context` names
 ## {place, order}. Returns the applied rows [{family, person, delta, reason}] or {error}.
-static func consume(repo: DataRepository, state: GameState, loss_id: String, changes: Array, context: Dictionary) -> Variant:
+static func consume(repo: DataRepository, state: GameState, loss_id: String, moves: Array[MenMove.OfCohort], context: Dictionary) -> Variant:
 	if loss_id.strip_edges().is_empty():
 		return {"error": Msg.diag("family_losses.no_id")}
 	var key := "family:" + loss_id
-	var request := {"changes": changes.duplicate(true), "context": context.duplicate(true)}
+	var request := {"changes": StateRecord.save_list(moves), "context": context.duplicate(true)}
 	if state.military_events.has(key):
 		var saved: Dictionary = state.military_events[key]
 		if saved.get("request", null) != request:
 			return {"error": Msg.diag("family_losses.id_reused", {"loss_id": loss_id})}
 		return (saved["result"] as Array).duplicate(true)
-	var rows := rows_for(repo, state, changes, context)
+	var rows := rows_for(repo, state, moves, context)
 	for row: Dictionary in rows:
 		(state.characters[String(row["person"])] as Character).change_opinion(int(row["delta"]), row["reason"], state.tick)
 	state.military_events[key] = {"request": request, "result": rows.duplicate(true)}
 	return rows
 
 
-## What `consume` would charge for `changes` now, without charging it: the rows
+## What `consume` would charge for `moves` now, without charging it: the rows
 ## [{family, person, delta, reason}], by family, then person, then the kind of loss. Pure.
-static func rows_for(repo: DataRepository, state: GameState, changes: Array, context: Dictionary) -> Array:
+static func rows_for(repo: DataRepository, state: GameState, moves: Array[MenMove.OfCohort], context: Dictionary) -> Array:
 	# family -> "cause|kind" -> heads
 	var tally: Dictionary = {}
-	for change: Dictionary in changes:
-		var cohort: MilitaryCohort = state.military_cohorts.get(String(change.get("cohort_id", "")))
-		var cause: String = CAUSES.get(String(change.get("to", "")), "")
-		var from := String(change.get("from", ""))
-		if cohort == null or cohort.identity != "noble" or cause == "" or cohort.family_name == "" or not from in ["fit", "wounded"]:
+	for move in moves:
+		var cohort: MilitaryCohort = state.military_cohorts.get(move.cohort_id)
+		var cause: String = CAUSES.get(move.to, "")
+		if cohort == null or cohort.identity != "noble" or cause == "" or cohort.family_name == "" or not move.from in ["fit", "wounded"]:
 			continue
 		var family := cohort.family_name
 		var slot := cause + "_" + ("named" if cohort.person_id != "" else "cadre")
 		if not tally.has(family):
 			tally[family] = {}
-		tally[family][slot] = int(tally[family].get(slot, 0)) + int(change.get("count", 0))
+		tally[family][slot] = int(tally[family].get(slot, 0)) + move.count
 	var realm := repo.resolve_realm("player_realm")
 	var ids: Array = state.characters.keys()
 	ids.sort()
