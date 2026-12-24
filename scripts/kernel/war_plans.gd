@@ -32,7 +32,7 @@ class Stroke extends StateRecord:
 	const SOMETIMES: Array[String] = ["of"]
 	var kind := ""                  # a row of war_plan_kinds
 	var colour := "ink"             # one of COLOURS
-	var dashed := false             # saved as 0 or 1
+	var dashed := false
 	var flip := 0                   # a front's teeth: 0 the drawer's right, 1 the left
 	var name := ""
 	var pts: Array[Vector2i] = []   # its control points, a ring's centre; saved as pairs
@@ -50,13 +50,11 @@ class Stroke extends StateRecord:
 
 	func to_dict() -> Dictionary:
 		var d := super()
-		d["dashed"] = 1 if dashed else 0
 		d["pts"] = pts.map(func(p: Vector2i) -> Array: return [p.x, p.y])
 		return d
 
 	func read(d: Dictionary) -> void:
 		var typed := d.duplicate()
-		typed["dashed"] = int(d.get("dashed", 0)) != 0
 		typed["pts"] = MarchRoute.from_pairs(d.get("pts", []))
 		super(typed)
 
