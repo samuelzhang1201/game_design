@@ -15,8 +15,7 @@ func __ring(gates: Array) -> Array:
 	var r := MODULE_M * 0.5 / tan(PI / SIDES)
 	for i in SIDES:
 		var a := TAU * i / SIDES
-		rows.append({"type": "wall_gate" if gates.has(i) else "wall", "at": Vector2(cos(a), sin(a)) * r,
-			"yaw_deg": rad_to_deg(PI / 2.0 - a), "scale": 1.0, "height_scale": 1.0})
+		rows.append(Map3DHouse.new("wall_gate" if gates.has(i) else "wall", Vector2(cos(a), sin(a)) * r, 1.0, rad_to_deg(PI / 2.0 - a)))
 	return rows
 
 
@@ -41,7 +40,7 @@ func test_the_wall_stops_at_the_water() -> void:
 	var runs := Map3DTownWall.runs_of(ring, MODULE_M, __hill)
 	assert_eq(runs.size(), 2, "no wall across the gap the bake left")
 	var bank: Vector3 = runs[0].at[runs[0].at.size() - 1]
-	assert_almost_eq(Vector2(bank.x, bank.z).distance_to(ring[11]["at"]), MODULE_M * 0.5, 0.1, "it ends with its last step")
+	assert_almost_eq(Vector2(bank.x, bank.z).distance_to(ring[11].at), MODULE_M * 0.5, 0.1, "it ends with its last step")
 
 
 ## A square town, two steps a side.
@@ -50,8 +49,7 @@ func test_a_corner_is_sharp_and_its_faces_meet() -> void:
 	for side in 4:
 		var out := Vector2.RIGHT.rotated(side * PI / 2.0)
 		for along: float in [-12.0, 12.0]:
-			square.append({"type": "wall", "at": out * 24.0 + out.orthogonal() * -along,
-				"yaw_deg": rad_to_deg(atan2(out.x, out.y)), "scale": 1.0, "height_scale": 1.0})
+			square.append(Map3DHouse.new("wall", out * 24.0 + out.orthogonal() * -along, 1.0, rad_to_deg(atan2(out.x, out.y))))
 	var run := Map3DTownWall.runs_of(square, MODULE_M, func(_p: Vector2) -> float: return 0.0)[0]
 	assert_eq(run.corners.size(), 5, "four sides")
 	var far := 0.0
@@ -82,9 +80,7 @@ func test_it_follows_the_ground_and_faces_the_field() -> void:
 ## The ring with a tower on the field side of its step `tower`, built.
 func __built(hill: Callable) -> Map3DWallMasonry.Built:
 	var rows := __ring([0])
-	var tower: Dictionary = rows[7].duplicate()
-	tower["type"] = "wall_tower"
-	rows.append(tower)
+	rows.append(Map3DHouse.new("wall_tower", rows[7].at, 1.0, rows[7].yaw_deg))
 	return Map3DWallMasonry.build(Map3DTownWall.works(rows, MODULE_M, hill), true)
 
 

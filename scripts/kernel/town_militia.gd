@@ -298,10 +298,7 @@ static func town_of(state: GameState, code: String) -> String:
 
 ## The prisoners the militia `code` holds go to the nearest unit of its own realm with fit men at the
 ## town (SiegeSystem.at_town); with none there nobody can guard them, and they are released.
-## PrisonerSystem.holder_defeated's result.
-static func __hand_over(repo: DataRepository, state: GameState, code: String, town: String) -> Dictionary:
-	if int(PrisonerSystem.held_counts(state, code)["total"]) == 0:
-		return {}
+static func __hand_over(repo: DataRepository, state: GameState, code: String, town: String) -> Answer:
 	var realm := ArmySystem.realm_of(repo, code, state)
 	var beside := (state.regiments.keys() + state.foes.keys()).filter(func(c: String) -> bool:
 		return c != code and town_of(state, c) == "" and ArmySystem.realm_of(repo, c, state) == realm \
@@ -343,12 +340,12 @@ static func stand_down(repo: DataRepository, state: GameState, besieged := {}) -
 		var town := town_of(state, code)
 		var ids: Array = UnitRoster.cohort_ids_of(state, code)
 		var handed := __hand_over(repo, state, code, town)
-		if handed.has("error"):
+		if not handed.is_ok():
 			continue
 		var prisoners := PrisonerSystem.given_up(state, code)
 		var crown := repo.resolve_realm("player_realm")
 		var ours := ArmySystem.realm_of(repo, code, state) == crown \
-			and (SiegeSystem.holder_of(repo, state, town) == crown or int(prisoners["count"]) > 0)
+			and (SiegeSystem.holder_of(repo, state, town) == crown or prisoners.count > 0)
 		var gone := __release(repo, state, code, code + ":stood_down", Msg.make("army.personnel.militia_stood_down", {"town": town}))
 		if not gone.is_ok():
 			continue
@@ -365,5 +362,5 @@ static func stand_down(repo: DataRepository, state: GameState, besieged := {}) -
 		elif gone.men == 0 and not besieged.has(code):
 			continue   # ponytail: a husk kept for its captives is swept daily; cheap while militia are few
 		events.append({"kind": "militia_stood_down", "unit": code, "town": town, "released": gone.men,
-			"ours": ours, "prisoners": int(prisoners["count"]), "to": String(prisoners["to"]), "day": state.absolute_day()})
+			"ours": ours, "prisoners": prisoners.count, "to": prisoners.to, "day": state.absolute_day()})
 	return events

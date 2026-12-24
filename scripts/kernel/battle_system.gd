@@ -465,7 +465,7 @@ static func settle_defeated_holders(repo: DataRepository, state: GameState, batt
 		var codes: Array = battle.codes(side)
 		codes.sort()
 		for code: String in codes:
-			if MilitaryRoster.fit(state, code) > 0 or int(PrisonerSystem.held_counts(state, code)["total"]) == 0:
+			if MilitaryRoster.fit(state, code) > 0 or PrisonerSystem.held_counts(state, code).total() == 0:
 				continue
 			var other := "def" if side == "att" else "att"
 			var receivers: Array = battle.units(other).filter(func(member: String) -> bool: return MilitaryRoster.fit(state, member) > 0)
@@ -473,8 +473,8 @@ static func settle_defeated_holders(repo: DataRepository, state: GameState, batt
 				receivers = battle.units(side).filter(func(member: String) -> bool: return member != code and MilitaryRoster.fit(state, member) > 0)
 			var result := PrisonerSystem.holder_defeated(repo, state, code, PrisonerSystem.nearest(repo, state, code, receivers),
 				"battle_holder:%d:%d:%s" % [int(battle.id), int(battle.rounds), code])
-			if result.has("error"):
-				return result
+			if not result.is_ok():
+				return {"error": result.error}
 	return {"status": "applied"}
 
 

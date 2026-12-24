@@ -21,8 +21,8 @@ static func is_lone(code: String) -> bool:
 
 
 ## `all` of load_csv's groups that are farmsteads and mills, or, with `lone` false, the settlements'.
-static func only(all: Dictionary, lone: bool) -> Dictionary:
-	var out: Dictionary = {}
+static func only(all: Dictionary[String, Array], lone: bool) -> Dictionary[String, Array]:
+	var out: Dictionary[String, Array] = {}
 	for code: String in all:
 		if is_lone(code) == lone:
 			out[code] = all[code]
@@ -32,34 +32,33 @@ static func only(all: Dictionary, lone: bool) -> Dictionary:
 ## The bake's houses.csv, grouped by burg and sorted by rank. A missing file
 ## is {} — a build without houses draws none, as the other optional bake
 ## inputs do.
-static func load_csv(path: String) -> Dictionary:
+static func load_csv(path: String) -> Dictionary[String, Array]:
 	if not FileAccess.file_exists(path):
 		return {}
 	var rows := DataCsv.parse_csv(path, COLUMNS)
 	if DataRepository.last_error != "":
 		return {}
-	var out: Dictionary = {}
+	var out: Dictionary[String, Array] = {}
 	for r: Dictionary in rows:
 		var code := String(r["burg_code"])
 		if not out.has(code):
-			out[code] = []
-		(out[code] as Array).append({
-			"burg_code": code,
-			"rank": int(r["rank"]),
-			"at": Vector2(float(r["x_m"]), float(r["z_m"])),
-			"yaw_deg": float(r["yaw_deg"]),
-			"type": String(r["type"]),
-			"scale": float(r["scale"]),
-			"height_scale": float(r["height_scale"]),
-			# a blank stretch is 1, a blank wall / roof -1 (the hash picks)
-			"stretch": float(r["stretch"]) if String(r.get("stretch", "")) != "" else 1.0,
-			"wall": int(r["wall"]) if String(r.get("wall", "")) != "" else -1,
-			"roof": int(r["roof"]) if String(r.get("roof", "")) != "" else -1,
-			# the height of a building that does not take its own from the ground (seat_of's "own")
-			"y": float(r["y_m"]) if String(r.get("y_m", "")) != "" else 0.0,
-		})
+			out[code] = [] as Array[Map3DHouse]
+		var h := Map3DHouse.new(String(r["type"]), Vector2(float(r["x_m"]), float(r["z_m"])), float(r["scale"]), float(r["yaw_deg"]))
+		h.burg_code = code
+		h.rank = int(r["rank"])
+		h.height_scale = float(r["height_scale"])
+		# a blank cell leaves the class's own
+		if String(r.get("stretch", "")) != "":
+			h.stretch = float(r["stretch"])
+		if String(r.get("wall", "")) != "":
+			h.wall = int(r["wall"])
+		if String(r.get("roof", "")) != "":
+			h.roof = int(r["roof"])
+		if String(r.get("y_m", "")) != "":
+			h.y = float(r["y_m"])
+		(out[code] as Array).append(h)
 	for code: String in out:
-		(out[code] as Array).sort_custom(func(a, b): return int(a["rank"]) < int(b["rank"]))
+		(out[code] as Array).sort_custom(func(a: Map3DHouse, b: Map3DHouse) -> bool: return a.rank < b.rank)
 	return out
 
 
@@ -97,7 +96,7 @@ static func visible_burgs(houses: Dictionary, burg_pos: Dictionary, camera_xz: V
 ## its walls (tools/map3d/blender_houses/kit.py FOOT_M), as on a real hillside.
 ## Sampled over an n x n grid (footprint_grid): a crest between the corners would come
 ## up through the floor. Vector3(lowest, highest, centre's); `height_at` world XZ -> m.
-static func ground_under(h: Dictionary, box: AABB, inset: float, samples: int,
+static func ground_under(h: Map3DHouse, box: AABB, inset: float, samples: int,
 		height_at: Callable) -> Vector3:
 	var lo := INF
 	var hi := -INF
@@ -106,7 +105,7 @@ static func ground_under(h: Dictionary, box: AABB, inset: float, samples: int,
 		var y := float(height_at.call(c))
 		lo = minf(lo, y)
 		hi = maxf(hi, y)
-	return Vector3(lo, hi, float(height_at.call(h["at"])))
+	return Vector3(lo, hi, float(height_at.call(h.at)))
 
 
 ## Where a house stands on ground_under's Vector3(lowest, highest, centre): its
@@ -122,19 +121,19 @@ static func seat(ground: Vector3, clear: float, door := INF, step := 0.0, bury :
 
 
 ## The ground's spot a metre before the middle of a house's front (the mesh's +z), world XZ.
-static func door_xz(h: Dictionary, box: AABB) -> Vector2:
-	var out := Basis(Vector3.UP, deg_to_rad(float(h["yaw_deg"]))) * Vector3(0.0, 0.0, box.end.z * float(h["scale"]) + 1.0)
-	return h["at"] + Vector2(out.x, out.z)
+static func door_xz(h: Map3DHouse, box: AABB) -> Vector2:
+	var out := Basis(Vector3.UP, deg_to_rad(h.yaw_deg)) * Vector3(0.0, 0.0, box.end.z * h.scale + 1.0)
+	return h.at + Vector2(out.x, out.z)
 
 
 ## An n x n grid of world XZ points over a house's footprint (the mesh's own
 ## AABB shrunk by `inset`, turned and scaled as the house is), corners
 ## included; n below 2 is its centre alone.
-static func footprint_grid(h: Dictionary, box: AABB, inset: float, n: int) -> PackedVector2Array:
-	var at: Vector2 = h["at"]
-	var s: float = float(h["scale"])
-	var st: float = s * float(h.get("stretch", 1.0))
-	var turn := Basis(Vector3.UP, deg_to_rad(float(h["yaw_deg"])))
+static func footprint_grid(h: Map3DHouse, box: AABB, inset: float, n: int) -> PackedVector2Array:
+	var at := h.at
+	var s := h.scale
+	var st: float = s * h.stretch
+	var turn := Basis(Vector3.UP, deg_to_rad(h.yaw_deg))
 	var c := box.get_center()
 	var hx := box.size.x * 0.5 * inset
 	var hz := box.size.z * 0.5 * inset
@@ -156,13 +155,13 @@ static func footprint_grid(h: Dictionary, box: AABB, inset: float, n: int) -> Pa
 ## not all one colour): a hash of where it stands and of
 ## `salt` (0 the wall, 1 the roof, so the two vary apart), so a house keeps
 ## its colours across every rebuild and every run. Pure.
-static func variant_of(h: Dictionary, count: int, salt: int) -> int:
+static func variant_of(h: Map3DHouse, count: int, salt: int) -> int:
 	if count <= 1:
 		return 0
-	var baked := int(h.get("wall" if salt == 0 else "roof", -1)) if salt < 2 else -1
+	var baked := (h.wall if salt == 0 else h.roof) if salt < 2 else -1
 	if baked >= 0:
 		return baked % count
-	var at: Vector2 = h["at"]
+	var at := h.at
 	var x := int(roundf(at.x * 10.0))
 	var z := int(roundf(at.y * 10.0))
 	var k := (x * 73856093) ^ (z * 19349663) ^ (salt * 83492791)
@@ -187,7 +186,7 @@ static func pack(type: String, rows: Array, seat_fn: Callable, walls: int, roofs
 	var out := Map3DHousePack.new(type)
 	out.buffer.resize(rows.size() * Map3DHousePack.BUFFER_STRIDE)
 	for n in rows.size():
-		var h: Dictionary = rows[n]
+		var h: Map3DHouse = rows[n]
 		var t := transform_of(h, (seat_fn.call(h) as Vector2).y)
 		out.transforms.append(t)
 		var o := n * Map3DHousePack.BUFFER_STRIDE
@@ -201,12 +200,12 @@ static func pack(type: String, rows: Array, seat_fn: Callable, walls: int, roofs
 ## The world transform of one baked row: yaw, scaled by `scale` (x also by
 ## its `stretch`, along the house's own x) and vertically by `scale *
 ## height_scale`, upright at `height` (Map3DHouses.seat). Pure.
-static func transform_of(h: Dictionary, height: float) -> Transform3D:
-	var at: Vector2 = h["at"]
-	var s: float = float(h["scale"])
-	var height_scale: float = float(h["height_scale"])
-	var turn := Basis(Vector3.UP, deg_to_rad(float(h["yaw_deg"])))
-	turn = turn * Basis.from_scale(Vector3(s * float(h.get("stretch", 1.0)),
+static func transform_of(h: Map3DHouse, height: float) -> Transform3D:
+	var at := h.at
+	var s := h.scale
+	var height_scale := h.height_scale
+	var turn := Basis(Vector3.UP, deg_to_rad(h.yaw_deg))
+	turn = turn * Basis.from_scale(Vector3(s * h.stretch,
 		s * height_scale, s))
 	return Transform3D(turn, Vector3(at.x, height, at.y))
 
@@ -221,7 +220,7 @@ static func transform_of(h: Dictionary, height: float) -> Transform3D:
 ## the steepest plot's foot, a house or a church (role house, landmark) with its door at the
 ## street. `box`:
 ## the AABB. A "wall" row (has_model) is never seated.
-static func seat_of(h: Dictionary, row: Dictionary, box: AABB, sea_y: float, deck_m: float,
+static func seat_of(h: Map3DHouse, row: Dictionary, box: AABB, sea_y: float, deck_m: float,
 		inset: float, samples: int, clear: float, height_at: Callable, step := 0.0, bury := 0.0) -> Vector2:
 	match String(row.get("seat", "")):
 		"sea":
@@ -229,9 +228,9 @@ static func seat_of(h: Dictionary, row: Dictionary, box: AABB, sea_y: float, dec
 		"water":
 			return Vector2(sea_y, sea_y)
 		"own":
-			return Vector2(h["y"], h["y"])
+			return Vector2(h.y, h.y)
 		"ground":
-			var middle := float(height_at.call(h["at"]))
+			var middle := float(height_at.call(h.at))
 			return Vector2(middle, middle)
 	var ground := ground_under(h, box, inset, samples, height_at)
 	if String(row.get("role", "")) in ["house", "landmark"]:

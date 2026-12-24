@@ -76,11 +76,11 @@ func __file_houses(repo: DataRepository, houses: Dictionary) -> void:
 	for code: String in houses:
 		var paved := Map3DHouseApron.kind_of(String(repo.burgs.get(code, {}).get("group", "")), repo) == "brick"
 		var yard := repo.bal("map3d_sward_yard_paved_m" if paved else "map3d_sward_yard_m")
-		for h: Dictionary in houses[code]:
-			var row: Dictionary = repo.map3d_houses.get(h["type"], {})
+		for h: Map3DHouse in houses[code]:
+			var row: Dictionary = repo.map3d_houses.get(h.type, {})
 			if String(row.get("role", "")) == "wall":
 				continue  # it grows up to the stone
-			__file(h["at"], float(row.get("footprint_m", 0.0)) * float(h["scale"]) * 0.5 + yard)
+			__file(h.at, float(row.get("footprint_m", 0.0)) * h.scale * 0.5 + yard)
 
 
 func __file(p: Vector2, half: float) -> void:

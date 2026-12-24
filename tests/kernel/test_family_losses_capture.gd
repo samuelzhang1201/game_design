@@ -35,13 +35,12 @@ func _add_unit(code: String, kingdom: String, count: int, identity: String) -> v
 		"family_name": "Harrow" if identity == "noble" else "",
 		"initial": count, "fit": count, "wounded": 0, "captured_current": 0, "dead": 0, "released": 0})
 
-func _capture(id: String, cohort: String = "source") -> Dictionary:
-	return PrisonerSystem.capture(repo, state, {"capture_id": id, "battle_id": 52,
-		"participants": {"holder": 1}, "reason": "Surrender accepted",
-		"changes": [MenMove.OfCohort.new(cohort, "fit", "captured_current", 3)]})
+func _capture(id: String, cohort: String = "source") -> PrisonerSystem.Captured:
+	return PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new(id, 52, {"holder": 1},
+		[MenMove.OfCohort.new(cohort, "fit", "captured_current", 3)], "Surrender accepted"))
 
 func test_noble_cadre_capture_moves_opinion_once() -> void:
-	assert_false(_capture("c1").has("error"))
+	assert_true(_capture("c1").is_ok())
 	assert_eq((state.characters["h1"] as Character).opinion, 7)
 	var rows: Array = state.battles[0].book.family_changes
 	assert_eq(rows.size(), 1)
@@ -52,13 +51,13 @@ func test_noble_cadre_capture_moves_opinion_once() -> void:
 func test_replay_changes_nothing() -> void:
 	_capture("c1")
 	var rows: Array = state.battles[0].book.family_changes.duplicate(true)
-	assert_false(_capture("c1").has("error"))
+	assert_true(_capture("c1").is_ok())
 	assert_eq((state.characters["h1"] as Character).opinion, 7)
 	assert_eq(state.battles[0].book.family_changes, rows)
 
 func test_commoner_capture_records_no_row() -> void:
 	_add_unit("plain", realm, 3, "commoner")
 	state.battles[0].def.assign(["plain"])
-	assert_false(_capture("c2", "plain").has("error"))
+	assert_true(_capture("c2", "plain").is_ok())
 	assert_eq((state.characters["h1"] as Character).opinion, 10)
 	assert_eq(state.battles[0].book.family_changes, [])

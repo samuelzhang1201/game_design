@@ -34,7 +34,8 @@ func test_corners_hand_computed() -> void:
 	# x from -4*3 - 2 = -14 to 6*3 + 2 = 20, z from -3*2 - 2 = -8 to 3*2 + 2 = 8,
 	# about the house at (100, 50): width 34, depth 16, centre x 103
 	var box := AABB(Vector3(-4, 0, -3), Vector3(10, 5, 6))
-	var h := {"at": Vector2(100, 50), "scale": 2.0, "stretch": 1.5, "yaw_deg": 0.0}
+	var h := Map3DHouse.new("", Vector2(100, 50), 2.0)
+	h.stretch = 1.5
 	var c := Map3DHouseApron.corners(h, box, 2.0)
 	assert_eq(c.size(), 4)
 	assert_almost_eq(c[0].x, 86.0, 0.001)
@@ -48,7 +49,7 @@ func test_corners_hand_computed() -> void:
 func test_a_quarter_turn_swings_the_footprint() -> void:
 	# yaw 90 about Y takes local +x to world -z: the box's x 6 end lands at z -6
 	var box := AABB(Vector3(-4, 0, -3), Vector3(10, 5, 6))
-	var h := {"at": Vector2(0, 0), "scale": 1.0, "yaw_deg": 90.0}
+	var h := Map3DHouse.new("", Vector2.ZERO, 1.0, 90.0)
 	var c := Map3DHouseApron.corners(h, box, 0.0)
 	var centre := (c[0] + c[1] + c[2] + c[3]) / 4.0
 	assert_almost_eq(centre.x, 0.0, 0.001)
@@ -65,8 +66,9 @@ func test_the_grid_covers_the_unit_square() -> void:
 
 
 func test_a_place_puts_the_grid_s_corners_on_the_apron_s() -> void:
-	var c := Map3DHouseApron.corners({"at": Vector2(100, 50), "scale": 2.0, "stretch": 1.5, "yaw_deg": 30.0},
-		AABB(Vector3(-4, 0, -3), Vector3(10, 5, 6)), 2.0)
+	var h := Map3DHouse.new("", Vector2(100, 50), 2.0, 30.0)
+	h.stretch = 1.5
+	var c := Map3DHouseApron.corners(h, AABB(Vector3(-4, 0, -3), Vector3(10, 5, 6)), 2.0)
 	var t := Map3DHouseApron.place(c)
 	var unit: Array = [Vector3.ZERO, Vector3.RIGHT, Vector3(1, 0, 1), Vector3.BACK]
 	for i in 4:

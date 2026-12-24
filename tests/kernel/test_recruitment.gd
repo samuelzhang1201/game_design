@@ -343,15 +343,14 @@ func test_released_commander_is_civilian_and_reenlists_only_after_promise_and_ne
 	assert_true(enlisted.is_ok(), str(enlisted.error))
 	state.military_rosters.captured_unit.commander_id = officer
 	state.military_rosters.captured_unit.commander_cohort_id = "old_officer"
-	var captured := PrisonerSystem.capture(repo, state, {"capture_id": "named", "participants": {"captor": 1},
-		"reason": "Accepted surrender", "changes": [
+	var captured := PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new("named", 0, {"captor": 1}, [
 			MenMove.OfCohort.new("old_officer", "fit", "captured_current", 1),
-			MenMove.OfCohort.new("old_troops", "fit", "captured_current", 59)]})
-	assert_false(captured.has("error"), str(captured))
+			MenMove.OfCohort.new("old_troops", "fit", "captured_current", 59)], "Accepted surrender"))
+	assert_true(captured.is_ok(), str(captured.error))
 	var selections: Array = []
 	for id: String in captured.batch_ids:
-		var batch: Dictionary = state.prisoner_batches[id]
-		selections.append({"batch_id": id, "count": int(batch.commoners) + int(batch.nobles), "named_ids": batch.named_ids})
+		var batch: PrisonerBatch = state.prisoner_batches[id]
+		selections.append({"batch_id": id, "count": batch.held(), "named_ids": batch.named_ids})
 	var proposal := {"id": "named_release", "kind": "release", "money": 0,
 		"batches": selections, "parties": {"proposer": enemy, "payer": ""},
 		"terms": {"no_fighting_until_day": state.absolute_day()}, "reason": "Released on a noncombat undertaking"}

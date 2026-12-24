@@ -346,8 +346,8 @@ var military_rosters: Dictionary[String, UnitRoster] = {}
 var military_cohorts: Dictionary[String, MilitaryCohort] = {}
 ## Event id -> its receipt, so that no change of the men is made twice.
 var military_events: Dictionary[String, PersonnelReceipt] = {}
-var prisoner_batches: Dictionary = {}
-var prisoner_events: Dictionary = {}
+var prisoner_batches: Dictionary[String, PrisonerBatch] = {}
+var prisoner_events: Dictionary[String, CustodyEvent] = {}
 var prisoner_proposals: Dictionary = {}
 ## Whole gold earned by the actual capturing unit, separate from crown funds.
 var unit_prize_gold: Dictionary = {}
@@ -531,8 +531,8 @@ func to_dict() -> Dictionary:
 		"military_rosters": StateRecord.save_table(military_rosters),
 		"military_cohorts": StateRecord.save_table(military_cohorts),
 		"military_events": StateRecord.save_table(military_events),
-		"prisoner_batches": prisoner_batches.duplicate(true),
-		"prisoner_events": prisoner_events.duplicate(true),
+		"prisoner_batches": StateRecord.save_table(prisoner_batches),
+		"prisoner_events": StateRecord.save_table(prisoner_events),
 		"prisoner_proposals": prisoner_proposals.duplicate(true),
 		"unit_prize_gold": unit_prize_gold.duplicate(true),
 		"battle_records": battle_records.duplicate(true),
@@ -578,7 +578,8 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
-const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "relationships", "sieges", "occupations", "arcs",
+const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "prisoner_batches", "prisoner_events",
+	"relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles"]
 
@@ -654,9 +655,9 @@ static func from_dict(d: Dictionary) -> GameState:
 	var s := GameState.new()
 	s.loaded_save_version = int(d.get("version", 1))
 	s.day_resolution = decode_values(d.get("day_resolution", {}))
-	s.prisoner_batches = whole(d.get("prisoner_batches", {}))
-	s.prisoner_events = whole(d.get("prisoner_events", {}))
-	s.prisoner_proposals = whole(d.get("prisoner_proposals", {}))
+	StateRecord.load_table(whole(d.get("prisoner_batches", {})), s.prisoner_batches)
+	StateRecord.load_table(whole(d.get("prisoner_events", {})), s.prisoner_events)
+	s.prisoner_proposals = PrisonerDisposition.read_proposals(whole(d.get("prisoner_proposals", {})))
 	s.unit_prize_gold = whole(d.get("unit_prize_gold", {}))
 	s.battle_records = whole(d.get("battle_records", {}))
 	StateRecord.load_table(whole(d.get("recruitment_projects", {})), s.recruitment_projects)

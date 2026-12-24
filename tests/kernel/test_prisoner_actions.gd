@@ -48,7 +48,7 @@ func test_response_uses_player_authority_and_is_paid_once() -> void:
 	# A foreign holder proposes a release requiring the recipient's promise.
 	state.army_roster.holder.kingdom_code = buyer
 	state.military_cohorts.source.extra["origin_realm"] = seller
-	state.prisoner_batches[batch_id].origin_realm = seller
+	PrisonerBatch.edit_of(state, batch_id).origin_realm = seller
 	var proposal := _release()
 	proposal.parties.proposer = buyer
 	proposal.terms = {"no_fighting_until_day": state.absolute_day() + 30}
@@ -79,7 +79,7 @@ func test_settlement_requires_fee_before_ransom_income() -> void:
 
 func test_player_payer_needs_ransom_plus_fee_and_unreserved_gold() -> void:
 	state.army_roster.holder.kingdom_code = buyer
-	state.prisoner_batches[batch_id].origin_realm = seller
+	PrisonerBatch.edit_of(state, batch_id).origin_realm = seller
 	var proposal := _proposal()
 	proposal.parties = {"proposer": buyer, "payer": seller}
 	assert_false(PrisonerDisposition.propose(repo, state, proposal).has("error"))

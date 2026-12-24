@@ -343,9 +343,11 @@ func __capture(state: GameState, random: RandomOrders, day: int) -> void:
 		var id := "random-%d-%s" % [day, ours]
 		var taken: MilitaryCohort = random.of(from)
 		var holder: String = random.of(takers)
-		PrisonerSystem.capture(__repo, state, {"capture_id": id, "battle_id": 900000 + day, "participants": {holder: 1}, "reason": id,
-			"named_holders": {taken.person_id: holder} if taken.has_person() else {},
-			"changes": [MenMove.OfCohort.new(taken.id, "fit", "captured_current", 1 if taken.has_person() else random.rng.randi_range(5, 40))]})
+		var named: Dictionary[String, String] = {}
+		if taken.has_person():
+			named[taken.person_id] = holder
+		PrisonerSystem.capture(__repo, state, PrisonerSystem.Capture.new(id, 900000 + day, {holder: 1},
+			[MenMove.OfCohort.new(taken.id, "fit", "captured_current", 1 if taken.has_person() else random.rng.randi_range(5, 40))], id, named))
 
 
 ## A band of `identity` large enough to lose some, or one person: a commander, but not the king.

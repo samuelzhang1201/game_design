@@ -211,21 +211,23 @@ func test_completed_frozen_day_migrates_at_its_first_empty_boundary() -> void:
 
 func test_custody_proposal_and_release_still_resolve_original_cohort() -> void:
 	var realm: String = state.army_roster[original].kingdom_code
-	state.prisoner_batches = {"batch": {"id": "batch", "source_cohort": "common", "origin_realm": realm,
-		"holder_code": original, "captor_code": original, "commoners": 77, "nobles": 0,
-		"named_ids": [], "wounded_subset": 0, "initial_count": 77, "disposition": "held"}}
+	var batch := PrisonerBatch.taken("before", state.military_cohorts["common"], realm, original, 77, 0, 0, "taken")
+	state.prisoner_batches = {batch.id: batch}
 	state.prisoner_proposals = {"old": {"source_cohort": "common", "holder": original}}
-	var batches := state.prisoner_batches.duplicate(true)
+	var batches := StateRecord.save_table(state.prisoner_batches)
 	var proposals := state.prisoner_proposals.duplicate(true)
 	assert_eq(_reconcile().status, "complete")
-	assert_eq(state.prisoner_batches, batches)
+	assert_eq(StateRecord.save_table(state.prisoner_batches), batches)
 	assert_eq(state.prisoner_proposals, proposals)
-	var release := PrisonerSystem.release(repo, state, "release", [{"batch_id": "batch", "count": 77, "wounded_count": 0}], "Saved captives released")
-	assert_false(release.has("error"), str(release))
+	var all := PrisonerBatch.Selection.new()
+	all.batch_id = batch.id
+	all.count = 77
+	var release := PrisonerSystem.release(repo, state, "release", [all], "Saved captives released")
+	assert_true(release.is_ok(), str(release.error))
 	assert_eq(state.military_cohorts.common.captured_current, 0)
 	assert_eq(state.military_cohorts.common.released, 89)
 	var before := SaveLoad.state_hash(state)
-	assert_eq(PrisonerSystem.release(repo, state, "release", [{"batch_id": "batch", "count": 77, "wounded_count": 0}], "Saved captives released"), release)
+	assert_true(PrisonerSystem.release(repo, state, "release", [all], "Saved captives released").is_ok())
 	assert_eq(SaveLoad.state_hash(state), before)
 
 func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
