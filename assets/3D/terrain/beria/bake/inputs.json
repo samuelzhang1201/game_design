@@ -1,7 +1,7 @@
 {
  "march_grid": {
-  "assets/3D/terrain/beria/bake/height_war.r16": "38a28ed09d45",
-  "assets/3D/terrain/beria/bake/world.json": "7c1357dc0167",
+  "assets/3D/terrain/beria/bake/height_war.r16": "7c0fd6dd2af9",
+  "assets/3D/terrain/beria/bake/world.json": "6b0cf9bce27c",
   "balance army_march_grid_px": "4.0",
   "balance army_march_land_min_permille": "500.0",
   "balance army_march_slope_run_m": "120.0",
@@ -9,25 +9,25 @@
   "tools/map3d/bake_march_grid.py": "de5345eb9849"
  },
  "relief_ao": {
-  "assets/3D/terrain/beria/bake/height_war.r16": "38a28ed09d45",
-  "assets/3D/terrain/beria/bake/world.json": "7c1357dc0167",
+  "assets/3D/terrain/beria/bake/height_war.r16": "7c0fd6dd2af9",
+  "assets/3D/terrain/beria/bake/world.json": "6b0cf9bce27c",
   "data/screens/map3d/map3d_bake.csv ^relief_ao_": "80e1daab9dbf",
   "tools/map3d/bake_relief_ao.py": "465faa525303"
  },
  "terrain": {
-  "assets/3D/terrain/beria/bake/color_preview.png": "6702396676fb",
-  "assets/3D/terrain/beria/bake/height_war.r16": "38a28ed09d45",
-  "assets/3D/terrain/beria/bake/world.json": "7c1357dc0167"
+  "assets/3D/terrain/beria/bake/color_preview.png": "ff5e682cd08b",
+  "assets/3D/terrain/beria/bake/height_war.r16": "7c0fd6dd2af9",
+  "assets/3D/terrain/beria/bake/world.json": "6b0cf9bce27c"
  },
  "trees": {
-  "assets/3D/terrain/beria/bake/field_edges.png": "3bb8e7e73da7",
-  "assets/3D/terrain/beria/bake/fields.png": "d745bb62e422",
-  "assets/3D/terrain/beria/bake/hedge_lines.png": "161ddd07cd29",
-  "assets/3D/terrain/beria/bake/height_war.r16": "38a28ed09d45",
-  "assets/3D/terrain/beria/bake/houses.csv": "61e3173ceb0a",
+  "assets/3D/terrain/beria/bake/field_edges.png": "5eaaf815d5c0",
+  "assets/3D/terrain/beria/bake/fields.png": "c38756a4f227",
+  "assets/3D/terrain/beria/bake/hedge_lines.png": "b521c18f4865",
+  "assets/3D/terrain/beria/bake/height_war.r16": "7c0fd6dd2af9",
+  "assets/3D/terrain/beria/bake/houses.csv": "6914f7cb4e36",
   "assets/3D/terrain/beria/bake/rivers.json": "51d4490fbf8d",
-  "assets/3D/terrain/beria/bake/settled.png": "d557a8628da1",
-  "assets/3D/terrain/beria/bake/world.json": "7c1357dc0167",
+  "assets/3D/terrain/beria/bake/settled.png": "6de63d01b66c",
+  "assets/3D/terrain/beria/bake/world.json": "6b0cf9bce27c",
   "assets/maps/beria/world_biome_weights_0.png": "4f47a3a72f46",
   "assets/maps/beria/world_biome_weights_1.png": "182bc346c700",
   "assets/maps/beria/world_biome_weights_2.png": "431e06e4a691",
@@ -36,10 +36,11 @@
   "balance map3d_trail_width_m": "9.0",
   "balance map_route_smoothing_steps": "3.0",
   "data/maps/beria/geography/routes.csv": "8eee6bad7558",
-  "data/screens/map3d/map3d_houses.csv": "6ebc131df1e7",
+  "data/screens/map3d/map3d_houses.csv": "07f4105ee2f5",
   "data/screens/map3d/map3d_tree_species.csv": "b84b487d9ebe",
-  "data/screens/map3d/map3d_trees.csv": "b70d195e3418",
-  "tools/map3d/bake_trees.py": "e54685bc7993",
+  "data/screens/map3d/map3d_trees.csv": "ada2e3e043d7",
+  "tools/map3d/bake_things.py": "4dfce358b845",
+  "tools/map3d/bake_trees.py": "36676c91c37f",
   "tools/map3d/taken_ground.py": "66c186d6f4f1"
  },
  "world": {
@@ -62,17 +63,19 @@
   "data/maps/beria/geography/rivers.csv": "a3244681fbeb",
   "data/maps/beria/geography/routes.csv": "8eee6bad7558",
   "data/maps/beria/political/burgs.csv": "004b11934761",
-  "data/screens/map3d/map3d_bake.csv ^(?!relief_ao_)": "a6759f7ad02f",
+  "data/maps/beria/political/provinces.csv": "0bb770f96a19",
+  "data/screens/map3d/map3d_bake.csv ^(?!relief_ao_)": "46b2c9788cdb",
   "data/screens/map3d/map3d_fields.csv": "e45bf62a47f7",
-  "data/screens/map3d/map3d_houses.csv": "6ebc131df1e7",
+  "data/screens/map3d/map3d_houses.csv": "07f4105ee2f5",
   "data/screens/map3d/map3d_places.csv": "3aea71d5bca3",
   "data/screens/map3d/map3d_quarters.csv": "287e237834d1",
   "tools/map3d/bake_farmsteads.py": "41d1db1d2057",
   "tools/map3d/bake_houses.py": "3b9f91f9cafe",
   "tools/map3d/bake_quays.py": "2ba9f241daf2",
   "tools/map3d/bake_streets.py": "90b6a5926142",
+  "tools/map3d/bake_things.py": "4dfce358b845",
   "tools/map3d/bake_works.py": "311e30a89d4b",
-  "tools/map3d/bake_world.py": "c2352a23e960",
+  "tools/map3d/bake_world.py": "9ff328022fcf",
   "tools/map3d/landform.py": "1c06bcae0317",
   "tools/map3d/taken_ground.py": "66c186d6f4f1"
  }
