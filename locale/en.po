@@ -11574,7 +11574,7 @@ msgstr "strategic"
 msgid "hazard.label.dearth"
 msgstr "the lean year before the harvest"
 
-#. a hazard's label when the kernel makes the hazard, and the sentences about hazards (Hazards, ArmyConduct, RaidSystem, SupplySystem; I18N step 21e)
+#. a hazard's label when the kernel makes the hazard, and the sentences about hazards (Hazards, ArmyConduct, RaidSystem, RoadLoss; I18N step 21e)
 msgid "hazard.label.foraging"
 msgstr "foraging in {province}"
 

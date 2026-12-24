@@ -76,14 +76,13 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 		_row(Msg.make("war.folio.label.supplies"), stores)]
 	rows.append_array(conduct_rows(repo, state, code))
 	if state.regiments.has(code):
-		var line := SupplySystem.line_of(repo, state, code)
-		var town := String(line["town"])
+		var road := SupplyRoad.of(repo, state, code)
 		var broken: Variant = SupplyLines.front_words(repo, state, code)   # its town ahead of the column
 		if not Msg.is_blank(broken):
 			rows.append(_row(Msg.make("war.folio.label.line"), broken))
 		else:
-			rows.append(_row(Msg.make("war.folio.label.line"), Msg.make("war.folio.no_supply_point") if town == "" else Msg.make("war.folio.line", {
-				"line_state": String(line["state"]), "town": town, "km": int(line["length_km"])})))
+			rows.append(_row(Msg.make("war.folio.label.line"), Msg.make("war.folio.no_supply_point") if road == null else Msg.make("war.folio.line", {
+				"line_state": road.state, "town": road.town, "km": road.length_km})))
 	rows.append(_row(Msg.make("war.folio.label.ground"), Msg.make("war.folio.ground", {"terrain": ArmyTerrain.terrain_label(repo, reg, state),
 		"metres": ArmyTerrain.elevation_of(repo, reg, state)})))
 	var order := ArmyRoute.order_of(repo, state, code)
@@ -254,20 +253,20 @@ static func _supply(repo: DataRepository, state: GameState, code: String, reg: D
 			"n": mini(ArmyStores.days_in_hand(supplies, use), 999), "carry": ArmyStores.carry_of(repo, st)})),
 		_row(Msg.make("war.folio.label.eaten_today"), WarRoom.group(ArmyStores.day_bite(use, state.day)))]
 	if state.regiments.has(code):
-		var line := SupplySystem.line_of(repo, state, code)
+		var road := SupplyRoad.of(repo, state, code)
 		var refill: Variant = SupplyLines.refill_words(repo, state, code)
 		var text: Variant = Msg.make("war.folio.no_supply_point")
 		var broken: Variant = SupplyLines.front_words(repo, state, code)   # its town ahead of the column
 		if not Msg.is_blank(broken):
 			text = broken
-		elif String(line["town"]) != "":
+		elif road != null:
 			@warning_ignore("integer_division")
-			var lost := int(line["loss_permille"]) / 10
-			text = Msg.make("war.folio.supply_line", {"line_state": String(line["state"]), "town": String(line["town"]),
-				"times": "%.1f" % (float(int(line["rate"])) / 1000.0), "km": int(line["length_km"]), "pct": lost})
-			var named: Array = (line.get("hazards", []) as Array).map(func(h: Dictionary) -> Dictionary:
+			var lost := road.loss_permille / 10
+			text = Msg.make("war.folio.supply_line", {"line_state": road.state, "town": road.town,
+				"times": "%.1f" % (float(road.rate) / 1000.0), "km": road.length_km, "pct": lost})
+			var named: Array = road.robbed.takers.map(func(taker: RoadLoss.Taker) -> Dictionary:
 				@warning_ignore("integer_division")
-				return Msg.make("war.folio.hazard_toll", {"pct": int(h["permille"]) / 10, "hazard": h["label"]}))
+				return Msg.make("war.folio.hazard_toll", {"pct": taker.permille / 10, "hazard": taker.label}))
 			if not named.is_empty():
 				text = Msg.make("war.folio.line_hazards", {"line": text, "items": named})
 		if not Msg.is_blank(refill):

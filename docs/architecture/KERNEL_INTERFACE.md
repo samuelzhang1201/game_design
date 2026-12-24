@@ -320,7 +320,7 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 | Commander, cohorts | `UnitRoster.commander_of(state, code)`, `UnitRoster.cohort_ids_of(state, code)` |
 | Battles | `BattleSystem.battle_of(state, code)`, `BattleSystem.battle_by_id`, `BattlePresentation.snapshot`; a unit's strength as the crown knows it: `KnownStrength.of(repo, state, battle, code)`, and of a foe in a battle that is over: `KnownStrength.of_record(repo, record, side)` |
 | Land and towns | `MapManors.province_of`, `MapManors.owner_of`, `MapManors.label_of`, `MapManors.crown`, `MapOwnership.owner_of`, `MapTerrain.is_water`, `MapTerrain.cell_center` |
-| Supply | `SupplyLines.line`, `SupplyLines.road_between_px`, `SupplySystem` |
+| Supply | `SupplyLines.line`, `SupplyLines.road_between_px`, `SupplyRoad.of`, `SupplyRoad.months`, `SupplyRoad.route_px`, `RoadLoss.of` |
 | Letters | `MissiveLog.find`, `Calendar.date_of_day` |
 | World ledger | `WorldLedger.value_of(repo, state, path)` |
 | Laws | `LawSystem.def`, `LawSystem.received` |

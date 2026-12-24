@@ -75,38 +75,36 @@ func test_the_loss_grows_with_the_road_and_is_capped() -> void:
 	var per := int(data.bal("army_supply_loss_permille_per_100km"))
 	var cap := int(data.bal("army_supply_loss_cap_permille"))
 	assert_gt(per, 0)
-	assert_eq(SupplySystem.loss_of(data, 0), 0)
-	assert_eq(SupplySystem.loss_of(data, 100), per)
+	assert_eq(RoadLoss.of_length(data, 0), 0)
+	assert_eq(RoadLoss.of_length(data, 100), per)
 	@warning_ignore("integer_division")
-	assert_eq(SupplySystem.loss_of(data, 250), mini(per * 5 / 2, cap))
+	assert_eq(RoadLoss.of_length(data, 250), mini(per * 5 / 2, cap))
 	@warning_ignore("integer_division")
-	assert_eq(SupplySystem.loss_of(data, cap * 100 / per + 1000), cap, "the cap holds a long road")
+	assert_eq(RoadLoss.of_length(data, cap * 100 / per + 1000), cap, "the cap holds a long road")
 
-func test_line_of_reads_the_line() -> void:
+func test_a_supply_road_reads_the_line() -> void:
 	var code := String(_land_codes()[0])
-	assert_eq(String(SupplySystem.line_of(data, s, code)["town"]), "", "no line yet")
-	assert_eq(SupplySystem.route_px(data, s, code).size(), 0, "no line, no road")
+	assert_null(SupplyRoad.of(data, s, code), "no line yet")
+	assert_eq(SupplyRoad.route_px(data, s, code).size(), 0, "no line, no road")
 	var town: String = TownStores.realm_towns(data, s)[0]
 	s.supply_lines[code] = SupplyLines.new_record(town, 800, 1)
-	var line := SupplySystem.line_of(data, s, code)
-	assert_eq(String(line["town"]), town)
-	assert_eq(int(line["rate"]), 800)
-	assert_eq(String(line["state"]), SupplyLines.ORDERED)
-	assert_eq(int(line["loss_permille"]), SupplySystem.loss_of(data, int(line["length_km"])))
-	assert_eq(SupplySystem.route_px(data, s, code), SupplyLines.road_px(data, s, code, town))
+	var road := SupplyRoad.of(data, s, code)
+	assert_eq(road.town, town)
+	assert_eq(road.rate, 800)
+	assert_eq(road.state, SupplyLines.ORDERED)
+	assert_eq(road.loss_permille, RoadLoss.of_length(data, road.length_km))
+	assert_eq(SupplyRoad.route_px(data, s, code), SupplyLines.road_px(data, s, code, town))
 
 func test_a_garrison_in_a_crown_town_reads_its_town() -> void:
 	var code: String = _land_codes()[0]
 	var p := _arrive_at_home(code, true)
-	var line := SupplySystem.line_of(data, s, code)
-	assert_true(line["garrison"])
-	assert_eq(String(line["garrison_town"]), String(p["capital_burg"]))
+	assert_eq(ArmyGround.seated_in(data, s, code), String(p["capital_burg"]))
 
 func test_a_garrison_reads_in_garrison_at_its_town() -> void:
 	var code: String = _land_codes()[0]
 	var p := _arrive_at_home(code, true)
 	var town := String(data.burgs[String(p["capital_burg"])]["label"])
-	assert_true(SupplySystem.line_of(data, s, code)["garrison"])
+	assert_ne(ArmyGround.seated_in(data, s, code), "")
 	assert_eq(Words.text(data, s, _card_stat(code, "army_supply_line")["text"]), "Own stores", "no line ordered")
 	assert_string_contains(Words.text(data, s, _card_stat(code, "army_supply_line")["tooltip"]).to_lower(),
 		(town + " tops it up").to_lower())
@@ -117,7 +115,7 @@ func test_a_standing_regiment_reads_that_its_town_tops_it_up() -> void:
 	var code: String = _land_codes()[0]
 	var p := _arrive_at_home(code, false)
 	var town := String(data.burgs[String(p["capital_burg"])]["label"])
-	assert_false(SupplySystem.line_of(data, s, code)["garrison"], "not on the seat")
+	assert_eq(ArmyGround.seated_in(data, s, code), "", "not on the seat")
 	var tip := Words.text(data, s, _card_stat(code, "army_supply_line")["tooltip"])
 	assert_string_contains(tip.to_lower(), (town + " tops it up").to_lower())
 

@@ -157,3 +157,16 @@ static func supply_score(repo: DataRepository, supplies: int, use_per_month: int
 	var low := maxi(1, int(repo.bal("army_supply_low_days")))
 	@warning_ignore("integer_division")  # whole per-mille
 	return clampi(maxi(supplies, 0) * Calendar.DAYS_PER_TICK * 1000 / (use_per_month * low), 0, 1000)
+
+
+## Any land regiment under army_supply_low_days days in hand (TriggerDsl
+## host_hungry; the line hunger_day starts taking morale at).
+static func any_hungry(repo: DataRepository, state: GameState) -> bool:
+	var low := int(repo.bal("army_supply_low_days"))
+	for code: String in state.regiments:
+		var reg := Units.row(repo, code, state)
+		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
+			continue
+		if days_in_hand(int(state.regiments[code]["supplies"]), supply_use(repo, reg, state)) < low:
+			return true
+	return false

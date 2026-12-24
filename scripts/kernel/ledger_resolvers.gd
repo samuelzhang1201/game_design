@@ -31,7 +31,7 @@ const REPORT_KINDS := {"describes_province": MapTarget.Kind.PROVINCE, "describes
 
 
 # One snapshot's plans: Ledger.snapshot turns the
-# memo on at its start and off at its end, so SupplySystem.plan,
+# memo on at its start and off at its end, so SupplyRoad.months,
 # WorkshopSystem.plan, IndustrySystem.plan and MarketSystem.routes run at
 # most once a snapshot and never outlive it.
 static var _memo: Dictionary = {}
@@ -74,11 +74,11 @@ static func memo_value(key: String, default: Variant = null) -> Variant:
 ## Remembers `value` under `key` until the memo ends.
 static func memo_put(key: String, value: Variant) -> void:
 	_memo[key] = value
-static func supply_plan(repo: DataRepository, state: GameState) -> Array:
+static func supply_plan(repo: DataRepository, state: GameState) -> Array[SupplyRoad.Month]:
 	if not memo_active():
-		return SupplySystem.plan(repo, state)
+		return SupplyRoad.months(repo, state)
 	if not memo_has("supply"):
-		memo_put("supply", SupplySystem.plan(repo, state))
+		memo_put("supply", SupplyRoad.months(repo, state))
 	return memo_value("supply")
 
 
@@ -323,8 +323,8 @@ static func instances(name: String, repo: DataRepository, state: GameState, type
 			for c: int in WorkshopSystem.cells(repo, state):
 				out.append({"id": "workshop:%d" % c, "strain": 1000 - WorkshopSystem.rate_of(state, c)})
 		"supply_lines":
-			for row: Dictionary in supply_plan(repo, state):
-				out.append({"id": "supply_line:" + String(row["code"]), "strain": int(row["loss_permille"])})
+			for month: SupplyRoad.Month in supply_plan(repo, state):
+				out.append({"id": "supply_line:" + month.code, "strain": month.road.loss_permille})
 		"artisans":
 			for code: String in MapManors.controlled_provinces(repo, state):
 				out.append({"id": "artisans:" + code,

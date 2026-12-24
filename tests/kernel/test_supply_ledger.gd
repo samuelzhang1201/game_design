@@ -29,18 +29,18 @@ func _run(link_id: String, id: String) -> Array:
 	return []
 
 func test_no_line_no_plan_row() -> void:
-	assert_eq(SupplySystem.plan(repo, s), [])
+	assert_eq(SupplyRoad.months(repo, s).size(), 0)
 
 func test_a_line_is_one_row_projecting_its_month() -> void:
 	_flow()
-	var rows := SupplySystem.plan(repo, s)
-	assert_eq(rows.size(), 1)
+	var months := SupplyRoad.months(repo, s)
+	assert_eq(months.size(), 1)
 	var use := ArmyStores.supply_use(repo, Units.row(repo, code), s)
 	@warning_ignore("integer_division")
-	assert_eq(int(rows[0]["need"]), use * 1200 / 1000)
+	assert_eq(months[0].need, use * 1200 / 1000)
 	@warning_ignore("integer_division")
-	assert_eq(int(rows[0]["paid"]), TownStores.gold_of_units(repo, use * 1200 / 1000))
-	assert_eq(String(rows[0]["town"]), town)
+	assert_eq(months[0].paid, TownStores.gold_of_units(repo, use * 1200 / 1000))
+	assert_eq(months[0].road.town, town)
 
 func test_the_link_types_are_the_new_chain() -> void:
 	var live: Array = []
@@ -61,10 +61,10 @@ func test_the_regiment_card_names_the_supply_point() -> void:
 
 func test_dispatches_runs_town_to_line() -> void:
 	_flow()
-	var row: Dictionary = SupplySystem.plan(repo, s)[0]
+	var month := SupplyRoad.months(repo, s)[0]
 	var type_level := _run("dispatches", "")
 	assert_eq(type_level.size(), 1)
-	assert_eq(int(type_level[0]["flow"]), int(row["paid"]))
+	assert_eq(int(type_level[0]["flow"]), month.paid)
 	var links := _run("dispatches", "supply_line:" + code)
 	assert_eq(links.size(), 1)
 	assert_eq(String(links[0]["from"]), "town:" + town)
@@ -131,10 +131,6 @@ func test_the_town_card_shows_its_stores() -> void:
 	assert_true(rows.has("in_store"), "a realm town reads its stores")
 	assert_eq(rows["supply_lines"], "1 from here")
 
-func test_no_card_or_node_still_names_a_stronghold() -> void:
-	_flow()
-	assert_false(SupplySystem.line_of(repo, s, code).has("stronghold"))
-
 func _a_family() -> String:
 	for c: Character in s.characters.values():
 		if c.family_name != "":
@@ -187,9 +183,9 @@ func test_the_town_card_says_how_long_its_stores_last() -> void:
 	_flow()
 	s.town_stock[town] = {"crown": 600, "lord": 300, "house": 100}
 	var draw := 0
-	for row: Dictionary in SupplySystem.plan(repo, s):
-		if String(row["town"]) == town:
-			draw += int(row["need"])
+	for month: SupplyRoad.Month in SupplyRoad.months(repo, s):
+		if month.road.town == town:
+			draw += month.need
 	assert_gt(draw, 0)
 	var rows := {}
 	for f: Array in Words.worded(repo, s, MapCards.burg_card(repo, s, town))["fields"]:

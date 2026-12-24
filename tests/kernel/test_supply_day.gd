@@ -113,7 +113,7 @@ func test_a_flowing_line_draws_from_its_town_and_delivers_less_the_road() -> voi
 	_stock(town, 100000, 0, 0)
 	var send := ArmyStores.day_bite(_use(), 5)
 	var km := SupplyLines.road_km(repo, SupplyLines.road_px(repo, s, code, town))
-	var keep := 1000 - SupplySystem.loss_of(repo, km)
+	var keep := 1000 - RoadLoss.of_length(repo, km)
 	SupplyLines.day_step(repo, s)
 	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 100000 - send)
 	# in thousandths: send × keep arrive, the whole units now, the rest carried
@@ -142,7 +142,7 @@ func test_camp_reduces_real_delivery_loss_without_creating_food() -> void:
 	assert_eq(ArmyStores.day_bite(ArmyStores.supply_use(repo, reg, s), s.day), 10)
 	var km := SupplyLines.road_km(repo, SupplyLines.road_px(repo, s, code, town))
 	assert_gt(km, 0)
-	assert_eq(SupplySystem.loss_of(repo, km), 200)
+	assert_eq(RoadLoss.of_length(repo, km), 200)
 	SupplyLines.day_step(repo, s)
 	ArmyStores.eat_one(repo, s, reg, s.regiments[code])
 	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 80)
@@ -474,23 +474,25 @@ func test_a_month_of_small_draws_comes_to_the_plan() -> void:
 	m.skills["sk_admin"] = 4
 	_stock(town, 100000, 0, 0)
 	s.regiments[code]["supplies"] = 0
-	var rows := SupplySystem.plan(repo, s)
-	assert_eq(rows.size(), 1)
-	var row: Dictionary = rows[0]
-	assert_lt(int(row["efficiency"]), 1000)
-	assert_gt(int(row["skim"]), 0)
+	var months := SupplyRoad.months(repo, s)
+	assert_eq(months.size(), 1)
+	var month := months[0]
+	var run := Governance.factors(repo, s, "supply_line")
+	var skim := int(run["skim"])
+	assert_lt(int(run["efficiency"]), 1000)
+	assert_gt(skim, 0)
 	@warning_ignore("integer_division")
-	assert_eq(ArmyStores.day_bite(_use(), 1) * int(row["skim"]) / 1000, 0, "a day's skim is under a unit")
+	assert_eq(ArmyStores.day_bite(_use(), 1) * skim / 1000, 0, "a day's skim is under a unit")
 	for d in range(1, Calendar.DAYS_PER_TICK + 1):
 		s.day = d
 		SupplyLines.day_step(repo, s)
 	var ln := SupplyLines.line(s, code)
-	assert_eq(int(ln["m_drawn"]), int(row["need"]))
-	assert_almost_eq(float(ln["m_arrived"]), float(row["delivered"]), 2.0)
-	assert_almost_eq(float(ln["m_claimed"]), float(row["claimed"]), 2.0)
+	assert_eq(int(ln["m_drawn"]), month.need)
+	assert_almost_eq(float(ln["m_arrived"]), float(month.delivered), 2.0)
+	assert_almost_eq(float(ln["m_claimed"]), float(month.claimed), 2.0)
 	assert_gt(int(ln["m_skim"]), 0)
 	@warning_ignore("integer_division")
-	assert_almost_eq(float(ln["m_skim"]), float(int(row["need"]) * int(row["skim"]) / 1000), 1.0)
+	assert_almost_eq(float(ln["m_skim"]), float(month.need * skim / 1000), 1.0)
 	assert_lt(int(ln["m_arrived"]), int(ln["m_claimed"]))
 
 func test_a_refill_that_buys_from_a_house_is_counted_on_the_regiment() -> void:

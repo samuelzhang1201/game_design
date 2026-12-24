@@ -79,15 +79,15 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 			if not state.regiments.has(rest) \
 					or String(Units.row(repo, rest, state).get("is_naval", "0")) == "1":
 				return ""  # a fleet has no supply line
-			var line := SupplySystem.line_of(repo, state, rest)
-			if String(line["town"]) == "":
+			var road := SupplyRoad.of(repo, state, rest)
+			if road == null:
 				return ""
-			var said: Variant = String(line["state"])
+			var said: Variant = road.state
 			if said == SupplyLines.FRONT:   # its town ahead of the column
 				said = SupplyLines.words("front_card", {}, "label")
 			@warning_ignore("integer_division")
-			return Msg.make("ledger.card.supply_head", {"town": String(line["town"]), "km": int(line["length_km"]),
-				"pct": int(line["loss_permille"]) / 10, "line_state": said})
+			return Msg.make("ledger.card.supply_head", {"town": road.town, "km": road.length_km,
+				"pct": road.loss_permille / 10, "line_state": said})
 		"workshop":
 			if not rest.is_valid_int():
 				return ""

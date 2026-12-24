@@ -159,15 +159,15 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 				"cap": int(repo.bal("army_height_bonus_cap_permille")) / 10})))
 		var use := ArmyStores.supply_use(repo, r, state)
 		if state != null and state.regiments.has(code) and not naval:
-			var line := SupplySystem.line_of(repo, state, code)
-			var from := String(line["town"]) if repo.burgs.has(String(line["town"])) else ""
+			var road := SupplyRoad.of(repo, state, code)
+			var from := road.town if road != null and repo.burgs.has(road.town) else ""
 			var refill: Variant = SupplyLines.refill_words(repo, state, code)
 			var ln := SupplyLines.line(state, code)
 			var text: Variant = Msg.make("card.supply.own")
 			var tone := ""   # "warn": the card writes it in CardWarn (a broken or cut line)
 			var tip: Variant = Msg.make("card.supply.none_tip") if Msg.is_blank(refill) \
 				else Msg.make("card.supply.none_tip_refill", {"refill": refill})
-			match String(line["state"]):
+			match road.state if road != null else "":
 				SupplyLines.ORDERED:
 					text = Msg.make("card.supply.ordered")
 					tip = Msg.make("card.supply.ordered_tip", {"town": from})
@@ -176,13 +176,13 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 					text = Msg.make("card.supply.riding", {"n": days})
 					tip = Msg.make("card.supply.riding_tip", {"town": from, "n": days})
 				SupplyLines.FLOWING:
-					var fee := SupplyLines.gold_words(SupplyLines.day_fee_milli(repo, state, code, String(line["town"]),
-						int(line["rate"]), int(line["length_km"])))
+					var fee := SupplyLines.gold_words(SupplyLines.day_fee_milli(repo, state, code, road.town,
+						road.rate, road.length_km))
 					@warning_ignore("integer_division")
-					var lost := int(line["loss_permille"]) / 10
+					var lost := road.loss_permille / 10
 					text = Msg.make("card.supply.from", {"town": from})   # the rate and the fee are the tooltip's (no 1.0× on the card)
 					tip = Msg.make("card.supply.flowing_tip", {
-						"town": from, "times": "%.1f" % (float(int(line["rate"])) / 1000.0), "fee": fee, "km": int(line["length_km"]), "lost": lost})
+						"town": from, "times": "%.1f" % (float(road.rate) / 1000.0), "fee": fee, "km": road.length_km, "lost": lost})
 				SupplyLines.FRONT:
 					# broken: its town now lies ahead of the column
 					text = SupplyLines.words("front_card", {}, "label")

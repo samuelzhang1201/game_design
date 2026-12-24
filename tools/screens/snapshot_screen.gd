@@ -1385,7 +1385,7 @@ func _process(_delta: float) -> void:
 			if _supply_front and _root != null and _root.current_screen != null and _root.current_screen.has_method("map3d_view"):
 				var mv: Map3DView = _root.current_screen.map3d_view()
 				for c: String in SupplyLines.drawn_broken(session.kernel.state):
-					var rt := SupplySystem.route_px(session.kernel.data, session.kernel.state, c)
+					var rt := SupplyRoad.route_px(session.kernel.data, session.kernel.state, c)
 					if rt.size() >= 2:
 						print("supply-front drawn broken: %s town %s at %s, column %s at %s" % [c, rt[0],
 							mv.screen_pos_of_px(rt[0]), rt[rt.size() - 1], mv.screen_pos_of_px(rt[rt.size() - 1])])

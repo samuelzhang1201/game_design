@@ -146,7 +146,7 @@ func test_the_layer_draws_the_line_the_rings_and_the_preview() -> void:
 	assert_null(lines.line_mesh("SupplyPreview"), "no town chosen yet")
 	assert_eq((lines.line_mesh("SupplyLines").surface_get_material(0) as ShaderMaterial).render_priority,
 		Map3DPriority.SUPPLY_LINES)
-	view.aim.supply_road = SupplySystem.route_px(_repo, _s, _code)
+	view.aim.supply_road = SupplyRoad.route_px(_repo, _s, _code)
 	var draws := layer.draws
 	layer.redraw_pick()
 	assert_not_null(lines.line_mesh("SupplyPreview"), "the chosen town's road")

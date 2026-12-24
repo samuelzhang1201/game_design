@@ -11,7 +11,7 @@ extends RefCounted
 
 ## Each FLOWING line of the player's realm whose road touches `rect` (pack
 ## px): [{code, route}], the route from its town to the column (the courier's
-## road, SupplySystem.route_px), in code order. `want` FRONT: the broken
+## road, SupplyRoad.route_px), in code order. `want` FRONT: the broken
 ## lines instead (SupplyLines.drawn_broken's).
 static func routes(repo: DataRepository, state: GameState, rect: Rect2, want := SupplyLines.FLOWING) -> Array:
 	var out: Array = []
@@ -23,7 +23,7 @@ static func routes(repo: DataRepository, state: GameState, rect: Rect2, want := 
 		# line; a FRONT one is asked for apart (drawn broken)
 		if String(SupplyLines.line(state, code).get("state", "")) != want:
 			continue
-		var route := SupplySystem.route_px(repo, state, code)
+		var route := SupplyRoad.route_px(repo, state, code)
 		if route.size() >= 2 and rect.grow(rect.size.x * 0.05).intersects(_box(route)):
 			out.append({"code": code, "route": route})
 	return out

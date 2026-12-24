@@ -877,9 +877,9 @@ func _open_rates(town: String, route: PackedVector2Array, at: Vector2) -> void:
 	var reg := Units.row(session.kernel.data, _supply_for, session.kernel.state)
 	var use := ArmyStores.supply_use(session.kernel.data, reg, session.kernel.state)
 	# the road's length and its robbers (marks and hazards), read once on the pick
-	var robbed := SupplySystem.road_loss(session.kernel.data, session.kernel.state, _supply_for, route)
+	var robbed := RoadLoss.of(session.kernel.data, session.kernel.state, _supply_for, route)
 	@warning_ignore("integer_division")
-	var loss_pct := SupplySystem.total_loss(session.kernel.data, km, int(robbed["permille"])) / 10
+	var loss_pct := robbed.whole(session.kernel.data, km) / 10
 	for i in SupplyLines.RATES.size():
 		var rate := int(SupplyLines.RATES[i])
 		var fee := SupplyLines.gold_words(SupplyLines.day_fee_milli(session.kernel.data, session.kernel.state, _supply_for, town, rate, km))
@@ -1129,9 +1129,10 @@ func _supply_words(town: String) -> String:
 	var route := SupplyLines.road_between_px(session.kernel.data, town, _pending)
 	var km := SupplyLines.road_km(session.kernel.data, route)
 	var many := _marching()
-	var robbed := SupplySystem.road_loss(session.kernel.data, session.kernel.state, String(many[0]), route) if not many.is_empty() else {"permille": 0}
+	var robbed := RoadLoss.new() if many.is_empty() \
+		else RoadLoss.of(session.kernel.data, session.kernel.state, String(many[0]), route)
 	@warning_ignore("integer_division")
-	var loss := SupplySystem.total_loss(session.kernel.data, km, int(robbed["permille"])) / 10
+	var loss := robbed.whole(session.kernel.data, km) / 10
 	var fee := 0
 	for c: String in many:
 		fee += SupplyLines.day_fee_milli(session.kernel.data, session.kernel.state, c, town, ArmyOrderChecks.rate_of(session, c), km)

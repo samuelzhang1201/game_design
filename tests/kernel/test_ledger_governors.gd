@@ -45,20 +45,20 @@ func _marshal(traits: Array) -> Character:
 
 func test_an_honest_marshal_is_one_strand_with_both_sources() -> void:
 	_marshal(["honest"])
-	var code := String(SupplySystem.plan(data, s)[0]["code"])
+	var code := SupplyRoad.months(data, s)[0].code
 	var out := _link(Ledger.snapshot(data, s, "war", {"id": "regiment:" + code}), "supplies_out")
 	assert_eq(out["accounts"].size(), 1)
 	assert_string_contains(Words.text(data, s, out["accounts"][0]["source"]), "the regiment's own count")
 
 func test_a_venal_marshal_splits_the_thread() -> void:
 	var m := _marshal(["venal"])
-	var row: Dictionary = SupplySystem.plan(data, s)[0]
-	var out := _link(Ledger.snapshot(data, s, "war", {"id": "regiment:" + String(row["code"])}), "supplies_out")
+	var month := SupplyRoad.months(data, s)[0]
+	var out := _link(Ledger.snapshot(data, s, "war", {"id": "regiment:" + month.code}), "supplies_out")
 	assert_eq(out["accounts"].size(), 2)
-	assert_eq(int(out["accounts"][0]["value"]), int(row["claimed"]))
+	assert_eq(int(out["accounts"][0]["value"]), month.claimed)
 	assert_string_contains(Words.text(data, s, out["accounts"][0]["source"]), m.display_name)
-	assert_eq(int(out["accounts"][1]["value"]), int(row["delivered"]))
-	assert_eq(int(out["flow"]), int(row["claimed"]), "the thread's flow is the first account's")
+	assert_eq(int(out["accounts"][1]["value"]), month.delivered)
+	assert_eq(int(out["flow"]), month.claimed, "the thread's flow is the first account's")
 
 
 ## An audit is a snapshot of ITS month: the next month
@@ -78,13 +78,13 @@ func test_a_same_day_audit_agrees_with_the_regiments_count() -> void:
 	var m := _marshal(["venal"])
 	m.opinion = 0  # at gov_opinion_cooperate: the audit's -3 then costs him efficiency
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "supply_line"}), s)
-	var row: Dictionary = SupplySystem.plan(data, s)[0]
-	var out := _link(Ledger.snapshot(data, s, "war", {"id": "regiment:" + String(row["code"])}), "supplies_out")
+	var month := SupplyRoad.months(data, s)[0]
+	var out := _link(Ledger.snapshot(data, s, "war", {"id": "regiment:" + month.code}), "supplies_out")
 	assert_eq(out["accounts"].size(), 2, "his word, and the count the audit confirms")
-	assert_eq(int(out["accounts"][1]["value"]), int(row["delivered"]))
+	assert_eq(int(out["accounts"][1]["value"]), month.delivered)
 	assert_string_contains(Words.text(data, s, out["accounts"][1]["source"]), "the regiment's own count; the audit of ")
 	s.tick += 1
-	out = _link(Ledger.snapshot(data, s, "war", {"id": "regiment:" + String(row["code"])}), "supplies_out")
+	out = _link(Ledger.snapshot(data, s, "war", {"id": "regiment:" + month.code}), "supplies_out")
 	assert_eq(out["accounts"].size(), 2)
 	assert_false(Words.text(data, s, out["accounts"][1]["source"]).contains("audit"), "last month's audit is gone")
 
@@ -95,7 +95,7 @@ func test_an_honest_successor_merges_the_thread() -> void:
 	heir.traits = ["honest"]
 	sys.execute(ActionRequest.make("GOVERNOR_SET", {"flow": "supply_line", "character": heir.id}), s)
 	s.tick += 1
-	var code := String(SupplySystem.plan(data, s)[0]["code"])
+	var code := SupplyRoad.months(data, s)[0].code
 	var out := _link(Ledger.snapshot(data, s, "war", {"id": "regiment:" + code}), "supplies_out")
 	assert_eq(out["accounts"].size(), 1, "one strand")
 	assert_string_contains(Words.text(data, s, out["accounts"][0]["source"]), heir.display_name)
@@ -153,7 +153,7 @@ func test_a_given_flow_draws_its_new_governor() -> void:
 func test_a_given_flows_thread_names_its_new_governor() -> void:
 	var odo: Character = s.characters[String(s.council["chaplain"])]
 	sys.execute(ActionRequest.make("GOVERNOR_SET", {"flow": "supply_line", "character": odo.id}), s)
-	var code := String(SupplySystem.plan(data, s)[0]["code"])
+	var code := SupplyRoad.months(data, s)[0].code
 	var out := _link(Ledger.snapshot(data, s, "war", {"id": "regiment:" + code}), "supplies_out")
 	assert_eq(String(out["governor"]), odo.id)
 	assert_has(Array(Words.each(data, s, LedgerCards.thread_entry(data, s, out)["lines"])), "Governed by " + odo.display_name)
@@ -168,7 +168,7 @@ func test_the_type_level_counts_the_regiments_in_the_plural() -> void:
 
 func test_cards_say_the_accounts_differ() -> void:
 	_marshal(["venal"])
-	var code := String(SupplySystem.plan(data, s)[0]["code"])
+	var code := SupplyRoad.months(data, s)[0].code
 	var snap := Ledger.snapshot(data, s, "war", {"id": "regiment:" + code})
 	var out := _link(snap, "supplies_out")
 	var lines: Array = Array(Words.each(data, s, LedgerCards.thread_entry(data, s, out)["lines"]))
@@ -190,7 +190,7 @@ func test_the_governs_card_reads_a_percentage() -> void:
 
 ## The plans are memoised for ONE snapshot only.
 func test_a_snapshot_leaves_no_plan_memo_behind() -> void:
-	var code := String(SupplySystem.plan(data, s)[0]["code"])
+	var code := SupplyRoad.months(data, s)[0].code
 	var a := Ledger.snapshot(data, s, "war", {"id": "supply_line:" + code})
 	assert_false(LedgerResolvers.memo_active())
 	s.supply_lines[code]["rate"] = 1200   # the line's month moves with its rate
@@ -251,7 +251,7 @@ func test_an_audit_of_an_honest_man_drops_once_his_claim_moves() -> void:
 ## An honest marshal's audit, then the line's rate moves — one account.
 func test_an_audit_of_an_honest_marshal_drops_once_the_line_moves() -> void:
 	_marshal(["honest"])
-	var code := String(SupplySystem.plan(data, s)[0]["code"])
+	var code := SupplyRoad.months(data, s)[0].code
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "supply_line"}), s)
 	s.supply_lines[code]["rate"] = 1200
 	var out := _link(Ledger.snapshot(data, s, "war", {"id": "regiment:" + code}), "supplies_out")
