@@ -34,11 +34,11 @@ func test_a_thread_card_names_its_governor() -> void:
 	var chancellor := String(s.council.get("chancellor", ""))
 	assert_ne(chancellor, "", "a fresh reign fills the chancellor's seat")
 	var snap := Ledger.snapshot(data, s, "economy", {})
-	var taxed: Dictionary = {}
+	var taxed: LedgerLink
 	for l: LedgerLink in snap["links"]:
 		if l.type == "taxed":
 			taxed = l
-	assert_false(taxed.is_empty(), "the economy lens draws the tax thread")
+	assert_not_null(taxed, "the economy lens draws the tax thread")
 	assert_eq(taxed.governor, chancellor)
 	var e: Dictionary = Words.worded(data, s, LedgerCards.thread_entry(data, s, taxed))
 	assert_eq(Words.text(data, s, e["title"]), "Manors pays tax Gold")
@@ -86,12 +86,12 @@ func test_a_provinces_card_names_what_it_folds() -> void:
 func test_a_merged_thread_names_how_many_it_stands_for() -> void:
 	var g := Ledger.galaxy(data, s, {})
 	var home := "province:" + MapManors.home_province(data, s)
-	var merged := {}
+	var merged: LedgerLink
 	for l: LedgerLink in g["links"]:
 		if l.count > 1 and l.from == home:
 			merged = l
 			break
-	assert_false(merged.is_empty(), "the home province carries a merged thread")
+	assert_not_null(merged, "the home province carries a merged thread")
 	var row := Ledger.link_row(data, merged.type)
 	var label := String(Ledger.type_row(data, String(row["from_type"]))["label"]).to_lower()
 	var prefix := "%d %s: " % [merged.count, label]

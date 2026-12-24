@@ -245,7 +245,7 @@ func test_a_strand_opens_its_links_card() -> void:
 	var screen := await _open(r)
 	var link: LedgerLink = (screen.snapshot()["links"] as Array).filter(func(l: LedgerLink) -> bool:
 		return l.type == "supplies_out" and l.accounts.size() == 2)[0]
-	screen.view().thread_selected.emit(String(link["id"]) + "#1")
+	screen.view().thread_selected.emit(link.id + "#1")
 	await wait_process_frames(1)
 	var detail := screen.card()
 	assert_eq(detail.title_label().text, Words.text(session.kernel.data, session.kernel.state,
