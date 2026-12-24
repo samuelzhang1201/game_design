@@ -1,9 +1,7 @@
 class_name SiegeBlockade
 extends RefCounted
 ## The blockade of a besieged town. A record's `entries`: entry id (a pack
-## route's code, or "countryside") -> {group, x_m, y_m, inflow_share (per mille,
-## the town's entries sum to 1000), closed_by (the besieging unit holding it
-## shut, "" while open)}. Its `stores`: a town with no TownStores (any but the
+## route's code, or "countryside") -> a Siege.Entry. Its `stores`: a town with no TownStores (any but the
 ## crown's) opens with need x siege_tactics.csv stores_days and moves by
 ## stores_day; a crown town keeps 0 there and eats from TownStores, whose inflows
 ## its open share gates (TownStores.deposit_month, SupplyLines.siege_cut). Whole
@@ -16,12 +14,12 @@ const SEA := "searoutes"
 ## The town's entries, all open: one per pack route that ends at it, on the
 ## route siege_entry_km from its end nearest the town, and the countryside at
 ## the town's point. Raw shares (siege_entries.csv by group) normalised to 1000.
-static func entries_of(repo: DataRepository, town: String) -> Dictionary:
+static func entries_of(repo: DataRepository, town: String) -> Dictionary[String, Siege.Entry]:
 	var home := ArmyGround.town_point_m(repo, town)
 	var b: Dictionary = repo.burgs.get(town, {})
 	var town_px := Vector2(float(b.get("x", 0)), float(b.get("y", 0)))
 	var raw := {COUNTRYSIDE: int(repo.siege_entries.get(COUNTRYSIDE, 0))}
-	var out := {COUNTRYSIDE: {"group": COUNTRYSIDE, "x_m": home.x, "y_m": home.y}}
+	var points := {COUNTRYSIDE: [COUNTRYSIDE, home]}
 	var codes: Array = repo.routes.keys()
 	codes.sort()
 	for code: String in codes:
@@ -32,11 +30,11 @@ static func entries_of(repo: DataRepository, town: String) -> Dictionary:
 		var at := ArmyRoute.pack_to_metres(repo, _along(repo, line, town_px))
 		var group := String(r.get("group", ""))
 		raw[code] = int(repo.siege_entries.get(group, 0))
-		out[code] = {"group": group, "x_m": at.x, "y_m": at.y}
+		points[code] = [group, at]
 	var shares := TownStores.apportion(1000, raw)
-	for e: String in out:
-		out[e]["inflow_share"] = int(shares[e])
-		out[e]["closed_by"] = ""
+	var out: Dictionary[String, Siege.Entry] = {}
+	for e: String in points:
+		out[e] = Siege.Entry.make(String(points[e][0]), points[e][1], int(shares[e]))
 	return out
 
 
@@ -71,9 +69,9 @@ static func need(repo: DataRepository, state: GameState, town: String) -> int:
 ## The stores a town with no TownStores opens with: need x stores_days of its
 ## works (TownMilitia.works_of_town); 0 for a crown town (TownStores feeds it).
 static func opening_stores(repo: DataRepository, state: GameState, id: String) -> int:
-	var rec: Dictionary = state.sieges[id]
-	var town := String(rec["town"])
-	if String(rec["defender"]) == repo.resolve_realm("player_realm"):
+	var rec: Siege = state.sieges[id]
+	var town := rec.town
+	if rec.defender == repo.resolve_realm("player_realm"):
 		return 0
 	var days := int((repo.siege_tactics.get(TownMilitia.works_of_town(repo, town), {}) as Dictionary).get("stores_days", 0))
 	return need(repo, state, town) * days
@@ -82,29 +80,16 @@ static func opening_stores(repo: DataRepository, state: GameState, id: String) -
 ## Sets a record's entries and stores when it has none (its opening; an old
 ## save's record on its first day).
 static func ensure(repo: DataRepository, state: GameState, id: String) -> void:
-	var rec: Dictionary = state.sieges[id]
-	if not rec.has("entries"):
-		rec["entries"] = entries_of(repo, String(rec["town"]))
-	if not rec.has("stores"):
-		rec["stores"] = opening_stores(repo, state, id)
+	var rec: Siege = state.sieges[id]
+	if not rec.has_blockade():
+		var ways := entries_of(repo, rec.town)
+		Siege.edit_of(state, id).set_blockade(ways, opening_stores(repo, state, id))
 
 
 ## One day of stores: max(0, stores − need + need × open_share / 1000).
 static func stores_day(stores: int, day_need: int, share: int) -> int:
 	@warning_ignore("integer_division")  # whole supply units
 	return maxi(0, stores - day_need + day_need * share / 1000)
-
-
-## The per-mille share of a record's open entries (1000 with no entries).
-static func open_share(rec: Dictionary) -> int:
-	var entries: Dictionary = rec.get("entries", {})
-	if entries.is_empty():
-		return 1000
-	var share := 0
-	for e: String in entries:
-		if String(entries[e].get("closed_by", "")) == "":
-			share += int(entries[e]["inflow_share"])
-	return share
 
 
 ## The besiegers close the entries: every entry but a sea one, by share descending then id,
@@ -115,17 +100,16 @@ static func open_share(rec: Dictionary) -> int:
 ## does every entry after it. A unit closes one entry at most. The closing units camp at it
 ## (_camp), and its closed_by is the first of them that stands at it (_holds), else "".
 static func close(repo: DataRepository, state: GameState, id: String) -> void:
-	var rec: Dictionary = state.sieges[id]
-	var town := String(rec["town"])
-	var entries: Dictionary = rec["entries"]
+	var rec: Siege = state.sieges[id]
+	var town := rec.town
+	var entries := rec.entries
 	var order: Array = []
 	for e: String in entries:
-		entries[e]["closed_by"] = ""
-		if String(entries[e]["group"]) != SEA:
+		if entries[e].group != SEA:
 			order.append(e)
 	order.sort_custom(func(a: String, b: String) -> bool:
-		var sa := int(entries[a]["inflow_share"])
-		var sb := int(entries[b]["inflow_share"])
+		var sa := entries[a].inflow_share
+		var sb := entries[b].inflow_share
 		return sa > sb or (sa == sb and a < b))
 	var free := SiegeSystem.stationed(repo, state, id)
 	free.sort()
@@ -134,7 +118,7 @@ static func close(repo: DataRepository, state: GameState, id: String) -> void:
 	var standing: Dictionary = {}
 	for e: String in order:
 		standing[e] = []
-		if String(entries[e]["group"]) == COUNTRYSIDE:
+		if entries[e].group == COUNTRYSIDE:
 			continue
 		for c: String in free.duplicate():
 			if _holds(repo, state, c, entries[e], town):
@@ -143,6 +127,7 @@ static func close(repo: DataRepository, state: GameState, id: String) -> void:
 	var per := int(repo.bal("siege_blockade_men_per_entry"))
 	# only the men the plan puts to the blockade close entries (SiegeTactics)
 	var budget := SiegeTactics.men_for(repo, state, id, "blockade")
+	var shut := {}   # entry id -> the unit holding it
 	for e: String in order:
 		var pool: Array = (standing[e] as Array) + free
 		var men := 0
@@ -160,25 +145,26 @@ static func close(repo: DataRepository, state: GameState, id: String) -> void:
 		free.sort()
 		if men < per or per <= 0:
 			break
-		var entry: Dictionary = entries[e]
+		var entry := entries[e]
 		for c: String in mine:
 			_camp(repo, state, c, entry, town)
 		for c: String in mine:
 			if _holds(repo, state, c, entry, town):
-				entry["closed_by"] = c
+				shut[e] = c
 				break
+	Siege.edit_of(state, id).close_entries(shut)
 
 
 ## True when unit `code` stands at the entry: for the countryside, stationed
 ## at the town (SiegeSystem.deployed_at); else within siege_entry_reach_m of
 ## its point.
-static func _holds(repo: DataRepository, state: GameState, code: String, entry: Dictionary, town: String) -> bool:
+static func _holds(repo: DataRepository, state: GameState, code: String, entry: Siege.Entry, town: String) -> bool:
 	if ArmySystem.fit_count(repo, state, code) <= 0 or not SiegeSystem.deployed_at(repo, state, code, town):
 		return false
-	if String(entry["group"]) == COUNTRYSIDE:
+	if entry.group == COUNTRYSIDE:
 		return true
 	var reach := int(repo.bal("siege_entry_reach_m"))
-	return MarchClearance.dist2(Units.at_m(repo, state, code), Vector2i(int(entry["x_m"]), int(entry["y_m"]))) \
+	return MarchClearance.dist2(Units.at_m(repo, state, code), Vector2i(int(entry.x_m), int(entry.y_m))) \
 		<= reach * reach
 
 
@@ -186,13 +172,13 @@ static func _holds(repo: DataRepository, state: GameState, code: String, entry: 
 ## free (ArmyGround.free_slot, as a host's columns spread round their target),
 ## never while it fights a battle; else it
 ## stays where it stands and the entry waits for it.
-static func _camp(repo: DataRepository, state: GameState, code: String, entry: Dictionary, town: String) -> void:
+static func _camp(repo: DataRepository, state: GameState, code: String, entry: Siege.Entry, town: String) -> void:
 	if _holds(repo, state, code, entry, town) or not BattleSystem.battle_of(state, code).is_empty():
 		return
 	var e := Units.record(state, code)
 	if e.is_empty():
 		return
-	var point := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
+	var point := Vector2i(int(entry.x_m), int(entry.y_m))
 	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, code, state))
 	var taken := ArmyGround.held_taken(repo, state, code)
 	var reach := int(repo.bal("siege_entry_reach_m"))
@@ -216,17 +202,18 @@ static func _camp(repo: DataRepository, state: GameState, code: String, entry: D
 static func day(repo: DataRepository, state: GameState, id: String) -> Dictionary:
 	ensure(repo, state, id)
 	close(repo, state, id)
-	var rec: Dictionary = state.sieges[id]
-	var share := open_share(rec)
-	var town := String(rec["town"])
-	if String(rec["defender"]) != repo.resolve_realm("player_realm"):
-		rec["stores"] = stores_day(int(rec["stores"]), need(repo, state, town), share)
-		if int(rec["stores"]) == 0:
+	var rec: Siege = state.sieges[id]
+	var share := rec.open_share()
+	var town := rec.town
+	if rec.defender != repo.resolve_realm("player_realm"):
+		rec = Siege.edit_of(state, id)
+		rec.set_stores(stores_day(rec.stores, need(repo, state, town), share))
+		if rec.stores == 0:
 			var loss := int(repo.bal("army_morale_starving_day"))
 			for c: String in SiegeSystem.defenders_of(repo, state, town):
 				if state.foes.has(c):
 					state.foes[c]["morale"] = maxi(0, int(state.foes[c].get("morale", 0)) - loss)
-	return {"open_share": share, "stores": int(rec["stores"])}
+	return {"open_share": share, "stores": rec.stores}
 
 
 ## The defenders' morale, weighted by their fit men; 0 with none.
@@ -246,7 +233,7 @@ static func mean_morale(repo: DataRepository, state: GameState, town: String) ->
 ## defender's own_surrender is allow and the first stationed besieger's
 ## quarter is give (code order each).
 static func yields(repo: DataRepository, state: GameState, id: String) -> bool:
-	var town := String(state.sieges[id]["town"])
+	var town: String = state.sieges[id].town
 	var defs := SiegeSystem.defenders_of(repo, state, town)
 	var besiegers := SiegeSystem.stationed(repo, state, id)
 	besiegers.sort()
@@ -263,7 +250,7 @@ static func yields(repo: DataRepository, state: GameState, id: String) -> bool:
 ## Returns the capture's result ({error} when it cannot be made; then nothing
 ## moved).
 static func hand_over(repo: DataRepository, state: GameState, id: String) -> Dictionary:
-	var town := String(state.sieges[id]["town"])
+	var town: String = state.sieges[id].town
 	var besiegers := SiegeSystem.stationed(repo, state, id)
 	besiegers.sort()
 	var defs := SiegeSystem.defenders_of(repo, state, town)

@@ -58,9 +58,9 @@ static func standing_at(repo: DataRepository, state: GameState, town: String, k:
 ## keeps its seat, so it fights from the works). The record's `woken` lists
 ## them. Returns their codes.
 static func wake(repo: DataRepository, state: GameState, id: String) -> Array:
-	var rec: Dictionary = state.sieges.get(id, {})
-	var town := String(rec.get("town", ""))
-	var defender := String(rec.get("defender", ""))
+	var rec: Siege = state.sieges.get(id)
+	var town := rec.town if rec != null else ""
+	var defender := rec.defender if rec != null else ""
 	if town == "" or defender == "" or defender == repo.resolve_realm("player_realm"):
 		return []
 	var codes := standing_at(repo, state, town, defender)
@@ -69,7 +69,7 @@ static func wake(repo: DataRepository, state: GameState, id: String) -> Array:
 		entry["host"] = ""
 		entry["garrison_of"] = town
 		state.foes[c] = entry
-	(rec.get_or_add("woken", []) as Array).append_array(codes)
+	Siege.edit_of(state, id).add_woken(codes)
 	return codes
 
 
@@ -83,7 +83,7 @@ static func wake(repo: DataRepository, state: GameState, id: String) -> Array:
 static func send_back(repo: DataRepository, state: GameState) -> Array:
 	var listed := {}
 	for id: String in state.sieges:
-		for c: Variant in state.sieges[id].get("woken", []):
+		for c: String in state.sieges[id].woken:
 			listed[String(c)] = true
 	var codes: Array = []
 	for c: String in state.foes:
@@ -175,8 +175,8 @@ static func size(repo: DataRepository, state: GameState, town: String) -> Dictio
 ## row with its equipment and its `figure` (FIGURE), standing on the town's
 ## seat. The record's `militia` lists it. Returns the unit's code, "" when none is raised.
 static func raise(repo: DataRepository, state: GameState, id: String) -> String:
-	var rec: Dictionary = state.sieges.get(id, {})
-	var town := String(rec.get("town", ""))
+	var rec: Siege = state.sieges.get(id)
+	var town := rec.town if rec != null else ""
 	if town == "" or not SiegeSystem.defenders_of(repo, state, town).is_empty() \
 			or ArmyGround.seat_of(repo, state, town) != "":
 		return ""
@@ -195,7 +195,7 @@ static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 		"family_name": "", "stage": "active", "person_id": ""}], Msg.make("army.personnel.militia_raised", {"town": town}))
 	if enlisted.has("error"):
 		return ""
-	var defender := String(rec["defender"])
+	var defender := rec.defender
 	var types := repo.world_table("military", "unit_types")
 	var row := {"regiment_code": code, "label": "%s militia" % label, "kingdom_code": defender,
 		"province_code": prov, "parent_code": "", "organization_arm": String(arms.keys()[0]), "is_royal": "0",
@@ -227,7 +227,7 @@ static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 	state.town_seat[town] = code
 	if crown:
 		LawSystem.on_settle(repo, state, code)
-	(rec.get_or_add("militia", []) as Array).append(code)
+	Siege.edit_of(state, id).add_militia(code)
 	return code
 
 
@@ -304,8 +304,8 @@ static func __hand_over(repo: DataRepository, state: GameState, code: String, to
 static func listed(state: GameState) -> Dictionary:
 	var out := {}
 	for id: String in state.sieges:
-		for c: Variant in state.sieges[id].get("militia", []):
-			out[String(c)] = true
+		for c: String in state.sieges[id].militia:
+			out[c] = true
 	return out
 
 

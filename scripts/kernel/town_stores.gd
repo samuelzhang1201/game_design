@@ -322,7 +322,8 @@ static func deposit_month(repo: DataRepository, state: GameState) -> void:
 static func _open_share(repo: DataRepository, state: GameState, town: String) -> int:
 	if not SiegeSystem.besieged(repo, state, town):
 		return 1000
-	return SiegeBlockade.open_share(state.sieges.get(SiegeRecord.of_town(state, town), {}))
+	var rec := Siege.at_town(state, town)
+	return rec.open_share() if rec != null else 1000
 
 
 ## The nearest realm town to `town` that is not besieged; `town` with none.

@@ -114,6 +114,7 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `Faction` | `faction.gd` | `factions` | stage, members (`Faction.Member`: commitment, hidden, joined month), who left by the story's word, what the king has heard, `history`. Written by `FactionSystem`. Power and cohesion are not in it: `FactionSystem.power_of` and `cohesion_of` work them out. |
 | `MilitaryCohort` | `military_cohort.gd` | `military_cohorts` | people enlisted together: one origin (province + rural/urban field), one identity, one unit. Counts `fit + wounded + captured_current + dead + released == initial`. Optional saved keys tracked: `person_id` (`has_person()`), `civilian_promises`. A `StateRecord`. Replaced, never edited in place. |
 | `UnitRoster` | `unit_roster.gd` | `military_rosters` | a unit's cohort ids, commander, commander's cohort, living cap, appointment history, vacancy reason. A `StateRecord`, edited in place through its methods. |
+| `Siege` | `siege.gd` | `sieges` | one besieged town: its sides (town, attacker, defender, hosts, the crown's units), its figures (days, integrity, progress, the assault flags), the defence it raised, the men's plan and its `history` (`Siege.Line`), the bombardment, the blockade's `entries` (`Siege.Entry`) and `stores`. A `StateRecord`, edited in place through its methods; the flags are `bool`, saved as 0 or 1. |
 | `Rng` | `rng.gd` | `rng` | the one seeded stream |
 
 **`StateRecord`** (`state_record.gd`) is the base of a record in the state. A class names its

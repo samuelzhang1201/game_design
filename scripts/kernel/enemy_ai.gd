@@ -215,7 +215,7 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 				set_mode(state, code, next, _arrival_why(next), events)
 				if next == MODE_DEPLOYING:
 					EnemyHostMarch.start_deployment(repo, state, code)
-					SiegeRecord.ensure_for(repo, state, code)
+					Siege.ensure_for(repo, state, code)
 		_march_host(repo, state, code)
 		if String(mind["mode"]) == MODE_DEPLOYING:
 			EnemyHostMarch.update_deployment(repo, state, code, events)
@@ -528,7 +528,7 @@ static func _overstayed(repo: DataRepository, state: GameState, host_code: Strin
 ## target → nothing (contact fights it); else a town with no garrison →
 ## DEPLOYING (its militia defends it) and an open manor → RAID. A host that
 ## turns DEPLOYING in the morning's step opens the town's record at once
-## (SiegeRecord.ensure_for); one that arrives in a body-day slice opens it as
+## (Siege.ensure_for); one that arrives in a body-day slice opens it as
 ## the day's siege settles, before any assault or fall.
 static func arrival_mode(repo: DataRepository, state: GameState, host_code: String) -> String:
 	var mind: Dictionary = state.ai_hosts[host_code]

@@ -282,15 +282,16 @@ static func siege_cut(repo: DataRepository, state: GameState, code: String,
 		return {}
 	if route.is_empty() and not line(state, code).is_empty():
 		route = road_px(repo, state, code, String(line(state, code)["town"]))
-	var entries: Dictionary = (state.sieges.get(SiegeRecord.of_town(state, held), {}) as Dictionary).get("entries", {})
+	var rec := Siege.at_town(state, held)
+	var entries: Dictionary[String, Siege.Entry] = rec.entries if rec != null else {}
 	var reach := float(repo.bal("siege_entry_reach_m")) / float(ArmyRoute.metres_per_pack_px(repo))
 	var ids: Array = entries.keys()
 	ids.sort()
 	for e: String in ids:
-		var en: Dictionary = entries[e]
-		if String(en.get("closed_by", "")) == "" or String(en["group"]) in [SiegeBlockade.COUNTRYSIDE, SiegeBlockade.SEA]:
+		var en := entries[e]
+		if en.closed_by == "" or en.group in [SiegeBlockade.COUNTRYSIDE, SiegeBlockade.SEA]:
 			continue
-		var p := ArmyRoute.metres_to_pack(repo, Vector2i(int(en["x_m"]), int(en["y_m"])))
+		var p := ArmyRoute.metres_to_pack(repo, Vector2i(int(en.x_m), int(en.y_m)))
 		for i in range(1, route.size()):
 			if Geometry2D.get_closest_point_to_segment(p, route[i - 1], route[i]).distance_to(p) <= reach:
 				var host := SiegeSystem.lead_of(repo, state, held)
