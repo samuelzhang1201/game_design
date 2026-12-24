@@ -640,10 +640,11 @@ func _set_marching() -> void:
 			@warning_ignore("integer_division")  # ranks of four
 			var off := Vector2(-4.0 - float(n / 4) * 5.0, (float(n % 4) - 1.5) * 3.0)
 			var m := ArmyRoute.pack_to_metres(repo, at + off)
-			st.regiments[code]["x_m"] = m.x
-			st.regiments[code]["y_m"] = m.y
+			var e := Regiment.edit_of(st, code)
+			e.x_m = m.x
+			e.y_m = m.y
 			ArmyRoute.set_march(repo, st, code, at + off + Vector2(400.0, 0.0))
-			(st.regiments[code] as Dictionary).erase("departure")  # struck camp already
+			Regiment.edit_of(st, code).march_part().clear("departure")  # struck camp already
 			n += 1)
 
 

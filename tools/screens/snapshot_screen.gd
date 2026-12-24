@@ -1471,12 +1471,14 @@ func _trace_courier_frame() -> void:
 			id, int(c.get("days", 0)), int(c["x_m"]), int(c["y_m"]), (c["path"] as Array).size(),
 			at.x, at.y, at.distance_to(reg) if has_reg and drawn.has(id) else -1.0]
 	for code: String in units:
-		var e: Dictionary = session.kernel.state.regiments.get(code, {})
+		var e: Regiment = session.kernel.state.regiments.get(code)
 		var targeted := session.kernel.state.couriers.any(func(c: Dictionary) -> bool: return String(c["target"]) == code)
-		if String(e.get("order", "")) == ArmySystem.ORDER_MARCH or targeted:
+		var order := e.order if e != null else ""
+		if order == ArmySystem.ORDER_MARCH or targeted:
 			var p: Vector2 = units[code]
-			line += " | %s %s engine=(%d,%d) drawn=(%.0f,%.0f) days_left=%d" % [code, String(e.get("order", "")),
-				int(e.get("x_m", -1)), int(e.get("y_m", -1)), p.x, p.y,
+			var stands := e.at() if e != null else Vector2i(-1, -1)
+			line += " | %s %s engine=(%d,%d) drawn=(%.0f,%.0f) days_left=%d" % [code, order,
+				stands.x, stands.y, p.x, p.y,
 				CourierSystem.days_to_arrival(session.kernel.data, session.kernel.state, code)]
 	print(line)
 
@@ -1951,8 +1953,8 @@ func _seed_war_spread() -> void:
 			var cell := MapEconomy.cell_at(session.kernel.data, p)
 			if cell >= 0 and not MapTerrain.is_water(session.kernel.data.cells[cell]) and ArmyTerrain.town_at(session.kernel.data, p) == "":
 				var m := ArmyRoute.pack_to_metres(session.kernel.data, p)
-				session.fixture(func(s: GameState) -> void: s.regiments[c]["x_m"] = m.x)
-				session.fixture(func(s: GameState) -> void: s.regiments[c]["y_m"] = m.y)
+				session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, c).x_m = m.x)
+				session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, c).y_m = m.y)
 				_war_spread_codes.append(c)
 				placed += 1
 				break
@@ -1974,13 +1976,13 @@ func _seed_hold_line() -> void:
 	var hold_days := int(session.kernel.data.bal("camp_after_days"))
 	session.fixture(func(st: GameState) -> void:
 		for c: String in _war_spread_codes:
-			var e: Dictionary = st.regiments[c]
-			e["order"] = ArmySystem.ORDER_GARRISON
-			e["dest_x_m"] = int(e["x_m"])
-			e["dest_y_m"] = int(e["y_m"])
-			e["stance"] = _hold_stance
-			e["facing_deg"] = 90
-			e["hold_days"] = hold_days)
+			var e := Regiment.edit_of(st, c)
+			e.order = ArmySystem.ORDER_GARRISON
+			e.dest_x_m = e.x_m
+			e.dest_y_m = e.y_m
+			e.stance = _hold_stance
+			e.facing_deg = 90
+			e.hold_days = hold_days)
 	for c: String in _war_spread_codes:
 		mid += ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, c, session.kernel.state))
 	if not _war_spread_codes.is_empty():

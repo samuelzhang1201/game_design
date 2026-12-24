@@ -97,7 +97,7 @@ func __play(repo: DataRepository, units: int, seed_value: int) -> Dictionary:
 			for code: String in EnemyAi.live_regiments(repo, state, main):
 				out["host"] += ArmySystem.fit_count(repo, state, code)
 				if "--feed" in __args:
-					state.foes[code]["supplies"] = 1000000
+					Regiment.edit_of(state, code).supplies = 1000000
 		if today > cross and out["why"] == "":
 			out["why"] = EnemyAi.should_retreat(repo, state, main)
 		for event: Dictionary in engine.day_siege:

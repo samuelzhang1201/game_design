@@ -147,15 +147,20 @@ static func __units(repo: DataRepository, state: GameState, out: Array[String]) 
 	for table: Dictionary in [state.regiments, state.foes]:
 		var ours := is_same(table, state.regiments)
 		for code: String in table:
-			var entry: Dictionary = table[code]
+			var entry: Regiment = table[code]
 			var row: Dictionary = state.army_roster.get(code, {})
 			__want(out, not row.is_empty(), "%s has a record and is no unit" % code)
 			__want(out, (row.get("kingdom_code") == repo.resolve_realm("player_realm")) == ours, "%s of %s is among the %s" % [code, row.get("kingdom_code"), "crown's" if ours else "foes"])
-			for key: String in ["morale", "training"]:
-				__want(out, int(entry.get(key, 0)) >= 0 and int(entry.get(key, 0)) <= 100, "%s has %s %s" % [code, key, entry.get(key)])
-			for key: String in ["supplies", "owed", "owed_months", "free_days"]:
-				__want(out, int(entry.get(key, 0)) >= 0, "%s has %s %s" % [code, key, entry.get(key)])
-			__want(out, repo.battle_stances.has(entry.get("stance", ArmySystem.STANCE_DEFAULT)), "%s has the stance %s" % [code, entry.get("stance")])
+			var shares := {"morale": entry.morale, "training": entry.training}
+			for key: String in shares:
+				var share: int = shares[key]
+				__want(out, share >= 0 and share <= 100, "%s has %s %d" % [code, key, share])
+			var service := entry.service_read()
+			var counts := {"supplies": entry.supplies, "owed": service.owed, "owed_months": service.owed_months, "free_days": service.free_days}
+			for key: String in counts:
+				var count: int = counts[key]
+				__want(out, count >= 0, "%s has %s %d" % [code, key, count])
+			__want(out, repo.battle_stances.has(entry.stance), "%s has the stance %s" % [code, entry.stance])
 	for code: String in state.regiments:
 		__want(out, not state.foes.has(code), "%s is the crown's and a foe" % code)
 
@@ -172,7 +177,7 @@ static func __battles(repo: DataRepository, state: GameState, out: Array[String]
 			for code: String in battle[side]:
 				__want(out, not fights.has(code), "%s fights in battles %s and %d" % [code, fights.get(code), id])
 				fights[code] = id
-				__want(out, not Units.record(state, code).is_empty(), "%s fights in battle %d and has no record" % [code, id])
+				__want(out, Units.record(state, code) != null, "%s fights in battle %d and has no record" % [code, id])
 				__want(out, ArmySystem.is_foe(state, code) == ArmySystem.is_foe(state, battle[side][0]), "battle %d has friend and foe on the side %s" % [id, side])
 		if not (battle["att"] as Array).is_empty() and not (battle["def"] as Array).is_empty():
 			__want(out, ArmySystem.is_foe(state, battle["att"][0]) != ArmySystem.is_foe(state, battle["def"][0]), "battle %d is between friends" % id)
