@@ -42,13 +42,13 @@ static func fade(node: Node3D, a: float) -> void:
 
 
 ## Whether courier `id`, gone from the state, fades where he delivered — his
-## last ride (`ride`) ended on the column and his `piece` is drawn — noting it
+## last ride brought him there (`delivered`) and his `piece` is drawn — noting it
 ## in `ghosts` (id -> real seconds fading, from `faded`): the kernel lets him go
 ## as the day ends, his piece stays to fade out there.
-static func ghost(ghosts: Dictionary, id: int, ride: Dictionary, piece: Fading, faded: float) -> bool:
+static func ghost(ghosts: Dictionary, id: int, delivered: bool, piece: Fading, faded: float) -> bool:
 	if ghosts.has(id):
 		return true
-	if not bool(ride.get("ends", false)) or not piece.node.visible:
+	if not delivered or not piece.node.visible:
 		return false
 	ghosts[id] = faded
 	if piece.anim != null:
@@ -71,11 +71,11 @@ static func fade_ghosts(ghosts: Dictionary, pieces: Dictionary, delta: float, fa
 
 
 ## `dist` along the points of `queue` from `now`, dropping each point reached.
-static func walk_along(now: Vector2, queue: Array, dist: float) -> Vector2:
+static func walk_along(now: Vector2, queue: Array[Vector2], dist: float) -> Vector2:
 	var at := now
 	var left := dist
 	while not queue.is_empty():
-		var to: Vector2 = queue[0]
+		var to := queue[0]
 		var d := at.distance_to(to)
 		if d > left:
 			return at + (to - at) / d * left
@@ -85,10 +85,10 @@ static func walk_along(now: Vector2, queue: Array, dist: float) -> Vector2:
 	return at
 
 
-static func length_along(now: Vector2, points: Array) -> float:
+static func length_along(now: Vector2, points: Array[Vector2]) -> float:
 	var total := 0.0
 	var at := now
-	for p: Vector2 in points:
+	for p in points:
 		total += at.distance_to(p)
 		at = p
 	return total
