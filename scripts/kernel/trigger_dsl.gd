@@ -115,7 +115,7 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 	if c.begins_with("town_held="):
 		# town_held=<host role>: a town one of them took is still the enemy's
 		var holders := EnemyAi.hosts_in(data, state, c.substr(10))
-		return state.occupations.values().any(func(o: Dictionary) -> bool: return String(o["host"]) in holders)
+		return state.occupations.values().any(func(o: Occupation) -> bool: return o.host in holders)
 	if c.begins_with("field_held_by="):
 		# field_held_by=<character id>:<host role>: that person led the crown on a
 		# field one of them left ("you" is the king)
