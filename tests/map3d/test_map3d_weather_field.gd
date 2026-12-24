@@ -63,7 +63,7 @@ func test_the_field_covers_the_pack_at_its_step() -> void:
 
 func test_a_snowbound_land_is_white_under_the_field_and_the_open_sea_is_clear() -> void:
 	var out := field.build(repo, state, 0, func(_p: String) -> String: return "snow")
-	var ground: Image = out["ground"]
+	var ground := out.ground
 	assert_eq(ground.get_size(), field.size)
 	var inland := field.sample(ground, _seat_px(_largest()))
 	assert_almost_eq(inland.b, 1.0, 0.02, "snow over the province's seat")
@@ -85,9 +85,9 @@ func test_one_province_under_rain_leaves_a_far_one_dry() -> void:
 			best = d
 			far = c
 	var out := field.build(repo, state, 0, func(p: String) -> String: return "rain" if p == wet else "clear")
-	assert_gt(field.sample(out["ground"], _seat_px(wet)).r, 0.5, "wet under its own rain")
-	assert_almost_eq(field.sample(out["ground"], _seat_px(far)).r, 0.0, 0.01, "the far province is dry")
-	assert_gt((out["fall"] as Image).get_pixelv(_texel(_seat_px(wet))).r, 0.5, "and rain falls there")
+	assert_gt(field.sample(out.ground, _seat_px(wet)).r, 0.5, "wet under its own rain")
+	assert_almost_eq(field.sample(out.ground, _seat_px(far)).r, 0.0, 0.01, "the far province is dry")
+	assert_gt(out.fall.get_pixelv(_texel(_seat_px(wet))).r, 0.5, "and rain falls there")
 
 
 func _texel(px: Vector2) -> Vector2i:
@@ -97,15 +97,15 @@ func _texel(px: Vector2) -> Vector2i:
 
 func test_the_field_reads_weather_of_for_the_spell_it_is_built_for() -> void:
 	var out := field.build(repo, state, 5)
-	var kinds: Dictionary = out["kinds"]
+	var kinds := out.kinds
 	var p := _a_province()
 	assert_true(kinds.has(p))
 	assert_eq(kinds[p], Weather.of(repo, state, p, Map3DWeatherField.first_day_of(repo, 5)))
 
 
 func test_the_same_spell_builds_the_same_field() -> void:
-	var a: Image = field.build(repo, state, 3)["ground"]
-	var b: Image = field.build(repo, state, 3)["ground"]
+	var a := field.build(repo, state, 3).ground
+	var b := field.build(repo, state, 3).ground
 	assert_eq(a.get_data(), b.get_data())
 
 
@@ -113,12 +113,14 @@ func test_a_spell_turns_to_the_next_only_at_its_end() -> void:
 	repo.balance["weather_spell_days"] = 3.0
 	var look := Map3DWeatherLook.new()
 	look.blend_days = 0.75
-	assert_eq(Map3DWeatherField.blend_of(repo, 1, 0.0, look), {"spell": 0, "t": 0.0})
-	assert_eq(Map3DWeatherField.blend_of(repo, 3, 0.2, look)["t"], 0.0, "not before the last 0.75 day")
-	assert_almost_eq(float(Map3DWeatherField.blend_of(repo, 3, 1.0, look)["t"]), 1.0, 0.001, "wholly the next at the end")
-	var mid := float(Map3DWeatherField.blend_of(repo, 3, 0.625, look)["t"])
+	var first := Map3DWeatherField.blend_of(repo, 1, 0.0, look)
+	assert_eq([first.spell, first.turned], [0, 0.0])
+	assert_eq(Map3DWeatherField.blend_of(repo, 3, 0.2, look).turned, 0.0, "not before the last 0.75 day")
+	assert_almost_eq(Map3DWeatherField.blend_of(repo, 3, 1.0, look).turned, 1.0, 0.001, "wholly the next at the end")
+	var mid := Map3DWeatherField.blend_of(repo, 3, 0.625, look).turned
 	assert_almost_eq(mid, 0.5, 0.001, "half way through the blend")
-	assert_eq(Map3DWeatherField.blend_of(repo, 4, 0.0, look), {"spell": 1, "t": 0.0}, "the next spell begins clear of blend")
+	var next := Map3DWeatherField.blend_of(repo, 4, 0.0, look)
+	assert_eq([next.spell, next.turned], [1, 0.0], "the next spell begins clear of blend")
 	assert_eq(Map3DWeatherField.first_day_of(repo, 1), 4)
 
 
@@ -126,7 +128,7 @@ func test_a_spell_turns_to_the_next_only_at_its_end() -> void:
 ## is a cell round its centre, fading out well before its border.
 func test_a_provinces_weather_is_a_cell_round_its_centre_not_a_blanket() -> void:
 	var out := field.build(repo, state, 0, func(_p: String) -> String: return "snow")
-	var ground: Image = out["ground"]
+	var ground := out.ground
 	var land := 0
 	var covered := 0
 	for j in field.size.y:
