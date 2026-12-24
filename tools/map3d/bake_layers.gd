@@ -44,12 +44,7 @@ func _run() -> void:
 			continue
 		done[set_name] = true
 		var qual := Map3DQualityView.new(repo, row)
-		var rv := Map3DLayerRivers.arrays_for(ctx, dir, qual.river_step())
-		var rd := Map3DLayerRoads.plan_for(ctx, rv["courses"], qual.road_step())
-		var meshes := {"rivers": Map3DLayerBake.mesh_of(rv["arrays"]),
-			"roads": Map3DLayerBake.mesh_of(rd["Roads"]), "trails": Map3DLayerBake.mesh_of(rd["Trails"]),
-			"bridges": Map3DLayerRoads.bridge_meshes(ctx, rd["bridges"])}
-		var err := Map3DLayerBake.save(dir, row, Map3DLayerBake.key(repo, dir, row), meshes)
+		var err := Map3DLayerBake.save(dir, row, Map3DLayerBake.key(repo, dir, row), Map3DLayerBake.made(ctx, dir, qual))
 		print("bake_layers: %s %s" % [set_name, "ok" if err == OK else "err %d" % err])
 		failed = failed or err != OK
 	world.queue_free()
