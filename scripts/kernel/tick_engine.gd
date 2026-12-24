@@ -869,13 +869,13 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 	r.relationship_deltas = RelationshipGraph.drift(state, data)
 	r.claim_resolutions = ClaimLedger.resolve_due(data, state, state.tick)
 	for at in state.promises.size():
-		if state.promises[at].status == RoyalPromise.OPEN and state.tick > state.promises[at].tick_due:
+		if state.promises[at].is_open() and state.promises[at].months_left(state) < 0:
 			var promise := RoyalPromise.settle(state, at, RoyalPromise.BROKEN)
-			var who := promise.character_id
+			var who := promise.to
 			if state.characters.has(who):
 				var c: Character = state.characters[who]
 				c.change_opinion(int(data.bal("promise_broken_opinion")),
-					Msg.make("opinion.reason.promise_broken", {"code": promise.promise_code}), state.tick)
+					Msg.make("opinion.reason.promise_broken", {"code": promise.order}), state.tick)
 				if not "grudge" in c.flags:
 					c.flags.append("grudge")
 			r.promise_events.append(promise)

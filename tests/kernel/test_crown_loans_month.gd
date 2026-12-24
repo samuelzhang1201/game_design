@@ -190,7 +190,7 @@ func _tariff_default() -> CrownLoan:
 	s.metrics["treasury"] = float(loan.repay - short)
 	CrownLoans.settle_month(data, s, 1000)
 	assert_eq(int(s.metrics["treasury"]), 0)
-	assert_true(loan.defaulted)
+	assert_true(loan.is_broken())
 	assert_eq(loan.left, short)
 	return loan
 

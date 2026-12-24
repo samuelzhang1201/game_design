@@ -79,7 +79,7 @@ static func __own_page(repo: DataRepository, state: GameState) -> Dictionary:
 			Msg.make("card.order.aid_ask", {"occasion": HouseContract.aid_occasion_word(occasion)})))
 	for loan in state.loans:
 		fields.append(["loan", Msg.make("card.realm.loan", {
-			"lender": CrownLoans.lender_word(repo, state, loan.lender),
+			"lender": CrownLoans.lender_word(repo, state, loan.to),
 			"gold": MapRegiments.grouped(loan.owed()), "date": Calendar.date(loan.due_tick),
 			"security": MissiveWriter.security_said(loan.security)})])
 		actions.append(repay_action(loan))
@@ -113,7 +113,7 @@ static func repay_action(loan: CrownLoan) -> OrderOffer:
 static func oldest_loan(state: GameState, lender: String) -> CrownLoan:
 	var oldest: CrownLoan = null
 	for loan in state.loans:
-		if loan.lender == lender and (oldest == null or loan.id < oldest.id):
+		if loan.to == lender and (oldest == null or loan.id < oldest.id):
 			oldest = loan
 	return oldest
 

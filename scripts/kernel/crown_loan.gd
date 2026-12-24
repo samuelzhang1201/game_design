@@ -1,35 +1,39 @@
 class_name CrownLoan
-extends StateRecord
+extends Obligation
 ## One loan the crown has not yet repaid: an entry of GameState.loans, in the order of their ids
 ## (CrownLoans makes, moves and strikes them). A StateRecord (docs/architecture/KERNEL_INTERNALS.md
-## §4): read its fields, write it on the record CrownLoan.edit_of hands out.
+## §4): read its fields, write it on the record CrownLoan.edit_of hands out. It is owed `to` a
+## house of the realm by its family, to CrownLoans.GUILDS, or to a foreign kingdom by its code; one
+## that is broken is in default, and a town's revenue pays off what is `left`.
 
-const ALWAYS: Array[String] = ["id", "lender", "sum", "repay", "from_tick", "due_tick", "security",
-	"warned", "defaulted", "left"]
+const ALWAYS: Array[String] = ["id", "sum", "repay", "security", "warned", "left"]
 
 var id := 0
-## Who lent it: a house of the realm by its family, CrownLoans.GUILDS, or a foreign kingdom's code.
-var lender := ""
 ## What was lent and what is to be repaid at its term, whole gold.
 var sum := 0
 var repay := 0
-var from_tick := 0
-var due_tick := 0
 ## What the crown pledged for it.
 var security: Security = null
 ## The months before its term the lender last wrote of; 0 before he has.
 var warned := 0
-## Not repaid at its term: a town's revenue pays off what is `left`.
-var defaulted := false
 var left := 0
 
 
 func _always() -> Array[String]:
-	return ALWAYS
+	return super() + ALWAYS
 
 
 func _new_part(_field: String) -> StateRecord:
 	return Security.new()
+
+
+## An older save names the lender `lender` and marks a default with a flag, `defaulted`.
+func read(d: Dictionary) -> void:
+	if d.has("lender"):
+		d = d.merged({"to": d["lender"], "status": BROKEN if d.get("defaulted", false) else OPEN})
+		d.erase("lender")
+		d.erase("defaulted")
+	super(d)
 
 
 ## The loan with the id, or null.
@@ -61,7 +65,7 @@ static func __index(state: GameState, p_id: int) -> int:
 
 ## What the crown still owes on it, whole gold: its repay, or what is left of it in default.
 func owed() -> int:
-	return left if defaulted else repay
+	return left if is_broken() else repay
 
 
 ## What a loan stands on: a manor of the crown's (`cell`) or a town's revenue (`burg`), its whole

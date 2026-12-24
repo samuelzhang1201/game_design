@@ -56,7 +56,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 	# minister speaks about it, before their (or anyone's) concern/pitch
 	# beat, so it reads as the first thing said about them this session.
 	for pe in report.promise_events:
-		var pid := pe.character_id
+		var pid := pe.to
 		if not state.characters.has(pid):
 			continue
 		var pc: Character = state.characters[pid]

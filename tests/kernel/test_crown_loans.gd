@@ -86,7 +86,7 @@ func test_borrowing_from_a_house_moves_the_gold_and_makes_the_loan() -> void:
 	var loan := s.loans[0]
 	assert_eq(loan.repay, 440)
 	assert_eq(loan.due_tick, s.tick + 12)
-	assert_eq(loan.lender, "Harrow")
+	assert_eq(loan.to, "Harrow")
 	assert_eq(loan.security.words(), {"manor": cell})
 	assert_eq(CrownLoans.owed_to(s, "Harrow"), 440)
 	assert_true(CrownLoans.pledged(s, CrownLoan.Security.of_manor(cell)))
@@ -208,6 +208,18 @@ func test_an_old_save_has_no_loans() -> void:
 	var old := GameState.from_dict(d)
 	assert_eq(old.loans, [])
 	assert_eq(old.loan_next_id, 0)
+
+## An older save names the lender `lender` and marks a default with a flag: the loan is the same
+## one, and what is left of it is still owed.
+func test_an_older_saves_loans_are_owed_as_before() -> void:
+	var d := s.to_dict()
+	var old := {"id": "i4", "lender": "guilds", "sum": "i500", "repay": "i600", "from_tick": "i1", "due_tick": "i13",
+		"security": {"kind": "tariff", "burg": _town()}, "warned": "i1", "defaulted": false, "left": "i0"}
+	d["loans"] = [old, old.merged({"id": "i5", "defaulted": true, "left": "i70"}, true)]
+	var loans := GameState.from_dict(d).loans
+	assert_eq(loans.map(func(loan: CrownLoan) -> Array: return [loan.to, loan.from_tick, loan.due_tick, loan.status, loan.owed()]),
+		[["guilds", 1, 13, "open", 600], ["guilds", 1, 13, "broken", 70]])
+	assert_eq(loans[1].extra, {}, "nothing of the old row is left over")
 
 
 ## The security a page offers (CrownLoans.default_security): for a house the

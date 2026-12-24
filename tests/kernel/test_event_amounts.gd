@@ -125,10 +125,10 @@ func test_the_loan_called_in_is_the_largest_not_in_default() -> void:
 	var small := _loan(300)
 	var large := _loan(500)
 	assert_eq(CrownLoans.to_call(s), large)
-	large.defaulted = true
+	large.status = Obligation.BROKEN
 	large.left = 5000
 	assert_eq(CrownLoans.to_call(s), small)
-	small.defaulted = true
+	small.status = Obligation.BROKEN
 	small.left = 1
 	assert_null(CrownLoans.to_call(s), "a loan in default is already being paid down")
 	assert_false(TriggerDsl.evaluate("in_debt", s, data))
@@ -183,7 +183,7 @@ func test_defaulting_keeps_the_gold_and_the_town_pays() -> void:
 	var legitimacy := float(s.metrics["legitimacy"])
 	_answer("ev_18", "default")
 	assert_eq(int(s.metrics["treasury"]), 5000, "the gold stays")
-	assert_true(loan.defaulted)
+	assert_true(loan.is_broken())
 	assert_eq(loan.left, loan.repay)
 	assert_lt(float(s.metrics["legitimacy"]), legitimacy)
 	assert_eq(String((s.missives[-1]["title"] as Dictionary)["key"]), "letter.title.loan_defaulted")

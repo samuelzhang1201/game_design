@@ -146,7 +146,7 @@ func test_the_own_realm_page_lists_the_loans_and_offers_the_guilds() -> void:
 	await wait_process_frames(2)
 	assert_eq(_state().loans.size(), 1)
 	var loan := _state().loans[0]
-	assert_eq(loan.lender, CrownLoans.GUILDS)
+	assert_eq(loan.to, CrownLoans.GUILDS)
 	assert_eq(loan.security.kind, "tariff", "the guilds take a tariff only")
 	assert_eq(_rows(p), ["owed", "loan", "guild_stock"])
 	assert_string_contains(_value(p, "loan"), "the guilds")

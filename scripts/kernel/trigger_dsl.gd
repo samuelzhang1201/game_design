@@ -110,7 +110,7 @@ static func _clause(c: String, state: GameState, data: DataRepository, figures: 
 		# that person; one that is not due yet breaks nothing
 		var promised := _resolve(c.substr(14), state)
 		return promised != "" and not state.promises.any(func(p: RoyalPromise) -> bool:
-			return p.character_id == promised and p.status == RoyalPromise.BROKEN)
+			return p.to == promised and p.is_broken())
 	if c.begins_with("faction_spent="):
 		# faction_spent=<faction> — it stands in name only (FactionSystem.spent)
 		return FactionSystem.spent(data, state, c.substr(14))

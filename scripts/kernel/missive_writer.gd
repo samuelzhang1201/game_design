@@ -197,7 +197,7 @@ static func levy_ended(repo: DataRepository, state: GameState, project: Recruitm
 ## what the crown owes, the day it is due, the months to it and the security. It offers the
 ## repayment. About a house's province, else the realm's home province.
 static func loan_due(repo: DataRepository, state: GameState, loan: CrownLoan, months: int) -> Dictionary:
-	var lender := loan.lender
+	var lender := loan.to
 	var word := CrownLoans.lender_word(repo, state, lender)
 	var gold := loan.owed()
 	var facts: Array = [MissiveLog.exact("owed", Msg.make("letter.label.loan_owed"), gold),
@@ -214,7 +214,7 @@ static func loan_due(repo: DataRepository, state: GameState, loan: CrownLoan, mo
 ## strikes the rest out) and what was `taken` for it, null for nothing.
 static func loan_defaulted(repo: DataRepository, state: GameState, loan: CrownLoan, paid: int,
 		taken: CrownLoan.Security) -> Dictionary:
-	var lender := loan.lender
+	var lender := loan.to
 	var said := Msg.make("letter.loan.taken_nothing")
 	if taken != null:
 		said = Msg.make("letter.loan.taken_manor", {"manor": taken.cell}) if taken.kind == CrownLoan.Security.MANOR \

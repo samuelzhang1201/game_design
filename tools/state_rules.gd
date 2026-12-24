@@ -310,7 +310,7 @@ static func __loans(repo: DataRepository, state: GameState, out: Array[String]) 
 		var id := loan.id
 		__want(out, not ids.has(id) and id < state.loan_next_id + 1, "loan %d is there twice or was never numbered" % id)
 		ids[id] = true
-		__want(out, loan.left >= 0 and CrownLoans.lender_kind(repo, state, loan.lender) != "", "loan %d of %s has %d left" % [id, loan.lender, loan.left])
+		__want(out, loan.left >= 0 and CrownLoans.lender_kind(repo, state, loan.to) != "", "loan %d of %s has %d left" % [id, loan.to, loan.left])
 		var security := str(loan.security.words())
 		__want(out, not pledged.has(security), "loans %s and %d are on %s" % [pledged.get(security), id, security])
 		pledged[security] = id

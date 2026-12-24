@@ -863,7 +863,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var loan := CrownLoans.repay(data, state, int(req.params["loan"]))
 			var gold := loan.owed()
 			_apply(state, effects, "treasury", -float(gold), Msg.make("outcome.loan.repaid",
-				{"lender": CrownLoans.lender_word(data, state, loan.lender), "gold": gold}))
+				{"lender": CrownLoans.lender_word(data, state, loan.to), "gold": gold}))
 		"AID_ASK":
 			var occasion := str(req.params["occasion"])
 			var gold := HouseContract.ask_aid(data, state, occasion)
@@ -899,9 +899,9 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			String(decreed["law"]), String(decreed["value"])))
 	for at in state.promises.size():
 		var promise := state.promises[at]
-		if promise.status != RoyalPromise.OPEN or promise.promise_code != req.action_code:
+		if not promise.is_open() or promise.order != req.action_code:
 			continue
-		var who := promise.character_id
+		var who := promise.to
 		if req.target != "" and req.target != who:
 			continue
 		RoyalPromise.settle(state, at, RoyalPromise.KEPT)

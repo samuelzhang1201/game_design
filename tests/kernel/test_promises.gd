@@ -57,6 +57,16 @@ func test_broken_when_due_passes() -> void:
 	assert_eq(r2.promise_events.size(), 1)
 	assert_eq(r2.promise_events[0].status, RoyalPromise.BROKEN)
 
+## An older save's promise is the same promise: it is still kept by the order it names.
+func test_an_older_saves_promise_can_still_be_kept() -> void:
+	var d := s.to_dict()
+	d["promises"] = [{"character_id": "char_marshal", "promise_code": "LEVY_RAISE", "made_tick": "i1",
+		"tick_due": "i5", "status": "open"}]
+	var old := GameState.from_dict(d)
+	assert_eq(old.promises[0].to_dict(), RoyalPromise.new("char_marshal", "LEVY_RAISE", 1, 5).to_dict())
+	engine.actions.execute(ActionRequest.make("LEVY_RAISE"), old)
+	assert_eq(old.promises[0].status, RoyalPromise.KEPT)
+
 func test_flags_survive_round_trip() -> void:
 	s.characters["char_marshal"].flags.append("grudge")
 	var s2 := GameState.from_dict(s.to_dict())

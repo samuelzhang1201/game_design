@@ -361,7 +361,7 @@ static func __metric(metric: String, delta: float, reason: Variant) -> Change.Of
 ## The loan called in, answered: the treasury's lines, then the deed, whose
 ## reason says what became of the loan.
 static func __answer_loan(data: DataRepository, state: GameState, called: CrownLoan, answer: String) -> Array[Effect]:
-	var word := CrownLoans.lender_word(data, state, called.lender)
+	var word := CrownLoans.lender_word(data, state, called.to)
 	var owed := called.owed()
 	var out: Array[Effect] = []
 	var why: Dictionary
@@ -373,7 +373,7 @@ static func __answer_loan(data: DataRepository, state: GameState, called: CrownL
 		var lines: Array[Change.OfMetric] = []
 		var ended := CrownLoans.call_in(data, state, called.id, answer == "pay", lines)
 		out.append_array(lines)
-		why = Msg.make("outcome.loan.defaulted", {"lender": word, "gold": ended.left}) if ended.defaulted \
+		why = Msg.make("outcome.loan.defaulted", {"lender": word, "gold": ended.left}) if ended.is_broken() \
 			else Msg.make("outcome.loan.repaid", {"lender": word, "gold": owed})
 	out.append(Deed.new("loan", answer, "", why))
 	return out
