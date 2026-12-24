@@ -123,7 +123,7 @@ func test_a_house_brings_its_men_once() -> void:
 func test_rivals_hold_together_badly() -> void:
 	FactionSystem.found(data, s, PARTY, "petition", 60, [CORINA, EDGAR])
 	var feud := FactionSystem.cohesion_of(data, s, __party())
-	RelationshipGraph.edge(s, CORINA, EDGAR)["sentiment"] = 20.0
+	RelationshipGraph.adjust(s, CORINA, EDGAR, 20.0 - RelationshipGraph.feeling(s, CORINA, EDGAR), "a border settled", s.tick)
 	__month()
 	assert_gt(FactionSystem.cohesion_of(data, s, __party()), feud)
 
@@ -213,13 +213,13 @@ func test_the_demand_is_the_law_that_can_still_be_asked_for() -> void:
 func test_the_demand_waits_behind_the_story() -> void:
 	s.event_state["scheduled"] = [{"event_id": "c0_23", "due_tick": 13}, {"event_id": "c0_22", "due_tick": 13}]
 	var events := EventSystem.new(data)
-	assert_eq(events.roll(s)["event_id"], "c0_22")
-	events.apply_choice("ranks" if __offers("ranks") else String(s.pending_event["choices"][0]["choice_id"]), s)
-	assert_eq(s.pending_event.get("event_id", ""), "c0_23", "and opens in the same council")
+	assert_eq(events.roll(s).event_id, "c0_22")
+	events.apply_choice("ranks" if __offers("ranks") else s.pending_event.choices[0].choice_id, s)
+	assert_eq(PendingEvent.id_of(s.pending_event), "c0_23", "and opens in the same council")
 
 
 func __offers(choice: String) -> bool:
-	return s.pending_event["choices"].any(func(c: Dictionary) -> bool: return c["choice_id"] == choice)
+	return s.pending_event.offers(choice)
 
 
 func test_what_each_answer_to_the_petition_does() -> void:

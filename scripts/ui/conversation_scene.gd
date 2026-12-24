@@ -28,7 +28,7 @@ signal audience_requested(id: String)
 ## `show_manor` op): emitted right after `finished`.
 signal manor_requested(cell: int)
 
-var _beats: Array = []
+var _beats: Array[ConversationBeats.Beat] = []
 var _index := -1
 ## The opening narration's two busts: Lord Malvern's over the
 ## sheet's left end, the player's over its right. Each is a holder the editor
@@ -277,11 +277,11 @@ func _layout() -> void:
 	layer.offset_right = map.offset_right
 	layer.offset_bottom = map.offset_bottom
 
-## The sheet's height for a beat of `kind`: an event's prose gets the taller
+## The sheet's height for `b`: an event's prose gets the taller
 ## sheet; everything else the one height, the same on every page.
-func _fit_sheet(kind: String) -> void:
+func _fit_sheet(b: ConversationBeats.Beat) -> void:
 	%TalkSheet.custom_minimum_size = Vector2(0.0,
-		event_sheet_height if kind == "event" else sheet_height)
+		event_sheet_height if b is ConversationBeats.OfEvent else sheet_height)
 
 ## The sheet is laid down when the stage opens: it settles from a breath
 ## above its place as it comes into full view (no cut-in, no bounce).
@@ -321,7 +321,7 @@ func ask_about(text: String) -> void:
 ## rather than baking it in at build time, since a quick-reply/free-text order
 ## taken earlier in THIS conversation can change what "resolved this session"
 ## means by the time the player reaches the summary.
-func start(beats: Array, report: TickReport) -> void:
+func start(beats: Array[ConversationBeats.Beat], report: TickReport) -> void:
 	_beats = beats
 	_report = report
 	_index = -1
@@ -333,9 +333,9 @@ func start(beats: Array, report: TickReport) -> void:
 	# so the seal stops marking them as waiting.
 	if session.kernel.state != null:
 		var spoke: Array = []
-		for b: Dictionary in beats:
-			if String(b.get("kind", "")) == "minister":
-				spoke.append(String(b.get("portrait_id", "")))
+		for b in beats:
+			if b is ConversationBeats.OfMinister:
+				spoke.append(b.portrait_id)
 		if not spoke.is_empty():
 			WaxSeal.hear(session, session.kernel.state.tick, spoke)
 	_advance()
@@ -417,8 +417,9 @@ func _render_history() -> void:
 	# _render_beat, which has already run by the time the words land. What is
 	# said after that block (an answer's outcome, a typed word) is the newest
 	# line again.
-	var block := 2 if current_beat().get("event", {}).has("note") else 1   # the note stands over its scene
-	var one_block := speech.size() <= block and String(current_beat().get("kind", "")) in ["event", "narration"]
+	var beat := current_beat() as ConversationBeats.OfEvent
+	var block := 1 if beat == null or beat.event.note.is_empty() else 2   # the note stands over its scene
+	var one_block := speech.size() <= block and authored_scene_on()
 	_speech_to_newest = not one_block
 	%SpeechScroll.set_deferred("scroll_vertical", 0 if one_block else 1000000)
 
@@ -449,14 +450,14 @@ func reword() -> void:
 	_continue_btn.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.wave_on")
 	if session.kernel.state == null:
 		return
-	var b := current_beat()
-	if String(b.get("kind", "")) == "narration":
-		b["text"] = OpeningNarration.text_of(session.kernel.data, b)
+	var page := current_beat() as OpeningNarration.Page
+	if page != null:
+		page.reword(session.kernel.data)
 	for entry: Dictionary in _history:
 		if int(entry["n"]) < _beat_start:
 			continue
-		if String(b.get("kind", "")) == "narration" and int(entry["n"]) == _beat_start:
-			entry["said"] = b["text"]   # the page's own line, before anything said over it
+		if page != null and int(entry["n"]) == _beat_start:
+			entry["said"] = page.text   # the page's own line, before anything said over it
 		__word_entry(entry)
 	_render_history()
 	for option: Node in _replies_box.get_children():
@@ -483,8 +484,14 @@ static func speaker_color(speaker: String) -> Color:
 	return SPEAKER_PALETTE[speaker.hash() % SPEAKER_PALETTE.size()]
 
 
-func current_beat() -> Dictionary:
-	return {} if _index < 0 or _index >= _beats.size() else _beats[_index]
+## The beat on the stage, null before the first and after the last.
+func current_beat() -> ConversationBeats.Beat:
+	return null if _index < 0 or _index >= _beats.size() else _beats[_index]
+
+## Whether an event or the opening narration is on the stage.
+func authored_scene_on() -> bool:
+	var b := current_beat()
+	return b != null and b.is_authored()
 
 func continue_button() -> Button:
 	return _continue_btn
@@ -592,30 +599,27 @@ func _refresh_location() -> void:
 ## narration.
 func _refresh_heading() -> void:
 	var b := current_beat()
-	var kind := String(b.get("kind", ""))
 	var data := session.kernel.data
 	var state := session.kernel.state
 	var heading := ""
 	var seat := ""
 	var who := _sheet_person()
-	match kind:
-		"event":
-			# The title is the story document's own heading (StorySource),
-			# not a template key: templates.csv deliberately carries no
-			# event_<id> row — a scene and its title must not be able to
-			# drift from the document the game reads them out of.
-			heading = Words.story_title(data, String(b["event"]["event_id"]))
-			if heading == "":
-				heading = TemplateVoicer.line_for(data, String(b["event"]["title_key"]), [], state.tick)
-			if who != null:
-				seat = _presenter_line(who)
-			who = null
-		"narration":
-			heading = ""
-		_:
-			heading = who.display_name if who != null else speaker_name(data, state, String(b.get("speaker", "")))
-			if who != null:
-				seat = _seat_and_house(who)
+	if b is ConversationBeats.OfEvent:
+		# The title is the story document's own heading (StorySource),
+		# not a template key: templates.csv deliberately carries no
+		# event_<id> row — a scene and its title must not be able to
+		# drift from the document the game reads them out of.
+		var event := (b as ConversationBeats.OfEvent).event
+		heading = Words.story_title(data, event.event_id)
+		if heading == "":
+			heading = TemplateVoicer.line_for(data, event.title_key, [], state.tick)
+		if who != null:
+			seat = _presenter_line(who)
+		who = null
+	elif b != null and not b is OpeningNarration.Page:
+		heading = who.display_name if who != null else speaker_name(data, state, b.speaker)
+		if who != null:
+			seat = _seat_and_house(who)
 	%NameRow.visible = heading != ""
 	%NameInitial.text = heading.left(1)
 	%NameRest.text = heading.substr(1)
@@ -649,12 +653,13 @@ func _refresh_opinion_line(who: Character) -> void:
 var _presenter_id := ""
 var _presenter_seat := ""
 
-func _note_presenter(b: Dictionary) -> void:
+func _note_presenter(b: ConversationBeats.Beat) -> void:
 	_presenter_id = ""
 	_presenter_seat = ""
-	if String(b["kind"]) != "event" or session.kernel.state == null:
+	var matter := b as ConversationBeats.OfEvent
+	if matter == null or session.kernel.state == null:
 		return
-	_presenter_id = ConversationBeats.presenter_of(b["event"], session.kernel.state, session.kernel.data)
+	_presenter_id = ConversationBeats.presenter_of(matter.event, session.kernel.state, session.kernel.data)
 	if _presenter_id != "":
 		_presenter_seat = session.kernel.state.characters[_presenter_id].seat
 
@@ -663,20 +668,12 @@ func _note_presenter(b: Dictionary) -> void:
 ## table, the herald and the narration.
 func _sheet_person() -> Character:
 	var state := session.kernel.state
-	if state == null:
-		return null
 	var b := current_beat()
-	var kind := String(b.get("kind", ""))
-	var id := ""
-	match kind:
-		"narration", "":
-			return null
-		"event":
-			id = _presenter_id
-		_:
-			id = focused_id()
-			if id == "":
-				id = String(b.get("portrait_id", ""))
+	if state == null or b == null or b is OpeningNarration.Page:
+		return null
+	var id := focused_id() if focused_id() != "" else b.portrait_id
+	if b is ConversationBeats.OfEvent:
+		id = _presenter_id
 	return state.characters.get(id) as Character
 
 ## "Mirella of the Weighhouse · Steward": an event's presenter, under its title.
@@ -720,25 +717,26 @@ static func opinion_band(data: DataRepository, opinion: int) -> String:
 ## it, so a fresh checkout is never broken by a missing render.
 const EVENT_ART_DIR := "res://assets/2D/events/illustrations/"
 
-func _show_narration_busts(b: Dictionary) -> void:
-	var on := String(b.get("kind", "")) == "narration" and b.has("side")
-	for pair: Array in [[narration_left, narration_left_frame, "left", "left_id"],
-			[narration_right, narration_right_frame, "right", "right_id"]]:
+func _show_narration_busts(b: ConversationBeats.Beat) -> void:
+	var page := b as OpeningNarration.Page
+	for pair: Array in [[narration_left, narration_left_frame, "left", OpeningNarration.LEFT_ID],
+			[narration_right, narration_right_frame, "right", OpeningNarration.RIGHT_ID]]:
 		var box := pair[0] as Control
 		var frame := pair[1] as Control
 		if frame != null:
-			frame.visible = on
+			frame.visible = page != null
 		if box == null:
 			continue
-		box.visible = on
-		if on:
-			SpeakerDossier.fill_figure(box, String(b[pair[3]]))
-			box.modulate = Color.WHITE if String(b["side"]) == pair[2] else narration_dim
+		box.visible = page != null
+		if page != null:
+			SpeakerDossier.fill_figure(box, pair[3])
+			box.modulate = Color.WHITE if page.side == pair[2] else narration_dim
 
-func _show_event_art(b: Dictionary) -> void:
+func _show_event_art(b: ConversationBeats.Beat) -> void:
 	var art: Texture2D = null
-	if String(b.get("kind", "")) == "event":
-		var path := EVENT_ART_DIR + String(b["event"].get("event_id", "")) + ".png"
+	var matter := b as ConversationBeats.OfEvent
+	if matter != null:
+		var path := EVENT_ART_DIR + matter.event.event_id + ".png"
 		if ResourceLoader.exists(path):
 			art = load(path) as Texture2D
 	%EventArt.texture = art
@@ -858,7 +856,7 @@ func seek(id: String, address := true) -> bool:
 	if session.kernel.state == null or not session.kernel.state.characters.has(id):
 		return false
 	# an event or the opening narration holds the stage until it is answered
-	if String(current_beat().get("kind", "")) in ["event", "narration"]:
+	if authored_scene_on():
 		return false
 	if not id in LocationSystem.occupants(session.kernel.data, session.kernel.state, session.kernel.state.current_location):
 		var to := ""
@@ -887,15 +885,15 @@ func _toggle_target(id: String) -> void:
 	if not _selected_ids.is_empty():
 		var focus := String(_selected_ids[_selected_ids.size() - 1])
 		var c: Character = session.kernel.state.characters[focus]
-		dossier.show_speaker({"portrait_id": focus, "speaker": c.display_name})
+		dossier.show_speaker(focus, c.display_name)
 		_sheet_speaker = c.display_name
 	else:
 		var b := current_beat()
-		if not b.is_empty():
-			dossier.show_speaker(b)
-			_sheet_speaker = String(b.get("speaker", ""))
+		if b != null:
+			dossier.show_speaker(b.portrait_id, b.speaker)
+			_sheet_speaker = b.speaker
 	# the sheet turns to who was picked out (an event keeps its presenter)
-	if String(current_beat().get("kind", "")) not in ["event", "narration"]:
+	if not authored_scene_on():
 		_show_figure()
 		_refresh_heading()
 	_refresh_left()
@@ -909,11 +907,10 @@ func _toggle_target(id: String) -> void:
 ## about something else). An empty selection means
 ## the whole room, minister included, so the options stand.
 func _update_reply_relevance() -> void:
-	var b := current_beat()
-	if String(b.get("kind", "")) != "minister":
+	var minister := current_beat() as ConversationBeats.OfMinister
+	if minister == null:
 		return
-	_replies_box.visible = _selected_ids.is_empty() \
-		or String(b.get("portrait_id", "")) in _selected_ids
+	_replies_box.visible = _selected_ids.is_empty() or minister.portrait_id in _selected_ids
 
 func _on_continue() -> void:
 	_advance()
@@ -1051,16 +1048,16 @@ func _advance() -> void:
 	# the player stands cannot hold this conversation — their beat is skipped
 	# with a note (their advice still waits in the court's side panel).
 	# Events and narration always show.
-	if String(b["kind"]) == "minister" and not _speaker_present(String(b["portrait_id"])):
-		_say("", Msg.make("ui.talk.elsewhere", {"name": String(b["speaker"])}))
+	if b is ConversationBeats.OfMinister and not _speaker_present(b.portrait_id):
+		_say("", Msg.make("ui.talk.elsewhere", {"name": b.speaker}))
 		_advance()
 		return
 	# A new beat opens a new exchange on the sheet; the record keeps the old.
 	_beat_start = _said
-	_sheet_speaker = String(b["speaker"])
+	_sheet_speaker = b.speaker
 	_note_presenter(b)
 	_render_history()
-	dossier.show_speaker(b)
+	dossier.show_speaker(b.portrait_id, b.speaker)
 	_continue_btn.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.wave_on")
 	# queue_free(), never free(): a reply button may be the one whose press
 	# is running now. The fresh reply buttons added below coexist with
@@ -1071,8 +1068,7 @@ func _advance() -> void:
 	for child in %PopupChoices.get_children():
 		child.queue_free()
 	%EventPopup.visible = false
-	var kind := String(b["kind"])
-	_fit_sheet(kind)
+	_fit_sheet(b)
 	if not %AudienceLayer.visible:
 		%AudienceLayer.visible = true
 		_lay_sheet()
@@ -1086,47 +1082,17 @@ func _advance() -> void:
 	_refresh_left()
 	# The move popup is no place to be while an event or narration is on stage
 	# (resolve or continue first).
-	%MoveButton.disabled = kind in ["event", "narration"]
+	%MoveButton.disabled = b.is_authored()
 	_show_event_art(b)
-	match kind:
-		"event":
-			_continue_btn.visible = false
-			# The authored scene (the story documents, never the model) arrives
-			# through the voicer; the choices are the window's options.
-			session.voice_event_scene(b["event"], func(res: Dictionary):
-				# The choice buttons render at once, while the scene comes
-				# deferred: an event answered before it lands must not
-				# have its scene told after its outcome.
-				if _resolved_event:
-					return
-				if b["event"].has("note"):   # what decided it, over the scene: the bond's lines (Bond.read)
-					_say("herald", b["event"]["note"])
-				_say(String(b["speaker"]), res["said"]))
-			for ch in b["event"]["choices"]:
-				var line := _add_reply(ch["label"],
-					_on_event_choice.bind(String(ch["choice_id"])))
-				line.set_meta("choice", String(ch["choice_id"]))
-			_refresh_event_costs()
-		"narration":
-			# The nameless opening narration (game background): no speaker, no
-			# title, one continue option.
-			_continue_btn.visible = false
-			_say("", String(b["text"]))
-			# one page a topic, a Continue turns it; the last one begins the reign
-			var last := int(b.get("page", 1)) >= int(b.get("pages", 1))
-			_add_reply(Msg.make("ui.talk.ready") if last else Msg.make("ui.talk.continue"), _advance)
-		"minister":
-			_continue_btn.visible = true
-			_say(String(b["speaker"]), b["text"])
-			for sug in b["suggestions"]:
-				var label: Variant = TemplateVoicer.line(session.kernel.data,
-					"reply_" + String(sug["pitch_key"]), [], session.kernel.state.tick)
-				_add_reply(label, _on_quick_reply.bind(sug), _option_cost(sug),
-					_costs_their_goodwill(sug))
-		"summary":
-			_continue_btn.visible = true
-			_say(String(b["speaker"]),
-				ConversationBeats.summary_lines(_report, session.kernel.state, session.kernel.data))
+	if b is ConversationBeats.OfEvent:
+		_play_event(b as ConversationBeats.OfEvent)
+	elif b is OpeningNarration.Page:
+		_play_page(b as OpeningNarration.Page)
+	elif b is ConversationBeats.OfMinister:
+		_play_minister(b as ConversationBeats.OfMinister)
+	else:
+		_continue_btn.visible = true
+		_say(b.speaker, ConversationBeats.summary_lines(_report, session.kernel.state, session.kernel.data))
 	_reveal_replies_staggered()
 	# A selection surviving from the previous beat still gates whose reply
 	# options may show.
@@ -1137,9 +1103,43 @@ func _advance() -> void:
 	# EVERY beat where people can be spoken to — minister, event and summary alike.
 	# Only the opening narration, which has its own continue option and no one to
 	# talk to, hides it.
-	%TalkRow.visible = kind != "narration"
+	%TalkRow.visible = not b is OpeningNarration.Page
 	# The transcript keeps growing; a fresh beat reads from its newest line.
 	_scroll.set_deferred("scroll_vertical", 1000000)
+
+func _play_event(matter: ConversationBeats.OfEvent) -> void:
+	_continue_btn.visible = false
+	# The authored scene (the story documents, never the model) arrives
+	# through the voicer; the choices are the window's options.
+	session.voice_event_scene(matter.event, func(res: Dictionary):
+		# The choice buttons render at once, while the scene comes
+		# deferred: an event answered before it lands must not
+		# have its scene told after its outcome.
+		if _resolved_event:
+			return
+		if not matter.event.note.is_empty():   # what decided it, over the scene: the bond's lines (Bond.read)
+			_say("herald", matter.event.note)
+		_say(matter.speaker, res["said"]))
+	for choice in matter.event.choices:
+		var line := _add_reply(choice.label, _on_event_choice.bind(choice.choice_id))
+		line.set_meta("choice", choice.choice_id)
+	_refresh_event_costs()
+
+## The nameless opening narration (game background): no speaker, no title, one option. A page
+## a topic, a Continue turns it; the last one begins the reign.
+func _play_page(page: OpeningNarration.Page) -> void:
+	_continue_btn.visible = false
+	_say("", page.text)
+	_add_reply(Msg.make("ui.talk.ready") if page.is_last() else Msg.make("ui.talk.continue"), _advance)
+
+func _play_minister(minister: ConversationBeats.OfMinister) -> void:
+	_continue_btn.visible = true
+	_say(minister.speaker, minister.text)
+	for sug: Dictionary in minister.suggestions:
+		var label: Variant = TemplateVoicer.line(session.kernel.data,
+			"reply_" + String(sug["pitch_key"]), [], session.kernel.state.tick)
+		_add_reply(label, _on_quick_reply.bind(sug), _option_cost(sug),
+			_costs_their_goodwill(sug))
 
 ## What an option costs and trades, written under it on the sheet so it is
 ## read before it is taken. The trade-off is the pitch's own words; the gold
@@ -1169,10 +1169,10 @@ var _costed_purses := {}
 ## (its query `event_costs`: the answer's own effects, tried on a copy). Time runs on
 ## under an open sheet, so it is worked out again when a purse has changed.
 func _refresh_event_costs() -> void:
-	var b := current_beat()
+	var matter := current_beat() as ConversationBeats.OfEvent
 	var state := session.kernel.state
-	if state == null or String(b.get("kind", "")) != "event" or _resolved_event \
-			or String(state.pending_event.get("event_id", "")) != String(b["event"]["event_id"]):
+	if state == null or matter == null or _resolved_event \
+			or PendingEvent.id_of(state.pending_event) != matter.event.event_id:
 		return
 	var purses := {}
 	for pool: String in EventSystem.POOLS:
@@ -1333,10 +1333,9 @@ func _resolve_event(out: OrderOutcome.OfEvent, since: int) -> void:
 	%EventPopup.visible = false
 	%MoveButton.disabled = false
 	# A war beat the answer opened is the same council's next matter.
-	var next: Dictionary = session.kernel.state.pending_event
-	if not next.is_empty():
-		_beats.insert(_index + 1, {"kind": "event", "portrait_id": "round_table",
-			"speaker": "council", "event": next.duplicate(true)})
+	var next := session.kernel.state.pending_event
+	if next != null:
+		_beats.insert(_index + 1, ConversationBeats.OfEvent.of(next))
 	await _react(since, out.pose)
 	_say("herald", TemplateVoicer.line(session.kernel.data,
 		"event_%s_%s" % [out.event_id, out.choice_id], [], session.kernel.state.tick))
@@ -1358,8 +1357,8 @@ func _on_free_text(text: String) -> void:
 	# player addressed someone else (see CourtSpeech.speaker_for).
 	var facing := ""
 	var beat := current_beat()
-	if String(beat.get("kind", "")) == "minister":
-		facing = String(beat.get("portrait_id", ""))
+	if beat is ConversationBeats.OfMinister:
+		facing = beat.portrait_id
 	# An explicit selection overrides the beat's speaker: typed words go to
 	# whoever the player picked out of the room.
 	var addressed := audience()
@@ -1368,8 +1367,7 @@ func _on_free_text(text: String) -> void:
 	_say("You", text)
 	# Stale-callback bookkeeping: only text aimed at a then-UNRESOLVED event
 	# can go stale (a button click resolving it while the parse flies).
-	var aimed_at_open_event := String(beat.get("kind", "")) == "event" \
-		and not _resolved_event
+	var aimed_at_open_event := beat is ConversationBeats.OfEvent and not _resolved_event
 	var since := _opinion_mark()
 	session.submit_free_text(text, func(res: Dictionary):
 		_free_text.editable = true

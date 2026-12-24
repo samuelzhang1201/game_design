@@ -36,11 +36,9 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 	var keys := state.sightings.keys()
 	keys.sort()
 	for key: String in keys:
-		var sight: Dictionary = state.sightings[key]
-		out["enemies"].append({"code": String(sight.get("code", key)), "kind": String(sight.get("kind", "unit")),
-			"x_m": int(sight.get("x_m", 0)), "y_m": int(sight.get("y_m", 0)),
-			"estimate": int(sight.get("men", 0)), "source": String(sight.get("source", "unknown")),
-			"observed_day": int(sight.get("day", 0))})
+		var sight: Sighting = state.sightings[key]
+		out["enemies"].append({"code": sight.code, "kind": sight.kind, "x_m": sight.x_m, "y_m": sight.y_m,
+			"estimate": sight.men, "source": sight.source, "observed_day": sight.day})
 	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
 	if not pending.is_empty() and String(pending.get("selected", "")) == "":
 		out["decision"] = decision(repo, state, pending)

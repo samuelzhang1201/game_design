@@ -117,15 +117,15 @@ static func _plan(repo: DataRepository, state: GameState) -> Dictionary:
 		if total != Roster.personnel_capacity(repo, unit):
 			return {"error": Msg.diag("military_bootstrap.equipment_source_personnel_disagree", {"detail": code})}
 		var composition := Roster.composition(total, int(repo.bal("army_noble_start_permille")), int(repo.bal("army_noble_cap_permille")))
-		if composition.has("error"):
-			return {"error": code + ": " + Msg.key_of(composition["error"])}
+		if not Msg.is_ok(composition.error):
+			return {"error": code + ": " + Msg.key_of(composition.error)}
 		var person := Commanders.pick(repo, state, String(unit.get("kingdom_code", "")), MapRegiments.regiment_arm(repo, unit), assigned)
 		if person.is_empty():
 			return {"error": Msg.diag("military_bootstrap.no_eligible_unassigned_commander", {"detail": code})}
 		assigned[person] = true
 		appointments[code] = person
 		var family := (state.characters[person] as Character).family_name
-		var nobles := BattleRounds.apportion(weights, int(composition["noble_troops"]) + 1)
+		var nobles := BattleRounds.apportion(weights, composition.nobles())
 		var officer_placed := false
 		for i: int in rows.size():
 			var origin: Dictionary = rows[i]

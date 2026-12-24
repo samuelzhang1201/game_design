@@ -60,8 +60,8 @@ func before_each() -> void:
 	for rows: Dictionary in [data.event_titles, data.event_scenes]:
 		for id: String in rows:
 			_story.append(data.fill_realms(String(rows[id])).to_lower().strip_edges())
-	for page: Dictionary in OpeningNarration.segments(data):
-		_story.append(String(page["text"]).to_lower().strip_edges())
+	for page in OpeningNarration.pages(data):
+		_story.append(page.text.to_lower().strip_edges())
 	DrawText.heard.clear()
 	DrawText.listening = true
 
@@ -306,32 +306,34 @@ func test_an_open_screen_follows_a_change_of_language() -> void:
 func test_an_open_stage_and_news_log_follow_a_change_of_language() -> void:
 	TranslationServer.set_locale("en")
 	for i in 60:
-		if not session.kernel.state.pending_event.is_empty():
+		if session.kernel.state.pending_event != null:
 			break
 		session.run(&"next_tick")
 	var data := session.kernel.data
 	var state := session.kernel.state
-	assert_false(state.pending_event.is_empty(), "an event waits within two months")
+	assert_not_null(state.pending_event, "an event waits within two months")
 	var report := TickReport.new()
 	report.concerns = [{"seat": "marshal", "metric": "grain", "told": "grain", "value": 40, "severity": 0.5}]
 	report.suggestions = [{"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"), "pitch_key": "raise_levies",
 		"tradeoff": Msg.make("order.tradeoff.raise_levies"), "source": "concern"}]
-	var matters: Array = ConversationBeats.build(report, state, data).filter(func(b: Dictionary) -> bool:
-		return String(b["kind"]) == "minister")
+	var matters := ConversationBeats.build(report, state, data).filter(func(b: ConversationBeats.Beat) -> bool:
+		return b is ConversationBeats.OfMinister)
 	assert_eq(matters.size(), 1, "the marshal speaks, with an option to offer")
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
 	r._switch_to(GameShell.State.CONVERSATION)
 	var stage := r.current_screen as ConversationScene
-	var play := func(beats: Array) -> void: stage.start(beats, report)
+	var play := func(beats: Array) -> void:
+		var queue: Array[ConversationBeats.Beat] = []
+		queue.assign(beats)
+		stage.start(queue, report)
 	var headlines := [Msg.make("ui.shell.drafts_kept"), Msg.make("ui.shell.month_closes", {"crown_signed": 12, "lord_signed": -3}),
 		Msg.make("ui.map.army.awaits_orders", {"regiment": _land_regiment()})]
-	var opens := {"EVENT": play.bind([{"kind": "event", "portrait_id": "round_table", "speaker": "council",
-			"event": state.pending_event.duplicate(true)}]), "RECORD AND PLACE": stage.enter_council,
+	var opens := {"EVENT": play.bind([ConversationBeats.OfEvent.of(state.pending_event)]), "RECORD AND PLACE": stage.enter_council,
 		"NARRATION": play.bind(OpeningNarration.beats(data)), "MINISTER": play.bind([matters[0]]),
 		"MOVE LIST": stage._open_move_popup, "PERSON": stage.show_person_card.bind(true),
-		"SUMMARY": play.bind([{"kind": "summary", "portrait_id": "round_table", "speaker": "council"}]),
+		"SUMMARY": play.bind([ConversationBeats.OfSummary.new()]),
 		"NEWS LOG": func() -> void:
 			for m: Dictionary in headlines:
 				session.publish_news(m)
@@ -383,10 +385,10 @@ func test_the_folio_writes_no_english_of_its_own() -> void:
 ## the missive board over the war room and a battle's panel.
 func test_the_windows_write_no_english_of_their_own() -> void:
 	for i in 60:
-		if not session.kernel.state.pending_event.is_empty() and not session.kernel.state.missives.is_empty():
+		if session.kernel.state.pending_event != null and not session.kernel.state.missives.is_empty():
 			break
 		session.run(&"next_tick")
-	assert_false(session.kernel.state.pending_event.is_empty(), "an event waits within two months")
+	assert_not_null(session.kernel.state.pending_event, "an event waits within two months")
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)

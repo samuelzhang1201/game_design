@@ -53,16 +53,16 @@ static func open_on_invasion(repo: DataRepository) -> DataRepository:
 
 ## One day, exactly as the kernel's advance_day plays it: the thirtieth is the tick.
 ## Unattended (`acknowledge_encounters`), each decision is answered by unattended_choice.
-static func day(engine: TickEngine, s: GameState, acknowledge_encounters := false) -> Dictionary:
+static func day(engine: TickEngine, s: GameState, acknowledge_encounters := false) -> TickEngine.Day:
 	var out := engine.resolve_day(s)
-	while out["status"] == "blocked" and acknowledge_encounters:
-		var decision: Dictionary = out["decision"]
+	while out.status == "blocked" and acknowledge_encounters:
+		var decision := out.decision
 		var choice := unattended_choice(engine.data, s, decision)
 		if choice == "":
 			break
 		var answer := engine.resolve_decision(s, String(decision["token"]), choice)
-		if answer["status"] != "accepted":
-			push_error("Play.day: %s answered %s: %s" % [decision["kind"], choice, answer])
+		if answer.status != "accepted":
+			push_error("Play.day: %s answered %s: %s %s" % [decision["kind"], choice, answer.status, answer.error])
 			break
 		out = engine.resolve_day(s)
 	return out
@@ -87,7 +87,7 @@ static func unattended_choice(repo: DataRepository, s: GameState, decision: Dict
 ## The caller explicitly chooses whether these unattended trials acknowledge encounters.
 static func play_through(engine: TickEngine, s: GameState, last: int, acknowledge_encounters := false) -> void:
 	while s.absolute_day() <= last:
-		if day(engine, s, acknowledge_encounters)["status"] == "blocked":
+		if day(engine, s, acknowledge_encounters).status == "blocked":
 			return
 
 

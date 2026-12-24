@@ -81,6 +81,12 @@ func px_per_dist() -> float:
 	return 2.0 * tan(deg_to_rad(repo.bal("map3d_fov_deg")) * 0.5) / h
 
 
+## How far from the eye a thing `tall_m` high still throws a shadow: as far as it is
+## map3d_shadow_min_px SubViewport px high.
+func shadow_reach_m(tall_m: float) -> float:
+	return tall_m / (repo.bal("map3d_shadow_min_px") * px_per_dist())
+
+
 ## Every marked settlement as the camera sees it now, cut once per pose:
 ## {code, spec, world, screen (design px), behind, shown, reach}. `shown` is what
 ## settlement_ring.gdshader still draws: before the camera and short of its

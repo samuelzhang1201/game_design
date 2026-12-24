@@ -91,7 +91,7 @@ static func __member(repo: DataRepository, state: GameState, faction: String, wh
 	if who == leader:
 		return Msg.make("card.faction.leader", said)
 	said["character_to"] = leader
-	said["tie_signed"] = int(float(RelationshipGraph.edge(state, who, leader).get("sentiment", 0.0)))
+	said["tie_signed"] = int(RelationshipGraph.feeling(state, who, leader))
 	return Msg.make("card.faction.member", said)
 
 

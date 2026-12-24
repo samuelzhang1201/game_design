@@ -48,7 +48,7 @@ func _run() -> void:
 		var rd := Map3DLayerRoads.plan_for(ctx, rv["courses"], qual.road_step())
 		var meshes := {"rivers": Map3DLayerBake.mesh_of(rv["arrays"]),
 			"roads": Map3DLayerBake.mesh_of(rd["Roads"]), "trails": Map3DLayerBake.mesh_of(rd["Trails"]),
-			"bridges": Map3DLayerRoads.bridge_mesh(ctx, rd["bridges"])}
+			"bridges": Map3DLayerRoads.bridge_meshes(ctx, rd["bridges"])}
 		var err := Map3DLayerBake.save(dir, row, Map3DLayerBake.key(repo, dir, row), meshes)
 		print("bake_layers: %s %s" % [set_name, "ok" if err == OK else "err %d" % err])
 		failed = failed or err != OK

@@ -64,7 +64,7 @@ func test_event_is_saved_and_reward_is_once() -> void:
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	assert_eq(api.offer(f.repo, restored, 430).decision, event)
 	assert_eq(restored.rng.to_dict(), rng, "JSON replay consumes no additional opportunity draw")
-	var result: Dictionary = api.choose(f.repo, restored, event.token, "rally")
+	var result: BattleEvents.Reply = api.choose(f.repo, restored, event.token, "rally")
 	assert_eq(result.status, "accepted")
 	assert_eq(restored.regiments[f.code].morale, 43)
 	assert_eq(int(restored.metrics.treasury), 93)
@@ -162,7 +162,7 @@ func test_bold_commander_obeys_law_and_hidden_enemy_changes_are_inert() -> void:
 	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), chosen)
 	battle.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	var offered := BattleEvents.offer(f.repo, f.state, Drawn.ID)
-	assert_eq(offered.status, "resolved")
+	assert_eq(offered.status, "complete")
 	assert_eq(offered.event.selected, "organize")
 	assert_eq(offered.event.received_day, -1)
 
@@ -179,7 +179,7 @@ func test_authority_is_frozen_across_king_arrival_departure_and_save() -> void:
 	_only(f, "ev_31")
 	f.state.king_state.x_m = 10000000
 	var remote := BattleEvents.offer(f.repo, f.state, 430)
-	assert_eq(remote.status, "resolved")
+	assert_eq(remote.status, "complete")
 	var before := SaveLoad.state_hash(f.state)
 	f.state.king_state.x_m = 0
 	assert_eq(BattleEvents.offer(f.repo, f.state, 430).event.selected, remote.event.selected)

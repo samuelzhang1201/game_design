@@ -12,9 +12,9 @@ func test_acknowledge_is_idempotent() -> void:
 	var tx: Dictionary = resolution_script.begin(10, false)
 	tx["pending_decision"] = {"token": "10:b1:0", "kind": "encounter",
 		"battle_id": 1, "choices": ["continue"], "selected": ""}
-	assert_eq(resolution_script.acknowledge(tx, "10:b1:0", "continue")["status"], "accepted")
-	assert_eq(resolution_script.acknowledge(tx, "10:b1:0", "continue")["status"], "duplicate")
-	assert_eq(resolution_script.acknowledge(tx, "wrong", "continue")["status"], "stale")
+	assert_eq(resolution_script.acknowledge(tx, "10:b1:0", "continue").status, "accepted")
+	assert_eq(resolution_script.acknowledge(tx, "10:b1:0", "continue").status, "duplicate")
+	assert_eq(resolution_script.acknowledge(tx, "wrong", "continue").status, "stale")
 
 func test_begin_has_durable_transaction_defaults() -> void:
 	var resolution_script: Variant = load("res://scripts/kernel/day_resolution.gd")
@@ -49,8 +49,8 @@ func test_saved_protocol_is_validated_before_resume() -> void:
 	changed_order.day_resolution["substep_order"] = ["CONTACT", "MARCH"]
 	var before := SaveLoad.state_hash(changed_order)
 	var result := TickEngine.new(repo).resolve_day(changed_order)
-	assert_eq(result["status"], "error")
-	assert_eq(result["error"], Msg.diag("day_resolution.saved_tactical_substep_order_mismatch"))
+	assert_eq(result.status, "error")
+	assert_eq(result.error, Msg.diag("day_resolution.saved_tactical_substep_order_mismatch"))
 	assert_eq(SaveLoad.state_hash(changed_order), before, "incompatible transaction is left untouched")
 
 func _march_fixture(repo: DataRepository) -> Dictionary:
@@ -268,7 +268,7 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 	var foe_start := int(state.foes[String(state.foes.keys()[0])].x_m)
 	var engine := TickEngine.new(repo)
 	var result := engine.resolve_day(state)
-	assert_eq(result["status"], "blocked")
+	assert_eq(result.status, "blocked")
 	assert_eq(state.day, 10, "the calendar remains on the blocked day")
 	assert_lt(int(state.day_resolution["substep_index"]), int(repo.bal("battle_substeps")),
 		"the encounter pauses before advancing to later movement substeps")
@@ -293,16 +293,16 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 	var p_before: Regiment = state.regiments[p].clone()
 	var f_before: Regiment = state.foes[f].clone()
 	var blocked_hash := SaveLoad.state_hash(state)
-	assert_eq(engine.resolve_day(state)["status"], "blocked")
+	assert_eq(engine.resolve_day(state).status, "blocked")
 	assert_eq(SaveLoad.state_hash(state), blocked_hash, "re-polling a blocked transaction has no effects")
 	assert_eq(int(p_before.dead) + int(p_before.wounded), 0)
 	assert_eq(int(f_before.dead) + int(f_before.wounded), 0)
 	var loaded := BattleScenario.roundtrip(state)
 	var loaded_tx: Dictionary = loaded.day_resolution
-	assert_eq(DayResolution.acknowledge(loaded_tx, String(pending["token"]), "continue")["status"], "accepted")
+	assert_eq(DayResolution.acknowledge(loaded_tx, String(pending["token"]), "continue").status, "accepted")
 	var resumed := TickEngine.new(repo).resolve_day(loaded)
-	assert_eq(resumed["status"], "complete")
-	var battle_rounds: Array = (resumed["journal"]["battles"] as Array).filter(
+	assert_eq(resumed.status, "complete")
+	var battle_rounds: Array = (resumed.journal["battles"] as Array).filter(
 		func(event: Dictionary) -> bool: return String(event.get("kind", "")) == "round" and int(event.get("battle_id", -1)) == battle_id)
 	assert_eq(battle_rounds.size(), 1)
 	assert_eq(int(battle_rounds[0]["substep_index"]), int(pending["substep_index"]),
@@ -328,13 +328,13 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 
 ## This synthetic paid handler uses the real saved token protocol; the
 ## production event/finance handler must pass the same acceptance.
-func _paid_fixture_continue(state: GameState, token: String) -> Dictionary:
+func _paid_fixture_continue(state: GameState, token: String) -> DecisionReply:
 	var tx: Dictionary = state.day_resolution
 	if token == String(tx.get("pending_decision", {}).get("token", "")) \
 			and int(state.metrics["treasury"]) < 7:
-		return {"status": "unaffordable"}
+		return DecisionReply.new("unaffordable")
 	var result := DayResolution.acknowledge(tx, token, "continue")
-	if String(result["status"]) == "accepted":
+	if String(result.status) == "accepted":
 		state.metrics["treasury"] -= 7
 		(tx["journal"]["reports"] as Array).append({"kind": "fixture_fee", "token": token, "gold": -7})
 	return result
@@ -374,16 +374,16 @@ func test_second_battle_does_not_replay_first() -> void:
 	state.metrics["treasury"] = 100.0
 	var engine := TickEngine.new(repo)
 	var first := engine.resolve_day(state)
-	assert_eq(first["status"], "blocked")
+	assert_eq(first.status, "blocked")
 	var first_id := int(state.day_resolution["pending_decision"]["battle_id"])
 	var first_token := String(state.day_resolution["pending_decision"]["token"])
 	DayResolution.acknowledge(state.day_resolution, first_token, "continue")
 	var second := engine.resolve_day(state)
-	assert_eq(second["status"], "blocked")
+	assert_eq(second.status, "blocked")
 	var second_id := int(state.day_resolution["pending_decision"]["battle_id"])
 	var second_token := String(state.day_resolution["pending_decision"]["token"])
 	assert_ne(second_id, first_id)
-	assert_gt(int(second["decision"]["substep_index"]), int(first["decision"]["substep_index"]))
+	assert_gt(int(second.decision["substep_index"]), int(first.decision["substep_index"]))
 	var first_battle := BattleSystem.battle_by_id(state, first_id)
 	var second_battle := BattleSystem.battle_by_id(state, second_id)
 	assert_eq(int(first_battle["rounds"]), 1, "the earlier battle already fought before the later encounter")
@@ -401,32 +401,32 @@ func test_second_battle_does_not_replay_first() -> void:
 	var results: Array = []
 	for branch: GameState in [state, loaded]:
 		var pending_hash := SaveLoad.state_hash(branch)
-		assert_eq(TickEngine.new(repo).resolve_day(branch)["status"], "blocked")
+		assert_eq(TickEngine.new(repo).resolve_day(branch).status, "blocked")
 		assert_eq(SaveLoad.state_hash(branch), pending_hash, "polling the second pause changes nothing")
-		assert_eq(_paid_fixture_continue(branch, "stale-token")["status"], "stale")
+		assert_eq(_paid_fixture_continue(branch, "stale-token").status, "stale")
 		assert_eq(branch.metrics["treasury"], 100.0)
 		branch.metrics["treasury"] = 6.0
 		var poor_hash := SaveLoad.state_hash(branch)
-		assert_eq(_paid_fixture_continue(branch, second_token)["status"], "unaffordable")
+		assert_eq(_paid_fixture_continue(branch, second_token).status, "unaffordable")
 		assert_eq(SaveLoad.state_hash(branch), poor_hash, "failed payment does not consume the decision")
 		branch.metrics["treasury"] = 100.0
-		assert_eq(_paid_fixture_continue(branch, second_token)["status"], "accepted")
+		assert_eq(_paid_fixture_continue(branch, second_token).status, "accepted")
 		assert_eq(branch.metrics["treasury"], 93.0)
 		var paid_hash := SaveLoad.state_hash(branch)
-		assert_eq(_paid_fixture_continue(branch, second_token)["status"], "duplicate")
+		assert_eq(_paid_fixture_continue(branch, second_token).status, "duplicate")
 		assert_eq(SaveLoad.state_hash(branch), paid_hash, "retrying a paid choice charges nothing")
 		var complete := TickEngine.new(repo).resolve_day(branch)
-		assert_eq(complete["status"], "complete")
+		assert_eq(complete.status, "complete")
 		assert_eq(branch.metrics["treasury"], 93.0)
-		var rounds: Array = (complete["journal"]["battles"] as Array).filter(
+		var rounds: Array = (complete.journal["battles"] as Array).filter(
 			func(event: Dictionary) -> bool: return String(event.get("kind", "")) == "round")
 		for id: int in [first_id, second_id]:
 			assert_eq(rounds.filter(func(event: Dictionary) -> bool: return int(event["battle_id"]) == id).size(), 1)
-		var fees: Array = (complete["journal"]["reports"] as Array).filter(
+		var fees: Array = (complete.journal["reports"] as Array).filter(
 			func(event: Dictionary) -> bool: return String(event.get("kind", "")) == "fixture_fee")
 		assert_eq(fees.size(), 1, "the paid decision has one durable fee record")
 		results.append(complete)
-	assert_eq(results[0]["journal"], results[1]["journal"], "second-pause JSON preserves battle and fee journals")
+	assert_eq(results[0].journal, results[1].journal, "second-pause JSON preserves battle and fee journals")
 	assert_eq(state.rng.to_dict(), loaded.rng.to_dict())
 	assert_eq(SaveLoad.state_hash(state), SaveLoad.state_hash(loaded))
 
@@ -464,15 +464,15 @@ func test_later_substep_reinforcement_joins_after_round_and_fights_once_in_line(
 	ArmyRoute.set_march_m(repo, state, reinforcement, contact)
 	var engine := TickEngine.new(repo)
 	var blocked := engine.resolve_day(state)
-	assert_eq(blocked["status"], "blocked")
-	var token := String(blocked["decision"]["token"])
+	assert_eq(blocked.status, "blocked")
+	var token := String(blocked.decision["token"])
 	DayResolution.acknowledge(state.day_resolution, token, "continue")
 	var first_day := engine.resolve_day(state)
-	assert_eq(first_day["status"], "complete")
+	assert_eq(first_day.status, "complete")
 	var battle_id := int(state.battles[0]["id"])
-	var rounds_day_one: Array = (first_day["journal"]["battles"] as Array).filter(
+	var rounds_day_one: Array = (first_day.journal["battles"] as Array).filter(
 		func(event: Dictionary) -> bool: return int(event.get("battle_id", -1)) == battle_id and String(event.get("kind", "")) == "round")
-	var joins_day_one: Array = (first_day["journal"]["battles"] as Array).filter(
+	var joins_day_one: Array = (first_day.journal["battles"] as Array).filter(
 		func(event: Dictionary) -> bool: return int(event.get("battle_id", -1)) == battle_id and String(event.get("kind", "")) == "join" and String(event.get("code", "")) == reinforcement)
 	assert_eq(rounds_day_one.size(), 1)
 	assert_eq(joins_day_one.size(), 1, "the reinforcement arrives after the battle already fought today")
@@ -481,8 +481,8 @@ func test_later_substep_reinforcement_joins_after_round_and_fights_once_in_line(
 	var fought := false
 	for day: int in 3:
 		var next := engine.resolve_day(state)
-		assert_eq(next["status"], "complete")
-		var rounds: Array = (next["journal"]["battles"] as Array).filter(
+		assert_eq(next.status, "complete")
+		var rounds: Array = (next.journal["battles"] as Array).filter(
 			func(event: Dictionary) -> bool: return int(event.get("battle_id", -1)) == battle_id and String(event.get("kind", "")) == "round")
 		assert_eq(rounds.size(), 1)
 		fought = fought or rounds.any(func(event: Dictionary) -> bool: return reinforcement in event["att"] + event["def"])
@@ -536,7 +536,7 @@ func test_legacy_advance_blocked_transaction_keeps_month_intent_across_json() ->
 	assert_true(state.day_resolution["month_end"])
 	var loaded := BattleScenario.roundtrip(state)
 	var token := String(loaded.day_resolution["pending_decision"]["token"])
-	assert_eq(DayResolution.acknowledge(loaded.day_resolution, token, "continue")["status"], "accepted")
+	assert_eq(DayResolution.acknowledge(loaded.day_resolution, token, "continue").status, "accepted")
 	var resumed := TickEngine.new(repo).resolve_day(loaded, true)
 	assert_eq(resumed.status, "complete")
 	assert_eq(loaded.tick, 2)
@@ -551,10 +551,10 @@ func test_ordinary_day_transaction_keeps_its_boundary_when_advance_resumes_it() 
 	state.metrics["treasury"] = 100.0
 	var engine := TickEngine.new(repo)
 	var blocked := engine.resolve_day(state)
-	assert_eq(blocked["status"], "blocked")
+	assert_eq(blocked.status, "blocked")
 	assert_false(state.day_resolution["month_end"])
 	assert_false(state.day_resolution.has("settle_month_compat"))
-	DayResolution.acknowledge(state.day_resolution, String(blocked["decision"]["token"]), "continue")
+	DayResolution.acknowledge(state.day_resolution, String(blocked.decision["token"]), "continue")
 	var resumed := engine.resolve_day(state, true)
 	assert_eq(resumed.status, "complete")
 	assert_eq(state.tick, 1, "resuming a saved ordinary day does not settle the month")

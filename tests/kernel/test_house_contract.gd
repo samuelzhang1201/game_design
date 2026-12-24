@@ -254,7 +254,7 @@ func test_thirty_days_undefended_cost_five() -> void:
 
 func test_the_day_itself_counts_the_enemy() -> void:
 	_foe_in(_harrow_province())
-	assert_eq(String(TickEngine.new(data).resolve_day(s)["status"]), "complete")
+	assert_eq(String(TickEngine.new(data).resolve_day(s).status), "complete")
 	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 1)
 
 func test_a_kings_regiment_there_starts_the_count_again() -> void:

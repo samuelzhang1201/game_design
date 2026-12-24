@@ -53,7 +53,6 @@ var _lines: VBoxContainer
 ## model — and redraws the card from the new state.
 var _actions: VBoxContainer
 var _scroll: ScrollContainer
-var _scroll_fade: Control
 var _stats: GridContainer
 var _rates: VBoxContainer
 ## The stat grid's default width: 4 columns = 2 icon+value pairs a row. A
@@ -115,15 +114,6 @@ func _ready() -> void:
 	# The column is narrow and no taller than the screen, so a full town card
 	# does not fit: the body scrolls and ASK / CLOSE stay pinned at the bottom.
 	_scroll = $Col/CardScroll
-	# More lies below: the last row fades into the card instead of being cut
-	# through its middle; placed each frame over the
-	# scroll's foot, over the scroll and under whatever lies over the card.
-	_scroll_fade = $Over/ScrollFade
-	_scroll_fade.draw.connect(func() -> void:
-		var r := Rect2(Vector2.ZERO, _scroll_fade.size)
-		var solid := UiPalette.card_ground(self)
-		_scroll_fade.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end,
-			Vector2(r.position.x, r.end.y)]), PackedColorArray([Color(solid, 0.0), Color(solid, 0.0), solid, solid])))
 	var body := $Col/CardScroll/CardBody
 	_shield = body.get_node("Head/Shield")
 	_title = body.get_node("Head/Titles/Title")
@@ -970,23 +960,6 @@ func _clear() -> void:
 	_hint.visible = false
 	_hint.text = ""
 	_preview.visible = false
-
-
-func _process(_delta: float) -> void:
-	if _scroll_fade == null or _scroll == null:
-		return
-	var d := session.kernel.data.bal("ui_card_scroll_fade_px")
-	var bar := _scroll.get_v_scroll_bar()
-	var more := bar.visible and _scroll.scroll_vertical < int(bar.max_value - bar.page) - 1
-	_scroll_fade.visible = d > 0.0 and more and _scroll.is_visible_in_tree()
-	if not _scroll_fade.visible:
-		return
-	var w := _scroll.size.x - (bar.size.x if bar.visible else 0.0)
-	var at := _scroll.global_position + Vector2(0.0, _scroll.size.y - d)
-	if _scroll_fade.global_position != at or _scroll_fade.size != Vector2(w, d):
-		_scroll_fade.global_position = at
-		_scroll_fade.size = Vector2(w, d)
-		_scroll_fade.queue_redraw()
 
 
 func _set_ask(ask: String) -> void:

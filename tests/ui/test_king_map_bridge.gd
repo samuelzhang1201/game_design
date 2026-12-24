@@ -183,7 +183,7 @@ func test_blocked_encounter_keeps_the_committed_king_and_camp_stationary() -> vo
 		Regiment.edit_of(state, code).camp_town = ""
 	var engine := TickEngine.new(repo)
 	var blocked := engine.resolve_day(state)
-	assert_eq(blocked.get("status"), "blocked")
+	assert_eq(blocked.status, "blocked")
 	assert_gte(int(state.day_resolution.get("king_substep_index", -1)), 0)
 	assert_eq(state.day_resolution["journal"].get("king_state", {}), state.king_state)
 	assert_false((state.king_state["route"] as Array).is_empty(), "a further journey remains")

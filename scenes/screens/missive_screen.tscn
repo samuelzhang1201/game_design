@@ -4,6 +4,7 @@
 [ext_resource type="StyleBox" uid="uid://bq3tdt8l7m5ss" path="res://assets/2D/ui/missive_board/styles/frame.tres" id="2_btnb2"]
 [ext_resource type="StyleBox" uid="uid://dyqvrkth4n4g3" path="res://assets/2D/ui/missive_board/styles/plaque.tres" id="3_hsa34"]
 [ext_resource type="StyleBox" uid="uid://cav78rt7atsg4" path="res://assets/2D/ui/missive_board/styles/desk.tres" id="4_ef5a2"]
+[ext_resource type="Script" uid="uid://d2hqhn80nix8s" path="res://scripts/ui/scroll_fade.gd" id="5_fade"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_dmsej"]
 
@@ -172,6 +173,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = ExtResource("4_ef5a2")
+metadata/paper_ground = Color(0.7882353, 0.7058824, 0.52156866, 1)
 
 [node name="Letter" type="VBoxContainer" parent="Frame/Col/Body/Desk" unique_id=207404099]
 unique_name_in_owner = true
@@ -241,3 +243,15 @@ layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"Command"
 text = "Show on Map"
+
+[node name="Over" type="Control" parent="Frame/Col/Body/Desk"]
+editor_description = "What lies over the letter and scrolls with nothing: the fade at the scroll's foot, placed each frame."
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ScrollFade" type="Control" parent="Frame/Col/Body/Desk/Over" node_paths=PackedStringArray("scroll")]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("5_fade")
+scroll = NodePath("../../Letter/FactsScroll")

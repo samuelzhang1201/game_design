@@ -106,10 +106,10 @@ func test_continue_acknowledges_contact_without_issuing_attack() -> void:
 		entry.extra.erase("battle_plan")
 	var engine := TickEngine.new(repo)
 	var blocked := engine.resolve_day(state)
-	assert_eq(blocked["status"], "blocked")
-	var id := int(blocked["decision"]["battle_id"])
-	engine.resolve_decision(state, String(blocked["decision"]["token"]), "continue")
-	assert_eq(engine.resolve_day(state)["status"], "complete")
+	assert_eq(blocked.status, "blocked")
+	var id := int(blocked.decision["battle_id"])
+	engine.resolve_decision(state, String(blocked.decision["token"]), "continue")
+	assert_eq(engine.resolve_day(state).status, "complete")
 	assert_eq(int(BattleSystem.battle_by_id(state, id)["rounds"]), 0)
 	assert_eq(BattleOrders.kind(state.battles[0], "att"), "hold")
 
@@ -122,7 +122,7 @@ func test_failed_round_reuses_saved_draw_without_charging_attack_twice() -> void
 	state.military_cohorts[cohort]["source_population_field"] = "invalid"
 	var food := Units.record(state, String(battle["att"][0])).supplies
 	var failed := BattleSystem.step_battle(repo, state, int(battle["id"]))
-	assert_eq(failed["status"], "error")
+	assert_eq(failed.status, "error")
 	assert_eq(int(battle["rounds"]), 0)
 	assert_eq(Units.record(state, String(battle["att"][0])).supplies, food)
 	var held := state.rng.to_dict()
@@ -133,7 +133,9 @@ func test_failed_round_reuses_saved_draw_without_charging_attack_twice() -> void
 	var twin := Scenario.roundtrip(state)
 	state.military_cohorts[cohort]["source_population_field"] = origin
 	twin.military_cohorts[cohort]["source_population_field"] = origin
-	assert_eq(BattleSystem.step_battle(repo, twin, int(battle["id"])), BattleSystem.step_battle(repo, state, int(battle["id"])))
+	var twins := BattleSystem.step_battle(repo, twin, int(battle["id"]))
+	var step := BattleSystem.step_battle(repo, state, int(battle["id"]))
+	assert_eq([twins.status, twins.error, twins.events], [step.status, step.error, step.events])
 	assert_eq(state.rng.to_dict(), held)
 	assert_eq(SaveLoad.state_hash(state), SaveLoad.state_hash(twin))
 
@@ -406,7 +408,7 @@ func test_a_column_let_go_from_a_quiet_battle_is_not_drawn_into_a_new_one_on_its
 	var days := 0
 	while entry.order == ArmySystem.ORDER_MARCH and days < 20:
 		var out := Play.day(engine, state, true)
-		assert_eq(String(out["status"]), "complete")
+		assert_eq(String(out.status), "complete")
 		assert_eq(state.battles, [], "day %d: no new battle" % days)
 		entry = state.regiments[code]
 		days += 1
@@ -437,7 +439,7 @@ func test_a_column_let_go_and_apart_from_its_old_battle_meets_a_fresh_enemy() ->
 	entry.tie_part().disengaging = 1
 	entry.tie_part().let_go = [old]
 	var out := Play.day(TickEngine.new(repo), state, true)
-	assert_eq(String(out["status"]), "complete")
+	assert_eq(String(out.status), "complete")
 	var met := state.battles.filter(func(b: Dictionary) -> bool:
 		return code in (b["att"] as Array) + (b["def"] as Array) and fresh in (b["att"] as Array) + (b["def"] as Array))
 	assert_eq(met.size(), 1, "it meets the fresh enemy")

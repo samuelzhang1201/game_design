@@ -2,19 +2,36 @@ class_name BattleEvents
 extends RefCounted
 ## Kernel journal, never a view model. Empty event_id is a saved no-event day.
 
-static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
+## A battle's event of the day; `event` once it is answered.
+class Offer:
+	extends Progress
+
+	var event := {}
+
+
+## The king's or a commander's choice; `receipt` says what it did.
+class Reply:
+	extends DecisionReply
+
+	var receipt := {}
+
+
+
+static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Offer:
 	var event := _offer_record(repo, state, battle_id)
 	if event.is_empty():
-		return {"status": "none"}
+		return Offer.new(Progress.NONE)
 	if event.get("selected", "") == "" and event.authority == "commander":
 		var choice := commander_choice(repo, state, event)
 		var result := choose(repo, state, String(event.token), choice)
-		if result.status != "accepted":
-			return {"status": "none"}
+		if result.status != DecisionReply.ACCEPTED:
+			return Offer.new(Progress.NONE)
 		event = state.battle_events[event.token].duplicate(true)
 	if event.get("selected", "") == "":
-		return {"status": "blocked", "decision": event}
-	return {"status": "resolved", "event": event}
+		return Offer.new(Progress.BLOCKED, event)
+	var told := Offer.new()
+	told.event = event
+	return told
 
 
 static func _offer_record(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
@@ -80,7 +97,7 @@ static func _offer_record(repo: DataRepository, state: GameState, battle_id: int
 			battle.event_checks[str(state.absolute_day())]["event_id"] = row.event_id
 			break
 		cursor += band
-	record["known_context"] = {"morale": state.regiments[record.unit].morale, "observations": state.sightings.duplicate(true)}
+	record["known_context"] = {"morale": state.regiments[record.unit].morale, "observations": StateRecord.save_table(state.sightings)}
 	record["authority"] = "king" if KingSystem.present(repo, state, battle_id) else "commander"
 	record["commander_id"] = UnitRoster.commander_of(state, record.unit)
 	record["choices"] = []
@@ -162,20 +179,22 @@ static func choice_label(repo: DataRepository, event_id: String, choice: String)
 	return choice
 
 
-static func choose(repo: DataRepository, state: GameState, token: String, choice: String) -> Dictionary:
+static func choose(repo: DataRepository, state: GameState, token: String, choice: String) -> Reply:
 	if not state.battle_events.has(token) or state.battle_events[token].get("event_id", "") == "":
-		return {"status": "stale"}
+		return Reply.new(DecisionReply.STALE)
 	var event: Dictionary = state.battle_events[token]
 	if event.get("selected", "") != "":
-		return {"status": "duplicate", "receipt": event.get("receipt", {}).duplicate(true)}
+		var again := Reply.new(DecisionReply.DUPLICATE)
+		again.receipt = event.get("receipt", {}).duplicate(true)
+		return again
 	var legal := false
 	for option: Dictionary in choices_for(repo, state, event):
 		if option.id == choice:
 			if not option.legal:
-				return {"status": "invalid", "reason": option.reason}
+				return Reply.new(DecisionReply.INVALID, option.reason)
 			legal = true
 	if not legal:
-		return {"status": "invalid", "reason": Msg.make("battle.choice.not_this_event")}
+		return Reply.new(DecisionReply.INVALID, Msg.make("battle.choice.not_this_event"))
 	var row: Dictionary = {}
 	for candidate: Dictionary in repo.battle_event_choices:
 		if candidate.event_id == event.event_id and candidate.choice_id == choice:
@@ -210,7 +229,9 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 			event["reason"] = Msg.make("battle.reason.commander_chose", chose)
 	event["received_day"] = state.absolute_day() if event.authority == "king" else -1
 	event["receipt"] = {"choice": choice, "reason": event.reason, "effects": effects, "day": state.absolute_day()}
-	return {"status": "accepted", "receipt": event.receipt.duplicate(true)}
+	var reply := Reply.new()
+	reply.receipt = event.receipt.duplicate(true)
+	return reply
 
 
 ## Scores use the affected unit's real commander and own observable conditions only.

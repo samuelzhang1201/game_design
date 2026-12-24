@@ -47,8 +47,8 @@ func _confirm_encounter() -> void:
 	assert_false(pending.is_empty())
 	if pending.is_empty():
 		return
-	var out: Dictionary = session.run(&"resolve_battle_decision", [String(pending["token"]), "continue"])
-	assert_eq(out.get("status"), "accepted")
+	var out: DecisionReply = session.run(&"resolve_battle_decision", [String(pending["token"]), "continue"])
+	assert_eq(out.status, "accepted")
 	assert_gt(session.clock.speed, 0, "the face-off's continue runs the clock on (2026-12-03)")
 
 func test_encounter_stops_catchup() -> void:
@@ -153,9 +153,9 @@ func test_encounter_month_end_only_publishes_after_completion() -> void:
 	assert_eq(session.kernel.state.tick, 1)
 	assert_eq(session.kernel.state.day, 30)
 	assert_eq(tally.count(&"month_closed"), 0)
-	var blocked: Dictionary = session.run(&"advance_day")
-	assert_eq(blocked.get("status"), "blocked")
-	assert_false(bool(blocked.get("ticked", false)), "no completed-day output while blocked")
+	var blocked: DayReply = session.run(&"advance_day")
+	assert_eq(blocked.status, "blocked")
+	assert_false(bool(blocked.ticked), "no completed-day output while blocked")
 	_confirm_encounter()
 	root._process(0.0)
 	assert_eq(session.kernel.state.tick, 2)
@@ -168,13 +168,13 @@ func test_encounter_refuses_stale_invalid_and_repeated_choices() -> void:
 	root._process(8.0)
 	var token: String = session.kernel.state.day_resolution["pending_decision"]["token"]
 	var before := SaveLoad.state_hash(session.kernel.state)
-	assert_eq(session.run(&"resolve_battle_decision", ["wrong", "continue"])["status"], "stale")
-	assert_eq(session.run(&"resolve_battle_decision", [token, "wrong"])["status"], "invalid")
+	assert_eq(session.run(&"resolve_battle_decision", ["wrong", "continue"]).status, "stale")
+	assert_eq(session.run(&"resolve_battle_decision", [token, "wrong"]).status, "invalid")
 	assert_eq(SaveLoad.state_hash(session.kernel.state), before)
 	assert_true(session.clock.is_holding("battle_decision"))
 	_confirm_encounter()
 	before = SaveLoad.state_hash(session.kernel.state)
-	assert_eq(session.run(&"resolve_battle_decision", [token, "continue"])["status"], "duplicate")
+	assert_eq(session.run(&"resolve_battle_decision", [token, "continue"]).status, "duplicate")
 	assert_eq(SaveLoad.state_hash(session.kernel.state), before)
 	assert_eq(session.clock.speed, 1, "a repeated choice changes nothing")
 
@@ -525,8 +525,8 @@ func test_pause_menu_save_then_load_resumes_at_court() -> void:
 	await wait_process_frames(2)
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
-	if not session.kernel.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	if session.kernel.state.pending_event != null:
+		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
 	var saved_tick: int = session.kernel.state.tick
 	session.menu_requested.emit()
 	_menu_btn(r, "SaveGame").pressed.emit()
@@ -550,15 +550,15 @@ func test_load_with_pending_event_waits_with_its_presenter() -> void:
 	await wait_process_frames(2)
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
-	if not session.kernel.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	if session.kernel.state.pending_event != null:
+		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
 	session.fixture(func(st: GameState) -> Variant: return session.kernel.engine.events._fire("ev_01", st))
 	session.menu_requested.emit()
 	_menu_btn(r, "SaveGame").pressed.emit()
 	_menu_btn(r, "LoadGame").pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(r.state, GameShell.State.COURT, "the loaded reign waits on the table")
-	assert_false(session.kernel.state.pending_event.is_empty(), "the event still waits")
+	assert_not_null(session.kernel.state.pending_event, "the event still waits")
 	r.audience_with(ConversationBeats.event_presenter(session.kernel.state, session.kernel.data))
 	await wait_process_frames(2)
 	assert_eq(r.state, GameShell.State.CONVERSATION)
@@ -613,7 +613,7 @@ func test_the_clock_runs_on_the_council_and_the_court_and_stops_paused() -> void
 	session.kernel.data.balance["time_day_seconds"] = 0.001
 	# Tick 1 may have rolled an event; a pending event holds the clock, so
 	# clear it to watch the days.
-	session.fixture(func(s: GameState) -> void: s.pending_event = {})
+	session.fixture(func(s: GameState) -> void: s.pending_event = null)
 	var before: int = session.kernel.state.absolute_day()
 	r.current_screen.top_bar().clock_button(1).pressed.emit()
 	assert_eq(session.clock.speed, 1)
@@ -623,7 +623,7 @@ func test_the_clock_runs_on_the_council_and_the_court_and_stops_paused() -> void
 	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(1)
-	session.fixture(func(s: GameState) -> void: s.pending_event = {})
+	session.fixture(func(s: GameState) -> void: s.pending_event = null)
 	var day_before: int = session.kernel.state.absolute_day()
 	await wait_process_frames(5)
 	assert_eq(session.kernel.state.absolute_day(), day_before, "paused: nothing moves")
@@ -635,7 +635,7 @@ func test_the_clock_runs_on_the_council_and_the_court_and_stops_paused() -> void
 	await wait_process_frames(5)
 	assert_eq(session.kernel.state.absolute_day(), frozen, "paused again")
 	# A tick rolled by the clock stays on the court unless an event pends.
-	if session.kernel.state.pending_event.is_empty():
+	if session.kernel.state.pending_event == null:
 		assert_eq(r.state, GameShell.State.COURT)
 	else:
 		assert_eq(r.state, GameShell.State.CONVERSATION, "an event takes the player to the council")

@@ -388,10 +388,9 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 	var presented: Array = []
 	while s.absolute_day() <= 3 * Calendar.DAYS_PER_TICK:
 		Play.day(engine, s, true)
-		if not s.pending_event.is_empty():
-			presented.append(String(s.pending_event["event_id"]))
-			var first: Dictionary = (s.pending_event["choices"] as Array)[0]
-			assert_not_null(events.apply_choice(String(first["choice_id"]), s), "answered")
+		if s.pending_event != null:
+			presented.append(s.pending_event.event_id)
+			assert_not_null(events.apply_choice(s.pending_event.choices[0].choice_id, s), "answered")
 	assert_eq(s.tick, 4, "into the fourth month")
 	assert_eq(_war_floats(s), [], "still no float")
 	gut.p("weak: rumour d%d, cross %s, siege d%d, first contact d%d, fell d%d (%d manors), gold -%d, content -%d, %d opinions; then events %s" % [
@@ -578,7 +577,7 @@ func test_round_only_war_randomness_with_event_opportunities_disabled() -> void:
 		tx.phase_cursor = DayResolution.PHASES.find(tx.phase)
 		var tactical := copy_engine._resolve_phase(copy, tx, "FIXED_TACTICAL_SUBSTEPS")
 		copy_engine._restore_day_outputs(tx)
-		while bool(tactical.get("blocked", false)):
+		while tactical.status == Progress.BLOCKED:
 			var decision := copy_engine.resolve_decision(copy, String(tx.pending_decision.token), "continue")
 			assert_eq(decision.status, "accepted")
 			if decision.status != "accepted":

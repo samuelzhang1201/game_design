@@ -119,7 +119,7 @@ func test_failed_round_keeps_day_transaction_at_same_battle() -> void:
 	state.day_resolution["journal"]["missive_start"] = state.next_missive_id
 	var before := GameState.from_dict(state.to_dict())
 	var result := TickEngine.new(repo).resolve_day(state)
-	assert_eq(result["status"], "error")
+	assert_eq(result.status, "error")
 	assert_eq(int(state.battles[0]["rounds"]), 0)
 	assert_eq(state.day_resolution, before.day_resolution, "failed commit cannot advance the day cursor")
 	assert_eq(state.day, int(before.day))
@@ -128,7 +128,7 @@ func test_failed_round_keeps_day_transaction_at_same_battle() -> void:
 	assert_eq(state.world, before.world)
 	assert_true(state.battles[0].has("pending_round"), "the failed round retains its one saved RNG draw")
 	var held := SaveLoad.state_hash(state)
-	assert_eq(TickEngine.new(repo).resolve_day(state)["status"], "error")
+	assert_eq(TickEngine.new(repo).resolve_day(state).status, "error")
 	assert_eq(SaveLoad.state_hash(state), held, "retry draws and charges nothing")
 
 func test_visible_unit_readers_use_survivors_and_wounds_from_cohorts() -> void:

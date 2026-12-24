@@ -98,10 +98,10 @@ func _meeting(seed_value := 7) -> Array:
 
 
 ## This report trial explicitly answers local decisions from their current legal options.
-func _day(engine: TickEngine, s: GameState) -> Dictionary:
+func _day(engine: TickEngine, s: GameState) -> TickEngine.Day:
 	var out := Play.day(engine, s, true)
-	while out["status"] == "blocked":
-		var decision: Dictionary = out["decision"]
+	while out.status == "blocked":
+		var decision := out.decision
 		assert_eq(String(decision["kind"]), "battle_event")
 		var event: Dictionary = s.battle_events.get(String(decision["token"]), {})
 		var choice := BattleEvents.commander_choice(repo, s, event)
@@ -109,8 +109,8 @@ func _day(engine: TickEngine, s: GameState) -> Dictionary:
 		if choice == "":
 			return out
 		var result := engine.resolve_decision(s, String(decision["token"]), choice)
-		assert_eq(String(result["status"]), "accepted")
-		if result["status"] != "accepted":
+		assert_eq(String(result.status), "accepted")
+		if result.status != "accepted":
 			return out
 		out = Play.day(engine, s, true)
 	return out
@@ -135,8 +135,8 @@ func _round_events(events: Array) -> Array:
 ## be inspected without the encounter UI.
 func _advance_day_auto(engine: TickEngine, state: GameState) -> void:
 	var result := engine.resolve_day(state)
-	while String(result["status"]) == "blocked":
-		DayResolution.acknowledge(state.day_resolution, String(result["decision"]["token"]), "continue")
+	while String(result.status) == "blocked":
+		DayResolution.acknowledge(state.day_resolution, String(result.decision["token"]), "continue")
 		result = engine.resolve_day(state)
 
 
@@ -237,7 +237,7 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 	s.king_state["x_m"] = at.x - far.x
 	s.king_state["y_m"] = at.y
 	var engine := TickEngine.new(repo)
-	assert_eq(String(_day(engine, s)["status"]), "complete")
+	assert_eq(String(_day(engine, s).status), "complete")
 	assert_eq(s.battles.size(), 2, "two battles")
 	assert_eq(_round_events(engine.day_battles).size(), 2)
 	assert_eq(_battle_letters(s).size(), 0, "remote facts are not published immediately")

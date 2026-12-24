@@ -33,7 +33,7 @@ static func found(repo: DataRepository, state: GameState, faction: String, stage
 	__enter(state, f, String(row["leader"]), commitment, false, why)
 	for named: String in members:
 		var who := named.trim_prefix("?")
-		if who != "" and __may_stand(state, who):
+		if who != "" and at_court(state, who):
 			__enter(state, f, who, commitment, named.begins_with("?"), why)
 	return true
 
@@ -47,7 +47,7 @@ static func stands(state: GameState, faction: String) -> bool:
 ## faction does not stand or the person is dead or gone from the court.
 static func join(state: GameState, faction: String, who: String,
 		commitment: int, reason: Variant) -> bool:
-	if not stands(state, faction) or who == "" or not __may_stand(state, who):
+	if not stands(state, faction) or who == "" or not at_court(state, who):
 		return false
 	var f := state.factions[faction]
 	if f.members.has(who):
@@ -118,7 +118,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 			continue
 		var f := state.factions[faction]
 		var leader := String(repo.factions[faction]["leader"])
-		if not __may_stand(state, leader):
+		if not at_court(state, leader):
 			end(repo, state, faction, Msg.make("faction.reason.leaderless"))
 			continue
 		__move_members(repo, state, f, leader)
@@ -183,16 +183,14 @@ static func spent(repo: DataRepository, state: GameState, faction: String) -> bo
 
 ## Whether the event is one a faction brings before the council by itself.
 static func is_beat(repo: DataRepository, event_id: String) -> bool:
-	return event_id != "" and repo.faction_beats.any(func(beat: Dictionary) -> bool:
-		return (repo.chapter_branches.get(String(beat["branch"]), []) as Array).any(func(rule: Dictionary) -> bool:
-			return String(rule["event_id"]) == event_id))
+	return repo.faction_beats.any(func(beat: Dictionary) -> bool: return repo.branch_opens(String(beat["branch"]), event_id))
 
 
 ## How far `who` would go against the king beside `leader`, 0..100: half way for
 ## one who has no feeling about either, more for a grievance against the king and
 ## for a tie to the leader. Commitment moves toward it.
 static func resolve_of(state: GameState, who: String, leader: String) -> int:
-	var tie := LEADERS_TIE if who == leader else float(RelationshipGraph.edge(state, who, leader).get("sentiment", 0.0))
+	var tie := LEADERS_TIE if who == leader else RelationshipGraph.feeling(state, who, leader)
 	return clampi(50 + roundi((tie - float((state.characters[who] as Character).opinion)) / 2.0), 0, 100)
 
 
@@ -215,8 +213,8 @@ static func men_of(repo: DataRepository, state: GameState, family: String) -> in
 	return men / maxi(1, int(repo.bal("faction_men_per_point")))
 
 
-## A person who is alive and at court.
-static func __may_stand(state: GameState, who: String) -> bool:
+## Whether `who` is a person of the state, alive and not gone from the court.
+static func at_court(state: GameState, who: String) -> bool:
 	return state.characters.has(who) and not Character.LEFT_COURT in (state.characters[who] as Character).flags \
 		and not MilitaryRoster.is_dead(state, who)
 
@@ -275,7 +273,7 @@ static func __move_members(repo: DataRepository, state: GameState, f: Faction, l
 	var step := int(repo.bal("faction_commit_step"))
 	for who: String in f.member_ids():
 		var member := f.members[who]
-		if not __may_stand(state, who):
+		if not at_court(state, who):
 			__go(state, f, who, Msg.make("faction.reason.gone"))
 			continue
 		member.commitment = int(move_toward(float(member.commitment), float(resolve_of(state, who, leader)), float(step)))
@@ -297,8 +295,8 @@ static func __draw_in(repo: DataRepository, state: GameState, f: Faction, leader
 		if f.members.has(who) or who in f.left or not c.category in __SETTLED_BY or c.kingdom != realm \
 				or int(c.attributes.get("loyalty", 100)) > int(repo.bal("faction_join_max_loyalty")) \
 				or int(c.attributes.get("ambition", 0)) < int(repo.bal("faction_join_min_ambition")) \
-				or not __may_stand(state, who) \
-				or (c.seat == "" and RelationshipGraph.edge(state, who, leader).is_empty()):
+				or not at_court(state, who) \
+				or (c.seat == "" and RelationshipGraph.edge(state, who, leader) == null):
 			continue
 		var resolve := resolve_of(state, who, leader)
 		if resolve > most:
@@ -384,8 +382,8 @@ static func cohesion_of(repo: DataRepository, state: GameState, f: Faction) -> i
 	var rivals := 0
 	for i in ids.size():
 		for j in range(i + 1, ids.size()):
-			if float(RelationshipGraph.edge(state, ids[i], ids[j]).get("sentiment", 0.0)) < 0.0 \
-					and float(RelationshipGraph.edge(state, ids[j], ids[i]).get("sentiment", 0.0)) < 0.0:
+			if RelationshipGraph.feeling(state, ids[i], ids[j]) < 0.0 \
+					and RelationshipGraph.feeling(state, ids[j], ids[i]) < 0.0:
 				rivals += 1
 	var spread := 0.0
 	for axis: String in OpinionDrift.AXES:
@@ -483,5 +481,5 @@ static func __bring(repo: DataRepository, state: GameState, faction: String) -> 
 
 ## Whether a beat that a faction brought has yet to be answered.
 static func __in_council(repo: DataRepository, state: GameState) -> bool:
-	return is_beat(repo, String(state.pending_event.get("event_id", ""))) \
+	return is_beat(repo, PendingEvent.id_of(state.pending_event)) \
 		or state.event_state["scheduled"].any(func(e: Dictionary) -> bool: return is_beat(repo, String(e["event_id"])))

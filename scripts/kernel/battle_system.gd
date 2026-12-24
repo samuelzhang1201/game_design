@@ -94,29 +94,42 @@ static func place_of(state: GameState, id: int) -> Dictionary:
 	return {"town": String(battle.get("town", "")), "place_x_m": int(battle.place_x_m), "place_y_m": int(battle.place_y_m)}
 
 
-static func step_battle(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
+## One step of a battle, with what happened in it.
+class Step:
+	extends Progress
+
+	var events: Array = []
+
+
+	static func stopped(why: Variant) -> Step:
+		var step := Step.new(Progress.FAILED)
+		step.error = why
+		return step
+
+
+static func step_battle(repo: DataRepository, state: GameState, battle_id: int) -> Step:
 	var events: Array = []
 	var battle := battle_by_id(state, battle_id)
 	if not battle.is_empty():
 		if not battle.has("pending_round") and not battle.has("cells_version"):
 			var admission := MilitaryReorganization.reconcile(repo, state)
 			if admission.status == "error":
-				return {"status": "error", "error": admission.error, "events": []}
+				return Step.stopped(admission.error)
 			if admission.status == "deferred":
-				return {"status": "complete", "events": []}
+				return Step.new()
 			battle = battle_by_id(state, battle_id)
 		var had_commanders := battle.has("commanders")
 		var previous: Dictionary = battle.get("commanders", {}).duplicate(true)
 		var leadership := BattleCommand.update_battle(repo, state, battle)
 		if leadership.has("error"):
-			return {"status": "error", "error": leadership["error"], "events": []}
+			return Step.stopped(leadership["error"])
 		var result := fight(repo, state, battle, events)
 		if result.has("error"):
 			if had_commanders:
 				battle["commanders"] = previous
 			else:
 				battle.erase("commanders")
-			return {"status": "error", "error": result["error"], "events": []}
+			return Step.stopped(result["error"])
 		if not bool(result["ended"]):
 			BattleReport.note(battle, events)
 		var out_of_it: Array = events.reduce(func(codes: Array, event: Dictionary) -> Array:
@@ -125,7 +138,9 @@ static func step_battle(repo: DataRepository, state: GameState, battle_id: int) 
 			state.battles = state.battles.filter(func(b: Dictionary) -> bool: return int(b["id"]) != int(battle["id"]))
 			out_of_it.append_array(battle["att"] + battle["def"])
 		ArmyGround.open_out(repo, state, out_of_it)
-	return {"status": "complete", "events": events}
+	var step := Step.new()
+	step.events = events
+	return step
 
 
 static func finish_day(_repo: DataRepository, state: GameState) -> void:
@@ -142,10 +157,10 @@ static func settle_day(repo: DataRepository, state: GameState) -> Array:
 	order.sort()
 	for id: int in order:
 		var result := step_battle(repo, state, id)
-		if result["status"] != "complete":
-			events.append({"kind": "error", "battle_id": id, "reason": result.get("error", Msg.diag("battle_system.battle_incomplete", {"battle_id": id}))})
+		if not result.is_ok():
+			events.append({"kind": "error", "battle_id": id, "reason": result.error})
 			return events
-		events.append_array(result["events"])
+		events.append_array(result.events)
 	finish_day(repo, state)
 	return events
 

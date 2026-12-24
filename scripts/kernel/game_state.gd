@@ -10,8 +10,8 @@ var rng: Rng
 var metrics: Dictionary = {}
 var characters: Dictionary = {}
 var council: Dictionary = {}
-## Role-to-role edges; shape and mutation API in RelationshipGraph.
-var relationships: Array = []
+## What people feel for each other (Tie), found and changed through RelationshipGraph.
+var relationships: Array[Tie] = []
 ## Facts and who knows them; shape and API in KnowledgeBase.
 var knowledge: Dictionary = {}
 ## "speaker>listener" -> {"value", "log"}; API in SourceTrust.
@@ -39,7 +39,7 @@ var event_state: Dictionary = {
 	"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
 	"flags": [], "last_action_tick": {},
 }
-var pending_event: Dictionary = {}
+var pending_event: PendingEvent = null
 
 const SEASONS := ["spring", "summer", "autumn", "winter"]
 
@@ -326,7 +326,7 @@ var town_takes: Array[TownTake] = []
 ## ("unit" | "host"), code, x_m, y_m (whole metres), day (absolute), source
 ## ("seen" | "spy" | "rumour"), men (an estimate, 0 unknown)}. Ints and
 ## strings.
-var sightings: Dictionary = {}
+var sightings: Dictionary[String, Sighting] = {}
 ## The scouts' and contact letters already sent (Sighting.scout_day): a foe unit's code -> {scout, contact}
 ## (the absolute day of the last letter of each kind; a key is absent until that
 ## kind has been sent). Ints. An old save has none.
@@ -357,7 +357,7 @@ var prisoner_proposals: Dictionary = {}
 ## Whole gold earned by the actual capturing unit, separate from crown funds.
 var unit_prize_gold: Dictionary = {}
 var battle_records: Dictionary = {}
-var recruitment_projects: Dictionary = {}
+var recruitment_projects: Dictionary[String, RecruitmentProject] = {}
 var military_migration: Dictionary = {}
 ## town code -> the one unit holding its seat (ArmyGround).
 var town_seat: Dictionary = {}
@@ -480,7 +480,7 @@ func to_dict() -> Dictionary:
 		"tick": encode_values(tick), "day": encode_values(day), "rng": rng.to_dict(),
 		"metrics": encode_values(metrics.duplicate()),
 		"characters": chars, "council": council.duplicate(),
-		"relationships": encode_values(relationships.duplicate(true)),
+		"relationships": encode_values(StateRecord.save_list(relationships)),
 		"knowledge": encode_values(knowledge.duplicate(true)),
 		"source_trust": encode_values(source_trust.duplicate(true)),
 		"claims": encode_values(claims.duplicate(true)),
@@ -492,7 +492,7 @@ func to_dict() -> Dictionary:
 		"recent_outcomes": encode_values(StateRecord.save_list(recent_outcomes)),
 		"promises": encode_values(promises.duplicate(true)),
 		"event_state": encode_values(event_state.duplicate(true)),
-		"pending_event": encode_values(pending_event.duplicate(true)),
+		"pending_event": encode_values(pending_event.to_dict()) if pending_event != null else {},
 		"province_owner": province_owner.duplicate(),
 		"territory_log": encode_values(territory_log.duplicate(true)),
 		"world": encode_values(world.duplicate()),
@@ -542,11 +542,11 @@ func to_dict() -> Dictionary:
 		"prisoner_proposals": prisoner_proposals.duplicate(true),
 		"unit_prize_gold": unit_prize_gold.duplicate(true),
 		"battle_records": battle_records.duplicate(true),
-		"recruitment_projects": recruitment_projects.duplicate(true),
+		"recruitment_projects": StateRecord.save_table(recruitment_projects),
 		"military_migration": military_migration.duplicate(true),
 		"town_losses": encode_values(StateRecord.save_list(town_losses)),
 		"town_takes": encode_values(StateRecord.save_list(town_takes)),
-		"sightings": encode_values(sightings.duplicate(true)),
+		"sightings": encode_values(StateRecord.save_table(sightings)),
 		"scout_log": encode_values(scout_log.duplicate(true)),
 		"foe_next_id": encode_values(foe_next_id),
 		"army_roster": army_roster.duplicate(true), "town_seat": town_seat.duplicate(true),
@@ -584,8 +584,9 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
-const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "arcs", "war_drafts",
-	"war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "regiments", "foes"]
+const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "relationships", "sieges", "occupations", "arcs",
+	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
+	"recruitment_projects", "regiments", "foes"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -665,7 +666,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.prisoner_proposals = whole(d.get("prisoner_proposals", {}))
 	s.unit_prize_gold = whole(d.get("unit_prize_gold", {}))
 	s.battle_records = whole(d.get("battle_records", {}))
-	s.recruitment_projects = whole(d.get("recruitment_projects", {}))
+	StateRecord.load_table(whole(d.get("recruitment_projects", {})), s.recruitment_projects)
 	s.military_migration = whole(d.get("military_migration", {}))
 	if s.military_migration.is_empty() and d.has("military_organization_version"):
 		s.military_events = decode_values(d.get("military_events", {}))
@@ -724,7 +725,7 @@ static func from_dict(d: Dictionary) -> GameState:
 		if s.loaded_save_version < 9:
 			(s.characters[id] as Character).wrap_old_reasons()
 	s.council = d["council"].duplicate()
-	s.relationships = decode_values(d.get("relationships", []))
+	StateRecord.load_list(decode_values(d.get("relationships", [])), s.relationships)
 	s.knowledge = decode_values(d.get("knowledge", {}))
 	s.source_trust = decode_values(d.get("source_trust", {}))
 	s.claims = decode_values(d.get("claims", []))
@@ -743,7 +744,10 @@ static func from_dict(d: Dictionary) -> GameState:
 		"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
 		"flags": [], "last_action_tick": {},
 	}))
-	s.pending_event = decode_values(d.get("pending_event", {}))
+	var waiting: Dictionary = decode_values(d.get("pending_event", {}))
+	if not waiting.is_empty():
+		s.pending_event = PendingEvent.new()
+		s.pending_event.read(waiting)
 	# Saves written before territory could move carry neither key; an empty
 	# override dict is exactly "everything still belongs to the pack".
 	s.province_owner = d.get("province_owner", {}).duplicate()
@@ -815,7 +819,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	StateRecord.load_list(decode_values(d.get("town_losses", [])), s.town_losses)
 	StateRecord.load_list(decode_values(d.get("town_takes", [])), s.town_takes)
 	# Saves from before the crown's sight carry no ghosts.
-	s.sightings = decode_values(d.get("sightings", {}))
+	StateRecord.load_table(decode_values(d.get("sightings", {})), s.sightings)
 	s.scout_log = decode_values(d.get("scout_log", {}))
 	s.foe_next_id = int(decode_values(d.get("foe_next_id", 0)))
 	# CSV fields remain strings; provenance counts are whole save facts.

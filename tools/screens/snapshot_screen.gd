@@ -1068,20 +1068,21 @@ func _stage_talk(screen: Node) -> void:
 		var sys := EventSystem.new(session.kernel.data)
 		# the event waits on the table, as its presenter brings it
 		session.fixture(func(s: GameState) -> void:
-			s.pending_event = {}
+			s.pending_event = null
 			sys._fire(_event, s))
 		var ev := session.kernel.state.pending_event
-		if ev.is_empty():
+		if ev == null:
 			push_error("snapshot_screen: no such event, or every choice gated off: " + _event)
 			return
-		screen.call("start", [{"kind": "event", "portrait_id": "round_table",
-			"speaker": "council", "event": ev.duplicate(true)}], TickReport.new())
+		var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfEvent.of(ev)]
+		screen.call("start", beats, TickReport.new())
 	elif _speaker != "":
 		# a reign's first day has no month behind it: run one, so the courtier
 		# speaks this month's matters and offers its options
 		if session.kernel.current_report == null:
 			session.run(&"next_tick")
-		screen.call("start", [_minister_beat(_speaker)], session.kernel.current_report)
+		var beats: Array[ConversationBeats.Beat] = [_minister_beat(_speaker)]
+		screen.call("start", beats, session.kernel.current_report)
 		if _tab >= 0 and screen.has_method("show_person_card"):
 			screen.call("show_person_card", true)
 			screen.dossier.select_tab(_tab)
@@ -1094,15 +1095,15 @@ func _stage_talk(screen: Node) -> void:
 
 ## The courtier's own beat of this month's report (their words and the
 ## options they raise), else one standing stand-in beat.
-func _minister_beat(id: String) -> Dictionary:
+func _minister_beat(id: String) -> ConversationBeats.OfMinister:
 	if session.kernel.current_report != null:
 		var speakers: Array[String] = []
-		for b: Dictionary in ConversationBeats.build(session.kernel.current_report, session.kernel.state, session.kernel.data):
-			if String(b.get("kind", "")) != "minister":
+		for b in ConversationBeats.build(session.kernel.current_report, session.kernel.state, session.kernel.data):
+			if not b is ConversationBeats.OfMinister:
 				continue
-			if String(b.get("portrait_id", "")) == id:
+			if b.portrait_id == id:
 				return b
-			speakers.append(String(b.get("portrait_id", "")))
+			speakers.append(b.portrait_id)
 		var seats: Array[String] = []
 		for sug: Dictionary in session.kernel.current_report.suggestions:
 			seats.append(String(sug.get("seat", "")))
@@ -1124,11 +1125,8 @@ func _minister_beat(id: String) -> Dictionary:
 			sugs.append(sug)
 			texts.append(TemplateVoicer.line(session.kernel.data, "pitch_" + String(sug["pitch_key"]),
 				pc.traits, report.tick, {"tradeoff": sug["tradeoff"]}))
-	return {
-		"kind": "minister", "portrait_id": id, "speaker": who,
-		"text": texts if not texts.is_empty() else "Your Grace, the accounts are before you.",
-		"suggestions": sugs,
-	}
+	return ConversationBeats.OfMinister.of(id, who,
+		texts if not texts.is_empty() else "Your Grace, the accounts are before you.", sugs)
 
 
 func _process(_delta: float) -> void:
@@ -1380,7 +1378,7 @@ func _process(_delta: float) -> void:
 	if (_shot_on == "" and _frames == _shot_frame) or (_shot_at >= 0 and _frames == _shot_at):
 		if session.kernel.state != null:
 			print("state at shot: day=%d clock=%d pending_event=%s couriers=%d" % [session.kernel.state.absolute_day(),
-				session.clock.speed, not session.kernel.state.pending_event.is_empty(), session.kernel.state.couriers.size()])
+				session.clock.speed, session.kernel.state.pending_event != null, session.kernel.state.couriers.size()])
 			_print_phases()
 			if _supply_front and _root != null and _root.current_screen != null and _root.current_screen.has_method("map3d_view"):
 				var mv: Map3DView = _root.current_screen.map3d_view()

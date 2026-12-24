@@ -40,15 +40,15 @@ func _mind(f: Dictionary, opening: String, takes: bool) -> void:
 
 
 ## Plays on until a day stops on a parley's step; that reply, or the last one within 8 days.
-func _to_parley(f: Dictionary) -> Dictionary:
+func _to_parley(f: Dictionary) -> TickEngine.Day:
 	var engine: TickEngine = f.engine
-	var out := {}
+	var out: TickEngine.Day = null
 	for i: int in 8:
 		out = engine.resolve_day(f.state)
-		while out["status"] == "blocked" and out["decision"]["kind"] == "encounter":
-			engine.resolve_decision(f.state, String(out["decision"]["token"]), "continue")
+		while out.status == "blocked" and out.decision["kind"] == "encounter":
+			engine.resolve_decision(f.state, String(out.decision["token"]), "continue")
 			out = engine.resolve_day(f.state)
-		if out["status"] == "blocked":
+		if out.status == "blocked":
 			return out
 	return out
 
@@ -56,10 +56,10 @@ func _to_parley(f: Dictionary) -> Dictionary:
 ## Plays to the envoys and gives them `choice`: {decision, reply}.
 func _answer(f: Dictionary, choice: String) -> Dictionary:
 	var out := _to_parley(f)
-	assert_eq(out["status"], "blocked", "the day stops on the envoys")
-	if out["status"] != "blocked":
+	assert_eq(out.status, "blocked", "the day stops on the envoys")
+	if out.status != "blocked":
 		return {}
-	var decision: Dictionary = out["decision"]
+	var decision: Dictionary = out.decision
 	assert_eq(decision["step"], "envoys", "the envoys come first")
 	assert_has(decision["choices"], choice)
 	return {"decision": decision, "reply": (f.engine as TickEngine).resolve_decision(f.state, String(decision["token"]), choice)}
@@ -75,17 +75,17 @@ func test_no_terms_bring_the_champions_the_same_day_across_a_save() -> void:
 	var f := _field(EnemyAi.ROLE_RAIDER)
 	_mind(f, "pay", false)
 	var out := _to_parley(f)
-	assert_eq(String(out["decision"]["called"]), "pay:%d" % PRICE)
+	assert_eq(String(out.decision["called"]), "pay:%d" % PRICE)
 	f.state = Scenario.roundtrip(f.state)
 	var day: int = f.state.absolute_day()
-	var reply: Dictionary = (f.engine as TickEngine).resolve_decision(f.state, String(out["decision"]["token"]), "offer:truce")
-	assert_eq(reply["status"], "accepted")
-	assert_eq(reply["talk"]["agreed"], "", "he will not have it")
+	var reply := (f.engine as TickEngine).resolve_decision(f.state, String(out.decision["token"]), "offer:truce")
+	assert_eq(reply.status, "accepted")
+	assert_eq(reply.talk["agreed"], "", "he will not have it")
 	assert_eq(float(f.state.metrics["treasury"]), 1000.0, "an offer refused costs nothing")
 	f.state = Scenario.roundtrip(f.state)
-	var next: Dictionary = (f.engine as TickEngine).resolve_day(f.state)
-	assert_eq(next["status"], "blocked", "the day stops again")
-	assert_eq(next["decision"]["step"], "duel", "on the champions")
+	var next := (f.engine as TickEngine).resolve_day(f.state)
+	assert_eq(next.status, "blocked", "the day stops again")
+	assert_eq(next.decision["step"], "duel", "on the champions")
 	assert_eq(f.state.absolute_day(), day, "the same day")
 	assert_eq(f.state.battles.size(), 1, "and the battle stands")
 
@@ -115,9 +115,9 @@ func test_a_foray_paid_goes_home_loaded_and_the_court_remembers() -> void:
 	assert_eq(bold.opinion, int(before[0]) - 2)
 	assert_eq(mild.opinion, int(before[1]))
 	assert_almost_eq(float(f.state.metrics["legitimacy"]), float(before[2]) - 2.0, 0.001)
-	var end: Dictionary = (f.engine as TickEngine).resolve_day(f.state)
-	assert_eq(end["status"], "complete", "the day goes on")
-	var kinds: Array = (end["journal"]["battles"] as Array).map(func(e: Dictionary) -> String: return String(e["kind"]))
+	var end := (f.engine as TickEngine).resolve_day(f.state)
+	assert_eq(end.status, "complete", "the day goes on")
+	var kinds: Array = (end.journal["battles"] as Array).map(func(e: Dictionary) -> String: return String(e["kind"]))
 	assert_has(kinds, "envoys")
 	assert_has(kinds, "end")
 	assert_does_not_have(kinds, "round", "nobody fought")
@@ -136,7 +136,7 @@ func test_a_truce_holds_its_days_across_a_save_then_the_host_marches_again() -> 
 	var saved := false
 	var last: int = f.state.absolute_day() + int(f.repo.bal("parley_truce_days"))
 	var middle: int = last - int(f.repo.bal("parley_truce_days")) / 2
-	assert_eq(Play.day(f.engine, f.state, true)["status"], "complete")
+	assert_eq(Play.day(f.engine, f.state, true).status, "complete")
 	while f.state.absolute_day() <= last:
 		assert_eq(String(f.state.ai_hosts[f.host].mode), EnemyAi.MODE_TRUCE, "day %d" % f.state.absolute_day())
 		assert_eq(f.state.battles, [], "the crown beside it meets nobody")
@@ -145,7 +145,7 @@ func test_a_truce_holds_its_days_across_a_save_then_the_host_marches_again() -> 
 			f.state = Scenario.roundtrip(f.state)
 			f.engine = TickEngine.new(f.repo)
 			saved = true
-		assert_eq(Play.day(f.engine, f.state, true)["status"], "complete")
+		assert_eq(Play.day(f.engine, f.state, true).status, "complete")
 	Play.day(f.engine, f.state, true)
 	assert_ne(String(f.state.ai_hosts[f.host].mode), EnemyAi.MODE_TRUCE, "and then it is over")
 	assert_true(saved, "the reign was saved and loaded in the middle of the truce")
@@ -185,13 +185,14 @@ func test_the_crown_leaves_with_honour_whole_and_unpursued() -> void:
 	var out := _to_parley(f)
 	var unit: Regiment = f.state.regiments[f.own]
 	var kept := [unit.morale, unit.supplies]
-	(f.engine as TickEngine).resolve_decision(f.state, String(out["decision"]["token"]), "accept")
+	(f.engine as TickEngine).resolve_decision(f.state, String(out.decision["token"]), "accept")
+	unit = f.state.regiments[f.own]
 	assert_eq([unit.morale, unit.supplies], kept, "with nothing lost")
 	assert_eq(unit.order, ArmySystem.ORDER_MARCH, "they march off")
 	assert_eq(bold.opinion, int(before[0]) - 5)
 	assert_eq(cautious.opinion, int(before[1]) + 2)
 	assert_eq(String(f.state.ai_hosts[f.host].mode), EnemyAi.MODE_ADVANCE, "the enemy goes on")
-	assert_eq(Play.day(f.engine, f.state, true)["status"], "complete")
+	assert_eq(Play.day(f.engine, f.state, true).status, "complete")
 	assert_eq(f.state.battles, [], "and does not fall on them")
 
 
@@ -200,8 +201,8 @@ func test_a_poor_king_is_not_offered_what_he_cannot_pay() -> void:
 	_mind(f, "pay", true)
 	f.state.metrics["treasury"] = PRICE / 2.0
 	var out := _to_parley(f)
-	assert_does_not_have(out["decision"]["choices"], "accept")
-	assert_has(out["decision"]["choices"], "offer:pay:%d" % int(PRICE / 2.0), "the half he has, he may offer")
+	assert_does_not_have(out.decision["choices"], "accept")
+	assert_has(out.decision["choices"], "offer:pay:%d" % int(PRICE / 2.0), "the half he has, he may offer")
 
 
 func test_an_absent_kings_commander_grants_nothing_and_the_letter_says_what_was_asked() -> void:
@@ -209,8 +210,8 @@ func test_an_absent_kings_commander_grants_nothing_and_the_letter_says_what_was_
 	_mind(f, "pay", true)
 	for i: int in 8:
 		var out := Play.day(f.engine, f.state, true)
-		assert_eq(out["status"], "complete")
-		var told: Array = (out["journal"]["battles"] as Array).filter(func(e: Dictionary) -> bool: return e["kind"] == "envoys")
+		assert_eq(out.status, "complete")
+		var told: Array = (out.journal["battles"] as Array).filter(func(e: Dictionary) -> bool: return e["kind"] == "envoys")
 		if told.is_empty():
 			continue
 		assert_eq(float(f.state.metrics["treasury"]), 1000.0)
@@ -252,17 +253,17 @@ func _battle_letters(s: GameState) -> Array:
 ## Finishes the day, every question answered as the crown's men on the spot would.
 func _finish_day(f: Dictionary) -> void:
 	var out := Play.day(f.engine, f.state, true)
-	while out["status"] == "blocked" and out["decision"]["kind"] == "battle_event":
-		var token := String(out["decision"]["token"])
+	while out.status == "blocked" and out.decision["kind"] == "battle_event":
+		var token := String(out.decision["token"])
 		(f.engine as TickEngine).resolve_decision(f.state, token, BattleEvents.commander_choice(f.repo, f.state, f.state.battle_events[token]))
 		out = Play.day(f.engine, f.state, true)
-	assert_eq(out["status"], "complete", str(out.get("error", "")))
+	assert_eq(out.status, "complete", str(out.error))
 
 
 func test_a_talk_that_ends_in_no_terms_waits_for_the_battles_next_letter() -> void:
 	var f := _field(EnemyAi.ROLE_MAIN)
 	_mind(f, "truce", false)
-	assert_false(_to_parley(f).is_empty())
+	assert_eq(_to_parley(f).status, "blocked")
 	var had := _battle_letters(f.state).size()
 	_answer(f, "refuse")
 	_finish_day(f)
@@ -279,7 +280,7 @@ func test_a_talk_that_ends_in_no_terms_waits_for_the_battles_next_letter() -> vo
 func test_an_agreement_writes_one_letter_that_opens_no_result() -> void:
 	var f := _field(EnemyAi.ROLE_MAIN)
 	_mind(f, "truce", true)
-	assert_false(_to_parley(f).is_empty())
+	assert_eq(_to_parley(f).status, "blocked")
 	var had := _battle_letters(f.state).size()
 	_answer(f, "accept")
 	_finish_day(f)
@@ -302,7 +303,7 @@ func test_a_truce_leaves_no_tactic_and_the_next_battle_asks_again() -> void:
 	var engine: TickEngine = f.engine
 	var until := Units.record(f.state, f.foe).tie_read().let_go_until
 	while f.state.absolute_day() <= until:
-		assert_ne(String(engine.resolve_day(f.state)["status"]), "blocked", "no question while the truce runs")
+		assert_ne(String(engine.resolve_day(f.state).status), "blocked", "no question while the truce runs")
 	Play.place(f.repo, f.state, f.own, met[0], ArmySystem.ORDER_STANDBY)
 	Play.place(f.repo, f.state, f.foe, met[1], ArmySystem.ORDER_STANDBY)
 	Regiment.edit_of(f.state, f.foe).extra["battle_plan"] = "attack"
@@ -323,8 +324,8 @@ func test_with_no_terms_the_tactics_follow_the_champions_the_same_day() -> void:
 ## Plays on, sending no champion and granting no terms, until the day stops on another question.
 func _through_the_parley(f: Dictionary) -> Dictionary:
 	var out := _to_parley(f)
-	while out["status"] == "blocked" and out["decision"]["kind"] == "parley":
-		var choices: Array = out["decision"]["choices"]
-		(f.engine as TickEngine).resolve_decision(f.state, String(out["decision"]["token"]), String(choices[-1]))
+	while out.status == "blocked" and out.decision["kind"] == "parley":
+		var choices: Array = out.decision["choices"]
+		(f.engine as TickEngine).resolve_decision(f.state, String(out.decision["token"]), String(choices[-1]))
 		out = _to_parley(f)
-	return out.get("decision", {})
+	return out.decision

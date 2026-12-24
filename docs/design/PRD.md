@@ -75,19 +75,19 @@ Build strictly in this order; each step is independently playtestable.
 **Status:** each step's own status below names the code or the issue it rests on; where the two disagree, the code is right and the line is to be mended. In short:
 
 - **Built**: Step 2, the houses' money and men (HE-1 to HE-3), the random events, the war of Step 8 as the enemy wages it.
-- **Built in part**: Step 1 (the council does not yet help less with the years), Step 4 (the relationship graph), Step 5 and Step 7 (for Tomas's faction, as far as conspiracy), Step 6 (how the arcs end), Step 9 (the beats as far as the revolt), Step 10.
+- **Built in part**: Step 1 (the council does not yet help less with the years), Step 4 (the relationship graph, with the rivals and friends that form by themselves), Step 5 and Step 7 (for Tomas's faction, as far as conspiracy), Step 6 (how the arcs end), Step 9 (the beats as far as the revolt), Step 10.
 - **Not built**: council debates (Step 3), new courtiers (Step 4), the revolt and deposition (Step 7), the chapter's close with its cards and the CHRONICLE (Step 6), the player's own sieges (Step 8).
 
-The arcs of §7 can be played into Year 3 and each comes to an ending; the scenes that tell arc 2's ending, the revolt and the chapter's close are missing.
+The arcs of §7 can be played into Year 3 and each comes to an ending; the scenes that tell the revolt and the chapter's close are missing.
 
 **MVP completion: about 72%.** The percentages and weights are a judgement from the evidence named in each row, not a measurement; read the total as ±10 points.
 
 | Workstream | PRD | Weight | Done | Evidence |
 |---|---|---:|---:|---|
 | Base loop, council core, ambient events | BG, Steps 1–2, EV | 12 | 95% | Handlers and tests in place; CS-1.5 scaffolding phases missing |
-| Council politics | Steps 3–5, HE | 13 | 50% | The houses' purses, service, loans and gifts are built; Tomas's faction is built with the king's two orders against it. No debates (#1241, #1242), no recruitment (#1240), no ties that form by themselves (#1243), no other faction (#1247) |
-| Chapter story | Steps 6, 7, 9 | 22 | 65% | Act I, Act II and Act III as far as the conspiracy, the faction's stages 1–4 and the arcs' outcomes are built; C0-33 to C0-35, C0-38, C0-40, stages 5–6, the cards and the CHRONICLE are not (Steps 6, 7 and 9 name their issues) |
-| Military | Step 8 | 20 | 75% | The invasion, field battles with orders, tactics and envoys, the enemy's sieges, garrisons and raids are built. The player cannot besiege a town, and area tasks other than a search do nothing (#1330); an attacked host does not call its other columns (#1307) |
+| Council politics | Steps 3–5, HE | 13 | 50% | The houses' purses, service, loans and gifts are built; Tomas's faction is built with the king's two orders against it. No debates (#1241, #1242), no recruitment (#1240), no blood feuds, no other faction (#1247) |
+| Chapter story | Steps 6, 7, 9 | 22 | 65% | Act I, Act II and Act III as far as the conspiracy, the hungry crowd's last scene (C0-38), the faction's stages 1–4 and the arcs' outcomes are built; C0-33 to C0-35, C0-40, stages 5–6, the cards and the CHRONICLE are not (Steps 6, 7 and 9 name their issues) |
+| Military | Step 8 | 20 | 75% | The invasion, field battles with orders, tactics and envoys, the enemy's sieges, garrisons and raids are built. The player cannot besiege a town, and of the area tasks only the search is built; an attacked host does not call its other columns (#1307) |
 | Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute. The Spymaster cannot be set on one person (#1245) |
 | 3D map look | AR-4, look route | 8 | 85% | The map, its towns, weather, day and night are built; five more town buildings (#1297), the castles (#1272) and new soldiers (#1306) are open |
 | Screens and HUD | Goals | 5 | 80% | Every screen exists; no CHRONICLE, no chapter cards |
@@ -125,7 +125,7 @@ The arcs of §7 can be played into Year 3 and each comes to an ending; the scene
 - **CS-4.1** Candidate pool + `RECRUIT_COURTIER` unlocks after year 1.
 - **CS-4.2** Relationship graph per `character_relation` with deterministic formation rules.
 
-*Status: CS-4.1 not built (#1240): `RECRUIT_COURTIER` is a data row that is refused (`ActionSystem.UNBUILT`). CS-4.2 in part: `RelationshipGraph` seeds edges from `data/council/relationships.csv`, heals them monthly and shows them on the LEDGER's Court lens, and an event may open an acquaintance; ties that form by the design's rules are #1243.*
+*Status: CS-4.1 not built (#1240): `RECRUIT_COURTIER` is a data row that is refused (`ActionSystem.UNBUILT`). CS-4.2 in part: `RelationshipGraph` seeds edges from `data/council/relationships.csv`, heals them monthly and shows them on the LEDGER's Court lens, an event may open an acquaintance, and rivals and friends form by themselves (`CourtTies`); blood feuds are not built.*
 
 ### House purses and dues, then service and pay (before Step 5)
 
@@ -189,7 +189,7 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 
 *Status: RD-1 is built for the enemy's war: `EnemyAi`, `EnemyGarrison`, `RaidSystem`, `SiegeSystem`, `BattleSystem`, tactics (#1074), envoys (#846); the king's rite before a battle is #1175. RD-2: the orders on the map are built, and C0-28 and C0-29 open the invasion and tell its aftermath from the state (`docs/design/PROLOGUE_ACTS.md` §4.1), but no text of C0-29 names what was prepared. RD-3 holds: a lost town costs the crown and never ends the campaign (`DefeatSystem`).*
 
-*The player's own sieges are half built. In the kernel: the siege's record, its two sides, the town's militia, the blockade, the men's plan and the bombardment (`Siege`, `SiegeTactics`, `SiegeBlockade`, `TownMilitia`; PRs #348 to #399), which the enemy uses. Missing: the order that begins one, its screens, mining, ladders, a town's terms, and what of it the map shows. The order for an area task of that kind is accepted and does nothing (#1330).*
+*The player's own sieges are half built. In the kernel: the siege's record, its two sides, the town's militia, the blockade, the men's plan and the bombardment (`Siege`, `SiegeTactics`, `SiegeBlockade`, `TownMilitia`; PRs #348 to #399), which the enemy uses. Missing: the order that begins one, its screens, mining, ladders, a town's terms, and what of it the map shows. The order for an area task of that kind is refused until then (`ActionSystem.UNBUILT_TASKS`).*
 
 ### Step 9 — The prologue's event chains
 
@@ -197,7 +197,7 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 - **EC-2** Chain events reference arc stage in their triggers (via the trigger DSL) so story beats land in order and react to how the player has treated the arc so far.
 - **EC-3** All chain prose is authored, never model-written — unchanged hard rule.
 
-*Status: built as far as the revolt (`data/story/chapter_events.csv`, `chapter_branches.csv`, `data/council/faction_beats.csv`): Act I's 22 beats with their eight variants; of Acts II and III, C0-20 to C0-32, C0-36, C0-37 and C0-39; the war's beats W-01 to W-05, among them C0-28 and C0-29. EC-2: a faction's beats come by its stage, the others by the story's flags and the realm's figures. Not built: C0-33 (#1230), C0-34 and C0-35 (#1233), C0-38 (#1235) and C0-40 (#1236).*
+*Status: built as far as the revolt (`data/story/chapter_events.csv`, `chapter_branches.csv`, `data/council/faction_beats.csv`): Act I's 22 beats with their eight variants; of Acts II and III, C0-20 to C0-32 and C0-36 to C0-39; the war's beats W-01 to W-05, among them C0-28 and C0-29. EC-2: a faction's beats come by its stage, the hungry crowd's last by how its story ended, the others by the story's flags and the realm's figures. Not built: C0-33 (#1230), C0-34 and C0-35 (#1233) and C0-40 (#1236).*
 
 ### Step 10 — Art integration pass
 

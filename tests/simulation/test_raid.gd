@@ -30,16 +30,16 @@ func _foray() -> String:
 ## in it and their houses, last_day: the last day it stood}; and `lost_days`, each day it lost a field.
 func _day(seen: Dictionary) -> void:
 	var data := session.kernel.data
-	var out: Dictionary = session.run(&"advance_day")
-	while String(out["status"]) == "blocked":
-		var d: Dictionary = out["decision"]
+	var out: DayReply = session.run(&"advance_day")
+	while String(out.status) == "blocked":
+		var d: Dictionary = out.decision
 		var token := String(d["token"])
 		var choice := Play.unattended_choice(data, _state(), d)
 		if choice == "":
 			choice = BattleEvents.commander_choice(data, _state(), _state().battle_events[token])
 		session.run(&"resolve_battle_decision", [token, choice])
 		out = session.run(&"advance_day")
-	assert_eq(String(out["status"]), "complete", "day %d" % _state().absolute_day())
+	assert_eq(String(out.status), "complete", "day %d" % _state().absolute_day())
 	for c: String in EnemyAi.regiments_of(_state(), _foray()):
 		var b := BattleSystem.battle_of(_state(), c)
 		if b.is_empty():
@@ -52,11 +52,11 @@ func _day(seen: Dictionary) -> void:
 	var lost: int = _state().ai_hosts[_foray()].field_lost_day
 	if lost >= 0 and not lost in (seen["lost_days"] as Array):
 		(seen["lost_days"] as Array).append(lost)
-	while not _state().pending_event.is_empty():
-		var id := String(_state().pending_event["event_id"])
+	while _state().pending_event != null:
+		var id := _state().pending_event.event_id
 		if id.begins_with(DefeatSystem.BEAT_PREFIX):
 			seen["beat"] = id
-		session.run(&"apply_event_choice", [String(_state().pending_event["choices"][0]["choice_id"])])
+		session.run(&"apply_event_choice", [_state().pending_event.choices[0].choice_id])
 
 
 ## A run from the campaign's start until the foray's beat opens, `each_day`

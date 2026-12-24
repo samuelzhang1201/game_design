@@ -317,10 +317,11 @@ func _told(account: LedgerLink.Account) -> LedgerLink:
 
 func test_character_graph_memos_match_scans_and_expire_between_reads() -> void:
 	# Include both directions, a self edge and an empty family.
-	s.relationships = [
-		{"from": "you", "to": "other", "type": "rival", "sentiment": -12},
-		{"from": "other", "to": "you", "type": "kin", "sentiment": 7},
-		{"from": "you", "to": "you", "type": "kin", "sentiment": 3}]
+	s.relationships.clear()
+	for row: Array in [["you", "other", "rival", -12.0], ["other", "you", "kin", 7.0], ["you", "you", "kin", 3.0]]:
+		var tie := RelationshipGraph.edit_of(s, row[0], row[1])
+		tie.become(row[2], row[3])
+		tie.move(row[3], "a test", 0)
 	var family := (s.characters["you"] as Character).family_name
 	var ids := ["character:you", "character:other", "character:missing", ""]
 	var expected := {}
