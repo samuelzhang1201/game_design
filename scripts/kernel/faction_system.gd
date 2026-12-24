@@ -347,8 +347,8 @@ static func stage_after(repo: DataRepository, faction: String, stage: String) ->
 
 
 ## What comes after the stage the king was told of, and from when, as a message; {} at the
-## last one, and where he was told of none. Where it stands elsewhere by now, the date is the one a king would reckon who
-## knows nothing of it.
+## last one, and where he was told of none. Where it stands elsewhere by now, the date is
+## the one a king would reckon who knows nothing of it.
 static func next_known(repo: DataRepository, state: GameState, faction: String) -> Dictionary:
 	var f := state.factions[faction]
 	if f.told == "":
