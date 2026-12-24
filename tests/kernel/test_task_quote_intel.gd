@@ -75,7 +75,7 @@ func test_unknown_target_own_condition_law_and_affordability_still_refuse() -> v
 
 func test_received_law_and_delivery_revalidate_actual_condition() -> void:
 	var f := _fixture()
-	f.state.law_in_force["unit:" + f.a] = {"battle_tactics": {"value": "restrained", "decree_id": 1}}
+	f.state.law_in_force["unit:" + f.a] = LawsHeld.new({"battle_tactics": LawVersion.new("restrained", 1)})
 	assert_ne(BattlePresentation.task_quote(f.repo, f.state, f.a, "charge", f.enemy).reason, Msg.ok())
 	f.state.law_in_force.clear()
 	var quote := _quote(f)

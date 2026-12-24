@@ -76,7 +76,7 @@ func play(policy: String, seed_value: int, held := "", months := 0) -> Dictionar
 			if id in ["c0_11h", "c0_11t"]:
 				out["harvest"] = state().absolute_day()
 			if id in ["c0_12", "c0_12p"]:
-				var read := Bond.Reckoning.of(state()).figures
+				var read := state().event_state.reckoning.figures
 				out["at_12"] = {"treasury": read["treasury"], "grain": read["grain"],
 					"unrest": read["unrest"], "content": read["peasant_contentment"]}
 			if id in ENDINGS:

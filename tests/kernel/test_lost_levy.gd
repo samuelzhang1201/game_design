@@ -101,7 +101,7 @@ func _books() -> Dictionary:
 	return {"free": MilitaryPopulation.available(repo, state, province, "rural_population"),
 		"people": int(WorldLedger.value_of(repo, state, MilitaryPopulation.path(province, "rural_population"))),
 		"gold": int(state.metrics["treasury"]), "strategic": int(state.metrics["strategic"]),
-		"in_town": int(TownStores.stock_of(state, town)["crown"]),
+		"in_town": TownStores.stock_of(state, town).crown,
 		"in_towns": TownStores.total(state, "crown")}
 
 

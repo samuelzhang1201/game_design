@@ -38,12 +38,12 @@ static func freeze(repo: DataRepository, state: GameState, battle: Battle) -> vo
 		for id: String in repo.parley_clauses:
 			var row: Dictionary = repo.parley_clauses[id]
 			var law := LawSystem.received(repo, state, String(row["law"]), code)
-			received[side][id] = law
+			received[side][id] = law.to_dict()
 			var policies := {}
 			for pair: String in String(row["policy_map"]).split("|", false):
 				var parts := pair.split(":")
 				policies[parts[0]] = parts[1]
-			proposals[side][id] = {"policy": String(policies.get(law["value"], "unspecified")),
+			proposals[side][id] = {"policy": String(policies.get(law.value, "unspecified")),
 				"scope": String(row["scope"]), "until_day": 0, "end_condition": "battle_end", "conditions": {}}
 	var result := negotiate(proposals["att"], proposals["def"])
 	result["battle_id"] = battle.id
@@ -133,11 +133,11 @@ static func legal_actions(repo: DataRepository, state: GameState, battle_id: int
 	var members: Array = battle.side(side).units if unit == "" else [unit]
 	var actions: Array[String] = ["attack", "hold", "inspire", "retreat", "surrender", "pursue", "charge", "red_flag"]
 	for code: String in members:
-		if LawSystem.received(repo, state, "quarter", code)["value"] == "give":
+		if LawSystem.received(repo, state, "quarter", code).value == "give":
 			actions.erase("red_flag")
-		if LawSystem.received(repo, state, "own_surrender", code)["value"] == "forbid":
+		if LawSystem.received(repo, state, "own_surrender", code).value == "forbid":
 			actions.erase("surrender")
-		if LawSystem.received(repo, state, "battle_tactics", code)["value"] == "restrained":
+		if LawSystem.received(repo, state, "battle_tactics", code).value == "restrained":
 			actions.erase("charge")
 			actions.erase("pursue")
 	for code: String in members:

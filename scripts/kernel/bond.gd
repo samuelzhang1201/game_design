@@ -8,25 +8,14 @@ extends RefCounted
 
 ## The month (a tick) the council reads the figures of, answered in time or not
 ## (bond_month, data/story/balance.csv).
-class Reckoning extends RefCounted:
-	const KEY := "reckoning"   # of GameState.event_state
+class Reckoning extends StateRecord:
+	const ALWAYS: Array[String] = ["tick", "figures"]
 	var tick := 0
 	## metric -> the realm's figure when that month opened.
 	var figures: Dictionary[String, float] = {}
 
-	func to_dict() -> Dictionary:
-		return {"tick": tick, "figures": figures.duplicate()}
-
-	static func from_dict(d: Dictionary) -> Reckoning:
-		var out := Reckoning.new()
-		out.tick = int(d["tick"])
-		for metric: String in d["figures"]:
-			out.figures[metric] = float(d["figures"][metric])
-		return out
-
-	## The one `state` keeps; null before that month, and in a save older than the rule.
-	static func of(state: GameState) -> Reckoning:
-		return from_dict(state.event_state[KEY]) if state.event_state.has(KEY) else null
+	func _always() -> Array[String]:
+		return ALWAYS
 
 
 ## A line's name on the page, by its metric.
@@ -47,14 +36,14 @@ static func open_month(repo: DataRepository, state: GameState) -> void:
 	noted.tick = state.tick
 	for metric: String in LABELS:
 		noted.figures[metric] = float(state.metrics[metric])
-	state.event_state[Reckoning.KEY] = noted.to_dict()
+	EventState.edit_of(state).reckoning = noted
 
 
 ## The figures `branch` is decided on: those of the reckoning's month when the bond that stands
 ## names the branch, {} (the realm's own, now) otherwise.
 static func figures_for(state: GameState, branch: String) -> Dictionary[String, float]:
 	var page := standing(state)
-	var noted := Reckoning.of(state)
+	var noted := state.event_state.reckoning
 	if noted == null or page.is_empty() or not branch in page["bond"]["branches"]:
 		return {}
 	return noted.figures

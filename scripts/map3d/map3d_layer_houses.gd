@@ -2,14 +2,15 @@
 class_name Map3DLayerHouses
 extends Node3D
 ## The settlements' house clusters (node World/Houses): a MultiMesh per house
-## type and settlement (one per type for them all when zoomed out), every
+## type and settlement (one per type for all the settlements too far off to cast a shadow), every
 ## instance standing on the terrain under
 ## it, chosen again only when the camera has moved map3d_house_rebuild_move_m — cut
 ## once per camera pose, never per frame.
 ##
 ## A settlement not shown before is made ready first: its houses seated and packed, its batches,
 ## its aprons and its flag. That takes READY_USEC of a frame at most, the nearest settlement first,
-## so a camera carried far off finds the place it looks at at once and the others a few frames later.
+## so a camera carried far off finds the place it looks at at once and the others a few frames later,
+## those that share batches all together.
 ##
 ## The bake placed every house (tools/map3d/bake_houses.py); this only
 ## instances them, from Map3DContext alone — never the session.
@@ -77,14 +78,13 @@ var game: Map3DGameView
 var _built := false
 var _built_at := Vector2.INF
 var __own: Dictionary[String, Array] = {}  ## settlement -> its own batches, one a type, once made
-var __joint: Dictionary[String, MultiMeshInstance3D] = {}  ## type -> the one batch of it for all settlements far out
+var __joint: Dictionary[String, MultiMeshInstance3D] = {}  ## type -> the one batch of it for all settlements that share
 var _casters := Map3DShadowCasters.new()  # the batches of the settlements near enough to cast
 var _meshes: Dictionary = {}          # type -> shared tinted mesh
 var _cull_aabbs: Dictionary = {}      # type -> mesh bounds including shader motion
 var _aabbs: Dictionary = {}           # type -> its mesh's AABB, for the footprint
 var __shown: Array[String] = []  ## the settlements to draw, the nearest first
 var __near: Dictionary[String, bool] = {}  ## those of them close enough to cast shadows
-var __far_out := false  ## they are to share a batch a type
 var __unready: Array[String] = []  ## those of them still to make ready, the nearest last
 var __standing: Dictionary[String, bool] = {}  ## the settlements drawn in their own batches; true: they may cast
 var __sharing: Array[String] = []  ## the settlements drawn in the joint batches
@@ -266,15 +266,17 @@ func refresh(camera_xz: Vector2) -> bool:
 	var casts := cam.distance <= ctx.repo.bal("map3d_house_shadow_view_m")
 	var reach := ctx.repo.bal("map3d_house_shadow_m")
 	__near.clear()
+	__unbatched.clear()
 	for code in __shown:
-		if casts and (_burg_pos[code] as Vector2).distance_to(camera_xz) <= reach:
+		if (_burg_pos[code] as Vector2).distance_to(camera_xz) > reach:
+			continue
+		if casts:
 			__near[code] = true
-	# At distant zooms most settlements are visible: one batch per type.
-	__far_out = not casts and __shown.size() > 1
+		else:
+			__unbatched.append(code)
+	__unbatched.reverse()
 	__unready.assign(__shown.filter(func(code: String) -> bool: return not __is_ready(code)))
 	__unready.reverse()
-	__unbatched.assign([] if casts else __shown)
-	__unbatched.reverse()
 	__draw()
 	__make_ready(READY_USEC * (1000000 if Engine.is_editor_hint() else 1))  # the preview has no frames to wait for
 	var near := __near.keys()
@@ -283,6 +285,13 @@ func refresh(camera_xz: Vector2) -> bool:
 	if walls: walls.show_burgs(__shown, near, houses, camera_xz)
 	if fires: fires.show_burgs(__shown, houses)
 	return true
+
+
+## Whether settlement `code` is to be drawn in the shared batches: a settlement too far off to cast a
+## shadow is, wherever the camera looks. One batch for all of them is drawn even where a part of it
+## is out of view, and that costs less than a batch for each settlement in view, or little more.
+func __shares(code: String) -> bool:
+	return not __near.has(code)
 
 
 ## Every settlement chosen made ready and drawn at once: for the map's load, which nobody sees, and
@@ -297,14 +306,14 @@ func is_busy() -> bool:
 	return not __unready.is_empty()
 
 
-## Whether settlement `code` can be drawn as the camera's distance asks.
+## Whether settlement `code` can be drawn as the camera asks.
 func __is_ready(code: String) -> bool:
-	return __packs.has(code) and (__far_out or __own.has(code))
+	return __packs.has(code) and (__shares(code) or __own.has(code))
 
 
 ## Makes the settlements chosen ready for `usec` microseconds, the nearest first; at least one, once
-## its houses are seated. Each is drawn as soon as it is; those that are to share batches, or that
-## still do, together with the last.
+## its houses are seated. A near one is drawn as soon as it is; those that are to share batches, or
+## that still do, together with the last.
 func __make_ready(usec: int) -> void:
 	var until := Time.get_ticks_usec() + usec
 	while not __unready.is_empty():
@@ -318,25 +327,30 @@ func __make_ready(usec: int) -> void:
 		if not __packs.has(code):
 			__packs[code] = packs_of(_pos_of[code])
 			if aprons: aprons.make_ready(code, _pos_of, _aabbs)
-		if not __far_out:
+			if national_flags: national_flags.make_ready(code, _pos_of)
+		if not __shares(code):
 			__make_own(code)
-		if not __far_out and __sharing.is_empty():
-			__stand(code)
-		elif __unready.is_empty():
+			if not __sharing.has(code):
+				__add(code)
+		if __unready.is_empty() and (not __sharing.is_empty() or __shown.any(__shares)):
 			__draw()
 		if Time.get_ticks_usec() >= until:
 			return
 
 
-## Draws the settlements chosen that are ready. Joint batches that hold the nearest of them stay as
-## they are until the last is ready: they are not filled twice, and no house goes missing while the
-## camera comes in over map3d_house_shadow_view_m and each settlement gets its own.
+## Draws the settlements chosen that are ready. Joint batches that hold any of them stay as they are
+## until the last is ready: they are not filled twice, and no house goes missing while settlements
+## that shared get their own.
 func __draw() -> void:
-	if is_busy() and __sharing.has(__shown[0]):
-		return
 	var ready: Array[String] = __shown.filter(__is_ready)
+	if is_busy() and __shown.any(func(code: String) -> bool: return __sharing.has(code)):
+		for code in ready:
+			if not __shares(code) and not __sharing.has(code) and not __standing.has(code):
+				__add(code)
+		return
+	var own: Array[String] = ready.filter(func(code: String) -> bool: return not __shares(code))
 	for code: String in __standing.keys():
-		if __far_out or not ready.has(code):
+		if not own.has(code):
 			for node: MultiMeshInstance3D in __own[code]:
 				node.hide()
 			__standing.erase(code)
@@ -346,20 +360,22 @@ func __draw() -> void:
 	_casters.clear()
 	if aprons: aprons.show_burgs(ready, _pos_of, _aabbs)
 	if national_flags: national_flags.sync(ready, _pos_of)
-	if __far_out:
-		__join(ready)
-	else:
-		for code in ready:
-			__stand(code)
+	for code in own:
+		__stand(code)
+	__join(ready.filter(__shares))
 
 
-## Settlement `code` drawn in its own batches, casting shadows if it is near.
-func __stand(code: String) -> void:
+## Settlement `code` drawn beside the others in its own batches, with its apron and its flag.
+func __add(code: String) -> void:
 	if aprons: aprons.show_burg(code, _pos_of, _aabbs)
 	if national_flags: national_flags.show_burg(code, _pos_of)
+	__stand(code)
+
+
+## Settlement `code`'s own batches shown, casting shadows if it is near.
+func __stand(code: String) -> void:
 	var near := __near.has(code)
-	var stood := __standing.has(code)
-	if not stood or __standing[code] != near:
+	if not __standing.has(code) or __standing[code] != near:
 		__standing[code] = near
 		for node: MultiMeshInstance3D in __own[code]:
 			node.visible = _lod_shown
@@ -552,8 +568,8 @@ var __target_was := Vector2.INF  ## the camera's target and distance a frame ago
 var __distance_was := 0.0
 
 
-## Farther out than map3d_house_shadow_view_m the settlements share a batch a type; nearer, each has
-## its own. Makes those ahead, hidden, for `usec` microseconds, so that the frame which crosses the
+## Farther out than map3d_house_shadow_view_m all settlements share a batch a type; nearer, those that
+## cast have their own. Makes those ahead, hidden, for `usec` microseconds, so that the frame which crosses the
 ## line has only to show them.
 func batch_ahead(usec: int) -> void:
 	if __unbatched.is_empty() or not __unready.is_empty() \

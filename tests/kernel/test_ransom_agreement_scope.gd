@@ -27,9 +27,9 @@ func _fixture(survivor: int) -> Dictionary:
 		var cohort := String(state.military_rosters[code].cohort_ids.back())
 		state.military_cohorts[cohort].identity = "noble"
 		if ArmySystem.is_foe(state, code):
-			e.received_laws["ransom"] = {"value": "execute", "decree_id": 99}
+			e.received_laws["ransom"] = LawVersion.new("execute", 99)
 		else:
-			state.law_in_force["unit:" + code] = {"ransom": {"value": "execute", "decree_id": 99}}
+			state.law_in_force["unit:" + code] = LawsHeld.new({"ransom": LawVersion.new("execute", 99)})
 	state.tick = 1
 	state.day = 7
 	var b1 := Battle.from_dict({"id": 1, "att": [f1], "def": [p1], "town": "", "rounds": 1, "start_day": 5, "place_x_m": 0, "place_y_m": 0, "actions": {},

@@ -242,7 +242,7 @@ func test_the_stewards_accounts_lead_to_a_manors_card() -> void:
 	_court(r)
 	await wait_process_frames(2)
 	session.fixture(func(st: GameState) -> void:
-		st.event_state["scheduled"] = []
+		EventState.edit_of(st).scheduled.clear()
 		session.kernel.engine.events._fire("c0_06m", st))
 	r.audience_with("char_steward")
 	var stage := r.current_screen as ConversationScene

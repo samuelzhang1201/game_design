@@ -510,7 +510,7 @@ static func __fight(repo: DataRepository, state: GameState, battle: Battle, toke
 ## only ever wounded. `kings_man`: the loser is the champion the king himself chose.
 static func __fate(repo: DataRepository, state: GameState, battle: Battle, token: String, loser: String,
 		loser_code: String, winner_code: String, fate: String, kings_man: bool, effects: Array) -> String:
-	if fate == "captured" and String(LawSystem.received(repo, state, "quarter", winner_code)["value"]) == "refuse":
+	if fate == "captured" and LawSystem.received(repo, state, "quarter", winner_code).value == "refuse":
 		fate = "killed"
 	if fate in ["captured", "killed"] and is_story_cast(repo, loser):
 		fate = "wounded"

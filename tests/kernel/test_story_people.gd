@@ -189,7 +189,7 @@ func test_the_chapter_plays_on_in_a_save_that_holds_them_captive() -> void:
 	for beat: Dictionary in data.events_by_id.values().filter(func(e: Dictionary) -> bool: return String(e["event_id"]).begins_with("c0_")):
 		for c: Dictionary in data.event_choices_all().filter(func(row: Dictionary) -> bool: return row["event_id"] == beat["event_id"]):
 			var old := saved.copy()
-			old.event_state["scheduled"] = [{"event_id": beat["event_id"], "due_tick": old.tick}]
+			EventState.edit_of(old).scheduled = [EventState.Beat.new(beat["event_id"], old.tick)]
 			events.roll(old)
 			if events.apply_choice(String(c["choice_id"]), old) == null:
 				continue   # an answer this state does not offer
@@ -222,7 +222,7 @@ func __fight(kind: String, code: String) -> Dictionary:
 	battle.att.order = Battle.Order.new("attack")
 	battle.def.order = Battle.Order.new("attack")
 	for unit: String in [code, foe]:
-		s.law_in_force["unit:" + unit] = {"battle_tactics": {"value": "unrestricted", "decree_id": 0}}
+		s.law_in_force["unit:" + unit] = LawsHeld.new({"battle_tactics": LawVersion.new("unrestricted", 0)})
 	if kind == "line":
 		Drawn.draw_up(f)
 	else:

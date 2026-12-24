@@ -118,7 +118,7 @@ func _chased(f: Dictionary, side_unit: String) -> void:
 	b.side(chases).order = Battle.Order.new("attack")
 	for code: String in b.side(chases).units:
 		Regiment.edit_of(f.state, code).tie.unset("battle_retreat")
-		f.state.law_in_force["unit:" + code] = {"battle_tactics": {"value": "unrestricted", "decree_id": 100}}
+		f.state.law_in_force["unit:" + code] = LawsHeld.new({"battle_tactics": LawVersion.new("unrestricted", 100)})
 	for code: String in b.side(runs).units:
 		Regiment.edit_of(f.state, code).tie.battle_retreat = true
 
@@ -213,11 +213,11 @@ func _surrender_fixture(survivor: int) -> Dictionary:
 	return f
 
 func _quarter(f: Dictionary, unit: String, value: String) -> void:
-	var law := {"quarter": {"value": value, "decree_id": 100}}
+	var law := LawVersion.new(value, 100)
 	if f.state.foes.has(unit):
-		Regiment.edit_of(f.state, unit).received_laws = law
+		Regiment.edit_of(f.state, unit).received_laws = {"quarter": law}
 	else:
-		f.state.law_in_force["unit:" + unit] = law
+		f.state.law_in_force["unit:" + unit] = LawsHeld.new({"quarter": law})
 
 func _offer(f: Dictionary, unit: String, id: String) -> Dictionary:
 	var b := BattleSystem.battle_of(f.state, unit)
