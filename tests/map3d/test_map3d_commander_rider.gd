@@ -786,7 +786,7 @@ func _walk_in(drawn_up: bool, right_m := 0.0, bal := {}) -> Dictionary:
 			var root: Node3D = piece.build.node
 			stood[code] = root.global_position + _flat(box["across"] * (float(box["right"]) + right_m)
 				+ box["face"] * 0.5 * (float(box["front"]) + float(box["rear"])))
-			rider._from = [Vector2((stood[code] as Vector3).x, (stood[code] as Vector3).z), 0.0]
+			rider._from = Map3DCommanderRider.Stand.new(Vector2((stood[code] as Vector3).x, (stood[code] as Vector3).z), 0.0)
 		rider.stand()
 		assert_true(rider.visible, code + " is drawn from the walk-in's first frame")
 		assert_almost_eq(Vector2(rider.global_position.x - (stood[code] as Vector3).x, rider.global_position.z - (stood[code] as Vector3).z).length(),
@@ -1005,7 +1005,7 @@ func test_no_ride_after_a_state_swap_or_from_nowhere() -> void:
 	f = _field()
 	layer = f["layer"]
 	rider = Map3DCommanderRider.of_piece(layer.built_piece(f["own"]))
-	rider._from = [Vector2(rider.global_position.x, rider.global_position.z) + Vector2(300.0, 0.0), 0.0]
+	rider._from = Map3DCommanderRider.Stand.new(Vector2(rider.global_position.x, rider.global_position.z) + Vector2(300.0, 0.0), 0.0)
 	rider._state = f["state"]
 	(layer.built_piece(f["own"]).build.node as Node3D).visible = false
 	rider.stand(0.1)
