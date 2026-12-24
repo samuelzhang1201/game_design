@@ -133,9 +133,16 @@ func refresh() -> void:
 		for c in box.get_children():
 			box.remove_child(c)  # gone now, not at the frame's end
 			c.queue_free()
-		for m: Dictionary in MissiveLog.column(session.kernel.state, col):
+		for m: Dictionary in __board_order(MissiveLog.column(session.kernel.state, col)):
 			box.add_child(_note(m))
 	_fill_desk()
+
+
+## A column's notes as they hang: the page of a bond that stands first, so that newer
+## letters never sink it; the rest as they came, newest first.
+func __board_order(letters: Array) -> Array:
+	var standing := func(m: Dictionary) -> bool: return m.has("bond")
+	return letters.filter(standing) + letters.filter(func(m: Dictionary) -> bool: return not standing.call(m))
 
 
 ## A language change words this again: Godot tells every node in the tree
