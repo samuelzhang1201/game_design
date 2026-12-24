@@ -71,7 +71,7 @@ func _place(excess: float) -> void:
 	Regiment.edit_of(s, code).y_m = at.y
 
 func _stock(t: String, crown: int) -> void:
-	s.town_stock[t] = {"crown": crown, "lord": 0, "house": 0}
+	s.town_stock[t] = TownStock.new(crown, 0, 0)
 	TownStores.sync_metrics(repo, s)
 
 func _of(ev: Array, type: String) -> Array:
@@ -91,7 +91,7 @@ func test_a_town_ahead_breaks_the_line_once_and_it_delivers_nothing() -> void:
 	var ev := SupplyLines.day_step(repo, s)
 	assert_eq(String(_ln().state), SupplyLines.FRONT)
 	assert_eq(_of(ev, "front").size(), 1, "said once")
-	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 100000, "nothing drawn")
+	assert_eq(TownStores.stock_of(s, town).crown, 100000, "nothing drawn")
 	assert_eq(int(s.regiments[code].supplies), 0, "nothing arrives")
 	assert_eq(int(_ln().m_drawn), 0)
 	assert_eq(int(_ln().m_fee), 0, "no cartage, as a cut line")
@@ -99,7 +99,7 @@ func test_a_town_ahead_breaks_the_line_once_and_it_delivers_nothing() -> void:
 	var again := SupplyLines.day_step(repo, s)
 	assert_eq(String(_ln().state), SupplyLines.FRONT)
 	assert_eq(_of(again, "front").size(), 0, "not said every day")
-	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 100000)
+	assert_eq(TownStores.stock_of(s, town).crown, 100000)
 
 
 func test_it_flows_again_past_the_hysteresis_with_one_event() -> void:
@@ -110,14 +110,14 @@ func test_it_flows_again_past_the_hysteresis_with_one_event() -> void:
 	var ev := SupplyLines.day_step(repo, s)
 	assert_eq(String(_ln().state), SupplyLines.FRONT)
 	assert_eq(ev.filter(func(e: Dictionary) -> bool: return String(e["regiment"]) == code).size(), 0)
-	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 100000)
+	assert_eq(TownStores.stock_of(s, town).crown, 100000)
 	_place(3.5)   # 3.5 <= 4: flows again
 	ev = SupplyLines.day_step(repo, s)
 	assert_eq(String(_ln().state), SupplyLines.FLOWING)
 	assert_eq(_of(ev, "front_cleared").size(), 1)
 	assert_eq(_of(ev, "restored").size(), 0, "never the cut road's word")
 	assert_gt(int(_ln().m_drawn), 0, "the wagons roll again")
-	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 100000 - int(_ln().m_drawn))
+	assert_eq(TownStores.stock_of(s, town).crown, 100000 - int(_ln().m_drawn))
 	assert_eq(_of(SupplyLines.day_step(repo, s), "front_cleared").size(), 0, "said once")
 
 

@@ -37,10 +37,7 @@ var current_location: String = LocationSystem.DEFAULT_LOCATION
 var cooldowns: Dictionary = {}
 var recent_outcomes: Array[OrderOutcome] = []
 var promises: Array[RoyalPromise] = []
-var event_state: Dictionary = {
-	"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
-	"flags": [], "last_action_tick": {},
-}
+var event_state := EventState.new()
 var pending_event: PendingEvent = null
 
 const SEASONS := ["spring", "summer", "autumn", "winter"]
@@ -214,11 +211,9 @@ var world_log: Array[Change.Entry] = []
 var manor_owner: Dictionary = {}
 ## cell id (String) -> [building codes] raised on it (data/economy/manor_buildings.csv).
 var manor_buildings: Dictionary = {}
-## cell id (String) -> [{building, start, days}]: works in progress on a
-## manor (building takes time) — start is the absolute
-## day the work began, days its build_days; ManorBuildings.advance_works moves
-## a finished one into manor_buildings.
-var manor_works: Dictionary = {}
+## The buildings going up (building takes time): ManorBuildings.advance_works moves a finished
+## one into manor_buildings.
+var manor_works: Array[ManorWork] = []
 ## cell id (String) -> {focus, since}: the chief good a manor was SET to
 ## work at (data/economy/manor_focus.csv) and the tick it was set, ONLY for manors
 ## whose focus was chosen — an absent manor works its terrain's default.
@@ -240,7 +235,7 @@ var governors: Dictionary = {}
 ## audit of it last caught him} (the truth). Per FLOW: the audit of a flow
 ## reads that flow's books, whoever kept them.
 var skims: Dictionary[String, Dictionary] = {}
-## Every time an audit caught a man skimming, in order.
+## Every time an audit caught a man skimming; their order says something for one man alone.
 var caught: Array[CaughtSkim] = []
 ## character id -> [record lines], permanent, each a reason (the debrief's data).
 var records: Dictionary = {}
@@ -385,16 +380,14 @@ var missives_seen_id := 0
 ## so a card opened mid-month can never decide what a spy's saved report
 ## says. province_code -> int.
 var wealth_tiers: Dictionary = {}
-## Each realm town's strategic stores in SUPPLY UNITS (TownStores): burg ->
-## {crown, lord, house}. crown and lord sum to metrics.strategic /
+## Each realm town's strategic stores in SUPPLY UNITS (TownStores), by burg.
+## crown and lord sum to metrics.strategic /
 ## lord_strategic; house is a house's stock the crown may buy.
-var town_stock: Dictionary = {}
+var town_stock: Dictionary[String, TownStock] = {}
 ## The supply lines (SupplyLines): regiment code -> its line.
 var supply_lines: Dictionary[String, SupplyLine] = {}
-## The hazards that come and go
-## (Hazards): id -> {kind, label, cells, start, end, source}, whole numbers;
-## an ended one stays (end <= tick) as the record.
-var hazards: Dictionary = {}
+## The hazards that come and go (Hazards), by id; an ended one stays (end <= tick).
+var hazards: Dictionary[String, Hazard] = {}
 ## True once the pack's zones were seeded (a new reign, or once for an old save).
 var hazards_seeded := false
 ## Bumped by every change to `hazards` (Hazards' cell index); not saved.
@@ -409,19 +402,16 @@ var military_index: Dictionary = {}
 var cache := StateCache.new()
 ## How many transactions were committed here (StateTx.commit): not saved.
 var commits := 0
-## The laws (LawSystem). Values are
-## Strings ("on", a choice's name, a range's digits).
-## law_code -> {value, decree_id, day}: what the crown has decreed.
-var law_decree: Dictionary = {}
+## The laws (LawSystem). law_code -> what the crown has decreed.
+var law_decree: Dictionary[String, LawDecree] = {}
 ## The development axes
 ## (DevelopmentSystem): realm code -> {renaissance, chivalry, tier_renaissance,
 ## tier_chivalry}, whole numbers; and every move with its reason.
 var development: Dictionary = {}
 var development_log: Array[Change.Entry] = []
-## scope_key ("province:<code>", "town:<code>", "unit:<code>") -> {law_code ->
-## {value, decree_id}}: what each place or unit follows. A place with no entry
-## follows the law's default. Read it through LawSystem.value.
-var law_in_force: Dictionary = {}
+## scope_key ("province:<code>", "town:<code>", "unit:<code>") -> what the place or unit follows.
+## One with no entry follows the law's default. Read it through LawSystem.value.
+var law_in_force: Dictionary[String, LawsHeld] = {}
 ## law_code -> the tick until which the law is on cooldown.
 var law_cooldown: Dictionary = {}
 ## The orders the council proposed (SuggestionGenerator.order_key) -> the tick it last did.
@@ -482,7 +472,7 @@ func to_dict() -> Dictionary:
 		"cooldowns": encode_values(cooldowns.duplicate()),
 		"recent_outcomes": encode_values(StateRecord.save_list(recent_outcomes)),
 		"promises": encode_values(StateRecord.save_list(promises)),
-		"event_state": encode_values(event_state.duplicate(true)),
+		"event_state": encode_values(event_state.to_dict()),
 		"pending_event": encode_values(pending_event.to_dict()) if pending_event != null else {},
 		"province_owner": province_owner.duplicate(),
 		"territory_log": encode_values(StateRecord.save_list(territory_log)),
@@ -499,7 +489,7 @@ func to_dict() -> Dictionary:
 		"skims": encode_values(skims.duplicate(true)),
 		"caught": encode_values(CaughtSkim.save(caught)),
 		"records": encode_values(records.duplicate(true)),
-		"manor_works": encode_values(manor_works.duplicate(true)),
+		"manor_works": encode_values(ManorWork.save(manor_works)),
 		"manor_log": encode_values(StateRecord.save_list(manor_log)),
 		"houses": encode_values(houses.duplicate(true)),
 		"realms": encode_values(realms.duplicate(true)),
@@ -551,14 +541,14 @@ func to_dict() -> Dictionary:
 		"next_missive_id": encode_values(next_missive_id),
 		"missives_seen_id": encode_values(missives_seen_id),
 		"wealth_tiers": encode_values(wealth_tiers.duplicate()),
-		"town_stock": encode_values(town_stock.duplicate(true)),
+		"town_stock": encode_values(StateRecord.save_table(town_stock)),
 		"supply_lines": encode_values(StateRecord.save_table(supply_lines)),
-		"hazards": encode_values(hazards.duplicate(true)),
+		"hazards": encode_values(StateRecord.save_table(hazards)),
 		"hazards_seeded": hazards_seeded,
-		"law_decree": encode_values(law_decree.duplicate(true)),
+		"law_decree": encode_values(StateRecord.save_table(law_decree)),
 		"development": encode_values(development.duplicate(true)),
 		"development_log": encode_values(StateRecord.save_list(development_log)),
-		"law_in_force": encode_values(law_in_force.duplicate(true)),
+		"law_in_force": encode_values(StateRecord.save_table(law_in_force)),
 		"law_cooldown": encode_values(law_cooldown.duplicate(true)),
 		"advice": encode_values(advice.duplicate()),
 		"forage_stripped": encode_values(forage_stripped.duplicate(true)),
@@ -577,7 +567,8 @@ const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "militar
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
-	"loans", "promises", "caught",
+	"loans", "promises", "caught", "hazards", "town_stock", "manor_works",
+	"event_state", "law_decree", "law_in_force",
 	"territory_log", "world_log", "manor_log", "development_log", "army_group_log"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
@@ -724,10 +715,7 @@ static func from_dict(d: Dictionary) -> GameState:
 		s.cooldowns[k] = int(decoded_cooldowns[k])
 	StateRecord.load_list(decode_values(d["recent_outcomes"]), s.recent_outcomes)
 	StateRecord.load_list(decode_values(d["promises"]), s.promises)
-	s.event_state = decode_values(d.get("event_state", {
-		"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
-		"flags": [], "last_action_tick": {},
-	}))
+	s.event_state.read(decode_values(d.get("event_state", {})))
 	var waiting: Dictionary = decode_values(d.get("pending_event", {}))
 	if not waiting.is_empty():
 		s.pending_event = PendingEvent.new()
@@ -761,7 +749,7 @@ static func from_dict(d: Dictionary) -> GameState:
 		for who: Variant in s.records:
 			s.records[who] = (s.records[who] as Array).map(
 				func(line: Variant) -> Variant: return Msg.legacy(String(line)) if line is String else line)
-	s.manor_works = decode_values(d.get("manor_works", {}))
+	ManorWork.load_saved(decode_values(d.get("manor_works", {})), s.manor_works)
 	# Saves from before buildings ate carry none: nothing stands idle.
 	s.idle_buildings = d.get("idle_buildings", {}).duplicate(true)
 	# Saves from before the trade routes carry none: every route is open.
@@ -844,21 +832,21 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.wealth_tiers = decode_values(d.get("wealth_tiers", {}))
 	# Saves from before the town stores carry none: TownStores.ensure seeds
 	# them from the pools on load (the kernel's load_campaign).
-	s.town_stock = decode_values(d.get("town_stock", {}))
+	StateRecord.load_table(decode_values(d.get("town_stock", {})), s.town_stock)
 	# Saves from before the supply lines carry none.
 	StateRecord.load_table(decode_values(d.get("supply_lines", {})), s.supply_lines)
 	# Saves from before the hazards were state carry neither key: the kernel's load_campaign
 	# seeds them once at the save's own tick (Hazards.ensure).
-	s.hazards = decode_values(d.get("hazards", {}))
+	StateRecord.load_table(decode_values(d.get("hazards", {})), s.hazards)
 	s.hazards_seeded = bool(d.get("hazards_seeded", false))
 	# Saves from before the laws carry none: the kernel's load_campaign seeds them from
 	# the metrics (LawSystem.ensure).
-	s.law_decree = decode_values(d.get("law_decree", {}))
+	StateRecord.load_table(decode_values(d.get("law_decree", {})), s.law_decree)
 	s.development = decode_values(d.get("development", {}))
 	ChangeLog.read(decode_values(d.get("development_log", [])), s.development_log)
 	if s.loaded_save_version < 12:
 		ChangeLog.keep_sentences(s.development_log)
-	s.law_in_force = decode_values(d.get("law_in_force", {}))
+	StateRecord.load_table(decode_values(d.get("law_in_force", {})), s.law_in_force)
 	s.law_cooldown = decode_values(d.get("law_cooldown", {}))
 	s.advice = decode_values(d.get("advice", {}))
 	s.forage_stripped = decode_values(d.get("forage_stripped", {}))

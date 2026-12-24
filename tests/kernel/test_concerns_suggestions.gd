@@ -129,7 +129,7 @@ func test_the_bond_is_measured_by_where_the_month_leads() -> void:
 	var short := ConcernScanner.scan(s, data, null, 1000).filter(func(c: Dictionary) -> bool: return c["metric"] == "grain")
 	assert_eq(int(short[0]["value"]), 33000)
 	assert_eq(int(short[0]["line"]), 39600)
-	s.event_state["flags"].append("c0_path_suppress")
+	EventState.edit_of(s).flags.append("c0_path_suppress")
 	assert_eq(__metrics(ConcernScanner.scan(s, data, null, 4000)), [], "the iron bond asks for less peace")
 
 

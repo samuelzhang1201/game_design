@@ -298,7 +298,7 @@ enters the kernel.
 **Building takes time and room.** `data/economy/manor_buildings.csv` `build_days`
 (from 20 — palisade, apiary — to 90 for a castle; granary 25, mill 30,
 chapel 40, market 45, manor house 60); `MANOR_BUILD` begins a work —
-`GameState.manor_works {cell: [{building, start, days}]}`, `start` the
+a `ManorWork` in `GameState.manor_works`, `start` the
 absolute day — that takes a slot until `ManorBuildings.advance_works` moves it
 into `manor_buildings`. A manor has `manor_slots_base` (3) slots (+
 `manor_slots_burg_bonus` (1) with a town). The news bar announces a work at

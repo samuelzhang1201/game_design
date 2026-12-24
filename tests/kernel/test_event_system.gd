@@ -166,16 +166,16 @@ func test_no_eligible_choices_returns_empty() -> void:
 	})
 
 	# Try to fire this event; should return null and leave state unchanged
-	var pity_before := int(s.event_state["pity"])
-	var cooldowns_before: Dictionary = s.event_state["cooldowns"].duplicate(true)
-	var once_before: Array = s.event_state["once"].duplicate(true)
+	var pity_before := int(s.event_state.pity)
+	var cooldowns_before: Dictionary = s.event_state.cooldowns.duplicate()
+	var once_before: Array = s.event_state.once.duplicate()
 	var pending_before := s.pending_event
 
 	var result := es._fire("ev_no_choice", s)
 
 	assert_null(result)
 	# State should be unchanged
-	assert_eq(int(s.event_state["pity"]), pity_before)
-	assert_eq(s.event_state["cooldowns"], cooldowns_before)
-	assert_eq(s.event_state["once"], once_before)
+	assert_eq(int(s.event_state.pity), pity_before)
+	assert_eq(s.event_state.cooldowns, cooldowns_before)
+	assert_eq(s.event_state.once, once_before)
 	assert_eq(s.pending_event, pending_before)

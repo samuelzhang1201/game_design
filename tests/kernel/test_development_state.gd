@@ -18,7 +18,7 @@ func _foreign() -> String:
 	return ""
 
 func _flags() -> Array:
-	return s.event_state.get("flags", [])
+	return s.event_state.flags
 
 func test_seed_gives_every_realm_start_scores_and_tier_zero() -> void:
 	var realms := DevelopmentSystem.realms(repo, s)

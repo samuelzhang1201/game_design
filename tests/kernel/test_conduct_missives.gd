@@ -125,9 +125,7 @@ func test_engine_files_one_letter_a_day() -> void:
 	engine.advance_day(state)
 	assert_eq(_reports().size(), 0, "a quiet day files none")
 	_place_in_field(a, prov)
-	var row: Dictionary = state.law_in_force.get(LawSystem.UNIT_PREFIX + a, {})
-	row["plunder"] = {"value": "forbid", "decree_id": 1}
-	state.law_in_force[LawSystem.UNIT_PREFIX + a] = row
+	LawsHeld.follow(state, LawSystem.UNIT_PREFIX + a, "plunder", LawVersion.new("forbid", 1))
 	Regiment.edit_of(state, a).supplies = 0
 	Regiment.edit_of(state, a).morale = 50
 	Regiment.edit_of(state, a).training = 50

@@ -4,8 +4,8 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## The laws have one way in:
 ## `LawSystem.value`. The rate metrics (`tax_rate`, `tariff_rate`,
 ## `grain_ration`) only mirror the decree, so no script reads them as the
-## rate in force; and no script reads `law_in_force` but the law layer and
-## the save. A source scan of scripts/ and tools/.
+## rate in force; and no script reads `law_in_force`, by its name
+## or through `LawsHeld.at`, but the law layer and the save. A source scan of scripts/ and tools/.
 
 ## Files that may name the rate metrics: the law layer (it writes the
 ## mirror and falls back on it for a state with no law state), the
@@ -14,7 +14,7 @@ const RATE_FILES := ["res://scripts/kernel/law_system.gd", "res://scripts/kernel
 	"res://scripts/kernel/game_state.gd", "res://scripts/kernel/world_ledger.gd"]
 ## Files that may read law_in_force: the law layer and the save.
 const FORCE_FILES := ["res://scripts/kernel/law_system.gd", "res://scripts/kernel/law_effects.gd",
-	"res://scripts/kernel/game_state.gd"]
+	"res://scripts/kernel/laws_held.gd", "res://scripts/kernel/game_state.gd"]
 ## Functions elsewhere that may: path -> function names. The realm
 ## economy's cache signature hashes the laws in force (a courier's arrival
 ## turns it) and the rate metrics (a state with no law state reads them);
@@ -22,7 +22,7 @@ const FORCE_FILES := ["res://scripts/kernel/law_system.gd", "res://scripts/kerne
 const FUNCTIONS := {"res://scripts/kernel/realm_economy.gd": ["realm_signature"]}
 
 const RATE_RX := '(metrics|\\bm)(\\.get\\(|\\[)"(tax_rate|tariff_rate|grain_ration)"|metrics\\.(tax_rate|tariff_rate|grain_ration)\\b'
-const FORCE_RX := '\\blaw_in_force\\b'
+const FORCE_RX := '\\blaw_in_force\\b|\\bLawsHeld\\.at\\b'
 
 
 func _scripts(dir: String) -> Array:

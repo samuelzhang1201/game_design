@@ -76,8 +76,8 @@ func test_a_lost_town_takes_its_stores_with_it() -> void:
 	var keep: String = towns[0]
 	var lose := _town_in_other_province(towns)
 	assert_ne(lose, "", "the pack has realm towns in two provinces")
-	s.town_stock[keep] = {"crown": 3000, "lord": 0, "house": 0}
-	s.town_stock[lose] = {"crown": 1000, "lord": 0, "house": 0}
+	s.town_stock[keep] = TownStock.new(3000, 0, 0)
+	s.town_stock[lose] = TownStock.new(1000, 0, 0)
 	TownStores.sync_metrics(repo, s)
 	var was := int(s.metrics["strategic"])
 	assert_eq(was, TownStores.gold_of_units(repo, 4000))
@@ -105,24 +105,24 @@ func test_the_catchment_follows_a_province_lost() -> void:
 
 func test_a_fall_is_taken_in_proportion_to_stock() -> void:
 	var towns: Array = TownStores.realm_towns(repo, s)
-	s.town_stock[towns[0]] = {"crown": 3000, "lord": 0, "house": 0}
-	s.town_stock[towns[1]] = {"crown": 1000, "lord": 0, "house": 0}
+	s.town_stock[towns[0]] = TownStock.new(3000, 0, 0)
+	s.town_stock[towns[1]] = TownStock.new(1000, 0, 0)
 	TownStores.sync_metrics(repo, s)
 	s.metrics["strategic"] = float(s.metrics["strategic"]) - 100.0
 	TownStores.reconcile(repo, s)
-	assert_eq(int(TownStores.stock_of(s, towns[0])["crown"]), 2250)
-	assert_eq(int(TownStores.stock_of(s, towns[1])["crown"]), 750)
+	assert_eq(TownStores.stock_of(s, towns[0]).crown, 2250)
+	assert_eq(TownStores.stock_of(s, towns[1]).crown, 750)
 
 func test_take_never_goes_below_empty() -> void:
 	var b: String = TownStores.realm_towns(repo, s)[0]
-	s.town_stock[b] = {"crown": 5, "lord": 0, "house": 0}
+	s.town_stock[b] = TownStock.new(5, 0, 0)
 	assert_eq(TownStores.take(s, b, "crown", 8), 5)
-	assert_eq(int(TownStores.stock_of(s, b)["crown"]), 0)
+	assert_eq(TownStores.stock_of(s, b).crown, 0)
 
 func test_reconcile_follows_a_metric_moved_elsewhere() -> void:
 	var towns: Array = TownStores.realm_towns(repo, s)
-	s.town_stock[towns[0]] = {"crown": 1000, "lord": 0, "house": 0}
-	s.town_stock[towns[1]] = {"crown": 1000, "lord": 0, "house": 0}
+	s.town_stock[towns[0]] = TownStock.new(1000, 0, 0)
+	s.town_stock[towns[1]] = TownStock.new(1000, 0, 0)
 	TownStores.sync_metrics(repo, s)
 	var before := TownStores.total(s, "crown")
 	# an order cost takes 20 gold of the crown's strategic goods (LEVY_RAISE)
@@ -134,19 +134,19 @@ func test_reconcile_follows_a_metric_moved_elsewhere() -> void:
 		assert_true(int(s.town_stock[b]["crown"]) >= 0)
 	# an event gives 7 gold: it lands in the depot
 	var depot := TownStores.depot(repo, s)
-	var had := int(TownStores.stock_of(s, depot)["crown"])
+	var had := TownStores.stock_of(s, depot).crown
 	s.metrics["strategic"] = float(s.metrics["strategic"]) + 7.0
 	TownStores.reconcile(repo, s)
-	assert_eq(int(TownStores.stock_of(s, depot)["crown"]), had + 7 * TownStores.units_per_gold(repo))
+	assert_eq(TownStores.stock_of(s, depot).crown, had + 7 * TownStores.units_per_gold(repo))
 
 func test_the_stores_survive_the_save() -> void:
 	var b: String = TownStores.realm_towns(repo, s)[0]
-	s.town_stock[b] = {"crown": 11, "lord": 22, "house": 33}
+	s.town_stock[b] = TownStock.new(11, 22, 33)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	assert_eq(TownStores.stock_of(back, b), {"crown": 11, "lord": 22, "house": 33})
+	assert_eq(TownStores.stock_of(back, b).to_dict(), {"crown": 11, "lord": 22, "house": 33})
 
 func test_days_of_stock_is_the_month_over_the_draw() -> void:
-	s.town_stock = {"t": {"crown": 100, "lord": 50, "house": 10}}
+	s.town_stock = {"t": TownStock.new(100, 50, 10)}
 	assert_eq(TownStores.days_of_stock(s, "t", 160), 30, "a month's draw lasts a month")
 	assert_eq(TownStores.days_of_stock(s, "t", 80), 60)
 	assert_eq(TownStores.days_of_stock(s, "t", 0), 160 * Calendar.DAYS_PER_TICK, "no draw is read as 1 a month")

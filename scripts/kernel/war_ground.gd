@@ -42,8 +42,8 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 		"weather": Weather.at(repo, state, at, state.absolute_day()) if state != null else Weather.CLEAR,
 		"places": _places_near(repo, at),
 		"hazards": Hazards.at_point(repo, state, at).filter(func(id: String) -> bool: return Hazards.known(repo, state, id)).map(
-			func(id: String) -> Dictionary: return {"id": id, "label": state.hazards[id]["label"],
-				"kind": String(state.hazards[id]["kind"]), "months_left": Hazards.months_left(state, id)}) \
+			func(id: String) -> Dictionary: return {"id": id, "label": state.hazards[id].label,
+				"kind": state.hazards[id].kind, "months_left": state.hazards[id].months_left(state)}) \
 			if state != null else [],
 		"regiment": {},
 	}
@@ -189,9 +189,9 @@ static func _hazard_lines(repo: DataRepository, r: Dictionary, out: Array) -> vo
 	for h: Dictionary in r.get("hazards", []):
 		var left := int(h["months_left"])
 		if left < 0:
-			_add(out, Msg.make("war.ground.hazard", {"hazard": h["label"], "what": hazard_words(repo, String(h["kind"]))}))
+			_add(out, Msg.make("war.ground.hazard", {"hazard": h["label"], "what": hazard_words(repo, h.kind)}))
 		else:
-			_add(out, Msg.make("war.ground.hazard_left", {"hazard": h["label"], "n": left, "what": hazard_words(repo, String(h["kind"]))}))
+			_add(out, Msg.make("war.ground.hazard_left", {"hazard": h["label"], "n": left, "what": hazard_words(repo, h.kind)}))
 
 
 ## The war economy at the point: the trade

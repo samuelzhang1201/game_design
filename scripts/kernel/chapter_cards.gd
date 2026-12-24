@@ -28,12 +28,12 @@ static func due(repo: DataRepository, state: GameState) -> Dictionary:
 
 ## Whether the player has gone on from the card.
 static func seen(state: GameState, card: String) -> bool:
-	return SEEN + card in state.event_state["flags"]
+	return SEEN + card in state.event_state.flags
 
 
 ## The player went on from the card. False for a card the table lacks, and for one seen before.
 static func mark_seen(repo: DataRepository, state: GameState, card: String) -> bool:
 	if seen(state, card) or not repo.chapter_cards.any(func(row: Dictionary) -> bool: return row["card_id"] == card):
 		return false
-	(state.event_state["flags"] as Array).append(SEEN + card)
+	EventState.edit_of(state).raise_flag(SEEN + card)
 	return true

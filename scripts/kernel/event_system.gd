@@ -17,30 +17,30 @@ func roll(state: GameState) -> PendingEvent:
 	# fires off the war, a faction or an ended story (_yields) yields to any other due
 	# entry, so the prologue's month-exact chain never slips: the waiting beat
 	# opens once that beat is answered (__open_waiting_beat).
-	var remaining: Array = []
-	for sc in state.event_state["scheduled"]:
-		var event_id := String(sc["event_id"])
-		if not data.events_by_id.has(event_id):
-			printerr("EventSystem: scheduled event %s not in events_by_id — dropped" % event_id)
+	var remaining: Array[EventState.Beat] = []
+	for beat in state.event_state.scheduled:
+		if not data.events_by_id.has(beat.event_id):
+			printerr("EventSystem: scheduled event %s not in events_by_id — dropped" % beat.event_id)
 			continue
-		remaining.append(sc)
+		remaining.append(beat)
 	var pick := -1
 	for i in remaining.size():
-		if int(remaining[i]["due_tick"]) > state.tick:
+		if remaining[i].due_tick > state.tick:
 			continue
 		if pick < 0:
 			pick = i
-		elif _yields(String(remaining[pick]["event_id"])) and not _yields(String(remaining[i]["event_id"])):
+		elif _yields(remaining[pick].event_id) and not _yields(remaining[i].event_id):
 			pick = i
 			break
-	var due := {}
+	var due: EventState.Beat = null
 	if pick >= 0:
 		due = remaining.pop_at(pick)
-	state.event_state["scheduled"] = remaining
-	if not due.is_empty():
+	var story := EventState.edit_of(state)
+	story.scheduled = remaining
+	if due != null:
 		return __fire_due(due, state)
-	state.event_state["pity"] = int(state.event_state["pity"]) + 1
-	var forced: bool = int(state.event_state["pity"]) > int(data.bal("event_pity_ticks"))
+	story.pity += 1
+	var forced: bool = story.pity > int(data.bal("event_pity_ticks"))
 	if not forced and not state.rng.chance(data.bal("event_base_chance")):
 		return null
 	var pool := eligible(state)
@@ -55,9 +55,9 @@ func eligible(state: GameState) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for row: Dictionary in data.events:
 		var id := String(row["event_id"])
-		if id in state.event_state["once"]:
+		if id in state.event_state.once:
 			continue
-		if int(state.event_state["cooldowns"].get(id, -99999)) > state.tick:
+		if state.event_state.cooldowns.get(id, EventState.NEVER) > state.tick:
 			continue
 		if TriggerDsl.evaluate(String(row["trigger"]), state, data):
 			out.append(row)
@@ -74,13 +74,13 @@ func _yields(event_id: String) -> bool:
 ## answer scheduled for this same month (`schedule:<id>:0`, or a branch whose rule
 ## has no delay), else a due beat that waited (_yields).
 func __open_next(state: GameState, effects: Array[Effect]) -> void:
-	var scheduled: Array = state.event_state["scheduled"]
+	var scheduled := EventState.edit_of(state).scheduled
 	for effect in effects:
 		var deed := effect as EventEffects.Deed
 		if deed == null or deed.kind not in ["schedule", "branch"]:
 			continue
 		for i in scheduled.size():
-			if scheduled[i]["event_id"] == deed.about and int(scheduled[i]["due_tick"]) <= state.tick:
+			if scheduled[i].event_id == deed.about and scheduled[i].due_tick <= state.tick:
 				__fire_due(scheduled.pop_at(i), state)
 				if state.pending_event != null:
 					return
@@ -91,16 +91,16 @@ func __open_next(state: GameState, effects: Array[Effect]) -> void:
 ## Opens the first due beat that yielded (_yields) in the council that has just answered its
 ## matter, so its news never waits for a month the chain leaves empty.
 func __open_waiting_beat(state: GameState) -> void:
-	var scheduled: Array = state.event_state["scheduled"]
+	var scheduled := EventState.edit_of(state).scheduled
 	for i in scheduled.size():
-		var event_id := String(scheduled[i]["event_id"])
-		if _yields(event_id) and int(scheduled[i]["due_tick"]) <= state.tick and data.events_by_id.has(event_id):
+		var event_id := scheduled[i].event_id
+		if _yields(event_id) and scheduled[i].due_tick <= state.tick and data.events_by_id.has(event_id):
 			__fire_due(scheduled.pop_at(i), state)
 			return
 
 ## Opens a scheduled beat, with the note it carries.
-func __fire_due(due: Dictionary, state: GameState) -> PendingEvent:
-	return _fire(String(due["event_id"]), state, due.get("note", {}))
+func __fire_due(due: EventState.Beat, state: GameState) -> PendingEvent:
+	return _fire(due.event_id, state, due.note)
 
 
 ## Opens the event `event_id`; `note` is said before its scene.
@@ -120,10 +120,11 @@ func _fire(event_id: String, state: GameState, note := {}) -> PendingEvent:
 		printerr("EventSystem: event %s fired with no eligible choices — skipped" % event_id)
 		return null
 	# Now mutate state
-	state.event_state["pity"] = 0
-	state.event_state["cooldowns"][event_id] = state.tick + int(row["cooldown_ticks"])
+	var story := EventState.edit_of(state)
+	story.pity = 0
+	story.cooldowns[event_id] = state.tick + int(row["cooldown_ticks"])
 	if String(row["once"]) == "1":
-		state.event_state["once"].append(event_id)
+		story.once.append(event_id)
 	state.pending_event = event
 	return event
 

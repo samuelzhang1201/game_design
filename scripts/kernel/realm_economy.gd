@@ -243,7 +243,7 @@ static func realm_signature(state: GameState) -> String:
 	return "%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d" % [state.tick, state.hazards_rev, state.manor_owner.hash(),
 		state.manor_buildings.hash(), state.manor_focus.hash(), state.idle_buildings.hash(),
 		state.world.hash(),
-		state.province_owner.hash(), state.manor_province.hash(), state.law_in_force.hash(),
+		state.province_owner.hash(), state.manor_province.hash(), StateRecord.revision_of_list(state.law_in_force.values()),
 		int(state.metrics.get("tax_rate", 0)), int(state.metrics.get("tariff_rate", 0))]
 
 ## Whether realm() (and so purses()) would answer from its cache: the realm
