@@ -15,7 +15,9 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 	for arc: String in ids(repo):
 		if outcome_of(state, arc) != "":
 			continue
-		var before: Dictionary[String, int] = state.arcs[arc].months_held if state.arcs.has(arc) else {}
+		var before: Dictionary[String, int] = {}
+		if state.arcs.has(arc):
+			before = state.arcs[arc].months_held
 		var now: Dictionary[String, int] = {}
 		var ending: Dictionary = {}
 		for rule: Dictionary in rules_of(repo, arc):
