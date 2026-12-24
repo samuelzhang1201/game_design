@@ -47,11 +47,10 @@ class Entry:
 	var tick := 0
 
 
-	func _init(p_tick := 0, p_delta := 0.0, p_reason: Variant = "", p_whole := false) -> void:
+	func _init(p_tick := 0, p_delta := 0.0, p_reason: Variant = "") -> void:
 		tick = p_tick
 		delta = p_delta
 		reason = p_reason
-		whole = p_whole
 
 
 	func _always() -> Array[String]:
