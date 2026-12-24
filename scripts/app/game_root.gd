@@ -61,7 +61,7 @@ func _enter_tree() -> void:
 func __stop_without_data() -> void:
 	push_error("the game's data did not load: " + DataRepository.last_error)
 	process_mode = Node.PROCESS_MODE_DISABLED
-	OS.alert(String(TranslationServer.translate("launch.no_data")).format({"reason": DataRepository.last_error}),
+	OS.alert(Words.say(null, null, "ui.launch.no_data", {"why": DataRepository.last_error}),
 		String(ProjectSettings.get_setting("application/config/name")))
 	get_tree().quit(1)
 
