@@ -155,7 +155,7 @@ func costs(state: GameState) -> Dictionary[String, Cost]:
 		var id := String(ch["choice_id"])
 		var after := StateTx.trial(state)
 		var answer := apply_choice(id, after)
-		if answer.is_empty():
+		if answer == null:
 			continue
 		var cost := Cost.new()
 		for pool: String in POOLS:
@@ -163,8 +163,9 @@ func costs(state: GameState) -> Dictionary[String, Cost]:
 			if lost > 0:
 				cost.paid[pool] = lost
 		cost.treasury = roundi(float(after.metrics["treasury"]))
-		cost.minds = (answer["effects"] as Array).any(func(e: Dictionary) -> bool:
-			return String(e["kind"]) == "opinion" and int(e["delta"]) < 0)
+		cost.minds = answer.effects.any(func(effect: Effect) -> bool:
+			var opinion := effect as Change.OfOpinion
+			return opinion != null and opinion.kind == "opinion" and opinion.delta < 0)
 		out[id] = cost
 	return out
 
