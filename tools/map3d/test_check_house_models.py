@@ -4,11 +4,11 @@ good model, or on a broken one.
 
   python3 -m pytest tools/map3d/test_check_house_models.py
 """
-import os
-
 import check_house_models as chm
 import numpy as np
 import pytest
+from PIL import Image
+from scale_houses import write_glb
 
 
 def _box(lo, hi):
@@ -42,17 +42,56 @@ def test_a_source_is_turned_scaled_and_stood_on_the_floor():
     assert np.abs(chm.stand(raw, house, -90.0) - house).max() > 1.0
 
 
-def _built(house):
-    return os.path.join(chm.OUT, house, house + ".glb")
+def _house(path, materials):
+    """A .glb house that carries no picture: for each of `materials` a standing
+    square 2 m a side, which takes the whole of its picture."""
+    corners = np.array([(0, 0, 0), (2, 0, 0), (2, 2, 0), (0, 2, 0)], np.float32)
+    uv = np.array([(0, 0), (1, 0), (1, 1), (0, 1)], np.float32)
+    index = np.array([0, 1, 2, 0, 2, 3], np.uint16)
+    blob, views, accessors, primitives = bytearray(), [], [], []
+    for n, _name in enumerate(materials):
+        for data, component, kind in ((corners + (3 * n, 0, 0), 5126, "VEC3"), (uv, 5126, "VEC2"), (index, 5123, "SCALAR")):
+            raw = np.ascontiguousarray(data, np.float32 if component == 5126 else np.uint16).tobytes()
+            views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(raw)})
+            accessors.append({"bufferView": len(views) - 1, "componentType": component, "count": len(data), "type": kind})
+            blob += raw + b"\0" * (-len(raw) % 4)
+        first = len(accessors) - 3
+        primitives.append({"attributes": {"POSITION": first, "TEXCOORD_0": first + 1}, "indices": first + 2, "material": n})
+    write_glb(str(path), {"asset": {"version": "2.0"}, "nodes": [{"mesh": 0}], "meshes": [{"primitives": primitives}],
+                          "materials": [{"name": name} for name in materials], "accessors": accessors,
+                          "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}, blob)
+    return str(path)
 
 
-def test_a_house_of_several_levels_is_measured_at_its_fullest():
-    parts = chm.surfaces(_built("cottage_a"))
-    assert [s["material"] for s in parts] == ["hh_roof0_cottage_a", "hh_wall0_cottage_a", "hh_window0_cottage_a"]
+LEVELS = ["hh_window0_hut", "hh_wall1_hut", "hh_wall0_hut", "hh_roof0_hut"]
 
 
-def test_a_file_without_pictures_is_measured_with_its_scenes():
-    assert set(chm.scene_pictures("cottage_a")) == {0, 1, 2}
-    rows = chm.check(_built("cottage_a"), "cottage_a")
+def test_a_house_of_several_levels_is_measured_at_its_fullest(tmp_path):
+    parts = chm.surfaces(_house(tmp_path / "hut.glb", LEVELS))
+    assert [s["material"] for s in parts] == ["hh_roof0_hut", "hh_wall0_hut", "hh_window0_hut"]
+
+
+def test_a_file_without_pictures_is_measured_with_its_scenes(tmp_path, monkeypatch):
+    Image.new("RGB", (64, 64)).save(tmp_path / "atlas.png")
+    (tmp_path / "wall.tres").write_text(
+        '''[ext_resource type="Texture2D" path="res://atlas.png" id="atlas"]
+[resource]
+shader_parameter/albedo_tex = ExtResource("atlas")
+''')
+    (tmp_path / "hut.tscn").write_text(
+        '''[ext_resource type="Material" path="res://wall.tres" id="wall"]
+[ext_resource type="Texture2D" path="res://atlas.png" id="slate"]
+[sub_resource type="ShaderMaterial" id="roof"]
+shader_parameter/albedo_tex = ExtResource("slate")
+[node name="Hut"]
+surface_material_override/0 = SubResource("roof")
+surface_material_override/1 = ExtResource("wall")
+surface_material_override/2 = ExtResource("wall")
+''')
+    monkeypatch.setattr(chm, "ROOT", str(tmp_path))
+    monkeypatch.setattr(chm, "SCENES", str(tmp_path))
+    assert chm.scene_pictures("hut") == {0: (64, 64), 1: (64, 64), 2: (64, 64)}
+    rows = chm.check(_house(tmp_path / "hut.glb", LEVELS), "hut")
     assert [what for what, must, ok, _figures in rows if must and not ok] == []
-    assert sum(what == "texels" for what, _must, _ok, _figures in rows) == 2      # the walls and the roof
+    assert [figures.split()[:2] for what, _must, _ok, figures in rows if what == "texels"] == [
+        ["wall", "32.0"], ["roof", "32.0"]]
