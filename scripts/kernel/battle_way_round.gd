@@ -12,7 +12,7 @@ const TURNS_DEG: Array[int] = [0, 45, -45, 90, -90, 135, -135]
 
 ## The waypoints of `code`'s road to `to`; [] when no cell of a foe who holds his ground lies across
 ## the plain road, and when no way round is open, by the ground or because foes stand on every side:
-## it then breaks through on the plain road. `battle`: the one it leaves, {} when it is out of it.
+## it then breaks through on the plain road. `battle`: the one it leaves, null when it is out of it.
 static func waypoints(repo: DataRepository, state: GameState, battle: Battle, code: String, to: Vector2i) -> Array:
 	var foes := foes_about(repo, state, code)
 	var here := Units.at_m(repo, state, code)

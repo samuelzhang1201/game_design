@@ -58,7 +58,7 @@ static func __spread(repo: DataRepository, state: GameState, battle: Battle, gua
 
 
 ## `column` marches from its camp to the ground beside `guard`, front to him, and the two enter
-## the battle there (it is opened where `battle` is empty). Whether it went in; one with no open
+## the battle there (it is opened where `battle` is null). Whether it went in; one with no open
 ## ground beside him keeps its camp.
 static func __go_in(repo: DataRepository, state: GameState, battle: Battle, town: String, column: String,
 		guard: String, events: Array) -> bool:

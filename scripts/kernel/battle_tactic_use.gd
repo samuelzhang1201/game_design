@@ -118,7 +118,7 @@ static func riding_out(repo: DataRepository, state: GameState, battle: Battle, f
 static func __open_foe(repo: DataRepository, state: GameState, battle: Battle, code: String, file: int) -> String:
 	var best := ""
 	var best_key: Array = []
-	for foe: String in battle["def" if code in battle.att else "att"]:
+	for foe: String in battle.units("def" if code in battle.att else "att"):
 		if not BattleLines.open_side(battle, foe) or BattleLines.opposite(battle, foe) == "" \
 				or not BattleEngagement.stands(repo, state, battle, foe):
 			continue

@@ -66,7 +66,7 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Battle
 		result["reason"] = Msg.make("battle.reason.task_no_enemy")
 		return result
 	if action == "pursue":
-		var opponents: Array = battle["def" if side == "att" else "att"] if target == "" else [target]
+		var opponents: Array = battle.units("def" if side == "att" else "att") if target == "" else [target]
 		var withdrawing := false
 		for enemy: String in opponents:
 			if Units.can_fight(repo, state, enemy) \
@@ -95,7 +95,7 @@ static func _interceptors(repo: DataRepository, state: GameState, battle: Battle
 	var target := String(record["request"]["target_unit"])
 	var near: Array = [BattleLines.opposite(battle, unit)]
 	if BattleSystem.canonical(state, int(record["request"]["battle_id"])) != int(battle.id):
-		near = (battle["def" if side == "att" else "att"] as Array).filter(func(enemy: String) -> bool:
+		near = battle.units("def" if side == "att" else "att").filter(func(enemy: String) -> bool:
 			return Units.within(Units.at_m(repo, state, unit), Units.at_m(repo, state, enemy), int(repo.bal("battle_contact_km") * 1000)))
 	var out := near.filter(func(enemy: String) -> bool:
 		return enemy != "" and enemy != target and BattleEngagement.stands(repo, state, battle, enemy))

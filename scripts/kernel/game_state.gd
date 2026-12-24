@@ -304,8 +304,7 @@ var sieges: Dictionary[String, Siege] = {}
 var siege_next_id := 0
 ## One per occupied town (SiegeSystem: a capture), either side's: town -> its Occupation.
 var occupations: Dictionary[String, Occupation] = {}
-## The battles being fought (BattleSystem): an Array of {id, att, def
-## (regiment codes), start_day, rounds, place_x_m, place_y_m, town}.
+## The battles being fought (BattleSystem).
 var battles: Array[Battle] = []
 ## A merged-away battle's id (as a string) -> the id it merged into (BattleMerge);
 ## BattleSystem.battle_by_id and canonical follow it, chains included.

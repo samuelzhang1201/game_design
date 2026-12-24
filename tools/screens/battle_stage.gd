@@ -139,9 +139,9 @@ static func reinforce(session: Session, own: String, arm: String) -> Array:
 	var where := func(c: String) -> Vector2:
 		return Vector2(Units.record(session.kernel.state, c).at())
 	for side: String in ["att", "def"]:
-		var mine := String(battle[side][0])
+		var mine := String(battle.units(side)[0])
 		var at: Vector2 = where.call(mine)
-		var them: Vector2 = where.call(String(battle["def" if side == "att" else "att"][0]))
+		var them: Vector2 = where.call(String(battle.units("def" if side == "att" else "att")[0]))
 		var hostile := ArmySystem.is_foe(session.kernel.state, mine)
 		var pool: Array = (session.kernel.state.foes if hostile else session.kernel.state.regiments).keys().filter(func(c: String) -> bool:
 			return BattleSystem.battle_of(session.kernel.state, c) == null and not ArmyRoute.is_naval(session.kernel.data, session.kernel.state, c))

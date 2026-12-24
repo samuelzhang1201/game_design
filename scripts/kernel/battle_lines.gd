@@ -17,7 +17,7 @@ static func is_shooter(repo: DataRepository, state: GameState, code: String) -> 
 static func fill(battle: Battle, side: String, files: Array[int], able: Array[String],
 		shooters: Array[String]) -> void:
 	var cells: Dictionary = battle.ground.cells
-	var foes: Array = battle["def" if side == "att" else "att"]
+	var foes := battle.units("def" if side == "att" else "att")
 	for code: String in cells.keys():
 		if not code in able and not code in foes:
 			cells.erase(code)

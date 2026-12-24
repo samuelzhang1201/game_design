@@ -83,7 +83,7 @@ static func issue(repo: DataRepository, state: GameState, raw: Dictionary) -> Di
 	if not Msg.is_ok(quote["reason"]):
 		return {"status": "invalid", "reason": quote["reason"]}
 	var record := {"request": order, "status": "pending", "reserved_gold": int(quote["reserved_gold"]),
-		"reason": Msg.make("army.warrant.reward_reserved"), "result": {}, "targets": BattleSystem.battle_by_id(state, int(order["battle_id"])).units(String(order["side"])).duplicate()}
+		"reason": Msg.make("army.warrant.reward_reserved"), "result": {}, "targets": BattleSystem.battle_by_id(state, int(order["battle_id"])).codes(String(order["side"]))}
 	record["target_counts"] = {}
 	for code: String in record["targets"]:
 		record["target_counts"][code] = MilitaryRoster.living(state, code)
@@ -131,6 +131,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 		var capture := surrender(repo, state, battle, side, id)
 		if capture.has("error"):
 			return invalidate(repo, state, id, capture["error"])
+		battle = BattleSystem.edit_by_id(state, int(order["battle_id"]))   # the commit may have moved the record
 		result["capture_handoff"] = capture
 		if bool(capture.get("accepted", false)):
 			result["effects"].append({"kind": "personnel", "metric": "army", "reason": capture["reason"],

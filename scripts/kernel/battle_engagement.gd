@@ -42,7 +42,7 @@ static func chases(repo: DataRepository, state: GameState, battle: Battle, code:
 ## task's own when that names one; "" when there is none.
 static func quarry(repo: DataRepository, state: GameState, battle: Battle, code: String) -> String:
 	var named := String(BattleRounds.unit_action(repo, state, battle, code).get("pursuit_target", ""))
-	return __nearest(repo, state, code, (battle[__other(battle, code)] as Array).filter(func(foe: String) -> bool:
+	return __nearest(repo, state, code, battle.units(__other(battle, code)).filter(func(foe: String) -> bool:
 		return named in ["", foe] and leaving(state, battle, foe) and Units.can_fight(repo, state, foe) \
 			and not Units.record(state, foe).tie.captured \
 			and lawful(repo, state, battle, code, foe)))
@@ -106,7 +106,7 @@ static func __struck(repo: DataRepository, state: GameState, battle: Battle, kin
 	var there := targets.filter(func(code: String) -> bool:
 		return Units.can_fight(repo, state, code) and not Units.record(state, code).tie.captured)
 	var ranked: Array = []
-	for code: String in battle["def" if side == "att" else "att"]:
+	for code: String in battle.units("def" if side == "att" else "att"):
 		if not stands(repo, state, battle, code) or (kind == "pursuit" and not chases(repo, state, battle, code)) \
 				or (kind == "storm" and battle.ground.reserves.has(code)):
 			continue
