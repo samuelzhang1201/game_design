@@ -417,7 +417,8 @@ func _render_history() -> void:
 	# _render_beat, which has already run by the time the words land. What is
 	# said after that block (an answer's outcome, a typed word) is the newest
 	# line again.
-	var block := 2 if current_beat().get("event", {}).has("note") else 1   # the note stands over its scene
+	var event: PendingEvent = current_beat().get("event")
+	var block := 1 if event == null or event.note.is_empty() else 2   # the note stands over its scene
 	var one_block := speech.size() <= block and String(current_beat().get("kind", "")) in ["event", "narration"]
 	_speech_to_newest = not one_block
 	%SpeechScroll.set_deferred("scroll_vertical", 0 if one_block else 1000000)
@@ -1100,8 +1101,9 @@ func _advance() -> void:
 				# have its scene told after its outcome.
 				if _resolved_event:
 					return
-				if b["event"].has("note"):   # what decided it, over the scene: the bond's lines (Bond.read)
-					_say("herald", b["event"]["note"])
+				var event: PendingEvent = b["event"]
+				if not event.note.is_empty():   # what decided it, over the scene: the bond's lines (Bond.read)
+					_say("herald", event.note)
 				_say(String(b["speaker"]), res["said"]))
 			for choice in (b["event"] as PendingEvent).choices:
 				var line := _add_reply(choice.label, _on_event_choice.bind(choice.choice_id))

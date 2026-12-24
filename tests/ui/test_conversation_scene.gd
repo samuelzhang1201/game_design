@@ -919,10 +919,10 @@ func test_an_event_says_its_note_before_its_scene() -> void:
 	session.fixture(func(st: GameState) -> void:
 		st.event_state["scheduled"] = [{"event_id": "c0_16", "due_tick": st.tick,
 			"note": Msg.make("outcome.bond.kept")}]
-		st.pending_event = {}
+		st.pending_event = null
 		EventSystem.new(session.kernel.data).roll(st))
 	var c := _scene_with([{"kind": "event", "portrait_id": "round_table", "speaker": "council",
-		"event": session.kernel.state.pending_event.duplicate(true)}], TickReport.new())
+		"event": session.kernel.state.pending_event}], TickReport.new())
 	await wait_process_frames(3)
 	var said := c.said_text()
 	assert_gt(said.find("The bond is kept"), -1)
