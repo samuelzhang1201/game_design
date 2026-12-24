@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), "palaces"))
 import build_palaces as bp  # noqa: E402
 import hand_house as hh  # noqa: E402
 from build_palaces import Face  # noqa: E402
-from hand_house import near, of  # noqa: E402
+from hand_house import block, light, near, of  # noqa: E402
 
 NAME = "market_hall"
 FOOT = -18.0                  # the footing's bottom, as under the houses
@@ -48,10 +48,6 @@ RISE = (APEX - EAVE) / D
 BAYS = (-11.2, -5.6, 0.0, 5.6, 11.2)
 SILL, LIGHT_W, LIGHT_TALL = 10.2, 2.4, 2.3
 TIMBER = "door"               # the mason's surface that timber is laid on
-
-
-def block(m, x0, x1, y0, y1, z0, z1, surface=TIMBER):
-    m.solid(surface, [[(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)] for y in (y0, y1)])
 
 
 def brace(m, x, z, toward, reach, y0, y1):
@@ -95,20 +91,6 @@ def floor(m):
         for i, x in enumerate(POSTS_X):
             for s in ((1.0,) if i == 0 else (-1.0,) if i == len(POSTS_X) - 1 else (-1.0, 1.0)):
                 brace(m, x, z, (s, 0.0), 1.9, 4.6, BEAM)
-
-
-def light(m, f, u, sill, w, tall):
-    """One window, made once: three lights in an oak frame."""
-    f.box(m, u - w / 2, u + w / 2, sill, sill + tall, -0.2, 0.05, "glass", shade=hh.lamp(f.p(u, sill, 0.0)))
-    if not near(1):
-        return
-    bars = [(-w / 2 - 0.22, -w / 2), (w / 2, w / 2 + 0.22)]
-    if near(0):
-        bars += [(-w / 6 - 0.07, -w / 6 + 0.07), (w / 6 - 0.07, w / 6 + 0.07)]
-    for a, b in bars:
-        f.box(m, u + a, u + b, sill, sill + tall, -0.1, 0.2, TIMBER)
-    f.box(m, u - w / 2 - 0.22, u + w / 2 + 0.22, sill + tall, sill + tall + 0.24, -0.1, 0.24, TIMBER)
-    f.box(m, u - w / 2 - 0.3, u + w / 2 + 0.3, sill - 0.26, sill, -0.1, 0.34, TIMBER, head=0.1)
 
 
 def frame(m, f, half, windows, step=1.4):

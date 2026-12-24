@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Each GUT suite's run time, which CI's batches are packed by (tests/suite_times.json).
+"""Each GUT suite's run time, by which the scripts are dealt to machines and Godots (tests/suite_times.json).
 
   python3 tools/suite_times.py --print JUNIT.xml        # run_tests.sh: one `suite_time` line per suite
   gh run view RUN --log | python3 tools/suite_times.py --update -   # refresh from a CI run's logs
   python3 tools/suite_times.py --update a.log b.xml ...  # from saved logs or GUT JUnit files
+  python3 tools/suite_times.py --average run1.log run2.log ...  # each suite's mean over several runs (daily-report.yml)
 
 The JSON keeps seconds of GUT time per suite, as a CI runner measured it. A suite
 `--update` does not see keeps its old time; a suite that no longer exists is dropped.
@@ -31,6 +32,15 @@ def log_times(text):
     return {m.group(2): float(m.group(1)) for m in LINE.finditer(text)}
 
 
+def mean_times(runs):
+    """{suite path: mean seconds} over the runs that ran the suite."""
+    seconds = {}
+    for run in runs:
+        for path, time in run.items():
+            seconds.setdefault(path, []).append(time)
+    return {path: sum(times) / len(times) for path, times in seconds.items()}
+
+
 def load():
     return json.loads(TIMES.read_text())
 
@@ -49,13 +59,14 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--print', metavar='JUNIT', help='Print one suite_time line per suite of a GUT JUnit file.')
     group.add_argument('--update', nargs='+', metavar='FILE', help='CI logs, run_tests.sh output or JUnit files ("-" reads stdin).')
+    group.add_argument('--average', nargs='+', metavar='RUN', help='One log a run: takes the mean over the runs.')
     args = parser.parse_args()
     if args.print:
         for path, seconds in sorted(junit_times(args.print).items()):
             print(f'suite_time {seconds:.1f} {path}')
         return
-    found = {}
-    for name in args.update:
+    found = mean_times([log_times(Path(name).read_text(errors='replace')) for name in args.average or []])
+    for name in args.update or []:
         if name.endswith('.xml'):
             found.update(junit_times(name))
         else:

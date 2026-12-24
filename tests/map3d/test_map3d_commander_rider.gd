@@ -223,7 +223,7 @@ func test_a_unit_whose_commander_fell_is_seen_leaderless() -> void:
 			code = String(reg["regiment_code"])
 			break
 	assert_ne(code, "")
-	state.military_rosters[code].appoint(state.absolute_day(), "", "", "test: the commander fell")
+	UnitRoster.edit_of(state, code).appoint(state.absolute_day(), "", "", "test: the commander fell")
 	layer.refresh()
 	assert_null(Map3DCommanderRider.of_piece(layer.built_piece(code)), "no commander, no figure")
 	assert_eq((layer.built_piece(code).build.node as Node3D).get_children().filter(

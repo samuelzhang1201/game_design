@@ -62,6 +62,18 @@ uniform float bob_pitch_deg = 1.0;
 uniform float bob_heave_m = 0.3;
 uniform float bob_period_s = 7.0;
 
+// A surface that goes round on an axle — a crane's treadwheel, a mill's wheel or
+// sails — is a surface of its own in the house's mesh, with a material that names
+// the axle: a point on it (turn_axle) and its direction (turn_axis), in the mesh's
+// own metres. turn_deg_s 0: it stands still. With turn_back_s it goes there and
+// back in that time, as a wheel does that winds a rope up and lets it down. Two
+// of a kind never go in step (phase_of). Sails are built upright, as a +: the
+// mesh's box then holds them at every angle.
+uniform float turn_deg_s = 0.0;
+uniform float turn_back_s = 0.0;
+uniform vec3 turn_axle = vec3(0.0);
+uniform vec3 turn_axis = vec3(1.0, 0.0, 0.0);
+
 // A fortification's weathering, per pixel (the
 // grime baked into the vertex colour is off on the walls, and a few vertices
 // a 24 m module could not carry it): a damp stain rising from the ground to
@@ -75,6 +87,14 @@ uniform float stain_streak = 0.0;
 uniform float stain_streak_m = 1.4;
 uniform float stain_streak_top_m = 12.0;
 uniform float stain_streak_len_m = 7.0;
+// A church's walls: rain streaks under every ledge, whose height over the model's ground, in hundreds
+// of metres, is the vertex colour's alpha (1: no ledge); and light and dark patches of its stone.
+uniform float stain_ledge = 0.0;
+uniform float patch_gain = 0.0;
+varying flat float ledge_m;
+// Moss on the slopes of a roof that face north.
+uniform float moss = 0.0;
+uniform vec4 moss_color : source_color = vec4(0.33, 0.36, 0.22, 1.0);
 // Windows by night: the shader global `night_lamps` lights the windows of some of
 // the houses.
 global uniform float night_lamps;
@@ -85,8 +105,11 @@ uniform float lamp_far = 0.06;
 uniform float window_px = 16.0;
 uniform float window_dark = 0.42;
 // At 1 each window is lit by itself, one after the other as night falls: its number is its vertices'
-// red (material hh_window_*).
+// red (material hh_window_*); number 0 stays dark. A lamp_share well above 1
+// lights every number all night (a church).
 uniform float lamp_each = 0.0;
+// How far a lit window shows the colours of its own picture: 1 for a church's coloured glass.
+uniform float lamp_glass = 0.0;
 varying flat float luck;
 varying float l_up;   // the vertex's own height over the model's ground (z = 0 in the bake)
 
@@ -102,10 +125,31 @@ float stain_noise(vec2 p) {
 		mix(stain_hash(i + vec2(0.0, 1.0)), stain_hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 
+// 0..1, a building's own by its place.
+float phase_of(vec2 at) {
+	return fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+// The turn by `angle` about the unit vector `k`.
+mat3 turn_about(vec3 k, float angle) {
+	float c = cos(angle);
+	float s = sin(angle);
+	vec3 w = k * (1.0 - c);
+	return mat3(w * k.x + vec3(c, k.z * s, -k.y * s), w * k.y + vec3(-k.z * s, c, k.x * s), w * k.z + vec3(k.y * s, -k.x * s, c));
+}
+
 void vertex() {
+	if (turn_deg_s != 0.0) {
+		float phase = phase_of(MODEL_MATRIX[3].xz);
+		float run = turn_back_s > 0.0 ? turn_back_s / 6.2831853 * sin(6.2831853 * (TIME / turn_back_s + phase)) : TIME + phase * 360.0;
+		mat3 turn = turn_about(normalize(turn_axis), mod(radians(turn_deg_s) * run, 6.2831853));
+		VERTEX = turn * (VERTEX - turn_axle) + turn_axle;
+		NORMAL = turn * NORMAL;
+		TANGENT = turn * TANGENT;
+		BINORMAL = turn * BINORMAL;
+	}
 	if (bob_on > 0.0) {
-		vec2 at = MODEL_MATRIX[3].xz;
-		float t = TIME * 6.2831853 / bob_period_s + fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853;
+		float t = TIME * 6.2831853 / bob_period_s + phase_of(MODEL_MATRIX[3].xz) * 6.2831853;
 		float roll = radians(bob_roll_deg) * sin(t) * bob_on;
 		float pitch = radians(bob_pitch_deg) * sin(t * 0.71 + 1.7) * bob_on;
 		mat3 rx = mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, cos(roll), sin(roll)), vec3(0.0, -sin(roll), cos(roll)));
@@ -115,6 +159,8 @@ void vertex() {
 	}
 	l_up = VERTEX.y;
 	luck = stain_hash(floor(MODEL_MATRIX[3].xz) + floor(COLOR.r * 255.0) * lamp_each);
+	luck *= 1.0 - lamp_each * (1.0 - step(1.0, COLOR.r * 255.0));
+	ledge_m = COLOR.a * 100.0;
 	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	w_up = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	tint = vec3(1.0);
@@ -154,6 +200,22 @@ void fragment() {
 		float down = clamp((l_up - (stain_streak_top_m - stain_streak_len_m * (0.5 + col))) / stain_streak_len_m, 0.0, 1.0);
 		c *= 1.0 - stain_streak * smoothstep(0.18, 0.45, col) * down * step(l_up, stain_streak_top_m + 0.5);
 	}
+	if (patch_gain > 0.0) {
+		float across = w_pos.x * 0.7071 + w_pos.z * 0.7071;
+		c *= 1.0 + patch_gain * (stain_noise(vec2(across / 5.3, l_up / 3.7)) + 0.6 * stain_noise(vec2(across / 1.9, l_up / 1.4)) - 0.8);
+	}
+	if (stain_ledge > 0.0 && ledge_m < 99.0) {
+		// each run of water has its own width, length and strength
+		float at = w_pos.x * 0.7071 + w_pos.z * 0.7071;
+		float run = stain_noise(vec2(at / 0.55, ledge_m)) * stain_noise(vec2(at / 2.1, ledge_m + 7.7));
+		float fall = (ledge_m - l_up) / (0.8 + 7.0 * run);
+		c *= 1.0 - stain_ledge * smoothstep(0.1, 0.4, run) * (1.0 - smoothstep(0.0, 1.0, fall)) * step(0.0, fall);
+	}
+	if (moss > 0.0) {
+		float north = smoothstep(0.25, 0.6, -w_up.z * sign(w_up.y)) * smoothstep(0.2, 0.4, abs(w_up.y));
+		float grows = stain_noise(w_pos.xz / 3.1 + w_pos.y / 4.0) * 0.65 + stain_noise(w_pos.xz / 0.7 + w_pos.y) * 0.35;
+		c = mix(c, moss_color.rgb * (0.6 + dot(c, vec3(1.2))), moss * north * smoothstep(0.48, 0.72, grows));
+	}
 	if (weather_on > 0.0) {
 		vec2 uv = ((w_pos.xz - weather_origin) / weather_m_per_px) / (weather_step_px * vec2(textureSize(weather_now, 0)));
 		vec4 wx = mix(texture(weather_now, uv), texture(weather_next, uv), weather_blend);
@@ -178,8 +240,8 @@ void fragment() {
 		// too far to make a window out, the lit ones warm the whole wall
 		pane = mix(pane, lamp_far, smoothstep(0.6, 2.0, max(fwidth(w_pos.x), max(fwidth(w_pos.y), fwidth(w_pos.z)))));
 		float upright = 1.0 - smoothstep(0.25, 0.4, abs(w_up.y));
-		EMISSION = lamp_color.rgb * lamp_energy * night_lamps * pane * upright
-			* step(1.0 - lamp_share * mix(1.0, night_lamps, lamp_each), luck) * (0.6 + 0.4 * luck);
+		EMISSION = lamp_color.rgb * mix(vec3(1.0), texture(albedo_tex, UV).rgb, lamp_glass) * lamp_energy * night_lamps * pane * upright
+			* step(max(0.001, 1.0 - lamp_share * mix(1.0, night_lamps, lamp_each)), luck) * (0.6 + 0.4 * luck);
 	}
 	ROUGHNESS = roughness;
 	METALLIC = 0.0;

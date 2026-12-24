@@ -649,3 +649,33 @@ dictionary. An arrow was a dictionary whose keys appeared as it flew, landed and
 | `Map3DImpact.held` | gone: only its test called it |
 
 The driver and the volleys read their tune once for a repo, not every frame.
+
+## Records in the state share one base, `StateRecord`, and are never changed once shared
+
+**Date:** 2026-12-24. Issue #1180 (package 1 of #1179).
+
+`MilitaryCohort` and `UnitRoster` each wrote their saving, reading, copying and fingerprint by
+hand, and a transaction changed both tables in the live state and undid its writes from a
+journal. A record now says which fields it saves and the base
+(`scripts/kernel/state_record.gd`) does the rest. A copy of the state shares the records, and
+a shared record is never written: the writer takes a clone. So a state that was handed out
+stays as it was, and a rollback is letting the copy go. How a class is moved onto the base:
+`KERNEL_INTERNALS.md` §4. The save is unchanged.
+
+| Before | After |
+|---|---|
+| `StateTx.put(table, key, record)`, `drop`, `clear` | `table[key] = record`, `table.erase(key)`, `table.clear()` on `work` |
+| `state.military_rosters[code].add_cohort(id)` and every other write method | `UnitRoster.edit_of(state, code).add_cohort(id)` |
+| `StateTx.touch(self)` and `revision += 1` in a write method | `touch()` |
+| `StateTx.JOURNALED`, `GameState.copy(share)` | `GameState.RECORDS`, `GameState.copy()` |
+| the journal, `StateTx.__open`, the undo when a transaction is freed | gone |
+| `GameState.cohorts_to_dict(t)`, `rosters_to_dict(t)` | `StateRecord.save_table(t)` |
+| `GameState.cohorts_from_dict(d)`, `rosters_from_dict(d)` | `StateRecord.load_table(d, t)`, into an empty typed table |
+| `UnitRoster.revision_of(t)` | `StateRecord.revision_of(t)` |
+| `has_promises()`, `has_living_cap()` (unused) | gone; `holds(field)` says whether the save carries a field |
+
+A commit puts a new table in the live state when a record in it was written, so a table held
+in a variable across a command is the old one. New in the suite: `StateTx.check_shared`.
+
+A branch in progress renames the calls above; one that writes a roster takes it with
+`edit_of`.

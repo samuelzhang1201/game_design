@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" uid="uid://df10qlt7iekp8" path="res://scripts/map3d/house_surface.gdshader" id="house"]
+[ext_resource type="Texture2D" path="res://assets/3D/buildings/church_kit/church_ashlar.jpg" id="stone"]
+[ext_resource type="Texture2D" path="res://assets/3D/buildings/church_kit/church_ashlar_nrm.jpg" id="nrm"]
+
+[resource]
+resource_name = "hh_dressed_chapel"
+render_priority = 0
+shader = ExtResource("house")
+shader_parameter/albedo_color = Color(0.93, 0.95, 0.96, 1)
+shader_parameter/use_vertex_color = true
+shader_parameter/role = 1
+shader_parameter/wall_count = 0
+shader_parameter/roof_count = 0
+shader_parameter/albedo_tex = ExtResource("stone")
+shader_parameter/normal_tex = ExtResource("nrm")
+shader_parameter/use_normal = true
+shader_parameter/normal_depth = 1.0
+shader_parameter/roughness = 0.92
+shader_parameter/lamp_share = 0.0
+shader_parameter/stain_foot = 0.75
+shader_parameter/stain_foot_m = 2.6
+shader_parameter/stain_ledge = 0.42
+shader_parameter/patch_gain = 0.28

@@ -32,8 +32,48 @@ jobs:
       RUN_ID: ${{ github.event.workflow_run.id || inputs.run }}
       DRY: ${{ github.event_name == 'workflow_dispatch' && '--dry-run' || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: tools/daily_report.py
           sparse-checkout-cone-mode: false
       - run: python3 tools/daily_report.py --run "$RUN_ID" $DRY
+
+  # The times by which tests.yml deals the tests: each file's mean over the last three green full
+  # runs. A red run changes nothing.
+  suite-times:
+    if: ${{ github.event.workflow_run.event == 'schedule' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write   # to read the runs' logs and delete the older times
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            tools
+            tests
+      - name: Take the mean of the last three green full runs
+        run: |
+          gh run list --workflow tests.yml --branch main --event schedule --status success --limit 3 \
+            --json databaseId --jq '.[].databaseId' > runs.txt
+          while read -r run; do
+            curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -o run.zip \
+              "https://api.github.com/repos/$GH_REPO/actions/runs/$run/logs"
+            unzip -p run.zip | grep -a 'suite_time ' > "$run.log"
+            echo "run $run: $(wc -l < "$run.log") lines"
+          done < runs.txt
+          python3 tools/suite_times.py --average $(sed 's/$/.log/' runs.txt)
+      - uses: actions/cache/save@v6
+        with:
+          path: tests/suite_times.json
+          key: suite-times-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Delete the older times
+        run: |
+          gh cache list --ref refs/heads/main --key suite-times- --sort created_at --order desc --limit 100 \
+              --json id --jq '.[1:][].id' | while read -r id; do
+            gh cache delete "$id" || echo "cache $id is gone already"
+          done

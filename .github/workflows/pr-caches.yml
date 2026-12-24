@@ -1,0 +1,25 @@
+name: PR caches
+
+# A cache that a PR's runs saved can be read by that PR only: it stays while the PR is open and goes
+# when it is closed (docs/architecture/CI.md, "The import cache").
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  actions: write   # to delete caches
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # not github.ref: for a merged PR that is main, whose caches stay
+      PR_REF: refs/pull/${{ github.event.pull_request.number }}/merge
+    steps:
+      - run: |
+          gh cache list --ref "$PR_REF" --limit 100 --json id --jq '.[].id' | while read -r id; do
+            gh cache delete "$id" || echo "cache $id is gone already"
+          done

@@ -632,7 +632,7 @@ func test_main_v7_import_preserves_identity_receipts_and_completed_organization(
 	assert_false(result.has("error"), str(result))
 	if result.has("error"): return
 	assert_eq(state.army_roster, equipment)
-	assert_eq(GameState.cohorts_to_dict(state.military_cohorts), cohorts, "derive appointment reference without enlisting another officer")
+	assert_eq(StateRecord.save_table(state.military_cohorts), cohorts, "derive appointment reference without enlisting another officer")
 	assert_false(state.military_migration.get("organization_pending", true))
 	assert_eq(state.military_migration.get("unit_mapping"), {"ancestor": ["old_unit"]})
 	assert_eq(state.metrics.treasury, treasury)
@@ -724,11 +724,11 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	assert_eq(int(state.foes[foe].supplies), food_before, "host-less contact fixture spends no enemy meal or replayed prior attack supply cost")
 	assert_eq(int(state.battles[0].rounds), 2, "the already processed saved round never replays")
 	assert_eq(state.day, 11)
-	var before_next: Dictionary = GameState.cohorts_to_dict(state.military_cohorts)
+	var before_next: Dictionary = StateRecord.save_table(state.military_cohorts)
 	var next_day := engine.resolve_day(state)
 	assert_eq(next_day.status, "complete")
 	assert_eq(int(state.battles[0].rounds), 3, "the next legal day actually engages")
-	assert_ne(GameState.cohorts_to_dict(state.military_cohorts), before_next, "engagement applies its actual personnel losses")
+	assert_ne(StateRecord.save_table(state.military_cohorts), before_next, "engagement applies its actual personnel losses")
 
 func test_main_v7_malformed_receipt_refuses_before_publishing_any_candidate() -> void:
 	var saved := _main_v7_save()

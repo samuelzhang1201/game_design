@@ -36,6 +36,13 @@ func test_a_road_beside_a_river_has_no_bridge() -> void:
 	assert_eq(plan["lines"][0], road, "the road is left as it was")
 
 
+func test_no_bridge_where_the_river_has_reached_the_sea() -> void:
+	var road := PackedVector2Array([Vector2(-100, 0), Vector2(100, 0)])
+	var plan := Map3DBridges.plan([road], _river(), _flat(12.0), RULES, func(_at: Vector2) -> bool: return true)
+	assert_eq(plan["bridges"], [])
+	assert_eq(plan["lines"][0], road, "and the road is not straightened for one")
+
+
 func test_the_span_is_the_river_seen_along_the_road_plus_both_abutments() -> void:
 	var road := PackedVector2Array([Vector2(-100, 0), Vector2(100, 0)])
 	var plan := Map3DBridges.plan([road], _river(), _flat(12.0), RULES)

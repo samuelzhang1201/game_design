@@ -32,14 +32,6 @@ func test_a_record_reads_back_as_saved() -> void:
 	assert_eq(UnitRoster.from_dict(other).to_dict(), other, "optional and other keys are kept")
 
 
-func test_every_corpus_roster_reads_back_as_saved() -> void:
-	for name: String in Corpus.NAMES:
-		var saved: Dictionary = Corpus.build(name).to_dict()["military_rosters"]
-		assert_gt(saved.size(), 0, name)
-		for code: String in saved:
-			assert_eq(UnitRoster.from_dict(saved[code]).to_dict(), saved[code], "%s: %s" % [name, code])
-
-
 func test_the_write_methods_save_what_they_did() -> void:
 	var r := UnitRoster.new()
 	r.add_cohort("a")
@@ -62,22 +54,18 @@ func test_the_write_methods_save_what_they_did() -> void:
 	r.clear_vacancy()
 	var before := r.revision
 	var table := {"u": r}
-	var key := UnitRoster.revision_of(table)
+	var key := StateRecord.revision_of(table)
 	r.remove_cohort("a")
 	assert_gt(r.revision, before, "the roster's change key sees every write")
-	assert_ne(UnitRoster.revision_of(table), key, "and so does its table's")
+	assert_ne(StateRecord.revision_of(table), key, "and so does its table's")
 
 
-func test_a_clone_and_a_state_copy_share_nothing() -> void:
+func test_a_clone_shares_nothing() -> void:
 	var r := UnitRoster.from_dict(_record())
 	var twin := r.clone()
 	twin.add_cohort("c")
 	twin.appointments[0]["reason"] = "changed"
 	assert_eq(r.to_dict(), _record(), "the original is untouched")
-	var s := Corpus.build("opening")
-	var copy := s.copy()
-	var code: String = s.military_rosters.keys()[0]
-	assert_false(is_same(copy.military_rosters[code], s.military_rosters[code]), "a state copy clones its rosters")
 
 
 func test_unknown_units_read_as_empty() -> void:
@@ -89,7 +77,7 @@ func test_unknown_units_read_as_empty() -> void:
 func test_rosters_are_written_only_through_their_methods() -> void:
 	var field := RegEx.create_from_string("\\b([a-z_]+)\\.(" + FIELDS + ")\\s*(\\+|-)?=[^=]|\\b([a-z_]+)\\.(cohort_ids|appointments|extra)(\\.(append|erase|clear|push_back|remove_at|insert|sort)\\(|\\[[^\\]]+\\]\\s*=[^=])")
 	var chained := RegEx.create_from_string("military_rosters(\\[[^\\]]+\\]|\\.[a-z_]+)\\.((" + FIELDS + ")\\s*(\\+|-)?=[^=]|(cohort_ids|appointments)\\.(append|erase|clear)\\()")
-	var table := RegEx.create_from_string("military_rosters(\\[[^\\]]+\\])?\\s*=[^=]|military_rosters\\.(erase|clear|merge|assign)\\(|StateTx\\.(put|drop|clear)\\([a-z_.]*military_rosters")
+	var table := RegEx.create_from_string("military_rosters(\\[[^\\]]+\\])?\\s*=[^=]|military_rosters\\.(erase|clear|merge|assign)\\(")
 	var typed := RegEx.create_from_string("(?:var|for)\\s+([a-z_]+)\\s*:\\s*UnitRoster\\b|var\\s+([a-z_]+)\\s*:=\\s*(?:UnitRoster\\.|[a-z_.]*military_rosters\\[[^\\]]+\\]\\.clone)")
 	var found: Array[String] = []
 	for path: String in _scripts("res://scripts"):

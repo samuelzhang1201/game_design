@@ -5,6 +5,7 @@ extends RefCounted
 ## family; the crown's is MapManors.crown), `free_days` (its free days left
 ## this year), `service: {from_day, warned?}` while summoned (`warned`: the
 ## marshal's free-days letter counted it), `going_home` while it marches home,
+## `cut_off` (HouseWayHome) while an enemy shuts its way home,
 ## and `crown_raised` on a regiment the crown recruited.
 ##
 ## Pinned to the crown for good (__pinned): a militia, the royal household,
@@ -97,7 +98,8 @@ static func home_town(repo: DataRepository, state: GameState, code: String) -> S
 ## engaged: in its home town, or wherever its march home ended (halted on the
 ## road, or no known home town to march to); when a spring began since it was
 ## summoned it gets its free days then. A serving regiment that has come spends a free day.
-## Then the marshal warns of each house's free days running out (__warn_free_days).
+## Then the marshal warns of each house's free days running out (__warn_free_days), and the king
+## hears of the regiments cut off from home (HouseWayHome).
 static func step_day(repo: DataRepository, state: GameState) -> void:
 	var today := state.absolute_day()
 	var spring := today - (today - 1) % Calendar.DAYS_PER_YEAR
@@ -121,6 +123,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 				and not bool(entry.get("captured", false)):
 			entry["free_days"] = int(entry["free_days"]) - 1
 	__warn_free_days(repo, state)
+	HouseWayHome.step_day(repo, state)
 
 ## The marshal's letter (MissiveWriter.free_days_ending) on a house's regiments
 ## that serve and have come, a summons's or a crown's column that passed into
@@ -277,6 +280,7 @@ static func settle_owners(repo: DataRepository, state: GameState) -> void:
 		if holder == crown:
 			entry.erase("service")
 			entry.erase("going_home")
+			entry.erase("cut_off")
 		elif was == crown:
 			if at.is_empty():
 				at = LedgerLinks.regiment_provinces(repo, state)
@@ -323,7 +327,8 @@ static func __pinned(repo: DataRepository, state: GameState, code: String) -> bo
 
 ## A house's men defend its land by themselves (ECONOMY_SYSTEM.md §5.2), in
 ## AI_AND_SCOUT after the enemy thinks. A house's free regiments are those
-## on their own (on_its_own), holding no seat, not engaged and not falling back from a
+## on their own (on_its_own), not holding the seat of their home town (one a regiment fell back
+## or was sent to is not its to keep), not engaged and not falling back from a
 ## battle. When the realm sees foes in the house's provinces
 ## (Sighting.seen_foes) that are not turning for home (BattleRetreat.homeward:
 ## a house lets an enemy leaving its land go), its free regiments standing inside those provinces
@@ -332,7 +337,7 @@ static func __pinned(repo: DataRepository, state: GameState, code: String) -> bo
 ## regiment not standing camped by its home town or in its reach marches back
 ## to it. One outside its house's provinces, its march home cut short, is the
 ## house's where it stands (step_day), but it defends that land only from
-## inside it: it marches home first.
+## inside it: it marches home first, or waits where HouseWayHome says while its way home is shut.
 static func defend_day(repo: DataRepository, state: GameState) -> void:
 	var seen := Sighting.seen_foes(repo, state).filter(func(c: String) -> bool:
 		return not BattleRetreat.homeward(state, c))
@@ -340,11 +345,13 @@ static func defend_day(repo: DataRepository, state: GameState) -> void:
 	var in_lands := func(c: String, lands: Array) -> bool:
 		return LedgerLinks.province_now(repo, state, {"regiment_code": c}) in lands
 	# a quiet realm asks no house for its provinces: they are dear to work out
+	var blockers := {}   # made for the first regiment cut off
 	var held := {} if seen.is_empty() else HouseContract.provinces_by_holder(repo, state)
 	for family: String in HouseContract.houses(repo, state):
 		var free: Array = regiments_of(repo, state, family).filter(func(c: String) -> bool:
+			var seat := ArmyGround.seated_in(repo, state, c)
 			return on_its_own(state, c) and not bool((state.regiments[c] as Dictionary).get("battle_retreat", false)) \
-				and ArmyGround.seated_in(repo, state, c) == "" and not engaged(repo, state, c))
+				and (seat == "" or seat != home_town(repo, state, c)) and not engaged(repo, state, c))
 		if free.is_empty():
 			continue
 		var lands: Array = held.get(family, [])
@@ -366,8 +373,18 @@ static func defend_day(repo: DataRepository, state: GameState) -> void:
 			var standing := String((state.regiments[code] as Dictionary).get("order", "")) != ArmySystem.ORDER_MARCH
 			var home := ArmyGround.camped_by(repo, state, code) == town \
 				or ArmyTerrain.town_of(repo, Units.row(repo, code, state), state) == town
-			if repo.burgs.has(town) and not (standing and home):
-				__march(repo, state, code, ArmyRoute.pack_to_metres(repo, SupplyLines.burg_px(repo, town)))
+			if not repo.burgs.has(town):
+				continue
+			if standing and home:
+				(state.regiments[code] as Dictionary).erase("cut_off")
+				continue
+			var goal := HouseWayHome.home_m(repo, state, code)
+			if (state.regiments[code] as Dictionary).has("cut_off"):
+				if blockers.is_empty():
+					blockers = MarchClearance.clearance_blockers(repo, state)
+				goal = HouseWayHome.goal_m(repo, state, code, blockers)
+			if goal != HouseWayHome.STAY:
+				__march(repo, state, code, goal)
 
 ## Where the foe of `foes` nearest any of `codes` stands, whole metres; ties
 ## to the first in code order.

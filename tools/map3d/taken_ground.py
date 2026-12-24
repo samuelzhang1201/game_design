@@ -18,6 +18,7 @@ import math
 import numpy as np
 
 ROAD, RIVER, BUILDING, SQUARE = "road", "river", "building", "square"
+STREET = "street"   # a settlement's own streets and lanes (streets.csv), which are no country road
 CELL_M = 64.0   # the look-up grid's cell
 # routes.csv's groups that are drawn on the land, and the width each is drawn at
 DRAWN_ROUTES = {"roads": "map3d_road_width_m", "trails": "map3d_trail_width_m"}
