@@ -170,31 +170,19 @@ static func start_work(repo: DataRepository, state: GameState, cell_id: int, bui
 		"begun": days, "reason": reason})
 	return true
 
-## Days a work still needs, 0 when it is done; -1 for no such work. Once
-## advance_works has stepped the work at least once (its "done"
-## permille-days set at the artisans' pace), this is
-## ceil((build_days*1000 - done) / work_speed_permille(province)) at the
-## province's CURRENT speed, the same figure MANOR_RUSH caps its cut by and
-## prices in gold — so a province with faster artisans shows fewer days to
-## go and costs less to hurry. A work with no "done" (an older save,
-## or one advance_works has never touched) falls back to the plain
-## elapsed-days share.
+## Days a work still needs at its province's CURRENT artisan pace (ManorWork.days_left), 0 when it
+## is done; -1 for no such work. MANOR_RUSH caps its cut by the same figure and prices it in gold,
+## so a province with faster artisans shows fewer days to go and costs less to hurry.
 static func work_days_left(repo: DataRepository, state: GameState, cell_id: int, building_code: String) -> int:
 	var at := __work_at(state, cell_id, building_code)
 	return -1 if at < 0 else state.manor_works[at].days_left(state.absolute_day(),
 		work_speed_permille(repo, state, MapManors.province_of(repo, cell_id, state)))
 
-## Cut `days` off a work in progress (gold hurries the
-## masons), never past what work_days_left already reports for the
-## province's own artisan pace — the cap and the price both follow that
-## corrected figure. A work advance_works has already touched (its "done"
-## permille-days set) is hurried by ADDING cut*work_speed_permille to
-## "done" (the same currency advance_works itself spends each day), so a
-## rush at a faster province's pace finishes the same number of DAYS
-## sooner, not the same number of permille-days; a work with no "done" yet
-## (never ticked, or an older save) falls back to cutting the plain
-## "days" field. Returns the days actually cut; 0 for no
-## such work or an empty reason. Logs into manor_log with a "rushed" field.
+## Cut `days` off a work in progress (gold hurries the masons), never past what work_days_left
+## reports. A work that has been stepped gains the days at the artisans' pace, so a rush in a
+## faster province ends the work the same number of DAYS sooner; one that has not is given fewer
+## days. Returns the days actually cut; 0 for no such work or an empty reason. Logs into
+## manor_log with a "rushed" field.
 static func rush_work(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
 		days: int, reason: Variant) -> int:
 	if days <= 0 or MapManors.no_reason(reason):
@@ -237,12 +225,9 @@ static func work_speed_permille(repo: DataRepository, state: GameState, province
 	@warning_ignore("integer_division")
 	return 1000 + bonus * eff / 1000
 
-## The day's step for every work: those whose progress (permille-days,
-## accumulated in "done" at the artisans' pace) has reached days × 1000
-## become buildings. An old work carrying only "start" (an older save)
-## is not stalled or jumped: its days already spent are reconstructed at
-## the plain 1000‰ pace before today's own speed is added. Returns
-## [{cell, building}] finished today, cell order.
+## The day's step for every work: each gains a day at the artisans' pace (ManorWork.done), and
+## those that have their days become buildings. One not stepped before is first given the days
+## since it was begun, at the plain pace. Returns [{cell, building}] finished today, cell order.
 static func advance_works(repo: DataRepository, state: GameState) -> Array:
 	var done: Array = []
 	var today := state.absolute_day()

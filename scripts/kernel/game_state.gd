@@ -214,10 +214,8 @@ var world_log: Array = []
 var manor_owner: Dictionary = {}
 ## cell id (String) -> [building codes] raised on it (data/economy/manor_buildings.csv).
 var manor_buildings: Dictionary = {}
-## cell id (String) -> [{building, start, days}]: works in progress on a
-## manor (building takes time) — start is the absolute
-## day the work began, days its build_days; ManorBuildings.advance_works moves
-## a finished one into manor_buildings.
+## The buildings going up (building takes time): ManorBuildings.advance_works moves a finished
+## one into manor_buildings.
 var manor_works: Array[ManorWork] = []
 ## cell id (String) -> {focus, since}: the chief good a manor was SET to
 ## work at (data/economy/manor_focus.csv) and the tick it was set, ONLY for manors
@@ -387,15 +385,13 @@ var missives_seen_id := 0
 ## so a card opened mid-month can never decide what a spy's saved report
 ## says. province_code -> int.
 var wealth_tiers: Dictionary = {}
-## Each realm town's strategic stores in SUPPLY UNITS (TownStores): burg ->
-## {crown, lord, house}. crown and lord sum to metrics.strategic /
+## Each realm town's strategic stores in SUPPLY UNITS (TownStores), by burg.
+## crown and lord sum to metrics.strategic /
 ## lord_strategic; house is a house's stock the crown may buy.
 var town_stock: Dictionary[String, TownStock] = {}
 ## The supply lines (SupplyLines): regiment code -> its line.
 var supply_lines: Dictionary[String, SupplyLine] = {}
-## The hazards that come and go
-## (Hazards): id -> {kind, label, cells, start, end, source}, whole numbers;
-## an ended one stays (end <= tick) as the record.
+## The hazards that come and go (Hazards), by id; an ended one stays (end <= tick).
 var hazards: Dictionary[String, Hazard] = {}
 ## True once the pack's zones were seeded (a new reign, or once for an old save).
 var hazards_seeded := false
