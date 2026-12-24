@@ -28,9 +28,9 @@ func test_a_state_with_one_thing_wrong_is_told_of_it() -> void:
 	var cohort := func() -> MilitaryCohort: return s.military_cohorts[UnitRoster.cohort_ids_of(s, unit)[0]]
 	var wrongs := {
 		"does_not_conserve": func() -> void: cohort.call().fit += 1,
-		"in the rosters of": func() -> void: s.military_rosters[foe].add_cohort(cohort.call().id),
+		"in the rosters of": func() -> void: UnitRoster.edit_of(s, foe).add_cohort(cohort.call().id),
 		"serves in two cohorts": func() -> void: __twin(),
-		"commands": func() -> void: s.military_rosters[foe].appoint(1, UnitRoster.commander_of(s, unit), "", "wrong"),
+		"commands": func() -> void: UnitRoster.edit_of(s, foe).appoint(1, UnitRoster.commander_of(s, unit), "", "wrong"),
 		"are captive": func() -> void: __move(cohort.call(), "captured_current"),
 		"was moved by": func() -> void: s.world["economy.provinces.%s.rural_population" % cohort.call().source_province] = 9000000.0,
 		"has supplies": func() -> void: s.regiments[unit]["supplies"] = -1,
@@ -72,7 +72,7 @@ func __twin() -> void:
 	var c := s.military_cohorts[s.military_rosters[unit].commander_cohort_id].clone()
 	c.id = "twin"
 	s.military_cohorts["twin"] = c
-	s.military_rosters[unit].add_cohort("twin")
+	UnitRoster.edit_of(s, unit).add_cohort("twin")
 
 
 func __battle(att: Array, def: Array, id := 1) -> Dictionary:

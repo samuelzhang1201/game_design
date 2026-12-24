@@ -64,7 +64,7 @@ func test_a_write_to_any_field_of_a_held_object_shows() -> void:
 	for table: String in ["characters", "military_cohorts", "military_rosters"]:
 		var held: Object = (state.get(table) as Dictionary).values()[-1]
 		for field: String in _fields(held):
-			if table == "military_rosters" and field == "revision":   # a change key, not saved
+			if field in ["revision", "__shared"] and held is StateRecord:   # not saved
 				continue
 			var changed := _changed_by(func() -> void: held.set(field, _other(held.get(field))))
 			assert_eq(changed, [table], "%s: %s" % [table, field])

@@ -40,7 +40,7 @@ var leaving: Array[Map3DRally.Leaver] = []  ## men of units drawn no more, walki
 static func roster_key(ctx: Map3DContext, game: Map3DGameView) -> Array:
 	var st := game.state()  # native hashes see same-day edits; worked out once a kernel revision (Map3DGameView.per_revision)
 	return [st, game.per_revision(&"units", func() -> Array: return [st.absolute_day(), st.regiments.hash(), st.foes.hash(),
-		st.sightings.hash(), st.army_roster.hash(), st.military_rosters.hash(), UnitRoster.revision_of(st.military_rosters),
+		st.sightings.hash(), st.army_roster.hash(), st.military_rosters.hash(), StateRecord.revision_of(st.military_rosters),
 		st.military_cohorts.hash(), st.battles.hash(), st.province_owner.hash(), st.manor_owner.hash(), st.ai_hosts.hash()]),
 		ctx.repo.bal("battle_group_size"), game.weighed, game.dev] if st != null else [null, game.dev]
 

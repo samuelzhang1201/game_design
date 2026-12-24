@@ -38,14 +38,14 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 		record.erase("count")
 		for status: String in ["wounded", "captured_current", "dead", "released"]: record[status] = 0
 		var cohort := MilitaryCohort.from_dict(record)
-		StateTx.put(candidate.military_cohorts, cohort.id, cohort)
+		candidate.military_cohorts[cohort.id] = cohort
 		MilitaryIndex.added(candidate, cohort.id)
 		var code := cohort.unit_code
 		if not candidate.military_rosters.has(code):
-			StateTx.put(candidate.military_rosters, code, UnitRoster.new())
-		candidate.military_rosters[code].add_cohort(cohort.id)
+			candidate.military_rosters[code] = UnitRoster.new()
+		UnitRoster.edit_of(candidate, code).add_cohort(cohort.id)
 	for code: String in plan["appointments"]:
-		candidate.military_rosters[code].set_commander_cohort("initial:" + code + ":commander")
+		UnitRoster.edit_of(candidate, code).set_commander_cohort("initial:" + code + ":commander")
 	var partition := MilitaryReorganization.reconcile(repo, candidate)
 	if partition.has("error") or partition.get("status") != "complete":
 		return partition
@@ -59,9 +59,9 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 	for code: String in candidate.military_rosters:
 		var person := candidate.military_rosters[code].commander_id
 		if person != "": plan["appointments"][code] = person
-	StateTx.clear(candidate.military_cohorts)
+	candidate.military_cohorts.clear()
 	MilitaryIndex.invalidate(candidate)
-	StateTx.clear(candidate.military_rosters)
+	candidate.military_rosters.clear()
 	var result := Roster.mobilize(repo, candidate, INITIAL_EVENT, recruits, Msg.make("army.personnel.opening_service"))
 	if result.has("error"):
 		return result
@@ -280,7 +280,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 			if person.is_empty():
 				return {"error": Msg.diag("military_bootstrap.no_eligible_commander_saved_survivors", {"detail": code})}
 			assigned[person] = true
-		StateTx.put(candidate.military_rosters, code, UnitRoster.new())
+		candidate.military_rosters[code] = UnitRoster.new()
 		var remaining: Array = []
 		var rows: Array = origins["rows"]
 		for origin: Dictionary in rows:
@@ -360,9 +360,9 @@ static func _migration_cohort(state: GameState, code: String, origin: Dictionary
 	if status != "fit":
 		cohort.extra["historical_identity"] = "unrecorded"
 	cohort.person_id = person
-	StateTx.put(state.military_cohorts, id, cohort)
+	state.military_cohorts[id] = cohort
 	MilitaryIndex.added(state, id)
-	state.military_rosters[code].add_cohort(id)
+	UnitRoster.edit_of(state, code).add_cohort(id)
 
 static func _migration_integrity_error(repo: DataRepository, state: GameState) -> Variant:
 	var integrity: Variant = integrity_error(repo, state)
@@ -456,10 +456,12 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 			if not error.is_empty():
 				return {"error": Msg.diag("military_bootstrap.record_invalid", {"detail": error, "id": id})}
 		# validated: the records become typed cohorts
-		candidate.military_cohorts = GameState.cohorts_from_dict(GameState.whole(candidate.military_import_cohorts))
+		candidate.military_cohorts = {}
+		StateRecord.load_table(GameState.whole(candidate.military_import_cohorts), candidate.military_cohorts)
 		candidate.military_import_cohorts = {}
 		MilitaryIndex.invalidate(candidate)
-		candidate.military_rosters = GameState.rosters_from_dict(GameState.whole(candidate.military_import_rosters))
+		candidate.military_rosters = {}
+		StateRecord.load_table(GameState.whole(candidate.military_import_rosters), candidate.military_rosters)
 		candidate.military_import_rosters = {}
 		for code: String in candidate.military_rosters:
 			var roster: UnitRoster = candidate.military_rosters[code]
@@ -473,7 +475,7 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 					matches.append(id)
 			if matches.size() != 1:
 				return {"error": Msg.diag("military_bootstrap.saved_commander_needs_one_existing", {"detail": code})}
-			roster.set_commander_cohort(matches[0])
+			UnitRoster.edit_of(candidate, code).set_commander_cohort(matches[0])
 		for id: String in candidate.military_events:
 			var converted := _main_receipt(id, candidate.military_events[id])
 			if converted.has("error"):

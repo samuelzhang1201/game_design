@@ -136,34 +136,6 @@ static func _migrate_skims(raw: Dictionary) -> Dictionary:
 			out[gid] = {"unknown": int(v)}
 	return out
 
-static func cohorts_to_dict(cohorts: Dictionary[String, MilitaryCohort]) -> Dictionary:
-	var out := {}
-	for id: String in cohorts:
-		out[id] = cohorts[id].to_dict()
-	return out
-
-
-static func cohorts_from_dict(d: Dictionary) -> Dictionary[String, MilitaryCohort]:
-	var out: Dictionary[String, MilitaryCohort] = {}
-	for id: Variant in d:
-		out[String(id)] = MilitaryCohort.from_dict(d[id])
-	return out
-
-
-static func rosters_to_dict(rosters: Dictionary[String, UnitRoster]) -> Dictionary:
-	var out := {}
-	for code: String in rosters:
-		out[code] = rosters[code].to_dict()
-	return out
-
-
-static func rosters_from_dict(d: Dictionary) -> Dictionary[String, UnitRoster]:
-	var out: Dictionary[String, UnitRoster] = {}
-	for code: Variant in d:
-		out[String(code)] = UnitRoster.from_dict(d[code])
-	return out
-
-
 static func factions_to_dict(from: Dictionary[String, Faction]) -> Dictionary:
 	var out := {}
 	for faction: String in from:
@@ -450,6 +422,8 @@ var military_index: Dictionary = {}
 ## What the kernel derives from this state and keeps (StateCache): not saved,
 ## empty in a copy, shared with a transaction's `work` (StateTx.begin).
 var cache := StateCache.new()
+## How many transactions were committed here (StateTx.commit): not saved.
+var commits := 0
 ## The laws (LawSystem). Values are
 ## Strings ("on", a choice's name, a range's digits).
 ## law_code -> {value, decree_id, day}: what the crown has decreed.
@@ -561,9 +535,9 @@ func to_dict() -> Dictionary:
 		"day_resolution": encode_values(day_resolution.duplicate(true)),
 		"resume_speed": resume_speed,
 		"military_rosters": military_import_rosters.duplicate(true) if military_migration.has("import_main_v7") \
-			else rosters_to_dict(military_rosters),
+			else StateRecord.save_table(military_rosters),
 		"military_cohorts": military_import_cohorts.duplicate(true) if military_migration.has("import_main_v7") \
-			else cohorts_to_dict(military_cohorts),
+			else StateRecord.save_table(military_cohorts),
 		"military_events": military_events.duplicate(true),
 		"prisoner_batches": prisoner_batches.duplicate(true),
 		"prisoner_events": prisoner_events.duplicate(true),
@@ -607,19 +581,22 @@ func to_dict() -> Dictionary:
 
 ## The fields the save leaves out: caches, change keys and where a load came from.
 const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_index",
-	"cache", "loaded_save_version"]
+	"cache", "commits", "loaded_save_version"]
+
+## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
+## holds the same records, never written again (StateRecord, "SHARING").
+const RECORDS: Array[String] = ["military_cohorts", "military_rosters"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
-## identity, so the fields that hold objects hash each one's own fingerprint();
-## a new field that holds objects belongs in that list too.
+## identity, so the fields that hold objects hash each one's own fingerprint().
 func fingerprints() -> Dictionary[String, int]:
 	var out: Dictionary[String, int] = {}
 	for p: Dictionary in get_property_list():
 		var name: String = p["name"]
 		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not name in UNSAVED:
-			out[name] = 0 if name in ["rng", "characters", "factions", "military_rosters", "military_cohorts"] \
-				else hash(get(name))
+			out[name] = 0 if name in ["rng", "characters", "factions"] \
+				else StateRecord.fingerprint_of(get(name)) if name in RECORDS else hash(get(name))
 	out["rng"] = rng.fingerprint() if rng != null else 0
 	var parts: Array = []
 	for id: Variant in characters:
@@ -631,32 +608,25 @@ func fingerprints() -> Dictionary[String, int]:
 		parts.append(faction)
 		parts.append(factions[faction].fingerprint())
 	out["factions"] = hash(parts)
-	parts = []
-	for code: String in military_rosters:
-		parts.append(code)
-		parts.append(military_rosters[code].fingerprint())
-	out["military_rosters"] = hash(parts)
-	parts = []
-	for id: String in military_cohorts:
-		parts.append(id)
-		parts.append(military_cohorts[id].fingerprint())
-	out["military_cohorts"] = hash(parts)
 	return out
 
 ## An independent copy of this state, for a transaction (StateTx) or a
 ## what-if run: changing either leaves the other as it was. Saved fields are
 ## copied as they are held (no save round trip: invariant 7 fixes the save
 ## format, not how state is copied); the caches that are not saved start empty
-## and every template metric is present, as in a loaded state. The tables named in `share` are not copied but shared
-## with this state (StateTx.begin: its journal undoes their writes); so is the
-## `cache` when named, else the copy's starts empty.
-func copy(share: Array[String] = []) -> GameState:
+## and every template metric is present, as in a loaded state. The tables of records
+## (RECORDS) are its own, the records in them shared: from now on neither state writes
+## them, a writer takes a clone (StateRecord.edit).
+func copy() -> GameState:
 	var s := GameState.new()
 	for p: Dictionary in get_property_list():
 		if not (p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE):
 			continue
 		var name: String = p["name"]
-		if name in ["contact_refused", "military_index", "military_cohorts", "military_rosters", "factions"]:   # caches; records cloned below
+		if name in ["contact_refused", "military_index", "factions"]:   # caches; cloned below
+			continue
+		if name in RECORDS:
+			s.set(name, StateRecord.hand_out(get(name)))
 			continue
 		var v: Variant = get(name)
 		if v is Dictionary or v is Array:
@@ -669,19 +639,7 @@ func copy(share: Array[String] = []) -> GameState:
 	s.characters = people
 	for faction: String in factions:
 		s.factions[faction] = factions[faction].clone()
-	if "military_cohorts" in share:
-		s.military_cohorts = military_cohorts
-	else:
-		for id: String in military_cohorts:
-			s.military_cohorts[id] = military_cohorts[id].clone()
-	if "military_rosters" in share:
-		s.military_rosters = military_rosters
-	else:
-		for code: String in military_rosters:
-			s.military_rosters[code] = military_rosters[code].clone()
 	s.rng = rng.clone() if rng != null else null
-	if "cache" in share:
-		s.cache = cache
 	s.hazards_rev = 0
 	# every metric the template names is present, as from_dict guarantees
 	for key: String in CampaignFactory.default_metrics().keys():
@@ -723,8 +681,8 @@ static func from_dict(d: Dictionary) -> GameState:
 		s.military_import_cohorts = decode_values(d.get("military_cohorts", {}))
 		s.military_events = decode_values(d.get("military_events", {}))
 	else:
-		s.military_cohorts = cohorts_from_dict(whole(d.get("military_cohorts", {})))
-		s.military_rosters = rosters_from_dict(whole(d.get("military_rosters", {})))
+		StateRecord.load_table(whole(d.get("military_cohorts", {})), s.military_cohorts)
+		StateRecord.load_table(whole(d.get("military_rosters", {})), s.military_rosters)
 	# Before version 8 a mobilization's receipt kept its whole request; it keeps the
 	# digest now (MilitaryRoster.receipt). An unconverted main-v7 import keeps its
 	# raw receipts for MilitaryBootstrap to read.

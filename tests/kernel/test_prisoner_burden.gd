@@ -44,14 +44,14 @@ func test_food_weights_count_captive_wounds_once_and_follow_current_holder() -> 
 	assert_eq(PrisonerBurden.supply_milli(repo, state, "successor"), 80000)
 
 func test_guards_reduce_both_combat_reads_without_changing_personnel_or_wages() -> void:
-	var before := GameState.cohorts_to_dict(state.military_cohorts)
+	var before := StateRecord.save_table(state.military_cohorts)
 	var wages := int(MilitaryQuality.profile(repo, state, code)["monthly_wages"])
 	var strength := int(BattleStrength.unit(repo, state, code, true)["power"])
 	var old_power := ArmyPower.power(repo, state, code, "attack")
 	_hold()
 	assert_lt(int(BattleStrength.unit(repo, state, code, true)["power"]), strength)
 	assert_lt(ArmyPower.power(repo, state, code, "attack"), old_power)
-	assert_eq(GameState.cohorts_to_dict(state.military_cohorts), before)
+	assert_eq(StateRecord.save_table(state.military_cohorts), before)
 	assert_eq(ArmySystem.fit_count(repo, state, code), 100)
 	assert_eq(int(MilitaryQuality.profile(repo, state, code)["monthly_wages"]), wages)
 

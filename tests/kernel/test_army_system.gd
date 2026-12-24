@@ -137,9 +137,9 @@ func test_wounded_never_exceed_the_headcount() -> void:
 	var r: Dictionary = _mine()[0]
 	var code := String(r["regiment_code"])
 	var heads := int(MapRegiments.regiment_size(repo, r))
-	var before := GameState.cohorts_to_dict(s.military_cohorts)
+	var before := StateRecord.save_table(s.military_cohorts)
 	assert_true(Personnel.move(repo, s, code, "fit", "wounded", heads * 10).has("error"))
-	assert_eq(GameState.cohorts_to_dict(s.military_cohorts), before, "an impossible loss is rejected atomically")
+	assert_eq(StateRecord.save_table(s.military_cohorts), before, "an impossible loss is rejected atomically")
 	assert_false(Personnel.move(repo, s, code, "fit", "wounded", heads).has("error"))
 	ArmySystem.settle_month(repo, s)
 	assert_lte(ArmySystem.wounded_count(repo, s, code), heads)
