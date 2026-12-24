@@ -130,3 +130,21 @@ func test_law_clauses_read_the_decree() -> void:
 func test_a_law_clause_that_names_no_law_is_false() -> void:
 	for clause: String in ["law=no_such_law:on", "law>=no_such_law:0", "law=grain_ration", "law=grain_ration:feast"]:
 		assert_false(TriggerDsl.evaluate(clause, s, data), clause)
+
+
+func test_a_factions_stage_is_read_while_it_stands() -> void:
+	assert_false(TriggerDsl.evaluate("faction>=half_brother:grumbling", s, data))
+	FactionSystem.found(data, s, "half_brother", "petition", 60, [])
+	assert_true(TriggerDsl.evaluate("faction>=half_brother:grumbling", s, data))
+	assert_true(TriggerDsl.evaluate("faction>=half_brother:petition", s, data))
+	assert_false(TriggerDsl.evaluate("faction>=half_brother:obstruction", s, data))
+	FactionSystem.end(data, s, "half_brother", "over")
+	assert_false(TriggerDsl.evaluate("faction>=half_brother:grumbling", s, data))
+
+
+func test_how_a_story_ended_is_read() -> void:
+	assert_false(TriggerDsl.evaluate("arc=spears:spears_turned", s, data))
+	assert_false(TriggerDsl.evaluate("arc=spears:", s, data), "an open story has no ending to ask for")
+	ChapterArc.edit_of(s, "spears").end("spears_turned", 23, Msg.make("data.chapter_arc.spears.3.reason"))
+	assert_true(TriggerDsl.evaluate("arc=spears:spears_turned", s, data))
+	assert_false(TriggerDsl.evaluate("arc=spears:border_lost", s, data))

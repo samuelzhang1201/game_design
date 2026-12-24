@@ -7,15 +7,6 @@ extends RefCounted
 
 # --- the links -------------------------------------------------------------
 
-static func type_link(from_t: String, to_t: String, flow: int, key: String) -> Dictionary:
-	return {"from": "type:" + from_t, "to": "type:" + to_t, "flow": flow, "subj": null, "key": key}
-
-
-static func link(from_id: String, to_id: String, flow: int, key: String,
-		subj: MapTarget = null) -> Dictionary:
-	return {"from": from_id, "to": to_id, "flow": flow, "subj": subj, "key": key}
-
-
 static func rest(id: String) -> String:
 	return id.substr(id.get_slice(":", 0).length() + 1)
 
@@ -23,16 +14,15 @@ static func rest(id: String) -> String:
 ## A link type whose links are written down
 ## (data/ledger/ledger_static_links.csv): the crown's own figure, no Intel
 ## subject. The type level is one link counting them.
-static func static_links(row: Dictionary, repo: DataRepository, id: String, all: bool) -> Array:
-	var out: Array = []
+static func static_links(row: Dictionary, repo: DataRepository, id: String, all: bool) -> Array[LedgerLink.Reading]:
+	var out: Array[LedgerLink.Reading] = []
 	for l: Dictionary in repo.ledger_static_links:
 		if String(l["link_id"]) != String(row["link_id"]):
 			continue
 		if all or id == "" or id == String(l["from"]) or id == String(l["to"]):
-			out.append(link(String(l["from"]), String(l["to"]), int(l["flow"]), "count"))
-	if id == "" and not all:
-		return [type_link(String(row["from_type"]), String(row["to_type"]), out.size(), "count")] \
-			if not out.is_empty() else []
+			out.append(LedgerLink.Reading.between(String(l["from"]), String(l["to"]), int(l["flow"]), "count"))
+	if id == "" and not all and not out.is_empty():
+		return [LedgerLink.Reading.of_types(String(row["from_type"]), String(row["to_type"]), out.size(), "count")]
 	return out
 
 
@@ -80,34 +70,34 @@ static func controlled_manors(repo: DataRepository, state: GameState) -> Array:
 	return out
 
 
-static func works(repo: DataRepository, state: GameState, id: String) -> Array:
+static func works(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	if id == "":
-		return [type_link("peasants", "manor", TickEngine.court_people(repo, state), "people")]
+		return [LedgerLink.Reading.of_types("peasants", "manor", TickEngine.court_people(repo, state), "people")]
 	if id.begins_with("peasants:"):
-		var out: Array = []
+		var out: Array[LedgerLink.Reading] = []
 		for cell: int in MapManors.manors_of_province(repo, rest(id), state):
 			var line := RealmEconomy.line_of(repo, state, cell)
-			out.append(link(id, "manor:%d" % cell, int(line["people"]), "people", manor_subj(repo, cell)))
+			out.append(LedgerLink.Reading.between(id, "manor:%d" % cell, int(line["people"]), "people", manor_subj(repo, cell)))
 		return out
 	if id.begins_with("manor:"):
 		var cell := int(rest(id))
 		var line := RealmEconomy.line_of(repo, state, cell)
-		return [link("peasants:" + MapManors.province_of(repo, cell, state), id,
+		return [LedgerLink.Reading.between("peasants:" + MapManors.province_of(repo, cell, state), id,
 			int(line["people"]), "people", manor_subj(repo, cell))]
 	return []
 
 
-static func part_of(repo: DataRepository, state: GameState, id: String) -> Array:
+static func part_of(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	if id == "":
-		return [type_link("manor", "province", controlled_manors(repo, state).size(), "count")]
+		return [LedgerLink.Reading.of_types("manor", "province", controlled_manors(repo, state).size(), "count")]
 	if id.begins_with("manor:"):
 		var cell := int(rest(id))
-		return [link(id, "province:" + MapManors.province_of(repo, cell, state), -1, "count",
+		return [LedgerLink.Reading.tie(id, "province:" + MapManors.province_of(repo, cell, state),
 			manor_subj(repo, cell))]
 	if id.begins_with("province:"):
-		var out: Array = []
+		var out: Array[LedgerLink.Reading] = []
 		for cell: int in MapManors.manors_of_province(repo, rest(id), state):
-			out.append(link("manor:%d" % cell, id, -1, "count", manor_subj(repo, cell)))
+			out.append(LedgerLink.Reading.tie("manor:%d" % cell, id, manor_subj(repo, cell)))
 		return out
 	return []
 
@@ -119,70 +109,74 @@ static func part_of(repo: DataRepository, state: GameState, id: String) -> Array
 ## is the king's own manors' alone, the houses' dues having their own thread
 ## (LedgerFlows.dues).
 static func yields(repo: DataRepository, state: GameState, id: String, key: String,
-		to_t: String) -> Array:
+		to_t: String) -> Array[LedgerLink.Reading]:
 	var fact := "tax" if key == "tax" else "gold"
 	if id == "":
 		var flow := int(RealmEconomy.purses(repo, state)["lord"]["tax"]) if key == "tax" \
 			else int(intake(repo, state)[key])
-		return [type_link("manor", to_t, flow, fact)]
+		return [LedgerLink.Reading.of_types("manor", to_t, flow, fact)]
 	if id.begins_with("manor:"):
 		var cell := int(rest(id))
 		var line := RealmEconomy.line_of(repo, state, cell)
-		return [link(id, "type:" + to_t, int(line[key]), fact, manor_subj(repo, cell))]
+		return [LedgerLink.Reading.between(id, "type:" + to_t, int(line[key]), fact, manor_subj(repo, cell))]
 	return []
 
 
-static func stands_on(repo: DataRepository, state: GameState, id: String) -> Array:
+static func stands_on(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	if id == "":
 		var n := 0
 		var mine := MapManors.controlled_provinces(repo, state)
 		for key: String in state.manor_buildings:
 			if MapManors.province_of(repo, int(key), state) in mine:
 				n += (state.manor_buildings[key] as Array).size()
-		return [type_link("building", "manor", n, "count")]
+		return [LedgerLink.Reading.of_types("building", "manor", n, "count")]
 	if id.begins_with("manor:"):
 		var cell := int(rest(id))
-		var out: Array = []
+		var out: Array[LedgerLink.Reading] = []
 		for code: String in state.manor_buildings.get(str(cell), []):
-			out.append(link("building:%d:%s" % [cell, code], id, -1, "count", manor_subj(repo, cell)))
+			out.append(LedgerLink.Reading.tie("building:%d:%s" % [cell, code], id, manor_subj(repo, cell)))
 		return out
 	if id.begins_with("building:"):
 		var cell := int(rest(id).get_slice(":", 0))
 		# a work still in hand stands on nothing yet (the artisans raise it)
 		if not ManorBuildings.has_building(state, cell, rest(id).get_slice(":", 1)):
 			return []
-		return [link(id, "manor:%d" % cell, -1, "count", manor_subj(repo, cell))]
+		return [LedgerLink.Reading.tie(id, "manor:%d" % cell, manor_subj(repo, cell))]
 	return []
 
 
-static func holds(repo: DataRepository, state: GameState, id: String) -> Array:
+static func holds(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	if id == "":
-		return [type_link("house", "manor", controlled_manors(repo, state).size(), "count")]
+		return [LedgerLink.Reading.of_types("house", "manor", controlled_manors(repo, state).size(), "count")]
 	if id.begins_with("house:"):
-		var out: Array = []
+		var out: Array[LedgerLink.Reading] = []
 		for cell: int in LedgerResolvers.manors_of_house(repo, state, rest(id)):
-			out.append(link(id, "manor:%d" % cell, -1, "count", manor_subj(repo, cell)))
+			out.append(LedgerLink.Reading.tie(id, "manor:%d" % cell, manor_subj(repo, cell)))
 		return out
 	if id.begins_with("manor:"):
 		var cell := int(rest(id))
 		var owner := String(MapManors.owner_of(repo, state, cell))
-		return [] if owner == "" else [link("house:" + owner, id, -1, "count", manor_subj(repo, cell))]
+		if owner == "":
+			return []
+		return [LedgerLink.Reading.tie("house:" + owner, id, manor_subj(repo, cell))]
 	return []
 
 
 ## House membership is indexed once per read, retaining sorted character ids.
-static func member(state: GameState, id: String) -> Array:
+static func member(state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	if id == "":
 		var n := 0
 		for cid: String in state.characters:
 			if (state.characters[cid] as Character).family_name != "":
 				n += 1
-		return [type_link("character", "house", n, "count")]
+		return [LedgerLink.Reading.of_types("character", "house", n, "count")]
 	if id.begins_with("character:"):
 		var c: Character = state.characters.get(rest(id))
-		return [] if c == null or c.family_name == "" else [link(id, "house:" + c.family_name, -1, "count")]
+		if c == null or c.family_name == "":
+			return []
+		return [LedgerLink.Reading.tie(id, "house:" + c.family_name)]
 	if id.begins_with("house:"):
-		var out: Array = []
+		var out: Array[LedgerLink.Reading] = []
 		var families := LedgerResolvers.memo_bucket("family_members") if LedgerResolvers.memo_active() else {}
 		if families.is_empty():
 			var ids: Array = state.characters.keys()
@@ -191,23 +185,25 @@ static func member(state: GameState, id: String) -> Array:
 				var family := (state.characters[cid] as Character).family_name
 				(families.get_or_add(family, []) as Array).append(cid)
 		for cid: String in families.get(rest(id), []):
-			out.append(link("character:" + cid, id, -1, "count"))
+			out.append(LedgerLink.Reading.tie("character:" + cid, id))
 		return out
 	return []
 
 
-static func sits(state: GameState, id: String) -> Array:
+static func sits(state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	if id == "":
-		return [type_link("character", "seat", state.council.size(), "count")]
+		return [LedgerLink.Reading.of_types("character", "seat", state.council.size(), "count")]
 	if id.begins_with("character:"):
-		var out: Array = []
+		var out: Array[LedgerLink.Reading] = []
 		for seat: String in state.council:
 			if String(state.council[seat]) == rest(id):
-				out.append(link(id, "seat:" + seat, -1, "count"))
+				out.append(LedgerLink.Reading.tie(id, "seat:" + seat))
 		return out
 	if id.begins_with("seat:"):
 		var cid := String(state.council.get(rest(id), ""))
-		return [] if cid == "" else [link("character:" + cid, id, -1, "count")]
+		if cid == "":
+			return []
+		return [LedgerLink.Reading.tie("character:" + cid, id)]
 	return []
 
 
@@ -233,11 +229,11 @@ static func regiment_provinces(repo: DataRepository, state: GameState) -> Dictio
 	return idx
 
 
-static func based_in(repo: DataRepository, state: GameState, id: String) -> Array:
+static func based_in(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	var here_of := regiment_provinces(repo, state)
 	if id == "":
-		return [type_link("regiment", "province", here_of.size(), "count")]
-	var out: Array = []
+		return [LedgerLink.Reading.of_types("regiment", "province", here_of.size(), "count")]
+	var out: Array[LedgerLink.Reading] = []
 	var codes: Array = here_of.keys()
 	codes.sort()
 	for code: String in codes:
@@ -247,7 +243,7 @@ static func based_in(repo: DataRepository, state: GameState, id: String) -> Arra
 			continue
 		if id == "regiment:" + code or id == "province:" + here:
 			var reg: Dictionary = entry["reg"]
-			out.append(link("regiment:" + code, "province:" + here, ArmySystem.headcount(repo, reg), "heads",
+			out.append(LedgerLink.Reading.between("regiment:" + code, "province:" + here, ArmySystem.headcount(repo, reg), "heads",
 				MapTarget.regiment(code).on_map(repo, state)))
 	return out
 
@@ -257,26 +253,26 @@ static func _aim_province(repo: DataRepository, state: GameState, c: Dictionary)
 	return MapTarget.point(px).province_in(repo, state)
 
 
-static func couriers(repo: DataRepository, state: GameState, id: String, spy: bool) -> Array:
+static func couriers(repo: DataRepository, state: GameState, id: String, spy: bool) -> Array[LedgerLink.Reading]:
 	var mine: Array = []
 	for c: Dictionary in state.couriers:
 		# a decree riding to a province or a camp carries no orders to a regiment
 		if (String(c["kind"]) == CourierSystem.SPY) == spy and not CourierSystem.place_bound(c):
 			mine.append(c)
 	if id == "":
-		return [type_link("courier", "province" if spy else "regiment", mine.size(), "count")]
-	var out: Array = []
+		return [LedgerLink.Reading.of_types("courier", "province" if spy else "regiment", mine.size(), "count")]
+	var out: Array[LedgerLink.Reading] = []
 	for c: Dictionary in mine:
 		var cid := "courier:%d" % int(c["id"])
 		var to := ("province:" + _aim_province(repo, state, c)) if spy else ("regiment:" + String(c["target"]))
 		if to.ends_with(":"):
 			continue
 		if id == cid or id == to:
-			out.append(link(cid, to, -1, "count"))
+			out.append(LedgerLink.Reading.tie(cid, to))
 	return out
 
 
-static func describes(state: GameState, id: String, link_id: String, to_t: String) -> Array:
+static func describes(state: GameState, id: String, link_id: String, to_t: String) -> Array[LedgerLink.Reading]:
 	var kind: int = LedgerResolvers.REPORT_KINDS.get(link_id, -1)
 	var about: Array = []
 	for i in range(state.missives.size() - 1, -1, -1):  # newest first
@@ -284,18 +280,18 @@ static func describes(state: GameState, id: String, link_id: String, to_t: Strin
 		if MissiveLog.subject_of(m).kind == kind:
 			about.append(m)
 	if id == "":
-		return [type_link("report", to_t, about.size(), "count")]
-	var out: Array = []
+		return [LedgerLink.Reading.of_types("report", to_t, about.size(), "count")]
+	var out: Array[LedgerLink.Reading] = []
 	for m: Dictionary in about:
 		var rid := "report:%d" % int(m["id"])
 		var node := MissiveLog.subject_of(m).ledger_node()
 		if id == rid or id == node:
-			out.append(link(rid, node, -1, "count"))
+			out.append(LedgerLink.Reading.tie(rid, node))
 	return out
 
 
 ## Adjacency retains stored edge order and expires with the snapshot memo.
-static func relations(state: GameState, id: String, all: bool, rel_type: String) -> Array:
+static func relations(state: GameState, id: String, all: bool, rel_type: String) -> Array[LedgerLink.Reading]:
 	if id == "" and not all:
 		return []  # character to character: an instance tie only
 	var edges: Array = state.relationships
@@ -309,14 +305,14 @@ static func relations(state: GameState, id: String, all: bool, rel_type: String)
 				if to != from:
 					(touching.get_or_add(to, []) as Array).append(e)
 		edges = touching.get(id, [])
-	var out: Array = []
+	var out: Array[LedgerLink.Reading] = []
 	for e: Dictionary in edges:
 		if String(e["type"]) != rel_type:
 			continue
 		var from := "character:" + String(e["from"])
 		var to := "character:" + String(e["to"])
 		if all or id == from or id == to:
-			var l := link(from, to, absi(int(e["sentiment"])), "sentiment")
-			l["sentiment"] = int(e["sentiment"])
-			out.append(l)
+			var r := LedgerLink.Reading.between(from, to, absi(int(e["sentiment"])), "sentiment")
+			r.sentiment = int(e["sentiment"])
+			out.append(r)
 	return out

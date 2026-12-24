@@ -22,7 +22,7 @@ func _flow() -> void:
 	s.supply_lines[code] = SupplyLines.new_record(town, 1200, 1)
 	s.supply_lines[code]["state"] = SupplyLines.FLOWING
 
-func _run(link_id: String, id: String) -> Array:
+func _run(link_id: String, id: String) -> Array[LedgerLink.Reading]:
 	for row: Dictionary in repo.ledger_links:
 		if String(row["link_id"]) == link_id:
 			return LedgerResolvers.run(row, repo, s, {"id": id} if id != "" else {})
@@ -64,11 +64,11 @@ func test_dispatches_runs_town_to_line() -> void:
 	var month := SupplyRoad.months(repo, s)[0]
 	var type_level := _run("dispatches", "")
 	assert_eq(type_level.size(), 1)
-	assert_eq(int(type_level[0]["flow"]), month.paid)
+	assert_eq(type_level[0].flow, month.paid)
 	var links := _run("dispatches", "supply_line:" + code)
 	assert_eq(links.size(), 1)
-	assert_eq(String(links[0]["from"]), "town:" + town)
-	assert_eq(String(links[0]["to"]), "supply_line:" + code)
+	assert_eq(links[0].from, "town:" + town)
+	assert_eq(links[0].to, "supply_line:" + code)
 	assert_eq(_run("dispatches", "town:" + town).size(), 1)
 
 func test_stocks_runs_manor_to_town() -> void:
@@ -78,7 +78,7 @@ func test_stocks_runs_manor_to_town() -> void:
 		sum += int(inflow[t]["lord"]) + int(inflow[t]["crown"]) + int(inflow[t]["house"])
 	assert_gt(sum, 0, "the realm's manors make strategic goods")
 	var type_level := _run("stocks", "")
-	assert_eq(int(type_level[0]["flow"]), sum)
+	assert_eq(type_level[0].flow, sum)
 	var catch := TownStores.catchment(repo, s)
 	assert_false(catch.is_empty())
 	var cells: Array = catch.keys()
@@ -86,15 +86,15 @@ func test_stocks_runs_manor_to_town() -> void:
 	var cell: int = cells[0]
 	var one := _run("stocks", "manor:%d" % cell)
 	assert_eq(one.size(), 1)
-	assert_eq(String(one[0]["to"]), "town:" + String(catch[cell]))
-	assert_eq(int(one[0]["flow"]), int(RealmEconomy.line_of(repo, s, cell)["strategic"]))
+	assert_eq(one[0].to, "town:" + String(catch[cell]))
+	assert_eq(one[0].flow, int(RealmEconomy.line_of(repo, s, cell)["strategic"]))
 	# a town reads every manor of its catchment, in cell order
 	var mine: Array = cells.filter(func(c: int) -> bool: return String(catch[c]) == String(catch[cell]))
 	var from_town := _run("stocks", "town:" + String(catch[cell]))
-	assert_eq(from_town.map(func(l: Dictionary) -> String: return String(l["from"])),
+	assert_eq(from_town.map(func(l: LedgerLink.Reading) -> String: return l.from),
 		mine.map(func(c: int) -> String: return "manor:%d" % c))
-	for l: Dictionary in from_town:
-		assert_eq(int(l["flow"]), int(RealmEconomy.line_of(repo, s, int(String(l["from"]).substr(6)))["strategic"]))
+	for l in from_town:
+		assert_eq(l.flow, int(RealmEconomy.line_of(repo, s, int(l.from.substr(6)))["strategic"]))
 	# the memoised index agrees with the plain one
 	LedgerResolvers.begin_memo()
 	var memo_town := _run("stocks", "town:" + String(catch[cell]))
@@ -111,8 +111,8 @@ func test_sells_to_reads_the_month_counters() -> void:
 	s.supply_lines[code]["m_bought"] = {fam: 400}
 	var links := _run("sells_to", "house:" + fam)
 	assert_eq(links.size(), 1)
-	assert_eq(String(links[0]["to"]), "town:" + town)
-	assert_eq(int(links[0]["flow"]), TownStores.gold_of_units(repo, 400))
+	assert_eq(links[0].to, "town:" + town)
+	assert_eq(links[0].flow, TownStores.gold_of_units(repo, 400))
 	assert_eq(_run("sells_to", "").size(), 1)
 
 func test_the_supply_line_is_named_from_its_town() -> void:
@@ -151,16 +151,16 @@ func test_sells_to_counts_a_retired_lines_and_a_towns_topups() -> void:
 	s.regiments[code]["m_bought"] = {fam: 300}
 	var links := _run("sells_to", "house:" + fam)
 	assert_eq(links.size(), 1)
-	assert_eq(String(links[0]["to"]), "town:" + held)
-	assert_eq(int(links[0]["flow"]), TownStores.gold_of_units(repo, 300))
+	assert_eq(links[0].to, "town:" + held)
+	assert_eq(links[0].flow, TownStores.gold_of_units(repo, 300))
 	# with a line, the entry's purchases go to the line's town, added to the line's own
 	_flow()
 	s.supply_lines[code]["m_bought"] = {fam: 100}
 	links = _run("sells_to", "house:" + fam)
 	assert_eq(links.size(), 1)
-	assert_eq(String(links[0]["to"]), "town:" + town)
-	assert_eq(int(links[0]["flow"]), TownStores.gold_of_units(repo, 400))
-	assert_eq(int(_run("sells_to", "")[0]["flow"]), TownStores.gold_of_units(repo, 400))
+	assert_eq(links[0].to, "town:" + town)
+	assert_eq(links[0].flow, TownStores.gold_of_units(repo, 400))
+	assert_eq(_run("sells_to", "")[0].flow, TownStores.gold_of_units(repo, 400))
 
 func test_sells_to_skips_a_regiment_in_the_open_with_no_line() -> void:
 	var fam := _a_family()

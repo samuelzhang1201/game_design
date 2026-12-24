@@ -165,7 +165,8 @@ hand-supplied one and is never overwritten without `--force`) that the houses ar
 modelled against. A building is SIMPLE REALISM, never toy; roofs are tile or
 slate, never thatch.
 
-`check_house_models.py` measures what a calculation can tell of a new model:
+`check_house_models.py` measures what a calculation can tell of a house as the map draws it up close
+(level 0, with its scene's pictures when the file has none):
 triangles, texels a metre, slivers and, with its source, how far the reduction moved the surface. The
 acceptance standard (`docs/art_team/建筑模型验收标准.md`) asks for the rest. It is run by hand on a new model; CI does not run it on the built ones.
 

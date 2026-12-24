@@ -79,6 +79,8 @@ def houses():
     with open(os.path.join(ROOT, "data", "screens", "map3d", "map3d_houses.csv"), newline="") as f:
         for r in csv.DictReader(f):
             t = r["type"]
+            if built_in_levels(t):
+                continue
             roof = "hh_slate_" if "slate" in r["roof"] else "hh_roof_"
             out[t] = {"role": r["role"], "footprint_m": float(r["footprint_m"]),
                       "width_m": float(r["width_m"]), "depth_m": float(r["depth_m"]),
@@ -88,6 +90,14 @@ def houses():
                       "materials": [roof + t, "hh_wall_" + t]}
             out[t].update(house_names(t))
     return out
+
+
+def built_in_levels(t):
+    """Whether the shipped house holds its own levels of detail on shared
+    pictures (hh_<kind><level>_<type>): its own tool builds it, and the add-on,
+    which delivers one mesh with its own atlas, cannot replace it."""
+    path = os.path.join(BUILDINGS, t, t + ".glb")
+    return os.path.exists(path) and any(re.match(r"hh_[a-z]+\d_", m) for m in glb_names.read(path)["materials"])
 
 
 def house_names(t):
@@ -168,4 +178,5 @@ def main():
     print("wrote", os.path.relpath(OUT, ROOT), "-", len(specs["houses"]), "house types")
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -9,7 +9,7 @@ extends RefCounted
 # Each reads the ONE plan function the tick settles, so the LEDGER's figures
 # are the month's own; the crown's own depots, so every account is full.
 
-static func workshops(repo: DataRepository, state: GameState, id: String, inward: bool) -> Array:
+static func workshops(repo: DataRepository, state: GameState, id: String, inward: bool) -> Array[LedgerLink.Reading]:
 	var rows := LedgerResolvers.workshop_plan(repo, state)
 	var key := "take" if inward else "make"
 	if id == "":
@@ -19,25 +19,23 @@ static func workshops(repo: DataRepository, state: GameState, id: String, inward
 			n += int(row[key])
 			said += int(row["claimed"])
 		if inward:
-			return [LedgerLinks.type_link("civil_goods", "workshop", n, "gold")]
-		var t := LedgerLinks.type_link("workshop", "strategic_goods", n, "gold")
-		t["claims"] = [{"value": said, "source": _governor_source(repo, state, "workshop")}]
-		return [t]
-	var out: Array = []
+			return [LedgerLink.Reading.of_types("civil_goods", "workshop", n, "gold")]
+		return [LedgerLink.Reading.of_types("workshop", "strategic_goods", n, "gold") \
+			.claimed([_governor_says(repo, state, "workshop", said)])]
+	var out: Array[LedgerLink.Reading] = []
 	for row: Dictionary in rows:
 		var wid := "workshop:%d" % int(row["cell"])
 		if id != wid:
 			continue
 		if inward:
-			out.append(LedgerLinks.link("type:civil_goods", wid, int(row["take"]), "gold"))
+			out.append(LedgerLink.Reading.between("type:civil_goods", wid, int(row["take"]), "gold"))
 		else:
-			var l := LedgerLinks.link(wid, "type:strategic_goods", int(row["make"]), "gold")
-			l["claims"] = [{"value": int(row["claimed"]), "source": _governor_source(repo, state, "workshop")}]
-			out.append(l)
+			out.append(LedgerLink.Reading.between(wid, "type:strategic_goods", int(row["make"]), "gold") \
+				.claimed([_governor_says(repo, state, "workshop", int(row["claimed"]))]))
 	return out
 
 
-static func supply(repo: DataRepository, state: GameState, id: String) -> Array:
+static func supply(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	var months := LedgerResolvers.supply_plan(repo, state)
 	if id == "":
 		var n := 0
@@ -45,39 +43,36 @@ static func supply(repo: DataRepository, state: GameState, id: String) -> Array:
 		for month: SupplyRoad.Month in months:
 			n += month.delivered
 			said += month.claimed
-		var t := LedgerLinks.type_link("supply_line", "regiment", n, "units")
-		t["claims"] = _supply_claims(repo, state, said, n, Msg.make("ledger.source.regiments_count"))
-		return [t]
-	var out: Array = []
+		return [LedgerLink.Reading.of_types("supply_line", "regiment", n, "units") \
+			.claimed(_two_claims(repo, state, "supply_line", said, n, "ledger.source.regiments_count"))]
+	var out: Array[LedgerLink.Reading] = []
 	for month: SupplyRoad.Month in months:
 		var line := "supply_line:" + month.code
 		if id == line or id == "regiment:" + month.code:
-			var l := LedgerLinks.link(line, "regiment:" + month.code, month.delivered, "units")
-			l["claims"] = _supply_claims(repo, state, month.claimed, month.delivered,
-				Msg.make("ledger.source.regiment_count"))
-			out.append(l)
+			out.append(LedgerLink.Reading.between(line, "regiment:" + month.code, month.delivered, "units") \
+				.claimed(_two_claims(repo, state, "supply_line", month.claimed, month.delivered, "ledger.source.regiment_count")))
 	return out
 
 
 ## manor -> town: the month's strategic goods into its catchment town
 ## (gold).
-static func stocks(repo: DataRepository, state: GameState, id: String) -> Array:
+static func stocks(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	if id == "":
 		var inflow := TownStores.month_inflow(repo, state)
 		var n := 0
 		for t: String in inflow:
 			n += int(inflow[t]["lord"]) + int(inflow[t]["crown"]) + int(inflow[t]["house"])
-		return [LedgerLinks.type_link("manor", "town", n, "gold")]
-	var out: Array = []
+		return [LedgerLink.Reading.of_types("manor", "town", n, "gold")]
+	var out: Array[LedgerLink.Reading] = []
 	if id.begins_with("manor:"):
 		var cell := int(id.substr(6))
 		var town := String(TownStores.catchment(repo, state).get(cell, ""))
 		if town != "":
-			out.append(LedgerLinks.link(id, "town:" + town, int(RealmEconomy.line_of(repo, state, cell)["strategic"]), "gold",
+			out.append(LedgerLink.Reading.between(id, "town:" + town, int(RealmEconomy.line_of(repo, state, cell)["strategic"]), "gold",
 				LedgerLinks.manor_subj(repo, cell)))
 	elif id.begins_with("town:"):
 		for cell: int in _cells_of_town(repo, state).get(id.substr(5), []):
-			out.append(LedgerLinks.link("manor:%d" % cell, id, int(RealmEconomy.line_of(repo, state, cell)["strategic"]), "gold",
+			out.append(LedgerLink.Reading.between("manor:%d" % cell, id, int(RealmEconomy.line_of(repo, state, cell)["strategic"]), "gold",
 				LedgerLinks.manor_subj(repo, cell)))
 	return out
 
@@ -99,25 +94,25 @@ static func _cells_of_town(repo: DataRepository, state: GameState) -> Dictionary
 
 
 ## town -> supply_line: what each line draws in the month (gold).
-static func dispatches(repo: DataRepository, state: GameState, id: String) -> Array:
+static func dispatches(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	var months := LedgerResolvers.supply_plan(repo, state)
 	if id == "":
 		var n := 0
 		for month: SupplyRoad.Month in months:
 			n += month.paid
-		return [LedgerLinks.type_link("town", "supply_line", n, "gold")]
-	var out: Array = []
+		return [LedgerLink.Reading.of_types("town", "supply_line", n, "gold")]
+	var out: Array[LedgerLink.Reading] = []
 	for month: SupplyRoad.Month in months:
 		var lid := "supply_line:" + month.code
 		var tid := "town:" + month.road.town
 		if id == lid or id == tid:
-			out.append(LedgerLinks.link(tid, lid, month.paid, "gold"))
+			out.append(LedgerLink.Reading.between(tid, lid, month.paid, "gold"))
 	return out
 
 
 ## house -> town: what the crown bought from a house this month (gold, from
 ## the lines' month counters).
-static func sells_to(repo: DataRepository, state: GameState, id: String) -> Array:
+static func sells_to(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	var by: Dictionary = {}
 	var codes: Array = state.regiments.keys()
 	codes.sort()
@@ -144,8 +139,10 @@ static func sells_to(repo: DataRepository, state: GameState, id: String) -> Arra
 		var n := 0
 		for k: String in by:
 			n += int(by[k])
-		return [LedgerLinks.type_link("house", "town", n, "gold")] if n > 0 else []
-	var out: Array = []
+		if n <= 0:
+			return []
+		return [LedgerLink.Reading.of_types("house", "town", n, "gold")]
+	var out: Array[LedgerLink.Reading] = []
 	var keys: Array = by.keys()
 	keys.sort()
 	for k: String in keys:
@@ -153,17 +150,21 @@ static func sells_to(repo: DataRepository, state: GameState, id: String) -> Arra
 		var hid := "house:" + parts[0]
 		var tid := "town:" + parts[1]
 		if id == hid or id == tid:
-			out.append(LedgerLinks.link(hid, tid, int(by[k]), "gold"))
+			out.append(LedgerLink.Reading.between(hid, tid, int(by[k]), "gold"))
 	return out
 
 
-## A supply line's two accounts:
-## what the marshal says he delivered, and what the regiment (or, at the
-## type level, the regiments) counted in.
-static func _supply_claims(repo: DataRepository, state: GameState, said: int, counted: int,
-		counter: Variant) -> Array:
-	return [{"value": said, "source": _governor_source(repo, state, "supply_line")},
-		{"value": counted, "source": counter}]
+static func _governor_says(repo: DataRepository, state: GameState, flow: String, said: int) -> LedgerLink.Account:
+	return LedgerLink.Account.figure(said, _governor_source(repo, state, flow), state.absolute_day())
+
+
+## The two accounts of a flow somebody counts in at its end: what its governor
+## says he sent, and what arrived by the count of the message `counter`: a
+## regiment's (or, at the type level, the regiments'), the treasury's.
+static func _two_claims(repo: DataRepository, state: GameState, flow: String, said: int, counted: int,
+		counter: String) -> Array[LedgerLink.Account]:
+	return [_governor_says(repo, state, flow, said),
+		LedgerLink.Account.figure(counted, Msg.make(counter), state.absolute_day())]
 
 
 ## "Steward: Mirella of the Weighhouse" — the governor's word under HIS OWN
@@ -213,7 +214,7 @@ static func instances_of_flow(repo: DataRepository, state: GameState, flow: Stri
 ## it now to each workshop / supply line / trade route / the artisans of
 ## each province. The link row's to_type names the flow through its LEDGER
 ## type (Governance.flow_of_type: the artisans are the works').
-static func governs(repo: DataRepository, state: GameState, id: String, to_t: String) -> Array:
+static func governs(repo: DataRepository, state: GameState, id: String, to_t: String) -> Array[LedgerLink.Reading]:
 	var flow := Governance.flow_of_type(repo, to_t)
 	var gid := Governance.governor_of(repo, state, flow)
 	if gid == "":
@@ -222,18 +223,18 @@ static func governs(repo: DataRepository, state: GameState, id: String, to_t: St
 		# at the instance level.
 		if id != "":
 			return []
-		var t := LedgerLinks.type_link("character", to_t, -1, "count")
-		t["vacant"] = true
+		var t := LedgerLink.Reading.of_types("character", to_t, LedgerLink.Account.TIE, "count")
+		t.vacant = true
 		return [t]
 	if id == "":
-		return [LedgerLinks.type_link("character", to_t, -1, "count")]
+		return [LedgerLink.Reading.of_types("character", to_t, LedgerLink.Account.TIE, "count")]
 	var who := "character:" + gid
-	var out: Array = []
+	var out: Array[LedgerLink.Reading] = []
 	if id.begins_with("character:") and id != who:
 		return out   # governs nothing here: the flow's instances need not be listed
 	for node: String in instances_of_flow(repo, state, flow):
 		if id == node or id == who:
-			out.append(LedgerLinks.link(who, node, -1, "count"))
+			out.append(LedgerLink.Reading.tie(who, node))
 	return out
 
 
@@ -242,12 +243,12 @@ static func governs(repo: DataRepository, state: GameState, id: String, to_t: St
 ## it. Keyed on GameState.caught — whoever was caught, governor now or not —
 ## so it survives a handover; drawn on his own ego (and the type level),
 ## never on a workshop's or a supply line's.
-static func skims(repo: DataRepository, state: GameState, id: String, to_t: String) -> Array:
+static func skims(repo: DataRepository, state: GameState, id: String, to_t: String) -> Array[LedgerLink.Reading]:
 	var flow := Governance.flow_of_type(repo, to_t)
 	var ids: Array = state.caught.keys()
 	ids.sort()
 	var all := 0
-	var out: Array = []
+	var out: Array[LedgerLink.Reading] = []
 	for gid: String in ids:
 		var total := 0
 		for hit: Dictionary in state.caught[gid]:
@@ -255,31 +256,33 @@ static func skims(repo: DataRepository, state: GameState, id: String, to_t: Stri
 				total += int(hit["amount"])
 		all += total
 		if total > 0 and id == "character:" + gid:
-			out.append(LedgerLinks.link(id, "type:" + to_t, total, "gold"))
+			out.append(LedgerLink.Reading.between(id, "type:" + to_t, total, "gold"))
 	if id == "":
-		return [LedgerLinks.type_link("character", to_t, all, "gold")] if all > 0 else []
+		if all <= 0:
+			return []
+		return [LedgerLink.Reading.of_types("character", to_t, all, "gold")]
 	return out
 
 
 ## The unit holding a town's seat garrisons that town (ArmyGround.seated_in;
 ## one camped round it, or halted in the open, does not).
-static func garrisons(repo: DataRepository, state: GameState, id: String) -> Array:
+static func garrisons(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	var seats := LedgerResolvers.memo_bucket("garrison_towns") if LedgerResolvers.memo_active() else {}
 	if seats.is_empty():
 		var codes: Array = state.regiments.keys()
 		codes.sort()
 		for c: String in codes:
 			seats[c] = ArmyGround.seated_in(repo, state, c)
-	var out: Array = []
+	var out: Array[LedgerLink.Reading] = []
 	for c: String in seats:
 		var town := String(seats[c])
 		if town == "":
 			continue
 		var rid := "regiment:" + c
 		if id == "" or id == rid or id == "town:" + town:
-			out.append(LedgerLinks.link(rid, "town:" + town, -1, "count"))
+			out.append(LedgerLink.Reading.tie(rid, "town:" + town))
 	if id == "":
-		return [LedgerLinks.type_link("regiment", "town", out.size(), "count")]
+		return [LedgerLink.Reading.of_types("regiment", "town", out.size(), "count")]
 	return out
 
 
@@ -314,18 +317,18 @@ static func _raised_in(repo: DataRepository, state: GameState, province: String)
 ## artisans -> building: the pace the artisans add to a province's works, per
 ## mille over the plain 1000 (work_speed_permille − 1000). The type level
 ## carries the home province's bonus.
-static func builds(repo: DataRepository, state: GameState, id: String) -> Array:
+static func builds(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	if id == "":
 		var home := MapManors.home_province(repo, state)
 		var bonus := 0 if home == "" else ManorBuildings.work_speed_permille(repo, state, home) - 1000
-		return [LedgerLinks.type_link("artisans", "building", bonus, "permille")]
+		return [LedgerLink.Reading.of_types("artisans", "building", bonus, "permille")]
 	var provinces: Array = []
 	if id.begins_with("artisans:"):
 		provinces = [LedgerLinks.rest(id)]
 	elif id.begins_with("building:"):
 		provinces = [MapManors.province_of(repo, int(LedgerLinks.rest(id).get_slice(":", 0)), state)]
 	var mine := MapManors.controlled_provinces(repo, state)
-	var out: Array = []
+	var out: Array[LedgerLink.Reading] = []
 	for p: String in provinces:
 		if not p in mine:
 			continue
@@ -333,14 +336,14 @@ static func builds(repo: DataRepository, state: GameState, id: String) -> Array:
 		for pair: Array in _raised_in(repo, state, p):
 			var bid := "building:%d:%s" % [int(pair[0]), String(pair[1])]
 			if id == bid or id == "artisans:" + p:
-				out.append(LedgerLinks.link("artisans:" + p, bid, bonus, "permille"))
+				out.append(LedgerLink.Reading.between("artisans:" + p, bid, bonus, "permille"))
 	return out
 
 
 ## building -> civil / strategic goods: the gold of inputs a building buys
 ## from the lord's pool of `to_t` a month (IndustrySystem.plan's rows of that
 ## pool, summed per building); the type level every building's.
-static func consumes(repo: DataRepository, state: GameState, id: String, to_t: String) -> Array:
+static func consumes(repo: DataRepository, state: GameState, id: String, to_t: String) -> Array[LedgerLink.Reading]:
 	var pool := _pool_of_type(to_t)
 	var by: Dictionary = {}  # building node id -> gold, in the plan's order
 	var total := 0
@@ -351,23 +354,25 @@ static func consumes(repo: DataRepository, state: GameState, id: String, to_t: S
 		by[bid] = int(by.get(bid, 0)) + int(row["gold"])
 		total += int(row["gold"])
 	if id == "":
-		return [LedgerLinks.type_link("building", to_t, total, "gold")]
-	return [LedgerLinks.link(id, "type:" + to_t, int(by[id]), "gold")] if by.has(id) else []
+		return [LedgerLink.Reading.of_types("building", to_t, total, "gold")]
+	if not by.has(id):
+		return []
+	return [LedgerLink.Reading.between(id, "type:" + to_t, int(by[id]), "gold")]
 
 
 ## market -> civil / strategic goods: a realm market's stock of the
 ## pool's goods at its own prices (MarketSystem.market_value); the type
 ## level every realm market's.
-static func trades(repo: DataRepository, state: GameState, id: String, to_t: String) -> Array:
+static func trades(repo: DataRepository, state: GameState, id: String, to_t: String) -> Array[LedgerLink.Reading]:
 	var pool := _pool_of_type(to_t)
 	var markets := MarketSystem.realm_markets(repo, state)
 	if id == "":
 		var total := 0
 		for m: String in markets:
 			total += MarketSystem.market_value(repo, m, pool)
-		return [LedgerLinks.type_link("market", to_t, total, "gold")]
+		return [LedgerLink.Reading.of_types("market", to_t, total, "gold")]
 	if id.begins_with("market:") and LedgerLinks.rest(id) in markets:
-		return [LedgerLinks.link(id, "type:" + to_t, MarketSystem.market_value(repo, LedgerLinks.rest(id), pool), "gold")]
+		return [LedgerLink.Reading.between(id, "type:" + to_t, MarketSystem.market_value(repo, LedgerLinks.rest(id), pool), "gold")]
 	return []
 
 
@@ -375,7 +380,7 @@ static func trades(repo: DataRepository, state: GameState, id: String, to_t: Str
 ## governed flow: the steward's word (the toll he collects, whole) and the
 ## treasury's own count (what reaches it, less his skim) — a venal steward
 ## splits the thread.
-static func routes_to_gold(repo: DataRepository, state: GameState, id: String) -> Array:
+static func routes_to_gold(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	var rows := LedgerResolvers.routes(repo, state)
 	if id == "":
 		var said := 0
@@ -383,36 +388,31 @@ static func routes_to_gold(repo: DataRepository, state: GameState, id: String) -
 		for r: Dictionary in rows:
 			said += int(r["claimed"])
 			paid += int(r["toll"])
-		var t := LedgerLinks.type_link("trade_route", "gold", paid, "gold")
-		t["claims"] = _toll_claims(repo, state, said, paid)
-		return [t]
-	var out: Array = []
+		return [LedgerLink.Reading.of_types("trade_route", "gold", paid, "gold") \
+			.claimed(_two_claims(repo, state, "trade_route", said, paid, "ledger.source.treasury_count"))]
+	var out: Array[LedgerLink.Reading] = []
 	for r: Dictionary in rows:
 		var rid := "trade_route:" + String(r["kingdom"])
 		if id != rid:
 			continue
-		var l := LedgerLinks.link(rid, "type:gold", int(r["toll"]), "gold")
-		l["claims"] = _toll_claims(repo, state, int(r["claimed"]), int(r["toll"]))
-		out.append(l)
+		out.append(LedgerLink.Reading.between(rid, "type:gold", int(r["toll"]), "gold") \
+			.claimed(_two_claims(repo, state, "trade_route", int(r["claimed"]), int(r["toll"]), "ledger.source.treasury_count")))
 	return out
 
 
 ## house -> gold: the dues each house of the realm paid the crown this month
 ## (RealmEconomy.purses), whole gold; the type level is their sum. A house that
 ## paid nothing has no link.
-static func dues(repo: DataRepository, state: GameState, id: String) -> Array:
+static func dues(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	var months := LedgerResolvers.house_months(repo, state)
 	if id == "":
 		var n := 0
 		for family: String in months:
 			n += int((months[family] as Dictionary)["paid"])
-		return [LedgerLinks.type_link("house", "gold", n, "gold")] if n > 0 else []
+		if n <= 0:
+			return []
+		return [LedgerLink.Reading.of_types("house", "gold", n, "gold")]
 	var family := LedgerLinks.rest(id)
 	if id != "house:" + family or not months.has(family) or int((months[family] as Dictionary)["paid"]) <= 0:
 		return []
-	return [LedgerLinks.link(id, "type:gold", int((months[family] as Dictionary)["paid"]), "gold")]
-
-
-static func _toll_claims(repo: DataRepository, state: GameState, said: int, paid: int) -> Array:
-	return [{"value": said, "source": _governor_source(repo, state, "trade_route")},
-		{"value": paid, "source": Msg.make("ledger.source.treasury_count")}]
+	return [LedgerLink.Reading.between(id, "type:gold", int((months[family] as Dictionary)["paid"]), "gold")]
