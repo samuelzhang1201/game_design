@@ -82,7 +82,7 @@ static func build(repo: DataRepository, reg: Dictionary, sampled: Dictionary,
 	b.footprint = MapRegiments.army_piece(repo, reg)
 	b.node.top_level = true
 	var piece := Map3DPiece.new(b)
-	piece.battle = Map3DPiece.Battle.new()
+	piece.battle = Map3DPiece.InBattle.new()
 	sync(repo, reg, piece, sampled)
 	if not starts.is_empty():
 		piece.battle.starts = starts   # paired to the groups at their first placing (Map3DBattleWalk.lanes)
@@ -241,7 +241,7 @@ static func _turning_s(piece: Map3DPiece) -> float:
 
 ## Nobody of a block on the march waits for the man who fell ahead of him: the men stepping up set
 ## off from where they are and stand in their places when the block stands.
-static func _take_along(battle: Map3DPiece.Battle) -> void:
+static func _take_along(battle: Map3DPiece.InBattle) -> void:
 	for group in battle.groups:
 		var fig := group.figure.figure
 		if fig.step_up:
@@ -580,7 +580,7 @@ static func stand_xz(ctx: Map3DContext, piece: Map3DPiece, group: Map3DPiece.Gro
 
 
 ## Where `place` of a block of `shape` lies round `battle`'s unit, world XZ.
-static func spot_xz(battle: Map3DPiece.Battle, shape: Map3DBlock.Shape, place: Map3DBlock.Place) -> Vector2:
+static func spot_xz(battle: Map3DPiece.InBattle, shape: Map3DBlock.Shape, place: Map3DBlock.Place) -> Vector2:
 	var face := WarFront.facing_vector(battle.lay_deg)
 	var spot := Map3DBlock.spot(shape, place)
 	return battle.centre + Vector2(-face.y, face.x) * spot.x + face * spot.y
