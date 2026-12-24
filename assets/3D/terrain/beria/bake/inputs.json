@@ -38,9 +38,9 @@
   "data/maps/beria/geography/routes.csv": "8eee6bad7558",
   "data/screens/map3d/map3d_houses.csv": "07f4105ee2f5",
   "data/screens/map3d/map3d_tree_species.csv": "b84b487d9ebe",
-  "data/screens/map3d/map3d_trees.csv": "ada2e3e043d7",
+  "data/screens/map3d/map3d_trees.csv": "28e52ddaaa94",
   "tools/map3d/bake_things.py": "4dfce358b845",
-  "tools/map3d/bake_trees.py": "36676c91c37f",
+  "tools/map3d/bake_trees.py": "4575a539a3ac",
   "tools/map3d/taken_ground.py": "66c186d6f4f1"
  },
  "world": {

@@ -65,5 +65,5 @@ riparian_band_m,30,woods: ...and how deep the row is scattered beyond that
 riparian_run_m,700,"woods: the wavelength of the noise that makes the bankside rows run in stretches, some full, some bare (under 0.3 none)"
 riparian_scale,0.8,woods: a bankside clump's scale against a wood's (a hedgerow's is hedge_scale)
 garden_trees,2,"woods: a walled garden (map3d_houses.csv garden, placed by bake_things.py) has this many trees of its own, in its back corners first; they are the map's hedge trees, since the model has none"
-garden_tree_in_m,2.5,woods: ...standing this far inside the garden's walls
-garden_tree_scale,0.35,"woods: ...at this scale against a wood's clump (x 0.85..1.15): a fruit tree's size, so that the beds still show"
+garden_tree_in_m,3,"woods: ...standing this far inside the garden's walls: further than half a crown at garden_tree_scale reaches, so no leaf hangs over the wall"
+garden_tree_scale,0.2,"woods: ...at this scale against a wood's clump at most (x 0.8..1): a fruit tree's size, a crown of 5 m or so, so that the beds still show"

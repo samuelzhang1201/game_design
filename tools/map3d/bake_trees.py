@@ -611,7 +611,7 @@ def main(argv=None):
     scale = np.where(hedge, scale * np.where(bank, rules["riparian_scale"], rules["hedge_scale"]), scale)
     # a hedge is kept to one height: its row's scale varies little
     scale = np.where(row, rules["hedgerow_scale"] * (0.85 + 0.3 * own(SEED + 62, X, Z)), scale)
-    scale = np.where(garden, rules["garden_tree_scale"] * (0.85 + 0.3 * own(SEED + 63, X, Z)), scale)
+    scale = np.where(garden, rules["garden_tree_scale"] * (0.8 + 0.2 * own(SEED + 63, X, Z)), scale)
     rows = np.stack([X + ox, y, Z + oz, yaw, scale, kind.astype(np.float32)], axis=1).astype(np.float32)
     rows.tofile(os.path.join(OUT, "trees.bin"))
     # the woods' canopy for the ground shader (Map3DGroundTint): one texel per
