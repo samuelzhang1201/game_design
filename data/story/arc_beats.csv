@@ -1,2 +1,3 @@
 arc_id,branch,from_tick,notes
 hungry_crowd,c0_br_valley,26,"C0-38, once the story has ended (chapter_arcs.csv) and no earlier than the month from_tick: month 25 is the council of the funeral and the lament"
+all,c0_br_close,34,"C0-40, once every story of the chapter has ended and no beat of the chain is still to come; no earlier than month 34, the month after the letter from the north (C0-39), whose answer its last page tells"
