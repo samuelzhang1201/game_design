@@ -414,10 +414,7 @@ static func _fields_sig(repo: DataRepository, state: GameState) -> int:
 ## told of, which a refusal itself writes), its roster row, fit people, tasks and seat.
 static func _unit_sig(repo: DataRepository, state: GameState, code: String) -> int:
 	var entry := Units.record(state, code).clone() as Regiment
-	if entry.tie != null:
-		entry.tie.unset("contact_declined")
-		if entry.tie.to_dict().is_empty():
-			entry.tie = null   # a tie that held only the standoffs reads as none
+	entry.tie.unset("contact_declined")
 	return hash([code, entry.fingerprint(), Units.row(repo, code, state), ArmySystem.fit_count(repo, state, code),
 		state.unit_tasks.get(code, {}), ArmyGround.seated_in(repo, state, code)])
 

@@ -96,11 +96,11 @@ var event_march_after := -1:
 var camp_state: Camp = null
 var gait: Gait = null
 
-var march: March = null
-var tie: BattleTie = null
-var provisions: Provisions = null
-var desertion: Deserters = null
-var house_service: HouseService = null
+var march := March.new()
+var tie := BattleTie.new()
+var provisions := Provisions.new()
+var desertion := Deserters.new()
+var house_service := HouseService.new()
 
 
 func _always() -> Array[String]:
@@ -196,57 +196,46 @@ func set_facing_deg(deg: int) -> void:
 	_hold("facing_deg")
 
 
-## READING A GROUP. `<group>_read()` is the group, or one at rest when the regiment has none: for
-## reading only, never stored. `<group>_part()` is the one to write, made and kept when missing.
+## A group is always there, made with the regiment; the save leaves out what is at rest. The
+## `<group>_read()` and `<group>_part()` names hand it back until their readers are rewritten.
 
 func march_read() -> March:
-	return march if march != null else March.new()
+	return march
 
 
 func tie_read() -> BattleTie:
-	return tie if tie != null else BattleTie.new()
+	return tie
 
 
 func provisions_read() -> Provisions:
-	return provisions if provisions != null else Provisions.new()
+	return provisions
 
 
 func desertion_read() -> Deserters:
-	return desertion if desertion != null else Deserters.new()
+	return desertion
 
 
 func service_read() -> HouseService:
-	return house_service if house_service != null else HouseService.new()
+	return house_service
 
 
-## The march's group, made when the regiment first needs one.
 func march_part() -> March:
-	if march == null:
-		march = March.new()
 	return march
 
 
 func tie_part() -> BattleTie:
-	if tie == null:
-		tie = BattleTie.new()
 	return tie
 
 
 func provisions_part() -> Provisions:
-	if provisions == null:
-		provisions = Provisions.new()
 	return provisions
 
 
 func desertion_part() -> Deserters:
-	if desertion == null:
-		desertion = Deserters.new()
 	return desertion
 
 
 func service_part() -> HouseService:
-	if house_service == null:
-		house_service = HouseService.new()
 	return house_service
 
 
@@ -461,7 +450,7 @@ class Provisions:
 		set(value):
 			buy_milli = value
 			_hold("buy_milli")
-	var month: Month = null
+	var month := Month.new()
 
 	func _always() -> Array[String]:
 		return []
@@ -476,8 +465,6 @@ class Provisions:
 		return Month.new()
 
 	func month_part() -> Month:
-		if month == null:
-			month = Month.new()
 		return month
 
 
