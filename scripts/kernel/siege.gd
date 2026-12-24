@@ -17,15 +17,13 @@ extends StateRecord
 ##
 ## An old save lacks the plan, the bombardment and the blockade; such a record reads them at
 ## rest and saves them once they are set. A new record holds all of them from its opening.
-## The flags are saved as 0 or 1. A host's mind keeps only `siege_id`, set until the siege's
+## The flags are saved as true or false. A host's mind keeps only `siege_id`, set until the siege's
 ## end has been told.
 
 const ALWAYS: Array[String] = ["town", "attacker", "defender", "hosts", "units", "task_id", "opened_day", "days",
 	"integrity", "progress", "assault", "assault_due", "starved", "militia", "woken"]
 const SOMETIMES: Array[String] = ["alloc", "history", "engines_built", "engine_work", "engine_wear", "breach",
 	"entries", "stores"]
-## The fields saved as 0 or 1.
-const FLAGS: Array[String] = ["assault", "assault_due", "starved", "breach"]
 ## The figures an old save kept on the host minds (migrate erases them).
 const LEGACY := ["siege_progress", "siege_days", "siege_town", "assault", "assault_due", "starved"]
 
@@ -146,24 +144,6 @@ func _always() -> Array[String]:
 
 func _sometimes() -> Array[String]:
 	return SOMETIMES
-
-
-func to_dict() -> Dictionary:
-	var d := super()
-	for f: String in FLAGS:
-		if d.has(f):
-			d[f] = 1 if d[f] else 0
-	return d
-
-
-func read(d: Dictionary) -> void:
-	var saved := d
-	if FLAGS.any(func(f: String) -> bool: return d.has(f)):
-		saved = d.duplicate()
-		for f: String in FLAGS:
-			if saved.has(f):
-				saved[f] = int(saved[f]) == 1
-	super(saved)
 
 
 static func from_dict(d: Dictionary) -> Siege:

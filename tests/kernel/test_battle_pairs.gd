@@ -19,14 +19,14 @@ func _battle(att: Array, def: Array, att_second: Array = ["", "", ""], def_secon
 		for i: int in 3:
 			var code := String(row[2][i])
 			if code != "":
-				battle.units(row[0]).append(code)
+				battle.side(row[0]).units.append(code)
 				battle.ground.cells[code] = {"line": row[1], "file": i - 1}
 	return battle
 
 
 func _plan(battle: Battle, attacking: Array, shooting: Array = [], flanking := {}, unready: Array = [],
 		held: Array = []) -> Array[LinePair]:
-	var ready: Array = battle.att + battle.def
+	var ready: Array = battle.att.units + battle.def.units
 	ready = ready.filter(func(code: String) -> bool: return not code in unready)
 	return BattlePairs.plan(battle, _codes(ready), _codes(attacking), _codes(shooting), flanking, _codes(held))
 

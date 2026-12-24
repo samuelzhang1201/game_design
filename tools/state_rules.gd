@@ -169,18 +169,18 @@ static func __battles(repo: DataRepository, state: GameState, out: Array[String]
 	var fights := {}
 	var ids := {}
 	for battle: Battle in state.battles:
-		var id := int(battle.id)
+		var id := battle.id
 		__want(out, not ids.has(id) and id <= state.foe_next_id, "battle %d is there twice or was never numbered" % id)
 		ids[id] = true
 		__want(out, battle.town == "" or repo.burgs.has(battle.town), "battle %d is at %s" % [id, battle.town])
 		for side: String in BattleSystem.SIDES:
-			for code: String in battle.units(side):
+			for code: String in battle.side(side).units:
 				__want(out, not fights.has(code), "%s fights in battles %s and %d" % [code, fights.get(code), id])
 				fights[code] = id
 				__want(out, Units.record(state, code) != null, "%s fights in battle %d and has no record" % [code, id])
-				__want(out, ArmySystem.is_foe(state, code) == ArmySystem.is_foe(state, battle.units(side)[0]), "battle %d has friend and foe on the side %s" % [id, side])
-		if not (battle.att as Array).is_empty() and not (battle.def as Array).is_empty():
-			__want(out, ArmySystem.is_foe(state, battle.att[0]) != ArmySystem.is_foe(state, battle.def[0]), "battle %d is between friends" % id)
+				__want(out, ArmySystem.is_foe(state, code) == ArmySystem.is_foe(state, battle.side(side).units[0]), "battle %d has friend and foe on the side %s" % [id, side])
+		if not (battle.att.units as Array).is_empty() and not (battle.def.units as Array).is_empty():
+			__want(out, ArmySystem.is_foe(state, battle.att.units[0]) != ArmySystem.is_foe(state, battle.def.units[0]), "battle %d is between friends" % id)
 	for old: String in state.battle_aliases:
 		__want(out, not ids.has(int(old)), "battle %s was merged away and is there" % old)
 
@@ -231,9 +231,9 @@ static func __factions(repo: DataRepository, state: GameState, out: Array[String
 static func __groups(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var member_of := {}
 	for id: String in state.army_groups:
-		var members: Array = state.army_groups[id]["members"]
+		var members := state.army_groups[id].members
 		__want(out, members.size() >= int(repo.bal("army_group_min_members")), "army %s has %d members" % [id, members.size()])
-		for code: String in members:
+		for code in members:
 			__want(out, state.regiments.has(code) and not member_of.has(code), "%s is in the armies %s and %s" % [code, member_of.get(code, "(none)"), id])
 			member_of[code] = id
 
@@ -244,16 +244,16 @@ static func __supplies(repo: DataRepository, state: GameState, out: Array[String
 			var units := int(state.town_stock[town].get(pool, 0))
 			__want(out, units >= 0, "%s has %d units of the %s's" % [town, units, pool])
 	for code: String in state.supply_lines:
-		var line: Dictionary = state.supply_lines[code]
+		var line: SupplyLine = state.supply_lines[code]
 		__want(out, state.regiments.has(code), "a supply line to %s, no regiment of the crown's" % code)
-		__want(out, repo.burgs.has(line["town"]), "a supply line from %s" % line["town"])
+		__want(out, repo.burgs.has(line.town), "a supply line from %s" % line.town)
 
 
 ## A battle that a day left has somebody on both sides.
 static func __filled(_repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	for battle: Battle in state.battles:
 		for side: String in BattleSystem.SIDES:
-			__want(out, not (battle.units(side) as Array).is_empty(), "battle %s has nobody on the side %s" % [battle.id, side])
+			__want(out, not (battle.side(side).units as Array).is_empty(), "battle %s has nobody on the side %s" % [battle.id, side])
 
 
 static func __sieges(repo: DataRepository, state: GameState, out: Array[String]) -> void:
@@ -306,12 +306,12 @@ static func __houses(_repo: DataRepository, state: GameState, out: Array[String]
 static func __loans(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var ids := {}
 	var pledged := {}
-	for loan: Dictionary in state.loans:
-		var id := int(loan["id"])
+	for loan in state.loans:
+		var id := loan.id
 		__want(out, not ids.has(id) and id < state.loan_next_id + 1, "loan %d is there twice or was never numbered" % id)
 		ids[id] = true
-		__want(out, int(loan["left"]) >= 0 and CrownLoans.lender_kind(repo, state, loan["lender"]) != "", "loan %d of %s has %s left" % [id, loan["lender"], loan["left"]])
-		var security := str(loan["security"])
+		__want(out, loan.left >= 0 and CrownLoans.lender_kind(repo, state, loan.to) != "", "loan %d of %s has %d left" % [id, loan.to, loan.left])
+		var security := str(loan.security.words())
 		__want(out, not pledged.has(security), "loans %s and %d are on %s" % [pledged.get(security), id, security])
 		pledged[security] = id
 

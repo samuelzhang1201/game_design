@@ -134,7 +134,7 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 	var contacts := BattleContacts.discover_contacts(repo, state)
 	assert_false(contacts.is_empty(), "real contact starts the encounter")
 	assert_false(state.battles.is_empty())
-	assert_eq(state.battles[0].att, [own], "marching into the enemy garrison makes the player attack")
+	assert_eq(state.battles[0].att.units, [own], "marching into the enemy garrison makes the player attack")
 	var frozen := SaveLoad.state_hash(state)
 	for code: String in [own, foe]:
 		var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
@@ -301,7 +301,7 @@ func test_only_units_in_sight_expose_rows() -> void:
 	var battle := _battle_of(state, own, Vector2i(200, 300))
 	Regiment.edit_of(state, foe).x_m = -1000000
 	Regiment.edit_of(state, foe).y_m = -1000000
-	battle.att.assign([foe])
+	battle.att.units.assign([foe])
 	battle.ground.cells[foe] = {"line": BattleCells.FRONT, "file": 0}
 	state.battles.assign([battle])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
@@ -676,7 +676,7 @@ func test_an_older_saves_battle_is_drawn_from_its_units_points() -> void:
 	for laid_out: bool in [false, true]:
 		if laid_out:
 			battle.pending_round = null
-			assert_eq(MilitaryReorganization.reconcile(repo, state).status, "complete")
+			assert_eq(MilitaryReorganization.reconcile(repo, state).status, Progress.COMPLETE)
 			battle = BattleSystem.battle_of(state, foe)
 			assert_gt(battle.ground.cells_version, 0)
 			assert_false(battle.to_dict().has("groups"))

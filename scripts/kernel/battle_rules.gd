@@ -29,7 +29,7 @@ static func freeze(repo: DataRepository, state: GameState, battle: Battle) -> vo
 	var received := {}
 	var representatives := {}
 	for side: String in BattleSystem.SIDES:
-		var codes: Array = battle.codes(side)
+		var codes: Array = battle.side(side).codes()
 		codes.sort()
 		var code := String(codes[0]) if not codes.is_empty() else ""
 		representatives[side] = code
@@ -46,7 +46,7 @@ static func freeze(repo: DataRepository, state: GameState, battle: Battle) -> vo
 			proposals[side][id] = {"policy": String(policies.get(law["value"], "unspecified")),
 				"scope": String(row["scope"]), "until_day": 0, "end_condition": "battle_end", "conditions": {}}
 	var result := negotiate(proposals["att"], proposals["def"])
-	result["battle_id"] = int(battle.id)
+	result["battle_id"] = battle.id
 	result["received"] = received
 	result["representatives"] = representatives
 	result["proposals"] = proposals
@@ -63,7 +63,7 @@ static func ensure_parties(battle: Battle) -> void:
 		return
 	var parties := {}
 	for side: String in BattleSystem.SIDES:
-		var codes: Array = battle.codes(side)
+		var codes: Array = battle.side(side).codes()
 		codes.sort()
 		parties[side] = codes
 	parley["parties"] = parties
@@ -92,8 +92,8 @@ static func __with_parties(battle: Battle) -> Dictionary:
 	if parley.is_empty() or parley.has("parties"):
 		return parley
 	var named := Battle.new()
-	named.att = battle.att.duplicate()
-	named.def = battle.def.duplicate()
+	named.att.units = battle.att.units.duplicate()
+	named.def.units = battle.def.units.duplicate()
 	named.talk.parley = parley.duplicate()
 	ensure_parties(named)
 	return named.talk.parley
@@ -126,11 +126,11 @@ static func _policy(parley: Dictionary, clause: String, today: int) -> String:
 ## A live own law may be stricter; it can never revoke a shared obligation.
 static func legal_actions(repo: DataRepository, state: GameState, battle_id: int, side: String, unit := "", target := "") -> Array[String]:
 	var battle := BattleSystem.battle_by_id(state, battle_id)
-	if battle == null or not side in BattleSystem.SIDES or (battle.units(side) as Array).is_empty():
+	if battle == null or not side in BattleSystem.SIDES or (battle.side(side).units as Array).is_empty():
 		return []
-	if unit != "" and not unit in battle.units(side):
+	if unit != "" and not unit in battle.side(side).units:
 		return []
-	var members: Array = battle.units(side) if unit == "" else [unit]
+	var members: Array = battle.side(side).units if unit == "" else [unit]
 	var actions: Array[String] = ["attack", "hold", "inspire", "retreat", "surrender", "pursue", "charge", "red_flag"]
 	for code: String in members:
 		if LawSystem.received(repo, state, "quarter", code)["value"] == "give":
@@ -161,7 +161,7 @@ static func side_of(battle: Battle, code: String) -> String:
 	if battle == null:
 		return ""
 	for side: String in BattleSystem.SIDES:
-		if code in battle.units(side):
+		if code in battle.side(side).units:
 			return side
 	return ""
 
@@ -204,9 +204,9 @@ static func summary(repo: DataRepository, battle: Battle) -> Variant:
 
 ## Bilateral terms are public; enemy strength and private policies stay out.
 static func encounter_view(repo: DataRepository, state: GameState, battle: Battle) -> Dictionary:
-	var view := {"agreements": summary(repo, battle), "regiment": "", "battle_id": int(battle.id)}
+	var view := {"agreements": summary(repo, battle), "regiment": "", "battle_id": battle.id}
 	for side: String in BattleSystem.SIDES:
-		for code: String in battle.units(side):
+		for code: String in battle.side(side).units:
 			if ArmySystem.is_foe(state, code):
 				continue
 			view["regiment"] = code

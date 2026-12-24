@@ -145,18 +145,19 @@ func test_frozen_original_pair_can_negotiate_and_settle_after_battle_removal() -
 	invalid.id = "unrelated_ransom"
 	invalid.batches = [{"batch_id": unrelated.id, "count": 1}]
 	var before: Dictionary = f.state.to_dict()
-	assert_true(PrisonerDisposition.propose(f.repo, f.state, invalid).has("error"))
+	assert_false(PrisonerDisposition.propose(f.repo, f.state, invalid).is_ok())
 	assert_eq(f.state.to_dict(), before)
 	var offered := PrisonerDisposition.propose(f.repo, f.state, proposal)
-	assert_false(offered.has("error"), str(offered))
-	assert_false(PrisonerDisposition.respond(f.repo, f.state, proposal.id, payer, true).has("error"))
+	assert_true(offered.is_ok(), str(offered.error))
+	assert_true(PrisonerDisposition.respond(f.state, proposal.id, payer, true).is_ok())
 	var result := PrisonerDisposition.settle(f.repo, f.state, proposal.id)
-	assert_eq(result.get("released"), 1, str(result))
+	assert_true(result.is_ok(), str(result.error))
+	assert_eq(f.state.prisoner_proposals[proposal.id].result.released, 1)
 	assert_eq(f.state.prisoner_batches[batch.id].disposition, "released")
 	assert_eq(f.state.prisoner_batches[unrelated.id].disposition, "held")
 	f.state = GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	before = f.state.to_dict()
-	assert_eq(PrisonerDisposition.settle(f.repo, f.state, proposal.id), result)
+	assert_true(PrisonerDisposition.settle(f.repo, f.state, proposal.id).is_ok())
 	assert_eq(f.state.to_dict(), before)
 
 func test_missing_source_identity_does_not_grant_an_unfrozen_bilateral_right() -> void:

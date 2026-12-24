@@ -82,14 +82,14 @@ func test_named_captives_reserve_places_and_king_is_rejected() -> void:
 	for batch: PrisonerBatch in s.prisoner_batches.values():
 		if "officer" in batch.named_ids:
 			assert_eq(batch.holder_code, "u_b")
-	var promises := [{"person": "officer", "kind": "no_fighting"}]
-	s.promises = promises.duplicate(true)
+	s.promises.append(RoyalPromise.new("officer", "LEVY_RAISE", 0, 9))
+	var promises := StateRecord.save_list(s.promises)
 	var rescue := Prisoners.holder_defeated(f.repo, s, "u_b", ["rescue"])
 	assert_true(rescue.is_ok(), str(rescue.error))
 	assert_gt(Prisoners.given_up(s, "u_b").count, 0)
 	assert_eq(s.military_cohorts.officer_cohort.released, 1)
 	assert_eq(s.military_rosters.source.commander_id, "")
-	assert_eq(s.promises, promises)
+	assert_eq(StateRecord.save_list(s.promises), promises)
 	before = s.to_dict()
 	assert_true(Prisoners.holder_defeated(f.repo, s, "u_b", ["rescue"]).is_ok())
 	assert_eq(s.to_dict(), before, "a holder with no prisoners has nothing to give up")

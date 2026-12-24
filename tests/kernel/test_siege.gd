@@ -867,7 +867,7 @@ func test_a_supply_line_into_a_besieged_town_is_cut() -> void:
 		TownStores.take(s, town, k, 1000000)   # the town itself has nothing left to give
 	TownStores.sync_metrics(repo, s)
 	s.supply_lines[g] = SupplyLines.new_record(dep, 1000, 1)
-	s.supply_lines[g]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(s, g).state = SupplyLines.FLOWING
 	Regiment.edit_of(s, g).supplies = 0
 	var rec := Siege.ensure_for(repo, s, main)
 	var route := SupplyLines.road_px(repo, s, g, dep)
@@ -885,7 +885,7 @@ func test_a_supply_line_into_a_besieged_town_is_cut() -> void:
 		var kingdom := String(Units.row(repo, EnemyAi.regiments_of(s, main)[0])["kingdom_code"])
 		assert_eq(String(cut[0]["by"]), kingdom, "by the besiegers' kingdom")
 		assert_eq(String(cut[0].get("host", "")), main, "the host that holds the road")
-	assert_eq(String(s.supply_lines[g]["state"]), SupplyLines.CUT)
+	assert_eq(String(s.supply_lines[g].state), SupplyLines.CUT)
 	assert_eq(int(s.regiments[g].supplies), 0, "nothing came through")
 	assert_eq(SupplyLines.day_step(repo, s).filter(func(e: Dictionary) -> bool:
 		return String(e["type"]) == "cut").size(), 0, "said once")
@@ -921,9 +921,9 @@ func test_a_homeward_host_remains_exposed_at_the_garrison() -> void:
 		if battle == null:
 			continue
 		assert_eq(BattleOrders.kind(battle, "att"), "retreat")
-		for code: String in battle.att:
+		for code: String in battle.att.units:
 			assert_true(Units.can_fight(repo, s, code), "a homeward survivor is still contactable")
-			assert_false(BattleRetreat.separated(repo, s, code, battle.def), "retained until actual separation")
+			assert_false(BattleRetreat.separated(repo, s, code, battle.def.units), "retained until actual separation")
 
 
 ## Lifting a siege requests withdrawal without erasing a running field contact.
@@ -956,8 +956,8 @@ func test_a_running_assault_withdraws_without_immediate_contact_immunity() -> vo
 	if battle == null:
 		return
 	assert_eq(BattleOrders.kind(battle, "att"), "retreat")
-	for code: String in battle.att:
-		assert_false(BattleRetreat.separated(repo, s, code, battle.def), "no withdrawing survivor teleports out")
+	for code: String in battle.att.units:
+		assert_false(BattleRetreat.separated(repo, s, code, battle.def.units), "no withdrawing survivor teleports out")
 	assert_eq(_of(SiegeSystem.settle_day(repo, s, fight), "siege_lifted").size(), 1, "the siege is lifted")
 	assert_eq(_of(SiegeSystem.settle_day(repo, s, []), "siege_lifted").size(), 0, "the lift is reported once")
 	assert_gte(People.count(s, g, "dead"), dead, "lifting the siege does not roll back casualties")
@@ -996,7 +996,7 @@ func test_a_beaten_holding_host_still_pays_spoils_and_frees_the_town() -> void:
 	assert_false(battle == null, "the routed host remains in physical contact")
 	if battle == null:
 		return
-	var battle_id := int(battle.id)
+	var battle_id := battle.id
 	var strategic := float(s.metrics["strategic"])
 	var spoils: Array = []
 	assert_eq(_of(RaidSystem.settle_day(repo, s, fight), "raid_spoils").size(), 0, "spoils wait for a beaten column to leave")
@@ -1005,7 +1005,7 @@ func test_a_beaten_holding_host_still_pays_spoils_and_frees_the_town() -> void:
 		s.day += 1
 		fight = BattleSystem.settle_day(repo, s)
 		spoils.append_array(_of(RaidSystem.settle_day(repo, s, fight), "raid_spoils"))
-	assert_eq(String(battle.flight.routed_side), "att")
+	assert_eq(battle.flight.routed_side, "att")
 	assert_eq(BattleOrders.kind(battle, "att"), "retreat")
 	var beaten_on := s.absolute_day()
 	var endings: Array = []

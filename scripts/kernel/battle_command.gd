@@ -29,15 +29,15 @@ static func select(state: GameState, ids: Array[String], nominee: String) -> Str
 
 ## Reinforcements retain a fit incumbent; nominations validate both sides before publication.
 static func update_battle(repo: DataRepository, state: GameState, battle: Battle) -> Dictionary:
-	var selected: Dictionary = battle.conduct.commanders.duplicate()
+	var selected := {}
 	for side: String in ["att", "def"]:
 		var ids: Array[String] = []
-		for code: String in battle.units(side):
+		for code: String in battle.side(side).units:
 			var person := UnitRoster.commander_of(state, code)
 			if not person.is_empty() and MilitaryCommanders.eligible_for_unit(repo, state, code, person):
 				ids.append(person)
-		var nominee := String(battle.conduct.commander_nominees.get(side, ""))
-		var incumbent := String(selected.get(side, ""))
+		var nominee := battle.side(side).nominee
+		var incumbent := battle.side(side).commander
 		if not nominee.is_empty():
 			var chosen := select(state, ids, nominee)
 			if chosen.is_empty():
@@ -45,7 +45,8 @@ static func update_battle(repo: DataRepository, state: GameState, battle: Battle
 			selected[side] = chosen
 		else:
 			selected[side] = incumbent if incumbent in ids else select(state, ids, "")
-	battle.conduct.commanders = selected
+	battle.att.commander = selected["att"]   # both sides are good before either changes
+	battle.def.commander = selected["def"]
 	return selected
 
 
@@ -53,23 +54,22 @@ static func update_battle(repo: DataRepository, state: GameState, battle: Battle
 ## source's commanders (mapped by allegiance) still eligible for a unit now on that side; a valid
 ## explicit nominee wins (both: the newer `commander_nominee_seq`, then the smaller id), else
 ## `select`. Each choice is journaled in `command_unions`.
-static func unify(repo: DataRepository, state: GameState, survivor: Battle, source: Dictionary, side_map: Dictionary) -> void:
+static func unify(repo: DataRepository, state: GameState, survivor: Battle, source: Battle.Absorbed, side_map: Dictionary) -> void:
 	for gone_side: String in ["att", "def"]:
 		var side := String(side_map.get(gone_side, ""))
 		if side == "":
 			continue
-		var theirs := String(source.get("commanders", {}).get(gone_side, ""))
-		var mine := String(survivor.conduct.commanders.get(side, ""))
+		var theirs := source.side(gone_side).commander
+		var mine := survivor.side(side).commander
 		var ids: Array[String] = []
 		for id: String in [mine, theirs]:
 			if id != "" and not id in ids and _serves(repo, state, survivor, side, id):
 				ids.append(id)
 		var nominees: Array = []   # [person, seq] from the survivor, then the source
-		for pair: Array in [[survivor.conduct.commander_nominees, survivor.conduct.commander_nominee_seq, side],
-				[source.get("commander_nominees", {}), source.get("commander_nominee_seq", {}), gone_side]]:
-			var who := String((pair[0] as Dictionary).get(pair[2], ""))
+		for named: Battle.Side in [survivor.side(side), source.side(gone_side)]:
+			var who := named.nominee
 			if who != "" and who in ids and not nominees.any(func(n: Array) -> bool: return n[0] == who):
-				nominees.append([who, int((pair[1] as Dictionary).get(pair[2], 0))])
+				nominees.append([who, named.nominee_seq])
 		var chosen := ""
 		var seq := 0
 		for n: Array in nominees:
@@ -82,16 +82,16 @@ static func unify(repo: DataRepository, state: GameState, survivor: Battle, sour
 			by = Msg.make("battle.reason.by_ability")
 		if chosen == "":
 			continue
-		survivor.conduct.commanders[side] = chosen
+		survivor.side(side).commander = chosen
 		if not nominees.is_empty():
-			survivor.conduct.commander_nominees[side] = chosen
-			survivor.conduct.commander_nominee_seq[side] = seq
+			survivor.side(side).nominee = chosen
+			survivor.side(side).nominee_seq = seq
 		survivor.book.command_unions.append({"side": side, "chosen": chosen, "from": [mine, theirs],
 			"reason": Msg.make("battle.reason.command_union", {"character": chosen, "side": side, "by": by})})
 
 
 static func _serves(repo: DataRepository, state: GameState, battle: Battle, side: String, person: String) -> bool:
-	for code: String in battle.units(side):
+	for code: String in battle.side(side).units:
 		if UnitRoster.commander_of(state, code) == person \
 				and MilitaryCommanders.eligible_for_unit(repo, state, code, person):
 			return true

@@ -21,14 +21,14 @@ static func mounted_share(repo: DataRepository, state: GameState, code: String) 
 ## Whether `code` charges `foe` today, the block it faces in the line. Where units have tactics, only
 ## those whose tactic is the charge do.
 static func charging(repo: DataRepository, state: GameState, battle: Battle, code: String, foe: String) -> bool:
-	if not battle.ground.joined_day >= 0 or String(battle.town) != "" \
+	if not battle.ground.joined_day >= 0 or battle.town != "" \
 			or mounted_share(repo, state, code) < int(repo.bal("battle_context_arm_threshold_permille")) \
 			or BattleLines.cell_of(battle, code).get("line", BattleCells.SECOND) != BattleCells.FRONT \
 			or state.absolute_day() < ready_day(state, battle, code) or not BattleTacticUse.of(battle, code) in ["", "charge"]:
 		return false
 	var action := BattleRounds.unit_action(repo, state, battle, code)
 	return action.kind == "attack" and action.pursuit == null \
-		and "charge" in BattleRules.legal_actions(repo, state, int(battle.id), BattleRules.side_of(battle, code), code, foe)
+		and "charge" in BattleRules.legal_actions(repo, state, battle.id, BattleRules.side_of(battle, code), code, foe)
 
 
 ## The first day `code` may charge: the day the lines closed for horse that stood in them, the day

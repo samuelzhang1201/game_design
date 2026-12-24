@@ -24,7 +24,7 @@ func before_each() -> void:
 	for c in s.regiments.keys():
 		if String(Units.row(repo, String(c), s).get("is_naval", "0")) != "1":
 			s.supply_lines[c] = SupplyLines.new_record(town, 1000, 1)
-			s.supply_lines[c]["state"] = SupplyLines.FLOWING
+			SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING
 	view = _new_view()
 
 

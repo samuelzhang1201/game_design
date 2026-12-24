@@ -28,17 +28,17 @@ static func action(repo: DataRepository, state: GameState, battle: Battle, code:
 	var tactic := of(battle, code)
 	var kind := String(repo.battle_tactics[tactic]["stance"])
 	var reason := Msg.make("battle.reason.tactic", {"tactic": tactic})
-	if kind == "hold" and code in battle.att and __nobody_attacks(repo, state, battle):
+	if kind == "hold" and code in battle.att.units and __nobody_attacks(repo, state, battle):
 		kind = "attack"
 		reason = Msg.make("battle.reason.must_attack")
-	if kind == "attack" and not "attack" in BattleRules.legal_actions(repo, state, int(battle.id), BattleRules.side_of(battle, code), code):
+	if kind == "attack" and not "attack" in BattleRules.legal_actions(repo, state, battle.id, BattleRules.side_of(battle, code), code):
 		kind = "hold"
 		reason = Msg.make("battle.reason.attack_barred")
 	return UnitAction.make(kind, reason)
 
 
 static func __nobody_attacks(repo: DataRepository, state: GameState, battle: Battle) -> bool:
-	for code: String in battle.att + battle.def:
+	for code: String in battle.att.units + battle.def.units:
 		var tactic := of(battle, code)
 		var stance := BattleOrders.kind(battle, BattleRules.side_of(battle, code)) if tactic == "" \
 			else String(repo.battle_tactics[tactic]["stance"])
@@ -78,7 +78,7 @@ static func rides(repo: DataRepository, state: GameState, battle: Battle) -> Dic
 	var out := {}
 	for code: String in battle.conduct.chosen():
 		var cell := BattleLines.cell_of(battle, code)
-		if not code in battle.att + battle.def or cell.is_empty() or int(cell["line"]) != BattleCells.SECOND \
+		if not code in battle.att.units + battle.def.units or cell.is_empty() or int(cell["line"]) != BattleCells.SECOND \
 				or not repo.battle_tactics[of(battle, code)]["needs_open_side"]:
 			continue
 		var target := __open_foe(repo, state, battle, code, int(cell["file"]))
@@ -93,7 +93,7 @@ static func rides(repo: DataRepository, state: GameState, battle: Battle) -> Dic
 ## (BattleEngagement.pairs) where the caller has them; before the lines close they are not yet his to have.
 static func riding_out(repo: DataRepository, state: GameState, battle: Battle, fights: Array[LinePair] = []) -> Dictionary:
 	var out := {}
-	if String(battle.town) != "":
+	if battle.town != "":
 		return out
 	var met := battle
 	if not battle.ground.joined_day >= 0:
@@ -118,7 +118,7 @@ static func riding_out(repo: DataRepository, state: GameState, battle: Battle, f
 static func __open_foe(repo: DataRepository, state: GameState, battle: Battle, code: String, file: int) -> String:
 	var best := ""
 	var best_key: Array = []
-	for foe: String in battle.units("def" if code in battle.att else "att"):
+	for foe: String in battle.side("def" if code in battle.att.units else "att").units:
 		if not BattleLines.open_side(battle, foe) or BattleLines.opposite(battle, foe) == "" \
 				or not BattleEngagement.stands(repo, state, battle, foe):
 			continue

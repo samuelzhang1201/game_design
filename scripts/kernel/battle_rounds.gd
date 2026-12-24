@@ -51,10 +51,10 @@ static func unit_action(repo: DataRepository, state: GameState, battle: Battle, 
 	return action
 
 
-## `battle.units(side)` in order without the units still forming or standing off:
+## `battle.side(side).units` in order without the units still forming or standing off:
 ## they neither deal nor take a round.
 static func participants(repo: DataRepository, state: GameState, battle: Battle, side: String) -> Array:
-	return (battle.units(side) as Array).filter(func(code: String) -> bool:
+	return (battle.side(side).units as Array).filter(func(code: String) -> bool:
 		return Msg.is_blank(BattleDeployment.standing_off(repo, state, battle, code)))
 
 
@@ -243,7 +243,7 @@ static func __plan_group(repo: DataRepository, state: GameState, codes: Array, l
 			var row: Dictionary = repo.battle_orders.get(unit_action(repo, state, battle, code).kind, {})
 			@warning_ignore("integer_division")
 			fall = fall * int(row.get("morale_decay_permille", 1000)) / 1000
-			if state.absolute_day() < int(battle.conduct.inspire_until.get(BattleRules.side_of(battle, code), 0)):
+			if state.absolute_day() < battle.side(BattleRules.side_of(battle, code)).inspire_until:
 				@warning_ignore("integer_division")
 				fall = fall * int(repo.battle_orders.get("inspire", {}).get("inspire_morale_decay_permille", 1000)) / 1000
 		out[code] = {"dead": dead, "wounded": wounded,

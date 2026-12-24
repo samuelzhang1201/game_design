@@ -527,8 +527,8 @@ func test_a_brother_who_was_kept_comes_with_a_candle() -> void:
 		var one := s.copy()
 		one.characters[DUKE].opinion = __line() + int(case[0])
 		if case[1] != "":
-			one.promises.append({"character_id": DUKE, "promise_code": "CHARACTER_REWARD", "made_tick": 20,
-				"tick_due": 40, "status": case[1]})
+			one.promises.append(RoyalPromise.new(DUKE, "CHARACTER_REWARD", 20, 40))
+			one.promises[-1].status = case[1]
 		one.event_state["flags"].append_array(case[2])
 		FactionSystem.settle_month(data, one)
 		assert_eq(__due(one), [], "not before month 27: " + str(case))

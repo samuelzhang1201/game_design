@@ -203,7 +203,7 @@ static func present(repo: DataRepository, state: GameState, battle_id: int) -> b
 ## Whether the king is at `battle`: within `king_battle_reach_m` of its place or of a unit of
 ## the crown's in it, as the lines stand well off the place between them.
 static func attends(repo: DataRepository, state: GameState, battle: Battle) -> bool:
-	return __within(repo, state, battle.att + battle.def, battle.at(), false, int(repo.bal("king_battle_reach_m")))
+	return __within(repo, state, battle.att.units + battle.def.units, battle.at(), false, int(repo.bal("king_battle_reach_m")))
 
 
 ## The same of an event of a battle. A unit that left it in the event counts. At its end so does
@@ -236,7 +236,7 @@ static func morale_support(repo: DataRepository, state: GameState, code: String)
 	if reg.is_empty() or ArmySystem.is_foe(state, code):
 		return 0
 	var battle := BattleSystem.battle_of(state, code)
-	if battle == null or not __within(repo, state, battle.att + battle.def, battle.at(), false, int(repo.bal("king_command_radius_m"))):
+	if battle == null or not __within(repo, state, battle.att.units + battle.def.units, battle.at(), false, int(repo.bal("king_command_radius_m"))):
 		return 0
 	return int(repo.bal("king_battle_morale_support"))
 

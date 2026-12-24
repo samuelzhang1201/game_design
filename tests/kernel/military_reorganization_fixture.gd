@@ -49,7 +49,7 @@ func _add(id: String, fit: int, wounded: int, captured := 0, dead := 0, released
 	state.military_cohorts[id] = MilitaryCohort.from_dict(cohort)
 	state.military_rosters[original].cohort_ids.append(id)
 
-func _reconcile() -> Dictionary:
+func _reconcile() -> Progress:
 	return MilitaryReorganization.reconcile(repo, state)
 
 func _children() -> Array:

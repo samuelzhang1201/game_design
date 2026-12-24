@@ -14,10 +14,10 @@ const AS_PICKED := "commanders"
 ## The choice may be made now: a field battle's lines stand, on both sides at least one unit of them,
 ## and have not closed.
 static func due(repo: DataRepository, battle: Battle) -> bool:
-	if not BattleDeployment.standoff_on(repo, battle) or int(battle.rounds) != 0 or battle.ground.joined_day >= 0 \
-			or String(battle.flight.routed_side) != "" or (battle.talk.rites as Dictionary).has("pending"):
+	if not BattleDeployment.standoff_on(repo, battle) or battle.rounds != 0 or battle.ground.joined_day >= 0 \
+			or battle.flight.routed_side != "" or (battle.talk.rites as Dictionary).has("pending"):
 		return false
-	return BattleSystem.SIDES.all(func(side: String) -> bool: return (battle.units(side) as Array).any(
+	return BattleSystem.SIDES.all(func(side: String) -> bool: return (battle.side(side).units as Array).any(
 		func(code: String) -> bool: return BattleDeployment.formed(battle, code)))
 
 
@@ -25,12 +25,12 @@ static func due(repo: DataRepository, battle: Battle) -> bool:
 ## NONE, with a tactic written for every unit that had none.
 static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Progress:
 	var battle := BattleSystem.edit_by_id(state, battle_id)
-	if battle == null or String(battle.town) != "" or not (battle.conduct.tactics != null or due(repo, battle)):
+	if battle == null or battle.town != "" or not (battle.conduct.tactics != null or due(repo, battle)):
 		return Progress.new(Progress.NONE)
 	if battle.conduct.tactics == null:
 		battle.conduct.tactics = {}
 	var mine := crown_units(repo, state, battle)
-	for code: String in battle.att + battle.def:
+	for code: String in battle.att.units + battle.def.units:
 		if not code in mine:
 			__settle(repo, state, battle, code)
 	var first := not mine.is_empty() and not mine.any(func(code: String) -> bool: return battle.conduct.tactics.has(code))
@@ -74,7 +74,7 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 ## The crown's own units in `battle` that have tactics to choose from, in code order.
 static func crown_units(repo: DataRepository, state: GameState, battle: Battle) -> Array[String]:
 	var out: Array[String] = []
-	for code: String in battle.att + battle.def:
+	for code: String in battle.att.units + battle.def.units:
 		if state.regiments.has(code) and BattleTacticUse.arm_of(repo, state, code) != "":
 			out.append(code)
 	out.sort()
@@ -85,7 +85,7 @@ static func crown_units(repo: DataRepository, state: GameState, battle: Battle) 
 static func options(repo: DataRepository, state: GameState, battle: Battle, code: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var open := __side_open(battle, code)
-	var legal := BattleRules.legal_actions(repo, state, int(battle.id), BattleRules.side_of(battle, code), code)
+	var legal := BattleRules.legal_actions(repo, state, battle.id, BattleRules.side_of(battle, code), code)
 	for tactic: String in BattleTactics.of_arm(repo, BattleTacticUse.arm_of(repo, state, code)):
 		var reason := Msg.ok()
 		if repo.battle_tactics[tactic]["needs_open_side"] and not open:
@@ -118,22 +118,22 @@ static func __settle(repo: DataRepository, state: GameState, battle: Battle, cod
 ## The arms of the foe's front, or of all its units while it has none.
 static func __faced_arms(repo: DataRepository, state: GameState, battle: Battle, code: String) -> Array[String]:
 	var out: Array[String] = []
-	for foe: String in __front(battle, "def" if code in battle.att else "att"):
+	for foe: String in __front(battle, "def" if code in battle.att.units else "att"):
 		out.append(BattleTacticUse.arm_of(repo, state, foe))
 	return out
 
 
 static func __front(battle: Battle, side: String) -> Array:
-	var front := (battle.units(side) as Array).filter(func(code: String) -> bool:
+	var front := (battle.side(side).units as Array).filter(func(code: String) -> bool:
 		return BattleLines.cell_of(battle, code).get("line", BattleCells.SECOND) == BattleCells.FRONT)
-	return battle.units(side) if front.is_empty() else front
+	return battle.side(side).units if front.is_empty() else front
 
 
 ## Whether `code` could ride round its foe: the one opposite has a side open, or, with nobody
 ## opposite, any of the foe's front has.
 static func __side_open(battle: Battle, code: String) -> bool:
 	var opposite := BattleLines.opposite(battle, code)
-	var foes: Array = [opposite] if opposite != "" else battle.units("def" if code in battle.att else "att")
+	var foes: Array = [opposite] if opposite != "" else battle.side("def" if code in battle.att.units else "att").units
 	return foes.any(func(foe: String) -> bool: return BattleLines.open_side(battle, foe))
 
 
@@ -142,7 +142,7 @@ static func __side_open(battle: Battle, code: String) -> bool:
 ## Nothing without a commander or such a unit.
 static func __draw_hint(repo: DataRepository, state: GameState, battle: Battle) -> void:
 	var crown := BattleParley.crown_side(state, battle)
-	var by := String(battle.conduct.commanders.get(crown, ""))
+	var by := battle.side(crown).commander
 	var unit := ""
 	for foe: String in __front(battle, "def" if crown == "att" else "att"):
 		if battle.conduct.tactics.has(foe) and (unit == "" or ArmySystem.fit_count(repo, state, foe) > ArmySystem.fit_count(repo, state, unit)):

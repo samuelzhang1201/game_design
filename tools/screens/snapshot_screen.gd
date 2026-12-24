@@ -1414,7 +1414,7 @@ func _lay_supply_flow() -> void:
 		session.fixture(func(st: GameState) -> void: ArmyRoute.set_march(repo, st, code, at + _supply_flow))
 		_supply_flow_code = code
 		var rec := SupplyLines.new_record(cap, 1000, 1)
-		rec["state"] = SupplyLines.FLOWING
+		rec.state = SupplyLines.FLOWING
 		session.fixture(func(s: GameState) -> void: s.supply_lines[code] = rec)
 		print("supply-flow: %s at %s marching to %s, fed from %s" % [code, at, at + _supply_flow, cap])
 		return
@@ -1437,11 +1437,11 @@ func _lay_supply_front() -> void:
 			var b: Dictionary = repo.burgs[t]
 			if SupplyLines.is_ahead(repo, rear, at, Vector2(float(b["x"]), float(b["y"]))):
 				var rec := SupplyLines.new_record(t, 1000, 1)
-				rec["state"] = SupplyLines.FLOWING
+				rec.state = SupplyLines.FLOWING
 				session.fixture(func(s: GameState) -> void: s.supply_lines[code] = rec)
 				var ev: Array = [] if _supply_front_before else SupplyLines.day_step(repo, session.kernel.state)
 				print("supply-front: %s at %s fed from %s at %s -> %s; news %s" % [code, at, t, Vector2(float(b["x"]), float(b["y"])),
-					String(rec["state"]), SupplyLines.news(repo, session.kernel.state, ev)])
+					SupplyLines.state_of(session.kernel.state, code), SupplyLines.news(repo, session.kernel.state, ev)])
 				return
 	print("supply-front: no land regiment has a realm town ahead of it (%d towns); codes %s" % [towns.size(),
 		session.kernel.state.regiments.keys().filter(func(c: String) -> bool: return _supply_front_reg == "" or c.begins_with(_supply_front_reg.left(12)))])
@@ -1507,8 +1507,8 @@ func _moment(what: String) -> void:
 ## Each battle unit's phase (BattlePresentation.unit_phase), printed with a shot.
 func _print_phases() -> void:
 	for battle: Battle in session.kernel.state.battles if session.kernel.state != null else []:
-		print("day %d battle %d rounds=%d phases=%s" % [session.kernel.state.absolute_day(), int(battle.id), int(battle.rounds),
-			(battle.att + battle.def).map(func(c: String) -> String: return c + ":" + BattlePresentation.unit_phase(session.kernel.data, session.kernel.state, battle, c))])
+		print("day %d battle %d rounds=%d phases=%s" % [session.kernel.state.absolute_day(), battle.id, battle.rounds,
+			(battle.att.units + battle.def.units).map(func(c: String) -> String: return c + ":" + BattlePresentation.unit_phase(session.kernel.data, session.kernel.state, battle, c))])
 		var units: Map3DLayerUnits = _root.current_screen.map3d_view()._units \
 			if _root != null and _root.current_screen != null and _root.current_screen.has_method("map3d_view") else null
 		if units == null:
@@ -1527,7 +1527,7 @@ func _print_lines(battle: Battle, units: Map3DLayerUnits) -> void:
 	var near := {"att": INF, "def": -INF}
 	var h := 0.0
 	for side: String in ["att", "def"]:
-		for code: String in battle.units(side):
+		for code: String in battle.side(side).units:
 			var piece: Map3DPiece = units._build.pieces.get(code)
 			var lo := INF
 			var hi := -INF
@@ -2141,7 +2141,7 @@ func _war_click_supply(view: WarRoomView, menu: ArmyOrderMenu) -> void:
 		if at == null or end == null or not Rect2(Vector2.ZERO, view.size).grow(-30).has_point(at):
 			continue
 		var d := (at as Vector2).distance_to(end)
-		if d < best_d and String(SupplyLines.line(session.kernel.state, menu.aiming()).get("town", "")) != t:
+		if d < best_d and SupplyLines.town_of(session.kernel.state, menu.aiming()) != t:
 			best_d = d
 			best = t
 	if best == "":

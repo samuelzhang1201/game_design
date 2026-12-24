@@ -52,7 +52,7 @@ static func __send(repo: DataRepository, state: GameState, id: String, events: A
 static func __spread(repo: DataRepository, state: GameState, battle: Battle, guards: Array) -> Array:
 	var most := int(repo.bal("battle_storm_columns"))
 	var taken := guards.filter(func(guard: String) -> bool:
-		return (battle.att if battle != null else []).filter(func(code: String) -> bool:
+		return (battle.att.units if battle != null else []).filter(func(code: String) -> bool:
 			return BattleEngagement.reaches(repo, state, code, guard)).size() >= most)
 	return guards.filter(func(guard: String) -> bool: return not guard in taken) + taken
 
@@ -93,9 +93,9 @@ static func __place(state: GameState, code: String, at: Vector2i, face: int) -> 
 ## on its side's order and has no foe within its reach marches from its camp to the ground beside
 ## the nearest one, the same day. One that finds no open ground there stays where it is.
 static func close_in(repo: DataRepository, state: GameState, battle: Battle) -> void:
-	if String(battle.town) == "" or battle.pending_round != null:
+	if battle.town == "" or battle.pending_round != null:
 		return
-	for code: String in __by_distance(repo, state, battle.att, ArmyGround.town_point_m(repo, String(battle.town))):
+	for code: String in __by_distance(repo, state, battle.att.units, ArmyGround.town_point_m(repo, battle.town)):
 		var action := BattleRounds.unit_action(repo, state, battle, code)
 		if action.kind == "attack" and action.task_id == "" and not battle.ground.reserves.has(code) \
 				and BattleEngagement.stands(repo, state, battle, code):
@@ -103,7 +103,7 @@ static func close_in(repo: DataRepository, state: GameState, battle: Battle) -> 
 
 
 static func __come_up(repo: DataRepository, state: GameState, battle: Battle, code: String) -> void:
-	var foes := __by_distance(repo, state, (battle.def as Array).filter(
+	var foes := __by_distance(repo, state, (battle.def.units as Array).filter(
 		func(foe: String) -> bool: return BattleEngagement.stands(repo, state, battle, foe)), Units.at_m(repo, state, code))
 	if foes.any(func(foe: String) -> bool: return BattleEngagement.reaches(repo, state, code, foe)):
 		return
@@ -140,7 +140,7 @@ static func __beside(repo: DataRepository, state: GameState, code: String, foe: 
 	var bearing := Vector2(from - at).normalized() if from != at else Vector2.RIGHT
 	var others: Array[Vector2i] = []
 	for battle: Battle in state.battles:
-		for other: String in battle.att + battle.def:
+		for other: String in battle.att.units + battle.def.units:
 			if other != code and other != foe:
 				others.append(Units.at_m(repo, state, other))
 	var ranked: Array = []

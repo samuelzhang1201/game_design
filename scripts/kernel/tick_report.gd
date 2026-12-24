@@ -12,7 +12,7 @@ var claim_resolutions: Array = []
 var concerns: Array = []
 var suggestions: Array = []
 var outcomes: Array[OrderOutcome] = []
-var promise_events: Array = []
+var promise_events: Array[RoyalPromise] = []
 var event: PendingEvent = null   ## the event the month opened, null for none
 ## Works finished on the day that closed the month: [{cell, building}].
 var finished_works: Array = []
@@ -32,5 +32,5 @@ func to_dict() -> Dictionary:
 		"claim_resolutions": claim_resolutions.duplicate(true),
 		"concerns": concerns.duplicate(true),
 		"suggestions": sug_dicts, "outcomes": StateRecord.save_list(outcomes),
-		"promise_events": promise_events.duplicate(true), "event": event.to_dict() if event != null else {},
+		"promise_events": StateRecord.save_list(promise_events), "event": event.to_dict() if event != null else {},
 		"status": status, "pending_decision": pending_decision.duplicate(true)}

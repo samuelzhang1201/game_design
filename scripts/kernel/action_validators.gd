@@ -347,7 +347,7 @@ static func validate_supply(data: DataRepository, req: ActionRequest, state: Gam
 			if not Msg.is_ok(why):
 				return why
 		"SUPPLY_POINT_CLEAR":
-			if SupplyLines.line(state, code).is_empty():
+			if SupplyLines.line(state, code) == null:
 				return Msg.make("order.refused.no_supply_point", {"regiment": code})
 		"SUPPLY_CARRY_SET":
 			var days := int(req.params.get("days", 0))
@@ -470,7 +470,7 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 		"MANOR_SELL":
 			if not crowns:
 				return Msg.make("order.refused.manor_not_crowns", {"manor": cell})
-			if CrownLoans.pledged(state, {"kind": "manor", "cell": cell}):
+			if CrownLoans.pledged(state, CrownLoan.Security.of_manor(cell)):
 				return Msg.make("order.refused.security_pledged")
 			var buyer := MapManors.default_owner(data, state, cell)
 			if buyer == "" or buyer == MapManors.crown(state):

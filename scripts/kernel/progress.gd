@@ -5,7 +5,7 @@ extends Answer
 
 ## Nothing to do.
 const NONE := "none"
-## It has more parts to run.
+## It has more to do: parts of a day, regiments that cannot be divided yet.
 const RUNNING := "running"
 ## It waits for the king's answer to `decision`.
 const BLOCKED := "blocked"
@@ -21,3 +21,9 @@ var decision := {}
 func _init(p_status := COMPLETE, p_decision := {}) -> void:
 	status = p_status
 	decision = p_decision
+
+
+static func stopped(why: Variant) -> Progress:
+	var progress := Progress.new(FAILED)
+	progress.error = why
+	return progress

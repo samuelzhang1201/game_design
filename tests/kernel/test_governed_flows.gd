@@ -22,7 +22,7 @@ func before_each() -> void:
 	var town := _supply_town(code)
 	assert_ne(town, "")
 	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
-	s.supply_lines[code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
 
 func _govern(seat: String, skill: String, value: int, traits: Array) -> Character:
 	var c: Character = s.characters[String(s.council[seat])]
@@ -71,9 +71,9 @@ func _in_field(code: String) -> bool:
 	return String(reg.get("is_naval", "0")) != "1" and ArmyGround.camped_by(data, s, code) == ""
 
 ## A day of `code`'s line with its town well stocked: the line's month counters.
-func _a_day_of_the_line(code: String) -> Dictionary:
-	var ln: Dictionary = s.supply_lines[code]
-	s.town_stock[String(ln["town"])] = {"crown": 100000, "lord": 0, "house": 0}
+func _a_day_of_the_line(code: String) -> SupplyLine:
+	var ln: SupplyLine = s.supply_lines[code]
+	s.town_stock[String(ln.town)] = {"crown": 100000, "lord": 0, "house": 0}
 	TownStores.sync_metrics(data, s)
 	Regiment.edit_of(s, code).supplies = 0
 	SupplyLines.day_step(data, s)
@@ -156,24 +156,24 @@ func test_a_venal_marshal_skims_the_supply_gold() -> void:
 	# unit's day draws a unit or two, so the days run until a whole unit is
 	# skimmed — and then it is exactly a fifth of all that was drawn
 	var code := _first_land()
-	var ln: Dictionary = {}
+	var ln: SupplyLine = null
 	for i in Calendar.DAYS_PER_TICK:
 		ln = _a_day_of_the_line(code)
-		if int(ln["m_skim"]) > 0:
+		if int(ln.m_skim) > 0:
 			break
-	assert_gt(int(ln["m_skim"]), 0)
+	assert_gt(int(ln.m_skim), 0)
 	@warning_ignore("integer_division")
-	assert_eq(int(ln["m_skim"]), int(ln["m_drawn"]) * 200 / 1000, "the days' draw, skimmed")
-	assert_lt(int(ln["m_arrived"]), int(ln["m_claimed"]))
+	assert_eq(int(ln.m_skim), int(ln.m_drawn) * 200 / 1000, "the days' draw, skimmed")
+	assert_lt(int(ln.m_arrived), int(ln.m_claimed))
 
 func test_an_honest_able_marshal_delivers_what_he_says() -> void:
 	var m := _govern("marshal", "sk_admin", 16, ["honest"])
 	for month: SupplyRoad.Month in SupplyRoad.months(data, s):
 		assert_eq(month.delivered, month.claimed)
 	var ln := _a_day_of_the_line(_first_land())
-	assert_gt(int(ln["m_drawn"]), 0)
-	assert_eq(int(ln["m_skim"]), 0)
-	assert_eq(int(ln["m_arrived"]), int(ln["m_claimed"]))
+	assert_gt(int(ln.m_drawn), 0)
+	assert_eq(int(ln.m_skim), 0)
+	assert_eq(int(ln.m_arrived), int(ln.m_claimed))
 	assert_false(s.skims.has(m.id))
 
 ## A clumsy marshal (skill 4: 850 − 80 = 770‰) delivers less than the

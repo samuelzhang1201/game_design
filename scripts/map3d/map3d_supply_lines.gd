@@ -92,7 +92,7 @@ static func roads_world(p_ctx: Map3DContext, game: Map3DGameView, step: float) -
 static func _flowing(st: GameState) -> Array:
 	var out: Array = []
 	for c in st.supply_lines.keys():
-		if String((st.supply_lines[c] as Dictionary).get("state", "")) == SupplyLines.FLOWING:
+		if st.supply_lines[c].state == SupplyLines.FLOWING:
 			out.append(String(c))
 	out.sort()
 	return out
@@ -212,7 +212,7 @@ func _refresh_roads(st: GameState) -> bool:
 	var changed := false
 	for code: String in _flowing(st):
 		live[code] = true
-		var sig := hash([day, (st.supply_lines[code] as Dictionary).hash()])
+		var sig := hash([day, st.supply_lines[code].fingerprint()])
 		if _line_sigs.get(code, 0) == sig:
 			continue
 		_line_sigs[code] = sig

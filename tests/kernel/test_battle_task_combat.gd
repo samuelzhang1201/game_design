@@ -11,7 +11,7 @@ const MEN := 600
 ## Nobody attacks without an order of his own. The day is one on which every unit eats.
 func _fixture() -> Dictionary:
 	var f := Drawn.draw_up(Drawn.field(SuiteData.repo(), 9443, ["infantry", "infantry"], ["infantry", "infantry"], MEN))
-	f.battle.conduct.actions.att.kind = "hold"
+	f.battle.att.order.kind = "hold"
 	f.state.day = 30
 	f["a"] = f.att[0]
 	f["b"] = f.att[1]
@@ -26,7 +26,7 @@ func _issue(f: Dictionary, id: String, task: String, unit := "") -> void:
 
 ## Takes `other` off the field: `b`, with nobody opposite it, joins `a`'s fight with `enemy`.
 func _one_foe(f: Dictionary) -> void:
-	f.battle.def.erase(f.other)
+	f.battle.def.units.erase(f.other)
 	BattleLines.release(f.battle, f.other)
 
 func _receive(f: Dictionary, id: String) -> void:
@@ -185,7 +185,7 @@ func test_missing_or_captured_target_suspends_attack_without_mutating_task() -> 
 	Regiment.edit_of(f.state, f.enemy).tie.captured = true
 	assert_eq(_action_factor(f, f.a).source, "order:hold")
 	Regiment.edit_of(f.state, f.enemy).tie.captured = false
-	f.battle.def.clear()
+	f.battle.def.units.clear()
 	assert_eq(_action_factor(f, f.a).source, "order:hold")
 	assert_eq(f.state.unit_tasks, before)
 
@@ -193,7 +193,7 @@ func test_actual_retreat_cannot_resume_attack_from_a_task() -> void:
 	var f := _fixture()
 	_issue(f, "a", "advance")
 	_receive(f, "a")
-	f.battle.conduct.actions.att.kind = "attack"
+	f.battle.att.order.kind = "attack"
 	Regiment.edit_of(f.state, f.a).tie.battle_retreat = true
 	assert_eq(_action_factor(f, f.a).source, "order:retreat")
 
@@ -207,7 +207,7 @@ func test_received_attack_uses_reserved_recipient_and_hold_excludes_its_attack_c
 	f.battle.ground.reserves = {}
 	_issue(f, "defend", "defend")
 	_receive(f, "defend")
-	f.battle.conduct.actions.att.kind = "attack"
+	f.battle.att.order.kind = "attack"
 	var events: Array = []
 	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	events = events.filter(func(event: Dictionary) -> bool: return event.kind == "round")
@@ -223,7 +223,7 @@ func test_an_advance_follows_a_side_that_leaves_but_not_one_unit_that_does() -> 
 	Regiment.edit_of(f.state, f.enemy).tie.battle_retreat = true
 	assert_eq(Drawn.pair_of(f, f.enemy), {}, "one foe who draws off is left to go")
 	Regiment.edit_of(f.state, f.enemy).tie.unset("battle_retreat")
-	f.battle.conduct.actions.def.kind = "retreat"
+	f.battle.def.order.kind = "retreat"
 	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
 	assert_false(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).has("pursuit_target"))
 
@@ -270,7 +270,7 @@ func test_successful_task_attack_commits_reserve_after_failed_round_retry() -> v
 	assert_false(f.battle.ground.reserves.has(f.a), "an actual attack commits this reserve")
 	_issue(f, "cancel", "cancel")
 	_receive(f, "cancel")
-	f.battle.conduct.actions.att.kind = "attack"
+	f.battle.att.order.kind = "attack"
 	assert_gt(BattleRounds.side_power(f.repo, f.state, [f.a], Callable(), true), 0,
 		"cancelling the task cannot return a committed unit to reserve")
 
@@ -323,7 +323,7 @@ func test_pursuit_round_uses_existing_attack_cost_and_json_replay() -> void:
 	var f := _fixture()
 	_issue(f, "pursue", "pursue")
 	_receive(f, "pursue")
-	f.battle.conduct.actions.def.kind = "retreat"
+	f.battle.def.order.kind = "retreat"
 	var reg := Units.row(f.repo, f.a, f.state)
 	var bite := ArmyStores.day_bite(ArmyStores.supply_use(f.repo, reg, f.state), f.state.day)
 	var food := int(f.state.regiments[f.a].supplies)
@@ -347,7 +347,7 @@ func test_targeted_pursuit_freezes_its_loss_rate_and_costs_after_failed_commit()
 		"battle_id": Drawn.ID, "task": "pursue", "target_unit": f.enemy})
 	assert_eq(sent.status, "pending")
 	_receive(f, "pursue-one")
-	f.battle.conduct.actions.def.kind = "retreat"
+	f.battle.def.order.kind = "retreat"
 	for tier: Dictionary in f.repo.battle_outcomes:
 		tier.attacker_loss_permille = 100
 		tier.defender_loss_permille = 100

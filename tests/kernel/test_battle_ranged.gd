@@ -144,7 +144,7 @@ func test_archers_against_archers_end() -> void:
 
 func test_archers_attacked_hand_to_hand_defend() -> void:
 	var f := _field(["archers"], ["infantry"])
-	f.battle.conduct.actions.def.kind = "attack"
+	f.battle.def.order.kind = "attack"
 	Drawn.fixed_losses(f.repo, 100)
 	var action := _action(f, f.att[0])
 	assert_eq([action.kind, action.close_defence], ["hold", true], "whatever their side's order")
@@ -161,7 +161,7 @@ func test_an_order_against_another_foe_does_not_forbid_self_defence() -> void:
 	var f := _field(["archers"], ["infantry", "infantry"])
 	Drawn.order(f, "far-target", f.att[0], "advance", f.def[1])
 	assert_eq(_action(f, f.att[0]).kind, "attack")
-	f.battle.conduct.actions.def.kind = "attack"
+	f.battle.def.order.kind = "attack"
 	assert_eq(_action(f, f.att[0]).kind, "hold")
 	assert_false(_fires(f, f.att[0]))
 
@@ -180,7 +180,7 @@ func test_terms_forbid_fire() -> void:
 	assert_eq(Drawn.pairs(f), [] as Array[Dictionary])
 	assert_false(_fires(f, f.att[1]))
 	f = _field(["archers"], ["infantry"])
-	f.battle.conduct.actions.def.kind = "retreat"
+	f.battle.def.order.kind = "retreat"
 	assert_eq(Drawn.pair_of(f, f.att[0]).kind, "pursuit", "archers shoot at the foe who leaves")
 	f.battle.talk.parley = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}
 	assert_eq(Drawn.pairs(f), [] as Array[Dictionary])
@@ -221,9 +221,9 @@ func test_holding_archers_return_fire_on_an_attacking_foe() -> void:
 	assert_true(_fires(f, f.def[0]))
 	assert_eq(Drawn.context(f, f.att[0]).kind, "ranged")
 	assert_eq(int(Drawn.context(f, f.att[0]).loss_permille), 800)
-	f.battle.conduct.actions.att.kind = "hold"
+	f.battle.att.order.kind = "hold"
 	assert_false(_fires(f, f.def[0]), "two holders never shoot each other")
-	f.battle.conduct.actions.att.kind = "attack"
+	f.battle.att.order.kind = "attack"
 	Drawn.fight(f)
 	# 100 * 800 / 1000 = 80 per mille of 50 = 4 on either side.
 	assert_eq([_dead(f, f.att[0]), _dead(f, f.def[0])], [4, 4])
@@ -249,7 +249,7 @@ func test_outside_a_line_a_shooter_reaches_400_m_past_its_block() -> void:
 	for row: Array in [["archers", 3400], ["infantry", 3100]]:
 		var f := _field([row[0]], ["infantry"])
 		assert_eq(BattleEngagement.reach_m(f.repo, f.state, f.att[0]), row[1])
-		f.battle.conduct.actions.def.kind = "retreat"
+		f.battle.def.order.kind = "retreat"
 		var foe := Units.at_m(f.repo, f.state, f.def[0])
 		Drawn.stand(f.state, f.att[0], foe + Vector2i(row[1], 0))
 		assert_eq(Drawn.pair_of(f, f.def[0]).att, f.att[0], "%s at %d m" % row)
@@ -291,17 +291,18 @@ func test_an_old_saves_pending_round_finishes_before_the_battle_is_laid_out() ->
 	f.battle.ground.cells = {}
 	f.battle.ground.cells_version = 0
 	f.battle.ground.joined_day = -1
-	f.battle.flight.brought = {}
+	f.battle.att.brought = null
+	f.battle.def.brought = null
 	f.battle.pending_round.erase("pairs")
 	var frozen := SaveLoad.state_hash(f.state)
-	assert_eq(MilitaryReorganization.reconcile(f.repo, f.state).status, "deferred")
+	assert_eq(MilitaryReorganization.reconcile(f.repo, f.state).status, Progress.RUNNING)
 	assert_eq(SaveLoad.state_hash(f.state), frozen)
 	var restored := Drawn.roundtrip(f.state)
 	for state: GameState in [f.state, restored]:
 		Drawn.mend(state, spoilt)
 		assert_eq(BattleSystem.step_battle(f.repo, state, Drawn.ID).status, "complete")
 		assert_eq(Personnel.count(state, f.def[0], "dead"), 4, "100 * 800 / 1000 = 80 per mille of 50, as it was planned")
-		assert_eq(MilitaryReorganization.reconcile(f.repo, state).status, "complete")
+		assert_eq(MilitaryReorganization.reconcile(f.repo, state).status, Progress.COMPLETE)
 		assert_eq(int(state.battles[0].ground.cells_version), 1)
 		assert_eq((state.battles[0].ground.cells as Dictionary).size(), 2)
 		var settled := SaveLoad.state_hash(state)
@@ -313,7 +314,7 @@ func test_an_old_saves_pending_round_finishes_before_the_battle_is_laid_out() ->
 ## One unit's order to advance sets only its own fight going: two holders face to face keep the peace.
 func test_an_advance_elsewhere_does_not_set_two_holders_on_each_other() -> void:
 	var f := _field(["infantry", "infantry"], ["infantry", "infantry"], 100)
-	f.battle.conduct.actions.att.kind = "hold"
+	f.battle.att.order.kind = "hold"
 	assert_eq(Drawn.pairs(f), [] as Array[Dictionary])
 	Drawn.order(f, "advance", f.att[1], "advance", f.def[1])
 	Drawn.fixed_losses(f.repo, 100)

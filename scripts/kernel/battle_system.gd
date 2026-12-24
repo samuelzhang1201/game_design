@@ -60,7 +60,7 @@ static func stance_row(repo: DataRepository, stance: String) -> Dictionary:
 ## The battle `code` fights in, null when none.
 static func battle_of(state: GameState, code: String) -> Battle:
 	for b: Battle in state.battles:
-		if code in b.att or code in b.def:
+		if code in b.att.units or code in b.def.units:
 			return b
 	return null
 
@@ -140,30 +140,27 @@ static func step_battle(repo: DataRepository, state: GameState, battle_id: int) 
 	if battle != null:
 		if battle.pending_round == null and not battle.ground.cells_version > 0:
 			var admission := MilitaryReorganization.reconcile(repo, state)
-			if admission.status == "error":
+			if not admission.is_ok():
 				return Step.stopped(admission.error)
-			if admission.status == "deferred":
+			if admission.status == Progress.RUNNING:
 				return Step.new()
 			battle = edit_by_id(state, battle_id)
-		var had_commanders := not battle.conduct.commanders.is_empty()
-		var previous: Dictionary = battle.conduct.commanders.duplicate(true)
+		var previous: Array[String] = [battle.att.commander, battle.def.commander]
 		var leadership := BattleCommand.update_battle(repo, state, battle)
 		if leadership.has("error"):
 			return Step.stopped(leadership["error"])
 		var result := fight(repo, state, battle, events)
 		if result.has("error"):
-			if had_commanders:
-				battle.conduct.commanders = previous
-			else:
-				battle.conduct.commanders = {}
+			battle.att.commander = previous[0]
+			battle.def.commander = previous[1]
 			return Step.stopped(result["error"])
 		if not bool(result["ended"]):
 			BattleReport.note(battle, events)
 		var out_of_it: Array = events.reduce(func(codes: Array, event: Dictionary) -> Array:
 			return codes + event.get("left", []).map(func(row: Dictionary) -> String: return row["code"]), [])
 		if bool(result["ended"]):
-			state.battles = state.battles.filter(func(b: Battle) -> bool: return b.id != int(battle.id))
-			out_of_it.append_array(battle.att + battle.def)
+			state.battles = state.battles.filter(func(b: Battle) -> bool: return b.id != battle.id)
+			out_of_it.append_array(battle.att.units + battle.def.units)
 		ArmyGround.open_out(repo, state, out_of_it)
 	var step := Step.new()
 	step.events = events
@@ -222,17 +219,17 @@ static func event_place_label(repo: DataRepository, state: GameState, event: Dic
 ## Errors preserve the round and the daily cursor.
 static func fight(repo: DataRepository, state: GameState, b: Battle, events: Array) -> Dictionary:
 	for side: String in SIDES:
-		for code: String in b.units(side):
+		for code: String in b.side(side).units:
 			BattleReport.enroll(state, b, code, side)
 	var today := state.absolute_day()
 	if int(b.last_resolved_day) == today:
 		return {"ended": false}
 	if b.pending_round == null:
 		for side: String in SIDES:
-			for code: String in b.units(side):
+			for code: String in b.side(side).units:
 				BattleTaskSystem.note_interception(repo, state, b, code)
 	for side: String in SIDES:
-		b.units(side).assign((b.units(side) as Array).filter(func(c: String) -> bool: return Units.record(state, c) != null))
+		b.side(side).units.assign((b.side(side).units as Array).filter(func(c: String) -> bool: return Units.record(state, c) != null))
 	var custody := settle_defeated_holders(repo, state, b)
 	if custody.has("error"):
 		return custody
@@ -251,7 +248,7 @@ static func fight(repo: DataRepository, state: GameState, b: Battle, events: Arr
 
 ## Closes a battle one of whose sides has nobody left in it. Whether it was closed.
 static func __emptied(repo: DataRepository, state: GameState, b: Battle, events: Array, left: Array) -> bool:
-	if not (b.att as Array).is_empty() and not (b.def as Array).is_empty():
+	if not (b.att.units as Array).is_empty() and not (b.def.units as Array).is_empty():
 		return false
 	var why := "emptied"
 	if b.flight.routed_side != "":
@@ -266,8 +263,8 @@ static func __settle_breaks(repo: DataRepository, state: GameState, b: Battle, e
 	var fled := BattleBreak.settle(repo, state, b, routed).filter(func(code: String) -> bool:
 		return ArmySystem.fit_count(repo, state, code) > 0)
 	if not fled.is_empty():
-		events.append({"kind": "break", "battle_id": int(b.id), "codes": fled, "att": b.codes("att"),
-			"def": b.codes("def"), "town": String(b.town), "place_x_m": b.at().x, "place_y_m": b.at().y})
+		events.append({"kind": "break", "battle_id": b.id, "codes": fled, "att": b.att.codes(),
+			"def": b.def.codes(), "town": b.town, "place_x_m": b.at().x, "place_y_m": b.at().y})
 	if b.flight.routed_side != "":
 		return
 	var side := BattleBreak.loser(repo, state, b)
@@ -280,24 +277,24 @@ static func __settle_breaks(repo: DataRepository, state: GameState, b: Battle, e
 static func __settle_orders(repo: DataRepository, state: GameState, b: Battle) -> void:
 	for side: String in SIDES:
 		var kind := BattleOrders.kind(b, side)
-		if kind == "attack" and not "attack" in BattleRules.legal_actions(repo, state, int(b.id), side):
-			b.conduct.actions[side] = {"kind": "hold", "reason": Msg.make("battle.reason.attack_barred")}
+		if kind == "attack" and not "attack" in BattleRules.legal_actions(repo, state, b.id, side):
+			b.side(side).order = Battle.Order.new("hold", Msg.make("battle.reason.attack_barred"))
 		elif kind == "retreat":
-			for code: String in b.units(side):
+			for code: String in b.side(side).units:
 				BattleRetreat.start_retreat(repo, state, code, b)
 
 
 ## A day in which nobody fights anybody. Whether the battle ended on it (__quiet_day_ends).
 static func __day_without_a_fight(repo: DataRepository, state: GameState, b: Battle, left: Array, events: Array) -> bool:
 	var today := state.absolute_day()
-	var attacks := SIDES.any(func(side: String) -> bool: return (b.units(side) as Array).any(func(code: String) -> bool:
+	var attacks := SIDES.any(func(side: String) -> bool: return (b.side(side).units as Array).any(func(code: String) -> bool:
 		return BattleRounds.unit_action(repo, state, b, code).kind == "attack"))
 	if __quiet_day_ends(repo, state, b, attacks and int(b.ground.deployed_day) == today, left, events):
 		return true
 	if not left.is_empty():
-		events.append({"kind": "withdrawal", "battle_id": int(b.id), "day": today,
-			"att": b.codes("att"), "def": b.codes("def"),
-			"town": String(b.town), "place_x_m": b.at().x,
+		events.append({"kind": "withdrawal", "battle_id": b.id, "day": today,
+			"att": b.att.codes(), "def": b.def.codes(),
+			"town": b.town, "place_x_m": b.at().x,
 			"place_y_m": b.at().y, "left": left.duplicate(true)})
 	b.last_resolved_day = today
 	return false
@@ -306,14 +303,14 @@ static func __day_without_a_fight(repo: DataRepository, state: GameState, b: Bat
 ## The round of `pairs`, drawn and priced before anybody loses a man: kept on the battle
 ## (`pending_round`) until its losses are written, so that a retry applies the same round.
 static func __plan_round(repo: DataRepository, state: GameState, b: Battle, pairs: Array[LinePair]) -> PendingRound:
-	var n := int(b.rounds) + 1
+	var n := b.rounds + 1
 	var out := PendingRound.new()
 	var tier := PendingRound.Toll.new()
 	var actions := out.unit_actions
 	var fit := {}
 	var flanked := BattleTacticUse.flanked(repo, b)
 	for side: String in SIDES:
-		for code: String in b.units(side):
+		for code: String in b.side(side).units:
 			actions[code] = BattleRounds.unit_action(repo, state, b, code)
 			fit[code] = ArmySystem.fit_count(repo, state, code)
 	for pair in pairs:
@@ -363,10 +360,10 @@ static func __plan_round(repo: DataRepository, state: GameState, b: Battle, pair
 ## who leaves, and the end of a battle that has had its `battle_max_rounds`.
 static func __finish_round(repo: DataRepository, state: GameState, b: Battle, left: Array, events: Array) -> Dictionary:
 	var pending := b.pending_round
-	var n := int(b.rounds) + 1
+	var n := b.rounds + 1
 	var stance := func(c: String) -> String: return stance_of(state, c)
 	var results := BattleRounds.apply_round(repo, state, pending.att, pending.def, pending.tier, pending.reason, stance,
-		"battle:%d:round:%d" % [int(b.id), n])
+		"battle:%d:round:%d" % [b.id, n])
 	if results.has("error"):
 		return results
 	settle_family_losses(repo, state, b, pending, n)
@@ -410,12 +407,12 @@ static func __round_event(b: Battle, pending: PendingRound, n: int, results: Dic
 	var def: Array = []
 	att.assign(pending.att)
 	def.assign(pending.def)
-	return {"kind": "round", "battle_id": int(b.id), "round": n, "att_power": pending.att_power,
+	return {"kind": "round", "battle_id": b.id, "round": n, "att_power": pending.att_power,
 		"def_power": pending.def_power, "odds": pending.odds, "roll": pending.roll, "eff": pending.eff,
 		"tier": pending.tier.tier, "contexts": row["contexts"], "costs": row["costs"],
 		"unit_actions": row.get("unit_actions", {}), "pairs": row.get("pairs", []),
 		"results": results, "att": att, "def": def,
-		"town": String(b.town), "place_x_m": b.at().x, "place_y_m": b.at().y, "left": left.duplicate(true)}
+		"town": b.town, "place_x_m": b.at().x, "place_y_m": b.at().y, "left": left.duplicate(true)}
 
 
 ## The units a fight of the round routed: the blocks of the side its tier routs, hand to hand there.
@@ -441,7 +438,7 @@ static func __own_odds(pending: PendingRound) -> Dictionary:
 ## order, which charges each id once. The first refusal is returned (the round ignores it).
 static func settle_family_losses(repo: DataRepository, state: GameState, b: Battle, pending: PendingRound, n: int) -> Answer:
 	var refused := Answer.new()
-	var receipt: PersonnelReceipt = state.military_events.get("battle:%d:round:%d:personnel" % [int(b.id), n])
+	var receipt: PersonnelReceipt = state.military_events.get("battle:%d:round:%d:personnel" % [b.id, n])
 	if receipt == null:
 		return refused
 	var by_unit: Dictionary = {}   # code -> Array[MenMove.OfCohort]
@@ -458,7 +455,7 @@ static func settle_family_losses(repo: DataRepository, state: GameState, b: Batt
 	for code: String in codes:
 		var side := "att" if code in pending.att else "def"
 		var order: String = pending.unit_actions[code].kind if pending.unit_actions.has(code) else pending.contexts[side].kind
-		var loss_id := "battle:%d:round:%d:%s" % [int(b.id), n, code]
+		var loss_id := "battle:%d:round:%d:%s" % [b.id, n, code]
 		var charged := FamilyLosses.consume(repo, state, loss_id, by_unit[code], {"place": place, "order": order})
 		# The id is fixed per round and unit, so an {error} cannot arise; if it did, nothing is appended.
 		if not charged.is_ok():
@@ -475,17 +472,17 @@ static func settle_family_losses(repo: DataRepository, state: GameState, b: Batt
 ## Resolve custody while the defeated unit still has its battlefield context.
 static func settle_defeated_holders(repo: DataRepository, state: GameState, battle: Battle) -> Dictionary:
 	for side: String in SIDES:
-		var codes: Array = battle.codes(side)
+		var codes: Array = battle.side(side).codes()
 		codes.sort()
 		for code: String in codes:
 			if MilitaryRoster.fit(state, code) > 0 or PrisonerSystem.held_counts(state, code).total() == 0:
 				continue
 			var other := "def" if side == "att" else "att"
-			var receivers: Array = battle.units(other).filter(func(member: String) -> bool: return MilitaryRoster.fit(state, member) > 0)
+			var receivers: Array = battle.side(other).units.filter(func(member: String) -> bool: return MilitaryRoster.fit(state, member) > 0)
 			if receivers.is_empty():
-				receivers = battle.units(side).filter(func(member: String) -> bool: return member != code and MilitaryRoster.fit(state, member) > 0)
+				receivers = battle.side(side).units.filter(func(member: String) -> bool: return member != code and MilitaryRoster.fit(state, member) > 0)
 			var result := PrisonerSystem.holder_defeated(repo, state, code, PrisonerSystem.nearest(repo, state, code, receivers),
-				"battle_holder:%d:%d:%s" % [int(battle.id), int(battle.rounds), code])
+				"battle_holder:%d:%d:%s" % [battle.id, battle.rounds, code])
 			if not result.is_ok():
 				return {"error": result.error}
 	return {"status": "applied"}
@@ -514,7 +511,7 @@ static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Battle, 
 	var today := state.absolute_day()
 	var withdrawing := false
 	for side: String in SIDES:
-		for code: String in b.units(side):
+		for code: String in b.side(side).units:
 			withdrawing = withdrawing or BattleEngagement.leaving(state, b, code)
 	var met := SIDES.all(func(side: String) -> bool: return not BattleRounds.participants(repo, state, b, side).is_empty())
 	if not met or not withdrawing or closing:
@@ -525,14 +522,14 @@ static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Battle, 
 	if today - int(b.quiet_since) < int(repo.bal("battle_quiet_end_days")):
 		return false
 	for side: String in SIDES:
-		for code: String in b.units(side):
+		for code: String in b.side(side).units:
 			if not BattleEngagement.leaving(state, b, code):
 				continue
 			var entry := Regiment.edit_of(state, code)
 			if entry != null:
 				entry.tie.unset("battle_retreat")
 				entry.tie.unset("withdrawal_cause")
-				entry.tie.let_go = b.codes("def" if side == "att" else "att")
+				entry.tie.let_go = b.side("def" if side == "att" else "att").codes()
 			BattleReport.leave(state, b, code)
 			left.append({"code": code, "side": side, "why": "withdrawn"})
 	close(repo, state, b, "withdrawn", events, left)
@@ -542,9 +539,9 @@ static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Battle, 
 ## Ends battle `b`: preserves terminal warrant receipts while releasing every
 ## unspent reservation. `members` names the sides when `b`'s own are already emptied.
 static func close(repo: DataRepository, state: GameState, b: Battle, why: String, events: Array, left: Array = [], victorious_side := "", members := {}) -> void:
-	BattleOrders.end_battle(repo, state, int(b.id), Msg.make("army.warrant.battle_ended", {"end": Msg.make(String(ENDS.get(why, "army.warrant.end.emptied")))}))
-	var att: Array = members.get("att", b.codes("att"))
-	var def: Array = members.get("def", b.codes("def"))
+	BattleOrders.end_battle(repo, state, b.id, Msg.make("army.warrant.battle_ended", {"end": Msg.make(String(ENDS.get(why, "army.warrant.end.emptied")))}))
+	var att: Array = members.get("att", b.att.codes())
+	var def: Array = members.get("def", b.def.codes())
 	var winner := victorious_side
 	match why:
 		"rout_attacker":
@@ -556,13 +553,13 @@ static func close(repo: DataRepository, state: GameState, b: Battle, why: String
 				winner = "def"
 			elif def.is_empty() and not att.is_empty():
 				winner = "att"
-	events.append({"kind": "end", "battle_id": int(b.id), "why": why, "winner": winner,
-		"att": att.duplicate(), "def": def.duplicate(), "rounds": int(b.rounds), "town": String(b.town),
+	events.append({"kind": "end", "battle_id": b.id, "why": why, "winner": winner,
+		"att": att.duplicate(), "def": def.duplicate(), "rounds": b.rounds, "town": b.town,
 		"place_x_m": b.at().x, "place_y_m": b.at().y, "left": left.duplicate(true)})
 	BattleBreak.let_leavers_go(repo, state, b)
-	b.book.report_outcome = {"why": why, "winner": winner, "town": String(b.town)}
+	b.book.report_outcome = {"why": why, "winner": winner, "town": b.town}
 	BattleReport.note(b, events)
-	BattleReport.snapshot(repo, state, int(b.id))
+	BattleReport.snapshot(repo, state, b.id)
 
 
 ## A round's outcome in words (battle_outcomes.csv's tier), the code for one the table does not hold.

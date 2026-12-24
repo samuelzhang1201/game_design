@@ -1098,9 +1098,6 @@ msgstr "The day's resolution stopped: {why}"
 msgid "campaign.invalid"
 msgstr "This reign cannot begin: {why}"
 
-msgid "campaign.invalid_organization"
-msgstr "invalid organization"
-
 msgid "campaign.no_save"
 msgstr "No saved realm found."
 

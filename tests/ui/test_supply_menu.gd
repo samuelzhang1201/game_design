@@ -62,8 +62,8 @@ func test_clicking_a_lit_town_then_a_rate_sends_the_order() -> void:
 	assert_true(_map.aim.supply_road.size() >= 2, "the road is drawn while the rate is asked")
 	_menu.hide()
 	_menu.id_pressed.emit(ArmyOrderMenu.RATE_BASE + 2)   # 1.2x
-	assert_eq(String(SupplyLines.line(session.kernel.state, code).get("state", "")), SupplyLines.ORDERED)
-	assert_eq(int(SupplyLines.line(session.kernel.state, code)["rate"]), 1200)
+	assert_eq(SupplyLines.state_of(session.kernel.state, code), SupplyLines.ORDERED)
+	assert_eq(int(SupplyLines.line(session.kernel.state, code).rate), 1200)
 	assert_eq(_map.aim.supply_towns, {}, "pick mode ends")
 	assert_eq(_menu.supply_picking(), "")
 	assert_false(_map.aim.aiming)
@@ -131,7 +131,7 @@ func test_cancel_in_the_rate_menu_leaves_pick_mode() -> void:
 	_menu.id_pressed.emit(ArmyOrderMenu.CANCEL)
 	assert_eq(_menu.supply_picking(), "")
 	assert_eq(_map.aim.supply_road.size(), 0)
-	assert_true(SupplyLines.line(session.kernel.state, code).is_empty(), "nothing was ordered")
+	assert_true(SupplyLines.line(session.kernel.state, code) == null, "nothing was ordered")
 
 func test_clicking_away_from_the_rates_gives_it_up() -> void:
 	var code := _land()
@@ -178,7 +178,7 @@ func test_the_menu_greys_withdraw_while_time_runs() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(session.kernel.data, session.kernel.state)[0]
 	session.fixture(func(s: GameState) -> void: s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1))
-	session.fixture(func(s: GameState) -> void: s.supply_lines[code]["state"] = SupplyLines.FLOWING)
+	session.fixture(func(s: GameState) -> void: SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING)
 	session.clock.set_speed(1)
 	_map.army_menu_requested.emit(code, Vector2(10, 10))
 	var why := Words.say(session.kernel.data, session.kernel.state, "order.route.paused_only.hint")

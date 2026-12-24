@@ -26,7 +26,7 @@ func before_each() -> void:
 	for c in codes:
 		if given < 2 and String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
 			s.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(data, s)[0], 1000, 1)
-			s.supply_lines[c]["state"] = SupplyLines.FLOWING
+			SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING
 			given += 1
 
 ## The picture's first link of `type` (that touches `id`, when one is given), or null.
@@ -122,7 +122,7 @@ func test_skims_are_drawn_only_once_caught() -> void:
 	assert_eq(skims.size(), 1, "one link to the flow, not one per workshop")
 	assert_eq(skims[0].from, "character:" + st.id)
 	assert_eq(skims[0].to, "type:workshop")
-	assert_eq(skims[0].flow(), int(s.caught[st.id][0]["amount"]))
+	assert_eq(skims[0].flow(), s.caught[0].amount)
 
 ## A skim caught stays his after the flow is given away.
 func test_a_caught_skim_survives_a_handover() -> void:
@@ -133,7 +133,7 @@ func test_a_caught_skim_survives_a_handover() -> void:
 	sys.execute(ActionRequest.make("GOVERNOR_SET", {"flow": "workshop", "character": String(s.council["marshal"])}), s)
 	var skims := _link(Ledger.galaxy(data, s, {}), "skims", "character:" + st.id)
 	assert_eq(skims.from, "character:" + st.id)
-	assert_eq(skims.flow(), int(s.caught[st.id][0]["amount"]))
+	assert_eq(skims.flow(), s.caught[0].amount)
 
 func test_the_governor_is_drawn() -> void:
 	var st := String(s.council["steward"])
@@ -186,7 +186,7 @@ func test_a_picture_leaves_no_plan_memo_behind() -> void:
 	var code := SupplyRoad.months(data, s)[0].code
 	var a := Ledger.galaxy(data, s, {})
 	assert_false(LedgerResolvers.memo_active())
-	s.supply_lines[code]["rate"] = 1200   # the line's month moves with its rate
+	SupplyLine.edit_of(s, code).rate = 1200   # the line's month moves with its rate
 	var b := Ledger.galaxy(data, s, {})
 	var line := "supply_line:" + code
 	assert_ne(_link(a, "supplies_out", line).flow(), _link(b, "supplies_out", line).flow(), "read afresh")
@@ -247,7 +247,7 @@ func test_an_audit_of_an_honest_marshal_drops_once_the_line_moves() -> void:
 	_marshal(["honest"])
 	var code := SupplyRoad.months(data, s)[0].code
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "supply_line"}), s)
-	s.supply_lines[code]["rate"] = 1200
+	SupplyLine.edit_of(s, code).rate = 1200
 	var out := _link(Ledger.galaxy(data, s, {}), "supplies_out", "regiment:" + code)
 	assert_eq(out.accounts.size(), 1, "his word and the count, one account")
 	assert_false(Words.text(data, s, out.accounts[0].source).contains("audit"))

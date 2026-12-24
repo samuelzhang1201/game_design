@@ -276,10 +276,10 @@ func __load_campaign(path: String) -> Result:
 		__last_error_detail = personnel.error
 		return Result.PERSONNEL
 	var organization := MilitaryReorganization.reconcile(data, loaded)
-	if organization.get("status", "error") == "error":
+	if not organization.is_ok():
 		if data.map_id != previous_map:
 			MapPackLoader.load_map(data, previous_map)
-		__last_error_detail = organization.get("error", Msg.make("campaign.invalid_organization"))
+		__last_error_detail = organization.error
 		return Result.ORGANIZATION
 	KingSystem.ensure(data, loaded)
 	__begin_reign(loaded, "loaded")
@@ -447,10 +447,10 @@ func __try_execute(req: ActionRequest) -> Dictionary:
 	return {"ok": true, "error": Msg.ok(), "outcome": outcome}
 
 ## Armies as selection groups: the
-## crown's bookkeeping, not an order. {ok, id} or {ok: false, error}.
-func __form_army_group(codes: Array) -> Dictionary:
+## crown's bookkeeping, not an order.
+func __form_army_group(codes: Array) -> ArmyGroups.Formed:
 	var out := ArmyGroups.form(data, state, codes, Msg.make("army.group.reason.formed_by_crown"))
-	if bool(out["ok"]):
+	if out.is_ok():
 		__changed = true
 	return out
 
