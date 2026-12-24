@@ -25,8 +25,9 @@ Shared by several arms:
 - `soldier_arp/`: the pivot solve and pivot mapping every foot arm's turn clips use
   (`pivot.py`, `pivot_mapping.py`). The ARP knight it was written for
   is no longer in the game.
-- `archer_arp/`: `pivot_import.gd` (the post-import script every unit `.glb.import` names, the cavalry's through `cavalry_arp/clip_import.gd`) and
-  `march_transplant.py`.
+- `archer_arp/`: `pivot_import.gd` (the post-import script every unit `.glb.import` with a PIVOT pair names) and `clip_import.gd`
+  (the same, and it drops the channels that never leave the rest: the cavalry's, the commander's, the
+  spy's, the gun crew's and the militia's), and `march_transplant.py`.
 - `helpers/`: `crisp_atlas.py`, `loop_seam.py`, `shoot_glb.py`, `cloth_mask.py`,
   `measure_unit_bodies.gd`, `bench_pivot_solve.gd`: atlas, loop, photograph, cloth and measurement
   helpers; `march_gait_review.gd` with `data/cavalry_march_phase.json`: a gait review strip for one

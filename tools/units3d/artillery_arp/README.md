@@ -124,7 +124,8 @@ bone within 2 mm of the source's (measured 0.02 mm), the skinned mesh no deeper 
 source, each loop's last frame its first. It exits 1 on a failure.
 
 Then a Godot import; the `.import` files keep mesh compression off, 30 fps, `remove_immutable_tracks` OFF (the
-linstock stowed in MARCH is a constant key away from its rest: dropped, it would spring back into his hand),
+linstock stowed in MARCH is a constant key away from its rest: dropped, it would spring back into his hand; `archer_arp/clip_import.gd` drops only what stays at the rest in
+every clip),
 MARCH / GARRISON / STANDBY set to loop, the three textures Basis Universal. For a new checkout of the scene,
 `Godot --headless --path . -s res://tools/units3d/artillery_arp/make_scene.gd` (it writes ext_resources by path
 alone: put each uid back from its `.import`).

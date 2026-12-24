@@ -151,7 +151,7 @@ func test_a_pose_never_depends_on_what_the_figure_showed_before() -> void:
 	model.free()
 
 
-## The clips leave out the channels that stand at the rest in all of them (tools/units3d/cavalry_arp/clip_import.gd):
+## The clips leave out the channels that stand at the rest in all of them (tools/units3d/archer_arp/clip_import.gd):
 ## a turn that posed such a bone otherwise would leave the horse crooked for the rest of the reign.
 func test_a_turn_leaves_no_bone_off_that_the_clips_do_not_bring_back() -> void:
 	var march := _player.get_animation("MARCH")

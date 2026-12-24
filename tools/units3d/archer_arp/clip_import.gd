@@ -1,8 +1,8 @@
 @tool
 extends "res://tools/units3d/archer_arp/pivot_import.gd"
-## The cavalry's post-import script: the PIVOT pair re-keyed exactly, then the clips rid of every channel that
-## stands at its bone's rest in all of them. Four in five of the horse's do, and a figure's player works each out
-## on every frame. A channel that stands still away from the rest, or moves in one clip alone, stays in every clip:
+## The post-import script of the units whose clips key bones that never move (the horse, the commander, the spy,
+## the gun crew, the militia): the PIVOT pair re-keyed exactly, then the clips rid of every channel that stands at
+## its bone's rest in all of them. A figure's player works each channel out whenever it is posed. A channel that stands still away from the rest, or moves in one clip alone, stays in every clip:
 ## `animation/remove_immutable_tracks` would take it out of the clips it stands still in, and the bone would keep
 ## what the clip before left there.
 
