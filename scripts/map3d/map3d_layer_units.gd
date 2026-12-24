@@ -447,6 +447,6 @@ func group_geometry() -> Dictionary:
 	for code: String in _build.pieces:
 		var piece: Map3DPiece = _build.pieces[code]
 		if piece.in_battle() and piece.build.node.visible \
-				and BattleGroupsView.sample(ctx, game, code)["mode"] == "groups":
+				and BattleGroupsView.sample(ctx, game, code) != null:
 			out[code] = BattleGroupsView.evidence(piece)
 	return out
