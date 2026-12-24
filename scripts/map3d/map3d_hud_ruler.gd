@@ -66,7 +66,7 @@ func _draw_aim() -> void:
 	var repo := ctx.repo
 	var reg := Units.row(repo, code, src.game.state())
 	var b3 := hit as Vector3
-	var to_px := ctx.to_pack(Vector2(b3.x, b3.z))
+	var to_px := ArmyRoute.march_end(repo, reg, ctx.to_pack(Vector2(b3.x, b3.z)))
 	var pts := Map3DRouteEdit.control_points(src.aim, ctx, src.game, src.units, to_px)
 	var from: Vector2 = pts[0]
 	var wps := src.aim.waypoints

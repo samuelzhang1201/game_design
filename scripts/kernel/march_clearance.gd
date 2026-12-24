@@ -489,6 +489,14 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 			return (not leg_ok.is_valid() or bool(leg_ok.call(a, b))) and BattleWayRound.keeps_off(repo, here, a, [b], foes), round_hull)
 	if way == null or not way.is_open():
 		way = detour(here, path, round_centres, round_ds, leg_ok, round_hull)
+	if blocker in camped and way.is_open() and __over_water(grid, here, way):
+		# from where it stands the way lies over water; looked for again from where it meets the
+		# unit, for there the day itself, walked a tenth at a time, chooses
+		var met := detour(hit.at, path.slice(hit.leg), round_centres, round_ds, leg_ok, round_hull)
+		if not met.is_open() or __over_water(grid, hit.at, met):
+			return go_through
+		met.path = path.slice(0, hit.leg) + [hit.at] + met.path
+		way = met
 	if not way.is_open():
 		if blocker in camped:
 			return go_through
@@ -499,6 +507,20 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 	go_round.path = way.path
 	go_round.members = clump_units.map(func(u: MarchGround.Unit) -> String: return u.code)
 	return go_round
+
+
+## Whether the way round lies over water by the drawn shore: no way round friends in their camps.
+static func __over_water(grid: MarchPath, here: Vector2i, way: Detour) -> bool:
+	if grid == null or grid.shore == null:
+		return false
+	var prev := here
+	for p: Vector2i in way.path:
+		if not grid.shore.dry(prev, p):
+			return true
+		if p == way.exit:
+			break
+		prev = p
+	return false
 
 
 ## Those of `units` that let a column through: they stand, and are not at war with it.
