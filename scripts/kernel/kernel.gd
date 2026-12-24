@@ -474,10 +474,10 @@ func __hear(speaker: String, text: String, heard_by: Array) -> bool:
 	return heard
 
 ## A typed order's answer from the model (scripts/llm/ made the call and
-## validated nothing): the kernel applies its actions, world deltas and court
+## ResponseValidator read it): the kernel applies its actions, world deltas and court
 ## reaction through OrderPipeline. Replies OrderPipeline.apply_order's result.
-func __apply_order(actions: Array, world: Array, court_reaction: Dictionary) -> Dictionary:
-	var out := OrderPipeline.apply_order(data, state, engine, actions, world, court_reaction, "order")
+func __apply_order(answer: CourtAnswer) -> Dictionary:
+	var out := OrderPipeline.apply_order(data, state, engine, answer, "order")
 	__changed = true
 	return out
 

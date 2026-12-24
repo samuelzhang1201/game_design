@@ -122,7 +122,9 @@ func test_a_suggestion_is_a_law_set() -> void:
 
 
 func test_a_typed_order_for_an_unknown_law_is_rejected() -> void:
-	var out := OrderPipeline.apply_order(repo, s, engine, [_law("nope", "1")], [], {}, "order")
+	var answer := CourtAnswer.new()
+	answer.actions = [_law("nope", "1")]
+	var out := OrderPipeline.apply_order(repo, s, engine, answer, "order")
 	assert_eq(out["executed"].size(), 0)
 	assert_eq(out["rejected"].size(), 1)
 	assert_eq(out["rejected"][0]["error"], Msg.make("order.refused.law_unknown", {"law_id": "nope"}))
@@ -185,7 +187,9 @@ func test_an_event_law_change_prints_its_ledger_line() -> void:
 
 
 func test_a_typed_decree_prints_its_reason_not_a_zero() -> void:
-	var out := OrderPipeline.apply_order(repo, s, engine, [_law("tax_rate", "7")], [], {}, "order")
+	var answer := CourtAnswer.new()
+	answer.actions = [_law("tax_rate", "7")]
+	var out := OrderPipeline.apply_order(repo, s, engine, answer, "order")
 	assert_eq(out["executed"].size(), 1)
 	var ledger := "\n".join(Words.each(repo, s, out["ledger"]))
 	assert_string_contains(ledger, "Tax rate decreed 7: ")

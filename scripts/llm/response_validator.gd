@@ -1,125 +1,99 @@
 class_name ResponseValidator
 extends RefCounted
+## Reads the model's reply to a typed order into a CourtAnswer, and lets in only
+## what a rule allows (root CLAUDE.md, invariant 1).
 
 const TONES := ["respectful", "neutral", "curt", "flattering", "threatening", "dismissive"]
 
-## The two-part order reply. Per-impact faults are
-## reported in world_rejected, never fatal; malformed JSON or an unknown
-## action still fails the whole reply. The flat legacy shape (actions at the
-## top level) is accepted so older canned replies keep working.
-static func parse_order(json_text: String, data: DataRepository, state: GameState) -> Dictionary:
-	var fail := func(msg: String) -> Dictionary:
-		return {"ok": false, "error": msg, "narrative": "", "actions": [], "world": [],
-			"world_rejected": [], "court_reaction": _neutral()}
-	var parsed = JSON.parse_string(json_text)
-	if parsed == null or not parsed is Dictionary:
-		return fail.call("not valid JSON")
-	var impacts = parsed.get("impacts", parsed)
+
+## The two-part order reply. Malformed JSON or an unknown action fails the whole
+## reply; an impact the court may not have is left out of it. The flat shape
+## (actions at the top level) is read too, so older canned replies keep working.
+static func parse_order(json_text: String, data: DataRepository, state: GameState) -> CourtAnswer:
+	var parsed: Variant = JSON.parse_string(json_text)
+	if not parsed is Dictionary:
+		return CourtAnswer.refused("not valid JSON")
+	var impacts: Variant = parsed.get("impacts", parsed)
 	if not impacts is Dictionary:
-		return fail.call("impacts must be an object")
-	var acts := _parse_actions(impacts.get("actions", []), data)
-	if not acts["ok"]:
-		return fail.call(acts["error"])
-	var cr := _parse_reaction(impacts.get("court_reaction", null), data)
-	if not cr["ok"]:
-		return fail.call(cr["error"])
-	var narrative := String(parsed.get("narrative", "")).strip_edges()
-	var cap := int(data.bal("order_narrative_max_chars"))
-	if narrative.length() > cap:
-		narrative = narrative.substr(0, cap)
-	var world: Array = []
-	var world_rejected: Array = []
-	var raw_world = impacts.get("world", [])
-	if raw_world is Array:
-		for imp in raw_world:
-			var checked := _check_impact(imp, data, state)
-			if checked.has("error"):
-				world_rejected.append(checked)
-			else:
-				world.append(checked)
+		return CourtAnswer.refused("impacts must be an object")
+	var answer := CourtAnswer.new()
+	var why := __read_actions(answer, impacts.get("actions", []), data)
+	if why == "":
+		why = __read_reaction(answer, impacts.get("court_reaction", null), data)
+	if why != "":
+		return CourtAnswer.refused(why)
+	answer.narrative = String(parsed.get("narrative", "")).strip_edges().left(int(data.bal("order_narrative_max_chars")))
+	var world: Variant = impacts.get("world", [])
+	if world is Array:
+		for imp: Variant in world:
+			var impact := __impact_of(imp, data, state)
+			if impact != null:
+				answer.world.append(impact)
 	# An empty reply (no words, no actions, no impacts) is not an error: the
 	# screens fall back to "So noted."
-	return {"ok": true, "error": "", "narrative": narrative, "actions": acts["actions"],
-		"world": world, "world_rejected": world_rejected, "court_reaction": cr["reaction"]}
+	return answer
 
-## One proposed world delta: needs a reason, a number, a schema row the model
-## may move (llm_cap > 0, not an enum), and a field of the player's own realm.
-## The delta is clamped to the cap and flagged when it was.
-static func _check_impact(imp, data: DataRepository, state: GameState) -> Dictionary:
+
+## One proposed world delta, clamped to its cap; null when the court may not have
+## it. It needs a reason, a number, a schema row the model may move (llm_cap > 0,
+## not an enum), and a field of the player's own realm.
+static func __impact_of(imp: Variant, data: DataRepository, state: GameState) -> CourtAnswer.Impact:
 	if not imp is Dictionary:
-		return {"path": "", "error": "malformed impact"}
+		return null
 	var path := String(imp.get("path", ""))
 	var reason := String(imp.get("reason", "")).strip_edges()
-	if reason == "":
-		return {"path": path, "error": "an impact needs a reason"}
-	var raw_delta = imp.get("delta", null)
-	if not (raw_delta is float or raw_delta is int):
-		return {"path": path, "error": "delta must be a number"}
+	var delta: Variant = imp.get("delta", null)
+	if reason == "" or not (delta is float or delta is int):
+		return null
 	var row := WorldLedger.schema_for(data, path)
-	if row.is_empty():
-		return {"path": path, "error": "no such field"}
-	if String(row.get("type", "")) == "enum":
-		return {"path": path, "error": "not a number the court can move"}
+	if row.is_empty() or String(row.get("type", "")) == "enum":
+		return null
 	var cap := WorldLedger.llm_cap(data, path)
-	if cap <= 0.0:
-		return {"path": path, "error": "engine-only field"}
-	if not WorldLedger.belongs_to_player(data, state, path):
-		return {"path": path, "error": "not yours to move"}
-	var delta := float(raw_delta)
-	var clamped := absf(delta) > cap
-	return {"path": path, "delta": clampf(delta, -cap, cap), "reason": reason, "clamped": clamped}
+	if cap <= 0.0 or not WorldLedger.belongs_to_player(data, state, path):
+		return null
+	return CourtAnswer.Impact.new(path, clampf(float(delta), -cap, cap), reason)
 
-static func _parse_actions(raw_actions, data: DataRepository) -> Dictionary:
-	var actions: Array = []
-	if not raw_actions is Array:
-		return {"ok": false, "error": "actions must be a list", "actions": []}
-	for a in raw_actions:
-		if not a is Dictionary or not a.get("action_code") is String:
-			return {"ok": false, "error": "malformed action entry", "actions": []}
-		var code: String = a["action_code"]
-		var params = a.get("params", {})
+
+## Fills in the answer's actions; "", or why the reply is refused.
+static func __read_actions(answer: CourtAnswer, raw: Variant, data: DataRepository) -> String:
+	if not raw is Array:
+		return "actions must be a list"
+	for entry: Variant in raw:
+		if not entry is Dictionary or not entry.get("action_code") is String:
+			return "malformed action entry"
+		var code: String = entry["action_code"]
+		var params: Variant = entry.get("params", {})
 		if not params is Dictionary:
-			return {"ok": false, "error": "params must be an object", "actions": []}
-		if code == "EVENT_CHOICE":
-			actions.append(ActionRequest.make(code, params, String(a.get("target", ""))))
-			continue
-		if not data.actions.has(code):
-			return {"ok": false, "error": "unknown action: " + code, "actions": []}
-		actions.append(ActionRequest.make(code, params, String(a.get("target", ""))))
-	return {"ok": true, "error": "", "actions": actions}
+			return "params must be an object"
+		if code != "EVENT_CHOICE" and not data.actions.has(code):
+			return "unknown action: " + code
+		answer.actions.append(ActionRequest.make(code, params, String(entry.get("target", ""))))
+	return ""
 
-static func _parse_reaction(cr, data: DataRepository) -> Dictionary:
-	var reaction := _neutral()
-	if cr == null:
-		return {"ok": true, "error": "", "reaction": reaction}
-	if not cr is Dictionary:
-		return {"ok": false, "error": "court_reaction must be an object", "reaction": reaction}
-	var tone := String(cr.get("tone", "neutral"))
-	if not tone in TONES:
-		return {"ok": false, "error": "invalid tone: " + tone, "reaction": reaction}
-	reaction["tone"] = tone
-	var addressed = cr.get("addressed", null)
+
+## Fills in how the ruler spoke, to whom and what he promised; "", or why the reply is refused.
+static func __read_reaction(answer: CourtAnswer, raw: Variant, data: DataRepository) -> String:
+	if raw == null:
+		return ""
+	if not raw is Dictionary:
+		return "court_reaction must be an object"
+	answer.tone = String(raw.get("tone", "neutral"))
+	if not answer.tone in TONES:
+		return "invalid tone: " + answer.tone
+	var addressed: Variant = raw.get("addressed", null)
 	if addressed != null:
 		if not addressed is Array:
-			return {"ok": false, "error": "addressed must be a list", "reaction": reaction}
-		for id in addressed:
-			reaction["addressed"].append(String(id))
-	var promises = cr.get("promises", null)
+			return "addressed must be a list"
+		for id: Variant in addressed:
+			answer.addressed.append(String(id))
+	var promises: Variant = raw.get("promises", null)
 	if promises != null:
 		if not promises is Array:
-			return {"ok": false, "error": "promises must be a list", "reaction": reaction}
-		for p in promises:
+			return "promises must be a list"
+		for p: Variant in promises:
 			if p is Dictionary and p.has("character_id") and p.has("promise_code"):
-				var promise_code: String = String(p["promise_code"])
-				if not data.actions.has(promise_code):
-					return {"ok": false, "error": "unknown promise action: " + promise_code,
-						"reaction": reaction}
-				reaction["promises"].append({
-					"character_id": String(p["character_id"]),
-					"promise_code": promise_code,
-					"tick_due": int(p.get("tick_due", 0)),
-				})
-	return {"ok": true, "error": "", "reaction": reaction}
-
-static func _neutral() -> Dictionary:
-	return {"addressed": [], "tone": "neutral", "promises": []}
+				var code := String(p["promise_code"])
+				if not data.actions.has(code):
+					return "unknown promise action: " + code
+				answer.promises.append(CourtAnswer.Promise.new(String(p["character_id"]), code, int(p.get("tick_due", 0))))
+	return ""

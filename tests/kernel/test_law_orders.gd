@@ -230,9 +230,9 @@ func test_a_wrong_typed_law_param_is_refused_not_a_crash() -> void:
 	assert_eq(actions.validate(ActionRequest.make("LAW_SET", {"value": "on"}), s), Msg.make("order.refused.law_unknown", {"law_id": ""}))
 	assert_eq(actions.validate(_law("tax_rate", null), s), Msg.make("order.refused.law_bad_value", {"value": "<null>", "law_label": "tax_rate"}))
 	assert_eq(actions.validate(_law("plunder", ["allow"]), s), Msg.make("order.refused.law_bad_value", {"value": "[\"allow\"]", "law_label": "plunder"}))
-	var out := OrderPipeline.apply_order(repo, s, TickEngine.new(repo),
-		[ActionRequest.make("LAW_SET", {"law": 5, "value": null})], [],
-		{"addressed": [], "tone": "neutral", "promises": []}, "order")
+	var answer := CourtAnswer.new()
+	answer.actions = [ActionRequest.make("LAW_SET", {"law": 5, "value": null})]
+	var out := OrderPipeline.apply_order(repo, s, TickEngine.new(repo), answer, "order")
 	assert_eq(out["executed"].size(), 0)
 	assert_eq(out["rejected"].size(), 1)
 	assert_eq(out["rejected"][0]["error"], Msg.make("order.refused.law_unknown", {"law_id": "5"}))

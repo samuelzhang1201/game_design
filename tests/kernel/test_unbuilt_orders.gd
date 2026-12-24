@@ -51,8 +51,9 @@ func test_an_order_nothing_executes_is_refused_before_any_cost() -> void:
 	for code: String in _not_executed():
 		var state := SuiteData.campaign(data, 42)
 		var before := SaveLoad.state_hash(state)
-		var out := OrderPipeline.apply_order(data, state, engine,
-			[ActionRequest.make(code, {}, "char_marshal")], [], {}, "order")
+		var answer := CourtAnswer.new()
+		answer.actions = [ActionRequest.make(code, {}, "char_marshal")]
+		var out := OrderPipeline.apply_order(data, state, engine, answer, "order")
 		assert_eq(out["executed"], [], code)
 		assert_eq(out["rejected"].size(), 1, code)
 		assert_eq(SaveLoad.state_hash(state), before, "%s charged nothing" % code)
@@ -83,7 +84,9 @@ func test_an_area_task_nothing_carries_out_is_refused_before_any_cost() -> void:
 		var order := _area_task(state, kind)
 		assert_eq(ActionSystem.new(data).validate(order, state), Msg.make("order.refused.not_built",
 			{"action": DataRepository.label_of_code(data.task_kinds, kind)}), kind)
-		var out := OrderPipeline.apply_order(data, state, engine, [order], [], {}, "order")
+		var answer := CourtAnswer.new()
+		answer.actions = [order]
+		var out := OrderPipeline.apply_order(data, state, engine, answer, "order")
 		assert_eq([out["executed"].size(), out["rejected"].size()], [0, 1], kind)
 		assert_eq(SaveLoad.state_hash(state), before, "%s charged nothing" % kind)
 
@@ -114,8 +117,8 @@ func test_the_dossier_lists_none_of_them() -> void:
 func test_no_promise_is_recorded_for_one() -> void:
 	var state := SuiteData.campaign(data, 42)
 	var actions := ActionSystem.new(data)
-	var promises: Array = []
+	var answer := CourtAnswer.new()
 	for code: String in _not_executed() + ["LEVY_RAISE"]:
-		promises.append({"character_id": "char_marshal", "promise_code": code, "tick_due": 0})
-	actions.apply_court_reaction({"addressed": [], "tone": "neutral", "promises": promises}, state)
+		answer.promises.append(CourtAnswer.Promise.new("char_marshal", code))
+	actions.apply_court_reaction(answer, state)
 	assert_eq(state.promises.map(func(p: Dictionary) -> String: return p["promise_code"]), ["LEVY_RAISE"])
