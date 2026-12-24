@@ -6,7 +6,7 @@ func test_route_advances_by_saved_day_and_stops_at_destination() -> void:
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
 	var result := KingSystem.set_route(repo, state, [Vector2i(21000, 2000)], "the king rides east")
-	assert_eq(result.get("status"), "ok")
+	assert_true(result.is_ok())
 	var before := KingSystem.position(state)
 	KingSystem.step_day(repo, state)
 	assert_ne(KingSystem.position(state), before)
@@ -32,7 +32,7 @@ func test_follow_requires_rendezvous_and_then_tracks_actual_unit() -> void:
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
 	var result := KingSystem.follow(repo, state, code)
-	assert_eq(result.get("status"), "ok")
+	assert_true(result.is_ok())
 	assert_eq(state.king_state.get("travel_state"), "rendezvous")
 	var army_position := ArmyRoute.pack_to_metres(repo,
 		ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
@@ -60,9 +60,9 @@ func test_follow_rejects_a_unit_in_town_and_clears_when_target_is_removed() -> v
 	state.regiments[code]["camp_town"] = "some_town"
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
-	assert_eq(KingSystem.follow(repo, state, code).get("status"), "error")
+	assert_false(KingSystem.follow(repo, state, code).is_ok())
 	state.regiments[code]["camp_town"] = ""
-	assert_eq(KingSystem.follow(repo, state, code).get("status"), "ok")
+	assert_true(KingSystem.follow(repo, state, code).is_ok())
 	state.army_roster.erase(code)
 	state.day += 1
 	KingSystem.step_day(repo, state)
@@ -229,7 +229,7 @@ func test_safe_departure_keeps_existing_route_when_no_reachable_refuge_exists() 
 		"rounds": 0, "place_x_m": battle_at.x, "place_y_m": battle_at.y, "town": ""}]
 	var battle_before := state.battles.duplicate(true)
 	var result := KingSystem.safe_departure(repo, state, 97)
-	assert_eq(result.get("status"), "error")
+	assert_false(result.is_ok())
 	assert_eq(state.king_state["route"], route_before)
 	assert_eq(state.regiments[code], army_before)
 	assert_eq(state.battles, battle_before)
@@ -250,7 +250,7 @@ func test_successful_safe_departure_changes_only_the_king_route() -> void:
 	var army_before := state.regiments.duplicate(true)
 	var battle_before := state.battles.duplicate(true)
 	assert_true(KingSystem.present(repo, state, 100))
-	assert_eq(KingSystem.safe_departure(repo, state, 100).get("status"), "ok")
+	assert_true(KingSystem.safe_departure(repo, state, 100).is_ok())
 	assert_eq(KingSystem.position(state), at, "the king starts his escape from his own physical position")
 	assert_eq(state.regiments, army_before)
 	assert_eq(state.battles, battle_before, "a protected withdrawal does not settle the battle")
@@ -304,7 +304,7 @@ func test_day_resolution_follows_the_armys_actual_same_day_endpoint() -> void:
 	state.regiments[code]["camp_state"] = {"phase": CampSystem.NONE}
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
-	assert_eq(KingSystem.follow(repo, state, code).get("status"), "ok")
+	assert_true(KingSystem.follow(repo, state, code).is_ok())
 	ArmyRoute.set_march_m(repo, state, code, Vector2i(1100, 2000))
 	assert_gt(ArmyRoute.day_march_m(repo, state, code), 100)
 	var result := TickEngine.new(repo).resolve_day(state)
@@ -322,8 +322,8 @@ func test_blocked_day_advances_king_only_once_across_retry_and_json_resume() -> 
 	var state := Scenario.contact(repo, 10)
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
-	assert_eq(KingSystem.set_route(repo, state, [Vector2i(21000, 2000)],
-		"the king rides east").get("status"), "ok")
+	assert_true(KingSystem.set_route(repo, state, [Vector2i(21000, 2000)],
+		"the king rides east").is_ok())
 	var engine := TickEngine.new(repo)
 	var blocked := engine.resolve_day(state)
 	assert_eq(blocked.status, "blocked")

@@ -91,7 +91,7 @@ func test_reissue_gives_revision_two_and_a_late_revision_one_is_superseded() -> 
 	assert_eq(_unit(id, b)["status"], "received")
 	# a revision-1 courier arriving after revision 2 changes nothing
 	var r := ArmyTasks.receive(repo, s, id, 1, b)
-	assert_eq(r["status"], "superseded")
+	assert_eq(r.status, ArmyTasks.Receipt.SUPERSEDED)
 	assert_eq(_unit(id, b)["received_revision"], 2)
 	assert_eq(ArmyTasks.acting(s, id, b)["radius_m"], 4000)
 
@@ -193,11 +193,11 @@ func test_two_remote_units_pay_a_courier_each_and_the_preview_agrees() -> void:
 	s.regiments[a]["x_m"] = at.x + 90000
 	var req := _req("r1")
 	var quote := ArmyTasks.preview(repo, s, repo.resolve_realm("player_realm"), req.params)
-	assert_true(quote["ok"], str(quote))
+	assert_true(quote.is_ok(), str(quote.error))
 	var before := int(s.metrics["treasury"])
 	assert_true(actions.execute(req, s).ok)
 	assert_eq(s.couriers.size(), 2)
-	assert_eq(before - int(s.metrics["treasury"]), int(quote["cost"]["gold"]))
+	assert_eq(before - int(s.metrics["treasury"]), quote.gold)
 	assert_eq(before - int(s.metrics["treasury"]), 1 + 2 * 2)
 
 
@@ -208,18 +208,18 @@ func test_preview_still_says_courier_when_a_waiting_courier_saves_the_fee() -> v
 	var at := _at(a)
 	var p := ArmyTasks.preview(repo, s, repo.resolve_realm("player_realm"), {"kind": "search",
 		"unit_codes": [b], "center_x_m": at.x, "center_y_m": at.y, "radius_m": 3000})
-	assert_true(p["ok"], str(p))
+	assert_true(p.is_ok(), str(p.error))
 	assert_eq(ArmyTasks.courier_fees(repo, s, [b]), 0, "the waiting courier carries it for no fee")
-	assert_eq(p["cost"]["gold"], int(OrderCosts.gold_of(repo, "ARMY_TASK")))
-	assert_true(p["cost"]["courier"], "delivery to B still rides a courier")
+	assert_eq(p.gold, int(OrderCosts.gold_of(repo, "ARMY_TASK")))
+	assert_true(p.courier, "delivery to B still rides a courier")
 	for codes: Array in [[a, b], [b, a]]:
 		var mixed := ArmyTasks.preview(repo, s, repo.resolve_realm("player_realm"),
 			_req("r2", {"unit_codes": codes}).params)
-		assert_true(mixed["cost"]["courier"], "any remote recipient needs courier delivery")
+		assert_true(mixed.courier, "any remote recipient needs courier delivery")
 	var id := String(s.army_tasks.keys()[0])
 	var before := int(s.metrics["treasury"])
 	assert_true(actions.execute(_req("r2", {"task_id": id}), s).ok)
-	assert_eq(before - int(s.metrics["treasury"]), int(p["cost"]["gold"]))
+	assert_eq(before - int(s.metrics["treasury"]), p.gold)
 	assert_eq(s.couriers.size(), 1, "the new revision joins the waiting courier")
 	assert_eq(_unit(id, b)["received_revision"], 0, "no delivery before the courier arrives")
 	_ride_all()

@@ -50,7 +50,7 @@ func _dest() -> Vector2i:
 	return Vector2i(int(s.regiments[code]["dest_x_m"]), int(s.regiments[code]["dest_y_m"]))
 
 func _receive(revision := 1, status := "received") -> void:
-	assert_eq(ArmyTasks.receive(repo, s, id, revision, code)["status"], status)
+	assert_eq(ArmyTasks.receive(repo, s, id, revision, code).status, status)
 
 func test_pending_then_received_order_moves_through_daily_transaction() -> void:
 	var engine := TickEngine.new(repo)

@@ -51,8 +51,8 @@ func play(policy: String, seed_value: int) -> Dictionary:
 			break
 		var m: Dictionary = state().metrics
 		if int(out["told_07"]) < 0 and not (out["at_07"] as Dictionary).is_empty() \
-				and not LawSystem.untold(repo, state(), "grain_ration").any(func(place: Dictionary) -> bool:
-					return String(place["scope_key"]) == LawSystem.PROVINCE_PREFIX + VALLEY):
+				and not LawSystem.untold(repo, state(), "grain_ration").any(func(place: LawSystem.Untold) -> bool:
+					return place.scope_key == LawSystem.PROVINCE_PREFIX + VALLEY):
 			out["told_07"] = state().absolute_day()
 		if int(out["harvest"]) < 0:
 			out["peak_unrest"] = maxf(float(out["peak_unrest"]), float(m["unrest"]))

@@ -150,7 +150,7 @@ func test_a_king_already_with_a_regiment_stays_with_it() -> void:
 	var code := _not_noras()
 	Play.place(repo, s, code, KingSystem.position(s), ArmySystem.ORDER_STANDBY)
 	s.regiments[code]["camp_town"] = ""
-	assert_eq(String(KingSystem.follow(repo, s, code)["status"]), "ok")
+	assert_true(KingSystem.follow(repo, s, code).is_ok())
 	EventEffects.apply("king_rides", s, repo)
 	assert_eq(String(s.king_state["follow_code"]), code)
 

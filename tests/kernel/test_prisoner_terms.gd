@@ -27,19 +27,16 @@ func test_share_reads_received_default_then_delivery_not_decree() -> void:
 	var state := SuiteData.campaign(repo, 521)
 	var holder := _holder(state)
 	state.law_decree["ransom_captor_share"] = {"value": "900", "decree_id": 12}
-	assert_eq(LawSystem.prisoner_share(repo, state, holder),
-		{"permille": 300, "received": {"value": "300", "decree_id": 0}})
+	assert_eq(LawSystem.prisoner_share(repo, state, holder).permille, 300)
 	state.law_in_force["unit:" + holder]["ransom_captor_share"] = {"value": "400", "decree_id": 13}
-	assert_eq(LawSystem.prisoner_share(repo, state, holder),
-		{"permille": 400, "received": {"value": "400", "decree_id": 13}})
+	assert_eq(LawSystem.prisoner_share(repo, state, holder).permille, 400)
 
 func test_foreign_share_uses_foreign_received_law() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 522)
 	var holder := String(state.foes.keys()[0])
 	state.foes[holder]["received_laws"]["ransom_captor_share"] = {"value": "600", "decree_id": 3}
-	assert_eq(LawSystem.prisoner_share(repo, state, holder),
-		{"permille": 600, "received": {"value": "600", "decree_id": 3}})
+	assert_eq(LawSystem.prisoner_share(repo, state, holder).permille, 600)
 
 func test_invalid_share_row_and_received_value_refuse() -> void:
 	var repo := SuiteData.repo()
@@ -47,11 +44,11 @@ func test_invalid_share_row_and_received_value_refuse() -> void:
 	var holder := _holder(state)
 	for value: String in ["-1", "1001", "abc", "30.5"]:
 		state.law_in_force["unit:" + holder]["ransom_captor_share"] = {"value": value, "decree_id": 99}
-		assert_true((LawSystem.prisoner_share(repo, state, holder) as Dictionary).has("error"))
+		assert_false(LawSystem.prisoner_share(repo, state, holder).is_ok())
 	repo.laws["ransom_captor_share"]["kind"] = "choice"
-	assert_true((LawSystem.prisoner_share(repo, state, holder) as Dictionary).has("error"))
+	assert_false(LawSystem.prisoner_share(repo, state, holder).is_ok())
 	repo.laws.erase("ransom_captor_share")
-	assert_true((LawSystem.prisoner_share(repo, state, holder) as Dictionary).has("error"))
+	assert_false(LawSystem.prisoner_share(repo, state, holder).is_ok())
 
 func test_ransom_requires_nobles_and_received_permission() -> void:
 	var repo := SuiteData.repo()
