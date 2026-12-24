@@ -47,7 +47,7 @@ func __reign(player: Policies, policy: String, months: int, seed_value: int) -> 
 	while month < months:
 		var day := player.play_day()
 		if day.status != Progress.COMPLETE:
-			print("%s,stopped on day %d: %s" % [policy, player.state().absolute_day(), day])
+			print("%s,stopped on day %d: %s" % [policy, player.state().absolute_day(), day.error])
 			return
 		if day.ticked:
 			month += 1
