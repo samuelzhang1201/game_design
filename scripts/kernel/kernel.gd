@@ -492,9 +492,9 @@ func __plant_draft(code: String, draft: WarDraft) -> void:
 	__changed = true
 
 ## A blue front drawn for `codes` (WarFront.plant).
-func __plant_front(stroke_id: String, codes: Array) -> WarDrafts.Answer:
+func __plant_front(stroke_id: String, codes: Array) -> WarDrafts.Outcome:
 	if state == null:
-		return WarDrafts.Answer.new()
+		return WarDrafts.Outcome.new()
 	var out := WarFront.plant(data, state, engine.actions, stroke_id, codes)
 	if not out.done.is_empty():
 		__changed = true
@@ -520,7 +520,7 @@ func __review_drafts() -> WarDrafts.Review:
 	return WarDrafts.review(data, state, engine.actions)
 
 ## Seal and send (WarDrafts.deploy).
-func __deploy_drafts() -> WarDrafts.Answer:
+func __deploy_drafts() -> WarDrafts.Outcome:
 	var out := WarDrafts.deploy(data, state, engine.actions)
 	__changed = true
 	return out
