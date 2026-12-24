@@ -93,7 +93,7 @@ func test_with_foes_before_and_behind_it_goes_out_by_the_side() -> void:
 func test_a_foe_of_the_battle_beside_it_bars_the_road_too() -> void:
 	_beset([out * -3100.0, out * -9000.0])
 	var beside: String = f.def[1]
-	f.battle.def.erase(beside)
+	f.battle.def.units.erase(beside)
 	var clearance := ArmyGround.unit_radius(f.repo, Units.row(f.repo, f.att[0], f.state)) \
 		+ ArmyGround.unit_radius(f.repo, Units.row(f.repo, beside, f.state))
 	assert_gt(_nearest(_road(40000.0), beside), float(maxi(clearance, BattleCells.cell_m(f.repo) - 100)))

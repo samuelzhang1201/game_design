@@ -313,14 +313,14 @@ func test_a_spys_next_day_is_previewed_and_the_preview_files_nothing() -> void:
 	c.x_m = aim.x - 1000
 	c.y_m = aim.y
 	c.path = [[aim.x, aim.y, "road"]]
-	var before: Dictionary = c.duplicate(true)
+	var before := c.to_dict()
 	var rng_before: Dictionary = s.rng.to_dict()
 	var letters := s.missives.size()
 	var day := CourierSystem.ride_ahead(repo, s, c)
-	assert_eq(day["points"], [aim, aim], "he is drawn riding onto his point")
-	assert_eq(float(day["share"]), 1.0, "he rides the whole day and reaches it as the day ends (2026-10-02)")
-	assert_true(bool(day["ends"]))
-	assert_eq(c, before, "the spy is untouched")
+	assert_eq(day.points, [aim, aim], "he is drawn riding onto his point")
+	assert_eq(day.share, 1.0, "he rides the whole day and reaches it as the day ends (2026-10-02)")
+	assert_true(day.ends)
+	assert_eq(c.to_dict(), before, "the spy is untouched")
 	assert_eq(s.rng.to_dict(), rng_before, "the preview draws nothing from the engine's stream")
 	assert_eq(s.missives.size(), letters, "the preview files no letter")
 	assert_eq(s.couriers.size(), 1)

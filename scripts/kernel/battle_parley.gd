@@ -41,7 +41,7 @@ class Reply:
 
 ## "att" or "def": the side holding a unit of the crown (a key of `state.regiments`).
 static func crown_side(state: GameState, battle: Battle) -> String:
-	for code: String in battle.att:
+	for code: String in battle.att.units:
 		if state.regiments.has(code):
 			return "att"
 	return "def"
@@ -51,7 +51,7 @@ static func crown_side(state: GameState, battle: Battle) -> String:
 ## character, may command that unit, is not the king and the unit is not royal.
 static func champions(repo: DataRepository, state: GameState, battle: Battle, side: String) -> Array[String]:
 	var out: Array[String] = []
-	for code: String in battle.units(side):
+	for code: String in battle.side(side).units:
 		var person := UnitRoster.commander_of(state, code)
 		if person == "" or person == "you" or out.has(person) or not state.characters.get(person) is Character:
 			continue
@@ -106,7 +106,7 @@ static func calls(repo: DataRepository, state: GameState, battle: Battle, side: 
 	var mine := best_against(repo, state, battle, side, foe)
 	if mine == "" or odds_permille(repo, state.characters[mine], state.characters[foe]) < int(repo.bal("duel_call_odds_permille")):
 		return ""
-	var chief: Character = state.characters.get(String(battle.conduct.commanders.get(side, mine))) as Character
+	var chief: Character = state.characters.get((battle.side(side).commander if battle.side(side).commander != "" else mine)) as Character
 	if chief == null:
 		chief = state.characters[mine]
 	return mine if __stat(chief.attributes, "boldness") + __stat(chief.attributes, "temper") >= int(repo.bal("duel_call_spirit")) else ""
@@ -123,7 +123,7 @@ static func best_fighter(state: GameState, ids: Array[String]) -> String:
 
 ## True while an enemy host of `side` has its parley cooldown running.
 static func in_cooldown(state: GameState, battle: Battle, side: String) -> bool:
-	for code: String in battle.units(side):
+	for code: String in battle.side(side).units:
 		var row: Regiment = state.foes.get(code)
 		var host := row.host if row != null else ""
 		var mind := HostMind.of(state, host)
@@ -148,14 +148,14 @@ static func due(repo: DataRepository, state: GameState, battle: Battle) -> bool:
 ## A parley may be held: a formed, unfought field battle of two large lines in good order
 ## that has had none.
 static func stands_ready(repo: DataRepository, state: GameState, battle: Battle) -> bool:
-	if not BattleDeployment.standoff_on(repo, battle) or String(battle.town) != "" \
-			or int(battle.rounds) != 0 or not battle.talk.rites.is_empty() or String(battle.flight.routed_side) != "":
+	if not BattleDeployment.standoff_on(repo, battle) or battle.town != "" \
+			or battle.rounds != 0 or not battle.talk.rites.is_empty() or battle.flight.routed_side != "":
 		return false
 	var formed: Dictionary = battle.ground.formed_day
 	for side: String in BattleSystem.SIDES:
 		var fit := 0
 		var any_formed := false
-		for code: String in battle.units(side):
+		for code: String in battle.side(side).units:
 			if Units.record(state, code).tie.battle_retreat or TownMilitia.town_of(state, code) != "":
 				return false
 			fit += ArmySystem.fit_count(repo, state, code)
@@ -205,7 +205,7 @@ static func __offer_duel(repo: DataRepository, state: GameState, battle: Battle,
 	for man: String in mine:
 		choices.append("champion:" + man)
 	choices.append("refuse" if called != "" else "pass")
-	var id := int(battle.id)
+	var id := battle.id
 	var decision := {"token": "parley:%d:%d" % [id, state.absolute_day()], "kind": KIND, "battle_id": id,
 		"step": "duel", "called": called, "choices": choices, "selected": ""}
 	if nobody:
@@ -246,7 +246,7 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 		var decision: Dictionary = rites.get("pending", {})
 		if String(decision.get("token", "")) != token:
 			continue
-		var battle := BattleSystem.edit_by_id(state, int(held.id))
+		var battle := BattleSystem.edit_by_id(state, held.id)
 		decision = battle.talk.rites["pending"]
 		if not choice in decision.get("choices", []):
 			return Reply.new(DecisionReply.INVALID, Msg.make("battle.choice.not_this_event"))
@@ -324,10 +324,10 @@ static func __settle(repo: DataRepository, state: GameState, battle: Battle, dec
 	if is_news(duel):
 		var line := duel.duplicate(true)
 		line["kind"] = "duel"
-		line["battle_id"] = int(battle.id)
+		line["battle_id"] = battle.id
 		line["crown_side"] = crown
 		BattleReport.note(battle, [line])
-	for code: String in battle.units(foe):
+	for code: String in battle.side(foe).units:
 		var row: Regiment = state.foes.get(code)
 		var host := row.host if row != null else ""
 		if state.ai_hosts.has(host):
@@ -522,7 +522,7 @@ static func __fate(repo: DataRepository, state: GameState, battle: Battle, token
 	var houses := (battle.book.family_changes as Array).size()
 	if fate == "captured":
 		# the capture charges the house itself (PrisonerSystem.capture → FamilyLosses.consume)
-		var taken := PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new(token + ":capture", int(battle.id),
+		var taken := PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new(token + ":capture", battle.id,
 			{winner_code: 1}, changes, reason, {loser: winner_code}))
 		if not taken.is_ok():
 			return "unhorsed"  # the custody refused him: he rode off unhurt
@@ -571,7 +571,7 @@ static func __after(repo: DataRepository, state: GameState, battle: Battle, duel
 
 ## Every unit of `side` in the battle moves morale by `delta`, held 0–100.
 static func __morale(state: GameState, battle: Battle, side: String, delta: int, reason: Dictionary, effects: Array) -> void:
-	var codes: Array = battle.codes(side)
+	var codes: Array = battle.side(side).codes()
 	codes.sort()
 	for code: String in codes:
 		var entry := Regiment.edit_of(state, code)
@@ -589,7 +589,7 @@ static func __opinion(state: GameState, id: String, delta: int, reason: Dictiona
 
 ## The unit `person` commands on `side`, first by code; "" for none.
 static func unit_of(state: GameState, battle: Battle, side: String, person: String) -> String:
-	var codes: Array = battle.codes(side)
+	var codes: Array = battle.side(side).codes()
 	codes.sort()
 	for code: String in codes:
 		if person != "" and UnitRoster.commander_of(state, code) == person:

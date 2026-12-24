@@ -251,9 +251,9 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 func _main_in_contact(s: GameState, main: String) -> bool:
 	for battle: Battle in s.battles:
 		for side: String in BattleSystem.SIDES:
-			var opposition: Array = battle.units("def" if side == "att" else "att").filter(
+			var opposition: Array = battle.side("def" if side == "att" else "att").units.filter(
 				func(c: String) -> bool: return Units.can_fight(repo, s, c))
-			for code: String in battle.units(side):
+			for code: String in battle.side(side).units:
 				if (String(s.foes[code].host) if s.foes.has(code) else "") == main \
 						and Units.can_fight(repo, s, code) \
 						and not BattleRetreat.separated(repo, s, code, opposition):

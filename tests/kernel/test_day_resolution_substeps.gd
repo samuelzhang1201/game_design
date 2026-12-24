@@ -278,14 +278,14 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 		"the saved cursor pauses after substep contact and before that battle's first round")
 	assert_eq(state.battles.size(), 1)
 	var battle: Battle = state.battles[0]
-	var p := String((battle.def as Array)[0])
-	var f := String((battle.att as Array)[0])
+	var p := String((battle.def.units as Array)[0])
+	var f := String((battle.att.units as Array)[0])
 	var blocked_p := int(state.regiments[p].x_m)
 	var blocked_f := int(state.foes[f].x_m)
 	assert_eq(blocked_p, p_start + 1000, "the player completes the daily movement budget before contact")
 	assert_eq(blocked_f, foe_start - 1000, "the foe completes the daily movement budget before contact")
 	assert_eq(int(state.foes[f].x_m), int(state.regiments[p].x_m))
-	assert_eq(int(battle.rounds), 0, "no battle round before confirmation")
+	assert_eq(battle.rounds, 0, "no battle round before confirmation")
 	assert_eq(int(state.day_resolution["march_entries"][unrelated]["x_m"]),
 		int(state.regiments[unrelated].x_m), "the unrelated column's saved cursor matches its moved state")
 	var pending: Dictionary = state.day_resolution["pending_decision"]
@@ -387,13 +387,13 @@ func test_second_battle_does_not_replay_first() -> void:
 	var first_battle := BattleSystem.battle_by_id(state, first_id)
 	var second_battle := BattleSystem.battle_by_id(state, second_id)
 	assert_eq(first_battle.rounds, 1, "the earlier battle already fought before the later encounter")
-	for code: String in first_battle.att + first_battle.def:
+	for code: String in first_battle.att.units + first_battle.def.units:
 		var entry := Units.record_or_start(repo, state, code)
 		assert_eq(ArmySystem.fit_count(repo, state, code), 90)
 		assert_eq(Personnel.count(state, code, "wounded"), 5)
 		assert_eq(Personnel.count(state, code, "dead"), 5)
 	assert_eq(second_battle.rounds, 0, "the pending battle has not fought")
-	for code: String in second_battle.att + second_battle.def:
+	for code: String in second_battle.att.units + second_battle.def.units:
 		var entry := Units.record_or_start(repo, state, code)
 		assert_eq(ArmySystem.fit_count(repo, state, code), 100)
 	assert_eq(state.metrics["treasury"], 100.0)

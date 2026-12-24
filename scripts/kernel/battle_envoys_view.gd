@@ -65,8 +65,8 @@ static func meeting(repo: DataRepository, state: GameState, battle: Battle) -> D
 
 ## The unit `side`'s envoy rides from: its commander's, else its first.
 static func __rides_from(state: GameState, battle: Battle, side: String) -> String:
-	var code := BattleParley.unit_of(state, battle, side, String((battle.conduct.commanders as Dictionary).get(side, "")))
-	return code if code != "" else String((battle.units(side) as Array)[0])
+	var code := BattleParley.unit_of(state, battle, side, battle.side(side).commander)
+	return code if code != "" else String((battle.side(side).units as Array)[0])
 
 
 ## What the enemy opened with, under `prefix` ("…pay", "…truce", "…leave", "…defiance").
@@ -115,6 +115,6 @@ static func __price(repo: DataRepository, outcome: String) -> Array:
 ## The men of `side` as the crown knows them (KnownStrength).
 static func __men(repo: DataRepository, state: GameState, battle: Battle, side: String) -> int:
 	var men := 0
-	for code: String in battle.units(side):
+	for code: String in battle.side(side).units:
 		men += KnownStrength.of(repo, state, battle, code).men
 	return men
