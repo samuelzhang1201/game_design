@@ -33,8 +33,8 @@ func _cohort(id: String, identity: String, family: String, person: String) -> vo
 		c["person_id"] = person
 	state.military_cohorts[id] = MilitaryCohort.from_dict(c)
 
-func _loss(cohort: String, from := "fit", to := "dead", n := 1) -> Array:
-	return [{"cohort_id": cohort, "from": from, "to": to, "count": n}]
+func _loss(cohort: String, from := "fit", to := "dead", n := 1) -> Array[MenMove.OfCohort]:
+	return [MenMove.OfCohort.new(cohort, from, to, n)]
 
 func test_cadre_death_moves_opinion_with_reason() -> void:
 	var rows: Array = FamilyLosses.consume(repo, state, "L1", _loss("noble_h"), CTX)

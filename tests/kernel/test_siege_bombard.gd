@@ -54,11 +54,11 @@ func _walled(defenders: int) -> Dictionary:
 func _trim(s: GameState, code: String, men: int) -> void:
 	var extra := ArmySystem.fit_count(repo, s, code) - men
 	assert_true(extra >= 0, "%s has %d men" % [code, men])
-	var changes: Array = []
+	var changes: Array[MenMove.OfCohort] = []
 	for cid: String in s.military_rosters[code]["cohort_ids"]:
 		var take := mini(extra, int(s.military_cohorts[cid]["fit"]))
 		if take > 0:
-			changes.append({"cohort_id": cid, "from": "fit", "to": "wounded", "count": take})
+			changes.append(MenMove.OfCohort.new(cid, "fit", "wounded", take))
 			extra -= take
 	if not changes.is_empty():
 		assert_false(MilitaryRoster.transition(repo, s, "trim:%s:%d" % [code, men], changes, "test trim").has("error"))

@@ -175,7 +175,7 @@ static func settle_regiments(repo: DataRepository, state: GameState) -> Array:
 			var lost := fit * int(k.get("wounds_permille", 0)) / 1000
 			if lost > 0:
 				var result := MilitaryRoster.transfer_units(repo, state, "hazard:%d:%s:%s" % [state.tick, code, id],
-					[{"unit_code": code, "from": "fit", "to": "wounded", "count": lost}], Msg.make("army.personnel.hazard_wounds", {"hazard": h["label"]}))
+					[MenMove.OfUnit.new(code, "fit", "wounded", lost)], Msg.make("army.personnel.hazard_wounds", {"hazard": h["label"]}))
 				if result.has("error"):
 					continue
 				# a hazard we do not know is felt, never named

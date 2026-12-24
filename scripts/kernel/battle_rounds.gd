@@ -189,7 +189,7 @@ static func _entry_of(repo: DataRepository, state: GameState, code: String) -> D
 ## unit: `unit_loss_permille`, `unit_morale` (whole points) and `unit_morale_permille` (a share of
 ## the side's).
 static func _plan_side(repo: DataRepository, state: GameState, codes: Array, side: String, tier: Dictionary,
-		reason: Variant, out: Dictionary, orders: Array, stance_fn: Callable) -> Dictionary:
+		reason: Variant, out: Dictionary, orders: Array[MenMove.OfUnit], stance_fn: Callable) -> Dictionary:
 	var side_rate := int(tier.get("attacker_loss_permille" if side == "att" else "defender_loss_permille", 0))
 	var groups := {}   # who shares one loss: a unit with its own morale stands alone, others by their rate
 	for code: String in codes:
@@ -204,7 +204,7 @@ static func _plan_side(repo: DataRepository, state: GameState, codes: Array, sid
 
 
 static func __plan_group(repo: DataRepository, state: GameState, codes: Array, loss_permille: int, side: String,
-		tier: Dictionary, reason: Variant, out: Dictionary, orders: Array, stance_fn: Callable) -> Dictionary:
+		tier: Dictionary, reason: Variant, out: Dictionary, orders: Array[MenMove.OfUnit], stance_fn: Callable) -> Dictionary:
 	var side_morale := int(tier.get("attacker_morale" if side == "att" else "defender_morale", 0))
 	var unit_morale: Dictionary = tier.get("unit_morale_permille", {})
 	var fits: Array = []
@@ -231,9 +231,9 @@ static func __plan_group(repo: DataRepository, state: GameState, codes: Array, l
 		var wounded := int(wounded_each[i])
 		var dead := int(lost_each[i]) - wounded
 		if wounded > 0:
-			orders.append({"unit_code": code, "from": "fit", "to": "wounded", "count": wounded})
+			orders.append(MenMove.OfUnit.new(code, "fit", "wounded", wounded))
 		if dead > 0:
-			orders.append({"unit_code": code, "from": "fit", "to": "dead", "count": dead})
+			orders.append(MenMove.OfUnit.new(code, "fit", "dead", dead))
 		var before := int(entry.get("morale", 0))
 		var fall := int(tier.get("unit_morale", {}).get(code, side_morale))
 		if fall < 0 and unit_morale.has(code):
@@ -278,7 +278,7 @@ static func apply_round(repo: DataRepository, state: GameState, codes_att: Array
 			return {"error": Msg.diag("battle_system.battle_round_id_was_already")}
 		return previous["result"].duplicate(true)
 	var out: Dictionary = {}
-	var orders: Array = []
+	var orders: Array[MenMove.OfUnit] = []
 	for side: String in BattleSystem.SIDES:
 		var planned := _plan_side(repo, state, att if side == "att" else def, side, tier, reason, out, orders, stance_fn)
 		if planned.has("error"):

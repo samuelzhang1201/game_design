@@ -115,41 +115,33 @@ static func mobilize(repo: DataRepository, state: GameState, event_id: String, r
 
 ## Apply every cohort change and every originating population loss, or none.
 ## released and dead are terminal: re-enlistment creates a new paid cohort.
-static func transition(repo: DataRepository, state: GameState, event_id: String, changes: Array, reason: Variant) -> Dictionary:
-	var normalized := normalize_rows(changes, ["cohort_id", "from", "to"])
-	if normalized.has("error"):
-		return normalized
-	changes = normalized["rows"]
-	var request := {"kind": "transition", "changes": changes, "reason": reason}
+static func transition(repo: DataRepository, state: GameState, event_id: String, moves: Array[MenMove.OfCohort], reason: Variant) -> Dictionary:
+	var request := {"kind": "transition", "changes": StateRecord.save_list(moves), "reason": reason}
 	var replay := _replay(state, event_id, request, reason)
 	if not replay.is_empty():
 		return replay
-	return _apply_transition(repo, state, event_id, changes, reason, request)
+	return _apply_transition(repo, state, event_id, moves, reason, request)
 
 ## Combat, recovery and desertion submit whole-unit counts together. Resolve
 ## their original sources before any write, including both sides of a battle.
-static func transfer_units(repo: DataRepository, state: GameState, event_id: String, orders: Array, reason: Variant) -> Dictionary:
-	var normalized := normalize_rows(orders, ["unit_code", "from", "to"])
-	if normalized.has("error"):
-		return normalized
-	orders = normalized["rows"]
-	var request := {"kind": "transfer_units", "orders": orders, "reason": reason}
+static func transfer_units(repo: DataRepository, state: GameState, event_id: String, orders: Array[MenMove.OfUnit], reason: Variant) -> Dictionary:
+	var request := {"kind": "transfer_units", "orders": StateRecord.save_list(orders), "reason": reason}
 	var replay := _replay(state, event_id, request, reason)
 	if not replay.is_empty():
 		return replay
 	var groups: Dictionary = {}
-	for order: Dictionary in orders:
-		var code := String(order["unit_code"])
-		var from := String(order["from"])
-		var to := String(order["to"])
-		if not state.military_rosters.has(code) or int(order["count"]) <= 0 or not to in TRANSITIONS.get(from, []):
+	for order in orders:
+		var code := order.unit_code
+		var from := order.from
+		var to := order.to
+		if not state.military_rosters.has(code) or order.count <= 0 or not to in TRANSITIONS.get(from, []):
 			return {"error": Msg.diag("military_roster.invalid_unit_personnel_transfer")}
 		if not groups.has(code):
 			groups[code] = {}
 		if not groups[code].has(from):
 			groups[code][from] = {}
-		groups[code][from][to] = int(groups[code][from].get(to, 0)) + int(order["count"])
-	var changes: Array = []
+		groups[code][from][to] = int(groups[code][from].get(to, 0)) + order.count
+	var moves: Array[MenMove.OfCohort] = []
 	var codes := groups.keys()
 	codes.sort()
 	for code: String in codes:
@@ -185,22 +177,22 @@ static func transfer_units(repo: DataRepository, state: GameState, event_id: Str
 				for i: int in ids.size():
 					var count := int(shares[i])
 					if count > 0:
-						changes.append({"cohort_id": ids[i], "from": from, "to": to, "count": count})
+						moves.append(MenMove.OfCohort.new(ids[i], from, to, count))
 						remaining[i] = int(remaining[i]) - count
-	StoryPeople.spare_the_dead(repo, state, changes)
-	return _apply_transition(repo, state, event_id, changes, reason, request)
+	StoryPeople.spare_the_dead(repo, state, moves)
+	return _apply_transition(repo, state, event_id, moves, reason, request)
 
-static func _apply_transition(repo: DataRepository, state: GameState, event_id: String, changes: Array, reason: Variant, request: Dictionary) -> Dictionary:
-	if changes.is_empty():
+static func _apply_transition(repo: DataRepository, state: GameState, event_id: String, moves: Array[MenMove.OfCohort], reason: Variant, request: Dictionary) -> Dictionary:
+	if moves.is_empty():
 		return {"error": Msg.diag("military_roster.personnel_transition_needs_changes")}
 	var updated: Dictionary = {}
 	var consumed: Dictionary = {}
 	var deaths: Dictionary = {}
-	for change: Dictionary in changes:
-		var id := String(change.get("cohort_id", ""))
-		var from := String(change.get("from", ""))
-		var to := String(change.get("to", ""))
-		var count := int(change.get("count", 0))
+	for move in moves:
+		var id := move.cohort_id
+		var from := move.from
+		var to := move.to
+		var count := move.count
 		if not state.military_cohorts.has(id) or count <= 0 or not to in TRANSITIONS.get(from, []):
 			return {"error": Msg.diag("military_roster.invalid_personnel_transition")}
 		var original: MilitaryCohort = state.military_cohorts[id]
@@ -252,7 +244,7 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 		line["delta"] = int(line["delta"])
 		line["value"] = int(line["value"])
 		lines.append(line)
-	return _record(state, event_id, request, {"status": "applied", "population": lines, "changes": changes.duplicate(true)})
+	return _record(state, event_id, request, {"status": "applied", "population": lines, "changes": StateRecord.save_list(moves)})
 
 ## The death, off the field, of `person`, wherever a roster holds him as a named
 ## place (fit, wounded or captured): that place is dead, the province he came
@@ -268,7 +260,7 @@ static func person_died(repo: DataRepository, state: GameState, person: String, 
 			continue
 		for from: String in ["fit", "wounded", "captured_current"]:
 			if cohort.count_of(from) > 0:
-				var result := transition(repo, state, "died:" + person, [{"cohort_id": id, "from": from, "to": "dead", "count": 1}], reason)
+				var result := transition(repo, state, "died:" + person, [MenMove.OfCohort.new(id, from, "dead", 1)], reason)
 				if not result.has("error"):
 					PrisonerSystem.close_dead(state, reason)
 				return result
@@ -315,12 +307,12 @@ static func activate(state: GameState, event_id: String, ids: Array, reason: Var
 ## The transition's {error}, with nothing changed, when they cannot be released.
 static func send_home(repo: DataRepository, state: GameState, event_id: String, ids: Array, reason: Variant) -> Dictionary:
 	var held: Array = ids.filter(func(id: String) -> bool: return state.military_cohorts.has(id))
-	var leaving: Array = []
+	var leaving: Array[MenMove.OfCohort] = []
 	for id: String in held:
 		for from: String in ["fit", "wounded"]:
 			var count: int = state.military_cohorts[id].count_of(from)
 			if count > 0:
-				leaving.append({"cohort_id": id, "from": from, "to": "released", "count": count})
+				leaving.append(MenMove.OfCohort.new(id, from, "released", count))
 	if not leaving.is_empty():
 		var gone := transition(repo, state, event_id, leaving, reason)
 		if gone.has("error"):

@@ -987,7 +987,7 @@ func test_the_last_night_holds_wherever_the_war_left_malvern() -> void:
 			var said := "%s, %s" % [place, answer]
 			var s := __council_of(DEATH, 24)
 			var cohort := String(MilitaryIndex.cohorts_of(s, OLD_MAN)[0])
-			var lost := [{"cohort_id": cohort, "from": "fit", "to": place, "count": 1}]
+			var lost: Array[MenMove.OfCohort] = [MenMove.OfCohort.new(cohort, "fit", place, 1)]
 			var took := MilitaryRoster.transition(data, s, "field", lost, "the field") if place == "dead" else __take(s, lost)
 			assert_false(took.has("error"), str(took))
 			EventSystem.new(data).apply_choice(answer, s)
@@ -997,7 +997,7 @@ func test_the_last_night_holds_wherever_the_war_left_malvern() -> void:
 			assert_eq(TickEngine.new(data).resolve_day(s)["status"], "complete", said)
 
 ## Gives the people of `lost` to a raider regiment that stands on the map.
-func __take(s: GameState, lost: Array) -> Dictionary:
+func __take(s: GameState, lost: Array[MenMove.OfCohort]) -> Dictionary:
 	data.commanders[OLD_MAN]["needed_until"] = ""   # as in a reign from before the story kept its people (StoryPeople)
 	var raiders := data.resolve_realm("raider_realm")
 	var foe: String = s.army_roster.keys().filter(func(c: String) -> bool:

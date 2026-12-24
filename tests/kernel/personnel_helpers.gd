@@ -8,7 +8,7 @@ static func count(state: GameState, code: String, status: String) -> int:
 
 static func move(repo: DataRepository, state: GameState, code: String, from_status: String, to_status: String, n: int) -> Dictionary:
 	return MilitaryRoster.transfer_units(repo, state, "fixture:move:%d" % state.military_events.size(),
-		[{"unit_code": code, "from": from_status, "to": to_status, "count": n}], "Test personnel transfer")
+		[MenMove.OfUnit.new(code, from_status, to_status, n)], "Test personnel transfer")
 
 static func replace(repo: DataRepository, state: GameState, code: String, n: int) -> Dictionary:
 	for status: String in ["fit", "wounded", "captured_current"]:
