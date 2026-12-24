@@ -32,7 +32,7 @@ jobs:
       RUN_ID: ${{ github.event.workflow_run.id || inputs.run }}
       DRY: ${{ github.event_name == 'workflow_dispatch' && '--dry-run' || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: tools/daily_report.py
           sparse-checkout-cone-mode: false
