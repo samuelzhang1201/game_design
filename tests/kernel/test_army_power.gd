@@ -57,7 +57,7 @@ func test_power_follows_training_morale_and_wounds() -> void:
 	# training factor 500+10*10=600 -> 500+10*90=1400; each power is a whole ceiling
 	# (~128 -> ~297 here), so one point either way moves the ratio by up to ~0.02
 	assert_almost_eq(float(drilled) / float(base), 1400.0 / 600.0, 0.02)
-	assert_false(Personnel.move(repo, s, code, "fit", "wounded", ArmySystem.fit_count(repo, s, code)).has("error"))
+	assert_true(Personnel.move(repo, s, code, "fit", "wounded", ArmySystem.fit_count(repo, s, code)).is_ok())
 	assert_eq(ArmyPower.power(repo, s, code, "defend"), 0, "a regiment of wounded has no power")
 
 ## Power's n * fit / heads step must not truncate to 0 where an arm's fit
@@ -90,7 +90,7 @@ func test_strength_grades_against_the_mean_of_its_kind() -> void:
 	Regiment.edit_of(s, code).morale = 100
 	assert_eq(ArmySystem.strength_grade(repo, s, code), Msg.make("army.strength.strong"))
 	var weak: String = codes[1]
-	assert_false(Personnel.move(repo, s, weak, "fit", "wounded", ArmySystem.fit_count(repo, s, weak)).has("error"))
+	assert_true(Personnel.move(repo, s, weak, "fit", "wounded", ArmySystem.fit_count(repo, s, weak)).is_ok())
 	assert_eq(ArmySystem.strength_grade(repo, s, weak), Msg.make("army.strength.weak"))
 
 func test_a_lone_kind_is_average() -> void:
@@ -190,7 +190,7 @@ func test_archers_alone_on_hills_by_the_terrain_table() -> void:
 	for arm in ["infantry", "cavalry", "artillery", "fleet"]:
 		row[arm] = "0"
 	row["archers"] = "800"
-	assert_false(Personnel.replace(r, s, code, 800).has("error"))
+	assert_true(Personnel.replace(r, s, code, 800).is_ok())
 	var plains_d := ArmyPower.power_on(r, s, code, "defend", "plains", "")
 	var plains_a := ArmyPower.power_on(r, s, code, "attack", "plains", "")
 	# army_terrain.csv: hills,archers,1150,1050
@@ -211,17 +211,17 @@ func test_fit_permille_and_power_count_the_dead() -> void:
 	for arm: String in repo.world_table("military", "unit_types"):
 		reg[arm] = 0
 	reg["infantry"] = 1000
-	assert_false(Personnel.replace(repo, s, code, 1000).has("error"))
+	assert_true(Personnel.replace(repo, s, code, 1000).is_ok())
 	assert_eq(ArmySystem.personnel_capacity(repo, reg), 1000)
 	var other := GameState.from_dict(s.to_dict())
 	var dead := GameState.from_dict(s.to_dict())
-	assert_false(Personnel.move(repo, s, code, "fit", "wounded", 100).has("error"))
-	assert_false(Personnel.move(repo, s, code, "fit", "dead", 50).has("error"))
+	assert_true(Personnel.move(repo, s, code, "fit", "wounded", 100).is_ok())
+	assert_true(Personnel.move(repo, s, code, "fit", "dead", 50).is_ok())
 	assert_eq(ArmySystem.fit_permille(repo, s, code), 850)
 	var by_both := ArmyPower.power(repo, s, code, "defend")
-	assert_false(Personnel.move(repo, other, code, "fit", "wounded", 150).has("error"))
+	assert_true(Personnel.move(repo, other, code, "fit", "wounded", 150).is_ok())
 	assert_eq(ArmyPower.power(repo, other, code, "defend"), by_both)
-	assert_false(Personnel.move(repo, dead, code, "fit", "dead", 1000).has("error"))
+	assert_true(Personnel.move(repo, dead, code, "fit", "dead", 1000).is_ok())
 	assert_eq(ArmyPower.power(repo, dead, code, "defend"), 0, "a regiment of dead has no power")
 	assert_eq(ArmySystem.fit_permille(repo, dead, code), 0)
 
@@ -237,8 +237,8 @@ func test_a_fresh_regiment_has_no_dead_and_old_saves_default_to_none() -> void:
 func test_the_dead_never_recover() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code: String = _land_codes()[0]
-	assert_false(Personnel.move(repo, s, code, "fit", "wounded", 100).has("error"))
-	assert_false(Personnel.move(repo, s, code, "fit", "dead", 50).has("error"))
+	assert_true(Personnel.move(repo, s, code, "fit", "wounded", 100).is_ok())
+	assert_true(Personnel.move(repo, s, code, "fit", "dead", 50).is_ok())
 	ArmySystem.settle_month(repo, s)
 	assert_eq(Personnel.count(s, code, "dead"), 50)
 	assert_lt(ArmySystem.wounded_count(repo, s, code), 100)

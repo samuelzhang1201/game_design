@@ -8,13 +8,12 @@ static func count(state: GameState, code: String, status: String) -> int:
 		total += state.military_cohorts[id].count_of(status)
 	return total
 
-static func move(repo: DataRepository, state: GameState, code: String, from: String, to: String, count_value: int, token: String) -> Dictionary:
+static func move(repo: DataRepository, state: GameState, code: String, from: String, to: String, count_value: int, token: String) -> Answer:
 	if count_value == 0:
-		return {"status": "unchanged"}
+		return Answer.new()
 	return Roster.transfer_units(repo, state, token, [MenMove.OfUnit.new(code, from, to, count_value)], "Personnel fixture: " + token)
 
-static func enlist(repo: DataRepository, state: GameState, code: String, people: int, token: String) -> Dictionary:
+static func enlist(repo: DataRepository, state: GameState, code: String, people: int, token: String) -> Answer:
 	var unit: Dictionary = state.army_roster[code]
-	return Roster.mobilize(repo, state, token, [{"id": token + ":cohort", "unit_code": code,
-		"source_province": String(unit["province_code"]), "source_population_field": "rural_population",
-		"identity": "commoner", "family_name": "", "stage": "active", "count": people}], "Personnel fixture: " + token)
+	return Roster.mobilize(repo, state, token, [MilitaryCohort.of(token + ":cohort", code, String(unit["province_code"]), "rural_population",
+			"commoner", people)], "Personnel fixture: " + token)

@@ -41,7 +41,7 @@ func test_saved_second_encounter_resumes_then_upgrades_once() -> void:
 	var a := Scenario.roundtrip(state)
 	var b := Scenario.roundtrip(state)
 	for loaded: GameState in [a, b]:
-		assert_false(MilitaryBootstrap.migrate(repo, loaded).has("error"))
+		assert_true(MilitaryBootstrap.migrate(repo, loaded).is_ok())
 		assert_eq(loaded.day_resolution, tx)
 		assert_true(bool(loaded.military_migration.get("organization_pending", false)))
 		assert_eq(int(loaded.military_migration.get("organization_version", 0)), 0)
@@ -55,5 +55,5 @@ func test_saved_second_encounter_resumes_then_upgrades_once() -> void:
 	assert_eq(SaveLoad.state_hash(a), SaveLoad.state_hash(b))
 	var again := Scenario.roundtrip(a)
 	var before := SaveLoad.state_hash(again)
-	assert_false(MilitaryBootstrap.migrate(repo, again).has("error"))
+	assert_true(MilitaryBootstrap.migrate(repo, again).is_ok())
 	assert_eq(SaveLoad.state_hash(again), before)

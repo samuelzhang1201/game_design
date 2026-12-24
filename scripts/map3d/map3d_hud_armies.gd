@@ -196,7 +196,7 @@ func _cut() -> Array:
 	var s := cam.viewport_px_scale()
 	var h := badge_height()
 	var frame := Rect2(Vector2.ZERO, cam.view_size).grow(h * 4.0)
-	var points: Array = []
+	var points: Array[ArmyCounters.Unit] = []
 	for r: Dictionary in src.game.regiments():
 		if src.units.has_piece(String(r["regiment_code"])):
 			continue  # the piece is the unit: nothing over it
@@ -205,12 +205,13 @@ func _cut() -> Array:
 			continue
 		var sp := camera.unproject_position(ground) / s
 		if frame.has_point(sp):
-			var pt := {"reg": r, "pos": sp, "text": str(Sighting.men_of(repo, src.game.state(), String(r["regiment_code"])))}
-			if src.game.fogged(String(r["regiment_code"])):
+			var code := String(r["regiment_code"])
+			var men := Sighting.men_of(repo, src.game.state(), code)
+			var text := str(men)
+			if src.game.fogged(code):
 				# an enemy unit the crown sees: its men as the seers' estimate (Sighting)
-				pt["text"] = "≈" + Intel.num(Sighting.about(repo, Sighting.men_of(repo, src.game.state(),
-					String(r["regiment_code"])), int(repo.bal("player_sight_estimate_quality")), 0))
-			points.append(pt)
+				text = "≈" + Intel.num(Sighting.about(repo, men, int(repo.bal("player_sight_estimate_quality")), 0))
+			points.append(ArmyCounters.Unit.at(r, sp, text))
 	if points.is_empty():
 		return []
 	var keep_off: Array = cam.settlement_rects()

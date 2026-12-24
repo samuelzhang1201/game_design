@@ -164,8 +164,8 @@ func test_a_gardens_tree_keeps_its_card_inside_the_walls() -> void:
 	var row: Dictionary = repo.map3d_houses["garden"]
 	var half := Vector2(float(row["width_m"]), float(row["depth_m"])) * 0.5  # across, and the way it faces
 	var gardens: Array = []
-	for rows: Array in (Map3DHouses.load_csv(bake + "/houses.csv") as Dictionary).values():
-		gardens.append_array(rows.filter(func(h: Dictionary) -> bool: return h["type"] == "garden"))
+	for rows: Array in Map3DHouses.load_csv(bake + "/houses.csv").values():
+		gardens.append_array(rows.filter(func(h: Map3DHouse) -> bool: return h.type == "garden"))
 	assert_gt(gardens.size(), 0)
 	var data := FileAccess.get_file_as_bytes(bake + "/trees.bin").to_float32_array()
 	var trees := 0
@@ -176,9 +176,9 @@ func test_a_gardens_tree_keeps_its_card_inside_the_walls() -> void:
 			continue
 		trees += 1
 		var room := -INF  # inside the garden it stands in: how far the nearest wall is
-		for g: Dictionary in gardens:
-			var d: Vector2 = (Vector2(data[i], data[i + 2]) - (g["at"] as Vector2)).rotated(deg_to_rad(float(g["yaw_deg"])))
-			var in_it := half * float(g["scale"]) - d.abs()
+		for g: Map3DHouse in gardens:
+			var d: Vector2 = (Vector2(data[i], data[i + 2]) - g.at).rotated(deg_to_rad(g.yaw_deg))
+			var in_it := half * g.scale - d.abs()
 			room = maxf(room, minf(in_it.x, in_it.y))
 		least = minf(least, room - reach * data[i + 4] * largest)
 		out += 1 if room < reach * data[i + 4] * largest else 0

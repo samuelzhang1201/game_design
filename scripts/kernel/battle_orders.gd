@@ -63,7 +63,7 @@ static func preview(repo: DataRepository, state: GameState, order: Dictionary) -
 	if String(order.get("kind", "")) == "inspire" and Msg.is_ok(why):
 		var battle := BattleSystem.battle_by_id(state, int(order["battle_id"]))
 		var heads := 0
-		for code: String in battle[String(order["side"])]:
+		for code: String in battle.units(String(order["side"])):
 			heads += MilitaryRoster.living(state, code)
 		reserve = reward_gold(repo, heads)
 	if Msg.is_ok(why) and reserve > 0 and available_gold(state) < reserve:
@@ -236,16 +236,15 @@ static func surrender(repo: DataRepository, state: GameState, battle: Battle, si
 	for entry_side: String in BattleSystem.SIDES:
 		for member: String in battle.units(entry_side):
 			BattleReport.enroll(candidate, candidate_battle, member, entry_side)
-	var moved := PrisonerSystem.capture(repo, candidate, {"capture_id": "battle_surrender:" + id,
-		"battle_id": int(battle.id), "round": int(battle.rounds),
-		"participants": {captor: 1}, "changes": moves, "reason": reason})
-	if moved.has("error"):
-		return moved
+	var moved := PrisonerSystem.capture(repo, candidate, PrisonerSystem.Capture.new("battle_surrender:" + id,
+		int(battle.id), {captor: 1}, moves, reason))
+	if not moved.is_ok():
+		return {"error": moved.error}
 	var controllers: Array[String] = [captor]
 	for code: String in codes:
 		var custody := PrisonerSystem.holder_defeated(repo, candidate, code, controllers, "surrender_custody:" + id + ":" + code)
-		if custody.has("error"):
-			return custody
+		if not custody.is_ok():
+			return {"error": custody.error}
 	var king_departure := {}
 	if KingSystem.present(repo, candidate, int(battle.id)) and side == BattleRules.side_of(battle, String(codes[0])) \
 			and ArmySystem.realm_of(repo, String(codes[0]), state) == repo.resolve_realm("player_realm"):
@@ -268,7 +267,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Battle, si
 	return {"accepted": true, "battle_id": int(battle.id), "captor_side": enemy,
 		"captor_unit": captor, "captor_commander": commander, "units": evidence,
 		"personnel": StateRecord.save_list(taken),
-		"batch_ids": moved["batch_ids"], "king_departure": king_departure, "reason": reason}
+		"batch_ids": moved.batch_ids, "king_departure": king_departure, "reason": reason}
 
 
 ## The stored row of `code`, put in its table first when a crown unit has none yet, so that what is

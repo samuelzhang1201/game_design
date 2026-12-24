@@ -458,7 +458,7 @@ func _separate_routed_side(s: GameState, engine: TickEngine, meeting: Array, rou
 	var from := Units.at_m(repo, s, code)
 	var away := Vector2.ZERO
 	var side := BattleRules.side_of(battle, code)
-	for enemy: String in battle["def" if side == "att" else "att"]:
+	for enemy: String in battle.units("def" if side == "att" else "att"):
 		away += Vector2(from - Units.at_m(repo, s, enemy))
 	Play.shift(s, code, Vector2i((away.normalized() * reach * 3).round()))
 	entry.dest_x_m = entry.x_m
@@ -532,8 +532,8 @@ func test_under_arms_does_not_count_the_dead() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var code: String = _mine()[0]
 	var heads := MilitaryRoster.living(s, code)
-	assert_false(People.move(repo, s, code, "fit", "dead", 123, "reported_dead").has("error"))
-	assert_false(People.move(repo, s, code, "fit", "wounded", 45, "reported_wounded").has("error"))
+	assert_true(People.move(repo, s, code, "fit", "dead", 123, "reported_dead").is_ok())
+	assert_true(People.move(repo, s, code, "fit", "wounded", 45, "reported_wounded").is_ok())
 	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
 	var under := ""
 	for st: Dictionary in card["stats"]:

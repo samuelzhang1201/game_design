@@ -35,7 +35,7 @@ func _arm(f: Dictionary, code: String, arm: String) -> void:
 		f.state.army_roster[code][other] = "0"
 	f.state.army_roster[code].is_royal = "0"
 	f.state.army_roster[code][arm] = "500"
-	assert_false(Personnel.replace(f.repo, f.state, code, 500).has("error"))
+	assert_true(Personnel.replace(f.repo, f.state, code, 500).is_ok())
 	var unit := Regiment.edit_of(f.state, code)
 	unit.supplies = 100000
 	unit.morale = 100

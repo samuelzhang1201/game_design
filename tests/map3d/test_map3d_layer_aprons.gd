@@ -49,8 +49,8 @@ func _test_material() -> ShaderMaterial:
 	return m
 
 
-func _cottage(x: float) -> Dictionary:
-	return {"type": "cottage_a", "at": Vector2(x, 0.0), "scale": 1.0, "yaw_deg": 0.0}
+func _cottage(x: float) -> Map3DHouse:
+	return Map3DHouse.new("cottage_a", Vector2(x, 0.0))
 
 
 func test_an_apron_is_lifted_in_px_and_lies_on_the_sea_without_a_terrain() -> void:
@@ -70,7 +70,7 @@ func test_an_apron_is_lifted_in_px_and_lies_on_the_sea_without_a_terrain() -> vo
 func test_layer_fills_dirt_for_villages_brick_for_towns() -> void:
 	assert_ne(_village, "")
 	assert_ne(_town, "")
-	var wall := {"type": "wall", "at": Vector2(0, 0), "scale": 1.0, "yaw_deg": 0.0}
+	var wall := Map3DHouse.new("wall")
 	var houses := {_village: [_cottage(0.0), _cottage(40.0), wall], _town: [_cottage(80.0)]}
 	_aprons.show_burgs([_village, _town], houses, {"cottage_a": BOX, "wall": BOX})
 	var counts := _aprons.counts()

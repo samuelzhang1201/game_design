@@ -58,7 +58,7 @@ func _foot(f: Dictionary, code: String) -> void:
 		f.state.army_roster[code][arm] = "0"
 	f.state.army_roster[code].is_royal = "0"
 	f.state.army_roster[code].infantry = "500"
-	assert_false(Personnel.replace(f.repo, f.state, code, 500).has("error"))
+	assert_true(Personnel.replace(f.repo, f.state, code, 500).is_ok())
 
 
 func _stand(f: Dictionary, code: String, at: Vector2i) -> void:

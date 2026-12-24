@@ -158,7 +158,7 @@ func test_apply_round_spreads_a_side_by_fit_heads() -> void:
 func test_apply_round_zero_heads_no_divide() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code: String = _land_codes()[0]
-	assert_false(People.move(repo, s, code, "fit", "released", ArmySystem.fit_count(repo, s, code), "empty_unit").has("error"))
+	assert_true(People.move(repo, s, code, "fit", "released", ArmySystem.fit_count(repo, s, code), "empty_unit").is_ok())
 	var tier := {"attacker_loss_permille": 150, "defender_loss_permille": 30, "wounded_share_permille": 600,
 		"attacker_morale": -20, "defender_morale": 5}
 	var res := BattleRounds.apply_round(repo, s, [code], [], PendingRound.Toll.from_dict(tier), "nothing to lose", Callable(), "test:nothing_to_lose")
@@ -251,7 +251,7 @@ func test_a_tie_goes_to_the_earlier_code_whatever_order_the_side_is_listed_in() 
 		var reg := Units.row(repo, c, s)
 		for arm: String in repo.world_table("military", "unit_types"):
 			reg[arm] = 500 if arm == "infantry" else 0
-		assert_false(People.enlist(repo, s, c, 500, "tie:" + c).has("error"))
+		assert_true(People.enlist(repo, s, c, 500, "tie:" + c).is_ok())
 		assert_eq(ArmySystem.fit_count(repo, s, c), 500)
 	# 1000 fit x 1 / 1000 = ONE man lost, all dead: two equal shares of 0.5
 	var tier := {"attacker_loss_permille": 1, "defender_loss_permille": 0, "wounded_share_permille": 0,

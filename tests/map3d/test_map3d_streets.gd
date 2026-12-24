@@ -123,7 +123,7 @@ func test_the_layer_makes_a_mesh_only_near_the_camera_and_one_a_frame() -> void:
 
 
 func test_the_great_fire_burns_on_the_market_where_there_is_one() -> void:
-	var rows := [{"type": "church", "at": Vector2.ZERO, "yaw_deg": 0.0, "scale": 1.0, "height_scale": 1.0}]
+	var rows := [Map3DHouse.new("church")]
 	var market := PackedVector2Array([Vector2(60, -25), Vector2(110, -25), Vector2(110, 25), Vector2(60, 25)])
 	var level := func(_p: Vector2) -> float: return 40.0
 	var none_clear := func(_square: PackedVector2Array) -> bool: return false

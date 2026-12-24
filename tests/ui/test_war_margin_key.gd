@@ -53,7 +53,7 @@ func test_units_per_px_by_hand() -> void:
 
 
 func test_no_sheet_no_bar() -> void:
-	assert_true(key.bar().is_empty())
+	assert_null(key.bar())
 
 
 func test_the_bar_restates_on_zoom_on_the_125_ladder() -> void:
@@ -63,13 +63,13 @@ func test_the_bar_restates_on_zoom_on_the_125_ladder() -> void:
 	var far := key.bar()
 	view.lean_to(repo.bal("war_cam_min_m"))
 	var near := key.bar()
-	assert_false(far.is_empty())
-	assert_false(near.is_empty())
-	assert_true(_is_125(float(far["distance"])), "far: %s" % far["text"])
-	assert_true(_is_125(float(near["distance"])), "near: %s" % near["text"])
-	assert_gt(float(far["distance"]), float(near["distance"]), "leaning in shortens the bar's distance")
-	assert_lte(float(near["width_px"]), repo.bal("war_key_scale_max_px") + 0.001)
-	assert_true(String(far["text"]).ends_with(String(repo.map_info.get("distance_unit", "km"))))
+	assert_not_null(far)
+	assert_not_null(near)
+	assert_true(_is_125(far.distance), "far: %s" % far.text)
+	assert_true(_is_125(near.distance), "near: %s" % near.text)
+	assert_gt(far.distance, near.distance, "leaning in shortens the bar's distance")
+	assert_lte(near.width_px, repo.bal("war_key_scale_max_px") + 0.001)
+	assert_true(far.text.ends_with(String(repo.map_info.get("distance_unit", "km"))))
 
 
 func test_the_key_sizes_itself_from_data() -> void:

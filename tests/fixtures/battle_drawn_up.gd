@@ -61,7 +61,7 @@ static func set_arm(repo: DataRepository, state: GameState, code: String, arm: S
 		row[other] = "0"
 	row[arm] = str(people)
 	var raised := Personnel.replace(repo, state, code, people)
-	if raised.has("error"):
+	if not raised.is_ok():
 		push_error("battle_drawn_up: %s" % raised["error"])
 
 

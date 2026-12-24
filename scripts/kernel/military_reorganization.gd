@@ -462,7 +462,7 @@ static func _appoint(repo: DataRepository, state: GameState, children: Array, ma
 				if donor in fragments: fragments[fragments.find(donor)] = named_id
 		taken[person] = true
 		var appointed := Commanders.assign(repo, state, child, person, Msg.make("army.personnel.split_appointed"))
-		if appointed.has("error"): return "%s: %s" % [child, appointed.error]
+		if not appointed.is_ok(): return "%s: %s" % [child, appointed.error]
 		UnitRoster.edit_of(state, child).clear_vacancy()
 	return ""
 

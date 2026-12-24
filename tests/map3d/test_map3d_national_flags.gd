@@ -45,8 +45,8 @@ func test_distant_conquest_does_not_hide_city_flag_after_zooming_back() -> void:
 	flags.bind(context, context.cam, context.game, houses)
 	var burg: Dictionary = repo.burgs.values()[0]
 	var code := String(burg["burg_code"])
-	var h := {"type": "cottage_a", "at": Vector2.ZERO, "scale": 1.0,
-		"height_scale": 1.0, "yaw_deg": 0.0, "_seat": Vector2.ZERO}
+	var h := Map3DHouse.new("cottage_a")
+	h.seat = Vector2.ZERO
 	flags.sync([code], {code: [h]})
 	flags._process(0.0)
 	assert_false(flags.visible)

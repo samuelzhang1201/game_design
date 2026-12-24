@@ -270,10 +270,10 @@ func __load_campaign(path: String) -> Result:
 			__last_error_detail = loaded.map_id
 			return Result.MAP_MISSING
 	var personnel := MilitaryBootstrap.migrate(data, loaded)
-	if personnel.has("error"):
+	if not personnel.is_ok():
 		if data.map_id != previous_map:
 			MapPackLoader.load_map(data, previous_map)
-		__last_error_detail = personnel["error"]
+		__last_error_detail = personnel.error
 		return Result.PERSONNEL
 	var organization := MilitaryReorganization.reconcile(data, loaded)
 	if organization.get("status", "error") == "error":

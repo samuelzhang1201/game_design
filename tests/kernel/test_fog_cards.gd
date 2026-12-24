@@ -101,8 +101,8 @@ func test_a_foes_army_card_shows_words_not_figures() -> void:
 	var r: Dictionary = Units.row(repo, code, s)
 	var total := int(MapRegiments.regiment_size(repo, r))
 	assert_true(s.foes.has(code), "a spawned foe")
-	assert_false(People.move(repo, s, code, "fit", "dead", 123, "fog_dead").has("error"))
-	assert_false(People.move(repo, s, code, "fit", "wounded", 321, "fog_wounded").has("error"))
+	assert_true(People.move(repo, s, code, "fit", "dead", 123, "fog_dead").is_ok())
+	assert_true(People.move(repo, s, code, "fit", "wounded", 321, "fog_wounded").is_ok())
 	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
 	var army := ""
 	for st: Dictionary in card["stats"]:

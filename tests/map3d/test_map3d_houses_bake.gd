@@ -237,10 +237,10 @@ func _corners(r: Dictionary, grow: float) -> PackedVector2Array:
 	var row: Dictionary = session.kernel.data.map3d_houses[String(r["type"])]
 	var w := float(row["width_m"])
 	var d := float(row["depth_m"])
-	var stretch := String(r.get("stretch", ""))
-	return Map3DHouseApron.corners({"at": Vector2(float(r["x_m"]), float(r["z_m"])), "scale": float(r["scale"]),
-		"stretch": 1.0 if stretch.is_empty() else float(stretch), "yaw_deg": float(r["yaw_deg"])},
-		AABB(Vector3(-w * 0.5, 0, -d * 0.5), Vector3(w, 1, d)), grow)
+	var h := Map3DHouse.new(String(r["type"]), Vector2(float(r["x_m"]), float(r["z_m"])), float(r["scale"]), float(r["yaw_deg"]))
+	if String(r.get("stretch", "")) != "":
+		h.stretch = float(r["stretch"])
+	return Map3DHouseApron.corners(h, AABB(Vector3(-w * 0.5, 0, -d * 0.5), Vector3(w, 1, d)), grow)
 
 
 ## The houses give way to a road: it runs through the town as its main street, at the width it is

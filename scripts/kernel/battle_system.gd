@@ -438,14 +438,14 @@ static func __own_odds(pending: PendingRound) -> Dictionary:
 
 
 ## What each unit's noble dead and captured cost their families: one consume per unit in code
-## order. Replay-safe: consume returns the saved rows for a known id, and `family_loss_ids`
-## keeps those rows from being appended to the battle twice. The first refused id is returned
-## (the round ignores it).
-static func settle_family_losses(repo: DataRepository, state: GameState, b: Battle, pending: PendingRound, n: int) -> Dictionary:
-	var refused := {}
-	var receipt: Dictionary = state.military_events.get("battle:%d:round:%d:personnel" % [int(b.id), n], {})
+## order, which charges each id once. The first refusal is returned (the round ignores it).
+static func settle_family_losses(repo: DataRepository, state: GameState, b: Battle, pending: PendingRound, n: int) -> Answer:
+	var refused := Answer.new()
+	var receipt: PersonnelReceipt = state.military_events.get("battle:%d:round:%d:personnel" % [int(b.id), n])
+	if receipt == null:
+		return refused
 	var by_unit: Dictionary = {}   # code -> Array[MenMove.OfCohort]
-	for move in MenMove.OfCohort.of_rows(receipt.get("result", {}).get("changes", [])):
+	for move in receipt.moves:
 		var cohort: MilitaryCohort = state.military_cohorts.get(move.cohort_id)
 		var code := cohort.unit_code if cohort != null else ""
 		if not by_unit.has(code):
@@ -459,16 +459,17 @@ static func settle_family_losses(repo: DataRepository, state: GameState, b: Batt
 		var side := "att" if code in pending.att else "def"
 		var order: String = pending.unit_actions[code].kind if pending.unit_actions.has(code) else pending.contexts[side].kind
 		var loss_id := "battle:%d:round:%d:%s" % [int(b.id), n, code]
-		var rows: Variant = FamilyLosses.consume(repo, state, loss_id, by_unit[code], {"place": place, "order": order})
+		var charged := FamilyLosses.consume(repo, state, loss_id, by_unit[code], {"place": place, "order": order})
 		# The id is fixed per round and unit, so an {error} cannot arise; if it did, nothing is appended.
-		if not rows is Array:
-			if refused.is_empty(): refused = rows
+		if not charged.is_ok():
+			if refused.is_ok():
+				refused = charged
 			continue
 		if (b.book.family_loss_ids as Array).has(loss_id):
 			continue
 		b.book.family_loss_ids = b.book.family_loss_ids + [loss_id]
-		b.book.family_changes = b.book.family_changes + rows
-	return refused if not refused.is_empty() else {"status": "applied"}
+		b.book.family_changes = b.book.family_changes + charged.rows
+	return refused
 
 
 ## Resolve custody while the defeated unit still has its battlefield context.
@@ -477,7 +478,7 @@ static func settle_defeated_holders(repo: DataRepository, state: GameState, batt
 		var codes: Array = battle.codes(side)
 		codes.sort()
 		for code: String in codes:
-			if MilitaryRoster.fit(state, code) > 0 or int(PrisonerSystem.held_counts(state, code)["total"]) == 0:
+			if MilitaryRoster.fit(state, code) > 0 or PrisonerSystem.held_counts(state, code).total() == 0:
 				continue
 			var other := "def" if side == "att" else "att"
 			var receivers: Array = battle.units(other).filter(func(member: String) -> bool: return MilitaryRoster.fit(state, member) > 0)
@@ -485,8 +486,8 @@ static func settle_defeated_holders(repo: DataRepository, state: GameState, batt
 				receivers = battle.units(side).filter(func(member: String) -> bool: return member != code and MilitaryRoster.fit(state, member) > 0)
 			var result := PrisonerSystem.holder_defeated(repo, state, code, PrisonerSystem.nearest(repo, state, code, receivers),
 				"battle_holder:%d:%d:%s" % [int(battle.id), int(battle.rounds), code])
-			if result.has("error"):
-				return result
+			if not result.is_ok():
+				return {"error": result.error}
 	return {"status": "applied"}
 
 

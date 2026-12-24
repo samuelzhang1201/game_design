@@ -2,7 +2,7 @@ extends "res://tests/kernel/military_reorganization_fixture.gd"
 
 func test_v1_complete_splits_living_not_equipment_and_anchors_history() -> void:
 	state.military_cohorts.common.civilian_promises = [{"count": 12, "until_day": 99, "reason": "saved release"}]
-	var history := state.military_events.duplicate(true)
+	var history := StateRecord.save_table(state.military_events)
 	var world := state.world.duplicate(true)
 	var metrics := state.metrics.duplicate(true)
 	var rng_state := state.rng.to_dict()
@@ -31,7 +31,7 @@ func test_v1_complete_splits_living_not_equipment_and_anchors_history() -> void:
 	for i: int in children.size():
 		assert_eq(state.regiments[children[i]].supplies, 51 if i == 0 else 50)
 		assert_eq(state.unit_prize_gold[children[i]], 51 if i == 0 else 50)
-	assert_eq(state.military_events, history)
+	assert_eq(StateRecord.save_table(state.military_events), history)
 	assert_eq(state.world, world)
 	assert_eq(state.metrics, metrics)
 	assert_eq(state.rng.to_dict(), rng_state)
@@ -39,7 +39,7 @@ func test_v1_complete_splits_living_not_equipment_and_anchors_history() -> void:
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	assert_eq(_reconcile().status, "complete")
 	assert_eq(SaveLoad.state_hash(state), hash_before)
-	assert_false(MilitaryBootstrap.migrate(repo, state).has("error"))
+	assert_true(MilitaryBootstrap.migrate(repo, state).is_ok())
 	assert_eq(SaveLoad.state_hash(state), hash_before)
 
 func test_the_parts_of_a_split_regiment_are_numbered() -> void:
@@ -211,21 +211,23 @@ func test_completed_frozen_day_migrates_at_its_first_empty_boundary() -> void:
 
 func test_custody_proposal_and_release_still_resolve_original_cohort() -> void:
 	var realm: String = state.army_roster[original].kingdom_code
-	state.prisoner_batches = {"batch": {"id": "batch", "source_cohort": "common", "origin_realm": realm,
-		"holder_code": original, "captor_code": original, "commoners": 77, "nobles": 0,
-		"named_ids": [], "wounded_subset": 0, "initial_count": 77, "disposition": "held"}}
+	var batch := PrisonerBatch.taken("before", state.military_cohorts["common"], realm, original, 77, 0, 0, "taken")
+	state.prisoner_batches = {batch.id: batch}
 	state.prisoner_proposals = {"old": {"source_cohort": "common", "holder": original}}
-	var batches := state.prisoner_batches.duplicate(true)
+	var batches := StateRecord.save_table(state.prisoner_batches)
 	var proposals := state.prisoner_proposals.duplicate(true)
 	assert_eq(_reconcile().status, "complete")
-	assert_eq(state.prisoner_batches, batches)
+	assert_eq(StateRecord.save_table(state.prisoner_batches), batches)
 	assert_eq(state.prisoner_proposals, proposals)
-	var release := PrisonerSystem.release(repo, state, "release", [{"batch_id": "batch", "count": 77, "wounded_count": 0}], "Saved captives released")
-	assert_false(release.has("error"), str(release))
+	var all := PrisonerBatch.Selection.new()
+	all.batch_id = batch.id
+	all.count = 77
+	var release := PrisonerSystem.release(repo, state, "release", [all], "Saved captives released")
+	assert_true(release.is_ok(), str(release.error))
 	assert_eq(state.military_cohorts.common.captured_current, 0)
 	assert_eq(state.military_cohorts.common.released, 89)
 	var before := SaveLoad.state_hash(state)
-	assert_eq(PrisonerSystem.release(repo, state, "release", [{"batch_id": "batch", "count": 77, "wounded_count": 0}], "Saved captives released"), release)
+	assert_true(PrisonerSystem.release(repo, state, "release", [all], "Saved captives released").is_ok())
 	assert_eq(SaveLoad.state_hash(state), before)
 
 func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
@@ -283,7 +285,7 @@ func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
 	RecruitmentSystem.step_day(repo, state)
 	assert_eq(RecruitmentSystem.recruit(repo, state, request), Msg.ok())
 	assert_eq(SaveLoad.state_hash(state), before)
-	assert_false(MilitaryBootstrap.migrate(repo, state).has("error"))
+	assert_true(MilitaryBootstrap.migrate(repo, state).is_ok())
 
 func test_anonymous_fit_precedes_wounds_across_sorted_origins() -> void:
 	state.military_cohorts.common.wounded = 500
@@ -348,4 +350,4 @@ func test_reenlisted_named_person_keeps_released_history() -> void:
 	assert_eq(_reconcile().status, "complete")
 	assert_eq(state.military_cohorts["released-officer"].to_dict(), history)
 	assert_eq(state.military_cohorts.officer.unit_code, original)
-	assert_false(MilitaryBootstrap.migrate(repo, state).has("error"))
+	assert_true(MilitaryBootstrap.migrate(repo, state).is_ok())

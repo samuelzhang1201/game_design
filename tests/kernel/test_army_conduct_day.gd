@@ -67,7 +67,7 @@ func _men(c: String, n: int) -> void:
 	source.equipment_count = n
 	source.crew_per_element = int(repo.world_row("military", "unit_types", "infantry").crew)
 	row.source_parts = [source]
-	assert_false(Personnel.replace(repo, state, c, n).has("error"))
+	assert_true(Personnel.replace(repo, state, c, n).is_ok())
 
 
 func _law(c: String, law: String, value: String) -> void:

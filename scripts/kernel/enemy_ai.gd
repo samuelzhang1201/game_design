@@ -462,7 +462,7 @@ static func __lost_battle(state: GameState, host_code: String, live: Array) -> b
 		return true
 	var own := func(c: String) -> bool: return state.foes.has(c) and state.foes[c].host == host_code
 	for battle: Battle in state.battles:
-		if battle.flight.routed_side != "" and (battle[battle.flight.routed_side] as Array).any(own):
+		if battle.flight.routed_side != "" and battle.units(battle.flight.routed_side).any(own):
 			return true
 	return not live.is_empty() and live.all(func(c: String) -> bool:
 		return state.foes[c].tie.disengaging == 1)

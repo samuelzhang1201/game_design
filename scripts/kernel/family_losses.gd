@@ -1,7 +1,7 @@
 class_name FamilyLosses
 extends RefCounted
-## What a noble house feels when its kin die or are taken in battle. Pure and replay-safe:
-## the same loss id returns its saved result; a different request under it is refused.
+## What a noble house feels when its kin die or are taken in battle. A loss is charged once:
+## its id is a PersonnelReceipt, "family:<id>".
 
 const CAUSES := {"dead": "dead", "captured_current": "captured"}
 ## The words of a loss's cause and of who was lost: a noble of the family's following, or one of its own named kin.
@@ -9,23 +9,32 @@ const CAUSES := {"dead": "dead", "captured_current": "captured"}
 const CAUSE_WORDS := {"dead": "opinion.reason.family_loss_dead", "captured": "opinion.reason.family_loss_captured"}
 const PART_WORDS := {"cadre": "opinion.reason.family_loss_cadre", "named": "opinion.reason.family_loss_named"}
 
+## The loss was charged, or why not.
+class Charged:
+	extends Answer
+
+	## [{family, person, delta, reason}]; empty for a loss charged before.
+	var rows: Array = []
+
+
 ## `moves` are the men lost; `context` names
-## {place, order}. Returns the applied rows [{family, person, delta, reason}] or {error}.
-static func consume(repo: DataRepository, state: GameState, loss_id: String, moves: Array[MenMove.OfCohort], context: Dictionary) -> Variant:
+## {place, order}.
+static func consume(repo: DataRepository, state: GameState, loss_id: String, moves: Array[MenMove.OfCohort], context: Dictionary) -> Charged:
+	var charged := Charged.new()
 	if loss_id.strip_edges().is_empty():
-		return {"error": Msg.diag("family_losses.no_id")}
+		charged.error = Msg.diag("family_losses.no_id")
+		return charged
 	var key := "family:" + loss_id
 	var request := {"changes": StateRecord.save_list(moves), "context": context.duplicate(true)}
-	if state.military_events.has(key):
-		var saved: Dictionary = state.military_events[key]
-		if saved.get("request", null) != request:
-			return {"error": Msg.diag("family_losses.id_reused", {"loss_id": loss_id})}
-		return (saved["result"] as Array).duplicate(true)
-	var rows := rows_for(repo, state, moves, context)
-	for row: Dictionary in rows:
+	var repeated := PersonnelReceipt.repeated(state, key, request)
+	if repeated != null:
+		charged.error = repeated.error
+		return charged
+	charged.rows = rows_for(repo, state, moves, context)
+	for row: Dictionary in charged.rows:
 		(state.characters[String(row["person"])] as Character).change_opinion(int(row["delta"]), row["reason"], state.tick)
-	state.military_events[key] = {"request": request, "result": rows.duplicate(true)}
-	return rows
+	PersonnelReceipt.file(state, key, request)
+	return charged
 
 
 ## What `consume` would charge for `moves` now, without charging it: the rows

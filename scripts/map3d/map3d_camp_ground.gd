@@ -63,8 +63,8 @@ static func of(repo: DataRepository, meta: Dictionary, houses: Dictionary, sea: 
 	var woods_path := repo.map3d_dir().path_join("bake/woods.png")
 	out.woods = Image.load_from_file(woods_path) if FileAccess.file_exists(woods_path) else null
 	for list: Array in houses.values():
-		for h: Dictionary in list:
-			var row: Dictionary = repo.map3d_houses.get(String(h["type"]), {})
+		for h: Map3DHouse in list:
+			var row: Dictionary = repo.map3d_houses.get(h.type, {})
 			var w := float(row.get("width_m", row.get("footprint_m", 0.0)))
 			var d := float(row.get("depth_m", row.get("footprint_m", 0.0)))
 			out.keep_off(Map3DHouseApron.corners(h, AABB(Vector3(-w * 0.5, 0, -d * 0.5), Vector3(w, 1, d)), 0.0))

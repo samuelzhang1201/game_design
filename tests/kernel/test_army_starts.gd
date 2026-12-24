@@ -253,7 +253,7 @@ func test_an_old_save_gains_none() -> void:
 	var repo := SuiteData.repo()
 	var loaded := GameState.from_dict(data)
 	var personnel := MilitaryBootstrap.migrate(repo, loaded)
-	assert_false(personnel.has("error"), str(personnel))
+	assert_true(personnel.is_ok(), str(personnel.error))
 	var organization := MilitaryReorganization.reconcile(repo, loaded)
 	assert_ne(organization.get("status", "error"), "error", str(organization))
 	ArmySystem.ensure(repo, loaded)

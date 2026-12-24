@@ -76,13 +76,13 @@ func test_the_capital_seat_is_its_palace() -> void:
 	var cap := String((repo.kingdoms[realm] as Dictionary)["capital_burg"])
 	var b: Dictionary = repo.burgs[cap]
 	var px := Vector2(float(b["x"]), float(b["y"]))
-	var houses := {cap: [{"rank": 0, "type": "palace", "at": Vector2(7, 8), "yaw_deg": 30.0, "scale": 1.0}]}
+	var houses := {cap: [Map3DHouse.new("palace", Vector2(7, 8), 1.0, 30.0)]}
 	var seat := Map3DCourierPalace.seat_of(repo, houses, px, Vector2(1, 1))
 	assert_eq(seat.centre, Vector2(7, 8))
 	assert_almost_eq(seat.half, 0.5 * maxf(float(repo.map3d_houses["palace"]["width_m"]),
 		float(repo.map3d_houses["palace"]["depth_m"])), 0.001)
 	assert_eq(seat.town, Vector2(1, 1))
-	houses[cap][0]["type"] = "cottage_a"
+	houses[cap][0].type = "cottage_a"
 	assert_null(Map3DCourierPalace.seat_of(repo, houses, px, Vector2.ZERO), "no landmark at its centre: no seat")
 	assert_null(Map3DCourierPalace.seat_of(repo, {}, px, Vector2.ZERO), "no bake: no seat")
 
@@ -93,8 +93,7 @@ func test_physical_departure_and_arrival_find_their_own_town() -> void:
 	var cap := String(repo.kingdoms[realm]["capital_burg"])
 	var b: Dictionary = repo.burgs[cap]
 	var town := Vector2(float(b["x"]), float(b["y"]))
-	var houses := {cap: [{"rank": 0, "type": "palace", "at": town,
-		"yaw_deg": 0.0, "scale": 1.0}]}
+	var houses := {cap: [Map3DHouse.new("palace", town)]}
 	var identity := func(p: Vector2) -> Vector2: return p
 	var far := town + Vector2(1000, 0)
 	var departure := Map3DCourierPalace.dress_physical(repo, houses, _road(town, [far]), 10.0, identity, true)

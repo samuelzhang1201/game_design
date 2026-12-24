@@ -747,8 +747,8 @@ func _ready() -> void:
 			_frozen_fail(String(source_check["error"]))
 			return
 		var world_status := Map3DWorldLoader.status(Map3DView.scene_path_for(session.kernel.data.map_id))
-		if world_status["state"] not in ["ok", "legacy"]:
-			_frozen_fail("missing/invalid built world: " + String(world_status["why"]))
+		if world_status.state not in ["ok", "legacy"]:
+			_frozen_fail("missing/invalid built world: " + world_status.why)
 			return
 		var warm_error := battle_capture_warm(BootLoads.TABLES + GameShell.OVERLAY_SCENES)
 		if warm_error != "":

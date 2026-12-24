@@ -59,12 +59,12 @@ static func house_model(path: String) -> HouseModel:
 
 
 ## The settlements' houses at `csv_path` (Map3DHouses.load_csv), parsed once per
-## file version and ground. The rows carry each house's seat on `world`'s ground
-## (Map3DLayerHouses.refresh writes `_seat` into them), so another ground gets
+## file version and ground. Each house keeps its seat on `world`'s ground
+## (Map3DHouse.seat), so another ground gets
 ## a parse of its own: a seat sampled on one world's terrain is never read on
 ## another's. The same scene opened again is the same ground. One ground is kept,
-## like Map3DWorldCache's one world, and no untouched copy beside it: the rows are
-## some 40 MB, a parse a quarter of a second, and another world is far slower to
+## like Map3DWorldCache's one world, and no untouched copy beside it: they are tens of thousands,
+## a parse a quarter of a second, and another world is far slower to
 ## open than that.
 static func houses(csv_path: String, world: Node3D) -> Dictionary:
 	var key := "%s@%d" % [csv_path, FileAccess.get_modified_time(csv_path)]

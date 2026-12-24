@@ -355,7 +355,7 @@ func test_second_battle_does_not_replay_first() -> void:
 			if String(table[code].order) != ArmySystem.ORDER_MARCH:
 				continue
 			_infantry_equipment(repo, state, code, 100)
-			assert_false(Personnel.replace(repo, state, code, ArmySystem.personnel_capacity(repo, state.army_roster[code])).has("error"))
+			assert_true(Personnel.replace(repo, state, code, ArmySystem.personnel_capacity(repo, state.army_roster[code])).is_ok())
 	# One pair fights in substep zero; the other still marches to later contact.
 	var player := String(Play.land_regiments(repo, 1)[0])
 	var foe := String(state.foes.keys()[0])
@@ -386,14 +386,14 @@ func test_second_battle_does_not_replay_first() -> void:
 	assert_gt(int(second.decision["substep_index"]), int(first.decision["substep_index"]))
 	var first_battle := BattleSystem.battle_by_id(state, first_id)
 	var second_battle := BattleSystem.battle_by_id(state, second_id)
-	assert_eq(int(first_battle["rounds"]), 1, "the earlier battle already fought before the later encounter")
-	for code: String in first_battle["att"] + first_battle["def"]:
+	assert_eq(first_battle.rounds, 1, "the earlier battle already fought before the later encounter")
+	for code: String in first_battle.att + first_battle.def:
 		var entry := Units.record_or_start(repo, state, code)
 		assert_eq(ArmySystem.fit_count(repo, state, code), 90)
 		assert_eq(Personnel.count(state, code, "wounded"), 5)
 		assert_eq(Personnel.count(state, code, "dead"), 5)
-	assert_eq(int(second_battle["rounds"]), 0, "the pending battle has not fought")
-	for code: String in second_battle["att"] + second_battle["def"]:
+	assert_eq(second_battle.rounds, 0, "the pending battle has not fought")
+	for code: String in second_battle.att + second_battle.def:
 		var entry := Units.record_or_start(repo, state, code)
 		assert_eq(ArmySystem.fit_count(repo, state, code), 100)
 	assert_eq(state.metrics["treasury"], 100.0)
