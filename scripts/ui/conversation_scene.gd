@@ -89,12 +89,17 @@ var _person_view := false
 ## Seconds between reply buttons appearing (orders
 ## and suggestions surface in sequence, not all at once).
 const REPLY_REVEAL_STEP := 0.3
-## How tall the sheet lies, design px: a minister's beat and the narration
-## (one height, so the sheet never jumps between pages), and an event, whose
-## authored prose runs longer. The scene's values (the layout is edited in the
-## editor).
+## How tall the talk box stands, design px: a minister's beat and the narration
+## (one height, so it never jumps between pages), and the most an event's may
+## grow to with its longer prose, which scrolls from there on. How wide it lies
+## at most, centred on the map so that the map shows on every side of it. The
+## scene's values (the layout is edited in the editor).
 @export var sheet_height := 224.0
-@export var event_sheet_height := 330.0
+@export var event_sheet_height := 300.0
+@export var sheet_width := 950.0
+## The least of the map left free at the box's sides, and beside the facts
+## column while that lies over the map, design px.
+@export var sheet_margin := 10.0
 ## Seconds the sheet takes to be laid down when the stage opens.
 const SHEET_LAY_TIME := 0.2
 
@@ -159,6 +164,8 @@ func _ready() -> void:
 	_panel = %DialoguePanel
 	_scroll = %DialogueScroll
 	%SpeechScroll.get_v_scroll_bar().changed.connect(_on_speech_grew)
+	%SpeechLabel.resized.connect(_fit_sheet)
+	%AudienceLayer.resized.connect(__place_stage)
 	_text_label = %TextLabel
 	_speech_label = %SpeechLabel
 	_replies_box = %RepliesBox
@@ -191,6 +198,9 @@ var _handle: Button
 ## The map's right edge with the council column shut, from the scene.
 var _map_right := 0.0
 
+## Whether the facts column lies over the map: the talk box stands beside it then.
+var __column_open := false
+
 func _set_right(mode: String) -> void:
 	_right = mode
 	%DialoguePanel.visible = mode == "council"
@@ -211,6 +221,8 @@ func _refresh_left() -> void:
 		_person_view = false
 	var person := _person_view and dossier != null and dossier.up
 	var open := card or person or _military_view or _realm_view
+	__column_open = open
+	__place_stage()
 	if not open and %MinisterPanel.visible:
 		# laid back off the map: what it showed stays on it until it is out
 		if _left_shown != null and is_instance_valid(_left_shown):
@@ -228,9 +240,6 @@ func _refresh_left() -> void:
 		if c.visible:
 			_left_shown = c
 	ScreenLayout.slide_column(%MinisterPanel, open)
-	# the column lies over the place the speaker stands: they step out of it
-	# rather than show a sliver at its edge
-	%FigureArt.visible = not open
 
 ## The person on the sheet's card in the left column, opened and put away by a
 ## click on their name.
@@ -277,11 +286,29 @@ func _layout() -> void:
 	layer.offset_right = map.offset_right
 	layer.offset_bottom = map.offset_bottom
 
-## The sheet's height for `b`: an event's prose gets the taller
-## sheet; everything else the one height, the same on every page.
-func _fit_sheet(b: ConversationBeats.Beat) -> void:
-	%TalkSheet.custom_minimum_size = Vector2(0.0,
-		event_sheet_height if b is ConversationBeats.OfEvent else sheet_height)
+## The talk box and who stands behind it, centred on the map at the box's width,
+## or beside the facts column while that is laid over the map.
+func __place_stage() -> void:
+	var layer: Control = %AudienceLayer
+	var free_from := sheet_margin
+	if __column_open:
+		free_from += %MinisterPanel.size.x
+	var room := layer.size.x - free_from - sheet_margin
+	var width := minf(sheet_width, room)
+	var left := maxf(free_from, (layer.size.x - width) * 0.5)
+	var stage: Control = layer.get_node("Stage")
+	stage.offset_left = left
+	stage.offset_right = left + width - layer.size.x
+
+## The talk box's height: the one height on every page, but an event's grows
+## with what is said on it, from there to event_sheet_height.
+func _fit_sheet() -> void:
+	var sheet: Control = %TalkSheet
+	var height := sheet_height
+	if current_beat() is ConversationBeats.OfEvent:
+		var round_the_words: float = sheet.size.y - %SpeechScroll.size.y
+		height = clampf(ceilf(round_the_words + _speech_label.get_content_height()), sheet_height, event_sheet_height)
+	sheet.custom_minimum_size = Vector2(0.0, height)
 
 ## The sheet is laid down when the stage opens: it settles from a breath
 ## above its place as it comes into full view (no cut-in, no bounce).
@@ -426,6 +453,7 @@ func _render_history() -> void:
 ## The sheet has laid out the lines just said and is longer for it: it goes on
 ## to the newest of them.
 func _on_speech_grew() -> void:
+	_fit_sheet()
 	if _speech_to_newest:
 		%SpeechScroll.scroll_vertical = int(%SpeechScroll.get_v_scroll_bar().max_value)
 
@@ -1068,7 +1096,7 @@ func _advance() -> void:
 	for child in %PopupChoices.get_children():
 		child.queue_free()
 	%EventPopup.visible = false
-	_fit_sheet(b)
+	_fit_sheet()
 	if not %AudienceLayer.visible:
 		%AudienceLayer.visible = true
 		_lay_sheet()
