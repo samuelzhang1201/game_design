@@ -22,7 +22,6 @@ class Edge:
 	var from := ""       ## a node id
 	var to := ""         ## a node id
 	var sentiment := 0   ## what the one feels for the other; 0 for a line that is no feeling
-	var vacant := false  ## a governor's tie whose seat is empty
 
 	func touches(node_id: String) -> bool:
 		return from == node_id or to == node_id
@@ -110,10 +109,6 @@ class Reading:
 	static func tie(from_id: String, to_id: String, p_subject: MapTarget = null) -> Reading:
 		return between(from_id, to_id, Account.TIE, "count", p_subject)
 
-	## Between two type spheres: the crown's own total.
-	static func of_types(from_type: String, to_type: String, p_flow: int, p_key: String) -> Reading:
-		return between("type:" + from_type, "type:" + to_type, p_flow, p_key)
-
 	func claimed(p_claims: Array[Account]) -> Reading:
 		claims = p_claims
 		return self
@@ -145,11 +140,6 @@ func flow() -> int:
 	return Account.IN_WORDS if accounts.is_empty() else accounts[0].value
 
 
-## Whether nothing runs along it: not built, or nobody governs it.
-func is_idle() -> bool:
-	return planned or vacant
-
-
 ## Counts `other`, folded onto the same two ends, into this one.
 func merge(other: LedgerLink) -> void:
 	count += 1
@@ -162,7 +152,6 @@ func told_by(account: Account) -> LedgerLink:
 	l.from = from
 	l.to = to
 	l.sentiment = sentiment
-	l.vacant = vacant
 	l.id = id
 	l.type = type
 	l.verb = verb

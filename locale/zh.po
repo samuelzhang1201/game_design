@@ -12402,14 +12402,8 @@ msgstr "{seat}：{character}"
 msgid "ledger.source.regiment_count"
 msgstr "军团自己的清点"
 
-msgid "ledger.source.regiments_count"
-msgstr "各军团自己的清点"
-
 msgid "ledger.source.treasury_count"
 msgstr "国库自己的清点"
-
-msgid "ledger.source.ungoverned"
-msgstr "无人掌管"
 
 msgid "legacy.text"
 msgstr "{text}"

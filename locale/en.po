@@ -12779,14 +12779,8 @@ msgstr "{seat}: {character}"
 msgid "ledger.source.regiment_count"
 msgstr "the regiment's own count"
 
-msgid "ledger.source.regiments_count"
-msgstr "the regiments' own count"
-
 msgid "ledger.source.treasury_count"
 msgstr "the treasury's own count"
-
-msgid "ledger.source.ungoverned"
-msgstr "no one governs it"
 
 msgid "legacy.text"
 msgstr "{text}"
