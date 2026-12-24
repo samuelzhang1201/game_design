@@ -17,18 +17,18 @@ func test_new_maps_round_trip() -> void:
 	s.forage_stripped[prov] = 250
 	s.grievance[realm] = 7
 	s.conduct_marks["mark_a"] = 11
-	s.regiments[code]["forage"] = "law"
-	s.regiments[code]["forage_days"] = 4
+	Regiment.edit_of(s, code).provisions_part().forage = "law"
+	Regiment.edit_of(s, code).provisions_part().forage_days = 4
 	assert_false(Personnel.move(repo, s, code, "fit", "released", 12).has("error"))
-	s.regiments[code]["desert_rem"] = 3
+	Regiment.edit_of(s, code).desertion_part().desert_rem = 3
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(back.forage_stripped, {prov: 250})
 	assert_eq(back.grievance, {realm: 7})
 	assert_eq(back.conduct_marks, {"mark_a": 11})
-	assert_eq(back.regiments[code]["forage"], "law")
-	assert_eq(back.regiments[code]["forage_days"], 4)
+	assert_eq(back.regiments[code].provisions_read().forage, "law")
+	assert_eq(back.regiments[code].provisions_read().forage_days, 4)
 	assert_eq(Personnel.count(back, code, "released"), 12)
-	assert_eq(back.regiments[code]["desert_rem"], 3)
+	assert_eq(back.regiments[code].desertion_read().desert_rem, 3)
 	assert_eq(typeof(back.forage_stripped[prov]), TYPE_INT)
 
 func test_old_save_loads_empty() -> void:

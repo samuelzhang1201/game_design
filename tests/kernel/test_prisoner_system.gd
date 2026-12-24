@@ -15,7 +15,7 @@ func _fixture() -> Dictionary:
 	for code: String in ["source", "u_a", "u_b", "rescue", "other"]:
 		var realm := "origin" if code in ["source", "rescue"] else "captor"
 		state.army_roster[code] = {"code": code, "kingdom_code": realm, "is_naval": "0"}
-		state.regiments[code] = {}
+		state.regiments[code] = Regiment.new()
 		var id := code + "_cohort"
 		state.military_rosters[code] = UnitRoster.from_dict({"cohort_ids": [id], "commander_id": ""})
 		state.military_cohorts[id] = MilitaryCohort.from_dict({"id": id, "unit_code": code, "stage": "active", "identity": "commoner",

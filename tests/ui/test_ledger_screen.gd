@@ -230,7 +230,7 @@ func test_a_strand_opens_its_links_card() -> void:
 		m.opinion = 50)
 	session.fixture(func(s: GameState) -> void: s.metrics["strategic"] = 1000000.0)
 	for c in session.kernel.state.regiments.keys():
-		session.fixture(func(s: GameState) -> void: s.regiments[c]["supplies"] = 0)
+		session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, c).supplies = 0)
 	# the supply lines are the regiments' own now: the first land regiment
 	# runs one
 	var codes: Array = session.kernel.state.regiments.keys()

@@ -25,8 +25,8 @@ func test_encounter_blocks_before_any_round_and_retries_do_nothing() -> void:
 	assert_eq(s.day, 10)
 	assert_eq(s.battles.size(), 1)
 	assert_eq(int(s.battles[0]["rounds"]), 0)
-	for e: Dictionary in s.foes.values():
-		assert_eq(int(e.get("dead", 0)), 0)
+	for e: Regiment in s.foes.values():
+		assert_eq(int(e.dead), 0)
 	var held := SaveLoad.state_hash(s)
 	_resolve(engine, s)
 	_resolve(engine, s)
@@ -175,14 +175,15 @@ func test_camp_pack_deadline_survives_blocked_json_resume() -> void:
 			code = candidate
 			break
 	assert_ne(code, "", "fixture leaves a regiment outside the encounter")
-	var entry: Dictionary = state.regiments[code]
-	var origin := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
-	entry["camp_state"] = {"phase": CampSystem.CAMPED, "idle_days": 2,
+	var entry := Regiment.edit_of(state, code)
+	var origin := Vector2i(int(entry.x_m), int(entry.y_m))
+	entry.camp_state = _camp({"phase": CampSystem.CAMPED, "idle_days": 2,
 		"build_progress": 1000, "pack_start_day": -1, "move_not_before_day": -1,
-		"last_updated_day": -1, "site": {"x_m": origin.x, "y_m": origin.y}}
+		"last_updated_day": -1, "site": {"x_m": origin.x, "y_m": origin.y}})
 	ArmyRoute.set_march_m(repo, state, code, origin + Vector2i(3000, 0), [], true)
-	var start_day := int(entry["camp_state"]["pack_start_day"])
-	var move_day := int(entry["camp_state"]["move_not_before_day"])
+	entry = state.regiments[code]
+	var start_day := int(entry.camp_state.pack_start_day)
+	var move_day := int(entry.camp_state.move_not_before_day)
 	var engine := TickEngine.new(repo)
 	assert_eq(engine.resolve_day(state)["status"], "blocked")
 	var before_retry := SaveLoad.state_hash(state)
@@ -193,8 +194,8 @@ func test_camp_pack_deadline_survives_blocked_json_resume() -> void:
 	DayResolution.acknowledge(restored.day_resolution,
 		String(tx["pending_decision"]["token"]), "continue")
 	assert_eq(TickEngine.new(repo).resolve_day(restored)["status"], "complete")
-	assert_eq(int(restored.regiments[code]["camp_state"]["pack_start_day"]), start_day)
-	assert_eq(int(restored.regiments[code]["camp_state"]["move_not_before_day"]), move_day)
+	assert_eq(int(restored.regiments[code].camp_state.pack_start_day), start_day)
+	assert_eq(int(restored.regiments[code].camp_state.move_not_before_day), move_day)
 
 
 ## The day's journal keeps where the day began (not a UI note in the
@@ -214,3 +215,10 @@ func test_the_journal_keeps_where_the_day_began_across_a_pause() -> void:
 	assert_eq(int(reloaded.day_resolution["journal"]["start"]["day"]), 10, "the start rides the save with the day")
 	var again := _resolve(engine, s)
 	assert_eq(again["journal"]["start"], start, "a resumed day keeps its first start")
+
+
+## A camp as a save holds it.
+func _camp(row: Dictionary) -> Regiment.Camp:
+	var camp := Regiment.Camp.new()
+	camp.read(row)
+	return camp

@@ -119,8 +119,8 @@ func _foe_in(province: String) -> void:
 	host["appear_day"] = s.absolute_day() - 10
 	EnemyAi.spawn(data, s, host)
 	for c: String in s.foes:
-		s.foes[c]["x_m"] = m.x
-		s.foes[c]["y_m"] = m.y
+		Regiment.edit_of(s, c).x_m = m.x
+		Regiment.edit_of(s, c).y_m = m.y
 
 func test_a_host_across_the_border_drops_standing_to_minus_100_and_locks_it() -> void:
 	_foe_in(String(MapManors.controlled_provinces(data, s)[0]))

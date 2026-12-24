@@ -127,7 +127,7 @@ func test_two_effective_day_ends_pause_and_resume_without_catching_up() -> void:
 	system.step_day(repo, state)
 	assert_eq(MilitaryRoster.fit(state, code), 600)
 	assert_eq(state.military_rosters[code]["commander_id"], officer)
-	assert_eq(state.regiments[code]["supplies"], 0, "equipment purchase creates no grain")
+	assert_eq(state.regiments[code].supplies, 0, "equipment purchase creates no grain")
 	assert_eq(int(state.army_roster[code]["infantry"]), 600)
 	assert_eq(int(state.metrics["treasury"]), 560)
 	before = SaveLoad.state_hash(state)
@@ -236,7 +236,7 @@ func test_reinforcements_end_when_the_regiment_has_surrendered() -> void:
 	if system == null: return
 	var code := _ready_unit(system)
 	assert_false(system.recruit(repo, state, _reinforcement(code)).has("error"))
-	state.regiments[code]["captured"] = true
+	Regiment.edit_of(state, code).tie_part().captured = true
 	state.day += 1
 	system.step_day(repo, state)
 	assert_eq(state.recruitment_projects["reinforce"]["status"], "ended")
@@ -248,14 +248,14 @@ func test_reinforcements_pause_while_the_target_is_away_and_go_on_without_its_co
 	var code := _ready_unit(system)
 	var req := _reinforcement(code)
 	assert_false(system.recruit(repo, state, req).has("error"))
-	state.regiments[code]["order"] = ArmySystem.ORDER_MARCH
-	state.regiments[code]["camp_town"] = ""
+	Regiment.edit_of(state, code).order = ArmySystem.ORDER_MARCH
+	Regiment.edit_of(state, code).camp_town = ""
 	state.day += 1
 	system.step_day(repo, state)
 	assert_eq(state.recruitment_projects["reinforce"]["worked_days"], 0)
 	assert_eq(state.recruitment_projects["reinforce"]["status"], "paused")
-	state.regiments[code]["order"] = ArmySystem.ORDER_GARRISON
-	state.regiments[code]["camp_town"] = town
+	Regiment.edit_of(state, code).order = ArmySystem.ORDER_GARRISON
+	Regiment.edit_of(state, code).camp_town = town
 	var commander_cohort := String(state.military_rosters[code]["commander_cohort_id"])
 	assert_false(MilitaryRoster.transition(repo, state, "officer-wound", [MenMove.OfCohort.new(commander_cohort, "fit", "wounded", 1)], "fixture commander wounded").has("error"))
 	state.day += 1
@@ -365,7 +365,7 @@ func test_released_commander_is_civilian_and_reenlists_only_after_promise_and_ne
 	var enemy := repo.resolve_realm("raider_realm")
 	for code: String in ["captured_unit", "captor"]:
 		state.army_roster[code] = {"regiment_code": code, "kingdom_code": realm if code == "captured_unit" else enemy, "is_naval": "0"}
-		state.regiments[code] = {}
+		state.regiments[code] = Regiment.new()
 	var person: Character = state.characters[officer]
 	var enlisted := MilitaryRoster.mobilize(repo, state, "old_service", [
 		{"id": "old_officer", "unit_code": "captured_unit", "source_province": province,
@@ -575,7 +575,7 @@ func test_legacy_paid_new_fleet_is_partitioned_and_completes_once() -> void:
 		for part: Dictionary in state.army_roster.get(code, {}).get("source_parts", []):
 			assert_eq(part.regiment_code, "recruit:" + String(request.request_id))
 			source_parts += int(part.equipment_count)
-		assert_eq(int(state.regiments.get(code, {}).get("supplies", -1)), 0)
+		assert_eq(int(state.regiments[code].supplies if state.regiments.has(code) else -1), 0)
 		assert_false(MapEconomy.contains_land(repo, ArmyRoute.position_of(repo, state, state.army_roster[code])))
 		if state.military_rosters[code].commander_id != "": officers += 1
 	assert_eq(people, 2500)
@@ -613,9 +613,9 @@ func test_a_regiment_the_crown_recruits_is_the_kings_for_good() -> void:
 	if system == null: return
 	var code := _ready_unit(system)
 	assert_ne(code, "")
-	var entry: Dictionary = state.regiments[code]
-	assert_eq(String(entry["house"]), MapManors.crown(state))
-	assert_true(bool(entry["crown_raised"]))
+	var entry: Regiment = state.regiments[code]
+	assert_eq(String(entry.service_read().house), MapManors.crown(state))
+	assert_true(bool(entry.service_read().crown_raised))
 	assert_true(HouseLevies.is_kings(repo, state, code))
 	HouseLevies.settle_owners(repo, state)
 	assert_eq(HouseLevies.house_of(repo, state, code), MapManors.crown(state))

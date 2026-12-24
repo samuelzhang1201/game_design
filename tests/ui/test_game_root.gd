@@ -62,8 +62,8 @@ func test_encounter_stops_catchup() -> void:
 	assert_eq(session.kernel.state.battles.size(), 1)
 	assert_eq(int(session.kernel.state.battles[0]["rounds"]), 0)
 	for table: Dictionary in [session.kernel.state.regiments, session.kernel.state.foes]:
-		for entry: Dictionary in table.values():
-			assert_eq(int(entry.get("dead", 0)) + int(entry.get("wounded", 0)), 0)
+		for entry: Regiment in table.values():
+			assert_eq(entry.dead + entry.wounded, 0)
 	_confirm_encounter()
 	assert_eq(root.play_clock().banked(), 0.0)
 	if not session.kernel.command_kinds().has(&"resolve_battle_decision"):
@@ -187,7 +187,7 @@ func test_ordinary_reinforcement_does_not_repeat_encounter_pause() -> void:
 	var reinforcement := code + "_fixture_reinforcement"
 	session.fixture(func(s: GameState) -> void: s.army_roster[reinforcement] = session.kernel.state.army_roster[code].duplicate(true))
 	session.fixture(func(s: GameState) -> void: s.army_roster[reinforcement]["regiment_code"] = reinforcement)
-	session.fixture(func(s: GameState) -> void: s.regiments[reinforcement] = session.kernel.state.regiments[code].duplicate(true))
+	session.fixture(func(s: GameState) -> void: s.regiments[reinforcement] = session.kernel.state.regiments[code].clone() as Regiment)
 	assert_true(session.fixture(func(st: GameState) -> Variant: return BattleContacts.join(session.kernel.data, st, int(battle["id"]), reinforcement, "def")))
 	_confirm_encounter()
 	root._process(0.0)

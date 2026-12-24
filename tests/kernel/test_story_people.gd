@@ -226,7 +226,7 @@ func __fight(kind: String, code: String) -> Dictionary:
 	if kind == "storm":
 		battle["town"] = String(data.burgs.keys()[0])
 	elif kind == "pursuit":
-		Units.record(s, code)["battle_retreat"] = true
+		Regiment.edit_of(s, code).tie_part().battle_retreat = true
 	return Drawn.fight(f)
 
 

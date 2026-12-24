@@ -110,9 +110,9 @@ func test_a_unit_on_its_way_out_has_no_bar() -> void:
 	_stand(1000, 1000)
 	var battle := BattleSystem.battle_of(state, own)
 	assert_not_null(_bar(own), "in the line")
-	Units.record(state, own)["battle_retreat"] = true
+	Regiment.edit_of(state, own).tie_part().battle_retreat = true
 	(battle["cells"] as Dictionary).erase(own)
-	Units.record(state, own)["y_m"] = Units.at_m(repo, state, own).y + 9000
+	Regiment.edit_of(state, own).y_m = Units.at_m(repo, state, own).y + 9000
 	layer.refresh()
 	assert_false(BattleSystem.battle_of(state, own).is_empty(), "the battle lists it")
 	assert_null(_bar(own), "a unit on its road")
@@ -122,7 +122,7 @@ func test_a_unit_on_its_way_out_has_no_bar() -> void:
 func test_a_unit_close_to_breaking_and_one_without_word_are_told_apart() -> void:
 	_stand(1000, 1000)
 	assert_false(_bar(own).shaken)
-	Units.record(state, own)["morale"] = 25
+	Regiment.edit_of(state, own).morale = 25
 	assert_true(_bar(own).shaken)
 	state.king_state["x_m"] = int(state.king_state["x_m"]) + 100 * int(repo.bal("king_command_radius_m"))
 	state.battles[0]["rounds"] = 1

@@ -91,7 +91,7 @@ func test_delivery_applies_the_order_on_that_day_and_not_before() -> void:
 	CourierSystem.ride_day(repo, s)
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_MARCH)
 	assert_eq(ArmyRoute.pack_to_metres(repo, ArmyRoute.destination_of(repo, s, code)), dest)
-	assert_eq(int(s.regiments[code]["order_id"]), 1)
+	assert_eq(int(s.regiments[code].order_id), 1)
 
 
 func test_an_older_order_arriving_late_is_set_aside() -> void:
@@ -362,11 +362,11 @@ func test_a_redirect_delivered_on_a_march_day_keeps_the_old_walk_for_today() -> 
 	control_engine.advance(control)
 	assert_eq(report.status, "complete")
 	assert_true(s.couriers.is_empty(), "the one-day courier has delivered")
-	var entry: Dictionary = s.regiments[code]
-	assert_eq(Vector2i(int(entry["x_m"]), int(entry["y_m"])),
-		Vector2i(int(control.regiments[code]["x_m"]), int(control.regiments[code]["y_m"])),
+	var entry: Regiment = s.regiments[code]
+	assert_eq(Vector2i(int(entry.x_m), int(entry.y_m)),
+		Vector2i(int(control.regiments[code].x_m), int(control.regiments[code].y_m)),
 		"today uses the route saved at phase start")
-	assert_eq(Vector2i(int(entry["dest_x_m"]), int(entry["dest_y_m"])), new_dest,
+	assert_eq(Vector2i(int(entry.dest_x_m), int(entry.dest_y_m)), new_dest,
 		"the courier's redirected order is in force for tomorrow")
 
 
@@ -383,14 +383,14 @@ func test_a_redirect_rebuilds_tomorrows_waypoint_route_from_todays_final_positio
 		for ground: String in repo.army_ground_speed:
 			repo.army_ground_speed[ground] = 1000
 		var code := _marcher()
-		var entry: Dictionary = s.regiments[code]
-		entry["morale"] = 100
-		entry["training"] = 100
-		entry["carry_days"] = 10
-		entry["supplies"] = ArmyStores.supply_use(repo, Units.row(repo, code, s), s) * 6
+		var entry := Regiment.edit_of(s, code)
+		entry.morale = 100
+		entry.training = 100
+		entry.carry_days = 10
+		entry.supplies = ArmyStores.supply_use(repo, Units.row(repo, code, s), s) * 6
 		var start := Vector2i(1000000, 1000000) # away from town settlement slots
-		entry["x_m"] = start.x
-		entry["y_m"] = start.y
+		entry.x_m = start.x
+		entry.y_m = start.y
 		ArmyRoute.set_march_m(repo, s, code, start + Vector2i(old_distance, 0))
 		var moved := 750 if old_distance == 750 else 767 # ceil(2300 / 3)
 		var today_end := start + Vector2i(moved, 0)
@@ -405,16 +405,16 @@ func test_a_redirect_rebuilds_tomorrows_waypoint_route_from_todays_final_positio
 		assert_eq(TickEngine.new(repo).resolve_day(s)["status"], "complete")
 		assert_true(s.couriers.is_empty(), "the redirect was delivered")
 		entry = s.regiments[code]
-		assert_eq(Vector2i(int(entry["x_m"]), int(entry["y_m"])), today_end,
+		assert_eq(Vector2i(int(entry.x_m), int(entry.y_m)), today_end,
 			"both an arrival and an unfinished old march keep today's old movement")
-		assert_eq(entry.get("waypoints_m"), [[waypoint.x, waypoint.y]], "tomorrow still visits the ordered waypoint")
+		assert_eq(entry.march_read().waypoints_m, [[waypoint.x, waypoint.y]], "tomorrow still visits the ordered waypoint")
 		# JSON must preserve the pending order, with its road starting at today's actual finish.
 		s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 		assert_eq(TickEngine.new(repo).resolve_day(s)["status"], "complete")
 		entry = s.regiments[code]
-		assert_eq(Vector2i(int(entry["x_m"]), int(entry["y_m"])), today_end + Vector2i(0, 1000),
+		assert_eq(Vector2i(int(entry.x_m), int(entry.y_m)), today_end + Vector2i(0, 1000),
 			"the new straight north route starts here, never via yesterday's curve samples")
-		assert_eq(entry.get("waypoints_m"), [[waypoint.x, waypoint.y]])
+		assert_eq(entry.march_read().waypoints_m, [[waypoint.x, waypoint.y]])
 
 
 ## ONE arrival figure — the courier's

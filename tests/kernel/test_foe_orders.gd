@@ -16,7 +16,7 @@ func _foe_state() -> Array:
 	var s := SuiteData.campaign(repo, 11)
 	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
 	var home := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
-	s.foes[code] = {"morale": 80, "wounded": 0, "supplies": 40, "x_m": home.x, "y_m": home.y}
+	s.foes[code] = Regiment.from_dict({"morale": 80, "wounded": 0, "supplies": 40, "x_m": home.x, "y_m": home.y})
 	return [s, code]
 
 
@@ -38,7 +38,7 @@ func test_orders_aimed_at_a_foe_are_refused() -> void:
 	for req: ActionRequest in [march, stand, supply]:
 		assert_ne(Msg.key_of(actions.validate(req, s)), "order.refused.not_yours",
 			"as the player's own, %s is not refused as a foe" % req.action_code)
-	s.foes[code] = {"morale": 80, "wounded": 0, "supplies": 40, "x_m": 1, "y_m": 1}
+	s.foes[code] = Regiment.from_dict({"morale": 80, "wounded": 0, "supplies": 40, "x_m": 1, "y_m": 1})
 	var refusal := Msg.make("order.refused.not_yours", {"regiment": code})
 	assert_eq(actions.validate(march, s), refusal, "no march for a foe")
 	assert_eq(actions.validate(stand, s), refusal, "no halt for a foe")
@@ -62,7 +62,7 @@ func test_a_courier_whose_target_became_a_foe_is_lost() -> void:
 	var mine := String((MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0] as Dictionary)["regiment_code"])
 	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, mine, {"action_code": "ARMY_GARRISON"})
 	assert_false(c.is_empty(), "the player's own regiment gets its courier")
-	s.foes[mine] = {"morale": 80, "wounded": 0, "supplies": 40, "x_m": 1, "y_m": 1}
+	s.foes[mine] = Regiment.from_dict({"morale": 80, "wounded": 0, "supplies": 40, "x_m": 1, "y_m": 1})
 	var events := CourierSystem.ride_day(repo, s)
 	assert_true(s.couriers.is_empty(), "he does not ride on to an enemy column")
 	assert_eq(String((events[0] as Dictionary).get("type", "")), "lost")

@@ -93,9 +93,9 @@ func _unit_fixture() -> Array:
 			"unit_code": code, "source_province": province, "source_population_field": "rural_population",
 			"identity": identity, "family_name": "", "stage": "active", "count": int(pair[1])}], "Strength test enlistment")
 		assert_false(raised.has("error"), str(raised))
-	state.regiments[code]["training"] = 30
-	state.regiments[code]["morale"] = 80
-	state.regiments[code]["supplies"] = 100000
+	Regiment.edit_of(state, code).training = 30
+	Regiment.edit_of(state, code).morale = 80
+	Regiment.edit_of(state, code).supplies = 100000
 	state.king_state["mode"] = "court"
 	return [repo, state, code]
 
@@ -111,9 +111,9 @@ func test_unit_applies_identity_training_morale_discipline_supply_and_action_onc
 	assert_false(result.has("error"), str(result))
 	assert_eq(result.get("base"), 630, "570 commoners + 30 nobles at double equipment power")
 	assert_eq(result.get("power"), 380, "630 -> 504 training -> 453 morale -> 475 discipline -> 380 action")
-	state.regiments[code]["supplies"] = 0
+	Regiment.edit_of(state, code).supplies = 0
 	assert_eq(Strength.unit(repo, state, code, true).get("power"), 0)
-	state.regiments[code]["supplies"] = 100000
+	Regiment.edit_of(state, code).supplies = 100000
 	row["infantry"] = "0"
 	row["fleet"] = "20"
 	repo.world_table("military", "unit_types")["fleet"]["crew"] = "30"

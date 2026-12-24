@@ -95,7 +95,7 @@ func test_with_a_regiment_both_sides_side_by_side_and_no_odds() -> void:
 	var reg := Units.row(repo, code)
 	var delta := ArmyTerrain.elevation_of(repo, reg, state) - int(r["metres"])
 	assert_eq(int(g["delta_m"]), delta)
-	var fit := ArmySystem.headcount(repo, reg) - int(Units.record_or_start(repo, state, code)["wounded"])
+	var fit := ArmySystem.headcount(repo, reg) - Units.record_or_start(repo, state, code).wounded
 	@warning_ignore("integer_division")
 	var ours_f := ArmyPower.power_on(repo, state, code, "attack", "hills", "") * 1000 / ArmyPower.power_on(repo, state, code, "attack", "plains", "")
 	@warning_ignore("integer_division")

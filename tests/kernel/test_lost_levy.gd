@@ -116,7 +116,7 @@ func test_a_surrendered_regiments_levy_ends_and_the_books_balance() -> void:
 	var paid := RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, officer))
 	var mustering := _books()
 	assert_eq(int(mustering["free"]), int(before["free"]) - MEN)
-	state.regiments[code]["captured"] = true
+	Regiment.edit_of(state, code).tie_part().captured = true
 	_days(1)
 	var after := _books()
 	assert_eq(_levy()["status"], "ended")
@@ -134,7 +134,7 @@ func test_a_surrendered_regiments_levy_ends_and_the_books_balance() -> void:
 
 func test_an_ended_levy_stays_ended_and_blocks_nothing() -> void:
 	var code := _regiment_with_levy()
-	state.regiments[code]["captured"] = true
+	Regiment.edit_of(state, code).tie_part().captured = true
 	_days(1)
 	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	assert_eq(SaveLoad.state_hash(saved), SaveLoad.state_hash(state))
@@ -153,7 +153,7 @@ func test_the_officer_of_an_ended_levy_may_serve_again() -> void:
 	_wipe_out(code)
 	assert_false(RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, spare)).has("error"))
 	assert_false(spare in RecruitmentSystem.available_commanders(repo, state, "infantry"))
-	state.regiments[code]["captured"] = true
+	Regiment.edit_of(state, code).tie_part().captured = true
 	_days(1)
 	assert_eq(_levy()["status"], "ended")
 	assert_true(spare in RecruitmentSystem.available_commanders(repo, state, "infantry"))
@@ -182,8 +182,8 @@ func test_a_destroyed_regiment_is_raised_anew_only_in_its_own_town() -> void:
 	code = _regiment()
 	_wipe_out(code)
 	order["unit_code"] = code
-	state.regiments[code]["camp_town"] = ""
-	state.regiments[code]["order"] = ArmySystem.ORDER_MARCH
+	Regiment.edit_of(state, code).camp_town = ""
+	Regiment.edit_of(state, code).order = ArmySystem.ORDER_MARCH
 	assert_eq(Msg.key_of(RecruitmentSystem.quote(repo, state, order)["error"]), "order.refused.recruit_unit_absent",
 		"no gold is taken for a levy that could never be finished")
 
@@ -279,7 +279,7 @@ func test_a_levy_waits_for_its_town_and_goes_on() -> void:
 
 func test_gear_in_a_lost_town_does_not_come_back() -> void:
 	var code := _regiment_with_levy()
-	state.regiments[code]["captured"] = true
+	Regiment.edit_of(state, code).tie_part().captured = true
 	MapOwnership.set_owner(repo, state, province, raider, "fixture town lost")
 	var strategic := int(state.metrics["strategic"])
 	_days(1)
@@ -311,7 +311,7 @@ func test_a_levy_whose_people_already_went_home_ends() -> void:
 ## A save made while such a levy waited, hundreds of days ago.
 func test_an_old_save_with_a_waiting_levy_resolves() -> void:
 	var code := _regiment_with_levy()
-	state.regiments[code]["captured"] = true
+	Regiment.edit_of(state, code).tie_part().captured = true
 	_levy()["status"] = "paused"
 	_levy()["pause_reason"] = Msg.make("order.refused.regiment_surrendered")
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
@@ -325,7 +325,7 @@ func test_an_old_save_with_a_waiting_levy_resolves() -> void:
 
 func test_the_marshals_letter_says_all_of_it_in_both_languages() -> void:
 	var code := _regiment_with_levy()
-	state.regiments[code]["captured"] = true
+	Regiment.edit_of(state, code).tie_part().captured = true
 	_days(1)
 	var letter: Dictionary = _letters()[0]
 	assert_eq(letter["column"], "truth")

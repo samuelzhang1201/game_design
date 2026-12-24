@@ -143,8 +143,8 @@ func test_the_page_counts_the_houses_men() -> void:
 	for code: String in own:
 		men += ArmySystem.living_count(data, _state(), code)
 	session.fixture(func(s: GameState) -> void:
-		s.regiments[own[0]]["service"] = {"from_day": s.absolute_day()}
-		s.regiments[own[1]]["free_days"] = 12)
+		Regiment.edit_of(s, own[0]).service_part().service = {"from_day": s.absolute_day()}
+		Regiment.edit_of(s, own[1]).service_part().free_days = 12)
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	assert_not_null(p.fields().get_node_or_null("Section_men"))
@@ -183,7 +183,7 @@ func test_a_house_with_no_one_to_summon_greys_the_summons() -> void:
 	var data := session.kernel.data
 	session.fixture(func(s: GameState) -> void:
 		for code: String in HouseLevies.regiments_of(data, s, HOUSE):
-			s.regiments[code]["service"] = {"from_day": s.absolute_day() + 5})
+			Regiment.edit_of(s, code).service_part().service = {"from_day": s.absolute_day() + 5})
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	var summon := _order(p, "HOUSE_SUMMON")
@@ -194,14 +194,14 @@ func test_a_house_with_no_one_to_summon_greys_the_summons() -> void:
 func test_send_home_from_the_page() -> void:
 	var p := await _panel()
 	var code := String(HouseLevies.regiments_of(session.kernel.data, _state(), HOUSE)[0])
-	session.fixture(func(s: GameState) -> void: s.regiments[code]["service"] = {"from_day": s.absolute_day() + 5})
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).service_part().service = {"from_day": s.absolute_day() + 5})
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	var home := _order(p, "HOUSE_SEND_HOME")
 	assert_false(home.disabled)
 	home.pressed.emit()
 	await wait_process_frames(2)
-	assert_false((_state().regiments[code] as Dictionary).has("service"), "not yet come: it stays home")
+	assert_false(_state().regiments[code].service_read().holds("service"), "not yet come: it stays home")
 	assert_eq(_value(p, "serving"), "0 serving")
 
 

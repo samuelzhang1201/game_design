@@ -88,8 +88,8 @@ func test_standing_units_wake_as_the_towns_defenders() -> void:
 	assert_eq(TownMilitia.standing_at(repo, s, f.town, repo.resolve_realm("raider_realm")), [], "none left standing")
 	for c: String in f.standing:
 		assert_true(s.foes.has(c), "%s is a foe now" % c)
-		assert_eq(String(s.foes[c]["host"]), "", "in no host")
-		assert_eq(String(s.foes[c]["garrison_of"]), f.town)
+		assert_eq(String(s.foes[c].host), "", "in no host")
+		assert_eq(String(s.foes[c].garrison_of), f.town)
 	assert_eq(SiegeSystem.defenders_of(repo, s, f.town), f.standing, "they defend the town")
 	assert_eq(rec.militia, [], "a garrison raises no militia")
 	assert_eq(ArmyGround.seat_of(repo, s, f.town), f.seat, "the seat holder keeps its seat")
@@ -148,7 +148,7 @@ func test_woken_units_round_trip_the_save() -> void:
 	var f := _woken()
 	var s2 := GameState.from_dict((f.s as GameState).to_dict())
 	assert_eq(s2.sieges[f.id].woken, f.standing)
-	assert_eq(String(s2.foes[f.seat]["garrison_of"]), f.town)
+	assert_eq(String(s2.foes[f.seat].garrison_of), f.town)
 
 
 func test_an_old_saves_siege_wakes_none() -> void:
