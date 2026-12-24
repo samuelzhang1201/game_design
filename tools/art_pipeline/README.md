@@ -2,6 +2,8 @@
 
 New 3D models come from a picked Comfy image, through a saved workflow in Tripo Studio's Agentic Canvas, back into the open Blender. Only the Studio subscription is used: nothing here calls a Tripo API, CLI or MCP, which Tripo bills apart from the subscription. Generate on the **paid** plan only and set each model private: paid-plan outputs are ours (Tripo terms §5.2.2), free-tier ones are Tripo's.
 
+**Buildings are not made this way.** They are built by hand, and Tripo's model is only the picture to model from: `docs/art_team/建筑模型验收标准.md`, "怎么做".
+
 ## The line
 
 | | step | who | result |
@@ -11,7 +13,7 @@ New 3D models come from a picked Comfy image, through a saved workflow in Tripo 
 | 3 | `python3 tools/art_pipeline/tripo_jobs.py prepare <recipe>` | the agent | `assets/3D/model_wip/tripo_batch/<recipe>_<date>/`, rows `batched` |
 | 4 | in Studio: run the recipe's workflow on the batch folder, review, rename, send | the artist | models in Blender (or `~/Downloads`) |
 | 5 | intake in the open Blender (below) | the agent | `assets/3D/model_wip/tripo_inbox/<category>/<object>/<object>_tripo[_vN].glb`, rows `received` |
-| 6 | the kind's own pipeline: houses `tools/map3d/tripo_houses/`, units `tools/units3d/` | the agent | `assets/3D/<category>/<object>/` |
+| 6 | the kind's own pipeline: units `tools/units3d/` | the agent | `assets/3D/<category>/<object>/` |
 
 The two review gates are step 2 (the picture) and step 4 (the model). No credit is spent before step 4, and step 4 is the artist's click. The inbox's layout: `assets/3D/model_wip/tripo_inbox/README.md`.
 
