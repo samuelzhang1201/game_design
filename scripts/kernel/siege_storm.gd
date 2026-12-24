@@ -93,11 +93,11 @@ static func __place(state: GameState, code: String, at: Vector2i, face: int) -> 
 ## on its side's order and has no foe within its reach marches from its camp to the ground beside
 ## the nearest one, the same day. One that finds no open ground there stays where it is.
 static func close_in(repo: DataRepository, state: GameState, battle: Battle) -> void:
-	if String(battle.town) == "" or not (battle.pending_round as Dictionary).is_empty():
+	if String(battle.town) == "" or battle.pending_round != null:
 		return
 	for code: String in __by_distance(repo, state, battle.att, ArmyGround.town_point_m(repo, String(battle.town))):
 		var action := BattleRounds.unit_action(repo, state, battle, code)
-		if action["kind"] == "attack" and action["task_id"] == "" and not battle.ground.reserves.has(code) \
+		if action.kind == "attack" and action.task_id == "" and not battle.ground.reserves.has(code) \
 				and BattleEngagement.stands(repo, state, battle, code):
 			__come_up(repo, state, battle, code)
 

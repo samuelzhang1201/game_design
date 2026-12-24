@@ -51,7 +51,51 @@ func _new_part(_field: String) -> StateRecord:
 	return Outcome.new()
 
 
+static func make(of_file: int, attacker: String, defender: String) -> LinePair:
+	var p := LinePair.new()
+	p.file = of_file
+	p.att = attacker
+	p.def = defender
+	return p
+
+
 static func from_dict(d: Dictionary) -> LinePair:
 	var p := LinePair.new()
 	p.read(d)
 	return p
+
+
+## `side`'s block, "att" or "def".
+func main(side: String) -> String:
+	return att if side == "att" else def
+
+
+## The block that `side` strikes.
+func faced(side: String) -> String:
+	return def if side == "att" else att
+
+
+## `side`'s units on the other block's flank.
+func flank(side: String) -> Array[String]:
+	return att_flank if side == "att" else def_flank
+
+
+## `side`'s shooters into the fight.
+func shots(side: String) -> Array[String]:
+	return att_shots if side == "att" else def_shots
+
+
+## `side`'s units hand to hand, who bear its losses.
+func fighters(side: String) -> Array[String]:
+	var out: Array[String] = [main(side)]
+	out.append_array(flank(side))
+	return out
+
+
+## Every unit in the fight: both blocks, those on the flanks, and the shooters.
+func members() -> Array[String]:
+	var out := fighters("att")
+	out.append_array(fighters("def"))
+	out.append_array(att_shots)
+	out.append_array(def_shots)
+	return out

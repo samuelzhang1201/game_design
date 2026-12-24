@@ -240,12 +240,12 @@ func __commander(piece: Map3DPiece, seen: Seen, code: String) -> void:
 	seen.clear = Vector2(minf(seen.clear.x, clear), maxf(seen.clear.y, clear))
 
 
-func __blows(f: Dictionary, piece: Map3DPiece, fights: Array[Dictionary], seen: Seen, code: String) -> void:
+func __blows(f: Dictionary, piece: Map3DPiece, fights: Array[LinePair], seen: Seen, code: String) -> void:
 	var strikes: Array = Map3DClipChain.of_column(f.repo.army_art[piece.build.model], "duel").get("STRIKE", [])
 	for group in piece.battle.groups:
 		if String(group.figure.build.anims[0].current_animation).get_file() in strikes:
 			seen.blows[code] = int(seen.blows.get(code, 0)) + 1
-			if BattleEngagement.pair_of(fights, code).is_empty():
+			if BattleEngagement.pair_of(fights, code) == null:
 				seen.idle.append(code)
 
 
@@ -317,19 +317,19 @@ func _battle(att: Array, def: Array) -> void:
 	seen = _play(f, layer, 6.0)
 	_check(seen, "fight")
 	for fight in DrawnUp.pairs(f):
-		assert_true(seen.blows.has(fight["att"]) or seen.blows.has(fight["def"]), "%s against %s trade blows" % [fight["att"], fight["def"]])
-	var fight: Dictionary = DrawnUp.pairs(f)[0]
-	Regiment.edit_of(f.state, fight["def"]).morale = 1
+		assert_true(seen.blows.has(fight.att) or seen.blows.has(fight.def), "%s against %s trade blows" % [fight.att, fight.def])
+	var fight: LinePair = DrawnUp.pairs(f)[0]
+	Regiment.edit_of(f.state, fight.def).morale = 1
 	DrawnUp.fight(f)
-	assert_true((f.battle.flight.broken as Dictionary).has(fight["def"]), "one breaks")
+	assert_true((f.battle.flight.broken as Dictionary).has(fight.def), "one breaks")
 	DrawnUp.next_day(f)
 	__lead(f)
 	_check(_play(f, layer, 12.0), "rout")
 	# out of reach of every foe it is a unit on its road, though the battle lists it still
-	Regiment.edit_of(f.state, fight["def"]).x_m -= 6000
+	Regiment.edit_of(f.state, fight.def).x_m -= 6000
 	layer.refresh()
-	assert_true(fight["def"] in f.battle["def"], "the battle lists it")
-	var piece := layer.built_piece(fight["def"])
+	assert_true(fight.def in f.battle["def"], "the battle lists it")
+	var piece := layer.built_piece(fight.def)
 	assert_false(piece.in_battle(), "no block")
 	assert_eq(piece.build.figures, 1, "one large figure")
 	_check(_play(f, layer, 2.0), "flight")
@@ -370,7 +370,7 @@ func test_a_unit_on_its_way_out_is_drawn_on_its_road() -> void:
 	assert_true(layer.built_piece(code).in_battle(), "a block while it holds its cell")
 	(f.battle.ground.cells as Dictionary).erase(code)
 	layer.refresh()
-	assert_false(DrawnUp.pair_of(f, code).is_empty(), "a pursuer strikes it")
+	assert_not_null(DrawnUp.pair_of(f, code), "a pursuer strikes it")
 	assert_true(layer.built_piece(code).in_battle(), "a block while it is struck")
 	var at := Units.at_m(repo, f.state, code)
 	var entry := Regiment.edit_of(f.state, code)

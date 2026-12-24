@@ -185,7 +185,7 @@ static func _validate(repo: DataRepository, state: GameState, code: String) -> D
 static func _frozen(state: GameState, code: String) -> bool:
 	for battle: Battle in state.battles:
 		if code in battle.att or code in battle.def:
-			if not (battle.pending_round as Dictionary).is_empty():
+			if battle.pending_round != null:
 				return true
 	return false
 

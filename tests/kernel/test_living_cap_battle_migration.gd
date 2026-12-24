@@ -157,7 +157,7 @@ func test_unrelated_idle_units_migrate_while_a_frozen_round_waits() -> void:
 	var before := SaveLoad.state_hash(state)
 	assert_eq(_reconcile().status, "deferred")
 	assert_eq(SaveLoad.state_hash(state), before)
-	state.battles[0].pending_round = {}
+	state.battles[0].pending_round = null
 	assert_eq(_reconcile().status, "complete")
 	assert_eq(state.military_migration.living_cap_version, 2)
 	assert_eq(state.battles[0].att, ["frozen", "frozen:living:v2:1"])

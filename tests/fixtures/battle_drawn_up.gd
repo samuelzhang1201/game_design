@@ -92,19 +92,19 @@ static func draw_up(f: Dictionary) -> Dictionary:
 	return f
 
 
-static func pairs(f: Dictionary) -> Array[Dictionary]:
+static func pairs(f: Dictionary) -> Array[LinePair]:
 	return BattleEngagement.pairs(f.repo, f.state, f.battle)
 
 
-## The fight `code` is in today, {} when it is in none.
-static func pair_of(f: Dictionary, code: String) -> Dictionary:
+## The fight `code` is in today, null when it is in none.
+static func pair_of(f: Dictionary, code: String) -> LinePair:
 	return BattleEngagement.pair_of(pairs(f), code)
 
 
-## What scales `code`'s losses today, {} when nobody strikes it.
-static func context(f: Dictionary, code: String) -> Dictionary:
+## What scales `code`'s losses today, null when nobody strikes it.
+static func context(f: Dictionary, code: String) -> PendingRound.Context:
 	var pair := pair_of(f, code)
-	return {} if pair.is_empty() else BattleEngagement.context(f.repo, f.state, f.battle, pair, code)
+	return null if pair == null else BattleEngagement.context(f.repo, f.state, f.battle, pair, code)
 
 
 ## The battle's day: its round event, {} when nobody fought.

@@ -125,11 +125,11 @@ func _chased(f: Dictionary, side_unit: String) -> void:
 ## Those who strike `unit` as it leaves, sorted.
 func _strikers(f: Dictionary, unit: String) -> Array:
 	var out: Array = []
-	for pair: Dictionary in BattleEngagement.pairs(f.repo, f.state, f.state.battles[0]):
-		assert_eq(pair["kind"], "pursuit")
+	for pair: LinePair in BattleEngagement.pairs(f.repo, f.state, f.state.battles[0]):
+		assert_eq(pair.kind, "pursuit")
 		for side: String in BattleSystem.SIDES:
-			if pair[side] == unit:
-				out.append_array(BattlePairs.fighters(pair, "def" if side == "att" else "att"))
+			if pair.main(side) == unit:
+				out.append_array(pair.fighters("def" if side == "att" else "att"))
 	out.sort()
 	return out
 

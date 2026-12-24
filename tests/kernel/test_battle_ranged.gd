@@ -17,7 +17,7 @@ func _dead(f: Dictionary, code: String) -> int:
 	return Personnel.count(f.state, code, "dead")
 
 
-func _action(f: Dictionary, code: String) -> Dictionary:
+func _action(f: Dictionary, code: String) -> UnitAction:
 	return BattleRounds.unit_action(f.repo, f.state, f.battle, code)
 
 
@@ -73,7 +73,7 @@ func test_a_gun_fires_through_the_lane() -> void:
 	var f := _field(["infantry", "artillery"], ["infantry"])
 	assert_true(BattleRanged.flat(f.repo, f.state, f.att[1]))
 	assert_eq(BattleLines.cell_of(f.battle, f.att[1]), {"line": BattleCells.SECOND, "file": 0})
-	assert_eq(Drawn.pair_of(f, f.att[1]).get("att_shots", []), [f.att[1]], "past the block that stands before it")
+	assert_eq(Drawn.pair_of(f, f.att[1]).att_shots, [f.att[1]], "past the block that stands before it")
 	assert_true(_fires(f, f.att[1]))
 
 
@@ -147,7 +147,7 @@ func test_archers_attacked_hand_to_hand_defend() -> void:
 	f.battle.conduct.actions.def.kind = "attack"
 	Drawn.fixed_losses(f.repo, 100)
 	var action := _action(f, f.att[0])
-	assert_eq([action.kind, action.get("close_defence", false)], ["hold", true], "whatever their side's order")
+	assert_eq([action.kind, action.close_defence], ["hold", true], "whatever their side's order")
 	assert_false(_fires(f, f.att[0]))
 	var strength := BattleRounds.unit_strength(f.repo, f.state, f.att[0], Callable(), true, [f.def[0]])
 	assert_true(strength.factors.any(func(row: Dictionary) -> bool: return row.source == "stance:defence"))
@@ -252,7 +252,7 @@ func test_outside_a_line_a_shooter_reaches_400_m_past_its_block() -> void:
 		f.battle.conduct.actions.def.kind = "retreat"
 		var foe := Units.at_m(f.repo, f.state, f.def[0])
 		Drawn.stand(f.state, f.att[0], foe + Vector2i(row[1], 0))
-		assert_eq(Drawn.pair_of(f, f.def[0]).get("att", ""), f.att[0], "%s at %d m" % row)
+		assert_eq(Drawn.pair_of(f, f.def[0]).att, f.att[0], "%s at %d m" % row)
 		Drawn.stand(f.state, f.att[0], foe + Vector2i(int(row[1]) + 1, 0))
 		assert_eq(Drawn.pairs(f), [] as Array[Dictionary], "%s a metre farther" % row[0])
 

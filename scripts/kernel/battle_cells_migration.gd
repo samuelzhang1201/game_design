@@ -13,7 +13,7 @@ const OLD_KEYS: Array[String] = ["groups", "group_facing", "group_anchor_m", "gr
 static func lay_out_old(repo: DataRepository, state: GameState, battle: Battle) -> Dictionary:
 	if battle.ground.cells_version > 0:
 		return {"status": "complete"}
-	if not state.day_resolution.is_empty() or not (battle.pending_round as Dictionary).is_empty():
+	if not state.day_resolution.is_empty() or battle.pending_round != null:
 		return {"status": "deferred"}
 	for key: String in OLD_KEYS:
 		battle.extra.erase(key)

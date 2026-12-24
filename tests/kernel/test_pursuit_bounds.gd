@@ -192,7 +192,7 @@ func _region_fixture(inside_m: int) -> Dictionary:
 func test_a_pursuer_inside_its_region_strikes_a_foe_beyond_the_edge() -> void:
 	var f := _region_fixture(10)
 	assert_eq(ArmyTerrain.province_of(f.repo, f.state, Units.row(f.repo, f.enemy, f.state)), f.outside)
-	assert_eq(Drawn.pair_of(f, f.enemy).get("att", ""), f.a)
+	assert_eq(Drawn.pair_of(f, f.enemy).att, f.a)
 	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
 
 func test_a_unit_outside_its_region_pursues_nobody() -> void:
@@ -249,16 +249,16 @@ func test_a_unit_outside_its_region_defends_itself_without_pursuing() -> void:
 	f.battle.conduct.actions.def.kind = "attack"
 	Regiment.edit_of(f.state, f.def[1]).tie.battle_retreat = true
 	var pair := Drawn.pair_of(f, f.a)
-	assert_eq([pair.get("kind", ""), pair.get("def", "")], ["line", f.enemy], "it still defends against the foe who attacks it")
-	assert_eq(Drawn.pair_of(f, f.def[1]), {}, "self-defence cannot authorize pursuit of the retreating enemy")
+	assert_eq([pair.kind, pair.def], ["line", f.enemy], "it still defends against the foe who attacks it")
+	assert_null(Drawn.pair_of(f, f.def[1]), "self-defence cannot authorize pursuit of the retreating enemy")
 
 func test_pending_action_keeps_its_received_region_through_replacement_and_json() -> void:
 	var f := _region_fixture(10)
-	f.battle["pending_round"] = {"unit_actions": {f.a: BattleRounds.unit_action(f.repo, f.state, f.battle, f.a)}}
+	f.battle.pending_round = PendingRound.from_dict({"unit_actions": {f.a: BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).to_dict()}})
 	assert_eq(_receive(f, "other-region", {"region": f.outside}).status, "received")
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	var battle: Battle = back.battles[0]
-	assert_eq(BattleRounds.unit_action(f.repo, back, battle, f.a).pursuit_region, f.inside)
-	assert_eq(BattleEngagement.pair_of(BattleEngagement.pairs(f.repo, back, battle), f.a).get("def", ""), f.enemy)
-	battle.pending_round = {}
-	assert_eq(BattleEngagement.pair_of(BattleEngagement.pairs(f.repo, back, battle), f.a), {}, "the new order's region lies beyond it")
+	assert_eq(BattleRounds.unit_action(f.repo, back, battle, f.a).pursuit.pursuit_region, f.inside)
+	assert_eq(BattleEngagement.pair_of(BattleEngagement.pairs(f.repo, back, battle), f.a).def, f.enemy)
+	battle.pending_round = null
+	assert_null(BattleEngagement.pair_of(BattleEngagement.pairs(f.repo, back, battle), f.a), "the new order's region lies beyond it")

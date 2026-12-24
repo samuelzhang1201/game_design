@@ -85,7 +85,7 @@ func test_an_old_rout_counts_as_broken() -> void:
 
 
 func test_an_old_pending_round_finishes_first() -> void:
-	state.battles[0].pending_round = {"day": state.absolute_day(), "round": 4, "roll": 319}
+	state.battles[0].pending_round = PendingRound.from_dict({"day": state.absolute_day(), "round": 4, "roll": 319})
 	var frozen := SaveLoad.state_hash(state)
 	assert_eq(MilitaryReorganization.reconcile(repo, state).status, "deferred")
 	assert_eq(SaveLoad.state_hash(state), frozen)

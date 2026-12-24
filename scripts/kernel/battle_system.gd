@@ -138,7 +138,7 @@ static func step_battle(repo: DataRepository, state: GameState, battle_id: int) 
 	var events: Array = []
 	var battle := edit_by_id(state, battle_id)
 	if battle != null:
-		if battle.pending_round.is_empty() and not battle.ground.cells_version > 0:
+		if battle.pending_round == null and not battle.ground.cells_version > 0:
 			var admission := MilitaryReorganization.reconcile(repo, state)
 			if admission.status == "error":
 				return Step.stopped(admission.error)
@@ -227,7 +227,7 @@ static func fight(repo: DataRepository, state: GameState, b: Battle, events: Arr
 	var today := state.absolute_day()
 	if int(b.last_resolved_day) == today:
 		return {"ended": false}
-	if b.pending_round.is_empty():
+	if b.pending_round == null:
 		for side: String in SIDES:
 			for code: String in b.units(side):
 				BattleTaskSystem.note_interception(repo, state, b, code)
@@ -239,7 +239,7 @@ static func fight(repo: DataRepository, state: GameState, b: Battle, events: Arr
 	var left := BattleRetreat.exits(repo, state, b)
 	if __emptied(repo, state, b, events, left):
 		return {"ended": true}
-	if b.pending_round.is_empty():
+	if b.pending_round == null:
 		__settle_breaks(repo, state, b, events)
 		__settle_orders(repo, state, b)
 		var pairs := BattleEngagement.pairs(repo, state, b)
@@ -291,7 +291,7 @@ static func __settle_orders(repo: DataRepository, state: GameState, b: Battle) -
 static func __day_without_a_fight(repo: DataRepository, state: GameState, b: Battle, left: Array, events: Array) -> bool:
 	var today := state.absolute_day()
 	var attacks := SIDES.any(func(side: String) -> bool: return (b.units(side) as Array).any(func(code: String) -> bool:
-		return BattleRounds.unit_action(repo, state, b, code)["kind"] == "attack"))
+		return BattleRounds.unit_action(repo, state, b, code).kind == "attack"))
 	if __quiet_day_ends(repo, state, b, attacks and int(b.ground.deployed_day) == today, left, events):
 		return true
 	if not left.is_empty():
@@ -305,65 +305,67 @@ static func __day_without_a_fight(repo: DataRepository, state: GameState, b: Bat
 
 ## The round of `pairs`, drawn and priced before anybody loses a man: kept on the battle
 ## (`pending_round`) until its losses are written, so that a retry applies the same round.
-static func __plan_round(repo: DataRepository, state: GameState, b: Battle, pairs: Array[Dictionary]) -> Dictionary:
+static func __plan_round(repo: DataRepository, state: GameState, b: Battle, pairs: Array[LinePair]) -> PendingRound:
 	var n := int(b.rounds) + 1
-	var resolved: Array[Dictionary] = []
-	var tier := {"wounded_share_permille": 0, "unit_loss_permille": {}, "unit_morale": {}}
-	var fighting := {"att": [], "def": []}
-	var contexts := {}
-	var actions := {}
-	var costs: Array = []
-	var charged: Array = []
+	var out := PendingRound.new()
+	var tier := PendingRound.Toll.new()
+	var actions := out.unit_actions
 	var fit := {}
 	var flanked := BattleTacticUse.flanked(repo, b)
 	for side: String in SIDES:
 		for code: String in b.units(side):
 			actions[code] = BattleRounds.unit_action(repo, state, b, code)
 			fit[code] = ArmySystem.fit_count(repo, state, code)
-	for pair: Dictionary in pairs:
+	for pair in pairs:
 		var row := BattlePairs.resolve(repo, pair, BattleEngagement.powers(repo, state, b, pair), state.rng.randi_range(0, 999), flanked)
-		resolved.append(row)
-		tier["wounded_share_permille"] = int(row["wounded_share_permille"])
-		for code: String in BattlePairs.members(pair):
+		out.pairs.append(row)
+		var came := row.outcome
+		tier.wounded_share_permille = came.wounded_share_permille
+		for code in pair.members():
 			var side := BattleRules.side_of(b, code)
-			(fighting[side] as Array).append(code)
-			if actions[code]["kind"] == "attack":
-				costs.append({"code": code, "supplies": BattleRounds.attack_supply(repo, BattleRounds.bite_of(repo, state, code)),
-					"reason": Msg.make("battle.reason.attack_supplies") if actions[code]["task_id"] == "" else actions[code]["reason"]})
-			if not (row["loss_permille"] as Dictionary).has(code):
-				tier["unit_loss_permille"][code] = 0
-				tier["unit_morale"][code] = 0
+			(out.att if side == "att" else out.def).append(code)
+			if actions[code].kind == "attack":
+				var cost := PendingRound.Cost.new()
+				cost.code = code
+				cost.supplies = BattleRounds.attack_supply(repo, BattleRounds.bite_of(repo, state, code))
+				cost.reason = Msg.make("battle.reason.attack_supplies") if actions[code].task_id == "" else actions[code].reason
+				out.costs.append(cost)
+			if not came.loss_permille.has(code):
+				tier.unit_loss_permille[code] = 0
+				tier.unit_morale[code] = 0
 				continue
 			var context := BattleEngagement.context(repo, state, b, pair, code)
-			if not contexts.has(side):
-				contexts[side] = context
+			if not out.contexts.has(side):
+				out.contexts[side] = context
 			@warning_ignore("integer_division")
-			tier["unit_loss_permille"][code] = int(row["loss_permille"][code]) * int(context["loss_permille"]) / 1000
-			tier["unit_morale"][code] = int(row["morale"][code])
-			if BattleCharge.charging(repo, state, b, code, BattleEngagement.faced(pair, side)):
-				charged.append(code)
-	var verdict := BattlePairs.verdict(repo, resolved, fit)
-	tier["tier"] = verdict["tier"]
-	return {"day": state.absolute_day(), "round": n, "att": fighting["att"], "def": fighting["def"], "tier": tier,
-		"att_power": __sum(resolved, "att_power"), "def_power": __sum(resolved, "def_power"),
-		"odds": verdict["odds"], "roll": resolved[0]["roll"], "eff": verdict["eff"], "pairs": resolved,
-		"contexts": contexts, "costs": costs, "charged": charged, "unit_actions": actions,
-		"reason": Msg.make("army.personnel.battle_round", {"outcome": outcome_word(repo, String(tier["tier"])),
-			"place": place_label(repo, state, b.town, b.at()), "day": n, "attacker_lower": __order_word(repo, String(contexts["att"]["kind"])),
-			"defender_lower": __order_word(repo, String(contexts["def"]["kind"]))})}
-
-
-static func __sum(rows: Array[Dictionary], key: String) -> int:
-	return rows.reduce(func(total: int, row: Dictionary) -> int: return total + int(row[key]), 0)
+			tier.unit_loss_permille[code] = int(came.loss_permille[code]) * context.loss_permille / 1000
+			tier.unit_morale[code] = int(came.morale[code])
+			if BattleCharge.charging(repo, state, b, code, pair.faced(side)):
+				out.charged.append(code)
+	var verdict := BattlePairs.verdict(repo, out.pairs, fit)
+	tier.tier = verdict["tier"]
+	out.day = state.absolute_day()
+	out.number = n
+	out.tier = tier
+	for row in out.pairs:
+		out.att_power += row.outcome.att_power
+		out.def_power += row.outcome.def_power
+	out.odds = verdict["odds"]
+	out.roll = out.pairs[0].outcome.roll
+	out.eff = verdict["eff"]
+	out.reason = Msg.make("army.personnel.battle_round", {"outcome": outcome_word(repo, tier.tier),
+		"place": place_label(repo, state, b.town, b.at()), "day": n, "attacker_lower": __order_word(repo, out.contexts["att"].kind),
+		"defender_lower": __order_word(repo, out.contexts["def"].kind)})
+	return out
 
 
 ## Writes the pending round's losses and what follows from them: who breaks, which side is beaten,
 ## who leaves, and the end of a battle that has had its `battle_max_rounds`.
 static func __finish_round(repo: DataRepository, state: GameState, b: Battle, left: Array, events: Array) -> Dictionary:
-	var pending: Dictionary = b.pending_round
+	var pending := b.pending_round
 	var n := int(b.rounds) + 1
 	var stance := func(c: String) -> String: return stance_of(state, c)
-	var results := BattleRounds.apply_round(repo, state, pending["att"], pending["def"], pending["tier"], pending["reason"], stance,
+	var results := BattleRounds.apply_round(repo, state, pending.att, pending.def, pending.tier, pending.reason, stance,
 		"battle:%d:round:%d" % [int(b.id), n])
 	if results.has("error"):
 		return results
@@ -371,30 +373,25 @@ static func __finish_round(repo: DataRepository, state: GameState, b: Battle, le
 	var custody := settle_defeated_holders(repo, state, b)
 	if custody.has("error"):
 		return custody
-	for cost: Dictionary in pending["costs"]:
-		var entry := Regiment.edit_of(state, String(cost["code"]))
-		entry.supplies = maxi(0, entry.supplies - int(cost["supplies"]))
-	for code: String in pending.get("unit_actions", {}):
-		var action: Dictionary = pending["unit_actions"][code]
-		if action["kind"] == "attack" and action["task_id"] != "":
+	for cost in pending.costs:
+		var entry := Regiment.edit_of(state, cost.code)
+		entry.supplies = maxi(0, entry.supplies - cost.supplies)
+	for code: String in pending.unit_actions:
+		var action := pending.unit_actions[code]
+		if action.kind == "attack" and action.task_id != "":
 			b.ground.reserves.erase(code)
-	for code: String in pending.get("charged", []):
-		BattleCharge.spent(repo, state, code, int(pending["day"]))
-	for pair: Dictionary in pending.get("pairs", []):
+	for code in pending.charged:
+		BattleCharge.spent(repo, state, code, pending.day)
+	for pair in pending.pairs:
 		BattleTaskSystem.note_flank(state, pair)
 	b.rounds = n
 	b.last_resolved_day = state.absolute_day()
-	b.pending_round = {}
+	b.pending_round = null
 	b.quiet_since = -1
 	var broke: Array = []
 	__settle_breaks(repo, state, b, broke, __routed(repo, pending))
 	left.append_array(BattleRetreat.exits(repo, state, b, __own_odds(pending)))
-	events.append({"kind": "round", "battle_id": int(b.id), "round": n, "att_power": pending["att_power"],
-		"def_power": pending["def_power"], "odds": pending["odds"], "roll": pending["roll"], "eff": pending["eff"],
-		"tier": pending["tier"].get("tier", ""), "contexts": pending["contexts"], "costs": pending["costs"],
-		"unit_actions": pending.get("unit_actions", {}), "pairs": pending.get("pairs", []),
-		"results": results, "att": pending["att"], "def": pending["def"],
-		"town": String(b.town), "place_x_m": b.at().x, "place_y_m": b.at().y, "left": left.duplicate(true)})
+	events.append(__round_event(b, pending, n, results, left))
 	events.append_array(broke)
 	if __emptied(repo, state, b, events, left):
 		return {"ended": true}
@@ -405,22 +402,38 @@ static func __finish_round(repo: DataRepository, state: GameState, b: Battle, le
 	return {"ended": false}
 
 
+## The day's `round` event: the planned round as plain rows, which the day journal and the
+## battle's report keep, and what came of it.
+static func __round_event(b: Battle, pending: PendingRound, n: int, results: Dictionary, left: Array) -> Dictionary:
+	var row := pending.to_dict()
+	var att: Array = []
+	var def: Array = []
+	att.assign(pending.att)
+	def.assign(pending.def)
+	return {"kind": "round", "battle_id": int(b.id), "round": n, "att_power": pending.att_power,
+		"def_power": pending.def_power, "odds": pending.odds, "roll": pending.roll, "eff": pending.eff,
+		"tier": pending.tier.tier, "contexts": row["contexts"], "costs": row["costs"],
+		"unit_actions": row.get("unit_actions", {}), "pairs": row.get("pairs", []),
+		"results": results, "att": att, "def": def,
+		"town": String(b.town), "place_x_m": b.at().x, "place_y_m": b.at().y, "left": left.duplicate(true)}
+
+
 ## The units a fight of the round routed: the blocks of the side its tier routs, hand to hand there.
-static func __routed(repo: DataRepository, pending: Dictionary) -> Array[String]:
+static func __routed(repo: DataRepository, pending: PendingRound) -> Array[String]:
 	var out: Array[String] = []
-	for pair: Dictionary in pending.get("pairs", []):
-		var rout := String(BattleRounds.tier_of(repo, int(pair["eff"])).get("rout", "none"))
+	for pair in pending.pairs:
+		var rout := String(BattleRounds.tier_of(repo, pair.outcome.eff).get("rout", "none"))
 		if rout != "none":
-			out.append_array(BattlePairs.fighters(pair, "att" if rout == "attacker" else "def"))
+			out.append_array(pair.fighters("att" if rout == "attacker" else "def"))
 	return out
 
 
 ## The odds each unit fought its round at, code -> per mille for its own side.
-static func __own_odds(pending: Dictionary) -> Dictionary:
+static func __own_odds(pending: PendingRound) -> Dictionary:
 	var out := {}
-	for pair: Dictionary in pending.get("pairs", []):
-		for code: String in BattlePairs.members(pair):
-			out[code] = int(pair["odds"]) if code in pending["att"] else 1000 - int(pair["odds"])
+	for pair in pending.pairs:
+		for code in pair.members():
+			out[code] = pair.outcome.odds if code in pending.att else 1000 - pair.outcome.odds
 	return out
 
 
@@ -428,7 +441,7 @@ static func __own_odds(pending: Dictionary) -> Dictionary:
 ## order. Replay-safe: consume returns the saved rows for a known id, and `family_loss_ids`
 ## keeps those rows from being appended to the battle twice. The first refused id is returned
 ## (the round ignores it).
-static func settle_family_losses(repo: DataRepository, state: GameState, b: Battle, pending: Dictionary, n: int) -> Dictionary:
+static func settle_family_losses(repo: DataRepository, state: GameState, b: Battle, pending: PendingRound, n: int) -> Dictionary:
 	var refused := {}
 	var receipt: Dictionary = state.military_events.get("battle:%d:round:%d:personnel" % [int(b.id), n], {})
 	var by_unit: Dictionary = {}   # code -> Array[MenMove.OfCohort]
@@ -443,8 +456,8 @@ static func settle_family_losses(repo: DataRepository, state: GameState, b: Batt
 	codes.sort()
 	var place: Variant = place_label(repo, state, b.town, b.at())
 	for code: String in codes:
-		var side := "att" if code in pending["att"] else "def"
-		var order := String(pending.get("unit_actions", {}).get(code, {}).get("kind", pending["contexts"][side]["kind"]))
+		var side := "att" if code in pending.att else "def"
+		var order: String = pending.unit_actions[code].kind if pending.unit_actions.has(code) else pending.contexts[side].kind
 		var loss_id := "battle:%d:round:%d:%s" % [int(b.id), n, code]
 		var rows: Variant = FamilyLosses.consume(repo, state, loss_id, by_unit[code], {"place": place, "order": order})
 		# The id is fixed per round and unit, so an {error} cannot arise; if it did, nothing is appended.

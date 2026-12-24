@@ -26,7 +26,7 @@ func _fixture() -> Dictionary:
 	return f
 
 
-func _action(f: Dictionary) -> Dictionary:
+func _action(f: Dictionary) -> UnitAction:
 	return BattleRounds.unit_action(f.repo, f.state, f.battle, f.a)
 
 

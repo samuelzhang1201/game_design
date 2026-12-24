@@ -3,12 +3,13 @@ extends GutTest
 ## saves today and give them back unchanged: the rows of a round played to its event.
 
 const DrawnUp := preload("res://tests/fixtures/battle_drawn_up.gd")
+const SuiteData := preload("res://tests/suite_data.gd")
 
 const DAYS := 20   ## far more than the two lines need to close
 
 
 func test_the_rows_of_a_played_round_go_through_the_records_unchanged() -> void:
-	var repo := DataRepository.load_all()
+	var repo := SuiteData.repo()
 	var f := DrawnUp.field(repo, 11, ["infantry", "infantry", "archers"], ["infantry", "infantry", "archers"])
 	var event := __first_round(repo, f.state)
 	assert_false(event.is_empty(), "the lines met")
@@ -51,7 +52,7 @@ func test_an_action_keeps_a_chase_in_no_region() -> void:
 static func __first_round(repo: DataRepository, state: GameState) -> Dictionary:
 	for day in DAYS:
 		var result := BattleSystem.step_battle(repo, state, DrawnUp.ID)
-		for e: Dictionary in result.get("events", []):
+		for e: Dictionary in result.events:
 			if e["kind"] == "round":
 				return e
 		state.day += 1

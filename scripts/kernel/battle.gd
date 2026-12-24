@@ -28,8 +28,8 @@ var ended := false
 var finished := false
 ## The battles merged into this one, by their id.
 var sources: Dictionary[String, Absorbed] = {}
-## The round drawn and priced but not yet written (BattleSystem), {} between rounds.
-var pending_round: Dictionary = {}
+## The round drawn and priced but not yet written (BattleSystem), null between rounds.
+var pending_round: PendingRound = null
 
 ## Where it is fought, or null in a save from before battles had a place.
 var spot: Spot = null
@@ -65,6 +65,8 @@ func _flat() -> Array[String]:
 
 func _new_part(field: String) -> StateRecord:
 	match field:
+		"pending_round":
+			return PendingRound.new()
 		"spot":
 			return Spot.new()
 		"ground":

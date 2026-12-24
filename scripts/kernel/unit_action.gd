@@ -5,8 +5,8 @@ extends StateRecord
 ## same actions. A StateRecord.
 
 const ALWAYS: Array[String] = ["kind", "reason", "task_id"]
-const SOMETIMES: Array[String] = ["living_hold", "standoff", "close_defence", "pursuit_target",
-	"pursuit_region"]
+const SOMETIMES: Array[String] = ["living_hold", "standoff", "close_defence"]
+const FLAT: Array[String] = ["pursuit"]
 
 var kind := ""               ## hold, attack or retreat
 var reason: Variant = ""     ## why, a message
@@ -14,8 +14,18 @@ var task_id := ""            ## the task it carries out, "" for its side's actio
 var living_hold := false     ## left behind to hold the living
 var standoff := false        ## the lines stand off: nobody strikes yet
 var close_defence := false   ## a shooter that defends itself instead of attacking
-var pursuit_target := ""
-var pursuit_region := ""
+var pursuit: Pursuit = null  ## its chase, null when it chases nobody
+
+
+## Whom a unit is ordered to run down and where.
+class Pursuit:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["pursuit_target", "pursuit_region"]
+	var pursuit_target := ""   ## the foe the order names, "" for any who leaves
+	var pursuit_region := ""   ## the provinces it keeps to, "" for no bound
+
+	func _always() -> Array[String]:
+		return ALWAYS
 
 
 func _always() -> Array[String]:
@@ -24,6 +34,14 @@ func _always() -> Array[String]:
 
 func _sometimes() -> Array[String]:
 	return SOMETIMES
+
+
+func _flat() -> Array[String]:
+	return FLAT
+
+
+func _new_part(_field: String) -> StateRecord:
+	return Pursuit.new()
 
 
 static func make(of_kind: String, why: Variant, task := "") -> UnitAction:
@@ -47,10 +65,6 @@ func stand(why: Variant) -> void:
 	reason = why
 
 
-## Its chase: `target` in `region`, "" for none named. Both are saved once set.
-func chase(target: String, region: String) -> void:
-	touch()
-	pursuit_target = target
-	pursuit_region = region
-	_hold("pursuit_target")
-	_hold("pursuit_region")
+## The foe its chase names, "" for none or no chase.
+func named_quarry() -> String:
+	return pursuit.pursuit_target if pursuit != null else ""

@@ -109,7 +109,7 @@ func test_the_rounds_of_a_lost_battle_leave_them_alive() -> void:
 		var dead := __count(code, "dead")
 		for n in 6:
 			var out := BattleRounds.apply_round(data, s, [code], [s.foes.keys()[0]],
-				{"attacker_loss_permille": 700 if n < 5 else 1000, "wounded_share_permille": 0}, "a round", Callable(), "round %d" % n)
+				PendingRound.Toll.from_dict({"attacker_loss_permille": 700 if n < 5 else 1000, "wounded_share_permille": 0}), "a round", Callable(), "round %d" % n)
 			assert_false(out.has("error"), str(out.get("error")))
 		var spared := 0 if needed == "" else 1
 		assert_eq(MilitaryRoster.fit(s, code), 0)

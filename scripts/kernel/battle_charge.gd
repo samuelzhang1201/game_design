@@ -27,7 +27,7 @@ static func charging(repo: DataRepository, state: GameState, battle: Battle, cod
 			or state.absolute_day() < ready_day(state, battle, code) or not BattleTacticUse.of(battle, code) in ["", "charge"]:
 		return false
 	var action := BattleRounds.unit_action(repo, state, battle, code)
-	return action["kind"] == "attack" and not action.has("pursuit_target") \
+	return action.kind == "attack" and action.pursuit == null \
 		and "charge" in BattleRules.legal_actions(repo, state, int(battle.id), BattleRules.side_of(battle, code), code, foe)
 
 

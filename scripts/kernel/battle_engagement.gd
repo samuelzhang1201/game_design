@@ -32,17 +32,17 @@ static func chases(repo: DataRepository, state: GameState, battle: Battle, code:
 			or not Msg.is_blank(BattleDeployment.standing_off(repo, state, battle, code)):
 		return false
 	var action := BattleRounds.unit_action(repo, state, battle, code)
-	if action["kind"] != "attack":
+	if action.kind != "attack":
 		return false
-	return BattleTaskSystem.in_region(repo, state, code, String(action["pursuit_region"])) if action.has("pursuit_target") \
+	return BattleTaskSystem.in_region(repo, state, code, action.pursuit.pursuit_region) if action.pursuit != null \
 		else side_leaves(state, battle, __other(battle, code))
 
 
 ## The foe `code` runs after: the nearest leaving one it may lawfully follow (ties: the code), its
 ## task's own when that names one; "" when there is none.
 static func quarry(repo: DataRepository, state: GameState, battle: Battle, code: String) -> String:
-	var named := String(BattleRounds.unit_action(repo, state, battle, code).get("pursuit_target", ""))
-	return __nearest(repo, state, code, (battle[__other(battle, code)] as Array).filter(func(foe: String) -> bool:
+	var named := BattleRounds.unit_action(repo, state, battle, code).named_quarry()
+	return __nearest(repo, state, code, battle.units(__other(battle, code)).filter(func(foe: String) -> bool:
 		return named in ["", foe] and leaving(state, battle, foe) and Units.can_fight(repo, state, foe) \
 			and not Units.record(state, foe).tie.captured \
 			and lawful(repo, state, battle, code, foe)))
@@ -61,8 +61,8 @@ static func reaches(repo: DataRepository, state: GameState, code: String, foe: S
 
 ## The day's fights, in the order they are drawn: the lines' by file, then each foe who leaves with
 ## those who caught him; at a town each defender with the stormers beside him.
-static func pairs(repo: DataRepository, state: GameState, battle: Battle) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+static func pairs(repo: DataRepository, state: GameState, battle: Battle) -> Array[LinePair]:
+	var out: Array[LinePair] = []
 	if String(battle.town) != "":
 		out = __struck(repo, state, battle, "storm", "def", battle.def)
 	else:
@@ -74,7 +74,7 @@ static func pairs(repo: DataRepository, state: GameState, battle: Battle) -> Arr
 	return out
 
 
-static func __lines(repo: DataRepository, state: GameState, battle: Battle) -> Array[Dictionary]:
+static func __lines(repo: DataRepository, state: GameState, battle: Battle) -> Array[LinePair]:
 	var ready: Array[String] = []
 	var attacking: Array[String] = []
 	var held: Array[String] = []
@@ -85,12 +85,12 @@ static func __lines(repo: DataRepository, state: GameState, battle: Battle) -> A
 				continue
 			ready.append(code)
 			var action := BattleRounds.unit_action(repo, state, battle, code)
-			if action["kind"] == "attack" and not action.has("pursuit_target"):   # a pursuer kept from its chase defends itself
+			if action.kind == "attack" and action.pursuit == null:   # a pursuer kept from its chase defends itself
 				attacking.append(code)
-			if battle.ground.reserves.has(code) and action["task_id"] == "":
+			if battle.ground.reserves.has(code) and action.task_id == "":
 				held.append(code)
-	var out: Array[Dictionary] = []
-	for pair: Dictionary in BattlePairs.plan(battle, ready, attacking, BattleRanged.shooting(repo, state, battle, ready),
+	var out: Array[LinePair] = []
+	for pair in BattlePairs.plan(battle, ready, attacking, BattleRanged.shooting(repo, state, battle, ready),
 			BattleTaskSystem.flanking(repo, state, battle).merged(BattleTacticUse.rides(repo, state, battle)), held):
 		if __keep_lawful(repo, state, battle, pair, attacking):
 			out.append(pair)
@@ -99,14 +99,14 @@ static func __lines(repo: DataRepository, state: GameState, battle: Battle) -> A
 
 ## The fights of those of `targets`, units of `side`, whom a foe has reached.
 static func __struck(repo: DataRepository, state: GameState, battle: Battle, kind: String, side: String,
-		targets: Array) -> Array[Dictionary]:
+		targets: Array) -> Array[LinePair]:
 	var strikes: Array[Dictionary] = []
 	var shooters: Array[String] = []
 	var attacking: Array[String] = []
 	var there := targets.filter(func(code: String) -> bool:
 		return Units.can_fight(repo, state, code) and not Units.record(state, code).tie.captured)
 	var ranked: Array = []
-	for code: String in battle["def" if side == "att" else "att"]:
+	for code: String in battle.units("def" if side == "att" else "att"):
 		if not stands(repo, state, battle, code) or (kind == "pursuit" and not chases(repo, state, battle, code)) \
 				or (kind == "storm" and battle.ground.reserves.has(code)):
 			continue
@@ -119,10 +119,10 @@ static func __struck(repo: DataRepository, state: GameState, battle: Battle, kin
 		if BattleLines.is_shooter(repo, state, row[1]):
 			shooters.append(row[1])
 	for code: String in battle.att + battle.def:
-		if BattleRounds.unit_action(repo, state, battle, code)["kind"] == "attack":
+		if BattleRounds.unit_action(repo, state, battle, code).kind == "attack":
 			attacking.append(code)
-	var out: Array[Dictionary] = []
-	for pair: Dictionary in BattlePairs.struck(kind, side, strikes, shooters):
+	var out: Array[LinePair] = []
+	for pair in BattlePairs.struck(kind, side, strikes, shooters):
 		if __keep_lawful(repo, state, battle, pair, attacking):
 			out.append(pair)
 	return out
@@ -130,18 +130,16 @@ static func __struck(repo: DataRepository, state: GameState, battle: Battle, kin
 
 ## Takes out of `pair` those the terms or the laws bar from its main foe. Whether it is fought:
 ## somebody left in it attacks, and lawfully.
-static func __keep_lawful(repo: DataRepository, state: GameState, battle: Battle, pair: Dictionary,
+static func __keep_lawful(repo: DataRepository, state: GameState, battle: Battle, pair: LinePair,
 		attacking: Array[String]) -> bool:
 	var fought := false
 	for side: String in BattleSystem.SIDES:
-		var foe := faced(pair, side)
-		for part: String in ["_flank", "_shots"]:
-			var kept: Array[String] = []
-			kept.assign((pair[side + part] as Array).filter(func(code: String) -> bool:
-				return lawful(repo, state, battle, code, foe)))
-			pair[side + part] = kept
+		var foe := pair.faced(side)
+		for part: Array[String] in [pair.flank(side), pair.shots(side)]:
+			var kept := part.filter(func(code: String) -> bool: return lawful(repo, state, battle, code, foe))
+			part.assign(kept)
 			fought = fought or kept.any(func(code: String) -> bool: return code in attacking)
-		var main := String(pair[side])
+		var main := pair.main(side)
 		fought = fought or (main in attacking and lawful(repo, state, battle, main, foe))
 	return fought
 
@@ -153,50 +151,45 @@ static func lawful(repo: DataRepository, state: GameState, battle: Battle, code:
 	return action in BattleRules.legal_actions(repo, state, int(battle.id), BattleRules.side_of(battle, code), code, foe)
 
 
-## The fight of `pairs` that `code` is in, {} when it is in none.
-static func pair_of(pairs_: Array[Dictionary], code: String) -> Dictionary:
-	for pair: Dictionary in pairs_:
-		if code in BattlePairs.members(pair):
+## The fight of `pairs` that `code` is in, null when it is in none.
+static func pair_of(pairs_: Array[LinePair], code: String) -> LinePair:
+	for pair in pairs_:
+		if code in pair.members():
 			return pair
-	return {}
-
-
-## The block that `side` strikes in a fight.
-static func faced(pair: Dictionary, side: String) -> String:
-	return String(pair["def" if side == "att" else "att"])
+	return null
 
 
 ## Whether a foe strikes one of `codes` on the flank today.
 static func flanked(repo: DataRepository, state: GameState, battle: Battle, codes: Array) -> bool:
-	for pair: Dictionary in pairs(repo, state, battle):
-		if pair["kind"] == "line" and ((pair["att"] in codes and not (pair["def_flank"] as Array).is_empty())
-				or (pair["def"] in codes and not (pair["att_flank"] as Array).is_empty())):
+	for pair in pairs(repo, state, battle):
+		if pair.kind == "line" and ((pair.att in codes and not pair.def_flank.is_empty())
+				or (pair.def in codes and not pair.att_flank.is_empty())):
 			return true
 	return false
 
 
 ## The strength of every member of a fight against those it faces there.
-static func powers(repo: DataRepository, state: GameState, battle: Battle, pair: Dictionary) -> Dictionary:
+static func powers(repo: DataRepository, state: GameState, battle: Battle, pair: LinePair) -> Dictionary:
 	var out := {}
 	var stance := func(code: String) -> String: return BattleSystem.stance_of(state, code)
 	for side: String in BattleSystem.SIDES:
-		var foes := BattlePairs.fighters(pair, "def" if side == "att" else "att")
-		for code: String in BattlePairs.fighters(pair, side) + (pair[side + "_shots"] as Array):
+		var foes := pair.fighters("def" if side == "att" else "att")
+		for code in pair.fighters(side) + pair.shots(side):
 			out[code] = int(BattleRounds.unit_strength(repo, state, code, stance,
-				BattleRounds.unit_action(repo, state, battle, code)["kind"] == "attack", foes).get("power", 0))
+				BattleRounds.unit_action(repo, state, battle, code).kind == "attack", foes).get("power", 0))
 	return out
 
 
-## What scales `code`'s losses in its fight: `{kind, loss_permille, reason}`. A foe who leaves is cut
+## What scales `code`'s losses in its fight. A foe who leaves is cut
 ## down (`pursuit`); a block that horse charges takes the `shock`; one that only shooters face is
 ## `ranged`; the rest is `melee`. The battle's events may expose or cover a unit besides.
-static func context(repo: DataRepository, state: GameState, battle: Battle, pair: Dictionary, code: String) -> Dictionary:
+static func context(repo: DataRepository, state: GameState, battle: Battle, pair: LinePair, code: String) -> PendingRound.Context:
 	var side := BattleRules.side_of(battle, code)
-	var foes := BattlePairs.fighters(pair, "def" if side == "att" else "att")
+	var foes := pair.fighters("def" if side == "att" else "att")
 	var kind := "melee"
 	if leaving(state, battle, code):
 		kind = "pursuit"
-	elif code == pair[side] and foes.any(func(foe: String) -> bool: return BattleCharge.charging(repo, state, battle, foe, code)):
+	elif code == pair.main(side) and foes.any(func(foe: String) -> bool: return BattleCharge.charging(repo, state, battle, foe, code)):
 		kind = "shock"
 	elif foes.all(func(foe: String) -> bool: return BattleLines.is_shooter(repo, state, foe)):
 		kind = "ranged"
@@ -205,7 +198,11 @@ static func context(repo: DataRepository, state: GameState, battle: Battle, pair
 		if modifier.unit == code and int(modifier.until_day) >= state.absolute_day():
 			@warning_ignore("integer_division")
 			scale = scale * int(modifier.exposure_permille) / 1000
-	return {"kind": kind, "loss_permille": scale, "reason": Msg.make("battle.reason.casualties", {"phase": kind})}
+	var out := PendingRound.Context.new()
+	out.kind = kind
+	out.loss_permille = scale
+	out.reason = Msg.make("battle.reason.casualties", {"phase": kind})
+	return out
 
 
 static func __other(battle: Battle, code: String) -> String:

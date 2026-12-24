@@ -192,6 +192,10 @@ transaction committed battles still holds the old one. Its groups (`ground`, `co
 a battle, is null when the save names none. `conduct.tactics` is null until the choice was
 offered; `chosen()` reads it.
 
+A round drawn and priced but not yet written is the battle's `pending_round`, a `PendingRound`
+(null between rounds): its fights are `LinePair`s and each unit's action a `UnitAction`, so
+that a retry applies the same round. The day's `round` event keeps them as plain rows.
+
 Derived indexes are never saved and are rebuilt when stale:
 
 - `MilitaryIndex` (`state.military_index`): person → cohort ids. Kept current by

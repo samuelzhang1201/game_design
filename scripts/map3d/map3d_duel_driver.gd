@@ -101,12 +101,12 @@ static func gather(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary) -
 	for id: int in battles:
 		for pair in Map3DBattleGroups.fights(ctx, game, battles[id]):
 			var fight := Map3DDuelPairing.Fight.new()
-			fight.a = __front(ctx.repo, pieces, String(pair["att"]))
-			fight.b = __front(ctx.repo, pieces, String(pair["def"]))
+			fight.a = __front(ctx.repo, pieces, pair.att)
+			fight.b = __front(ctx.repo, pieces, pair.def)
 			for side: String in BattleSystem.SIDES:
-				for code: String in BattlePairs.fighters(pair, side):
-					var storms: bool = pair["kind"] == "storm" and side == "att"
-					var mute: bool = code == pair[side] and pieces.has(code) \
+				for code: String in pair.fighters(side):
+					var storms: bool = pair.kind == "storm" and side == "att"
+					var mute: bool = code == pair.main(side) and pieces.has(code) \
 						and not Map3DDuel.strikes(ctx.repo.army_art.get((pieces[code] as Map3DPiece).build.model, {}))
 					if (storms or mute) and pieces.has(code) and not BattleLines.is_shooter(ctx.repo, st, code):
 						fight.loose.append_array(__front(ctx.repo, pieces, code, false))
