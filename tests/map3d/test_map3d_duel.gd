@@ -53,63 +53,66 @@ func test_the_installed_infantry_duels_and_falls() -> void:
 func test_turn_is_stable_and_in_range() -> void:
 	for n in 40:
 		var t := Map3DDuel.turn("P", n, 3, 2, 0.15, 0.15, 0.3)
-		assert_eq(t, Map3DDuel.turn("P", n, 3, 2, 0.15, 0.15, 0.3), "the same pair and turn, the same choice")
-		assert_between(int(t["strike"]), 0, 2)
-		assert_between(int(t["reply_variant"]), 0, 1)
-		assert_between(float(t["rest_u"]), 0.0, 1.0)
-		assert_true(String(t["striker"]) in ["a", "b"])
-		assert_true(String(t["reply"]) in ["BLOCK", "HIT"])
+		var again := Map3DDuel.turn("P", n, 3, 2, 0.15, 0.15, 0.3)
+		assert_eq([t.striker, t.strike, t.reply, t.variant, t.rest_u], [again.striker, again.strike, again.reply, again.variant, again.rest_u],
+			"the same pair and turn, the same choice")
+		assert_between(t.strike, 0, 2)
+		assert_between(t.variant, 0, 1)
+		assert_between(t.rest_u, 0.0, 1.0)
+		assert_true(t.striker in [0, 1])
+		assert_true(t.reply in ["BLOCK", "HIT"])
 
 
 func test_turn_zero_is_the_attackers() -> void:
 	for key: String in ["P", "Q", "R", "S"]:
-		assert_eq(Map3DDuel.turn(key, 0, 3, 2, 0.0, 1.0, 0.3)["striker"], "a")
+		assert_eq(Map3DDuel.turn(key, 0, 3, 2, 0.0, 1.0, 0.3).striker, 0)
 
 
 func test_turns_alternate_without_double_or_steal() -> void:
-	var seq: Array = range(8).map(func(n: int) -> String: return Map3DDuel.turn("P", n, 3, 2, 0.0, 0.0, 0.3)["striker"])
-	assert_eq(seq, ["a", "b", "a", "b", "a", "b", "a", "b"])
-	var stolen: Array = range(8).map(func(n: int) -> String: return Map3DDuel.turn("P", n, 3, 2, 1.0, 0.0, 0.3)["striker"])
-	assert_eq(stolen, ["a", "a", "a", "a", "a", "a", "a", "a"], "steal 1: the attacker takes every turn")
+	var seq: Array = range(8).map(func(n: int) -> int: return Map3DDuel.turn("P", n, 3, 2, 0.0, 0.0, 0.3).striker)
+	assert_eq(seq, [0, 1, 0, 1, 0, 1, 0, 1])
+	var stolen: Array = range(8).map(func(n: int) -> int: return Map3DDuel.turn("P", n, 3, 2, 1.0, 0.0, 0.3).striker)
+	assert_eq(stolen, [0, 0, 0, 0, 0, 0, 0, 0], "steal 1: the attacker takes every turn")
 
 
 func test_the_hit_share() -> void:
 	for n in 50:
-		assert_eq(Map3DDuel.turn("P", n, 3, 2, 0.15, 0.15, 0.0)["reply"], "BLOCK")
-		assert_eq(Map3DDuel.turn("P", n, 3, 2, 0.15, 0.15, 1.0)["reply"], "HIT")
+		assert_eq(Map3DDuel.turn("P", n, 3, 2, 0.15, 0.15, 0.0).reply, "BLOCK")
+		assert_eq(Map3DDuel.turn("P", n, 3, 2, 0.15, 0.15, 1.0).reply, "HIT")
 
 
 func test_pairs_do_not_turn_in_step() -> void:
 	var firsts: Dictionary = {}
 	for key: String in ["A", "B", "C", "D", "E", "F", "G", "H"]:
-		firsts["%s|%s" % [Map3DDuel.turn(key, 0, 3, 2, 0.15, 0.15, 0.3)["strike"],
-			snappedf(Map3DDuel.turn(key, 0, 3, 2, 0.15, 0.15, 0.3)["rest_u"], 0.01)]] = true
+		firsts["%s|%s" % [Map3DDuel.turn(key, 0, 3, 2, 0.15, 0.15, 0.3).strike,
+			snappedf(Map3DDuel.turn(key, 0, 3, 2, 0.15, 0.15, 0.3).rest_u, 0.01)]] = true
 	assert_gt(firsts.size(), 4, "eight pairs open with different strikes and pauses")
 
 
 func test_timing_meets_at_contact() -> void:
 	# strike 1.0 s meeting at 0.4 (0.4 s in), reply 0.8 s at 0.25 (0.2 s in): the reply starts 0.2 s later.
-	assert_eq(Map3DDuel.timing(1.0, 0.4, 0.8, 0.25), {"strike_at": 0.0, "reply_at": 0.2, "contact_at": 0.4, "end": 1.0})
+	var first := Map3DDuel.timing(1.0, 0.4, 0.8, 0.25)
+	assert_eq([first.strike_at, first.reply_at, first.contact_at, first.end], [0.0, 0.2, 0.4, 1.0])
 	# strike 0.5 s at 0.2 (0.1 s in), reply 1.0 s at 0.5 (0.5 s in): the strike waits 0.4 s.
 	var late := Map3DDuel.timing(0.5, 0.2, 1.0, 0.5)
-	assert_almost_eq(float(late["strike_at"]), 0.4, 0.0001)
-	assert_eq(float(late["reply_at"]), 0.0)
-	assert_almost_eq(float(late["end"]), 1.0, 0.0001)
+	assert_almost_eq(late.strike_at, 0.4, 0.0001)
+	assert_eq(late.reply_at, 0.0)
+	assert_almost_eq(late.end, 1.0, 0.0001)
 
 
 func test_timing_names_the_contact() -> void:
 	# strike 1.2 s meeting at 0.5 (0.6 s in), reply 0.8 s at 0.25 (0.2 s in): the reply starts at 0.4, both meet at 0.6.
 	var t := Map3DDuel.timing(1.2, 0.5, 0.8, 0.25)
-	assert_almost_eq(float(t["strike_at"]), 0.0, 0.0001)
-	assert_almost_eq(float(t["reply_at"]), 0.4, 0.0001)
-	assert_almost_eq(float(t["contact_at"]), 0.6, 0.0001)
-	assert_almost_eq(float(t["end"]), 1.2, 0.0001)
+	assert_almost_eq(t.strike_at, 0.0, 0.0001)
+	assert_almost_eq(t.reply_at, 0.4, 0.0001)
+	assert_almost_eq(t.contact_at, 0.6, 0.0001)
+	assert_almost_eq(t.end, 1.2, 0.0001)
 	# strike 0.6 s at 0.25 (0.15 s in), reply 1.0 s at 0.75 (0.75 s in): the strike waits 0.6, they meet at 0.75.
 	var late := Map3DDuel.timing(0.6, 0.25, 1.0, 0.75)
-	assert_almost_eq(float(late["strike_at"]), 0.6, 0.0001)
-	assert_almost_eq(float(late["reply_at"]), 0.0, 0.0001)
-	assert_almost_eq(float(late["contact_at"]), 0.75, 0.0001)
-	assert_almost_eq(float(late["end"]), 1.2, 0.0001)
+	assert_almost_eq(late.strike_at, 0.6, 0.0001)
+	assert_almost_eq(late.reply_at, 0.0, 0.0001)
+	assert_almost_eq(late.contact_at, 0.75, 0.0001)
+	assert_almost_eq(late.end, 1.2, 0.0001)
 
 
 ## `pair_spacing` keeps its answers, for it is asked of every pair of the mixed fight every frame.

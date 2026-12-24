@@ -1,7 +1,7 @@
 class_name Map3DUnitTurn
 extends RefCounted
 ## How an ordinary piece turns. WALKING it faces its day's route across a stretch of road either side
-## of where it is drawn (`walk_heading`), so at a corner it wheels round over the road it walks while
+## of where it is drawn (`follow`), so at a corner it wheels round over the road it walks while
 ## its men keep marching. STANDING, a turn of `map3d_unit_pivot_min_deg` or more is stepped
 ## (`pivot`): each figure is posed by its arm's turn -> pose provider (Map3DLocomotionPolicy.policy,
 ## the Map3DPivotProvider solve; the gun crew by its model's own pivot clips, `_provider`) while the
@@ -20,33 +20,18 @@ static var solved: Dictionary = {}  ## [arm, clip, turn_udeg, phase] -> the prov
 static var spent: Array = [-1, 0]  ## [process frame, battle solves made in it] (step_figure's budget)
 
 
-## The way a WALKING piece faces at the day's `share`: its day's route (Map3DUnits.along_day) from
-## `reach_m` world metres behind where it is drawn to as far ahead (clamped to the day's ends);
-## ZERO when that span is too short to say.
-static func walk_heading(day: Dictionary, share: float, reach_m: float) -> Vector2:
-	var pts := PackedVector2Array([day["from"]]) + (day.get("via", PackedVector2Array()) as PackedVector2Array) \
-		+ PackedVector2Array([day["to"]])
-	var total := 0.0
-	for i in range(1, pts.size()):
-		total += pts[i - 1].distance_to(pts[i])
-	if total <= 0.0:
-		return Vector2.ZERO
-	var s0 := float(day["s0"])
-	var f := clampf((share - s0) / maxf(1.0 - s0, 0.001), 0.0, 1.0)
-	var df := reach_m / total
-	var span := MarchRoute.along(pts, f + df) - MarchRoute.along(pts, f - df)
-	return span.normalized() if span.length() > Map3DUnits.TRACK_MIN_M else Vector2.ZERO
-
-
-## Map3DUnits.track, but a WALKING piece takes its heading from its road (`walk_heading` over
-## `map3d_unit_turn_reach` of its half-diagonals), so it wheels round a corner as it walks.
-static func track(repo: DataRepository, piece: Map3DPiece, kept: Dictionary, from: Vector2, at: Vector2,
-		day: Dictionary, share: float, walks: bool) -> Dictionary:
-	var out := Map3DUnits.track(kept, from, at)
-	var road := walk_heading(day, share, repo.bal("map3d_unit_turn_reach") * piece.build.extent.length()
-		* piece.build.node.transform.basis.get_scale().x) if walks else Vector2.ZERO
-	if road != Vector2.ZERO: out["heading"] = road
-	return out
+## Keeps `track` of a piece drawn at `at` now. A piece that `walks` takes its heading from its road
+## (Map3DDayMarch.heading over `map3d_unit_turn_reach` of its half-diagonals), so it wheels round a
+## corner as it walks.
+static func follow(repo: DataRepository, piece: Map3DPiece, track: Map3DTrack, at: Vector2, day: Map3DDayMarch,
+		share: float, walks: bool) -> void:
+	track.advance(at)
+	if not walks:
+		return
+	var road := day.heading(share, repo.bal("map3d_unit_turn_reach") * piece.build.extent.length()
+		* piece.build.node.transform.basis.get_scale().x)
+	if road != Vector2.ZERO:
+		track.heading = road
 
 
 ## One frame of a piece's turn from `yaw` to `want`: walking (or settling) it wheels at `rate` rad/s

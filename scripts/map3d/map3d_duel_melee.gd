@@ -14,7 +14,7 @@ static func speed(anims: Array, scale: float) -> void:
 ## The turn's strike is told once, `swing_lead_s` turn-clock seconds before its
 ## contact: a SWING onto `swings` (the whoosh before the blow).
 static func swing(turn: Map3DDuelBout.Turn, t: float, tune: Map3DDuelTune, swings: Array[Map3DDuelBout.Blow]) -> void:
-	if not turn.swung and t >= turn.contact_at - tune.swing_lead_s:
+	if not turn.swung and t >= turn.timing.contact_at - tune.swing_lead_s:
 		turn.swung = true
 		swings.append(Map3DDuelBout.Blow.new("SWING", turn.striker))
 
