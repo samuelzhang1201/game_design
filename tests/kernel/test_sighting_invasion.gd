@@ -85,7 +85,7 @@ func test_the_no_orders_run_sees_the_invasion() -> void:
 	var e: Dictionary = s.foes[hidden]
 	SpySystem.observe(repo, s, {"id": 0, "x_m": int(e["x_m"]), "y_m": int(e["y_m"])})
 	var g: Sighting = s.sightings.get(hidden)
-	assert_eq(String(g.get("source", "")), "spy", "the spy's report leaves a ghost")
+	assert_eq(g.source, "spy", "the spy's report leaves a ghost")
 	assert_eq([g.x_m, g.y_m, g.day], [int(e["x_m"]), int(e["y_m"]), s.absolute_day()],
 		"at the column's true place, today")
 	assert_gt(g.men, 0)
