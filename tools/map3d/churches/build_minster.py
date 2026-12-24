@@ -4,8 +4,9 @@
   python3 tools/map3d/churches/build_minster.py [--out folder]
 
 The one church a whole region knows, a tier above the city's: two towers under spires at its
-front, a great window between them over the door, a high nave of six bays held by flying
-buttresses over its aisles, transepts near its far end, a short square-ended choir. Its plan
+front, between them a west front with a deep portal and a great window set into its wall, a high
+nave of six bays held by flying buttresses over its aisles, transepts near its far end whose
+roof meets the nave's at one height under a ridge turret, a short square-ended choir. Its plan
 follows the model Tripo made of the reference picture
 (assets/3D/model_wip/tripo_inbox/buildings/minster/, a local work folder); its turrets are towers
 here, so that its outline stands over the city church's one spire. In metres, twice life size,
@@ -28,6 +29,8 @@ CROSS, NAVE_END, FRONT = (-40.0, -22.0), 40.0, 50.0        # the transepts; wher
 CHOIR = -58.0                                 # the choir's square end
 REACH = 30.0                                  # how far the transepts reach from the middle
 TOWER_X, TOWER_Z, TOWER_H, TOWER_TOP, TIP = 16.5, 46.0, 6.0, 76.0, 110.0
+WEST = 2.8                                    # how deep the door and the great window lie in the west front
+TURRET, TURRET_TIP = 2.2, 82.0                # the ridge turret over the crossing: half its width, its spire's point
 
 
 def nave(m):
@@ -35,14 +38,16 @@ def nave(m):
     wide = lambda u: Hole(u, 4.6, 9.6, 2.2, lights=2)
     clear = lambda u: Hole(u, 27.8, 33.2, 1.9, lights=2)
     bc.basilica(m, 0.0, CROSS[1], NAVE_END, W, AISLE, LOW, LEAN, EAVE, RIDGE, 6, "slate", wide, clear, 2.6, 7.5, fly=True)
-    bc.hall(m, -W, W, NAVE_END - 0.5, FRONT, EAVE, RIDGE, "z", (0, 0, 0, 0))
-    front = Face(0.0, FRONT, "+z")
-    bc.gable(m, front, W, EAVE, RIDGE, [(13.6, [Hole(0.0, 0.5, 6.4, 2.6, "door", splay=2.4)]), (39.0, [Hole(0.0, 17.0, 27.4, 5.6, lights=6, splay=0.8)]),
-        (None, [Hole(0.0, 46.6, None, 1.9)])])
-    bc.portal(m, front, 0.0, 2.6, 6.4, DEEP, 4)
-    bc.door_steps(m, front, 0.0, 4.6, 1.4)
-    bc.course(m, front, -W, W, 14.0)
-    bc.course(m, front, -W, W, 39.2)
+    bc.hall(m, -W, W, NAVE_END - 0.5, FRONT, EAVE, RIDGE, "z", (0, 0, 0, WEST / DEEP))
+    front = Face(0.0, FRONT, "+z")                                    # the west front: a wall WEST thick, its openings at its back
+    bc.gable(m, front, W, EAVE, RIDGE, [(17.0, [Hole(0.0, 0.5, 6.4, 2.6, "door", splay=3.3)]), (41.5, [Hole(0.0, 19.0, 28.0, 5.6, lights=6, splay=1.5)]),
+        (None, [Hole(0.0, 48.0, None, 1.9)])], deep=WEST)
+    bc.portal(m, front, 0.0, 2.6, 6.4, WEST, 6)                       # six orders, each back behind the last
+    bc.door_steps(m, front, 0.0, 6.2, 2.0)
+    for u0, u1 in ((-W, -6.6), (6.6, W)):
+        bc.plinth(m, front, u0, u1)
+        bc.course(m, front, u0, u1, 17.4)
+    bc.course(m, front, -W, W, 41.8)
     bc.cross(m, front, RIDGE + 0.6, RIDGE + 4.4, -0.4)
 
 
@@ -70,10 +75,17 @@ def towers(m):
 
 
 def transepts(m):
-    """The transepts: a gable with a great window at each end, a door under the south one."""
+    """The transepts: a gable with a great window and a door at each end. Over the crossing the
+    nave's roof runs on through theirs, both ridges at one height, and a turret stands where they meet."""
     t0, t1 = CROSS
     tw, tz = (t1 - t0) / 2, (t0 + t1) / 2
     bc.hall(m, -REACH, REACH, t0, t1, EAVE, RIDGE, "x")
+    bc.saddle(m, Face(0.0, t1, "+z"), t1 - t0, W, EAVE, RIDGE, "slate", ends=0.0)
+    m.solid("slate", [[(a, y, b) for a, b in bc.polygon(0.0, tz, q)] for q, y in ((TURRET * 1.25, RIDGE - 3.0), (TURRET, RIDGE + 3.0), (TURRET, RIDGE + 9.0))])
+    if near(1):
+        m.solid("stone", [[(a, y, b) for a, b in bc.polygon(0.0, tz, TURRET + 0.25)] for y in (RIDGE + 8.6, RIDGE + 9.1)], shade=1.05)
+    bc.spire(m, 0.0, tz, TURRET, RIDGE + 9.1, TURRET_TIP)
+    bc.finial(m, 0.0, tz, TURRET_TIP - 0.2, TURRET_TIP + 2.4)
     for s, out in ((-1, "-x"), (1, "+x")):
         f = Face(s * REACH, tz, out)
         bc.gable(m, f, tw, EAVE, RIDGE, [(13.0, [Hole(0.0, 0.5, 4.8, 1.7, "door", splay=1.0)]), (41.0, [Hole(0.0, 16.0, 28.0, 4.4, lights=4, splay=0.7)]),
