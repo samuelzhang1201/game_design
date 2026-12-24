@@ -38,7 +38,7 @@ const __GRASPING := ["venal", "vain"]
 static func bound_hosts(repo: DataRepository, state: GameState, battle: Battle) -> Array[String]:
 	var out: Array[String] = []
 	var foe := BattleParley.other_side(BattleParley.crown_side(state, battle))
-	for code: String in battle.units(foe):
+	for code: String in battle.side(foe).units:
 		var row: Regiment = state.foes.get(code)
 		var host := row.host if row != null else ""
 		if EnemyAi.role_of(repo, state, host) == "" or not state.ai_hosts.has(host) or BattleRetreat.homeward(state, code):
@@ -65,7 +65,7 @@ static func may_go_home(repo: DataRepository, state: GameState, hosts: Array[Str
 
 ## The one who speaks for `side`: its commander, else its ablest officer; "" for none.
 static func speaker(repo: DataRepository, state: GameState, battle: Battle, side: String) -> String:
-	var person := String((battle.conduct.commanders as Dictionary).get(side, ""))
+	var person := battle.side(side).commander
 	return person if state.characters.has(person) \
 		else BattleCommand.select(state, BattleParley.champions(repo, state, battle, side), "")
 
@@ -97,8 +97,8 @@ static func price(repo: DataRepository, state: GameState, hosts: Array[String]) 
 static func reluctance(repo: DataRepository, state: GameState, battle: Battle, hosts: Array[String]) -> int:
 	var crown := BattleParley.crown_side(state, battle)
 	var foe := BattleParley.other_side(crown)
-	var theirs: Array = battle.units(foe)
-	var ours: Array = battle.units(crown)
+	var theirs: Array = battle.side(foe).units
+	var ours: Array = battle.side(crown).units
 	var stance := func(code: String) -> String: return BattleSystem.stance_of(state, code)
 	var odds := BattleRounds.odds_permille(BattleRounds.side_power(repo, state, theirs, stance, true, ours),
 		BattleRounds.side_power(repo, state, ours, stance, false, theirs))
@@ -217,7 +217,7 @@ static func court_price(repo: DataRepository, outcome: String) -> Dictionary:
 
 ## The envoys' step of a parley: the enemy's opening in `called`, and the king's answers.
 static func decision(repo: DataRepository, state: GameState, battle: Battle) -> Dictionary:
-	var id := int(battle.id)
+	var id := battle.id
 	var opened := opening(repo, state, battle)
 	return {"token": "parley:%d:%d:%s" % [id, state.absolute_day(), STEP], "kind": BattleParley.KIND, "battle_id": id,
 		"step": STEP, "called": opened, "choices": choices_for(repo, state, battle, opened), "selected": ""}
@@ -261,10 +261,10 @@ static func is_news(line: Dictionary) -> bool:
 ## `choice` "" when no king answered.
 static func __line(repo: DataRepository, state: GameState, battle: Battle, asked: Dictionary, choice: String) -> Dictionary:
 	var crown := BattleParley.crown_side(state, battle)
-	return {"kind": STEP, "battle_id": int(battle.id), "token": String(asked["token"]), "crown_side": crown,
+	return {"kind": STEP, "battle_id": battle.id, "token": String(asked["token"]), "crown_side": crown,
 		"crown": speaker(repo, state, battle, crown), "enemy": speaker(repo, state, battle, BattleParley.other_side(crown)),
 		"opening": String(asked["called"]), "choice": choice, "agreed": "", "gold": 0, "effects": [],
-		"att": battle.codes("att"), "def": battle.codes("def"), "town": String(battle.town),
+		"att": battle.att.codes(), "def": battle.def.codes(), "town": battle.town,
 		"place_x_m": battle.at().x, "place_y_m": battle.at().y}
 
 
@@ -287,8 +287,8 @@ static func __charge(repo: DataRepository, state: GameState, line: Dictionary) -
 static func __carry_out(repo: DataRepository, state: GameState, battle: Battle, hosts: Array[String], line: Dictionary, events: Array) -> void:
 	var outcome := String(line["agreed"])
 	var crown := String(line["crown_side"])
-	var ours: Array = battle.codes(crown)
-	var theirs: Array = battle.codes(BattleParley.other_side(crown))
+	var ours: Array = battle.side(crown).codes()
+	var theirs: Array = battle.side(BattleParley.other_side(crown)).codes()
 	if outcome == CROWN_LEAVES:
 		for code: String in ours:
 			BattleRetreat.fall_back(repo, state, code, battle)
@@ -296,7 +296,7 @@ static func __carry_out(repo: DataRepository, state: GameState, battle: Battle, 
 	for host: String in hosts:
 		HostMind.edit_of(state, host).hold_talks_until(state.absolute_day() + int(repo.bal("parley_cooldown_days")))
 	BattleSystem.close(repo, state, battle, String(ENDS[outcome]), events)
-	state.battles = state.battles.filter(func(b: Battle) -> bool: return b.id != int(battle.id))
+	state.battles = state.battles.filter(func(b: Battle) -> bool: return b.id != battle.id)
 	if int(line["gold"]) > 0:
 		HostMind.edit_of(state, leading_host(repo, state, hosts)).add_plunder(int(line["gold"]))
 	for host: String in hosts:

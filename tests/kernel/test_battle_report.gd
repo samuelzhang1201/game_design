@@ -177,7 +177,7 @@ func test_the_next_letter_tells_the_days_between() -> void:
 	assert_gt(int(between["dead"]), 0, "the days between cost men")
 	s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	var battle: Battle = s.battles[0]
-	BattleLetters.route(repo, s, [{"kind": "break", "battle_id": int(battle.id), "codes": [m[1]]}])
+	BattleLetters.route(repo, s, [{"kind": "break", "battle_id": battle.id, "codes": [m[1]]}])
 	var letters := _battle_letters(s)
 	assert_eq(letters.size(), 2)
 	var text := _text_of(letters.filter(func(l: Missive) -> bool: return "breaks and flees" in _text_of(l))[0])
@@ -195,7 +195,7 @@ func test_a_militia_gone_home_is_told_in_the_letter_of_the_battle_that_ended() -
 	var had := _battle_letters(s).size()
 	var b: Battle = s.battles[0]
 	BattleLetters.route(repo, s, [
-		{"kind": "end", "battle_id": int(b.id), "why": "routed", "winner": "def", "att": [], "def": b.def, "rounds": 2,
+		{"kind": "end", "battle_id": b.id, "why": "routed", "winner": "def", "att": [], "def": b.def.units, "rounds": 2,
 			"town": "altnesbury", "place_x_m": int(b.spot.place_x_m), "place_y_m": int(b.spot.place_y_m), "left": []},
 		{"kind": MissiveWriter.MILITIA_HOME, "town": "altnesbury", "prisoners": 0, "to": "", "ours": true}])
 	assert_eq(_battle_letters(s).size(), had + 1)
@@ -458,7 +458,7 @@ func _separate_routed_side(s: GameState, engine: TickEngine, meeting: Array, rou
 	var from := Units.at_m(repo, s, code)
 	var away := Vector2.ZERO
 	var side := BattleRules.side_of(battle, code)
-	for enemy: String in battle.units("def" if side == "att" else "att"):
+	for enemy: String in battle.side("def" if side == "att" else "att").units:
 		away += Vector2(from - Units.at_m(repo, s, enemy))
 	Play.shift(s, code, Vector2i((away.normalized() * reach * 3).round()))
 	entry.dest_x_m = entry.x_m

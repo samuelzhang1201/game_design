@@ -158,8 +158,8 @@ func test_unit_storming_weights_attack_permille_for_the_attacker_only() -> void:
 	assert_true(_source(Strength.unit(repo, state, code, false), "town:storming").is_empty(), "holding this round: no storming")
 	row["infantry"] = "0"
 	row["axemen"] = "600"
-	state.battles[0].att.assign(["strength_foe"])
-	state.battles[0].def.assign([code])
+	state.battles[0].att.units.assign(["strength_foe"])
+	state.battles[0].def.units.assign([code])
 	var sally := Strength.unit(repo, state, code, true)
 	assert_eq(sally.get("power"), 475, "a defender attacking out of its town gets no storming factor")
 	assert_true(_source(sally, "town:storming").is_empty())

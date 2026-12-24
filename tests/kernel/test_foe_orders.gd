@@ -61,7 +61,7 @@ func test_a_courier_whose_target_became_a_foe_is_lost() -> void:
 	var s := SuiteData.campaign(repo, 11)
 	var mine := String((MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0] as Dictionary)["regiment_code"])
 	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, mine, CourierOrder.new("ARMY_GARRISON"))
-	assert_false(c.is_empty(), "the player's own regiment gets its courier")
+	assert_not_null(c, "the player's own regiment gets its courier")
 	s.foes[mine] = Regiment.from_dict({"morale": 80, "wounded": 0, "supplies": 40, "x_m": 1, "y_m": 1})
 	var events := CourierSystem.ride_day(repo, s)
 	assert_true(s.couriers.is_empty(), "he does not ride on to an enemy column")

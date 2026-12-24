@@ -52,7 +52,7 @@ func test_a_narrow_field_fills_one_file() -> void:
 func test_a_held_cell_is_kept() -> void:
 	var battle := _battle(["f1", "f2"])
 	_fill(battle, "att", ["f1", "f2"])
-	battle.att.append("f3")
+	battle.att.units.append("f3")
 	_fill(battle, "att", ["f3", "f2", "f1"])
 	assert_eq(_line(battle, "att", FRONT), ["f2", "f1", "f3"])
 
@@ -94,7 +94,7 @@ func test_a_unit_no_longer_able_loses_its_cell_the_foe_keeps_his() -> void:
 	_fill(battle, "def", ["g1"])
 	_fill(battle, "att", [])
 	assert_eq(battle.ground.cells.keys(), ["g1"])
-	battle.def.erase("g1")   # it left the battle altogether
+	battle.def.units.erase("g1")   # it left the battle altogether
 	_fill(battle, "def", [])
 	assert_eq(battle.ground.cells, {})
 

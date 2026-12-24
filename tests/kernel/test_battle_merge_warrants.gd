@@ -36,8 +36,8 @@ func _fixture(flip: bool) -> Dictionary:
 	state.king_state.y_m = 100000000
 	for b: Battle in state.battles:
 		BattleFormation.ensure(b)
-		BattleReport.enroll(state, b, String(b.att[0]), "att")
-		BattleReport.enroll(state, b, String(b.def[0]), "def")
+		BattleReport.enroll(state, b, String(b.att.units[0]), "att")
+		BattleReport.enroll(state, b, String(b.def.units[0]), "def")
 		BattleDeployment.choose_ground(repo, state, b)
 	return {"repo": repo, "state": state, "p1": p1, "p2": p2, "f1": f1, "f2": f2}
 
@@ -58,8 +58,8 @@ func test_opposite_orientation_remaps_the_side_and_delivers() -> void:
 	assert_false(Msg.is_blank(rec.merge_remap.reason))
 	assert_eq(rec.targets, [f.p2])
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "w2").status, "delivered")
-	assert_eq(f.state.battles[0].conduct.actions.att.order_id, "w2")
-	assert_false(f.state.battles[0].conduct.actions.has("def"))
+	assert_eq(f.state.battles[0].att.order.order_id, "w2")
+	assert_null(f.state.battles[0].def.order)
 
 func test_same_orientation_changes_nothing() -> void:
 	var f := _fixture(false)

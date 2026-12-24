@@ -73,9 +73,9 @@ func test_the_draft_stands_for_a_march_and_a_hold_on_one_courier() -> void:
 		actions.execute(r, s)
 	assert_eq(s.couriers.size(), 1, "the hold rides the march's courier")
 	var orders: Array = s.couriers[0].orders
-	assert_eq(orders.map(func(o: Dictionary) -> String: return String(o["action_code"])), ["ARMY_MARCH", "ARMY_STANCE"])
-	assert_true(bool(orders[1]["on_arrival"]))
-	assert_eq(int(orders[1]["facing"]), 90)
+	assert_eq(orders.map(func(o: CourierOrder) -> String: return o.action_code), ["ARMY_MARCH", "ARMY_STANCE"])
+	assert_true((orders[1] as CourierOrder.Stance).on_arrival)
+	assert_eq((orders[1] as CourierOrder.Stance).facing, 90)
 	var fee := float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
 	assert_almost_eq(float(s.metrics["treasury"]), 1000.0 - 2.0 - 1.0 - fee, 0.001,
 		"the march's 2, the stance's 1 and ONE fee")

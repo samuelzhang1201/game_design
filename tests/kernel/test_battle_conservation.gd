@@ -80,7 +80,7 @@ func test_surrender_captures_all_100_with_king_and_camp() -> void:
 	assert_eq(held.nobles, 10)
 	assert_eq(held.wounded, 20)
 	assert_eq(f.state.king_state.travel_state, "safe_departure")
-	assert_true(BattleSystem.battle_by_id(f.state, f.battle.id).att.is_empty())
+	assert_true(BattleSystem.battle_by_id(f.state, f.battle.id).att.units.is_empty())
 	assert_eq(String(f.state.regiments[f.code].camp_state.phase), "camped")
 
 func test_shared_meal_phase_charges_current_holder_once() -> void:

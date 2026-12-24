@@ -51,24 +51,25 @@ func test_every_formation_order_is_refused_without_mutation() -> void:
 
 func test_an_old_formation_courier_lapses_on_arrival() -> void:
 	var f := _unit_fixture()
-	var before: Dictionary = f.battle.conduct.formations.duplicate(true)
+	var before := [f.battle.att.formation.duplicate(true), f.battle.def.formation.duplicate(true)]
 	var courier := Courier.new(7, "", f.a)
 	var order := CourierOrder.of_row({"action_code": "BATTLE_FORMATION", "battle_id": 981, "formation": "line"})
 	var result := CourierSystem.deliver_one(f.repo, f.state, courier, order)
 	assert_eq(result.type, "lapsed")
 	assert_eq(result.said, Msg.make(BattleFormation.RETIRED))
-	assert_eq(f.battle.conduct.formations, before)
+	assert_eq([f.battle.att.formation, f.battle.def.formation], before)
 
 
 func test_saved_deployments_add_no_combat_factor_and_round_trip() -> void:
 	var f := _unit_fixture()
-	f.battle.conduct.formations = {}
+	f.battle.att.formation = {}
+	f.battle.def.formation = {}
 	var plain := BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), false)
 	BattleFormation.ensure(f.battle)
-	f.battle.conduct.formations.att.current = "wedge"
-	f.battle.conduct.formations.att.target = "line"
-	f.battle.conduct.formations.att.disorder_until = f.state.absolute_day() + 10
-	f.battle.conduct.unit_formations = {f.a: f.battle.conduct.formations.att.duplicate(true)}
+	f.battle.att.formation.current = "wedge"
+	f.battle.att.formation.target = "line"
+	f.battle.att.formation.disorder_until = f.state.absolute_day() + 10
+	f.battle.conduct.unit_formations = {f.a: f.battle.att.formation.duplicate(true)}
 	f.battle.conduct.unit_formations[f.a].current = "line"
 	for attacking: bool in [false, true]:
 		var strength := BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), attacking)
@@ -79,4 +80,4 @@ func test_saved_deployments_add_no_combat_factor_and_round_trip() -> void:
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	assert_eq(restored.battles[0].conduct.unit_formations, f.battle.conduct.unit_formations, "old records load unchanged")
 	BattleSystem.finish_day(f.repo, f.state)
-	assert_eq(f.battle.conduct.formations.att.current, "wedge", "nothing advances a retired deployment")
+	assert_eq(f.battle.att.formation.current, "wedge", "nothing advances a retired deployment")

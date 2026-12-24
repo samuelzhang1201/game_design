@@ -58,9 +58,9 @@ func test_a_day_of_holding_does_not_shorten_the_regrouping() -> void:
 	var f := _field(["cavalry"], ["infantry"])
 	Drawn.fixed_losses(f.repo, 0)
 	assert_eq(Drawn.fight(f).contexts.def.kind, "shock")
-	f.battle.conduct.actions.att.kind = "hold"
+	f.battle.att.order.kind = "hold"
 	assert_eq(Drawn.fight(f), {})
-	f.battle.conduct.actions.att.kind = "attack"
+	f.battle.att.order.kind = "attack"
 	Drawn.next_day(f)
 	assert_false(_charging(f, f.att[0]), "attacking again the next day is no charge")
 	Drawn.next_day(f)
@@ -124,11 +124,11 @@ func test_law_bars_the_charge_but_keeps_the_ordinary_attack() -> void:
 
 func test_horse_that_holds_or_is_captured_charges_nobody() -> void:
 	var f := _field(["cavalry"], ["infantry"])
-	f.battle.conduct.actions.def.kind = "attack"
-	f.battle.conduct.actions.att.kind = "hold"
+	f.battle.def.order.kind = "attack"
+	f.battle.att.order.kind = "hold"
 	assert_false(_charging(f, f.att[0]))
 	assert_eq(Drawn.context(f, f.def[0]).kind, "melee")
-	f.battle.conduct.actions.att.kind = "attack"
+	f.battle.att.order.kind = "attack"
 	assert_eq(Drawn.context(f, f.def[0]).kind, "shock")
 	Regiment.edit_of(f.state, f.att[0]).tie.captured = true
 	assert_eq(Drawn.context(f, f.def[0]), {}, "a captured unit is in no fight")

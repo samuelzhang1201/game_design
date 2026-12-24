@@ -14,7 +14,7 @@ func _fixture() -> Dictionary:
 	repo.battle_events = {}   # no event interrupts a day
 	Drawn.fixed_losses(repo, 0)
 	var f := Drawn.draw_up(Drawn.field(repo, 9478, ["infantry"], ["infantry", "infantry", "infantry"]))
-	f.battle.conduct.actions.def.kind = "attack"
+	f.battle.def.order.kind = "attack"
 	f["a"] = f.att[0]
 	f["interceptor"] = f.def[0]
 	f["target"] = f.def[1]
@@ -62,7 +62,7 @@ func test_interceptor_holds_the_flank_then_clearing_resumes_the_original_order()
 func test_another_battle_does_not_replace_the_flank_with_the_sides_attack() -> void:
 	var f := _fixture()
 	f.battle.id = 9479
-	f.battle.def.assign([f.interceptor])
+	f.battle.def.units.assign([f.interceptor])
 	var at := Units.at_m(f.repo, f.state, f.a)
 	var action := _action(f)
 	assert_eq(action.kind, "hold", "an interception battlefield cannot inherit its side attack")
@@ -124,7 +124,7 @@ func test_on_the_way_a_foe_within_contact_obstructs() -> void:
 	for off: int in [5000, 5001]:
 		var f := _fixture()
 		f.battle.id = 9479
-		f.battle.def.assign([f.interceptor])
+		f.battle.def.units.assign([f.interceptor])
 		Drawn.stand(f.state, f.interceptor, Units.at_m(f.repo, f.state, f.a) + Vector2i(-off, 0))
 		BattleTaskSystem.note_interception(f.repo, f.state, f.battle, f.a)
 		assert_eq(BattleTaskSystem.current(f.state, f.a).get("obstruction", {}).get("active", false), off == 5000, "%d m off" % off)
@@ -178,7 +178,7 @@ func test_real_field_encounter_pauses_task_and_keeps_known_target_geometry() -> 
 		CourierSystem.deliver_one(f.repo, state, Courier.new(0, "", f.a), CourierOrder.UnitWarrant.new("flank"))
 		assert_eq(state.unit_tasks, before, "redelivery cannot clear the obstruction or replace the target")
 		var b := BattleSystem.battle_of(state, f.a)
-		b.conduct.actions[BattleRules.side_of(b, f.interceptor)] = {"kind": "retreat"}
+		b.side(BattleRules.side_of(b, f.interceptor)).order = Battle.Order.new("retreat")
 		Drawn.stand(state, f.interceptor, at + Vector2i(0, -20000))
 		Regiment.edit_of(state, f.interceptor).tie.battle_retreat = true
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")
