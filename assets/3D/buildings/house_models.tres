@@ -67,6 +67,7 @@
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/bakery.tscn" id="bakery"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/inn.tscn" id="inn"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/potter.tscn" id="potter"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/shop.tscn" id="shop"]
 
 [resource]
 script = ExtResource("22_b01ki")
@@ -115,6 +116,7 @@ art = Dictionary[String, Resource]({
 "pier_cliff": ExtResource("22_4bnxs"),
 "pier_stair": ExtResource("27_pstr1"),
 "potter": ExtResource("potter"),
+"shop": ExtResource("shop"),
 "shipyard": ExtResource("shipyard"),
 "town_hall": ExtResource("town_hall"),
 "warehouse_a": ExtResource("warehouse_a"),

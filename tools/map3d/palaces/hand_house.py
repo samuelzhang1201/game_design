@@ -327,7 +327,7 @@ class Kit:
     """One mason for each picture of the kit's strip the house is laid on."""
 
     def __init__(self):
-        self.rock, self.daub, self.oak, self.pale, self.boards, self.straw, self.tiles = (bp.Mason() for _ in range(7))
+        self.rock, self.daub, self.oak, self.pale, self.boards, self.straw, self.tiles, self.dark = (bp.Mason() for _ in range(8))
 
     def laid(self, roof):
         """The house's three kinds of surface; `roof`: the strip's picture its roof is laid on."""
@@ -338,7 +338,8 @@ class Kit:
             lay(self.oak.out[TIMBER], t[TIMBER], *kit["beam"], grain=True),
             lay(self.pale.out[TIMBER], t[TIMBER], *kit["plank"], grain=True),
             lay(self.boards.out[TIMBER], t[TIMBER], kit["boards"][0], kit["boards"][1], UPRIGHT if near(2) else None),
-            lay(self.straw.out[TIMBER], t[TIMBER], *kit["pale_oak"], grain=True))
+            lay(self.straw.out[TIMBER], t[TIMBER], *kit["pale_oak"], grain=True),
+            lay(self.dark.out[TIMBER], t[TIMBER], *kit["iron"]))             # the dark of a room seen through an opening
         return {"roof": lay(self.tiles.out["slate"], t["slate"], *whole(roof, 2)), "wall": wall, "window": self.oak.out["glass"]}
 
 
@@ -348,26 +349,38 @@ def body(m, end, half, length, y0, eave, apex):
     m.solid("stone", [[end.p(a, b, o) for a, b in ring] for o in (-length, 0.0)])
 
 
-def roof(k, end, half, length, eave, apex, over, verge, tails=True):
+def roof(k, end, half, length, eave, apex, over, verge, tails=True, back=None, bare=None):
     """Two slabs over the body behind `end`, `over` past the eaves and `verge` past the gables,
-    with the ridge's cap, a barge board under each verge and, with `tails`, the rafters' feet."""
+    with the ridge's cap, a barge board under each verge and, with `tails`, the rafters' feet.
+    `back`: how far the roof goes past its far end instead of `verge`; none or less where it runs
+    into another roof, and then that end has no barge board. `bare`: (side, o0, o1), the stretch of
+    one side (-1 or 1, along `end`) whose slab stops at the wall, because a gable stands in the
+    wall there."""
     rise = (apex - eave) / half
+    back = verge if back is None else back
     for s in (-1, 1):
         low, top = (s * (half + over), eave - over * rise + LIFT), (0.0, apex + LIFT)
-        slab = lambda o: [end.p(a, b, o) for a, b in (low, top, (top[0], top[1] - SLAB), (low[0], low[1] - SLAB))]
-        k.tiles.solid("slate", [slab(-length - verge), slab(verge)])
+        foot = lambda reach: (s * (half + reach), eave - reach * rise + LIFT)
+        slab = lambda o, reach=over: [end.p(a, b, o) for a, b in (foot(reach), top, (top[0], top[1] - SLAB), (foot(reach)[0], foot(reach)[1] - SLAB))]
+        runs = [(-length - back, verge, over)]
+        if bare and bare[0] == s:
+            runs = [(a, b, reach) for a, b, reach in ((-length - back, bare[1], over), (bare[1], bare[2], 0.0), (bare[2], verge, over)) if b - a > 1e-6]
+        for a, b, reach in runs:
+            k.tiles.solid("slate", [slab(a, reach), slab(b, reach)])
         if not near(1):
             continue
         a, b = (low[0], low[1] - SLAB - 0.15), (0.0, apex + LIFT - SLAB)
-        for o in (verge - 0.26, -length - verge):
+        for o in (verge - 0.26, -length - back) if back > 0.0 else (verge - 0.26,):
             k.oak.solid(TIMBER, [[end.p(p[0], p[1] + h, at) for p, h in ((a, -0.4), (b, -0.4), (b, 0.0), (a, 0.0))] for at in (o, o + 0.26)])
     if near(1):
-        end.box(k.tiles, -0.3, 0.3, apex + LIFT - 0.1, apex + LIFT + CAP, -length - verge, verge, "slate")
+        end.box(k.tiles, -0.3, 0.3, apex + LIFT - 0.1, apex + LIFT + CAP, -length - back, verge, "slate")
     if tails and near(0):                                             # the rafters' feet under each eave
         count = round(length / 1.45)
         for i in range(count):
             o = -length + (i + 0.5) * length / count
             for s in (-1, 1):
+                if bare and bare[0] == s and bare[1] <= o <= bare[2]:
+                    continue
                 under = lambda u: apex + LIFT - SLAB - u * rise - 0.12
                 timber(k.oak, end.p(s * (half - 0.15), under(half - 0.15), o), end.p(s * (half + over - 0.2), under(half + over - 0.2), o), 0.17, 0.22)
 

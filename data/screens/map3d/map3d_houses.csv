@@ -39,6 +39,7 @@ warehouse_b,house,0.1,28.92,13.20,25.50,30.05,house_roof_slate,house_wall_stone,
 bakery,house,0.2,21.73,11.50,19.80,20.70,house_roof_tile,house_wall_daub,town,0,a baker's house: a shop window and a great chimney,,highest,0,1
 inn,house,0.2,20.86,13.10,19.40,21.08,house_roof_tile,house_wall_daub,town,0,an inn: a door in the middle and a bench before it,,highest,0,1
 potter,house,0.2,21.93,11.00,20.00,20.51,house_roof_tile,house_wall_daub,town,0,a potter's shop with the wares on its counter,,highest,0,1
+shop,house,0.2,16.80,16.80,11.70,19.90,house_roof_tile,house_wall_daub,town,0,"a shop: two counters open to the street each side of its door, under a pent roof of tiles that runs round both ends; a gable to the street and a dormer above",,highest,0,1
 chapel,landmark,1.0,30.0,18.14,30.00,28.36,house_roof_slate,house_wall_stone,village,0,a village's centre,1.0,highest,,1
 church,landmark,1.0,60.0,40.51,60.00,48.83,house_roof_tile,house_wall_stone,fort,0,"a town's and a fort's centre; min_group is fort, not town, because a fort ranks BELOW a town and the landmark is now the highest its group allows",1.0,highest,,1
 church_b,landmark,1.0,60.0,38.13,60.00,54.90,house_roof_tile,house_wall_stone,fort,0,a VARIANT of church: the same rank; bake_houses._pick_landmark picks one per settlement by weight,1.0,highest,,1

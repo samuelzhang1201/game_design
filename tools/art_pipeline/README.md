@@ -33,9 +33,8 @@ A model's **name** is `<category>__<object>`, a `/` in the category written as `
 
 ## A batch of single pictures (the 3D workbench)
 
-The canvas's image input takes one picture: it has no batch input. A batch of single pictures runs in Studio's 3D workbench instead (3D 工作台 → 生成 → the image input's batch mode, 批量图片转3D), ten pictures a run on the Pro plan. The plan also runs ten tasks at once, so a batch of ten fills it and nothing else starts until one of them ends.
+The canvas's image input takes one picture: it has no batch input. A batch of single pictures runs in Studio's 3D workbench instead (3D 工作台 → 生成 → the image input's batch mode, 批量图片转3D).
 
-- The high-detail model (H3.5) with 4K PBR was 70 credits a model on 2026-12-23.
 - Fetch each result by download: 资产 → the model → 导出 → the file name set to the model's name (`buildings__dovecote`) → GLB, 4K. It lands in `~/Downloads/<name>.glb`, about 200 MB, and intake files it. The file's name is what intake reads, so Studio's own name for the model may stay.
 - The export dialog's 发送至 (the Bridge) exists only in the workbench, not on the asset page.
 

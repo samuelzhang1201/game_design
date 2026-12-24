@@ -384,6 +384,13 @@
   "source": "tools/map3d/shipyard",
   "tris": 6952
  },
+ "shop": {
+  "footing_m": 18.0,
+  "footprint_m": 16.8,
+  "height_m": 19.9,
+  "source": "tools/map3d/shop",
+  "tris": 3608
+ },
  "smithy": {
   "footing_m": 18.0,
   "footprint_m": 17.69,
