@@ -74,9 +74,9 @@ func test_every_month_with_an_army_in_the_field_adds_up() -> void:
 				assert_eq(JSON.stringify(loaded.to_dict()), saved, "a month saved in its middle keeps its count")
 				s = loaded
 			var out := engine.resolve_day(s)
-			assert_eq(out["status"], "complete")
-			if out["report"] != null:
-				report = out["report"]
+			assert_eq(out.status, Progress.COMPLETE)
+			if out.report != null:
+				report = out.report
 		assert_not_null(report, "month %d closed" % month)
 		__assert_told(before, report.purses, s, "month %d" % month)
 		assert_almost_eq(report.purses["treasury"].gained(), float(s.metrics["treasury"]) - float(before["treasury"]) + 80.0, 0.01,
