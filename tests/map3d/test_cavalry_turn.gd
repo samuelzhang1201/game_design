@@ -41,12 +41,12 @@ func test_the_binding_is_built_once_for_every_figure_of_the_model() -> void:
 	var sk: Skeleton3D = other.find_children("*", "Skeleton3D", true, false)[0]
 	var player: AnimationPlayer = other.find_children("*", "AnimationPlayer", true, false)[0]
 	assert_true(is_same(Horse.bind(player, sk, PLAN), Horse.bind(_player, _sk, PLAN)), "another figure shares it")
-	var own: Dictionary = Horse.solve(_player, _sk, "PIVOT_LEFT", -60000000, 0.4, PLAN)
+	var own: Map3DPivotPose = Horse.solve(_player, _sk, "PIVOT_LEFT", -60000000, 0.4, PLAN)
 	assert_eq(Horse.solve(player, sk, "PIVOT_LEFT", -60000000, 0.4, PLAN).pose, own.pose, "and is posed the same")
 
 
 func _pose(turn: int, phase: float) -> Dictionary:
-	var out: Dictionary = Horse.solve(_player, _sk, "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT", turn, phase, PLAN)
+	var out: Map3DPivotPose = Horse.solve(_player, _sk, "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT", turn, phase, PLAN)
 	assert_true(out.ok, "%s %s %s" % [turn, phase, out.reason])
 	return out.pose
 
@@ -117,12 +117,12 @@ func test_every_grid_turn_solves_through_the_turn() -> void:
 	for turn: int in turns:
 		var clip: String = "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT"
 		for i: int in 25:
-			var out: Dictionary = Horse.solve(_player, _sk, clip, turn, float(i) / 24.0, PLAN)
+			var out: Map3DPivotPose = Horse.solve(_player, _sk, clip, turn, float(i) / 24.0, PLAN)
 			assert_true(out.ok, "%d at %d/24: %s" % [turn, i, out.reason])
 
 
 func test_a_clip_that_does_not_match_the_turn_is_refused() -> void:
-	var out: Dictionary = Horse.solve(_player, _sk, "PIVOT_LEFT", 90000000, 0.5, PLAN)
+	var out: Map3DPivotPose = Horse.solve(_player, _sk, "PIVOT_LEFT", 90000000, 0.5, PLAN)
 	assert_false(out.ok)
 	assert_eq(out.pose, {})
 
@@ -145,7 +145,7 @@ func test_a_pose_never_depends_on_what_the_figure_showed_before() -> void:
 	var player: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
 	Shell.seek(player, sk, "PIVOT_LEFT", 0.3)
 	Shell.set_pose(sk, _pose(90000000, 0.5))
-	var out: Dictionary = Horse.solve(player, sk, "PIVOT_RIGHT", 45000000, 1.0 / 12.0, PLAN)
+	var out: Map3DPivotPose = Horse.solve(player, sk, "PIVOT_RIGHT", 45000000, 1.0 / 12.0, PLAN)
 	assert_true(out.ok, out.reason)
 	assert_eq(var_to_bytes(out.pose), var_to_bytes(_pose(45000000, 1.0 / 12.0)), "same pose from a foreign start")
 	model.free()

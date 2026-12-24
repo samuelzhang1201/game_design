@@ -291,7 +291,8 @@ static func _linear_solve(matrix: Array, right: Array) -> Array[float]:
 	return out
 
 
-static func solve_chain(rest: Dictionary, chain: Dictionary, native: Dictionary, target: Transform3D, frame: Transform3D, turn: Transform3D, offset: Transform3D) -> Dictionary:
+## The chain's own bones posed so that its hoof meets `target`, or why they cannot be.
+static func solve_chain(rest: Dictionary, chain: Dictionary, native: Dictionary, target: Transform3D, frame: Transform3D, turn: Transform3D, offset: Transform3D) -> Map3DPivotPose:
 	var locals: Dictionary = {}
 	var corrections: Dictionary = {}
 	for name: String in chain.bones:
@@ -300,20 +301,18 @@ static func solve_chain(rest: Dictionary, chain: Dictionary, native: Dictionary,
 	# Match final native FK multiplication order and fixed-ground contact units.
 	var globals: Array[Transform3D] = _chain_fk(chain.bones, locals, frame)
 	var damping: float = 0.00001
-	var attempts: int = 0
-	for iteration: int in 96:
+	for _iteration: int in 96:
 		var observed: Transform3D = turn * globals[-1] * offset
 		if not all_finite(observed) or not is_affine(observed):
-			return {"ok": false, "reason": "contact_affine", "iterations": attempts}
+			return Map3DPivotPose.refused("contact_affine")
 		var heads: Array[Vector3] = _head_errors(rest, chain, native, locals, globals, frame)
 		if is_close(observed, target) and _heads_closed(heads):
-			return {"ok": true, "locals": locals, "iterations": iteration}
-		attempts = iteration + 1
+			return Map3DPivotPose.of(locals)
 		var residual: Array[float] = _residual(observed, target, heads)
 		var score: float = _norm_squared(residual)
 		var jacobian: Array[PackedFloat64Array] = _jacobian(rest, chain, locals, globals, frame, turn, offset, heads)
 		if jacobian.is_empty():
-			return {"ok": false, "reason": "singular_joint_frame", "iterations": attempts}
+			return Map3DPivotPose.refused("singular_joint_frame")
 		# Solve in joint coordinates: at most 15 unknowns, including all head constraints.
 		# JtJ + damping, filled symmetrically: entry (j, i) sums the same products in the same order
 		# as (i, j), so it is the same float.
@@ -339,7 +338,7 @@ static func solve_chain(rest: Dictionary, chain: Dictionary, native: Dictionary,
 				system[j][i] = value
 		var delta: Array[float] = _linear_solve(system, right)
 		if delta.is_empty():
-			return {"ok": false, "reason": "numerical_system", "iterations": iteration}
+			return Map3DPivotPose.refused("numerical_system")
 		var steps: Array[Vector3] = []
 		var largest: float = 0.0
 		for i: int in chain.bones.size():
@@ -376,4 +375,4 @@ static func solve_chain(rest: Dictionary, chain: Dictionary, native: Dictionary,
 				break
 	# Nonconvergence is not a proof of impossibility and must stay RED when a
 	# feasible mandatory case reaches this diagnostic; no relaxed-pose fallback.
-	return {"ok": false, "reason": "constraints_not_solved", "iterations": attempts}
+	return Map3DPivotPose.refused("constraints_not_solved")

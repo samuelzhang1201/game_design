@@ -383,9 +383,9 @@ static func _solve_hoof(rest: Dictionary, locals: Dictionary, hoof: String, targ
 	var chain: Dictionary = rest.chains[hoof]
 	var parent: String = _Math.bone_named(rest.bones, chain.bones[0]).parent
 	var globals: Dictionary = _Math.fk(rest.bones, locals)
-	var solved: Dictionary = _Math.solve_chain(rest, chain, locals, target, globals[parent], Transform3D.IDENTITY, Transform3D.IDENTITY)
+	var solved: Map3DPivotPose = _Math.solve_chain(rest, chain, locals, target, globals[parent], Transform3D.IDENTITY, Transform3D.IDENTITY)
 	if not solved.ok:
 		return solved.reason
 	for name: String in chain.bones:
-		locals[name] = solved.locals[name]
+		locals[name] = solved.pose[name]
 	return ""

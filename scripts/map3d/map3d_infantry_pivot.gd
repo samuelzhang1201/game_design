@@ -39,27 +39,44 @@ extends RefCounted
 ## <=EPS, or near-antipodal axes (1+dot<=EPS). Straight knees need no bend plane.
 ## These leg-reference domains are distinct from committed body yaw/turn angles.
 ## Rest lengths are reconstructed even when authored landmark distances differ.
-## Success: {ok:true,reason:"",pose,contacts:{hip:{kind,sole,toe,target_sole,
-## target_toe,knee_rad,upper_length,lower_length,sole_error,toe_error}}}.
+## Hands back a Solve; a refused one has no pose and no contacts.
 ## Contacts are current-model frames. Errors measure numerical reconstruction,
 ## not ground/skin slip; kind identifies the planted contact (or free swing).
-## Failure: {ok:false,reason:nonempty String,pose:{},contacts:{}}.
 ## Uncontrolled authored locals (including upper body/gear) remain identical.
 ## No input mutation, scene/state lookup, clocks, accumulated phase, or body transform.
+
+## A solved phase: its pose, and how each foot met its goal.
+class Solve extends Map3DPivotPose:
+	var contacts: Dictionary[String, Contact] = {}  ## by the leg's hip
+
+
+## One leg as solved: where its foot stands against where it was to stand, model frames and metres.
+class Contact:
+	var kind := ""  ## the interval's
+	var sole := Transform3D.IDENTITY
+	var toe := Transform3D.IDENTITY
+	var target_sole := Transform3D.IDENTITY
+	var target_toe := Transform3D.IDENTITY
+	var knee_rad := 0.0
+	var upper_length := 0.0
+	var lower_length := 0.0
+	var sole_error := 0.0
+	var toe_error := 0.0
+
 
 const EPS: float = 0.00001 # Numerical validation, not the arm's contact policy.
 const REV: int = 360000000
 const HALF: int = 180000000
 
 static func sample(rest: Dictionary, authored_pose: Dictionary,
-		operation: Dictionary, contacts: Dictionary) -> Dictionary:
+		operation: Dictionary, contacts: Dictionary) -> Solve:
 	return _solve(rest, authored_pose, operation, contacts, false)
 
 ## Native variable-geometry mode, one phase: `prepare_transition`, then `sample_prepared`.
 ## transition has exactly {entry_pose,exit_pose}, complete native absolute locals.
 ## Contact rotations are proper polar frames; actual affine stretch/shear is retained.
 static func sample_transition(rest: Dictionary, authored_pose: Dictionary,
-		operation: Dictionary, contacts: Dictionary, transition: Dictionary) -> Dictionary:
+		operation: Dictionary, contacts: Dictionary, transition: Dictionary) -> Solve:
 	var error: String = prepare_transition(rest, operation, contacts, transition)
 	if not error.is_empty():
 		return _failure(error)
@@ -81,7 +98,7 @@ static func prepare_transition(rest: Dictionary, operation: Dictionary, contacts
 			return "invalid operation schema/type"
 		op.phase = float(endpoint)
 		op.current_yaw_udeg = fposmod(float(op.yaw0_udeg) + float(op.turn_udeg) * endpoint, float(REV))
-		var solve_out: Dictionary = _solve(rest, ref_pose, op, contacts, true)
+		var solve_out := _solve(rest, ref_pose, op, contacts, true)
 		if not solve_out.ok:
 			return solve_out.reason
 		for name: String in ref_pose:
@@ -91,8 +108,8 @@ static func prepare_transition(rest: Dictionary, operation: Dictionary, contacts
 
 ## One phase of a transition `prepare_transition` passed, with the same rest, contacts and transition.
 static func sample_prepared(rest: Dictionary, authored_pose: Dictionary, operation: Dictionary,
-		contacts: Dictionary, transition: Dictionary) -> Dictionary:
-	var result: Dictionary = _solve(rest, authored_pose, operation, contacts, true)
+		contacts: Dictionary, transition: Dictionary) -> Solve:
+	var result := _solve(rest, authored_pose, operation, contacts, true)
 	if not result.ok:
 		return result
 	if operation.phase == 0.0 or operation.phase == 1.0:
@@ -103,7 +120,7 @@ static func sample_prepared(rest: Dictionary, authored_pose: Dictionary, operati
 	return result
 
 static func _solve(rest: Dictionary, authored_pose: Dictionary, operation: Dictionary,
-		contacts: Dictionary, native: bool) -> Dictionary:
+		contacts: Dictionary, native: bool) -> Solve:
 	var error: String = _validate(rest, authored_pose, operation, contacts, native)
 	if not error.is_empty():
 		return _failure(error)
@@ -114,7 +131,7 @@ static func _solve(rest: Dictionary, authored_pose: Dictionary, operation: Dicti
 	var authored: Dictionary = _globals(rest.bones, authored_pose)
 	var geometry: Dictionary = authored if native else bind_globals
 	var desired: Dictionary = {}
-	var diagnostics: Dictionary = {}
+	var solved_contacts: Dictionary[String, Contact] = {}
 	var inverse_yaw: Transform3D = Transform3D(Basis(Vector3.UP,
 		deg_to_rad(float(operation.turn_udeg) * operation.phase / 1000000.0)), Vector3.ZERO)
 	for leg: Dictionary in rest.legs:
@@ -187,8 +204,14 @@ static func _solve(rest: Dictionary, authored_pose: Dictionary, operation: Dicti
 		for follower: String in leg.followers:
 			var primary: String = leg[leg.followers[follower]]
 			desired[follower] = desired[primary] * authored[primary].affine_inverse() * authored[follower]
-		diagnostics[leg.hip] = {"kind": interval.kind, "target_sole": feet.sole_target,
-			"target_toe": feet.toe_target, "knee_rad": bend, "upper_length": upper, "lower_length": lower}
+		var goal := Contact.new()
+		goal.kind = interval.kind
+		goal.target_sole = feet.sole_target
+		goal.target_toe = feet.toe_target
+		goal.knee_rad = bend
+		goal.upper_length = upper
+		goal.lower_length = lower
+		solved_contacts[leg.hip] = goal
 	# Native ARP deform joints can be siblings. Convert model targets in parent order.
 	var pose: Dictionary = authored_pose.duplicate(true)
 	var globals: Dictionary = {}
@@ -201,7 +224,7 @@ static func _solve(rest: Dictionary, authored_pose: Dictionary, operation: Dicti
 			return _failure("invalid solved transform: " + bone.name)
 	for leg: Dictionary in rest.legs:
 		var bind: Dictionary = contacts.legs[leg.hip]
-		var d: Dictionary = diagnostics[leg.hip]
+		var d := solved_contacts[leg.hip]
 		var sole: Transform3D = globals[leg.ankle] * bind.sole_bind
 		var toe: Transform3D = globals[leg.toe] * bind.toe_bind
 		var sole_error: float = sole.origin.distance_to(d.target_sole.origin)
@@ -220,7 +243,11 @@ static func _solve(rest: Dictionary, authored_pose: Dictionary, operation: Dicti
 		d.toe_error = toe_error
 		d.upper_length = upper
 		d.lower_length = lower
-	return {"ok": true, "reason": "", "pose": pose, "contacts": diagnostics}
+	var out := Solve.new()
+	out.ok = true
+	out.pose = pose
+	out.contacts = solved_contacts
+	return out
 
 static func _validate(rest: Dictionary, pose: Dictionary, op: Dictionary, contacts: Dictionary,
 		native: bool = false) -> String:
@@ -490,5 +517,7 @@ static func _orient(rest: Transform3D, authored: Transform3D, rest_segment: Vect
 		Basis(cross.normalized(), atan2(cross.length(), cosine))
 	return aim * rotation * rest.basis
 
-static func _failure(reason: String) -> Dictionary:
-	return {"ok": false, "reason": reason, "pose": {}, "contacts": {}}
+static func _failure(reason: String) -> Solve:
+	var out := Solve.new()
+	out.reason = reason
+	return out

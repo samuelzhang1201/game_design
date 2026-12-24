@@ -21,11 +21,11 @@ static var _plans: Dictionary = {}  ## plan path -> the decoded plan
 ## Solves one phase of a `turn_udeg` pivot on `clip` (the clip whose sign matches the turn) by the
 ## plan at `plan_path`.
 static func solve(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, turn_udeg: int,
-		phase: float, plan_path: String) -> Dictionary:
+		phase: float, plan_path: String) -> Map3DPivotPose:
 	var plan := load_plan(plan_path)
 	var turn := prepared(plan, player, skeleton, clip, turn_udeg)
 	if turn.error != "":
-		return {"ok": false, "reason": turn.error, "pose": {}}
+		return Map3DPivotPose.refused(turn.error)
 	var current := Provider.locals(player, skeleton, clip, phase * player.get_animation(clip).length, plan.rest.bones)
 	# The clip's body above the legs carries MARCH's arm swing, right for a 90-degree turn and an
 	# unmotivated flourish for a small one: scale it toward the held entry pose by the turn's share

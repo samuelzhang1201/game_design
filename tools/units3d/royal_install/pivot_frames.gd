@@ -88,7 +88,7 @@ func run() -> void:
 		elif args.mode == "native":
 			Shell.seek(player, sk, clip, phase * player.get_animation(clip).length)
 		else:
-			var out: Dictionary = solve.call(player, sk, clip, turn, phase)
+			var out: Map3DPivotPose = solve.call(player, sk, clip, turn, phase)
 			if not out.ok:
 				push_error("pivot_frames: " + out.reason)
 				quit(1)
