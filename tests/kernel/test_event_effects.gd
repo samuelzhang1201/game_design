@@ -24,27 +24,27 @@ func test_metric_gold_and_opinion_ops() -> void:
 ## A branch rule that names no event opens nothing: neither a beat on the
 ## schedule nor a line in the answer's results.
 func test_a_branch_may_open_nothing() -> void:
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	s.metrics["unrest"] = 0.0
 	s.metrics["peasant_contentment"] = 90.0
 	assert_eq(StateRecord.save_list(EventEffects.apply("branch:c0_br_sermons", s, data)), [])
-	assert_eq(s.event_state["scheduled"], [])
+	assert_eq(s.event_state.scheduled, [])
 	s.metrics["unrest"] = 90.0
 	assert_eq(EventEffects.apply("branch:c0_br_sermons", s, data).size(), 1)
-	assert_eq(s.event_state["scheduled"], [{"event_id": "c0_26", "due_tick": 4}])
+	assert_eq(StateRecord.save_list(s.event_state.scheduled), [{"event_id": "c0_26", "due_tick": 4}])
 
 func test_schedule_flag_promise_ops() -> void:
 	# A new campaign already carries the prologue's opener on its schedule
 	# (CampaignFactory.new_campaign); this test is about what the ops append.
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	EventEffects.apply("schedule:ev_test_followup:12; flag:omen_seen; promise:marshal:LEVY_RAISE:8", s, data)
-	assert_eq(s.event_state["scheduled"].size(), 1)
-	assert_eq(String(s.event_state["scheduled"][0]["event_id"]), "ev_test_followup")
-	assert_eq(int(s.event_state["scheduled"][0]["due_tick"]), 15)
-	assert_true("omen_seen" in s.event_state["flags"])
+	assert_eq(s.event_state.scheduled.size(), 1)
+	assert_eq(s.event_state.scheduled[0].event_id, "ev_test_followup")
+	assert_eq(s.event_state.scheduled[0].due_tick, 15)
+	assert_true("omen_seen" in s.event_state.flags)
 	assert_eq(s.promises.size(), 1)
-	assert_eq(String(s.promises[0]["character_id"]), "char_marshal")
-	assert_eq(int(s.promises[0]["tick_due"]), 11)
+	assert_eq(s.promises[0].to, "char_marshal")
+	assert_eq(s.promises[0].due_tick, 11)
 
 ## The optional reason_label param stamps metric/gold results with a
 ## human reason (used by EventSystem.apply_choice to pass the choice label);
@@ -90,8 +90,8 @@ func test_learn_teaches_a_fact() -> void:
 
 func test_clear_flag_ends_a_standing_fact() -> void:
 	EventEffects.apply("flag:held; flag:other; clear_flag:held; clear_flag:never_set", s, data)
-	assert_does_not_have(s.event_state["flags"], "held")
-	assert_has(s.event_state["flags"], "other")
+	assert_does_not_have(s.event_state.flags, "held")
+	assert_has(s.event_state.flags, "other")
 
 func test_unknown_op_is_loud_but_safe() -> void:
 	var res := EventEffects.apply("frobnicate:9", s, data)
@@ -101,7 +101,7 @@ func test_event_state_round_trip() -> void:
 	EventEffects.apply("schedule:ev_x:5; flag:f1", s, data)
 	var s2 := GameState.from_dict(s.to_dict())
 	assert_eq(SaveLoad.state_hash(s2), SaveLoad.state_hash(s))
-	assert_true("f1" in s2.event_state["flags"])
+	assert_true("f1" in s2.event_state.flags)
 
 ## Ledger ops: events reach the same fields orders do.
 func test_world_and_attribute_ops_go_through_the_ledger() -> void:
@@ -133,10 +133,10 @@ func test_a_decree_is_the_laws_screens_order() -> void:
 	ActionSystem.new(data).execute(ActionRequest.make("LAW_SET", {"law": "grain_ration", "value": "release"}), twin)
 	assert_eq(purse - float(s.metrics["treasury"]), float(quote.gold + quote.fee), "the quoted price")
 	assert_eq(s.metrics["treasury"], twin.metrics["treasury"])
-	assert_eq(s.law_decree, twin.law_decree)
+	assert_eq(StateRecord.save_table(s.law_decree), StateRecord.save_table(twin.law_decree))
 	assert_eq(s.law_cooldown, twin.law_cooldown)
 	assert_eq(s.couriers, twin.couriers)
-	assert_eq(s.law_in_force, twin.law_in_force, "nothing is in force before a courier arrives")
+	assert_eq(StateRecord.save_table(s.law_in_force), StateRecord.save_table(twin.law_in_force), "nothing is in force before a courier arrives")
 	for code: String in MapOwnership.provinces_of(data, s, data.resolve_realm("player_realm")):
 		assert_eq(LawSystem.value(data, s, "grain_ration", code), "market", code)
 	var law: EventEffects.LawSet = res.filter(func(e: Effect) -> bool: return e is EventEffects.LawSet)[0]

@@ -64,12 +64,12 @@ func _days(n: int) -> void:
 ## A regiment of 400 in its town, with a levy of MEN mustering for it.
 func _regiment_with_levy() -> String:
 	var code := _regiment()
-	assert_eq(RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, officer)), Msg.ok())
+	assert_eq(RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, officer)).error, Msg.ok())
 	return code
 
 
 func _regiment() -> String:
-	assert_eq(RecruitmentSystem.recruit(repo, state, _order("raise", "new", "", officer)), Msg.ok())
+	assert_eq(RecruitmentSystem.recruit(repo, state, _order("raise", "new", "", officer)).error, Msg.ok())
 	_days(2)
 	var code := state.recruitment_projects["raise"].quote.unit_code
 	assert_eq(MilitaryRoster.living(state, code), 400)
@@ -101,7 +101,7 @@ func _books() -> Dictionary:
 	return {"free": MilitaryPopulation.available(repo, state, province, "rural_population"),
 		"people": int(WorldLedger.value_of(repo, state, MilitaryPopulation.path(province, "rural_population"))),
 		"gold": int(state.metrics["treasury"]), "strategic": int(state.metrics["strategic"]),
-		"in_town": int(TownStores.stock_of(state, town)["crown"]),
+		"in_town": TownStores.stock_of(state, town).crown,
 		"in_towns": TownStores.total(state, "crown")}
 
 
@@ -112,7 +112,7 @@ func _letters() -> Array:
 func test_a_surrendered_regiments_levy_ends_and_the_books_balance() -> void:
 	var code := _regiment()
 	var before := _books()
-	assert_eq(RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, officer)), Msg.ok())
+	assert_eq(RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, officer)).error, Msg.ok())
 	var mustering := _books()
 	assert_eq(int(mustering["free"]), int(before["free"]) - MEN)
 	Regiment.edit_of(state, code).tie.captured = true
@@ -141,15 +141,15 @@ func test_an_ended_levy_stays_ended_and_blocks_nothing() -> void:
 	_days(3)
 	assert_eq(_books(), books)
 	assert_eq(_letters().size(), 1)
-	assert_eq(MilitaryReorganization.reconcile(repo, state)["status"], "complete")
-	assert_eq(RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, officer)), Msg.ok(), "the same order again is known")
+	assert_eq(MilitaryReorganization.reconcile(repo, state).status, Progress.COMPLETE)
+	assert_eq(RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, officer)).error, Msg.ok(), "the same order again is known")
 	assert_eq(_books(), books)
 
 
 func test_the_officer_of_an_ended_levy_may_serve_again() -> void:
 	var code := _regiment()
 	_wipe_out(code)
-	assert_eq(RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, spare)), Msg.ok())
+	assert_eq(RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, spare)).error, Msg.ok())
 	assert_false(spare in RecruitmentSystem.available_commanders(repo, state, "infantry"))
 	Regiment.edit_of(state, code).tie.captured = true
 	_days(1)
@@ -172,7 +172,7 @@ func test_a_destroyed_regiment_is_raised_anew_only_in_its_own_town() -> void:
 	var code := _regiment()
 	_wipe_out(code)
 	var order := _order("levy", "reinforce", code, spare)
-	assert_eq(RecruitmentSystem.recruit(repo, state, order), Msg.ok())
+	assert_eq(RecruitmentSystem.recruit(repo, state, order).error, Msg.ok())
 	_days(2)
 	assert_eq(_levy().status, "complete")
 	assert_eq(MilitaryRoster.living(state, code), MEN)
@@ -225,8 +225,8 @@ func test_recruits_join_a_regiment_that_lost_its_commander() -> void:
 		assert_eq(UnitRoster.commander_of(state, code), "", "nobody is appointed by it")
 		assert_eq(_books()["gold"], books["gold"], "nothing more is paid")
 		assert_eq(_letters(), [])
-		assert_eq(MilitaryReorganization.reconcile(repo, state)["status"], "complete")
-		assert_eq(RecruitmentSystem.recruit(repo, state, _order("next", "reinforce", code, spare)), Msg.ok())
+		assert_eq(MilitaryReorganization.reconcile(repo, state).status, Progress.COMPLETE)
+		assert_eq(RecruitmentSystem.recruit(repo, state, _order("next", "reinforce", code, spare)).error, Msg.ok())
 		_days(2)
 		assert_eq(UnitRoster.commander_of(state, code), spare)
 
@@ -247,7 +247,7 @@ func test_an_old_save_waiting_for_a_commander_goes_on() -> void:
 func test_a_levy_that_brings_a_commander_waits_for_that_person() -> void:
 	var code := _regiment()
 	_lose_the_commander(code, "wounded")
-	assert_eq(RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, spare)), Msg.ok())
+	assert_eq(RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, spare)).error, Msg.ok())
 	var seat: String = state.council.keys()[0]
 	var held: Variant = state.council[seat]
 	state.council[seat] = spare
@@ -292,7 +292,7 @@ func test_a_levy_whose_people_already_went_home_ends() -> void:
 	var code := _regiment()
 	_wipe_out(code)
 	var free := int(_books()["free"])
-	assert_eq(RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, spare)), Msg.ok())
+	assert_eq(RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, spare)).error, Msg.ok())
 	var changes: Array[MenMove.OfCohort] = []
 	for id: String in _levy().cohort_ids:
 		changes.append(MenMove.OfCohort.new(id, "fit", "released", state.military_cohorts[id].fit))

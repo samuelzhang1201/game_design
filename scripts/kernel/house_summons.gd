@@ -307,7 +307,7 @@ static func __keep_exact(repo: DataRepository, state: GameState, codes: Array) -
 static func __manor_worth(repo: DataRepository, state: GameState, family: String, points: int) -> int:
 	var cells: Array = MapManors.manors_of_house(repo, state, MapManors.crown(state)).filter(
 		func(c: int) -> bool: return MapManors.burg_of(repo, c) == "" \
-			and not CrownLoans.pledged(state, {"kind": "manor", "cell": c}))
+			and not CrownLoans.pledged(state, CrownLoan.Security.of_manor(c)))
 	if cells.is_empty():
 		return -1
 	var value := {}

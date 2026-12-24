@@ -18144,8 +18144,8 @@
   {
    "art_id": "K-18",
    "character_id": "char_queen_isabeau",
-   "review_status": "approved_and_installed",
-   "note": "Implementer reviewed the source, black/white native-96 + 2x chip and full alpha sheets: identity, age, complexion and clothing as the appearance line, painterly-realism restyle (2026-10-20), clear hair, hands and boots, clean alpha.",
+   "review_status": "superseded",
+   "note": "Superseded 2026-12-24 by the small-crown headdress (#1270); retained for provenance. Implementer reviewed the source, black/white native-96 + 2x chip and full alpha sheets: identity, age, complexion and clothing as the appearance line, painterly-realism restyle (2026-10-20), clear hair, hands and boots, clean alpha.",
    "source": "assets/imagegen/out/cast/K-18_queen-isabeau_c-figure_commanders_fp2_qwen2512desk4_s20261118.png",
    "seed": "20261118",
    "graph": {
@@ -18404,7 +18404,344 @@
    "art_id": "K-18",
    "character_id": "char_queen_isabeau",
    "review_status": "approved_and_installed",
-   "note": "Implementer reviewed the source, black/white native-96 + 2x chip and full alpha sheets: identity, age, complexion and clothing as the appearance line, painterly-realism restyle (2026-10-20), clear hair, hands and boots, clean alpha.",
+   "note": "Headdress changed 2026-12-24 (#1270), size chosen by Samuel. Qwen-Image-Edit-2511 full on a head crop of the 2026-10-20 render (crown, hair nets, veil), the crown scaled to 58%, a second edit to finish the joins (this seed and graph), pasted back so the gown, hands and train keep the render's own pixels. Black/white full and native-96 + 2x chip viewed: no horns, clean alpha.",
+   "source": "assets/imagegen/out/cast/K-18_queen-isabeau_c-figure_small-crown_qwenedit_deskfull_s20261241.png",
+   "seed": "20261241",
+   "graph": {
+    "1": {
+     "class_type": "UNETLoader",
+     "inputs": {
+      "unet_name": "qwen_image_edit_2511_int8_convrot.safetensors",
+      "weight_dtype": "default"
+     }
+    },
+    "2": {
+     "class_type": "CLIPLoader",
+     "_meta": {
+      "title": "Qwen2.5-VL 7B text encoder"
+     },
+     "inputs": {
+      "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+     }
+    },
+    "3": {
+     "class_type": "VAELoader",
+     "_meta": {
+      "title": "Qwen-Image VAE"
+     },
+     "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+     }
+    },
+    "5": {
+     "class_type": "ModelSamplingAuraFlow",
+     "_meta": {
+      "title": "Shift 3.1 (ComfyUI template)"
+     },
+     "inputs": {
+      "shift": 3.1,
+      "model": [
+       "1",
+       0
+      ]
+     }
+    },
+    "6": {
+     "class_type": "CFGNorm",
+     "_meta": {
+      "title": "CFGNorm 1 (ComfyUI template)"
+     },
+     "inputs": {
+      "strength": 1.0,
+      "model": [
+       "5",
+       0
+      ]
+     }
+    },
+    "4": {
+     "class_type": "LoraLoaderModelOnly",
+     "_meta": {
+      "title": "Lightning 8-step LoRA (strength 0 = off)"
+     },
+     "inputs": {
+      "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+      "strength_model": 0.0,
+      "model": [
+       "6",
+       0
+      ]
+     }
+    },
+    "20": {
+     "class_type": "LoadImage",
+     "_meta": {
+      "title": "image1: the picture being edited"
+     },
+     "inputs": {
+      "image": "cc_edit/opt_A_smaller.png"
+     },
+     "is_changed": [
+      "3bc58104b5ab61d9f0496778656f4357f63d090d44fab8b4174cf38a885619f0"
+     ]
+    },
+    "23": {
+     "class_type": "FluxKontextImageScale",
+     "_meta": {
+      "title": "image1 to a Kontext resolution"
+     },
+     "inputs": {
+      "image": [
+       "20",
+       0
+      ]
+     }
+    },
+    "10": {
+     "class_type": "TextEncodeQwenImageEditPlus",
+     "_meta": {
+      "title": "Instruction"
+     },
+     "inputs": {
+      "prompt": "Only tidy the retouching round this queen's small crown. The crown keeps exactly its present small size, shape and place on top of her head: a narrow gold band set with dark red garnets and pearls, with low rounded lily-shaped fleurons. Its two ends curve cleanly round the head, with no ragged edge. Her dark-blonde hair, streaked with grey, is combed smoothly from the centre parting up under the crown in fine continuous strands. The ivory silk veil starts under the back of the crown and runs down close behind the hair to the pearl-edged gold nets, with no pale outline round the head. The backdrop above her is one even grey. Keep her face, her age, her stern look, the gold nets, the veil, her gown, her jewelled collar, the light and the framing exactly as they are.",
+      "clip": [
+       "2",
+       0
+      ],
+      "vae": [
+       "3",
+       0
+      ],
+      "image1": [
+       "23",
+       0
+      ]
+     }
+    },
+    "11": {
+     "class_type": "TextEncodeQwenImageEditPlus",
+     "_meta": {
+      "title": "Negative"
+     },
+     "inputs": {
+      "prompt": "large crown, wide crown, tall crown, horns, spikes, halo, pale outline, glowing rim, tiara, older face, aged face, younger face, white hair, photograph, 3d render, cgi, glossy, airbrushed, beauty filter, smooth skin, anime, cartoon, text, watermark, frame, border, deformed face",
+      "clip": [
+       "2",
+       0
+      ],
+      "vae": [
+       "3",
+       0
+      ],
+      "image1": [
+       "23",
+       0
+      ]
+     }
+    },
+    "12": {
+     "class_type": "FluxKontextMultiReferenceLatentMethod",
+     "_meta": {
+      "title": "Reference method (positive)"
+     },
+     "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+       "10",
+       0
+      ]
+     }
+    },
+    "13": {
+     "class_type": "FluxKontextMultiReferenceLatentMethod",
+     "_meta": {
+      "title": "Reference method (negative)"
+     },
+     "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+       "11",
+       0
+      ]
+     }
+    },
+    "14": {
+     "class_type": "EmptySD3LatentImage",
+     "_meta": {
+      "title": "Output size"
+     },
+     "inputs": {
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1
+     }
+    },
+    "15": {
+     "class_type": "KSampler",
+     "_meta": {
+      "title": "Sampler"
+     },
+     "inputs": {
+      "seed": 20261241,
+      "steps": 40,
+      "cfg": 4.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+       "4",
+       0
+      ],
+      "positive": [
+       "12",
+       0
+      ],
+      "negative": [
+       "13",
+       0
+      ],
+      "latent_image": [
+       "14",
+       0
+      ]
+     }
+    },
+    "16": {
+     "class_type": "VAEDecode",
+     "_meta": {
+      "title": "Decode"
+     },
+     "inputs": {
+      "samples": [
+       "15",
+       0
+      ],
+      "vae": [
+       "3",
+       0
+      ]
+     }
+    },
+    "17": {
+     "class_type": "SaveImage",
+     "_meta": {
+      "title": "Save"
+     },
+     "inputs": {
+      "filename_prefix": "imagegen/edits/opt_A_smaller_isabeau_A_ca819e_qwenedit_deskfull_s20261241",
+      "images": [
+       "16",
+       0
+      ]
+     }
+    }
+   },
+   "tier": "full",
+   "post_graph": {
+    "1": {
+     "class_type": "LoadImage",
+     "_meta": {
+      "title": "Generated image (uploaded to input/)"
+     },
+     "inputs": {
+      "image": "cc_post/K-18_queen-isabeau_small-crown_s20261241.png"
+     },
+     "is_changed": [
+      "e545f7db23cc2fc0ade0a9decc8d2b0eac9b8316d191c75ddf6c6d293f214904"
+     ]
+    },
+    "2": {
+     "class_type": "LoadBackgroundRemovalModel",
+     "_meta": {
+      "title": "BiRefNet"
+     },
+     "inputs": {
+      "bg_removal_name": "birefnet.safetensors"
+     }
+    },
+    "3": {
+     "class_type": "RemoveBackground",
+     "_meta": {
+      "title": "Foreground mask"
+     },
+     "inputs": {
+      "bg_removal_model": [
+       "2",
+       0
+      ],
+      "image": [
+       "1",
+       0
+      ]
+     }
+    },
+    "4": {
+     "class_type": "InvertMask",
+     "_meta": {
+      "title": "Foreground -> transparency (JoinImageWithAlpha takes 1 = transparent)"
+     },
+     "inputs": {
+      "mask": [
+       "3",
+       0
+      ]
+     }
+    },
+    "5": {
+     "class_type": "JoinImageWithAlpha",
+     "_meta": {
+      "title": "RGBA"
+     },
+     "inputs": {
+      "image": [
+       "1",
+       0
+      ],
+      "alpha": [
+       "4",
+       0
+      ]
+     }
+    },
+    "6": {
+     "class_type": "ImageScale",
+     "_meta": {
+      "title": "Resize to the game size (lanczos)"
+     },
+     "inputs": {
+      "upscale_method": "lanczos",
+      "width": 0,
+      "height": 1024,
+      "crop": "disabled",
+      "image": [
+       "5",
+       0
+      ]
+     }
+    },
+    "7": {
+     "class_type": "SaveImage",
+     "_meta": {
+      "title": "Save RGBA PNG"
+     },
+     "inputs": {
+      "filename_prefix": "imagegen/game/full/K-18",
+      "images": [
+       "6",
+       0
+      ]
+     }
+    }
+   },
+   "installed_path": "assets/2D/portraits/cast/full/char_queen_isabeau.png"
+  },
+  {
+   "art_id": "K-18",
+   "character_id": "char_queen_isabeau",
+   "review_status": "superseded",
+   "note": "Superseded 2026-12-24 by the small-crown headdress (#1270); retained for provenance. Implementer reviewed the source, black/white native-96 + 2x chip and full alpha sheets: identity, age, complexion and clothing as the appearance line, painterly-realism restyle (2026-10-20), clear hair, hands and boots, clean alpha.",
    "source": "assets/imagegen/out/cast/K-18_queen-isabeau_c-figure_commanders_fp2_qwen2512desk4_s20261118.png",
    "seed": "20261118",
    "graph": {
@@ -18574,6 +18911,260 @@
    ],
    "resample": "existing install_map_art.resize_rgba box filter; crop rounded after proportional scaling to full alpha dimensions",
    "review_sheet": "assets/imagegen/out/commander_samples/fp2-b01-chip-alpha.png",
+   "installed_path": "assets/2D/portraits/cast/char_queen_isabeau.png"
+  },
+  {
+   "art_id": "K-18",
+   "character_id": "char_queen_isabeau",
+   "review_status": "approved_and_installed",
+   "note": "Headdress changed 2026-12-24 (#1270), size chosen by Samuel. Qwen-Image-Edit-2511 full on a head crop of the 2026-10-20 render (crown, hair nets, veil), the crown scaled to 58%, a second edit to finish the joins (this seed and graph), pasted back so the gown, hands and train keep the render's own pixels. Black/white full and native-96 + 2x chip viewed: no horns, clean alpha.",
+   "source": "assets/imagegen/out/cast/K-18_queen-isabeau_c-figure_small-crown_qwenedit_deskfull_s20261241.png",
+   "seed": "20261241",
+   "graph": {
+    "1": {
+     "class_type": "UNETLoader",
+     "inputs": {
+      "unet_name": "qwen_image_edit_2511_int8_convrot.safetensors",
+      "weight_dtype": "default"
+     }
+    },
+    "2": {
+     "class_type": "CLIPLoader",
+     "_meta": {
+      "title": "Qwen2.5-VL 7B text encoder"
+     },
+     "inputs": {
+      "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+     }
+    },
+    "3": {
+     "class_type": "VAELoader",
+     "_meta": {
+      "title": "Qwen-Image VAE"
+     },
+     "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+     }
+    },
+    "5": {
+     "class_type": "ModelSamplingAuraFlow",
+     "_meta": {
+      "title": "Shift 3.1 (ComfyUI template)"
+     },
+     "inputs": {
+      "shift": 3.1,
+      "model": [
+       "1",
+       0
+      ]
+     }
+    },
+    "6": {
+     "class_type": "CFGNorm",
+     "_meta": {
+      "title": "CFGNorm 1 (ComfyUI template)"
+     },
+     "inputs": {
+      "strength": 1.0,
+      "model": [
+       "5",
+       0
+      ]
+     }
+    },
+    "4": {
+     "class_type": "LoraLoaderModelOnly",
+     "_meta": {
+      "title": "Lightning 8-step LoRA (strength 0 = off)"
+     },
+     "inputs": {
+      "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+      "strength_model": 0.0,
+      "model": [
+       "6",
+       0
+      ]
+     }
+    },
+    "20": {
+     "class_type": "LoadImage",
+     "_meta": {
+      "title": "image1: the picture being edited"
+     },
+     "inputs": {
+      "image": "cc_edit/opt_A_smaller.png"
+     },
+     "is_changed": [
+      "3bc58104b5ab61d9f0496778656f4357f63d090d44fab8b4174cf38a885619f0"
+     ]
+    },
+    "23": {
+     "class_type": "FluxKontextImageScale",
+     "_meta": {
+      "title": "image1 to a Kontext resolution"
+     },
+     "inputs": {
+      "image": [
+       "20",
+       0
+      ]
+     }
+    },
+    "10": {
+     "class_type": "TextEncodeQwenImageEditPlus",
+     "_meta": {
+      "title": "Instruction"
+     },
+     "inputs": {
+      "prompt": "Only tidy the retouching round this queen's small crown. The crown keeps exactly its present small size, shape and place on top of her head: a narrow gold band set with dark red garnets and pearls, with low rounded lily-shaped fleurons. Its two ends curve cleanly round the head, with no ragged edge. Her dark-blonde hair, streaked with grey, is combed smoothly from the centre parting up under the crown in fine continuous strands. The ivory silk veil starts under the back of the crown and runs down close behind the hair to the pearl-edged gold nets, with no pale outline round the head. The backdrop above her is one even grey. Keep her face, her age, her stern look, the gold nets, the veil, her gown, her jewelled collar, the light and the framing exactly as they are.",
+      "clip": [
+       "2",
+       0
+      ],
+      "vae": [
+       "3",
+       0
+      ],
+      "image1": [
+       "23",
+       0
+      ]
+     }
+    },
+    "11": {
+     "class_type": "TextEncodeQwenImageEditPlus",
+     "_meta": {
+      "title": "Negative"
+     },
+     "inputs": {
+      "prompt": "large crown, wide crown, tall crown, horns, spikes, halo, pale outline, glowing rim, tiara, older face, aged face, younger face, white hair, photograph, 3d render, cgi, glossy, airbrushed, beauty filter, smooth skin, anime, cartoon, text, watermark, frame, border, deformed face",
+      "clip": [
+       "2",
+       0
+      ],
+      "vae": [
+       "3",
+       0
+      ],
+      "image1": [
+       "23",
+       0
+      ]
+     }
+    },
+    "12": {
+     "class_type": "FluxKontextMultiReferenceLatentMethod",
+     "_meta": {
+      "title": "Reference method (positive)"
+     },
+     "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+       "10",
+       0
+      ]
+     }
+    },
+    "13": {
+     "class_type": "FluxKontextMultiReferenceLatentMethod",
+     "_meta": {
+      "title": "Reference method (negative)"
+     },
+     "inputs": {
+      "reference_latents_method": "index_timestep_zero",
+      "conditioning": [
+       "11",
+       0
+      ]
+     }
+    },
+    "14": {
+     "class_type": "EmptySD3LatentImage",
+     "_meta": {
+      "title": "Output size"
+     },
+     "inputs": {
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1
+     }
+    },
+    "15": {
+     "class_type": "KSampler",
+     "_meta": {
+      "title": "Sampler"
+     },
+     "inputs": {
+      "seed": 20261241,
+      "steps": 40,
+      "cfg": 4.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+       "4",
+       0
+      ],
+      "positive": [
+       "12",
+       0
+      ],
+      "negative": [
+       "13",
+       0
+      ],
+      "latent_image": [
+       "14",
+       0
+      ]
+     }
+    },
+    "16": {
+     "class_type": "VAEDecode",
+     "_meta": {
+      "title": "Decode"
+     },
+     "inputs": {
+      "samples": [
+       "15",
+       0
+      ],
+      "vae": [
+       "3",
+       0
+      ]
+     }
+    },
+    "17": {
+     "class_type": "SaveImage",
+     "_meta": {
+      "title": "Save"
+     },
+     "inputs": {
+      "filename_prefix": "imagegen/edits/opt_A_smaller_isabeau_A_ca819e_qwenedit_deskfull_s20261241",
+      "images": [
+       "16",
+       0
+      ]
+     }
+    }
+   },
+   "tier": "chip",
+   "crop": [
+    363,
+    120,
+    330,
+    330
+   ],
+   "source_full": "assets/imagegen/out/cast/K-18_queen-isabeau_c-figure_small-crown_qwenedit_deskfull_s20261241.png",
+   "alpha_source": "assets/2D/portraits/cast/full/char_queen_isabeau.png",
+   "source_size": [
+    1024,
+    1536
+   ],
+   "resample": "existing install_map_art.resize_rgba box filter; crop rounded after proportional scaling to full alpha dimensions",
    "installed_path": "assets/2D/portraits/cast/char_queen_isabeau.png"
   },
   {

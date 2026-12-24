@@ -124,7 +124,7 @@ func refresh(places := "") -> void:
 		_chosen = decreed
 	_select(_chosen)
 	%Decreed.text = Words.value_word(decreed)
-	var id := int((state.law_decree.get(_law, {}) as Dictionary).get("decree_id", 0))
+	var id := LawDecree.id_of(state, _law)
 	var dkey := "%d|%d|%d|%d|%s" % [state.tick, state.day, state.couriers.size(), id, places]
 	if dkey != _delivery_key:
 		_delivery_key = dkey

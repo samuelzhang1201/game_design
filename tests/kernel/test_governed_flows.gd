@@ -73,7 +73,7 @@ func _in_field(code: String) -> bool:
 ## A day of `code`'s line with its town well stocked: the line's month counters.
 func _a_day_of_the_line(code: String) -> SupplyLine:
 	var ln: SupplyLine = s.supply_lines[code]
-	s.town_stock[String(ln.town)] = {"crown": 100000, "lord": 0, "house": 0}
+	s.town_stock[String(ln.town)] = TownStock.new(100000, 0, 0)
 	TownStores.sync_metrics(data, s)
 	Regiment.edit_of(s, code).supplies = 0
 	SupplyLines.day_step(data, s)

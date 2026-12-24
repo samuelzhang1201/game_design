@@ -169,7 +169,7 @@ func test_replacement_is_single_and_every_transition_has_causality() -> void:
 func test_unit_law_does_not_inherit_another_units_stricter_policy() -> void:
 	if tasks == null: return
 	var f := _fixture()
-	f.state.law_in_force["unit:" + f.b] = {"battle_tactics": {"value": "restrained", "decree_id": 100}}
+	f.state.law_in_force["unit:" + f.b] = LawsHeld.new({"battle_tactics": LawVersion.new("restrained", 100)})
 	assert_eq(tasks.issue_task(f.repo, f.state, _order(f, "free-a", "charge")).status, "pending")
 	assert_eq(tasks.deliver_task(f.repo, f.state, "free-a").status, "received")
 	assert_eq(tasks.issue_task(f.repo, f.state, _order(f, "restricted-b", "charge", f.b)).status, "invalid")

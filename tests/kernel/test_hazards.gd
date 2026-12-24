@@ -45,16 +45,16 @@ func test_a_new_reign_seeds_every_zone_with_its_end() -> void:
 		var row: Dictionary = repo.world_table("society", "zones")[code]
 		var k := Hazards.kind_of(repo, String(row["type"]))
 		assert_true(state.hazards.has(code), code)
-		var h: Dictionary = state.hazards[code]
-		assert_eq(int(h["start"]), 0)
-		assert_eq(int(h["end"]), int(k["months"]) if int(k["months"]) > 0 else -1, code)
-		assert_eq(h["cells"].size(), String(row["cells"]).split("|", false).size())
+		var h := state.hazards[code]
+		assert_eq(h.start, 0)
+		assert_eq(h.end, int(k["months"]) if int(k["months"]) > 0 else -1, code)
+		assert_eq(h.cells.size(), String(row["cells"]).split("|", false).size())
 
 
 func test_the_hazards_survive_the_save() -> void:
 	var state := SuiteData.campaign(repo, 42)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	assert_eq(back.hazards, state.hazards)
+	assert_eq(StateRecord.save_table(back.hazards), StateRecord.save_table(state.hazards))
 	assert_true(back.hazards_seeded)
 
 
@@ -65,24 +65,24 @@ func test_an_old_save_is_seeded_once_at_its_own_tick() -> void:
 	d.erase("hazards_seeded")
 	var old := GameState.from_dict(JSON.parse_string(JSON.stringify(d)))
 	assert_false(old.hazards_seeded)
-	assert_eq(old.hazards, {})
+	assert_true(old.hazards.is_empty())
 	old.tick = 7
 	Hazards.ensure(repo, old)
 	assert_true(old.hazards_seeded)
 	for id: String in old.hazards:
-		assert_eq(int(old.hazards[id]["start"]), 7)
+		assert_eq(old.hazards[id].start, 7)
 	# all ended and the save re-loaded: never seeded again
 	for id: String in old.hazards.keys():
 		old.hazards.erase(id)
 	Hazards.ensure(repo, old)
-	assert_eq(old.hazards, {})
+	assert_true(old.hazards.is_empty())
 
 
 func test_a_hazard_is_active_until_its_end_and_its_ending_is_news_once() -> void:
 	var state := SuiteData.campaign(repo, 42)
 	Hazards.add(state, "t", "Flood", "Test Flood", [repo.cells.keys()[0]], state.tick, state.tick + 2, "test")
 	assert_true(Hazards.is_active(state, "t"))
-	assert_eq(Hazards.months_left(state, "t"), 2)
+	assert_eq(state.hazards["t"].months_left(state), 2)
 	state.tick += 1
 	assert_eq(Array(Words.each(repo, state, Hazards.settle_month(repo, state))).filter(func(n: String) -> bool: return n.contains("Test Flood")), [])
 	state.tick += 1

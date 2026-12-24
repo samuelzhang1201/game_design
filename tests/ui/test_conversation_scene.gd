@@ -79,7 +79,7 @@ func test_a_war_beat_follows_the_answer_in_the_same_council() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	session.fixture(func(st: GameState) -> void:
-		st.event_state["scheduled"] = [{"event_id": "war_01", "due_tick": st.tick}]
+		EventState.edit_of(st).scheduled = [EventState.Beat.new("war_01", st.tick)]
 		st.pending_event = null
 		session.kernel.engine.events._fire("ev_01", st))
 	var c := _scene_with([ConversationBeats.OfEvent.of(session.kernel.state.pending_event)], report)
@@ -105,7 +105,7 @@ func test_the_presenter_stays_until_waved_on() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	session.fixture(func(st: GameState) -> void:
-		st.event_state["scheduled"] = [{"event_id": "war_01", "due_tick": st.tick}]
+		EventState.edit_of(st).scheduled = [EventState.Beat.new("war_01", st.tick)]
 		st.pending_event = null
 		session.kernel.engine.events._fire("c0_06m", st))
 	var c := _scene_with([ConversationBeats.OfEvent.of(session.kernel.state.pending_event)], report)
@@ -134,7 +134,7 @@ func test_an_answer_that_decrees_a_law_says_that_it_rides() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	session.fixture(func(st: GameState) -> void:
-		st.event_state["scheduled"] = []
+		EventState.edit_of(st).scheduled.clear()
 		st.pending_event = null
 		session.kernel.engine.events._fire("c0_07", st))
 	var c := _scene_with([ConversationBeats.OfEvent.of(session.kernel.state.pending_event)], report)
@@ -150,7 +150,7 @@ func test_the_sheet_goes_to_what_the_answer_brought() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	session.fixture(func(st: GameState) -> void:
-		st.event_state["scheduled"] = []
+		EventState.edit_of(st).scheduled.clear()
 		st.pending_event = null
 		session.kernel.engine.events._fire("c0_07", st))
 	var c := _scene_with([ConversationBeats.OfEvent.of(session.kernel.state.pending_event)], report)
@@ -174,7 +174,7 @@ func test_an_answer_about_a_loan_says_what_became_of_it() -> void:
 		st.metrics["treasury"] = 9000.0
 		CrownLoans.borrow(repo, st, CrownLoans.GUILDS, 1000,
 			CrownLoans.default_security(repo, st, CrownLoans.GUILDS, 1000))
-		st.event_state["scheduled"] = []
+		EventState.edit_of(st).scheduled.clear()
 		st.pending_event = null
 		session.kernel.engine.events._fire("ev_18", st))
 	var owed := CrownLoans.owed_total(session.kernel.state)
@@ -436,8 +436,7 @@ func test_summary_shows_this_session_resolution_after_quick_reply() -> void:
 ## ...") must reach the spoken dialogue.
 func test_quick_reply_narrates_kept_promise_effect() -> void:
 	session.run(&"start_campaign", [42])
-	session.fixture(func(st: GameState) -> void: st.promises.append({"character_id": "char_marshal", "promise_code": "LEVY_RAISE",
-		"made_tick": 0, "tick_due": 999, "status": "open"}))
+	session.fixture(func(st: GameState) -> void: st.promises.append(RoyalPromise.new("char_marshal", "LEVY_RAISE", 0, 999)))
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
 	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt of Harrow", "Fresh levies, my lord?", [sug])]
@@ -874,8 +873,7 @@ func test_the_story_on_the_sheet_follows_a_change_of_language() -> void:
 func test_an_event_says_its_note_before_its_scene() -> void:
 	session.run(&"start_campaign", [42])
 	session.fixture(func(st: GameState) -> void:
-		st.event_state["scheduled"] = [{"event_id": "c0_16", "due_tick": st.tick,
-			"note": Msg.make("outcome.bond.kept")}]
+		EventState.edit_of(st).scheduled = [EventState.Beat.new("c0_16", st.tick, Msg.make("outcome.bond.kept"))]
 		st.pending_event = null
 		EventSystem.new(session.kernel.data).roll(st))
 	var c := _scene_with([ConversationBeats.OfEvent.of(session.kernel.state.pending_event)], TickReport.new())

@@ -119,7 +119,7 @@ func params_of(code: String, state: GameState) -> Dictionary:
 		"LOAN_BORROW":
 			return {"lender": of(["guild", "church", "char_guildmaster_tessa"] + state.houses.keys()), "gold": rng.randi_range(1, 200),
 				"security": {"manor": cell} if chance(0.7) else {"tariff": of(repo.burgs.keys())}}
-		"LOAN_REPAY": return {"loan": int(of(state.loans, {"id": 0})["id"])}
+		"LOAN_REPAY": return {"loan": of(state.loans.map(func(l: CrownLoan) -> int: return l.id), 0)}
 		"AID_ASK": return {"occasion": of(["knight", "ransom", "marriage", "other"])}
 		"GOODS_BUY", "GOODS_SELL": return {"pool": of(["strategic", "civil"]), "gold": rng.randi_range(10, 400)}
 		"DUES_PRESS", "DUES_FORGIVE", "HOUSE_SUMMON", "HOUSE_SEND_HOME": return {"house": of(state.houses.keys())}
@@ -138,8 +138,8 @@ func params_of(code: String, state: GameState) -> Dictionary:
 			var built := int(str(of(stands.keys(), cell)))
 			return {"cell": built, "building": of(stands.get(str(built), []))}
 		"MANOR_RUSH":
-			var site := int(str(of(state.manor_works.keys(), cell)))
-			return {"cell": site, "building": of(ManorBuildings.works_of(state, site), {"building": ""})["building"], "days": rng.randi_range(1, 20)}
+			var work: ManorWork = of(state.manor_works, ManorWork.new(int(str(cell))))
+			return {"cell": work.cell, "building": work.building, "days": rng.randi_range(1, 20)}
 		"MANOR_SELL":
 			var bought := crown_manors.filter(func(c: int) -> bool:
 				return not MapManors.default_owner(repo, state, c) in ["", MapManors.crown(state)])

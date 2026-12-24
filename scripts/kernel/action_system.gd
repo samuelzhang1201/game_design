@@ -242,7 +242,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 					var cell := int(req.params.get("manor", -1)) if (req.params.get("manor") is int or req.params.get("manor") is float) else -1
 					if not MapManors.is_manor(data, cell) or not MapManors.is_crowns(data, state, cell):
 						return Msg.make("order.refused.counter_bad_offer", {"house": family})
-					if CrownLoans.pledged(state, {"kind": "manor", "cell": cell}):
+					if CrownLoans.pledged(state, CrownLoan.Security.of_manor(cell)):
 						return Msg.make("order.refused.security_pledged")
 				"forgive":
 					if int((state.houses.get(family, {}) as Dictionary).get("unpaid", 0)) <= 0:
@@ -420,9 +420,7 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 	for person: String in state.characters:
 		(state.characters[person] as Character).opinion = (candidate.characters[person] as Character).opinion
 		(state.characters[person] as Character).opinion_log = (candidate.characters[person] as Character).opinion_log
-	if not state.event_state.has("last_action_tick"):
-		state.event_state["last_action_tick"] = {}
-	state.event_state.last_action_tick[req.action_code] = state.tick
+	EventState.edit_of(state).note_action(req.action_code, state.tick)
 	state.recent_outcomes.append(outcome)
 	return outcome
 
@@ -494,9 +492,9 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			effects.append(Effect.Note.new("army", Msg.make("outcome.king.withdraws")))
 		"ARMY_RECRUIT":
 			var form := RecruitmentProject.Request.of(req.params)
-			var why: Variant = RecruitmentSystem.recruit(data, state, form)
-			if not Msg.is_ok(why):
-				return OrderOutcome.refused(req.action_code, why)
+			var enlisted := RecruitmentSystem.recruit(data, state, form)
+			if not enlisted.is_ok():
+				return OrderOutcome.refused(req.action_code, enlisted.error)
 			effects.append(RecruitmentSystem.paid_for(state, form).payment.clone())
 		"LEVY_RAISE":
 			_apply(state, effects, "army_quality", data.bal("levy_army_gain"), Msg.make("outcome.levy.drilled"))
@@ -857,14 +855,13 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var gold := int(req.params["gold"])
 			var loan := CrownLoans.borrow(data, state, lender, gold, req.params["security"])
 			_apply(state, effects, "treasury", float(gold), Msg.make("outcome.loan.borrowed",
-				{"lender": CrownLoans.lender_word(data, state, lender), "gold": gold, "repay": int(loan["repay"]),
-				"date": Calendar.date(int(loan["due_tick"]))}))
+				{"lender": CrownLoans.lender_word(data, state, lender), "gold": gold, "repay": loan.repay,
+				"date": Calendar.date(loan.due_tick)}))
 		"LOAN_REPAY":
 			var loan := CrownLoans.repay(data, state, int(req.params["loan"]))
-			var lender := String(loan["lender"])
-			var gold := CrownLoans.owed(loan)
+			var gold := loan.owed()
 			_apply(state, effects, "treasury", -float(gold), Msg.make("outcome.loan.repaid",
-				{"lender": CrownLoans.lender_word(data, state, lender), "gold": gold}))
+				{"lender": CrownLoans.lender_word(data, state, loan.to), "gold": gold}))
 		"AID_ASK":
 			var occasion := str(req.params["occasion"])
 			var gold := HouseContract.ask_aid(data, state, occasion)
@@ -898,15 +895,14 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 	if not decreed.is_empty() and not decreed.has("resend"):
 		drift.append_array(DevelopmentSystem.decree_opinions(data, state,
 			String(decreed["law"]), String(decreed["value"])))
-	for pr in state.promises:
-		if String(pr["status"]) != "open":
+	for at in state.promises.size():
+		var promise := state.promises[at]
+		if not promise.is_open() or promise.order != req.action_code:
 			continue
-		if String(pr["promise_code"]) != req.action_code:
+		var who := promise.to
+		if req.target != "" and req.target != who:
 			continue
-		if req.target != "" and req.target != String(pr["character_id"]):
-			continue
-		pr["status"] = "kept"
-		var who: String = String(pr["character_id"])
+		RoyalPromise.settle(state, at, RoyalPromise.KEPT)
 		if state.characters.has(who):
 			state.characters[who].change_opinion(int(data.bal("promise_kept_opinion")),
 				Msg.make("opinion.reason.promise_kept", {"label": named}), state.tick)
@@ -924,7 +920,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 		OrderCosts.ensure(data, state, effects, drift, before, req.action_code, req.target)
 	if req.action_code == "LEDGER_AUDIT":
 		_file_audit(state, String(req.params["flow"]))
-	state.event_state["last_action_tick"][req.action_code] = state.tick
+	EventState.edit_of(state).note_action(req.action_code, state.tick)
 	var outcome := OrderOutcome.new(req.action_code, named, req.target, req.params.duplicate())
 	outcome.effects = effects
 	outcome.drift = drift
@@ -960,9 +956,7 @@ func _file_audit(state: GameState, flow: String) -> void:
 ## on that flow starts again.
 func _catch(state: GameState, effects: Array[Effect], who: String, flow: String) -> void:
 	var amount := Governance.skimmed_on(state, who, flow)
-	if not state.caught.has(who):
-		state.caught[who] = []
-	state.caught[who].append({"flow": flow, "day": state.absolute_day(), "amount": amount})
+	state.caught.append(CaughtSkim.new(who, flow, state.absolute_day(), amount))
 	if not state.records.has(who):
 		state.records[who] = []
 	state.records[who].append(Msg.make("record.caught_skimming",
@@ -1094,6 +1088,4 @@ func apply_court_reaction(answer: CourtAnswer, state: GameState) -> void:
 		var due := promise.tick_due
 		if due <= 0:
 			due = state.tick + int(data.bal("promise_default_ticks"))
-		state.promises.append({"character_id": promise.character_id,
-			"promise_code": promise.code, "made_tick": state.tick,
-			"tick_due": due, "status": "open"})
+		state.promises.append(RoyalPromise.new(promise.character_id, promise.code, state.tick, due))

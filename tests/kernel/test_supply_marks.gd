@@ -156,7 +156,7 @@ func test_a_brigand_on_a_regiments_road_shows_in_its_line_and_robs_its_day() -> 
 	# one day's delivery is thinned by the whole loss, the brigands' share included
 	state.day = 5
 	Regiment.edit_of(state, target).supplies = 0
-	state.town_stock[town] = {"crown": 100000, "lord": 0, "house": 0}
+	state.town_stock[town] = TownStock.new(100000, 0, 0)
 	TownStores.sync_metrics(repo, state)
 	var send := ArmyStores.day_bite(ArmyStores.supply_use(repo, Units.row(repo, target), state), 5)
 	SupplyLines.day_step(repo, state)
@@ -243,7 +243,7 @@ func test_a_roads_hazards_are_those_every_sample_finds() -> void:
 				var n := maxi(1, ceili(route[i].distance_to(route[i + 1]) / step))
 				for j in n + 1:
 					for id: String in Hazards.at_point(repo, state, route[i].lerp(route[i + 1], float(j) / float(n))):
-						if int(Hazards.kind_of(repo, String(state.hazards[id]["kind"])).get("supply_loss_permille", 0)) > 0:
+						if int(Hazards.kind_of(repo, state.hazards[id].kind).get("supply_loss_permille", 0)) > 0:
 							want[id] = true
 			var ids: Array = want.keys()
 			ids.sort()

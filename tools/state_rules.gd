@@ -232,17 +232,17 @@ static func __factions(repo: DataRepository, state: GameState, out: Array[String
 static func __groups(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var member_of := {}
 	for id: String in state.army_groups:
-		var members: Array = state.army_groups[id]["members"]
+		var members := state.army_groups[id].members
 		__want(out, members.size() >= int(repo.bal("army_group_min_members")), "army %s has %d members" % [id, members.size()])
-		for code: String in members:
+		for code in members:
 			__want(out, state.regiments.has(code) and not member_of.has(code), "%s is in the armies %s and %s" % [code, member_of.get(code, "(none)"), id])
 			member_of[code] = id
 
 
 static func __supplies(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	for town: String in state.town_stock:
-		for pool: String in TownStores.POOLS:
-			var units := int(state.town_stock[town].get(pool, 0))
+		for pool: String in TownStock.POOLS:
+			var units := state.town_stock[town].held(pool)
 			__want(out, units >= 0, "%s has %d units of the %s's" % [town, units, pool])
 	for code: String in state.supply_lines:
 		var line: SupplyLine = state.supply_lines[code]
@@ -307,20 +307,22 @@ static func __houses(_repo: DataRepository, state: GameState, out: Array[String]
 static func __loans(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var ids := {}
 	var pledged := {}
-	for loan: Dictionary in state.loans:
-		var id := int(loan["id"])
+	for loan in state.loans:
+		var id := loan.id
 		__want(out, not ids.has(id) and id < state.loan_next_id + 1, "loan %d is there twice or was never numbered" % id)
 		ids[id] = true
-		__want(out, int(loan["left"]) >= 0 and CrownLoans.lender_kind(repo, state, loan["lender"]) != "", "loan %d of %s has %s left" % [id, loan["lender"], loan["left"]])
-		var security := str(loan["security"])
+		__want(out, loan.left >= 0 and CrownLoans.lender_kind(repo, state, loan.to) != "", "loan %d of %s has %d left" % [id, loan.to, loan.left])
+		var security := str(loan.security.words())
 		__want(out, not pledged.has(security), "loans %s and %d are on %s" % [pledged.get(security), id, security])
 		pledged[security] = id
 
 
 static func __manors(repo: DataRepository, state: GameState, out: Array[String]) -> void:
-	for table: Dictionary in [state.manor_owner, state.manor_buildings, state.manor_works, state.manor_focus, state.workshop_rate, state.idle_buildings, state.manor_province]:
+	for table: Dictionary in [state.manor_owner, state.manor_buildings, state.manor_focus, state.workshop_rate, state.idle_buildings, state.manor_province]:
 		for cell: String in table:
 			__want(out, MapManors.is_manor(repo, int(cell)), "%s is no manor" % cell)
+	for work in state.manor_works:
+		__want(out, MapManors.is_manor(repo, work.cell), "%d is no manor" % work.cell)
 	for cell: String in state.manor_buildings:
 		var seen := {}
 		for building: String in state.manor_buildings[cell]:

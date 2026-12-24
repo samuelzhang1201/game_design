@@ -75,7 +75,7 @@ func add_hazards(repo: DataRepository, state: GameState, route: PackedVector2Arr
 		return
 	var ahead := {}   # the hazards not met yet: id -> where a point must be to meet it
 	for id: String in Hazards.active_ids(state):
-		if int(Hazards.kind_of(repo, String(state.hazards[id]["kind"])).get("supply_loss_permille", 0)) > 0:
+		if int(Hazards.kind_of(repo, state.hazards[id].kind).get("supply_loss_permille", 0)) > 0:
 			ahead[id] = Hazards.reach_px(repo, state, id)
 	var step := repo.bal("war_hazard_sample_km") / WarMarks.km_per_px(repo)
 	var hit: Dictionary = {}
@@ -95,9 +95,9 @@ func add_hazards(repo: DataRepository, state: GameState, route: PackedVector2Arr
 	var ids: Array = hit.keys()
 	ids.sort()
 	for id: String in ids:
-		var h: Dictionary = state.hazards[id]
-		__add(Taker.new(id, h["label"] if Hazards.known(repo, state, id) else Msg.make("hazard.trouble_on_the_road"),
-			int(Hazards.kind_of(repo, String(h["kind"]))["supply_loss_permille"])))
+		var h := state.hazards[id]
+		__add(Taker.new(id, h.label if Hazards.known(repo, state, id) else Msg.make("hazard.trouble_on_the_road"),
+			int(Hazards.kind_of(repo, h.kind)["supply_loss_permille"])))
 
 
 ## The takers' names, in order.

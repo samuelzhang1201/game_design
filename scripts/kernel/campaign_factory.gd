@@ -45,8 +45,8 @@ static func default_metrics(data: DataRepository = null) -> Dictionary:
 static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	last_error = ""
 	var split := ArmySplit.opening_sources(data)
-	if split.has("error"):
-		last_error = split["error"]
+	if not split.is_ok():
+		last_error = split.error
 		return null
 	var s := GameState.new()
 	s.map_id = data.map_id
@@ -62,8 +62,8 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	HouseContract.ensure(data, s)
 	ForeignCourts.ensure(data, s)
 	# The validated army as its units.
-	s.army_roster = split["roster"]
-	s.town_seat = split["seats"]
+	s.army_roster = split.roster
+	s.town_seat = split.seats
 	var personnel := MilitaryBootstrap.initialize(data, s)
 	if not personnel.is_ok():
 		last_error = personnel.error
@@ -91,8 +91,7 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	for row: Dictionary in data.chapter_events:
 		var start := String(row.get("start_tick", "")).strip_edges()
 		if start != "":
-			s.event_state["scheduled"].append(
-				{"event_id": String(row["event_id"]), "due_tick": int(start)})
+			s.event_state.schedule(String(row["event_id"]), int(start))
 	s.relationships = RelationshipGraph.init_from_data(data)
 	s.knowledge = KnowledgeBase.init_from_data(data, s)
 	s.source_trust = SourceTrust.init_from_relationships(data, s)

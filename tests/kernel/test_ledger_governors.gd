@@ -122,7 +122,7 @@ func test_skims_are_drawn_only_once_caught() -> void:
 	assert_eq(skims.size(), 1, "one link to the flow, not one per workshop")
 	assert_eq(skims[0].from, "character:" + st.id)
 	assert_eq(skims[0].to, "type:workshop")
-	assert_eq(skims[0].flow(), int(s.caught[st.id][0]["amount"]))
+	assert_eq(skims[0].flow(), s.caught[0].amount)
 
 ## A skim caught stays his after the flow is given away.
 func test_a_caught_skim_survives_a_handover() -> void:
@@ -133,7 +133,7 @@ func test_a_caught_skim_survives_a_handover() -> void:
 	sys.execute(ActionRequest.make("GOVERNOR_SET", {"flow": "workshop", "character": String(s.council["marshal"])}), s)
 	var skims := _link(Ledger.galaxy(data, s, {}), "skims", "character:" + st.id)
 	assert_eq(skims.from, "character:" + st.id)
-	assert_eq(skims.flow(), int(s.caught[st.id][0]["amount"]))
+	assert_eq(skims.flow(), s.caught[0].amount)
 
 func test_the_governor_is_drawn() -> void:
 	var st := String(s.council["steward"])

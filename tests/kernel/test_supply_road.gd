@@ -141,7 +141,7 @@ func test_a_month_in_a_stocked_town_leaves_the_ranks_well_fed() -> void:
 	var code: String = _land_codes()[0]
 	var p := _arrive_at_home(code, true)
 	Regiment.edit_of(s, code).supplies = 0
-	s.town_stock[String(p["capital_burg"])] = {"crown": 1000000, "lord": 0, "house": 0}
+	s.town_stock[String(p["capital_burg"])] = TownStock.new(1000000, 0, 0)
 	TownStores.sync_metrics(data, s)
 	var engine := TickEngine.new(data)
 	for d in Calendar.DAYS_PER_TICK - 1:

@@ -254,8 +254,8 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		"actions": house.get("actions", []), "links": house.get("links", {}),
 		"known": "army", "center": ArmyRoute.position_of(repo, state, r),
 		"ask": Msg.make("card.ask.army_state", {"name": label}),
-		# its army, a selection group: {} for none
-		"group": ArmyGroups.summary(repo, state, ArmyGroups.group_of(state, code)) if state != null else {},
+		# its army, a selection group (ArmyGroups.Summary): null for none
+		"group": ArmyGroups.summary(repo, state, ArmyGroups.group_of(state, code)) if state != null else null,
 	}
 
 

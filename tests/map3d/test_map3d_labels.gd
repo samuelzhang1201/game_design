@@ -69,7 +69,31 @@ func test_a_name_fades_out_as_the_camera_comes_in() -> void:
 	assert_eq(Map3DHudLabels.label_fade(400.0, 80.0, 110.0), 0.0)
 
 
+## The engine cuts letters once a size, which takes milliseconds: over a whole zoom a name asks for
+## few sizes, each a little larger than it is drawn.
+func test_a_zoom_asks_for_few_sizes_of_letters() -> void:
+	var cuts := MapLettering.cuts(16.0, 110.0)
+	assert_lt(cuts.size(), 20)
+	for px in range(16, 111):
+		var cut := MapLettering.cut_px(px, 16.0)
+		assert_has(cuts, cut)
+		assert_gte(cut, px, "never enlarged")
+		assert_lt(cut, px * MapLettering.CUT_STEP + 1.0)
+
+
 # --- the view's labels ------------------------------------------------------------
+
+## Every size a zoom can ask for is cut in the first frames of the map.
+func test_the_names_are_cut_before_a_zoom_needs_them() -> void:
+	var v := _view()
+	var labels := v._hud.labels()
+	assert_gt(labels.uncut(), 0)
+	for i in 2000:
+		if labels.uncut() == 0:
+			break
+		await get_tree().process_frame
+	assert_eq(labels.uncut(), 0)
+
 
 func test_the_players_realm_is_lettered_over_its_live_anchor() -> void:
 	var v := _view()

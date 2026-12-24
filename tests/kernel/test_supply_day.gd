@@ -101,7 +101,7 @@ func _use() -> int:
 ## A town's stock set by hand, the two metrics synced to it so the day's
 ## reconcile has nothing to absorb.
 func _stock(t: String, crown: int, lord: int, house: int) -> void:
-	s.town_stock[t] = {"crown": crown, "lord": lord, "house": house}
+	s.town_stock[t] = TownStock.new(crown, lord, house)
 	TownStores.sync_metrics(repo, s)
 
 func _has(ev: Array, type: String, reg: String) -> bool:
@@ -115,7 +115,7 @@ func test_a_flowing_line_draws_from_its_town_and_delivers_less_the_road() -> voi
 	var km := SupplyLines.road_km(repo, SupplyLines.road_px(repo, s, code, town))
 	var keep := 1000 - RoadLoss.of_length(repo, km)
 	SupplyLines.day_step(repo, s)
-	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 100000 - send)
+	assert_eq(TownStores.stock_of(s, town).crown, 100000 - send)
 	# in thousandths: send × keep arrive, the whole units now, the rest carried
 	@warning_ignore("integer_division")
 	assert_eq(int(s.regiments[code].supplies), send * keep / 1000)
@@ -145,9 +145,9 @@ func test_camp_reduces_real_delivery_loss_without_creating_food() -> void:
 	assert_eq(RoadLoss.of_length(repo, km), 200)
 	SupplyLines.day_step(repo, s)
 	ArmyStores.eat_one(repo, s, reg, Regiment.edit_of(s, code))
-	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 80)
+	assert_eq(TownStores.stock_of(s, town).crown, 80)
 	assert_eq(int(s.regiments[code].supplies), 9)
-	assert_eq(int(TownStores.stock_of(s, town)["crown"]) + int(s.regiments[code].supplies), 89)
+	assert_eq(TownStores.stock_of(s, town).crown + int(s.regiments[code].supplies), 89)
 
 func test_camp_never_creates_stores_without_a_supply_line() -> void:
 	s.supply_lines.erase(code)
@@ -166,7 +166,7 @@ func test_the_rate_scales_the_draw() -> void:
 	SupplyLine.edit_of(s, code).rate = 1200
 	SupplyLines.day_step(repo, s)
 	@warning_ignore("integer_division")
-	assert_eq(100000 - int(TownStores.stock_of(s, town)["crown"]), ArmyStores.day_bite(_use() * 1200 / 1000, 5))
+	assert_eq(100000 - TownStores.stock_of(s, town).crown, ArmyStores.day_bite(_use() * 1200 / 1000, 5))
 
 func test_the_draw_stops_at_thirty_days() -> void:
 	Regiment.edit_of(s, code).supplies = ArmyStores.max_units(repo, _use())
@@ -189,9 +189,9 @@ func test_crown_then_lord_then_the_house_is_bought() -> void:
 	var gold := float(s.metrics["treasury"])
 	SupplyLines.day_step(repo, s)
 	var st := TownStores.stock_of(s, town)
-	assert_eq(int(st["crown"]), 0)
-	assert_eq(int(st["lord"]), 0)
-	assert_eq(int(st["house"]), 100 - (send - 2))
+	assert_eq(st.crown, 0)
+	assert_eq(st.lord, 0)
+	assert_eq(st.house, 100 - (send - 2))
 	assert_true(float(s.metrics["treasury"]) <= gold, "the house's goods are paid for")
 
 func test_an_empty_treasury_buys_nothing_from_the_house() -> void:
@@ -200,7 +200,7 @@ func test_an_empty_treasury_buys_nothing_from_the_house() -> void:
 	_stock(town, 0, 0, 100)
 	s.metrics["treasury"] = 0.0
 	SupplyLines.day_step(repo, s)
-	assert_eq(int(TownStores.stock_of(s, town)["house"]), 100)
+	assert_eq(TownStores.stock_of(s, town).house, 100)
 	assert_eq(float(s.metrics["treasury"]), 0.0, "never into debt")
 
 ## The price owed but not yet charged in whole gold is part of what the
@@ -285,7 +285,7 @@ func test_a_cut_line_draws_nothing_and_says_so() -> void:
 	assert_false(_cut_the_road().is_empty(), "the pack has a foreign regiment")
 	var ev := SupplyLines.day_step(repo, s)
 	assert_eq(String(s.supply_lines[code].state), SupplyLines.CUT)
-	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 100000)
+	assert_eq(TownStores.stock_of(s, town).crown, 100000)
 	assert_true(_has(ev, "cut", code))
 
 func test_a_regiment_in_a_realm_town_is_topped_up_free() -> void:
@@ -515,7 +515,7 @@ func test_a_refill_that_buys_from_a_house_is_counted_on_the_regiment() -> void:
 		var units := 0
 		for h: String in e.provisions.month.m_bought:
 			units += int(e.provisions.month.m_bought[h])
-		assert_eq(units, 100000 - int(TownStores.stock_of(s, held)["house"]), "the units bought, by house")
+		assert_eq(units, 100000 - TownStores.stock_of(s, held).house, "the units bought, by house")
 		return
 	pending("no regiment stands in a realm town on this pack")
 
@@ -552,8 +552,8 @@ func test_a_regiment_whose_town_is_dry_is_fed_from_the_depot() -> void:
 		return
 	var held := SupplyLines.home_town(repo, s, c)
 	var dep := TownStores.depot(repo, s)
-	s.town_stock[held] = {"crown": 0, "lord": 0, "house": 0}
-	s.town_stock[dep] = {"crown": 3, "lord": 100000, "house": 100000}
+	s.town_stock[held] = TownStock.new(0, 0, 0)
+	s.town_stock[dep] = TownStock.new(3, 100000, 100000)
 	TownStores.sync_metrics(repo, s)
 	Regiment.edit_of(s, c).supplies = 0
 	var gold := float(s.metrics["treasury"])
@@ -565,9 +565,9 @@ func test_a_regiment_whose_town_is_dry_is_fed_from_the_depot() -> void:
 		ArmyStores.max_units(repo, use) + bite)
 	assert_eq(int(s.regiments[c].supplies), want, "topped up in full")
 	var st := TownStores.stock_of(s, dep)
-	assert_eq(int(st["crown"]), 0, "the crown's first")
-	assert_eq(int(st["lord"]), 100000 - (want - 3), "then the lord's")
-	assert_eq(int(st["house"]), 100000, "no house's stock is bought at the depot")
+	assert_eq(st.crown, 0, "the crown's first")
+	assert_eq(st.lord, 100000 - (want - 3), "then the lord's")
+	assert_eq(st.house, 100000, "no house's stock is bought at the depot")
 	assert_eq(float(s.metrics["treasury"]), gold, "no cartage, no purchase")
 	var dry: Array = ev.filter(func(e: Dictionary) -> bool: return String(e["type"]) == "town_dry")
 	assert_eq(dry.size(), 1)
@@ -618,8 +618,8 @@ func test_a_dry_town_and_depot_draw_the_crowns_stores_nearest_first() -> void:
 	assert_lt(at.distance_to(Vector2(float(repo.burgs[near]["x"]), float(repo.burgs[near]["y"]))),
 		at.distance_to(Vector2(float(repo.burgs[far]["x"]), float(repo.burgs[far]["y"]))), "the near town is nearer")
 	for t: String in TownStores.realm_towns(repo, s):
-		s.town_stock[t] = {"crown": 0, "lord": 0, "house": 0}
-	s.town_stock[near] = {"crown": 1, "lord": 100000, "house": 100000}
+		s.town_stock[t] = TownStock.new(0, 0, 0)
+	s.town_stock[near] = TownStock.new(1, 100000, 100000)
 	_stock(far, 100000, 100000, 100000)
 	Regiment.edit_of(s, c).supplies = 0
 	var gold := float(s.metrics["treasury"])
@@ -630,8 +630,8 @@ func test_a_dry_town_and_depot_draw_the_crowns_stores_nearest_first() -> void:
 	var want := mini((use * ArmyStores.carry_of(repo, s.regiments[c]) + 29) / 30 + bite,
 		ArmyStores.max_units(repo, use) + bite)
 	assert_eq(int(s.regiments[c].supplies), want, "topped up in full")
-	assert_eq(TownStores.stock_of(s, near), {"crown": 0, "lord": 100000, "house": 100000}, "the nearer town's crown first")
-	assert_eq(TownStores.stock_of(s, far), {"crown": 100000 - (want - 1), "lord": 100000, "house": 100000},
+	assert_eq(TownStores.stock_of(s, near).to_dict(), {"crown": 0, "lord": 100000, "house": 100000}, "the nearer town's crown first")
+	assert_eq(TownStores.stock_of(s, far).to_dict(), {"crown": 100000 - (want - 1), "lord": 100000, "house": 100000},
 		"then the farther one's crown; no lord's, no house's")
 	assert_eq(float(s.metrics["treasury"]), gold, "no cartage, no purchase")
 	assert_eq(int(s.metrics["strategic"]), TownStores.gold_of_units(repo, TownStores.total(s, "crown")))
@@ -644,8 +644,8 @@ func test_a_dry_town_and_depot_draw_the_crowns_stores_nearest_first() -> void:
 	_stock(near, 100000, 0, 0)
 	ArmyStores.eat_day(repo, s)
 	SupplyLines.day_step(repo, s)
-	assert_eq(int(TownStores.stock_of(s, far)["crown"]), 100000 - (want - 1), "the farther town untouched")
-	assert_lt(int(TownStores.stock_of(s, near)["crown"]), 100000)
+	assert_eq(TownStores.stock_of(s, far).crown, 100000 - (want - 1), "the farther town untouched")
+	assert_lt(TownStores.stock_of(s, near).crown, 100000)
 
 
 func test_the_army_pays_the_house_it_buys_from() -> void:

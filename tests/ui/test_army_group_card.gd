@@ -111,13 +111,13 @@ func test_form_reselect_and_disband() -> void:
 	form.pressed.emit()
 	assert_eq(session.kernel.state.army_groups.size(), 1)
 	var id := ArmyGroups.group_of(session.kernel.state, a)
-	assert_eq(session.kernel.state.army_groups[id]["members"], [a, b])
-	assert_eq(session.kernel.state.army_groups[id]["name"], session.kernel.data.army_group_names[0])
+	assert_eq(session.kernel.state.army_groups[id].members, [a, b] as Array[String])
+	assert_eq(session.kernel.state.army_groups[id].name, session.kernel.data.army_group_names[0])
 	await wait_process_frames(1)
 	assert_null(_button(card, "FormArmy"), "the selection is the army now")
 	assert_not_null(card.find_child("Section_army_group", true, false), "the card lists the army")
 	# the army selected: its name is the card's title, the regiment named over its own stats
-	var army_name := String(session.kernel.state.army_groups[id]["name"])
+	var army_name := session.kernel.state.army_groups[id].name
 	assert_eq(card.title_label().text, army_name, "the army is the card's title")
 	assert_string_starts_with(card.subtitle_label().text, "Army of ")
 	assert_eq((card.find_child("Section_army_regiment", true, false) as Label).text,

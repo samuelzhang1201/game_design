@@ -4,14 +4,14 @@ const Personnel := preload("res://scripts/kernel/military_roster.gd")
 ## The opening army as units.
 
 var repo: DataRepository
-var split: Dictionary
+var split: ArmySplit.Muster
 var roster: Dictionary
 
 
 func before_all() -> void:
 	repo = SuiteData.repo()
 	split = ArmySplit.split(repo)
-	roster = split["roster"]
+	roster = split.roster
 
 
 func _pack_rows() -> Array:
@@ -167,7 +167,7 @@ func test_no_two_standing_units_share_ground() -> void:
 ## No standing unit but the seat holder stands within its town's reach
 ## at the start — the camp lies outside the walls.
 func test_only_the_seat_stands_within_its_towns_reach() -> void:
-	var seats: Dictionary = split["seats"]
+	var seats: Dictionary = split.seats
 	var camped := 0
 	var codes := roster.keys()
 	codes.sort()
@@ -184,7 +184,7 @@ func test_only_the_seat_stands_within_its_towns_reach() -> void:
 
 
 func test_at_most_one_seat_a_town_held_by_its_holder() -> void:
-	var seats: Dictionary = split["seats"]
+	var seats: Dictionary = split.seats
 	var seen: Dictionary = {}
 	for town: String in seats:
 		var code := String(seats[town])
@@ -198,7 +198,7 @@ func test_at_most_one_seat_a_town_held_by_its_holder() -> void:
 
 
 func test_the_seat_goes_to_the_most_infantry() -> void:
-	var seats: Dictionary = split["seats"]
+	var seats: Dictionary = split.seats
 	for town: String in seats:
 		var held: Unit = roster[String(seats[town])]
 		for code: String in roster:
@@ -210,18 +210,18 @@ func test_the_seat_goes_to_the_most_infantry() -> void:
 func test_deterministic_and_copied() -> void:
 	ArmySplit.forget()  # so _make runs again, not the cached split
 	var again := ArmySplit.split(repo)
-	assert_eq(JSON.stringify([StateRecord.save_table(again["roster"]), again["seats"]], "", true),
-		JSON.stringify([StateRecord.save_table(split["roster"]), split["seats"]], "", true))
-	(again["roster"] as Dictionary).clear()
+	assert_eq(JSON.stringify([StateRecord.save_table(again.roster), again.seats], "", true),
+		JSON.stringify([StateRecord.save_table(split.roster), split.seats], "", true))
+	again.roster.clear()
 	assert_false(ArmySplit.roster_of(repo).is_empty(), "split() hands out a copy")
 
 
 func test_a_new_campaign_carries_the_roster_and_seats() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	assert_gte(s.army_roster.size(), ArmySplit.opening_sources(repo)["roster"].size())
+	assert_gte(s.army_roster.size(), ArmySplit.opening_sources(repo).roster.size())
 	# the split's seats, but for those a raid host's unit held: a raised unit
 	# leaves its seat, refilled from its old camp (EnemyAi.spawn), never a foe
-	var seats: Dictionary = ArmySplit.opening_sources(repo)["seats"]
+	var seats: Dictionary = ArmySplit.opening_sources(repo).seats
 	for town: String in seats:
 		var was := String(seats[town])
 		if not ArmySystem.is_foe(s, was):
@@ -287,7 +287,7 @@ func test_a_kingdom_with_no_capital_keeps_its_guns() -> void:
 			first = r
 			break
 	r2.kingdoms[gunned]["capital_burg"] = ""
-	var ro: Dictionary = ArmySplit.split(r2)["roster"]
+	var ro: Dictionary = ArmySplit.split(r2).roster
 	var men := 0
 	var train: Unit = null
 	for c: String in ro:
@@ -331,7 +331,7 @@ func test_split_counts_personnel_without_splitting_equipment() -> void:
 		var fixture := _crew_fixture(example[0], example[1], example[2])
 		var original := fixture.world_table("military", "regiments").duplicate(true)
 		var result := ArmySplit.make(fixture)
-		var units: Dictionary = result["roster"]
+		var units: Dictionary = result.roster
 		var codes := units.keys()
 		codes.sort()
 		var quantities: Array = []
@@ -341,20 +341,20 @@ func test_split_counts_personnel_without_splitting_equipment() -> void:
 		assert_eq(quantities, example[3], "crew-aware even equipment shares")
 		assert_eq(fixture.world_table("military", "regiments"), original)
 		var again := ArmySplit.make(fixture)
-		assert_eq([StateRecord.save_table(again["roster"]), again["seats"]],
-			[StateRecord.save_table(units), result["seats"]], "IDs and placement are reproducible")
+		assert_eq([StateRecord.save_table(again.roster), again.seats],
+			[StateRecord.save_table(units), result.seats], "IDs and placement are reproducible")
 
 
 func test_invalid_personnel_split_configuration_refuses_whole_roster() -> void:
 	for example: Array in [[10, 0, 600], [10, -1, 600], [10, 2, 0], [10, 2, -1], [10, 8, 7]]:
 		var fixture := _crew_fixture(example[0], example[1], example[2])
 		var result := ArmySplit.make(fixture)
-		assert_true(result.has("error"), str(example))
-		assert_eq(result["roster"], {}, "no partial army on rejected construction")
-		assert_eq(result["seats"], {})
+		assert_false(result.is_ok(), str(example))
+		assert_eq(result.roster, {}, "no partial army on rejected construction")
+		assert_eq(result.seats, {})
 	var missing := _crew_fixture(10, 2, 600)
 	missing.world_row("military", "unit_types", "cavalry").erase("crew")
-	assert_true(ArmySplit.make(missing).has("error"), "missing crew must not assume one person")
+	assert_false(ArmySplit.make(missing).is_ok(), "missing crew must not assume one person")
 
 func test_campaign_rejects_an_invalid_split_instead_of_starting_without_armies() -> void:
 	var fixture := _crew_fixture(10, 2, 0)
@@ -370,9 +370,9 @@ func test_fleet_and_pooled_train_still_require_valid_personnel_crews() -> void:
 			row["is_naval"] = "1" if arm == "fleet" else "0"
 			fixture.world_row("military", "unit_types", arm)["crew"] = crew
 			var result := ArmySplit.make(fixture)
-			assert_true(result.has("error"), arm + ":" + crew)
-			assert_eq(result["roster"], {})
-			assert_eq(result["seats"], {})
+			assert_false(result.is_ok(), arm + ":" + crew)
+			assert_eq(result.roster, {})
+			assert_eq(result.seats, {})
 
 func test_split_preserves_equipment_origins_before_pooling_the_royal_train() -> void:
 	var fixture := _crew_fixture(301, 2, 600)
@@ -399,7 +399,7 @@ func test_split_preserves_equipment_origins_before_pooling_the_royal_train() -> 
 	rows["source_a"] = first
 	rows["source_b"] = second
 	rows["source_c"] = fleet
-	var units: Dictionary = ArmySplit.make(fixture)["roster"]
+	var units: Dictionary = ArmySplit.make(fixture).roster
 	assert_eq(units["source_a_horse"].to_dict()["source_parts"], [
 		{"regiment_code": "source_a", "province_code": provinces[0], "arm": "cavalry", "equipment_count": 151, "crew_per_element": 2}])
 	assert_eq(units["source_a_horse:living:v2:1"].to_dict()["source_parts"], [
@@ -430,7 +430,7 @@ func test_preview_fleet_children_keep_the_pack_parent_for_legacy_reconstruction(
 		var d := row.to_dict()
 		d.erase("source_parts")
 		var saved := Unit.from_row(d)
-		assert_false(ArmySplit.saved_sources(repo, saved).has("error"), saved.regiment_code)
+		assert_true(ArmySplit.saved_sources(repo, saved).is_ok(), saved.regiment_code)
 
 func test_preview_and_campaign_share_source_and_binary_leaf_ids() -> void:
 	var actual := SuiteData.campaign(repo, 42)
