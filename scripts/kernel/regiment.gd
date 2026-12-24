@@ -5,7 +5,8 @@ extends StateRecord
 ## (Units.row) the realm. The save keeps the row flat, so the groups that belong together are
 ## flat parts (StateRecord, FLAT PARTS): the march, the ties to a battle, the provisions, the
 ## desertion and the house's service. The camp and the gait are parts under keys of their own.
-## Fields whose presence says something (the order ids) are held when written at rest.
+## A field saved only sometimes is held from its first write, at rest too, until it is cleared:
+## as a key of the Dictionary row stayed once set (each such field's setter holds it).
 
 const ALWAYS: Array[String] = ["morale", "wounded", "dead", "supplies", "carry_days", "training",
 	"x_m", "y_m", "dest_x_m", "dest_y_m", "order", "stance", "camp_town"]
@@ -29,27 +30,69 @@ var stance := ""
 var camp_town := ""
 
 ## The raid host a foe marches with; "" for a garrison or a militia.
-var host := ""
+var host := "":
+	set(value):
+		host = value
+		_hold("host")
 ## The town a garrison was left to hold, or the militia's town.
-var garrison_of := ""
-var militia_town := ""
+var garrison_of := "":
+	set(value):
+		garrison_of = value
+		_hold("garrison_of")
+var militia_town := "":
+	set(value):
+		militia_town = value
+		_hold("militia_town")
 ## The crown's laws a foe has heard of: {law: {value, decree_id}}.
-var received_laws: Dictionary = {}
+var received_laws: Dictionary = {}:
+	set(value):
+		received_laws = value
+		_hold("received_laws")
 ## Why a split made this regiment: a message.
-var organization_reason: Variant = null
-var order_id := 0
-var stance_order_id := 0
-var carry_order_id := 0
-var facing_deg := 0
-var stance_next := ""
+var organization_reason: Variant = null:
+	set(value):
+		organization_reason = value
+		_hold("organization_reason")
+var order_id := 0:
+	set(value):
+		order_id = value
+		_hold("order_id")
+var stance_order_id := 0:
+	set(value):
+		stance_order_id = value
+		_hold("stance_order_id")
+var carry_order_id := 0:
+	set(value):
+		carry_order_id = value
+		_hold("carry_order_id")
+var facing_deg := 0:
+	set(value):
+		facing_deg = value
+		_hold("facing_deg")
+var stance_next := "":
+	set(value):
+		stance_next = value
+		_hold("stance_next")
 ## The foe this regiment follows.
-var follow_foe := ""
+var follow_foe := "":
+	set(value):
+		follow_foe = value
+		_hold("follow_foe")
 ## What it does once its march is over: {stance, facing, id}.
-var hold_after: Dictionary = {}
+var hold_after: Dictionary = {}:
+	set(value):
+		hold_after = value
+		_hold("hold_after")
 ## Days it has held its ground in camp (CampSystem.ensure_legacy).
-var hold_days := 0
+var hold_days := 0:
+	set(value):
+		hold_days = value
+		_hold("hold_days")
 ## A battle event keeps it from marching before this day.
-var event_march_after := -1
+var event_march_after := -1:
+	set(value):
+		event_march_after = value
+		_hold("event_march_after")
 var camp_state: Camp = null
 var gait: Gait = null
 
@@ -239,8 +282,14 @@ class Gait:
 	var mode := ""
 	var reason := ""
 	var until := ""
-	var battle_id := 0
-	var town := ""
+	var battle_id := 0:
+		set(value):
+			battle_id = value
+			_hold("battle_id")
+	var town := "":
+		set(value):
+			town = value
+			_hold("town")
 
 	func _always() -> Array[String]:
 		return ALWAYS
@@ -255,22 +304,64 @@ class March:
 	const SOMETIMES: Array[String] = ["route_m", "waypoints_m", "departure", "halted_by",
 		"road_blocked_by", "wait_on", "halt_day", "halt_aim_m", "waited", "waited_day",
 		"moved_day", "arrival_told", "travel_task_id", "run_supply_rem"]
-	var route_m: Array = []
-	var waypoints_m: Array = []
+	var route_m: Array = []:
+		set(value):
+			route_m = value
+			_hold("route_m")
+	var waypoints_m: Array = []:
+		set(value):
+			waypoints_m = value
+			_hold("waypoints_m")
 	## The order it marches under: {dest_x_m, dest_y_m, waypoints_m, received_day}.
-	var departure: Dictionary = {}
-	var halted_by := ""
-	var road_blocked_by := ""
-	var wait_on := ""
-	var halt_day := -1
-	var halt_aim_m: Array = []
-	var waited := 0
-	var waited_day := -1
-	var moved_day := -1
+	var departure: Dictionary = {}:
+		set(value):
+			departure = value
+			_hold("departure")
+	var halted_by := "":
+		set(value):
+			halted_by = value
+			_hold("halted_by")
+	var road_blocked_by := "":
+		set(value):
+			road_blocked_by = value
+			_hold("road_blocked_by")
+	var wait_on := "":
+		set(value):
+			wait_on = value
+			_hold("wait_on")
+	var halt_day := -1:
+		set(value):
+			halt_day = value
+			_hold("halt_day")
+	var halt_aim_m: Array = []:
+		set(value):
+			halt_aim_m = value
+			_hold("halt_aim_m")
+	var waited := 0:
+		set(value):
+			waited = value
+			_hold("waited")
+	var waited_day := -1:
+		set(value):
+			waited_day = value
+			_hold("waited_day")
+	var moved_day := -1:
+		set(value):
+			moved_day = value
+			_hold("moved_day")
 	## What the king was told of its arrival: {order_id, before, x_m, y_m}.
-	var arrival_told: Dictionary = {}
-	var travel_task_id := ""
-	var run_supply_rem := 0
+	var arrival_told: Dictionary = {}:
+		set(value):
+			arrival_told = value
+			_hold("arrival_told")
+	var travel_task_id := "":
+		set(value):
+			travel_task_id = value
+			_hold("travel_task_id")
+	var run_supply_rem := 0:
+		set(value):
+			run_supply_rem = value
+			_hold("run_supply_rem")
 
 	func _always() -> Array[String]:
 		return []
@@ -287,19 +378,52 @@ class BattleTie:
 		"withdrawal_reason", "let_go", "let_go_until", "charge", "captured", "living_hold_battle",
 		"contact_declined", "disengaged_until"]
 	## 1 while it breaks off.
-	var disengaging := 0
-	var battle_retreat := false
-	var withdrawal_cause := ""
-	var withdrawal_reason: Variant = null
-	var let_go: Array = []
-	var let_go_until := -1
+	var disengaging := 0:
+		set(value):
+			disengaging = value
+			_hold("disengaging")
+	var battle_retreat := false:
+		set(value):
+			battle_retreat = value
+			_hold("battle_retreat")
+	var withdrawal_cause := "":
+		set(value):
+			withdrawal_cause = value
+			_hold("withdrawal_cause")
+	var withdrawal_reason: Variant = null:
+		set(value):
+			withdrawal_reason = value
+			_hold("withdrawal_reason")
+	var let_go: Array = []:
+		set(value):
+			let_go = value
+			_hold("let_go")
+	var let_go_until := -1:
+		set(value):
+			let_go_until = value
+			_hold("let_go_until")
 	## {ready_day}.
-	var charge: Dictionary = {}
-	var captured := false
-	var living_hold_battle := -1
+	var charge: Dictionary = {}:
+		set(value):
+			charge = value
+			_hold("charge")
+	var captured := false:
+		set(value):
+			captured = value
+			_hold("captured")
+	var living_hold_battle := -1:
+		set(value):
+			living_hold_battle = value
+			_hold("living_hold_battle")
 	## {foe_code: day}.
-	var contact_declined: Dictionary = {}
-	var disengaged_until := 0
+	var contact_declined: Dictionary = {}:
+		set(value):
+			contact_declined = value
+			_hold("contact_declined")
+	var disengaged_until := 0:
+		set(value):
+			disengaged_until = value
+			_hold("disengaged_until")
 
 	func _always() -> Array[String]:
 		return []
@@ -313,12 +437,30 @@ class Provisions:
 	extends StateRecord
 	const SOMETIMES: Array[String] = ["forage", "forage_days", "supply_fed", "supply_dry",
 		"supply_warn", "buy_milli"]
-	var forage := ""
-	var forage_days := 0
-	var supply_fed := ""
-	var supply_dry := ""
-	var supply_warn := ""
-	var buy_milli := 0
+	var forage := "":
+		set(value):
+			forage = value
+			_hold("forage")
+	var forage_days := 0:
+		set(value):
+			forage_days = value
+			_hold("forage_days")
+	var supply_fed := "":
+		set(value):
+			supply_fed = value
+			_hold("supply_fed")
+	var supply_dry := "":
+		set(value):
+			supply_dry = value
+			_hold("supply_dry")
+	var supply_warn := "":
+		set(value):
+			supply_warn = value
+			_hold("supply_warn")
+	var buy_milli := 0:
+		set(value):
+			buy_milli = value
+			_hold("buy_milli")
 	var month: Month = null
 
 	func _always() -> Array[String]:
@@ -344,13 +486,34 @@ class Month:
 	extends StateRecord
 	const SOMETIMES: Array[String] = ["m_drawn", "m_arrived", "m_claimed", "m_skim", "m_fee",
 		"m_buy", "m_bought"]
-	var m_drawn := 0
-	var m_arrived := 0
-	var m_claimed := 0
-	var m_skim := 0
-	var m_fee := 0
-	var m_buy := 0
-	var m_bought: Dictionary = {}
+	var m_drawn := 0:
+		set(value):
+			m_drawn = value
+			_hold("m_drawn")
+	var m_arrived := 0:
+		set(value):
+			m_arrived = value
+			_hold("m_arrived")
+	var m_claimed := 0:
+		set(value):
+			m_claimed = value
+			_hold("m_claimed")
+	var m_skim := 0:
+		set(value):
+			m_skim = value
+			_hold("m_skim")
+	var m_fee := 0:
+		set(value):
+			m_fee = value
+			_hold("m_fee")
+	var m_buy := 0:
+		set(value):
+			m_buy = value
+			_hold("m_buy")
+	var m_bought: Dictionary = {}:
+		set(value):
+			m_bought = value
+			_hold("m_bought")
 
 	func _always() -> Array[String]:
 		return []
@@ -363,9 +526,18 @@ class Month:
 class Deserters:
 	extends StateRecord
 	const SOMETIMES: Array[String] = ["deserters", "desert_rem", "desert_day"]
-	var deserters := 0
-	var desert_rem := 0
-	var desert_day := -1
+	var deserters := 0:
+		set(value):
+			deserters = value
+			_hold("deserters")
+	var desert_rem := 0:
+		set(value):
+			desert_rem = value
+			_hold("desert_rem")
+	var desert_day := -1:
+		set(value):
+			desert_day = value
+			_hold("desert_day")
 
 	func _always() -> Array[String]:
 		return []
@@ -379,17 +551,44 @@ class HouseService:
 	extends StateRecord
 	const SOMETIMES: Array[String] = ["house", "free_days", "service", "going_home", "cut_off",
 		"crown_raised", "pay_days", "owed", "owed_months"]
-	var house := ""
-	var free_days := 0
+	var house := "":
+		set(value):
+			house = value
+			_hold("house")
+	var free_days := 0:
+		set(value):
+			free_days = value
+			_hold("free_days")
 	## Present while it serves: {from_day, warned}.
-	var service: Dictionary = {}
-	var going_home := false
-	var cut_off := 0
-	var crown_raised := false
+	var service: Dictionary = {}:
+		set(value):
+			service = value
+			_hold("service")
+	var going_home := false:
+		set(value):
+			going_home = value
+			_hold("going_home")
+	var cut_off := 0:
+		set(value):
+			cut_off = value
+			_hold("cut_off")
+	var crown_raised := false:
+		set(value):
+			crown_raised = value
+			_hold("crown_raised")
 	## {crown_home, crown_field, house_home, house_field}.
-	var pay_days: Dictionary = {}
-	var owed := 0
-	var owed_months := 0
+	var pay_days: Dictionary = {}:
+		set(value):
+			pay_days = value
+			_hold("pay_days")
+	var owed := 0:
+		set(value):
+			owed = value
+			_hold("owed")
+	var owed_months := 0:
+		set(value):
+			owed_months = value
+			_hold("owed_months")
 
 	func _always() -> Array[String]:
 		return []
