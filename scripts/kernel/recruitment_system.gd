@@ -240,26 +240,25 @@ static func recruit(repo: DataRepository, state: GameState, request: Request) ->
 	var candidate := tx.work
 	var id := request.request_id
 	var family := (state.characters[request.commander_id] as Character).family_name
-	var rows: Array = []
+	var recruits: Array[MilitaryCohort] = []
 	for kind: String in People.ALWAYS:
 		var count: int = offer.composition.get(kind)
 		if count == 0:
 			continue
-		rows.append({"id": "recruit:" + id + ":" + kind, "unit_code": offer.unit_code, "count": count,
-			"source_province": request.source_province, "source_population_field": request.source_population_field,
-			"identity": "commoner" if kind == "commoners" else "noble", "stage": "assembling",
-			"family_name": "" if kind == "commoners" else family,
-			"person_id": request.commander_id if kind == "commander" else ""})
-	var enlisted := MilitaryRoster.mobilize(repo, candidate, "recruit:" + id, rows, Msg.make("army.personnel.assembly_enlisted", {"town": request.assembly_town}))
-	if enlisted.has("error"):
-		return enlisted["error"]
+		recruits.append(MilitaryCohort.of("recruit:" + id + ":" + kind, offer.unit_code, request.source_province,
+			request.source_population_field, "commoner" if kind == "commoners" else "noble", count, "assembling",
+			"" if kind == "commoners" else family, request.commander_id if kind == "commander" else ""))
+	var enlisted := MilitaryRoster.mobilize(repo, candidate, "recruit:" + id, recruits, Msg.make("army.personnel.assembly_enlisted", {"town": request.assembly_town}))
+	if not enlisted.is_ok():
+		return enlisted.error
 	# a new unit has no name before it is mustered: the town stands for it
 	var why := Msg.make("world.reason.recruitment_paid_new", {"town": request.assembly_town}) if request.is_new() \
 		else Msg.make("world.reason.recruitment_paid", {"regiment": offer.unit_code})
 	var paid := WorldLedger.apply(repo, candidate, "metrics.treasury", -offer.gold, why, "recruit:" + id, true)
 	if not paid.moved() or int(paid.delta) != -offer.gold:
 		return Msg.make("order.refused.recruit_treasury_failed")
-	candidate.recruitment_projects[id] = RecruitmentProject.of(request, offer, enlisted["cohort_ids"], state.absolute_day(),
+	candidate.recruitment_projects[id] = RecruitmentProject.of(request, offer,
+		recruits.map(func(cohort: MilitaryCohort) -> String: return cohort.id), state.absolute_day(),
 		Change.OfMetric.new("treasury", -offer.gold, paid.reason, true))
 	_commit(tx)
 	return Msg.ok()
@@ -376,8 +375,8 @@ static func __end(repo: DataRepository, state: GameState, id: String, why: Dicti
 		var cohort: MilitaryCohort = state.military_cohorts.get(cohort_id)
 		if cohort != null:   # a unit that stood down sent its people home with it (TownMilitia)
 			home -= cohort.captured_current + cohort.dead
-	if MilitaryRoster.send_home(repo, state, "recruit:ended:" + id, project.cohort_ids,
-			Msg.make("army.personnel.assembly_ended", {"town": town})).has("error"):
+	if not MilitaryRoster.send_home(repo, state, "recruit:ended:" + id, project.cohort_ids,
+			Msg.make("army.personnel.assembly_ended", {"town": town})).is_ok():
 		return false
 	var gear := project.quote.equipment * int(repo.recruitment[project.quote.arm]["equipment_gold_per_element"])
 	var kept := TownStores.is_realm_town(repo, state, town) \
@@ -438,12 +437,12 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Var
 			row.get_or_add("source_parts", []).append({"regiment_code": "recruit:" + id, "province_code": request.source_province,
 				"arm": arm, "equipment_count": pieces, "crew_per_element": int(repo.world_table("military", "unit_types")[arm]["crew"])})
 	var activated := MilitaryRoster.activate(state, "recruit:complete:" + id, project.cohort_ids, Msg.make("army.personnel.assembly_completed", {"town": town}), repo)
-	if activated.has("error"):
-		return activated["error"]
+	if not activated.is_ok():
+		return activated.error
 	if project.quote.needs_commander:
 		var appointed := MilitaryRoster.assign_commander(repo, state, code, request.commander_id, Msg.make("army.personnel.assembly_command"))
-		if appointed.has("error"):
-			return appointed["error"]
+		if not appointed.is_ok():
+			return appointed.error
 	if request.is_new() and arm != "fleet":
 		for target in codes:
 			var centre := ArmyGround.town_point_m(repo, town)

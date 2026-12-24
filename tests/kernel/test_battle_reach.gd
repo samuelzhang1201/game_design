@@ -24,7 +24,7 @@ func _fixture(apart_m := 4000, standoff := false) -> Dictionary:
 		for arm: String in repo.world_table("military", "unit_types"):
 			state.army_roster[code][arm] = "0"
 		state.army_roster[code].infantry = "500"
-		assert_false(Personnel.replace(repo, state, code, 100).has("error"))
+		assert_true(Personnel.replace(repo, state, code, 100).is_ok())
 		var entry := Regiment.edit_of(state, code)
 		entry.supplies = 100000
 		entry.morale = 100

@@ -291,7 +291,7 @@ func test_a_regiment_surrenders_without_the_recruits_still_mustering() -> void:
 
 func test_surrender_includes_an_army_with_only_wounded_survivors() -> void:
 	var f := _fixture()
-	assert_false(MilitaryRoster.transfer_units(f.repo, f.state, "all-wounded", [MenMove.OfUnit.new(f.code, "fit", "wounded", 1000)], "The last fit personnel are wounded").has("error"))
+	assert_true(MilitaryRoster.transfer_units(f.repo, f.state, "all-wounded", [MenMove.OfUnit.new(f.code, "fit", "wounded", 1000)], "The last fit personnel are wounded").is_ok())
 	var issued := BattleOrders.issue(f.repo, f.state, _order(f, "wounded-surrender", "surrender"))
 	assert_eq(issued.status, "pending")
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "wounded-surrender").status, "delivered")

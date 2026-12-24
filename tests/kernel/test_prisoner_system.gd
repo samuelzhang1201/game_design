@@ -155,7 +155,7 @@ func _legacy_capture(f: Dictionary) -> void:
 	var s: GameState = f.state
 	var given_up: Array[MenMove.OfCohort] = []
 	given_up.assign(request.changes)
-	assert_false(MilitaryRoster.transition(f.repo, s, "battle_surrender:old_order", given_up, request.reason).has("error"))
+	assert_true(MilitaryRoster.transition(f.repo, s, "battle_surrender:old_order", given_up, request.reason).is_ok())
 	s.battle_orders.old_order = {"status": "delivered", "result": {"capture_handoff": {
 		"accepted": true, "captor_unit": "u_a", "battle_id": 1, "personnel": StateRecord.save_list(given_up),
 		"reason": request.reason}}}

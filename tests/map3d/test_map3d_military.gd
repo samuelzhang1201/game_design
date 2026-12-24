@@ -334,7 +334,7 @@ func test_men_lost_on_a_stopped_clock_take_a_figure_with_the_camera_still() -> v
 	var was: Array = (units._build.pieces[code] as Map3DPiece).build.slots
 	var size := int(session.kernel.data.bal("battle_group_size"))
 	session.fixture(func(s: GameState) -> void:
-		assert_false(People.move(session.kernel.data, s, code, "fit", "wounded", size, "one_figure").has("error")))
+		assert_true(People.move(session.kernel.data, s, code, "fit", "wounded", size, "one_figure").is_ok()))
 	units.step(0.0)
 	var now: Array = (units._build.pieces[code] as Map3DPiece).build.slots
 	assert_eq(now.size(), was.size() - 1, "a figure fewer, no pan needed")
@@ -445,9 +445,9 @@ func test_every_unit_round_a_town_is_in_one_symbol() -> void:
 
 
 func test_only_the_household_wears_the_crown() -> void:
-	var points: Array = []
+	var points: Array[ArmyCounters.Unit] = []
 	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		points.append({"reg": r, "pos": Vector2(40.0 * points.size(), 0.0)})
+		points.append(ArmyCounters.Unit.at(r, Vector2(40.0 * points.size(), 0.0)))
 	var crowned: Array = []
 	for m: ArmyCounter in ArmyCounters.layout(session.kernel.data, points, 20.0, []):
 		if bool(m.royal):

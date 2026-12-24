@@ -520,23 +520,22 @@ static func __fate(repo: DataRepository, state: GameState, battle: Battle, token
 	var to := {"wounded": "wounded", "killed": "dead", "captured": "captured_current"}[fate] as String
 	var changes := __fall_changes(state, loser_code, to)
 	var houses := (battle.book.family_changes as Array).size()
-	var result: Dictionary
 	if fate == "captured":
 		# the capture charges the house itself (PrisonerSystem.capture → FamilyLosses.consume)
-		result = PrisonerSystem.capture(repo, state, {"capture_id": token + ":capture", "battle_id": int(battle.id), "round": 0,
+		var taken := PrisonerSystem.capture(repo, state, {"capture_id": token + ":capture", "battle_id": int(battle.id), "round": 0,
 			"participants": {winner_code: 1}, "changes": changes, "named_holders": {loser: winner_code}, "reason": reason})
-	else:
-		result = MilitaryRoster.transition(repo, state, token + ":fate", changes, reason)
-	if result.has("error"):
-		return "unhorsed"  # the roster or the custody refused the change: he rode off unhurt
+		if taken.has("error"):
+			return "unhorsed"  # the custody refused him: he rode off unhurt
+	elif not MilitaryRoster.transition(repo, state, token + ":fate", changes, reason).is_ok():
+		return "unhorsed"  # the roster refused the change: he rode off unhurt
 	effects.append({"kind": fate, "who": loser, "delta": -1, "reason": reason})
 	if fate == "killed":
 		var loss_id := token + ":family"
-		var rows: Variant = FamilyLosses.consume(repo, state, loss_id, changes,
+		var charged := FamilyLosses.consume(repo, state, loss_id, changes,
 			{"place": BattleSystem.place_label(repo, state, battle.town, battle.at()), "order": Msg.make("battle.duel.order")})
-		if rows is Array and not (battle.book.family_loss_ids as Array).has(loss_id):
+		if charged.is_ok() and not (battle.book.family_loss_ids as Array).has(loss_id):
 			battle.book.family_loss_ids = battle.book.family_loss_ids + [loss_id]
-			battle.book.family_changes = battle.book.family_changes + rows
+			battle.book.family_changes = battle.book.family_changes + charged.rows
 	var mourners: Array = (battle.book.family_changes as Array).slice(houses)
 	for row: Dictionary in mourners:
 		effects.append({"kind": "opinion", "who": String(row["person"]), "delta": int(row["delta"]), "reason": row["reason"]})

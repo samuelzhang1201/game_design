@@ -40,14 +40,12 @@ func before_each() -> void:
 	_add(code, "noble", "noble", 30)
 
 func _add(unit: String, id: String, identity: String, count: int, stage := "active") -> void:
-	var result := MilitaryRoster.mobilize(repo, state, "raise:" + id, [{"id": id, "unit_code": unit,
-		"source_province": province, "source_population_field": "rural_population", "identity": identity,
-		"family_name": "", "stage": stage, "count": count}], "Quality test enlistment")
-	assert_false(result.has("error"), str(result))
+	var result := MilitaryRoster.mobilize(repo, state, "raise:" + id, [MilitaryCohort.of(id, unit, province, "rural_population", identity, count, stage)], "Quality test enlistment")
+	assert_true(result.is_ok(), str(result.error))
 
 func _move(id: String, cohort: String, from: String, to: String, count: int) -> void:
 	var result := MilitaryRoster.transition(repo, state, id, [MenMove.OfCohort.new(cohort, from, to, count)], "Quality test casualty")
-	assert_false(result.has("error"), str(result))
+	assert_true(result.is_ok(), str(result.error))
 
 func test_full_fit_quality_and_food_are_applied_to_the_real_army() -> void:
 	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 630)

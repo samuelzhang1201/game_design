@@ -54,7 +54,7 @@ func _trim(s: GameState, code: String, men: int) -> void:
 			changes.append(MenMove.OfCohort.new(cid, "fit", "wounded", take))
 			extra -= take
 	if not changes.is_empty():
-		assert_false(MilitaryRoster.transition(repo, s, "trim:%s:%d" % [code, men], changes, "test trim").has("error"))
+		assert_true(MilitaryRoster.transition(repo, s, "trim:%s:%d" % [code, men], changes, "test trim").is_ok())
 	assert_eq(ArmySystem.fit_count(repo, s, code), men)
 
 

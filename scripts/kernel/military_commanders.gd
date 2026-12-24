@@ -3,51 +3,64 @@ extends RefCounted
 ## A named officer has a one-person noble cohort. Appointment references it;
 ## changing the appointment never creates, transfers or revives personnel.
 
+
+## Whether a person may command a unit, and his place in it.
+class Eligible:
+	extends Answer
+
+	## The cohort that is his; "" where he may not.
+	var cohort_id := ""
+
+
+	static func not_for(why: Dictionary) -> Eligible:
+		var none := Eligible.new()
+		none.error = why
+		return none
+
+
 static func eligible_for_unit(repo: DataRepository, state: GameState, code: String, person: String) -> bool:
-	return not _eligibility(repo, state, code, person).has("error")
+	return __eligibility(repo, state, code, person).is_ok()
 
-static func assign(repo: DataRepository, state: GameState, code: String, person: String, reason: Variant) -> Dictionary:
+static func assign(repo: DataRepository, state: GameState, code: String, person: String, reason: Variant) -> Answer:
 	if Msg.is_blank(reason):
-		return {"error": Msg.diag("military_commanders.no_reason")}
-	var eligibility := _eligibility(repo, state, code, person)
-	if eligibility.has("error"):
-		return eligibility
+		return Answer.refused(Msg.diag("military_commanders.no_reason"))
+	var place := __eligibility(repo, state, code, person)
+	if not place.is_ok():
+		return place
 	var roster: UnitRoster = state.military_rosters[code]
-	var cohort_id := String(eligibility["cohort_id"])
-	if roster.commander_id == person and roster.commander_cohort_id == cohort_id:
-		return {"status": "unchanged", "commander_id": person}
-	_record(state, code, person, cohort_id, reason)
-	return {"status": "appointed", "commander_id": person}
+	if roster.commander_id != person or roster.commander_cohort_id != place.cohort_id:
+		_record(state, code, person, place.cohort_id, reason)
+	return Answer.new()
 
-static func _eligibility(repo: DataRepository, state: GameState, code: String, person: String) -> Dictionary:
+static func __eligibility(repo: DataRepository, state: GameState, code: String, person: String) -> Eligible:
 	var unit := Units.row(repo, code, state)
 	var character: Character = state.characters.get(person) as Character
 	var definition: Dictionary = repo.commanders.get(person, {})
 	if unit.is_empty() or not state.military_rosters.has(code) or character == null:
-		return {"error": Msg.diag("military_commanders.no_unit_or_person")}
+		return Eligible.not_for(Msg.diag("military_commanders.no_unit_or_person"))
 	var refusal := candidate_error(repo, state, person)
 	if not Msg.is_ok(refusal):
-		return {"error": refusal}
+		return Eligible.not_for(refusal)
 	var realm := String(unit.get("kingdom_code", ""))
 	if character.kingdom != realm or repo.resolve_realm(String(definition.get("realm_slot", ""))) != realm:
-		return {"error": Msg.diag("military_commanders.other_realm")}
+		return Eligible.not_for(Msg.diag("military_commanders.other_realm"))
 	if not MapRegiments.regiment_arm(repo, unit) in String(definition.get("unit_kinds", "")).split("|"):
-		return {"error": Msg.diag("military_commanders.not_qualified")}
+		return Eligible.not_for(Msg.diag("military_commanders.not_qualified"))
 	for other: String in state.military_rosters:
 		if other != code and state.military_rosters[other].commander_id == person:
-			return {"error": Msg.diag("military_commanders.commands_another")}
+			return Eligible.not_for(Msg.diag("military_commanders.commands_another"))
 	var roster: UnitRoster = state.military_rosters[code]
-	var cohort_id := ""
+	var place := Eligible.new()
 	for id: String in roster.cohort_ids:
 		var cohort: MilitaryCohort = state.military_cohorts.get(id)
 		if cohort != null and cohort.person_id == person and cohort.unit_code == code \
 				and cohort.identity == "noble" and cohort.stage == "active" \
 				and cohort.initial == 1 and cohort.fit == 1:
-			cohort_id = id
+			place.cohort_id = id
 			break
-	if cohort_id.is_empty():
-		return {"error": Msg.diag("military_commanders.not_enlisted_noble")}
-	return {"cohort_id": cohort_id}
+	if place.cohort_id.is_empty():
+		return Eligible.not_for(Msg.diag("military_commanders.not_enlisted_noble"))
+	return place
 
 ## The next free officer of `realm` qualified for `arm`: the active pool before the reserve, then
 ## the narrowest qualification (broad officers stay for units lacking specialists), then

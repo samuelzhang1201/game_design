@@ -227,7 +227,7 @@ func test_a_battle_walk_in_steps_its_turns() -> void:
 	layer.refresh()
 	var piece: Map3DPiece = layer.built_piece(foe)
 	assert_true(piece.in_battle())
-	assert_false(Map3DLocomotionPolicy.policy(repo, String(piece.build.model)).has("error"), "%s has a pivot provider" % piece.build.model)
+	assert_eq(Map3DLocomotionPolicy.policy(repo, String(piece.build.model)).error, "", "%s has a pivot provider" % piece.build.model)
 	var child: Map3DPiece = piece.battle.groups[0].figure
 	var to: Vector2 = child.figure.walk.to.xz
 	assert_gt(to.distance_to(child.figure.at.xz), 1.0, "it has a walk to make")

@@ -71,7 +71,7 @@ func test_established_deployment_survives_json_and_later_arrivals() -> void:
 func test_destroyed_only_deployed_column_cannot_maintain_a_blockade() -> void:
 	EnemyAi.step_day(repo, s)
 	assert_true(SiegeSystem.besieged(repo, s, town))
-	assert_false(People.move(repo, s, first, "fit", "dead", MilitaryRoster.fit(s, first), "deployed-slain").has("error"))
+	assert_true(People.move(repo, s, first, "fit", "dead", MilitaryRoster.fit(s, first), "deployed-slain").is_ok())
 	assert_false(SiegeSystem.besieged(repo, s, town))
 	assert_eq(SiegeSystem.attack_power(repo, s, town), 0)
 
@@ -106,8 +106,8 @@ func _plain_power(code: String, men: int) -> void:
 	source.equipment_count = men
 	source.crew_per_element = int(repo.world_row("military", "unit_types", "infantry").crew)
 	row.source_parts = [source]
-	assert_false(People.move(repo, s, code, "fit", "released", MilitaryRoster.fit(s, code), "resize:" + code).has("error"))
-	assert_false(People.enlist(repo, s, code, men, "raise:" + code).has("error"))
+	assert_true(People.move(repo, s, code, "fit", "released", MilitaryRoster.fit(s, code), "resize:" + code).is_ok())
+	assert_true(People.enlist(repo, s, code, men, "raise:" + code).is_ok())
 
 func test_only_arrived_personnel_contribute_and_late_reinforcements_do_not_reset_deployment() -> void:
 	repo.army_matchups.clear()

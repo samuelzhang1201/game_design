@@ -256,7 +256,8 @@ static func __plan_group(repo: DataRepository, state: GameState, codes: Array, l
 
 
 ## The round token is stable across saves, independent of surviving headcount.
-## An exact retry returns its original result; conflicting reuse is refused.
+## What each unit lost and how its morale moved, by code. An exact retry returns the same and
+## changes nothing (PersonnelReceipt); conflicting reuse of its id is refused.
 static func apply_round(repo: DataRepository, state: GameState, codes_att: Array, codes_def: Array,
 		tier: Dictionary, reason: Variant, stance_fn: Callable = Callable(), event_id: String = "") -> Dictionary:
 	if event_id.strip_edges().is_empty() or Msg.is_blank(reason):
@@ -272,11 +273,9 @@ static func apply_round(repo: DataRepository, state: GameState, codes_att: Array
 		seen[code] = true
 	var request := {"kind": "battle_round", "att": att, "def": def,
 		"tier": tier.duplicate(true), "reason": reason}
-	if state.military_events.has(event_id):
-		var previous: Dictionary = state.military_events[event_id]
-		if previous["request"] != request:
-			return {"error": Msg.diag("battle_system.battle_round_id_was_already")}
-		return previous["result"].duplicate(true)
+	var repeated := PersonnelReceipt.repeated(state, event_id, request)
+	if repeated != null:
+		return state.military_events[event_id].losses.duplicate(true) if repeated.is_ok() else {"error": repeated.error}
 	var out: Dictionary = {}
 	var orders: Array[MenMove.OfUnit] = []
 	for side: String in BattleSystem.SIDES:
@@ -285,11 +284,11 @@ static func apply_round(repo: DataRepository, state: GameState, codes_att: Array
 			return planned
 	if not orders.is_empty():
 		var applied := MilitaryRoster.transfer_units(repo, state, event_id + ":personnel", orders, reason)
-		if applied.has("error"):
-			return applied
+		if not applied.is_ok():
+			return {"error": applied.error}
 	for code: String in out:
 		var entry := Regiment.edit_of(state, code)
 		entry.morale += int(out[code]["morale"])
 	# Zero-loss rounds still consume their morale effect exactly once.
-	state.military_events[event_id] = {"request": request, "result": out.duplicate(true)}
+	PersonnelReceipt.file(state, event_id, request, [], out)
 	return out

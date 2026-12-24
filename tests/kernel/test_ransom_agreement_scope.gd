@@ -23,7 +23,7 @@ func _fixture(survivor: int) -> Dictionary:
 		var e := Regiment.edit_of(state, code)
 		e.x_m = at[code].x
 		e.y_m = at[code].y
-		assert_false(Personnel.replace(repo, state, code, 40).has("error"))
+		assert_true(Personnel.replace(repo, state, code, 40).is_ok())
 		var cohort := String(state.military_rosters[code].cohort_ids.back())
 		state.military_cohorts[cohort].identity = "noble"
 		if ArmySystem.is_foe(state, code):

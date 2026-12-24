@@ -44,7 +44,7 @@ func _view() -> Map3DView:
 		var row: Dictionary = keep[i]
 		var code := String(row["regiment_code"])
 		state.army_roster[code] = row
-		assert_false(Personnel.replace(repo, state, code, 1000 if i == 0 else 1).has("error"))
+		assert_true(Personnel.replace(repo, state, code, 1000 if i == 0 else 1).is_ok())
 	var root := Node3D.new()
 	root.set_meta("map3d_world", {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0], "pack_px": [2560, 929], "sea_y": 5.0})
 	var packed := PackedScene.new()
@@ -136,7 +136,7 @@ func test_wounded_only_unit_remains_one_symbol_and_never_reads_strength() -> voi
 	var view := _view()
 	var st := view._ctx.game.state()
 	var code := String(MapRegiments.regiments_of(view._repo, view._repo.resolve_realm("player_realm"), st)[0]["regiment_code"])
-	assert_false(Personnel.move(view._repo, st, code, "fit", "wounded", 1000).has("error"))
+	assert_true(Personnel.move(view._repo, st, code, "fit", "wounded", 1000).is_ok())
 	view.look_at_pack(view._ctx.to_pack(view.context().cam.target), 2000)
 	var markers := view._hud.armies().markers()
 	assert_eq(markers.filter(func(m: ArmyMark) -> bool: return m.code == code).size(), 1)

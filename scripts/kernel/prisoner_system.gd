@@ -153,24 +153,24 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 			return {"error": Msg.diag("prisoner_system.capture_allocation_did_not_conserve")}
 	if not taken.is_empty():
 		var transition := MilitaryRoster.transition(repo, state, "prisoner_capture:" + id, taken, request["reason"])
-		if transition.has("error"):
-			return transition
+		if not transition.is_ok():
+			return {"error": transition.error}
 	for move in escaped:
 		var person := state.military_cohorts[move.cohort_id].person_id
 		var away := MilitaryRoster.transition(repo, state, "prisoner_escape:%s:%s" % [id, person],
 			[MenMove.OfCohort.new(move.cohort_id, move.from, "released", 1)],
 			Msg.make("army.personnel.got_away", {"character": person}))
-		if away.has("error"):
-			return away
+		if not away.is_ok():
+			return {"error": away.error}
 	# A replayed capture returned early above, so this runs once per id.
 	# bare battle records carry no place
 	var place: Variant = BattleSystem.place_label(repo, state, battle.town, battle.at()) if battle != null else Msg.make("prisoner.the_field")
-	var rows: Variant = FamilyLosses.consume(repo, state, "capture:" + id, taken, {"place": place, "order": Msg.make("battle.reason.capture")})
+	var charged := FamilyLosses.consume(repo, state, "capture:" + id, taken, {"place": place, "order": Msg.make("battle.reason.capture")})
 	var loss_id := "capture:" + id
-	if rows is Array and battle != null and not (battle.book.family_loss_ids as Array).has(loss_id):
+	if charged.is_ok() and battle != null and not (battle.book.family_loss_ids as Array).has(loss_id):
 		battle = BattleSystem.edit_by_id(state, int(request["battle_id"]))
 		battle.book.family_loss_ids = battle.book.family_loss_ids + [loss_id]
-		battle.book.family_changes = battle.book.family_changes + rows
+		battle.book.family_changes = battle.book.family_changes + charged.rows
 	state.prisoner_batches.merge(batches)
 	return _record(state, id, request, {"status": "applied", "batch_ids": batches.keys(),
 		"personnel": total, "allocation": allocation})
@@ -250,8 +250,8 @@ static func holder_defeated(repo: DataRepository, state: GameState, holder: Stri
 		updated[id] = batch
 	if not moves.is_empty():
 		var transition := MilitaryRoster.transition(repo, state, "prisoner_rescue:" + event_id, moves, reason)
-		if transition.has("error"):
-			return transition
+		if not transition.is_ok():
+			return {"error": transition.error}
 	state.prisoner_batches.merge(updated, true)
 	var after: Array = []
 	for id: String in ids:
@@ -296,8 +296,8 @@ static func release(repo: DataRepository, state: GameState, event_id: String, se
 		updated[id] = batch
 		total += count
 	var result := MilitaryRoster.transition(repo, state, event_id, moves, reason)
-	if result.has("error"):
-		return result
+	if not result.is_ok():
+		return {"error": result.error}
 	state.prisoner_batches.merge(updated, true)
 	return _record(state, event_id, request, {"status": "applied", "released": total})
 
@@ -487,21 +487,19 @@ static func migrate_legacy(repo: DataRepository, state: GameState) -> Dictionary
 		var capture_id := "legacy_surrender:" + order_id
 		if state.prisoner_events.has(capture_id):
 			continue
-		var event: Dictionary = state.military_events.get("battle_surrender:" + order_id, {})
+		var event: PersonnelReceipt = state.military_events.get("battle_surrender:" + order_id)
 		var reason: Variant = handoff.get("reason", "")
 		var holder := String(handoff.get("captor_unit", ""))
 		var request := {"capture_id": capture_id, "battle_id": handoff.get("battle_id", 0), "round": 0,
 			"participants": {holder: 1}, "named_holders": {}, "reason": reason,
 			"changes": MenMove.OfCohort.of_rows(handoff.get("personnel", []))}
 		var normalized := _normalize(request)
-		if normalized.has("error"):
+		if normalized.has("error") or event == null or event.reason != reason:
 			continue
 		var saved_request := request.duplicate(true)
-		saved_request["changes"] = MenMove.OfCohort.of_rows(event.get("request", {}).get("changes", []))
+		saved_request["changes"] = event.moves
 		var saved := _normalize(saved_request)
-		if saved.has("error") or saved["request"] != normalized["request"] \
-				or event.get("request", {}).get("reason", "") != reason \
-				or event.get("result", {}).get("status", "") != "applied":
+		if saved.has("error") or saved["request"] != normalized["request"]:
 			continue
 		var sources: Dictionary = {}
 		for move: MenMove.OfCohort in normalized["moves"]:

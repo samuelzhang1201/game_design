@@ -59,8 +59,8 @@ func test_a_round_that_wounds_and_kills_everybody() -> void:
 		var men := MilitaryRoster.fit(s, code)
 		@warning_ignore("integer_division")
 		var dead := men / 2
-		assert_false(MilitaryRoster.transfer_units(data, s, "round " + code, [MenMove.OfUnit.new(code, "fit", "dead", dead),
-			MenMove.OfUnit.new(code, "fit", "wounded", men - dead)], "a round").has("error"))
+		assert_true(MilitaryRoster.transfer_units(data, s, "round " + code, [MenMove.OfUnit.new(code, "fit", "dead", dead),
+			MenMove.OfUnit.new(code, "fit", "wounded", men - dead)], "a round").is_ok())
 		assert_eq(s.military_cohorts[place].dead, 0, who)
 		assert_eq(__count(code, "dead") + __count(code, "wounded"), men, who)
 
@@ -252,7 +252,7 @@ func __count(code: String, status: String) -> int:
 func __kill(code: String, n: int) -> void:
 	var out := MilitaryRoster.transfer_units(data, s, "round %s %d" % [code, MilitaryRoster.fit(s, code)],
 		[MenMove.OfUnit.new(code, "fit", "dead", n)], "a round")
-	assert_false(out.has("error"), str(out.get("error")))
+	assert_true(out.is_ok(), str(out.get("error")))
 
 
 ## A raider regiment that stands on the map.

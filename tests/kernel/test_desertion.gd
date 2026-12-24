@@ -26,7 +26,7 @@ func _men(n: int) -> void:
 		if row.has(arm):
 			row[arm] = "0"
 	row["infantry"] = str(n)
-	assert_false(Personnel.replace(repo, state, code, n).has("error"))
+	assert_true(Personnel.replace(repo, state, code, n).is_ok())
 
 
 ## Morale and training as given; supplies for 30 days in hand (fed) or none.
@@ -102,15 +102,18 @@ func test_an_older_save_counts_its_receipts_once() -> void:
 	_cond(10, 50, true)
 	_law("fine")
 	assert_eq(Desertion.daily_loss(repo, state, code), 3)
+	var receipt := {"kind": "transfer_units", "reason": "desertion", "orders": [{"unit_code": code, "from": "fit", "to": "released", "count": 3}]}
 	var saved := state.to_dict()
+	saved["military_events"]["desertion:1:" + code] = {"request": receipt, "result": {"status": "applied", "changes": []}}
 	assert_eq(Desertion.total(GameState.from_dict(saved), code), 3, "not counted twice")
 	Regiment.edit_of(state, code).desertion.unset("deserters")
-	assert_eq(Desertion.total(GameState.from_dict(state.to_dict()), code), 3)
+	saved["regiments"] = state.to_dict()["regiments"]
+	assert_eq(Desertion.total(GameState.from_dict(saved), code), 3)
 
 
 func test_no_fit_men() -> void:
 	_cond(10, 1, false)
-	assert_false(Personnel.move(repo, state, code, "fit", "wounded", 1000).has("error"))
+	assert_true(Personnel.move(repo, state, code, "fit", "wounded", 1000).is_ok())
 	_law("lenient")
 	assert_eq(Desertion.daily_loss(repo, state, code), 0)
 	assert_eq(Desertion.total(state, code), 0)

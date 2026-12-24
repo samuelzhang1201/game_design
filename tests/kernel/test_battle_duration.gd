@@ -144,8 +144,8 @@ const People := preload("res://tests/fixtures/military_people.gd")
 func _force(state: GameState, code: String, heads: int, morale: int, token: String) -> void:
 	var fit := MilitaryRoster.fit(state, code)
 	if fit > 0:
-		assert_false(People.move(repo, state, code, "fit", "released", fit, token + ":release").has("error"))
-	assert_false(People.enlist(repo, state, code, heads, token + ":enlist").has("error"))
+		assert_true(People.move(repo, state, code, "fit", "released", fit, token + ":release").is_ok())
+	assert_true(People.enlist(repo, state, code, heads, token + ":enlist").is_ok())
 	for arm: String in repo.world_table("military", "unit_types"):
 		state.army_roster[code][arm] = "0"
 	state.army_roster[code]["infantry"] = str(heads)
