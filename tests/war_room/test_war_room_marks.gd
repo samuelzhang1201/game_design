@@ -44,10 +44,10 @@ func test_a_draft_stays_a_blue_crayon_arrow_from_its_piece() -> void:
 	assert_eq(arrows.size(), 1, "one arrow")
 	assert_eq(String(arrows[0]["kind"]), WarOrderArrows.DRAFT, "pencilled: the paler draft arrow")
 	assert_eq(arrows[0]["members"], [String(p["code"])])
-	var crayon: Array = hud.orders_ink()["crayon"]
+	var crayon := hud.orders_ink().crayon
 	assert_false(crayon.is_empty(), "the arrow's crayon")
-	for c: Dictionary in crayon:
-		assert_eq(String(c["colour"]), "blue_draft")
+	for fill in crayon:
+		assert_eq(fill.colour, "blue_draft")
 	assert_true(hud.drawing())
 
 
@@ -316,5 +316,5 @@ func test_a_marching_column_keeps_its_arrow_from_where_its_piece_is_drawn() -> v
 	var at := view.camera().unproject_position(node.global_position) / view.window_scale()
 	assert_almost_eq(line[0].distance_to(at), 0.0, 0.5, "the tail leaves the piece where it is drawn")
 	assert_almost_eq(line[line.size() - 1].distance_to(view.screen_pos_of_px(to)), 0.0, 1.0, "the head at the end")
-	for c: Dictionary in (view.get_node("%PlanHud") as WarPlanHud).orders_ink()["crayon"]:
-		assert_eq(String(c["colour"]), "blue")
+	for fill in (view.get_node("%PlanHud") as WarPlanHud).orders_ink().crayon:
+		assert_eq(fill.colour, "blue")

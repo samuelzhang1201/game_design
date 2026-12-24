@@ -28,7 +28,7 @@ func _k() -> float:
 
 func test_nothing_drawn_draws_nothing() -> void:
 	var ink := WarPlanInk.strokes(repo, state, sheet, TEX, 1.4)
-	assert_eq((ink["crayon"] as Array).size() + (ink["pen"] as Array).size() + (ink["names"] as Array).size(), 0)
+	assert_true(ink.is_empty())
 
 
 func test_an_arrow_is_crayon_in_this_sheets_px_widths_in_mm() -> void:
@@ -37,11 +37,10 @@ func test_an_arrow_is_crayon_in_this_sheets_px_widths_in_mm() -> void:
 	var b := _mid() + Vector2(r.size.x * 0.2, 0)
 	WarPlans.draw(repo, state, "arrow", "blue", PackedVector2Array([a, b]), 0.0, "")
 	var ink := WarPlanInk.strokes(repo, state, sheet, TEX, 1.4)
-	assert_eq((ink["pen"] as Array).size(), 0)
-	var polys: Array = ink["crayon"]
-	assert_eq(polys.size(), 2, "the band and the head")
-	assert_eq(String(polys[0]["colour"]), "blue")
-	var head: PackedVector2Array = polys[1]["poly"]
+	assert_eq(ink.pen.size(), 0)
+	assert_eq(ink.crayon.size(), 2, "the band and the head")
+	assert_eq(ink.crayon[0].colour, "blue")
+	var head := ink.crayon[1].poly
 	var tip := (b - r.position) * _k()
 	var best := INF
 	for p in head:
@@ -61,12 +60,12 @@ func test_a_front_has_its_line_and_its_teeth_and_flips() -> void:
 	var pts := WarPlans.points_px(repo, state.war_plans["strokes"][id])   # as stored: whole metres
 	var length_mm := pts[0].distance_to(pts[1]) * _k()
 	var teeth := int(floor(length_mm / repo.bal("war_plan_tooth_every_mm")))
-	assert_eq((ink["crayon"] as Array).size(), 1 + teeth)
-	var apex_y: float = (ink["crayon"][1]["poly"] as PackedVector2Array)[1].y
+	assert_eq(ink.crayon.size(), 1 + teeth)
+	var apex_y := ink.crayon[1].poly[1].y
 	WarPlans.restyle(repo, state, id, {"flip": 1})
 	var flipped := WarPlanInk.strokes(repo, state, sheet, TEX, 1.4)
 	var line_y := (a - r.position).y * _k()
-	assert_almost_eq(signf(apex_y - line_y), -signf((flipped["crayon"][1]["poly"] as PackedVector2Array)[1].y - line_y), 0.001)
+	assert_almost_eq(signf(apex_y - line_y), -signf(flipped.crayon[1].poly[1].y - line_y), 0.001)
 
 
 func test_a_phase_line_is_pen_named_at_both_ends_and_an_objective_once() -> void:
@@ -74,9 +73,9 @@ func test_a_phase_line_is_pen_named_at_both_ends_and_an_objective_once() -> void
 	WarPlans.draw(repo, state, "phase", "ink", PackedVector2Array([_mid(), _mid() + Vector2(0, r.size.y * 0.2)]), 0.0, "Line I")
 	WarPlans.draw(repo, state, "objective", "ink", PackedVector2Array([_mid()]), r.size.x * 0.03, "Obj. A")
 	var ink := WarPlanInk.strokes(repo, state, sheet, TEX, 1.4)
-	assert_eq((ink["crayon"] as Array).size(), 0, "pen kinds are not crayon")
-	assert_gt((ink["pen"] as Array).size(), 2, "the phase line's dashes and the ring's two rims")
-	var names: Array = ink["names"].map(func(n: Dictionary) -> String: return String(n["text"]))
+	assert_eq(ink.crayon.size(), 0, "pen kinds are not crayon")
+	assert_gt(ink.pen.size(), 2, "the phase line's dashes and the ring's two rims")
+	var names: Array = ink.names.map(func(n: WarPlanInk.Name) -> String: return n.text)
 	names.sort()
 	assert_eq(names, ["Line I", "Line I", "Obj. A"])
 
@@ -92,8 +91,8 @@ func test_a_crossing_stroke_shows_on_both_sheets() -> void:
 	var a := (sheet["rect"] as Rect2).get_center()
 	var b := (other["rect"] as Rect2).get_center()
 	WarPlans.draw(repo, state, "arrow", "red", PackedVector2Array([a, b]), 0.0, "")
-	assert_eq((WarPlanInk.strokes(repo, state, sheet, TEX, 1.4)["crayon"] as Array).size(), 2)
-	assert_eq((WarPlanInk.strokes(repo, state, other, TEX, 1.4)["crayon"] as Array).size(), 2)
+	assert_eq(WarPlanInk.strokes(repo, state, sheet, TEX, 1.4).crayon.size(), 2)
+	assert_eq(WarPlanInk.strokes(repo, state, other, TEX, 1.4).crayon.size(), 2)
 
 
 func test_the_key_turns_with_the_plans_and_the_sheet() -> void:

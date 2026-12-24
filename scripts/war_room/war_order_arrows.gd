@@ -5,7 +5,7 @@ extends RefCounted
 ## column arrives or the order is struck or cancelled. Never a dashed line.
 ## Columns sharing one drawn path are ONE arrow: the lead (the most bends
 ## left) with its head, the others crayon feeders joining it. Pure grouping
-## (`group`) and the crayon's parts (`add`); the screen px are the caller's.
+## (`group`) and geometry; WarPlanInk.add_march draws them.
 
 const DRAFT := "draft"
 const SEALED := "sealed"
@@ -84,29 +84,6 @@ static func _is_tail(wps: Array, of: Array) -> bool:
 		if _end_key(wps[i]) != _end_key(of[off + i]):
 			return false
 	return true
-
-
-## One arrow's crayon into `ink` (WarPlanInk's parts): `lines` the members'
-## walked curves in the target's px, the lead's first — it is the arrow with
-## its head, each other a feeder war_order_feeder_mm wide; `start_cut` px cut
-## off each line's start (the plinth's edge: a mark never lies on a standing
-## piece); `colour` a plan look colour name; `mm` target px a table mm.
-static func add(repo: DataRepository, ink: Dictionary, lines: Array, colour: String, start_cut: float, mm: float) -> void:
-	var own := {"crayon": [], "pen": [], "names": []}
-	for i in lines.size():
-		var ctrl := WarPlanGeometry.cut(PackedVector2Array(lines[i]), start_cut,
-			WarPlanGeometry.length(PackedVector2Array(lines[i])))
-		if ctrl.size() < 2:
-			continue
-		var s := {"kind": "arrow" if i == 0 else "feeder", "colour": colour, "dashed": 0, "flip": 0, "name": "",
-			"width_mm": repo.bal("war_order_feeder_mm")}
-		var k: Dictionary = repo.war_plan_kinds["arrow"] if i == 0 \
-			else {"gesture": "path", "pen": false, "head": false, "teeth": false}
-		WarPlanInk.add(repo, own, s, k, ctrl, 0.0, mm)
-	# ONE crayon outline for the arrow: a feeder's or the head's own rim never
-	# shows through the band it joins, nor a paler draft darkens where they overlap
-	for poly: PackedVector2Array in union(own["crayon"].map(func(c: Dictionary) -> PackedVector2Array: return c["poly"])):
-		ink["crayon"].append({"poly": poly, "colour": colour})
 
 
 ## The union of simple polygons: each overlapping or touching pair merged

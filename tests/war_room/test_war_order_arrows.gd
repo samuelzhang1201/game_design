@@ -60,18 +60,17 @@ func test_a_tie_in_bends_leads_by_code_and_the_order_is_stable() -> void:
 
 
 func test_the_lead_is_an_arrow_with_a_head_and_a_feeder_a_band() -> void:
-	var ink := {"crayon": [], "pen": [], "names": []}
+	var ink := WarPlanInk.new(repo, 2.0)
 	var lead := PackedVector2Array([Vector2(0, 0), Vector2(200, 0)])
-	WarOrderArrows.add(repo, ink, [lead], "blue", 0.0, 2.0)
-	var alone := (ink["crayon"] as Array).size()
+	ink.add_march([lead], "blue", 0.0)
+	var alone := ink.crayon.size()
 	assert_eq(alone, 2, "a band and its barbed head")
-	WarOrderArrows.add(repo, ink, [PackedVector2Array(), PackedVector2Array([Vector2(0, 40), Vector2(150, 0)])],
-		"blue_draft", 0.0, 2.0)
-	assert_eq((ink["crayon"] as Array).size(), alone + 1, "a lead off the screen draws nothing; the feeder one band, no head")
-	assert_eq(String(ink["crayon"][alone]["colour"]), "blue_draft")
-	var cut := {"crayon": [], "pen": [], "names": []}
-	WarOrderArrows.add(repo, cut, [PackedVector2Array([Vector2(0, 0), Vector2(10, 0)])], "blue", 12.0, 2.0)
-	assert_true((cut["crayon"] as Array).is_empty(), "a line shorter than the plinth's edge leaves no crayon")
+	ink.add_march([PackedVector2Array(), PackedVector2Array([Vector2(0, 40), Vector2(150, 0)])], "blue_draft", 0.0)
+	assert_eq(ink.crayon.size(), alone + 1, "a lead off the screen draws nothing; the feeder one band, no head")
+	assert_eq(ink.crayon[alone].colour, "blue_draft")
+	var cut := WarPlanInk.new(repo, 2.0)
+	cut.add_march([PackedVector2Array([Vector2(0, 0), Vector2(10, 0)])], "blue", 12.0)
+	assert_true(cut.is_empty(), "a line shorter than the plinth's edge leaves no crayon")
 
 
 func test_the_arrow_is_one_outline_overlaps_merged_apart_kept() -> void:
@@ -85,9 +84,9 @@ func test_the_arrow_is_one_outline_overlaps_merged_apart_kept() -> void:
 		for i in poly.size():
 			area += poly[i].cross(poly[(i + 1) % poly.size()]) * 0.5
 	assert_almost_eq(absf(area), 100.0 + 100.0 + 100.0 - 25.0, 0.01, "175 merged + 100 apart")
-	var ink := {"crayon": [], "pen": [], "names": []}
-	WarOrderArrows.add(repo, ink, [PackedVector2Array([Vector2(0, 0), Vector2(200, 0)]),
-		PackedVector2Array([Vector2(60, 40), Vector2(120, 0)])], "blue", 0.0, 2.0)
-	assert_eq((ink["crayon"] as Array).size(), 2, "a feeder joining the lead's band is the band's own outline")
+	var ink := WarPlanInk.new(repo, 2.0)
+	ink.add_march([PackedVector2Array([Vector2(0, 0), Vector2(200, 0)]),
+		PackedVector2Array([Vector2(60, 40), Vector2(120, 0)])], "blue", 0.0)
+	assert_eq(ink.crayon.size(), 2, "a feeder joining the lead's band is the band's own outline")
 	assert_eq(WarOrderArrows.union([a, PackedVector2Array([Vector2(10, 0), Vector2(20, 0), Vector2(20, 10), Vector2(10, 10)])]).size(),
 		1, "squares touching at an edge close up at the half-px seam")

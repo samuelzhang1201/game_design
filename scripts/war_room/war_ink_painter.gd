@@ -10,14 +10,14 @@ var px: Dictionary = {}   # the war_ink_* widths and ratios, by short key
 var font: Font
 var intel := false   # the intelligence layer (WarIntelInk), not the sheet's ink
 var fine := false    # the fine print (WarFinePrint), not the sheet's ink
-var plan := false    # the staff's plan layer (WarPlanInk), drawn by WarPlanDraw with `look`
-var look: Dictionary = {}
+var plan: WarPlanInk    # the staff's plan layer, not the sheet's ink: null for the others; drawn as `look` says
+var look: WarPlanDraw
 
 
 func paint(p_ink: Dictionary, p_pal: Dictionary, p_px: Dictionary, p_font: Font, as_intel := false, as_fine := false) -> void:
 	intel = as_intel
 	fine = as_fine
-	plan = false
+	plan = null
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_PARENT_NODE
 	ink = p_ink
 	pal = p_pal
@@ -26,12 +26,11 @@ func paint(p_ink: Dictionary, p_pal: Dictionary, p_px: Dictionary, p_font: Font,
 	queue_redraw()
 
 
-## The plan layer: WarPlanInk's parts drawn with `p_look` (WarPlanDraw.paint).
-func paint_plan(p_ink: Dictionary, p_look: Dictionary) -> void:
+## The plan layer, drawn with `p_look`.
+func paint_plan(p_plan: WarPlanInk, p_look: WarPlanDraw) -> void:
 	intel = false
 	fine = false
-	plan = true
-	ink = p_ink
+	plan = p_plan
 	look = p_look
 	# the tooth's UVs run past 1 across a stroke: it tiles (a sampling rule, not a look)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
@@ -39,8 +38,8 @@ func paint_plan(p_ink: Dictionary, p_look: Dictionary) -> void:
 
 
 func _draw() -> void:
-	if plan:
-		WarPlanDraw.paint(self, ink, look)
+	if plan != null:
+		look.paint(self, plan)
 		return
 	if ink.is_empty():
 		return
