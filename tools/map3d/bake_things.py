@@ -144,9 +144,33 @@ def _spots(m, offsets, yaw=None):
     return [(x + ox, z + oz, face if yaw is None else yaw) for ox, oz in (_turn(a, c, face) for a, c in offsets)]
 
 
+def _stall_row(site, m, row, side):
+    """A row of stalls along one side of a market, their fronts to its middle and every post on the whole
+    paving (thing_stall_edge_m in from the market's edges): along the long side `side` first, then the
+    other, then a head. False where no side has the room."""
+    r = site.rules
+    x, z, hd, hw, face = m
+    edge, gap = r["thing_stall_edge_m"], r["thing_stall_gap_m"]
+    deep = site.half(row[0])[0]
+    long = sum(2.0 * site.half(k)[1] for k in row) + gap * (len(row) - 1)
+    for head, s in ((False, side), (False, -side), (True, side), (True, -side)):
+        depth, length = (hw, hd) if head else (hd, hw)
+        out = s * (depth - deep - edge)
+        yaw = face + (-90.0 * s if head else (180.0 if s > 0 else 0.0))
+        for t0 in np.arange(-length + edge, length - edge - long + 1e-6, 1.0):
+            # together() runs across its own yaw: from the row's far end where that runs back
+            if head:
+                start = _turn(float(t0) if s > 0 else float(t0) + long, out, face)
+            else:
+                start = _turn(out, float(t0) if s < 0 else float(t0) + long, face)
+            if site.together(row, x + start[0], z + start[1], yaw, gap):
+                return True
+    return False
+
+
 def furnish_market(site, group, m):
     """A market's own: a capital's fountain and a town's cross about its middle, the well toward one head,
-    a town's row of stalls along one long side with their fronts to the middle, its goods at the rim. A
+    a town's row of stalls along one side with their fronts to the middle, its goods at the rim. A
     village's market has the well alone."""
     r = site.rules
     _x, _z, hd, hw, face = m
@@ -166,23 +190,15 @@ def furnish_market(site, group, m):
     side = 1.0 if site.rng.random() < 0.5 else -1.0
     order = [kinds[i] for i in site.rng.permutation(len(kinds))] if kinds else []
     want = int(r["thing_stalls_%s" % group])
-    for n in range(want, 1, -1) if order else ():
-        row = [order[i % len(order)] for i in range(n)]
-        hd_s, hw_s = site.half(row[0])
-        long = sum(2.0 * site.half(k)[1] for k in row) + r["thing_stall_gap_m"] * (n - 1)
-        done = False
-        for s in (side, -side):
-            ahead = s * (hd - hd_s - r["thing_market_edge_m"])
-            yaw = face + (180.0 if s > 0 else 0.0)    # its front to the market's middle
-            for c0 in np.arange(-hw + r["thing_market_edge_m"], hw - r["thing_market_edge_m"] - long + 1e-6, 1.0):
-                # together() runs across its own yaw, which a half turn turns about
-                start = _turn(ahead, float(c0) if s < 0 else float(c0) + long, face)
-                if site.together(row, m[0] + start[0], m[1] + start[1], yaw, r["thing_stall_gap_m"]):
-                    done = True
-                    break
-            if done:
+    # a row that does not fit whole on the paving is a shorter row, down to two stalls, and the stalls
+    # it leaves out make a second row where there is room for one
+    stood = 0
+    for _row in range(2 if order else 0):
+        for n in range(want - stood, 1, -1):
+            if _stall_row(site, m, [order[(stood + i) % len(order)] for i in range(n)], side):
+                stood += n
                 break
-        if done:
+        else:
             break
     goods = [k for k in GOODS if k in site.types]
     goods = [goods[i] for i in site.rng.permutation(len(goods))][:int(r["thing_goods"])]

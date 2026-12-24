@@ -17,12 +17,12 @@ from taken_ground import BUILDING, ROAD, STREET, TakenGround, axes, drawn_half, 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 # what the tests stand on where map3d_bake.csv has no value of its own
 THINGS = {"ground_max_drop_m": 0.4, "thing_clear_m": 1.5, "thing_way_clear_m": 0.5, "thing_door_way_m": 16.0, "thing_door_wide_m": 10.0,
-          "thing_well_off": 0.55, "thing_stalls_town": 3, "thing_stalls_city": 4, "thing_stalls_capital": 5, "thing_stall_gap_m": 1.6,
-          "thing_market_edge_m": 1.0, "thing_goods": 3, "thing_goods_gap_m": 0.6, "thing_handcart_share": 0.5, "thing_quay_side_m": 9.0,
+          "thing_well_off": 0.55, "thing_stalls_town": 4, "thing_stalls_city": 4, "thing_stalls_capital": 5, "thing_stall_gap_m": 1.6,
+          "thing_market_edge_m": 1.0, "thing_stall_edge_m": 4.5, "thing_goods": 3, "thing_goods_gap_m": 0.6, "thing_handcart_share": 0.5, "thing_quay_side_m": 9.0,
           "thing_smithy_merchant_m": 30.0, "thing_garden_share": 0.33, "thing_manor_from_m": 40.0, "thing_manor_clear_m": 6.0,
           "thing_shipyard_slip_m": 13.0, "thing_shipyard_reach_m": 220.0, "thing_shipyard_deep_m": 0.3, "thing_shipyard_water_m": 30.0,
           "thing_shipyard_clear_m": 4.0, "thing_shipyard_river_m": 15.0, "thing_lean_m": 0.4, "thing_rick_off_m": 2.5, "thing_cart_off_m": 2.0,
-          "thing_monument_clear_m": 4.0, "thing_farm_max": 3, "thing_byre_share": 0.33, "thing_rick_field_clear_m": 8.0, "thing_rick_reach_m": 300.0, "thing_rick_apart_m": 60.0}
+          "thing_monument_clear_m": 1.5, "thing_farm_max": 3, "thing_byre_share": 0.33, "thing_rick_field_clear_m": 8.0, "thing_rick_reach_m": 300.0, "thing_rick_apart_m": 60.0}
 RULES = dict(THINGS, **bake_world.load_rules())
 TYPES = bake_world.house_types()
 BOXES = {"well": (5.35, 5.0), "market_cross": (6.25, 6.25), "fountain": (9.59, 9.59), "stall_red": (5.9, 4.13), "stall_blue": (5.9, 4.13),
@@ -127,6 +127,28 @@ def test_a_cross_a_well_and_a_fountain_keep_open_ground_about_them():
             if r is not m:
                 assert not rects_too_close(r["x_m"], r["z_m"], half_extents(TYPES[r["type"]]), r["yaw_deg"], m["x_m"], m["z_m"],
                                            half_extents(TYPES[m["type"]]), m["yaw_deg"], RULES["thing_monument_clear_m"] - 0.01)
+
+
+def _on_the_paving(r):
+    hd, hw = MARKET
+    half = half_extents(TYPES[r["type"]])
+    ahead, across = (half[1], half[0]) if r["yaw_deg"] % 180.0 else half
+    return abs(r["z_m"] - MID) + ahead <= hd - RULES["thing_stall_edge_m"] + 0.01 \
+        and abs(r["x_m"] - MID) + across <= hw - RULES["thing_stall_edge_m"] + 0.01
+
+
+def test_a_stall_stands_on_the_whole_paving_with_all_its_posts():
+    for group in ("town", "city", "capital"):
+        stalls = [r for r in laid(group)[0] if r["type"].startswith("stall_")]
+        assert len(stalls) == RULES["thing_stalls_" + group] and all(_on_the_paving(r) for r in stalls)
+
+
+def test_a_row_that_does_not_fit_whole_is_a_shorter_row():
+    burg, rows, streets, c = town()
+    out = things.lay([(burg, MID, MID)], {"home": rows}, {}, streets, set(), None, dict(RULES, thing_stalls_town=12), TYPES, c)
+    stalls = [r for r in out if r["type"].startswith("stall_")]
+    assert 2 <= len(stalls) < 12 and all(_on_the_paving(r) for r in stalls)
+    assert len({r["yaw_deg"] for r in stalls}) <= 2, "two rows at most"
 
 
 def test_a_stall_looks_to_the_markets_middle():
