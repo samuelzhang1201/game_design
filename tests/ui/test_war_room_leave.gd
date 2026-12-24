@@ -131,7 +131,7 @@ func test_the_rooms_scroll_greys_and_lights_with_the_drafts() -> void:
 	var scroll := r.war_room_screen().get_node("%Deploy") as WarDeployScroll
 	assert_true(scroll.button().disabled)
 	var code := String(_land_piece(r.war_room_screen())["code"])
-	session.run(&"plant_draft", [code, "garrison", Vector2.ZERO])
+	session.run(&"plant_draft", [code, WarDraft.halt()])
 	await wait_process_frames(1)
 	assert_false(scroll.button().disabled, "the room refreshes it on a state change")
 

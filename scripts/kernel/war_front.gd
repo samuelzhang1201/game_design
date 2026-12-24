@@ -140,17 +140,21 @@ static func plant(repo: DataRepository, state: GameState, actions: ActionSystem,
 	for a: Dictionary in assign(repo, stroke, codes, positions):
 		var code := String(a["code"])
 		var px := ArmyRoute.metres_to_pack(repo, a["dest_m"])
-		var hold := {"stance": HOLD_STANCE, "facing": int(a["facing_deg"])}
 		var here := ArmyRoute.position_of(repo, state, Units.row(repo, code, state))
 		if here.distance_to(px) <= 1.0:
-			WarDrafts.plant(repo, state, code, WarDrafts.GARRISON, px, [], -1, "", 0, hold, stroke_id)
+			__post(state, code, WarDraft.halt(), int(a["facing_deg"]), stroke_id)
 			out["planted"].append(code)
 			continue
 		var why := actions.validate_place(ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": px.x, "y": px.y}), state)
 		if not Msg.is_ok(why):
 			out["refused"][code] = why
 			continue
-		WarDrafts.plant(repo, state, code, WarDrafts.MARCH, px, [], -1, "", 0, hold, stroke_id)
+		__post(state, code, WarDraft.march(repo, px), int(a["facing_deg"]), stroke_id)
 		out["planted"].append(code)
 	return out
+
+
+static func __post(state: GameState, code: String, draft: WarDraft, facing: int, stroke_id: String) -> void:
+	draft.take_post(facing, stroke_id)
+	WarDrafts.plant(state, code, draft)
 

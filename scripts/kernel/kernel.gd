@@ -481,9 +481,8 @@ func __apply_order(actions: Array, world: Array, court_reaction: Dictionary) -> 
 # --- The war room's drafts and plans ---------------------------------------------
 
 ## Pencilled, not sent.
-func __plant_draft(code: String, order: String, dest_px: Vector2, waypoints: Array = [], carry := -1,
-		supply_town := "", supply_rate := 0, hold: Dictionary = {}, front := "") -> void:
-	WarDrafts.plant(data, state, code, order, dest_px, waypoints, carry, supply_town, supply_rate, hold, front)
+func __plant_draft(code: String, draft: WarDraft) -> void:
+	WarDrafts.plant(state, code, draft)
 	__changed = true
 
 ## A blue front drawn for `codes` (WarFront.plant): {planted, refused}.
@@ -495,7 +494,7 @@ func __plant_front(stroke_id: String, codes: Array) -> Dictionary:
 		__changed = true
 	return out
 
-func __restore_drafts(drafts: Dictionary) -> void:
+func __restore_drafts(drafts: Dictionary[String, WarDraft]) -> void:
 	WarDrafts.restore(state, drafts)
 	__changed = true
 
