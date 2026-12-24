@@ -22,7 +22,7 @@ var __units: Map3DLayerUnits  ## the layer whose block he stands behind in a bat
 var selected := false
 var _snapshot: Dictionary = {}
 var _piece: Map3DPiece
-var _track: Dictionary = {}
+var _track: Map3DTrack  ## null before he is first drawn
 var _seated: Array = []  ## [where, yaw, scale] he was last seated with: seated anew only when one changes
 var _rect := Rect2()
 var _observing := false
@@ -123,8 +123,10 @@ func step(delta: float) -> void:
 	var moving := not path.is_empty() and position_m(0.0).distance_to(position_m(1.0)) > 0.5 and game.clock_speed() > 0
 	if _previous == Vector2.INF:
 		_previous = at
-	_track = Map3DUnits.track(_track, _previous, at)
-	var heading: Vector2 = _track.get("heading", Vector2.ZERO)
+	if _track == null:
+		_track = Map3DTrack.new(_previous)
+	_track.advance(at)
+	var heading := _track.heading
 	if heading == Vector2.ZERO and not path.is_empty():
 		heading = Vector2(path[0]) - position_m(0.0)
 	var yaw := Map3DUnits.yaw_for(heading, Vector2.ZERO, at)

@@ -422,8 +422,8 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 			# seated as a marching piece is (Map3DUnitRig.seat): tilted with its own ground, never
 			# raised to the highest point under its footprint
 			var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, child.build.extent, yaw, k)
-			var y := float(sit["y"]) + child.build.height_m * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
-			node.global_transform = Transform3D(seat_basis(sit["normal"], yaw).scaled(Vector3.ONE * k), Vector3(xz.x, y, xz.y))
+			var y := sit.y + child.build.height_m * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
+			node.global_transform = Transform3D(seat_basis(sit.up, yaw).scaled(Vector3.ONE * k), Vector3(xz.x, y, xz.y))
 			Map3DUnitRig.planted(child, node.position, y - ctx.height_at(xz))
 			var round_it := Rect2(xz, Vector2.ZERO)
 			for i in 8:
@@ -503,8 +503,8 @@ static func __seat_moving(ctx: Map3DContext, child: Map3DPiece, k: float, slot: 
 	var ground := ctx.height_at(xz)
 	if stops or (Engine.get_process_frames() + slot) % maxi(int(repo.bal("map3d_seat_moving_frames")), 1) == 0:
 		var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, child.build.extent, fig.at.yaw, k)
-		fig.up = sit["normal"]
-		fig.rise = float(sit["y"]) - ground
+		fig.up = sit.up
+		fig.rise = sit.y - ground
 	var lift := fig.rise + child.build.height_m * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
 	node.global_transform = Transform3D(seat_basis(fig.up, fig.at.yaw).scaled(Vector3.ONE * k), Vector3(xz.x, ground + lift, xz.y))
 	Map3DUnitRig.planted(child, node.position, lift)

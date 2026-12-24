@@ -222,9 +222,9 @@ func _place(c: Dictionary, xz: Vector2) -> void:
 	var yaw := Map3DUnits.yaw_for(heading, eye, xz)
 	var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, piece.extent, yaw, k)
 	var high := piece.height_m * k
-	var ground := Vector3(xz.x, float(sit["y"]) + high * repo.bal("map3d_unit_seat_clear")
+	var ground := Vector3(xz.x, sit.y + high * repo.bal("map3d_unit_seat_clear")
 		- repo.bal("map3d_unit_sink_m"), xz.y)
-	var up: Vector3 = sit["normal"]
+	var up := sit.up
 	node.transform = Transform3D((Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, yaw))
 		.scaled(Vector3(k, k, k)), ground)
 	_rects[id] = _box_of(Map3DUnits.screen_box(cam.camera, ground, high, piece.half_w_m * k, s_px),
