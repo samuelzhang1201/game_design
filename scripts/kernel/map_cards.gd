@@ -732,7 +732,7 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 		OrderOffer.make("HOUSE_SUMMON", {"house": family}, Msg.make("card.order.summon")),
 		OrderOffer.make("HOUSE_SEND_HOME", {"house": family}, Msg.make("card.order.send_home")),
 		RealmCards.borrow_action(repo, state, family)]
-	if not loan.is_empty():
+	if loan != null:
 		actions.append(RealmCards.repay_action(loan))
 	for stands: Array in FactionOrders.of_house(repo, state, family):
 		actions.append(FactionOrders.split_offer(repo, state, stands[0], stands[1]))
