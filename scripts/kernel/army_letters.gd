@@ -20,6 +20,9 @@ const AT_ONCE: Array[String] = ["empty", "cut", "deserting_big", "forage_havoc"]
 ## The events about a place, whichever regiment met them, and the event's field that names it.
 const OF_PLACES: Dictionary[String, String] = {"town_dry": "town", "town_low": "town",
 	"forage_havoc": "province", "stripped_bare": "province"}
+## The message that names a town, a province or a regiment in a title.
+const NAMES: Dictionary[String, String] = {"town": "words.town", "province": "words.province",
+	"regiment": "words.regiment"}
 ## The events after which a new supply order can help the regiment.
 const HELPED: Array[String] = ["low", "empty", "cut", "front", "cancelled", "order_lost"]
 const MOST_NAMES := 3  ## named in a title; of more, the first two and how many follow
@@ -62,7 +65,7 @@ static func title(of: Array) -> Dictionary:
 	var names: Array = []
 	for one: String in of:
 		var kind := __named(one)
-		var name := Msg.make("words." + kind, {kind: one.get_slice("@", 1)})
+		var name := Msg.make(NAMES[kind], {kind: one.get_slice("@", 1)})
 		if not name in names:
 			names.append(name)
 	var who: Variant = names[0]

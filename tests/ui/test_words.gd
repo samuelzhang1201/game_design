@@ -98,6 +98,11 @@ const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "o
 	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.", "ui.talk.costs_from.", "hazard.label.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_", "battle.duel.fate.", "battle.duel.worst.", "battle.duel.odds.",
 	"battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics."]
+## The keys that only a save's history still holds, and what holds each (docs/design/I18N.md §3):
+## they stay in every table, and the code names them no more.
+const RETIRED: Dictionary[String, String] = {
+	"letter.title.conduct": "the title of the Marshal's letters on deserters and plunder that names nobody",
+}
 ## The domains a key literal starts with.
 const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house|realm|loan|faction)"
 
@@ -359,7 +364,7 @@ func test_the_reserved_names_are_the_formatters() -> void:
 
 ## Every key the code names is in the English table; every line of the table
 ## is named by the code — by a literal, by a computed prefix, or (the laws
-## screen's words) by `_word("<w>")` for law.<w>.
+## screen's words) by `_word("<w>")` for law.<w> — or is a retired key (RETIRED).
 func test_the_english_table_holds_exactly_the_keys_the_code_names() -> void:
 	var in_table := _table()
 	assert_false(in_table.is_empty(), EN + " loads")
@@ -379,8 +384,9 @@ func test_the_english_table_holds_exactly_the_keys_the_code_names() -> void:
 	var unused: Array = in_table.keys().filter(func(k: String) -> bool:
 		return not literal.has(k) and not words.has(k) and not COMPUTED.any(func(p: String) -> bool: return k.begins_with(p)) \
 			and not mirrored.any(func(p: String) -> bool: return k.begins_with(p)))
+	var retired: Array = RETIRED.keys()
 	assert_eq(missing, [], "keys the code names that %s lacks" % EN)
-	assert_eq(unused, [], "lines of %s no code names: %s" % [EN, str(unused)])
+	assert_eq(unused, retired, "lines of %s no code names: %s" % [EN, str(unused)])
 	assert_true(ProjectSettings.get_setting("internationalization/locale/translations", PackedStringArray()).has(EN),
 		"the project loads the English table")
 
