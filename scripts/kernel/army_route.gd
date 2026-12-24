@@ -85,7 +85,7 @@ static func position_of(repo: DataRepository, state: GameState, reg: Dictionary)
 		return home
 	var code := String(reg.get("regiment_code", ""))
 	var entry := Regiment.of(state, code)   # a foe's live place is its own
-	if entry == null:
+	if entry == null or not entry.holds("x_m"):   # a record without a point stands at home
 		return home
 	return metres_to_pack(repo, entry.at())
 
@@ -282,6 +282,8 @@ static func aim_entry(repo: DataRepository, entry: Regiment, to: Vector2i, naval
 		return
 	entry.unset("facing_deg")   # a new destination: no halt's facing
 	clear_route(entry)
+	if not entry.holds("x_m"):
+		return
 	var route := route_m_of(repo, entry.at(), waypoints, to, naval)
 	if not waypoints.is_empty() or route.size() > 1:
 		entry.march_part().route_m = MarchRoute.to_pairs(route)
