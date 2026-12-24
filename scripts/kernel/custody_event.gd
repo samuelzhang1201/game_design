@@ -73,7 +73,10 @@ static func __from_result(row: Dictionary) -> Dictionary:
 	var result: Dictionary = row["result"]
 	for key: String in ["after", "round"]:   # were in the request, and nothing asks them
 		request.erase(key)
-	var out := {"request_digest": PersonnelReceipt.digest_of(request), "batch_ids": result.get("batch_ids", [])}
+	var batches: Array = result.get("batch_ids", [])
+	if request.get("kind") == "release":   # its result did not name them
+		batches = request["selections"].map(func(some: Dictionary) -> String: return some["batch_id"])
+	var out := {"request_digest": PersonnelReceipt.digest_of(request), "batch_ids": batches}
 	if request.get("kind") == "holder_defeated":
 		out["handover"] = {"holder": request["holder"], "controllers": request["controllers"],
 			"released": result.get("released", 0), "transferred": result.get("transferred", 0)}

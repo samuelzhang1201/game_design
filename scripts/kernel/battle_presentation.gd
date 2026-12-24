@@ -111,28 +111,26 @@ static func detailed_reports(state: GameState, realm: String) -> Array:
 			var id := int(settlement.get("battle_id", report.get("battle_id", -1)))
 			if reports.has(id) and not settlement in reports[id].settlements:
 				reports[id].settlements.append(settlement.duplicate(true))
-	for proposal: Dictionary in state.prisoner_proposals.values():
-		var visible := PrisonerCommunications.projection(state, String(proposal.request.id))
-		if visible.get("status", "") != "fulfilled" or not realm in proposal.get("frozen", {}).get("required_parties", []): continue
-		var result: Dictionary = visible.get("result", {})
-		var by_battle := {}
-		for civilian: Dictionary in result.get("civilians", []):
-			var id := int(batch_battles.get(String(civilian.batch_id), -1))
-			if not reports.has(id): continue
-			if not by_battle.has(id): by_battle[id] = []
-			by_battle[id].append(civilian.duplicate(true))
-		for id: int in by_battle:
-			var settlement := result.duplicate(true)
-			settlement["battle_id"] = id
-			settlement["kind"] = proposal.get("request", {}).get("kind", "")
-			settlement["civilians"] = by_battle[id]
-			settlement["released"] = 0
-			for civilian: Dictionary in by_battle[id]: settlement.released += int(civilian.count)
-			var duplicate := false
-			for existing: Dictionary in reports[id].settlements:
-				if existing.get("id", "") == result.get("id", "") and result.has("id"): duplicate = true
-			if not duplicate: reports[id].settlements.append(settlement)
+	for proposal: PrisonerProposal in __known_settlements(state, realm):
+		var freed := {}   # battle id -> how many of its captives went home
+		for some in proposal.result.civilians:
+			var id := int(batch_battles.get(some.batch_id, -1))
+			if reports.has(id):
+				freed[id] = int(freed.get(id, 0)) + some.count
+		for id: int in freed:
+			reports[id].settlements.append({"battle_id": id, "kind": proposal.request.kind, "released": freed[id],
+				"payments": StateRecord.save_list(proposal.result.payments), "reason": proposal.result.reason})
 	return reports.values()
+
+## The proposals of `realm` that were carried out, and it knows it.
+static func __known_settlements(state: GameState, realm: String) -> Array[PrisonerProposal]:
+	var out: Array[PrisonerProposal] = []
+	for id: String in state.prisoner_proposals:
+		var proposal: PrisonerProposal = state.prisoner_proposals[id]
+		if realm in proposal.frozen.required_parties and PrisonerCommunications.projection(state, id).result != null:
+			out.append(proposal)
+	return out
+
 
 ## The battle's duel for the result: who rode, which side won and which is the crown's, the
 ## fate and its effects; {} while none stands.
@@ -482,19 +480,15 @@ static func prisoner_view(repo: DataRepository, state: GameState, realm: String)
 		for row: Dictionary in report.get("custody", []):
 			if not known.has(row.id) or int(row.observed_day) > int(known[row.id].observed_day): known[row.id] = row.duplicate(true)
 	# Only a local fulfillment or a received receipt updates remote custody.
-	for proposal: Dictionary in state.prisoner_proposals.values():
-		var visible := PrisonerCommunications.projection(state, String(proposal.request.id))
-		if visible.get("status", "") != "fulfilled" or not realm in proposal.get("frozen", {}).get("required_parties", []): continue
-		for civilian: Dictionary in visible.get("result", {}).get("civilians", []):
-			var id := String(civilian.batch_id)
-			if not known.has(id): continue
-			var newly_released := maxi(0, int(civilian.get("released_total", 0)) - int(known[id].get("released_count", 0)))
-			if newly_released == 0: continue
-			known[id].count = int(civilian.get("remaining_count", maxi(0, int(known[id].count) - newly_released)))
-			known[id].released_count = int(civilian.released_total)
-			known[id].wounded_count = int(civilian.get("remaining_wounded", maxi(0, int(known[id].wounded_count) - int(civilian.wounded_count))))
-			for person: String in civilian.get("named_ids", []):
-				known[id].named = known[id].named.filter(func(row: Dictionary) -> bool: return row.id != person)
+	for proposal: PrisonerProposal in __known_settlements(state, realm):
+		for some in proposal.result.civilians:
+			if not known.has(some.batch_id) or some.released_total <= int(known[some.batch_id].get("released_count", 0)):
+				continue
+			var row: Dictionary = known[some.batch_id]
+			row.count = some.remaining_count
+			row.released_count = some.released_total
+			row.wounded_count = some.remaining_wounded
+			row.named = row.named.filter(func(person: Dictionary) -> bool: return not person.id in some.named_ids)
 	for row: Dictionary in custody_observations(repo, state, realm):
 		var observing := String(row.holder_code) if String(row.holder_code) != "" else String(row.captor_code)
 		if not local_unit(repo, state, observing): continue
@@ -519,14 +513,16 @@ static func prisoner_view(repo: DataRepository, state: GameState, realm: String)
 		if int(row.count) > 0: batches.append(row)
 	var proposals: Array = []
 	for id: String in state.prisoner_proposals:
-		var row: Dictionary = state.prisoner_proposals[id]
-		if not realm in row.get("frozen", {}).get("required_parties", []): continue
+		var proposal: PrisonerProposal = state.prisoner_proposals[id]
+		if not realm in proposal.frozen.required_parties: continue
 		var visible := PrisonerCommunications.projection(state, id)
-		for payment: Dictionary in visible.result.get("payments", []):
-			payment["holder_label"] = Units.row(repo, String(payment.get("holder_code", "")), state).get("label", Msg.make("battle.prisoner.holding"))
-		proposals.append({"id": id, "kind": row.request.kind, "status": visible.status, "reason": visible.reason, "request": row.request.duplicate(true),
-			"required_parties": row.frozen.required_parties.duplicate(), "consents": visible.consents,
-			"result": visible.result, "valuation": row.get("proposal_result", {}).get("valuation", {}).duplicate(true)})
+		var result := {} if visible.result == null else visible.result.to_dict()
+		for payment: Dictionary in result.get("payments", []):
+			payment["holder_label"] = Units.row(repo, String(payment["holder_code"]), state).get("label", Msg.make("battle.prisoner.holding"))
+		proposals.append({"id": id, "kind": proposal.request.kind, "status": visible.status, "reason": visible.reason,
+			"request": proposal.request.to_dict(), "required_parties": proposal.frozen.required_parties.duplicate(),
+			"consents": visible.consents, "result": result,
+			"valuation": {} if proposal.valuation == null else proposal.valuation.to_dict()})
 	var next := state.prisoner_proposals.size() + 1
 	while state.prisoner_proposals.has("prisoner-ui:%d" % next): next += 1
 	var realm_labels := {}
