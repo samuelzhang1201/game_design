@@ -158,8 +158,8 @@ func test_the_gait_runs_a_followed_pursuit_but_never_a_flank() -> void:
 
 func test_a_unit_in_a_battle_is_not_tracked() -> void:
 	var f := _fixture()
-	f.state.battles = [Battle.from_dict({"id": 9445, "att": [f.a], "def": [], "rounds": 0, "town": "",
-		"place_x_m": 0, "place_y_m": 0, "actions": {}})]
+	f.state.battles.assign([Battle.from_dict({"id": 9445, "att": [f.a], "def": [], "rounds": 0, "town": "",
+		"place_x_m": 0, "place_y_m": 0, "actions": {}})])
 	BattleTaskSystem.track_day(f.repo, f.state)
 	assert_true(_track(f).is_empty())
 

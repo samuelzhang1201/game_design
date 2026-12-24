@@ -68,6 +68,8 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 ## taken it yet) or "fight" (a round fought with it in). A fought battle whose journal holds no
 ## round (an older save) counts every clear unit as fighting.
 static func unit_phase(repo: DataRepository, state: GameState, battle: Battle, code: String) -> String:
+	if battle == null:
+		return "forming"
 	if not Msg.is_blank(BattleDeployment.standing_off(repo, state, battle, code)):
 		return "standoff" if battle.ground.formed_day.has(code) else "forming"
 	if int(battle.rounds) <= 0:

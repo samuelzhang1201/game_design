@@ -69,9 +69,9 @@ func test_foes_ai_hosts_battles_round_trip() -> void:
 	assert_eq(String(back.ai_hosts["raid_main"].mode), "ADVANCE")
 	assert_eq(back.battles.size(), 1)
 	var b: Battle = back.battles[0]
-	assert_eq((b["attackers"] as Array)[0], code, "the battle's attackers list survives in order")
-	assert_eq(int(((b["log"] as Array)[0] as Dictionary)["eff"]), 640, "nested log lines survive")
-	assert_false(bool(b["decided"]))
+	assert_eq((b.extra["attackers"] as Array)[0], code, "the battle's attackers list survives in order")
+	assert_eq(int(((b.extra["log"] as Array)[0] as Dictionary)["eff"]), 640, "nested log lines survive")
+	assert_false(bool(b.extra["decided"]))
 
 
 func test_no_float_in_the_values_or_the_encoding() -> void:

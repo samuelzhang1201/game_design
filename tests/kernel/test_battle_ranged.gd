@@ -288,8 +288,10 @@ func test_an_old_saves_pending_round_finishes_before_the_battle_is_laid_out() ->
 	Drawn.fixed_losses(f.repo, 100)
 	var spoilt := Drawn.spoil(f.state, f.def[0])
 	assert_eq(BattleSystem.step_battle(f.repo, f.state, Drawn.ID).status, "error")
-	for key: String in ["cells", "cells_version", "brought", "joined_day"]:
-		f.battle.erase(key)
+	f.battle.ground.cells = {}
+	f.battle.ground.cells_version = 0
+	f.battle.ground.joined_day = -1
+	f.battle.flight.brought = {}
 	f.battle.pending_round.erase("pairs")
 	var frozen := SaveLoad.state_hash(f.state)
 	assert_eq(MilitaryReorganization.reconcile(f.repo, f.state).status, "deferred")

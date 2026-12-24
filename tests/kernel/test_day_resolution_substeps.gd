@@ -641,7 +641,7 @@ func test_unversioned_started_feature_day_keeps_its_completed_work() -> void:
 	var fights := BattleContacts.prepare_day(data, state)
 	var token := "%d:encounter:%d" % [state.absolute_day(), state.battles[0].id]
 	var tx := {"day": state.absolute_day(), "month_end": false, "phase": "encounters",
-		"battle_ids": state.battles.map(func(b: Dictionary) -> int: return int(b.id)), "battle_index": 0,
+		"battle_ids": state.battles.map(func(b: Battle) -> int: return b.id), "battle_index": 0,
 		"battle_step": "", "pending_decision": {}, "consumed_tokens": [],
 		"journal": {"works": [{"fixture": "already completed"}], "arrivals": [], "couriers": [],
 			"battles": fights, "sieges": [], "raids": [], "supply": [], "conduct": [], "ai": []}}

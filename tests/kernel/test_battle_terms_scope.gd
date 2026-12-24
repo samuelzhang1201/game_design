@@ -94,7 +94,7 @@ func test_old_parley_without_parties_defaults_to_current_members_and_roundtrips(
 
 func _withdrawal_fixture(survivor: int) -> Dictionary:
 	var f := _fixture(false)
-	var b: Dictionary = f.state.battles[0]
+	var b: Battle = f.state.battles[0]
 	b.talk.parley.agreed = {"safe_withdrawal": {"policy": "protect", "until_day": f.state.absolute_day()}}
 	if survivor == 2:
 		f.state.battles[1].town = "T"
@@ -115,7 +115,7 @@ func _chased(f: Dictionary, side_unit: String) -> void:
 	var runs := BattleRules.side_of(b, side_unit)
 	var chases := "def" if runs == "att" else "att"
 	b.conduct.actions[chases] = {"kind": "attack"}
-	for code: String in b[chases]:
+	for code: String in b.units(chases):
 		Regiment.edit_of(f.state, code).tie.unset("battle_retreat")
 		f.state.law_in_force["unit:" + code] = {"battle_tactics": {"value": "unrestricted", "decree_id": 100}}
 	for code: String in b[runs]:
@@ -203,7 +203,7 @@ func _surrender_fixture(survivor: int) -> Dictionary:
 	if survivor == 2:
 		f.state.battles[1].town = "T"
 	BattleMerge.day(f.repo, f.state)
-	var b: Dictionary = f.state.battles[0]
+	var b: Battle = f.state.battles[0]
 	b.town = ""
 	f.state.king_state.x_m = 100000000
 	f.state.king_state.y_m = 100000000

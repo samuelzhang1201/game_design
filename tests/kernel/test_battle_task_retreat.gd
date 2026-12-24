@@ -164,7 +164,7 @@ func test_frozen_round_waits_to_start_newly_received_retreat() -> void:
 	f.battle.pending_round = {"roll": 17}
 	BattleRetreat.exits(f.repo, f.state, f.battle)
 	assert_false(bool(f.state.regiments[f.unit].tie.battle_retreat), "legacy rounds also keep their actions")
-	f.battle.erase("pending_round")
+	f.battle.pending_round = {}
 	BattleRetreat.exits(f.repo, f.state, f.battle)
 	assert_true(bool(f.state.regiments[f.unit].tie.battle_retreat))
 

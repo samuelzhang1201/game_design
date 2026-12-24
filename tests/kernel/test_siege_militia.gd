@@ -350,7 +350,7 @@ func test_the_letter_knows_a_militia_that_has_stood_down() -> void:
 			s.battles.clear()
 		else:
 			BattleReport.leave(s, battle, code)
-			battle["def"] = []
+			battle.def.assign([])
 		s.sieges.erase(f.id)
 		assert_eq(TownMilitia.stand_down(repo, s).size(), 1)
 		assert_false(s.foes.has(code) or s.army_roster.has(code), "gone before the letter")

@@ -119,8 +119,8 @@ func test_standing_off_reasons() -> void:
 	var f := _fixture()
 	assert_eq(BattleDeployment.standing_off(f.repo, f.state, f.battle, f.a), Msg.make("battle.reason.forming"))
 	var d: int = f.state.absolute_day()
-	f.battle["standoff"] = true
-	f.battle["formed_day"] = {f.a: d}
+	f.battle.ground.standoff = true
+	f.battle.ground.formed_day = {f.a: d}
 	var why := Msg.make("battle.reason.standing_off", {"formed": d, "from": d + 1})
 	assert_eq(BattleDeployment.standing_off(f.repo, f.state, f.battle, f.a), why)
 	f.state.day += 1
@@ -133,7 +133,7 @@ func test_a_battle_fought_without_the_flag_is_never_standing_off() -> void:
 	assert_true(Msg.is_blank(BattleDeployment.standing_off(f.repo, f.state, f.battle, f.a)))
 	assert_true(Msg.is_blank(BattleDeployment.standing_off(f.repo, f.state, f.battle, f.enemy)))
 	_day(f)
-	assert_false(f.battle.has("standoff"))
+	assert_false(f.battle.ground.standoff)
 	assert_eq(_at(f, f.a) - _at(f, f.enemy), Vector2i(3100, 0), "it stands at the lines' gap, not the stand-off's")
 
 
@@ -221,7 +221,7 @@ func test_a_joiner_after_the_lines_closed_needs_no_standoff() -> void:
 	var f := _fixture()
 	_formed_on_lines(f)
 	_day(f)
-	assert_true(f.battle.has("joined_day"))
+	assert_true(f.battle.ground.joined_day >= 0)
 	var b := String(f.codes[1])
 	_arm(f, b, "infantry")
 	_stand(f, b, Vector2i(6000, -3100))
@@ -235,8 +235,8 @@ func test_a_joiner_after_the_lines_closed_needs_no_standoff() -> void:
 func test_no_round_when_one_side_has_no_participant() -> void:
 	var f := _fixture()
 	_formed_on_lines(f)
-	f.battle.formed_day[f.a] -= 5
-	f.battle.formed_day[f.enemy] += 1
+	f.battle.ground.formed_day[f.a] -= 5
+	f.battle.ground.formed_day[f.enemy] += 1
 	var rng: Dictionary = f.state.rng.to_dict()
 	_day(f)
 	_fight(f)
@@ -255,7 +255,7 @@ func test_standoff_hold_carries_reason() -> void:
 	var f := _fixture()
 	var action := BattleTaskSystem.combat_action(f.repo, f.state, f.battle, f.a)
 	assert_eq(action.kind, "hold")
-	assert_true(action.get("standoff", false))
+	assert_true(action.standoff)
 	assert_eq(action.reason, BattleDeployment.standing_off(f.repo, f.state, f.battle, f.a))
 
 
@@ -265,10 +265,10 @@ func test_lines_close_the_day_somebody_may_attack() -> void:
 	var f := _fixture()
 	var d := _formed_on_lines(f)   # attacking all along: in its cell, no closing
 	assert_false(Msg.is_blank(BattleDeployment.standing_off(f.repo, f.state, f.battle, f.a)))
-	assert_false(f.battle.has("joined_day"))
+	assert_false(f.battle.ground.joined_day >= 0)
 	assert_eq(BattleDeployment.line_offset_m(f.repo, f.state, f.battle, f.a), Vector2i.ZERO, "on its saved place")
 	_day(f)
-	assert_eq(int(f.battle.joined_day), d + 1)
+	assert_eq(int(f.battle.ground.joined_day), d + 1)
 	assert_eq(_at(f, f.a), Vector2i(3550, 0))
 	assert_eq(_at(f, f.enemy), Vector2i(450, 0), "the holder steps up too: a cell and the lines' gap between their centres")
 	assert_eq(BattleEngagement.pairs(f.repo, f.state, f.battle).size(), 1, "they fight the same day")
@@ -280,7 +280,7 @@ func test_lines_close_the_day_somebody_may_attack() -> void:
 	_day(f)
 	assert_eq(_at(f, f.a), Vector2i(3550, 0), "in a lull nobody falls back to the stand-off's line")
 	assert_eq(_at(f, f.enemy), Vector2i(450, 0))
-	assert_eq(int(f.battle.joined_day), d + 1)
+	assert_eq(int(f.battle.ground.joined_day), d + 1)
 
 
 func test_holding_side_does_not_close() -> void:
@@ -289,7 +289,7 @@ func test_holding_side_does_not_close() -> void:
 	_formed_on_lines(f)
 	for i: int in 4:
 		_day(f)
-	assert_false(f.battle.has("joined_day"))
+	assert_false(f.battle.ground.joined_day >= 0)
 	assert_eq(_at(f, f.a), Vector2i(5000, 0))
 	assert_eq(_at(f, f.enemy), Vector2i(-1000, 0))
 
@@ -331,11 +331,11 @@ func test_ranged_fire_waits_until_a_unit_has_formed() -> void:
 		_day(f)
 	assert_eq(BattleEngagement.pairs(f.repo, f.state, f.battle)[0].att_shots, [bow] as Array[String], "formed: it shoots over its front")
 	assert_true(BattleRanged.fires(f.repo, f.state, f.battle, bow))
-	f.battle.formed_day.erase(bow)
+	f.battle.ground.formed_day.erase(bow)
 	assert_eq(BattleEngagement.pairs(f.repo, f.state, f.battle)[0].att_shots, [] as Array[String], "still walking to its cell: no shot")
 	assert_false(BattleRanged.fires(f.repo, f.state, f.battle, bow))
-	f.battle.formed_day[bow] = f.state.absolute_day()
-	f.battle.formed_day.erase(f.enemy)
+	f.battle.ground.formed_day[bow] = f.state.absolute_day()
+	f.battle.ground.formed_day.erase(f.enemy)
 	assert_false(BattleRanged.fires(f.repo, f.state, f.battle, bow), "nor is a foe still walking shot at")
 
 

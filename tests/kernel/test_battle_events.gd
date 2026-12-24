@@ -124,7 +124,7 @@ func test_the_nobles_who_ask_to_charge_are_horse_in_their_line() -> void:
 		if change == "leaving the field":
 			Regiment.edit_of(g.state, g.code).tie.battle_retreat = true
 		else:
-			g.battle.formed_day.erase(g.code)
+			g.battle.ground.formed_day.erase(g.code)
 		assert_eq(BattleEvents.offer(g.repo, g.state, Drawn.ID).status, "none", change)
 
 func test_a_battle_has_two_events_at_most_three_rounds_apart() -> void:
@@ -148,7 +148,7 @@ func test_bold_commander_obeys_law_and_hidden_enemy_changes_are_inert() -> void:
 	f.state.military_rosters[f.code].commander_id = commander
 	var person: Character = f.state.characters[commander]
 	person.attributes.boldness = 100
-	var battle: Dictionary = f.battle
+	var battle: Battle = f.battle
 	battle.talk.parley = {"agreed": {"tactics": {"policy": "restrained"}}}
 	f.state.king_state.x_m = 10000000
 	var event := {"battle_id": Drawn.ID, "event_id": "ev_32", "side": "att", "unit": f.code, "commander_id": commander}
@@ -361,11 +361,12 @@ func test_a_day_whose_events_carry_no_place_is_reported_from_the_battle() -> voi
 		var state: GameState = f.state
 		state.couriers.clear()
 		state.missives.clear()
-		f.battle.merge({"town": "", "place_x_m": 480000, "place_y_m": 310000}, true)
+		f.battle.town = ""
+		f.battle.spot = Battle.Spot.new(Vector2i(480000, 310000))
 		state.king_state.x_m = 480000
 		state.king_state.y_m = 310000
 		if over:
-			state.battle_records["430"] = f.battle.duplicate(true)
+			state.battle_records["430"] = f.battle.to_dict()
 			state.battles.clear()
 		else:   # he rides with his unit, which stands off the battle's place
 			var drawn := Regiment.edit_of(state, f.code)

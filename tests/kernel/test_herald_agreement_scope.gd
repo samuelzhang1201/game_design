@@ -73,7 +73,7 @@ func test_expired_or_fighting_agreement_has_no_herald() -> void:
 
 func test_departed_party_does_not_protect_an_unrelated_ally_or_disclose_to_foreign_realm() -> void:
 	var f := _fixture(1)
-	var battle: Dictionary = f.state.battles[0]
+	var battle: Battle = f.state.battles[0]
 	for side: String in BattleSystem.SIDES:
 		(battle[side] as Array).erase(f.protected)
 	assert_eq(_heralds(f), [])
@@ -82,8 +82,8 @@ func test_departed_party_does_not_protect_an_unrelated_ally_or_disclose_to_forei
 
 func test_departed_counterparty_cannot_be_replaced_by_an_unrelated_opponent() -> void:
 	var f := _fixture(2)
-	var battle: Dictionary = f.state.battles[0]
-	var parties: Dictionary = battle.sources["2"].parley.parties
+	var battle: Battle = f.state.battles[0]
+	var parties: Dictionary = battle.sources["2"].talk.parley.parties
 	for side: String in BattleSystem.SIDES:
 		for code: String in parties[side]:
 			if code != f.protected:

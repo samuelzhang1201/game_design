@@ -226,7 +226,7 @@ func test_foe_held_town_is_retaken_through_the_shared_path() -> void:
 	assert_true(s.town_takes.is_empty(), "a retake is no capture: it pays nothing (step 3b)")
 	if taken.size() == 1:
 		assert_eq(taken[0].get("opinion", []), [], "no seat moves for a retake")
-	assert_eq(s.battles.filter(func(b: Dictionary) -> bool: return String(b["town"]) == town), [])
+	assert_eq(s.battles.filter(func(b: Battle) -> bool: return b.town == town), [])
 
 
 func test_crown_occupation_and_liberation_reasons() -> void:

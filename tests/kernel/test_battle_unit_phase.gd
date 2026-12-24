@@ -41,7 +41,7 @@ func test_a_reinforcement_clear_of_its_stand_off_waits_for_a_round_that_takes_it
 	events.append({"kind": "round", "battle_id": 1, "att": ["u1", "u3"], "def": ["f1"]})
 	assert_eq(_phase(battle, "u3"), "fight")
 	# still inside its own stand-off: never fighting, whatever the battle has done
-	battle.ground.formed_day["u3"] = d
+	battle["formed_day"]["u3"] = d
 	assert_eq(_phase(battle, "u3"), "standoff")
 
 

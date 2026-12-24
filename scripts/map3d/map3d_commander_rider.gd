@@ -216,8 +216,7 @@ func stand(delta := 0.0) -> void:
 	else:
 		_rest = []
 	_seen = _piece.lag.running
-	var fought := BattleSystem.battle_of(st, _code) if battle and st != null else null
-	var fight := fought != null and BattlePresentation.unit_phase(_repo, st, fought, _code) == "fight"
+	var fight := battle and st != null and BattlePresentation.unit_phase(_repo, st, BattleSystem.battle_of(st, _code), _code) == "fight"
 	if st != _state:  # a swapped state (a loaded save): he stands where he belongs at once
 		_state = st
 		_drawn = false

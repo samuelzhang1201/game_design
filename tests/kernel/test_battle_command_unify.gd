@@ -48,10 +48,10 @@ func _merge(f: Dictionary) -> Battle:
 
 func test_better_martial_commander_wins_and_union_row_names_both() -> void:
 	var f := _fixture(5, 7)
-	assert_eq(f.b1.commanders.def, f.a)
+	assert_eq(f.b1.conduct.commanders.def, f.a)
 	var s := _merge(f)
-	assert_eq(s.commanders.def, f.b)
-	var row: Dictionary = s.command_unions[0]
+	assert_eq(s.conduct.commanders.def, f.b)
+	var row: Dictionary = s.book.command_unions[0]
 	assert_eq(row.side, "def")
 	assert_eq(row.chosen, f.b)
 	assert_eq(row.from, [f.a, f.b])
@@ -61,28 +61,28 @@ func test_prestige_then_smaller_id_break_ties() -> void:
 	var f := _fixture(6, 6)
 	f.state.characters[f.a].attributes["prestige"] = 3
 	f.state.characters[f.b].attributes["prestige"] = 4
-	assert_eq(_merge(f).commanders.def, f.b)
+	assert_eq(_merge(f).conduct.commanders.def, f.b)
 	var g := _fixture(6, 6)
 	g.state.characters[g.a].attributes["prestige"] = 4
 	g.state.characters[g.b].attributes["prestige"] = 4
 	var want: String = g.a if g.a < g.b else g.b
-	assert_eq(_merge(g).commanders.def, want)
+	assert_eq(_merge(g).conduct.commanders.def, want)
 
 func test_nominee_sequence_decides_between_two_nominees() -> void:
 	var f := _fixture(5, 7)
-	f.b1["commander_nominees"] = {"def": f.a}
-	f.b1["commander_nominee_seq"] = {"def": 1}
-	f.b2["commander_nominees"] = {"att": f.b}
-	f.b2["commander_nominee_seq"] = {"att": 2}
+	f.b1.conduct.commander_nominees = {"def": f.a}
+	f.b1.conduct.commander_nominee_seq = {"def": 1}
+	f.b2.conduct.commander_nominees = {"att": f.b}
+	f.b2.conduct.commander_nominee_seq = {"att": 2}
 	var s := _merge(f)
-	assert_eq(s.commanders.def, f.b)
-	assert_eq(s.commander_nominees.def, f.b)
-	assert_eq(int(s.commander_nominee_seq.def), 2)
+	assert_eq(s.conduct.commanders.def, f.b)
+	assert_eq(s.conduct.commander_nominees.def, f.b)
+	assert_eq(int(s.conduct.commander_nominee_seq.def), 2)
 
 func test_single_nominee_beats_better_martial() -> void:
 	var f := _fixture(5, 9)
-	f.b1["commander_nominees"] = {"def": f.a}
-	assert_eq(_merge(f).commanders.def, f.a)
+	f.b1.conduct.commander_nominees = {"def": f.a}
+	assert_eq(_merge(f).conduct.commanders.def, f.a)
 
 func test_reinforcement_after_merge_keeps_the_unified_commander() -> void:
 	var f := _fixture(5, 7)

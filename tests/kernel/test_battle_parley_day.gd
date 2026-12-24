@@ -120,7 +120,7 @@ func test_merged_battle_keeps_its_duel_and_offers_no_second() -> void:
 	assert_eq(s.battles.size(), 2, "two battles")
 	if s.battles.size() != 2:
 		return
-	var ids: Array = s.battles.map(func(b: Dictionary) -> int: return int(b["id"]))
+	var ids: Array = s.battles.map(func(b: Battle) -> int: return b.id)
 	ids.sort()
 	var survivor := BattleSystem.battle_by_id(s, int(ids[0]))
 	var gone := BattleSystem.battle_by_id(s, int(ids[1]))
@@ -178,5 +178,5 @@ func test_unattended_invasion_runs_through_parleys() -> void:
 	for i: int in DAYS:
 		var out := Play.day(f.engine, f.state, true)
 		assert_ne(String(out.decision.get("kind", "")), "parley", "day %d" % f.state.absolute_day())
-	assert_true(not f.state.battles.is_empty() and (f.state.battles[0] as Dictionary).has("rites"),
+	assert_true(not f.state.battles.is_empty() and not f.state.battles[0].talk.rites.is_empty(),
 		"the king's parley was answered as the commander would")
