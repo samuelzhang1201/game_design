@@ -1,5 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
+const SourceCode := preload("res://tests/source_code.gd")
 ## Every code of the action tables is one ActionSystem.execute carries out, or
 ## one it does not: ActionSystem.executes says which, and nothing offers,
 ## promises or charges the second kind.
@@ -12,7 +13,7 @@ func before_all() -> void:
 ## The codes `execute` has a branch for: its match arms, and the prisoner codes
 ## it hands on whole.
 func _executed_codes() -> Dictionary:
-	var source := FileAccess.get_file_as_string("res://scripts/kernel/action_system.gd")
+	var source := SourceCode.of("res://scripts/kernel/action_system.gd")
 	var body := source.substr(source.find("\nfunc execute("))
 	var arm := RegEx.create_from_string("(?m)^\\t\\t\"[A-Z_]+\"(, \"[A-Z_]+\")*:\\s*$")
 	var code := RegEx.create_from_string("[A-Z_]+")
