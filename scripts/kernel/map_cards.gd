@@ -312,7 +312,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 		# border at all, so a distant foreign manor does not carry a button
 		# that can never fire.
 		if state != null and (known == "general" or (not crowns \
-				and String(MapManors.purchase_kind(repo, state, cell)["kind"]) == "foreign")):
+				and MapManors.purchase_of(repo, state, cell).kind == "foreign")):
 			card["actions"] = manor_actions(repo, state, cell)
 		stats.append(_manor_price_stat(repo, state, cell, crowns))
 		var output_total := 0
@@ -637,8 +637,8 @@ static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> 
 	else:
 		# The button says which purse pays: your own for
 		# the realm, the crown's treasury across the border.
-		var how := MapManors.purchase_kind(repo, state, cell)
-		var key := "card.order.buy_treasury" if String(how["kind"]) == "foreign" else "card.order.buy_purse"
+		var how := MapManors.purchase_of(repo, state, cell)
+		var key := "card.order.buy_treasury" if how.kind == "foreign" else "card.order.buy_purse"
 		var price := roundi(MapManors.price_of(repo, state, cell))
 		var buy := OrderOffer.make("MANOR_BUY", {"manor": code}, Msg.make(key, {"gold": price}))
 		buy.short = Msg.make("card.order.buy_short", {"gold": price})

@@ -39,7 +39,7 @@ func _manor_of_kind(kind: String, in_realm: int = -1) -> int:
 			continue
 		if in_realm == 0 and inside:
 			continue
-		if String(MapManors.purchase_kind(data, s, id)["kind"]) == kind:
+		if MapManors.purchase_of(data, s, id).kind == kind:
 			return id
 	return -1
 
@@ -94,7 +94,7 @@ func test_buying_across_the_border_pays_from_the_treasury_and_annexes_the_manor(
 	var cell := _manor_of_kind("foreign")
 	assert_gt(cell, -1, "some foreign manor touches the realm")
 	var old_province := MapManors.province_of(data, cell, s)
-	var target := String(MapManors.purchase_kind(data, s, cell)["province"])
+	var target := MapManors.purchase_of(data, s, cell).province
 	# The target is the richest province of the realm the cell touches.
 	var best := ""
 	var best_tax := -1
@@ -145,7 +145,7 @@ func test_buying_across_the_border_pays_from_the_treasury_and_annexes_the_manor(
 func test_an_annexation_survives_a_save() -> void:
 	var cell := _manor_of_kind("foreign")
 	assert_gt(cell, -1)
-	var target := String(MapManors.purchase_kind(data, s, cell)["province"])
+	var target := MapManors.purchase_of(data, s, cell).province
 	assert_true(MapManors.annex(data, s, cell, target, "test: bought"))
 	assert_false(MapManors.annex(data, s, cell, target, "test: again"), "already there")
 	assert_false(MapManors.annex(data, s, cell, target, ""), "a move needs a reason")
@@ -203,7 +203,7 @@ func _contested() -> Dictionary:
 			continue
 		for i in cells.size():
 			MapManors.set_owner(data, s, cells[i], family if i <= cells.size() / 2 else MapManors.crown(s), Msg.make("manor.reason.test"))
-		if String(MapManors.purchase_kind(data, s, cells[0])["kind"]) == "":
+		if MapManors.purchase_of(data, s, cells[0]).kind == "":
 			continue
 		return {"house": family, "province": province, "cell": cells[0]}
 	return {}

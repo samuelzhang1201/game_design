@@ -15,7 +15,7 @@ var session: Session
 
 signal closed
 ## A decree was given (Decree or Send again): the result of the kernel's try_execute.
-signal decreed(result: Dictionary)
+signal decreed(outcome: OrderOutcome)
 
 const ROW := preload("res://scenes/panels/law_row.tscn")
 const PAGES := ["economy", "politics", "military"]
@@ -179,10 +179,10 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Give the order; a refusal is said in the news bar. A decree given is said
 ## once, by its couriers as they set out (CourierSystem.news), not here.
 func _decree(law: String, value: String) -> void:
-	var out: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value})])
-	if not bool(out.get("ok", false)):
-		session.publish_news(out["error"])
-	decreed.emit(out)
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value})])
+	if not outcome.ok:
+		session.publish_news(outcome.error)
+	decreed.emit(outcome)
 
 
 func _show_places(law: String) -> void:

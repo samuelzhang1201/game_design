@@ -324,8 +324,8 @@ func send_task(cancel: bool) -> void:
 	var q := task_quote(cancel)
 	var why := Words.text(session.kernel.data, session.kernel.state, q["reason"])
 	if why == "":
-		var out: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(String(q["action_code"]), q["params"])])
-		why = Words.text(session.kernel.data, session.kernel.state, out["error"])
+		var outcome: OrderOutcome = await session.ask(&"try_execute", [ActionRequest.make(String(q["action_code"]), q["params"])])
+		why = Words.text(session.kernel.data, session.kernel.state, outcome.error)
 	if why != "":
 		(%TaskQuote as Label).text = why
 

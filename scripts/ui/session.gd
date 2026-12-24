@@ -58,6 +58,23 @@ var handed_map: Map3DView
 ## session points it into the run's own directory (tests/session_test.gd).
 var save_path := "user://save.json"
 
+
+## The answer to a typed order; refused where no answer came, or the month's orders are spent.
+class OrderReply:
+	extends Answer
+
+	## What the kernel did; null when refused.
+	var done: OrderPipeline.Done = null
+	## Who answers, and what; null when nobody does.
+	var said: CourtWords.Line = null
+
+
+	static func none(why: Variant) -> OrderReply:
+		var reply := OrderReply.new()
+		reply.error = why
+		return reply
+
+
 ## Tests only (a test's session turns it on: tests/session_test.gd): every
 ## `send` pumps at once, so a screen's test can read the state right after a
 ## click.
@@ -270,17 +287,14 @@ func use_client_for_tests(fake: Node) -> void:
 ## A typed order: ONE model call (invariant 8). The words heard and the
 ## model's answer go to the kernel as commands (`hear`, `apply_order`).
 ## `speaker_hint`: the character the player faces; `audience`: everyone the
-## words reach (empty: whoever is at the player's location). `cb` gets {ok,
-## executed, rejected, error, refusal ("prompt_cap" when the month's typed
-## orders are spent), ledger, world_effects, world_rejected, reply:
-## {speaker_id, text, absent}}; CourtWords and Words write the words.
+## words reach (empty: whoever is at the player's location). `cb` gets an OrderReply.
 func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 		audience: Array = []) -> void:
 	if __prompts_tick != kernel.state.tick:
 		__prompts_tick = kernel.state.tick
 		__prompts_this_tick = 0
 	if __prompts_this_tick >= int(kernel.data.bal("prompt_calls_per_tick")):
-		cb.call({"ok": false, "executed": [], "rejected": [], "error": "", "refusal": "prompt_cap"})
+		cb.call(OrderReply.none(Msg.make("ui.court.prompt_cap")))
 		return
 	__prompts_this_tick += 1
 	var heard_by := CourtSpeech.listeners(kernel.data, kernel.state, audience)
@@ -291,17 +305,15 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 	__voice.voicer().order(text, speaker, kernel.state, kernel.data,
 		func(answer: CourtAnswer) -> void:
 			if answer.error != "":
-				cb.call({"ok": false, "executed": [], "rejected": [], "error": answer.error})
+				cb.call(OrderReply.none(answer.error))
 				return
-			var out: Dictionary = run(&"apply_order", [answer])
-			var result := {"ok": true, "executed": out["executed"], "rejected": out["rejected"],
-				"error": "", "ledger": out["ledger"], "world_effects": out["world_effects"],
-				"world_rejected": out["world_rejected"]}
+			var result := OrderReply.new()
+			result.done = run(&"apply_order", [answer])
 			if CourtSpeech.addressed_absent(kernel.state, answer.addressed, heard_by):
 				# The player named someone who is NOT here:
 				# the herald's note replaces the model's voice.
-				result["reply"] = {"speaker_id": "", "text": "", "absent": true}
+				result.said = CourtWords.nobody_here(kernel.data, kernel.state)
 			elif answer.narrative != "":
 				run(&"hear", [speaker, answer.narrative, heard_by])
-				result["reply"] = {"speaker_id": speaker, "text": answer.narrative, "absent": false}
+				result.said = CourtWords.said_by(kernel.state, speaker, answer.narrative)
 			cb.call(result))

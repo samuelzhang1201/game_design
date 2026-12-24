@@ -80,7 +80,7 @@ func _foreign_manor() -> int:
 	for province: String in MapOwnership.provinces_of(data, s, realm):
 		for cell: int in MapManors.manors_of_province(data, province):
 			if not MapManors.is_crowns(data, s, cell) \
-					and String(MapManors.purchase_kind(data, s, cell)["kind"]) == "domestic":
+					and MapManors.purchase_of(data, s, cell).kind == "domestic":
 				return cell
 	return -1
 
@@ -117,7 +117,7 @@ func test_buying_a_manor_needs_a_real_one_in_the_realm_and_the_gold() -> void:
 		if MapOwnership.owner_of(data, s, province) == realm:
 			continue
 		for abroad: int in MapManors.manors_of_province(data, province):
-			if String(MapManors.purchase_kind(data, s, abroad)["kind"]) == "":
+			if MapManors.purchase_of(data, s, abroad).kind == "":
 				assert_eq(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": abroad}), s),
 					Msg.make("order.refused.manor_abroad_not_touching", {"manor": abroad}))
 				found = true

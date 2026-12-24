@@ -6,7 +6,7 @@ extends Control
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 signal closed
-signal recruited(result: Dictionary)
+signal recruited(outcome: OrderOutcome)
 var above: Array[Control] = []
 var _quote := RecruitmentProject.Quote.new()
 var _request_id := ""
@@ -205,13 +205,13 @@ func confirm() -> void:
 	refresh_quote()
 	if not Msg.is_ok(_quote.error):
 		return
-	var result: Dictionary = await session.ask(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request().to_dict())])
-	if bool(result.get("ok", false)):
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request().to_dict())])
+	if outcome.ok:
 		session.publish_news(Msg.make("ui.recruit.paid", {"gold": UiPalette.format_int(_quote.gold)}))
-		recruited.emit(result)
+		recruited.emit(outcome)
 		close()
 	else:
-		%Refusal.text = Words.text(session.kernel.data, session.kernel.state, result["error"])
+		%Refusal.text = Words.text(session.kernel.data, session.kernel.state, outcome.error)
 		%Refusal.visible = true
 		%Confirm.disabled = true
 
