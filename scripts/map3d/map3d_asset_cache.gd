@@ -12,7 +12,7 @@ extends RefCounted
 ## views never share a material the other one writes.
 
 static var _scenes: Dictionary = {}   # path -> PackedScene, null when missing
-static var _models: Dictionary = {}   # path -> a house scene's {mesh, materials}
+static var _models: Dictionary[String, HouseModel] = {}   # by path, null when missing
 static var _houses_key := ""
 static var _houses_ground := ""  # the ground the kept rows are seated on (__ground_of)
 static var _houses: Dictionary = {}
@@ -30,22 +30,29 @@ static func scene(path: String) -> PackedScene:
 	return _scenes[path]
 
 
-## A house type's scene at `path` (its <type>.tscn, which inherits the .glb),
-## loaded once: {mesh, materials} — its first MeshInstance3D's mesh and the
-## material each surface wears in the scene (its override, edited there, else
-## the mesh's own); {} when there is none.
-static func house_model(path: String) -> Dictionary:
+## What is drawn of a house type's scene: its first MeshInstance3D's mesh, and the material each
+## surface wears there (its override, edited in the scene, else the mesh's own).
+class HouseModel:
+	var mesh: Mesh
+	var materials: Array[Material] = []
+
+	func _init(shown: MeshInstance3D) -> void:
+		mesh = shown.mesh
+		for i in mesh.get_surface_count():
+			materials.append(shown.get_active_material(i))
+
+
+## The model of a house type's scene at `path` (its <type>.tscn, which inherits the .glb), loaded
+## once; null when there is none.
+static func house_model(path: String) -> HouseModel:
 	if not _models.has(path):
 		var packed := scene(path)
-		var out: Dictionary = {}
+		var out: HouseModel
 		if packed != null:
 			var node := packed.instantiate()
-			var mi := Map3DHouses.first_mesh_instance(node)
-			if mi != null:
-				var mats: Array[Material] = []
-				for i in mi.mesh.get_surface_count():
-					mats.append(mi.get_active_material(i))
-				out = {"mesh": mi.mesh, "materials": mats}
+			var shown := Map3DHouses.first_mesh_instance(node)
+			if shown != null:
+				out = HouseModel.new(shown)
 			node.free()
 		_models[path] = out
 	return _models[path]
