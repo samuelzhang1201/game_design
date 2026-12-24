@@ -54,8 +54,8 @@ static func viewers_m(repo: DataRepository, state: GameState) -> Array:
 			continue
 		if men_of(repo, state, code) <= 0:
 			continue
-		var e: Dictionary = state.regiments[code]
-		out.append(Vector2i(int(e["x_m"]), int(e["y_m"])) if e.has("x_m")
+		var e: Regiment = state.regiments[code]
+		out.append(e.at() if e.holds("x_m")
 			else ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg)))
 	for t: String in TownStores.realm_towns(repo, state):
 		if ArmyGround.holds(repo, state, realm, t):
@@ -79,8 +79,8 @@ static func seen_foes(repo: DataRepository, state: GameState) -> Array:
 		var code := String(c)
 		if men_of(repo, state, code) <= 0:
 			continue
-		var e: Dictionary = state.foes[code]
-		var at := Vector2i(int(e["x_m"]), int(e["y_m"]))
+		var e: Regiment = state.foes[code]
+		var at := e.at()
 		var found := false
 		for v: Vector2i in viewers:
 			var dx := at.x - v.x
@@ -106,7 +106,7 @@ static func seen_foes(repo: DataRepository, state: GameState) -> Array:
 ## with no man under arms, a fleet, a foe, a unit of another realm.
 static func scout_shape(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	if state == null or not state.regiments.has(code) \
-			or String((state.regiments[code] as Dictionary).get("order", "")) != ArmySystem.ORDER_MARCH:
+			or state.regiments[code].order != ArmySystem.ORDER_MARCH:
 		return {}
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or String(reg.get("kingdom_code", "")) != repo.resolve_realm("player_realm") \
@@ -137,8 +137,8 @@ static func sectors(repo: DataRepository, state: GameState) -> Array:
 		var heading := ArmyRoute.heading_of(repo, state, code)
 		if heading == Vector2.ZERO:
 			continue
-		var e: Dictionary = state.regiments[code]
-		out.append({"code": code, "at": Vector2i(int(e["x_m"]), int(e["y_m"])), "heading": heading,
+		var e: Regiment = state.regiments[code]
+		out.append({"code": code, "at": e.at(), "heading": heading,
 			"r_m": int(shape["r_m"]), "arc_deg": int(shape["arc_deg"])})
 	return out
 
@@ -172,8 +172,8 @@ static func crown_units(repo: DataRepository, state: GameState) -> Array:
 			continue
 		if men_of(repo, state, code) <= 0:
 			continue
-		var e: Dictionary = state.regiments[code]
-		out.append({"code": code, "at": Vector2i(int(e["x_m"]), int(e["y_m"]))})
+		var e: Regiment = state.regiments[code]
+		out.append({"code": code, "at": e.at()})
 	return out
 
 
@@ -205,8 +205,7 @@ static func hostile_units(repo: DataRepository, state: GameState) -> Array:
 ## Where a hostile unit stands, whole metres: a foe's live place, else its pack place.
 static func unit_at_m(repo: DataRepository, state: GameState, code: String) -> Vector2i:
 	if state.foes.has(code):
-		var e: Dictionary = state.foes[code]
-		return Vector2i(int(e["x_m"]), int(e["y_m"]))
+		return state.foes[code].at()
 	return ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
 
 
@@ -316,15 +315,16 @@ static func record(state: GameState, key: String, entry: Dictionary) -> void:
 			return
 	state.sightings[key] = entry
 	if String(entry["kind"]) == KIND_UNIT:
-		var host := String((state.foes.get(String(entry["code"]), {}) as Dictionary).get("host", ""))
+		var foe: Regiment = state.foes.get(String(entry["code"]))
+		var host := foe.host if foe != null else ""
 		if host != "":
 			state.sightings.erase(HOST_KEY + host)
 
 
 ## A unit's ghost where it stands now, today.
 static func unit_entry(state: GameState, code: String, source: String, men: int) -> Dictionary:
-	var e: Dictionary = state.foes[code]
-	return {"kind": KIND_UNIT, "code": code, "x_m": int(e["x_m"]), "y_m": int(e["y_m"]),
+	var e: Regiment = state.foes[code]
+	return {"kind": KIND_UNIT, "code": code, "x_m": e.x_m, "y_m": e.y_m,
 		"day": state.absolute_day(), "source": source, "men": men}
 
 
@@ -350,7 +350,7 @@ static func _host_has_unit_ghost(state: GameState, host: String) -> bool:
 	for k: Variant in state.sightings:
 		var g: Dictionary = state.sightings[k]
 		if String(g["kind"]) == KIND_UNIT \
-				and String((state.foes.get(String(g["code"]), {}) as Dictionary).get("host", "")) == host:
+				and state.foes.has(String(g["code"])) and state.foes[String(g["code"])].host == host:
 			return true
 	return false
 
@@ -395,7 +395,7 @@ static func ghosts(repo: DataRepository, state: GameState) -> Array:
 	var seen_hosts: Dictionary = {}
 	for c: String in seen_foes(repo, state):
 		seen[c] = true
-		seen_hosts[String((state.foes[c] as Dictionary).get("host", ""))] = true
+		seen_hosts[state.foes[c].host] = true
 	var keys: Array = state.sightings.keys()
 	keys.sort()
 	for k: Variant in keys:

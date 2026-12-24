@@ -67,8 +67,8 @@ static func follow(repo: DataRepository, state: GameState, code: String) -> Dict
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or ArmySystem.is_foe(state, code) or not state.army_roster.has(code):
 		return {"status": "error", "error": Msg.make("order.refused.king_follow_not_friendly")}
-	var entry: Dictionary = state.regiments.get(code, {})
-	if String(entry.get("camp_town", reg.get("camp_town", ""))) != "":
+	var entry: Regiment = state.regiments.get(code)
+	if (entry.camp_town if entry != null else String(reg.get("camp_town", ""))) != "":
 		return {"status": "error", "error": Msg.make("order.refused.king_follow_not_in_field")}
 	var target := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg))
 	var king := state.king_state

@@ -27,7 +27,7 @@ static func __send(repo: DataRepository, state: GameState, id: String, events: A
 	var town: String = state.sieges[id].town
 	var point := ArmyGround.town_point_m(repo, town)
 	var free := func(c: String) -> bool: return Units.can_fight(repo, state, c) \
-		and state.absolute_day() > int(Units.record(state, c).get("let_go_until", -1))
+		and state.absolute_day() > Units.record(state, c).tie_read().let_go_until
 	var columns := __by_distance(repo, state, SiegeSystem.stationed(repo, state, id).filter(free).filter(
 		func(c: String) -> bool: return BattleSystem.battle_of(state, c).is_empty()), point)
 	var fresh := columns.filter(func(c: String) -> bool: return not BattleBreak.worn(repo, state, c))
@@ -64,28 +64,29 @@ static func __go_in(repo: DataRepository, state: GameState, battle: Dictionary, 
 		guard: String, events: Array) -> bool:
 	var entry := Units.record(state, column)
 	var from := Units.at_m(repo, state, column)
-	var before := entry.get("facing_deg", -1) as int
+	var before := entry.facing_deg if entry.holds("facing_deg") else -1
 	var spot := __beside(repo, state, column, guard)
 	if spot.is_empty():
 		return false
 	if not battle.is_empty() and BattleSystem.battle_of(state, guard).is_empty() \
 			and not BattleContacts.join_event(repo, state, battle, guard, events):
 		return false
-	__place(entry, spot["at"], int(spot["facing_deg"]))
+	__place(state, column, spot["at"], int(spot["facing_deg"]))
 	if BattleContacts.start_battle(repo, state, guard, column, town, events) if battle.is_empty() \
 			else BattleContacts.join_event(repo, state, battle, column, events):
 		return true
-	__place(entry, from, before)
+	__place(state, column, from, before)
 	return false
 
 
-## Stand a unit's `entry` at `at`, facing `face` degrees (below 0: nowhere yet).
-static func __place(entry: Dictionary, at: Vector2i, face: int) -> void:
-	entry["x_m"] = at.x
-	entry["y_m"] = at.y
-	entry["facing_deg"] = face
+## Stand unit `code` at `at`, facing `face` degrees (below 0: nowhere yet).
+static func __place(state: GameState, code: String, at: Vector2i, face: int) -> void:
+	var entry := Regiment.edit_of(state, code)
+	entry.x_m = at.x
+	entry.y_m = at.y
+	entry.set_facing_deg(face)
 	if face < 0:
-		entry.erase("facing_deg")
+		entry.clear("facing_deg")
 
 
 ## The attackers of `battle`, fought at a town, come up to its defenders: a unit that attacks
@@ -109,7 +110,7 @@ static func __come_up(repo: DataRepository, state: GameState, battle: Dictionary
 	for foe: String in foes:
 		var spot := __beside(repo, state, code, foe)
 		if not spot.is_empty():
-			__place(Units.record(state, code), spot["at"], int(spot["facing_deg"]))
+			__place(state, code, spot["at"], int(spot["facing_deg"]))
 			return
 
 

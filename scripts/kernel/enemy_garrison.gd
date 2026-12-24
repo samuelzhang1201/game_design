@@ -53,7 +53,7 @@ static func move_on(repo: DataRepository, state: GameState, host: String, events
 	var garrison := key_of(host, town)
 	state.ai_hosts[garrison] = HostMind.make(EnemyAi.MODE_HOLD, EnemyAi.KIND_TOWN, town, today, host)
 	for code: String in stay:
-		state.foes[code]["host"] = garrison
+		Regiment.edit_of(state, code).host = garrison
 	Occupation.edit_of(state, town).hand_to(garrison)
 	__set_out(state, host, town, events)
 	mind.aim(String(pick["kind"]), String(pick["id"]))
@@ -73,8 +73,9 @@ static func __set_out(state: GameState, host: String, town: String, events: Arra
 ## Each of the host's columns has at least the supplies it would start a campaign with.
 static func __fill_stores(repo: DataRepository, state: GameState, host: String) -> void:
 	for code: String in EnemyAi.live_regiments(repo, state, host):
-		var full: Dictionary = ArmySystem.starting_state(repo, Units.row(repo, code, state), state)
-		state.foes[code]["supplies"] = maxi(int(state.foes[code]["supplies"]), int(full["supplies"]))
+		var full := ArmySystem.starting_state(repo, Units.row(repo, code, state), state)
+		var entry := Regiment.edit_of(state, code)
+		entry.supplies = maxi(entry.supplies, full.supplies)
 
 
 ## The columns that stay in `town`: those nearest to it (ties in code order) until
