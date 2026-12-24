@@ -1,2 +1,2 @@
-shot,kind,field,hour,seconds,fade_in_s,fade_out_s,notes
-first_light,map,two_lines,5.5,4.0,0.8,0.6,"the two lines at first light (shot 5 of the opening's list): from over the near line toward the far one. kind map is drawn on the game's own 3D map; field names the opening_fields rows that stand on it; hour is the sky's (Map3DDaylight); seconds is the whole shot, its fades included"
+shot,kind,field,hour,weather,seconds,fade_in_s,fade_out_s,notes
+first_light,map,two_lines,5.5,clear,4.0,0.8,0.6,"the two lines at first light (shot 5 of the opening's list): from over the near line toward the far one. kind map is drawn on the game's own 3D map; field names the staged_fields rows that stand on it; hour is the sky's (Map3DDaylight) and weather the kind drawn over the map (weather.csv), both a look only, whatever the staged field's day is; seconds is the whole shot, its fades included"

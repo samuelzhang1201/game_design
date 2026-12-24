@@ -103,7 +103,7 @@ A part gets the narrow views it reads, never the whole map. Here is where the co
 - The signals: the five above, plus `object_selected` (a `MapTarget`, `null` when nothing is selected any more), `country_hovered`, `king_menu_requested`.
 - Creating and feeding: `create`, `scene_path_for`, `has_scene`, `feed`, `context`.
 - Life: `activate`, `deactivate`, `load_step`, `is_loaded`, `release_world`.
-- Commands: `set_quality` / `quality_tier`, `set_dev_mode`, `set_manor_theme`, `set_military`, `refresh_borders`, `look_at_pack`, `weigh_tactics` (the tactics the player weighs in the stand-off: the men stand in them, and the one pointed at is laid on the ground), `look_at_battle`, `look_at_home`, `place_camera` (a picture's camera: where it looks, from how far, turned and tilted how), `select_object`, `select_armies`, `pick_at`, `opens_stack`, `observe_king`, `apply_snapshot`, `apply_battle_snapshot`.
+- Commands: `set_quality` / `quality_tier`, `set_dev_mode`, `set_manor_theme`, `set_military`, `refresh_borders`, `look_at_pack`, `weigh_tactics` (the tactics the player weighs in the stand-off: the men stand in them, and the one pointed at is laid on the ground), `look_at_battle`, `look_at_home`, `place_camera` (a picture's camera: where it looks, from how far, turned and tilted how), `hold_weather` (the weather a picture is drawn under, a look only), `select_object`, `select_armies`, `pick_at`, `opens_stack`, `observe_king`, `apply_snapshot`, `apply_battle_snapshot`.
 - `unit_pack_positions`, read by the WAR ROOM.
 - `layer_names` / `set_layer_visible`, used by the bench.
 - The `Map3DOrderView` methods.

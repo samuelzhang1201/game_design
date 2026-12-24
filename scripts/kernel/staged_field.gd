@@ -2,10 +2,11 @@ class_name StagedField
 extends RefCounted
 ## A field battle laid out for a picture (the opening's shots on the 3D map). It is made on a
 ## reign that no kernel holds, so no campaign is touched: units of the player's realm and of
-## the raid hosts are put on open ground within contact of each other, each side on one spot,
-## and the day's own rules (the contact scan, the battle's cells, the stand-off) draw them up.
-## Nothing here places a unit in a line. Who stands on a field is `opening_fields.csv`; where
-## it lies and how many days are run, `opening_field_*` (data/screens/opening/balance.csv).
+## the raid hosts are put on open ground, a battle is begun between them as a contact begins
+## one (BattleContacts.start_battle, join), and every unit is stood formed in the cell the
+## battle gave it, the two lines `staged_field_gap_m` apart (BattleDeployment.stand_formed).
+## No day is run: nobody has marched, closed or struck. Who stands on a field is
+## `staged_fields.csv`; where it lies, `staged_field_*` (data/battle/balance.csv).
 
 const OWN := "own"
 const FOE := "foe"
@@ -31,8 +32,7 @@ static func lay(repo: DataRepository, reign: GameState, field: String) -> GameSt
 		return null
 	__stand(repo, reign, own, ground["at"])
 	__stand(repo, reign, foe, ground["foe_at"])
-	__draw_up(repo, reign, own + foe)
-	return reign if not BattleSystem.battle_of(reign, own[0]).is_empty() else null
+	return reign if __draw_up(repo, reign, own, foe) else null
 
 
 ## The units `field` asks of `side`, in the order of its rows: for each row the first land
@@ -42,7 +42,7 @@ static func units_of(repo: DataRepository, reign: GameState, field: String, side
 		return not ArmyRoute.is_naval(repo, reign, c))
 	pool.sort()
 	var out: Array[String] = []
-	for row: Dictionary in repo.opening_fields:
+	for row: Dictionary in repo.staged_fields:
 		if String(row["field"]) != field or String(row["side"]) != side:
 			continue
 		var left := int(row["units"])
@@ -54,52 +54,93 @@ static func units_of(repo: DataRepository, reign: GameState, field: String, side
 
 
 ## Where the field lies: `{at, foe_at}`, where the player's units and the foe's are put, whole
-## metres; {} when no ground serves. The grounds are tried camp by camp (the player's land
-## units in code order), `opening_field_camp_km` from each on every one of WAYS, the foe
-## `opening_field_foe_m` beyond; `opening_field_ground` passes over that many usable ones.
-## `staged` are the player's units that go there, and `files` how many files abreast both
-## lines need open.
+## metres; {} when no ground serves: the one of `grounds` that `staged_field_ground` counts
+## to, from 0.
 static func ground_for(repo: DataRepository, reign: GameState, staged: Array[String], files: int) -> Dictionary:
+	var all := grounds(repo, reign, staged, files)
+	var pick := int(repo.bal("staged_field_ground"))
+	return all[pick] if pick >= 0 and pick < all.size() else {}
+
+
+## Every ground a field may lie on, `{at, foe_at}` each, in the order they are found: camp
+## by camp (the player's land units in code order), `staged_field_camp_km` from each on
+## every one of WAYS, the foe a cell and `staged_field_gap_m` beyond (the middles of the
+## two lines). `staged` are the player's units that go there, and `files` how many files
+## abreast both lines need open.
+static func grounds(repo: DataRepository, reign: GameState, staged: Array[String], files: int) -> Array[Dictionary]:
 	var camps: Array = reign.regiments.keys().filter(func(c: String) -> bool:
 		return not ArmyRoute.is_naval(repo, reign, c))
 	camps.sort()
-	var skip := int(repo.bal("opening_field_ground"))
+	var out: Array[Dictionary] = []
 	for code: String in camps:
 		for way: Vector2i in WAYS:
-			var spot := Units.at_m(repo, reign, code) + way * int(repo.bal("opening_field_camp_km") * 1000.0)
-			var beyond := spot + way * int(repo.bal("opening_field_foe_m"))
-			if not __usable(repo, reign, spot, beyond, staged, camps, files):
-				continue
-			if skip > 0:
-				skip -= 1
-				continue
-			return {"at": spot, "foe_at": beyond}
-	return {}
+			var spot := Units.at_m(repo, reign, code) + way * int(repo.bal("staged_field_camp_km") * 1000.0)
+			var beyond := spot + way * (BattleCells.cell_m(repo) + int(repo.bal("staged_field_gap_m")))
+			if __usable(repo, reign, spot, beyond, staged, camps, files):
+				out.append({"at": spot, "foe_at": beyond})
+	return out
 
 
-## Whether a field at `spot`, the foe at `beyond`, is open dry ground with no town on it, far
-## from every unit of the player's that is not `staged`, with `files` files open for both
-## lines.
+## How far the ground rises or falls under a field, whole metres, as the kernel knows height
+## (the pack's cells): the highest less the lowest of the two lines' middles and the ends of
+## `files` files to either hand of each.
+static func rise_m(repo: DataRepository, spot: Vector2i, beyond: Vector2i, files: int) -> int:
+	var way := Vector2(beyond - spot).normalized()
+	@warning_ignore("integer_division")
+	var hand := Vector2i((Vector2(-way.y, way.x) * float(BattleCells.pitch_m(repo) * (files / 2))).round())
+	var low := 1 << 30
+	var high := -(1 << 30)
+	for middle: Vector2i in [spot, beyond]:
+		for at: Vector2i in [middle - hand, middle, middle + hand]:
+			var h := Elevation.metres_of_cell(repo, MapEconomy.cell_at(repo, ArmyRoute.metres_to_pack(repo, at)))
+			low = mini(low, h)
+			high = maxi(high, h)
+	return high - low
+
+
+## Whether a field at `spot`, the foe at `beyond`, is open dry ground with no town or village
+## by it, far from every unit of the player's that is not `staged`, with `files` files open
+## for both lines, and level: it rises no more than `staged_field_level_m` under them (rise_m).
 static func __usable(repo: DataRepository, reign: GameState, spot: Vector2i, beyond: Vector2i,
 		staged: Array[String], camps: Array, files: int) -> bool:
 	var grid := MarchPath.of_pack(repo)
 	if grid != null and (not grid.clear(spot, beyond) or grid.is_water(grid.cell_of(spot))
 			or grid.is_water(grid.cell_of(beyond))):
 		return false
-	for place: Vector2i in [spot, beyond]:
-		if ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, place)) != "":
-			return false
-	var clear_m := int(repo.bal("opening_field_clear_km") * 1000.0)
+	if __settled(repo, spot, beyond):
+		return false
+	var clear_m := int(repo.bal("staged_field_clear_km") * 1000.0)
 	for other: String in camps:
-		if not other in staged and Units.within(spot, Units.at_m(repo, reign, other), clear_m):
+		if not other in staged and __by_the_way(Units.at_m(repo, reign, other), spot, beyond, clear_m):
 			return false
-	var laid := BattleCells.ground(repo, beyond, spot, int(repo.bal("battle_standoff_gap_m")))
+	if rise_m(repo, spot, beyond, files) > int(repo.bal("staged_field_level_m")):
+		return false
+	var laid := BattleCells.ground(repo, beyond, spot, int(repo.bal("staged_field_gap_m")))
 	return (laid["files"] as Array).size() >= files
 
 
-## `codes` put at `at`, at a stand: one spot for a whole side, from which the battle's cells
-## are one day's step off whichever file a unit is given. A unit of the player's leaves its
-## camp for it, as one that marched there would have.
+## Whether a town or village stands within `staged_field_burg_km` of the straight way from
+## `spot` to `beyond`: its houses would stand between the lines or beside them.
+static func __settled(repo: DataRepository, spot: Vector2i, beyond: Vector2i) -> bool:
+	var reach := int(repo.bal("staged_field_burg_km") * 1000.0)
+	for code: String in repo.burgs:
+		var burg: Dictionary = repo.burgs[code]
+		if __by_the_way(ArmyRoute.pack_to_metres(repo, Vector2(float(burg["x"]), float(burg["y"]))), spot, beyond, reach):
+			return true
+	return false
+
+
+## Whether `point` lies within `metres` of the straight way from `spot` to `beyond`, which
+## runs along one of WAYS: whole metres, the nearest point of the way found by its two ends.
+static func __by_the_way(point: Vector2i, spot: Vector2i, beyond: Vector2i, metres: int) -> bool:
+	var nearest := Vector2i(clampi(point.x, mini(spot.x, beyond.x), maxi(spot.x, beyond.x)),
+		clampi(point.y, mini(spot.y, beyond.y), maxi(spot.y, beyond.y)))
+	return Units.within(point, nearest, metres)
+
+
+## `codes` put at `at`, at a stand: one spot for a whole side, the middle of the line it
+## will stand in. A unit of the player's leaves its camp for it, as one that marched there
+## would have.
 static func __stand(repo: DataRepository, reign: GameState, codes: Array[String], at: Vector2i) -> void:
 	for code: String in codes:
 		if reign.regiments.has(code):
@@ -112,18 +153,19 @@ static func __stand(repo: DataRepository, reign: GameState, codes: Array[String]
 		entry["order"] = ArmySystem.ORDER_STANDBY
 
 
-## Days run on `reign` until every unit of `codes` that is in a battle stands formed in its
-## cell, `opening_field_days` at most. An encounter's notice is acknowledged as a run with
-## nobody at the table would; any other decision ends the run where it stands.
-static func __draw_up(repo: DataRepository, reign: GameState, codes: Array[String]) -> void:
-	var engine := TickEngine.new(repo)
-	for _day: int in int(repo.bal("opening_field_days")):
-		var result := engine.resolve_day(reign)
-		while String(result["status"]) == "blocked" and String(result["decision"].get("kind", "")) == "encounter":
-			engine.resolve_decision(reign, String(result["decision"]["token"]), "continue")
-			result = engine.resolve_day(reign)
-		if String(result["status"]) != "complete" or formed(reign, codes):
-			return
+## The battle between `own` and `foe`, begun as a contact begins one, and every unit of it
+## stood formed in its cell. False when the kernel begins no battle there, or a unit could
+## not join it.
+static func __draw_up(repo: DataRepository, reign: GameState, own: Array[String], foe: Array[String]) -> bool:
+	if not BattleContacts.start_battle(repo, reign, own[0], foe[0], "", []):
+		return false
+	var battle := BattleSystem.battle_of(reign, own[0])
+	for side: Array[String] in [own, foe]:
+		for code: String in side.slice(1):
+			if not BattleContacts.join(repo, reign, int(battle["id"]), code, BattleRules.side_of(battle, side[0])):
+				return false
+	BattleDeployment.stand_formed(repo, reign, battle, int(repo.bal("staged_field_gap_m")))
+	return formed(reign, own + foe)
 
 
 ## Whether every unit of `codes` is in a battle and stands formed in its cell.

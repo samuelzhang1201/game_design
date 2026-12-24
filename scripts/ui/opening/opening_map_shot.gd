@@ -2,15 +2,16 @@ class_name OpeningMapShot
 extends RefCounted
 ## One shot of the opening on the game's own 3D map (OpeningFilm.KIND_MAP): a field the
 ## kernel staged (Kernel.staged_field), drawn by the map as it draws any battle, under the
-## shot's sky, the camera on the shot's path. The map is lent to it (TitleRealm.lend): it
+## shot's hour and weather, the camera on the shot's path. The map is lent to it (TitleRealm.lend): it
 ## feeds the view and places its camera, and hands back what it set.
 
-## The layer of the map's lines (borders, supply, routes): a picture shows none.
-const LINES := "Lines"
+## The layers a picture shows none of: the map's lines (borders, supply, routes) and its
+## markers (the settlements' dots, which stand in a row on a level horizon).
+const HIDDEN: Array[String] = ["Lines", "Markers"]
 
 var __view: Map3DView
-var __middle := Vector2.ZERO   ## the field's middle, world XZ
-var __way := Vector2.UP        ## from the near line (the player's) to the far one, world XZ
+var __near := Vector2.ZERO   ## the middle of the near line (the player's), world XZ
+var __way := Vector2.UP     ## from the near line to the far one, world XZ
 
 
 ## Shows `field` (a staged reign) on `view` for `shot`. False, with nothing changed, when
@@ -22,8 +23,10 @@ func begin(view: Map3DView, data: DataRepository, field: GameState, shot: Openin
 	__view = view
 	view.feed(func() -> GameState: return field, func() -> int: return 1, func() -> float: return 0.0)
 	view.apply_battle_snapshot(BattlePresentation.map_snapshot(data, field, data.resolve_realm("player_realm")))
-	view.set_layer_visible(LINES, false)
+	for layer: String in HIDDEN:
+		view.set_layer_visible(layer, false)
 	Map3DDaylight.hold(shot.hour)
+	view.hold_weather(shot.weather)
 	frame(shot, 0.0)
 	return true
 
@@ -35,23 +38,25 @@ func frame(shot: OpeningFilm.Shot, t: float) -> void:
 		return
 	var right := Vector2(-__way.y, __way.x)
 	var facing := rad_to_deg(atan2(-__way.x, -__way.y))   # the yaw that looks along the way
-	__view.place_camera(__middle + __way * key.along_m + right * key.across_m, key.distance_m,
+	__view.place_camera(__near + __way * key.along_m + right * key.across_m, key.distance_m,
 		facing + key.yaw_deg, key.tilt_deg)
 
 
-## Hands the map back: no battle drawn on it, its lines shown, the sky let go. Whose reign
+## Hands the map back: no battle drawn on it, its lines and markers shown, the hour and the weather let go. Whose reign
 ## it draws next is the lender's to feed.
 func end() -> void:
 	if __view == null:
 		return
 	Map3DDaylight.hold(-1.0)
-	__view.set_layer_visible(LINES, true)
+	__view.hold_weather("")
+	for layer: String in HIDDEN:
+		__view.set_layer_visible(layer, true)
 	__view.apply_battle_snapshot({})
 	__view = null
 
 
-## The middle between the two lines of the first battle the player's units stand in, and
-## the way from theirs to the foe's. False when there is none.
+## The middle of the player's line in the first battle their units stand in, and the way
+## from it to the foe's. False when there is none.
 func __find_lines(ctx: Map3DContext, data: DataRepository, field: GameState) -> bool:
 	for battle: Dictionary in field.battles:
 		var near: Array[Vector2] = []
@@ -69,7 +74,7 @@ func __find_lines(ctx: Map3DContext, data: DataRepository, field: GameState) -> 
 		var theirs := __mean(far)
 		if ours.is_equal_approx(theirs):
 			continue
-		__middle = (ours + theirs) * 0.5
+		__near = ours
 		__way = (theirs - ours).normalized()
 		return true
 	return false
@@ -80,3 +85,5 @@ static func __mean(points: Array[Vector2]) -> Vector2:
 	for p: Vector2 in points:
 		sum += p
 	return sum / float(points.size())
+
+

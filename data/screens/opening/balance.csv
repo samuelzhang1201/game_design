@@ -1,9 +1,3 @@
 key,value,notes
-opening_field_camp_km,12,"OPENING: a staged field (StagedField) lies this many km from the camp of a regiment of the player's, on open dry ground with no town on it and room for both lines"
-opening_field_clear_km,10,"OPENING: no regiment of the player's that is not on the field camps within this many km of where the player's units are put, so that none comes to the battle (battle_contact_km, and the lines fall back from where they are put)"
-opening_field_foe_m,4500,"OPENING: the foe is put this many whole metres beyond the player's units: inside battle_contact_km, so that the day's contact scan begins the battle, and near enough to the lines' own distance (battle_cell_m + battle_standoff_gap_m) that every unit reaches its cell, whichever file it is given, in one day's step (battle_deploy_step_m)"
-opening_field_ground,6,"OPENING: which usable ground the field takes, counted from 0 in the order StagedField finds them (regiments by code, then east, west, south, north of each camp)"
-opening_field_days,3,"OPENING: at most this many days are run on a staged field for its units to stand formed on their lines; a decision that is not an encounter's notice ends the run sooner"
 opening_black_s,0.5,"OPENING: seconds the screen goes to black before the first shot, and comes back from black over the reign's first screen after the last or after a skip"
 opening_settle_frames,12,"OPENING: frames a map shot waits in the black before it fades in, so that the field's pieces are built and stand"
-opening_seed,44,"OPENING: the seed of the campaign a staged field is made from; it is no reign, so it need not be ui_title_seed"

@@ -474,6 +474,11 @@ func look_at_home(at_distance: float) -> void: if _loaded: _rig.place(_ctx.home(
 func place_camera(target_xz: Vector2, distance_m: float, yaw_deg: float, tilt_deg := NAN) -> void:
 	if _loaded: _rig.place(target_xz, distance_m, yaw_deg, tilt_deg)
 
+## The weather a picture is drawn under, whatever the state's is: every province under `kind`
+## (a kind of weather.csv), a look only; "" gives the real weather back.
+func hold_weather(kind: String) -> void:
+	_weather.set_override(kind)
+
 ## Layers the bench can switch off to price them.
 func layer_names() -> PackedStringArray:
 	var out := PackedStringArray()

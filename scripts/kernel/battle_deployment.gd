@@ -167,6 +167,19 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 	pursue(repo, state, battle)
 
 
+## Stands every unit that holds a cell of `battle` in its place, formed today, the two lines
+## `gap` whole metres apart edge to edge of their front cells: the lines as drawn up, with no
+## day run to bring them there (a staged field: StagedField). The battle's own gap (`gap_m`)
+## is what a later day's step goes by.
+static func stand_formed(repo: DataRepository, state: GameState, battle: Dictionary, gap: int) -> void:
+	if standoff_on(repo, battle):
+		battle["standoff"] = true
+	var formed_day: Dictionary = battle.get_or_add("formed_day", {})
+	for code: String in battle.get("cells", {}):
+		__stand(state, code, __cell_at(repo, state, battle, code, gap))
+		formed_day[code] = state.absolute_day()
+
+
 static func __close_lines(repo: DataRepository, state: GameState, battle: Dictionary) -> void:
 	if closes_today(repo, state, battle):
 		battle["joined_day"] = state.absolute_day()

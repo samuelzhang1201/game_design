@@ -1,3 +1,0 @@
-field,side,arm,units,notes
-two_lines,own,foot,3,"who stands on a field (StagedField): units of that arm (the unit code's suffix) from that side (own: the player realm's regiments; foe: the raid hosts'), the first in code order. Each side is put on one spot and the day's own contact draws it up in the battle's cells: foot and horse in the front, bows behind"
-two_lines,foe,foot,3,

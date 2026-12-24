@@ -54,6 +54,10 @@ func _player(r: GameRoot) -> OpeningPlayer:
 	return null
 
 
+func _layer(view: Map3DView, layer: String) -> Node3D:
+	return view.get_node("Viewport/World").get_node(layer) as Node3D
+
+
 ## Waits until `done` says so, a frame at a time; false when it never does.
 func _until(done: Callable, frames := 900) -> bool:
 	for i in frames:
@@ -161,17 +165,23 @@ func test_a_key_skips_a_shot_that_plays() -> void:
 	r.current_screen.start_requested.emit()
 	assert_true(await _until(func() -> bool: return _player(r) != null and _player(r).shot_index() == 0), "the first shot begins")
 	assert_false(view.context().game.state() == session.kernel.state, "the map draws the staged field")
+	assert_eq(view._weather.override, "clear", "under the shot's own weather")
+	for layer: String in OpeningMapShot.HIDDEN:
+		assert_false(_layer(view, layer).visible, "a picture shows no " + layer)
 	_press(KEY_SPACE)
 	await wait_process_frames(3)
 	assert_eq(r.state, GameShell.State.CONVERSATION, "the narration follows")
 	assert_true(view.context().game.state() == session.kernel.state, "the map draws the reign")
+	assert_eq(view._weather.override, "", "under the reign's weather again")
+	for layer: String in OpeningMapShot.HIDDEN:
+		assert_true(_layer(view, layer).visible, "the map shows its " + layer + " again")
 	r.free()
 
 
 func test_staging_a_field_leaves_the_reign_alone() -> void:
 	session.run(&"start_campaign", [42])
 	var before := JSON.stringify(session.kernel.state.to_dict())
-	var field := session.kernel.staged_field("two_lines", 44)
+	var field := session.kernel.staged_field("two_lines")
 	assert_not_null(field)
 	assert_false(field == session.kernel.state, "a campaign of its own")
 	assert_eq(JSON.stringify(session.kernel.state.to_dict()), before, "the reign and its dice are untouched")

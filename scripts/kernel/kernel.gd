@@ -222,11 +222,11 @@ func preview_campaign(seed_value: int) -> GameState:
 	return __preview
 
 ## A field battle laid out for a picture (StagedField: the rows of `field` in
-## opening_fields.csv), on a campaign of its own made from `seed_value`. No kernel holds
-## it, the running reign is not touched, and it is to be looked at and never written.
-## Null when it cannot be made.
-func staged_field(field: String, seed_value: int) -> GameState:
-	return StagedField.lay(data, campaign_maker.call(data, seed_value), field)
+## staged_fields.csv), on a copy of the reign as it stands. No kernel holds the copy,
+## the running reign and its random stream are not touched, and it is to be looked at
+## and never written. Null when there is no reign or the field cannot be made.
+func staged_field(field: String) -> GameState:
+	return StagedField.lay(data, state.copy(), field) if state != null else null
 
 ## A new reign from `seed_value`. OK, or CAMPAIGN_INVALID with last_error_detail.
 func __start_campaign(seed_value: int = 42) -> Result:

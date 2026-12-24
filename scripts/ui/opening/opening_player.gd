@@ -143,7 +143,7 @@ func __begin(shot: OpeningFilm.Shot) -> bool:
 	if not shows(shot):
 		return false
 	if not __fields.has(shot.field):
-		__fields[shot.field] = session.kernel.staged_field(shot.field, int(session.kernel.data.bal("opening_seed")))
+		__fields[shot.field] = session.kernel.staged_field(shot.field)
 	return __map_shot.begin(__map, session.kernel.data, __fields[shot.field], shot)
 
 

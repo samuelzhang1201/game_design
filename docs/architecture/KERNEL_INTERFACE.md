@@ -65,10 +65,11 @@ Two reads hand out a whole state, each to be looked at and never written:
 - `preview_campaign(seed) -> GameState`: the campaign `start_campaign(seed)` would begin,
   made once, for the title to show. The start then takes this very state, so a campaign
   the title has shown is not made twice. It is dropped when any reign begins.
-- `staged_field(field, seed) -> GameState`: a field battle laid out for a picture (the
-  opening's shots on the 3D map), on a campaign of its own that no kernel holds
-  (`StagedField`; who stands on it is `opening_fields.csv`). The running reign and its
-  random stream are not touched; null when the pack has no such units or no ground.
+- `staged_field(field) -> GameState`: a field battle laid out for a picture (the
+  opening's shots on the 3D map), on a copy of the reign as it stands, which no kernel
+  holds (`StagedField`; who stands on it is `staged_fields.csv`). The running reign and
+  its random stream are not touched; null when there is no reign, the pack has no such
+  units or there is no ground.
 
 The kernel is single-threaded. Every caller runs on the main thread; a worker thread
 hands its result to the main thread before anything is posted.

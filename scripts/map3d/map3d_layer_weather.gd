@@ -117,7 +117,8 @@ func on() -> bool:
 	return ctx != null and ctx.repo.bal("map3d_weather_look") > 0.0
 
 
-## Every province under `kind` ("" gives the real weather back) — for tools.
+## Every province under `kind` ("" gives the real weather back): a look only, for tools and
+## for a picture that holds its own weather (Map3DView.hold_weather).
 func set_override(kind: String) -> void:
 	override = kind
 	_key = []

@@ -676,13 +676,14 @@ static func army_and_world(repo: DataRepository, dir: String) -> bool:
 	return __opening(repo, dir)
 
 
-## The opening's tables (data/screens/opening): its shots, their camera paths and the fields
-## they are staged on.
+## The opening's tables: its shots and their camera paths (data/screens/opening), and the
+## fields its map shots are staged on (data/battle/staged_fields.csv).
 static func __opening(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "opening_shots"),
-			["shot", "kind", "field", "hour", "seconds", "fade_in_s", "fade_out_s"],
+			["shot", "kind", "field", "hour", "weather", "seconds", "fade_in_s", "fade_out_s"],
 			func(r): repo.opening_shots.append({"shot": String(r["shot"]), "kind": String(r["kind"]),
-				"field": String(r["field"]), "hour": float(r["hour"]), "seconds": float(r["seconds"]),
+				"field": String(r["field"]), "hour": float(r["hour"]), "weather": String(r["weather"]),
+				"seconds": float(r["seconds"]),
 				"fade_in_s": float(r["fade_in_s"]), "fade_out_s": float(r["fade_out_s"])})):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "opening_camera"),
@@ -692,8 +693,8 @@ static func __opening(repo: DataRepository, dir: String) -> bool:
 				"distance_m": float(r["distance_m"]), "yaw_deg": float(r["yaw_deg"]),
 				"tilt_deg": float(r["tilt_deg"])})):
 		return false
-	return repo.load_if_present(DataCsv.table_path(dir, "opening_fields"), ["field", "side", "arm", "units"],
-		func(r): repo.opening_fields.append({"field": String(r["field"]), "side": String(r["side"]),
+	return repo.load_if_present(DataCsv.table_path(dir, "staged_fields"), ["field", "side", "arm", "units"],
+		func(r): repo.staged_fields.append({"field": String(r["field"]), "side": String(r["side"]),
 			"arm": String(r["arm"]), "units": int(r["units"])}))
 
 

@@ -149,4 +149,4 @@ army,game_arm_starts
 words,words
 screens/opening,opening_shots
 screens/opening,opening_camera
-screens/opening,opening_fields
+battle,staged_fields

@@ -13,7 +13,7 @@ const KIND_MAP := "map"
 class Pose:
 	extends RefCounted
 	var at_s := 0.0
-	var along_m := 0.0     ## from the field's middle toward the far line, world metres
+	var along_m := 0.0     ## from the near line's middle toward the far line, world metres
 	var across_m := 0.0    ## to the right of that way
 	var distance_m := 0.0
 	var yaw_deg := 0.0     ## from facing the far line
@@ -36,8 +36,9 @@ class Shot:
 	extends RefCounted
 	var code := ""
 	var kind := ""
-	var field := ""        ## KIND_MAP: the opening_fields rows that stand on it
+	var field := ""        ## KIND_MAP: the staged_fields rows that stand on it
 	var hour := 0.0        ## KIND_MAP: the sky's hour
+	var weather := ""      ## KIND_MAP: the weather drawn over the map, a kind of weather.csv
 	var seconds := 0.0     ## the whole shot, its fades included
 	var fade_in_s := 0.0
 	var fade_out_s := 0.0
@@ -78,6 +79,7 @@ static func of(data: DataRepository) -> OpeningFilm:
 		shot.kind = String(row["kind"])
 		shot.field = String(row["field"])
 		shot.hour = float(row["hour"])
+		shot.weather = String(row["weather"])
 		shot.seconds = float(row["seconds"])
 		shot.fade_in_s = float(row["fade_in_s"])
 		shot.fade_out_s = float(row["fade_out_s"])
