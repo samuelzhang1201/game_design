@@ -54,7 +54,7 @@ func test_load_reorganizes_before_publishing_and_second_load_is_stable() -> void
 func test_day_boundary_reconciles_pending_organization_before_day_work() -> void:
 	var engine := TickEngine.new(repo)
 	var result := engine.resolve_day(campaign)
-	assert_eq(result.get("status"), "complete", str(result))
+	assert_eq(result.status, "complete", str(result))
 	assert_false(bool(campaign.military_migration.get("organization_pending", true)))
 	assert_true(campaign.military_migration.get("living_unit_mapping", {}).has(code))
 

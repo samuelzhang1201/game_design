@@ -18,6 +18,7 @@ extends RefCounted
 const Play := preload("res://tests/invasion_play.gd")
 const ENDINGS := ["c0_13", "c0_13k", "c0_14", "c0_14p", "c0_14l", "c0_14lh", "c0_15", "c0_15p", "c0_16", "c0_16p"]
 const LAST_DAY := 420
+const DAYS := Calendar.DAYS_PER_TICK
 ## The province whose granaries C0-07 is about.
 const VALLEY := "bineterston"
 
@@ -32,11 +33,12 @@ func _init(data: DataRepository) -> void:
 ## One campaign of `seed_value` under `policy`: {policy, ending, day, beats,
 ## picked (event id -> choice id), at_07 {grain}, told_07 (the day the answer's
 ## decree had reached the valley, LawSystem.untold; -1 before), harvest (the day of the harvest beat; -1 before), at_12 {treasury, grain,
-## unrest, content} (when the last reckoning opens, before its answer reads the
-## bond), peak_unrest (before the harvest), hunger_unrest (the hazards' own
+## unrest, content} (the figures the bond is decided on, Bond.Reckoning, taken when the
+## last reckoning opens), peak_unrest (before the harvest), hunger_unrest (the hazards' own
 ## unrest before the harvest, from the months' reports), error ("" or why the
-## run stopped)}.
-func play(policy: String, seed_value: int) -> Dictionary:
+## run stopped)}. The first beat whose id begins with `held` waits `months` months before it is
+## answered, to see what a king gains who lets the council wait.
+func play(policy: String, seed_value: int, held := "", months := 0) -> Dictionary:
 	start(seed_value)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(policy)
@@ -44,10 +46,11 @@ func play(policy: String, seed_value: int) -> Dictionary:
 		"harvest": -1, "at_12": {},
 		"peak_unrest": 0.0, "hunger_unrest": 0.0, "error": ""}
 	var hunger := Msg.make("world.month.hazard", {"hazard": Msg.make("hazard.label.dearth")})
-	while state().absolute_day() < LAST_DAY and String(out["ending"]) == "":
+	var wait_until := -1
+	while state().absolute_day() < LAST_DAY + months * DAYS and String(out["ending"]) == "":
 		var day := play_day()
-		if String(day["status"]) != "complete":
-			out["error"] = "stopped on day %d: %s" % [state().absolute_day(), day]
+		if day.status != Progress.COMPLETE:
+			out["error"] = "stopped on day %d: %s" % [state().absolute_day(), day.error]
 			break
 		var m: Dictionary = state().metrics
 		if int(out["told_07"]) < 0 and not (out["at_07"] as Dictionary).is_empty() \
@@ -56,21 +59,26 @@ func play(policy: String, seed_value: int) -> Dictionary:
 			out["told_07"] = state().absolute_day()
 		if int(out["harvest"]) < 0:
 			out["peak_unrest"] = maxf(float(out["peak_unrest"]), float(m["unrest"]))
-			if kernel.current_report != null and bool(day.get("ticked", false)):
+			if kernel.current_report != null and day.ticked:
 				for change in kernel.current_report.metric_deltas:
 					if change.metric == "unrest" and change.reason == hunger:
 						out["hunger_unrest"] = float(out["hunger_unrest"]) + change.delta
 		while state().pending_event != null:
 			var ev := state().pending_event
 			var id := ev.event_id
+			if held != "" and id.begins_with(held) and wait_until < 0:
+				wait_until = state().absolute_day() + months * DAYS
+			if state().absolute_day() < wait_until:
+				break
 			(out["beats"] as Array).append(id)
 			if id == "c0_07":
 				out["at_07"] = {"grain": float(m["grain"])}
 			if id in ["c0_11h", "c0_11t"]:
 				out["harvest"] = state().absolute_day()
 			if id in ["c0_12", "c0_12p"]:
-				out["at_12"] = {"treasury": float(m["treasury"]), "grain": float(m["grain"]),
-					"unrest": float(m["unrest"]), "content": float(m["peasant_contentment"])}
+				var read := Bond.Reckoning.of(state()).figures
+				out["at_12"] = {"treasury": read["treasury"], "grain": read["grain"],
+					"unrest": read["unrest"], "content": read["peasant_contentment"]}
 			if id in ENDINGS:
 				out["ending"] = id
 			var roll := rng.randi_range(0, 99)
@@ -101,12 +109,12 @@ func start(seed_value: int) -> void:
 
 
 ## One day through the queue, each decision of a battle answered as a run with
-## nobody giving orders answers it. The day's reply; its status is "complete"
+## nobody giving orders answers it. The day's reply; COMPLETE
 ## unless the kernel stopped.
-func play_day() -> Dictionary:
-	var day: Dictionary = run(&"advance_day")
-	while String(day["status"]) == "blocked":
-		__answer(day["decision"])
+func play_day() -> DayReply:
+	var day: DayReply = run(&"advance_day")
+	while day.status == Progress.BLOCKED:
+		__answer(day.decision)
 		day = run(&"advance_day")
 	return day
 

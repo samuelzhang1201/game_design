@@ -183,9 +183,7 @@ static func spent(repo: DataRepository, state: GameState, faction: String) -> bo
 
 ## Whether the event is one a faction brings before the council by itself.
 static func is_beat(repo: DataRepository, event_id: String) -> bool:
-	return event_id != "" and repo.faction_beats.any(func(beat: Dictionary) -> bool:
-		return (repo.chapter_branches.get(String(beat["branch"]), []) as Array).any(func(rule: Dictionary) -> bool:
-			return String(rule["event_id"]) == event_id))
+	return repo.faction_beats.any(func(beat: Dictionary) -> bool: return repo.branch_opens(String(beat["branch"]), event_id))
 
 
 ## How far `who` would go against the king beside `leader`, 0..100: half way for

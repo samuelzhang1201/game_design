@@ -35,7 +35,7 @@ static func _own_land_unit(repo: DataRepository, state: GameState, realm: String
 	if reg.is_empty() or ArmySystem.is_foe(state, code) or not state.regiments.has(code):
 		return false
 	return String(reg.get("kingdom_code", "")) == realm and String(reg.get("is_naval", "0")) != "1" \
-		and not bool((state.regiments[code] as Dictionary).get("captured", false)) \
+		and not (state.regiments[code] as Regiment).tie_read().captured \
 		and ArmySystem.fit_count(repo, state, code) > 0
 
 
@@ -277,7 +277,7 @@ static func receive(repo: DataRepository, state: GameState, id: String, revision
 		_stop_travel(state, unit)
 	var recall := bool(snap["cancel"])
 	if not recall:
-		(state.regiments[unit] as Dictionary).erase("follow_foe")
+		Regiment.edit_of(state, unit).unset("follow_foe")
 	var status := "cancelled" if recall else "received"
 	u["status"] = status if revision == int(task["revision"]) else "pending"
 	var said := Msg.make("army.task.recall_reached", {"revision": revision}) if recall \
@@ -354,14 +354,15 @@ static func _current_task(state: GameState, code: String) -> Dictionary:
 
 
 static func _stop_travel(state: GameState, code: String) -> bool:
-	var entry: Dictionary = state.regiments.get(code, {})
-	if not entry.has("travel_task_id"):
+	var record: Regiment = state.regiments.get(code)
+	if record == null or record.march == null or not record.march.holds("travel_task_id"):
 		return false
-	entry.erase("travel_task_id")
+	var entry := Regiment.edit_of(state, code)
+	entry.march.unset("travel_task_id")
 	# Battle withdrawal owns its route even after separation from combat.
-	if bool(entry.get("battle_retreat", false)) or entry.has("disengaging"):
+	if entry.tie_read().battle_retreat or (entry.tie != null and entry.tie.holds("disengaging")):
 		return false
-	entry.erase("departure")
+	entry.march.unset("departure")
 	ArmyRoute.clear_route(entry)
 	BattleContacts.halt(state, code)
 	return true
@@ -422,9 +423,9 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 		var phase := String(u["phase"])
 		var reason: Variant = ""
 		if phase == "travelling":
-			var entry: Dictionary = state.regiments[code]
-			entry["travel_task_id"] = String(task["id"])
-			var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
+			var entry := Regiment.edit_of(state, code)
+			entry.march_part().travel_task_id = String(task["id"])
+			var here := entry.at()
 			var center := Vector2i(int(snap["center_x_m"]), int(snap["center_y_m"]))
 			var radius := int(snap["radius_m"])
 			if _distance_squared(here, center) <= radius * radius:

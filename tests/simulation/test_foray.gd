@@ -45,8 +45,8 @@ func test_the_foray_spares_the_towns_and_is_gone_before_the_hungry_gap() -> void
 
 func _day(repo: DataRepository, engine: TickEngine, s: GameState) -> void:
 	var out := Play.day(engine, s, true)
-	while out["status"] == "blocked":
-		var token := String(out["decision"]["token"])
+	while out.status == "blocked":
+		var token := String(out.decision["token"])
 		engine.resolve_decision(s, token, BattleEvents.commander_choice(repo, s, s.battle_events[token]))
 		out = Play.day(engine, s, true)
-	assert_eq(String(out["status"]), "complete")
+	assert_eq(String(out.status), "complete")

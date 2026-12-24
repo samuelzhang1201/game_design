@@ -297,7 +297,7 @@ func test_first_come_first_in() -> void:
 	var b := String((cap["camped"] as Array)[0])
 	# nobody left in the camp to refill the seat: it stays empty when `a` leaves
 	for c: String in cap["camped"]:
-		s.regiments[c]["camp_town"] = ""
+		Regiment.edit_of(s, c).camp_town = ""
 	var way := _open_way(s, a)
 	assert_ne(way, Vector2.ZERO, "an open way out of the camp")
 	var away := _field_from(ArmyRoute.position_of(repo, s, Units.row(repo, a, s)), way)
@@ -379,8 +379,8 @@ func test_a_halt_in_a_towns_reach_camps_by_it() -> void:
 	ArmyRoute.set_march(repo, s, b, here + Vector2(80.0, 0.0))
 	assert_eq(ArmyGround.camped_by(repo, s, b), "")
 	var tp := ArmyGround.town_point_m(repo, town)
-	s.regiments[b]["x_m"] = tp.x + 10
-	s.regiments[b]["y_m"] = tp.y
+	Regiment.edit_of(s, b).x_m = tp.x + 10
+	Regiment.edit_of(s, b).y_m = tp.y
 	ArmyRoute.set_garrison(repo, s, b)
 	assert_eq(ArmyGround.camped_by(repo, s, b), town)
 	assert_ne(ArmyRoute.position_of(repo, s, Units.row(repo, b, s)),
@@ -399,30 +399,30 @@ func test_a_column_halted_short_of_its_held_town_camps_by_it() -> void:
 	var tp := ArmyGround.town_point_m(repo, town)
 	var pitch := int(repo.bal("army_slot_spacing_m"))
 	var reach := int(repo.bal("army_spread_reach_m"))
-	var entry: Dictionary = s.regiments[b]
-	entry["camp_town"] = ""
+	var entry := Regiment.edit_of(s, b)
+	entry.camp_town = ""
 	# halted three pitches due east of the capital, bound for its point
 	var halt := tp + Vector2i(3 * pitch, 0)
 	ArmyGround.put(entry, halt)
-	entry["halted_by"] = String(cap["seat"])
-	entry["halt_aim_m"] = [tp.x, tp.y]
+	entry.march_part().halted_by = String(cap["seat"])
+	entry.march_part().halt_aim_m = [tp.x, tp.y]
 	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, b, s))
 	var expected := ArmyGround.free_slot(repo, tp, arm, ArmyGround.held_taken(repo, s, b), town, false, halt, 0, reach)
 	assert_ne(expected, ArmyGround.NONE, "a free slot inside the circle")
 	ArmyGround.settle(repo, s, b, halt)
 	assert_eq(ArmyGround.camped_by(repo, s, b), town, "camped by the town it was bound for")
-	assert_eq(Vector2i(int(entry["x_m"]), int(entry["y_m"])), expected)
+	assert_eq(Vector2i(entry.x_m, entry.y_m), expected)
 	assert_lte(MarchClearance.dist2(expected, tp), reach * reach)
 	# past the circle: the field
 	var far := tp + Vector2i(reach + pitch, 0)
 	ArmyGround.put(entry, far)
 	ArmyGround.settle(repo, s, b, far)
-	assert_ne(String(entry["camp_town"]), town, "beyond army_spread_reach_m it is not camped by the town")
+	assert_ne(entry.camp_town, town, "beyond army_spread_reach_m it is not camped by the town")
 	# with no halt aim: the field
-	entry.erase("halt_aim_m")
+	entry.march_part().unset("halt_aim_m")
 	ArmyGround.put(entry, halt)
 	ArmyGround.settle(repo, s, b, halt)
-	assert_ne(String(entry["camp_town"]), town, "with no halt aim it camps where it halted")
+	assert_ne(entry.camp_town, town, "with no halt aim it camps where it halted")
 
 
 func test_a_lost_town_loses_its_seat() -> void:

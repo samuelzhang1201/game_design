@@ -39,8 +39,15 @@ const LAMENTS := ["c0_31f", "c0_31g", "c0_31c"]
 const GRAVESIDE := "c0_31q"
 const LETTERS := ["c0_39", "c0_39c", "c0_39s"]
 
+## The hungry crowd's end (§5.1), beat -> the outcome it tells. The story brings it when it
+## has ended (ChapterArcs), after the lament at the earliest.
+const CROWD := "hungry_crowd"
+const VALLEY_ANSWERS := {"c0_38f": "fed", "c0_38fh": "fed", "c0_38g": "co_opted", "c0_38b": "co_opted",
+	"c0_38d": "co_opted", "c0_38s": "suppressed", "c0_38sh": "suppressed", "c0_38w": "suppressed"}
+
 ## The last beats built: their answers schedule nothing.
-const LAST := [GRAVESIDE, "c0_39", "c0_39c", "c0_39s"]
+const LAST := [GRAVESIDE, "c0_39", "c0_39c", "c0_39s", "c0_38f", "c0_38fh", "c0_38g", "c0_38b", "c0_38d",
+	"c0_38s", "c0_38sh", "c0_38w"]
 
 ## C0-20's variants by the act close that earns each (§4), and the same with
 ## Ysolde sent north.
@@ -187,7 +194,7 @@ func test_effect_ops_are_known_and_of_the_right_arity() -> void:
 	var arity := {"metric": 3, "gold": 3, "opinion": 4, "schedule": 3, "flag": 2,
 		"promise": 4, "world": 4, "rel": 5, "attribute": 5, "branch": 2, "leave_court": 3, "clear_flag": 2, "hazard": 2,
 		"manor_work": 2, "show_manor": 2, "harvest_works": 2, "decree": 3, "learn": 4,
-		"return_court": 3, "die": 3, "king_rides": 1, "bond": 3,
+		"return_court": 3, "die": 3, "king_rides": 1, "bond": 2,
 		"faction_found": 5, "faction_join": 5, "faction_commit": 5, "faction_leave": 4, "faction_end": 3}
 	for c in data.chapter_event_choices:
 		for raw in String(c["effects"]).split(";", false):
@@ -310,8 +317,9 @@ func test_every_beat_is_reachable_from_the_opener() -> void:
 	assert_eq(start, ["c0_01"], "exactly one beat opens the chapter")
 	var seen := {"c0_01": true}
 	var queue: Array = ["c0_01"]
-	# a faction brings its demand by itself, off the chain (FactionSystem)
-	for beat: Dictionary in data.faction_beats:
+	# a faction brings its demand by itself, off the chain (FactionSystem), and an ended
+	# story its scene (ChapterArcs)
+	for beat: Dictionary in data.faction_beats + data.arc_beats:
 		for rule: Dictionary in data.chapter_branches[beat["branch"]]:
 			seen[String(rule["event_id"])] = true
 			queue.append(String(rule["event_id"]))
@@ -368,6 +376,7 @@ const PENDING_INSTALL: Array[String] = ["c0_20j", "c0_20jn", "c0_20c", "c0_20cn"
 	"c0_31t", "c0_31tn", "c0_31s", "c0_31sn", "c0_31f", "c0_31g", "c0_31c", "c0_31q", "c0_39", "c0_39c", "c0_39s",
 	"c0_23", "c0_23c", "c0_23p", "c0_24", "c0_24w", "c0_27", "c0_27w", "c0_32", "c0_32c", "c0_32q",
 	"c0_36", "c0_36k", "c0_37", "c0_37s",
+	"c0_38f", "c0_38fh", "c0_38g", "c0_38b", "c0_38d", "c0_38s", "c0_38sh", "c0_38w",
 	"war_03w", "war_03h", "war_03r", "war_03ws", "war_03hs", "war_03rs",
 	"war_04l", "war_04s", "war_04b", "war_04p", "war_04tk", "war_04tn", "war_04tm", "war_04t", "war_04q", "war_05"]
 
@@ -572,18 +581,8 @@ func test_the_ending_follows_the_four_figures() -> void:
 		assert_eq(String((s.event_state["scheduled"][0])["event_id"]), String(case[2]),
 			"metrics %s flags %s" % [case[0], case[1]])
 
-## The month the bond's page says it is read in (the `bond` op of C0-06).
-func __bond_month() -> int:
-	var months := {}
-	for c: Dictionary in data.chapter_event_choices:
-		for op: String in String(c["effects"]).split(";", false):
-			if op.strip_edges().begins_with("bond:"):
-				months[int(op.get_slice(":", 2))] = true
-	assert_eq(months.size(), 1, "one month on every page")
-	return months.keys()[0]
-
-
-## The bond is read in month 11 on every road: the held carts cost a month, and
+## With no matter left waiting, the chain reckons in the month whose figures decide the bond
+## (bond_month) on every road: the held carts cost a month, and
 ## a harvest on time waits it out. Each road goes from its harvest's answer.
 func test_every_road_reckons_in_the_same_month() -> void:
 	var carts_held := "c0_warden_tomas"
@@ -602,7 +601,7 @@ func test_every_road_reckons_in_the_same_month() -> void:
 		s.tick = int(next["due_tick"])
 		EventEffects.apply("branch:c0_br_reckoning", s, data, "test")
 		next = s.event_state["scheduled"].pop_back()
-		assert_eq(int(next["due_tick"]), __bond_month(), "flags %s" % [flags])
+		assert_eq(int(next["due_tick"]), int(data.bal("bond_month")), "flags %s" % [flags])
 		var known: bool = "c0_ledger_public" in flags or "c0_ledger_shown" in flags
 		assert_eq(String(next["event_id"]), "c0_12p" if known else "c0_12", "flags %s" % [flags])
 
@@ -998,7 +997,7 @@ func test_the_last_night_holds_wherever_the_war_left_malvern() -> void:
 			assert_true(MilitaryRoster.is_dead(s, OLD_MAN), said)
 			assert_eq(s.military_cohorts[cohort].dead, 1, said)
 			assert_eq(StateRules.broken(data, s), [] as Array[String], said)
-			assert_eq(TickEngine.new(data).resolve_day(s)["status"], "complete", said)
+			assert_eq(TickEngine.new(data).resolve_day(s).status, "complete", said)
 
 ## Gives the people of `lost` to a raider regiment that stands on the map.
 func __take(s: GameState, lost: Array[MenMove.OfCohort]) -> Dictionary:
@@ -1387,6 +1386,12 @@ func _walk(event_id: String, facts: Dictionary, road: String, bond_kept: bool, s
 		if event_id in PREACHED:
 			nexts[""] = true
 		var to: Dictionary = leads.get_or_add(event_id, {})
+		if event_id in LAMENTS:
+			for ending: String in __endings_open_to(next_flags, s):
+				var told := Facts.new(next_flags.known.merged({"arc:%s:%s" % [CROWD, ending]: true}), flags.asked)
+				var scene := __scene_of_the_ending(told, s)
+				to[scene] = true
+				_walk(scene, told.known, way, bond_kept, s, walked, depth + 1)
 		for next: String in nexts:
 			to[next if next != "" else DEATH] = true
 			if next != "":
@@ -1400,6 +1405,26 @@ func _walk(event_id: String, facts: Dictionary, road: String, bond_kept: bool, s
 	__expect(offered > 0, event_id + " offers nothing in this state", road)
 	walked[here] = closed
 	return closed
+
+## The outcomes the hungry crowd's story can still come to on this path: those of its rules
+## whose flags stand, whatever the realm's figures turn out to be.
+func __endings_open_to(flags: Facts, s: GameState) -> Array:
+	var out := {}
+	for rule: Dictionary in ChapterArcs.rules_of(data, CROWD):
+		if _holds(String(rule["requires"]), flags, true, s):
+			out[String(rule["outcome"])] = true
+	return out.keys()
+
+
+## The beat the ended story brings.
+func __scene_of_the_ending(flags: Facts, s: GameState) -> String:
+	for beat: Dictionary in data.arc_beats:
+		if beat["arc_id"] == CROWD:
+			for rule: Dictionary in data.chapter_branches[beat["branch"]]:
+				if _holds(String(rule["requires"]), flags, true, s):
+					return rule["event_id"]
+	return ""
+
 
 ## What a scene of PROLOGUE_ACTS.md §3.6 states that this path's flags deny, or
 ## "": each row of that table both ways, the original and its variant.
@@ -1509,7 +1534,7 @@ func _false_for(event_id: String, flags: Facts) -> String:
 func __false_after(event_id: String, flags: Facts) -> String:
 	if __names(event_id, "Chancellor") or __names(event_id, "Warden"):
 		return "who holds an office that may be empty"
-	if __names(event_id, "Cassian"):
+	if __names(event_id, "Cassian") and event_id not in VALLEY_ANSWERS:
 		return "where Cassian is"
 	var dead: bool = flags.has("gone:char_lord_malvern")
 	if dead != (event_id != DEATH):
@@ -1536,12 +1561,37 @@ func __false_after(event_id: String, flags: Facts) -> String:
 			return "the crown's stores stood open"
 		if event_id == "c0_31g" and not flags.has("gap_shared"):
 			return "the people carried the gap themselves"
+	if event_id in VALLEY_ANSWERS:
+		return __valley_told_wrong(event_id, flags)
 	if event_id in LETTERS:
 		if (event_id == "c0_39s") != flags.has("war_silver_found"):
 			return "they have both seen the war chest"
 		if (event_id == "c0_39c") != flags.has("c0_smuggling_cut"):
 			return "the king asked about the sickle"
 	return ""
+
+## What the hungry crowd's last scene states that this path denies, or "".
+func __valley_told_wrong(event_id: String, flags: Facts) -> String:
+	if not flags.has("arc:%s:%s" % [CROWD, VALLEY_ANSWERS[event_id]]):
+		return "the story ended as " + VALLEY_ANSWERS[event_id]
+	if __names(event_id, "Ysolde") and flags.has("gone:char_lady_ysolde"):
+		return "Ysolde is at court"
+	if flags.has("c0_cassian_held") != (event_id in ["c0_38fh", "c0_38sh"]):
+		return "Cassian is %s" % ["at liberty" if flags.has("c0_cassian_held") else "in the cells"]
+	var shared: bool = flags.has("gap_shared") and not flags.has("sermons_stopped")
+	match event_id:
+		"c0_38g":
+			return "" if shared and (flags.has("c0_charter") or flags.has("c0_charter_tithe")) else "a chartered guild fed its own"
+		"c0_38b":
+			return "" if shared and flags.has("church_bread") else "the Church gives bread"
+		"c0_38d":
+			return "" if shared and flags.has("prophet_debated") else "the king answered at the market cross"
+		"c0_38s":
+			return "" if flags.has("gap_shut") else "the stores were shut"
+		"c0_38w":
+			return "the crown put corn on the road" if flags.has("gap_shut") or flags.has("sermons_stopped") else ""
+	return ""
+
 
 ## What the chapter leaves of the knife that this path denies, or "" (§3.7):
 ## `c0_attempt` on both summons paths and no other, `c0_knife_hunt` only
@@ -1674,6 +1724,8 @@ func _holds(expr: String, flags: Facts, bond_kept: bool, s: GameState) -> bool:
 		var got := false
 		if c.begins_with("flag="):
 			got = flags.has(c.substr(5))
+		elif c.begins_with("arc="):
+			got = flags.has("arc:" + c.substr(4))
 		elif c.begins_with("seat_filled="):
 			got = not flags.has("gone:char_" + c.substr(12))
 		elif c.begins_with("trait_of=") or c.begins_with("lord_civil") or c.begins_with("law"):

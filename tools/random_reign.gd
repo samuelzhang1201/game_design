@@ -16,6 +16,7 @@ extends SceneTree
 ## state that meets its trigger, takes every answer from the same save, and plays three days and a month's end
 ## on. An EVENT line tells of an answer not offered, an effect that did not come, and a figure that stands
 ## otherwise a month later than the answer moved it; the last is for the reader to judge.
+## A purse that moved without a line that says why (Purses) is a rule broken too.
 ## Prints a RULE line for each rule broken, once while it stays broken, two lines a reign, the second its
 ## events as event>answer(month), then the orders the kernel never accepted (they were not exercised), and
 ## exits 1 when a reign failed. The same seed gives the same reign. A script error does not end a
@@ -40,6 +41,8 @@ var __accepted := {}  ## action code -> how often
 var __tried := {}
 var __people := {}  ## StateRules.people at the last look
 var __seen := {}  ## the rules broken at the last look
+var __purses := {}  ## what each purse held when its month began: its figure less its lines (Purses)
+var __purse_month := -1  ## the month they are of
 var __events: Array[String] = []  ## the reign's events, each with its answer and the month
 var __broken := 0  ## how many RULE lines the reign has printed
 
@@ -87,6 +90,7 @@ func __every_event(prefix: String) -> void:
 			print("%s: no month for %s" % [id, trigger])
 			continue
 		while kernel.state.tick < month:
+			__weigh_purses(kernel)   # the last ones weighed were another state's
 			__answer(kernel, random)
 			var said := __month(kernel, random)
 			if said != "":
@@ -124,6 +128,7 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 		__fault("%s: nobody brings it" % what)
 	__people = StateRules.people(kernel.state)
 	__seen = {}
+	__weigh_purses(kernel)
 	var done: OrderOutcome.OfEvent = __ask(kernel, &"apply_event_choice", [row["choice_id"]])
 	__look(kernel, what, false)
 	for op: String in EventRounds.unsaid(row["effects"], done.effects):
@@ -164,11 +169,13 @@ func __play(reign: int, days: int, orders: int) -> String:
 	__events.clear()
 	__people = StateRules.people(kernel.state)
 	__seen = {}
+	__weigh_purses(kernel)
 	__broken = 0
 	__look(kernel, "the opening")
 	var said := ""
 	for month in int(__arg("--months", "0")):
 		__ask(kernel, &"fixture", [__mood.bind(random)])
+		__weigh_purses(kernel)
 		__answer(kernel, random)
 		said = __month(kernel, random)
 		if said != "":
@@ -249,12 +256,12 @@ func __month(kernel: Kernel, random: RandomOrders) -> String:
 func __day(kernel: Kernel, random: RandomOrders, choices: Array[String], again := false) -> String:
 	var asked := 0
 	while asked < 100:
-		var out: Dictionary = __ask(kernel, &"advance_day")
-		if out["status"] == "complete":
+		var out: DayReply = __ask(kernel, &"advance_day")
+		if out.status == Progress.COMPLETE:
 			return ""
-		if out["status"] != "blocked":
-			return "the day ended as %s" % out
-		var decision: Dictionary = out["decision"]
+		if out.status != Progress.BLOCKED:
+			return "the day ended as %s: %s" % [out.status, out.error]
+		var decision := out.decision
 		if not again:
 			choices.append(random.of(decision["choices"]))
 		elif asked >= choices.size():
@@ -358,3 +365,25 @@ func __look(kernel: Kernel, after: String, settled := true) -> void:
 			print("  RULE day %d after %s: %s" % [kernel.state.absolute_day(), after.left(220), line.left(420)])
 	__seen = now
 	__people = StateRules.people(kernel.state)
+	__audit_purses(kernel, after)
+
+
+func __weigh_purses(kernel: Kernel) -> void:
+	__purse_month = kernel.state.tick
+	for purse in Purses.ALL:
+		var month: PurseMonth = kernel.state.purse_month.get(purse)
+		__purses[purse] = float(kernel.state.metrics[purse]) - (month.moved() if month != null else 0.0)
+
+
+## Every purse when its month began, plus its lines, is the purse now.
+func __audit_purses(kernel: Kernel, after: String) -> void:
+	var was := __purses.duplicate()
+	if kernel.state.tick == __purse_month + 1 and kernel.current_report != null:
+		for purse: String in kernel.current_report.purses:
+			was[purse] = float(was[purse]) + kernel.current_report.purses[purse].moved()
+	__weigh_purses(kernel)
+	for purse: String in was:
+		if absf(float(was[purse]) - float(__purses[purse])) > 0.01:
+			__broken += 1
+			print("  RULE day %d after %s: %s moved by %.2f without a line" % [kernel.state.absolute_day(), after.left(220),
+				purse, float(__purses[purse]) - float(was[purse])])

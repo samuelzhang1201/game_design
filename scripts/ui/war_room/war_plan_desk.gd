@@ -308,10 +308,10 @@ func _on_stroke_drawn(id: String, d: WarPlanTool.Drawn, name: String) -> void:
 ## them and names each refusal.
 func _plant_front(id: String, codes: Array) -> void:
 	_on_drafts_planting(codes)
-	session.send(&"plant_front", [id, codes], func(out: WarDrafts.Answer) -> void: _on_front_planted(codes, out))
+	session.send(&"plant_front", [id, codes], func(out: WarDrafts.Outcome) -> void: _on_front_planted(codes, out))
 
 
-func _on_front_planted(codes: Array, out: WarDrafts.Answer) -> void:
+func _on_front_planted(codes: Array, out: WarDrafts.Outcome) -> void:
 	_on_drafts_planted(codes)
 	var n := out.done.size()
 	if n > 0:

@@ -19,22 +19,24 @@ func _seed_hold_line() -> void:
 	view._units.refresh()
 	view._units.camp_size_ratio = 0.3
 	var code := String(_war_spread_codes[0])
-	var entry: Dictionary = session.kernel.state.regiments[code]   # read only: the fixture below writes
-	var origin := ArmyRoute.metres_to_pack(session.kernel.data, Vector2i(int(entry["x_m"]), int(entry["y_m"])))
+	var entry: Regiment = session.kernel.state.regiments[code]   # read only: the fixture below writes
+	var origin := ArmyRoute.metres_to_pack(session.kernel.data, entry.at())
 	var at := _site(context, origin, case, view, code)
 	var metres := ArmyRoute.pack_to_metres(session.kernel.data, at)
 	var king_px := at + Vector2(-3, 0)
 	var king_at := ArmyRoute.pack_to_metres(session.kernel.data, king_px)
 	session.fixture(func(st: GameState) -> void:
-		var e: Dictionary = st.regiments[code]
-		e["x_m"] = metres.x
-		e["y_m"] = metres.y
-		e["dest_x_m"] = metres.x
-		e["dest_y_m"] = metres.y
-		e["camp_town"] = ""
-		e["camp_state"] = {"phase": phase, "idle_days": 3, "build_progress": 1000 if phase != "building" else 0,
+		var e := Regiment.edit_of(st, code)
+		e.x_m = metres.x
+		e.y_m = metres.y
+		e.dest_x_m = metres.x
+		e.dest_y_m = metres.y
+		e.camp_town = ""
+		var camp := Regiment.Camp.new()
+		camp.read({"phase": phase, "idle_days": 3, "build_progress": 1000 if phase != "building" else 0,
 			"pack_start_day": st.absolute_day(), "move_not_before_day": st.absolute_day() + 1,
-			"last_updated_day": st.absolute_day(), "site": {"x_m": metres.x, "y_m": metres.y}}
+			"last_updated_day": st.absolute_day(), "site": {"x_m": metres.x, "y_m": metres.y}})
+		e.camp_state = camp
 		st.king_state = {"x_m": king_at.x, "y_m": king_at.y, "route": [], "follow_code": "",
 			"travel_state": "stationary", "last_advanced_day": st.absolute_day() - 1})
 	session.clock.set_day_progress(share)

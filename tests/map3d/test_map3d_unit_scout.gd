@@ -72,7 +72,7 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	var code: String = codes[0]
 	var r := Units.row(session.kernel.data, code, session.kernel.state)
 	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), Map3DGeometry.distance_for_bar(session.kernel.data, v._ctx.meta, session.kernel.data.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.cam.view_size.y))
-	session.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).order = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "a standing crown unit sweeps nothing")
 	var here := ArmyRoute.pack_to_metres(session.kernel.data, Vector2(float(r["x"]), float(r["y"])))
@@ -90,7 +90,7 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	assert_null(fan.owner, "never saved")
 	assert_almost_eq(float(fan.get_instance_shader_parameter("half_arc")), deg_to_rad(60.0), 0.0001)
 	assert_eq(float(fan.get_instance_shader_parameter("phase")), Map3DUnitScout.phase_of(code), "phase hashed from the code")
-	session.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).order = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "it stops, the fan goes")
 	session.fixture(func(st: GameState) -> void: ArmyRoute.set_march_m(session.kernel.data, st, code, here + Vector2i(40000, 0)))
@@ -108,7 +108,7 @@ func test_a_seen_foe_gets_no_fan() -> void:
 	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), 2500.0)
 	session.fixture(func(st: GameState) -> void:
 		for code: Variant in st.foes:
-			(st.foes[code] as Dictionary)["order"] = ArmySystem.ORDER_MARCH)
+			Regiment.edit_of(st, code).order = ArmySystem.ORDER_MARCH)
 	units.step(0.0)
 	for code: String in units.scout_codes():
 		assert_false(session.kernel.state.foes.has(code), "%s is a foe" % code)

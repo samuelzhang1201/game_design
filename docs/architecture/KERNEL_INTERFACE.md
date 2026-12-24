@@ -78,9 +78,9 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | | `load_campaign(path)` | `Kernel.Result`: `OK`, `NO_SAVE`, `MAP_MISSING`, `PERSONNEL`, `ORGANIZATION`, `OUTDATED`, `CAMPAIGN_INVALID` |
 | | `save_campaign(path, resume_speed := 1)` | `bool`; writes `GameState.to_dict()` as one JSON file |
 | | `restart()` | — ; drops the reign |
-| Day | `advance_day(parts := 0)` | `{status, ticked, finished, arrived, couriers, supply, raids, ended, missives_from, day_start, idled, hazards}`; with `parts` > 0, `{status: "running"}` until the day's last part (section 5) |
+| Day | `advance_day(parts := 0)` | a `DayReply`: the day's news, `ticked` on a month's last, its `status` (`Progress`); with `parts` > 0, `RUNNING` until the day's last part (section 5) |
 | | `next_tick()` | `TickReport`, or `null` when a decision blocks the month |
-| | `resolve_battle_decision(token, choice)` | `{status: "accepted" \| "duplicate" \| "stale" \| "invalid" \| "error", ..., encounter}`; accepted adds `kind`, `battle_id`, `choice`; an `invalid` `battle_event`, `parley` or `tactics` answer carries its `reason`; an answer to a parley's envoys adds `talk`, how it ended (`BattleEnvoysView.result` puts it in messages), because the battle it ends is no longer in `battle_view` |
+| | `resolve_battle_decision(token, choice)` | a `DecisionReply`: `ACCEPTED`, `DUPLICATE`, `STALE`, `INVALID` (its `error` says why) or `FAILED`, and the decision's `kind`; for a parley a `BattleParley.Reply`, whose `talk` says how the envoys' step ended (`BattleEnvoysView.result` puts it in messages), because the battle it ends is no longer in `battle_view` |
 | | `apply_event_choice(choice_id)` | an `OrderOutcome.OfEvent`: the event's `effects` (a `show_manor` deed names the manor the screen should open), the `drift` of opinions and the choice's authored `pose` (a `talk_poses.csv` code or `""`); `null` when no such choice waits |
 | Orders | `try_execute(req: ActionRequest)` | `{ok, error, outcome}`, the outcome an `OrderOutcome`; `validate` first, then `execute` |
 | | `form_army_group(codes)`, `disband_army_group(id)` | selection groups; bookkeeping, not orders |
@@ -92,6 +92,11 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | | a letter's offered orders (its `actions`): read with `MissiveLog.actions_of`, each an `OrderOffer` checked against the state now, as a card's are; a button sends its `request` by `try_execute` | — |
 | Tests, tools | `fixture(edit: Callable)` | — ; `edit(state)` runs inside the step. `scripts/` never posts it |
 | | `hold_day_before_month_end(day_ceiling)` | whether the day rolled back (`tools/map3d/bench.gd`) |
+
+What says whether something was done is an `Answer`: `is_ok()`, and `error`, the message why
+not. One that brings something back is a small class that extends it, in its giver's file.
+`Progress` is the answer of what may stop short of its end (a day, a battle's step), with its
+`status` and the `decision` it waits for.
 
 `Result.OK` is `0`: compare with `== Kernel.Result.OK`, never as a bool.
 `last_error_detail` is the kernel's reason, as data: a message, or a String from a source not moved yet (`docs/design/I18N.md` §9, step 22); `CampaignMessages` words it.
@@ -339,7 +344,7 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 ### 6.3 Change keys
 
 A new `revision` says only that something changed. A view rebuilds when its key changes:
-`[state, state.absolute_day(), state.regiments.hash(), ...]`, and works the key out only
+`[state, state.absolute_day(), StateRecord.revision_of(state.regiments), ...]`, and works the key out only
 when the revision moved: hashing the tables is the dearer part. The 3D map is fed the
 revision with the state (`MapScreen.feed_from`) and keeps its keys through
 `Map3DContext.per_revision`; a state with no kernel behind it (a test's, the title's

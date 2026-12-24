@@ -68,8 +68,8 @@ func test_frozen_capture_checks_actual_nodes_and_unchanged_state() -> void:
 	var state := preload("res://tests/suite_data.gd").campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
 	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, code, 1)
-	state.regiments[code]["x_m"] = 200
-	state.regiments[code]["y_m"] = 300
+	Regiment.edit_of(state, code).x_m = 200
+	Regiment.edit_of(state, code).y_m = 300
 	state.battles = [_battle_of(code)]
 	var ctx := Map3DContext.new(repo, {"pack_origin": [-100, 50], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
@@ -86,7 +86,7 @@ func test_frozen_capture_checks_actual_nodes_and_unchanged_state() -> void:
 	measured[code][0]["yaw_rad"] += 0.1
 	assert_ne(shot.battle_capture_check(ctx, measured, "same", "same", {code: piece}).get("error", ""), "")
 	measured = {code: Map3DBattleGroups.evidence(piece)}
-	state.regiments[code]["x_m"] = 230
+	Regiment.edit_of(state, code).x_m = 230
 	assert_ne(shot.battle_capture_check(ctx, measured, "same", "same", {code: piece}).get("error", ""), "", "the figures stand where the unit no longer is")
 	state.battles = []
 	assert_ne(shot.battle_capture_check(ctx, {}, "same", "same", {code: piece}).get("error", ""), "")

@@ -221,10 +221,10 @@ func __on_tactics_weighed(weighed: Dictionary, pointed: Dictionary) -> void:
 ## "To battle": an accepted answer closes the window and the clock runs on at the speed the player
 ## had; a refused one says why.
 func __on_tactics_selected(token: String, choice: String) -> void:
-	var result: Dictionary = await __on_decision_selected(token, choice)
-	if result["status"] == "invalid":
-		tactics.show_status(Words.text(host.session.kernel.data, host.session.kernel.state, result.get("reason", "")))
-	elif result["status"] in ["accepted", "duplicate"]:
+	var result := await __on_decision_selected(token, choice)
+	if result.status == DecisionReply.INVALID:
+		tactics.show_status(Words.text(host.session.kernel.data, host.session.kernel.state, result.error))
+	elif result.is_ok():
 		tactics.hide()
 		host.session.clock.set_speed(host.session.clock.resume_speed)
 
@@ -234,17 +234,18 @@ func __on_tactics_selected(token: String, choice: String) -> void:
 ## back with no terms bring the champions at once; a refused answer says why.
 func __on_parley_selected(token: String, choice: String) -> void:
 	var battle_id := parley.battle_id()
-	var result: Dictionary = await __on_decision_selected(token, choice)
-	if result["status"] == "invalid":
-		parley.show_status(Words.text(host.session.kernel.data, host.session.kernel.state, result.get("reason", "")))
+	var result := await __on_decision_selected(token, choice)
+	if result.status == DecisionReply.INVALID:
+		parley.show_status(Words.text(host.session.kernel.data, host.session.kernel.state, result.error))
 		return
-	if not result["status"] in ["accepted", "duplicate"]:
+	if not result.is_ok():
 		return
-	if result.has("talk"):
+	var parley_reply := result as BattleParley.Reply
+	if parley_reply != null and not parley_reply.talk.is_empty():
 		if choice == BattleEnvoys.REFUSE:   # nothing was asked, so there is nothing to read
 			__on_parley_read()
 			return
-		parley.show_talk(result["talk"])
+		parley.show_talk(parley_reply.talk)
 		host.session.clock.hold("parley_result")
 		__fit_encounter()
 		return
@@ -262,13 +263,13 @@ func __on_parley_read() -> void:
 	host.session.clock.set_speed(host.session.clock.resume_speed)
 
 
-func __on_decision_selected(token: String, choice: String) -> Dictionary:
-	var result: Dictionary = await host.session.ask(&"resolve_battle_decision", [token, choice])
+func __on_decision_selected(token: String, choice: String) -> DecisionReply:
+	var result: DecisionReply = await host.session.ask(&"resolve_battle_decision", [token, choice])
 	var view: Dictionary = host.session.kernel.query(&"battle_view")
 	var pending: Dictionary = view["decision"]
 	if not pending.is_empty():
 		show_decision(pending)
-		if result["status"] == "invalid" and panel.visible: panel.show_result(result)
+		if result.status == DecisionReply.INVALID and panel.visible: panel.show_refusal(result.error)
 	else:
 		encounter.hide()
 		panel.hide()

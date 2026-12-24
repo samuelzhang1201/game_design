@@ -14,7 +14,7 @@ func before_each() -> void:
 	enemy = repo.resolve_realm("raider_realm")
 	for code: String in ["home", "away"]:
 		state.army_roster[code] = {"regiment_code": code, "label": code, "kingdom_code": player if code == "home" else enemy, "is_naval": "0"}
-		state.regiments[code] = {"x_m": 1000000, "y_m": 1000000, "supplies": 100}
+		state.regiments[code] = Regiment.from_dict({"x_m": 1000000, "y_m": 1000000, "supplies": 100})
 		state.military_rosters[code] = UnitRoster.from_dict({"cohort_ids": [code], "commander_id": ""})
 		state.military_cohorts[code] = MilitaryCohort.from_dict({"id": code, "unit_code": code, "identity": "commoner", "stage": "active",
 			"fit": 600, "wounded": 0, "dead": 0, "captured_current": 0, "released": 0, "initial": 600,
@@ -155,20 +155,20 @@ func test_called_off_battle_freezes_and_can_be_delivered() -> void:
 	assert_eq(payload.details.outcome.why, "called_off")
 
 func test_departed_unit_supplies_stay_at_departure_when_battle_ends_later() -> void:
-	state.regiments.home.supplies = 80
+	Regiment.edit_of(state, "home").supplies = 80
 	BattleReport.leave(state, battle, "home")
-	state.regiments.home.supplies = 20
+	Regiment.edit_of(state, "home").supplies = 20
 	var record := BattleReport.snapshot(repo, state, 53)
 	assert_eq(record.supplies[0], {"unit_code": "home", "before": 100, "after": 80})
 
 func test_rejoining_unit_supplies_follow_its_returned_service() -> void:
-	state.regiments.home.supplies = 80
+	Regiment.edit_of(state, "home").supplies = 80
 	BattleReport.leave(state, battle, "home")
-	state.regiments.home.supplies = 20
+	Regiment.edit_of(state, "home").supplies = 20
 	BattleReport.enroll(state, battle, "home", "att")
-	state.regiments.home.supplies = 15
+	Regiment.edit_of(state, "home").supplies = 15
 	BattleReport.leave(state, battle, "home")
-	state.regiments.home.supplies = 5
+	Regiment.edit_of(state, "home").supplies = 5
 	assert_eq(BattleReport.snapshot(repo, state, 53).supplies[0], {"unit_code": "home", "before": 100, "after": 15})
 
 func _later_holder_defeat(controller_realm: String) -> Dictionary:

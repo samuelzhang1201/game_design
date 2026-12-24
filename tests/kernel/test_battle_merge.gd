@@ -42,8 +42,12 @@ func _fixture(f2_at := Vector2i(3000, 0), p2_at := Vector2i.MAX) -> Dictionary:
 
 
 func _ready_unit(repo: DataRepository, state: GameState, code: String, at: Vector2i) -> void:
-	Units.record(state, code).merge({"x_m": at.x, "y_m": at.y, "supplies": 100000, "morale": 100,
-		"order": ArmySystem.ORDER_GARRISON}, true)
+	var drawn := Regiment.edit_of(state, code)
+	drawn.x_m = at.x
+	drawn.y_m = at.y
+	drawn.supplies = 100000
+	drawn.morale = 100
+	drawn.order = ArmySystem.ORDER_GARRISON
 	for arm: String in repo.world_table("military", "unit_types"):
 		state.army_roster[code][arm] = "0"
 	state.army_roster[code].infantry = "40"
@@ -164,7 +168,7 @@ func test_merged_side_of_eight_waits_and_comes_in() -> void:
 	var stood := Units.at_m(f.repo, f.state, waiting[0])
 	BattleDeployment.deploy_day(f.repo, f.state, s)
 	assert_eq(Units.at_m(f.repo, f.state, waiting[0]), stood, "a unit that waits does not walk")
-	f.state.regiments[f.p1]["morale"] = 0
+	Regiment.edit_of(f.state, f.p1).morale = 0
 	assert_eq(BattleBreak.settle(f.repo, f.state, s), [f.p1] as Array[String])
 	f.state.day += 1
 	BattleDeployment.deploy_day(f.repo, f.state, s)
@@ -260,7 +264,7 @@ func test_prepare_day_runs_the_merge() -> void:
 
 func test_merge_keeps_an_absorbed_units_place_pursuit_and_charge() -> void:
 	var f := _fixture()
-	f.state.regiments[f.p2]["charge"] = {"ready_day": 39}
+	Regiment.edit_of(f.state, f.p2).tie_part().charge = {"ready_day": 39}
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "merged-pursuit", "unit": f.p2,
 		"battle_id": 2, "task": "pursue", "target_unit": f.f2, "max_route_m": 1000}).status, "pending")
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "merged-pursuit").status, "received")
@@ -270,7 +274,7 @@ func test_merge_keeps_an_absorbed_units_place_pursuit_and_charge() -> void:
 	assert_eq(f.state.battles.size(), 1)
 	assert_eq(Units.at_m(f.repo, f.state, f.p2), at, "the merge moves nobody")
 	assert_eq(int(BattleTaskSystem.current(f.state, f.p2).pursuit.route_m), 77)
-	assert_eq(f.state.regiments[f.p2].charge, {"ready_day": 39})
+	assert_eq(f.state.regiments[f.p2].tie_read().charge, {"ready_day": 39})
 
 
 func test_a_unit_that_broke_in_one_battle_and_stands_in_the_other_fights_on() -> void:

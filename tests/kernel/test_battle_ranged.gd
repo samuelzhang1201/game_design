@@ -118,7 +118,10 @@ func _comes_up(f: Dictionary, off_m: int) -> String:
 	var code := String(others[0])
 	Drawn.set_arm(f.repo, f.state, code, "infantry", 50)
 	Drawn.stand(f.state, code, Drawn.PLACE + Vector2i(off_m, 0))
-	Units.record(f.state, code).merge({"supplies": 100000, "morale": 100, "stance": "hold"}, true)
+	var drawn := Regiment.edit_of(f.state, code)
+	drawn.supplies = 100000
+	drawn.morale = 100
+	drawn.stance = "hold"
 	assert_true(BattleContacts.join(f.repo, f.state, Drawn.ID, code, "att"))
 	return code
 
@@ -166,7 +169,7 @@ func test_an_order_against_another_foe_does_not_forbid_self_defence() -> void:
 func test_a_withdrawing_shooter_never_fires() -> void:
 	var f := _field(["infantry", "archers"], ["infantry"])
 	assert_true(_fires(f, f.att[1]))
-	Units.record(f.state, f.att[1])["battle_retreat"] = true
+	Regiment.edit_of(f.state, f.att[1]).tie_part().battle_retreat = true
 	assert_false(_fires(f, f.att[1]))
 	assert_false(f.att[1] in Drawn.pair_of(f, f.att[0]).att_shots)
 
@@ -186,7 +189,7 @@ func test_terms_forbid_fire() -> void:
 func test_a_captured_foe_is_shot_by_nobody() -> void:
 	var f := _field(["archers"], ["infantry"])
 	assert_true(_fires(f, f.att[0]))
-	f.state.foes[f.def[0]]["captured"] = true
+	Regiment.edit_of(f.state, f.def[0]).tie_part().captured = true
 	assert_false(_fires(f, f.att[0]))
 
 
@@ -206,7 +209,7 @@ func test_a_second_line_of_foot_neither_strikes_nor_is_struck() -> void:
 	var round := Drawn.fight(f)
 	assert_false(waiting in round.att)
 	assert_eq(_dead(f, waiting), 0)
-	assert_eq(int(f.state.regiments[waiting].morale), 100)
+	assert_eq(f.state.regiments[waiting].morale, 100)
 	assert_eq(_dead(f, f.att[0]), 5)
 
 
@@ -317,7 +320,7 @@ func test_an_advance_elsewhere_does_not_set_two_holders_on_each_other() -> void:
 	Drawn.fight(f)
 	for code: String in [f.att[0], f.def[0]]:
 		assert_eq(ArmySystem.fit_count(f.repo, f.state, code), 100)
-		assert_eq(int(Units.record(f.state, code).morale), 100)
+		assert_eq(Units.record(f.state, code).morale, 100)
 	for code: String in [f.att[1], f.def[1]]:
 		assert_eq(_dead(f, code), 10)
 	var twin := Drawn.roundtrip(f.state)

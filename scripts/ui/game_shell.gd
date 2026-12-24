@@ -493,23 +493,21 @@ func audience_with(id: String) -> void:
 		tools.leave_war_room(audience_with.bind(id))
 		return
 	var c: Character = session.kernel.state.characters[id]
-	var beats: Array = []
+	var beats: Array[ConversationBeats.Beat] = []
 	# The event waiting on the table is the presenter's matter:
 	# it stands in the window first, their own matter after.
 	if session.kernel.state.pending_event != null and id == ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
-		beats.append({"kind": "event", "portrait_id": "round_table",
-			"speaker": "council", "event": session.kernel.state.pending_event})
+		beats.append(ConversationBeats.OfEvent.of(session.kernel.state.pending_event))
 	if session.kernel.current_report != null:
-		for b: Dictionary in ConversationBeats.build(session.kernel.current_report, session.kernel.state, session.kernel.data):
-			if String(b.get("kind", "")) == "minister" and String(b.get("portrait_id", "")) == id:
+		for b in ConversationBeats.build(session.kernel.current_report, session.kernel.state, session.kernel.data):
+			if b is ConversationBeats.OfMinister and b.portrait_id == id:
 				beats.append(b)
 	if beats.is_empty():
-		beats.append({"kind": "minister", "portrait_id": id, "speaker": c.display_name,
-			"text": TemplateVoicer.line(session.kernel.data, "audience_open", c.traits, session.kernel.state.tick),
-			"suggestions": []})
+		beats.append(ConversationBeats.OfMinister.of(id, c.display_name,
+			TemplateVoicer.line(session.kernel.data, "audience_open", c.traits, session.kernel.state.tick)))
 	_switch_to(State.CONVERSATION)
 	var stage := current_screen as ConversationScene
-	stage.seek(id, String(beats[0]["kind"]) != "event")
+	stage.seek(id, not beats[0] is ConversationBeats.OfEvent)
 	stage.start(beats, session.kernel.current_report if session.kernel.current_report != null else TickReport.new())
 
 ## The conversation stage already spoke the

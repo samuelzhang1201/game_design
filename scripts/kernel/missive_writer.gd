@@ -25,9 +25,9 @@ static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said:
 		if not Msg.is_ok(t):
 			facts.append(MissiveLog.words("orders" if facts.is_empty() else "orders_%d" % (facts.size() + 1),
 				Msg.make("letter.label.orders"), t))
-	if not st.is_empty():
-		facts.append(MissiveLog.exact("morale", Msg.make("letter.label.morale"), int(st["morale"])))
-		facts.append(MissiveLog.exact("supplies", Msg.make("letter.label.supplies"), int(st["supplies"])))
+	if st != null:
+		facts.append(MissiveLog.exact("morale", Msg.make("letter.label.morale"), st.morale))
+		facts.append(MissiveLog.exact("supplies", Msg.make("letter.label.supplies"), st.supplies))
 		facts.append(MissiveLog.exact("wounded", Msg.make("letter.label.wounded"), ArmySystem.wounded_count(repo, state, code)))
 		facts.append(MissiveLog.words("ground", Msg.make("letter.label.ground"), ArmyTerrain.word(ArmyTerrain.terrain_of(repo, reg, state))))
 		facts.append(MissiveLog.words("weather", Msg.make("letter.label.weather"),
@@ -176,19 +176,19 @@ static func pay_missed(repo: DataRepository, state: GameState, owed: int, regime
 ## regiment and why, the men gone home (`home`), the price of the gear
 ## (`gear`) and whether the stores have it (`kept`), and the gold that is not
 ## coming back. About the muster town.
-static func levy_ended(repo: DataRepository, state: GameState, project: Dictionary, ended: Dictionary) -> Dictionary:
-	var req: Dictionary = project["request"]
-	var town := String(req["assembly_town"])
+static func levy_ended(repo: DataRepository, state: GameState, project: RecruitmentProject, home: int, gear: int,
+		kept: bool) -> Dictionary:
+	var town := project.request.assembly_town
 	var facts: Array = []
-	if state.army_roster.has(project["unit_code"]):
+	if state.army_roster.has(project.quote.unit_code):
 		facts.append(MissiveLog.words("regiment", Msg.make("letter.label.levy_regiment"),
-			Msg.make("letter.levy.regiment", {"regiment": String(project["unit_code"])})))
-	facts.append(MissiveLog.words("why", Msg.make("letter.label.levy_why"), project["pause_reason"]))
-	facts.append(MissiveLog.exact("home", Msg.make("letter.label.levy_home", {"province": String(req["source_province"])}), int(ended["home"])))
-	if int(ended["gear"]) > 0:
-		facts.append(MissiveLog.exact("gear", Msg.make("letter.label.levy_gear", {"town": town}), int(ended["gear"])) if bool(ended["kept"]) \
+			Msg.make("letter.levy.regiment", {"regiment": project.quote.unit_code})))
+	facts.append(MissiveLog.words("why", Msg.make("letter.label.levy_why"), project.pause_reason))
+	facts.append(MissiveLog.exact("home", Msg.make("letter.label.levy_home", {"province": project.request.source_province}), home))
+	if gear > 0:
+		facts.append(MissiveLog.exact("gear", Msg.make("letter.label.levy_gear", {"town": town}), gear) if kept \
 			else MissiveLog.words("gear", Msg.make("letter.label.levy_gear_lost"), Msg.make("letter.levy.gear_lost", {"town": town})))
-	facts.append(MissiveLog.exact("gold", Msg.make("letter.label.levy_gold"), int(project["quote"]["gold"])))
+	facts.append(MissiveLog.exact("gold", Msg.make("letter.label.levy_gold"), project.quote.gold))
 	return MissiveLog.make("levy", "truth", state.absolute_day(),
 		MapTarget.burg(town).on_map(repo),
 		Msg.make("letter.title.levy_ended", {"town": town}), facts)
@@ -256,7 +256,7 @@ static func left_unpaid(repo: DataRepository, state: GameState, family: String, 
 	var house := {"house": family}
 	var owed := 0
 	for code: String in sent:
-		owed += int((state.regiments[code] as Dictionary).get("owed", 0))
+		owed += state.regiments[code].service_read().owed
 	return MissiveLog.make("left_unpaid", "truth", state.absolute_day(),
 		__house_subject(repo, state, family), Msg.make("letter.title.left_unpaid", house),
 		[MissiveLog.exact("regiments@" + family, Msg.make("letter.label.left_regiments", house), sent.size()),
@@ -740,7 +740,7 @@ static func king_report_payload(repo: DataRepository, state: GameState, events: 
 			if ArmySystem.realm_of(repo, code, state) != realm: continue
 			var unit := Units.record_or_start(repo, state, code)
 			payload.unit_readings[code] = {"fit": MilitaryRoster.fit(state, code), "wounded": MilitaryRoster.living(state, code) - MilitaryRoster.fit(state, code),
-				"morale": int(unit.get("morale", 0)), "supplies": int(unit.get("supplies", 0)), "day": state.absolute_day()}
+				"morale": unit.morale if unit != null else 0, "supplies": unit.supplies if unit != null else 0, "day": state.absolute_day()}
 		payload.custody = BattlePresentation.custody_observations(repo, state, realm, id)
 	return payload
 
@@ -918,8 +918,7 @@ static func host_news(repo: DataRepository, state: GameState, events: Array) -> 
 ## A host's first foe's place in whole metres (code order); its home with none.
 static func _host_at_m(repo: DataRepository, state: GameState, host: String) -> Vector2i:
 	for c: String in EnemyAi.regiments_of(state, host):
-		var e: Dictionary = state.foes[c]
-		return Vector2i(int(e["x_m"]), int(e["y_m"]))
+		return state.foes[c].at()
 	return EnemyAi.home_m(repo, state, host)
 
 

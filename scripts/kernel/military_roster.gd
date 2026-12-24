@@ -1,20 +1,22 @@
 class_name MilitaryRoster
 extends RefCounted
 
+const People := RecruitmentProject.People
+
 ## A commander occupies one noble place, never an additional person.
 ## The caller supplies the recruitment cap from data; survivors are not capped.
-static func composition(total: int, noble_permille: int, cap_permille: int) -> Dictionary:
+static func composition(total: int, noble_permille: int, cap_permille: int) -> People:
 	if total <= 0:
-		return {"error": Msg.make("order.refused.army_total_not_positive")}
+		return People.refused(Msg.make("order.refused.army_total_not_positive"))
 	if cap_permille <= 0 or cap_permille > 1000:
-		return {"error": Msg.make("order.refused.army_noble_cap_bad")}
+		return People.refused(Msg.make("order.refused.army_noble_cap_bad"))
 	if noble_permille < 0 or noble_permille > cap_permille:
-		return {"error": Msg.make("order.refused.army_noble_share_too_high")}
+		return People.refused(Msg.make("order.refused.army_noble_share_too_high"))
 	@warning_ignore("integer_division")
 	var nobles := maxi(1, total * noble_permille / 1000)
 	if nobles * 1000 > total * cap_permille:
-		return {"error": Msg.make("order.refused.army_too_small_for_commander")}
-	return {"commoners": total - nobles, "noble_troops": nobles - 1, "commander": 1}
+		return People.refused(Msg.make("order.refused.army_too_small_for_commander"))
+	return People.of(total - nobles, nobles - 1, 1)
 
 ## Equipment quantities remain equipment: a ship's crew is not another ship.
 static func personnel_capacity(repo: DataRepository, equipment: Dictionary) -> int:

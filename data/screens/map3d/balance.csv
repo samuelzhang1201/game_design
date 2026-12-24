@@ -105,13 +105,17 @@ map3d_bridge_pier_m,3.0,3D MAP bridges: a pier's length along the bridge
 map3d_bridge_tile_m,10.0,3D MAP bridges: metres per repeat of the stone texture (Poly Haven medieval_blocks_03)
 map3d_bridge_end_over_water_m,0.5,"3D MAP bridges: a deck end stands at least this far over the drawn water line, even where the carved bank lies lower"
 map3d_bridge_max_drop_m,15.0,"3D MAP bridges: no bridge whose two ends lie more than this far apart in height — one on a cliff top, one at its foot, where the deck stood on a curtain of masonry down the cliff; the road keeps to the ground"
+map3d_bridge_cell_m,4000,"3D MAP bridges: the bridges of each square this wide are one mesh, so those off the screen and out of the sun's shadow are not drawn (baked: tools/map3d/bake_layers.gd)"
 map3d_house_view_m,9000,3D MAP houses: a settlement farther than this from the camera is not instanced at all — not culled after the fact
 map3d_close_effects_m,0,"3D MAP: with the camera nearer its target than this a tier wears its own msaa / screen_aa / ssao; farther out its far_msaa / far_screen_aa / far_ssao (graphics_quality.csv, blank = the same). 0: the far ones at every distance, so high and ultra draw SMAA and no SSAO, which halves their near frame; the war room reads the near ones"
 map3d_farm_view_m,3000,"3D MAP farms: a farmstead of a manor with no settlement is drawn within this of what the camera looks at, outside the houses' budget: some 50 of them there, 120 buildings"
 map3d_farm_lod_m,4000,"3D MAP farms: with the camera farther than this from its target none is drawn; about where map3d_farm_view_m no longer reaches the screen's sides"
 map3d_farm_lod_margin_m,300,"3D MAP farms: once hidden they show again only this much nearer than map3d_farm_lod_m, so a zoom resting at the line never flickers"
+map3d_farm_cell_m,3000,"3D MAP farms: the farmsteads of each square this wide are one batch a building type, so those off the screen are not drawn; smaller squares make more batches of what is on it"
 map3d_house_shadow_m,3000,"3D MAP houses: a settlement within this of the camera's target casts its houses' shadows; past it they stand in the type's unshadowed MultiMesh — every house in map3d_house_view_m drawn into every shadow cascade is over half the geometry drawn, and past it a house is a few px tall"
 map3d_house_shadow_view_m,4000,"3D MAP houses: with the camera farther than this from its target no house casts a shadow at all (a house there is a few px tall, its shadow about one); crossing it rebuilds the clusters once"
+map3d_shadow_min_px,2.5,"3D MAP: a house, a farm building, a small thing of a town, a flag or a wood throws a shadow while it is at least this many pixels of the 3D view high (Map3DCameraView.shadow_reach_m); under it the shadow is about a pixel and is not drawn"
+map3d_shadow_step_m,100,"3D MAP: what throws a shadow by map3d_shadow_min_px is looked through again once the eye has moved this far"
 map3d_fire_shadow_m,900,"3D MAP night: a fire on the ground throws shadows with the camera nearer to it than this; they thin over the last third (Map3DFireShadows). How many at once is graphics_quality.csv fire_shadows"
 map3d_street_view_m,4000,"3D MAP: a settlement's own streets and market are drawn with the camera nearer than this, and fade out over its last third; farther, nothing of them is made or drawn (Map3DLayerStreets)"
 map3d_wall_detail_m,1500,"3D MAP houses: a town's wall within this of what the camera looks at wears all its carving (corbels, arches, copings, doors, stairs); farther ones are built plain"

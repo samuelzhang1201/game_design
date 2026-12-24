@@ -136,7 +136,7 @@ func test_empty_foreign_town_raises_militia() -> void:
 	var town: String = f.town
 	assert_eq(code, "militia:" + String(f.id), "one unit, named by its siege")
 	assert_true(s.foes.has(code) and not s.regiments.has(code), "a foe")
-	assert_eq(String(s.foes[code]["host"]), "", "in no host")
+	assert_eq(String(s.foes[code].host), "", "in no host")
 	assert_eq(TownMilitia.town_of(s, code), town)
 	assert_eq(ArmySystem.realm_of(repo, code, s), repo.resolve_realm("raider_realm"), "the defender's")
 	assert_eq(ArmyGround.seat_of(repo, s, town), code, "on the seat")
@@ -164,10 +164,10 @@ func test_crown_town_militia_is_its_garrison() -> void:
 	assert_eq(ArmySystem.realm_of(repo, code, s), repo.resolve_realm("player_realm"))
 	assert_eq(EnemyAi.garrison_of(repo, s, f.town), [code], "the town's garrison")
 	assert_gt(SiegeSystem.defend_power(repo, s, f.town), 0, "it defends")
-	assert_eq(s.regiments[code].get("house"), MapManors.crown(s), "the king's, as the design says")
-	var before: Dictionary = s.regiments[code].duplicate(true)
+	assert_eq(s.regiments[code].service_read().house, MapManors.crown(s), "the king's, as the design says")
+	var before: Dictionary = s.regiments[code].to_dict()
 	HouseLevies.ensure(repo, s)
-	assert_eq(s.regiments[code], before, "a load has nothing to add to it")
+	assert_eq(s.regiments[code].to_dict(), before, "a load has nothing to add to it")
 
 
 func test_a_garrison_raises_none() -> void:
@@ -312,7 +312,7 @@ func test_a_beaten_militia_breaks_up_instead_of_marching() -> void:
 	var battle := {"id": 999, "att": [foe], "def": [code], "town": "", "place_x_m": 0, "place_y_m": 0}
 	s.battles.append(battle)
 	assert_false(BattleRetreat.start_retreat(repo, s, code, battle), "it withdraws nowhere")
-	assert_ne(String(s.regiments[code]["order"]), ArmySystem.ORDER_MARCH, "and never marches")
+	assert_ne(String(s.regiments[code].order), ArmySystem.ORDER_MARCH, "and never marches")
 	assert_eq(ArmySystem.fit_count(repo, s, code), 0, "its men go home")
 	assert_gt(fit, 0)
 	assert_eq(Words.text(repo, s, s.military_events[code + ":broke"]["request"]["reason"]),

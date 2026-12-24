@@ -219,9 +219,9 @@ func test_a_law_courier_never_moves_a_columns_arrival() -> void:
 	assert_true(s.couriers.any(func(c: Dictionary) -> bool: return String(c["target"]) == marcher))
 	assert_true(CourierSystem.pending_for(s, marcher).is_empty(), "a law courier is no march or halt")
 	assert_eq(CourierSystem.days_to_arrival(repo, s, marcher), days)
-	var order_id := int(s.regiments[marcher].get("order_id", 0))
+	var order_id := int(s.regiments[marcher].order_id)
 	_ride_all()
-	assert_eq(int(s.regiments[marcher].get("order_id", 0)), order_id, "a decree is no order to the column")
+	assert_eq(int(s.regiments[marcher].order_id), order_id, "a decree is no order to the column")
 	assert_eq(String(s.law_in_force["unit:" + marcher]["plunder"]["value"]), "allow", "its own entry is written")
 
 

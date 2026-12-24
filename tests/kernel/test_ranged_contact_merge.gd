@@ -27,13 +27,13 @@ func _fixture(gap := 3300) -> Dictionary:
 			state.army_roster[code][arm] = "0"
 		state.army_roster[code]["archers" if code == p1 else "infantry"] = "40"
 		Personnel.replace(repo, state, code, 40)
-		var stored := Units.record(state, code)
-		stored["x_m"] = positions[code].x
-		stored["y_m"] = positions[code].y
-		stored["supplies"] = 100000
-		stored["morale"] = 100
-		stored["order"] = ArmySystem.ORDER_STANDBY
-		stored.erase("camp_town")
+		var stored := Regiment.edit_of(state, code)
+		stored.x_m = positions[code].x
+		stored.y_m = positions[code].y
+		stored.supplies = 100000
+		stored.morale = 100
+		stored.order = ArmySystem.ORDER_STANDBY
+		stored.unset("camp_town")
 	var a := {"id": 1, "att": [f1], "def": [p1], "rounds": 1, "start_day": 0,
 		"town": "", "place_x_m": 1000, "place_y_m": 1000,
 		"actions": {"def": {"kind": "attack"}, "att": {"kind": "hold"}}}
@@ -136,7 +136,7 @@ func test_protected_withdrawal_reserve_and_captured_cannot_trigger_fire() -> voi
 	reserve.a["reserves"] = {reserve.p1: true}
 	assert_eq(BattleMerge.day(reserve.repo, reserve.state), [])
 	var captured := _fixture()
-	captured.state.foes[captured.f2]["captured"] = true
+	Regiment.edit_of(captured.state, captured.f2).tie_part().captured = true
 	assert_eq(BattleMerge.day(captured.repo, captured.state), [])
 
 

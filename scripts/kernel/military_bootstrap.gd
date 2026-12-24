@@ -117,15 +117,15 @@ static func _plan(repo: DataRepository, state: GameState) -> Dictionary:
 		if total != Roster.personnel_capacity(repo, unit):
 			return {"error": Msg.diag("military_bootstrap.equipment_source_personnel_disagree", {"detail": code})}
 		var composition := Roster.composition(total, int(repo.bal("army_noble_start_permille")), int(repo.bal("army_noble_cap_permille")))
-		if composition.has("error"):
-			return {"error": code + ": " + Msg.key_of(composition["error"])}
+		if not Msg.is_ok(composition.error):
+			return {"error": code + ": " + Msg.key_of(composition.error)}
 		var person := Commanders.pick(repo, state, String(unit.get("kingdom_code", "")), MapRegiments.regiment_arm(repo, unit), assigned)
 		if person.is_empty():
 			return {"error": Msg.diag("military_bootstrap.no_eligible_unassigned_commander", {"detail": code})}
 		assigned[person] = true
 		appointments[code] = person
 		var family := (state.characters[person] as Character).family_name
-		var nobles := BattleRounds.apportion(weights, int(composition["noble_troops"]) + 1)
+		var nobles := BattleRounds.apportion(weights, composition.nobles())
 		var officer_placed := false
 		for i: int in rows.size():
 			var origin: Dictionary = rows[i]
@@ -260,11 +260,13 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 		if origins.has("error"):
 			return origins
 		var total := Roster.personnel_capacity(repo, unit)
-		var entry: Dictionary = candidate.regiments.get(code, candidate.foes.get(code, {}))
+		var entry: Regiment = candidate.regiments.get(code, candidate.foes.get(code))
 		if candidate.regiments.has(code) and candidate.foes.has(code):
 			return {"error": Msg.diag("military_bootstrap.saved_unit_conflicting_live_records", {"detail": code})}
-		var statuses := {"dead": entry.get("dead", 0), "wounded": entry.get("wounded", 0),
-			"released": entry.get("deserted", 0), "captured_current": entry.get("captured_current", 0)}
+		# `deserted` and `captured_current` are keys of an older save's row, kept in `extra`
+		var kept: Dictionary = entry.extra if entry != null else {}
+		var statuses := {"dead": entry.dead if entry != null else 0, "wounded": entry.wounded if entry != null else 0,
+			"released": kept.get("deserted", 0), "captured_current": kept.get("captured_current", 0)}
 		var lost := 0
 		for status: String in statuses:
 			if not ArmySplit.is_whole_count(statuses[status]):

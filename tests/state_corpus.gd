@@ -62,11 +62,11 @@ static func paused_day(repo: DataRepository) -> GameState:
 	host["start_y"] = int(round(foe_px.y))
 	EnemyAi.spawn(repo, state, host)
 	for code: String in state.foes:
-		state.foes[code]["x_m"] = foe_m.x
-		state.foes[code]["y_m"] = foe_m.y
-		state.foes[code]["dest_x_m"] = foe_m.x
-		state.foes[code]["dest_y_m"] = foe_m.y
-		state.foes[code]["camp_town"] = ""
+		Regiment.edit_of(state, code).x_m = foe_m.x
+		Regiment.edit_of(state, code).y_m = foe_m.y
+		Regiment.edit_of(state, code).dest_x_m = foe_m.x
+		Regiment.edit_of(state, code).dest_y_m = foe_m.y
+		Regiment.edit_of(state, code).camp_town = ""
 	TickEngine.new(repo).resolve_day(state)
 	return state
 

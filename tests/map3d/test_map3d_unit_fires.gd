@@ -78,8 +78,10 @@ func __march(code: String) -> void:
 	session.fixture(func(st: GameState) -> void:
 		var here := ArmyRoute.position_of(session.kernel.data, st, Units.row(session.kernel.data, code, st))
 		ArmyRoute.set_march(session.kernel.data, st, code, here + Vector2(60.0, 0.0))
-		st.regiments[code].erase("departure")
-		st.regiments[code]["camp_state"] = {"phase": CampSystem.NONE})
+		var stored := Regiment.edit_of(st, code)
+		stored.march_part().unset("departure")
+		stored.camp_state = Regiment.Camp.new()
+		stored.camp_state.phase = CampSystem.NONE)
 
 
 func __torches(layer: Map3DLayerUnits, code: String) -> Array:
