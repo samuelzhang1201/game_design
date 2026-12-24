@@ -39,8 +39,8 @@ func __step_aside_for(keep: Node) -> void:
 
 
 ## LEDGER: the realm's ontology,
-## laid exactly over the map panel so both columns keep their kinds; the map
-## stops rendering underneath it and resumes when it closes. It sits below
+## laid exactly over the map panel, the left column under it (its own card
+## column does that one's work); the map stops rendering underneath it and resumes when it closes. It sits below
 ## the pause menu, above screens.
 func toggle_ledger() -> void:
 	if not __door(toggle_ledger):
@@ -64,7 +64,7 @@ func toggle_ledger() -> void:
 	var map_view := screen.map3d_view()
 	if map_view != null:
 		map_view.deactivate()
-	host.ledger_screen().open(screen.detail_panel())
+	host.ledger_screen().open()
 
 
 func fit_ledger() -> void:
@@ -164,6 +164,13 @@ func war_room_rect() -> Rect2:
 ## back before this centres it and opens the subject's card.
 func on_ledger_show(subject: MapTarget) -> void:
 	on_missive_show(subject)
+
+
+## A regiment's card in the LEDGER asks for the host's list: the LEDGER closes and the list
+## stands in the screen's left column.
+func on_ledger_host() -> void:
+	host.ledger_screen().close()
+	host.reign_screen().set_military_view(true)
 
 
 func toggle_missives() -> void:

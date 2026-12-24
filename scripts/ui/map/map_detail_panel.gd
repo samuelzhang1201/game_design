@@ -112,9 +112,9 @@ func _ready() -> void:
 	# does not fit: the body scrolls and ASK / CLOSE stay pinned at the bottom.
 	_scroll = $Col/CardScroll
 	# More lies below: the last row fades into the card instead of being cut
-	# through its middle; top level, placed each frame over
-	# the scroll's foot.
-	_scroll_fade = $Col/CardScroll/ScrollFade
+	# through its middle; placed each frame over the
+	# scroll's foot, over the scroll and under whatever lies over the card.
+	_scroll_fade = $Over/ScrollFade
 	_scroll_fade.draw.connect(func() -> void:
 		var r := Rect2(Vector2.ZERO, _scroll_fade.size)
 		var solid := UiPalette.card_ground(self)
@@ -151,19 +151,6 @@ func _ready() -> void:
 ## The card as the game makes it: its scene.
 static func create() -> MapDetailPanel:
 	return (load("res://scenes/panels/map_detail_panel.tscn") as PackedScene).instantiate()
-
-
-## The card's whole height with its body unscrolled: the pinned parts plus the
-## scroll's content (the WAR ROOM's roll unrolls exactly this far).
-func content_height() -> float:
-	var h := get_combined_minimum_size().y
-	if _scroll == null:
-		return h
-	var body := 0.0
-	for c in _scroll.get_children():
-		if c is Control and not (c as Control).top_level:   # the ScrollFade floats over the foot
-			body = maxf(body, (c as Control).get_combined_minimum_size().y)
-	return h + body - _scroll.get_combined_minimum_size().y
 
 
 ## Whether a card is open. The screen's left column asks this rather than

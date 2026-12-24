@@ -37,6 +37,14 @@ static func ink_column(column: Control) -> void:
 	if helper != null:
 		helper.ink()
 
+## A scene's paper column in the dark leather instead (balance ui_war_table 0), its content
+## `margin` px in from the edge.
+static func leather_column(column: PanelContainer, margin: int) -> void:
+	column.add_theme_stylebox_override("panel", UiPalette.panel_style(UiPalette.BORDER_GOLD, 2, margin, "column"))
+	column.theme = null
+	column.remove_meta("paper_ground")
+
+
 ## The node on a paper column that keeps its ink and its fitted height: a
 ## child of the column, so every signal it listens to (the tree's node_added
 ## among them) goes with the column when the column is freed.

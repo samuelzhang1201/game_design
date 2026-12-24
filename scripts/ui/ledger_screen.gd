@@ -1,15 +1,16 @@
 class_name LedgerScreen
 extends Control
 ## The LEDGER screen: laid
-## exactly over the map panel (ShellTools.fit_ledger), so the left column keeps
-## FACTS and the right column keeps the council (invariant 10). The only
+## exactly over the map panel (ShellTools.fit_ledger), the screen's own left
+## column under it; its FACTS stand in a column of its own, laid over the chart
+## as the screen's lies over the map, and the right column keeps the council
+## (invariant 10). The only
 ## LEDGER piece that touches the session: opening it STOPS the clock and holds it
 ## still while it is open, and it stays stopped until the player starts it
 ## again (the chart reflects the present); it reads the galaxy (Ledger.galaxy) again
 ## after a state change while open (an order, DEV MODE — at most once a
-## frame), fills the left column with a star's or a thread's card, and runs
-## an order through the kernel's try_execute. It clears only a card it put in the
-## left column. Its search box finds a star — or an instance folded into a
+## frame), fills its column with a star's or a thread's card, and runs
+## an order through the kernel's try_execute. Its search box finds a star — or an instance folded into a
 ## province's star — by its label (LedgerSearch).
 
 ## This view's session: the nearest provider above it, found once as the view
@@ -18,22 +19,26 @@ var session: Session
 
 signal show_requested(subject: MapTarget)
 signal closed
+## The card's ASK was pressed: the question for the council's order box.
+signal ask_requested(text: String)
+## A regiment's card asks for the host's list, which stands in the screen's own column.
+signal host_requested
 
 var _lens := "all"
 var _opened: Dictionary = {}       # province code -> true: opened this viewing (never saved)
 var _open_order: Array[String] = []
 var _snap: Dictionary = {}
-var _detail: MapDetailPanel
 var _bound := false
 var _dirty := false        # a state change waits to be drawn (drained in _process)
-var _card_mine := false    # the left column's card is the LEDGER's own
-var _card_star := ""       # the star whose card it is ("" for a thread's or an order's)
+var _card_star := ""       # the star whose card is open ("" for a thread's, a refusal or none)
 var _rebuilds := 0         # snapshots drawn (the tests' seam)
 var _search_index: Array = []   # LedgerSearch.index of _snap, built on the first search after a redraw
 var _search_found: Array = []   # the matches listed now
 var _search_pick := 0           # the listed match Enter picks
 
 @onready var _view: LedgerView3D = %View
+@onready var _column: PanelContainer = %CardColumn
+@onready var _card: MapDetailPanel = %Card
 @onready var _orders: LedgerOrderMenu = %Orders
 @onready var _search: LineEdit = %Search
 @onready var _search_list: PanelContainer = %SearchList
@@ -51,6 +56,14 @@ func _ready() -> void:
 	%Close.pressed.connect(close)
 	%Front.pressed.connect(func() -> void: _view.front_view())
 	%Back.pressed.connect(back)
+	if UiPalette.war_table():
+		WarTable.ink_column(_column)
+	else:
+		WarTable.leather_column(_column, 16)
+	_card.ask_enabled = true
+	_card.ask_requested.connect(func(text: String) -> void: ask_requested.emit(text))
+	_card.host_requested.connect(func() -> void: host_requested.emit())
+	_card.visibility_changed.connect(__lay_column)
 	_view.sphere_selected.connect(_on_sphere)
 	_view.thread_selected.connect(_on_thread)
 	_view.drill_requested.connect(drill)
@@ -81,13 +94,17 @@ func snapshot() -> Dictionary:
 	return _snap
 
 
+## The card in its column.
+func card() -> MapDetailPanel:
+	return _card
+
+
 func lens() -> String:
 	return _lens
 
 
-## Open over the map, the left column's card being `detail`'s (the screen's
-## own MapDetailPanel, handed in on every open: a screen swap makes a new one).
-func open(detail: MapDetailPanel) -> void:
+## Open over the map.
+func open() -> void:
 	if not _bound:
 		_bound = true
 		# The shipped ontology validates (tests/kernel/test_ledger_schema.gd);
@@ -98,9 +115,6 @@ func open(detail: MapDetailPanel) -> void:
 		_build_lenses()
 		_search.custom_minimum_size.x = session.kernel.data.bal("ledger_search_width_px")
 		session.on(&"revision", refresh)
-	if not _has_detail() or detail != _detail:
-		_card_mine = false  # a new screen's column holds nothing of the LEDGER's
-	_detail = detail
 	# the clock stops and nothing starts it while the LEDGER is open
 	session.clock.hold("ledger")
 	visible = true
@@ -164,7 +178,7 @@ func _cluster_for(lens_id: String) -> String:
 
 ## A double click: a province opens (its manors, towns and buildings settle
 ## round it) or closes; any other star is selected, its web framed and its
-## card put in the left column.
+## card opened.
 func drill(id: String) -> void:
 	if id == "" or id.begins_with("more:"):
 		return
@@ -198,39 +212,40 @@ func back() -> void:
 	_rebuild(true)
 
 
-func _has_detail() -> bool:
-	return _detail != null and is_instance_valid(_detail)
+## The column follows its card: laid down over the chart when one opens, and
+## drawn back with what it showed when it closes.
+func __lay_column() -> void:
+	var shown := _card.has_content()
+	if shown:
+		_card.visible = true
+	else:
+		_card_star = ""
+		if _column.visible:
+			_card.visible = true
+	ScreenLayout.slide_column(_column, shown, func() -> void:
+		if not _card.has_content():
+			_card.visible = false)
 
 
-## A star's card in the left column (a redraw draws it again): the map's own
+## A star's card (a redraw draws it again): the map's own
 ## card of the thing it stands for, else the card of its threads.
 func __show_star(star: String) -> void:
-	if not _has_detail():
-		return
 	var target := LedgerCards.carded(session.kernel.data, session.kernel.state, star)
 	if target != null:
-		_detail.show_target(target)
+		_card.show_target(target)
 	else:
-		_detail.show_entry(LedgerCards.entry(session.kernel.data, session.kernel.state, star, _snap))
-	_card_mine = true
+		_card.show_entry(LedgerCards.entry(session.kernel.data, session.kernel.state, star, _snap))
 	_card_star = star
 
 
-## A card of the LEDGER's that is no star's: a thread's, or a refusal.
+## A card that is no star's: a thread's, or a refusal.
 func _show_card(entry: Dictionary) -> void:
-	if not _has_detail():
-		return
-	_detail.show_entry(entry)
-	_card_mine = true
+	_card.show_entry(entry)
 	_card_star = ""
 
 
-## Closes the left column's card only if the LEDGER put it there: a card the
-## player opened before the LEDGER stays when it closes.
 func _clear_card() -> void:
-	if _card_mine and _has_detail():
-		_detail.show_target(null)
-	_card_mine = false
+	_card.show_target(null)
 	_card_star = ""
 
 
@@ -242,7 +257,7 @@ func _rebuild(keep_camera: bool, select_id: String = "") -> void:
 	_view.show_snapshot(_snap, keep_camera, select_id)
 	if selected != "" and _view.selected() == "":
 		_clear_card()  # the selected star is gone (a courier arrived, a report aged out)
-	elif _card_mine and _card_star != "" and _card_star == _view.selected():
+	elif _card_star != "" and _card_star == _view.selected():
 		# the selected star's card follows the day it is redrawn on
 		__show_star(_card_star)
 	_crumb()
@@ -301,7 +316,7 @@ func clear_search() -> void:
 
 ## Goes to the listed match `i` as a double click would: a folded instance's
 ## province is opened first, so its star exists; then the star is selected,
-## its web framed and its card put in the left column. A province already
+## its web framed and its card opened. A province already
 ## open is only selected (a pick never closes one).
 func pick_match(i: int) -> void:
 	if i < 0 or i >= _search_found.size():
@@ -421,10 +436,8 @@ func __word_lenses() -> void:
 		(%Lenses.get_node("Lens_" + String(row["lens"])) as Button).text = Words.data_line(session.kernel.data, row, "label")
 
 
-## A star's card in the left column; empty sky closes it.
+## A star's card; empty sky closes it.
 func _on_sphere(id: String) -> void:
-	if not _has_detail():
-		return
 	if id == "" or id.begins_with("more:"):
 		_clear_card()
 		return
@@ -434,8 +447,6 @@ func _on_sphere(id: String) -> void:
 ## A thread's card: its accounts, each with its source and its age. A
 ## strand ("<link id>#<i>") opens its whole link's card, every account on it.
 func _on_thread(id: String) -> void:
-	if not _has_detail():
-		return
 	var link_id := LedgerLinkStyle.link_id_of(id)
 	for l: Dictionary in _snap["links"]:
 		if String(l["id"]) == link_id:

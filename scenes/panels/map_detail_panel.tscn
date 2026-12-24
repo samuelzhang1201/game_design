@@ -49,11 +49,6 @@ layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="ScrollFade" type="Control" parent="Col/CardScroll" unique_id=1458005813]
-top_level = true
-layout_mode = 2
-mouse_filter = 2
-
 [node name="CardBody" type="VBoxContainer" parent="Col/CardScroll" unique_id=239823908]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -159,3 +154,13 @@ size_flags_horizontal = 8
 focus_mode = 0
 theme_type_variation = &"CardCommandSmall"
 text = "Close"
+
+[node name="Over" type="Control" parent="." unique_id=1184195501]
+editor_description = "What lies over the card and scrolls with nothing: the fade at the scroll's foot, placed each frame."
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ScrollFade" type="Control" parent="Over" unique_id=1458005813]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
