@@ -23,7 +23,7 @@ func before_all() -> void:
 func _run(closed: bool) -> Dictionary:
 	var engine := TickEngine.new(repo)
 	var s := Play.opened(repo, engine, 7)
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	s.pending_event = null
 	s.tick = START_TICK
 	s.day = START_DAY
@@ -33,7 +33,7 @@ func _run(closed: bool) -> Dictionary:
 	for c: String in EnemyAi.regiments_of(s, Play.host(repo, EnemyAi.ROLE_RAIDER)):
 		Play.place(repo, s, c, EnemyAi.home_m(repo, s, Play.host(repo, EnemyAi.ROLE_RAIDER)), ArmySystem.ORDER_STANDBY)
 	if closed:
-		s.event_state["flags"].append("c0_smuggling_cut")
+		EventState.edit_of(s).flags.append("c0_smuggling_cut")
 	var beats: Array = []
 	while s.tick < LAST_TICK:
 		var out := Play.day(engine, s, true)

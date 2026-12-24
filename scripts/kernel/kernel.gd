@@ -324,7 +324,7 @@ func __advance_day(parts := 0) -> DayReply:
 		return held
 	var ended := state.absolute_day()
 	var now := {"tick": state.tick, "day": state.day, "missive_id": state.next_missive_id,
-		"works": state.manor_works.duplicate(true)}
+		"works": ManorWork.save(state.manor_works)}
 	var result := engine.resolve_day(state, false, parts)
 	__day_running = result.status == Progress.RUNNING
 	var reply := DayReply.new(result.status)

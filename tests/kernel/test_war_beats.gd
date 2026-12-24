@@ -17,7 +17,7 @@ var foray: String
 func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 7)
-	s.event_state["scheduled"] = []
+	EventState.edit_of(s).scheduled.clear()
 	foray = Play.host(repo, EnemyAi.ROLE_RAIDER)
 
 
@@ -47,9 +47,9 @@ func _homeward(at: Vector2i) -> void:
 func _beat() -> String:
 	_homeward(EnemyAi.home_m(repo, s, foray))
 	WarBeats.settle_day(repo, s)
-	var due: Array = s.event_state["scheduled"]
+	var due := s.event_state.scheduled
 	assert_eq(due.size(), 1, "one beat")
-	return String(due[0]["event_id"]) if due.size() == 1 else ""
+	return due[0].event_id if due.size() == 1 else ""
 
 
 ## --- the foray's doctrine -----------------------------------------------------
@@ -115,13 +115,13 @@ func test_each_wave_has_one_rumour_and_one_ghost() -> void:
 
 func test_the_beat_waits_until_the_foray_has_left_the_crowns_land() -> void:
 	WarBeats.settle_day(repo, s)
-	assert_eq(s.event_state["scheduled"], [], "before it has crossed")
+	assert_eq(s.event_state.scheduled, [], "before it has crossed")
 	_homeward(Play.town_m(repo, String(TownStores.realm_towns(repo, s)[0])))
 	WarBeats.settle_day(repo, s)
-	assert_eq(s.event_state["scheduled"], [], "going home, still on the crown's land")
+	assert_eq(s.event_state.scheduled, [], "going home, still on the crown's land")
 	_beat()
 	WarBeats.settle_day(repo, s)
-	assert_eq((s.event_state["scheduled"] as Array).size(), 1, "once")
+	assert_eq(s.event_state.scheduled.size(), 1, "once")
 
 
 func test_home_with_little() -> void:
@@ -196,20 +196,20 @@ func test_every_variant_plays_to_every_answer() -> void:
 		for choice: String in ids:
 			var t := s.copy()
 			var sys := EventSystem.new(repo)
-			t.event_state["scheduled"] = [{"event_id": id, "due_tick": t.tick}]
+			EventState.edit_of(t).scheduled = [EventState.Beat.new(id, t.tick)]
 			assert_eq(PendingEvent.id_of(sys.roll(t)), id)
 			var out := sys.apply_choice(choice, t)
 			assert_gt(out.effects.size(), 0, "%s %s costs or pays something" % [id, choice])
 			assert_gt(out.drift.size(), 0, "%s %s moves the council" % [id, choice])
-			assert_eq("foray_silver_seen" in t.event_state["flags"], id == "war_02t", "%s %s: the silver" % [id, choice])
+			assert_eq("foray_silver_seen" in t.event_state.flags, id == "war_02t", "%s %s: the silver" % [id, choice])
 			assert_false(TemplateVoicer.line_for(repo, "event_%s_%s" % [id, choice], [], t.tick).contains("[missing"),
 				"%s %s has its outcome line" % [id, choice])
 
 
 func test_the_beat_opens_behind_the_councils_own_matter() -> void:
 	var sys := EventSystem.new(repo)
-	s.event_state["scheduled"] = [{"event_id": "war_02e", "due_tick": s.tick}, {"event_id": "war_01", "due_tick": s.tick},
-		{"event_id": "c0_12", "due_tick": s.tick}]
+	EventState.edit_of(s).scheduled = [EventState.Beat.new("war_02e", s.tick), EventState.Beat.new("war_01", s.tick),
+		EventState.Beat.new("c0_12", s.tick)]
 	assert_eq(PendingEvent.id_of(sys.roll(s)), "c0_12", "the story beat first")
 	sys.apply_choice("nothing", s)
 	assert_eq(PendingEvent.id_of(s.pending_event), "war_02e", "then the war's, the same council")
@@ -221,7 +221,7 @@ func test_the_beat_opens_behind_the_councils_own_matter() -> void:
 
 func test_a_beat_not_yet_due_stays_on_the_queue() -> void:
 	var sys := EventSystem.new(repo)
-	s.event_state["scheduled"] = [{"event_id": "c0_12", "due_tick": s.tick}, {"event_id": "war_02e", "due_tick": s.tick + 1}]
+	EventState.edit_of(s).scheduled = [EventState.Beat.new("c0_12", s.tick), EventState.Beat.new("war_02e", s.tick + 1)]
 	sys.roll(s)
 	sys.apply_choice("nothing", s)
 	assert_null(s.pending_event, "next month's")

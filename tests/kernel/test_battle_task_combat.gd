@@ -169,7 +169,7 @@ func test_live_unit_law_and_stale_battle_task_are_isolated() -> void:
 	_receive(f, "a")
 	_issue(f, "b", "charge", f.b)
 	_receive(f, "b")
-	f.state.law_in_force["unit:" + f.a] = {"battle_tactics": {"value": "restrained", "decree_id": 100}}
+	f.state.law_in_force["unit:" + f.a] = LawsHeld.new({"battle_tactics": LawVersion.new("restrained", 100)})
 	assert_eq(_action_factor(f, f.a).source, "order:hold")
 	assert_eq(_action_factor(f, f.b).source, "order:attack")
 	f.battle.id = Drawn.ID + 1
@@ -293,7 +293,7 @@ func test_pursuit_live_terms_control_and_cancellation_stop_authorization() -> vo
 	_receive(f, "pursue")
 	Regiment.edit_of(f.state, f.enemy).tie.battle_retreat = true
 	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
-	f.state.law_in_force["unit:" + f.a] = {"battle_tactics": {"value": "restrained", "decree_id": 100}}
+	f.state.law_in_force["unit:" + f.a] = LawsHeld.new({"battle_tactics": LawVersion.new("restrained", 100)})
 	assert_eq(Drawn.pair_of(f, f.enemy), {})
 	f.state.law_in_force.erase("unit:" + f.a)
 	f.battle.talk.parley = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}

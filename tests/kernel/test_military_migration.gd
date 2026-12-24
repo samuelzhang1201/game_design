@@ -350,7 +350,7 @@ func test_main_split_preserves_first_id_inventory_and_typed_references() -> void
 	var s: GameState = f.state
 	s.battles.assign([Battle.from_dict({"att": ["saved"], "def": [], "id": 7, "ended": true})])
 	s.war_drafts = {"saved": WarDraft.halt()}
-	s.law_in_force = {"unit:saved": {"camp": {"value": "on"}}}
+	s.law_in_force = {"unit:saved": LawsHeld.new({"camp": LawVersion.new("on")})}
 	var line := SupplyLine.new()
 	line.fee_milli = 13
 	line.m_bought = {"house": 7}
@@ -373,9 +373,9 @@ func test_main_split_preserves_first_id_inventory_and_typed_references() -> void
 	assert_eq(s.ai_hosts.host.extra.unit_codes, ids)
 	assert_eq(s.ai_hosts.host.target_id, "town")
 	assert_eq(s.war_drafts.size(), 1)
-	assert_eq(s.law_in_force["unit:" + ids[1]], s.law_in_force["unit:" + ids[0]], "split inherits saved laws")
-	s.law_in_force["unit:" + ids[1]].camp.value = "off"
-	assert_eq(s.law_in_force["unit:" + ids[0]].camp.value, "on", "each descendant keeps independent law history")
+	assert_true(LawsHeld.at(s, "unit:" + ids[1], "camp").same_as(LawsHeld.at(s, "unit:" + ids[0], "camp")), "split inherits saved laws")
+	LawsHeld.follow(s, "unit:" + ids[1], "camp", LawVersion.new("off"))
+	assert_eq(LawsHeld.at(s, "unit:" + ids[0], "camp").value, "on", "each descendant keeps independent law history")
 	assert_eq(s.supply_lines[ids[0]].fee_milli + s.supply_lines[ids[1]].fee_milli, 13)
 	assert_eq(s.regiments[ids[0]].supplies + s.regiments[ids[1]].supplies, 101)
 	assert_eq(s.regiments[ids[0]].extra.inventory.swords, 6, "594:593 living people split eleven swords6:5")

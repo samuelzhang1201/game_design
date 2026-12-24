@@ -1388,7 +1388,7 @@ func test_a_strongly_held_walled_town_outlasts_the_besiegers_supplies() -> void:
 	var s: GameState = r[0]
 	assert_eq(String(r[1]), town, "the same town")
 	# as played: the town's own stores are empty (only the depot has stock)
-	assert_eq(TownStores.stock_of(s, town), {"crown": 0, "lord": 0, "house": 0}, "the town holds no stores")
+	assert_eq(TownStores.stock_of(s, town).to_dict(), {"crown": 0, "lord": 0, "house": 0}, "the town holds no stores")
 	var run := _siege_run(engine, s, 40)
 	var main := _host("main")
 	assert_gt(int(run["begun"]), 0, "the host sat down before the town")

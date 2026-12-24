@@ -15,9 +15,8 @@ func test_the_inflow_sums_to_the_purses() -> void:
 	var crown := 0
 	var inflow := TownStores.month_inflow(repo, s)
 	for b: String in inflow:
-		var row: Dictionary = inflow[b]
-		lord += int(row["lord"])
-		crown += int(row["crown"])
+		lord += inflow[b].lord
+		crown += inflow[b].crown
 	assert_eq(lord, int(p["lord"]["strategic"]))
 	assert_eq(crown, int(p["realm_share"]["strategic"]))
 
@@ -40,8 +39,8 @@ func test_the_house_stock_is_capped_at_its_months() -> void:
 	for i in months + 3:
 		TownStores.deposit_month(repo, s)
 	for b: String in inflow:
-		var cap := int(inflow[b]["house"]) * months * TownStores.units_per_gold(repo)
-		assert_true(int(TownStores.stock_of(s, b)["house"]) <= cap, b)
+		var cap := inflow[b].house * months * TownStores.units_per_gold(repo)
+		assert_true(TownStores.stock_of(s, b).house <= cap, b)
 
 func test_an_old_save_seeds_on_ensure() -> void:
 	var lord := int(s.metrics["lord_strategic"])
@@ -56,20 +55,20 @@ func test_a_months_deposit_lands_in_the_towns_that_earned_it() -> void:
 	towns.sort()
 	var pick := ""
 	for t: String in towns:
-		if t != TownStores.depot(repo, s) and int(inflow[t]["lord"]) > 0:
+		if t != TownStores.depot(repo, s) and inflow[t].lord > 0:
 			pick = t
 			break
 	assert_ne(pick, "", "a non-depot town earns lord goods")
-	var before: Dictionary = {}
+	var before: Dictionary[String, TownStock] = {}
 	for t: String in towns:
-		before[t] = TownStores.stock_of(s, t)
+		before[t] = TownStores.stock_of(s, t).clone()
 	TownStores.deposit_month(repo, s)
 	for t: String in towns:
 		var now := TownStores.stock_of(s, t)
-		assert_eq(int(now["lord"]) - int(before[t]["lord"]), int(inflow[t]["lord"]) * upg, "lord " + t)
-		assert_eq(int(now["crown"]) - int(before[t]["crown"]), int(inflow[t]["crown"]) * upg, "crown " + t)
+		assert_eq(now.lord - before[t].lord, inflow[t].lord * upg, "lord " + t)
+		assert_eq(now.crown - before[t].crown, inflow[t].crown * upg, "crown " + t)
 	var got := TownStores.stock_of(s, pick)
-	assert_eq(int(got["lord"]) - int(before[pick]["lord"]), int(inflow[pick]["lord"]) * upg)
+	assert_eq(got.lord - before[pick].lord, inflow[pick].lord * upg)
 
 func test_a_workshops_make_is_stored_in_its_own_town() -> void:
 	var cells: Array = MapManors.manors_of_province(repo, MapManors.home_province(repo, s), s)
@@ -86,17 +85,17 @@ func test_a_workshops_make_is_stored_in_its_own_town() -> void:
 		if int(row["cell"]) == cell:
 			made = int(row["make"])
 	assert_gt(made, 0, "the workshop makes something")
-	var before := int(TownStores.stock_of(s, town)["lord"])
-	var depot_before := int(TownStores.stock_of(s, TownStores.depot(repo, s))["lord"])
+	var before := TownStores.stock_of(s, town).lord
+	var depot_before := TownStores.stock_of(s, TownStores.depot(repo, s)).lord
 	WorkshopSystem.settle_month(repo, s)
 	var upg := TownStores.units_per_gold(repo)
-	assert_eq(int(TownStores.stock_of(s, town)["lord"]) - before, made * upg)
+	assert_eq(TownStores.stock_of(s, town).lord - before, made * upg)
 	if town != TownStores.depot(repo, s):
-		assert_eq(int(TownStores.stock_of(s, TownStores.depot(repo, s))["lord"]), depot_before, "not in the depot")
+		assert_eq(TownStores.stock_of(s, TownStores.depot(repo, s)).lord, depot_before, "not in the depot")
 
 func test_ensure_leaves_existing_stores_alone() -> void:
 	var towns: Array = TownStores.realm_towns(repo, s)
-	s.town_stock[towns[0]] = {"crown": 7, "lord": 8, "house": 9}
-	var snap: Dictionary = s.town_stock.duplicate(true)
+	s.town_stock[towns[0]] = TownStock.new(7, 8, 9)
+	var snap := StateRecord.save_table(s.town_stock)
 	TownStores.ensure(repo, s)
-	assert_eq(s.town_stock, snap)
+	assert_eq(StateRecord.save_table(s.town_stock), snap)

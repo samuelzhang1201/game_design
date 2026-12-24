@@ -182,7 +182,7 @@ func _paid_in_row(n: int) -> void:
 	s.realms["corwyn"]["tribute_row"] = {"paid": n, "last_tick": (day - 1) / Calendar.DAYS_PER_TICK}
 
 func _flags() -> Array:
-	return s.event_state["flags"]
+	return s.event_state.flags
 
 func test_three_months_of_tribute_before_the_crossing_keep_the_reserve_home() -> void:
 	_paid_in_row(3)

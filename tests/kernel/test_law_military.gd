@@ -50,13 +50,11 @@ func _land_units(state: GameState = s) -> Array:
 
 
 func _put(state: GameState, key: String, law: String, value: String, id: int) -> void:
-	var here: Dictionary = state.law_in_force.get(key, {})
-	here[law] = {"value": value, "decree_id": id}
-	state.law_in_force[key] = here
+	LawsHeld.follow(state, key, law, LawVersion.new(value, id))
 
 
-func _entry(state: GameState, key: String, law: String) -> Dictionary:
-	return (state.law_in_force.get(key, {}) as Dictionary).get(law, {})
+func _entry(state: GameState, key: String, law: String) -> LawVersion:
+	return LawsHeld.at(state, key, law)
 
 
 ## Every land unit's men set by hand: the units of `sizes` (code -> men, all
@@ -349,7 +347,7 @@ func test_a_units_entering_a_camp_takes_the_higher_decree() -> void:
 	_put(s, LawSystem.UNIT_PREFIX + u, "plunder", "forbid", 1)
 	_arrive(u, town)
 	assert_eq(ArmyGround.camped_by(repo, s, u), town, "it camped there")
-	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + u, "plunder"), {"value": "allow", "decree_id": 2},
+	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + u, "plunder").to_dict(), {"value": "allow", "decree_id": 2},
 		"the camp's newer decree is its own now")
 	assert_eq(LawSystem.value(repo, s, "plunder", u), "allow")
 
@@ -362,11 +360,11 @@ func test_an_older_town_entry_does_not_beat_a_newer_unit_entry() -> void:
 	_put(s, LawSystem.UNIT_PREFIX + u, "plunder", "allow", 3)
 	_arrive(u, town)
 	assert_eq(ArmyGround.camped_by(repo, s, u), town)
-	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + u, "plunder"), {"value": "allow", "decree_id": 3},
+	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + u, "plunder").to_dict(), {"value": "allow", "decree_id": 3},
 		"it keeps the newer order it carried")
 	assert_eq(LawSystem.value(repo, s, "plunder", u), "allow", "and follows it in camp")
 	assert_eq(LawSystem.value(repo, s, "plunder", String(camp["unit"])), "forbid", "the camp keeps its own")
-	assert_eq(_entry(s, LawSystem.TOWN_PREFIX + town, "plunder"), {"value": "forbid", "decree_id": 2},
+	assert_eq(_entry(s, LawSystem.TOWN_PREFIX + town, "plunder").to_dict(), {"value": "forbid", "decree_id": 2},
 		"only a courier writes the camp's entry")
 
 
@@ -378,7 +376,7 @@ func test_take_seat_takes_the_higher_decree() -> void:
 	_put(s, LawSystem.TOWN_PREFIX + town, "obey_command", "off", 4)
 	_put(s, LawSystem.UNIT_PREFIX + u, "obey_command", "on", 1)
 	assert_true(ArmyGround.take_seat(repo, s, u))
-	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + u, "obey_command"), {"value": "off", "decree_id": 4})
+	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + u, "obey_command").to_dict(), {"value": "off", "decree_id": 4})
 
 
 func test_leaving_a_camp_copies_what_it_read() -> void:
@@ -394,9 +392,9 @@ func test_leaving_a_camp_copies_what_it_read() -> void:
 	ArmyRoute.set_march(repo, s, c, home + Vector2(30.0, 0.0))
 	assert_eq(ArmyRoute.order_of(repo, s, c), ArmySystem.ORDER_MARCH)
 	assert_eq(ArmyGround.camped_by(repo, s, c), "", "on the march")
-	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + c, "plunder"), {"value": "allow", "decree_id": 2},
+	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + c, "plunder").to_dict(), {"value": "allow", "decree_id": 2},
 		"it took the camp's plunder law with it")
-	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + c, "truce_days"), {"value": "off", "decree_id": 3},
+	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + c, "truce_days").to_dict(), {"value": "off", "decree_id": 3},
 		"and kept its own newer truce")
 	assert_eq(LawSystem.value(repo, s, "plunder", c), "allow")
 
@@ -450,7 +448,7 @@ func test_reconcile_forgets_a_lost_province_and_a_campless_town() -> void:
 	MapOwnership.set_owner(repo, s, province, _another_kingdom(), "test: the camp's town lost")
 	LawSystem.reconcile(repo, s)
 	assert_false(s.law_in_force.has(LawSystem.TOWN_PREFIX + town), "a lost town is forgotten")
-	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + c, "plunder"), {"value": "allow", "decree_id": 1},
+	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + c, "plunder").to_dict(), {"value": "allow", "decree_id": 1},
 		"its camp's units keep the law they followed")
 
 
@@ -497,7 +495,7 @@ func test_a_camp_whose_units_all_carry_the_decree_is_told() -> void:
 	var town := String(camp["town"])
 	var key := LawSystem.TOWN_PREFIX + town
 	LawSystem.decree(repo, s, "plunder", "allow")
-	var id := int(s.law_decree["plunder"]["decree_id"])
+	var id := s.law_decree["plunder"].decree_id
 	s.couriers = []
 	assert_true(key in LawSystem.delivery(repo, s, "plunder").missing, "no courier reached it")
 	var here: Array = []
@@ -510,7 +508,7 @@ func test_a_camp_whose_units_all_carry_the_decree_is_told() -> void:
 	assert_false(key in d.missing, "every unit camped there carries the decree: told")
 	assert_gt(here.size(), 0, "the camp has units")
 	if here.size() > 0:
-		s.law_in_force[LawSystem.UNIT_PREFIX + String(here[0])]["plunder"]["decree_id"] = id - 1
+		_put(s, LawSystem.UNIT_PREFIX + String(here[0]), "plunder", "allow", id - 1)
 		assert_true(key in LawSystem.delivery(repo, s, "plunder").missing,
 			"one unit on an older decree: still missing")
 
