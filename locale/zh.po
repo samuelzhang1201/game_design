@@ -4364,6 +4364,36 @@ msgstr "敌人到了边境，又回去了"
 msgid "data.chapter_arc.spears.5.reason"
 msgstr "三年过去，敌军始终没有来"
 
+msgid "data.chapter_card.act1.compromise.line"
+msgstr "河谷吃饱了，桌边没有人提起粮食。"
+
+msgid "data.chapter_card.act1.compromise.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.act1.iron.line"
+msgstr "储备是满的，河谷安静无声。"
+
+msgid "data.chapter_card.act1.iron.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.act1.just.line"
+msgstr "账簿沿着长桌传了下去，河谷里敲响了磨坊的钟。"
+
+msgid "data.chapter_card.act1.just.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.act1.winter.line"
+msgstr "约定是四个数字，而王室没有凑够。"
+
+msgid "data.chapter_card.act1.winter.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.title.any.line"
+msgstr "Louthton 之约"
+
+msgid "data.chapter_card.title.any.title"
+msgstr "序章"
+
 msgid "data.chapter_choice.c0_01.hear.effects.1"
 msgstr "王座开口之前先听了发言"
 
@@ -17282,6 +17312,9 @@ msgstr "¶ 王国民情"
 
 msgid "ui.scene.panels.realm_dashboard.scroll.body.title.text"
 msgstr "王国"
+
+msgid "ui.scene.screens.chapter_card.col.continue.text"
+msgstr "继续"
 
 msgid "ui.scene.screens.conversation.audiencelayer.stage.talksheet.sheetrow.choicesside.continuebutton.text"
 msgstr "示意继续"

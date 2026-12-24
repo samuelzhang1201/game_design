@@ -59,13 +59,15 @@ func refresh_king_map() -> void:
 
 
 ## Time runs on the court or the conversation, on a running clock, with the
-## pause menu shut and no spy's report open or waiting (a sealed one may still
+## pause menu shut, no card of the chapter standing and no spy's report open or waiting (a sealed one may still
 ## be flying to the tab): no time banks behind it, or the days it held back
 ## would all run the frame after its Seal.
 func time_may_run() -> bool:
 	if not host.state in [GameShell.State.COURT, GameShell.State.CONVERSATION] or host.session.kernel.state == null or host.session.clock.speed <= 0:
 		return false
 	if host.pause_menu() != null and host.pause_menu().visible:
+		return false
+	if host.cards.stands():
 		return false
 	return host.reports.none_waiting()
 

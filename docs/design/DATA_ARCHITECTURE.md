@@ -13,7 +13,7 @@
 ```mermaid
 flowchart TB
   L0["L0 上游原料（不进游戏）<br/>Azgaar 地图 JSON · 美术提示词库 · Z-Image / Qwen 出图 · Tripo 模型 · 裁决"]
-  L1["L1 定义层（静态，git 管理）<br/>data/*.csv 86 张 · 地图包 data/maps/{id}/ 32 张 · 数据位图 · 故事文本 · 美术资源 · 3D 世界（构建产物）"]
+  L1["L1 定义层（静态，git 管理）<br/>data/*.csv 87 张 · 地图包 data/maps/{id}/ 32 张 · 数据位图 · 故事文本 · 美术资源 · 3D 世界（构建产物）"]
   ENG(["内核<br/>TickEngine · ActionSystem · WorldLedger"])
   L2["L2 状态层<br/>GameState：只存变过的部分 + 每类变化一本日志"]
   L3["L3 派生层（可随时重算）<br/>RealmEconomy 缓存 · Intel 认知 · Ledger.galaxy 星图 · 3D 地图图层"]
@@ -47,7 +47,7 @@ flowchart TB
 
 ## 2. Schema
 
-### 2.1 定义层：`data/*.csv`（86 张，按领域）
+### 2.1 定义层：`data/*.csv`（87 张，按领域）
 
 全部由 `DataRepository`（`scripts/kernel/data_repository.gd`）在启动时读入内存；`data/` 下有 `.gdignore`，Godot 不会把它们当翻译文件导入。**设计数值只能放在这里，不能写死在脚本里。**
 
@@ -57,7 +57,7 @@ flowchart TB
 | 宫廷人物 | `founding_council`（5）、`roles`（16）、`character_traits`（45）、`council_seats`（9）、`relationships`（49）、`templates`（501）、`concerns`（13） | `id` / `trait_code` / `seat_code` | `CharacterFactory`、`OpinionDrift`、`RelationshipGraph`、对白模板、`ConcernScanner` |
 | 命令与成本 | `policy_actions_court_additions`（28）、`policy_actions_domain`（8）、`action_signatures`（34）、`order_costs`（38）、`metric_polarity`（17） | `action_code` / `metric` | `ActionSystem`、`OrderCosts`、`OrderPipeline` |
 | 世界账本与认知 | `world_schema`（44）、`world_rules`（8）、`claim_types`（7）、`facts`（9）、`intel_facts`（9） | `path` / `fact_code` | `WorldLedger`（LLM 能改什么、改多少）、`ClaimLedger`、`Intel` |
-| 事件 | `events`（30）、`event_choices`（90）、`chapter_events`（106）、`chapter_event_choices`（318）、`chapter_branches`（122）、`chapter_arcs`（20）、`arc_beats`（1）、`faction_escalation`（6）、`factions`（1）、`faction_leverage`（6）、`faction_beats`（5）、`faction_demands`（2） | `event_id` / `choice_id` / `branch_id` | `EventSystem`、`EventEffects`、`TriggerDsl` |
+| 事件 | `events`（30）、`event_choices`（90）、`chapter_events`（106）、`chapter_event_choices`（318）、`chapter_branches`（122）、`chapter_arcs`（20）、`arc_beats`（1）、`chapter_cards`（5）、`faction_escalation`（6）、`factions`（1）、`faction_leverage`（6）、`faction_beats`（5）、`faction_demands`（2） | `event_id` / `choice_id` / `branch_id` | `EventSystem`、`EventEffects`、`TriggerDsl` |
 | 家族的兵 | `summons_answers`（5） | 行序（第一行 `min_score` 被分数达到的即为回答） | `HouseSummons` |
 | 外国的态度 | `standing_bands`（5） | 行序（从最高的 `min_standing` 往下；第一行被名望达到的即为所在档） | `ForeignCourts`、`Intel.stance_of` |
 | 庄园与经济 | `manor_focus`（12）、`manor_buildings`（23）、`building_inputs`（8）、`manor_estates`（36）、`goods_economy`（71）、`goods_economy_defaults`（16）、`workshop_rates`（3） | `focus_code` / `building_code` / `good_code` | `MapManors`、`ManorEconomy`、`RealmEconomy`、`IndustrySystem`、`WorkshopSystem` |
