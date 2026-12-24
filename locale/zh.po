@@ -1419,13 +1419,13 @@ msgid "card.order.demolish"
 msgstr "拆除{building} — 收回 {civil} 民用物资"
 
 msgid "card.order.faction_all"
-msgstr "全部答应：{law_label}，{value_word}"
+msgstr "全部答应：{law_label_upper}，{value_word_upper}"
 
 msgid "card.order.faction_part"
-msgstr "各让一步：{law_label}，{value_word}"
+msgstr "各让一步：{law_label_upper}，{value_word_upper}"
 
 msgid "card.order.faction_split"
-msgstr "收买{character}：{gold} 金"
+msgstr "收买{character_upper}：{gold} 金"
 
 msgid "card.order.hurry"
 msgstr "加急{building_upper} — {gold} 金"
@@ -13472,7 +13472,7 @@ msgid "order.refused.decree_reserved_rewards"
 msgstr "国库不能把预留的战场赏金用于这道法令。"
 
 msgid "order.refused.faction_asks_nothing"
-msgstr "{faction}要的，你都已经给了"
+msgstr "{Faction}要的，你都已经给了"
 
 msgid "order.refused.faction_bad_terms"
 msgstr "对一个党派，只能全部答应，或答应一半（terms：all 或 part）"
