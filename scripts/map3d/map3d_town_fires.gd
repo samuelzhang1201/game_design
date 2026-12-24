@@ -74,13 +74,13 @@ static func in_the_open(rows: Array, group: String, repo: DataRepository, height
 	var great_m := float(house["great_clear_m"])
 	var round: Array[Body] = []
 	var wall := PackedVector2Array()
-	for h: Dictionary in rows:
-		var kind := String(h["type"])
-		var at: Vector2 = h["at"]
+	for h: Map3DHouse in rows:
+		var kind := h.type
+		var at := h.at
 		if kind == Map3DTownWall.CURTAIN or kind == Map3DTownWall.GATE:
 			wall.append(at)
 		var own: Dictionary = repo.map3d_fire_room.get(kind, house)
-		var reach := float((repo.map3d_houses.get(kind, {}) as Dictionary).get("footprint_m", 0.0)) * float(h["scale"]) * 0.5
+		var reach := float((repo.map3d_houses.get(kind, {}) as Dictionary).get("footprint_m", 0.0)) * h.scale * 0.5
 		round.append(Body.new(at, reach, small_m - float(own["clear_m"]), great_m - float(own["great_clear_m"])))
 	var middle := round[0].at
 	var level := float(height_at.call(middle))

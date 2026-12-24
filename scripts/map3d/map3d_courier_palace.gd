@@ -30,19 +30,19 @@ static func seat_of(repo: DataRepository, houses: Dictionary, origin_px: Vector2
 		if Vector2(float(b["x"]), float(b["y"])) != origin_px:
 			continue
 		var list: Array = houses.get(code, [])
-		if list.is_empty() or int((list[0] as Dictionary)["rank"]) != 0:
+		var h: Map3DHouse = list[0] if not list.is_empty() else null
+		if h == null or h.rank != 0:
 			return null
-		var h: Dictionary = list[0]
-		var row: Dictionary = repo.map3d_houses.get(String(h["type"]), {})
+		var row: Dictionary = repo.map3d_houses.get(h.type, {})
 		if String(row.get("role", "")) != "landmark":
 			return null
 		var side := maxf(float(row.get("width_m", 0.0)), float(row.get("depth_m", 0.0)))
 		if side <= 0.0:
 			side = float(row.get("footprint_m", 0.0))
 		var out := Seat.new()
-		out.centre = h["at"]
-		out.half = 0.5 * side * float(h["scale"])
-		out.yaw_deg = float(h["yaw_deg"])
+		out.centre = h.at
+		out.half = 0.5 * side * h.scale
+		out.yaw_deg = h.yaw_deg
 		out.town = town_xz
 		return out
 	return null

@@ -47,18 +47,18 @@ func sync(codes: Array, rows: Dictionary) -> void:
 			flag_node.name = "Flag_" + code
 			add_child(flag_node)
 			_flags[code] = flag_node
-			var h: Dictionary = rows[code][0]
-			for candidate: Dictionary in rows[code]:
-				if ctx.repo.map3d_houses.get(candidate["type"], {}).get("role", "") == "landmark":
+			var h: Map3DHouse = rows[code][0]
+			for candidate: Map3DHouse in rows[code]:
+				if ctx.repo.map3d_houses.get(candidate.type, {}).get("role", "") == "landmark":
 					h = candidate
 					break
-			var type := String(h["type"])
+			var type := h.type
 			var model := Map3DAssetCache.house_model(GameArt.path(GameArt.HOUSE_MODELS, type))
 			if model == null:
 				flag_node.queue_free(); _flags.erase(code)
 				continue
 			if not _tops.has(type): _tops[type] = roof_top(model.mesh)
-			var seat: Vector2 = _houses._seat(h, type)
+			var seat: Vector2 = _houses._seat(h)
 			var roof := Map3DHouses.transform_of(h, seat.y) * Vector3(_tops[type])
 			flag_node.position = roof - Vector3.UP * flag_scale * 0.06
 			flag_node.scale = Vector3.ONE * flag_scale

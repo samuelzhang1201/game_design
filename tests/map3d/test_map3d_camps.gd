@@ -146,7 +146,7 @@ func test_steep_facility_footprints_are_refused_instead_of_perched_at_the_high_c
 	var ctx := Map3DContext.new(repo, {"m_per_px": 1.0, "pack_origin": [0, 0], "pack_px": [500, 500]})
 	var presenter := Map3DUnitCamps.new()
 	presenter._ground = Map3DCampGround.new()
-	var h := {"at": Vector2(100, 100), "scale": 1.0, "yaw_deg": 0.0}
+	var h := Map3DHouse.new("", Vector2(100, 100))
 	var box := AABB(Vector3(-5, 0, -5), Vector3(10, 2, 10))
 	var cap := float(repo.map3d_bake["house_max_drop_m"])
 	ctx.height_fn = func(p: Vector2) -> float: return p.x * cap / 20.0
@@ -155,7 +155,7 @@ func test_steep_facility_footprints_are_refused_instead_of_perched_at_the_high_c
 	assert_false(presenter._clear(ctx, h, box, []), "twice the permitted ground drop must be refused")
 	assert_null(Map3DUnitCamps.clear_site(Vector2(100, 100), 10.0,
 		func(p: Vector2) -> bool:
-			h["at"] =p
+			h.at = p
 			return presenter._clear(ctx, h, box, [])), "no bounded candidate can hide a uniformly steep plot")
 
 
@@ -177,7 +177,7 @@ func test_installed_stage_assets_share_the_camp_scene_with_separated_facilities(
 			continue
 		var box := node.transform * Map3DUnitCamps.authored_box(node)
 		assert_gt(box.size.length(), 0.0, label + " has real model geometry")
-		var polygon := Map3DHouseApron.corners({"at": Vector2.ZERO, "scale": 1.0, "yaw_deg": 0.0}, box, 0.0)
+		var polygon := Map3DHouseApron.corners(Map3DHouse.new(), box, 0.0)
 		for other: Dictionary in footprints:
 			assert_true(Geometry2D.intersect_polygons(polygon, other["polygon"]).is_empty(),
 				label + " has a separated footprint from " + String(other["name"]))
@@ -192,7 +192,7 @@ func test_canopy_coverage_rejects_a_footprint_and_respects_pack_origin_and_image
 	ctx.height_fn = func(_p: Vector2) -> float: return 5.0
 	var presenter := Map3DUnitCamps.new()
 	presenter._ground = Map3DCampGround.new()
-	var h := {"at": Vector2(1100, 2100), "scale": 1.0, "yaw_deg": 0.0}
+	var h := Map3DHouse.new("", Vector2(1100, 2100))
 	var box := AABB(Vector3(-5, 0, -5), Vector3(10, 2, 10))
 	assert_true(presenter._clear(ctx, h, box, []), "an absent optional canopy map imposes no restriction")
 	var woods := Image.create(4, 4, false, Image.FORMAT_RGBA8)
@@ -201,7 +201,7 @@ func test_canopy_coverage_rejects_a_footprint_and_respects_pack_origin_and_image
 	assert_true(presenter._clear(ctx, h, box, []), "only the red canopy channel blocks the plot")
 	woods.set_pixel(2, 2, Color(1.0 / 255.0, 0, 0, 1))
 	assert_false(presenter._clear(ctx, h, box, []), "any canopy coverage under the footprint blocks it")
-	h["at"] =Vector2(1400, 2400)
+	h.at = Vector2(1400, 2400)
 	assert_true(presenter._clear(ctx, h, box, []), "image bounds are checked before reading")
 
 func test_recreating_the_view_cannot_move_camp_with_regiment_facing_or_formation() -> void:
