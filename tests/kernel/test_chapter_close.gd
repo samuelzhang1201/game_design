@@ -28,7 +28,7 @@ var events: EventSystem
 func before_each() -> void:
 	data = SuiteData.repo()
 	s = SuiteData.campaign(data, 40)
-	s.event_state.scheduled.clear()
+	EventState.edit_of(s).scheduled.clear()
 	s.pending_event = null
 	events = EventSystem.new(data)
 
@@ -37,7 +37,7 @@ func before_each() -> void:
 func __reign(act_one: String, brother: String, valley: String, west: String, north: String) -> GameState:
 	var one := s.copy()
 	one.tick = 35
-	var flags := one.event_state.flags
+	var flags := EventState.edit_of(one).flags
 	flags.append_array([act_one, north])
 	if brother.get_slice("|", 1) != "":
 		flags.append(brother.get_slice("|", 1))
@@ -102,15 +102,15 @@ func test_no_sentence_is_said_twice() -> void:
 func test_it_comes_once_when_all_is_told() -> void:
 	var open := __reign("c0_end_just", "reconciled|arc1_reconciled", "fed", "spears_turned|", "emperor_answered")
 	open.arcs.erase("half_brother")
-	open.event_state.flags.erase("arc1_reconciled")
+	EventState.edit_of(open).drop_flag("arc1_reconciled")
 	ChapterArcs.settle_month(data, open)
 	assert_eq(__waiting(open), [], "a story is still open")
 
 	var one := __reign("c0_end_just", "reconciled|arc1_reconciled", "fed", "spears_turned|", "emperor_answered")
-	one.event_state.schedule(LETTER, 36)
+	EventState.edit_of(one).schedule(LETTER, 36)
 	ChapterArcs.settle_month(data, one)
 	assert_eq(__waiting(one), [LETTER], "the letter is still to come")
-	one.event_state.scheduled.clear()
+	EventState.edit_of(one).scheduled.clear()
 	one.tick = 28
 	ChapterArcs.settle_month(data, one)
 	assert_eq(__waiting(one), [], "not before its month")
@@ -145,7 +145,7 @@ func test_the_cards_of_the_close_and_of_the_lost_game() -> void:
 	var lost: Dictionary = pictured.call("lost")
 	assert_false(TriggerDsl.evaluate(close["requires"], s, data))
 	assert_false(TriggerDsl.evaluate(lost["requires"], s, data))
-	s.event_state.raise_flag(CLOSED)
+	EventState.edit_of(s).raise_flag(CLOSED)
 	assert_true(TriggerDsl.evaluate(close["requires"], s, data))
 	assert_false(TriggerDsl.evaluate(lost["requires"], s, data))
 
