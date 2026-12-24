@@ -27,7 +27,7 @@ static func __send(repo: DataRepository, state: GameState, id: String, events: A
 	var town: String = state.sieges[id].town
 	var point := ArmyGround.town_point_m(repo, town)
 	var free := func(c: String) -> bool: return Units.can_fight(repo, state, c) \
-		and state.absolute_day() > Units.record(state, c).tie_read().let_go_until
+		and state.absolute_day() > Units.record(state, c).tie.let_go_until
 	var columns := __by_distance(repo, state, SiegeSystem.stationed(repo, state, id).filter(free).filter(
 		func(c: String) -> bool: return BattleSystem.battle_of(state, c).is_empty()), point)
 	var fresh := columns.filter(func(c: String) -> bool: return not BattleBreak.worn(repo, state, c))

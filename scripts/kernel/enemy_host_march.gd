@@ -24,7 +24,7 @@ static func _eat(repo: DataRepository, state: GameState, host_code: String) -> v
 ## Stop only arrived columns; distant frozen routes keep their daily budget.
 static func station_at_town(repo: DataRepository, state: GameState, code: String,
 		town: String, occupation: String) -> bool:
-	if not BattleSystem.battle_of(state, code).is_empty() or state.foes[code].tie_read().disengaging != 0:
+	if not BattleSystem.battle_of(state, code).is_empty() or state.foes[code].tie.disengaging != 0:
 		return false
 	if code == occupation and BattleContacts.town_contact(repo, state, town, code) == "":
 		return false
@@ -34,9 +34,8 @@ static func station_at_town(repo: DataRepository, state: GameState, code: String
 	entry.order = ArmySystem.ORDER_GARRISON
 	entry.dest_x_m = entry.x_m
 	entry.dest_y_m = entry.y_m
-	if entry.march != null:
-		entry.march_part().unset("route_m")
-		entry.march_part().unset("waypoints_m")
+	entry.march.unset("route_m")
+	entry.march.unset("waypoints_m")
 	return true
 
 
@@ -53,7 +52,7 @@ static func occupation_column(repo: DataRepository, state: GameState, host: Stri
 	var best := 0
 	for c: String in EnemyAi.live_regiments(repo, state, host):
 		var e: Regiment = state.foes[c]
-		if e.tie_read().disengaging != 0 or not BattleSystem.battle_of(state, c).is_empty():
+		if e.tie.disengaging != 0 or not BattleSystem.battle_of(state, c).is_empty():
 			continue
 		var dx := e.x_m - to.x
 		var dy := e.y_m - to.y
@@ -70,12 +69,12 @@ static func occupation_column(repo: DataRepository, state: GameState, host: Stri
 ## Such a column is not re-aimed (a new aim_entry would wipe
 ## its halt and facing); a changed target, or a blocker gone, releases it.
 static func stands_halted(repo: DataRepository, state: GameState, code: String, e: Regiment, to: Vector2i) -> bool:
-	if e.march == null or not e.march.holds("halted_by") or not e.march.holds("halt_aim_m"):
+	if not e.march.holds("halted_by") or not e.march.holds("halt_aim_m"):
 		return false
-	var aim: Array = e.march_read().halt_aim_m
+	var aim: Array = e.march.halt_aim_m
 	if int(aim[0]) != to.x or int(aim[1]) != to.y:
 		return false
-	var b := e.march_read().halted_by
+	var b := e.march.halted_by
 	var be := Regiment.of(state, b)
 	if be == null or ArmySystem.living_count(repo, state, b) <= 0:
 		return false

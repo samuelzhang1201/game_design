@@ -33,7 +33,7 @@ func test_every_charge_is_foreseen_on_its_morning_the_closing_day_included() -> 
 			foreseen.append(today)
 		assert_eq(SaveLoad.state_hash(f.state), frozen, "asking changes nothing")
 		_day(f)
-		if int(Units.record(f.state, horse).tie_read().charge.get("ready_day", 0)) == today + 2:
+		if int(Units.record(f.state, horse).tie.charge.get("ready_day", 0)) == today + 2:
 			ridden.append(today)
 	assert_eq(foreseen, ridden)
 	assert_gt(ridden.size(), 1, "it charged, regrouped a day and charged again")

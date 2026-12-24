@@ -34,9 +34,9 @@ func before_each() -> void:
 	state.metrics["legitimacy"] = 50.0
 	for c: String in state.regiments:
 		var e := Regiment.edit_of(state, c)
-		e.provisions_part().forage = ""
-		e.provisions_part().forage_days = 0
-		e.desertion_part().desert_rem = 0
+		e.provisions.forage = ""
+		e.provisions.forage_days = 0
+		e.desertion.desert_rem = 0
 
 
 ## Stand `c` in the first manor cell of `province`.
@@ -87,7 +87,7 @@ func test_twenty_four_months_twice_identical() -> void:
 			engine.advance(state)
 			run_log.append(JSON.stringify([StateRecord.save_table(state.regiments), StateRecord.save_table(state.military_cohorts), state.forage_stripped, state.grievance, state.conduct_marks]))
 			busy = busy or not state.forage_stripped.is_empty() or not state.conduct_marks.is_empty() \
-				or state.regiments[a].provisions_read().forage_days > 0
+				or state.regiments[a].provisions.forage_days > 0
 		runs.append(run_log)
 	assert_true(busy, "something happened during the 24 months")
 	assert_eq(runs[0], runs[1])

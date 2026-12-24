@@ -74,8 +74,7 @@ static func stand(state: GameState, code: String, at: Vector2i) -> void:
 	entry.order = ArmySystem.ORDER_STANDBY
 	for key: String in ["camp_town", "camp_state", "facing_deg"]:
 		entry.unset(key)
-	if entry.march != null:
-		entry.march_part().unset("departure")
+	entry.march.unset("departure")
 
 
 ## The next day's deployment.

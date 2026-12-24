@@ -196,48 +196,7 @@ func set_facing_deg(deg: int) -> void:
 	_hold("facing_deg")
 
 
-## A group is always there, made with the regiment; the save leaves out what is at rest. The
-## `<group>_read()` and `<group>_part()` names hand it back until their readers are rewritten.
-
-func march_read() -> March:
-	return march
-
-
-func tie_read() -> BattleTie:
-	return tie
-
-
-func provisions_read() -> Provisions:
-	return provisions
-
-
-func desertion_read() -> Deserters:
-	return desertion
-
-
-func service_read() -> HouseService:
-	return house_service
-
-
-func march_part() -> March:
-	return march
-
-
-func tie_part() -> BattleTie:
-	return tie
-
-
-func provisions_part() -> Provisions:
-	return provisions
-
-
-func desertion_part() -> Deserters:
-	return desertion
-
-
-func service_part() -> HouseService:
-	return house_service
-
+## A group is always there, made with the regiment; the save leaves out what is at rest.
 
 func camp_part() -> Camp:
 	if camp_state == null:
@@ -550,9 +509,6 @@ class Provisions:
 
 	func _new_part(_field: String) -> StateRecord:
 		return Month.new()
-
-	func month_part() -> Month:
-		return month
 
 
 ## The month's supply figures (SupplyLines.MONTH_KEYS) and what it bought from each house.

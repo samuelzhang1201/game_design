@@ -74,9 +74,9 @@ func _drawn_up(repo: DataRepository, state: GameState, own: String, forget: bool
 	for i: int in 5:
 		if forget:
 			state.contact_refused.clear()
-		Regiment.edit_of(state, own).tie_part().unset("contact_declined")
+		Regiment.edit_of(state, own).tie.unset("contact_declined")
 		BattleContacts.detect_contacts(repo, state)
-		drawn += (state.regiments[own].tie_read().contact_declined as Dictionary).size()
+		drawn += (state.regiments[own].tie.contact_declined as Dictionary).size()
 	return drawn
 
 

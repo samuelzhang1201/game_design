@@ -145,7 +145,7 @@ func part(ctx: Map3DContext, game: Map3DGameView, code: String) -> void:
 	var piece: Map3DPiece = pieces[code]
 	if same_state and piece.in_battle() and piece.build.node.visible:
 		var held := Units.record(game.state(), code)
-		Map3DRally.leave(parent, leaving, piece, code, held == null or not held.tie_read().captured
+		Map3DRally.leave(parent, leaving, piece, code, held == null or not held.tie.captured
 			and ArmySystem.fit_count(ctx.repo, game.state(), code) == 0, ctx.repo, duels)
 	drop(code)
 

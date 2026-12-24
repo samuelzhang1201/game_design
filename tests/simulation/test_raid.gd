@@ -111,7 +111,7 @@ func _riders_seen() -> Array:
 func _idle(code: String) -> bool:
 	var entry: Regiment = _state().regiments[code]
 	return not HouseLevies.engaged(session.kernel.data, _state(), code) and ArmyAttack.foe_of(_state(), code) == "" \
-		and not entry.tie_read().battle_retreat \
+		and not entry.tie.battle_retreat \
 		and not _state().couriers.any(func(r: Dictionary) -> bool: return String(r.get("target", "")) == code)
 
 
@@ -162,7 +162,7 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 	assert_ne(house, "", "the rumour offered a summons")
 	assert_true(EnemyAi.beaten(data, _state(), EnemyAi.ROLE_RAIDER), "the foray is beaten")
 	var summoned := HouseLevies.regiments_of(data, _state(), house).filter(
-		func(c: String) -> bool: return _state().regiments[c].service_read().holds("service"))
+		func(c: String) -> bool: return _state().regiments[c].house_service.holds("service"))
 	var codes: Array = _lost_to(seen).keys()
 	assert_true(codes.any(func(c: String) -> bool: return c in summoned),
 		"a field was lost to House %s's summoned men: %s" % [house, codes])

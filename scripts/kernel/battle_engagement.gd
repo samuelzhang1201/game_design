@@ -8,7 +8,7 @@ extends RefCounted
 ## Whether `code` is on its way out of the battle: withdrawing, broken, or its side ordered off.
 static func leaving(state: GameState, battle: Dictionary, code: String) -> bool:
 	var entry := Units.record(state, code)
-	var tie := entry.tie_read() if entry != null else Regiment.BattleTie.new()
+	var tie := entry.tie if entry != null else Regiment.BattleTie.new()
 	return tie.battle_retreat or tie.holds("disengaging") or battle.get("broken", {}).has(code) \
 		or BattleOrders.kind(battle, BattleRules.side_of(battle, code)) == "retreat"
 
@@ -20,7 +20,7 @@ static func side_leaves(state: GameState, battle: Dictionary, side: String) -> b
 
 ## Whether `code` holds its ground: able to fight, free, and not leaving.
 static func stands(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> bool:
-	return Units.can_fight(repo, state, code) and not Units.record(state, code).tie_read().captured \
+	return Units.can_fight(repo, state, code) and not Units.record(state, code).tie.captured \
 		and not leaving(state, battle, code)
 
 
@@ -44,7 +44,7 @@ static func quarry(repo: DataRepository, state: GameState, battle: Dictionary, c
 	var named := String(BattleRounds.unit_action(repo, state, battle, code).get("pursuit_target", ""))
 	return __nearest(repo, state, code, (battle[__other(battle, code)] as Array).filter(func(foe: String) -> bool:
 		return named in ["", foe] and leaving(state, battle, foe) and Units.can_fight(repo, state, foe) \
-			and not Units.record(state, foe).tie_read().captured \
+			and not Units.record(state, foe).tie.captured \
 			and lawful(repo, state, battle, code, foe)))
 
 
@@ -104,7 +104,7 @@ static func __struck(repo: DataRepository, state: GameState, battle: Dictionary,
 	var shooters: Array[String] = []
 	var attacking: Array[String] = []
 	var there := targets.filter(func(code: String) -> bool:
-		return Units.can_fight(repo, state, code) and not Units.record(state, code).tie_read().captured)
+		return Units.can_fight(repo, state, code) and not Units.record(state, code).tie.captured)
 	var ranked: Array = []
 	for code: String in battle["def" if side == "att" else "att"]:
 		if not stands(repo, state, battle, code) or (kind == "pursuit" and not chases(repo, state, battle, code)) \

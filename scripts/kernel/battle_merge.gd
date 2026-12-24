@@ -67,7 +67,7 @@ static func __in_contact(repo: DataRepository, state: GameState, a: Dictionary, 
 static func __shoots_at(repo: DataRepository, state: GameState, battle: Dictionary, code: String, other: Dictionary, foe: String) -> bool:
 	return BattleLines.is_shooter(repo, state, code) and BattleEngagement.reaches(repo, state, code, foe) \
 		and BattleEngagement.stands(repo, state, battle, code) and Units.can_fight(repo, state, foe) \
-		and not battle.get("reserves", {}).has(code) and not Units.record(state, foe).tie_read().captured \
+		and not battle.get("reserves", {}).has(code) and not Units.record(state, foe).tie.captured \
 		and BattleRounds.unit_action(repo, state, battle, code)["kind"] == "attack" \
 		and String(BattleTaskSystem.current(state, code).get("request", {}).get("target_unit", "")) in ["", foe] \
 		and BattleEngagement.lawful(repo, state, battle, code, foe) \

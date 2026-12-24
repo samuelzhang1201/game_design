@@ -81,7 +81,7 @@ static func __today(repo: DataRepository, state: GameState, plain: Unit, fightin
 	u.marching = __marches(entry)
 	u.battle_id = int(fighting.get(plain.code, -1))
 	# In a battle its block is the ground it holds; a retreating column is leaving that ground.
-	if u.battle_id >= 0 and not (entry != null and entry.tie_read().battle_retreat):
+	if u.battle_id >= 0 and not (entry != null and entry.tie.battle_retreat):
 		@warning_ignore("integer_division")
 		u.radius = maxi(u.radius, BattleCells.cell_m(repo) / 2)
 	return u

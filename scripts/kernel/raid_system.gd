@@ -219,7 +219,7 @@ static func _at_target(repo: DataRepository, state: GameState, h: String, mind: 
 	if live.is_empty():
 		return false
 	for c: String in EnemyAi.regiments_of(state, h):
-		if state.foes[c].tie_read().disengaging == 1 \
+		if state.foes[c].tie.disengaging == 1 \
 				or not BattleSystem.battle_of(state, c).is_empty():
 			return false
 	var kind := mind.target_kind

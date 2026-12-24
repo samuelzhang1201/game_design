@@ -137,7 +137,7 @@ func test_hazards_transfer_fit_people_once_and_preserve_legacy_counters() -> voi
 
 func test_foraging_wounds_use_the_same_ledger_without_changing_population() -> void:
 	repo.balance["forage_harass_permille"] = 200
-	Regiment.edit_of(state, code).provisions_part().forage_days = 15
+	Regiment.edit_of(state, code).provisions.forage_days = 15
 	Regiment.edit_of(state, code).wounded = 777
 	var people: Variant = WorldLedger.value_of(repo, state, "economy.provinces.%s.rural_population" % province)
 	ArmyConduct.settle_units(repo, state)
@@ -161,7 +161,7 @@ func test_desertion_fraction_and_releases_are_consumed_once_per_day() -> void:
 	Regiment.edit_of(state, code).extra["deserted"] = 777
 	var available := MilitaryPopulation.available(repo, state, province, "rural_population")
 	assert_eq(Desertion.daily_loss(repo, state, code), 0)
-	assert_eq(state.regiments[code].desertion_read().desert_rem, 30000)
+	assert_eq(state.regiments[code].desertion.desert_rem, 30000)
 	var before := SaveLoad.state_hash(state)
 	assert_eq(Desertion.daily_loss(repo, state, code), 0)
 	assert_eq(SaveLoad.state_hash(state), before, "zero-loss retries must not accumulate the fraction again")

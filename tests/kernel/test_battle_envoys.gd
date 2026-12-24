@@ -301,7 +301,7 @@ func test_a_truce_leaves_no_tactic_and_the_next_battle_asks_again() -> void:
 	var record: Dictionary = f.state.battle_records[str(first)]
 	assert_false((record["participants"] as Array).any(func(unit: Dictionary) -> bool: return unit.has("tactic")), "nobody chose one")
 	var engine: TickEngine = f.engine
-	var until := Units.record(f.state, f.foe).tie_read().let_go_until
+	var until := Units.record(f.state, f.foe).tie.let_go_until
 	while f.state.absolute_day() <= until:
 		assert_ne(String(engine.resolve_day(f.state).status), "blocked", "no question while the truce runs")
 	Play.place(f.repo, f.state, f.own, met[0], ArmySystem.ORDER_STANDBY)

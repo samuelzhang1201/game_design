@@ -381,7 +381,7 @@ func test_battle_keeps_its_id_beyond_five_rounds_and_rout_until_separation() -> 
 	assert_eq(BattleOrders.kind(battle, "def"), "retreat")
 	assert_eq(int(BattleSystem.battle_of(s2, p)["id"]), routed_id)
 	assert_eq(ArmyRoute.order_of(repo, s2, p), ArmySystem.ORDER_MARCH, "the routed fall back to a town")
-	assert_eq(s2.regiments[p].tie_read().disengaging, 1)
+	assert_eq(s2.regiments[p].tie.disengaging, 1)
 	assert_eq(s2.foes[f].order, ArmySystem.ORDER_GARRISON, "the winner holds the field")
 	var reach := int(repo.bal("battle_contact_km")) * 1000
 	Play.shift(s2, p, Vector2i(-3 * reach, 0))
@@ -431,13 +431,13 @@ func test_evade_stance_starts_its_route_on_contact_and_leaves_once_apart() -> vo
 	assert_true(_in_battle(s, p), "the route has not yet carried it clear")
 	assert_true(_in_battle(s, q), "its steady neighbour stays")
 	assert_eq(ArmyRoute.order_of(repo, s, p), ArmySystem.ORDER_MARCH)
-	assert_true(s.regiments[p].tie_read().battle_retreat)
+	assert_true(s.regiments[p].tie.battle_retreat)
 	assert_eq(_kinds(events, "withdrawal").size(), 0, "it has not left yet")
 	_next_day(s)
 	var next := BattleSystem.settle_day(repo, s)
 	assert_true(_in_battle(s, p), "no movement: still in it the next day")
 	assert_eq(_kinds(next, "round")[0]["def"], [q], "its neighbour has come up and fights alone")
-	assert_false((s.regiments[p].tie != null and s.regiments[p].tie.holds("disengaged_until")))
+	assert_false(s.regiments[p].tie.holds("disengaged_until"))
 
 
 func test_hold_stance_never_retreats() -> void:
@@ -462,7 +462,7 @@ func test_hold_stance_never_retreats() -> void:
 			assert_eq(s.battles.size(), 1)
 		else:
 			assert_true(_in_battle(s, p), "steady remains exposed until it moves clear")
-			assert_true(s.regiments[p].tie_read().battle_retreat)
+			assert_true(s.regiments[p].tie.battle_retreat)
 
 
 func test_steady_retreats_below_retreat_odds() -> void:
@@ -484,7 +484,7 @@ func test_steady_retreats_below_retreat_odds() -> void:
 		var mine_odds := 1000 - BattleRounds.odds_permille(a, d)   # the defender's share
 		repo.battle_stances["steady"]["retreat_odds_permille"] = mine_odds + margin
 		BattleSystem.settle_day(repo, s)
-		outcomes[margin] = s.regiments[p].tie_read().battle_retreat
+		outcomes[margin] = s.regiments[p].tie.battle_retreat
 	assert_true(bool(outcomes[1]), "odds one below retreat_odds_permille: withdrawal starts")
 	assert_false(bool(outcomes[0]), "odds at retreat_odds_permille: no withdrawal")
 
@@ -504,8 +504,8 @@ func test_no_safe_town_leaves_withdrawing_army_exposed() -> void:
 	BattleSystem.settle_day(repo, s)
 	assert_true(_in_battle(s, p), "no destination: it stays in contact")
 	assert_ne(ArmyRoute.order_of(repo, s, p), ArmySystem.ORDER_MARCH, "no town to march for: it halts")
-	assert_false((s.regiments[p].tie != null and s.regiments[p].tie.holds("disengaged_until")))
-	assert_false(Msg.is_blank(s.regiments[p].tie_read().withdrawal_reason))
+	assert_false(s.regiments[p].tie.holds("disengaged_until"))
+	assert_false(Msg.is_blank(s.regiments[p].tie.withdrawal_reason))
 	_next_day(s)
 	BattleSystem.settle_day(repo, s)
 	assert_true(_in_battle(s, p), "still exposed next morning")

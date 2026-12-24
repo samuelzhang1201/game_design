@@ -108,7 +108,7 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 		if state.army_roster.has(code) or state.military_rosters.has(code):
 			return Quote.refused(Msg.make("order.refused.recruit_identity_in_use"))
 	else:
-		if unit.is_empty() or String(unit.get("kingdom_code", "")) != realm or not state.regiments.has(code) or state.regiments[code].tie_read().captured:
+		if unit.is_empty() or String(unit.get("kingdom_code", "")) != realm or not state.regiments.has(code) or state.regiments[code].tie.captured:
 			return Quote.refused(Msg.make("order.refused.recruit_no_unit"))
 		arm = MapRegiments.regiment_arm(repo, unit)
 		if request.arm != "" and request.arm != arm:
@@ -350,7 +350,7 @@ static func __lost(repo: DataRepository, state: GameState, project: RecruitmentP
 		if not state.army_roster.has(code) or not state.regiments.has(code) \
 				or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm"):
 			return Msg.make("order.refused.recruit_unit_gone")
-		if (state.regiments[code] as Regiment).tie_read().captured:
+		if (state.regiments[code] as Regiment).tie.captured:
 			return Msg.make("order.refused.regiment_surrendered")
 		# one that brings its own commander may still raise the regiment anew where it stands
 		if MilitaryRoster.living(state, code) == 0 and (not project.quote.needs_commander \
@@ -423,7 +423,7 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Var
 			var entry := ArmySystem.starting_state(repo, row)
 			entry.supplies = 0
 			# a regiment the crown recruited is the king's for good (ECONOMY_SYSTEM.md §5.1)
-			var service := entry.service_part()
+			var service := entry.house_service
 			service.house = MapManors.crown(state)
 			service.crown_raised = true
 			service.free_days = int(repo.bal("house_free_days"))

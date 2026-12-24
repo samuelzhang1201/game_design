@@ -22,7 +22,7 @@ static func run_substep(repo: DataRepository, entry: Regiment, base_bite: int, b
 	var supplies := entry.supplies
 	if supplies < base_bite:
 		return false
-	var owed := entry.march_read().run_supply_rem \
+	var owed := entry.march.run_supply_rem \
 		+ bite_run * (int(repo.bal("army_run_supply_permille")) - 1000)
 	var per_supply := 1000 * maxi(substeps, 1)
 	@warning_ignore("integer_division")  # whole supplies, the rest carried
@@ -30,7 +30,7 @@ static func run_substep(repo: DataRepository, entry: Regiment, base_bite: int, b
 	if supplies - charge < base_bite:
 		return false
 	entry.supplies = supplies - charge
-	entry.march_part().run_supply_rem = owed % per_supply
+	entry.march.run_supply_rem = owed % per_supply
 	return true
 
 
@@ -52,7 +52,7 @@ static func refresh(repo: DataRepository, state: GameState, code: String, entry:
 	# ledger (MilitaryCommanders.eligible_for_unit), and this is asked of every marching unit
 	# twice a tactical substep, nearly always with no reason to run at all.
 	var run := {}
-	if entry.tie_read().disengaging == 1:
+	if entry.tie.disengaging == 1:
 		run = {"mode": "run", "reason": "withdrawal", "until": "march_end"}
 	elif BattleTaskSystem.pursuing(repo, state, code):
 		run = {"mode": "run", "reason": "pursuit", "until": "task_end"}
@@ -99,7 +99,7 @@ static func holds(repo: DataRepository, state: GameState, code: String, entry: R
 			or not commander_runs(repo, state, code):
 		return false
 	if gait.until == "march_end":
-		return entry.tie_read().disengaging == 1
+		return entry.tie.disengaging == 1
 	if gait.until == "task_end":
 		return BattleTaskSystem.pursuing(repo, state, code)
 	for battle: Dictionary in state.battles:

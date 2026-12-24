@@ -465,7 +465,7 @@ static func __lost_battle(state: GameState, host_code: String, live: Array) -> b
 		if battle.has("routed_side") and (battle[battle["routed_side"]] as Array).any(own):
 			return true
 	return not live.is_empty() and live.all(func(c: String) -> bool:
-		return state.foes[c].tie_read().disengaging == 1)
+		return state.foes[c].tie.disengaging == 1)
 
 
 ## The hosts whose role is one of `roles` ("main", or several: "main|reserve"), in code order.
@@ -483,7 +483,7 @@ static func hosts_in(repo: DataRepository, state: GameState, roles: String) -> A
 static func beaten(repo: DataRepository, state: GameState, roles: String) -> bool:
 	for h: String in hosts_in(repo, state, roles):
 		if state.ai_hosts[h].field_lost_day >= 0 or regiments_of(state, h).any(
-				func(c: String) -> bool: return state.foes[c].tie_read().captured):
+				func(c: String) -> bool: return state.foes[c].tie.captured):
 			return true
 	return false
 
@@ -620,7 +620,7 @@ static func keep_terms(repo: DataRepository, state: GameState, host_code: String
 ## Whether a day of the host's truce is left: the last its columns were let go for.
 static func __truce_holds(state: GameState, host_code: String) -> bool:
 	return regiments_of(state, host_code).any(func(c: String) -> bool:
-		return state.foes[c].tie_read().let_go_until >= state.absolute_day())
+		return state.foes[c].tie.let_go_until >= state.absolute_day())
 
 
 ## Halts every live column of the host that is in no battle where it stands
@@ -637,7 +637,7 @@ static func _stand_aside(repo: DataRepository, state: GameState, host_code: Stri
 		e.order = ArmySystem.ORDER_GARRISON
 		e.dest_x_m = e.x_m
 		e.dest_y_m = e.y_m
-		e.tie_part().disengaged_until = maxi(e.tie_read().disengaged_until, today)
+		e.tie.disengaged_until = maxi(e.tie.disengaged_until, today)
 
 
 ## True when a non-reserve host other than `host_code` sits in SIEGE at `town`.
@@ -706,7 +706,7 @@ static func _march_host(repo: DataRepository, state: GameState, host_code: Strin
 		var e: Regiment = state.foes[c]
 		if not BattleSystem.battle_of(state, c).is_empty():
 			continue
-		if not homeward and e.tie_read().disengaging == 1:
+		if not homeward and e.tie.disengaging == 1:
 			continue
 		if c == occupation and BattleContacts.town_contact(repo, state, mind.target_id, c) == "":
 			EnemyHostMarch.aim_with_camp_gate(repo, state, c, to)

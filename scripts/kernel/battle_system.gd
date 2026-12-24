@@ -495,9 +495,9 @@ static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Dictiona
 				continue
 			var entry := Regiment.edit_of(state, code)
 			if entry != null:
-				entry.tie_part().unset("battle_retreat")
-				entry.tie_part().unset("withdrawal_cause")
-				entry.tie_part().let_go = (b["def" if side == "att" else "att"] as Array).duplicate()
+				entry.tie.unset("battle_retreat")
+				entry.tie.unset("withdrawal_cause")
+				entry.tie.let_go = (b["def" if side == "att" else "att"] as Array).duplicate()
 			BattleReport.leave(state, b, code)
 			left.append({"code": code, "side": side, "why": "withdrawn"})
 	close(repo, state, b, "withdrawn", events, left)

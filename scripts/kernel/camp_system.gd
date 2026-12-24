@@ -121,7 +121,7 @@ static func finish_day(repo: DataRepository, state: GameState, day: int) -> void
 				continue
 			if phase == NONE:
 				camp.site = {"x_m": entry.x_m, "y_m": entry.y_m}
-			if entry.march_read().moved_day == day:
+			if entry.march.moved_day == day:
 				if phase == NONE:
 					camp.idle_days = 0
 				continue

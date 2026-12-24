@@ -110,7 +110,7 @@ func test_a_unit_on_its_way_out_has_no_bar() -> void:
 	_stand(1000, 1000)
 	var battle := BattleSystem.battle_of(state, own)
 	assert_not_null(_bar(own), "in the line")
-	Regiment.edit_of(state, own).tie_part().battle_retreat = true
+	Regiment.edit_of(state, own).tie.battle_retreat = true
 	(battle["cells"] as Dictionary).erase(own)
 	Regiment.edit_of(state, own).y_m = Units.at_m(repo, state, own).y + 9000
 	layer.refresh()

@@ -142,7 +142,7 @@ func test_a_seated_or_captured_unit_does_not_step() -> void:
 	assert_eq(_at(f, f.enemy), Vector2i(4450, 0), "its foe takes his cell")
 	var g := _fixture()
 	_stand(g, g.enemy, Vector2i.ZERO)
-	Regiment.edit_of(g.state, g.enemy).tie_part().captured = true
+	Regiment.edit_of(g.state, g.enemy).tie.captured = true
 	_day(g)
 	assert_eq(_at(g, g.enemy), Vector2i.ZERO)
 	assert_eq(BattleLines.cell_of(g.battle, g.enemy), {}, "a captured unit holds no cell")
@@ -179,12 +179,12 @@ func test_a_withdrawal_stops_the_whole_deployment() -> void:
 	var f := _fixture()
 	_stand(f, f.a, Vector2i(12000, 0))
 	_stand(f, f.enemy, Vector2i.ZERO)
-	Regiment.edit_of(f.state, f.a).tie_part().battle_retreat = true
+	Regiment.edit_of(f.state, f.a).tie.battle_retreat = true
 	_day(f)
 	assert_eq(_at(f, f.a), Vector2i(12000, 0))
 	assert_eq(_at(f, f.enemy), Vector2i.ZERO)
-	Regiment.edit_of(f.state, f.a).tie_part().unset("battle_retreat")
-	Regiment.edit_of(f.state, f.a).tie_part().disengaging = 1
+	Regiment.edit_of(f.state, f.a).tie.unset("battle_retreat")
+	Regiment.edit_of(f.state, f.a).tie.disengaging = 1
 	_day(f)
 	assert_eq(_at(f, f.a), Vector2i(12000, 0))
 	assert_eq(_at(f, f.enemy), Vector2i.ZERO)

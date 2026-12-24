@@ -428,7 +428,7 @@ func test_capture_at_1000_takes_the_towns_manors_with_a_reason() -> void:
 	assert_null(SiegeSystem.record_of(s, main), "the siege is over")
 	assert_eq(_of(ev, "siege_fallen").size(), 1, "the fall is news")
 	assert_eq(String(s.regiments[g].order), ArmySystem.ORDER_MARCH, "the garrison marches out")
-	assert_eq(int(s.regiments[g].tie_read().disengaging), 1, "unmolested on its way")
+	assert_eq(int(s.regiments[g].tie.disengaging), 1, "unmolested on its way")
 
 
 func test_hold_host_leaving_liberates_the_manors() -> void:
@@ -447,7 +447,7 @@ func test_hold_host_leaving_liberates_the_manors() -> void:
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD")
 	# beaten in the town: its columns fall back
 	for c: String in EnemyAi.regiments_of(s, main):
-		Regiment.edit_of(s, c).tie_part().disengaging = 1
+		Regiment.edit_of(s, c).tie.disengaging = 1
 	EnemyAi.step_day(repo, s)
 	assert_eq(String(s.ai_hosts[main].mode), "RETREAT", "beaten: home")
 	var ev := SiegeSystem.settle_day(repo, s, [])
@@ -488,7 +488,7 @@ func test_liberation_restores_a_non_default_prior_holder() -> void:
 	assert_ne(MapManors.owner_of(repo, s, cell), buyer, "taken")
 	assert_eq(String(s.occupations[town].cells.get(str(cell), "")), buyer, "its holder kept")
 	for c: String in EnemyAi.regiments_of(s, main):
-		Regiment.edit_of(s, c).tie_part().disengaging = 1
+		Regiment.edit_of(s, c).tie.disengaging = 1
 	EnemyAi.step_day(repo, s)
 	SiegeSystem.settle_day(repo, s, [])
 	assert_eq(MapManors.owner_of(repo, s, cell), buyer, "back to the house that held it, not " + default)
@@ -526,7 +526,7 @@ func test_save_and_load_mid_occupation_continues_identically() -> void:
 	for st: GameState in [s, c]:
 		SiegeSystem.settle_day(repo, st, [])  # a day held
 		for code: String in EnemyAi.regiments_of(st, main):
-			Regiment.edit_of(st, code).tie_part().disengaging = 1
+			Regiment.edit_of(st, code).tie.disengaging = 1
 		EnemyAi.step_day(repo, st)
 		SiegeSystem.settle_day(repo, st, [])
 	assert_eq(String(c.ai_hosts[main].mode), "RETREAT")
@@ -828,7 +828,7 @@ func test_relief_force_joins_battle_and_can_lift_siege() -> void:
 		assert_ne(String(e.get("code", "")), g, "nor joins")
 	var fell_back := false
 	for c: String in EnemyAi.regiments_of(s, main):
-		fell_back = fell_back or int(s.foes[c].tie_read().disengaging) == 1
+		fell_back = fell_back or int(s.foes[c].tie.disengaging) == 1
 	assert_true(fell_back, "the battered besiegers are driven off")
 	SiegeSystem.settle_day(repo, s, ev)
 	EnemyAi.step_day(repo, s)

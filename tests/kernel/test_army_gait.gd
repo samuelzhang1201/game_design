@@ -47,7 +47,7 @@ func test_only_running_personnel_pay_the_increment() -> void:
 	var entry := Regiment.from_dict({"supplies": 1000})
 	assert_eq(_run(entry, 100, 40, 10), 10)
 	assert_eq(1000 - entry.supplies + 100, 112)
-	assert_eq(entry.march_read().run_supply_rem, 0)
+	assert_eq(entry.march.run_supply_rem, 0)
 
 func test_same_distance_running_costs_108_permille_more_not_130() -> void:
 	# 600 m: walking six substeps eats 6 × 10 base; running five eats 5 × 10
@@ -63,10 +63,10 @@ func test_remainder_is_saved_so_small_steps_are_never_free() -> void:
 	var entry := Regiment.from_dict({"supplies": 50})
 	assert_eq(_run(entry, 3, 3, 11), 11)
 	assert_eq(entry.supplies, 50)
-	assert_eq(entry.march_read().run_supply_rem, 9900)
+	assert_eq(entry.march.run_supply_rem, 9900)
 	assert_true(UnitGait.run_substep(repo, entry, 3, 3, _substeps()))
 	assert_eq(entry.supplies, 49)
-	assert_eq(entry.march_read().run_supply_rem, 800)
+	assert_eq(entry.march.run_supply_rem, 800)
 
 func test_remainder_survives_json() -> void:
 	var straight := Regiment.from_dict({"supplies": 1000})
@@ -76,7 +76,7 @@ func test_remainder_survives_json() -> void:
 	split = Regiment.from_dict(JSON.parse_string(JSON.stringify(split.to_dict())))
 	_run(split, 100, 40, 4)
 	assert_eq(split.supplies, straight.supplies)
-	assert_eq(split.march_read().run_supply_rem, straight.march_read().run_supply_rem)
+	assert_eq(split.march.run_supply_rem, straight.march.run_supply_rem)
 
 func test_base_ration_comes_first_and_stores_never_go_negative() -> void:
 	# 103 in hand, 100 reserved for today's base: one run substep (3), then walk.
@@ -87,7 +87,7 @@ func test_base_ration_comes_first_and_stores_never_go_negative() -> void:
 	var tight := Regiment.from_dict({"supplies": 100, "run_supply_rem": 4000})
 	assert_false(UnitGait.run_substep(repo, tight, 100, 100, _substeps()))
 	assert_eq(tight.supplies, 100)
-	assert_eq(tight.march_read().run_supply_rem, 4000)
+	assert_eq(tight.march.run_supply_rem, 4000)
 	# The base itself short: walk, the hunger rules take it from there.
 	var hungry := Regiment.from_dict({"supplies": 99})
 	assert_false(UnitGait.run_substep(repo, hungry, 100, 1, _substeps()))
@@ -105,7 +105,7 @@ func _refresh_reference(state: GameState, code: String, entry: Regiment) -> void
 	if gait != null or entry.order != ArmySystem.ORDER_MARCH \
 			or ArmyRoute.is_naval(repo, state, code) or not UnitGait.commander_runs(repo, state, code):
 		return
-	if entry.tie_read().disengaging == 1:
+	if entry.tie.disengaging == 1:
 		entry.gait = _gait({"mode": "run", "reason": "withdrawal", "until": "march_end"})
 		return
 	if BattleTaskSystem.pursuing(repo, state, code):

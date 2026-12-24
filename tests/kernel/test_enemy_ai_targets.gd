@@ -559,7 +559,7 @@ func test_a_beaten_host_retreats() -> void:
 	assert_string_contains(EnemyAi.should_retreat(repo, s, host), "beaten", "it left the crown a field")
 	s.ai_hosts[host].field_lost_day = -1
 	for c: String in columns:
-		Regiment.edit_of(s, c).tie_part().disengaging = 1
+		Regiment.edit_of(s, c).tie.disengaging = 1
 	assert_string_contains(EnemyAi.should_retreat(repo, s, host), "beaten", "all of it falls back")
 
 
@@ -567,7 +567,7 @@ func test_one_broken_column_does_not_send_a_host_home() -> void:
 	var host := _host("main")
 	var s := _field(_appear(host))
 	var columns := EnemyAi.regiments_of(s, host)
-	Regiment.edit_of(s, columns[0]).tie_part().disengaging = 1
+	Regiment.edit_of(s, columns[0]).tie.disengaging = 1
 	assert_eq(EnemyAi.should_retreat(repo, s, host), "", "the others stand")
 	var battle := {"id": 1, "att": columns.slice(0, 2), "def": [], "town": ""}
 	s.battles.append(battle)

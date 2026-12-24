@@ -169,7 +169,7 @@ func test_an_order_against_another_foe_does_not_forbid_self_defence() -> void:
 func test_a_withdrawing_shooter_never_fires() -> void:
 	var f := _field(["infantry", "archers"], ["infantry"])
 	assert_true(_fires(f, f.att[1]))
-	Regiment.edit_of(f.state, f.att[1]).tie_part().battle_retreat = true
+	Regiment.edit_of(f.state, f.att[1]).tie.battle_retreat = true
 	assert_false(_fires(f, f.att[1]))
 	assert_false(f.att[1] in Drawn.pair_of(f, f.att[0]).att_shots)
 
@@ -189,7 +189,7 @@ func test_terms_forbid_fire() -> void:
 func test_a_captured_foe_is_shot_by_nobody() -> void:
 	var f := _field(["archers"], ["infantry"])
 	assert_true(_fires(f, f.att[0]))
-	Regiment.edit_of(f.state, f.def[0]).tie_part().captured = true
+	Regiment.edit_of(f.state, f.def[0]).tie.captured = true
 	assert_false(_fires(f, f.att[0]))
 
 

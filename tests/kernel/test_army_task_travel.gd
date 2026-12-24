@@ -26,7 +26,7 @@ func before_each() -> void:
 	e.dest_x_m = home.x
 	e.dest_y_m = home.y
 	e.order = ArmySystem.ORDER_GARRISON
-	e.march_part().unset("departure")
+	e.march.unset("departure")
 	e.unset("camp_town")
 	e.camp_state = Regiment.from_dict({"camp_state": {"phase": CampSystem.NONE}}).camp_state
 	id = _issue(center)
@@ -172,7 +172,7 @@ func test_battle_gates_travel_and_recall_stops_its_departure() -> void:
 	ArmyTasks.cancel(repo, s, id)
 	_receive(3, "cancelled")
 	assert_eq(s.regiments[code].order, ArmySystem.ORDER_GARRISON)
-	assert_false((s.regiments[code].march != null and s.regiments[code].march.holds("departure")))
+	assert_false(s.regiments[code].march.holds("departure"))
 
 func test_newest_received_task_owns_unit_even_after_its_recall() -> void:
 	_receive()
@@ -219,10 +219,10 @@ func test_recall_during_packing_cannot_restore_departure_on_later_day() -> void:
 	var engine := TickEngine.new(repo)
 	assert_eq(engine.resolve_day(s).status, "complete")
 	assert_eq(_at(), home, "the full packing day moves nothing")
-	assert_true((s.regiments[code].march != null and s.regiments[code].march.holds("departure")))
+	assert_true(s.regiments[code].march.holds("departure"))
 	ArmyTasks.cancel(repo, s, id)
 	_receive(2, "cancelled")
-	assert_false((s.regiments[code].march != null and s.regiments[code].march.holds("departure")))
+	assert_false(s.regiments[code].march.holds("departure"))
 	assert_eq(engine.resolve_day(s).status, "complete")
 	assert_eq(_at(), home)
 	assert_eq(s.regiments[code].order, ArmySystem.ORDER_GARRISON)
@@ -249,7 +249,7 @@ func test_battle_pause_discards_packed_search_departure_after_json() -> void:
 		"move_not_before_day": -1, "site": {"x_m": home.x, "y_m": home.y}}}).camp_state
 	_receive()
 	ArmyTasks.step_day(repo, s)
-	assert_true((s.regiments[code].march != null and s.regiments[code].march.holds("departure")))
+	assert_true(s.regiments[code].march.holds("departure"))
 	s.battles.append({"id": 1, "att": [code], "def": ["foe"]})
 	BattleContacts.halt(s, code)
 	s.day += 1
@@ -291,7 +291,7 @@ func test_recall_preserves_battle_owned_retreat_after_separation() -> void:
 	ArmyTasks.step_day(repo, s)
 	var safe := home - Vector2i(40000, 0)
 	ArmyRoute.aim_entry(repo, s.regiments[code], safe)
-	Regiment.edit_of(s, code).tie_part().disengaging = 1
+	Regiment.edit_of(s, code).tie.disengaging = 1
 	ArmyTasks.cancel(repo, s, id)
 	_receive(2, "cancelled")
 	assert_eq(_dest(), safe, "search recall must not halt the battle's withdrawal")

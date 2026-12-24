@@ -376,7 +376,7 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 	if town != "" and not holds(repo, state, kingdom, town):
 		town = ""
 	var arm := MapRegiments.regiment_arm(repo, reg)
-	var aim: Array = entry.march_read().halt_aim_m
+	var aim: Array = entry.march.halt_aim_m
 	if town == "" and near_m != NONE and aim.size() == 2:
 		var bound := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, Vector2i(int(aim[0]), int(aim[1]))))
 		var reach := int(repo.bal("army_spread_reach_m"))

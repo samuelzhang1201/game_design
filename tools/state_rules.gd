@@ -155,7 +155,7 @@ static func __units(repo: DataRepository, state: GameState, out: Array[String]) 
 			for key: String in shares:
 				var share: int = shares[key]
 				__want(out, share >= 0 and share <= 100, "%s has %s %d" % [code, key, share])
-			var service := entry.service_read()
+			var service := entry.house_service
 			var counts := {"supplies": entry.supplies, "owed": service.owed, "owed_months": service.owed_months, "free_days": service.free_days}
 			for key: String in counts:
 				var count: int = counts[key]

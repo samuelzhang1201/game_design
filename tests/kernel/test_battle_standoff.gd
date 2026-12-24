@@ -311,7 +311,7 @@ func test_formed_units_keep_places_once_the_newcomer_forms() -> void:
 
 func test_withdrawing_battle_still_forms() -> void:
 	var f := _fixture(300)
-	Regiment.edit_of(f.state, f.enemy).tie_part().disengaging = 1
+	Regiment.edit_of(f.state, f.enemy).tie.disengaging = 1
 	_day(f)
 	assert_true(BattleEngagement.side_leaves(f.state, f.battle, "def"))
 	assert_eq(_formed(f, f.a), f.state.absolute_day(), "no line to walk to: formed where it stands")

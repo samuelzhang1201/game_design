@@ -453,7 +453,7 @@ func test_a_march_out_of_a_battle_keeps_its_road() -> void:
 	entry.hold_after = {"stance": "hold", "facing": 90, "id": 1}
 	BattleSystem.step_battle(f.repo, f.state, int(f.battle.id))
 	assert_true(BattleSystem.battle_of(f.state, f.a).is_empty(), "it left on its order")
-	assert_true((entry.march != null and entry.march.holds("waypoints_m")), "by the way it was ordered")
+	assert_true(entry.march.holds("waypoints_m"), "by the way it was ordered")
 	assert_true(entry.holds("hold_after"), "to the front it was ordered to")
 
 

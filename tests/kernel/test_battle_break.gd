@@ -124,7 +124,7 @@ func test_a_unit_breaks_alone_at_20() -> void:
 	_day(f)
 	assert_eq(f["battle"]["broken"].keys(), [weak], "21 stands")
 	assert_true(BattleLines.cell_of(f["battle"], weak).is_empty())
-	assert_eq(Units.record(f["state"], weak).tie_read().withdrawal_cause, "rout")
+	assert_eq(Units.record(f["state"], weak).tie.withdrawal_cause, "rout")
 	assert_false(f["battle"].has("routed_side"), "one of three is not half")
 
 
@@ -164,7 +164,7 @@ func test_beaten_when_the_front_is_empty_and_no_reserve() -> void:
 	var f := _field(3, 1)
 	f["battle"]["broken"] = {f["ours"][0]: 1}
 	for code: String in f["ours"]:
-		Regiment.edit_of(f["state"], code).tie_part().battle_retreat = true
+		Regiment.edit_of(f["state"], code).tie.battle_retreat = true
 	assert_true(BattleBreak.beaten(repo, f["state"], f["battle"], "def"), "one of three broke, the others leave")
 
 
@@ -209,7 +209,7 @@ func test_ten_rounds_is_a_draw() -> void:
 	assert_eq(f["state"].battles, [])
 	var marcher: Regiment = Units.record(f["state"], f["theirs"][0])
 	assert_eq(marcher.order, ArmySystem.ORDER_MARCH, "the attackers go")
-	assert_eq(marcher.tie_read().let_go, f["ours"])
+	assert_eq(marcher.tie.let_go, f["ours"])
 	assert_ne(Units.record(f["state"], f["ours"][0]).order, ArmySystem.ORDER_MARCH, "the defenders hold the field")
 
 
@@ -262,15 +262,15 @@ func test_a_beaten_unit_leaves_the_battle_at_its_refuge() -> void:
 	var ends := _day(f).filter(func(event: Dictionary) -> bool: return event["kind"] == "end")
 	assert_eq(ends.map(func(event: Dictionary) -> String: return event["why"]), ["rout_attacker"])
 	assert_eq(ends[0]["left"].map(func(row: Dictionary) -> String: return row["why"]), ["rout"])
-	assert_gt(entry.tie_read().let_go_until, s.absolute_day() - 1)
+	assert_gt(entry.tie.let_go_until, s.absolute_day() - 1)
 
 
 func test_a_unit_halted_before_a_foe_has_no_refuge() -> void:
 	var f := _field(1, 1)
 	var entry := Regiment.edit_of(f["state"], f["theirs"][0])
-	entry.tie_part().battle_retreat = true
+	entry.tie.battle_retreat = true
 	entry.order = ArmySystem.ORDER_GARRISON
-	entry.march_part().halted_by = f["ours"][0]
+	entry.march.halted_by = f["ours"][0]
 	assert_false(BattleRetreat.at_refuge(repo, f["state"], f["theirs"][0]))
 
 
@@ -283,9 +283,9 @@ func test_a_unit_halted_before_a_peacetime_camp_of_its_realm_is_home() -> void:
 	var camped := String(f["theirs"][1])
 	s.foes.erase(camped)
 	var drawn := Regiment.edit_of(s, rider)
-	drawn.tie_part().battle_retreat = true
+	drawn.tie.battle_retreat = true
 	drawn.order = ArmySystem.ORDER_GARRISON
-	drawn.march_part().halted_by = camped
+	drawn.march.halted_by = camped
 	assert_true(BattleRetreat.at_refuge(repo, s, rider))
 
 
@@ -307,7 +307,7 @@ func test_no_order_turns_back_a_unit_that_broke() -> void:
 		"request": {"id": "w", "battle_id": 1, "side": "def", "kind": "hold", "params": {"regiment": f["ours"][1]}}}
 	assert_eq(BattleOrders.deliver(repo, s, "w")["status"], "delivered")
 	assert_eq(Units.record(s, f["ours"][0]).to_dict(), before.to_dict(), "it runs on")
-	assert_true(entry.tie_read().battle_retreat)
+	assert_true(entry.tie.battle_retreat)
 
 
 func test_a_battle_that_ends_lets_go_of_those_still_fleeing() -> void:
@@ -318,8 +318,8 @@ func test_a_battle_that_ends_lets_go_of_those_still_fleeing() -> void:
 	assert_eq(ends.map(func(event: Dictionary) -> String: return event["why"]), ["rounds"])
 	for code: String in f["ours"] + f["theirs"]:
 		var entry: Regiment = Units.record(s, code)
-		assert_false((entry.tie != null and entry.tie.holds("battle_retreat")) or (entry.tie != null and entry.tie.holds("withdrawal_cause")), code)
-	assert_true((Units.record(s, f["ours"][0]).tie != null and Units.record(s, f["ours"][0]).tie.holds("let_go_until")), "no foe draws it in while it runs")
+		assert_false(entry.tie.holds("battle_retreat") or entry.tie.holds("withdrawal_cause"), code)
+	assert_true(Units.record(s, f["ours"][0]).tie.holds("let_go_until"), "no foe draws it in while it runs")
 
 
 func test_a_broken_unit_with_nowhere_to_run_is_out_where_it_stands() -> void:
@@ -336,7 +336,7 @@ func test_a_broken_unit_with_nowhere_to_run_is_out_where_it_stands() -> void:
 	var ends := events.filter(func(event: Dictionary) -> bool: return event["kind"] == "end")
 	assert_eq(ends.map(func(event: Dictionary) -> String: return event["why"]), ["rout_attacker"])
 	assert_eq(Units.at_m(repo, s, code), at)
-	assert_true((Units.record(s, code).tie != null and Units.record(s, code).tie.holds("let_go_until")))
+	assert_true(Units.record(s, code).tie.holds("let_go_until"))
 
 
 func test_a_unit_that_broke_does_not_come_back_to_the_battle() -> void:

@@ -35,7 +35,7 @@ func test_a_king_who_does_nothing_owes_no_pay_in_year_one() -> void:
 		var s := k.state
 		for code: String in s.regiments:
 			var entry: Regiment = s.regiments[code]
-			assert_eq([entry.service_read().owed, entry.service_read().owed_months], [0, 0],
+			assert_eq([entry.house_service.owed, entry.house_service.owed_months], [0, 0],
 				"month %d: the crown owes %s" % [month, code])
 		for family: String in HouseContract.houses(repo, s):
 			assert_gt(int(s.houses[family]["purse"]), 0, "month %d: %s's purse" % [month, family])
@@ -55,7 +55,7 @@ func test_summoned_and_kept_the_houses_go_home_unpaid() -> void:
 		var s := k.state
 		var owed_months := 0
 		for code: String in s.regiments:
-			owed_months = maxi(owed_months, s.regiments[code].service_read().owed_months)
+			owed_months = maxi(owed_months, s.regiments[code].house_service.owed_months)
 		if behind < 0 and owed_months >= 1:
 			behind = month
 		if left < 0 and s.missives.any(func(m: Dictionary) -> bool: return String(m["kind"]) == "left_unpaid"):
@@ -163,7 +163,7 @@ func _all_come(s: GameState) -> bool:
 			return false
 	for code: String in s.regiments:
 		var entry: Regiment = s.regiments[code]
-		if entry.service_read().holds("service") and int(entry.service_read().service["from_day"]) > s.absolute_day():
+		if entry.house_service.holds("service") and int(entry.house_service.service["from_day"]) > s.absolute_day():
 			return false
 	return true
 
@@ -183,7 +183,7 @@ func _kings_share(s: GameState) -> Vector2i:
 
 ## The regiments serving now.
 func _serving(s: GameState) -> int:
-	return s.regiments.values().filter(func(e: Regiment) -> bool: return e.service_read().holds("service")).size()
+	return s.regiments.values().filter(func(e: Regiment) -> bool: return e.house_service.holds("service")).size()
 
 
 ## One month of days; the month's beat is left unanswered, as nobody is at the

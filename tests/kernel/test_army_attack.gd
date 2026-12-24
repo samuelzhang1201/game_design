@@ -60,7 +60,7 @@ func _put(e: Regiment, at: Vector2i) -> void:
 	e.dest_y_m = at.y
 	e.order = ArmySystem.ORDER_GARRISON
 	for key: String in ["departure", "route_m", "waypoints_m"]:
-		e.march_part().unset(key)
+		e.march.unset(key)
 	e.unset("camp_town")
 	e.camp_state = Regiment.from_dict({"camp_state": {"phase": CampSystem.NONE}}).camp_state
 
@@ -185,7 +185,7 @@ func test_the_save_keeps_whom_it_is_after() -> void:
 
 func test_a_halt_behind_a_comrade_is_no_news_while_it_follows_the_foe() -> void:
 	_attack()
-	Regiment.edit_of(s, code).march_part().halted_by = comrade
+	Regiment.edit_of(s, code).march.halted_by = comrade
 	assert_eq(ArmyMarch.arrival_headline(repo, s, code), "")
 	Regiment.edit_of(s, code).unset("follow_foe")
 	assert_eq(ArmyMarch.arrival_headline(repo, s, code)["key"], "news.army.halt_short")

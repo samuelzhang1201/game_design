@@ -72,7 +72,7 @@ func test_an_enemy_on_the_houses_land_adds_twenty_more() -> void:
 
 func test_pay_the_crown_owes_takes_twenty() -> void:
 	_regard(25)
-	Regiment.edit_of(s, String(s.regiments.keys()[0])).service_part().owed = 5
+	Regiment.edit_of(s, String(s.regiments.keys()[0])).house_service.owed = 5
 	var r := HouseSummons.answer(data, s, "Harrow", _four())
 	assert_eq([_part(r, "owed"), int(r["score"]["total"]), r["answer"]], [-20, 5, "all_late"])
 
@@ -161,7 +161,7 @@ func test_a_late_answer_starts_service_on_its_day() -> void:
 	_regard(5)
 	ActionSystem.new(data).execute(ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow", "regiments": _four()}), s)
 	_ride()
-	assert_eq(s.regiments[String(_four()[0])].service_read().service, {"from_day": s.absolute_day() + 15})
+	assert_eq(s.regiments[String(_four()[0])].house_service.service, {"from_day": s.absolute_day() + 15})
 
 func test_shield_money_moves_from_the_purse_to_the_treasury() -> void:
 	_regard(-40)
@@ -181,7 +181,7 @@ func test_a_second_summons_within_ninety_days_is_refused_unless_an_enemy_is_in()
 	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.summons_too_soon")
 	_foe_in(String(MapManors.controlled_provinces(data, s)[0]))
 	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.none_to_summon", "all of them serve")
-	Regiment.edit_of(s, _unseated()).service_part().unset("service")
+	Regiment.edit_of(s, _unseated()).house_service.unset("service")
 	assert_eq(sys.validate(req, s), Msg.ok())
 
 func test_a_summons_to_an_unknown_house_is_refused() -> void:
@@ -212,7 +212,7 @@ func test_a_summons_again_leaves_a_serving_regiment_as_it_is() -> void:
 	var code := String(HouseLevies.regiments_of(data, s, "Harrow").filter(
 		func(c: String) -> bool: return ArmyGround.seated_in(data, s, c) == "")[0])
 	var since := s.absolute_day() - 3
-	Regiment.edit_of(s, code).service_part().service = {"from_day": since}
+	Regiment.edit_of(s, code).house_service.service = {"from_day": since}
 	_foe_in(String(MapManors.controlled_provinces(data, s)[0]))
 	s.houses["Harrow"]["memory"] = int(s.houses["Harrow"]["memory"]) - 20  # the enemy adds 20: all_late again
 	var r := HouseSummons.answer(data, s, "Harrow", [])
@@ -220,7 +220,7 @@ func test_a_summons_again_leaves_a_serving_regiment_as_it_is() -> void:
 	assert_false(code in r["sent"])
 	ActionSystem.new(data).execute(ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow"}), s)
 	_ride()
-	assert_eq(s.regiments[code].service_read().service, {"from_day": since})
+	assert_eq(s.regiments[code].house_service.service, {"from_day": since})
 
 ## --- the counter-offer ---
 
@@ -274,7 +274,7 @@ func test_a_counter_that_lifts_the_answer_to_all_late_sends_the_rest_and_returns
 	for code: String in four.slice(0, 2):
 		assert_true(HouseLevies.is_kings(data, s, code), code)
 	for code: String in four.slice(2):
-		assert_eq(s.regiments[code].service_read().service, {"from_day": s.absolute_day() + 15}, code)
+		assert_eq(s.regiments[code].house_service.service, {"from_day": s.absolute_day() + 15}, code)
 	assert_eq(int(s.houses["Harrow"]["summons"]["shield_gold"]), 0)
 	assert_eq(s.metrics["treasury"], treasury - float(paid))
 	assert_eq(int(s.houses["Harrow"]["purse"]), purse + paid)
@@ -428,12 +428,12 @@ func test_a_number_among_the_regiments_is_refused_not_a_crash() -> void:
 func test_a_summons_with_no_one_to_ask_is_refused() -> void:
 	var today := s.absolute_day()
 	for code: String in HouseLevies.regiments_of(data, s, "Harrow"):
-		Regiment.edit_of(s, code).service_part().service = {"from_day": today + 15}
+		Regiment.edit_of(s, code).house_service.service = {"from_day": today + 15}
 	var sys := ActionSystem.new(data)
 	var want := Msg.make("order.refused.none_to_summon", {"house": "Harrow"})
 	assert_eq(sys.validate(ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow"}), s), want)
 	var code := _unseated()
-	Regiment.edit_of(s, code).service_part().unset("service")
+	Regiment.edit_of(s, code).house_service.unset("service")
 	assert_eq(sys.validate(ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow"}), s), Msg.ok(), "one to ask")
 
 ## Harrow's first regiment on no town's seat.

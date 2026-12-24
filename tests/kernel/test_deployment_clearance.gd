@@ -47,7 +47,7 @@ func _stand(s: GameState, code: String, at: Vector2i) -> void:
 	e.dest_y_m = at.y
 	e.order = ArmySystem.ORDER_STANDBY
 	e.camp_town = ""
-	e.march_part().unset("route_m")
+	e.march.unset("route_m")
 
 
 func _in_battle(s: GameState, code: String) -> void:
@@ -86,9 +86,9 @@ func test_the_block_ends_with_the_battle_or_the_retreat() -> void:
 	var q := String(_mine()[0])
 	var s := _lone()
 	_in_battle(s, q)
-	Regiment.edit_of(s, q).tie_part().battle_retreat = true
+	Regiment.edit_of(s, q).tie.battle_retreat = true
 	assert_eq(_radius(s, q), 1140, "a unit on its way out leaves its block")
-	Regiment.edit_of(s, q).tie_part().unset("battle_retreat")
+	Regiment.edit_of(s, q).tie.unset("battle_retreat")
 	assert_eq(_radius(s, q), 1500)
 	s.battles.clear()
 	assert_eq(_radius(s, q), 1140)
@@ -111,7 +111,7 @@ func _passer_detours(fighting: bool) -> bool:
 	for day: int in 6:                       # the disc comes into the day's walk after a few days
 		ArmyMarch.march_day(repo, s)
 		s.day = mini(s.day + 1, Calendar.DAYS_PER_TICK)
-		if not (s.regiments[r].march_read().route_m as Array).is_empty():
+		if not (s.regiments[r].march.route_m as Array).is_empty():
 			return true
 	return false
 

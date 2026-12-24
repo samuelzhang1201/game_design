@@ -427,7 +427,7 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 		prev = p
 		if acc > walk:
 			break
-	var free_of := me.battle_id if entry.tie_read().battle_retreat else -1
+	var free_of := me.battle_id if entry.tie.battle_retreat else -1
 	var near := ground.near(code, box_lo, box_hi, rs + ground.widest + 8, free_of, through)
 	var hit := __first_met(here, path, near, rs)
 	if hit == null or hit.dist > walk:
@@ -442,8 +442,8 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 	var dm := rs + near[bi].radius + 1
 	# A withdrawing column goes round an enemy too: halted there it could neither
 	# fight nor ever leave. Every other march stands before the enemy it meets.
-	var withdrawing := entry.tie_read().battle_retreat or entry.tie_read().disengaging == 1 \
-		or BattleRetreat.homeward(state, code) or (entry.house_service != null and entry.house_service.holds("cut_off"))
+	var withdrawing := entry.tie.battle_retreat or entry.tie.disengaging == 1 \
+		or BattleRetreat.homeward(state, code) or entry.house_service.holds("cut_off")
 	var halt := Verdict.new(Verdict.Kind.HALT, blocker)
 	halt.at = hit.at
 	halt.leg = hit.leg

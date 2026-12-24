@@ -390,7 +390,7 @@ func test_a_foe_that_fell_back_is_walked_home() -> void:
 	var s := SuiteData.campaign(repo, 11)
 	var rc := _march_foe(s, 30)
 	var f := Regiment.edit_of(s, rc)
-	f.tie_part().disengaging = 1
+	f.tie.disengaging = 1
 	var x := int(f.x_m)
 	ArmyMarch.march_day(repo, s)
 	f = s.foes[rc]

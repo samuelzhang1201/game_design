@@ -795,7 +795,7 @@ static func __men_fields(repo: DataRepository, state: GameState, family: String)
 	var free := -1
 	for code: String in own:
 		men += ArmySystem.living_count(repo, state, code)
-		var service := state.regiments[code].service_read()
+		var service := state.regiments[code].house_service
 		var left := service.free_days if service.holds("free_days") else int(repo.bal("house_free_days"))
 		free = left if free < 0 else mini(free, left)
 	return [

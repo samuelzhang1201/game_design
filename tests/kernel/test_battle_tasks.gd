@@ -194,7 +194,7 @@ func test_invalid_input_and_removed_targets_do_not_mutate_current_task() -> void
 	var sent := _order(f, "lost-target")
 	tasks.issue_task(f.repo, f.state, sent)
 	sent.task = "retreat"
-	Regiment.edit_of(f.state, f.enemy).tie_part().captured = true
+	Regiment.edit_of(f.state, f.enemy).tie.captured = true
 	assert_eq(tasks.deliver_task(f.repo, f.state, "lost-target").status, "invalid")
 	assert_eq(tasks.current(f.state, f.a).request.id, "keep")
 	var ledger: Dictionary = f.state.get("unit_tasks")[f.a]

@@ -494,7 +494,7 @@ func test_a_piece_walks_on_while_the_day_settles() -> void:
 	session.run(&"fixture", [func(st: GameState) -> void:
 		ArmyRoute.set_march(session.kernel.data, st, code, here + Vector2(60.0, 0.0))
 		var stored := Regiment.edit_of(st, code)
-		stored.march_part().unset("departure")
+		stored.march.unset("departure")
 		stored.camp_state = Regiment.Camp.new()
 		stored.camp_state.phase = CampSystem.NONE])
 	var units := _view()._units

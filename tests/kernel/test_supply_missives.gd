@@ -149,13 +149,13 @@ func test_the_row_adds_the_regiments_own_refill_purchases_and_keeps_the_remainde
 	ln["m_buy"] = 4
 	ln["m_bought"] = {"h1": 3}
 	ln["fee_milli"] = 500
-	Regiment.edit_of(s, code).provisions_part().month_part().m_buy = 6
-	Regiment.edit_of(s, code).provisions_part().month_part().m_bought = {"h1": 2, "h2": 5}
+	Regiment.edit_of(s, code).provisions.month.m_buy = 6
+	Regiment.edit_of(s, code).provisions.month.m_bought = {"h1": 2, "h2": 5}
 	var row := _row(SupplyLines.settle_month(repo, s), code)
 	assert_eq(int(row["buy"]), 10)
 	assert_eq(row["bought"], {"h1": 5, "h2": 5})
-	assert_eq(int(s.regiments[code].provisions_read().month_part().m_buy), 0)
-	assert_eq(s.regiments[code].provisions_read().month_part().m_bought, {})
+	assert_eq(int(s.regiments[code].provisions.month.m_buy), 0)
+	assert_eq(s.regiments[code].provisions.month.m_bought, {})
 	assert_eq(ln["m_bought"], {})
 	assert_eq(int(ln["fee_milli"]), 500, "a fraction still owed crosses the month")
 
@@ -247,7 +247,7 @@ func test_a_line_cancelled_mid_month_still_reports_its_fee_and_banks_its_skim() 
 	assert_eq(row["bought"], {"House A": 3})
 	assert_gt(int(row["skimmed"]), 0)
 	assert_eq(Governance.skimmed_on(s, String(row["governor"]), "supply_line"), int(row["skimmed"]))
-	assert_eq(int(s.regiments[code].provisions_read().month_part().m_fee), 0)
+	assert_eq(int(s.regiments[code].provisions.month.m_fee), 0)
 
 func test_the_skims_odd_units_carry_to_next_month() -> void:
 	var code := _land()

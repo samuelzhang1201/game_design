@@ -282,7 +282,7 @@ func test_a_regiment_without_living_men_defends_nothing() -> void:
 func test_a_captured_regiment_defends_nothing() -> void:
 	var province := _harrow_province()
 	_foe_in(province)
-	Regiment.edit_of(s, _crown_regiment_in(province)).tie_part().captured = true
+	Regiment.edit_of(s, _crown_regiment_in(province)).tie.captured = true
 	HouseContract.step_day(data, s)
 	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 1)
 
@@ -328,7 +328,7 @@ func test_the_crowns_own_province_taken_counts_for_no_house() -> void:
 	assert_ne(province, "")
 	_foe_in(province)
 	for code: String in s.regiments:
-		Regiment.edit_of(s, code).tie_part().captured = true
+		Regiment.edit_of(s, code).tie.captured = true
 	_raider_takes(province)
 	var before := s.houses.duplicate(true)
 	HouseContract.step_day(data, s)

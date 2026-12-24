@@ -152,7 +152,7 @@ func test_battle_keeps_due_departure_packing_and_saved() -> void:
 	e = s.regiments[code]
 	assert_eq(Vector2i(int(e.x_m), int(e.y_m)), origin)
 	assert_eq(e.camp_state.phase, CampSystem.PACKING)
-	assert_true((e.march != null and e.march.holds("departure")))
+	assert_true(e.march.holds("departure"))
 
 func _march_fixture() -> Dictionary:
 	var repo: DataRepository = SuiteData.flat_ground(SuiteData.repo())
@@ -195,7 +195,7 @@ func test_march_preview_does_not_release_the_live_camp() -> void:
 	assert_ne(ahead, origin, "the preview exercised departure movement")
 	e = s.regiments[code]
 	assert_eq(e.camp_state.phase, CampSystem.PACKING)
-	assert_true((e.march != null and e.march.holds("departure")), "forecasting never erases the saved order")
+	assert_true(e.march.holds("departure"), "forecasting never erases the saved order")
 	assert_eq(Vector2i(int(e.x_m), int(e.y_m)), origin)
 
 func test_stationary_camp_estimate_includes_two_late_packing_days() -> void:
@@ -232,7 +232,7 @@ func test_garrison_cancels_pending_departure_without_resetting_pack_deadline() -
 	var deadline := int(e.camp_state.move_not_before_day)
 	ArmyRoute.set_garrison(repo, s, code)
 	e = s.regiments[code]
-	assert_false((e.march != null and e.march.holds("departure")))
+	assert_false(e.march.holds("departure"))
 	assert_eq(int(e.camp_state.move_not_before_day), deadline)
 	s.day = deadline
 	ArmyMarch.march_day(repo, s)
@@ -259,8 +259,8 @@ func test_reaim_replaces_pending_destination_and_keeps_pack_deadline() -> void:
 	e = Regiment.edit_of(s, code)
 	ArmyRoute.aim_entry(repo, e, new_dest)
 	e = s.regiments[code]
-	assert_eq(int(e.march_read().departure["dest_x_m"]), new_dest.x)
-	assert_eq(int(e.march_read().departure["dest_y_m"]), new_dest.y)
+	assert_eq(int(e.march.departure["dest_x_m"]), new_dest.x)
+	assert_eq(int(e.march.departure["dest_y_m"]), new_dest.y)
 	assert_eq(int(e.camp_state.move_not_before_day), deadline)
 
 func test_clearance_halt_does_not_resume_the_departure_order() -> void:
@@ -298,7 +298,7 @@ func test_clearance_halt_does_not_resume_the_departure_order() -> void:
 	e = s.regiments[code]
 	assert_eq(String(e.order), ArmySystem.ORDER_GARRISON)
 	assert_ne(Vector2i(int(e.x_m), int(e.y_m)), origin)
-	assert_false((e.march != null and e.march.holds("departure")), "a clearance halt ends the deferred march intent")
+	assert_false(e.march.holds("departure"), "a clearance halt ends the deferred march intent")
 	s.day += 1
 	ArmyMarch.march_day(repo, s)
 	e = s.regiments[code]

@@ -304,7 +304,7 @@ func test_field_side_route_uses_saved_substep_budget_and_json_continuity() -> vo
 		{"action_code": "BATTLE_TASK", "unit_task_id": "flank"}).type, "delivered")
 	f.state.battles.clear()
 	Regiment.edit_of(f.state, f.a).unset("camp_state")
-	Regiment.edit_of(f.state, f.a).march_part().unset("departure")
+	Regiment.edit_of(f.state, f.a).march.unset("departure")
 	BattleTaskSystem.track_day(f.repo, f.state)
 	assert_eq(int(f.state.regiments[f.a].dest_x_m), BASE.x)
 	assert_eq(int(f.state.regiments[f.a].dest_y_m), BASE.y - SIDE_M)

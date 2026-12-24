@@ -368,8 +368,8 @@ func test_withdrawal_has_no_straight_line_fallback_across_water() -> void:
 	MarchPath.use(repo, grid)
 	assert_false(BattleRetreat.start_retreat(repo, state, code, b))
 	assert_ne(state.regiments[code].order, ArmySystem.ORDER_MARCH)
-	assert_false(state.regiments[code].tie_read().battle_retreat)
-	assert_string_contains(Words.text(repo, state, state.regiments[code].tie_read().withdrawal_reason), "Nowhere safe")
+	assert_false(state.regiments[code].tie.battle_retreat)
+	assert_string_contains(Words.text(repo, state, state.regiments[code].tie.withdrawal_reason), "Nowhere safe")
 
 func test_a_blocked_withdrawal_replans_without_charging_its_cost_again() -> void:
 	var state := _battle()
@@ -402,8 +402,8 @@ func test_a_column_let_go_from_a_quiet_battle_is_not_drawn_into_a_new_one_on_its
 	var foe_at := Vector2i(state.foes[foe].x_m, state.foes[foe].y_m)
 	assert_true(Units.within(at, foe_at, int(repo.bal("battle_contact_km") * 1000)), "the holder is inside contact reach")
 	ArmyRoute.set_march_m(repo, state, code, at - Vector2i(15000, 0))
-	entry.tie_part().disengaging = 1
-	entry.tie_part().let_go = [foe]
+	entry.tie.disengaging = 1
+	entry.tie.let_go = [foe]
 	var engine := TickEngine.new(repo)
 	var days := 0
 	while entry.order == ArmySystem.ORDER_MARCH and days < 20:
@@ -413,7 +413,7 @@ func test_a_column_let_go_from_a_quiet_battle_is_not_drawn_into_a_new_one_on_its
 		entry = state.regiments[code]
 		days += 1
 	assert_ne(entry.order, ArmySystem.ORDER_MARCH, "it reaches its march's end")
-	assert_false((entry.tie != null and entry.tie.holds("let_go")), "the mark goes when the march ends")
+	assert_false(entry.tie.holds("let_go"), "the mark goes when the march ends")
 
 
 ## The mark lasts only while the column is within battle_contact_km of those
@@ -436,11 +436,11 @@ func test_a_column_let_go_and_apart_from_its_old_battle_meets_a_fresh_enemy() ->
 	Regiment.edit_of(state, fresh).extra["battle_plan"] = "attack"
 	Play.place(repo, state, fresh, at + Vector2i(0, 1000), ArmySystem.ORDER_STANDBY)
 	ArmyRoute.set_march_m(repo, state, code, at - Vector2i(15000, 0))
-	entry.tie_part().disengaging = 1
-	entry.tie_part().let_go = [old]
+	entry.tie.disengaging = 1
+	entry.tie.let_go = [old]
 	var out := Play.day(TickEngine.new(repo), state, true)
 	assert_eq(String(out.status), "complete")
 	var met := state.battles.filter(func(b: Dictionary) -> bool:
 		return code in (b["att"] as Array) + (b["def"] as Array) and fresh in (b["att"] as Array) + (b["def"] as Array))
 	assert_eq(met.size(), 1, "it meets the fresh enemy")
-	assert_false((state.regiments[code].tie != null and state.regiments[code].tie.holds("let_go")), "apart from its old battle, the mark is gone")
+	assert_false(state.regiments[code].tie.holds("let_go"), "apart from its old battle, the mark is gone")

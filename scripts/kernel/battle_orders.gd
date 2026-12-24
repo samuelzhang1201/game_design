@@ -40,7 +40,7 @@ static func refusal(repo: DataRepository, state: GameState, order: Dictionary) -
 		return Msg.make("order.refused.warrant_army_left")
 	for member: String in battle[side]:
 		var entry := Units.record_or_start(repo, state, member)
-		if entry == null or entry.tie_read().captured or (MilitaryRoster.fit(state, member) <= 0 and (action != "surrender" or MilitaryRoster.living(state, member) <= 0)):
+		if entry == null or entry.tie.captured or (MilitaryRoster.fit(state, member) <= 0 and (action != "surrender" or MilitaryRoster.living(state, member) <= 0)):
 			return Msg.make("order.refused.warrant_army_unable")
 	if not action in BattleRules.legal_actions(repo, state, int(battle["id"]), side):
 		return Msg.make("order.refused.warrant_forbidden", {"kind": word(repo, action)})
@@ -202,7 +202,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 	var moves: Array[MenMove.OfCohort] = []
 	var evidence: Array = []
 	var captors: Array = battle[enemy].filter(func(code: String) -> bool:
-		return MilitaryRoster.fit(state, code) > 0 and not Units.record_or_start(repo, state, code).tie_read().captured)
+		return MilitaryRoster.fit(state, code) > 0 and not Units.record_or_start(repo, state, code).tie.captured)
 	captors.sort_custom(func(a: String, b: String) -> bool:
 		var origin := Units.at_m(repo, state, String(battle[side][0]))
 		var da := origin.distance_squared_to(Units.at_m(repo, state, a))
@@ -265,7 +265,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 	for code: String in codes:
 		var kept := __kept_row(repo, state, code)
 		if kept != null:
-			kept.tie_part().captured = true
+			kept.tie.captured = true
 		BattleReport.leave(state, battle, code)
 		battle[side].erase(code)
 	return {"accepted": true, "battle_id": int(battle["id"]), "captor_side": enemy,

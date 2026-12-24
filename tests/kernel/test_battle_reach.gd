@@ -45,8 +45,8 @@ func _at(f: Dictionary, code: String) -> Vector2i:
 ## halted before its own side's camps.
 func _held_withdrawal(f: Dictionary) -> void:
 	var entry := Regiment.edit_of(f.state, f.enemy)
-	entry.tie_part().battle_retreat = true
-	entry.tie_part().withdrawal_cause = "retreat"
+	entry.tie.battle_retreat = true
+	entry.tie.withdrawal_cause = "retreat"
 	entry.order = ArmySystem.ORDER_MARCH
 	entry.dest_x_m = -60000
 	entry.dest_y_m = 0
@@ -124,8 +124,8 @@ func test_a_pursuit_that_cannot_close_ends_the_battle() -> void:
 	assert_true(ended, "a battle nobody can fight is not kept")
 	assert_eq(days, int(f.repo.bal("battle_quiet_end_days")) + 1, "ended once it stood quiet")
 	assert_eq(_rounds(f).size(), 0)
-	assert_false((Units.record(f.state, f.enemy).tie != null and Units.record(f.state, f.enemy).tie.holds("battle_retreat")), "the withdrawal is over")
-	assert_eq(Units.record(f.state, f.enemy).tie_read().let_go, [f.a], "let go on its march")
+	assert_false(Units.record(f.state, f.enemy).tie.holds("battle_retreat"), "the withdrawal is over")
+	assert_eq(Units.record(f.state, f.enemy).tie.let_go, [f.a], "let go on its march")
 
 
 func test_a_holding_side_does_not_pursue() -> void:

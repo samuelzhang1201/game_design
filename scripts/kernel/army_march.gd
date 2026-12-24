@@ -28,10 +28,10 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			resume_departure(repo, state, code, state.regiments[code])
 		var entry := Regiment.edit_of(state, code)
 		var origin := entry.at()
-		var had_departure := entry.march != null and entry.march.holds("departure")
+		var had_departure := entry.march.holds("departure")
 		var was_packing := __packing(entry)
 		var pursuit_stopped := false
-		if not entry.tie_read().battle_retreat and entry.tie_read().disengaging != 1:
+		if not entry.tie.battle_retreat and entry.tie.disengaging != 1:
 			pursuit_stopped = BattleTaskSystem.credit_pursuit(repo, state, code, 0) \
 				or BattleTaskSystem.current(state, code).get("status", "") == "bounded"
 		if pursuit_stopped and entry.order == ArmySystem.ORDER_MARCH:
@@ -43,12 +43,12 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			var walked := march_one(repo, state, code, entry, state.absolute_day(), ground, pace_divisor,
 				substep_index, int(daily_budgets.get(code, -1)))
 			arrived_today = walked.arrived
-			if not entry.tie_read().battle_retreat and entry.tie_read().disengaging != 1:
+			if not entry.tie.battle_retreat and entry.tie.disengaging != 1:
 				BattleTaskSystem.credit_pursuit(repo, state, code, walked.metres, walked.stopped_by)
 		if had_departure and was_packing and not __packing(entry) and entry.at() != origin:
 			ArmyGround.leave(repo, state, code)
 		if arrived_today:
-			var halted_by := entry.march_read().halted_by
+			var halted_by := entry.march.halted_by
 			if BattleSystem.battle_of(state, code).is_empty() and (halted_by == "" or not ground.enemies(code, halted_by)):
 				# a column halted before a unit it is not at war with camps on the
 				# side it came from; before an enemy it stands where it halted
@@ -89,7 +89,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			var aim := Vector2i(fe.dest_x_m, fe.dest_y_m)
 			if march_one(repo, state, code, fe, state.absolute_day(), ground, pace_divisor,
 					substep_index, int(daily_budgets.get(code, -1))).arrived:
-				var hb := fe.march_read().halted_by
+				var hb := fe.march.halted_by
 				if BattleSystem.battle_of(state, code).is_empty() and hb != "" and not ground.enemies(code, hb):
 					spread_foe(repo, state, code, fe, aim, ground)
 			ground.moved(code, state.foes[code])
@@ -97,7 +97,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 
 ## `record` is the regiment `code` as it stands; one with a departure is taken to write.
 static func resume_departure(repo: DataRepository, state: GameState, code: String, record: Regiment) -> void:
-	if record.march == null or not record.march.holds("departure"):
+	if not record.march.holds("departure"):
 		return
 	var entry := Regiment.edit_of(state, code)
 	var departure: Dictionary = entry.march.departure
@@ -115,9 +115,9 @@ static func resume_departure(repo: DataRepository, state: GameState, code: Strin
 	var waypoints := MarchRoute.from_pairs(departure.get("waypoints_m", []))
 	var route := ArmyRoute.route_m_of(repo, here, waypoints, dest, ArmyRoute.is_naval(repo, state, code))
 	if not waypoints.is_empty() or route.size() > 1:
-		entry.march_part().route_m = MarchRoute.to_pairs(route)
+		entry.march.route_m = MarchRoute.to_pairs(route)
 	if not waypoints.is_empty():
-		entry.march_part().waypoints_m = MarchRoute.to_pairs(waypoints)
+		entry.march.waypoints_m = MarchRoute.to_pairs(waypoints)
 
 
 ## A host column halted by a FRIENDLY unit near its target does not queue down the
@@ -135,8 +135,8 @@ static func spread_foe(repo: DataRepository, state: GameState, code: String, ent
 	var reach := int(repo.bal("army_spread_reach_m"))
 	if MarchClearance.dist2(at, aim) > reach * reach:
 		var me := ground.unit(code)
-		var blocker := ground.unit(entry.march_read().halted_by)
-		var old_aim: Array = entry.march_read().halt_aim_m
+		var blocker := ground.unit(entry.march.halted_by)
+		var old_aim: Array = entry.march.halt_aim_m
 		if old_aim.size() != 2 or Vector2i(old_aim[0], old_aim[1]) != aim \
 				or me == null or blocker == null or ground.enemies(code, blocker.code):
 			return
@@ -165,7 +165,7 @@ static func untold_arrivals(repo: DataRepository, state: GameState, arrivals: Ar
 	var reach := int(repo.bal("army_arrival_told_m"))
 	return arrivals.filter(func(code: String) -> bool:
 		var entry: Regiment = state.regiments[code]
-		var march := entry.march_read()
+		var march := entry.march
 		var now := {"order_id": entry.order_id,
 			"before": march.road_blocked_by if march.holds("road_blocked_by") else march.halted_by,
 			"x_m": entry.x_m, "y_m": entry.y_m}
@@ -173,7 +173,7 @@ static func untold_arrivals(repo: DataRepository, state: GameState, arrivals: Ar
 		if not told.is_empty() and told["order_id"] == now["order_id"] and told["before"] == now["before"] \
 				and Units.within(Vector2i(int(told["x_m"]), int(told["y_m"])), Vector2i(now["x_m"], now["y_m"]), reach):
 			return false
-		Regiment.edit_of(state, code).march_part().arrival_told = now
+		Regiment.edit_of(state, code).march.arrival_told = now
 		return true)
 
 
@@ -185,14 +185,14 @@ static func arrival_headline(repo: DataRepository, state: GameState, code: Strin
 	if reg.is_empty() or String(reg.get("kingdom_code", "")) != repo.resolve_realm("player_realm"):
 		return ""
 	var own: Regiment = state.regiments.get(code)
-	var blocked := own.march_read().road_blocked_by if own != null else ""
+	var blocked := own.march.road_blocked_by if own != null else ""
 	if blocked != "":
 		return Msg.make("news.army.road_blocked", {"regiment": code,
 			"blocker": String(Units.row(repo, blocked, state).get("label", blocked)),
 			"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, reg))})
 	if ArmyAttack.foe_of(state, code) != "":
 		return ""   # its foe may have moved on, and it is sent on in the morning: the attack says itself how it ends
-	var halted_by := own.march_read().halted_by if own != null else ""
+	var halted_by := own.march.halted_by if own != null else ""
 	if halted_by != "":
 		return Msg.make("news.army.halt_short", {"regiment": code,
 			"blocker": String(Units.row(repo, halted_by, state).get("label", halted_by)),
@@ -263,7 +263,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 			var saved := Regiment.from_dict(row)
 			var current := Regiment.edit_of(state, code)
 			var task := BattleTaskSystem.current(state, code)
-			if not current.tie_read().battle_retreat and current.tie_read().disengaging != 1:
+			if not current.tie.battle_retreat and current.tie.disengaging != 1:
 				var bounded_now := BattleTaskSystem.credit_pursuit(repo, state, code, 0)
 				if bounded_now or task.get("status", "") == "bounded":
 					if current.order == ArmySystem.ORDER_MARCH:
@@ -275,7 +275,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 					saved_entries[code] = saved.to_dict()
 					ground.moved(code, current)
 					continue
-			if not BattleRetreat.may_withdraw(state, code) or current.tie_read().captured:
+			if not BattleRetreat.may_withdraw(state, code) or current.tie.captured:
 				saved.x_m = current.x_m
 				saved.y_m = current.y_m
 				saved.order = ArmySystem.ORDER_GARRISON
@@ -306,15 +306,15 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 			var walked := march_one(repo, state, code, saved, state.absolute_day(), ground,
 				pace_divisor, substep_index, budget, step_budget)
 			saved.extra["day_walked_m"] = walked_today + walked.metres
-			if saved.march_read().moved_day == state.absolute_day():
-				current.march_part().moved_day = state.absolute_day()
+			if saved.march.moved_day == state.absolute_day():
+				current.march.moved_day = state.absolute_day()
 			if not command_changed:
 				__copy_keys(current, saved, ["camp_state", "departure", "moved_day"])
 				if was_packing and not __packing(current):
 					ArmyGround.leave(repo, state, code)
 			if walked.arrived:
 				if state.regiments.has(code):
-					var halted_by := saved.march_read().halted_by
+					var halted_by := saved.march.halted_by
 					if command_changed:
 						current.x_m = saved.x_m
 						current.y_m = saved.y_m
@@ -339,11 +339,11 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 						if draft != null and draft.only_halts():
 							WarDrafts.strike(state, code)
 				else:
-					var halted_by := saved.march_read().halted_by
+					var halted_by := saved.march.halted_by
 					if BattleSystem.battle_of(state, code).is_empty() and halted_by != "" and not ground.enemies(code, halted_by):
 						# The halt made the halt point its destination (halt_before): round that, the column stays
 						# where it is. It takes a slot round the point it was bound for.
-						var halt_aim := saved.march_read().halt_aim_m
+						var halt_aim := saved.march.halt_aim_m
 						var aim := Vector2i(int(halt_aim[0]), int(halt_aim[1]))
 						spread_foe(repo, state, code, saved, aim, ground)
 					if command_changed:
@@ -372,14 +372,14 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 				# Today's saved walk moved the start of tomorrow's newly ordered road.
 				var here := current.at()
 				var dest := Vector2i(current.dest_x_m, current.dest_y_m)
-				var waypoints := MarchRoute.from_pairs(current.march_read().waypoints_m)
+				var waypoints := MarchRoute.from_pairs(current.march.waypoints_m)
 				var route := ArmyRoute.route_m_of(repo, here, waypoints, dest, ArmyRoute.is_naval(repo, state, code))
 				if not waypoints.is_empty() or route.size() > 1:
-					current.march_part().route_m = MarchRoute.to_pairs(route)
-				elif current.march != null:
+					current.march.route_m = MarchRoute.to_pairs(route)
+				else:
 					current.march.unset("route_m")
 			# pursuit bounds: a bound reached halts the march, today's saved walk included
-			if not current.tie_read().battle_retreat and current.tie_read().disengaging != 1 \
+			if not current.tie.battle_retreat and current.tie.disengaging != 1 \
 					and BattleTaskSystem.credit_pursuit(repo, state, code, walked.metres, walked.stopped_by):
 				ArmyRoute.clear_route(current)
 				__retire(saved, current)
@@ -400,8 +400,7 @@ static func __packing(entry: Regiment) -> bool:
 
 
 static func __drop_departure(entry: Regiment) -> void:
-	if entry.march != null:
-		entry.march.unset("departure")
+	entry.march.unset("departure")
 
 
 ## Make `to` carry each of `keys` as `from` does: saved where `from` saves it, gone where not.
@@ -411,7 +410,7 @@ static func __copy_keys(to: Regiment, from: Regiment, keys: Array[String]) -> vo
 	for key in keys:
 		if key in to:
 			to.unset(key)
-		elif to.march != null:
+		else:
 			to.march.unset(key)
 		if source.has(key):
 			taken[key] = source[key]
@@ -459,7 +458,7 @@ static func march_one(repo: DataRepository, state: GameState, code: String, entr
 static func __walk_one(repo: DataRepository, state: GameState, code: String, entry: Regiment,
 		abs_day: int, today: MarchWalk, ground: MarchGround, pace_divisor: int,
 		substep_index: int, daily_budget: int, step_budget: int) -> bool:
-	if entry.tie_read().captured:
+	if entry.tie.captured:
 		return false
 	if not BattleRetreat.may_withdraw(state, code) \
 			or entry.order != ArmySystem.ORDER_MARCH \
@@ -546,14 +545,14 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 		# a column that waits two days running for a road that does not clear
 		# stops where it stands: of two waiting on each other, the later code;
 		# the crown is told (arrival_headline), the AI simply re-plans
-		if entry.march_read().waited_day != abs_day:
-			entry.march_part().waited = entry.march_read().waited + 1
-			entry.march_part().waited_day = abs_day
-		entry.march_part().wait_on = waiting_on
-		if entry.march_read().waited >= 2 and _gives_way(state, code, waiting_on):
+		if entry.march.waited_day != abs_day:
+			entry.march.waited = entry.march.waited + 1
+			entry.march.waited_day = abs_day
+		entry.march.wait_on = waiting_on
+		if entry.march.waited >= 2 and _gives_way(state, code, waiting_on):
 			_stop_blocked(entry, here, waiting_on)
 			return true
-	elif entry.march != null:
+	else:
 		entry.march.unset("waited")
 		entry.march.unset("wait_on")
 	var left := MarchRoute.length_from(here, path)
@@ -574,7 +573,7 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 		return false
 	var final_rounding_arrival := daily_budget >= 0 and substep_index == divisor - 1 \
 		and bool(entry.extra.get("finish_today", false)) and not bool(entry.extra.get("day_detoured", false)) \
-		and entry.march_read().halted_by.is_empty() and after_walk <= float(divisor) \
+		and entry.march.halted_by.is_empty() and after_walk <= float(divisor) \
 		and not walked.limited
 	if wait_m < 0 and (walked.ahead.is_empty() or (not walked.limited \
 			and (left <= full or after_walk <= 1.0 or final_rounding_arrival))):
@@ -582,7 +581,7 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 		entry.y_m = entry.dest_y_m
 		if entry.at() != here:
 			_release_camp_on_movement(entry)
-		entry.march_part().moved_day = abs_day
+		entry.march.moved_day = abs_day
 		entry.order = ArmySystem.ORDER_GARRISON          # arrived: it holds the ground it was sent to
 		ArmyRoute.clear_route(entry)
 		today.passed = path
@@ -591,7 +590,7 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 	entry.y_m = walked.at.y
 	if entry.at() != here:
 		_release_camp_on_movement(entry)
-	entry.march_part().moved_day = abs_day
+	entry.march.moved_day = abs_day
 	today.passed = walked.passed
 	if entry.march.holds("route_m") or detoured:
 		# new arrays, never the old ones cut: a preview walks a copy
@@ -616,7 +615,7 @@ static func _stop_pursuit(entry: Regiment, at: Vector2i, abs_day: int) -> void:
 	entry.dest_x_m = at.x
 	entry.dest_y_m = at.y
 	entry.order = ArmySystem.ORDER_GARRISON
-	entry.march_part().moved_day = abs_day
+	entry.march.moved_day = abs_day
 	ArmyRoute.clear_route(entry)
 	ArmyRoute.drop_hold(entry)
 	__drop_departure(entry)
@@ -633,7 +632,7 @@ static func _release_camp_on_movement(entry: Regiment) -> void:
 ## blocker waits on it too and has the later code.
 static func _gives_way(state: GameState, code: String, blocker: String) -> bool:
 	var other := Regiment.of(state, blocker)
-	var mutual := other != null and other.march_read().wait_on == code and other.march_read().waited >= 1
+	var mutual := other != null and other.march.wait_on == code and other.march.waited >= 1
 	return not mutual or code > blocker
 
 
@@ -645,16 +644,16 @@ static func _stop_blocked(entry: Regiment, at: Vector2i, blocker: String) -> voi
 	entry.order = ArmySystem.ORDER_GARRISON
 	ArmyRoute.clear_route(entry)
 	ArmyRoute.drop_hold(entry)
-	entry.march_part().unset("waited")
-	entry.march_part().unset("wait_on")
-	entry.march_part().road_blocked_by = blocker
+	entry.march.unset("waited")
+	entry.march.unset("wait_on")
+	entry.march.road_blocked_by = blocker
 
 
 ## A column halted at `at` before `blocker`: an ARRIVAL there (order garrison,
 ## the destination here, the road and any hold parked for it dropped), marked
 ## `halted_by` and `halt_day`, and facing the unit.
 static func halt_before(entry: Regiment, at: Vector2i, blocker: MarchGround.Unit, abs_day: int) -> void:
-	entry.march_part().halt_aim_m = [entry.dest_x_m, entry.dest_y_m]   # where it was bound
+	entry.march.halt_aim_m = [entry.dest_x_m, entry.dest_y_m]   # where it was bound
 	entry.x_m = at.x
 	entry.y_m = at.y
 	entry.dest_x_m = at.x
@@ -662,6 +661,6 @@ static func halt_before(entry: Regiment, at: Vector2i, blocker: MarchGround.Unit
 	entry.order = ArmySystem.ORDER_GARRISON
 	ArmyRoute.clear_route(entry)
 	ArmyRoute.drop_hold(entry)
-	entry.march_part().halted_by = blocker.code
-	entry.march_part().halt_day = abs_day
+	entry.march.halted_by = blocker.code
+	entry.march.halt_day = abs_day
 	entry.facing_deg = ArmyRoute.facing_to(at, blocker.at)

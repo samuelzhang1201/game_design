@@ -509,11 +509,11 @@ func test_a_refill_that_buys_from_a_house_is_counted_on_the_regiment() -> void:
 		s.metrics["treasury"] = 100000.0
 		SupplyLines.day_step(repo, s)
 		var e: Regiment = s.regiments[c]
-		assert_gt(int(e.provisions_read().month_part().m_buy), 0)
-		assert_eq(100000.0 - float(s.metrics["treasury"]), float(e.provisions_read().month_part().m_buy), "the gold paid")
+		assert_gt(int(e.provisions.month.m_buy), 0)
+		assert_eq(100000.0 - float(s.metrics["treasury"]), float(e.provisions.month.m_buy), "the gold paid")
 		var units := 0
-		for h: String in e.provisions_read().month_part().m_bought:
-			units += int(e.provisions_read().month_part().m_bought[h])
+		for h: String in e.provisions.month.m_bought:
+			units += int(e.provisions.month.m_bought[h])
 		assert_eq(units, 100000 - int(TownStores.stock_of(s, held)["house"]), "the units bought, by house")
 		return
 	pending("no regiment stands in a realm town on this pack")

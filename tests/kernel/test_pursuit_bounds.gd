@@ -247,7 +247,7 @@ func test_region_contact_json_replay_preserves_positions_and_receipts() -> void:
 func test_a_unit_outside_its_region_defends_itself_without_pursuing() -> void:
 	var f := _region_fixture(-10)
 	f.battle.actions.def.kind = "attack"
-	Regiment.edit_of(f.state, f.def[1]).tie_part().battle_retreat = true
+	Regiment.edit_of(f.state, f.def[1]).tie.battle_retreat = true
 	var pair := Drawn.pair_of(f, f.a)
 	assert_eq([pair.get("kind", ""), pair.get("def", "")], ["line", f.enemy], "it still defends against the foe who attacks it")
 	assert_eq(Drawn.pair_of(f, f.def[1]), {}, "self-defence cannot authorize pursuit of the retreating enemy")

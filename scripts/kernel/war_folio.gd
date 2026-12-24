@@ -125,7 +125,7 @@ static func _state_of(repo: DataRepository, state: GameState, code: String, reg:
 static func conduct_rows(repo: DataRepository, state: GameState, code: String) -> Array:
 	var st := Units.record_or_start(repo, state, code)
 	var rows: Array = []
-	var forage := st.provisions_read().forage if st != null else ""
+	var forage := st.provisions.forage if st != null else ""
 	if forage != "":
 		rows.append(_row(Msg.make("conduct.row_foraging"),
 			Msg.make("conduct.state_law") if forage == "law" else Msg.make("conduct.state_desperate")))

@@ -88,9 +88,9 @@ func test_search_exhaustion_cancellation_and_withdrawal_never_resume_old_flank()
 	assert_eq(BattleTaskSystem.current(f.state, f.a).status, "search_failed")
 	f.state.battles = [f.battle]
 	f.state.unit_tasks[f.a].orders.flank.status = "received"
-	Regiment.edit_of(f.state, f.a).tie_part().battle_retreat = true
+	Regiment.edit_of(f.state, f.a).tie.battle_retreat = true
 	assert_eq(_action(f).kind, "retreat")
-	Regiment.edit_of(f.state, f.a).tie_part().unset("battle_retreat")
+	Regiment.edit_of(f.state, f.a).tie.unset("battle_retreat")
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "cancel", "unit": f.a,
 		"battle_id": Drawn.ID, "task": "cancel"}).status, "pending")
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "cancel").status, "received")
@@ -112,7 +112,7 @@ func test_only_the_foe_opposite_obstructs_and_a_withdrawing_one_grants_no_pursui
 		assert_eq(_action(f).kind, "hold" if file == 0 else "attack", "the interceptor in file %d" % file)
 		assert_eq(f.state.to_dict(), before, "contact/action queries never write receipts or RNG")
 	f.battle.cells[f.interceptor].file = 0
-	Regiment.edit_of(f.state, f.interceptor).tie_part().battle_retreat = true
+	Regiment.edit_of(f.state, f.interceptor).tie.battle_retreat = true
 	var action := _action(f)
 	assert_eq(action.kind, "attack", "original flank may continue when interceptor withdraws")
 	assert_false(action.has("pursuit_target"))
@@ -180,7 +180,7 @@ func test_real_field_encounter_pauses_task_and_keeps_known_target_geometry() -> 
 		var b := BattleSystem.battle_of(state, f.a)
 		b.actions[BattleRules.side_of(b, f.interceptor)] = {"kind": "retreat"}
 		Drawn.stand(state, f.interceptor, at + Vector2i(0, -20000))
-		Regiment.edit_of(state, f.interceptor).tie_part().battle_retreat = true
+		Regiment.edit_of(state, f.interceptor).tie.battle_retreat = true
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")
 		assert_true(BattleSystem.battle_of(state, f.a).is_empty(), "actual separation ends the interception")
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")

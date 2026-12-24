@@ -136,7 +136,7 @@ static func choices_for(repo: DataRepository, state: GameState, event: Dictionar
 	var battle := BattleSystem.battle_by_id(state, int(event.get("battle_id", -1)))
 	var unit := String(event.get("unit", ""))
 	var target_present: bool = not battle.is_empty() and unit in battle.get(String(event.get("side", "")), []) \
-		and state.regiments.has(unit) and not state.regiments[unit].tie_read().captured
+		and state.regiments.has(unit) and not state.regiments[unit].tie.captured
 	for row: Dictionary in repo.battle_event_choices:
 		if row.event_id != event.get("event_id", ""):
 			continue
