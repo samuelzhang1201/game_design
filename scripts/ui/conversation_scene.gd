@@ -1142,24 +1142,17 @@ func _play_minister(minister: ConversationBeats.OfMinister) -> void:
 			_costs_their_goodwill(sug))
 
 ## What an option costs and trades, written under it on the sheet so it is
-## read before it is taken. The trade-off is the pitch's own words; the gold
-## is OrderCosts' price for the action, or for a decree LawSystem.preview's
-## whole charge (the order, the law's own gold and one fee a courier). Each is a
-## message; [] for an option that costs nothing.
+## read before it is taken. The trade-off is the pitch's own words; what each purse
+## pays is the kernel's (its query `order_cost`: the whole price, fees and all). Each is
+## a message; [] for an option that costs nothing.
 func _option_cost(sug: Dictionary) -> Array:
 	var lines: Array = []
 	var tradeoff: Variant = sug.get("tradeoff", "")
 	if not Msg.is_blank(tradeoff):
 		lines.append(tradeoff)
-	var request = sug.get("request")
-	if request != null:
-		var gold := OrderCosts.gold_of(session.kernel.data, String(request.action_code))
-		if String(request.action_code) == LawSystem.ACTION:
-			var pv := LawSystem.preview(session.kernel.data, session.kernel.state, str(request.params.get("law", "")),
-				str(request.params.get("value", "")))
-			gold = float(int(pv["gold"]) + int(pv["fee"]))
-		if gold > 0.0:
-			lines.append(Msg.make("ui.talk.costs", {"gold": int(gold)}))
+	var cost: EventSystem.Cost = session.kernel.query(&"order_cost", [sug["request"]])
+	if cost != null:
+		lines.append_array(_paid_lines(cost))
 	return lines
 
 ## The purses as the event's costs were last worked out (_refresh_event_costs).
@@ -1192,15 +1185,20 @@ func _refresh_event_costs() -> void:
 ## An event choice's cost as messages: what each purse pays, how far short that leaves
 ## the treasury, and that somebody will mind (never who, nor how much).
 func _choice_cost(cost: EventSystem.Cost) -> Array:
+	var lines := _paid_lines(cost)
+	if cost.short() > 0:
+		lines.append(Msg.make("ui.talk.leaves_short", {"gold": cost.short()}))
+	if cost.minds:
+		lines.append(Msg.make("ui.talk.somebody_minds"))
+	return lines
+
+## What each purse pays, a message a purse.
+func _paid_lines(cost: EventSystem.Cost) -> Array:
 	var lines: Array = []
 	for pool: String in cost.paid:
 		var amount := int(cost.paid[pool])
 		lines.append(Msg.make("ui.talk.costs", {"gold": amount}) if pool == "treasury" \
 			else Msg.make("ui.talk.costs_from." + pool, {"amount": amount}))
-	if cost.short() > 0:
-		lines.append(Msg.make("ui.talk.leaves_short", {"gold": cost.short()}))
-	if cost.minds:
-		lines.append(Msg.make("ui.talk.somebody_minds"))
 	return lines
 
 ## Whether the option's cost row takes the opinion of the one who proposes it

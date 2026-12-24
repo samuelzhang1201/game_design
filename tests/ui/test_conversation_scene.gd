@@ -660,6 +660,22 @@ func test_an_option_tells_its_tradeoff() -> void:
 	var cost: Label = btn.get_parent().get_node("Cost")
 	assert_true(cost.visible, "written under the option, shown with it")
 
+## A purchase of grain names one price, the whole one: the gold and the factor's fee.
+func test_buying_grain_names_the_whole_price_once() -> void:
+	session.run(&"start_campaign", [42])
+	var request := ActionRequest.make("GOODS_BUY", {"pool": "civil", "gold": 500})
+	var sug := {"seat": "chancellor", "request": request, "pitch_key": "buy_grain",
+		"tradeoff": Msg.make("order.tradeoff.buy_grain", {"goods": "500"})}
+	var c := _scene_with([ConversationBeats.OfMinister.of("char_chancellor", "Aldwin Reeve", "Grain?", [sug])], TickReport.new())
+	await wait_process_frames(2)
+	var had: float = session.kernel.state.metrics["treasury"]
+	var said := c.option_cost(c.reply_buttons()[0])
+	session.run(&"try_execute", [request])
+	var whole := roundi(had - session.kernel.state.metrics["treasury"])
+	assert_string_contains(said, "Costs %d gold" % whole)
+	assert_eq(said.count("gold"), 1, said)
+	assert_string_contains(said, "500 civil goods")
+
 ## An event's choice says what it takes before it is taken, a debt in rubric, and
 ## says it anew when the treasury has changed under the open sheet.
 func test_an_events_choice_tells_its_cost() -> void:

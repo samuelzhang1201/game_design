@@ -427,6 +427,15 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 	state.recent_outcomes.append(outcome)
 	return outcome
 
+## What an order would take now, run on a copy of the state, so what is told is what
+## execute takes; null when it would be refused. The live state is untouched.
+func cost_of(req: ActionRequest, state: GameState) -> EventSystem.Cost:
+	if not Msg.is_ok(validate(req, state)):
+		return null
+	var after := StateTx.trial(state)
+	return EventSystem.Cost.between(state, after, execute(req, after).effects)
+
+
 func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 	if req.action_code in ["PRISONER_PROPOSE", "PRISONER_RESPOND", "PRISONER_SETTLE"]:
 		return _prisoner_action(req, state, true)

@@ -101,6 +101,7 @@ func _init(repo: DataRepository) -> void:
 	__queries = {
 		&"pending_decision": __pending_decision, &"battle_view": __battle_view,
 		&"review_drafts": __review_drafts, &"event_costs": __event_costs,
+		&"order_cost": __order_cost,
 	}
 
 
@@ -399,6 +400,10 @@ func __battle_view() -> Dictionary:
 ## What each answer to the pending event would take (EventSystem.costs): a what-if.
 func __event_costs() -> Dictionary:
 	return engine.events.costs(state) if state != null else {}
+
+## What an order would take now (ActionSystem.cost_of): a what-if. null when it is refused.
+func __order_cost(req: ActionRequest) -> EventSystem.Cost:
+	return engine.actions.cost_of(req, state) if state != null else null
 
 func __apply_event_choice(choice_id: String) -> OrderOutcome.OfEvent:
 	var out := engine.events.apply_choice(choice_id, state)

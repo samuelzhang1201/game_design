@@ -225,7 +225,8 @@ func test_what_the_minister_says_names_the_faction_and_the_price() -> void:
 			said = " ".join(Words.each(data, s, (beat as ConversationBeats.OfMinister).text))
 	assert_string_contains(said, "the Duke's party")
 	assert_string_contains(said, "Lord Edgar")
-	assert_string_contains(said, MapRegiments.grouped(FactionOrders.price_of(data, s, PARTY, EDGAR)))
+	var whole := FactionOrders.price_of(data, s, PARTY, EDGAR) + int(OrderCosts.gold_of(data, FactionOrders.SPLIT))
+	assert_string_contains(said, MapRegiments.grouped(whole), "his price and the go-between's")
 	assert_false(said.contains("{") or said.contains("missing template"), said)
 
 
