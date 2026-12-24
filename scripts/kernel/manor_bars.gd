@@ -14,11 +14,9 @@ static func worth_of(line: Dictionary) -> int:
 	return int(line.get("tax", 0)) + int(line.get("strategic", 0)) + int(line.get("civil", 0))
 
 
-## Every manor the bars may show, in cell order:
-## {cell, people, worth, estimate (bool), people_lo/hi, worth_lo/hi}; a scouted
-## manor's worth is -1 when its report predates the worth fact.
-static func rows(repo: DataRepository, state: GameState) -> Array:
-	var out: Array = []
+## Every manor the bars may show, in cell order.
+static func rows(repo: DataRepository, state: GameState) -> Array[ManorBar]:
+	var out: Array[ManorBar] = []
 	if state == null:
 		return out
 	var seen: Dictionary = {}
@@ -37,44 +35,50 @@ static func rows(repo: DataRepository, state: GameState) -> Array:
 		if seen.has(cell):
 			continue
 		var row := __estimated(cell, reports[cell])
-		if not row.is_empty():
+		if row != null:
 			out.append(row)
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["cell"]) < int(b["cell"]))
+	out.sort_custom(func(a: ManorBar, b: ManorBar) -> bool: return a.cell < b.cell)
 	return out
 
 
-## The tallest bar's figures among `rows` (the hi end of an estimate counts),
-## so every bar is drawn against the same scale: {people, worth}, at least 1.
-static func scale_of(rows_: Array) -> Dictionary:
-	var p := 1
-	var w := 1
-	for r: Dictionary in rows_:
-		p = maxi(p, int(r["people_hi"]))
-		w = maxi(w, int(r["worth_hi"]))
-	return {"people": p, "worth": w}
+## The most people among `bars`, at least 1 (the high end of an estimate counts), so every bar
+## is drawn against the same scale.
+static func most_people(bars: Array[ManorBar]) -> int:
+	var out := 1
+	for bar in bars:
+		out = maxi(out, bar.people.hi)
+	return out
 
 
-## The row for one manor as rows() has it, {} when the bars do not show it.
+## The most worth among `bars`, as most_people.
+static func most_worth(bars: Array[ManorBar]) -> int:
+	var out := 1
+	for bar in bars:
+		if bar.worth != null:
+			out = maxi(out, bar.worth.hi)
+	return out
+
+
+## The row for one manor as rows() has it, null when the bars do not show it.
 ## Only this manor is read: the map asks for the one under the pointer.
-static func row_of(repo: DataRepository, state: GameState, cell: int) -> Dictionary:
+static func row_of(repo: DataRepository, state: GameState, cell: int) -> ManorBar:
 	if state == null:
-		return {}
+		return null
 	var province := MapManors.province_of(repo, cell, state)
 	var known := repo.world_table("political", "provinces").has(province) if Intel.dev_all \
 		else province in MapManors.controlled_provinces(repo, state)
 	if known and cell in MapManors.manors_of_province(repo, province, state):
 		return __known(repo, state, cell)
 	var report: Dictionary = __reports(state).get(cell, {})
-	return __estimated(cell, report) if not report.is_empty() else {}
+	return __estimated(cell, report) if not report.is_empty() else null
 
 
 ## A manor the crown knows: its line's own figures.
-static func __known(repo: DataRepository, state: GameState, cell: int) -> Dictionary:
+static func __known(repo: DataRepository, state: GameState, cell: int) -> ManorBar:
 	var line := RealmEconomy.line_of(repo, state, cell)
 	var people := int(line.get("people", 0))
 	var worth := worth_of(line)
-	return {"cell": cell, "people": people, "worth": worth, "estimate": false,
-		"people_lo": people, "people_hi": people, "worth_lo": worth, "worth_hi": worth}
+	return ManorBar.new(cell, false, ManorFigure.new(people, people), ManorFigure.new(worth, worth))
 
 
 ## The newest credible report on each manor that has one: cell -> letter.
@@ -91,38 +95,31 @@ static func __reports(state: GameState) -> Dictionary:
 	return out
 
 
-## A manor known by a `report` alone: its range and middle; {} when the report
+## A manor known by a `report` alone: the ranges it gives; null when the report
 ## has no word of the people.
-static func __estimated(cell: int, report: Dictionary) -> Dictionary:
-	var f := {}
-	for x: Dictionary in report["facts"]:
-		f[String(x["key"])] = x
-	if not f.has("people"):
-		return {}
-	var p: Dictionary = f["people"]
-	var row := {"cell": cell, "estimate": true,
-		"people_lo": int(p["lo"]), "people_hi": int(p["hi"]),
-		"people": (int(p["lo"]) + int(p["hi"])) >> 1,
-		"worth": -1, "worth_lo": -1, "worth_hi": -1}
-	if f.has("worth"):
-		var w: Dictionary = f["worth"]
-		row["worth_lo"] = int(w["lo"])
-		row["worth_hi"] = int(w["hi"])
-		row["worth"] = (int(w["lo"]) + int(w["hi"])) >> 1
-	return row
+static func __estimated(cell: int, report: Dictionary) -> ManorBar:
+	var people: ManorFigure = null
+	var worth: ManorFigure = null
+	for fact: Dictionary in report["facts"]:
+		match String(fact["key"]):
+			"people":
+				people = ManorFigure.new(int(fact["lo"]), int(fact["hi"]))
+			"worth":
+				worth = ManorFigure.new(int(fact["lo"]), int(fact["hi"]))
+	return ManorBar.new(cell, true, people, worth) if people != null else null
 
 
 ## The bars' figures in words, for the manor's hover: exact for the crown's
 ## own land, "≈ lo–hi … (a spy's estimate)" for a scouted manor; "" for none.
 ## A message (manor.bars.*).
-static func words_of(r: Dictionary) -> Variant:
-	if r.is_empty():
+static func words_of(bar: ManorBar) -> Variant:
+	if bar == null:
 		return ""
-	if not bool(r["estimate"]):
-		return Msg.make("manor.bars.exact", {"people": Intel.num(int(r["people"])),
-			"worth": Intel.num(int(r["worth"]))})
-	var people := {"people_lo": Intel.num(int(r["people_lo"])), "people_hi": Intel.num(int(r["people_hi"]))}
-	if int(r["worth"]) >= 0:
-		people.merge({"worth_lo": Intel.num(int(r["worth_lo"])), "worth_hi": Intel.num(int(r["worth_hi"]))})
-		return Msg.make("manor.bars.estimate_worth", people)
-	return Msg.make("manor.bars.estimate", people)
+	if not bar.estimate:
+		return Msg.make("manor.bars.exact", {"people": Intel.num(bar.people.middle()),
+			"worth": Intel.num(bar.worth.middle())})
+	var figures := {"people_lo": Intel.num(bar.people.lo), "people_hi": Intel.num(bar.people.hi)}
+	if bar.worth == null:
+		return Msg.make("manor.bars.estimate", figures)
+	figures.merge({"worth_lo": Intel.num(bar.worth.lo), "worth_hi": Intel.num(bar.worth.hi)})
+	return Msg.make("manor.bars.estimate_worth", figures)
