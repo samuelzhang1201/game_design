@@ -120,7 +120,7 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `PrisonerBatch` | `prisoner_batch.gd` | `prisoner_batches`; frozen in a proposal and told in a battle's record (`BattleReport.Custody`), as rows | captives of one cohort in one holder's hands since one capture: who holds them, who took them and in which battle, how many are left, who of them is named, how many are wounded, how many went home. The men themselves stay in their cohort. `PrisonerBatch.Selection` is some of them, whom an agreement sends home. A `StateRecord`, written by `PrisonerSystem` after `PrisonerBatch.edit_of`. |
 | `CustodyEvent` | `custody_event.gd` | `prisoner_events` | that captives were taken, passed on or sent home: the digest of the request, the batches it touched and, for a holder that could guard no more, the `Handover` (from whom, to whom, how many went free, how many changed hands). A `StateRecord`, made once and never written; a repeat is told that it is done. A holder with no captives files none. |
 | `RecruitmentProject` | `recruitment_project.gd` | `recruitment_projects` | a levy the crown has paid for: the order (`Request`), the price it was given at (`Quote`), its cohorts, the days worked, why it waits or was ended, who stood in its regiments as it joined (`People`), the payment and the order's receipt. A `StateRecord`, edited in place through its methods. What the save says twice (`unit_code`, `equipment`, `build_days`, `commander_id`, `result`) is written from the request and the quote. |
-| `Siege` | `siege.gd` | `sieges` | one besieged town: its sides (town, attacker, defender, hosts, the crown's units), its figures (days, integrity, progress, the assault flags), the defence it raised, the men's plan and its `history` (`Siege.Line`), the bombardment, the blockade's `entries` (`Siege.Entry`) and `stores`. A `StateRecord`, edited in place through its methods; the flags are `bool`, saved as 0 or 1. |
+| `Siege` | `siege.gd` | `sieges` | one besieged town: its sides (town, attacker, defender, hosts, the crown's units), its figures (days, integrity, progress, the assault flags), the defence it raised, the men's plan and its `history` (`Siege.Line`), the bombardment, the blockade's `entries` (`Siege.Entry`) and `stores`. A `StateRecord`, edited in place through its methods; the flags are `bool`. |
 | `Occupation` | `occupation.gd` | `occupations` | one occupied town, either side's: occupier, who held it before, the house the manors went to, the host that holds it, the taker in words, the day, and each manor's house before. A `StateRecord`; only its holding host changes (`hand_to`). |
 | `TownTake`, `TownTake.Loss` | `town_take.gd` | `town_losses`, `town_takes` | the keys that make a town lost cost the crown once (town, host, day) and a town taken pay it once (town, the occupation's day). `StateRecord`s in a list, made once and never written. |
 | `HostMind` | `host_mind.gd` | `ai_hosts` | a raider host's mind: its mode and target, `think_day`, `plunder`, the `parent` of a garrison, its `deployment` before a town (`HostMind.Deployment`) and `siege_id`, what it has `raided` (`HostMind.Raid`), its truce and war-beat days. A `StateRecord`, edited in place through its methods. The keys an old save kept on a mind stay in `extra` until `Siege.migrate` takes them. |
@@ -152,8 +152,11 @@ one into the state:
 
 1. The class extends `StateRecord`: typed fields, the two lists, and the methods that read
    or change it. `static func from_dict` and a typed `clone` are two lines each
-   (`unit_roster.gd`). A saved form that differs from the field (a flag saved as 0 or 1)
-   is turned in `to_dict` and `read`, around `super` (`WarPlans.Stroke`).
+   (`unit_roster.gd`). A field is saved as what it is: a flag as true or false, a number
+   as a number. `read` also takes an old save's spelling of it (a flag as 0 or 1, or "0" or
+   "1"; a number as text), as the type of the field. A saved form that is a different
+   shape (`WarPlans.Stroke`'s points as pairs) is turned in `to_dict` and `read`, around
+   `super`.
 2. The field in `GameState` is typed (`Dictionary[String, Siege]`, `Array[Battle]`, or one
    record) and named in `GameState.RECORDS`. That makes `copy`, `fingerprints` and `StateTx`
    handle it. `GameState.to_dict` writes it with `StateRecord.save_table` / `save_list`
