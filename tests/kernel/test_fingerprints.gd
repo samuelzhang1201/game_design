@@ -64,7 +64,7 @@ func test_only_the_known_fields_hold_objects() -> void:
 		return not f in GameState.UNSAVED and _holds_object(state.get(f)))
 	holding.sort()
 	assert_eq(holding, ["ai_hosts", "characters", "foes", "hazards", "military_cohorts", "military_events", "military_rosters",
-		"regiments", "relationships", "rng", "war_plans"])
+		"regiments", "relationships", "rng", "town_stock", "war_plans"])
 
 
 func test_a_write_to_any_field_of_a_held_object_shows() -> void:
