@@ -340,14 +340,12 @@ static func retire(state: GameState, code: String) -> void:
 	state.supply_lines.erase(code)
 
 
-## A record's month figures (MONTH_KEYS and m_bought, house -> units) added into `month`.
+## A record's month figures (MONTH_KEYS and m_bought, house -> units) added into `month`: only
+## the figures `rec` carries, so a month that never counted one does not save it.
 static func __fold_month(month: Regiment.Month, rec: Dictionary) -> void:
-	month.m_drawn += int(rec.get("m_drawn", 0))
-	month.m_arrived += int(rec.get("m_arrived", 0))
-	month.m_claimed += int(rec.get("m_claimed", 0))
-	month.m_skim += int(rec.get("m_skim", 0))
-	month.m_fee += int(rec.get("m_fee", 0))
-	month.m_buy += int(rec.get("m_buy", 0))
+	for k: String in MONTH_KEYS:
+		if rec.has(k):
+			month.set(k, int(month.get(k)) + int(rec[k]))
 	add_houses(month.m_bought, rec.get("m_bought", {}))
 
 
