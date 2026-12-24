@@ -157,6 +157,7 @@ By hand, each by a script with one mason, `palaces/hand_house.py`: four levels o
 | --- | --- |
 | `palaces/build_palaces.py` | the three palaces |
 | `churches/build_churches.py` | the four churches; their dressed stone is a surface of its own, `dressed` |
+| `churches/build_minster.py` | the minster, of the churches' pieces: two towers at its front, a high nave on flying buttresses, transepts, a square-ended choir. It has no row in `map3d_houses.csv` and no file in the game: `--out` writes it to a folder to be looked at |
 | `town_hall/`, `market_hall/`, `manor_house/`, `cottages/`, `shop/`, `row_house/`, `galleried_inn/`, `merchant_d/`, `stable/` | the two halls, the manor house, the three cottages and the byre, the shop, the row house, the galleried inn, the merchant's house with two gables, the stable |
 | `harbour_crane/`, `watermill/`, `windmill/` | the crane and the mills; treadwheels, wheel and sails are a surface `wheel`, which the house shader turns |
 | `castle/` | the two keeps, the barracks, the belfry; their dressed stone is a surface `trim` (`castle/stonework.py`) |
