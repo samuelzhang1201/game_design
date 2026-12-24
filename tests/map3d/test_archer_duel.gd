@@ -8,12 +8,7 @@ const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const FOOT := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
 	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"}
-const TUNE_DATA := {"steal": 0.0, "double": 0.0, "hit": 0.0, "rest_min": 0.2, "rest_max": 0.2,
-	"reach_h": 30.0, "close_h": 0.6, "step_max_h": 1.0, "chain_lo": 0.1, "chain_hi": 0.2, "open_max": 0.0,
-	"fall_hold": 2.0, "fall_fade": 1.5,
-	"hitstop": 0.0, "near_m": 1000.0}
-## TUNE_DATA with the game's map3d_animation.csv rows (which clip a step, a halt and a fall play).
-var TUNE: Dictionary = TUNE_DATA.merged({"rows": preload("res://tests/suite_data.gd").repo().map3d_animation})
+var tune := Fixture.duel_tune()
 const DT := 0.05
 
 
@@ -62,7 +57,7 @@ func test_a_striking_foe_hits_the_archer_every_turn() -> void:
 	var archer_clips: Dictionary = {}
 	var foot_clips: Dictionary = {}
 	for i in 120:  # 6 s: several turns, the strikers alternating
-		driver.run(_battle(a, b), DT, true, TUNE)
+		driver.run(_battle(a, b), DT, true, tune)
 		archer_clips[a[0].anim.current_animation] = true
 		foot_clips[b[0].anim.current_animation] = true
 	assert_true(driver.is_duelling(a[0].anim), "the archer is paired with the foe that strikes")
@@ -78,7 +73,7 @@ func test_archers_against_archers_keep_their_blocks() -> void:
 	var a := [_fig("B", 0, Vector2(0, 10), archers)]
 	var b := [_fig("C", 0, Vector2(0, -10), archers)]
 	var driver := Map3DDuelDriver.new()
-	driver.run(_battle(a, b), DT, true, TUNE)
+	driver.run(_battle(a, b), DT, true, tune)
 	assert_false(driver.is_duelling(a[0].anim) or driver.is_duelling(b[0].anim), "no one strikes: no pair, no guard")
 
 
@@ -87,7 +82,7 @@ func test_an_unpaired_archer_keeps_its_action() -> void:
 	var a := [_fig("F", 0, Vector2(0, 10), FOOT)]
 	var b := [_fig("B", 0, Vector2(-10, -10), archers), _fig("B", 1, Vector2(0, -10), archers), _fig("B", 2, Vector2(10, -10), archers)]
 	var driver := Map3DDuelDriver.new()
-	driver.run(_battle(a, b), DT, true, TUNE)
+	driver.run(_battle(a, b), DT, true, tune)
 	assert_eq(driver.paired_slots("B"), [1] as Array[int], "the one opposite pairs")
 	assert_false(driver.is_duelling(b[0].anim) or driver.is_duelling(b[2].anim),
 		"the archers left over are not claimed to guard: they keep shooting")
@@ -106,6 +101,6 @@ func test_a_lost_archer_falls_with_death() -> void:
 	node.add_child(anim)
 	add_child_autofree(node)
 	var driver := Map3DDuelDriver.new()
-	driver.fall(Fixture.figure(node, [anim]), archers, TUNE)
+	driver.fall(Fixture.figure(node, [anim]), archers, tune)
 	assert_eq(anim.current_animation, "DEATH")
 	assert_false(node.is_queued_for_deletion(), "it lies, then fades, rather than vanishing")

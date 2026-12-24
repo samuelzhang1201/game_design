@@ -4,36 +4,33 @@ extends RefCounted
 ## guard (`claim`) in its place in the block, and goes back to its piece's own action when its fight
 ## is over (`hand_back`); and the pace of a walk (`step_rate`). Static: it keeps nothing.
 
-static func claim(f: Map3DDuellist, tune: Dictionary) -> void:
+static func claim(f: Map3DDuellist, clips: Map3DClipTune) -> void:
 	f.anim.set_meta("duel", true)
 	Map3DClipChain.stop(f.anim)
-	guard(f.anim, tune)
+	guard(f.anim, clips)
 
 
 ## A duellist stands his guard (map3d_animation.csv's duel_guard row).
-static func guard(anim: AnimationPlayer, tune: Dictionary) -> void:
-	var row := Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.DUEL_GUARD)
+static func guard(anim: AnimationPlayer, clips: Map3DClipTune) -> void:
+	var row := clips.row(Map3DSituations.DUEL_GUARD)
 	if not row.is_empty():
 		start(anim, String(row["action"]), 0.0, float(row["blend_s"]), true)
 
 
 ## `anim`, the player of `piece`'s figure `key`, goes back to the piece's own action (its chain, if it chains).
-static func hand_back(anim: AnimationPlayer, piece: Map3DPiece, key: String, tune: Dictionary) -> void:
+static func hand_back(anim: AnimationPlayer, piece: Map3DPiece, key: String, clips: Map3DClipTune) -> void:
 	anim.remove_meta("duel")
 	anim.speed_scale = 1.0
 	var action := piece.clip.action
 	if action == "":
-		guard(anim, tune)
+		guard(anim, clips)
 		return
-	act(anim, piece, action, key, tune)
+	act(anim, piece, action, key, clips)
 
 
 ## Plays `action` on one figure of `piece`, its chain if it chains.
-static func act(anim: AnimationPlayer, piece: Map3DPiece, action: String, key: String, tune: Dictionary) -> void:
-	var clips: Array = piece.build.chains.get(action, [])
-	Map3DAnimator.act([anim], action, float(Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.FIGURE_RELEASED).get("blend_s", 0.0)), key,
-		{} if clips.is_empty() else {"clips": clips, "lo": tune["chain_lo"], "hi": tune["chain_hi"],
-			"guard": Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.CHAIN_GUARD)})
+static func act(anim: AnimationPlayer, piece: Map3DPiece, action: String, key: String, clips: Map3DClipTune) -> void:
+	Map3DAnimator.act([anim], action, clips.blend_s(Map3DSituations.FIGURE_RELEASED), key, clips.chain(piece, action))
 
 
 ## A stepping figure's MARCH rate: its drawn step `moved` (world XZ) this frame
