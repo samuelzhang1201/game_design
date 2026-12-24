@@ -3,9 +3,9 @@
 > **Status.** Built: the five founding
 > seats, the concern scan, suggestions, opinion drift, tone and promises,
 > the relationship graph's shocks and healing, the rivals and friends that
-> form by themselves, the random events, and Tomas's faction as far as
-> conspiracy.
-> **Not yet built:** scaffolding decay, council debates, recruitment,
+> form by themselves, the order that fills an empty seat, the random events,
+> and Tomas's faction as far as conspiracy.
+> **Not yet built:** scaffolding decay, council debates,
 > factions that form by themselves, the revolt and deposition,
 > assassination, aging and succession — those sections below are design
 > intent, marked where they stand; PRD §6 names the issue of each. Time: a tick
@@ -45,7 +45,7 @@ The important architectural point: **the kernel decides who speaks and what they
 - From the month after the four figures are set until the reckoning, the lines are the bond's (`PROLOGUE_ACTS.md` §3.4). The purse and the stores are weighed by where this month's income leaves them on the day of the reckoning (`by_tick`); the peace and the people are spoken of 5 points before the bond's line (`warn`), and a king who burned the mills is held to the iron bond.
 - The bond itself stands on a page of the MISSIVE board (`CHAPTER_0.md` §7): each line, where the realm is today, and the month it is read. The page reads the lines the reckoning reads (`Bond`), the council its own rows of the same lines; `test_bond.gd` holds the two together on both roads. The realm card's unrest turns red where the Chancellor speaks, 5 points before the line on the page.
 - At other times the treasury has to hold three months of the men's pay and the ministers' salaries, the stores what counts as a fed valley (less in the lean year before the bond), and unrest, the people's contentment, the church's regard, the army's quality and the crown's legitimacy each have a line of their own.
-- The month's pay that empties the treasury, and a faction the king was told of, are concerns too.
+- The month's pay that empties the treasury, a faction the king was told of, and an empty seat somebody can be asked to, are concerns too.
 
 **Each trouble has a seat that speaks for it**: the Steward for the purse and the stores, the Chancellor for the peace, the Chaplain for the people and the church, the Marshal for the army, the Spymaster for the crown's name. With that chair empty the first filled seat of `council_seats.csv` speaks, so an empty chair keeps nothing quiet.
 
@@ -60,6 +60,7 @@ The important architectural point: **the kernel decides who speaks and what they
 | The church | Chaplain: endow it | Marshal: the host spares the churches | |
 | The army | Marshal: drill | | |
 | The crown's name | Spymaster: answer the rumours | Marshal: envoys are safe | |
+| An empty seat | the minister who would have one candidate | the minister who would have another | |
 
 An answer that is already the law, or that the crown cannot give or pay for, is left out and the next takes its place.
 
@@ -68,6 +69,26 @@ An answer that is already the law, or that the crown cannot give or pay for, is 
 **In a quiet month** the standing menu fills up to two suggestions, the one proposed longest ago first: drill, a road, an endowment, scholars, a charter for the guilds, a tournament, the rumours answered.
 
 `tools/balance/council_advice.gd` prints what the council said, month by month, over the reigns of the six named policies.
+
+## Filling a seat
+
+A minister who leaves the court or dies leaves an empty seat, and what it costs the crown (`vacancy_penalty`) lasts until somebody sits there. `RECRUIT_COURTIER` (`seat`, `candidate`; `CouncilSeats`) fills it. Who can be asked to which seat are the rows of `data/council/candidates.csv`: people the court already has, each with the first month they can be asked, a condition (`requires`), what they ask for, and the minister who puts them forward.
+
+| Candidate for Chancellor | Asks for | Put forward by | Cannot be asked |
+|---|---:|---|---|
+| Queen Victoria | 300 gold | the Steward | |
+| Lady Corina | 250 | the Marshal | once the crown's men sat down in her hall (C0-32, `struck_first`) |
+| Guildmaster Tessa | 200 | the Chaplain | |
+
+- **The better one costs more.** All three are below Aldwin Reeve in the seat's skill, so losing him is felt. The order's own 40 gold comes on top.
+- **Not before month 14**: the New Year's Council of month 13 (C0-20) finds the chair empty.
+- **Nobody who thinks ill of the king serves him**: below `recruit_min_opinion` (0) the candidate refuses, and the refusal says what may change it. One who has a seat, has left the court, is dead or is a prisoner cannot be asked.
+- **It is remembered**: the one seated thinks the better of the king (+10), each other candidate who could have had the seat the worse (−5). A commander gives up the regiment.
+- **The council asks for it** every month the chair is empty, and two ministers name two people for it. A grave trouble, such as a dearth, is heard first.
+
+Only the Chancellor's seat has candidates: nothing in the prologue empties another. Whatever first can (#1244) adds the rows, and with them the check of the scenes that call that minister by name.
+
+**The scenes keep to the truth.** A scene that means the office asks for `seat_filled=<seat>`; one that means the person asks for `holds=<seat>:<character id>`. The scenes that depend on it are in `PROLOGUE_ACTS.md` §3.7.
 
 ## Why this fixes the blank-page problem
 
@@ -268,7 +289,7 @@ skills, ideology and `policy_sensitivity`, traits, opinion with its reason
 log, seat, family, kingdom); appointments are `GameState.council`
 (seat → id); promises are `GameState.promises`; relationships are
 `GameState.relationships`. Factions are
-`GameState.factions`; the candidate pool does not exist yet.
+`GameState.factions`; who can be asked to a seat is `data/council/candidates.csv`.
 
 ```
 character(id, session_id, name, dynasty_id, birth_tick, death_tick, gender,
@@ -310,7 +331,7 @@ Don't build all of this at once. Order (the authoritative build order is PRD §6
 1. **Five founding seats, fixed starting characters, briefing + clickable suggestions.** This alone validates the guidance concept and is the highest-value piece. — *built*
 2. **Opinion drift from ideology distance.** Ministers start visibly agreeing and disagreeing. — *built*
 3. **Council debates and `COUNCIL_DEBATE_RULE`.** — *not yet built*
-4. **Recruitment pool and `RECRUIT_COURTIER`** at year 1. — *not yet built* (the action row and its cost exist; `ActionSystem` does not execute it)
+4. **Recruitment pool and `RECRUIT_COURTIER`** at year 1. — *built* for the Chancellor's seat, the only one the prologue empties
 5. **Factions through stage 3 (obstruction).** Stop here for the first playable build. — *built, for Tomas's, with the king's two orders against it, and stage 4*
 6. Stages 4–6, conspiracies, assassination, succession. — *not yet built*
 

@@ -46,6 +46,7 @@
 - During a talk the council column shows where you are, who is present and all that was said. Click a face to speak to that person; with nobody picked out you speak to everyone there. **Move** takes you to another place in the capital, at no cost in time.
 - Outside a talk the column holds the court's record, the council's lettered suggestions and the order box. The suggestions are the month's: they stand until the month closes and the next ones take their place, and one you have taken is greyed out.
 - **Click a suggestion** to carry it out at once, or **type an order** in plain words. A typed order gets a reply, then the ledger lines that actually applied. The council hears only so many typed lines a month.
+- When a chair at the council stands empty, the council says so and names people for it. Take one of them, or type whom you want: each asks a price, one who thinks ill of you refuses, and those passed over mind.
 - Every order costs something: gold, goods, or someone's opinion. Ministers remember: opinions move for stated reasons, promises you make fall due, and a broken promise is the worst insult you can give.
 
 ## Land and money

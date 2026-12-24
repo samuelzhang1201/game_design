@@ -74,9 +74,10 @@ class Deed:
 		return SOMETIMES
 
 
-	## Of these the ledger names only what became of a loan, and who was bought out of a faction.
+	## Of these the ledger names only what became of a loan, who was bought out of a faction and
+	## who took a seat at the council.
 	func line(_data: DataRepository) -> Variant:
-		return reason if kind in ["loan", "departure"] else ""
+		return reason if kind in ["loan", "departure", "seated"] else ""
 
 
 ## `reason_label`: the reason of a metric or gold line whose own op names none

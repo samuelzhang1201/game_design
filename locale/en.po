@@ -197,6 +197,9 @@ msgstr "Awaiting a qualified existing noble identity after reorganization"
 msgid "army.personnel.battle_round"
 msgstr "{outcome} at {place}, battle day {day}; the attacker in {attacker_lower}, the defender in {defender_lower}"
 
+msgid "army.personnel.called_to_council"
+msgstr "The commander was called to a seat at the council"
+
 msgid "army.personnel.desertion"
 msgstr "Desertion into civilian life: {regiment}"
 
@@ -2097,6 +2100,9 @@ msgstr "The levies grow soft. Quality stands at {value} — I would not march th
 msgid "council.template.concern_church_opinion.any.0.text"
 msgstr "The pulpits grow cold toward us. The church's regard stands at {value}."
 
+msgid "council.template.concern_empty_seat.any.0.text"
+msgstr "There is an empty chair at this table, my lord, and its papers have begun to come to the rest of us."
+
 msgid "council.template.concern_faction.any.0.text"
 msgstr "My lord, {faction} will not go quiet by itself. Every month we leave it, more is said in its name."
 
@@ -3415,6 +3421,9 @@ msgstr "The decree is sealed, and the couriers ride for every place that must ke
 msgid "council.template.outcome_levy_raise.any.0.text"
 msgstr "Sergeants drill the standing ranks on every green."
 
+msgid "council.template.outcome_recruit_courtier.any.0.text"
+msgstr "A page dusts the empty chair, and by evening somebody is sitting in it."
+
 msgid "council.template.outcome_spy_mission.any.0.text"
 msgstr "Coin changes hands in quiet rooms."
 
@@ -3486,6 +3495,15 @@ msgstr "Give me the coin and I will give you an army worth fearing. {tradeoff}"
 
 msgid "council.template.pitch_raise_tax.any.0.text"
 msgstr "Raise the rate a point. {tradeoff}"
+
+msgid "council.template.pitch_recruit_char_guildmaster_tessa.any.0.text"
+msgstr "Guildmaster Tessa ends more quarrels in a week than we do in a season. Ask her to the table. {tradeoff}"
+
+msgid "council.template.pitch_recruit_char_lady_corina.any.0.text"
+msgstr "Lady Corina governs Ashvale, and nobody there is ever late with an answer. Ask her to the table. {tradeoff}"
+
+msgid "council.template.pitch_recruit_char_queen.any.0.text"
+msgstr "The Queen was brought up in a counting-house, and she has read every page we have shown her. Ask her to the table. {tradeoff}"
 
 msgid "council.template.pitch_sell_grain.any.0.text"
 msgstr "The stores hold more than we need. Sell some of it. {tradeoff}"
@@ -3564,6 +3582,15 @@ msgstr "Raise the levies. Drill them well."
 
 msgid "council.template.reply_raise_tax.any.0.text"
 msgstr "Raise the rate. I will bear the grumbling."
+
+msgid "council.template.reply_recruit_char_guildmaster_tessa.any.0.text"
+msgstr "Send to the Guildhall for Tessa. Tell her it is about a chair."
+
+msgid "council.template.reply_recruit_char_lady_corina.any.0.text"
+msgstr "Write to Lady Corina. The chair is hers if she wants it."
+
+msgid "council.template.reply_recruit_char_queen.any.0.text"
+msgstr "Then I will ask the Queen, and I will ask her properly."
 
 msgid "council.template.reply_sell_grain.any.0.text"
 msgstr "Sell what we can spare, and not a sack more."
@@ -4160,7 +4187,7 @@ msgid "data.action.realm_gift.label"
 msgstr "Send a gift of gold to a foreign realm"
 
 msgid "data.action.recruit_courtier.label"
-msgstr "Recruit someone to court"
+msgstr "Fill a seat at the council"
 
 msgid "data.action.seat_unlock.label"
 msgstr "Establish a new council seat"
@@ -14703,6 +14730,12 @@ msgstr "rewarded with gold"
 msgid "opinion.reason.seat_wanted"
 msgstr "an ambitious rival at court has an eye on the seat of {seat}"
 
+msgid "opinion.reason.seat_went_to"
+msgstr "the {seat_lower}'s seat went to {character}"
+
+msgid "opinion.reason.seated"
+msgstr "given the {seat_lower}'s seat"
+
 msgid "opinion.reason.told_truth"
 msgstr "told the truth about {subject}"
 
@@ -15143,6 +15176,9 @@ msgstr "No such building: {building_id}"
 msgid "order.refused.no_building_there"
 msgstr "There is no {building} at {manor}"
 
+msgid "order.refused.no_candidate"
+msgstr "That person cannot be asked to the {seat_lower}'s seat now"
+
 msgid "order.refused.no_choice_awaits"
 msgstr "no such choice awaits"
 
@@ -15187,6 +15223,9 @@ msgstr "The crown owes no open loan {loan}"
 
 msgid "order.refused.no_such_realm"
 msgstr "No foreign realm by that name: {kingdom}"
+
+msgid "order.refused.no_such_seat"
+msgstr "There is no such seat at the council"
 
 msgid "order.refused.no_supply_point"
 msgstr "{regiment} has no supply point"
@@ -15512,6 +15551,9 @@ msgstr "Your own purse cannot afford to hurry {manor} by {days_as_days} ({price}
 msgid "order.refused.seat_already_held"
 msgstr "{regiment} already holds {town}"
 
+msgid "order.refused.seat_held"
+msgstr "{character} holds the {seat_lower}'s seat"
+
 msgid "order.refused.seat_no_town"
 msgstr "{regiment} has no town to enter"
 
@@ -15767,6 +15809,9 @@ msgstr "That waypoint is off the map"
 msgid "order.refused.will_not_lend"
 msgstr "{lender} will not lend to the crown"
 
+msgid "order.refused.will_not_serve"
+msgstr "{character} thinks too ill of you to sit at your table. A reward or a word in private may change that"
+
 msgid "order.refused.workshop_rate_already"
 msgstr "The war workshop at {manor} already runs {rate}"
 
@@ -15982,6 +16027,9 @@ msgstr "Gold and grumbling; the ranks fill out."
 msgid "order.tradeoff.raise_tax"
 msgstr "Gold now; unrest creeps up while the rate stays high."
 
+msgid "order.tradeoff.recruit"
+msgstr "{character} would take the {seat_lower}'s seat for {gold} gold, and those not asked would mind."
+
 msgid "order.tradeoff.sell_grain"
 msgstr "{gold} gold into the treasury; what is sold is not there in a bad year."
 
@@ -16096,6 +16144,12 @@ msgstr "{character} caught skimming {flow_lower} ({gold} gold)"
 
 msgid "outcome.council.now_governs"
 msgstr "{character} now governs {flow_lower}"
+
+msgid "outcome.council.price"
+msgstr "what {character} asked for"
+
+msgid "outcome.council.seated"
+msgstr "{character} takes the {seat_lower}'s seat"
 
 msgid "outcome.counter.answered"
 msgid_plural "outcome.counter.answered"

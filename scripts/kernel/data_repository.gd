@@ -378,6 +378,9 @@ var concerns: Array[Dictionary] = []
 ## The rows of data/story/arc_beats.csv: the branch an ended story brings before the
 ## council, and the first month it may come (ChapterArcs).
 var arc_beats: Array[Dictionary] = []
+## The rows of data/council/candidates.csv in file order: who can be asked to which empty
+## seat (CouncilSeats).
+var candidates: Array[Dictionary] = []
 ## The factions (FactionSystem): faction_id -> its row of data/council/factions.csv;
 ## stage_code -> its row of faction_escalation.csv; the rows of faction_leverage.csv
 ## and of faction_beats.csv, the beats a faction brings before the council

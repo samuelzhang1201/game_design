@@ -1738,6 +1738,9 @@ func _holds(expr: String, flags: Facts, bond_kept: bool, s: GameState) -> bool:
 			got = flags.has("arc:" + c.substr(4))
 		elif c.begins_with("seat_filled="):
 			got = not flags.has("gone:char_" + c.substr(12))
+		elif c.begins_with("holds="):
+			# the walk's Chancellor is the first one; nobody follows him on it
+			got = c.ends_with(":char_chancellor") and not flags.has("gone:char_chancellor")
 		elif c.begins_with("trait_of=") or c.begins_with("lord_civil") or c.begins_with("law"):
 			got = TriggerDsl.evaluate(c, s, data)
 		elif "<" in c or ">" in c:

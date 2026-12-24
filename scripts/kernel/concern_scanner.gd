@@ -8,6 +8,9 @@ extends RefCounted
 ## with `by_tick`, what is weighed is not the figure today but where this month's income
 ## leaves it on that tick.
 const MONTH_BILL := "month_bill"
+## The one metric of the table that is no figure of GameState.metrics: how many empty seats
+## somebody can be asked to (CouncilSeats).
+const EMPTY_SEATS := "empty_seats"
 
 
 ## The concerns of the month, the gravest first: each metric past its line, the men's
@@ -32,7 +35,7 @@ static func scan(state: GameState, data: DataRepository, treasury_income: Varian
 		weighed[metric] = true
 		if metric == "treasury" and not out.is_empty():
 			continue   # the Steward speaks of the purse once
-		var value := float(state.metrics[metric])
+		var value := float(CouncilSeats.to_fill(data, state).size() if metric == EMPTY_SEATS else state.metrics[metric])
 		if String(row["by_tick"]) != "" and a_month.has(metric):
 			value += float(a_month[metric]) * float(maxi(int(row["by_tick"]) - state.tick, 0))
 		if __past(row, value, state, data):

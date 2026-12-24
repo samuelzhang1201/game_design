@@ -28,6 +28,7 @@ council,relationships
 council,roles
 army,commanders
 council,concerns
+council,candidates
 council,faction_escalation
 council,factions
 council,faction_leverage

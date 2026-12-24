@@ -76,3 +76,6 @@ faction_split_gold_per_point,100,gold for each point he brings the faction (his 
 faction_split_opinion,8,what a member who was bought thinks of the king
 faction_split_leader_opinion,-6,what his leader thinks of the king
 faction_split_leader_tie,-20,and of him
+recruit_min_opinion,0,a candidate who thinks less of the king than this will not take a seat
+recruit_opinion,10,what the one who is given the seat thinks the better of the king
+recruit_passed_over_opinion,-5,what each other candidate who could have had it thinks the worse

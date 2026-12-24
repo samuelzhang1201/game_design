@@ -40,7 +40,7 @@ c0_br_newyear,5,flag=c0_end_iron&flag=c0_betrothal,c0_20in,1
 c0_br_newyear,6,flag=c0_end_iron,c0_20i,1
 c0_br_newyear,7,flag=c0_betrothal,c0_20wn,1
 c0_br_newyear,8,always,c0_20w,1
-c0_br_knife,1,flag=c0_knife_hunt&seat_filled=chancellor,c0_20k,0
+c0_br_knife,1,flag=c0_knife_hunt&holds=chancellor:char_chancellor,c0_20k,0
 c0_br_knife,2,flag=c0_knife_hunt,c0_20kc,0
 c0_br_knife,3,flag=foray_silver_seen,c0_21s,1
 c0_br_knife,4,always,c0_21,1
@@ -108,11 +108,12 @@ c0_br_conspiracy,4,always,,0
 c0_br_brothers,1,opinion>=char_duke_tomas:20&promises_kept=char_duke_tomas&flag=c0_attempt&!flag=knife_answered,c0_36k,0
 c0_br_brothers,2,opinion>=char_duke_tomas:20&promises_kept=char_duke_tomas,c0_36,0
 c0_br_brothers,3,always,,0
-c0_br_alone,1,faction_spent=half_brother&flag=struck_first,c0_37s,0
-c0_br_alone,2,faction_spent=half_brother&flag=petition_granted,c0_37,0
-c0_br_alone,3,faction_spent=half_brother&flag=petition_split,c0_37,0
-c0_br_alone,4,faction_spent=half_brother&flag=petition_refused,c0_37,0
-c0_br_alone,5,always,,0
+c0_br_alone,1,faction_spent=half_brother&flag=struck_first&!holds=chancellor:char_lady_corina,c0_37s,0
+c0_br_alone,2,faction_spent=half_brother&flag=struck_first,c0_37,0
+c0_br_alone,3,faction_spent=half_brother&flag=petition_granted,c0_37,0
+c0_br_alone,4,faction_spent=half_brother&flag=petition_split,c0_37,0
+c0_br_alone,5,faction_spent=half_brother&flag=petition_refused,c0_37,0
+c0_br_alone,6,always,,0
 c0_br_valley,1,arc=hungry_crowd:fed&flag=c0_cassian_held,c0_38fh,0
 c0_br_valley,2,arc=hungry_crowd:fed,c0_38f,0
 c0_br_valley,3,arc=hungry_crowd:co_opted&flag=church_bread,c0_38b,0

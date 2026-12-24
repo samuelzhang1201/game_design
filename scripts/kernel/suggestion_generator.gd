@@ -73,11 +73,11 @@ static func remember(state: GameState, suggestions: Array) -> void:
 
 
 ## What makes two proposals the same advice: the order, and of its params the law and the
-## value it would take, the faction, the works, the goods. The gold of a purchase and the
+## value it would take, the faction, the works, the goods, the candidate for a seat. The gold of a purchase and the
 ## member bought out of a faction do not make a new one.
 static func order_key(req: ActionRequest) -> String:
 	var parts: Array[String] = [req.action_code]
-	for param: String in ["law", "value", "faction", "project", "pool"]:
+	for param: String in ["law", "value", "faction", "project", "pool", "candidate"]:
 		if req.params.has(param):
 			parts.append(str(req.params[param]))
 	return ":".join(parts)
@@ -160,9 +160,25 @@ func _candidates_for(concern: Dictionary, state: GameState) -> Array:
 		"legitimacy":
 			return [_sug("spymaster", ActionRequest.make("SPY_MISSION", {"target": "rumors"}), "quiet_rumors")] \
 				+ _law_sug(state, "marshal", "envoys", 0, "on", "honour_envoys")
+		ConcernScanner.EMPTY_SEATS:
+			return __recruits(state)
 		"faction":
 			return _faction_sug(state, String(concern["seat"]), String(concern["faction"]))
 	return []
+
+
+## Who could have the first empty seat, each put forward by the minister who would have them.
+func __recruits(state: GameState) -> Array:
+	var out: Array = []
+	for seat: String in CouncilSeats.to_fill(data, state).slice(0, 1):
+		for row: Dictionary in CouncilSeats.open_rows(data, state, seat):
+			var who := String(row["candidate"])
+			var sug := _sug(String(row["put_forward_by"]),
+				ActionRequest.make(CouncilSeats.RECRUIT, {"seat": seat, "candidate": who}), "recruit",
+				{"character": who, "seat": seat, "gold": MapRegiments.grouped(int(row["gold"]))})
+			sug["pitch_key"] = "recruit_" + who   # each has a line of their own; what it costs reads alike
+			out.append(sug)
+	return out
 
 
 ## The grain that would close the gap to the concern's line, as far as the purse goes.

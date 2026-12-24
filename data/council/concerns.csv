@@ -12,3 +12,4 @@ peasant_contentment,chaplain,below,40,,0,,,,always,peasant_contentment,
 church_opinion,chaplain,below,35,,0,,,,always,church_opinion,
 army_quality,marshal,below,45,,0,,,,always,army_quality,
 legitimacy,spymaster,below,40,,0,,,,always,legitimacy,
+empty_seats,chancellor,above,0.75,,0,14,,,always,empty_seat,"an empty seat somebody can be asked to (candidates.csv); so little past its line that a dearth or a riot is heard first"
