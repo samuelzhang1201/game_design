@@ -53,7 +53,7 @@ float noise(vec2 p) {
 }
 
 void vertex() {
-	vec3 g = ground(VERTEX.xz);
+	vec3 g = ground(VERTEX.xz, CAMERA_POSITION_WORLD.xz);
 	VERTEX.y = g.x;
 	NORMAL = normalize(vec3(-g.y, 1.0, -g.z));
 	world_pos = VERTEX;

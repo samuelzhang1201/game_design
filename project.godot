@@ -88,6 +88,10 @@ night_lamps={
 "type": "float",
 "value": 0.0
 }
+terrain_mesh_size={
+"type": "float",
+"value": 48.0
+}
 figure_pull={
 "type": "float",
 "value": 40.0

@@ -57,8 +57,8 @@ void vertex() {
 	float m_per_px = length(world - CAMERA_POSITION_WORLD) * px_per_dist;
 	float half_w = max(0.5 * width_px * m_per_px, 0.5 * width_m) * max(shoulder, 1.0);
 	VERTEX += NORMAL * half_w;
-	float over = world.y - ground(world.xz).x;
-	float side = ground(world.xz + (MODEL_MATRIX * vec4(NORMAL, 0.0)).xz * half_w).x;
+	float over = world.y - ground(world.xz, CAMERA_POSITION_WORLD.xz).x;
+	float side = ground(world.xz + (MODEL_MATRIX * vec4(NORMAL, 0.0)).xz * half_w, CAMERA_POSITION_WORLD.xz).x;
 	VERTEX.y += (mix(side, max(world.y, side), smoothstep(0.3, 2.0, over)) - world.y) + lift_px * m_per_px;
 	vec4 eye = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	POSITION = PROJECTION_MATRIX * eye;

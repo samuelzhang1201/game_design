@@ -40,7 +40,7 @@ instance uniform float radius = 750.0;
 void vertex() {
 	float angle = UV.x * half_arc;
 	VERTEX = vec3(sin(angle), 0.0, -cos(angle)) * UV.y * radius;
-	VERTEX.y = ground((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz).x + lift_m;  // the fan's node stands at height 0
+	VERTEX.y = ground((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz, CAMERA_POSITION_WORLD.xz).x + lift_m;  // the fan's node stands at height 0
 }
 
 void fragment() {

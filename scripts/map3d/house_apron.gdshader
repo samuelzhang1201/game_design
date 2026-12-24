@@ -53,7 +53,7 @@ float hash(vec2 p) {
 
 void vertex() {
 	size_m = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[2].xyz));
-	vec3 g = ground(VERTEX.xz);
+	vec3 g = ground(VERTEX.xz, CAMERA_POSITION_WORLD.xz);
 	VERTEX.y = g.x;
 	NORMAL = normalize(vec3(-g.y, 1.0, -g.z));
 	world_pos = VERTEX;

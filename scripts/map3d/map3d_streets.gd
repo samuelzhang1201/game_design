@@ -71,8 +71,10 @@ static func walk(street: Street, step: float) -> PackedVector2Array:
 ## All of a settlement's `streets` as one surface's arrays, flat at y 0 (the shader lays them on the
 ## ground), the lanes first and the market over all; `paved`: the market has cobbles. UV is the
 ## place on a street in metres (along, across), UV2 its length and width, COLOR.r cobbles, COLOR.g how
-## much carts have worn it. [] with none.
-static func arrays(streets: Array, paved: bool) -> Array:
+## much carts have worn it. [] with none. `terrain_m`: the spacing of the terrain's vertices; with
+## it a market is cut along the terrain's triangles at every level of detail, so that its wide
+## floor lies on each of them and no ground stands through it between its own corners.
+static func arrays(streets: Array, paved: bool, terrain_m := 0.0) -> Array:
 	var grid := Grid.new()
 	var order := streets.duplicate()
 	order.sort_custom(func(a: Street, b: Street) -> bool: return __turn(a.rank) < __turn(b.rank))
@@ -80,6 +82,9 @@ static func arrays(streets: Array, paved: bool) -> Array:
 		if street.rank == Rank.MARKET:
 			var c := ring(street)
 			var size := Vector2(c[0].distance_to(c[1]), c[1].distance_to(c[2]))
+			if terrain_m > 0.0:
+				grid.add_on_terrain(c, size, Color(1.0 if paved else 0.0, 0.0, 0.0), terrain_m)
+				continue
 			var cells := Vector2i((size / CELL_M).ceil()).maxi(1)
 			var rows: Array[PackedVector2Array] = []
 			for i in cells.x + 1:
@@ -132,6 +137,45 @@ class Grid:
 			for k in wide - 1:
 				var a := base + i * wide + k
 				__i.append_array(PackedInt32Array([a, a + wide, a + 1, a + 1, a + wide, a + wide + 1]))  # its front up, to the sun
+
+
+	## A rectangle `ring` of `size` metres, cut along the terrain's triangles: its cells `step`
+	## metres a side, each cut along both its diagonals into four. The nearest level of detail
+	## halves a cell along one diagonal and a coarser one runs its own through the cells' corners
+	## along either (terrain_ground.gdshaderinc), so every face lies within one triangle of each.
+	func add_on_terrain(ring: PackedVector2Array, size: Vector2, look: Color, step: float) -> void:
+		var along := (ring[1] - ring[0]) / size.x
+		var across := (ring[3] - ring[0]) / size.y
+		var box := Rect2(ring[0], Vector2.ZERO)
+		for p in ring:
+			box = box.expand(p)
+		var lo := Vector2i((box.position / step).floor())
+		var hi := Vector2i((box.end / step).floor())
+		for iz in range(lo.y, hi.y + 1):
+			for ix in range(lo.x, hi.x + 1):
+				var a := Vector2(ix, iz) * step
+				var corners := PackedVector2Array([a, a + Vector2(step, 0.0), a + Vector2(step, step), a + Vector2(0.0, step)])
+				for k in 4:
+					var quarter := PackedVector2Array([corners[k], corners[(k + 1) % 4], a + Vector2(step, step) * 0.5])
+					for piece: PackedVector2Array in Geometry2D.intersect_polygons(ring, quarter):
+						__add_fan(piece, ring[0], along, across, size, look)
+
+
+	func __add_fan(piece: PackedVector2Array, from: Vector2, along: Vector2, across: Vector2, size: Vector2, look: Color) -> void:
+		var up := signf(along.cross(across))  # the grid's faces turn this way: front up, to the sun
+		for k in range(1, piece.size() - 1):
+			var corners := [piece[0], piece[k], piece[k + 1]]
+			var turn: float = (corners[1] - corners[0]).cross(corners[2] - corners[0])
+			if absf(turn) < 0.001:
+				continue
+			if signf(turn) != up:
+				corners.reverse()
+			for p: Vector2 in corners:
+				__i.append(__v.size())
+				__v.append(Vector3(p.x, 0.0, p.y))
+				__uv.append(Vector2((p - from).dot(along), (p - from).dot(across)))
+				__size.append(size)
+				__c.append(look)
 
 
 	func arrays() -> Array:

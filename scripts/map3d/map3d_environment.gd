@@ -61,7 +61,9 @@ static func apply_quality(sun: DirectionalLight3D, row: Dictionary) -> void:
 
 
 ## A tier's Terrain3D mesh (Terrain3D 1.0.2's mesh_size / mesh_lods); nothing
-## without a terrain (fixtures) or on a build that lacks the property.
+## without a terrain (fixtures) or on a build that lacks the property. The mesh
+## size in use is told to the shaders that lie on the ground
+## (terrain_ground.gdshaderinc), which read the level of detail drawn at a distance.
 static func apply_terrain_quality(terrain: Node, row: Dictionary) -> void:
 	if terrain == null:
 		return
@@ -70,6 +72,8 @@ static func apply_terrain_quality(terrain: Node, row: Dictionary) -> void:
 		# an unchanged value is left alone: setting it rebuilds the clipmap
 		if v > 0 and String(pair[0]) in terrain and int(terrain.get(String(pair[0]))) != v:
 			terrain.set(String(pair[0]), v)
+	if "mesh_size" in terrain:
+		RenderingServer.global_shader_parameter_set(&"terrain_mesh_size", float(terrain.get("mesh_size")))
 
 
 ## A tier's SubViewport: MSAA (0 / 2 / 4 / 8), screen_aa (0 / 1 FXAA / 2 SMAA;
