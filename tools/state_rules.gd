@@ -231,9 +231,9 @@ static func __factions(repo: DataRepository, state: GameState, out: Array[String
 static func __groups(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var member_of := {}
 	for id: String in state.army_groups:
-		var members: Array = state.army_groups[id]["members"]
+		var members := state.army_groups[id].members
 		__want(out, members.size() >= int(repo.bal("army_group_min_members")), "army %s has %d members" % [id, members.size()])
-		for code: String in members:
+		for code in members:
 			__want(out, state.regiments.has(code) and not member_of.has(code), "%s is in the armies %s and %s" % [code, member_of.get(code, "(none)"), id])
 			member_of[code] = id
 

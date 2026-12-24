@@ -355,9 +355,8 @@ var military_migration: Dictionary = {}
 ## town code -> the one unit holding its seat (ArmyGround).
 var town_seat: Dictionary = {}
 ## The crown's armies as SELECTION GROUPS
-## (ArmyGroups): group id -> {name, members: [codes], formed_tick, formed_day};
-## every change with its reason in army_group_log. No rule reads them.
-var army_groups: Dictionary = {}
+## (ArmyGroups), by id; every change with its reason in army_group_log. No rule reads them.
+var army_groups: Dictionary[String, ArmyGroups.Group] = {}
 var army_group_next_id := 0
 var army_group_log: Array = []
 ## The couriers on the road (CourierSystem): an Array of
@@ -545,7 +544,7 @@ func to_dict() -> Dictionary:
 		# whole numbers and the player's own words only: written plain, so a
 		# name shaped like the codec's "i5" stays a name (whole reads it back)
 		"war_plans": war_plans.to_dict(),
-		"army_groups": army_groups.duplicate(true), "army_group_next_id": army_group_next_id,
+		"army_groups": StateRecord.save_table(army_groups), "army_group_next_id": army_group_next_id,
 		"army_group_log": army_group_log.duplicate(true),
 		"next_courier_id": encode_values(next_courier_id),
 		"missives": encode_values(missives.duplicate(true)),
@@ -577,7 +576,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "prisoner_batches", "prisoner_events",
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
-	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines",
+	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
 	"loans", "promises", "caught"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
@@ -829,7 +828,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.war_plans.read(whole(d.get("war_plans", {})))
 	s.next_courier_id = int(decode_values(d.get("next_courier_id", 0)))
 	# Saves from before the armies carry none: no groups (plain, like war_plans).
-	s.army_groups = whole(d.get("army_groups", {}))
+	StateRecord.load_table(whole(d.get("army_groups", {})), s.army_groups)
 	s.army_group_next_id = int(whole(d.get("army_group_next_id", 0)))
 	s.army_group_log = whole(d.get("army_group_log", []))
 	if s.loaded_save_version < 12:

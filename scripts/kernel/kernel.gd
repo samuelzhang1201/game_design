@@ -447,10 +447,10 @@ func __try_execute(req: ActionRequest) -> Dictionary:
 	return {"ok": true, "error": Msg.ok(), "outcome": outcome}
 
 ## Armies as selection groups: the
-## crown's bookkeeping, not an order. {ok, id} or {ok: false, error}.
-func __form_army_group(codes: Array) -> Dictionary:
+## crown's bookkeeping, not an order.
+func __form_army_group(codes: Array) -> ArmyGroups.Formed:
 	var out := ArmyGroups.form(data, state, codes, Msg.make("army.group.reason.formed_by_crown"))
-	if bool(out["ok"]):
+	if out.is_ok():
 		__changed = true
 	return out
 
