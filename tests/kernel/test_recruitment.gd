@@ -328,7 +328,6 @@ func test_paid_reinforcement_keeps_its_people_after_later_casualties_and_reports
 	assert_eq(quote.equipment, 0, "the empty places already have equipment")
 
 func test_released_commander_is_civilian_and_reenlists_only_after_promise_and_new_payment() -> void:
-	var disposition: Script = load("res://scripts/kernel/prisoner_disposition.gd")
 	var realm := repo.resolve_realm("player_realm")
 	var enemy := repo.resolve_realm("raider_realm")
 	for code: String in ["captured_unit", "captor"]:
@@ -354,11 +353,12 @@ func test_released_commander_is_civilian_and_reenlists_only_after_promise_and_ne
 	var proposal := {"id": "named_release", "kind": "release", "money": 0,
 		"batches": selections, "parties": {"proposer": enemy, "payer": ""},
 		"terms": {"no_fighting_until_day": state.absolute_day()}, "reason": "Released on a noncombat undertaking"}
-	assert_false(disposition.propose(repo, state, proposal).has("error"))
-	assert_false(disposition.respond(repo, state, proposal.id, realm, true).has("error"))
+	assert_true(PrisonerDisposition.propose(repo, state, proposal).is_ok())
+	assert_true(PrisonerDisposition.respond(state, proposal.id, realm, true).is_ok())
 	var old_opinion := person.opinion
-	var result: Dictionary = disposition.settle(repo, state, proposal.id)
-	assert_eq(result.get("released"), 60, str(result))
+	var settled := PrisonerDisposition.settle(repo, state, proposal.id)
+	assert_true(settled.is_ok(), str(settled.error))
+	assert_eq(state.prisoner_proposals["named_release"].result.released, 60)
 	assert_eq(person.opinion, old_opinion, "Enemy release must not credit the player ruler")
 	var enemy_ruler := DevelopmentSystem.ruler_of(repo, state, enemy)
 	assert_not_null(enemy_ruler)
@@ -369,7 +369,7 @@ func test_released_commander_is_civilian_and_reenlists_only_after_promise_and_ne
 	assert_eq(MilitaryPopulation.restricted(state, province, "rural_population"), 60)
 	assert_false(Msg.is_ok(RecruitmentSystem.quote(repo, state, request).error))
 	var before := state.to_dict()
-	assert_eq(disposition.settle(repo, state, proposal.id), result)
+	assert_true(PrisonerDisposition.settle(repo, state, proposal.id).is_ok())
 	assert_eq(state.to_dict(), before)
 	state.day += 1
 	assert_eq(MilitaryPopulation.restricted(state, province, "rural_population"), 0)

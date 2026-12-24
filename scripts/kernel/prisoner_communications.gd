@@ -1,127 +1,165 @@
 class_name PrisonerCommunications
 extends RefCounted
-## Negotiation and fulfillment letters disclose only what has reached the king.
+## Negotiation and fulfillment letters disclose only what has reached the king. A letter is an order
+## in a courier's bag, {action_code, proposal_id, phase, realm}; what it says stands in the proposal's
+## `communications` from the day it was written.
 const ACTION := "PRISONER_LETTER"
 ## A letter's target when it is no holder: the king, or a kingdom's court (its code follows).
 const TO_KING := "king"
 const TO_REALM := "realm:"
+## The letters that ride to the king.
+const HOMEWARD: Array[String] = ["response", "offer_failure", "receipt"]
+
+
+## What the king knows of a proposal.
+class Known:
+	extends RefCounted
+	var status := ""
+	## Realm -> whether it agreed; a realm whose answer has not come is not in it.
+	var consents: Dictionary[String, bool] = {}
+	## Null until he knows that the terms were carried out.
+	var result: PrisonerProposal.Settlement
+	var reason: Variant = ""
+
+
+## A court's place, or why no letter can reach it.
+class Court:
+	extends Answer
+	var at := Vector2i.ZERO
+
 
 static func is_letter(c: Dictionary) -> bool:
 	return String(CourierSystem.first_order(c).get("action_code", "")) == ACTION
 
-static func projection(state: GameState, id: String) -> Dictionary:
-	var p: Dictionary = state.prisoner_proposals.get(id, {})
-	if p.is_empty():
-		return {}
-	var comm: Dictionary = p.get("communications", {})
-	if comm.is_empty():
-		return {"status": p.status, "consents": p.consents.duplicate(true),
-			"result": p.get("result", {}).duplicate(true), "reason": p.request.reason}
-	var consents := {p.request.parties.proposer: true}
-	for realm: String in p.consents:
-		if not comm.offers.has(realm) or comm.offers[realm].phase == "received":
-			consents[realm] = p.consents[realm]
-	return {"status": comm.visible_status, "consents": consents,
-		"result": comm.received_result.duplicate(true), "reason": comm.get("received_reason", p.request.reason)}
 
-static func propose(repo: DataRepository, state: GameState, raw: Dictionary) -> Dictionary:
-	var result := PrisonerDisposition.propose(repo, state, raw)
-	if result.has("error"):
-		return result
-	var p: Dictionary = state.prisoner_proposals[raw.id]
-	var comm := {"offers": {}, "fulfillment": {}, "visible_status": p.status,
-		"received_result": {}, "received_reason": p.request.reason}
-	p["communications"] = comm
-	var effects: Array = []
-	for realm: String in p.frozen.required_parties:
-		if p.consents.has(realm):
+## Null when there is no such proposal.
+static func projection(state: GameState, id: String) -> Known:
+	var proposal: PrisonerProposal = state.prisoner_proposals.get(id)
+	if proposal == null:
+		return null
+	var known := Known.new()
+	var told := proposal.communications
+	known.status = proposal.status if told == null else told.visible_status
+	known.reason = proposal.request.reason if told == null else told.received_reason
+	known.consents[proposal.request.proposer] = true
+	for realm in proposal.consents:
+		if told == null or not told.offers.has(realm) or told.offers[realm].phase == "received":
+			known.consents[realm] = proposal.consents[realm]
+	if known.status == "fulfilled":
+		known.result = proposal.result
+	return known
+
+
+static func propose(repo: DataRepository, state: GameState, raw: Dictionary) -> PrisonerDisposition.Done:
+	var done := PrisonerDisposition.Done.new()
+	done.error = PrisonerDisposition.propose(repo, state, raw).error
+	if not done.is_ok():
+		return done
+	var id := String(raw["id"])
+	var proposal := PrisonerProposal.edit_of(state, id)
+	var letters := proposal.letters()
+	for realm in proposal.frozen.required_parties:
+		if proposal.consents.has(realm):
 			continue
-		var destination := _capital(repo, state, realm)
-		if destination.has("error"):
-			return destination
-		var letter := _letter(String(raw.id), "offer")
-		letter["realm"] = realm
-		var sent := _send(repo, state, TO_REALM + realm, Vector2i(destination.x_m, destination.y_m), letter)
-		if sent.has("error"):
-			return sent
-		effects.append_array(sent.effects)
-		comm.offers[realm] = {"phase": "riding", "courier_id": sent.id,
-			"reason": p.request.reason, "decision": null, "received_day": 0}
-	result["effects"] = effects
-	return result
+		var court := __court(repo, state, realm)
+		if not court.is_ok():
+			done.error = court.error
+			return done
+		__send(repo, state, TO_REALM + realm, court.at, __letter(id, "offer", realm), done)
+		if not done.is_ok():
+			return done
+		letters.offers[realm] = PrisonerProposal.Offer.new()
+		letters.offers[realm].reason = proposal.request.reason
+	return done
 
-static func fulfill(repo: DataRepository, state: GameState, id: String) -> Dictionary:
-	var p: Dictionary = state.prisoner_proposals[id]
+
+## The crown's own answer to a proposal, which it knows at once.
+static func respond(state: GameState, id: String, realm: String, accepted: bool) -> Answer:
+	var answer := PrisonerDisposition.respond(state, id, realm, accepted)
+	var proposal: PrisonerProposal = state.prisoner_proposals.get(id)
+	if answer.is_ok() and proposal.communications != null and proposal.status != "fulfilled" \
+			and proposal.communications.visible_status in ["proposed", "accepted"]:
+		PrisonerProposal.edit_of(state, id).communications.visible_status = proposal.status
+	return answer
+
+
+## Sends the word to every holder the king cannot speak to, or carries the terms out when he can
+## speak to them all.
+static func fulfill(repo: DataRepository, state: GameState, id: String) -> PrisonerDisposition.Done:
 	# Validate the entire candidate before issuing any command or postage.
-	# a what-if: never committed
-	var trial := StateTx.trial(state)
-	var valid := PrisonerDisposition.settle(repo, trial, id)
-	if valid.has("error"):
-		return valid
-	var holders: Array = p.frozen.holders.keys()
-	holders.sort()
-	var remote: Array = []
-	var delivered: Array = []
-	for holder: String in holders:
+	var done := PrisonerDisposition.Done.new()
+	done.error = __would_settle(repo, state, id).error
+	if not done.is_ok():
+		return done
+	var proposal: PrisonerProposal = state.prisoner_proposals[id]
+	var remote: Array[String] = []
+	var word := PrisonerProposal.Fulfillment.new()
+	word.reason = proposal.request.reason
+	for holder in proposal.frozen.holder_codes():
 		if KingSystem.can_command(repo, state, holder):
-			delivered.append(holder)
+			word.reach(holder)
 		else:
 			remote.append(holder)
 	if remote.is_empty():
-		var result := PrisonerDisposition.settle(repo, state, id)
-		if p.has("communications") and not result.has("error"):
-			p = state.prisoner_proposals[id]
-			p.communications.visible_status = "fulfilled"
-			p.communications.received_result = result.duplicate(true)
-		return result
-	if not p.has("communications"):
-		p["communications"] = {"offers": {}, "fulfillment": {}, "visible_status": p.status,
-			"received_result": {}, "received_reason": p.request.reason}
-	var fulfillment := {"phase": "riding", "holders": holders, "delivered": delivered,
-		"courier_ids": [], "reason": p.request.reason}
-	p.communications.fulfillment = fulfillment
-	p.communications.visible_status = "fulfilling"
-	p.communications.received_reason = Msg.make("prisoner.fulfillment_riding")
-	var effects: Array = []
-	for holder: String in remote:
+		done = PrisonerDisposition.settle(repo, state, id)
+		if done.is_ok() and proposal.communications != null:
+			PrisonerProposal.edit_of(state, id).communications.visible_status = "fulfilled"
+		return done
+	var letters := PrisonerProposal.edit_of(state, id).letters()
+	letters.fulfillment = word
+	letters.tell("fulfilling", Msg.make("prisoner.fulfillment_riding"))
+	for holder in remote:
 		var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, holder, state)))
-		var sent := _send(repo, state, holder, at, _letter(id, "fulfill"))
-		if sent.has("error"):
-			return sent
-		effects.append_array(sent.effects)
-		fulfillment.courier_ids.append(sent.id)
-	fulfillment.courier_ids.sort()
+		__send(repo, state, holder, at, __letter(id, "fulfill"), done)
+		if not done.is_ok():
+			return done
 	# Postage cannot borrow money reserved for the ransom.
-	trial = StateTx.trial(state)
-	valid = PrisonerDisposition.settle(repo, trial, id)
-	if valid.has("error"):
-		return valid
-	return {"id": id, "status": "riding", "effects": effects}
+	done.error = __would_settle(repo, state, id).error
+	return done
 
-static func _capital(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
+
+## Whether the terms could be carried out now: tried on a copy, and nothing of it is kept.
+static func __would_settle(repo: DataRepository, state: GameState, id: String) -> Answer:
+	return PrisonerDisposition.settle(repo, StateTx.trial(state), id)
+
+
+static func __court(repo: DataRepository, state: GameState, realm: String) -> Court:
+	var court := Court.new()
 	var code := String((repo.kingdoms.get(realm, {}) as Dictionary).get("capital_burg", ""))
 	var town: Dictionary = repo.burgs.get(code, {})
 	if town.is_empty() or MapOwnership.owner_of(repo, state, String(town.get("province_code", ""))) != realm:
-		return {"error": Msg.make("order.refused.prisoner_no_capital")}
-	var at := ArmyRoute.pack_to_metres(repo, Vector2(float(town.x), float(town.y)))
-	return {"x_m": at.x, "y_m": at.y}
+		court.error = Msg.make("order.refused.prisoner_no_capital")
+	else:
+		court.at = ArmyRoute.pack_to_metres(repo, Vector2(float(town["x"]), float(town["y"])))
+	return court
 
-static func _letter(id: String, phase: String) -> Dictionary:
-	return {"action_code": ACTION, "proposal_id": id, "phase": phase}
 
-static func _send(repo: DataRepository, state: GameState, target: String, at: Vector2i, letter: Dictionary) -> Dictionary:
+static func __letter(id: String, phase: String, realm := "") -> Dictionary:
+	var letter := {"action_code": ACTION, "proposal_id": id, "phase": phase}
+	if realm != "":
+		letter["realm"] = realm
+	return letter
+
+
+## Puts the letter in the bag of a rider who leaves for `target` today, or pays for one; the fee, or
+## why there is no rider, goes into `done`.
+static func __send(repo: DataRepository, state: GameState, target: String, at: Vector2i, letter: Dictionary,
+		done: PrisonerDisposition.Done) -> void:
 	for c: Dictionary in state.couriers:
 		if is_letter(c) and c.target == target and int(c.days) == 0 and int(c.issued) == state.absolute_day() \
 				and String(CourierSystem.first_order(c).phase) == letter.phase:
 			c.orders.append(letter)
-			return {"id": c.id, "effects": []}
+			return
 	var fee := CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)
 	if BattleOrders.available_gold(state) < fee:
-		return {"error": Msg.make("order.refused.prisoner_postage_unaffordable")}
+		done.error = Msg.make("order.refused.prisoner_postage_unaffordable")
+		return
 	var reason := Msg.make("world.reason.prisoner_postage")
 	var paid := WorldLedger.apply(repo, state, "metrics.treasury", -fee, reason, ACTION, true)
 	if not paid.moved() or paid.delta != -fee:
-		return {"error": Msg.make("order.refused.prisoner_postage_failed")}
+		done.error = Msg.make("order.refused.prisoner_postage_failed")
+		return
+	done.effects.append(paid.in_order(true))
 	var from := ArmyRoute.pack_to_metres(repo, CourierSystem.origin(repo, state))
 	state.next_courier_id += 1
 	var c := {"id": state.next_courier_id, "kind": CourierSystem.ORDINARY,
@@ -130,7 +168,7 @@ static func _send(repo: DataRepository, state: GameState, target: String, at: Ve
 		"days": 0, "day_m": 0, "slow_spell": -1}
 	route(repo, c, at)
 	state.couriers.append(c)
-	return {"id": c.id, "effects": [paid.in_order(true).to_dict()]}
+
 
 static func route(repo: DataRepository, c: Dictionary, at: Vector2i) -> void:
 	c.aim_x_m = at.x
@@ -138,10 +176,11 @@ static func route(repo: DataRepository, c: Dictionary, at: Vector2i) -> void:
 	c.path = CourierSystem.path_between(repo, ArmyRoute.metres_to_pack(repo, Vector2i(c.x_m, c.y_m)),
 		ArmyRoute.metres_to_pack(repo, at))
 
+
 ## Empty on a lost holder; responses and receipts always follow the king.
 static func prepare(repo: DataRepository, state: GameState, c: Dictionary) -> Variant:
 	var phase := String(CourierSystem.first_order(c).phase)
-	if phase in ["response", "offer_failure", "receipt"]:
+	if phase in HOMEWARD:
 		var king := KingSystem.position(state)
 		if king != Vector2i(c.aim_x_m, c.aim_y_m):
 			route(repo, c, king)
@@ -153,6 +192,7 @@ static func prepare(repo: DataRepository, state: GameState, c: Dictionary) -> Va
 		CourierSystem.reaim(repo, state, c, reg)
 	return ""
 
+
 static func ride(repo: DataRepository, state: GameState, c: Dictionary, today: int, events: Array) -> bool:
 	var failure: Variant = prepare(repo, state, c)
 	c.days = int(c.days) + 1
@@ -162,22 +202,22 @@ static func ride(repo: DataRepository, state: GameState, c: Dictionary, today: i
 		CourierSystem.advance(repo, state, c, today, events)
 		if not (c.path as Array).is_empty():
 			return true
-	if not Msg.is_blank(failure) and String(CourierSystem.first_order(c).phase) in ["response", "offer_failure", "receipt"]:
+	if not Msg.is_blank(failure) and String(CourierSystem.first_order(c).phase) in HOMEWARD:
 		# A lost return leg cannot tell the king the decision or execution result.
 		for order: Dictionary in CourierSystem.orders_of(c):
-			var p: Dictionary = state.prisoner_proposals.get(order.proposal_id, {})
-			if not p.is_empty():
-				p.communications.visible_status = "unconfirmed"
-				p.communications.received_reason = Msg.make("prisoner.courier_overdue")
-				if order.phase in ["response", "offer_failure"]:
-					p.communications.offers[order.realm].phase = "failed"
-				else:
-					p.communications.fulfillment.phase = "failed"
+			if not state.prisoner_proposals.has(order.proposal_id):
+				continue
+			var letters := PrisonerProposal.edit_of(state, order.proposal_id).communications
+			letters.tell("unconfirmed", Msg.make("prisoner.courier_overdue"))
+			if order.phase == "receipt":
+				letters.fulfillment.phase = "failed"
+			else:
+				letters.offers[order.realm].phase = "failed"
 		events.append(CourierSystem.event_of("fuse", c))
 		return false
 	var returning: Array = []
 	for order: Dictionary in CourierSystem.orders_of(c):
-		var reply := _arrive(repo, state, c, order, failure)
+		var reply := __arrive(repo, state, c, order, failure)
 		if not reply.is_empty():
 			returning.append(reply)
 	events.append(CourierSystem.event_of("delivered", c))
@@ -190,96 +230,101 @@ static func ride(repo: DataRepository, state: GameState, c: Dictionary, today: i
 	route(repo, c, KingSystem.position(state))
 	return true
 
-static func _decision(repo: DataRepository, state: GameState, p: Dictionary, realm: String) -> Dictionary:
-	var checked := PrisonerDisposition.inspect(repo, state, p.request)
-	if checked.has("error") or checked != p.frozen:
-		return {"accepted": false, "reason": checked.get("error", Msg.make("order.refused.prisoner_frozen_changed"))}
-	var capital := _capital(repo, state, realm)
-	if capital.has("error"):
-		return {"accepted": false, "reason": capital.error}
-	if p.request.kind == "ransom":
-		var payer := String(p.request.parties.payer)
-		var funds: Variant = WorldLedger.value_of(repo, state, PrisonerDisposition.treasury(repo, payer))
-		if payer == repo.resolve_realm("player_realm"):
-			funds = BattleOrders.available_gold(state)
-		if int(p.request.money) > int(p.proposal_result.valuation.asking_gold) or funds == null or int(funds) < int(p.request.money):
-			return {"accepted": false, "reason": Msg.make("prisoner.ransom_too_high")}
-	elif p.request.kind == "exchange":
-		var counts := {}
-		for holder: String in checked.holders:
-			var owner := String(checked.holders[holder].realm)
-			counts[owner] = int(counts.get(owner, 0)) + int(checked.holders[holder].count)
-		var amounts: Array = counts.values()
-		if amounts.size() != 2 or int(amounts[0]) != int(amounts[1]):
-			return {"accepted": false, "reason": Msg.make("prisoner.unequal_exchange")}
-	return {"accepted": true, "reason": Msg.make("prisoner.terms_accepted")}
 
-## `failure`: "" or why the letter fails, a message or (from an older save) a sentence.
-static func _arrive(repo: DataRepository, state: GameState, c: Dictionary, order: Dictionary, failure: Variant) -> Dictionary:
+## Whether the terms and the custody they were agreed on still stand, or why not.
+static func __stands(repo: DataRepository, state: GameState, proposal: PrisonerProposal) -> Answer:
+	var checked := PrisonerDisposition.inspect(repo, state, proposal.request)
+	if checked.is_ok() and not checked.custody.same_as(proposal.frozen):
+		return Answer.refused(Msg.make("order.refused.prisoner_frozen_changed"))
+	return checked
+
+
+## A foreign court's answer to an offer: yes, or no and why.
+static func __decision(repo: DataRepository, state: GameState, proposal: PrisonerProposal, realm: String) -> Answer:
+	var stands := __stands(repo, state, proposal)
+	if not stands.is_ok():
+		return stands
+	var court := __court(repo, state, realm)
+	if not court.is_ok():
+		return court
+	var terms := proposal.request
+	if terms.kind == "ransom":
+		if terms.money > proposal.valuation.asking_gold or PrisonerDisposition.purse_of(repo, state, terms.payer) < terms.money:
+			return Answer.refused(Msg.make("prisoner.ransom_too_high"))
+	elif terms.kind == "exchange":
+		var counts := {}
+		for holder: PrisonerProposal.Holder in proposal.frozen.holders.values():
+			counts[holder.realm] = int(counts.get(holder.realm, 0)) + holder.count
+		var amounts := counts.values()
+		if amounts.size() != 2 or amounts[0] != amounts[1]:
+			return Answer.refused(Msg.make("prisoner.unequal_exchange"))
+	return Answer.new()
+
+
+## What a letter does where it arrives, and the letter that goes back to the king with the same
+## rider; {} when none does. `failure`: "" or why the letter fails, a message or (from an older
+## save) a sentence.
+static func __arrive(repo: DataRepository, state: GameState, c: Dictionary, order: Dictionary, failure: Variant) -> Dictionary:
 	var id := String(order.proposal_id)
 	if not state.prisoner_proposals.has(id):
 		return {}
-	var p: Dictionary = state.prisoner_proposals[id]
-	var comm: Dictionary = p.communications
 	match String(order.phase):
 		"offer":
-			var destination := _capital(repo, state, order.realm)
-			if destination.has("error") and Msg.is_ok(failure):
-				failure = destination.error
-			if not Msg.is_ok(failure):
-				comm.offers[order.realm].phase = "returning"
-				comm.offers[order.realm].reason = failure
-				var undelivered := _letter(id, "offer_failure")
-				undelivered["realm"] = order.realm
-				undelivered["reason"] = failure
-				return undelivered
-			var decision := _decision(repo, state, p, order.realm)
-			var offer: Dictionary = comm.offers[order.realm]
-			offer.phase = "returning"
-			offer.decision = decision.accepted
-			offer.reason = decision.reason
-			var response := _letter(id, "response")
-			response["realm"] = order.realm
-			response["decision"] = decision
-			return response
+			return __reach_court(repo, state, id, order.realm, failure)
 		"offer_failure":
-			comm.offers[order.realm].phase = "failed"
-			comm.offers[order.realm].received_day = state.absolute_day()
-			comm.visible_status = "unconfirmed"
-			comm.received_reason = Msg.make("order.refused.prisoner_offer_undelivered", {"reason": order.reason})
+			var letters := PrisonerProposal.edit_of(state, id).communications
+			letters.offers[order.realm].phase = "failed"
+			letters.tell("unconfirmed", Msg.make("order.refused.prisoner_offer_undelivered", {"reason": letters.offers[order.realm].reason}))
 		"response":
-			var offer: Dictionary = comm.offers[order.realm]
-			offer.phase = "received"
-			offer.received_day = state.absolute_day()
-			var response := PrisonerDisposition.respond(repo, state, id, order.realm, bool(order.decision.accepted))
-			if comm.visible_status != "unconfirmed":
-				comm.visible_status = p.status
-				comm.received_reason = response.get("error", order.decision.reason)
+			__hear_court(state, id, order.realm)
 		"fulfill":
-			var fulfillment: Dictionary = comm.fulfillment
-			if fulfillment.phase != "riding":
-				return {}
-			if Msg.is_ok(failure):
-				var checked := PrisonerDisposition.inspect(repo, state, p.request)
-				if checked.has("error") or checked != p.frozen:
-					failure = checked.get("error", Msg.make("order.refused.prisoner_frozen_changed"))
-			if Msg.is_ok(failure):
-				if not String(c.target) in fulfillment.delivered:
-					fulfillment.delivered.append(String(c.target))
-					fulfillment.delivered.sort()
-				if fulfillment.delivered.size() != fulfillment.holders.size():
-					return {}
-			var result := PrisonerDisposition.settle(repo, state, id) if Msg.is_ok(failure) else {"error": failure}
-			p = state.prisoner_proposals[id]
-			p.communications.fulfillment.phase = "failed" if result.has("error") else "executed"
-			p.communications.fulfillment.reason = result.get("error", p.request.reason)
-			var receipt := _letter(id, "receipt")
-			receipt["result"] = result.duplicate(true)
-			return receipt
+			return __reach_holder(repo, state, id, String(c.target), failure)
 		"receipt":
-			comm.fulfillment.phase = "received"
-			comm.fulfillment.received_day = state.absolute_day()
-			comm.received_result = order.result.duplicate(true)
-			comm.visible_status = "failed" if order.result.has("error") else "fulfilled"
-			comm.received_reason = order.result.get("error", p.request.reason)
+			var letters := PrisonerProposal.edit_of(state, id).communications
+			var executed := letters.fulfillment.phase == "executed"
+			letters.fulfillment.phase = "received"
+			letters.tell("fulfilled" if executed else "failed", letters.fulfillment.reason)
 	return {}
+
+
+static func __reach_court(repo: DataRepository, state: GameState, id: String, realm: String, failure: Variant) -> Dictionary:
+	var proposal := PrisonerProposal.edit_of(state, id)
+	var offer := proposal.communications.offers[realm]
+	offer.phase = "returning"
+	if Msg.is_ok(failure):
+		failure = __court(repo, state, realm).error
+	if not Msg.is_ok(failure):
+		offer.reason = failure
+		return __letter(id, "offer_failure", realm)
+	var decision := __decision(repo, state, proposal, realm)
+	offer.accepted = decision.is_ok()
+	offer.reason = Msg.make("prisoner.terms_accepted") if offer.accepted else decision.error
+	return __letter(id, "response", realm)
+
+
+static func __hear_court(state: GameState, id: String, realm: String) -> void:
+	var offer := PrisonerProposal.edit_of(state, id).communications.offers[realm]
+	offer.phase = "received"
+	var heard := PrisonerDisposition.respond(state, id, realm, offer.accepted)
+	var proposal := PrisonerProposal.edit_of(state, id)
+	if proposal.communications.visible_status != "unconfirmed":
+		proposal.communications.tell(proposal.status, offer.reason if heard.is_ok() else heard.error)
+
+
+## The word reaches a holder. The last of them to have it lets everybody go, and writes to the king.
+static func __reach_holder(repo: DataRepository, state: GameState, id: String, holder: String, failure: Variant) -> Dictionary:
+	var proposal := PrisonerProposal.edit_of(state, id)
+	var word := proposal.communications.fulfillment
+	if word.phase != "riding":
+		return {}
+	if Msg.is_ok(failure):
+		failure = __stands(repo, state, proposal).error
+	if Msg.is_ok(failure):
+		word.reach(holder)
+		if word.delivered.size() != proposal.frozen.holders.size():
+			return {}
+		failure = PrisonerDisposition.settle(repo, state, id).error
+	word = PrisonerProposal.edit_of(state, id).communications.fulfillment
+	word.phase = "executed" if Msg.is_ok(failure) else "failed"
+	word.reason = proposal.request.reason if Msg.is_ok(failure) else failure
+	return __letter(id, "receipt")

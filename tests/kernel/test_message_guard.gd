@@ -70,8 +70,8 @@ const MOVED := {
 	"military_commanders.gd": ["candidate_error"],
 	"military_population.gd": ["service_refusal"],
 	"law_system.gd": ["prisoner_refusal"],
-	"prisoner_disposition.gd": ["propose", "respond", "settle", "valuation_of", "_pay", "normalize", "inspect"],
-	"prisoner_communications.gd": ["_capital", "_send"],
+	"prisoner_disposition.gd": ["propose", "respond", "settle", "__pay_ransom", "valuation_of", "__move", "__misshapen", "__look"],
+	"prisoner_communications.gd": ["__court", "__send", "__stands", "__decision"],
 }
 
 func test_the_moved_refusals_return_no_sentence() -> void:

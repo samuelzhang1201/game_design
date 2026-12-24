@@ -376,15 +376,17 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 		if not req.params.get("parties") is Dictionary or req.params.parties.get("proposer") != player:
 			return OrderOutcome.refused(req.action_code, Msg.make("order.refused.prisoner_not_proposer"))
 	else:
-		if not state.prisoner_proposals.has(id) or not player in state.prisoner_proposals[id].frozen.required_parties:
+		var asked: PrisonerProposal = state.prisoner_proposals.get(id)
+		if asked == null or not player in asked.frozen.required_parties:
 			return OrderOutcome.refused(req.action_code, Msg.make("order.refused.prisoner_not_party"))
 		if command == "respond" and not req.params.get("accepted") is bool:
 			return OrderOutcome.refused(req.action_code, Msg.make("order.refused.prisoner_needs_acceptance"))
-	var previous: Dictionary = state.prisoner_proposals.get(id, {}).get("action_outcomes", {}).get(command, {})
-	if not previous.is_empty():
-		if previous.request != req.to_dict():
+	var known: PrisonerProposal = state.prisoner_proposals.get(id)
+	if known != null and known.answered.has(command):
+		var paid_before := known.answered[command]
+		if not paid_before.is_for(req):
 			return OrderOutcome.refused(req.action_code, Msg.make("order.refused.prisoner_request_reused"))
-		return OrderOutcome.of_row(previous.outcome)
+		return paid_before.outcome.clone()
 	var fee := int(OrderCosts.gold_of(data, req.action_code))
 	if BattleOrders.available_gold(state) < fee:
 		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.prisoner_no_fee"))
@@ -394,27 +396,22 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 	var paid := WorldLedger.apply(data, candidate, "metrics.treasury", -fee, reason, req.action_code, true)
 	if not paid.moved() or paid.delta != -fee:
 		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.prisoner_fee_failed"))
-	var result: Dictionary
+	var done := PrisonerDisposition.Done.new()
 	match command:
-		"propose": result = PrisonerCommunications.propose(data, candidate, req.params)
-		"respond": result = PrisonerDisposition.respond(data, candidate, id, player, req.params.accepted)
-		"settle": result = PrisonerCommunications.fulfill(data, candidate, id)
-	if result.has("error"):
-		return OrderOutcome.refused(req.action_code, result.error if Msg.is_message(result.error) else Msg.legacy(String(result.error)))
-	if command == "respond" and candidate.prisoner_proposals[id].has("communications"):
-		var communication: Dictionary = candidate.prisoner_proposals[id].communications
-		if communication.visible_status in ["proposed", "accepted"] and result.status in ["proposed", "accepted", "rejected"]:
-			communication.visible_status = result.status
-		result.status = PrisonerCommunications.projection(candidate, id).status
+		"propose":
+			done = PrisonerCommunications.propose(data, candidate, req.params)
+		"respond":
+			done.error = PrisonerCommunications.respond(candidate, id, player, req.params.accepted).error
+		"settle":
+			done = PrisonerCommunications.fulfill(data, candidate, id)
+	if not done.is_ok():
+		return OrderOutcome.refused(req.action_code, done.error if Msg.is_message(done.error) else Msg.legacy(String(done.error)))
 	var row: Dictionary = data.actions[req.action_code]
 	var outcome := OrderOutcome.new(req.action_code, DataRepository.authored(row, "label"), req.target, req.params.duplicate(true))
 	outcome.effects.append(paid.in_order())
-	outcome.effects.append_array(OrderOutcome.effects_of(result.get("effects", [])))
-	outcome.prisoner_result = result
+	outcome.effects.append_array(done.effects)
 	outcome = outcome.in_whole_numbers()
-	if not candidate.prisoner_proposals[id].has("action_outcomes"):
-		candidate.prisoner_proposals[id]["action_outcomes"] = {}
-	candidate.prisoner_proposals[id].action_outcomes[command] = {"request": req.to_dict().duplicate(true), "outcome": outcome.to_dict()}
+	PrisonerProposal.edit_of(candidate, id).answered[command] = PrisonerProposal.Paid.of(req, outcome)
 	if not commit:
 		return outcome
 	tx.commit(["prisoner_batches", "prisoner_events", "prisoner_proposals", "unit_prize_gold",
