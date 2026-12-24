@@ -18,7 +18,7 @@ func _view() -> Dictionary:
 
 func test_hidden_enemy_changes_leave_projection_identical() -> void:
 	var code := String(state.battles[0]["att"][0])
-	state.sightings[code] = {"kind": "unit", "code": code, "x_m": 100, "y_m": 200, "day": 8, "source": "spy", "men": 500}
+	state.sightings[code] = Sighting.from_dict({"kind": "unit", "code": code, "x_m": 100, "y_m": 200, "day": 8, "source": "spy", "men": 500})
 	var before := _view()
 	state.foes[code]["x_m"] = 900000
 	state.foes[code]["morale"] = 1
@@ -30,7 +30,7 @@ func test_hidden_enemy_changes_leave_projection_identical() -> void:
 	assert_eq(_view(), before, "A hidden disappearance must not erase received knowledge")
 
 func test_projection_has_estimates_and_no_engine_dictionaries() -> void:
-	state.sightings["enemy"] = {"kind": "unit", "code": "enemy", "x_m": 100, "y_m": 200, "day": 8, "source": "spy", "men": 500, "secret": 123}
+	state.sightings["enemy"] = Sighting.from_dict({"kind": "unit", "code": "enemy", "x_m": 100, "y_m": 200, "day": 8, "source": "spy", "men": 500, "secret": 123})
 	var view := _view()
 	if view.is_empty(): return
 	assert_eq(view["enemies"][0]["estimate"], 500)

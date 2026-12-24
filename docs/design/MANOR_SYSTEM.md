@@ -92,7 +92,7 @@ The card is `MapCards.manor_card(repo, state, cell_id)` returning the same
 `{kind, code, title, subtitle, kingdom_code, fields, features, production,
 center, ask, known, actions}` shape `province_card` returns, plus
 `buildings`, `works`, `slots`, `slot_actions`, `stats`, `rates` and
-`painting`, so `MapDetailPanel.show_card` renders it with a slot row (the
+`painting` (`actions` and `slot_actions` hold `OrderOffer`s), so `MapDetailPanel.show_card` renders it with a slot row (the
 buildings' `bld_*` art from `resource_icons.csv`, §5b) and an action row.
 `known == "basic"` for manors outside the player's realm, as for provinces;
 a `foreign` border manor's basic card still offers its one BUY (§5c).

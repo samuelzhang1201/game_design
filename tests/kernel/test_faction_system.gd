@@ -123,7 +123,7 @@ func test_a_house_brings_its_men_once() -> void:
 func test_rivals_hold_together_badly() -> void:
 	FactionSystem.found(data, s, PARTY, "petition", 60, [CORINA, EDGAR])
 	var feud := FactionSystem.cohesion_of(data, s, __party())
-	RelationshipGraph.edge(s, CORINA, EDGAR)["sentiment"] = 20.0
+	RelationshipGraph.adjust(s, CORINA, EDGAR, 20.0 - RelationshipGraph.feeling(s, CORINA, EDGAR), "a border settled", s.tick)
 	__month()
 	assert_gt(FactionSystem.cohesion_of(data, s, __party()), feud)
 

@@ -53,8 +53,8 @@ func __all_words() -> String:
 	var said: Array = __log()
 	for f: Array in card["fields"]:
 		said.append(Words.text(data, s, f[1]))
-	for a: Dictionary in card["actions"]:
-		said.append(Words.text(data, s, a["label"]))
+	for offer: OrderOffer in card["actions"]:
+		said.append(Words.text(data, s, offer.label))
 	return "\n".join(said)
 
 
@@ -159,9 +159,9 @@ func test_its_log_is_the_newest_lines_with_their_reasons() -> void:
 
 func test_its_orders_are_the_kings_two_each_validated() -> void:
 	var actions: Array = FactionCards.card(data, s, PARTY)["actions"]
-	assert_eq(actions.map(func(a: Dictionary) -> String: return a["action_code"]),
+	assert_eq(actions.map(func(offer: OrderOffer) -> String: return offer.request.action_code),
 		["FACTION_NEGOTIATE", "FACTION_NEGOTIATE", "FACTION_SPLIT", "FACTION_SPLIT"])
-	assert_eq(actions.map(func(a: Dictionary) -> bool: return Msg.is_ok(a["error"])), [true, true, false, true])
+	assert_eq(actions.map(func(offer: OrderOffer) -> bool: return offer.allowed()), [true, true, false, true])
 
 
 func test_a_faction_that_is_over_keeps_its_log_and_nothing_else() -> void:

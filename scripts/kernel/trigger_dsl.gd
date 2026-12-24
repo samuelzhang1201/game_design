@@ -7,6 +7,33 @@ extends RefCounted
 ## leading `!`. `always` is true, `never` is false — a chapter beat is fired
 ## off its chain, never sampled, and says so in its own trigger column.
 
+## One figure of the realm held against a line: the clause `<metric>>n` or `<metric><n`.
+class MetricLine extends RefCounted:
+	var metric := ""
+	## Whether the figure must stand above the line; below it otherwise.
+	var above := true
+	var bound := 0.0
+
+	func now(state: GameState) -> float:
+		return float(state.metrics.get(metric, 0.0))
+
+	func holds(state: GameState) -> bool:
+		return now(state) > bound if above else now(state) < bound
+
+
+## The clause as a MetricLine, null when it asks something else.
+static func metric_line(clause: String) -> MetricLine:
+	var c := clause.strip_edges()
+	var sign_at := maxi(c.find(">"), c.find("<"))
+	if sign_at <= 0 or "=" in c:
+		return null
+	var out := MetricLine.new()
+	out.metric = c.substr(0, sign_at)
+	out.above = c[sign_at] == ">"
+	out.bound = float(c.substr(sign_at + 1))
+	return out
+
+
 static func evaluate(expr: String, state: GameState, data: DataRepository) -> bool:
 	var e := expr.strip_edges()
 	if e == "always":
@@ -143,12 +170,9 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 		var led := c.substr(14).split(":")
 		return led.size() == 2 and EnemyAi.hosts_in(data, state, led[1]).any(func(h: String) -> bool:
 			return led[0] in state.ai_hosts[h].field_held_by)
-	if "<" in c:
-		var kv := c.split("<")
-		return float(state.metrics.get(kv[0], 0.0)) < float(kv[1])
-	if ">" in c:
-		var kv := c.split(">")
-		return float(state.metrics.get(kv[0], 0.0)) > float(kv[1])
+	var line := metric_line(c)
+	if line != null:
+		return line.holds(state)
 	push_error("TriggerDsl: unknown clause: " + c)
 	return false
 

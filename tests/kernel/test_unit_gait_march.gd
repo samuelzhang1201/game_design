@@ -341,8 +341,8 @@ func _key_point_fixture() -> Dictionary:
 	f.state.regiments[f.code]["x_m"] = f.start.x
 	f.state.regiments[f.code]["y_m"] = f.start.y
 	ArmyRoute.set_march_m(f.repo, f.state, f.code, dest)
-	f.state.sightings["known"] = {"kind": "unit", "code": "known", "x_m": dest.x,
-		"y_m": dest.y, "day": f.state.absolute_day(), "source": "spy", "men": 100}
+	f.state.sightings["known"] = Sighting.from_dict({"kind": "unit", "code": "known", "x_m": dest.x,
+		"y_m": dest.y, "day": f.state.absolute_day(), "source": "spy", "men": 100})
 	f["town"] = ArmyTerrain.town_at(f.repo, ArmyRoute.metres_to_pack(f.repo, dest))
 	return f
 

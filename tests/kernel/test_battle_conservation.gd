@@ -214,3 +214,13 @@ func test_day_entry_releases_prisoners_after_the_last_guard_is_lost_outside_batt
 	TickEngine.new(f.repo).resolve_day(restored)
 	assert_eq(restored.prisoner_batches, f.state.prisoner_batches)
 	assert_eq(restored.prisoner_events, f.state.prisoner_events)
+
+
+## A crown unit with no stored row that surrenders is marked captured in its table, not in a row
+## nobody keeps.
+func test_a_surrendered_unit_with_no_row_is_kept_captured() -> void:
+	var f := _fixture()
+	f.battle.parley = {"agreed": {"surrender": {"policy": "accept"}}}
+	f.state.regiments.erase(f.code)
+	assert_true(BattleOrders.surrender(f.repo, f.state, f.battle, "att", "no-row").get("accepted", false))
+	assert_true(bool(Units.record(f.state, f.code).get("captured", false)), "the capture is kept")

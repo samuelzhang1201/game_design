@@ -108,8 +108,8 @@ func _sug(seat: String, req: ActionRequest, pitch_key: String, said: Dictionary 
 func _faction_sug(state: GameState, seat: String, faction: String) -> Array:
 	var bought: Array = []
 	var granted: Array = []
-	for order: Dictionary in FactionOrders.offers(data, state, faction):
-		var request := ActionRequest.make(String(order["action_code"]), order["params"])
+	for offer in FactionOrders.offers(data, state, faction):
+		var request := offer.request
 		if not Msg.is_ok(actions.validate(request, state)):
 			continue
 		if request.action_code == FactionOrders.SPLIT:

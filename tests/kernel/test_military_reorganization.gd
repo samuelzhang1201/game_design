@@ -116,7 +116,7 @@ func test_id_and_cohort_collision_and_bad_origin_are_atomic() -> void:
 
 func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> void:
 	state.scout_log = {original: {"contact": 7}}
-	state.sightings = {"old": {"unit": original, "x_m": 99}}
+	state.sightings = {"old": Sighting.from_dict({"unit": original, "x_m": 99})}
 	state.war_drafts = {original: WarDraft.march(repo, Vector2.ZERO)}
 	state.regiments[original].charge = {"phase": "impact", "target": "foe"}
 	state.regiments[original].carry_order_id = 88
@@ -126,7 +126,7 @@ func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> vo
 	state.law_in_force = {"unit:" + original: {"test": {"value": "on", "decree_id": 4}}}
 	var courier := {"id": 99, "target": original, "orders": [{"action_code": "ARMY_MARCH", "regiment": original}], "recipient_queue": []}
 	state.couriers = [courier.duplicate(true)]
-	var sightings := state.sightings.duplicate(true)
+	var sightings := StateRecord.save_table(state.sightings)
 	assert_eq(_reconcile().status, "complete")
 	var children := _children()
 	if children.size() != 2: return
@@ -140,7 +140,7 @@ func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> vo
 	assert_false(state.regiments[child].has("carry_order_id"), "a received supply-load receipt stays singular")
 	assert_false(state.regiments[child].has("dest_x_m"))
 	assert_eq(state.couriers, [courier])
-	assert_eq(state.sightings, sightings)
+	assert_eq(StateRecord.save_table(state.sightings), sightings)
 
 func test_two_small_units_are_not_consolidated_and_wounded_only_is_valid() -> void:
 	state.military_cohorts.common.wounded = 399

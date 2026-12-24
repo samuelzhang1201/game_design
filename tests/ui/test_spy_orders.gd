@@ -54,7 +54,7 @@ func test_every_land_card_offers_a_spy() -> void:
 			break
 	for card: Dictionary in [MapCards.manor_card(session.kernel.data, s, cell),
 			MapCards.province_card(session.kernel.data, s, MapManors.province_of(session.kernel.data, cell, s))]:
-		var codes: Array = (card.get("actions", []) as Array).map(func(a: Dictionary) -> String: return String(a["action_code"]))
+		var codes: Array = (card.get("actions", []) as Array).map(func(offer: OrderOffer) -> String: return offer.request.action_code)
 		assert_has(codes, "SPY_SEND", String(card["kind"]))
 
 

@@ -272,9 +272,9 @@ static func __house_row(repo: DataRepository, state: GameState, code: String) ->
 	if family == MapManors.crown(state):
 		return {"stat": MapCards.stat_row("army_house", Msg.make("card.the_crown"), Msg.make("card.tip.army_crown"),
 			"", "army_house")}
-	var action := {"action_code": HouseSummons.ACTION, "params": {"house": family, "regiments": [code]},
-		"label": Msg.make("card.order.summon")}
-	action["error"] = ActionSystem.new(repo).validate(ActionRequest.make(HouseSummons.ACTION, action["params"].duplicate(true)), state)
+	var action := OrderOffer.make(HouseSummons.ACTION, {"house": family, "regiments": [code]},
+		Msg.make("card.order.summon"))
+	action.check(ActionSystem.new(repo), state)
 	return {"stat": MapCards.stat_row("army_house", Msg.make("card.house", {"house": family}),
 			Msg.make("card.tip.army_house", {"house": family}), "", "army_house"),
 		"links": MapCards.house_links(repo, state, {"army_house": family}), "actions": [action]}

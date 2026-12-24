@@ -143,6 +143,23 @@ static func faction_stage(repo: DataRepository, state: GameState, faction: Strin
 		Msg.make("letter.title.faction", {"faction": DataRepository.authored(repo.factions[faction], "label")}), facts)
 
 
+## The page of the king's bond (Bond writes its lines), about the realm's home province.
+static func bond(repo: DataRepository, state: GameState, facts: Array) -> Dictionary:
+	return MissiveLog.make("bond", "truth", state.absolute_day(), _law_subject(repo, state), Msg.make("letter.title.bond"), facts)
+
+
+## Two at court have become rivals or friends (CourtTies), with what brought it about, as each
+## of them sees it where they see it differently. About the LEDGER's people.
+static func court_tie(state: GameState, pair: CourtTies.Pair) -> Dictionary:
+	var who := {"character": pair.one, "character_to": pair.other}
+	var facts: Array = [MissiveLog.words("why", Msg.make("letter.label.tie_why"), pair.ones_reason)] \
+		if pair.ones_reason == pair.others_reason else [
+			MissiveLog.words("one", Msg.make("letter.label.tie_side", {"character": pair.one}), pair.ones_reason),
+			MissiveLog.words("other", Msg.make("letter.label.tie_side", {"character": pair.other}), pair.others_reason)]
+	return MissiveLog.make("court", "truth", state.absolute_day(), MapTarget.ledger("character"),
+		Msg.make("letter.title.rivals" if pair.kind == Tie.RIVAL else "letter.title.friends", who), facts)
+
+
 ## The marshal's letter while the crown owes its men pay (ArmyPay.settle_arrears):
 ## the gold owed, the regiments owed it and, when given, the day the houses
 ## take theirs home (`home_day`, a date). About the realm's home province.
@@ -187,8 +204,8 @@ static func loan_due(repo: DataRepository, state: GameState, loan: Dictionary, m
 		MissiveLog.words("due", Msg.make("letter.label.loan_due_date"), Calendar.date(int(loan["due_tick"]))),
 		MissiveLog.exact("months", Msg.make("letter.label.loan_months_left"), months),
 		MissiveLog.words("security", Msg.make("letter.label.loan_security"), security_said(loan["security"]))]
-	var actions: Array = [{"action_code": "LOAN_REPAY", "params": {"loan": int(loan["id"])},
-		"label": Msg.make("letter.order.loan_repay", {"gold": gold})}]
+	var actions: Array[OrderOffer] = [OrderOffer.make("LOAN_REPAY", {"loan": int(loan["id"])},
+		Msg.make("letter.order.loan_repay", {"gold": gold}))]
 	return MissiveLog.make("loan", "truth", state.absolute_day(), __lender_subject(repo, state, lender),
 		Msg.make("letter.title.loan_due", {"lender": word}), facts, actions)
 
@@ -306,8 +323,9 @@ static func summons_answer(repo: DataRepository, state: GameState, family: Strin
 		summons_said(state, family, result)))
 	facts.append(MissiveLog.exact("shield@" + family, Msg.make("letter.label.summons_shield", house), int(result["shield_gold"])))
 	facts.append(MissiveLog.exact("gap@" + family, Msg.make("letter.label.summons_gap", house), int(result["next_gap"])))
-	var actions: Array = HouseSummons.counter_offers(repo, state, family, int(result["next_gap"])) \
-		if Msg.is_ok(HouseSummons.counter_refusal(repo, state, family)) else []
+	var actions: Array[OrderOffer] = []
+	if Msg.is_ok(HouseSummons.counter_refusal(repo, state, family)):
+		actions = HouseSummons.counter_offers(repo, state, family, int(result["next_gap"]))
 	return MissiveLog.make("summons", "truth", state.absolute_day(),
 		__house_subject(repo, state, family), Msg.make("letter.title.summons", house), facts, actions)
 
@@ -847,9 +865,10 @@ static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) 
 	var place: Variant = Intel.place_label(repo, state, at)
 	var town := TownStores.nearest(repo, at, TownStores.realm_towns(repo, state))
 	var march := MapManors.controller_of(repo, state, String((repo.burgs.get(town, {}) as Dictionary).get("province_code", "")))
-	var actions: Array = [{"action_code": HouseSummons.ACTION, "params": {"house": march},
-		"label": Msg.make("letter.order.summon", {"house": march})}] \
-		if march in HouseContract.houses(repo, state) else []
+	var actions: Array[OrderOffer] = []
+	if march in HouseContract.houses(repo, state):
+		actions.append(OrderOffer.make(HouseSummons.ACTION, {"house": march},
+			Msg.make("letter.order.summon", {"house": march})))
 	return MissiveLog.make("rumour", "rumour", state.absolute_day(), MapTarget.point(at),
 		letter_words("raid_rumour_title", {}),
 		[MissiveLog.words("word", Msg.make("letter.label.border_word"), letter_words("raid_rumour", {"place": place}))],

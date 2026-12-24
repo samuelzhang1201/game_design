@@ -89,7 +89,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | War room | `plant_draft`, `plant_front`, `strike_draft`, `discard_drafts`, `restore_drafts`, `deploy_drafts` | the pencilled orders |
 | | `place_plan_piece`, `move_plan_piece`, `edit_plan_piece`, `remove_plan`, `clear_plans`, `draw_plan`, `reshape_plan`, `shift_plan`, `restyle_plan`, `restore_plans` | the annotations: a new id, `true`, or a count when the write landed (`Kernel.landed`) |
 | Letters | `mark_missive_read(id)`, `mark_missives_seen(id := -1)` | — / whether any was unseen |
-| | a letter's offered orders (its `actions`): read with `MissiveLog.actions_of`, each checked against the state now; a button sends one by `try_execute` | — |
+| | a letter's offered orders (its `actions`): read with `MissiveLog.actions_of`, each an `OrderOffer` checked against the state now, as a card's are; a button sends its `request` by `try_execute` | — |
 | Tests, tools | `fixture(edit: Callable)` | — ; `edit(state)` runs inside the step. `scripts/` never posts it |
 | | `hold_day_before_month_end(day_ceiling)` | whether the day rolled back (`tools/map3d/bench.gd`) |
 
@@ -262,8 +262,9 @@ The action tables also hold rows that no system executes: `ActionSystem.UNBUILT`
 (not built yet) and `ActionSystem.RETIRED`. `validate` refuses them before any cost
 (`order.refused.not_built`, or the retired order's own reason), and the model's
 catalog, its promises and the dossier's tools leave them out by asking
-`ActionSystem.executes`. A code leaves its list with the change that builds it
-(`test_unbuilt_orders.gd`).
+`ActionSystem.executes`. The kinds of `ARMY_TASK` that nothing carries out are refused
+in the same way (`ActionSystem.UNBUILT_TASKS`; `task_kinds` gives the others). A code or
+a kind leaves its list with the change that builds it (`test_unbuilt_orders.gd`).
 
 ### 4.3 Paid retries are replays
 

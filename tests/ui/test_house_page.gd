@@ -487,8 +487,8 @@ func test_the_crowns_house_is_no_link_and_has_no_page() -> void:
 func test_any_other_card_forgets_the_house() -> void:
 	var p := await _panel()
 	var data := session.kernel.data
-	var spy: Dictionary = MapObjects.spy_send_action(data, _state(), MapTerrain.cell_center(data, data.cells[_harrow_manor()]))
-	var sent: Dictionary = session.run(&"try_execute", [ActionRequest.make("SPY_SEND", spy["params"])])
+	var spy := MapObjects.spy_send_action(data, _state(), MapTerrain.cell_center(data, data.cells[_harrow_manor()]))
+	var sent: Dictionary = session.run(&"try_execute", [spy.request])
 	assert_true(bool(sent["ok"]), "a courier rides")
 	var regiment := String(MapRegiments.regiments_of(data, _realm(), _state())[0]["regiment_code"])
 	var home := MapManors.home_province(data, _state())

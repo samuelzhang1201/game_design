@@ -910,3 +910,21 @@ func test_the_story_on_the_sheet_follows_a_change_of_language() -> void:
 	assert_ne(event[2], english_choice)
 	assert_string_contains(page, first)
 	assert_string_contains(page, "Who speaks?", "what was said over the page stays")
+
+
+## A chapter's ending says before its scene what decided it (the bond's lines, Bond.read), and the sheet
+## stands at the first of these words, not at the last.
+func test_an_event_says_its_note_before_its_scene() -> void:
+	session.run(&"start_campaign", [42])
+	session.fixture(func(st: GameState) -> void:
+		st.event_state["scheduled"] = [{"event_id": "c0_16", "due_tick": st.tick,
+			"note": Msg.make("outcome.bond.kept")}]
+		st.pending_event = {}
+		EventSystem.new(session.kernel.data).roll(st))
+	var c := _scene_with([{"kind": "event", "portrait_id": "round_table", "speaker": "council",
+		"event": session.kernel.state.pending_event.duplicate(true)}], TickReport.new())
+	await wait_process_frames(3)
+	var said := c.said_text()
+	assert_gt(said.find("The bond is kept"), -1)
+	assert_gt(said.find("three riders"), said.find("The bond is kept"))
+	assert_eq((c.get_node("%SpeechScroll") as ScrollContainer).scroll_vertical, 0)
