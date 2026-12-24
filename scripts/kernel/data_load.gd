@@ -230,6 +230,10 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 			["kind", "margin_m", "lift_px", "grid_n"],
 			func(r): repo.map3d_aprons[String(r["kind"])] = r):
 		return false
+	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_fire_room"),
+			["type", "clear_m", "great_clear_m"],
+			func(r): repo.map3d_fire_room[String(r["type"])] = r):
+		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_ground_kinds"),
 			["id", "texture", "calm", "blade_h", "cover", "corn", "dry", "ridges", "clods", "stones", "loose", "dust", "tread"],
 			func(r): repo.map3d_ground_kinds[int(r["id"])] = r):

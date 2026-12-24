@@ -131,7 +131,7 @@ func node_of(code: String) -> MeshInstance3D:
 ## The fires that burn on a settlement's wall; none before it is built.
 func fires_of(code: String) -> Array[Map3DTownFires.Fire]:
 	var wall: Wall = __walls.get(code)
-	return wall.fires if wall != null else [] as Array[Map3DTownFires.Fire]
+	return wall.fires if wall != null else ([] as Array[Map3DTownFires.Fire])
 
 
 ## Every wall asked for, built at once (tests, a still picture).
