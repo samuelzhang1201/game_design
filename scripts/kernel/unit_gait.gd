@@ -30,7 +30,7 @@ static func run_substep(repo: DataRepository, entry: Regiment, base_bite: int, b
 	if supplies - charge < base_bite:
 		return false
 	entry.supplies = supplies - charge
-	entry.march_part().run_supply_rem = owed % per_supply   # HOLD?
+	entry.march_part().run_supply_rem = owed % per_supply
 	return true
 
 

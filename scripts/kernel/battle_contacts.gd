@@ -90,7 +90,7 @@ static func halt(state: GameState, code: String, toward := Vector2i(-1, -1)) -> 
 	e.dest_y_m = e.y_m
 	ArmyRoute.drop_hold(e)   # caught on the road: no front
 	if toward != Vector2i(-1, -1) and not e.holds("facing_deg"):
-		e.facing_deg = WarFront.facing_deg(Vector2(toward - e.at()))   # HOLD? facing_deg
+		e.facing_deg = WarFront.facing_deg(Vector2(toward - e.at()))
 
 
 ## The side of battle `b` that `code` would fight on: the side already

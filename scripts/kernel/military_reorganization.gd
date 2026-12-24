@@ -490,22 +490,22 @@ static func _drop_received(entry: Regiment) -> void:
 static func _regiment_quantities(out: Regiment, old: Regiment, weights: Array, index: int) -> void:
 	out.supplies = _share(weights, old.supplies, index)
 	if old.provisions != null:
-		out.provisions.buy_milli = _share(weights, old.provisions.buy_milli, index)   # HOLD? buy_milli
+		out.provisions.buy_milli = _share(weights, old.provisions.buy_milli, index)
 		var month := old.provisions.month
 		if month != null:
 			var part := out.provisions.month
-			part.m_drawn = _share(weights, month.m_drawn, index)   # HOLD? m_drawn
-			part.m_arrived = _share(weights, month.m_arrived, index)   # HOLD? m_arrived
-			part.m_claimed = _share(weights, month.m_claimed, index)   # HOLD? m_claimed
-			part.m_skim = _share(weights, month.m_skim, index)   # HOLD? m_skim
-			part.m_fee = _share(weights, month.m_fee, index)   # HOLD? m_fee
-			part.m_buy = _share(weights, month.m_buy, index)   # HOLD? m_buy
-			part.m_bought = _shares(weights, month.m_bought, index)   # HOLD? m_bought
+			part.m_drawn = _share(weights, month.m_drawn, index)
+			part.m_arrived = _share(weights, month.m_arrived, index)
+			part.m_claimed = _share(weights, month.m_claimed, index)
+			part.m_skim = _share(weights, month.m_skim, index)
+			part.m_fee = _share(weights, month.m_fee, index)
+			part.m_buy = _share(weights, month.m_buy, index)
+			part.m_bought = _shares(weights, month.m_bought, index)
 	if old.desertion != null:
-		out.desertion.deserters = _share(weights, old.desertion.deserters, index)   # HOLD? deserters
-		out.desertion.desert_rem = _share(weights, old.desertion.desert_rem, index)   # HOLD? desert_rem
+		out.desertion.deserters = _share(weights, old.desertion.deserters, index)
+		out.desertion.desert_rem = _share(weights, old.desertion.desert_rem, index)
 	if old.march != null:
-		out.march.run_supply_rem = _share(weights, old.march.run_supply_rem, index)   # HOLD? run_supply_rem
+		out.march.run_supply_rem = _share(weights, old.march.run_supply_rem, index)
 	_quantities(out.extra, old.extra, weights, index)
 
 static func _share(weights: Array, total: int, index: int) -> int:

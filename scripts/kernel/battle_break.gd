@@ -110,5 +110,5 @@ static func let_go(repo: DataRepository, state: GameState, code: String, foes: A
 	if entry == null:
 		return
 	var tie := entry.tie_part()
-	tie.let_go = foes.duplicate()   # HOLD? let_go (empty when no foe is left)
+	tie.let_go = foes.duplicate()
 	tie.let_go_until = state.absolute_day() + (days if days >= 0 else int(repo.bal("battle_disengage_days")))

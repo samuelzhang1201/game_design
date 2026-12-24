@@ -95,7 +95,7 @@ static func switch(repo: DataRepository, state: GameState, code: String, provinc
 		return out
 	var before := entry.provisions_read().forage
 	var after := wants(repo, state, code, kind)
-	Regiment.edit_of(state, code).provisions_part().forage = after   # HOLD?
+	Regiment.edit_of(state, code).provisions_part().forage = after
 	if after != DESPERATE or before == DESPERATE:
 		return out
 	var kingdom := MapOwnership.owner_of(repo, state, province)
@@ -217,7 +217,7 @@ static func settle_units(repo: DataRepository, state: GameState) -> void:
 		@warning_ignore("integer_division")
 		entry.training = maxi(training - int(repo.bal("forage_training_month")) * d / Calendar.DAYS_PER_TICK,
 			mini(training, int(repo.bal("forage_training_floor"))))
-		entry.provisions_part().forage_days = 0   # HOLD?
+		entry.provisions_part().forage_days = 0
 
 
 ## The month's last day (day 30, in day_step): the stripped lands recover and
@@ -262,7 +262,7 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 		var province := ArmyTerrain.province_of(repo, state, reg)
 		var kind := Forage.land_kind(repo, state, province)
 		if kind == Forage.HOME:
-			Regiment.edit_of(state, c).provisions_part().forage = ""   # HOLD?
+			Regiment.edit_of(state, c).provisions_part().forage = ""
 			var lost := Desertion.daily_loss(repo, state, c)
 			if lost > 0 and mark_once(repo, state, "desert_news:" + c):
 				out.append({"type": "deserting", "regiment": c, "lost": lost})

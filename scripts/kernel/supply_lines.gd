@@ -342,13 +342,13 @@ static func retire(state: GameState, code: String) -> void:
 
 ## A record's month figures (MONTH_KEYS and m_bought, house -> units) added into `month`.
 static func __fold_month(month: Regiment.Month, rec: Dictionary) -> void:
-	month.m_drawn += int(rec.get("m_drawn", 0))   # HOLD?
-	month.m_arrived += int(rec.get("m_arrived", 0))   # HOLD?
-	month.m_claimed += int(rec.get("m_claimed", 0))   # HOLD?
-	month.m_skim += int(rec.get("m_skim", 0))   # HOLD?
-	month.m_fee += int(rec.get("m_fee", 0))   # HOLD?
-	month.m_buy += int(rec.get("m_buy", 0))   # HOLD?
-	add_houses(month.m_bought, rec.get("m_bought", {}))   # HOLD?
+	month.m_drawn += int(rec.get("m_drawn", 0))
+	month.m_arrived += int(rec.get("m_arrived", 0))
+	month.m_claimed += int(rec.get("m_claimed", 0))
+	month.m_skim += int(rec.get("m_skim", 0))
+	month.m_fee += int(rec.get("m_fee", 0))
+	month.m_buy += int(rec.get("m_buy", 0))
+	add_houses(month.m_bought, rec.get("m_bought", {}))
 
 
 static func add_houses(into: Dictionary, bought: Dictionary) -> void:
@@ -548,7 +548,7 @@ static func _refill_in_town(repo: DataRepository, state: GameState, code: String
 			return {}
 	var acc := {"buy_milli": entry.provisions_read().buy_milli}
 	var d := _draw(repo, state, held, room, acc)
-	entry.provisions_part().buy_milli = int(acc["buy_milli"])   # HOLD?
+	entry.provisions_part().buy_milli = int(acc["buy_milli"])
 	entry.supplies += int(d["got"])
 	var bought := {}
 	_count_buy(repo, state, bought, held, d)
@@ -574,7 +574,7 @@ static func _refill_in_town(repo: DataRepository, state: GameState, code: String
 	if got + realm <= 0:
 		return {}
 	entry.supplies += got + realm
-	entry.provisions_part().supply_fed = "" if realm > 0 else dep   # HOLD?
+	entry.provisions_part().supply_fed = "" if realm > 0 else dep
 	if entry.provisions_read().supply_dry == held:
 		return {}
 	entry.provisions_part().supply_dry = held
@@ -815,7 +815,7 @@ static func warn_day(repo: DataRepository, state: GameState) -> Array:
 		var now := "empty" if entry.supplies <= 0 else ("low" if days < low else "")
 		var warned := entry.provisions_read().supply_warn
 		if now == "" and days >= low + margin:
-			Regiment.edit_of(state, code).provisions_part().supply_warn = ""   # HOLD?
+			Regiment.edit_of(state, code).provisions_part().supply_warn = ""
 		elif now != "" and now != warned and warned != "empty":
 			Regiment.edit_of(state, code).provisions_part().supply_warn = now
 			out.append({"type": now, "regiment": code, "town": String(line(state, code).get("town", ""))})
@@ -890,13 +890,13 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 				ln[k] = 0
 			ln["m_bought"] = {}
 		var month := Regiment.edit_of(state, code).provisions_part().month_part()
-		month.m_drawn = 0   # HOLD?
-		month.m_arrived = 0   # HOLD?
-		month.m_claimed = 0   # HOLD?
-		month.m_fee = 0   # HOLD?
-		month.m_buy = 0   # HOLD?
+		month.m_drawn = 0
+		month.m_arrived = 0
+		month.m_claimed = 0
+		month.m_fee = 0
+		month.m_buy = 0
 		# the fraction of a gold not yet banked is still owed, and stays
-		month.m_skim = sum.m_skim % upg   # HOLD?
-		month.m_bought = {}   # HOLD?
+		month.m_skim = sum.m_skim % upg
+		month.m_bought = {}
 	Governance.add_skims(state, rows, "supply_line")
 	return rows

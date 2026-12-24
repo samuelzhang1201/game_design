@@ -296,7 +296,7 @@ static func seed(repo: DataRepository, state: GameState) -> void:
 		for law: String in repo.law_order:
 			if String(repo.laws[law]["scope"]) == "camp":
 				received_laws[law] = {"value": String(repo.laws[law]["default"]), "decree_id": 0}
-		Regiment.edit_of(state, code).received_laws = received_laws   # HOLD?
+		Regiment.edit_of(state, code).received_laws = received_laws
 	for code: String in MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm")):
 		var entry := {}
 		for law: String in repo.law_order:

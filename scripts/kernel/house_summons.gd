@@ -279,7 +279,7 @@ static func __start(repo: DataRepository, state: GameState, result: Dictionary) 
 			for mark: String in HouseLevies.PLACE_MARKS:
 				entry.clear(mark)
 		if not service.holds("free_days"):
-			service.free_days = int(repo.bal("house_free_days"))   # HOLD? free_days
+			service.free_days = int(repo.bal("house_free_days"))
 
 ## The regiments asked for, in ArmySystem.ordered order, of the house's that
 ## have no service (serving or summoned and not yet come are left as they

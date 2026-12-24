@@ -88,8 +88,8 @@ static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
 		var d: Dictionary = dues[code]
 		if int(d["due"]) == 0:
 			continue
-		service.owed = int(d["due"]) - int(d["paid"])   # HOLD? owed
-		service.owed_months = 0 if service.owed == 0 else service.owed_months + 1   # HOLD? owed_months
+		service.owed = int(d["due"]) - int(d["paid"])
+		service.owed_months = 0 if service.owed == 0 else service.owed_months + 1
 		owed += service.owed
 	var houses: Dictionary = {}
 	var families: Array = house_exact.keys()

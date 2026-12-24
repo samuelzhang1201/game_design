@@ -59,7 +59,7 @@ static func count_receipts(state: GameState) -> void:
 	for code: String in lost:
 		var entry: Regiment = state.regiments.get(code)
 		if entry != null and not (entry.desertion != null and entry.desertion.holds("deserters")):
-			Regiment.edit_of(state, code).desertion_part().deserters = lost[code]   # HOLD?
+			Regiment.edit_of(state, code).desertion_part().deserters = lost[code]
 
 ## A day's release and fractional carry commit together; even a zero-loss
 ## day consumes its cursor. Repeating it cannot build up another fraction.
@@ -87,6 +87,6 @@ static func daily_loss(repo: DataRepository, state: GameState, code: String) -> 
 			return 0
 		Regiment.edit_of(state, code).desertion_part().deserters += lost
 	var group := Regiment.edit_of(state, code).desertion_part()
-	group.desert_rem = 0 if lost >= fit else units % SCALE   # HOLD?
+	group.desert_rem = 0 if lost >= fit else units % SCALE
 	group.desert_day = today
 	return lost

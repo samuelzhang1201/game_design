@@ -492,9 +492,9 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Var
 			entry.supplies = 0
 			# a regiment the crown recruited is the king's for good (ECONOMY_SYSTEM.md §5.1)
 			var service := entry.service_part()
-			service.house = MapManors.crown(state)   # HOLD? house
+			service.house = MapManors.crown(state)
 			service.crown_raised = true
-			service.free_days = int(repo.bal("house_free_days"))   # HOLD? free_days
+			service.free_days = int(repo.bal("house_free_days"))
 			state.regiments[target] = entry
 	for target: String in codes:
 		var refusal := MilitaryRoster.capacity_error(repo, state, target)

@@ -471,7 +471,7 @@ static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Dictiona
 			if entry != null:
 				entry.tie_part().clear("battle_retreat")
 				entry.tie_part().clear("withdrawal_cause")
-				entry.tie_part().let_go = (b["def" if side == "att" else "att"] as Array).duplicate()   # HOLD? let_go (empty when the other side is)
+				entry.tie_part().let_go = (b["def" if side == "att" else "att"] as Array).duplicate()
 			BattleReport.leave(state, b, code)
 			left.append({"code": code, "side": side, "why": "withdrawn"})
 	close(repo, state, b, "withdrawn", events, left)

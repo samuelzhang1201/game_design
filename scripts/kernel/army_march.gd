@@ -55,7 +55,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 				ArmyGround.settle(repo, state, code, entry.at() if halted_by != "" else ArmyGround.NONE)
 			var before := ground.unit(halted_by)
 			if before != null:
-				entry.facing_deg = ArmyRoute.facing_to(entry.at(), before.at)   # HOLD?
+				entry.facing_deg = ArmyRoute.facing_to(entry.at(), before.at)
 			arrived.append(code)
 			# a front's hold parked for the arrival takes effect now: the
 			# facing always, the stance only when no newer stance order has
@@ -63,7 +63,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			if entry.holds("hold_after"):
 				var hold: Dictionary = entry.hold_after
 				entry.clear("hold_after")
-				entry.facing_deg = posmod(int(hold.get("facing", 0)), 360)   # HOLD?
+				entry.facing_deg = posmod(int(hold.get("facing", 0)), 360)
 				if int(hold.get("id", 0)) >= entry.stance_order_id:
 					ArmyRoute.apply_hold(entry, String(hold.get("stance", ArmySystem.STANCE_DEFAULT)), -1, int(hold.get("id", 0)))
 			# the column holds its ground: a halt pencilled in the war room has
@@ -154,7 +154,7 @@ static func spread_foe(repo: DataRepository, state: GameState, code: String, ent
 	entry.y_m = slot.y
 	entry.dest_x_m = slot.x
 	entry.dest_y_m = slot.y
-	entry.facing_deg = ArmyRoute.facing_to(slot, aim)   # HOLD?
+	entry.facing_deg = ArmyRoute.facing_to(slot, aim)
 
 
 ## Those of `arrivals` the player has not been told of, each marked told on its regiment
@@ -328,11 +328,11 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 							ArmyGround.settle(repo, state, code, saved.at() if halted_by != "" else ArmyGround.NONE)
 						var before := ground.unit(halted_by)
 						if before != null:
-							current.facing_deg = ArmyRoute.facing_to(saved.at(), before.at)   # HOLD?
+							current.facing_deg = ArmyRoute.facing_to(saved.at(), before.at)
 						if current.holds("hold_after"):
 							var hold: Dictionary = current.hold_after
 							current.clear("hold_after")
-							current.facing_deg = posmod(int(hold.get("facing", 0)), 360)   # HOLD?
+							current.facing_deg = posmod(int(hold.get("facing", 0)), 360)
 							if int(hold.get("id", 0)) >= current.stance_order_id:
 								ArmyRoute.apply_hold(current, String(hold.get("stance", ArmySystem.STANCE_DEFAULT)), -1, int(hold.get("id", 0)))
 						var draft := WarDrafts.of(state, code)
@@ -595,7 +595,7 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 	today.passed = walked.passed
 	if entry.march.holds("route_m") or detoured:
 		# new arrays, never the old ones cut: a preview walks a copy
-		entry.march.route_m = MarchRoute.to_pairs(walked.ahead)   # HOLD?
+		entry.march.route_m = MarchRoute.to_pairs(walked.ahead)
 		var wps := MarchRoute.from_pairs(entry.march.waypoints_m)
 		if detoured:
 			wps = wps.filter(func(p: Vector2i) -> bool: return p in path)   # one the way round skipped is gone
@@ -603,7 +603,7 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 			if not wps.is_empty() and wps[0] == p:
 				wps = wps.slice(1)
 		if entry.march.holds("waypoints_m") or not wps.is_empty():
-			entry.march.waypoints_m = MarchRoute.to_pairs(wps)   # HOLD?
+			entry.march.waypoints_m = MarchRoute.to_pairs(wps)
 	return false
 
 ## A pursuit limit stops advance at the physical point; camping must not snap
@@ -664,4 +664,4 @@ static func halt_before(entry: Regiment, at: Vector2i, blocker: MarchGround.Unit
 	ArmyRoute.drop_hold(entry)
 	entry.march_part().halted_by = blocker.code
 	entry.march_part().halt_day = abs_day
-	entry.facing_deg = ArmyRoute.facing_to(at, blocker.at)   # HOLD?
+	entry.facing_deg = ArmyRoute.facing_to(at, blocker.at)

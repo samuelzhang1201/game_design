@@ -98,7 +98,7 @@ static func apply_hold(entry: Regiment, stance: String, facing: int, order_id: i
 	entry.stance_next = stance
 	entry.set_stance_order_id(order_id)
 	if facing >= 0:
-		entry.facing_deg = posmod(facing, 360)   # HOLD?
+		entry.facing_deg = posmod(facing, 360)
 
 
 ## A hold parked for a march's arrival (`hold_after`) is dropped by any new

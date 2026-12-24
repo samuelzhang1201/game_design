@@ -111,19 +111,19 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 		var service := (state.regiments[code] as Regiment).service_read()
 		if not service.holds("service"):
 			if today == spring:
-				Regiment.edit_of(state, code).service_part().free_days = free   # HOLD? free_days
+				Regiment.edit_of(state, code).service_part().free_days = free
 			continue
 		if service.going_home:
 			if (state.regiments[code] as Regiment).order != ArmySystem.ORDER_MARCH and not engaged(repo, state, code):
 				var home := Regiment.edit_of(state, code).service_part()
 				if int(home.service["from_day"]) < spring:
-					home.free_days = free   # HOLD? free_days
+					home.free_days = free
 				home.clear("service")
 				home.clear("going_home")
 			continue
 		if today >= int(service.service["from_day"]) and service.free_days > 0 \
 				and not (state.regiments[code] as Regiment).tie_read().captured:
-			Regiment.edit_of(state, code).service_part().free_days -= 1   # HOLD? free_days (reaches 0)
+			Regiment.edit_of(state, code).service_part().free_days -= 1
 	__warn_free_days(repo, state)
 	HouseWayHome.step_day(repo, state)
 
@@ -247,11 +247,11 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 	var at: Dictionary = {}
 	for code: String in codes:
 		if not (state.regiments[code] as Regiment).service_read().holds("free_days"):
-			Regiment.edit_of(state, code).service_part().free_days = int(repo.bal("house_free_days"))   # HOLD? free_days
+			Regiment.edit_of(state, code).service_part().free_days = int(repo.bal("house_free_days"))
 		if (state.regiments[code] as Regiment).service_read().holds("house"):
 			continue
 		var family := __house_for(repo, state, code)
-		Regiment.edit_of(state, code).service_part().house = family   # HOLD? house
+		Regiment.edit_of(state, code).service_part().house = family
 		if family == crown:
 			continue
 		if at.is_empty():
@@ -282,7 +282,7 @@ static func settle_owners(repo: DataRepository, state: GameState) -> void:
 			continue
 		var service := Regiment.edit_of(state, code).service_part()
 		var was := service.house
-		service.house = holder   # HOLD? house
+		service.house = holder
 		if holder == crown:
 			service.clear("service")
 			service.clear("going_home")
