@@ -78,7 +78,7 @@ flowchart TB
 
 ### 2.2 定义层：地图包 `data/maps/<id>/`（以 `beria` 为例）
 
-由 `tools/import_azgaar.gd` 从 Azgaar JSON 生成（庄园表由 `tools/bake_manors.gd` 生成；四张手工维护的绑定表除外），坐标就是 JSON 自己的像素坐标（beria 是 2560×929，1 像素约 1 公里）。
+由 `tools/map_import/import_azgaar.gd` 从 Azgaar JSON 生成（庄园表由 `tools/bake_manors.gd` 生成；四张手工维护的绑定表除外），坐标就是 JSON 自己的像素坐标（beria 是 2560×929，1 像素约 1 公里）。
 
 ```mermaid
 erDiagram
@@ -155,7 +155,7 @@ erDiagram
 
 ```mermaid
 flowchart TD
-  AZ["Azgaar *Full*.json"] -->|tools/import_azgaar.gd| PT["地图包 CSV<br/>data/maps/{id}/"]
+  AZ["Azgaar *Full*.json"] -->|tools/map_import/import_azgaar.gd| PT["地图包 CSV<br/>data/maps/{id}/"]
   AZ -->|import_azgaar.gd| IDX["world_province_index.png<br/>world_state_index / biome_index .png"]
   PT --> BK["烘焙：bake_relief.gd（最后跑）<br/>bake_biome_weights / sea_distance / manors"]
   BK --> WP["world_relief / biome_weights / sea_distance / cell_index .png<br/>political/manors.csv"]
@@ -355,7 +355,7 @@ LEDGER 星图（`Ledger.galaxy`）同样只画认知：官员报给你的数字�
 - **改了什么**：重新跑 `import_azgaar.gd`。
 - **怎么传导**：故事文本只写 `{player_realm}` 这类槽位，`DataRepository.fill_realms()` 在加载时替换成绑定王国的名字。所以只需要更新 `realm_bindings.csv`（必要时 `house_bindings.csv`）。测试的夹具也从地图包推导王国、首都、道路，不写死名字。
 - **风险**：存档的状态层按 `province_code` / `cell_id` 记录。如果重新导出后编号变了，旧存档里的易主记录会对到别的格子上。重新导出后旧存档应视为不兼容。
-- **额外操作**：按 `tools/NEW_MAP.md` 的顺序重跑各个烘焙（`bake_relief.gd` 最后跑），再 `build_pack.sh`；跑 `tools/arms_report.gd` 看纹章够不够用。
+- **额外操作**：按 `tools/map_import/NEW_MAP.md` 的顺序重跑各个烘焙（`bake_relief.gd` 最后跑），再 `build_pack.sh`；跑 `tools/map_import/arms_report.gd` 看纹章够不够用。
 
 ### 影响速查表
 
@@ -387,12 +387,12 @@ LEDGER 星图（`Ledger.galaxy`）同样只画认知：官员报给你的数字�
 | 烘焙几何的脚本（列在 `Map3DLayerBake.FORMAT` 的注释里） | 会改变烘焙顶点时提高 `FORMAT`、重跑 `bake_layers.gd` |
 | `STYLE_CORE*`、`NEGATIVE*`、`canvas.json`、`generate.py` 预设 | `python3 tools/art_kit/build_kit.py`，同步手册的「工作流规格」页 |
 | `data/screens/map3d/map3d_houses.csv`、兵种 GLB 的骨架 | `python3 tools/art_kit/extract_specs.py`，再 `build_kit.py` |
-| 地图包 | 按 `tools/NEW_MAP.md` 的顺序；只改 `realm_bindings.csv` 就能换名字；旧存档视为不兼容 |
-| `data/words/words.csv` 列出的作者文字（如 `templates.csv` 的 `text`） | `python3 tools/data_words.py`：把这些格子写进 `locale/en.po`（其他语言在各自 `.po` 里翻译，I18N.md §4「Data」）；`test_words` 检查两边一致 |
+| 地图包 | 按 `tools/map_import/NEW_MAP.md` 的顺序；只改 `realm_bindings.csv` 就能换名字；旧存档视为不兼容 |
+| `data/words/words.csv` 列出的作者文字（如 `templates.csv` 的 `text`） | `python3 tools/words/data_words.py`：把这些格子写进 `locale/en.po`（其他语言在各自 `.po` 里翻译，I18N.md §4「Data」）；`test_words` 检查两边一致 |
 | 让 LLM 能改一个新字段 | 在 `world_schema.csv` 加一行（类型、范围、`llm_cap`），不要在代码里开口子 |
 
 ---
 
 ## 6. 代码位置
 
-内核各子系统的文件和职责见 [`KERNEL_INTERNALS.md`](../architecture/KERNEL_INTERNALS.md) §7；军事人员账本（cohort、roster、事务）见同一文档 §4–§5。构建管线：`tools/import_azgaar.gd`、`tools/bake_*.gd`、`tools/map3d/build_pack.sh`、`assets/imagegen/generate.py`、`assets/imagegen/install_map_art.py`、`tools/art_kit/`。
+内核各子系统的文件和职责见 [`KERNEL_INTERNALS.md`](../architecture/KERNEL_INTERNALS.md) §7；军事人员账本（cohort、roster、事务）见同一文档 §4–§5。构建管线：`tools/map_import/import_azgaar.gd`、`tools/bake_*.gd`、`tools/map3d/build_pack.sh`、`assets/imagegen/generate.py`、`assets/imagegen/install_map_art.py`、`tools/art_kit/`。
