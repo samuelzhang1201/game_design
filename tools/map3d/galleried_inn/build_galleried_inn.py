@@ -92,14 +92,18 @@ def gallery(k):
         timber(k.boards, (STAIR_FOOT, 0.0, middle), (STAIR_TOP, JETTY - 0.2, middle), GALLERY - 0.3, 0.4)
         return
     edge.box(k.oak, -HX, -STAIR_TOP, JETTY + RAIL - 0.1, JETTY + RAIL + 0.1, -0.3, -0.08, TIMBER)
-    for z in (-HZ + 0.15, BACK - 0.15):                               # the stair's strings, and its rail on the yard's side
-        timber(k.oak, (STAIR_FOOT, 0.2, z), (STAIR_TOP, JETTY - 0.2, z), 0.16, 0.6)
-    timber(k.oak, (STAIR_FOOT, RAIL + 0.2, -HZ + 0.15), (STAIR_TOP, JETTY + RAIL, -HZ + 0.15), 0.14, 0.2)
     steps = 14
-    for i in range(steps if near(0) else 0):
-        x = STAIR_FOOT + (i + 0.5) * (STAIR_TOP - STAIR_FOOT) / steps
-        y = (i + 1) * JETTY / steps
-        block(k.boards, x - 0.3, x + 0.3, y - 0.14, y, -HZ + 0.2, BACK - 0.2)
+    going, rise = (STAIR_TOP - STAIR_FOOT) / steps, JETTY / steps
+    for z in (-HZ + 0.3, BACK - 0.2):                                 # the two bearers, under the steps
+        timber(k.oak, (STAIR_FOOT, -0.3, z), (STAIR_TOP, JETTY - 0.3, z), 0.18, 0.4)
+    for i in range(steps):                                            # the steps: baulks of oak, their ends out over the bearer
+        x, y = STAIR_FOOT + i * going, (i + 1) * rise
+        block(k.pale, x, x + going + 0.05, y - rise, y, -HZ + 0.04, BACK - 0.05)
+    newels = (0, 5, 10) if near(0) else (0,)                         # the rail on the yard's side, on its posts
+    for i in newels:
+        x, y = STAIR_FOOT + (i + 0.5) * going, (i + 1) * rise
+        edge.box(k.oak, -x - 0.09, -x + 0.09, y, y + RAIL + 0.1, -0.2, -0.04, TIMBER)
+    timber(k.oak, (STAIR_FOOT + going / 2, rise + RAIL, -HZ + 0.12), (STAIR_TOP, JETTY + RAIL, -HZ + 0.12), 0.14, 0.2)
     if near(0):
         count = round((HX + STAIR_TOP) / 0.8)
         for i in range(1, count):                                     # the balusters

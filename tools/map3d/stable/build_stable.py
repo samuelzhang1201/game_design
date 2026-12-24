@@ -116,12 +116,12 @@ def yard(k):
     """What stands before the front: a stone trough between two doors, a mounting block by the bay."""
     if not near(1):
         return
-    x, z = (DOORS[0] + DOORS[1]) / 2 - 1.1, HZ + 0.5
-    block(k.rock, x - 1.3, x + 1.3, FLOOR - 0.3, 1.25, z, z + 1.2, "stone")
-    block(k.dark, x - 1.1, x + 1.1, 1.25, 1.27, z + 0.2, z + 1.0)                                   # the water in it
-    x = PART + WALL / 2
-    block(k.rock, x - 0.8, x + 0.8, FLOOR - 0.3, 0.8, HZ + 0.1, HZ + 1.9, "stone")
-    block(k.rock, x - 0.8, x + 0.8, 0.8, 1.6, HZ + 0.1, HZ + 1.0, "stone")
+    x, z = (DOORS[0] + DOORS[1]) / 2, HZ + 0.5                        # clear of both doors: a horse is led out past it
+    block(k.rock, x - 1.0, x + 1.0, FLOOR - 0.3, 1.25, z, z + 1.2, "stone")
+    block(k.dark, x - 0.8, x + 0.8, 1.25, 1.27, z + 0.2, z + 1.0)                                   # the water in it
+    x = (DOORS[2] + DOOR / 2 + PART) / 2                              # on the pier between the last door and the bay
+    block(k.rock, x - 0.55, x + 0.55, FLOOR - 0.3, 0.8, HZ + 0.1, HZ + 1.9, "stone")
+    block(k.rock, x - 0.55, x + 0.55, 0.8, 1.6, HZ + 0.1, HZ + 1.0, "stone")
 
 
 def built(_level):
