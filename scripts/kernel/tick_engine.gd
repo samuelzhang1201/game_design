@@ -859,6 +859,7 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 	r.concerns = ConcernScanner.scan(state, data, treasury_income, grain_income)
 	r.suggestions = suggestions.generate(state, r.concerns)
 	SuggestionGenerator.remember(state, r.suggestions)
+	Bond.open_month(data, state)
 	r.event = events.roll(state)
 	MilitaryRoster.forget_spent(state)
 

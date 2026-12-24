@@ -194,10 +194,11 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				var rules: Array = data.chapter_branches.get(p[1], [])
 				if rules.is_empty():
 					push_error("EventEffects: no branch table: " + p[1])
+				var figures := Bond.figures_for(state, p[1])   # before the page is read and settled
 				var verdict := Bond.read(data, state, p[1])
 				var taken := {}
 				for rule: Dictionary in rules:
-					if TriggerDsl.evaluate(String(rule["requires"]), state, data):
+					if TriggerDsl.evaluate(String(rule["requires"]), state, data, figures):
 						taken = rule
 						break
 				if taken.is_empty():
@@ -209,9 +210,9 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					state.event_state["scheduled"].append(beat)
 					results.append(Deed.new("branch", String(taken["event_id"])))
 			"bond":
-				# bond:<branch|branch>:<month> — the king's bond is written down
-				# (Bond.write): the lines of those branches, read in that month (a tick)
-				Bond.write(data, state, Array(p[1].split("|")), int(p[2]))
+				# bond:<branch|branch> — the king's bond is written down (Bond.write): the
+				# lines of those branches, held against the figures of bond_month
+				Bond.write(data, state, Array(p[1].split("|")))
 				results.append(Deed.new("bond", "", "", Msg.make("outcome.bond.written")))
 			"flag":
 				if not p[1] in state.event_state["flags"]:

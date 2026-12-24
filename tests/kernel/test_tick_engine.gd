@@ -115,6 +115,9 @@ func test_the_day_step_warms_a_bucket() -> void:
 
 func test_the_pools_start_with_months_of_the_crowns_own_production() -> void:
 	var s := SuiteData.campaign(data, 42)
+	# the stores are months of a full year's yield; the lean year comes after (Hazards.open_reign)
+	s.hazards.erase("dearth")
+	s.hazards_rev += 1
 	var p := RealmEconomy.purses(data, s)
 	var st := int(data.bal("start_strategic_months"))
 	var cv := int(data.bal("start_civil_months"))
