@@ -21,6 +21,10 @@ func line(data: DataRepository) -> Variant:
 	return numbered(what(data), delta, reason)
 
 
+func _by_hand() -> Array[String]:
+	return ["whole"]
+
+
 func to_dict() -> Dictionary:
 	var row := super()
 	if whole:

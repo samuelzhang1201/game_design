@@ -115,7 +115,7 @@ func test_the_march_batch_is_one_courier_one_fee() -> void:
 	assert_eq(int(s.regiments[code].order_id), c.id)
 	var receipts: Array = s.missives.filter(func(m: Missive) -> bool: return m.kind == "receipt")
 	assert_eq(receipts.size(), 1, "one receipt")
-	var r: Dictionary = receipts[0]
+	var r: Missive = receipts[0]
 	assert_eq(r.column, "truth")
 	var said: Array = r.facts.filter(func(f: Missive.Fact) -> bool: return Words.text(repo, s, f.label) == "Orders") \
 		.map(func(f: Missive.Fact) -> String: return Words.text(repo, s, f.told()))

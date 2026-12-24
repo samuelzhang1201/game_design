@@ -11,6 +11,7 @@ var cell := -1
 func before_each() -> void:
 	data = SuiteData.repo()
 	s = SuiteData.campaign(data, 42)
+	s.tick = 1   # orders are given from the reign's first month on
 	sys = ActionSystem.new(data)
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
 	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
