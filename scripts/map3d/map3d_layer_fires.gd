@@ -8,6 +8,9 @@ extends Node3D
 ## them lies in one broad glow (graphics_quality.csv `fire_lights`); the armies' fires
 ## (Map3DUnitFires) share that number. The few nearest the camera throw shadows (Map3DFireShadows). Never reaches for the session.
 
+## Fires on the settlements' open ground are found: the grass keeps off them (Map3DLayerSward).
+signal opened(fires: Array[Map3DTownFires.Fire])
+
 @export var flame: ShaderMaterial
 @export var wood: ShaderMaterial
 
@@ -169,6 +172,14 @@ func _process(delta: float) -> void:
 		__lights[k].light_energy = __lit[k].energy * lamps * (0.85 + 0.1 * sin(t) + 0.08 * sin(t * 2.3 + 1.0))
 
 
+## Every fire on open ground found so far, for a layer that comes to listen late.
+func open_fires() -> Array[Map3DTownFires.Fire]:
+	var out: Array[Map3DTownFires.Fire] = []
+	for code: String in __open:
+		out.append_array(__open[code])
+	return out
+
+
 func __on_wall_built(_code: String) -> void:
 	__stale = true
 
@@ -183,12 +194,16 @@ func __find(usec: int) -> void:
 	if ground == null:
 		return
 	var until := Time.get_ticks_usec() + usec
+	var found: Array[Map3DTownFires.Fire] = []
 	while not __unfound.is_empty() and Time.get_ticks_usec() < until:
 		var code: String = __unfound.pop_back()
 		var burg: Burg = ctx.repo.burgs.get(code)
 		__open[code] = Map3DTownFires.in_the_open(__of.get(code, []), burg.group if burg != null else "",
 			ctx.repo, ctx.height_at, ground.clear, __market(code))
+		found.append_array(__open[code])
 	__stale = __stale or __unfound.is_empty()
+	if not found.is_empty():
+		opened.emit(found)
 
 
 func __gather() -> void:

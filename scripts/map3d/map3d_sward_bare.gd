@@ -16,6 +16,7 @@ var texture: ImageTexture
 ## The square's corner, world XZ.
 var at := Vector2.INF
 var _spots: Dictionary = {}  # Vector2i bucket -> PackedVector3Array (x, z, half width)
+var __found := PackedVector3Array()  ## spots found since, not yet filed
 var _job_id := -1
 var _job: Dictionary = {}
 
@@ -83,6 +84,22 @@ func __file_houses(repo: DataRepository, houses: Dictionary) -> void:
 			__file(h.at, float(row.get("footprint_m", 0.0)) * h.scale * 0.5 + yard)
 
 
+## More bare ground, found after the spots were filed (a settlement's open fires): `spots` are
+## (x, z, half width). `follow` files them and has the square drawn again on a worker.
+func add(spots: PackedVector3Array) -> void:
+	__found.append_array(spots)
+
+
+## Files what `add` was given; only while no worker reads the spots. True when there was any.
+func __file_found() -> bool:
+	if __found.is_empty():
+		return false
+	for s in __found:
+		__file(Vector2(s.x, s.y), s.z)
+	__found.clear()
+	return true
+
+
 func __file(p: Vector2, half: float) -> void:
 	var key := Vector2i((p / BUCKET_M).floor())
 	var got: PackedVector3Array = _spots.get(key, PackedVector3Array())
@@ -100,12 +117,13 @@ func follow(eye: Vector2, reach: float) -> bool:
 	var off := maxf(d.x, d.y)
 	if off > SIDE * 0.5 - reach:
 		__wait()
+		__file_found()
 		_job = {"at": corner_for(eye)}
 		_job["image"] = drawn(_spots, _job["at"])
 		return __show()
-	if _job_id < 0 and off > (SIDE * 0.5 - reach) * 0.5:
+	if _job_id < 0 and (__file_found() or off > (SIDE * 0.5 - reach) * 0.5):
 		var job := {"at": corner_for(eye)}
-		var spots := _spots  # filled once, only read from here on
+		var spots := _spots  # only read while the worker runs: what add() is given waits
 		_job = job
 		_job_id = WorkerThreadPool.add_task(func() -> void: job["image"] = drawn(spots, job["at"]), false, "map3d sward bare")
 	return landed

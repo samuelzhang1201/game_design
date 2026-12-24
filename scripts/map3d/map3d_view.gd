@@ -264,7 +264,7 @@ func _load_lines() -> void:
 	_themes.bind(_ctx, _ctx.game, _lines, _qual)
 	_themes.prepare(_scene_path)
 	_weather.bind(_ctx, _ctx.cam, _ctx.game, _themes.tint_material(), $Viewport/World/Precip as Map3DLayerPrecip, _houses)
-	($Viewport/World/Sward as Map3DLayerSward).build(_ctx, _ctx.cam, _themes, _weather, _qual)  # grass and corn up close; steps itself
+	($Viewport/World/Sward as Map3DLayerSward).build(_ctx, _ctx.cam, _themes, _weather, _qual, _houses.fires)  # grass and corn up close, none round a fire; steps itself
 	_picker.bind(_ctx, _ctx.cam, _ctx.game, _tooltip, _borders, _hud, _units, _couriers, _king, _mode)
 	_selection.bind(_ctx, _ctx.cam, _ctx.game, _lines, _markers, aim, _picker, _hud, _king, _qual)
 	_supply.bind(_ctx, _ctx.game, _lines, aim, _units, _qual)
