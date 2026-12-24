@@ -48,7 +48,11 @@ scene, never the built pack (which a test may not assume is current). Camera val
 `export_manor_land.gd`, `bake_world.py`, `build_world.gd` — then
 `bake_layers.gd` (see Baked layers),
 stops at the first failure, and ends with `manifest.json` and `layers/`
-written. Steps 1–2 (sources and the packed textures) are
+written. Its last step is `tools/map_import/routes_ashore.gd --settled`: no
+road or trail may lie over the sea or along in a river as this bake draws
+it. A course the step had to move changes `routes.csv`, an input of the
+bake, so the command fails and is run again; one that cannot be led round
+fails it too, and is named. Steps 1–2 (sources and the packed textures) are
 shared by every pack and built once. The steps one by one:
 
 1. **Sources** — download the Poly Haven sets named in `pack_textures.py`
