@@ -121,20 +121,24 @@ func test_an_annexed_manor_folds_into_its_new_province() -> void:
 	assert_eq(String(_nodes(g)["manor:%d" % cell]["home_id"]), "province:" + to)
 
 
-func test_every_unfolded_ego_link_is_in_the_galaxy() -> void:
+func test_every_link_a_star_reads_of_itself_is_in_the_galaxy() -> void:
 	var g := Ledger.galaxy(data, s, {})
 	var ids := {}
 	for l: LedgerLink in g["links"]:
 		ids[l.id] = true
 	var nodes := _nodes(g)
+	var read := 0
 	for id: String in ["regiment:" + String(s.regiments.keys()[0]), "character:you",
 			"province:" + MapManors.home_province(data, s)]:
-		for lens: String in ["economy", "war", "court", "intelligence"]:
-			var ego := Ledger.snapshot(data, s, lens, {"id": id})
-			for l: LedgerLink in ego["links"]:
-				if nodes.has(l.from) and nodes.has(l.to) \
-						and not l.planned:
-					assert_true(ids.has(l.id), "%s in the galaxy" % l.id)
+		for r: Dictionary in data.ledger_links:
+			if String(r["status"]) != "live" or not Ledger.type_of(id) in [String(r["from_type"]), String(r["to_type"])]:
+				continue
+			for reading in LedgerResolvers.run(r, data, s, id):
+				if reading.touches(id) and nodes.has(reading.from) and nodes.has(reading.to):
+					read += 1
+					var link := LedgerLink.of_row(r, reading.from, reading.to)
+					assert_true(ids.has(link.id), "%s in the galaxy" % link.id)
+	assert_gt(read, 0)
 
 
 func test_the_house_index_gives_the_scans_manors() -> void:

@@ -12187,9 +12187,6 @@ msgstr "House {house}"
 msgid "ledger.label.market"
 msgstr "Market of {town}"
 
-msgid "ledger.label.more"
-msgstr "+{count} more"
-
 msgid "ledger.label.peasants"
 msgstr "Peasants of {province}"
 

@@ -41,14 +41,15 @@ func _able_honest_governors() -> void:
 		c.traits = []
 		c.attributes["integrity"] = 50
 
-func _link(snap: Dictionary, type: String) -> LedgerLink:
-	for l: LedgerLink in snap["links"]:
-		if l.type == type:
+## The picture's first link of `type` (that touches `id`, when one is given), or null.
+func _link(g: Dictionary, type: String, id: String = "") -> LedgerLink:
+	for l: LedgerLink in g["links"]:
+		if l.type == type and (id == "" or l.touches(id)):
 			return l
 	return null
 
-func _node(snap: Dictionary, id: String) -> Dictionary:
-	for n: Dictionary in snap["nodes"]:
+func _node(g: Dictionary, id: String) -> Dictionary:
+	for n: Dictionary in g["nodes"]:
 		if String(n["id"]) == id:
 			return n
 	return {}
@@ -60,22 +61,21 @@ func _prop(node: Dictionary, key: String) -> Dictionary:
 	return {}
 
 func test_the_workshop_threads_carry_its_plan() -> void:
-	var snap := Ledger.snapshot(data, s, "economy", {})
-	assert_eq(_link(snap, "converts_in").flow(), 40)
-	assert_eq(_link(snap, "converts_out").flow(), 28)
-	var ego := Ledger.snapshot(data, s, "economy", {"id": "workshop:%d" % cell})
-	assert_eq(_link(ego, "converts_in").from, "type:civil_goods")
-	assert_eq(_link(ego, "converts_out").to, "type:strategic_goods")
+	var g := Ledger.galaxy(data, s, {})
+	var workshop := "workshop:%d" % cell
+	assert_eq(_link(g, "converts_in", workshop).flow(), 40)
+	assert_eq(_link(g, "converts_in", workshop).from, "type:civil_goods")
+	assert_eq(_link(g, "converts_out", workshop).flow(), 28)
+	assert_eq(_link(g, "converts_out", workshop).to, "type:strategic_goods")
 
 func test_a_regiments_supply_line_is_its_plan() -> void:
 	var month := SupplyRoad.months(data, s)[0]
 	var code := month.code
-	var ego := Ledger.snapshot(data, s, "war", {"id": "regiment:" + code})
-	var out := _link(ego, "supplies_out")
+	var g := Ledger.galaxy(data, s, {})
+	var out := _link(g, "supplies_out", "regiment:" + code)
 	assert_eq(out.from, "supply_line:" + code)
 	assert_eq(out.flow(), month.delivered)
-	var line := Ledger.snapshot(data, s, "war", {"id": "supply_line:" + code})
-	assert_eq(_link(line, "dispatches").flow(), month.paid)
+	assert_eq(_link(g, "dispatches", "supply_line:" + code).flow(), month.paid)
 
 func test_a_garrison_stands_in_its_town() -> void:
 	var code := SupplyRoad.months(data, s)[0].code
@@ -98,8 +98,8 @@ func test_a_garrison_stands_in_its_town() -> void:
 	s.regiments[code]["x_m"] = m.x
 	s.regiments[code]["y_m"] = m.y
 	ArmyMarch.march_day(data, s)
-	var g := _link(Ledger.snapshot(data, s, "war", {"id": "regiment:" + code}), "garrisons")
-	assert_eq(String(g["to"]), "town:" + String(p["capital_burg"]))
+	var g := _link(Ledger.galaxy(data, s, {home: true}), "garrisons", "regiment:" + code)
+	assert_eq(g.to, "town:" + String(p["capital_burg"]))
 
 func test_a_workshop_takes_its_rate_orders() -> void:
 	var codes := Ledger.actions_for(data, "workshop:%d" % cell).map(func(a: Dictionary) -> String: return Words.text(data, s, a["label"]))
@@ -111,7 +111,7 @@ func test_the_hungry_host_loop_runs_when_the_ranks_go_hungry() -> void:
 	for c in s.regiments.keys():
 		s.regiments[c]["supplies"] = 0
 	var running := false
-	for lp: Dictionary in Ledger.snapshot(data, s, "war", {})["loops"]:
+	for lp: Dictionary in Ledger.galaxy(data, s, {})["loops"]:
 		if String(lp["id"]) == "hungry_host":
 			running = bool(lp["running"])
 	assert_true(running)
@@ -133,8 +133,7 @@ func test_the_instances_are_the_plans_rows() -> void:
 func test_a_regiment_carries_its_supplies_and_morale() -> void:
 	var code := SupplyRoad.months(data, s)[0].code
 	s.regiments[code]["morale"] = 42
-	var snap := Ledger.snapshot(data, s, "war", {"id": "regiment:" + code})
-	var node := _node(snap, "regiment:" + code)
+	var node := _node(Ledger.galaxy(data, s, {}), "regiment:" + code)
 	var sup := _prop(node, "supplies")
 	assert_eq(int(sup["value"]), ArmySystem.bars_of(data, s, code).y)
 	assert_eq(int(sup["max"]), 1000)
@@ -148,20 +147,20 @@ func test_a_pool_carries_its_stock_against_a_year_of_intake() -> void:
 	s.metrics["lord_civil"] = 70.0
 	s.metrics["strategic"] = 5.0
 	s.metrics["lord_strategic"] = 6.0
-	var snap := Ledger.snapshot(data, s, "economy", {})
+	var g := Ledger.galaxy(data, s, {})
 	var months := int(data.bal("ledger_gauge_stock_months"))
-	var civ := _prop(_node(snap, "type:civil_goods"), "stock")
+	var civ := _prop(_node(g, "type:civil_goods"), "stock")
 	assert_eq(int(civ["value"]), 100)
 	var intake := LedgerLinks.intake_of(data, s)
 	assert_eq(int(civ["max"]), maxi(int(intake["civil"]) * months, 1))
-	var strat := _prop(_node(snap, "type:strategic_goods"), "stock")
+	var strat := _prop(_node(g, "type:strategic_goods"), "stock")
 	assert_eq(int(strat["value"]), 11)
 	assert_eq(int(strat["max"]), maxi(int(intake["strategic"]) * months, 1))
 
-func test_a_sphere_without_a_property_carries_none() -> void:
-	var snap := Ledger.snapshot(data, s, "economy", {})
-	assert_eq(_node(snap, "type:manor")["props"], [])
-	assert_eq(_node(snap, "type:regiment").get("props", []), [], "a TYPE of regiment is no one regiment")
+func test_a_star_without_a_property_carries_none() -> void:
+	var g := Ledger.galaxy(data, s, {})
+	assert_eq(_node(g, "type:gold")["props"], [])
+	assert_eq(_node(g, "character:you")["props"], [])
 
 func test_a_foreign_regiment_shows_no_gauge_unless_in_dev_mode() -> void:
 	var realm := data.resolve_realm("player_realm")
@@ -186,7 +185,7 @@ func test_a_supply_lines_card_states_its_road() -> void:
 	s.regiments[code]["order"] = ArmySystem.ORDER_MARCH
 	var id := "supply_line:" + code
 	var road := SupplyRoad.of(data, s, code)
-	var card := LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "war", {"id": id}))
+	var card := LedgerCards.entry(data, s, id, Ledger.galaxy(data, s, {}))
 	var from := String(data.burgs[road.town]["label"])
 	@warning_ignore("integer_division")
 	assert_eq(Words.text(data, s, card.lines[0]), "from %s, %d km, %d%% lost on the way — %s" % [from,
@@ -194,11 +193,11 @@ func test_a_supply_lines_card_states_its_road() -> void:
 
 func test_a_workshops_card_names_its_rate() -> void:
 	var id := "workshop:%d" % cell
-	var card := LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "economy", {"id": id}))
+	var card := LedgerCards.entry(data, s, id, Ledger.galaxy(data, s, {}))
 	assert_eq(Words.text(data, s, card.lines[0]), "Runs in full")
 	WorkshopSystem.set_rate(s, cell, 500)
-	card = LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "economy", {"id": id}))
+	card = LedgerCards.entry(data, s, id, Ledger.galaxy(data, s, {}))
 	assert_eq(Words.text(data, s, card.lines[0]), "Runs at half")
 	WorkshopSystem.set_rate(s, cell, 0)
-	card = LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "economy", {"id": id}))
+	card = LedgerCards.entry(data, s, id, Ledger.galaxy(data, s, {}))
 	assert_eq(Words.text(data, s, card.lines[0]), "Runs cold")

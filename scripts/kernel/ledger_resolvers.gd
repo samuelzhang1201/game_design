@@ -10,10 +10,10 @@ extends RefCounted
 ## type level, "<type>:<id>" for an instance. Its flow is whole units a month,
 ## or a count.
 ##
-## focus {} is the type level (one link between the two type spheres, the
-## crown's own figures); {"id": node id} the links touching that instance;
-## {"all": true} every instance link (the court lens). The links are
-## LedgerLinks', the flows LedgerFlows'; `run` dispatches a link type to them.
+## `run` with a node's id reads the links touching that instance; without one,
+## the type level (one link between the two type spheres, the crown's own
+## figures). The links are LedgerLinks', the flows LedgerFlows'; `run`
+## dispatches a link type to them.
 
 const NAMES := ["works", "part_of", "yields_civil", "yields_strategic", "taxed", "trade_gold",
 	"rations", "stands_on", "holds", "member", "sits", "based_in", "carries", "spies_on",
@@ -25,10 +25,10 @@ const REPORT_KINDS := {"describes_province": MapTarget.Kind.PROVINCE, "describes
 	"describes_regiment": MapTarget.Kind.REGIMENT, "describes_town": MapTarget.Kind.BURG}
 
 
-# One snapshot's plans: Ledger.snapshot turns the
+# One picture's plans: Ledger.galaxy turns the
 # memo on at its start and off at its end, so SupplyRoad.months,
 # WorkshopSystem.plan, IndustrySystem.plan and MarketSystem.routes run at
-# most once a snapshot and never outlive it.
+# most once a picture and never outlive it.
 static var _memo: Dictionary = {}
 static var _memo_on := false
 
@@ -166,11 +166,9 @@ static func has_instances(name: String) -> bool:
 	return name in INSTANCE_LISTS
 
 
-static func run(row: Dictionary, repo: DataRepository, state: GameState, focus: Dictionary) -> Array[LedgerLink.Reading]:
+static func run(row: Dictionary, repo: DataRepository, state: GameState, id: String = "") -> Array[LedgerLink.Reading]:
 	var from_t := String(row["from_type"])
 	var to_t := String(row["to_type"])
-	var id := String(focus.get("id", ""))
-	var all := bool(focus.get("all", false))
 	match String(row["resolver"]):
 		"works":
 			return LedgerLinks.works(repo, state, id)
@@ -183,10 +181,10 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, focus: 
 		"taxed":
 			return LedgerLinks.yields(repo, state, id, "tax", to_t)
 		"trade_gold":
-			if id == "" and not all:
+			if id == "":
 				return [LedgerLink.Reading.of_types(from_t, to_t, LedgerLink.Account.TIE, "gold")]
 		"rations":
-			if id == "" and not all:
+			if id == "":
 				return [LedgerLink.Reading.of_types(from_t, to_t, TickEngine.ration_of(repo, state), "gold")]
 		"stands_on":
 			return LedgerLinks.stands_on(repo, state, id)
@@ -205,7 +203,7 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, focus: 
 		"describes":
 			return LedgerLinks.describes(state, id, String(row["link_id"]), to_t)
 		"court_relations":
-			return LedgerLinks.relations(state, id, all, String(row["link_id"]))
+			return LedgerLinks.relations(state, id, String(row["link_id"]))
 		"converts_in":
 			return LedgerFlows.workshops(repo, state, id, true)
 		"converts_out":
@@ -235,7 +233,7 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, focus: 
 		"dues":
 			return LedgerFlows.dues(repo, state, id)
 		"static":
-			return LedgerLinks.static_links(row, repo, id, all)
+			return LedgerLinks.static_links(row, repo, id)
 	return []
 
 
@@ -448,6 +446,4 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 			return ""
 		"report":
 			return MissiveLog.find(state, int(rest)).get("title", "")
-		"more":
-			return Msg.make("ledger.label.more", {"count": rest.get_slice(":", 1)})
 	return ""

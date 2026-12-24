@@ -108,7 +108,7 @@ const ERRORS := [
 	"kernel/save_load.gd:last_error",
 ]
 
-## Scoped to one call that empties it at both ends: one Ledger.snapshot's memo.
+## Scoped to one call that empties it at both ends: one Ledger.galaxy's memo.
 const SCOPED := [
 	"kernel/ledger_resolvers.gd:_memo", "kernel/ledger_resolvers.gd:_memo_on",
 ]
