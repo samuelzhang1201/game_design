@@ -77,7 +77,7 @@ func _at(f: Dictionary, code: String) -> Vector2i:
 
 
 func _formed(f: Dictionary, code: String) -> int:
-	return int(f.battle.get("formed_day", {}).get(code, -1))
+	return int(f.battle.ground.formed_day.get(code, -1))
 
 
 func _reach(f: Dictionary) -> int:
@@ -119,7 +119,7 @@ func test_a_crowded_or_narrow_place_still_starts_a_battle() -> void:
 	_ground(narrow, func(_column: int, row: int) -> bool: return row != 1)
 	assert_eq(_of_kind(BattleContacts.prepare_day(narrow.repo, narrow.state), "start").size(), 1)
 	narrow["battle"] = BattleSystem.battle_of(narrow.state, narrow.a)
-	assert_eq(narrow.battle.cells, {narrow.a: {"line": 0, "file": 0}, narrow.enemy: {"line": 0, "file": 0}})
+	assert_eq(narrow.battle.ground.cells, {narrow.a: {"line": 0, "file": 0}, narrow.enemy: {"line": 0, "file": 0}})
 	narrow.battle.conduct.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
 	for i: int in 2:
 		_day(narrow)
@@ -152,13 +152,13 @@ func test_no_way_between_them_starts_none() -> void:
 func test_a_joiner_takes_an_empty_cell() -> void:
 	var f := _fixture()
 	_past_line(f, _reach(f) - 200)
-	var cells: Dictionary = f.battle.cells.duplicate(true)
+	var cells: Dictionary = f.battle.ground.cells.duplicate(true)
 	BattleContacts.detect_contacts(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1, "no second battle")
 	assert_true(f.b in f.battle.att, "the same-side unit joined the running battle")
 	assert_eq(BattleLines.cell_of(f.battle, f.b), {"line": BattleCells.FRONT, "file": -1}, "the next file of the front")
-	f.battle.cells.erase(f.b)
-	assert_eq(f.battle.cells, cells, "a formed unit keeps its cell")
+	f.battle.ground.cells.erase(f.b)
+	assert_eq(f.battle.ground.cells, cells, "a formed unit keeps its cell")
 	BattleDeployment.lay_out(f.repo, f.state, f.battle)
 	for i: int in 3:
 		_day(f)
@@ -202,7 +202,7 @@ func test_joined_state_survives_json() -> void:
 		_day(f)
 	assert_gt(_formed(f, f.b), 0)
 	var back := BattleScenario.roundtrip(f.state)
-	assert_eq(back.battles[0], f.battle)
+	assert_eq(back.battles[0].to_dict(), f.battle.to_dict())
 	assert_eq(Units.at_m(f.repo, back, f.b), _at(f, f.b))
 	assert_eq(BattleDeployment.standing_off(f.repo, back, back.battles[0], f.b),
 		BattleDeployment.standing_off(f.repo, f.state, f.battle, f.b))
@@ -213,7 +213,7 @@ func test_marching_reinforcement_reaches_and_joins() -> void:
 	# it before the blocks there, and from there it must still be admitted.
 	var f := _fixture()
 	_stand(f, f.b, _at(f, f.a) + Vector2i(30000, 6000))
-	ArmyRoute.set_march_m(f.repo, f.state, f.b, Vector2i(int(f.battle.place_x_m), int(f.battle.place_y_m)), [], true)
+	ArmyRoute.set_march_m(f.repo, f.state, f.b, Vector2i(int(f.battle.spot.place_x_m), int(f.battle.spot.place_y_m)), [], true)
 	for i: int in 20:
 		if f.b in f.battle.att:
 			break
@@ -235,7 +235,7 @@ func test_the_cap_counts_units_still_fighting() -> void:
 	assert_eq(BattleBreak.settle(f.repo, f.state, f.battle), [f.b] as Array[String])
 	assert_true(f.b in f.battle.att, "the broken unit is still on the field")
 	assert_true(BattleContacts.join(f.repo, f.state, int(f.battle.id), seventh, "att"))
-	assert_eq(f.battle.brought.att, f.mine.slice(0, 7), "the side has brought seven")
+	assert_eq(f.battle.flight.brought.att, f.mine.slice(0, 7), "the side has brought seven")
 	assert_eq(BattleLines.cell_of(f.battle, seventh).is_empty(), false, "and the seventh holds a cell")
 
 
@@ -245,7 +245,7 @@ func test_a_beaten_side_takes_no_joiner() -> void:
 	BattleRetreat.mark_rout(f.repo, f.state, f.battle, "att")
 	assert_false(BattleContacts.join(f.repo, f.state, int(f.battle.id), f.b, "att"))
 	BattleContacts.detect_contacts(f.repo, f.state)
-	assert_eq(BattleSystem.battle_of(f.state, f.b), {})
+	assert_null(BattleSystem.battle_of(f.state, f.b))
 	var friend := String(f.foes[1])
 	assert_true(BattleContacts.join(f.repo, f.state, int(f.battle.id), friend, "def"), "the winners may be joined")
 
@@ -303,8 +303,8 @@ func test_units_a_battle_left_on_one_another_open_out() -> void:
 	assert_true(BattleContacts.join(f.repo, f.state, int(f.battle.id), friend, "def"))
 	_last_round(f)
 	var place := _dry_place(f)
-	f.battle.place_x_m = place.x
-	f.battle.place_y_m = place.y
+	f.battle.spot.place_x_m = place.x
+	f.battle.spot.place_y_m = place.y
 	for code: String in [f.a, f.b]:
 		_stand(f, code, place + Vector2i(1550, 0))
 	for code: String in [f.enemy, friend]:
@@ -442,8 +442,8 @@ func test_a_march_out_of_a_battle_keeps_its_road() -> void:
 			place = at
 			break
 	assert_ne(place, ArmyGround.NONE)
-	f.battle.place_x_m = place.x
-	f.battle.place_y_m = place.y
+	f.battle.spot.place_x_m = place.x
+	f.battle.spot.place_y_m = place.y
 	_stand(f, f.enemy, place + Vector2i(2000, 0))
 	for code: String in [f.a, f.b]:   # one on the other, as a battle leaves them
 		_stand(f, code, place + Vector2i(9000, 0))

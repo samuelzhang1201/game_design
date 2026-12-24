@@ -50,7 +50,7 @@ func test_agreement_snapshot_survives_changes() -> void:
 	BattleRules.freeze(repo, state, battle)
 	assert_eq(battle.talk.parley, frozen, "new law and commander cannot renegotiate")
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	assert_eq(restored.battles.back()["parley"], frozen)
+	assert_eq(restored.battles.back().talk.parley, frozen)
 	assert_false("red_flag" in BattleRules.legal_actions(repo, restored, 999, "att"))
 	assert_true("surrender" in BattleRules.legal_actions(repo, restored, 999, "att"))
 	assert_false("renegotiate" in BattleRules.legal_actions(repo, restored, 999, "att"))

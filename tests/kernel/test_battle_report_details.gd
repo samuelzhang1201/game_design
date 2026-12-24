@@ -115,7 +115,7 @@ func test_the_men_of_a_unit_that_broke_have_fled() -> void:
 	state.military_cohorts.away.fit = 380
 	state.military_cohorts.away.dead = 120
 	state.military_cohorts.away.wounded = 100
-	battle["broken"] = {"away": 2}
+	battle.flight.broken = {"away": 2}
 	var record := BattleReport.snapshot(repo, state, 53)
 	var ours := BattleReport.for_realm(repo, record, player)
 	assert_eq(ours.personnel.enemy.brought, 500, "six hundred men, to the nearest quarter of a full unit")

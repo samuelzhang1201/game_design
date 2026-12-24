@@ -16,7 +16,7 @@ func _field(att: Array, def: Array, king_there := true) -> Dictionary:
 		Drawn.next_day(f)
 	var men: Array = f.state.characters.keys()
 	men.sort()
-	f.battle["commanders"] = {"att": men[0]}
+	f.battle.conduct.commanders = {"att": men[0]}
 	var away := Vector2i.ZERO if king_there else Vector2i(400000, 0)
 	f.state.king_state["x_m"] = Drawn.PLACE.x + away.x
 	f.state.king_state["y_m"] = Drawn.PLACE.y + away.y
@@ -34,11 +34,11 @@ func _choose(f: Dictionary, choice: String) -> DecisionReply:
 ## The lines closed, with these tactics: code -> tactic.
 func _joined(att: Array, def: Array, tactics: Array) -> Dictionary:
 	var f := _field(att, def, false)
-	f.battle["tactics"] = {}
+	f.battle.conduct.tactics = {}
 	for i: int in tactics.size():
-		f.battle["tactics"][(f.att + f.def)[i]] = tactics[i]
+		f.battle.conduct.tactics[(f.att + f.def)[i]] = tactics[i]
 	for day: int in 3:
-		if f.battle.has("joined_day"):
+		if f.battle.ground.joined_day >= 0:
 			return f
 		Drawn.next_day(f)
 	return f
@@ -53,11 +53,11 @@ func test_the_king_chooses_once_and_his_choice_stands() -> void:
 	assert_eq(BattleTacticUse.of(f.battle, f.att[0]), "turtle")
 	assert_eq(BattleTacticUse.of(f.battle, f.att[1]), "charge")
 	assert_ne(BattleTacticUse.of(f.battle, f.def[0]), "", "the foe's commander has chosen too")
-	var chosen: Dictionary = f.battle["tactics"].duplicate()
+	var chosen: Dictionary = f.battle.conduct.tactics.duplicate()
 	for day: int in 3:
 		assert_eq(_offer(f).status, "none", "never asked again")
 		Drawn.next_day(f)
-	assert_eq(f.battle["tactics"], chosen)
+	assert_eq(f.battle.conduct.tactics, chosen)
 
 
 func test_a_refused_choice_says_why_and_changes_nothing() -> void:
@@ -66,7 +66,7 @@ func test_a_refused_choice_says_why_and_changes_nothing() -> void:
 		var out := _choose(f, wrong)
 		assert_eq(out.status, "invalid", wrong)
 		assert_false(Msg.is_blank(out.error))
-	assert_false(f.battle["tactics"].has(f.att[0]))
+	assert_false(f.battle.conduct.tactics.has(f.att[0]))
 	assert_eq(_choose(f, BattleTacticChoice.AS_PICKED).status, "accepted", "and he may still choose")
 
 
@@ -75,15 +75,15 @@ func test_without_the_king_the_commanders_choose_and_no_day_stops() -> void:
 	assert_eq(_offer(f).status, "none")
 	for code: String in [f.att[0], f.att[1], f.def[0]]:
 		assert_eq(f.repo.battle_tactics[BattleTacticUse.of(f.battle, code)]["arm"], BattleTacticUse.arm_of(f.repo, f.state, code))
-	assert_false(f.battle["tactics"].has(f.att[2]), "guns have none")
-	assert_false(f.battle.has("hint"), "nobody is there to hear it")
+	assert_false(f.battle.conduct.tactics.has(f.att[2]), "guns have none")
+	assert_false(not f.battle.conduct.hint.is_empty(), "nobody is there to hear it")
 
 
 func test_the_king_is_never_told_the_foes_tactic() -> void:
 	var f := _field(["infantry"], ["cavalry"])
 	var decision: Dictionary = _offer(f).decision
 	var truth := BattleTacticUse.of(f.battle, f.def[0])
-	f.battle.erase("hint")
+	f.battle.conduct.hint = {}
 	var told := JSON.stringify([decision, BattlePresentation.decision(f.repo, f.state, decision)["units"].map(
 		func(unit: Dictionary) -> Array: return [unit["code"], unit["pick"]])])
 	assert_false(truth in told, told)
@@ -93,25 +93,25 @@ func test_the_king_is_never_told_the_foes_tactic() -> void:
 func test_the_choice_survives_a_save() -> void:
 	var f := _field(["infantry", "cavalry"], ["cavalry"])
 	_offer(f)
-	assert_true(f.battle.has("hint"))
+	assert_true(not f.battle.conduct.hint.is_empty())
 	var back := Drawn.roundtrip(f.state)
 	assert_eq(back.to_dict(), f.state.to_dict())
 	var asked := BattleTacticChoice.offer(f.repo, back, Drawn.ID)
 	assert_eq(asked.decision, _offer(f).decision, "the same question, with no new draw for the hint")
-	assert_eq(back.battles[0].conduct.hint, f.battle["hint"])
+	assert_eq(back.battles[0].conduct.hint, f.battle.conduct.hint)
 
 
 func test_a_battle_begun_before_tactics_is_fought_without_them() -> void:
 	var f := _joined(["infantry"], ["infantry"], [])
-	f.battle.erase("tactics")
+	f.battle.conduct.tactics = null
 	assert_eq(_offer(f).status, "none")
-	assert_false(f.battle.has("tactics"))
+	assert_false(f.battle.conduct.tactics != null)
 	assert_false(Drawn.fight(f).is_empty())
 
 
 func test_a_unit_that_joins_later_fights_by_its_own_commanders_tactic() -> void:
 	var f := _joined(["infantry", "cavalry"], ["infantry"], ["turtle"])
-	f.battle["tactics"].erase(f.att[1])
+	f.battle.conduct.tactics.erase(f.att[1])
 	assert_eq(_offer(f).status, "none", "the king is not asked again")
 	assert_ne(BattleTacticUse.of(f.battle, f.att[1]), "")
 	assert_eq(BattleTacticUse.of(f.battle, f.att[0]), "turtle", "the first keeps his")
@@ -128,7 +128,7 @@ func test_tactics_decide_a_fight_of_even_units() -> void:
 
 func test_when_nobody_would_attack_the_side_that_came_to_does() -> void:
 	var f := _joined(["infantry"], ["infantry"], ["turtle", "guard_flanks"])
-	assert_true(f.battle.has("joined_day"), "the lines close")
+	assert_true(f.battle.ground.joined_day >= 0, "the lines close")
 	assert_false(Drawn.fight(f).is_empty(), "and fight")
 
 
@@ -158,15 +158,15 @@ func test_the_record_names_each_units_tactic_and_the_hint() -> void:
 		for code: String in f.battle[side]:
 			BattleReport.enroll(f.state, f.battle, code, side)
 	var record := BattleReport.snapshot(f.repo, f.state, Drawn.ID)
-	assert_eq(record["hint"], f.battle["hint"])
+	assert_eq(record.hint, f.battle.conduct.hint)
 	for unit: Dictionary in record["participants"]:
-		assert_eq(unit["tactic"], f.battle["tactics"][unit["code"]])
+		assert_eq(unit["tactic"], f.battle.conduct.tactics[unit["code"]])
 	var realm := String(f.repo.resolve_realm("player_realm"))
 	assert_false(BattleReport.for_realm(f.repo, record, realm).has("foe_tactics"), "the lines never closed: nobody saw the foe's tactic")
 	record["rounds"] = 3
 	var told := BattleReport.for_realm(f.repo, record, realm, true)
-	assert_eq(told["foe_tactics"], [f.battle["tactics"][f.def[0]]])
-	assert_eq(told["hint"]["did"], f.battle["tactics"][f.battle["hint"]["unit"]], "his word stands beside what they did")
+	assert_eq(told["foe_tactics"], [f.battle.conduct.tactics[f.def[0]]])
+	assert_eq(told.hint["did"], f.battle.conduct.tactics[f.battle.conduct.hint["unit"]], "his word stands beside what they did")
 
 
 ## Two foes, of whom our one unit meets the nearer: the courier's letter knows nothing of the other,
@@ -178,7 +178,7 @@ func test_a_report_from_afar_tells_only_the_tactics_our_men_met() -> void:
 			BattleReport.enroll(f.state, f.battle, code, side)
 	var met: String = f.def[0]
 	var unmet: String = f.def[1]
-	f.battle["hint"] = {"by": "", "unit": unmet, "tactic": "raid_rear", "sure": 0}
+	f.battle.conduct.hint = {"by": "", "unit": unmet, "tactic": "raid_rear", "sure": 0}
 	f.battle["rounds"] = 1
 	var fights := BattlePairs.plan(f.battle, [f.att[0], met] as Array[String], [f.att[0]] as Array[String], [] as Array[String])
 	BattleReport.note(f.battle, [{"kind": "round", "battle_id": Drawn.ID, "pairs": fights}])
@@ -192,4 +192,4 @@ func test_a_report_from_afar_tells_only_the_tactics_our_men_met() -> void:
 	f.state.king_state["y_m"] = Drawn.PLACE.y
 	var seen: Dictionary = MissiveWriter.king_report_payload(f.repo, f.state, [end])["details"]
 	assert_eq(seen["foe_tactics"], ["turtle", "charge"])
-	assert_eq(seen["hint"]["did"], "charge")
+	assert_eq(seen.hint["did"], "charge")
