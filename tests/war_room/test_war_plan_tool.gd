@@ -129,16 +129,28 @@ func _same(e: Dictionary) -> Dictionary:
 	return e
 
 
+## The plans as they stood at `rev`.
+func _plans(rev: int) -> WarPlans:
+	var p := WarPlans.new()
+	p.rev = rev
+	return p
+
+
+## The `rev` of the plans a step of undo or redo gives back; -1 when it gives none.
+func _rev(step: Dictionary) -> int:
+	return (step["plans"] as WarPlans).rev if step.has("plans") else -1
+
+
 func test_undo_and_redo() -> void:
-	var a := {"rev": 1}
-	var b := {"rev": 2}
-	var now := func(e: Dictionary) -> Dictionary: return {"plans": {"rev": int(e["plans"]["rev"]) + 1}}
+	var a := _plans(1)
+	var b := _plans(2)
+	var now := func(e: Dictionary) -> Dictionary: return {"plans": _plans(_rev(e) + 1)}
 	tool.remember(a)
 	tool.remember(b)
-	assert_eq(tool.undo(now), {"plans": b})
-	assert_eq(tool.undo(now), {"plans": a})
+	assert_eq(_rev(tool.undo(now)), 2)
+	assert_eq(_rev(tool.undo(now)), 1)
 	assert_eq(tool.undo(now), {}, "nothing further back")
-	assert_eq(tool.redo(now), {"plans": {"rev": 2}})
+	assert_eq(_rev(tool.redo(now)), 2)
 	tool.remember(b)
 	assert_eq(tool.redo(now), {}, "a new edit forgets the redo")
 
@@ -147,35 +159,35 @@ func test_undo_is_capped() -> void:
 	repo.balance["war_plan_undo_max"] = 2
 	tool = WarPlanTool.new(repo)
 	for i in 5:
-		tool.remember({"rev": i})
-	assert_eq(tool.undo(_same), {"plans": {"rev": 4}})
-	assert_eq(tool.undo(_same), {"plans": {"rev": 3}})
+		tool.remember(_plans(i))
+	assert_eq(_rev(tool.undo(_same)), 4)
+	assert_eq(_rev(tool.undo(_same)), 3)
 	assert_eq(tool.undo(_same), {})
 
 
 func test_undo_holds_plans_and_drafts_in_one_stack() -> void:
-	tool.remember({"rev": 1})
+	tool.remember(_plans(1))
 	tool.remember_drafts({"u1": {}}, {"u1": {"order": "march"}})
-	var now := func(e: Dictionary) -> Dictionary: return {"drafts": {"u1": {"order": "march"}}} if e.has("drafts") else {"plans": {"rev": 2}}
+	var now := func(e: Dictionary) -> Dictionary: return {"drafts": {"u1": {"order": "march"}}} if e.has("drafts") else {"plans": _plans(2)}
 	assert_eq(tool.undo(now), {"drafts": {"u1": {}}, "expect": {"u1": {"order": "march"}}})
-	assert_eq(tool.undo(now), {"plans": {"rev": 1}})
-	assert_eq(tool.redo(now), {"plans": {"rev": 2}})
+	assert_eq(_rev(tool.undo(now)), 1)
+	assert_eq(_rev(tool.redo(now)), 2)
 
 
 func test_a_new_state_empties_the_stacks() -> void:
 	tool.own(1)
-	tool.remember({"rev": 1})
+	tool.remember(_plans(1))
 	tool.own(2)
 	assert_eq(tool.undo(_same), {})
 
 
 func test_a_step_that_no_longer_holds_is_dropped() -> void:
-	tool.remember({"rev": 1})
+	tool.remember(_plans(1))
 	tool.remember_drafts({"u1": {}}, {"u1": {"order": "march"}})
 	var never := func(_e: Dictionary) -> bool: return false
 	assert_eq(tool.undo(_same, never), {"stale": true}, "the step is dropped, said stale")
 	assert_eq(tool.redo(_same), {}, "a dropped step leaves no redo")
-	assert_eq(tool.undo(_same), {"plans": {"rev": 1}}, "the next step is the one before")
+	assert_eq(_rev(tool.undo(_same)), 1, "the next step is the one before")
 	var holds := func(_e: Dictionary) -> bool: return true
 	assert_eq(tool.redo(_same, never), {"stale": true}, "a redo that no longer holds is dropped too")
 	assert_eq(tool.undo(_same, holds), {}, "and leaves no undo")
