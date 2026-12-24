@@ -43,7 +43,7 @@ func _confirm_encounter() -> void:
 	assert_true(session.kernel.command_kinds().has(&"resolve_battle_decision"), "the session owns encounter acknowledgements")
 	if not session.kernel.command_kinds().has(&"resolve_battle_decision"):
 		return
-	var pending: Dictionary = session.kernel.state.day_resolution.get("pending_decision", {})
+	var pending := session.kernel.state.day_resolution.pending_decision
 	assert_false(pending.is_empty())
 	if pending.is_empty():
 		return

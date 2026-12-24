@@ -177,7 +177,7 @@ func test_production_day_phases_feed_surrendered_people_only_at_the_new_holder()
 	Regiment.edit_of(f.state, f.code).supplies = 100000
 	var engine := TickEngine.new(f.repo)
 	var prior_enemy: int = f.state.foes[f.enemy].supplies
-	engine._before_battles(f.state, {})
+	engine._before_battles(f.state)
 	assert_eq(f.state.foes[f.enemy].supplies, prior_enemy)
 	f.battle.talk.parley = {"agreed": {"surrender": {"policy": "accept"}}}
 	assert_true(BattleOrders.surrender(f.repo, f.state, f.battle, "def", "foe-day-surrender").get("accepted", false))

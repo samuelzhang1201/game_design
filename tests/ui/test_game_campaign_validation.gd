@@ -46,11 +46,11 @@ func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() 
 	mind.extra["assault"] = 1
 	mind.deployment = null
 	state.day_resolution = DayResolution.begin(state.day, false)
-	state.day_resolution.erase("protocol_version")
-	state.day_resolution.erase("substep_protocol_version")
+	state.day_resolution.protocol_version = 0
+	state.day_resolution.substep_protocol_version = 0
 	state.day_resolution.phase = "battles"
 	state.day_resolution.journal.battles = [{"kind": "round", "battle_id": 99}]
-	var journal := state.day_resolution.duplicate(true)
+	var journal := state.day_resolution.to_dict()
 	var before_foes := StateRecord.save_table(state.foes)
 	var path := "user://battle_deployment_load_test.json"
 	assert_true(SaveLoad.save_game(state, path))
@@ -64,7 +64,7 @@ func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() 
 	assert_false(SiegeSystem.record_of(session.kernel.state, host).assault)
 	assert_true(SiegeSystem.record_of(session.kernel.state, host).assault_due)
 	assert_eq(StateRecord.save_table(session.kernel.state.foes), before_foes, "loading does not move or feed columns")
-	assert_eq(session.kernel.state.day_resolution, journal, "completed daily work is not replayed")
+	assert_eq(session.kernel.state.day_resolution.to_dict(), journal, "completed daily work is not replayed")
 	assert_eq(session.kernel.state.day, state.day)
 	assert_true(session.run(&"save_campaign", [path, session.clock.resume_speed]))
 	var normalized := SaveLoad.state_hash(session.kernel.state)
@@ -77,8 +77,10 @@ func test_unknown_day_protocol_refuses_before_ui_journal_write() -> void:
 	session.use_data(SuiteData.repo())
 	session.run(&"adopt_state", [SuiteData.campaign(session.kernel.data, 42)])
 	session.run(&"adopt_state", [session.kernel.state])
-	session.fixture(func(s: GameState) -> void: s.day_resolution = DayResolution.begin(session.kernel.state.day, false))
-	session.fixture(func(s: GameState) -> void: s.day_resolution.protocol_version = 999)
+	session.fixture(func(s: GameState) -> void:
+		var row := DayResolution.begin(s.day, false).to_dict()
+		row["protocol_version"] = 999
+		s.day_resolution = DayResolution.of_saved(row))
 	session.clock.set_speed(4)
 	var before := SaveLoad.state_hash(session.kernel.state)
 	var result: DayReply = session.run(&"advance_day")
@@ -130,7 +132,7 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	assert_eq(out.status, "error")
 	assert_eq(session.clock.speed, 0)
 	assert_eq(session.kernel.state.absolute_day(), day)
-	assert_eq(int(session.kernel.state.day_resolution.get("battle_index", -1)), 0)
+	assert_eq(session.kernel.state.day_resolution.battle_index, 0)
 	assert_eq(int(battle.rounds), 0)
 	assert_eq(Units.record(session.kernel.state, attacker).supplies, food)
 	assert_false(Msg.is_blank(out.error))

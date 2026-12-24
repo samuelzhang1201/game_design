@@ -112,7 +112,7 @@ func test_blocked_day_transaction_round_trip_preserves_cursor_and_journal() -> v
 	s.day_resolution.block_on_encounter(4)
 	var packed := JSON.stringify(s.to_dict(), "", true)
 	var back := GameState.from_dict(JSON.parse_string(packed))
-	assert_eq(back.day_resolution, s.day_resolution)
+	assert_eq(back.day_resolution.to_dict(), s.day_resolution.to_dict())
 	assert_eq(JSON.stringify(back.to_dict(), "", true), packed)
 
 

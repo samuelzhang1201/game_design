@@ -184,8 +184,7 @@ func test_blocked_encounter_keeps_the_committed_king_and_camp_stationary() -> vo
 	var engine := TickEngine.new(repo)
 	var blocked := engine.resolve_day(state)
 	assert_eq(blocked.status, "blocked")
-	assert_gte(int(state.day_resolution.get("king_substep_index", -1)), 0)
-	assert_eq(state.day_resolution.journal.get("king_state", {}), state.king_state)
+	assert_gte(state.day_resolution.king_substep_index, 0)
 	assert_false((state.king_state["route"] as Array).is_empty(), "a further journey remains")
 	var king_before := state.king_state.duplicate(true)
 	var camp_before: Dictionary = state.regiments[mine].camp_state.to_dict()
@@ -205,7 +204,7 @@ func test_day_journal_change_invalidates_the_cached_royal_forecast() -> void:
 	var bridge := Bridge.new()
 	var ahead := bridge.make(repo, state)
 	assert_ne(ahead["king_path"], [KingSystem.position(state)])
-	state.day_resolution = {"journal": {"king_advanced": true}}
+	state.day_resolution = DayResolution.of_saved({"phase": "prepare", "journal": {"king_advanced": true}})
 	var committed := bridge.make(repo, state)
 	assert_eq(committed["king_path"], [KingSystem.position(state)])
 
@@ -214,7 +213,7 @@ func test_legacy_transaction_phase_stops_projection_without_a_king_journal() -> 
 	var state := SuiteData.campaign(repo, 993)
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [[1000, 202000]],
 		"follow_code": "", "travel_state": "travelling", "last_advanced_day": 0}
-	state.day_resolution = {"phase": "prepare", "journal": {}}
+	state.day_resolution = DayResolution.of_saved({"phase": "prepare", "journal": {}})
 	var bridge := Bridge.new()
 	var ahead := bridge.make(repo, state)
 	assert_false(ahead.get("day_committed", false))

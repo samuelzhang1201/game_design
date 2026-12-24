@@ -66,10 +66,8 @@ func _step(f: Dictionary, budget: int, index := 0, slices := 1) -> void:
 	var state: GameState = f.state
 	if state.day_resolution == null:
 		state.day_resolution = DayResolution.begin(state.day, false, state.absolute_day(), slices)
-		state.day_resolution.march_entries = {f.code: state.regiments[f.code].to_dict()}
-		state.day_resolution.march_budgets = {f.code: budget}
-	ArmyMarch.march_day_saved(f.repo, state, slices, index, state.day_resolution.march_entries,
-		state.day_resolution.march_budgets)
+		state.day_resolution.march_entries[f.code] = DayColumn.of_unit(state.regiments[f.code], budget)
+	ArmyMarch.march_day_saved(f.repo, state, slices, index, state.day_resolution.march_entries)
 
 func _assert_stop(f: Dictionary, at: Vector2i, metres: int) -> void:
 	var e: Regiment = f.state.regiments[f.code]

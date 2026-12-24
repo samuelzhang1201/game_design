@@ -72,11 +72,12 @@ func test_the_chosen_speed_rides_the_save() -> void:
 	assert_eq(session.clock.speed, 0, "a load opens stopped")
 	var old := session.kernel.state.to_dict()
 	old.erase("resume_speed")
-	old["day_resolution"] = {"ui_resume_speed": 2, "ui_day_start": {"day": 3}, "journal": {}}
+	old["day_resolution"] = {"phase": "prepare", "ui_resume_speed": 2,
+		"ui_day_start": {"day": 3}, "journal": {}}
 	var migrated := GameState.from_dict(old)
 	assert_eq(migrated.resume_speed, 2)
-	assert_false(migrated.day_resolution.has("ui_resume_speed"))
-	assert_false(migrated.day_resolution.has("ui_day_start"))
+	assert_does_not_have(migrated.day_resolution.to_dict(), "ui_resume_speed")
+	assert_does_not_have(migrated.day_resolution.to_dict(), "ui_day_start")
 	assert_eq(migrated.day_resolution.journal.start.day, 3)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 

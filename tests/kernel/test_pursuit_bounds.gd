@@ -137,11 +137,10 @@ func test_march_day_saved_stops_the_walk_at_the_bound() -> void:
 	_receive(f, "p", {"max_route_m": 300})
 	state.battles.clear()   # a unit in a fight does not march; the bound is credited by the walk alone
 	var tx := DayResolution.begin(state.day, false, state.absolute_day(), int(repo.bal("battle_substeps")))
-	tx["march_entries"] = {code: state.regiments[code].to_dict()}
-	tx["march_budgets"] = {code: ArmyMarch.day_walk_budget(repo, state, code)}
+	tx.march_entries[code] = DayColumn.of_unit(state.regiments[code], ArmyMarch.day_walk_budget(repo, state, code))
 	state.day_resolution = tx
 	for i in range(10):
-		ArmyMarch.march_day_saved(repo, state, 10, i, tx["march_entries"], tx["march_budgets"])
+		ArmyMarch.march_day_saved(repo, state, 10, i, tx.march_entries)
 	assert_eq(int(state.regiments[code].x_m) - start.x, 300)
 	assert_eq(BattleTaskSystem.current(state, code).status, "bounded")
 	assert_eq(state.regiments[code].order, ArmySystem.ORDER_GARRISON)

@@ -32,7 +32,7 @@ func _nobles_in_line() -> Dictionary:
 	_only(f, "ev_32")
 	return f
 
-func _fighting_day(state: GameState) -> Dictionary:
+func _fighting_day(state: GameState) -> DayResolution:
 	var tx := DayResolution.begin(state.day, false, state.absolute_day())
 	tx.phase = "FIXED_TACTICAL_SUBSTEPS"
 	tx.phase_cursor = DayResolution.PHASES.find(tx.phase)

@@ -112,14 +112,12 @@ func test_failed_round_keeps_day_transaction_at_same_battle() -> void:
 	state.day_resolution.battle_step = "fighting"
 	state.day_resolution.battle_ids = [1]
 	state.day_resolution.acknowledged_encounters = [1]
-	state.day_resolution.over_battle_ids = []
 	assert_eq(state.day_resolution.refusal(), "")
-	state.day_resolution.journal.missive_start = state.next_missive_id
 	var before := GameState.from_dict(state.to_dict())
 	var result := TickEngine.new(repo).resolve_day(state)
 	assert_eq(result.status, "error")
 	assert_eq(state.battles[0].rounds, 0)
-	assert_eq(state.day_resolution, before.day_resolution, "failed commit cannot advance the day cursor")
+	assert_eq(state.day_resolution.to_dict(), before.day_resolution.to_dict(), "failed commit cannot advance the day cursor")
 	assert_eq(state.day, int(before.day))
 	assert_eq(StateRecord.save_table(state.military_cohorts), StateRecord.save_table(before.military_cohorts))
 	assert_eq(state.metrics, before.metrics)

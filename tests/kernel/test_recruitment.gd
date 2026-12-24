@@ -125,7 +125,7 @@ func test_invalid_counts_commander_and_unfinished_journal_refuse_atomically() ->
 		var before := SaveLoad.state_hash(state)
 		assert_false(RecruitmentSystem.recruit(repo, state, bad).is_ok(), str(patch))
 		assert_eq(SaveLoad.state_hash(state), before)
-	state.day_resolution = {"phase": "battles"}
+	state.day_resolution = DayResolution.of_saved({"phase": "battles"})
 	var before := SaveLoad.state_hash(state)
 	assert_false(RecruitmentSystem.recruit(repo, state, request).is_ok())
 	assert_eq(SaveLoad.state_hash(state), before)
@@ -491,7 +491,7 @@ func test_legacy_paid_new_fleet_is_partitioned_and_completes_once() -> void:
 	var frozen := SaveLoad.state_hash(state)
 	assert_eq(MilitaryReorganization.reconcile(repo, state).status, Progress.RUNNING)
 	assert_eq(SaveLoad.state_hash(state), frozen, "a frozen day never partitions its future units early")
-	state.day_resolution.clear()
+	state.day_resolution = null
 	var conflict := GameState.from_dict(state.to_dict())
 	conflict.military_rosters[unit + ":living:v2:01"] = UnitRoster.from_dict({"commander_id": "", "cohort_ids": []})
 	var conflict_hash := SaveLoad.state_hash(conflict)

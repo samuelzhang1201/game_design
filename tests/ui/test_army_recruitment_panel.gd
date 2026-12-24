@@ -2,7 +2,7 @@ extends SessionTest
 
 func _panel() -> Control:
 	session.run(&"start_campaign", [44])
-	session.fixture(func(s: GameState) -> void: s.day_resolution.clear())
+	session.fixture(func(s: GameState) -> void: s.day_resolution = null)
 	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 10000000)
 	var panel: Control = load("res://scenes/panels/army_recruitment_panel.tscn").instantiate()
 	add_child_autofree(panel)

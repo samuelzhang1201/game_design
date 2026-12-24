@@ -52,12 +52,13 @@ func test_a_part_fights_one_battle_at_most_and_none_beside_the_march() -> void:
 	var engine := TickEngine.new(repo)
 	var fought := 0
 	while true:
-		var before: Array = s.day_resolution.get("processed_battle_ids", []).duplicate()
-		var marched := String(s.day_resolution.get("battle_step", "")) == "fighting"
+		var day := s.day_resolution
+		var before := day.processed_battle_ids.size() if day != null else 0
+		var marched := day != null and day.battle_step == "fighting"
 		var out := engine.resolve_day(s, false, 1)
-		var now := (s.day_resolution.get("processed_battle_ids", []) as Array).size()
-		if now > before.size():
-			assert_eq(now, before.size() + 1, "one battle")
+		var now := s.day_resolution.processed_battle_ids.size() if s.day_resolution != null else before
+		if now > before:
+			assert_eq(now, before + 1, "one battle")
 			assert_true(marched, "the march and its contacts were a part before")
 			fought += 1
 		if out.status == "blocked":

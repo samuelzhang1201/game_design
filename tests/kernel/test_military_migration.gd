@@ -88,13 +88,13 @@ func test_no_fit_survivor_means_no_invented_living_commander() -> void:
 
 func test_pending_transaction_and_legacy_ids_are_untouched() -> void:
 	_legacy()
-	state.day_resolution = {"day": 9, "phase": "battles", "cursor": 2,
-		"participants": ["old_unit"], "decision": {"acknowledged": false}}
-	var journal := state.day_resolution.duplicate(true)
+	state.day_resolution = DayResolution.of_saved({"day": 9, "phase": "battles", "cursor": 2,
+		"participants": ["old_unit"], "decision": {"acknowledged": false}})
+	var journal := state.day_resolution.to_dict()
 	var day := state.day
 	var tick := state.tick
 	assert_true(_migrate().is_ok())
-	assert_eq(state.day_resolution, journal)
+	assert_eq(state.day_resolution.to_dict(), journal)
 	assert_eq(state.day, day)
 	assert_eq(state.tick, tick)
 	assert_eq(state.army_roster.keys(), ["old_unit"])
@@ -391,15 +391,15 @@ func test_main_split_preserves_first_id_inventory_and_typed_references() -> void
 func test_main_transaction_preserves_cursor_then_reorganizes_once() -> void:
 	var f := _compat_fixture(301, 2)
 	var s: GameState = f.state
-	s.day_resolution = {"phase": "battles", "cursor": 1, "participants": ["saved"]}
-	var transaction := s.day_resolution.duplicate(true)
+	s.day_resolution = DayResolution.of_saved({"phase": "battles", "cursor": 1, "participants": ["saved"]})
+	var transaction := s.day_resolution.to_dict()
 	assert_true(_compat_ensure(f.repo, s).is_ok())
 	assert_eq(s.army_roster.keys(), ["saved"])
-	assert_eq(s.day_resolution, transaction)
+	assert_eq(s.day_resolution.to_dict(), transaction)
 	assert_true(bool(s.military_migration.get("organization_pending", false)))
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_true(_compat_ensure(f.repo, restored).is_ok())
-	assert_eq(restored.day_resolution, transaction)
+	assert_eq(restored.day_resolution.to_dict(), transaction)
 	s.day_resolution = null
 	restored.day_resolution = null
 	assert_true(_compat_ensure(f.repo, s).is_ok())
@@ -458,11 +458,12 @@ func test_main_legacy_train_estimates_saved_garrison_once_and_records_it() -> vo
 		s.regiments["old_train"] = Regiment.from_dict({"dead": 2, "wounded": 3, "deserted": 1, "captured_current": 1, "supplies": 17})
 		s.metrics.treasury = 87
 		var world := s.world.duplicate(true)
-		if pending: s.day_resolution = {"phase": "battles", "cursor": 1}
+		if pending: s.day_resolution = DayResolution.of_saved({"phase": "battles", "cursor": 1})
+		var under_way := s.day_resolution.to_dict() if pending else {}
 		var result := _compat_ensure(f.repo, s)
 		assert_true(result.is_ok(), str(result.error))
 		if not result.is_ok(): return
-		if pending: assert_eq(s.day_resolution, {"phase": "battles", "cursor": 1})
+		if pending: assert_eq(s.day_resolution.to_dict(), under_way)
 		assert_eq(MilitaryRoster.fit(s, "old_train"), 9)
 		for pair: Array in [["dead", 2], ["wounded", 3], ["released", 1], ["captured_current", 1]]:
 			assert_eq(Personnel.count(s, "old_train", pair[0]), pair[1])
@@ -696,16 +697,16 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	var tx := DayResolution.begin(10, false, 10)
 	tx.protocol_version = 3
 	tx.substep_protocol_version = 3
-	tx.substep_order = DayResolution.LEGACY_SUBSTEP_ORDER.duplicate()
+	tx.substep_order.assign(DayResolution.LEGACY_SUBSTEP_ORDER)
 	tx.phase = "FIXED_TACTICAL_SUBSTEPS"
 	tx.phase_cursor = DayResolution.PHASES.find(tx.phase)
 	tx.substep_index = 6
 	tx.processed_battle_ids = [battle_id]
-	saved.day_resolution = GameState.encode_values(tx)
+	saved.day_resolution = GameState.encode_values(tx.to_dict())
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(saved)))
 	var live := StateRecord.save_table(state.regiments)
 	var foes := StateRecord.save_table(state.foes)
-	var cursor := state.day_resolution.duplicate(true)
+	var cursor := state.day_resolution.to_dict()
 	var rng := state.rng.to_dict()
 	var result := _migrate()
 	assert_true(result.is_ok(), str(result.error))
@@ -723,7 +724,7 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 		assert_eq(row[key], drawn[key], key)
 	assert_eq(StateRecord.save_table(state.regiments), live, "import spends no carried supply or movement")
 	assert_eq(StateRecord.save_table(state.foes), foes, "foreign carried supply and movement are also preserved")
-	assert_eq(state.day_resolution, cursor, "processed battle and substep cursors remain authoritative")
+	assert_eq(state.day_resolution.to_dict(), cursor, "processed battle and substep cursors remain authoritative")
 	assert_eq(state.rng.to_dict(), rng)
 	var canonical := state.to_dict()
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(canonical)))
