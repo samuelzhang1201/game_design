@@ -181,10 +181,11 @@ func test_the_chapter_plays_on_in_a_save_that_holds_them_captive() -> void:
 	assert_true(SaveLoad.save_game(s, path))
 	data = SuiteData.repo()
 	var events := EventSystem.new(data)
+	var saved := SaveLoad.load_game(path)
 	var opened := 0
 	for beat: Dictionary in data.events_by_id.values().filter(func(e: Dictionary) -> bool: return String(e["event_id"]).begins_with("c0_")):
 		for c: Dictionary in data.event_choices_all().filter(func(row: Dictionary) -> bool: return row["event_id"] == beat["event_id"]):
-			var old := SaveLoad.load_game(path)
+			var old := saved.copy()
 			old.event_state["scheduled"] = [{"event_id": beat["event_id"], "due_tick": old.tick}]
 			events.roll(old)
 			if events.apply_choice(String(c["choice_id"]), old).is_empty():
