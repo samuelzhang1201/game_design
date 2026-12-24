@@ -208,7 +208,7 @@ static func arrival_headline(repo: DataRepository, state: GameState, code: Strin
 ## about, null for one that does not march. Nothing is written but `entry`.
 static func march_ahead(repo: DataRepository, state: GameState, code: String, entry: Regiment,
 		ground: MarchGround) -> MarchWalk:
-	if entry != null:
+	if entry != null and entry.holds("x_m"):
 		return march_one(repo, state, code, entry, state.absolute_day(), ground)
 	var stands := MarchWalk.new()
 	stands.at = ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
@@ -451,7 +451,8 @@ static func march_one(repo: DataRepository, state: GameState, code: String, entr
 	if not today.held:
 		today.arrived = __walk_one(repo, state, code, entry, abs_day, today, ground, pace_divisor,
 			substep_index, daily_budget, step_budget)
-	today.at = entry.at()
+	if entry.holds("x_m"):
+		today.at = entry.at()
 	return today
 
 

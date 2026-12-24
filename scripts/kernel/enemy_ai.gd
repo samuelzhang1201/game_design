@@ -724,7 +724,7 @@ static func _march_host(repo: DataRepository, state: GameState, host_code: Strin
 ## A regiment's place in whole metres: its stored state's, else the pack's.
 static func place_m(repo: DataRepository, state: GameState, code: String) -> Vector2i:
 	var e := Regiment.of(state, code)
-	if e != null:
+	if e != null and e.holds("x_m"):
 		return e.at()
 	return ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
 
