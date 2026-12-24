@@ -35,6 +35,23 @@ static func __put_at_x(x: float, column: Control) -> void:
 	column.offset_right += by
 
 
+## The slide that moves `column` now, null when it stands still.
+static func __slide_of(column: Control) -> Tween:
+	var tw: Tween = column.get_meta("slide_tween") if column.has_meta("slide_tween") else null
+	return tw if tw != null and tw.is_valid() else null
+
+
+## Where `column` stands in its parent when nothing slides.
+static func __rest_x(column: Control) -> float:
+	return float(column.get_meta("slide_rest_x")) if __slide_of(column) != null else column.position.x
+
+
+## The left edge on the screen of `column` at rest. What is laid along the column asks this and not
+## where the column is: a sliding column is on its way out of the window.
+static func resting_left(column: Control) -> float:
+	return column.global_position.x + __rest_x(column) - column.position.x
+
+
 ## The left column laid down on the map: it
 ## slides in from the screen's left edge, its shadow with it, eased out over
 ## `ui_column_slide_seconds`, and back out eased in when nothing is chosen;
@@ -43,15 +60,15 @@ static func __put_at_x(x: float, column: Control) -> void:
 static func slide_column(column: Control, open: bool, done := Callable()) -> void:
 	var data := Session.of(column).kernel.data  # once a slide: a lookup walks the tree
 	var secs := data.bal("ui_column_slide_seconds")
-	var tw: Tween = column.get_meta("slide_tween") if column.has_meta("slide_tween") else null
-	var sliding := tw != null and tw.is_valid()
+	var tw := __slide_of(column)
+	var sliding := tw != null
 	if sliding and bool(column.get_meta("slide_open")) == open:
 		return
 	if not sliding and column.visible == open:
 		if done.is_valid():
 			done.call()
 		return
-	var rest: float = float(column.get_meta("slide_rest_x")) if sliding else column.position.x
+	var rest := __rest_x(column)
 	if sliding:
 		tw.kill()
 		column.remove_meta("slide_tween")
