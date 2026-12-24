@@ -168,8 +168,14 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 
 
 static func __close_lines(repo: DataRepository, state: GameState, battle: Dictionary) -> void:
-	if not battle.has("joined_day") and __may_join(repo, state, battle):
+	if closes_today(repo, state, battle):
 		battle["joined_day"] = state.absolute_day()
+
+
+## Whether the lines, still apart, close as things stand now. The day's round is fought in the same
+## step, so what draws the map asks this while the day runs (BattleTacticUse.riding_out).
+static func closes_today(repo: DataRepository, state: GameState, battle: Dictionary) -> bool:
+	return not battle.has("joined_day") and battle.has("cells") and __may_join(repo, state, battle)
 
 
 ## The lines close on the day both fronts hold a unit clear of its stand-off and one of the units

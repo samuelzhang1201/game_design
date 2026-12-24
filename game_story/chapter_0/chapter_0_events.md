@@ -57,7 +57,7 @@ C0-06 puts four numbers on the table. They are checked once, in the last reckoni
 | The peace | `unrest<25` | repression is the fastest way to lose this |
 | The people | `peasant_contentment>45` | relief costs goods and buys quiet |
 
-The reign opens on a lean year (`docs/design/PROLOGUE_ACTS.md` §3.4) and a granary a quarter of a month deep. Answering every beat with no order on the map, the reckoning finds 11,523–22,723 gold and 34,161–43,761 in stores (`tools/chapter0_balance.gd`), so the bond is not a grind — it is a budget. Every choice below is priced against that trajectory, and the dearest answers break the purse.
+The reign opens on a lean year (`docs/design/PROLOGUE_ACTS.md` §3.4) and a granary a quarter of a month deep. Answering every beat with no order on the map, the reckoning finds 11,523–22,723 gold and 34,161–43,761 in stores (`tools/balance/chapter0_balance.gd`), so the bond is not a grind — it is a budget. Every choice below is priced against that trajectory, and the dearest answers break the purse.
 
 ## Who is who
 
@@ -542,7 +542,7 @@ C0-10 costs a month, so the reckoning waits one month after a late harvest and t
 
 Repression is checked before the ledger on purpose: burning the mills cannot be redeemed by producing the truth afterwards.
 
-**No fork is a hidden die.** The design rule the random pool follows — gate the *option*, never roll where the player cannot see (`RANDOM_EVENTS.md`) — holds here. The knife in the side chamber is not bad luck: a veteran captain offers, in the open, to empty the room first, and C0-04A is what happens to a king who did not take him up on it (or has no veteran at his door). And the Spymaster's fork is the first hour of the reign coming back: Quill is `paranoid` and `lowborn`, and a king who let every office speak before he did has earned a straight report, where a king who called for the books and the oaths has taught him to keep his own counsel.
+**No fork is a hidden die.** The design rule the random pool follows — gate the *option*, never roll where the player cannot see (`game_story/RANDOM_EVENTS.md`) — holds here. The knife in the side chamber is not bad luck: a veteran captain offers, in the open, to empty the room first, and C0-04A is what happens to a king who did not take him up on it (or has no veteran at his door). And the Spymaster's fork is the first hour of the reign coming back: Quill is `paranoid` and `lowborn`, and a king who let every office speak before he did has earned a straight report, where a king who called for the books and the oaths has taught him to keep his own counsel.
 
 ## Paths
 

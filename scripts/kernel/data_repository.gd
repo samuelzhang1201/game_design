@@ -378,7 +378,7 @@ var faction_leverage: Array[Dictionary] = []
 var faction_beats: Array[Dictionary] = []
 var world_rules: Dictionary = {}
 var claim_types: Dictionary = {}
-## event_id -> scene prose from RANDOM_EVENTS.md (see StorySource), with
+## event_id -> scene prose from game_story/RANDOM_EVENTS.md (see StorySource), with
 ## {player_realm}-style tokens filled from the loaded pack. Read this one.
 var event_scenes: Dictionary = {}
 ## event_id -> the title from its heading in the story document, shown on the
@@ -388,7 +388,7 @@ var event_titles: Dictionary = {}
 ## re-fill starts from, so loading a second pack cannot compound substitutions.
 var event_scenes_authored: Dictionary = {}
 var facts: Array[Dictionary] = []
-## Azgaar world import (tools/import_azgaar.gd), keyed by *_code. These
+## Azgaar world import (tools/map_import/import_azgaar.gd), keyed by *_code. These
 ## belong to the LOADED MAP PACK, not to data/ — see MapPackLoader.load_map.
 var kingdoms: Dictionary = {}
 var provinces: Dictionary = {}
@@ -711,7 +711,7 @@ func resolve_realm_slots() -> void:
 			event_choices, chapter_events, chapter_event_choices, battle_event_choices]:
 		for r: Dictionary in rows:
 			_fill_row_realms(r)
-	# RANDOM_EVENTS.md scenes are loaded before any map is, so they are filled
+	# game_story/RANDOM_EVENTS.md scenes are loaded before any map is, so they are filled
 	# here rather than at parse time — and from the authored copy, so swapping
 	# packs mid-session re-fills rather than compounding.
 	for id: String in event_scenes_authored:
@@ -747,7 +747,7 @@ func _fill_row_realms(r: Dictionary) -> void:
 ## its line's key under WORDS_KEY: the prefix, then each key column's value in
 ## lower case ("any" when empty) — `#` is the row's count among the rows
 ## before it with the same values — then a cell is that key + "." + column
-## (Words.data_line). tools/data_words.py writes the same keys into
+## (Words.data_line). tools/words/data_words.py writes the same keys into
 ## locale/en.po. False with last_error when the manifest names a table or a
 ## column the repository does not hold. `pack` keys the map pack's tables (a
 ## `table` written "<domain>/<area>", load_map), else the tables under data/.

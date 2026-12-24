@@ -3,7 +3,8 @@
 Since 2026-09-30 every house type in `data/screens/map3d/map3d_houses.csv` but the palaces and the churches is a Tripo 3D generation
 (重构房屋3d模型). The three palaces are built by
 `tools/map3d/palaces/build_palaces.py`, the town hall by `tools/map3d/town_hall/build_town_hall.py`, the market hall by
-`tools/map3d/market_hall/build_market_hall.py`, the four churches by
+`tools/map3d/market_hall/build_market_hall.py`, the harbour crane by `tools/map3d/harbour_crane/build_harbour_crane.py`, the watermill by
+`tools/map3d/watermill/build_watermill.py`, the windmill by `tools/map3d/windmill/build_windmill.py`, the four churches by
 `tools/map3d/churches/build_churches.py`, the ships by
 `tools/map3d/ships/`, the pier by `tools/map3d/piers/`. A new house comes in through the Tripo canvas line,
 `tools/art_pipeline/` (recipe `building`), filed without the `tripo/` subfolder the table below names. Generated on a **paid** plan

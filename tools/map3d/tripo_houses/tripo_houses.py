@@ -75,12 +75,6 @@ JOBS = {
     "cottage_a": ("cottage_a", 0, 1200, 1024, True),
     "cottage_b": ("cottage_b", 0, 1200, 1024, True),
     "cottage_c": ("cottage_c", 0, 1200, 1024, True),
-    "townhouse_a": ("townhouse_a", 0, 2000, 1024, True),
-    "townhouse_b": ("townhouse_b", 0, 2000, 1024, True),
-    "townhouse_c": ("townhouse_c", 0, 2000, 1024, False),
-    "longhouse": ("longhouse", 90, 1200, 1024, True),
-    "workshop": ("workshop", 0, 1200, 1024, True),
-    "barn": ("barn", 0, 1200, 1024, True),
     "byre": ("byre", 0, 1200, 1024, False),
 }
 ROOF_NZ = 0.35        # a face whose normal rises above this is roof ...
@@ -482,8 +476,7 @@ def export_all():
 
 
 LAYOUT = [
-    ["cottage_a", "cottage_b", "cottage_c", "townhouse_a", "townhouse_b", "townhouse_c"],
-    ["longhouse", "workshop", "barn", "byre"],
+    ["cottage_a", "cottage_b", "cottage_c", "byre"],
 ]
 
 

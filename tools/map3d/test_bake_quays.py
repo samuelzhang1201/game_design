@@ -110,7 +110,7 @@ def test_gaps_are_left_for_the_pier_and_the_steps():
 def test_a_house_on_the_walk_goes():
     _height, line = raised()
     types = bake_world.house_types()
-    rows = [dict(row("townhouse_b", x, z), scale=1.0) for x, z in ((0, -8), (0, -60))] + [dict(row("wall", 40, -8), scale=1.0)]
+    rows = [dict(row("dwelling_a", x, z), scale=1.0) for x, z in ((0, -8), (0, -60))] + [dict(row("wall", 40, -8), scale=1.0)]
     assert bake_quays.off_walk(rows, [(4.0, line)], 0.0, 0.0, types) == rows[1:]
 
 

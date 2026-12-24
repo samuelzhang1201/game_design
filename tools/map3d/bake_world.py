@@ -39,6 +39,7 @@ from packs import default_pack, map3d_dir  # noqa: E402
 import data_index  # noqa: E402
 import bake_farmsteads  # noqa: E402
 import bake_quays  # noqa: E402
+import bake_works  # noqa: E402
 import bake_houses  # noqa: E402
 import bake_streets  # noqa: E402
 import landform  # noqa: E402
@@ -1084,13 +1085,28 @@ def settle(rules, MAP, has_cell, lives_on, land, height, wet, k, vw, vh, pw, ph,
             laid = bake_houses.harbour(b, rows, rules, land_gate, height, k, vw, vh, rules["sea_y_m"],
                                        water=open_water, types=types, sea_cells=~has_cell, taken=near,
                                        quays=[(top, line - (x, z, 0.0)) for top, line in stages])
-            quay_rows.extend(bake_quays.table(b["burg_code"], stages, [bake_houses.pier_foot(r, types, x, z) for r in laid if r["type"] == "pier"], x, z, rules))
+            quays = bake_quays.table(b["burg_code"], stages, [bake_houses.pier_foot(r, types, x, z) for r in laid if r["type"] == "pier"], x, z, rules)
+            quay_rows.extend(quays)
             rows = bake_houses.clear_under(rows + wall, laid, types, rules)
+            rows += bake_works.cranes(b, quays, rows, rules, types)
+            for r in laid:
+                taken_ground.add_building(near, r, types)
         middles.append((b, cx, cy))
         for r in rows:
             r["x_m"], r["z_m"] = x + r["x_m"], z + r["z_m"]
         house_rows.extend(rows)
         streets.extend(ways)
+    # the watermills come before the fields, which are sown round them
+    places = [(b, x, z) for b, x, z, _reach in burgs]
+    bake_works.add_streets(ground, streets, {b["burg_code"]: (x, z) for b, x, z in places})
+    mills, lanes = bake_works.lay_watermills(places, bake_works.by_code(house_rows), rivers, rules, types,
+                                             bake_works.Country(height, land_gate, None, origin, ground))
+    for r in mills:
+        stamp_foot(foot, (r["x_m"] - origin[0]) / VERTEX_M, (r["z_m"] - origin[1]) / VERTEX_M,
+                   (math.hypot(*taken_ground.drawn_half(r, types)) + rules["street_yard_m"]) / VERTEX_M)
+    print("bake_world: %d of %d watermills have a lane" % (len(lanes), len(mills)))
+    house_rows.extend(mills)
+    streets.extend(lanes)
     return middles, house_rows, streets, quay_rows, built_r, foot, ground
 
 
@@ -1395,25 +1411,35 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
     # a farm on every manor that has no settlement, by its road or its fields
     burg_cells = bake_farmsteads.cells_at(np.where(has_cell, cell_id, -1), k, *np.array([(float(b["x"]) * k, float(b["y"]) * k) for b, *_at in burgs]).T)
     empty = bake_farmsteads.empty_manors(np.flatnonzero(cell_focus != other).tolist(), burg_cells.tolist())
-    farms = bake_farmsteads.lay(empty, rules, house_types(), land & has_cell[np.minimum((np.arange(vh) / k).astype(int), ph - 1)][:, np.minimum((np.arange(vw) / k).astype(int), pw - 1)],
-                                height, np.where(has_cell, cell_id, -1), k, ground.at(*origin), (emap.astype(np.float32) - EDGE_MAP_ZERO) / EDGE_MAP_PER_M)
-    tread_yards(farms, tw, tint, built, rules)
+    types = house_types()
+    dry = land & has_cell[np.minimum((np.arange(vh) / k).astype(int), ph - 1)][:, np.minimum((np.arange(vw) / k).astype(int), pw - 1)]
+    field_m = (emap.astype(np.float32) - EDGE_MAP_ZERO) / EDGE_MAP_PER_M
+    farms = bake_farmsteads.lay(empty, rules, types, dry, height, np.where(has_cell, cell_id, -1), k, ground.at(*origin), field_m)
+    tread_yards(farms, tw, tint, built, rules, rules["farmstead_worn_m"])
     print("bake_world: %d farmsteads on %d manors without a settlement" % (len({r["burg_code"] for r in farms}), len(empty)))
-    house_rows.extend(dict(r, x_m=r["x_m"] + origin[0], z_m=r["z_m"] + origin[1]) for r in farms)
+    farms = [dict(r, x_m=r["x_m"] + origin[0], z_m=r["z_m"] + origin[1]) for r in farms]
+    for r in farms:
+        taken_ground.add_building(ground, r, types)
+    # ...and the windmills on the heights by the fields
+    mills = bake_works.lay_windmills([(b, 0.0, 0.0) for b, *_at in burgs], bake_works.by_code(house_rows), bake_works.by_code(farms),
+                                     rules, types, bake_works.Country(height, dry, field_m, origin, ground))
+    tread_yards([dict(r, x_m=r["x_m"] - origin[0], z_m=r["z_m"] - origin[1]) for r in mills], tw, tint, built, rules, rules["windmill_worn_m"])
+    house_rows.extend(farms + mills)
+    print("bake_world: %s" % bake_works.tally(house_rows))
     return tint, field_map(ftint, fangle), house_rows, streets, quay_rows, settled_map(settled), emap, \
         field_marks(edge_in, edge_id, edge_ang), \
         hedge_map(hrank, rules["hedge_line_smooth_m"] / VERTEX_M, rules["hedge_infield_close_m"] / VERTEX_M,
                   rules["hedge_infield_min_km2"] * 1e6 / VERTEX_M ** 2)
 
 
-def tread_yards(farms, tw, tint, built, rules):
-    """The trodden yard of each farmstead of `farms` (bake_farmsteads.lay), painted into the
-    ground's weights `tw` and `tint` in place: earth round the middle of its buildings, whole
-    to farmstead_worn_m and gone over the next vertex."""
+def tread_yards(farms, tw, tint, built, rules, worn_m):
+    """The trodden yard of each farmstead or mill of `farms` (rows in metres from the pack's corner),
+    painted into the ground's weights `tw` and `tint` in place: earth round the middle of its
+    buildings, whole to `worn_m` and gone over the next vertex."""
     middles = {}
     for r in farms:
         middles.setdefault(r["burg_code"], []).append((r["x_m"] / VERTEX_M, r["z_m"] / VERTEX_M))
-    worn = rules["farmstead_worn_m"] / VERTEX_M
+    worn = worn_m / VERTEX_M
     n = int(math.ceil(worn)) + 1
     for spots in middles.values():
         cx, cy = np.mean(spots, axis=0)
@@ -2027,7 +2053,7 @@ def main(argv=None):
         json.dump({"rivers": rivers_out}, f)
     with open(os.path.join(OUT, "houses.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, ["burg_code", "rank", "x_m", "z_m", "yaw_deg", "type", "scale", "height_scale",
-                              "stretch", "wall", "roof"])
+                              "stretch", "wall", "roof", "y_m"])
         w.writeheader()
         for r in sorted(house_rows, key=lambda r: (r["burg_code"], r["rank"])):
             w.writerow(r)

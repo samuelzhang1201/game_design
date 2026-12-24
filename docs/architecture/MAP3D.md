@@ -58,6 +58,8 @@ The same rule holds inside a part that has grown several jobs.
   - `Map3DDuelFalls` owns the bodies. A body is the figure of the man who fell, taken out of his block (`Map3DFall.step_up`): it lies until its battle is over, is not animated once it lies, and is never saved.
   - Pairing, pace and bout are static: they work on what the driver hands them and keep nothing.
   - What they hand each other is typed. `Map3DDuellist` is one figure in a duel, made afresh each frame. `Map3DDuelPairing.Fight` is two engaged units' front men (the kernel's `BattleEngagement.pairs`), with the men who strike with no foe of their own. `Map3DDuelBout.Pair` lasts as long as two figures fight, with its running `Turn`; a `Blow` is what the sounds hear. `Map3DFall.Body` is a man fallen.
+  - What they are tuned by is typed, read from `balance.csv` once for a repo: `Map3DDuelTune` for the duels and the falls, `Map3DVolleyTune` for the arrow rain. Both hold a `Map3DClipTune`, which says which clip a situation plays and makes a figure's chain of clips (`Map3DClipChain`).
+  - `Map3DVolleys` looses the archers' arrows. A `Map3DArrow` flies, lands, and stands in the ground or in the man it struck, whose bone then carries it (`Map3DArrow.Pin`).
 
 ### A unit piece
 
@@ -72,10 +74,13 @@ A unit piece is a `Map3DPiece` (`scripts/map3d/map3d_piece.gd`). Its build, a `M
 | `rally` | its men walking back to their places | `Map3DRally` | |
 | `battle` | a battle block's figures, its shape (`Map3DBlock.Shape`), its clock, its drawn bounds | `Map3DBattleGroups`, with `Map3DFall` | `Map3DBattleGroups.stand_on` |
 | `figure` | a block figure's walk and stand, whether he steps up into a fallen man's place | `Map3DBattleGroups`, with `Map3DFall` | `Map3DBattleGroups.halt` |
+| `battle.ride`, `parted`, `yields`, `hurried`, `aside`; `figure.rider`, `look` | the horse's ride of the day and each rider's way; how a block makes way for horse who come at it | `Map3DBattleRides` | |
 | `figure` turn and duel cache (`ease`, `pivot`, `posed`; `duels`, `duels_for`) | its stepped turn in place; whether it can duel | `Map3DUnitTurn`; `Map3DDuelDriver` | |
 | `looks` | what its glow, dress and signals were last drawn with | each of `Map3DUnitGlow`, `Map3DUnitDress`, `Map3DBattleSignals`, its own field | |
 
 A figure's walk is a `Map3DPiece.Walk` between two `Stand`s. `Map3DBattleGroups` starts it; the falls hold back the men stepping up by moving its start (`Map3DFall`). In a block on the march nobody is held: they are taken along and stand when it stands. A piece of one figure that enters a battle breaks up into its whole block at once, the front rank where the figure stood, and the block walks to its place as one; the blocks forming up for the same battle at one refresh step off together at the slowest one's pace (`Map3DBattleGroups.set_off_together`), so that none walks through another. A unit on its way out of a battle is a piece of one figure again once it has given up its cell and nobody strikes it, though the battle still lists it: whether a unit is drawn in its battle is `Map3DBattleGroups.sample`'s answer, read off the piece (`Map3DPiece.in_battle`), not the battle's lists.
+
+The horse's ride on their tactic is a function of the day's share: `Map3DBattleRides` asks the kernel while the day runs who rides in the round it ends with (`BattleTacticUse.riding_out`), lays out each rider's way once, one unit of a battle a frame (`Map3DBattleRide`, geometry only), and `Map3DBattleGroups.ride_on` stands him on it. That runs on every frame of a ride, so it does less for him than `place` does for a man of a block; what the block they come at does is worked out when it changes, and its men turn with no pivot solved. The state turns a little before the day is over on the map, so a ride belongs to its day and is ridden out on the next one's state. A block that stands is not placed each frame: whoever gives its men a new place or facing calls `Map3DBattleGroups.rouse`.
 
 `tests/map3d/test_map3d_structure.gd` checks the writers above by a source scan; tests build pieces with `tests/map3d/piece_fixture.gd`.
 

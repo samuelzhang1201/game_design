@@ -95,7 +95,7 @@ More: [Architecture and rules](CLAUDE.md) (written for AI agents, but the best m
 
 Ask first when a change sets a direction: **Samuel** (@samuelzhang1201) for game design, **Tommy** (@Tommy-Zhang3759) for architecture and for how we work.
 
-More: [How we work, in full](cicd_procedure.md)
+More: [How we work, in full](docs/architecture/CICD_PROCEDURE.md)
 </details>
 
 <details>

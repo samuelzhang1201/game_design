@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The PR gate, run by `harness-checks` (`python3 tools/check_pr_gate.py`); the rules are in cicd_procedure.md,
+"""The PR gate, run by `harness-checks` (`python3 tools/check_pr_gate.py`); the rules are in docs/architecture/CICD_PROCEDURE.md,
 "Issues, pull requests and commits". It checks only what it can verify: a PR to main
 comes from a branch under a person's name, `<name>/<topic>`, never a tool's (`claude/`, `codex/`).
 The environment supplies PR_BRANCH."""
@@ -24,7 +24,7 @@ def check_pr():
     for problem in problems:
         print(problem)
     if problems:
-        print('See "Issues, pull requests and commits" in cicd_procedure.md.')
+        print('See "Issues, pull requests and commits" in docs/architecture/CICD_PROCEDURE.md.')
     return 1 if problems else 0
 
 

@@ -107,9 +107,7 @@ static func step(repo: DataRepository, piece: Map3DPiece, code: String, delta: f
 			fig.rotation.y = 0.0
 			fig.scale = rally.sizes[i]
 			fig.position = piece.build.slots[i] + _trail(piece, i)
-			Map3DDuelPace.hand_back(anim, piece, "%s:%d" % [code, i],
-				{"chain_lo": repo.bal("map3d_unit_chain_rest_min_s"), "chain_hi": repo.bal("map3d_unit_chain_rest_max_s"),
-				"rows": repo.map3d_animation})
+			Map3DDuelPace.hand_back(anim, piece, "%s:%d" % [code, i], Map3DClipTune.of(repo))
 			Map3DUnitRig.drop_pace(piece)  # he takes the piece's own pace again (Map3DUnitRig.keep_pace)
 			continue
 		var closing := Map3DAnimator.row_of(repo.map3d_animation, Map3DSituations.RALLY_CLOSING)
@@ -146,7 +144,7 @@ static func leave(layer: Node3D, leaving: Array[Leaver], piece: Map3DPiece, code
 		man.rate = hurry
 		man.speed = hurry * child.build.stride_m * node.global_basis.get_scale().x / maxf(child.build.clip_s, 0.0001)
 		_set_off(leaving, man, code, away)
-	duels.lose(fallen, art, Map3DDuelDriver.tune_of(repo), piece.battle.id)
+	duels.lose(fallen, art, Map3DDuelTune.of(repo), piece.battle.id)
 	var rider := Map3DCommanderRider.of_piece(piece)
 	if rider != null and rider.visible:
 		_set_off(leaving, rider.let_go(layer), code, away)

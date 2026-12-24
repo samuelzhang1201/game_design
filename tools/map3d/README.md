@@ -103,12 +103,17 @@ shared by every pack and built once. The steps one by one:
    `field_*`, `hedge_*`, `footprint_*`, `manor_jitter_*`. It also writes `bake/fields.png` (RGB each field's own colour multiplier, A its strip direction, `FIELD_MAP_STEP` vertices a texel), read at runtime — not imported — for the terrain shader's furrows and far fade (`Map3DGroundTint`, `scenes/map3d/ground_look.tres` `furrow_*` / `field_fade*`). **The same pass now also places every settlement's houses** (spec 2026-09-20 §1; `tools/map3d/bake_houses.py`, called from `sow_patchwork` right where the land mask, each burg's population and footprint radius already live, so "never in the sea" is structural) and writes `bake/houses.csv` (world metres, no `y`, plus `rank`, `height_scale`, `stretch` and the `wall` / `roof` tint indices of the settlement's palettes; tuned by `map3d_bake.csv`'s `house_*` keys and `data/screens/map3d/map3d_houses.csv`'s type table; which type stands where comes from `data/screens/map3d/map3d_quarters.csv`, a weight for each type in each quarter: market, street, edge, corner, water, village, farm) — see "House meshes" below for the models those rows place.
    **The farmsteads**: `tools/map3d/bake_farmsteads.py` gives each manor that has no settlement one farm, in rows
    of the same form (`burg_code` is `manor_<cell>`), tuned by `map3d_bake.csv`'s `farmstead_*` keys. `bake_world.py`
-   does not call it yet; run by itself it lays them on the committed bake, says how many found a place, and
+   lays them after the fields; run by itself it lays them on the committed bake, says how many found a place, and
    writes the rows where `--to` asks.
-   The game draws them in a layer of their own (`scripts/map3d/map3d_layer_farms.gd`): only those near what the
+   **The works that stand by themselves**: `tools/map3d/bake_works.py` places the ports' cranes (rows of their
+   town), the watermills and the windmills (rows under a code of their own, `mill_<settlement or manor>_<which>`),
+   tuned by `map3d_bake.csv`'s `crane_*`, `watermill_*` and `windmill_*` keys. A type without a row in
+   `map3d_houses.csv` is not placed. A crane's and a watermill's row carry their height (`y_m`), read where the
+   type's `seat` is `own`. It runs by itself on the committed bake as the farmsteads do.
+   The game draws farms and mills in a layer of their own (`scripts/map3d/map3d_layer_farms.gd`): only those near what the
    camera looks at (`balance.csv`'s `map3d_farm_*` keys), one batch a building type, outside the houses' budget.
-   In the game `Map3DContext.houses()` gives the settlements alone and `farms()` the farms; a tool or test that
-   reads `houses.csv` by burg skips the `manor_` rows.
+   In the game `Map3DContext.houses()` gives the settlements alone and `farms()` the farms and mills; a tool or test that
+   reads `houses.csv` by burg skips the rows of both (`Map3DHouses.is_lone`).
 5. **Scene** — `GDAI_MCP_SERVER_PORT=3999 Godot --headless --path . -s tools/map3d/build_world.gd [-- --map ID]`
    (~2 s, no editor; every tool defaults to `data/world/maps.csv`'s `is_default` pack). Nothing visual is baked into the scene beyond the
    terrain: headless, a MultiMesh saves without its transforms, which is one
@@ -134,7 +139,7 @@ settlements with no Blender install. They are not part of `build_pack.sh`.
 
 ### The shipped meshes are Tripo 3D generations
 
-Every type but the three palaces, which `palaces/build_palaces.py` builds without Blender, the town hall and the market hall, which `town_hall/build_town_hall.py` and `market_hall/build_market_hall.py` build with the same mason (four levels of detail in one file, `palaces/hand_house.py`), the four churches, which `churches/build_churches.py` builds likewise, the four ships and the pier, which `ships/build_<type>.py` and `piers/build_pier.py` build the same way (a ship's sails are a surface of their own, `cloth`), and the 21 town and farm buildings, which `build_town_houses.py` takes from Tommy's own models (Poly Haven CC0 wood, plaster and brick; the archives are not in the repo), is built by `tools/map3d/tripo_houses/` (see its README), which runs inside the
+Every type but the three palaces, which `palaces/build_palaces.py` builds without Blender, the town hall, the market hall, the harbour crane, the watermill and the windmill, which `town_hall/build_town_hall.py`, `market_hall/build_market_hall.py`, `harbour_crane/build_harbour_crane.py`, `watermill/build_watermill.py` and `windmill/build_windmill.py` build with the same mason (four levels of detail in one file, `palaces/hand_house.py`; the crane's treadwheels, the watermill's wheel and the windmill's sails are a surface of their own, `wheel`, which the house shader turns), the four churches, which `churches/build_churches.py` builds likewise, the four ships and the pier, which `ships/build_<type>.py` and `piers/build_pier.py` build the same way (a ship's sails are a surface of their own, `cloth`), and the 21 town and farm buildings, which `build_town_houses.py` takes from Tommy's own models (Poly Haven CC0 wood, plaster and brick; the archives are not in the repo), is built by `tools/map3d/tripo_houses/` (see its README), which runs inside the
 Blender on the shared kit in `tools/map3d/blender_houses/` (`kit.py`: export, footings, grime;
 `textures.py`: the tinted Poly Haven CC0 textures the footings and slate wear). Every
 `<type>.glb.import` sets `meshes/force_disable_compression=true` (multi-surface meshes; see

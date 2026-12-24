@@ -1,6 +1,6 @@
 extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The Azgaar-imported world tables (see tools/import_azgaar.gd) load and
+## The Azgaar-imported world tables (see tools/map_import/import_azgaar.gd) load and
 ## cross-reference cleanly, and the hit-test bitmap agrees with them.
 
 var repo: DataRepository
@@ -59,7 +59,7 @@ func test_index_bitmap_decodes_each_kingdom_at_its_center() -> void:
 		assert_eq(MapIndex.state_at(img, px), int(row["state_id"]),
 			"%s center pixel decodes to its state_id" % code)
 
-## Border loops (borders.csv, from tools/import_azgaar.gd): every kingdom has
+## Border loops (borders.csv, from tools/map_import/import_azgaar.gd): every kingdom has
 ## at least one closed loop, and every loop point actually lies on that
 ## kingdom's edge — within two pixels of a bitmap pixel carrying its state.
 func test_every_kingdom_has_border_loops() -> void:
@@ -92,7 +92,7 @@ func _touches_state(img: Image, p: Vector2, sid: int) -> bool:
 	return false
 
 ## Map objects: routes, rivers, markers, biomes, map info,
-## plus the province and biome index bitmaps, all from tools/import_azgaar.gd.
+## plus the province and biome index bitmaps, all from tools/map_import/import_azgaar.gd.
 func test_map_object_tables_load() -> void:
 	assert_gt(repo.routes.size(), 0, "routes.csv loaded")
 	assert_gt(repo.rivers.size(), 0, "rivers.csv loaded")

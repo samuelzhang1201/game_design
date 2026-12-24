@@ -1,11 +1,11 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-const AmbientRun := preload("res://tools/ambient_run.gd")
+const AmbientRun := preload("res://tools/balance/ambient_run.gd")
 ## Explicit opt-in: the ambient pool over the prologue's 36 months, played by
 ## the month (docs/design/PROLOGUE_ACTS.md §2). Every month the chapter leaves
 ## empty belongs to the pool here, more than the finished story will leave it,
 ## so a pool that lasts these runs lasts the story's.
-## tools/ambient_events.gd prints the wider sweep.
+## tools/balance/ambient_events.gd prints the wider sweep.
 
 const SEEDS := [1, 2]
 

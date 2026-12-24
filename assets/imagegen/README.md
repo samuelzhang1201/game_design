@@ -180,8 +180,8 @@ The chapter-0 event pictures are hand-painted illustrations (`docs/design/ART_DI
 translates each kingdom's and each house seat's Azgaar `coa` into plain words —
 tinctures, shield shape, division, ordinaries, charges with count and placement —
 never Azgaar's charge SVGs (mostly WappenWiki, CC BY-NC-SA). A new map usually
-needs no new arms: it borrows other packs' art (`tools/NEW_MAP.md`,
-`tools/arms_report.gd`). `install_map_art.py arms` cuts each shield out locally
+needs no new arms: it borrows other packs' art (`tools/map_import/NEW_MAP.md`,
+`tools/map_import/arms_report.gd`). `install_map_art.py arms` cuts each shield out locally
 (flood from the edges, stopping at the rim); `ARMS_SEEDS` picks re-rolled seeds.
 
 ## Canvas sizes (library §10.7: generate at the 1024 class, scale down later)
