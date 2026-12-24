@@ -7,7 +7,7 @@ extends SceneTree
 ## campaign's STARTING focus: a focus the player changes later does not
 ## re-sow the baked ground.
 ##
-##   GDAI_MCP_SERVER_PORT=3999 Godot --headless --path . \
+##   Godot --headless --path . \
 ##     -s tools/map3d/export_manor_land.gd [-- --map ID]
 ##
 ## writes <map3d_dir>/bake/manor_land.csv (maps.csv map3d_dir, default

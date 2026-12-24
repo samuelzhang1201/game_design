@@ -114,6 +114,10 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	for id: String in repo.chapter_branches:
 		(repo.chapter_branches[id] as Array).sort_custom(
 			func(a: Dictionary, b: Dictionary) -> bool: return int(a["order"]) < int(b["order"]))
+	if not repo.load_if_present(DataCsv.table_path(dir, "chapter_arcs"),
+			["arc_id", "order", "outcome", "requires", "from_tick", "run_months", "reason"],
+			func(r): repo.chapter_arcs.append(r)):
+		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "faction_escalation"),
 			["stage", "stage_code", "label", "min_faction_power", "min_ticks_at_stage",
 			"visible_without_spymaster", "admin_capacity",
@@ -124,7 +128,7 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 			["faction_id", "label", "leader", "stage_cap", "enforced_by", "bargain_after"],
 			func(r): repo.factions[r["faction_id"]] = r):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "faction_leverage"), ["faction_id", "requires", "power"],
+	if not repo.load_if_present(DataCsv.table_path(dir, "faction_leverage"), ["faction_id", "requires", "power", "label"],
 			func(r): repo.faction_leverage.append(r)):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "faction_demands"), ["faction_id", "unmet", "law", "value"],
@@ -167,7 +171,7 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "fact_card_sections"), ["section", "label", "fields", "list", "cards"],
 			func(r): repo.fact_card_sections.append({"section": String(r["section"]),
 				"label": String(r["label"]), "fields": String(r["fields"]).split("|", false),
-				"list": int(float(r["list"])) == 1, "cards": String(r["cards"]).split("|", false)})):
+				"list": int(float(r["list"])) == 1, "sentences": int(float(r["list"])) == 2, "cards": String(r["cards"]).split("|", false)})):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "talk_poses"),
 			["pose", "falls_back_to", "shift_x_px", "shift_y_px"],
@@ -331,7 +335,7 @@ static func laws_and_ledger(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "honour_bound_options"), ["law_code", "value", "notes"],
 			func(r): repo.honour_bound_options[String(r["law_code"])] = repo.honour_bound_options.get(String(r["law_code"]), []) + [String(r["value"])]):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_lenses"), ["lens", "label", "instance_type"],
+	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_lenses"), ["lens", "label"],
 			func(r): repo.ledger_lenses.append(r)):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_clusters"), ["cluster", "label", "colour", "x", "y", "z", "lens"],

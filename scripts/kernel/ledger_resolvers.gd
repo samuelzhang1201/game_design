@@ -6,19 +6,14 @@ extends RefCounted
 ## systems and returns the TRUTH; Ledger turns it into belief through Intel.
 ## They never write state and never draw RNG.
 ##
-## A returned link: {from, to, flow, subj, key}
-##   from / to - node ids: "type:<type_id>" at the type level, "<type>:<id>"
-##               for an instance
-##   flow      - whole units a month, or a count; -1 for no magnitude (a
-##               lever, or a tie that is only there or not)
-##   subj      - the MapTarget Intel gates it by (null = the crown's own
-##               records, always "full")
-##   key       - the fact key Intel words it by
+## A reading (LedgerLink.Reading) runs between two node ids: "type:<type_id>" at the
+## type level, "<type>:<id>" for an instance. Its flow is whole units a month,
+## or a count.
 ##
-## focus {} is the type level (one link between the two type spheres, the
-## crown's own figures); {"id": node id} the links touching that instance;
-## {"all": true} every instance link (the court lens). The links are
-## LedgerLinks', the flows LedgerFlows'; `run` dispatches a link type to them.
+## `run` with a node's id reads the links touching that instance; without one,
+## the type level (one link between the two type spheres, the crown's own
+## figures). The links are LedgerLinks', the flows LedgerFlows'; `run`
+## dispatches a link type to them.
 
 const NAMES := ["works", "part_of", "yields_civil", "yields_strategic", "taxed", "trade_gold",
 	"rations", "stands_on", "holds", "member", "sits", "based_in", "carries", "spies_on",
@@ -30,10 +25,10 @@ const REPORT_KINDS := {"describes_province": MapTarget.Kind.PROVINCE, "describes
 	"describes_regiment": MapTarget.Kind.REGIMENT, "describes_town": MapTarget.Kind.BURG}
 
 
-# One snapshot's plans: Ledger.snapshot turns the
+# One picture's plans: Ledger.galaxy turns the
 # memo on at its start and off at its end, so SupplyRoad.months,
 # WorkshopSystem.plan, IndustrySystem.plan and MarketSystem.routes run at
-# most once a snapshot and never outlive it.
+# most once a picture and never outlive it.
 static var _memo: Dictionary = {}
 static var _memo_on := false
 
@@ -171,11 +166,9 @@ static func has_instances(name: String) -> bool:
 	return name in INSTANCE_LISTS
 
 
-static func run(row: Dictionary, repo: DataRepository, state: GameState, focus: Dictionary) -> Array:
+static func run(row: Dictionary, repo: DataRepository, state: GameState, id: String = "") -> Array[LedgerLink.Reading]:
 	var from_t := String(row["from_type"])
 	var to_t := String(row["to_type"])
-	var id := String(focus.get("id", ""))
-	var all := bool(focus.get("all", false))
 	match String(row["resolver"]):
 		"works":
 			return LedgerLinks.works(repo, state, id)
@@ -188,10 +181,11 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, focus: 
 		"taxed":
 			return LedgerLinks.yields(repo, state, id, "tax", to_t)
 		"trade_gold":
-			return [LedgerLinks.type_link(from_t, to_t, -1, "gold")] if id == "" and not all else []
+			if id == "":
+				return [LedgerLink.Reading.of_types(from_t, to_t, LedgerLink.Account.TIE, "gold")]
 		"rations":
-			return [LedgerLinks.type_link(from_t, to_t, TickEngine.ration_of(repo, state), "gold")] \
-				if id == "" and not all else []
+			if id == "":
+				return [LedgerLink.Reading.of_types(from_t, to_t, TickEngine.ration_of(repo, state), "gold")]
 		"stands_on":
 			return LedgerLinks.stands_on(repo, state, id)
 		"holds":
@@ -209,7 +203,7 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, focus: 
 		"describes":
 			return LedgerLinks.describes(state, id, String(row["link_id"]), to_t)
 		"court_relations":
-			return LedgerLinks.relations(state, id, all, String(row["link_id"]))
+			return LedgerLinks.relations(state, id, String(row["link_id"]))
 		"converts_in":
 			return LedgerFlows.workshops(repo, state, id, true)
 		"converts_out":
@@ -239,19 +233,19 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, focus: 
 		"dues":
 			return LedgerFlows.dues(repo, state, id)
 		"static":
-			return LedgerLinks.static_links(row, repo, id, all)
+			return LedgerLinks.static_links(row, repo, id)
 	return []
 
 
 # --- properties ---
 
-## The gauges a sphere carries: [{key, label, value, max}], whole numbers.
+## The gauges a sphere carries.
 ## A regiment the crown knows in full (its own; any in DEV MODE) carries its
 ## supply score (ArmySystem.bars_of, per mille) and its morale (0..100); the
 ## civil and strategic goods TYPE spheres carry the crown's and the lord's
 ## stock against ledger_gauge_stock_months of the month's intake. Anything
 ## else carries none.
-static func props_of(repo: DataRepository, state: GameState, id: String) -> Array:
+static func gauges_of(repo: DataRepository, state: GameState, id: String) -> Array[LedgerPicture.Gauge]:
 	match id:
 		"type:civil_goods":
 			return [_stock(repo, state, "civil", ["grain", "lord_civil"])]
@@ -268,16 +262,16 @@ static func props_of(repo: DataRepository, state: GameState, id: String) -> Arra
 	var st := Units.record_or_start(repo, state, code)
 	if st.is_empty():
 		st = ArmySystem.starting_state(repo, reg)  # a foreign regiment, read as it would start
-	return [{"key": "supplies", "label": Msg.make("ledger.gauge.supplies"), "value": ArmySystem.bars_of(repo, state, code).y, "max": 1000},
-		{"key": "morale", "label": Msg.make("ledger.gauge.morale"), "value": clampi(int(st["morale"]), 0, 100), "max": 100}]
+	return [LedgerPicture.Gauge.new("supplies", Msg.make("ledger.gauge.supplies"), ArmySystem.bars_of(repo, state, code).y, 1000),
+		LedgerPicture.Gauge.new("morale", Msg.make("ledger.gauge.morale"), clampi(int(st["morale"]), 0, 100), 100)]
 
 
-static func _stock(repo: DataRepository, state: GameState, pool: String, metrics: Array) -> Dictionary:
+static func _stock(repo: DataRepository, state: GameState, pool: String, metrics: Array) -> LedgerPicture.Gauge:
 	var n := 0
 	for m: String in metrics:
 		n += maxi(int(state.metrics.get(m, 0.0)), 0)
 	var cap := maxi(int(LedgerLinks.intake(repo, state)[pool]) * int(repo.bal("ledger_gauge_stock_months")), 1)
-	return {"key": "stock", "label": Msg.make("ledger.gauge.stock"), "value": n, "max": cap}
+	return LedgerPicture.Gauge.new("stock", Msg.make("ledger.gauge.stock"), n, cap)
 
 
 # --- instances and names ---------------------------------------------------
@@ -452,6 +446,4 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 			return ""
 		"report":
 			return MissiveLog.find(state, int(rest)).get("title", "")
-		"more":
-			return Msg.make("ledger.label.more", {"count": rest.get_slice(":", 1)})
 	return ""

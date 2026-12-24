@@ -1188,6 +1188,77 @@ msgstr "{estate_lower} — {focus}, {size}"
 msgid "card.estate_size"
 msgstr "size {tier} of {of}"
 
+msgid "card.faction"
+msgstr "{Faction}"
+
+msgid "card.faction.asks"
+msgstr "{Law_label}: {value_word}"
+
+msgid "card.faction.asks_nothing"
+msgstr "Nothing you have not given"
+
+msgid "card.faction.asks_unheard"
+msgstr "You have yet to hear it"
+
+msgid "card.faction.cooling"
+msgstr "cooling"
+
+msgid "card.faction.determined"
+msgstr "determined"
+
+msgid "card.faction.holds"
+msgstr "Enough to stand where it is"
+
+#. the member's regard for the king ends the line
+msgid "card.faction.leader"
+msgstr "{character} leads it: {goes}, {heading}. Regard for you {opinion_signed}."
+
+msgid "card.faction.log.back"
+msgstr "It fell back: {reason}"
+
+msgid "card.faction.log.commit"
+msgstr "{character}, resolve {change_signed}: {reason}"
+
+msgid "card.faction.log.further"
+msgstr "It went further: {reason}"
+
+msgid "card.faction.log.join"
+msgstr "{character} joined: {reason}"
+
+msgid "card.faction.log.leave"
+msgstr "{character} left: {reason}"
+
+msgid "card.faction.log.over"
+msgstr "It is over: {reason}"
+
+msgid "card.faction.may_go_further"
+msgstr "Enough to go further"
+
+#. the member's regard for the king, then for the faction's leader
+msgid "card.faction.member"
+msgstr "{character}: {goes}, {heading}. Regard for you {opinion_signed}, for {character_to} {tie_signed}."
+
+msgid "card.faction.moderate"
+msgstr "could be won back"
+
+msgid "card.faction.over"
+msgstr "It is over"
+
+msgid "card.faction.rising"
+msgstr "going further each month"
+
+msgid "card.faction.steady"
+msgstr "steady"
+
+msgid "card.faction.sworn"
+msgstr "sworn to it"
+
+msgid "card.faction.too_weak"
+msgstr "Too little to stand where it is for long"
+
+msgid "card.faction.wavering"
+msgstr "wavering"
+
 msgid "card.field.area"
 msgstr "Area"
 
@@ -1238,6 +1309,27 @@ msgstr "Dues a month"
 
 msgid "card.field.estate"
 msgstr "Estate"
+
+msgid "card.field.faction_asks"
+msgstr "It asks for"
+
+msgid "card.field.faction_helped"
+msgstr "What helps it"
+
+msgid "card.field.faction_hurt"
+msgstr "What holds it back"
+
+msgid "card.field.faction_member"
+msgstr "Member"
+
+msgid "card.field.faction_next"
+msgstr "What comes next"
+
+msgid "card.field.faction_stage"
+msgstr "It has come to"
+
+msgid "card.field.faction_strength"
+msgstr "Its strength"
 
 msgid "card.field.features"
 msgstr "Features"
@@ -1429,7 +1521,7 @@ msgid "card.house"
 msgstr "House {house}"
 
 msgid "card.house.party"
-msgstr "{character} stands with {faction}"
+msgstr "{Faction}: {character}"
 
 msgid "card.king.on_road"
 msgid_plural "card.king.on_road"
@@ -1909,6 +2001,25 @@ msgstr "{province} is stripped bare; no army can live off it now."
 msgid "council.faction.half_brother.label"
 msgstr "the Duke's party"
 
+msgid "council.faction_leverage.half_brother.flag_c0_warden_crown.label"
+msgstr "You took the Louthton's keys from the Duke"
+
+msgid "council.faction_leverage.half_brother.flag_c0_warden_split.label"
+msgstr "The Duke holds half of the Louthton's keys"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
+msgid "council.faction_leverage.half_brother.flag_c0_warden_tomas.label"
+msgstr "The Duke holds the Louthton's keys"
+
+msgid "council.faction_leverage.half_brother.flag_obstruction_bought.label"
+msgstr "The lords have places to lose"
+
+msgid "council.faction_leverage.half_brother.flag_petition_granted.label"
+msgstr "The lords have what they asked for"
+
+msgid "council.faction_leverage.half_brother.flag_tomas_retired.label"
+msgstr "The Duke sits on his estates and has to be visited"
+
 msgid "council.faction_stage.conspiracy.label"
 msgstr "Conspiracy"
 
@@ -1985,6 +2096,9 @@ msgstr "The levies grow soft. Quality stands at {value} — I would not march th
 
 msgid "council.template.concern_church_opinion.any.0.text"
 msgstr "The pulpits grow cold toward us. The church's regard stands at {value}."
+
+msgid "council.template.concern_faction.any.0.text"
+msgstr "My lord, {faction} will not go quiet by itself. Every month we leave it, more is said in its name."
 
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "council.template.concern_grain.any.0.text"
@@ -3202,6 +3316,15 @@ msgstr "Ease the rate a point. {tradeoff}"
 msgid "council.template.pitch_endow_church.any.0.text"
 msgstr "An endowment would mend fences. {tradeoff}"
 
+msgid "council.template.pitch_faction_all.any.0.text"
+msgstr "Give them what they ask for, and they have nothing left to meet about. {tradeoff}"
+
+msgid "council.template.pitch_faction_part.any.0.text"
+msgstr "Meet them half-way, and see who goes home. {tradeoff}"
+
+msgid "council.template.pitch_faction_split.any.0.text"
+msgstr "Not everyone in it is there for love of the cause. {tradeoff}"
+
 msgid "council.template.pitch_grain_ration.any.0.text"
 msgstr "Ration the stores now. {tradeoff}"
 
@@ -3240,6 +3363,15 @@ msgstr "Ease the rate. Let the villages breathe."
 
 msgid "council.template.reply_endow_church.any.0.text"
 msgstr "Make the endowment. Grace is worth gold."
+
+msgid "council.template.reply_faction_all.any.0.text"
+msgstr "Give them what they ask. I want this ended."
+
+msgid "council.template.reply_faction_part.any.0.text"
+msgstr "Offer them half. Let us see who takes it."
+
+msgid "council.template.reply_faction_split.any.0.text"
+msgstr "Pay the price. One voice the fewer."
 
 msgid "council.template.reply_grain_ration.any.0.text"
 msgstr "Very well — ration the stores. See it done gently."
@@ -4197,6 +4329,12 @@ msgstr "The Contract"
 msgid "data.card_section.credit.label"
 msgstr "The Crown's Credit"
 
+msgid "data.card_section.faction.label"
+msgstr "The Faction"
+
+msgid "data.card_section.faction_members.label"
+msgstr "Who Stands In It"
+
 msgid "data.card_section.ground.label"
 msgstr "The Ground"
 
@@ -4252,6 +4390,67 @@ msgstr "25 days"
 
 msgid "data.carry_load.30.label"
 msgstr "30 days"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
+msgid "data.chapter_arc.half_brother.1.reason"
+msgstr "the king and his brother made their peace"
+
+msgid "data.chapter_arc.half_brother.2.reason"
+msgstr "Duke Tomas was taken for his plot against the crown"
+
+msgid "data.chapter_arc.half_brother.3.reason"
+msgstr "nobody of weight stands with Duke Tomas any more"
+
+msgid "data.chapter_arc.half_brother.4.reason"
+msgstr "the king gave his brother half of the crown"
+
+msgid "data.chapter_arc.half_brother.5.reason"
+msgstr "Duke Tomas's friends never went further than a petition"
+
+msgid "data.chapter_arc.half_brother.6.reason"
+msgstr "the king and his brother still stand against each other"
+
+msgid "data.chapter_arc.hungry_crowd.1.reason"
+msgstr "the valley has had bread for half a year"
+
+msgid "data.chapter_arc.hungry_crowd.2.reason"
+msgstr "Cassian's people feed their own with the crown's leave"
+
+msgid "data.chapter_arc.hungry_crowd.3.reason"
+msgstr "Cassian's people feed their own with the crown's leave"
+
+msgid "data.chapter_arc.hungry_crowd.4.reason"
+msgstr "Cassian's people and the Church hand out the bread together"
+
+msgid "data.chapter_arc.hungry_crowd.5.reason"
+msgstr "Cassian has a place to speak and speaks there"
+
+msgid "data.chapter_arc.hungry_crowd.6.reason"
+msgstr "the crown shut the stores and the crowd went home hungry"
+
+msgid "data.chapter_arc.hungry_crowd.7.reason"
+msgstr "the crown stopped the sermons and the squares are quiet"
+
+msgid "data.chapter_arc.hungry_crowd.8.reason"
+msgstr "there is bread in the valley as the third year ends"
+
+msgid "data.chapter_arc.hungry_crowd.9.reason"
+msgstr "the crowd is quiet because it has to be"
+
+msgid "data.chapter_arc.spears.1.reason"
+msgstr "the enemy came and was not driven out"
+
+msgid "data.chapter_arc.spears.2.reason"
+msgstr "the enemy was driven out, and the west was burned"
+
+msgid "data.chapter_arc.spears.3.reason"
+msgstr "the crown turned the enemy back"
+
+msgid "data.chapter_arc.spears.4.reason"
+msgstr "the enemy came to the border and went home"
+
+msgid "data.chapter_arc.spears.5.reason"
+msgstr "three years passed and no host of the enemy's came"
 
 msgid "data.chapter_choice.c0_01.hear.effects.1"
 msgstr "heard before the throne spoke"
@@ -12223,9 +12422,6 @@ msgstr "House {house}"
 msgid "ledger.label.market"
 msgstr "Market of {town}"
 
-msgid "ledger.label.more"
-msgstr "+{count} more"
-
 msgid "ledger.label.peasants"
 msgstr "Peasants of {province}"
 
@@ -14288,6 +14484,9 @@ msgstr "No regiment of House {house}'s serves you"
 msgid "order.refused.none_to_summon"
 msgstr "Every regiment of House {house}'s already serves you or is on its way; there is no one to summon"
 
+msgid "order.refused.not_built"
+msgstr "Not yet possible: {action}"
+
 msgid "order.refused.not_house_regiment"
 msgstr "{regiment} is not House {house}'s to send"
 
@@ -14999,6 +15198,15 @@ msgstr "Costs income; cools the villages fastest."
 
 msgid "order.tradeoff.endow_church"
 msgstr "Gold for grace; the pulpits turn friendly."
+
+msgid "order.tradeoff.faction_all"
+msgstr "{Law_label}: {value_word}. All of {faction} cools, and the crown is seen to give way."
+
+msgid "order.tradeoff.faction_part"
+msgstr "{Law_label}: {value_word}. The doubters cool; the others take half for weakness."
+
+msgid "order.tradeoff.faction_split"
+msgstr "{character} would leave {faction} for {gold} gold, and its leader would not forgive it."
 
 #. a suggestion's tradeoff, by its pitch key (SuggestionGenerator; I18N step 24b)
 msgid "order.tradeoff.grain_ration"
@@ -15899,6 +16107,9 @@ msgstr "BUILD"
 msgid "ui.map.build_entry"
 msgstr "{building_upper} — {civil} civil, {days}d"
 
+msgid "ui.map.card.faction_page"
+msgstr "{what}\nClick to open the faction's page."
+
 msgid "ui.map.card.house_page"
 msgstr "{what}\nClick to open the house's page."
 
@@ -16188,6 +16399,9 @@ msgstr "Rumour"
 
 msgid "ui.missive.column.truth"
 msgstr "Ground truth"
+
+msgid "ui.missive.open_faction"
+msgstr "Open the faction's page"
 
 msgid "ui.missive.open_ledger"
 msgstr "Open the LEDGER"

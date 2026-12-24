@@ -121,7 +121,7 @@ static func dues_withheld(repo: DataRepository, state: GameState, families: Arra
 
 
 ## A faction's stage (FactionSystem): where it stands, those of its members the king
-## can see, what each of their houses keeps from the crown, and, where it may go further, how it does and from when. About the court.
+## can see, what each of their houses keeps from the crown, and, where it may go further, how it does and from when. About the faction.
 static func faction_stage(repo: DataRepository, state: GameState, faction: String) -> Dictionary:
 	var f := state.factions[faction]
 	var row: Dictionary = repo.faction_stages[f.stage]
@@ -136,14 +136,11 @@ static func faction_stage(repo: DataRepository, state: GameState, faction: Strin
 		var said := {"percent": int(asked["dues_withheld_permille"]) / 10}
 		facts.append(MissiveLog.words("obstructs@" + family, Msg.make("letter.label.faction_obstructs", {"house": family}),
 			Msg.make("letter.text.faction_lays_aside" if bool(asked["lays_decrees_aside"]) else "letter.text.faction_slow", said)))
-	var next: Dictionary = repo.faction_stages.get(String(row["escalates_to"]), {})
-	if not next.is_empty() and int(next["stage"]) <= int(repo.factions[faction]["stage_cap"]):
-		facts.append(MissiveLog.words("next", Msg.make("letter.label.faction_next"), Msg.make("letter.text.faction_next",
-			{"next": DataRepository.authored(next, "label"),
-			"date": Calendar.month(maxi(f.stage_tick + int(row["min_ticks_at_stage"]), state.tick + 1))})))
-	return MissiveLog.make("faction", "truth", state.absolute_day(), _law_subject(repo, state),
-		Msg.make("letter.title.faction", {"faction": DataRepository.authored(repo.factions[faction], "label")}), facts,
-		[{"action_code": FactionOrders.NEGOTIATE, "params": {"faction": faction}}])
+	var next := FactionSystem.next_known(repo, state, faction)
+	if not next.is_empty():
+		facts.append(MissiveLog.words("next", Msg.make("letter.label.faction_next"), next))
+	return MissiveLog.make("faction", "truth", state.absolute_day(), MapTarget.faction(faction),
+		Msg.make("letter.title.faction", {"faction": DataRepository.authored(repo.factions[faction], "label")}), facts)
 
 
 ## The marshal's letter while the crown owes its men pay (ArmyPay.settle_arrears):

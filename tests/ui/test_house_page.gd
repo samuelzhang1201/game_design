@@ -35,7 +35,7 @@ func _all_words(p: MapDetailPanel) -> String:
 ## A row's value as it reads; "" when the page has no such row.
 func _value(p: MapDetailPanel, code: String) -> String:
 	var row := p.fields().get_node_or_null("Field_" + code)
-	return String((row.get_child(1) as Label).text) if row != null else ""
+	return String(row.get_child(1).get("text")) if row != null else ""
 
 ## The log under the orders, top first: [reason, what it moved and when].
 func _log(p: MapDetailPanel) -> Array:
@@ -498,7 +498,7 @@ func test_any_other_card_forgets_the_house() -> void:
 		"town": func() -> void: p.show_target(MapTarget.burg(String(data.provinces[home]["capital_burg"]))),
 		"province": func() -> void: p.show_province(home),
 		"manor": func() -> void: p.show_manor(_harrow_manor()),
-		"lines": func() -> void: p.show_entry({"title": "x", "lines": ["y"]}),
+		"lines": func() -> void: p.show_lines(LineCard.new("x", ["y"])),
 		"list": func() -> void: p.show_list("x", []),
 	}
 	for what: String in others:
@@ -579,11 +579,13 @@ func test_a_house_in_a_faction_says_so_and_can_be_bought_away() -> void:
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	assert_null(_order(p, "FACTION_SPLIT"), "nothing to deal about before the petition is heard")
-	assert_false(_all_words(p).contains("the Duke's party"))
-	session.fixture(func(s: GameState) -> void: s.factions["half_brother"].heard["petition"] = s.tick)
+	assert_false(_all_words(p).to_lower().contains("the duke's party"))
+	session.fixture(func(s: GameState) -> void:
+		s.factions["half_brother"].told = "petition"
+		s.factions["half_brother"].heard["petition"] = s.tick)
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
-	assert_string_contains(_value(p, "party"), "the Duke's party")
+	assert_eq(_value(p, "party"), "The Duke's party: Lord Edgar Harrow")
 	var buy := _order(p, "FACTION_SPLIT")
 	assert_not_null(buy)
 	assert_false(buy.disabled, buy.tooltip_text)

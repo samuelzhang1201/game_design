@@ -39,17 +39,17 @@ func before_each() -> void:
 	view.bind(repo)
 
 
-func _strands(g: Dictionary) -> Array:
+func _strands(g: LedgerPicture) -> Array:
 	var link := ""
-	for l: Dictionary in g["links"]:
-		if String(l["type"]) == "supplies_out" and (l["accounts"] as Array).size() == 2:
-			link = String(l["id"])
+	for l in g.links:
+		if l.type == "supplies_out" and l.accounts.size() == 2:
+			link = l.id
 	return view.segments().filter(func(seg: Dictionary) -> bool: return String(seg["link"]) == link)
 
 
 func test_two_accounts_are_two_strands_a_gap_apart() -> void:
 	var g := Ledger.galaxy(repo, state, {})
-	view.show_snapshot(LedgerScreen.worded(repo, state, g), false)
+	view.show_picture(LedgerScreen.worded(repo, state, g), false)
 	view.settle_now()
 	var st := _strands(g)
 	assert_eq(st.size(), 2, "a venal marshal's word and the regiment's count")
@@ -63,7 +63,7 @@ func test_two_accounts_are_two_strands_a_gap_apart() -> void:
 
 func test_a_strand_is_picked_by_its_own_id() -> void:
 	var g := Ledger.galaxy(repo, state, {})
-	view.show_snapshot(LedgerScreen.worded(repo, state, g), false)
+	view.show_picture(LedgerScreen.worded(repo, state, g), false)
 	view.settle_now()
 	var seg: Dictionary = _strands(g)[1]
 	var ends := view.seg_ends(seg)
@@ -92,7 +92,7 @@ func test_a_fractional_window_scale_draws_in_window_px() -> void:
 	root.content_scale_factor = 1.5
 	view._fit_viewport()
 	var g := Ledger.galaxy(repo, state, {})
-	view.show_snapshot(LedgerScreen.worded(repo, state, g), false)
+	view.show_picture(LedgerScreen.worded(repo, state, g), false)
 	view.settle_now()
 	var ws := view.window_scale()
 	assert_almost_eq(ws, 1.5, 1e-4, "the window scale follows the content scale")
@@ -101,13 +101,11 @@ func test_a_fractional_window_scale_draws_in_window_px() -> void:
 	assert_eq(st.size(), 2)
 	var w0 := float(st[0]["width_px"])
 	var w1 := float(st[1]["width_px"])
-	var l: Dictionary = {}
-	for x: Dictionary in g["links"]:
-		if String(x["id"]) == String(st[0]["link"]):
+	var l: LedgerLink
+	for x in g.links:
+		if x.id == String(st[0]["link"]):
 			l = x
-	var one := l.duplicate()
-	one["flow"] = (l["accounts"] as Array)[0]["value"]
-	one["accounts"] = [(l["accounts"] as Array)[0]]
+	var one := l.told_by(l.accounts[0])
 	assert_almost_eq(w0, view.link_style.width_px(one) * 1.5, 1e-4, "the width in window px")
 	assert_almost_eq(absf(float(st[1]["shift_px"]) - float(st[0]["shift_px"])),
 		(w0 + w1) * 0.5 + repo.bal("ledger_strand_gap_px") * 1.5, 0.001, "the gap in window px")

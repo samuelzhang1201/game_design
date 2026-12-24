@@ -152,6 +152,7 @@ static func leave(layer: Node3D, leaving: Array[Leaver], piece: Map3DPiece, code
 
 static func _set_off(leaving: Array[Leaver], man: Leaver, code: String, yaw: float) -> void:
 	Map3DClipChain.stop(man.anim)
+	Map3DAnimator.by_hand(man.anim, false)  # he is no piece's any more
 	man.anim.set_meta("duel", true)
 	man.anim.set_meta("fallen", true)  # no duel claims, steps or releases him any more (Map3DDuelPace.release)
 	man.code = code

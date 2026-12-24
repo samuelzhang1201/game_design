@@ -12,6 +12,11 @@ extends RefCounted
 ## and the gait's, and stays with its caller.
 
 
+## The clips a figure stands in: nothing on him moves faster than a body's height in a second,
+## where a stroke's blade or a gallop's hoof does five to ten.
+const STANDS: Array[StringName] = [&"STANDBY", &"GARRISON", &"DEFEND"]
+
+
 ## The figure's clip for `action`, or "". A clip answers to an action whose
 ## name its own ends with; an action a rig may lack falls back in order
 ## (ATTACK → DRAW, DEFEND → GARRISON → STANDBY, …).
@@ -56,6 +61,24 @@ static func run(anim: AnimationPlayer, on: bool) -> void:
 ## Whether `anim` runs (`run`).
 static func runs(anim: AnimationPlayer) -> bool:
 	return anim.process_mode != Node.PROCESS_MODE_DISABLED
+
+
+## Whether `anim` plays a clip its figure only stands in.
+static func stands(anim: AnimationPlayer) -> bool:
+	return STANDS.has(anim.current_animation)
+
+
+## Whether `anim` waits to be advanced (`advance`, Map3DPoses) or the engine poses its figure in every
+## frame. Set once when a figure joins or leaves a piece: like `active`, a change has it look up its
+## tracks again.
+static func by_hand(anim: AnimationPlayer, on: bool) -> void:
+	anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if on \
+		else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+
+
+## Takes `anim` on by `delta` seconds, at its own pace, and poses its figure.
+static func advance(anim: AnimationPlayer, delta: float) -> void:
+	anim.advance(delta)
 
 
 ## Has `anim` look up the tracks of its clips now, which its first frame would do.

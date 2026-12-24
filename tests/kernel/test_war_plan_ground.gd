@@ -28,10 +28,6 @@ func _open(terrain: String) -> Vector2:
 	return Vector2(-1, -1)
 
 
-func _piece(arm: String, heads: int, side: String, at: Vector2) -> Dictionary:
-	return {"arm": arm, "heads": heads, "side": side, "at": at}
-
-
 func _land_code() -> String:
 	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if String(r.get("is_naval", "0")) != "1":
@@ -47,7 +43,7 @@ func _land_code() -> String:
 func test_men_on_this_ground_by_hand() -> void:
 	var at := _open("hills")
 	assert_ne(at, Vector2(-1, -1), "the pack has open hills")
-	var r := WarGround.plan_reading(repo, state, _piece("archers", 2000, WarPlans.UNKNOWN, at), "")
+	var r := WarGround.plan_reading(repo, state, "archers", 2000, WarPlans.UNKNOWN, at, "")
 	var p: Dictionary = r["plan"]
 	assert_eq(int(p["defend_f"]), 1150)
 	assert_eq(int(p["attack_f"]), 1050)
@@ -58,7 +54,7 @@ func test_men_on_this_ground_by_hand() -> void:
 
 func test_the_slip_writes_men_and_factors() -> void:
 	var at := _open("hills")
-	var r := WarGround.plan_reading(repo, state, _piece("archers", 2000, WarPlans.UNKNOWN, at), "")
+	var r := WarGround.plan_reading(repo, state, "archers", 2000, WarPlans.UNKNOWN, at, "")
 	var texts: Array = WarGround.plan_lines(repo, r).map(func(l: Dictionary) -> String: return Words.text(repo, state, l["text"]))
 	assert_eq(texts[0], Words.text(repo, state, Msg.make("war.plan.supposed", {"arm": "archers"})))
 	assert_eq(texts[1], "Unknown")
@@ -83,9 +79,9 @@ func test_works_only_in_a_town_its_side_holds() -> void:
 			break
 	assert_ne(town, "", "the pack has a walled foreign town")
 	var at := Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"]))
-	var theirs := WarGround.plan_reading(repo, state, _piece("infantry", 1000, holder, at), "")
+	var theirs := WarGround.plan_reading(repo, state, "infantry", 1000, holder, at, "")
 	assert_ne(String(theirs["plan"]["works"]), "")
-	var other := WarGround.plan_reading(repo, state, _piece("infantry", 1000, WarPlans.UNKNOWN, at), "")
+	var other := WarGround.plan_reading(repo, state, "infantry", 1000, WarPlans.UNKNOWN, at, "")
 	assert_eq(String(other["plan"]["works"]), "", "Unknown never has works")
 	assert_gt(int(theirs["plan"]["defend"]), int(other["plan"]["defend"]))
 	assert_eq(int(theirs["plan"]["attack"]), int(other["plan"]["attack"]), "works never help the attacker")
@@ -94,7 +90,7 @@ func test_works_only_in_a_town_its_side_holds() -> void:
 func test_with_a_regiment_both_sides_side_by_side_and_no_odds() -> void:
 	var code := _land_code()
 	var at := _open("hills")
-	var r := WarGround.plan_reading(repo, state, _piece("archers", 2000, WarPlans.UNKNOWN, at), code)
+	var r := WarGround.plan_reading(repo, state, "archers", 2000, WarPlans.UNKNOWN, at, code)
 	var g: Dictionary = r["regiment"]
 	var reg := Units.row(repo, code)
 	var delta := ArmyTerrain.elevation_of(repo, reg, state) - int(r["metres"])
@@ -114,5 +110,5 @@ func test_with_a_regiment_both_sides_side_by_side_and_no_odds() -> void:
 
 func test_the_reading_writes_nothing() -> void:
 	var before := JSON.stringify(state.to_dict())
-	WarGround.plan_reading(repo, state, _piece("cavalry", 3000, WarPlans.UNKNOWN, _open("hills")), _land_code())
+	WarGround.plan_reading(repo, state, "cavalry", 3000, WarPlans.UNKNOWN, _open("hills"), _land_code())
 	assert_eq(JSON.stringify(state.to_dict()), before)

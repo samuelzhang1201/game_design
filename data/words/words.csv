@@ -9,6 +9,7 @@ manor_focus,manor_focus,focus_code,label,data.focus,
 ledger_governance,ledger_governance,flow_type,label,data.flow,
 event_choices,event_choices,event_id|choice_id,label,data.event_choice,effects
 chapter_event_choices,chapter_event_choices,event_id|choice_id,label,data.chapter_choice,effects
+chapter_arcs,chapter_arcs,arc_id|order,reason,data.chapter_arc,
 battle_event_choices,battle_event_choices,event_id|choice_id,label|effects_text|reason,data.battle_choice,
 ledger_actions,ledger_actions,target|action_code|#,label|hint,data.ledger_action,
 ledger_object_types,ledger_types,type_id,label|short_name|label_one,data.ledger_type,
@@ -50,3 +51,4 @@ geography/biomes,,biome_id,label,map.biome,
 military/unit_types,,unit_code,label,map.unit_type,
 faction_escalation,faction_stages,stage_code,label,council.faction_stage,
 factions,factions,faction_id,label,council.faction,
+faction_leverage,faction_leverage,faction_id|requires,label,council.faction_leverage,

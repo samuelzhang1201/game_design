@@ -10,24 +10,38 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 
 
-func _snap() -> Dictionary:
-	var nodes: Array = []
+## A star of one type in one cluster.
+func _star(id: String, cluster := "", folds := 0, home_id := "") -> LedgerPicture.Star:
+	var star := LedgerPicture.Star.new()
+	star.id = id
+	star.type = id.get_slice(":", 0)
+	star.cluster = cluster
+	star.home_id = home_id
+	if folds > 0:
+		star.folds["manor"] = folds
+	return star
+
+
+func _picture() -> LedgerPicture:
+	var picture := LedgerPicture.new()
 	for i in 6:
-		nodes.append({"id": "character:c%d" % i, "type": "character", "cluster": "court"})
+		picture.stars.append(_star("character:c%d" % i, "court"))
 	for i in 4:
-		nodes.append({"id": "regiment:r%d" % i, "type": "regiment", "cluster": "war"})
-	nodes.append({"id": "province:p", "type": "province", "cluster": "economy", "folded": {"manor": 9}})
-	nodes.append({"id": "manor:1", "type": "manor", "cluster": "economy", "home_id": "province:p"})
-	var links: Array = [{"from": "character:c0", "to": "character:c1"}, {"from": "character:c1", "to": "regiment:r0"},
-		{"from": "manor:1", "to": "province:p"}]
-	return {"nodes": nodes, "links": links}
+		picture.stars.append(_star("regiment:r%d" % i, "war"))
+	picture.stars.append(_star("province:p", "economy", 9))
+	picture.stars.append(_star("manor:1", "economy", 0, "province:p"))
+	for ends: Array in [["character:c0", "character:c1"], ["character:c1", "regiment:r0"], ["manor:1", "province:p"]]:
+		var l := LedgerLink.new()
+		l.move(ends[0], ends[1])
+		picture.links.append(l)
+	return picture
 
 
 func test_one_snapshot_always_lays_out_the_same_way() -> void:
 	var a := LedgerGalaxyLayout.new()
 	var b := LedgerGalaxyLayout.new()
-	a.setup(repo, _snap())
-	b.setup(repo, _snap())
+	a.setup(repo, _picture())
+	b.setup(repo, _picture())
 	a.step(40)
 	b.step(40)
 	for id: String in a.pos:
@@ -36,10 +50,10 @@ func test_one_snapshot_always_lays_out_the_same_way() -> void:
 
 func test_a_star_keeps_its_place_across_a_snapshot() -> void:
 	var lay := LedgerGalaxyLayout.new()
-	lay.setup(repo, _snap())
+	lay.setup(repo, _picture())
 	lay.step(lay.passes_left)
 	var before: Dictionary = lay.pos.duplicate()
-	lay.setup(repo, _snap())
+	lay.setup(repo, _picture())
 	for id: String in before:
 		assert_eq(lay.pos[id], before[id], "kept: " + id)
 	assert_eq(lay.passes_left, 0, "the same stars: nothing settles again (final review I1b)")
@@ -47,18 +61,18 @@ func test_a_star_keeps_its_place_across_a_snapshot() -> void:
 
 func test_a_new_star_starts_round_its_home() -> void:
 	var lay := LedgerGalaxyLayout.new()
-	var snap := _snap()
-	lay.setup(repo, snap)
+	var picture := _picture()
+	lay.setup(repo, picture)
 	lay.step(lay.passes_left)
-	snap["nodes"].append({"id": "manor:2", "type": "manor", "cluster": "economy", "home_id": "province:p"})
-	lay.setup(repo, snap)
+	picture.stars.append(_star("manor:2", "economy", 0, "province:p"))
+	lay.setup(repo, picture)
 	var d := (lay.pos["manor:2"] as Vector3).distance_to(lay.pos["province:p"])
 	assert_lt(d, 3.0 * repo.bal("ledger_galaxy_rest_m"), "a newly opened manor appears by its province")
 
 
 func test_a_pinned_star_stays_where_it_is_held() -> void:
 	var lay := LedgerGalaxyLayout.new()
-	lay.setup(repo, _snap())
+	lay.setup(repo, _picture())
 	lay.pin("character:c0", Vector3(1, 2, 3))
 	lay.step(20)
 	assert_eq(lay.pos["character:c0"], Vector3(1, 2, 3))
@@ -72,17 +86,17 @@ func test_the_clusters_settle_apart() -> void:
 	lay.step(lay.passes_left)
 	var sums := {}
 	var counts := {}
-	for n: Dictionary in g["nodes"]:
-		var c := String(n["cluster"])
-		sums[c] = (sums.get(c, Vector3.ZERO) as Vector3) + (lay.pos[String(n["id"])] as Vector3)
+	for n in g.stars:
+		var c := n.cluster
+		sums[c] = (sums.get(c, Vector3.ZERO) as Vector3) + (lay.pos[n.id] as Vector3)
 		counts[c] = int(counts.get(c, 0)) + 1
 	var mid := {}
 	for c: String in sums:
 		mid[c] = (sums[c] as Vector3) / float(counts[c])
 	var spread := {}
-	for n: Dictionary in g["nodes"]:
-		var c := String(n["cluster"])
-		spread[c] = float(spread.get(c, 0.0)) + (lay.pos[String(n["id"])] as Vector3).distance_to(mid[c]) / float(counts[c])
+	for n in g.stars:
+		var c := n.cluster
+		spread[c] = float(spread.get(c, 0.0)) + (lay.pos[n.id] as Vector3).distance_to(mid[c]) / float(counts[c])
 	for a: String in mid:
 		for b: String in mid:
 			if a < b:
@@ -102,15 +116,15 @@ func test_other_clusters_push_less_and_no_court_discs_touch() -> void:
 	lay.setup(repo, g)
 	lay.step(lay.passes_left)
 	var deg := {}
-	for l: Dictionary in g["links"]:
-		for e: String in [String(l["from"]), String(l["to"])]:
+	for l in g.links:
+		for e: String in [l.from, l.to]:
 			deg[e] = int(deg.get(e, 0)) + 1
 	var court: Array[String] = []
 	var by := {}
-	for n: Dictionary in g["nodes"]:
-		by[String(n["id"])] = n
-		if String(n["cluster"]) == "court":
-			court.append(String(n["id"]))
+	for n in g.stars:
+		by[n.id] = n
+		if n.cluster == "court":
+			court.append(n.id)
 	var draw := repo.bal("ledger_star_draw_scale")
 	for a in court.size():
 		for b in range(a + 1, court.size()):
@@ -121,14 +135,14 @@ func test_other_clusters_push_less_and_no_court_discs_touch() -> void:
 
 
 func test_a_star_is_sized_by_its_kind() -> void:
-	var pool := LedgerGalaxyLayout.size_of(repo, {"type": "gold"}, 30)
+	var pool := LedgerGalaxyLayout.size_of(repo, _star("gold"), 30)
 	assert_eq(pool, repo.bal("ledger_star_pool"), "a pool is one fixed size")
-	var small := LedgerGalaxyLayout.size_of(repo, {"type": "character"}, 1)
-	var big := LedgerGalaxyLayout.size_of(repo, {"type": "character"}, 16)
+	var small := LedgerGalaxyLayout.size_of(repo, _star("character"), 1)
+	var big := LedgerGalaxyLayout.size_of(repo, _star("character"), 16)
 	assert_lt(small, big, "more links, a bigger star")
-	var prov := LedgerGalaxyLayout.size_of(repo, {"type": "province", "folded": {"manor": 36}}, 1)
+	var prov := LedgerGalaxyLayout.size_of(repo, _star("province", "", 36), 1)
 	assert_gt(prov, small, "a province grows with what it folds")
-	assert_lte(LedgerGalaxyLayout.size_of(repo, {"type": "province", "folded": {"manor": 9999}}, 999),
+	assert_lte(LedgerGalaxyLayout.size_of(repo, _star("province", "", 9999), 999),
 		repo.bal("ledger_star_max"))
 
 
@@ -136,9 +150,9 @@ func test_a_star_is_sized_by_its_kind() -> void:
 ## and never starts one it cannot finish inside the budget — with no budget
 ## to spare it runs exactly one, with room for all it settles the chart.
 func test_a_frame_never_starts_a_pass_past_its_budget() -> void:
-	var snap := _snap()
+	var picture := _picture()
 	var lay := LedgerGalaxyLayout.new()
-	lay.setup(repo, snap)
+	lay.setup(repo, picture)
 	var total := lay.passes_left
 	assert_eq(lay.step_within(0.0), 1, "no budget to spare: one pass")
 	assert_eq(lay.passes_left, total - 1)
@@ -155,26 +169,26 @@ func test_a_frame_never_starts_a_pass_past_its_budget() -> void:
 ## settle; a chart still settling keeps the passes it had left.
 func test_a_changed_redraw_keeps_the_survivors_and_settles_briefly() -> void:
 	var lay := LedgerGalaxyLayout.new()
-	var snap := _snap()
-	lay.setup(repo, snap)
+	var picture := _picture()
+	lay.setup(repo, picture)
 	assert_eq(lay.passes_left, int(repo.bal("ledger_galaxy_passes")), "the first draw settles fully")
 	lay.step(lay.passes_left)
 	var before: Dictionary = lay.pos.duplicate()
-	snap["nodes"].append({"id": "manor:2", "type": "manor", "cluster": "economy", "home_id": "province:p"})
-	lay.setup(repo, snap)
+	picture.stars.append(_star("manor:2", "economy", 0, "province:p"))
+	lay.setup(repo, picture)
 	for id: String in before:
 		assert_eq(lay.pos[id], before[id], "a survivor keeps its place: " + id)
 	assert_eq(lay.passes_left, int(repo.bal("ledger_galaxy_resettle_passes")), "a short settle")
 	assert_lt(repo.bal("ledger_galaxy_resettle_passes"), repo.bal("ledger_galaxy_passes"))
 	lay.step(5)
 	var left := lay.passes_left
-	lay.setup(repo, snap)
+	lay.setup(repo, picture)
 	assert_eq(lay.passes_left, left, "the same stars mid-settle: the settle goes on, not again")
 
 
 func test_a_pin_on_a_settled_chart_runs_a_share_of_the_settle() -> void:
 	var lay := LedgerGalaxyLayout.new()
-	lay.setup(repo, _snap())
+	lay.setup(repo, _picture())
 	lay.step(lay.passes_left)
 	lay.pin("character:c0", Vector3(1, 2, 3))
 	assert_eq(lay.passes_left, int(repo.bal("ledger_galaxy_passes") * repo.bal("ledger_galaxy_pin_share")))
@@ -187,7 +201,7 @@ func test_a_pin_on_a_settled_chart_runs_a_share_of_the_settle() -> void:
 func test_the_grid_pass_is_the_all_pairs_pass_within_its_reach() -> void:
 	var s := SuiteData.campaign(repo, 42)
 	var g := Ledger.galaxy(repo, s, {})
-	repo.balance["ledger_galaxy_grid_min_stars"] = float(g["nodes"].size() + 1)
+	repo.balance["ledger_galaxy_grid_min_stars"] = float(g.stars.size() + 1)
 	var a := LedgerGalaxyLayout.new()
 	a.setup(repo, g)
 	a.step(20)
@@ -226,17 +240,17 @@ func test_the_grid_layout_still_separates_the_clusters() -> void:
 	lay.step(lay.passes_left)
 	var sums := {}
 	var counts := {}
-	for n: Dictionary in g["nodes"]:
-		var c := String(n["cluster"])
-		sums[c] = (sums.get(c, Vector3.ZERO) as Vector3) + (lay.pos[String(n["id"])] as Vector3)
+	for n in g.stars:
+		var c := n.cluster
+		sums[c] = (sums.get(c, Vector3.ZERO) as Vector3) + (lay.pos[n.id] as Vector3)
 		counts[c] = int(counts.get(c, 0)) + 1
 	var mid := {}
 	for c: String in sums:
 		mid[c] = (sums[c] as Vector3) / float(counts[c])
 	var spread := {}
-	for n: Dictionary in g["nodes"]:
-		var c := String(n["cluster"])
-		spread[c] = float(spread.get(c, 0.0)) + (lay.pos[String(n["id"])] as Vector3).distance_to(mid[c]) / float(counts[c])
+	for n in g.stars:
+		var c := n.cluster
+		spread[c] = float(spread.get(c, 0.0)) + (lay.pos[n.id] as Vector3).distance_to(mid[c]) / float(counts[c])
 	for a: String in mid:
 		for b: String in mid:
 			if a < b:

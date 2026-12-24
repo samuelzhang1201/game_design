@@ -31,6 +31,8 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		var vars := {"value": int(c["value"])}
 		if c.has("day"):
 			vars["day"] = c["day"]
+		if c.has("faction"):   # and one about a faction names it as {faction}
+			vars["faction"] = DataRepository.authored(data.factions[c["faction"]], "label")
 		entry["texts"].append(TemplateVoicer.line(data, "concern_" + String(c["metric"]),
 			state.characters[id].traits, report.tick, vars))
 	for sug in report.suggestions:
@@ -74,16 +76,20 @@ static func waiting(report: TickReport, state: GameState, data: DataRepository) 
 			out.append(id)
 	return out
 
-## The councillor who brings the pending event before the crown 
+## The councillor who brings the event that waits now before the crown
 ## (every event waits on the table, its presenter marked, until the
-## player clicks them): the holder of event_presenters.csv's seat for the
-## event's id, else for its category; failing that (a seat empty, an event the
-## table does not name) the holder of the first council_seats.csv seat with
-## `presents_events` 1. "" when there is no event or nobody to bring it.
+## player clicks them); "" when none waits or nobody can bring it.
 static func event_presenter(state: GameState, data: DataRepository) -> String:
-	if state.pending_event.is_empty():
+	return presenter_of(state.pending_event, state, data)
+
+## The councillor who brings `event`: the holder of event_presenters.csv's seat for
+## the event's id, else for its category; failing that (a seat empty, an event the
+## table does not name) the holder of the first council_seats.csv seat with
+## `presents_events` 1. "" for no event or nobody to bring it.
+static func presenter_of(event: Dictionary, state: GameState, data: DataRepository) -> String:
+	if event.is_empty():
 		return ""
-	var event_id := String(state.pending_event.get("event_id", ""))
+	var event_id := String(event.get("event_id", ""))
 	var category := String((data.events_by_id.get(event_id, {}) as Dictionary).get("category", ""))
 	for key in [event_id, category]:
 		var seat := String(data.event_presenters.get(key, ""))

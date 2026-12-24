@@ -23,6 +23,8 @@ var _anim: AnimationPlayer
 var _half := Vector2.ZERO  ## his own half extents, model metres
 var _height := 1.0  ## his model box's height, banner tip included
 var _stood: Array = []  ## what he was last stood from
+var _rest: Array = []  ## what he last stood by outside a battle: while it is the same nothing is worked out
+var _seen := false  ## his piece's players ran when he was last stood
 var _clips: Dictionary = {}  ## situation -> {action, blend_s, clip}: his row and its clip on the player
 var _turn := 0.0  ## radians a second he turns on a ride (the Units node's turn_deg_per_s)
 var _at := Vector2.ZERO  ## where he is drawn, in his piece's flat frame (x, z)
@@ -147,6 +149,7 @@ static func sync(repo: DataRepository, piece: Map3DPiece, reg: Dictionary, flags
 	rider._turn = deg_to_rad(layer.turn_deg_per_s)
 	rider._gallops = String(repo.army_art.get(piece.build.model, {}).get("commander_gallops", "")) == "1"
 	rider._stood = []
+	rider._rest = []
 	Map3DCommanderFigure.set_flag(rider._figure,
 		Map3DNationalFlag.texture_for(repo, flags, String(reg.get("kingdom_code", ""))))
 	Map3DCommanderFigure.set_tint(rider._figure, repo, String(reg.get("kingdom_code", "")))
@@ -156,6 +159,10 @@ static func sync(repo: DataRepository, piece: Map3DPiece, reg: Dictionary, flags
 static func of_piece(piece: Map3DPiece) -> Map3DCommanderRider:
 	var root := piece.build.node if piece != null else null
 	return root.get_node_or_null(NAME) as Map3DCommanderRider if root != null else null
+
+
+## The player of his clips.
+func player() -> AnimationPlayer: return _anim
 
 
 func _process(delta: float) -> void:
@@ -176,6 +183,16 @@ func stand(delta := 0.0) -> void:
 		return
 	var battle := _piece.in_battle()
 	var st := _game.state()
+	if not battle and _drawn and not _moving:  # he stands before a unit outside a battle, and rides nowhere
+		if not _piece.lag.running and not _seen:
+			return  # off the view: he goes with his piece, and is stood when it comes back
+		var rest := [root.transform, _piece.clip.action, _piece.lag.pace_key, _piece.turn == null, _cam.view_size, st, _piece.lag.running]
+		if rest == _rest:
+			return
+		_rest = rest
+	else:
+		_rest = []
+	_seen = _piece.lag.running
 	var fight := battle and st != null and BattlePresentation.unit_phase(_repo, st, BattleSystem.battle_of(st, _code), _code) == "fight"
 	if st != _state:  # a swapped state (a loaded save): he stands where he belongs at once
 		_state = st

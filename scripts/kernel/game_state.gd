@@ -268,6 +268,9 @@ var aids_asked: Array = []
 ## The factions founded this reign: faction_id -> Faction, written by FactionSystem;
 ## saved as each one's to_dict().
 var factions: Dictionary[String, Faction] = {}
+## The chapter's stories (ChapterArcs): arc_id -> ChapterArc. A story none of whose
+## endings has begun to hold has no record.
+var arcs: Dictionary[String, ChapterArc] = {}
 ## The player's regiments (ArmySystem): code ->
 ## {morale, wounded, dead, supplies, training, carry_days, the march fields
 ## x_m / y_m / dest_x_m / dest_y_m / order, the battle stance (a
@@ -375,7 +378,7 @@ var war_drafts: Dictionary = {}
 ## The WAR ROOM's plans (WarPlans): the player's own paper — supposed enemy
 ## pieces and the staff's strokes, in whole metres; no kernel rule reads
 ## them.
-var war_plans: Dictionary = WarPlans.empty()
+var war_plans := WarPlans.new()
 ## The letters the crown has received (MissiveLog): an Array
 ## of Dictionaries, whole numbers and strings only.
 var missives: Array = []
@@ -511,6 +514,7 @@ func to_dict() -> Dictionary:
 		"loan_next_id": loan_next_id,
 		"aids_asked": aids_asked.duplicate(),
 		"factions": factions_to_dict(factions),
+		"arcs": StateRecord.save_table(arcs),
 		"regiments": encode_values(regiments.duplicate(true)),
 		"foes": encode_values(foes.duplicate(true)),
 		"ai_hosts": encode_values(ai_hosts.duplicate(true)),
@@ -548,7 +552,7 @@ func to_dict() -> Dictionary:
 		"war_drafts": encode_values(war_drafts.duplicate(true)),
 		# whole numbers and the player's own words only: written plain, so a
 		# name shaped like the codec's "i5" stays a name (whole reads it back)
-		"war_plans": war_plans.duplicate(true),
+		"war_plans": war_plans.to_dict(),
 		"army_groups": army_groups.duplicate(true), "army_group_next_id": army_group_next_id,
 		"army_group_log": army_group_log.duplicate(true),
 		"next_courier_id": encode_values(next_courier_id),
@@ -577,8 +581,8 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
-const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "town_losses",
-	"town_takes"]
+const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "arcs", "war_plans",
+	"town_losses", "town_takes"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -784,6 +788,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	# Saves from before the aids carry none: nothing has been asked.
 	s.aids_asked = decode_values(d.get("aids_asked", []))
 	s.factions = factions_from_dict(d.get("factions", {}))
+	StateRecord.load_table(whole(d.get("arcs", {})), s.arcs)   # absent from an earlier save
 	s.regiments = decode_values(d.get("regiments", {}))
 	Desertion.count_receipts(s)
 	# Saves from before the raiders carry none of these: no foe in the field.
@@ -827,8 +832,8 @@ static func from_dict(d: Dictionary) -> GameState:
 			c["orders"] = [c["order"]]
 		c.erase("order")
 	s.war_drafts = decode_values(d.get("war_drafts", {}))
-	# Saves from before the plans carry none: an empty table.
-	s.war_plans = whole(d.get("war_plans", WarPlans.empty()))
+	# Saves from before the plans carry none.
+	s.war_plans.read(whole(d.get("war_plans", {})))
 	s.next_courier_id = int(decode_values(d.get("next_courier_id", 0)))
 	# Saves from before the armies carry none: no groups (plain, like war_plans).
 	s.army_groups = whole(d.get("army_groups", {}))

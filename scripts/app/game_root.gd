@@ -148,10 +148,9 @@ func __claim_entry() -> bool:
 	return true
 
 ## Whatever the old reign left in the panels goes: the spy reports waiting or
-## open, the month's report, the missive badge.
-func __reign_replaced(report: TickReport) -> void:
+## open, the missive badge.
+func __reign_replaced() -> void:
 	reports.reset()
-	pending_report = report
 	tools.refresh_missive_badge()
 
 ## The reign laid on the table (the title's map goes with it: _switch_to); the opening
@@ -161,11 +160,10 @@ func __reign_replaced(report: TickReport) -> void:
 func __lay_reign(story: Array = []) -> void:
 	if not story.is_empty():
 		_switch_to(State.CONVERSATION)
-		(current_screen as ConversationScene).start(story, pending_report)
+		(current_screen as ConversationScene).start(story, session.kernel.current_report)
 	else:
 		_switch_to(State.COURT)
-		(current_screen as CourtScreen).enter_court(pending_report)
-		pending_report = null
+		(current_screen as CourtScreen).enter_court(session.kernel.current_report)
 	day.announce_waiting_matter()
 	_land_on_table()
 
@@ -185,13 +183,13 @@ func begin_new_reign() -> void:
 	# reign that started (the kernel's next_tick does nothing without one).
 	var started := {}
 	session.send(&"start_campaign", [int(session.kernel.data.bal("ui_title_seed"))], func(r: Kernel.Result) -> void: started["result"] = r)
-	var opening: TickReport = await session.ask(&"next_tick")   # the opening month
+	await session.ask(&"next_tick")   # the opening month
 	if started["result"] != Kernel.Result.OK:
 		__entering = false
 		if current_screen is MainMenu:
 			(current_screen as MainMenu).show_load_failed(CampaignMessages.message(started["result"], session.kernel.last_error_detail))
 		return
-	__reign_replaced(opening)
+	__reign_replaced()
 	await get_tree().process_frame
 	__entering = false
 	__lay_reign(OpeningNarration.beats(session.kernel.data))
@@ -213,7 +211,7 @@ func continue_saved_reign() -> void:
 		if current_screen is MainMenu:
 			(current_screen as MainMenu).show_load_failed(CampaignMessages.message(loaded, session.kernel.last_error_detail))
 		return
-	__reign_replaced(null)
+	__reign_replaced()
 	var menu := current_screen as MainMenu
 	if menu != null and session.kernel.data.map_id == pack and menu.leave(__lay_reign, session.kernel.state):
 		return
@@ -228,13 +226,12 @@ func load_saved_reign() -> void:
 		__say_in_pause(CampaignMessages.message(loaded, session.kernel.last_error_detail))
 		return
 	_pause_menu.visible = false
-	__reign_replaced(null)
+	__reign_replaced()
 	__lay_reign()
 
 ## Restart: back to the title with a clean campaign and LLM seam.
 func restart_reign() -> void:
 	reports.reset()
-	pending_report = null
 	_pause_menu.visible = false
 	session.send(&"restart")
 	_switch_to(State.MENU)

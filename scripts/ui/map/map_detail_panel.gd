@@ -77,6 +77,8 @@ var _shown_province := ""
 var _shown_house := ""
 ## The kingdom whose page is shown, "" while the panel shows anything else.
 var _shown_realm := ""
+## The faction whose page is shown, "" while the panel shows anything else.
+var _shown_faction := ""
 ## The shown card's `realm_links` (MapCards: {stance: kingdom}).
 var _realm_links: Dictionary = {}
 ## The shown regiment as the map selected it, with the units selected with it (the army
@@ -85,8 +87,10 @@ var _army: MapTarget
 ## Whether a card is open (distinct from `visible`, which the left column
 ## sets: a hovered country never closes the card, it only covers it).
 var _open := false
-## What the panel shows, as it was handed in, before its messages are worded: {card} or {entry}.
+## The card the panel shows, as it was handed in, before its messages are worded: a card
+## with fields, or one of plain lines (null).
 var _raw: Dictionary = {}
+var _raw_lines: LineCard
 
 
 func _enter_tree() -> void:
@@ -172,6 +176,7 @@ func _close_panel() -> void:
 	_open = false
 	_shown_house = ""
 	_shown_realm = ""
+	_shown_faction = ""
 	hide()
 
 
@@ -197,28 +202,31 @@ func show_target(target: MapTarget) -> void:
 			show_province(target.code)
 		MapTarget.Kind.HOUSE:
 			show_house(target.code)
+		MapTarget.Kind.FACTION:
+			show_faction(target.code)
 		MapTarget.Kind.REGIMENT:
 			_army = target
 			show_card(MapRegiments.army_card(repo, target.code, state))
 		MapTarget.Kind.COURIER:
 			show_card(CourierCard.card(repo, state, target.id))
 		MapTarget.Kind.KING:
-			show_entry({"title": Msg.make("ui.king.title"), "lines": MapObjects.king_lines(repo, state)})
+			show_lines(LineCard.new(Msg.make("ui.king.title"), MapObjects.king_lines(repo, state)))
 		MapTarget.Kind.LANDMARK:
-			show_entry({"title": target.label(repo, state), "lines": MapObjects.landmark_lines(repo, state, target.cell)})
+			show_lines(LineCard.new(target.label(repo, state), MapObjects.landmark_lines(repo, state, target.cell)))
 
 
-## A card of plain lines: entry = {title, lines, ask}.
-func show_entry(entry: Dictionary) -> void:
+## A card of plain lines.
+func show_lines(card: LineCard) -> void:
 	_shown_province = ""
-	_raw = {"entry": entry}
+	_raw = {}
+	_raw_lines = card
 	_clear()
 	_shield.visible = false
-	_title.text = Words.text(session.kernel.data, session.kernel.state, entry.get("title", ""))
+	_title.text = Words.text(session.kernel.data, session.kernel.state, card.title)
 	_subtitle.visible = false
-	for line in entry.get("lines", []):
+	for line in card.lines:
 		_lines.add_child(card_line(Words.text(session.kernel.data, session.kernel.state, line), &"CardText"))
-	_set_ask(Words.text(session.kernel.data, session.kernel.state, entry.get("ask", "")))
+	_set_ask("")
 	_open_panel()
 
 
@@ -292,6 +300,16 @@ func show_realm(kingdom: String) -> void:
 	_shown_realm = String(card.get("code", ""))
 
 
+## A faction's page (FactionCards), drawn from the live state like a house's. A
+## faction the king was never told of hides the panel.
+func show_faction(faction: String) -> void:
+	_shown_manor = -1
+	_shown_province = ""
+	var card := FactionCards.card(session.kernel.data, session.kernel.state, faction)
+	show_card(card)
+	_shown_faction = String(card.get("code", ""))
+
+
 ## A value that names a house of the realm and opens its page: a button in the
 ## value's place, with no face but a line under it (CardLink), ellipsising within
 ## the fixed column; its tooltip says the fact and what a click does. `code` is
@@ -308,6 +326,13 @@ func realm_link(code: String, text: String, kingdom: String) -> Button:
 		func() -> void: show_realm(kingdom))
 
 
+## A value that says somebody stands in a faction and opens its page, drawn as
+## house_link draws a house.
+func faction_link(code: String, text: String, faction: String) -> Button:
+	return _page_link("FactionLink_" + code, text, "ui.map.card.faction_page", "",
+		func() -> void: show_faction(faction))
+
+
 func _page_link(node_name: String, text: String, tip_key: String, tip: String, open: Callable) -> Button:
 	var b := Button.new()
 	b.name = node_name
@@ -321,12 +346,15 @@ func _page_link(node_name: String, text: String, tip_key: String, tip: String, o
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.theme_type_variation = &"CardLink"
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.pressed.connect(open)
+	b.pressed.connect(func() -> void:
+		open.call()
+		_scroll.scroll_vertical = 0)   # the new page from its top, however far down the link stood
 	return b
 
 
 ## Whose arms a card wears: a manor its holding house's, a province its
-## house's, a town the house of its province, a house's page its own.
+## house's, a town the house of its province, a house's page its own, a faction's
+## its leader's (`house`).
 static func house_of_card(data: DataRepository, state: GameState, card: Dictionary) -> String:
 	var code := String(card.get("code", ""))
 	match String(card.get("kind", "")):
@@ -339,16 +367,19 @@ static func house_of_card(data: DataRepository, state: GameState, card: Dictiona
 				String(data.burgs.get(code, {}).get("province_code", "")))
 		"house":
 			return code
+		"faction":
+			return String(card.get("house", ""))
 	return ""
 
-## Render a card (MapCards', RealmCards', CourierCard's, a regiment's).
+## Render a card (MapCards', RealmCards', FactionCards', CourierCard's, a regiment's).
 func show_card(card: Dictionary) -> void:
 	if card.is_empty():
 		_close_panel()
 		return
 	# a kernel card holds messages: worded once here,
 	# but for its fields, whose names are codes or messages (_worded_fields)
-	_raw = {"card": card}
+	_raw = card
+	_raw_lines = null
 	var raw_fields: Array = card.get("fields", [])
 	card = Words.worded(session.kernel.data, session.kernel.state, card)
 	_clear()
@@ -392,10 +423,14 @@ func show_card(card: Dictionary) -> void:
 	# a town's and a province's features, goods and purses are fields under
 	# their sections like the rest; the
 	# manor card keeps its own boxes
-	var page := String(card.get("kind", "")) in ["house", "realm"]
+	var page := String(card.get("kind", "")) in ["house", "realm", "faction"]
 	var trade := not basic and known != "courier" and not army and not page and String(card.get("kind", "")) != "manor"
+	var factions: Array = (card.get("faction_links", []) as Array).duplicate()
 	for f: Array in facts:
-		if f[0] is String and card_stats.links.has(f[0]):   # a house's name leads to its page
+		if f[0] is String and f[0] == "party" and not factions.is_empty():   # who stands in a faction leads to its page
+			f.resize(3)
+			f[2] = faction_link(f[0], String(f[1]), factions.pop_front())
+		elif f[0] is String and card_stats.links.has(f[0]):   # a house's name leads to its page
 			f.resize(3)
 			f[2] = house_link(f[0], String(f[1]), card_stats.links[f[0]])
 		elif f[0] is String and _realm_links.has(f[0]):   # a stance leads to its realm's page
@@ -417,7 +452,7 @@ func show_card(card: Dictionary) -> void:
 		host.pressed.connect(func() -> void: host_requested.emit())
 		_actions.add_child(host)
 	elif known == "courier" or page:
-		pass  # a courier's card is his painting and his fields, a house's or a realm's its fields; no land sections
+		pass  # a courier's card is his painting and his fields, a house's, a realm's or a faction's its fields; no land sections
 	elif not basic:
 		if not trade:
 			_fill_boxes(card)
@@ -513,7 +548,7 @@ func _fill_orders(card: Dictionary, known: String) -> void:
 		# named by what tells two orders of one code apart on a card
 		var p: Dictionary = a["params"]
 		button.name = String(a["action_code"]) + "_" + str(p.get("building", p.get("focus",
-			p.get("occasion", p.get("loan", "")))))
+			p.get("occasion", p.get("loan", p.get("character", p.get("terms", "")))))))
 		button.text = String(a["label"])
 		button.focus_mode = Control.FOCUS_NONE
 		button.theme_type_variation = &"CardCommandSmall"
@@ -550,7 +585,8 @@ func _fill_orders(card: Dictionary, known: String) -> void:
 ## (after CK3, not one long grid): the rows of
 ## data/screens/ui/fact_card_sections.csv that name this card's kind, each a
 ## CardSection heading over its fields in the table's order; a `list` field's
-## items one line each with no label; the letters' rows (`intel`) under the
+## items one line each with no label; a `sentences` field's rows whole across the
+## column, with no label; the letters' rows (`intel`) under the
 ## `intel` heading; a field no row names last, headed by nothing, but one named
 ## by a message is told below the orders (_tell). Each row is
 ## its label (top-aligned, as wide as the card's widest label) and its value,
@@ -578,6 +614,12 @@ func _fill_fields(card: Dictionary, field_rows: Array) -> void:
 		if mine.is_empty():
 			continue
 		var head := _section_head(sec)
+		if sec["sentences"]:   # one a row, the whole of it across the column
+			for f: Array in mine:
+				var told := card_line(String(f[1]))
+				told.name = "Item_%d" % _fields.get_child_count()
+				_fields.add_child(told)
+			continue
 		if sec["list"] and mine.size() == 1:
 			# how many, so a list longer than the card's fold says so
 			head.text += " (%d)" % String(mine[0][1]).split(MapCards.LIST_SEP, false).size()
@@ -857,7 +899,7 @@ func _set_preview(center: Vector2) -> void:
 func _give_order(request: ActionRequest) -> void:
 	var result: Dictionary = await session.ask(&"try_execute", [request])
 	if not bool(result.get("ok", false)):
-		if _shown_house != "" or _shown_realm != "":
+		if _on_a_page():
 			_redraw_page()   # what refused it has moved since the page was drawn
 			if not _open:
 				return
@@ -875,7 +917,7 @@ func _give_order(request: ActionRequest) -> void:
 			if String(e.get("metric", "")) == "intel":
 				session.publish_news(e["reason"])
 		return
-	if _shown_house != "" or _shown_realm != "":
+	if _on_a_page():
 		_redraw_page()
 	elif _shown_manor >= 0:
 		show_manor(_shown_manor)
@@ -891,26 +933,34 @@ func _notification(what: int) -> void:
 func reword() -> void:
 	if not _open:
 		return
-	if _shown_house != "" or _shown_realm != "":
+	if _on_a_page():
 		_redraw_page()
-	elif _raw.has("card"):
-		show_card(_raw["card"])
-	elif _raw.has("entry"):
-		show_entry(_raw["entry"])
+	elif _raw_lines != null:
+		show_lines(_raw_lines)
+	elif not _raw.is_empty():
+		show_card(_raw)
 
 
 
-## The shown house's or realm's page, drawn again from the live state.
+## The shown house's, realm's or faction's page, drawn again from the live state.
 func _redraw_page() -> void:
 	if _shown_house != "":
 		show_house(_shown_house)
-	else:
+	elif _shown_realm != "":
 		show_realm(_shown_realm)
+	else:
+		show_faction(_shown_faction)
+
+
+## Whether the panel shows a page: a house's, a realm's or a faction's.
+func _on_a_page() -> bool:
+	return _shown_house != "" or _shown_realm != "" or _shown_faction != ""
 
 
 func _clear() -> void:
 	_shown_house = ""
 	_shown_realm = ""
+	_shown_faction = ""
 	for box in [_fields, _stats, _rates, _slots, _features, _production, _money, _lines, _actions]:
 		for child in box.get_children():
 			box.remove_child(child)
@@ -1021,3 +1071,7 @@ func shown_house() -> String:
 
 func shown_realm() -> String:
 	return _shown_realm
+
+
+func shown_faction() -> String:
+	return _shown_faction

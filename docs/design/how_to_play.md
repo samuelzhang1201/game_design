@@ -38,12 +38,13 @@
 
 - A card's **Ask the Council** puts a question about it in the order box; you send it.
 - A **house's name** on a card opens that house's page. A country's **stance** opens that realm's page: gifts, tribute and loans. Your own realm's page holds the crown's debts.
+- When lords band together against you, a letter says so. **Open the faction's page** from it: who stands in it, how far each will go and why, what it asks for, and what would weaken it. You can give it what it asks, all or half, or buy a member away. A member who thinks better of you cools without being paid, month by month.
 
 ## Speaking and giving orders
 
 - Click a councillor and the **talk sheet** is laid along the foot of the map, the person standing behind it: their name and seat, their opinion of you (hover for its reasons), their words, your options with what each costs, and a line to write on. Click their name for their record. Events and the opening narration use the same sheet. **Wave them on** ends the matter.
 - During a talk the council column shows where you are, who is present and all that was said. Click a face to speak to that person; with nobody picked out you speak to everyone there. **Move** takes you to another place in the capital, at no cost in time.
-- Outside a talk the column holds the court's record, the council's lettered suggestions and the order box.
+- Outside a talk the column holds the court's record, the council's lettered suggestions and the order box. The suggestions are the month's: they stand until the month closes and the next ones take their place, and one you have taken is greyed out.
 - **Click a suggestion** to carry it out at once, or **type an order** in plain words. A typed order gets a reply, then the ledger lines that actually applied. The council hears only so many typed lines a month.
 - Every order costs something: gold, goods, or someone's opinion. Ministers remember: opinions move for stated reasons, promises you make fall due, and a broken promise is the worst insult you can give.
 

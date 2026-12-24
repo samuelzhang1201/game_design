@@ -195,7 +195,7 @@
   "tests/kernel/test_ledger_open_schema.gd": 5.8,
   "tests/kernel/test_ledger_resolvers.gd": 6.4,
   "tests/kernel/test_ledger_schema.gd": 1.8,
-  "tests/kernel/test_ledger_snapshot.gd": 8.4,
+  "tests/kernel/test_ledger_belief.gd": 8.4,
   "tests/kernel/test_ledger_supply.gd": 10.5,
   "tests/kernel/test_ledger_trade.gd": 9.5,
   "tests/kernel/test_living_cap_battle_migration.gd": 3.1,

@@ -34,7 +34,7 @@ func test_a_refused_write_says_nothing() -> void:
 
 
 func test_strokes_and_undo() -> void:
-	var before: Dictionary = session.kernel.state.war_plans.duplicate(true)
+	var before := session.kernel.state.war_plans.clone()
 	var tally := EventTally.new(session).watch(&"plans_changed", false)
 	var id: String = session.run(&"draw_plan", ["arrow", "blue", PackedVector2Array([at, at + Vector2(20, 0)]), 0.0, "", false])
 	assert_ne(id, "")
@@ -42,7 +42,7 @@ func test_strokes_and_undo() -> void:
 	assert_true(session.run(&"reshape_plan", [id, PackedVector2Array([at, at + Vector2(10, 5), at + Vector2(20, 0)])]))
 	assert_true(session.run(&"restyle_plan", [id, {"dashed": 1}]))
 	session.run(&"restore_plans", [before])
-	assert_eq((session.kernel.state.war_plans["strokes"] as Dictionary).size(), 0)
+	assert_eq(session.kernel.state.war_plans.strokes.size(), 0)
 	assert_eq(tally.count(&"plans_changed"), 5)
 
 

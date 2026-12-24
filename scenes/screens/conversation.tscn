@@ -516,6 +516,10 @@ layout_mode = 2
 theme_type_variation = &"CardText"
 autowrap_mode = 3
 
+[node name="TiesFactions" type="VBoxContainer" parent="MinisterPanel/MVBox/PersonCard/DossierPages/PagesBox/TiesTab" unique_id=1516306650]
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="DialoguePanel" type="PanelContainer" parent="." unique_id=1370593479]
 unique_name_in_owner = true
 editor_description = "The council column: shown by the seal, hidden by Leave the Council. The room, its occupants and the record are filled at runtime."

@@ -17,6 +17,7 @@ class Field:
 	var rank: Dictionary[int, int] = {}  ## slot -> his rank, 0 the front
 	var men: Array[Vector2] = []  ## the struck block's places
 	var front: Array[Vector2] = []  ## the places of the block ridden at
+	var parts := 0.0  ## the line across at which that block's files part, whoever of them still stands
 	var room := Vector2.ZERO  ## one man's room in the struck block: across, and back
 	var sides: Array[int] = []  ## its open sides, -1 or 1, the better first
 	var lane := 0.0  ## from one cell's centre to the next
@@ -124,21 +125,22 @@ static func __flank(f: Field) -> Dictionary[int, Way]:
 
 
 ## Straight at him: the two in the middle of each rank ride through between his files, the first of them
-## out at his back; the rest up to his front rank.
+## out at his back; the rest up to his front rank, on the hand where no file of it is left as wide as on the other.
 static func __charge(f: Field) -> Dictionary[int, Way]:
 	var out: Dictionary[int, Way] = {}
-	var middle := __middle(f.front)
 	var near := INF
 	var far := -INF
 	for man in f.front:
 		near = minf(near, man.y)
 		far = maxf(far, man.y)
-	var outer := PackedFloat32Array()  # how far from his middle the files of his front rank stand once parted, the outer last
+	# how far from the line they part at the files of his front rank stand once parted, on either hand, the outer first
+	var files: Dictionary[int, Array] = {-1: [], 1: []}
 	for man in f.front:
-		if man.y < near + 1.0 and man.x > middle:
-			outer.append(man.x - middle + corridor(f.width))
-	outer.sort()
-	outer.reverse()
+		if man.y < near + 1.0:
+			files[1 if man.x > f.parts else -1].append(absf(man.x - f.parts) + corridor(f.width))
+	for side: int in files:
+		files[side].sort()
+		files[side].reverse()
 	var slots := __by(f, func(slot: int) -> float: return f.rank[slot] * 1000.0 + absf(f.home[slot].x))
 	var seen: Dictionary[int, int] = {}
 	for slot in slots:
@@ -150,15 +152,16 @@ static func __charge(f: Field) -> Dictionary[int, Way]:
 		var side := 1 if f.home[slot].x > 0.0 else -1
 		var stand: Vector2
 		if n < 2:
-			stand = Vector2(middle + side * __apart(f) / 2.0, far + f.length * (0.9 - 1.1 * way.row))
+			stand = Vector2(f.parts + side * __apart(f) / 2.0, far + f.length * (0.9 - 1.1 * way.row))
 			way.strikes = way.row > 0
 			way.inside = maxf(stand.y - near + f.length * 1.5, 0.0)
 		else:
 			way.column = 1
 			@warning_ignore("integer_division")
-			var wing := outer[clampi((n - 2) / 2, 0, outer.size() - 1)]
-			stand = Vector2(middle + side * wing - f.reach.x, near - f.reach.y - (way.row - 1) * (f.length + 4.0))
-			way.strikes = way.row == 1
+			var pair := (n - 2) / 2
+			var wing: Array = files[-side] if files[side].is_empty() else files[side]
+			stand = Vector2(f.parts + side * float(wing[mini(pair, wing.size() - 1)]) - f.reach.x, near - f.reach.y - (way.row - 1) * (f.length + 4.0))
+			way.strikes = way.row == 1 and not files[side].is_empty()
 		var gate := Vector2(stand.x, lerpf(f.from[slot].y, stand.y, 0.4))
 		way.out = PackedVector2Array([f.from[slot], gate, stand])
 		way.gate = 1

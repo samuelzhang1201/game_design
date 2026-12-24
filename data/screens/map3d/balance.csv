@@ -173,6 +173,10 @@ map3d_unit_seat_clear,0.015,"how far a seated piece is lifted over the highest g
 map3d_unit_sink_m,0.0,metres the piece's base is sunk into the ground so it bites into a slope
 map3d_unit_anim_min,0.3,"MILITARY's 3D piece: the slowest the MARCH clip plays, x its own speed, however slowly the column goes (Map3DUnits.march_rate)"
 map3d_unit_anim_max,1000,"the fastest a gait clip plays (MARCH, a courier's, the king's and the commander's ride), x its own speed: no real ceiling, so the feet keep the ground at every clock (a cavalry column at 4x needs 4.1-4.7)"
+map3d_pose_full_px,200,"MILITARY's 3D piece: a figure this many pixels of the 3D view high or more is posed in every frame (Map3DPoses)"
+map3d_pose_mid_px,80,"MILITARY's 3D piece: from this height to map3d_pose_full_px a figure is posed map3d_pose_mid_hz times a second while it stands, and in every frame while it does more; under it, less often"
+map3d_pose_mid_hz,30,"MILITARY's 3D piece: poses a second of a middle-sized figure that stands, and of a small one that walks or fights"
+map3d_pose_small_hz,15,"MILITARY's 3D piece: poses a second of a figure under map3d_pose_mid_px that stands"
 map3d_weather_look,1,"3D MAP weather look: 1 draws the weather on the ground, the clouds and the falling rain and snow; 0 leaves only the HUD marks"
 map3d_unit_sound_near_m,1500,"MILITARY's 3D piece: a MARCHING piece's loop (Map3DUnitSound, GameArt.UNIT_SOUNDS) plays at full map3d_unit_sound_db when the camera stands this many world metres from it or nearer — the camera's distance, not the engine's attenuation (the zoom spans map3d_zoom_min_m..map3d_zoom_max_m)"
 map3d_unit_sound_far_m,40000,"MILITARY's 3D piece: past this camera distance in world metres a marching piece is silent; between near and far its loudness falls linearly in dB from map3d_unit_sound_db to map3d_unit_sound_floor_db (Map3DUnitSound.gain_db)"

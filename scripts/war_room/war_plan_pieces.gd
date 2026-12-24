@@ -22,20 +22,21 @@ func rebuild(state: GameState) -> void:
 ## side rebuilt, every one stood at its place, faced and tagged.
 func update(state: GameState) -> void:
 	var keep: Dictionary = {}
-	for p: Dictionary in WarPlans.pieces_in(_repo, state, _view.sheet_rect()):
-		var id := String(p["id"])
+	var here := state.war_plans.pieces_in(_repo, _view.sheet_rect())
+	for id: String in here:
+		var p := here[id]
 		keep[id] = true
 		var node := piece(id)
-		var sig := [String(p["arm"]), String(p["side"])]
+		var sig := [p.arm, p.side]
 		if node != null and sig != _plan_sig.get(id, []):
 			_remove(node)
 			node = null
 		if node == null:
-			node = _build_plan(p)
+			node = _build_plan(id, p)
 			add_child(node)
 			_glow(node)
 			_plan_sig[id] = sig
-		_stand(node, p["at"], int(p["facing_deg"]))
+		_stand(node, p.at_px(_repo), p.facing_deg)
 		(node.get_node("Tag") as Label3D).text = tag_text(_repo, p)
 	for c: Node in get_children():
 		if not keep.has(String(c.get_meta("code", ""))):
@@ -52,8 +53,8 @@ func follow(id: String, pack_px: Vector2, facing_deg: int) -> void:
 
 
 ## "supposed · 2,000 foot".
-static func tag_text(repo: DataRepository, p: Dictionary) -> String:
-	return Words.say(repo, null, "ui.war.supposed", {"men": Intel.num(int(p["heads"])), "arm_word": Msg.make("army.arm." + String(p["arm"]))})
+static func tag_text(repo: DataRepository, p: WarPlans.Piece) -> String:
+	return Words.say(repo, null, "ui.war.supposed", {"men": Intel.num(p.heads), "arm_word": Msg.make("army.arm." + p.arm)})
 
 
 ## The facing in whole degrees of a heading in pack px (y down): 0 east, 90 south.
@@ -71,26 +72,24 @@ func _stand(node: Node3D, pack_px: Vector2, facing_deg: int) -> void:
 			at, float(art.get("stand_deg", "0")))
 
 
-func _build_plan(p: Dictionary) -> Node3D:
-	var id := String(p["id"])
+func _build_plan(id: String, p: WarPlans.Piece) -> Node3D:
 	var root := Node3D.new()
 	root.name = id
 	root.set_meta("code", id)
 	root.set_meta("plan", true)
-	root.set_meta("arm", String(p["arm"]))
+	root.set_meta("arm", p.arm)
 	var across := _repo.bal("war_piece_plinth_mm") / 1000.0
 	root.set_meta("half", Vector2.ONE * across * 0.5)
 	var top := 0.0
-	var path := GameArt.path(GameArt.WAR_PIECES, String(p["arm"]))
+	var path := GameArt.path(GameArt.WAR_PIECES, p.arm)
 	if path != "" and ResourceLoader.exists(path):
 		if not _scenes.has(path):
 			_scenes[path] = load(path)
 		var figure := (_scenes[path] as PackedScene).instantiate() as Node3D
 		figure.name = "Piece"
 		figure.scale = Vector3.ONE * across
-		var side := String(p["side"])
-		var lacquer: Color = _repo.war_palette["plan_unknown"] if side == WarPlans.UNKNOWN \
-			else MapPalette.color_of(_repo, side).darkened(_repo.bal("war_base_darken"))
+		var lacquer: Color = _repo.war_palette["plan_unknown"] if p.side == WarPlans.UNKNOWN \
+			else MapPalette.color_of(_repo, p.side).darkened(_repo.bal("war_base_darken"))
 		for m: MeshInstance3D in Map3DUnits.meshes(figure):
 			m.set_instance_shader_parameter("lacquer", lacquer)
 			m.set_instance_shader_parameter("blank", _repo.bal("war_plan_blank"))

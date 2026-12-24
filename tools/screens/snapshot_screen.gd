@@ -1626,10 +1626,10 @@ func _ledger_step() -> void:
 			return
 		_real_click(chip, chip.size * 0.5)
 		print("ledger: lens=%s cluster=%s stars=%d links=%d" % [screen.lens(), screen.view().cluster(),
-			(screen.snapshot()["nodes"] as Array).size(), (screen.snapshot()["links"] as Array).size()])
+			screen.picture().stars.size(), screen.picture().links.size()])
 	elif _frames == start + 10 and _ledger_open != "":
 		screen.view().drill_requested.emit("province:" + _ledger_open)
-		print("ledger: opened %s -> stars=%d" % [_ledger_open, (screen.snapshot()["nodes"] as Array).size()])
+		print("ledger: opened %s -> stars=%d" % [_ledger_open, screen.picture().stars.size()])
 	elif _frames == start + 14 and _ledger_select != "":
 		screen.view().drill_requested.emit(_ledger_select)
 		print("ledger: selected %s" % screen.view().selected())
@@ -1786,18 +1786,19 @@ func _war_room_step() -> void:
 				a = _red_spot(view) + Vector2(18, 0)   # from beside the red selection ("sel,_")
 			var b := Vector2(view.size) * Vector2(float(spec[3]), float(spec[4]))
 			_real_path(view, [a, a.lerp(b, 0.5) + (b - a).orthogonal() * 0.08, b] if kind == "arrow" else [a, b])
-			print("war plan: drew %s:%s strokes=%d in hand=%s why=%s" % [side, kind, (session.kernel.state.war_plans["strokes"] as Dictionary).size(),
+			print("war plan: drew %s:%s strokes=%d in hand=%s why=%s" % [side, kind, session.kernel.state.war_plans.strokes.size(),
 				view.plan_input().tool.in_hand(), slot.why])
 		if _war_plan_menu.x >= 0.0:
 			var at := Vector2(view.size) * _war_plan_menu
 			_real_right_drag(view, at, at)
 			print("war plan: menu open=%s" % (screen.get_node("%GroundMenu") as PopupMenu).visible)
 		if _war_plan_hover:
-			for p: Dictionary in WarPlans.pieces_in(session.kernel.data, session.kernel.state, view.sheet_rect()):
-				var on: Variant = view.screen_pos_of_px(p["at"])
+			var here := session.kernel.state.war_plans.pieces_in(session.kernel.data, view.sheet_rect())
+			for id: String in here:
+				var on: Variant = view.screen_pos_of_px(here[id].at_px(session.kernel.data))
 				if on != null:
 					_real_move(view, on)
-					print("war plan: hover on %s at %s" % [p["id"], on])
+					print("war plan: hover on %s at %s" % [id, on])
 					break
 		if _war_hover.x >= 0.0:
 			_real_move(view, Vector2(view.size) * _war_hover)
@@ -1805,8 +1806,8 @@ func _war_room_step() -> void:
 		_war_to(4)
 	elif _war_phase == 4:
 		if _war_plans_demo and _frames - _war_at == 1:
-			print("war plans on sheet: pieces=%d built=%d strokes=%d rev=%d" % [WarPlans.pieces_in(session.kernel.data, session.kernel.state, view.sheet_rect()).size(),
-				view.plan_pieces().get_child_count(), WarPlans.strokes_in(session.kernel.data, session.kernel.state, view.sheet_rect()).size(), int(session.kernel.state.war_plans["rev"])])
+			print("war plans on sheet: pieces=%d built=%d strokes=%d rev=%d" % [session.kernel.state.war_plans.pieces_in(session.kernel.data, view.sheet_rect()).size(),
+				view.plan_pieces().get_child_count(), session.kernel.state.war_plans.strokes_in(session.kernel.data, view.sheet_rect()).size(), session.kernel.state.war_plans.rev])
 		if (_war_hover.x >= 0.0 or _war_plan_hover) and _frames - _war_at < ceili(session.kernel.data.bal("war_hover_delay_s") * 120.0) + 10:
 			return   # a 120 Hz display's frames: the slip has come up
 		if _frames - _war_at < 6:
@@ -2046,8 +2047,8 @@ func _war_select_red(view: WarRoomView) -> void:
 		var hints := view.plan_input().hints_on_sheet()
 		at = view.screen_pos_of_px(hints[0]["at"]) if not hints.is_empty() else null
 	else:
-		var ps := WarPlans.pieces_in(session.kernel.data, session.kernel.state, view.sheet_rect())
-		at = view.screen_pos_of_px(ps[0]["at"]) if not ps.is_empty() else null
+		var ps := session.kernel.state.war_plans.pieces_in(session.kernel.data, view.sheet_rect()).values()
+		at = view.screen_pos_of_px(ps[0].at_px(session.kernel.data)) if not ps.is_empty() else null
 	if at == null:
 		print("war: no %s to select" % _war_plan_select)
 		return
@@ -2062,7 +2063,7 @@ func _red_spot(view: WarRoomView) -> Vector2:
 		return Vector2(view.size) * 0.5
 	var id := String(sel[0])
 	var px: Vector2 = WarRoom.hint_of(session.kernel.data, session.kernel.state, id).get("at", Vector2.ZERO) if id.begins_with("h") \
-		else WarPlans.at_px(session.kernel.data, session.kernel.state.war_plans["pieces"][id])
+		else session.kernel.state.war_plans.pieces[id].at_px(session.kernel.data)
 	var at: Variant = view.screen_pos_of_px(px)
 	return at if at != null else Vector2(view.size) * 0.5
 

@@ -21,7 +21,7 @@ func _init(view: LedgerView3D, links_mesh: MeshInstance3D) -> void:
 	mesh = links_mesh
 
 
-## Styles every link afresh (a new snapshot, selection, cluster or window
+## Styles every link afresh (a new picture, selection, cluster or window
 ## scale) and draws it.
 func rebuild() -> void:
 	styled = build_strands()
@@ -54,15 +54,15 @@ func relay() -> void:
 
 func running_links() -> Dictionary:
 	var out := {}
-	for lp: Dictionary in host.st.snap.get("loops", []):
-		if bool(lp["running"]):
-			for t: String in lp["links"]:
-				out[t] = String(lp["kind"])
+	for loop in host.st.picture.loops:
+		if loop.running:
+			for t in loop.link_types:
+				out[t] = loop.kind
 	return out
 
 
-func pair_key(l: Dictionary) -> Array:
-	var key := [String(l["from"]), String(l["to"])]
+func pair_key(l: LedgerLink) -> Array:
+	var key := [l.from, l.to]
 	key.sort()
 	return key
 
@@ -70,14 +70,14 @@ func pair_key(l: Dictionary) -> Array:
 func build_strands() -> Array:
 	var out: Array = []
 	var pairs := {}
-	for l: Dictionary in host.st.snap.get("links", []):
+	for l in host.st.picture.links:
 		var key := pair_key(l)
 		pairs[key] = int(pairs.get(key, 0)) + 1
 	var running := running_links()
 	var ws := host.window_scale()
-	for l: Dictionary in host.st.snap.get("links", []):
-		var a_id := String(l["from"])
-		var b_id := String(l["to"])
+	for l in host.st.picture.links:
+		var a_id := l.from
+		var b_id := l.to
 		if not host.st.drawn.has(a_id) or not host.st.drawn.has(b_id):
 			continue
 		var a: Vector3 = host.st.drawn[a_id]
@@ -89,19 +89,18 @@ func build_strands() -> Array:
 		var pair_shift := 0.0
 		if int(pairs[key]) > 1:
 			pair_shift = host.st.repo.bal("ledger_pair_offset_px") * (1.0 if a_id == key[0] else -1.0)
-		var planned := String(l["status"]) == "planned" or bool(l.get("vacant", false))
 		var speed := 0.0
-		if not planned and host.look(l) == "flow" and l["flow"] != null and int(l["flow"]) > 0:
+		if not l.is_idle() and host.look(l) == "flow" and l.flow() > 0:
 			var t := inverse_lerp(host.st.repo.bal("ledger_link_min_px"), host.st.repo.bal("ledger_link_max_px"), width_px(l))
 			speed = host.st.repo.bal("ledger_light_speed") * (0.4 + 0.6 * clampf(t, 0.0, 1.0))
-		var glow := {"virtuous": 1, "vicious": 2}.get(String(running.get(String(l["type"]), "")), 0) as int
+		var glow := {"virtuous": 1, "vicious": 2}.get(String(running.get(l.type, "")), 0) as int
 		for st: Array in split(l):
-			out.append({"id": String(st[0]), "link": String(l["id"]), "a_id": a_id, "b_id": b_id, "a": a, "b": b,
+			out.append({"id": String(st[0]), "link": l.id, "a_id": a_id, "b_id": b_id, "a": a, "b": b,
 				"a_star": LedgerStarMotion.link_star(a_id, float(host.st.size[a_id]), a_id == host.st.selected),
 				"b_star": LedgerStarMotion.link_star(b_id, float(host.st.size[b_id]), b_id == host.st.selected),
 				"ca": Color(cols[0] as Color, alpha), "cb": Color(cols[1] as Color, alpha),
 				"width_px": width_px(st[1]) * wide * ws, "shift_px": (float(st[2]) + pair_shift) * ws,
-				"dashed": planned, "speed": speed, "glow": glow})
+				"dashed": l.is_idle(), "speed": speed, "glow": glow})
 	return out
 
 
@@ -109,16 +108,13 @@ func build_strands() -> Array:
 ## account when they differ — "<link id>#<i>", each its own width, side by side
 ## ledger_strand_gap_px apart edge to edge, the bundle centred on the link.
 ## Each entry is [thread id, the link as that strand, its shift in px].
-func split(l: Dictionary) -> Array:
-	var accs: Array = l.get("accounts", [])
-	if accs.size() <= 1:
-		return [[String(l["id"]), l, 0.0]]
-	var items: Array = []
+func split(l: LedgerLink) -> Array:
+	if l.accounts.size() <= 1:
+		return [[l.id, l, 0.0]]
+	var items: Array[LedgerLink] = []
 	var widths: Array[float] = []
-	for acc: Dictionary in accs:
-		var one := l.duplicate()
-		one["flow"] = acc["value"]
-		one["accounts"] = [acc]
+	for account in l.accounts:
+		var one := l.told_by(account)
 		items.append(one)
 		widths.append(width_px(one))
 	var gap := host.st.repo.bal("ledger_strand_gap_px")
@@ -128,7 +124,7 @@ func split(l: Dictionary) -> Array:
 	var mid := (centres[0] - widths[0] * 0.5 + centres[-1] + widths[-1] * 0.5) * 0.5
 	var out: Array = []
 	for i in items.size():
-		out.append(["%s#%d" % [l["id"], i], items[i], centres[i] - mid])
+		out.append(["%s#%d" % [l.id, i], items[i], centres[i] - mid])
 	return out
 
 
@@ -140,17 +136,17 @@ static func link_id_of(thread_id: String) -> String:
 	return thread_id
 
 
-func width_px(l: Dictionary) -> float:
+func width_px(l: LedgerLink) -> float:
 	match host.look(l):
 		"tie", "kin":
-			var feel := absf(float(l["flow"])) if l["flow"] != null else 0.0
+			var feel := absf(float(l.flow())) if l.flow() != LedgerLink.Account.IN_WORDS else 0.0
 			return lerpf(host.st.repo.bal("ledger_tie_min_px"), host.st.repo.bal("ledger_tie_max_px"),
 				clampf(feel / host.st.repo.bal("ledger_tie_ref"), 0.0, 1.0))
 		"structure":
 			return count_width_px(l)
-	if l["flow"] == null:
+	if l.flow() == LedgerLink.Account.IN_WORDS:
 		return count_width_px(l)
-	var f := float(l["flow"])
+	var f := float(l.flow())
 	if f <= 0.0:
 		return host.st.repo.bal("ledger_link_min_px")
 	var t := clampf(log(1.0 + f) / log(1.0 + host.st.repo.bal("ledger_thread_flow_ref")), 0.0, 1.0)
@@ -159,8 +155,8 @@ func width_px(l: Dictionary) -> float:
 
 ## A link with no figure (words only, or a structural tie) is as wide as
 ## how many links it stands for: log scale to ledger_link_count_ref.
-func count_width_px(l: Dictionary) -> float:
-	var n := maxf(float(l.get("count", 1)), 1.0)
+func count_width_px(l: LedgerLink) -> float:
+	var n := float(l.count)
 	var t := clampf(log(1.0 + n) / log(1.0 + host.st.repo.bal("ledger_link_count_ref")), 0.0, 1.0)
 	return lerpf(host.st.repo.bal("ledger_link_min_px"), host.st.repo.bal("ledger_link_max_px"), t)
 
@@ -169,24 +165,22 @@ func count_width_px(l: Dictionary) -> float:
 ## age; a planned or vacant one grey. A court tie is no exception 
 ## (its ties would jar against the links round them in tan, red and green):
 ## its feeling is its width and its card, never a hue of its own.
-func link_colours(l: Dictionary) -> Array:
-	if String(l["status"]) == "planned" or bool(l.get("vacant", false)):
+func link_colours(l: LedgerLink) -> Array:
+	if l.is_idle():
 		return [host.st.pal["thread_planned"], host.st.pal["thread_planned"]]
-	var ca: Color = host.st.cluster_col.get(host.cluster_of(String(l["from"])), host.st.pal["thread_live"])
-	var cb: Color = host.st.cluster_col.get(host.cluster_of(String(l["to"])), host.st.pal["thread_live"])
-	var accs: Array = l["accounts"]
-	if not accs.is_empty():
-		var age := clampf(float(int(host.st.snap["day"]) - int(accs[0]["day"])) / host.st.repo.bal("ledger_age_full_days"), 0.0, 1.0)
+	var ca: Color = host.st.cluster_col.get(host.cluster_of(l.from), host.st.pal["thread_live"])
+	var cb: Color = host.st.cluster_col.get(host.cluster_of(l.to), host.st.pal["thread_live"])
+	if not l.accounts.is_empty():
+		var age := clampf(float(host.st.picture.day - l.accounts[0].day) / host.st.repo.bal("ledger_age_full_days"), 0.0, 1.0)
 		ca = ca.lerp(host.st.pal["thread_aged"], age)
 		cb = cb.lerp(host.st.pal["thread_aged"], age)
 	return [ca, cb]
 
 
-func ink(l: Dictionary) -> float:
-	var accs: Array = l["accounts"]
-	if accs.is_empty():
+func ink(l: LedgerLink) -> float:
+	if l.accounts.is_empty():
 		return 1.0
-	match String(accs[0]["level"]):
+	match l.accounts[0].level:
 		"general":
 			return host.st.repo.bal("ledger_ink_general")
 		"basic":
@@ -197,15 +191,13 @@ func ink(l: Dictionary) -> float:
 ## Whether a link is drawn ledger_focus_width wider: the selected star's
 ## web, or — at rest — the player's own web in their cluster, so the knot of
 ## their ties reads over the rest.
-func lit_web(l: Dictionary) -> bool:
-	var a := String(l["from"])
-	var b := String(l["to"])
+func lit_web(l: LedgerLink) -> bool:
 	if host.st.selected != "":
-		return int(host.st.lineage_links.get(String(l["id"]), 0)) == LedgerLineage.FULL
-	if not host.st.nodes.has(LedgerView3D.EGO_AT_REST) or (a != LedgerView3D.EGO_AT_REST and b != LedgerView3D.EGO_AT_REST):
+		return int(host.st.lineage_links.get(l.id, 0)) == LedgerLineage.FULL
+	if not host.st.stars.has(LedgerView3D.EGO_AT_REST) or not l.touches(LedgerView3D.EGO_AT_REST):
 		return false
 	var c := host.cluster_of(LedgerView3D.EGO_AT_REST)
-	return host.look(l) in ["tie", "kin"] or (host.cluster_of(a) == c and host.cluster_of(b) == c)
+	return host.look(l) in ["tie", "kin"] or (host.cluster_of(l.from) == c and host.cluster_of(l.to) == c)
 
 
 ## How much of a link shows, as the EYE reads it: the selected
@@ -214,29 +206,29 @@ func lit_web(l: Dictionary) -> bool:
 ## one person's web at a time (the player's ties lit, other ties at
 ## ledger_tie_rest_fade) and a link crossing clusters stands back at
 ## ledger_cross_rest_fade; a chosen cluster dims links that do not touch it.
-func link_fade(l: Dictionary) -> float:
-	var a := String(l["from"])
-	var b := String(l["to"])
+func link_fade(l: LedgerLink) -> float:
+	var a := host.cluster_of(l.from)
+	var b := host.cluster_of(l.to)
 	var f := 1.0
 	if host.st.selected != "":
 		# a link of the selected lineage reads at its own level, whatever the
 		# tab: the tab's dimming is only for what lies outside it
-		match int(host.st.lineage_links.get(String(l["id"]), 0)):
+		match int(host.st.lineage_links.get(l.id, 0)):
 			LedgerLineage.FULL:
 				return 1.0
 			LedgerLineage.FAR:
 				return host.st.repo.bal("ledger_lineage_far_fade")
 			_:
 				f = host.st.repo.bal("ledger_focus_fade")
-	elif host.st.nodes.has(LedgerView3D.EGO_AT_REST) and (host.look(l) in ["tie", "kin"] or (host.cluster_of(a) == host.cluster_of(LedgerView3D.EGO_AT_REST)
-			and host.cluster_of(b) == host.cluster_of(LedgerView3D.EGO_AT_REST))):
+	elif host.st.stars.has(LedgerView3D.EGO_AT_REST) and (host.look(l) in ["tie", "kin"] or (a == host.cluster_of(LedgerView3D.EGO_AT_REST)
+			and b == host.cluster_of(LedgerView3D.EGO_AT_REST))):
 		# at rest the player's own cluster (the court) is read one web at a
 		# time: its ties AND its structure (member, sits) stand back unless
 		# they touch the player
-		if a != LedgerView3D.EGO_AT_REST and b != LedgerView3D.EGO_AT_REST:
+		if not l.touches(LedgerView3D.EGO_AT_REST):
 			f = host.st.repo.bal("ledger_tie_rest_fade")
-	elif host.cluster_of(a) != host.cluster_of(b):
+	elif a != b:
 		f = host.st.repo.bal("ledger_cross_rest_fade")
-	if host.st.cluster != "all" and host.cluster_of(a) != host.st.cluster and host.cluster_of(b) != host.st.cluster:
+	if host.st.cluster != "all" and a != host.st.cluster and b != host.st.cluster:
 		f = minf(f, host.st.repo.bal("ledger_galaxy_other_fade"))
 	return f

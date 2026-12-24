@@ -74,7 +74,7 @@ func test_enter_picks_the_first_match() -> void:
 func test_a_folded_manor_opens_its_province_and_is_selected() -> void:
 	var r: GameRoot = await _court()
 	var screen := await _open(r)
-	var folded: Dictionary = screen.snapshot()["folded"]
+	var folded: Dictionary = screen.picture().folded
 	var manor := ""
 	for id: String in folded:
 		if id.begins_with("manor:"):
@@ -95,8 +95,8 @@ func test_a_folded_manor_opens_its_province_and_is_selected() -> void:
 		(screen.find_child("Match%d" % at, true, false) as Button).pressed.emit()
 	await wait_process_frames(1)
 	assert_true(screen.opened().has(prov.substr(9)), "its province opened")
-	assert_true((screen.snapshot()["nodes"] as Array).any(func(n: Dictionary) -> bool:
-		return String(n["id"]) == manor), "so its star exists")
+	assert_true(screen.picture().stars.any(func(n: LedgerPicture.Star) -> bool:
+		return n.id == manor), "so its star exists")
 	assert_eq(screen.view().selected(), manor, "and is selected")
 
 

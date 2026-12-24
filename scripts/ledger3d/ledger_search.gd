@@ -1,31 +1,30 @@
 # scripts/ledger3d/ledger_search.gd
 class_name LedgerSearch
 extends RefCounted
-## The LEDGER's search: every star of a galaxy snapshot AND every instance folded into a
+## The LEDGER's search: every star of the galaxy AND every instance folded into a
 ## province's star (a manor, town or building outside an opened province)
 ## is found by its label, case-insensitively. Pure: the screen builds the
-## index once a snapshot and asks it on every keystroke.
+## index once a picture and asks it on every keystroke.
 
-## One entry per findable node, in the snapshot's own order: {id, label,
+## One entry per findable node, in the picture's own order: {id, label,
 ## low (the label lower-cased), kind (what it is, in words), fold (the
 ## province star a folded instance must be opened from, else "")}.
-static func index(repo: DataRepository, state: GameState, snap: Dictionary) -> Array:
+static func index(repo: DataRepository, state: GameState, picture: LedgerPicture) -> Array:
 	var out: Array = []
-	for n: Dictionary in snap.get("nodes", []):
-		var id := String(n["id"])
-		var label := Words.text(repo, state, n.get("label", ""))
-		if label == "" or id.begins_with("more:"):
+	for star in picture.stars:
+		var id := star.id
+		var label := Words.text(repo, state, star.label)
+		if label == "":
 			continue
 		out.append({"id": id, "label": label, "low": label.to_lower(), "kind": kind_of(repo, id), "fold": ""})
-	var folded: Dictionary = snap.get("folded", {})
-	var ids: Array = folded.keys()
+	var ids: Array = picture.folded.keys()
 	ids.sort()
 	for id: String in ids:
 		var label := Words.text(repo, state, LedgerResolvers.label_of(repo, state, id))
 		if label == "":
 			continue
 		out.append({"id": id, "label": label, "low": label.to_lower(), "kind": kind_of(repo, id),
-			"fold": String(folded[id])})
+			"fold": picture.folded[id]})
 	return out
 
 

@@ -17,7 +17,7 @@ Plugin: `addons/terrain_3d/` (Terrain3D 1.0.2, committed). Renderer: Forward+
 | `assets/3D/model_wip/sources/terrain/polyhaven/` | Poly Haven 4K `.blend` texture sets and `models/` (CC0) | no — local download, `.gdignore` |
 | `assets/3D/model_wip/sources/terrain/ambientcg/` | ambientCG Rock023 cliff (CC0), `asset_licenses.txt` | no — local download |
 | `assets/3D/terrain/textures/` | packed Terrain3D texture pairs (`*_alb_ht`, `*_nrm_rgh`, 2048 px) | **yes** (2026-10-02: a pull runs the game) — `pack_textures.py` |
-| `assets/3D/buildings/` | the settlement house meshes (`<type>/<type>.glb`, each type's references in `assets/3D/model_wip/comfy-out/buildings/<type>/references/`) + `houses.json` | **yes** — `tripo_houses/`; committed like the terrain build itself, so a fresh clone sees settlements |
+| `assets/3D/buildings/` | the settlement house meshes (`<type>/<type>.glb`, each type's references in `assets/3D/model_wip/comfy-out/buildings/<type>/references/`) + `houses.json` | **yes** — by the scripts under "How the shipped meshes are made"; committed like the terrain build itself, so a fresh clone sees settlements |
 | `assets/3D/terrain/<map>/bake/` | `height.r32`, `control.r32`, `color.rgba8` (the build's raw inputs), `height_war.r16` (the WAR ROOM's half-float heights), `world.json`, `manor_land.csv`, `fields.png`, `field_edges.png` and `field_marks.png` (per vertex: the metres to a field's edge; its strips' direction and its id), `hedge_lines.png`, `woods.png`, `trees.bin`, `houses.csv`, `streets.csv` (optional: each settlement's own streets and market; without it none are drawn), `quays.csv` (the towns' stone quays; without it none are drawn), previews | **yes** but the three raw inputs (git-ignored: `build_world.gd` reads them once) — `export_manor_land.gd`, `bake_world.py` |
 | `scenes/map3d/worlds/<map>.tscn` (2026-10-04: every scene is under `scenes/`, `assets/` holds none) + `assets/3D/terrain/<map>/terrain_assets.tres`, `terrain/`, `rivers.json` | the Terrain3D scene (root metadata `map3d_world`: scale, origin, canvas, sea level, format version), its assets, region data and river courses — DATA only: sun, sky and sea are `scenes/map3d/world_map_3d.tscn`'s | **yes** — `bake_world.py`, `build_world.gd` |
 | `assets/3D/terrain/<map>/manifest.json` | what built it (below) | **yes** — `build_world.gd` |
@@ -46,9 +46,13 @@ scene, never the built pack (which a test may not assume is current). Camera val
 **One pack, one command:** `tools/map3d/build_pack.sh [--map ID]` (default:
 `data/world/maps.csv`'s `is_default` pack) runs steps 3–5 below in order —
 `export_manor_land.gd`, `bake_world.py`, `build_world.gd` — then
-`bake_layers.gd` (see Baked layers), with `GDAI_MCP_SERVER_PORT=3999` set,
+`bake_layers.gd` (see Baked layers),
 stops at the first failure, and ends with `manifest.json` and `layers/`
-written. Steps 1–2 (sources and the packed textures) are
+written. Its last step is `tools/map_import/routes_ashore.gd --settled`: no
+road or trail may lie over the sea or along in a river as this bake draws
+it. A course the step had to move changes `routes.csv`, an input of the
+bake, so the command fails and is run again; one that cannot be led round
+fails it too, and is named. Steps 1–2 (sources and the packed textures) are
 shared by every pack and built once. The steps one by one:
 
 1. **Sources** — download the Poly Haven sets named in `pack_textures.py`
@@ -67,7 +71,7 @@ shared by every pack and built once. The steps one by one:
    texture array wants one format.
 2. **Textures** — `Blender -b --factory-startup --python tools/map3d/pack_textures.py`
    (numpy in Blender; GDScript per pixel on 4K took >10 min).
-3. **Manor land** — `GDAI_MCP_SERVER_PORT=3999 Godot --headless --path . -s tools/map3d/export_manor_land.gd [-- --map ID]`
+3. **Manor land** — `Godot --headless --path . -s tools/map3d/export_manor_land.gd [-- --map ID]`
    writes `bake/manor_land.csv` (each manor's starting chief good, decided
    by the game's own `ManorFocus.default_focus`) for the bake's fields.
    Without it every manor is sown as `*` (kitchen gardens only).
@@ -122,7 +126,7 @@ shared by every pack and built once. The steps one by one:
    camera looks at (`balance.csv`'s `map3d_farm_*` keys), one batch a building type, outside the houses' budget.
    In the game `Map3DContext.houses()` gives the settlements alone and `farms()` the farms and mills; a tool or test that
    reads `houses.csv` by burg skips the rows of both (`Map3DHouses.is_lone`).
-5. **Scene** — `GDAI_MCP_SERVER_PORT=3999 Godot --headless --path . -s tools/map3d/build_world.gd [-- --map ID]`
+5. **Scene** — `Godot --headless --path . -s tools/map3d/build_world.gd [-- --map ID]`
    (~2 s, no editor; every tool defaults to `data/world/maps.csv`'s `is_default` pack). Nothing visual is baked into the scene beyond the
    terrain: headless, a MultiMesh saves without its transforms, which is one
    reason settlements are placed at runtime.
@@ -132,7 +136,7 @@ shared by every pack and built once. The steps one by one:
    a save from script mode drops the `.tres`'s `uid=` lines — restore them from git).
 6. **Look / measure** — `Godot --path . -s tools/map3d/shoot.gd -- --camera CameraMid --out /tmp/x.png`;
    the acceptance bench drives the real view —
-   `GDAI_MCP_SERVER_PORT=3999 Godot --path . res://scenes/tools/map3d/bench.tscn -- --size WxH` —
+   `Godot --path . res://scenes/tools/map3d/bench.tscn -- --size WxH` —
    median/mean/p95 frame time per zoom against an 8 ms budget (60 fps; exits
    3 over it).
 
@@ -145,9 +149,23 @@ the bake places them (above): one `.glb` per type in `data/screens/map3d/map3d_h
 **These files are committed** — see "Where things live" above — so a fresh clone shows
 settlements with no Blender install. They are not part of `build_pack.sh`.
 
-### The shipped meshes are Tripo 3D generations
+### How the shipped meshes are made
 
-Every type but the three palaces, which `palaces/build_palaces.py` builds without Blender, the town hall, the market hall, the harbour crane, the watermill, the windmill, the three cottages, the byre, the manor house, the haystack, the hay cart, the woodpile, the two keeps, the barracks, the belfry and all that stands in the streets (smithy, fountain, walled garden, well, stalls, market cross, barrels, sacks, crates, handcart), which `town_hall/build_town_hall.py`, `market_hall/build_market_hall.py`, `harbour_crane/build_harbour_crane.py`, `watermill/build_watermill.py`, `windmill/build_windmill.py`, `cottages/build_cottages.py`, `manor_house/build_manor_house.py`, `farm_things/build_farm_things.py`, `castle/build_keeps.py`, `castle/build_barracks.py`, `castle/build_belfry.py` and the builders in `street/` build with the same mason (four levels of detail in one file, `palaces/hand_house.py`; the crane's treadwheels, the watermill's wheel and the windmill's sails are a surface of their own, `wheel`, which the house shader turns; the dressed stone of the castle's buildings is one too, `trim`, `castle/stonework.py`; the things of the streets share one material, `street/yard.py`, and those of the farmyard another, `farm_things/build_farm_things.py`), the four churches, which `churches/build_churches.py` builds likewise (their dressed stone is a surface of its own, `dressed`), the four ships, the three piers and the shipwright's yard, which `ships/build_<type>.py`, `piers/build_<type>.py` and `shipyard/build_shipyard.py` build the same way (a ship's sails are a surface of their own, `cloth`; the piers' berths and heads are `bake_houses._BERTHS` and `_HEADS`), and the 21 town and farm buildings, which `build_town_houses.py` takes from Tommy's own models (Poly Haven CC0 wood, plaster and brick; the archives are not in the repo), is built by `tools/map3d/tripo_houses/` (see its README), which runs inside the
+By hand, each by a script with one mason, `palaces/hand_house.py`: four levels of detail in one file, no Blender. What may come from Tripo instead is in `docs/art_team/建筑模型验收标准.md`, "怎么做".
+
+| Script | Builds |
+| --- | --- |
+| `palaces/build_palaces.py` | the three palaces |
+| `churches/build_churches.py` | the four churches; their dressed stone is a surface of its own, `dressed` |
+| `town_hall/`, `market_hall/`, `manor_house/`, `cottages/` | the two halls, the manor house, the three cottages and the byre |
+| `harbour_crane/`, `watermill/`, `windmill/` | the crane and the mills; treadwheels, wheel and sails are a surface `wheel`, which the house shader turns |
+| `castle/` | the two keeps, the barracks, the belfry; their dressed stone is a surface `trim` (`castle/stonework.py`) |
+| `street/` | smithy, fountain, walled garden, well, stalls, market cross, barrels, sacks, crates, handcart; one material for all (`street/yard.py`) |
+| `farm_things/` | haystack, hay cart, woodpile; one material for all |
+| `ships/`, `piers/`, `shipyard/` | the four ships (sails are a surface `cloth`), the three piers (berths and heads: `bake_houses._BERTHS`, `_HEADS`), the shipwright's yard |
+| `build_town_houses.py` | the 21 town and farm buildings, from Tommy's own models (Poly Haven CC0 wood, plaster and brick; the archives are not in the repo) |
+
+The dovecote alone has Tripo's shape: `tripo_houses/` (see its README), which runs inside
 Blender on the shared kit in `tools/map3d/blender_houses/` (`kit.py`: export, footings, grime;
 `textures.py`: the tinted Poly Haven CC0 textures the footings and slate wear). Every
 `<type>.glb.import` sets `meshes/force_disable_compression=true` (multi-surface meshes; see
@@ -165,7 +183,8 @@ hand-supplied one and is never overwritten without `--force`) that the houses ar
 modelled against. A building is SIMPLE REALISM, never toy; roofs are tile or
 slate, never thatch.
 
-`check_house_models.py` measures what a calculation can tell of a new model:
+`check_house_models.py` measures what a calculation can tell of a house as the map draws it up close
+(level 0, with its scene's pictures when the file has none):
 triangles, texels a metre, slivers and, with its source, how far the reduction moved the surface. The
 acceptance standard (`docs/art_team/建筑模型验收标准.md`) asks for the rest. It is run by hand on a new model; CI does not run it on the built ones.
 
@@ -212,7 +231,7 @@ bridge textures, the pack's `sea_texture` — each warn ONCE when missing
 ## Baked layers
 
 Rivers, roads, trails and bridges never move, so the build bakes their
-meshes (spec 2026-09-20 §2): `GDAI_MCP_SERVER_PORT=3999 Godot --headless
+meshes (spec 2026-09-20 §2): `Godot --headless
 --path . -s tools/map3d/bake_layers.gd [-- --map ID]`, run by `build_pack.sh`
 after `build_world.gd`, opens the built world and saves one `ArrayMesh` per
 layer into `<map3d_dir>/layers/<layer>_<step set>.res` — one set per
@@ -261,11 +280,7 @@ Forward+.
   `high_quality=false` in the textures' `.import`.
 - `reload_scene_from_path` on the open terrain scene crashed Apple's GL
   shader compiler.
-- A second Godot process steals the editor's gdai port 3571: launch tools with
-  `GDAI_MCP_SERVER_PORT=3999`.
 - The editor camera needs `editors/3d/default_z_far` ≈ 400000 at this scale.
-- gdai `execute_editor_script` times out after 5 s while the script runs on:
-  write a marker file at the end and poll for it.
 - A shader that references `ALPHA_SCISSOR_THRESHOLD` anywhere — even in a
   branch that never runs — pushes the WHOLE material into an alpha-scissor
   pipeline under Compatibility and silently blanks its blended rendering, no
@@ -296,7 +311,7 @@ the choice to `user://settings.cfg`.
 The bench (`tools/map3d/bench.gd`) gates each tier against its own row:
 
 ```
-GDAI_MCP_SERVER_PORT=3999 Godot --path . res://scenes/tools/map3d/bench.tscn -- \
+Godot --path . res://scenes/tools/map3d/bench.tscn -- \
     --size 3024x1964 --quality high --out tools/map3d/baselines/bench_runs.csv
 ```
 
@@ -458,8 +473,7 @@ by the same margin.
   numbers, houses included, was measured with a Godot editor resident on the
   same GPU** (open on `world_map_3d.tscn` for part of the session), so they
   were flagged as likely pessimistic.
-  **Re-measured 2026-09-20 with no editor resident** (`GDAI_MCP_SERVER_PORT=3999
-  /Applications/Godot.app/Contents/MacOS/Godot --path . res://scenes/tools/map3d/bench.tscn
+  **Re-measured 2026-09-20 with no editor resident** (`/Applications/Godot.app/Contents/MacOS/Godot --path . res://scenes/tools/map3d/bench.tscn
   -- --size 3024x1964 --quality high --layer houses [--pan]`, after a full
   `build_pack.sh` rebuild so the world matched the house-table changes): the
   editor-closed number is **not** better — `--pan` gave a worst frame of

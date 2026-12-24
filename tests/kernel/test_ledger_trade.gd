@@ -12,14 +12,15 @@ func before_each() -> void:
 	s = SuiteData.campaign(data, 42)
 	sys = ActionSystem.new(data)
 
-func _link(snap: Dictionary, type: String) -> Dictionary:
-	for l: Dictionary in snap["links"]:
-		if String(l["type"]) == type:
+## The picture's first link of `type` (that touches `id`, when one is given), or null.
+func _link(g: LedgerPicture, type: String, id: String = "") -> LedgerLink:
+	for l in g.links:
+		if l.type == type and (id == "" or l.touches(id)):
 			return l
-	return {}
+	return null
 
-func _links(snap: Dictionary, type: String) -> Array:
-	return (snap["links"] as Array).filter(func(l: Dictionary) -> bool: return String(l["type"]) == type)
+func _links(g: LedgerPicture, type: String) -> Array:
+	return g.links.filter(func(l: LedgerLink) -> bool: return l.type == type)
 
 ## The steward runs the tolls in full and honestly (carry 7).
 func _able_honest_steward() -> Character:
@@ -52,42 +53,36 @@ func test_a_type_is_live_exactly_when_a_live_link_reads_it() -> void:
 
 func test_a_route_is_its_toll() -> void:
 	var r := _first_route()
-	var ego := Ledger.snapshot(data, s, "economy", {"id": "trade_route:" + String(r["kingdom"])})
-	assert_eq(_link(ego, "routes")["flow"], int(r["claimed"]))
-	assert_eq(String(_link(ego, "routes")["to"]), "type:gold")
-
-func test_the_type_level_route_is_every_toll() -> void:
-	var said := 0
-	for r: Dictionary in MarketSystem.routes(data, s):
-		said += int(r["claimed"])
-	assert_eq(int(_link(Ledger.snapshot(data, s, "economy", {}), "routes")["flow"]), said)
+	var l := _link(Ledger.galaxy(data, s, {}), "routes", "trade_route:" + String(r["kingdom"]))
+	assert_eq(l.flow(), int(r["claimed"]))
+	assert_eq(l.to, "type:gold")
 
 func test_an_honest_stewards_route_is_one_account_naming_both_sources() -> void:
 	_able_honest_steward()
 	var r := _first_route()
-	var l := _link(Ledger.snapshot(data, s, "economy", {"id": "trade_route:" + String(r["kingdom"])}), "routes")
-	assert_eq(l["accounts"].size(), 1)
-	assert_string_contains(Words.text(data, s, l["accounts"][0]["source"]), "the treasury's own count")
-	assert_string_contains(Words.text(data, s, l["accounts"][0]["source"]), "Steward")
+	var l := _link(Ledger.galaxy(data, s, {}), "routes", "trade_route:" + String(r["kingdom"]))
+	assert_eq(l.accounts.size(), 1)
+	assert_string_contains(Words.text(data, s, l.accounts[0].source), "the treasury's own count")
+	assert_string_contains(Words.text(data, s, l.accounts[0].source), "Steward")
 
 func test_a_venal_steward_splits_the_route() -> void:
 	var st := _able_honest_steward()
 	st.traits = ["venal"]
 	var r := _first_route()
 	assert_gt(int(r["skimmed"]), 0, "a venal steward skims this route")
-	var l := _link(Ledger.snapshot(data, s, "economy", {"id": "trade_route:" + String(r["kingdom"])}), "routes")
-	assert_eq(l["accounts"].size(), 2, "his word and the treasury's count")
-	assert_eq(int(l["accounts"][0]["value"]), int(r["claimed"]))
-	assert_eq(int(l["accounts"][1]["value"]), int(r["toll"]))
+	var l := _link(Ledger.galaxy(data, s, {}), "routes", "trade_route:" + String(r["kingdom"]))
+	assert_eq(l.accounts.size(), 2, "his word and the treasury's count")
+	assert_eq(l.accounts[0].value, int(r["claimed"]))
+	assert_eq(l.accounts[1].value, int(r["toll"]))
 
 func test_a_same_month_audit_stands_beside_the_venal_stewards_word() -> void:
 	var st := _able_honest_steward()
 	st.traits = ["venal"]
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "trade_route"}), s)
 	var r := _first_route()
-	var l := _link(Ledger.snapshot(data, s, "economy", {"id": "trade_route:" + String(r["kingdom"])}), "routes")
-	assert_eq(l["accounts"].size(), 2, "the audit agrees with the treasury and merges into it")
-	assert_string_contains(Words.text(data, s, l["accounts"][1]["source"]), "the audit of")
+	var l := _link(Ledger.galaxy(data, s, {}), "routes", "trade_route:" + String(r["kingdom"]))
+	assert_eq(l.accounts.size(), 2, "the audit agrees with the treasury and merges into it")
+	assert_string_contains(Words.text(data, s, l.accounts[1].source), "the audit of")
 
 func test_the_audit_letter_has_one_fact_per_route_and_the_total() -> void:
 	var facts := AuditWriter.facts(data, s, "trade_route")
@@ -104,19 +99,20 @@ func test_a_caught_steward_skims_the_trade_on_his_ego() -> void:
 	st.traits = ["venal"]
 	s.skims[st.id] = {"trade_route": 12}
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "trade_route"}), s)
-	var skims := _link(Ledger.snapshot(data, s, "economy", {"id": "character:" + st.id}), "skims_trade")
-	assert_false(skims.is_empty(), "caught, his skim is drawn")
-	assert_eq(String(skims["to"]), "type:trade_route")
-	assert_eq(int(skims["flow"]), 12)
+	var skims := _link(Ledger.galaxy(data, s, {}), "skims_trade", "character:" + st.id)
+	assert_not_null(skims, "caught, his skim is drawn")
+	assert_eq(skims.to, "type:trade_route")
+	assert_eq(skims.flow(), 12)
 
 func test_the_steward_governs_every_route() -> void:
 	var st: Character = s.characters[String(s.council["steward"])]
-	var ties := _links(Ledger.snapshot(data, s, "economy", {"id": "character:" + st.id}), "governs_trade")
+	var g := Ledger.galaxy(data, s, {})
+	var ties := _links(g, "governs_trade")
 	assert_eq(ties.size(), MarketSystem.routes(data, s).size())
-	var e := LedgerCards.entry(data, s, "character:" + st.id,
-		Ledger.snapshot(data, s, "economy", {"id": "character:" + st.id}))
-	assert_true(Array(Words.each(data, s, e["lines"])).any(func(t: String) -> bool: return t.begins_with("governs the trade tolls (")),
-		str(e["lines"]))
+	assert_true(ties.all(func(l: LedgerLink) -> bool: return l.from == "character:" + st.id))
+	var e := LedgerCards.entry(data, s, "character:" + st.id, g)
+	assert_true(Array(Words.each(data, s, e.lines)).any(func(t: String) -> bool: return t.begins_with("governs the trade tolls (")),
+		str(e.lines))
 
 func test_closing_and_reopening_a_route() -> void:
 	var k := String(_first_route()["kingdom"])
@@ -162,10 +158,10 @@ func test_closing_a_route_angers_the_guildmaster_with_a_reason() -> void:
 func test_a_closed_route_pays_nothing_on_the_ledger() -> void:
 	var k := String(_first_route()["kingdom"])
 	sys.execute(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": 0}), s)
-	var l := _link(Ledger.snapshot(data, s, "economy", {"id": "trade_route:" + k}), "routes")
-	assert_eq(int(l["flow"]), 0)
-	var e: Dictionary = Words.worded(data, s, LedgerCards.entry(data, s, "trade_route:" + k, Ledger.snapshot(data, s, "economy", {"id": "trade_route:" + k})))
-	assert_string_contains(Words.text(data, s, e["lines"][0]), "Closed")
+	var g := Ledger.galaxy(data, s, {})
+	assert_eq(_link(g, "routes", "trade_route:" + k).flow(), 0)
+	var e := LedgerCards.entry(data, s, "trade_route:" + k, g)
+	assert_string_contains(Words.text(data, s, e.lines[0]), "Closed")
 
 func test_the_route_offers_close_audit_and_give() -> void:
 	var k := String(_first_route()["kingdom"])
@@ -210,9 +206,9 @@ func test_a_route_and_a_market_are_named_by_the_live_labels() -> void:
 
 func test_a_market_trades_its_value() -> void:
 	var m := String(MarketSystem.realm_markets(data, s)[0])
-	var ego := Ledger.snapshot(data, s, "economy", {"id": "market:" + m})
-	assert_eq(int(_link(ego, "trades")["flow"]), MarketSystem.market_value(data, m, "civil"))
-	assert_eq(int(_link(ego, "trades_strategic")["flow"]), MarketSystem.market_value(data, m, "strategic"))
+	var g := Ledger.galaxy(data, s, {})
+	assert_eq(_link(g, "trades", "market:" + m).flow(), MarketSystem.market_value(data, m, "civil"))
+	assert_eq(_link(g, "trades_strategic", "market:" + m).flow(), MarketSystem.market_value(data, m, "strategic"))
 
 func test_a_market_offers_buying_and_not_selling_there() -> void:
 	var m := String(MarketSystem.realm_markets(data, s)[0])
@@ -225,25 +221,26 @@ func test_a_market_offers_buying_and_not_selling_there() -> void:
 	assert_eq(sys.validate(req, s), Msg.ok(), "the int market id from the LEDGER is accepted")
 
 func test_a_forge_eats_on_the_ledger() -> void:
-	var cell := int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
+	var home := MapManors.home_province(data, s)
+	var cell := int(MapManors.manors_of_province(data, home, s)[0])
 	ManorBuildings.build(data, s, cell, "smithy", "a test forge")
-	var ego := Ledger.snapshot(data, s, "economy", {"id": "building:%d:smithy" % cell})
-	assert_false(_link(ego, "consumes_strategic").is_empty(), "iron is a strategic good")
+	var g := Ledger.galaxy(data, s, {home: true})
+	var forge := "building:%d:smithy" % cell
+	assert_not_null(_link(g, "consumes_strategic", forge), "iron is a strategic good")
 	var gold := 0
 	for row: Dictionary in IndustrySystem.plan(data, s):
 		if int(row["cell"]) == cell and String(row["code"]) == "smithy":
 			gold += int(row["gold"])
-	assert_eq(int(_link(ego, "consumes_strategic")["flow"]), gold)
-	assert_true(_link(ego, "consumes").is_empty(), "a forge eats no civil goods")
+	assert_eq(_link(g, "consumes_strategic", forge).flow(), gold)
+	assert_null(_link(g, "consumes", forge), "a forge eats no civil goods")
 
 func test_the_artisans_build_their_provinces_buildings() -> void:
 	var home := MapManors.home_province(data, s)
 	var cell := int(MapManors.manors_of_province(data, home, s)[0])
 	ManorBuildings.build(data, s, cell, "smithy", "a test forge")
-	var ego := Ledger.snapshot(data, s, "economy", {"id": "artisans:" + home})
-	var b := _link(ego, "builds")
-	assert_eq(String(b["to"]), "building:%d:smithy" % cell)
-	assert_eq(int(b["flow"]), ManorBuildings.work_speed_permille(data, s, home) - 1000)
+	var b := _link(Ledger.galaxy(data, s, {home: true}), "builds", "building:%d:smithy" % cell)
+	assert_eq(b.from, "artisans:" + home)
+	assert_eq(b.flow(), ManorBuildings.work_speed_permille(data, s, home) - 1000)
 	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "artisans:" + home)),
 		"Artisans of " + String(data.provinces[home]["label"]))
 
@@ -259,9 +256,9 @@ func test_an_uncontrolled_provinces_artisans_have_no_card_head() -> void:
 			break
 	assert_ne(foreign, "", "the pack has an uncontrolled province")
 	var id := "artisans:" + foreign
-	var e: Dictionary = Words.worded(data, s, LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "economy", {"id": id})))
-	for line: String in Array(Words.each(data, s, e["lines"])):
-		assert_false(String(line).begins_with("Works go"), str(e["lines"]))
+	var e := LedgerCards.entry(data, s, id, Ledger.galaxy(data, s, {}))
+	for line: String in Array(Words.each(data, s, e.lines)):
+		assert_false(String(line).begins_with("Works go"), str(e.lines))
 
 func test_a_work_in_hand_is_a_building_the_artisans_raise() -> void:
 	var home := MapManors.home_province(data, s)
@@ -269,21 +266,19 @@ func test_a_work_in_hand_is_a_building_the_artisans_raise() -> void:
 	assert_true(ManorBuildings.start_work(data, s, cell, "chapel", "a test work"))
 	var id := "building:%d:chapel" % cell
 	assert_false(Msg.is_blank(LedgerResolvers.label_of(data, s, id)), "a work in hand is named")
-	var ego := Ledger.snapshot(data, s, "economy", {"id": id})
-	assert_false(_link(ego, "builds").is_empty())
+	assert_not_null(_link(Ledger.galaxy(data, s, {home: true}), "builds", id))
 
 ## The master of works governs the artisans' flow (the `works` Governance
-## flow); a fresh campaign seats none, so the type level draws a vacant tie.
-func test_the_works_are_governed_and_vacant_at_the_start() -> void:
-	var gov := _link(Ledger.snapshot(data, s, "economy", {}), "governs_works")
-	assert_false(gov.is_empty())
-	assert_true(bool(gov["vacant"]))
+## flow); a fresh campaign seats none.
+func test_the_works_are_governed_once_given() -> void:
+	assert_eq(_links(Ledger.galaxy(data, s, {}), "governs_works"), [], "nobody has the works at the start")
 	var st := String(s.council["steward"])
 	sys.execute(ActionRequest.make("GOVERNOR_SET", {"flow": "works", "character": st}), s)
-	var ties := _links(Ledger.snapshot(data, s, "economy", {"id": "character:" + st}), "governs_works")
-	assert_eq(ties.size(), MapManors.controlled_provinces(data, s).size())
-	assert_eq(String(_link(Ledger.snapshot(data, s, "economy", {}), "builds")["governor"]), st,
-		"the builds thread names the man given the works")
+	var home := MapManors.home_province(data, s)
+	ManorBuildings.build(data, s, int(MapManors.manors_of_province(data, home, s)[0]), "smithy", "a test forge")
+	var g := Ledger.galaxy(data, s, {})
+	assert_eq(_links(g, "governs_works").size(), MapManors.controlled_provinces(data, s).size())
+	assert_eq(_link(g, "builds", "artisans:" + home).governor, st, "the builds thread names the man given the works")
 
 ## The `books` rule: the building works keep no books.
 func test_the_works_keep_no_books_to_audit() -> void:

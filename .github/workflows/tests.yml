@@ -194,7 +194,7 @@ jobs:
             /assets/3D/terrain/*/manifest.json
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.12'
+          python-version: '3.14'
           cache: pip
           cache-dependency-path: tools/requirements-tests.txt
       - run: python3 -m pip install --quiet -r tools/requirements-tests.txt

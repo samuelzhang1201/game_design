@@ -18,40 +18,41 @@ func test_a_thing_the_map_knows_opens_the_maps_own_card() -> void:
 	var code := String(reg["regiment_code"])
 	assert_eq(str(LedgerCards.carded(data, s, "regiment:" + code)), str(MapTarget.regiment(code)))
 
-func test_a_type_card_lists_its_threads_with_their_sources() -> void:
-	var snap := Ledger.snapshot(data, s, "economy", {})
-	var e: Dictionary = Words.worded(data, s, LedgerCards.entry(data, s, "type:civil_goods", snap))
-	assert_eq(Words.text(data, s, e["title"]), "Civil goods")
-	var joined := "\n".join(e["lines"])
+func test_a_pools_card_lists_its_threads_with_their_sources() -> void:
+	var e := LedgerCards.entry(data, s, "type:civil_goods", Ledger.galaxy(data, s, {}))
+	assert_eq(Words.text(data, s, e.title), "Civil goods")
+	var joined := "\n".join(Words.each(data, s, e.lines))
 	assert_string_contains(joined, "own records")
 	assert_false(joined.contains("%"), "no numeric credibility")
 
 func test_a_type_not_yet_built_says_so() -> void:
-	var e: Dictionary = Words.worded(data, s, LedgerCards.entry(data, s, "type:faction", Ledger.snapshot(data, s, "all", {})))
-	assert_string_contains("\n".join(e["lines"]), "Not yet built (PRD Step 5)")
+	var e := LedgerCards.entry(data, s, "type:faction", Ledger.galaxy(data, s, {}))
+	assert_string_contains("\n".join(Words.each(data, s, e.lines)), "Not yet built (PRD Step 5)")
 
 func test_a_thread_card_names_its_governor() -> void:
 	var chancellor := String(s.council.get("chancellor", ""))
 	assert_ne(chancellor, "", "a fresh reign fills the chancellor's seat")
-	var snap := Ledger.snapshot(data, s, "economy", {})
-	var taxed: Dictionary = {}
-	for l: Dictionary in snap["links"]:
-		if String(l["type"]) == "taxed":
+	var home := "province:" + MapManors.home_province(data, s)
+	var taxed: LedgerLink
+	for l in Ledger.galaxy(data, s, {}).links:
+		if l.type == "taxed" and l.from == home:
 			taxed = l
-	assert_false(taxed.is_empty(), "the economy lens draws the tax thread")
-	assert_eq(String(taxed["governor"]), chancellor)
-	var e: Dictionary = Words.worded(data, s, LedgerCards.thread_entry(data, s, taxed))
-	assert_eq(Words.text(data, s, e["title"]), "Manors pays tax Gold")
-	assert_has(e["lines"], "Governed by " + (s.characters[chancellor] as Character).display_name)
+	assert_not_null(taxed, "the home province pays its tax")
+	assert_eq(taxed.governor, chancellor)
+	var e := LedgerCards.thread_entry(data, s, taxed)
+	assert_string_ends_with(Words.text(data, s, e.title), "pays tax Gold")
+	assert_has(Array(Words.each(data, s, e.lines)), "Governed by " + (s.characters[chancellor] as Character).display_name)
 
 ## A thread not yet built names the milestone that lights it.
 func test_a_planned_thread_names_its_milestone() -> void:
-	for l: Dictionary in Ledger.snapshot(data, s, "all", {})["links"]:
-		if String(l["type"]) == "faction_governs":
-			var e: Dictionary = Words.worded(data, s, LedgerCards.thread_entry(data, s, l))
-			assert_has(e["lines"], "Not yet built (PRD Step 5): lit when factions exist")
+	var cell := int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
+	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
+	for l in Ledger.galaxy(data, s, {}).links:
+		if l.type == "faction_governs":
+			var e := LedgerCards.thread_entry(data, s, l)
+			assert_has(Array(Words.each(data, s, e.lines)), "Not yet built (PRD Step 5): lit when factions exist")
 			return
-	fail_test("the all lens draws the planned faction_governs thread")
+	fail_test("the picture draws the planned faction_governs thread to a workshop")
 
 func test_show_on_map_has_a_place_for_places_only() -> void:
 	var home := MapManors.home_province(data, s)
@@ -68,42 +69,43 @@ func test_show_on_map_has_a_place_for_places_only() -> void:
 func test_a_provinces_card_names_what_it_folds() -> void:
 	var g := Ledger.galaxy(data, s, {})
 	var home := MapManors.home_province(data, s)
-	var folded := {}
-	for n: Dictionary in g["nodes"]:
-		if String(n["id"]) == "province:" + home:
-			folded = n.get("folded", {})
-	assert_gt(int(folded.get("manor", 0)), 1, "the home province folds its manors")
-	var e: Dictionary = Words.worded(data, s, LedgerCards.entry(data, s, "province:" + home, g))
-	var line := String(Array(Words.each(data, s, e["lines"])).filter(func(t: String) -> bool: return t.begins_with("Folds "))[0])
-	assert_string_contains(line, "%d manors" % int(folded["manor"]))
-	var one: Dictionary = Words.worded(data, s, LedgerCards.entry(data, s, "province:x",
-		{"nodes": [{"id": "province:x", "folded": {"town": 1, "manor": 3}}], "links": []}))
-	assert_has(one["lines"], "Folds 3 manors, 1 town", "in the types' order, one named as one")
-	assert_false("\n".join(Array(Words.each(data, s, LedgerCards.entry(data, s, "province:" + home, {})["lines"]))).contains("Folds"),
-		"a snapshot with nothing folded says nothing of it")
+	var folds := g.star("province:" + home).folds
+	assert_gt(int(folds.get("manor", 0)), 1, "the home province folds its manors")
+	var e := LedgerCards.entry(data, s, "province:" + home, g)
+	var line := String(Array(Words.each(data, s, e.lines)).filter(func(t: String) -> bool: return t.begins_with("Folds "))[0])
+	assert_string_contains(line, "%d manors" % folds["manor"])
+	var few := LedgerPicture.new()
+	var star := LedgerPicture.Star.new()
+	star.id = "province:x"
+	star.folds = {"town": 1, "manor": 3}
+	few.stars.append(star)
+	var one := LedgerCards.entry(data, s, "province:x", few)
+	assert_has(Array(Words.each(data, s, one.lines)), "Folds 3 manors, 1 town", "in the types' order, one named as one")
+	assert_false("\n".join(Array(Words.each(data, s, LedgerCards.entry(data, s, "province:" + home, LedgerPicture.new()).lines))).contains("Folds"),
+		"a picture with nothing folded says nothing of it")
 
 
 func test_a_merged_thread_names_how_many_it_stands_for() -> void:
 	var g := Ledger.galaxy(data, s, {})
 	var home := "province:" + MapManors.home_province(data, s)
-	var merged := {}
-	for l: Dictionary in g["links"]:
-		if int(l.get("count", 1)) > 1 and String(l["from"]) == home:
+	var merged: LedgerLink
+	for l in g.links:
+		if l.count > 1 and l.from == home:
 			merged = l
 			break
-	assert_false(merged.is_empty(), "the home province carries a merged thread")
-	var row := Ledger.link_row(data, String(merged["type"]))
+	assert_not_null(merged, "the home province carries a merged thread")
+	var row := Ledger.link_row(data, merged.type)
 	var label := String(Ledger.type_row(data, String(row["from_type"]))["label"]).to_lower()
-	var prefix := "%d %s: " % [int(merged["count"]), label]
-	var lines: Array = Array(Words.each(data, s, LedgerCards.entry(data, s, home, g)["lines"]))
-	assert_true(lines.any(func(t: String) -> bool: return t.begins_with(prefix + String(merged["verb"]))),
+	var prefix := "%d %s: " % [merged.count, label]
+	var lines: Array = Array(Words.each(data, s, LedgerCards.entry(data, s, home, g).lines))
+	assert_true(lines.any(func(t: String) -> bool: return t.begins_with(prefix + merged.verb)),
 		"the province's card: " + prefix)
-	assert_true(Words.text(data, s, LedgerCards.thread_entry(data, s, merged)["title"]).begins_with(prefix), "the thread's own card")
+	assert_true(Words.text(data, s, LedgerCards.thread_entry(data, s, merged).title).begins_with(prefix), "the thread's own card")
 
 ## A house of the realm opens its page; one the crown has no record of keeps its lines.
 func test_a_house_of_the_realm_opens_its_page() -> void:
 	var family: String = HouseContract.houses(data, s)[0]
 	assert_eq(str(LedgerCards.carded(data, s, "house:" + family)), str(MapTarget.house(family)))
-	var foreign := LedgerCards.entry(data, s, "house:Nobody", {"links": []})
+	var foreign := LedgerCards.entry(data, s, "house:Nobody", LedgerPicture.new())
 	assert_null(LedgerCards.carded(data, s, "house:Nobody"))
-	assert_true(foreign.has("lines"))
+	assert_not_null(foreign)

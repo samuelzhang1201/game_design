@@ -27,12 +27,12 @@ signal host_requested
 var _lens := "all"
 var _opened: Dictionary = {}       # province code -> true: opened this viewing (never saved)
 var _open_order: Array[String] = []
-var _snap: Dictionary = {}
+var _picture: LedgerPicture
 var _bound := false
 var _dirty := false        # a state change waits to be drawn (drained in _process)
 var _card_star := ""       # the star whose card is open ("" for a thread's, a refusal or none)
-var _rebuilds := 0         # snapshots drawn (the tests' seam)
-var _search_index: Array = []   # LedgerSearch.index of _snap, built on the first search after a redraw
+var _rebuilds := 0         # pictures drawn (the tests' seam)
+var _search_index: Array = []   # LedgerSearch.index of _picture, built on the first search after a redraw
 var _search_found: Array = []   # the matches listed now
 var _search_pick := 0           # the listed match Enter picks
 
@@ -87,8 +87,8 @@ func view() -> LedgerView3D:
 	return _view
 
 
-func snapshot() -> Dictionary:
-	return _snap
+func picture() -> LedgerPicture:
+	return _picture
 
 
 ## The card in its column.
@@ -137,7 +137,7 @@ func close() -> void:
 
 
 ## Draw the live state again, keeping the camera (an order, DEV MODE). Only
-## marks the LEDGER dirty: several changes in one frame are one snapshot.
+## marks the LEDGER dirty: several changes in one frame are one picture.
 ## (The clock is held still while the LEDGER is open, so no day passes under
 ## it.)
 func refresh() -> void:
@@ -177,7 +177,7 @@ func _cluster_for(lens_id: String) -> String:
 ## round it) or closes; any other star is selected, its web framed and its
 ## card opened.
 func drill(id: String) -> void:
-	if id == "" or id.begins_with("more:"):
+	if id == "":
 		return
 	if id.begins_with("province:"):
 		var code := id.substr(9)
@@ -231,13 +231,13 @@ func __show_star(star: String) -> void:
 	if target != null:
 		_card.show_target(target)
 	else:
-		_card.show_entry(LedgerCards.entry(session.kernel.data, session.kernel.state, star, _snap))
+		_card.show_lines(LedgerCards.entry(session.kernel.data, session.kernel.state, star, _picture))
 	_card_star = star
 
 
 ## A card that is no star's: a thread's, or a refusal.
-func _show_card(entry: Dictionary) -> void:
-	_card.show_entry(entry)
+func _show_card(card: LineCard) -> void:
+	_card.show_lines(card)
 	_card_star = ""
 
 
@@ -249,9 +249,9 @@ func _clear_card() -> void:
 func _rebuild(keep_camera: bool, select_id: String = "") -> void:
 	_rebuilds += 1
 	var selected := _view.selected()
-	_snap = worded(session.kernel.data, session.kernel.state, Ledger.galaxy(session.kernel.data, session.kernel.state, _opened))
+	_picture = worded(session.kernel.data, session.kernel.state, Ledger.galaxy(session.kernel.data, session.kernel.state, _opened))
 	_search_index = []
-	_view.show_snapshot(_snap, keep_camera, select_id)
+	_view.show_picture(_picture, keep_camera, select_id)
 	if selected != "" and _view.selected() == "":
 		_clear_card()  # the selected star is gone (a courier arrived, a report aged out)
 	elif _card_star != "" and _card_star == _view.selected():
@@ -262,12 +262,8 @@ func _rebuild(keep_camera: bool, select_id: String = "") -> void:
 
 ## The galaxy with each node's label in words (a label is a message, or a data
 ## table's name): the 3D view and its HUD draw Strings.
-static func worded(data: DataRepository, state: GameState, snap: Dictionary) -> Dictionary:
-	for n: Dictionary in snap.get("nodes", []):
-		n["label"] = Words.text(data, state, n.get("label", ""))
-		for prop: Dictionary in n.get("props", []):
-			prop["label"] = Words.text(data, state, prop.get("label", ""))
-	return snap
+static func worded(data: DataRepository, state: GameState, picture: LedgerPicture) -> LedgerPicture:
+	return picture.relabelled(func(label: Variant) -> String: return Words.text(data, state, label))
 
 
 func _crumb() -> void:
@@ -293,11 +289,11 @@ func search_matches() -> Array:
 	return _search_found
 
 
-## The listed matches for `text`: the stars of this snapshot and the
+## The listed matches for `text`: the stars of this picture and the
 ## instances folded into a province's star, by label (LedgerSearch).
 func search(text: String) -> Array:
 	if _search_index.is_empty():
-		_search_index = LedgerSearch.index(session.kernel.data, session.kernel.state, _snap)
+		_search_index = LedgerSearch.index(session.kernel.data, session.kernel.state, _picture)
 	if text.strip_edges().length() < int(session.kernel.data.bal("ledger_search_min_chars")):
 		return []
 	return LedgerSearch.matches(_search_index, text, int(session.kernel.data.bal("ledger_search_max_matches")))
@@ -435,7 +431,7 @@ func __word_lenses() -> void:
 
 ## A star's card; empty sky closes it.
 func _on_sphere(id: String) -> void:
-	if id == "" or id.begins_with("more:"):
+	if id == "":
 		_clear_card()
 		return
 	__show_star(id)
@@ -445,8 +441,8 @@ func _on_sphere(id: String) -> void:
 ## strand ("<link id>#<i>") opens its whole link's card, every account on it.
 func _on_thread(id: String) -> void:
 	var link_id := LedgerLinkStyle.link_id_of(id)
-	for l: Dictionary in _snap["links"]:
-		if String(l["id"]) == link_id:
+	for l in _picture.links:
+		if l.id == link_id:
 			_show_card(LedgerCards.thread_entry(session.kernel.data, session.kernel.state, l))
 			return
 
@@ -475,4 +471,4 @@ func _on_order(node_id: String, row: Dictionary) -> void:
 		return
 	var res: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(String(row["code"]), Ledger.params_of(row, node_id))])
 	if not bool(res["ok"]):
-		_show_card({"title": Words.text(session.kernel.data, session.kernel.state, Ledger.order_text(session.kernel.data, row, node_id)), "lines": [Words.text(session.kernel.data, session.kernel.state, res["error"])]})
+		_show_card(LineCard.new(Words.text(session.kernel.data, session.kernel.state, Ledger.order_text(session.kernel.data, row, node_id)), [Words.text(session.kernel.data, session.kernel.state, res["error"])]))

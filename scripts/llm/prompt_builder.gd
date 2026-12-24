@@ -51,8 +51,9 @@ static func persona_context(id: String, state: GameState, data: DataRepository) 
 ## the value decreed now.
 static func action_catalog(state: GameState, data: DataRepository) -> String:
 	var catalog := ""
-	for code in data.actions:
-		catalog += "- %s: %s\n" % [code, data.actions[code].get("notes", "")]
+	for code: String in data.actions:
+		if ActionSystem.executes(data, code):
+			catalog += "- %s: %s\n" % [code, data.actions[code].get("notes", "")]
 	if data.actions.has(LawSystem.ACTION) and not data.law_order.is_empty():
 		catalog += "Laws for %s (law: label, values, decreed now):\n" % LawSystem.ACTION
 		for law: String in data.law_order:

@@ -25,11 +25,15 @@ static func _fields(o: Object) -> Array:
 
 
 static func _other(v: Variant) -> Variant:
+	if StateRecord.holds_records(v):   # it takes nothing but records: one goes
+		var fewer: Variant = v.duplicate()
+		fewer.erase(fewer.keys()[0] if fewer is Dictionary else fewer[0])
+		return fewer
 	match typeof(v):
 		TYPE_BOOL: return not v
 		TYPE_INT: return v + 1
 		TYPE_STRING: return v + "x"
-		TYPE_ARRAY: return v + ["x"]
+		TYPE_ARRAY: return v.slice(1) if v.is_typed() else v + ["x"]
 		TYPE_DICTIONARY: return v.merged({"x": 1})
 	return null
 
@@ -53,21 +57,38 @@ func test_reading_twice_gives_the_same_hashes() -> void:
 	assert_eq(_changed_by(func() -> void: state.to_dict()), [])
 
 
-func test_only_the_four_known_fields_hold_objects() -> void:
+func test_only_the_known_fields_hold_objects() -> void:
 	var holding := _fields(state).filter(func(f: String) -> bool:
 		return not f in GameState.UNSAVED and _holds_object(state.get(f)))
 	holding.sort()
-	assert_eq(holding, ["characters", "military_cohorts", "military_rosters", "rng"])
+	assert_eq(holding, ["characters", "military_cohorts", "military_rosters", "rng", "war_plans"])
 
 
 func test_a_write_to_any_field_of_a_held_object_shows() -> void:
 	for table: String in ["characters", "military_cohorts", "military_rosters"]:
-		var held: Object = (state.get(table) as Dictionary).values()[-1]
-		for field: String in _fields(held):
-			if field in ["revision", "__shared"] and held is StateRecord:   # not saved
-				continue
-			var changed := _changed_by(func() -> void: held.set(field, _other(held.get(field))))
-			assert_eq(changed, [table], "%s: %s" % [table, field])
+		_assert_every_write_shows(table, (state.get(table) as Dictionary).values()[-1])
+
+
+func test_a_write_to_any_field_of_the_war_plans_shows() -> void:
+	var plans := WarPlans.edit_of(state)
+	var piece := WarPlans.Piece.new()
+	var stroke := WarPlans.Stroke.new()
+	stroke.pts = [Vector2i(1, 2), Vector2i(3, 4)]
+	plans.pieces["p1"] = piece
+	plans.strokes["s2"] = stroke
+	_assert_every_write_shows("war_plans", piece)
+	assert_eq(_changed_by(func() -> void: stroke.pts[0] = Vector2i(5, 6)), ["war_plans"], "one point moved")
+	_assert_every_write_shows("war_plans", stroke)
+	_assert_every_write_shows("war_plans", plans)   # last: it empties the two tables
+
+
+## Writes every saved field of `held`, one at a time: each shows in the hash of `field_of_state` alone.
+func _assert_every_write_shows(field_of_state: String, held: Object) -> void:
+	for field: String in _fields(held):
+		if field in ["revision", "__shared"] and held is StateRecord:   # not saved
+			continue
+		var changed := _changed_by(func() -> void: held.set(field, _other(held.get(field))))
+		assert_eq(changed, [field_of_state], "%s: %s" % [field_of_state, field])
 
 
 func test_a_draw_shows() -> void:

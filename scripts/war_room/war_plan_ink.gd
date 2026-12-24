@@ -66,7 +66,7 @@ func _init(repo: DataRepository, mm: float) -> void:
 
 ## `sheet` is the laid sheet's key (WarSheets.union) or a sheet index.
 static func cache_key(state: GameState, sheet: Variant) -> int:
-	return hash([sheet, int(state.war_plans.get("rev", 0))])
+	return hash([sheet, state.war_plans.rev])
 
 
 ## The strokes on `sheet`, `tex_px` wide; without the stroke `hidden`.
@@ -74,13 +74,14 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 	var ink := WarPlanInk.new(repo, float(tex_px) / (table_w_m * 1000.0))
 	var rect: Rect2 = sheet["rect"]
 	var k := float(tex_px) / rect.size.x
-	for s: Dictionary in WarPlans.strokes_in(repo, state, rect):
-		if hidden != "" and String(s.get("id", "")) == hidden:
+	var here := state.war_plans.strokes_in(repo, rect)
+	for id: String in here:
+		if id == hidden:
 			continue
 		var ctrl := PackedVector2Array()
-		for p in WarPlans.points_px(repo, s):
+		for p in here[id].points_px(repo):
 			ctrl.append((p - rect.position) * k)
-		ink.add_stroke(s, ctrl, WarPlans.radius_px(repo, s) * k)
+		ink.add_stroke(here[id], ctrl, here[id].radius_px(repo) * k)
 	return ink
 
 
@@ -91,36 +92,33 @@ func is_empty() -> bool:
 
 ## One stroke, its control points and its radius already in the ink's px. A
 ## stroke of a kind the pack does not know leaves nothing.
-func add_stroke(s: Dictionary, ctrl: PackedVector2Array, r: float) -> void:
-	var kind: Dictionary = __repo.war_plan_kinds.get(String(s["kind"]), {})
+func add_stroke(s: WarPlans.Stroke, ctrl: PackedVector2Array, r: float) -> void:
+	var kind: Dictionary = __repo.war_plan_kinds.get(s.kind, {})
 	if kind.is_empty():
 		return
-	var colour := String(s["colour"])
-	var dashed := int(s.get("dashed", 0)) != 0
-	var name := String(s.get("name", ""))
 	if String(kind["gesture"]) == "ring":
 		if not ctrl.is_empty() and r > 0.0:
-			__add_ring(ctrl[0], r, colour, dashed, name)
+			__add_ring(ctrl[0], r, s.colour, s.dashed, s.name)
 		return
 	if ctrl.size() < 2:
 		return
 	var path := __curve(ctrl)
 	if bool(kind["pen"]):
-		__add_pen(path, colour, __px("war_plan_pen_mm"), true)
+		__add_pen(path, s.colour, __px("war_plan_pen_mm"), true)
 	elif bool(kind["head"]):
-		__add_arrow(path, colour, dashed)
+		__add_arrow(path, s.colour, s.dashed)
 		return   # an arrow carries no name
 	else:
 		var width := __px("war_plan_front_mm")
-		for run: PackedVector2Array in __dashes(path) if dashed else [path]:
-			__add_band(run, width, colour)
+		for run: PackedVector2Array in __dashes(path) if s.dashed else [path]:
+			__add_band(run, width, s.colour)
 		if bool(kind["teeth"]):
-			var side := -1 if int(s.get("flip", 0)) != 0 else 1
+			var side := -1 if s.flip != 0 else 1
 			for tooth: PackedVector2Array in WarPlanGeometry.teeth(path, __px("war_plan_tooth_every_mm"),
 					__px("war_plan_tooth_base_mm"), __px("war_plan_tooth_h_mm") + width * 0.5, side):
-				crayon.append(Fill.new(tooth, colour))
-	if name != "":
-		__add_end_names(path, name, colour)
+				crayon.append(Fill.new(tooth, s.colour))
+	if s.name != "":
+		__add_end_names(path, s.name, s.colour)
 
 
 ## One march's crayon (WarOrderArrows): `lines` the members' walked curves in

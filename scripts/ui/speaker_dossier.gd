@@ -308,6 +308,7 @@ func show_speaker(b: Dictionary) -> void:
 	host.get_node("%TiesText").text = "\n".join(Words.each(host.session.kernel.data, host.session.kernel.state,
 		RelationshipGraph.ties_for(host.session.kernel.state, portrait_id))) \
 		if c != null and host.session.kernel.state != null else ""
+	__fill_factions(portrait_id if c != null else "")
 	if c == null:
 		return
 	host.get_node("%MinisterTitle").text = Words.data_line(host.session.kernel.data, host.session.kernel.data.seats[c.seat], "label") \
@@ -353,6 +354,23 @@ func show_speaker(b: Dictionary) -> void:
 	for entry in CharacterTools.personal_tools(host.session.kernel.data, c):
 		host.get_node("%ToolsList").add_child(__tool_row(Words.text(host.session.kernel.data, host.session.kernel.state, entry["label"]),
 			UiPalette.table_color("tool_personal", UiPalette.TOOL_PERSONAL) if on_paper else UiPalette.TOOL_PERSONAL))
+
+
+## Under the ties, a link to the page of each faction the king knows the person to stand
+## in, where the screen has a facts column to show it in.
+func __fill_factions(who: String) -> void:
+	var box := host.get_node("%TiesFactions")
+	for child in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
+	var facts := host.detail_panel()
+	if who == "" or facts == null:
+		return
+	var data := host.session.kernel.data
+	var state := host.session.kernel.state
+	for faction: String in FactionSystem.known_of(data, state, who):
+		box.add_child(facts.faction_link(faction, Words.say(data, state, "card.house.party",
+			{"character": who, "faction": DataRepository.authored(data.factions[faction], "label")}), faction))
 
 
 func __tool_row(label_text: String, color: Color) -> Label:

@@ -24,8 +24,6 @@ An AI model can voice the characters. It never decides what happens: the game's 
 3. Open `project.godot` in Godot. The first time, let it finish importing the art; this is slow.
 4. Press **F5**.
 
-An error about the *GDAI MCP plugin* is harmless.
-
 **AI voices are optional.** Without a key the game runs offline. To turn them on, copy `.env.example` to `.env` and add an OpenAI API key; what you type to the court is then sent to OpenAI.
 
 ## First minutes

@@ -29,23 +29,19 @@ func _add_shrines() -> void:
 		"flow": 40, "note": ""})
 
 
-func _has(g: Dictionary, key: String, id: String) -> bool:
-	for x: Dictionary in g[key]:
-		if String(x["id"]) == id:
-			return true
-	return false
+func _has_link(g: LedgerPicture, id: String) -> bool:
+	return g.links.any(func(l: LedgerLink) -> bool: return l.id == id)
 
 
 func test_a_type_and_its_nodes_written_down_appear_with_no_code() -> void:
 	_add_shrines()
 	assert_eq(Ledger.validate(data), [] as Array[String], "the added rows validate")
 	var g := Ledger.galaxy(data, s, {})
-	assert_true(_has(g, "nodes", "shrine:saint_odo") and _has(g, "nodes", "shrine:old_oak"))
-	assert_true(_has(g, "links", "venerates|character:you|shrine:saint_odo"))
-	for n: Dictionary in g["nodes"]:
-		if String(n["id"]) == "shrine:saint_odo":
-			assert_eq(String(n["cluster"]), "court")
-			assert_eq(String(n["label"]), "Shrine of St Odo")
+	assert_not_null(g.star("shrine:saint_odo"))
+	assert_not_null(g.star("shrine:old_oak"))
+	assert_true(_has_link(g, "venerates|character:you|shrine:saint_odo"))
+	assert_eq(g.star("shrine:saint_odo").cluster, "court")
+	assert_eq(g.star("shrine:saint_odo").label, "Shrine of St Odo")
 
 
 func test_changing_a_row_changes_the_node_and_the_edge() -> void:
@@ -53,12 +49,10 @@ func test_changing_a_row_changes_the_node_and_the_edge() -> void:
 	data.ledger_static_nodes[-2]["label"] = "Shrine of St Odo the Younger"
 	data.ledger_static_links[-1]["flow"] = 55
 	var g := Ledger.galaxy(data, s, {})
-	for n: Dictionary in g["nodes"]:
-		if String(n["id"]) == "shrine:saint_odo":
-			assert_eq(String(n["label"]), "Shrine of St Odo the Younger")
-	for l: Dictionary in g["links"]:
-		if String(l["id"]) == "venerates|character:you|shrine:saint_odo":
-			assert_eq(int(l["flow"]), 55)
+	assert_eq(g.star("shrine:saint_odo").label, "Shrine of St Odo the Younger")
+	for l in g.links:
+		if l.id == "venerates|character:you|shrine:saint_odo":
+			assert_eq(l.flow(), 55)
 
 
 func test_removing_the_rows_removes_them() -> void:
@@ -66,9 +60,9 @@ func test_removing_the_rows_removes_them() -> void:
 	data.ledger_static_links.pop_back()
 	data.ledger_static_nodes.pop_back()
 	var g := Ledger.galaxy(data, s, {})
-	assert_false(_has(g, "links", "venerates|character:you|shrine:saint_odo"), "the edge's row is gone")
-	assert_false(_has(g, "nodes", "shrine:old_oak"), "the node's row is gone")
-	assert_true(_has(g, "nodes", "shrine:saint_odo"), "the other stays")
+	assert_false(_has_link(g, "venerates|character:you|shrine:saint_odo"), "the edge's row is gone")
+	assert_null(g.star("shrine:old_oak"), "the node's row is gone")
+	assert_not_null(g.star("shrine:saint_odo"), "the other stays")
 
 
 func test_an_edge_to_someone_who_no_longer_exists_is_not_drawn() -> void:
@@ -76,8 +70,8 @@ func test_an_edge_to_someone_who_no_longer_exists_is_not_drawn() -> void:
 	data.ledger_static_links.append({"link_id": "venerates", "from": "character:nobody", "to": "shrine:old_oak",
 		"flow": 5, "note": ""})
 	var g := Ledger.galaxy(data, s, {})
-	assert_false(_has(g, "nodes", "character:nobody"))
-	assert_false(_has(g, "links", "venerates|character:nobody|shrine:old_oak"))
+	assert_null(g.star("character:nobody"))
+	assert_false(_has_link(g, "venerates|character:nobody|shrine:old_oak"))
 
 
 func test_validate_names_a_row_pointing_at_nothing() -> void:
@@ -93,8 +87,8 @@ func test_a_static_node_has_a_card() -> void:
 	_add_shrines()
 	var g := Ledger.galaxy(data, s, {})
 	var card := LedgerCards.entry(data, s, "shrine:saint_odo", g)
-	assert_eq(String(card["title"]), "Shrine of St Odo")
-	assert_has(card["lines"], "Pilgrims leave coin here.")
+	assert_eq(String(card.title), "Shrine of St Odo")
+	assert_has(card.lines, "Pilgrims leave coin here.")
 
 
 ## Folding is open only as far as the code can
