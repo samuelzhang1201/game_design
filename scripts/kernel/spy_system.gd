@@ -219,8 +219,8 @@ static func reported_near(repo: DataRepository, state: GameState, at: Vector2i) 
 
 ## A spy has arrived: draw his rolls (quality, then — for a rumour — the
 ## bias), file the report, and say so for the news bar and GameRoot.
-static func observe(repo: DataRepository, state: GameState, c: Dictionary) -> Dictionary:
-	var at := ArmyRoute.metres_to_pack(repo, Vector2i(int(c["x_m"]), int(c["y_m"])))
+static func observe(repo: DataRepository, state: GameState, c: Courier) -> Dictionary:
+	var at := ArmyRoute.metres_to_pack(repo, c.at())
 	var q := quality(repo, state, at, state.rng.randi_range(0, 999))
 	var bias := 0
 	if q < int(repo.bal("spy_credible_threshold")):
@@ -230,5 +230,5 @@ static func observe(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 	# what he saw of the enemy's columns stays on the map as their ghosts
 	# His own estimate, no new roll
 	Sighting.on_spy(repo, state, at, q, bias)
-	return {"type": "spy_report", "courier": int(c["id"]), "missive": id, "regiment": "",
+	return {"type": "spy_report", "courier": c.id, "missive": id, "regiment": "",
 		"place": Intel.place_label(repo, state, at), "weather": ""}

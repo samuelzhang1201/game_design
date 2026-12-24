@@ -438,6 +438,20 @@ func test_the_bonds_page_on_the_desk_follows_the_realm() -> void:
 		assert_string_contains(ms.desk_text(), figure)
 
 
+func test_the_page_of_a_standing_bond_hangs_first_under_newer_letters() -> void:
+	session.run(&"start_campaign", [42])
+	session.fixture(func(st: GameState) -> void: Bond.write(session.kernel.data, st, ["c0_br_ending"]))
+	var page := int(Bond.standing(session.kernel.state)["id"])
+	var older := _letter("truth")
+	var newer := _letter("truth")
+	var r := _root()
+	await _enter(r)
+	r.tools.toggle_missives()
+	var notes := r.missive_screen().find_child("TruthNotes", true, false).get_children()
+	assert_eq(notes.map(func(n: Node) -> String: return String(n.name)).slice(0, 3),
+		["Note%d" % page, "Note%d" % newer, "Note%d" % older])
+
+
 func test_a_letters_orders_go_through_the_session() -> void:
 	session.run(&"start_campaign", [44])
 	var data := session.kernel.data

@@ -35,8 +35,8 @@ func _unit_fixture() -> Dictionary:
 func test_every_formation_order_is_refused_without_mutation() -> void:
 	var f := _unit_fixture()
 	var at := ArmyRoute.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.a, f.state)))
-	f.state.king_state["x_m"] = at.x
-	f.state.king_state["y_m"] = at.y
+	f.state.king_state.x_m = at.x
+	f.state.king_state.y_m = at.y
 	f.state.metrics["treasury"] = 10000.0
 	var before := SaveLoad.state_hash(f.state)
 	var actions := ActionSystem.new(f.repo)
@@ -52,8 +52,8 @@ func test_every_formation_order_is_refused_without_mutation() -> void:
 func test_an_old_formation_courier_lapses_on_arrival() -> void:
 	var f := _unit_fixture()
 	var before := [f.battle.att.formation.duplicate(true), f.battle.def.formation.duplicate(true)]
-	var courier := {"id": 7, "target": f.a}
-	var order := {"action_code": "BATTLE_FORMATION", "battle_id": 981, "formation": "line"}
+	var courier := Courier.new(7, "", f.a)
+	var order := CourierOrder.of_row({"action_code": "BATTLE_FORMATION", "battle_id": 981, "formation": "line"})
 	var result := CourierSystem.deliver_one(f.repo, f.state, courier, order)
 	assert_eq(result.type, "lapsed")
 	assert_eq(result.said, Msg.make(BattleFormation.RETIRED))

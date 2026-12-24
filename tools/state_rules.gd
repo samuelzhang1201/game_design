@@ -130,8 +130,8 @@ static func __population(repo: DataRepository, state: GameState, out: Array[Stri
 		var people_there: Variant = WorldLedger.value_of(repo, state, path)
 		__want(out, people_there != null and int(people_there) >= int(serving[path]), "%s is %s, and %d serve" % [path, people_there, serving[path]])
 	var told := {}
-	for line: Dictionary in state.world_log:
-		told[line["path"]] = float(told.get(line["path"], 0.0)) + float(line["delta"])
+	for line in state.world_log:
+		told[line.about] = float(told.get(line.about, 0.0)) + line.delta
 	var none := GameState.new()
 	for path: String in state.world:
 		var row := WorldLedger.schema_for(repo, path)
@@ -275,11 +275,11 @@ static func __sieges(repo: DataRepository, state: GameState, out: Array[String])
 
 static func __riders(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var before := 0
-	for courier: Dictionary in state.couriers:
-		__want(out, int(courier["id"]) > before and int(courier["id"]) <= state.next_courier_id, "courier %s rides after %d" % [courier["id"], before])
-		before = int(courier["id"])
-		__want(out, __is_place(repo, state, courier["target"]),
-			"courier %s (%s) rides to %s" % [courier["id"], courier["kind"], courier["target"]])
+	for courier in state.couriers:
+		__want(out, courier.id > before and courier.id <= state.next_courier_id, "courier %s rides after %d" % [courier.id, before])
+		before = courier.id
+		__want(out, __is_place(repo, state, courier.target),
+			"courier %s (%s) rides to %s" % [courier.id, courier.kind, courier.target])
 
 
 ## Whether a courier can be bound for `target`: a unit, the king, or a law's or a proposal's scope.
@@ -330,10 +330,11 @@ static func __manors(repo: DataRepository, state: GameState, out: Array[String])
 	for cell: String in state.workshop_rate:
 		__want(out, WorkshopSystem.BUILDING in state.manor_buildings.get(cell, []), "manor %s has a workshop's rate and no workshop" % cell)
 	var last := {}
-	for line: Dictionary in state.manor_log:
-		if line.has("to"):
-			__want(out, line["from"] != line["to"] and last.get(int(line["cell"]), line["from"]) == line["from"], "manor %s went from %s to %s, and was %s's" % [line["cell"], line["from"], line["to"], last.get(int(line["cell"]))])
-			last[int(line["cell"])] = line["to"]
+	for line in state.manor_log:
+		if line.kind == MapManors.OWNER:
+			var cell := int(line.about)
+			__want(out, line.from != line.to and last.get(cell, line.from) == line.from, "manor %d went from %s to %s, and was %s's" % [cell, line.from, line.to, last.get(cell)])
+			last[cell] = line.to
 	for cell: int in last:
 		__want(out, MapManors.owner_of(repo, state, cell) == last[cell], "manor %d is %s's, and last went to %s" % [cell, MapManors.owner_of(repo, state, cell), last[cell]])
 

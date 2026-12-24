@@ -217,21 +217,19 @@ static func based_in(repo: DataRepository, state: GameState, id: String) -> Arra
 	return out
 
 
-static func _aim_province(repo: DataRepository, state: GameState, c: Dictionary) -> String:
-	var px := ArmyRoute.metres_to_pack(repo, Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"])))
+static func _aim_province(repo: DataRepository, state: GameState, c: Courier) -> String:
+	var px := ArmyRoute.metres_to_pack(repo, c.aim())
 	return MapTarget.point(px).province_in(repo, state)
 
 
 static func couriers(repo: DataRepository, state: GameState, id: String, spy: bool) -> Array[LedgerLink.Reading]:
-	var mine: Array = []
-	for c: Dictionary in state.couriers:
-		# a decree riding to a province or a camp carries no orders to a regiment
-		if (String(c["kind"]) == CourierSystem.SPY) == spy and not CourierSystem.place_bound(c):
-			mine.append(c)
 	var out: Array[LedgerLink.Reading] = []
-	for c: Dictionary in mine:
-		var cid := "courier:%d" % int(c["id"])
-		var to := ("province:" + _aim_province(repo, state, c)) if spy else ("regiment:" + String(c["target"]))
+	for c in state.couriers:
+		# a decree riding to a province or a camp carries no orders to a regiment
+		if c.is_spy() != spy or c.place_bound():
+			continue
+		var cid := "courier:%d" % c.id
+		var to := ("province:" + _aim_province(repo, state, c)) if spy else ("regiment:" + c.target)
 		if to.ends_with(":"):
 			continue
 		if id == cid or id == to:

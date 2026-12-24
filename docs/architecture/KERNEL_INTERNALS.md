@@ -137,6 +137,10 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `WarDraft` | `war_draft.gd` | `war_drafts` | an order pencilled for one regiment: a march or a halt, its waypoints, load and supply town, the `WarDraft.Hold` it takes and the front it was pencilled for, and why the last seal refused it. It says which real orders it stands for (`orders`). A `StateRecord`. |
 | `OrderOutcome` | `order_outcome.gd` | `recent_outcomes`; as rows in the receipts of paid orders | what an order did, or why it did nothing: `effects`, the order's name, `drift` (what the council thinks of it). The month's laws and development file theirs the same way. `OfEvent` answers a council's choice. |
 | `PendingEvent` | `pending_event.gd` | `pending_event` (one record, `null` when nothing waits, saved as `{}`) | the event that waits before the crown: its id, its title's key, its voice, the `choices` it was opened with (`PendingEvent.Choice`: id, label) and the `note` said before its scene. A `StateRecord`, opened by `EventSystem` and not written after. |
+| `King` | `king.gd` | `king_state` | where the king is and where he is bound, whom he rides with, the battle reports he has and what his battles have not told him yet. Always there; a save from before he had a place reads as one who is not placed (`is_placed`), and `KingSystem.ensure` puts him in his capital. |
+| `Courier` | `courier.gd` | `couriers` | one rider on the road: his kind, whom he rides to, where he is and where he is bound, the road ahead, the days ridden and the `orders` he carries. His id is the number of his orders: of two the higher is the newer. Taken with `Courier.edit_of`; `CourierSystem` sends him, rides him and delivers for him. |
+| `CourierOrder` | `courier_order.gd` | a `Courier`'s `orders` | one thing he carries. An order that needs no more than its name is this class; the others are `March`, `Stance`, `Supply`, `Carry`, `Decree`, `Summons`, `Report`, `Letter`, and the three warrants (`BattleWarrant`, `UnitWarrant`, `AreaWarrant`), which name what is kept elsewhere in the state. `of_row` makes a saved row its own kind again. |
+| `Change.Entry` | `change.gd` | `world_log`, `territory_log`, `manor_log`, `development_log`, `army_group_log`; a `Character`'s `opinion_log` and `attribute_log`; a `Tie`'s `log` | a line of a log: the month, `delta` and `reason`, and where the log follows more than one thing what it is `about`, the `kind` of change, what it was and became (`from`, `to`) and its `source`. Every log is an `Array[Change.Entry]`; `ChangeLog` (`change_log.gd`) adds a line, cuts a log to its newest, finds the last line about a thing and reads an older save's. A line is never written again. |
 | `Effect` | `effect.gd` | the `effects` of an outcome; the lines of `TickReport` | one thing done, and its `reason`. `Change` (`change.gd`) moved a number, `delta`: `OfMetric`, `OfOpinion`, `OfAttribute`, `OfRelationship`, `OfCommitment`, `OfWorld`, and `DevelopmentSystem.Step`. The rest moved none: `Note`, `OfMen`, `EventEffects.LawSet`, `EventEffects.Deed`. `line(data)` is what the ledger prints of it. |
 | `Obligation` | `obligation.gd` | the base of `CrownLoan` and `RoyalPromise` | what the crown owes somebody by a month: to whom, since when, until when, and whether it is open, kept or broken. |
 | `CrownLoan`, `CrownLoan.Security` | `crown_loan.gd` | `loans` | an `Obligation` in gold: the sum and its repayment, what the crown pledged for it (a manor or a town's revenue), the month its lender last wrote of, and, once it is broken, what is left of it. A `StateRecord`; `CrownLoan.of` (null for none), `owed()`; written by `CrownLoans` after `CrownLoan.edit_of`. A security is compared with `same_as`. |
@@ -198,9 +202,9 @@ one into the state:
    list), `==` compares identity, and `duplicate(true)` copies the table and not the records
    in it.
 
-`touch()` on a shared record is an error. In the test suite (`StateTx.check_shared`) a
-transaction that ends also compares every record it shared with how it began, which finds a
-field set from outside or without a `touch()`.
+`touch()` on a shared record is an error, and in the test suite (`StateRecord.on_shared_write`)
+it fails the test. There a transaction that ends also compares every record it shared with how
+it began, which finds a field set from outside or without a `touch()`.
 
 A `Battle` (`battle.gd`) is a record in the list `battles`. Whoever writes one takes it with
 `BattleSystem.edit_by_id` (or `edit_all`, for every battle), a reader takes `battle_of` or
@@ -282,7 +286,8 @@ fifth.
    battle that is over), or a long war fills the save with them; a total that must
    last is kept as a figure (a regiment's `deserters`).
 4. **Reason logs**: `world_log`, `territory_log`, `manor_log`, `opinion_log`,
-   `development_log`, `army_group_log`. They record why, not how to undo.
+   `attribute_log`, `development_log`, `army_group_log`, each a list of `Change.Entry`
+   (`ChangeLog`). They record why, not how to undo.
 
 ## 6. One day
 
@@ -349,7 +354,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Enemy | `enemy_ai`, `enemy_targets`, `enemy_host_march`, `enemy_garrison` | the raider hosts' minds: modes and orders (a host under a parley's truce is in `TRUCE` until its columns' `let_go_until`); what a host could take and its pick; a host on the ground (meals, stations, deployments); a host that goes on from its town and the garrison it leaves, a host of its own in `ai_hosts` whose `parent` is the host that left it; its key is only a name |
 | Supply | `supply_lines`, `supply_road`, `road_loss` | the lines and their day, a line as it stands and its month to come, what is taken on the way |
 | Intelligence | `intel`, `sighting`, `spy_system` | what the crown knows; ghosts; spies |
-| Couriers and letters | `courier_system`, `courier_card`, `missive_log`, `missive_writer`, `supply_letters`, `weather` | couriers on roads, letters, weather |
+| Couriers and letters | `courier_system`, `courier`, `courier_order`, `courier_card`, `missive_log`, `missive_writer`, `supply_letters`, `weather` | couriers on roads, letters, weather |
 | War room | `war_room`, `war_draft` (one draft), `war_drafts` (the review and the seal of them all), `war_plans`, `war_front`, `war_sheets`, `war_folio`, `war_ground`, `war_economy`, `war_marks`, `war_piece_slip` | the war room's drafts, plans and readings |
 
 ## 8. Determinism

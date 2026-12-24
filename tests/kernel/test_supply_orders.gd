@@ -44,9 +44,9 @@ func test_set_rides_to_the_town_and_opens_the_line_on_delivery() -> void:
 	assert_eq(actions.validate(req, s), Msg.ok())
 	actions.execute(req, s)
 	assert_eq(s.couriers.size(), 1)
-	var c: Dictionary = s.couriers[0]
+	var c: Courier = s.couriers[0]
 	var b: Dictionary = repo.burgs[town]
-	assert_eq(Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"])),
+	assert_eq(c.aim(),
 		ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"]))), "he rides for the town")
 	assert_eq(SupplyLines.state_of(s, code), SupplyLines.ORDERED)
 	_run_until_no_couriers()
@@ -82,8 +82,8 @@ func test_king_in_command_range_sets_supply_load_without_courier_fee() -> void:
 	Regiment.edit_of(s, code).x_m = pos.x
 	Regiment.edit_of(s, code).y_m = pos.y
 	Regiment.edit_of(s, code).camp_town = ""
-	s.king_state["x_m"] = pos.x
-	s.king_state["y_m"] = pos.y
+	s.king_state.x_m = pos.x
+	s.king_state.y_m = pos.y
 	var req := ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": 30})
 	assert_eq(actions.validate(req, s), Msg.ok())
 	var before := float(s.metrics["treasury"])
@@ -102,8 +102,8 @@ func test_local_column_warrant_starts_the_supply_line_immediately() -> void:
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 			continue
 		var pos := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, reg))
-		s.king_state["x_m"] = pos.x
-		s.king_state["y_m"] = pos.y
+		s.king_state.x_m = pos.x
+		s.king_state.y_m = pos.y
 		var ahead := SupplyLines.mark_ahead(repo, s, candidate, SupplyLines.eligibility(repo, s, candidate))
 		var towns: Array = ahead.keys()
 		towns.sort()
@@ -134,7 +134,7 @@ func test_clear_ends_the_line_when_its_courier_reaches_the_town() -> void:
 	_run_until_no_couriers()
 	assert_true(SupplyLines.line(s, code) == null)
 
-func _order_set(code: String, town: String, rate: int) -> Dictionary:
+func _order_set(code: String, town: String, rate: int) -> Courier:
 	actions.execute(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town, "rate": rate}), s)
 	return s.couriers[s.couriers.size() - 1]
 
@@ -149,7 +149,7 @@ func test_a_newer_set_survives_an_older_clear() -> void:
 	var ln := SupplyLines.line(s, code)
 	assert_false(ln == null, "the second SET outlives the CLEAR before it")
 	assert_eq(int(ln.rate), 1200)
-	assert_eq(int(ln.order_id), int(again["id"]))
+	assert_eq(int(ln.order_id), again.id)
 	assert_true(String(ln.state) in [SupplyLines.RIDING, SupplyLines.FLOWING])
 
 func test_an_older_clear_arriving_first_leaves_the_new_point_waiting() -> void:
@@ -158,14 +158,14 @@ func test_an_older_clear_arriving_first_leaves_the_new_point_waiting() -> void:
 	_order_set(code, town, 1000)
 	_run_until_no_couriers()
 	actions.execute(ActionRequest.make("SUPPLY_POINT_CLEAR", {"regiment": code}), s)
-	var clear: Dictionary = s.couriers[s.couriers.size() - 1]
+	var clear: Courier = s.couriers[s.couriers.size() - 1]
 	var again := _order_set(code, town, 800)
-	SupplyLines.deliver(repo, s, clear)
+	SupplyLines.deliver(repo, s, clear, clear.first())
 	var ln := SupplyLines.line(s, code)
 	assert_false(ln == null)
 	assert_eq(String(ln.state), SupplyLines.ORDERED, "waiting for the SET's courier")
-	assert_eq(int(ln.order_id), int(again["id"]))
-	SupplyLines.deliver(repo, s, again)
+	assert_eq(int(ln.order_id), again.id)
+	SupplyLines.deliver(repo, s, again, again.first())
 	assert_eq(String(SupplyLines.line(s, code).state), SupplyLines.RIDING)
 	assert_eq(int(SupplyLines.line(s, code).rate), 800)
 
@@ -209,10 +209,10 @@ func test_a_supply_courier_does_not_move_the_march_readers() -> void:
 	assert_ne(dest, Vector2.ZERO, "a town to march to")
 	actions.execute(ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": dest.x, "y": dest.y}), s)
 	var before := CourierSystem.days_to_arrival(repo, s, code)
-	var march: Dictionary = CourierSystem.pending_for(s, code)
-	assert_eq(String(CourierSystem.first_order(march)["action_code"]), "ARMY_MARCH")
+	var march := CourierSystem.pending_for(s, code)
+	assert_true(march.first() is CourierOrder.March)
 	actions.execute(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": 10}), s)
-	assert_eq(int(CourierSystem.pending_for(s, code)["id"]), int(march["id"]), "the carry courier is not the march's")
+	assert_eq(CourierSystem.pending_for(s, code).id, march.id, "the carry courier is not the march's")
 	assert_eq(CourierSystem.days_to_arrival(repo, s, code), before)
 
 func test_a_town_bound_courier_is_named_by_its_town() -> void:
@@ -221,18 +221,18 @@ func test_a_town_bound_courier_is_named_by_its_town() -> void:
 	var c := _order_set(code, town, 1000)
 	var tl := String(repo.burgs[town]["label"])
 	var rl := String(Units.row(repo, code)["label"])
-	assert_eq(Words.text(repo, s, CourierCard.title(repo, s, int(c["id"]))), "Courier to " + tl)
-	var fields: Array = CourierCard.card(repo, s, int(c["id"]))["fields"]
+	assert_eq(Words.text(repo, s, CourierCard.title(repo, s, c.id)), "Courier to " + tl)
+	var fields: Array = CourierCard.card(repo, s, c.id)["fields"]
 	assert_eq(Words.text(repo, s, fields[0][1]), "Supply orders for " + rl)
 	var e := CourierSystem.setting_out(repo, s, 0)[0] as Dictionary
 	assert_eq(String(e["town"]), town)
 	assert_eq(Words.text(repo, s, CourierSystem.headline(repo, e)), "A courier %s %s with supply orders for %s." % [
 		"leaves the capital for" if int(e["capital"]) == 1 else "rides for", tl, rl])
-	var d := SupplyLines.deliver(repo, s, c)
-	assert_eq(Words.text(repo, s, CourierSystem.headline(repo, d)), "Supply orders for %s delivered at %s." % [rl, tl])
+	assert_eq(SupplyLines.deliver(repo, s, c, c.first()).type, CourierSystem.Delivery.DELIVERED)
+	assert_eq(Words.text(repo, s, CourierSystem.headline(repo, CourierSystem.event_of("delivered", c))), "Supply orders for %s delivered at %s." % [rl, tl])
 	actions.execute(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": 25}), s)
-	var carry: Dictionary = s.couriers[s.couriers.size() - 1]
-	assert_eq(Words.text(repo, s, CourierCard.card(repo, s, int(carry["id"]))["fields"][0][1]), "Orders to carry 25 days")
+	var carry: Courier = s.couriers[s.couriers.size() - 1]
+	assert_eq(Words.text(repo, s, CourierCard.card(repo, s, carry.id)["fields"][0][1]), "Orders to carry 25 days")
 
 ## A new rate from the town the line already draws on keeps
 ## the wagons rolling — only the rate (and the order) change, no fresh ride.
@@ -253,11 +253,11 @@ func test_a_new_rate_from_the_same_town_keeps_the_line_flowing() -> void:
 		ln.warned = "town_low"
 		var c := _order_set(code, town, 1200)
 		assert_not_null(SupplyLines.line(s, code).pending)
-		SupplyLines.deliver(repo, s, c)
+		SupplyLines.deliver(repo, s, c, c.first())
 		ln = SupplyLines.line(s, code)
 		assert_eq(String(ln.state), st, "still %s" % st)
 		assert_eq(int(ln.rate), 1200)
-		assert_eq(int(ln.order_id), int(c["id"]))
+		assert_eq(int(ln.order_id), c.id)
 		assert_null(ln.pending)
 		assert_eq(int(ln.ready_day), 3)
 		assert_eq(String(ln.cut_by), "x" if st == SupplyLines.CUT else "")
@@ -278,7 +278,7 @@ func test_a_new_town_rides_afresh() -> void:
 	_run_until_no_couriers()
 	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
 	var c := _order_set(code, String(towns[1]), 1000)
-	SupplyLines.deliver(repo, s, c)
+	SupplyLines.deliver(repo, s, c, c.first())
 	assert_eq(String(SupplyLines.line(s, code).state), SupplyLines.RIDING)
 	assert_eq(String(SupplyLines.line(s, code).town), String(towns[1]))
 

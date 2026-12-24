@@ -565,7 +565,7 @@ func test_ordinary_day_transaction_keeps_its_boundary_when_advance_resumes_it() 
 func test_royal_budget_is_apportioned_once_and_survives_midday_json() -> void:
 	var data := SuiteData.open_country(SuiteData.repo())
 	var state := SuiteData.campaign(data, 42)
-	state.king_state = {"x_m": 0, "y_m": 0, "route": [[3001, 0]], "follow_code": "", "travel_state": "travelling", "last_advanced_day": 0}
+	state.king_state = King.from_dict({"x_m": 0, "y_m": 0, "route": [[3001, 0]], "follow_code": "", "travel_state": "travelling", "last_advanced_day": 0})
 	var tx := DayResolution.begin(1, false)
 	for index in 3:
 		tx.substep_index = index
@@ -590,7 +590,7 @@ func test_king_follows_column_at_every_contact_boundary() -> void:
 	var state: GameState = fixture.state
 	var code: String = fixture.code
 	Regiment.edit_of(state, code).camp_town = ""
-	state.king_state = {"x_m": fixture.start.x, "y_m": fixture.start.y, "route": [], "follow_code": code, "travel_state": "following", "last_advanced_day": 0}
+	state.king_state = King.from_dict({"x_m": fixture.start.x, "y_m": fixture.start.y, "route": [], "follow_code": code, "travel_state": "following", "last_advanced_day": 0})
 	var tx := DayResolution.begin(state.day, false)
 	var budget := ArmyMarch.day_walk_budget(data, state, code)
 	for index in 10:

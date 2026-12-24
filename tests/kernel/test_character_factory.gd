@@ -57,7 +57,7 @@ func test_opinion_change_logs_reason_and_clamps() -> void:
 	c.change_opinion(10, "test reason", 3)
 	assert_eq(c.opinion, 100)
 	assert_eq(c.opinion_log.size(), 1)
-	assert_eq(c.opinion_log[0]["reason"], "test reason")
+	assert_eq(c.opinion_log[0].reason, "test reason")
 
 func test_character_round_trip() -> void:
 	var s := SuiteData.campaign(data, 42)
@@ -66,5 +66,5 @@ func test_character_round_trip() -> void:
 	var c2 := Character.from_dict(c.to_dict())
 	assert_eq(c2.display_name, "Father Odo")
 	assert_eq(c2.opinion, c.opinion)
-	assert_eq(c2.opinion_log[0]["reason"], "rt")
+	assert_eq(c2.opinion_log[0].reason, "rt")
 	assert_eq(c2.ideology["orthodoxy"], c.ideology["orthodoxy"])

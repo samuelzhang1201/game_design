@@ -33,7 +33,7 @@ func test_form_names_and_summary() -> void:
 	assert_eq(s.men, ArmySystem.living_count(repo, state, land[0]) + ArmySystem.living_count(repo, state, land[1]))
 	assert_eq(s.slowest_km, minf(ArmyRoute.speed_km_per_day(repo, state, land[0]),
 		ArmyRoute.speed_km_per_day(repo, state, land[1])))
-	assert_eq(String(state.army_group_log[0]["reason"]), "test")
+	assert_eq(String(state.army_group_log[0].reason), "test")
 
 
 func test_too_few_and_ineligible_refused() -> void:
@@ -51,7 +51,7 @@ func test_joining_leaves_old_group_which_dissolves() -> void:
 	assert_eq(ArmyGroups.group_of(state, land[1]), second)
 	assert_eq(ArmyGroups.group_of(state, land[0]), "")
 	var tail := state.army_group_log.slice(state.army_group_log.size() - 3)
-	assert_eq(tail.map(func(e: Dictionary) -> Variant: return e["reason"]), [
+	assert_eq(tail.map(func(e: Change.Entry) -> Variant: return e.reason), [
 		Msg.make("army.group.reason.joined", {"army": "2nd Army"}), Msg.make("army.group.reason.too_few"), "test"],
 		"the kernel's own reasons are messages; a caller's are kept as given")
 	# the freed name is used again
@@ -87,5 +87,5 @@ func test_save_round_trip() -> void:
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	assert_eq(StateRecord.save_table(back.army_groups), StateRecord.save_table(state.army_groups))
 	assert_eq(back.army_group_next_id, 1)
-	assert_eq(back.army_group_log, state.army_group_log)
+	assert_eq(StateRecord.save_list(back.army_group_log), StateRecord.save_list(state.army_group_log))
 	assert_eq(ArmyGroups.group_of(back, land[1]), id)

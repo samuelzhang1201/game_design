@@ -563,6 +563,6 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 static func fee_for(data: DataRepository, state: GameState, code: String, local_ok := true) -> int:
 	if local_ok and KingSystem.can_command(data, state, code):
 		return 0
-	if not CourierSystem.joinable(state, CourierSystem.ORDINARY, code, {}).is_empty():
+	if CourierSystem.joinable(state, CourierSystem.ORDINARY, code) != null:
 		return 0
 	return CourierSystem.fee_gold(data, CourierSystem.ORDINARY)

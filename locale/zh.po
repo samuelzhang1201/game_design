@@ -1435,6 +1435,10 @@ msgstr "都城：{town}"
 msgid "card.kingdom.court"
 msgstr "宫廷：{items}"
 
+msgid "card.kingdom.court_more"
+msgid_plural "card.kingdom.court_more"
+msgstr[0] "宫廷：{items}，另有 {n} 人"
+
 msgid "card.kingdom.neighbors"
 msgstr "邻国：{items}"
 
@@ -2654,6 +2658,69 @@ msgstr "她把信折好，收进袖子里。她说，她的女王会很感动。
 
 msgid "council.template.event_c0_39s_silence.any.0.text"
 msgstr "她等了合乎礼数的那么久，然后行了一礼，比必要的低了一点，问她可不可以告诉她的女王，这封信你读了两遍。不到中午，大车就出了城门。"
+
+msgid "council.template.event_c0_40c_next.any.0.text"
+msgstr "她把头一张翻过去放下，用手掌的侧边抹平。"
+
+msgid "council.template.event_c0_40i_next.any.0.text"
+msgstr "她把头一张翻过去放下，用手掌的侧边抹平。"
+
+msgid "council.template.event_c0_40j_next.any.0.text"
+msgstr "她把头一张翻过去放下，用手掌的侧边抹平。"
+
+msgid "council.template.event_c0_40ne_on.any.0.text"
+msgstr "她用红带子把卷册扎好，夹在胳膊底下。走到门口她才想起来，楼下有个人为了阴沟的事要见你，从九点等到现在。"
+
+msgid "council.template.event_c0_40np_on.any.0.text"
+msgstr "她用红带子把卷册扎好，夹在胳膊底下。走到门口她才想起来，楼下有个人为了阴沟的事要见你，从九点等到现在。"
+
+msgid "council.template.event_c0_40ns_on.any.0.text"
+msgstr "她用红带子把卷册扎好，夹在胳膊底下。走到门口她才想起来，楼下有个人为了阴沟的事要见你，从九点等到现在。"
+
+msgid "council.template.event_c0_40tc_next.any.0.text"
+msgstr "她等了一会儿，怕你有什么地方想改。然后她把它同头一张放在一起。"
+
+msgid "council.template.event_c0_40td_next.any.0.text"
+msgstr "她等了一会儿，怕你有什么地方想改。然后她把它同头一张放在一起。"
+
+msgid "council.template.event_c0_40tg_next.any.0.text"
+msgstr "她等了一会儿，怕你有什么地方想改。然后她把它同头一张放在一起。"
+
+msgid "council.template.event_c0_40th_next.any.0.text"
+msgstr "她等了一会儿，怕你有什么地方想改。然后她把它同头一张放在一起。"
+
+msgid "council.template.event_c0_40tr_next.any.0.text"
+msgstr "她等了一会儿，怕你有什么地方想改。然后她把它同头一张放在一起。"
+
+msgid "council.template.event_c0_40tu_next.any.0.text"
+msgstr "她等了一会儿，怕你有什么地方想改。然后她把它同头一张放在一起。"
+
+msgid "council.template.event_c0_40vf_next.any.0.text"
+msgstr "她先喝了一口水。"
+
+msgid "council.template.event_c0_40vg_next.any.0.text"
+msgstr "她先喝了一口水。"
+
+msgid "council.template.event_c0_40vs_next.any.0.text"
+msgstr "她先喝了一口水。"
+
+msgid "council.template.event_c0_40w_next.any.0.text"
+msgstr "她把头一张翻过去放下，用手掌的侧边抹平。"
+
+msgid "council.template.event_c0_40wb_next.any.0.text"
+msgstr "还有一张，她说，墨还没有干。"
+
+msgid "council.template.event_c0_40wl_next.any.0.text"
+msgstr "还有一张，她说，墨还没有干。"
+
+msgid "council.template.event_c0_40wn_next.any.0.text"
+msgstr "还有一张，她说，墨还没有干。"
+
+msgid "council.template.event_c0_40wr_next.any.0.text"
+msgstr "还有一张，她说，墨还没有干。"
+
+msgid "council.template.event_c0_40wt_next.any.0.text"
+msgstr "还有一张，她说，墨还没有干。"
 
 msgid "council.template.event_ev_01_accept.any.0.text"
 msgstr "你道谢收下。大厅里某个地方，有人认定你是谦和之人。"
@@ -4385,6 +4452,18 @@ msgstr "约定是四个数字，而王室没有凑够。"
 msgid "data.chapter_card.act1.winter.title"
 msgstr "第一幕 · Louthton 之约"
 
+msgid "data.chapter_card.close.any.line"
+msgstr "卷册已经订好，统治仍在继续。"
+
+msgid "data.chapter_card.close.any.title"
+msgstr "序章终"
+
+msgid "data.chapter_card.lost.any.line"
+msgstr "你的兄长坐在你的椅子上，满堂的人都为他起立。"
+
+msgid "data.chapter_card.lost.any.title"
+msgstr "王冠易主"
+
 msgid "data.chapter_card.title.any.line"
 msgstr "Louthton 之约"
 
@@ -4623,7 +4702,7 @@ msgid "data.chapter_choice.c0_06.accept.effects.2"
 msgstr "守护者从河谷抽走自己的一份"
 
 msgid "data.chapter_choice.c0_06.accept.label"
-msgstr "继续做你的守护者——明年秋天给我看一本更好的账"
+msgstr "继续做你的守护者——今年秋收时给我看一本更好的账"
 
 msgid "data.chapter_choice.c0_06.revoke.effects.1"
 msgstr "在河谷安置王室自己的官员"
@@ -4671,7 +4750,7 @@ msgid "data.chapter_choice.c0_06p.accept.effects.3"
 msgstr "守护者从河谷抽走自己的一份"
 
 msgid "data.chapter_choice.c0_06p.accept.label"
-msgstr "继续做你的守护者——明年秋天给我看一本更好的账"
+msgstr "继续做你的守护者——今年秋收时给我看一本更好的账"
 
 msgid "data.chapter_choice.c0_06p.revoke.effects.1"
 msgstr "在河谷安置王室自己的官员"
@@ -7831,6 +7910,69 @@ msgstr "被她的女王召回国"
 
 msgid "data.chapter_choice.c0_39s.silence.label"
 msgstr "没有回信"
+
+msgid "data.chapter_choice.c0_40c.next.label"
+msgstr "我兄长呢？"
+
+msgid "data.chapter_choice.c0_40i.next.label"
+msgstr "我兄长呢？"
+
+msgid "data.chapter_choice.c0_40j.next.label"
+msgstr "我兄长呢？"
+
+msgid "data.chapter_choice.c0_40ne.on.label"
+msgstr "统治仍在继续"
+
+msgid "data.chapter_choice.c0_40np.on.label"
+msgstr "统治仍在继续"
+
+msgid "data.chapter_choice.c0_40ns.on.label"
+msgstr "统治仍在继续"
+
+msgid "data.chapter_choice.c0_40tc.next.label"
+msgstr "河谷呢？"
+
+msgid "data.chapter_choice.c0_40td.next.label"
+msgstr "河谷呢？"
+
+msgid "data.chapter_choice.c0_40tg.next.label"
+msgstr "河谷呢？"
+
+msgid "data.chapter_choice.c0_40th.next.label"
+msgstr "河谷呢？"
+
+msgid "data.chapter_choice.c0_40tr.next.label"
+msgstr "河谷呢？"
+
+msgid "data.chapter_choice.c0_40tu.next.label"
+msgstr "河谷呢？"
+
+msgid "data.chapter_choice.c0_40vf.next.label"
+msgstr "西境呢？"
+
+msgid "data.chapter_choice.c0_40vg.next.label"
+msgstr "西境呢？"
+
+msgid "data.chapter_choice.c0_40vs.next.label"
+msgstr "西境呢？"
+
+msgid "data.chapter_choice.c0_40w.next.label"
+msgstr "我兄长呢？"
+
+msgid "data.chapter_choice.c0_40wb.next.label"
+msgstr "北方呢？"
+
+msgid "data.chapter_choice.c0_40wl.next.label"
+msgstr "北方呢？"
+
+msgid "data.chapter_choice.c0_40wn.next.label"
+msgstr "北方呢？"
+
+msgid "data.chapter_choice.c0_40wr.next.label"
+msgstr "北方呢？"
+
+msgid "data.chapter_choice.c0_40wt.next.label"
+msgstr "北方呢？"
 
 msgid "data.chapter_choice.war_01.blame.effects.0"
 msgstr "因城镇陷落在议会面前受责"

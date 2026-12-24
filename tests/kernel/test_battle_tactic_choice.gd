@@ -18,8 +18,8 @@ func _field(att: Array, def: Array, king_there := true) -> Dictionary:
 	men.sort()
 	f.battle.att.commander = men[0]
 	var away := Vector2i.ZERO if king_there else Vector2i(400000, 0)
-	f.state.king_state["x_m"] = Drawn.PLACE.x + away.x
-	f.state.king_state["y_m"] = Drawn.PLACE.y + away.y
+	f.state.king_state.x_m = Drawn.PLACE.x + away.x
+	f.state.king_state.y_m = Drawn.PLACE.y + away.y
 	return f
 
 
@@ -188,8 +188,8 @@ func test_a_report_from_afar_tells_only_the_tactics_our_men_met() -> void:
 	var letter: Dictionary = MissiveWriter.king_report_payload(f.repo, f.state, [end])["details"]
 	assert_eq(letter["foe_tactics"], ["turtle"])
 	assert_false(letter.has("hint"))
-	f.state.king_state["x_m"] = Drawn.PLACE.x
-	f.state.king_state["y_m"] = Drawn.PLACE.y
+	f.state.king_state.x_m = Drawn.PLACE.x
+	f.state.king_state.y_m = Drawn.PLACE.y
 	var seen: Dictionary = MissiveWriter.king_report_payload(f.repo, f.state, [end])["details"]
 	assert_eq(seen["foe_tactics"], ["turtle", "charge"])
 	assert_eq(seen.hint["did"], "charge")

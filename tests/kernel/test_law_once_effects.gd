@@ -95,11 +95,11 @@ func _big() -> String:
 
 
 ## The courier a decree sent to a province.
-func _courier_for(sent: Array, code: String) -> Dictionary:
-	for c: Dictionary in sent:
-		if String(CourierSystem.first_order(c)["scope_key"]) == LawSystem.PROVINCE_PREFIX + code:
+func _courier_for(sent: Array[Courier], code: String) -> Courier:
+	for c: Courier in sent:
+		if c.first().scope_key == LawSystem.PROVINCE_PREFIX + code:
 			return c
-	return {}
+	return null
 
 
 ## Decree `value` of `law` with no cooldown in the way; the couriers sent.
@@ -121,7 +121,7 @@ func _lines() -> Array:
 
 
 func _deliver_all(sent: Array) -> void:
-	for c: Dictionary in sent:
+	for c: Courier in sent:
 		LawSystem.deliver(repo, s, c)
 
 
@@ -313,17 +313,17 @@ func test_a_resend_pays_nothing_for_a_province_that_already_has_the_value() -> v
 	var sent := _decree("church_policy", "endow")
 	var mine := _courier_for(sent, code)
 	# every courier but this province's arrives; its courier is lost
-	for c: Dictionary in sent:
+	for c: Courier in sent:
 		if c != mine:
 			LawSystem.deliver(repo, s, c)
-	s.couriers = s.couriers.filter(func(c: Dictionary) -> bool:
-		return String(CourierSystem.first_order(c).get("action_code", "")) != LawSystem.ACTION)
+	s.couriers = s.couriers.filter(func(c: Courier) -> bool:
+		return c.first().action_code != LawSystem.ACTION)
 	assert_true(LawSystem.is_resend(repo, s, "church_policy", "endow"))
 	var gold := _m("treasury")
 	var church := _m("church_opinion")
 	var resent := LawSystem.decree(repo, s, "church_policy", "endow")
 	assert_eq(resent.size(), 1, "a re-send rides only for the missing province")
-	assert_eq(int(CourierSystem.first_order(resent[0])["decree_id"]), int(CourierSystem.first_order(mine)["decree_id"]), "the same decree")
+	assert_eq(resent[0].first().decree_id, mine.first().decree_id, "the same decree")
 	LawSystem.deliver(repo, s, resent[0])
 	assert_eq(_m("treasury") - gold, _share("treasury", -repo.bal("church_endow_cost"), code),
 		"the missing province pays its part once")
@@ -332,7 +332,7 @@ func test_a_resend_pays_nothing_for_a_province_that_already_has_the_value() -> v
 	gold = _m("treasury")
 	LawSystem.deliver(repo, s, resent[0])
 	LawSystem.deliver(repo, s, mine)
-	for c: Dictionary in sent:
+	for c: Courier in sent:
 		LawSystem.deliver(repo, s, c)
 	assert_eq(_m("treasury"), gold, "a province that already has the value pays nothing")
 

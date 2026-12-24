@@ -42,7 +42,7 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
 	if not pending.is_empty() and String(pending.get("selected", "")) == "":
 		out["decision"] = decision(repo, state, pending)
-	for report: Dictionary in state.king_state.get("battle_reports", []):
+	for report: Dictionary in state.king_state.battle_reports:
 		# the report's title and its facts' texts, each a message or a sentence: the
 		# battle panel words and joins them
 		var lines: Array = [report.get("title", Msg.make("letter.title.king_report"))]
@@ -93,7 +93,7 @@ static func __word_ending(report: Dictionary) -> void:
 static func detailed_reports(state: GameState, realm: String) -> Array:
 	var reports := {}
 	var batch_battles := {}
-	var received: Array = state.king_state.get("battle_reports", [])
+	var received: Array = state.king_state.battle_reports
 	for report: Dictionary in received:
 		var detail: Dictionary = report.get("details", {})
 		if not detail.is_empty() and not reports.has(int(detail.battle_id)):
@@ -476,7 +476,7 @@ static func custody_observations(repo: DataRepository, state: GameState, realm: 
 
 static func prisoner_view(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
 	var known := {}
-	for report: Dictionary in state.king_state.get("battle_reports", []):
+	for report: Dictionary in state.king_state.battle_reports:
 		for row: Dictionary in report.get("custody", []):
 			if not known.has(row.id) or int(row.observed_day) > int(known[row.id].observed_day): known[row.id] = row.duplicate(true)
 	# Only a local fulfillment or a received receipt updates remote custody.
@@ -542,7 +542,7 @@ static func awaits_report(repo: DataRepository, state: GameState, code: String) 
 			if row.code == code: involved = true
 		if not involved: continue
 		var received := false
-		for report: Dictionary in state.king_state.get("battle_reports", []):
+		for report: Dictionary in state.king_state.battle_reports:
 			if int(report.get("details", {}).get("battle_id", -1)) == int(record.battle_id): received = true
 		if not received: return true
 	return false
@@ -553,7 +553,7 @@ static func known_unit(repo: DataRepository, state: GameState, code: String) -> 
 		return {"fit": MilitaryRoster.fit(state, code), "wounded": MilitaryRoster.living(state, code) - MilitaryRoster.fit(state, code),
 			"morale": entry.morale if entry != null else 0, "supplies": entry.supplies if entry != null else 0, "day": state.absolute_day()}
 	var known := {}
-	for report: Dictionary in state.king_state.get("battle_reports", []):
+	for report: Dictionary in state.king_state.battle_reports:
 		var reading: Dictionary = report.get("unit_readings", {}).get(code, {})
 		if not reading.is_empty() and int(reading.day) > int(known.get("day", -1)): known = reading.duplicate(true)
 	return known

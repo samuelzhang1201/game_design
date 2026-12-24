@@ -67,7 +67,7 @@ var _qual: Map3DQualityView
 ## DEV MODE: every realm's regiments, set from the pause menu (the context's once loaded).
 var _dev := false
 var _battle_snapshot: Dictionary = {}
-var _snapshot: Dictionary = {}
+var _snapshot := Map3DSnapshot.new()
 var _meta: Dictionary = {}
 var _loaded := false
 var _tried := false
@@ -495,7 +495,7 @@ func set_layer_visible(layer: String, on: bool) -> void:
 
 
 ## Copied presentation data from the UI bridge, safe before a world loads.
-func apply_snapshot(snapshot: Dictionary) -> void:
+func apply_snapshot(snapshot: Map3DSnapshot) -> void:
 	_snapshot = snapshot
 	if _ctx != null:
 		_king.apply_snapshot(snapshot)

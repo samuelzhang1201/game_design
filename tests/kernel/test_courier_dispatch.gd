@@ -53,24 +53,24 @@ func _capital_px() -> Vector2:
 func test_a_courier_rides_from_the_capital_to_the_regiment() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
-	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, {"action_code": "ARMY_GARRISON"})
+	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
 	var home := ArmyRoute.pack_to_metres(repo, _capital_px())
-	assert_eq(Vector2i(int(c["x_m"]), int(c["y_m"])), home, "he sets out from the capital")
+	assert_eq(c.at(), home, "he sets out from the capital")
 	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
-	var last: Array = (c["path"] as Array).back()
+	var last: Array = c.path.back()
 	assert_eq(Vector2i(int(last[0]), int(last[1])), at, "his road ends at the column")
-	assert_eq(int(c["id"]), 1)
+	assert_eq(c.id, 1)
 	assert_eq(s.next_courier_id, 1)
 	assert_eq(s.couriers.size(), 1)
-	assert_eq(int(c["days"]), 0)
-	assert_eq(String(c["target"]), code)
+	assert_eq(c.days, 0)
+	assert_eq(c.target, code)
 
 
 func test_most_of_the_way_is_on_the_roads() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, _marcher(), {"action_code": "ARMY_GARRISON"})
+	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, _marcher(), CourierOrder.new("ARMY_GARRISON"))
 	var kinds: Dictionary = {}
-	for p: Array in c["path"]:
+	for p: Array in c.path:
 		kinds[String(p[2])] = true
 	for k: String in kinds:
 		assert_true(k in ["road", "trail", "offroad", "river", "sea"], k)
@@ -112,7 +112,7 @@ func test_the_estimate_is_the_dispatched_couriers() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
 	var eta := CourierSystem.eta_days(repo, s, CourierSystem.ORDINARY, code)
-	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, {"action_code": "ARMY_GARRISON"})
+	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
 	assert_eq(CourierSystem.days_left(repo, s, c), eta)
 	assert_gt(eta, 0)
 
@@ -127,11 +127,11 @@ func test_a_fleet_takes_no_courier() -> void:
 ## "Across country" while he sits in the capital.
 func test_his_road_does_not_begin_where_he_stands() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, _marcher(), {"action_code": "ARMY_GARRISON"})
-	var first: Array = (c["path"] as Array)[0]
-	assert_ne(Vector2i(int(first[0]), int(first[1])), Vector2i(int(c["x_m"]), int(c["y_m"])),
+	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, _marcher(), CourierOrder.new("ARMY_GARRISON"))
+	var first: Array = c.path[0]
+	assert_ne(Vector2i(int(first[0]), int(first[1])), c.at(),
 		"no zero-length first leg")
-	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))
+	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, c.id))
 	for f: Array in card["fields"]:
 		if String(f[0]) == "ground":
 			assert_ne(String(f[1]), "Across country", "a courier in the capital is on the road")

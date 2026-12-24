@@ -214,8 +214,8 @@ func test_actual_day_delivery_json_and_retry_strike_the_same_flank() -> void:
 	f.battle.att.order.kind = "hold"
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "flank", "unit": flanker, "battle_id": Drawn.ID,
 		"task": "flank", "target_unit": f.def[0]}).status, "pending")
-	var courier := {"target": flanker}
-	var order := {"action_code": "BATTLE_TASK", "unit_task_id": "flank"}
+	var courier := Courier.new(0, "", flanker)
+	var order := CourierOrder.UnitWarrant.new("flank")
 	assert_eq(CourierSystem.deliver_one(f.repo, f.state, courier, order).type, "delivered")
 	var received: Dictionary = f.state.unit_tasks.duplicate(true)
 	CourierSystem.deliver_one(f.repo, f.state, courier, order)
@@ -300,8 +300,8 @@ func test_contact_in_an_old_battle_does_not_pass_to_a_new_one() -> void:
 func test_field_side_route_uses_saved_substep_budget_and_json_continuity() -> void:
 	var f := _fixture()
 	Regiment.edit_of(f.state, f.enemy).x_m = BASE.x + 8000
-	assert_eq(CourierSystem.deliver_one(f.repo, f.state, {"target": f.a},
-		{"action_code": "BATTLE_TASK", "unit_task_id": "flank"}).type, "delivered")
+	assert_eq(CourierSystem.deliver_one(f.repo, f.state, Courier.new(0, "", f.a),
+		CourierOrder.UnitWarrant.new("flank")).type, "delivered")
 	f.state.battles.clear()
 	Regiment.edit_of(f.state, f.a).unset("camp_state")
 	Regiment.edit_of(f.state, f.a).march.unset("departure")

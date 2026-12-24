@@ -81,9 +81,9 @@ func test_the_courier_carries_the_waypoints_and_delivers_the_route() -> void:
 	var rt := _route(s, r)
 	actions.execute(_march(code, rt["to"], [rt["wp"]]), s)
 	assert_eq(s.couriers.size(), 1)
-	var order: Dictionary = CourierSystem.first_order(s.couriers[0])
+	var order: CourierOrder.March = s.couriers[0].first()
 	var wm := ArmyRoute.pack_to_metres(repo, rt["wp"])
-	assert_eq(order["waypoints_m"], [[wm.x, wm.y]], "whole metres on the courier")
+	assert_eq(order.waypoints_m, [[wm.x, wm.y]], "whole metres on the courier")
 	var promised := CourierSystem.days_to_arrival(repo, s, code)
 	assert_eq(promised, CourierSystem.arrival_days(repo, s, code, rt["to"], Vector2(-1, -1), -1, [rt["wp"]]),
 		"the arrival read off a riding order counts its route")
@@ -104,7 +104,7 @@ func test_a_march_without_waypoints_carries_none() -> void:
 	var code := String(r["regiment_code"])
 	var rt := _route(s, r)
 	actions.execute(ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": rt["to"].x, "y": rt["to"].y}), s)
-	assert_false(CourierSystem.first_order(s.couriers[0]).has("waypoints_m"))
+	assert_eq(s.couriers[0].first().waypoints_m, [])
 
 
 func test_a_draft_keeps_its_waypoints_and_its_load() -> void:

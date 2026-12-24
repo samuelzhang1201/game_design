@@ -53,8 +53,8 @@ func test_a_foes_strength_is_the_estimate_in_quarters() -> void:
 
 func test_an_own_unit_the_king_can_reach_is_known_to_the_man() -> void:
 	var battle := _battle(900)
-	state.king_state["x_m"] = Units.at_m(repo, state, own).x
-	state.king_state["y_m"] = Units.at_m(repo, state, own).y
+	state.king_state.x_m = Units.at_m(repo, state, own).x
+	state.king_state.y_m = Units.at_m(repo, state, own).y
 	assert_true(BattlePresentation.local_unit(repo, state, own), "the king is by")
 	Personnel.move(repo, state, own, "fit", "wounded", 60)
 	Personnel.move(repo, state, own, "fit", "dead", 17)
@@ -68,8 +68,8 @@ func test_an_own_unit_the_king_can_reach_is_known_to_the_man() -> void:
 func test_an_own_unit_far_from_the_king_stands_as_last_reported() -> void:
 	var battle := _battle(900)
 	var at := Units.at_m(repo, state, own)
-	state.king_state["x_m"] = at.x + 10 * int(repo.bal("king_command_radius_m"))
-	state.king_state["y_m"] = at.y
+	state.king_state.x_m = at.x + 10 * int(repo.bal("king_command_radius_m"))
+	state.king_state.y_m = at.y
 	assert_true(BattlePresentation.awaits_report(repo, state, own), "nobody has told him")
 	assert_false(KnownStrength.of(repo, state, battle, own).stale, "nor has there been anything to tell")
 	battle.rounds = 2
@@ -78,8 +78,8 @@ func test_an_own_unit_far_from_the_king_stands_as_last_reported() -> void:
 	Regiment.edit_of(state, own).morale = 21
 	var known := KnownStrength.of(repo, state, battle, own)
 	assert_eq([known.men, known.brought, known.stale, known.shaken], [900, 900, true, false], "as it came, and no word of its heart")
-	state.king_state["battle_reports"] = [{"unit_readings": {own: {"fit": 640, "wounded": 0, "morale": 25, "supplies": 3, "day": state.absolute_day() - 1}}}]
+	state.king_state.battle_reports = [{"unit_readings": {own: {"fit": 640, "wounded": 0, "morale": 25, "supplies": 3, "day": state.absolute_day() - 1}}}]
 	known = KnownStrength.of(repo, state, battle, own)
 	assert_eq([known.men, known.brought, known.stale, known.shaken], [640, 900, true, true], "as the rider told it")
-	state.king_state["battle_reports"][0]["unit_readings"][own]["day"] = state.absolute_day()
+	state.king_state.battle_reports[0]["unit_readings"][own]["day"] = state.absolute_day()
 	assert_false(KnownStrength.of(repo, state, battle, own).stale, "word of the last round is no old word")

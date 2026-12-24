@@ -274,9 +274,9 @@ func test_the_missing_places_list_names_each_with_days_left() -> void:
 	# one courier is lost on the road
 	var gone_key := ""
 	for i in session.kernel.state.couriers.size():
-		var o: Dictionary = CourierSystem.first_order(session.kernel.state.couriers[i])
-		if String(o.get("law", "")) == "tax_rate":
-			gone_key = String(o["scope_key"])
+		var o := session.kernel.state.couriers[i].first() as CourierOrder.Decree
+		if o != null and o.law == "tax_rate":
+			gone_key = o.scope_key
 			session.fixture(func(s: GameState) -> void: s.couriers.remove_at(i))
 			break
 	session.fixture()
@@ -302,8 +302,8 @@ func test_the_missing_places_list_names_each_with_days_left() -> void:
 	await _click_on(r, send)
 	assert_signal_emit_count(screen, "decreed", 1)
 	assert_eq(session.kernel.state.couriers.size(), before + 1)
-	var again: Dictionary = session.kernel.state.couriers[session.kernel.state.couriers.size() - 1]
-	assert_eq(String(CourierSystem.first_order(again)["scope_key"]), gone_key)
+	var again: Courier = session.kernel.state.couriers[session.kernel.state.couriers.size() - 1]
+	assert_eq((again.first() as CourierOrder.Decree).scope_key, gone_key)
 
 
 func test_a_second_press_of_laws_closes_it() -> void:

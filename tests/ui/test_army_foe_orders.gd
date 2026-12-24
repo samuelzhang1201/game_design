@@ -53,8 +53,8 @@ func test_attack_sends_every_selected_unit_after_the_foe() -> void:
 	_menu.id_pressed.emit(ArmyOrderMenu.FOE_BASE)
 	await wait_process_frames(2)
 	for code: String in _mine:
-		var order := CourierSystem.march_order(CourierSystem.pending_for(session.kernel.state, code))
-		assert_eq(String(order.get("foe", "")), _foe, "%s has the order on its way" % code)
+		var order := CourierSystem.riding_march(session.kernel.state, code)
+		assert_eq(order.foe if order != null else "", _foe, "%s has the order on its way" % code)
 
 
 ## Selecting a unit opens its own menu: the right click on the foe is the map's all the same.

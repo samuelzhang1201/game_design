@@ -66,10 +66,7 @@ static func __route_battle(repo: DataRepository, state: GameState, id: int, toda
 		BattleEvents.receive_report(state, report)
 	elif writes:
 		place["report"] = __report(repo, state, id, told)
-		var courier := CourierSystem.dispatch_king_report(repo, state, id, place)
-		if not courier.is_empty():
-			state.king_state["last_report_dispatched"] = {"courier_id": int(courier.id), "battle_id": id,
-				"day": state.absolute_day(), "fee_gold": 0}
+		CourierSystem.dispatch_king_report(repo, state, id, place)
 
 
 ## Keeps `today` for battle `id`'s next letter, after what was `held` already.
@@ -81,7 +78,7 @@ static func __hold(state: GameState, id: int, held: Array, today: Array, seen: b
 	else:
 		for event: Dictionary in rows:
 			event["unseen"] = true
-	(state.king_state.get_or_add("battle_untold", {}) as Dictionary)[str(id)] = held + rows
+	King.edit_of(state).battle_untold[str(id)] = held + rows
 
 
 static func __king_there(repo: DataRepository, state: GameState, id: int, today: Array, place: Dictionary) -> bool:
@@ -114,10 +111,12 @@ static func tells(e: Dictionary) -> bool:
 ## What was held for battle `id` and for the battles merged into it, oldest battle first; it is no
 ## longer held.
 static func __take_held(state: GameState, id: int) -> Array:
-	var held: Dictionary = state.king_state.get("battle_untold", {})
+	var held := state.king_state.battle_untold
 	var keys: Array = held.keys().filter(func(key: String) -> bool: return BattleSystem.canonical(state, int(key)) == id)
 	keys.sort_custom(func(a: String, b: String) -> bool: return int(a) < int(b))
 	var out: Array = []
+	if not keys.is_empty():
+		held = King.edit_of(state).battle_untold
 	for key: String in keys:
 		out.append_array(held[key])
 		held.erase(key)
@@ -126,10 +125,9 @@ static func __take_held(state: GameState, id: int) -> Array:
 
 ## A battle that is gone writes no more.
 static func __forget_ended(state: GameState) -> void:
-	var held: Dictionary = state.king_state.get("battle_untold", {})
-	for key: String in held.keys():
+	for key: String in state.king_state.battle_untold.keys():
 		if BattleSystem.battle_by_id(state, BattleSystem.canonical(state, int(key))) == null:
-			held.erase(key)
+			King.edit_of(state).battle_untold.erase(key)
 
 
 ## `events` with their rounds made one: the days from `from_round` to `round`, each unit's dead,

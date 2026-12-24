@@ -24,8 +24,8 @@ func before_each() -> void:
 	repo.balance["king_command_radius_m"] = 1.0
 	s.metrics["treasury"] = 100
 	var at := _at(a)
-	s.king_state["x_m"] = at.x
-	s.king_state["y_m"] = at.y
+	s.king_state.x_m = at.x
+	s.king_state.y_m = at.y
 	# B stands 50 km from A, beyond the (shrunk) command radius
 	Regiment.edit_of(s, b).x_m = at.x + 50000
 	Regiment.edit_of(s, b).y_m = at.y
@@ -177,7 +177,7 @@ func test_json_roundtrip_mid_ride_keeps_the_task_and_the_courier() -> void:
 func test_a_lost_courier_leaves_the_unit_pending_with_a_reason() -> void:
 	actions.execute(_req("r1"), s)
 	var id := String(s.army_tasks.keys()[0])
-	s.couriers[0]["days"] = int(repo.bal("courier_max_days"))
+	s.couriers[0].days = int(repo.bal("courier_max_days"))
 	CourierSystem.ride_day(repo, s)
 	assert_true(s.couriers.is_empty())
 	assert_eq(_unit(id, b)["status"], "pending")

@@ -91,35 +91,34 @@ static func tier_for(repo: DataRepository, axis: String, score_value: int, confi
 	return t
 
 
+## What `development_log` calls a realm's score on an axis.
+static func path_of(realm: String, axis: String) -> String:
+	return realm + "." + axis
+
+
 ## Move a score by `delta` (clamped to 0..1000) for a reason. Returns the
-## applied move {axis, realm, delta, reason, from_tier, to_tier}, {} when
+## line it wrote in the log, between the tiers before and after; null when
 ## nothing moved. A tier change sets its crossing flag.
 ## `reason` is a message (Msg); a String is shown as written.
 static func move(repo: DataRepository, state: GameState, realm: String, axis: String,
-		delta: int, reason: Variant) -> Dictionary:
+		delta: int, reason: Variant) -> Change.Entry:
 	DevelopmentSystem.seed(repo, state)
 	if not state.development.has(realm):
-		return {}
+		return null
 	var before := score(state, realm, axis)
 	var after := clampi(before + delta, 0, SCORE_MAX)
 	var applied := after - before
 	if applied == 0:
-		return {}
+		return null
 	var from_tier := tier(state, realm, axis)
 	var to_tier := tier_for(repo, axis, after, from_tier)
 	state.development[realm][axis] = after
 	state.development[realm]["tier_" + axis] = to_tier
 	if to_tier != from_tier:
 		_flag(repo, state, realm, axis, from_tier, to_tier)
-	var result := {"axis": axis, "realm": realm, "delta": applied, "reason": reason,
-		"from_tier": from_tier, "to_tier": to_tier}
-	var entry := result.duplicate()
-	entry["tick"] = state.tick
-	state.development_log.append(entry)
-	var keep := maxi(int(repo.bal("dev_log_keep")), 1)
-	if state.development_log.size() > keep:
-		state.development_log = state.development_log.slice(state.development_log.size() - keep)
-	return result
+	var entry := Change.Entry.of(state.tick, path_of(realm, axis), "", reason).by(applied, true).between(str(from_tier), str(to_tier))
+	ChangeLog.add(state.development_log, entry, maxi(int(repo.bal("dev_log_keep")), 1))
+	return entry
 
 
 static func _flag(repo: DataRepository, state: GameState, realm: String, axis: String,
@@ -333,8 +332,8 @@ static func _take_step(repo: DataRepository, state: GameState, step: Step, out: 
 	if step == null:
 		return
 	var applied := DevelopmentSystem.move(repo, state, step.realm, step.axis, int(step.delta), step.reason)
-	if not applied.is_empty():
-		out.append(Step.new(step.realm, step.axis, int(applied["delta"]), step.reason))
+	if applied != null:
+		out.append(Step.new(step.realm, step.axis, int(applied.delta), step.reason))
 
 
 static func _file(state: GameState, steps: Array[Step]) -> void:

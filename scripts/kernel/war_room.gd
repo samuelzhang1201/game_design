@@ -138,39 +138,36 @@ static func pennant_of(repo: DataRepository, state: GameState, code: String) -> 
 	var delivered := record.order_given() if record != null else 0
 	# each order ranked by its courier's id, then its place among his orders
 	# (one courier may carry a march and the halt after it)
-	var march: Dictionary = {}
-	var halt: Dictionary = {}
+	var march: CourierOrder.March = null
+	var issued := 0
+	var halted := 0
 	var march_k := -1
 	var halt_k := -1
-	for c: Dictionary in state.couriers:
-		if String(c["target"]) != code or int(c["id"]) < delivered:
+	for c in state.couriers:
+		if c.target != code or c.id < delivered:
 			continue
-		var all := CourierSystem.orders_of(c)
-		for i in all.size():
-			var kind := String((all[i] as Dictionary).get("action_code", ""))
-			var k := int(c["id"]) * 1000 + i
-			if kind == "ARMY_MARCH" and k > march_k:
-				march = {"courier": c, "order": all[i]}
+		for i in c.orders.size():
+			var k := c.id * 1000 + i
+			if c.orders[i] is CourierOrder.March and k > march_k:
+				march = c.orders[i]
+				issued = c.issued
 				march_k = k
-			elif kind == "ARMY_GARRISON" and k > halt_k:
-				halt = {"courier": c}
+			elif c.orders[i].action_code == "ARMY_GARRISON" and k > halt_k:
+				halted = c.issued
 				halt_k = k
 	var at := Vector2(-1, -1)
 	var status := ""
-	var issued := 0
-	if not march.is_empty():
-		var o: Dictionary = march["order"]
-		at = ArmyRoute.metres_to_pack(repo, Vector2i(int(o["dest_x_m"]), int(o["dest_y_m"])))
+	if march != null:
+		at = march.dest_px(repo)
 		status = "riding"
-		issued = int((march["courier"] as Dictionary).get("issued", 0))
 	elif ArmyRoute.order_of(repo, state, code) == ArmySystem.ORDER_MARCH:
 		at = ArmyRoute.destination_of(repo, state, code)
 		status = "received"
 	else:
 		return {}
-	if not halt.is_empty() and halt_k > march_k:
+	if halt_k > march_k:
 		status = "countermanded"
-		issued = int((halt["courier"] as Dictionary).get("issued", 0))
+		issued = halted
 	return {"at": at, "status": status, "issued": issued}
 
 

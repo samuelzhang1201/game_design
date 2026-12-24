@@ -119,7 +119,7 @@ func test_receipt_rechecks_law_and_missing_unit_and_deadline_lapse_pending_task(
 		var out := actions.execute(_request(f, problem), f.state)
 		assert_true(out.ok)
 		if not out.ok: continue
-		var courier: Dictionary = f.state.couriers[0]
+		var courier: Courier = f.state.couriers[0]
 		if problem == "law":
 			f.state.battles[0].talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 			assert_eq(CourierSystem.deliver(f.repo, f.state, courier).type, "lapsed")
@@ -149,8 +149,8 @@ func test_delivery_rejects_changed_realm_or_wrong_courier_recipient() -> void:
 	var f := _fixture()
 	var actions := ActionSystem.new(f.repo)
 	assert_true(actions.execute(_request(f, "sent"), f.state).ok)
-	var courier: Dictionary = f.state.couriers[0]
-	var wrong := courier.duplicate(true)
+	var courier: Courier = f.state.couriers[0]
+	var wrong := courier.clone()
 	wrong.target = f.b
 	assert_eq(CourierSystem.deliver(f.repo, f.state, wrong).type, "lapsed")
 	assert_eq(f.state.unit_tasks[f.a].orders.sent.status, "pending")
@@ -189,8 +189,8 @@ func test_cancellation_waits_for_receipt_and_blocks_older_warrant_after_json() -
 	var pending_before: Dictionary = saved.to_dict()
 	assert_eq(actions.execute(req, saved).to_dict(), out.to_dict())
 	assert_eq(saved.to_dict(), pending_before)
-	var courier: Dictionary = saved.couriers[0].duplicate(true)
-	courier.orders = [{"action_code": "BATTLE_TASK", "unit_task_id": "cancel"}]
+	var courier: Courier = saved.couriers[0].clone()
+	courier.orders = [CourierOrder.UnitWarrant.new("cancel")]
 	assert_eq(CourierSystem.deliver(f.repo, saved, courier).type, "delivered")
 	assert_true(BattleTaskSystem.current(saved, f.a).is_empty())
 	assert_eq(saved.unit_tasks[f.a].orders.active.status, "cancelled")
@@ -249,7 +249,7 @@ func test_cancellation_receipt_rechecks_control_and_lapses_with_courier() -> voi
 		assert_eq(actions.validate(_cancel(f, problem), f.state), Msg.ok())
 		if not Msg.is_ok(actions.validate(_cancel(f, problem), f.state)): continue
 		assert_true(actions.execute(_cancel(f, problem), f.state).ok)
-		var courier: Dictionary = f.state.couriers[0]
+		var courier: Courier = f.state.couriers[0]
 		match problem:
 			"foreign": f.state.army_roster[f.a]["kingdom_code"] = f.repo.resolve_realm("raider_realm")
 			"missing": f.state.regiments.erase(f.a)
@@ -294,7 +294,7 @@ func test_cancellation_is_received_when_the_actual_courier_finishes_riding() -> 
 	BattleTaskSystem.deliver_task(f.repo, f.state, "old")
 	assert_true(actions.execute(_cancel(f, "riding"), f.state).ok)
 	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
-	var courier: Dictionary = saved.couriers[0]
+	var courier: Courier = saved.couriers[0]
 	# Resume the saved rider at the recipient after his final road segment.
 	courier.x_m = courier.aim_x_m
 	courier.y_m = courier.aim_y_m

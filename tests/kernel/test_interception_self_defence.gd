@@ -21,8 +21,8 @@ func _fixture() -> Dictionary:
 	assert_eq(BattleLines.opposite(f.battle, f.a), f.interceptor)
 	var raw := {"id": "flank", "unit": f.a, "battle_id": Drawn.ID, "task": "flank", "target_unit": f.target}
 	assert_eq(BattleTaskSystem.issue_task(repo, f.state, raw).get("status"), "pending")
-	assert_eq(CourierSystem.deliver_one(repo, f.state, {"target": f.a},
-		{"action_code": "BATTLE_TASK", "unit_task_id": "flank"}).type, "delivered")
+	assert_eq(CourierSystem.deliver_one(repo, f.state, Courier.new(0, "", f.a),
+		CourierOrder.UnitWarrant.new("flank")).type, "delivered")
 	return f
 
 
@@ -175,7 +175,7 @@ func test_real_field_encounter_pauses_task_and_keeps_known_target_geometry() -> 
 	var replay := Drawn.roundtrip(f.state)
 	for state: GameState in [f.state, replay]:
 		var before: Dictionary = state.unit_tasks.duplicate(true)
-		CourierSystem.deliver_one(f.repo, state, {"target": f.a}, {"action_code": "BATTLE_TASK", "unit_task_id": "flank"})
+		CourierSystem.deliver_one(f.repo, state, Courier.new(0, "", f.a), CourierOrder.UnitWarrant.new("flank"))
 		assert_eq(state.unit_tasks, before, "redelivery cannot clear the obstruction or replace the target")
 		var b := BattleSystem.battle_of(state, f.a)
 		b.side(BattleRules.side_of(b, f.interceptor)).order = Battle.Order.new("retreat")

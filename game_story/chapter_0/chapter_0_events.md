@@ -1,6 +1,6 @@
 # Chapter 0 — The Bond of the Louthton
 
-Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), the first eight beats of Act II (C0-20 to C0-27 in 27 entries) the two beats that turn it into Act III (C0-30 and C0-31 in 11 entries) C0-32 (in 3), C0-36 and C0-37 (in 4), and C0-38 (in 8) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
+Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), the first eight beats of Act II (C0-20 to C0-27 in 27 entries) the two beats that turn it into Act III (C0-30 and C0-31 in 11 entries) C0-32 (in 3), C0-36 and C0-37 (in 4), C0-38 (in 8), and the chapter's close, C0-40 (in 21), are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
 
 **This file is loaded at runtime.** `StorySource` reads each `### C0-NN` heading — the title after the `·` and the prose after the `**Scene:**` label on the Trigger line — and the game shows both verbatim. Keep the headings and the labels intact. The `**Choices:**` line is design description only; the implemented choices are the CSV's.
 
@@ -46,6 +46,7 @@ A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1**
 | 27 | Spring 61 | C0-36 Between Brothers or C0-36K, by whether the knife is still between them: the first council from this month on at which Tomas thinks well of the king and has had no promise broken |
 | 27 | Spring 61 | C0-37 The Duke Alone or C0-37S, by how his friends went: the first council from this month on at which his party stands in name only. Where both may come, C0-36 does |
 | 33 | Autumn 61 | C0-39 A Letter from the North, in the text the river road and the war chest earned |
+| 34 | Winter 1 | C0-40 The Chapter's Close, five pages in one council: Act I, the king's brother, the valley, the west and the north, each in the text the reign earned. The first council from this month on once all three stories have ended (`chapter_arcs.csv`), the last of them in month 36. Another matter due that month goes first |
 
 Obstruction costs a month: hold the king's tax carts and every beat after it lands a month later, and the year is read out in the first week of winter instead of on the threshing floor. The two shortcuts through C0-03 that never open the ledger (burning it, leaving it in Quill's box) wait two months instead of one, so the chapter keeps its calendar whichever way it is played.
 
@@ -126,12 +127,12 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 **Choices:** ① Put it before the whole council. ② The strongbox — not a word. ③ Send for my cousin first.
 
 ### C0-06 · The Duke's Offer — `chapter · template`
-**Trigger:** chained from C0-05 or C0-03S/C0-03A. **Scene:** Your half-brother asks for the floor and gets it, because he always does. He has held the valley's granary keys since the northern war and he proposes, reasonably, warmly, with one open palm, to go on holding them — a crown does not count sacks, he says, a warden counts sacks. Then he gives you the way out, and the way out is a number. Let him keep the keys, or take them back and prove by next autumn's harvest that the crown counts better than he does: a full treasury, full stores, a quiet valley and a fed one. The council writes the four figures down. The Steward remarks, without looking up from the page, that the first of them does not wait on the valley: the rate of the tax is a law, the laws are yours to give, and the people will know whose it was. Malvern, who can barely hold the pen, writes them down twice.
+**Trigger:** chained from C0-05 or C0-03S/C0-03A. **Scene:** Your half-brother asks for the floor and gets it, because he always does. He has held the valley's granary keys since the northern war and he proposes, reasonably, warmly, with one open palm, to go on holding them — a crown does not count sacks, he says, a warden counts sacks. Then he gives you the way out, and the way out is a number. Let him keep the keys, or take them back and prove by this autumn's harvest that the crown counts better than he does: a full treasury, full stores, a quiet valley and a fed one. The council writes the four figures down. The Steward remarks, without looking up from the page, that the first of them does not wait on the valley: the rate of the tax is a law, the laws are yours to give, and the people will know whose it was. Malvern, who can barely hold the pen, writes them down twice.
 
-**Choices:** ① Keep the wardenship — and show me a better ledger next autumn. ② The granaries answer to the crown from today — four and a half thousand gold to install the crown's own officers. ③ Half the keys — the Steward holds the other half.
+**Choices:** ① Keep the wardenship — and show me a better ledger this autumn. ② The granaries answer to the crown from today — four and a half thousand gold to install the crown's own officers. ③ Half the keys — the Steward holds the other half.
 
 ### C0-06P · The Duke's Offer — `chapter · template`
-**Trigger:** chained from C0-05, the book read to the council. **Scene:** The book is still on the table when your half-brother asks for the floor, and he gets it, because he always does. This room has heard both columns read aloud, and nobody looks at him while he speaks. He makes the offer all the same, in the same warm voice, with the same open palm: he has held the valley's granary keys since the northern war and he proposes to go on holding them. Let him, or take them back and prove by next autumn's harvest that the crown counts better than he does: a full treasury, full stores, a quiet valley and a fed one. The Chancellor does not speak. The Steward speaks for him, and says that he keeps his chair until the harvest is counted, because nobody else can read his entries, and not a day longer. Then she says, for herself, that the first of the four figures does not wait on the valley: the rate of the tax is a law, the laws are yours to give, and the people will know whose it was. The council writes the four figures down. Malvern, who can barely hold the pen, writes them down twice.
+**Trigger:** chained from C0-05, the book read to the council. **Scene:** The book is still on the table when your half-brother asks for the floor, and he gets it, because he always does. This room has heard both columns read aloud, and nobody looks at him while he speaks. He makes the offer all the same, in the same warm voice, with the same open palm: he has held the valley's granary keys since the northern war and he proposes to go on holding them. Let him, or take them back and prove by this autumn's harvest that the crown counts better than he does: a full treasury, full stores, a quiet valley and a fed one. The Chancellor does not speak. The Steward speaks for him, and says that he keeps his chair until the harvest is counted, because nobody else can read his entries, and not a day longer. Then she says, for herself, that the first of the four figures does not wait on the valley: the rate of the tax is a law, the laws are yours to give, and the people will know whose it was. The council writes the four figures down. Malvern, who can barely hold the pen, writes them down twice.
 
 **Choices:** the three of C0-06. Leaving him the keys now costs legitimacy: the council has heard what he did with them.
 
@@ -176,7 +177,7 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 **Choices:** ① Read it out — every column. ② Walk the fields first; the figures will keep. ③ Let the Steward read it to the council without me.
 
 ### C0-12 · The Last Reckoning — `chapter · template`
-**Trigger:** chained from C0-11, the second month of winter on every road. **Scene:** He comes to you privately, which he has not done since you were boys. There is one candle on the table between you, and his hand with the ring on it lies beside it, not quite still. He does not deny the arithmetic, whether or not you have ever read it. He says — and this is the part you will remember — that he took the valley's grain because somebody had to feed the valley through your father's war, that he sold it because coin keeps and grain does not, and that if that book is ever put on the council table you will be right — and his son, who is seventeen and standing in the corridor outside, will inherit the grudge along with nothing else.
+**Trigger:** chained from C0-11, the second month of winter on every road. **Scene:** Your brother comes to you privately, which he has not done since you were boys. There is one candle on the table between you, and his hand with the ring on it lies beside it, not quite still. He does not deny the arithmetic, whether or not you have ever read it. He says — and this is the part you will remember — that he took the valley's grain because somebody had to feed the valley through your father's war, that he sold it because coin keeps and grain does not, and that if that book is ever put on the council table you will be right — and his son, who is seventeen and standing in the corridor outside, will inherit the grudge along with nothing else.
 
 **Choices:** ① Put it on the table in the morning (the Chancellor is gone before it gets there). ② Settle it between us — fifteen hundred gold and his resignation. ③ There is nothing left to settle.
 
@@ -494,6 +495,90 @@ The endings close the act and not the chain. The next council sits in month 13, 
 **Trigger:** chained from the lament, month 33: the raiders' war chest was found (`war_silver_found`, W-05). **Scene:** Envoy Petra Kolev has asked for the small room and not the hall. The Steward has already been paid for the candles in the Envoys' Wing, to the last stub, and through the window you can see the trunks being roped on to a cart. The wax on the letter is red, with a silver sickle pressed into it, and you have both seen it before. Nobody mentions a chest. The letter is from her queen, and it is beautifully written. The Emperor's health is delicate, it says, and he has gone to live in her winter palace, where the air is good. He has been pleased to name her Protector of {empire_realm}, and to let her sign for him in everything that might tire him. She is sure that all his neighbours will wish to come in the spring and kneel to him, and she looks forward to receiving them. The Emperor has put his own name to it, to show that he is content. Under the name, in the same ink and very small, he has added that every window in the palace looks on to the courtyard. Envoy Kolev has watched you read as far as that, and now she is looking at the fire. She has been called home, she says. Her queen does not need an envoy here any longer. She would like to have an answer to carry, and to be on the north road before the snow is.
 **Choices:** as C0-39.
 
+### C0-40J · The Chapter's Close — `chapter · template`
+**Trigger:** the close of the chapter (`c0_br_close`), Act I having ended on A Just Beginning (`c0_end_just`). **Scene:** The Steward has brought up the crown's roll. One is written every three years, for whoever sits here next, and she would like you to hear it before it is sewn. The first sheet is the year of the bond. It was kept, she reads, and the book went down the long table for everybody to see, and in the valley they tolled the mill bells for an hour. She never found out who started it, and she has put that down as well. Your brother's son was standing by the door. That is not on the sheet, she says, but she remembers his face.
+**Choices:** ① And my brother? (the page of the king's brother opens in the same council (`c0_br_close_tomas`)).
+
+### C0-40C · The Chapter's Close — `chapter · template`
+**Trigger:** the same, Act I having ended on The Compromising King (`c0_end_compromise`). **Scene:** The Steward has brought up the crown's roll. One is written every three years, for whoever sits here next, and she would like you to hear it before it is sewn. The first sheet is the year of the bond. It was kept, she reads, and the accounts balanced, and nobody was blamed for anything. The writing stops halfway down. She has left the rest of the sheet white, and she does not say why. You know what would go there. So does everybody who sat at this table that winter, and they have all been very civil about it ever since.
+**Choices:** as C0-40J.
+
+### C0-40I · The Chapter's Close — `chapter · template`
+**Trigger:** the same, Act I having ended on The Iron Crown (`c0_end_iron`). **Scene:** The Steward has brought up the crown's roll. One is written every three years, for whoever sits here next, and she would like you to hear it before it is sewn. The first sheet is the year of the bond. It was kept, she reads, and the mills were built again in stone, and the grain came in on the day it was due. There were four figures in the bond, and two of them were always read out at this table with more pleasure than the others. She has written down all four, and she reads them in one and the same voice, and does not look up.
+**Choices:** as C0-40J.
+
+### C0-40W · The Chapter's Close — `chapter · template`
+**Trigger:** the same, Act I having ended on The Empty Winter (`c0_end_winter`). **Scene:** The Steward has brought up the crown's roll. One is written every three years, for whoever sits here next, and she would like you to hear it before it is sewn. The first sheet is the year of the bond. Four figures were promised, she reads, and the crown was short. She gets through it in one breath, as one pulls out a splinter. Nobody said a word about it at the time. She remembers that very well, because she had an answer ready, and she had to take it home with her again.
+**Choices:** as C0-40J.
+
+### C0-40TR · The Chapter's Close — `chapter · template`
+**Trigger:** behind the page of Act I (`c0_br_close_tomas`): the first story ended reconciled. **Scene:** The second sheet is your brother's. She had ruled it for a longer story. There was a party, and there was going to be trouble, and then one night he came up your stairs with a candle, and after that there is nothing to put down. He has been told that he has a sheet. He asked whether he came out of it well, and she told him that he came out of it short. She thinks that he was pleased.
+**Choices:** ① And the valley? (the valley's page (`c0_br_close_valley`)).
+
+### C0-40TC · The Chapter's Close — `chapter · template`
+**Trigger:** the same: crushed, the Duke taken for his plot. **Scene:** The second sheet is your brother's, and the last thing on it is the number of a cell. She has the date of the hunt, and who was to have been there, and what was written on the paper. All of it is in order. Every Friday somebody sends a basket down to him, with a cloth over it, and the guards let it through. That is not entered anywhere, she says, and she looks out of the window while she says it. She asks whether she ought to leave room under the number.
+**Choices:** as C0-40TR.
+
+### C0-40TH · The Chapter's Close — `chapter · template`
+**Trigger:** the same: marginalized, by the king's answer to C0-37 (`arc1_marginalized`). **Scene:** The second sheet is your brother's, and it ends with an hour. He asked you for one, and you gave it to him, and he was told what was to become of him. For the rest of it she has gone by the wine. She has how many sat down with him in each quarter, and it only ever goes one way. It is the clearest account that she has ever drawn up, she says. She would have liked it to be about something else.
+**Choices:** as C0-40TR.
+
+### C0-40TD · The Chapter's Close — `chapter · template`
+**Trigger:** the same: marginalized, by the last month alone. **Scene:** The second sheet is your brother's. For a time it was thought that something would come of him and his friends. She has a good deal about what they said, and at whose table, and in how low a voice, and when she looks for what they did, she cannot find it. Nothing has been settled, either. She has ruled a line under the last entry, and she has done it in lead, which rubs out. She has never done that before.
+**Choices:** as C0-40TR.
+
+### C0-40TG · The Chapter's Close — `chapter · template`
+**Trigger:** the same: conceded, half of the crown given (`tomas_regent`). **Scene:** The second sheet was to have been your brother's, and he has not got one. Every order since he was given the other chair has two names under it, so she has had to put his doings in among yours. He has read them through already. He was very pleasant about it. He asked for one word to be altered, and it was the word half. The people who come up with petitions used to look from one of you to the other before they began. She has noticed that they do not do it now, and she would sooner not write down which of you they look at.
+**Choices:** as C0-40TR.
+
+### C0-40TU · The Chapter's Close — `chapter · template`
+**Trigger:** the same: unsettled, the Duke's party at obstruction or beyond when the last month came. **Scene:** The second sheet is your brother's, and it has no end. He has his friends still, and in their halls the crown's orders are received very politely, and put away in a drawer. She has read it over several times, she says, and she cannot tell you whether it is a quarrel or a second government. She would not care to guess in ink. She has left the rest of the sheet white, and laid two clean ones behind it.
+**Choices:** as C0-40TR.
+
+### C0-40VF · The Chapter's Close — `chapter · template`
+**Trigger:** behind the brother's page (`c0_br_close_valley`): the hungry crowd's story ended fed. **Scene:** The third sheet is the valley's, and it is mostly bread. She has the loaves and the price of them, month by month, and the names of the mills. She had meant to give you only the total, and she reads you all of it. Before there was any bond it was the Brotherhood that fed those people, because the crown did not. She has put that at the top. The one figure is not worth very much, she says, without the other.
+**Choices:** ① And the west? (the west's page (`c0_br_close_west`)).
+
+### C0-40VG · The Chapter's Close — `chapter · template`
+**Trigger:** the same: co-opted. **Scene:** The third sheet is the valley's, and other people have written on it. She sent it down there to be checked, and it came back with corrections in four different hands, and somebody had added up her column again at the side. It was right the first time, she says. She thinks that they knew that. The people who used to stand outside and shout have been let in to help with the counting, and it turns out that they are very particular. She has not made a fair copy. She is going to have it sewn in as it is.
+**Choices:** as C0-40VF.
+
+### C0-40VS · The Chapter's Close — `chapter · template`
+**Trigger:** the same: suppressed. **Scene:** The third sheet is the valley's, and it did not take her long. No carts were turned over, and no doors were broken, and nobody came up with a petition. She has the hearths for each of the three years, one under another. She reads you the first number, and then the third. She had a clerk count them again, because she hoped that he had made a mistake. He is a careful boy, she says. She has kept him on.
+**Choices:** as C0-40VF.
+
+### C0-40WL · The Chapter's Close — `chapter · template`
+**Trigger:** behind the valley's page (`c0_br_close_west`): the enemy came and was not driven out (`border_lost`), and still holds a town. **Scene:** The fourth sheet is the west's. The Marshal wrote it, and she has corrected the spelling. It has a town in it that pays its dues to {raider_realm}. She has kept the column open all the same, and she reads you what used to be in it. The captain who sits there now has written to her twice, to ask for the town's old books, so that he can do the thing properly. She has not answered him. It can be got back, the Marshal has put at the bottom. She did not have to correct that. He has had practice in writing it.
+**Choices:** ① And the north? (the north's page (`c0_br_close_north`)).
+
+### C0-40WR · The Chapter's Close — `chapter · template`
+**Trigger:** the same: `border_lost`, and no town is in the enemy's hands any longer. **Scene:** The fourth sheet is the west's. The Marshal wrote it, and she has corrected the spelling. The war there went on after it ought to have been over, and there was a council that sat down without a peace. He has not left that out. But tonight every town in the west has your colours on its wall, and he has put that at the very top, by itself, although it came last. She told him that a roll goes by the order of the days. He said that he knew it did.
+**Choices:** as C0-40WL.
+
+### C0-40WB · The Chapter's Close — `chapter · template`
+**Trigger:** the same: `border_burned`. **Scene:** The fourth sheet is the west's. The Marshal wrote it, and she has corrected the spelling. They came, and they took what they could carry, and they were got rid of. The fighting is his, and it fills one side. The other side is hers. It has the barns and the roofs, a line to each, and she had to write small. People have gone back there to live. She knows it, she says, because they have begun to ask her for things again. It is mostly nails.
+**Choices:** as C0-40WL.
+
+### C0-40WT · The Chapter's Close — `chapter · template`
+**Trigger:** the same: `spears_turned`. **Scene:** The fourth sheet is the west's. The Marshal wrote it, and it is four lines long. They came over the border, it says, and they were sent home, and no gate was opened to them. She asked him whether he would not like to say a little more. He took it away and thought about it for a day, and he brought it back with the date on it. There is another sheet sewn in behind, with names. She would like you to know that it is there, she says. She does not read it out.
+**Choices:** as C0-40WL.
+
+### C0-40WN · The Chapter's Close — `chapter · template`
+**Trigger:** the same: `spears_never_came`. **Scene:** The fourth sheet is the west's, and there is hardly anything on it. There was going to be a war, and everybody was ready for it, and there was no battle. The Marshal was asked to write it up, and he sent her a list of what had been eaten. She has tried to say it better. A roll has no place in it for a thing that did not happen, she says, so she has put it under expenses. It is the largest sum on the page, and she finds that she does not mind it.
+**Choices:** as C0-40WL.
+
+### C0-40NP · The Chapter's Close — `chapter · template`
+**Trigger:** behind the west's page (`c0_br_close_north`), the chapter's last: the Protector was greeted (`north_acknowledged`). **Scene:** The last sheet is the north's, and there is one line on it. You wished the Protector a mild winter. She has written back to thank you, and it is a kind letter. {neighbor_realm} will expect you in the second week of spring, with not too many horses. Another paper had been folded up inside, very small. The Emperor sends his regards. He can see the road to {player_realm} from his windows, he says, and there is a great deal on it lately, and all of it is going one way. She squares the five sheets, and asks whether she may have them sewn.
+**Choices:** ① The reign goes on (`chapter_closed`: the chapter is over, and the reign plays on).
+
+### C0-40NE · The Chapter's Close — `chapter · template`
+**Trigger:** the same: the Emperor was written to (`emperor_answered`). **Scene:** The last sheet is the north's. You wrote to the Emperor, and to nobody else, and from {neighbor_realm} nobody else has written back. But a carter came to the kitchen door on Tuesday with a lady's glove, and said that you would know it. There was a paper in the thumb. The Emperor is well, it says, in very small writing. He has little to do but count what goes by under his windows, and since you were kind enough to ask, it was sixty wagons last week, covered, on the road to {player_realm}. She squares the five sheets, and asks whether she may have them sewn.
+**Choices:** as C0-40NP.
+
+### C0-40NS · The Chapter's Close — `chapter · template`
+**Trigger:** the same, and where nothing else holds: no answer was sent (`letter_unanswered`). **Scene:** The last sheet is the north's. You sent no answer, and she has written that down, because it was one. There has been no letter from {neighbor_realm} since. There have been merchants. They are very civil, and they hardly ask the price of anything, and three of them have wanted to know how deep the river is below the bridge. They pay in new silver. The Emperor used to look straight out of his coins, as if he were about to speak to you. On these he has been turned to face the wall. She squares the five sheets, and asks whether she may have them sewn.
+**Choices:** as C0-40NP.
+
 ---
 
 ## Branch tables
@@ -593,6 +678,27 @@ The endings close the act and not the chain. The next council sits in month 13, 
 | `c0_br_lament` (C0-31 and its variants) | `flag=gap_shut` **or** `flag=sermons_stopped` (two rules) | C0-31C, in the same council |
 | | `flag=gap_fed` | C0-31F, in the same council |
 | | `always` | C0-31G, in the same council |
+| `c0_br_close` (the chapter's close, once, when all three stories have ended) | `flag=c0_end_just` | C0-40J, in the same council |
+| | `flag=c0_end_compromise` | C0-40C |
+| | `flag=c0_end_iron` | C0-40I |
+| | `always` | C0-40W |
+| `c0_br_close_tomas` (C0-40's first page) | `arc=half_brother:reconciled` | C0-40TR, in the same council |
+| | `arc=half_brother:crushed` | C0-40TC |
+| | `arc=half_brother:conceded` | C0-40TG |
+| | `arc=half_brother:marginalized` **and** `flag=arc1_marginalized` | C0-40TH |
+| | `arc=half_brother:marginalized` | C0-40TD |
+| | `always` | C0-40TU |
+| `c0_br_close_valley` (its second) | `arc=hungry_crowd:fed` | C0-40VF, in the same council |
+| | `arc=hungry_crowd:co_opted` | C0-40VG |
+| | `always` | C0-40VS |
+| `c0_br_close_west` (its third) | `arc=spears:border_lost` **and** `town_held` of any host | C0-40WL, in the same council |
+| | `arc=spears:border_lost` | C0-40WR |
+| | `arc=spears:border_burned` | C0-40WB |
+| | `arc=spears:spears_turned` | C0-40WT |
+| | `always` | C0-40WN |
+| `c0_br_close_north` (its fourth) | `flag=north_acknowledged` | C0-40NP, in the same council |
+| | `flag=emperor_answered` | C0-40NE |
+| | `always` | C0-40NS |
 | `c0_br_graveside` (the lament) | `seat_filled=spymaster` | C0-31Q, the next month |
 | | `always` | nothing |
 | `c0_br_letter` (the lament) | `flag=war_silver_found` | C0-39S, eight months on |
@@ -660,13 +766,14 @@ Every flag the chapter sets, and who may read it (the war beats' own are below t
 | `arc1_reconciled` | C0-36 ①②, C0-36K ①② | the king and his brother made their peace: the first arc is settled |
 | `brother_refused` | C0-36 ③, C0-36K ③ | the king sent him back down the stairs |
 | `arc1_marginalized` | C0-37, C0-37S | Tomas has no party left: the first arc is settled |
-| `tomas_sent_home` / `tomas_kept_near` / `tomas_put_to_work` | C0-37 ①②③, C0-37S ①②③ | what became of him. C0-40 may read them |
+| `tomas_sent_home` / `tomas_kept_near` / `tomas_put_to_work` | C0-37 ①②③, C0-37S ①②③ | what became of him |
 | `gap_fed` / `gap_shared` / `gap_shut` | C0-25 and its variants ①②③ | what the king made of the second gap: the crown fed them, let them feed themselves with its help, or stopped it (C0-25M's two last answers are one, by the law). **The first and the last are read by `c0_br_lament`, the last by `c0_br_valley`**, and the last two by `chapter_arcs.csv` |
 | `sermons_stopped` | C0-26 ①, C0-26H ① | **read by `c0_br_lament` and `chapter_arcs.csv`** — the sermons were ended by arrests |
 | `church_bread` | C0-26 ②, C0-26H ② | **read by `c0_br_valley` and `chapter_arcs.csv`** — the Church was endowed, and gives bread in the market towns |
 | `prophet_debated` / `prophet_grievance` | C0-26 ③④, C0-26H ③④ (and EV-10, in an older save) | **read by `chapter_arcs.csv`, the first by `c0_br_valley`** — the king answered the sermon himself, or nobody answered it |
 | `nora_told` / `malvern_secret_buried` / `malvern_shamed` | C0-30 ①②③ | **the first and the last are read by `c0_br_funeral`** — who learned how Elene O-kala died: Nora from her father, nobody, or the whole court. C0-33 reads the second |
-| `north_acknowledged` / `emperor_answered` / `letter_unanswered` | C0-39 ①②③ | how the king answered the north: its queen as Protector, the Emperor himself, or nobody. C0-40's hook may read them |
+| `north_acknowledged` / `emperor_answered` / `letter_unanswered` | C0-39 ①②③ | how the king answered the north: its queen as Protector, the Emperor himself, or nobody. **Read by `c0_br_close_north`** |
+| `chapter_closed` | C0-40NP, C0-40NE, C0-40NS | **read by `chapter_cards.csv`** — the roll has been read to its end: the chapter is over, and the reign plays on |
 
 The war beats (`war_events.md`) set these:
 

@@ -76,7 +76,7 @@ func test_a_decree_files_a_letter_with_its_courier_count() -> void:
 	assert_eq(Vector2(float(m["subject"]["x"]), float(m["subject"]["y"])), Vector2(roundi(at.x), roundi(at.y)),
 		"at its decree point")
 	var last := 0
-	for c: Dictionary in sent:
+	for c: Courier in sent:
 		last = maxi(last, CourierSystem.days_left(repo, s, c))
 	assert_eq(int(_fact(m, "last_days")["exact"]), last, "and the longest ride")
 	assert_true(_reach_letters().is_empty(), "nothing has arrived yet")
@@ -116,11 +116,11 @@ func test_a_lost_last_courier_files_the_reach_letter_with_the_short_count() -> v
 	var sent := LawSystem.decree(repo, s, "tax_rate", "7")
 	assert_gt(sent.size(), 1, "a realm of more than one province")
 	# every courier but the first has delivered; the first's fuse runs out
-	var last: Dictionary = sent[0]
-	for c: Dictionary in sent.slice(1):
+	var last: Courier = sent[0]
+	for c: Courier in sent.slice(1):
 		assert_eq(String(LawSystem.deliver(repo, s, c)["type"]), "delivered")
 	s.couriers = [last]
-	last["days"] = int(repo.bal("courier_max_days"))
+	last.days = int(repo.bal("courier_max_days"))
 	var events := CourierSystem.ride_day(repo, s)
 	assert_eq(events.size(), 1)
 	assert_eq(String(events[0]["type"]), "fuse")
@@ -193,10 +193,10 @@ func test_a_stale_courier_of_an_older_decree_closes_nothing() -> void:
 	assert_eq(newer.size(), old.size())
 	assert_gt(old.size(), 1, "a realm of more than one province")
 	# the newer decree's couriers are delivered first, where they rode
-	var newer_id := int(CourierSystem.first_order(newer[0])["decree_id"])
-	for c: Dictionary in newer:
+	var newer_id: int = newer[0].first().decree_id
+	for c: Courier in newer:
 		assert_eq(String(LawSystem.deliver(repo, s, c)["type"]), "delivered")
-	s.couriers = s.couriers.filter(func(c: Dictionary) -> bool: return int(CourierSystem.first_order(c)["decree_id"]) != newer_id)
+	s.couriers = s.couriers.filter(func(c: Courier) -> bool: return c.first().decree_id != newer_id)
 	assert_eq(s.couriers.size(), old.size(), "the older decree's couriers still ride")
 	# the ride's own events (a weather delay, "slow", is said by no one here)
 	var events := _ride_all().filter(func(e: Dictionary) -> bool: return String(e["type"]) != "slow")

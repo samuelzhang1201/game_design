@@ -81,8 +81,8 @@ func test_local_command_march_rows_do_not_add_a_courier_day() -> void:
 	var r := _marcher()
 	var code := String(r["regiment_code"])
 	var pos := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, r))
-	s.king_state["x_m"] = pos.x
-	s.king_state["y_m"] = pos.y
+	s.king_state.x_m = pos.x
+	s.king_state.y_m = pos.y
 	var to := _far(s, r)
 	for row: MarchLoad in MarchLoad.of(repo, s, code, to, []):
 		assert_eq(row.arrive, CourierSystem.arrival_days(repo, s, code, to,
