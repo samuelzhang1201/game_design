@@ -9,7 +9,7 @@ model against the game's contract without reading the repository, so every
 number it needs is copied here from the repository's own sources:
 
 * houses — data/screens/map3d/map3d_houses.csv (type, role, footprint, roof kind) and the
-  triangle ceiling of each house group (the acceptance standard's);
+  triangle ceiling of each house group (set here);
 * units  — each shipped assets/3D/units/<code>/<code>.glb: its skeleton (bone
   names, rest head / tail / roll / parent, so the add-on can lay the same
   skeleton out as a template), its clips, its triangles and its rest height,
@@ -34,9 +34,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 BUILDINGS = os.path.join(ROOT, "assets", "3D", "buildings")
 OUT = os.path.join(ROOT, "tools", "art_kit", "blender", "cc_art_check", "specs.json")
 
-# Triangle ceilings and picture sizes per house type: section 2 of
-# docs/art_team/建筑模型验收标准.md: change the two together.
-# The footing the export adds is counted in.
+# Triangle ceilings and picture sizes per house type, set here and nowhere else:
+# a new type is classed by its bulk and by how often it stands on the map. The
+# footing the export adds is counted in.
 HOUSE_BUDGET = {
     "byre": 3000,
     "cottage_a": 5000, "cottage_b": 5000, "cottage_c": 5000,
@@ -51,7 +51,7 @@ OTHER_BUDGET, OTHER_ATLAS = 2200, 1024
 FPS = 30
 FOOTING_M = 18.0     # tools/map3d/blender_houses/kit.py FOOT_M
 HOLE_MAX_M = 1.0     # tests/map3d/test_map3d_houses_meshes.gd HOLE_MAX_M
-GAP_MAX_M = 0.05     # the standard's G1: what the closest camera shows
+GAP_MAX_M = 0.05     # the widest gap the closest camera does not show: about a pixel
 
 # Units: the ceilings, which are set here and nowhere else (docs/art_team/兵人模型验收标准.md
 # leaves them to the add-on), and the clips a shipped model carries that nothing in the game plays. Every

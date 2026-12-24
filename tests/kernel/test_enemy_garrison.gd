@@ -84,7 +84,7 @@ func test_it_leaves_a_garrison_and_goes_for_the_next_target() -> void:
 	assert_ne(s.ai_hosts[main]["target_id"], town)
 	assert_eq(s.ai_hosts[garrison]["mode"], EnemyAi.MODE_HOLD)
 	assert_eq(s.ai_hosts[garrison]["target_id"], town)
-	assert_eq(s.occupations[town]["host"], garrison, "the town is the garrison's to hold")
+	assert_eq(s.occupations[town].host, garrison, "the town is the garrison's to hold")
 	assert_eq(EnemyAi.role_of(repo, s, garrison), EnemyAi.role_of(repo, s, main))
 	assert_true(_fit(s, garrison) * 1000 >= men * GARRISON_PERMILLE, "the garrison is as strong as the doctrine asks")
 	assert_gt(_fit(s, main), 0)
