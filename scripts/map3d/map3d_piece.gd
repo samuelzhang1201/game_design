@@ -159,7 +159,7 @@ class Rider:
 	var still := false  ## he stands, and is drawn where he stands. Owner: Map3DBattleGroups.ride_on
 
 
-## One group of a battle piece: its saved row and its figure.
+## One group of a battle piece: the men it stands for and its figure.
 class Group:
 	var slot := 0
 	var place: Map3DBlock.Place  ## where it stands in the block
@@ -167,7 +167,7 @@ class Group:
 	var role := ""  ## "front" or "reserve"
 	var x_m := 0
 	var y_m := 0
-	var figure: Map3DPiece  ## the group's figure
+	var figure: Map3DPiece  ## the group's figure; null in a sample (Map3DBattleGroups.sample)
 	var bounds_world: Array = []  ## [x, z, w, d] its figure covers, world XZ
 	var screen_bounds: Array = []  ## [x, y, w, h] its figure covers on screen, design px
 
@@ -190,7 +190,7 @@ class Battle:
 	var hurried := false  ## its men give way or fall in again: they turn on the spot, with no pivot stepped. Owner: Map3DBattleRides
 	var aside := 0  ## the hand its commander keeps to while horse ride behind it, 1 its right; 0 none. Owner: Map3DBattleRides
 	var closed := true  ## the lines have met: its front stands at a weapon's length
-	var sample_key: Array = []  ## the sample its groups were made from
+	var sample_key: Array = []  ## the key of the sample its groups were made from
 	var figure_rects: Array[Rect2] = []  ## each figure's box on screen (Map3DPicker.figure_at)
 	var centre := Vector2.ZERO  ## the unit's place, which the block is laid out round
 	var shape: Map3DBlock.Shape  ## how the block lies there; null before it is placed
