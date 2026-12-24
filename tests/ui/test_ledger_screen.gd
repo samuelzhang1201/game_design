@@ -29,8 +29,8 @@ func test_the_ledger_opens_on_the_whole_galaxy() -> void:
 	var screen := await _open(r)
 	assert_eq(screen.lens(), "all")
 	assert_eq(screen.view().cluster(), "all")
-	assert_eq((screen.snapshot()["nodes"] as Array).size(),
-		(Ledger.galaxy(session.kernel.data, session.kernel.state, {})["nodes"] as Array).size())
+	assert_eq(screen.picture().stars.size(),
+		Ledger.galaxy(session.kernel.data, session.kernel.state, {}).stars.size())
 
 
 func test_a_tab_chooses_its_cluster_without_redrawing() -> void:
@@ -54,16 +54,16 @@ func test_a_double_clicked_province_opens_frames_and_closes() -> void:
 	var home := MapManors.home_province(session.kernel.data, session.kernel.state)
 	screen.view().drill_requested.emit("province:" + home)
 	await wait_process_frames(1)
-	var manors := (screen.snapshot()["nodes"] as Array).filter(func(n: Dictionary) -> bool:
-		return String(n["type"]) == "manor")
+	var manors := screen.picture().stars.filter(func(n: LedgerPicture.Star) -> bool:
+		return n.type == "manor")
 	assert_eq(manors.size(), MapManors.manors_of_province(session.kernel.data, home, session.kernel.state).size(), "its manors stand")
 	assert_true(screen.opened().has(home))
 	var detail := screen.card()
 	assert_true(detail.has_content(), "the province's card")
 	var framed: Array = screen.view()._frame_ids
 	assert_true(framed.has("province:" + home), "the province itself is framed")
-	assert_eq(framed.size(), 1 + (screen.snapshot()["nodes"] as Array).filter(func(n: Dictionary) -> bool:
-		return String(n.get("home_id", "")) == "province:" + home).size(), "and every star whose home it is")
+	assert_eq(framed.size(), 1 + screen.picture().stars.filter(func(n: LedgerPicture.Star) -> bool:
+		return n.home_id == "province:" + home).size(), "and every star whose home it is")
 	assert_gt(framed.size(), manors.size(), "its manors among them")
 	screen.view().drill_requested.emit("province:" + home)
 	await wait_process_frames(1)
@@ -73,8 +73,8 @@ func test_a_double_clicked_province_opens_frames_and_closes() -> void:
 	assert_true(screen.opened().has(home))
 	screen.back()
 	assert_false(screen.opened().has(home), "back closes it")
-	assert_true((screen.snapshot()["nodes"] as Array).all(func(n: Dictionary) -> bool:
-		return String(n["type"]) != "manor"))
+	assert_true(screen.picture().stars.all(func(n: LedgerPicture.Star) -> bool:
+		return n.type != "manor"))
 
 
 func test_a_double_clicked_person_opens_their_card_and_is_selected() -> void:
@@ -242,7 +242,7 @@ func test_a_strand_opens_its_links_card() -> void:
 			session.fixture(func(s: GameState) -> void: s.supply_lines[c]["state"] = SupplyLines.FLOWING)
 			break
 	var screen := await _open(r)
-	var link: LedgerLink = (screen.snapshot()["links"] as Array).filter(func(l: LedgerLink) -> bool:
+	var link: LedgerLink = screen.picture().links.filter(func(l: LedgerLink) -> bool:
 		return l.type == "supplies_out" and l.accounts.size() == 2)[0]
 	screen.view().thread_selected.emit(link.id + "#1")
 	await wait_process_frames(1)

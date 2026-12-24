@@ -1626,10 +1626,10 @@ func _ledger_step() -> void:
 			return
 		_real_click(chip, chip.size * 0.5)
 		print("ledger: lens=%s cluster=%s stars=%d links=%d" % [screen.lens(), screen.view().cluster(),
-			(screen.snapshot()["nodes"] as Array).size(), (screen.snapshot()["links"] as Array).size()])
+			screen.picture().stars.size(), screen.picture().links.size()])
 	elif _frames == start + 10 and _ledger_open != "":
 		screen.view().drill_requested.emit("province:" + _ledger_open)
-		print("ledger: opened %s -> stars=%d" % [_ledger_open, (screen.snapshot()["nodes"] as Array).size()])
+		print("ledger: opened %s -> stars=%d" % [_ledger_open, screen.picture().stars.size()])
 	elif _frames == start + 14 and _ledger_select != "":
 		screen.view().drill_requested.emit(_ledger_select)
 		print("ledger: selected %s" % screen.view().selected())

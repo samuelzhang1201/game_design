@@ -24,50 +24,50 @@ func after_each() -> void:
 	Intel.dev_all = false
 
 
-func _nodes(g: Dictionary) -> Dictionary:
-	var out := {}
-	for n: Dictionary in g["nodes"]:
-		out[String(n["id"])] = n
+func _stars(g: LedgerPicture) -> Dictionary[String, LedgerPicture.Star]:
+	var out: Dictionary[String, LedgerPicture.Star] = {}
+	for n in g.stars:
+		out[n.id] = n
 	return out
 
 
-func _links_of_type(g: Dictionary, t: String) -> Array:
-	return (g["links"] as Array).filter(func(l: LedgerLink) -> bool: return l.type == t)
+func _links_of_type(g: LedgerPicture, t: String) -> Array[LedgerLink]:
+	return g.links.filter(func(l: LedgerLink) -> bool: return l.type == t)
 
 
 func test_every_listed_instance_stands_once_in_its_cluster() -> void:
 	var g := Ledger.galaxy(data, s, {})
-	var nodes := _nodes(g)
-	assert_eq(nodes.size(), (g["nodes"] as Array).size(), "no star twice")
+	var stars := _stars(g)
+	assert_eq(stars.size(), g.stars.size(), "no star twice")
 	for cid: String in s.characters:
-		assert_eq(String(nodes["character:" + cid]["cluster"]), "court")
+		assert_eq(stars["character:" + cid].cluster, "court")
 	for code: String in s.regiments:
-		if nodes.has("regiment:" + code):
-			assert_eq(String(nodes["regiment:" + code]["cluster"]), "war")
-	assert_true(nodes.has("type:gold") and nodes.has("type:civil_goods"), "the pools stand as one star each")
-	assert_eq(String(nodes["type:enemy_host"]["status"]), "planned", "a planned type is a ghost")
+		if stars.has("regiment:" + code):
+			assert_eq(stars["regiment:" + code].cluster, "war")
+	assert_true(stars.has("type:gold") and stars.has("type:civil_goods"), "the pools stand as one star each")
+	assert_true(stars["type:enemy_host"].planned, "a planned type is a ghost")
 
 
 func test_no_manor_town_or_building_stands_unless_its_province_is_opened() -> void:
 	var g := Ledger.galaxy(data, s, {})
-	for n: Dictionary in g["nodes"]:
-		assert_false(String(n["type"]) in ["manor", "town", "building"], String(n["id"]))
+	for n in g.stars:
+		assert_false(n.type in ["manor", "town", "building"], n.id)
 	var home := MapManors.home_province(data, s)
-	var folded: Dictionary = _nodes(g)["province:" + home].get("folded", {})
-	assert_eq(int(folded.get("manor", 0)), MapManors.manors_of_province(data, home, s).size(),
+	var folds := g.star("province:" + home).folds
+	assert_eq(int(folds.get("manor", 0)), MapManors.manors_of_province(data, home, s).size(),
 		"the home province folds every one of its manors")
 
 
 func test_opening_a_province_shows_exactly_its_manors() -> void:
 	var home := MapManors.home_province(data, s)
 	var g := Ledger.galaxy(data, s, {home: true})
-	var manors: Array = (g["nodes"] as Array).filter(func(n: Dictionary) -> bool:
-		return String(n["type"]) == "manor")
+	var manors := g.stars.filter(func(n: LedgerPicture.Star) -> bool:
+		return n.type == "manor")
 	assert_eq(manors.size(), MapManors.manors_of_province(data, home, s).size())
-	for n: Dictionary in manors:
-		var cell := int(String(n["id"]).get_slice(":", 1))
+	for n in manors:
+		var cell := int(n.id.get_slice(":", 1))
 		assert_eq(MapManors.province_of(data, cell, s), home)
-		assert_eq(String(n["home_id"]), "province:" + home, "it settles round its province")
+		assert_eq(n.home_id, "province:" + home, "it settles round its province")
 
 
 func test_a_merged_link_counts_what_it_stands_for() -> void:
@@ -86,7 +86,7 @@ func test_a_merged_link_counts_what_it_stands_for() -> void:
 
 func test_no_link_joins_a_star_to_itself() -> void:
 	var g := Ledger.galaxy(data, s, {})
-	for l: LedgerLink in g["links"]:
+	for l in g.links:
 		assert_ne(l.from, l.to, l.id)
 
 
@@ -117,16 +117,16 @@ func test_an_annexed_manor_folds_into_its_new_province() -> void:
 	assert_ne(cell, -1, "the pack has a manor that can be annexed")
 	assert_true(MapManors.annex(data, s, cell, to, "test: annexed"))
 	var g := Ledger.galaxy(data, s, {to: true})
-	assert_true(_nodes(g).has("manor:%d" % cell), "opened, the annexed manor stands in its new province")
-	assert_eq(String(_nodes(g)["manor:%d" % cell]["home_id"]), "province:" + to)
+	assert_true(_stars(g).has("manor:%d" % cell), "opened, the annexed manor stands in its new province")
+	assert_eq(g.star("manor:%d" % cell).home_id, "province:" + to)
 
 
 func test_every_link_a_star_reads_of_itself_is_in_the_galaxy() -> void:
 	var g := Ledger.galaxy(data, s, {})
 	var ids := {}
-	for l: LedgerLink in g["links"]:
+	for l in g.links:
 		ids[l.id] = true
-	var nodes := _nodes(g)
+	var stars := _stars(g)
 	var read := 0
 	for id: String in ["regiment:" + String(s.regiments.keys()[0]), "character:you",
 			"province:" + MapManors.home_province(data, s)]:
@@ -134,7 +134,7 @@ func test_every_link_a_star_reads_of_itself_is_in_the_galaxy() -> void:
 			if String(r["status"]) != "live" or not Ledger.type_of(id) in [String(r["from_type"]), String(r["to_type"])]:
 				continue
 			for reading in LedgerResolvers.run(r, data, s, id):
-				if reading.touches(id) and nodes.has(reading.from) and nodes.has(reading.to):
+				if reading.touches(id) and stars.has(reading.from) and stars.has(reading.to):
 					read += 1
 					var link := LedgerLink.of_row(r, reading.from, reading.to)
 					assert_true(ids.has(link.id), "%s in the galaxy" % link.id)
@@ -190,14 +190,14 @@ func test_the_intel_level_cache_matches_the_call() -> void:
 ## type and are never drawn.
 func test_planned_links_touch_a_ghost_end() -> void:
 	var g := Ledger.galaxy(data, s, {})
-	var nodes := _nodes(g)
+	var stars := _stars(g)
 	var by_type := {}
-	for l: LedgerLink in g["links"]:
+	for l in g.links:
 		if not l.planned:
 			continue
 		(by_type.get_or_add(l.type, []) as Array).append(l)
-		var from_ghost := String(nodes[l.from]["status"]) == "planned"
-		var to_ghost := String(nodes[l.to]["status"]) == "planned"
+		var from_ghost := stars[l.from].planned
+		var to_ghost := stars[l.to].planned
 		assert_true(from_ghost or to_ghost, "%s has a ghost end" % l.id)
 	assert_true((by_type.get("commands", []) as Array).is_empty(), "commands touches no ghost type")
 	assert_true((by_type.get("contradicts", []) as Array).is_empty(), "contradicts touches no ghost type")
@@ -206,7 +206,7 @@ func test_planned_links_touch_a_ghost_end() -> void:
 	assert_eq(attacks[0].to, "type:enemy_host")
 	assert_true(attacks[0].from.begins_with("regiment:"), attacks[0].from)
 	var has_workshop := false
-	for id: String in nodes:
+	for id: String in stars:
 		if id.begins_with("workshop:"):
 			has_workshop = true
 			break
@@ -233,8 +233,8 @@ func test_the_galaxy_is_read_within_its_budget() -> void:
 		var t0 := Time.get_ticks_usec()
 		var g := Ledger.galaxy(data, s, {})
 		times.append((Time.get_ticks_usec() - t0) / 1000.0)
-		stars = (g["nodes"] as Array).size()
-		links = (g["links"] as Array).size()
+		stars = g.stars.size()
+		links = g.links.size()
 	gut.p("galaxy: %d stars, %d links, %.1f/%.1f/%.1f ms" % [stars, links, times[0], times[1], times[2]])
 	var ms: float = minf(minf(times[0], times[1]), times[2])
 	# A regression tripwire, not the budget: the budget is 60 ms warm,
@@ -278,7 +278,7 @@ func test_the_opened_galaxys_governors_are_the_readers() -> void:
 	var opened := {MapManors.home_province(data, s): true}
 	var g := Ledger.galaxy(data, s, opened)
 	var n := 0
-	for l: LedgerLink in g["links"]:
+	for l in g.links:
 		if l.planned:
 			continue
 		assert_eq(l.governor, Ledger.governor(data, s, Ledger.link_row(data, l.type)), l.id)

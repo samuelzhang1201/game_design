@@ -28,21 +28,21 @@ func test_a_crowded_name_takes_its_place_under_the_sphere() -> void:
 
 ## A sphere's gauges stand in a row under its name.
 func test_a_gauge_caption_reads_its_value() -> void:
-	assert_eq(LedgerHud.caption_of({"label": "Supplies", "value": 640, "max": 1000}), "Supplies 64%")
-	assert_eq(LedgerHud.caption_of({"label": "Morale", "value": 70, "max": 100}), "Morale 70")
-	assert_eq(LedgerHud.caption_of({"label": "Stock", "value": 12400, "max": 50000}), "Stock 12,400")
+	assert_eq(LedgerHud.caption_of(LedgerPicture.Gauge.new("", "Supplies", 640, 1000)), "Supplies 64%")
+	assert_eq(LedgerHud.caption_of(LedgerPicture.Gauge.new("", "Morale", 70, 100)), "Morale 70")
+	assert_eq(LedgerHud.caption_of(LedgerPicture.Gauge.new("", "Stock", 12400, 50000)), "Stock 12,400")
 
 
 func test_a_gauge_fills_by_its_share_and_never_past_full() -> void:
-	assert_almost_eq(LedgerHud.fill_of({"value": 250, "max": 1000}), 0.25, 0.0001)
-	assert_eq(LedgerHud.fill_of({"value": 3000, "max": 1000}), 1.0)
-	assert_eq(LedgerHud.fill_of({"value": 5, "max": 0}), 0.0)
+	assert_almost_eq(LedgerHud.fill_of(LedgerPicture.Gauge.new("", "", 250, 1000)), 0.25, 0.0001)
+	assert_eq(LedgerHud.fill_of(LedgerPicture.Gauge.new("", "", 3000, 1000)), 1.0)
+	assert_eq(LedgerHud.fill_of(LedgerPicture.Gauge.new("", "", 5, 0)), 0.0)
 
 
 func test_a_names_gauges_take_room_in_the_cull() -> void:
+	var gauges: Array[LedgerPicture.Gauge] = [LedgerPicture.Gauge.new("supplies", "Supplies", 500, 1000)]
 	var entries := [
-		{"text": "Regiments", "at": Vector2(100, 100), "strong": true,
-			"props": [{"key": "supplies", "label": "Supplies", "value": 500, "max": 1000}]},
+		{"text": "Regiments", "at": Vector2(100, 100), "strong": true, "gauges": gauges},
 		{"text": "Couriers", "at": Vector2(100, 80), "strong": false},
 	]
 	var kept := LedgerHud.cull(entries, 14.0)
@@ -50,18 +50,18 @@ func test_a_names_gauges_take_room_in_the_cull() -> void:
 	# A name over its star carries its gauges UNDER
 	# it — the name is lifted by the row, the row between it and the star
 	assert_false(kept[0]["gauges_up"], "the gauges sit under the name")
-	assert_almost_eq((kept[0]["at"] as Vector2).y, 100.0 - LedgerHud.gauge_row_h(entries[0]["props"],
+	assert_almost_eq((kept[0]["at"] as Vector2).y, 100.0 - LedgerHud.gauge_row_h(gauges,
 		LedgerHud.DEFAULT_GAUGE), 0.001, "lifted by the row's height")
 	var plain := [entries[0].duplicate(), entries[1]]
-	plain[0].erase("props")
+	plain[0].erase("gauges")
 	assert_eq(LedgerHud.cull(plain, 14.0).size(), 2, "without gauges the two names are clear")
 
 
 func test_a_name_set_under_its_sphere_carries_its_gauges_under_it() -> void:
-	var g := [{"key": "morale", "label": "Morale", "value": 70, "max": 100}]
+	var gauges: Array[LedgerPicture.Gauge] = [LedgerPicture.Gauge.new("morale", "Morale", 70, 100)]
 	var entries := [
 		{"text": "Regiments", "at": Vector2(100, 100), "alt": Vector2(100, 132), "strong": false},
-		{"text": "Couriers", "at": Vector2(104, 102), "alt": Vector2(104, 134), "strong": false, "props": g},
+		{"text": "Couriers", "at": Vector2(104, 102), "alt": Vector2(104, 134), "strong": false, "gauges": gauges},
 	]
 	var kept := LedgerHud.cull(entries, 14.0)
 	assert_eq(kept.size(), 2)

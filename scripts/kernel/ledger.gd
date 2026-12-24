@@ -157,14 +157,15 @@ static func _check_lenses(errors: Array[String], id: String, r: Dictionary, lens
 ## within one Intel level). `opened` is a set of province codes. Nodes and
 ## links by id;
 ## `folded` maps each folded instance's id to its province's star id.
-static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -> Dictionary:
-	var out := {"day": state.absolute_day(), "nodes": [], "links": [] as Array[LedgerLink], "loops": [], "folded": {}}
+static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -> LedgerPicture:
+	var out := LedgerPicture.new()
+	out.day = state.absolute_day()
 	# the month's plans are read once per picture, never across two (LedgerResolvers' memo)
 	LedgerResolvers.begin_memo()
 	var controlled := {}
 	for code: String in MapManors.controlled_provinces(repo, state):
 		controlled[code] = true
-	var nodes := {}
+	var nodes: Dictionary[String, LedgerPicture.Star] = {}
 	var raw: Dictionary[String, LedgerLink] = {}
 	var queue: Array = []
 	# _fold_target / _province_code once per node id: otherwise the skip below
@@ -183,17 +184,17 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 	for r: Dictionary in repo.ledger_types:
 		var tid := String(r["type_id"])
 		if String(r["status"]) == "planned":
-			nodes["type:" + tid] = _node(repo, state, "type:" + tid)
+			nodes["type:" + tid] = _star(repo, state, "type:" + tid)
 			continue
 		var list := String(r["instances"])
 		if list == "":
 			if String(r["fold_to"]) == "":
-				nodes["type:" + tid] = _node(repo, state, "type:" + tid)
+				nodes["type:" + tid] = _star(repo, state, "type:" + tid)
 			continue
 		for row: Dictionary in LedgerResolvers.instances(list, repo, state, tid):
 			var id := String(row["id"])
 			if not nodes.has(id):
-				nodes[id] = _node(repo, state, id)
+				nodes[id] = _star(repo, state, id)
 				queue.append(id)
 	# each type's live rows, once a read rather than a scan of every row per
 	# node
@@ -234,7 +235,7 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 				for e: String in [reading.from, reading.to]:
 					if nodes.has(e):
 						continue
-					nodes[e] = _node(repo, state, e)
+					nodes[e] = _star(repo, state, e)
 					if _expands(repo, state, e, controlled, opened):
 						queue.append(e)
 	# a row between two types that have no instances (pool to pool) once
@@ -247,28 +248,27 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 			var bl := _believed(repo, state, r, reading)
 			raw[bl.id] = bl
 	# the fold
-	var fold := {}
+	var fold: Dictionary[String, String] = {}
 	for id: String in nodes:
 		var p: String = fold_of.call(id)
 		if p != "":
 			fold[id] = p
 	for id: String in fold:
-		var pid := String(fold[id])
+		var pid := fold[id]
 		if not nodes.has(pid):
-			nodes[pid] = _node(repo, state, pid)
-		var f: Dictionary = nodes[pid].get("folded", {})
-		f[type_of(id)] = int(f.get(type_of(id), 0)) + 1
-		nodes[pid]["folded"] = f
+			nodes[pid] = _star(repo, state, pid)
+		var folds := nodes[pid].folds
+		folds[type_of(id)] = int(folds.get(type_of(id), 0)) + 1
 	for id: String in nodes:
 		var fold_to := String(type_row(repo, type_of(id)).get("fold_to", ""))
 		if fold_to != "" and not fold.has(id):
-			nodes[id]["home_id"] = "province:" + String(prov_of.call(id))
+			nodes[id].home_id = "province:" + String(prov_of.call(id))
 	var merged: Dictionary[String, LedgerLink] = {}
 	var keys: Array = raw.keys()
 	keys.sort()
 	for k: String in keys:
 		var l := raw[k]
-		l.move(String(fold.get(l.from, l.from)), String(fold.get(l.to, l.to)))
+		l.move(fold.get(l.from, l.from), fold.get(l.to, l.to))
 		if l.from == l.to:
 			continue
 		if merged.has(l.id):
@@ -279,7 +279,7 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 		nodes.erase(id)
 	# what each folded instance folded into (its province's star), for the
 	# LEDGER's search: a folded manor is found by opening its province
-	out["folded"] = fold
+	out.folded = fold
 	# a planned row touching at least one ghost (planned) type: its ghost end is its type sphere;
 	# its other end is that type's pool sphere if one stands, else the
 	# instance of that type with the most links in the galaxy (ties: lowest
@@ -306,11 +306,11 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 	var ids: Array = nodes.keys()
 	ids.sort()
 	for id: String in ids:
-		out["nodes"].append(nodes[id])
+		out.stars.append(nodes[id])
 	var lids: Array = merged.keys()
 	lids.sort()
 	for lid: String in lids:
-		out["links"].append(merged[lid])
+		out.links.append(merged[lid])
 	_loops(repo, state, out)
 	LedgerResolvers.end_memo()
 	return out
@@ -386,12 +386,16 @@ static func _fold_target(repo: DataRepository, state: GameState, id: String, ope
 	return "province:" + code
 
 
-static func _node(repo: DataRepository, state: GameState, id: String) -> Dictionary:
-	var t := type_of(id)
-	var row := type_row(repo, t)
-	return {"id": id, "type": t, "label": LedgerResolvers.label_of(repo, state, id),
-		"status": String(row.get("status", "live")), "cluster": String(row.get("cluster", "economy")),
-		"props": LedgerResolvers.props_of(repo, state, id)}
+static func _star(repo: DataRepository, state: GameState, id: String) -> LedgerPicture.Star:
+	var s := LedgerPicture.Star.new()
+	s.id = id
+	s.type = type_of(id)
+	var row := type_row(repo, s.type)
+	s.label = LedgerResolvers.label_of(repo, state, id)
+	s.planned = String(row.get("status", "live")) == "planned"
+	s.cluster = String(row.get("cluster", "economy"))
+	s.gauges = LedgerResolvers.gauges_of(repo, state, id)
+	return s
 
 
 static func _planned(repo: DataRepository, state: GameState, r: Dictionary) -> LedgerLink:
@@ -530,16 +534,18 @@ static func _governor_now(repo: DataRepository, state: GameState, r: Dictionary)
 	return "" if seat == "" else String(state.council.get(seat, ""))
 
 
-static func _loops(repo: DataRepository, state: GameState, out: Dictionary) -> void:
+static func _loops(repo: DataRepository, state: GameState, out: LedgerPicture) -> void:
 	for lp: Dictionary in repo.ledger_loops:
-		var members: Array[String] = []
+		var loop := LedgerPicture.Loop.new()
+		loop.id = String(lp["loop_id"])
+		loop.kind = String(lp["kind"])
 		var built := true
 		for l: String in String(lp["links"]).split("|", false):
-			members.append(l)
+			loop.link_types.append(l)
 			if String(link_row(repo, l).get("status", "planned")) != "live":
 				built = false
-		out["loops"].append({"id": String(lp["loop_id"]), "kind": String(lp["kind"]), "links": members,
-			"running": built and TriggerDsl.evaluate(String(lp["running"]), state, repo)})
+		loop.running = built and TriggerDsl.evaluate(String(lp["running"]), state, repo)
+		out.loops.append(loop)
 
 
 # --- orders ------------------------------------------------------------------

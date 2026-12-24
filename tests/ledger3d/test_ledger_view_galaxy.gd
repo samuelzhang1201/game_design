@@ -37,9 +37,9 @@ func _new_view() -> LedgerView3D:
 	return out
 
 
-func _show(opened: Dictionary = {}) -> Dictionary:
+func _show(opened: Dictionary = {}) -> LedgerPicture:
 	var g := _galaxy(opened)
-	view.show_snapshot(LedgerScreen.worded(repo, s, g), false)
+	view.show_picture(LedgerScreen.worded(repo, s, g), false)
 	_settle()
 	return g
 
@@ -49,12 +49,20 @@ func _show(opened: Dictionary = {}) -> Dictionary:
 static var _galaxies := {}
 
 
-## Ledger.galaxy of the test's campaign, read once for each start; the caller's own copy.
-func _galaxy(opened: Dictionary) -> Dictionary:
+## Ledger.galaxy of the test's campaign, read once for each start.
+func _galaxy(opened: Dictionary) -> LedgerPicture:
 	var start := hash([SuiteData.content_hash(repo), s.army_roster, s.regiments, s.supply_lines, opened])
 	if not _galaxies.has(start):
 		_galaxies[start] = Ledger.galaxy(repo, s, opened)
-	return (_galaxies[start] as Dictionary).duplicate(true)
+	return _galaxies[start]
+
+
+## `picture` with one star and its links gone.
+func _without(picture: LedgerPicture, id: String) -> LedgerPicture:
+	var out := picture.relabelled(func(label: Variant) -> Variant: return label)
+	out.stars = out.stars.filter(func(n: LedgerPicture.Star) -> bool: return n.id != id)
+	out.links = out.links.filter(func(l: LedgerLink) -> bool: return l.from != id and l.to != id)
+	return out
 
 
 ## What a layout starts from (hashed) -> where its passes leave the stars. Most
@@ -114,11 +122,11 @@ func _first(prefix: String) -> String:
 
 func test_every_node_is_one_star_and_every_link_is_drawn() -> void:
 	var g := _show()
-	assert_eq(view.stars().size(), (g["nodes"] as Array).size())
+	assert_eq(view.stars().size(), g.stars.size())
 	var drawn := {}
 	for seg: Dictionary in view.segments():
 		drawn[String(seg["link"])] = true
-	for l: LedgerLink in g["links"]:
+	for l in g.links:
 		assert_true(drawn.has(l.id), l.id)
 
 
@@ -206,14 +214,14 @@ func test_the_lineage_reads_whole_in_any_tab() -> void:
 	var other := 0
 	for id: String in lin["stars"]:
 		var want := 1.0 if int(lin["stars"][id]) == LedgerLineage.FULL else repo.bal("ledger_lineage_far_fade")
-		if String((view.st.nodes[id] as Dictionary).get("status", "live")) == "planned":
+		if view.st.stars[id].planned:
 			want = minf(want, repo.bal("ledger_star_planned_fade"))
 		assert_almost_eq(view.star_colour(id).a, want, 0.001, "at its lineage level: " + id)
 		if view.cluster_of(id) != "war":
 			other += 1
 	assert_gt(other, 0, "the chain reaches another cluster")
 	var by_id := {}
-	for l: LedgerLink in view.st.snap["links"]:
+	for l in view.st.picture.links:
 		by_id[l.id] = l
 	for seg: Dictionary in view.segments():
 		var level := int((lin["links"] as Dictionary).get(String(seg["link"]), 0))
@@ -232,11 +240,7 @@ func test_the_lineage_reads_whole_in_any_tab() -> void:
 func test_a_vanished_selection_clears() -> void:
 	var g := _show()
 	view.select("character:you")
-	var g2: Dictionary = g.duplicate(true)
-	g2["nodes"] = (g2["nodes"] as Array).filter(func(n: Dictionary) -> bool: return String(n["id"]) != "character:you")
-	g2["links"] = (g2["links"] as Array).filter(func(l: LedgerLink) -> bool:
-		return l.from != "character:you" and l.to != "character:you")
-	view.show_snapshot(LedgerScreen.worded(repo, s, g2), true)
+	view.show_picture(LedgerScreen.worded(repo, s, _without(g, "character:you")), true)
 	assert_eq(view.selected(), "")
 
 
@@ -377,7 +381,7 @@ func test_a_pin_survives_a_redraw() -> void:
 	var id := "character:you"
 	_drag(id, Vector2(60, 0))
 	var held := view.drawn(id)
-	view.show_snapshot(LedgerScreen.worded(repo, s, g), true)
+	view.show_picture(LedgerScreen.worded(repo, s, g), true)
 	view.settle_now()
 	assert_true(view._lay.pinned.has(id), "a redraw keeps the pin")
 	assert_eq(view.drawn(id), held, "and the star where the pointer left it")
@@ -397,11 +401,7 @@ func test_a_drag_survives_its_star_vanishing() -> void:
 	press.position = at
 	view._gui_input(press)
 	assert_eq(view._drag_id, id)
-	var g2: Dictionary = g.duplicate(true)
-	g2["nodes"] = (g2["nodes"] as Array).filter(func(n: Dictionary) -> bool: return String(n["id"]) != id)
-	g2["links"] = (g2["links"] as Array).filter(func(l: LedgerLink) -> bool:
-		return l.from != id and l.to != id)
-	view.show_snapshot(LedgerScreen.worded(repo, s, g2), true)
+	view.show_picture(LedgerScreen.worded(repo, s, _without(g, id)), true)
 	var pose := view.orbit().pose()
 	var mm := InputEventMouseMotion.new()
 	mm.position = at + Vector2(60, 25)
@@ -431,13 +431,13 @@ func _settle_by_frames() -> void:
 ## was given. So the tests that only read the settled chart may settle it at once.
 func test_settling_by_frames_ends_where_settling_at_once_does() -> void:
 	var g := LedgerScreen.worded(repo, s, _galaxy({}))
-	view.show_snapshot(g, false)
+	view.show_picture(g, false)
 	_settle_by_frames()
 	assert_true(view._lay.settled())
 	var by_frames := [view.st.drawn.duplicate(), view.camera().transform, view._hud._entries.duplicate(true),
 		view._buffers.duplicate(true), view.segments().duplicate(true)]
 	var at_once := _new_view()
-	at_once.show_snapshot(g, false)
+	at_once.show_picture(g, false)
 	at_once.settle_now()
 	assert_eq(at_once.st.drawn, by_frames[0], "the stars")
 	assert_eq(at_once.camera().transform, by_frames[1], "the camera")
@@ -463,7 +463,7 @@ func test_the_opening_view_holds_every_star_once_settled() -> void:
 ## A camera gesture takes the framing away; the settling chart then leaves the
 ## camera alone.
 func test_a_camera_gesture_ends_the_framing() -> void:
-	view.show_snapshot(LedgerScreen.worded(repo, s, _galaxy({})), false)
+	view.show_picture(LedgerScreen.worded(repo, s, _galaxy({})), false)
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
 	wheel.pressed = true
@@ -500,7 +500,7 @@ func _titles_missed() -> Array:
 	var titles: Array = view._hud._entries.filter(func(e: Dictionary) -> bool: return bool(e.get("title", false)))
 	var want := {}
 	for id: String in view.stars():
-		want[String(view.st.nodes[id].get("cluster", ""))] = true
+		want[view.st.stars[id].cluster] = true
 	if titles.size() == want.size():
 		return []
 	return ["one title per cluster (%d of %d): %s" % [titles.size(), want.size(),
@@ -562,7 +562,7 @@ func test_the_selected_star_and_hubs_are_named_larger() -> void:
 			continue
 		var px := float(e.get("px", label))
 		assert_true(px == strong or px == label, String(e["text"]))
-		if String(e["text"]) == String(view.st.nodes["character:you"]["label"]):
+		if String(e["text"]) == String(view.st.stars["character:you"].label):
 			assert_eq(px, strong, "the selected star")
 		if px == strong:
 			big += 1
@@ -587,7 +587,7 @@ func test_no_name_stands_in_the_top_chrome() -> void:
 			var px := float(e.get("px", repo.bal("ledger_label_px")))
 			var top := (e["at"] as Vector2).y - px * 0.45
 			if bool(e.get("gauges_up", false)):
-				top -= LedgerHud.gauge_row_h(e.get("props", []), view._hud._gauge)
+				top -= LedgerHud.gauge_row_h(LedgerHud.gauges_of(e), view._hud._gauge)
 			assert_true(top >= chrome - 0.01, "%s: '%s' at %.1f stands in the chrome" % [c, e["text"], top])
 			if bool(e.get("title", false)):
 				titled[String(e["text"]).get_slice(" ", 0)] = true
@@ -634,7 +634,7 @@ func test_the_hubs_are_always_named_at_the_opening_view() -> void:
 	for e: Dictionary in view._hud._entries:
 		if String(e.get("id", "")) == "type:strategic_goods":
 			pool = e
-	assert_false((pool.get("props", []) as Array).is_empty(), "the strategic pool, selected, shows its gauge")
+	assert_false(LedgerHud.gauges_of(pool).is_empty(), "the strategic pool, selected, shows its gauge")
 
 
 ## A hub dimmed by the selection is named only where there is room —
@@ -682,7 +682,7 @@ func test_a_dimmed_star_fades_toward_the_sky() -> void:
 	assert_eq(view._stars.multimesh.instance_count, view._whole.size())
 	view.select("")
 	assert_true(view._faint.is_empty() or view._faint.all(func(id: String) -> bool:
-		return String(view.st.nodes[id].get("status", "live")) == "planned"), "at rest only the ghosts are faint")
+		return view.st.stars[id].planned), "at rest only the ghosts are faint")
 
 
 ## At rest the player's cluster is read one web at
@@ -695,7 +695,7 @@ func test_at_rest_the_players_cluster_is_read_one_web_at_a_time() -> void:
 	var c := view.cluster_of(LedgerView3D.EGO_AT_REST)
 	var mine := 0
 	var others := 0
-	for l: LedgerLink in view.st.snap["links"]:
+	for l in view.st.picture.links:
 		var a := l.from
 		var b := l.to
 		if view.cluster_of(a) == c and view.cluster_of(b) == c:
@@ -711,7 +711,7 @@ func test_at_rest_the_players_cluster_is_read_one_web_at_a_time() -> void:
 	assert_gt(others, 0, "the court's structure links (member, sits) are among the context")
 	var seg: Dictionary = view.segments()[0]
 	var l0: LedgerLink
-	for l: LedgerLink in view.st.snap["links"]:
+	for l in view.st.picture.links:
 		if l.id == String(seg["link"]):
 			l0 = l
 	assert_almost_eq((seg["ca"] as Color).a, view.link_style.ink(l0) * pow(view.link_style.link_fade(l0), 2.2), 0.001,
@@ -722,7 +722,7 @@ func test_at_rest_the_players_cluster_is_read_one_web_at_a_time() -> void:
 	var other_tie: Dictionary = {}
 	for sg: Dictionary in view.segments():
 		var lk: LedgerLink
-		for x: LedgerLink in view.st.snap["links"]:
+		for x in view.st.picture.links:
 			if x.id == String(sg["link"]):
 				lk = x
 		if not view.look(lk) in ["tie", "kin"]:
@@ -745,7 +745,7 @@ func test_at_rest_the_players_cluster_is_read_one_web_at_a_time() -> void:
 func test_a_planned_star_is_small_faint_and_its_clusters() -> void:
 	_show()
 	var ghost := "type:enemy_host"
-	assert_true(view.st.nodes.has(ghost))
+	assert_true(view.st.stars.has(ghost))
 	assert_lte(float(view.st.size[ghost]), repo.bal("ledger_star_planned_max") * repo.bal("ledger_star_draw_scale") + 0.0001)
 	var c := view.star_colour(ghost)
 	assert_almost_eq(c.a, repo.bal("ledger_star_planned_fade"), 0.001)
@@ -762,10 +762,10 @@ func test_the_light_brightens_its_own_hue_and_stars_are_drawn_small() -> void:
 	assert_almost_eq(float(view.link_material().get_shader_parameter("light_gain")), repo.bal("ledger_light_gain"), 0.0001)
 	var id := "character:you"
 	var degree := 0
-	for l: LedgerLink in view.st.snap["links"]:
+	for l in view.st.picture.links:
 		if l.from == id or l.to == id:
 			degree += 1
-	assert_almost_eq(float(view.st.size[id]), LedgerGalaxyLayout.size_of(repo, view.st.nodes[id], degree)
+	assert_almost_eq(float(view.st.size[id]), LedgerGalaxyLayout.size_of(repo, view.st.stars[id], degree)
 		* repo.bal("ledger_star_draw_scale"), 0.0001)
 
 
@@ -790,13 +790,13 @@ func test_a_chosen_clusters_hubs_are_its_own_and_dim_names_dim() -> void:
 ## in the same restyle — as select() after it would.
 func test_a_snapshot_can_be_drawn_with_its_selection() -> void:
 	var g := _galaxy({})
-	view.show_snapshot(LedgerScreen.worded(repo, s, g), false, "character:you")
+	view.show_picture(LedgerScreen.worded(repo, s, g), false, "character:you")
 	assert_eq(view.selected(), "character:you")
 	var with_arg := view.segments().map(func(seg: Dictionary) -> Color: return seg["ca"])
-	view.show_snapshot(LedgerScreen.worded(repo, s, g), false)
+	view.show_picture(LedgerScreen.worded(repo, s, g), false)
 	view.select("character:you")
 	assert_eq(view.segments().map(func(seg: Dictionary) -> Color: return seg["ca"]), with_arg)
-	view.show_snapshot(LedgerScreen.worded(repo, s, g), false, "no:such")
+	view.show_picture(LedgerScreen.worded(repo, s, g), false, "no:such")
 	assert_eq(view.selected(), "", "a star not drawn is not selected")
 
 
@@ -818,7 +818,7 @@ func test_a_supply_line_is_drawn_short_and_is_no_hub() -> void:
 	_show()
 	var id := _first("supply_line:")
 	assert_ne(id, "")
-	var label := String(view.st.nodes[id]["label"])
+	var label := String(view.st.stars[id].label)
 	assert_true(label.begins_with("Supply line from "), label)
 	var short := view.names.drawn_name(id)
 	assert_false(short.contains("Supply line"), short)
@@ -830,7 +830,7 @@ func test_a_supply_line_is_drawn_short_and_is_no_hub() -> void:
 	for star: String in view.stars():
 		if star.begins_with("regiment:"):
 			assert_false(view.names.drawn_name(star).ends_with("Regiment"), star)
-	assert_eq(view.names.drawn_name("character:you"), String(view.st.nodes["character:you"]["label"]), "no pattern, whole")
+	assert_eq(view.names.drawn_name("character:you"), String(view.st.stars["character:you"].label), "no pattern, whole")
 	view.focus_cluster("war")
 	for i in 60:
 		view._process(1.0 / 60.0)
@@ -941,7 +941,7 @@ func _war_names_wrong() -> Array:
 		if bool(e.get("title", false)):
 			continue
 		names += 1
-		if not (e.get("props", []) as Array).is_empty():
+		if not LedgerHud.gauges_of(e).is_empty():
 			wrong.append("gauges at rest: " + String(e["text"]))
 		if String(e["text"]).ends_with("Regiment"):
 			wrong.append("says Regiment: " + String(e["text"]))
@@ -965,7 +965,7 @@ func _war_names_wrong() -> Array:
 	for e: Dictionary in view._hud._entries:
 		if String(e.get("id", "")) == reg:
 			mine = e
-	if (mine.get("props", []) as Array).is_empty():
+	if LedgerHud.gauges_of(mine).is_empty():
 		wrong.append("the selected regiment carries no gauges")
 	elif bool(mine["gauges_up"]):
 		wrong.append("the selected regiment's gauges are over its name")
@@ -985,17 +985,17 @@ func test_the_selected_label_sits_at_its_ring_and_nothing_touches_it() -> void:
 	# the regiment a planned tie ends on (Ledger._planned_end: the one with
 	# the most links — a seat's garrison link counts, so it is read, not assumed)
 	var reg := ""
-	for l: LedgerLink in view.st.snap["links"]:
+	for l in view.st.picture.links:
 		if l.planned:
 			for end: String in [l.from, l.to]:
 				if reg == "" and end.begins_with("regiment:"):
 					reg = end
-	assert_true(view.st.nodes.has(reg))
+	assert_true(view.st.stars.has(reg))
 	view.frame_web(reg)
 	for f: String in view._frame_ids:
-		assert_ne(String(view.st.nodes[f].get("status", "live")), "planned", "a planned end is not framed: " + f)
+		assert_false(view.st.stars[f].planned, "a planned end is not framed: " + f)
 	var planned_end := false
-	for l: LedgerLink in view.st.snap["links"]:
+	for l in view.st.picture.links:
 		if l.planned and (l.from == reg or l.to == reg):
 			planned_end = true
 	assert_true(planned_end, "the set-up has a planned tie to leave out")
@@ -1012,11 +1012,11 @@ func test_the_selected_label_sits_at_its_ring_and_nothing_touches_it() -> void:
 		var px := float(e["px"])
 		var f: Font = view._hud._title_font if bool(e.get("title", false)) else font
 		var w := f.get_string_size(String(e["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(px)).x
-		var props: Array = e.get("props", [])
-		if not props.is_empty():
-			w = maxf(w, LedgerHud.gauge_row_w(props, gauge, font))
+		var gauges := LedgerHud.gauges_of(e)
+		if not gauges.is_empty():
+			w = maxf(w, LedgerHud.gauge_row_w(gauges, gauge, font))
 		var b := Rect2((e["at"] as Vector2) - Vector2(w * 0.5, px * 0.45),
-			Vector2(w, px * 1.05 + LedgerHud.gauge_row_h(props, gauge)))
+			Vector2(w, px * 1.05 + LedgerHud.gauge_row_h(gauges, gauge)))
 		if String(e.get("id", "")) == reg:
 			mine = b
 			ring = float(e["ring"])
@@ -1042,7 +1042,7 @@ func test_an_unchanged_redraw_keeps_every_place_and_the_camera() -> void:
 	for id: String in view.stars():
 		places[id] = view.drawn(id)
 	var pose := view.camera().transform
-	view.show_snapshot(LedgerScreen.worded(repo, s, _galaxy({})), true)
+	view.show_picture(LedgerScreen.worded(repo, s, _galaxy({})), true)
 	assert_eq(view.layout().passes_left, 0, "nothing to settle")
 	for id: String in places:
 		assert_eq(view.drawn(id), places[id], id)
@@ -1056,7 +1056,7 @@ func test_a_changed_redraw_keeps_the_survivors_and_the_camera() -> void:
 		places[id] = view.drawn(id)
 	var pose := view.camera().transform
 	var home := MapManors.home_province(repo, s)
-	view.show_snapshot(LedgerScreen.worded(repo, s, _galaxy({home: true})), true)
+	view.show_picture(LedgerScreen.worded(repo, s, _galaxy({home: true})), true)
 	assert_gt(view.stars().size(), places.size(), "the province's manors stand")
 	assert_eq(view.layout().passes_left, int(repo.bal("ledger_galaxy_resettle_passes")), "a short settle")
 	for id: String in places:
@@ -1094,7 +1094,7 @@ func test_a_short_name_that_leaves_nothing_keeps_the_label() -> void:
 	Ledger.type_row(repo, "regiment")["short_name"] = "* Regiment -> "
 	_show()
 	var reg := _first("regiment:")
-	assert_eq(view.names.drawn_name(reg), String(view.st.nodes[reg]["label"]))
+	assert_eq(view.names.drawn_name(reg), String(view.st.stars[reg].label))
 
 
 ## The hubs are found without sorting every star — still

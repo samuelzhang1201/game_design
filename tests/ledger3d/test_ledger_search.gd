@@ -5,43 +5,43 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 var repo: DataRepository
 var state: GameState
-var snap: Dictionary
+var picture: LedgerPicture
 
 
 func before_all() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.campaign(repo, 42)
-	snap = Ledger.galaxy(repo, state, {})
+	picture = Ledger.galaxy(repo, state, {})
 
 
-func _a_province() -> Dictionary:
-	for n: Dictionary in snap["nodes"]:
-		if String(n["type"]) == "province":
+func _a_province() -> LedgerPicture.Star:
+	for n in picture.stars:
+		if n.type == "province":
 			return n
-	return {}
+	return null
 
 
 func test_a_star_is_found_by_its_label_in_any_case() -> void:
-	var idx := LedgerSearch.index(repo, state, snap)
+	var idx := LedgerSearch.index(repo, state, picture)
 	var p := _a_province()
-	assert_false(p.is_empty())
-	for text: String in [String(p["label"]).to_upper(), String(p["label"]).to_lower()]:
+	assert_not_null(p)
+	for text: String in [String(p.label).to_upper(), String(p.label).to_lower()]:
 		var found := LedgerSearch.matches(idx, text, 8)
 		assert_false(found.is_empty(), text)
-		assert_eq(String(found[0]["id"]), String(p["id"]), "the star itself first: " + text)
+		assert_eq(String(found[0]["id"]), p.id, "the star itself first: " + text)
 		assert_eq(String(found[0]["kind"]), "province")
 		assert_eq(String(found[0]["fold"]), "", "a drawn star needs nothing opened")
 
 
 func test_a_folded_manor_is_found_with_its_province() -> void:
-	var folded: Dictionary = snap["folded"]
+	var folded: Dictionary = picture.folded
 	var manor := ""
 	for id: String in folded:
 		if id.begins_with("manor:"):
 			manor = id
 			break
 	assert_ne(manor, "", "the galaxy folds manors")
-	var idx := LedgerSearch.index(repo, state, snap)
+	var idx := LedgerSearch.index(repo, state, picture)
 	var label := Words.text(repo, state, LedgerResolvers.label_of(repo, state, manor))
 	var hit: Array = idx.filter(func(e: Dictionary) -> bool: return String(e["id"]) == manor)
 	assert_eq(hit.size(), 1)

@@ -239,13 +239,13 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, id: Str
 
 # --- properties ---
 
-## The gauges a sphere carries: [{key, label, value, max}], whole numbers.
+## The gauges a sphere carries.
 ## A regiment the crown knows in full (its own; any in DEV MODE) carries its
 ## supply score (ArmySystem.bars_of, per mille) and its morale (0..100); the
 ## civil and strategic goods TYPE spheres carry the crown's and the lord's
 ## stock against ledger_gauge_stock_months of the month's intake. Anything
 ## else carries none.
-static func props_of(repo: DataRepository, state: GameState, id: String) -> Array:
+static func gauges_of(repo: DataRepository, state: GameState, id: String) -> Array[LedgerPicture.Gauge]:
 	match id:
 		"type:civil_goods":
 			return [_stock(repo, state, "civil", ["grain", "lord_civil"])]
@@ -262,16 +262,16 @@ static func props_of(repo: DataRepository, state: GameState, id: String) -> Arra
 	var st := Units.record_or_start(repo, state, code)
 	if st.is_empty():
 		st = ArmySystem.starting_state(repo, reg)  # a foreign regiment, read as it would start
-	return [{"key": "supplies", "label": Msg.make("ledger.gauge.supplies"), "value": ArmySystem.bars_of(repo, state, code).y, "max": 1000},
-		{"key": "morale", "label": Msg.make("ledger.gauge.morale"), "value": clampi(int(st["morale"]), 0, 100), "max": 100}]
+	return [LedgerPicture.Gauge.new("supplies", Msg.make("ledger.gauge.supplies"), ArmySystem.bars_of(repo, state, code).y, 1000),
+		LedgerPicture.Gauge.new("morale", Msg.make("ledger.gauge.morale"), clampi(int(st["morale"]), 0, 100), 100)]
 
 
-static func _stock(repo: DataRepository, state: GameState, pool: String, metrics: Array) -> Dictionary:
+static func _stock(repo: DataRepository, state: GameState, pool: String, metrics: Array) -> LedgerPicture.Gauge:
 	var n := 0
 	for m: String in metrics:
 		n += maxi(int(state.metrics.get(m, 0.0)), 0)
 	var cap := maxi(int(LedgerLinks.intake(repo, state)[pool]) * int(repo.bal("ledger_gauge_stock_months")), 1)
-	return {"key": "stock", "label": Msg.make("ledger.gauge.stock"), "value": n, "max": cap}
+	return LedgerPicture.Gauge.new("stock", Msg.make("ledger.gauge.stock"), n, cap)
 
 
 # --- instances and names ---------------------------------------------------

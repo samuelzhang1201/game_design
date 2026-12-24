@@ -111,10 +111,11 @@ func update_hud() -> void:
 		var px := strong_px if big.has(id) else label_px
 		var e := {"id": id, "text": drawn_name(id), "px": px, "at": (at as Vector2) - Vector2(0, r + lift),
 			"alt": (at as Vector2) + Vector2(0, r + lift + px), "beside": [at, r],
-			"strong": id == host.st.selected or int(host.st.near.get(id, 0)) == LedgerLineage.FULL,
-			# a star's gauges only for the selected and the hovered star (a row on
-			# every hub only repeated the next)
-			"props": host.st.nodes[id].get("props", []) if id == host.st.selected or id == host.st.hovered else []}
+			"strong": id == host.st.selected or int(host.st.near.get(id, 0)) == LedgerLineage.FULL}
+		# a star's gauges only for the selected and the hovered star (a row on
+		# every hub only repeated the next)
+		if id == host.st.selected or id == host.st.hovered:
+			e["gauges"] = host.st.stars[id].gauges
 		if keep.has(id):
 			e["keep"] = true
 		# a dimmed star's name dims with it
@@ -156,7 +157,7 @@ func dash_paths() -> Array:
 func may_be_hub(id: String) -> bool:
 	if host.st.cluster != "all" and host.cluster_of(id) != host.st.cluster:
 		return false
-	return bool(host.st.hub_type.get(String(host.st.nodes[id]["type"]), true))
+	return bool(host.st.hub_type.get(host.st.stars[id].type, true))
 
 
 ## The name a star is DRAWN with in the galaxy: its label less the words its
@@ -169,8 +170,8 @@ func may_be_hub(id: String) -> bool:
 ## that does not match — or would leave a blank name — is kept whole. The
 ## card and the tooltip keep the full label.
 func drawn_name(id: String) -> String:
-	var label := String(host.st.nodes[id]["label"])
-	var rule := Words.data_line(host.st.repo, Ledger.type_row(host.st.repo, String(host.st.nodes[id]["type"])), "short_name")
+	var label := String(host.st.stars[id].label)
+	var rule := Words.data_line(host.st.repo, Ledger.type_row(host.st.repo, host.st.stars[id].type), "short_name")
 	var pattern := rule.get_slice(" -> ", 0)
 	var template := rule.get_slice(" -> ", 1) if rule.contains(" -> ") else "*"
 	var star := pattern.find("*")
