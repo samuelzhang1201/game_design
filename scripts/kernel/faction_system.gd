@@ -174,9 +174,14 @@ static func lays_aside(repo: DataRepository, state: GameState, province: String)
 	return bool((obstructing(repo, state).get(MapManors.controller_of(repo, state, province), {}) as Dictionary).get("lays_decrees_aside", false))
 
 
+## Whether nobody stands in `faction` beside its leader, seen or unseen.
+static func alone(repo: DataRepository, state: GameState, faction: String) -> bool:
+	return stands(state, faction) and state.factions[faction].member_ids() == [String(repo.factions[faction]["leader"])]
+
+
 ## Whether the event is one a faction brings before the council by itself.
 static func is_beat(repo: DataRepository, event_id: String) -> bool:
-	return repo.faction_beats.any(func(beat: Dictionary) -> bool:
+	return event_id != "" and repo.faction_beats.any(func(beat: Dictionary) -> bool:
 		return (repo.chapter_branches.get(String(beat["branch"]), []) as Array).any(func(rule: Dictionary) -> bool:
 			return String(rule["event_id"]) == event_id))
 
@@ -447,19 +452,32 @@ static func __unheard(repo: DataRepository, state: GameState, faction: String, s
 ## Each beat goes before the council once, when the faction first stands at its
 ## stage or past it and no earlier than the story allows; one a month. A secret one
 ## is looked for every month the faction stands at that very stage, until its branch
-## opens a scene.
+## opens a scene. An ending (a beat without a stage) is looked for the same way at
+## every stage, but not while the faction keeps a secret at its own. None is brought
+## while an earlier one still waits for its council.
 static func __bring(repo: DataRepository, state: GameState, faction: String) -> void:
+	if __in_council(repo, state):
+		return
 	var f := state.factions[faction]
 	var stands_at := int(repo.faction_stages[f.stage]["stage"])
 	for beat: Dictionary in repo.faction_beats:
 		var stage := String(beat["stage"])
-		if String(beat["faction_id"]) != faction or f.heard.has(stage) \
-				or state.tick < int(beat["from_tick"]) or stands_at < int(repo.faction_stages[stage]["stage"]):
+		var ending := stage == ""
+		var named := String(beat["branch"]) if ending else stage   # what `heard` keeps it by
+		if String(beat["faction_id"]) != faction or f.heard.has(named) or state.tick < int(beat["from_tick"]):
 			continue
 		var secret := String(beat["secret"]) == "yes"
-		if secret and stage != f.stage:
+		if ending and __hidden(repo, state, faction, f.stage):
 			continue
-		if EventEffects.apply("branch:" + String(beat["branch"]), state, repo).is_empty() and secret:
+		if not ending and (stands_at < int(repo.faction_stages[stage]["stage"]) or (secret and stage != f.stage)):
 			continue
-		f.heard[stage] = state.tick
+		if EventEffects.apply("branch:" + String(beat["branch"]), state, repo).is_empty() and (secret or ending):
+			continue
+		f.heard[named] = state.tick
 		return
+
+
+## Whether a beat that a faction brought has yet to be answered.
+static func __in_council(repo: DataRepository, state: GameState) -> bool:
+	return is_beat(repo, String(state.pending_event.get("event_id", ""))) \
+		or state.event_state["scheduled"].any(func(e: Dictionary) -> bool: return is_beat(repo, String(e["event_id"])))

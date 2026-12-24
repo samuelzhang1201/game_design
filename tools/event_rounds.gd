@@ -73,6 +73,13 @@ static func __set(repo: DataRepository, state: GameState, clause: String, wanted
 				CrownLoans.default_security(repo, state, CrownLoans.GUILDS, 1000))
 		"action_since":
 			state.event_state["last_action_tick"][value.get_slice(":", 0)] = state.tick
+		"opinion>":
+			var thinks := value.get_slice(":", 0)
+			thinks = String(state.council.get(thinks, thinks))
+			if state.characters.has(thinks): state.characters[thinks].opinion = int(value.get_slice(":", 1)) - (0 if wanted else 1)
+		"faction_alone":
+			state.factions.erase(value)
+			FactionSystem.found(repo, state, value, "petition", 60, [])
 		"law", "law>":
 			var law := value.get_slice(":", 0)
 			var held := value.get_slice(":", 1)

@@ -1,6 +1,7 @@
 extends GutTest
 ## FactionSystem: a faction founded, moved, drawn to and told of, and the demand it
-## brings before the council (COUNCIL_SYSTEM.md, "Factions"; C0-20, C0-23, C0-24, C0-27, C0-32).
+## brings before the council (COUNCIL_SYSTEM.md, "Factions"; C0-20, C0-23, C0-24, C0-27, C0-32), and the ways
+## its story ends without a war (C0-36, C0-37).
 
 const SuiteData := preload("res://tests/suite_data.gd")
 
@@ -496,3 +497,109 @@ func test_the_crown_never_has_less_than_no_capacity() -> void:
 	TickEngine.new(data).advance(s)
 	assert_eq(__party().stage, "conspiracy")
 	assert_eq(s.metrics["admin_capacity"], 0.0)
+
+
+## Tomas's party after its petition and its obstruction, in the month before its story may end.
+func __late(members: Array) -> void:
+	FactionSystem.found(data, s, PARTY, "petition", 60, members)
+	__party().heard.merge({"petition": 16, "obstruction": 18})
+	s.event_state["flags"].append("petition_refused")
+	s.characters[DUKE].opinion = -40
+	s.tick = 26
+
+
+func __due(one: GameState) -> Array:
+	return one.event_state["scheduled"].map(func(e: Dictionary) -> String: return e["event_id"])
+
+
+## The opinion the first rule of C0-36's branch asks of him.
+func __line() -> int:
+	return int(String(data.chapter_branches["c0_br_brothers"][0]["requires"]).get_slice(DUKE + ":", 1))
+
+
+## C0-36: he comes to a king he thinks well of and who broke no promise to him, and
+## speaks of the knife where it was seen and he has not answered for it.
+func test_a_brother_who_was_kept_comes_with_a_candle() -> void:
+	__late([CORINA, EDGAR])
+	for case: Array in [[0, "", [], "c0_36"], [-1, "", [], ""], [0, "open", [], "c0_36"], [0, "broken", [], ""],
+			[0, "kept", ["c0_attempt"], "c0_36k"], [0, "", ["c0_attempt", "knife_answered"], "c0_36"]]:
+		var one := s.copy()
+		one.characters[DUKE].opinion = __line() + int(case[0])
+		if case[1] != "":
+			one.promises.append({"character_id": DUKE, "promise_code": "CHARACTER_REWARD", "made_tick": 20,
+				"tick_due": 40, "status": case[1]})
+		one.event_state["flags"].append_array(case[2])
+		FactionSystem.settle_month(data, one)
+		assert_eq(__due(one), [], "not before month 27: " + str(case))
+		one.tick = 27
+		FactionSystem.settle_month(data, one)
+		assert_eq(__due(one), [] if case[3] == "" else [case[3]], str(case))
+
+
+## C0-37: it comes once nobody stands with him, in the text of how they went.
+func test_a_duke_nobody_stands_with_asks_what_becomes_of_him() -> void:
+	__late([])
+	for case: Array in [[["petition_refused"], [], "c0_37"], [["petition_granted"], [], "c0_37"], [["petition_split"], [], "c0_37"],
+			[["petition_refused", "struck_first"], [], "c0_37s"], [["petition_refused"], [QUEEN], ""], [[], [], ""]]:
+		var one := s.copy()
+		one.event_state["flags"] = case[0].duplicate()
+		one.characters[CORINA].opinion = 60   # nobody is drawn in
+		for who: String in case[1]:
+			FactionSystem.join(one, PARTY, who, 60, "she stands with him")
+			one.factions[PARTY].members[who].hidden = true
+		one.tick = 27
+		FactionSystem.settle_month(data, one)
+		assert_eq(__due(one), [] if case[2] == "" else [case[2]], str(case))
+
+
+## A faction that keeps a secret has no ending before it is found out, and brings nothing
+## while the council has yet to answer what it brought before.
+func test_an_ending_waits_for_a_secret_and_for_the_council() -> void:
+	__conspire()
+	s.characters[DUKE].opinion = 100
+	s.tick = 27
+	FactionSystem.settle_month(data, s)
+	assert_eq(__due(s), [], "the king has not heard of the conspiracy")
+	s.event_state["last_action_tick"]["SPY_MISSION"] = 27
+	__month()
+	assert_eq(__due(s), ["c0_32"])
+	__month()
+	assert_eq(__due(s), ["c0_32"], "it still lies before the council")
+	__answer(s, "c0_32", "confront")
+	__month()
+	assert_eq(__due(s), ["c0_36"])
+
+
+func test_how_the_story_of_the_duke_ends() -> void:
+	__late([CORINA])
+	for case: Array in [["c0_36", "finish", "arc1_reconciled", false], ["c0_36", "council", "arc1_reconciled", false],
+			["c0_36k", "finish", "arc1_reconciled", false], ["c0_36k", "council", "arc1_reconciled", false],
+			["c0_36", "refuse", "", false], ["c0_36k", "refuse", "", false],
+			["c0_37", "home", "arc1_marginalized", true], ["c0_37", "stay", "arc1_marginalized", false],
+			["c0_37", "work", "arc1_marginalized", false], ["c0_37s", "home", "arc1_marginalized", true],
+			["c0_37s", "stay", "arc1_marginalized", false], ["c0_37s", "work", "arc1_marginalized", false]]:
+		var one := s.copy()
+		one.tick = 27
+		one.metrics["treasury"] = 5000.0
+		__answer(one, case[0], case[1])
+		var flags: Array = one.event_state["flags"]
+		for outcome: String in ["arc1_reconciled", "arc1_marginalized", "arc1_crushed"]:
+			assert_eq(outcome in flags, outcome == case[2], "%s: %s" % [case, outcome])
+		assert_eq(one.factions[PARTY].stands(), case[2] == "", str(case))
+		assert_eq("knife_answered" in flags, case[0] == "c0_36k", str(case))
+		assert_eq(Character.LEFT_COURT in one.characters[DUKE].flags, case[3], str(case))
+
+
+## A king who sends him back down the stairs has a brother who does not come again, and the
+## save remembers it.
+func test_a_brother_sent_away_does_not_come_again() -> void:
+	__late([CORINA])
+	s.characters[DUKE].opinion = 100
+	__month()
+	assert_eq(__due(s), ["c0_36"])
+	__answer(s, "c0_36", "refuse")
+	assert_eq(__party().members[DUKE].commitment, 73, "what he had left, and 15")
+	s.characters[DUKE].opinion = 100
+	s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	__month()
+	assert_eq(__due(s), [])
