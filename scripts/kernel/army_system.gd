@@ -283,7 +283,7 @@ static func bars_of(repo: DataRepository, state: GameState, code: String) -> Vec
 	if reg.is_empty():
 		return Vector2i.ZERO
 	var st := Units.record_or_start(repo, state, code)
-	if st.is_empty():
+	if st == null:
 		st = starting_state(repo, reg)
 	var use := ArmyStores.supply_use(repo, reg, state)
 	var supply := ArmyStores.supply_score(repo, int(st["supplies"]), use)
