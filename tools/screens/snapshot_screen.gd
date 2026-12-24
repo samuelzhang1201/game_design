@@ -2518,9 +2518,11 @@ func battle_capture_source(ctx: Map3DContext) -> Dictionary:
 	for reg: Dictionary in ctx.game.regiments():
 		var code := String(reg["regiment_code"])
 		var sampled := Map3DBattleGroups.sample(ctx, ctx.game, code)
-		if sampled["mode"] == "groups":
-			source[code] = {"rows": sampled["rows"], "facing_deg": sampled["facing_deg"]}
-			count += sampled["rows"].size()
+		if sampled != null:
+			var rows := sampled.groups.map(func(group: Map3DPiece.Group) -> Dictionary: return {"slot": group.slot,
+				"count": group.count, "role": group.role, "x_m": group.x_m, "y_m": group.y_m})
+			source[code] = {"rows": rows, "facing_deg": sampled.facing_deg}
+			count += rows.size()
 	return {"source": source} if count > 0 else {"error": "no admitted physical groups"}
 
 

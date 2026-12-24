@@ -33,8 +33,13 @@ var qual: Map3DQualityView
 var lines: Map3DLayerLines
 ## The node the Bridges mesh stands under (the world; null: no bridges).
 var host: Node
-## Every bridge built (Map3DBridges.plan's, each with its deck_w).
-var _bridges: Array = []
+
+
+## What build() draws and tools/map3d/bake_layers.gd saves (plan_for).
+class Plan:
+	var roads: Array = []  ## their ribbon arrays, on the ground or on a bridge's deck
+	var trails: Array = []
+	var bridges: Array[Map3DBridges.Bridge] = []
 
 
 func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_host: Node, p_qual: Map3DQualityView = null) -> void:
@@ -49,38 +54,38 @@ func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_host: Node, p_qual: M
 ## courses — the rivers must already be built).
 func build(courses: Array) -> void:
 	var plan := plan_for(ctx, courses, qual.road_step())
-	for line_name: String in ["Roads", "Trails"]:
-		lines.put_mesh(line_name, plan[line_name], road_material(ctx, line_name))
-	_place_bridges(bridge_meshes(ctx, plan["bridges"]))
+	lines.put_mesh("Roads", plan.roads, road_material(ctx, "Roads"))
+	lines.put_mesh("Trails", plan.trails, road_material(ctx, "Trails"))
+	_place_bridges(bridge_meshes(ctx, plan.bridges))
 
 
 ## The build's baked roads, trails and bridges (Map3DLayerBake), drawn as
 ## they are: the loaded meshes are shared, so they are never edited.
-func build_baked(meshes: Dictionary) -> void:
-	lines.put_baked("Roads", meshes["roads"], road_material(ctx, "Roads"))
-	lines.put_baked("Trails", meshes["trails"], road_material(ctx, "Trails"))
-	_place_bridges(meshes["bridges"])  # its meta "bridges" is the list
+func build_baked(baked: Map3DLayerBake.Meshes) -> void:
+	lines.put_baked("Roads", baked.roads, road_material(ctx, "Roads"))
+	lines.put_baked("Trails", baked.trails, road_material(ctx, "Trails"))
+	_place_bridges(baked.bridges)
 
 
-## What build() draws and tools/map3d/bake_layers.gd saves: the
-## ribbon arrays of "Roads" and "Trails" (on the ground, or on a bridge deck)
-## and "bridges", every bridge where one crosses `courses`, each with its deck_w.
-static func plan_for(p_ctx: Map3DContext, courses: Array, step: float) -> Dictionary:
-	var out: Dictionary = {"bridges": []}
-	var rules := bridge_rules_of(p_ctx.repo)
+## The roads and trails as ribbons, and every bridge where one crosses `courses`.
+static func plan_for(p_ctx: Map3DContext, courses: Array, step: float) -> Plan:
+	var out := Plan.new()
 	var at_sea := sea_test(p_ctx)
-	for group: String in ["roads", "trails"]:
-		var key := "road" if group == "roads" else "trail"
-		var width_m := p_ctx.repo.bal("map3d_%s_width_m" % key)
-		var plan := Map3DBridges.plan(Map3DBorders.route_lines(p_ctx.repo, p_ctx.meta, group, step),
-			courses, p_ctx.height_at, rules, at_sea)
-		var dry := dry_runs(plan["lines"], plan["heights"], at_sea)
-		out[group.capitalize()] = Map3DBorders.ribbon_arrays(dry["lines"], p_ctx.height_at, dry["heights"])
-		var deck_w := width_m + p_ctx.repo.bal("map3d_bridge_extra_w_m")
-		for b: Dictionary in plan["bridges"]:
-			b["deck_w"] = deck_w
-		(out["bridges"] as Array).append_array(plan["bridges"])
+	out.roads = __laid(out, p_ctx, courses, step, "roads", p_ctx.repo.bal("map3d_road_width_m"), at_sea)
+	out.trails = __laid(out, p_ctx, courses, step, "trails", p_ctx.repo.bal("map3d_trail_width_m"), at_sea)
 	return out
+
+
+## The ribbon arrays of the routes of one `group`; their bridges join `out`'s.
+static func __laid(out: Plan, p_ctx: Map3DContext, courses: Array, step: float, group: String, width_m: float,
+		at_sea: Callable) -> Array:
+	var laid := Map3DBridges.plan(Map3DBorders.route_lines(p_ctx.repo, p_ctx.meta, group, step),
+		courses, p_ctx.height_at, Map3DBridges.Rules.of(p_ctx.repo), at_sea)
+	for bridge in laid.bridges:
+		bridge.deck_w = width_m + p_ctx.repo.bal("map3d_bridge_extra_w_m")
+	out.bridges.append_array(laid.bridges)
+	__keep_dry(laid, at_sea)
+	return Map3DBorders.ribbon_arrays(laid.lines, p_ctx.height_at, laid.heights)
 
 
 ## Whether a world XZ lies out at sea, by the pack's sea-distance map (what
@@ -101,15 +106,15 @@ static func sea_test(p_ctx: Map3DContext) -> Callable:
 		return img.get_pixel(x, y).r8 > 0
 
 
-## `line_set` (with their bridge `heights`, NAN on the ground) cut where they
-## run out over the sea (`at_sea`: the pack's courses keep to the land, tools/map_import/routes_ashore.gd, but
-## for a harbour's landing; uncut, it would be draped on the seabed): the runs on land, 2+ points.
-static func dry_runs(line_set: Array, heights: Array, at_sea: Callable) -> Dictionary:
-	var out_l: Array = []
-	var out_h: Array = []
-	for i in line_set.size():
-		var line: PackedVector2Array = line_set[i]
-		var hs: PackedFloat32Array = heights[i] if i < heights.size() else PackedFloat32Array()
+## Cuts the roads of `laid` where they run out over the sea (`at_sea`: the pack's courses keep to the
+## land, tools/map_import/routes_ashore.gd, but for a harbour's landing; uncut, it would be draped on
+## the seabed): the runs on land, 2+ points.
+static func __keep_dry(laid: Map3DBridges.Laid, at_sea: Callable) -> void:
+	var dry_lines: Array[PackedVector2Array] = []
+	var dry_heights: Array[PackedFloat32Array] = []
+	for i in laid.lines.size():
+		var line := laid.lines[i]
+		var hs := laid.heights[i]
 		var run := PackedVector2Array()
 		var run_h := PackedFloat32Array()
 		for j in line.size():
@@ -120,33 +125,15 @@ static func dry_runs(line_set: Array, heights: Array, at_sea: Callable) -> Dicti
 					run_h.append(hs[j])
 				continue
 			if run.size() >= 2:
-				out_l.append(run)
-				out_h.append(run_h)
+				dry_lines.append(run)
+				dry_heights.append(run_h)
 			run = PackedVector2Array()
 			run_h = PackedFloat32Array()
 		if run.size() >= 2:
-			out_l.append(run)
-			out_h.append(run_h)
-	return {"lines": out_l, "heights": out_h}
-
-
-## screens/map3d/balance.csv map3d_bridge_* as Map3DBridges' rules.
-func bridge_rules() -> Dictionary:
-	return bridge_rules_of(ctx.repo)
-
-
-static func bridge_rules_of(repo: DataRepository) -> Dictionary:
-	var rules: Dictionary = {}
-	for key: String in ["abut_m", "clear_m", "clear_per_width", "hump_m", "min_sin", "merge_m",
-			"deck_step_m", "deck_m", "parapet_h_m", "parapet_w_m", "arch_max_m", "pier_m",
-			"end_over_water_m", "max_drop_m"]:
-		rules[key] = repo.bal("map3d_bridge_" + key)
-	return rules
-
-
-## Test seam: every bridge built, [{a, b, ya, yb, crown, water_y, width, foot, deck_w}].
-func bridges() -> Array:
-	return _bridges
+			dry_lines.append(run)
+			dry_heights.append(run_h)
+	laid.lines = dry_lines
+	laid.heights = dry_heights
 
 
 ## A packed Poly Haven pair (<base>_alb_ht / <base>_nrm_rgh), or [] when the
@@ -176,23 +163,24 @@ static func road_material(p_ctx: Map3DContext, line_name: String) -> ShaderMater
 	return mat
 
 
-## The bridges in `list`, a mesh for those of each square of map3d_bridge_cell_m (a surface per deck
-## width), so that only those before the camera and before the sun are drawn; its meta "bridges" the list.
-static func bridge_meshes(p_ctx: Map3DContext, list: Array) -> MeshLibrary:
+## `bridges` as a mesh for those of each square of map3d_bridge_cell_m (a surface per deck
+## width), so that only those before the camera and before the sun are drawn.
+static func bridge_meshes(p_ctx: Map3DContext, bridges: Array[Map3DBridges.Bridge]) -> MeshLibrary:
 	var out := MeshLibrary.new()
-	out.set_meta("bridges", list)
-	var rules := bridge_rules_of(p_ctx.repo)
+	var rules := Map3DBridges.Rules.of(p_ctx.repo)
 	var tile := p_ctx.repo.bal("map3d_bridge_tile_m")
 	var cell := p_ctx.repo.bal("map3d_bridge_cell_m")
 	var squares: Dictionary[Vector2i, Dictionary] = {}  # square -> {deck width: its bridges}
-	for b: Dictionary in list:
-		var middle: Vector2 = ((b["a"] as Vector2) + (b["b"] as Vector2)) * 0.5
-		var by_width: Dictionary = squares.get_or_add(Vector2i((middle / cell).floor()), {})
-		by_width.get_or_add(float(b["deck_w"]), []).append(b)
+	for b in bridges:
+		var by_width: Dictionary[float, Array] = {}
+		by_width = squares.get_or_add(Vector2i(((b.a + b.b) * 0.5 / cell).floor()), by_width)
+		by_width.get_or_add(b.deck_w, []).append(b)
 	for square in squares:
 		var mesh := ArrayMesh.new()
 		for width: float in squares[square]:
-			var arrays := Map3DBridges.mesh_arrays(squares[square][width], width, rules, tile)
+			var of_width: Array[Map3DBridges.Bridge] = []
+			of_width.assign(squares[square][width])
+			var arrays := Map3DBridges.mesh_arrays(of_width, rules, tile)
 			if not arrays.is_empty():
 				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		if mesh.get_surface_count() > 0:
@@ -218,7 +206,6 @@ func bridge_material() -> StandardMaterial3D:
 ## `meshes` under the world's Bridges, a node each in the stone (as its override: a baked mesh is
 ## shared), replacing any before. A node ends where the stone has faded out at its nearest bridge.
 func _place_bridges(meshes: MeshLibrary) -> void:
-	_bridges = meshes.get_meta("bridges", [])
 	if host == null:
 		return
 	# The authored world has the node; a bare host gets one made for it.

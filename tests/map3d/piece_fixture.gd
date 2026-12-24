@@ -36,6 +36,22 @@ static func battle(node: Node3D, figures: Array = [], facing_deg := 0) -> Map3DP
 	return p
 
 
+## What Map3DBattleGroups.sample gives for figures `[slot, men, role]` whose unit stands at `at_m`.
+static func sample(figures: Array[Array], facing_deg := 0, at_m := Vector2i.ZERO) -> Map3DBattleGroups.Sample:
+	var out := Map3DBattleGroups.Sample.new()
+	out.facing_deg = facing_deg
+	out.lay_deg = facing_deg
+	for row in figures:
+		var g := group(null, row[0])
+		g.place = Map3DBlock.place_of(preload("res://tests/suite_data.gd").repo(), "", g.slot)
+		g.count = row[1]
+		g.role = row[2]
+		g.x_m = at_m.x
+		g.y_m = at_m.y
+		out.groups.append(g)
+	return out
+
+
 ## A bare piece of model `model` (what the sound, dress and turn read by its model).
 static func of_model(model: String, node: Node3D = null, anims: Array = [], figs: Array = []) -> Map3DPiece:
 	var p := piece(node, anims, figs)

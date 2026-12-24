@@ -54,10 +54,10 @@ func sync(codes: Array, rows: Dictionary) -> void:
 					break
 			var type := String(h["type"])
 			var model := Map3DAssetCache.house_model(GameArt.path(GameArt.HOUSE_MODELS, type))
-			if model.is_empty():
+			if model == null:
 				flag_node.queue_free(); _flags.erase(code)
 				continue
-			if not _tops.has(type): _tops[type] = roof_top(model["mesh"])
+			if not _tops.has(type): _tops[type] = roof_top(model.mesh)
 			var seat: Vector2 = _houses._seat(h, type)
 			var roof := Map3DHouses.transform_of(h, seat.y) * Vector3(_tops[type])
 			flag_node.position = roof - Vector3.UP * flag_scale * 0.06

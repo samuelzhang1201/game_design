@@ -219,13 +219,12 @@ func build() -> void:
 		if not Map3DHouses.has_model(ctx.repo.map3d_houses[type]):
 			continue
 		var model := _model_of(type)
-		if model.is_empty():
+		if model == null:
 			continue
-		var mesh: Mesh = model["mesh"]
-		var drawn := Map3DHouseMaterials.tinted(mesh, model["materials"], _wall_tints, _roof_tints,
+		var drawn := Map3DHouseMaterials.tinted(model, _wall_tints, _roof_tints,
 			weather, surface_mats, _trim_tints)
 		_meshes[type] = drawn
-		_aabbs[type] = mesh.get_aabb()
+		_aabbs[type] = model.mesh.get_aabb()
 		_cull_aabbs[type] = _animated_bounds(drawn)
 
 
@@ -517,12 +516,11 @@ func _budget() -> int:
 	return int(Map3DQuality.num(qual.q(), "house_budget"))
 
 
-## `type`'s scene's {mesh, materials} (Map3DAssetCache.house_model), {} when
-## it has none.
-func _model_of(type: String) -> Dictionary:
+## `type`'s model; null when it has none.
+func _model_of(type: String) -> Map3DAssetCache.HouseModel:
 	var path := GameArt.path(GameArt.HOUSE_MODELS, type)
 	if not ResourceLoader.exists(path):
 		Map3DWorldLoader.warn_once("houses:" + path, "map3d houses: no house scene at " + path)
-		return {}
+		return null
 	return Map3DAssetCache.house_model(path)  # loaded once, kept between views
 
