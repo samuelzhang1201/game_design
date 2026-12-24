@@ -13,7 +13,8 @@ static func bring(battle: Dictionary, side: String, code: String) -> void:
 
 ## Whether `code`'s morale is too low to stand in a battle: it breaks on the day it is in one.
 static func worn(repo: DataRepository, state: GameState, code: String) -> bool:
-	return int(Units.record(state, code).get("morale", 0)) <= int(repo.bal("battle_break_morale"))
+	var r := Units.record(state, code)
+	return (r.morale if r != null else 0) <= int(repo.bal("battle_break_morale"))
 
 
 ## Breaks every unit still standing whose morale has fallen to `battle_break_morale`, or which has
@@ -30,7 +31,9 @@ static func settle(repo: DataRepository, state: GameState, battle: Dictionary, r
 	for code: String in out:
 		battle.get_or_add("broken", {})[code] = state.absolute_day()
 		BattleLines.release(battle, code)
-		Units.record(state, code)["withdrawal_cause"] = "rout"
+		var r := Regiment.edit_of(state, code)
+		if r != null:
+			r.tie_part().withdrawal_cause = "rout"
 		if ArmySystem.fit_count(repo, state, code) > 0:
 			BattleRetreat.start_retreat(repo, state, code, battle)
 	return out
@@ -80,7 +83,7 @@ static func draw_due(repo: DataRepository, state: GameState, battle: Dictionary)
 static func draw(repo: DataRepository, state: GameState, battle: Dictionary) -> void:
 	for code: String in battle["att"]:
 		var entry := Units.record(state, code)
-		if String(entry.get("order", "")) != ArmySystem.ORDER_MARCH:
+		if entry == null or entry.order != ArmySystem.ORDER_MARCH:
 			BattleRetreat.fall_back(repo, state, code, battle)
 		let_go(repo, state, code, battle["def"])
 
@@ -91,15 +94,21 @@ static func let_leavers_go(repo: DataRepository, state: GameState, battle: Dicti
 	for side: String in BattleSystem.SIDES:
 		for code: String in battle[side]:
 			var entry := Units.record(state, code)
-			var fleeing: bool = bool(entry.get("battle_retreat", false)) or battle.get("broken", {}).has(code)
-			entry.erase("battle_retreat")
-			entry.erase("withdrawal_cause")
+			var tie := entry.tie_read() if entry != null else Regiment.BattleTie.new()
+			var fleeing: bool = tie.battle_retreat or battle.get("broken", {}).has(code)
+			if tie.holds("battle_retreat") or tie.holds("withdrawal_cause"):
+				var held := Regiment.edit_of(state, code)
+				held.tie_part().clear("battle_retreat")
+				held.tie_part().clear("withdrawal_cause")
 			if fleeing and ArmySystem.fit_count(repo, state, code) > 0:
 				let_go(repo, state, code, battle["def" if side == "att" else "att"])
 
 
 ## `code` got away from `foes`: it enters no battle for `days`, `battle_disengage_days` unless given.
 static func let_go(repo: DataRepository, state: GameState, code: String, foes: Array, days := -1) -> void:
-	var entry := Units.record(state, code)
-	entry["let_go"] = foes.duplicate()
-	entry["let_go_until"] = state.absolute_day() + (days if days >= 0 else int(repo.bal("battle_disengage_days")))
+	var entry := Regiment.edit_of(state, code)
+	if entry == null:
+		return
+	var tie := entry.tie_part()
+	tie.let_go = foes.duplicate()   # HOLD? let_go (empty when no foe is left)
+	tie.let_go_until = state.absolute_day() + (days if days >= 0 else int(repo.bal("battle_disengage_days")))

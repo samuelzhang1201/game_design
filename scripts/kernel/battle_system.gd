@@ -25,7 +25,8 @@ const SIDES := ["att", "def"]
 ## The stance a regiment fights in today (ArmySystem.STANCE_DEFAULT when its
 ## state names none — an old save's, or a foe's the AI never set).
 static func stance_of(state: GameState, code: String) -> String:
-	return String(Units.record(state, code).get("stance", ArmySystem.STANCE_DEFAULT))
+	var r := Units.record(state, code)
+	return r.stance if r != null and r.holds("stance") else ArmySystem.STANCE_DEFAULT
 
 
 ## The battle stance of one of the CROWN's regiments in words, for its card
@@ -37,10 +38,10 @@ static func stance_words(repo: DataRepository, state: GameState, code: String) -
 	if state == null or not state.regiments.has(code):
 		return ""
 	var now: Variant = DataRepository.authored(stance_row(repo, stance_of(state, code)), "label")
-	var e: Dictionary = state.regiments[code]
-	if not e.has("stance_next") or String(e["stance_next"]) == stance_of(state, code):
+	var e: Regiment = state.regiments[code]
+	if not e.holds("stance_next") or e.stance_next == stance_of(state, code):
 		return now
-	var next := String(e["stance_next"])
+	var next := e.stance_next
 	return Msg.make("battle.stance_next", {"stance_now": now, "stance_next": DataRepository.authored(stance_row(repo, next), "label")})
 
 
@@ -153,11 +154,11 @@ static func settle_day(repo: DataRepository, state: GameState) -> Array:
 ## — at the end of the day's battles, so it fights from the next day.
 static func settle_stances(state: GameState) -> void:
 	for table: Dictionary in [state.regiments, state.foes]:
-		for code: Variant in table:
-			var e: Dictionary = table[code]
-			if e.has("stance_next"):
-				e["stance"] = String(e["stance_next"])
-				e.erase("stance_next")
+		for code: String in table:
+			if (table[code] as Regiment).holds("stance_next"):
+				var e := Regiment.edit_of(state, code)
+				e.stance = e.stance_next
+				e.clear("stance_next")
 
 
 ## The battle's place in words, for the reasons and the report: `b` is a
@@ -184,7 +185,7 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 			for code: String in b[side]:
 				BattleTaskSystem.note_interception(repo, state, b, code)
 	for side: String in SIDES:
-		b[side] = (b[side] as Array).filter(func(c: String) -> bool: return not Units.record(state, c).is_empty())
+		b[side] = (b[side] as Array).filter(func(c: String) -> bool: return Units.record(state, c) != null)
 	var custody := settle_defeated_holders(repo, state, b)
 	if custody.has("error"):
 		return custody
@@ -324,8 +325,8 @@ static func __finish_round(repo: DataRepository, state: GameState, b: Dictionary
 	if custody.has("error"):
 		return custody
 	for cost: Dictionary in pending["costs"]:
-		var entry := Units.record(state, String(cost["code"]))
-		entry["supplies"] = maxi(0, int(entry["supplies"]) - int(cost["supplies"]))
+		var entry := Regiment.edit_of(state, String(cost["code"]))
+		entry.supplies = maxi(0, entry.supplies - int(cost["supplies"]))
 	for code: String in pending.get("unit_actions", {}):
 		var action: Dictionary = pending["unit_actions"][code]
 		if action["kind"] == "attack" and action["task_id"] != "":
@@ -464,12 +465,13 @@ static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Dictiona
 		return false
 	for side: String in SIDES:
 		for code: String in b[side]:
-			var entry := Units.record(state, code)
 			if not BattleEngagement.leaving(state, b, code):
 				continue
-			entry.erase("battle_retreat")
-			entry.erase("withdrawal_cause")
-			entry["let_go"] = (b["def" if side == "att" else "att"] as Array).duplicate()
+			var entry := Regiment.edit_of(state, code)
+			if entry != null:
+				entry.tie_part().clear("battle_retreat")
+				entry.tie_part().clear("withdrawal_cause")
+				entry.tie_part().let_go = (b["def" if side == "att" else "att"] as Array).duplicate()   # HOLD? let_go (empty when the other side is)
 			BattleReport.leave(state, b, code)
 			left.append({"code": code, "side": side, "why": "withdrawn"})
 	close(repo, state, b, "withdrawn", events, left)

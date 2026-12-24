@@ -93,7 +93,8 @@ static func best_fighter(state: GameState, ids: Array[String]) -> String:
 ## True while an enemy host of `side` has its parley cooldown running.
 static func in_cooldown(state: GameState, battle: Dictionary, side: String) -> bool:
 	for code: String in battle.get(side, []):
-		var host := String((state.foes.get(code, {}) as Dictionary).get("host", ""))
+		var row: Regiment = state.foes.get(code)
+		var host := row.host if row != null else ""
 		var mind := HostMind.of(state, host)
 		if mind != null and mind.parley_after_day > state.absolute_day():
 			return true
@@ -124,7 +125,7 @@ static func stands_ready(repo: DataRepository, state: GameState, battle: Diction
 		var fit := 0
 		var any_formed := false
 		for code: String in battle.get(side, []):
-			if bool(Units.record(state, code).get("battle_retreat", false)) or TownMilitia.town_of(state, code) != "":
+			if Units.record(state, code).tie_read().battle_retreat or TownMilitia.town_of(state, code) != "":
 				return false
 			fit += ArmySystem.fit_count(repo, state, code)
 			any_formed = any_formed or formed.has(code)
@@ -291,7 +292,8 @@ static func __settle(repo: DataRepository, state: GameState, battle: Dictionary,
 		line["crown_side"] = crown
 		BattleReport.note(battle, [line])
 	for code: String in battle.get(foe, []):
-		var host := String((state.foes.get(code, {}) as Dictionary).get("host", ""))
+		var row: Regiment = state.foes.get(code)
+		var host := row.host if row != null else ""
 		if state.ai_hosts.has(host):
 			HostMind.edit_of(state, host).hold_talks_until(state.absolute_day() + int(repo.bal("parley_cooldown_days")))
 	return duel
@@ -537,12 +539,12 @@ static func __morale(state: GameState, battle: Dictionary, side: String, delta: 
 	var codes: Array = battle.get(side, []).duplicate()
 	codes.sort()
 	for code: String in codes:
-		var entry := Units.record(state, code)
-		if entry.is_empty():
+		var entry := Regiment.edit_of(state, code)
+		if entry == null:
 			continue
-		var before := int(entry.get("morale", 0))
-		entry["morale"] = clampi(before + delta, 0, 100)
-		effects.append({"kind": "morale", "who": code, "delta": int(entry["morale"]) - before, "reason": reason})
+		var before := entry.morale
+		entry.morale = clampi(before + delta, 0, 100)
+		effects.append({"kind": "morale", "who": code, "delta": entry.morale - before, "reason": reason})
 
 
 static func __opinion(state: GameState, id: String, delta: int, reason: Dictionary, effects: Array) -> void:

@@ -36,11 +36,11 @@ static func refusal(repo: DataRepository, state: GameState, order: Dictionary) -
 	if not repo.battle_orders.has(action):
 		return Msg.make("order.refused.warrant_unknown_kind", {"kind": word(repo, action)})
 	var code := String(order.get("params", {}).get("regiment", ""))
-	if code == "" or not code in battle.get(side, []) or Units.record_or_start(repo, state, code).is_empty():
+	if code == "" or not code in battle.get(side, []) or Units.record_or_start(repo, state, code) == null:
 		return Msg.make("order.refused.warrant_army_left")
 	for member: String in battle[side]:
 		var entry := Units.record_or_start(repo, state, member)
-		if entry.is_empty() or bool(entry.get("captured", false)) or (MilitaryRoster.fit(state, member) <= 0 and (action != "surrender" or MilitaryRoster.living(state, member) <= 0)):
+		if entry == null or entry.tie_read().captured or (MilitaryRoster.fit(state, member) <= 0 and (action != "surrender" or MilitaryRoster.living(state, member) <= 0)):
 			return Msg.make("order.refused.warrant_army_unable")
 	if not action in BattleRules.legal_actions(repo, state, int(battle["id"]), side):
 		return Msg.make("order.refused.warrant_forbidden", {"kind": word(repo, action)})
@@ -154,10 +154,12 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 		if KingSystem.present(repo, state, int(battle["id"])):
 			bonus += int(row["king_morale_bonus"])
 		for code: String in record["targets"]:
-			var entry := Units.record_or_start(repo, state, code)
-			var before := int(entry.get("morale", 0))
-			entry["morale"] = clampi(before + bonus, 0, 100)
-			result["effects"].append({"metric": "morale", "regiment": code, "delta": int(entry["morale"]) - before,
+			var entry := Regiment.edit_of(state, code)
+			if entry == null:
+				entry = Units.record_or_start(repo, state, code)   # not stored: nothing to keep
+			var before := entry.morale
+			entry.morale = clampi(before + bonus, 0, 100)
+			result["effects"].append({"metric": "morale", "regiment": code, "delta": entry.morale - before,
 				"reason": Msg.make("army.warrant.reward_received")})
 		if not battle.has("inspire_cooldown"):
 			battle["inspire_cooldown"] = {}
@@ -200,7 +202,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 	var moves: Array[MenMove.OfCohort] = []
 	var evidence: Array = []
 	var captors: Array = battle[enemy].filter(func(code: String) -> bool:
-		return MilitaryRoster.fit(state, code) > 0 and not bool(Units.record_or_start(repo, state, code).get("captured", false)))
+		return MilitaryRoster.fit(state, code) > 0 and not Units.record_or_start(repo, state, code).tie_read().captured)
 	captors.sort_custom(func(a: String, b: String) -> bool:
 		var origin := Units.at_m(repo, state, String(battle[side][0]))
 		var da := origin.distance_squared_to(Units.at_m(repo, state, a))
@@ -258,7 +260,9 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 	var taken := moves.filter(func(move: MenMove.OfCohort) -> bool: return not StoryPeople.moves_needed(repo, state, move))
 	battle["personnel_entries"] = candidate_battle.get("personnel_entries", {}).duplicate(true)
 	for code: String in codes:
-		Units.record_or_start(repo, state, code)["captured"] = true
+		var entry := Regiment.edit_of(state, code)
+		if entry != null:
+			entry.tie_part().captured = true
 		BattleReport.leave(state, battle, code)
 		battle[side].erase(code)
 	return {"accepted": true, "battle_id": int(battle["id"]), "captor_side": enemy,
