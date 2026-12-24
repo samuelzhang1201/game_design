@@ -72,8 +72,8 @@ func setup(repo: DataRepository, snap: Dictionary) -> void:
 	var fresh := pos.is_empty()
 	var at := anchors(repo)
 	var degree := {}
-	for l: Dictionary in snap["links"]:
-		for e: String in [String(l["from"]), String(l["to"])]:
+	for l: LedgerLink in snap["links"]:
+		for e: String in [l.from, l.to]:
 			degree[e] = int(degree.get(e, 0)) + 1
 	var by_id := {}
 	_ids.clear()
@@ -122,9 +122,9 @@ func setup(repo: DataRepository, snap: Dictionary) -> void:
 	var rest := repo.bal("ledger_galaxy_rest_m")
 	var per_link := repo.bal("ledger_galaxy_rest_per_link")
 	var busy_cap := int(repo.bal("ledger_galaxy_rest_busy_cap"))
-	for l: Dictionary in snap["links"]:
-		var a := int(_index.get(String(l["from"]), -1))
-		var b := int(_index.get(String(l["to"]), -1))
+	for l: LedgerLink in snap["links"]:
+		var a := int(_index.get(l.from, -1))
+		var b := int(_index.get(l.to, -1))
 		if a < 0 or b < 0 or a == b:
 			continue
 		_edges.append(a)

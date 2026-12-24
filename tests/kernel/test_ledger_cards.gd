@@ -34,20 +34,20 @@ func test_a_thread_card_names_its_governor() -> void:
 	var chancellor := String(s.council.get("chancellor", ""))
 	assert_ne(chancellor, "", "a fresh reign fills the chancellor's seat")
 	var snap := Ledger.snapshot(data, s, "economy", {})
-	var taxed: Dictionary = {}
-	for l: Dictionary in snap["links"]:
-		if String(l["type"]) == "taxed":
+	var taxed: LedgerLink
+	for l: LedgerLink in snap["links"]:
+		if l.type == "taxed":
 			taxed = l
-	assert_false(taxed.is_empty(), "the economy lens draws the tax thread")
-	assert_eq(String(taxed["governor"]), chancellor)
+	assert_not_null(taxed, "the economy lens draws the tax thread")
+	assert_eq(taxed.governor, chancellor)
 	var e: Dictionary = Words.worded(data, s, LedgerCards.thread_entry(data, s, taxed))
 	assert_eq(Words.text(data, s, e["title"]), "Manors pays tax Gold")
 	assert_has(e["lines"], "Governed by " + (s.characters[chancellor] as Character).display_name)
 
 ## A thread not yet built names the milestone that lights it.
 func test_a_planned_thread_names_its_milestone() -> void:
-	for l: Dictionary in Ledger.snapshot(data, s, "all", {})["links"]:
-		if String(l["type"]) == "faction_governs":
+	for l: LedgerLink in Ledger.snapshot(data, s, "all", {})["links"]:
+		if l.type == "faction_governs":
 			var e: Dictionary = Words.worded(data, s, LedgerCards.thread_entry(data, s, l))
 			assert_has(e["lines"], "Not yet built (PRD Step 5): lit when factions exist")
 			return
@@ -86,17 +86,17 @@ func test_a_provinces_card_names_what_it_folds() -> void:
 func test_a_merged_thread_names_how_many_it_stands_for() -> void:
 	var g := Ledger.galaxy(data, s, {})
 	var home := "province:" + MapManors.home_province(data, s)
-	var merged := {}
-	for l: Dictionary in g["links"]:
-		if int(l.get("count", 1)) > 1 and String(l["from"]) == home:
+	var merged: LedgerLink
+	for l: LedgerLink in g["links"]:
+		if l.count > 1 and l.from == home:
 			merged = l
 			break
-	assert_false(merged.is_empty(), "the home province carries a merged thread")
-	var row := Ledger.link_row(data, String(merged["type"]))
+	assert_not_null(merged, "the home province carries a merged thread")
+	var row := Ledger.link_row(data, merged.type)
 	var label := String(Ledger.type_row(data, String(row["from_type"]))["label"]).to_lower()
-	var prefix := "%d %s: " % [int(merged["count"]), label]
+	var prefix := "%d %s: " % [merged.count, label]
 	var lines: Array = Array(Words.each(data, s, LedgerCards.entry(data, s, home, g)["lines"]))
-	assert_true(lines.any(func(t: String) -> bool: return t.begins_with(prefix + String(merged["verb"]))),
+	assert_true(lines.any(func(t: String) -> bool: return t.begins_with(prefix + merged.verb)),
 		"the province's card: " + prefix)
 	assert_true(Words.text(data, s, LedgerCards.thread_entry(data, s, merged)["title"]).begins_with(prefix), "the thread's own card")
 

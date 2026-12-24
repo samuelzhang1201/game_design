@@ -193,8 +193,8 @@ func show_snapshot(snap: Dictionary, keep_camera: bool, select_id: String = "") 
 	var degree := {}
 	for n: Dictionary in snap["nodes"]:
 		st.nodes[String(n["id"])] = n
-	for l: Dictionary in snap["links"]:
-		for e: String in [String(l["from"]), String(l["to"])]:
+	for l: LedgerLink in snap["links"]:
+		for e: String in [l.from, l.to]:
 			degree[e] = int(degree.get(e, 0)) + 1
 	st.order.clear()
 	for id: String in st.nodes:
@@ -527,8 +527,8 @@ func cluster_of(id: String) -> String:
 	return String((st.nodes.get(id, {}) as Dictionary).get("cluster", ""))
 
 
-func look(l: Dictionary) -> String:
-	return String(_looks.get(String(l["type"]), "flow"))
+func look(l: LedgerLink) -> String:
+	return String(_looks.get(l.type, "flow"))
 
 
 ## Colours and fades from the selection and the chosen cluster, then the links.
