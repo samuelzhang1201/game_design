@@ -307,7 +307,7 @@ func _paid_fixture_continue(state: GameState, token: String) -> DecisionReply:
 	var result := tx.acknowledge(token, "continue")
 	if String(result.status) == "accepted":
 		state.metrics["treasury"] -= 7
-		tx.journal.conduct.append({"kind": "fixture_fee", "token": token, "gold": -7})
+		tx.journal.attacks_ended.append({"kind": "fixture_fee", "token": token, "gold": -7})
 	return result
 
 
@@ -393,7 +393,7 @@ func test_second_battle_does_not_replay_first() -> void:
 			func(event: Dictionary) -> bool: return String(event.get("kind", "")) == "round")
 		for id: int in [first_id, second_id]:
 			assert_eq(rounds.filter(func(event: Dictionary) -> bool: return int(event["battle_id"]) == id).size(), 1)
-		var fees: Array = complete.journal.conduct.filter(
+		var fees: Array = complete.journal.attacks_ended.filter(
 			func(event: Dictionary) -> bool: return String(event.get("kind", "")) == "fixture_fee")
 		assert_eq(fees.size(), 1, "the paid decision has one durable fee record")
 		results.append(complete)
@@ -524,7 +524,7 @@ func test_ordinary_day_transaction_keeps_its_boundary_when_advance_resumes_it() 
 	var blocked := engine.resolve_day(state)
 	assert_eq(blocked.status, "blocked")
 	assert_false(state.day_resolution.month_end)
-	assert_false(state.day_resolution.has("settle_month_compat"))
+	assert_false(state.day_resolution.closes_month())
 	state.day_resolution.acknowledge(String(blocked.decision["token"]), "continue")
 	var resumed := engine.resolve_day(state, true)
 	assert_eq(resumed.status, "complete")

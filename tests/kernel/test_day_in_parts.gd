@@ -83,7 +83,7 @@ func test_a_command_runs_after_the_rest_of_the_day() -> void:
 	var seen := []
 	k.post(&"fixture", [func(s: GameState) -> void: seen.append([s.absolute_day(), s.day_resolution])])
 	k.step()
-	assert_eq(seen, [[day + 1, {}]], "the command found the next day, whole")
+	assert_eq(seen, [[day + 1, null]], "the command found the next day, whole")
 	k.drain_outbox()
 	k.post(&"advance_day", [1])
 	k.step()

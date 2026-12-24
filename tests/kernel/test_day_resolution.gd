@@ -51,7 +51,7 @@ func test_acknowledge_resumes_same_day_once() -> void:
 	assert_eq(s.day, 11)
 	assert_eq(s.battles[0].rounds, 1)
 	assert_eq(out.journal.battles.filter(func(e: Dictionary) -> bool: return e["kind"] == "start").size(), 1)
-	assert_eq(s.get("day_resolution"), {})
+	assert_null(s.day_resolution)
 
 func test_blocked_roundtrip_preserves_journal_and_rng() -> void:
 	var s := Scenario.contact(repo, 10)
@@ -67,7 +67,7 @@ func test_blocked_roundtrip_preserves_journal_and_rng() -> void:
 	resumed.call("resolve_decision", loaded, token, "continue")
 	var uninterrupted := _resolve(engine, s)
 	var restored := _resolve(resumed, loaded)
-	assert_eq(restored.journal, uninterrupted.journal)
+	assert_eq(restored.journal.to_dict(), uninterrupted.journal.to_dict())
 	assert_eq(SaveLoad.state_hash(loaded), SaveLoad.state_hash(s))
 
 func test_month_end_blocks_before_settlement() -> void:
@@ -160,7 +160,7 @@ func test_month_end_roundtrip_settles_once_with_same_report() -> void:
 	resumed.resolve_decision(loaded, token, "continue")
 	var original := engine.resolve_day(s)
 	var restored := resumed.resolve_day(loaded)
-	assert_eq(restored.journal, original.journal)
+	assert_eq(restored.journal.to_dict(), original.journal.to_dict())
 	assert_eq(StateRecord.save_list(restored.report.metric_deltas), StateRecord.save_list(original.report.metric_deltas))
 	assert_eq(SaveLoad.state_hash(loaded), SaveLoad.state_hash(s))
 	assert_eq(loaded.tick, 2)

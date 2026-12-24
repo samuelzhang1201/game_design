@@ -45,7 +45,7 @@ func test_saved_second_encounter_resumes_then_upgrades_once() -> void:
 		assert_eq(loaded.day_resolution.to_dict(), tx)
 		assert_true(bool(loaded.military_migration.get("organization_pending", false)))
 		assert_eq(int(loaded.military_migration.get("organization_version", 0)), 0)
-		loaded.day_resolution.acknowledge(loaded.day_resolution.pending_decision.token, "continue")
+		DayResolution.edit_of(loaded).acknowledge(loaded.day_resolution.pending_decision.token, "continue")
 		var result := TickEngine.new(repo).resolve_day(loaded)
 		assert_eq(result.status, "complete")
 		assert_true(MilitaryReorganization.reconcile(repo, loaded).is_ok())
