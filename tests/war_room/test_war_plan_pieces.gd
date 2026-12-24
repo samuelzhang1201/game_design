@@ -39,7 +39,7 @@ func test_the_view_holds_a_plan_pieces_node() -> void:
 
 
 func test_a_supposed_piece_is_boxwood_on_its_sides_lacquer_with_a_pencilled_tag() -> void:
-	var id := WarPlans.place(repo, state, "cavalry", 2000, _foreign(), _land(), 0)
+	var id := WarPlans.edit_of(state).place(repo, "cavalry", 2000, _foreign(), _land(), 0)
 	plans.update(state)
 	var node := plans.piece(id)
 	assert_not_null(node)
@@ -57,32 +57,32 @@ func test_a_supposed_piece_is_boxwood_on_its_sides_lacquer_with_a_pencilled_tag(
 
 
 func test_unknown_wears_sable() -> void:
-	var id := WarPlans.place(repo, state, "infantry", 1000, WarPlans.UNKNOWN, _land(), 0)
+	var id := WarPlans.edit_of(state).place(repo, "infantry", 1000, WarPlans.UNKNOWN, _land(), 0)
 	plans.update(state)
 	var mesh: MeshInstance3D = Map3DUnits.meshes(plans.piece(id).get_node("Piece"))[0]
 	assert_eq(mesh.get_instance_shader_parameter("lacquer"), repo.war_palette["plan_unknown"])
 
 
 func test_built_and_freed_with_the_plans_and_rebuilt_for_a_new_side() -> void:
-	var id := WarPlans.place(repo, state, "infantry", 1000, _foreign(), _land(), 0)
+	var id := WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), _land(), 0)
 	plans.update(state)
 	var first := plans.piece(id)
-	WarPlans.edit_piece(repo, state, id, "infantry", 1500, _foreign())
+	WarPlans.edit_of(state).edit_piece(repo, id, "infantry", 1500, _foreign())
 	plans.update(state)
 	assert_eq(plans.piece(id), first, "heads only: the same piece, retagged")
 	assert_eq((first.get_node("Tag") as Label3D).text, "supposed · 1,500 foot")
-	WarPlans.edit_piece(repo, state, id, "infantry", 1500, WarPlans.UNKNOWN)
+	WarPlans.edit_of(state).edit_piece(repo, id, "infantry", 1500, WarPlans.UNKNOWN)
 	plans.update(state)
 	await wait_process_frames(1)
 	assert_ne(plans.piece(id), first, "a new side: rebuilt")
-	WarPlans.remove(state, id)
+	WarPlans.edit_of(state).remove(id)
 	plans.update(state)
 	await wait_process_frames(1)
 	assert_null(plans.piece(id))
 
 
 func test_follow_carries_it_and_a_pick_finds_it() -> void:
-	var id := WarPlans.place(repo, state, "archers", 1000, _foreign(), _land(), 0)
+	var id := WarPlans.edit_of(state).place(repo, "archers", 1000, _foreign(), _land(), 0)
 	plans.update(state)
 	var to := _land() + Vector2(3, 0)
 	plans.follow(id, to, 90)

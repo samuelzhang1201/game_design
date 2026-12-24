@@ -87,18 +87,17 @@ static func along_of(path_m: Array, p_m: Vector2) -> float:
 	return at
 
 
-## The posts assigned to `codes` for a front stroke (WarPlans' dict: `pts`
-## whole-metre pairs, `flip`): [{code, dest_m, facing_deg}] — the line is the
-## stroke's own curve (MarchRoute.curve at army_route_sample_m), the posts
-## taken in the order of each regiment's place projected along it (ties by
-## code), so columns never cross. `positions_m` is code -> Vector2 (metres)
+## The posts assigned to `codes` for a front stroke: [{code, dest_m,
+## facing_deg}] — the line is the stroke's own curve (MarchRoute.curve at
+## army_route_sample_m), the posts taken in the order of each regiment's place
+## projected along it (ties by code), so columns never cross. `positions_m` is code -> Vector2 (metres)
 ## where each stands.
-static func assign(repo: DataRepository, stroke: Dictionary, codes: Array, positions_m: Dictionary) -> Array:
+static func assign(repo: DataRepository, stroke: WarPlans.Stroke, codes: Array, positions_m: Dictionary) -> Array:
 	var out: Array = []
 	if codes.is_empty():
 		return out
-	var path := MarchRoute.curve(MarchRoute.from_pairs(stroke.get("pts", [])), int(repo.bal("army_route_sample_m")))
-	var posts := split(path, int(stroke.get("flip", 0)), codes.size())
+	var path := MarchRoute.curve(stroke.pts, int(repo.bal("army_route_sample_m")))
+	var posts := split(path, stroke.flip, codes.size())
 	if posts.is_empty():
 		return out
 	var ordered: Array = []
@@ -131,8 +130,8 @@ static func compass_words(deg: int) -> Dictionary:
 static func plant(repo: DataRepository, state: GameState, actions: ActionSystem, stroke_id: String,
 		codes: Array) -> Dictionary:
 	var out := {"planted": [], "refused": {}}
-	var stroke: Dictionary = state.war_plans[WarPlans.STROKES].get(stroke_id, {})
-	if stroke.is_empty():
+	var stroke: WarPlans.Stroke = state.war_plans.strokes.get(stroke_id)
+	if stroke == null:
 		return out
 	var positions := {}
 	for c: Variant in codes:

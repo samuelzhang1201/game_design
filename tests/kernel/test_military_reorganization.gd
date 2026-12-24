@@ -123,7 +123,6 @@ func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> vo
 	state.regiments[original].dest_x_m = 123
 	state.regiments[original].dest_y_m = 456
 	state.ai_hosts = {"host": {"unit_codes": [original]}}
-	state.war_plans = {"strokes": {"stroke": {"codes": [original]}}}
 	state.law_in_force = {"unit:" + original: {"test": {"value": "on", "decree_id": 4}}}
 	var courier := {"id": 99, "target": original, "orders": [{"action_code": "ARMY_MARCH", "regiment": original}], "recipient_queue": []}
 	state.couriers = [courier.duplicate(true)]
@@ -133,7 +132,6 @@ func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> vo
 	if children.size() != 2: return
 	var child: String = children[1]
 	assert_eq(state.ai_hosts.host.unit_codes, children)
-	assert_eq(state.war_plans.strokes.stroke.codes, children)
 	assert_eq(state.law_in_force["unit:" + child], state.law_in_force["unit:" + original])
 	assert_false(state.scout_log.has(child))
 	assert_false(state.war_drafts.has(child))

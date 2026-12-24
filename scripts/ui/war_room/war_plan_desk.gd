@@ -85,7 +85,7 @@ func bind(screen: Control, view: WarRoomView, menu: PopupMenu, form: WarPlanForm
 ## refusal leaves no step. `then` gets the reply.
 func _write(kind: StringName, args: Array, then := Callable()) -> void:
 	_input.tool.own(session.kernel.state.get_instance_id())
-	var before: Dictionary = session.kernel.state.war_plans.duplicate(true)
+	var before := session.kernel.state.war_plans.clone()
 	session.send(kind, args, func(done: Variant) -> void:
 		if Kernel.landed(done):
 			_input.tool.remember(before)
@@ -142,14 +142,14 @@ func _open_ground_menu(pack: Vector2, at: Vector2) -> void:
 	_for = {"what": "ground", "pack": pack, "at": at}
 	_menu.clear()
 	_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.place_enemy"), PLACE)
-	var why: Variant = WarPlans.refusal(session.kernel.data, session.kernel.state, String(WarPlans.arms(session.kernel.data)[0]), 1000, WarPlans.UNKNOWN, pack)
+	var why: Variant = session.kernel.state.war_plans.refusal(session.kernel.data, String(WarPlans.arms(session.kernel.data)[0]), WarPlans.UNKNOWN, pack)
 	_menu.set_item_disabled(_menu.get_item_index(PLACE), not Msg.is_blank(why))
 	_menu.set_item_tooltip(_menu.get_item_index(PLACE), Words.text(session.kernel.data, session.kernel.state, why))
 	_menu.add_separator()
 	_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.clear_pieces_on", {"sheet": sheet}), CLEAR_PIECES)
-	_menu.set_item_disabled(_menu.get_item_index(CLEAR_PIECES), WarPlans.pieces_in(session.kernel.data, session.kernel.state, _view.sheet_rect()).is_empty())
+	_menu.set_item_disabled(_menu.get_item_index(CLEAR_PIECES), session.kernel.state.war_plans.pieces_in(session.kernel.data, _view.sheet_rect()).is_empty())
 	_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.clear_drawings_on", {"sheet": sheet}), CLEAR_STROKES)
-	_menu.set_item_disabled(_menu.get_item_index(CLEAR_STROKES), WarPlans.strokes_in(session.kernel.data, session.kernel.state, _view.sheet_rect()).is_empty())
+	_menu.set_item_disabled(_menu.get_item_index(CLEAR_STROKES), session.kernel.state.war_plans.strokes_in(session.kernel.data, _view.sheet_rect()).is_empty())
 	_pop(at)
 
 
@@ -161,18 +161,18 @@ func _open_plan_menu(id: String, at: Vector2) -> void:
 		_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.remove"), REMOVE)
 		_pop(at)
 		return
-	var s: Dictionary = session.kernel.state.war_plans[WarPlans.STROKES].get(id, {})
-	if s.is_empty():
+	var s: WarPlans.Stroke = session.kernel.state.war_plans.strokes.get(id)
+	if s == null:
 		return
-	var kind: Dictionary = session.kernel.data.war_plan_kinds[String(s["kind"])]
+	var kind: Dictionary = session.kernel.data.war_plan_kinds[s.kind]
 	if String(kind["name_default"]) != "":
 		_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.name"), NAME)
 	var keys := COLOURS
 	for i in keys.size():
 		_menu.add_radio_check_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.colour." + String(keys[i])), COLOUR + i)
-		_menu.set_item_checked(_menu.get_item_index(COLOUR + i), String(s["colour"]) == String(keys[i]))
+		_menu.set_item_checked(_menu.get_item_index(COLOUR + i), s.colour == String(keys[i]))
 	_menu.add_check_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.dashed"), DASHED)
-	_menu.set_item_checked(_menu.get_item_index(DASHED), int(s["dashed"]) != 0)
+	_menu.set_item_checked(_menu.get_item_index(DASHED), s.dashed)
 	if bool(kind["teeth"]):
 		_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.flip_teeth"), FLIP)
 		_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.face_enemy"), FACE)
@@ -200,33 +200,36 @@ func _on_row(id: int) -> void:
 		PLACE:
 			_open_form(f["pack"], f["at"])
 		CLEAR_PIECES:
-			_confirm(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.clear_pieces", {"n": WarPlans.pieces_in(session.kernel.data, session.kernel.state, _view.sheet_rect()).size()}), WarPlans.PIECES)
+			_confirm(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.clear_pieces", {"n": session.kernel.state.war_plans.pieces_in(session.kernel.data, _view.sheet_rect()).size()}), WarPlans.PIECES)
 		CLEAR_STROKES:
-			_confirm(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.clear_drawings", {"n": WarPlans.strokes_in(session.kernel.data, session.kernel.state, _view.sheet_rect()).size()}), WarPlans.STROKES)
+			_confirm(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.clear_drawings", {"n": session.kernel.state.war_plans.strokes_in(session.kernel.data, _view.sheet_rect()).size()}), WarPlans.STROKES)
 		CONFIRM:
 			_write(&"clear_plans", [String(f["clear"]), _view.sheet_rect()])
 		EDIT:
-			var p: Dictionary = session.kernel.state.war_plans[WarPlans.PIECES].get(String(f["id"]), {})
-			if not p.is_empty():
+			var p: WarPlans.Piece = session.kernel.state.war_plans.pieces.get(String(f["id"]))
+			if p != null:
 				_form_edit = String(f["id"])
-				_form_at = WarPlans.at_px(session.kernel.data, p)
-				_form.open_at(_origin() + (f["at"] as Vector2), _bounds(), String(p["arm"]), int(p["heads"]), String(p["side"]), true)
+				_form_at = p.at_px(session.kernel.data)
+				_form.open_at(_origin() + (f["at"] as Vector2), _bounds(), p.arm, p.heads, p.side, true)
 		REMOVE:
 			_remove(String(f["id"]))
 		NAME:
-			var s: Dictionary = session.kernel.state.war_plans[WarPlans.STROKES].get(String(f["id"]), {})
-			_name.open_at(String(f["id"]), String(s.get("name", "")), _origin() + (f["at"] as Vector2), _bounds(),
-				int(session.kernel.data.bal("war_plan_name_chars")))
+			var s: WarPlans.Stroke = session.kernel.state.war_plans.strokes.get(String(f["id"]))
+			if s != null:
+				_name.open_at(String(f["id"]), s.name, _origin() + (f["at"] as Vector2), _bounds(),
+					int(session.kernel.data.bal("war_plan_name_chars")))
 		DASHED:
-			var s: Dictionary = session.kernel.state.war_plans[WarPlans.STROKES].get(String(f["id"]), {})
-			_write(&"restyle_plan", [String(f["id"]), {"dashed": 0 if int(s.get("dashed", 0)) != 0 else 1}])
+			var s: WarPlans.Stroke = session.kernel.state.war_plans.strokes.get(String(f["id"]))
+			if s != null:
+				_write(&"restyle_plan", [String(f["id"]), {"dashed": not s.dashed}])
 		FLIP:
-			var s: Dictionary = session.kernel.state.war_plans[WarPlans.STROKES].get(String(f["id"]), {})
-			_write(&"restyle_plan", [String(f["id"]), {"flip": 0 if int(s.get("flip", 0)) != 0 else 1}])
+			var s: WarPlans.Stroke = session.kernel.state.war_plans.strokes.get(String(f["id"]))
+			if s != null:
+				_write(&"restyle_plan", [String(f["id"]), {"flip": 1 - s.flip}])
 		FACE:
-			var s: Dictionary = session.kernel.state.war_plans[WarPlans.STROKES].get(String(f["id"]), {})
-			if not s.is_empty():
-				_write(&"restyle_plan", [String(f["id"]), {"flip": _facing(String(s["colour"]), WarPlans.points_px(session.kernel.data, s), String(f["id"]))}])
+			var s: WarPlans.Stroke = session.kernel.state.war_plans.strokes.get(String(f["id"]))
+			if s != null:
+				_write(&"restyle_plan", [String(f["id"]), {"flip": _facing(s.colour, s.points_px(session.kernel.data), String(f["id"]))}])
 
 
 # --- writes ------------------------------------------------------------------
@@ -249,7 +252,7 @@ func _open_form(pack: Vector2, at: Vector2) -> void:
 func _form_lines(arm: String, heads: int, side: String) -> Array:
 	if _form_at.x < 0.0 or arm == "":
 		return []
-	var r := WarGround.plan_reading(session.kernel.data, session.kernel.state, {"arm": arm, "heads": heads, "side": side, "at": _form_at}, "")
+	var r := WarGround.plan_reading(session.kernel.data, session.kernel.state, arm, heads, side, _form_at, "")
 	var lines := WarGround.plan_lines(session.kernel.data, r)
 	return lines.slice(3, lines.size() - 1).map(func(l: Dictionary) -> String: return Words.text(session.kernel.data, session.kernel.state, l["text"]))
 
@@ -271,7 +274,7 @@ func _on_placed(arm: String, heads: int, side: String) -> void:
 
 func _on_drawn(d: Dictionary) -> void:
 	var kind := String(d["kind"])
-	var name := WarPlans.next_name(session.kernel.data, session.kernel.state, kind)
+	var name := session.kernel.state.war_plans.next_name(session.kernel.data, kind)
 	var flip := _facing(String(d["colour"]), d["pts"]) if bool(session.kernel.data.war_plan_kinds[kind]["teeth"]) else -1
 	var pts: PackedVector2Array = d["pts"]
 	_write(&"draw_plan", [kind, String(d["colour"]), pts, float(d["r"]), name, false, flip, String(d.get("of", ""))],
@@ -283,7 +286,7 @@ func _on_stroke_drawn(id: String, d: Dictionary, kind: String, name: String) -> 
 	if not is_instance_valid(_view) or not _view.is_inside_tree():
 		return   # the room was put away before the kernel answered
 	if id == "":
-		var why: Variant = WarPlans.stroke_refusal(session.kernel.data, session.kernel.state, kind, String(d["colour"]), d["pts"], float(d["r"]), name)
+		var why: Variant = session.kernel.state.war_plans.stroke_refusal(session.kernel.data, kind, String(d["colour"]), d["pts"], float(d["r"]), name)
 		if not Msg.is_ok(why):
 			session.publish_news(why)
 		return
@@ -317,12 +320,12 @@ func _on_front_planted(codes: Array, out: Dictionary) -> void:
 ## (ours are where the room stands them).
 func _facing(colour: String, pts: PackedVector2Array, except_id := "") -> int:
 	var ours: Array = WarRoom.pieces(session.kernel.data, session.kernel.state, _view.drawn()).map(func(q: Dictionary) -> Vector2: return q["at"])
-	return WarPlans.facing_flip(pts, WarPlans.opposing_points(session.kernel.data, session.kernel.state, colour, ours, except_id))
+	return WarPlans.facing_flip(pts, session.kernel.state.war_plans.opposing_points(session.kernel.data, colour, ours, except_id))
 
 
 func _on_named(id: String, text: String) -> void:
-	var s: Dictionary = session.kernel.state.war_plans[WarPlans.STROKES].get(id, {})
-	if s.is_empty() or String(s["name"]) == text:
+	var s: WarPlans.Stroke = session.kernel.state.war_plans.strokes.get(id)
+	if s == null or s.name == text:
 		return
 	_write(&"restyle_plan", [id, {"name": text}])
 
@@ -330,10 +333,11 @@ func _on_named(id: String, text: String) -> void:
 # --- the slip ----------------------------------------------------------------
 
 func _on_plan_hovered(id: String, at: Vector2) -> void:
-	var p: Dictionary = session.kernel.state.war_plans[WarPlans.PIECES].get(id, {})
-	if p.is_empty():
+	var p: WarPlans.Piece = session.kernel.state.war_plans.pieces.get(id)
+	if p == null:
 		return
-	var r := WarGround.plan_reading(session.kernel.data, session.kernel.state, p, _view.selected_army())
+	var r := WarGround.plan_reading(session.kernel.data, session.kernel.state, p.arm, p.heads, p.side,
+		p.at_px(session.kernel.data), _view.selected_army())
 	_slip.show_lines(WarGround.plan_lines(session.kernel.data, r), _origin() + at, _bounds())
 
 
@@ -342,19 +346,20 @@ func _on_chosen(id: String) -> void:
 	if not id.begins_with("p"):
 		_slip.hide_slip()
 		return
-	var p: Dictionary = session.kernel.state.war_plans[WarPlans.PIECES].get(id, {})
-	var at: Variant = _view.screen_pos_of_px(WarPlans.at_px(session.kernel.data, p)) if not p.is_empty() else null
+	var p: WarPlans.Piece = session.kernel.state.war_plans.pieces.get(id)
+	var at: Variant = _view.screen_pos_of_px(p.at_px(session.kernel.data)) if p != null else null
 	if at != null:
 		_on_plan_hovered(id, at)
 
 
 ## A rake's tip near a supposed piece: its lines after the ground's.
 func contact_lines(code: String, pack: Vector2) -> Array:
-	var p := WarPlans.piece_near(session.kernel.data, session.kernel.state, pack, session.kernel.data.bal("war_plan_contact_km"))
-	if p.is_empty():
+	var p := session.kernel.state.war_plans.piece_near(session.kernel.data, pack, session.kernel.data.bal("war_plan_contact_km"))
+	if p == null:
 		return []
 	var out: Array = [{"text": "", "kind": "rule"}]
-	out.append_array(WarGround.plan_lines(session.kernel.data, WarGround.plan_reading(session.kernel.data, session.kernel.state, p, code)))
+	out.append_array(WarGround.plan_lines(session.kernel.data, WarGround.plan_reading(session.kernel.data, session.kernel.state,
+		p.arm, p.heads, p.side, p.at_px(session.kernel.data), code)))
 	return out
 
 
@@ -385,7 +390,7 @@ func key(event: InputEventKey) -> bool:
 		var now_of := func(e: Dictionary) -> Dictionary:
 			if e.has("drafts"):
 				return {"drafts": _drafts_of(e["drafts"]), "expect": e["drafts"]}
-			return {"plans": session.kernel.state.war_plans.duplicate(true)}
+			return {"plans": session.kernel.state.war_plans.clone()}
 		# a march's step holds only while its drafts are as it left them
 		var holds := func(e: Dictionary) -> bool:
 			return not e.has("drafts") or _drafts_of(e.get("expect", {})) == e.get("expect", {})

@@ -147,7 +147,7 @@ func test_a_plain_drag_with_the_red_row_lit_boxes_only_supposed_pieces() -> void
 	var c := _box_corners()
 	assert_false(c.is_empty())
 	var mid := view.pack_at((c[1] as Vector2).lerp(c[2], 0.5))
-	var id := WarPlans.place(repo, state, "cavalry", 2000, WarPlans.UNKNOWN, mid, 0)
+	var id := WarPlans.edit_of(state).place(repo, "cavalry", 2000, WarPlans.UNKNOWN, mid, 0)
 	view.refresh_plans()
 	await wait_process_frames(2)
 	view.plan_input().pick_stick("red")
@@ -189,7 +189,7 @@ func test_space_and_a_drag_pans_whatever_is_in_hand() -> void:
 		_drag(at, at + Vector2(90, 40))
 		assert_ne(view.camera_rig().target, target, "Space and a drag panned (%s)" % [pick])
 		assert_true(view.plan_input().sel.is_empty(), "no box (%s)" % [pick])
-		assert_true((state.war_plans[WarPlans.STROKES] as Dictionary).is_empty(), "no stroke (%s)" % [pick])
+		assert_true(state.war_plans.strokes.is_empty(), "no stroke (%s)" % [pick])
 		at = _open_spot([])
 	Input.parse_input_event(_key(KEY_SPACE, false))
 	await wait_process_frames(1)
@@ -270,7 +270,7 @@ func test_the_blue_arrow_waits_for_a_selection_then_draws_its_march() -> void:
 	var args: Array = get_signal_parameters(input, "order_drawn")
 	assert_eq(args[0], [String(p["code"])], "one unit a piece")
 	assert_gt((args[1] as PackedVector2Array).size(), 2, "the stroke's own samples, for the fit")
-	assert_eq(int(state.war_plans["rev"]), 0, "an order is no stroke on the paper")
+	assert_eq(state.war_plans.rev, 0, "an order is no stroke on the paper")
 
 
 func test_a_right_click_on_our_piece_opens_no_menu() -> void:

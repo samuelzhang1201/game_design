@@ -106,11 +106,16 @@ func test_the_live_preview_follows_the_drag() -> void:
 	assert_eq(tool.preview().size(), 2)
 
 
-## Strokes in screen px: {id, kind, ctrl, r}.
+func _laid(id: String, kind: String, ctrl: PackedVector2Array, r: float) -> WarPlanTool.Laid:
+	var s := WarPlans.Stroke.new()
+	s.kind = kind
+	return WarPlanTool.Laid.new(id, s, ctrl, r)
+
+
 func test_picking_a_handle_before_the_line() -> void:
-	var strokes := [
-		{"id": "s1", "kind": "arrow", "ctrl": PackedVector2Array([Vector2(0, 0), Vector2(100, 0)]), "r": 0.0},
-		{"id": "s2", "kind": "objective", "ctrl": PackedVector2Array([Vector2(300, 300)]), "r": 40.0}]
+	var strokes: Array[WarPlanTool.Laid] = [
+		_laid("s1", "arrow", PackedVector2Array([Vector2(0, 0), Vector2(100, 0)]), 0.0),
+		_laid("s2", "objective", PackedVector2Array([Vector2(300, 300)]), 40.0)]
 	assert_eq(WarPlanTool.hit(repo, strokes, Vector2(50, 4), "", 8.0), {"id": "s1", "handle": -1})
 	assert_eq(WarPlanTool.hit(repo, strokes, Vector2(50, 30), "", 8.0), {})
 	assert_eq(WarPlanTool.hit(repo, strokes, Vector2(340, 302), "", 8.0), {"id": "s2", "handle": -1}, "a ring by its rim")
