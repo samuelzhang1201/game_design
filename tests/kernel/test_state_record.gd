@@ -150,12 +150,31 @@ func test_a_list_s_record_is_cloned_the_same_way() -> void:
 
 
 func test_a_written_record_that_is_shared_is_found() -> void:
-	assert_true(StateTx.check_shared, "looked for in the whole suite")
 	var roster := UnitRoster.new()
 	var began := {roster: roster.fingerprint()}
 	assert_eq(StateTx.changed(began), [] as Array[String])
 	roster.commander_id = "nobody"
 	assert_eq(StateTx.changed(began), ["UnitRoster"] as Array[String])
+
+
+## The suite listens for a write to a shared record and fails the test (tests/pre_run.gd); here the
+## test listens itself.
+func test_a_write_to_a_shared_record_is_heard() -> void:
+	var suite := StateRecord.on_shared_write
+	assert_true(suite.is_valid(), "in the whole suite")
+	var heard: Array[String] = []
+	StateRecord.on_shared_write = func(what: String) -> void: heard.append(what)
+	var state := GameState.new()
+	state.event_state.schedule("c0_01", 1)
+	assert_eq(heard, [] as Array[String], "one state alone holds it")
+	var tx := StateTx.begin(state)
+	state.event_state.schedule("c0_02", 2)
+	assert_eq(heard.size(), 1, "written on the shared record")
+	tx.rollback()
+	assert_eq(heard.size(), 2, "and found again as the transaction ends")
+	EventState.edit_of(state).schedule("c0_03", 3)
+	StateRecord.on_shared_write = suite
+	assert_eq(heard.size(), 2, "his own to write")
 
 
 # --- Every class that extends it -------------------------------------------------

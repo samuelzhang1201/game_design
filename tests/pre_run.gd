@@ -14,8 +14,8 @@ func run() -> void:
 	Map3DQuality.forced = "high"
 	# never a frame-rate cap: it would slow every wait in a headless run
 	FrameCap.forced = 0
-	# a record that two states hold and one of them wrote is an error as a transaction ends
-	StateTx.check_shared = true
+	# a write to a record that two states hold fails the test it happens in
+	StateRecord.on_shared_write = func(what: String) -> void: gut.logger.error(what)
 	# The player's settings (music on/off) live in user://; the suite reads
 	# its own file so a developer's choice never reaches a test — in this
 	# run's own directory (tests/run_dir.gd), which no other suite running
