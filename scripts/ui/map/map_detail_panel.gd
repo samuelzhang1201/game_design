@@ -85,8 +85,10 @@ var _army: MapTarget
 ## Whether a card is open (distinct from `visible`, which the left column
 ## sets: a hovered country never closes the card, it only covers it).
 var _open := false
-## What the panel shows, as it was handed in, before its messages are worded: {card} or {entry}.
+## The card the panel shows, as it was handed in, before its messages are worded: a card
+## with fields, or one of plain lines (null).
 var _raw: Dictionary = {}
+var _raw_lines: LineCard
 
 
 func _enter_tree() -> void:
@@ -203,22 +205,23 @@ func show_target(target: MapTarget) -> void:
 		MapTarget.Kind.COURIER:
 			show_card(CourierCard.card(repo, state, target.id))
 		MapTarget.Kind.KING:
-			show_entry({"title": Msg.make("ui.king.title"), "lines": MapObjects.king_lines(repo, state)})
+			show_lines(LineCard.new(Msg.make("ui.king.title"), MapObjects.king_lines(repo, state)))
 		MapTarget.Kind.LANDMARK:
-			show_entry({"title": target.label(repo, state), "lines": MapObjects.landmark_lines(repo, state, target.cell)})
+			show_lines(LineCard.new(target.label(repo, state), MapObjects.landmark_lines(repo, state, target.cell)))
 
 
-## A card of plain lines: entry = {title, lines, ask}.
-func show_entry(entry: Dictionary) -> void:
+## A card of plain lines.
+func show_lines(card: LineCard) -> void:
 	_shown_province = ""
-	_raw = {"entry": entry}
+	_raw = {}
+	_raw_lines = card
 	_clear()
 	_shield.visible = false
-	_title.text = Words.text(session.kernel.data, session.kernel.state, entry.get("title", ""))
+	_title.text = Words.text(session.kernel.data, session.kernel.state, card.title)
 	_subtitle.visible = false
-	for line in entry.get("lines", []):
+	for line in card.lines:
 		_lines.add_child(card_line(Words.text(session.kernel.data, session.kernel.state, line), &"CardText"))
-	_set_ask(Words.text(session.kernel.data, session.kernel.state, entry.get("ask", "")))
+	_set_ask("")
 	_open_panel()
 
 
@@ -348,7 +351,8 @@ func show_card(card: Dictionary) -> void:
 		return
 	# a kernel card holds messages: worded once here,
 	# but for its fields, whose names are codes or messages (_worded_fields)
-	_raw = {"card": card}
+	_raw = card
+	_raw_lines = null
 	var raw_fields: Array = card.get("fields", [])
 	card = Words.worded(session.kernel.data, session.kernel.state, card)
 	_clear()
@@ -893,10 +897,10 @@ func reword() -> void:
 		return
 	if _shown_house != "" or _shown_realm != "":
 		_redraw_page()
-	elif _raw.has("card"):
-		show_card(_raw["card"])
-	elif _raw.has("entry"):
-		show_entry(_raw["entry"])
+	elif _raw_lines != null:
+		show_lines(_raw_lines)
+	elif not _raw.is_empty():
+		show_card(_raw)
 
 
 

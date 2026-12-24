@@ -115,8 +115,8 @@ func test_the_steward_governs_every_route() -> void:
 	assert_eq(ties.size(), MarketSystem.routes(data, s).size())
 	var e := LedgerCards.entry(data, s, "character:" + st.id,
 		Ledger.snapshot(data, s, "economy", {"id": "character:" + st.id}))
-	assert_true(Array(Words.each(data, s, e["lines"])).any(func(t: String) -> bool: return t.begins_with("governs the trade tolls (")),
-		str(e["lines"]))
+	assert_true(Array(Words.each(data, s, e.lines)).any(func(t: String) -> bool: return t.begins_with("governs the trade tolls (")),
+		str(e.lines))
 
 func test_closing_and_reopening_a_route() -> void:
 	var k := String(_first_route()["kingdom"])
@@ -164,8 +164,8 @@ func test_a_closed_route_pays_nothing_on_the_ledger() -> void:
 	sys.execute(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": 0}), s)
 	var l := _link(Ledger.snapshot(data, s, "economy", {"id": "trade_route:" + k}), "routes")
 	assert_eq(l.flow(), 0)
-	var e: Dictionary = Words.worded(data, s, LedgerCards.entry(data, s, "trade_route:" + k, Ledger.snapshot(data, s, "economy", {"id": "trade_route:" + k})))
-	assert_string_contains(Words.text(data, s, e["lines"][0]), "Closed")
+	var e := LedgerCards.entry(data, s, "trade_route:" + k, Ledger.snapshot(data, s, "economy", {"id": "trade_route:" + k}))
+	assert_string_contains(Words.text(data, s, e.lines[0]), "Closed")
 
 func test_the_route_offers_close_audit_and_give() -> void:
 	var k := String(_first_route()["kingdom"])
@@ -259,9 +259,9 @@ func test_an_uncontrolled_provinces_artisans_have_no_card_head() -> void:
 			break
 	assert_ne(foreign, "", "the pack has an uncontrolled province")
 	var id := "artisans:" + foreign
-	var e: Dictionary = Words.worded(data, s, LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "economy", {"id": id})))
-	for line: String in Array(Words.each(data, s, e["lines"])):
-		assert_false(String(line).begins_with("Works go"), str(e["lines"]))
+	var e := LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "economy", {"id": id}))
+	for line: String in Array(Words.each(data, s, e.lines)):
+		assert_false(String(line).begins_with("Works go"), str(e.lines))
 
 func test_a_work_in_hand_is_a_building_the_artisans_raise() -> void:
 	var home := MapManors.home_province(data, s)

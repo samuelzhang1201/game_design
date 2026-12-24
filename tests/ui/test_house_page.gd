@@ -498,7 +498,7 @@ func test_any_other_card_forgets_the_house() -> void:
 		"town": func() -> void: p.show_target(MapTarget.burg(String(data.provinces[home]["capital_burg"]))),
 		"province": func() -> void: p.show_province(home),
 		"manor": func() -> void: p.show_manor(_harrow_manor()),
-		"lines": func() -> void: p.show_entry({"title": "x", "lines": ["y"]}),
+		"lines": func() -> void: p.show_lines(LineCard.new("x", ["y"])),
 		"list": func() -> void: p.show_list("x", []),
 	}
 	for what: String in others:

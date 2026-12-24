@@ -249,7 +249,7 @@ func test_a_strand_opens_its_links_card() -> void:
 	await wait_process_frames(1)
 	var detail := screen.card()
 	assert_eq(detail.title_label().text, Words.text(session.kernel.data, session.kernel.state,
-		LedgerCards.thread_entry(session.kernel.data, session.kernel.state, link)["title"]))
+		LedgerCards.thread_entry(session.kernel.data, session.kernel.state, link).title))
 
 
 ## Entering the LEDGER stops

@@ -156,7 +156,7 @@ func test_a_given_flows_thread_names_its_new_governor() -> void:
 	var code := SupplyRoad.months(data, s)[0].code
 	var out := _link(Ledger.snapshot(data, s, "war", {"id": "regiment:" + code}), "supplies_out")
 	assert_eq(out.governor, odo.id)
-	assert_has(Array(Words.each(data, s, LedgerCards.thread_entry(data, s, out)["lines"])), "Governed by " + odo.display_name)
+	assert_has(Array(Words.each(data, s, LedgerCards.thread_entry(data, s, out).lines)), "Governed by " + odo.display_name)
 	var chaplain := String(data.seats["chaplain"]["label"])
 	assert_string_contains(Words.text(data, s, out.accounts[0].source),
 		"%s: %s (given the supply lines)" % [chaplain, odo.display_name])
@@ -171,9 +171,9 @@ func test_cards_say_the_accounts_differ() -> void:
 	var code := SupplyRoad.months(data, s)[0].code
 	var snap := Ledger.snapshot(data, s, "war", {"id": "regiment:" + code})
 	var out := _link(snap, "supplies_out")
-	var lines: Array = Array(Words.each(data, s, LedgerCards.thread_entry(data, s, out)["lines"]))
+	var lines: Array = Array(Words.each(data, s, LedgerCards.thread_entry(data, s, out).lines))
 	assert_has(lines, "Accounts differ:")
-	var card: Array = Array(Words.each(data, s, LedgerCards.entry(data, s, "supply_line:" + code, snap)["lines"]))
+	var card: Array = Array(Words.each(data, s, LedgerCards.entry(data, s, "supply_line:" + code, snap).lines))
 	var line: String = card.filter(func(t: String) -> bool: return t.contains("accounts differ"))[0]
 	assert_string_contains(line, Intel.num(out.accounts[0].value))
 	assert_string_contains(line, Intel.num(out.accounts[1].value))
@@ -183,7 +183,7 @@ func test_the_governs_card_reads_a_percentage() -> void:
 	st.skills["sk_steward"] = 8
 	st.opinion = 50
 	var gov := _link(Ledger.snapshot(data, s, "economy", {"id": "workshop:%d" % cell}), "governs")
-	var lines: Array = Array(Words.each(data, s, LedgerCards.thread_entry(data, s, gov)["lines"]))
+	var lines: Array = Array(Words.each(data, s, LedgerCards.thread_entry(data, s, gov).lines))
 	assert_eq(lines.filter(func(t: String) -> bool: return t.begins_with("Runs it at 85%")).size(), 1)
 	for t: String in lines:
 		assert_false(t.contains("‰"), "no per-mille on the card: " + t)
@@ -224,8 +224,8 @@ func test_without_a_state_no_give_row_is_offered() -> void:
 func test_a_characters_card_carries_his_record() -> void:
 	var st: Character = s.characters[String(s.council["steward"])]
 	s.records[st.id] = ["Caught skimming the war workshops, spring of year 1 (5 gold)"]
-	var e: Dictionary = Words.worded(data, s, LedgerCards.entry(data, s, "character:" + st.id, Ledger.snapshot(data, s, "court", {})))
-	assert_has(e["lines"], "Caught skimming the war workshops, spring of year 1 (5 gold)")
+	var e := LedgerCards.entry(data, s, "character:" + st.id, Ledger.snapshot(data, s, "court", {}))
+	assert_has(Array(Words.each(data, s, e.lines)), "Caught skimming the war workshops, spring of year 1 (5 gold)")
 
 
 # --- audits and the lord's goods ---------------------------------------------
@@ -307,7 +307,7 @@ func test_a_governors_card_has_one_line_per_flow() -> void:
 	var n := (snap["links"] as Array).filter(func(l: LedgerLink) -> bool:
 		return l.type == "governs_supply").size()
 	assert_gt(n, 1, "a tie per supply line on the ego")
-	var lines: Array = Array(Words.each(data, s, LedgerCards.entry(data, s, "character:" + st.id, snap)["lines"]))
+	var lines: Array = Array(Words.each(data, s, LedgerCards.entry(data, s, "character:" + st.id, snap).lines))
 	var gov: Array = lines.filter(func(t: String) -> bool: return t.begins_with("governs "))
 	# the steward governs the war workshops and the trade tolls too
 	assert_eq(gov.size(), 3, "one line per flow: " + str(gov))
@@ -335,7 +335,7 @@ func test_an_empty_seat_draws_a_vacant_tie() -> void:
 	assert_true(gov.vacant)
 	assert_eq(Words.text(data, s, gov.accounts[0].source), "no one governs it")
 	assert_eq(gov.governor, "")
-	assert_has(Array(Words.each(data, s, LedgerCards.thread_entry(data, s, gov)["lines"])), "No one governs it: it runs at 60% of what it could")
+	assert_has(Array(Words.each(data, s, LedgerCards.thread_entry(data, s, gov).lines)), "No one governs it: it runs at 60% of what it could")
 	assert_null(_link(Ledger.snapshot(data, s, "economy", {"id": "workshop:%d" % cell}), "governs"),
 		"no man to draw it from on the instance")
 

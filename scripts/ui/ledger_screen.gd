@@ -231,13 +231,13 @@ func __show_star(star: String) -> void:
 	if target != null:
 		_card.show_target(target)
 	else:
-		_card.show_entry(LedgerCards.entry(session.kernel.data, session.kernel.state, star, _snap))
+		_card.show_lines(LedgerCards.entry(session.kernel.data, session.kernel.state, star, _snap))
 	_card_star = star
 
 
 ## A card that is no star's: a thread's, or a refusal.
-func _show_card(entry: Dictionary) -> void:
-	_card.show_entry(entry)
+func _show_card(card: LineCard) -> void:
+	_card.show_lines(card)
 	_card_star = ""
 
 
@@ -475,4 +475,4 @@ func _on_order(node_id: String, row: Dictionary) -> void:
 		return
 	var res: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(String(row["code"]), Ledger.params_of(row, node_id))])
 	if not bool(res["ok"]):
-		_show_card({"title": Words.text(session.kernel.data, session.kernel.state, Ledger.order_text(session.kernel.data, row, node_id)), "lines": [Words.text(session.kernel.data, session.kernel.state, res["error"])]})
+		_show_card(LineCard.new(Words.text(session.kernel.data, session.kernel.state, Ledger.order_text(session.kernel.data, row, node_id)), [Words.text(session.kernel.data, session.kernel.state, res["error"])]))

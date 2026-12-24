@@ -81,14 +81,10 @@ static func estate_rows(repo: DataRepository, focus_code: String) -> Array:
 		return by[focus_code]
 	return by.get(String(cache["first"]), [])
 
-## A kingdom's card, the country under the cursor (CountryPanel): {title, lines, ask}, {} for a code the pack lacks.
-static func kingdom_entry(repo: DataRepository, code: String, state: GameState = null) -> Dictionary:
+## A kingdom's card, the country under the cursor (CountryPanel); null for a code the pack lacks.
+static func kingdom_card(repo: DataRepository, code: String, state: GameState = null) -> LineCard:
 	var row: Dictionary = repo.kingdoms.get(code, {})
-	if row.is_empty():
-		return {}
-	var label := String(row["label"])
-	return {"title": label, "lines": kingdom_lines(repo, row, state),
-		"ask": Msg.make("card.ask.what_known", {"name": label})}
+	return LineCard.new(String(row["label"]), kingdom_lines(repo, row, state)) if not row.is_empty() else null
 
 static func label_in(table: Dictionary, code: String) -> String:
 	return String(table.get(code, {}).get("label", code))

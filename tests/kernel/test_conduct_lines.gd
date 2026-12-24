@@ -189,7 +189,7 @@ func test_the_card_names_the_state_and_the_deserted() -> void:
 # --- the kingdom card
 
 func _kingdom_lines(kingdom: String) -> Array:
-	return MapObjects.kingdom_entry(repo, kingdom, state)["lines"]
+	return MapObjects.kingdom_card(repo, kingdom, state).lines
 
 
 func test_kingdom_card_grievance_only_when_above_nothing() -> void:
