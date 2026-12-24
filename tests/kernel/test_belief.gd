@@ -71,8 +71,8 @@ func test_trusting_listener_inflates_the_same_claim() -> void:
 	# trust "you" at the default 50 once Ysolde's kin edge to the king is
 	# lifted (only the trait is under test here): 80 * 0.5 = 40.0. Trusting
 	# adds +10 -> 50.0; the neutral listener stays 40.0.
-	state.relationships = state.relationships.filter(func(e: Dictionary) -> bool:
-		return not (String(e["from"]) == "char_lady_ysolde" and String(e["to"]) == "you"))
+	state.relationships = state.relationships.filter(func(tie: Tie) -> bool:
+		return not (tie.from == "char_lady_ysolde" and tie.to == "you"))
 	state.source_trust.erase(SourceTrust.key("you", "char_lady_ysolde"))
 	var c := _claim("grain", "eastmarch", "The eastmarch granaries are full", 400.0, true)
 	var trusting := Belief.score(data, state, "char_lady_ysolde", "you", c, 80.0)

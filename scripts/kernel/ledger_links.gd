@@ -257,25 +257,25 @@ static func describes(state: GameState, id: String, link_id: String) -> Array[Le
 
 ## Adjacency retains stored edge order and expires with the picture's memo.
 static func relations(state: GameState, id: String, rel_type: String) -> Array[LedgerLink.Reading]:
-	var edges: Array = state.relationships
+	var ties: Array = state.relationships
 	if LedgerResolvers.memo_active():
 		var touching := LedgerResolvers.memo_bucket("character_relations")
 		if touching.is_empty():
-			for e: Dictionary in state.relationships:
-				var from := "character:" + String(e["from"])
-				var to := "character:" + String(e["to"])
-				(touching.get_or_add(from, []) as Array).append(e)
+			for tie in state.relationships:
+				var from := "character:" + tie.from
+				var to := "character:" + tie.to
+				(touching.get_or_add(from, []) as Array).append(tie)
 				if to != from:
-					(touching.get_or_add(to, []) as Array).append(e)
-		edges = touching.get(id, [])
+					(touching.get_or_add(to, []) as Array).append(tie)
+		ties = touching.get(id, [])
 	var out: Array[LedgerLink.Reading] = []
-	for e: Dictionary in edges:
-		if String(e["type"]) != rel_type:
+	for tie: Tie in ties:
+		if tie.type != rel_type:
 			continue
-		var from := "character:" + String(e["from"])
-		var to := "character:" + String(e["to"])
+		var from := "character:" + tie.from
+		var to := "character:" + tie.to
 		if id == from or id == to:
-			var r := LedgerLink.Reading.between(from, to, absi(int(e["sentiment"])), "sentiment")
-			r.sentiment = int(e["sentiment"])
+			var r := LedgerLink.Reading.between(from, to, absi(int(tie.sentiment)), "sentiment")
+			r.sentiment = int(tie.sentiment)
 			out.append(r)
 	return out
