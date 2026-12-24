@@ -18,11 +18,11 @@ const DIVISOR := Calendar.DAYS_PER_TICK * 1000 * 1000
 static func step_day(repo: DataRepository, state: GameState) -> void:
 	var at := LedgerLinks.regiment_provinces(repo, state)
 	for code: String in __paid_regiments(repo, state, at):
-		var entry: Dictionary = state.regiments[code]
-		if not entry.has("pay_days"):
-			entry["pay_days"] = {"crown_home": 0, "crown_field": 0, "house_home": 0, "house_field": 0}
+		var service := Regiment.edit_of(state, code).service_part()
+		if not service.holds("pay_days"):
+			service.pay_days = {"crown_home": 0, "crown_field": 0, "house_home": 0, "house_field": 0}
 		var key := __payer(repo, state, code, String(at[code]["province"]))
-		entry["pay_days"][key] = int(entry["pay_days"][key]) + 1
+		service.pay_days[key] = int(service.pay_days[key]) + 1
 
 ## The month's end. Each payer's charge is floored once, from the exact sum of
 ## its regiments' men at the month's end x the rate x their days over 30. The
@@ -45,8 +45,8 @@ static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
 	var crown := MapManors.crown(state)
 	var codes: Array = []
 	for code: String in state.regiments:
-		var entry: Dictionary = state.regiments[code]
-		if entry.has("pay_days") or int(entry.get("owed", 0)) > 0:
+		var service := (state.regiments[code] as Regiment).service_read()
+		if service.holds("pay_days") or service.owed > 0:
 			codes.append(code)
 	codes = ArmySystem.ordered(repo, state, codes)
 	var own: Array = codes.filter(func(c: String) -> bool: return HouseLevies.house_of(repo, state, c) == crown)
@@ -57,14 +57,14 @@ static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
 	var house_exact: Dictionary = {}
 	var breakdown: Array = []
 	for code: String in own + others:
-		var entry: Dictionary = state.regiments[code]
-		var days: Dictionary = entry.get("pay_days", {})
+		var service := (state.regiments[code] as Regiment).service_read()
+		var days: Dictionary = service.pay_days
 		var wage_milli := int(MilitaryQuality.profile(repo, state, code)["wage_milli"])
 		var crown_exact := exact(repo, wage_milli, int(days.get("crown_home", 0)), int(days.get("crown_field", 0)))
 		var house_part := exact(repo, wage_milli, int(days.get("house_home", 0)), int(days.get("house_field", 0)))
 		var share := (run + crown_exact) / DIVISOR - run / DIVISOR
 		run += crown_exact
-		var due := share + int(entry.get("owed", 0))
+		var due := share + service.owed
 		var paid := mini(due, left)
 		left -= paid
 		dues[code] = {"due": due, "paid": paid}
@@ -83,14 +83,14 @@ static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
 		lines.append(line.counted().to_dict())
 	var owed := 0
 	for code: String in codes:
-		var entry: Dictionary = state.regiments[code]
-		entry.erase("pay_days")
+		var service := Regiment.edit_of(state, code).service_part()
+		service.clear("pay_days")
 		var d: Dictionary = dues[code]
 		if int(d["due"]) == 0:
 			continue
-		entry["owed"] = int(d["due"]) - int(d["paid"])
-		entry["owed_months"] = 0 if int(entry["owed"]) == 0 else int(entry.get("owed_months", 0)) + 1
-		owed += int(entry["owed"])
+		service.owed = int(d["due"]) - int(d["paid"])   # HOLD? owed
+		service.owed_months = 0 if service.owed == 0 else service.owed_months + 1   # HOLD? owed_months
+		owed += service.owed
 	var houses: Dictionary = {}
 	var families: Array = house_exact.keys()
 	families.sort()
@@ -123,14 +123,14 @@ static func settle_arrears(repo: DataRepository, state: GameState) -> void:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for code: String in codes:
-		var entry: Dictionary = state.regiments[code]
-		if int(entry.get("owed", 0)) <= 0:
+		var service := (state.regiments[code] as Regiment).service_read()
+		if service.owed <= 0:
 			continue
-		owed += int(entry["owed"])
+		owed += service.owed
 		regiments += 1
-		var months := int(entry.get("owed_months", 0))
-		if HouseLevies.house_of(repo, state, code) != crown and entry.has("service") \
-				and not bool(entry.get("going_home", false)) and months < leave:
+		var months := service.owed_months
+		if HouseLevies.house_of(repo, state, code) != crown and service.holds("service") \
+				and not service.going_home and months < leave:
 			behind = maxi(behind, months)
 	if regiments > 0:
 		MissiveLog.add(repo, state, MissiveWriter.pay_missed(repo, state, owed, regiments,
@@ -149,9 +149,8 @@ static func unpaid_leave(repo: DataRepository, state: GameState) -> void:
 	var crown := MapManors.crown(state)
 	var by_house: Dictionary = {}
 	for code: String in state.regiments:
-		var entry: Dictionary = state.regiments[code]
-		if int(entry.get("owed_months", 0)) < leave or not entry.has("service") \
-				or bool(entry.get("going_home", false)):
+		var service := (state.regiments[code] as Regiment).service_read()
+		if service.owed_months < leave or not service.holds("service") or service.going_home:
 			continue
 		var family := HouseLevies.house_of(repo, state, code)
 		if family != crown:
@@ -195,7 +194,7 @@ static func __payer(repo: DataRepository, state: GameState, code: String, provin
 	if family == MapManors.crown(state):
 		return "crown_home" if home else "crown_field"
 	if HouseLevies.is_kings(repo, state, code):
-		return "house_field" if int(state.regiments[code].get("free_days", 0)) > 0 else "crown_field"
+		return "house_field" if (state.regiments[code] as Regiment).service_read().free_days > 0 else "crown_field"
 	return "house_home" if home else "house_field"
 
 ## The player's living, uncaptured regiments and fleets of `at`
@@ -203,8 +202,8 @@ static func __payer(repo: DataRepository, state: GameState, code: String, provin
 static func __paid_regiments(repo: DataRepository, state: GameState, at: Dictionary) -> Array:
 	var out: Array = []
 	for code: String in at:
-		var entry: Dictionary = state.regiments.get(code, {})
-		if entry.is_empty() or bool(entry.get("captured", false)) \
+		var entry: Regiment = state.regiments.get(code)
+		if entry == null or entry.tie_read().captured \
 				or ArmySystem.living_count(repo, state, code) <= 0:
 			continue
 		out.append(code)

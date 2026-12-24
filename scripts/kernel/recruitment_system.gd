@@ -159,7 +159,7 @@ static func quote(repo: DataRepository, state: GameState, request: Dictionary) -
 		if state.army_roster.has(code) or state.military_rosters.has(code):
 			return {"error": Msg.make("order.refused.recruit_identity_in_use")}
 	else:
-		if unit.is_empty() or String(unit.get("kingdom_code", "")) != realm or not state.regiments.has(code) or bool(state.regiments.get(code, {}).get("captured", false)):
+		if unit.is_empty() or String(unit.get("kingdom_code", "")) != realm or not state.regiments.has(code) or (state.regiments[code] as Regiment).tie_read().captured:
 			return {"error": Msg.make("order.refused.recruit_no_unit")}
 		arm = MapRegiments.regiment_arm(repo, unit)
 		if String(req["arm"]) != "" and req["arm"] != arm:
@@ -389,12 +389,12 @@ static func _progress_refusal(repo: DataRepository, state: GameState, project: D
 ## Msg.ok() when the regiment stands where its recruits muster, in `town` or at
 ## its berth, else why not.
 static func __place_refusal(repo: DataRepository, state: GameState, code: String, town: String) -> Dictionary:
-	var entry: Dictionary = state.regiments[code]
-	if entry.get("order", "") == ArmySystem.ORDER_MARCH:
+	var entry: Regiment = state.regiments[code]
+	if entry.order == ArmySystem.ORDER_MARCH:
 		return Msg.make("order.refused.recruit_unit_absent")
 	if ArmyRoute.is_naval(repo, state, code):
 		var berth := _port_berth(repo, town)
-		var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
+		var here := entry.at()
 		var reach := int(repo.bal("recruitment_port_reach_m"))
 		if berth == ArmyGround.NONE or MarchClearance.dist2(here, berth) > reach * reach:
 			return Msg.make("order.refused.recruit_fleet_off_berth")
@@ -415,7 +415,7 @@ static func __lost(repo: DataRepository, state: GameState, project: Dictionary) 
 		if not state.army_roster.has(code) or not state.regiments.has(code) \
 				or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm"):
 			return Msg.make("order.refused.recruit_unit_gone")
-		if bool((state.regiments[code] as Dictionary).get("captured", false)):
+		if (state.regiments[code] as Regiment).tie_read().captured:
 			return Msg.make("order.refused.regiment_surrendered")
 		# one that brings its own commander may still raise the regiment anew where it stands
 		if MilitaryRoster.living(state, code) == 0 and (not bool(project["quote"]["needs_commander"]) \
@@ -489,11 +489,12 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Var
 				row["y"] = str(at.y)
 			state.army_roster[target] = row
 			var entry := ArmySystem.starting_state(repo, row)
-			entry["supplies"] = 0
+			entry.supplies = 0
 			# a regiment the crown recruited is the king's for good (ECONOMY_SYSTEM.md §5.1)
-			entry["house"] = MapManors.crown(state)
-			entry["crown_raised"] = true
-			entry["free_days"] = int(repo.bal("house_free_days"))
+			var service := entry.service_part()
+			service.house = MapManors.crown(state)   # HOLD? house
+			service.crown_raised = true
+			service.free_days = int(repo.bal("house_free_days"))   # HOLD? free_days
 			state.regiments[target] = entry
 	for target: String in codes:
 		var refusal := MilitaryRoster.capacity_error(repo, state, target)
@@ -519,8 +520,8 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Var
 			var point := ArmyGround.free_slot(repo, centre, arm, taken, town)
 			if point == ArmyGround.NONE:
 				return Msg.make("army.assembly.no_camp_space")
-			ArmyGround.put(state.regiments[target], point)
-			state.regiments[target]["camp_town"] = town
+			ArmyGround.put(Regiment.edit_of(state, target), point)
+			Regiment.edit_of(state, target).camp_town = town
 			LawSystem.on_settle(repo, state, target)
 	project["status"] = "complete"
 	project["pause_reason"] = ""
