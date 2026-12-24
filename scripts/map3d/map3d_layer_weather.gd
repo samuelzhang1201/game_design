@@ -23,17 +23,21 @@ var _mat: Resource
 var override := ""
 var _key: Array = []
 var _spell := -1
-var _now: Dictionary = {}
-var _next: Dictionary = {}
+var _now: Map3DWeatherField.Drawn  # null before the first
+var _next: Map3DWeatherField.Drawn
 var _tex: Dictionary = {}  # ground_now, ground_next, fall_now, fall_next
 var _blend := 0.0
 var _key_changed := false
 var _turns := 0
 var _maps := 0
-## The next spell's field being built on a worker: its task id (-1: none) and
-## the Dictionary the job writes its result into.
+## The next spell's field being built on a worker: its task id (-1: none) and what it hands over.
 var _job_id := -1
-var _job: Dictionary = {}
+var _job: Job
+
+
+## What a worker hands over when it is done.
+class Job:
+	var field: Map3DWeatherField.Drawn
 
 
 ## The falling rain and snow (the scene's World/Precip), stepped with the
@@ -132,7 +136,7 @@ func step() -> void:
 	if st == null:
 		return
 	var b := Map3DWeatherField.blend_of(ctx.repo, st.absolute_day(), game.day_share(), look)
-	var now_spell := int(b["spell"])
+	var now_spell := b.spell
 	var key := [ctx.repo.map_id, st.rng.seed_value() if st.rng != null else 0, override,
 		st.manor_province.hash()]
 	if key != _key or now_spell != _spell:
@@ -140,14 +144,17 @@ func step() -> void:
 		var pick_kind := Callable() if kinds.is_empty() else func(p: String) -> String:
 			return kinds[posmod(p.hash(), kinds.size())]
 		_take_next()  # nothing re-indexes the field under a worker
-		if key == _key and now_spell == _spell + 1 and not _next.is_empty():
+		if key == _key and now_spell == _spell + 1 and _next != null:
 			# The spell turned as spells do: the next field is this one, and the
 			# one after it is built on a worker (~13 ms, too long for one
 			# frame). Until it lands the next slot wears this
 			# spell's images; the blend toward it starts only at the spell's end.
 			_now = _next
 			var next_kinds := field.kinds_for(ctx.repo, st, now_spell + 1, pick_kind)
-			_next = {"ground": _now["ground"], "fall": _now["fall"], "kinds": next_kinds}
+			_next = Map3DWeatherField.Drawn.new()
+			_next.ground = _now.ground
+			_next.fall = _now.fall
+			_next.kinds = next_kinds
 			_start_next(next_kinds)
 		else:
 			_now = field.build(ctx.repo, st, now_spell, pick_kind)
@@ -156,12 +163,12 @@ func step() -> void:
 		_spell = now_spell
 		_key_changed = true
 		_upload()
-	if _job_id >= 0 and (float(b["t"]) > 0.0 or WorkerThreadPool.is_task_completed(_job_id)):
+	if _job_id >= 0 and (b.turned > 0.0 or WorkerThreadPool.is_task_completed(_job_id)):
 		finish_next()  # it has landed — or the blend needs it now and waits
 	var laid := _key_changed
-	var turned := not is_equal_approx(_blend, float(b["t"])) or laid
+	var turned := not is_equal_approx(_blend, b.turned) or laid
 	_key_changed = false
-	_blend = float(b["t"])
+	_blend = b.turned
 	_turns += int(turned)
 	if houses != null and turned:
 		houses.weather = _house_weather()
@@ -184,19 +191,19 @@ func step() -> void:
 ## Builds the next spell's field from `kinds` on the WorkerThreadPool. The job
 ## holds the field and the repository, never this layer, so a layer let go
 ## mid-build is still freed (and waits for it, NOTIFICATION_PREDELETE).
-func _start_next(kinds: Dictionary) -> void:
+func _start_next(kinds: Dictionary[String, String]) -> void:
 	var f := field
 	var repo := ctx.repo
-	var job := {}
+	var job := Job.new()
 	_job = job
-	_job_id = WorkerThreadPool.add_task(func() -> void: job["field"] = f.build_kinds(repo, kinds),
+	_job_id = WorkerThreadPool.add_task(func() -> void: job.field = f.build_kinds(repo, kinds),
 		false, "map3d weather field")
 
 
 ## The next spell's ground field as it stands (a test seam: a headless
 ## texture cannot be read back).
 func next_ground() -> Image:
-	return _next.get("ground")
+	return _next.ground if _next != null else null
 
 
 ## Whether the next spell's field is still a worker's job.
@@ -219,9 +226,9 @@ func _take_next() -> bool:
 		return false
 	WorkerThreadPool.wait_for_task_completion(_job_id)
 	_job_id = -1
-	if _job.has("field"):
-		_next = _job["field"]
-	_job = {}
+	if _job.field != null:
+		_next = _job.field
+	_job = null
 	return true
 
 
@@ -241,14 +248,15 @@ func _house_weather() -> Dictionary:
 
 
 func _upload() -> void:
-	for pair in [["ground_now", _now, "ground"], ["ground_next", _next, "ground"],
-			["fall_now", _now, "fall"], ["fall_next", _next, "fall"]]:
-		var img: Image = (pair[1] as Dictionary)[pair[2]]
-		var tex: ImageTexture = _tex.get(pair[0])
+	var images: Dictionary[String, Image] = {"ground_now": _now.ground, "ground_next": _next.ground,
+		"fall_now": _now.fall, "fall_next": _next.fall}
+	for slot in images:
+		var img := images[slot]
+		var tex: ImageTexture = _tex.get(slot)
 		if tex != null and tex.get_size() == Vector2(img.get_size()):
 			tex.update(img)
 		else:
-			_tex[pair[0]] = ImageTexture.create_from_image(img)
+			_tex[slot] = ImageTexture.create_from_image(img)
 	_maps += 1
 	_apply_uniforms()
 
@@ -256,10 +264,10 @@ func _upload() -> void:
 ## The (wet, mud, snow, overcast) at a world XZ point, blended like the ground
 ## — for the clouds, read on the CPU.
 func look_at(xz: Vector2) -> Color:
-	if _now.is_empty():
+	if _now == null:
 		return Color(0, 0, 0, 0)
 	var px := ctx.to_pack(xz)
-	return field.sample(_now["ground"], px).lerp(field.sample(_next["ground"], px), _blend)
+	return field.sample(_now.ground, px).lerp(field.sample(_next.ground, px), _blend)
 
 
 ## The textures the falling weather samples, and the moment's blend.
@@ -270,12 +278,14 @@ func spell() -> int: return _spell
 ## the next's field.
 func falls(kind: String) -> bool:
 	var key := "rainfall" if kind == "rain" else "snowfall"
-	for f: Dictionary in [_now, _next]:
-		for k: String in (f.get("kinds", {}) as Dictionary).values():
+	for f: Map3DWeatherField.Drawn in [_now, _next]:
+		if f == null:
+			continue
+		for k: String in f.kinds.values():
 			if float((ctx.repo.weather_kinds.get(k, {}) as Dictionary).get(key, 0.0)) > 0.0:
 				return true
 	return false
 
 
 ## The kind over a province this spell (the field's own reading).
-func kind_of(province: String) -> String: return String((_now.get("kinds", {}) as Dictionary).get(province, Weather.CLEAR))
+func kind_of(province: String) -> String: return _now.kinds.get(province, Weather.CLEAR) if _now != null else Weather.CLEAR
