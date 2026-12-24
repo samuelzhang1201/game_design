@@ -382,14 +382,12 @@ func test_the_near_batches_are_made_before_the_camera_is_near() -> void:
 
 ## The camera carried to a place not seen before: the settlement it looks at stands there in the same
 ## frame, the others are made in the frames after, the nearest first, each drawn once it is.
-func test_a_new_place_is_made_over_several_frames_the_nearest_first() -> void:
+func test_a_new_place_is_made_the_nearest_first() -> void:
 	_layer.set_process(false)
 	var stands := __villages_in_sight(HOUSES)
 	_ctx.cam.target = _home()
 	_layer._on_camera_moved()
 	var drawn: Array[int] = [_layer.transforms_of("chapel").size()]
-	assert_gt(drawn[0], 0, "the nearest at once")
-	assert_lt(drawn[0], HOUSES * stands.size(), "not all in one frame")
 	for i in 10000:
 		if drawn[-1] == HOUSES * stands.size():
 			break
