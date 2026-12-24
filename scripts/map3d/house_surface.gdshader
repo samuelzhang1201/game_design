@@ -62,6 +62,18 @@ uniform float bob_pitch_deg = 1.0;
 uniform float bob_heave_m = 0.3;
 uniform float bob_period_s = 7.0;
 
+// A surface that goes round on an axle — a crane's treadwheel, a mill's wheel or
+// sails — is a surface of its own in the house's mesh, with a material that names
+// the axle: a point on it (turn_axle) and its direction (turn_axis), in the mesh's
+// own metres. turn_deg_s 0: it stands still. With turn_back_s it goes there and
+// back in that time, as a wheel does that winds a rope up and lets it down. Two
+// of a kind never go in step (phase_of). Sails are built upright, as a +: the
+// mesh's box then holds them at every angle.
+uniform float turn_deg_s = 0.0;
+uniform float turn_back_s = 0.0;
+uniform vec3 turn_axle = vec3(0.0);
+uniform vec3 turn_axis = vec3(1.0, 0.0, 0.0);
+
 // A fortification's weathering, per pixel (the
 // grime baked into the vertex colour is off on the walls, and a few vertices
 // a 24 m module could not carry it): a damp stain rising from the ground to
@@ -102,10 +114,31 @@ float stain_noise(vec2 p) {
 		mix(stain_hash(i + vec2(0.0, 1.0)), stain_hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 
+// 0..1, a building's own by its place.
+float phase_of(vec2 at) {
+	return fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+// The turn by `angle` about the unit vector `k`.
+mat3 turn_about(vec3 k, float angle) {
+	float c = cos(angle);
+	float s = sin(angle);
+	vec3 w = k * (1.0 - c);
+	return mat3(w * k.x + vec3(c, k.z * s, -k.y * s), w * k.y + vec3(-k.z * s, c, k.x * s), w * k.z + vec3(k.y * s, -k.x * s, c));
+}
+
 void vertex() {
+	if (turn_deg_s != 0.0) {
+		float phase = phase_of(MODEL_MATRIX[3].xz);
+		float run = turn_back_s > 0.0 ? turn_back_s / 6.2831853 * sin(6.2831853 * (TIME / turn_back_s + phase)) : TIME + phase * 360.0;
+		mat3 turn = turn_about(normalize(turn_axis), mod(radians(turn_deg_s) * run, 6.2831853));
+		VERTEX = turn * (VERTEX - turn_axle) + turn_axle;
+		NORMAL = turn * NORMAL;
+		TANGENT = turn * TANGENT;
+		BINORMAL = turn * BINORMAL;
+	}
 	if (bob_on > 0.0) {
-		vec2 at = MODEL_MATRIX[3].xz;
-		float t = TIME * 6.2831853 / bob_period_s + fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853;
+		float t = TIME * 6.2831853 / bob_period_s + phase_of(MODEL_MATRIX[3].xz) * 6.2831853;
 		float roll = radians(bob_roll_deg) * sin(t) * bob_on;
 		float pitch = radians(bob_pitch_deg) * sin(t * 0.71 + 1.7) * bob_on;
 		mat3 rx = mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, cos(roll), sin(roll)), vec3(0.0, -sin(roll), cos(roll)));

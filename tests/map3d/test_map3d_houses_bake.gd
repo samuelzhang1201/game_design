@@ -4,7 +4,7 @@ extends SessionTest
 ## A checkout with no 3D build skips.
 
 var _rows: Array = []   # the settlements' buildings
-var _farms: Array = []  # the farmsteads', which are no settlement's
+var _farms: Array = []  # the farmsteads' and the mills, which are no settlement's
 var _meta: Dictionary = {}
 var _picker: Map3DPicker
 
@@ -17,7 +17,7 @@ func before_all() -> void:
 		return
 	_rows = DataCsv.parse_csv(path,
 		["burg_code", "rank", "x_m", "z_m", "yaw_deg", "type", "scale", "height_scale"])
-	var farm := func(r: Dictionary) -> bool: return String(r["burg_code"]).begins_with(Map3DHouses.FARM)
+	var farm := func(r: Dictionary) -> bool: return Map3DHouses.is_lone(r["burg_code"])
 	_farms = _rows.filter(farm)
 	_rows = _rows.filter(func(r: Dictionary) -> bool: return not farm.call(r))
 	var manifest := dir + "/manifest.json"
@@ -33,11 +33,16 @@ func before_all() -> void:
 
 
 ## A town's wall, a port's pier and its moored ships
-## are laid by their own rules, not by the house passes: the
+## are laid by their own rules, not by the house passes, and so are a quay's crane and a river's mill,
+## which stand at the water's edge (tools/map3d/test_bake_works.py): the
 ## cluster and the sea tests below take houses only, and these kinds have
 ## their own tests at the end.
 func _laid(r: Dictionary) -> bool:
-	return ["wall", "pier", "ship"].has(_role(r))
+	return ["wall", "pier", "ship"].has(_role(r)) or __at_the_water(r)
+
+
+func __at_the_water(r: Dictionary) -> bool:
+	return String((session.kernel.data.map3d_houses.get(String(r["type"]), {}) as Dictionary).get("seat", "")) == "own"
 
 
 func _role(r: Dictionary) -> String:
@@ -57,10 +62,10 @@ func test_no_house_stands_in_the_sea() -> void:
 	var wet := 0
 	var worst := ""
 	for r: Dictionary in _rows + _farms:
-		# a pier and a ship stand on the water; a town wall closes along its
+		# a pier and a ship stand on the water, a crane and a watermill at its edge; a town wall closes along its
 		# shore, its foot at the waterline,
 		# which the game's 50 m cells read as sea
-		if ["pier", "ship", "wall"].has(_role(r)):
+		if _laid(r):
 			continue
 		var pack := Map3DGeometry.world_to_pack(_meta,
 			Vector2(float(r["x_m"]), float(r["z_m"])))

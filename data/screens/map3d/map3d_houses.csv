@@ -2,12 +2,6 @@ type,role,weight,footprint_m,width_m,depth_m,height_m,roof,wall,min_group,yaw_of
 cottage_a,house,1.0,17.0,17.00,13.06,14.86,house_roof_tile,house_wall,village,0,a one-room tiled stone cottage; the commonest building anywhere,,highest,0.16,1
 cottage_b,house,0.9,18.0,18.00,14.07,16.63,house_roof_tile,house_wall_daub,village,0,a tiled cottage with a lean-to,,highest,0.16,1
 cottage_c,house,0.7,16.0,14.86,16.00,17.12,house_roof_tile,house_wall,village,0,the smallest cottage,,highest,0.14,1
-townhouse_a,house,0.8,18.0,16.80,18.00,28.75,house_roof_tile,house_wall,town,0,a two-storey tiled house with a crow-stepped street gable; only from a town upward,,highest,0.08,1
-townhouse_b,house,0.7,19.0,17.59,19.00,23.04,house_roof_tile,house_wall_daub,town,0,a tiled house with a jettied upper floor and an outside stair,,highest,0.1,1
-townhouse_c,house,0.5,15.0,15.00,11.18,17.46,house_roof_slate,house_wall_stone,city,0,a tall merchant's house,,highest,0.06,1
-longhouse,house,0.4,30.0,30.00,15.88,13.32,house_roof_tile,house_wall_daub,village,0,a long hall with byre,,highest,0.2,1
-workshop,house,0.35,19.0,19.00,14.19,16.41,house_roof_tile,house_wall_stone,town,0,a workshop with an open front,,highest,0.14,1
-barn,barn,1.0,28.0,25.17,28.00,22.32,house_roof_tile_dark,house_wall_daub,village,0,the outlying kind: barns and byres sit in the thinning ring,,highest,0.15,1
 byre,barn,0.8,17.0,17.00,12.09,9.46,house_roof_slate,house_wall_stone,village,0,an open-fronted byre,,highest,0.15,1
 merchant_a,house,0.5,24.08,13.00,20.00,27.85,house_roof_tile,house_wall_daub,town,0,"a merchant's house of three storeys: a stone ground floor with an arched gate, timber above, a hoist in the gable",,highest,0,1
 merchant_b,house,0.4,24.46,11.00,20.00,30.33,house_roof_tile,house_wall_daub,city,0,a narrow merchant's house of four storeys with a stepped brick gable,,highest,0,1
@@ -26,8 +20,11 @@ farmhouse_c,house,0.5,21.79,20.00,21.30,14.50,house_roof_tile,house_wall_daub,vi
 barn_b,barn,0.8,26.68,26.00,16.00,18.25,house_roof_tile_dark,house_wall_daub,village,0,a tall boarded threshing barn with a door on either side,,highest,0,1
 barn_c,barn,0.6,21.18,20.50,14.20,15.10,house_roof_tile_dark,house_wall_stone,village,0,a small stone barn,,highest,0,1
 dovecote,barn,0,12.20,12.20,12.20,13.94,house_roof_slate,house_wall_stone,village,0,a round stone dovecote under slates with an open lantern; for a manor or a farm,,highest,0,1
+harbour_crane,barn,0,16.37,8.50,16.37,22.83,house_roof_tile,house_wall_daub,town,0,"a quay's treadwheel crane of oak: a body on a king post, a treadwheel on each side, a jib of two legs over the water; its origin is the walk at the wall's edge; bake_works.cranes stands it on a port's quay, its row giving the height",,own,0,0
 market_hall,house,0,31.40,31.40,17.80,22.00,house_roof_tile,house_wall_daub,town,0,"a market hall: a framed room under tiles on two rows of oak posts, open below on all four sides, a stair inside; placed by hand",,highest,0,1
 town_hall,house,0,31.43,31.43,16.96,36.00,house_roof_slate,house_wall_stone,town,0,"a town hall of ashlar under slates: three open arches, a room of five windows, a covered stair and a bell turret; placed by hand",,highest,0,1
+watermill,barn,0,17.67,17.60,17.67,18.40,house_roof_tile,house_wall_daub,village,0,"an undershot watermill at a bank: a stone storey higher than the bank, a framed storey under tiles, the wheel on its long side with its outer end on a pier, a stone stair along the land wall; its origin is the water line at the middle of the wheel's wall; bake_works.watermill stands it on a river's bank, its row giving the water's height",,own,0,0
+windmill,barn,0,21.00,21.00,17.50,24.00,house_roof_tile,house_wall_daub,village,0,"a post mill on open ground: a boarded body on a trestle of two crossed timbers and four quarter bars, a ladder and a tail pole behind, four sails upright as a +; bake_works.windmills stands it on the heights by the fields",,highest,0,0
 warehouse_a,house,0.1,29.48,14.00,26.00,26.30,house_roof_tile,house_wall_daub,town,0,"a boarded warehouse of three storeys, its loading doors one above the other; for the quay",,highest,0,1
 warehouse_b,house,0.1,28.92,13.20,25.50,30.05,house_roof_slate,house_wall_stone,city,0,a brick warehouse of four storeys; for the quay,,highest,0,1
 bakery,house,0.2,21.73,11.50,19.80,20.70,house_roof_tile,house_wall_daub,town,0,a baker's house: a shop window and a great chimney,,highest,0,1

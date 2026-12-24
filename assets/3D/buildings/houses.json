@@ -6,13 +6,6 @@
   "source": "tools/map3d/build_town_houses.py",
   "tris": 1586
  },
- "barn": {
-  "footing_m": 25.378,
-  "footprint_m": 28.0,
-  "height_m": 22.316,
-  "source": "tripo",
-  "tris": 1265
- },
  "barn_b": {
   "footing_m": 18.0,
   "footprint_m": 26.68,
@@ -174,19 +167,19 @@
   "source": "tools/map3d/ships",
   "tris": 1198
  },
+ "harbour_crane": {
+  "footing_m": 18.0,
+  "footprint_m": 16.37,
+  "height_m": 22.83,
+  "source": "tools/map3d/harbour_crane",
+  "tris": 2132
+ },
  "inn": {
   "footing_m": 18.0,
   "footprint_m": 20.86,
   "height_m": 21.08,
   "source": "tools/map3d/build_town_houses.py",
   "tris": 2310
- },
- "longhouse": {
-  "footing_m": 27.044,
-  "footprint_m": 30.0,
-  "height_m": 13.321,
-  "source": "tripo",
-  "tris": 1276
  },
  "longhouse_b": {
   "footing_m": 18.0,
@@ -293,27 +286,6 @@
   "source": "tools/map3d/town_hall",
   "tris": 6384
  },
- "townhouse_a": {
-  "footing_m": 18.061,
-  "footprint_m": 18.0,
-  "height_m": 28.75,
-  "source": "tripo",
-  "tris": 2068
- },
- "townhouse_b": {
-  "footing_m": 18.109,
-  "footprint_m": 19.0,
-  "height_m": 23.04,
-  "source": "tripo",
-  "tris": 2064
- },
- "townhouse_c": {
-  "footing_m": 17.868,
-  "footprint_m": 15.0,
-  "height_m": 17.457,
-  "source": "tripo",
-  "tris": 2122
- },
  "warehouse_a": {
   "footing_m": 18.0,
   "footprint_m": 29.48,
@@ -328,11 +300,18 @@
   "source": "tools/map3d/build_town_houses.py",
   "tris": 3684
  },
- "workshop": {
-  "footing_m": 17.886,
-  "footprint_m": 19.0,
-  "height_m": 16.41,
-  "source": "tripo",
-  "tris": 1286
+ "watermill": {
+  "footing_m": 18.0,
+  "footprint_m": 17.67,
+  "height_m": 18.4,
+  "source": "tools/map3d/watermill",
+  "tris": 3336
+ },
+ "windmill": {
+  "footing_m": 18.0,
+  "footprint_m": 21.0,
+  "height_m": 24.0,
+  "source": "tools/map3d/windmill",
+  "tris": 1636
  }
 }

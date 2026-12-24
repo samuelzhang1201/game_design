@@ -70,7 +70,7 @@ static func houses(csv_path: String, world: Node3D) -> Dictionary:
 	return _houses
 
 
-## The farmsteads of the same file (Map3DHouses.FARM), kept with its settlements.
+## The farmsteads and mills of the same file (Map3DHouses.LONE), kept with its settlements.
 static func farms(csv_path: String, world: Node3D) -> Dictionary:
 	houses(csv_path, world)
 	return _farms

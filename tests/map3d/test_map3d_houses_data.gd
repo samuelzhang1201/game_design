@@ -58,3 +58,10 @@ func _group_allows(group: String, min_group: String) -> bool:
 	var order := GROUPS.duplicate()
 	order.reverse()   # village .. capital, smallest first
 	return order.find(group) >= order.find(min_group)
+
+
+## The bake turns the windmills' sails (tools/map3d/bake_works.py) into the wind the map draws.
+func test_the_windmills_are_baked_for_the_maps_wind() -> void:
+	var wind := Map3DLayerWind.new()
+	assert_eq(float(session.kernel.data.map3d_bake["windmill_wind_deg"]), wind.deg)
+	wind.free()

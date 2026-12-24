@@ -2,8 +2,8 @@
 
   * the level of detail being built (`near`, `of`, `levels`): a builder leaves a piece out, or makes
     it plainer, from a level on;
-  * the pieces they are made of (`block`, `timber`, `round_x`, `hoop`): timber goes on the mason's
-    surface "door" unless another is named;
+  * the pieces they are made of (`block`, `timber`, `round_x`, `hoop`, `light`): timber goes on the
+    mason's surface "door" unless another is named;
   * laying a surface on a rectangle of a town kit atlas (`lay`, `MERCHANTS`), a strip that bends
     along one (`band`), and colouring it (`dyed`);
   * writing the house (`write`): its levels as surfaces named the way
@@ -112,6 +112,20 @@ def hoop(m, x0, x1, r0, r1, sides, surface):
         c, s = math.cos(math.tau * i / sides), math.sin(math.tau * i / sides)
         rings.append([(x0, r0 * c, r0 * s), (x1, r0 * c, r0 * s), (x1, r1 * c, r1 * s), (x0, r1 * c, r1 * s)])
     m.solid(surface, rings)
+
+
+def light(m, f, u, sill, w, tall):
+    """One window, made once: three lights in an oak frame."""
+    f.box(m, u - w / 2, u + w / 2, sill, sill + tall, -0.2, 0.05, "glass", shade=lamp(f.p(u, sill, 0.0)))
+    if not near(1):
+        return
+    bars = [(-w / 2 - 0.22, -w / 2), (w / 2, w / 2 + 0.22)]
+    if near(0):
+        bars += [(-w / 6 - 0.07, -w / 6 + 0.07), (w / 6 - 0.07, w / 6 + 0.07)]
+    for a, b in bars:
+        f.box(m, u + a, u + b, sill, sill + tall, -0.1, 0.2, "door")
+    f.box(m, u - w / 2 - 0.22, u + w / 2 + 0.22, sill + tall, sill + tall + 0.24, -0.1, 0.24, "door")
+    f.box(m, u - w / 2 - 0.3, u + w / 2 + 0.3, sill - 0.26, sill, -0.1, 0.34, "door", head=0.1)
 
 
 def __tangents(p, n, uv):
@@ -260,7 +274,7 @@ def band(low, high, normal_low, normal_high, rect, px_m, colour_low, colour_high
 
 def write(name, source, built, out=None, origin=None, folder=None):
     """Write the house: `built` is, for each level, {kind: surface} with the kinds roof, wall and
-    window, and cloth for a ship's sails. The plot's middle becomes the origin, or
+    window, wheel for what turns about an axle, and cloth for a ship's sails. The plot's middle becomes the origin, or
     `origin` where the house has a point of its own to stand by. Without `out` the file is the
     game's, and the house's entry in houses.json is written with it. `folder`: where the game keeps
     its own folder, when it is not among the buildings (a ship: assets/3D/ships)."""
@@ -284,7 +298,7 @@ def write(name, source, built, out=None, origin=None, folder=None):
     manifest = os.path.join(bp.OUT, "houses.json")
     with open(manifest) as f:
         houses = json.load(f)
-    houses[name] = {"footing_m": round(float(-low[1]), 3), "footprint_m": round(float(max(size[0], size[2])), 2),
+    houses[name] = {"footing_m": round(float(-low[1]), 3) + 0.0, "footprint_m": round(float(max(size[0], size[2])), 2),
         "height_m": round(float(high[1]), 3), "source": source, "tris": sum(tris[0].values())}
     with open(manifest, "w") as f:
         f.write(json.dumps(houses, indent=1, sort_keys=True) + "\n")

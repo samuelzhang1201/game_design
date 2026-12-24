@@ -39,9 +39,7 @@ OUT = os.path.join(ROOT, "tools", "art_kit", "blender", "cc_art_check", "specs.j
 # The footing the export adds is counted in.
 HOUSE_BUDGET = {
     "byre": 3000,
-    "cottage_a": 5000, "cottage_b": 5000, "cottage_c": 5000, "longhouse": 5000,
-    "workshop": 5000, "barn": 5000,
-    "townhouse_a": 8000, "townhouse_b": 8000, "townhouse_c": 8000,
+    "cottage_a": 5000, "cottage_b": 5000, "cottage_c": 5000,
     "chapel": 10000,
     "church": 25000, "church_b": 25000, "church_tower": 25000,
     "palace": 63000, "palace_b": 63000, "palace_c": 63000,

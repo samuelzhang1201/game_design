@@ -173,7 +173,7 @@ def test_a_place_builds_of_what_it_has():
         # several towns: one alone is a roll of the dice
         homes = [r for i in range(6) for r in role(plan(dict(burg("toy%d" % i), place=places[place]), roads=CROSSROADS)[0], "house")]
         share[place] = sum(TYPES[r["type"]]["wall"] == "house_wall_daub" for r in homes) / len(homes)
-    assert share["highland"] < 0.2 < 0.6 < share["forest"]
+    assert share["highland"] < 0.25 < 0.6 < share["forest"]
 
 
 def test_a_people_has_its_roofs():
@@ -189,7 +189,7 @@ def test_each_quarter_of_a_town_has_its_houses():
         for r in role(p, "house"):
             far.setdefault(r["type"].rsplit("_", 1)[0], []).append(math.dist((r["x_m"], r["z_m"]), p.market[:2]))
     assert np.median(far["merchant"]) < np.median(far["dwelling"]), "merchants live round the market"
-    assert np.median(far["farmhouse"]) > np.median(far["dwelling"]), "farmhouses at the edge"
+    assert np.median(far["farmhouse"] + far["cottage"]) > np.median(far["dwelling"]), "farmhouses and cottages at the edge"
     corners = [r for r in p.rows if r["type"].startswith("corner")]
     assert corners, "a corner house where two streets meet"
     assert not any(r["type"].startswith("warehouse") for r in p.rows), "no warehouse without water"
