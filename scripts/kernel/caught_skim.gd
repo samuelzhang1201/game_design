@@ -3,7 +3,7 @@ extends StateRecord
 ## Once that an audit caught a man skimming: an entry of GameState.caught (ActionSystem files it).
 ## One man's stand in the order he was caught; across men their order means nothing, for the save
 ## keeps them by man. Made once and never written. A StateRecord
-## (docs/architecture/KERNEL_INTERNALS.md §4); the save keeps them by man.
+## (docs/architecture/KERNEL_INTERNALS.md §4).
 
 const ALWAYS: Array[String] = ["who", "flow", "day", "amount"]
 
