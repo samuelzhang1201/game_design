@@ -1,8 +1,8 @@
 extends GutTest
 ## How the chapter's three stories end (ChapterArcs, data/story/chapter_arcs.csv;
-## docs/design/PROLOGUE_ACTS.md §1a, §5.2).
+## docs/design/PROLOGUE_ACTS.md §1a, §5.2). tests/simulation/test_chapter_run.gd plays
+## whole reigns to their endings.
 const SuiteData := preload("res://tests/suite_data.gd")
-const Policies := preload("res://tools/balance/chapter0_policies.gd")
 
 const BROTHER := "half_brother"
 const CROWD := "hungry_crowd"
@@ -143,23 +143,3 @@ func test_every_story_has_a_last_rule() -> void:
 	for arc: String in ChapterArcs.ids(data):
 		var last: Dictionary = ChapterArcs.rules_of(data, arc).back()
 		assert_eq([last["requires"], int(last["from_tick"]), int(last["run_months"])], ["always", LAST_MONTH, 1], arc)
-
-
-## Reigns played month by month with no screen, each council answered by a policy: the
-## chapter is over by its last month, and not before a story could end. The days
-## between the months are not played here, so no host crosses: test_chapter_run.gd does.
-func test_every_reign_has_three_endings_by_the_last_month() -> void:
-	var player := Policies.new(data)
-	for reign: Array in [["first", 42], ["last", 43], ["gentle", 44], ["random7", 45]]:
-		player.start(reign[1])
-		var rng := RandomNumberGenerator.new()
-		rng.seed = hash(reign[0])
-		while player.state().tick < LAST_MONTH and player.play_month() != null:
-			while not player.state().pending_event.is_empty():
-				var ev: Dictionary = player.state().pending_event
-				var picked := player.pick_of(reign[0], player.rows_of(ev["event_id"], ev["choices"]), rng.randi_range(0, 99))
-				player.run(&"apply_event_choice", [picked["choice_id"]])
-			if player.state().tick < 13:
-				assert_false(ChapterArcs.over(data, player.state()), str(reign))
-		assert_eq(player.state().tick, LAST_MONTH, str(reign))
-		assert_true(ChapterArcs.over(data, player.state()), "%s: %s" % [reign, StateRecord.save_table(player.state().arcs)])

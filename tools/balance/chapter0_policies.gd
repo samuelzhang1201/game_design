@@ -81,6 +81,19 @@ func play(policy: String, seed_value: int) -> Dictionary:
 	return out
 
 
+## Every matter that waits for the council, answered by `policy`: [[event id, choice id]].
+## A random policy's pick depends on its name and the beat alone.
+func answer_council(policy: String) -> Array:
+	var out: Array = []
+	while not state().pending_event.is_empty():
+		var ev: Dictionary = state().pending_event
+		var id := String(ev["event_id"])
+		var pick := String(pick_of(policy, rows_of(id, ev["choices"]), posmod(hash(policy + id), 100))["choice_id"])
+		out.append([id, pick])
+		run(&"apply_event_choice", [pick])
+	return out
+
+
 ## A new campaign of `seed_value` on a kernel of its own.
 func start(seed_value: int) -> void:
 	kernel = Kernel.new(repo)
