@@ -255,7 +255,7 @@ func test_actual_legacy_equipment_roster_migrates_all_realms_without_reorganizin
 	var crew: Variant = cavalry["crew"]
 	cavalry["crew"] = "1"
 	ArmySplit.forget()
-	state.army_roster = ArmySplit.split(repo)["roster"]
+	state.army_roster = ArmySplit.split(repo).roster
 	cavalry["crew"] = crew
 	ArmySplit.forget()
 	var saved_ids := state.army_roster.keys()
@@ -279,10 +279,10 @@ func test_actual_legacy_equipment_roster_migrates_all_realms_without_reorganizin
 
 
 # Main-save acceptance uses the canonical import and reorganization boundaries.
-func _compat_ensure(data: DataRepository, saved: GameState) -> Dictionary:
+func _compat_ensure(data: DataRepository, saved: GameState) -> Answer:
 	var result := Bootstrap.migrate(data, saved)
 	if not result.is_ok():
-		return {"error": result.error}
+		return result
 	return MilitaryReorganization.reconcile(data, saved)
 
 func _compat_fixture(elements: int = 200, crew: int = 2) -> Dictionary:
@@ -321,7 +321,7 @@ func _placed(repo: DataRepository, state: GameState, code: String, fields: Dicti
 func test_main_crew_and_old_losses_are_personnel_once() -> void:
 	var f := _compat_fixture()
 	var s: GameState = f.state
-	assert_false(_compat_ensure(f.repo, s).has("error"))
+	assert_true(_compat_ensure(f.repo, s).is_ok())
 	assert_eq(MilitaryRoster.fit(s, "saved"), 365)
 	assert_eq(Personnel.count(s, "saved", "wounded"), 20)
 	assert_eq(Personnel.count(s, "saved", "dead"), 10)
@@ -329,10 +329,10 @@ func test_main_crew_and_old_losses_are_personnel_once() -> void:
 	assert_eq(s.army_roster.saved.cavalry, "200")
 	assert_eq(s.world["economy.provinces.%s.rural_population" % f.province], 1000)
 	var snapshot := s.to_dict()
-	assert_false(_compat_ensure(f.repo, s).has("error"))
+	assert_true(_compat_ensure(f.repo, s).is_ok())
 	assert_eq(s.to_dict(), snapshot)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(snapshot)))
-	assert_false(_compat_ensure(f.repo, restored).has("error"))
+	assert_true(_compat_ensure(f.repo, restored).is_ok())
 	var after := restored.to_dict()
 	for key: String in snapshot:
 		assert_eq(after[key], snapshot[key], key)
@@ -341,7 +341,7 @@ func test_main_weighted_sources_are_160_rural_20_urban() -> void:
 	var f := _compat_fixture(90, 2)
 	var s: GameState = f.state
 	s.regiments["saved"] = _placed(f.repo, s, "saved", {})
-	assert_false(_compat_ensure(f.repo, s).has("error"))
+	assert_true(_compat_ensure(f.repo, s).is_ok())
 	assert_eq(MilitaryPopulation.occupied(s, f.province, "rural_population"), 160)
 	assert_eq(MilitaryPopulation.occupied(s, f.province, "urban_population"), 20)
 
@@ -363,7 +363,7 @@ func test_main_split_preserves_first_id_inventory_and_typed_references() -> void
 	Regiment.edit_of(s, "saved").extra["reserve_milli"] = 17
 	s.metrics.treasury = 87
 	s.ai_hosts = {"host": HostMind.from_dict({"unit_codes": ["saved"], "target_id": "town"})}
-	assert_false(_compat_ensure(f.repo, s).has("error"))
+	assert_true(_compat_ensure(f.repo, s).is_ok())
 	var ids: Array = s.military_migration.get("living_unit_mapping", {}).get("saved", ["saved"])
 	assert_eq(ids.size(), 2)
 	assert_eq(ids[0], "saved")
@@ -393,17 +393,17 @@ func test_main_transaction_preserves_cursor_then_reorganizes_once() -> void:
 	var s: GameState = f.state
 	s.day_resolution = {"phase": "battles", "cursor": 1, "participants": ["saved"]}
 	var transaction := s.day_resolution.duplicate(true)
-	assert_false(_compat_ensure(f.repo, s).has("error"))
+	assert_true(_compat_ensure(f.repo, s).is_ok())
 	assert_eq(s.army_roster.keys(), ["saved"])
 	assert_eq(s.day_resolution, transaction)
 	assert_true(bool(s.military_migration.get("organization_pending", false)))
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	assert_false(_compat_ensure(f.repo, restored).has("error"))
+	assert_true(_compat_ensure(f.repo, restored).is_ok())
 	assert_eq(restored.day_resolution, transaction)
 	s.day_resolution = {}
 	restored.day_resolution = {}
-	assert_false(_compat_ensure(f.repo, s).has("error"))
-	assert_false(_compat_ensure(f.repo, restored).has("error"))
+	assert_true(_compat_ensure(f.repo, s).is_ok())
+	assert_true(_compat_ensure(f.repo, restored).is_ok())
 	var kept := s.to_dict()
 	var after := restored.to_dict()
 	for key: String in kept:
@@ -415,7 +415,7 @@ func test_main_handcomputed_large_split_preserves_capacity_and_nobles() -> void:
 	var f := _compat_fixture(1268, 2)
 	var s: GameState = f.state
 	s.regiments["saved"] = _placed(f.repo, s, "saved", {})
-	assert_false(_compat_ensure(f.repo, s).has("error"))
+	assert_true(_compat_ensure(f.repo, s).is_ok())
 	var ids: Array = s.military_migration.get("living_unit_mapping", {}).get("saved", ["saved"])
 	var elements: Array = []
 	var people: Array = []
@@ -433,13 +433,13 @@ func test_main_handcomputed_large_split_preserves_capacity_and_nobles() -> void:
 func test_main_invalid_crew_and_small_remnant_do_not_drop_equipment() -> void:
 	var f := _compat_fixture(1, 0)
 	var s: GameState = f.state
-	assert_true(_compat_ensure(f.repo, s).has("error"))
+	assert_false(_compat_ensure(f.repo, s).is_ok())
 	assert_eq(s.army_roster.saved.cavalry, "1")
 	assert_true(s.military_cohorts.is_empty())
 	f = _compat_fixture(1, 2)
 	s = f.state
 	s.regiments["saved"] = _placed(f.repo, s, "saved", {"wounded": 1})
-	assert_false(_compat_ensure(f.repo, s).has("error"))
+	assert_true(_compat_ensure(f.repo, s).is_ok())
 	assert_eq(MilitaryRoster.fit(s, "saved"), 1)
 	assert_eq(Personnel.count(s, "saved", "wounded"), 1)
 	assert_eq(s.army_roster.saved.cavalry, "1")
@@ -460,8 +460,8 @@ func test_main_legacy_train_estimates_saved_garrison_once_and_records_it() -> vo
 		var world := s.world.duplicate(true)
 		if pending: s.day_resolution = {"phase": "battles", "cursor": 1}
 		var result := _compat_ensure(f.repo, s)
-		assert_false(result.has("error"))
-		if result.has("error"): return
+		assert_true(result.is_ok(), str(result.error))
+		if not result.is_ok(): return
 		if pending: assert_eq(s.day_resolution, {"phase": "battles", "cursor": 1})
 		assert_eq(MilitaryRoster.fit(s, "old_train"), 9)
 		for pair: Array in [["dead", 2], ["wounded", 3], ["released", 1], ["captured_current", 1]]:
@@ -470,12 +470,12 @@ func test_main_legacy_train_estimates_saved_garrison_once_and_records_it() -> vo
 		var estimates: Array = event.reason["params"]["estimates"]
 		assert_eq(estimates, [Msg.diag("army_split.origin_estimated_from_garrison", {"province": f.province})])
 		var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-		assert_false(_compat_ensure(f.repo, restored).has("error"))
+		assert_true(_compat_ensure(f.repo, restored).is_ok())
 		if pending:
 			s.day_resolution = {}
 			restored.day_resolution = {}
-			assert_false(_compat_ensure(f.repo, s).has("error"))
-			assert_false(_compat_ensure(f.repo, restored).has("error"))
+			assert_true(_compat_ensure(f.repo, s).is_ok())
+			assert_true(_compat_ensure(f.repo, restored).is_ok())
 		var part: Dictionary = s.army_roster.old_train.source_parts[0]
 		assert_eq(part.province_code, f.province)
 		assert_eq(part.origin_basis, "estimated_saved_garrison")
@@ -491,7 +491,7 @@ func test_main_legacy_train_estimates_saved_garrison_once_and_records_it() -> vo
 		var snapshot := s.to_dict()
 		var after := restored.to_dict()
 		for key: String in snapshot: assert_eq(after[key], snapshot[key], key)
-		assert_false(_compat_ensure(f.repo, s).has("error"))
+		assert_true(_compat_ensure(f.repo, s).is_ok())
 		assert_eq(s.to_dict(), snapshot)
 
 func test_main_legacy_train_without_valid_saved_garrison_remains_a_conflict() -> void:
@@ -503,7 +503,7 @@ func test_main_legacy_train_without_valid_saved_garrison_remains_a_conflict() ->
 	s.army_roster.saved.camp_town = ""
 	s.army_roster.saved.erase("source_parts")
 	var before := s.army_roster.duplicate(true)
-	assert_true(_compat_ensure(f.repo, s).has("error"))
+	assert_false(_compat_ensure(f.repo, s).is_ok())
 	assert_true(s.military_migration.is_empty(), "failed import publishes no markers")
 	assert_eq(s.army_roster, before)
 	assert_true(s.military_cohorts.is_empty())
@@ -522,7 +522,7 @@ func test_main_authored_multi_source_train_never_moves_all_crew_to_capital() -> 
 	row.source_parts = [{"regiment_code": "a", "province_code": f.province, "arm": "artillery", "equipment_count": 1, "crew_per_element": 8},
 		{"regiment_code": "b", "province_code": other, "arm": "artillery", "equipment_count": 1, "crew_per_element": 8}]
 	s.regiments["saved"] = _placed(f.repo, s, "saved", {})
-	assert_false(_compat_ensure(f.repo, s).has("error"))
+	assert_true(_compat_ensure(f.repo, s).is_ok())
 	assert_eq(MilitaryRoster.fit(s, "saved"), 16)
 	assert_eq(MilitaryPopulation.occupied(s, f.province), 8)
 	assert_eq(MilitaryPopulation.occupied(s, other), 8)
@@ -560,7 +560,7 @@ func test_main_living_halves_are_independent_of_equipment_crews() -> void:
 	var s: GameState = f.state
 	f.repo.balance["army_living_cap_men"] = 25
 	s.regiments["saved"] = _placed(f.repo, s, "saved", {})
-	assert_false(_compat_ensure(f.repo, s).has("error"))
+	assert_true(_compat_ensure(f.repo, s).is_ok())
 	var elements: Array = []
 	var people: Array = []
 	for id: String in s.military_migration.get("living_unit_mapping", {}).get("saved", ["saved"]):
@@ -577,11 +577,11 @@ func test_main_one_ship_crew_hundred_preserves_one_ship_and_personnel() -> void:
 	s.army_roster.saved.fleet = "1"
 	s.army_roster.saved.source_parts = [{"regiment_code": "ancestor", "province_code": f.province, "arm": "fleet", "equipment_count": 1, "crew_per_element": 100}]
 	s.regiments["saved"] = _placed(f.repo, s, "saved", {})
-	assert_false(_compat_ensure(f.repo, s).has("error"))
+	assert_true(_compat_ensure(f.repo, s).is_ok())
 	assert_eq(s.army_roster.saved.fleet, "1")
 	assert_eq(MilitaryRoster.fit(s, "saved"), 100)
 	var snapshot := s.to_dict()
-	assert_false(_compat_ensure(f.repo, s).has("error"))
+	assert_true(_compat_ensure(f.repo, s).is_ok())
 	assert_eq(s.to_dict(), snapshot)
 
 
@@ -594,7 +594,7 @@ func test_main_pending_supply_metadata_and_desertion_remainder_are_conserved() -
 	state.supply_lines["saved"] = line
 	Regiment.edit_of(state, "saved").desertion.desert_rem = 13
 	state.couriers = [{"id": 7, "target": "saved", "orders": [{"action_code": "SUPPLY_POINT_SET"}]}]
-	assert_false(_compat_ensure(f.repo, state).has("error"))
+	assert_true(_compat_ensure(f.repo, state).is_ok())
 	var remainder := 0
 	for code: String in state.military_migration.get("living_unit_mapping", {}).get("saved", ["saved"]):
 		remainder += int(state.regiments[code].desertion.desert_rem)

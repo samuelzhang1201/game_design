@@ -295,14 +295,14 @@ func test_an_old_saves_pending_round_finishes_before_the_battle_is_laid_out() ->
 	f.battle.def.brought = null
 	f.battle.pending_round.erase("pairs")
 	var frozen := SaveLoad.state_hash(f.state)
-	assert_eq(MilitaryReorganization.reconcile(f.repo, f.state).status, "deferred")
+	assert_eq(MilitaryReorganization.reconcile(f.repo, f.state).status, Progress.RUNNING)
 	assert_eq(SaveLoad.state_hash(f.state), frozen)
 	var restored := Drawn.roundtrip(f.state)
 	for state: GameState in [f.state, restored]:
 		Drawn.mend(state, spoilt)
 		assert_eq(BattleSystem.step_battle(f.repo, state, Drawn.ID).status, "complete")
 		assert_eq(Personnel.count(state, f.def[0], "dead"), 4, "100 * 800 / 1000 = 80 per mille of 50, as it was planned")
-		assert_eq(MilitaryReorganization.reconcile(f.repo, state).status, "complete")
+		assert_eq(MilitaryReorganization.reconcile(f.repo, state).status, Progress.COMPLETE)
 		assert_eq(int(state.battles[0].ground.cells_version), 1)
 		assert_eq((state.battles[0].ground.cells as Dictionary).size(), 2)
 		var settled := SaveLoad.state_hash(state)

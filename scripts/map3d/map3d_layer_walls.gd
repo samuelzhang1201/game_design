@@ -153,7 +153,7 @@ func _process(_delta: float) -> void:
 			__jobs.erase(job)
 			__landing = Landing.new(job)
 			return
-	if not __settled and __jobs.size() < WORKERS:
+	if not __settled and __jobs.size() < WORKERS and not (houses_layer != null and houses_layer.is_busy()):
 		__settled = not __next()
 
 

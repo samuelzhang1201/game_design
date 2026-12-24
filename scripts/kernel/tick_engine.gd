@@ -117,8 +117,8 @@ func resolve_day(state: GameState, close_month := false, parts := 0) -> Day:
 		return _resolve_legacy_day(state, close_month)
 	if state.day_resolution.is_empty():
 		var reorg := MilitaryReorganization.reconcile(data, state)
-		if reorg.get("status", "error") == "error":
-			return Day.stopped(reorg.get("error", Msg.diag("tick_engine.military_unreconciled")))
+		if not reorg.is_ok():
+			return Day.stopped(reorg.error)
 		state.day_resolution = DayResolution.begin(state.day,
 			close_month or state.day >= Calendar.DAYS_PER_TICK, state.absolute_day(), int(data.bal("battle_substeps")))
 	var tx := state.day_resolution
@@ -163,8 +163,8 @@ func __run_phases(state: GameState, parts: int) -> Day:
 	out.report = last_month_report
 	state.day_resolution = {}
 	var organization := MilitaryReorganization.reconcile(data, state)
-	if organization.get("status", "error") == "error":
-		return Day.stopped(organization.get("error", Msg.diag("tick_engine.military_unreconciled")))
+	if not organization.is_ok():
+		return Day.stopped(organization.error)
 	return out
 
 
@@ -523,8 +523,8 @@ func _resolve_legacy_day(state: GameState, _close_month := false) -> Day:
 	out.report = report
 	state.day_resolution = {}
 	var organization := MilitaryReorganization.reconcile(data, state)
-	if organization.get("status", "error") == "error":
-		return Day.stopped(organization.get("error", Msg.diag("tick_engine.military_unreconciled")))
+	if not organization.is_ok():
+		return Day.stopped(organization.error)
 	return out
 
 
@@ -868,18 +868,17 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 	_drift(state, r)
 	r.relationship_deltas = RelationshipGraph.drift(state, data)
 	r.claim_resolutions = ClaimLedger.resolve_due(data, state, state.tick)
-	for pr in state.promises:
-		if String(pr["status"]) == "open" and state.tick > int(pr["tick_due"]):
-			pr["status"] = "broken"
-			var who: String = String(pr["character_id"])
+	for at in state.promises.size():
+		if state.promises[at].is_open() and state.promises[at].months_left(state) < 0:
+			var promise := RoyalPromise.settle(state, at, RoyalPromise.BROKEN)
+			var who := promise.to
 			if state.characters.has(who):
 				var c: Character = state.characters[who]
 				c.change_opinion(int(data.bal("promise_broken_opinion")),
-					Msg.make("opinion.reason.promise_broken", {"code": String(pr["promise_code"])}), state.tick)
+					Msg.make("opinion.reason.promise_broken", {"code": promise.order}), state.tick)
 				if not "grudge" in c.flags:
 					c.flags.append("grudge")
-			r.promise_events.append({"character_id": who,
-				"promise_code": String(pr["promise_code"]), "status": "broken"})
+			r.promise_events.append(promise)
 	# After the month's opinions have moved, before the council's matter is chosen; the new
 	# tie first, since a faction holds together by its members' ties.
 	r.relationship_deltas.append_array(CourtTies.settle_month(data, state))

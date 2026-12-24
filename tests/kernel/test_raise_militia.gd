@@ -65,7 +65,7 @@ func test_old_save_without_the_militia_arm_loads() -> void:
 	var personnel := MilitaryBootstrap.migrate(repo, loaded)
 	assert_true(personnel.is_ok(), str(personnel.error))
 	var organization := MilitaryReorganization.reconcile(repo, loaded)
-	assert_ne(organization.get("status", "error"), "error", str(organization))
+	assert_true(organization.is_ok(), str(organization.error))
 	for code: String in loaded.army_roster:
 		var reg := Units.row(repo, code, loaded)
 		assert_eq(int(float(reg.get("militia", 0))), 0, code)

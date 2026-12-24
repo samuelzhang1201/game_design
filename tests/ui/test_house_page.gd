@@ -539,13 +539,13 @@ func test_the_page_shows_what_the_crown_owes_and_offers_borrow_and_repay() -> vo
 	borrow.pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(_state().loans.size(), 1)
-	var loan: Dictionary = _state().loans[0]
-	assert_eq(String(loan["lender"]), HOUSE)
-	assert_eq(String(loan["security"]["kind"]), "manor", "a house takes a manor")
+	var loan := _state().loans[0]
+	assert_eq(loan.to, HOUSE)
+	assert_eq(loan.security.kind, "manor", "a house takes a manor")
 	assert_eq(p.shown_house(), HOUSE, "the page is drawn again")
-	assert_eq(_value(p, "you_owe"), "%s gold" % MapRegiments.grouped(int(loan["repay"])))
+	assert_eq(_value(p, "you_owe"), "%s gold" % MapRegiments.grouped(loan.repay))
 	assert_eq(_value(p, "due"), Words.say(session.kernel.data, _state(), "card.loan_due",
-		{"date": Calendar.date(int(loan["due_tick"]))}))
+		{"date": Calendar.date(loan.due_tick)}))
 	var repay := _order(p, "LOAN_REPAY")
 	assert_not_null(repay)
 	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 1000000.0)

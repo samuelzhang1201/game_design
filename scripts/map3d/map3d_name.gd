@@ -7,9 +7,10 @@ var code := ""  ## the kingdom's, or `capital:` and the town's
 var text := ""
 var pos := Vector2.ZERO  ## the middle of the word
 var px := 0.0  ## how tall it is lettered
+var cut := 0  ## the size its letters are cut in (MapLettering.cut_px); 0: as tall as it is lettered
 var fade := 1.0  ## how much of it shows, 0..1
 
 
 ## The box it is lettered in with `font`.
 func box(repo: DataRepository, font: Font) -> Rect2:
-	return MapLettering.box_centred(repo, font, text, pos, px)
+	return MapLettering.box_centred(repo, font, text, pos, px, cut)

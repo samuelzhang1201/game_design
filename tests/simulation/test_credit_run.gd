@@ -118,11 +118,11 @@ func test_a_loan_repaid_on_time_and_a_loan_defaulted() -> void:
 		_day(k)
 	var s := k.state
 	# The guilds take a tariff only: the richest crown town's, up to GUILD_GOLD.
-	var tariff: Dictionary = CrownLoans.securities(repo, s, CrownLoans.GUILDS).back()
-	var guild_gold := mini(GUILD_GOLD, int(tariff["worth"]))
-	gut.p("the guilds lend %d against %s" % [guild_gold, tariff["security"]])
-	assert_eq(_borrow(k, CrownLoans.GUILDS, guild_gold, tariff["security"]), Msg.ok())
-	var guild_loan := int((k.state.loans.back() as Dictionary)["id"])
+	var tariff: CrownLoans.Pledge = CrownLoans.securities(repo, s, CrownLoans.GUILDS).back()
+	var guild_gold := mini(GUILD_GOLD, tariff.worth)
+	gut.p("the guilds lend %d against %s" % [guild_gold, tariff.security.words()])
+	assert_eq(_borrow(k, CrownLoans.GUILDS, guild_gold, tariff.security.words()), Msg.ok())
+	var guild_loan := k.state.loans[-1].id
 	# Only a house takes a manor. No house of seed 44 can lend HOUSE_GOLD as
 	# early as BORROW_IN, so the test fills one house's purse to HOUSE_PURSE.
 	var house := _lending_house(k.state)
@@ -138,7 +138,7 @@ func test_a_loan_repaid_on_time_and_a_loan_defaulted() -> void:
 	var opinion := guildmaster.opinion
 	var out: Dictionary = _run(k, &"try_execute", [ActionRequest.make("LOAN_REPAY", {"loan": guild_loan})])
 	assert_eq(out["error"], Msg.ok())
-	assert_true(CrownLoans.loan_of(k.state, guild_loan).is_empty(), "the guilds' loan is gone")
+	assert_null(CrownLoan.of(k.state, guild_loan), "the guilds' loan is gone")
 	assert_eq(guildmaster.opinion, mini(opinion + int(repo.bal("loan_memory_repaid")), 100), "the guildmaster +10")
 
 	# The treasury is emptied on the term's last day, so the month's income
@@ -158,9 +158,9 @@ func test_two_runs_of_one_save_are_the_same() -> void:
 	var saved := ""
 	while k.state.tick < LAST:
 		if k.state.tick == BORROW_IN and k.state.day == 1:
-			var security: Dictionary = CrownLoans.securities(repo, k.state, CrownLoans.GUILDS).back()["security"]
-			var worth := CrownLoans.security_worth(repo, k.state, CrownLoans.security_of(security))
-			assert_eq(_borrow(k, CrownLoans.GUILDS, worth, security), Msg.ok())
+			var pledge: CrownLoans.Pledge = CrownLoans.securities(repo, k.state, CrownLoans.GUILDS).back()
+			var worth := CrownLoans.security_worth(repo, k.state, pledge.security)
+			assert_eq(_borrow(k, CrownLoans.GUILDS, worth, pledge.security.words()), Msg.ok())
 			var out: Dictionary = _run(k, &"try_execute", [ActionRequest.make("TRIBUTE_SET",
 				{"kingdom": raider, "gold": 100, "months": 6})])
 			assert_eq(out["error"], Msg.ok())
