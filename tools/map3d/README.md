@@ -444,8 +444,8 @@ Only `high` was measured. This machine is well above every tier's target hardwar
   (`erosion_*`), its ways drawn afresh each round so that no gully keeps to the
   grid. All of it is look only: the kernel's heights stay the cells'.
 - **Woods** are `bake_trees.py` (run by `build_pack.sh` after `bake_world.py`;
-  ~15 s; it reads `bake/height_war.r16` when the raw `height.r32` is
-  older or absent, so it re-runs on any checkout): tree CLUMPS on a seeded
+  ~15 s; it reads the committed `bake/height_war.r16` and never the raw
+  `height.r32`, so it plants the same wood on any checkout): tree CLUMPS on a seeded
   blue-noise (Poisson-disk) set no two nearer than `poisson_r_m`, kept by each
   biome's woodedness (`data/screens/map3d/map3d_trees.csv`), gathered by a grove noise into
   woods with an edge, capped inside and opened by glades, never in water, on
