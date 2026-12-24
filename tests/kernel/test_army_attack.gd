@@ -69,7 +69,7 @@ func _attack() -> void:
 	s.king_state["x_m"] = at.x   # the king beside it: no courier's ride
 	s.king_state["y_m"] = at.y
 	var out := engine.actions.execute(ActionRequest.make("ARMY_MARCH", {"regiment": code, "foe": foe}), s)
-	assert_true(bool(out["ok"]), str(out))
+	assert_true(out.ok, str(out.to_dict()))
 	assert_eq(ArmyAttack.foe_of(s, code), foe, "the regiment is after him")
 
 
@@ -156,7 +156,7 @@ func test_any_other_order_ends_it() -> void:
 	for order: Dictionary in [{"action": "ARMY_GARRISON", "params": {}}, {"action": "ARMY_MARCH", "params": {"x": aside.x, "y": aside.y}}]:
 		_attack()
 		var params: Dictionary = (order["params"] as Dictionary).merged({"regiment": code})
-		assert_true(bool(engine.actions.execute(ActionRequest.make(String(order["action"]), params), s)["ok"]))
+		assert_true(bool(engine.actions.execute(ActionRequest.make(String(order["action"]), params), s).ok))
 		assert_eq(ArmyAttack.foe_of(s, code), "", String(order["action"]))
 
 

@@ -79,13 +79,13 @@ func test_a_real_order_sets_the_draft_aside_and_says_so() -> void:
 	assert_eq(actions.validate(req, state), Msg.ok())
 	var out := actions.execute(req, state)
 	assert_false(WarDrafts.any(state))
-	var said := (out["effects"] as Array).filter(func(e: Dictionary) -> bool: return String(e.get("metric", "")) == "war_draft")
+	var said := out.reasons_under("war_draft")
 	assert_eq(said.size(), 1)
 
 
 func test_an_order_with_no_draft_says_nothing_of_drafts() -> void:
 	var out := ActionSystem.new(repo).execute(ActionRequest.make("ARMY_GARRISON", {"regiment": code}), state)
-	assert_true((out["effects"] as Array).all(func(e: Dictionary) -> bool: return String(e.get("metric", "")) != "war_draft"))
+	assert_eq(out.reasons_under("war_draft"), [])
 
 
 func test_a_pencilled_halt_is_struck_when_its_column_arrives() -> void:
@@ -182,17 +182,17 @@ func test_review_is_raw_and_spends_nothing_then_deploy_sends_it() -> void:
 	WarDrafts.plant(state, code, WarDraft.march(repo, _somewhere()))
 	var chest: float = state.metrics["treasury"]
 	var r := WarDrafts.review(repo, state, actions)
-	var line: Dictionary = r["lines"][0]
-	assert_eq(String(line["code"]), code)
-	assert_eq(line["refusal"], Msg.ok())
-	assert_gt(int(line["gold"]), 0)
-	assert_eq(int(r["total"]), int(line["gold"]))
-	assert_almost_eq((line["dest_px"] as Vector2).distance_to(_somewhere()), 0.0, 1.0)
-	assert_eq(int(line["hold_facing"]), -1, "no front, no hold")
-	assert_eq(String(line["supply_town"]), "")
+	var line := r.lines[0]
+	assert_eq(line.code, code)
+	assert_eq(line.refusal, Msg.ok())
+	assert_gt(line.gold, 0)
+	assert_eq(r.total, line.gold)
+	assert_almost_eq(line.draft.dest_px(repo).distance_to(_somewhere()), 0.0, 1.0)
+	assert_null(line.draft.hold, "no front, no hold")
+	assert_eq(line.draft.supply_town, "")
 	assert_eq(float(state.metrics["treasury"]), chest, "the review spends nothing")
 	var out := WarDrafts.deploy(repo, state, actions)
-	assert_eq(out["sent"], [code])
+	assert_eq(out.done, [code] as Array[String])
 	assert_false(WarDrafts.any(state), "a sent draft is struck")
-	assert_almost_eq(chest - float(state.metrics["treasury"]), float(line["gold"]), 1.0,
+	assert_almost_eq(chest - float(state.metrics["treasury"]), float(line.gold), 1.0,
 		"the seal spends what the review measured")

@@ -189,7 +189,7 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 - **EC-2** Chain events reference arc stage in their triggers (via the trigger DSL) so story beats land in order and react to how the player has treated the arc so far.
 - **EC-3** All chain prose is authored, never model-written — unchanged hard rule.
 
-*Status: not yet built. The chain events are Act I's 22 beats with their eight variants, the beats of Acts II and III that need no new system (C0-20, C0-21, C0-22, C0-23, C0-24, C0-25, C0-26, C0-27, C0-30, C0-31, C0-32, C0-39) and the war beats (a town lost, the foray's end, and the second wave's C0-28 and C0-29 with the war chest) (`data/story/chapter_events.csv`); nothing yet carries the three arcs through Acts II–III.*
+*Status: not yet built. The chain events are Act I's 22 beats with their eight variants, the beats of Acts II and III that need no new system (C0-20, C0-21, C0-22, C0-23, C0-24, C0-25, C0-26, C0-27, C0-30, C0-31, C0-32, C0-36, C0-37, C0-39) and the war beats (a town lost, the foray's end, and the second wave's C0-28 and C0-29 with the war chest) (`data/story/chapter_events.csv`); nothing yet carries the three arcs through Acts II–III.*
 
 ### Step 10 — Art integration pass
 

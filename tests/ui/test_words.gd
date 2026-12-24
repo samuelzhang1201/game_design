@@ -95,7 +95,7 @@ const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "o
 	"ui.recruit.status.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
 	"army.terrain.", "battle.outcome.", "battle.phase.", "supply.line.", "development.axis.", "battle.policy.", "battle.warrant_status.", "prisoner.status.", "card.king.travel.", "ui.settings.quality.", "ui.settings.daylight.",
 	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "ui.skill.", "ui.skill_short.",
-	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.", "hazard.label.",
+	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.", "ui.talk.costs_from.", "hazard.label.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_", "battle.duel.fate.", "battle.duel.worst.", "battle.duel.odds.",
 	"battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics."]
 ## The domains a key literal starts with.
@@ -229,9 +229,9 @@ func test_an_ops_own_reason_travels_as_its_line() -> void:
 	var fresh: GameState = SuiteData.campaign(repo, 42)
 	var out := EventEffects.apply(String(row["effects"]), fresh, repo, DataRepository.authored(row, "label"),
 		DataRepository.ops_line(row, "effects"))
-	assert_eq(out[0]["reason"], DataRepository.authored(row, "label"), "an op with no reason takes the choice's label")
-	assert_eq(out[1]["reason"], Msg.make("data.event_choice.ev_01.accept.effects.1"))
-	assert_eq(Words.text(repo, fresh, out[1]["reason"]), "touched by plain gratitude")
+	assert_eq(out[0].reason, DataRepository.authored(row, "label"), "an op with no reason takes the choice's label")
+	assert_eq(out[1].reason, Msg.make("data.event_choice.ev_01.accept.effects.1"))
+	assert_eq(Words.text(repo, fresh, out[1].reason), "touched by plain gratitude")
 
 
 func test_a_template_line_reads_its_table_line() -> void:
@@ -390,6 +390,9 @@ func test_every_code_word_is_in_the_table() -> void:
 	var want: Array = []
 	for o: String in [ArmySystem.ORDER_MARCH, ArmySystem.ORDER_GARRISON, ArmySystem.ORDER_STANDBY, "camp", "camped"]:
 		want.append("army.order." + o)
+	for pool: String in EventSystem.POOLS:
+		if pool != "treasury":  # its line is ui.talk.costs
+			want.append("ui.talk.costs_from." + pool)
 	for arm: String in repo.world_table("military", "unit_types"):
 		want.append("army.arm." + arm)
 	for row: Dictionary in repo.army_morale_bands:

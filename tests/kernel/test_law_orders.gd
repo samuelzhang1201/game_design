@@ -152,12 +152,9 @@ func test_a_decree_mirrors_its_metric_at_once() -> void:
 
 func test_the_outcome_says_what_was_decreed() -> void:
 	var out := actions.execute(_law("tax_rate", _other_tax()), s)
-	var said := false
-	for e: Dictionary in out["effects"]:
-		if String(e.get("metric", "")) == "law":
-			said = Words.text(repo, s, e["reason"]).contains("Tax rate")
-	assert_true(said, "a law line names the law")
-	assert_true(OrderCosts.has_cost(repo, s, out["effects"], out["drift"], {}), "it carries a cost")
+	var said := "\n".join(Words.each(repo, s, out.reasons_under("law")))
+	assert_true(said.contains("Tax rate"), "a law line names the law")
+	assert_true(OrderCosts.has_cost(repo, s, out.effects, out.drift, {}), "it carries a cost")
 
 
 ## Every law, decreed to a value other than its own on a fresh campaign,
@@ -180,7 +177,7 @@ func test_every_executed_law_set_leaves_a_cost() -> void:
 		assert_eq(actions.validate(req, c), Msg.ok(), law)
 		var before := OrderCosts.snapshot_opinions(c)
 		var out := actions.execute(req, c)
-		assert_true(OrderCosts.has_cost(repo, c, out["effects"], out["drift"], before), law + " left a cost")
+		assert_true(OrderCosts.has_cost(repo, c, out.effects, out.drift, before), law + " left a cost")
 
 
 func test_a_raised_tax_drifts_as_the_old_order_did() -> void:
@@ -212,7 +209,7 @@ func _resend_moves_no_opinion(law: String, value: String) -> void:
 	var preview := LawSystem.preview(repo, s, law, value)
 	var gold := float(s.metrics["treasury"])
 	var out := actions.execute(_law(law, value), s)
-	assert_eq((out["drift"] as Array).size(), 0, law + ": a re-send drifts no one")
+	assert_eq(out.drift.size(), 0, law + ": a re-send drifts no one")
 	assert_eq(OrderCosts.snapshot_opinions(s), before, law + ": every councillor's opinion unchanged")
 	assert_eq(int(round(gold - float(s.metrics["treasury"]))), int(preview["gold"]) + int(preview["fee"]),
 		law + ": the preview quotes the re-send")

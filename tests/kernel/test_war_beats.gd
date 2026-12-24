@@ -199,8 +199,8 @@ func test_every_variant_plays_to_every_answer() -> void:
 			t.event_state["scheduled"] = [{"event_id": id, "due_tick": t.tick}]
 			assert_eq(String(sys.roll(t).get("event_id", "")), id)
 			var out := sys.apply_choice(choice, t)
-			assert_gt((out["effects"] as Array).size(), 0, "%s %s costs or pays something" % [id, choice])
-			assert_gt((out["drift"] as Array).size(), 0, "%s %s moves the council" % [id, choice])
+			assert_gt(out.effects.size(), 0, "%s %s costs or pays something" % [id, choice])
+			assert_gt(out.drift.size(), 0, "%s %s moves the council" % [id, choice])
 			assert_eq("foray_silver_seen" in t.event_state["flags"], id == "war_02t", "%s %s: the silver" % [id, choice])
 			assert_false(TemplateVoicer.line_for(repo, "event_%s_%s" % [id, choice], [], t.tick).contains("[missing"),
 				"%s %s has its outcome line" % [id, choice])

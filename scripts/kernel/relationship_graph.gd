@@ -53,16 +53,16 @@ static func adjust(state: GameState, from_id: String, to_id: String,
 ## Per-tick ambient healing: every edge moves relationship_drift_per_tick
 ## toward its baseline (never past it). Returns the nonzero moves for the
 ## tick report; does not write edge logs (see class comment).
-static func drift(state: GameState, data: DataRepository) -> Array:
+static func drift(state: GameState, data: DataRepository) -> Array[Change.OfRelationship]:
 	var rate := data.bal("relationship_drift_per_tick")
-	var out: Array = []
+	var out: Array[Change.OfRelationship] = []
 	for e in state.relationships:
 		var gap := float(e["baseline"]) - float(e["sentiment"])
 		if is_zero_approx(gap):
 			continue
 		var step := clampf(gap, -rate, rate)
 		e["sentiment"] = float(e["sentiment"]) + step
-		out.append({"from": e["from"], "to": e["to"], "delta": step})
+		out.append(Change.OfRelationship.new(e["from"], e["to"], step))
 	return out
 
 ## The type an edge takes when two people first meet in a change (adjust).

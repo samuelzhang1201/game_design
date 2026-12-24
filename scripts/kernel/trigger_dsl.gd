@@ -74,6 +74,15 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 		var asks := c.substr(9).split(":")
 		var whose := _resolve(asks[0], state)
 		return asks.size() == 2 and whose != "" and state.characters[whose].opinion >= int(asks[1])
+	if c.begins_with("promises_kept="):
+		# promises_kept=<seat or character id> — the king has broken no promise to
+		# that person; one that is not due yet breaks nothing
+		var promised := _resolve(c.substr(14), state)
+		return promised != "" and not state.promises.any(func(p: Dictionary) -> bool:
+			return p["character_id"] == promised and p["status"] == "broken")
+	if c.begins_with("faction_spent="):
+		# faction_spent=<faction> — it stands in name only (FactionSystem.spent)
+		return FactionSystem.spent(data, state, c.substr(14))
 	if c.begins_with("action_since="):
 		var parts2 := c.substr(13).split(":")
 		var last := int(state.event_state["last_action_tick"].get(parts2[0], -99999))

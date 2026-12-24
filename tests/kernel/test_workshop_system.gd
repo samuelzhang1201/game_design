@@ -95,7 +95,7 @@ func test_settlement_moves_the_goods_with_reasons() -> void:
 	var cell: int = _home_cells(1)[0]
 	_build(cell)
 	s.metrics["lord_civil"] = float(_take(1000) * 3)
-	assert_eq(WorkshopSystem.settle_month(data, s), [
+	assert_eq(StateRecord.save_list(WorkshopSystem.settle_month(data, s)), [
 		{"metric": "lord_civil", "delta": -_take(1000), "reason": Msg.make("world.reason.war_workshops_take")},
 		{"metric": "lord_strategic", "delta": _made(_take(1000)), "reason": Msg.make("world.reason.war_workshops_make")}])
 	WorkshopSystem.set_rate(s, cell, 0)

@@ -2523,6 +2523,42 @@ msgstr "你去了，披着一件厚斗篷，早饭时你说，文书的事你知
 msgid "council.template.event_c0_32q_strike.any.0.text"
 msgstr "三个晚上就办完了，没有人受伤，只有 Harrow 的一个管家被狗绊了一跤。Corina 夫人穿着她第二好的那件长裙接见你的军官，好让他们明白自己是什么分量。第四天晚上，你弟弟坐下来吃饭，桌上摆了十一副餐具。每一道菜他都吃了，一个客人也没有来。"
 
+msgid "council.template.event_c0_36_council.any.0.text"
+msgstr "第二天早上，他站着又说了一遍。满屋子的人本来是来听燕麦价钱的，他说得相当好。Corina 夫人在手套里找什么东西。Edgar 勋爵问，这是不是说他可以回家了。散了以后，你弟弟在你的椅子旁边停下来，说还是对着蜡烛容易些。"
+
+msgid "council.template.event_c0_36_finish.any.0.text"
+msgstr "你把蜡烛往旁边挪了挪，好看得见他。后来你们谁也没有说多少话。快到半夜，他想起你们从前一起养过的一条狗，想起它对一位主教做过什么，笑得只好扶住桌子。下一个星期四，他家的饭桌上除了他儿子，没有别人。"
+
+msgid "council.template.event_c0_36_refuse.any.0.text"
+msgstr "他点点头，好像你只是告诉了他现在几点钟。蜡烛他留下了，他说楼梯上有灯，而你坐在这里，总得有点亮。他很轻地带上了门。他这辈子从没有轻轻关过一扇门。你听着他下楼，听得比你原本打算的要久。"
+
+msgid "council.template.event_c0_36k_council.any.0.text"
+msgstr "第二天早上，他站着又说了一遍，连那把刀也说了。满屋子的人本来是来听燕麦价钱的。没有人问他是怎么知道的，他就自己说了出来。Corina 夫人在手套里找什么东西。Edgar 勋爵问，这是不是说他可以回家了。散了以后，你弟弟在你的椅子旁边停下来，说还是对着蜡烛容易些。"
+
+msgid "council.template.event_c0_36k_finish.any.0.text"
+msgstr "你把蜡烛往旁边挪了挪，桌上有地方。他问，要是那个星期他就来找你，你会不会信他。你想了想，对他说了实话：不会。他听了，倒像是得了些安慰。他下楼时已经过了半夜，手套忘在了桌上。下一个星期四，他家的饭桌上除了他儿子，没有别人。"
+
+msgid "council.template.event_c0_36k_refuse.any.0.text"
+msgstr "他点点头，好像早就知道说出来要付什么代价。蜡烛他留下了，他说楼梯上有灯，而你坐在这里，总得有点亮。他很轻地带上了门。他这辈子从没有轻轻关过一扇门。你听着他下楼，听得比你原本打算的要久。"
+
+msgid "council.template.event_c0_37_home.any.0.text"
+msgstr "他问，那几把好椅子能不能带走。最后，两辆大车就装完了。到了星期五，他家的大门已经关上；到了月底，宫廷里都知道他在盖一座鸽舍，而且盖得还不坏。没有人去看过。"
+
+msgid "council.template.event_c0_37_stay.any.0.text"
+msgstr "你说，你宁可把他放在看得见的地方。他说，他也宁可有人看见。问到他，他才说自己的看法；过了些时候，大家发现他的看法很好。大家也发现，他开口之前还是要朝桌边看一圈，看看有谁站在他这一边。"
+
+msgid "council.template.event_c0_37_work.any.0.text"
+msgstr "起初他以为你在开玩笑。一个月以后，他站在没膝深的河水里，冲着一个石匠大喊，石匠也冲着他大喊；一年来，两个人都没有同谁说过这么久的话。桥修成了。他把账单寄给你，是他亲笔写的，数目一分不差。"
+
+msgid "council.template.event_c0_37s_home.any.0.text"
+msgstr "他问，那几把好椅子能不能带走。最后，两辆大车就装完了。到了星期五，他家的大门已经关上；到了月底，宫廷里都知道他在盖一座鸽舍，而且盖得还不坏。没有人去看过。"
+
+msgid "council.template.event_c0_37s_stay.any.0.text"
+msgstr "你说，你宁可把他放在看得见的地方。他说，他也宁可有人看见。问到他，他才说自己的看法；过了些时候，大家发现他的看法很好。大家也发现，他开口之前还是要朝桌边看一圈，看看有谁站在他这一边。"
+
+msgid "council.template.event_c0_37s_work.any.0.text"
+msgstr "起初他以为你在开玩笑。一个月以后，他站在没膝深的河水里，冲着一个石匠大喊，石匠也冲着他大喊；一年来，两个人都没有同谁说过这么久的话。桥修成了。他把账单寄给你，是他亲笔写的，数目一分不差。"
+
 msgid "council.template.event_c0_39_emperor.any.0.text"
 msgstr "信只有四行。你希望他一切都好，又问起了那些窗户。你还没有封口，使节 Kolev 就先读了，这是她不该做的；她把信塞进自己的手套里，没有放进装女王文书的袋子。她什么也没有答应你。"
 
@@ -7003,6 +7039,192 @@ msgstr "夜里闯进两家宅邸，却没有宣读罪名"
 
 msgid "data.chapter_choice.c0_32q.strike.label"
 msgstr "先拿下 Ashvale 和 Harrow，留他一个人坐在桌边"
+
+msgid "data.chapter_choice.c0_36.council.effects.1"
+msgstr "他叫自己的朋友都回家去"
+
+msgid "data.chapter_choice.c0_36.council.effects.2"
+msgstr "国王让他站着把话说了出来"
+
+msgid "data.chapter_choice.c0_36.council.effects.3"
+msgstr "公爵当着整个议会讲了和"
+
+msgid "data.chapter_choice.c0_36.council.effects.4"
+msgstr "国王的弟弟当着议会放下了王位"
+
+msgid "data.chapter_choice.c0_36.council.label"
+msgstr "明天早上，当着议会再说一遍"
+
+msgid "data.chapter_choice.c0_36.finish.effects.1"
+msgstr "他叫自己的朋友都回家去"
+
+msgid "data.chapter_choice.c0_36.finish.effects.2"
+msgstr "国王挪开了蜡烛，没有挪开椅子"
+
+msgid "data.chapter_choice.c0_36.finish.effects.3"
+msgstr "公爵自己讲了和，事后才告诉她"
+
+msgid "data.chapter_choice.c0_36.finish.effects.4"
+msgstr "她叔叔得了原谅，没有人问过她"
+
+msgid "data.chapter_choice.c0_36.finish.effects.5"
+msgstr "国王和弟弟讲和了"
+
+msgid "data.chapter_choice.c0_36.finish.label"
+msgstr "那就到此为止吧"
+
+msgid "data.chapter_choice.c0_36.refuse.effects.1"
+msgstr "国王把弟弟打发下了楼"
+
+msgid "data.chapter_choice.c0_36.refuse.effects.2"
+msgstr "他带着蜡烛来，被打发走了"
+
+msgid "data.chapter_choice.c0_36.refuse.effects.3"
+msgstr "她叔叔的话没有人信"
+
+msgid "data.chapter_choice.c0_36.refuse.label"
+msgstr "拿上你的蜡烛，回家去"
+
+msgid "data.chapter_choice.c0_36k.council.effects.1"
+msgstr "他叫自己的朋友都回家去"
+
+msgid "data.chapter_choice.c0_36k.council.effects.2"
+msgstr "国王让他站着把话说了出来"
+
+msgid "data.chapter_choice.c0_36k.council.effects.3"
+msgstr "公爵当着整个议会讲了和"
+
+msgid "data.chapter_choice.c0_36k.council.effects.4"
+msgstr "国王的弟弟当着议会放下了王位"
+
+msgid "data.chapter_choice.c0_36k.council.label"
+msgstr "明天早上，当着议会再说一遍"
+
+msgid "data.chapter_choice.c0_36k.finish.effects.1"
+msgstr "他叫自己的朋友都回家去"
+
+msgid "data.chapter_choice.c0_36k.finish.effects.2"
+msgstr "国王挪开了蜡烛，没有挪开椅子"
+
+msgid "data.chapter_choice.c0_36k.finish.effects.3"
+msgstr "公爵自己讲了和，事后才告诉她"
+
+msgid "data.chapter_choice.c0_36k.finish.effects.4"
+msgstr "她叔叔得了原谅，没有人问过她"
+
+msgid "data.chapter_choice.c0_36k.finish.effects.5"
+msgstr "国王和弟弟讲和了"
+
+msgid "data.chapter_choice.c0_36k.finish.label"
+msgstr "那就到此为止吧"
+
+msgid "data.chapter_choice.c0_36k.refuse.effects.1"
+msgstr "国王把弟弟打发下了楼"
+
+msgid "data.chapter_choice.c0_36k.refuse.effects.2"
+msgstr "他带着蜡烛来，被打发走了"
+
+msgid "data.chapter_choice.c0_36k.refuse.effects.3"
+msgstr "她叔叔的话没有人信"
+
+msgid "data.chapter_choice.c0_36k.refuse.label"
+msgstr "拿上你的蜡烛，回家去"
+
+msgid "data.chapter_choice.c0_37.home.effects.2"
+msgstr "他这一党已经名存实亡"
+
+msgid "data.chapter_choice.c0_37.home.effects.3"
+msgstr "他回了家，关上了大门"
+
+msgid "data.chapter_choice.c0_37.home.effects.4"
+msgstr "被打发回家，准他带走自己的椅子"
+
+msgid "data.chapter_choice.c0_37.home.effects.5"
+msgstr "国王让对手回了家，没有一个人跟着走"
+
+msgid "data.chapter_choice.c0_37.home.label"
+msgstr "回家去，就待在那里"
+
+msgid "data.chapter_choice.c0_37.stay.effects.2"
+msgstr "他这一党已经名存实亡"
+
+msgid "data.chapter_choice.c0_37.stay.effects.3"
+msgstr "再没有人开口之前先看他一眼"
+
+msgid "data.chapter_choice.c0_37.stay.effects.4"
+msgstr "准他留在宫廷"
+
+msgid "data.chapter_choice.c0_37.stay.effects.5"
+msgstr "国王把弟弟留在人人看得见的地方"
+
+msgid "data.chapter_choice.c0_37.stay.label"
+msgstr "留在宫廷，留在我看得见的地方"
+
+msgid "data.chapter_choice.c0_37.work.effects.2"
+msgstr "他这一党已经名存实亡"
+
+msgid "data.chapter_choice.c0_37.work.effects.3"
+msgstr "河谷大路的石料和石匠"
+
+msgid "data.chapter_choice.c0_37.work.effects.4"
+msgstr "有了一件正经事可做"
+
+msgid "data.chapter_choice.c0_37.work.effects.5"
+msgstr "河谷大路上修好了三座桥"
+
+msgid "data.chapter_choice.c0_37.work.effects.6"
+msgstr "有王室血脉的公爵去修桥"
+
+msgid "data.chapter_choice.c0_37.work.label"
+msgstr "河谷大路上有几座桥塌了"
+
+msgid "data.chapter_choice.c0_37s.home.effects.2"
+msgstr "他这一党已经名存实亡"
+
+msgid "data.chapter_choice.c0_37s.home.effects.3"
+msgstr "他回了家，关上了大门"
+
+msgid "data.chapter_choice.c0_37s.home.effects.4"
+msgstr "被打发回家，准他带走自己的椅子"
+
+msgid "data.chapter_choice.c0_37s.home.effects.5"
+msgstr "国王让对手回了家，没有一个人跟着走"
+
+msgid "data.chapter_choice.c0_37s.home.label"
+msgstr "回家去，就待在那里"
+
+msgid "data.chapter_choice.c0_37s.stay.effects.2"
+msgstr "他这一党已经名存实亡"
+
+msgid "data.chapter_choice.c0_37s.stay.effects.3"
+msgstr "再没有人开口之前先看他一眼"
+
+msgid "data.chapter_choice.c0_37s.stay.effects.4"
+msgstr "准他留在宫廷"
+
+msgid "data.chapter_choice.c0_37s.stay.effects.5"
+msgstr "国王把弟弟留在人人看得见的地方"
+
+msgid "data.chapter_choice.c0_37s.stay.label"
+msgstr "留在宫廷，留在我看得见的地方"
+
+msgid "data.chapter_choice.c0_37s.work.effects.2"
+msgstr "他这一党已经名存实亡"
+
+msgid "data.chapter_choice.c0_37s.work.effects.3"
+msgstr "河谷大路的石料和石匠"
+
+msgid "data.chapter_choice.c0_37s.work.effects.4"
+msgstr "有了一件正经事可做"
+
+msgid "data.chapter_choice.c0_37s.work.effects.5"
+msgstr "河谷大路上修好了三座桥"
+
+msgid "data.chapter_choice.c0_37s.work.effects.6"
+msgstr "有王室血脉的公爵去修桥"
+
+msgid "data.chapter_choice.c0_37s.work.label"
+msgstr "河谷大路上有几座桥塌了"
 
 msgid "data.chapter_choice.c0_39.emperor.effects.1"
 msgstr "一封写着他自己名字的信"
@@ -16974,8 +17196,28 @@ msgstr "继续"
 msgid "ui.talk.costs"
 msgstr "花费 {gold} 金"
 
+#. what an event's choice takes from a purse other than the treasury, by the purse's metric (EventSystem.POOLS)
+msgid "ui.talk.costs_from.grain"
+msgstr "花费 {amount} 民用物资"
+
+msgid "ui.talk.costs_from.lord_civil"
+msgstr "花费你自己的 {amount} 民用物资"
+
+msgid "ui.talk.costs_from.lord_gold"
+msgstr "花费你私库的 {amount} 金"
+
+msgid "ui.talk.costs_from.lord_strategic"
+msgstr "花费你自己的 {amount} 战略物资"
+
+msgid "ui.talk.costs_from.strategic"
+msgstr "花费 {amount} 战略物资"
+
 msgid "ui.talk.elsewhere"
 msgstr "（你身在别处；{name}的建言在议会等你。）"
+
+#. under an event's choice that puts the crown in debt: how far below nothing the treasury would stand
+msgid "ui.talk.leaves_short"
+msgstr "国库将亏空 {gold} 金"
 
 msgid "ui.talk.make_your_way"
 msgstr "你向{name}走去。"
@@ -17024,6 +17266,10 @@ msgstr "我准备好了。让统治开始吧。"
 
 msgid "ui.talk.so_noted"
 msgstr "记下了。"
+
+#. under an event's choice that costs somebody's opinion; never who, nor how much
+msgid "ui.talk.somebody_minds"
+msgstr "有人会不满"
 
 msgid "ui.talk.stay"
 msgstr "留下"

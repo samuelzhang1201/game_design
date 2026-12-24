@@ -51,12 +51,12 @@ func test_decree_opinion_for_favouring_and_opposing_ministers() -> void:
 	var log_n := c.opinion_log.size()
 	var out := DevelopmentSystem.decree_opinions(repo, s, "patronage", "scholars")
 	assert_eq(out.size(), 1)
-	assert_eq(int(out[0]["delta"]), 3)
-	assert_eq(String(out[0]["character_id"]), c.id)
+	assert_eq(int(out[0].delta), 3)
+	assert_eq(out[0].character_id, c.id)
 	assert_eq(c.opinion, before + 3)
 	c.traits = _set_traits("t_a", -50)
 	out = DevelopmentSystem.decree_opinions(repo, s, "patronage", "scholars")
-	assert_eq(int(out[0]["delta"]), -3)
+	assert_eq(int(out[0].delta), -3)
 	c.traits = []
 	log_n = c.opinion_log.size()
 	out = DevelopmentSystem.decree_opinions(repo, s, "patronage", "scholars")
@@ -68,10 +68,10 @@ func test_decree_reason_is_nonempty() -> void:
 	var c := _char_with(_set_traits("t_a", 50))
 	_isolate(c)
 	var out := DevelopmentSystem.decree_opinions(repo, s, "patronage", "scholars")
-	var reason := Words.text(repo, s, out[0]["reason"])
+	var reason := Words.text(repo, s, out[0].reason)
 	assert_ne(reason, "")
 	assert_string_contains(reason, "favours development towards the Renaissance")
-	assert_eq(c.opinion_log.back()["reason"], out[0]["reason"])
+	assert_eq(c.opinion_log.back()["reason"], out[0].reason)
 
 
 func test_undecreed_or_neutral_law_changes_no_opinion() -> void:
@@ -98,7 +98,7 @@ func test_law_set_orders_carry_the_opinion_in_drift() -> void:
 		return
 	var out := actions.execute(req, s)
 	var found := false
-	for d: Dictionary in out["drift"]:
-		if Msg.key_of(d["reason"]) == "opinion.reason.decreed_development":
+	for d in out.drift:
+		if Msg.key_of(d.reason) == "opinion.reason.decreed_development":
 			found = true
 	assert_true(found)

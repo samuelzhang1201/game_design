@@ -211,16 +211,16 @@ static func yield_permille(repo: DataRepository, state: GameState, cell: int, go
 	return p
 
 
-## The realm's toll this month: for each active hazard whose kind takes one,
-## {metric, delta, hazard: its label}, id order (PROLOGUE_ACTS.md §3.4).
-static func realm_toll(repo: DataRepository, state: GameState) -> Array:
-	var out: Array = []
+## The realm's toll this month: the lines of each active hazard whose kind takes
+## one, id order (PROLOGUE_ACTS.md §3.4).
+static func realm_toll(repo: DataRepository, state: GameState) -> Array[Change.OfMetric]:
+	var out: Array[Change.OfMetric] = []
 	for id: String in active_ids(state):
 		var k := kind_of(repo, String(state.hazards[id]["kind"]))
 		for pair: Array in [["unrest", "unrest"], ["peasant_contentment", "contentment"]]:
 			var d := float(k.get(pair[1], 0.0))
 			if not is_zero_approx(d):
-				out.append({"metric": pair[0], "delta": d, "hazard": state.hazards[id]["label"]})
+				out.append(Change.OfMetric.new(pair[0], d, Msg.make("world.month.hazard", {"hazard": state.hazards[id]["label"]})))
 	return out
 
 

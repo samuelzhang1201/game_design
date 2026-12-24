@@ -104,7 +104,7 @@ static func switch(repo: DataRepository, state: GameState, code: String, provinc
 		if HouseLevies.is_kings(repo, state, code) and mark_once(repo, state, "crown_answers"):
 			var paid := WorldLedger.apply(repo, state, "metrics.legitimacy", -float(repo.bal("forage_incident_legitimacy")),
 				Msg.make("world.reason.plundered_unlawfully", {"regiment": code, "province": province}), "conduct")
-			fell = -roundi(float(paid.get("delta", 0.0)))
+			fell = -roundi(paid.delta)
 		out.append({"type": EVENT_UNLAWFUL if kind == Forage.ENEMY else EVENT_INCIDENT,
 			"regiment": code, "province": province, "kingdom": kingdom, "legitimacy": fell})
 	if kind == Forage.GREY:

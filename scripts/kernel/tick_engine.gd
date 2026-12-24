@@ -742,14 +742,14 @@ func __month_goods(state: GameState, r: TickReport) -> void:
 	# all anyway, to be recomputed by the day buckets, not in one lump at the
 	# month's turn.
 	var was_idle: Dictionary = state.idle_buildings.duplicate(true)
-	for l: Dictionary in IndustrySystem.settle_month(data, state):
-		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
+	for line in IndustrySystem.settle_month(data, state):
+		_apply(r, state.metrics, line.metric, line.delta, line.reason)
 	newly_idle = _newly_idle(state, was_idle)
 	# The war workshops: this
 	# month's civil goods are in; turn the lord's share into arms before the
 	# supply lines ship.
-	for l: Dictionary in WorkshopSystem.settle_month(data, state):
-		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
+	for line in WorkshopSystem.settle_month(data, state):
+		_apply(r, state.metrics, line.metric, line.delta, line.reason)
 	# The trade tolls: after the workshops, with the month's other flows. A
 	# toll reads only ownership, the deals and the steward, and pays into the
 	# TREASURY, which neither the workshops (the lord's goods) nor the supply
@@ -758,9 +758,9 @@ func __month_goods(state: GameState, r: TickReport) -> void:
 	# the loans due and salaries (_settle_economy) are settled before it, so a
 	# toll is in the treasury for the month's tribute
 	# (ForeignCourts.settle_month) and for next month's loans.
-	for l: Dictionary in MarketSystem.settle_month(data, state):
-		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
-		treasury_income += int(l["delta"])
+	for line in MarketSystem.settle_month(data, state):
+		_apply(r, state.metrics, line.metric, line.delta, line.reason)
+		treasury_income += int(line.delta)
 
 
 func __month_towns(state: GameState) -> void:
@@ -804,15 +804,15 @@ func __month_houses(state: GameState, r: TickReport) -> void:
 func __month_laws(state: GameState, r: TickReport) -> void:
 	# The camp laws' month: each realm line scaled by the share of the
 	# host's men under its value.
-	for l: Dictionary in LawEffects.month_lines(data, state):
-		_apply(r, state.metrics, String(l["metric"]), float(l["delta"]), l["reason"])
+	for line in LawEffects.month_lines(data, state):
+		_apply(r, state.metrics, line.metric, line.delta, line.reason)
 	# The development axes' month: the
 	# laws' drift and the untended decay, one DEVELOPMENT outcome.
 	DevelopmentSystem.settle_month(data, state)
 	# Their tier effects pay AFTER the settlement, so a tier reached this month
 	# pays this month.
-	for l: Dictionary in DevelopmentSystem.month_lines(data, state):
-		_apply(r, state.metrics, String(l["metric"]), float(l["delta"]), l["reason"])
+	for line in DevelopmentSystem.month_lines(data, state):
+		_apply(r, state.metrics, line.metric, line.delta, line.reason)
 
 
 func __month_supply(state: GameState) -> void:
@@ -968,8 +968,8 @@ func _drift(state: GameState, r: TickReport) -> void:
 	_apply(r, m, "peasant_contentment", float(built["peasant_contentment"]), Msg.make("world.month.lords_in_residence"))
 	_apply(r, m, "unrest", float(built["unrest"]), Msg.make("world.month.walls"))
 	# The hazards' toll on the realm (a lean year's hunger, PROLOGUE_ACTS.md §3.4).
-	for toll: Dictionary in Hazards.realm_toll(data, state):
-		_apply(r, m, String(toll["metric"]), float(toll["delta"]), Msg.make("world.month.hazard", {"hazard": toll["hazard"]}))
+	for toll in Hazards.realm_toll(data, state):
+		_apply(r, m, toll.metric, toll.delta, toll.reason)
 	# the tax in force across the realm, weighted by each province's people
 	# (laws), not the decreed mirror
 	var taxed := LawSystem.weighted_number(data, state, "tax_rate")
@@ -993,13 +993,13 @@ func _apply(r: TickReport, m: Dictionary, metric: String, delta: float, reason: 
 	if is_zero_approx(delta):
 		return
 	m[metric] = m[metric] + delta
-	r.metric_deltas.append({"metric": metric, "delta": delta, "reason": reason})
+	r.metric_deltas.append(Change.OfMetric.new(metric, delta, reason))
 
 func _set_metric(r: TickReport, m: Dictionary, metric: String, value: float, reason: Variant) -> void:
 	var delta: float = value - m[metric]
 	m[metric] = value
 	if not is_zero_approx(delta):
-		r.metric_deltas.append({"metric": metric, "delta": delta, "reason": reason})
+		r.metric_deltas.append(Change.OfMetric.new(metric, delta, reason))
 
 func _drift_toward(r: TickReport, m: Dictionary, metric: String, baseline: float, rate: float, reason: Variant) -> void:
 	var delta := clampf(baseline - m[metric], -rate, rate)

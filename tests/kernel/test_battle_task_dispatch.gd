@@ -34,7 +34,7 @@ func test_remote_dispatch_charges_once_and_json_retry_is_inert() -> void:
 	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	saved.metrics.treasury = 0
 	var before: Dictionary = saved.to_dict()
-	assert_eq(actions.execute(req, saved), out)
+	assert_eq(actions.execute(req, saved).to_dict(), out.to_dict())
 	assert_eq(saved.to_dict(), before)
 	req.params.task = "defend"
 	assert_false(actions.execute(req, saved).ok)
@@ -187,7 +187,7 @@ func test_cancellation_waits_for_receipt_and_blocks_older_warrant_after_json() -
 	assert_eq(int(f.state.metrics.treasury), 95, "three filings and one shared courier")
 	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	var pending_before: Dictionary = saved.to_dict()
-	assert_eq(actions.execute(req, saved), out)
+	assert_eq(actions.execute(req, saved).to_dict(), out.to_dict())
 	assert_eq(saved.to_dict(), pending_before)
 	var courier: Dictionary = saved.couriers[0].duplicate(true)
 	courier.orders = [{"action_code": "BATTLE_TASK", "unit_task_id": "cancel"}]
@@ -198,7 +198,7 @@ func test_cancellation_waits_for_receipt_and_blocks_older_warrant_after_json() -
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, saved, "late").status, "superseded")
 	saved.metrics.treasury = 0
 	var before: Dictionary = saved.to_dict()
-	assert_eq(actions.execute(req, saved), out)
+	assert_eq(actions.execute(req, saved).to_dict(), out.to_dict())
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, saved, "cancel").status, "received")
 	assert_eq(saved.to_dict(), before)
 	assert_true(BattleTaskSystem.current(saved, f.b).is_empty())

@@ -37,7 +37,7 @@ func test_reads_fall_through_from_override_to_pack() -> void:
 	var path := "military.kingdoms.player_realm.infantry"
 	assert_eq(int(WorldLedger.value_of(data, state, path)), int(row["infantry"]), "pack value")
 	var out := WorldLedger.apply(data, state, path, -100.0, "a skirmish", "test")
-	assert_false(out.has("error"), str(out))
+	assert_true(out.moved(), str(out.refused))
 	assert_eq(int(WorldLedger.value_of(data, state, path)), int(row["infantry"]) - 100, "override")
 	assert_eq(state.world.size(), 1, "only the moved field is stored")
 	assert_eq(String(state.world_log[0]["reason"]), "a skirmish")
@@ -48,7 +48,7 @@ func test_alias_reads_and_writes_the_metric() -> void:
 	assert_eq(float(WorldLedger.value_of(data, state, "economy.kingdoms.player_realm.treasury")), 300.0)
 	var out := WorldLedger.apply(data, state, "economy.kingdoms.player_realm.treasury", -40.0,
 		"surveyors", "test")
-	assert_eq(float(out["delta"]), -40.0)
+	assert_eq(out.delta, -40.0)
 	assert_eq(state.metrics["treasury"], 260.0, "the metric moved")
 	assert_false(state.world.has("economy.kingdoms.%s.treasury" % _player()), "no shadow copy")
 	# Scaled alias: poll_tax is the tax rate divided by the balance factor.
@@ -62,21 +62,21 @@ func test_alias_reads_and_writes_the_metric() -> void:
 func test_the_treasury_has_room_for_the_new_scale() -> void:
 	state.metrics["treasury"] = 150000.0
 	var out := WorldLedger.apply(data, state, "metrics.treasury", 10.0, "test", "test")
-	assert_false(out.has("error"), str(out))
-	assert_eq(float(out["delta"]), 10.0, "nothing clamped away")
+	assert_true(out.moved(), str(out.refused))
+	assert_eq(out.delta, 10.0, "nothing clamped away")
 	assert_eq(state.metrics["treasury"], 150010.0)
 
 func test_writes_clamp_to_the_schema_range() -> void:
 	state.metrics["unrest"] = 98.0
 	var out := WorldLedger.apply(data, state, "metrics.unrest", 10.0, "riots", "test")
-	assert_eq(float(out["delta"]), 2.0, "clamped to the max")
+	assert_eq(out.delta, 2.0, "clamped to the max")
 	assert_eq(state.metrics["unrest"], 100.0)
 
 func test_unlisted_path_and_empty_reason_are_refused() -> void:
-	assert_true(WorldLedger.apply(data, state, "metrics.no_such", 1.0, "why", "test").has("error"))
-	assert_true(WorldLedger.apply(data, state, "metrics.grain", 1.0, "  ", "test").has("error"))
-	assert_true(WorldLedger.apply(data, state, "political.diplomacy.a>b.stance", 1.0, "why",
-		"test").has("error"), "an enum is not numeric")
+	assert_false(WorldLedger.apply(data, state, "metrics.no_such", 1.0, "why", "test").moved())
+	assert_false(WorldLedger.apply(data, state, "metrics.grain", 1.0, "  ", "test").moved())
+	assert_false(WorldLedger.apply(data, state, "political.diplomacy.a>b.stance", 1.0, "why",
+		"test").moved(), "an enum is not numeric")
 	assert_true(state.world_log.is_empty(), "nothing refused is logged")
 
 func test_opinion_and_attribute_paths_go_through_the_character_logs() -> void:
@@ -93,9 +93,9 @@ func test_opinion_and_attribute_paths_go_through_the_character_logs() -> void:
 
 func test_set_enum_accepts_only_listed_values() -> void:
 	var path := "political.diplomacy.player_realm>%s.stance" % _other_kingdom()
-	assert_true(WorldLedger.set_enum(data, state, path, "Dragon", "why", "test").has("error"))
+	assert_false(WorldLedger.set_enum(data, state, path, "Dragon", "why", "test").moved())
 	var out := WorldLedger.set_enum(data, state, path, "Enemy", "a border raid", "test")
-	assert_false(out.has("error"), str(out))
+	assert_true(out.moved(), str(out.refused))
 	assert_eq(String(WorldLedger.value_of(data, state, path)), "Enemy")
 
 func test_polarity_and_caps_read_from_the_schema() -> void:

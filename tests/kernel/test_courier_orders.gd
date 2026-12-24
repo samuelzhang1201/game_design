@@ -49,14 +49,14 @@ func test_the_order_rides_and_the_regiment_waits() -> void:
 	var before: float = s.metrics["treasury"]
 	var req := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": dest.x, "y": dest.y})
 	assert_eq(actions.validate(req, s), Msg.ok())
-	var out: Dictionary = actions.execute(req, s)
+	var out := actions.execute(req, s)
 	assert_eq(s.couriers.size(), 1, "one courier rides")
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_STANDBY, "the column waits for him")
 	assert_eq(ArmyRoute.position_of(repo, s, r), home, "and has not moved")
 	var fee := false
-	for e: Dictionary in out.get("effects", []):
-		if String(e["metric"]) == "treasury" and Words.text(repo, s, e["reason"]).begins_with("a courier rides for"):
-			fee = is_equal_approx(float(e["delta"]), -float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)))
+	for paid in out.under("treasury"):
+		if Words.text(repo, s, paid.reason).begins_with("a courier rides for"):
+			fee = is_equal_approx(paid.delta, -float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)))
 	assert_true(fee, "the fee is a ledger line with its reason")
 	assert_lt(float(s.metrics["treasury"]), before)
 	for day in int(repo.bal("courier_max_days")):
@@ -92,7 +92,7 @@ func test_king_in_command_range_delivers_army_order_without_a_courier_or_fee() -
 	assert_eq(CourierSystem.arrival_days(repo, s, code, dest), expected_days,
 		"a local march preview has no courier day")
 	var result := actions.execute(req, s)
-	assert_true(result["ok"])
+	assert_true(result.ok)
 	assert_eq(s.couriers.size(), 1, "the local order adds no courier")
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_MARCH)
 	assert_eq(float(s.metrics["treasury"]), treasury - OrderCosts.gold_of(repo, "ARMY_MARCH"))

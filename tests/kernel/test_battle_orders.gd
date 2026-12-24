@@ -124,10 +124,10 @@ func test_action_replay_and_remote_fee_fixture() -> void:
 	assert_eq(int(f.state.metrics.treasury), 98)
 	assert_eq(BattleOrders.available_gold(f.state), 91)
 	var count: int = f.state.recent_outcomes.size()
-	assert_eq(actions.execute(req, f.state), first)
+	assert_eq(actions.execute(req, f.state).to_dict(), first.to_dict())
 	assert_eq(f.state.recent_outcomes.size(), count)
 	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
-	assert_eq(actions.execute(req, saved), first)
+	assert_eq(actions.execute(req, saved).to_dict(), first.to_dict())
 	var rider: Dictionary = f.state.couriers.back()
 	f.state.regiments[f.code]["order_id"] = int(rider.id) + 99
 	CourierSystem.deliver(f.repo, f.state, rider)

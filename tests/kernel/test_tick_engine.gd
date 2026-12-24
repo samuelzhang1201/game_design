@@ -52,7 +52,7 @@ func test_the_months_end_settles_the_three_pools() -> void:
 	assert_eq(s.tick, 1)
 	assert_eq(r.season, "spring")
 	for d in r.metric_deltas:
-		assert_false(Msg.is_ok(d["reason"]), "every line has its reason")
+		assert_false(Msg.is_blank(d.reason), "every line has its reason")
 	# The crown: its share of the realm and its tolls, less the court's
 	# salaries, military wages and table.
 	assert_eq(int(s.metrics["treasury"]), before["treasury"] + int(p["realm_share"]["tax"]) + tolls - salaries - military_wages)
@@ -70,7 +70,7 @@ func test_the_months_end_settles_the_three_pools() -> void:
 	assert_eq(int(s.metrics["tax_income"]), int(p["lord"]["tax"]) + int(p["realm_share"]["tax"]))
 	var reasons: Array = []
 	for d in r.metric_deltas:
-		reasons.append(_reason(d["reason"]))
+		reasons.append(_reason(d.reason))
 	for want in ["taxes of the manors your house holds", "the dues of the realm's houses",
 			"ministers' salaries", "the court's ration"]:
 		assert_true(want in reasons, want)
@@ -90,8 +90,8 @@ func test_the_civil_pool_cannot_fall_below_empty() -> void:
 	assert_eq(s.metrics["grain"], 0.0, "the stores stand at empty, not below")
 	var written_off := 0.0
 	for d in r.metric_deltas:
-		if _reason(d["reason"]) == "the stores cannot fall below empty":
-			written_off = float(d["delta"])
+		if _reason(d.reason) == "the stores cannot fall below empty":
+			written_off = d.delta
 	assert_gt(written_off, 0.0, "what could not be eaten is a line with a reason")
 
 func test_the_harvest_is_civil_goods_in_autumn() -> void:
@@ -101,8 +101,8 @@ func test_the_harvest_is_civil_goods_in_autumn() -> void:
 	var r := engine.advance(s)
 	var harvest := 0
 	for d in r.metric_deltas:
-		if _reason(d["reason"]) == "the harvest comes in":
-			harvest = int(d["delta"])
+		if _reason(d.reason) == "the harvest comes in":
+			harvest = int(d.delta)
 	assert_gt(harvest, 0)
 	assert_gt(int(s.metrics["lord_civil"]), before, "the harvest fills the lord's own stores")
 
@@ -130,9 +130,9 @@ func test_a_low_name_mends_faster_than_a_high_one_fades() -> void:
 	for start: float in [10.0, 90.0]:
 		var s := SuiteData.campaign(data, 42)
 		s.metrics["legitimacy"] = start
-		for d: Dictionary in engine.advance(s).metric_deltas:
-			if d["metric"] == "legitimacy" and _reason(d["reason"]) == _reason(Msg.make("world.month.memory_settles")):
-				moved[start] = float(d["delta"])
+		for d in engine.advance(s).metric_deltas:
+			if d.metric == "legitimacy" and _reason(d.reason) == _reason(Msg.make("world.month.memory_settles")):
+				moved[start] = d.delta
 	assert_gt(moved[10.0] * 12.0, 10.0, "in points a year")
 	assert_between(moved[90.0] * 12.0, -2.0, 0.0)
 
@@ -143,7 +143,7 @@ func test_outcomes_drain_into_next_report() -> void:
 	var r := engine.advance(s)
 	assert_eq(r.outcomes.size(), 1)
 	assert_eq(s.recent_outcomes.size(), 0)
-	assert_eq(r.outcomes[0]["action_code"], "LAW_SET")
+	assert_eq(r.outcomes[0].action_code, "LAW_SET")
 
 ## The crown's own provinces pay their taxes in full (the month's line
 ## itself is test_the_months_end_settles_the_three_pools): the manors the
@@ -170,9 +170,9 @@ func test_the_crowns_provinces_pay_their_taxes_each_month() -> void:
 	var r2 := engine.advance(s)
 	var found := false
 	for d in r2.metric_deltas:
-		if d["metric"] == "lord_gold" and _reason(d["reason"]) == "taxes of the manors your house holds":
+		if d.metric == "lord_gold" and _reason(d.reason) == "taxes of the manors your house holds":
 			found = true
-			assert_eq(int(d["delta"]), grown)
+			assert_eq(int(d.delta), grown)
 	assert_true(found, "your manors' taxes are a line of the lord's purse")
 
 ## The day: advance_day steps the works and the day;
@@ -282,9 +282,9 @@ func test_the_crowns_buildings_pay_each_tick() -> void:
 	assert_gt(tolls, 0.0)
 	var found := false
 	for d in r.metric_deltas:
-		if d["metric"] == "lord_gold" and _reason(d["reason"]).contains("buildings"):
+		if d.metric == "lord_gold" and _reason(d.reason).contains("buildings"):
 			found = true
-			assert_almost_eq(float(d["delta"]), tolls, 0.001)
+			assert_almost_eq(d.delta, tolls, 0.001)
 	assert_true(found, "the tolls are a line of their own")
 
 

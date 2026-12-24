@@ -226,11 +226,11 @@ func test_the_reserve_is_promised_away_before_it_has_come_to_its_camp() -> void:
 
 func test_the_tribute_order_says_what_it_buys() -> void:
 	_flags().append("c0_smuggling_cut")
-	var out: Dictionary = sys.execute(ActionRequest.make("TRIBUTE_SET",
+	var out := sys.execute(ActionRequest.make("TRIBUTE_SET",
 		{"kingdom": "corwyn", "gold": 100, "months": 3}), s)
 	var keys: Array = []
-	for e: Dictionary in out.get("effects", []):
-		keys.append(Msg.key_of(e["reason"]))
+	for e in out.effects:
+		keys.append(Msg.key_of(e.reason))
 	assert_has(keys, "realm.tribute.road_already_closed")
 
 func test_a_pack_without_the_column_loads() -> void:
@@ -310,11 +310,11 @@ func test_the_months_tribute_is_a_line_of_the_months_report() -> void:
 	ForeignCourts.set_tribute(data, s, "corwyn", 100, 3)
 	var lines := ForeignCourts.settle_month(data, s)
 	assert_eq(lines.size(), 1)
-	assert_eq(String(lines[0]["metric"]), "treasury")
-	assert_almost_eq(float(lines[0]["delta"]), -100.0, 0.001)
-	assert_eq(Msg.key_of(lines[0]["reason"]), "realm.reason.tribute")
+	assert_eq(lines[0].metric, "treasury")
+	assert_almost_eq(lines[0].delta, -100.0, 0.001)
+	assert_eq(Msg.key_of(lines[0].reason), "realm.reason.tribute")
 	ForeignCourts.set_tribute(data, s, "corwyn", 100, 3)
 	s.tick = 0
 	var r := TickEngine.new(data).advance(s)
-	var keys: Array = r.metric_deltas.map(func(d: Dictionary) -> String: return Msg.key_of(d["reason"]))
+	var keys: Array = r.metric_deltas.map(func(d: Change.OfMetric) -> String: return Msg.key_of(d.reason))
 	assert_has(keys, "realm.reason.tribute", "the tick engine reports it")

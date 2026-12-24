@@ -541,7 +541,7 @@ static func occupation_gains(repo: DataRepository, state: GameState, town: Strin
 	if key in state.town_takes:
 		return none
 	state.town_takes.append(key)
-	return {"opinion": _council_gain(repo, state, town, repo.resolve_realm(defender)),
+	return {"opinion": StateRecord.save_list(_council_gain(repo, state, town, repo.resolve_realm(defender))),
 		"sack": _sack(repo, state, town, units, month)}
 
 
@@ -550,8 +550,8 @@ static func opinion_gain(base: int, w: float) -> int:
 	return roundi(float(base) * (1.0 + clampf(w, -1.0, 1.0)))
 
 
-static func _council_gain(repo: DataRepository, state: GameState, town: String, kingdom: String) -> Array:
-	var out: Array = []
+static func _council_gain(repo: DataRepository, state: GameState, town: String, kingdom: String) -> Array[Change.OfOpinion]:
+	var out: Array[Change.OfOpinion] = []
 	var sig := OpinionDrift.signature_for(repo, "TOWN_TAKEN", {})
 	var base := int(repo.bal("battle_victory_opinion"))
 	var seats: Array = state.council.keys()
@@ -567,7 +567,7 @@ static func _council_gain(repo: DataRepository, state: GameState, town: String, 
 		var axis := OpinionDrift.dominant_axis(sig, c.ideology) if not sig.is_empty() else "realm"
 		var reason := Msg.make("opinion.reason.town_taken", {"town": town, "kingdom": kingdom, "stance": "supports", "axis": axis})
 		c.change_opinion(delta, reason, state.tick)
-		out.append({"character_id": id, "delta": delta, "reason": reason})
+		out.append(Change.OfOpinion.new(id, delta, reason))
 	return out
 
 
@@ -581,7 +581,7 @@ static func _sack(repo: DataRepository, state: GameState, town: String, units: A
 	if gold <= 0:
 		return 0
 	var out := WorldLedger.apply(repo, state, "metrics.strategic", float(gold), Msg.make("world.reason.sacked", {"town": town}), "sack")
-	return 0 if out.has("error") else int(float(out["delta"]))
+	return int(out.delta)
 
 
 ## The manors of `town` move to `attacker`, with their reason (returned): a

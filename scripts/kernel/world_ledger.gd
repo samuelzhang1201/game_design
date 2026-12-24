@@ -140,36 +140,33 @@ static func _base_value(data: DataRepository, state: GameState, resolved: String
 	return float(raw)
 
 ## Move a numeric field by delta, clamped to the schema range. Refuses an
-## unlisted path, an enum, or an empty reason. Returns the applied change or
-## {error}.
+## unlisted path, an enum, or an empty reason: the change it returns then says
+## why (Change.OfWorld.refused) and moved nothing.
 static func apply(data: DataRepository, state: GameState, path: String, delta: float,
-		reason: Variant, source: String) -> Dictionary:
+		reason: Variant, source: String) -> Change.OfWorld:
 	var resolved := resolve(data, path)
 	var row := schema_for(data, resolved)
 	if row.is_empty():
-		return {"error": Msg.make("world.refused.no_field", {"path": path})}
+		return Change.OfWorld.refusal(Msg.make("world.refused.no_field", {"path": path}))
 	if Msg.is_blank(reason):
-		return {"error": Msg.make("world.refused.no_reason", {"path": path})}
+		return Change.OfWorld.refusal(Msg.make("world.refused.no_reason", {"path": path}))
 	var population := resolved.split(SEP)
 	if population.size() == 4 and population[0] == "economy" and population[1] == "kingdoms" and population[3] in Population.FIELDS:
-		return {"error": Msg.make("world.refused.derived_population")}
+		return Change.OfWorld.refusal(Msg.make("world.refused.derived_population"))
 	var t := String(row.get("type", "float"))
 	if t == "enum":
-		return {"error": Msg.make("world.refused.not_numeric", {"path": path})}
+		return Change.OfWorld.refusal(Msg.make("world.refused.not_numeric", {"path": path}))
 	var alias := String(row.get("alias_to", ""))
 	if alias != "":
 		var key := String(row.get("alias_scale_key", ""))
 		var scale := data.bal(key) if key != "" else 1.0
 		var out := apply(data, state, alias, delta * scale, reason, source)
-		if out.has("error"):
+		if not out.moved():
 			return out
-		out["path"] = resolved
-		out["delta"] = float(out["delta"]) / scale
-		out["value"] = float(out["value"]) / scale
-		return out
+		return __told(resolved, out.delta / scale, float(out.value) / scale, reason, source)
 	var current: Variant = value_of(data, state, resolved)
 	if current == null:
-		return {"error": Msg.make("world.refused.no_value", {"path": path})}
+		return Change.OfWorld.refusal(Msg.make("world.refused.no_value", {"path": path}))
 	var lo := float(row["min"]) if String(row.get("min", "")) != "" else -INF
 	var hi := float(row["max"]) if String(row.get("max", "")) != "" else INF
 	var target := clampf(float(current) + delta, lo, hi)
@@ -177,32 +174,38 @@ static func apply(data: DataRepository, state: GameState, path: String, delta: f
 		target = roundf(target)
 	if population.size() == 4 and population[0] == "economy" and population[1] == "provinces" and population[3] in Population.FIELDS:
 		if int(target) < Population.occupied(state, population[2], population[3]):
-			return {"error": Msg.make("world.refused.reserved_personnel")}
+			return Change.OfWorld.refusal(Msg.make("world.refused.reserved_personnel"))
 	var applied := target - float(current)
 	_write(state, resolved, target, applied, reason)
 	state.world_log.append({"tick": state.tick, "path": resolved, "delta": applied,
 		"reason": reason, "source": source})
-	return {"path": resolved, "delta": applied, "value": target, "reason": reason,
-		"source": source}
+	return __told(resolved, applied, target, reason, source)
+
+
+static func __told(path: String, delta: float, value: Variant, reason: Variant, source: String) -> Change.OfWorld:
+	var change := Change.OfWorld.new(path, delta, reason)
+	change.value = value
+	change.source = source
+	return change
 
 ## Set an enum field to one of its listed values.
 static func set_enum(data: DataRepository, state: GameState, path: String, value: String,
-		reason: Variant, source: String) -> Dictionary:
+		reason: Variant, source: String) -> Change.OfWorld:
 	var resolved := resolve(data, path)
 	var row := schema_for(data, resolved)
 	if row.is_empty():
-		return {"error": Msg.make("world.refused.no_field", {"path": path})}
+		return Change.OfWorld.refusal(Msg.make("world.refused.no_field", {"path": path}))
 	if String(row.get("type", "")) != "enum":
-		return {"error": Msg.make("world.refused.not_enum", {"path": path})}
+		return Change.OfWorld.refusal(Msg.make("world.refused.not_enum", {"path": path}))
 	if Msg.is_blank(reason):
-		return {"error": Msg.make("world.refused.no_reason", {"path": path})}
+		return Change.OfWorld.refusal(Msg.make("world.refused.no_reason", {"path": path}))
 	var legal := String(row.get("enum_values", "")).split("|", false)
 	if not legal.is_empty() and not value in legal:
-		return {"error": Msg.make("world.refused.not_legal", {"value": value, "path": path})}
+		return Change.OfWorld.refusal(Msg.make("world.refused.not_legal", {"value": value, "path": path}))
 	state.world[resolved] = value
 	state.world_log.append({"tick": state.tick, "path": resolved, "delta": 0.0,
 		"value": value, "reason": reason, "source": source})
-	return {"path": resolved, "delta": 0.0, "value": value, "reason": reason, "source": source}
+	return __told(resolved, 0.0, value, reason, source)
 
 ## Whether a metric is counted in points, 0 to 100 (unrest, legitimacy), and is no pool of gold or goods.
 static func in_points(data: DataRepository, metric: String) -> bool:

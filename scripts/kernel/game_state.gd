@@ -33,7 +33,7 @@ var king_state: Dictionary = {}
 ## free (LocationSystem); saved with everything else.
 var current_location: String = LocationSystem.DEFAULT_LOCATION
 var cooldowns: Dictionary = {}
-var recent_outcomes: Array = []
+var recent_outcomes: Array[OrderOutcome] = []
 var promises: Array = []
 var event_state: Dictionary = {
 	"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
@@ -491,7 +491,7 @@ func to_dict() -> Dictionary:
 		"king_state": encode_values(king_state.duplicate(true)),
 		"current_location": current_location,
 		"cooldowns": encode_values(cooldowns.duplicate()),
-		"recent_outcomes": encode_values(recent_outcomes.duplicate(true)),
+		"recent_outcomes": encode_values(StateRecord.save_list(recent_outcomes)),
 		"promises": encode_values(promises.duplicate(true)),
 		"event_state": encode_values(event_state.duplicate(true)),
 		"pending_event": encode_values(pending_event.duplicate(true)),
@@ -585,7 +585,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
-const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "arcs", "war_drafts", "war_plans", "ai_hosts"]
+const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "arcs", "war_drafts", "war_plans", "recent_outcomes", "ai_hosts"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -737,7 +737,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	var decoded_cooldowns = decode_values(d["cooldowns"])
 	for k in decoded_cooldowns:
 		s.cooldowns[k] = int(decoded_cooldowns[k])
-	s.recent_outcomes = decode_values(d["recent_outcomes"])
+	StateRecord.load_list(decode_values(d["recent_outcomes"]), s.recent_outcomes)
 	s.promises = decode_values(d["promises"])
 	s.event_state = decode_values(d.get("event_state", {
 		"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],

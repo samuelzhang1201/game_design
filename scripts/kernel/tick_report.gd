@@ -4,12 +4,12 @@ extends RefCounted
 var tick: int = 0
 var season: String = ""
 var year: int = 1
-var metric_deltas: Array = []
-var relationship_deltas: Array = []
+var metric_deltas: Array[Change.OfMetric] = []
+var relationship_deltas: Array[Change.OfRelationship] = []
 var claim_resolutions: Array = []
 var concerns: Array = []
 var suggestions: Array = []
-var outcomes: Array = []
+var outcomes: Array[OrderOutcome] = []
 var promise_events: Array = []
 var event: Dictionary = {}
 ## Works finished on the day that closed the month: [{cell, building}].
@@ -24,10 +24,10 @@ func to_dict() -> Dictionary:
 			"pitch_key": s["pitch_key"], "tradeoff": s["tradeoff"],
 			"source": s.get("source", "concern")})
 	return {"tick": tick, "season": season, "year": year,
-		"metric_deltas": metric_deltas.duplicate(true),
-		"relationship_deltas": relationship_deltas.duplicate(true),
+		"metric_deltas": StateRecord.save_list(metric_deltas),
+		"relationship_deltas": StateRecord.save_list(relationship_deltas),
 		"claim_resolutions": claim_resolutions.duplicate(true),
 		"concerns": concerns.duplicate(true),
-		"suggestions": sug_dicts, "outcomes": outcomes.duplicate(true),
+		"suggestions": sug_dicts, "outcomes": StateRecord.save_list(outcomes),
 		"promise_events": promise_events.duplicate(true), "event": event.duplicate(true),
 		"status": status, "pending_decision": pending_decision.duplicate(true)}
