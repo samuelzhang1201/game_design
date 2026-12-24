@@ -191,16 +191,20 @@ jobs:
         with:
           name: unsigned-macos
           path: build
-      - name: Sign it
+      - name: Keep the part for Apple chips and sign it
         run: |
           mkdir app
           ditto -x -k build/bkw.zip app
           # Godot escapes the apostrophe of the name here, and the Finder would show "&apos;".
           sed -i '' "s/&apos;/'/g" app/*.app/Contents/Resources/en.lproj/InfoPlist.strings
           grep DisplayName app/*.app/Contents/Resources/en.lproj/InfoPlist.strings
+          # Godot's template is for Apple and Intel Macs in one, and has no other.
+          for program in app/*.app/Contents/MacOS/* app/*.app/Contents/Frameworks/*.framework/libterrain*; do
+            if [ "$(lipo -archs "$program")" != arm64 ]; then lipo "$program" -thin arm64 -output "$program"; fi
+            test "$(lipo -archs "$program")" = arm64
+          done
           codesign --force --deep -s - app/*.app
           codesign --verify --deep --strict app/*.app
-          test "$(lipo -archs app/*.app/Contents/MacOS/*)" = arm64
       - name: Start it
         run: |
           app/*.app/Contents/MacOS/* --headless --quit-after 400 2>&1 | tee start.txt

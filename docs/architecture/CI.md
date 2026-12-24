@@ -88,9 +88,9 @@ sh -n run_tests.sh
 
 ## A build of the game
 
-`.github/workflows/build.yml` makes one from `main` once a day, when something changed since the last, and by hand from any branch (Actions → build → Run workflow). The macOS and the Windows build lie at the foot of the run's page under Artifacts, for seven days. The same run plays the pack, starts the release build on Linux, macOS and Windows without a window, signs the macOS app on a Mac and opens it as the Finder does, and searches all three for a key. How it looks, only a person at a real machine can say. It is not run for PRs and saves no cache.
+`.github/workflows/build.yml` makes one from `main` once a day, when something changed since the last, and by hand from any branch (Actions → build → Run workflow). The macOS and the Windows build lie at the foot of the run's page under Artifacts, for seven days. The same run plays the pack, starts the release build on Linux, macOS and Windows without a window, takes the Intel half out of the macOS app, signs it on a Mac and opens it as the Finder does, and searches all three for a key. How it looks, only a person at a real machine can say. It is not run for PRs and saves no cache.
 
-The presets are in `export_presets.cfg`: macOS (Apple chips only), Windows, and Linux for the check. Make one yourself from Project → Export, with Godot's export templates installed, or:
+The presets are in `export_presets.cfg`: macOS, Windows, and Linux for the check. Make one yourself from Project → Export, with Godot's export templates installed, or:
 
 ```sh
 godot --headless --path . --export-release Windows /tmp/build/bkw.exe
@@ -100,6 +100,7 @@ godot --headless --path . --export-release Windows /tmp/build/bkw.exe
 - **Secrets.** `.env` never goes into a build: every preset leaves `*.env` out, and `tests/kernel/test_export_files.gd` holds them to it.
 - **The check.** `tools/export_check.gd` plays a finished pack away from the project: a reign, both languages, days, the 3D map, the war room. How to run it is at its top. A run from the project proves nothing about a build, because there every file is at hand.
 - **Textures for macOS.** Windows and Linux export with the textures any machine imports. macOS wants ETC2 textures too, on a Mac as well, and fails with "configuration errors" without them. That is why `project.godot` sets `import_etc2_astc`; the second set takes about 300 MB of a checkout's `.godot/`.
+- **Apple chips only.** The game is made for Macs with an Apple chip. The preset still says `universal`: Godot's export templates hold no other program, and with `arm64` the export fails. The workflow then keeps only the `arm64` half; a build made by hand carries both.
 - **Signing for macOS.** The preset signs with the Mac's own `codesign` (`codesign/codesign=3`), which needs Xcode's command line tools (`xcode-select --install`). An app from Godot's built-in signer could not be opened on one Mac ("The application can't be opened") until `codesign --force --deep -s - <app>` signed it again; on another it opened, and why is not known. Off a Mac there is only that signer: set 1 for the export, then sign the app on a Mac with that command.
 - **First start on a Mac.** The app has no Developer ID and is not notarized, so macOS refuses a downloaded one at first: System Settings → Privacy & Security → Open Anyway. A public release needs both.
 - **The name on a Mac.** The Finder may show "King&apos;s": Godot escapes the apostrophe in `Contents/Resources/en.lproj/InfoPlist.strings`, where it is not undone. `config/name_localized` does not help, and `config/name` stays, because the folder of the saves is named after it.
