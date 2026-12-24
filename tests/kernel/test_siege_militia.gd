@@ -418,9 +418,9 @@ func _crown_town_with_prisoners() -> Dictionary:
 	var foe := String(EnemyAi.live_regiments(repo, s, f.main)[0])
 	var cohort: String = UnitRoster.cohort_ids_of(s, foe).filter(func(id: String) -> bool:
 		return s.military_cohorts[id].identity == "commoner")[0]
-	var taken := PrisonerSystem.capture(repo, s, {"capture_id": "test", "participants": {f.code: 1},
-		"changes": [MenMove.OfCohort.new(cohort, "fit", "captured_current", 40)], "reason": "test: forty taken"})
-	assert_false(taken.has("error"), str(taken))
+	var taken := PrisonerSystem.capture(repo, s, PrisonerSystem.Capture.new("test", 0, {f.code: 1},
+		[MenMove.OfCohort.new(cohort, "fit", "captured_current", 40)], "test: forty taken"))
+	assert_true(taken.is_ok(), str(taken.error))
 	for c: String in s.regiments:
 		if c != f.code:
 			Play.place(repo, s, c, Play.town_m(repo, f.town) + Vector2i(500000, 0), ArmySystem.ORDER_GARRISON)
@@ -450,7 +450,7 @@ func test_a_fallen_towns_prisoners_are_told_of() -> void:
 		assert_string_contains(told.text, "40 in all")
 		if beside:
 			assert_string_contains(told.text, String(Units.row(repo, keeper, s)["label"]))
-		assert_eq(PrisonerSystem.held_counts(s, keeper)["total"], 40 if beside else 0, "as the letter says")
+		assert_eq(PrisonerSystem.held_counts(s, keeper).total(), 40 if beside else 0, "as the letter says")
 		assert_false("militia_stood_down" in _kinds(SiegeSystem.settle_day(repo, s, [])), "told once")
 
 
@@ -493,7 +493,7 @@ func test_prisoners_of_a_militia_pass_to_the_regiment_at_the_town() -> void:
 		var f := _crown_town_with_prisoners()
 		var s: GameState = f.s
 		var code: String = f.code
-		var cohort: String = s.prisoner_batches.values()[0]["source_cohort"]
+		var cohort: String = s.prisoner_batches.values()[0].source_cohort
 		var keeper := String(Play.land_regiments(repo)[0])
 		if beside:
 			Play.place(repo, s, keeper, Play.town_m(repo, f.town), ArmySystem.ORDER_GARRISON)
@@ -507,6 +507,6 @@ func test_prisoners_of_a_militia_pass_to_the_regiment_at_the_town() -> void:
 		assert_string_contains(told, "40", "the crown is told of its prisoners")
 		assert_string_contains(told, String(Units.row(repo, keeper, s)["label"]) if beside else "let go")
 		PrisonerSystem.settle_unguarded(repo, s)
-		assert_eq(PrisonerSystem.held_counts(s, keeper)["total"], 40 if beside else 0)
+		assert_eq(PrisonerSystem.held_counts(s, keeper).total(), 40 if beside else 0)
 		assert_eq(int(s.military_cohorts[cohort].captured_current), 40 if beside else 0, "nobody is held by a unit that is gone")
 		assert_eq(BattlePresentation.prisoner_view(repo, s, crown)["current_count"], 40 if beside else 0, "and the crown's list says so")

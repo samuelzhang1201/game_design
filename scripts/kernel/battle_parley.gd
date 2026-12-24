@@ -522,9 +522,9 @@ static func __fate(repo: DataRepository, state: GameState, battle: Dictionary, t
 	var houses := (battle.get("family_changes", []) as Array).size()
 	if fate == "captured":
 		# the capture charges the house itself (PrisonerSystem.capture → FamilyLosses.consume)
-		var taken := PrisonerSystem.capture(repo, state, {"capture_id": token + ":capture", "battle_id": int(battle["id"]), "round": 0,
-			"participants": {winner_code: 1}, "changes": changes, "named_holders": {loser: winner_code}, "reason": reason})
-		if taken.has("error"):
+		var taken := PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new(token + ":capture", int(battle["id"]),
+			{winner_code: 1}, changes, reason, {loser: winner_code}))
+		if not taken.is_ok():
 			return "unhorsed"  # the custody refused him: he rode off unhurt
 	elif not MilitaryRoster.transition(repo, state, token + ":fate", changes, reason).is_ok():
 		return "unhorsed"  # the roster refused the change: he rode off unhurt

@@ -108,11 +108,11 @@ func resolve_day(state: GameState, close_month := false, parts := 0) -> Day:
 		if not incompatibility.is_empty():
 			return Day.stopped(incompatibility)
 	var custody := PrisonerSystem.migrate_legacy(data, state)
-	if custody.has("error"):
-		return Day.stopped(custody["error"])
+	if not custody.is_ok():
+		return Day.stopped(custody.error)
 	custody = PrisonerSystem.settle_unguarded(data, state)
-	if custody.has("error"):
-		return Day.stopped(custody["error"])
+	if not custody.is_ok():
+		return Day.stopped(custody.error)
 	if not state.day_resolution.is_empty() and not state.day_resolution.has("protocol_version"):
 		return _resolve_legacy_day(state, close_month)
 	if state.day_resolution.is_empty():

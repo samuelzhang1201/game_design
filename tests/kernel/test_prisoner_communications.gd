@@ -90,10 +90,9 @@ func test_foreign_policy_rejects_above_reference_and_current_funds() -> void:
 func _second_capture(holder_realm: String, origin: String, count: int) -> String:
 	_add_unit("source2", origin, count, "noble")
 	_add_unit("holder2", holder_realm, 20, "commoner")
-	var captured := PrisonerSystem.capture(repo, state, {"capture_id": "second", "battle_id": 53,
-		"participants": {"holder2": 1}, "reason": "Reciprocal surrender accepted",
-		"changes": [MenMove.OfCohort.new("source2", "fit", "captured_current", count)]})
-	assert_false(captured.has("error"), str(captured))
+	var captured := PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new("second", 53, {"holder2": 1},
+		[MenMove.OfCohort.new("source2", "fit", "captured_current", count)], "Reciprocal surrender accepted"))
+	assert_true(captured.is_ok(), str(captured.error))
 	return String(captured.batch_ids[0])
 
 func test_reciprocal_exchange_accepts_ten_for_ten_but_not_ten_for_nine() -> void:
@@ -153,7 +152,7 @@ func test_last_holder_gate_is_atomic_and_failed_custody_keeps_fees() -> void:
 	assert_eq(int(state.prisoner_batches[batch_id].nobles), 60, "First command releases nobody")
 	assert_eq(int(state.prisoner_batches[second].nobles), 10)
 	assert_eq(state.prisoner_proposals.release.communications.fulfillment.delivered, ["holder"])
-	state.prisoner_batches[second].holder_code = "holder"
+	PrisonerBatch.edit_of(state, second).holder_code = "holder"
 	var paid := int(state.metrics.treasury)
 	for i: int in 20:
 		if state.couriers.is_empty():

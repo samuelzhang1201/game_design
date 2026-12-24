@@ -102,17 +102,16 @@ static func __prisoners(repo: DataRepository, state: GameState, out: Array[Strin
 	var held := {}
 	var named := {}
 	for id: String in state.prisoner_batches:
-		var batch: Dictionary = state.prisoner_batches[id]
-		var count := int(batch["commoners"]) + int(batch["nobles"])
-		var is_held: bool = batch["disposition"] == "held"
-		__want(out, (count > 0 or not is_held) and is_held == (batch["holder_code"] != ""), "batch %s is %s, with %d people, at '%s'" % [id, batch["disposition"], count, batch["holder_code"]])
-		__want(out, int(batch["wounded_subset"]) >= 0 and int(batch["wounded_subset"]) <= count, "batch %s has %d wounded of %d" % [id, batch["wounded_subset"], count])
-		if not is_held:
+		var batch := state.prisoner_batches[id]
+		var count := batch.commoners + batch.nobles
+		__want(out, (count > 0 or not batch.is_held()) and batch.is_held() == (batch.holder_code != ""), "batch %s is %s, with %d people, at '%s'" % [id, batch.disposition, count, batch.holder_code])
+		__want(out, batch.wounded_subset >= 0 and batch.wounded_subset <= count, "batch %s has %d wounded of %d" % [id, batch.wounded_subset, count])
+		if not batch.is_held():
 			continue
-		held[batch["source_cohort"]] = int(held.get(batch["source_cohort"], 0)) + count
-		var keeper := Units.row(repo, batch["holder_code"], state)
-		__want(out, not keeper.is_empty() and keeper.get("kingdom_code") != batch["origin_realm"], "batch %s of %s is kept by %s" % [id, batch["origin_realm"], batch["holder_code"]])
-		for person: String in batch["named_ids"]:
+		held[batch.source_cohort] = int(held.get(batch.source_cohort, 0)) + count
+		var keeper := Units.row(repo, batch.holder_code, state)
+		__want(out, not keeper.is_empty() and keeper.get("kingdom_code") != batch.origin_realm, "batch %s of %s is kept by %s" % [id, batch.origin_realm, batch.holder_code])
+		for person in batch.named_ids:
 			__want(out, not named.has(person), "%s is a prisoner twice" % person)
 			named[person] = id
 	for id: String in state.military_cohorts:

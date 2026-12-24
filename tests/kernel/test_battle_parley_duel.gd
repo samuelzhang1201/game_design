@@ -313,7 +313,7 @@ func test_captured_goes_to_the_winner_and_killed_without_quarter() -> void:
 	var duel: Dictionary = BattleParley.choose(f.repo, f.state, token, "champion:" + String(f.crown[0])).duel
 	assert_eq(duel.fate, "captured")
 	assert_eq((f.state.military_cohorts[cohort_id] as MilitaryCohort).count_of("captured_current"), 1)
-	var held: Array = f.state.prisoner_batches.values().filter(func(b: Dictionary) -> bool: return f.crown[0] in b.named_ids)
+	var held: Array = f.state.prisoner_batches.values().filter(func(b: PrisonerBatch) -> bool: return f.crown[0] in b.named_ids)
 	assert_eq(held.size(), 1)
 	assert_eq(held[0].holder_code, foe_code)
 
