@@ -417,7 +417,8 @@ func _render_history() -> void:
 	# _render_beat, which has already run by the time the words land. What is
 	# said after that block (an answer's outcome, a typed word) is the newest
 	# line again.
-	var block := 2 if current_beat().get("event", {}).has("note") else 1   # the note stands over its scene
+	var event: PendingEvent = current_beat().get("event")
+	var block := 1 if event == null or event.note.is_empty() else 2   # the note stands over its scene
 	var one_block := speech.size() <= block and String(current_beat().get("kind", "")) in ["event", "narration"]
 	_speech_to_newest = not one_block
 	%SpeechScroll.set_deferred("scroll_vertical", 0 if one_block else 1000000)
@@ -604,9 +605,10 @@ func _refresh_heading() -> void:
 			# not a template key: templates.csv deliberately carries no
 			# event_<id> row — a scene and its title must not be able to
 			# drift from the document the game reads them out of.
-			heading = Words.story_title(data, String(b["event"]["event_id"]))
+			var event: PendingEvent = b["event"]
+			heading = Words.story_title(data, event.event_id)
 			if heading == "":
-				heading = TemplateVoicer.line_for(data, String(b["event"]["title_key"]), [], state.tick)
+				heading = TemplateVoicer.line_for(data, event.title_key, [], state.tick)
 			if who != null:
 				seat = _presenter_line(who)
 			who = null
@@ -738,7 +740,7 @@ func _show_narration_busts(b: Dictionary) -> void:
 func _show_event_art(b: Dictionary) -> void:
 	var art: Texture2D = null
 	if String(b.get("kind", "")) == "event":
-		var path := EVENT_ART_DIR + String(b["event"].get("event_id", "")) + ".png"
+		var path := EVENT_ART_DIR + (b["event"] as PendingEvent).event_id + ".png"
 		if ResourceLoader.exists(path):
 			art = load(path) as Texture2D
 	%EventArt.texture = art
@@ -1099,13 +1101,13 @@ func _advance() -> void:
 				# have its scene told after its outcome.
 				if _resolved_event:
 					return
-				if b["event"].has("note"):   # what decided it, over the scene: the bond's lines (Bond.read)
-					_say("herald", b["event"]["note"])
+				var event: PendingEvent = b["event"]
+				if not event.note.is_empty():   # what decided it, over the scene: the bond's lines (Bond.read)
+					_say("herald", event.note)
 				_say(String(b["speaker"]), res["said"]))
-			for ch in b["event"]["choices"]:
-				var line := _add_reply(ch["label"],
-					_on_event_choice.bind(String(ch["choice_id"])))
-				line.set_meta("choice", String(ch["choice_id"]))
+			for choice in (b["event"] as PendingEvent).choices:
+				var line := _add_reply(choice.label, _on_event_choice.bind(choice.choice_id))
+				line.set_meta("choice", choice.choice_id)
 			_refresh_event_costs()
 		"narration":
 			# The nameless opening narration (game background): no speaker, no
@@ -1172,7 +1174,7 @@ func _refresh_event_costs() -> void:
 	var b := current_beat()
 	var state := session.kernel.state
 	if state == null or String(b.get("kind", "")) != "event" or _resolved_event \
-			or String(state.pending_event.get("event_id", "")) != String(b["event"]["event_id"]):
+			or PendingEvent.id_of(state.pending_event) != (b["event"] as PendingEvent).event_id:
 		return
 	var purses := {}
 	for pool: String in EventSystem.POOLS:
@@ -1333,10 +1335,10 @@ func _resolve_event(out: OrderOutcome.OfEvent, since: int) -> void:
 	%EventPopup.visible = false
 	%MoveButton.disabled = false
 	# A war beat the answer opened is the same council's next matter.
-	var next: Dictionary = session.kernel.state.pending_event
-	if not next.is_empty():
+	var next := session.kernel.state.pending_event
+	if next != null:
 		_beats.insert(_index + 1, {"kind": "event", "portrait_id": "round_table",
-			"speaker": "council", "event": next.duplicate(true)})
+			"speaker": "council", "event": next})
 	await _react(since, out.pose)
 	_say("herald", TemplateVoicer.line(session.kernel.data,
 		"event_%s_%s" % [out.event_id, out.choice_id], [], session.kernel.state.tick))

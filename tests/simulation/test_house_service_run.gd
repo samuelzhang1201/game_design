@@ -191,7 +191,7 @@ func _serving(s: GameState) -> int:
 func _month(k: Kernel) -> void:
 	for d in Calendar.DAYS_PER_TICK:
 		_day(k)
-	_run(k, &"fixture", [func(s: GameState) -> void: s.pending_event = {}])
+	_run(k, &"fixture", [func(s: GameState) -> void: s.pending_event = null])
 
 
 ## One whole day: an encounter's notice is acknowledged, a parley and a battle's decision

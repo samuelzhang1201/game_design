@@ -144,8 +144,8 @@ func test_the_ending_says_which_line_decided_it() -> void:
 	s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	s.tick += 1
 	var ending := EventSystem.new(data).roll(s)
-	assert_eq(ending["event_id"], "c0_16")
-	var said := Words.text(data, s, ending["note"])
+	assert_eq(ending.event_id, "c0_16")
+	var said := Words.text(data, s, ending.note)
 	assert_string_contains(said, "2,400 short")
 	assert_string_contains(said, "6 too high")
 	assert_false(said.contains("13,500"), "nothing of a line that was met")

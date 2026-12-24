@@ -132,7 +132,7 @@ func refresh() -> void:
 			if id != "" and session.kernel.state.characters.has(id) and not id in _council:
 				_council.append(id)
 		# an event waiting to be heard is its presenter's matter until answered
-		if not session.kernel.state.pending_event.is_empty():
+		if session.kernel.state.pending_event != null:
 			var p := ConversationBeats.event_presenter(session.kernel.state, session.kernel.data)
 			if p != "":
 				_waiting.append(p)

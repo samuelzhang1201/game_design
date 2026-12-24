@@ -83,13 +83,13 @@ func test_continue_walks_every_page_then_the_reign_begins() -> void:
 		await wait_process_frames(2)
 	assert_true(r.current_screen is CourtScreen, "the table after the last page")
 	# The chapter opener waits for its presenter before showing authored prose.
-	assert_eq(String(session.kernel.state.pending_event.get("event_id", "")), "c0_01")
+	assert_eq(PendingEvent.id_of(session.kernel.state.pending_event), "c0_01")
 	r.audience_with(ConversationBeats.event_presenter(session.kernel.state, session.kernel.data))
 	await wait_process_frames(2)
 	var stage: ConversationScene = r.current_screen
 	var beat := stage.current_beat()
 	assert_eq(String(beat["kind"]), "event")
-	assert_eq(String(beat["event"]["event_id"]), "c0_01")
+	assert_eq((beat["event"] as PendingEvent).event_id, "c0_01")
 	assert_string_contains(stage.speech_text(), "older than the kingdom",
 		"the authored scene is shown verbatim")
 

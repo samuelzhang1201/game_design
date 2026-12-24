@@ -197,7 +197,7 @@ func test_every_variant_plays_to_every_answer() -> void:
 			var t := s.copy()
 			var sys := EventSystem.new(repo)
 			t.event_state["scheduled"] = [{"event_id": id, "due_tick": t.tick}]
-			assert_eq(String(sys.roll(t).get("event_id", "")), id)
+			assert_eq(PendingEvent.id_of(sys.roll(t)), id)
 			var out := sys.apply_choice(choice, t)
 			assert_gt(out.effects.size(), 0, "%s %s costs or pays something" % [id, choice])
 			assert_gt(out.drift.size(), 0, "%s %s moves the council" % [id, choice])
@@ -210,13 +210,13 @@ func test_the_beat_opens_behind_the_councils_own_matter() -> void:
 	var sys := EventSystem.new(repo)
 	s.event_state["scheduled"] = [{"event_id": "war_02e", "due_tick": s.tick}, {"event_id": "war_01", "due_tick": s.tick},
 		{"event_id": "c0_12", "due_tick": s.tick}]
-	assert_eq(String(sys.roll(s).get("event_id", "")), "c0_12", "the story beat first")
+	assert_eq(PendingEvent.id_of(sys.roll(s)), "c0_12", "the story beat first")
 	sys.apply_choice("nothing", s)
-	assert_eq(String(s.pending_event.get("event_id", "")), "war_02e", "then the war's, the same council")
+	assert_eq(PendingEvent.id_of(s.pending_event), "war_02e", "then the war's, the same council")
 	sys.apply_choice("lords", s)
-	assert_eq(String(s.pending_event.get("event_id", "")), "war_01", "one behind the other")
+	assert_eq(PendingEvent.id_of(s.pending_event), "war_01", "one behind the other")
 	sys.apply_choice("rally", s)
-	assert_true(s.pending_event.is_empty())
+	assert_null(s.pending_event)
 
 
 func test_a_beat_not_yet_due_stays_on_the_queue() -> void:
@@ -224,4 +224,4 @@ func test_a_beat_not_yet_due_stays_on_the_queue() -> void:
 	s.event_state["scheduled"] = [{"event_id": "c0_12", "due_tick": s.tick}, {"event_id": "war_02e", "due_tick": s.tick + 1}]
 	sys.roll(s)
 	sys.apply_choice("nothing", s)
-	assert_true(s.pending_event.is_empty(), "next month's")
+	assert_null(s.pending_event, "next month's")

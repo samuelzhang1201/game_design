@@ -41,9 +41,9 @@ func test_addressing_only_the_absent() -> void:
 	assert_gt(ids.size(), 1)
 	var a := String(ids[0])
 	var b := String(ids[1])
-	assert_true(CourtSpeech.addressed_absent(state, {"addressed": [a]}, [b]))
-	assert_false(CourtSpeech.addressed_absent(state, {"addressed": [a]}, [a, b]))
-	assert_false(CourtSpeech.addressed_absent(state, {"addressed": []}, [b]), "nobody named")
+	assert_true(CourtSpeech.addressed_absent(state, [a], [b]))
+	assert_false(CourtSpeech.addressed_absent(state, [a], [a, b]))
+	assert_false(CourtSpeech.addressed_absent(state, [], [b]), "nobody named")
 
 
 func test_words_heard_are_remembered_by_every_listener() -> void:

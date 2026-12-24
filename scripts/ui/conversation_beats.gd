@@ -5,7 +5,7 @@ extends RefCounted
 
 static func build(report: TickReport, state: GameState, data: DataRepository) -> Array:
 	var beats: Array = []
-	if not report.event.is_empty():
+	if report.event != null:
 		beats.append({"kind": "event", "portrait_id": "round_table",
 			"speaker": "council", "event": report.event})
 	# A promise broken or kept (report.promise_events): the wronged/vindicated
@@ -88,12 +88,11 @@ static func event_presenter(state: GameState, data: DataRepository) -> String:
 ## the event's id, else for its category; failing that (a seat empty, an event the
 ## table does not name) the holder of the first council_seats.csv seat with
 ## `presents_events` 1. "" for no event or nobody to bring it.
-static func presenter_of(event: Dictionary, state: GameState, data: DataRepository) -> String:
-	if event.is_empty():
+static func presenter_of(event: PendingEvent, state: GameState, data: DataRepository) -> String:
+	if event == null:
 		return ""
-	var event_id := String(event.get("event_id", ""))
-	var category := String((data.events_by_id.get(event_id, {}) as Dictionary).get("category", ""))
-	for key in [event_id, category]:
+	var category := String((data.events_by_id.get(event.event_id, {}) as Dictionary).get("category", ""))
+	for key in [event.event_id, category]:
 		var seat := String(data.event_presenters.get(key, ""))
 		var holder := _seat_char(seat, state) if seat != "" else ""
 		if holder != "" and state.characters.has(holder):

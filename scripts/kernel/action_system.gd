@@ -1081,18 +1081,19 @@ func _courier_fee(state: GameState, effects: Array[Effect], c: Dictionary, what:
 	var days := CourierSystem.days_left(data, state, c)
 	effects.append(Effect.Note.new("army", Msg.make("outcome.courier.rides_to", {"what": what, "n": days})))
 
-func apply_court_reaction(cr: Dictionary, state: GameState) -> void:
+## How the ruler spoke moves the opinion of everyone he spoke to; his promises are kept in the state.
+func apply_court_reaction(answer: CourtAnswer, state: GameState) -> void:
 	var cap := int(data.bal("tone_delta_cap"))
-	var delta: int = clampi(TONE_DELTAS.get(cr.get("tone", "neutral"), 0), -cap, cap)
-	for id in cr.get("addressed", []):
+	var delta: int = clampi(TONE_DELTAS.get(answer.tone, 0), -cap, cap)
+	for id in answer.addressed:
 		if state.characters.has(id) and delta != 0:
-			state.characters[id].change_opinion(delta, Msg.make(TONE_REASON, {"tone": String(cr["tone"])}), state.tick)
-	for p in cr.get("promises", []):
-		if not executes(data, String(p["promise_code"])):
+			state.characters[id].change_opinion(delta, Msg.make(TONE_REASON, {"tone": answer.tone}), state.tick)
+	for promise in answer.promises:
+		if not executes(data, promise.code):
 			continue   # nothing could ever keep it
-		var due := int(p["tick_due"])
+		var due := promise.tick_due
 		if due <= 0:
 			due = state.tick + int(data.bal("promise_default_ticks"))
-		state.promises.append({"character_id": p["character_id"],
-			"promise_code": p["promise_code"], "made_tick": state.tick,
+		state.promises.append({"character_id": promise.character_id,
+			"promise_code": promise.code, "made_tick": state.tick,
 			"tick_due": due, "status": "open"})

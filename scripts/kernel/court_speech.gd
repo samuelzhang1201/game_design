@@ -49,12 +49,12 @@ static func speaker_for(repo: DataRepository, state: GameState, text: String, hi
 
 
 ## True when the reply addressed real characters and none of them heard it.
-static func addressed_absent(state: GameState, court_reaction: Dictionary, heard_by: Array) -> bool:
+static func addressed_absent(state: GameState, addressed: Array[String], heard_by: Array) -> bool:
 	var named := 0
-	for id in court_reaction.get("addressed", []):
-		if state.characters.has(String(id)) and String(id) != "you":
+	for id in addressed:
+		if state.characters.has(id) and id != "you":
 			named += 1
-			if String(id) in heard_by:
+			if id in heard_by:
 				return false
 	return named > 0
 
