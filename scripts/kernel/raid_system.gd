@@ -166,7 +166,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 		if beaten.has(h):
 			var b: Dictionary = beaten[h]
 			var plunder := mind.plunder
-			var place: Variant = BattleSystem.place_label(repo, state, b)
+			var place: Variant = BattleSystem.event_place_label(repo, state, b)
 			var got := spoils(repo, state, h, repo.resolve_realm("player_realm"), place)
 			if got > 0:
 				events.append({"kind": "raid_spoils", "battle_id": int(b.get("battle_id", -1)), "host": h, "day": today, "spoils": got, "plunder": plunder,
@@ -220,7 +220,7 @@ static func _at_target(repo: DataRepository, state: GameState, h: String, mind: 
 		return false
 	for c: String in EnemyAi.regiments_of(state, h):
 		if state.foes[c].tie.disengaging == 1 \
-				or not BattleSystem.battle_of(state, c).is_empty():
+				or BattleSystem.battle_of(state, c) != null:
 			return false
 	var kind := mind.target_kind
 	var id := mind.target_id

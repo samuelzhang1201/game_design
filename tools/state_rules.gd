@@ -168,19 +168,19 @@ static func __units(repo: DataRepository, state: GameState, out: Array[String]) 
 static func __battles(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var fights := {}
 	var ids := {}
-	for battle: Dictionary in state.battles:
-		var id := int(battle["id"])
+	for battle: Battle in state.battles:
+		var id := int(battle.id)
 		__want(out, not ids.has(id) and id <= state.foe_next_id, "battle %d is there twice or was never numbered" % id)
 		ids[id] = true
-		__want(out, battle["town"] == "" or repo.burgs.has(battle["town"]), "battle %d is at %s" % [id, battle["town"]])
+		__want(out, battle.town == "" or repo.burgs.has(battle.town), "battle %d is at %s" % [id, battle.town])
 		for side: String in BattleSystem.SIDES:
-			for code: String in battle[side]:
+			for code: String in battle.units(side):
 				__want(out, not fights.has(code), "%s fights in battles %s and %d" % [code, fights.get(code), id])
 				fights[code] = id
 				__want(out, Units.record(state, code) != null, "%s fights in battle %d and has no record" % [code, id])
-				__want(out, ArmySystem.is_foe(state, code) == ArmySystem.is_foe(state, battle[side][0]), "battle %d has friend and foe on the side %s" % [id, side])
-		if not (battle["att"] as Array).is_empty() and not (battle["def"] as Array).is_empty():
-			__want(out, ArmySystem.is_foe(state, battle["att"][0]) != ArmySystem.is_foe(state, battle["def"][0]), "battle %d is between friends" % id)
+				__want(out, ArmySystem.is_foe(state, code) == ArmySystem.is_foe(state, battle.units(side)[0]), "battle %d has friend and foe on the side %s" % [id, side])
+		if not (battle.att as Array).is_empty() and not (battle.def as Array).is_empty():
+			__want(out, ArmySystem.is_foe(state, battle.att[0]) != ArmySystem.is_foe(state, battle.def[0]), "battle %d is between friends" % id)
 	for old: String in state.battle_aliases:
 		__want(out, not ids.has(int(old)), "battle %s was merged away and is there" % old)
 
@@ -191,7 +191,7 @@ static func __orders(_repo: DataRepository, state: GameState, out: Array[String]
 		__want(out, int(record.get("reserved_gold", 0)) >= 0 and (record["status"] == "pending" or int(record.get("reserved_gold", 0)) == 0),
 			"warrant %s is %s and keeps %s gold" % [id, record["status"], record.get("reserved_gold")])
 		if record["status"] == "pending":
-			__want(out, not BattleSystem.battle_by_id(state, int(record["request"]["battle_id"])).is_empty(), "warrant %s waits for a battle that is over" % id)
+			__want(out, BattleSystem.battle_by_id(state, int(record["request"]["battle_id"])) != null, "warrant %s waits for a battle that is over" % id)
 	for unit: String in state.unit_tasks:
 		var ledger: Dictionary = state.unit_tasks[unit]
 		__want(out, ledger["current_id"] == "" or ledger["orders"].has(ledger["current_id"]), "%s has the unknown task %s" % [unit, ledger["current_id"]])
@@ -251,9 +251,9 @@ static func __supplies(repo: DataRepository, state: GameState, out: Array[String
 
 ## A battle that a day left has somebody on both sides.
 static func __filled(_repo: DataRepository, state: GameState, out: Array[String]) -> void:
-	for battle: Dictionary in state.battles:
+	for battle: Battle in state.battles:
 		for side: String in BattleSystem.SIDES:
-			__want(out, not (battle[side] as Array).is_empty(), "battle %s has nobody on the side %s" % [battle["id"], side])
+			__want(out, not (battle.units(side) as Array).is_empty(), "battle %s has nobody on the side %s" % [battle.id, side])
 
 
 static func __sieges(repo: DataRepository, state: GameState, out: Array[String]) -> void:

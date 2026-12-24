@@ -70,8 +70,8 @@ func _open(at: Vector2) -> void:
 	if String(session.kernel.state.king_state.get("follow_code", "")) != "":
 		var here := KingSystem.position(session.kernel.state)
 		_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.leave", {"gold": int(OrderCosts.gold_of(session.kernel.data, "KING_MOVE"))}), {"action": "KING_MOVE", "params": {"x_m": here.x, "y_m": here.y, "route_m": [here]}})
-	for battle: Dictionary in session.kernel.state.battles:
-		var id := int(battle.get("id", -1))
+	for battle: Battle in session.kernel.state.battles:
+		var id := battle.id
 		if KingSystem.present(session.kernel.data, session.kernel.state, id):
 			_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.safe_departure", {"gold": int(OrderCosts.gold_of(session.kernel.data, "KING_SAFE_DEPARTURE"))}), {"action": "KING_SAFE_DEPARTURE", "params": {"battle_id": id}})
 	_pop(at)

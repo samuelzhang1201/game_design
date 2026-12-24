@@ -146,9 +146,9 @@ static func __marches(entry: Regiment) -> bool:
 ## The units in a live battle, code -> its id.
 static func __battle_ids(state: GameState) -> Dictionary:
 	var out: Dictionary = {}
-	for b: Dictionary in state.battles:
-		for code: String in b["att"] + b["def"]:
-			out[code] = int(b["id"])
+	for b: Battle in state.battles:
+		for code: String in b.att + b.def:
+			out[code] = int(b.id)
 	return out
 
 

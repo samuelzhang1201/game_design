@@ -728,12 +728,12 @@ static func king_report_payload(repo: DataRepository, state: GameState, events: 
 		var id := int(event.get("battle_id", -1))
 		if id < 0: continue
 		if event.get("kind", "") == "end" and state.battle_records.has(str(id)):
-			payload.details = BattleReport.for_realm(repo, state.battle_records[str(id)], realm, KingSystem.attends(repo, state, event))
+			payload.details = BattleReport.for_realm(repo, state.battle_records[str(id)], realm, KingSystem.attends_event(repo, state, event))
 		if event.get("kind", "") == "raid_spoils":
 			payload.settlements.append({"battle_id": id, "kind": "spoils", "strategic": int(event.get("spoils", 0)), "reason": Msg.make("letter.battle_spoils_at", {"place": event.get("place", Msg.make("letter.the_field"))})})
 		var active := BattleSystem.battle_by_id(state, id)
 		var codes := {}
-		var participants: Array = active.unit_entries.values() if active.has("unit_entries") else state.battle_records.get(str(id), {}).get("participants", [])
+		var participants: Array = active.book.unit_entries.values() if active != null and not active.book.unit_entries.is_empty() else state.battle_records.get(str(id), {}).get("participants", [])
 		for row: Dictionary in participants:
 			codes[String(row.get("code", ""))] = true
 		for code: String in codes:
@@ -924,7 +924,7 @@ static func _host_at_m(repo: DataRepository, state: GameState, host: String) -> 
 
 ## Where a battle was fought, in words ("" with no event to ask).
 static func battle_place(repo: DataRepository, state: GameState, e: Dictionary) -> Variant:
-	return "" if e.is_empty() else BattleSystem.place_label(repo, state, e)
+	return "" if e.is_empty() else BattleSystem.event_place_label(repo, state, e)
 
 
 ## The days a battle was fought, one or several made one (BattleLetters.fold), told through the fog:

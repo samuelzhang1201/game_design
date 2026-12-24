@@ -139,7 +139,7 @@ func test_unit_storming_weights_attack_permille_for_the_attacker_only() -> void:
 	repo.army_town_defence["walls|axemen"] = {"defend": 1150, "attack": 1200}
 	repo.army_town_defence["walls|infantry"] = {"defend": 1300, "attack": 1000}
 	repo.world_table("military", "unit_types")["axemen"]["crew"] = "1"
-	state.battles.append({"id": 1, "att": [code], "def": ["strength_foe"], "town": town})
+	state.battles.append(Battle.from_dict({"id": 1, "att": [code], "def": ["strength_foe"], "town": town}))
 	row["infantry"] = "0"
 	row["axemen"] = "600"
 	var axes := Strength.unit(repo, state, code, true)
@@ -159,8 +159,8 @@ func test_unit_storming_weights_attack_permille_for_the_attacker_only() -> void:
 	assert_true(_source(Strength.unit(repo, state, code, false), "town:storming").is_empty(), "holding this round: no storming")
 	row["infantry"] = "0"
 	row["axemen"] = "600"
-	state.battles[0]["att"] = ["strength_foe"]
-	state.battles[0]["def"] = [code]
+	state.battles[0].att.assign(["strength_foe"])
+	state.battles[0].def.assign([code])
 	var sally := Strength.unit(repo, state, code, true)
 	assert_eq(sally.get("power"), 475, "a defender attacking out of its town gets no storming factor")
 	assert_true(_source(sally, "town:storming").is_empty())

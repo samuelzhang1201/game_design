@@ -2,7 +2,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 var repo: DataRepository
 var state: GameState
-var battle: Dictionary
+var battle: Battle
 var player: String
 var enemy: String
 
@@ -22,7 +22,7 @@ func before_each() -> void:
 	state.foes["away"] = state.regiments["away"]
 	state.regiments.erase("away")
 	state.king_state = {"x_m": 0, "y_m": 0}
-	battle = {"id": 53, "att": ["home"], "def": ["away"], "start_day": 0, "rounds": 2, "town": "", "place_x_m": 1000000, "place_y_m": 1000000}
+	battle = Battle.from_dict({"id": 53, "att": ["home"], "def": ["away"], "start_day": 0, "rounds": 2, "town": "", "place_x_m": 1000000, "place_y_m": 1000000})
 	state.battles.append(battle)
 	BattleReport.enroll(state, battle, "home", "att")
 	BattleReport.enroll(state, battle, "away", "def")
@@ -117,7 +117,7 @@ func test_the_men_of_a_unit_that_broke_have_fled() -> void:
 	state.military_cohorts.away.fit = 380
 	state.military_cohorts.away.dead = 120
 	state.military_cohorts.away.wounded = 100
-	battle["broken"] = {"away": 2}
+	battle.flight.broken = {"away": 2}
 	var record := BattleReport.snapshot(repo, state, 53)
 	var ours := BattleReport.for_realm(repo, record, player)
 	assert_eq(ours.personnel.enemy.brought, 500, "six hundred men, to the nearest quarter of a full unit")
@@ -182,9 +182,9 @@ func _later_holder_defeat(controller_realm: String) -> Dictionary:
 	assert_eq(BattlePresentation.prisoner_view(repo, state, player).current_count, 60)
 	state.day += 1
 	state.army_roster.away.kingdom_code = controller_realm
-	var later := {"id": 54, "att": ["home"], "def": ["away"], "start_day": state.absolute_day(), "rounds": 0,
-		"town": "", "place_x_m": 1000000, "place_y_m": 1000000}
-	state.battles = [later]
+	var later := Battle.from_dict({"id": 54, "att": ["home"], "def": ["away"], "start_day": state.absolute_day(), "rounds": 0,
+		"town": "", "place_x_m": 1000000, "place_y_m": 1000000})
+	state.battles.assign([later])
 	BattleReport.enroll(state, later, "home", "att")
 	BattleReport.enroll(state, later, "away", "def")
 	state.military_cohorts.home.dead = 600

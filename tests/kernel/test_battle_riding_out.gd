@@ -9,7 +9,7 @@ const SEED := 9471
 
 func _battle(tactic: String, att := ["infantry", "cavalry"], def := ["infantry", "infantry"]) -> Dictionary:
 	var f := Drawn.field(SuiteData.with_standoff(SuiteData.repo()), SEED, att, def, 400)
-	f.battle["tactics"] = {f.att[1]: tactic}
+	f.battle.conduct.tactics = {f.att[1]: tactic}
 	return f
 
 
@@ -37,7 +37,7 @@ func test_every_charge_is_foreseen_on_its_morning_the_closing_day_included() -> 
 			ridden.append(today)
 	assert_eq(foreseen, ridden)
 	assert_gt(ridden.size(), 1, "it charged, regrouped a day and charged again")
-	assert_eq(ridden[0], int(f.battle["joined_day"]), "the first over the open ground, as the lines close")
+	assert_eq(ridden[0], int(f.battle.ground.joined_day), "the first over the open ground, as the lines close")
 
 
 func test_the_raid_names_the_foe_it_rides_at_and_waits_for_an_open_side() -> void:
@@ -51,7 +51,7 @@ func test_the_raid_names_the_foe_it_rides_at_and_waits_for_an_open_side() -> voi
 
 func test_a_foe_with_friends_on_both_hands_is_not_ridden_at() -> void:
 	var f := Drawn.field(SuiteData.with_standoff(SuiteData.repo()), SEED, ["cavalry"], ["infantry", "infantry", "infantry"], 400)
-	f.battle["tactics"] = {f.att[0]: "raid_rear"}
+	f.battle.conduct.tactics = {f.att[0]: "raid_rear"}
 	while not BattleDeployment.closes_today(f.repo, f.state, f.battle):
 		_day(f)
 	var foe := BattleLines.opposite(f.battle, f.att[0])

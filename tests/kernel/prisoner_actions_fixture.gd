@@ -20,7 +20,7 @@ func before_each() -> void:
 	state.metrics.treasury = 0
 	_add_unit("source", buyer, 60, "noble")
 	_add_unit("holder", seller, 20, "commoner")
-	state.battles = [{"id": 52, "att": ["source"], "def": ["holder"]}]
+	state.battles.assign([Battle.from_dict({"id": 52, "att": ["source"], "def": ["holder"]})])
 	BattleReport.enroll(state, state.battles[0], "source", "att")
 	var result := PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new("capture52", 52, {"holder": 1},
 		[MenMove.OfCohort.new("source", "fit", "captured_current", 60)], "Surrender accepted"))

@@ -11,7 +11,7 @@ func test_orders_reserve_and_execute_once() -> void:
 	var mine := state.regiments.keys()
 	mine.sort()
 	var code := String(mine[0])
-	state.battles.append({"id": 992, "att": [code], "def": [state.foes.keys()[0]], "rounds": 0})
+	state.battles.append(Battle.from_dict({"id": 992, "att": [code], "def": [state.foes.keys()[0]], "rounds": 0}))
 	_thousand(state, code)
 	state.metrics["treasury"] = 98.0
 	Regiment.edit_of(state, code).morale = 50
@@ -55,8 +55,8 @@ func _fixture() -> Dictionary:
 	var mine := state.regiments.keys()
 	mine.sort()
 	var code := String(mine[0])
-	var battle := {"id": 993, "att": [code], "def": [state.foes.keys()[0]], "rounds": 0,
-		"place_x_m": 0, "place_y_m": 0}
+	var battle := Battle.from_dict({"id": 993, "att": [code], "def": [state.foes.keys()[0]], "rounds": 0,
+		"place_x_m": 0, "place_y_m": 0})
 	state.battles.append(battle)
 	_thousand(state, code)
 	state.metrics["treasury"] = 100.0
@@ -105,11 +105,11 @@ func test_last_delivered_action_wins_and_inspire_keeps_it() -> void:
 
 func test_law_is_revalidated_at_send_and_arrival() -> void:
 	var f := _fixture()
-	f.battle.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	f.battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	assert_eq(BattleOrders.issue(f.repo, f.state, _order(f, "forbidden", "attack")).status, "invalid")
-	f.battle.erase("parley")
+	f.battle.talk.parley = {}
 	BattleOrders.issue(f.repo, f.state, _order(f, "sent", "attack"))
-	f.battle.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	f.battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "sent").status, "invalid")
 	assert_eq(BattleOrders.kind(f.battle, "att"), "hold")
 
@@ -144,8 +144,8 @@ func test_local_king_and_same_courier_batch() -> void:
 	var at := ArmyRoute.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
 	f.state.king_state.x_m = at.x
 	f.state.king_state.y_m = at.y
-	f.battle.place_x_m = at.x
-	f.battle.place_y_m = at.y
+	f.battle.spot.place_x_m = at.x
+	f.battle.spot.place_y_m = at.y
 	var actions := ActionSystem.new(f.repo)
 	var req := ActionRequest.make("BATTLE_ORDER", {"regiment": f.code, "battle_id": 993,
 		"kind": "inspire", "request_id": "local"})
@@ -182,7 +182,7 @@ func test_surrender_refusal_preserves_action_acceptance_captures_wounded() -> vo
 	var cohort_id := String(f.state.military_rosters[f.code].cohort_ids[0])
 	MilitaryRoster.transition(f.repo, f.state, "wounded-before", [MenMove.OfCohort.new(cohort_id, "fit", "wounded", 1)], "Wounded before surrender.")
 	var living := MilitaryRoster.living(f.state, f.code)
-	f.battle.parley = {"agreed": {"surrender": {"policy": "accept"}}}
+	f.battle.talk.parley = {"agreed": {"surrender": {"policy": "accept"}}}
 	BattleOrders.issue(f.repo, f.state, _order(f, "accepted", "surrender"))
 	var accepted := BattleOrders.deliver(f.repo, f.state, "accepted")
 	assert_eq(accepted.status, "delivered")
@@ -191,7 +191,8 @@ func test_surrender_refusal_preserves_action_acceptance_captures_wounded() -> vo
 		captured += int(f.state.military_cohorts[id].captured_current)
 	assert_eq(captured, living)
 	assert_eq(MilitaryRoster.living(f.state, f.code), 0)
-	assert_true(f.battle.att.is_empty())
+	assert_true(BattleSystem.battle_by_id(f.state, f.battle.id).att.is_empty())
+	assert_eq(BattleOrders.kind(BattleSystem.battle_by_id(f.state, f.battle.id), "att"), "surrender", "the live battle keeps the order")
 	assert_eq(accepted.result.capture_handoff.captor_unit, enemy)
 	assert_false(accepted.result.capture_handoff.units[0].equipment.is_empty())
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "accepted"), accepted)

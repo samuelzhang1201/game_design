@@ -88,7 +88,7 @@ static func send_back(repo: DataRepository, state: GameState) -> Array:
 	var codes: Array = []
 	for c: String in state.foes:
 		if state.foes[c].garrison_of != "" and not listed.has(c) \
-				and BattleSystem.battle_of(state, c).is_empty():
+				and BattleSystem.battle_of(state, c) == null:
 			codes.append(c)
 	codes.sort()
 	var events: Array = []
@@ -332,7 +332,7 @@ static func stand_down(repo: DataRepository, state: GameState, besieged := {}) -
 	var still := listed(state)
 	var codes: Array = []
 	for c: String in state.regiments.keys() + state.foes.keys():
-		if town_of(state, c) != "" and not still.has(c) and BattleSystem.battle_of(state, c).is_empty():
+		if town_of(state, c) != "" and not still.has(c) and BattleSystem.battle_of(state, c) == null:
 			codes.append(c)
 	codes.sort()
 	var events: Array = []

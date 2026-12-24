@@ -95,7 +95,7 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 	var view := _view()
 	var st := view._ctx.game.state()
 	var before := SaveLoad.state_hash(st)
-	var geometry := st.battles.duplicate(true)
+	var geometry := StateRecord.save_list(st.battles)
 	assert_false(view._mode.symbols)
 	assert_eq(view._units.drawn_count(), 2)
 	var layer := view._world.get_node("Units") as Map3DLayerUnits
@@ -129,7 +129,7 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 	assert_false(legend.visible)
 	assert_eq(view._units.drawn_count(), 2)
 	assert_eq(SaveLoad.state_hash(st), before)
-	assert_eq(st.battles, geometry)
+	assert_eq(StateRecord.save_list(st.battles), geometry)
 
 
 func test_wounded_only_unit_remains_one_symbol_and_never_reads_strength() -> void:
@@ -397,13 +397,13 @@ func test_camera_jitter_and_json_reload_preserve_the_campaign_and_its_battles() 
 	var view := _view()
 	var st := view._ctx.game.state()
 	var before := SaveLoad.state_hash(st)
-	var battles := st.battles.duplicate(true)
+	var battles := StateRecord.save_list(st.battles)
 	var target := view._ctx.to_pack(view.context().cam.target)
 	for sample: Array in [[2000.0, true], [1790.0, true], [1810.0, true], [1600.0, false], [1790.0, false], [1810.0, false]]:
 		view.look_at_pack(target, sample[0])
 		assert_eq(view._mode.symbols, sample[1])
 		assert_eq(SaveLoad.state_hash(st), before)
-		assert_eq(st.battles, battles)
+		assert_eq(StateRecord.save_list(st.battles), battles)
 	var reloaded := GameState.from_dict(JSON.parse_string(JSON.stringify(st.to_dict())))
 	view._ctx.game.state_fn = func() -> GameState: return reloaded
 	view.look_at_pack(target, 2000)
@@ -425,8 +425,8 @@ func test_a_pan_places_no_figure_and_their_boxes_follow() -> void:
 	var at := ArmyRoute.pack_to_metres(repo, target)
 	Regiment.edit_of(st, code).x_m = at.x
 	Regiment.edit_of(st, code).y_m = at.y
-	st.battles = [{"place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [], "def": [code], "deployment_axis_deg": 0,
-		"cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1}]
+	st.battles = [Battle.from_dict({"place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [], "def": [code], "deployment_axis_deg": 0,
+		"cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1})]
 	units.refresh()
 	var piece := units.built_piece(code)
 	assert_true(piece.in_battle())

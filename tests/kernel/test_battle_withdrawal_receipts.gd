@@ -11,7 +11,7 @@ func _fixture() -> Dictionary:
 	var repo := SuiteData.no_clearance(SuiteData.open_country(SuiteData.repo()))
 	var state := Scenario.contact(repo, 10)
 	BattleContacts.detect_contacts(repo, state)
-	var battle: Dictionary = state.battles[0]
+	var battle: Battle = state.battles[0]
 	var unit := String(battle.def[0])
 	var others := Play.land_regiments(repo, 400)
 	others.erase(unit)
@@ -19,7 +19,7 @@ func _fixture() -> Dictionary:
 	var at := Units.at_m(repo, state, unit)
 	Play.place(repo, state, other, at + Vector2i(0, 1000), ArmySystem.ORDER_STANDBY)
 	assert_true(BattleContacts.join(repo, state, int(battle.id), other, "def"))
-	battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
 	assert_true(BattleRetreat.start_retreat(repo, state, unit, battle))
 	Regiment.edit_of(state, unit).tie.withdrawal_cause = "withdrawn"
 	return {"repo": repo, "state": state, "battle": battle, "unit": unit, "other": other, "at": at}
@@ -55,7 +55,7 @@ func test_partial_withdrawal_without_an_attack_has_one_public_receipt() -> void:
 	var resumed := BattleSystem.step_battle(f.repo, saved, int(f.battle.id))
 	assert_eq(resumed.events, events, "saving before separation settlement retains the same receipt")
 	assert_eq(SaveLoad.state_hash(saved), SaveLoad.state_hash(f.state))
-	assert_eq(f.battle.report_events, events, "the saved journal carries the receipt")
+	assert_eq(f.battle.book.report_events, events, "the saved journal carries the receipt")
 	var letter := MissiveWriter.battle_report(f.repo, f.state, events)
 	assert_eq((letter.get("facts", []) as Array).size(), 1, "the public letter reports departure, not combat")
 	var twin := Scenario.roundtrip(f.state)
@@ -148,7 +148,7 @@ func test_a_retreating_column_gives_up_its_deployed_clearance() -> void:
 	var undeployed := MarchGround.of(repo, state).unit(column).radius
 	assert_lt(undeployed, 1500, "a small column")
 	var entry: Regiment = state.foes[column]
-	state.battles = [{"id": 1, "att": [column], "def": []}]
+	state.battles.assign([Battle.from_dict({"id": 1, "att": [column], "def": []})])
 	assert_eq(MarchGround.of(repo, state).unit(column).radius, 1500, "the ground it holds")
 	entry = Regiment.edit_of(state, column)
 	entry.tie.battle_retreat = true

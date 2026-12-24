@@ -32,18 +32,18 @@ func _fixture(survivor: int) -> Dictionary:
 			state.law_in_force["unit:" + code] = {"ransom": {"value": "execute", "decree_id": 99}}
 	state.tick = 1
 	state.day = 7
-	var b1 := {"id": 1, "att": [f1], "def": [p1], "town": "", "rounds": 1, "start_day": 5, "place_x_m": 0, "place_y_m": 0, "actions": {},
+	var b1 := Battle.from_dict({"id": 1, "att": [f1], "def": [p1], "town": "", "rounds": 1, "start_day": 5, "place_x_m": 0, "place_y_m": 0, "actions": {},
 		"parley": {"agreed": {"noble_ransom": {"policy": "allow", "until_day": state.absolute_day()}},
-			"parties": {"att": [f1], "def": [p1]}}}
-	var b2 := {"id": 2, "att": [p2], "def": [f2], "town": "T" if survivor == 2 else "", "rounds": 3, "start_day": 3, "place_x_m": 80, "place_y_m": 0, "actions": {},
-		"parley": {"agreed": {}, "parties": {"att": [p2], "def": [f2]}}}
-	state.battles = [b1, b2]
-	for b: Dictionary in state.battles:
+			"parties": {"att": [f1], "def": [p1]}}})
+	var b2 := Battle.from_dict({"id": 2, "att": [p2], "def": [f2], "town": "T" if survivor == 2 else "", "rounds": 3, "start_day": 3, "place_x_m": 80, "place_y_m": 0, "actions": {},
+		"parley": {"agreed": {}, "parties": {"att": [p2], "def": [f2]}}})
+	state.battles.assign([b1, b2])
+	for b: Battle in state.battles:
 		BattleFormation.ensure(b)
 		BattleDeployment.lay_out(repo, state, b)
 	BattleMerge.day(repo, state)
 	assert_eq(state.battles.size(), 1)
-	assert_eq(int(state.battles[0].id), survivor)
+	assert_eq(state.battles[0].id, survivor)
 	state.battles[0].town = ""
 	return {"repo": repo, "state": state, "p1": p1, "p2": p2, "f1": f1, "f2": f2}
 
@@ -51,7 +51,7 @@ func _cohort(f: Dictionary, source: String) -> String:
 	return String(f.state.military_rosters[source].cohort_ids.back())
 
 func _request(f: Dictionary, holder: String, source: String, id := "scope") -> PrisonerSystem.Capture:
-	return PrisonerSystem.Capture.new(id, int(f.state.battles[0].id), {holder: 1},
+	return PrisonerSystem.Capture.new(id, f.state.battles[0].id, {holder: 1},
 		[MenMove.OfCohort.new(_cohort(f, source), "fit", "captured_current", 1)], "Noble captured after merged contact")
 
 func _capture(f: Dictionary, holder: String, source: String, id := "scope") -> PrisonerBatch:
@@ -73,7 +73,7 @@ func test_unfrozen_disposition_checks_actual_holder_and_source_in_live_and_archi
 		for archived: bool in [false, true]:
 			var f := _fixture(survivor)
 			if archived:
-				f.state.battle_records[str(survivor)] = f.state.battles[0].duplicate(true)
+				f.state.battle_records[str(survivor)] = f.state.battles[0].to_dict()
 				f.state.battles.clear()
 			for pair: Array in [["p1", "f1", true], ["f1", "p1", true], ["p1", "f2", false], ["p2", "f1", false], ["p2", "f2", false]]:
 				var batch := PrisonerBatch.new()

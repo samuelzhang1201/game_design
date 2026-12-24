@@ -304,9 +304,8 @@ var sieges: Dictionary[String, Siege] = {}
 var siege_next_id := 0
 ## One per occupied town (SiegeSystem: a capture), either side's: town -> its Occupation.
 var occupations: Dictionary[String, Occupation] = {}
-## The battles being fought (BattleSystem): an Array of {id, att, def
-## (regiment codes), start_day, rounds, place_x_m, place_y_m, town}.
-var battles: Array = []
+## The battles being fought (BattleSystem).
+var battles: Array[Battle] = []
 ## A merged-away battle's id (as a string) -> the id it merged into (BattleMerge);
 ## BattleSystem.battle_by_id and canonical follow it, chains included.
 var battle_aliases: Dictionary = {}
@@ -520,7 +519,7 @@ func to_dict() -> Dictionary:
 		"sieges": encode_values(StateRecord.save_table(sieges)),
 		"siege_next_id": siege_next_id,
 		"occupations": encode_values(StateRecord.save_table(occupations)),
-		"battles": encode_values(battles.duplicate(true)),
+		"battles": encode_values(StateRecord.save_list(battles)),
 		"battle_aliases": battle_aliases.duplicate(true),
 		"battle_orders": battle_orders.duplicate(true),
 		"unit_tasks": unit_tasks.duplicate(true),
@@ -582,7 +581,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "prisoner_batches", "prisoner_events",
 	"relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
-	"recruitment_projects", "purse_month", "regiments", "foes"]
+	"recruitment_projects", "purse_month", "regiments", "foes", "battles"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -792,11 +791,18 @@ static func from_dict(d: Dictionary) -> GameState:
 	StateRecord.load_table(decode_values(d.get("sieges", {})), s.sieges)
 	s.siege_next_id = int(d.get("siege_next_id", 0))
 	StateRecord.load_table(decode_values(d.get("occupations", {})), s.occupations)
-	s.battles = decode_values(d.get("battles", []))
-	for battle: Variant in s.battles:
+	var fought: Array = decode_values(d.get("battles", []))
+	for battle: Variant in fought:
 		if battle is Dictionary:
 			for key: String in ["body_version", "body_round", "body_round_plan"]:
 				battle.erase(key)
+			# The version-7 import refuses a battle still being fought with no list for a side; only
+			# the saved row can say, and a record reads it as an empty side.
+			if s.military_migration.has("import_main_v7") and not bool(battle.get("ended", false)) \
+					and not bool(battle.get("finished", false)) \
+					and not (battle.get("att") is Array and battle.get("def") is Array):
+				s.military_migration["import_main_v7"]["sideless_battle"] = true
+	StateRecord.load_list(fought, s.battles)
 	s.battle_aliases = whole(d.get("battle_aliases", {}))   # older saves: none merged
 	s.battle_orders = whole(d.get("battle_orders", {}))
 	s.unit_tasks = whole(d.get("unit_tasks", {}))

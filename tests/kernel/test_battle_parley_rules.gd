@@ -38,12 +38,12 @@ func _battle() -> Dictionary:
 	var repo := SuiteData.with_standoff(SuiteData.loaded())
 	var s := Scenario.contact(repo, 10)
 	BattleContacts.detect_contacts(repo, s)
-	var b: Dictionary = s.battles[0]
+	var b: Battle = s.battles[0]
 	var formed := {}
 	for side: String in ["att", "def"]:
-		for code: String in b[side]:
+		for code: String in b.units(side):
 			formed[code] = s.absolute_day()
-	b["formed_day"] = formed
+	b.ground.formed_day = formed
 	return {"repo": repo, "state": s, "battle": b}
 
 
@@ -115,23 +115,23 @@ func test_no_enemy_call_in_its_cooldown() -> void:
 func test_due_only_once_formed_large_field_and_unfought() -> void:
 	var f := _battle()
 	assert_true(BattleParley.due(f.repo, f.state, f.battle))
-	var b: Dictionary = f.battle
-	b["rounds"] = 1
+	var b: Battle = f.battle
+	b.rounds = 1
 	assert_false(BattleParley.due(f.repo, f.state, b))
-	b["rounds"] = 0
-	b["town"] = "x"
+	b.rounds = 0
+	b.town = "x"
 	assert_false(BattleParley.due(f.repo, f.state, b))
-	b["town"] = ""
-	b["rites"] = {}
+	b.town = ""
+	b.talk.rites = {"token": "held"}
 	assert_false(BattleParley.due(f.repo, f.state, b))
-	b.erase("rites")
-	b["routed_side"] = "att"
+	b.talk.rites = {}
+	b.flight.routed_side = "att"
 	assert_false(BattleParley.due(f.repo, f.state, b))
-	b.erase("routed_side")
-	var formed: Dictionary = b["formed_day"]
-	b["formed_day"] = {}
+	b.flight.routed_side = ""
+	var formed: Dictionary = b.ground.formed_day
+	b.ground.formed_day = {}
 	assert_false(BattleParley.due(f.repo, f.state, b))
-	b["formed_day"] = formed
+	b.ground.formed_day = formed
 	f.repo.balance["parley_min_fit_men"] = 10000000
 	assert_false(BattleParley.due(f.repo, f.state, b))
 	f.repo.balance["parley_min_fit_men"] = 500
@@ -144,7 +144,7 @@ func test_present_near_any_own_unit_not_the_battle_place() -> void:
 	var crown := BattleParley.crown_side(f.state, f.battle)
 	var at := Units.at_m(f.repo, f.state, f.battle[crown][0])
 	var radius := int(f.repo.bal("king_battle_reach_m"))
-	f.battle["place_x_m"] = at.x + 50000
+	f.battle.spot.place_x_m = at.x + 50000
 	f.state.king_state["x_m"] = at.x + radius - 100
 	f.state.king_state["y_m"] = at.y
 	assert_true(KingSystem.attends(f.repo, f.state, f.battle))

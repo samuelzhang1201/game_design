@@ -78,7 +78,7 @@ static func order_refusal(repo: DataRepository, state: GameState, req: ActionReq
 ## Whether the regiment may not leave where it fights: it is in a battle, or
 ## defends a town under siege (ECONOMY_SYSTEM.md §5.4).
 static func engaged(repo: DataRepository, state: GameState, code: String) -> bool:
-	if not BattleSystem.battle_of(state, code).is_empty():
+	if BattleSystem.battle_of(state, code) != null:
 		return true
 	var town := ArmyGround.garrison_town(repo, state, code)
 	return town != "" and SiegeSystem.besieged(repo, state, town)

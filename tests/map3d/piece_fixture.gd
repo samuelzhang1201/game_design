@@ -22,7 +22,7 @@ static func figure(node: Node3D, anims: Array = []) -> Map3DPiece:
 ## A battle piece of `node` holding `figures` (Map3DPiece figures), one group each, slots 0, 1, ...
 static func battle(node: Node3D, figures: Array = [], facing_deg := 0) -> Map3DPiece:
 	var p := piece(node)
-	p.battle = Map3DPiece.Battle.new()
+	p.battle = Map3DPiece.InBattle.new()
 	p.battle.facing_deg = facing_deg
 	for i in figures.size():
 		var g := Map3DPiece.Group.new()

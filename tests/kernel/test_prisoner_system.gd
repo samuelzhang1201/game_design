@@ -202,7 +202,7 @@ func test_legacy_capture_without_unique_receipt_is_atomic_error() -> void:
 func test_battle_receivers_need_actual_opposing_presence() -> void:
 	var f := _fixture()
 	var s: GameState = f.state
-	s.battles = [{"id": 1, "att": ["source"], "def": ["u_a"]}]
+	s.battles.assign([Battle.from_dict({"id": 1, "att": ["source"], "def": ["u_a"]})])
 	var before := s.to_dict()
 	assert_false(Prisoners.capture(f.repo, s, _request()).is_ok())
 	assert_eq(s.to_dict(), before)

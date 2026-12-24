@@ -173,7 +173,7 @@ static func _holds(repo: DataRepository, state: GameState, code: String, entry: 
 ## never while it fights a battle; else it
 ## stays where it stands and the entry waits for it.
 static func _camp(repo: DataRepository, state: GameState, code: String, entry: Siege.Entry, town: String) -> void:
-	if _holds(repo, state, code, entry, town) or not BattleSystem.battle_of(state, code).is_empty():
+	if _holds(repo, state, code, entry, town) or BattleSystem.battle_of(state, code) != null:
 		return
 	var e := Units.record(state, code)
 	if e == null:

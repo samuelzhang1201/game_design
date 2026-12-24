@@ -41,7 +41,7 @@ func test_camps_hide_unseen_enemies_and_keep_attacked_packing_progress() -> void
 	camp.phase = "packing"
 	camp.build_progress = 1
 	camp.pack_start_day = 3
-	state.battles = [{"id": 33, "att": [code], "def": [], "status": "active"}]
+	state.battles.assign([Battle.from_dict({"id": 33, "att": [code], "def": [], "status": "active"})])
 	var bridge := Bridge.new()
 	var snapshot: Dictionary = bridge.make(repo, state)
 	assert_true(snapshot["camps"].has(code))

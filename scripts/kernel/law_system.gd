@@ -247,8 +247,8 @@ static func prisoner_refusal(repo: DataRepository, state: GameState, batch: Pris
 		return Msg.ok()
 	var battle_id := BattleSystem.canonical(state, batch.battle_id)
 	var battle := BattleSystem.battle_by_id(state, battle_id)
-	if battle.is_empty():
-		battle = state.battle_records.get(str(battle_id), {})
+	if battle == null:
+		battle = Battle.from_dict(state.battle_records.get(str(battle_id), {}))
 	var cohort: MilitaryCohort = state.military_cohorts.get(batch.source_cohort)
 	var source := cohort.unit_code if cohort != null else ""
 	if source != "" and BattleRules.binds(battle, "noble_ransom", "allow", state.absolute_day(),

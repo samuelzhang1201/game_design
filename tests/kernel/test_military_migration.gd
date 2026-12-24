@@ -348,7 +348,7 @@ func test_main_weighted_sources_are_160_rural_20_urban() -> void:
 func test_main_split_preserves_first_id_inventory_and_typed_references() -> void:
 	var f := _compat_fixture(601, 2)
 	var s: GameState = f.state
-	s.battles = [{"att": ["saved"], "def": [], "id": 7, "ended": true}]
+	s.battles.assign([Battle.from_dict({"att": ["saved"], "def": [], "id": 7, "ended": true})])
 	s.war_drafts = {"saved": WarDraft.halt()}
 	s.law_in_force = {"unit:saved": {"camp": {"value": "on"}}}
 	s.supply_lines = {"saved": {"fee_milli": 13, "m_bought": {"house": 7}}}
@@ -669,11 +669,12 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 		var distance := BattleCells.cell_m(repo)
 		preload("res://tests/invasion_play.gd").place(repo, state, code, origin + Vector2i(distance, 0), ArmySystem.ORDER_STANDBY)
 	BattleContacts.prepare_day(repo, state)
-	var battle: Dictionary = state.battles[0]
+	var battle: Battle = state.battles[0]
 	battle.rounds = 2
 	battle.last_resolved_day = 9
-	for field: String in ["actions", "parley", "formations"]:
-		battle.erase(field)
+	battle.conduct.actions = {}
+	battle.talk.parley = {}
+	battle.conduct.formations = {}
 	var battle_id := int(battle.id)
 	var saved := state.to_dict()
 	saved.erase("military_migration")
@@ -702,15 +703,17 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	var result := _migrate()
 	assert_true(result.is_ok(), str(result.error))
 	if not result.is_ok(): return
-	var imported: Dictionary = state.battles[0]
+	var imported: Battle = state.battles[0]
 	assert_eq(BattleOrders.kind(imported, "att"), "attack", "saved main engagement retains its active fighting default")
 	assert_eq(BattleOrders.kind(imported, "def"), "hold")
-	assert_false(Msg.is_blank(imported.actions.att.reason))
-	assert_false(Msg.is_blank(imported.actions.def.reason))
-	assert_true(imported.has("parley"))
-	assert_true(imported.has("formations"))
-	for key: String in battle:
-		assert_eq(imported[key], battle[key], key)
+	assert_false(Msg.is_blank(imported.conduct.actions.att.reason))
+	assert_false(Msg.is_blank(imported.conduct.actions.def.reason))
+	assert_true(not imported.talk.parley.is_empty())
+	assert_true(not imported.conduct.formations.is_empty())
+	var row := imported.to_dict()
+	var drawn := battle.to_dict()
+	for key: String in drawn:
+		assert_eq(row[key], drawn[key], key)
 	assert_eq(StateRecord.save_table(state.regiments), live, "import spends no carried supply or movement")
 	assert_eq(StateRecord.save_table(state.foes), foes, "foreign carried supply and movement are also preserved")
 	assert_eq(state.day_resolution, cursor, "processed battle and substep cursors remain authoritative")
@@ -724,13 +727,30 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	var food_before := int(state.foes[foe].supplies)
 	assert_eq(engine.resolve_day(state).status, "complete")
 	assert_eq(int(state.foes[foe].supplies), food_before, "host-less contact fixture spends no enemy meal or replayed prior attack supply cost")
-	assert_eq(int(state.battles[0].rounds), 2, "the already processed saved round never replays")
+	assert_eq(state.battles[0].rounds, 2, "the already processed saved round never replays")
 	assert_eq(state.day, 11)
 	var before_next: Dictionary = StateRecord.save_table(state.military_cohorts)
 	var next_day := engine.resolve_day(state)
 	assert_eq(next_day.status, "complete")
-	assert_eq(int(state.battles[0].rounds), 3, "the next legal day actually engages")
+	assert_eq(state.battles[0].rounds, 3, "the next legal day actually engages")
 	assert_ne(StateRecord.save_table(state.military_cohorts), before_next, "engagement applies its actual personnel losses")
+
+## A side may be empty in a sound save, its units gone until the battle closes; a row with no list
+## for a side is damaged.
+func test_main_v7_battle_is_refused_only_without_a_side_list() -> void:
+	var saved := _main_v7_save()
+	saved.battles = [{"id": 1, "att": [], "def": [], "start_day": 1, "rounds": 0, "town": ""}]
+	state = GameState.from_dict(JSON.parse_string(JSON.stringify(saved)))
+	var result := _migrate()
+	assert_true(result.is_ok(), str(result.error))
+	for damage: Variant in [null, "nobody"]:
+		saved.battles = [{"id": 1, "att": [], "def": damage, "start_day": 1, "rounds": 0, "town": ""}]
+		if damage == null:
+			saved.battles[0].erase("def")
+		state = GameState.from_dict(JSON.parse_string(JSON.stringify(saved)))
+		var before := state.to_dict()
+		assert_false(_migrate().is_ok())
+		assert_eq(state.to_dict(), before)
 
 ## A receipt says that its event happened: a damaged result does not keep the reign from loading,
 ## and the loss is not taken a second time.

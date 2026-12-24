@@ -277,15 +277,15 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 	assert_eq(state.day_resolution["battle_step"], "fighting",
 		"the saved cursor pauses after substep contact and before that battle's first round")
 	assert_eq(state.battles.size(), 1)
-	var battle: Dictionary = state.battles[0]
-	var p := String((battle["def"] as Array)[0])
-	var f := String((battle["att"] as Array)[0])
+	var battle: Battle = state.battles[0]
+	var p := String((battle.def as Array)[0])
+	var f := String((battle.att as Array)[0])
 	var blocked_p := int(state.regiments[p].x_m)
 	var blocked_f := int(state.foes[f].x_m)
 	assert_eq(blocked_p, p_start + 1000, "the player completes the daily movement budget before contact")
 	assert_eq(blocked_f, foe_start - 1000, "the foe completes the daily movement budget before contact")
 	assert_eq(int(state.foes[f].x_m), int(state.regiments[p].x_m))
-	assert_eq(int(battle["rounds"]), 0, "no battle round before confirmation")
+	assert_eq(int(battle.rounds), 0, "no battle round before confirmation")
 	assert_eq(int(state.day_resolution["march_entries"][unrelated]["x_m"]),
 		int(state.regiments[unrelated].x_m), "the unrelated column's saved cursor matches its moved state")
 	var pending: Dictionary = state.day_resolution["pending_decision"]
@@ -386,14 +386,14 @@ func test_second_battle_does_not_replay_first() -> void:
 	assert_gt(int(second.decision["substep_index"]), int(first.decision["substep_index"]))
 	var first_battle := BattleSystem.battle_by_id(state, first_id)
 	var second_battle := BattleSystem.battle_by_id(state, second_id)
-	assert_eq(int(first_battle["rounds"]), 1, "the earlier battle already fought before the later encounter")
-	for code: String in first_battle["att"] + first_battle["def"]:
+	assert_eq(first_battle.rounds, 1, "the earlier battle already fought before the later encounter")
+	for code: String in first_battle.att + first_battle.def:
 		var entry := Units.record_or_start(repo, state, code)
 		assert_eq(ArmySystem.fit_count(repo, state, code), 90)
 		assert_eq(Personnel.count(state, code, "wounded"), 5)
 		assert_eq(Personnel.count(state, code, "dead"), 5)
-	assert_eq(int(second_battle["rounds"]), 0, "the pending battle has not fought")
-	for code: String in second_battle["att"] + second_battle["def"]:
+	assert_eq(second_battle.rounds, 0, "the pending battle has not fought")
+	for code: String in second_battle.att + second_battle.def:
 		var entry := Units.record_or_start(repo, state, code)
 		assert_eq(ArmySystem.fit_count(repo, state, code), 100)
 	assert_eq(state.metrics["treasury"], 100.0)
@@ -469,7 +469,7 @@ func test_later_substep_reinforcement_joins_after_round_and_fights_once_in_line(
 	DayResolution.acknowledge(state.day_resolution, token, "continue")
 	var first_day := engine.resolve_day(state)
 	assert_eq(first_day.status, "complete")
-	var battle_id := int(state.battles[0]["id"])
+	var battle_id := state.battles[0].id
 	var rounds_day_one: Array = (first_day.journal["battles"] as Array).filter(
 		func(event: Dictionary) -> bool: return int(event.get("battle_id", -1)) == battle_id and String(event.get("kind", "")) == "round")
 	var joins_day_one: Array = (first_day.journal["battles"] as Array).filter(
@@ -639,9 +639,9 @@ func test_unversioned_started_feature_day_keeps_its_completed_work() -> void:
 	var data := SuiteData.open_country(SuiteData.repo())
 	var state := BattleScenario.contact(data, 10)
 	var fights := BattleContacts.prepare_day(data, state)
-	var token := "%d:encounter:%d" % [state.absolute_day(), int(state.battles[0].id)]
+	var token := "%d:encounter:%d" % [state.absolute_day(), state.battles[0].id]
 	var tx := {"day": state.absolute_day(), "month_end": false, "phase": "encounters",
-		"battle_ids": state.battles.map(func(b: Dictionary) -> int: return int(b.id)), "battle_index": 0,
+		"battle_ids": state.battles.map(func(b: Battle) -> int: return b.id), "battle_index": 0,
 		"battle_step": "", "pending_decision": {}, "consumed_tokens": [],
 		"journal": {"works": [{"fixture": "already completed"}], "arrivals": [], "couriers": [],
 			"battles": fights, "sieges": [], "raids": [], "supply": [], "conduct": [], "ai": []}}
@@ -672,7 +672,7 @@ func test_saved_battle_cursor_past_end_is_refused_atomically_in_v3_and_v4() -> v
 		tx.phase_cursor = DayResolution.PHASES.find(tx.phase)
 		tx.substep_index = 9
 		tx.battle_step = "fighting"
-		tx.battle_ids = [int(state.battles[0].id)]
+		tx.battle_ids = [state.battles[0].id]
 		tx.battle_index = 2
 		tx.pending_decision = {}
 		state.day_resolution = tx

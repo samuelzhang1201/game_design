@@ -24,7 +24,7 @@ func test_encounter_blocks_before_any_round_and_retries_do_nothing() -> void:
 	assert_eq(out.status, "blocked")
 	assert_eq(s.day, 10)
 	assert_eq(s.battles.size(), 1)
-	assert_eq(int(s.battles[0]["rounds"]), 0)
+	assert_eq(s.battles[0].rounds, 0)
 	for e: Regiment in s.foes.values():
 		assert_eq(int(e.dead), 0)
 	var held := SaveLoad.state_hash(s)
@@ -49,7 +49,7 @@ func test_acknowledge_resumes_same_day_once() -> void:
 	var out := _resolve(engine, s)
 	assert_eq(out.status, "complete")
 	assert_eq(s.day, 11)
-	assert_eq(int(s.battles[0]["rounds"]), 1)
+	assert_eq(s.battles[0].rounds, 1)
 	assert_eq(out.journal["battles"].filter(func(e: Dictionary) -> bool: return e["kind"] == "start").size(), 1)
 	assert_eq(s.get("day_resolution"), {})
 
@@ -117,7 +117,7 @@ func test_acknowledged_save_does_not_ask_again() -> void:
 	var loaded := Scenario.roundtrip(s)
 	assert_eq(_resolve(TickEngine.new(repo), loaded).status, "complete")
 	assert_eq(loaded.day, 11)
-	assert_eq(int(loaded.battles[0]["rounds"]), 1)
+	assert_eq(loaded.battles[0].rounds, 1)
 
 func test_each_first_contact_is_acknowledged_before_its_losses() -> void:
 	var s := Scenario.two_battles(repo, 10)
@@ -135,8 +135,8 @@ func test_each_first_contact_is_acknowledged_before_its_losses() -> void:
 	var second := engine.resolve_day(s)
 	assert_eq(second.status, "blocked")
 	assert_ne(second.decision["token"], first.decision["token"])
-	assert_eq(int(BattleSystem.battle_by_id(s, int(first.decision["battle_id"]))["rounds"]), 1)
-	assert_eq(int(BattleSystem.battle_by_id(s, int(second.decision["battle_id"]))["rounds"]), 0)
+	assert_eq(BattleSystem.battle_by_id(s, int(first.decision["battle_id"])).rounds, 1)
+	assert_eq(BattleSystem.battle_by_id(s, int(second.decision["battle_id"])).rounds, 0)
 	var loaded := Scenario.roundtrip(s)
 	var resumed := TickEngine.new(repo)
 	assert_eq(resumed.resolve_day(loaded).decision, second.decision)
@@ -171,7 +171,7 @@ func test_camp_pack_deadline_survives_blocked_json_resume() -> void:
 	var state: GameState = Scenario.contact(repo, 10)
 	var code := ""
 	for candidate: String in state.regiments:
-		if BattleSystem.battle_of(state, candidate).is_empty():
+		if BattleSystem.battle_of(state, candidate) == null:
 			code = candidate
 			break
 	assert_ne(code, "", "fixture leaves a regiment outside the encounter")

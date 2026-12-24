@@ -32,16 +32,16 @@ func _fixture(protected_source: int, reverse := false) -> Dictionary:
 		var agreed := {}
 		if i == 0:
 			agreed["herald_safety"] = {"policy": "protect", "until_day": state.absolute_day()}
-		var battle := {"id": protected_source if i == 0 else 3 - protected_source,
+		var battle := Battle.from_dict({"id": protected_source if i == 0 else 3 - protected_source,
 			"att": att, "def": def, "rounds": 0, "start_day": 5, "town": "",
 			"place_x_m": 0, "place_y_m": 0, "actions": {},
-			"parley": {"agreed": agreed, "parties": {"att": att.duplicate(), "def": def.duplicate()}}}
+			"parley": {"agreed": agreed, "parties": {"att": att.duplicate(), "def": def.duplicate()}}})
 		BattleFormation.ensure(battle)
 		BattleDeployment.lay_out(repo, state, battle)
 		state.battles.append(battle)
 	BattleMerge.day(repo, state)
 	for side: String in BattleSystem.SIDES:
-		(state.battles[0][side] as Array).sort()
+		state.battles[0].units(side).sort()
 	return {"repo": repo, "state": state, "protected": protected}
 
 func _heralds(f: Dictionary) -> Array:
@@ -73,20 +73,20 @@ func test_expired_or_fighting_agreement_has_no_herald() -> void:
 
 func test_departed_party_does_not_protect_an_unrelated_ally_or_disclose_to_foreign_realm() -> void:
 	var f := _fixture(1)
-	var battle: Dictionary = f.state.battles[0]
+	var battle: Battle = f.state.battles[0]
 	for side: String in BattleSystem.SIDES:
-		(battle[side] as Array).erase(f.protected)
+		battle.units(side).erase(f.protected)
 	assert_eq(_heralds(f), [])
 	assert_eq(BattlePresentation.map_snapshot(f.repo, f.state, f.repo.resolve_realm("raider_realm")),
 		{"map_units": {}, "battle_signals": [], "duel_shows": [], "envoy_shows": [], "fields": []})
 
 func test_departed_counterparty_cannot_be_replaced_by_an_unrelated_opponent() -> void:
 	var f := _fixture(2)
-	var battle: Dictionary = f.state.battles[0]
-	var parties: Dictionary = battle.sources["2"].parley.parties
+	var battle: Battle = f.state.battles[0]
+	var parties: Dictionary = battle.sources["2"].talk.parley.parties
 	for side: String in BattleSystem.SIDES:
 		for code: String in parties[side]:
 			if code != f.protected:
 				for live_side: String in BattleSystem.SIDES:
-					(battle[live_side] as Array).erase(code)
+					battle.units(live_side).erase(code)
 	assert_eq(_heralds(f), [])

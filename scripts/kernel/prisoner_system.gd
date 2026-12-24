@@ -147,9 +147,9 @@ static func capture(repo: DataRepository, state: GameState, taking: Capture) -> 
 		else:
 			taken.append(move)
 	var receiver_side := ""
-	if not battle.is_empty():
+	if battle != null:
 		for code: String in codes:
-			var side := "att" if code in battle.get("att", []) else "def" if code in battle.get("def", []) else ""
+			var side := "att" if code in battle.att else "def" if code in battle.def else ""
 			if side.is_empty() or (receiver_side != "" and receiver_side != side):
 				return Captured.not_done(Msg.diag("prisoner_system.capture_receivers_actually_share_one"))
 			receiver_side = side
@@ -161,7 +161,7 @@ static func capture(repo: DataRepository, state: GameState, taking: Capture) -> 
 		var refusal := __source_refusal(repo, state, taking, move, cohort)
 		if not Msg.is_ok(refusal):
 			return Captured.not_done(refusal)
-		if receiver_side != "" and not cohort.unit_code in battle.get("def" if receiver_side == "att" else "att", []):
+		if receiver_side != "" and not cohort.unit_code in battle.units("def" if receiver_side == "att" else "att"):
 			return Captured.not_done(Msg.diag("prisoner_system.capture_sources_belong_opposing_battlefield"))
 		if cohort.has_person():
 			if people.has(cohort.person_id):
@@ -230,13 +230,13 @@ static func capture(repo: DataRepository, state: GameState, taking: Capture) -> 
 		if not away.is_ok():
 			return Captured.not_done(away.error)
 	# bare battle records carry no place
-	var place: Variant = BattleSystem.place_label(repo, state, battle) if battle.has("town") else Msg.make("prisoner.the_field")
+	var place: Variant = BattleSystem.place_label(repo, state, battle.town, battle.at()) if battle != null else Msg.make("prisoner.the_field")
 	var loss_id := "capture:" + taking.id
 	var charged := FamilyLosses.consume(repo, state, loss_id, taken, {"place": place, "order": Msg.make("battle.reason.capture")})
-	if charged.is_ok() and not battle.is_empty() and not (battle.get("family_loss_ids", []) as Array).has(loss_id):
+	if charged.is_ok() and battle != null and not (battle.book.family_loss_ids as Array).has(loss_id):
 		battle = BattleSystem.edit_by_id(state, taking.battle_id)
-		battle["family_loss_ids"] = battle.get("family_loss_ids", []) + [loss_id]
-		battle["family_changes"] = battle.get("family_changes", []) + charged.rows
+		battle.book.family_loss_ids = battle.book.family_loss_ids + [loss_id]
+		battle.book.family_changes = battle.book.family_changes + charged.rows
 	state.prisoner_batches.merge(batches)
 	CustodyEvent.file(state, taking.id, request, batches.keys())
 	return __captured(state, taking.id)
@@ -413,7 +413,7 @@ static func settle_unguarded(repo: DataRepository, state: GameState) -> Answer:
 	var codes := holders.keys()
 	codes.sort()
 	for code: String in codes:
-		if MilitaryRoster.fit(state, code) > 0 or not BattleSystem.battle_of(state, code).is_empty():
+		if MilitaryRoster.fit(state, code) > 0 or BattleSystem.battle_of(state, code) != null:
 			continue
 		var result := holder_defeated(repo, state, code, [], "unguarded:%d:%s" % [state.absolute_day(), code])
 		if not result.is_ok():

@@ -57,10 +57,10 @@ static func refresh(repo: DataRepository, state: GameState, code: String, entry:
 	elif BattleTaskSystem.pursuing(repo, state, code):
 		run = {"mode": "run", "reason": "pursuit", "until": "task_end"}
 	else:
-		for battle: Dictionary in state.battles:
+		for battle: Battle in state.battles:
 			if joins(repo, state, code, entry, battle):
 				run = {"mode": "run", "reason": "join_battle", "until": "battle_over",
-					"battle_id": int(battle["id"])}
+					"battle_id": int(battle.id)}
 				break
 		if run.is_empty():
 			var town := key_point(repo, state, code, entry)
@@ -102,8 +102,8 @@ static func holds(repo: DataRepository, state: GameState, code: String, entry: R
 		return entry.tie.disengaging == 1
 	if gait.until == "task_end":
 		return BattleTaskSystem.pursuing(repo, state, code)
-	for battle: Dictionary in state.battles:
-		if int(battle["id"]) == (gait.battle_id if gait.holds("battle_id") else -1):
+	for battle: Battle in state.battles:
+		if int(battle.id) == (gait.battle_id if gait.holds("battle_id") else -1):
 			return joins(repo, state, code, entry, battle)
 	return false
 
@@ -112,16 +112,16 @@ static func holds(repo: DataRepository, state: GameState, code: String, entry: R
 ## battle_contact_km of the battle's place, and a unit of its own side (the
 ## crown's regiments, or the foes) fights there, so the side knows of it.
 static func joins(repo: DataRepository, state: GameState, code: String, entry: Regiment,
-		battle: Dictionary) -> bool:
-	if not BattleSystem.battle_of(state, code).is_empty():
+		battle: Battle) -> bool:
+	if BattleSystem.battle_of(state, code) != null:
 		return false
-	var dx := entry.dest_x_m - int(battle.get("place_x_m", 0))
-	var dy := entry.dest_y_m - int(battle.get("place_y_m", 0))
+	var dx := entry.dest_x_m - battle.at().x
+	var dy := entry.dest_y_m - battle.at().y
 	var reach := int(repo.bal("battle_contact_km") * 1000)
 	if dx * dx + dy * dy > reach * reach:
 		return false
 	var own: Dictionary = state.foes if state.foes.has(code) else state.regiments
-	for member: String in (battle["att"] as Array) + (battle["def"] as Array):
+	for member: String in (battle.att as Array) + (battle.def as Array):
 		if own.has(member):
 			return true
 	return false

@@ -17,7 +17,7 @@ class Sample:
 	func men() -> int:
 		return groups.reduce(func(sum: int, group: Map3DPiece.Group) -> int: return sum + group.count, 0)
 
-	## What its block is built anew for when it changes (Map3DPiece.Battle.sample_key).
+	## What its block is built anew for when it changes (Map3DPiece.InBattle.sample_key).
 	func key() -> Array:
 		var out: Array = [facing_deg, lay_deg, closed, tactic]
 		for group in groups:
@@ -32,48 +32,48 @@ static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Samp
 	if state == null or code.begins_with(Sighting.GHOST_CODE):
 		return null
 	var battle := BattleSystem.battle_of(state, code)
-	if battle.is_empty() or _left(ctx, game, battle, code) or not game.regiments().any(
+	if battle == null or _left(ctx, game, battle, code) or not game.regiments().any(
 			func(reg: Dictionary) -> bool: return String(reg["regiment_code"]) == code):
 		return null
 	var out := Sample.new()
-	out.battle = int(battle.get("id", -1))
+	out.battle = battle.id
 	out.facing_deg = BattleDeployment.facing(ctx.repo, state, battle, code)
 	out.lay_deg = out.facing_deg
-	if battle.has("deployment_axis_deg"):
+	if battle.ground.deployment_axis_deg >= 0:
 		var axis := BattleDeployment.axis_of(battle)
-		out.lay_deg = WarFront.facing_deg(-axis if code in battle["att"] else axis)
+		out.lay_deg = WarFront.facing_deg(-axis if code in battle.att else axis)
 	out.tactic = tactic_of(game, battle, code)
 	out.groups = _block(ctx.repo, state, battle, code, out.tactic)
-	out.closed = battle.has("joined_day") or not BattleDeployment.standoff_on(ctx.repo, battle)
+	out.closed = battle.ground.joined_day >= 0 or not BattleDeployment.standoff_on(ctx.repo, battle)
 	return out
 
 
 ## The tactic `code` is drawn in: one the player is weighing for it (`Map3DGameView.weighed`), else its
 ## own. A foe's shows only once the lines have closed: until then he stands in the plain block.
-static func tactic_of(game: Map3DGameView, battle: Dictionary, code: String) -> String:
-	if game.fogged(code) and not battle.has("joined_day"):
+static func tactic_of(game: Map3DGameView, battle: Battle, code: String) -> String:
+	if game.fogged(code) and not battle.ground.joined_day >= 0:
 		return ""
 	return String(game.weighed.get(code, BattleTacticUse.of(battle, code)))
 
 
 ## Whether `code` is on its way out of `battle`, which lists it still: it has given up its cell and
 ## nobody strikes it today. It is drawn as any unit on its road, or in the town it has reached.
-static func _left(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary, code: String) -> bool:
+static func _left(ctx: Map3DContext, game: Map3DGameView, battle: Battle, code: String) -> bool:
 	return BattleLines.cell_of(battle, code).is_empty() and BattleEngagement.leaving(game.state(), battle, code) \
 		and not fights(ctx, game, battle).any(func(fight: Dictionary) -> bool:
 			return BattleSystem.SIDES.any(func(side: String) -> bool: return code in BattlePairs.fighters(fight, side)))
 
 
 ## The fights of `battle` today (BattleEngagement.pairs), worked out once a revision.
-static func fights(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary) -> Array[Dictionary]:
-	return game.per_revision(StringName("battle_fights|%d" % int(battle.get("id", 0))),  # a hand-built battle may carry none
+static func fights(ctx: Map3DContext, game: Map3DGameView, battle: Battle) -> Array[Dictionary]:
+	return game.per_revision(StringName("battle_fights|%d" % int(battle.id)),  # a hand-built battle may carry none
 		func() -> Array[Dictionary]: return BattleEngagement.pairs(ctx.repo, game.state(), battle))
 
 
 ## The figures of `code`: a full block for the men it brought to the battle, thinned from the back
 ## as it loses them (Map3DBlock.figures), its men shared out among them; both as the crown knows
 ## them (KnownStrength), so the block tells no more than the unit's bar.
-static func _block(repo: DataRepository, state: GameState, battle: Dictionary, code: String, tactic: String) -> Array[Map3DPiece.Group]:
+static func _block(repo: DataRepository, state: GameState, battle: Battle, code: String, tactic: String) -> Array[Map3DPiece.Group]:
 	var known := KnownStrength.of(repo, state, battle, code)
 	var men := known.men
 	var figures := Map3DBlock.figures(repo, men, known.brought)
@@ -103,7 +103,7 @@ static func build(repo: DataRepository, reg: Dictionary, sampled: Sample,
 	b.footprint = MapRegiments.army_piece(repo, reg)
 	b.node.top_level = true
 	var piece := Map3DPiece.new(b)
-	piece.battle = Map3DPiece.Battle.new()
+	piece.battle = Map3DPiece.InBattle.new()
 	sync(repo, reg, piece, sampled)
 	if not starts.is_empty():
 		piece.battle.starts = starts   # paired to the groups at their first placing (Map3DBattleWalk.lanes)
@@ -218,9 +218,9 @@ static func _broken_up(piece: Map3DPiece.Stand, targets: PackedVector2Array, abr
 static func set_off_together(state: GameState, pieces: Dictionary) -> void:
 	if state == null:
 		return
-	for battle: Dictionary in state.battles:
+	for battle: Battle in state.battles:
 		var blocks: Array[Map3DPiece] = []
-		for code: String in battle["att"] + battle["def"]:
+		for code: String in battle.att + battle.def:
 			var piece: Map3DPiece = pieces.get(code)
 			if piece != null and piece.in_battle() and piece.battle.forming:
 				piece.battle.forming = false
@@ -262,7 +262,7 @@ static func _turning_s(piece: Map3DPiece) -> float:
 
 ## Nobody of a block on the march waits for the man who fell ahead of him: the men stepping up set
 ## off from where they are and stand in their places when the block stands.
-static func _take_along(battle: Map3DPiece.Battle) -> void:
+static func _take_along(battle: Map3DPiece.InBattle) -> void:
 	for group in battle.groups:
 		var fig := group.figure.figure
 		if fig.step_up:
@@ -594,7 +594,7 @@ static func stand_xz(ctx: Map3DContext, piece: Map3DPiece, group: Map3DPiece.Gro
 
 
 ## Where `place` of a block of `shape` lies round `battle`'s unit, world XZ.
-static func spot_xz(battle: Map3DPiece.Battle, shape: Map3DBlock.Shape, place: Map3DBlock.Place) -> Vector2:
+static func spot_xz(battle: Map3DPiece.InBattle, shape: Map3DBlock.Shape, place: Map3DBlock.Place) -> Vector2:
 	var face := WarFront.facing_vector(battle.lay_deg)
 	var spot := Map3DBlock.spot(shape, place)
 	return battle.centre + Vector2(-face.y, face.x) * spot.x + face * spot.y

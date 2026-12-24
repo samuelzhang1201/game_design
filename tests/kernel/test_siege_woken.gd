@@ -123,7 +123,7 @@ func test_the_woken_unit_returns_with_its_losses() -> void:
 func test_a_woken_unit_in_battle_waits() -> void:
 	var f := _woken()
 	var s: GameState = f.s
-	s.battles.append({"id": 999, "att": [f.unit], "def": [f.seat], "town": f.town})
+	s.battles.append(Battle.from_dict({"id": 999, "att": [f.unit], "def": [f.seat], "town": f.town}))
 	s.sieges.erase(f.id)
 	TownMilitia.send_back(repo, s)
 	assert_true(s.foes.has(f.seat), "not while it fights")

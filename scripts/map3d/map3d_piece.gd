@@ -19,7 +19,7 @@ var turn: Turn
 ## Its men walking in out of a battle; null when none. Owner: Map3DRally.
 var rally: Rally
 ## A battle piece's groups and their walks' clock; null for an ordinary piece. Owner: Map3DBattleGroups.
-var battle: Battle
+var battle: InBattle
 ## A battle group's figure: its walk, its turn in place, its duel steps; null otherwise.
 var figure: Figure
 ## What the glow, the dress and the signals last drew it with: each file's own.
@@ -172,7 +172,7 @@ class Group:
 	var screen_bounds: Array = []  ## [x, y, w, h] its figure covers on screen, design px
 
 
-class Battle:
+class InBattle:
 	var id := -1  ## the battle it stands in
 	var groups: Array[Group] = []
 	var starts: Array[Stand] = []  ## where the block it replaces stood, until the first placing pairs them

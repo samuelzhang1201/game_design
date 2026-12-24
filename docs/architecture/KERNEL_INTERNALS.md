@@ -177,17 +177,21 @@ one into the state:
    checks every kernel record). How the save lies decides only `to_dict` and `read`, never
    which class a field belongs to.
 5. Look for what read the table as plain data: `table.hash()` now sees only which records are
-   in it, so a cache key adds `StateRecord.revision_of(table)`, and `duplicate(true)` copies
-   the table and not the records in it.
+   in it, so a cache key adds `StateRecord.revision_of(table)` (`revision_of_list` for a
+   list), `==` compares identity, and `duplicate(true)` copies the table and not the records
+   in it.
 
 `touch()` on a shared record is an error. In the test suite (`StateTx.check_shared`) a
 transaction that ends also compares every record it shared with how it began, which finds a
 field set from outside or without a `touch()`.
 
-A battle is still a Dictionary in the list `battles`, and has the same two doors as a
-record: whoever writes one takes it with `BattleSystem.edit_by_id` (or `edit_all`, for every
-battle), a reader takes `battle_of` or `battle_by_id`. A variable taken before a transaction
-committed battles still holds the old one.
+A `Battle` (`battle.gd`) is a record in the list `battles`. Whoever writes one takes it with
+`BattleSystem.edit_by_id` (or `edit_all`, for every battle), a reader takes `battle_of` or
+`battle_by_id`; each is null when there is no such battle. A variable taken before a
+transaction committed battles still holds the old one. Its groups (`ground`, `conduct`,
+`talk`, `flight`, `happenings`, `book`) are flat parts and always there; `spot`, the place of
+a battle, is null when the save names none. `conduct.tactics` is null until the choice was
+offered; `chosen()` reads it.
 
 Derived indexes are never saved and are rebuilt when stale:
 
@@ -383,9 +387,6 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 
 ## 10. Known debts
 
-- `regiments`, `foes` and `battles` are still dictionaries (#490 M4, deferred). Their
-  records carry many optional keys; `battles` is nested and edited in place. Typing
-  them would need journaling through `StateTx` like the military tables.
 - `GameState.copy()` clones the typed tables one record at a time; test fixtures pay
   for it (about 28 ms on the opening state).
 - The day's cost is mostly algorithmic (contact detection, marching, reorganization),

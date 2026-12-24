@@ -60,9 +60,9 @@ func test_unknown_target_own_condition_law_and_affordability_still_refuse() -> v
 	assert_ne(_quote(f, "not-a-battle-member").reason, Msg.ok())
 	assert_ne(_quote(f, f.b).reason, Msg.ok(), "A friendly unit is not an enemy target")
 	Regiment.edit_of(f.state, f.enemy).tie.captured = true
-	f.state.battles[0]["parley"] = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	f.state.battles[0].talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	assert_eq(_quote(f).reason, Msg.make("order.refused.unit_task_forbidden"))
-	f.state.battles[0].erase("parley")
+	f.state.battles[0].talk.parley = {}
 	f.state.metrics.treasury = 2
 	assert_eq(_quote(f).reason, Msg.make("order.refused.task_no_fee"))
 	f.state.metrics.treasury = 3

@@ -24,10 +24,10 @@ static func field(repo: DataRepository, seed_value: int, att: Array, def: Array,
 	state.ai_hosts.clear()
 	for arm: Dictionary in repo.world_table("military", "unit_types").values():
 		arm["crew"] = "1"
-	var battle := {"id": ID, "att": __units(repo, state, state.regiments, att, 1, people),
+	var battle := Battle.from_dict({"id": ID, "att": __units(repo, state, state.regiments, att, 1, people),
 		"def": __units(repo, state, state.foes, def, -1, people), "rounds": 0, "start_day": state.absolute_day(), "town": "",
-		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}}
-	state.battles = [battle]
+		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
+	state.battles.assign([battle])
 	for side: String in BattleSystem.SIDES:
 		for code: String in battle[side]:
 			BattleBreak.bring(battle, side, code)
@@ -85,7 +85,7 @@ static func next_day(f: Dictionary) -> void:
 static func draw_up(f: Dictionary) -> Dictionary:
 	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	for i: int in 4:
-		if f.battle["cells"].keys().all(func(code: String) -> bool: return BattleDeployment.formed(f.battle, code)):
+		if f.battle.ground.cells.keys().all(func(code: String) -> bool: return BattleDeployment.formed(f.battle, code)):
 			return f
 		next_day(f)
 	push_error("battle_drawn_up: the lines never formed")
