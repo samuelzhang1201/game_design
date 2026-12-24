@@ -4,8 +4,6 @@ extends RefCounted
 ## fulfillment; only the latter moves money or releases civilian personnel.
 
 const KINDS: Array[String] = ["ransom", "exchange", "release"]
-## A realm the world holds no treasury of (purse_of).
-const NO_PURSE := -1
 
 
 ## The terms an order asked for, read and checked for their shape.
@@ -233,22 +231,25 @@ static func valuation_of(repo: DataRepository, state: GameState, terms: Prisoner
 				return valued
 			wealth = int(person.attributes.get("wealth", wealth))
 		asking += some.count * (int(row["base_gold"]) + wealth * int(row["wealth_gold_per_point"]))
-	var purse := purse_of(repo, state, terms.payer)
-	if purse == NO_PURSE:
+	if not __has_purse(repo, state, terms.payer):
 		valued.error = Msg.make("order.refused.prisoner_no_treasury")
 		return valued
 	valued.valuation = PrisonerProposal.Valuation.new()
 	valued.valuation.asking_gold = asking
-	valued.valuation.affordable_gold = mini(asking, maxi(0, purse))
+	valued.valuation.affordable_gold = mini(asking, maxi(0, purse_of(repo, state, terms.payer)))
 	return valued
 
 
-## What `realm` could pay today; of the crown's gold, what no order has reserved.
+## What `realm` could pay today, nothing where it has no purse; of the crown's gold, what no order has reserved.
 static func purse_of(repo: DataRepository, state: GameState, realm: String) -> int:
 	if realm == repo.resolve_realm("player_realm"):
 		return BattleOrders.available_gold(state)
-	var funds: Variant = WorldLedger.value_of(repo, state, __treasury(repo, realm))
-	return NO_PURSE if funds == null else floori(float(funds))
+	return floori(float(WorldLedger.value_of(repo, state, __treasury(repo, realm)))) if __has_purse(repo, state, realm) else 0
+
+
+## Whether the world holds a treasury of `realm`; a purse below nothing is one too.
+static func __has_purse(repo: DataRepository, state: GameState, realm: String) -> bool:
+	return WorldLedger.value_of(repo, state, __treasury(repo, realm)) != null
 
 
 static func __treasury(repo: DataRepository, realm: String) -> String:

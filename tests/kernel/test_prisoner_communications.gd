@@ -384,8 +384,9 @@ func test_an_older_saves_proposal_is_read_and_goes_on() -> void:
 	row.proposal_result = {"id": "ransom52", "status": "proposed", "required_parties": row.frozen.required_parties, "valuation": row.valuation}
 	row.erase("valuation")
 	row.communications.merge({"fulfillment": {}, "received_result": {}})
-	offer.merge({"decision": offer.accepted, "courier_id": 1, "received_day": 0})
-	offer.erase("accepted")
+	assert_eq(offer.answer, "accepted")
+	offer.merge({"decision": true, "courier_id": 1, "received_day": 0})
+	offer.erase("answer")
 	var paid: Dictionary = row.answered.propose
 	row.action_outcomes = {"propose": {"request": ActionRequest.make("PRISONER_PROPOSE", _proposal()).to_dict(),
 		"outcome": paid.outcome.merged({"prisoner_result": {"status": "proposed"}})}}

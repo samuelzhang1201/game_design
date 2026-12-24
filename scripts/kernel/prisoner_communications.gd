@@ -297,15 +297,15 @@ static func __reach_court(repo: DataRepository, state: GameState, id: String, re
 		offer.reason = failure
 		return __letter(id, "offer_failure", realm)
 	var decision := __decision(repo, state, proposal, realm)
-	offer.accepted = decision.is_ok()
-	offer.reason = Msg.make("prisoner.terms_accepted") if offer.accepted else decision.error
+	offer.answer = "accepted" if decision.is_ok() else "rejected"
+	offer.reason = Msg.make("prisoner.terms_accepted") if decision.is_ok() else decision.error
 	return __letter(id, "response", realm)
 
 
 static func __hear_court(state: GameState, id: String, realm: String) -> void:
 	var offer := PrisonerProposal.edit_of(state, id).communications.offers[realm]
 	offer.phase = "received"
-	var heard := PrisonerDisposition.respond(state, id, realm, offer.accepted)
+	var heard := PrisonerDisposition.respond(state, id, realm, offer.answer == "accepted")
 	var proposal := PrisonerProposal.edit_of(state, id)
 	if proposal.communications.visible_status != "unconfirmed":
 		proposal.communications.tell(proposal.status, offer.reason if heard.is_ok() else heard.error)

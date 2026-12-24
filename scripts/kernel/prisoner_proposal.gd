@@ -304,13 +304,13 @@ class Letters:
 class Offer:
 	extends StateRecord
 
-	const ALWAYS: Array[String] = ["phase", "accepted", "reason"]
+	const ALWAYS: Array[String] = ["phase", "answer", "reason"]
 
 	## "riding", "returning", then "received", or "failed" when the court was not reached or its
 	## answer was lost.
 	var phase := "riding"
-	## The court's answer, from the day it is on its way back.
-	var accepted := false
+	## The court's answer, "accepted" or "rejected", from the day it is on its way back; "" before.
+	var answer := ""
 	var reason: Variant = ""
 
 
@@ -320,8 +320,8 @@ class Offer:
 
 	func read(row: Dictionary) -> void:
 		var now := row.duplicate()
-		if row.has("decision"):   # an older save's name for it, null before the answer
-			now["accepted"] = row["decision"] == true
+		if row.get("decision") is bool:   # an older save's name for it, null before the answer
+			now["answer"] = "accepted" if row["decision"] else "rejected"
 		for key: String in ["decision", "courier_id", "received_day"]:
 			now.erase(key)
 		super(now)
@@ -375,19 +375,24 @@ class Paid:
 
 	static func of(order: ActionRequest, done: OrderOutcome) -> Paid:
 		var paid := Paid.new()
-		paid.request_digest = PersonnelReceipt.digest_of(order.to_dict())
+		paid.request_digest = __digest(order.to_dict())
 		paid.outcome = done.clone()
 		return paid
 
 
 	func is_for(order: ActionRequest) -> bool:
-		return request_digest == PersonnelReceipt.digest_of(order.to_dict())
+		return request_digest == __digest(order.to_dict())
+
+
+	## Over whole numbers: 100 before a save and 100.0 after it are the same order.
+	static func __digest(order: Dictionary) -> String:
+		return PersonnelReceipt.digest_of(GameState.whole(order))
 
 
 	## An older save holds the order whole.
 	func read(row: Dictionary) -> void:
 		var now := row.duplicate()
 		if row.has("request"):
-			now["request_digest"] = PersonnelReceipt.digest_of(row["request"])
+			now["request_digest"] = __digest(row["request"])
 			now.erase("request")
 		super(now)

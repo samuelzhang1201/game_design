@@ -54,6 +54,13 @@ func _accepted(proposal: Dictionary) -> void:
 	assert_true(result.is_ok(), str(result.error))
 	assert_true(PrisonerDisposition.respond(state, proposal.id, buyer, true).is_ok())
 
+func test_a_purse_below_nothing_is_a_purse_with_nothing_in_it() -> void:
+	state.world[_treasury(buyer)] = -0.5
+	var result := PrisonerDisposition.propose(repo, state, _proposal())
+	assert_true(result.is_ok(), str(result.error))
+	assert_eq(state.prisoner_proposals.ransom52.valuation.affordable_gold, 0)
+
+
 func test_settlement_releases_once_to_civilians() -> void:
 	var history := state.battle_records.duplicate(true)
 	var people := int(WorldLedger.value_of(repo, state, MilitaryPopulation.path(province, "rural_population")))
