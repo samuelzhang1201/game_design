@@ -1060,9 +1060,6 @@ msgstr "当日结算中止：{why}"
 msgid "campaign.invalid"
 msgstr "无法开始这一朝：{why}"
 
-msgid "campaign.invalid_organization"
-msgstr "编制无效"
-
 msgid "campaign.no_save"
 msgstr "没有找到存档。"
 

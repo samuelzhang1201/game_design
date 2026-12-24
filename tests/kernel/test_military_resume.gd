@@ -48,7 +48,7 @@ func test_saved_second_encounter_resumes_then_upgrades_once() -> void:
 		DayResolution.acknowledge(loaded.day_resolution, loaded.day_resolution.pending_decision.token, "continue")
 		var result := TickEngine.new(repo).resolve_day(loaded)
 		assert_eq(result.status, "complete")
-		assert_false(MilitaryReorganization.reconcile(repo, loaded).has("error"))
+		assert_true(MilitaryReorganization.reconcile(repo, loaded).is_ok())
 		assert_eq(int(loaded.military_migration.get("organization_version", 0)), 1)
 		assert_false(bool(loaded.military_migration.get("organization_pending", false)))
 		assert_eq(loaded.metrics.treasury, chest, "migration never repays an order")

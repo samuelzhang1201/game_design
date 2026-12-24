@@ -140,9 +140,9 @@ static func step_battle(repo: DataRepository, state: GameState, battle_id: int) 
 	if battle != null:
 		if battle.pending_round.is_empty() and not battle.ground.cells_version > 0:
 			var admission := MilitaryReorganization.reconcile(repo, state)
-			if admission.status == "error":
+			if not admission.is_ok():
 				return Step.stopped(admission.error)
-			if admission.status == "deferred":
+			if admission.status == Progress.RUNNING:
 				return Step.new()
 			battle = edit_by_id(state, battle_id)
 		var had_commanders := not battle.conduct.commanders.is_empty()

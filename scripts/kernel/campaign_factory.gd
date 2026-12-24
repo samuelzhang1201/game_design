@@ -45,8 +45,8 @@ static func default_metrics(data: DataRepository = null) -> Dictionary:
 static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	last_error = ""
 	var split := ArmySplit.opening_sources(data)
-	if split.has("error"):
-		last_error = split["error"]
+	if not split.is_ok():
+		last_error = split.error
 		return null
 	var s := GameState.new()
 	s.map_id = data.map_id
@@ -62,8 +62,8 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	HouseContract.ensure(data, s)
 	ForeignCourts.ensure(data, s)
 	# The validated army as its units.
-	s.army_roster = split["roster"]
-	s.town_seat = split["seats"]
+	s.army_roster = split.roster
+	s.town_seat = split.seats
 	var personnel := MilitaryBootstrap.initialize(data, s)
 	if not personnel.is_ok():
 		last_error = personnel.error

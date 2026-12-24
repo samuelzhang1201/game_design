@@ -655,8 +655,8 @@ func test_campaign_messages_word_their_detail() -> void:
 		"Cannot restore the army's personnel: No saved realm found.")
 	assert_eq(CampaignMessages.text(repo, null, Kernel.Result.CAMPAIGN_INVALID, "a raw reason"),
 		"This reign cannot begin: a raw reason")
-	assert_eq(Words.text(repo, null, CampaignMessages.day_stopped(Msg.make("campaign.invalid_organization"))),
-		"The day's resolution stopped: invalid organization")
+	assert_eq(Words.text(repo, null, CampaignMessages.day_stopped(Msg.make("campaign.no_save"))),
+		"The day's resolution stopped: No saved realm found.")
 
 
 ## A developer diagnostic (Msg.diag) is its code and its params as
