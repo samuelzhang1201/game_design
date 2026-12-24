@@ -41,13 +41,14 @@ static func refusal(session: Session, drafting: bool, action_code: String, code:
 		var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state,
 			Units.row(session.kernel.data, code, session.kernel.state))
 		req.params["x"] = here.x
-		req.params["y"] = here.y + 1.0   # anywhere but here, so "already there" is not the answer
+		req.params["y"] = here.y   # where it stands: "already there" is no reason against a march
 	# a draft costs nothing until sealed: in the war room only the place can refuse it
 	var err := session.kernel.engine.actions.validate_place(req, session.kernel.state) if drafting \
 		else session.kernel.engine.actions.validate(req, session.kernel.state)
 	# The one refusal a MARCH cannot answer yet is about the ground it has not
 	# been aimed at; everything else is a real reason to grey the row out.
-	if action_code == "ARMY_MARCH" and Msg.key_of(err) in ["order.refused.march_into_sea", "order.refused.fleet_inland", "order.refused.off_map"]:
+	if action_code == "ARMY_MARCH" and Msg.key_of(err) in ["order.refused.march_into_sea", "order.refused.fleet_inland", "order.refused.off_map",
+			"order.refused.already_there"]:
 		return Msg.ok()
 	return err
 

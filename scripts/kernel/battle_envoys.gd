@@ -35,11 +35,12 @@ const __GRASPING := ["venal", "vain"]
 
 ## The hosts a parley with `battle`'s enemy binds, in code order: every one with a unit in it. None
 ## when a unit there has no host, a host is going home, or one parleyed too lately.
-static func bound_hosts(repo: DataRepository, state: GameState, battle: Dictionary) -> Array[String]:
+static func bound_hosts(repo: DataRepository, state: GameState, battle: Battle) -> Array[String]:
 	var out: Array[String] = []
 	var foe := BattleParley.other_side(BattleParley.crown_side(state, battle))
-	for code: String in battle.get(foe, []):
-		var host := String((state.foes.get(code, {}) as Dictionary).get("host", ""))
+	for code: String in battle.units(foe):
+		var row: Regiment = state.foes.get(code)
+		var host := row.host if row != null else ""
 		if EnemyAi.role_of(repo, state, host) == "" or not state.ai_hosts.has(host) or BattleRetreat.homeward(state, code):
 			return []
 		if not host in out:
@@ -63,15 +64,15 @@ static func may_go_home(repo: DataRepository, state: GameState, hosts: Array[Str
 
 
 ## The one who speaks for `side`: its commander, else its ablest officer; "" for none.
-static func speaker(repo: DataRepository, state: GameState, battle: Dictionary, side: String) -> String:
-	var person := String((battle.get("commanders", {}) as Dictionary).get(side, ""))
+static func speaker(repo: DataRepository, state: GameState, battle: Battle, side: String) -> String:
+	var person := String((battle.conduct.commanders as Dictionary).get(side, ""))
 	return person if state.characters.has(person) \
 		else BattleCommand.select(state, BattleParley.champions(repo, state, battle, side), "")
 
 
 ## Whether envoys ride today: the lines stand (BattleParley.stands_ready) and the enemy can bind
 ## himself (`bound_hosts`).
-static func due(repo: DataRepository, state: GameState, battle: Dictionary) -> bool:
+static func due(repo: DataRepository, state: GameState, battle: Battle) -> bool:
 	return BattleParley.stands_ready(repo, state, battle) and not bound_hosts(repo, state, battle).is_empty()
 
 
@@ -93,17 +94,18 @@ static func price(repo: DataRepository, state: GameState, hosts: Array[String]) 
 ## How much the enemy would rather not fight, in points: his odds as he weighs any fight
 ## (EnemyAi.engages), his men's morale, his days of supply, and his commander's boldness and temper.
 ## Above 0 he would be glad of terms, below it he wants the battle.
-static func reluctance(repo: DataRepository, state: GameState, battle: Dictionary, hosts: Array[String]) -> int:
+static func reluctance(repo: DataRepository, state: GameState, battle: Battle, hosts: Array[String]) -> int:
 	var crown := BattleParley.crown_side(state, battle)
 	var foe := BattleParley.other_side(crown)
-	var theirs: Array = battle[foe]
-	var ours: Array = battle[crown]
+	var theirs: Array = battle.units(foe)
+	var ours: Array = battle.units(crown)
 	var stance := func(code: String) -> String: return BattleSystem.stance_of(state, code)
 	var odds := BattleRounds.odds_permille(BattleRounds.side_power(repo, state, theirs, stance, true, ours),
 		BattleRounds.side_power(repo, state, ours, stance, false, theirs))
 	var morale := 0
 	for code: String in theirs:
-		morale += int(Units.record(state, code).get("morale", 0))
+		var r := Units.record(state, code)
+		morale += r.morale if r != null else 0
 	@warning_ignore("integer_division")  # whole points
 	morale /= theirs.size()
 	var days := -1
@@ -119,7 +121,7 @@ static func reluctance(repo: DataRepository, state: GameState, battle: Dictionar
 
 
 ## How far gold moves the enemy, per mille: his doctrine's greed, and his commander's own.
-static func greed(repo: DataRepository, state: GameState, battle: Dictionary, hosts: Array[String]) -> int:
+static func greed(repo: DataRepository, state: GameState, battle: Battle, hosts: Array[String]) -> int:
 	var out := int(EnemyAi.doctrine_of(repo, state, leading_host(repo, state, hosts)).get("greed_permille", 0))
 	var foe := BattleParley.other_side(BattleParley.crown_side(state, battle))
 	var chief: Character = state.characters.get(speaker(repo, state, battle, foe)) as Character
@@ -133,7 +135,7 @@ static func greed(repo: DataRepository, state: GameState, battle: Dictionary, ho
 ## What the enemy opens with. One who would rather not fight asks a truce; one who wants the battle
 ## has no terms; between them, one who is much the stronger and not greedy bids the crown leave, and
 ## the rest ask gold.
-static func opening(repo: DataRepository, state: GameState, battle: Dictionary) -> String:
+static func opening(repo: DataRepository, state: GameState, battle: Battle) -> String:
 	var hosts := bound_hosts(repo, state, battle)
 	var want := reluctance(repo, state, battle, hosts)
 	if want >= int(repo.bal("envoys_open_truce")):
@@ -147,7 +149,7 @@ static func opening(repo: DataRepository, state: GameState, battle: Dictionary) 
 
 ## Whether the enemy takes `term` from the king.
 @warning_ignore("integer_division")  # whole points
-static func takes(repo: DataRepository, state: GameState, battle: Dictionary, term: String) -> bool:
+static func takes(repo: DataRepository, state: GameState, battle: Battle, term: String) -> bool:
 	var hosts := bound_hosts(repo, state, battle)
 	var want := reluctance(repo, state, battle, hosts)
 	if term == TRUCE:
@@ -171,7 +173,7 @@ static func affordable(state: GameState, term: String) -> bool:
 ## The king's answers to `opened`: to accept it, one term of his own (half the gold asked, or the
 ## whole of the price to an enemy who asked none and may go home for it or has no terms at all; a
 ## truce; that a foray go home), or no terms. A term the treasury cannot cover is left out.
-static func choices_for(repo: DataRepository, state: GameState, battle: Dictionary, opened: String) -> Array:
+static func choices_for(repo: DataRepository, state: GameState, battle: Battle, opened: String) -> Array:
 	var hosts := bound_hosts(repo, state, battle)
 	var home := may_go_home(repo, state, hosts)
 	var out: Array = []
@@ -214,15 +216,15 @@ static func court_price(repo: DataRepository, outcome: String) -> Dictionary:
 
 
 ## The envoys' step of a parley: the enemy's opening in `called`, and the king's answers.
-static func decision(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
-	var id := int(battle["id"])
+static func decision(repo: DataRepository, state: GameState, battle: Battle) -> Dictionary:
+	var id := int(battle.id)
 	var opened := opening(repo, state, battle)
 	return {"token": "parley:%d:%d:%s" % [id, state.absolute_day(), STEP], "kind": BattleParley.KIND, "battle_id": id,
 		"step": STEP, "called": opened, "choices": choices_for(repo, state, battle, opened), "selected": ""}
 
 
 ## The talk with no king there to answer it: his commander may grant nothing. Returns the day's lines.
-static func unanswered(repo: DataRepository, state: GameState, battle: Dictionary) -> Array:
+static func unanswered(repo: DataRepository, state: GameState, battle: Battle) -> Array:
 	var asked := decision(repo, state, battle)
 	var line := __line(repo, state, battle, asked, "")
 	if not is_news(line):
@@ -233,7 +235,7 @@ static func unanswered(repo: DataRepository, state: GameState, battle: Dictionar
 
 ## The king's `choice` in `asked` (one of its choices), carried out. {talk: what was said and what
 ## it cost, over: whether the battle ended by it, events: the day's lines}.
-static func answer(repo: DataRepository, state: GameState, battle: Dictionary, asked: Dictionary, choice: String) -> Dictionary:
+static func answer(repo: DataRepository, state: GameState, battle: Battle, asked: Dictionary, choice: String) -> Dictionary:
 	var hosts := bound_hosts(repo, state, battle)
 	var line := __line(repo, state, battle, asked, choice)
 	var by_crown := choice.begins_with(OFFER)
@@ -257,13 +259,13 @@ static func is_news(line: Dictionary) -> bool:
 
 ## The talk as the battle's report, the day and the window have it. `agreed` "" for no terms,
 ## `choice` "" when no king answered.
-static func __line(repo: DataRepository, state: GameState, battle: Dictionary, asked: Dictionary, choice: String) -> Dictionary:
+static func __line(repo: DataRepository, state: GameState, battle: Battle, asked: Dictionary, choice: String) -> Dictionary:
 	var crown := BattleParley.crown_side(state, battle)
-	return {"kind": STEP, "battle_id": int(battle["id"]), "token": String(asked["token"]), "crown_side": crown,
+	return {"kind": STEP, "battle_id": int(battle.id), "token": String(asked["token"]), "crown_side": crown,
 		"crown": speaker(repo, state, battle, crown), "enemy": speaker(repo, state, battle, BattleParley.other_side(crown)),
 		"opening": String(asked["called"]), "choice": choice, "agreed": "", "gold": 0, "effects": [],
-		"att": (battle["att"] as Array).duplicate(), "def": (battle["def"] as Array).duplicate(), "town": String(battle["town"]),
-		"place_x_m": int(battle["place_x_m"]), "place_y_m": int(battle["place_y_m"])}
+		"att": battle.codes("att"), "def": battle.codes("def"), "town": String(battle.town),
+		"place_x_m": battle.at().x, "place_y_m": battle.at().y}
 
 
 ## The king pays for what he agreed: the gold, then the court's regard.
@@ -274,7 +276,7 @@ static func __charge(repo: DataRepository, state: GameState, line: Dictionary) -
 	var gold := int(line["gold"])
 	var reason := Msg.make("battle.reason.envoys_left" if outcome == CROWN_LEAVES else "battle.reason.envoys_paid", {"character": line["enemy"]})
 	if gold > 0:
-		var paid := WorldLedger.apply(repo, state, "metrics.treasury", -float(gold), reason, token)
+		var paid := WorldLedger.apply(repo, state, "metrics.treasury", -float(gold), reason, token, true)
 		effects.append({"kind": "gold", "who": repo.resolve_realm("player_realm"), "delta": roundi(paid.delta), "reason": reason})
 	var court := court_price(repo, outcome)
 	if not court.is_empty():
@@ -282,10 +284,10 @@ static func __charge(repo: DataRepository, state: GameState, line: Dictionary) -
 
 
 ## The battle ends with no winner, and each side does what it agreed to. `events` takes the end.
-static func __carry_out(repo: DataRepository, state: GameState, battle: Dictionary, hosts: Array[String], line: Dictionary, events: Array) -> void:
+static func __carry_out(repo: DataRepository, state: GameState, battle: Battle, hosts: Array[String], line: Dictionary, events: Array) -> void:
 	var outcome := String(line["agreed"])
 	var crown := String(line["crown_side"])
-	var ours: Array = (battle[crown] as Array).duplicate()
+	var ours: Array = battle.codes(crown)
 	var theirs: Array = (battle[BattleParley.other_side(crown)] as Array).duplicate()
 	if outcome == CROWN_LEAVES:
 		for code: String in ours:
@@ -294,7 +296,7 @@ static func __carry_out(repo: DataRepository, state: GameState, battle: Dictiona
 	for host: String in hosts:
 		HostMind.edit_of(state, host).hold_talks_until(state.absolute_day() + int(repo.bal("parley_cooldown_days")))
 	BattleSystem.close(repo, state, battle, String(ENDS[outcome]), events)
-	state.battles = state.battles.filter(func(b: Dictionary) -> bool: return int(b["id"]) != int(battle["id"]))
+	state.battles = state.battles.filter(func(b: Battle) -> bool: return b.id != int(battle.id))
 	if int(line["gold"]) > 0:
 		HostMind.edit_of(state, leading_host(repo, state, hosts)).add_plunder(int(line["gold"]))
 	for host: String in hosts:

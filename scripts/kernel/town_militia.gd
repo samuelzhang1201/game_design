@@ -66,8 +66,8 @@ static func wake(repo: DataRepository, state: GameState, id: String) -> Array:
 	var codes := standing_at(repo, state, town, defender)
 	for c: String in codes:
 		var entry := ArmySystem.starting_state(repo, state.army_roster[c], state)
-		entry["host"] = ""
-		entry["garrison_of"] = town
+		entry.host = ""
+		entry.garrison_of = town
 		state.foes[c] = entry
 	Siege.edit_of(state, id).add_woken(codes)
 	return codes
@@ -87,19 +87,19 @@ static func send_back(repo: DataRepository, state: GameState) -> Array:
 			listed[String(c)] = true
 	var codes: Array = []
 	for c: String in state.foes:
-		if String(state.foes[c].get("garrison_of", "")) != "" and not listed.has(c) \
-				and BattleSystem.battle_of(state, c).is_empty():
+		if state.foes[c].garrison_of != "" and not listed.has(c) \
+				and BattleSystem.battle_of(state, c) == null:
 			codes.append(c)
 	codes.sort()
 	var events: Array = []
 	for code: String in codes:
-		var town := String(state.foes[code]["garrison_of"])
+		var town: String = state.foes[code].garrison_of
 		if MilitaryRoster.living(state, code) > 0 and at_post(repo, state, code, town) \
 				and SiegeSystem.holder_of(repo, state, town) == ArmySystem.realm_of(repo, code, state):
 			state.foes.erase(code)
 			events.append({"kind": "garrison_returned", "unit": code, "town": town, "day": state.absolute_day()})
 		else:
-			state.foes[code].erase("garrison_of")
+			Regiment.edit_of(state, code).unset("garrison_of")
 	return events
 
 
@@ -108,16 +108,16 @@ static func send_back(repo: DataRepository, state: GameState) -> Array:
 ## within battle_contact_km of its own camp spot (its roster row's point) — a
 ## camp is invested with its town, as a crown camp is (ArmyGround.camped_by).
 static func at_post(repo: DataRepository, state: GameState, code: String, town: String) -> bool:
-	var e: Dictionary = state.foes.get(code, {})
-	if String(e.get("garrison_of", "")) != town or String(e.get("order", "")) == ArmySystem.ORDER_MARCH:
+	var e: Regiment = state.foes.get(code)
+	if e == null or e.garrison_of != town or e.order == ArmySystem.ORDER_MARCH:
 		return false
 	if SiegeSystem.at_town(repo, state, code, town):
 		return true
 	var r: Dictionary = state.army_roster.get(code, {})
 	var home := ArmyRoute.pack_to_metres(repo, Vector2(float(r.get("x", 0)), float(r.get("y", 0))))
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
-	var dx := int(e.get("x_m", 0)) - home.x
-	var dy := int(e.get("y_m", 0)) - home.y
+	var dx := e.x_m - home.x
+	var dy := e.y_m - home.y
 	return dx * dx + dy * dy <= reach * reach
 
 
@@ -213,16 +213,17 @@ static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 	state.army_roster[code] = row
 	var entry := ArmySystem.starting_state(repo, row, state)
 	ArmyGround.put(entry, _stand(repo, state, code, town, String(row["organization_arm"])))
-	entry["camp_town"] = town
-	entry["militia_town"] = town
+	entry.camp_town = town
+	entry.militia_town = town
 	var crown := defender == repo.resolve_realm("player_realm")
 	if crown:
 		# the king's wherever it was raised (ECONOMY_SYSTEM.md §5.1), from its first day as every regiment is
-		entry["house"] = MapManors.crown(state)
-		entry["free_days"] = int(repo.bal("house_free_days"))
+		var service := entry.house_service
+		service.house = MapManors.crown(state)
+		service.free_days = int(repo.bal("house_free_days"))
 		state.regiments[code] = entry
 	else:
-		entry["host"] = ""
+		entry.host = ""
 		state.foes[code] = entry
 	state.town_seat[town] = code
 	if crown:
@@ -284,7 +285,8 @@ static func _label(repo: DataRepository, town: String) -> String:
 
 ## The town whose militia `code` is, "" for any other unit.
 static func town_of(state: GameState, code: String) -> String:
-	return String((state.foes.get(code, state.regiments.get(code, {})) as Dictionary).get("militia_town", ""))
+	var e := Regiment.of(state, code)
+	return e.militia_town if e != null else ""
 
 
 ## The prisoners the militia `code` holds go to the nearest unit of its own realm with fit men at the
@@ -326,7 +328,7 @@ static func stand_down(repo: DataRepository, state: GameState, besieged := {}) -
 	var still := listed(state)
 	var codes: Array = []
 	for c: String in state.regiments.keys() + state.foes.keys():
-		if town_of(state, c) != "" and not still.has(c) and BattleSystem.battle_of(state, c).is_empty():
+		if town_of(state, c) != "" and not still.has(c) and BattleSystem.battle_of(state, c) == null:
 			codes.append(c)
 	codes.sort()
 	var events: Array = []

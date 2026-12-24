@@ -226,8 +226,8 @@ func _foe_in(province: String) -> String:
 	EnemyAi.spawn(data, s, host)
 	var code := String(s.foes.keys()[0])
 	for c: String in s.foes:
-		s.foes[c]["x_m"] = m.x
-		s.foes[c]["y_m"] = m.y
+		Regiment.edit_of(s, c).x_m = m.x
+		Regiment.edit_of(s, c).y_m = m.y
 	return code
 
 ## Puts one regiment of the king in the middle of `province`; its code.
@@ -235,8 +235,8 @@ func _crown_regiment_in(province: String) -> String:
 	var prov: Dictionary = data.provinces[province]
 	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
 	var code := String(s.regiments.keys()[0])
-	s.regiments[code]["x_m"] = m.x
-	s.regiments[code]["y_m"] = m.y
+	Regiment.edit_of(s, code).x_m = m.x
+	Regiment.edit_of(s, code).y_m = m.y
 	return code
 
 func test_thirty_days_undefended_cost_five() -> void:
@@ -254,7 +254,7 @@ func test_thirty_days_undefended_cost_five() -> void:
 
 func test_the_day_itself_counts_the_enemy() -> void:
 	_foe_in(_harrow_province())
-	assert_eq(String(TickEngine.new(data).resolve_day(s)["status"]), "complete")
+	assert_eq(String(TickEngine.new(data).resolve_day(s).status), "complete")
 	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 1)
 
 func test_a_kings_regiment_there_starts_the_count_again() -> void:
@@ -282,14 +282,14 @@ func test_a_regiment_without_living_men_defends_nothing() -> void:
 func test_a_captured_regiment_defends_nothing() -> void:
 	var province := _harrow_province()
 	_foe_in(province)
-	s.regiments[_crown_regiment_in(province)]["captured"] = true
+	Regiment.edit_of(s, _crown_regiment_in(province)).tie.captured = true
 	HouseContract.step_day(data, s)
 	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 1)
 
 func test_a_towns_own_militia_is_not_the_kings_regiment() -> void:
 	var province := _harrow_province()
 	_foe_in(province)
-	s.regiments[_crown_regiment_in(province)]["militia_town"] = String(data.provinces[province]["capital_burg"])
+	Regiment.edit_of(s, _crown_regiment_in(province)).militia_town = String(data.provinces[province]["capital_burg"])
 	HouseContract.step_day(data, s)
 	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 1)
 
@@ -328,7 +328,7 @@ func test_the_crowns_own_province_taken_counts_for_no_house() -> void:
 	assert_ne(province, "")
 	_foe_in(province)
 	for code: String in s.regiments:
-		s.regiments[code]["captured"] = true
+		Regiment.edit_of(s, code).tie.captured = true
 	_raider_takes(province)
 	var before := s.houses.duplicate(true)
 	HouseContract.step_day(data, s)
@@ -493,8 +493,8 @@ func test_a_foe_outside_the_realm_does_not_count() -> void:
 	var prov: Dictionary = data.provinces[outside]
 	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
 	for code: String in s.foes:
-		s.foes[code]["x_m"] = m.x
-		s.foes[code]["y_m"] = m.y
+		Regiment.edit_of(s, code).x_m = m.x
+		Regiment.edit_of(s, code).y_m = m.y
 		assert_eq(LedgerLinks.province_now(data, s, {"regiment_code": code}), outside)
 	HouseContract.step_day(data, s)
 	for family: String in s.houses:

@@ -33,8 +33,8 @@ func test_a_state_with_one_thing_wrong_is_told_of_it() -> void:
 		"commands": func() -> void: UnitRoster.edit_of(s, foe).appoint(1, UnitRoster.commander_of(s, unit), "", "wrong"),
 		"are captive": func() -> void: __move(cohort.call(), "captured_current"),
 		"was moved by": func() -> void: s.world["economy.provinces.%s.rural_population" % cohort.call().source_province] = 9000000.0,
-		"has supplies": func() -> void: s.regiments[unit]["supplies"] = -1,
-		"is the crown's and a foe": func() -> void: s.foes[unit] = s.regiments[unit].duplicate(),
+		"has supplies": func() -> void: Regiment.edit_of(s, unit).supplies = -1,
+		"is the crown's and a foe": func() -> void: s.foes[unit] = s.regiments[unit].clone(),
 		"and has no record": func() -> void: s.battles = [__battle([unit], ["nobody"])],
 		"fights in battles": func() -> void: s.battles = [__battle([unit], [foe]), __battle([unit], [foe], 2)],
 		"has nobody on the side": func() -> void: s.battles = [__battle([unit], [])],
@@ -75,9 +75,9 @@ func __twin() -> void:
 	UnitRoster.edit_of(s, unit).add_cohort("twin")
 
 
-func __battle(att: Array, def: Array, id := 1) -> Dictionary:
+func __battle(att: Array, def: Array, id := 1) -> Battle:
 	s.foe_next_id = maxi(s.foe_next_id, id)
-	return {"id": id, "att": att, "def": def, "town": ""}
+	return Battle.from_dict({"id": id, "att": att, "def": def, "town": ""})
 
 
 func __rider(target: String) -> void:

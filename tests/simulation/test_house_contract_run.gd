@@ -121,9 +121,9 @@ func _save_of(s: GameState) -> String:
 ## One whole day: every encounter goes on, a battle's decision is the commander's own.
 func _day(engine: TickEngine, s: GameState) -> void:
 	var out := Play.day(engine, s, true)
-	while out["status"] == "blocked":
-		var token := String(out["decision"]["token"])
+	while out.status == "blocked":
+		var token := String(out.decision["token"])
 		engine.resolve_decision(s, token, BattleEvents.commander_choice(repo, s, s.battle_events[token]))
 		out = Play.day(engine, s, true)
-	if out["status"] != "complete":
+	if out.status != "complete":
 		fail_test("day %d stopped: %s" % [s.absolute_day(), out])

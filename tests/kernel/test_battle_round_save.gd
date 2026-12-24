@@ -4,6 +4,7 @@ extends GutTest
 ## cannot change the save unnoticed.
 
 const DrawnUp := preload("res://tests/fixtures/battle_drawn_up.gd")
+const SuiteData := preload("res://tests/suite_data.gd")
 
 const EVENT := ["att", "att_power", "battle_id", "contexts", "costs", "def", "def_power", "eff", "kind",
 	"left", "odds", "pairs", "place_x_m", "place_y_m", "results", "roll", "round", "tier", "town",
@@ -17,13 +18,13 @@ const DAYS := 20   ## far more than the two lines need to close
 
 
 func test_a_resolved_round_keeps_these_keys() -> void:
-	var repo := DataRepository.load_all()
-	var f := DrawnUp.field(repo, 11, ["infantry"], ["infantry"])
+	var repo := SuiteData.repo()
+	var f := DrawnUp.draw_up(DrawnUp.field(repo, 11, ["infantry"], ["infantry"]))
 	var state: GameState = f.state
 	var event := {}
 	for day in DAYS:
 		var result := BattleSystem.step_battle(repo, state, DrawnUp.ID)
-		for e: Dictionary in result.get("events", []):
+		for e: Dictionary in result.events:
 			if event.is_empty() and e["kind"] == "round":
 				event = e
 		if not event.is_empty():

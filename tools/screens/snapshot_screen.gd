@@ -1074,14 +1074,15 @@ func _stage_talk(screen: Node) -> void:
 		if ev == null:
 			push_error("snapshot_screen: no such event, or every choice gated off: " + _event)
 			return
-		screen.call("start", [{"kind": "event", "portrait_id": "round_table",
-			"speaker": "council", "event": ev}], TickReport.new())
+		var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfEvent.of(ev)]
+		screen.call("start", beats, TickReport.new())
 	elif _speaker != "":
 		# a reign's first day has no month behind it: run one, so the courtier
 		# speaks this month's matters and offers its options
 		if session.kernel.current_report == null:
 			session.run(&"next_tick")
-		screen.call("start", [_minister_beat(_speaker)], session.kernel.current_report)
+		var beats: Array[ConversationBeats.Beat] = [_minister_beat(_speaker)]
+		screen.call("start", beats, session.kernel.current_report)
 		if _tab >= 0 and screen.has_method("show_person_card"):
 			screen.call("show_person_card", true)
 			screen.dossier.select_tab(_tab)
@@ -1094,15 +1095,15 @@ func _stage_talk(screen: Node) -> void:
 
 ## The courtier's own beat of this month's report (their words and the
 ## options they raise), else one standing stand-in beat.
-func _minister_beat(id: String) -> Dictionary:
+func _minister_beat(id: String) -> ConversationBeats.OfMinister:
 	if session.kernel.current_report != null:
 		var speakers: Array[String] = []
-		for b: Dictionary in ConversationBeats.build(session.kernel.current_report, session.kernel.state, session.kernel.data):
-			if String(b.get("kind", "")) != "minister":
+		for b in ConversationBeats.build(session.kernel.current_report, session.kernel.state, session.kernel.data):
+			if not b is ConversationBeats.OfMinister:
 				continue
-			if String(b.get("portrait_id", "")) == id:
+			if b.portrait_id == id:
 				return b
-			speakers.append(String(b.get("portrait_id", "")))
+			speakers.append(b.portrait_id)
 		var seats: Array[String] = []
 		for sug: Dictionary in session.kernel.current_report.suggestions:
 			seats.append(String(sug.get("seat", "")))
@@ -1124,11 +1125,8 @@ func _minister_beat(id: String) -> Dictionary:
 			sugs.append(sug)
 			texts.append(TemplateVoicer.line(session.kernel.data, "pitch_" + String(sug["pitch_key"]),
 				pc.traits, report.tick, {"tradeoff": sug["tradeoff"]}))
-	return {
-		"kind": "minister", "portrait_id": id, "speaker": who,
-		"text": texts if not texts.is_empty() else "Your Grace, the accounts are before you.",
-		"suggestions": sugs,
-	}
+	return ConversationBeats.OfMinister.of(id, who,
+		texts if not texts.is_empty() else "Your Grace, the accounts are before you.", sugs)
 
 
 func _process(_delta: float) -> void:
@@ -1471,12 +1469,14 @@ func _trace_courier_frame() -> void:
 			id, int(c.get("days", 0)), int(c["x_m"]), int(c["y_m"]), (c["path"] as Array).size(),
 			at.x, at.y, at.distance_to(reg) if has_reg and drawn.has(id) else -1.0]
 	for code: String in units:
-		var e: Dictionary = session.kernel.state.regiments.get(code, {})
+		var e: Regiment = session.kernel.state.regiments.get(code)
 		var targeted := session.kernel.state.couriers.any(func(c: Dictionary) -> bool: return String(c["target"]) == code)
-		if String(e.get("order", "")) == ArmySystem.ORDER_MARCH or targeted:
+		var order := e.order if e != null else ""
+		if order == ArmySystem.ORDER_MARCH or targeted:
 			var p: Vector2 = units[code]
-			line += " | %s %s engine=(%d,%d) drawn=(%.0f,%.0f) days_left=%d" % [code, String(e.get("order", "")),
-				int(e.get("x_m", -1)), int(e.get("y_m", -1)), p.x, p.y,
+			var stands := e.at() if e != null else Vector2i(-1, -1)
+			line += " | %s %s engine=(%d,%d) drawn=(%.0f,%.0f) days_left=%d" % [code, order,
+				stands.x, stands.y, p.x, p.y,
 				CourierSystem.days_to_arrival(session.kernel.data, session.kernel.state, code)]
 	print(line)
 
@@ -1506,9 +1506,9 @@ func _moment(what: String) -> void:
 
 ## Each battle unit's phase (BattlePresentation.unit_phase), printed with a shot.
 func _print_phases() -> void:
-	for battle: Dictionary in session.kernel.state.battles if session.kernel.state != null else []:
-		print("day %d battle %d rounds=%d phases=%s" % [session.kernel.state.absolute_day(), int(battle["id"]), int(battle.get("rounds", 0)),
-			(battle["att"] + battle["def"]).map(func(c: String) -> String: return c + ":" + BattlePresentation.unit_phase(session.kernel.data, session.kernel.state, battle, c))])
+	for battle: Battle in session.kernel.state.battles if session.kernel.state != null else []:
+		print("day %d battle %d rounds=%d phases=%s" % [session.kernel.state.absolute_day(), int(battle.id), int(battle.rounds),
+			(battle.att + battle.def).map(func(c: String) -> String: return c + ":" + BattlePresentation.unit_phase(session.kernel.data, session.kernel.state, battle, c))])
 		var units: Map3DLayerUnits = _root.current_screen.map3d_view()._units \
 			if _root != null and _root.current_screen != null and _root.current_screen.has_method("map3d_view") else null
 		if units == null:
@@ -1519,15 +1519,15 @@ func _print_phases() -> void:
 ## Each drawn unit's stands along the battle's axis (world metres from the battle's place, toward
 ## the attackers) and the clear ground between the two sides' nearest ranks, in metres and in the
 ## tallest figure's heights: the stand-off's room as the player sees it.
-func _print_lines(battle: Dictionary, units: Map3DLayerUnits) -> void:
-	if not battle.has("deployment_axis_deg") or not battle.has("place_x_m"):
+func _print_lines(battle: Battle, units: Map3DLayerUnits) -> void:
+	if not battle.ground.deployment_axis_deg >= 0 or battle.spot == null:
 		return
-	var place := units.ctx.to_world(ArmyRoute.metres_to_pack(session.kernel.data, Vector2i(int(battle["place_x_m"]), int(battle["place_y_m"]))))
-	var axis := WarFront.facing_vector(int(battle["deployment_axis_deg"]))
+	var place := units.ctx.to_world(ArmyRoute.metres_to_pack(session.kernel.data, battle.at()))
+	var axis := WarFront.facing_vector(int(battle.ground.deployment_axis_deg))
 	var near := {"att": INF, "def": -INF}
 	var h := 0.0
 	for side: String in ["att", "def"]:
-		for code: String in battle[side]:
+		for code: String in battle.units(side):
 			var piece: Map3DPiece = units._build.pieces.get(code)
 			var lo := INF
 			var hi := -INF
@@ -1951,8 +1951,8 @@ func _seed_war_spread() -> void:
 			var cell := MapEconomy.cell_at(session.kernel.data, p)
 			if cell >= 0 and not MapTerrain.is_water(session.kernel.data.cells[cell]) and ArmyTerrain.town_at(session.kernel.data, p) == "":
 				var m := ArmyRoute.pack_to_metres(session.kernel.data, p)
-				session.fixture(func(s: GameState) -> void: s.regiments[c]["x_m"] = m.x)
-				session.fixture(func(s: GameState) -> void: s.regiments[c]["y_m"] = m.y)
+				session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, c).x_m = m.x)
+				session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, c).y_m = m.y)
 				_war_spread_codes.append(c)
 				placed += 1
 				break
@@ -1974,13 +1974,13 @@ func _seed_hold_line() -> void:
 	var hold_days := int(session.kernel.data.bal("camp_after_days"))
 	session.fixture(func(st: GameState) -> void:
 		for c: String in _war_spread_codes:
-			var e: Dictionary = st.regiments[c]
-			e["order"] = ArmySystem.ORDER_GARRISON
-			e["dest_x_m"] = int(e["x_m"])
-			e["dest_y_m"] = int(e["y_m"])
-			e["stance"] = _hold_stance
-			e["facing_deg"] = 90
-			e["hold_days"] = hold_days)
+			var e := Regiment.edit_of(st, c)
+			e.order = ArmySystem.ORDER_GARRISON
+			e.dest_x_m = e.x_m
+			e.dest_y_m = e.y_m
+			e.stance = _hold_stance
+			e.facing_deg = 90
+			e.hold_days = hold_days)
 	for c: String in _war_spread_codes:
 		mid += ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, c, session.kernel.state))
 	if not _war_spread_codes.is_empty():
@@ -2518,9 +2518,11 @@ func battle_capture_source(ctx: Map3DContext) -> Dictionary:
 	for reg: Dictionary in ctx.game.regiments():
 		var code := String(reg["regiment_code"])
 		var sampled := Map3DBattleGroups.sample(ctx, ctx.game, code)
-		if sampled["mode"] == "groups":
-			source[code] = {"rows": sampled["rows"], "facing_deg": sampled["facing_deg"]}
-			count += sampled["rows"].size()
+		if sampled != null:
+			var rows := sampled.groups.map(func(group: Map3DPiece.Group) -> Dictionary: return {"slot": group.slot,
+				"count": group.count, "role": group.role, "x_m": group.x_m, "y_m": group.y_m})
+			source[code] = {"rows": rows, "facing_deg": sampled.facing_deg}
+			count += rows.size()
 	return {"source": source} if count > 0 else {"error": "no admitted physical groups"}
 
 

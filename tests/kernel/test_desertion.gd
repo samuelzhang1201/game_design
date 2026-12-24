@@ -32,11 +32,11 @@ func _men(n: int) -> void:
 ## Morale and training as given; supplies for 30 days in hand (fed) or none.
 func _cond(morale: int, training: int, fed: bool) -> void:
 	var reg := Units.row(repo, code, state)
-	var entry: Dictionary = state.regiments[code]
-	entry["morale"] = morale
-	entry["training"] = training
-	entry["supplies"] = ArmyStores.supply_use(repo, reg, state) if fed else 0
-	entry["desert_rem"] = 0
+	var entry := Regiment.edit_of(state, code)
+	entry.morale = morale
+	entry.training = training
+	entry.supplies = ArmyStores.supply_use(repo, reg, state) if fed else 0
+	entry.desertion.desert_rem = 0
 
 
 func _law(value: String) -> void:
@@ -56,9 +56,9 @@ func test_conditions_counts_each_line() -> void:
 
 ## Pay two months behind is a fourth line (ECONOMY_SYSTEM.md §8 step 3).
 func test_two_months_unpaid_is_a_fourth_line() -> void:
-	state.regiments[code]["owed_months"] = 1
+	Regiment.edit_of(state, code).house_service.owed_months = 1
 	assert_eq(Desertion.conditions(repo, state, code), 0)
-	state.regiments[code]["owed_months"] = 2
+	Regiment.edit_of(state, code).house_service.owed_months = 2
 	assert_eq(Desertion.conditions(repo, state, code), 1)
 	_cond(10, 1, false)
 	assert_eq(Desertion.conditions(repo, state, code), 4)
@@ -79,7 +79,7 @@ func test_loss_by_conditions_and_law() -> void:
 	_law("hanging")
 	assert_eq(Desertion.multiplier_permille(repo, state, code), 400)
 	assert_eq(Desertion.daily_loss(repo, state, code), 3)
-	assert_eq(int(state.regiments[code]["desert_rem"]), 60000)
+	assert_eq(int(state.regiments[code].desertion.desert_rem), 60000)
 
 
 func test_small_unit_remainder() -> void:
@@ -90,10 +90,10 @@ func test_small_unit_remainder() -> void:
 	for i in 3:
 		state.day = i + 1
 		assert_eq(Desertion.daily_loss(repo, state, code), 0)
-		assert_eq(int(state.regiments[code]["desert_rem"]), rems[i])
+		assert_eq(int(state.regiments[code].desertion.desert_rem), rems[i])
 	state.day = 4
 	assert_eq(Desertion.daily_loss(repo, state, code), 1)
-	assert_eq(int(state.regiments[code]["desert_rem"]), 20000)
+	assert_eq(int(state.regiments[code].desertion.desert_rem), 20000)
 	assert_eq(Desertion.total(state, code), 1)
 
 
@@ -104,7 +104,7 @@ func test_an_older_save_counts_its_receipts_once() -> void:
 	assert_eq(Desertion.daily_loss(repo, state, code), 3)
 	var saved := state.to_dict()
 	assert_eq(Desertion.total(GameState.from_dict(saved), code), 3, "not counted twice")
-	state.regiments[code].erase("deserters")
+	Regiment.edit_of(state, code).desertion.unset("deserters")
 	assert_eq(Desertion.total(GameState.from_dict(state.to_dict()), code), 3)
 
 
@@ -114,7 +114,7 @@ func test_no_fit_men() -> void:
 	_law("lenient")
 	assert_eq(Desertion.daily_loss(repo, state, code), 0)
 	assert_eq(Desertion.total(state, code), 0)
-	assert_eq(int(state.regiments[code]["desert_rem"]), 0)
+	assert_eq(int(state.regiments[code].desertion.desert_rem), 0)
 	# many days at a huge rate never desert more than the fit men
 	before_each()
 	_cond(10, 1, false)
@@ -137,11 +137,11 @@ func test_fleet_untouched() -> void:
 	if fleet == "":
 		pass_test("this pack has no fleet to test")
 		return
-	var entry: Dictionary = state.regiments[fleet]
-	entry["morale"] = 0
-	entry["training"] = 0
-	entry["supplies"] = 0
-	entry["desert_rem"] = 0
+	var entry := Regiment.edit_of(state, fleet)
+	entry.morale = 0
+	entry.training = 0
+	entry.supplies = 0
+	entry.desertion.desert_rem = 0
 	assert_eq(Desertion.daily_loss(repo, state, fleet), 0)
 	assert_eq(Desertion.total(state, fleet), 0)
-	assert_eq(int(entry["desert_rem"]), 0)
+	assert_eq(int(entry.desertion.desert_rem), 0)

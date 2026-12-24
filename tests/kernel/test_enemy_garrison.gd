@@ -99,7 +99,7 @@ func test_it_leaves_a_garrison_and_goes_for_the_next_target() -> void:
 func test_it_sets_out_with_the_food_of_a_campaign() -> void:
 	var s := _taken()
 	for c: String in EnemyAi.regiments_of(s, main):
-		s.foes[c]["supplies"] = 0
+		Regiment.edit_of(s, c).supplies = 0
 	_think_after(s, HOLD_DAYS)
 	assert_eq(s.ai_hosts[main].mode, EnemyAi.MODE_ADVANCE)
 	assert_true(EnemyTargets.least_days(repo, s, main) >= int(repo.bal("army_start_supply_days")) - 1)
@@ -117,7 +117,7 @@ func test_a_beaten_garrison_gives_the_town_back_and_the_host_goes_on() -> void:
 	var s := _taken()
 	_think_after(s, HOLD_DAYS)
 	for c: String in EnemyAi.regiments_of(s, garrison):
-		s.foes[c]["disengaging"] = 1
+		Regiment.edit_of(s, c).tie.disengaging = 1
 	EnemyAi.step_day(repo, s)
 	SiegeSystem.settle_day(repo, s, [])
 	assert_eq(s.ai_hosts[garrison].mode, EnemyAi.MODE_RETREAT)
@@ -133,7 +133,7 @@ func test_a_loaded_garrison_is_still_its_hosts() -> void:
 	assert_eq(s.ai_hosts[garrison].parent, main)
 	assert_eq(EnemyAi.role_of(repo, s, garrison), EnemyAi.ROLE_MAIN)
 	for c: String in EnemyAi.regiments_of(s, garrison):
-		s.foes[c]["disengaging"] = 1
+		Regiment.edit_of(s, c).tie.disengaging = 1
 	EnemyAi.step_day(repo, s)
 	SiegeSystem.settle_day(repo, s, [])
 	assert_false(s.occupations.has(town), "beaten after the load, it gives the town back")

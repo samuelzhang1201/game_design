@@ -9,49 +9,45 @@ const PACKING := "packing"
 static func _table(state: GameState, code: String) -> Dictionary:
 	return state.regiments if state.regiments.has(code) else state.foes
 
-static func _camp(state: GameState, code: String) -> Dictionary:
-	var table := _table(state, code)
-	if not table.has(code):
-		return {}
-	var entry: Dictionary = table[code]
-	if not entry.has("camp_state"):
-		entry["camp_state"] = {"phase": NONE, "idle_days": 0, "build_progress": 0,
-			"pack_start_day": -1, "move_not_before_day": -1, "last_updated_day": -1,
-			"site": {"x_m": int(entry.get("x_m", 0)), "y_m": int(entry.get("y_m", 0))}}
-	return entry["camp_state"]
+## The regiment's camp to write, made when it has none; null for no such regiment.
+static func _camp(state: GameState, code: String) -> Regiment.Camp:
+	var entry := Regiment.edit_of(state, code)
+	return entry.camp_part() if entry != null else null
 
 static func request_departure(state: GameState, code: String, effective_day: int, march_already_done: bool) -> void:
 	_request_departure(_camp(state, code), effective_day, march_already_done)
 
-static func forecast_departure(camp: Dictionary, effective_day: int, march_already_done: bool) -> Dictionary:
-	var forecast := camp.duplicate(true)
+static func forecast_departure(camp: Regiment.Camp, effective_day: int, march_already_done: bool) -> Regiment.Camp:
+	if camp == null:
+		return null
+	var forecast := camp.clone() as Regiment.Camp
 	_request_departure(forecast, effective_day, march_already_done)
 	return forecast
 
-static func _request_departure(camp: Dictionary, effective_day: int, march_already_done: bool) -> void:
-	if camp.is_empty() or String(camp.get("phase", NONE)) in [NONE, PACKING]:
+static func _request_departure(camp: Regiment.Camp, effective_day: int, march_already_done: bool) -> void:
+	if camp == null or camp.phase in [NONE, PACKING]:
 		return
 	var start := effective_day + (1 if march_already_done else 0)
-	camp["phase"] = PACKING
-	camp["pack_start_day"] = start
-	camp["move_not_before_day"] = start + 1
+	camp.phase = PACKING
+	camp.pack_start_day = start
+	camp.move_not_before_day = start + 1
 
 static func ensure_legacy(repo: DataRepository, state: GameState, code: String) -> void:
-	var table := _table(state, code)
-	if not table.has(code) or table[code].has("camp_state"):
-		return
 	if not state.regiments.has(code):
 		return
-	var entry: Dictionary = table[code]
+	var entry: Regiment = state.regiments[code]
+	if entry.camp_state != null:
+		return
 	var cap := int(repo.bal("camp_after_days"))
-	if cap <= 0 or int(entry.get("hold_days", 0)) < cap \
-			or String(entry.get("order", "")) == ArmySystem.ORDER_MARCH \
-			or not BattleSystem.battle_of(state, code).is_empty() \
+	if cap <= 0 or entry.hold_days < cap \
+			or entry.order == ArmySystem.ORDER_MARCH \
+			or BattleSystem.battle_of(state, code) != null \
 			or ArmyGround.garrison_town(repo, state, code) != "":
 		return
-	entry["camp_state"] = {"phase": CAMPED, "idle_days": int(repo.bal("camp_after_days")),
-		"build_progress": 1000, "pack_start_day": -1, "move_not_before_day": -1,
-		"last_updated_day": -1, "site": {"x_m": int(entry.get("x_m", 0)), "y_m": int(entry.get("y_m", 0))}}
+	var camp := _camp(state, code)   # made with its site where the regiment stands
+	camp.phase = CAMPED
+	camp.idle_days = int(repo.bal("camp_after_days"))
+	camp.build_progress = 1000
 
 static func can_march(state: GameState, code: String, day: int) -> bool:
 	var table := _table(state, code)
@@ -59,40 +55,39 @@ static func can_march(state: GameState, code: String, day: int) -> bool:
 		return true
 	return can_march_entry(table[code], day)
 
-static func can_march_entry(entry: Dictionary, day: int) -> bool:
-	if day < int(entry.get("event_march_after", -1)):
+static func can_march_entry(entry: Regiment, day: int) -> bool:
+	if day < entry.event_march_after:
 		return false
-	var camp: Dictionary = entry.get("camp_state", {})
-	var phase := String(camp.get("phase", NONE))
-	if phase == PACKING:
-		return day >= int(camp.get("move_not_before_day", 2147483647))
-	return phase not in [BUILDING, CAMPED]
+	var camp := entry.camp_state
+	if camp == null:
+		return true
+	if camp.phase == PACKING:
+		return day >= camp.move_not_before_day
+	return camp.phase not in [BUILDING, CAMPED]
 
-static func departure_started(entry: Dictionary) -> void:
-	var camp: Dictionary = entry.get("camp_state", {})
-	if camp.is_empty():
+static func departure_started(entry: Regiment) -> void:
+	var camp := entry.camp_state
+	if camp == null:
 		return
-	camp["phase"] = NONE
-	camp["idle_days"] = 0
-	camp["build_progress"] = 0
-	camp["pack_start_day"] = -1
-	camp["move_not_before_day"] = -1
-	camp["site"] = {"x_m": int(entry.get("x_m", 0)), "y_m": int(entry.get("y_m", 0))}
+	camp.phase = NONE
+	camp.idle_days = 0
+	camp.build_progress = 0
+	camp.pack_start_day = -1
+	camp.move_not_before_day = -1
+	camp.site = Regiment.Site.new(entry.at())
 
 static func defence_factor(repo: DataRepository, state: GameState, code: String) -> int:
-	var entry: Dictionary = _table(state, code).get(code, {})
-	var camp: Dictionary = entry.get("camp_state", {})
-	if camp.is_empty():
+	var entry: Regiment = _table(state, code).get(code)
+	if entry == null or entry.camp_state == null:
 		return 1000
-	var site: Dictionary = camp.get("site", {})
-	if int(entry.get("x_m", -1)) != int(site.get("x_m", -2)) or int(entry.get("y_m", -1)) != int(site.get("y_m", -2)):
+	var camp := entry.camp_state
+	if not camp.stands_at(entry.at()):
 		return 1000
-	var phase := String(camp.get("phase", NONE))
 	var bonus := 0
-	match phase:
+	match camp.phase:
 		BUILDING:
 			@warning_ignore("integer_division")
-			bonus = int(repo.bal("army_camp_defence_permille")) * int(camp.get("build_progress", 0)) / 1000
+			bonus = int(repo.bal("army_camp_defence_permille")) * camp.build_progress / 1000
 		CAMPED:
 			bonus = int(repo.bal("army_camp_defence_permille"))
 		PACKING:
@@ -100,62 +95,63 @@ static func defence_factor(repo: DataRepository, state: GameState, code: String)
 	return 1000 + bonus
 
 static func reduced_supply_loss(repo: DataRepository, state: GameState, code: String, loss: int) -> int:
-	var entry: Dictionary = state.regiments.get(code, {})
-	var camp: Dictionary = entry.get("camp_state", {})
-	if String(camp.get("phase", NONE)) != CAMPED:
+	var entry: Regiment = state.regiments.get(code)
+	if entry == null or entry.camp_state == null or entry.camp_state.phase != CAMPED:
 		return loss
-	var site: Dictionary = camp.get("site", {})
-	if int(entry.get("x_m", -1)) != int(site.get("x_m", -2)) or int(entry.get("y_m", -1)) != int(site.get("y_m", -2)):
+	if not entry.camp_state.stands_at(entry.at()):
 		return loss
 	return maxi(0, loss - int(repo.bal("army_camp_supply_loss_reduction_permille")))
 
 static func finish_day(repo: DataRepository, state: GameState, day: int) -> void:
 	for table: Dictionary in [state.regiments, state.foes]:
-		for key: Variant in table:
+		for key: Variant in table.keys():
 			var code := String(key)
-			var entry: Dictionary = table[code]
 			ensure_legacy(repo, state, code)
-			var camp := _camp(state, code)
-			if int(camp.get("last_updated_day", -1)) == day:
+			var seen: Regiment = table[code]
+			if seen.camp_state != null and seen.camp_state.last_updated_day == day:
 				continue
-			camp["last_updated_day"] = day
-			var phase := String(camp.get("phase", NONE))
+			var entry := Regiment.edit_of(state, code)
+			var camp := entry.camp_part()
+			if camp.last_updated_day == day:
+				continue
+			camp.last_updated_day = day
+			var phase := camp.phase
 			if phase == PACKING:
 				continue
 			if phase == NONE:
-				camp["site"] = {"x_m": int(entry.get("x_m", 0)), "y_m": int(entry.get("y_m", 0))}
-			if int(entry.get("moved_day", -1)) == day:
+				camp.site = Regiment.Site.new(entry.at())
+			if entry.march.moved_day == day:
 				if phase == NONE:
-					camp["idle_days"] = 0
+					camp.idle_days = 0
 				continue
 			if String(Units.row(repo, code, state).get("is_naval", "0")) == "1":
 				continue
-			var in_battle := not BattleSystem.battle_of(state, code).is_empty()
-			var marching := String(entry.get("order", "")) == ArmySystem.ORDER_MARCH
+			var in_battle := BattleSystem.battle_of(state, code) != null
+			var marching := entry.order == ArmySystem.ORDER_MARCH
 			if in_battle or marching:
 				if phase == NONE:
-					camp["idle_days"] = 0
+					camp.idle_days = 0
 				continue
 			if state.regiments.has(code) and ArmyGround.garrison_town(repo, state, code) != "":
 				if phase == NONE:
-					camp["idle_days"] = 0
+					camp.idle_days = 0
 				continue
 			if state.foes.has(code):
 				if SiegeSystem.at_any_town(repo, state, code):
 					if phase == NONE:
-						camp["idle_days"] = 0
+						camp.idle_days = 0
 					continue
 			if phase == BUILDING:
 				var build_days := maxi(1, int(repo.bal("army_camp_build_days")))
 				@warning_ignore("integer_division")
 				var progress_step := 1000 / build_days
-				camp["build_progress"] = mini(1000, int(camp.get("build_progress", 0)) + progress_step)
-				if int(camp["build_progress"]) >= 1000:
-					camp["phase"] = CAMPED
+				camp.build_progress = mini(1000, camp.build_progress + progress_step)
+				if camp.build_progress >= 1000:
+					camp.phase = CAMPED
 			elif phase == CAMPED:
 				continue
 			else:
-				camp["idle_days"] = int(camp.get("idle_days", 0)) + 1
-				if int(camp["idle_days"]) >= maxi(1, int(repo.bal("army_camp_idle_days"))):
-					camp["phase"] = BUILDING
-					camp["build_progress"] = 0
+				camp.idle_days += 1
+				if camp.idle_days >= maxi(1, int(repo.bal("army_camp_idle_days"))):
+					camp.phase = BUILDING
+					camp.build_progress = 0

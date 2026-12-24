@@ -20,24 +20,24 @@ func _fixture(flip: bool) -> Dictionary:
 	var f2 := String(foes[1])
 	var at := {p1: Vector2i(0, 0), f1: Vector2i(0, 3100), p2: Vector2i(6100, 0), f2: Vector2i(3000, 0)}
 	for code: String in at:
-		var e: Dictionary = state.foes.get(code, state.regiments.get(code, {}))
-		e["x_m"] = at[code].x
-		e["y_m"] = at[code].y
+		var e := Regiment.edit_of(state, code)
+		e.x_m = at[code].x
+		e.y_m = at[code].y
 		Personnel.replace(repo, state, code, 40)
-	var b1 := {"id": 1, "att": [p1], "def": [f1], "rounds": 1, "start_day": 5, "town": "",
-		"place_x_m": 0, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 1, "agreed": {}}}
-	var b2 := {"id": 2, "att": [f2] if flip else [p2], "def": [p2] if flip else [f2], "rounds": 3, "start_day": 3,
-		"town": "", "place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {}}}
-	state.battles = [b1, b2]
+	var b1 := Battle.from_dict({"id": 1, "att": [p1], "def": [f1], "rounds": 1, "start_day": 5, "town": "",
+		"place_x_m": 0, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 1, "agreed": {}}})
+	var b2 := Battle.from_dict({"id": 2, "att": [f2] if flip else [p2], "def": [p2] if flip else [f2], "rounds": 3, "start_day": 3,
+		"town": "", "place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {}}})
+	state.battles.assign([b1, b2])
 	state.tick = 1
 	state.day = 7
 	state.metrics.treasury = 100
 	state.king_state.x_m = 100000000
 	state.king_state.y_m = 100000000
-	for b: Dictionary in state.battles:
+	for b: Battle in state.battles:
 		BattleFormation.ensure(b)
-		BattleReport.enroll(state, b, String(b["att"][0]), "att")
-		BattleReport.enroll(state, b, String(b["def"][0]), "def")
+		BattleReport.enroll(state, b, String(b.att[0]), "att")
+		BattleReport.enroll(state, b, String(b.def[0]), "def")
 		BattleDeployment.choose_ground(repo, state, b)
 	return {"repo": repo, "state": state, "p1": p1, "p2": p2, "f1": f1, "f2": f2}
 
@@ -58,8 +58,8 @@ func test_opposite_orientation_remaps_the_side_and_delivers() -> void:
 	assert_false(Msg.is_blank(rec.merge_remap.reason))
 	assert_eq(rec.targets, [f.p2])
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "w2").status, "delivered")
-	assert_eq(f.state.battles[0].actions.att.order_id, "w2")
-	assert_false(f.state.battles[0].actions.has("def"))
+	assert_eq(f.state.battles[0].conduct.actions.att.order_id, "w2")
+	assert_false(f.state.battles[0].conduct.actions.has("def"))
 
 func test_same_orientation_changes_nothing() -> void:
 	var f := _fixture(false)

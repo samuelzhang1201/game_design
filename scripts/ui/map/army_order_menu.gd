@@ -176,7 +176,7 @@ func open_for(code: String, at: Vector2) -> void:
 		set_item_disabled(i, not Msg.is_ok(why))
 		set_item_tooltip(i, Words.data_line(session.kernel.data, row, "hint") if Msg.is_ok(why) else Words.text(session.kernel.data, session.kernel.state, why))
 	_add_supply_rows(code)
-	if not BattleSystem.battle_of(session.kernel.state, code).is_empty() and not drafting:
+	if BattleSystem.battle_of(session.kernel.state, code) != null and not drafting:
 		add_item(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.battlefield_orders"), BATTLE)
 	if not drafting:
 		__add_foe_rows(ArmyFoeOrders.in_battle(session, _codes))
@@ -506,8 +506,8 @@ func _on_ground(pack_px: Vector2, screen_px := Vector2(-1, -1)) -> void:
 		return
 	if _aiming == "" or _pending.x >= 0.0:
 		return
-	_pending = pack_px
-	_aim.dest = pack_px
+	_pending = _march_end(_aiming, pack_px)
+	_aim.dest = _pending
 	var at := screen_px
 	if at.x < 0.0:
 		at = _map.get_local_mouse_position() if _map != null else Vector2.ZERO
@@ -915,6 +915,8 @@ func _send_supply(rate: int) -> void:
 func plan_group(codes: Array, routes: Dictionary, dest: Vector2, at: Vector2) -> Dictionary:
 	if session.kernel.state == null:
 		return Msg.make("ui.map.no_reign")
+	if not codes.is_empty():
+		dest = _march_end(String(codes[0]), dest)
 	_end_supply_pick()
 	_edited.clear()   # a new arrow drawn for the selection drops a front's hold
 	var why := {}
@@ -950,6 +952,11 @@ func plan_group(codes: Array, routes: Dictionary, dest: Vector2, at: Vector2) ->
 	_push_group()
 	_open_confirm(at)
 	return Msg.ok()
+
+
+## Where the kernel would end that regiment's march: the shore, for a point on the water beside it.
+func _march_end(code: String, at: Vector2) -> Vector2:
+	return ArmyRoute.march_end(session.kernel.data, Units.row(session.kernel.data, code, session.kernel.state), at)
 
 
 ## Where a regiment stands as the map shows it.

@@ -19,21 +19,20 @@ extends RefCounted
 static func row(repo: DataRepository, code: String, state: GameState = null) -> Dictionary:
 	return ArmySystem.roster(repo, state).get(code, {})
 
-## A foe's stored record, else the crown's; {} when it has none. Never seeds.
-static func record(state: GameState, code: String) -> Dictionary:
-	if state.foes.has(code):
-		return state.foes[code]
-	return state.regiments.get(code, {})
+## A foe's stored record, else the crown's; null when it has none. Never seeds. To write it:
+## Regiment.edit_of.
+static func record(state: GameState, code: String) -> Regiment:
+	return Regiment.of(state, code)
 
 ## A foe's stored record, else the
 ## crown's stored one, else what a crown unit would start with. Never writes.
-## {} for a unit that is neither a foe's nor the crown's.
-static func record_or_start(repo: DataRepository, state: GameState, code: String) -> Dictionary:
+## null for a unit that is neither a foe's nor the crown's.
+static func record_or_start(repo: DataRepository, state: GameState, code: String) -> Regiment:
 	if ArmySystem.is_foe(state, code):
 		return state.foes[code]
 	var reg := row(repo, code, state)
 	if reg.is_empty() or String(reg["kingdom_code"]) != repo.resolve_realm("player_realm"):
-		return {}
+		return null
 	if state != null and state.regiments.has(code):
 		return state.regiments[code]
 	return ArmySystem.starting_state(repo, reg)
@@ -42,8 +41,8 @@ static func record_or_start(repo: DataRepository, state: GameState, code: String
 ## row places it.
 static func at_m(repo: DataRepository, state: GameState, code: String) -> Vector2i:
 	var e := record(state, code)
-	if e.has("x_m"):
-		return Vector2i(int(e["x_m"]), int(e["y_m"]))
+	if e != null:
+		return e.at()
 	return ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, row(repo, code, state)))
 
 ## Every live land unit can be contacted, including a withdrawing host: a
@@ -52,7 +51,7 @@ static func can_fight(repo: DataRepository, state: GameState, code: String) -> b
 	var reg := row(repo, code, state)
 	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 		return false
-	if record(state, code).is_empty():
+	if record(state, code) == null:
 		return false
 	return ArmySystem.fit_count(repo, state, code) > 0
 

@@ -148,7 +148,7 @@ func test_sells_to_counts_a_retired_lines_and_a_towns_topups() -> void:
 			break
 	assert_ne(held, "", "a land regiment stands in a town the realm holds")
 	s.supply_lines.erase(code)
-	s.regiments[code]["m_bought"] = {fam: 300}
+	Regiment.edit_of(s, code).provisions.month.m_bought = {fam: 300}
 	var links := _run("sells_to", "house:" + fam)
 	assert_eq(links.size(), 1)
 	assert_eq(links[0].to, "town:" + held)
@@ -175,7 +175,7 @@ func test_sells_to_skips_a_regiment_in_the_open_with_no_line() -> void:
 	var here := ArmyRoute.position_of(repo, s, Units.row(repo, out, s))
 	ArmyRoute.set_march(repo, s, out, here + Vector2(40.0, 0.0))
 	assert_eq(ArmyGround.camped_by(repo, s, out), "", "on the march, in the open")
-	s.regiments[out]["m_bought"] = {fam: 50}
+	Regiment.edit_of(s, out).provisions.month.m_bought = {fam: 50}
 	assert_eq(_run("sells_to", "house:" + fam), [])
 
 func test_the_town_card_says_how_long_its_stores_last() -> void:

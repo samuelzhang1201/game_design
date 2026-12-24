@@ -13,7 +13,7 @@ extends RefCounted
 ## the second line. `flanking`: code -> the foe it is ordered to strike on the flank, which waits
 ## while a foe stands opposite it or the target's sides are covered. `held`: those kept in reserve,
 ## who fight only a foe opposite, or one who finds nobody else before him.
-static func plan(battle: Dictionary, ready: Array[String], attacking: Array[String],
+static func plan(battle: Battle, ready: Array[String], attacking: Array[String],
 		shooting: Array[String], flanking := {}, held: Array[String] = []) -> Array[Dictionary]:
 	var att := __front(battle, "att", ready)
 	var def := __front(battle, "def", ready)
@@ -166,7 +166,7 @@ static func __files() -> Array[int]:
 
 
 ## `side`'s ready front, file -> code.
-static func __front(battle: Dictionary, side: String, ready: Array[String]) -> Dictionary:
+static func __front(battle: Battle, side: String, ready: Array[String]) -> Dictionary:
 	var out := {}
 	for file: int in __files():
 		var code := BattleLines.holder(battle, side, BattleCells.FRONT, file)
@@ -176,7 +176,7 @@ static func __front(battle: Dictionary, side: String, ready: Array[String]) -> D
 
 
 ## `side`'s ready holders of a cell, front line first, each line by file.
-static func __in_cell_order(battle: Dictionary, side: String, ready: Array[String]) -> Array[String]:
+static func __in_cell_order(battle: Battle, side: String, ready: Array[String]) -> Array[String]:
 	var out: Array[String] = []
 	for line: int in [BattleCells.FRONT, BattleCells.SECOND]:
 		for file: int in __files():

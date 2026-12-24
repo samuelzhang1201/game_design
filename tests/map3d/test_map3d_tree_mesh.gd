@@ -112,13 +112,13 @@ func test_clumps_of_as_many_crowns_share_a_multimesh() -> void:
 	var kinds := {}
 	for r: Dictionary in drawn:
 		kinds[Vector2i(int(r["crowns"]), int(r["far_m"]))] = true
-	var near: Array = (plan["chunks"] as Array).filter(func(one: Array) -> bool: return int(one[2]) == 0)
+	var near := plan.chunks.filter(func(one: Map3DLayerTrees.Chunk) -> bool: return one.level == 0)
 	assert_eq(near.size(), kinds.size())
-	assert_eq(int(plan["count"]), 200)
-	var book: Image = ((plan["material"] as ShaderMaterial).get_shader_parameter("layouts") as Texture2D).get_image()
+	assert_eq(plan.count, 200)
+	var book: Image = (plan.material.get_shader_parameter("layouts") as Texture2D).get_image()
 	var stood := 0
-	for one: Array in near:
-		var mm: MultiMesh = one[0]
+	for one: Map3DLayerTrees.Chunk in near:
+		var mm := one.multimesh
 		for j in mm.instance_count:
 			var line := int(mm.buffer[j * Map3DLayerTrees.BUFFER_STRIDE + 15])
 			@warning_ignore("integer_division")

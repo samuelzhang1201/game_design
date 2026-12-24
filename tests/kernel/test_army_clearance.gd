@@ -80,14 +80,14 @@ func _o() -> Vector2i:
 
 
 func _stand(s: GameState, code: String, at: Vector2i) -> void:
-	var e: Dictionary = s.foes.get(code, s.regiments.get(code, {}))
-	e["x_m"] = at.x
-	e["y_m"] = at.y
-	e["dest_x_m"] = at.x
-	e["dest_y_m"] = at.y
-	e["order"] = ArmySystem.ORDER_STANDBY
-	e["camp_town"] = ""
-	e.erase("route_m")
+	var e := Regiment.edit_of(s, code)
+	e.x_m = at.x
+	e.y_m = at.y
+	e.dest_x_m = at.x
+	e.dest_y_m = at.y
+	e.order = ArmySystem.ORDER_STANDBY
+	e.camp_town = ""
+	e.march.unset("route_m")
 
 
 func _foe(s: GameState, code: String, at: Vector2i) -> void:
@@ -97,12 +97,12 @@ func _foe(s: GameState, code: String, at: Vector2i) -> void:
 
 
 func _at(s: GameState, code: String) -> Vector2i:
-	var e: Dictionary = s.foes.get(code, s.regiments.get(code, {}))
-	return Vector2i(int(e["x_m"]), int(e["y_m"]))
+	var e := Regiment.of(s, code)
+	return Vector2i(e.x_m, e.y_m)
 
 
-func _entry(s: GameState, code: String) -> Dictionary:
-	return s.foes.get(code, s.regiments.get(code, {}))
+func _entry(s: GameState, code: String) -> Regiment:
+	return Regiment.of(s, code)
 
 
 func _march(s: GameState, code: String, to: Vector2i) -> void:
@@ -136,12 +136,12 @@ func test_halts_in_front_of_the_occupant_facing_it() -> void:
 	assert_eq(_day(s), [r], "a halt is an arrival")
 	assert_eq(_at(s, r), o + Vector2i(10000 - d - 1, 0), "D + 1 short of the occupant, on the side it came from")
 	var e := _entry(s, r)
-	assert_eq(String(e["order"]), ArmySystem.ORDER_GARRISON)
-	assert_eq(int(e["facing_deg"]), 0, "facing east, at Q")
-	assert_eq(String(e["halted_by"]), q)
-	assert_eq(int(e["halt_day"]), s.absolute_day() - 1, "the day it halted (the clock has moved on)")
-	assert_eq(int(e["dest_x_m"]), (o + Vector2i(10000 - d - 1, 0)).x)
-	assert_false(e.has("route_m"))
+	assert_eq(e.order, ArmySystem.ORDER_GARRISON)
+	assert_eq(e.facing_deg, 0, "facing east, at Q")
+	assert_eq(e.march.halted_by, q)
+	assert_eq(e.march.halt_day, s.absolute_day() - 1, "the day it halted (the clock has moved on)")
+	assert_eq(e.dest_x_m, (o + Vector2i(10000 - d - 1, 0)).x)
+	assert_false(e.march.holds("route_m"))
 	assert_eq(_at(s, q), o + Vector2i(10000, 0), "the occupant has not moved")
 
 
@@ -156,7 +156,7 @@ func test_halt_facing_on_a_slant() -> void:
 	_day(s)
 	var gap := _dist(_at(s, ids[1]), o + Vector2i(6000, 8000))
 	assert_between(gap, float(_d(ids[0], ids[1]) + 1), float(_d(ids[0], ids[1]) + 2), "D + 1 off, along the 3-4-5 road")
-	assert_eq(int(_entry(s, ids[1])["facing_deg"]), 53, "atan2(8000 - y, 6000 - x) about 53 degrees")
+	assert_eq(_entry(s, ids[1]).facing_deg, 53, "atan2(8000 - y, 6000 - x) about 53 degrees")
 
 
 func test_two_columns_to_one_point_the_second_halts_before_the_first() -> void:
@@ -175,9 +175,9 @@ func test_two_columns_to_one_point_the_second_halts_before_the_first() -> void:
 	assert_eq(arrived, [a, b])
 	assert_eq(_at(s, a), o + Vector2i(5000, 0), "code order: A is first and takes the point")
 	assert_eq(_at(s, b), o + Vector2i(5000 + d + 1, 0), "B halts D + 1 short of it, on its own side")
-	assert_eq(int(_entry(s, b)["facing_deg"]), 180)
-	assert_eq(String(_entry(s, b)["halted_by"]), a)
-	assert_false(_entry(s, a).has("halted_by"), "A arrived; it halted before no one")
+	assert_eq(_entry(s, b).facing_deg, 180)
+	assert_eq(_entry(s, b).march.halted_by, a)
+	assert_false(_entry(s, a).march.holds("halted_by"), "A arrived; it halted before no one")
 
 
 ## --- going round a standing unit ---------------------------------------------------
@@ -199,14 +199,14 @@ func test_a_passer_by_goes_round_a_standing_unit() -> void:
 		arrived = _day(s).has(r)
 		assert_gte(_dist(_at(s, r), _at(s, q)), float(d), "clear of the standing unit at every day's end")
 		var e := _entry(s, r)
-		if e.has("route_m") and (MarchRoute.from_pairs(e["route_m"]) as Array).has(o + Vector2i(10000, MarchClearance.r8(d))):
+		if e.march.holds("route_m") and (MarchRoute.from_pairs(e.march.route_m) as Array).has(o + Vector2i(10000, MarchClearance.r8(d))):
 			seen_corner = true
 		if arrived:
 			break
 	assert_true(seen_corner, "its road bends round the octagon's south corner (the right-hand tie)")
 	assert_true(arrived)
 	assert_eq(_at(s, r), o + Vector2i(20000, 0), "and it gets there")
-	assert_false(_entry(s, r).has("halted_by"))
+	assert_false(_entry(s, r).march.holds("halted_by"))
 
 
 func test_a_unit_inside_the_disc_is_let_go_only_while_it_walks_away() -> void:
@@ -219,7 +219,7 @@ func test_a_unit_inside_the_disc_is_let_go_only_while_it_walks_away() -> void:
 	_march(s, ids[1], o - Vector2i(20000, 0))
 	_day(s)
 	assert_eq(_at(s, ids[1]), o - Vector2i(20000, 0), "it walks away from a unit it stands within D of")
-	assert_false(_entry(s, ids[1]).has("halted_by"))
+	assert_false(_entry(s, ids[1]).march.holds("halted_by"))
 
 
 func test_a_unit_walking_at_an_enemy_it_stands_inside_of_halts_on_the_spot() -> void:
@@ -233,7 +233,7 @@ func test_a_unit_walking_at_an_enemy_it_stands_inside_of_halts_on_the_spot() -> 
 	_march(s, r, o + Vector2i(20000, 0))
 	_day(s)
 	assert_eq(_at(s, r), o, "the leg closes on the enemy it stands inside of: it does not walk through")
-	assert_eq(String(_entry(s, r)["halted_by"]), f)
+	assert_eq(_entry(s, r).march.halted_by, f)
 
 
 func _shut_grid() -> void:
@@ -257,7 +257,7 @@ func test_a_column_goes_through_a_friend_in_camp_where_there_is_no_way_round() -
 	for day in 4:
 		_day(s)
 	assert_eq(_at(s, ids[1]), o + Vector2i(20000, 0), "it gets where it was sent")
-	assert_false(_entry(s, ids[1]).has("road_blocked_by"))
+	assert_false(_entry(s, ids[1]).march.holds("road_blocked_by"))
 	assert_eq(_at(s, ids[0]), o + Vector2i(10000, 0), "and the friend's camp stays where it was")
 	MarchPath.forget()
 
@@ -280,7 +280,7 @@ func test_a_regiment_marches_out_from_among_its_own_sides_camps() -> void:
 		while days < 20:
 			Play.day(engine, s, true)
 			days += 1
-			if String(_entry(s, code)["order"]) != ArmySystem.ORDER_MARCH:
+			if _entry(s, code).order != ArmySystem.ORDER_MARCH:
 				break
 		assert_eq(Units.at_m(repo2, s, code), dest, "%s arrives" % code)
 		assert_almost_eq(days, promised, 1, "%s: on the day promised, or the next" % code)
@@ -297,8 +297,8 @@ func test_a_forecast_goes_round_its_own_sides_camps_alone() -> void:
 	var marches: String = own[1].code
 	var fights: String = own[2].code
 	var fallen: String = own[3].code
-	(s.regiments[marches] as Dictionary)["order"] = ArmySystem.ORDER_MARCH
-	s.battles.append({"id": 77, "att": [fights], "def": []})
+	Regiment.edit_of(s, marches).order = ArmySystem.ORDER_MARCH
+	s.battles.append(Battle.from_dict({"id": 77, "att": [fights], "def": []}))
 	Personnel.move(repo2, s, fallen, "fit", "dead", ArmySystem.living_count(repo2, s, fallen))
 	var all := MarchGround.of(repo2, s)
 	assert_null(all.unit(fallen))
@@ -328,14 +328,14 @@ func test_of_two_columns_waiting_on_each_other_the_later_code_gives_way() -> voi
 	_shut_grid()
 	for day in 12:
 		_day(s)
-		if String(_entry(s, b)["order"]) != ArmySystem.ORDER_MARCH:
+		if _entry(s, b).order != ArmySystem.ORDER_MARCH:
 			break
-	assert_eq(String(_entry(s, b)["order"]), ArmySystem.ORDER_GARRISON, "the later code stops")
-	assert_eq(String(_entry(s, b).get("road_blocked_by", "")), a)
+	assert_eq(_entry(s, b).order, ArmySystem.ORDER_GARRISON, "the later code stops")
+	assert_eq(_entry(s, b).march.road_blocked_by, a)
 	var line := Words.text(repo, s, ArmyMarch.arrival_headline(repo, s, b))
 	assert_true(line.contains("blocked"), line)
 	assert_false(line.contains("{"), line)
-	assert_eq(String(_entry(s, a)["order"]), ArmySystem.ORDER_MARCH, "the earlier keeps its order")
+	assert_eq(_entry(s, a).order, ArmySystem.ORDER_MARCH, "the earlier keeps its order")
 	MarchPath.forget()
 
 
@@ -359,9 +359,9 @@ func test_an_enemy_mid_road_halts_the_column_in_front_of_it() -> void:
 	assert_true(halted)
 	assert_eq(_at(s, r), o + Vector2i(14000 - d - 1, 0), "straight in front of it: no detour")
 	var e := _entry(s, r)
-	assert_eq(String(e["halted_by"]), f)
-	assert_eq(int(e["facing_deg"]), 0)
-	assert_false(e.has("route_m"))
+	assert_eq(e.march.halted_by, f)
+	assert_eq(e.facing_deg, 0)
+	assert_false(e.march.holds("route_m"))
 	assert_eq(_at(s, f), o + Vector2i(14000, 0))
 
 
@@ -392,9 +392,9 @@ func test_the_raiders_standing_units_are_enemies_too() -> void:
 			halted = true
 			break
 	assert_true(halted)
-	assert_eq(String(_entry(s, r)["halted_by"]), q)
+	assert_eq(_entry(s, r).march.halted_by, q)
 	assert_eq(_at(s, r), qp - Vector2i(d + 1, 0))
-	assert_eq(int(_entry(s, r)["facing_deg"]), 0)
+	assert_eq(_entry(s, r).facing_deg, 0)
 	# and it is a contact: a letter names it, with ITS realm, not a fixed slot
 	Sighting.scout_day(repo, s)
 	var letters := Play.letters(s, "contact")
@@ -416,7 +416,7 @@ func test_a_foe_column_halts_before_a_crown_unit_and_faces_it() -> void:
 	ArmyRoute.aim_entry(repo, s.foes[f], o + Vector2i(30000, 0))
 	_day(s)
 	assert_eq(_at(s, f), o + Vector2i(14000 - d - 1, 0))
-	assert_eq(String(s.foes[f]["halted_by"]), r)
+	assert_eq(s.foes[f].march.halted_by, r)
 	assert_eq(ArmyRoute.facing_of(s, f), WarFront.facing_vector(0), "facing_of reads a foe's too")
 
 
@@ -432,15 +432,15 @@ func test_a_foe_standoff_survives_the_hosts_daily_reaim() -> void:
 	ArmyRoute.aim_entry(repo, s.foes[f], aim)
 	_day(s)
 	var held := _at(s, f)
-	assert_eq(String(s.foes[f]["order"]), ArmySystem.ORDER_GARRISON)
-	s.foes[f]["host"] = "h_test"
+	assert_eq(s.foes[f].order, ArmySystem.ORDER_GARRISON)
+	Regiment.edit_of(s, f).host = "h_test"
 	s.ai_hosts["h_test"] = HostMind.from_dict({"mode": "ADVANCE", "target_kind": "town", "target_id": "", "think_day": 0,
 		"plunder": 0})
 	assert_true(EnemyHostMarch.stands_halted(repo, s, f, s.foes[f], aim), "same aim, the blocker in front: it holds")
 	assert_false(EnemyHostMarch.stands_halted(repo, s, f, s.foes[f], aim + Vector2i(500, 0)), "a new target releases it")
 	_stand(s, r, held + Vector2i(0, 10000))
 	assert_false(EnemyHostMarch.stands_halted(repo, s, f, s.foes[f], aim), "a blocker moved sideways off the road releases it")
-	s.regiments[r]["x_m"] = held.x + 200000
+	Regiment.edit_of(s, r).x_m = held.x + 200000
 	assert_false(EnemyHostMarch.stands_halted(repo, s, f, s.foes[f], aim), "the blocker gone, it is released")
 	assert_eq(_at(s, f), held)
 
@@ -455,7 +455,7 @@ func test_a_crown_column_halting_at_a_standing_foe_attacks() -> void:
 	_stand(s, r, o)
 	_march(s, r, o + Vector2i(10000, 0))
 	ArmyMarch.march_day(repo, s)
-	assert_eq(String(_entry(s, r)["order"]), ArmySystem.ORDER_GARRISON, "it no longer marches...")
+	assert_eq(_entry(s, r).order, ArmySystem.ORDER_GARRISON, "it no longer marches...")
 	var events := BattleSystem.settle_day(repo, s)
 	var starts := events.filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "start")
 	assert_eq(starts.size(), 1, "the halted column and the foe at D + 1 are in contact")
@@ -474,11 +474,11 @@ func test_a_new_march_clears_the_halt() -> void:
 	_stand(s, ids[1], o)
 	_march(s, ids[1], o + Vector2i(10000, 0))
 	_day(s)
-	assert_true(_entry(s, ids[1]).has("halted_by"))
+	assert_true(_entry(s, ids[1]).march.holds("halted_by"))
 	_march(s, ids[1], o - Vector2i(5000, 0))
 	var e := _entry(s, ids[1])
 	for k: String in ["halted_by", "halt_day", "halt_aim_m", "facing_deg"]:
-		assert_false(e.has(k), k)
+		assert_false(e.holds(k) or e.march.holds(k), k)
 
 
 func test_march_ahead_shows_the_halt_without_writing() -> void:
@@ -489,7 +489,7 @@ func test_march_ahead_shows_the_halt_without_writing() -> void:
 	_stand(s, ids[0], o + Vector2i(10000, 0))
 	_stand(s, ids[1], o)
 	_march(s, ids[1], o + Vector2i(10000, 0))
-	var copy: Dictionary = (s.regiments[ids[1]] as Dictionary).duplicate()
+	var copy: Regiment = s.regiments[ids[1]].clone()
 	assert_eq(ArmyMarch.march_ahead(repo, s, ids[1], copy, MarchGround.of(repo, s)).at, o + Vector2i(10000 - _d(ids[0], ids[1]) - 1, 0))
 	assert_eq(_at(s, ids[1]), o, "the state itself stands")
 
@@ -506,7 +506,7 @@ func test_the_days_path_carries_the_corners_a_detour_splices_in() -> void:
 	var path := CourierSystem.day_path_of(repo, s, ids[1], MarchGround.of(repo, s))
 	assert_true(path.has(o + Vector2i(10000, MarchClearance.r8(d))), "the piece walks the unit's far corner, not through it")
 	assert_eq(path[path.size() - 1], ArmyMarch.march_ahead(repo, s, ids[1],
-		(s.regiments[ids[1]] as Dictionary).duplicate(true), MarchGround.of(repo, s)).at)
+		s.regiments[ids[1]].clone(), MarchGround.of(repo, s)).at)
 
 
 func test_clearance_off_walks_through() -> void:
@@ -520,7 +520,7 @@ func test_clearance_off_walks_through() -> void:
 	_march(s, ids[1], o + Vector2i(10000, 0))
 	_day(s)
 	assert_gt(_at(s, ids[1]).x, o.x + 10000, "with the rule off: it walks to the end through the unit, and camps beyond it")
-	assert_false(_entry(s, ids[1]).has("halted_by"))
+	assert_false(_entry(s, ids[1]).march.holds("halted_by"))
 
 
 func test_a_village_is_touched_a_few_metres_past_clearance() -> void:
@@ -575,7 +575,7 @@ func test_no_day_ends_nearer_than_the_pairs_clearance_over_many_approaches() -> 
 		for day in 14:
 			_day(s)
 			worst = minf(worst, _dist(_at(s, r), _at(s, q)) - float(d))
-			if String(_entry(s, r)["order"]) != ArmySystem.ORDER_MARCH:
+			if _entry(s, r).order != ArmySystem.ORDER_MARCH:
 				break
 	assert_gte(worst, 0.0, "the closest any day ended to a unit, beyond D: %.2f m" % worst)
 
@@ -646,7 +646,7 @@ func test_the_invasion_keeps_every_pair_clear_each_day_across_a_save() -> void:
 				if "%s|%s" % [units[i].code, units[j].code] in escaped:
 					continue
 				# a unit in a battle stands by its lines, not by the march's clearance
-				if not BattleSystem.battle_of(s, units[i].code).is_empty() or not BattleSystem.battle_of(s, units[j].code).is_empty():
+				if BattleSystem.battle_of(s, units[i].code) != null or BattleSystem.battle_of(s, units[j].code) != null:
 					continue
 				if units[i].marching != units[j].marching and not b.enemies(units[i].code, units[j].code):
 					continue
@@ -694,20 +694,20 @@ func test_each_seed_establishes_a_siege_with_only_physically_deployed_columns() 
 			var expected_attack := 0
 			for h: String in SiegeSystem.besiegers(repo2, s, town):
 				for c: String in EnemyAi.live_regiments(repo2, s, h):
-					var e: Dictionary = s.foes[c]
+					var e: Regiment = s.foes[c]
 					if SiegeSystem.deployed_at(repo2, s, c, town):
 						assert_true(SiegeSystem.at_town(repo2, s, c, town))
-						assert_true((e.get("route_m", []) as Array).is_empty(), "stationed columns have no stale march route")
+						assert_true((e.march.route_m as Array).is_empty(), "stationed columns have no stale march route")
 						expected_attack += ArmyPower.power(repo2, s, c, "attack")
-					elif not SiegeSystem.at_town(repo2, s, c, town) and int(e.get("disengaging", 0)) == 0:
-						if String(e.get("road_blocked_by", "")) != "":
+					elif not SiegeSystem.at_town(repo2, s, c, town) and e.tie.disengaging == 0:
+						if e.march.road_blocked_by != "":
 							# Clearance stops await the next day's host route planning.
-							assert_eq(String(e["order"]), ArmySystem.ORDER_GARRISON)
-							assert_eq(Vector2i(int(e["dest_x_m"]), int(e["dest_y_m"])), Vector2i(int(e["x_m"]), int(e["y_m"])))
-							assert_true((e.get("route_m", []) as Array).is_empty())
-						elif BattleSystem.battle_of(s, c).is_empty():
+							assert_eq(e.order, ArmySystem.ORDER_GARRISON)
+							assert_eq(Vector2i(e.dest_x_m, e.dest_y_m), Vector2i(e.x_m, e.y_m))
+							assert_true((e.march.route_m as Array).is_empty())
+						elif BattleSystem.battle_of(s, c) == null:
 							saw_remote_column = true
-							assert_eq(String(e["order"]), ArmySystem.ORDER_MARCH, "free remote columns continue their independent march")
+							assert_eq(e.order, ArmySystem.ORDER_MARCH, "free remote columns continue their independent march")
 			assert_eq(SiegeSystem.attack_power(repo2, s, town), expected_attack, "only actual stationed strength contributes")
 			checked += 1
 			if checked >= 3:
@@ -756,14 +756,14 @@ func test_a_besieging_host_stands_at_the_town_within_days_of_sitting_down() -> v
 		var centre := Play.town_m(repo, town)
 		state.town_seat.clear()
 		_stand(state, garrison, centre)
-		state.regiments[garrison]["order"] = ArmySystem.ORDER_GARRISON
+		Regiment.edit_of(state, garrison).order = ArmySystem.ORDER_GARRISON
 		state.town_seat[town] = garrison
 		state.ai_hosts = {host: HostMind.from_dict({"mode": EnemyAi.MODE_SIEGE,
 			"target_kind": EnemyAi.KIND_TOWN, "target_id": town})}
 		for i in cavalry.size():
 			var code := String(cavalry[i])
 			_foe(state, code, centre + Vector2i(pitch * (i + 1), 0))
-			state.foes[code]["host"] = host
+			Regiment.edit_of(state, code).host = host
 		assert_false(SiegeSystem.at_town(repo, state, String(cavalry.back()), town),
 			"the approach queue initially extends beyond the town's spread reach")
 		assert_eq(_within_at_start(repo, state), [], "the fixture starts without overlapping units")
@@ -805,7 +805,7 @@ func test_a_column_halted_by_its_own_side_camps_round_the_town_it_was_bound_for(
 	state.ai_hosts = {host: HostMind.make(EnemyAi.MODE_ADVANCE, EnemyAi.KIND_TOWN, town, state.absolute_day())}
 	_foe(state, codes[0], centre)
 	_foe(state, codes[1], centre + Vector2i(30000, 0))
-	state.foes[codes[1]]["host"] = host
+	Regiment.edit_of(state, codes[1]).host = host
 	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, codes[1]))
 	var halt := centre + Vector2i(_d(codes[0], codes[1]) + 1, 0)
 	var slot := ArmyGround.free_slot(repo, centre, arm, ArmyGround.held_taken(repo, state, codes[1]), "", false,
@@ -813,7 +813,7 @@ func test_a_column_halted_by_its_own_side_camps_round_the_town_it_was_bound_for(
 	assert_ne(slot, halt)
 	EnemyAi.march_host(repo, state, host)
 	Play.day(TickEngine.new(repo), state, true)
-	assert_eq(String(_entry(state, codes[1]).get("halted_by", "")), codes[0], "its own side stopped it")
+	assert_eq(_entry(state, codes[1]).march.halted_by, codes[0], "its own side stopped it")
 	assert_eq(_at(state, codes[1]), slot, "it camps in the free slot round the town, not where it was stopped")
 
 
@@ -830,9 +830,9 @@ func test_a_detour_then_an_enemy_halt_keeps_the_drawn_corners() -> void:
 	var path := CourierSystem.day_path_of(repo, s, ids[1], MarchGround.of(repo, s))
 	assert_true(path.has(o + Vector2i(10000, MarchClearance.r8(_d(ids[0], ids[1])))),
 		"halting after a detour preserves the corner around the standing friendly unit")
-	var copy: Dictionary = s.regiments[ids[1]].duplicate(true)
+	var copy: Regiment = s.regiments[ids[1]].clone()
 	assert_eq(path.back(), ArmyMarch.march_ahead(repo, s, ids[1], copy, MarchGround.of(repo, s)).at)
-	assert_eq(String(copy.get("halted_by", "")), f)
+	assert_eq(copy.march.halted_by, f)
 
 ## A real friendly contact just outside the spread circle can enter an empty
 ## inner camp slot. Historical halt metadata alone grants no displacement.
@@ -847,9 +847,9 @@ func test_spreading_accepts_actual_boundary_contact_but_not_a_remote_old_halt() 
 	_foe(s, codes[1], o + Vector2i(reach, 0))
 	var touching := o + Vector2i(reach + _d(codes[1], codes[2]) + 1, 0)
 	_foe(s, codes[2], touching)
-	var e: Dictionary = s.foes[codes[2]]
-	e["halted_by"] = codes[1]
-	e["halt_aim_m"] = [o.x, o.y]
+	var e := Regiment.edit_of(s, codes[2])
+	e.march.halted_by = codes[1]
+	e.march.halt_aim_m = [o.x, o.y]
 	ArmyMarch.spread_foe(repo, s, codes[2], e, o, MarchGround.of(repo, s))
 	assert_ne(_at(s, codes[2]), touching)
 	assert_lte(_dist(_at(s, codes[2]), o), float(reach))
@@ -857,7 +857,7 @@ func test_spreading_accepts_actual_boundary_contact_but_not_a_remote_old_halt() 
 		assert_gte(_dist(_at(s, codes[2]), _at(s, other)), float(_d(codes[2], other)))
 	var far := o + Vector2i(30000, 0)
 	_stand(s, codes[2], far)
-	e["halted_by"] = codes[1]
-	e["halt_aim_m"] = [o.x, o.y]
+	e.march.halted_by = codes[1]
+	e.march.halt_aim_m = [o.x, o.y]
 	ArmyMarch.spread_foe(repo, s, codes[2], e, o, MarchGround.of(repo, s))
 	assert_eq(_at(s, codes[2]), far, "a remote stale halt cannot teleport into camp")

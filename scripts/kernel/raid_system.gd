@@ -166,7 +166,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 		if beaten.has(h):
 			var b: Dictionary = beaten[h]
 			var plunder := mind.plunder
-			var place: Variant = BattleSystem.place_label(repo, state, b)
+			var place: Variant = BattleSystem.event_place_label(repo, state, b)
 			var got := spoils(repo, state, h, repo.resolve_realm("player_realm"), place)
 			if got > 0:
 				events.append({"kind": "raid_spoils", "battle_id": int(b.get("battle_id", -1)), "host": h, "day": today, "spoils": got, "plunder": plunder,
@@ -219,8 +219,8 @@ static func _at_target(repo: DataRepository, state: GameState, h: String, mind: 
 	if live.is_empty():
 		return false
 	for c: String in EnemyAi.regiments_of(state, h):
-		if int((state.foes[c] as Dictionary).get("disengaging", 0)) == 1 \
-				or not BattleSystem.battle_of(state, c).is_empty():
+		if state.foes[c].tie.disengaging == 1 \
+				or BattleSystem.battle_of(state, c) != null:
 			return false
 	var kind := mind.target_kind
 	var id := mind.target_id
@@ -229,9 +229,9 @@ static func _at_target(repo: DataRepository, state: GameState, h: String, mind: 
 	for c: String in live:
 		if kind == EnemyAi.KIND_TOWN and SiegeSystem.at_town(repo, state, c, id):
 			return true
-		var e: Dictionary = state.foes[c]
-		var dx := int(e["x_m"]) - at.x
-		var dy := int(e["y_m"]) - at.y
+		var e: Regiment = state.foes[c]
+		var dx := e.x_m - at.x
+		var dy := e.y_m - at.y
 		if dx * dx + dy * dy <= reach * reach:
 			return true
 	return false
@@ -277,16 +277,16 @@ static func _feed(repo: DataRepository, state: GameState, h: String, take: int) 
 	var rooms: Array = []
 	var room := 0
 	for c: String in live:
-		var e: Dictionary = state.foes[c]
+		var e: Regiment = state.foes[c]
 		var use := ArmyStores.supply_use(repo, Units.row(repo, c, state), state)
-		var free := maxi(0, ArmyStores.max_units(repo, use) - int(e["supplies"]))
+		var free := maxi(0, ArmyStores.max_units(repo, use) - e.supplies)
 		rooms.append(free)
 		room += free
 	var carried := mini(units, room)
 	var shares := BattleRounds.apportion(rooms, carried)
 	for i in live.size():
-		var e: Dictionary = state.foes[live[i]]
-		e["supplies"] = int(e["supplies"]) + int(shares[i])
+		var e := Regiment.edit_of(state, live[i])
+		e.supplies += int(shares[i])
 	return {"units": carried, "gold": mini(take, food_gold(carried, gp))}
 
 
@@ -331,7 +331,8 @@ static func _beaten(state: GameState, battle_events: Array) -> Dictionary:
 		for l: Dictionary in e.get("left", []):
 			if not String(l.get("why", "")) in BEATEN:
 				continue
-			var h := String((state.foes.get(String(l["code"]), {}) as Dictionary).get("host", ""))
+			var foe: Regiment = state.foes.get(String(l["code"]))
+			var h := foe.host if foe != null else ""
 			if h != "" and not out.has(h):
 				out[h] = e
 	return out

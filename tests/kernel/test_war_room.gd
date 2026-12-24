@@ -61,8 +61,8 @@ func test_a_piece_on_no_sheet_goes_to_the_nearest() -> void:
 	var code := _land_code()
 	ArmySystem.ensure(repo, state)
 	var far := ArmyRoute.pack_to_metres(repo, Vector2(-4000.0, -4000.0))
-	state.regiments[code]["x_m"] = far.x
-	state.regiments[code]["y_m"] = far.y
+	Regiment.edit_of(state, code).x_m = far.x
+	Regiment.edit_of(state, code).y_m = far.y
 	var nearest := WarSheets.sheet_of(repo, Vector2(-4000.0, -4000.0))
 	var codes := WarRoom.on_sheet(repo, state, nearest).map(func(p: Dictionary) -> String: return String(p["code"]))
 	assert_true(code in codes)
@@ -118,7 +118,7 @@ func test_a_march_older_than_a_delivered_order_plants_no_pennant() -> void:
 	var dest_m := ArmyRoute.pack_to_metres(repo, here + Vector2(20.0, 0.0))
 	CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, code,
 		{"action_code": "ARMY_MARCH", "dest_x_m": dest_m.x, "dest_y_m": dest_m.y})
-	state.regiments[code]["order_id"] = int(state.next_courier_id) + 1   # a newer order already arrived
+	Regiment.edit_of(state, code).order_id = int(state.next_courier_id) + 1   # a newer order already arrived
 	assert_eq(WarRoom.pennant_of(repo, state, code), {}, "set aside: it will plant nothing")
 
 
@@ -134,7 +134,7 @@ func test_the_tag_reads_heads_and_months_of_stores() -> void:
 	var st := Units.record_or_start(repo, state, code)
 	var use := ArmyStores.supply_use(repo, reg, state)
 	@warning_ignore("integer_division")
-	var months := int(st["supplies"]) / use
+	var months := st.supplies / use
 	assert_eq(Words.text(repo, state, WarRoom.tag_text(repo, state, code)),
 		"%s · stores %d mo" % [WarRoom.group(ArmySystem.headcount(repo, reg)), months])
 
@@ -171,8 +171,8 @@ func test_a_regiment_in_a_sheets_collar_is_on_that_sheet_and_off_no_other_twice(
 			break
 	assert_gte(sheet, 0)
 	var m := ArmyRoute.pack_to_metres(repo, pt)
-	state.regiments[code]["x_m"] = m.x
-	state.regiments[code]["y_m"] = m.y
+	Regiment.edit_of(state, code).x_m = m.x
+	Regiment.edit_of(state, code).y_m = m.y
 	var on: Array = WarRoom.on_sheet(repo, state, sheet).map(func(p: Dictionary) -> String: return String(p["code"]))
 	assert_true(code in on, "drawn on the sheet whose collar holds it")
 	var home := WarSheets.sheet_of(repo, pt)

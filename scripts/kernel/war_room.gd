@@ -134,7 +134,8 @@ static func pose_action(order: String) -> String:
 ## until he arrives, so Cancel march visibly lands on it. `issued` is the
 ## absolute day the courier left (riding / countermanded).
 static func pennant_of(repo: DataRepository, state: GameState, code: String) -> Dictionary:
-	var delivered := int(Units.record_or_start(repo, state, code).get("order_id", 0))
+	var record := Units.record_or_start(repo, state, code)
+	var delivered := record.order_given() if record != null else 0
 	# each order ranked by its courier's id, then its place among his orders
 	# (one courier may carry a march and the halt after it)
 	var march: Dictionary = {}
@@ -177,13 +178,13 @@ static func pennant_of(repo: DataRepository, state: GameState, code: String) -> 
 ## (the bare figure, or a message the pieces word).
 static func tag_text(repo: DataRepository, state: GameState, code: String) -> Variant:
 	var reg := Units.row(repo, code, state)
-	var heads := group(ArmySystem.under_arms(ArmySystem.headcount(repo, reg), Units.record_or_start(repo, state, code)))
 	var st := Units.record_or_start(repo, state, code)
+	var heads := group(ArmySystem.under_arms(ArmySystem.headcount(repo, reg), st.to_dict() if st != null else {}))
 	var use := ArmyStores.supply_use(repo, reg, state)
-	if st.is_empty() or use <= 0:
+	if st == null or use <= 0:
 		return heads
 	@warning_ignore("integer_division")  # whole months in hand
-	return Msg.make("war.tag.stores", {"heads": heads, "months": int(st["supplies"]) / use})
+	return Msg.make("war.tag.stores", {"heads": heads, "months": st.supplies / use})
 
 
 static func group(n: int) -> String:

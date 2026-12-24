@@ -21,7 +21,7 @@ static func day(repo: DataRepository, state: GameState) -> Array:
 	var again := true
 	while again:
 		again = false
-		var ids: Array = state.battles.map(func(b: Dictionary) -> int: return int(b["id"]))
+		var ids: Array = state.battles.map(func(b: Battle) -> int: return int(b.id))
 		ids.sort()
 		for i: int in ids.size():
 			for j: int in range(i + 1, ids.size()):
@@ -39,19 +39,19 @@ static func day(repo: DataRepository, state: GameState) -> Array:
 ## True when `a` and `b` (a.id < b.id) may merge: neither mid-round nor already decided (a side of
 ## it beaten), not two towns, every side occupied, compatible allegiances, and two foes across them
 ## whose blocks touch or one of whom shoots at the other.
-static func mergeable(repo: DataRepository, state: GameState, a: Dictionary, b: Dictionary) -> bool:
-	if a.is_empty() or b.is_empty() or int(a["id"]) == int(b["id"]):
+static func mergeable(repo: DataRepository, state: GameState, a: Battle, b: Battle) -> bool:
+	if a == null or b == null or int(a.id) == int(b.id):
 		return false
-	if String(a.get("town", "")) != "" and String(b.get("town", "")) != "":
+	if String(a.town) != "" and String(b.town) != "":
 		return false
-	for battle: Dictionary in [a, b]:
-		if not (battle.get("pending_round", {}) as Dictionary).is_empty() or battle.has("routed_side") \
-				or (battle["att"] as Array).is_empty() or (battle["def"] as Array).is_empty():
+	for battle: Battle in [a, b]:
+		if not (battle.pending_round as Dictionary).is_empty() or battle.flight.routed_side != "" \
+				or (battle.att as Array).is_empty() or (battle.def as Array).is_empty():
 			return false
 	return __in_contact(repo, state, a, b) and _compatible(repo, state, a, b)
 
 
-static func __in_contact(repo: DataRepository, state: GameState, a: Dictionary, b: Dictionary) -> bool:
+static func __in_contact(repo: DataRepository, state: GameState, a: Battle, b: Battle) -> bool:
 	for ua: String in _units(a):
 		for ub: String in _units(b):
 			if ArmySystem.is_foe(state, ua) != ArmySystem.is_foe(state, ub) \
@@ -64,10 +64,10 @@ static func __in_contact(repo: DataRepository, state: GameState, a: Dictionary, 
 ## Whether `code`, a shooter on the attack in `battle` and not held in reserve, has `foe` of the
 ## battle `other` within its bows' range, free to be struck by the terms of both and by its own
 ## orders, which may name another foe.
-static func __shoots_at(repo: DataRepository, state: GameState, battle: Dictionary, code: String, other: Dictionary, foe: String) -> bool:
+static func __shoots_at(repo: DataRepository, state: GameState, battle: Battle, code: String, other: Battle, foe: String) -> bool:
 	return BattleLines.is_shooter(repo, state, code) and BattleEngagement.reaches(repo, state, code, foe) \
 		and BattleEngagement.stands(repo, state, battle, code) and Units.can_fight(repo, state, foe) \
-		and not battle.get("reserves", {}).has(code) and not bool(Units.record(state, foe).get("captured", false)) \
+		and not battle.ground.reserves.has(code) and not Units.record(state, foe).tie.captured \
 		and BattleRounds.unit_action(repo, state, battle, code)["kind"] == "attack" \
 		and String(BattleTaskSystem.current(state, code).get("request", {}).get("target_unit", "")) in ["", foe] \
 		and BattleEngagement.lawful(repo, state, battle, code, foe) \
@@ -75,7 +75,7 @@ static func __shoots_at(repo: DataRepository, state: GameState, battle: Dictiona
 
 
 ## Whether the terms agreed in `battle`, where `foe` is, keep `code` of another field from striking him.
-static func __spared(state: GameState, battle: Dictionary, code: String, foe: String) -> bool:
+static func __spared(state: GameState, battle: Battle, code: String, foe: String) -> bool:
 	var clauses := {"ceasefire": "protect"}
 	if BattleEngagement.leaving(state, battle, foe):
 		clauses.merge({"safe_withdrawal": "protect", "tactics": "restrained"})
@@ -84,7 +84,7 @@ static func __spared(state: GameState, battle: Dictionary, code: String, foe: St
 
 
 ## The allegiance union must preserve every pair's existing realm hostility.
-static func _compatible(repo: DataRepository, state: GameState, a: Dictionary, b: Dictionary) -> bool:
+static func _compatible(repo: DataRepository, state: GameState, a: Battle, b: Battle) -> bool:
 	var feuds := RealmFeuds.new(repo)
 	for ua: String in _units(a):
 		for ub: String in _units(b):
@@ -95,28 +95,28 @@ static func _compatible(repo: DataRepository, state: GameState, a: Dictionary, b
 	return true
 
 
-static func _units(battle: Dictionary) -> Array:
+static func _units(battle: Battle) -> Array:
 	var out: Array = []
 	for side: String in BattleSystem.SIDES:
-		out.append_array(battle[side])
+		out.append_array(battle.units(side))
 	out.sort()
 	return out
 
 
 ## Folds the later battle into the survivor (see the header) and returns the event.
-static func fold_battles(repo: DataRepository, state: GameState, a: Dictionary, b: Dictionary) -> Dictionary:
+static func fold_battles(repo: DataRepository, state: GameState, a: Battle, b: Battle) -> Dictionary:
 	var survivor := survivor_of(a, b)
-	var gone := a if survivor == b else b
+	var gone: Battle = a if survivor == b else b
 	BattleRules.ensure_parties(survivor)   # Each agreement keeps its own parties
 	BattleRules.ensure_parties(gone)
 	var side_map := side_map_of(state, survivor, gone)
 	# union by allegiance: survivor members first, then the absorbed in their old order
 	var moved := {}   # absorbed unit -> the side it stood on there
 	for side: String in BattleSystem.SIDES:
-		for code: String in gone[side]:
+		for code: String in gone.units(side):
 			var into := BattleContacts.side_for(state, survivor, code)
-			if into != "" and not code in survivor[into]:
-				survivor[into].append(code)
+			if into != "" and not code in survivor.units(into):
+				survivor.units(into).append(code)
 				moved[code] = side
 	var event := absorb(repo, state, survivor, gone, side_map, moved)
 	BattleDeployment.lay_out(repo, state, survivor)
@@ -125,15 +125,15 @@ static func fold_battles(repo: DataRepository, state: GameState, a: Dictionary, 
 
 
 ## The lower id survives unless only the other holds a town.
-static func survivor_of(a: Dictionary, b: Dictionary) -> Dictionary:
-	return b if String(b.get("town", "")) != "" and String(a.get("town", "")) == "" else a
+static func survivor_of(a: Battle, b: Battle) -> Battle:
+	return b if String(b.town) != "" and String(a.town) == "" else a
 
 
 ## Absorbed side -> the survivor side its units fall on, by allegiance.
-static func side_map_of(state: GameState, survivor: Dictionary, gone: Dictionary) -> Dictionary:
+static func side_map_of(state: GameState, survivor: Battle, gone: Battle) -> Dictionary:
 	var side_map := {}
 	for side: String in BattleSystem.SIDES:
-		for code: String in gone[side]:
+		for code: String in gone.units(side):
 			var into := BattleContacts.side_for(state, survivor, code)
 			if into != "":
 				side_map[side] = into
@@ -144,77 +144,87 @@ static func side_map_of(state: GameState, survivor: Dictionary, gone: Dictionary
 ## Everything but membership and bodies: `moved` (absorbed unit -> its old side) already
 ## stands in the survivor. Folds records, remaps warrants, aliases and offers, deletes the
 ## absorbed battle and unifies command. Returns the merge event (not yet noted).
-static func absorb(repo: DataRepository, state: GameState, survivor: Dictionary, gone: Dictionary,
+static func absorb(repo: DataRepository, state: GameState, survivor: Battle, gone: Battle,
 		side_map: Dictionary, moved: Dictionary) -> Dictionary:
-	var sid := int(survivor["id"])
-	var gid := int(gone["id"])
+	var sid := int(survivor.id)
+	var gid := int(gone.id)
 	# the absorbed side-level state, verbatim, plus whatever it had already absorbed
-	if not survivor.has("sources"):
-		survivor["sources"] = {}
 	var source := {}
+	var was := gone.to_dict()
 	for key: String in SOURCE_KEYS:
-		if gone.has(key):
-			source[key] = _copy(gone[key])
-	survivor.sources[str(gid)] = source
-	for key: String in gone.get("sources", {}):
+		if was.has(key):
+			source[key] = was[key]
+	survivor.sources[str(gid)] = Battle.Absorbed.from_dict(source)
+	for key: String in gone.sources:
 		if not survivor.sources.has(key):
-			survivor.sources[key] = _copy(gone.sources[key])
+			survivor.sources[key] = gone.sources[key].clone() as Battle.Absorbed
 	for code: String in moved:   # an absorbed unit keeps the formation it stood in
 		var side_old: String = moved[code]
-		if not (gone.get("unit_formations", {}) as Dictionary).has(code) and gone.get("formations", {}).has(side_old):
-			if not survivor.has("unit_formations"):
-				survivor["unit_formations"] = {}
-			survivor.unit_formations[code] = _copy(gone.formations[side_old])
+		if not (gone.conduct.unit_formations as Dictionary).has(code) and gone.conduct.formations.has(side_old):
+			survivor.conduct.unit_formations[code] = _copy(gone.conduct.formations[side_old])
 	for side: String in BattleSystem.SIDES:
-		survivor[side] = _dedupe(survivor[side])
+		survivor.units(side).assign(_dedupe(survivor.units(side)))
 	# a unit that broke in one of the two and has since come to stand in the other fights on
-	var stood: Array = (survivor["att"] + survivor["def"]).filter(func(code: String) -> bool:
-		return not (gone if moved.has(code) else survivor).get("broken", {}).has(code))
-	_fold_dicts(survivor, gone, ["personnel_entries", "unit_entries", "unit_formations", "reserves",
-		"abandoned_supplies", "event_checks", "broken", "tactics"])
+	var stood: Array = (survivor.att + survivor.def).filter(func(code: String) -> bool:
+		return not (gone if moved.has(code) else survivor).flight.broken.has(code))
+	_fold_dict(survivor.book.personnel_entries, gone.book.personnel_entries)
+	_fold_dict(survivor.book.unit_entries, gone.book.unit_entries)
+	_fold_dict(survivor.conduct.unit_formations, gone.conduct.unit_formations)
+	_fold_dict(survivor.ground.reserves, gone.ground.reserves)
+	_fold_dict(survivor.flight.abandoned_supplies, gone.flight.abandoned_supplies)
+	_fold_dict(survivor.happenings.event_checks, gone.happenings.event_checks)
+	_fold_dict(survivor.flight.broken, gone.flight.broken)
+	if gone.conduct.tactics != null:
+		if survivor.conduct.tactics == null:
+			survivor.conduct.tactics = {}
+		_fold_dict(survivor.conduct.tactics, gone.conduct.tactics)
 	for code: String in stood:
-		survivor.get("broken", {}).erase(code)
-	_fold_lists(survivor, gone, ["reinforcement_evidence", "withdrawal_costs", "event_modifiers", "event_reinforcements",
-		"event_reinforcements_consumed", "report_events", "family_changes"])
-	for key: String in ["personnel_entries", "unit_entries"]:   # the side an entry names is the merged battle's
-		for id: String in survivor.get(key, {}):
-			var entry: Dictionary = survivor[key][id]
+		survivor.flight.broken.erase(code)
+	_fold_list(survivor.happenings.reinforcement_evidence, gone.happenings.reinforcement_evidence)
+	_fold_list(survivor.flight.withdrawal_costs, gone.flight.withdrawal_costs)
+	_fold_list(survivor.happenings.event_modifiers, gone.happenings.event_modifiers)
+	_fold_list(survivor.happenings.event_reinforcements, gone.happenings.event_reinforcements)
+	_fold_list(survivor.happenings.event_reinforcements_consumed, gone.happenings.event_reinforcements_consumed)
+	_fold_list(survivor.book.report_events, gone.book.report_events)
+	_fold_list(survivor.book.family_changes, gone.book.family_changes)
+	for entries: Dictionary in [survivor.book.personnel_entries, survivor.book.unit_entries]:   # the side an entry names is the merged battle's
+		for id: String in entries:
+			var entry: Dictionary = entries[id]
 			var side := BattleRules.side_of(survivor, String(entry.get("unit_code", entry.get("code", ""))))
 			if side != "":
 				entry["side"] = side
-	for key: String in ["reinforcement_evidence"]:
-		for entry: Dictionary in survivor.get(key, []):
-			var side := BattleRules.side_of(survivor, String(entry.get("unit", "")))
-			if side != "":
-				entry["side"] = side
-	for id: String in survivor.get("abandoned_supplies", {}):
-		var cache: Dictionary = survivor.abandoned_supplies[id]
+	for entry: Dictionary in survivor.happenings.reinforcement_evidence:
+		var side := BattleRules.side_of(survivor, String(entry.get("unit", "")))
+		if side != "":
+			entry["side"] = side
+	for id: String in survivor.flight.abandoned_supplies:
+		var cache: Dictionary = survivor.flight.abandoned_supplies[id]
 		var side := BattleRules.side_of(survivor, String(cache.get("unit", "")))
 		if side != "":
 			cache["side"] = side
 	for side: String in side_map:
-		for code: String in gone.get("brought", {}).get(side, gone[side]):
+		for code: String in gone.flight.brought.get(side, gone.units(side)):
 			BattleBreak.bring(survivor, side_map[side], code)
 	fold_standoff(survivor, gone, moved)
-	if gone.has("joined_day") and not survivor.has("joined_day"):   # one line already fights: both do
-		survivor["joined_day"] = int(gone["joined_day"])
-	if not survivor.has("rites") and gone.has("rites"):   # one parley a battle: a survivor without one takes the absorbed's
-		survivor["rites"] = _copy(gone["rites"])
-	if not survivor.has("hint") and gone.has("hint"):
-		survivor["hint"] = _copy(gone["hint"])
-	survivor["start_day"] = mini(int(survivor.get("start_day", 0)), int(gone.get("start_day", 0)))
-	survivor["rounds"] = maxi(int(survivor.get("rounds", 0)), int(gone.get("rounds", 0)))
-	if survivor.has("last_resolved_day") or gone.has("last_resolved_day"):
-		survivor["last_resolved_day"] = maxi(int(survivor.get("last_resolved_day", -1)), int(gone.get("last_resolved_day", -1)))
-	if survivor.has("deployed_day") or gone.has("deployed_day"):
-		survivor["deployed_day"] = maxi(int(survivor.get("deployed_day", -1)), int(gone.get("deployed_day", -1)))
+	if gone.ground.joined_day >= 0 and not survivor.ground.joined_day >= 0:   # one line already fights: both do
+		survivor.ground.joined_day = int(gone.ground.joined_day)
+	if survivor.talk.rites.is_empty() and not gone.talk.rites.is_empty():   # one parley a battle: a survivor without one takes the absorbed's
+		survivor.talk.rites = _copy(gone.talk.rites)
+	if survivor.conduct.hint.is_empty() and not gone.conduct.hint.is_empty():
+		survivor.conduct.hint = _copy(gone.conduct.hint)
+	survivor.start_day = mini(int(survivor.start_day), int(gone.start_day))
+	survivor.rounds = maxi(int(survivor.rounds), int(gone.rounds))
+	if survivor.last_resolved_day >= 0 or gone.last_resolved_day >= 0:
+		survivor.last_resolved_day = maxi(int(survivor.last_resolved_day), int(gone.last_resolved_day))
+	if survivor.ground.deployed_day >= 0 or gone.ground.deployed_day >= 0:
+		survivor.ground.deployed_day = maxi(int(survivor.ground.deployed_day), int(gone.ground.deployed_day))
 	_remap_warrants(state, gid, side_map)
 	# aliases: the absorbed id, and everything that already pointed at it, resolve to the survivor
 	for key: String in state.battle_aliases.keys():
 		if int(state.battle_aliases[key]) == gid:
 			state.battle_aliases[key] = sid
 	state.battle_aliases[str(gid)] = sid
-	state.battles = state.battles.filter(func(x: Dictionary) -> bool: return int(x["id"]) != gid)
+	state.battles = state.battles.filter(func(x: Battle) -> bool: return x.id != gid)
 	for token: String in state.battle_events:   # offers made for the absorbed battle belong to the survivor now
 		var saved: Dictionary = state.battle_events[token]
 		if int(saved.get("battle_id", -1)) == gid:
@@ -228,19 +238,19 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Dictionary,
 ## The stand-off: formed days fold as a union; a unit of a battle already fought before
 ## the stand-off (rounds > 0, no flag) counts as formed on day 0, so the merge never
 ## stops it fighting.
-static func fold_standoff(survivor: Dictionary, gone: Dictionary, moved: Dictionary) -> void:
-	if not survivor.has("standoff") and not gone.has("standoff"): return
-	var formed: Dictionary = survivor.get("formed_day", {})
-	for code: String in gone.get("formed_day", {}):
-		if not formed.has(code): formed[code] = int(gone.formed_day[code])
+static func fold_standoff(survivor: Battle, gone: Battle, moved: Dictionary) -> void:
+	if not survivor.ground.standoff and not gone.ground.standoff: return
+	var formed: Dictionary = survivor.ground.formed_day
+	for code: String in gone.ground.formed_day:
+		if not formed.has(code): formed[code] = int(gone.ground.formed_day[code])
 	for pair: Array in [[survivor, true], [gone, false]]:
-		var battle: Dictionary = pair[0]
-		if battle.has("standoff") or int(battle.get("rounds", 0)) == 0: continue
+		var battle: Battle = pair[0]
+		if battle.ground.standoff or int(battle.rounds) == 0: continue
 		for code: String in _units(battle):
 			if bool(pair[1]) and moved.has(code): continue   # it came from the other battle
 			if not formed.has(code): formed[code] = 0
-	survivor["formed_day"] = formed
-	survivor["standoff"] = true
+	survivor.ground.formed_day = formed
+	survivor.ground.standoff = true
 
 
 ## A pending side warrant of the absorbed battle (or of one it had absorbed) now
@@ -280,27 +290,17 @@ static func _dedupe(list: Array) -> Array:
 	return out
 
 
-## Dictionary keys of `gone` the survivor lacks are copied; the survivor's own stand.
-static func _fold_dicts(survivor: Dictionary, gone: Dictionary, keys: Array) -> void:
-	for key: String in keys:
-		if not gone.has(key):
-			continue
-		if not survivor.has(key):
-			survivor[key] = {}
-		var ids: Array = (gone[key] as Dictionary).keys()
-		ids.sort()
-		for id: Variant in ids:
-			if not (survivor[key] as Dictionary).has(id):
-				survivor[key][id] = _copy(gone[key][id])
+## The entries of `from` that `into` lacks are copied; its own stand.
+static func _fold_dict(into: Dictionary, from: Dictionary) -> void:
+	var ids: Array = from.keys()
+	ids.sort()
+	for id: Variant in ids:
+		if not into.has(id):
+			into[id] = _copy(from[id])
 
 
-## List entries of `gone` the survivor lacks are appended in order.
-static func _fold_lists(survivor: Dictionary, gone: Dictionary, keys: Array) -> void:
-	for key: String in keys:
-		if not gone.has(key):
-			continue
-		if not survivor.has(key):
-			survivor[key] = []
-		for v: Variant in gone[key]:
-			if not v in survivor[key]:
-				survivor[key].append(_copy(v))
+## The entries of `from` that `into` lacks are appended in order.
+static func _fold_list(into: Array, from: Array) -> void:
+	for v: Variant in from:
+		if not v in into:
+			into.append(_copy(v))

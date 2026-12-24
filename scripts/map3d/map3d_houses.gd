@@ -181,30 +181,21 @@ static func tints_of(tints: PackedColorArray) -> PackedVector3Array:
 	return out
 
 
-## Floats one instance takes: the 3x4 transform row by row, then custom data.
-const BUFFER_STRIDE := 16
-
-
-## Houses placed and packed for a MultiMesh: {buf: its buffer (BUFFER_STRIDE
-## floats each, the custom data the (wall, roof, trim) variant), xf: [Transform3D],
-## picks: [Vector2i]}, in row order. `seat_of` gives a row's (lowest, seat).
-static func pack(rows: Array, seat_fn: Callable, walls: int, roofs: int, trims: int = 1) -> Dictionary:
-	var buf := PackedFloat32Array()
-	buf.resize(rows.size() * BUFFER_STRIDE)
-	var xforms: Array[Transform3D] = []
-	var picks: Array[Vector2i] = []
+## Houses of `type` placed and packed for a MultiMesh, in row order. `seat_fn` gives a row's
+## (lowest, seat).
+static func pack(type: String, rows: Array, seat_fn: Callable, walls: int, roofs: int, trims: int = 1) -> Map3DHousePack:
+	var out := Map3DHousePack.new(type)
+	out.buffer.resize(rows.size() * Map3DHousePack.BUFFER_STRIDE)
 	for n in rows.size():
 		var h: Dictionary = rows[n]
 		var t := transform_of(h, (seat_fn.call(h) as Vector2).y)
-		var pick := Vector2i(variant_of(h, walls, 0), variant_of(h, roofs, 1))
-		xforms.append(t)
-		picks.append(pick)
-		var o := n * BUFFER_STRIDE
-		Map3DGeometry.write_transform(buf, o, t)
-		buf[o + 12] = float(pick.x)
-		buf[o + 13] = float(pick.y)
-		buf[o + 14] = float(variant_of(h, trims, 2))
-	return {"buf": buf, "xf": xforms, "picks": picks}
+		out.transforms.append(t)
+		var o := n * Map3DHousePack.BUFFER_STRIDE
+		Map3DGeometry.write_transform(out.buffer, o, t)
+		out.buffer[o + 12] = float(variant_of(h, walls, 0))
+		out.buffer[o + 13] = float(variant_of(h, roofs, 1))
+		out.buffer[o + 14] = float(variant_of(h, trims, 2))
+	return out
 
 
 ## The world transform of one baked row: yaw, scaled by `scale` (x also by

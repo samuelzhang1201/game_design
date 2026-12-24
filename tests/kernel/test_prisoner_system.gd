@@ -15,7 +15,7 @@ func _fixture() -> Dictionary:
 	for code: String in ["source", "u_a", "u_b", "rescue", "other"]:
 		var realm := "origin" if code in ["source", "rescue"] else "captor"
 		state.army_roster[code] = {"code": code, "kingdom_code": realm, "is_naval": "0"}
-		state.regiments[code] = {}
+		state.regiments[code] = Regiment.new()
 		var id := code + "_cohort"
 		state.military_rosters[code] = UnitRoster.from_dict({"cohort_ids": [id], "commander_id": ""})
 		state.military_cohorts[id] = MilitaryCohort.from_dict({"id": id, "unit_code": code, "stage": "active", "identity": "commoner",
@@ -193,7 +193,7 @@ func test_legacy_capture_without_unique_receipt_is_atomic_error() -> void:
 func test_battle_receivers_need_actual_opposing_presence() -> void:
 	var f := _fixture()
 	var s: GameState = f.state
-	s.battles = [{"id": 1, "att": ["source"], "def": ["u_a"]}]
+	s.battles.assign([Battle.from_dict({"id": 1, "att": ["source"], "def": ["u_a"]})])
 	var before := s.to_dict()
 	assert_true(Prisoners.capture(f.repo, s, _request()).has("error"))
 	assert_eq(s.to_dict(), before)

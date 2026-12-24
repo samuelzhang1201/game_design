@@ -10,7 +10,8 @@ extends Node3D
 ## map3d_tree_card_thin_far_m (each switch faded over map3d_tree_card_fade_m), nothing
 ## past it (the ground's canopy tint). Past map3d_lod_trees_m of camera distance the
 ## whole wood is HIDDEN, shown again under it by map3d_lod_margin_m. Built ONCE at load:
-## no per-pose rebuild. Takes everything from Map3DContext — never the session. The
+## no per-pose rebuild. The photo cards throw shadows in the squares near enough for a tree of
+## middle height to be map3d_shadow_min_px high on the screen. Takes everything from Map3DContext — never the session. The
 ## crown atlas the photo cards wear (tools/map3d/build_tree_atlas.py).
 const CROWN_ATLAS := "res://assets/3D/vegetation/crowns/crowns_atlas.png"
 const ROW := 6
@@ -30,8 +31,15 @@ var _woods: Node3D
 var _shown := true
 var _units: Map3DLayerUnits  ## whose drawn pieces clear the woods (_process)
 var _ground := Map3DUnitGround.new()
-var _cleared: Array = []  ## the boxes last handed to the material
+## The boxes last handed to the material, as the shader takes them (clear_box, clear_turn).
+var __clear_box := PackedVector4Array()
+var __clear_turn := PackedVector4Array()
 var _far_m := 0.0  ## the farthest a crown is drawn from the camera
+var __squares: Dictionary[Vector2i, Array] = {}  ## square -> its nodes that may cast
+var __casting: Dictionary[Vector2i, bool] = {}  ## the squares whose nodes do
+var __cast_eye := Vector3.INF  ## where the eye was when the squares were last looked through
+var __cast_reach := 0.0  ## how far they cast then
+var __cards_end_m := 0.0  ## past this from the eye no square that may cast is drawn
 ## Editor preview (the world opened in the editor's 3D
 ## view): the woods from the pack's bake alone, unowned, never saved.
 @export var preview := false: set = set_preview
@@ -82,14 +90,15 @@ func _process(delta: float) -> void:
 		return
 	var eye := Vector2(cam.camera.global_position.x, cam.camera.global_position.z)
 	var rows := _ground.boxes(_units, ctx.repo, eye, _far_m, delta, cam.camera.get_frustum())
-	if rows == _cleared:
-		return
-	_cleared = rows
 	var box := PackedVector4Array()
 	var turn := PackedVector4Array()
-	for r: Dictionary in rows:
-		box.append(Vector4(r["at"].x, r["at"].y, r["half"].x, r["half"].y))
-		turn.append(Vector4(cos(r["angle"]), sin(r["angle"]), r["pad"], 0.0))
+	for r in rows:
+		box.append(Vector4(r.at.x, r.at.y, r.half.x, r.half.y))
+		turn.append(Vector4(cos(r.angle), sin(r.angle), r.pad, 0.0))
+	if box == __clear_box and turn == __clear_turn:
+		return
+	__clear_box = box
+	__clear_turn = turn
 	material.set_shader_parameter("clear_count", rows.size())
 	material.set_shader_parameter("clear_box", box)
 	material.set_shader_parameter("clear_turn", turn)
@@ -97,6 +106,47 @@ func _process(delta: float) -> void:
 
 func _on_camera_moved() -> void:
 	gate(cam.distance)
+	if woods_shown():
+		__cast()
+
+
+## Turns the shadows of the squares on and off that came into reach or left it, once the eye has
+## moved map3d_shadow_step_m. Only the squares round the eye are looked at.
+func __cast() -> void:
+	if cam.camera == null or __squares.is_empty():
+		return
+	var eye := cam.camera.global_position
+	var reach := minf(cam.shadow_reach_m(_kept.tall_m), __cards_end_m)
+	if reach == __cast_reach and eye.distance_to(__cast_eye) < ctx.repo.bal("map3d_shadow_step_m"):
+		return
+	__cast_eye = eye
+	__cast_reach = reach
+	var chunk := ctx.repo.bal("map3d_tree_chunk_m")
+	var at := Vector2(eye.x, eye.z)
+	var from := Vector2i(((at - Vector2.ONE * reach) / chunk).floor())
+	var to := Vector2i(((at + Vector2.ONE * reach) / chunk).floor())
+	var on: Dictionary[Vector2i, bool] = {}
+	for x in range(from.x, to.x + 1):
+		for z in range(from.y, to.y + 1):
+			var key := Vector2i(x, z)
+			if not __squares.has(key):
+				continue
+			var near := at.clamp(Vector2(key) * chunk, Vector2(key + Vector2i.ONE) * chunk)
+			var ground := _kept.ground[key]
+			if eye.distance_to(Vector3(near.x, ground, near.y)) <= reach:
+				on[key] = true
+	for key in __casting:
+		if not on.has(key):
+			__set_cast(key, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	for key in on:
+		if not __casting.has(key):
+			__set_cast(key, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	__casting = on
+
+
+func __set_cast(square: Vector2i, how: GeometryInstance3D.ShadowCastingSetting) -> void:
+	for node: GeometryInstance3D in __squares[square]:
+		node.cast_shadow = how
 
 
 ## The height gate: hidden past map3d_lod_trees_m, shown again only once the
@@ -114,12 +164,16 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView
 	cam = p_cam
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	_units = get_node_or_null("../Units") as Map3DLayerUnits
-	_cleared = []
+	__clear_box = PackedVector4Array()
+	__clear_turn = PackedVector4Array()
 	for c in get_children():
 		if c.owner == null:
 			c.queue_free()
 	_count = 0
 	_nodes = 0
+	__squares.clear()
+	__casting.clear()
+	__cast_eye = Vector3.INF
 	_woods = Node3D.new()
 	_woods.name = "Woods"
 	add_child(_woods)
@@ -149,24 +203,25 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView
 	if key != _kept_key:
 		_kept = _plan(FileAccess.get_file_as_bytes(path).to_float32_array(), density, cards)
 		_kept_key = key
-	material = _kept["material"]
+	material = _kept.material
 	var near := repo.bal("map3d_tree_card_far_m") if cards else repo.bal("map3d_tree_near_m")
 	var far := repo.bal("map3d_tree_card_thin_far_m") if cards else repo.bal("map3d_tree_far_m")
 	_far_m = far
 	var margin := repo.bal("map3d_tree_card_fade_m") if cards else repo.bal("map3d_tree_margin_m")
 	var fade := margin
-	for one: Array in _kept["chunks"]:
-		var own_far: float = one[3]  # a species with its own far_m (a hedge's row) ends there
+	__cards_end_m = near + fade
+	for one in _kept.chunks:
+		var own_far := one.far_m  # a species with its own far_m (a hedge's row) ends there
 		var node := MultiMeshInstance3D.new()
-		node.multimesh = one[0]
-		node.position = one[1]
+		node.multimesh = one.multimesh
+		node.position = one.centre
 		# the 3D clumps cast at both levels: a plain square without its shadows reads
 		# as a lighter tile in the wood; the switch dithers over the margin
 		node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		# the thinned far cards cast none: past map3d_tree_card_far_m a crown's shadow is under a px
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if cards and int(one[2]) == 1 \
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if cards and one.level == 1 \
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		if int(one[2]) == 0:
+		if one.level == 0:
 			node.visibility_range_end = minf(near, own_far) if own_far > 0.0 else near
 			# a species' own far_m fades over half of it: the woods' margin would keep
 			# a hedge solid kilometres past its end (Godot fades after the end)
@@ -178,18 +233,44 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView
 			node.visibility_range_end_margin = margin
 		_woods.add_child(node)
 		_nodes += 1
-	_count = int(_kept["count"])
+		if cards and one.level == 0:
+			var square := Vector2i((Vector2(node.position.x, node.position.z) / repo.bal("map3d_tree_chunk_m")).floor())
+			__squares.get_or_add(square, []).append(node)
+			__casting[square] = true
+	_count = _kept.count
 	_shown = true
 	gate(cam.distance)
 
 
 static var _kept_key := ""
-static var _kept: Dictionary = {}
+static var _kept: Plan
 
 
-## The woods' MultiMeshes from the bake's rows: {material, count, chunks: [[the MultiMesh, its
-## square's centre, its level, its species' own far_m (0: the woods')]]}.
-func _plan(data: PackedFloat32Array, density: float, cards: bool) -> Dictionary:
+## The woods as they are drawn, made of the bake's rows (_plan).
+class Plan:
+	var material: ShaderMaterial
+	var count := 0  ## clumps
+	var tall_m := 0.0  ## a tree's middle height; 0 for the 3D clumps
+	var ground: Dictionary[Vector2i, float] = {}  ## square -> the height of the ground at one of its clumps
+	var chunks: Array[Chunk] = []
+
+
+## The clumps of one square that share a MultiMesh, at one level of detail.
+class Chunk:
+	var multimesh: MultiMesh
+	var centre := Vector3.ZERO  ## its square's
+	var level := 0  ## 0 near, 1 far
+	var far_m := 0.0  ## where its species ends by itself; 0 with the woods
+
+	func _init(p_multimesh: MultiMesh, p_centre: Vector3, p_level: int, p_far_m := 0.0) -> void:
+		multimesh = p_multimesh
+		centre = p_centre
+		level = p_level
+		far_m = p_far_m
+
+
+## The woods' MultiMeshes from the bake's rows.
+func _plan(data: PackedFloat32Array, density: float, cards: bool) -> Plan:
 	var repo := ctx.repo
 	@warning_ignore("integer_division")
 	var n := data.size() / ROW
@@ -201,6 +282,9 @@ func _plan(data: PackedFloat32Array, density: float, cards: bool) -> Dictionary:
 	var tints := {}   # kind -> [lo, hi]
 	var crowns := {}   # kind -> Vector2i(its clumps' crowns, its own far_m): only the enabled with cells
 	var line := {}   # kind -> the line of its first layout in the book
+	var heights := {}   # kind -> its trees' middle height
+	var tall_sum := 0.0
+	var out := Plan.new()
 	var layouts: Array[Map3DTreeCards.Layout] = []
 	var meshes := {}   # cards: crowns -> the mesh; else Vector3i(kind, variant, level) -> it
 	var reach := {}   # crowns -> how far the widest layout of as many reaches
@@ -216,9 +300,11 @@ func _plan(data: PackedFloat32Array, density: float, cards: bool) -> Dictionary:
 		elif int(r["enabled"]) == 1 and String(r["cells"]).strip_edges() != "":
 			crowns[kind] = Vector2i(int(r["crowns"]), roundi(float(r.get("far_m", 0.0))))
 			line[kind] = layouts.size()
+			heights[kind] = 0.0
 			for v in variants:
 				var layout := Map3DTreeCards.layout(r, v)
 				layouts.append(layout)
+				heights[kind] += layout.middle_height() / variants
 				reach[crowns[kind].x] = maxf(reach.get(crowns[kind].x, 0.0), layout.reach)
 	if cards:
 		mat.set_shader_parameter("layouts", Map3DTreeCards.book(layouts))
@@ -230,7 +316,6 @@ func _plan(data: PackedFloat32Array, density: float, cards: bool) -> Dictionary:
 	var groups := {}
 	var g := {}  # the square of the row before: the bake lists a square's clumps in runs
 	var last := Vector2i.MAX
-	var count := 0
 	for i in n:
 		var x := data[i * ROW]
 		var z := data[i * ROW + 2]
@@ -246,12 +331,15 @@ func _plan(data: PackedFloat32Array, density: float, cards: bool) -> Dictionary:
 		if key != last:
 			if not groups.has(key):
 				groups[key] = {}
+				out.ground[key] = data[i * ROW + 1]
 			g = groups[key]
 			last = key
 		var rows_of: PackedInt32Array = g.get(sub, PackedInt32Array())
 		rows_of.append(i)   # a packed array is a value: write it back
 		g[sub] = rows_of
-		count += 1
+		out.count += 1
+		if cards:
+			tall_sum += float(heights[kind]) * data[i * ROW + 4] * size_k
 	# one whole buffer a MultiMesh: an instance set by itself makes the renderer keep
 	# one more copy of them all in main memory
 	var fill := func(rows: PackedInt32Array, mesh: Mesh, centre: Vector3, lod: int) -> MultiMesh:
@@ -282,7 +370,6 @@ func _plan(data: PackedFloat32Array, density: float, cards: bool) -> Dictionary:
 		mm.buffer = buffer
 		return mm
 	var thin := repo.bal("map3d_tree_card_thin")
-	var chunks: Array = []
 	for key: Vector2i in groups:
 		g = groups[key]
 		var centre := Vector3((key.x + 0.5) * chunk, 0.0, (key.y + 0.5) * chunk)
@@ -290,14 +377,16 @@ func _plan(data: PackedFloat32Array, density: float, cards: bool) -> Dictionary:
 			var rows: PackedInt32Array = g[sub]
 			if not cards:
 				for lod in 2:
-					chunks.append([fill.call(rows, meshes[Vector3i(sub.x, sub.y, lod)], centre, lod), centre, lod, 0.0])
+					out.chunks.append(Chunk.new(fill.call(rows, meshes[Vector3i(sub.x, sub.y, lod)], centre, lod), centre, lod))
 				continue
-			chunks.append([fill.call(rows, meshes[sub.x], centre, 0), centre, 0, float(sub.y)])
+			out.chunks.append(Chunk.new(fill.call(rows, meshes[sub.x], centre, 0), centre, 0, float(sub.y)))
 			# the far level is the same clumps THINNED evenly; what ends at its own far_m has none
 			var far_rows := _thinned(data, rows, thin, thin_cell) if sub.y == 0 else PackedInt32Array()
 			if not far_rows.is_empty():
-				chunks.append([fill.call(far_rows, meshes[sub.x], centre, 1), centre, 1, 0.0])
-	return {"material": mat, "count": count, "chunks": chunks}
+				out.chunks.append(Chunk.new(fill.call(far_rows, meshes[sub.x], centre, 1), centre, 1))
+	out.material = mat
+	out.tall_m = tall_sum / maxi(out.count, 1)
+	return out
 
 
 ## `rows` kept where Map3DGeometry.thin_rank (on a 2x coarser square, so the

@@ -27,32 +27,32 @@ static func __send(repo: DataRepository, state: GameState, id: String, events: A
 	var town: String = state.sieges[id].town
 	var point := ArmyGround.town_point_m(repo, town)
 	var free := func(c: String) -> bool: return Units.can_fight(repo, state, c) \
-		and state.absolute_day() > int(Units.record(state, c).get("let_go_until", -1))
+		and state.absolute_day() > Units.record(state, c).tie.let_go_until
 	var columns := __by_distance(repo, state, SiegeSystem.stationed(repo, state, id).filter(free).filter(
-		func(c: String) -> bool: return BattleSystem.battle_of(state, c).is_empty()), point)
+		func(c: String) -> bool: return BattleSystem.battle_of(state, c) == null), point)
 	var fresh := columns.filter(func(c: String) -> bool: return not BattleBreak.worn(repo, state, c))
 	if not fresh.is_empty():
 		columns = fresh
 	var guards: Array = SiegeSystem.defenders_of(repo, state, town).filter(free)
 	for column: String in columns:
 		var battle := BattleContacts.battle_at(state, town)
-		if not battle.is_empty() and not BattleContacts.has_room(repo, state, battle, "att"):
+		if battle != null and not BattleContacts.has_room(repo, state, battle, "att"):
 			break
-		var full: bool = not battle.is_empty() and not BattleContacts.has_room(repo, state, battle, "def")
+		var full: bool = battle != null and not BattleContacts.has_room(repo, state, battle, "def")
 		for guard: String in __spread(repo, state, battle, __by_distance(repo, state, guards, Units.at_m(repo, state, column))):
 			var held := BattleSystem.battle_of(state, guard)
-			var inside: bool = not held.is_empty() and held == battle
-			if not inside and (full or not held.is_empty()):
+			var inside: bool = held != null and held == battle
+			if not inside and (full or held != null):
 				continue
 			if __go_in(repo, state, battle, town, column, guard, events):
 				break
 
 
 ## `guards` with those whom battle_storm_columns attackers of `battle` can strike moved to the end.
-static func __spread(repo: DataRepository, state: GameState, battle: Dictionary, guards: Array) -> Array:
+static func __spread(repo: DataRepository, state: GameState, battle: Battle, guards: Array) -> Array:
 	var most := int(repo.bal("battle_storm_columns"))
 	var taken := guards.filter(func(guard: String) -> bool:
-		return (battle.get("att", []) as Array).filter(func(code: String) -> bool:
+		return (battle.att if battle != null else []).filter(func(code: String) -> bool:
 			return BattleEngagement.reaches(repo, state, code, guard)).size() >= most)
 	return guards.filter(func(guard: String) -> bool: return not guard in taken) + taken
 
@@ -60,56 +60,57 @@ static func __spread(repo: DataRepository, state: GameState, battle: Dictionary,
 ## `column` marches from its camp to the ground beside `guard`, front to him, and the two enter
 ## the battle there (it is opened where `battle` is empty). Whether it went in; one with no open
 ## ground beside him keeps its camp.
-static func __go_in(repo: DataRepository, state: GameState, battle: Dictionary, town: String, column: String,
+static func __go_in(repo: DataRepository, state: GameState, battle: Battle, town: String, column: String,
 		guard: String, events: Array) -> bool:
 	var entry := Units.record(state, column)
 	var from := Units.at_m(repo, state, column)
-	var before := entry.get("facing_deg", -1) as int
+	var before := entry.facing_deg if entry.facing_deg >= 0 else -1
 	var spot := __beside(repo, state, column, guard)
 	if spot.is_empty():
 		return false
-	if not battle.is_empty() and BattleSystem.battle_of(state, guard).is_empty() \
+	if battle != null and BattleSystem.battle_of(state, guard) == null \
 			and not BattleContacts.join_event(repo, state, battle, guard, events):
 		return false
-	__place(entry, spot["at"], int(spot["facing_deg"]))
-	if BattleContacts.start_battle(repo, state, guard, column, town, events) if battle.is_empty() \
+	__place(state, column, spot["at"], int(spot["facing_deg"]))
+	if BattleContacts.start_battle(repo, state, guard, column, town, events) if battle == null \
 			else BattleContacts.join_event(repo, state, battle, column, events):
 		return true
-	__place(entry, from, before)
+	__place(state, column, from, before)
 	return false
 
 
-## Stand a unit's `entry` at `at`, facing `face` degrees (below 0: nowhere yet).
-static func __place(entry: Dictionary, at: Vector2i, face: int) -> void:
-	entry["x_m"] = at.x
-	entry["y_m"] = at.y
-	entry["facing_deg"] = face
+## Stand unit `code` at `at`, facing `face` degrees (below 0: nowhere yet).
+static func __place(state: GameState, code: String, at: Vector2i, face: int) -> void:
+	var entry := Regiment.edit_of(state, code)
+	entry.x_m = at.x
+	entry.y_m = at.y
+	entry.facing_deg = face
 	if face < 0:
-		entry.erase("facing_deg")
+		entry.unset("facing_deg")
 
 
 ## The attackers of `battle`, fought at a town, come up to its defenders: a unit that attacks
 ## on its side's order and has no foe within its reach marches from its camp to the ground beside
 ## the nearest one, the same day. One that finds no open ground there stays where it is.
-static func close_in(repo: DataRepository, state: GameState, battle: Dictionary) -> void:
-	if String(battle.get("town", "")) == "" or not (battle.get("pending_round", {}) as Dictionary).is_empty():
+static func close_in(repo: DataRepository, state: GameState, battle: Battle) -> void:
+	if String(battle.town) == "" or not (battle.pending_round as Dictionary).is_empty():
 		return
-	for code: String in __by_distance(repo, state, battle["att"], ArmyGround.town_point_m(repo, String(battle["town"]))):
+	for code: String in __by_distance(repo, state, battle.att, ArmyGround.town_point_m(repo, String(battle.town))):
 		var action := BattleRounds.unit_action(repo, state, battle, code)
-		if action["kind"] == "attack" and action["task_id"] == "" and not battle.get("reserves", {}).has(code) \
+		if action["kind"] == "attack" and action["task_id"] == "" and not battle.ground.reserves.has(code) \
 				and BattleEngagement.stands(repo, state, battle, code):
 			__come_up(repo, state, battle, code)
 
 
-static func __come_up(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> void:
-	var foes := __by_distance(repo, state, (battle["def"] as Array).filter(
+static func __come_up(repo: DataRepository, state: GameState, battle: Battle, code: String) -> void:
+	var foes := __by_distance(repo, state, (battle.def as Array).filter(
 		func(foe: String) -> bool: return BattleEngagement.stands(repo, state, battle, foe)), Units.at_m(repo, state, code))
 	if foes.any(func(foe: String) -> bool: return BattleEngagement.reaches(repo, state, code, foe)):
 		return
 	for foe: String in foes:
 		var spot := __beside(repo, state, code, foe)
 		if not spot.is_empty():
-			__place(Units.record(state, code), spot["at"], int(spot["facing_deg"]))
+			__place(state, code, spot["at"], int(spot["facing_deg"]))
 			return
 
 
@@ -117,7 +118,7 @@ static func __come_up(repo: DataRepository, state: GameState, battle: Dictionary
 ## reach, or the block on its seat.
 static func at_walls(repo: DataRepository, state: GameState, town: String, code: String) -> bool:
 	var battle := BattleContacts.battle_at(state, town)
-	if battle.is_empty() or BattleRules.side_of(battle, code) == "":
+	if battle == null or BattleRules.side_of(battle, code) == "":
 		return false
 	var at := Units.at_m(repo, state, code)
 	var point := ArmyGround.town_point_m(repo, town)
@@ -138,8 +139,8 @@ static func __beside(repo: DataRepository, state: GameState, code: String, foe: 
 	var grid := MarchPath.of_pack(repo)
 	var bearing := Vector2(from - at).normalized() if from != at else Vector2.RIGHT
 	var others: Array[Vector2i] = []
-	for battle: Dictionary in state.battles:
-		for other: String in battle["att"] + battle["def"]:
+	for battle: Battle in state.battles:
+		for other: String in battle.att + battle.def:
 			if other != code and other != foe:
 				others.append(Units.at_m(repo, state, other))
 	var ranked: Array = []

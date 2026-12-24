@@ -74,11 +74,11 @@ func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, piec
 		if share_at < 0.0:
 			continue
 		var battle := BattleSystem.battle_of(game.state(), code)
-		if battle.is_empty() or not _fires(ctx, game, battle, code, day):
+		if battle == null or not _fires(ctx, game, battle, code, day):
 			continue  # it does not shoot: its piece's own action
 		var root := piece.build.node
 		var near: bool = root.is_visible_in_tree() and (eye == null or (eye as Vector3).distance_to(root.global_position) <= tune.near_m)
-		var targets := _targets(pieces, battle["def"] if code in battle["att"] else battle["att"], root.global_position, ctx.repo.army_art,
+		var targets := _targets(pieces, battle.def if code in battle.att else battle.att, root.global_position, ctx.repo.army_art,
 			tune.clips.action(Map3DSituations.ARROW_STRUCK))
 		for target in targets:
 			_under_fire[target.node] = true
@@ -125,7 +125,7 @@ func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, piec
 
 
 ## Whether `code` fires today, by the kernel's own word (cached for the day).
-func _fires(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary, code: String, day: int) -> bool:
+func _fires(ctx: Map3DContext, game: Map3DGameView, battle: Battle, code: String, day: int) -> bool:
 	var k := "%s|%d" % [code, day]
 	if not _firing.has(k):
 		if _firing.size() > 256:
@@ -182,14 +182,7 @@ static func _targets(pieces: Dictionary, foes: Array, at: Vector3, arts: Diction
 
 ## One frame from Map3DDuelDriver.step: the MultiMesh made on first use beside the pieces, then fly and draw.
 func step(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: Dictionary, delta: float) -> void:
-	if node == null and not pieces.is_empty():
-		var first: Variant = (pieces.values()[0] as Map3DPiece).build.node
-		var scene := load(GameArt.ARROW_VOLLEY) as PackedScene if ResourceLoader.exists(GameArt.ARROW_VOLLEY) else null
-		if scene != null and is_instance_valid(first) and (first as Node3D).get_parent() is Node3D:
-			node = scene.instantiate() as MultiMeshInstance3D
-			node.multimesh = node.multimesh.duplicate()  # its own instances
-			node.top_level = true  # the arrows are written in world space
-			(first as Node3D).get_parent().add_child(node)
+	make_node(pieces)
 	if not is_same(ctx.repo, __tune_repo):
 		__tune_repo = ctx.repo
 		__tune = Map3DVolleyTune.of(ctx.repo)
@@ -200,6 +193,19 @@ func step(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: 
 		write(node.multimesh, __tune)
 		sound.play_points(ctx.repo, cam.camera, node, sounds)
 	sounds.clear()
+
+
+## The arrows' node, made once, beside the pieces.
+func make_node(pieces: Dictionary) -> void:
+	if node != null or pieces.is_empty():
+		return
+	var first: Variant = (pieces.values()[0] as Map3DPiece).build.node
+	var scene := load(GameArt.ARROW_VOLLEY) as PackedScene if ResourceLoader.exists(GameArt.ARROW_VOLLEY) else null
+	if scene != null and is_instance_valid(first) and (first as Node3D).get_parent() is Node3D:
+		node = scene.instantiate() as MultiMeshInstance3D
+		node.multimesh = node.multimesh.duplicate()  # its own instances
+		node.top_level = true  # the arrows are written in world space
+		(first as Node3D).get_parent().add_child(node)
 
 
 ## One frame: release the arrows whose clip crossed its share, fly, stick, fade.

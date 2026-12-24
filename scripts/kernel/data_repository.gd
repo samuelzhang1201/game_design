@@ -88,6 +88,9 @@ var map3d_settlements: Dictionary = {}
 ## round a house's foot. `map3d_settlements.apron` names the
 ## kind a burg group gets; `map3d_houses.apron` 1 marks the types that wear one.
 var map3d_aprons: Dictionary = {}
+## data/screens/map3d/map3d_fire_room.csv rows keyed by building type: how far a town's open fire
+## keeps from it (Map3DTownFires). The row `default` is every type that has none of its own.
+var map3d_fire_room: Dictionary = {}
 ## data/screens/map3d/map3d_ground_kinds.csv rows keyed by terrain texture id: what each
 ## ground wears up close, its relief (Map3DGroundGrain) and its blades (Map3DLayerSward), and
 ## what it gives a march: the dust that rises and the tread its footsteps sound (Map3DDustGround).
@@ -145,8 +148,8 @@ var war_mark_hazards: Dictionary = {}
 var war_works: Dictionary = {}
 ## data/army/hazard_kinds.csv: zone kind -> {label, months, public, wounds_permille,
 ## morale, supply_loss_permille, pace_permille, ink, yield_permille, goods (Array of
-## good codes), unrest, contentment} (the yield and
-## the realm's toll: PROLOGUE_ACTS.md §3.4).
+## good codes), unrest, contentment, opens_reign} (the yield, the realm's toll
+## and whether a reign begins under it: PROLOGUE_ACTS.md §3.4).
 var hazard_kinds: Dictionary = {}
 ## data/army/army_town_defence.csv: "works|arm" -> {defend, attack} per mille, works
 ## town / walls / citadel (ArmyTerrain.works_of).
@@ -372,9 +375,15 @@ var chapter_branches: Dictionary = {}
 ## The rules of data/story/chapter_arcs.csv in file order: how each of the chapter's
 ## stories ends (ChapterArcs).
 var chapter_arcs: Array[Dictionary] = []
+## The rows of data/story/chapter_cards.csv in file order: the chapter's full-screen cards
+## (ChapterCards).
+var chapter_cards: Array[Dictionary] = []
 ## The rows of data/council/concerns.csv in file order: when a minister worries about a
 ## figure (ConcernScanner).
 var concerns: Array[Dictionary] = []
+## The rows of data/story/arc_beats.csv: the branch an ended story brings before the
+## council, and the first month it may come (ChapterArcs).
+var arc_beats: Array[Dictionary] = []
 ## The factions (FactionSystem): faction_id -> its row of data/council/factions.csv;
 ## stage_code -> its row of faction_escalation.csv; the rows of faction_leverage.csv
 ## and of faction_beats.csv, the beats a faction brings before the council
@@ -731,6 +740,13 @@ func resolve_realm_slots() -> void:
 ## that replaces `event_choices` wholesale is still the truth the kernel reads.
 func event_choices_all() -> Array[Dictionary]:
 	return event_choices + chapter_event_choices
+
+
+## Whether one of the rules of `branch` opens `event_id`. A rule may open nothing (an empty
+## event_id), and nothing is no event.
+func branch_opens(branch: String, event_id: String) -> bool:
+	return event_id != "" and (chapter_branches.get(branch, []) as Array).any(func(rule: Dictionary) -> bool:
+		return String(rule["event_id"]) == event_id)
 
 
 ## Fills realm tokens in every string cell of one row, keeping the authored

@@ -19,7 +19,7 @@ func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revi
 	var committed := bool(journal.get("king_advanced", false)) or phase in ["encounters", "battles", "finish"] \
 		or int(state.day_resolution.get("king_substep_index", -1)) >= 0
 	var key := [state.get_instance_id(), state.absolute_day(), state.king_state.hash(),
-		state.regiments.hash(), state.foes.hash(), state.battles.hash(),
+		StateRecord.revision_of(state.regiments), StateRecord.revision_of(state.foes), StateRecord.revision_of_list(state.battles),
 		state.province_owner.hash(), state.manor_owner.hash(), phase, committed, dev]
 	if key == _key:
 		return _snapshot
@@ -34,15 +34,19 @@ func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revi
 		preview.king_state = king.duplicate(true)
 		preview.army_roster = state.army_roster
 		preview.regiments = state.regiments.duplicate()
-		preview.foes = state.foes
+		preview.foes = state.foes.duplicate()
+		# no kernel holds the preview: its records are its own, the live ones are never written
+		for code: String in preview.regiments:
+			preview.regiments[code] = preview.regiments[code].clone() as Regiment
+		for code: String in preview.foes:
+			preview.foes[code] = preview.foes[code].clone() as Regiment
 		var follow := String(king.get("follow_code", ""))
 		var follow_path: Array = []
 		if follow != "" and state.regiments.has(follow):
-			preview.regiments[follow] = (state.regiments[follow] as Dictionary).duplicate(true)
 			follow_path = CourierSystem.day_path_of(repo, state, follow, MarchGround.of(repo, state))
 			if not follow_path.is_empty():
-				preview.regiments[follow]["x_m"] = Vector2i(follow_path.back()).x
-				preview.regiments[follow]["y_m"] = Vector2i(follow_path.back()).y
+				preview.regiments[follow].x_m = Vector2i(follow_path.back()).x
+				preview.regiments[follow].y_m = Vector2i(follow_path.back()).y
 		KingSystem.step_day(repo, preview)
 		var end := KingSystem.position(preview)
 		path = []
@@ -57,11 +61,11 @@ func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revi
 	var camps: Dictionary = {}
 	for reg: Dictionary in sight.regiments(repo, state, dev):
 		var code := String(reg["regiment_code"])
-		var book: Dictionary = state.foes if ArmySystem.is_foe(state, code) else state.regiments
-		var camp: Dictionary = (book.get(code, {}) as Dictionary).get("camp_state", {}).duplicate(true)
-		if camp.is_empty():
+		var held := Regiment.of(state, code)
+		if held == null or held.camp_state == null:
 			continue
-		camp["under_attack"] = not BattleSystem.battle_of(state, code).is_empty()
+		var camp: Dictionary = held.camp_state.to_dict()
+		camp["under_attack"] = BattleSystem.battle_of(state, code) != null
 		camps[code] = camp
 	_snapshot = {"king": king, "king_path": path, "camps": camps, "absolute_day": state.absolute_day(), "day_committed": committed}
 	return _snapshot

@@ -58,7 +58,7 @@ func test_the_no_orders_run_sees_the_invasion() -> void:
 		var today := s.absolute_day()
 		Play.day(engine, s, true)
 		var seen := Sighting.seen_foes(repo, s).filter(func(c: String) -> bool:
-			return String(s.foes[c]["host"]) == main)
+			return String(s.foes[c].host) == main)
 		if seen.is_empty():
 			continue
 		seen_on = today
@@ -82,11 +82,11 @@ func test_the_no_orders_run_sees_the_invasion() -> void:
 			hidden = c
 			break
 	assert_ne(hidden, "", "a column the crown has not seen")
-	var e: Dictionary = s.foes[hidden]
-	SpySystem.observe(repo, s, {"id": 0, "x_m": int(e["x_m"]), "y_m": int(e["y_m"])})
+	var e: Regiment = s.foes[hidden]
+	SpySystem.observe(repo, s, {"id": 0, "x_m": e.x_m, "y_m": e.y_m})
 	var g: Sighting = s.sightings.get(hidden)
 	assert_eq(g.source, "spy", "the spy's report leaves a ghost")
-	assert_eq([g.x_m, g.y_m, g.day], [int(e["x_m"]), int(e["y_m"]), s.absolute_day()],
+	assert_eq([g.x_m, g.y_m, g.day], [e.x_m, e.y_m, s.absolute_day()],
 		"at the column's true place, today")
 	assert_gt(g.men, 0)
 	assert_eq(g.men % 100, 0, "his estimate, rounded")

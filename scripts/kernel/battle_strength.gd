@@ -57,7 +57,7 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 		attacking: bool, extra_factors: Array[Dictionary] = [], melee := -1, firing := 0) -> Dictionary:
 	var reg := Units.row(repo, code, state)
 	var entry := Units.record_or_start(repo, state, code)
-	if reg.is_empty() or entry.is_empty():
+	if reg.is_empty() or entry == null:
 		return {"error": Msg.diag("battle_strength.unknown_battle_unit", {"detail": code})}
 	var capacity := ArmySystem.personnel_capacity(repo, reg)
 	var all_fit := ArmySystem.fit_count(repo, state, code)
@@ -114,16 +114,16 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 	@warning_ignore("integer_division")
 	var terrain_permille := terrain_weight / equipment if equipment > 0 else 1000
 	var support := KingSystem.morale_support(repo, state, code) if not ArmySystem.is_foe(state, code) else 0
-	var morale := clampi(int(entry["morale"]) + support, 0, 100)
+	var morale := clampi(entry.morale + support, 0, 100)
 	var factors: Array[Dictionary] = [
 		{"category": "training", "source": "unit:training", "permille": int(repo.bal("army_training_base_permille"))
-			+ int(entry["training"]) * int(repo.bal("army_training_step_permille")), "reason": Msg.make("battle.reason.training")},
+			+ entry.training * int(repo.bal("army_training_step_permille")), "reason": Msg.make("battle.reason.training")},
 		{"category": "morale", "source": "unit:morale", "permille": int(repo.bal("army_morale_base_permille"))
 			+ morale * int(repo.bal("army_morale_step_permille")), "reason": Msg.make("battle.reason.morale")},
 		{"category": "discipline", "source": "unit:discipline", "permille": int(quality["discipline_permille"]),
 			"reason": Msg.make("battle.reason.discipline")},
 		{"category": "supply", "source": "unit:supply", "permille": ArmyStores.supply_score(repo,
-			int(entry["supplies"]), ArmyStores.supply_use(repo, reg, state)), "reason": Msg.make("battle.reason.food")},
+			entry.supplies, ArmyStores.supply_use(repo, reg, state)), "reason": Msg.make("battle.reason.food")},
 		{"category": "formation_terrain", "source": "unit:terrain", "permille": terrain_permille,
 			"reason": Msg.make("battle.reason.terrain")}]
 	if storm_town != "":
@@ -148,7 +148,7 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 ## (a defender attacking out of its town storms nothing).
 static func _storming_town(state: GameState, code: String) -> String:
 	var battle := BattleSystem.battle_of(state, code)
-	return String(battle.get("town", "")) if code in (battle.get("att", []) as Array) else ""
+	return battle.town if battle != null and code in battle.att else ""
 
 
 ## The besieged works defender `code` fights from
@@ -157,8 +157,8 @@ static func _storming_town(state: GameState, code: String) -> String:
 ## its defenders (SiegeSystem.defenders_of); {} else (an open town keeps its `town` row).
 static func _besieged_works(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	var battle := BattleSystem.battle_of(state, code)
-	var town := String(battle.get("town", ""))
-	if town == "" or not code in (battle.get("def", []) as Array):
+	var town := battle.town if battle != null else ""
+	if town == "" or not code in battle.def:
 		return {}
 	var rec := Siege.at_town(state, town)
 	var works := _works_of_town(repo, town)

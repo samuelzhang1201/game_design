@@ -23,9 +23,9 @@ static func card(repo: DataRepository, state: GameState, kingdom: String) -> Dic
 	var page := __own_page(repo, state) if own else __foreign_page(repo, state, kingdom)
 	OrderOffer.check_all(page["actions"], repo, state)
 	var k: Dictionary = repo.kingdoms.get(kingdom, {})
-	var title := String(k.get("full_name", k.get("label", kingdom)))
+	var title: Variant = MapObjects.realm_title(k) if not k.is_empty() else kingdom
 	return {"kind": "realm", "code": kingdom, "title": title, "subtitle": "",
-		"kingdom_code": kingdom, "initial": title.substr(0, 1),
+		"kingdom_code": kingdom, "initial": String(k.get("label", kingdom)).substr(0, 1),
 		"fields": page["fields"], "actions": page["actions"], "known": "full",
 		"ask": Msg.make("card.ask.what_known", {"name": title})}
 

@@ -63,6 +63,21 @@ func _land_near(from: Vector2) -> Vector2:
 	return Vector2.ZERO
 
 
+func test_a_regiment_on_the_shore_may_be_given_a_march() -> void:
+	var code := "kelvarn_1st_heavy_walbover_heavy"
+	var data := session.kernel.data
+	var here := ArmyRoute.position_of(data, session.kernel.state, Units.row(data, code, session.kernel.state))
+	var wet := Vector2(-1, -1)
+	for i in range(1, 40):
+		if wet.x < 0.0 and not MapEconomy.is_dry(data, here + Vector2(0, i)):
+			wet = here + Vector2(0, i)
+	assert_gt(wet.x, 0.0, "premise: the sea lies south of Walbover")
+	var shore := ArmyRoute.pack_to_metres(data, ArmyRoute.march_end(data, {}, wet))
+	session.fixture(func(s: GameState) -> void: ArmyGround.put(s.regiments[code], shore))
+	session.clock.set_speed(0)
+	assert_eq(ArmyOrderChecks.refusal(session, false, "ARMY_MARCH", code), Msg.ok(), "it may march from the shore")
+
+
 ## Days run until every courier has delivered (or the fuse has taken him).
 func _deliver_all() -> void:
 	session.clock.set_speed(0)

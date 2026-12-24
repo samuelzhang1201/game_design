@@ -96,7 +96,7 @@ func test_short_counts_the_days_the_stores_will_not_cover() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
 	var code := String(r["regiment_code"])
-	s.regiments[code]["supplies"] = 0
+	Regiment.edit_of(s, code).supplies = 0
 	var to := _far(s, r)
 	var in_town := SupplyLines.home_town(repo, s, code) != ""
 	for row: MarchLoad in MarchLoad.of(repo, s, code, to, []):

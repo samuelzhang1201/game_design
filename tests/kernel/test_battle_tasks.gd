@@ -13,9 +13,9 @@ func _fixture() -> Dictionary:
 	var codes := state.regiments.keys()
 	codes.sort()
 	var enemy := String(state.foes.keys()[0])
-	var battle := {"id": 944, "att": [codes[0], codes[1]], "def": [enemy], "rounds": 0,
-		"place_x_m": 0, "place_y_m": 0}
-	state.battles = [battle]
+	var battle := Battle.from_dict({"id": 944, "att": [codes[0], codes[1]], "def": [enemy], "rounds": 0,
+		"place_x_m": 0, "place_y_m": 0})
+	state.battles.assign([battle])
 	return {"repo": repo, "state": state, "a": String(codes[0]), "b": String(codes[1]),
 		"enemy": enemy, "battle": battle}
 
@@ -38,7 +38,7 @@ func test_pending_warrants_replace_only_on_delivery_and_ignore_late_orders() -> 
 	assert_eq(tasks.deliver_task(f.repo, f.state, "first").status, "superseded")
 	assert_eq(tasks.current(f.state, f.a).request.task, "defend")
 	assert_eq(tasks.current(f.state, f.a).sequence, 2)
-	assert_false(f.battle.has("unit_formations"), "no task reforms a unit")
+	assert_false(not f.battle.conduct.unit_formations.is_empty(), "no task reforms a unit")
 
 func test_json_retry_preserves_original_request_receipt_and_sequence() -> void:
 	if tasks == null: return
@@ -66,8 +66,8 @@ func test_general_can_assign_b_but_cannot_replace_player_task_a() -> void:
 	if tasks == null: return
 	var f := _fixture()
 	var person := String(f.state.military_rosters[f.a].commander_id)
-	f.battle["commanders"] = {"att": person}
-	f.state.regiments[f.a].morale = 1
+	f.battle.conduct.commanders = {"att": person}
+	Regiment.edit_of(f.state, f.a).morale = 1
 	tasks.issue_task(f.repo, f.state, _order(f, "royal"))
 	assert_eq(tasks.deliver_task(f.repo, f.state, "royal").status, "received", "risk does not veto receipt")
 	var general := _order(f, "general-a", "defend")
@@ -84,32 +84,32 @@ func test_general_can_assign_b_but_cannot_replace_player_task_a() -> void:
 func test_law_membership_and_authority_are_rechecked_at_delivery() -> void:
 	if tasks == null: return
 	var f := _fixture()
-	f.battle["parley"] = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	f.battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	assert_eq(tasks.issue_task(f.repo, f.state, _order(f, "blocked")).status, "invalid")
-	f.battle.erase("parley")
+	f.battle.talk.parley = {}
 	tasks.issue_task(f.repo, f.state, _order(f, "later-law"))
-	f.battle["parley"] = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	f.battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	assert_eq(tasks.deliver_task(f.repo, f.state, "later-law").status, "invalid")
 	assert_true(tasks.current(f.state, f.a).is_empty())
-	f.battle.erase("parley")
+	f.battle.talk.parley = {}
 	tasks.issue_task(f.repo, f.state, _order(f, "left"))
 	f.battle.att.erase(f.a)
 	assert_eq(tasks.deliver_task(f.repo, f.state, "left").status, "invalid")
 	f.battle.att.append(f.a)
 	var person := String(f.state.military_rosters[f.a].commander_id)
-	f.battle["commanders"] = {"att": person}
+	f.battle.conduct.commanders = {"att": person}
 	var order := _order(f, "general", "defend", f.b)
 	order.source = "general"
 	order.issuer = person
 	tasks.issue_task(f.repo, f.state, order)
-	f.battle.commanders.att = ""
+	f.battle.conduct.commanders.att = ""
 	assert_eq(tasks.deliver_task(f.repo, f.state, "general").status, "invalid")
 
 func test_new_royal_delivery_invalidates_pending_general_without_affecting_current() -> void:
 	if tasks == null: return
 	var f := _fixture()
 	var person := String(f.state.military_rosters[f.a].commander_id)
-	f.battle["commanders"] = {"att": person}
+	f.battle.conduct.commanders = {"att": person}
 	var general := _order(f, "general", "defend")
 	general.source = "general"
 	general.issuer = person
@@ -120,8 +120,8 @@ func test_new_royal_delivery_invalidates_pending_general_without_affecting_curre
 	assert_eq(tasks.current(f.state, f.a).request.id, "royal")
 
 func _ready_for_wedge(f: Dictionary) -> void:
-	f.state.regiments[f.a].morale = 100
-	f.state.regiments[f.a].training = 100
+	Regiment.edit_of(f.state, f.a).morale = 100
+	Regiment.edit_of(f.state, f.a).training = 100
 	for arm: String in f.repo.world_table("military", "unit_types"):
 		f.state.army_roster[f.a][arm] = "0"
 	f.state.army_roster[f.a].infantry = "600"
@@ -143,7 +143,7 @@ func test_seven_tasks_are_received_and_any_formation_is_refused() -> void:
 		assert_eq(tasks.issue_task(f.repo, f.state, _order(f, kind, kind)).status, "pending")
 		assert_eq(tasks.deliver_task(f.repo, f.state, kind).status, "received")
 		assert_eq(tasks.current(f.state, f.a).request.task, kind)
-	assert_false(f.battle.has("unit_formations"), "no task reforms a unit")
+	assert_false(not f.battle.conduct.unit_formations.is_empty(), "no task reforms a unit")
 
 func test_replacement_is_single_and_every_transition_has_causality() -> void:
 	if tasks == null: return
@@ -194,7 +194,7 @@ func test_invalid_input_and_removed_targets_do_not_mutate_current_task() -> void
 	var sent := _order(f, "lost-target")
 	tasks.issue_task(f.repo, f.state, sent)
 	sent.task = "retreat"
-	f.state.foes[f.enemy]["captured"] = true
+	Regiment.edit_of(f.state, f.enemy).tie.captured = true
 	assert_eq(tasks.deliver_task(f.repo, f.state, "lost-target").status, "invalid")
 	assert_eq(tasks.current(f.state, f.a).request.id, "keep")
 	var ledger: Dictionary = f.state.get("unit_tasks")[f.a]
@@ -205,7 +205,7 @@ func test_general_dispatched_after_royal_order_cannot_replace_it_on_arrival() ->
 	if tasks == null: return
 	var f := _fixture()
 	var person := String(f.state.military_rosters[f.a].commander_id)
-	f.battle["commanders"] = {"att": person}
+	f.battle.conduct.commanders = {"att": person}
 	tasks.issue_task(f.repo, f.state, _order(f, "royal"))
 	var general := _order(f, "general", "defend")
 	general.source = "general"
@@ -226,7 +226,7 @@ func test_stale_battle_membership_does_not_keep_missing_target_or_general_alive(
 	var general := _order(f, "missing-general", "defend", f.b)
 	general.source = "general"
 	general.issuer = String(f.state.military_rosters[f.a].commander_id)
-	f.battle["commanders"] = {"att": general.issuer}
+	f.battle.conduct.commanders = {"att": general.issuer}
 	tasks.issue_task(f.repo, f.state, general)
 	f.state.regiments.erase(f.a)
 	assert_eq(tasks.deliver_task(f.repo, f.state, "missing-general").status, "invalid")
@@ -239,7 +239,7 @@ func test_generals_later_deployment_cannot_supersede_the_only_royal_warrant() ->
 	var general := _order(f, "general-second", "defend")
 	general.source = "general"
 	general.issuer = String(f.state.military_rosters[f.a].commander_id)
-	f.battle["commanders"] = {"att": general.issuer}
+	f.battle.conduct.commanders = {"att": general.issuer}
 	tasks.issue_task(f.repo, f.state, general)
 	assert_eq(tasks.deliver_task(f.repo, f.state, "general-second").status, "received")
 	assert_eq(tasks.deliver_task(f.repo, f.state, "royal-first").status, "received")
@@ -253,7 +253,7 @@ func test_general_cannot_authorize_pursuit_without_a_players_contact_plan() -> v
 	var order := _order(f, "general-pursuit", "pursue")
 	order.source = "general"
 	order.issuer = String(f.state.military_rosters[f.a].commander_id)
-	f.battle["commanders"] = {"att": order.issuer}
+	f.battle.conduct.commanders = {"att": order.issuer}
 	assert_eq(tasks.issue_task(f.repo, f.state, order).status, "invalid")
 	order.source = "player"
 	order.issuer = ""
@@ -268,4 +268,4 @@ func test_task_formation_uses_the_existing_local_and_courier_delivery_adapter() 
 		var courier := {"id": 1, "target": f.a}
 		var order := {"action_code": "BATTLE_TASK", "unit_task_id": "transport"}
 		assert_eq(CourierSystem.deliver_one(f.repo, f.state, courier, order, local).type, "delivered")
-		assert_false(f.battle.has("unit_formations"), "a delivered task reforms no unit")
+		assert_false(not f.battle.conduct.unit_formations.is_empty(), "a delivered task reforms no unit")

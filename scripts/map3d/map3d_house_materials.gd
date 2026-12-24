@@ -11,22 +11,21 @@ extends RefCounted
 const HOUSE_SHADER := preload("res://scripts/map3d/house_surface.gdshader")
 
 
-## A copy of `mesh` whose surface i wears a copy of `materials[i]` (the scene's,
-## Map3DAssetCache.house_model) with the tints and `weather`'s uniforms laid on
+## A copy of `model`'s mesh whose every surface wears a copy of its material in the scene with the tints and `weather`'s uniforms laid on
 ## it; each copy is appended to `made` (Map3DLayerWeather sets the weather on
 ## them later). A surface whose scene material is not house_surface.gdshader
 ## keeps it as it is — untinted, no weather — and says so once.
-static func tinted(mesh: Mesh, materials: Array, wall_tints: PackedVector3Array,
+static func tinted(model: Map3DAssetCache.HouseModel, wall_tints: PackedVector3Array,
 		roof_tints: PackedVector3Array, weather: Dictionary, made: Array,
 		trim_tints: PackedVector3Array = PackedVector3Array()) -> Mesh:
-	var out := mesh.duplicate() as Mesh
+	var out := model.mesh.duplicate() as Mesh
 	if not (out is ArrayMesh):
-		return mesh
+		return model.mesh
 	for i in out.get_surface_count():
-		var src: Material = materials[i] if i < materials.size() else null
+		var src := model.materials[i]
 		if not (src is ShaderMaterial and (src as ShaderMaterial).shader == HOUSE_SHADER):
-			Map3DWorldLoader.warn_once("houses:mat:%s:%d" % [mesh.resource_path, i],
-				"map3d houses: surface %d of %s is not drawn by house_surface.gdshader in its scene" % [i, mesh.resource_path])
+			Map3DWorldLoader.warn_once("houses:mat:%s:%d" % [model.mesh.resource_path, i],
+				"map3d houses: surface %d of %s is not drawn by house_surface.gdshader in its scene" % [i, model.mesh.resource_path])
 			if src != null:
 				(out as ArrayMesh).surface_set_material(i, src)
 			continue

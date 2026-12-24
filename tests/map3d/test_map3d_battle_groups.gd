@@ -3,17 +3,18 @@ extends GutTest
 ## ranks (Map3DBlock), laid out round the one point the kernel holds for it.
 
 const SuiteData = preload("res://tests/suite_data.gd")
+const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
 
 
 ## A field battle of the one unit `code`, standing at `at` (whole metres) in the middle of its front
 ## and facing `facing` degrees; the men it has now are those it entered with.
-func _battle_of(state: GameState, code: String, at: Vector2i, facing := 0) -> Dictionary:
-	Units.record(state, code)["x_m"] = at.x
-	Units.record(state, code)["y_m"] = at.y
-	var battle := {"id": 1, "town": "", "rounds": 0, "place_x_m": at.x, "place_y_m": at.y, "att": [], "def": [code],
-		"deployment_axis_deg": facing, "cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1}
+func _battle_of(state: GameState, code: String, at: Vector2i, facing := 0) -> Battle:
+	Regiment.edit_of(state, code).x_m = at.x
+	Regiment.edit_of(state, code).y_m = at.y
+	var battle := Battle.from_dict({"id": 1, "town": "", "rounds": 0, "place_x_m": at.x, "place_y_m": at.y, "att": [], "def": [code],
+		"deployment_axis_deg": facing, "cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1})
 	BattleReport.enroll(state, battle, code, "def")
 	state.king_state["x_m"] = at.x  # the king is by: he sees his losses as they fall
 	state.king_state["y_m"] = at.y
@@ -36,23 +37,22 @@ func test_a_unit_stands_in_four_files_by_three_ranks_and_thins_from_the_back() -
 	Personnel.replace(repo, state, foe, 950)
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty(), "real contact starts the battle")
 	var battle := BattleSystem.battle_of(state, foe)
-	assert_true((battle["cells"] as Dictionary).has(foe), "the unit holds a cell")
-	assert_false(battle.has("groups"), "the kernel keeps no figure")
+	assert_true((battle.ground.cells as Dictionary).has(foe), "the unit holds a cell")
+	assert_false(battle.to_dict().has("groups"), "the kernel keeps no figure")
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	var reg := Units.row(repo, foe, state)
 	var frozen := SaveLoad.state_hash(state)
 	var sampled := Map3DBattleGroups.sample(ctx, ctx.game, foe)
-	assert_eq(sampled["mode"], "groups")
-	var rows: Array = sampled["rows"]
+	var rows := sampled.groups
 	var at := Units.at_m(repo, state, foe)
 	assert_eq(rows.size(), 12)
 	var men := 0
 	for slot: int in rows.size():
-		men += int(rows[slot]["count"])
-		assert_between(int(rows[slot]["count"]), 83, 84, "slot %d stands for its twelfth" % slot)
-		assert_eq(rows[slot]["role"], "front" if slot < 4 else "reserve")
-		assert_eq(Vector2i(int(rows[slot]["x_m"]), int(rows[slot]["y_m"])), at, "the kernel's one point")
+		men += rows[slot].count
+		assert_between(rows[slot].count, 83, 84, "slot %d stands for its twelfth" % slot)
+		assert_eq(rows[slot].role, "front" if slot < 4 else "reserve")
+		assert_eq(Vector2i(rows[slot].x_m, rows[slot].y_m), at, "the kernel's one point")
 	assert_eq(men, 1000, "the figures stand for the men the crown reckons he has")
 	var piece := Map3DBattleGroups.build(repo, reg, sampled)
 	add_child_autofree(piece.build.node)
@@ -74,7 +74,7 @@ func test_a_unit_stands_in_four_files_by_three_ranks_and_thins_from_the_back() -
 	assert_false(Personnel.move(repo, state, foe, "fit", "dead", 160).has("error"))
 	frozen = SaveLoad.state_hash(state)
 	var after := Map3DBattleGroups.sample(ctx, ctx.game, foe)
-	assert_eq((after["rows"] as Array).size(), 9, "790 men left: he is reckoned at three quarters")
+	assert_eq(after.groups.size(), 9, "790 men left: he is reckoned at three quarters")
 	Map3DBattleGroups.sync(repo, reg, piece, after)
 	assert_eq(piece.build.figures, 9)
 	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, false)
@@ -88,7 +88,7 @@ func test_men_lost_in_a_battle_are_a_loss_to_the_view() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
 	Personnel.replace(repo, state, code, 950)
-	state.battles = [_battle_of(state, code, Vector2i(200, 300))]
+	state.battles.assign([_battle_of(state, code, Vector2i(200, 300))])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	var piece := Map3DBattleGroups.build(repo, Units.row(repo, code, state), Map3DBattleGroups.sample(ctx, ctx.game, code))
@@ -105,16 +105,16 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 	var repo := SuiteData.open_country(SuiteData.repo())
 	var state := Scenario.contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
-	state.foes[foe]["order"] = ArmySystem.ORDER_GARRISON
+	Regiment.edit_of(state, foe).order = ArmySystem.ORDER_GARRISON
 	var own := ""
 	for code: String in state.regiments:
-		if Vector2(int(state.regiments[code]["x_m"]), int(state.regiments[code]["y_m"])).distance_to(
-				Vector2(int(state.foes[foe]["x_m"]), int(state.foes[foe]["y_m"]))) < 2000:
+		if Vector2(state.regiments[code].x_m, state.regiments[code].y_m).distance_to(
+				Vector2(state.foes[foe].x_m, state.foes[foe].y_m)) < 2000:
 			own = code
 			break
 	assert_ne(own, "")
 	if own == "": return
-	state.regiments[own]["order"] = ArmySystem.ORDER_MARCH
+	Regiment.edit_of(state, own).order = ArmySystem.ORDER_MARCH
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	ctx.cam.view_size = Vector2(2560, 1600)
@@ -134,7 +134,7 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 	var contacts := BattleContacts.discover_contacts(repo, state)
 	assert_false(contacts.is_empty(), "real contact starts the encounter")
 	assert_false(state.battles.is_empty())
-	assert_eq(state.battles[0]["att"], [own], "marching into the enemy garrison makes the player attack")
+	assert_eq(state.battles[0].att, [own], "marching into the enemy garrison makes the player attack")
 	var frozen := SaveLoad.state_hash(state)
 	for code: String in [own, foe]:
 		var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
@@ -163,8 +163,7 @@ func test_every_battle_arm_uses_its_ordinary_reference_scale() -> void:
 		if checked.has(arm) or String(reg.get("is_naval", "0")) == "1": continue
 		var ordinary := Map3DFormation.of_regiment(repo, reg, 1, 1.6)
 		autofree(ordinary.build.node)
-		var piece := Map3DBattleGroups.build(repo, reg, {"rows": [
-			{"slot": 0, "count": 1, "role": "front", "x_m": 0, "y_m": 0}], "facing_deg": 90})
+		var piece := Map3DBattleGroups.build(repo, reg, Fixture.sample([[0, 1, "front"]], 90))
 		add_child_autofree(piece.build.node)
 		var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.cam.view_size.y)
 		var expected := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y,
@@ -184,20 +183,18 @@ func test_only_a_unit_in_a_battle_has_rows() -> void:
 	var code := String(state.regiments.keys()[0])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
-	state.battles = []
-	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code)["mode"], "fallback", "in no battle it is an ordinary piece")
-	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code)["rows"], [])
+	state.battles.assign([])
+	assert_null(Map3DBattleGroups.sample(ctx, ctx.game, code), "in no battle it is an ordinary piece")
 	Personnel.replace(repo, state, code, 0)
-	state.battles = [_battle_of(state, code, Vector2i(1, 2))]
-	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code)["mode"], "groups")
-	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code)["rows"], [], "no fit man, no figure")
+	state.battles.assign([_battle_of(state, code, Vector2i(1, 2))])
+	assert_true(Map3DBattleGroups.sample(ctx, ctx.game, code).groups.is_empty(), "no fit man, no figure")
 	Personnel.replace(repo, state, code, 1)
 	var sampled := Map3DBattleGroups.sample(ctx, ctx.game, code)
-	assert_eq((sampled["rows"] as Array).size(), 12, "a unit starts its battle as a full block, whatever its headcount")
-	assert_eq([sampled["rows"][0]["x_m"], sampled["rows"][0]["y_m"]], [1, 2], "round the unit's point")
+	assert_eq(sampled.groups.size(), 12, "a unit starts its battle as a full block, whatever its headcount")
+	assert_eq([sampled.groups[0].x_m, sampled.groups[0].y_m], [1, 2], "round the unit's point")
 	var reloaded := Scenario.roundtrip(state)
 	ctx.game.state_fn = func() -> GameState: return reloaded
-	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code), sampled, "a save read back draws alike")
+	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code).key(), sampled.key(), "a save read back draws alike")
 
 
 func test_hand_computed_world_points_and_facing() -> void:
@@ -208,10 +205,8 @@ func test_hand_computed_world_points_and_facing() -> void:
 	var ctx := Map3DContext.new(repo, {"pack_origin": [-100, 50], "m_per_px": 2.0})
 	ctx.height_fn = func(xz: Vector2) -> float: return xz.x * 0.1
 	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
-	var sample := {"mode": "groups", "rows": [
-		{"slot": 1, "count": 50, "role": "front", "x_m": 200, "y_m": 300},
-		{"slot": 5, "count": 1, "role": "reserve", "x_m": 200, "y_m": 300}], "facing_deg": 0}
-	var piece: Map3DPiece = Map3DBattleGroups.build(repo, reg, sample)
+	var piece := Map3DBattleGroups.build(repo, reg,
+		Fixture.sample([[1, 50, "front"], [5, 1, "reserve"]], 0, Vector2i(200, 300)))
 	var parent := Node3D.new()
 	add_child_autofree(parent)
 	parent.rotation = Vector3(0.2, 0.3, 0.1)
@@ -255,12 +250,10 @@ func test_a_unit_starts_as_twelve_figures_whatever_its_headcount() -> void:
 	var wants := [0, 12, 12, 12, 12, 12]
 	for i: int in men.size():
 		Personnel.replace(repo, state, code, men[i])
-		state.battles = [_battle_of(state, code, Vector2i(200, 300))]
+		state.battles.assign([_battle_of(state, code, Vector2i(200, 300))])
 		var sample := Map3DBattleGroups.sample(ctx, ctx.game, code)
-		assert_eq(sample["mode"], "groups")
-		assert_eq(sample["rows"].size(), wants[i], "%d men" % men[i])
-		assert_eq((sample["rows"] as Array).reduce(func(sum: int, row: Dictionary) -> int: return sum + int(row["count"]), 0), men[i],
-			"the figures stand for every fit man")
+		assert_eq(sample.groups.size(), wants[i], "%d men" % men[i])
+		assert_eq(sample.men(), men[i], "the figures stand for every fit man")
 		var piece := Map3DBattleGroups.build(repo, Units.row(repo, code, state), sample)
 		autofree(piece.build.node)
 		assert_eq(piece.build.figures, wants[i])
@@ -282,23 +275,23 @@ func test_a_unit_moved_or_turned_on_the_same_day_is_drawn_anew() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
 	var battle := _battle_of(state, code, Vector2i(200, 300), 90)
-	state.battles = [battle]
+	state.battles.assign([battle])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
 	layer.bind(ctx, ctx.cam, ctx.game)
 	var key := Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game)
-	var drawn: Array = Map3DBattleGroups.sample(ctx, ctx.game, code)["key"]
-	state.regiments[code]["x_m"] += 30
+	var drawn: Array = Map3DBattleGroups.sample(ctx, ctx.game, code).key()
+	Regiment.edit_of(state, code).x_m += 30
 	assert_ne(Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game), key, "the unit's step is seen without camera motion")
-	assert_ne(Map3DBattleGroups.sample(ctx, ctx.game, code)["key"], drawn, "and its figures are placed anew")
+	assert_ne(Map3DBattleGroups.sample(ctx, ctx.game, code).key(), drawn, "and its figures are placed anew")
 	key = Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game)
-	drawn = Map3DBattleGroups.sample(ctx, ctx.game, code)["key"]
-	battle["deployment_axis_deg"] = 37
+	drawn = Map3DBattleGroups.sample(ctx, ctx.game, code).key()
+	BattleSystem.edit_by_id(state, battle.id).ground.deployment_axis_deg = 37
 	assert_ne(Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game), key, "the way the lines face is seen too")
-	assert_ne(Map3DBattleGroups.sample(ctx, ctx.game, code)["key"], drawn)
-	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code)["facing_deg"], 37)
+	assert_ne(Map3DBattleGroups.sample(ctx, ctx.game, code).key(), drawn)
+	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code).facing_deg, 37)
 
 
 func test_only_units_in_sight_expose_rows() -> void:
@@ -307,23 +300,23 @@ func test_only_units_in_sight_expose_rows() -> void:
 	var own := String(state.regiments.keys()[0])
 	var foe := String(state.foes.keys()[0])
 	var battle := _battle_of(state, own, Vector2i(200, 300))
-	state.foes[foe]["x_m"] = -1000000
-	state.foes[foe]["y_m"] = -1000000
-	battle["att"] = [foe]
-	battle["cells"][foe] = {"line": BattleCells.FRONT, "file": 0}
-	state.battles = [battle]
+	Regiment.edit_of(state, foe).x_m = -1000000
+	Regiment.edit_of(state, foe).y_m = -1000000
+	battle.att.assign([foe])
+	battle.ground.cells[foe] = {"line": BattleCells.FRONT, "file": 0}
+	state.battles.assign([battle])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	assert_gt(ArmySystem.fit_count(repo, state, foe), 0, "the hidden foe has men to draw")
-	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, foe)["rows"], [])
-	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, Sighting.GHOST_CODE + foe)["rows"], [])
-	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, "hidden")["rows"], [], "nor has a code nobody bears")
+	assert_null(Map3DBattleGroups.sample(ctx, ctx.game, foe))
+	assert_null(Map3DBattleGroups.sample(ctx, ctx.game, Sighting.GHOST_CODE + foe))
+	assert_null(Map3DBattleGroups.sample(ctx, ctx.game, "hidden"), "nor has a code nobody bears")
 	var before := Map3DBattleGroups.sample(ctx, ctx.game, own)
-	assert_gt((before["rows"] as Array).size(), 0)
-	state.foes[foe]["x_m"] += 300
-	state.foes[foe]["facing_deg"] = 90
-	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, own), before, "a hidden foe's step changes nothing of what is seen")
-	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, foe)["rows"], [])
+	assert_gt(before.groups.size(), 0)
+	Regiment.edit_of(state, foe).x_m += 300
+	Regiment.edit_of(state, foe).facing_deg = 90
+	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, own).key(), before.key(), "a hidden foe's step changes nothing of what is seen")
+	assert_null(Map3DBattleGroups.sample(ctx, ctx.game, foe))
 
 
 func test_reload_and_casualty_remove_stale_nodes() -> void:
@@ -331,7 +324,7 @@ func test_reload_and_casualty_remove_stale_nodes() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
 	Personnel.replace(repo, state, code, 201)
-	state.battles = [_battle_of(state, code, Vector2i(200, 300))]
+	state.battles.assign([_battle_of(state, code, Vector2i(200, 300))])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	var layer := Map3DLayerUnits.new()
@@ -351,7 +344,7 @@ func test_reload_and_casualty_remove_stale_nodes() -> void:
 	assert_eq(piece.battle.groups[0].figure.build.node, survivor, "those left keep their models")
 	assert_true(removed.is_queued_for_deletion())
 	assert_almost_eq(animator.current_animation_position, phase, 0.0001, "and play on where their clips are")
-	state.battles = []
+	state.battles.assign([])
 	piece = layer._build.piece_of(layer.ctx, layer.ctx.game, code)
 	assert_false(piece.in_battle(), "leaving battle restores the ordinary piece")
 	assert_false(layer._walk.has_day(code), "no stale march forecast across mode changes")
@@ -364,7 +357,7 @@ func test_group_mode_preserves_unit_seams() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
 	Personnel.replace(repo, state, code, 101)
-	state.battles = [_battle_of(state, code, Vector2i.ZERO, 90)]
+	state.battles.assign([_battle_of(state, code, Vector2i.ZERO, 90)])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	ctx.cam.camera = Camera3D.new()
@@ -418,9 +411,7 @@ func test_group_mode_preserves_unit_seams() -> void:
 func test_group_signal_uses_built_dimensions_and_camp_keeps_ordinary_scale() -> void:
 	var repo := SuiteData.repo()
 	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
-	var sampled := {"mode": "groups", "rows": [
-		{"slot": 0, "count": 1, "role": "front", "x_m": 200, "y_m": 300}], "facing_deg": 90}
-	var piece := Map3DBattleGroups.build(repo, reg, sampled)
+	var piece := Map3DBattleGroups.build(repo, reg, Fixture.sample([[0, 1, "front"]], 90, Vector2i(200, 300)))
 	add_child_autofree(piece.build.node)
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.cam.view_size = Vector2(1920, 1080)
@@ -431,7 +422,7 @@ func test_group_signal_uses_built_dimensions_and_camp_keeps_ordinary_scale() -> 
 	var expected := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.cam.view_size.y, reference,
 		ordinary.build.height_m, ordinary.build.size)
 	assert_almost_eq(float(piece.seat.camp_scale), expected, 0.0001)
-	var empty := Map3DBattleGroups.build(repo, reg, {"rows": [], "facing_deg": 0})
+	var empty := Map3DBattleGroups.build(repo, reg, Fixture.sample([]))
 	add_child_autofree(empty.build.node)
 	Map3DBattleGroups.place(ctx, ctx.cam, empty, Vector2.ZERO, false)
 	assert_almost_eq(float(empty.seat.camp_scale), expected, 0.0001, "zero fit retains the ordinary camp scale too")
@@ -477,8 +468,7 @@ func test_physical_footprint_measures_nested_model_transforms() -> void:
 func test_evidence_bounds_enclose_actual_rotated_model() -> void:
 	var repo := SuiteData.repo()
 	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
-	var piece := Map3DBattleGroups.build(repo, reg, {"rows": [
-		{"slot": 0, "count": 1, "role": "front", "x_m": 200, "y_m": 300}], "facing_deg": 37})
+	var piece := Map3DBattleGroups.build(repo, reg, Fixture.sample([[0, 1, "front"]], 37, Vector2i(200, 300)))
 	add_child_autofree(piece.build.node)
 	var ctx := Map3DContext.new(repo, {"pack_origin": [-100, 50], "m_per_px": 2.0})
 	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, false)
@@ -497,7 +487,7 @@ func test_stale_nodes_cannot_export_hidden_live_groups() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var foe := String(state.foes.keys()[0])
 	Personnel.replace(repo, state, foe, 1)
-	state.battles = [_battle_of(state, foe, Vector2i(-1000000, -1000000), 90)]
+	state.battles.assign([_battle_of(state, foe, Vector2i(-1000000, -1000000), 90)])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	ctx.game.dev = true
@@ -514,8 +504,7 @@ func test_stale_nodes_cannot_export_hidden_live_groups() -> void:
 func test_signal_resizes_when_physical_model_scale_changes() -> void:
 	var repo := SuiteData.repo()
 	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
-	var piece := Map3DBattleGroups.build(repo, reg, {"rows": [
-		{"slot": 0, "count": 1, "role": "front", "x_m": 200, "y_m": 300}], "facing_deg": 90})
+	var piece := Map3DBattleGroups.build(repo, reg, Fixture.sample([[0, 1, "front"]], 90, Vector2i(200, 300)))
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
 	layer.add_child(piece.build.node)
@@ -545,8 +534,8 @@ func test_ghost_nodes_keep_last_known_geometry_after_hidden_mutation() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var foe := String(state.foes.keys()[0])
-	state.foes[foe]["x_m"] = -1000000
-	state.foes[foe]["y_m"] = -1000000
+	Regiment.edit_of(state, foe).x_m = -1000000
+	Regiment.edit_of(state, foe).y_m = -1000000
 	Sighting.record(state, foe, Sighting.from_dict({"kind": Sighting.KIND_UNIT, "code": foe, "x_m": 200, "y_m": 300,
 		"day": state.absolute_day(), "source": Sighting.SEEN, "men": 1000}))
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
@@ -575,7 +564,7 @@ func test_ghost_nodes_keep_last_known_geometry_after_hidden_mutation() -> void:
 	layer._place(key, piece)
 	assert_eq(node.global_transform, before, "view-only camera changes do not resize or move a ghost")
 	var figures: int = piece.build.figures
-	state.battles = [_battle_of(state, foe, Vector2i(-1030000, -1000000), 180)]
+	state.battles.assign([_battle_of(state, foe, Vector2i(-1030000, -1000000), 180)])
 	Personnel.replace(repo, state, foe, 1)
 	layer._build._cut(layer.ctx, layer.ctx.game)
 	layer._place(key, layer.built_piece(key))
@@ -598,9 +587,8 @@ func test_physical_groups_keep_informed_attack_chains_and_slot_keys() -> void:
 	assert_false(reg.is_empty())
 	if reg.is_empty():
 		return
-	var piece := Map3DBattleGroups.build(repo, reg, {"rows": [
-		{"slot": 7, "count": 50, "role": "front", "x_m": 200, "y_m": 300},
-		{"slot": 9, "count": 1, "role": "reserve", "x_m": 230, "y_m": 340}], "facing_deg": 90})
+	var piece := Map3DBattleGroups.build(repo, reg,
+		Fixture.sample([[7, 50, "front"], [9, 1, "reserve"]], 90, Vector2i(200, 300)))
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
 	layer.add_child(piece.build.node)
@@ -655,7 +643,7 @@ func test_zero_fit_has_no_model_hit_box_and_fleet_keeps_counter_path() -> void:
 	add_child_autofree(layer)
 	layer.bind(ctx, ctx.cam, ctx.game)
 	Personnel.replace(repo, state, code, 0)
-	state.battles = [_battle_of(state, code, Vector2i.ZERO)]
+	state.battles.assign([_battle_of(state, code, Vector2i.ZERO)])
 	var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
 	layer._walk.put(code, Vector2.ZERO)
 	layer._place(code, piece)
@@ -663,7 +651,7 @@ func test_zero_fit_has_no_model_hit_box_and_fleet_keeps_counter_path() -> void:
 	for reg: Dictionary in ctx.game.regiments():
 		if String(reg.get("is_naval", "0")) != "1": continue
 		var fleet := String(reg.regiment_code)
-		state.battles = [_battle_of(state, fleet, Vector2i.ZERO)]
+		state.battles.assign([_battle_of(state, fleet, Vector2i.ZERO)])
 		assert_null(layer._build.piece_of(layer.ctx, layer.ctx.game, fleet), "a fleet has no soldier piece to hide its counter")
 		return
 	fail_test("fixture needs a fleet")
@@ -678,24 +666,23 @@ func test_an_older_saves_battle_is_drawn_from_its_units_points() -> void:
 	Personnel.replace(repo, state, foe, 1000)
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	var battle := BattleSystem.battle_of(state, foe)
-	for key: String in ["cells", "cells_version", "deployment_axis_deg", "formed_day", "joined_day", "deployed_day"]:
-		battle.erase(key)
-	battle.merge({"groups": {foe: [{"slot": 0, "count": 1000, "role": "front", "x_m": 0, "y_m": 0}]},
-		"group_facing": {foe: 0}, "group_size_version": 2, "group_size_men": 1000, "pending_round": {"roll": 7}})
+	battle.ground = Battle.Ground.new()
+	battle.pending_round = {"roll": 7}
+	battle.extra.merge({"groups": {foe: [{"slot": 0, "count": 1000, "role": "front", "x_m": 0, "y_m": 0}]},
+		"group_facing": {foe: 0}, "group_size_version": 2, "group_size_men": 1000})
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	var frozen := SaveLoad.state_hash(state)
-	var first := func(sampled: Dictionary) -> Vector2i: return Vector2i(int(sampled["rows"][0]["x_m"]), int(sampled["rows"][0]["y_m"]))
+	var first := func(sampled: Map3DBattleGroups.Sample) -> Vector2i: return Vector2i(sampled.groups[0].x_m, sampled.groups[0].y_m)
 	for laid_out: bool in [false, true]:
 		if laid_out:
-			battle.erase("pending_round")
+			battle.pending_round = {}
 			assert_eq(MilitaryReorganization.reconcile(repo, state).status, "complete")
 			battle = BattleSystem.battle_of(state, foe)
-			assert_true(battle.has("cells_version"))
-			assert_false(battle.has("groups"))
+			assert_gt(battle.ground.cells_version, 0)
+			assert_false(battle.to_dict().has("groups"))
 		var sampled := Map3DBattleGroups.sample(ctx, ctx.game, foe)
-		assert_eq(sampled["mode"], "groups")
-		assert_eq((sampled["rows"] as Array).size(), 12, "a full block, whatever size the save names")
+		assert_eq(sampled.groups.size(), 12, "a full block, whatever size the save names")
 		assert_eq(first.call(sampled), Units.at_m(repo, state, foe), "round the unit's point")
 		if not laid_out:
 			assert_eq(SaveLoad.state_hash(state), frozen, "drawing an older battle does not lay it out")
@@ -753,7 +740,7 @@ func test_glow_follows_each_figure() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
 	var code := String(reg["regiment_code"])
-	state.battles = [_battle_of(state, code, Vector2i(200, 300))]
+	state.battles.assign([_battle_of(state, code, Vector2i(200, 300))])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	var camera := Camera3D.new()

@@ -10,7 +10,7 @@ const Shell = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 var _model: Node3D
 var _sk: Skeleton3D
 var _player: AnimationPlayer
-var _rest: Dictionary
+var _rest: Map3DCavalryRig
 var _patches: Dictionary
 var _stand: Dictionary
 var _march: Dictionary
@@ -21,7 +21,7 @@ func before_all() -> void:
 	add_child(_model)
 	_sk = _model.find_children("*", "Skeleton3D", true, false)[0]
 	_player = _model.find_children("*", "AnimationPlayer", true, false)[0]
-	var bound: Dictionary = Provider.bind(_player, _sk, PLAN)
+	var bound: Provider.Bound = Provider.bind(_player, _sk, PLAN)
 	_rest = bound.rest
 	_patches = bound.patches
 	_stand = bound.stand
@@ -42,16 +42,16 @@ func test_the_binding_is_built_once_for_every_figure_of_the_model() -> void:
 	var sk: Skeleton3D = other.find_children("*", "Skeleton3D", true, false)[0]
 	var player: AnimationPlayer = other.find_children("*", "AnimationPlayer", true, false)[0]
 	assert_true(is_same(Provider.bind(player, sk, PLAN), Provider.bind(_player, _sk, PLAN)), "another figure shares it")
-	var own: Dictionary = Provider.solve(_player, _sk, "PIVOT_LEFT", -60000000, 0.4, PLAN)
+	var own: Map3DPivotPose = Provider.solve(_player, _sk, "PIVOT_LEFT", -60000000, 0.4, PLAN)
 	assert_eq(Provider.solve(player, sk, "PIVOT_LEFT", -60000000, 0.4, PLAN).pose, own.pose, "and is posed the same")
 
 
 func _native(clip: String, phase: float) -> Dictionary:
-	return Shell.locals(_player, _sk, clip, phase * _player.get_animation(clip).length, _rest.bones)
+	return Shell.locals(_player, _sk, clip, phase * _player.get_animation(clip).length, _rest.pose())
 
 
 func _pose(turn: int, phase: float) -> Dictionary:
-	var out: Dictionary = Provider.solve(_player, _sk, "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT", turn, phase, PLAN)
+	var out: Map3DPivotPose = Provider.solve(_player, _sk, "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT", turn, phase, PLAN)
 	assert_true(out.ok, "%s %s %s" % [turn, phase, out.reason])
 	return out.pose
 
@@ -93,7 +93,7 @@ func test_the_rekeyed_march_survives_the_import() -> void:
 	for t: int in march.get_track_count():
 		var bone: String = str(march.track_get_path(t)).get_slice(":", 1)
 		for hoof: String in Provider.HOOVES:
-			if march.track_get_type(t) == Animation.TYPE_ROTATION_3D and _rest.chains[hoof].bones.has(bone):
+			if march.track_get_type(t) == Animation.TYPE_ROTATION_3D and Map3DCavalryRig.chain_of(hoof).has(bone):
 				assert_gt(march.track_get_key_count(t), 17, bone)
 				counted += 1
 	assert_eq(counted, 18, "every hoof-chain bone's rotation track")
@@ -120,7 +120,7 @@ func test_step_count_follows_the_turn() -> void:
 		var contacts: Dictionary = Provider.contacts_for(Math.fk(_rest.bones, _march),
 			Math.fk(_rest.bones, _stand), _patches, pair[0], Provider.load_plan(PLAN))
 		var swings: int = 0
-		for segment: Dictionary in contacts["FrontHoof.L"].segments:
+		for segment: Map3DCavalryRig.Segment in contacts["FrontHoof.L"].segments:
 			swings += 1 if segment.mode == "swing" else 0
 		assert_eq(swings, 2 * int(pair[1]), str(pair))
 
@@ -174,7 +174,7 @@ func test_the_stand_is_seated_on_the_plane() -> void:
 
 func test_bad_requests_return_no_pose() -> void:
 	for args: Array in [["PIVOT_LEFT", 0, 0.5], ["PIVOT_RIGHT", 1, 1.5], ["PIVOT_RIGHT", 1, -0.1]]:
-		var out: Dictionary = Provider.solve(_player, _sk, args[0], args[1], args[2], PLAN)
+		var out: Map3DPivotPose = Provider.solve(_player, _sk, args[0], args[1], args[2], PLAN)
 		assert_false(out.ok)
 		assert_eq(out.pose, {})
 
@@ -186,7 +186,7 @@ func test_every_grid_turn_solves_through_the_turn() -> void:
 	for turn: int in turns:
 		var clip: String = "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT"
 		for i: int in 25:
-			var out: Dictionary = Provider.solve(_player, _sk, clip, turn, float(i) / 24.0, PLAN)
+			var out: Map3DPivotPose = Provider.solve(_player, _sk, clip, turn, float(i) / 24.0, PLAN)
 			assert_true(out.ok, "%d at %d/24: %s" % [turn, i, out.reason])
 
 
@@ -206,7 +206,7 @@ func test_contact_schedules_partition_the_operation() -> void:
 
 
 func test_a_clip_that_does_not_match_the_turn_is_refused() -> void:
-	var out: Dictionary = Provider.solve(_player, _sk, "PIVOT_LEFT", 90000000, 0.5, PLAN)
+	var out: Map3DPivotPose = Provider.solve(_player, _sk, "PIVOT_LEFT", 90000000, 0.5, PLAN)
 	assert_false(out.ok)
 	assert_eq(out.pose, {})
 
@@ -216,7 +216,7 @@ func test_a_pose_never_depends_on_what_the_figure_showed_before() -> void:
 	# from the rest pose after the turn's PIVOT clip, whatever the figure showed before.
 	for turn: int in [37000000, -101000000]:  # off the turn grid: each is prepared twice here
 		var first: Dictionary = _pose(turn, 0.13)
-		(Provider.bind(_player, _sk, PLAN).turns as Dictionary).erase(turn)
+		Provider.bind(_player, _sk, PLAN).turns.erase(turn)
 		Shell.seek(_player, _sk, "ATTACK", 0.3)
 		Shell.set_pose(_sk, _stand)
 		assert_eq(_pose(turn, 0.13), first, str(turn))
@@ -227,6 +227,6 @@ func test_a_pose_never_depends_on_what_the_figure_showed_before() -> void:
 	var player: AnimationPlayer = other.find_children("*", "AnimationPlayer", true, false)[0]
 	Shell.seek(player, sk, "ATTACK", 0.3)
 	Shell.set_pose(sk, _pose(90000000, 0.4))
-	var out: Dictionary = Provider.solve(player, sk, "PIVOT_RIGHT", 90000000, 0.4, PLAN)
+	var out: Map3DPivotPose = Provider.solve(player, sk, "PIVOT_RIGHT", 90000000, 0.4, PLAN)
 	assert_eq(out.pose, _pose(90000000, 0.4))
 	other.free()

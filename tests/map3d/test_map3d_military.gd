@@ -284,10 +284,10 @@ func test_a_piece_no_longer_drawn_is_freed() -> void:
 	var foes: Array = session.kernel.state.foes.keys()
 	foes.sort()
 	var foe := String(foes[0])
-	var e: Dictionary = session.kernel.state.foes[foe]
+	var e: Regiment = session.kernel.state.foes[foe]
 	session.fixture(func(st: GameState) -> void: Sighting.record(st, "unit:" + foe, Sighting.unit_entry(st, foe, "spy", 100)))
 	var key := Sighting.GHOST_CODE + "unit:" + foe
-	v.look_at_pack(ArmyRoute.metres_to_pack(session.kernel.data, Vector2i(int(e["x_m"]), int(e["y_m"]))), 2500.0)
+	v.look_at_pack(ArmyRoute.metres_to_pack(session.kernel.data, e.at()), 2500.0)
 	var units := v._units as Map3DLayerUnits
 	units.refresh()
 	assert_true(units.has_piece(key), "the ghost stands as a piece")
@@ -493,8 +493,10 @@ func test_a_piece_walks_on_while_the_day_settles() -> void:
 	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
 	session.run(&"fixture", [func(st: GameState) -> void:
 		ArmyRoute.set_march(session.kernel.data, st, code, here + Vector2(60.0, 0.0))
-		st.regiments[code].erase("departure")
-		st.regiments[code]["camp_state"] = {"phase": CampSystem.NONE}])
+		var stored := Regiment.edit_of(st, code)
+		stored.march.departure = null
+		stored.camp_state = Regiment.Camp.new()
+		stored.camp_state.phase = CampSystem.NONE])
 	var units := _view()._units
 	var now := {"share": 0.5, "settling": false}
 	units.game.day_fn = func() -> float: return now["share"]
@@ -504,7 +506,7 @@ func test_a_piece_walks_on_while_the_day_settles() -> void:
 	now["settling"] = true
 	var end: Vector2 = units._walk.day_of(units.ctx, units.cam, units.game, code, units.built_piece(code))["to"]
 	# what a phase of the day under way would do
-	session.fixture(func(st: GameState) -> void: st.regiments[code]["x_m"] = 0)
+	session.fixture(func(st: GameState) -> void: Regiment.edit_of(st, code).x_m = 0)
 	var was: Vector2 = units.shown_positions()[code]
 	now["share"] = 0.75
 	units.step(0.1)

@@ -11,13 +11,13 @@ func test_foes_far_off_on_either_side_do_not_flank() -> void:
 	var foes := state.foes.keys()
 	foes.sort()
 	var code := String(ours[0])
-	state.regiments[code]["x_m"] = 1000
-	state.regiments[code]["y_m"] = 0
-	state.foes[foes[0]]["x_m"] = 0
-	state.foes[foes[0]]["y_m"] = 0
-	state.foes[foes[1]]["x_m"] = 2000
-	state.foes[foes[1]]["y_m"] = 0
-	var battle := {"att": [code], "def": [foes[0], foes[1]], "place_x_m": 0, "place_y_m": 0, "town": "", "actions": {}}
+	Regiment.edit_of(state, code).x_m = 1000
+	Regiment.edit_of(state, code).y_m = 0
+	Regiment.edit_of(state, foes[0]).x_m = 0
+	Regiment.edit_of(state, foes[0]).y_m = 0
+	Regiment.edit_of(state, foes[1]).x_m = 2000
+	Regiment.edit_of(state, foes[1]).y_m = 0
+	var battle := Battle.from_dict({"att": [code], "def": [foes[0], foes[1]], "place_x_m": 0, "place_y_m": 0, "town": "", "actions": {}})
 	BattleDeployment.lay_out(repo, state, battle)
 	assert_false(BattleFormation.context(repo, state, battle, "att")["flanked"], "nobody has closed yet")
 
@@ -26,9 +26,9 @@ func _unit_fixture() -> Dictionary:
 	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 981))
 	var codes := state.regiments.keys()
 	codes.sort()
-	var battle := {"id": 981, "att": [codes[0], codes[1]], "def": [state.foes.keys()[0]],
-		"place_x_m": 0, "place_y_m": 0, "town": ""}
-	state.battles = [battle]
+	var battle := Battle.from_dict({"id": 981, "att": [codes[0], codes[1]], "def": [state.foes.keys()[0]],
+		"place_x_m": 0, "place_y_m": 0, "town": ""})
+	state.battles.assign([battle])
 	BattleFormation.ensure(battle)
 	return {"repo": repo, "state": state, "battle": battle, "a": String(codes[0]), "b": String(codes[1])}
 
@@ -51,25 +51,25 @@ func test_every_formation_order_is_refused_without_mutation() -> void:
 
 func test_an_old_formation_courier_lapses_on_arrival() -> void:
 	var f := _unit_fixture()
-	var before: Dictionary = f.battle.formations.duplicate(true)
+	var before: Dictionary = f.battle.conduct.formations.duplicate(true)
 	var courier := {"id": 7, "target": f.a}
 	var order := {"action_code": "BATTLE_FORMATION", "battle_id": 981, "formation": "line"}
 	var result := CourierSystem.deliver_one(f.repo, f.state, courier, order)
 	assert_eq(result.type, "lapsed")
 	assert_eq(result.said, Msg.make(BattleFormation.RETIRED))
-	assert_eq(f.battle.formations, before)
+	assert_eq(f.battle.conduct.formations, before)
 
 
 func test_saved_deployments_add_no_combat_factor_and_round_trip() -> void:
 	var f := _unit_fixture()
-	f.battle.erase("formations")
+	f.battle.conduct.formations = {}
 	var plain := BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), false)
 	BattleFormation.ensure(f.battle)
-	f.battle.formations.att.current = "wedge"
-	f.battle.formations.att.target = "line"
-	f.battle.formations.att.disorder_until = f.state.absolute_day() + 10
-	f.battle.unit_formations = {f.a: f.battle.formations.att.duplicate(true)}
-	f.battle.unit_formations[f.a].current = "line"
+	f.battle.conduct.formations.att.current = "wedge"
+	f.battle.conduct.formations.att.target = "line"
+	f.battle.conduct.formations.att.disorder_until = f.state.absolute_day() + 10
+	f.battle.conduct.unit_formations = {f.a: f.battle.conduct.formations.att.duplicate(true)}
+	f.battle.conduct.unit_formations[f.a].current = "line"
 	for attacking: bool in [false, true]:
 		var strength := BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), attacking)
 		assert_false(strength.factors.any(func(factor: Dictionary) -> bool:
@@ -77,6 +77,6 @@ func test_saved_deployments_add_no_combat_factor_and_round_trip() -> void:
 	assert_eq(BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), false), plain,
 		"an old saved line and its disorder change nothing")
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
-	assert_eq(restored.battles[0].unit_formations, f.battle.unit_formations, "old records load unchanged")
+	assert_eq(restored.battles[0].conduct.unit_formations, f.battle.conduct.unit_formations, "old records load unchanged")
 	BattleSystem.finish_day(f.repo, f.state)
-	assert_eq(f.battle.formations.att.current, "wedge", "nothing advances a retired deployment")
+	assert_eq(f.battle.conduct.formations.att.current, "wedge", "nothing advances a retired deployment")

@@ -156,8 +156,33 @@ func test_the_roads_are_one_builder_writing_lines_and_bridges() -> void:
 	var mat := roads.surface_get_material(0) as ShaderMaterial
 	assert_eq(mat.render_priority, Map3DPriority.ROADS)
 	assert_eq(mat.get_shader_parameter("width_m"), session.kernel.data.bal("map3d_road_width_m"))
-	assert_eq(v._roads.bridges(), v._roads.bridges())
-	assert_eq(v._roads.bridge_rules()["abut_m"], session.kernel.data.bal("map3d_bridge_abut_m"))
+
+
+## Two bridges far apart are two meshes, so the one off the screen is not drawn; two beside each
+## other are one.
+func test_the_bridges_are_cut_by_place() -> void:
+	var v := _view()
+	var cell := session.kernel.data.bal("map3d_bridge_cell_m")
+	var list: Array[Map3DBridges.Bridge] = []
+	for x: float in [10.0, 100.0, cell * 3.0]:
+		var bridge := Map3DBridges.Bridge.new()
+		bridge.a = Vector2(x, 10.0)
+		bridge.b = Vector2(x + 40.0, 10.0)
+		bridge.ya = 12.0
+		bridge.yb = 12.0
+		bridge.crown = 15.0
+		bridge.water_y = 5.0
+		bridge.foot = 3.0
+		bridge.deck_w = 20.0
+		list.append(bridge)
+	var cut := Map3DLayerRoads.bridge_meshes(v.context(), list)
+	assert_eq(cut.get_item_list().size(), 2)
+	v._roads._place_bridges(cut)
+	var nodes := v._world.get_node("Bridges").get_children()
+	assert_eq(nodes.size(), 2, "in place of those before")
+	for node: MeshInstance3D in nodes:
+		assert_lt(node.mesh.get_aabb().size.x, cell)
+		assert_not_null(node.material_override)
 
 
 func test_the_borders_rebuild_only_when_ownership_moves() -> void:

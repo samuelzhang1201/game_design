@@ -21,7 +21,7 @@ static func score(repo: DataRepository, state: GameState, family: String, memory
 	var held := HouseContract.provinces_of(repo, state, family)
 	var owed := false
 	for code: String in state.regiments:
-		if int((state.regiments[code] as Dictionary).get("owed", 0)) > 0:
+		if (state.regiments[code] as Regiment).house_service.owed > 0:
 			owed = true
 			break
 	var parts: Array = [
@@ -108,7 +108,7 @@ static func arrive(repo: DataRepository, state: GameState, family: String) -> vo
 	result["shield_gold"] = gold
 	if gold > 0:
 		WorldLedger.apply(repo, state, "metrics.treasury", float(gold),
-			Msg.make("world.reason.shield_money", {"house": family}), "summons:%s:%d" % [family, state.absolute_day()])
+			Msg.make("world.reason.shield_money", {"house": family}), "summons:%s:%d" % [family, state.absolute_day()], true)
 	rec["answer"] = String(result["answer"])
 	rec["answered_day"] = state.absolute_day()
 	rec["shield_gold"] = gold
@@ -211,9 +211,9 @@ static func counter(repo: DataRepository, state: GameState, family: String, offe
 	__start(repo, state, result)
 	var latest := state.absolute_day() + int(result["delay_days"])
 	for code: String in HouseLevies.regiments_of(repo, state, family):
-		var service: Dictionary = (state.regiments[code] as Dictionary).get("service", {})
-		if not service.is_empty() and int(service["from_day"]) > latest:
-			service["from_day"] = latest
+		var service := (state.regiments[code] as Regiment).house_service.service
+		if service != null and service.from_day > latest:
+			Regiment.edit_of(state, code).house_service.service.from_day = latest
 	var paid := int(rec.get("shield_gold", 0))
 	var shield := int(result["shield_gold"])
 	if shield > paid:
@@ -224,7 +224,7 @@ static func counter(repo: DataRepository, state: GameState, family: String, offe
 		shield = paid - back
 	if shield != paid:
 		WorldLedger.apply(repo, state, "metrics.treasury", float(shield - paid),
-			Msg.make("world.reason.shield_money", {"house": family}), "counter:%s:%d" % [family, state.absolute_day()])
+			Msg.make("world.reason.shield_money", {"house": family}), "counter:%s:%d" % [family, state.absolute_day()], true)
 	result["shield_gold"] = shield
 	result["memory"] = worth
 	rec["answer"] = String(result["answer"])
@@ -271,14 +271,15 @@ static func __none_asked(repo: DataRepository, state: GameState, family: String,
 static func __start(repo: DataRepository, state: GameState, result: Dictionary) -> void:
 	var from_day := state.absolute_day() + int(result["delay_days"])
 	for code: String in result["sent"]:
-		var entry: Dictionary = state.regiments[code]
-		entry["service"] = {"from_day": from_day}
-		entry.erase("going_home")
+		var entry := Regiment.edit_of(state, code)
+		var service := entry.house_service
+		service.service = Regiment.Service.new(from_day)
+		service.unset("going_home")
 		if not state.couriers.any(func(c: Dictionary) -> bool: return CourierSystem.has_recipient(c, code)):
 			for mark: String in HouseLevies.PLACE_MARKS:
-				entry.erase(mark)
-		if not entry.has("free_days"):
-			entry["free_days"] = int(repo.bal("house_free_days"))
+				entry.unset(mark)
+		if service.free_days < 0:
+			service.free_days = int(repo.bal("house_free_days"))
 
 ## The regiments asked for, in ArmySystem.ordered order, of the house's that
 ## have no service (serving or summoned and not yet come are left as they
@@ -286,7 +287,7 @@ static func __start(repo: DataRepository, state: GameState, result: Dictionary) 
 ## town's seat.
 static func __asked(repo: DataRepository, state: GameState, family: String, wanted: Array) -> Array:
 	var own := HouseLevies.regiments_of(repo, state, family).filter(
-		func(c: String) -> bool: return not (state.regiments[c] as Dictionary).has("service"))
+		func(c: String) -> bool: return not (state.regiments[c] as Regiment).house_service.service != null)
 	if wanted.is_empty():
 		return own.filter(func(c: String) -> bool: return ArmyGround.seated_in(repo, state, c) == "")
 	return own.filter(func(c: String) -> bool: return c in wanted)
@@ -295,7 +296,8 @@ static func __asked(repo: DataRepository, state: GameState, family: String, want
 static func __keep_exact(repo: DataRepository, state: GameState, codes: Array) -> int:
 	var sum := 0
 	for code: String in codes:
-		var days := int((state.regiments[code] as Dictionary).get("free_days", int(repo.bal("house_free_days"))))
+		var service := (state.regiments[code] as Regiment).house_service
+		var days := service.free_days if service.free_days >= 0 else int(repo.bal("house_free_days"))
 		sum += ArmyPay.exact(repo, int(MilitaryQuality.profile(repo, state, code)["wage_milli"]), 0, days)
 	return sum
 

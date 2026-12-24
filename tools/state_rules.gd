@@ -74,9 +74,9 @@ static func __cohorts(repo: DataRepository, state: GameState, out: Array[String]
 
 static func __rosters(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var assembling := {}
-	for project: Dictionary in state.recruitment_projects.values():
-		if RecruitmentSystem.is_open(project):
-			for code: String in project.get("unit_codes", [project["unit_code"]]):
+	for project: RecruitmentProject in state.recruitment_projects.values():
+		if project.is_open():
+			for code in project.units():
 				assembling[code] = true
 	var commands := {}
 	for code: String in state.military_rosters:
@@ -147,15 +147,21 @@ static func __units(repo: DataRepository, state: GameState, out: Array[String]) 
 	for table: Dictionary in [state.regiments, state.foes]:
 		var ours := is_same(table, state.regiments)
 		for code: String in table:
-			var entry: Dictionary = table[code]
+			var entry: Regiment = table[code]
 			var row: Dictionary = state.army_roster.get(code, {})
 			__want(out, not row.is_empty(), "%s has a record and is no unit" % code)
 			__want(out, (row.get("kingdom_code") == repo.resolve_realm("player_realm")) == ours, "%s of %s is among the %s" % [code, row.get("kingdom_code"), "crown's" if ours else "foes"])
-			for key: String in ["morale", "training"]:
-				__want(out, int(entry.get(key, 0)) >= 0 and int(entry.get(key, 0)) <= 100, "%s has %s %s" % [code, key, entry.get(key)])
-			for key: String in ["supplies", "owed", "owed_months", "free_days"]:
-				__want(out, int(entry.get(key, 0)) >= 0, "%s has %s %s" % [code, key, entry.get(key)])
-			__want(out, repo.battle_stances.has(entry.get("stance", ArmySystem.STANCE_DEFAULT)), "%s has the stance %s" % [code, entry.get("stance")])
+			var shares := {"morale": entry.morale, "training": entry.training}
+			for key: String in shares:
+				var share: int = shares[key]
+				__want(out, share >= 0 and share <= 100, "%s has %s %d" % [code, key, share])
+			var service := entry.house_service
+			var counts := {"supplies": entry.supplies, "owed": service.owed, "owed_months": service.owed_months,
+				"free_days": service.free_days if service.free_days >= 0 else 0}   # -1: none given yet
+			for key: String in counts:
+				var count: int = counts[key]
+				__want(out, count >= 0, "%s has %s %d" % [code, key, count])
+			__want(out, repo.battle_stances.has(entry.stance), "%s has the stance %s" % [code, entry.stance])
 	for code: String in state.regiments:
 		__want(out, not state.foes.has(code), "%s is the crown's and a foe" % code)
 
@@ -163,19 +169,19 @@ static func __units(repo: DataRepository, state: GameState, out: Array[String]) 
 static func __battles(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var fights := {}
 	var ids := {}
-	for battle: Dictionary in state.battles:
-		var id := int(battle["id"])
+	for battle: Battle in state.battles:
+		var id := int(battle.id)
 		__want(out, not ids.has(id) and id <= state.foe_next_id, "battle %d is there twice or was never numbered" % id)
 		ids[id] = true
-		__want(out, battle["town"] == "" or repo.burgs.has(battle["town"]), "battle %d is at %s" % [id, battle["town"]])
+		__want(out, battle.town == "" or repo.burgs.has(battle.town), "battle %d is at %s" % [id, battle.town])
 		for side: String in BattleSystem.SIDES:
-			for code: String in battle[side]:
+			for code: String in battle.units(side):
 				__want(out, not fights.has(code), "%s fights in battles %s and %d" % [code, fights.get(code), id])
 				fights[code] = id
-				__want(out, not Units.record(state, code).is_empty(), "%s fights in battle %d and has no record" % [code, id])
-				__want(out, ArmySystem.is_foe(state, code) == ArmySystem.is_foe(state, battle[side][0]), "battle %d has friend and foe on the side %s" % [id, side])
-		if not (battle["att"] as Array).is_empty() and not (battle["def"] as Array).is_empty():
-			__want(out, ArmySystem.is_foe(state, battle["att"][0]) != ArmySystem.is_foe(state, battle["def"][0]), "battle %d is between friends" % id)
+				__want(out, Units.record(state, code) != null, "%s fights in battle %d and has no record" % [code, id])
+				__want(out, ArmySystem.is_foe(state, code) == ArmySystem.is_foe(state, battle.units(side)[0]), "battle %d has friend and foe on the side %s" % [id, side])
+		if not (battle.att as Array).is_empty() and not (battle.def as Array).is_empty():
+			__want(out, ArmySystem.is_foe(state, battle.att[0]) != ArmySystem.is_foe(state, battle.def[0]), "battle %d is between friends" % id)
 	for old: String in state.battle_aliases:
 		__want(out, not ids.has(int(old)), "battle %s was merged away and is there" % old)
 
@@ -186,7 +192,7 @@ static func __orders(_repo: DataRepository, state: GameState, out: Array[String]
 		__want(out, int(record.get("reserved_gold", 0)) >= 0 and (record["status"] == "pending" or int(record.get("reserved_gold", 0)) == 0),
 			"warrant %s is %s and keeps %s gold" % [id, record["status"], record.get("reserved_gold")])
 		if record["status"] == "pending":
-			__want(out, not BattleSystem.battle_by_id(state, int(record["request"]["battle_id"])).is_empty(), "warrant %s waits for a battle that is over" % id)
+			__want(out, BattleSystem.battle_by_id(state, int(record["request"]["battle_id"])) != null, "warrant %s waits for a battle that is over" % id)
 	for unit: String in state.unit_tasks:
 		var ledger: Dictionary = state.unit_tasks[unit]
 		__want(out, ledger["current_id"] == "" or ledger["orders"].has(ledger["current_id"]), "%s has the unknown task %s" % [unit, ledger["current_id"]])
@@ -246,9 +252,9 @@ static func __supplies(repo: DataRepository, state: GameState, out: Array[String
 
 ## A battle that a day left has somebody on both sides.
 static func __filled(_repo: DataRepository, state: GameState, out: Array[String]) -> void:
-	for battle: Dictionary in state.battles:
+	for battle: Battle in state.battles:
 		for side: String in BattleSystem.SIDES:
-			__want(out, not (battle[side] as Array).is_empty(), "battle %s has nobody on the side %s" % [battle["id"], side])
+			__want(out, not (battle.units(side) as Array).is_empty(), "battle %s has nobody on the side %s" % [battle.id, side])
 
 
 static func __sieges(repo: DataRepository, state: GameState, out: Array[String]) -> void:

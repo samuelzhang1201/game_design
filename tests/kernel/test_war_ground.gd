@@ -150,8 +150,8 @@ func test_the_garrison_is_the_seat_and_the_camp_a_count() -> void:
 	var through := String((cap["camped"] as Array)[0])
 	ArmySystem.ensure(repo, state)
 	ArmyRoute.set_march(repo, state, through, (cap["at"] as Vector2) + Vector2(40.0, 0.0))
-	state.regiments[through]["x_m"] = ArmyRoute.pack_to_metres(repo, cap["at"]).x
-	state.regiments[through]["y_m"] = ArmyRoute.pack_to_metres(repo, cap["at"]).y
+	Regiment.edit_of(state, through).x_m = ArmyRoute.pack_to_metres(repo, cap["at"]).x
+	Regiment.edit_of(state, through).y_m = ArmyRoute.pack_to_metres(repo, cap["at"]).y
 	var r := WarGround.reading(repo, state, cap["at"], "")
 	var label := String(Units.row(repo, seat, state)["label"])
 	assert_eq(r["garrison"], [label], "one name: the seat's")

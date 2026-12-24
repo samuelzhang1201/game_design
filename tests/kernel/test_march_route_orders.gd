@@ -94,7 +94,7 @@ func test_the_courier_carries_the_waypoints_and_delivers_the_route() -> void:
 			break
 		engine.advance_day(s)
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_MARCH)
-	assert_true(s.regiments[code].has("route_m"), "delivered, it marches its route")
+	assert_true(s.regiments[code].march.holds("route_m"), "delivered, it marches its route")
 
 
 func test_a_march_without_waypoints_carries_none() -> void:

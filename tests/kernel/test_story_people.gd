@@ -94,7 +94,7 @@ func test_they_get_away_when_their_unit_is_taken() -> void:
 		assert_eq(PrisonerSystem.capture(data, s, request), out, who + ": the same capture again changes nothing")
 		assert_eq(StateRules.broken(data, s, false), [] as Array[String], who)
 		assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s), who)
-		assert_eq(TickEngine.new(data).resolve_day(s)["status"], "complete", who)
+		assert_eq(TickEngine.new(data).resolve_day(s).status, "complete", who)
 
 
 ## Rounds of battle that wear the crown's regiment down to nobody: its commander falls
@@ -146,9 +146,9 @@ func test_a_surrender_reports_only_the_taken() -> void:
 	var who := __into_battle("never")
 	var place := __place_of(who)
 	var men := MilitaryRoster.living(s, __command_of(who))
-	var battle: Dictionary = s.battles[0]
-	battle["parley"] = {"agreed": {"surrender": {"policy": "accept"}}}
-	var side := "att" if __command_of(who) in battle["att"] else "def"
+	var battle: Battle = s.battles[0]
+	battle.talk.parley = {"agreed": {"surrender": {"policy": "accept"}}}
+	var side := "att" if __command_of(who) in battle.att else "def"
 	var out := BattleOrders.surrender(data, s, battle, side, "yield")
 	assert_true(out.get("accepted", false), str(out))
 	var named := 0
@@ -194,7 +194,7 @@ func test_the_chapter_plays_on_in_a_save_that_holds_them_captive() -> void:
 			var said := "%s/%s" % [beat["event_id"], c["choice_id"]]
 			assert_eq(StateRules.broken(data, old, false), [] as Array[String], said)
 			if String(c["effects"]).contains("die:") or String(c["effects"]).contains("_court:"):
-				assert_eq(TickEngine.new(data).resolve_day(old)["status"], "complete", said)
+				assert_eq(TickEngine.new(data).resolve_day(old).status, "complete", said)
 	assert_gt(opened, 100, "the chapter's answers were taken")
 	DirAccess.remove_absolute(path)
 
@@ -205,7 +205,7 @@ func __into_battle(needed: String) -> String:
 	data = SuiteData.repo()
 	s = Scenario.contact(data, 10)
 	BattleContacts.detect_contacts(data, s)
-	var crown: String = (s.battles[0]["att"] + s.battles[0]["def"]).filter(func(c: String) -> bool: return s.regiments.has(c))[0]
+	var crown: String = (s.battles[0].att + s.battles[0].def).filter(func(c: String) -> bool: return s.regiments.has(c))[0]
 	var who := UnitRoster.commander_of(s, crown)
 	data.commanders[who]["needed_until"] = needed
 	return who
@@ -213,10 +213,10 @@ func __into_battle(needed: String) -> String:
 
 ## One day's fight of `kind` between `code` and its foe in the battle of `s`: its round event.
 func __fight(kind: String, code: String) -> Dictionary:
-	var battle: Dictionary = s.battles[0]
+	var battle: Battle = s.battles[0]
 	var f := {"repo": data, "state": s, "battle": battle}
-	var foe: String = (battle["att"] + battle["def"]).filter(func(c: String) -> bool: return c != code)[0]
-	battle["actions"] = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
+	var foe: String = (battle.att + battle.def).filter(func(c: String) -> bool: return c != code)[0]
+	battle.conduct.actions = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
 	for unit: String in [code, foe]:
 		s.law_in_force["unit:" + unit] = {"battle_tactics": {"value": "unrestricted", "decree_id": 0}}
 	if kind == "line":
@@ -224,9 +224,9 @@ func __fight(kind: String, code: String) -> Dictionary:
 	else:
 		Drawn.stand(s, foe, Units.at_m(data, s, code) + Vector2i(BattleCells.cell_m(data), 0))
 	if kind == "storm":
-		battle["town"] = String(data.burgs.keys()[0])
+		battle.town = String(data.burgs.keys()[0])
 	elif kind == "pursuit":
-		Units.record(s, code)["battle_retreat"] = true
+		Regiment.edit_of(s, code).tie.battle_retreat = true
 	return Drawn.fight(f)
 
 

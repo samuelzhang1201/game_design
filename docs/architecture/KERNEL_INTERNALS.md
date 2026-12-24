@@ -65,7 +65,7 @@ only what differs from the map pack, plus a log for each kind of change.
 | Group | Fields |
 |---|---|
 | Clock and randomness | `tick` (month), `day` (1..30), `rng`, `resume_speed`, `day_resolution` (the day in progress) |
-| Realm numbers | `metrics` (treasury, strategic, grain, lord pools, tax, legitimacy, unrest, ...; keys from `CampaignFactory.default_metrics`) |
+| Realm numbers | `metrics` (treasury, strategic, grain, lord pools, tax, legitimacy, unrest, ...; keys from `CampaignFactory.default_metrics`), `purse_month` (what moved each purse since the month began) |
 | People | `characters` (id → `Character`), `council`, `relationships`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `player_setup`, `king_state`, `current_location` |
 | Events and promises | `event_state`, `pending_event`, `cooldowns`, `promises`, `recent_outcomes` |
 | The council's advice | `advice` (order → the tick it was last proposed) |
@@ -118,10 +118,12 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `ChapterArc` | `chapter_arc.gd` | `arcs` | how one of the chapter's stories ended, in which month and why, and the months an ending that has to last has held. A `StateRecord`, written by `ChapterArcs`. Whether the chapter is over is not in it: `ChapterArcs.over` asks. |
 | `MilitaryCohort` | `military_cohort.gd` | `military_cohorts` | people enlisted together: one origin (province + rural/urban field), one identity, one unit. Counts `fit + wounded + captured_current + dead + released == initial`. Optional saved keys tracked: `person_id` (`has_person()`), `civilian_promises`. A `StateRecord`. Replaced, never edited in place. |
 | `UnitRoster` | `unit_roster.gd` | `military_rosters` | a unit's cohort ids, commander, commander's cohort, living cap, appointment history, vacancy reason. A `StateRecord`, edited in place through its methods. |
+| `RecruitmentProject` | `recruitment_project.gd` | `recruitment_projects` | a levy the crown has paid for: the order (`Request`), the price it was given at (`Quote`), its cohorts, the days worked, why it waits or was ended, who stood in its regiments as it joined (`People`), the payment and the order's receipt. A `StateRecord`, edited in place through its methods. What the save says twice (`unit_code`, `equipment`, `build_days`, `commander_id`, `result`) is written from the request and the quote. |
 | `Siege` | `siege.gd` | `sieges` | one besieged town: its sides (town, attacker, defender, hosts, the crown's units), its figures (days, integrity, progress, the assault flags), the defence it raised, the men's plan and its `history` (`Siege.Line`), the bombardment, the blockade's `entries` (`Siege.Entry`) and `stores`. A `StateRecord`, edited in place through its methods; the flags are `bool`, saved as 0 or 1. |
 | `Occupation` | `occupation.gd` | `occupations` | one occupied town, either side's: occupier, who held it before, the house the manors went to, the host that holds it, the taker in words, the day, and each manor's house before. A `StateRecord`; only its holding host changes (`hand_to`). |
 | `TownTake`, `TownTake.Loss` | `town_take.gd` | `town_losses`, `town_takes` | the keys that make a town lost cost the crown once (town, host, day) and a town taken pay it once (town, the occupation's day). `StateRecord`s in a list, made once and never written. |
 | `HostMind` | `host_mind.gd` | `ai_hosts` | a raider host's mind: its mode and target, `think_day`, `plunder`, the `parent` of a garrison, its `deployment` before a town (`HostMind.Deployment`) and `siege_id`, what it has `raided` (`HostMind.Raid`), its truce and war-beat days. A `StateRecord`, edited in place through its methods. The keys an old save kept on a mind stay in `extra` until `Siege.migrate` takes them. |
+| `Regiment` | `regiment.gd` | `regiments`, `foes` | one regiment in the field, the crown's or a foe's, one class for both tables: its men, stores, training, point, order and stance, and its parts: `camp_state` (`Regiment.Camp`), `gait` (`Regiment.Gait`), and the flat groups `march`, `tie` (`Regiment.BattleTie`), `provisions` (with its flat `month`), `desertion` (`Regiment.Deserters`) and `house_service`, which write their keys into the regiment's own row; the groups are always there. The parts with fixed keys are classes, null when there is none: `hold_after`, the march's `departure` and `arrival_told`, the tie's `charge`, the service's `service` and `pay_days`, the camp's `site`. A field saved only sometimes is saved when it is not at rest; where its value at rest would be a real one, the value at rest never occurs (`order_id` and the other order ids, `facing_deg`, `free_days` and `cut_off` are -1 for none, `supply_fed` is `Provisions.UNFED`), and a reader compares with it instead of asking `holds`. Read with `Regiment.of` (null for none), `r.march.halted_by`; assign after `Regiment.edit_of`. |
 | `Sighting` | `sighting.gd` | `sightings` | one ghost of the crown's fog: the unit or host, where it was, the day, the source and the estimate of its men. A `StateRecord`; a newer one replaces it, never edited in place. |
 | `MenMove` | `men_move.gd` | the requests and results in `military_events`, `prisoner_events` and a surrender's hand-over, as rows | so many men going from one condition to another: `OfUnit` (a unit's, `MilitaryRoster.transfer_units`) or `OfCohort` (one cohort's, `MilitaryRoster.transition`). |
 | `WarPlans` | `war_plans.gd` | `war_plans` (one record) | the player's paper on the plotting table: `pieces` (`WarPlans.Piece`: arm, heads, side, place, facing), `strokes` (`WarPlans.Stroke`: kind, colour, points), the last number given, and `rev`, the key of the room's caches. A `StateRecord`, edited in place through its methods; no kernel rule reads it. |
@@ -129,7 +131,17 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `OrderOutcome` | `order_outcome.gd` | `recent_outcomes`; as rows in the receipts of paid orders | what an order did, or why it did nothing: `effects`, the order's name, `drift` (what the council thinks of it). The month's laws and development file theirs the same way. `OfEvent` answers a council's choice. |
 | `PendingEvent` | `pending_event.gd` | `pending_event` (one record, `null` when nothing waits, saved as `{}`) | the event that waits before the crown: its id, its title's key, its voice, the `choices` it was opened with (`PendingEvent.Choice`: id, label) and the `note` said before its scene. A `StateRecord`, opened by `EventSystem` and not written after. |
 | `Effect` | `effect.gd` | the `effects` of an outcome; the lines of `TickReport` | one thing done, and its `reason`. `Change` (`change.gd`) moved a number, `delta`: `OfMetric`, `OfOpinion`, `OfAttribute`, `OfRelationship`, `OfCommitment`, `OfWorld`, and `DevelopmentSystem.Step`. The rest moved none: `Note`, `OfMen`, `EventEffects.LawSet`, `EventEffects.Deed`. `line(data)` is what the ledger prints of it. |
+| `PurseMonth` | `purse_month.gd` | `purse_month`; `TickReport.purses` | what one of the six purses gained and paid since the month began: `lines` (a `Change.OfMetric` a reason, summed) and, apart, `ordered`, what the king's own orders and answers moved. A `StateRecord`, written by `Purses`. |
 | `Rng` | `rng.gd` | `rng` | the one seeded stream |
+
+**A purse moves through `Purses` alone** (`purses.gd`): the crown's `treasury`, `strategic` and
+`grain`, the king's house's `lord_gold`, `lord_strategic` and `lord_civil`. `Purses.move` and
+`Purses.put` change the figure and count the move under its reason, so over a month a purse at
+the start plus its lines is the purse at the end; `tools/random_reign.gd` holds every reign to
+it, and `tests/kernel/test_purses.gd` an army's months. A reason that comes back every day is a
+message without the day's figures, or the month has a line a day. The last piece of the month's
+settlement hands the lines to `TickReport.purses` and the count begins again. The founding of a
+campaign is no move.
 
 **`StateRecord`** (`state_record.gd`) is the base of a record in the state. A class names its
 saved fields in two lists, `_always` (in every save) and `_sometimes` (saved only when not
@@ -147,8 +159,9 @@ one into the state:
    (inside `encode_values` where the table was encoded before), `from_dict` reads it with
    `load_table` / `load_list` into the empty typed container; a field that is one record
    uses its own `to_dict` and `read`.
-3. A record is written only by its own methods, and each calls `touch()` first. The caller
-   takes the record with `StateRecord.edit(table, key)` (`edit_at` for a list, `to_write()` for
+3. A field may be assigned by whoever took the record with `edit` (or the class's `edit_of`,
+   which touches it), and by nobody else; a method of the record's own that writes calls
+   `touch()` first. The caller takes the record with `StateRecord.edit(table, key)` (`edit_at` for a list, `to_write()` for
    a field that is one record), which the class wraps once with its type (`UnitRoster.edit_of`). It clones a shared record the first
    time, puts the clone in the table and hands out that one afterwards. A variable read
    before the edit still holds the old record.
@@ -157,23 +170,27 @@ one into the state:
    `touch()`. A part that is null at rest needs `_new_part`.
    A *flat part* is a part whose keys lie in its owner's row instead of under a key of its
    own, for a group of fields the save keeps flat (`_flat()` names its fields; the part's own
-   `_always` / `_sometimes` are its row keys). It is null at rest and is there when the row
-   holds any of its keys. A key claimed twice, by the owner and a flat part or by two flat
+   `_always` / `_sometimes` are its row keys). The class makes it with the record (Regiment's
+   groups), or leaves it null until the row holds any of its keys. A key claimed twice, by the owner and a flat part or by two flat
    parts, is an error when the class's plan is made (`clashes()`; `test_state_record.gd`
    checks every kernel record). How the save lies decides only `to_dict` and `read`, never
    which class a field belongs to.
 5. Look for what read the table as plain data: `table.hash()` now sees only which records are
-   in it, so a cache key adds `StateRecord.revision_of(table)`, and `duplicate(true)` copies
-   the table and not the records in it.
+   in it, so a cache key adds `StateRecord.revision_of(table)` (`revision_of_list` for a
+   list), `==` compares identity, and `duplicate(true)` copies the table and not the records
+   in it.
 
 `touch()` on a shared record is an error. In the test suite (`StateTx.check_shared`) a
 transaction that ends also compares every record it shared with how it began, which finds a
 field set from outside or without a `touch()`.
 
-A battle is still a Dictionary in the list `battles`, and has the same two doors as a
-record: whoever writes one takes it with `BattleSystem.edit_by_id` (or `edit_all`, for every
-battle), a reader takes `battle_of` or `battle_by_id`. A variable taken before a transaction
-committed battles still holds the old one.
+A `Battle` (`battle.gd`) is a record in the list `battles`. Whoever writes one takes it with
+`BattleSystem.edit_by_id` (or `edit_all`, for every battle), a reader takes `battle_of` or
+`battle_by_id`; each is null when there is no such battle. A variable taken before a
+transaction committed battles still holds the old one. Its groups (`ground`, `conduct`,
+`talk`, `flight`, `happenings`, `book`) are flat parts and always there; `spot`, the place of
+a battle, is null when the save names none. `conduct.tactics` is null until the choice was
+offered; `chosen()` reads it.
 
 Derived indexes are never saved and are rebuilt when stale:
 
@@ -286,19 +303,19 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 
 | Domain | Files | Responsibility |
 |---|---|---|
-| Kernel of the day | `tick_engine`, `day_resolution`, `tick_report`, `calendar` | the day and the month |
+| Kernel of the day | `tick_engine`, `day_resolution`, `answer`, `progress` and `decision_reply` (what a call answers), `day_reply` (a day, as the screens hear it), `tick_report`, `calendar` | the day and the month |
 | State and saves | `game_state`, `save_load`, `campaign_factory`, `character_factory`, `rng`, `state_tx` | the state, its copies and transactions |
 | Orders | `action_system` (validate and execute: the dispatch), `action_validators` (the per-kind checks, warrants and replays), `action_request`, `court_answer` (what the model answered to a typed order, as `ResponseValidator` lets it in), `order_pipeline`, `order_outcome` (what an order did), `effect` and `change` (one line of it), `order_costs`, `world_ledger`, `world_rules`, `suggestion_generator`, `concern_scanner`, `court_speech` | validating and executing orders; the world ledger |
 | Council and people | `character`, `opinion_drift`, `relationship_graph`, `tie`, `court_ties`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `belief`, `character_tools`, `family_losses`, `faction`, `faction_system`, `faction_orders`, `faction_cards` (a faction's page: what the king knows of it) | opinions, relationships, who knows what, the factions |
 | Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `story_people`, `location_system`, `chapter_arc`, `chapter_arcs`, `bond` | how the chapter's stories end, random events (`game_story/RANDOM_EVENTS.md`), whom the story keeps through the war, locations, the bond the king gives his council |
 | Territory and map | `map_ownership`, `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` (labels, descriptions), `map_cards` (the info cards), `line_card` (a card of plain lines), `map_regiments` (the regiments as the map shows them) | who holds what; map math |
-| Manors and economy | `map_manors` (identity, ownership, land and people, price), `manor_buildings` (buildings, slots, works), `manor_focus` (the chief good, rent, defence, output), `manor_names`, `manor_economy`, `manor_bars`, `realm_economy`, `map_economy`, `industry_system`, `workshop_system`, `market_system`, `town_stores` | production, taxes, trade, stores |
+| Manors and economy | `purses` and `purse_month` (the six purses' only writer, and the month's lines), `map_manors` (identity, ownership, land and people, price), `manor_buildings` (buildings, slots, works), `manor_focus` (the chief good, rent, defence, output), `manor_names`, `manor_economy`, `manor_bars` (with `manor_bar` and `manor_figure`), `realm_economy`, `map_economy`, `industry_system`, `workshop_system`, `market_system`, `town_stores` | production, taxes, trade, stores |
 | Houses | `house_contract` (purse, dues, regard and memory, press and forgive, what is known of a purse), `house_levies` (whose a regiment is, its service and free days, the house's men at home), `house_summons` (the summons, its answer, the counter-offer) | the houses of the player's realm and their men (`ECONOMY_SYSTEM.md` §4, §5) |
 | Credit and abroad | `crown_loans` (lenders, securities, borrowing, repaying, the month's loans due and defaults, the church), `foreign_courts` (each foreign realm's standing, the band it shows, the lock after its host crosses, gifts, tribute and the reserve it keeps home, plots), `realm_cards` (a realm's page: a foreign realm's standing and orders, the crown's own credit) | the crown's loans and the realms abroad (`ECONOMY_SYSTEM.md` §6, §7) |
 | Governance and LEDGER | `governance`, `audit_writer`, `ledger`, `ledger_resolvers` (the readers' dispatch, memo, gauges, instances and names), `ledger_links` (the readers of ties and holdings), `ledger_flows` (those of supply, industry and trade), `ledger_link` (a line as the crown believes it, which the screen draws; in it `Reading`, the line as its reader found it, the truth, which stays in the kernel, and `Account`, one teller's figure or words), `ledger_picture` (what one reading shows: its stars with their gauges, its links and its loops), `ledger_cards` | who runs a flow, skims, audits; the ledger's ontology |
 | Laws and development | `law_system`, `law_effects`, `development_system` | decrees, their effects, development axes |
 | Armies | `army_system` (the roster, the month), `army_pay` (pay by the day and by payer, arrears), `army_stores` (supplies, morale), `army_terrain` (where a unit stands), `army_power`, `army_route` (place, order, route, pace), `army_march` (the march day), `army_attack` (a march after a foe), `units`, `army_split`, `army_ground`, `army_abreast` (the places of several units sent to one point), `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_load` (the loads a march may set out with), `march_ground` (who holds ground on a road), `march_clearance`, `march_walk` (how far a column came), `realm_feuds` (which kingdoms are at war), `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
-| Personnel | `military_cohort`, `men_move` (men wounded, healed, taken, dead, sent home), `unit_roster`, `military_roster`, `military_commanders`, `military_population`, `military_quality`, `military_index`, `military_bootstrap`, `military_reorganization`, `military_migration`, `recruitment_system`, `town_militia` | the personnel ledger: cohorts, rosters, commanders, enlistment, the living cap |
+| Personnel | `military_cohort`, `men_move` (men wounded, healed, taken, dead, sent home), `unit_roster`, `military_roster`, `military_commanders`, `military_population`, `military_quality`, `military_index`, `military_bootstrap`, `military_reorganization`, `military_migration`, `recruitment_project` (a paid levy), `recruitment_system` (its price, payment and days), `town_militia` | the personnel ledger: cohorts, rosters, commanders, enlistment, the living cap |
 | Battles | `battle_system` (a battle's life), `battle_cells` (the ground in equal cells), `battle_lines` (who holds which cell), `battle_deployment` (how the sides draw up, close and pursue), `battle_engagement` (who fights whom today), `battle_pairs` (a fight's arithmetic), `battle_tactics` (what a tactic is worth, a commander's pick, the hint: pure), `battle_tactic_use` (the tactic a unit has and what it does by it today), `battle_tactic_choice` (the choice in the stand-off), `battle_rounds` (strength, odds, tiers), `battle_break` (who breaks, who is beaten, the draw), `battle_retreat` (how a unit leaves), `battle_way_round` (the road of a unit that leaves, round the foes who stand), `battle_contacts` (how battles begin), `battle_cells_migration` (older saves' battles laid out in cells), `battle_formation`, `battle_strength`, `battle_matchup`, `battle_charge`, `battle_ranged`, `battle_rules`, `battle_merge`, `battle_command`, `battle_orders`, `battle_events`, `battle_parley` (the steps before a field battle, and the champions'), `battle_envoys` (the envoys' step: the enemy's score, the terms and what they do), `battle_envoys_view` (what the screens and letters are told of it), `battle_report`, `battle_presentation`, `battle_task_system`, `army_tasks`, `task_coverage` | contact, rounds, losses, orders and tasks, reports |
 | Prisoners | `prisoner_system`, `prisoner_disposition`, `prisoner_communications`, `prisoner_burden` | custody, proposals, ransom and release |
 | Sieges and raids | `siege_system`, `siege_storm` (who storms a town and how they reach its defenders), `siege_record`, `siege_blockade`, `siege_tactics`, `raid_system`, `defeat_system`, `war_beats` | sieges, raids, lost towns, the beat a foray leaves |
@@ -369,9 +386,6 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 
 ## 10. Known debts
 
-- `regiments`, `foes` and `battles` are still dictionaries (#490 M4, deferred). Their
-  records carry many optional keys; `battles` is nested and edited in place. Typing
-  them would need journaling through `StateTx` like the military tables.
 - `GameState.copy()` clones the typed tables one record at a time; test fixtures pay
   for it (about 28 ms on the opening state).
 - The day's cost is mostly algorithmic (contact detection, marching, reorganization),

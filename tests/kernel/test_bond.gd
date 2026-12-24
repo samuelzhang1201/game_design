@@ -104,7 +104,7 @@ func test_what_is_said_of_the_bond_is_what_the_branch_makes_of_it() -> void:
 							s.missives = []
 							s.event_state["flags"] = flags.duplicate()
 							s.event_state["scheduled"] = []
-							EventEffects.apply("bond:c0_br_ending|c0_br_spared:11", s, data)
+							EventEffects.apply("bond:c0_br_ending|c0_br_spared", s, data)
 							__realm({"treasury": t, "grain": g, "unrest": u, "peasant_contentment": c})
 							EventEffects.apply("branch:" + branch, s, data)
 							var beat: Dictionary = s.event_state["scheduled"][0]
@@ -156,6 +156,47 @@ func test_no_other_letter_pushes_the_page_off_the_board() -> void:
 	for i in int(data.bal("missive_keep_per_column")) + 5:
 		MissiveLog.add(data, s, MissiveLog.make("monthly", "truth", i, MapTarget.point(Vector2.ZERO), "A letter", []))
 	assert_false(Bond.standing(s).is_empty())
+
+
+## The figures are noted when the month of the reckoning opens. What the king gathers, or loses,
+## before he hears the matter moves neither the page nor the ending, a save between included.
+func test_a_king_who_waits_past_the_reckoning_is_held_to_its_month() -> void:
+	__give()
+	__realm({"grain": 37200.0})
+	s.tick = int(data.bal("bond_month")) - 1
+	Bond.open_month(data, s)
+	assert_null(Bond.Reckoning.of(s), "not before its month")
+	s.tick += 1
+	Bond.open_month(data, s)
+	__realm({"grain": 90000.0, "unrest": 80.0})
+	s.tick += 3
+	Bond.open_month(data, s)
+	s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	assert_eq(Bond.Reckoning.of(s).tick, int(data.bal("bond_month")))
+	assert_string_contains(__page()["grain"], "2,400 short")
+	EventEffects.apply("branch:c0_br_ending", s, data)
+	assert_eq(s.event_state["scheduled"][0]["event_id"], "c0_16")
+	assert_string_contains(__page()["grain"], "37,200")
+	assert_string_contains(__page()["verdict"], "2,400 short")
+	assert_false(__page()["verdict"].contains("unrest"), "nor is he charged with what came after")
+
+
+## He gives the bond after its month has come: the page shows the figures already noted.
+func test_a_bond_given_too_late_is_read_as_that_month_left_it() -> void:
+	__realm({"treasury": 9200.0})
+	s.tick = int(data.bal("bond_month"))
+	Bond.open_month(data, s)
+	__give()
+	assert_string_contains(__page()["treasury"], "4,300 short")
+
+
+## Other branches of the chapter ask the realm of today, whatever was noted.
+func test_only_the_bonds_branches_read_the_noted_figures() -> void:
+	__give()
+	s.tick = int(data.bal("bond_month"))
+	Bond.open_month(data, s)
+	assert_false(Bond.figures_for(s, "c0_br_ending").is_empty())
+	assert_eq(Bond.figures_for(s, "c0_br_sermons"), {} as Dictionary[String, float])
 
 
 ## A reign begun before there was a page reads its branch as it did.

@@ -70,8 +70,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> D
 	var known := Intel.level(repo, state, about)
 	var card := {
 		"kind": "burg", "code": code, "title": label,
-		"subtitle": "%s, %s" % [String(prov.get("full_name", prov.get("label", ""))),
-			String(kingdom.get("full_name", kingdom.get("label", "")))],
+		"subtitle": Msg.make("map.within", {"inner": MapObjects.province_title(prov), "outer": MapObjects.realm_title(kingdom)}),
 		"kingdom_code": owner, "initial": label.substr(0, 1),
 		"fields": fields, "features": features,
 		"production": production_of(repo, [code]),
@@ -147,15 +146,12 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	var owner := MapOwnership.owner_of(repo, state, code)
 	var kingdom: Dictionary = repo.kingdoms.get(owner, {})
 	var label := String(prov["label"])
-	var title := String(prov.get("full_name", ""))
-	if title == "":
-		title = label
 	var center := Vector2(float(prov.get("center_x", 0.0)), float(prov.get("center_y", 0.0)))
 	var about := MapTarget.province(code).on_map(repo)
 	var known := Intel.level(repo, state, about)
 	var card := {
-		"kind": "province", "code": code, "title": title,
-		"subtitle": String(kingdom.get("full_name", kingdom.get("label", ""))),
+		"kind": "province", "code": code, "title": MapObjects.province_title(prov),
+		"subtitle": MapObjects.realm_title(kingdom),
 		"kingdom_code": owner, "initial": label.substr(0, 1),
 		"fields": [["held_by", MapObjects.house_of(repo, code)],
 			["seat", MapObjects.label_in(repo.burgs, String(prov.get("capital_burg", "")))],
@@ -262,11 +258,9 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	var label := MapManors.label_of(repo, cell)
 	var house := MapManors.owner_of(repo, state, cell)
 	var crowns := MapManors.is_crowns(repo, state, cell)
-	var subtitle := String(prov.get("full_name", prov.get("label", "")))
+	var subtitle: Variant = MapObjects.province_title(prov)
 	if not kingdom.is_empty():
-		# A comma, which reads at a line's end or not (a dot left hanging
-		# there, or starting the next line).
-		subtitle += ", " + String(kingdom.get("label", ""))
+		subtitle = Msg.make("map.within", {"inner": subtitle, "outer": String(kingdom.get("label", ""))})
 	var manor_code := MapManors.code_of(repo, cell)
 	var center := MapTerrain.cell_center(repo, repo.cells.get(cell, {"vertex_ids": PackedInt32Array()}))
 	var about := MapTarget.manor(cell).on_map(repo)
@@ -795,7 +789,8 @@ static func __men_fields(repo: DataRepository, state: GameState, family: String)
 	var free := -1
 	for code: String in own:
 		men += ArmySystem.living_count(repo, state, code)
-		var left := int((state.regiments[code] as Dictionary).get("free_days", int(repo.bal("house_free_days"))))
+		var service := state.regiments[code].house_service
+		var left := service.free_days if service.free_days >= 0 else int(repo.bal("house_free_days"))
 		free = left if free < 0 else mini(free, left)
 	return [
 		["men", Msg.make("card.men", {"men": MapRegiments.grouped(men), "n": own.size()})],

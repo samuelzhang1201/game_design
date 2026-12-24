@@ -119,7 +119,7 @@ static func _send(repo: DataRepository, state: GameState, target: String, at: Ve
 	if BattleOrders.available_gold(state) < fee:
 		return {"error": Msg.make("order.refused.prisoner_postage_unaffordable")}
 	var reason := Msg.make("world.reason.prisoner_postage")
-	var paid := WorldLedger.apply(repo, state, "metrics.treasury", -fee, reason, ACTION)
+	var paid := WorldLedger.apply(repo, state, "metrics.treasury", -fee, reason, ACTION, true)
 	if not paid.moved() or paid.delta != -fee:
 		return {"error": Msg.make("order.refused.prisoner_postage_failed")}
 	var from := ArmyRoute.pack_to_metres(repo, CourierSystem.origin(repo, state))

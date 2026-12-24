@@ -17,7 +17,8 @@ static func refusal(repo: DataRepository, state: GameState, reg: Dictionary, foe
 
 ## The foe the regiment follows, "" when it follows none.
 static func foe_of(state: GameState, code: String) -> String:
-	return String((state.regiments.get(code, {}) as Dictionary).get("follow_foe", ""))
+	var entry: Regiment = state.regiments.get(code)
+	return entry.follow_foe if entry != null else ""
 
 
 ## The foe's name, kept in what is written about him: a town's militia leaves the roster when it is
@@ -50,39 +51,39 @@ static func follow_day(repo: DataRepository, state: GameState) -> Array:
 		var foe := foe_of(state, code)
 		if foe == "":
 			continue
-		var entry: Dictionary = state.regiments[code]
 		var battle := BattleSystem.battle_of(state, code)
-		if not battle.is_empty():
+		if battle != null:
 			if BattleRules.side_of(battle, foe) != "":
-				entry.erase("follow_foe")   # it has reached him
+				Regiment.edit_of(state, code).unset("follow_foe")   # it has reached him
 			continue
 		var end := __end_of(repo, state, code, foe)
 		if end != "":
-			entry.erase("follow_foe")
-			if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH and not bool(entry.get("battle_retreat", false)):
+			var entry := Regiment.edit_of(state, code)
+			entry.unset("follow_foe")
+			if entry.order == ArmySystem.ORDER_MARCH and not entry.tie.battle_retreat:
 				ArmyRoute.set_garrison(repo, state, code)
 			said.append(Msg.make(end, {"regiment": code, "foe": name_of(repo, state, foe),
 				"place": Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo, Units.at_m(repo, state, code)))}))
 			continue
 		var there := Units.at_m(repo, state, foe)
 		if sees(repo, state, code, foe) and not __in_contact(repo, Units.at_m(repo, state, code), there):
-			BattleTaskSystem.aim(repo, state, code, entry, there)
-			entry["follow_foe"] = foe
+			BattleTaskSystem.aim(repo, state, code, Regiment.edit_of(state, code), there)
+			Regiment.edit_of(state, code).follow_foe = foe
 	return said
 
 
 ## The news that ends the attack today (a message's key), "" while it goes on.
 static func __end_of(repo: DataRepository, state: GameState, code: String, foe: String) -> String:
-	var entry: Dictionary = state.regiments[code]
+	var entry: Regiment = state.regiments[code]
 	if not state.foes.has(foe) or Sighting.men_of(repo, state, foe) <= 0:
 		return "news.army.attack_destroyed"
-	if bool(entry.get("battle_retreat", false)) or bool(entry.get("captured", false)) or not Units.can_fight(repo, state, code):
+	if entry.tie.battle_retreat or entry.tie.captured or not Units.can_fight(repo, state, code):
 		return "news.army.attack_broken_off"
 	# his host camps round its home (ArmyMarch.spread_foe): he is home where he has stopped in that camp
-	if String(state.foes[foe].get("order", "")) != ArmySystem.ORDER_MARCH and BattleRetreat.homeward(state, foe) and EnemyAi.within_m(Units.at_m(repo, state, foe),
-			EnemyAi.home_m(repo, state, String(state.foes[foe]["host"])), int(repo.bal("army_spread_reach_m"))):
+	if state.foes[foe].order != ArmySystem.ORDER_MARCH and BattleRetreat.homeward(state, foe) and EnemyAi.within_m(Units.at_m(repo, state, foe),
+			EnemyAi.home_m(repo, state, state.foes[foe].host), int(repo.bal("army_spread_reach_m"))):
 		return "news.army.attack_foe_home"
-	if String(entry.get("order", "")) != ArmySystem.ORDER_MARCH and not sees(repo, state, code, foe):
+	if entry.order != ArmySystem.ORDER_MARCH and not sees(repo, state, code, foe):
 		return "news.army.attack_lost"
 	return ""
 

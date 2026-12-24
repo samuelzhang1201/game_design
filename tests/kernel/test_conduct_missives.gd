@@ -29,22 +29,22 @@ func _reports() -> Array:
 func _place(c: String, province: String) -> void:
 	var cells: Array = MapManors.manors_of_province(repo, province, state)
 	var m := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[int(cells[0])]))
-	state.regiments[c]["x_m"] = m.x
-	state.regiments[c]["y_m"] = m.y
+	Regiment.edit_of(state, c).x_m = m.x
+	Regiment.edit_of(state, c).y_m = m.y
 
 
 ## Stand `c` in the province, camped by no town (a town would feed it).
 func _place_in_field(c: String, province: String) -> void:
 	_place(c, province)
-	state.regiments[c]["camp_town"] = ""
+	Regiment.edit_of(state, c).camp_town = ""
 	assert_eq(ArmyGround.camped_by(repo, state, c), "")
 
 
 func _fed(c: String) -> void:
 	var use := ArmyStores.supply_use(repo, Units.row(repo, c, state), state)
-	state.regiments[c]["supplies"] = ArmyStores.max_units(repo, use)
-	state.regiments[c]["morale"] = 90
-	state.regiments[c]["training"] = 90
+	Regiment.edit_of(state, c).supplies = ArmyStores.max_units(repo, use)
+	Regiment.edit_of(state, c).morale = 90
+	Regiment.edit_of(state, c).training = 90
 
 
 func test_letter_for_each_event_type() -> void:
@@ -78,7 +78,7 @@ func test_the_letter_says_why_the_crowns_name_fell() -> void:
 	var was := float(state.metrics["legitimacy"])
 	var events: Array = []
 	for c: String in units:
-		state.regiments[c]["supplies"] = 0
+		Regiment.edit_of(state, c).supplies = 0
 		events.append_array(ArmyConduct.switch(repo, state, c, prov, Forage.GREY)
 			.filter(func(e: Dictionary) -> bool: return e["type"] == "forage_incident"))
 	assert_eq(events.size(), 2, "both plunder")
@@ -100,9 +100,9 @@ func test_stripped_bare_event_names_the_last_taker() -> void:
 	row["infantry"] = "1000"
 	repo.balance["army_supply_per_head_permille"] = 10000 # 1000 commoners use 10000 a month.
 	assert_false(Personnel.replace(repo, state, first, 1000).has("error"))
-	state.regiments[first]["supplies"] = 0
-	state.regiments[first]["carry_days"] = 30
-	state.regiments[first]["forage"] = "desperate"
+	Regiment.edit_of(state, first).supplies = 0
+	Regiment.edit_of(state, first).carry_days = 30
+	Regiment.edit_of(state, first).provisions.forage = "desperate"
 	_fed(last)   # no need: takes nothing, but is a taker of the day all the same
 	H.set_food(repo, prov, 90)
 	state.forage_stripped[prov] = 899
@@ -128,9 +128,9 @@ func test_engine_files_one_letter_a_day() -> void:
 	var row: Dictionary = state.law_in_force.get(LawSystem.UNIT_PREFIX + a, {})
 	row["plunder"] = {"value": "forbid", "decree_id": 1}
 	state.law_in_force[LawSystem.UNIT_PREFIX + a] = row
-	state.regiments[a]["supplies"] = 0
-	state.regiments[a]["morale"] = 50
-	state.regiments[a]["training"] = 50
+	Regiment.edit_of(state, a).supplies = 0
+	Regiment.edit_of(state, a).morale = 50
+	Regiment.edit_of(state, a).training = 50
 	H.set_food(repo, prov, 9)
 	engine.advance_day(state)
 	assert_eq(_reports().size(), 1, "one letter for the day")
@@ -158,4 +158,4 @@ func test_old_save_plays_a_month() -> void:
 	assert_eq(old.tick, state.tick + 1)
 	assert_true(old.forage_stripped is Dictionary)
 	for c: String in old.regiments:
-		assert_gte(int(old.regiments[c].get("supplies", 0)), 0)
+		assert_gte(int(old.regiments[c].supplies), 0)

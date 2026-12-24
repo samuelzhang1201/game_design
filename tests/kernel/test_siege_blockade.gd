@@ -195,7 +195,7 @@ func test_relief_requires_an_open_route() -> void:
 	assert_eq(rec.entries["zz_road"].closed_by, String(f["unit"]), "still closed")
 	assert_eq(rec.open_share(), 667)
 	# only when the closing unit is driven off (it falls back) does the road open
-	s.regiments[f["unit"]]["disengaging"] = 1
+	Regiment.edit_of(s, f["unit"]).tie.disengaging = 1
 	SiegeBlockade.close(repo, s, f["id"])
 	assert_eq(rec.entries["zz_road"].closed_by, "", "reopened")
 	assert_eq(rec.open_share(), 1000)
@@ -229,11 +229,11 @@ func test_a_foreign_town_opens_with_its_stores_and_starves() -> void:
 	Siege.edit_of(s, f["id"]).set_stores(0)
 	var morale := {}
 	for c: String in defs:
-		morale[c] = int(s.foes[c]["morale"])
+		morale[c] = int(s.foes[c].morale)
 	SiegeBlockade.day(repo, s, f["id"])
 	assert_true(SiegeSystem.starving(repo, s, town), "no stores, defenders standing")
 	for c: String in defs:
-		assert_eq(int(s.foes[c]["morale"]), maxi(0, int(morale[c]) - int(repo.bal("army_morale_starving_day"))),
+		assert_eq(int(s.foes[c].morale), maxi(0, int(morale[c]) - int(repo.bal("army_morale_starving_day"))),
 			c + " goes hungry")
 
 
@@ -245,7 +245,7 @@ func test_a_starving_town_yields_under_quarter() -> void:
 	var men := 0
 	for c: String in defs:
 		men += ArmySystem.living_count(repo, s, c)
-		s.foes[c]["morale"] = 10
+		Regiment.edit_of(s, c).morale = 10
 	Siege.edit_of(s, f["id"]).set_stores(0)
 	var events := SiegeSystem.settle_day(repo, s)
 	var taken := events.filter(func(e: Dictionary) -> bool: return String(e.get("kind", "")) == "siege_ours_taken")
@@ -265,7 +265,7 @@ func test_no_yield_under_refused_quarter() -> void:
 	var s: GameState = f["s"]
 	var town: String = f["town"]
 	for c: String in SiegeSystem.defenders_of(repo, s, town):
-		s.foes[c]["morale"] = 10
+		Regiment.edit_of(s, c).morale = 10
 	Siege.edit_of(s, f["id"]).set_stores(0)
 	s.law_in_force["unit:" + String(f["unit"])] = {"quarter": {"value": "refuse", "decree_id": 1}}
 	assert_eq(LawSystem.value(repo, s, "quarter", f["unit"]), "refuse")
@@ -301,8 +301,8 @@ func _crown_besieged() -> Dictionary:
 			s.ai_hosts.erase(h)
 	Play.place(repo, s, guard, at, ArmySystem.ORDER_GARRISON)
 	Play.place(repo, s, first, at + Vector2i(3000, 0), ArmySystem.ORDER_STANDBY)
-	s.foes[first]["supplies"] = 100000
-	s.foes[first]["morale"] = 100
+	Regiment.edit_of(s, first).supplies = 100000
+	Regiment.edit_of(s, first).morale = 100
 	s.ai_hosts[host].mode = "ADVANCE"
 	s.ai_hosts[host].target_kind = "town"
 	s.ai_hosts[host].target_id = town

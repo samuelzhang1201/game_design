@@ -61,5 +61,5 @@ func _choose(index: int) -> void:
 	if index < options.size() and bool(options[index].get("legal", true)) and not Words.refuses(options[index].get("reason", "")):
 		decision_selected.emit(String(_decision["token"]), String(options[index]["id"]))
 
-func show_result(result: Dictionary) -> void:
-	%Status.text = Words.text(session.kernel.data, session.kernel.state, result.get("reason", result.get("error", Words.say(session.kernel.data, session.kernel.state, "ui.battle.order_issued"))))
+func show_refusal(why: Variant) -> void:
+	%Status.text = Words.text(session.kernel.data, session.kernel.state, why)

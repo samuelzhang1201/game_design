@@ -87,6 +87,21 @@ static func kingdom_card(repo: DataRepository, code: String, state: GameState = 
 static func label_in(table: Dictionary, code: String) -> String:
 	return String(table.get(code, {}).get("label", code))
 
+## A province with what it is ("Stotreso County"), a message that holds its name.
+static func province_title(prov: Dictionary) -> Variant:
+	return __title(prov, "map.province_form.")
+
+## A realm with what it is ("Kingdom of Corwyn"), a message that holds its name.
+static func realm_title(kingdom: Dictionary) -> Variant:
+	return __title(kingdom, "map.realm_form.")
+
+## The line under `prefix` for a pack row's form. The form is the first word its
+## `full_name` has beside its `label`; a row without one is its label alone.
+static func __title(row: Dictionary, prefix: String) -> Variant:
+	var label := String(row.get("label", ""))
+	var form := String(row.get("full_name", "")).replace(label, "").strip_edges().get_slice(" ", 0)
+	return label if label == "" or form == "" else Msg.make(prefix + form.to_lower(), {"name": label})
+
 ## "where — holder", collapsed: no "Wickhampia — Wickhampia" when the
 ## holder's house wears the province's own name, no leading " — " when
 ## there is no province to name (an off-pack cell) but a holder still

@@ -44,15 +44,15 @@ func _px(m: Vector2i) -> Vector2:
 
 
 func _here_m(s: GameState, code: String) -> Vector2i:
-	return Vector2i(int(s.regiments[code]["x_m"]), int(s.regiments[code]["y_m"]))
+	return Vector2i(s.regiments[code].x_m, s.regiments[code].y_m)
 
 
 func test_a_march_without_waypoints_keeps_no_route() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := String(_marcher()["regiment_code"])
 	ArmyRoute.set_march(repo, s, code, _px(_here_m(s, code) + Vector2i(50_000, 0)))
-	assert_false(s.regiments[code].has("route_m"), "a straight march is the old march")
-	assert_false(s.regiments[code].has("waypoints_m"))
+	assert_false(s.regiments[code].march.holds("route_m"), "a straight march is the old march")
+	assert_false(s.regiments[code].march.holds("waypoints_m"))
 	assert_eq(ArmyRoute.route_px(repo, s, code), PackedVector2Array([_px(_here_m(s, code) + Vector2i(50_000, 0))]))
 
 
@@ -64,10 +64,10 @@ func test_a_march_through_waypoints_keeps_the_sampled_curve_ahead() -> void:
 	var dest := h + Vector2i(60_000, 0)
 	ArmyRoute.set_march(repo, s, code, _px(dest), [_px(wp)])
 	var curve := MarchRoute.curve([h, wp, dest], int(repo.bal("army_route_sample_m")))
-	assert_eq(MarchRoute.from_pairs(s.regiments[code]["route_m"]), curve.slice(1),
+	assert_eq(MarchRoute.from_pairs(s.regiments[code].march.route_m), curve.slice(1),
 		"the curve from where it stands, the start left off")
-	assert_eq(s.regiments[code]["waypoints_m"], [[wp.x, wp.y]])
-	assert_eq(Vector2i(int(s.regiments[code]["dest_x_m"]), int(s.regiments[code]["dest_y_m"])), dest)
+	assert_eq(s.regiments[code].march.waypoints_m, [[wp.x, wp.y]])
+	assert_eq(Vector2i(s.regiments[code].dest_x_m, s.regiments[code].dest_y_m), dest)
 	assert_eq(ArmyRoute.waypoints_of(repo, s, code), PackedVector2Array([_px(wp)]))
 	assert_eq(ArmyRoute.curve_px(repo, _px(h), [_px(wp)], _px(dest)).size(), curve.size(),
 		"the maps draw the very points it walks")
@@ -86,26 +86,26 @@ func test_the_column_walks_its_route_leg_by_leg() -> void:
 	var a := big + big / 2
 	var corner := h + Vector2i(a, 0)
 	var dest := corner + Vector2i(0, a)
-	var entry: Dictionary = s.regiments[code]
-	entry["order"] = ArmySystem.ORDER_MARCH
-	entry["dest_x_m"] = dest.x
-	entry["dest_y_m"] = dest.y
-	entry["route_m"] = [[corner.x, corner.y], [dest.x, dest.y]]
-	entry["waypoints_m"] = [[corner.x, corner.y]]
+	var entry := Regiment.edit_of(s, code)
+	entry.order = ArmySystem.ORDER_MARCH
+	entry.dest_x_m = dest.x
+	entry.dest_y_m = dest.y
+	entry.march.route_m = [[corner.x, corner.y], [dest.x, dest.y]]
+	entry.march.waypoints_m = [[corner.x, corner.y]]
 	assert_eq(ArmyRoute.days_out(repo, s, code), 3, "2a = about 3 S: three days")
 	assert_eq(ArmyRoute.heading_of(repo, s, code), Vector2.RIGHT, "it faces its first leg")
 	assert_eq(ArmyMarch.march_day(repo, s), [])
 	assert_eq(_here_m(s, code), h + Vector2i(big, 0), "day 1: S along the first leg")
 	assert_eq(ArmyMarch.march_day(repo, s), [])
 	assert_eq(_here_m(s, code), corner + Vector2i(0, big - (a - big)), "day 2: round the corner")
-	assert_eq(MarchRoute.from_pairs(entry["route_m"]), [dest], "the corner is behind it")
-	assert_eq(entry["waypoints_m"], [], "and so is the waypoint")
+	assert_eq(MarchRoute.from_pairs(entry.march.route_m), [dest], "the corner is behind it")
+	assert_eq(entry.march.waypoints_m, [], "and so is the waypoint")
 	assert_eq(ArmyRoute.heading_of(repo, s, code), Vector2.DOWN, "it faces the second leg")
 	assert_eq(ArmyMarch.march_day(repo, s), [code], "day 3: it arrives")
 	assert_eq(_here_m(s, code), dest)
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_GARRISON)
-	assert_false(entry.has("route_m"), "an arrival keeps no route")
-	assert_false(entry.has("waypoints_m"))
+	assert_false(entry.march.holds("route_m"), "an arrival keeps no route")
+	assert_false(entry.march.holds("waypoints_m"))
 
 
 func test_march_days_along_a_route_are_the_days_it_walks() -> void:
@@ -132,20 +132,21 @@ func test_the_day_ahead_preview_never_touches_the_live_route() -> void:
 	var code := String(_marcher()["regiment_code"])
 	var h := _here_m(s, code)
 	ArmyRoute.set_march(repo, s, code, _px(h + Vector2i(60_000, 0)), [_px(h + Vector2i(5_000, 20_000))])
-	var before: Array = (s.regiments[code]["route_m"] as Array).duplicate(true)
-	var entry: Dictionary = (s.regiments[code] as Dictionary).duplicate()   # a SHALLOW copy
+	var before: Array = (s.regiments[code].march.route_m as Array).duplicate(true)
+	var entry: Regiment = s.regiments[code].clone()
+	entry.march.route_m = s.regiments[code].march.route_m   # a SHALLOW copy of the route
 	ArmyMarch.march_ahead(repo, s, code, entry, MarchGround.of(repo, s))
-	assert_eq(s.regiments[code]["route_m"], before, "the live route is never walked by a preview")
+	assert_eq(s.regiments[code].march.route_m, before, "the live route is never walked by a preview")
 
 
 func test_a_load_marches_at_its_own_pace() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
 	var code := String(r["regiment_code"])
-	var st: Dictionary = s.regiments[code]
+	var st: Regiment = s.regiments[code]
 	var bare := ArmyRoute.pace_tenths(repo, ArmyRoute.base_pace_km(repo, r),
-		ArmyStores.supply_score(repo, int(st["supplies"]), ArmyStores.supply_use(repo, r)),
-		int(st["morale"]), int(st["training"])) * 100
+		ArmyStores.supply_score(repo, st.supplies, ArmyStores.supply_use(repo, r)),
+		st.morale, st.training) * 100
 	@warning_ignore("integer_division")
 	var heavy := bare * ArmyStores.load_permille(repo, 30) / 1000
 	assert_eq(ArmyRoute.day_step_m(repo, s, code, 30), heavy, "a thirty-day train at its own pace")
@@ -163,11 +164,11 @@ func test_a_halt_drops_the_route() -> void:
 	var h := _here_m(s, code)
 	ArmyRoute.set_march(repo, s, code, _px(h + Vector2i(60_000, 0)), [_px(h + Vector2i(5_000, 20_000))])
 	ArmyRoute.set_garrison(repo, s, code)
-	assert_false(s.regiments[code].has("route_m"))
-	assert_false(s.regiments[code].has("waypoints_m"))
+	assert_false(s.regiments[code].march.holds("route_m"))
+	assert_false(s.regiments[code].march.holds("waypoints_m"))
 	ArmyRoute.set_march(repo, s, code, _px(h + Vector2i(60_000, 0)), [_px(h + Vector2i(5_000, 20_000))])
 	ArmyRoute.set_march(repo, s, code, _px(h + Vector2i(60_000, 0)))
-	assert_false(s.regiments[code].has("route_m"), "a straight march replaces a bent one whole")
+	assert_false(s.regiments[code].march.holds("route_m"), "a straight march replaces a bent one whole")
 
 
 func test_a_route_survives_a_save_and_walks_on_the_same() -> void:
@@ -177,9 +178,9 @@ func test_a_route_survives_a_save_and_walks_on_the_same() -> void:
 	ArmyRoute.set_march(repo, s, code, _px(h + Vector2i(70_000, 10_000)), [_px(h + Vector2i(20_000, 30_000))])
 	ArmyMarch.march_day(repo, s)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	assert_eq(back.regiments[code]["route_m"], s.regiments[code]["route_m"])
-	assert_true(back.regiments[code]["route_m"][0][0] is int, "whole metres, no floats")
-	assert_eq(back.regiments[code]["waypoints_m"], s.regiments[code]["waypoints_m"])
+	assert_eq(back.regiments[code].march.route_m, s.regiments[code].march.route_m)
+	assert_true(back.regiments[code].march.route_m[0][0] is int, "whole metres, no floats")
+	assert_eq(back.regiments[code].march.waypoints_m, s.regiments[code].march.waypoints_m)
 	ArmyMarch.march_day(repo, s)
 	ArmyMarch.march_day(repo, back)
 	assert_eq(_here_m(back, code), _here_m(s, code), "the loaded march walks on exactly as the live one")

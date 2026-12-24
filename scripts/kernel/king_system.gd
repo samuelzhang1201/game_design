@@ -41,16 +41,16 @@ static func can_command(repo: DataRepository, state: GameState, code: String) ->
 
 ## Set a route in whole metres. The final point is the destination; all prior
 ## points are walked in order. A reason is stored with the state transition.
-static func set_route(repo: DataRepository, state: GameState, route: Array, reason: Variant) -> Dictionary:
+static func set_route(repo: DataRepository, state: GameState, route: Array, reason: Variant) -> Answer:
 	if Msg.is_blank(reason):
-		return {"status": "error", "error": Msg.make("order.refused.king_no_reason")}
+		return Answer.refused(Msg.make("order.refused.king_no_reason"))
 	if route.is_empty():
-		return {"status": "error", "error": Msg.make("order.refused.king_no_destination")}
+		return Answer.refused(Msg.make("order.refused.king_no_destination"))
 	ensure(repo, state)
 	var points: Array = []
 	for p: Variant in route:
 		if not p is Vector2i:
-			return {"status": "error", "error": Msg.make("order.refused.king_route_not_whole")}
+			return Answer.refused(Msg.make("order.refused.king_route_not_whole"))
 		points.append(p)
 	var here := position(state)
 	var path := ArmyRoute.route_m_of(repo, here, points.slice(0, -1), points.back())
@@ -59,17 +59,17 @@ static func set_route(repo: DataRepository, state: GameState, route: Array, reas
 	king["follow_code"] = ""
 	king["travel_state"] = "travelling" if not path.is_empty() else "stationary"
 	king["reason"] = reason
-	return {"status": "ok", "route": king["route"].duplicate(true)}
+	return Answer.new()
 
 
 ## Travel to a field regiment, then follow its actual position each day.
-static func follow(repo: DataRepository, state: GameState, code: String) -> Dictionary:
+static func follow(repo: DataRepository, state: GameState, code: String) -> Answer:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or ArmySystem.is_foe(state, code) or not state.army_roster.has(code):
-		return {"status": "error", "error": Msg.make("order.refused.king_follow_not_friendly")}
-	var entry: Dictionary = state.regiments.get(code, {})
-	if String(entry.get("camp_town", reg.get("camp_town", ""))) != "":
-		return {"status": "error", "error": Msg.make("order.refused.king_follow_not_in_field")}
+		return Answer.refused(Msg.make("order.refused.king_follow_not_friendly"))
+	var entry: Regiment = state.regiments.get(code)
+	if (entry.camp_town if entry != null else String(reg.get("camp_town", ""))) != "":
+		return Answer.refused(Msg.make("order.refused.king_follow_not_in_field"))
 	var target := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg))
 	var king := state.king_state
 	var points := ArmyRoute.route_m_of(repo, position(state), [], target)
@@ -77,7 +77,7 @@ static func follow(repo: DataRepository, state: GameState, code: String) -> Dict
 	king["follow_code"] = code
 	king["travel_state"] = "rendezvous" if position(state) != Vector2i(roundi(target.x), roundi(target.y)) else "following"
 	king["reason"] = Msg.make("outcome.king.rides_to_join", {"regiment": code})
-	return {"status": "ok", "travel_state": king["travel_state"]}
+	return Answer.new()
 
 
 ## Sends the king to his army: to the regiment under his orders that stands nearest
@@ -109,7 +109,7 @@ static func ride_to_army(repo: DataRepository, state: GameState) -> Variant:
 			best_d = d
 	if best == "":
 		return ""
-	if follow(repo, state, best).get("status") != "ok":
+	if not follow(repo, state, best).is_ok():
 		set_route(repo, state, [Units.at_m(repo, state, best)], Msg.make("outcome.king.rides_to_join", {"regiment": best}))
 	return state.king_state["reason"]
 
@@ -197,15 +197,22 @@ static func _advance(repo: DataRepository, state: GameState, step: int) -> void:
 ## Whether the king is at the battle `battle_id`; false for one that is over.
 static func present(repo: DataRepository, state: GameState, battle_id: int) -> bool:
 	var battle := BattleSystem.battle_by_id(state, battle_id)
-	return not battle.is_empty() and attends(repo, state, battle)
+	return battle != null and attends(repo, state, battle)
 
 
-## Whether the king is at `battle`, a battle or an event of one: within `king_battle_reach_m` of
-## its place or of a unit of the crown's in it, as the lines stand well off the place between them.
-## A unit that left it in the event counts. At its end so does whoever holds the field: from there
-## the king sees who does, however far his own men have run.
-static func attends(repo: DataRepository, state: GameState, battle: Dictionary) -> bool:
-	return __within(repo, state, battle, int(repo.bal("king_battle_reach_m")))
+## Whether the king is at `battle`: within `king_battle_reach_m` of its place or of a unit of
+## the crown's in it, as the lines stand well off the place between them.
+static func attends(repo: DataRepository, state: GameState, battle: Battle) -> bool:
+	return __within(repo, state, battle.att + battle.def, battle.at(), false, int(repo.bal("king_battle_reach_m")))
+
+
+## The same of an event of a battle. A unit that left it in the event counts. At its end so does
+## whoever holds the field: from there the king sees who does, however far his own men have run.
+static func attends_event(repo: DataRepository, state: GameState, event: Dictionary) -> bool:
+	var codes: Array = event.get("att", []) + event.get("def", []) \
+		+ event.get("left", []).map(func(departure: Dictionary) -> String: return departure["code"])
+	return __within(repo, state, codes, Vector2i(int(event.get("place_x_m", 0)), int(event.get("place_y_m", 0))),
+		String(event.get("kind", "")) == "end", int(repo.bal("king_battle_reach_m")))
 
 
 ## Whether the king is at the battle his unit `code` fights in; false for one in none and for a foe.
@@ -213,16 +220,13 @@ static func attends_battle_of(repo: DataRepository, state: GameState, code: Stri
 	if not state.regiments.has(code):
 		return false
 	var battle := BattleSystem.battle_of(state, code)
-	return not battle.is_empty() and attends(repo, state, battle)
+	return battle != null and attends(repo, state, battle)
 
 
-static func __within(repo: DataRepository, state: GameState, battle: Dictionary, radius: int) -> bool:
-	var codes: Array = battle.get("att", []) + battle.get("def", []) \
-		+ battle.get("left", []).map(func(departure: Dictionary) -> String: return departure["code"])
-	var over := String(battle.get("kind", "")) == "end"
-	return Units.within(position(state), Vector2i(int(battle.get("place_x_m", 0)), int(battle.get("place_y_m", 0))), radius) \
-		or codes.any(func(code: String) -> bool:
-			return (state.regiments.has(code) or over and state.foes.has(code)) and Units.within(position(state), Units.at_m(repo, state, code), radius))
+static func __within(repo: DataRepository, state: GameState, codes: Array, at: Vector2i, over: bool,
+		radius: int) -> bool:
+	return Units.within(position(state), at, radius) or codes.any(func(code: String) -> bool:
+		return (state.regiments.has(code) or over and state.foes.has(code)) and Units.within(position(state), Units.at_m(repo, state, code), radius))
 
 
 ## A battle's passive royal morale support: the king close to it, within `king_command_radius_m`.
@@ -232,15 +236,15 @@ static func morale_support(repo: DataRepository, state: GameState, code: String)
 	if reg.is_empty() or ArmySystem.is_foe(state, code):
 		return 0
 	var battle := BattleSystem.battle_of(state, code)
-	if battle.is_empty() or not __within(repo, state, battle, int(repo.bal("king_command_radius_m"))):
+	if battle == null or not __within(repo, state, battle.att + battle.def, battle.at(), false, int(repo.bal("king_command_radius_m"))):
 		return 0
 	return int(repo.bal("king_battle_morale_support"))
 
 
 ## The king withdraws safely without changing the battle or its regiments.
-static func safe_departure(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
+static func safe_departure(repo: DataRepository, state: GameState, battle_id: int) -> Answer:
 	if not present(repo, state, battle_id):
-		return {"status": "error", "error": Msg.make("order.refused.king_not_at_battle")}
+		return Answer.refused(Msg.make("order.refused.king_not_at_battle"))
 	var candidates: Array = []
 	var march_grid := MarchPath.of_pack(repo)
 	var realm := repo.resolve_realm("player_realm")
@@ -260,7 +264,7 @@ static func safe_departure(repo: DataRepository, state: GameState, battle_id: in
 			candidates.append({"distance": int(ceil(length)), "code": code, "route": route})
 	var king: Dictionary = state.king_state
 	if candidates.is_empty():
-		return {"status": "error", "error": Msg.make("order.refused.king_no_refuge")}
+		return Answer.refused(Msg.make("order.refused.king_no_refuge"))
 	king["follow_code"] = ""
 	king["route"] = []
 	king["travel_state"] = "safe_departure"
@@ -274,7 +278,7 @@ static func safe_departure(repo: DataRepository, state: GameState, battle_id: in
 	king["safe_battle_id"] = battle_id
 	king["safe_destination"] = String(candidates[0]["code"])
 	king["safe_origin_m"] = [position(state).x, position(state).y]
-	return {"status": "ok"}
+	return Answer.new()
 
 
 ## Fill the only safe legacy default: the capital bound to this campaign's

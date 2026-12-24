@@ -329,6 +329,59 @@ func test_separate_settlements_keep_independent_native_culling_bounds() -> void:
 	assert_eq((_drawn_batches("chapel", true) + _drawn_batches("chapel", false)).size(), 2, "near zoom restores independently culled chunks")
 
 
+## Far out all settlements share one batch a type: wherever the camera goes, it holds the houses of
+## those in sight and no other, also when the camera comes back.
+func test_the_far_batch_follows_the_settlements_in_sight() -> void:
+	var at := _home()
+	var view_m := session.kernel.data.bal("map3d_house_view_m")
+	var row: Dictionary = (_layer.houses_override.values()[0] as Array).filter(func(h: Dictionary) -> bool: return h["type"] == "chapel")[0]
+	var places: Dictionary = {}
+	for code: String in session.kernel.data.burgs:
+		var burg: Dictionary = session.kernel.data.burgs[code]
+		var stands := _ctx.to_world(Vector2(float(burg["x"]), float(burg["y"])))
+		if stands.distance_to(at) < view_m * 2.0:
+			places[code] = stands
+			var chapel := row.duplicate(true)
+			chapel["at"] = stands
+			_layer.houses_override[code] = [chapel]
+	assert_gt(places.size(), 3, "a country with several settlements")
+	_ctx.cam.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1.0
+	var seen: Dictionary = {}
+	for step: float in [0.0, 0.05, 0.6, 1.2, 0.6, 0.0]:
+		_ctx.cam.target = at + Vector2(view_m * step, 0.0)
+		_layer._on_camera_moved()
+		var due := places.values().filter(func(stands: Vector2) -> bool: return stands.distance_to(_ctx.cam.target) <= view_m).size()
+		seen[due] = true
+		var drawn := 0
+		for node: MultiMeshInstance3D in _drawn_batches("chapel", false):
+			drawn += node.multimesh.instance_count
+		assert_eq(drawn, due, "%.2f of the view's reach away" % step)
+		assert_eq(int(_layer.counts()["chapel"]), due)
+	assert_gt(seen.size(), 1, "settlements came and went")
+
+
+## Crossing map3d_house_shadow_view_m on the way in, every settlement's own batches are there already.
+func test_the_near_batches_are_made_before_the_camera_is_near() -> void:
+	_layer.set_process(false)
+	var line := session.kernel.data.bal("map3d_house_shadow_view_m")
+	_ctx.cam.target = _home()
+	_ctx.cam.distance = line * Map3DLayerHouses.BATCH_AHEAD * 1.1
+	_layer._on_camera_moved()
+	var far_out := _layer.get_child_count()
+	_layer.batch_ahead(1000000)
+	assert_eq(_layer.get_child_count(), far_out, "too far out to need them yet")
+	_ctx.cam.distance = line * 1.1
+	_layer.batch_ahead(1000000)
+	var made := _layer.get_child_count()
+	assert_gt(made, far_out)
+	assert_true(_drawn_batches("chapel", true).is_empty(), "made, not shown")
+	_ctx.cam.distance = line * 0.9
+	_layer._on_camera_moved()
+	assert_eq(_layer.get_child_count(), made, "nothing is left to make")
+	assert_eq(_drawn_batches("chapel", true).size(), 1)
+	assert_eq(_drawn_batches("cottage_a", true).size(), 1)
+
+
 func _drawn_batches(type: String, shadowed: bool) -> Array:
 	var book: Dictionary = _layer._instances if shadowed else _layer._far
 	return book.values().filter(func(n: MultiMeshInstance3D) -> bool: return n.visible and n.get_meta("house_type", "") == type)

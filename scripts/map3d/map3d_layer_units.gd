@@ -12,6 +12,9 @@ extends Node3D
 const GARRISON := "GARRISON"
 const STANDBY := "STANDBY"
 const MARCH := "MARCH"
+## The tables of sounds and effects the figures' first step reads.
+const ART: Array[String] = [GameArt.UNIT_SOUNDS, GameArt.UNIT_SETTLE_SOUNDS, GameArt.UNIT_IMPACT_SOUNDS,
+	GameArt.VOLLEY_SOUNDS, GameArt.PARLEY_SOUNDS, GameArt.IMPACT_BURSTS]
 
 ## Figure spacing, × a figure's footprint.
 @export var formation_gap := 1.6
@@ -132,6 +135,8 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 		add_child(envoy_show)
 	if not cam.camera_moved.is_connected(_on_camera_moved):
 		cam.camera_moved.connect(_on_camera_moved)
+	for table: String in ART:
+		GameArt.table(table)  # read with the map, not in the frame that first shows the figures
 
 
 ## Shown or hidden (built on the first showing, then only hidden).
@@ -169,6 +174,26 @@ func preview_build(p_ctx: Map3DContext) -> void:
 	refresh()
 
 
+## How long of a frame makes pieces ready, in microseconds.
+const READY_USEC := 2500
+
+
+## Hidden, with the camera about to come near enough: the drawn set is cut in one frame, and in the
+## next ones each piece gets its day and its seat, also a new one when the day turns meanwhile, so
+## that the frame which shows them has only to put them on the screen.
+func ready_ahead() -> void:
+	if ctx == null or shown or cam.camera == null or not is_inside_tree() or __cut():
+		return
+	_duels.volleys.make_node(_build.pieces)
+	var until := Time.get_ticks_usec() + READY_USEC
+	for code: String in _build.live:
+		var piece: Map3DPiece = _build.pieces[code]
+		if not piece.in_battle():
+			_walk.ready_ahead(ctx, cam, game, code, piece)
+		if Time.get_ticks_usec() >= until:
+			return
+
+
 ## The camera moved: no piece does, only where it lies on screen. The drawn set is `step`'s to re-cut.
 func _on_camera_moved() -> void:
 	if not _placeable():
@@ -187,17 +212,22 @@ func _placeable() -> bool: return ctx != null and shown and cam.camera != null a
 func refresh() -> void:
 	if not _placeable():
 		return
-	# the layer's look (its exports, edited on the node) for the pieces it builds
-	_build.formation_gap = formation_gap
-	_build.ghost_alpha = ghost_alpha
-	_build.realm_flags = realm_flags
-	_build.national_standard = national_standard
-	_build.recut(ctx, game)
+	__cut()
 	_placed_size = cam.view_size
 	_rects.clear()
 	_unboxed.clear()
 	for code: String in _build.live: _place(code, _build.pieces[code])
 	BattleGroupsView.set_off_together(game.state(), _build.pieces)
+
+
+## The pieces to draw cut anew when the state they read moved; true when it did.
+func __cut() -> bool:
+	# the layer's look (its exports, edited on the node) for the pieces it builds
+	_build.formation_gap = formation_gap
+	_build.ghost_alpha = ghost_alpha
+	_build.realm_flags = realm_flags
+	_build.national_standard = national_standard
+	return _build.recut(ctx, game)
 
 
 ## A freed piece: its held halt, its fan, its box and where it stood are forgotten.
@@ -417,6 +447,6 @@ func group_geometry() -> Dictionary:
 	for code: String in _build.pieces:
 		var piece: Map3DPiece = _build.pieces[code]
 		if piece.in_battle() and piece.build.node.visible \
-				and BattleGroupsView.sample(ctx, game, code)["mode"] == "groups":
+				and BattleGroupsView.sample(ctx, game, code) != null:
 			out[code] = BattleGroupsView.evidence(piece)
 	return out

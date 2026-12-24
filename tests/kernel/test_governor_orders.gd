@@ -110,7 +110,7 @@ func test_an_audit_catches_a_skimmer_the_flow_was_taken_from() -> void:
 	ch.traits = ["honest"]
 	s.metrics["strategic"] = 1000000.0
 	for c in s.regiments.keys():
-		s.regiments[c]["supplies"] = 0
+		Regiment.edit_of(s, c).supplies = 0
 	_bank_a_supply_month()
 	var skimmed := Governance.skimmed_on(s, ma.id, "supply_line")
 	assert_gt(skimmed, 0)
@@ -144,7 +144,7 @@ func test_a_man_holding_two_flows_is_caught_per_flow() -> void:
 	s.metrics["lord_civil"] = 100.0
 	s.metrics["strategic"] = 1000000.0
 	for c in s.regiments.keys():
-		s.regiments[c]["supplies"] = 0
+		Regiment.edit_of(s, c).supplies = 0
 	WorkshopSystem.settle_month(data, s)
 	_bank_a_supply_month()
 	var goods := Governance.skimmed_on(s, st.id, "workshop")

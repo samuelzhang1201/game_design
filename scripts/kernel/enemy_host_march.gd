@@ -19,31 +19,30 @@ static func _eat(repo: DataRepository, state: GameState, host_code: String) -> v
 	for c: String in EnemyAi.regiments_of(state, host_code):
 		var reg := Units.row(repo, c, state)
 		if not reg.is_empty():
-			ArmyStores.eat_one(repo, state, reg, state.foes[c])
+			ArmyStores.eat_one(repo, state, reg, Regiment.edit_of(state, c))
 
 ## Stop only arrived columns; distant frozen routes keep their daily budget.
 static func station_at_town(repo: DataRepository, state: GameState, code: String,
 		town: String, occupation: String) -> bool:
-	var entry: Dictionary = state.foes[code]
-	if not BattleSystem.battle_of(state, code).is_empty() or int(entry.get("disengaging", 0)) != 0:
+	if BattleSystem.battle_of(state, code) != null or state.foes[code].tie.disengaging != 0:
 		return false
 	if code == occupation and BattleContacts.town_contact(repo, state, town, code) == "":
 		return false
 	if not SiegeSystem.at_town(repo, state, code, town):
 		return false
-	entry["order"] = ArmySystem.ORDER_GARRISON
-	entry["dest_x_m"] = int(entry["x_m"])
-	entry["dest_y_m"] = int(entry["y_m"])
-	entry.erase("route_m")
-	entry.erase("waypoints_m")
+	var entry := Regiment.edit_of(state, code)
+	entry.order = ArmySystem.ORDER_GARRISON
+	entry.dest_x_m = entry.x_m
+	entry.dest_y_m = entry.y_m
+	entry.march.unset("route_m")
+	entry.march.unset("waypoints_m")
 	return true
 
 
-static func aim_with_camp_gate(repo: DataRepository, state: GameState, code: String,
-		entry: Dictionary, to: Vector2i) -> void:
+static func aim_with_camp_gate(repo: DataRepository, state: GameState, code: String, to: Vector2i) -> void:
 	CampSystem.ensure_legacy(repo, state, code)
 	CampSystem.request_departure(state, code, state.absolute_day(), true)
-	ArmyRoute.aim_entry(repo, entry, to, ArmyRoute.is_naval(repo, state, code))
+	ArmyRoute.aim_entry(repo, Regiment.edit_of(state, code), to, ArmyRoute.is_naval(repo, state, code))
 
 
 ## One nearest available column takes possession of an abandoned siege target.
@@ -52,11 +51,11 @@ static func occupation_column(repo: DataRepository, state: GameState, host: Stri
 	var chosen := ""
 	var best := 0
 	for c: String in EnemyAi.live_regiments(repo, state, host):
-		var e: Dictionary = state.foes[c]
-		if int(e.get("disengaging", 0)) != 0 or not BattleSystem.battle_of(state, c).is_empty():
+		var e: Regiment = state.foes[c]
+		if e.tie.disengaging != 0 or BattleSystem.battle_of(state, c) != null:
 			continue
-		var dx := int(e["x_m"]) - to.x
-		var dy := int(e["y_m"]) - to.y
+		var dx := e.x_m - to.x
+		var dy := e.y_m - to.y
 		var distance := dx * dx + dy * dy
 		if chosen == "" or distance < best or (distance == best and c < chosen):
 			chosen = c
@@ -69,19 +68,19 @@ static func occupation_column(repo: DataRepository, state: GameState, host: Stri
 ## the onward road, or its friendly blocker beside the target camp.
 ## Such a column is not re-aimed (a new aim_entry would wipe
 ## its halt and facing); a changed target, or a blocker gone, releases it.
-static func stands_halted(repo: DataRepository, state: GameState, code: String, e: Dictionary, to: Vector2i) -> bool:
-	if not e.has("halted_by") or not e.has("halt_aim_m"):
+static func stands_halted(repo: DataRepository, state: GameState, code: String, e: Regiment, to: Vector2i) -> bool:
+	if e.march.halted_by == "" or e.march.halt_aim_m.is_empty():
 		return false
-	var aim: Array = e["halt_aim_m"]
+	var aim: Array = e.march.halt_aim_m
 	if int(aim[0]) != to.x or int(aim[1]) != to.y:
 		return false
-	var b := String(e["halted_by"])
-	var be: Dictionary = state.foes.get(b, state.regiments.get(b, {}))
-	if be.is_empty() or ArmySystem.living_count(repo, state, b) <= 0:
+	var b := e.march.halted_by
+	var be := Regiment.of(state, b)
+	if be == null or ArmySystem.living_count(repo, state, b) <= 0:
 		return false
 	var reach := int(repo.bal("army_spread_reach_m"))
-	var here := Vector2i(int(e["x_m"]), int(e["y_m"]))
-	if not EnemyAi.within_m(here, Vector2i(int(be["x_m"]), int(be["y_m"])), reach):
+	var here := e.at()
+	if not EnemyAi.within_m(here, be.at(), reach):
 		return false
 	# A displaced enemy releases the march; friendly camps hold their target slot.
 	var theirs := String(Units.row(repo, b, state).get("kingdom_code", ""))
@@ -89,7 +88,7 @@ static func stands_halted(repo: DataRepository, state: GameState, code: String, 
 		var radius := ArmyGround.unit_radius(repo, Units.row(repo, code, state)) \
 			+ ArmyGround.unit_radius(repo, Units.row(repo, b, state))
 		return MarchClearance.first_entry(here, [to],
-			[Vector2i(int(be["x_m"]), int(be["y_m"]))], [radius]) != null
+			[be.at()], [radius]) != null
 	return EnemyAi.within_m(here, Vector2i(aim[0], aim[1]), reach)
 
 

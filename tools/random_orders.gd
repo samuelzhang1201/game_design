@@ -68,7 +68,7 @@ func params_of(code: String, state: GameState) -> Dictionary:
 			return {"x_m": at.x, "y_m": at.y}
 		"KING_FOLLOW", "SUPPLY_POINT_CLEAR": return {"regiment": unit}
 		"KING_SAFE_DEPARTURE":
-			var beside := state.battles.filter(func(b: Dictionary) -> bool: return KingSystem.present(repo, state, int(b["id"])))
+			var beside := state.battles.filter(func(b: Battle) -> bool: return KingSystem.present(repo, state, b.id))
 			return {"battle_id": int(of(beside, {"id": battle})["id"])}
 		"ARMY_MARCH":
 			var seen := Sighting.seen_foes(repo, state)
@@ -150,17 +150,17 @@ func params_of(code: String, state: GameState) -> Dictionary:
 ## A crown unit, half the time one in a battle.
 func __unit(state: GameState) -> String:
 	if chance(0.5) and not state.battles.is_empty():
-		var battle: Dictionary = of(state.battles)
-		var fighting: Array = (battle["att"] + battle["def"]).filter(func(c: String) -> bool: return ArmySystem.realm_of(repo, c, state) == realm)
+		var battle: Battle = of(state.battles)
+		var fighting: Array = (battle.att + battle.def).filter(func(c: String) -> bool: return ArmySystem.realm_of(repo, c, state) == realm)
 		if not fighting.is_empty():
 			return of(fighting)
 	return of(state.regiments.keys().filter(func(c: String) -> bool: return ArmySystem.realm_of(repo, c, state) == realm))
 
 
 func __battle_of(state: GameState, unit: String) -> int:
-	for battle: Dictionary in state.battles:
-		if unit in battle["att"] or unit in battle["def"]:
-			return int(battle["id"])
+	for battle: Battle in state.battles:
+		if unit in battle.att or unit in battle.def:
+			return int(battle.id)
 	return -1
 
 

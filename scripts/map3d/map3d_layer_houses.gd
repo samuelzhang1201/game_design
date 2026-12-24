@@ -75,17 +75,12 @@ var _built_at := Vector2.INF
 var _instances: Dictionary = {}       # type|burg -> shadowed MultiMeshInstance3D
 var _far: Dictionary = {}             # type|burg -> unshadowed MultiMeshInstance3D
 var _selected_batches: Array[MultiMeshInstance3D] = []
+var _casters := Map3DShadowCasters.new()  # the batches of the settlements near enough to cast
 var _meshes: Dictionary = {}          # type -> shared tinted mesh
 var _cull_aabbs: Dictionary = {}      # type -> mesh bounds including shader motion
 var _aabbs: Dictionary = {}           # type -> its mesh's AABB, for the footprint
-## Test seam: the Transform3D of each instance packed into each type's
-## MultiMeshes in the last refresh(), in instance order: under GUT's headless
-## dummy renderer a MultiMesh gives back no transform (its
-## storage is missing), so a test reads what refresh() handed it here.
-var _transforms: Dictionary = {}      # type -> Array[Transform3D], instance order
-## Test seam: the (wall, roof) variant given to each instance in the last
-## refresh(), in instance order, like _transforms.
-var _variants: Dictionary = {}        # type -> Array[Vector2i]
+## What the last refresh() draws: the packs of its settlements, of each type the nearest one first.
+var __drawn: Array[Map3DHousePack] = []
 var _wall_tints := PackedVector3Array()
 var _roof_tints := PackedVector3Array()
 var _trim_tints := PackedVector3Array()
@@ -97,6 +92,13 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	seat_ahead(SEAT_AHEAD_USEC)
+	if ctx == null:
+		return
+	may_go_near = cam.target == __target_was or cam.distance < __distance_was
+	if may_go_near:
+		batch_ahead(BATCH_AHEAD_USEC)
+	__target_was = cam.target
+	__distance_was = cam.distance
 
 
 ## The layer self-connects to the rig's
@@ -138,6 +140,7 @@ func _on_camera_moved() -> void:
 		_shadows = shadows
 		_built_at = Vector2.INF
 	refresh(cam.target)
+	_casters.step(cam)
 
 
 ## Whether the camera is near enough for houses to cast (map3d_house_shadow_view_m).
@@ -154,10 +157,11 @@ func set_preview(on: bool) -> void:
 	else:
 		_instances.clear()
 		_selected_batches.clear()
+		_casters.clear()
 		_far.clear()
 		_meshes.clear()
 		_cull_aabbs.clear()
-		_transforms.clear()
+		__drawn.clear()
 		_built = false
 		_built_at = Vector2.INF
 		Map3DPreview.clear_generated(self)
@@ -190,13 +194,13 @@ func build() -> void:
 	Map3DPreview.clear_generated(self)
 	_instances.clear()
 	_selected_batches.clear()
+	_casters.clear()
 	_meshes.clear()
 	_cull_aabbs.clear()
 	_aabbs.clear()
-	_transforms.clear()
-	_variants.clear()
-	_chunks.clear()
-	_by_type.clear()
+	__drawn.clear()
+	__packs.clear()
+	__unbatched.clear()
 	_built_at = Vector2.INF
 	_built = true
 	if aprons: aprons.clear()
@@ -215,13 +219,12 @@ func build() -> void:
 		if not Map3DHouses.has_model(ctx.repo.map3d_houses[type]):
 			continue
 		var model := _model_of(type)
-		if model.is_empty():
+		if model == null:
 			continue
-		var mesh: Mesh = model["mesh"]
-		var drawn := Map3DHouseMaterials.tinted(mesh, model["materials"], _wall_tints, _roof_tints,
+		var drawn := Map3DHouseMaterials.tinted(model, _wall_tints, _roof_tints,
 			weather, surface_mats, _trim_tints)
 		_meshes[type] = drawn
-		_aabbs[type] = mesh.get_aabb()
+		_aabbs[type] = model.mesh.get_aabb()
 		_cull_aabbs[type] = _animated_bounds(drawn)
 
 
@@ -248,31 +251,29 @@ func refresh(camera_xz: Vector2) -> bool:
 		_pos_of = houses
 		_unseated = _burg_pos.keys()
 		_seating = []
-		_chunks.clear()
-		_by_type.clear()
+		__packs.clear()
 		for node: MultiMeshInstance3D in _instances.values() + _far.values(): node.hide(); node.queue_free()
 		_instances.clear(); _far.clear()
 		_selected_batches.clear()
+		__unbatched.clear()
 	var shown := Map3DHouses.visible_burgs(houses, _burg_pos, camera_xz,
 		ctx.repo.bal("map3d_house_view_m"), _budget())
 	# Only the settlements within map3d_house_shadow_m cast their shadows
 	# (every house drawn into every cascade would be half the
-	# geometry drawn); the rest go to unshadowed MultiMeshes.
+	# geometry drawn), and of those only what is high enough on the screen
+	# (Map3DShadowCasters); the rest go to unshadowed MultiMeshes.
 	var reach := ctx.repo.bal("map3d_house_shadow_m") if cam.distance <= ctx.repo.bal("map3d_house_shadow_view_m") else -1.0
 	var near := shown.filter(func(c: String) -> bool: return (_burg_pos[c] as Vector2).distance_to(camera_xz) <= reach)
 	var far := shown.filter(func(c: String) -> bool: return (_burg_pos[c] as Vector2).distance_to(camera_xz) > reach)
-	_transforms.clear()
-	_variants.clear()
+	__drawn.clear()
 	for node: MultiMeshInstance3D in _selected_batches:
 		node.hide()
 	_selected_batches.clear()
-	for type: String in _meshes:
-		var xforms: Array[Transform3D] = []
-		var picks: Array[Vector2i] = []
-		_fill(_instances, type, near, houses, xforms, picks, true)
-		_fill(_far, type, far, houses, xforms, picks, false)
-		_transforms[type] = xforms
-		_variants[type] = picks
+	_casters.clear()
+	__fill(_instances, near, houses, true)
+	__fill(_far, far, houses, false)
+	__unbatched.assign(shown if reach < 0.0 else [])
+	__unbatched.reverse()
 	if aprons: aprons.show_burgs(shown, houses, _aabbs)
 	if streets: streets.show_burgs(shown)
 	if quays: quays.show_burgs(shown, near, camera_xz)
@@ -282,47 +283,78 @@ func refresh(camera_xz: Vector2) -> bool:
 	return true
 
 
-## Immutable settlement chunks retain transforms/tints and independent native culling.
-func _fill(book: Dictionary, type: String, codes: Array, houses: Dictionary,
-		xforms: Array[Transform3D], picks: Array[Vector2i], shadows: bool) -> void:
-	var chunks: Dictionary = {}
-	if cam.distance > ctx.repo.bal("map3d_house_shadow_view_m") and codes.size() > 1:
-		# At distant zooms most clusters are visible: one batch per type.
-		var buffer := PackedFloat32Array()
-		var joined_transforms: Array = []
-		var joined_picks: Array = []
-		for code: String in codes:
-			var chunk := _chunk(code, type, houses[code])
-			buffer.append_array(chunk["buf"])
-			joined_transforms.append_array(chunk["xf"])
-			joined_picks.append_array(chunk["picks"])
-		chunks[""] = {"buf": buffer, "xf": joined_transforms, "picks": joined_picks}
-	else:
-		for code: String in codes: chunks[code] = _chunk(code, type, houses[code])
-	for code: String in chunks:
-		var chunk: Dictionary = chunks[code]
-		var transforms: Array = chunk["xf"]
-		if transforms.is_empty(): continue
-		var key := type + "|" + code
-		var created := not book.has(key)
-		if created:
-			var mm_node := Map3DHouseMaterials.multimesh_instance(type + "__" + code + ("__far" if not shadows else ""), _meshes[type], shadows)
-			mm_node.set_meta("house_type", type)
-			mm_node.set_meta("burg_code", code)
-			add_child(mm_node)
-			book[key] = mm_node
-		var node: MultiMeshInstance3D = book[key]
-		if created or code == "":
-			node.multimesh.instance_count = transforms.size()
-			node.multimesh.buffer = chunk["buf"]
-			if code != "" or _cull_aabbs[type] != _aabbs[type]:
-				var bounds: AABB = transforms[0] * (_cull_aabbs[type] as AABB)
-				for t: Transform3D in transforms.slice(1): bounds = bounds.merge(t * (_cull_aabbs[type] as AABB))
-				node.custom_aabb = bounds
-		_selected_batches.append(node)
-		node.visible = _lod_shown
-		xforms.append_array(transforms)
-		picks.append_array(chunk["picks"])
+## The houses of the settlements `codes` in batches, kept in `book`. A settlement's own batch of a
+## type is filled once and never changes; it is culled by itself.
+func __fill(book: Dictionary, codes: Array, houses: Dictionary, shadows: bool) -> void:
+	var by_type: Dictionary[String, Dictionary] = {}  # type -> {settlement: its Map3DHousePack}
+	for code: String in codes:
+		var packs := __packs_of(code, houses[code])
+		for type: String in packs:
+			if not by_type.has(type): by_type[type] = {}
+			by_type[type][code] = packs[type]
+	# At distant zooms most settlements are visible: one batch per type.
+	var joined := cam.distance > ctx.repo.bal("map3d_house_shadow_view_m") and codes.size() > 1
+	for type: String in by_type:
+		var packs: Dictionary[String, Map3DHousePack] = {}
+		packs.assign(by_type[type])
+		__drawn.append_array(packs.values())
+		if joined:
+			__show_batch(__joined_batch(book, type, packs, shadows), shadows)
+			continue
+		for code: String in packs:
+			__show_batch(__own_batch(book, code, packs[code], shadows), shadows)
+
+
+## Settlement `code`'s own batch of its houses `pack`, filled when it is first asked for.
+func __own_batch(book: Dictionary, code: String, pack: Map3DHousePack, shadows: bool) -> MultiMeshInstance3D:
+	var made: MultiMeshInstance3D = book.get(pack.type + "|" + code)
+	if made != null:
+		return made
+	made = __new_batch(book, pack.type, code, shadows)
+	made.set_meta("tall_m", pack.tall(_aabbs[pack.type]))
+	made.multimesh.instance_count = pack.size()
+	made.multimesh.buffer = pack.buffer
+	made.custom_aabb = pack.box(_cull_aabbs[pack.type])
+	return made
+
+
+## The one batch of a type for all of `packs`, filled again only when they are other settlements'.
+func __joined_batch(book: Dictionary, type: String, packs: Dictionary[String, Map3DHousePack], shadows: bool) -> MultiMeshInstance3D:
+	var node: MultiMeshInstance3D = book.get(type + "|")
+	if node == null:
+		node = __new_batch(book, type, "", shadows)
+	var codes := packs.keys()
+	codes.sort()
+	if codes == node.get_meta("codes", []):
+		return node
+	node.set_meta("codes", codes)
+	var all := Map3DHousePack.new(type)
+	for code in packs:
+		all.append(packs[code])
+	node.multimesh.instance_count = all.size()
+	node.multimesh.buffer = all.buffer
+	if _cull_aabbs[type] != _aabbs[type]:  # the engine's own bounds know no motion
+		var box := packs[codes[0]].box(_cull_aabbs[type])
+		for code in packs:
+			box = box.merge(packs[code].box(_cull_aabbs[type]))
+		node.custom_aabb = box
+	return node
+
+
+func __new_batch(book: Dictionary, type: String, code: String, shadows: bool) -> MultiMeshInstance3D:
+	var node := Map3DHouseMaterials.multimesh_instance(type + "__" + code + ("" if shadows else "__far"), _meshes[type], shadows)
+	node.set_meta("house_type", type)
+	node.set_meta("burg_code", code)
+	add_child(node)
+	book[type + "|" + code] = node
+	return node
+
+
+func __show_batch(node: MultiMeshInstance3D, shadows: bool) -> void:
+	_selected_batches.append(node)
+	if shadows:
+		_casters.add(node, node.custom_aabb, node.get_meta("tall_m"))
+	node.visible = _lod_shown
 
 
 ## Any rotation stays inside this sphere; the authored heave expands it vertically too.
@@ -350,29 +382,28 @@ var _burg_pos: Dictionary = {}
 var _pos_of: Variant = null
 
 
-## {burg code + type: Map3DHouses.pack's {buf, xf, picks}} — each settlement's
-## houses of a type, kept for the next rebuild: they never change for a houses
+## Each settlement's packs, by the type of house (packs_of): they never change for a houses
 ## dictionary (refresh() forgets them when it is another, as does build()).
-var _chunks: Dictionary = {}
-var _by_type: Dictionary = {}  ## burg code -> {type: its houses of it}, forgotten with the chunks
+var __packs: Dictionary[String, Dictionary] = {}
 
 
-func _chunk(code: String, type: String, all_rows: Array) -> Dictionary:
-	var key := code + "|" + type
-	if not _chunks.has(key):
-		if not _by_type.has(code):  # dealt once, not looked through again for every type
-			_by_type[code] = {}
-			for h: Dictionary in all_rows:
-				if not _by_type[code].has(h["type"]):
-					_by_type[code][h["type"]] = []
-				(_by_type[code][h["type"]] as Array).append(h)
-		_chunks[key] = packed(_by_type[code].get(type, []), type)
-	return _chunks[key]
+func __packs_of(code: String, rows: Array) -> Dictionary[String, Map3DHousePack]:
+	if not __packs.has(code):
+		__packs[code] = packs_of(rows)
+	return __packs[code]
 
 
-## Houses of one type seated on the ground and packed for a MultiMesh of mesh_of(type) (Map3DHouses.pack).
-func packed(rows: Array, type: String) -> Dictionary:
-	return Map3DHouses.pack(rows, _seat.bind(type), _wall_tints.size(), _roof_tints.size(), _trim_tints.size())
+## The houses of `rows`, of each type that has a mesh (mesh_of), seated on the ground and packed.
+func packs_of(rows: Array) -> Dictionary[String, Map3DHousePack]:
+	var of_type: Dictionary[String, Array] = {}
+	for h: Dictionary in rows:
+		if _meshes.has(h["type"]):
+			of_type.get_or_add(h["type"], []).append(h)
+	var out: Dictionary[String, Map3DHousePack] = {}
+	for type in of_type:
+		out[type] = Map3DHouses.pack(type, of_type[type], _seat.bind(type),
+			_wall_tints.size(), _roof_tints.size(), _trim_tints.size())
+	return out
 
 
 ## The mesh `type` is drawn in, with the tints and the weather on it; null when it has none.
@@ -423,39 +454,73 @@ func seat_ahead(usec: int) -> void:
 			_seat(h, h["type"])
 
 
+const BATCH_AHEAD_USEC := 2000  ## how long of each frame makes the settlements' own batches
+## They are made with the camera nearer than this many times map3d_house_shadow_view_m.
+const BATCH_AHEAD := 4.0
+var __unbatched: Array[String] = []  ## the settlements batch_ahead has still to take up, the nearest last
+## The camera rests or is on its way in: only then is what stands nearer made ahead (the farms' too),
+## and not while the map is dragged past.
+var may_go_near := false
+var __target_was := Vector2.INF  ## the camera's target and distance a frame ago
+var __distance_was := 0.0
+
+
+## Farther out than map3d_house_shadow_view_m the settlements share a batch a type; nearer, each has
+## its own. Makes those ahead, hidden, for `usec` microseconds, so that the frame which crosses the
+## line has only to show them.
+func batch_ahead(usec: int) -> void:
+	if __unbatched.is_empty() or cam.distance > ctx.repo.bal("map3d_house_shadow_view_m") * BATCH_AHEAD:
+		return
+	var reach := ctx.repo.bal("map3d_house_shadow_m")
+	var until := Time.get_ticks_usec() + usec
+	while not __unbatched.is_empty() and Time.get_ticks_usec() < until:
+		var code: String = __unbatched.pop_back()
+		var near := (_burg_pos[code] as Vector2).distance_to(_built_at) <= reach
+		var book := _instances if near else _far
+		var packs := __packs_of(code, _pos_of[code])
+		for type in packs:
+			if not book.has(type + "|" + code):
+				__own_batch(book, code, packs[type], near).hide()
+
+
 ## Instances per type, for the tests and the bench.
 func counts() -> Dictionary:
 	var out: Dictionary = {}
 	for type: String in _meshes:
-		out[type] = (_transforms.get(type, []) as Array).size()
+		out[type] = transforms_of(type).size()
 	return out
 
 
-## Test seam: the Transform3D given to instance `i` of `type`'s MultiMeshes in
-## the last refresh(), in instance order (see _transforms' note on why a test
-## reads this instead of the MultiMesh). Exercises
-## refresh()'s own height lookup and yaw/scale maths, not a value the test
-## supplied itself.
+## Test seam: the Transform3D of each instance of `type` the last refresh() drew, the nearest
+## settlement's first. Under GUT's headless dummy renderer a MultiMesh gives back no transform (its
+## storage is missing), so a test reads here what was packed for it: refresh()'s own height lookup
+## and yaw/scale maths, not a value the test supplied itself.
 func transforms_of(type: String) -> Array:
-	return _transforms.get(type, [])
+	var out: Array = []
+	for pack in __drawn:
+		if pack.type == type:
+			out.append_array(pack.transforms)
+	return out
 
 
-## Test seam: the (wall, roof) variant each instance of `type` wore in the
-## last refresh(), in instance order.
+## Test seam: the (wall, roof) variant of each instance of `type`, in transforms_of()'s order.
 func variants_of(type: String) -> Array:
-	return _variants.get(type, [])
+	var out: Array = []
+	for pack in __drawn:
+		if pack.type == type:
+			out.append_array(pack.variants())
+	return out
 
 
 func _budget() -> int:
 	return int(Map3DQuality.num(qual.q(), "house_budget"))
 
 
-## `type`'s scene's {mesh, materials} (Map3DAssetCache.house_model), {} when
-## it has none.
-func _model_of(type: String) -> Dictionary:
+## `type`'s model; null when it has none.
+func _model_of(type: String) -> Map3DAssetCache.HouseModel:
 	var path := GameArt.path(GameArt.HOUSE_MODELS, type)
 	if not ResourceLoader.exists(path):
 		Map3DWorldLoader.warn_once("houses:" + path, "map3d houses: no house scene at " + path)
-		return {}
+		return null
 	return Map3DAssetCache.house_model(path)  # loaded once, kept between views
 

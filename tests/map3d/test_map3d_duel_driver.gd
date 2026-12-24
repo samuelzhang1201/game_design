@@ -56,8 +56,8 @@ func test_the_strike_and_reply_meet() -> void:
 	var a := [_fig("A", 0, Vector2(0, 10))]
 	var b := [_fig("B", 0, Vector2(0, -10))]
 	var driver := Map3DDuelDriver.new()
-	var turn := Map3DDuel.turn("A:0|B:0", 0, 2, 1, 0.0, 0.0, 0.0)
-	var strike: String = ["ATTACK", "SLASH"][int(turn["strike"])]
+	var choice := Map3DDuel.turn("A:0|B:0", 0, 2, 1, 0.0, 0.0, 0.0)
+	var strike: String = ["ATTACK", "SLASH"][choice.strike]
 	var share := 0.4 if strike == "ATTACK" else 0.35
 	var timing := Map3DDuel.timing(1.0, share, 0.8, 0.25)
 	var t := 0.0
@@ -70,13 +70,13 @@ func test_the_strike_and_reply_meet() -> void:
 		var sb: AnimationPlayer = b[0].anim
 		if strike_seen < 0.0 and sa.current_animation == strike:
 			strike_seen = t
-			assert_almost_eq(sa.current_animation_position, t - float(timing["strike_at"]), 0.001, "the strike starts on time")
+			assert_almost_eq(sa.current_animation_position, t - timing.strike_at, 0.001, "the strike starts on time")
 		if reply_seen < 0.0 and sb.current_animation == "BLOCK":
 			reply_seen = t
-			assert_almost_eq(sb.current_animation_position, t - float(timing["reply_at"]), 0.001, "the block starts on time")
+			assert_almost_eq(sb.current_animation_position, t - timing.reply_at, 0.001, "the block starts on time")
 	assert_gt(strike_seen, 0.0, "a strikes first")
 	assert_gt(reply_seen, 0.0, "b blocks")
-	assert_almost_eq(reply_seen - strike_seen, float(timing["reply_at"]) - float(timing["strike_at"]), DT + 0.0001)
+	assert_almost_eq(reply_seen - strike_seen, timing.reply_at - timing.strike_at, DT + 0.0001)
 
 
 func test_pause_freezes_and_resumes_in_step() -> void:

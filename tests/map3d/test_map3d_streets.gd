@@ -60,6 +60,41 @@ func test_the_mesh_covers_the_streets_and_lays_the_market_last() -> void:
 	assert_gt(up, order.size() / 3 * 0.9, "the faces look up to the sun, but for a few folded in a bend")
 
 
+func test_a_market_on_a_terrain_is_cut_along_the_terrains_triangles() -> void:
+	var market := Map3DStreets.Street.new()
+	market.rank = Map3DStreets.Rank.MARKET
+	var along := Vector2.from_angle(deg_to_rad(28.0))
+	var across := along.orthogonal()
+	for corner: Vector2 in [Vector2(-22, -31), Vector2(22, -31), Vector2(22, 31), Vector2(-22, 31)]:
+		market.points.append(Vector2(113, 207) + along * corner.x + across * corner.y)
+	var arrays := Map3DStreets.arrays([market], true, 20.0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var places: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var area := 0.0
+	var astride := 0
+	var down := 0
+	for i in range(0, order.size(), 3):
+		var face: Array[Vector3] = [verts[order[i]], verts[order[i + 1]], verts[order[i + 2]]]
+		var middle := (face[0] + face[1] + face[2]) / 3.0
+		var homes := {}
+		for v in face:
+			var p := Vector2(v.x, v.z).lerp(Vector2(middle.x, middle.z), 0.05) / 20.0
+			homes[[p.floor(), p.x - floorf(p.x) >= p.y - floorf(p.y)]] = true
+		astride += 1 if homes.size() > 1 else 0
+		area += 0.5 * (face[1] - face[0]).cross(face[2] - face[0]).length()
+		down += 1 if Plane(face[0], face[1], face[2]).normal.y < 0.9 else 0
+	assert_eq(astride, 0, "every face lies within one triangle of the terrain: a cell halved from its corner to the one across")
+	assert_almost_eq(area, 44.0 * 62.0, 0.5, "the whole market is covered, once")
+	assert_eq(down, 0, "the faces look up to the sun")
+	var box := Rect2(places[0], Vector2.ZERO)
+	for at in places:
+		box = box.expand(at)
+	assert_almost_eq(box.position, Vector2.ZERO, Vector2(0.01, 0.01), "a place on the market is counted from its first corner")
+	assert_almost_eq(box.end, Vector2(44, 62), Vector2(0.01, 0.01), "...in metres, along and across")
+	assert_gt(Map3DStreets.arrays([market], true)[Mesh.ARRAY_VERTEX].size(), 0, "with no terrain it is a grid of its own cells")
+
+
 func test_the_layer_makes_a_mesh_only_near_the_camera_and_one_a_frame() -> void:
 	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
 	var codes: Array = ctx.repo.burgs.keys().slice(0, 2)
@@ -92,7 +127,7 @@ func test_the_great_fire_burns_on_the_market_where_there_is_one() -> void:
 	var market := PackedVector2Array([Vector2(60, -25), Vector2(110, -25), Vector2(110, 25), Vector2(60, 25)])
 	var level := func(_p: Vector2) -> float: return 40.0
 	var none_clear := func(_square: PackedVector2Array) -> bool: return false
-	var fires := Map3DTownFires.in_the_open(rows, "city", SuiteData.repo().map3d_houses, level, none_clear, market)
+	var fires := Map3DTownFires.in_the_open(rows, "city", SuiteData.repo(), level, none_clear, market)
 	assert_eq(fires.size(), 1)
 	assert_true(fires[0].great and Geometry2D.is_point_in_polygon(Vector2(fires[0].at.x, fires[0].at.z), market))
 

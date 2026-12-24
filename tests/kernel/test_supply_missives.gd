@@ -98,18 +98,18 @@ func test_a_day_with_events_files_one_letter_and_a_quiet_day_none() -> void:
 		at = home + d
 	ArmyRoute.set_march(repo, s, code, at)   # it leaves its camp
 	var mm := ArmyRoute.pack_to_metres(repo, at)
-	s.regiments[code]["x_m"] = mm.x
-	s.regiments[code]["y_m"] = mm.y
-	s.regiments[code]["dest_x_m"] = mm.x
-	s.regiments[code]["dest_y_m"] = mm.y
+	Regiment.edit_of(s, code).x_m = mm.x
+	Regiment.edit_of(s, code).y_m = mm.y
+	Regiment.edit_of(s, code).dest_x_m = mm.x
+	Regiment.edit_of(s, code).dest_y_m = mm.y
 	# every other unit carries more than it may take, so none of them (a
 	# unit camped beyond its town's reach among them) runs low today
 	for c in s.regiments.keys():
 		if String(c) != code:
 			var use := ArmyStores.supply_use(repo, Units.row(repo, String(c), s), s)
-			s.regiments[c]["supplies"] = ArmyStores.max_units(repo, use) + use
+			Regiment.edit_of(s, c).supplies = ArmyStores.max_units(repo, use) + use
 	var before := s.missives.size()
-	s.regiments[code]["supplies"] = 0     # it goes hungry today: one "empty" event
+	Regiment.edit_of(s, code).supplies = 0     # it goes hungry today: one "empty" event
 	# the land under it yields no food, or it would forage and not be empty
 	# (warnings read after foraging)
 	ConductHelpers.set_food(repo, ArmyTerrain.province_of(repo, s, Units.row(repo, code, s)), 0)
@@ -149,13 +149,13 @@ func test_the_row_adds_the_regiments_own_refill_purchases_and_keeps_the_remainde
 	ln["m_buy"] = 4
 	ln["m_bought"] = {"h1": 3}
 	ln["fee_milli"] = 500
-	s.regiments[code]["m_buy"] = 6
-	s.regiments[code]["m_bought"] = {"h1": 2, "h2": 5}
+	Regiment.edit_of(s, code).provisions.month.m_buy = 6
+	Regiment.edit_of(s, code).provisions.month.m_bought = {"h1": 2, "h2": 5}
 	var row := _row(SupplyLines.settle_month(repo, s), code)
 	assert_eq(int(row["buy"]), 10)
 	assert_eq(row["bought"], {"h1": 5, "h2": 5})
-	assert_eq(int(s.regiments[code]["m_buy"]), 0)
-	assert_eq(s.regiments[code]["m_bought"], {})
+	assert_eq(int(s.regiments[code].provisions.month.m_buy), 0)
+	assert_eq(s.regiments[code].provisions.month.m_bought, {})
 	assert_eq(ln["m_bought"], {})
 	assert_eq(int(ln["fee_milli"]), 500, "a fraction still owed crosses the month")
 
@@ -247,7 +247,7 @@ func test_a_line_cancelled_mid_month_still_reports_its_fee_and_banks_its_skim() 
 	assert_eq(row["bought"], {"House A": 3})
 	assert_gt(int(row["skimmed"]), 0)
 	assert_eq(Governance.skimmed_on(s, String(row["governor"]), "supply_line"), int(row["skimmed"]))
-	assert_eq(int(s.regiments[code]["m_fee"]), 0)
+	assert_eq(int(s.regiments[code].provisions.month.m_fee), 0)
 
 func test_the_skims_odd_units_carry_to_next_month() -> void:
 	var code := _land()

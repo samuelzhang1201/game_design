@@ -2,7 +2,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 var repo: DataRepository
 var state: GameState
-var battle: Dictionary
+var battle: Battle
 var player: String
 var enemy: String
 
@@ -14,7 +14,7 @@ func before_each() -> void:
 	enemy = repo.resolve_realm("raider_realm")
 	for code: String in ["home", "away"]:
 		state.army_roster[code] = {"regiment_code": code, "label": code, "kingdom_code": player if code == "home" else enemy, "is_naval": "0"}
-		state.regiments[code] = {"x_m": 1000000, "y_m": 1000000, "supplies": 100}
+		state.regiments[code] = Regiment.from_dict({"x_m": 1000000, "y_m": 1000000, "supplies": 100})
 		state.military_rosters[code] = UnitRoster.from_dict({"cohort_ids": [code], "commander_id": ""})
 		state.military_cohorts[code] = MilitaryCohort.from_dict({"id": code, "unit_code": code, "identity": "commoner", "stage": "active",
 			"fit": 600, "wounded": 0, "dead": 0, "captured_current": 0, "released": 0, "initial": 600,
@@ -22,7 +22,7 @@ func before_each() -> void:
 	state.foes["away"] = state.regiments["away"]
 	state.regiments.erase("away")
 	state.king_state = {"x_m": 0, "y_m": 0}
-	battle = {"id": 53, "att": ["home"], "def": ["away"], "start_day": 0, "rounds": 2, "town": "", "place_x_m": 1000000, "place_y_m": 1000000}
+	battle = Battle.from_dict({"id": 53, "att": ["home"], "def": ["away"], "start_day": 0, "rounds": 2, "town": "", "place_x_m": 1000000, "place_y_m": 1000000})
 	state.battles.append(battle)
 	BattleReport.enroll(state, battle, "home", "att")
 	BattleReport.enroll(state, battle, "away", "def")
@@ -115,7 +115,7 @@ func test_the_men_of_a_unit_that_broke_have_fled() -> void:
 	state.military_cohorts.away.fit = 380
 	state.military_cohorts.away.dead = 120
 	state.military_cohorts.away.wounded = 100
-	battle["broken"] = {"away": 2}
+	battle.flight.broken = {"away": 2}
 	var record := BattleReport.snapshot(repo, state, 53)
 	var ours := BattleReport.for_realm(repo, record, player)
 	assert_eq(ours.personnel.enemy.brought, 500, "six hundred men, to the nearest quarter of a full unit")
@@ -155,20 +155,20 @@ func test_called_off_battle_freezes_and_can_be_delivered() -> void:
 	assert_eq(payload.details.outcome.why, "called_off")
 
 func test_departed_unit_supplies_stay_at_departure_when_battle_ends_later() -> void:
-	state.regiments.home.supplies = 80
+	Regiment.edit_of(state, "home").supplies = 80
 	BattleReport.leave(state, battle, "home")
-	state.regiments.home.supplies = 20
+	Regiment.edit_of(state, "home").supplies = 20
 	var record := BattleReport.snapshot(repo, state, 53)
 	assert_eq(record.supplies[0], {"unit_code": "home", "before": 100, "after": 80})
 
 func test_rejoining_unit_supplies_follow_its_returned_service() -> void:
-	state.regiments.home.supplies = 80
+	Regiment.edit_of(state, "home").supplies = 80
 	BattleReport.leave(state, battle, "home")
-	state.regiments.home.supplies = 20
+	Regiment.edit_of(state, "home").supplies = 20
 	BattleReport.enroll(state, battle, "home", "att")
-	state.regiments.home.supplies = 15
+	Regiment.edit_of(state, "home").supplies = 15
 	BattleReport.leave(state, battle, "home")
-	state.regiments.home.supplies = 5
+	Regiment.edit_of(state, "home").supplies = 5
 	assert_eq(BattleReport.snapshot(repo, state, 53).supplies[0], {"unit_code": "home", "before": 100, "after": 15})
 
 func _later_holder_defeat(controller_realm: String) -> Dictionary:
@@ -180,9 +180,9 @@ func _later_holder_defeat(controller_realm: String) -> Dictionary:
 	assert_eq(BattlePresentation.prisoner_view(repo, state, player).current_count, 60)
 	state.day += 1
 	state.army_roster.away.kingdom_code = controller_realm
-	var later := {"id": 54, "att": ["home"], "def": ["away"], "start_day": state.absolute_day(), "rounds": 0,
-		"town": "", "place_x_m": 1000000, "place_y_m": 1000000}
-	state.battles = [later]
+	var later := Battle.from_dict({"id": 54, "att": ["home"], "def": ["away"], "start_day": state.absolute_day(), "rounds": 0,
+		"town": "", "place_x_m": 1000000, "place_y_m": 1000000})
+	state.battles.assign([later])
 	BattleReport.enroll(state, later, "home", "att")
 	BattleReport.enroll(state, later, "away", "def")
 	state.military_cohorts.home.dead = 600
