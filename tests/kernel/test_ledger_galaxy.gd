@@ -326,20 +326,20 @@ func test_character_graph_memos_match_scans_and_expire_between_reads() -> void:
 	var expected := {}
 	for id: String in ids:
 		for kind: String in ["kin", "rival", "missing"]:
-			expected[id + "|" + kind] = str(LedgerLinks.relations(s, id, false, kind))
+			expected[id + "|" + kind] = str(LedgerLinks.relations(s, id, kind))
 	var members := str(LedgerLinks.member(s, "house:" + family))
 	LedgerResolvers.begin_memo()
 	for id: String in ids:
 		for kind: String in ["kin", "rival", "missing"]:
-			assert_eq(str(LedgerLinks.relations(s, id, false, kind)), expected[id + "|" + kind])
+			assert_eq(str(LedgerLinks.relations(s, id, kind)), expected[id + "|" + kind])
 	assert_eq(str(LedgerLinks.member(s, "house:" + family)), members)
-	assert_eq(LedgerLinks.relations(s, "", true, "kin").size(), 2)
+	assert_eq(LedgerLinks.relations(s, "character:you", "kin").size(), 2)
 	LedgerResolvers.end_memo()
 	s.relationships.clear()
 	(s.characters["you"] as Character).family_name = ""
 	var remaining := str(LedgerLinks.member(s, "house:" + family))
 	LedgerResolvers.begin_memo()
-	assert_eq(LedgerLinks.relations(s, "character:you", false, "kin"), [])
+	assert_eq(LedgerLinks.relations(s, "character:you", "kin"), [])
 	assert_eq(str(LedgerLinks.member(s, "house:" + family)), remaining,
 		"the next read sees changed family membership")
 	LedgerResolvers.end_memo()
