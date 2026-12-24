@@ -9,8 +9,8 @@ func _fixture() -> Dictionary:
 	codes.sort()
 	var code := String(codes[0])
 	var foe := String(state.foes.keys()[0])
-	var battle := {"id": 430, "att": [code], "def": [foe], "rounds": 1,
-		"place_x_m": 0, "place_y_m": 0}
+	var battle := Battle.from_dict({"id": 430, "att": [code], "def": [foe], "rounds": 1,
+		"place_x_m": 0, "place_y_m": 0})
 	state.battles = [battle]
 	Regiment.edit_of(state, code).morale = 35
 	state.metrics.treasury = 100.0
@@ -378,7 +378,7 @@ func test_a_day_whose_events_carry_no_place_is_reported_from_the_battle() -> voi
 		assert_eq(state.missives.size(), 1)
 		if state.missives.is_empty():
 			continue
-		var place := Words.text(f.repo, state, BattleSystem.place_label(f.repo, state, f.battle))
+		var place := Words.text(f.repo, state, BattleSystem.place_label(f.repo, state, f.battle.town, f.battle.at()))
 		assert_ne(place, "")
 		var letter: Dictionary = state.missives[0]
 		assert_eq(Words.text(f.repo, state, letter.title), "Field report: " + place)

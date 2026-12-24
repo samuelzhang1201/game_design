@@ -249,7 +249,7 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 
 
 func _main_in_contact(s: GameState, main: String) -> bool:
-	for battle: Dictionary in s.battles:
+	for battle: Battle in s.battles:
 		for side: String in BattleSystem.SIDES:
 			var opposition: Array = (battle["def" if side == "att" else "att"] as Array).filter(
 				func(c: String) -> bool: return Units.can_fight(repo, s, c))

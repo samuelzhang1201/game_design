@@ -50,8 +50,8 @@ func _fixture(path: Array, extra: Dictionary) -> Dictionary:
 		repo.province_borders[outside if i == 3 else inside].append(MapEconomy.cell_polygon(repo, repo.cells[i + 1]))
 	MapEconomy.forget()
 	state.manor_province.clear()
-	state.battles = [{"id": 9460, "att": [code], "def": [enemy], "rounds": 0, "town": "",
-		"actions": {"att": {"kind": "hold"}, "def": {"kind": "retreat"}}}]
+	state.battles = [Battle.from_dict({"id": 9460, "att": [code], "def": [enemy], "rounds": 0, "town": "",
+		"actions": {"att": {"kind": "hold"}, "def": {"kind": "retreat"}}})]
 	var order := {"id": "route", "unit": code, "battle_id": 9460, "task": "pursue", "target_unit": enemy}
 	var bounds := extra.duplicate()
 	if bounds.get("region", "") == "inside":
@@ -128,7 +128,7 @@ func test_same_meaning_reissue_keeps_partial_and_completed_budget() -> void:
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 350})
 	_step(f, 800, 0, 4)
 	# Receipt still requires the original live battle; movement itself was out of it.
-	var battle := {"id": 9460, "att": [f.code], "def": [f.enemy], "rounds": 0, "town": ""}
+	var battle := Battle.from_dict({"id": 9460, "att": [f.code], "def": [f.enemy], "rounds": 0, "town": ""})
 	for id: String in ["partial", "completed"]:
 		f.state.battles = [battle]
 		var order: Dictionary = BattleTaskSystem.current(f.state, f.code).request.duplicate()
@@ -155,10 +155,10 @@ func test_target_return_does_not_restart_bounded_task_or_leave_contact() -> void
 	BattleTaskSystem.track_day(f.repo, f.state)
 	_assert_stop(f, before, 250)
 	var today: int = f.state.absolute_day()
-	var battle := {"id": 9460, "att": [f.code], "def": [f.enemy], "rounds": 0, "town": "", "place_x_m": 355, "place_y_m": 100,
+	var battle := Battle.from_dict({"id": 9460, "att": [f.code], "def": [f.enemy], "rounds": 0, "town": "", "place_x_m": 355, "place_y_m": 100,
 		"actions": {"att": {"kind": "attack"}, "def": {"kind": "attack"}}, "deployment_axis_deg": 180, "cells_version": 1,
 		"cells": {f.code: {"line": BattleCells.FRONT, "file": 0}, f.enemy: {"line": BattleCells.FRONT, "file": 0}},
-		"formed_day": {f.code: today, f.enemy: today}, "joined_day": today, "deployed_day": today}
+		"formed_day": {f.code: today, f.enemy: today}, "joined_day": today, "deployed_day": today})
 	f.state.battles = [battle]
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, battle, f.code).kind, "hold")
 	var pair := BattleEngagement.pair_of(BattleEngagement.pairs(f.repo, f.state, battle), f.code)

@@ -7,10 +7,10 @@ func _legacy_rows(at: Vector2i) -> Array:
 
 
 ## A battle of an older save with `unit` alone on the attacking side.
-func _old_battle(unit: String, more := {}) -> Dictionary:
+func _old_battle(unit: String, more := {}) -> Battle:
 	var at := Units.at_m(repo, state, original)
-	var battle := {"id": 7, "place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [unit], "def": [], "rounds": 0,
-		"actions": {}, "groups": {unit: _legacy_rows(at)}, "group_facing": {unit: 37}, "group_anchor_m": {unit: [at.x, at.y]}}
+	var battle := Battle.from_dict({"id": 7, "place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [unit], "def": [], "rounds": 0,
+		"actions": {}, "groups": {unit: _legacy_rows(at)}, "group_facing": {unit: 37}, "group_anchor_m": {unit: [at.x, at.y]}})
 	battle.merge(more, true)
 	return battle
 
@@ -34,9 +34,9 @@ func test_a_split_unit_keeps_the_cell_its_children_wait() -> void:
 	var children := _children()
 	assert_eq(children.size(), 2)
 	if children.size() != 2: return
-	var battle: Dictionary = state.battles[0]
+	var battle: Battle = state.battles[0]
 	assert_eq(battle.att, children)
-	assert_eq(battle.brought.att, children)
+	assert_eq(battle.flight.brought.att, children)
 	assert_eq(int(battle.rounds), 3)
 	assert_eq(battle.reports, [{"unit": original, "loss": 9}])
 	assert_eq(state.battle_aliases, {"6": 7})
@@ -55,16 +55,16 @@ func test_a_split_unit_keeps_the_cell_its_children_wait() -> void:
 
 func test_a_battle_laid_out_in_cells_keeps_them_when_its_unit_splits() -> void:
 	_all_fit()
-	state.battles = [{"id": 7, "place_x_m": 0, "place_y_m": 0, "town": "", "att": [original], "def": [], "rounds": 2,
+	state.battles = [Battle.from_dict({"id": 7, "place_x_m": 0, "place_y_m": 0, "town": "", "att": [original], "def": [], "rounds": 2,
 		"actions": {}, "cells_version": 1, "cells": {original: {"line": BattleCells.FRONT, "file": 0}},
-		"brought": {"att": [original], "def": []}, "formed_day": {original: 1}}]
+		"brought": {"att": [original], "def": []}, "formed_day": {original: 1}})]
 	assert_eq(_reconcile().status, "complete")
 	var children := _children()
 	assert_eq(children.size(), 2)
 	if children.size() != 2: return
-	var battle: Dictionary = state.battles[0]
-	assert_eq(battle.cells, {original: {"line": BattleCells.FRONT, "file": 0}}, "the child waits for a cell")
-	assert_eq(battle.brought.att, children, "both count in what the side brought")
+	var battle: Battle = state.battles[0]
+	assert_eq(battle.ground.cells, {original: {"line": BattleCells.FRONT, "file": 0}}, "the child waits for a cell")
+	assert_eq(battle.flight.brought.att, children, "both count in what the side brought")
 	assert_eq(BattleTaskSystem.combat_action(repo, state, battle, children[1]).kind, "hold")
 
 
@@ -169,7 +169,7 @@ func test_migration_hold_follows_saved_battle_alias_without_a_task() -> void:
 	var children := _children()
 	if children.size() != 2: return
 	# A merged survivor retains unit state and aliases, not arbitrary source battle fields.
-	state.battles = [{"id": 1, "att": state.battles[0].att, "def": [], "actions": {"att": {"kind": "attack"}}}]
+	state.battles = [Battle.from_dict({"id": 1, "att": state.battles[0].att, "def": [], "actions": {"att": {"kind": "attack"}}})]
 	state.battle_aliases["7"] = 1
 	assert_true(BattleTaskSystem.current(state, children[1]).is_empty())
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], children[1]).kind, "hold")

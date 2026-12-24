@@ -12,15 +12,15 @@ func _codes(raw: Array) -> Array[String]:
 	return out
 
 
-func _battle(att: Array, def: Array = []) -> Dictionary:
-	return {"att": att.duplicate(), "def": def.duplicate()}
+func _battle(att: Array, def: Array = []) -> Battle:
+	return Battle.from_dict({"att": att, "def": def})
 
 
-func _fill(battle: Dictionary, side: String, able: Array, shooters: Array = [], files := ALL) -> void:
+func _fill(battle: Battle, side: String, able: Array, shooters: Array = [], files := ALL) -> void:
 	BattleLines.fill(battle, side, files, _codes(able), _codes(shooters))
 
 
-func _line(battle: Dictionary, side: String, line: int) -> Array:
+func _line(battle: Battle, side: String, line: int) -> Array:
 	return [-1, 0, 1].map(func(file: int) -> String: return BattleLines.holder(battle, side, line, file))
 
 
@@ -52,7 +52,7 @@ func test_a_narrow_field_fills_one_file() -> void:
 func test_a_held_cell_is_kept() -> void:
 	var battle := _battle(["f1", "f2"])
 	_fill(battle, "att", ["f1", "f2"])
-	battle["att"].append("f3")
+	battle.att.append("f3")
 	_fill(battle, "att", ["f3", "f2", "f1"])
 	assert_eq(_line(battle, "att", FRONT), ["f2", "f1", "f3"])
 
@@ -81,7 +81,7 @@ func test_the_seventh_waits() -> void:
 	var able := ["f1", "f2", "f3", "f4", "f5", "f6", "f7"]
 	var battle := _battle(able)
 	_fill(battle, "att", able)
-	assert_eq(battle["cells"].size(), 6)
+	assert_eq(battle.ground.cells.size(), 6)
 	assert_eq(BattleLines.cell_of(battle, "f7"), {})
 	able.erase("f4")
 	_fill(battle, "att", able)
@@ -93,10 +93,10 @@ func test_a_unit_no_longer_able_loses_its_cell_the_foe_keeps_his() -> void:
 	_fill(battle, "att", ["f1"])
 	_fill(battle, "def", ["g1"])
 	_fill(battle, "att", [])
-	assert_eq(battle["cells"].keys(), ["g1"])
-	battle["def"].erase("g1")   # it left the battle altogether
+	assert_eq(battle.ground.cells.keys(), ["g1"])
+	battle.def.erase("g1")   # it left the battle altogether
 	_fill(battle, "def", [])
-	assert_eq(battle["cells"], {})
+	assert_eq(battle.ground.cells, {})
 
 
 func test_opposite_and_open_side() -> void:
@@ -118,4 +118,4 @@ func test_fill_ignores_the_order_of_the_side_list() -> void:
 	var other := _battle(["f4", "f2", "f1", "f3"])
 	_fill(one, "att", ["f3", "f1", "f2", "f4"])
 	_fill(other, "att", ["f3", "f1", "f2", "f4"])
-	assert_eq(one["cells"], other["cells"])
+	assert_eq(one.ground.cells, other.ground.cells)

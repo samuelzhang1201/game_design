@@ -146,9 +146,9 @@ func test_a_surrender_reports_only_the_taken() -> void:
 	var who := __into_battle("never")
 	var place := __place_of(who)
 	var men := MilitaryRoster.living(s, __command_of(who))
-	var battle: Dictionary = s.battles[0]
-	battle["parley"] = {"agreed": {"surrender": {"policy": "accept"}}}
-	var side := "att" if __command_of(who) in battle["att"] else "def"
+	var battle: Battle = s.battles[0]
+	battle.talk.parley = {"agreed": {"surrender": {"policy": "accept"}}}
+	var side := "att" if __command_of(who) in battle.att else "def"
 	var out := BattleOrders.surrender(data, s, battle, side, "yield")
 	assert_true(out.get("accepted", false), str(out))
 	var named := 0
@@ -213,10 +213,10 @@ func __into_battle(needed: String) -> String:
 
 ## One day's fight of `kind` between `code` and its foe in the battle of `s`: its round event.
 func __fight(kind: String, code: String) -> Dictionary:
-	var battle: Dictionary = s.battles[0]
+	var battle: Battle = s.battles[0]
 	var f := {"repo": data, "state": s, "battle": battle}
-	var foe: String = (battle["att"] + battle["def"]).filter(func(c: String) -> bool: return c != code)[0]
-	battle["actions"] = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
+	var foe: String = (battle.att + battle.def).filter(func(c: String) -> bool: return c != code)[0]
+	battle.conduct.actions = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
 	for unit: String in [code, foe]:
 		s.law_in_force["unit:" + unit] = {"battle_tactics": {"value": "unrestricted", "decree_id": 0}}
 	if kind == "line":
@@ -224,7 +224,7 @@ func __fight(kind: String, code: String) -> Dictionary:
 	else:
 		Drawn.stand(s, foe, Units.at_m(data, s, code) + Vector2i(BattleCells.cell_m(data), 0))
 	if kind == "storm":
-		battle["town"] = String(data.burgs.keys()[0])
+		battle.town = String(data.burgs.keys()[0])
 	elif kind == "pursuit":
 		Regiment.edit_of(s, code).tie.battle_retreat = true
 	return Drawn.fight(f)

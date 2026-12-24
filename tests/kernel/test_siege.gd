@@ -273,7 +273,7 @@ func test_assault_cadence() -> void:
 	assert_eq(String(starts[0]["town"]), town, "fought at the town")
 	assert_true(g in (starts[0]["def"] as Array), "against its garrison")
 	SiegeSystem.settle_day(repo, s, fight)
-	var running := not BattleSystem.battle_of(s, g).is_empty()
+	var running := BattleSystem.battle_of(s, g) != null
 	var rec := SiegeSystem.record_of(s, main)   # none once the assault has taken the town
 	assert_eq(rec != null and rec.assault, running,
 		"the flag stands while the assault's battle lasts, and no longer")
@@ -732,7 +732,7 @@ func test_capture_mid_assault_ends_the_assault() -> void:
 	Siege.ensure_for(repo, s, main).set_progress(1000)
 	SiegeSystem.settle_day(repo, s, fight)
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD")
-	for b: Dictionary in s.battles:
+	for b: Battle in s.battles:
 		assert_ne(String(b["town"]), town, "no assault goes on in a fallen town")
 	assert_true(BattleSystem.battle_of(s, g).is_empty(), "the garrison is out of it")
 	assert_true(_of(BattleSystem.settle_day(repo, s), "round").filter(func(event: Dictionary) -> bool:
@@ -993,19 +993,19 @@ func test_a_beaten_holding_host_still_pays_spoils_and_frees_the_town() -> void:
 	var fight := BattleSystem.settle_day(repo, s)
 	assert_gt(_of(fight, "round").size(), 0, "a battle")
 	var battle := BattleSystem.battle_of(s, mine)
-	assert_false(battle.is_empty(), "the routed host remains in physical contact")
-	if battle.is_empty():
+	assert_false(battle == null, "the routed host remains in physical contact")
+	if battle == null:
 		return
-	var battle_id := int(battle["id"])
+	var battle_id := int(battle.id)
 	var strategic := float(s.metrics["strategic"])
 	var spoils: Array = []
 	assert_eq(_of(RaidSystem.settle_day(repo, s, fight), "raid_spoils").size(), 0, "spoils wait for a beaten column to leave")
 	# Each column that fights breaks; the host is beaten once half of it has.
-	while not battle.has("routed_side") and s.day < Calendar.DAYS_PER_TICK:
+	while not battle.flight.routed_side != "" and s.day < Calendar.DAYS_PER_TICK:
 		s.day += 1
 		fight = BattleSystem.settle_day(repo, s)
 		spoils.append_array(_of(RaidSystem.settle_day(repo, s, fight), "raid_spoils"))
-	assert_eq(String(battle.get("routed_side", "")), "att")
+	assert_eq(String(battle.flight.routed_side), "att")
 	assert_eq(BattleOrders.kind(battle, "att"), "retreat")
 	var beaten_on := s.absolute_day()
 	var endings: Array = []

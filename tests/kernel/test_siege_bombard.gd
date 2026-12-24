@@ -249,7 +249,7 @@ func test_the_works_factor_follows_the_walls() -> void:
 	var def: String = f["def"]
 	var rec: Siege = s.sieges[f["id"]]
 	assert_true(_works_factor(s, def).is_empty(), "no battle at the town: no factor")
-	s.battles.append({"id": 9999, "att": [f["code"]], "def": [def], "town": f["town"]})
+	s.battles.append(Battle.from_dict({"id": 9999, "att": [f["code"]], "def": [def], "town": f["town"]}))
 	assert_ne(ArmyTerrain.works_of(repo, Units.row(repo, def, s), s), "", "the militia holds the seat")
 	var whole := _works_factor(s, def)
 	assert_eq(int(whole.get("permille", -1)), 1000, "whole walls: the seat's works as they are")

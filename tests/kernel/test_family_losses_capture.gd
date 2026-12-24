@@ -18,7 +18,7 @@ func before_each() -> void:
 	state.world[MilitaryPopulation.path(province, "rural_population")] = 1000
 	_add_unit("source", realm, 3, "noble")
 	_add_unit("holder", repo.resolve_realm("raider_realm"), 20, "commoner")
-	state.battles = [{"id": 52, "att": ["holder"], "def": ["source"], "town": "", "place_x_m": 0, "place_y_m": 0}]
+	state.battles = [Battle.from_dict({"id": 52, "att": ["holder"], "def": ["source"], "town": "", "place_x_m": 0, "place_y_m": 0})]
 	var c := Character.new()
 	c.id = "h1"
 	c.family_name = "Harrow"
@@ -47,7 +47,7 @@ func test_noble_cadre_capture_moves_opinion_once() -> void:
 	assert_eq(rows.size(), 1)
 	var reason := Words.text(repo, state, rows[0]["reason"])
 	assert_eq(reason, "Harrow had 3 nobles of its following taken prisoner at %s"
-		% Words.text(repo, state, BattleSystem.place_label(repo, state, state.battles[0])))
+		% Words.text(repo, state, BattleSystem.place_label(repo, state, state.battles[0].town, state.battles[0].at())))
 
 func test_replay_changes_nothing() -> void:
 	_capture("c1")
@@ -61,4 +61,4 @@ func test_commoner_capture_records_no_row() -> void:
 	state.battles[0]["def"] = ["plain"]
 	assert_false(_capture("c2", "plain").has("error"))
 	assert_eq((state.characters["h1"] as Character).opinion, 10)
-	assert_eq(state.battles[0].get("family_changes", []), [])
+	assert_eq(state.battles[0].book.family_changes, [])

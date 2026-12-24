@@ -24,9 +24,9 @@ static func field(repo: DataRepository, seed_value: int, att: Array, def: Array,
 	state.ai_hosts.clear()
 	for arm: Dictionary in repo.world_table("military", "unit_types").values():
 		arm["crew"] = "1"
-	var battle := {"id": ID, "att": __units(repo, state, state.regiments, att, 1, people),
+	var battle := Battle.from_dict({"id": ID, "att": __units(repo, state, state.regiments, att, 1, people),
 		"def": __units(repo, state, state.foes, def, -1, people), "rounds": 0, "start_day": state.absolute_day(), "town": "",
-		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}}
+		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
 	state.battles = [battle]
 	for side: String in BattleSystem.SIDES:
 		for code: String in battle[side]:

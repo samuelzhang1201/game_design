@@ -232,9 +232,9 @@ func test_the_columns_of_a_host_storm_together_and_take_the_town() -> void:
 	var events := BattleContacts.prepare_day(repo, s)
 	assert_eq(events.filter(func(e: Dictionary) -> bool: return e["kind"] == "start").size(), 1, "one battle")
 	var battle := BattleSystem.battle_of(s, guard)
-	assert_eq(String(battle.get("town", "")), town)
-	assert_eq((battle.get("att", []) as Array).size(), 2, "both columns are in it")
-	for code: String in battle.get("att", []):
+	assert_eq(String(battle.town), town)
+	assert_eq((battle.att as Array).size(), 2, "both columns are in it")
+	for code: String in battle.att:
 		assert_true(BattleEngagement.reaches(repo, s, code, guard), code + " has reached the defenders")
 	assert_false(Units.within(Units.at_m(repo, s, first), Units.at_m(repo, s, late), BattleCells.cell_m(repo) - 1),
 		"neither stands on the other's ground")

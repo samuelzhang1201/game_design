@@ -183,9 +183,9 @@ func test_a_stopped_clock_stops_them_where_they_are() -> void:
 
 
 func test_a_raid_strikes_the_unit_behind_and_one_that_is_struck_stays() -> void:
-	var battle := {"att": ["a", "b"], "def": ["x", "y"], "tactics": {"a": "raid_rear", "x": "strike_flank"},
-		"cells": {"a": {"line": 0, "file": 0}, "x": {"line": 0, "file": 0}, "y": {"line": 1, "file": 0}}}
+	var battle := Battle.from_dict({"att": ["a", "b"], "def": ["x", "y"], "tactics": {"a": "raid_rear", "x": "strike_flank"},
+		"cells": {"a": {"line": 0, "file": 0}, "x": {"line": 0, "file": 0}, "y": {"line": 1, "file": 0}}})
 	assert_eq(Map3DBattleRides.drawn_out(battle, {"a": "x"}), {"a": ["x", "y"]})
-	battle["cells"].erase("y")
+	battle.ground.cells.erase("y")
 	assert_eq(Map3DBattleRides.drawn_out(battle, {"a": "x"}), {"a": ["x", "x"]}, "nobody behind: his own back")
 	assert_eq(Map3DBattleRides.drawn_out(battle, {"a": "x", "x": "a"}), {"a": ["x", "x"]}, "he meets them where he stands")

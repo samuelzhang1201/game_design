@@ -355,7 +355,7 @@ func test_a_regiment_in_a_battle_leaves_when_the_battle_ends() -> void:
 	Regiment.edit_of(s, harrow_reg).house_service.owed = 300
 	Regiment.edit_of(s, harrow_reg).house_service.owed_months = 2
 	s.metrics["treasury"] = 0.0
-	s.battles.append({"id": 900, "att": [harrow_reg], "def": []})
+	s.battles.append(Battle.from_dict({"id": 900, "att": [harrow_reg], "def": []}))
 	_days(30)
 	ArmySystem.settle_month(data, s)
 	assert_eq(s.regiments[harrow_reg].house_service.owed_months, 3)

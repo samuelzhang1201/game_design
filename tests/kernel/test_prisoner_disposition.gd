@@ -20,7 +20,7 @@ func before_each() -> void:
 	state.metrics.treasury = 0
 	_add_unit("source", buyer, 60, "noble")
 	_add_unit("holder", seller, 20, "commoner")
-	state.battles = [{"id": 52, "att": ["source"], "def": ["holder"]}]
+	state.battles = [Battle.from_dict({"id": 52, "att": ["source"], "def": ["holder"]})]
 	BattleReport.enroll(state, state.battles[0], "source", "att")
 	var result := PrisonerSystem.capture(repo, state, {"capture_id": "capture52", "battle_id": 52,
 		"participants": {"holder": 1}, "reason": "Surrender accepted",

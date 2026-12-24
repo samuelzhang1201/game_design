@@ -351,7 +351,7 @@ func test_main_weighted_sources_are_160_rural_20_urban() -> void:
 func test_main_split_preserves_first_id_inventory_and_typed_references() -> void:
 	var f := _compat_fixture(601, 2)
 	var s: GameState = f.state
-	s.battles = [{"att": ["saved"], "def": [], "id": 7, "ended": true}]
+	s.battles = [Battle.from_dict({"att": ["saved"], "def": [], "id": 7, "ended": true})]
 	s.war_drafts = {"saved": WarDraft.halt()}
 	s.law_in_force = {"unit:saved": {"camp": {"value": "on"}}}
 	s.supply_lines = {"saved": {"fee_milli": 13, "m_bought": {"house": 7}}}
@@ -672,7 +672,7 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 		var distance := BattleCells.cell_m(repo)
 		preload("res://tests/invasion_play.gd").place(repo, state, code, origin + Vector2i(distance, 0), ArmySystem.ORDER_STANDBY)
 	BattleContacts.prepare_day(repo, state)
-	var battle: Dictionary = state.battles[0]
+	var battle: Battle = state.battles[0]
 	battle.rounds = 2
 	battle.last_resolved_day = 9
 	for field: String in ["actions", "parley", "formations"]:
@@ -705,13 +705,13 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	var result := _migrate()
 	assert_false(result.has("error"), str(result))
 	if result.has("error"): return
-	var imported: Dictionary = state.battles[0]
+	var imported: Battle = state.battles[0]
 	assert_eq(BattleOrders.kind(imported, "att"), "attack", "saved main engagement retains its active fighting default")
 	assert_eq(BattleOrders.kind(imported, "def"), "hold")
-	assert_false(Msg.is_blank(imported.actions.att.reason))
-	assert_false(Msg.is_blank(imported.actions.def.reason))
-	assert_true(imported.has("parley"))
-	assert_true(imported.has("formations"))
+	assert_false(Msg.is_blank(imported.conduct.actions.att.reason))
+	assert_false(Msg.is_blank(imported.conduct.actions.def.reason))
+	assert_true(not imported.talk.parley.is_empty())
+	assert_true(not imported.conduct.formations.is_empty())
 	for key: String in battle:
 		assert_eq(imported[key], battle[key], key)
 	assert_eq(StateRecord.save_table(state.regiments), live, "import spends no carried supply or movement")

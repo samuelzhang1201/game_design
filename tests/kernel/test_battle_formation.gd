@@ -17,7 +17,7 @@ func test_foes_far_off_on_either_side_do_not_flank() -> void:
 	Regiment.edit_of(state, foes[0]).y_m = 0
 	Regiment.edit_of(state, foes[1]).x_m = 2000
 	Regiment.edit_of(state, foes[1]).y_m = 0
-	var battle := {"att": [code], "def": [foes[0], foes[1]], "place_x_m": 0, "place_y_m": 0, "town": "", "actions": {}}
+	var battle := Battle.from_dict({"att": [code], "def": [foes[0], foes[1]], "place_x_m": 0, "place_y_m": 0, "town": "", "actions": {}})
 	BattleDeployment.lay_out(repo, state, battle)
 	assert_false(BattleFormation.context(repo, state, battle, "att")["flanked"], "nobody has closed yet")
 
@@ -26,8 +26,8 @@ func _unit_fixture() -> Dictionary:
 	var state := SuiteData.summoned(repo, SuiteData.campaign(repo, 981))
 	var codes := state.regiments.keys()
 	codes.sort()
-	var battle := {"id": 981, "att": [codes[0], codes[1]], "def": [state.foes.keys()[0]],
-		"place_x_m": 0, "place_y_m": 0, "town": ""}
+	var battle := Battle.from_dict({"id": 981, "att": [codes[0], codes[1]], "def": [state.foes.keys()[0]],
+		"place_x_m": 0, "place_y_m": 0, "town": ""})
 	state.battles = [battle]
 	BattleFormation.ensure(battle)
 	return {"repo": repo, "state": state, "battle": battle, "a": String(codes[0]), "b": String(codes[1])}

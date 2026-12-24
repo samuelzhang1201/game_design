@@ -39,8 +39,8 @@ func _field(ours: int, theirs: int, town := "") -> Dictionary:
 	for i: int in theirs:
 		s.foes[foes[i]] = ArmySystem.starting_state(repo, Units.row(repo, foes[i], s))
 		_foot(s, foes[i], AT + Vector2i(1500, i * 100))
-	var battle := {"id": 1, "att": foes, "def": mine, "rounds": 0, "start_day": s.absolute_day(), "town": town,
-		"place_x_m": AT.x, "place_y_m": AT.y, "actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}}
+	var battle := Battle.from_dict({"id": 1, "att": foes, "def": mine, "rounds": 0, "start_day": s.absolute_day(), "town": town,
+		"place_x_m": AT.x, "place_y_m": AT.y, "actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
 	for side: String in BattleSystem.SIDES:
 		for code: String in battle[side]:
 			BattleBreak.bring(battle, side, code)
@@ -131,17 +131,17 @@ func test_a_unit_breaks_alone_at_20() -> void:
 func test_a_reserve_stands_in_its_cell_the_next_day() -> void:
 	_one_tier(0, 0)
 	var f := _field(4, 3)
-	var battle: Dictionary = f["battle"]
+	var battle: Battle = f["battle"]
 	var second: Array = f["ours"].filter(func(code: String) -> bool: return int(BattleLines.cell_of(battle, code)["line"]) == BattleCells.SECOND)
 	assert_eq(second.size(), 1)
 	var file := int(BattleLines.cell_of(battle, second[0])["file"])
 	var before := BattleLines.holder(battle, "def", BattleCells.FRONT, file)
 	Regiment.edit_of(f["state"], before).morale = 0
 	_day(f)
-	assert_eq(battle["broken"].keys(), [before])
+	assert_eq(battle.flight.broken.keys(), [before])
 	_day(f)
 	assert_eq(BattleLines.cell_of(battle, second[0]), {"line": BattleCells.FRONT, "file": file})
-	assert_eq(int(battle["formed_day"][second[0]]), f["state"].absolute_day() - 1, "it crosses one pitch in a day")
+	assert_eq(int(battle.ground.formed_day[second[0]]), f["state"].absolute_day() - 1, "it crosses one pitch in a day")
 
 
 func test_beaten_at_half() -> void:

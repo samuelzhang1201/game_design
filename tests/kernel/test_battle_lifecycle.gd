@@ -145,15 +145,15 @@ func test_field_contact_starts_one_battle() -> void:
 	_foe(s, f, at + Vector2i(1000, 0))
 	var events := BattleSystem.settle_day(repo, s)
 	assert_eq(s.battles.size(), 1, "one battle")
-	var b: Dictionary = s.battles[0]
-	assert_eq(b["att"], [p], "the marching side attacks")
-	assert_eq(b["def"], [f])
-	assert_eq(int(b["start_day"]), s.absolute_day())
-	assert_eq(int(b["rounds"]), 1, "the first round is fought the day they meet")
-	assert_eq(String(b["town"]), "", "in the open")
-	assert_eq(Vector2i(int(b["place_x_m"]), int(b["place_y_m"])), at + Vector2i(500, 0),
+	var b: Battle = s.battles[0]
+	assert_eq(b.att, [p], "the marching side attacks")
+	assert_eq(b.def, [f])
+	assert_eq(int(b.start_day), s.absolute_day())
+	assert_eq(int(b.rounds), 1, "the first round is fought the day they meet")
+	assert_eq(String(b.town), "", "in the open")
+	assert_eq(Vector2i(int(b.spot.place_x_m), int(b.spot.place_y_m)), at + Vector2i(500, 0),
 		"fought on the ground between the two")
-	assert_gt(int(b["id"]), 0)
+	assert_gt(int(b.id), 0)
 	assert_ne(ArmyRoute.order_of(repo, s, p), ArmySystem.ORDER_MARCH, "the column halts to fight")
 	assert_ne(s.foes[f].order, ArmySystem.ORDER_MARCH)
 	assert_eq(_kinds(events, "start").size(), 1)
@@ -201,11 +201,11 @@ func test_town_contact_needs_a_garrison() -> void:
 	assert_eq(ArmyGround.garrison_town(repo, s, p), town)
 	BattleSystem.settle_day(repo, s)
 	assert_eq(s.battles.size(), 1, "the garrison is attacked")
-	var fight: Dictionary = s.battles[0]
-	assert_eq(String(fight["town"]), town)
-	assert_eq(fight["att"], [f], "the foe assaults the town")
-	assert_eq(fight["def"], [p])
-	assert_eq(Vector2i(int(fight["place_x_m"]), int(fight["place_y_m"])), town_m, "fought at the town")
+	var fight: Battle = s.battles[0]
+	assert_eq(String(fight.town), town)
+	assert_eq(fight.att, [f], "the foe assaults the town")
+	assert_eq(fight.def, [p])
+	assert_eq(Vector2i(int(fight.spot.place_x_m), int(fight.spot.place_y_m)), town_m, "fought at the town")
 	# the unit on the town's seat garrisons it standing by (ArmyGround.seated_in)
 	var s2 := _campaign(7)
 	_place(s2, p, town_m)
@@ -375,9 +375,9 @@ func test_battle_keeps_its_id_beyond_five_rounds_and_rout_until_separation() -> 
 	var events := BattleSystem.settle_day(repo, s2)
 	assert_eq(s2.battles.size(), 1, "the defender broke but remains exposed in contact")
 	assert_eq(_kinds(events, "end").size(), 0)
-	var battle: Dictionary = s2.battles[0]
-	var routed_id := int(battle["id"])
-	assert_eq(String(battle["routed_side"]), "def")
+	var battle: Battle = s2.battles[0]
+	var routed_id := int(battle.id)
+	assert_eq(String(battle.flight.routed_side), "def")
 	assert_eq(BattleOrders.kind(battle, "def"), "retreat")
 	assert_eq(int(BattleSystem.battle_of(s2, p)["id"]), routed_id)
 	assert_eq(ArmyRoute.order_of(repo, s2, p), ArmySystem.ORDER_MARCH, "the routed fall back to a town")

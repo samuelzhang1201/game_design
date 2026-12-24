@@ -53,9 +53,9 @@ func test_frozen_save_flags_reject_writers_and_missing_values() -> void:
 		ProjectSettings.globalize_path("user://screen_snapshot.png")])).get("error", ""), "", "output aliases must not overwrite each other")
 
 ## A field battle of the one unit `code`, which holds the middle of its front and faces 90 degrees.
-func _battle_of(code: String) -> Dictionary:
-	return {"town": "", "place_x_m": 200, "place_y_m": 300, "att": [], "def": [code], "deployment_axis_deg": 90,
-		"cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1}
+func _battle_of(code: String) -> Battle:
+	return Battle.from_dict({"town": "", "place_x_m": 200, "place_y_m": 300, "att": [], "def": [code], "deployment_axis_deg": 90,
+		"cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1})
 
 
 func test_frozen_capture_checks_actual_nodes_and_unchanged_state() -> void:

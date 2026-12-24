@@ -144,7 +144,7 @@ func test_a_fallen_duellist_stays_down() -> void:
 ## A game with one battle of this id.
 static func _fighting(id: int) -> GameState:
 	var state := GameState.new()
-	state.battles = [{"id": id, "att": [], "def": []}]
+	state.battles = [Battle.from_dict({"id": id, "att": [], "def": []})]
 	return state
 
 

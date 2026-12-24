@@ -400,8 +400,8 @@ func test_a_besieged_garrison_leaves_only_by_order() -> void:
 	Regiment.edit_of(f.state, f.b).order = ArmySystem.ORDER_MARCH
 	BattleContacts.detect_contacts(f.repo, f.state)
 	var fight := BattleSystem.battle_of(f.state, f.b)
-	assert_false(fight.is_empty(), "marching out, it fights")
-	assert_true(besieger in (fight.get("att", []) as Array) + (fight.get("def", []) as Array), "against the besieger")
+	assert_false(fight == null, "marching out, it fights")
+	assert_true(besieger in (fight.att as Array) + (fight.def as Array), "against the besieger")
 
 
 func test_two_pairs_that_meet_at_once_fight_one_battle() -> void:
@@ -465,7 +465,7 @@ func test_a_worn_unit_touching_the_foe_stays_out_of_a_battle_under_way() -> void
 	assert_true(BattleSystem.battle_of(f.state, f.b).is_empty())
 	Regiment.edit_of(f.state, f.b).morale = int(f.repo.bal("battle_break_morale")) + 1
 	BattleContacts.detect(f.repo, f.state, [])
-	assert_eq(int(BattleSystem.battle_of(f.state, f.b).get("id", -1)), int(f.battle.id))
+	assert_eq(int(BattleSystem.battle_of(f.state, f.b).id), int(f.battle.id))
 
 
 func test_a_worn_unit_that_meets_the_foe_does_not_lose_it_for_the_friend_beside_it() -> void:
@@ -475,9 +475,9 @@ func test_a_worn_unit_that_meets_the_foe_does_not_lose_it_for_the_friend_beside_
 		if friend:
 			_stand(f, f.b, Vector2i(4000, 3000))
 		BattleContacts.detect(f.repo, f.state, [])
-		var battle: Dictionary = f.state.battles[0]
+		var battle: Battle = f.state.battles[0]
 		var side := BattleRules.side_of(battle, f.a)
-		assert_eq(f.b in battle[side], friend)
+		assert_eq(f.b in battle.units(side), friend)
 		assert_eq(BattleBreak.settle(f.repo, f.state, battle), [f.a] as Array[String])
 		assert_eq(BattleBreak.beaten(f.repo, f.state, battle, side), not friend, "alone it is beaten")
 

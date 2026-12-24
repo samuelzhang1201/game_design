@@ -11,7 +11,7 @@ func test_orders_reserve_and_execute_once() -> void:
 	var mine := state.regiments.keys()
 	mine.sort()
 	var code := String(mine[0])
-	state.battles.append({"id": 992, "att": [code], "def": [state.foes.keys()[0]], "rounds": 0})
+	state.battles.append(Battle.from_dict({"id": 992, "att": [code], "def": [state.foes.keys()[0]], "rounds": 0}))
 	_thousand(state, code)
 	state.metrics["treasury"] = 98.0
 	Regiment.edit_of(state, code).morale = 50
@@ -55,8 +55,8 @@ func _fixture() -> Dictionary:
 	var mine := state.regiments.keys()
 	mine.sort()
 	var code := String(mine[0])
-	var battle := {"id": 993, "att": [code], "def": [state.foes.keys()[0]], "rounds": 0,
-		"place_x_m": 0, "place_y_m": 0}
+	var battle := Battle.from_dict({"id": 993, "att": [code], "def": [state.foes.keys()[0]], "rounds": 0,
+		"place_x_m": 0, "place_y_m": 0})
 	state.battles.append(battle)
 	_thousand(state, code)
 	state.metrics["treasury"] = 100.0

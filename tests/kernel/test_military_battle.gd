@@ -95,9 +95,9 @@ func test_failed_round_keeps_day_transaction_at_same_battle() -> void:
 	tier["eff_max"] = 1000
 	tier["rout"] = "none"
 	repo.battle_outcomes = [tier]
-	state.battles = [{"id": 1, "att": ["a"], "def": ["b"], "rounds": 0,
+	state.battles = [Battle.from_dict({"id": 1, "att": ["a"], "def": ["b"], "rounds": 0,
 		"town": "", "place_x_m": 0, "place_y_m": 0, "start_day": state.absolute_day(), "cells_version": 1,
-		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}}]
+		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})]
 	# The two stand in their cells, their lines closed, before the day's cursor is frozen.
 	SuiteData.open_country(repo)
 	var attacker := Regiment.edit_of(state, "a")

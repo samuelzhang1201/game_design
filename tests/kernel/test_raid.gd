@@ -166,8 +166,8 @@ func test_no_take_off_the_target_or_in_a_battle_or_out_of_raid() -> void:
 	assert_eq(RaidSystem.day_take(repo, s, h), 0, "only a raiding host takes")
 	_raid(s, h, cell)
 	var c0: String = EnemyAi.regiments_of(s, h)[0]
-	s.battles.append({"id": 99, "att": [c0], "def": [], "start_day": 1, "rounds": 1,
-		"place_x_m": 0, "place_y_m": 0, "town": ""})
+	s.battles.append(Battle.from_dict({"id": 99, "att": [c0], "def": [], "start_day": 1, "rounds": 1,
+		"place_x_m": 0, "place_y_m": 0, "town": ""}))
 	assert_eq(RaidSystem.day_take(repo, s, h), 0, "a host fighting takes nothing")
 	s.battles.clear()
 	Regiment.edit_of(s, c0).tie.disengaging = 1
@@ -374,7 +374,7 @@ func test_routed_raider_pays_spoils_once_on_the_day() -> void:
 		return
 	assert_eq(int(paid[0]["spoils"]), 900, "1800 x 500 / 1000")
 	assert_eq(float(s.metrics["strategic"]), strategic + 900.0)
-	var place := Words.text(repo, s, BattleSystem.place_label(repo, s, ends[0]))
+	var place := Words.text(repo, s, BattleSystem.event_place_label(repo, s, ends[0]))
 	assert_eq(Words.text(repo, s, _last_log(s).get("reason", "")), "spoils: %s routed at %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, s, h)), place])
 	assert_eq(int(s.ai_hosts[h].plunder), 0)
 	var again := RaidSystem.settle_day(repo, s, events)

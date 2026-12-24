@@ -83,7 +83,7 @@ func _join_fixture(martial: int, boldness: int) -> Dictionary:
 	f.repo.balance["army_run_martial_weight"] = 5
 	f.repo.balance["army_run_min_score"] = 100
 	var dest := (f.start as Vector2i) + Vector2i(2300, 0)
-	f.state.battles.append({"id": 7, "att": [f.other], "def": [], "place_x_m": dest.x, "place_y_m": dest.y})
+	f.state.battles.append(Battle.from_dict({"id": 7, "att": [f.other], "def": [], "place_x_m": dest.x, "place_y_m": dest.y}))
 	return f
 
 func test_fixture_numbers() -> void:
@@ -231,7 +231,7 @@ func test_tuning_changes_voluntary_choice_but_never_creates_a_reason() -> void:
 func test_a_battle_beyond_reach_of_the_destination_gives_no_reason() -> void:
 	var f := _fixture(1000)
 	var far := (f.start as Vector2i) + Vector2i(2300 + int(f.repo.bal("battle_contact_km") * 1000) + 1, 0)
-	f.state.battles.append({"id": 7, "att": [f.other], "def": [], "place_x_m": far.x, "place_y_m": far.y})
+	f.state.battles.append(Battle.from_dict({"id": 7, "att": [f.other], "def": [], "place_x_m": far.x, "place_y_m": far.y}))
 	_begin(f)
 	_substeps(f.repo, f.state, 0, 10)
 	assert_eq(_walked(f), 767)
@@ -450,8 +450,8 @@ func test_key_point_yields_to_new_higher_priority_contexts() -> void:
 					"gait:pursue": {"status": "received", "request": {"task": "pursue", "target_unit": "unseen"},
 						"track": {"phase": "follow"}}}}
 			"join_battle":
-				f.state.battles.append({"id": 7, "att": [f.other], "def": [],
-					"place_x_m": entry.dest_x_m, "place_y_m": entry.dest_y_m})
+				f.state.battles.append(Battle.from_dict({"id": 7, "att": [f.other], "def": [],
+					"place_x_m": entry.dest_x_m, "place_y_m": entry.dest_y_m}))
 		UnitGait.refresh(f.repo, f.state, f.code, entry)
 		assert_eq(String(entry.gait.reason), reason)
 

@@ -307,21 +307,21 @@ func test_the_kernels_winner_wins_on_the_field() -> void:
 	var f := _field()
 	var repo: DataRepository = f["repo"]
 	var state: GameState = f["state"]
-	var battle: Dictionary = state.battles[0]
+	var battle: Battle = state.battles[0]
 	repo.balance["battle_standoff_days"] = 1
 	repo.balance["parley_min_fit_men"] = 300  # the fixture's foe is 306 men
 	var formed := {}
 	for side: String in BattleSystem.SIDES:
-		for code: String in battle[side]:
+		for code: String in battle.units(side):
 			formed[code] = state.absolute_day()
-	battle["formed_day"] = formed
+	battle.ground.formed_day = formed
 	var at := Units.at_m(repo, state, String(f["own"]))
 	state.king_state["x_m"] = at.x
 	state.king_state["y_m"] = at.y
 	repo.balance["duel_odds_min_permille"] = 1000  # the crown's champion wins
 	repo.balance["duel_odds_max_permille"] = 1000
 	repo.duel_fates = [{"fate": "killed", "weight": 1}]
-	var offer := BattleParley.offer(repo, state, int(battle["id"]))
+	var offer := BattleParley.offer(repo, state, int(battle.id))
 	assert_eq(offer.status, "blocked", "the king is asked")
 	var crown := BattleParley.champions(repo, state, battle, BattleParley.crown_side(state, battle))
 	var duel: Dictionary = BattleParley.choose(repo, state, String(offer.decision.token), "champion:" + crown[0]).duel

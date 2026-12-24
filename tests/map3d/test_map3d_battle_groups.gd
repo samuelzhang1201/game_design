@@ -9,11 +9,11 @@ const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
 
 ## A field battle of the one unit `code`, standing at `at` (whole metres) in the middle of its front
 ## and facing `facing` degrees; the men it has now are those it entered with.
-func _battle_of(state: GameState, code: String, at: Vector2i, facing := 0) -> Dictionary:
+func _battle_of(state: GameState, code: String, at: Vector2i, facing := 0) -> Battle:
 	Regiment.edit_of(state, code).x_m = at.x
 	Regiment.edit_of(state, code).y_m = at.y
-	var battle := {"id": 1, "town": "", "rounds": 0, "place_x_m": at.x, "place_y_m": at.y, "att": [], "def": [code],
-		"deployment_axis_deg": facing, "cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1}
+	var battle := Battle.from_dict({"id": 1, "town": "", "rounds": 0, "place_x_m": at.x, "place_y_m": at.y, "att": [], "def": [code],
+		"deployment_axis_deg": facing, "cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1})
 	BattleReport.enroll(state, battle, code, "def")
 	state.king_state["x_m"] = at.x  # the king is by: he sees his losses as they fall
 	state.king_state["y_m"] = at.y

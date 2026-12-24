@@ -425,8 +425,8 @@ func test_a_pan_places_no_figure_and_their_boxes_follow() -> void:
 	var at := ArmyRoute.pack_to_metres(repo, target)
 	Regiment.edit_of(st, code).x_m = at.x
 	Regiment.edit_of(st, code).y_m = at.y
-	st.battles = [{"place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [], "def": [code], "deployment_axis_deg": 0,
-		"cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1}]
+	st.battles = [Battle.from_dict({"place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [], "def": [code], "deployment_axis_deg": 0,
+		"cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1})]
 	units.refresh()
 	var piece := units.built_piece(code)
 	assert_true(piece.in_battle())

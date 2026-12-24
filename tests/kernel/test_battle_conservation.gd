@@ -22,8 +22,8 @@ func _fixture() -> Dictionary:
 				"identity": "commoner" if identity == "common" else "noble", "initial": count,
 				"fit": count, "wounded": 0, "dead": 0, "captured_current": 0, "released": 0})
 	var enemy := String(state.foes.keys()[0])
-	var battle := {"id": 5551, "att": [code], "def": [enemy], "rounds": 0,
-		"start_day": state.absolute_day(), "place_x_m": 0, "place_y_m": 0, "town": ""}
+	var battle := Battle.from_dict({"id": 5551, "att": [code], "def": [enemy], "rounds": 0,
+		"start_day": state.absolute_day(), "place_x_m": 0, "place_y_m": 0, "town": ""})
 	state.battles.append(battle)
 	return {"repo": repo, "state": state, "code": code, "extra": extra, "enemy": enemy, "battle": battle}
 

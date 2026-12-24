@@ -12,9 +12,9 @@ func _fixture() -> Dictionary:
 	var codes := state.regiments.keys()
 	codes.sort()
 	var enemy := String(state.foes.keys()[0])
-	var battle := {"id": 9444, "att": [codes[0], codes[1]], "def": [enemy], "rounds": 0,
+	var battle := Battle.from_dict({"id": 9444, "att": [codes[0], codes[1]], "def": [enemy], "rounds": 0,
 		"town": "", "place_x_m": 0, "place_y_m": 0,
-		"actions": {"att": {"kind": "hold"}, "def": {"kind": "retreat"}}}
+		"actions": {"att": {"kind": "hold"}, "def": {"kind": "retreat"}}})
 	state.battles = [battle]
 	var a := String(codes[0])
 	Regiment.edit_of(state, a).x_m = 5000
@@ -257,8 +257,8 @@ func test_pending_action_keeps_its_received_region_through_replacement_and_json(
 	f.battle["pending_round"] = {"unit_actions": {f.a: BattleRounds.unit_action(f.repo, f.state, f.battle, f.a)}}
 	assert_eq(_receive(f, "other-region", {"region": f.outside}).status, "received")
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
-	var battle: Dictionary = back.battles[0]
+	var battle: Battle = back.battles[0]
 	assert_eq(BattleRounds.unit_action(f.repo, back, battle, f.a).pursuit_region, f.inside)
 	assert_eq(BattleEngagement.pair_of(BattleEngagement.pairs(f.repo, back, battle), f.a).get("def", ""), f.enemy)
-	battle.erase("pending_round")
+	battle.pending_round = {}
 	assert_eq(BattleEngagement.pair_of(BattleEngagement.pairs(f.repo, back, battle), f.a), {}, "the new order's region lies beyond it")

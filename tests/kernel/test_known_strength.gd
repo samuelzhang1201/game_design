@@ -19,7 +19,7 @@ func before_each() -> void:
 
 
 ## The two units in a battle, `men` strong each as they came.
-func _battle(men: int) -> Dictionary:
+func _battle(men: int) -> Battle:
 	own = ""
 	for code: String in state.regiments:
 		if Units.within(Units.at_m(repo, state, code), Units.at_m(repo, state, foe), 2000):
@@ -72,8 +72,8 @@ func test_an_own_unit_far_from_the_king_stands_as_last_reported() -> void:
 	state.king_state["y_m"] = at.y
 	assert_true(BattlePresentation.awaits_report(repo, state, own), "nobody has told him")
 	assert_false(KnownStrength.of(repo, state, battle, own).stale, "nor has there been anything to tell")
-	battle["rounds"] = 2
-	battle["last_resolved_day"] = state.absolute_day()
+	battle.rounds = 2
+	battle.last_resolved_day = state.absolute_day()
 	Personnel.move(repo, state, own, "fit", "dead", 400)
 	Regiment.edit_of(state, own).morale = 21
 	var known := KnownStrength.of(repo, state, battle, own)

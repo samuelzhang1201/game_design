@@ -277,15 +277,15 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 	assert_eq(state.day_resolution["battle_step"], "fighting",
 		"the saved cursor pauses after substep contact and before that battle's first round")
 	assert_eq(state.battles.size(), 1)
-	var battle: Dictionary = state.battles[0]
-	var p := String((battle["def"] as Array)[0])
-	var f := String((battle["att"] as Array)[0])
+	var battle: Battle = state.battles[0]
+	var p := String((battle.def as Array)[0])
+	var f := String((battle.att as Array)[0])
 	var blocked_p := int(state.regiments[p].x_m)
 	var blocked_f := int(state.foes[f].x_m)
 	assert_eq(blocked_p, p_start + 1000, "the player completes the daily movement budget before contact")
 	assert_eq(blocked_f, foe_start - 1000, "the foe completes the daily movement budget before contact")
 	assert_eq(int(state.foes[f].x_m), int(state.regiments[p].x_m))
-	assert_eq(int(battle["rounds"]), 0, "no battle round before confirmation")
+	assert_eq(int(battle.rounds), 0, "no battle round before confirmation")
 	assert_eq(int(state.day_resolution["march_entries"][unrelated]["x_m"]),
 		int(state.regiments[unrelated].x_m), "the unrelated column's saved cursor matches its moved state")
 	var pending: Dictionary = state.day_resolution["pending_decision"]

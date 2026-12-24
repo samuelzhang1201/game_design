@@ -15,12 +15,12 @@ func before_each() -> void:
 	assert_eq(MilitaryReorganization.reconcile(repo, state).status, "complete")
 	ours.assign(__first_two(state.regiments))
 	theirs.assign(__first_two(state.foes))
-	state.battles = [{"id": 9911, "att": theirs.duplicate(), "def": ours.duplicate(), "rounds": 3, "town": "",
+	state.battles = [Battle.from_dict({"id": 9911, "att": theirs.duplicate(), "def": ours.duplicate(), "rounds": 3, "town": "",
 		"place_x_m": 32000, "place_y_m": 30000, "start_day": 1, "formed_day": {ours[0]: 1, theirs[0]: 1},
 		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}, "reports": [{"unit": ours[0], "loss": 9}],
 		"group_size_version": 2, "group_size_men": 100, "group_size_reason": "", "group_size_regroup_pending": false,
 		"geometry_version": 1, "geometry_reason": "", "line_slot_m": {ours[0]: [1, 2]},
-		"groups": {}, "group_facing": {}, "group_anchor_m": {}}]
+		"groups": {}, "group_facing": {}, "group_anchor_m": {}})]
 	BattleFormation.ensure(state.battles[0])
 	for side: Array in [ours, theirs]:
 		for i: int in side.size():
@@ -46,18 +46,18 @@ func __first_two(table: Dictionary) -> Array:
 func test_an_old_battle_is_laid_out_in_cells() -> void:
 	var before := state.to_dict()
 	assert_eq(MilitaryReorganization.reconcile(repo, state).status, "complete")
-	var battle: Dictionary = state.battles[0]
-	assert_eq(int(battle["cells_version"]), 1)
-	assert_eq(battle["brought"], {"att": theirs, "def": ours})
+	var battle: Battle = state.battles[0]
+	assert_eq(int(battle.ground.cells_version), 1)
+	assert_eq(battle.flight.brought, {"att": theirs, "def": ours})
 	for side: Array in [ours, theirs]:
 		for code: String in side:
 			assert_false(BattleLines.cell_of(battle, code).is_empty(), code)
 			assert_false(Units.record(state, code).extra.has("group_next_slot"))
 			assert_false(Units.record(state, code).tie.charge != null)
-	assert_eq(int(battle["joined_day"]), state.absolute_day(), "it was fighting: its lines are closed")
+	assert_eq(int(battle.ground.joined_day), state.absolute_day(), "it was fighting: its lines are closed")
 	for key: String in BattleCellsMigration.OLD_KEYS:
 		assert_false(battle.has(key), key)
-	assert_eq(int(battle["rounds"]), 3)
+	assert_eq(int(battle.rounds), 3)
 	assert_eq(battle["reports"], [{"unit": ours[0], "loss": 9}])
 	assert_eq(BattleOrders.kind(battle, "att"), "attack")
 	var after := state.to_dict()

@@ -34,17 +34,17 @@ func _fixture(gap := 3300) -> Dictionary:
 		stored.morale = 100
 		stored.order = ArmySystem.ORDER_STANDBY
 		stored.unset("camp_town")
-	var a := {"id": 1, "att": [f1], "def": [p1], "rounds": 1, "start_day": 0,
+	var a := Battle.from_dict({"id": 1, "att": [f1], "def": [p1], "rounds": 1, "start_day": 0,
 		"town": "", "place_x_m": 1000, "place_y_m": 1000,
-		"actions": {"def": {"kind": "attack"}, "att": {"kind": "hold"}}}
-	var b := {"id": 2, "att": [p2], "def": [f2], "rounds": 3, "start_day": 0,
-		"town": "", "place_x_m": 1300, "place_y_m": 1000, "actions": {}}
+		"actions": {"def": {"kind": "attack"}, "att": {"kind": "hold"}}})
+	var b := Battle.from_dict({"id": 2, "att": [p2], "def": [f2], "rounds": 3, "start_day": 0,
+		"town": "", "place_x_m": 1300, "place_y_m": 1000, "actions": {}})
 	state.battles = [a, b]
-	for battle: Dictionary in state.battles:
+	for battle: Battle in state.battles:
 		BattleFormation.ensure(battle)
 		BattleRules.freeze(repo, state, battle)
 		BattleDeployment.choose_ground(repo, state, battle)
-		battle["deployed_day"] = state.absolute_day()
+		battle.ground.deployed_day = state.absolute_day()
 	return {"repo": repo, "state": state, "a": a, "b": b, "p1": p1, "p2": p2, "f1": f1, "f2": f2}
 
 

@@ -51,7 +51,7 @@ func _stand(s: GameState, code: String, at: Vector2i) -> void:
 
 
 func _in_battle(s: GameState, code: String) -> void:
-	s.battles = [{"id": 1, "att": [code], "def": [], "rounds": 0, "town": "", "actions": {}}]
+	s.battles = [Battle.from_dict({"id": 1, "att": [code], "def": [], "rounds": 0, "town": "", "actions": {}})]
 
 
 func _radius(s: GameState, code: String) -> int:

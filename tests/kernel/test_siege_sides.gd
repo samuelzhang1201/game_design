@@ -290,9 +290,9 @@ func test_crown_besieger_does_not_fight_the_defenders_before_the_assault() -> vo
 	BattleContacts.detect_contacts(repo, s)
 	assert_eq(s.battles.size(), 1, "a unit outside the record fights them")
 	if s.battles.size() == 1:
-		var b: Dictionary = s.battles[0]
-		assert_eq(String(b["town"]), "", "in the field")
-		assert_false(f.crown in (b["att"] as Array) or f.crown in (b["def"] as Array), "the besieger stays out")
+		var b: Battle = s.battles[0]
+		assert_eq(String(b.town), "", "in the field")
+		assert_false(f.crown in (b.att as Array) or f.crown in (b.def as Array), "the besieger stays out")
 
 
 func test_raised_flag_gives_the_town_battle_with_the_crown_attacking() -> void:
@@ -305,10 +305,10 @@ func test_raised_flag_gives_the_town_battle_with_the_crown_attacking() -> void:
 	BattleContacts.detect_contacts(repo, s)
 	assert_eq(s.battles.size(), 1, "one battle a town")
 	if s.battles.size() == 1:
-		var b: Dictionary = s.battles[0]
-		assert_eq(String(b["town"]), town, "the town battle")
-		assert_eq(b["att"], [f.crown], "the crown storms")
-		assert_false((b["def"] as Array).is_empty())
-		for c: String in b["def"]:
+		var b: Battle = s.battles[0]
+		assert_eq(String(b.town), town, "the town battle")
+		assert_eq(b.att, [f.crown], "the crown storms")
+		assert_false((b.def as Array).is_empty())
+		for c: String in b.def:
 			assert_true(c in SiegeSystem.defenders_of(repo, s, town), c + " holds the works")
-		assert_eq(String((b["actions"] as Dictionary)["att"]["kind"]), "attack", "the ordered assault")
+		assert_eq(String((b.conduct.actions as Dictionary)["att"]["kind"]), "attack", "the ordered assault")

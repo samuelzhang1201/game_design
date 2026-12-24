@@ -68,7 +68,7 @@ func test_other_receipts_keep_their_request() -> void:
 func test_spent_receipts_are_dropped() -> void:
 	state.military_events.clear()
 	state.tick = 5
-	state.battles = [{"id": 7}]
+	state.battles = [Battle.from_dict({"id": 7})]
 	var last_month := Calendar.absolute_day(4, 1)
 	var spent := ["desertion:%d:x" % (last_month - 1), "military_wages:3", "forage:3:x", "hazard:3:x:h", "recovery:3:x",
 		"battle:6:round:1", "battle:6:round:1:personnel", "family:battle:6:round:1:x"]

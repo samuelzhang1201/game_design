@@ -24,10 +24,10 @@ func _filled() -> GameState:
 		"host": "raid_main", "wounded_arms": {"infantry": 2, "archer": 1}})
 	s.ai_hosts["raid_main"] = HostMind.from_dict({"mode": "ADVANCE", "role": "main", "target": "burg_3",
 		"regiments": [code], "plunder": 12, "assault": 0, "next_think": 17, "sieged_days": 0})
-	s.battles.append({"id": 1, "x_m": 5100, "y_m": -620, "start_day": 16, "rounds": 2,
+	s.battles.append(Battle.from_dict({"id": 1, "x_m": 5100, "y_m": -620, "start_day": 16, "rounds": 2,
 		"attackers": [code], "defenders": ["player_reg"], "stance": {"player_reg": "hold"},
 		"log": [{"round": 1, "eff": 640, "lines": ["The raiders press the ford."]}],
-		"decided": false, "tier": ""})
+		"decided": false, "tier": ""}))
 	s.foe_next_id = 4
 	return s
 
@@ -68,7 +68,7 @@ func test_foes_ai_hosts_battles_round_trip() -> void:
 	assert_eq(back.foes[code].y_m, -620, "a negative metre survives")
 	assert_eq(String(back.ai_hosts["raid_main"].mode), "ADVANCE")
 	assert_eq(back.battles.size(), 1)
-	var b: Dictionary = back.battles[0]
+	var b: Battle = back.battles[0]
 	assert_eq((b["attackers"] as Array)[0], code, "the battle's attackers list survives in order")
 	assert_eq(int(((b["log"] as Array)[0] as Dictionary)["eff"]), 640, "nested log lines survive")
 	assert_false(bool(b["decided"]))
@@ -147,7 +147,7 @@ func test_a_saved_battle_round_trips_bit_exact() -> void:
 	var engine := TickEngine.new(repo)
 	Play.day(engine, state, true)
 	assert_eq(state.battles.size(), 1)
-	var battle: Dictionary = state.battles[0]
+	var battle: Battle = state.battles[0]
 	for key: String in ["cells", "cells_version", "joined_day", "brought", "formed_day"]:
 		assert_true(battle.has(key), key)
 	var text := JSON.stringify(state.to_dict(), "", true)

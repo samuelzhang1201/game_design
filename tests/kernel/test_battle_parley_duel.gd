@@ -14,19 +14,19 @@ func _battle(second := false) -> Dictionary:
 	var repo := SuiteData.with_standoff(SuiteData.loaded())
 	var s := Scenario.contact(repo, 10)
 	BattleContacts.detect_contacts(repo, s)
-	var b: Dictionary = s.battles[0]
+	var b: Battle = s.battles[0]
 	if second:
 		# a second crown line beside the first, with its own named commander
 		var code := String(Play.land_regiments(repo, 400)[2])
-		var first: Regiment = s.regiments[String(b["def"][0])]
+		var first: Regiment = s.regiments[String(b.def[0])]
 		Play.place(repo, s, code, Vector2i(first.x_m, first.y_m), ArmySystem.ORDER_STANDBY)
-		b["def"].append(code)
+		b.def.append(code)
 	var formed := {}
 	for side: String in ["att", "def"]:
-		for code: String in b[side]:
+		for code: String in b.units(side):
 			formed[code] = s.absolute_day()
-	b["formed_day"] = formed
-	for code: String in b["att"]:
+	b.ground.formed_day = formed
+	for code: String in b.att:
 		Regiment.edit_of(s, code).host = HOST
 	s.ai_hosts[HOST] = HostMind.from_dict({})
 	var f := {"repo": repo, "state": s, "battle": b, "crown": BattleParley.champions(repo, s, b, "def"),

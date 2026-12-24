@@ -32,13 +32,13 @@ func _fixture(survivor: int) -> Dictionary:
 			state.law_in_force["unit:" + code] = {"ransom": {"value": "execute", "decree_id": 99}}
 	state.tick = 1
 	state.day = 7
-	var b1 := {"id": 1, "att": [f1], "def": [p1], "town": "", "rounds": 1, "start_day": 5, "place_x_m": 0, "place_y_m": 0, "actions": {},
+	var b1 := Battle.from_dict({"id": 1, "att": [f1], "def": [p1], "town": "", "rounds": 1, "start_day": 5, "place_x_m": 0, "place_y_m": 0, "actions": {},
 		"parley": {"agreed": {"noble_ransom": {"policy": "allow", "until_day": state.absolute_day()}},
-			"parties": {"att": [f1], "def": [p1]}}}
-	var b2 := {"id": 2, "att": [p2], "def": [f2], "town": "T" if survivor == 2 else "", "rounds": 3, "start_day": 3, "place_x_m": 80, "place_y_m": 0, "actions": {},
-		"parley": {"agreed": {}, "parties": {"att": [p2], "def": [f2]}}}
+			"parties": {"att": [f1], "def": [p1]}}})
+	var b2 := Battle.from_dict({"id": 2, "att": [p2], "def": [f2], "town": "T" if survivor == 2 else "", "rounds": 3, "start_day": 3, "place_x_m": 80, "place_y_m": 0, "actions": {},
+		"parley": {"agreed": {}, "parties": {"att": [p2], "def": [f2]}}})
 	state.battles = [b1, b2]
-	for b: Dictionary in state.battles:
+	for b: Battle in state.battles:
 		BattleFormation.ensure(b)
 		BattleDeployment.lay_out(repo, state, b)
 	BattleMerge.day(repo, state)

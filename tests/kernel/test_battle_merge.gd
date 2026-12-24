@@ -25,18 +25,18 @@ func _fixture(f2_at := Vector2i(3000, 0), p2_at := Vector2i.MAX) -> Dictionary:
 		p2: p2_at if p2_at != Vector2i.MAX else f2_at + Vector2i(3100, 0)}
 	for code: String in at:
 		_ready_unit(repo, state, code, at[code])
-	var b1 := {"id": 1, "att": [f1], "def": [p1], "rounds": 1, "start_day": 5, "town": "",
-		"place_x_m": 0, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 1, "agreed": {}}}
-	var b2 := {"id": 2, "att": [p2], "def": [f2], "rounds": 3, "start_day": 3, "town": "",
-		"place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {"marker": 1}}}
+	var b1 := Battle.from_dict({"id": 1, "att": [f1], "def": [p1], "rounds": 1, "start_day": 5, "town": "",
+		"place_x_m": 0, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 1, "agreed": {}}})
+	var b2 := Battle.from_dict({"id": 2, "att": [p2], "def": [f2], "rounds": 3, "start_day": 3, "town": "",
+		"place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {"marker": 1}}})
 	state.battles = [b1, b2]
 	state.tick = 1
 	state.day = 7
-	for b: Dictionary in state.battles:
+	for b: Battle in state.battles:
 		BattleFormation.ensure(b)
 		for side: String in BattleSystem.SIDES:
-			BattleReport.enroll(state, b, String(b[side][0]), side)
-			BattleBreak.bring(b, side, String(b[side][0]))
+			BattleReport.enroll(state, b, String(b.units(side)[0]), side)
+			BattleBreak.bring(b, side, String(b.units(side)[0]))
 		BattleDeployment.choose_ground(repo, state, b)
 	return {"repo": repo, "state": state, "p1": p1, "p2": p2, "f1": f1, "f2": f2, "b1": b1, "b2": b2, "mine": mine}
 
@@ -117,20 +117,20 @@ func test_records_migrate_without_loss_or_doubling() -> void:
 	f.b2["reserves"] = {f.f2: {"since_day": 3, "reason": "r"}}
 	f.b2["broken"] = {f.f2: 36}
 	BattleMerge.day(f.repo, f.state)
-	var s: Dictionary = f.state.battles[0]
-	assert_eq(s.personnel_entries.size(), n1 + n2)
-	assert_eq(s.unit_entries.size(), 4)
-	assert_eq(s.unit_entries[f.p2].side, "def", "the absorbed crown unit sits on the crown side")
-	assert_eq(s.unit_entries[f.f2].side, "att")
-	for id: String in s.personnel_entries:
-		assert_eq(s.personnel_entries[id].side, BattleRules.side_of(s, String(s.personnel_entries[id].unit_code)))
-	assert_eq(s.event_checks["6"].token, "a", "the survivor's mark for a day stands")
-	assert_eq(s.event_checks["5"].token, "c")
-	assert_eq(s.event_reinforcements_consumed, [f.p2])
-	assert_eq(s.withdrawal_costs.size(), 1)
-	assert_true(s.reserves.has(f.f2))
-	assert_eq(s.brought, {"att": [f.f1, f.f2], "def": [f.p1, f.p2]}, "each side answers for all that were brought to it")
-	assert_eq(s.broken, {f.f2: 36})
+	var s: Battle = f.state.battles[0]
+	assert_eq(s.book.personnel_entries.size(), n1 + n2)
+	assert_eq(s.book.unit_entries.size(), 4)
+	assert_eq(s.book.unit_entries[f.p2].side, "def", "the absorbed crown unit sits on the crown side")
+	assert_eq(s.book.unit_entries[f.f2].side, "att")
+	for id: String in s.book.personnel_entries:
+		assert_eq(s.book.personnel_entries[id].side, BattleRules.side_of(s, String(s.book.personnel_entries[id].unit_code)))
+	assert_eq(s.happenings.event_checks["6"].token, "a", "the survivor's mark for a day stands")
+	assert_eq(s.happenings.event_checks["5"].token, "c")
+	assert_eq(s.happenings.event_reinforcements_consumed, [f.p2])
+	assert_eq(s.flight.withdrawal_costs.size(), 1)
+	assert_true(s.ground.reserves.has(f.f2))
+	assert_eq(s.flight.brought, {"att": [f.f1, f.f2], "def": [f.p1, f.p2]}, "each side answers for all that were brought to it")
+	assert_eq(s.flight.broken, {f.f2: 36})
 	assert_eq(int(s.rounds), 3)
 
 
@@ -160,7 +160,7 @@ func test_merged_side_of_eight_waits_and_comes_in() -> void:
 		_ready_unit(f.repo, f.state, code, Vector2i(0, -3100 * (i + 1)) if i < 3 else Vector2i(6100, 3100 * (i - 2)))
 		assert_true(BattleContacts.join(f.repo, f.state, int(battle.id), code, "def" if i < 3 else "att"))
 	assert_eq(BattleMerge.day(f.repo, f.state).size(), 1)
-	var s: Dictionary = f.state.battles[0]
+	var s: Battle = f.state.battles[0]
 	assert_eq(s.def.size(), 8)
 	var waiting: Array = s.def.filter(func(code: String) -> bool: return BattleLines.cell_of(s, code).is_empty())
 	assert_eq(waiting.size(), 2)

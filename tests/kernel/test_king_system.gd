@@ -74,7 +74,7 @@ func test_presence_uses_only_actual_battle_distance() -> void:
 	var state := SuiteData.campaign(repo, 42)
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
-	state.battles = [{"id": 73, "place_x_m": 1000 + int(repo.bal("king_battle_reach_m")), "place_y_m": 2000}]
+	state.battles = [Battle.from_dict({"id": 73, "place_x_m": 1000 + int(repo.bal("king_battle_reach_m")), "place_y_m": 2000})]
 	assert_true(KingSystem.present(repo, state, 73), "the configured radius includes its edge")
 	state.current_location = "some-other-place"
 	assert_true(KingSystem.present(repo, state, 73), "prose location cannot alter physical presence")
@@ -225,8 +225,8 @@ func test_safe_departure_keeps_existing_route_when_no_reachable_refuge_exists() 
 	repo.burgs.clear()
 	var code := String(state.regiments.keys()[0])
 	var army_before: Regiment = state.regiments[code].clone()
-	state.battles = [{"id": 97, "att": [code], "def": [], "start_day": state.absolute_day(),
-		"rounds": 0, "place_x_m": battle_at.x, "place_y_m": battle_at.y, "town": ""}]
+	state.battles = [Battle.from_dict({"id": 97, "att": [code], "def": [], "start_day": state.absolute_day(),
+		"rounds": 0, "place_x_m": battle_at.x, "place_y_m": battle_at.y, "town": ""})]
 	var battle_before := state.battles.duplicate(true)
 	var result := KingSystem.safe_departure(repo, state, 97)
 	assert_false(result.is_ok())
@@ -245,8 +245,8 @@ func test_successful_safe_departure_changes_only_the_king_route() -> void:
 	state.king_state = {"x_m": at.x, "y_m": at.y, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
 	var code := String(state.regiments.keys()[0])
-	state.battles = [{"id": 100, "att": [code], "def": [], "start_day": state.absolute_day(),
-		"rounds": 0, "place_x_m": at.x, "place_y_m": at.y, "town": ""}]
+	state.battles = [Battle.from_dict({"id": 100, "att": [code], "def": [], "start_day": state.absolute_day(),
+		"rounds": 0, "place_x_m": at.x, "place_y_m": at.y, "town": ""})]
 	var army_before := StateRecord.save_table(state.regiments)
 	var battle_before := state.battles.duplicate(true)
 	assert_true(KingSystem.present(repo, state, 100))
@@ -267,8 +267,8 @@ func test_passive_king_support_is_derived_and_disappears_when_out_of_range() -> 
 		Units.row(repo, code, state)))
 	state.king_state = {"x_m": pos.x, "y_m": pos.y, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
-	state.battles = [{"id": 98, "att": [code], "def": [], "start_day": state.absolute_day(),
-		"rounds": 0, "place_x_m": pos.x, "place_y_m": pos.y, "town": ""}]
+	state.battles = [Battle.from_dict({"id": 98, "att": [code], "def": [], "start_day": state.absolute_day(),
+		"rounds": 0, "place_x_m": pos.x, "place_y_m": pos.y, "town": ""})]
 	state.king_state["x_m"] += int(repo.bal("king_command_radius_m")) + 1
 	var base := BattleRounds.side_power(repo, state, [code], func(_c: String) -> String: return "steady", true)
 	state.king_state["x_m"] = pos.x
@@ -381,7 +381,7 @@ func test_the_king_is_at_the_battle_his_army_fights_however_far_its_line_stands_
 	var ours: String = state.regiments.keys()[0]
 	var theirs: String = state.foes.keys()[0]
 	var entry: Regiment = state.regiments[ours]
-	state.battles = [{"id": 73, "att": [theirs], "def": [ours], "place_x_m": int(entry.x_m) + 30000, "place_y_m": int(entry.y_m)}]
+	state.battles = [Battle.from_dict({"id": 73, "att": [theirs], "def": [ours], "place_x_m": int(entry.x_m) + 30000, "place_y_m": int(entry.y_m)})]
 	state.king_state["x_m"] = int(entry.x_m)
 	state.king_state["y_m"] = int(entry.y_m)
 	assert_true(KingSystem.present(repo, state, 73))
@@ -408,11 +408,11 @@ func test_the_king_sees_the_end_of_a_battle_his_men_have_run_from() -> void:
 	var end := {"kind": "end", "battle_id": 73, "att": [theirs], "def": [], "left": [{"code": ours, "side": "def", "why": "retreat"}],
 		"place_x_m": 200000 + reach, "place_y_m": 200000}
 	state.king_state["x_m"] = 200000 - 4 * reach
-	assert_true(KingSystem.attends(repo, state, end), "beside the men who ran")
+	assert_true(KingSystem.attends_event(repo, state, end), "beside the men who ran")
 	state.king_state["x_m"] = 200000 - reach
-	assert_true(KingSystem.attends(repo, state, end), "by the field the foe holds")
+	assert_true(KingSystem.attends_event(repo, state, end), "by the field the foe holds")
 	state.king_state["x_m"] = 200000 - 2 * reach
-	assert_false(KingSystem.attends(repo, state, end), "far from both")
+	assert_false(KingSystem.attends_event(repo, state, end), "far from both")
 
 
 ## The king by one wing of his line: the other wing, however far along it, takes his orders with no
@@ -431,7 +431,7 @@ func test_the_king_commands_and_sees_the_whole_line_of_the_battle_he_stands_at()
 	state.king_state["x_m"] = 200000 - reach
 	state.king_state["y_m"] = 200000
 	assert_false(KingSystem.can_command(repo, state, near), "out of a battle an order rides from here")
-	state.battles = [{"id": 73, "att": [foe], "def": [near, far], "place_x_m": 200000 + 2 * reach, "place_y_m": 200000}]
+	state.battles = [Battle.from_dict({"id": 73, "att": [foe], "def": [near, far], "place_x_m": 200000 + 2 * reach, "place_y_m": 200000})]
 	for code: String in [near, far]:
 		assert_true(KingSystem.can_command(repo, state, code))
 		assert_false(BattlePresentation.awaits_report(repo, state, code))

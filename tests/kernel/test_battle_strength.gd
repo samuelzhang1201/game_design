@@ -141,7 +141,7 @@ func test_unit_storming_weights_attack_permille_for_the_attacker_only() -> void:
 	repo.army_town_defence["walls|axemen"] = {"defend": 1150, "attack": 1200}
 	repo.army_town_defence["walls|infantry"] = {"defend": 1300, "attack": 1000}
 	repo.world_table("military", "unit_types")["axemen"]["crew"] = "1"
-	state.battles.append({"id": 1, "att": [code], "def": ["strength_foe"], "town": town})
+	state.battles.append(Battle.from_dict({"id": 1, "att": [code], "def": ["strength_foe"], "town": town}))
 	row["infantry"] = "0"
 	row["axemen"] = "600"
 	var axes := Strength.unit(repo, state, code, true)

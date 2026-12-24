@@ -21,17 +21,17 @@ func _fixture(a_skill := 5, b_skill := 7) -> Dictionary:
 		var e := Regiment.edit_of(state, code)
 		e.x_m = at[code].x
 		e.y_m = at[code].y
-	var b1 := {"id": 1, "att": [f1], "def": [p1], "rounds": 1, "start_day": 5, "town": "",
-		"place_x_m": 0, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 1, "agreed": {}}}
-	var b2 := {"id": 2, "att": [p2], "def": [f2], "rounds": 3, "start_day": 3, "town": "",
-		"place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {}}}
+	var b1 := Battle.from_dict({"id": 1, "att": [f1], "def": [p1], "rounds": 1, "start_day": 5, "town": "",
+		"place_x_m": 0, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 1, "agreed": {}}})
+	var b2 := Battle.from_dict({"id": 2, "att": [p2], "def": [f2], "rounds": 3, "start_day": 3, "town": "",
+		"place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {}}})
 	state.battles = [b1, b2]
 	state.tick = 1
 	state.day = 7
-	for b: Dictionary in state.battles:
+	for b: Battle in state.battles:
 		BattleFormation.ensure(b)
-		BattleReport.enroll(state, b, String(b["att"][0]), "att")
-		BattleReport.enroll(state, b, String(b["def"][0]), "def")
+		BattleReport.enroll(state, b, String(b.att[0]), "att")
+		BattleReport.enroll(state, b, String(b.def[0]), "def")
 		BattleDeployment.lay_out(repo, state, b)
 		BattleCommand.update_battle(repo, state, b)
 	var a := String(state.military_rosters[p1].commander_id)
@@ -41,7 +41,7 @@ func _fixture(a_skill := 5, b_skill := 7) -> Dictionary:
 	state.characters[b_id].skills["sk_martial"] = b_skill
 	return {"repo": repo, "state": state, "p1": p1, "p2": p2, "a": a, "b": b_id, "b1": b1, "b2": b2}
 
-func _merge(f: Dictionary) -> Dictionary:
+func _merge(f: Dictionary) -> Battle:
 	BattleMerge.fold_battles(f.repo, f.state, f.b1, f.b2)   # the commander rule, not the contact test, is under test
 	assert_eq(f.state.battles.size(), 1)
 	return f.state.battles[0]
@@ -91,7 +91,7 @@ func test_reinforcement_after_merge_keeps_the_unified_commander() -> void:
 	spare.sort()
 	s.def.append(spare[0])
 	BattleCommand.update_battle(f.repo, f.state, s)
-	assert_eq(s.commanders.def, f.b)
+	assert_eq(s.conduct.commanders.def, f.b)
 
 func test_pending_warrant_of_the_losing_commander_is_refused() -> void:
 	var f := _fixture(5, 7)
