@@ -20,7 +20,7 @@ static func seed_pack(repo: DataRepository, state: GameState, start_tick: int) -
 		var k := kind_of(repo, String(row.get("type", "")))
 		if k.is_empty():
 			continue
-		var cells: Array[int] = []
+		var cells: Array = []
 		for c: String in String(row.get("cells", "")).split("|", false):
 			if c.is_valid_int() and repo.cells.has(int(c)) and not cells.has(int(c)):
 				cells.append(int(c))
@@ -40,12 +40,12 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 
 
 ## Lays a hazard (Hazard's fields say what each value is).
-static func add(state: GameState, id: String, kind: String, label: Variant, cells: Array[int], start: int, end: int,
+static func add(state: GameState, id: String, kind: String, label: Variant, cells: Array, start: int, end: int,
 		source: String) -> void:
 	var hazard := Hazard.new()
 	hazard.kind = kind
 	hazard.label = label
-	hazard.cells = cells.duplicate()
+	hazard.cells.assign(cells)
 	hazard.start = start
 	hazard.end = end
 	hazard.source = source
@@ -238,7 +238,7 @@ static func lay_over_goods(repo: DataRepository, state: GameState, kind: String)
 	if k.is_empty() or state.hazards.has(id):
 		return ""
 	var goods: Array = k.get("goods", [])
-	var cells: Array[int] = []
+	var cells: Array = []
 	var provinces: Array = Array(MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm")))
 	provinces.sort()
 	for province: String in provinces:
