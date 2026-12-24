@@ -81,7 +81,7 @@ const ASSETS := [
 ## a look, kept from one screen's map to the next).
 const SWITCHES := [
 	"kernel/intel.gd:dev_all",
-	"kernel/kernel.gd:check_writes", "kernel/state_tx.gd:check_shared",
+	"kernel/kernel.gd:check_writes", "kernel/state_record.gd:on_shared_write",
 	"common/settings/map3d_quality.gd:forced",
 	"map3d/map3d_view.gd:world_override", "map3d/map3d_daylight.gd:_hour", "map3d/map3d_daylight.gd:__lamps",
 	"map3d/map3d_fire_shadows.gd:on", "map3d/map3d_daylight.gd:mode", "map3d/map3d_daylight.gd:__held",
