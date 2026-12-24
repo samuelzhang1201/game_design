@@ -1242,7 +1242,7 @@ msgid "card.faction.moderate"
 msgstr "could be won back"
 
 msgid "card.faction.over"
-msgstr "It is over"
+msgstr "An end"
 
 msgid "card.faction.rising"
 msgstr "going further each month"
@@ -2796,6 +2796,63 @@ msgstr "You say that you would sooner have him where you can see him. He says th
 
 msgid "council.template.event_c0_37s_work.any.0.text"
 msgstr "He thinks at first that you are joking. A month later he is up to his knees in the river, shouting at a mason, and the mason is shouting back, and it is the longest conversation that either of them has had in a year. The bridge stands. He sends you the bill for it, in his own hand, and it adds up."
+
+msgid "council.template.event_c0_38b_barefoot.any.0.text"
+msgstr "The licence is written out and sealed, and the clerk, who has an orderly mind, adds the feet. On the Sunday there is not a seat to be had. The Chaplain stands at the back, where he can hear how it is going down. He says afterwards that the doctrine was a disgrace, and that he means to come again."
+
+msgid "council.template.event_c0_38b_shod.any.0.text"
+msgstr "He comes in a borrowed pair, a size too large, and walks the whole length of the nave in them, and you could have heard it from the street. At the foot of the pulpit he steps out of them. He leaves them there, side by side, toes to the wall, and goes up."
+
+msgid "council.template.event_c0_38d_may_ask.any.0.text"
+msgstr "On the first Monday he says what is wrong, and stands to one side, and waits for as long as it would take somebody to climb four steps. Nobody climbs them. He thanks the empty place, politely, by your name. They laughed, says the Steward. It was not the good sort."
+
+msgid "council.template.event_c0_38d_write_it.any.0.text"
+msgstr "It goes into the roll between the lease of a mill and a right of way, and it is four lines long. The clerk asks what he ought to call it, and nobody knows. On the first Monday the Chaplain is sent, and loses, and comes home hoarse, having enjoyed himself more than he will admit."
+
+msgid "council.template.event_c0_38f_ask_him.any.0.text"
+msgstr "He thinks about it for as long as it takes the two of you to cross the yard. There is a bridge, he says. There are the wells at Mandfow. By the time you reach the gate there are eleven things, and he is counting them off on his fingers, and he looks ten years younger."
+
+msgid "council.template.event_c0_38f_count_stores.any.0.text"
+msgstr "The Steward hands him the keys as if they were hot. He is gone for two days. He comes back grey with dust, and he goes to the market cross and tells them what he saw, to the sack. They have heard the crown's figures before. They have never heard them from somebody whom they believed."
+
+msgid "council.template.event_c0_38f_holiday.any.0.text"
+msgstr "It is no saint's day and nobody has been crowned, and at first they do not know what to do with it. By the evening the millers have beaten the weavers at a game that has no rules, and somebody has put shoes on Cassian while he slept. He goes from door to door until dark, trying to find out who it was."
+
+msgid "council.template.event_c0_38fh_keep_him.any.0.text"
+msgstr "The Chaplain takes the answer down, and is back sooner than you expected. The prisoner said that it was fair, he tells you. He only asked that somebody should look in at the end houses when it is next short. He said when, says the Chaplain, and not if. He has been turning that over all the way up the stairs."
+
+msgid "council.template.event_c0_38fh_let_him_out.any.0.text"
+msgstr "He comes up the stairs with one hand on the wall, and stands in the yard with his eyes shut until they have got used to it. Somebody has brought him a loaf. He turns it over and looks at the underside, like a man who is thinking of buying it. Then he breaks it, and gives half to the guard."
+
+msgid "council.template.event_c0_38g_crown_clerk.any.0.text"
+msgstr "He is sent down on the Monday, a careful young man with his own inkhorn, and he is given the stool by the door, where the draught is. On the Tuesday Cassian shows him how to tell damp barley by the sound that it makes. He writes that down. He has not yet decided which of them he is reporting on."
+
+msgid "council.template.event_c0_38g_give_name.any.0.text"
+msgstr "The weights are cast within the week, with your seal on the one side and a sheaf on the other. The warden has the old ones tried against them, in front of everybody. The old ones turn out to have been honest to within a barleycorn. Nobody says that this had ever been in doubt."
+
+msgid "council.template.event_c0_38s_quiet.any.0.text"
+msgstr "The Marshal writes it down. It is a good word for a report, and he uses it twice. The Chaplain asks whether he may be excused from the rest of the council. He walks home by the river, although it is the longer way. It is quiet there as well."
+
+msgid "council.template.event_c0_38s_read_names.any.0.text"
+msgstr "It does not take as long as you expected. The Chaplain reads them slowly all the same, household by household, and where nobody was left who could give him a name he reads the name of the field. You sit at the front. Nobody looks at you. After a time you notice how much trouble they are taking over it."
+
+msgid "council.template.event_c0_38s_send_corn.any.0.text"
+msgstr "The carts go down without a guard. For a whole day they stand in the street with the covers off, and nobody goes near them. They think that it is a trap, the Steward says. On the second morning an old woman takes one sack, and looks at the driver, and then she goes back for her neighbour's."
+
+msgid "council.template.event_c0_38sh_leave_him.any.0.text"
+msgstr "The Chaplain goes down on the next Monday with the hardest thing that he can think of. It is about Job, and he has been up for half the night with it. Cassian tells him that he is sure the Church is right. The Chaplain stays for the whole hour, and does both the voices."
+
+msgid "council.template.event_c0_38sh_let_him_out.any.0.text"
+msgstr "They open the door, and he stays where he is, until somebody thinks of telling him that it is open. He goes out by the yard. At the gate he stops, and reads the crown's notices, from the first word to the last. Then he sits down on the step, and begins to unlace the shoes that they had given him."
+
+msgid "council.template.event_c0_38w_send_it.any.0.text"
+msgstr "It is not enough, and everybody who loads it knows that it is not, and they load it all the same. The Steward goes down with the last cart. She comes back with the empty sacks, folded and counted. They had washed them, she says."
+
+msgid "council.template.event_c0_38w_stand_in_line.any.0.text"
+msgstr "You stand for two hours behind a carter and in front of a widow, and nobody offers you a place nearer the door, which you decide after a while to take as a kindness. When you reach the table there is half a loaf. The baker's wife asks whether there is anybody else at home. You say that there is. She gives you the other half."
+
+msgid "council.template.event_c0_38w_wait.any.0.text"
+msgstr "Everybody agrees that it will, and looks at the window. The Chaplain asks what he should tell people until then. That it is coming, says the Steward, when nobody else has answered. He writes it down. He has preached on less, he says."
 
 msgid "council.template.event_c0_39_emperor.any.0.text"
 msgstr "It is four lines long. You hope that he is well, and you ask after the windows. Envoy Kolev reads it before you have sealed it, which she ought not to do, and puts it inside her glove and not in the bag with her queen's papers. She does not promise you anything."
@@ -7581,6 +7638,288 @@ msgstr "a duke of the blood set to mending bridges"
 
 msgid "data.chapter_choice.c0_37s.work.label"
 msgstr "There are bridges down on the valley road"
+
+msgid "data.chapter_choice.c0_38b.barefoot.effects.0"
+msgstr "licensed as he stood"
+
+msgid "data.chapter_choice.c0_38b.barefoot.effects.1"
+msgstr "the licence he asked for, less the shoes"
+
+msgid "data.chapter_choice.c0_38b.barefoot.effects.2"
+msgstr "the barefoot preacher in the pulpit"
+
+msgid "data.chapter_choice.c0_38b.barefoot.effects.3"
+msgstr "the barefoot preacher in the pulpit"
+
+msgid "data.chapter_choice.c0_38b.barefoot.label"
+msgstr "Then let him preach barefoot"
+
+msgid "data.chapter_choice.c0_38b.shod.effects.0"
+msgstr "a licence like any other"
+
+msgid "data.chapter_choice.c0_38b.shod.effects.1"
+msgstr "asked for the shoes as well"
+
+msgid "data.chapter_choice.c0_38b.shod.effects.2"
+msgstr "the Church's rule kept for everybody"
+
+msgid "data.chapter_choice.c0_38b.shod.label"
+msgstr "A licence is a licence. With shoes on"
+
+msgid "data.chapter_choice.c0_38d.may_ask.effects.0"
+msgstr "the crown comes when it chooses"
+
+msgid "data.chapter_choice.c0_38d.may_ask.effects.1"
+msgstr "left to ask an empty step"
+
+msgid "data.chapter_choice.c0_38d.may_ask.effects.2"
+msgstr "nobody of the crown's at the market cross"
+
+msgid "data.chapter_choice.c0_38d.may_ask.label"
+msgstr "He may ask. The crown will not be sent for"
+
+msgid "data.chapter_choice.c0_38d.write_it.effects.0"
+msgstr "the right to ask, written into the roll"
+
+msgid "data.chapter_choice.c0_38d.write_it.effects.1"
+msgstr "an answer owed on the first Monday of the month"
+
+msgid "data.chapter_choice.c0_38d.write_it.effects.2"
+msgstr "an answer owed on the first Monday of the month"
+
+msgid "data.chapter_choice.c0_38d.write_it.effects.3"
+msgstr "four minutes that he will have to stand again"
+
+msgid "data.chapter_choice.c0_38d.write_it.effects.4"
+msgstr "a crown that may be sent for"
+
+msgid "data.chapter_choice.c0_38d.write_it.label"
+msgstr "Write it down: he may ask, and somebody must come"
+
+msgid "data.chapter_choice.c0_38f.ask_him.effects.0"
+msgstr "asked, for once, before he could ask"
+
+msgid "data.chapter_choice.c0_38f.ask_him.effects.1"
+msgstr "the king asked the valley what else it lacked"
+
+msgid "data.chapter_choice.c0_38f.ask_him.effects.2"
+msgstr "a king who goes down to the yard to take orders"
+
+msgid "data.chapter_choice.c0_38f.ask_him.label"
+msgstr "Go down, and ask him what else there is"
+
+msgid "data.chapter_choice.c0_38f.count_stores.effects.0"
+msgstr "the crown's stores counted by a man the valley believes"
+
+msgid "data.chapter_choice.c0_38f.count_stores.effects.1"
+msgstr "handed the keys of the stores"
+
+msgid "data.chapter_choice.c0_38f.count_stores.effects.2"
+msgstr "her keys in a stranger's hand"
+
+msgid "data.chapter_choice.c0_38f.count_stores.label"
+msgstr "Give him the keys, and let him count the stores"
+
+msgid "data.chapter_choice.c0_38f.holiday.effects.0"
+msgstr "a holiday for the whole valley"
+
+msgid "data.chapter_choice.c0_38f.holiday.effects.1"
+msgstr "a holiday for the whole valley"
+
+msgid "data.chapter_choice.c0_38f.holiday.effects.2"
+msgstr "a holiday for the whole valley"
+
+msgid "data.chapter_choice.c0_38f.holiday.effects.3"
+msgstr "two thousand for a holiday"
+
+msgid "data.chapter_choice.c0_38f.holiday.label"
+msgstr "Give the valley a day's holiday"
+
+msgid "data.chapter_choice.c0_38fh.keep_him.effects.0"
+msgstr "the law did not change with the harvest"
+
+msgid "data.chapter_choice.c0_38fh.keep_him.effects.1"
+msgstr "kept in the cells of a fed realm"
+
+msgid "data.chapter_choice.c0_38fh.keep_him.effects.2"
+msgstr "sent back down with the answer"
+
+msgid "data.chapter_choice.c0_38fh.keep_him.effects.3"
+msgstr "Cassian kept in the cells"
+
+msgid "data.chapter_choice.c0_38fh.keep_him.label"
+msgstr "There is. He broke the peace, and bread does not mend it"
+
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.1"
+msgstr "let out when there was bread"
+
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.2"
+msgstr "the cell door opened"
+
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.3"
+msgstr "Cassian let out when there was bread"
+
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.4"
+msgstr "Cassian let out when there was bread"
+
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.5"
+msgstr "a prisoner let out because he asked why"
+
+msgid "data.chapter_choice.c0_38fh.let_him_out.label"
+msgstr "There is nothing. Let him out"
+
+msgid "data.chapter_choice.c0_38g.crown_clerk.effects.0"
+msgstr "a crown's man at the Louthton scales"
+
+msgid "data.chapter_choice.c0_38g.crown_clerk.effects.1"
+msgstr "the crown's man at the valley's scales"
+
+msgid "data.chapter_choice.c0_38g.crown_clerk.effects.2"
+msgstr "a second clerk she had not asked for"
+
+msgid "data.chapter_choice.c0_38g.crown_clerk.effects.3"
+msgstr "watched while he weighs"
+
+msgid "data.chapter_choice.c0_38g.crown_clerk.label"
+msgstr "The crown's name, and the crown's man beside them"
+
+msgid "data.chapter_choice.c0_38g.give_name.effects.0"
+msgstr "new weights for the Louthton scales"
+
+msgid "data.chapter_choice.c0_38g.give_name.effects.1"
+msgstr "the guild's scales under the crown's seal"
+
+msgid "data.chapter_choice.c0_38g.give_name.effects.2"
+msgstr "a clerk of the crown's own scales"
+
+msgid "data.chapter_choice.c0_38g.give_name.effects.3"
+msgstr "one pair of scales for the whole valley"
+
+msgid "data.chapter_choice.c0_38g.give_name.effects.4"
+msgstr "the crown's seal where the valley weighs its bread"
+
+msgid "data.chapter_choice.c0_38g.give_name.label"
+msgstr "They may have the name, and the crown's seal on the weights"
+
+msgid "data.chapter_choice.c0_38s.quiet.effects.0"
+msgstr "the crown asked for quiet and has it"
+
+msgid "data.chapter_choice.c0_38s.quiet.effects.1"
+msgstr "forty hearths, and nothing said about them"
+
+msgid "data.chapter_choice.c0_38s.quiet.effects.2"
+msgstr "his report taken as he wrote it"
+
+msgid "data.chapter_choice.c0_38s.quiet.effects.3"
+msgstr "forty hearths, and nothing said about them"
+
+msgid "data.chapter_choice.c0_38s.quiet.label"
+msgstr "Quiet is what the crown asked for"
+
+msgid "data.chapter_choice.c0_38s.read_names.effects.0"
+msgstr "the crown sat and heard the names"
+
+msgid "data.chapter_choice.c0_38s.read_names.effects.1"
+msgstr "the forty houses read out in the great church"
+
+msgid "data.chapter_choice.c0_38s.read_names.effects.2"
+msgstr "given the names to read"
+
+msgid "data.chapter_choice.c0_38s.read_names.effects.3"
+msgstr "a quiet valley made to sound like a lost battle"
+
+msgid "data.chapter_choice.c0_38s.read_names.label"
+msgstr "Have the forty read out in the great church"
+
+msgid "data.chapter_choice.c0_38s.send_corn.effects.0"
+msgstr "corn sent down to the Louthton, late"
+
+msgid "data.chapter_choice.c0_38s.send_corn.effects.1"
+msgstr "corn sent down to the Louthton, late"
+
+msgid "data.chapter_choice.c0_38s.send_corn.effects.2"
+msgstr "corn sent down to the Louthton, late"
+
+msgid "data.chapter_choice.c0_38s.send_corn.effects.3"
+msgstr "the stores opened at last"
+
+msgid "data.chapter_choice.c0_38s.send_corn.label"
+msgstr "Open the stores. Late is still something"
+
+msgid "data.chapter_choice.c0_38sh.leave_him.effects.0"
+msgstr "the crown's cells do what they are for"
+
+msgid "data.chapter_choice.c0_38sh.leave_him.effects.1"
+msgstr "Cassian left in the cells"
+
+msgid "data.chapter_choice.c0_38sh.leave_him.effects.2"
+msgstr "a man left to agree with everybody"
+
+msgid "data.chapter_choice.c0_38sh.leave_him.effects.3"
+msgstr "the prisoner left where he was"
+
+msgid "data.chapter_choice.c0_38sh.leave_him.label"
+msgstr "Leave him. It is what a cell is for"
+
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.1"
+msgstr "let out of the cells"
+
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.2"
+msgstr "the cell door opened"
+
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.3"
+msgstr "Cassian let out of the cells"
+
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.4"
+msgstr "Cassian let out of the cells"
+
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.5"
+msgstr "the crown thought better of its prisoner"
+
+msgid "data.chapter_choice.c0_38sh.let_him_out.label"
+msgstr "Let him out, before he agrees with me as well"
+
+msgid "data.chapter_choice.c0_38w.send_it.effects.0"
+msgstr "the winter's last corn for the valley"
+
+msgid "data.chapter_choice.c0_38w.send_it.effects.1"
+msgstr "the winter's last corn for the valley"
+
+msgid "data.chapter_choice.c0_38w.send_it.effects.2"
+msgstr "the winter's last corn for the valley"
+
+msgid "data.chapter_choice.c0_38w.send_it.effects.3"
+msgstr "six thousand gone before the spring"
+
+msgid "data.chapter_choice.c0_38w.send_it.label"
+msgstr "Send down what can be spared"
+
+msgid "data.chapter_choice.c0_38w.stand_in_line.effects.0"
+msgstr "the king stood in the line for bread"
+
+msgid "data.chapter_choice.c0_38w.stand_in_line.effects.1"
+msgstr "the king stood in the line for bread"
+
+msgid "data.chapter_choice.c0_38w.stand_in_line.effects.2"
+msgstr "the king came and stood where they stand"
+
+msgid "data.chapter_choice.c0_38w.stand_in_line.effects.3"
+msgstr "the king two hours in a street"
+
+msgid "data.chapter_choice.c0_38w.stand_in_line.label"
+msgstr "Go down there, and stand in the line"
+
+msgid "data.chapter_choice.c0_38w.wait.effects.0"
+msgstr "told to wait for the spring"
+
+msgid "data.chapter_choice.c0_38w.wait.effects.1"
+msgstr "told to wait for the spring"
+
+msgid "data.chapter_choice.c0_38w.wait.effects.2"
+msgstr "nothing to tell them but the season"
+
+msgid "data.chapter_choice.c0_38w.wait.label"
+msgstr "The spring will do it"
 
 msgid "data.chapter_choice.c0_39.emperor.effects.1"
 msgstr "a letter with his own name on it"
