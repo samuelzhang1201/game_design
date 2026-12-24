@@ -26,7 +26,7 @@ func _needs(repo: DataRepository) -> Dictionary:
 			result[realm]["new"] += 1
 			result[realm]["legacy"] += 1
 	for realm: String in result: result[realm]["new"] = 0
-	for unit: Dictionary in ArmySplit.opening_sources(repo)["roster"].values():
+	for unit: Dictionary in ArmySplit.opening_sources(repo).roster.values():
 		result[String(unit["kingdom_code"])]["new"] += ArmySplit.halves(MilitaryRoster.personnel_capacity(repo, unit), int(repo.bal("army_living_cap_men"))).size()
 	return result
 

@@ -201,16 +201,13 @@ static func governs(repo: DataRepository, state: GameState, id: String, to_t: St
 ## a supply line's.
 static func skims(repo: DataRepository, state: GameState, id: String, to_t: String) -> Array[LedgerLink.Reading]:
 	var flow := Governance.flow_of_type(repo, to_t)
-	var ids: Array = state.caught.keys()
-	ids.sort()
 	var out: Array[LedgerLink.Reading] = []
-	for gid: String in ids:
-		var total := 0
-		for hit: Dictionary in state.caught[gid]:
-			if String(hit["flow"]) == flow:
-				total += int(hit["amount"])
-		if total > 0 and id == "character:" + gid:
-			out.append(LedgerLink.Reading.between(id, "type:" + to_t, total, "gold"))
+	var total := 0
+	for once in state.caught:
+		if once.flow == flow and id == "character:" + once.who:
+			total += once.amount
+	if total > 0:
+		out.append(LedgerLink.Reading.between(id, "type:" + to_t, total, "gold"))
 	return out
 
 

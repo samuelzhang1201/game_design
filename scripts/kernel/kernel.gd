@@ -276,10 +276,10 @@ func __load_campaign(path: String) -> Result:
 		__last_error_detail = personnel.error
 		return Result.PERSONNEL
 	var organization := MilitaryReorganization.reconcile(data, loaded)
-	if organization.get("status", "error") == "error":
+	if not organization.is_ok():
 		if data.map_id != previous_map:
 			MapPackLoader.load_map(data, previous_map)
-		__last_error_detail = organization.get("error", Msg.make("campaign.invalid_organization"))
+		__last_error_detail = organization.error
 		return Result.ORGANIZATION
 	KingSystem.ensure(data, loaded)
 	__begin_reign(loaded, "loaded")

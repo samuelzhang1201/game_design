@@ -3,7 +3,47 @@ extends RefCounted
 ## Pure-arm opening sources and a whole-equipment capped preview.
 ## Actual campaigns partition their source-derived living plan in bootstrap.
 
-static var _cache: Dictionary = {}
+static var _cache: Dictionary[int, Muster] = {}
+
+
+## A pack's armies as its units.
+class Muster:
+	extends Answer
+
+	## Unit code -> its row. Empty when refused.
+	var roster := {}
+	## Town -> the unit that holds it.
+	var seats := {}
+
+
+	static func none(why: Dictionary) -> Muster:
+		var muster := Muster.new()
+		muster.error = why
+		return muster
+
+
+	func copy() -> Muster:
+		var out := Muster.new()
+		out.error = error
+		out.roster = roster.duplicate(true)
+		out.seats = seats.duplicate(true)
+		return out
+
+
+## Where a saved unit's equipment came from.
+class Sources:
+	extends Answer
+
+	## Its `source_parts`.
+	var parts := []
+	## Whether they were worked out here, the save having none.
+	var reconstructed := false
+
+
+	static func unknown(why: Dictionary) -> Sources:
+		var sources := Sources.new()
+		sources.error = why
+		return sources
 
 
 ## Forget the per-pack splits (MapPackLoader.load_map, as the town grid is).
@@ -13,7 +53,7 @@ static func forget() -> void:
 
 ## The pack's split, made once a repository; never edited — split() copies.
 ## Four at most are kept: the suite makes a repository copy per test.
-static func _of(repo: DataRepository) -> Dictionary:
+static func _of(repo: DataRepository) -> Muster:
 	var key := repo.get_instance_id()
 	if not _cache.has(key):
 		if _cache.size() >= 4:
@@ -25,17 +65,17 @@ static func _of(repo: DataRepository) -> Dictionary:
 ## The roster where there is no campaign (the editor's previews, a reader
 ## with no state). Read-only.
 static func roster_of(repo: DataRepository) -> Dictionary:
-	return _of(repo)["roster"]
+	return _of(repo).roster
 
 
 ## The opening seats, town -> unit. Read-only.
 static func seats_of(repo: DataRepository) -> Dictionary:
-	return _of(repo)["seats"]
+	return _of(repo).seats
 
 
-## A new campaign's own copy: {roster: code -> row, seats: town -> code}.
-static func split(repo: DataRepository) -> Dictionary:
-	return _of(repo).duplicate(true)
+## A new campaign's own copy.
+static func split(repo: DataRepository) -> Muster:
+	return _of(repo).copy()
 
 
 ## `men` as ceil(men / cap) shares, the sizes at most one apart, the larger
@@ -66,6 +106,27 @@ static func halves(living: int, cap: int) -> Array[int]:
 	return out
 
 
+## What each of the parts `halves` makes has after the code of the unit it came from: "" for the
+## first, which keeps that code, then ":living:v2:01" and so on, the halves it was cut out of.
+static func suffixes(living: int, cap: int) -> Array[String]:
+	var out: Array[String] = []
+	if living <= 0 or cap <= 0:
+		return out
+	for path in __paths(living, cap, ""):
+		out.append("" if out.is_empty() else ":living:v2:" + path)
+	return out
+
+
+static func __paths(living: int, cap: int, path: String) -> Array[String]:
+	if living <= cap:
+		return [path]
+	@warning_ignore("integer_division")
+	var small := living / 2
+	var out := __paths(living - small, cap, path + "0")
+	out.append_array(__paths(small, cap, path + "1"))
+	return out
+
+
 ## Whole equipment elements split below the personnel capacity.
 static func element_shares(elements: int, crew: int, cap_men: int) -> Array:
 	if crew <= 0 or crew > cap_men:
@@ -75,16 +136,16 @@ static func element_shares(elements: int, crew: int, cap_men: int) -> Array:
 
 
 ## Unpartitioned sources are consumed once by the personnel bootstrap.
-static func opening_sources(repo: DataRepository) -> Dictionary:
+static func opening_sources(repo: DataRepository) -> Muster:
 	return make(repo, true)
 
 
-static func make(repo: DataRepository, unpartitioned := false) -> Dictionary:
+static func make(repo: DataRepository, unpartitioned := false) -> Muster:
 	var cap := int(repo.bal("army_living_cap_men"))
 	var rows: Array = repo.world_table("military", "regiments").values()
-	var error: Variant = _configuration_error(repo, rows, cap, unpartitioned)
-	if not error.is_empty():
-		return {"error": error, "roster": {}, "seats": {}}
+	var refusal := _configuration_error(repo, rows, cap, unpartitioned)
+	if not Msg.is_ok(refusal):
+		return Muster.none(refusal)
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return "%s|%s" % [a["kingdom_code"], a["regiment_code"]] < "%s|%s" % [b["kingdom_code"], b["regiment_code"]])
 	var roster: Dictionary = {}
@@ -134,7 +195,7 @@ static func make(repo: DataRepository, unpartitioned := false) -> Dictionary:
 				var unit := _unit(repo, row, arm_row, i, parts.size(), int(parts[i]), armed == 1)
 				unit["camp_town"] = town
 				if not _place(repo, unit, centre, arm, taken, town, unpartitioned):
-					return {"error": Msg.diag("army_split.no_legal_opening_camp", {"detail": String(unit.regiment_code)}), "roster": {}, "seats": {}}
+					return Muster.none(Msg.diag("army_split.no_legal_opening_camp", {"detail": String(unit.regiment_code)}))
 				roster[String(unit["regiment_code"])] = unit
 	var ks := guns.keys()
 	ks.sort()
@@ -145,19 +206,22 @@ static func make(repo: DataRepository, unpartitioned := false) -> Dictionary:
 			var t_town := String(train["camp_town"])
 			var t_centre: Vector2i = ArmyGround.town_point_m(repo, t_town) if t_town != "" else home[k]["centre"]
 			if not _place(repo, train, t_centre, String(train["_arm"]), taken, t_town, unpartitioned):
-				return {"error": Msg.diag("army_split.no_legal_opening_camp", {"detail": String(train.regiment_code)}), "roster": {}, "seats": {}}
+				return Muster.none(Msg.diag("army_split.no_legal_opening_camp", {"detail": String(train.regiment_code)}))
 			train.erase("_arm")
 			roster[String(train["regiment_code"])] = train
 	if not unpartitioned:
 		var preview := _preview_crews(repo, roster, cap)
-		if preview.has("error"):
-			return {"error": preview["error"], "roster": {}, "seats": {}}
+		if not preview.is_ok():
+			return Muster.none(preview.error)
 	_crown(repo, rows, roster)
-	return {"roster": roster, "seats": _seat(repo, roster)}
+	var muster := Muster.new()
+	muster.roster = roster
+	muster.seats = _seat(repo, roster)
+	return muster
 
 
 ## Preview every arm with whole crews; binary IDs share the actual sources.
-static func _preview_crews(repo: DataRepository, roster: Dictionary, cap: int) -> Dictionary:
+static func _preview_crews(repo: DataRepository, roster: Dictionary, cap: int) -> Answer:
 	var taken := ArmyGround.new_taken(repo)
 	for row: Dictionary in roster.values():
 		if String(row.get("is_naval", "0")) != "1":
@@ -169,15 +233,16 @@ static func _preview_crews(repo: DataRepository, roster: Dictionary, cap: int) -
 		@warning_ignore("integer_division")
 		var element_cap := cap / crew
 		var amounts := halves(int(source.get(arm, 0)), element_cap)
-		if amounts.is_empty(): return {"error": Msg.diag("army_split.equipment_crew_exceeds_preview_personnel", {"detail": arm})}
-		var paths: Array[String] = []
-		MilitaryReorganization.collect_paths(int(source.get(arm, 0)), element_cap, "", paths)
+		if amounts.is_empty():
+			return Answer.refused(Msg.diag("army_split.equipment_crew_exceeds_preview_personnel", {"detail": arm}))
+		var parts_named := suffixes(int(source.get(arm, 0)), element_cap)
 		var parts: Array = source.source_parts.duplicate(true)
 		var part_index := 0
 		for i: int in amounts.size():
 			var row := source.duplicate(true)
-			var child := code if i == 0 else code + ":living:v2:" + paths[i]
-			if i > 0 and roster.has(child): return {"error": Msg.diag("army_split.opening_preview_unit_id_collision", {"detail": child})}
+			var child := code + parts_named[i]
+			if i > 0 and roster.has(child):
+				return Answer.refused(Msg.diag("army_split.opening_preview_unit_id_collision", {"detail": child}))
 			row.regiment_code = child
 			if amounts.size() > 1: row.label = part_label(String(source.label), i)
 			if i > 0 and row.get("is_naval", "0") == "1": row.parent_code = code
@@ -196,12 +261,12 @@ static func _preview_crews(repo: DataRepository, roster: Dictionary, cap: int) -
 			if i > 0 and row.get("is_naval", "0") != "1":
 				_place(repo, row, ArmyRoute.pack_to_metres(repo, Vector2(float(source.x), float(source.y))), arm, taken, String(row.camp_town))
 			roster[child] = row
-	return {}
+	return Answer.new()
 
 
-## Validate the whole construction before placing any unit. Callers must
-## propagate refusal instead of creating a campaign with a partial army.
-static func _configuration_error(repo: DataRepository, rows: Array, cap: int, unpartitioned := false) -> Variant:
+## Msg.ok(), or why no army can be made of these rows: asked before any unit is placed, so that a
+## campaign never begins with a part of its army.
+static func _configuration_error(repo: DataRepository, rows: Array, cap: int, unpartitioned := false) -> Dictionary:
 	if cap <= 0:
 		return Msg.diag("army_split.army_personnel_split_cap_positive")
 	for row: Dictionary in rows:
@@ -222,7 +287,7 @@ static func _configuration_error(repo: DataRepository, rows: Array, cap: int, un
 				return Msg.diag("army_split.crew_not_positive", {"arm": arm})
 			if crew > cap and not unpartitioned:
 				return Msg.diag("army_split.crew_exceeds_cap", {"arm": arm})
-	return ""
+	return Msg.ok()
 
 
 ## `town` when kingdom `k` holds it at the start, else "".
@@ -410,19 +475,19 @@ static func roman(n: int) -> String:
 
 
 ## Reconstruct and validate saved equipment provenance without rebuilding its army.
-static func saved_sources(repo: DataRepository, unit: Dictionary) -> Dictionary:
+static func saved_sources(repo: DataRepository, unit: Dictionary) -> Sources:
 	var types := repo.world_table("military", "unit_types")
 	var parts: Array = unit.get("source_parts", []).duplicate(true)
 	var reconstructed := not unit.has("source_parts") or (parts.is_empty() and not unit.has("organization_arm"))
 	var code := String(unit.get("regiment_code", ""))
 	var realm := String(unit.get("kingdom_code", ""))
 	if unit.has("organization_arm") and not types.has(String(unit.organization_arm)):
-		return {"error": Msg.diag("army_split.invalid_saved_organization_arm", {"detail": code})}
+		return Sources.unknown(Msg.diag("army_split.invalid_saved_organization_arm", {"detail": code}))
 	if code.is_empty() or not repo.kingdoms.has(realm):
-		return {"error": Msg.diag("army_split.saved_equipment_needs_known_realm")}
+		return Sources.unknown(Msg.diag("army_split.saved_equipment_needs_known_realm"))
 	for arm: String in types:
 		if not is_whole_count(unit.get(arm, 0)) or not is_whole_count(types[arm].get("crew", 0)) or int(types[arm].get("crew", 0)) <= 0:
-			return {"error": Msg.diag("army_split.invalid_saved_equipment_crew", {"detail": code})}
+			return Sources.unknown(Msg.diag("army_split.invalid_saved_equipment_crew", {"detail": code}))
 	if reconstructed:
 		var originals := repo.world_table("military", "regiments")
 		var pooled := false
@@ -448,7 +513,7 @@ static func saved_sources(repo: DataRepository, unit: Dictionary) -> Dictionary:
 					weights.append(int(source["artillery"]))
 			if sources.is_empty():
 				if not repo.provinces.has(String(unit.get("province_code", ""))):
-					return {"error": Msg.diag("army_split.saved_royal_train_no_documented")}
+					return Sources.unknown(Msg.diag("army_split.saved_royal_train_no_documented"))
 				var estimated := _migration_part(unit, "artillery", int(unit["artillery"]), int(types["artillery"]["crew"]))
 				estimated["origin_basis"] = "estimated_saved_garrison"
 				estimated["origin_reason"] = Msg.diag("army_split.origin_estimated_from_garrison", {"province": String(unit["province_code"])})
@@ -461,12 +526,12 @@ static func saved_sources(repo: DataRepository, unit: Dictionary) -> Dictionary:
 			var parent := String(unit.get("parent_code", ""))
 			var source: Dictionary = originals.get(parent if parent != "" else code, {})
 			if source.is_empty() or source.get("kingdom_code", "") != realm:
-				return {"error": Msg.diag("army_split.saved_unit_no_documented_parent", {"detail": code})}
+				return Sources.unknown(Msg.diag("army_split.saved_unit_no_documented_parent", {"detail": code}))
 			for arm: String in types:
 				var count := int(unit.get(arm, 0))
 				if count > 0:
 					if int(source.get(arm, 0)) <= 0:
-						return {"error": Msg.diag("army_split.saved_parent_did_not_supply", {"detail": code})}
+						return Sources.unknown(Msg.diag("army_split.saved_parent_did_not_supply", {"detail": code}))
 					parts.append(_migration_part(source, arm, count, int(types[arm]["crew"])))
 	var totals: Dictionary = {}
 	for part: Dictionary in parts:
@@ -475,12 +540,15 @@ static func saved_sources(repo: DataRepository, unit: Dictionary) -> Dictionary:
 				or String(part.get("regiment_code", "")).is_empty() \
 				or not is_whole_count(part.get("equipment_count", -1)) or int(part.get("equipment_count", 0)) <= 0 \
 				or not is_whole_count(part.get("crew_per_element", -1)) or int(part.get("crew_per_element", 0)) != int(types[arm]["crew"]):
-			return {"error": Msg.diag("army_split.invalid_saved_equipment_provenance", {"detail": code})}
+			return Sources.unknown(Msg.diag("army_split.invalid_saved_equipment_provenance", {"detail": code}))
 		totals[arm] = int(totals.get(arm, 0)) + int(part["equipment_count"])
 	for arm: String in types:
 		if int(totals.get(arm, 0)) != int(unit.get(arm, 0)):
-			return {"error": Msg.diag("army_split.saved_equipment_origin_counts_disagree", {"detail": code})}
-	return {"parts": parts, "reconstructed": reconstructed}
+			return Sources.unknown(Msg.diag("army_split.saved_equipment_origin_counts_disagree", {"detail": code}))
+	var sources := Sources.new()
+	sources.parts = parts
+	sources.reconstructed = reconstructed
+	return sources
 
 static func _migration_part(source: Dictionary, arm: String, count: int, crew: int) -> Dictionary:
 	return {"regiment_code": String(source["regiment_code"]), "province_code": String(source.get("province_code", "")),

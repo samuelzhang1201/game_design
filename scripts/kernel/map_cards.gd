@@ -706,9 +706,9 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 		["owes_you", Msg.make("card.gold", {"gold": MapRegiments.grouped(int(h["unpaid"]))})],
 		["you_owe", Msg.make("card.gold", {"gold": MapRegiments.grouped(CrownLoans.owed_to(state, family))})],
 	]
-	var loan: Dictionary = RealmCards.oldest_loan(state, family)
-	if not loan.is_empty():
-		fields.append(["due", Msg.make("card.loan_due", {"date": Calendar.date(int(loan["due_tick"]))})])
+	var loan := RealmCards.oldest_loan(state, family)
+	if loan != null:
+		fields.append(["due", Msg.make("card.loan_due", {"date": Calendar.date(loan.due_tick)})])
 	var pages: Array = []   # the faction each `party` row leads to, in the rows' order
 	for who: String in __people_of(state, family):
 		for faction: String in FactionSystem.known_of(repo, state, who):
@@ -732,7 +732,7 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 		OrderOffer.make("HOUSE_SUMMON", {"house": family}, Msg.make("card.order.summon")),
 		OrderOffer.make("HOUSE_SEND_HOME", {"house": family}, Msg.make("card.order.send_home")),
 		RealmCards.borrow_action(repo, state, family)]
-	if not loan.is_empty():
+	if loan != null:
 		actions.append(RealmCards.repay_action(loan))
 	for stands: Array in FactionOrders.of_house(repo, state, family):
 		actions.append(FactionOrders.split_offer(repo, state, stands[0], stands[1]))

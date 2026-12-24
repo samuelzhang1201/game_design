@@ -676,7 +676,7 @@ func test_an_older_saves_battle_is_drawn_from_its_units_points() -> void:
 	for laid_out: bool in [false, true]:
 		if laid_out:
 			battle.pending_round = {}
-			assert_eq(MilitaryReorganization.reconcile(repo, state).status, "complete")
+			assert_eq(MilitaryReorganization.reconcile(repo, state).status, Progress.COMPLETE)
 			battle = BattleSystem.battle_of(state, foe)
 			assert_gt(battle.ground.cells_version, 0)
 			assert_false(battle.to_dict().has("groups"))

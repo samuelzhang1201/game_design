@@ -84,14 +84,16 @@ static func initialize(repo: DataRepository, state: GameState) -> Answer:
 	for code in plan.appointments:
 		UnitRoster.edit_of(candidate, code).set_commander_cohort("initial:" + code + ":commander")
 	var partition := MilitaryReorganization.reconcile(repo, candidate)
-	if partition.has("error") or partition.get("status") != "complete":
-		return Answer.refused(partition.get("error", partition.get("reason", Msg.diag("military_bootstrap.opening_army_not_divided"))))
+	if not partition.is_ok():
+		return partition
+	if partition.status != Progress.COMPLETE:
+		return Answer.refused(Msg.diag("military_bootstrap.opening_army_not_divided"))
 	var recruits: Array[MilitaryCohort] = []
 	for cohort: MilitaryCohort in candidate.military_cohorts.values():
 		if cohort.initial == 0: continue
 		recruits.append(MilitaryCohort.of(cohort.id, cohort.unit_code, cohort.source_province, cohort.source_population_field,
 			cohort.identity, cohort.initial, cohort.stage, cohort.family_name, cohort.person_id))
-	# the officers the partition found for its split-off leaves (MilitaryReorganization._appoint)
+	# the officers the partition found for its split-off leaves (MilitaryReorganization.__appoint)
 	for code: String in candidate.military_rosters:
 		var person := candidate.military_rosters[code].commander_id
 		if person != "": plan.appointments[code] = person
@@ -112,7 +114,8 @@ static func initialize(repo: DataRepository, state: GameState) -> Answer:
 
 static func integrity_error(repo: DataRepository, state: GameState) -> Variant:
 	var pending := RecruitmentSystem.pending_new_units(repo, state)
-	if pending.has("error"): return String(pending.error) if pending.error is String else Msg.key_of(pending.error)
+	if not pending.is_ok():
+		return pending.error
 	for code: String in state.army_roster:
 		if not state.military_rosters.has(code):
 			return Msg.diag("military_bootstrap.initialized_unit_no_personnel_roster", {"detail": code})
@@ -255,19 +258,19 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 	for code: String in codes:
 		var unit: Dictionary = candidate.army_roster[code]
 		var sources := ArmySplit.saved_sources(repo, unit)
-		if sources.has("error"):
-			return Answer.refused(sources["error"])
-		if bool(sources["reconstructed"]):
-			unit["source_parts"] = sources["parts"]
+		if not sources.is_ok():
+			return sources
+		if sources.reconstructed:
+			unit["source_parts"] = sources.parts
 			reconstructed.append(code)
-		for part: Dictionary in sources["parts"]:
+		for part: Dictionary in sources.parts:
 			if part.has("origin_reason") and not part["origin_reason"] in origin_estimates:
 				origin_estimates.append(part["origin_reason"])
 		var origin_state := GameState.new()
 		origin_state.world = candidate.world.duplicate(true)
 		# Origin weights are not historical facts. Where today's source has no
 		# residents, use the same province's authored opening population only.
-		for part: Dictionary in sources["parts"]:
+		for part: Dictionary in sources.parts:
 			var province := String(part["province_code"])
 			var weighted_total := 0
 			var arm_type := repo.world_row("military", "unit_types", String(part["arm"]))
@@ -492,9 +495,9 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Answer:
 		candidate.military_migration = {"version": VERSION, "status": "main_v7_imported"}
 	for code: String in candidate.army_roster:
 		var source := ArmySplit.saved_sources(repo, candidate.army_roster[code])
-		if source.has("error"):
-			return Answer.refused(source["error"])
-		candidate.army_roster[code]["source_parts"] = source["parts"]
+		if not source.is_ok():
+			return source
+		candidate.army_roster[code]["source_parts"] = source.parts
 	var integrity: Variant = _migration_integrity_error(repo, candidate)
 	if not integrity.is_empty():
 		return Answer.refused(integrity)

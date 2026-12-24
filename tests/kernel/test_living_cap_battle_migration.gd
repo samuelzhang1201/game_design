@@ -30,7 +30,7 @@ func test_a_split_unit_keeps_the_cell_its_children_wait() -> void:
 	Regiment.edit_of(state, original).extra["group_next_slot"] = 90
 	state.king_state.follow_unit = original
 	var tasks := state.unit_tasks.duplicate(true)
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	assert_eq(children.size(), 2)
 	if children.size() != 2: return
@@ -49,7 +49,7 @@ func test_a_split_unit_keeps_the_cell_its_children_wait() -> void:
 		assert_false(battle.to_dict().has(key), key)
 	assert_eq(BattleLines.cell_of(battle, original), {"line": BattleCells.FRONT, "file": 0})
 	var hash_before := SaveLoad.state_hash(state)
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	assert_eq(SaveLoad.state_hash(state), hash_before)
 
 
@@ -58,7 +58,7 @@ func test_a_battle_laid_out_in_cells_keeps_them_when_its_unit_splits() -> void:
 	state.battles = [Battle.from_dict({"id": 7, "place_x_m": 0, "place_y_m": 0, "town": "", "att": [original], "def": [], "rounds": 2,
 		"actions": {}, "cells_version": 1, "cells": {original: {"line": BattleCells.FRONT, "file": 0}},
 		"brought": {"att": [original], "def": []}, "formed_day": {original: 1}})]
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	assert_eq(children.size(), 2)
 	if children.size() != 2: return
@@ -70,7 +70,7 @@ func test_a_battle_laid_out_in_cells_keeps_them_when_its_unit_splits() -> void:
 
 func test_a_wounded_only_child_takes_no_cell() -> void:
 	state.battles.assign([_old_battle(original)])
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	assert_eq(children.size(), 2)
 	if children.size() != 2: return
@@ -93,7 +93,7 @@ func test_paid_assembling_reservations_partition_without_receipt_or_gear_replay(
 	project.cohort_ids = ["paid"]
 	var paid := [project.request.to_dict(), project.quote.to_dict()]
 	state.recruitment_projects["paid"] = project
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	if children.size() != 2: return
 	var totals := [0, 0]
@@ -109,13 +109,13 @@ func test_paid_assembling_reservations_partition_without_receipt_or_gear_replay(
 	for pieces: int in project.equipment_by_unit.values(): gear += pieces
 	assert_eq(gear, 5)
 	var before := state.to_dict()
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	assert_eq(state.to_dict(), before)
 
 func test_new_child_without_a_task_holds_under_an_attacking_side() -> void:
 	_all_fit()
 	state.battles.assign([_old_battle(original, {"actions": {"att": {"kind": "attack"}}})])
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	if children.size() != 2: return
 	assert_true(BattleTaskSystem.current(state, children[1]).is_empty())
@@ -149,23 +149,23 @@ func test_unrelated_idle_units_migrate_while_a_frozen_round_waits() -> void:
 	state.military_cohorts.frozen = source
 	var round_input := {"att": ["frozen"], "roll": 99, "costs": {"frozen": 17}}
 	state.battles.assign([_old_battle("frozen", {"pending_round": round_input.duplicate(true)})])
-	assert_eq(_reconcile().status, "deferred")
+	assert_eq(_reconcile().status, Progress.RUNNING)
 	assert_eq(_children().size(), 2)
 	assert_eq(state.battles[0].pending_round, round_input)
 	assert_eq(Roster.living(state, "frozen"), 1001)
 	assert_eq(int(state.military_migration.get("living_cap_version", 0)), 0)
 	var before := SaveLoad.state_hash(state)
-	assert_eq(_reconcile().status, "deferred")
+	assert_eq(_reconcile().status, Progress.RUNNING)
 	assert_eq(SaveLoad.state_hash(state), before)
 	state.battles[0].pending_round = {}
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	assert_eq(state.military_migration.living_cap_version, 2)
 	assert_eq(state.battles[0].att, ["frozen", "frozen:living:v2:1"])
 
 func test_migration_hold_follows_saved_battle_alias_without_a_task() -> void:
 	_all_fit()
 	state.battles.assign([_old_battle(original, {"actions": {"att": {"kind": "attack"}}})])
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	if children.size() != 2: return
 	# A merged survivor retains unit state and aliases, not arbitrary source battle fields.
@@ -177,7 +177,7 @@ func test_migration_hold_follows_saved_battle_alias_without_a_task() -> void:
 func test_no_task_child_uses_defensive_strength_under_attacking_side() -> void:
 	_all_fit()
 	state.battles.assign([_old_battle(original, {"actions": {"att": {"kind": "attack"}}})])
-	assert_eq(_reconcile().status, "complete")
+	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	if children.size() != 2: return
 	var child: String = children[1]

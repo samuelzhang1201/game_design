@@ -77,11 +77,11 @@ static func __own_page(repo: DataRepository, state: GameState) -> Dictionary:
 	for occasion: String in ["knight", "other"]:
 		actions.append(OrderOffer.make("AID_ASK", {"occasion": occasion},
 			Msg.make("card.order.aid_ask", {"occasion": HouseContract.aid_occasion_word(occasion)})))
-	for loan: Dictionary in state.loans:
+	for loan in state.loans:
 		fields.append(["loan", Msg.make("card.realm.loan", {
-			"lender": CrownLoans.lender_word(repo, state, String(loan["lender"])),
-			"gold": MapRegiments.grouped(CrownLoans.owed(loan)), "date": Calendar.date(int(loan["due_tick"])),
-			"security": MissiveWriter.security_said(loan["security"])})])
+			"lender": CrownLoans.lender_word(repo, state, loan.to),
+			"gold": MapRegiments.grouped(loan.owed()), "date": Calendar.date(loan.due_tick),
+			"security": MissiveWriter.security_said(loan.security)})])
 		actions.append(repay_action(loan))
 	fields.append(["guild_stock", __gold(CrownLoans.can_lend(repo, state, CrownLoans.GUILDS))])
 	return {"fields": fields, "actions": actions}
@@ -94,26 +94,26 @@ static func borrow_action(repo: DataRepository, state: GameState, lender: String
 	var gold := CrownLoans.can_lend(repo, state, lender)
 	var security := CrownLoans.default_security(repo, state, lender, gold)
 	if security.is_empty():
-		var best := {}
-		for e: Dictionary in CrownLoans.securities(repo, state, lender):
-			if best.is_empty() or int(e["worth"]) > int(best["worth"]):
+		var best: CrownLoans.Pledge = null
+		for e in CrownLoans.securities(repo, state, lender):
+			if best == null or e.worth > best.worth:
 				best = e
-		if not best.is_empty():
-			security = best["security"]
-			gold = mini(gold, int(best["worth"]))
+		if best != null:
+			security = best.security.words()
+			gold = mini(gold, best.worth)
 	return OrderOffer.make("LOAN_BORROW", {"lender": lender, "gold": gold, "security": security},
 		Msg.make("card.order.loan_borrow", {"gold": MapRegiments.grouped(gold)}) if gold > 0 else Msg.make("card.order.loan_borrow_none"))
 
 ## The order to repay the loan, all the crown owes on it.
-static func repay_action(loan: Dictionary) -> OrderOffer:
-	return OrderOffer.make("LOAN_REPAY", {"loan": int(loan["id"])},
-		Msg.make("card.order.loan_repay", {"gold": MapRegiments.grouped(CrownLoans.owed(loan))}))
+static func repay_action(loan: CrownLoan) -> OrderOffer:
+	return OrderOffer.make("LOAN_REPAY", {"loan": loan.id},
+		Msg.make("card.order.loan_repay", {"gold": MapRegiments.grouped(loan.owed())}))
 
-## The lender's open loan of least id, {} for none.
-static func oldest_loan(state: GameState, lender: String) -> Dictionary:
-	var oldest := {}
-	for loan: Dictionary in state.loans:
-		if String(loan["lender"]) == lender and (oldest.is_empty() or int(loan["id"]) < int(oldest["id"])):
+## The lender's open loan of least id, null for none.
+static func oldest_loan(state: GameState, lender: String) -> CrownLoan:
+	var oldest: CrownLoan = null
+	for loan in state.loans:
+		if loan.to == lender and (oldest == null or loan.id < oldest.id):
 			oldest = loan
 	return oldest
 
