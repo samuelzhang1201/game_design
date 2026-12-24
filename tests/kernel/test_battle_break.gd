@@ -155,8 +155,8 @@ func test_beaten_at_half() -> void:
 
 func test_those_who_left_on_an_order_are_not_broken() -> void:
 	var f := _field(3, 1)
-	f["battle"].def.assign([f["ours"][0]])
-	assert_eq(f["battle"].flight.brought["def"].size(), 3)
+	f["battle"].def.units.assign([f["ours"][0]])
+	assert_eq(f["battle"].def.brought.size(), 3)
 	assert_false(BattleBreak.beaten(repo, f["state"], f["battle"], "def"))
 
 

@@ -354,7 +354,7 @@ static func __repeated(state: GameState, event_id: String, request: Dictionary, 
 static func forget_spent(state: GameState) -> void:
 	var live := {}
 	for battle: Battle in state.battles:
-		live[str(int(battle.id))] = true
+		live[str(battle.id)] = true
 	var since := state.tick - 1
 	var since_day := Calendar.absolute_day(since, 1)
 	for id: String in state.military_events.keys():

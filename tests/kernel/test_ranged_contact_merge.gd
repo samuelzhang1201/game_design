@@ -74,7 +74,7 @@ func test_units_out_of_range_and_non_ranged_units_do_not_merge() -> void:
 
 func test_retreating_shooter_does_not_merge() -> void:
 	var f := _fixture()
-	f.a.conduct.actions.def.kind = "retreat"
+	f.a.def.order.kind = "retreat"
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
 
 
@@ -130,7 +130,7 @@ func test_protected_withdrawal_reserve_and_captured_cannot_trigger_fire() -> voi
 	var f := _fixture()
 	f.b.talk.parley.parties = {"att": [f.p1], "def": [f.f2]}
 	f.b.talk.parley.agreed = {"safe_withdrawal": {"policy": "protect"}}
-	f.b.conduct.actions["def"] = {"kind": "retreat"}
+	f.b.def.order = Battle.Order.new("retreat")
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
 	var reserve := _fixture()
 	reserve.a.ground.reserves = {reserve.p1: true}
@@ -186,7 +186,7 @@ func test_target_source_restrained_agreement_bars_cross_field_pursuit() -> void:
 	var f := _fixture()
 	f.b.talk.parley.parties = {"att": [f.p1], "def": [f.f2]}
 	f.b.talk.parley.agreed = {"tactics": {"policy": "restrained"}}
-	f.b.conduct.actions["def"] = {"kind": "retreat"}
+	f.b.def.order = Battle.Order.new("retreat")
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
 
 
@@ -194,7 +194,7 @@ func test_target_source_protects_routed_unit_with_hold_side_order() -> void:
 	var f := _fixture()
 	f.b.talk.parley.parties = {"att": [f.p1], "def": [f.f2]}
 	f.b.talk.parley.agreed = {"safe_withdrawal": {"policy": "protect"}}
-	f.b.conduct.actions["def"] = {"kind": "hold"}
+	f.b.def.order = Battle.Order.new("hold")
 	f.b.flight.routed_side = "def"
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.b, f.f2).kind, "retreat")
 	assert_eq(BattleMerge.day(f.repo, f.state), [], "Protected actual retreat cannot trigger cross-field fire")

@@ -48,7 +48,7 @@ func test_an_old_battle_is_laid_out_in_cells() -> void:
 	assert_eq(MilitaryReorganization.reconcile(repo, state).status, "complete")
 	var battle: Battle = state.battles[0]
 	assert_eq(int(battle.ground.cells_version), 1)
-	assert_eq(battle.flight.brought, {"att": theirs, "def": ours})
+	assert_eq([battle.att.brought, battle.def.brought], [theirs, ours])
 	for side: Array in [ours, theirs]:
 		for code: String in side:
 			assert_false(BattleLines.cell_of(battle, code).is_empty(), code)
@@ -57,7 +57,7 @@ func test_an_old_battle_is_laid_out_in_cells() -> void:
 	assert_eq(int(battle.ground.joined_day), state.absolute_day(), "it was fighting: its lines are closed")
 	for key: String in BattleCellsMigration.OLD_KEYS:
 		assert_false(battle.to_dict().has(key), key)
-	assert_eq(int(battle.rounds), 3)
+	assert_eq(battle.rounds, 3)
 	assert_eq(battle.extra["reports"], [{"unit": ours[0], "loss": 9}])
 	assert_eq(BattleOrders.kind(battle, "att"), "attack")
 	var after := state.to_dict()

@@ -5,8 +5,8 @@ const DEFAULT := "double_rank"
 
 static func ensure(battle: Battle) -> void:
 	for side: String in BattleSystem.SIDES:
-		if not battle.conduct.formations.has(side):
-			battle.conduct.formations[side] = {"current": DEFAULT, "previous": DEFAULT, "target": DEFAULT,
+		if not not battle.side(side).formation.is_empty():
+			battle.side(side).formation = {"current": DEFAULT, "previous": DEFAULT, "target": DEFAULT,
 				"progress": 0, "required_progress": 0, "disorder_until": 0,
 				"last_progress_day": -1, "reason": Msg.make("battle.reason.first_deployment"), "order_id": -1}
 
@@ -16,20 +16,20 @@ static func of_unit(state: GameState, code: String) -> String:
 	if battle == null:
 		return ""
 	for side: String in BattleSystem.SIDES:
-		if code in battle.units(side):
+		if code in battle.side(side).units:
 			return String(_deployment(battle, side, code).get("current", DEFAULT))
 	return ""
 
 
 static func _deployment(battle: Battle, side: String, unit := "") -> Dictionary:
-	return battle.conduct.unit_formations.get(unit, battle.conduct.formations.get(side, {}))
+	return battle.conduct.unit_formations.get(unit, battle.side(side).formation)
 
 
 static func context(repo: DataRepository, state: GameState, battle: Battle, side: String, unit := "") -> Dictionary:
 	var out := {"width_m": 0, "terrain": "", "centre": "", "arms": [],
 		"morale": 100, "training": 100, "flanked": false, "missiles": false}
 	var narrow: PackedStringArray = String(repo.battle_formations.get("line", {}).get("narrow_terrains", "")).split("|", false)
-	var members: Array = battle.units(side) if unit == "" else [unit]
+	var members: Array = battle.side(side).units if unit == "" else [unit]
 	for code: String in members:
 		var reg := Units.row(repo, code, state)
 		var entry := Units.record(state, code)
@@ -45,7 +45,7 @@ static func context(repo: DataRepository, state: GameState, battle: Battle, side
 			out["centre"] = "king"
 	var other := "def" if side == "att" else "att"
 	out["flanked"] = BattleEngagement.flanked(repo, state, battle, members)
-	for code: String in battle.units(other):
+	for code: String in battle.side(other).units:
 		var reg := Units.row(repo, code, state)
 		if MapRegiments.regiment_arm(repo, reg) in ["archers", "artillery"]:
 			out["missiles"] = true
@@ -61,9 +61,9 @@ const RETIRED := "order.refused.formation_retired"
 
 static func refusal(repo: DataRepository, state: GameState, battle_id: int, side: String, _formation: String, unit := "") -> Dictionary:
 	var battle := BattleSystem.battle_by_id(state, battle_id)
-	if battle == null or not side in BattleSystem.SIDES or (battle.units(side) as Array).is_empty():
+	if battle == null or not side in BattleSystem.SIDES or (battle.side(side).units as Array).is_empty():
 		return Msg.make("order.refused.formation_army_left")
-	if unit != "" and (not unit in battle.units(side) or not Units.can_fight(repo, state, unit)
+	if unit != "" and (not unit in battle.side(side).units or not Units.can_fight(repo, state, unit)
 			or Units.record(state, unit).tie.captured):
 		return Msg.make("order.refused.formation_unit_gone")
 	return Msg.make(RETIRED)

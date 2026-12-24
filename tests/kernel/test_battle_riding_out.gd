@@ -21,7 +21,7 @@ func _day(f: Dictionary) -> void:
 
 func test_every_charge_is_foreseen_on_its_morning_the_closing_day_included() -> void:
 	var f := _battle("charge")
-	var horse: String = f.att[1]
+	var horse: String = f.att.units[1]
 	var foreseen: Array[int] = []
 	var ridden: Array[int] = []
 	for i: int in 8:
@@ -45,8 +45,8 @@ func test_the_raid_names_the_foe_it_rides_at_and_waits_for_an_open_side() -> voi
 	while not BattleDeployment.closes_today(f.repo, f.state, f.battle):
 		assert_eq(BattleTacticUse.riding_out(f.repo, f.state, f.battle), {}, "nobody rides out of the stand-off")
 		_day(f)
-	var foe := BattleLines.opposite(f.battle, f.att[1])
-	assert_eq(BattleTacticUse.riding_out(f.repo, f.state, f.battle), {f.att[1]: foe})
+	var foe := BattleLines.opposite(f.battle, f.att.units[1])
+	assert_eq(BattleTacticUse.riding_out(f.repo, f.state, f.battle), {f.att.units[1]: foe})
 
 
 func test_a_foe_with_friends_on_both_hands_is_not_ridden_at() -> void:

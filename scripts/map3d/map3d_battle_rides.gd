@@ -47,12 +47,12 @@ static func step(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, p
 ## frame, so that the morning on which many ride out has no stop in it.
 static func __set_out(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: Dictionary, battle: Battle,
 		today: int, t: float) -> void:
-	var riding: Dictionary = game.per_revision(StringName("battle_rides|%d" % int(battle.id)),
+	var riding: Dictionary = game.per_revision(StringName("battle_rides|%d" % battle.id),
 		func() -> Dictionary: return drawn_out(battle, BattleTacticUse.riding_out(ctx.repo, game.state(), battle,
 			Map3DBattleGroups.fights(ctx, game, battle))))
 	# not before the day has begun: on a clock stopped at its dawn a block still walks into its place
 	var begun := t >= ctx.repo.bal("map3d_ride_begins_share") * ctx.repo.bal("time_day_seconds")
-	for code: String in battle.att + battle.def:
+	for code: String in battle.att.units + battle.def.units:
 		var piece: Map3DPiece = pieces.get(code)
 		if piece == null or not piece.in_battle():
 			continue
@@ -71,7 +71,7 @@ static func __set_out(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameVi
 static func drawn_out(battle: Battle, riding: Dictionary) -> Dictionary:
 	var out := {}
 	var struck := {}
-	for code: String in battle.att + battle.def:
+	for code: String in battle.att.units + battle.def.units:
 		if not riding.has(code) or struck.has(code):
 			continue
 		var foe: String = riding[code]

@@ -18,15 +18,15 @@ func _battle(second := false) -> Dictionary:
 	if second:
 		# a second crown line beside the first, with its own named commander
 		var code := String(Play.land_regiments(repo, 400)[2])
-		var first: Regiment = s.regiments[String(b.def[0])]
+		var first: Regiment = s.regiments[String(b.def.units[0])]
 		Play.place(repo, s, code, Vector2i(first.x_m, first.y_m), ArmySystem.ORDER_STANDBY)
-		b.def.append(code)
+		b.def.units.append(code)
 	var formed := {}
 	for side: String in ["att", "def"]:
-		for code: String in b.units(side):
+		for code: String in b.side(side).units:
 			formed[code] = s.absolute_day()
 	b.ground.formed_day = formed
-	for code: String in b.att:
+	for code: String in b.att.units:
 		Regiment.edit_of(s, code).host = HOST
 	s.ai_hosts[HOST] = HostMind.from_dict({})
 	var f := {"repo": repo, "state": s, "battle": b, "crown": BattleParley.champions(repo, s, b, "def"),

@@ -18,7 +18,7 @@ static func lay_out_old(repo: DataRepository, state: GameState, battle: Battle) 
 	for key: String in OLD_KEYS:
 		battle.extra.erase(key)
 	for side: String in BattleSystem.SIDES:
-		for code: String in battle.units(side):
+		for code: String in battle.side(side).units:
 			BattleBreak.bring(battle, side, code)
 			var entry := Units.record(state, code)
 			if entry != null and (entry.extra.has("group_next_slot") or entry.tie.charge != null):
@@ -29,7 +29,7 @@ static func lay_out_old(repo: DataRepository, state: GameState, battle: Battle) 
 				battle.flight.broken[code] = state.absolute_day()
 	var formed: Dictionary = battle.ground.formed_day.duplicate()
 	BattleDeployment.choose_ground(repo, state, battle)
-	if int(battle.rounds) > 0 and String(battle.town) == "":   # it already fights: its lines have closed
+	if battle.rounds > 0 and battle.town == "":   # it already fights: its lines have closed
 		battle.ground.joined_day = state.absolute_day()
 	elif not formed.is_empty():
 		battle.ground.formed_day = formed

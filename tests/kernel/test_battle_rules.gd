@@ -39,7 +39,7 @@ func test_agreement_snapshot_survives_changes() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 88)
 	var battle := _battle(repo, state)
-	var code := String(battle.att[0])
+	var code := String(battle.att.units[0])
 	state.law_in_force["unit:" + code] = {"quarter": {"value": "give", "decree_id": 4}}
 	BattleRules.freeze(repo, state, battle)
 	var frozen: Dictionary = battle.talk.parley.duplicate(true)
@@ -60,7 +60,7 @@ func test_new_law_may_strengthen_but_cannot_break_battle_obligations() -> void:
 	var state := SuiteData.campaign(repo, 89)
 	var battle := _battle(repo, state)
 	BattleRules.freeze(repo, state, battle)
-	var code := String(battle.att[0])
+	var code := String(battle.att.units[0])
 	state.law_in_force["unit:" + code] = {"quarter": {"value": "refuse", "decree_id": 3}}
 	assert_false("red_flag" in BattleRules.legal_actions(repo, state, 999, "att"))
 	battle.talk.parley["agreed"].erase("surrender")
@@ -91,7 +91,7 @@ func test_received_version_ignores_undelivered_decree_and_uses_newer_camp_versio
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 93)
 	var battle := _battle(repo, state)
-	var code := String(battle.att[0])
+	var code := String(battle.att.units[0])
 	state.law_decree["quarter"] = {"value": "refuse", "decree_id": 10}
 	assert_eq(LawSystem.received(repo, state, "quarter", code)["value"], "give")
 	var town := ArmyGround.camped_by(repo, state, code)

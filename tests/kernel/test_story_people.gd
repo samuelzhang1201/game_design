@@ -151,7 +151,7 @@ func test_a_surrender_reports_only_the_taken() -> void:
 	var men := MilitaryRoster.living(s, __command_of(who))
 	var battle: Battle = s.battles[0]
 	battle.talk.parley = {"agreed": {"surrender": {"policy": "accept"}}}
-	var side := "att" if __command_of(who) in battle.att else "def"
+	var side := "att" if __command_of(who) in battle.att.units else "def"
 	var out := BattleOrders.surrender(data, s, battle, side, "yield")
 	assert_true(out.get("accepted", false), str(out))
 	var named := 0
@@ -208,7 +208,7 @@ func __into_battle(needed: String) -> String:
 	data = SuiteData.repo()
 	s = Scenario.contact(data, 10)
 	BattleContacts.detect_contacts(data, s)
-	var crown: String = (s.battles[0].att + s.battles[0].def).filter(func(c: String) -> bool: return s.regiments.has(c))[0]
+	var crown: String = (s.battles[0].att.units + s.battles[0].def.units).filter(func(c: String) -> bool: return s.regiments.has(c))[0]
 	var who := UnitRoster.commander_of(s, crown)
 	data.commanders[who]["needed_until"] = needed
 	return who
@@ -218,8 +218,9 @@ func __into_battle(needed: String) -> String:
 func __fight(kind: String, code: String) -> Dictionary:
 	var battle: Battle = s.battles[0]
 	var f := {"repo": data, "state": s, "battle": battle}
-	var foe: String = (battle.att + battle.def).filter(func(c: String) -> bool: return c != code)[0]
-	battle.conduct.actions = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
+	var foe: String = (battle.att.units + battle.def.units).filter(func(c: String) -> bool: return c != code)[0]
+	battle.att.order = Battle.Order.new("attack")
+	battle.def.order = Battle.Order.new("attack")
 	for unit: String in [code, foe]:
 		s.law_in_force["unit:" + unit] = {"battle_tactics": {"value": "unrestricted", "decree_id": 0}}
 	if kind == "line":

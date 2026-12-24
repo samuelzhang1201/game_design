@@ -42,7 +42,7 @@ static func shooting(repo: DataRepository, state: GameState, battle: Battle, rea
 ## still walking to it.
 static func __lane_open(battle: Battle, side: String, gun: String) -> bool:
 	var file := int(BattleLines.cell_of(battle, gun)["file"])
-	return not (battle.units(side) as Array).any(func(code: String) -> bool:
+	return not (battle.side(side).units as Array).any(func(code: String) -> bool:
 		var cell := BattleLines.cell_of(battle, code)
 		return not cell.is_empty() and absi(int(cell["file"]) - file) <= 1 and not BattleDeployment.formed(battle, code))
 
@@ -53,8 +53,8 @@ static func defends(repo: DataRepository, state: GameState, battle: Battle, code
 	if not BattleLines.is_shooter(repo, state, code):
 		return false
 	var foes: Array = []
-	if String(battle.town) != "":
-		foes = battle.units("def" if BattleRules.side_of(battle, code) == "att" else "att").filter(func(foe: String) -> bool:
+	if battle.town != "":
+		foes = battle.side("def" if BattleRules.side_of(battle, code) == "att" else "att").units.filter(func(foe: String) -> bool:
 			return BattleCells.touch(repo, Units.at_m(repo, state, code), Units.at_m(repo, state, foe)))
 	elif battle.ground.joined_day >= 0:
 		foes = [BattleLines.opposite(battle, code)]

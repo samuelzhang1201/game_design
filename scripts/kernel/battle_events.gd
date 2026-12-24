@@ -52,7 +52,7 @@ static func _offer_record(repo: DataRepository, state: GameState, battle_id: int
 		var saved: Dictionary = state.battle_events[token]
 		return saved.duplicate(true) if saved.get("event_id", "") != "" else {}
 	var record := {"token": token, "kind": "battle_event", "battle_id": battle_id,
-		"day": state.absolute_day(), "round": int(battle.rounds), "event_id": "", "selected": "", "received_day": -1}
+		"day": state.absolute_day(), "round": battle.rounds, "event_id": "", "selected": "", "received_day": -1}
 	state.battle_events[token] = record
 	battle.happenings.event_checks[str(state.absolute_day())] = {"token": token, "event_id": ""}
 	if not __due(repo, state, battle):
@@ -114,7 +114,7 @@ static func _offer_record(repo: DataRepository, state: GameState, battle_id: int
 static func __due(repo: DataRepository, state: GameState, battle: Battle) -> bool:
 	var had := 0
 	for event: Dictionary in state.battle_events.values():
-		if int(event.get("battle_id", -1)) != int(battle.id) or event.get("event_id", "") == "":
+		if int(event.get("battle_id", -1)) != battle.id or event.get("event_id", "") == "":
 			continue
 		had += 1
 		if __rounds_since(state, battle, event) < int(repo.bal("battle_event_gap_rounds")):
@@ -125,7 +125,7 @@ static func __due(repo: DataRepository, state: GameState, battle: Battle) -> boo
 ## An event saved without its round is counted by its days: a battle fights at most a round a day.
 static func __rounds_since(state: GameState, battle: Battle, event: Dictionary) -> int:
 	if event.has("round"):
-		return int(battle.rounds) - int(event["round"])
+		return battle.rounds - int(event["round"])
 	return state.absolute_day() - int(event["day"])
 
 
@@ -133,7 +133,7 @@ static func choices_for(repo: DataRepository, state: GameState, event: Dictionar
 	var out: Array[Dictionary] = []
 	var battle := BattleSystem.battle_by_id(state, int(event.get("battle_id", -1)))
 	var unit := String(event.get("unit", ""))
-	var target_present: bool = battle != null and unit in battle.units(String(event.get("side", ""))) \
+	var target_present: bool = battle != null and unit in battle.side(String(event.get("side", ""))).units \
 		and state.regiments.has(unit) and not state.regiments[unit].tie.captured
 	for row: Dictionary in repo.battle_event_choices:
 		if row.event_id != event.get("event_id", ""):
@@ -153,8 +153,8 @@ static func choices_for(repo: DataRepository, state: GameState, event: Dictionar
 			reason = Msg.make("battle.choice.unit_gone")
 		elif not Msg.is_ok(command_refusal):
 			reason = command_refusal
-		elif not String(row.action) in BattleRules.legal_actions(repo, state, int(battle.id), String(event.side)) \
-				or (row.action == "charge" and not "attack" in BattleRules.legal_actions(repo, state, int(battle.id), String(event.side))):
+		elif not String(row.action) in BattleRules.legal_actions(repo, state, battle.id, String(event.side)) \
+				or (row.action == "charge" and not "attack" in BattleRules.legal_actions(repo, state, battle.id, String(event.side))):
 			reason = Msg.make("battle.choice.barred")
 		elif event.event_id == "ev_33" and (not String(event.unit) in battle.happenings.event_reinforcements or String(event.unit) in battle.happenings.event_reinforcements_consumed):
 			reason = Msg.make("battle.choice.reinforcement_spent")
@@ -264,7 +264,7 @@ static func factors(state: GameState, battle: Battle, unit: String) -> Array[Dic
 
 static func _trigger(repo: DataRepository, state: GameState, battle: Battle, row: Dictionary) -> Dictionary:
 	for side: String in BattleSystem.SIDES:
-		var codes: Array = battle.codes(side)
+		var codes: Array = battle.side(side).codes()
 		codes.sort()
 		for code: String in codes:
 			if not state.regiments.has(code) or ArmySystem.fit_count(repo, state, code) <= 0 \
@@ -276,7 +276,7 @@ static func _trigger(repo: DataRepository, state: GameState, battle: Battle, row
 				"flank":
 					matches = entry.morale <= int(row.threshold) or bool(BattleFormation.context(repo, state, battle, side).flanked)
 				"nobles":
-					matches = int(battle.rounds) > 0 and __horse_in_line(repo, state, battle, code) \
+					matches = battle.rounds > 0 and __horse_in_line(repo, state, battle, code) \
 						and int(MilitaryQuality.profile(repo, state, code).fit_by_identity.noble) >= int(row.threshold)
 				"reinforcements":
 					matches = code in battle.happenings.event_reinforcements and not code in battle.happenings.event_reinforcements_consumed
@@ -305,7 +305,7 @@ static func __horse_in_line(repo: DataRepository, state: GameState, battle: Batt
 
 static func _reserves(repo: DataRepository, state: GameState, battle: Battle, side: String) -> Array[String]:
 	var out: Array[String] = []
-	for code: String in battle.units(side):
+	for code: String in battle.side(side).units:
 		if state.regiments.has(code) and battle.ground.reserves.has(code) and ArmySystem.fit_count(repo, state, code) > 0:
 			out.append(code)
 	out.sort()
@@ -329,7 +329,7 @@ static func _can_take_food(repo: DataRepository, state: GameState, battle: Battl
 	var cache: Dictionary = battle.flight.abandoned_supplies.get(String(event.get("food_source", "")), {})
 	if cache.is_empty() or int(cache.amount) <= 0:
 		return false
-	if not "pursue" in BattleRules.legal_actions(repo, state, int(battle.id), String(event.side)):
+	if not "pursue" in BattleRules.legal_actions(repo, state, battle.id, String(event.side)):
 		return false
 	var at := Units.at_m(repo, state, String(event.unit))
 	var place := Vector2i(int(cache.x_m), int(cache.y_m))
@@ -344,8 +344,8 @@ static func _apply_special(repo: DataRepository, state: GameState, battle: Battl
 			effects.append({"unit": unit, "cancelled": true, "reason": reason})
 		"hold", "organize", "charge":
 			var current := BattleOrders.kind(battle, String(event.side))
-			if row.effect != "organize" or not current in BattleRules.legal_actions(repo, state, int(battle.id), String(event.side)):
-				battle.conduct.actions[event.side] = {"kind": "attack" if row.effect == "charge" else "hold", "reason": reason}
+			if row.effect != "organize" or not current in BattleRules.legal_actions(repo, state, battle.id, String(event.side)):
+				battle.side(event.side).order = Battle.Order.new("attack" if row.effect == "charge" else "hold", reason)
 			if row.effect == "organize":
 				var person: Character = state.characters.get(String(event.commander_id)) as Character
 				if person != null and int(person.attributes.get("vanity", 0)) > int(repo.bal("battle_event_vanity_threshold")):

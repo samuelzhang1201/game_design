@@ -87,11 +87,11 @@ func test_two_blocks_forming_up_never_pass_through_each_other() -> void:
 			Regiment.edit_of(state, foe).x_m = state.foes[foe].x_m + apart_m - 1000
 			var layer := _layer(repo, state, Units.at_m(repo, state, foe))
 			assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
-			for code: String in state.battles[0].att + state.battles[0].def:  # the day's steps to their lines
+			for code: String in state.battles[0].att.units + state.battles[0].def.units:  # the day's steps to their lines
 				Regiment.edit_of(state, code).x_m += aside_m
 			layer.refresh()
 			var blocks: Array[Map3DPiece] = []
-			for code: String in state.battles[0].att + state.battles[0].def:
+			for code: String in state.battles[0].att.units + state.battles[0].def.units:
 				blocks.append(layer.built_piece(code))
 			var what := "%d m apart, %d m to their lines" % [apart_m, aside_m]
 			var frames := 0
@@ -365,7 +365,8 @@ func test_a_unit_on_its_way_out_is_drawn_on_its_road() -> void:
 	assert_true(f.battle.ground.joined_day >= 0, "the lines close")
 	var layer := _view(f)
 	var code := String(f.att[0])
-	f.battle.conduct.actions = {"att": {"kind": "retreat"}, "def": {"kind": "attack"}}
+	f.battle.att.order = Battle.Order.new("retreat")
+	f.battle.def.order = Battle.Order.new("attack")
 	layer.refresh()
 	assert_true(layer.built_piece(code).in_battle(), "a block while it holds its cell")
 	(f.battle.ground.cells as Dictionary).erase(code)

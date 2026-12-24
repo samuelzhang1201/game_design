@@ -16,7 +16,7 @@ func _field(att: Array, def: Array, king_there := true) -> Dictionary:
 		Drawn.next_day(f)
 	var men: Array = f.state.characters.keys()
 	men.sort()
-	f.battle.conduct.commanders = {"att": men[0]}
+	f.battle.att.commander = men[0]
 	var away := Vector2i.ZERO if king_there else Vector2i(400000, 0)
 	f.state.king_state["x_m"] = Drawn.PLACE.x + away.x
 	f.state.king_state["y_m"] = Drawn.PLACE.y + away.y

@@ -26,7 +26,7 @@ func _battle(att: Array, def: Array, att_second: Array = ["", "", ""], def_secon
 
 func _plan(battle: Battle, attacking: Array, shooting: Array = [], flanking := {}, unready: Array = [],
 		held: Array = []) -> Array[Dictionary]:
-	var ready: Array = battle.att + battle.def
+	var ready: Array = battle.att.units + battle.def.units
 	ready = ready.filter(func(code: String) -> bool: return not code in unready)
 	return BattlePairs.plan(battle, _codes(ready), _codes(attacking), _codes(shooting), flanking, _codes(held))
 

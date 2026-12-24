@@ -41,7 +41,7 @@ static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Samp
 	out.lay_deg = out.facing_deg
 	if battle.ground.deployment_axis_deg >= 0:
 		var axis := BattleDeployment.axis_of(battle)
-		out.lay_deg = WarFront.facing_deg(-axis if code in battle.att else axis)
+		out.lay_deg = WarFront.facing_deg(-axis if code in battle.att.units else axis)
 	out.tactic = tactic_of(game, battle, code)
 	out.groups = _block(ctx.repo, state, battle, code, out.tactic)
 	out.closed = battle.ground.joined_day >= 0 or not BattleDeployment.standoff_on(ctx.repo, battle)
@@ -66,7 +66,7 @@ static func _left(ctx: Map3DContext, game: Map3DGameView, battle: Battle, code: 
 
 ## The fights of `battle` today (BattleEngagement.pairs), worked out once a revision.
 static func fights(ctx: Map3DContext, game: Map3DGameView, battle: Battle) -> Array[Dictionary]:
-	return game.per_revision(StringName("battle_fights|%d" % int(battle.id)),  # a hand-built battle may carry none
+	return game.per_revision(StringName("battle_fights|%d" % battle.id),  # a hand-built battle may carry none
 		func() -> Array[Dictionary]: return BattleEngagement.pairs(ctx.repo, game.state(), battle))
 
 
@@ -220,7 +220,7 @@ static func set_off_together(state: GameState, pieces: Dictionary) -> void:
 		return
 	for battle: Battle in state.battles:
 		var blocks: Array[Map3DPiece] = []
-		for code: String in battle.att + battle.def:
+		for code: String in battle.att.units + battle.def.units:
 			var piece: Map3DPiece = pieces.get(code)
 			if piece != null and piece.in_battle() and piece.battle.forming:
 				piece.battle.forming = false

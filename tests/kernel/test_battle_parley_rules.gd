@@ -41,7 +41,7 @@ func _battle() -> Dictionary:
 	var b: Battle = s.battles[0]
 	var formed := {}
 	for side: String in ["att", "def"]:
-		for code: String in b.units(side):
+		for code: String in b.side(side).units:
 			formed[code] = s.absolute_day()
 	b.ground.formed_day = formed
 	return {"repo": repo, "state": s, "battle": b}

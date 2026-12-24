@@ -147,8 +147,8 @@ static func __marches(entry: Regiment) -> bool:
 static func __battle_ids(state: GameState) -> Dictionary:
 	var out: Dictionary = {}
 	for b: Battle in state.battles:
-		for code: String in b.att + b.def:
-			out[code] = int(b.id)
+		for code: String in b.att.units + b.def.units:
+			out[code] = b.id
 	return out
 
 
