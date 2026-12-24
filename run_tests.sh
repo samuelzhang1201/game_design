@@ -6,6 +6,7 @@ set -e
 # Default: functional categories affected by the diff against origin/main.
 # --base REF, --include CATEGORY: select a diff, explicitly adding requested suites.
 # --category CATEGORY / --test tests/...gd: run an explicit category or file.
+# TEST_PROCESSES=N: that many Godots at once, each with its share of the scripts.
 # --fast: the kernel categories and ledger3d, without the played scenarios (gameplay) and campaigns (simulation).
 if [ "${1:-}" = --fast ]; then
   shift
@@ -38,7 +39,9 @@ trap '[ "$KEEP_TEST_OUTPUT" = 1 ] || rm -f "$TEST_OUTPUT"; rm -f "$JUNIT_OUTPUT"
 # shutdown issue, but the import completes successfully before the crash. Exit code 0
 # is also acceptable (no crash on other platforms). Show diagnostics on real failure.
 code=0
-python3 tools/run_with_timeout.py "$TEST_TIMEOUT_SECONDS" "$GODOT" --headless --path . --import || code=$?
+if [ "${IMPORT:-1}" = 1 ]; then
+  python3 tools/run_with_timeout.py "$TEST_TIMEOUT_SECONDS" "$GODOT" --headless --path . --import || code=$?
+fi
 if [ "$code" != "0" ] && [ "$code" != "134" ]; then
   echo "import failed with exit code $code" >&2
   exit "$code"
@@ -66,6 +69,17 @@ if [ "$code" != "0" ]; then
   exit 1
 fi
 [ "${PARSE_ALL:-1}" != 1 ] || grep "^parse_all:" "$TEST_OUTPUT" || true
+
+# Side by side: this script once for each part, so every gate below holds for each
+# Godot by itself. The import and the parse check are done.
+PROCESSES="${TEST_PROCESSES:-1}"
+[ "$PROCESSES" -le "$SELECTED_COUNT" ] || PROCESSES="$SELECTED_COUNT"
+if [ "$PROCESSES" -gt 1 ]; then
+  for part in $(seq "$PROCESSES"); do
+    echo "TEST_PROCESSES=1 IMPORT=0 PARSE_ALL=0 ./run_tests.sh $* --part $part/$PROCESSES"
+  done | python3 tools/side_by_side.py --jobs "$PROCESSES"
+  exit
+fi
 
 # Run tests. Redirect (not pipe) to a file so we can capture Godot/GUT's own
 # exit code: piping into `tee` under /bin/sh yields the pipeline's status,

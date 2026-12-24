@@ -7,7 +7,7 @@ How CI chooses, batches and guards its tests. Read it before changing the workfl
 `.github/workflows/tests.yml` runs on PRs into `main`, on manual dispatch and twice a day on `main` (the `schedule` crons). It does not rerun on merge, and a branch need not be up to date before merging, so the scheduled full run is the only one that checks every category together on merged code.
 
 - `harness-checks` runs the Python and shell self-checks: the PR gate, the selector, the runner, the hooks, the document links and the size of `CLAUDE.md`. Every PR waits for it, so it holds nothing else, installs no package, and runs its checks side by side (`tools/side_by_side.py`).
-- `gut-selected` runs the chosen GUT batches, each on its own runner.
+- `gut-selected` runs the chosen GUT batches, each on its own runner, with four Godots side by side.
 - `tool-tests` runs the Python tests of the tools, and `tools/map3d/bake_inputs.py`: whether each built 3D map still answers to the tables and scripts it was made from. It runs beside the GUT batches, when the selector chooses it.
 - `gut-tests` passes only when `harness-checks`, every chosen batch and a chosen `tool-tests` passed. Skipped jobs count only when the selector said that they are not needed.
 
@@ -54,16 +54,17 @@ A cache is not thrown away with the run that saved it, and the repository has 10
 
 ## Batches
 
-A category may set `ci_batches: N` in `tests/categories.json`. The selector deals its files into N batches by measured time (`tests/suite_times.json`), longest first, each to the lightest batch; a file not measured yet counts as `default_seconds`. Inside a batch the files keep sorted order, which the map's hover and picker tests rely on.
+A category is one batch, on one machine, unless it sets `ci_batches: N` in `tests/categories.json`. The selector then deals its files into N batches by measured time (`tests/suite_times.json`), longest first, each to the lightest batch; a file not measured yet counts as `default_seconds`. Inside a batch the files keep sorted order, which the map's hover and picker tests rely on.
 
-- Choose N so that the slowest batch takes under about four minutes of GUT; a job adds about two for setup.
+- One Godot uses one processor, and the machine has four. So `run_tests.sh` deals a batch's files once more, in the same way, to as many Godots as `TEST_PROCESSES` says: 4 in CI, 1 locally unless you set it.
+- Set `ci_batches` only when a category's four Godots together take longer than the slowest file of the whole run: until then a second machine wins nothing.
 - Keep a PR's whole matrix within the account's 20 concurrent jobs: all open PRs share them, and what goes beyond waits.
-- A file longer than a batch's share is split by topic.
+- A file longer than a Godot's share is split by topic: no number of processes makes it shorter.
 - Refresh the times from a run's log: `gh run view <run> --log | python3 tools/suite_times.py --update -`.
 
 ## The runner
 
-`run_tests.sh` is the same locally and in CI. It forces offline mode, imports, then runs exactly the chosen files. It fails on a GUT failure, an ignored script, a wrong number of scripts, or an engine error outside its short allow-list. With nothing chosen it ends before starting Godot.
+`run_tests.sh` is the same locally and in CI. It forces offline mode, imports, then runs exactly the chosen files. It fails on a GUT failure, an ignored script, a wrong number of scripts, or an engine error outside its short allow-list. With nothing chosen it ends before starting Godot. With several processes it imports once, then runs itself once for each part, so each Godot passes the same checks; each part's log is printed whole when it ends, and one red part makes the run red.
 
 Each phase has a deadline, `TEST_TIMEOUT_SECONDS` (2700 locally, 2100 in CI); past it the runner exits 124 and keeps the log. A job may take 75 minutes. In CI the first job of a run checks that every script compiles (`tools/parse_all.gd`), the others leave it out (`PARSE_ALL=0`).
 
