@@ -58,28 +58,28 @@ class Sides:
 		for decision: String in ones:
 			var facing: Array = others.get(decision, [])
 			for i in mini(facing.size(), (ones[decision] as Array).size()):
-				var mine: Dictionary = ones[decision][i]
-				if mini(absi(int(mine["delta"])), absi(int(facing[i]["delta"]))) < least:
+				var mine: Change.Entry = ones[decision][i]
+				var theirs: Change.Entry = facing[i]
+				if minf(absf(mine.delta), absf(theirs.delta)) < least:
 					continue
-				var tick := int(mine["tick"])
-				if since < 0 or tick < since:
-					since = tick
-				if tick <= from:
+				if since < 0 or mine.tick < since:
+					since = mine.tick
+				if mine.tick <= from:
 					continue
-				if signi(int(mine["delta"])) == signi(int(facing[i]["delta"])):
+				if signf(mine.delta) == signf(theirs.delta):
 					alike += 1
-					last_alike = mine["reason"]["params"]["label"]
+					last_alike = mine.reason["params"]["label"]
 				else:
 					opposed += 1
-					last_opposed = mine["reason"]["params"]["label"]
+					last_opposed = mine.reason["params"]["label"]
 
 
 	## The decisions a minister took a side on: month and name -> the entries of his log, in order.
 	static func __stances(who: Character) -> Dictionary:
 		var out := {}
-		for entry: Dictionary in who.opinion_log:
-			if Msg.is_message(entry["reason"]) and entry["reason"]["key"] == OpinionDrift.REASON:
-				(out.get_or_add("%d %s" % [entry["tick"], entry["reason"]["params"]["label"]], []) as Array).append(entry)
+		for entry in who.opinion_log:
+			if Msg.key_of(entry.reason) == OpinionDrift.REASON:
+				(out.get_or_add("%d %s" % [entry.tick, entry.reason["params"]["label"]], []) as Array).append(entry)
 		return out
 
 

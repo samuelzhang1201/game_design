@@ -226,12 +226,10 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 					"hazard_kind": DataRepository.authored(kind, "label") if not kind.is_empty() else h.kind,
 					"left": Msg.make("card.lasting") if left < 0 else Msg.make("card.months_left", {"n": left})})])
 	if state != null:
-		for i in range(state.territory_log.size() - 1, -1, -1):
-			var t: Dictionary = state.territory_log[i]
-			if String(t["province"]) == code:
-				fields.append(["changed_hands", Msg.make("card.changed_hands_province", {"kingdom_from": String(t["from"]), "kingdom_to": String(t["to"]),
-					"tick": int(t["tick"]), "reason": t["reason"]})])
-				break
+		var moved := ChangeLog.last(state.territory_log, code)
+		if moved != null:
+			fields.append(["changed_hands", Msg.make("card.changed_hands_province",
+				{"kingdom_from": moved.from, "kingdom_to": moved.to, "tick": moved.tick, "reason": moved.reason})])
 	var wealth := 0.0
 	var treasury := 0.0
 	for c in codes:
@@ -451,12 +449,10 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	# the month's settlement reads.
 	card["rates"] = production_rates(repo, line)
 	if state != null:
-		for i in range(state.manor_log.size() - 1, -1, -1):
-			var t: Dictionary = state.manor_log[i]
-			if int(t.get("cell", -1)) == cell and t.has("to"):
-				fields.append(["changed_hands", Msg.make("card.changed_hands_crown", {"tick": int(t["tick"]), "reason": t["reason"]}) if String(t["to"]) == MapManors.crown(state) \
-					else Msg.make("card.changed_hands_house", {"family": String(t["to"]), "tick": int(t["tick"]), "reason": t["reason"]})])
-				break
+		var moved := ChangeLog.last(state.manor_log, str(cell), MapManors.OWNER)
+		if moved != null:
+			fields.append(["changed_hands", Msg.make("card.changed_hands_crown", {"tick": moved.tick, "reason": moved.reason}) if moved.to == MapManors.crown(state) \
+				else Msg.make("card.changed_hands_house", {"family": moved.to, "tick": moved.tick, "reason": moved.reason})])
 	if burg != "":
 		card["production"] = production_of(repo, [burg])
 		var e: Dictionary = repo.world_row("economy", "burgs", burg)

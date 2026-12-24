@@ -60,5 +60,5 @@ func test_event_choice_rides_through_the_pipeline() -> void:
 
 func test_world_impacts_are_logged_with_their_source() -> void:
 	_apply([], [CourtAnswer.Impact.new("military.kingdoms.player_realm.cavalry", -20.0, "horses sold")])
-	assert_eq(String(state.world_log[-1]["source"]), "order")
-	assert_eq(state.world_log[-1]["reason"], Msg.model("horses sold"), "the model's words, as written")
+	assert_eq(String(state.world_log[-1].source), "order")
+	assert_eq(state.world_log[-1].reason, Msg.model("horses sold"), "the model's words, as written")

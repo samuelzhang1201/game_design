@@ -40,8 +40,8 @@ func test_reads_fall_through_from_override_to_pack() -> void:
 	assert_true(out.moved(), str(out.refused))
 	assert_eq(int(WorldLedger.value_of(data, state, path)), int(row["infantry"]) - 100, "override")
 	assert_eq(state.world.size(), 1, "only the moved field is stored")
-	assert_eq(String(state.world_log[0]["reason"]), "a skirmish")
-	assert_eq(String(state.world_log[0]["source"]), "test")
+	assert_eq(String(state.world_log[0].reason), "a skirmish")
+	assert_eq(String(state.world_log[0].source), "test")
 
 func test_alias_reads_and_writes_the_metric() -> void:
 	state.metrics["treasury"] = 300.0
@@ -84,12 +84,12 @@ func test_opinion_and_attribute_paths_go_through_the_character_logs() -> void:
 	WorldLedger.apply(data, state, "opinion.char_marshal", 2.0, "a kind word", "test")
 	var c: Character = state.characters["char_marshal"]
 	assert_eq(c.opinion, before + 2)
-	assert_eq(String(c.opinion_log[-1]["reason"]), "a kind word")
+	assert_eq(String(c.opinion_log[-1].reason), "a kind word")
 	var you: Character = state.characters["you"]
 	var p: int = you.attributes["prestige"]
 	WorldLedger.apply(data, state, "attribute.you.prestige", -1.0, "a slight", "test")
 	assert_eq(int(you.attributes["prestige"]), p - 1)
-	assert_eq(String(you.attribute_log[-1]["reason"]), "a slight")
+	assert_eq(String(you.attribute_log[-1].reason), "a slight")
 
 func test_set_enum_accepts_only_listed_values() -> void:
 	var path := "political.diplomacy.player_realm>%s.stance" % _other_kingdom()

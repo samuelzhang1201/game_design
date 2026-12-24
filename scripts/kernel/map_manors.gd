@@ -20,6 +20,18 @@ extends RefCounted
 ##   manor_buildings.csv.
 
 
+## What a line of `state.manor_log` says happened to a manor. `from` and `to` are its holders, its
+## provinces, or the building or focus it got (`to`); its `delta` the days a work takes or was cut
+## by, and the gold a building pulled down gave back.
+const OWNER := "owner"
+const ANNEXED := "annexed"
+const FOCUS := "focus"
+const BUILT := "built"
+const BEGUN := "begun"
+const RUSHED := "rushed"
+const DEMOLISHED := "demolished"
+
+
 ## How the crown may buy a manor (`purchase_of`), or why it may not.
 class Purchase:
 	extends Answer
@@ -261,7 +273,7 @@ static func no_reason(reason: Variant) -> bool:
 
 ## Move a manor to a house. Refuses an unknown manor, an unknown house, a
 ## move to its present holder, and an empty reason — a manor that changed
-## hands must be able to say why. Logs {tick, cell, from, to, reason}.
+## hands must be able to say why. Logs it as OWNER.
 static func set_owner(repo: DataRepository, state: GameState, cell_id: int, family: String,
 		reason: Variant) -> bool:
 	if not is_manor(repo, cell_id) or no_reason(reason):
@@ -272,8 +284,7 @@ static func set_owner(repo: DataRepository, state: GameState, cell_id: int, fami
 	if from == family:
 		return false
 	state.manor_owner[str(cell_id)] = family
-	state.manor_log.append({"tick": state.tick, "cell": cell_id, "from": from, "to": family,
-		"reason": reason})
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), OWNER, reason).between(from, family))
 	# a war workshop's rate is the crown's order: it does not pass with the land
 	if family != crown(state):
 		WorkshopSystem.forget(state, cell_id)
@@ -414,8 +425,7 @@ static func annex(repo: DataRepository, state: GameState, cell_id: int, province
 		state.manor_province.erase(str(cell_id))
 	else:
 		state.manor_province[str(cell_id)] = province_code
-	state.manor_log.append({"tick": state.tick, "cell": cell_id, "annexed_from": from,
-		"annexed_to": province_code, "reason": reason})
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), ANNEXED, reason).between(from, province_code))
 	return true
 
 ## The province of the player's realm a border manor would join: of the

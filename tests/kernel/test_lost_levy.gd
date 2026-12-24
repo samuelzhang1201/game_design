@@ -125,8 +125,8 @@ func test_a_surrendered_regiments_levy_ends_and_the_books_balance() -> void:
 	assert_eq(int(after["gold"]), int(before["gold"]) - _levy().quote.gold, "the gold paid is gone")
 	assert_eq(int(after["strategic"]), int(before["strategic"]) + MEN * GEAR, "the gear at its price")
 	assert_eq(int(after["in_town"]), int(before["in_town"]) + MEN * GEAR * TownStores.units_per_gold(repo))
-	assert_eq(state.world_log.back()["path"], "metrics.strategic")
-	assert_false(Msg.is_blank(state.world_log.back()["reason"]))
+	assert_eq(state.world_log.back().about, "metrics.strategic")
+	assert_false(Msg.is_blank(state.world_log.back().reason))
 	TownStores.reconcile(repo, state)
 	assert_eq(_books(), after, "the towns and the metric agree")
 

@@ -40,11 +40,11 @@ static func after(data: DataRepository, c: Character, since: int, authored := ""
 	var kernel_change := 0
 	var tone_change := 0
 	for i in range(clampi(since, 0, c.opinion_log.size()), c.opinion_log.size()):
-		var entry: Dictionary = c.opinion_log[i]
-		if Msg.key_of(entry["reason"]) == ActionSystem.TONE_REASON:
-			tone_change += int(entry["delta"])
+		var entry := c.opinion_log[i]
+		if Msg.key_of(entry.reason) == ActionSystem.TONE_REASON:
+			tone_change += int(entry.delta)
 		else:
-			kernel_change += int(entry["delta"])
+			kernel_change += int(entry.delta)
 	if kernel_change != 0:
 		return with_traits(data, c, banded(data, kernel_change))
 	if tone_change > 0:

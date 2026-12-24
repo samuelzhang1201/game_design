@@ -48,10 +48,10 @@ once, at the manor (invariant 11).
   from the pack.
 - **State is sparse**, mirroring provinces: `GameState.manor_owner:
   Dictionary {cell_id (String in JSON): family_name}` holds only manors that
-  moved; `GameState.manor_log` holds one entry per change —
-  `{tick, cell, from, to, reason}` for a transfer, and entries with a
-  `building` / `begun` / `rushed` / `demolished` / `focus` field for works
-  and chief goods. `MapManors.set_owner(repo, state, cell_id, family, reason)
+  moved; `GameState.manor_log` holds one line per change
+  (`Change.Entry`), about the cell, whose `kind` is one of `MapManors`' names:
+  a transfer (`OWNER`), a move to another province (`ANNEXED`), a building or a
+  work (`BUILT`, `BEGUN`, `RUSHED`, `DEMOLISHED`), a chief good (`FOCUS`). `MapManors.set_owner(repo, state, cell_id, family, reason)
   -> bool` refuses a cell that is no manor, unknown houses (a house is
   "known" if it is the crown's, a binding names it, any character carries
   the name, or it is some province's default house), no-op moves, and an
@@ -182,7 +182,7 @@ neighbour). The default **follows the terrain** (2026-09-14,
 peak, a peak the high ground, any of those a biome, ties to file order —
 among those the land allows, else the first the land allows.
 `GameState.manor_focus` holds only manors whose focus was chosen
-(`{focus, since}`), logged in `manor_log` with a `focus` field. Yield a MONTH
+(`{focus, since}`), logged in `manor_log` as `FOCUS`. Yield a MONTH
 = people / 1000 × `yield_per_1000` × land value × the settling-in ramp (0 on
 the tick of the switch, 1 after `transition_ticks`) × (1 + buildings'
 `output_bonus`) × the good's growth index, rounded ONCE to whole units

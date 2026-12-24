@@ -18,7 +18,7 @@ func test_metric_gold_and_opinion_ops() -> void:
 	assert_eq(s.metrics["treasury"], t0 - 30.0)
 	assert_eq(s.characters["char_chaplain"].opinion, o0 + 4)
 	assert_string_contains(
-		s.characters["char_chaplain"].opinion_log[-1]["reason"], "blessed the gift")
+		s.characters["char_chaplain"].opinion_log[-1].reason, "blessed the gift")
 	assert_eq(res.size(), 3)
 
 ## A branch rule that names no event opens nothing: neither a beat on the
@@ -114,7 +114,7 @@ func test_world_and_attribute_ops_go_through_the_ledger() -> void:
 	assert_true(results[0] is Change.OfWorld)
 	assert_eq(String(results[0].reason), "a plague in the barracks")
 	assert_true(results[1] is Change.OfAttribute)
-	assert_eq(String(s.characters["you"].attribute_log[-1]["reason"]), "the court whispers")
+	assert_eq(String(s.characters["you"].attribute_log[-1].reason), "the court whispers")
 
 func test_gold_and_metric_ops_take_an_optional_reason() -> void:
 	var results := EventEffects.apply("gold:-5:the clerks;metric:grain:3:a gift", s, data)
@@ -202,7 +202,7 @@ func test_die_takes_a_person_from_court_and_command() -> void:
 	var c: Character = s.characters[who]
 	assert_true(c.is_dead())
 	assert_has(c.flags, Character.LEFT_COURT)
-	assert_eq(c.attribute_log[-1]["reason"], "he was old")
+	assert_eq(c.attribute_log[-1].reason, "he was old")
 	assert_eq((s.military_rosters[code] as UnitRoster).commander_id, "", "the regiment has no commander")
 	assert_eq(s.military_cohorts[id].dead, 1)
 	assert_eq(__people_of(s.military_cohorts[id]), people - 1, "his province counts him")

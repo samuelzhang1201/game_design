@@ -13,7 +13,7 @@ static func has_building(state: GameState, cell_id: int, building_code: String) 
 	return buildings_of(state, cell_id).has(building_code)
 
 ## Raise a building. Refuses an unknown manor or building, a duplicate, and
-## an empty reason; logs into manor_log with a "building" field.
+## an empty reason; logs it as BUILT.
 static func build(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
 		reason: Variant) -> bool:
 	if not MapManors.is_manor(repo, cell_id) or not repo.manor_buildings.has(building_code):
@@ -24,8 +24,7 @@ static func build(repo: DataRepository, state: GameState, cell_id: int, building
 	if not state.manor_buildings.has(key):
 		state.manor_buildings[key] = []
 	(state.manor_buildings[key] as Array).append(building_code)
-	state.manor_log.append({"tick": state.tick, "cell": cell_id, "building": building_code,
-		"reason": reason})
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, key, MapManors.BUILT, reason).between("", building_code))
 	return true
 
 # ---- where a building may stand -----------------------------
@@ -156,7 +155,7 @@ static func free_slots(repo: DataRepository, state: GameState, cell_id: int) -> 
 ## Begin a building: it takes build_days (data/economy/manor_buildings.csv) from
 ## today and a slot until it stands. Refuses an unknown manor or building,
 ## one already standing or begun, a full manor, and an empty reason; logs
-## into manor_log with a "begun" field.
+## it as BEGUN, by so many days.
 static func start_work(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
 		reason: Variant) -> bool:
 	if not MapManors.is_manor(repo, cell_id) or not repo.manor_buildings.has(building_code):
@@ -166,8 +165,7 @@ static func start_work(repo: DataRepository, state: GameState, cell_id: int, bui
 		return false
 	var days := maxi(int(float((repo.manor_buildings[building_code] as Dictionary).get("build_days", 0))), 0)
 	state.manor_works.append(ManorWork.new(cell_id, building_code, state.absolute_day(), days))
-	state.manor_log.append({"tick": state.tick, "cell": cell_id, "building": building_code,
-		"begun": days, "reason": reason})
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), MapManors.BEGUN, reason).between("", building_code).by(days, true))
 	return true
 
 ## Days a work still needs at its province's CURRENT artisan pace (ManorWork.days_left), 0 when it
@@ -181,8 +179,8 @@ static func work_days_left(repo: DataRepository, state: GameState, cell_id: int,
 ## Cut `days` off a work in progress (gold hurries the masons), never past what work_days_left
 ## reports. A work that has been stepped gains the days at the artisans' pace, so a rush in a
 ## faster province ends the work the same number of DAYS sooner; one that has not is given fewer
-## days. Returns the days actually cut; 0 for no such work or an empty reason. Logs into
-## manor_log with a "rushed" field.
+## days. Returns the days actually cut; 0 for no such work or an empty reason. Logs it as RUSHED,
+## by the days cut.
 static func rush_work(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
 		days: int, reason: Variant) -> int:
 	if days <= 0 or MapManors.no_reason(reason):
@@ -196,8 +194,8 @@ static func rush_work(repo: DataRepository, state: GameState, cell_id: int, buil
 		work.done += cut * maxi(work_speed_permille(repo, state, MapManors.province_of(repo, cell_id, state)), 1)
 	else:
 		work.days -= cut
-	state.manor_log.append({"tick": state.tick, "cell": cell_id, "building": building_code,
-		"rushed": cut, "reason": reason})
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), MapManors.RUSHED, reason)
+		.between("", building_code).by(cut, true))
 	return cut
 
 ## How fast a province's works go: 1000 per mille a day, plus its townsfolk's
@@ -285,8 +283,8 @@ static func demolish(repo: DataRepository, state: GameState, cell_id: int, build
 		return -1.0
 	var refund := roundf(float((repo.manor_buildings[building_code] as Dictionary).get("civil_cost", 0))
 		* repo.bal("manor_demolish_refund"))
-	state.manor_log.append({"tick": state.tick, "cell": cell_id, "building": building_code,
-		"demolished": refund, "reason": reason})
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), MapManors.DEMOLISHED, reason)
+		.between("", building_code).by(refund, true))
 	return refund
 
 ## What finished buildings on these manors add to the crown's metrics

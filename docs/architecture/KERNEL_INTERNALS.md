@@ -137,6 +137,7 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `WarDraft` | `war_draft.gd` | `war_drafts` | an order pencilled for one regiment: a march or a halt, its waypoints, load and supply town, the `WarDraft.Hold` it takes and the front it was pencilled for, and why the last seal refused it. It says which real orders it stands for (`orders`). A `StateRecord`. |
 | `OrderOutcome` | `order_outcome.gd` | `recent_outcomes`; as rows in the receipts of paid orders | what an order did, or why it did nothing: `effects`, the order's name, `drift` (what the council thinks of it). The month's laws and development file theirs the same way. `OfEvent` answers a council's choice. |
 | `PendingEvent` | `pending_event.gd` | `pending_event` (one record, `null` when nothing waits, saved as `{}`) | the event that waits before the crown: its id, its title's key, its voice, the `choices` it was opened with (`PendingEvent.Choice`: id, label) and the `note` said before its scene. A `StateRecord`, opened by `EventSystem` and not written after. |
+| `Change.Entry` | `change.gd` | `world_log`, `territory_log`, `manor_log`, `development_log`, `army_group_log`; a `Character`'s `opinion_log` and `attribute_log`; a `Tie`'s `log` | a line of a log: the month, `delta` and `reason`, and where the log follows more than one thing what it is `about`, the `kind` of change, what it was and became (`from`, `to`) and its `source`. Every log is an `Array[Change.Entry]`; `ChangeLog` (`change_log.gd`) adds a line, cuts a log to its newest, finds the last line about a thing and reads an older save's. A line is never written again. |
 | `Effect` | `effect.gd` | the `effects` of an outcome; the lines of `TickReport` | one thing done, and its `reason`. `Change` (`change.gd`) moved a number, `delta`: `OfMetric`, `OfOpinion`, `OfAttribute`, `OfRelationship`, `OfCommitment`, `OfWorld`, and `DevelopmentSystem.Step`. The rest moved none: `Note`, `OfMen`, `EventEffects.LawSet`, `EventEffects.Deed`. `line(data)` is what the ledger prints of it. |
 | `Obligation` | `obligation.gd` | the base of `CrownLoan` and `RoyalPromise` | what the crown owes somebody by a month: to whom, since when, until when, and whether it is open, kept or broken. |
 | `CrownLoan`, `CrownLoan.Security` | `crown_loan.gd` | `loans` | an `Obligation` in gold: the sum and its repayment, what the crown pledged for it (a manor or a town's revenue), the month its lender last wrote of, and, once it is broken, what is left of it. A `StateRecord`; `CrownLoan.of` (null for none), `owed()`; written by `CrownLoans` after `CrownLoan.edit_of`. A security is compared with `same_as`. |
@@ -278,7 +279,8 @@ fifth.
    battle that is over), or a long war fills the save with them; a total that must
    last is kept as a figure (a regiment's `deserters`).
 4. **Reason logs**: `world_log`, `territory_log`, `manor_log`, `opinion_log`,
-   `development_log`, `army_group_log`. They record why, not how to undo.
+   `attribute_log`, `development_log`, `army_group_log`, each a list of `Change.Entry`
+   (`ChangeLog`). They record why, not how to undo.
 
 ## 6. One day
 

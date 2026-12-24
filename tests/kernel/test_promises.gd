@@ -30,7 +30,7 @@ func test_kept_when_action_executes_before_due() -> void:
 	# +15 kept, minus whatever ideology drift the levy itself causes — assert the log entry
 	var found := false
 	for e in s.characters["char_marshal"].opinion_log:
-		if Msg.key_of(e["reason"]) == "opinion.reason.promise_kept" and int(e["delta"]) == 15:
+		if Msg.key_of(e.reason) == "opinion.reason.promise_kept" and e.delta == 15:
 			found = true
 	assert_true(found)
 	assert_gt(s.characters["char_marshal"].opinion, before)

@@ -47,7 +47,7 @@ func test_giving_a_flow_to_another_councillor() -> void:
 	sys.execute(req, s)
 	assert_eq(Governance.governor_of(data, s, "workshop"), other)
 	assert_eq(was.opinion, was_opinion + int(data.bal("gov_passed_over_opinion")))
-	assert_string_contains(Words.text(data, s, was.opinion_log[-1]["reason"]), "war workshops")
+	assert_string_contains(Words.text(data, s, was.opinion_log[-1].reason), "war workshops")
 
 func test_giving_it_refusals() -> void:
 	assert_ne(sys.validate(ActionRequest.make("GOVERNOR_SET", {"flow": "workshop",
@@ -76,7 +76,7 @@ func test_an_audit_catches_a_skimmer() -> void:
 	var record := Words.text(data, s, s.records[st.id][0])
 	assert_string_contains(record, "Caught skimming the war workshops")
 	assert_string_contains(record, "(%d gold)" % skimmed)
-	assert_has(st.opinion_log, {"tick": s.tick, "delta": int(data.bal("gov_caught_opinion")),
+	assert_has(StateRecord.save_list(st.opinion_log), {"tick": s.tick, "delta": int(data.bal("gov_caught_opinion")),
 		"reason": Msg.make("opinion.reason.caught_skimming", {"flow_lower": "workshop"})})
 	assert_eq(st.opinion, op + int(data.bal("gov_audited_opinion")) + int(data.bal("gov_caught_opinion")))
 
@@ -129,7 +129,7 @@ func test_an_audit_catches_a_skimmer_the_flow_was_taken_from() -> void:
 		"reason": Msg.make("opinion.reason.caught_skimming", {"flow_lower": "supply_line"})}
 	var audited_entry := {"tick": s.tick, "delta": int(data.bal("gov_audited_opinion")),
 		"reason": Msg.make("opinion.reason.audited", {"flow_lower": "supply_line"})}
-	var ma_new := ma.opinion_log.slice(ma_log)
+	var ma_new := StateRecord.save_list(ma.opinion_log.slice(ma_log))
 	assert_has(ma_new, caught_entry, "caught, with its reason")
 	assert_does_not_have(ma_new, audited_entry, "not audited: he no longer keeps the books")
 	var record := Words.text(data, s, s.records[ma.id][0])
@@ -137,7 +137,7 @@ func test_an_audit_catches_a_skimmer_the_flow_was_taken_from() -> void:
 	assert_string_contains(record, "(%d gold)" % skimmed)
 	assert_false(s.skims.has(ma.id), "his count starts again")
 	assert_eq(__caught(ch.id), [], "the honest chancellor is not caught")
-	var ch_new := ch.opinion_log.slice(ch_log)
+	var ch_new := StateRecord.save_list(ch.opinion_log.slice(ch_log))
 	assert_has(ch_new, audited_entry, "the governor now is the one audited")
 	assert_does_not_have(ch_new, caught_entry)
 
