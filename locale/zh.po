@@ -3989,6 +3989,66 @@ msgstr "25 天"
 msgid "data.carry_load.30.label"
 msgstr "30 天"
 
+msgid "data.chapter_arc.half_brother.1.reason"
+msgstr "国王与弟弟言归于好"
+
+msgid "data.chapter_arc.half_brother.2.reason"
+msgstr "Tomas 公爵因图谋王位被捕"
+
+msgid "data.chapter_arc.half_brother.3.reason"
+msgstr "有分量的人都不再站在 Tomas 公爵一边"
+
+msgid "data.chapter_arc.half_brother.4.reason"
+msgstr "国王把半顶王冠让给了弟弟"
+
+msgid "data.chapter_arc.half_brother.5.reason"
+msgstr "Tomas 公爵的朋友止步于请愿"
+
+msgid "data.chapter_arc.half_brother.6.reason"
+msgstr "国王与弟弟仍在对峙"
+
+msgid "data.chapter_arc.hungry_crowd.1.reason"
+msgstr "谷地已有半年不缺面包"
+
+msgid "data.chapter_arc.hungry_crowd.2.reason"
+msgstr "Cassian 的人得王室准许，自己养活自己人"
+
+msgid "data.chapter_arc.hungry_crowd.3.reason"
+msgstr "Cassian 的人得王室准许，自己养活自己人"
+
+msgid "data.chapter_arc.hungry_crowd.4.reason"
+msgstr "Cassian 的人与教会一起分发面包"
+
+msgid "data.chapter_arc.hungry_crowd.5.reason"
+msgstr "Cassian 有了说话的地方，也在那里说话"
+
+msgid "data.chapter_arc.hungry_crowd.6.reason"
+msgstr "王室关了粮仓，人群饿着肚子回了家"
+
+msgid "data.chapter_arc.hungry_crowd.7.reason"
+msgstr "王室禁了布道，广场安静下来"
+
+msgid "data.chapter_arc.hungry_crowd.8.reason"
+msgstr "第三年将尽，谷地有面包"
+
+msgid "data.chapter_arc.hungry_crowd.9.reason"
+msgstr "人群安静，因为不得不安静"
+
+msgid "data.chapter_arc.spears.1.reason"
+msgstr "敌人来了，没有被赶出去"
+
+msgid "data.chapter_arc.spears.2.reason"
+msgstr "敌人被赶了出去，西部也烧毁了"
+
+msgid "data.chapter_arc.spears.3.reason"
+msgstr "王室击退了敌人"
+
+msgid "data.chapter_arc.spears.4.reason"
+msgstr "敌人到了边境，又回去了"
+
+msgid "data.chapter_arc.spears.5.reason"
+msgstr "三年过去，敌军始终没有来"
+
 msgid "data.chapter_choice.c0_01.hear.effects.1"
 msgstr "王座开口之前先听了发言"
 
@@ -17881,6 +17941,9 @@ msgstr "{house}家族的军团都已在为你效力或在路上，无人可召"
 
 msgid "order.refused.summons_too_soon"
 msgstr "{house}家族刚被召集过；{day}起才能再召"
+
+msgid "order.refused.not_built"
+msgstr "还办不到：{action}"
 
 msgid "order.refused.not_house_regiment"
 msgstr "{regiment}不是{house}家族能派出的兵"

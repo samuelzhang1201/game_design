@@ -251,7 +251,7 @@ func test_a_starving_town_yields_under_quarter() -> void:
 	var taken := events.filter(func(e: Dictionary) -> bool: return String(e.get("kind", "")) == "siege_ours_taken")
 	assert_eq(taken.size(), 1, "the town is handed over")
 	assert_eq(int(taken[0].get("yielded", 0)), 1, "by hunger")
-	assert_eq(String(s.occupations[town]["occupier"]), repo.resolve_realm("player_realm"))
+	assert_eq(s.occupations[town].occupier, repo.resolve_realm("player_realm"))
 	var held := 0
 	for b: String in s.prisoner_batches:
 		if String(s.prisoner_batches[b]["holder_code"]) == String(f["unit"]):

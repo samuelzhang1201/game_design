@@ -184,7 +184,7 @@ func test_a_town_still_held_is_the_border_lost() -> void:
 	_crossed()
 	var town := String(TownStores.realm_towns(repo, s)[0])
 	s.town_losses.append({"town": town, "host": main, "day": s.absolute_day()})
-	s.occupations[town] = {"town": town, "host": main, "occupier": repo.resolve_realm("raider_realm"), "cells": {}}
+	s.occupations[town] = Occupation.from_dict({"town": town, "host": main, "occupier": repo.resolve_realm("raider_realm"), "cells": {}})
 	_all_home()
 	assert_eq(_beat(), "war_04l")
 
@@ -199,7 +199,7 @@ func _left_to_a_garrison(town: String, also := "") -> String:
 	for c: String in EnemyAi.regiments_of(s, main):
 		Play.place(repo, s, c, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
 	EnemyAi.think_day(repo, s)
-	var garrison: String = s.occupations[town]["host"]
+	var garrison: String = s.occupations[town].host
 	assert_ne(garrison, main, "the town is left to a garrison")
 	if also != "":
 		__taken(also, s.absolute_day())
@@ -209,7 +209,8 @@ func _left_to_a_garrison(town: String, also := "") -> String:
 
 func __taken(town: String, day: int) -> void:
 	s.town_losses.append({"town": town, "host": main, "day": day})
-	s.occupations[town] = {"town": town, "host": main, "occupier": repo.resolve_realm("raider_realm"), "day": day, "cells": {}}
+	s.occupations[town] = Occupation.from_dict({"town": town, "host": main, "occupier": repo.resolve_realm("raider_realm"), "day": day,
+		"cells": {}})
 
 
 ## The council does not hear that the war is over while a garrison sits in a town of the crown's.

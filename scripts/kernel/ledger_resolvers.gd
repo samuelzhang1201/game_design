@@ -6,14 +6,9 @@ extends RefCounted
 ## systems and returns the TRUTH; Ledger turns it into belief through Intel.
 ## They never write state and never draw RNG.
 ##
-## A returned link: {from, to, flow, subj, key}
-##   from / to - node ids: "type:<type_id>" at the type level, "<type>:<id>"
-##               for an instance
-##   flow      - whole units a month, or a count; -1 for no magnitude (a
-##               lever, or a tie that is only there or not)
-##   subj      - the MapTarget Intel gates it by (null = the crown's own
-##               records, always "full")
-##   key       - the fact key Intel words it by
+## A reading (LedgerLink.Reading) runs between two node ids: "type:<type_id>" at the
+## type level, "<type>:<id>" for an instance. Its flow is whole units a month,
+## or a count.
 ##
 ## focus {} is the type level (one link between the two type spheres, the
 ## crown's own figures); {"id": node id} the links touching that instance;
@@ -171,7 +166,7 @@ static func has_instances(name: String) -> bool:
 	return name in INSTANCE_LISTS
 
 
-static func run(row: Dictionary, repo: DataRepository, state: GameState, focus: Dictionary) -> Array:
+static func run(row: Dictionary, repo: DataRepository, state: GameState, focus: Dictionary) -> Array[LedgerLink.Reading]:
 	var from_t := String(row["from_type"])
 	var to_t := String(row["to_type"])
 	var id := String(focus.get("id", ""))
@@ -188,10 +183,11 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, focus: 
 		"taxed":
 			return LedgerLinks.yields(repo, state, id, "tax", to_t)
 		"trade_gold":
-			return [LedgerLinks.type_link(from_t, to_t, -1, "gold")] if id == "" and not all else []
+			if id == "" and not all:
+				return [LedgerLink.Reading.of_types(from_t, to_t, LedgerLink.Account.TIE, "gold")]
 		"rations":
-			return [LedgerLinks.type_link(from_t, to_t, TickEngine.ration_of(repo, state), "gold")] \
-				if id == "" and not all else []
+			if id == "" and not all:
+				return [LedgerLink.Reading.of_types(from_t, to_t, TickEngine.ration_of(repo, state), "gold")]
 		"stands_on":
 			return LedgerLinks.stands_on(repo, state, id)
 		"holds":

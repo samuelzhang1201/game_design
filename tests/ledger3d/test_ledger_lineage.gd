@@ -14,22 +14,25 @@ func before_all() -> void:
 		looks[String(r["link_id"])] = String(r["look"])
 
 
-func _look(l: Dictionary) -> String:
-	return String(looks.get(String(l["type"]), "flow"))
+func _look(l: LedgerLink) -> String:
+	return String(looks.get(l.type, "flow"))
 
 
 func _hand(look: Dictionary) -> Callable:
-	return func(l: Dictionary) -> String: return String(look.get(String(l["type"]), "flow"))
+	return func(l: LedgerLink) -> String: return String(look.get(l.type, "flow"))
 
 
 func _snap(ids: Array, links: Array) -> Dictionary:
 	var nodes: Array = []
 	for id: String in ids:
 		nodes.append({"id": id})
-	var ls: Array = []
+	var ls: Array[LedgerLink] = []
 	for l: Array in links:
-		ls.append({"id": "%s|%s|%s" % [l[2], l[0], l[1]], "from": l[0], "to": l[1], "type": l[2],
-			"status": l[3] if l.size() > 3 else "live"})
+		var link := LedgerLink.new()
+		link.type = l[2]
+		link.move(l[0], l[1])
+		link.planned = l.size() > 3
+		ls.append(link)
 	return {"nodes": nodes, "links": ls}
 
 
@@ -102,9 +105,9 @@ func test_the_real_pack_anchors() -> void:
 	assert_eq(int(st.get(line, 0)), LedgerLineage.FULL, "its supply line")
 	# the town it is fed from folds into its province in the galaxy
 	var feeder := ""
-	for l: Dictionary in g["links"]:
-		if String(l["to"]) == line and _look(l) == "flow" and String(l["status"]) == "live":
-			feeder = String(l["from"])
+	for l: LedgerLink in g["links"]:
+		if l.to == line and _look(l) == "flow" and not l.planned:
+			feeder = l.from
 	assert_ne(feeder, "", "the line is fed from a town's star")
 	assert_eq(int(st.get(feeder, 0)), LedgerLineage.FULL, "the town it is fed from")
 	# the manors that stock a town fold into the same province: no link of their own in the galaxy
@@ -112,21 +115,21 @@ func test_the_real_pack_anchors() -> void:
 	# a regiment stationed in a province lights what feeds that province,
 	# never the province's other regiments
 	var fed := ""
-	for l: Dictionary in g["links"]:
-		if String(l["type"]) == "based_in" and (g["links"] as Array).any(func(m: Dictionary) -> bool:
-				return String(m["to"]) == String(l["to"]) and _look(m) == "flow" and String(m["status"]) == "live"):
-			fed = String(l["from"])
+	for l: LedgerLink in g["links"]:
+		if l.type == "based_in" and (g["links"] as Array).any(func(m: LedgerLink) -> bool:
+				return m.to == l.to and _look(m) == "flow" and not m.planned):
+			fed = l.from
 			break
 	assert_ne(fed, "", "a regiment based in a province something flows into")
 	var fs: Dictionary = LedgerLineage.of(g, fed, _look, 2)["stars"]
-	for l: Dictionary in g["links"]:
-		if String(l["type"]) == "based_in" and String(l["from"]) == fed:
-			var prov := String(l["to"])
-			for m: Dictionary in g["links"]:
-				if String(m["to"]) == prov and _look(m) == "flow" and String(m["status"]) == "live":
-					assert_eq(int(fs.get(String(m["from"]), 0)), LedgerLineage.FULL, "what feeds its province: " + String(m["from"]))
-				if String(m["to"]) == prov and String(m["type"]) == "based_in" and String(m["from"]) != fed:
-					assert_false(fs.has(String(m["from"])), "a sibling regiment stays dark: " + String(m["from"]))
+	for l: LedgerLink in g["links"]:
+		if l.type == "based_in" and l.from == fed:
+			var prov := l.to
+			for m: LedgerLink in g["links"]:
+				if m.to == prov and _look(m) == "flow" and not m.planned:
+					assert_eq(int(fs.get(m.from, 0)), LedgerLineage.FULL, "what feeds its province: " + m.from)
+				if m.to == prov and m.type == "based_in" and m.from != fed:
+					assert_false(fs.has(m.from), "a sibling regiment stays dark: " + m.from)
 	# siblings stay dark: a trade route lights its own chain, never the other
 	# routes that feed the same treasury
 	var types := {}
@@ -141,10 +144,10 @@ func test_the_real_pack_anchors() -> void:
 	var king := LedgerLineage.of(g, "character:you", _look, 2)
 	var ks: Dictionary = king["stars"]
 	var own := 0
-	for l: Dictionary in g["links"]:
-		if String(l["from"]) == "character:you" or String(l["to"]) == "character:you":
+	for l: LedgerLink in g["links"]:
+		if l.from == "character:you" or l.to == "character:you":
 			own += 1
-			var other := String(l["to"]) if String(l["from"]) == "character:you" else String(l["from"])
+			var other := l.to if l.from == "character:you" else l.from
 			assert_eq(int(ks.get(other, 0)), LedgerLineage.FULL, other)
 	assert_gt(own, 0)
 	var far := ks.values().filter(func(v: int) -> bool: return v == LedgerLineage.FAR).size()

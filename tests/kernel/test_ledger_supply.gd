@@ -41,11 +41,11 @@ func _able_honest_governors() -> void:
 		c.traits = []
 		c.attributes["integrity"] = 50
 
-func _link(snap: Dictionary, type: String) -> Dictionary:
-	for l: Dictionary in snap["links"]:
-		if String(l["type"]) == type:
+func _link(snap: Dictionary, type: String) -> LedgerLink:
+	for l: LedgerLink in snap["links"]:
+		if l.type == type:
 			return l
-	return {}
+	return null
 
 func _node(snap: Dictionary, id: String) -> Dictionary:
 	for n: Dictionary in snap["nodes"]:
@@ -61,21 +61,21 @@ func _prop(node: Dictionary, key: String) -> Dictionary:
 
 func test_the_workshop_threads_carry_its_plan() -> void:
 	var snap := Ledger.snapshot(data, s, "economy", {})
-	assert_eq(int(_link(snap, "converts_in")["flow"]), 40)
-	assert_eq(int(_link(snap, "converts_out")["flow"]), 28)
+	assert_eq(_link(snap, "converts_in").flow(), 40)
+	assert_eq(_link(snap, "converts_out").flow(), 28)
 	var ego := Ledger.snapshot(data, s, "economy", {"id": "workshop:%d" % cell})
-	assert_eq(String(_link(ego, "converts_in")["from"]), "type:civil_goods")
-	assert_eq(String(_link(ego, "converts_out")["to"]), "type:strategic_goods")
+	assert_eq(_link(ego, "converts_in").from, "type:civil_goods")
+	assert_eq(_link(ego, "converts_out").to, "type:strategic_goods")
 
 func test_a_regiments_supply_line_is_its_plan() -> void:
 	var month := SupplyRoad.months(data, s)[0]
 	var code := month.code
 	var ego := Ledger.snapshot(data, s, "war", {"id": "regiment:" + code})
 	var out := _link(ego, "supplies_out")
-	assert_eq(String(out["from"]), "supply_line:" + code)
-	assert_eq(out["flow"], month.delivered)
+	assert_eq(out.from, "supply_line:" + code)
+	assert_eq(out.flow(), month.delivered)
 	var line := Ledger.snapshot(data, s, "war", {"id": "supply_line:" + code})
-	assert_eq(_link(line, "dispatches")["flow"], month.paid)
+	assert_eq(_link(line, "dispatches").flow(), month.paid)
 
 func test_a_garrison_stands_in_its_town() -> void:
 	var code := SupplyRoad.months(data, s)[0].code
@@ -189,16 +189,16 @@ func test_a_supply_lines_card_states_its_road() -> void:
 	var card := LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "war", {"id": id}))
 	var from := String(data.burgs[road.town]["label"])
 	@warning_ignore("integer_division")
-	assert_eq(Words.text(data, s, card["lines"][0]), "from %s, %d km, %d%% lost on the way — %s" % [from,
+	assert_eq(Words.text(data, s, card.lines[0]), "from %s, %d km, %d%% lost on the way — %s" % [from,
 		road.length_km, road.loss_permille / 10, road.state])
 
 func test_a_workshops_card_names_its_rate() -> void:
 	var id := "workshop:%d" % cell
 	var card := LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "economy", {"id": id}))
-	assert_eq(Words.text(data, s, card["lines"][0]), "Runs in full")
+	assert_eq(Words.text(data, s, card.lines[0]), "Runs in full")
 	WorkshopSystem.set_rate(s, cell, 500)
 	card = LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "economy", {"id": id}))
-	assert_eq(Words.text(data, s, card["lines"][0]), "Runs at half")
+	assert_eq(Words.text(data, s, card.lines[0]), "Runs at half")
 	WorkshopSystem.set_rate(s, cell, 0)
 	card = LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "economy", {"id": id}))
-	assert_eq(Words.text(data, s, card["lines"][0]), "Runs cold")
+	assert_eq(Words.text(data, s, card.lines[0]), "Runs cold")

@@ -852,6 +852,7 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 				"promise_code": String(pr["promise_code"]), "status": "broken"})
 	# After the month's opinions have moved, before the council's matter is chosen.
 	FactionSystem.settle_month(data, state)
+	ChapterArcs.settle_month(data, state)
 	r.concerns = ConcernScanner.scan(state, data, treasury_income)
 	r.suggestions = suggestions.generate(state, r.concerns)
 	r.event = events.roll(state).duplicate(true)

@@ -43,32 +43,28 @@ static func of(snap: Dictionary, id: String, look_of: Callable, tie_hops: int = 
 	var out_flow := {}   # star -> [link] whose look is flow, leaving it
 	var in_flow := {}    # star -> [link] whose look is flow, entering it
 	var ties := {}       # star -> [link] whose look is tie or kin
-	var touching: Array = []
-	for l: Dictionary in snap.get("links", []):
-		var a := String(l["from"])
-		var b := String(l["to"])
-		var planned := String(l.get("status", "live")) == "planned"
-		if a == id or b == id:
-			if with_planned or not planned:
-				touching.append(l)
-		if planned:
+	var touching: Array[LedgerLink] = []
+	for l: LedgerLink in snap.get("links", []):
+		if l.touches(id) and (with_planned or not l.planned):
+			touching.append(l)
+		if l.planned:
 			continue
 		var look := String(look_of.call(l))
 		if look == "flow":
-			_push(out_flow, a, l)
-			_push(in_flow, b, l)
+			_push(out_flow, l.from, l)
+			_push(in_flow, l.to, l)
 		elif look == "tie" or look == "kin":
-			_push(ties, a, l)
-			_push(ties, b, l)
+			_push(ties, l.from, l)
+			_push(ties, l.to, l)
 	stars[id] = FULL
 	# a. every link of the star itself
 	var flow_nb := {}     # neighbours joined by a live flow link
 	var struct_nb := {}   # neighbours joined by a live structure link
-	for l: Dictionary in touching:
-		links[String(l["id"])] = FULL
-		var other := String(l["to"]) if String(l["from"]) == id else String(l["from"])
+	for l in touching:
+		links[l.id] = FULL
+		var other := l.other_end(id)
 		stars[other] = FULL
-		if String(l.get("status", "live")) == "planned":
+		if l.planned:
 			continue
 		match String(look_of.call(l)):
 			"flow":
@@ -77,14 +73,14 @@ static func of(snap: Dictionary, id: String, look_of: Callable, tie_hops: int = 
 				struct_nb[other] = true
 	# b. the flow chain, down and up, from the star alone
 	var starts: Array[String] = [id]
-	_walk(starts, out_flow, "to", stars, links)
-	_walk(starts, in_flow, "from", stars, links)
+	_walk(starts, out_flow, stars, links)
+	_walk(starts, in_flow, stars, links)
 	# b'. upstream from each structure-only neighbour
 	var places: Array[String] = []
 	for nb: String in struct_nb:
 		if not flow_nb.has(nb):
 			places.append(nb)
-	_walk(places, in_flow, "from", stars, links)
+	_walk(places, in_flow, stars, links)
 	# c. the ties, hop by hop; the hops past the first FAR
 	var ring: Array[String] = [id]
 	var seen := {id: true}
@@ -92,11 +88,10 @@ static func of(snap: Dictionary, id: String, look_of: Callable, tie_hops: int = 
 		var level := FULL if hop == 1 else FAR
 		var next: Array[String] = []
 		for s: String in ring:
-			for l: Dictionary in ties.get(s, []):
-				var lid := String(l["id"])
-				if not links.has(lid):
-					links[lid] = level
-				var other := String(l["to"]) if String(l["from"]) == s else String(l["from"])
+			for l: LedgerLink in ties.get(s, []):
+				if not links.has(l.id):
+					links[l.id] = level
+				var other := l.other_end(s)
 				if not stars.has(other):
 					stars[other] = level
 				if not seen.has(other):
@@ -106,10 +101,9 @@ static func of(snap: Dictionary, id: String, look_of: Callable, tie_hops: int = 
 	return {"stars": stars, "links": links}
 
 
-## Every star `starts` reach through `edges` (star -> [link]), each link
-## crossed to its `toward` end only: one direction, to the end.
-static func _walk(starts: Array[String], edges: Dictionary, toward: String, stars: Dictionary,
-		links: Dictionary) -> void:
+## Every star `starts` reach through `edges` (star -> [the links that leave it,
+## or those that enter it]): one direction, to the end.
+static func _walk(starts: Array[String], edges: Dictionary, stars: Dictionary, links: Dictionary) -> void:
 	var queue: Array[String] = starts.duplicate()
 	var seen := {}
 	for s: String in starts:
@@ -118,16 +112,16 @@ static func _walk(starts: Array[String], edges: Dictionary, toward: String, star
 	while i < queue.size():
 		var s: String = queue[i]
 		i += 1
-		for l: Dictionary in edges.get(s, []):
-			links[String(l["id"])] = FULL
-			var nxt := String(l[toward])
+		for l: LedgerLink in edges.get(s, []):
+			links[l.id] = FULL
+			var nxt := l.other_end(s)
 			stars[nxt] = FULL
 			if not seen.has(nxt):
 				seen[nxt] = true
 				queue.append(nxt)
 
 
-static func _push(m: Dictionary, k: String, l: Dictionary) -> void:
+static func _push(m: Dictionary, k: String, l: LedgerLink) -> void:
 	var arr: Array = m.get(k, [])
 	arr.append(l)
 	m[k] = arr
