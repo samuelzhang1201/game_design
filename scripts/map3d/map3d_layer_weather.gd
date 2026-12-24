@@ -158,15 +158,19 @@ func step() -> void:
 		_upload()
 	if _job_id >= 0 and (float(b["t"]) > 0.0 or WorkerThreadPool.is_task_completed(_job_id)):
 		finish_next()  # it has landed — or the blend needs it now and waits
-	var turned := not is_equal_approx(_blend, float(b["t"])) or _key_changed
+	var laid := _key_changed
+	var turned := not is_equal_approx(_blend, float(b["t"])) or laid
 	_key_changed = false
 	_blend = float(b["t"])
 	_turns += int(turned)
 	if houses != null and turned:
 		houses.weather = _house_weather()
+		# as the blend moves, only the blend: a map set on a material makes the renderer take
+		# up again every instance that wears it, all the houses in every frame of a turning day
+		var news := houses.weather if laid else {"weather_blend": _blend}
 		for mat: ShaderMaterial in houses.surface_mats:
-			for k: String in houses.weather:
-				mat.set_shader_parameter(k, houses.weather[k])
+			for k: String in news:
+				mat.set_shader_parameter(k, news[k])
 	if precip != null:
 		precip.step()
 	if _mat != null:
