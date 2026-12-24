@@ -25,8 +25,8 @@ static func parse_order(json_text: String, data: DataRepository, state: GameStat
 	answer.narrative = String(parsed.get("narrative", "")).strip_edges().left(int(data.bal("order_narrative_max_chars")))
 	var world: Variant = impacts.get("world", [])
 	if world is Array:
-		for proposed: Variant in world:
-			var impact := __impact_of(proposed, data, state)
+		for imp: Variant in world:
+			var impact := __impact_of(imp, data, state)
 			if impact != null:
 				answer.world.append(impact)
 	# An empty reply (no words, no actions, no impacts) is not an error: the
@@ -37,12 +37,12 @@ static func parse_order(json_text: String, data: DataRepository, state: GameStat
 ## One proposed world delta, clamped to its cap; null when the court may not have
 ## it. It needs a reason, a number, a schema row the model may move (llm_cap > 0,
 ## not an enum), and a field of the player's own realm.
-static func __impact_of(proposed: Variant, data: DataRepository, state: GameState) -> CourtAnswer.Impact:
-	if not proposed is Dictionary:
+static func __impact_of(imp: Variant, data: DataRepository, state: GameState) -> CourtAnswer.Impact:
+	if not imp is Dictionary:
 		return null
-	var path := String(proposed.get("path", ""))
-	var reason := String(proposed.get("reason", "")).strip_edges()
-	var delta: Variant = proposed.get("delta", null)
+	var path := String(imp.get("path", ""))
+	var reason := String(imp.get("reason", "")).strip_edges()
+	var delta: Variant = imp.get("delta", null)
 	if reason == "" or not (delta is float or delta is int):
 		return null
 	var row := WorldLedger.schema_for(data, path)
