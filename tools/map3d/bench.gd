@@ -140,7 +140,8 @@ const DAYS_WARM := 600
 const CARRY_FRAMES := 900
 const CARRY_M := 2500.0
 ## --load: the heights (the first has the regiments as figures, the second as symbols), the
-## seconds a row settles and is read, and the speeds.
+## seconds a row settles and is read (at 4x six days, two whole spells of the weather, whose last
+## day costs more than the others), and the speeds.
 const LOAD_AT_M := [1000.0, 4500.0]
 const LOAD_SETTLE_S := 4.0
 const LOAD_S := 12.0

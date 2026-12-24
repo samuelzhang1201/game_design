@@ -112,6 +112,34 @@ func test_a_blend_moves_the_turns_but_uploads_no_maps() -> void:
 	assert_gt(w.maps(), maps, "a turned spell uploads its maps")
 
 
+## A map set on a material makes the renderer take up again every house that wears it: with it in
+## every frame the main thread had three times its work on a spell's whole last day.
+func test_the_houses_follow_a_blend_without_being_handed_the_maps_again() -> void:
+	var houses: Map3DLayerHouses = autofree(Map3DLayerHouses.new())
+	var roof := ShaderMaterial.new()
+	roof.shader = preload("res://scripts/map3d/house_surface.gdshader")
+	houses.surface_mats.append(roof)
+	var w := Map3DLayerWeather.new()
+	w.bind(ctx, ctx.cam, ctx.game, mat, null, houses)
+	var days := int(repo.bal("weather_spell_days"))
+	state.day = days
+	share = 0.4
+	w.step()
+	w.finish_next()
+	w.step()
+	assert_true(roof.get_shader_parameter("weather_now") is ImageTexture, "the roofs wear the weather")
+	var mark := PlaceholderTexture2D.new()  # stands until somebody hands the map over again
+	roof.set_shader_parameter("weather_now", mark)
+	share = 0.8
+	w.step()
+	assert_almost_eq(float(roof.get_shader_parameter("weather_blend")), w.blend(), 0.0001, "the blend is followed")
+	assert_eq(roof.get_shader_parameter("weather_now"), mark, "a moving blend set the houses' maps again")
+	state.day = days + 1
+	share = 0.0
+	w.step()
+	assert_ne(roof.get_shader_parameter("weather_now"), mark, "a turned spell hands its maps over")
+
+
 ## When a spell turns, the field after it is built OFF the main thread (it
 ## costs ~13 ms); once it lands it is exactly the field a
 ## synchronous build gives.
