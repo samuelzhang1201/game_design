@@ -198,18 +198,18 @@ func _fill_detail() -> void:
 	%DetailTitle.text = "%s — %s" % [_word("not_told"), Words.law_label(session.kernel.data, _detail_law)]
 	var lines: PackedStringArray = []
 	var any_lost := false
-	for u: Dictionary in LawSystem.untold(session.kernel.data, session.kernel.state, _detail_law):
-		if bool(u["lost"]):
+	for place in LawSystem.untold(session.kernel.data, session.kernel.state, _detail_law):
+		if place.lost:
 			any_lost = true
-			lines.append("%s — %s" % [String(u["label"]), _word("laid_aside") if bool(u["laid_aside"])
-				else _word("lost" if bool(u["sent"]) else "not_sent")])
+			lines.append("%s — %s" % [place.label, _word("laid_aside") if place.laid_aside
+				else _word("lost" if place.sent else "not_sent")])
 		else:
-			var d := int(u["days"])
-			lines.append("%s — %d %s" % [String(u["label"]), d, _word("day") if d == 1 else _word("days")])
+			var d := place.days
+			lines.append("%s — %d %s" % [place.label, d, _word("day") if d == 1 else _word("days")])
 	%DetailList.text = "\n".join(lines) if not lines.is_empty() else _word("all_told")
 	var again := LawSystem.preview(session.kernel.data, session.kernel.state, _detail_law,
 		LawSystem.decreed(session.kernel.data, session.kernel.state, _detail_law))
-	%SendAgain.disabled = not any_lost or not Msg.is_ok(again["refusal"])
+	%SendAgain.disabled = not any_lost or not again.is_ok()
 
 
 func _send_again() -> void:

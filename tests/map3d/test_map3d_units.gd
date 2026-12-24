@@ -429,14 +429,14 @@ func test_a_held_facing_turns_the_piece_about() -> void:
 		if String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break
-	var e: Dictionary = s.regiments[code]
-	e["order"] = ArmySystem.ORDER_GARRISON
-	e["facing_deg"] = 90
+	var e := Regiment.edit_of(s, code)
+	e.order = ArmySystem.ORDER_GARRISON
+	e.facing_deg = 90
 	var f := ArmyRoute.facing_of(s, code)
 	assert_almost_eq(f.x, 0.0, 0.0001)
 	assert_almost_eq(f.y, 1.0, 0.0001)
 	assert_almost_eq(absf(Map3DUnits.facing_yaw(f)), PI, 0.01, "facing south: turned about")
-	e["order"] = ArmySystem.ORDER_MARCH
+	e.order = ArmySystem.ORDER_MARCH
 	assert_eq(ArmyRoute.facing_of(s, code), Vector2.ZERO, "a marching column shows no held facing")
 
 

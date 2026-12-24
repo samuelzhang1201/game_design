@@ -106,11 +106,11 @@ func test_land_kind() -> void:
 
 ## Set a unit's need to exactly `want`.
 func _need(code: String, want: int) -> void:
-	state.regiments[code]["carry_days"] = 999
-	state.regiments[code]["supplies"] = 0
+	Regiment.edit_of(state, code).carry_days = 999
+	Regiment.edit_of(state, code).supplies = 0
 	var base := Forage.need_of(repo, state, code)
 	assert_true(base >= want, "%s can take %d in (%d)" % [code, want, base])
-	state.regiments[code]["supplies"] = base - want
+	Regiment.edit_of(state, code).supplies = base - want
 	assert_eq(Forage.need_of(repo, state, code), want)
 
 
@@ -136,7 +136,7 @@ func test_shares_proportional_to_need() -> void:
 	_need(b, 30)
 	got = Forage.shares(repo, state, prov, [a, b], 1)
 	var second: int = got[b]
-	state.regiments[a]["supplies"] = 0
+	Regiment.edit_of(state, a).supplies = 0
 	assert_eq(got[b], second)
 
 

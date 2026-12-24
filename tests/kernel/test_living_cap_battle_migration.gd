@@ -26,8 +26,8 @@ func test_a_split_unit_keeps_the_cell_its_children_wait() -> void:
 		"unit_formations": {original: {"current": "line"}}, "reports": [{"unit": original, "loss": 9}]})]
 	state.battle_aliases = {"6": 7}
 	state.unit_tasks = {original: {"current_id": "charge", "received": {"charge": {"status": "received", "request": {"task": "charge"}}}}}
-	state.regiments[original].charge = {"phase": "impact", "target": "foe"}
-	state.regiments[original].group_next_slot = 90
+	Regiment.edit_of(state, original).tie_part().charge = {"phase": "impact", "target": "foe"}
+	Regiment.edit_of(state, original).extra["group_next_slot"] = 90
 	state.king_state.follow_unit = original
 	var tasks := state.unit_tasks.duplicate(true)
 	assert_eq(_reconcile().status, "complete")
@@ -43,8 +43,8 @@ func test_a_split_unit_keeps_the_cell_its_children_wait() -> void:
 	assert_eq(state.unit_tasks, tasks)
 	assert_eq(state.king_state.follow_unit, original)
 	for code: String in children:
-		assert_false(state.regiments[code].has("charge"))
-		assert_false(state.regiments[code].has("group_next_slot"))
+		assert_false((state.regiments[code].tie != null and state.regiments[code].tie.holds("charge")))
+		assert_false(state.regiments[code].extra.has("group_next_slot"))
 	for key: String in BattleCellsMigration.OLD_KEYS:
 		assert_false(battle.has(key), key)
 	assert_eq(BattleLines.cell_of(battle, original), {"line": BattleCells.FRONT, "file": 0})
@@ -81,12 +81,18 @@ func test_paid_assembling_reservations_partition_without_receipt_or_gear_replay(
 	state.military_cohorts.common.initial -= 101
 	_add("paid", 101, 0)
 	state.military_cohorts.paid.stage = "assembling"
-	var request := {"request_id": "paid", "mode": "reinforce", "unit_code": original, "arm": "cavalry",
+	var project := RecruitmentProject.new()
+	project.request = RecruitmentProject.Request.of({"request_id": "paid", "mode": "reinforce", "unit_code": original, "arm": "cavalry",
 		"total": 101, "noble_permille": 0, "source_province": state.military_cohorts.paid.source_province,
 		"source_population_field": "rural_population", "assembly_town": state.army_roster[original].camp_town,
-		"commander_id": state.military_rosters[original].commander_id}
-	state.recruitment_projects = {"paid": {"unit_code": original, "status": "assembling", "cohort_ids": ["paid"],
-		"equipment": {"cavalry": 5}, "quote": {"needs_commander": false}, "request": request.duplicate(true), "result": {"gold": 99}}}
+		"commander_id": state.military_rosters[original].commander_id})
+	project.quote.unit_code = original
+	project.quote.arm = "cavalry"
+	project.quote.equipment = 5
+	project.quote.gold = 99
+	project.cohort_ids = ["paid"]
+	var paid := [project.request.to_dict(), project.quote.to_dict()]
+	state.recruitment_projects["paid"] = project
 	assert_eq(_reconcile().status, "complete")
 	var children := _children()
 	if children.size() != 2: return
@@ -96,12 +102,11 @@ func test_paid_assembling_reservations_partition_without_receipt_or_gear_replay(
 			var cohort: MilitaryCohort = state.military_cohorts[id]
 			totals[i] += int(cohort.fit) + int(cohort.wounded)
 	assert_eq(totals, [501, 500])
-	var project: Dictionary = state.recruitment_projects.paid
+	project = state.recruitment_projects["paid"]
 	assert_eq(project.unit_codes, children)
-	assert_eq(project.request, request)
-	assert_eq(project.result, {"gold": 99})
+	assert_eq([project.request.to_dict(), project.quote.to_dict()], paid)
 	var gear := 0
-	for allocation: Dictionary in project.equipment_by_unit.values(): gear += int(allocation.cavalry)
+	for pieces: int in project.equipment_by_unit.values(): gear += pieces
 	assert_eq(gear, 5)
 	var before := state.to_dict()
 	assert_eq(_reconcile().status, "complete")
@@ -131,7 +136,7 @@ func test_unrelated_idle_units_migrate_while_a_frozen_round_waits() -> void:
 	frozen_unit.regiment_code = "frozen"
 	state.army_roster.frozen = frozen_unit
 	state.military_rosters.frozen = UnitRoster.from_dict({"commander_id": "", "cohort_ids": ["frozen"]})
-	state.regiments.frozen = state.regiments[original].duplicate(true)
+	state.regiments.frozen = state.regiments[original].clone() as Regiment
 	var source := state.military_cohorts.common.clone()
 	source.id = "frozen"
 	source.unit_code = "frozen"

@@ -108,7 +108,7 @@ func test_empty_tasked_unit_falls_back_without_stopping_other_tasked_unit() -> v
 	_receive(f, "a")
 	_issue(f, "b", "advance", f.b)
 	_receive(f, "b")
-	f.state.regiments[f.a].supplies = 0
+	Regiment.edit_of(f.state, f.a).supplies = 0
 	var events: Array = []
 	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	assert_eq(f.battle.rounds, 1)
@@ -125,7 +125,7 @@ func test_task_morale_uses_existing_hold_reduction_once() -> void:
 	_issue(f, "advance", "advance")
 	_receive(f, "advance")
 	for code: String in [f.a, f.b]:
-		f.state.regiments[code].stance = "steady"
+		Regiment.edit_of(f.state, code).stance = "steady"
 	for tier: Dictionary in f.repo.battle_outcomes:
 		tier.attacker_morale = -10
 		tier.defender_morale = -10
@@ -182,9 +182,9 @@ func test_missing_or_captured_target_suspends_attack_without_mutating_task() -> 
 	assert_eq(sent.status, "pending")
 	_receive(f, "target")
 	var before: Dictionary = f.state.unit_tasks.duplicate(true)
-	f.state.foes[f.enemy].captured = true
+	Regiment.edit_of(f.state, f.enemy).tie_part().captured = true
 	assert_eq(_action_factor(f, f.a).source, "order:hold")
-	f.state.foes[f.enemy].captured = false
+	Regiment.edit_of(f.state, f.enemy).tie_part().captured = false
 	f.battle.def.clear()
 	assert_eq(_action_factor(f, f.a).source, "order:hold")
 	assert_eq(f.state.unit_tasks, before)
@@ -194,7 +194,7 @@ func test_actual_retreat_cannot_resume_attack_from_a_task() -> void:
 	_issue(f, "a", "advance")
 	_receive(f, "a")
 	f.battle.actions.att.kind = "attack"
-	f.state.regiments[f.a].battle_retreat = true
+	Regiment.edit_of(f.state, f.a).tie_part().battle_retreat = true
 	assert_eq(_action_factor(f, f.a).source, "order:retreat")
 
 func test_received_attack_uses_reserved_recipient_and_hold_excludes_its_attack_cost() -> void:
@@ -220,9 +220,9 @@ func test_an_advance_follows_a_side_that_leaves_but_not_one_unit_that_does() -> 
 	var f := _fixture()
 	_issue(f, "advance", "advance")
 	_receive(f, "advance")
-	f.state.foes[f.enemy].battle_retreat = true
+	Regiment.edit_of(f.state, f.enemy).tie_part().battle_retreat = true
 	assert_eq(Drawn.pair_of(f, f.enemy), {}, "one foe who draws off is left to go")
-	f.state.foes[f.enemy].erase("battle_retreat")
+	Regiment.edit_of(f.state, f.enemy).tie_part().unset("battle_retreat")
 	f.battle.actions.def.kind = "retreat"
 	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
 	assert_false(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).has("pursuit_target"))
@@ -280,18 +280,18 @@ func test_pursuit_waits_for_receipt_and_a_withdrawing_enemy() -> void:
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	_receive(f, "pursue")
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
-	f.state.foes[f.enemy].battle_retreat = true
+	Regiment.edit_of(f.state, f.enemy).tie_part().battle_retreat = true
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "attack")
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.b).kind, "hold")
 	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
-	f.state.regiments[f.a].supplies = 0
+	Regiment.edit_of(f.state, f.a).supplies = 0
 	assert_eq(Drawn.pair_of(f, f.enemy), {}, "a hungry unit pursues nobody")
 
 func test_pursuit_live_terms_control_and_cancellation_stop_authorization() -> void:
 	var f := _fixture()
 	_issue(f, "pursue", "pursue")
 	_receive(f, "pursue")
-	f.state.foes[f.enemy].battle_retreat = true
+	Regiment.edit_of(f.state, f.enemy).tie_part().battle_retreat = true
 	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
 	f.state.law_in_force["unit:" + f.a] = {"battle_tactics": {"value": "restrained", "decree_id": 100}}
 	assert_eq(Drawn.pair_of(f, f.enemy), {})
@@ -311,12 +311,12 @@ func test_designated_pursuit_does_not_chase_another_withdrawing_enemy() -> void:
 		"battle_id": Drawn.ID, "task": "pursue", "target_unit": f.enemy})
 	assert_eq(sent.status, "pending")
 	_receive(f, "target-pursue")
-	f.state.foes[f.other].battle_retreat = true
+	Regiment.edit_of(f.state, f.other).tie_part().battle_retreat = true
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
-	f.state.foes[f.enemy].battle_retreat = true
+	Regiment.edit_of(f.state, f.enemy).tie_part().battle_retreat = true
 	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
 	assert_eq(Drawn.pair_of(f, f.other), {})
-	f.state.foes[f.enemy].captured = true
+	Regiment.edit_of(f.state, f.enemy).tie_part().captured = true
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 
 func test_pursuit_round_uses_existing_attack_cost_and_json_replay() -> void:
@@ -342,7 +342,7 @@ func test_pursuit_round_uses_existing_attack_cost_and_json_replay() -> void:
 
 func test_targeted_pursuit_freezes_its_loss_rate_and_costs_after_failed_commit() -> void:
 	var f := _fixture()
-	f.state.regiments[f.a].stance = "hold" # Isolate frozen costs from autonomous low-odds retreat.
+	Regiment.edit_of(f.state, f.a).stance = "hold" # Isolate frozen costs from autonomous low-odds retreat.
 	var sent := BattleTaskSystem.issue_task(f.repo, f.state, {"id": "pursue-one", "unit": f.a,
 		"battle_id": Drawn.ID, "task": "pursue", "target_unit": f.enemy})
 	assert_eq(sent.status, "pending")

@@ -1198,7 +1198,7 @@ msgid "card.faction.moderate"
 msgstr "尚可争取"
 
 msgid "card.faction.over"
-msgstr "已经散了"
+msgstr "终局"
 
 msgid "card.faction.rising"
 msgstr "逐月更坚决"
@@ -2573,6 +2573,63 @@ msgstr "你说，你宁可把他放在看得见的地方。他说，他也宁可
 
 msgid "council.template.event_c0_37s_work.any.0.text"
 msgstr "起初他以为你在开玩笑。一个月以后，他站在没膝深的河水里，冲着一个石匠大喊，石匠也冲着他大喊；一年来，两个人都没有同谁说过这么久的话。桥修成了。他把账单寄给你，是他亲笔写的，数目一分不差。"
+
+msgid "council.template.event_c0_38b_barefoot.any.0.text"
+msgstr "许可写好了，盖了印，书记官办事一向有条理，把脚也写了进去。到了礼拜日，一个空座位也找不到。宫廷神父站在最后面，好听听大家的反应。事后他说，那套教义真不像话，下回他还要来。"
+
+msgid "council.template.event_c0_38b_shod.any.0.text"
+msgstr "他穿着一双借来的鞋来了，大了一号，就这样从中殿的这一头走到那一头，在街上都听得见。走到讲坛底下，他从鞋里迈了出来。他把鞋留在那里，并排摆好，鞋尖朝墙，然后走了上去。"
+
+msgid "council.template.event_c0_38d_may_ask.any.0.text"
+msgstr "到了第一个星期一，他说了哪里不对，然后往旁边站开，等着，等的工夫够一个人走上四级台阶。没有人走上来。他向那个空着的位置道了谢，很有礼貌，叫的是你的名字。总管说，大家都笑了。不是好的那种笑。"
+
+msgid "council.template.event_c0_38d_write_it.any.0.text"
+msgstr "它写进了案卷，夹在一份磨坊租约和一条通行权中间，一共四行。书记官问，这该叫什么，没有人知道。到了第一个星期一，派去的是宫廷神父。他输了，哑着嗓子回来，玩得很高兴，只是不肯承认。"
+
+msgid "council.template.event_c0_38f_ask_him.any.0.text"
+msgstr "你们两个人走过院子要多久，他就想了多久。有一座桥，他说。还有 Mandfow 的几口井。走到大门的时候已经有十一件了，他扳着手指头一件一件地数，看上去年轻了十岁。"
+
+msgid "council.template.event_c0_38f_count_stores.any.0.text"
+msgstr "总管把钥匙递给他，好像钥匙烫手似的。他去了两天，回来时一身灰，然后走到集市十字碑前，把看见的告诉大家，一袋也不差。王室的数字，他们从前也听过。只是从来没有从一个他们相信的人嘴里听过。"
+
+msgid "council.template.event_c0_38f_holiday.any.0.text"
+msgstr "这一天不是哪位圣徒的日子，也没有谁加冕，起先大家不知道该拿它怎么办。到了傍晚，磨坊工在一种没有规则的比赛里赢了织工，还有人趁 Cassian 睡着，给他穿上了鞋。他挨家挨户问到天黑，想弄清楚是谁干的。"
+
+msgid "council.template.event_c0_38fh_keep_him.any.0.text"
+msgstr "宫廷神父把答复带了下去，回来得比你料想的快。他告诉你，那囚犯说，这很公道。他只求一件事：等下回再缺粮的时候，有人去看看巷子尽头的那几户。他说的是“等”，神父说，不是“万一”。上楼梯的时候，他一路都在琢磨这个字。"
+
+msgid "council.template.event_c0_38fh_let_him_out.any.0.text"
+msgstr "他一只手扶着墙走上楼梯，在院子里闭着眼睛站了一会儿，等眼睛习惯了光。有人给他带来一只面包。他把面包翻过来看了看底，像个正打算买的人。然后他把它分成两半，一半给了卫兵。"
+
+msgid "council.template.event_c0_38g_crown_clerk.any.0.text"
+msgstr "人是星期一派下去的，一个仔细的年轻人，自己带着墨水角，给他的是门边那张凳子，正好在风口上。到了星期二，Cassian 教他怎样听声音分辨受潮的大麦。他把这个也记了下来。他还没有想好，自己要报告的到底是哪一个。"
+
+msgid "council.template.event_c0_38g_give_name.any.0.text"
+msgstr "不出一个星期，秤锤就铸好了，一面是你的印，一面是一束麦子。理事叫人当着大家的面，拿旧秤锤和新秤锤比了一比。原来旧的也很老实，相差不到一粒大麦。没有人说从前怀疑过这一点。"
+
+msgid "council.template.event_c0_38s_quiet.any.0.text"
+msgstr "元帅把它记了下来。写在报告里，这是个好词，他用了两遍。宫廷神父问，余下的会他能不能不参加。他沿着河边走回家，虽然那条路要远一些。那里也很安静。"
+
+msgid "council.template.event_c0_38s_read_names.any.0.text"
+msgstr "用的时间没有你想的那么长。宫廷神父还是念得很慢，一户一户地念；有的人家，再没有谁能告诉他姓什么，他就念那块地的名字。你坐在最前面。没有人看你。过了一阵子你才注意到，为了不看你，他们费了多大的力气。"
+
+msgid "council.template.event_c0_38s_send_corn.any.0.text"
+msgstr "大车没有带卫兵就下去了。整整一天，车停在街上，篷布掀开着，没有人走近。总管说，他们以为这是个圈套。第二天早上，一个老妇人拿走了一袋，看了看赶车的人，然后又走回来，替她的邻居拿了一袋。"
+
+msgid "council.template.event_c0_38sh_leave_him.any.0.text"
+msgstr "下一个星期一，宫廷神父带着他想得出的最难的问题下去了。问的是约伯，他为它熬了半夜。Cassian 对他说，他相信教会是对的。神父待满了一个钟头，两个人的话都由他一个人来说。"
+
+msgid "council.template.event_c0_38sh_let_him_out.any.0.text"
+msgstr "他们打开了门，他还待在原处，直到有人想起来告诉他，门开着。他从院子里走出去。到了大门口，他停下来，把王室的告示从头一个字读到最后一个字。然后他在台阶上坐下，动手解开他们给他穿的那双鞋。"
+
+msgid "council.template.event_c0_38w_send_it.any.0.text"
+msgstr "这不够，装车的人个个都知道不够，还是一袋一袋地装了上去。总管跟着最后一辆车下去。她带回来的是空袋子，叠好了，数目也对。她说，他们把袋子都洗过了。"
+
+msgid "council.template.event_c0_38w_stand_in_line.any.0.text"
+msgstr "你站了两个钟头，前面是个车夫，后面是个寡妇，没有人请你往门口挪一挪，过了一阵子，你决定把这当作一番好意。轮到你的时候，桌上是半只面包。面包师的妻子问你，家里还有没有别人。你说有。她把另外半只也给了你。"
+
+msgid "council.template.event_c0_38w_wait.any.0.text"
+msgstr "人人都说是的，然后都去看窗外。宫廷神父问，在那以前，他该对大家说什么。没有别人回答，总管就说，说它就要来了。他把这句话记了下来。他说，比这更少的东西，他也拿来讲过道。"
 
 msgid "council.template.event_c0_39_emperor.any.0.text"
 msgstr "信只有四行。你希望他一切都好，又问起了那些窗户。你还没有封口，使节 Kolev 就先读了，这是她不该做的；她把信塞进自己的手套里，没有放进装女王文书的袋子。她什么也没有答应你。"
@@ -4306,6 +4363,36 @@ msgstr "敌人到了边境，又回去了"
 
 msgid "data.chapter_arc.spears.5.reason"
 msgstr "三年过去，敌军始终没有来"
+
+msgid "data.chapter_card.act1.compromise.line"
+msgstr "河谷吃饱了，桌边没有人提起粮食。"
+
+msgid "data.chapter_card.act1.compromise.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.act1.iron.line"
+msgstr "储备是满的，河谷安静无声。"
+
+msgid "data.chapter_card.act1.iron.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.act1.just.line"
+msgstr "账簿沿着长桌传了下去，河谷里敲响了磨坊的钟。"
+
+msgid "data.chapter_card.act1.just.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.act1.winter.line"
+msgstr "约定是四个数字，而王室没有凑够。"
+
+msgid "data.chapter_card.act1.winter.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.title.any.line"
+msgstr "Louthton 之约"
+
+msgid "data.chapter_card.title.any.title"
+msgstr "序章"
 
 msgid "data.chapter_choice.c0_01.hear.effects.1"
 msgstr "王座开口之前先听了发言"
@@ -7312,6 +7399,288 @@ msgstr "有王室血脉的公爵去修桥"
 
 msgid "data.chapter_choice.c0_37s.work.label"
 msgstr "河谷大路上有几座桥塌了"
+
+msgid "data.chapter_choice.c0_38b.barefoot.effects.0"
+msgstr "照他本来的样子，给了他许可"
+
+msgid "data.chapter_choice.c0_38b.barefoot.effects.1"
+msgstr "他求来的许可，少了一双鞋"
+
+msgid "data.chapter_choice.c0_38b.barefoot.effects.2"
+msgstr "光脚的布道者上了讲坛"
+
+msgid "data.chapter_choice.c0_38b.barefoot.effects.3"
+msgstr "光脚的布道者上了讲坛"
+
+msgid "data.chapter_choice.c0_38b.barefoot.label"
+msgstr "那就让他光着脚讲"
+
+msgid "data.chapter_choice.c0_38b.shod.effects.0"
+msgstr "一张和别的没有两样的许可"
+
+msgid "data.chapter_choice.c0_38b.shod.effects.1"
+msgstr "连鞋也要他穿"
+
+msgid "data.chapter_choice.c0_38b.shod.effects.2"
+msgstr "教会的规矩，人人都一样守"
+
+msgid "data.chapter_choice.c0_38b.shod.label"
+msgstr "许可就是许可。把鞋穿上"
+
+msgid "data.chapter_choice.c0_38d.may_ask.effects.0"
+msgstr "王室想来的时候才来"
+
+msgid "data.chapter_choice.c0_38d.may_ask.effects.1"
+msgstr "留他一个人对着空台阶发问"
+
+msgid "data.chapter_choice.c0_38d.may_ask.effects.2"
+msgstr "集市十字碑前没有王室的人"
+
+msgid "data.chapter_choice.c0_38d.may_ask.label"
+msgstr "他可以问。王室不听人传唤"
+
+msgid "data.chapter_choice.c0_38d.write_it.effects.0"
+msgstr "提问的权利写进了案卷"
+
+msgid "data.chapter_choice.c0_38d.write_it.effects.1"
+msgstr "每月第一个星期一，王室欠大家一个回答"
+
+msgid "data.chapter_choice.c0_38d.write_it.effects.2"
+msgstr "每月第一个星期一，王室欠大家一个回答"
+
+msgid "data.chapter_choice.c0_38d.write_it.effects.3"
+msgstr "那一小会儿的罪，他还得再受"
+
+msgid "data.chapter_choice.c0_38d.write_it.effects.4"
+msgstr "可以被人叫来的王室"
+
+msgid "data.chapter_choice.c0_38d.write_it.label"
+msgstr "写下来：他可以问，一定要有人来"
+
+msgid "data.chapter_choice.c0_38f.ask_him.effects.0"
+msgstr "这一回，还没等他开口，先问了他"
+
+msgid "data.chapter_choice.c0_38f.ask_him.effects.1"
+msgstr "国王问了河谷还缺什么"
+
+msgid "data.chapter_choice.c0_38f.ask_him.effects.2"
+msgstr "国王走到院子里去听人吩咐"
+
+msgid "data.chapter_choice.c0_38f.ask_him.label"
+msgstr "下去，问问他还缺什么"
+
+msgid "data.chapter_choice.c0_38f.count_stores.effects.0"
+msgstr "王室的存粮，由河谷信得过的人数过了"
+
+msgid "data.chapter_choice.c0_38f.count_stores.effects.1"
+msgstr "粮仓的钥匙交到了他手上"
+
+msgid "data.chapter_choice.c0_38f.count_stores.effects.2"
+msgstr "她的钥匙到了外人手里"
+
+msgid "data.chapter_choice.c0_38f.count_stores.label"
+msgstr "把钥匙给他，让他自己去数存粮"
+
+msgid "data.chapter_choice.c0_38f.holiday.effects.0"
+msgstr "给整个河谷放的一天假"
+
+msgid "data.chapter_choice.c0_38f.holiday.effects.1"
+msgstr "给整个河谷放的一天假"
+
+msgid "data.chapter_choice.c0_38f.holiday.effects.2"
+msgstr "给整个河谷放的一天假"
+
+msgid "data.chapter_choice.c0_38f.holiday.effects.3"
+msgstr "一天假花掉两千"
+
+msgid "data.chapter_choice.c0_38f.holiday.label"
+msgstr "给河谷放一天假"
+
+msgid "data.chapter_choice.c0_38fh.keep_him.effects.0"
+msgstr "收成变了，法律没有变"
+
+msgid "data.chapter_choice.c0_38fh.keep_him.effects.1"
+msgstr "人人有饭吃，他还关在牢里"
+
+msgid "data.chapter_choice.c0_38fh.keep_him.effects.2"
+msgstr "他被打发下去传那句答复"
+
+msgid "data.chapter_choice.c0_38fh.keep_him.effects.3"
+msgstr "Cassian 还关在牢里"
+
+msgid "data.chapter_choice.c0_38fh.keep_him.label"
+msgstr "有。他破坏了安宁，这不是面包能补上的"
+
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.1"
+msgstr "有了面包，就放了他"
+
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.2"
+msgstr "牢房的门打开了"
+
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.3"
+msgstr "有了面包，就放了 Cassian"
+
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.4"
+msgstr "有了面包，就放了 Cassian"
+
+msgid "data.chapter_choice.c0_38fh.let_him_out.effects.5"
+msgstr "囚犯问了一句为什么，就被放了"
+
+msgid "data.chapter_choice.c0_38fh.let_him_out.label"
+msgstr "没有了。放他出来"
+
+msgid "data.chapter_choice.c0_38g.crown_clerk.effects.0"
+msgstr "派一个王室的人守着 Louthton 的秤"
+
+msgid "data.chapter_choice.c0_38g.crown_clerk.effects.1"
+msgstr "河谷的秤旁边站着王室的人"
+
+msgid "data.chapter_choice.c0_38g.crown_clerk.effects.2"
+msgstr "多出来一个她没有要过的书记员"
+
+msgid "data.chapter_choice.c0_38g.crown_clerk.effects.3"
+msgstr "称粮的时候有人看着"
+
+msgid "data.chapter_choice.c0_38g.crown_clerk.label"
+msgstr "名分是王室的，旁边也要站王室的人"
+
+msgid "data.chapter_choice.c0_38g.give_name.effects.0"
+msgstr "给 Louthton 的秤铸新秤锤"
+
+msgid "data.chapter_choice.c0_38g.give_name.effects.1"
+msgstr "行会的秤盖上了王室的印"
+
+msgid "data.chapter_choice.c0_38g.give_name.effects.2"
+msgstr "当上了王室这台秤的书记员"
+
+msgid "data.chapter_choice.c0_38g.give_name.effects.3"
+msgstr "整个河谷用一台秤"
+
+msgid "data.chapter_choice.c0_38g.give_name.effects.4"
+msgstr "河谷称粮食的地方，盖着王室的印"
+
+msgid "data.chapter_choice.c0_38g.give_name.label"
+msgstr "名分给他们，秤锤上盖王室的印"
+
+msgid "data.chapter_choice.c0_38s.quiet.effects.0"
+msgstr "王室要安静，也得到了安静"
+
+msgid "data.chapter_choice.c0_38s.quiet.effects.1"
+msgstr "少了四十户，一个字也没有提"
+
+msgid "data.chapter_choice.c0_38s.quiet.effects.2"
+msgstr "他的报告，照他写的收下了"
+
+msgid "data.chapter_choice.c0_38s.quiet.effects.3"
+msgstr "少了四十户，一个字也没有提"
+
+msgid "data.chapter_choice.c0_38s.quiet.label"
+msgstr "王室要的就是安静"
+
+msgid "data.chapter_choice.c0_38s.read_names.effects.0"
+msgstr "王室坐着，听完了那些名字"
+
+msgid "data.chapter_choice.c0_38s.read_names.effects.1"
+msgstr "四十户人家的名字在大教堂里念了出来"
+
+msgid "data.chapter_choice.c0_38s.read_names.effects.2"
+msgstr "名单交给他来念"
+
+msgid "data.chapter_choice.c0_38s.read_names.effects.3"
+msgstr "安静的河谷，听着倒像打了败仗"
+
+msgid "data.chapter_choice.c0_38s.read_names.label"
+msgstr "把那四十户的名字，在大教堂里念出来"
+
+msgid "data.chapter_choice.c0_38s.send_corn.effects.0"
+msgstr "晚到的粮食，送往 Louthton"
+
+msgid "data.chapter_choice.c0_38s.send_corn.effects.1"
+msgstr "晚到的粮食，送往 Louthton"
+
+msgid "data.chapter_choice.c0_38s.send_corn.effects.2"
+msgstr "晚到的粮食，送往 Louthton"
+
+msgid "data.chapter_choice.c0_38s.send_corn.effects.3"
+msgstr "粮仓终于开了"
+
+msgid "data.chapter_choice.c0_38s.send_corn.label"
+msgstr "打开粮仓。晚了，总也比没有强"
+
+msgid "data.chapter_choice.c0_38sh.leave_him.effects.0"
+msgstr "王室的牢房尽了它的本分"
+
+msgid "data.chapter_choice.c0_38sh.leave_him.effects.1"
+msgstr "Cassian 留在牢里"
+
+msgid "data.chapter_choice.c0_38sh.leave_him.effects.2"
+msgstr "留他在那里，谁说什么都同意"
+
+msgid "data.chapter_choice.c0_38sh.leave_him.effects.3"
+msgstr "囚犯留在原处"
+
+msgid "data.chapter_choice.c0_38sh.leave_him.label"
+msgstr "让他待着。牢房就是干这个用的"
+
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.1"
+msgstr "从牢里放了出来"
+
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.2"
+msgstr "牢房的门打开了"
+
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.3"
+msgstr "Cassian 从牢里放了出来"
+
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.4"
+msgstr "Cassian 从牢里放了出来"
+
+msgid "data.chapter_choice.c0_38sh.let_him_out.effects.5"
+msgstr "王室对自己的囚犯改了主意"
+
+msgid "data.chapter_choice.c0_38sh.let_him_out.label"
+msgstr "放他出来，趁他还没有连我说的也样样同意"
+
+msgid "data.chapter_choice.c0_38w.send_it.effects.0"
+msgstr "冬天最后一批粮食，给河谷"
+
+msgid "data.chapter_choice.c0_38w.send_it.effects.1"
+msgstr "冬天最后一批粮食，给河谷"
+
+msgid "data.chapter_choice.c0_38w.send_it.effects.2"
+msgstr "冬天最后一批粮食，给河谷"
+
+msgid "data.chapter_choice.c0_38w.send_it.effects.3"
+msgstr "还没有开春，又去了六千"
+
+msgid "data.chapter_choice.c0_38w.send_it.label"
+msgstr "把能匀出来的都送下去"
+
+msgid "data.chapter_choice.c0_38w.stand_in_line.effects.0"
+msgstr "国王排在领面包的队伍里"
+
+msgid "data.chapter_choice.c0_38w.stand_in_line.effects.1"
+msgstr "国王排在领面包的队伍里"
+
+msgid "data.chapter_choice.c0_38w.stand_in_line.effects.2"
+msgstr "国王来了，站在他们站的地方"
+
+msgid "data.chapter_choice.c0_38w.stand_in_line.effects.3"
+msgstr "国王在街上站了两个钟头"
+
+msgid "data.chapter_choice.c0_38w.stand_in_line.label"
+msgstr "下去，跟他们一起排队"
+
+msgid "data.chapter_choice.c0_38w.wait.effects.0"
+msgstr "叫他们等春天"
+
+msgid "data.chapter_choice.c0_38w.wait.effects.1"
+msgstr "叫他们等春天"
+
+msgid "data.chapter_choice.c0_38w.wait.effects.2"
+msgstr "除了季节，他没有别的话可以告诉他们"
+
+msgid "data.chapter_choice.c0_38w.wait.label"
+msgstr "到了春天就好了"
 
 msgid "data.chapter_choice.c0_39.emperor.effects.1"
 msgstr "一封写着他自己名字的信"
@@ -15241,12 +15610,6 @@ msgstr "卖出{pool}物资"
 msgid "outcome.goods.sold"
 msgstr "卖出 {gold} 金的{pool}物资{market}"
 
-msgid "outcome.king.cannot_follow"
-msgstr "国王不能随那个军团同行。"
-
-msgid "outcome.king.cannot_leave"
-msgstr "国王无法安全离开。"
-
 msgid "outcome.king.journey"
 msgstr "国王从当前位置启程"
 
@@ -15587,9 +15950,6 @@ msgstr "信使抵达时生效。"
 
 msgid "ui.battle.order_failed"
 msgstr "{order}：{status_lower}。{why}"
-
-msgid "ui.battle.order_issued"
-msgstr "命令已下达。"
 
 msgid "ui.battle.parley.called"
 msgstr "{house}家族的{name}策马驰入两军之间，叫阵求战。"
@@ -17013,6 +17373,9 @@ msgstr "¶ 王国民情"
 msgid "ui.scene.panels.realm_dashboard.scroll.body.title.text"
 msgstr "王国"
 
+msgid "ui.scene.screens.chapter_card.col.continue.text"
+msgstr "继续"
+
 msgid "ui.scene.screens.conversation.audiencelayer.stage.talksheet.sheetrow.choicesside.continuebutton.text"
 msgstr "示意继续"
 
@@ -17577,6 +17940,15 @@ msgstr "尚未结算"
 
 msgid "ui.top.play"
 msgstr "播放：每 {seconds} 秒一天"
+
+msgid "ui.top.purse_line"
+msgstr "{amount_signed} {reason}"
+
+msgid "ui.top.purse_ordered"
+msgstr "你自己的命令和答复（不计入每月数字）："
+
+msgid "ui.top.purse_rest"
+msgstr "{amount_signed} 其余 {count} 笔小额"
 
 msgid "ui.war.deploy.gold"
 msgstr "{gold} 金"
@@ -18344,6 +18716,12 @@ msgstr " · "
 msgid "world.month.admin"
 msgstr "议会政务"
 
+msgid "world.month.army_supply"
+msgstr "军队每日的补给"
+
+msgid "world.month.carters"
+msgstr "补给线的车夫费"
+
 msgid "world.month.chapels"
 msgstr "王室的礼拜堂"
 
@@ -18389,6 +18767,9 @@ msgstr "对王室的记忆渐渐平复"
 msgid "world.month.mills"
 msgstr "你的磨坊与粮仓"
 
+msgid "world.month.paid_to_house"
+msgstr "付给你家族的钱"
+
 msgid "world.month.ration"
 msgstr "宫廷口粮"
 
@@ -18401,11 +18782,20 @@ msgstr "大臣们的薪俸"
 msgid "world.month.sermons_soften"
 msgstr "布道渐趋温和"
 
+msgid "world.month.stock_bought"
+msgstr "为士兵买下领主家的存粮"
+
+msgid "world.month.stores_counted"
+msgstr "各城存货重新清点"
+
 msgid "world.month.tax_income"
 msgstr "本月所收税款"
 
 msgid "world.month.tax_pressure"
 msgstr "税负与村庄的情绪"
+
+msgid "world.month.town_lost"
+msgstr "随城镇一起丢失的存货"
 
 msgid "world.month.walls"
 msgstr "王室的城墙"

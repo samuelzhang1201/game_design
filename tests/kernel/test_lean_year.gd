@@ -27,8 +27,16 @@ func _manor_of(s: GameState, good: String) -> int:
 	return -1
 
 
-func test_the_op_lays_the_lean_year_over_the_realms_food_land_for_its_months() -> void:
+## A campaign the lean year has not been laid over.
+func __before_it() -> GameState:
 	var s := SuiteData.campaign(repo, 44)
+	s.hazards.erase("dearth")
+	s.hazards_rev += 1
+	return s
+
+
+func test_the_op_lays_the_lean_year_over_the_realms_food_land_for_its_months() -> void:
+	var s := __before_it()
 	s.tick = 1
 	var out := EventEffects.apply("hazard:Dearth", s, repo)
 	assert_eq(StateRecord.save_list(out), [{"kind": "hazard", "about": "dearth"}])
@@ -46,7 +54,7 @@ func test_the_op_lays_the_lean_year_over_the_realms_food_land_for_its_months() -
 
 
 func test_the_lean_year_takes_the_yield_of_food_land_and_gives_it_back() -> void:
-	var s := SuiteData.campaign(repo, 44)
+	var s := __before_it()
 	s.tick = 1
 	var field := _manor_of(s, "grain")
 	var wood := _manor_of(s, "wood")
@@ -69,7 +77,7 @@ func test_the_lean_year_takes_the_yield_of_food_land_and_gives_it_back() -> void
 
 
 func test_while_it_lasts_the_realm_pays_its_toll_each_month_with_its_reason() -> void:
-	var s := SuiteData.campaign(repo, 44)
+	var s := __before_it()
 	var engine := TickEngine.new(repo)
 	engine.advance(s)
 	EventEffects.apply("hazard:Dearth", s, repo)
@@ -85,11 +93,14 @@ func test_while_it_lasts_the_realm_pays_its_toll_each_month_with_its_reason() ->
 	assert_eq(Hazards.realm_toll(repo, s), [], "no toll after the harvest")
 
 
-## The reign opens on it: every answer to the first council lays it.
-func test_the_reign_opens_on_the_lean_year() -> void:
-	var n := 0
+## The reign begins under it, whether or not the council is ever heard.
+func test_the_reign_begins_under_the_lean_year() -> void:
+	var s := CampaignFactory.new_campaign(repo, 44)
+	var h: Dictionary = s.hazards["dearth"]
+	assert_eq([int(h["start"]), int(h["end"])], [0, int(Hazards.kind_of(repo, "Dearth")["months"])])
+	var why := Msg.make("world.month.hazard", {"hazard": Msg.make("hazard.label.dearth")})
+	var r := TickEngine.new(repo).advance(s)
+	assert_true(r.metric_deltas.any(func(d: Change.OfMetric) -> bool: return d.reason == why),
+		"its toll is paid with the first matter unanswered")
 	for c in repo.chapter_event_choices:
-		if String(c["event_id"]) == "c0_01":
-			n += 1
-			assert_string_contains(String(c["effects"]), "hazard:Dearth", String(c["choice_id"]))
-	assert_gt(n, 0)
+		assert_false(String(c["effects"]).contains("hazard:Dearth"), "%s/%s" % [c["event_id"], c["choice_id"]])

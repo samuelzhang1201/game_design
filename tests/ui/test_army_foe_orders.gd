@@ -32,8 +32,8 @@ func before_each() -> void:
 func _foe_beside(metres: int) -> void:
 	session.fixture(func(s: GameState) -> void:
 		var at := Units.at_m(session.kernel.data, s, _mine[0])
-		s.foes[_foe]["x_m"] = at.x + metres
-		s.foes[_foe]["y_m"] = at.y)
+		Regiment.edit_of(s, _foe).x_m = at.x + metres
+		Regiment.edit_of(s, _foe).y_m = at.y)
 
 
 func _row(id: int) -> int:
@@ -122,7 +122,7 @@ func _battle() -> void:
 	_foe_beside(3000)
 	session.fixture(func(s: GameState) -> void:
 		s.battles = [{"id": 944, "att": [_mine[0]], "def": [_foe], "rounds": 0, "town": "",
-			"place_x_m": int(s.foes[_foe]["x_m"]), "place_y_m": int(s.foes[_foe]["y_m"])}])
+			"place_x_m": s.foes[_foe].x_m, "place_y_m": s.foes[_foe].y_m}])
 
 
 ## The player learns why an attack ended, in the news and in the regiment's letter, by the units' names.
@@ -130,12 +130,12 @@ func test_the_news_and_a_letter_say_why_an_attack_ended() -> void:
 	var data := session.kernel.data
 	var code := String(_mine[0])
 	session.fixture(func(s: GameState) -> void:
-		for unit: String in s.foes: s.foes[unit]["x_m"] = 1
+		for unit: String in s.foes: Regiment.edit_of(s, unit).x_m = 1
 		s.ai_hosts.clear()
-		s.regiments[code]["order"] = ArmySystem.ORDER_GARRISON
-		s.regiments[code]["follow_foe"] = _foe)
-	var out: Dictionary = session.run(&"advance_day")
-	assert_eq(String(out["status"]), "complete")
+		Regiment.edit_of(s, code).order = ArmySystem.ORDER_GARRISON
+		Regiment.edit_of(s, code).follow_foe = _foe)
+	var out: DayReply = session.run(&"advance_day")
+	assert_eq(String(out.status), "complete")
 	var why := "%s has lost sight of %s and stops near" % [Units.row(data, code, session.kernel.state)["label"],
 		Units.row(data, _foe, session.kernel.state)["label"]]
 	var news := DayNews.lines(data, session.kernel.state, out).map(func(m: Dictionary) -> String: return Words.text(data, session.kernel.state, m))

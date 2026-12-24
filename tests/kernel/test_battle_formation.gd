@@ -11,12 +11,12 @@ func test_foes_far_off_on_either_side_do_not_flank() -> void:
 	var foes := state.foes.keys()
 	foes.sort()
 	var code := String(ours[0])
-	state.regiments[code]["x_m"] = 1000
-	state.regiments[code]["y_m"] = 0
-	state.foes[foes[0]]["x_m"] = 0
-	state.foes[foes[0]]["y_m"] = 0
-	state.foes[foes[1]]["x_m"] = 2000
-	state.foes[foes[1]]["y_m"] = 0
+	Regiment.edit_of(state, code).x_m = 1000
+	Regiment.edit_of(state, code).y_m = 0
+	Regiment.edit_of(state, foes[0]).x_m = 0
+	Regiment.edit_of(state, foes[0]).y_m = 0
+	Regiment.edit_of(state, foes[1]).x_m = 2000
+	Regiment.edit_of(state, foes[1]).y_m = 0
 	var battle := {"att": [code], "def": [foes[0], foes[1]], "place_x_m": 0, "place_y_m": 0, "town": "", "actions": {}}
 	BattleDeployment.lay_out(repo, state, battle)
 	assert_false(BattleFormation.context(repo, state, battle, "att")["flanked"], "nobody has closed yet")

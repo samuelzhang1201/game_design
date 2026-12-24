@@ -47,8 +47,8 @@ func _confirm_encounter() -> void:
 	assert_false(pending.is_empty())
 	if pending.is_empty():
 		return
-	var out: Dictionary = session.run(&"resolve_battle_decision", [String(pending["token"]), "continue"])
-	assert_eq(out.get("status"), "accepted")
+	var out: DecisionReply = session.run(&"resolve_battle_decision", [String(pending["token"]), "continue"])
+	assert_eq(out.status, "accepted")
 	assert_gt(session.clock.speed, 0, "the face-off's continue runs the clock on (2026-12-03)")
 
 func test_encounter_stops_catchup() -> void:
@@ -62,8 +62,8 @@ func test_encounter_stops_catchup() -> void:
 	assert_eq(session.kernel.state.battles.size(), 1)
 	assert_eq(int(session.kernel.state.battles[0]["rounds"]), 0)
 	for table: Dictionary in [session.kernel.state.regiments, session.kernel.state.foes]:
-		for entry: Dictionary in table.values():
-			assert_eq(int(entry.get("dead", 0)) + int(entry.get("wounded", 0)), 0)
+		for entry: Regiment in table.values():
+			assert_eq(entry.dead + entry.wounded, 0)
 	_confirm_encounter()
 	assert_eq(root.play_clock().banked(), 0.0)
 	if not session.kernel.command_kinds().has(&"resolve_battle_decision"):
@@ -153,9 +153,9 @@ func test_encounter_month_end_only_publishes_after_completion() -> void:
 	assert_eq(session.kernel.state.tick, 1)
 	assert_eq(session.kernel.state.day, 30)
 	assert_eq(tally.count(&"month_closed"), 0)
-	var blocked: Dictionary = session.run(&"advance_day")
-	assert_eq(blocked.get("status"), "blocked")
-	assert_false(bool(blocked.get("ticked", false)), "no completed-day output while blocked")
+	var blocked: DayReply = session.run(&"advance_day")
+	assert_eq(blocked.status, "blocked")
+	assert_false(bool(blocked.ticked), "no completed-day output while blocked")
 	_confirm_encounter()
 	root._process(0.0)
 	assert_eq(session.kernel.state.tick, 2)
@@ -168,13 +168,13 @@ func test_encounter_refuses_stale_invalid_and_repeated_choices() -> void:
 	root._process(8.0)
 	var token: String = session.kernel.state.day_resolution["pending_decision"]["token"]
 	var before := SaveLoad.state_hash(session.kernel.state)
-	assert_eq(session.run(&"resolve_battle_decision", ["wrong", "continue"])["status"], "stale")
-	assert_eq(session.run(&"resolve_battle_decision", [token, "wrong"])["status"], "invalid")
+	assert_eq(session.run(&"resolve_battle_decision", ["wrong", "continue"]).status, "stale")
+	assert_eq(session.run(&"resolve_battle_decision", [token, "wrong"]).status, "invalid")
 	assert_eq(SaveLoad.state_hash(session.kernel.state), before)
 	assert_true(session.clock.is_holding("battle_decision"))
 	_confirm_encounter()
 	before = SaveLoad.state_hash(session.kernel.state)
-	assert_eq(session.run(&"resolve_battle_decision", [token, "continue"])["status"], "duplicate")
+	assert_eq(session.run(&"resolve_battle_decision", [token, "continue"]).status, "duplicate")
 	assert_eq(SaveLoad.state_hash(session.kernel.state), before)
 	assert_eq(session.clock.speed, 1, "a repeated choice changes nothing")
 
@@ -187,7 +187,7 @@ func test_ordinary_reinforcement_does_not_repeat_encounter_pause() -> void:
 	var reinforcement := code + "_fixture_reinforcement"
 	session.fixture(func(s: GameState) -> void: s.army_roster[reinforcement] = session.kernel.state.army_roster[code].duplicate(true))
 	session.fixture(func(s: GameState) -> void: s.army_roster[reinforcement]["regiment_code"] = reinforcement)
-	session.fixture(func(s: GameState) -> void: s.regiments[reinforcement] = session.kernel.state.regiments[code].duplicate(true))
+	session.fixture(func(s: GameState) -> void: s.regiments[reinforcement] = session.kernel.state.regiments[code].clone() as Regiment)
 	assert_true(session.fixture(func(st: GameState) -> Variant: return BattleContacts.join(session.kernel.data, st, int(battle["id"]), reinforcement, "def")))
 	_confirm_encounter()
 	root._process(0.0)

@@ -7,8 +7,9 @@ extends Node3D
 ## with them, and they stand outside its budget.
 ##
 ## Only those within map3d_farm_view_m of what the camera looks at are drawn, and none with the
-## camera farther than map3d_farm_lod_m from it: one MultiMesh per building type for them all and
-## one of dirt aprons under them, cut again once the camera has moved map3d_house_rebuild_move_m.
+## camera farther than map3d_farm_lod_m from it: a MultiMesh per building type for the farms of each
+## square of map3d_farm_cell_m, so that what stands off the screen is not drawn, and one of dirt
+## aprons under them all. They are cut again once the camera has moved map3d_house_rebuild_move_m.
 
 ## The aprons whose dirt the farms' yards wear (World/Aprons); none, no dirt.
 @export var aprons: Map3DLayerAprons
@@ -23,7 +24,9 @@ var houses_layer: Map3DLayerHouses
 var __of: Dictionary = {}  ## the farms the packs below were made from
 var __at: Dictionary[String, Vector2] = {}  ## each farm's house, world XZ
 var __packs: Dictionary[String, Dictionary] = {}  ## farm -> {type: Map3DHouses.pack}, once shown
-var __nodes: Dictionary[String, MultiMeshInstance3D] = {}  ## building type -> its batch
+var __nodes: Dictionary[String, MultiMeshInstance3D] = {}  ## building type and square -> its batch
+var __casters := Map3DShadowCasters.new()
+var __casting := true  ## the camera is near enough for any of them to cast
 var __dirt: MultiMeshInstance3D
 var __shown: Array[String] = []
 var __built_at := Vector2.INF
@@ -78,6 +81,7 @@ func clear() -> void:
 		remove_child(node)
 		node.queue_free()
 	__nodes.clear()
+	__casters.clear()
 	__dirt = null
 	__at.clear()
 	__packs.clear()
@@ -87,24 +91,34 @@ func clear() -> void:
 
 
 func __draw() -> void:
-	var buffers: Dictionary[String, PackedFloat32Array] = {}
+	var cell := ctx.repo.bal("map3d_farm_cell_m")
+	var batches: Dictionary[String, Dictionary] = {}  # type and square -> {type, buf, xf}
 	for code in __shown:
+		var square := Vector2i((__at[code] / cell).floor())
 		var packs := __packs_of(code)
 		for type: String in packs:
-			if not buffers.has(type):
-				buffers[type] = PackedFloat32Array()
-			buffers[type].append_array(packs[type]["buf"])
-	for type in buffers:
-		if not __nodes.has(type):
-			__nodes[type] = Map3DHouseMaterials.multimesh_instance("farm_" + type, houses_layer.mesh_of(type), true)
-			__nodes[type].visible = __near
-			add_child(__nodes[type])
-	for type in __nodes:
-		var buffer: PackedFloat32Array = buffers.get(type, PackedFloat32Array())
-		@warning_ignore("integer_division")  # BUFFER_STRIDE floats a house
-		__nodes[type].multimesh.instance_count = buffer.size() / Map3DHouses.BUFFER_STRIDE
-		if not buffer.is_empty():
-			__nodes[type].multimesh.buffer = buffer
+			var key := "farm_%s_%d_%d" % [type, square.x, square.y]
+			if not batches.has(key):
+				batches[key] = {"type": type, "buf": PackedFloat32Array(), "xf": []}
+			batches[key]["buf"].append_array(packs[type]["buf"])
+			batches[key]["xf"].append_array(packs[type]["xf"])
+	for key: String in __nodes.keys():
+		if not batches.has(key):
+			remove_child(__nodes[key])
+			__nodes[key].queue_free()
+			__nodes.erase(key)
+	__casters.clear()
+	for key in batches:
+		var type: String = batches[key]["type"]
+		var xforms: Array = batches[key]["xf"]
+		if not __nodes.has(key):
+			__nodes[key] = Map3DHouseMaterials.multimesh_instance(key, houses_layer.mesh_of(type), __casting)
+			__nodes[key].visible = __near
+			add_child(__nodes[key])
+		__nodes[key].multimesh.instance_count = xforms.size()
+		__nodes[key].multimesh.buffer = batches[key]["buf"]
+		var mesh_box: AABB = houses_layer.boxes()[type]
+		__casters.add(__nodes[key], Map3DHouses.box_of(xforms, mesh_box), Map3DHouses.tall_of(xforms, mesh_box))
 	__cast()
 	__lay_dirt()
 
@@ -139,16 +153,22 @@ func __lay_dirt() -> void:
 		add_child(__dirt)
 
 
-## The farms throw shadows while the houses do (map3d_house_shadow_view_m).
+## The farms throw shadows while the houses do (map3d_house_shadow_view_m), each batch while it is
+## high enough on the screen.
 func __cast() -> void:
 	var on := cam.distance <= ctx.repo.bal("map3d_house_shadow_view_m")
-	for type in __nodes:
-		__nodes[type].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if on != __casting:
+		__casting = on
+		for key in __nodes:
+			__nodes[key].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		__casters.forget()
+	if on:
+		__casters.step(cam)
 
 
 ## Test seam: the farms drawn now, by code.
 func shown() -> Array[String]:
-	return __shown if __near else [] as Array[String]
+	return __shown if __near else ([] as Array[String])
 
 
 ## Test seam: where each building of the farms drawn stands, {type: [Transform3D]}.

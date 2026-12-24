@@ -78,7 +78,7 @@ Build strictly in this order; each step is independently playtestable.
 - **Built in part**: Step 1 (the council does not yet help less with the years), Step 4 (the relationship graph, with the rivals and friends that form by themselves), Step 5 and Step 7 (for Tomas's faction, as far as conspiracy), Step 6 (how the arcs end), Step 9 (the beats as far as the revolt), Step 10.
 - **Not built**: council debates (Step 3), new courtiers (Step 4), the revolt and deposition (Step 7), the chapter's close with its cards and the CHRONICLE (Step 6), the player's own sieges (Step 8).
 
-The arcs of §7 can be played into Year 3 and each comes to an ending; the scenes that tell arc 2's ending, the revolt and the chapter's close are missing.
+The arcs of §7 can be played into Year 3 and each comes to an ending; the scenes that tell the revolt and the chapter's close are missing.
 
 **MVP completion: about 72%.** The percentages and weights are a judgement from the evidence named in each row, not a measurement; read the total as ±10 points.
 
@@ -86,11 +86,11 @@ The arcs of §7 can be played into Year 3 and each comes to an ending; the scene
 |---|---|---:|---:|---|
 | Base loop, council core, ambient events | BG, Steps 1–2, EV | 12 | 95% | Handlers and tests in place; CS-1.5 scaffolding phases missing |
 | Council politics | Steps 3–5, HE | 13 | 50% | The houses' purses, service, loans and gifts are built; Tomas's faction is built with the king's two orders against it. No debates (#1241, #1242), no recruitment (#1240), no blood feuds, no other faction (#1247) |
-| Chapter story | Steps 6, 7, 9 | 22 | 65% | Act I, Act II and Act III as far as the conspiracy, the faction's stages 1–4 and the arcs' outcomes are built; C0-33 to C0-35, C0-38, C0-40, stages 5–6, the cards and the CHRONICLE are not (Steps 6, 7 and 9 name their issues) |
+| Chapter story | Steps 6, 7, 9 | 22 | 65% | Act I, Act II and Act III as far as the conspiracy, the hungry crowd's last scene (C0-38), the faction's stages 1–4 and the arcs' outcomes are built; C0-33 to C0-35, C0-40, stages 5–6, the cards and the CHRONICLE are not (Steps 6, 7 and 9 name their issues) |
 | Military | Step 8 | 20 | 75% | The invasion, field battles with orders, tactics and envoys, the enemy's sieges, garrisons and raids are built. The player cannot besiege a town, and of the area tasks only the search is built; an attacked host does not call its other columns (#1307) |
 | Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute. The Spymaster cannot be set on one person (#1245) |
 | 3D map look | AR-4, look route | 8 | 85% | The map, its towns, weather, day and night are built; five more town buildings (#1297), the castles (#1272) and new soldiers (#1306) are open |
-| Screens and HUD | Goals | 5 | 80% | Every screen exists; no CHRONICLE, no chapter cards |
+| Screens and HUD | Goals | 5 | 80% | Every screen exists, the chapter cards' too; no CHRONICLE |
 | Art integration | Step 10 | 8 | 55% | Cast, Act I illustrations and every unit's model done; the pictures of Acts II and III and of the ambient events, the chapter cards and Aymer's portrait missing |
 | Balance, performance, export | §9, §11 | 4 | 50% | Balance not tuned: a quiet crown grows rich with nothing to spend on (#1170). Performance: #807, #986, #1313. The game is exported: `export_presets.cfg` holds macOS, Windows and Linux, and CI builds and plays the pack once a day and starts the Windows game in its window (`docs/architecture/CI.md`); no person has yet played it on a Windows machine |
 
@@ -170,7 +170,7 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 - **CH-4** The chapter's title card on campaign start, after the opening narration.
 - **CH-5** Pacing guardrails in data: dwell minimums, forced escalation for an idle arc, and a deadline. The prologue's are `docs/design/PROLOGUE_ACTS.md` §2 and §5.2.
 
-*Status: in part. CH-1 (#1234): how each arc ends, and that none is open past month 36, is built (`ChapterArcs`, `data/story/chapter_arcs.csv`); an arc's stages are the faction's own and the story's flags, and no table names them. CH-5: the dwell times (`faction_escalation.csv`) and the deadline are built; the forced escalation from month 33 is not (#1233). Not built: the chapter's close (CH-2) and the title card (CH-4), both #1236, and the CHRONICLE (CH-3), which has no issue yet. The opening narration from `game_story/chapter_0/game_start.md` is built; as moving pictures it is #1300.*
+*Status: in part. CH-1 (#1234): how each arc ends, and that none is open past month 36, is built (`ChapterArcs`, `data/story/chapter_arcs.csv`); an arc's stages are the faction's own and the story's flags, and no table names them. CH-5: the dwell times (`faction_escalation.csv`) and the deadline are built; the forced escalation from month 33 is not (#1233). CH-4: the title card is built and waits for its picture. Not built: the chapter's close (CH-2, #1236) and the CHRONICLE (CH-3), which has no issue yet. The opening narration from `game_story/chapter_0/game_start.md` is built; as moving pictures it is #1300.*
 
 ### Step 7 — Faction stages 4–6, Tomas only
 
@@ -197,13 +197,13 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 - **EC-2** Chain events reference arc stage in their triggers (via the trigger DSL) so story beats land in order and react to how the player has treated the arc so far.
 - **EC-3** All chain prose is authored, never model-written — unchanged hard rule.
 
-*Status: built as far as the revolt (`data/story/chapter_events.csv`, `chapter_branches.csv`, `data/council/faction_beats.csv`): Act I's 22 beats with their eight variants; of Acts II and III, C0-20 to C0-32, C0-36, C0-37 and C0-39; the war's beats W-01 to W-05, among them C0-28 and C0-29. EC-2: a faction's beats come by its stage, the others by the story's flags and the realm's figures. Not built: C0-33 (#1230), C0-34 and C0-35 (#1233), C0-38 (#1235) and C0-40 (#1236).*
+*Status: built as far as the revolt (`data/story/chapter_events.csv`, `chapter_branches.csv`, `data/council/faction_beats.csv`): Act I's 22 beats with their eight variants; of Acts II and III, C0-20 to C0-32 and C0-36 to C0-39; the war's beats W-01 to W-05, among them C0-28 and C0-29. EC-2: a faction's beats come by its stage, the hungry crowd's last by how its story ended, the others by the story's flags and the realm's figures. Not built: C0-33 (#1230), C0-34 and C0-35 (#1233) and C0-40 (#1236).*
 
 ### Step 10 — Art integration pass
 
 - **AR-1 Cast art.** Final full-body portrait for every character of the prologue: the five ministers, the royal family (queen, princess, Duke Tomas, Lady Ysolde), court and city figures (Hale, Corina, Edgar, Malvern, Tessa, Cassian, Corvin), and the foreign cast (Osric, Isabeau, Petra, Emperor Constans). *Status: done for the whole cast of 21 (`data/council/founding_council.csv` + `data/council/roles.csv`). The pipeline is `assets/imagegen/`: one library `K-` entry per character in `docs/references/art_prompt_library.md`, `assets/imagegen/cast_art.csv`, `install_map_art.py cast` → `assets/2D/portraits/cast/<id>.png` (chip) and `assets/2D/portraits/cast/full/<id>.png` (figure), colour kept. Aymer, who enters with C0-33 (#1230), has neither a row nor a portrait yet (`docs/design/PROLOGUE_ACTS.md` §7.5).*
 - **AR-2 Event art.** One illustration per chain event of the prologue and per ambient event it uses, shown in the event popup where the placeholder frame sits today. Same pipeline; a shared default per event category is acceptable as fallback during development but **no placeholder may be visible at MVP sign-off**. *Status: in part. Act I's 22 beats with their variants and the war beats W-01 and W-02 (`assets/2D/events/illustrations/`) and the six battle events (`assets/2D/events/battle/`) have illustrations. The beats of Acts II and III and the second wave's have none: their prompts are written (`V-58` to `V-78`, `docs/references/art_prompt_library.md`) and not rendered. The 30 ambient events have neither.*
-- **AR-3 Chapter cards.** The prologue's four cards (`docs/design/PROLOGUE_ACTS.md` §7.2): title, Act I close, chapter close (variant art or tinting per outcome mix is a stretch goal) and game over. *Status: not built (#1236).*
+- **AR-3 Chapter cards.** The prologue's four cards (`docs/design/PROLOGUE_ACTS.md` §7.2): title, Act I close, chapter close (variant art or tinting per outcome mix is a stretch goal) and game over. *Status: the screen, the title and the close of Act I are built and wait for their pictures, without which no card is shown; the other two are #1236.*
 - **AR-4** The world map is done and interactive in all gameplay screens, and is the standing bar for art finish: nothing shipped in the prologue should look less finished than the map view. *Status: the campaign map is the 3D Terrain3D map, the only map (`scripts/map3d/`), with clickable towns and provinces, live borders, weather and regiment pieces. Every arm has a model of its own (`assets/3D/units/army_models.tres`), the gun with its crew and the spy (#662) included; whether the foot, horse and archers are made anew is #1306.*
 
 **LEDGER:** L0 (`Ledger`), M1 supply and morale (`SupplyLines`), M2 the war workshop (`WorkshopSystem`), M3 governors, skimming and the audit (`Governance`, `AuditWriter`), M4 battle (`BattleSystem`), M5 raw materials and artisans (`IndustrySystem`) and M6 markets (`MarketSystem`) are all in the MVP, and built.

@@ -139,6 +139,21 @@ func _let_go(field: String) -> void:
 	__held.erase(field)
 
 
+## Save `field` from now on although it may be at rest: for a writer outside the class whose
+## write at rest says something (a Dictionary row whose key was set to "" or 0). Touches first.
+func keep(field: String) -> void:
+	touch()
+	_hold(field)
+
+
+## Put `field` back at rest and no longer held: the save no longer carries it (a Dictionary
+## row's erase). A writer, so it touches first.
+func unset(field: String) -> void:
+	touch()
+	set(field, __apart(__plan().blank.get(field)))
+	_let_go(field)
+
+
 ## Whether the save carries `field`.
 func holds(field: String) -> bool:
 	return __held.has(field) or not __at_rest(field)
@@ -325,10 +340,20 @@ func __plan() -> Plan:
 		plan.flat = _flat()
 		for field in plan.flat:
 			var part: StateRecord = _new_part(field)
-			plan.flat_keys[field] = part._always() + part._sometimes()
+			plan.flat_keys[field] = part.row_keys()
 		for clash in __clashes(plan):
 			push_error("%s: %s" % [script.get_global_name(), clash])
 	return plan
+
+
+## The keys this record writes into a row: its own fields, and those of its flat parts, theirs
+## included.
+func row_keys() -> Array[String]:
+	var plan := __plan()
+	var out: Array[String] = plan.always + plan.sometimes
+	for field in plan.flat:
+		out.append_array(plan.flat_keys[field])
+	return out
 
 
 ## The row keys this class claims twice, by its own fields and its flat parts: none, for a

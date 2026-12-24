@@ -121,13 +121,13 @@ func step(delta: float, may_run: Callable, on_day: Callable) -> void:
 func settle(on_day: Callable) -> bool:
 	var share_ms := __session.kernel.data.bal("time_settle_ms")
 	var until := Time.get_ticks_usec() + int(share_ms * 1000.0)
-	var out: Dictionary = __session.run(&"advance_day", [1 if share_ms > 0.0 else 0])
-	while out["status"] == "running":
+	var out: DayReply = __session.run(&"advance_day", [1 if share_ms > 0.0 else 0])
+	while out.status == Progress.RUNNING:
 		if Time.get_ticks_usec() >= until:
 			return false
 		out = __session.run(&"advance_day", [1])
 	__settling = false
-	if out["status"] != "complete":
+	if out.status != Progress.COMPLETE:
 		forget_banked()
 		return false
 	if __speed > 0:   # one a stop caught took no time on the clock
@@ -225,12 +225,12 @@ func set_deciding(deciding: bool) -> void:
 ## A decision the player answered (Kernel `resolve_battle_decision`'s reply):
 ## an accepted answer leaves the clock stopped; a face-off's notice runs it on
 ## at the remembered speed.
-func decision_answered(reply: Dictionary) -> void:
-	if String(reply.get("status", "")) != "accepted":
+func decision_answered(reply: DecisionReply) -> void:
+	if reply.status != DecisionReply.ACCEPTED:
 		return
 	forget_banked()
 	set_speed(0)
-	if bool(reply.get("encounter", false)):
+	if reply.is_encounter():
 		set_speed(__resume_speed)
 
 ## A new reign, a load or a restart: stopped, unheld, nothing banked.

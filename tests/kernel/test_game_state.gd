@@ -28,6 +28,9 @@ func test_new_campaign_seeds_from_the_pack_and_balance() -> void:
 		clampf(roundf(float(row["poll_tax"]) * data.bal("tax_rate_per_poll_tax")), 1.0, 10.0))
 	assert_eq(s.metrics["tariff_rate"],
 		clampf(roundf(float(row["sales_tax"]) * data.bal("tariff_rate_per_sales_tax")), 0.0, 10.0))
+	# the stores are months of a full year's yield; the lean year comes after (Hazards.open_reign)
+	s.hazards.erase("dearth")
+	s.hazards_rev += 1
 	var p := RealmEconomy.purses(data, s)
 	var cv := int(data.bal("start_civil_months"))
 	var st := int(data.bal("start_strategic_months"))

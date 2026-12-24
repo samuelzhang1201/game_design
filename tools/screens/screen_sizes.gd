@@ -153,10 +153,10 @@ func __age() -> void:
 		for i in 5:
 			__session.run(&"try_execute", [orders.order(__session.kernel.state, __session.kernel.engine.actions)])
 		for asked in 50:
-			var out: Dictionary = __session.run(&"advance_day")
-			if out.get("status", "") != "blocked":
+			var out: DayReply = __session.run(&"advance_day")
+			if out.status != Progress.BLOCKED:
 				break
-			var decision: Dictionary = out["decision"]
+			var decision := out.decision
 			__session.run(&"resolve_battle_decision", [String(decision["token"]), orders.of(decision["choices"])])
 
 
@@ -352,12 +352,12 @@ func __battle(sizes: PackedStringArray) -> void:
 		st.king_state["x_m"] = beside.x
 		st.king_state["y_m"] = beside.y)
 	await __court()
-	var out: Dictionary = {}
+	var out: DayReply = null
 	for day in 5:
 		out = __session.run(&"advance_day")
-		if out.get("status", "") == "blocked":
+		if out.status == Progress.BLOCKED:
 			break
-	print("NOTE battle ", out.get("status"), " ", (out.get("decision", {}) as Dictionary).get("kind", ""))
+	print("NOTE battle ", out.status, " ", out.decision.get("kind", ""))
 	for asked in 6:
 		var decision: Dictionary = __session.kernel.query(&"pending_decision")
 		if decision.is_empty():

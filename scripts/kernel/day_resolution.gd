@@ -111,15 +111,15 @@ static func _battle_cursor_error(tx: Dictionary) -> Variant:
 
 ## Accept a current legal decision once. Stale and duplicate acknowledgements
 ## are observable outcomes and never change the saved transaction.
-static func acknowledge(tx: Dictionary, token: String, choice: String) -> Dictionary:
+static func acknowledge(tx: Dictionary, token: String, choice: String) -> DecisionReply:
 	var consumed: Array = tx.get("consumed_tokens", [])
 	if token in consumed:
-		return {"status": "duplicate"}
+		return DecisionReply.new(DecisionReply.DUPLICATE)
 	var pending: Dictionary = tx.get("pending_decision", {})
 	if pending.is_empty() or String(pending.get("token", "")) != token:
-		return {"status": "stale"}
+		return DecisionReply.new(DecisionReply.STALE)
 	if not choice in (pending.get("choices", []) as Array):
-		return {"status": "invalid"}
+		return DecisionReply.new(DecisionReply.INVALID)
 	pending["selected"] = choice
 	consumed.append(token)
 	tx["consumed_tokens"] = consumed
@@ -130,8 +130,9 @@ static func acknowledge(tx: Dictionary, token: String, choice: String) -> Dictio
 			acknowledged.append(battle_id)
 		tx["acknowledged_encounters"] = acknowledged
 	tx["pending_decision"] = {}
-	return {"status": "accepted", "kind": String(pending.get("kind", "")),
-		"battle_id": int(pending.get("battle_id", 0)), "choice": choice}
+	var reply := DecisionReply.new()
+	reply.kind = String(pending.get("kind", ""))
+	return reply
 
 static func block_on_encounter(tx: Dictionary, battle_id: int) -> Dictionary:
 	var sequence := int(tx.get("decision_sequence", 0)) + 1

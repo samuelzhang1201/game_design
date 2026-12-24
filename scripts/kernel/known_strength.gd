@@ -34,7 +34,8 @@ static func of(repo: DataRepository, state: GameState, battle: Dictionary, code:
 		return out
 	out.men = int(known["fit"]) if remote else ArmySystem.fit_count(repo, state, code)
 	out.brought = maxi(out.men, out.brought)
-	var morale := int(known["morale"]) if remote else int(Units.record_or_start(repo, state, code).get("morale", 0))
+	var record := Units.record_or_start(repo, state, code)
+	var morale := int(known["morale"]) if remote else (record.morale if record != null else 0)
 	out.shaken = morale <= int(repo.bal("battle_break_morale")) + int(repo.bal("battle_shaken_margin"))
 	return out
 

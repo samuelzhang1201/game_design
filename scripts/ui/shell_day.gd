@@ -59,7 +59,7 @@ func refresh_king_map() -> void:
 
 
 ## Time runs on the court or the conversation, on a running clock, with the
-## pause menu shut and no spy's report open or waiting (a sealed one may still
+## pause menu shut, no card of the chapter standing and no spy's report open or waiting (a sealed one may still
 ## be flying to the tab): no time banks behind it, or the days it held back
 ## would all run the frame after its Seal.
 func time_may_run() -> bool:
@@ -67,27 +67,28 @@ func time_may_run() -> bool:
 		return false
 	if host.pause_menu() != null and host.pause_menu().visible:
 		return false
+	if host.cards.stands():
+		return false
 	return host.reports.none_waiting()
 
 
 ## One completed day, for the player: its news (dated the day that ended, not
 ## the one begun), its new letters, and on the month's end the report and the
 ## waiting matter.
-func on_day_ended(out: Dictionary) -> void:
-	var notices: Dictionary = out["day_start"]
+func on_day_ended(out: DayReply) -> void:
+	var notices := out.day_start
 	var before := works_progress(notices)
-	var missives_before := int(notices["missive_id"])
-	host.session.news_day = int(out["ended"])
+	host.session.news_day = out.ended
 	# The news bar: a work's progress at each milestone,
 	# then the day's own lines.
 	announce_milestones(before, works_progress())
 	for said: Dictionary in DayNews.lines(host.session.kernel.data, host.session.kernel.state, out):
 		host.session.publish_news(said)
 	var new_ids: Array = []
-	for id in range(int(out.get("missives_from", missives_before)) + 1, host.session.kernel.state.next_missive_id + 1):
+	for id in range(out.missives_from + 1, host.session.kernel.state.next_missive_id + 1):
 		new_ids.append(id)
 	host.reports.on_new_missives(new_ids)
-	if bool(out["ticked"]):
+	if out.ticked:
 		announce_month(host.session.kernel.current_report)
 		if host.session.kernel.state.pending_event != null:
 			# The event WAITS on the table as its presenter's matter:
@@ -144,20 +145,14 @@ func announce_milestones(before: Dictionary, now: Dictionary) -> void:
 					{"building": code, "manor": cell, "pct": roundi(mark * 100.0)}))
 
 
-## The month's close as news: what the crown's treasury and the lord's purse
-## took, and an event if one waits. (This is where other important news of
+## The month's close as news: what the month brought the crown's treasury and the
+## lord's purse, without what the king's own orders moved, and an event if one waits. (This is where other important news of
 ## the month goes.)
 func announce_month(report: TickReport) -> void:
 	if report == null:
 		return
-	var crown := 0.0
-	var lord := 0.0
-	for d in report.metric_deltas:
-		match d.metric:
-			"treasury":
-				crown += d.delta
-			"lord_gold":
-				lord += d.delta
+	var crown := report.purses["treasury"].gained() if report.purses.has("treasury") else 0.0
+	var lord := report.purses["lord_gold"].gained() if report.purses.has("lord_gold") else 0.0
 	host.session.publish_news(Msg.make("ui.shell.month_closes", {"crown_signed": roundi(crown), "lord_signed": roundi(lord)}))
 	announce_waiting_matter()
 

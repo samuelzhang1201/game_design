@@ -138,7 +138,7 @@ static func least_days(repo: DataRepository, state: GameState, host_code: String
 	var least := -1
 	for c: String in EnemyAi.live_regiments(repo, state, host_code):
 		var use := ArmyStores.supply_use(repo, Units.row(repo, c, state), state)
-		var supplies := int(state.foes[c]["supplies"])
+		var supplies: int = state.foes[c].supplies
 		if after_meal:
 			supplies = maxi(0, supplies - ArmyStores.day_bite(use, state.day))
 		var days := ArmyStores.days_in_hand(supplies, use)

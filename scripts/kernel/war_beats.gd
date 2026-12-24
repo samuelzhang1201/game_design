@@ -124,7 +124,8 @@ static func __leaders(repo: DataRepository, state: GameState, end: Dictionary, s
 
 ## The host the foe's unit `code` marches with, "" for any other unit.
 static func __host_of(state: GameState, code: String) -> String:
-	return String((state.foes.get(code, {}) as Dictionary).get("host", ""))
+	var foe: Regiment = state.foes.get(code)
+	return foe.host if foe != null else ""
 
 
 ## The side that kept the field of the battle `end` closes, "" for neither. No field is lost where no

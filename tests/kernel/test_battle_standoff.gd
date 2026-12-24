@@ -36,13 +36,16 @@ func _arm(f: Dictionary, code: String, arm: String) -> void:
 	f.state.army_roster[code].is_royal = "0"
 	f.state.army_roster[code][arm] = "500"
 	assert_false(Personnel.replace(f.repo, f.state, code, 500).has("error"))
-	Units.record(f.state, code).merge({"supplies": 100000, "morale": 100, "order": ArmySystem.ORDER_GARRISON}, true)
+	var unit := Regiment.edit_of(f.state, code)
+	unit.supplies = 100000
+	unit.morale = 100
+	unit.order = ArmySystem.ORDER_GARRISON
 
 
 func _stand(f: Dictionary, code: String, at: Vector2i) -> void:
-	var entry := Units.record(f.state, code)
-	entry["x_m"] = at.x
-	entry["y_m"] = at.y
+	var entry := Regiment.edit_of(f.state, code)
+	entry.x_m = at.x
+	entry.y_m = at.y
 
 
 func _at(f: Dictionary, code: String) -> Vector2i:
@@ -308,7 +311,7 @@ func test_formed_units_keep_places_once_the_newcomer_forms() -> void:
 
 func test_withdrawing_battle_still_forms() -> void:
 	var f := _fixture(300)
-	f.state.foes[f.enemy]["disengaging"] = {"day": 1}
+	Regiment.edit_of(f.state, f.enemy).tie_part().disengaging = 1
 	_day(f)
 	assert_true(BattleEngagement.side_leaves(f.state, f.battle, "def"))
 	assert_eq(_formed(f, f.a), f.state.absolute_day(), "no line to walk to: formed where it stands")
@@ -387,9 +390,9 @@ func test_field_battle_forms_stands_off_closes_then_fights() -> void:
 	BattleContacts.detect_contacts(repo, state)
 	var battle: Dictionary = state.battles[0]
 	battle["actions"] = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
-	for entry: Dictionary in state.regiments.values() + state.foes.values():
-		entry["morale"] = 80
-		entry["supplies"] = 10000
+	for entry: Regiment in state.regiments.values() + state.foes.values():
+		entry.morale = 80
+		entry.supplies = 10000
 	var widest := 0
 	var first_round := -1
 	for i: int in 10:

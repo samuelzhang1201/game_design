@@ -128,9 +128,9 @@ func test_a_regiment_is_in_the_province_it_marched_into() -> void:
 	assert_ne(cell, -1)
 	var there := MapManors.province_of(repo, cell, s)
 	var m := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
-	var entry: Dictionary = s.regiments[code]
-	entry["x_m"] = m.x
-	entry["y_m"] = m.y
+	var entry := Regiment.edit_of(s, code)
+	entry.x_m = m.x
+	entry.y_m = m.y
 	assert_eq(ArmyTerrain.province_of(repo, s, reg), there)
 	var label := String(repo.provinces[there]["label"])
 	assert_has(MapRegiments.army_card(repo, code, s)["fields"], ["quartered_in", label],

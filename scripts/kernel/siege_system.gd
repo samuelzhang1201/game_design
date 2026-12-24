@@ -148,7 +148,7 @@ static func defenders_of(repo: DataRepository, state: GameState, town: String) -
 	codes.sort()
 	for c: String in codes:
 		if ArmySystem.realm_of(repo, c, state) == holder \
-				and String(state.foes[c].get("order", "")) != ArmySystem.ORDER_MARCH \
+				and state.foes[c].order != ArmySystem.ORDER_MARCH \
 				and ArmySystem.fit_count(repo, state, c) > 0 \
 				and (at_town(repo, state, c, town) or TownMilitia.at_post(repo, state, c, town)):
 			out.append(c)
@@ -222,7 +222,7 @@ static func side_label(repo: DataRepository, state: GameState, id: String) -> Va
 ## spread round their target on the camp lattice (ArmyMarch.spread_foe), the
 ## outer rings further than the contact, and the whole host is at the town.
 static func at_town(repo: DataRepository, state: GameState, code: String, town: String) -> bool:
-	if Units.record(state, code).is_empty():
+	if Units.record(state, code) == null:
 		return false
 	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	var reach := maxi(int(round(repo.bal("battle_contact_km") * 1000.0)),
@@ -238,7 +238,7 @@ static func at_town(repo: DataRepository, state: GameState, code: String, town: 
 ## Whether the column stands at any town of the map (at_town). A town farther off
 ## than the widest reach is passed over before the exact test.
 static func at_any_town(repo: DataRepository, state: GameState, code: String) -> bool:
-	if Units.record(state, code).is_empty():
+	if Units.record(state, code) == null:
 		return false
 	var widest_km := maxf(repo.bal("battle_contact_km"), repo.bal("army_spread_reach_m") / 1000.0)
 	for group: String in repo.army_town_reach:
@@ -256,7 +256,7 @@ static func at_any_town(repo: DataRepository, state: GameState, code: String) ->
 ## Only a column actually stationed here contributes to investment or assault.
 static func deployed_at(repo: DataRepository, state: GameState, code: String, town: String) -> bool:
 	var e := Units.record(state, code)
-	return String(e.get("order", "")) == ArmySystem.ORDER_GARRISON and int(e.get("disengaging", 0)) == 0 \
+	return e != null and e.order == ArmySystem.ORDER_GARRISON and e.tie_read().disengaging == 0 \
 		and at_town(repo, state, code, town)
 
 
@@ -328,7 +328,7 @@ static func starving(repo: DataRepository, state: GameState, town: String) -> bo
 		return false
 	var least := -1
 	for p: String in garrison:
-		var days := ArmyStores.days_in_hand(int(state.regiments[p].get("supplies", 0)),
+		var days := ArmyStores.days_in_hand(state.regiments[p].supplies,
 			ArmyStores.supply_use(repo, Units.row(repo, p, state), state))
 		least = days if least < 0 else mini(least, days)
 	return least <= 0
@@ -960,8 +960,8 @@ static func _assault_day(repo: DataRepository, state: GameState, town: String, h
 static func __holds_out(repo: DataRepository, state: GameState, town: String) -> bool:
 	return defenders_of(repo, state, town).any(func(code: String) -> bool:
 		var e := Units.record(state, code)
-		return ArmySystem.fit_count(repo, state, code) > 0 and not bool(e.get("battle_retreat", false)) \
-			and int(e.get("disengaging", 0)) == 0)
+		return ArmySystem.fit_count(repo, state, code) > 0 and not e.tie_read().battle_retreat \
+			and e.tie_read().disengaging == 0)
 
 
 ## The side ("att" / "def") of a battle event the besiegers fought on; ""
@@ -995,7 +995,7 @@ static func _holds_side(state: GameState, b: Dictionary, hosts: Array, units: Ar
 
 ## True for a column of one of `hosts`, or one of `units`.
 static func _of_side(state: GameState, code: String, hosts: Array, units: Array) -> bool:
-	return code in units or String((state.foes.get(code, {}) as Dictionary).get("host", "")) in hosts
+	return code in units or (state.foes.has(code) and state.foes[code].host in hosts)
 
 
 ## The kingdom a host fights for: its first foe's pack kingdom_code, else the

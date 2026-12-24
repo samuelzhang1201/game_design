@@ -116,21 +116,21 @@ func _init() -> void:
 		var content := _metric(s, "peasant_contentment")
 		var t1 := Time.get_ticks_usec()
 		var result := engine.resolve_day(s, s.day >= Calendar.DAYS_PER_TICK)
-		while result["status"] == "blocked" and acknowledge_encounters:
-			var decision: Dictionary = result["decision"]
+		while result.status == Progress.BLOCKED and acknowledge_encounters:
+			var decision := result.decision
 			var choice := Play.unattended_choice(repo, s, decision)
 			if choice == "":
 				break
 			var acknowledged := engine.resolve_decision(s, String(decision["token"]), choice)
-			if acknowledged["status"] != "accepted":
+			if acknowledged.status != DecisionReply.ACCEPTED:
 				break
 			result = engine.resolve_day(s, s.day >= Calendar.DAYS_PER_TICK)
-		if result["status"] == "blocked":
-			print("Simulation paused at decision: ", result["decision"], "; use --acknowledge-encounters for unattended encounters.")
+		if result.status == Progress.BLOCKED:
+			print("Simulation paused at decision: ", result.decision, "; use --acknowledge-encounters for unattended encounters.")
 			quit(0)
 			return
-		if result["status"] != "complete":
-			printerr("Simulation stopped: ", result)
+		if result.status != Progress.COMPLETE:
+			printerr("Simulation stopped: ", result.error)
 			quit(1)
 			return
 		day_us.append(Time.get_ticks_usec() - t1)
@@ -259,9 +259,9 @@ func _garrison(repo: DataRepository, s: GameState, town: String, defence: String
 	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	for c: String in picked:
 		ArmyRoute.set_march_m(repo, s, c, at)
-		var e: Dictionary = s.regiments[c]
-		e["x_m"] = at.x
-		e["y_m"] = at.y
+		var e := Regiment.edit_of(s, c)
+		e.x_m = at.x
+		e.y_m = at.y
 		ArmyRoute.set_garrison(repo, s, c)
 	return picked
 
@@ -275,8 +275,7 @@ func _hosts(repo: DataRepository, s: GameState) -> String:
 		var live := EnemyAi.live_regiments(repo, s, h)
 		var where := "gone"
 		if not live.is_empty():
-			var f: Dictionary = s.foes[live[0]]
-			var at := Vector2i(int(f["x_m"]), int(f["y_m"]))
+			var at: Vector2i = s.foes[live[0]].at()
 			where = "(%d,%d)km x%d" % [roundi(at.x / 1000.0), roundi(at.y / 1000.0), live.size()]
 			if m.target_id != "":
 				var to := EnemyTargets.target_point_m(repo, m.target_kind, m.target_id)
@@ -295,7 +294,7 @@ func _sight(repo: DataRepository, s: GameState) -> String:
 		return ""
 	var by_host: Dictionary = {}
 	for c: String in seen:
-		var h := String(s.foes[c]["host"]).trim_prefix("raid_")
+		var h: String = s.foes[c].host.trim_prefix("raid_")
 		by_host[h] = int(by_host.get(h, 0)) + 1
 	var parts: Array = []
 	for h: String in by_host:
@@ -354,9 +353,8 @@ func _summary(repo: DataRepository, s: GameState, start: Dictionary, sums: Dicti
 			"FELL on day %d" % int(sums["fell"]) if int(sums["fell"]) > 0 else "HELD",
 			int(sums["best"])])
 		for c: String in sums["garrison"]:
-			var e: Dictionary = s.regiments[c]
-			print("  garrison %s: dead %d wounded %d morale %d" % [c, int(e.get("dead", 0)),
-				int(e.get("wounded", 0)), int(e.get("morale", 0))])
+			var e: Regiment = s.regiments[c]
+			print("  garrison %s: dead %d wounded %d morale %d" % [c, e.dead, e.wounded, e.morale])
 	print("  battles %d (crown won %d, lost %d, neither %d); manors moved %d; town losses %d" % [
 		int(sums["battles"]), int(sums["won"]), int(sums["lost"]), int(sums["drawn"]), s.manor_log.size(),
 		s.town_losses.size()])

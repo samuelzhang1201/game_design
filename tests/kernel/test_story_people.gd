@@ -94,7 +94,7 @@ func test_they_get_away_when_their_unit_is_taken() -> void:
 		assert_eq(PrisonerSystem.capture(data, s, request), out, who + ": the same capture again changes nothing")
 		assert_eq(StateRules.broken(data, s, false), [] as Array[String], who)
 		assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s), who)
-		assert_eq(TickEngine.new(data).resolve_day(s)["status"], "complete", who)
+		assert_eq(TickEngine.new(data).resolve_day(s).status, "complete", who)
 
 
 ## Rounds of battle that wear the crown's regiment down to nobody: its commander falls
@@ -194,7 +194,7 @@ func test_the_chapter_plays_on_in_a_save_that_holds_them_captive() -> void:
 			var said := "%s/%s" % [beat["event_id"], c["choice_id"]]
 			assert_eq(StateRules.broken(data, old, false), [] as Array[String], said)
 			if String(c["effects"]).contains("die:") or String(c["effects"]).contains("_court:"):
-				assert_eq(TickEngine.new(data).resolve_day(old)["status"], "complete", said)
+				assert_eq(TickEngine.new(data).resolve_day(old).status, "complete", said)
 	assert_gt(opened, 100, "the chapter's answers were taken")
 	DirAccess.remove_absolute(path)
 
@@ -226,7 +226,7 @@ func __fight(kind: String, code: String) -> Dictionary:
 	if kind == "storm":
 		battle["town"] = String(data.burgs.keys()[0])
 	elif kind == "pursuit":
-		Units.record(s, code)["battle_retreat"] = true
+		Regiment.edit_of(s, code).tie_part().battle_retreat = true
 	return Drawn.fight(f)
 
 
