@@ -31,7 +31,9 @@ var _woods: Node3D
 var _shown := true
 var _units: Map3DLayerUnits  ## whose drawn pieces clear the woods (_process)
 var _ground := Map3DUnitGround.new()
-var _cleared: Array = []  ## the boxes last handed to the material
+## The boxes last handed to the material, as the shader takes them (clear_box, clear_turn).
+var __clear_box := PackedVector4Array()
+var __clear_turn := PackedVector4Array()
 var _far_m := 0.0  ## the farthest a crown is drawn from the camera
 var __squares: Dictionary[Vector2i, Array] = {}  ## square -> its nodes that may cast
 var __casting: Dictionary[Vector2i, bool] = {}  ## the squares whose nodes do
@@ -88,14 +90,15 @@ func _process(delta: float) -> void:
 		return
 	var eye := Vector2(cam.camera.global_position.x, cam.camera.global_position.z)
 	var rows := _ground.boxes(_units, ctx.repo, eye, _far_m, delta, cam.camera.get_frustum())
-	if rows == _cleared:
-		return
-	_cleared = rows
 	var box := PackedVector4Array()
 	var turn := PackedVector4Array()
-	for r: Dictionary in rows:
-		box.append(Vector4(r["at"].x, r["at"].y, r["half"].x, r["half"].y))
-		turn.append(Vector4(cos(r["angle"]), sin(r["angle"]), r["pad"], 0.0))
+	for r in rows:
+		box.append(Vector4(r.at.x, r.at.y, r.half.x, r.half.y))
+		turn.append(Vector4(cos(r.angle), sin(r.angle), r.pad, 0.0))
+	if box == __clear_box and turn == __clear_turn:
+		return
+	__clear_box = box
+	__clear_turn = turn
 	material.set_shader_parameter("clear_count", rows.size())
 	material.set_shader_parameter("clear_box", box)
 	material.set_shader_parameter("clear_turn", turn)
@@ -161,7 +164,8 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_qual: Map3DQualityView
 	cam = p_cam
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	_units = get_node_or_null("../Units") as Map3DLayerUnits
-	_cleared = []
+	__clear_box = PackedVector4Array()
+	__clear_turn = PackedVector4Array()
 	for c in get_children():
 		if c.owner == null:
 			c.queue_free()
