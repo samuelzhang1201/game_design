@@ -605,6 +605,29 @@ func test_main_v3_mid_march_cursor_continues_without_replaying_metres() -> void:
 		assert_eq(branch.day, 11)
 	assert_eq(loaded.to_dict(), state.to_dict())
 
+## An older save keeps a column's budget beside it, and the hosts' events and the ended marches in
+## one list.
+func test_a_day_saved_in_the_older_form_reads_the_same() -> void:
+	var data := SuiteData.flat_ground(SuiteData.repo())
+	var fixture := _march_fixture(data)
+	var state: GameState = fixture.state
+	var code: String = fixture.code
+	var row := DayResolution.begin(state.day, false, state.absolute_day()).to_dict()
+	row["marching_codes"] = [code]
+	row["march_entries"] = {code: state.regiments[code].to_dict().merged({"finish_today": false})}
+	row["march_budgets"] = {code: 767}
+	row["journal"]["missive_start"] = 4
+	row["journal"]["reports"] = [{"kind": "host_events", "events": [{"kind": "siege"}]},
+		{"kind": "attack_ended", "said": {"key": "gone"}}]
+	var day := DayResolution.of_saved(row)
+	assert_eq(day.march_entries[code].day_budget_m, 767)
+	assert_eq(day.journal.host_events, [{"kind": "siege"}])
+	assert_eq(day.journal.attacks_ended, [{"key": "gone"}])
+	var again := day.to_dict()
+	for gone: String in ["marching_codes", "march_budgets"]:
+		assert_does_not_have(again, gone)
+	assert_eq(DayResolution.of_saved(again).to_dict(), again)
+
 func test_unversioned_started_feature_day_keeps_its_completed_work() -> void:
 	# Saved-cursor validation needs a legal field, independent of pack shoreline.
 	var data := SuiteData.open_country(SuiteData.repo())
