@@ -39,6 +39,7 @@ from packs import default_pack, map3d_dir  # noqa: E402
 import data_index  # noqa: E402
 import bake_farmsteads  # noqa: E402
 import bake_quays  # noqa: E402
+import bake_things  # noqa: E402
 import bake_works  # noqa: E402
 import bake_houses  # noqa: E402
 import bake_streets  # noqa: E402
@@ -1425,11 +1426,27 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
                                      rules, types, bake_works.Country(height, dry, field_m, origin, ground))
     tread_yards([dict(r, x_m=r["x_m"] - origin[0], z_m=r["z_m"] - origin[1]) for r in mills], tw, tint, built, rules, rules["windmill_worn_m"])
     house_rows.extend(farms + mills)
+    # ...and last what furnishes them all, each place by its own seed, so that nothing laid before it
+    # moves: a market's cross, well and stalls, the goods of the markets and the quays, the smithies,
+    # the gardens, the manor houses, the shipyards, and the ricks, carts and woodpiles of the farms
+    things = bake_things.lay([(b, origin[0] + float(b["x"]) * M_PER_PX, origin[1] + float(b["y"]) * M_PER_PX) for b, *_at in burgs],
+                             bake_works.by_code(house_rows), bake_works.by_code(farms), streets, seats(MAP),
+                             hrank == HEDGE_MEADOW, rules, types, bake_works.Country(height, dry, field_m, origin, ground))
+    tread_yards([dict(r, x_m=r["x_m"] - origin[0], z_m=r["z_m"] - origin[1]) for r in things if r["type"] in bake_things.YARDS],
+                tw, tint, built, rules, rules["thing_yard_worn_m"])
+    house_rows.extend(things)
     print("bake_world: %s" % bake_works.tally(house_rows))
+    print("bake_world: %s" % bake_things.tally(things))
     return tint, field_map(ftint, fangle), house_rows, streets, quay_rows, settled_map(settled), emap, \
         field_marks(edge_in, edge_id, edge_ang), \
         hedge_map(hrank, rules["hedge_line_smooth_m"] / VERTEX_M, rules["hedge_infield_close_m"] / VERTEX_M,
                   rules["hedge_infield_min_km2"] * 1e6 / VERTEX_M ** 2)
+
+
+def seats(MAP):
+    """The codes of the settlements that are a province's seat (provinces.csv capital_burg)."""
+    with open(os.path.join(ROOT, "data", "maps", MAP, "political", "provinces.csv")) as f:
+        return {p["capital_burg"] for p in csv.DictReader(f)}
 
 
 def tread_yards(farms, tw, tint, built, rules, worn_m):

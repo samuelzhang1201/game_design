@@ -20,12 +20,33 @@
   "source": "tools/map3d/build_town_houses.py",
   "tris": 1896
  },
+ "barracks": {
+  "footing_m": 18.0,
+  "footprint_m": 33.94,
+  "height_m": 20.3,
+  "source": "tools/map3d/castle",
+  "tris": 5752
+ },
+ "barrels": {
+  "footing_m": 0.3,
+  "footprint_m": 5.56,
+  "height_m": 2.752,
+  "source": "tools/map3d/street",
+  "tris": 800
+ },
+ "belfry": {
+  "footing_m": 18.0,
+  "footprint_m": 13.8,
+  "height_m": 55.2,
+  "source": "tools/map3d/castle",
+  "tris": 7824
+ },
  "byre": {
-  "footing_m": 18.081,
+  "footing_m": 18.0,
   "footprint_m": 17.0,
-  "height_m": 9.465,
-  "source": "tripo",
-  "tris": 1252
+  "height_m": 9.46,
+  "source": "tools/map3d/cottages",
+  "tris": 982
  },
  "carrack": {
   "footing_m": 3.55,
@@ -84,25 +105,32 @@
   "tris": 3952
  },
  "cottage_a": {
-  "footing_m": 18.134,
+  "footing_m": 18.0,
   "footprint_m": 17.0,
-  "height_m": 14.855,
-  "source": "tripo",
-  "tris": 1252
+  "height_m": 14.86,
+  "source": "tools/map3d/cottages",
+  "tris": 760
  },
  "cottage_b": {
-  "footing_m": 18.099,
+  "footing_m": 18.0,
   "footprint_m": 18.0,
-  "height_m": 16.634,
-  "source": "tripo",
-  "tris": 1272
+  "height_m": 16.63,
+  "source": "tools/map3d/cottages",
+  "tris": 896
  },
  "cottage_c": {
-  "footing_m": 17.978,
+  "footing_m": 18.0,
   "footprint_m": 16.0,
-  "height_m": 17.122,
-  "source": "tripo",
-  "tris": 1272
+  "height_m": 17.12,
+  "source": "tools/map3d/cottages",
+  "tris": 1398
+ },
+ "crates": {
+  "footing_m": 0.3,
+  "footprint_m": 3.58,
+  "height_m": 2.25,
+  "source": "tools/map3d/street",
+  "tris": 792
  },
  "dovecote": {
   "footing_m": 18.0,
@@ -167,6 +195,27 @@
   "source": "tools/map3d/ships",
   "tris": 1198
  },
+ "fountain": {
+  "footing_m": 18.0,
+  "footprint_m": 9.59,
+  "height_m": 9.05,
+  "source": "tools/map3d/street",
+  "tris": 2502
+ },
+ "garden": {
+  "footing_m": 18.0,
+  "footprint_m": 18.24,
+  "height_m": 4.52,
+  "source": "tools/map3d/street",
+  "tris": 3924
+ },
+ "handcart": {
+  "footing_m": 0.304,
+  "footprint_m": 5.32,
+  "height_m": 2.0,
+  "source": "tools/map3d/street",
+  "tris": 672
+ },
  "harbour_crane": {
   "footing_m": 18.0,
   "footprint_m": 16.37,
@@ -174,12 +223,40 @@
   "source": "tools/map3d/harbour_crane",
   "tris": 2132
  },
+ "hay_cart": {
+  "footing_m": 0.286,
+  "footprint_m": 9.19,
+  "height_m": 4.7,
+  "source": "tools/map3d/farm_things",
+  "tris": 664
+ },
+ "haystack": {
+  "footing_m": 0.3,
+  "footprint_m": 9.61,
+  "height_m": 9.6,
+  "source": "tools/map3d/farm_things",
+  "tris": 314
+ },
  "inn": {
   "footing_m": 18.0,
   "footprint_m": 20.86,
   "height_m": 21.08,
   "source": "tools/map3d/build_town_houses.py",
   "tris": 2310
+ },
+ "keep_round": {
+  "footing_m": 18.0,
+  "footprint_m": 31.46,
+  "height_m": 64.0,
+  "source": "tools/map3d/castle",
+  "tris": 19934
+ },
+ "keep_square": {
+  "footing_m": 18.0,
+  "footprint_m": 29.3,
+  "height_m": 72.0,
+  "source": "tools/map3d/castle",
+  "tris": 21764
  },
  "longhouse_b": {
   "footing_m": 18.0,
@@ -201,6 +278,20 @@
   "height_m": 19.7,
   "source": "tools/map3d/ships",
   "tris": 2452
+ },
+ "manor_house": {
+  "footing_m": 18.0,
+  "footprint_m": 32.0,
+  "height_m": 22.0,
+  "source": "tools/map3d/manor_house",
+  "tris": 3464
+ },
+ "market_cross": {
+  "footing_m": 0.3,
+  "footprint_m": 6.25,
+  "height_m": 11.3,
+  "source": "tools/map3d/street",
+  "tris": 544
  },
  "market_hall": {
   "footing_m": 18.0,
@@ -259,18 +350,18 @@
   "tris": 2938
  },
  "pier_cliff": {
-  "footing_m": 9.524,
-  "footprint_m": 140.0,
-  "height_m": 62.356,
-  "source": "tripo",
-  "tris": 11715
+  "footing_m": 9.533,
+  "footprint_m": 140.07,
+  "height_m": 62.36,
+  "source": "tools/map3d/piers",
+  "tris": 11701
  },
  "pier_stair": {
-  "footing_m": 7.139,
-  "footprint_m": 60.0,
-  "height_m": 32.762,
-  "source": "tripo",
-  "tris": 5977
+  "footing_m": 7.157,
+  "footprint_m": 59.75,
+  "height_m": 32.76,
+  "source": "tools/map3d/piers",
+  "tris": 5372
  },
  "potter": {
   "footing_m": 18.0,
@@ -278,6 +369,48 @@
   "height_m": 20.51,
   "source": "tools/map3d/build_town_houses.py",
   "tris": 2068
+ },
+ "sacks": {
+  "footing_m": 0.309,
+  "footprint_m": 4.26,
+  "height_m": 1.713,
+  "source": "tools/map3d/street",
+  "tris": 484
+ },
+ "shipyard": {
+  "footing_m": 18.0,
+  "footprint_m": 45.1,
+  "height_m": 20.016,
+  "source": "tools/map3d/shipyard",
+  "tris": 6952
+ },
+ "smithy": {
+  "footing_m": 18.0,
+  "footprint_m": 17.69,
+  "height_m": 13.8,
+  "source": "tools/map3d/street",
+  "tris": 2614
+ },
+ "stall_blue": {
+  "footing_m": 0.313,
+  "footprint_m": 5.9,
+  "height_m": 5.1,
+  "source": "tools/map3d/street",
+  "tris": 724
+ },
+ "stall_gold": {
+  "footing_m": 0.313,
+  "footprint_m": 5.9,
+  "height_m": 5.1,
+  "source": "tools/map3d/street",
+  "tris": 800
+ },
+ "stall_red": {
+  "footing_m": 0.313,
+  "footprint_m": 5.9,
+  "height_m": 5.1,
+  "source": "tools/map3d/street",
+  "tris": 796
  },
  "town_hall": {
   "footing_m": 18.0,
@@ -307,11 +440,25 @@
   "source": "tools/map3d/watermill",
   "tris": 3336
  },
+ "well": {
+  "footing_m": 0.3,
+  "footprint_m": 5.35,
+  "height_m": 6.42,
+  "source": "tools/map3d/street",
+  "tris": 676
+ },
  "windmill": {
   "footing_m": 18.0,
   "footprint_m": 21.0,
   "height_m": 24.0,
   "source": "tools/map3d/windmill",
   "tris": 1636
+ },
+ "woodpile": {
+  "footing_m": 0.3,
+  "footprint_m": 6.6,
+  "height_m": 4.04,
+  "source": "tools/map3d/farm_things",
+  "tris": 344
  }
 }

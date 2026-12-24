@@ -15,6 +15,7 @@ on:
         default: ''
 
 permissions:
+  actions: read   # the times that suite-times.yml recorded
   contents: read
   pull-requests: read
 
@@ -70,13 +71,11 @@ jobs:
               assert pathlib.Path(name).is_file(), name
           PY
       # The mean of each file's last five runs (suite-times.yml); without it, the times in the repository.
-      - name: Restore the tests' measured times
-        uses: actions/cache/restore@v6
-        with:
-          path: tests/suite_times.json
-          key: suite-times-newest
-          restore-keys: |
-            suite-times-
+      - name: Fetch the tests' measured times
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 tools/suite_times.py --fetch
       - name: Select content categories for this change
         id: scope
         env:
@@ -147,13 +146,11 @@ jobs:
           restore-keys: |
             godot-import-${{ env.GODOT_VERSION }}-
 
-      - name: Restore the tests' measured times
-        uses: actions/cache/restore@v6
-        with:
-          path: tests/suite_times.json
-          key: suite-times-newest
-          restore-keys: |
-            suite-times-
+      - name: Fetch the tests' measured times
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 tools/suite_times.py --fetch
 
       - name: Run this machine's GUT categories
         env:

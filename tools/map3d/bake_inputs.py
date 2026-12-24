@@ -34,7 +34,7 @@ from packs import default_pack, map3d_dir  # noqa: E402
 import data_index  # noqa: E402
 
 TABLES = "data/screens/map3d/"
-WORLD = ["tools/map3d/%s.py" % n for n in ("bake_world", "landform", "bake_streets", "bake_houses", "bake_quays", "bake_farmsteads", "bake_works", "taken_ground")]
+WORLD = ["tools/map3d/%s.py" % n for n in ("bake_world", "landform", "bake_streets", "bake_houses", "bake_quays", "bake_farmsteads", "bake_works", "bake_things", "taken_ground")]
 BIOMES = ["assets/maps/{map}/world_biome_weights_%d.png" % n for n in range(4)]
 ROUTES = ["map_route_smoothing_steps", "map3d_road_width_m", "map3d_trail_width_m"]
 # stage -> what it reads: files from the repository's root ({map}: the pack's
@@ -45,7 +45,7 @@ STAGES = {
         "files": WORLD + [TABLES + "map3d_bake.csv ^(?!relief_ao_)", TABLES + "map3d_fields.csv", TABLES + "map3d_houses.csv", TABLES + "map3d_places.csv", TABLES + "map3d_quarters.csv",
                           "data/maps/{map}/geography/cells.csv", "data/maps/{map}/geography/coasts.csv",
                           "data/maps/{map}/geography/rivers.csv", "data/maps/{map}/geography/routes.csv",
-                          "data/maps/{map}/political/burgs.csv", "assets/maps/{map}/world_relief.png",
+                          "data/maps/{map}/political/burgs.csv", "data/maps/{map}/political/provinces.csv", "assets/maps/{map}/world_relief.png",
                           "assets/maps/{map}/world_cell_index.png"] + BIOMES + ["{bake}/manor_land.csv"],
         "balance": ROUTES + ["elevation_sea_level", "elevation_m_per_unit", "map_river_taper_gamma",
                              "map3d_pier_deck_m"]},
@@ -54,7 +54,7 @@ STAGES = {
         "balance": ["army_march_grid_px", "army_march_slope_smooth_m", "army_march_slope_run_m",
                     "army_march_land_min_permille"]},
     "trees": {
-        "files": ["tools/map3d/bake_trees.py", "tools/map3d/taken_ground.py", TABLES + "map3d_trees.csv",
+        "files": ["tools/map3d/bake_trees.py", "tools/map3d/bake_things.py", "tools/map3d/taken_ground.py", TABLES + "map3d_trees.csv",
                   TABLES + "map3d_tree_species.csv", TABLES + "map3d_houses.csv",
                   "data/maps/{map}/geography/routes.csv"] + BIOMES + [
                       "{bake}/height_war.r16", "{bake}/world.json", "{bake}/fields.png", "{bake}/settled.png",

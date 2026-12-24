@@ -12441,6 +12441,18 @@ msgstr "Word of the enemy"
 msgid "letter.battle.host_news_withdraw"
 msgstr "{raider_realm}'s men near {place} have turned for home."
 
+#. {prisoners}: a count
+msgid "letter.battle.militia_fallen_freed"
+msgstr "Nobody was left in {town} to guard the prisoners its militia held, {prisoners} in all, and they went free."
+
+#. {prisoners}: a count; {unit}: a regiment's name
+msgid "letter.battle.militia_fallen_handed"
+msgstr "The prisoners the militia of {town} held, {prisoners} in all, are now held by the {unit}."
+
+#. {prisoners}: a count
+msgid "letter.battle.militia_fallen_lost"
+msgstr "The enemy has freed the prisoners the militia of {town} held, {prisoners} in all."
+
 msgid "letter.battle.militia_home"
 msgstr "The militia of {town} has laid down its arms and gone home."
 
@@ -12451,6 +12463,10 @@ msgstr "The militia of {town} has laid down its arms and gone home. No regiment 
 #. {prisoners}: a count; {unit}: a regiment's name
 msgid "letter.battle.militia_home_handed"
 msgstr "The militia of {town} has laid down its arms and gone home. Its prisoners, {prisoners} in all, are now held by the {unit}."
+
+#. {prisoners}: a count
+msgid "letter.battle.militia_home_lost"
+msgstr "The militia of {town} has laid down its arms and gone home. The prisoners it held, {prisoners} in all, were freed by the enemy."
 
 msgid "letter.battle.raid_begin"
 msgstr "{raider_realm}'s men are stripping {place}: they carry off its harvest and its stores, and the roads about it are unsafe."

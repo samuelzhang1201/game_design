@@ -23,27 +23,38 @@ var _names: Array = []
 var _story: Array = []
 ## How many drawn strings the guard has read, so a run that drew nothing shows.
 var _drawn := 0
+## What _offence_in said of each text it has read in this test: the same words stand on
+## many screens, and a text is held against every name of the pack.
+var _read := {}
 ## The session's data before a test swapped it, put back after.
 var _original_data: DataRepository
 
 
-func before_each() -> void:
+func before_all() -> void:
 	_marked = Translation.new()
 	_marked.locale = MARKED
 	var english: Translation = load("res://locale/en.po")
+	# Godot reports an error when a message without a plural is asked for one: ask those that have it
+	var plurals := {}
+	for hit: RegExMatch in RegEx.create_from_string("msgid \"([^\"]+)\"\\nmsgid_plural").search_all(FileAccess.get_file_as_string("res://locale/en.po")):
+		plurals[hit.get_string(1)] = true
+	assert_gt(plurals.size(), 0, "the table's plurals are found")
 	for key: StringName in english.get_message_list():
 		if String(key) == "":
 			continue
 		var one := String(english.get_message(key))
-		var other := String(english.get_plural_message(key, key, 2))
-		if other != "" and other != one:
-			_marked.add_plural_message(key, PackedStringArray([_mark(one), _mark(other)]))
+		if plurals.has(String(key)):
+			_marked.add_plural_message(key, PackedStringArray([_mark(one), _mark(String(english.get_plural_message(key, key, 2)))]))
 		else:
 			_marked.add_message(key, _mark(one))
+
+
+func before_each() -> void:
 	TranslationServer.add_translation(_marked)
 	TranslationServer.set_locale(MARKED)
 	session.run(&"start_campaign", [42])
 	_names = PackNames.of(session.kernel.data, session.kernel.state)
+	_read = {}
 	_story = []
 	var data := session.kernel.data
 	for rows: Dictionary in [data.event_titles, data.event_scenes]:
@@ -92,8 +103,10 @@ func _unmarked(text: String) -> String:
 
 ## The first word of `text` outside the marks, "" when there is none.
 func _offence_in(text: String) -> String:
-	var hit := RegEx.create_from_string("[a-z]{3,}").search(_unmarked(text))
-	return "" if hit == null else hit.get_string()
+	if not _read.has(text):
+		var hit := RegEx.create_from_string("[a-z]{3,}").search(_unmarked(text))
+		_read[text] = "" if hit == null else hit.get_string()
+	return _read[text]
 
 
 ## The texts under `root` (a control's, a 3D label's) and the strings drawn since the last
@@ -413,6 +426,7 @@ func test_a_battle_writes_no_english_of_its_own() -> void:
 	session.run(&"adopt_state", [BattleScenario.contact(session.kernel.data, 10)])
 	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	_names = PackNames.of(session.kernel.data, session.kernel.state)
+	_read = {}
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)

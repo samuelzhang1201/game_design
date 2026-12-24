@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3D/buildings/fountain/fountain.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/street_merchants.tres" id="wall"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/street_water.tres" id="trim"]
+
+[node name="Fountain" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map: a market place's fountain. Map3DLayerHouses draws every one as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader). The mesh is built by tools/map3d/street/build_fountain.py; its front faces +z. Its stone and bronze wear the material the small things of the streets share (town_kit/street_merchants.tres), the same on every one (role 3). That material lifts the merchants' atlas with an albedo_color above 1 on purpose: the vertex colour divides the lift out again, and what is left over dyes the cloth, the leaves and the pale stone, which the atlas has no picture of. The water, in the basin and from the four spouts, is a surface of its own (town_kit/street_water.tres). The Houses node adds the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
+
+[node name="fountain_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("wall")
+surface_material_override/1 = ExtResource("trim")

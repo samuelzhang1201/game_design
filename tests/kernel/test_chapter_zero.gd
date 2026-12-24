@@ -39,10 +39,6 @@ const LAMENTS := ["c0_31f", "c0_31g", "c0_31c"]
 const GRAVESIDE := "c0_31q"
 const LETTERS := ["c0_39", "c0_39c", "c0_39s"]
 
-## What the beats from C0-30 on read of the road that led there. The walk goes on
-## from C0-30 with these alone: the rest does not tell two paths apart there.
-const ACT_THREE_READS := ["c0_betrothal", "gone:char_lady_ysolde", "gap_fed", "gap_shared", "gap_shut", "sermons_stopped", "c0_smuggling_cut"]
-
 ## The last beats built: their answers schedule nothing.
 const LAST := [GRAVESIDE, "c0_39", "c0_39c", "c0_39s"]
 
@@ -58,6 +54,15 @@ var data: DataRepository
 ## The beats whose scene, choices or outcome lines speak of the knife (§3.7),
 ## filled by the path walk before it starts.
 var knife_beats := {}
+## The path walk's own (test_every_path_is_walked_and_no_scene_is_false): the answers of
+## each beat, the facts each asks for, the beats each leads to, the facts that matter from
+## each on, the beats reached and the faults found.
+var answers_of := {}
+var asked := {}
+var leads := {}
+var matters := {}
+var visited := {}
+var wrong: Array = []
 
 func before_each() -> void:
 	data = SuiteData.repo()
@@ -1195,18 +1200,18 @@ func test_the_works_never_make_up_a_shut_granary() -> void:
 
 ## Every path, walked. A path's whole history is what it has set, done and
 ## sent away, so it is simulated as a set of those facts rather than by
-## replaying a GameState, and two paths that stand on one beat with the same
-## facts are walked once (`walked`). The one state-dependent clause a branch
+## replaying a GameState. The one state-dependent clause a branch
 ## uses beyond them is trait_of, which is constant for a roster.
+## Two paths that stand on one beat with the same facts are walked once, and of the
+## facts only those count that this beat or a later one asks for (`matters`): in
+## `requires`, in a branch table or in a check of this file. The walk finds them itself.
+## It notes every fact a beat asks for (Facts.has) and goes again, remembering those, until
+## a walk asks for nothing new; that last walk never asked for a fact it had forgotten, so
+## what it found is what a walk that forgets nothing would find.
 ## The saddlebag of the foray is the war's to give, not the chain's, so the
 ## chain is walked with it and without.
 func test_every_path_is_walked_and_no_scene_is_false() -> void:
 	var s := SuiteData.campaign(data, 44)
-	var endings := {}
-	for id: String in ENDINGS:
-		endings[id] = 0
-	var visited := {}
-	var paths := 0
 	knife_beats = {}
 	for id: String in _ids():
 		if __speaks_of_knife(id):
@@ -1215,65 +1220,124 @@ func test_every_path_is_walked_and_no_scene_is_false() -> void:
 		"both summons beats show the knife")
 	assert_true(knife_beats.has("c0_20k") and knife_beats.has("c0_20kc"),
 		"both answers of Quill's speak of the knife")
-	for bond_kept: bool in [true, false]:
-		for silver: bool in [true, false]:
-			paths += _walk("c0_01", {"foray_silver_seen": true} if silver else {}, bond_kept, s, endings, visited, {}, 0)
-	gut.p("%d paths" % paths)
+	answers_of = {}
+	for c: Dictionary in data.chapter_event_choices:
+		answers_of.get_or_add(String(c["event_id"]), []).append(c)
+	asked = {}
+	leads = {}
+	var paths := 0
+	var states := 0
+	var known := -1
+	var walks := 0
+	while known != __learned() and walks < 60:
+		known = __learned()
+		walks += 1
+		__work_out_what_matters()
+		visited = {}
+		wrong = []
+		paths = 0
+		states = 0
+		for bond_kept: bool in [true, false]:
+			for silver: bool in [true, false]:
+				var walked := {}
+				paths += _walk("c0_01", {"foray_silver_seen": true} if silver else {}, "", bond_kept, s, walked, 0)
+				states += walked.size()
+	gut.p("%d paths, %d states, %d walks" % [paths, states, walks])
+	assert_eq(known, __learned(), "the last walk asked for nothing it had forgotten")
+	assert_eq(wrong.slice(0, 20), [], "%d scenes or answers are wrong" % wrong.size())
 	assert_gt(paths, 100, "the chain really does branch")
-	for id: String in endings:
-		assert_gt(int(endings[id]), 0, id + " is reached by no path")
+	for id: String in ENDINGS:
+		assert_true(visited.has(id), id + " is reached by no path")
 	for id: String in _ids():
 		assert_true(visited.has(id) or FactionSystem.is_beat(data, id), id + " is reached by no path at all")
 
-## What of the king's answers the checks below ask for: the rest of them do not
-## tell two paths apart. __did refuses a question about any other.
-const REMEMBERED := ["c0_02/summon", "c0_02/summon_searched", "c0_04s/hear_him", "c0_04s/hold_him",
-	"c0_04a/spare_the_hall", "c0_04a/seal_the_town", "c0_12/show", "c0_12/settle",
-	"c0_12p/break_him", "c0_12p/resign"]
 
-func __did(flags: Dictionary, answer: String) -> bool:
-	assert_has(REMEMBERED, answer, "the walk forgets this answer")
+## What a path has set, done and sent away, as one beat sees it: `asked` is that beat's
+## and keeps every fact it was ever asked for.
+class Facts:
+	var known: Dictionary
+	var asked: Dictionary
+
+	func _init(facts: Dictionary, noted: Dictionary) -> void:
+		known = facts
+		asked = noted
+
+	func has(fact: String) -> bool:
+		asked[fact] = true
+		return known.has(fact)
+
+
+## How much the walks have learned: the facts asked for and the ways from beat to beat.
+func __learned() -> int:
+	var n := 0
+	for of: Dictionary in [asked, leads]:
+		for beat: String in of:
+			n += (of[beat] as Dictionary).size()
+	return n
+
+
+## `matters`: beat -> the facts it or any beat after it asks for.
+func __work_out_what_matters() -> void:
+	matters = asked.duplicate(true)
+	var grew := true
+	while grew:
+		grew = false
+		for beat: String in leads:
+			var here: Dictionary = matters.get_or_add(beat, {})
+			var before := here.size()
+			for next: String in leads[beat]:
+				here.merge(matters.get(next, {}))
+			grew = grew or here.size() > before
+
+
+func __did(flags: Facts, answer: String) -> bool:
 	return flags.has("did:" + answer)
 
-## How many paths go on from here to the end of what is built.
-func _walk(event_id: String, flags: Dictionary, bond_kept: bool, s: GameState,
-		endings: Dictionary, visited: Dictionary, walked: Dictionary, depth: int) -> int:
+
+## Notes a fault of the walk, said once it has learned what to remember.
+func __expect(right: bool, fault: String, road: String) -> void:
+	if not right:
+		wrong.append("%s, after %s" % [fault, road])
+
+
+## How many paths go on from here to the end of what is built. `road` is the first path that
+## led here, for a fault to name.
+func _walk(event_id: String, facts: Dictionary, road: String, bond_kept: bool, s: GameState,
+		walked: Dictionary, depth: int) -> int:
 	if depth >= 24:
 		fail_test("the chain runs longer than the chapter can, at " + event_id)
 		return 0
-	var facts := flags.keys()
-	facts.sort()
-	var here := "%s|%s" % [event_id, ",".join(PackedStringArray(facts))]
+	var kept := {}
+	for fact: String in matters.get(event_id, {}):
+		if facts.has(fact):
+			kept[fact] = true
+	var names := kept.keys()
+	names.sort()
+	var here := "%s|%s" % [event_id, ",".join(PackedStringArray(names))]
 	if walked.has(here):
 		return int(walked[here])
 	visited[event_id] = true
+	var flags := Facts.new(kept, asked.get_or_add(event_id, {}))
 	var says := _false_for(event_id, flags) if not event_id.begins_with("c0_3") else __false_after(event_id, flags)
-	if says != "":
-		fail_test("%s says %s, after %s" % [event_id, says, flags.keys()])
-	if knife_beats.has(event_id) and not (flags.has("c0_attempt")
-			or event_id in ["c0_04s", "c0_04a"]):
-		fail_test("%s speaks of the knife, after %s" % [event_id, flags.keys()])
-	if endings.has(event_id):
-		endings[event_id] = int(endings[event_id]) + 1
+	__expect(says == "", "%s says %s" % [event_id, says], road)
+	__expect(not knife_beats.has(event_id) or event_id in ["c0_04s", "c0_04a"] or flags.has("c0_attempt"),
+		event_id + " speaks of the knife", road)
+	if event_id in ENDINGS:
 		var knife := __knife_left_wrong(flags)
-		if knife != "":
-			fail_test("%s, after %s" % [knife, flags.keys()])
+		__expect(knife == "", knife, road)
 	if event_id in GAPS:
 		var proof := __proof_left_wrong(flags)
-		if proof != "":
-			fail_test("%s, after %s" % [proof, flags.keys()])
+		__expect(proof == "", proof, road)
 	var closed := 0
 	var offered := 0
-	for c in data.chapter_event_choices:
-		if String(c["event_id"]) != event_id:
-			continue
+	for c: Dictionary in answers_of.get(event_id, []):
 		if not _holds(String(c.get("requires", "")), flags, bond_kept, s):
 			continue
 		offered += 1
-		var next_flags := flags.duplicate()
+		var next_flags := Facts.new(kept.duplicate(), flags.asked)
 		var answer := "%s/%s" % [event_id, c["choice_id"]]
-		if answer in REMEMBERED:
-			next_flags["did:" + answer] = true
+		var way := answer if road == "" else road + ", " + answer
+		next_flags.known["did:" + answer] = true
 		# Where the answer leads: one beat, or for the sermons one a line passed
 		# or not ("" where the branch opens nothing).
 		var nexts := {}
@@ -1281,15 +1345,15 @@ func _walk(event_id: String, flags: Dictionary, bond_kept: bool, s: GameState,
 		for raw in String(c["effects"]).split(";", false):
 			var op := raw.strip_edges()
 			if op.begins_with("flag:"):
-				next_flags[op.split(":")[1]] = true
+				next_flags.known[op.split(":")[1]] = true
 			elif op.begins_with("clear_flag:"):
-				next_flags.erase(op.split(":")[1])
+				next_flags.known.erase(op.split(":")[1])
 			elif op.begins_with("leave_court:") or op.begins_with("die:"):
-				next_flags["gone:" + op.split(":")[1]] = true
+				next_flags.known["gone:" + op.split(":")[1]] = true
 			elif op.begins_with("return_court:"):
-				next_flags.erase("gone:" + op.split(":")[1])
+				next_flags.known.erase("gone:" + op.split(":")[1])
 			elif op == "schedule:%s:6" % DEATH:
-				next_flags["then:" + DEATH] = true
+				next_flags.known["then:" + DEATH] = true
 			elif op.begins_with("schedule:"):
 				nexts[String(op.split(":")[1])] = true
 			elif op.begins_with("branch:"):
@@ -1302,46 +1366,47 @@ func _walk(event_id: String, flags: Dictionary, bond_kept: bool, s: GameState,
 						if _holds(String(rule["requires"]), next_flags, passed, s):
 							nexts[String(rule["event_id"])] = true
 							break
-		assert_eq(nexts.size(), 0 if event_id in LAST or event_id in PREACHED or event_id in COUNTING_BEATS else (2 if event_id in GAPS or event_id in LAMENTS else 1),
-			"%s leads to %s" % [answer, nexts.keys()])
-		assert_eq(nexts.has(""), event_id in GAPS, answer + " may bring no sermon")
-		assert_eq(next_flags.has("then:" + DEATH), event_id in GAPS or event_id in PREACHED, answer + " and Malvern's death")
+		var ways := 0 if event_id in LAST or event_id in PREACHED or event_id in COUNTING_BEATS else (2 if event_id in GAPS or event_id in LAMENTS else 1)
+		__expect(nexts.size() == ways, "%s leads to %s, not to %d" % [answer, nexts.keys(), ways], road)
+		__expect(nexts.has("") == (event_id in GAPS), answer + " may bring no sermon", road)
+		__expect(next_flags.has("then:" + DEATH) == (event_id in GAPS or event_id in PREACHED), answer + " and Malvern's death", road)
 		if event_id in LAST:
 			closed += 1
-		assert_eq(beside, event_id in GAPS, answer + " and the counting-house")
+		__expect(beside == (event_id in GAPS), answer + " and the counting-house", road)
 		if beside:
 			for short: bool in [true, false]:
 				for rule: Dictionary in data.chapter_branches[COUNTING]:
 					if _holds(String(rule["requires"]), next_flags, short, s):
 						if String(rule["event_id"]) != "":
-							_walk(String(rule["event_id"]), {"coup_pending": true} if next_flags.has("coup_pending") else {}, bond_kept, s, endings, visited, walked, depth + 1)
+							_walk(String(rule["event_id"]), {"coup_pending": true} if next_flags.has("coup_pending") else {}, way, bond_kept, s, walked, depth + 1)
 						break
 		if event_id in PREACHED:
 			nexts[""] = true
+		var to: Dictionary = leads.get_or_add(event_id, {})
 		for next: String in nexts:
+			to[next if next != "" else DEATH] = true
 			if next != "":
-				closed += _walk(next, next_flags, bond_kept, s, endings, visited, walked, depth + 1)
+				closed += _walk(next, next_flags.known, way, bond_kept, s, walked, depth + 1)
 				continue
-			var kept := {}
-			for flag: String in ACT_THREE_READS:
-				if next_flags.has(flag):
-					kept[flag] = true
+			next_flags.known.erase("then:" + DEATH)   # it has come
 			# the war is over by then, and its silver may have been found where the road was open
-			for silver: bool in ([false] if kept.has("c0_smuggling_cut") else [false, true]):
-				closed += _walk(DEATH, kept.merged({"war_silver_found": true}) if silver else kept,
-					bond_kept, s, endings, visited, walked, depth + 1)
-	assert_gt(offered, 0, event_id + " offers nothing in this state")
+			for silver: bool in ([false] if next_flags.has("c0_smuggling_cut") else [false, true]):
+				closed += _walk(DEATH, next_flags.known.merged({"war_silver_found": true}) if silver else next_flags.known,
+					way, bond_kept, s, walked, depth + 1)
+	__expect(offered > 0, event_id + " offers nothing in this state", road)
 	walked[here] = closed
 	return closed
 
 ## What a scene of PROLOGUE_ACTS.md §3.6 states that this path's flags deny, or
 ## "": each row of that table both ways, the original and its variant.
-func _false_for(event_id: String, flags: Dictionary) -> String:
-	var public: bool = flags.has("c0_ledger_public")
-	var known: bool = public or flags.has("c0_ledger_shown")
-	var charter: bool = flags.has("c0_charter") or flags.has("c0_charter_tithe")
+func _false_for(event_id: String, flags: Facts) -> String:
+	# Asked only where a line below turns on them, or the walk would tell paths apart by
+	# them at every beat.
+	var public := func() -> bool: return flags.has("c0_ledger_public")
+	var known := func() -> bool: return flags.has("c0_ledger_public") or flags.has("c0_ledger_shown")
+	var charter := func() -> bool: return flags.has("c0_charter") or flags.has("c0_charter_tithe")
 	# The king put the book, or his brother, before the council.
-	var judged: bool = __did(flags, "c0_12/show") or __did(flags, "c0_12p/break_him")
+	var judged := func() -> bool: return __did(flags, "c0_12/show") or __did(flags, "c0_12p/break_him")
 	var gone: bool = flags.has("gone:char_chancellor")
 	# Tomas is the Warden until the crown takes the keys or he resigns.
 	if __names(event_id, "Warden") and (flags.has("c0_warden_crown")
@@ -1357,41 +1422,41 @@ func _false_for(event_id: String, flags: Dictionary) -> String:
 		return "Ysolde is still at court"
 	if __names(event_id, EMPTY_PLACE) and not north:
 		return "Ysolde is gone"
-	if judged and not gone:
+	if not gone and judged.call():
 		return "the Chancellor keeps his seat after the book was shown"
 	match event_id:
 		"c0_06":
-			return "nobody has heard the figures" if public else ""
+			return "nobody has heard the figures" if public.call() else ""
 		"c0_06p":
-			return "" if public else "the council has heard the figures"
+			return "" if public.call() else "the council has heard the figures"
 		"c0_12":
-			return "the book is still a secret" if known else ""
+			return "the book is still a secret" if known.call() else ""
 		"c0_12p":
-			return "" if known else "the book is known"
+			return "" if known.call() else "the book is known"
 		"c0_13":
 			return "he holds the chain of his office" if flags.has("c0_warden_crown") else ""
 		"c0_13k":
 			return "" if flags.has("c0_warden_crown") else "the crown took the keys"
 		"c0_14":
-			if not charter:
+			if not charter.call():
 				return "there is a guild's book to seal"
-			return "the truth was buried" if known else ""
+			return "the truth was buried" if known.call() else ""
 		"c0_14p":
-			if not charter:
+			if not charter.call():
 				return "there is a guild's book to seal"
-			return "" if known else "the hall knows"
+			return "" if known.call() else "the hall knows"
 		"c0_14l":
-			if charter:
+			if charter.call():
 				return "no charter was granted"
 			return "Cassian is at liberty" if flags.has("c0_cassian_held") else ""
 		"c0_14lh":
-			if charter:
+			if charter.call():
 				return "no charter was granted"
 			return "" if flags.has("c0_cassian_held") else "Cassian is in the cells"
 		"c0_15", "c0_16":
-			return "nothing of the book on the council table" if judged else ""
+			return "nothing of the book on the council table" if judged.call() else ""
 		"c0_15p", "c0_16p":
-			return "" if judged else "the book was on the council table"
+			return "" if judged.call() else "the book was on the council table"
 		"c0_20k":
 			if not flags.has("c0_knife_hunt"):
 				return "Quill has hunted the knife"
@@ -1405,13 +1470,13 @@ func _false_for(event_id: String, flags: Dictionary) -> String:
 		"c0_21s":
 			return "" if flags.has("foray_silver_seen") else "the king has seen the silver"
 		"c0_25":
-			if charter:
+			if charter.call():
 				return "the charter was refused"
 			if flags.has("brotherhood_underground"):
 				return "the Brotherhood writes openly"
 			return "Cassian signs a letter from the valley" if flags.has("c0_cassian_held") else ""
 		"c0_25g":
-			if not charter:
+			if not charter.call():
 				return "there is a chartered guild"
 			return "the valley's guild comes up openly" if flags.has("brotherhood_underground") else ""
 		"c0_25l":
@@ -1436,9 +1501,8 @@ func _false_for(event_id: String, flags: Dictionary) -> String:
 				return "nothing of Ysolde's empty place"
 	return ""
 
-## The same for the beats from C0-30 on, which know the road by ACT_THREE_READS
-## and by their own answers.
-func __false_after(event_id: String, flags: Dictionary) -> String:
+## The same for the beats from C0-30 on.
+func __false_after(event_id: String, flags: Facts) -> String:
 	if __names(event_id, "Chancellor") or __names(event_id, "Warden"):
 		return "who holds an office that may be empty"
 	if __names(event_id, "Cassian"):
@@ -1478,7 +1542,7 @@ func __false_after(event_id: String, flags: Dictionary) -> String:
 ## What the chapter leaves of the knife that this path denies, or "" (§3.7):
 ## `c0_attempt` on both summons paths and no other, `c0_knife_hunt` only
 ## where C0-04A's hunt was paid for.
-func __knife_left_wrong(flags: Dictionary) -> String:
+func __knife_left_wrong(flags: Facts) -> String:
 	var summoned: bool = __did(flags, "c0_02/summon") or __did(flags, "c0_02/summon_searched")
 	if flags.has("c0_attempt") != summoned:
 		return "c0_attempt is %s on a path that %s Cassian" % [
@@ -1494,7 +1558,7 @@ func __knife_left_wrong(flags: Dictionary) -> String:
 ## What Quill's answer leaves that this path denies, or "" (§3.7): the proof
 ## wherever the hunt was paid for and nowhere else, and the Chancellor in the
 ## cells only where he was taken.
-func __proof_left_wrong(flags: Dictionary) -> String:
+func __proof_left_wrong(flags: Facts) -> String:
 	if flags.has("knife_traced") != flags.has("c0_knife_hunt"):
 		return "knife_traced is wrong for the hunt"
 	var taken: bool = flags.has("c0_knife_hunt") and flags.has("gone:char_chancellor")
@@ -1593,7 +1657,7 @@ func test_the_pool_respects_what_the_chapter_left() -> void:
 ## The branch/requires clauses this chapter actually uses, over a flag set:
 ## always, flag=, !flag=, seat_filled=, trait_of=, law= (the opening's laws) and the four metric comparisons of the
 ## bond (which this walk fixes per pass rather than simulating).
-func _holds(expr: String, flags: Dictionary, bond_kept: bool, s: GameState) -> bool:
+func _holds(expr: String, flags: Facts, bond_kept: bool, s: GameState) -> bool:
 	var e := expr.strip_edges()
 	if e == "" or e == "always":
 		return true

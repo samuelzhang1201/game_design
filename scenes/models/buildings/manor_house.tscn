@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3D/buildings/manor_house/manor_house.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/roof_farms.tres" id="roof"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/wall_farms.tres" id="wall"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/window_town.tres" id="window"]
+
+[node name="ManorHouse" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map: a manor house, a stone hall with a porch and a great chimney and a higher framed wing across its upper end. Map3DLayerHouses draws every house of this type as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader, shared by the family, in assets/3D/buildings/town_kit/). The mesh is built by tools/map3d/manor_house/build_manor_house.py, which lays it on the farms' atlas; its door faces +z. The Houses node adds its colour variants and the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
+
+[node name="manor_house_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("roof")
+surface_material_override/1 = ExtResource("wall")
+surface_material_override/2 = ExtResource("window")

@@ -80,6 +80,7 @@ river_bank_rock_reach_m,240,"3D bake: how far from the water the carve's walls a
 far_color_snow,#A6AAAF,"3D bake: what the snow reads as (sRGB). snow_02's own mean is ~#A5A5A7 and the sky lights it cyan: this takes blue and green out and a little value — the colour map can only darken, and the snow wears none of the country's tints (bake_world.py)"
 house_max_slope,0.62,"3D bake houses: the largest ground gradient (rise over run) a house may stand on — the pack's own 93rd-percentile land slope (assets/3D/terrain/<map>/bake/world.json's slope_percentiles[1]), where bake_world.py's t_rock (ramping from the 82nd percentile) reaches FULL strength, so the rule is a house stands anywhere the ground is not fully drawn as rock; a new pack should read its own world.json rather than assume 0.62"
 house_max_drop_m,3,"3D bake houses: the most the ground may fall across a house's own footprint (bake_houses._footprint_drop): the runtime stands every house on its HIGHEST ground over a stone foundation down to its lowest, so this is the tallest foundation a house shows; a steeper plot stays empty"
+ground_max_drop_m,0.4,"3D bake houses: a small thing that follows the ground (map3d_houses.csv seat ground: a stall, a barrel, a haystack) is placed only where the ground falls less than this across its own footprint (bake_things.Site.free); it has no footing, so its model reaches no deeper than this into the ground (test_map3d_houses_meshes.gd)"
 house_landmark_max_drop_m,10.0,"3D bake houses: the same for a settlement's landmark, whose footprint is 2-4x a house's — its spot search takes the NEAREST spot within this fall, else the flattest it found (a church across a 155 m fall stood on a tower of stone)"
 house_shore_min_m,25,3D bake houses: a house stays this many metres from water
 house_river_clear_m,4,"3D bake houses: how far a building's own wall stays off a river's drawn water edge. It covers the runtime's bank wobble (map3d_river_bank_wobble_amp 0.3 of the local width) at the sizes most courses run. It is not the sea's house_shore_min_m (25 m): a medieval town stands ON its river, and 25 m would leave the bank by its bridge empty"
@@ -387,3 +388,38 @@ windmill_apart_m,200,"3D bake works: two windmills stand no nearer than this"
 windmill_wind_deg,12,"3D bake works: the way the wind blows, degrees from east toward south, the same as the map's own (map3d_layer_wind.gd deg); the sails look against it"
 windmill_turn_deg,8,"3D bake works: how far each windmill is turned off the wind, plus or minus"
 windmill_worn_m,14,"3D bake works: the trodden earth reaches this far round a windmill"
+thing_clear_m,1.5,"3D bake things (bake_things.py: what furnishes a market, a quay, a farmyard): a thing keeps this far from every building and every other thing"
+thing_way_clear_m,0.5,"3D bake things: ...and this far from a road, a street and a quay's walk: none stands on one"
+thing_door_way_m,16,"3D bake things: the way before the door of a church, a hall or a palace is kept free this far out from its front"
+thing_door_wide_m,10,3D bake things: ...and this wide
+thing_monument_clear_m,1.5,"3D bake things: a market's cross, well and fountain keep this much open ground about them: enough that no stall touches one, and little enough that the stalls stay in the open"
+thing_well_off,0.55,"3D bake things: a market's well stands toward one of its heads, this share of half the market's length from its middle"
+thing_stalls_town,4,3D bake things: the stalls on a town's market
+thing_stalls_city,4,3D bake things: ...on a city's
+thing_stalls_capital,5,3D bake things: ...and on a capital's
+thing_stall_gap_m,1.6,3D bake things: the gap between two stalls of a row
+thing_stall_edge_m,4.5,"3D bake things: a stall keeps this far from the market's edges with every post, which is where the paving is whole (town_street.gdshader lays the cobbles in over 1 to 4.5 m from the edge); a row that does not fit is a shorter row, down to two stalls, and the stalls left out make a second row where there is room"
+thing_market_edge_m,1,3D bake things: a market's heap of goods keeps this far inside the market's edges
+thing_goods,3,"3D bake things: the kinds of goods in one heap (barrels, sacks, crates), side by side"
+thing_goods_gap_m,0.6,3D bake things: the gap between two of them
+thing_handcart_share,0.5,3D bake things: the share of the markets whose heap has a handcart beside it
+thing_quay_side_m,9,"3D bake things: a quay's heap of goods stands behind the walk, this far to one side of a crane (then twice, three times that)"
+thing_smithy_merchant_m,30,"3D bake things: a town's smithy stands at the end of a street, outside the market quarter (street_market_reach) and no nearer than this to a merchant's house"
+thing_garden_share,0.33,3D bake things: the share of the merchants' houses with free ground behind them that have a walled garden there
+thing_manor_from_m,40,"3D bake things: the manor house of a village that is a province's seat stands at the village's edge, from this far from its middle outward, facing it"
+thing_manor_clear_m,6,3D bake things: ...and keeps this far from every building
+thing_shipyard_reach_m,220,"3D bake things: a larger harbour (a port that is a city, a capital or has two cranes) has its shipyard on the shore within this of its middle"
+thing_shipyard_slip_m,13,"3D bake things: the length of the shipyard's slip, the end of its box that stands in the water"
+thing_shipyard_deep_m,0.3,3D bake things: the sea is at least this deep at the slip's foot
+thing_shipyard_water_m,30,3D bake things: ...and open this far out before it
+thing_shipyard_clear_m,4,"3D bake things: the shipyard keeps this far from every building, road and street"
+thing_shipyard_river_m,15,3D bake things: ...and this far from a river
+thing_yard_worn_m,16,3D bake things: the trodden earth reaches this far round a shipyard and a manor house (a small thing has none)
+thing_farm_max,3,"3D bake things: a farmyard has one to this many things, each of its own kind (haystack, hay cart, woodpile)"
+thing_rick_off_m,2.5,"3D bake things: a haystack stands this far from the barn's or the byre's wall (then twice, three times that)"
+thing_cart_off_m,2,3D bake things: a hay cart stands this far before the barn (then twice that)
+thing_lean_m,0.4,3D bake things: a woodpile stands this near the wall it is stacked against
+thing_byre_share,0.33,"3D bake things: the share of a village's byres with a haystack, a hay cart or a woodpile beside them"
+thing_rick_reach_m,300,3D bake things: a farm or a village has a haystack on the edge of a mown field (hedge_lines.png's meadow) within this of it
+thing_rick_field_clear_m,8,"3D bake things: ...which keeps this far from every building, road, street and river"
+thing_rick_apart_m,60,3D bake things: ...and from the next haystack of a field's edge
