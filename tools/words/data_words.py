@@ -12,8 +12,8 @@ than a-z, 0-9 and _ as _, "any" when empty — DataRepository.key_words derives
 the same keys, and test_words checks the two agree. The CSV stays the English
 source; run this after changing a mirrored cell (I18N.md §4, "Data").
 
-    python3 tools/data_words.py           # rewrite en.po's mirrored lines
-    python3 tools/data_words.py --check   # exit 1 if any line is missing, differs or is stale
+    python3 tools/words/data_words.py           # rewrite en.po's mirrored lines
+    python3 tools/words/data_words.py --check   # exit 1 if any line is missing, differs or is stale
 """
 import csv
 import os
@@ -93,7 +93,7 @@ def main() -> int:
             print(k)
         return 1 if bad else 0
     for prefix, want in groups.items():
-        po_table.write(prefix, want, "an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)")
+        po_table.write(prefix, want, "an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)")
         print(len(want), "lines under", prefix)
     return 0
 

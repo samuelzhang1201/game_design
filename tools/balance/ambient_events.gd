@@ -1,9 +1,9 @@
 extends SceneTree
 ## The ambient event pool measured over the prologue: whole campaigns through
 ## the kernel's queue, every event answered by a seeded random choice, and what
-## the pool did in each act (tools/ambient_run.gd). The cooldowns of
+## the pool did in each act (tools/balance/ambient_run.gd). The cooldowns of
 ## data/story/events.csv are set from these runs.
-##   Godot --headless --path . -s tools/ambient_events.gd -- --seeds 1-6
+##   Godot --headless --path . -s tools/balance/ambient_events.gd -- --seeds 1-6
 ##     --months 36     the months played
 ##     --beats 13,14   months given to a story beat that is not built yet: an
 ##                     empty beat stands there, so the pool does not roll
@@ -14,7 +14,7 @@ extends SceneTree
 ## A seed takes about eight seconds; run ranges side by side for more.
 ## Prints one line a campaign, then one an event, then one an act.
 
-const AmbientRun := preload("res://tools/ambient_run.gd")
+const AmbientRun := preload("res://tools/balance/ambient_run.gd")
 
 
 func _init() -> void:

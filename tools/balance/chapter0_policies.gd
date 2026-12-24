@@ -1,7 +1,7 @@
 extends RefCounted
 ## Act I played on the real day loop through the kernel's queue, with no
 ## order given on the map and every beat answered by one policy
-## (docs/design/PROLOGUE_ACTS.md §3.4). Used by tools/chapter0_balance.gd,
+## (docs/design/PROLOGUE_ACTS.md §3.4). Used by tools/balance/chapter0_balance.gd,
 ## which prints the runs, and tests/simulation/test_hungry_year.gd, which holds
 ## §3.4's statements to them.
 ##

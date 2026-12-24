@@ -1,7 +1,7 @@
 extends RefCounted
 ## The opening regiments of the game's own arms (data/army/game_arm_starts.csv): which
 ## kingdom gets how many, how large, standing where. Pure and deterministic (fixed order, whole
-## numbers but for the pack's own coordinates), so tools/import_azgaar.gd writes the same rows on
+## numbers but for the pack's own coordinates), so tools/map_import/import_azgaar.gd writes the same rows on
 ## every import and `--starts-only` re-derives them on a committed pack. The rule itself is the
 ## table's notes.
 

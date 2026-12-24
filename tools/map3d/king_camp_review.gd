@@ -1,4 +1,4 @@
-extends "res://tools/snapshot_screen.gd"
+extends "res://tools/screens/snapshot_screen.gd"
 ## The king's camp in a real window, on snapshot_screen's flags. Uses the normal GameRoot and
 ## presentation bridge; only the saved scenario is seeded. Pass the usual --hold-line 1 flags, and
 ## --p33-case, --p33-phase and --p33-share for the ground, the camp's phase and the day's share.

@@ -4,7 +4,7 @@ extends SceneTree
 ## province earns in a month. Every target in the chapter tables is a
 ## multiple of a number printed here, so re-run this after any balance or
 ## pack change and check the design doc's table still reads true:
-##   Godot --headless --path . -s tools/chapter0_numbers.gd [-- --map ID --province CODE]
+##   Godot --headless --path . -s tools/balance/chapter0_numbers.gd [-- --map ID --province CODE]
 
 const Play := preload("res://tests/invasion_play.gd")
 

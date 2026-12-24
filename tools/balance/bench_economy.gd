@@ -1,6 +1,6 @@
 extends SceneTree
 ## Times the manor economy on the loaded pack:
-##   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s tools/bench_economy.gd
+##   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s tools/balance/bench_economy.gd
 ## Targets: a day's bucket <= 8 ms, the month's end <= 8 ms (16 hard), a
 ## warm realm read < 0.1 ms, one province < 1 ms; a cold recompute_all is
 ## reported, not bounded. The month's end is timed twice — the whole

@@ -1,5 +1,5 @@
 extends SceneTree
-## Bake a pack's manor table and cell index, after tools/import_azgaar.gd has
+## Bake a pack's manor table and cell index, after tools/map_import/import_azgaar.gd has
 ## written the pack's other tables from the same export:
 ##   data/maps/<id>/political/manors.csv   one named manor per land cell
 ##   assets/maps/<id>/world_cell_index.png  R | G<<8 = cell id, white = water

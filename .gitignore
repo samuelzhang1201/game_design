@@ -12,7 +12,7 @@ assets/__MACOSX/
 # .blend work files, CC0 downloads. A work folder is local, never committed, except its
 # .gdignore (Godot must not import a work file), the terrain's aerial pictures (the
 # committed source of the ground's packed layers, tools/map3d/pack_aerial.py) and the
-# Azgaar export the map pack is imported from (tools/import_azgaar.gd).
+# Azgaar export the map pack is imported from (tools/map_import/import_azgaar.gd).
 assets/3D/**/model_wip/**
 !assets/3D/**/model_wip/**/
 !assets/3D/**/model_wip/.gdignore
