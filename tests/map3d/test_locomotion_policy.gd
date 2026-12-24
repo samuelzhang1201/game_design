@@ -19,24 +19,24 @@ func test_every_installed_arm_has_a_policy() -> void:
 	var repo := SuiteData.repo()
 	for arm: String in ["infantry", "archers", "cavalry", "artillery", "royal", "axemen", "heavy_infantry", "militia"]:
 		var gait := Map3DLocomotionPolicy.policy(repo, arm)
-		assert_false(gait.has("error"), "%s: %s" % [arm, gait.get("error", "")])
+		assert_eq(gait.error, "", arm)
 
 
 func test_a_missing_or_broken_policy_row_is_refused() -> void:
 	var repo := SuiteData.repo()
-	assert_true(Map3DLocomotionPolicy.policy(repo, "no_such_arm").has("error"))
+	assert_ne(Map3DLocomotionPolicy.policy(repo, "no_such_arm").error, "")
 	var raw: Dictionary = (repo.unit_footprints["infantry"].locomotion as Dictionary).duplicate(true)
 	var stops: Array = raw["march_stop_phases"]
 	raw.erase("march_stop_phases")
 	repo.unit_footprints["infantry"].locomotion = raw
-	assert_string_contains(String(Map3DLocomotionPolicy.policy(repo, "infantry").get("error", "")), "lacks march_stop_phases")
+	assert_string_contains(Map3DLocomotionPolicy.policy(repo, "infantry").error, "lacks march_stop_phases")
 	raw = raw.duplicate(true)
 	raw["march_stop_phases"] = stops   # the row's own, so only the provider is wrong
 	raw["provider"] = "res://tests/fixtures/missing.gd"
 	repo.unit_footprints["infantry"].locomotion = raw
-	assert_string_contains(String(Map3DLocomotionPolicy.policy(repo, "infantry").get("error", "")), "no turn -> pose provider")
+	assert_string_contains(Map3DLocomotionPolicy.policy(repo, "infantry").error, "no turn -> pose provider")
 	raw = raw.duplicate(true)
 	raw["provider"] = "res://scripts/map3d/map3d_foot_pivot.gd"
 	raw["plan"] = "res://tests/fixtures/missing.json"
 	repo.unit_footprints["infantry"].locomotion = raw
-	assert_string_contains(String(Map3DLocomotionPolicy.policy(repo, "infantry").get("error", "")), "no pivot plan")
+	assert_string_contains(Map3DLocomotionPolicy.policy(repo, "infantry").error, "no pivot plan")
