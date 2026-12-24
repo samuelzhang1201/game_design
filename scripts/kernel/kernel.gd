@@ -93,7 +93,7 @@ func _init(repo: DataRepository) -> void:
 		&"reshape_plan": __reshape_plan, &"shift_plan": __shift_plan,
 		&"restyle_plan": __restyle_plan, &"restore_plans": __restore_plans,
 		&"move_to": __move_to, &"mark_missive_read": __mark_missive_read,
-		&"mark_missives_seen": __mark_missives_seen, &"hear": __hear,
+		&"mark_missives_seen": __mark_missives_seen, &"mark_card_seen": __mark_card_seen, &"hear": __hear,
 		&"apply_order": __apply_order,
 		&"hold_day_before_month_end": __hold_day_before_month_end, &"fixture": __fixture,
 		&"adopt_state": __adopt_state,
@@ -566,6 +566,16 @@ func __restyle_plan(id: String, changes: Dictionary) -> bool:
 func __restore_plans(snapshot: WarPlans) -> void:
 	WarPlans.edit_of(state).restore(snapshot)
 	__event(&"plans_changed")
+
+
+# --- The chapter's cards ---------------------------------------------------------
+
+## The player went on from a full-screen card (ChapterCards): it does not come again.
+func __mark_card_seen(card: String) -> bool:
+	if state == null or not ChapterCards.mark_seen(data, state, card):
+		return false
+	__changed = true
+	return true
 
 
 # --- Letters --------------------------------------------------------------------

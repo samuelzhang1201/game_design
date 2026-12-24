@@ -372,6 +372,9 @@ var chapter_branches: Dictionary = {}
 ## The rules of data/story/chapter_arcs.csv in file order: how each of the chapter's
 ## stories ends (ChapterArcs).
 var chapter_arcs: Array[Dictionary] = []
+## The rows of data/story/chapter_cards.csv in file order: the chapter's full-screen cards
+## (ChapterCards).
+var chapter_cards: Array[Dictionary] = []
 ## The rows of data/council/concerns.csv in file order: when a minister worries about a
 ## figure (ConcernScanner).
 var concerns: Array[Dictionary] = []

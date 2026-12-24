@@ -53,7 +53,7 @@ Rules:
 The 21 beats keep their order and their place in the calendar, and one is added in a council that already sits: C0-06M, behind C0-06. What changes: how the act closes (§3.1–§3.3), the hungry year's numbers and the king's own land (§3.4), the foray (§3.5), and the scenes that contradict an earlier choice (§3.6).
 
 ### 3.1 The endings close the act
-C0-13…C0-16 keep their flags. Each ending hands over to C0-20 in month 13 through the branch table `c0_br_newyear` *(built)*. After "The reign goes on" the game shows an **Act I close card** ("Act I · The Bond of the Louthton"; to come with §7.2).
+C0-13…C0-16 keep their flags. Each ending hands over to C0-20 in month 13 through the branch table `c0_br_newyear` *(built)*. After "The reign goes on" the game shows an **Act I close card** (§7.2): "Act I · The Bond of the Louthton", with a line of its own for each ending.
 
 ### 3.2 Who leaves the court leaves it in the kernel
 The event-effect op `leave_court` moves a character off the court, with a reason, and vacates the seat they hold (§7.1). Used by:
@@ -322,6 +322,9 @@ The chapter is the tutorial, so it teaches the laws. They are woven into existin
 - The month-36 deadline rule is data, not code *(built)*; so will be the guardrails and the month-33 forced escalation.
 - The Chronicle (CH-3): each arc's stage and what moved it.
 - Cards: the opening title card (CH-4), the Act I close card, the chapter-close card, the game-over card. Acts II and III open with their opener beats, not cards.
+  - Every card is one or more rows of `data/story/chapter_cards.csv`: when it is due, in the words of a branch's rule (§7.1), the last month it may still come, a title, a line and a picture. One screen shows them all (`ChapterCard`), over the court, once the talk that brought the card is over. No day runs behind it, and it does not come again once the player has gone on: that leaves the flag `card_<card_id>`.
+  - **A card without a picture is not shown.** The rows of the title and of Act I's close are written, and their pictures are to come. The chapter-close card and the game-over card have no rows yet.
+  - The title comes after the opening narration, as the court is laid for the first time.
 
 ### 7.3 Factions (PRD Steps 5 and 7)
 - An event effect **founds a faction** *(built)*: `faction_found:<faction>:<stage>:<commitment>:<members>`, with a `?` before a member hidden from the player (the Queen under `coup_pending`). `faction_join` brings a person into it openly, `faction_leave` takes one out of it, `faction_commit` moves how far its members will go, and `faction_end` ends it. How a faction lives from month to month is `COUNCIL_SYSTEM.md`, "Factions".

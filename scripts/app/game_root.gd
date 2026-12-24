@@ -156,7 +156,7 @@ func __reign_replaced() -> void:
 ## The reign laid on the table (the title's map goes with it: _switch_to); the opening
 ## narration (when `story` has beats) or the court; the matter waiting is
 ## announced; the map is laid from the title's last frame when the title
-## swept into it.
+## swept into it; a card of the chapter that is due stands over the court (ShellCards).
 func __lay_reign(story: Array = []) -> void:
 	if not story.is_empty():
 		_switch_to(State.CONVERSATION)
@@ -166,6 +166,7 @@ func __lay_reign(story: Array = []) -> void:
 		(current_screen as CourtScreen).enter_court(session.kernel.current_report)
 	day.announce_waiting_matter()
 	_land_on_table()
+	cards.show_due()
 
 ## Take the Throne. The reign begins over two frames (no
 ## stall as the game opens): the campaign and its opening month are made in

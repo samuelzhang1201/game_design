@@ -4575,6 +4575,37 @@ msgstr "the enemy came to the border and went home"
 msgid "data.chapter_arc.spears.5.reason"
 msgstr "three years passed and no host of the enemy's came"
 
+msgid "data.chapter_card.act1.compromise.line"
+msgstr "The valley is fed, and nobody at the table speaks of the grain."
+
+msgid "data.chapter_card.act1.compromise.title"
+msgstr "Act I · The Bond of the Louthton"
+
+msgid "data.chapter_card.act1.iron.line"
+msgstr "The stores are full, and the valley is quiet."
+
+msgid "data.chapter_card.act1.iron.title"
+msgstr "Act I · The Bond of the Louthton"
+
+msgid "data.chapter_card.act1.just.line"
+msgstr "The book went down the long table, and in the valley they rang the mill bells."
+
+msgid "data.chapter_card.act1.just.title"
+msgstr "Act I · The Bond of the Louthton"
+
+msgid "data.chapter_card.act1.winter.line"
+msgstr "Four figures were promised, and the crown is short."
+
+msgid "data.chapter_card.act1.winter.title"
+msgstr "Act I · The Bond of the Louthton"
+
+msgid "data.chapter_card.title.any.line"
+msgstr "The Bond of the Louthton"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
+msgid "data.chapter_card.title.any.title"
+msgstr "Prologue"
+
 msgid "data.chapter_choice.c0_01.hear.effects.1"
 msgstr "heard before the throne spoke"
 
@@ -17693,6 +17724,9 @@ msgstr "¶ TEMPER OF THE REALM"
 
 msgid "ui.scene.panels.realm_dashboard.scroll.body.title.text"
 msgstr "The realm"
+
+msgid "ui.scene.screens.chapter_card.col.continue.text"
+msgstr "Continue"
 
 msgid "ui.scene.screens.conversation.audiencelayer.stage.talksheet.sheetrow.choicesside.continuebutton.text"
 msgstr "Wave them on"
