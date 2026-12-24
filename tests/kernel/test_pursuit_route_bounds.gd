@@ -170,7 +170,7 @@ func test_target_return_does_not_restart_bounded_task_or_leave_contact() -> void
 func test_packing_does_not_walk_or_spend_pursuit_distance() -> void:
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 250})
 	Regiment.edit_of(f.state, f.code).camp_state = _camp({"phase": CampSystem.PACKING,
-		"ready_day": f.state.absolute_day() + 2, "started_day": f.state.absolute_day()})
+		"pack_start_day": f.state.absolute_day(), "move_not_before_day": f.state.absolute_day() + 2})
 	_step(f, 800)
 	assert_eq(int(f.state.regiments[f.code].x_m), 100)
 	assert_eq(int(BattleTaskSystem.current(f.state, f.code).pursuit.route_m), 0)
