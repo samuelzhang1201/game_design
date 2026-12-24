@@ -172,7 +172,8 @@ func _ready() -> void:
 	%AudienceLayer.visibility_changed.connect(_render_history)
 	session.on(&"revision", func() -> void:
 		if is_inside_tree():
-			_refresh_location())
+			_refresh_location()
+			_refresh_event_costs())
 	_refresh_location()
 	_map_right = %MapPanel.offset_right
 	_set_right("")
@@ -1099,8 +1100,10 @@ func _advance() -> void:
 					return
 				_say(String(b["speaker"]), res["said"]))
 			for ch in b["event"]["choices"]:
-				_add_reply(ch["label"],
+				var line := _add_reply(ch["label"],
 					_on_event_choice.bind(String(ch["choice_id"])))
+				line.set_meta("choice", String(ch["choice_id"]))
+			_refresh_event_costs()
 		"narration":
 			# The nameless opening narration (game background): no speaker, no
 			# title, one continue option.
@@ -1156,6 +1159,47 @@ func _option_cost(sug: Dictionary) -> Array:
 			lines.append(Msg.make("ui.talk.costs", {"gold": int(gold)}))
 	return lines
 
+## The purses as the event's costs were last worked out (_refresh_event_costs).
+var _costed_purses := {}
+
+## The cost line of each choice of the event on the sheet, as the kernel works it out
+## (its query `event_costs`: the answer's own effects, tried on a copy). Time runs on
+## under an open sheet, so it is worked out again when a purse has changed.
+func _refresh_event_costs() -> void:
+	var b := current_beat()
+	var state := session.kernel.state
+	if state == null or String(b.get("kind", "")) != "event" or _resolved_event \
+			or String(state.pending_event.get("event_id", "")) != String(b["event"]["event_id"]):
+		return
+	var purses := {}
+	for pool: String in EventSystem.POOLS:
+		purses[pool] = state.metrics.get(pool, 0.0)
+	var options := _replies_box.get_children().filter(func(o: Node) -> bool:
+		return o.has_meta("choice") and not o.is_queued_for_deletion())
+	if options.is_empty() or (purses == _costed_purses and options[0].has_meta("costed")):
+		return
+	_costed_purses = purses
+	var costs: Dictionary = session.kernel.query(&"event_costs")
+	for option: Node in options:
+		var cost: EventSystem.Cost = costs.get(option.get_meta("choice"))
+		option.set_meta("costed", true)
+		if cost != null:
+			__write_cost(option, _choice_cost(cost), cost.short() > 0)
+
+## An event choice's cost as messages: what each purse pays, how far short that leaves
+## the treasury, and that somebody will mind (never who, nor how much).
+func _choice_cost(cost: EventSystem.Cost) -> Array:
+	var lines: Array = []
+	for pool: String in cost.paid:
+		var amount := int(cost.paid[pool])
+		lines.append(Msg.make("ui.talk.costs", {"gold": amount}) if pool == "treasury" \
+			else Msg.make("ui.talk.costs_from." + pool, {"amount": amount}))
+	if cost.short() > 0:
+		lines.append(Msg.make("ui.talk.leaves_short", {"gold": cost.short()}))
+	if cost.minds:
+		lines.append(Msg.make("ui.talk.somebody_minds"))
+	return lines
+
 ## Whether the option's cost row takes the opinion of the one who proposes it
 ## (their seat's opinion op): that cost line is written in rubric.
 func _costs_their_goodwill(sug: Dictionary) -> bool:
@@ -1165,11 +1209,11 @@ func _costs_their_goodwill(sug: Dictionary) -> bool:
 
 ## An option written on the sheet: a ¶ in rubric, the words (`label`, a message) in ink,
 ## and its cost (messages) in a small line under it when it has one, in rubric when `rubric`
-## (it costs the speaker's goodwill). The look is the sheet's theme
+## (it costs the speaker's goodwill, or leaves the treasury short). The look is the sheet's theme
 ## (TalkOption, TalkMark, TalkCost, TalkCostRubric in paper_theme.tres). The option
 ## starts hidden; _reveal_replies_staggered surfaces them one by one, and the
 ## cost line shows with its option.
-func _add_reply(label: Variant, handler: Callable, cost: Array = [], rubric := false) -> void:
+func _add_reply(label: Variant, handler: Callable, cost: Array = [], rubric := false) -> Node:
 	var line := VBoxContainer.new()
 	line.name = "Option%d" % _replies_box.get_child_count()
 	line.add_theme_constant_override("separation", 0)
@@ -1190,17 +1234,31 @@ func _add_reply(label: Variant, handler: Callable, cost: Array = [], rubric := f
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mark.position = Vector2(2.0, 2.0)
 	btn.add_child(mark)
-	if not cost.is_empty():
-		var under := Label.new()
+	__write_cost(line, cost, rubric)
+	_replies_box.add_child(line)
+	return line
+
+
+## Writes `cost` under an option in place of what stood there; none, and no line stands.
+func __write_cost(option: Node, cost: Array, rubric: bool) -> void:
+	var btn := option.get_node("Pick") as Button
+	var under := option.get_node_or_null("Cost") as Label
+	if under == null and not cost.is_empty():
+		under = Label.new()
 		under.name = "Cost"
+		under.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		option.add_child(under)
+		btn.visibility_changed.connect(__show_cost.bind(btn, under))
+	if under != null:
 		under.set_meta("said", cost)
 		under.theme_type_variation = &"TalkCostRubric" if rubric else &"TalkCost"
-		under.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		under.visible = false
-		line.add_child(under)
-		btn.visibility_changed.connect(func() -> void: under.visible = btn.visible)
-	__word_option(line)
-	_replies_box.add_child(line)
+		__show_cost(btn, under)
+	__word_option(option)
+
+
+## The cost line stands when its option does.
+func __show_cost(btn: Button, under: Label) -> void:
+	under.visible = btn.visible and not (under.get_meta("said") as Array).is_empty()
 
 
 ## An option's words and its cost line in the current language (_add_reply).

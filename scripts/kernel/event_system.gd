@@ -125,6 +125,48 @@ func _requires_met(requires: String, state: GameState) -> bool:
 		return true
 	return TriggerDsl.evaluate(requires, state, data)
 
+## The crown's purses and stores, and the lord's own: what an answer pays out of.
+const POOLS := ["treasury", "grain", "strategic", "lord_gold", "lord_strategic", "lord_civil"]
+
+## What one answer to an event would take (`costs`).
+class Cost extends RefCounted:
+	## What each pool that would fall loses: pool -> whole amount, in the order of POOLS.
+	var paid: Dictionary[String, int] = {}
+	## The treasury it would leave, below 0 with the crown in debt.
+	var treasury := 0
+	## Whether it costs somebody's opinion by name (its `opinion` ops; how the council
+	## leans on its politics is not told).
+	var minds := false
+
+	## How far below nothing its own gold would leave the treasury, 0 when it does not.
+	func short() -> int:
+		return maxi(0, -treasury) if paid.has("treasury") else 0
+
+
+## What each choice of the pending event would take: choice id -> Cost. Each is answered
+## on a copy of the state, so what is told is what apply_choice takes. The live state is
+## untouched.
+func costs(state: GameState) -> Dictionary[String, Cost]:
+	var out: Dictionary[String, Cost] = {}
+	if state.pending_event.is_empty():
+		return out
+	for ch: Dictionary in state.pending_event["choices"]:
+		var id := String(ch["choice_id"])
+		var after := StateTx.trial(state)
+		var answer := apply_choice(id, after)
+		if answer.is_empty():
+			continue
+		var cost := Cost.new()
+		for pool: String in POOLS:
+			var lost := roundi(float(state.metrics.get(pool, 0.0)) - float(after.metrics.get(pool, 0.0)))
+			if lost > 0:
+				cost.paid[pool] = lost
+		cost.treasury = roundi(float(after.metrics["treasury"]))
+		cost.minds = (answer["effects"] as Array).any(func(e: Dictionary) -> bool:
+			return String(e["kind"]) == "opinion" and int(e["delta"]) < 0)
+		out[id] = cost
+	return out
+
 ## Answers the pending event and opens the council's next matter behind it
 ## (__open_next): `pending_event` may hold that beat when this returns. Replies {event_id, choice_id, label,
 ## effects, drift, pose}: `pose` is the choice row's optional authored

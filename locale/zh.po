@@ -16974,8 +16974,28 @@ msgstr "继续"
 msgid "ui.talk.costs"
 msgstr "花费 {gold} 金"
 
+#. what an event's choice takes from a purse other than the treasury, by the purse's metric (EventSystem.POOLS)
+msgid "ui.talk.costs_from.grain"
+msgstr "花费 {amount} 民用物资"
+
+msgid "ui.talk.costs_from.lord_civil"
+msgstr "花费你自己的 {amount} 民用物资"
+
+msgid "ui.talk.costs_from.lord_gold"
+msgstr "花费你私库的 {amount} 金"
+
+msgid "ui.talk.costs_from.lord_strategic"
+msgstr "花费你自己的 {amount} 战略物资"
+
+msgid "ui.talk.costs_from.strategic"
+msgstr "花费 {amount} 战略物资"
+
 msgid "ui.talk.elsewhere"
 msgstr "（你身在别处；{name}的建言在议会等你。）"
+
+#. under an event's choice that puts the crown in debt: how far below nothing the treasury would stand
+msgid "ui.talk.leaves_short"
+msgstr "国库将亏空 {gold} 金"
 
 msgid "ui.talk.make_your_way"
 msgstr "你向{name}走去。"
@@ -17024,6 +17044,10 @@ msgstr "我准备好了。让统治开始吧。"
 
 msgid "ui.talk.so_noted"
 msgstr "记下了。"
+
+#. under an event's choice that costs somebody's opinion; never who, nor how much
+msgid "ui.talk.somebody_minds"
+msgstr "有人会不满"
 
 msgid "ui.talk.stay"
 msgstr "留下"

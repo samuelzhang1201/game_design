@@ -17710,8 +17710,28 @@ msgstr "Continue"
 msgid "ui.talk.costs"
 msgstr "Costs {gold} gold"
 
+#. what an event's choice takes from a purse other than the treasury, by the purse's metric (EventSystem.POOLS)
+msgid "ui.talk.costs_from.grain"
+msgstr "Costs {amount} civil goods"
+
+msgid "ui.talk.costs_from.lord_civil"
+msgstr "Costs {amount} civil goods of your own"
+
+msgid "ui.talk.costs_from.lord_gold"
+msgstr "Costs {amount} gold from your own purse"
+
+msgid "ui.talk.costs_from.lord_strategic"
+msgstr "Costs {amount} strategic goods of your own"
+
+msgid "ui.talk.costs_from.strategic"
+msgstr "Costs {amount} strategic goods"
+
 msgid "ui.talk.elsewhere"
 msgstr "(You are elsewhere; {name}'s counsel waits with the council.)"
+
+#. under an event's choice that puts the crown in debt: how far below nothing the treasury would stand
+msgid "ui.talk.leaves_short"
+msgstr "Leaves the treasury {gold} short"
 
 msgid "ui.talk.make_your_way"
 msgstr "You make your way to {name}."
@@ -17762,6 +17782,10 @@ msgstr "I am ready. Let the reign begin."
 
 msgid "ui.talk.so_noted"
 msgstr "So noted."
+
+#. under an event's choice that costs somebody's opinion; never who, nor how much
+msgid "ui.talk.somebody_minds"
+msgstr "Somebody will mind"
 
 msgid "ui.talk.stay"
 msgstr "Stay"
