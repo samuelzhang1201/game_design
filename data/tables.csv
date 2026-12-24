@@ -89,6 +89,7 @@ story,chapter_event_choices
 story,chapter_branches
 story,chapter_arcs
 story,arc_beats
+story,chapter_cards
 story,locations
 story,regions
 world,weather
@@ -117,6 +118,7 @@ screens/map3d,map3d_ground_kinds
 screens/map3d,map3d_sward
 screens/map3d,map3d_houses
 screens/map3d,map3d_aprons
+screens/map3d,map3d_fire_room
 screens/map3d,map3d_animation
 screens/map3d,tactic_places
 screens/map3d,map3d_places

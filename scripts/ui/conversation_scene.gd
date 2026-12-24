@@ -1157,7 +1157,7 @@ func _option_cost(sug: Dictionary) -> Array:
 		if String(request.action_code) == LawSystem.ACTION:
 			var pv := LawSystem.preview(session.kernel.data, session.kernel.state, str(request.params.get("law", "")),
 				str(request.params.get("value", "")))
-			gold = float(int(pv["gold"]) + int(pv["fee"]))
+			gold = float(pv.gold + pv.fee)
 		if gold > 0.0:
 			lines.append(Msg.make("ui.talk.costs", {"gold": int(gold)}))
 	return lines

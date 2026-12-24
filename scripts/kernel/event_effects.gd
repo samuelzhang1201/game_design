@@ -119,10 +119,10 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# force everywhere at once, for an event is no courier
 				# (LawSystem.impose).
 				var l := LawSystem.impose(data, state, p[1], p[2] if p.size() > 2 else "")
-				if l.has("error"):
-					push_error("EventEffects: %s" % [l["error"]])
+				if not l.is_ok():
+					push_error("EventEffects: %s" % [l.error])
 				else:
-					results.append(LawSet.new(p[1], String(l["was"]), String(l["value"]), why if not Msg.is_blank(why) \
+					results.append(LawSet.new(p[1], l.was, l.value, why if not Msg.is_blank(why) \
 						else (reason_label if not Msg.is_blank(reason_label) else Msg.make("outcome.event_changed_law"))))
 			"decree":
 				# decree:<law>:<value> — the council decrees a law, as the LAWS

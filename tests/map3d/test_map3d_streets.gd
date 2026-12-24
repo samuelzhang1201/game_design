@@ -127,7 +127,7 @@ func test_the_great_fire_burns_on_the_market_where_there_is_one() -> void:
 	var market := PackedVector2Array([Vector2(60, -25), Vector2(110, -25), Vector2(110, 25), Vector2(60, 25)])
 	var level := func(_p: Vector2) -> float: return 40.0
 	var none_clear := func(_square: PackedVector2Array) -> bool: return false
-	var fires := Map3DTownFires.in_the_open(rows, "city", SuiteData.repo().map3d_houses, level, none_clear, market)
+	var fires := Map3DTownFires.in_the_open(rows, "city", SuiteData.repo(), level, none_clear, market)
 	assert_eq(fires.size(), 1)
 	assert_true(fires[0].great and Geometry2D.is_point_in_polygon(Vector2(fires[0].at.x, fires[0].at.z), market))
 

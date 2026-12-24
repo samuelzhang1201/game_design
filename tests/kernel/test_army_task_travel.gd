@@ -37,8 +37,8 @@ func after_each() -> void:
 func _issue(at: Vector2i, task_id := "") -> String:
 	var out := ArmyTasks.issue(repo, s, {"id": task_id, "kind": "search", "unit_codes": [code],
 		"center_x_m": at.x, "center_y_m": at.y, "radius_m": 2000})
-	assert_true(out["ok"], str(out))
-	return String(out.get("id", ""))
+	assert_true(out.is_ok(), str(out.error))
+	return out.id
 
 func _unit() -> Dictionary:
 	return s.army_tasks[id]["units"][code]
@@ -50,7 +50,7 @@ func _dest() -> Vector2i:
 	return Vector2i(s.regiments[code].dest_x_m, s.regiments[code].dest_y_m)
 
 func _receive(revision := 1, status := "received") -> void:
-	assert_eq(ArmyTasks.receive(repo, s, id, revision, code)["status"], status)
+	assert_eq(ArmyTasks.receive(repo, s, id, revision, code).status, status)
 
 func test_pending_then_received_order_moves_through_daily_transaction() -> void:
 	var engine := TickEngine.new(repo)

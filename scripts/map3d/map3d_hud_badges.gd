@@ -41,14 +41,8 @@ func _cut() -> Array:
 	var frame := Rect2(Vector2.ZERO, cam.view_size).grow(repo.bal("map_manor_badge_px") * 2.0)
 	var all := MapEconomy.manors(repo)
 	var out: Array = []
-	for id: int in all:
+	for id: int in _open_manors():
 		var m: Dictionary = all[id]
-		var cell: int = int(m["cell"])
-		# The fog (Intel): a badge is a true output figure,
-		# so it wears only on land the crown controls. No session here — Intel
-		# and src.game.state() are kernel-side.
-		if Intel.level(ctx.repo, src.game.state(), MapTarget.manor(cell)) != "full":
-			continue
 		var ground := ctx.cell_ground(id)
 		if camera.is_position_behind(ground):
 			continue
@@ -77,6 +71,17 @@ func _cut() -> Array:
 		return a.units > b.units)
 	var target_scale := m_per_pack / cam.metres_per_pixel()
 	return ManorBadges.place(repo, out, target_scale >= repo.bal("map_manor_label_min_scale"))
+
+
+## The working manors that may wear a badge: a badge is a true output figure, so
+## only land the crown sees in full has one (Intel.level). No move of the camera
+## changes that: asked once a kernel revision, not once a pose.
+func _open_manors() -> Array:
+	return src.game.per_revision(&"badge_manors_dev" if Intel.dev_all else &"badge_manors", func() -> Array:
+		var repo := ctx.repo
+		var state := src.game.state()
+		return MapEconomy.manors(repo).keys().filter(func(id: int) -> bool:
+			return Intel.level(repo, state, MapTarget.manor(id)) == "full"))
 
 
 func drawn_count() -> int:

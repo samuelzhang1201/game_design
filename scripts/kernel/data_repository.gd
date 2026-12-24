@@ -88,6 +88,9 @@ var map3d_settlements: Dictionary = {}
 ## round a house's foot. `map3d_settlements.apron` names the
 ## kind a burg group gets; `map3d_houses.apron` 1 marks the types that wear one.
 var map3d_aprons: Dictionary = {}
+## data/screens/map3d/map3d_fire_room.csv rows keyed by building type: how far a town's open fire
+## keeps from it (Map3DTownFires). The row `default` is every type that has none of its own.
+var map3d_fire_room: Dictionary = {}
 ## data/screens/map3d/map3d_ground_kinds.csv rows keyed by terrain texture id: what each
 ## ground wears up close, its relief (Map3DGroundGrain) and its blades (Map3DLayerSward), and
 ## what it gives a march: the dust that rises and the tread its footsteps sound (Map3DDustGround).
@@ -372,6 +375,9 @@ var chapter_branches: Dictionary = {}
 ## The rules of data/story/chapter_arcs.csv in file order: how each of the chapter's
 ## stories ends (ChapterArcs).
 var chapter_arcs: Array[Dictionary] = []
+## The rows of data/story/chapter_cards.csv in file order: the chapter's full-screen cards
+## (ChapterCards).
+var chapter_cards: Array[Dictionary] = []
 ## The rows of data/council/concerns.csv in file order: when a minister worries about a
 ## figure (ConcernScanner).
 var concerns: Array[Dictionary] = []

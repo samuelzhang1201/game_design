@@ -14,11 +14,6 @@ static func kind_label(repo: DataRepository, task: Dictionary) -> Variant:
 	return DataRepository.label_of_code(repo.task_kinds, String(task.get("kind", "")))
 
 
-## A refusal: {ok: false, reason: the message `key`}.
-static func _refuse(_repo: DataRepository, key: String) -> Dictionary:
-	return {"ok": false, "reason": Msg.make(key)}
-
-
 ## A town the crown knows: a realm town, or one a filed report covers (the same
 ## gate as the town card: Intel.level above `basic`, else a `town_people` report).
 static func known_town(repo: DataRepository, state: GameState, burg: String) -> bool:
@@ -51,68 +46,140 @@ static func known_towns_in(repo: DataRepository, state: GameState, center_m: Vec
 	return out
 
 
+## What a task would be if it were given now, and what it costs.
+class Preview:
+	extends Answer
+
+	var units: Array[UnitLine] = []
+	## The known towns in its circle.
+	var towns: Array = []
+	var target := ""
+	## How many cells of the map it covers.
+	var cells := 0
+	var gold := 0
+	## Somebody rides with it: a unit stands beyond the king's command.
+	var courier := false
+	var encounter_policy := ""
+	## What the laws the units have received keep them from, messages.
+	var law_limits: Array = []
+
+
+	static func refused(why: Variant) -> Preview:
+		var shown := Preview.new()
+		shown.error = why
+		return shown
+
+
+## One unit of a previewed task: who leads it and when the order is there.
+class UnitLine:
+	var code := ""
+	var commander_id := ""
+	var eta_days := 0
+
+
+	func _init(p_code: String, p_commander_id: String, p_eta_days: int) -> void:
+		code = p_code
+		commander_id = p_commander_id
+		eta_days = p_eta_days
+
+
+## A task given, changed or recalled: its `revision` now pending on `units`, sorted.
+class Issued:
+	extends Answer
+
+	var id := ""
+	var revision := 0
+	var units: Array[String] = []
+
+
+	func _init(p_id := "", p_revision := 0, p_units: Array = []) -> void:
+		id = p_id
+		revision = p_revision
+		units.assign(p_units)
+
+
+	static func refused(why: Variant) -> Issued:
+		var issued := Issued.new()
+		issued.error = why
+		return issued
+
+
+## A revision that came to a unit: received, cancelled (a recall), superseded or invalid, and
+## what is said of it.
+class Receipt:
+	const RECEIVED := "received"
+	const CANCELLED := "cancelled"
+	const SUPERSEDED := "superseded"
+	const INVALID := "invalid"
+
+	var status := RECEIVED
+	var said: Variant
+
+
+	func _init(p_status: String, p_said: Variant) -> void:
+		status = p_status
+		said = p_said
+
+
 ## task = {kind, unit_codes, center_x_m, center_y_m, radius_m, known_target_id,
-## encounter_policy}. Returns {ok: false, reason} or the preview.
-static func preview(repo: DataRepository, state: GameState, realm: String, task: Dictionary) -> Dictionary:
+## encounter_policy}.
+static func preview(repo: DataRepository, state: GameState, realm: String, task: Dictionary) -> Preview:
 	var kind := String(task.get("kind", ""))
 	var codes: Array = task.get("unit_codes", [])
 	if codes.is_empty():
-		return _refuse(repo, "order.refused.task_no_units")
+		return Preview.refused(Msg.make("order.refused.task_no_units"))
 	for c: Variant in codes:
 		if not _own_land_unit(repo, state, realm, str(c)):
-			return _refuse(repo, "order.refused.task_bad_unit")
+			return Preview.refused(Msg.make("order.refused.task_bad_unit"))
 		if TownMilitia.town_of(state, str(c)) != "":
-			return _refuse(repo, "order.refused.militia_stays")
+			return Preview.refused(Msg.make("order.refused.militia_stays"))
 	if not repo.task_kinds.has(kind):
-		return _refuse(repo, "order.refused.task_bad_kind")
+		return Preview.refused(Msg.make("order.refused.task_bad_kind"))
 	var spec: Dictionary = repo.task_kinds[kind]
 	var radius := int(task.get("radius_m", 0))
 	if radius <= 0 or radius > int(repo.bal("task_max_radius_m")):
-		return _refuse(repo, "order.refused.task_bad_radius")
+		return Preview.refused(Msg.make("order.refused.task_bad_radius"))
 	var center := Vector2i(int(task.get("center_x_m", 0)), int(task.get("center_y_m", 0)))
 	var k := ArmyRoute.metres_per_pack_px(repo)
 	# the map is half-open: the far edge itself is already off it
 	if center.x < 0 or center.y < 0 or center.x >= int(float(repo.map_info.get("width", "0"))) * k \
 			or center.y >= int(float(repo.map_info.get("height", "0"))) * k:
-		return _refuse(repo, "order.refused.task_off_map")
+		return Preview.refused(Msg.make("order.refused.task_off_map"))
 	var policy := String(task.get("encounter_policy", ""))
 	if policy == "":
 		policy = String(spec["default_encounter"])
 	elif not policy in (spec["allowed_encounters"] as Array):
-		return _refuse(repo, "order.refused.task_bad_policy")
+		return Preview.refused(Msg.make("order.refused.task_bad_policy"))
 	var target := String(task.get("known_target_id", ""))
 	var towns := known_towns_in(repo, state, center, radius)
 	if kind == "destroy" and target == "":
-		return _refuse(repo, "order.refused.task_destroy_no_kind")
+		return Preview.refused(Msg.make("order.refused.task_destroy_no_kind"))
 	if kind == "siege":
 		if towns.is_empty():
-			return _refuse(repo, "order.refused.task_siege_no_town")
+			return Preview.refused(Msg.make("order.refused.task_siege_no_town"))
 		if target == "" and towns.size() > 1:
-			return _refuse(repo, "order.refused.task_siege_choose")
+			return Preview.refused(Msg.make("order.refused.task_siege_choose"))
 		if target == "":
 			target = String(towns[0])
 		elif not target in towns:
-			return _refuse(repo, "order.refused.task_siege_bad_target")
+			return Preview.refused(Msg.make("order.refused.task_siege_bad_target"))
 	var dest := ArmyRoute.metres_to_pack(repo, center)
-	var units: Array = []
-	var limits: Array = []
-	var courier := false
+	var shown := Preview.new()
 	for c: Variant in codes:
 		var code := String(c)
-		courier = courier or not KingSystem.can_command(repo, state, code)
-		units.append({"code": code,
-			"commander_id": UnitRoster.commander_of(state, code),
-			"eta_days": CourierSystem.arrival_days(repo, state, code, dest)})
+		shown.courier = shown.courier or not KingSystem.can_command(repo, state, code)
+		shown.units.append(UnitLine.new(code, UnitRoster.commander_of(state, code),
+			CourierSystem.arrival_days(repo, state, code, dest)))
 		for lim: Array in repo.task_kinds[kind].get("law_limits", []):
 			var limit := Msg.make("order.limit." + String(lim[2]))
-			if String(LawSystem.received(repo, state, lim[0], code)["value"]) == lim[1] and not limit in limits:
-				limits.append(limit)
-	var fees := courier_fees(repo, state, codes)
-	var gold := int(OrderCosts.gold_of(repo, "ARMY_TASK")) + fees
-	return {"ok": true, "kind": kind, "units": units, "towns": towns, "target": target,
-		"cells": TaskCoverage.cells_in_circle(repo, center, radius).size(),
-		"cost": {"gold": gold, "courier": courier}, "encounter_policy": policy,
-		"law_limits": limits}
+			if String(LawSystem.received(repo, state, lim[0], code)["value"]) == lim[1] and not limit in shown.law_limits:
+				shown.law_limits.append(limit)
+	shown.towns = towns
+	shown.target = target
+	shown.cells = TaskCoverage.cells_in_circle(repo, center, radius).size()
+	shown.gold = int(OrderCosts.gold_of(repo, "ARMY_TASK")) + courier_fees(repo, state, codes)
+	shown.encounter_policy = policy
+	return shown
 
 
 ## The courier fees `codes` would pay now: one per unit beyond the king's command
@@ -194,28 +261,27 @@ static func request_of(state: GameState, rid: String) -> Dictionary:
 
 
 ## A new task (no `id`) or the next revision of task `task.id` (its held_units).
-## Runs the free preview first; a refusal changes nothing. Returns {ok, id,
-## revision, units (sorted codes now pending)} or {ok: false, reason}.
-static func issue(repo: DataRepository, state: GameState, task: Dictionary, request_id := "") -> Dictionary:
+## Runs the free preview first; a refusal changes nothing.
+static func issue(repo: DataRepository, state: GameState, task: Dictionary, request_id := "") -> Issued:
 	var shown := preview(repo, state, repo.resolve_realm("player_realm"), task)
-	if not bool(shown["ok"]):
-		return shown
+	if not shown.is_ok():
+		return Issued.refused(shown.error)
 	var id := String(task.get("id", ""))
 	var codes: Array = (task["unit_codes"] as Array).duplicate()
 	codes.sort()
 	var snap := {"kind": String(task["kind"]), "center_x_m": int(task["center_x_m"]),
 		"center_y_m": int(task["center_y_m"]), "radius_m": int(task["radius_m"]),
-		"known_target_id": String(shown["target"]), "encounter_policy": String(shown["encounter_policy"]),
+		"known_target_id": shown.target, "encounter_policy": shown.encounter_policy,
 		"supply_floor": 0, "cancel": false, "issued_day": state.absolute_day()}
 	var rec: Dictionary
 	if id != "":
 		rec = task_of(state, id)
 		if rec.is_empty():
-			return {"ok": false, "reason": Msg.make("order.refused.task_no_task")}
+			return Issued.refused(Msg.make("order.refused.task_no_task"))
 		if held_units(rec) != codes:
-			return {"ok": false, "reason": Msg.make("order.refused.task_task_units")}
+			return Issued.refused(Msg.make("order.refused.task_task_units"))
 		if live_units(rec).is_empty():
-			return {"ok": false, "reason": Msg.make("order.refused.task_task_over")}
+			return Issued.refused(Msg.make("order.refused.task_task_over"))
 		for key: String in snap:
 			if key != "cancel":
 				rec[key] = snap[key]
@@ -237,39 +303,39 @@ static func issue(repo: DataRepository, state: GameState, task: Dictionary, requ
 		_revise(state, rec, snap, Msg.make("army.task.new_awaits", {"kind": kind_label(repo, snap)}))
 	if request_id != "":
 		rec["requests"][request_id] = {"task_id": id, "params": {}, "outcome": {}}
-	return {"ok": true, "id": id, "revision": int(rec["revision"]), "units": codes}
+	return Issued.new(id, int(rec["revision"]), codes)
 
 
-## A recall as the next revision. {ok, id, revision, units} or {ok: false, reason}.
-static func cancel(repo: DataRepository, state: GameState, id: String, request_id := "") -> Dictionary:
+## A recall as the next revision.
+static func cancel(repo: DataRepository, state: GameState, id: String, request_id := "") -> Issued:
 	var task := task_of(state, id)
 	if task.is_empty():
-		return {"ok": false, "reason": Msg.make("order.refused.task_no_task")}
+		return Issued.refused(Msg.make("order.refused.task_no_task"))
 	var live := live_units(task)
 	if live.is_empty():
-		return {"ok": false, "reason": Msg.make("order.refused.task_task_over")}
+		return Issued.refused(Msg.make("order.refused.task_task_over"))
 	_revise(state, task, {"kind": task["kind"], "center_x_m": task["center_x_m"],
 		"center_y_m": task["center_y_m"], "radius_m": task["radius_m"], "known_target_id": task["known_target_id"],
 		"encounter_policy": task["encounter_policy"], "supply_floor": 0, "cancel": true,
 		"issued_day": state.absolute_day()}, Msg.make("army.task.recall_awaits"))
 	if request_id != "":
 		task["requests"][request_id] = {"task_id": id, "params": {}, "outcome": {}}
-	return {"ok": true, "id": id, "revision": int(task["revision"]), "units": live}
+	return Issued.new(id, int(task["revision"]), live)
 
 
-## A delivery of `revision` to `unit`: {status: received|cancelled|superseded|invalid, reason}.
+## A delivery of `revision` to `unit`.
 ## Only a revision newer than the unit's own is taken, never by a released
 ## unit (release); a recall sets it cancelled.
-static func receive(repo: DataRepository, state: GameState, id: String, revision: int, unit: String) -> Dictionary:
+static func receive(repo: DataRepository, state: GameState, id: String, revision: int, unit: String) -> Receipt:
 	var task := task_of(state, id)
 	if task.is_empty() or not (task["units"] as Dictionary).has(unit) \
 			or not (task["revisions"] as Dictionary).has(str(revision)):
-		return {"status": "invalid", "reason": Msg.make("order.refused.task_no_task")}
+		return Receipt.new(Receipt.INVALID, Msg.make("order.refused.task_no_task"))
 	var u: Dictionary = task["units"][unit]
 	if revision <= int(u["received_revision"]) or bool(u.get("released", false)):
 		var why := Msg.make("army.task.revision_set_aside", {"revision": revision, "after": int(u["received_revision"])})
 		_note(state, task, revision, "superseded", unit, why)
-		return {"status": "superseded", "reason": why}
+		return Receipt.new(Receipt.SUPERSEDED, why)
 	var snap: Dictionary = task["revisions"][str(revision)]
 	u["received_revision"] = revision
 	u["received_day"] = state.absolute_day()
@@ -278,12 +344,12 @@ static func receive(repo: DataRepository, state: GameState, id: String, revision
 	var recall := bool(snap["cancel"])
 	if not recall:
 		Regiment.edit_of(state, unit).unset("follow_foe")
-	var status := "cancelled" if recall else "received"
+	var status := Receipt.CANCELLED if recall else Receipt.RECEIVED
 	u["status"] = status if revision == int(task["revision"]) else "pending"
 	var said := Msg.make("army.task.recall_reached", {"revision": revision}) if recall \
 		else Msg.make("army.task.task_reached", {"kind": kind_label(repo, snap), "revision": revision})
 	_note(state, task, revision, status, unit, said)
-	return {"status": status, "reason": said}
+	return Receipt.new(status, said)
 
 
 ## The task revision `unit` is acting on ({} when none received, recalled or released).

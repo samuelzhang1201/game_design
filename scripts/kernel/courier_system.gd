@@ -795,9 +795,10 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 		return {"type": "delivered" if result["status"] == "received" else "lapsed", "said": result["reason"]}
 	if action == "ARMY_TASK":
 		var got := ArmyTasks.receive(repo, state, String(order.get("army_task_id", "")), int(order.get("revision", 0)), code)
-		return {"type": "delivered" if got["status"] in ["received", "cancelled"] \
-			else ("stale" if got["status"] == "superseded" else "lapsed"),
-			"said": stale_said() if got["status"] == "superseded" else got["reason"]}
+		var late := got.status == ArmyTasks.Receipt.SUPERSEDED
+		return {"type": "delivered" if got.status in [ArmyTasks.Receipt.RECEIVED, ArmyTasks.Receipt.CANCELLED] \
+			else ("stale" if late else "lapsed"),
+			"said": stale_said() if late else got.said}
 	if action == "BATTLE_ORDER":
 		var result := BattleOrders.deliver(repo, state, String(order.get("battle_order_id", "")))
 		return {"type": "delivered" if result["status"] == "delivered" else "lapsed", "said": result["reason"]}

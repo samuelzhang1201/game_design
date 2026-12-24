@@ -4,8 +4,8 @@ extends Control
 ## It makes the overlays and keeps their stacking, switches the screens, routes the
 ## bottom bar, holds the map view switches and opens audiences; its components do the
 ## rest: the tools over the map (`tools`, ShellTools), the battles (`battles`,
-## ShellBattles), the day's news and the clock's gate (`day`, ShellDay) and the spy
-## reports (`reports`, ShellReports). It runs under the flow, GameRoot
+## ShellBattles), the day's news and the clock's gate (`day`, ShellDay), the spy
+## reports (`reports`, ShellReports) and the chapter's cards (`cards`, ShellCards). It runs under the flow, GameRoot
 ## (scripts/app/game_root.gd), which extends it: the flow says which top-level
 ## state the game is in, and the shell never names it (its hooks, at the end).
 
@@ -45,6 +45,8 @@ var reports := ShellReports.new(self)
 var battles := ShellBattles.new(self)
 ## The clock's gate and the day's and the month's news (ShellDay).
 var day := ShellDay.new(self)
+## The chapter's full-screen cards over the court (ShellCards).
+var cards := ShellCards.new(self)
 ## The tools over the map and their door (ShellTools).
 var tools := ShellTools.new(self)
 var _bottom_bar: BottomBar
@@ -150,13 +152,20 @@ func __shown_off_title(o: CanvasItem) -> Callable:
 ## The overlays bottom to top: the stacking order every raise restores.
 func _overlays_in_order() -> Array[Node]:
 	return [_bottom_bar, _news_ticker, battles.strip, battles.orders, _info_screen, _ledger_screen, _war_room_screen,
-		_missive_screen, _laws_screen, _recruitment_panel, battles.encounter, battles.parley, battles.tactics, battles.panel, battles.report_panel, battles.prisoner_panel, battles.dossier, _report_popup, _pause_menu, _graphics_page]
+		_missive_screen, _laws_screen, _recruitment_panel, battles.encounter, battles.parley, battles.tactics, battles.panel, battles.report_panel, battles.prisoner_panel, battles.dossier, cards.card(), _report_popup, _pause_menu, _graphics_page]
 
 ## Puts the overlays back in their stacking order, topmost last.
 func raise_overlays() -> void:
 	for o: Node in _overlays_in_order():
 		if o != null:
 			move_child(o, get_child_count() - 1)
+
+## `o` over the screens, and over it again what stands above it in the order.
+func raise_from(o: Node) -> void:
+	var order := _overlays_in_order()
+	for above: Node in order.slice(order.find(o)):
+		if above != null:
+			move_child(above, get_child_count() - 1)
 
 ## One overlay as a screen switch leaves it: its switch rule (shut, hidden,
 ## the bar shown off the title — see place_overlay), then raised over the
@@ -518,6 +527,7 @@ func _on_conversation_finished() -> void:
 	tools.refresh_missive_badge()   # an answer may have left a letter (the bond's page)
 	_switch_to(State.COURT)
 	(current_screen as CourtScreen).enter_court(session.kernel.current_report)
+	cards.show_due()
 
 
 ## The paid recruitment window is created only when the host asks for it.

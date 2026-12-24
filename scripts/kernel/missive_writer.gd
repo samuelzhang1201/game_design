@@ -578,8 +578,8 @@ static func law_reach(repo: DataRepository, state: GameState, law: String, reach
 		MissiveLog.exact("total", Msg.make("letter.label.total"), total),
 		MissiveLog.exact("days", Msg.make("letter.label.days"), days)]
 	var names: PackedStringArray = []
-	for u: Dictionary in LawSystem.untold(repo, state, law):
-		names.append(String(u["label"]))
+	for place in LawSystem.untold(repo, state, law):
+		names.append(place.label)
 	if not names.is_empty():
 		facts.append(MissiveLog.words("not_reached", Msg.make("letter.label.not_reached"), Msg.make("letter.places", {"items": Array(names)})))
 	var title := Msg.make("letter.title.decree_in_force", {"law_label": law})

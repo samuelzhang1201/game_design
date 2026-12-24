@@ -124,8 +124,12 @@ func test_the_bars_are_readiness_and_supply() -> void:
 	# (40*1000 + 25*600 + 20*500 + 15*200) / 100 = 680; the yellow bar is
 	# three days of the 20 carried (it falls every day) = 150.
 	@warning_ignore("integer_division")
-	st.regiments[code] = Regiment.from_dict({"morale": 50, "training": 20, "supplies": use * 3 / 30,
-		"carry_days": 20})
+	var supplies := use * 3 / 30
+	var stands := Regiment.edit_of(st, code)
+	stands.morale = 50
+	stands.training = 20
+	stands.supplies = supplies
+	stands.carry_days = 20
 	assert_eq(ArmySystem.bars_of(repo, st, code), Vector2i(680, 150))
 
 

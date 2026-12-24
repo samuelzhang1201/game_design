@@ -41,16 +41,16 @@ static func can_command(repo: DataRepository, state: GameState, code: String) ->
 
 ## Set a route in whole metres. The final point is the destination; all prior
 ## points are walked in order. A reason is stored with the state transition.
-static func set_route(repo: DataRepository, state: GameState, route: Array, reason: Variant) -> Dictionary:
+static func set_route(repo: DataRepository, state: GameState, route: Array, reason: Variant) -> Answer:
 	if Msg.is_blank(reason):
-		return {"status": "error", "error": Msg.make("order.refused.king_no_reason")}
+		return Answer.refused(Msg.make("order.refused.king_no_reason"))
 	if route.is_empty():
-		return {"status": "error", "error": Msg.make("order.refused.king_no_destination")}
+		return Answer.refused(Msg.make("order.refused.king_no_destination"))
 	ensure(repo, state)
 	var points: Array = []
 	for p: Variant in route:
 		if not p is Vector2i:
-			return {"status": "error", "error": Msg.make("order.refused.king_route_not_whole")}
+			return Answer.refused(Msg.make("order.refused.king_route_not_whole"))
 		points.append(p)
 	var here := position(state)
 	var path := ArmyRoute.route_m_of(repo, here, points.slice(0, -1), points.back())
@@ -59,17 +59,17 @@ static func set_route(repo: DataRepository, state: GameState, route: Array, reas
 	king["follow_code"] = ""
 	king["travel_state"] = "travelling" if not path.is_empty() else "stationary"
 	king["reason"] = reason
-	return {"status": "ok", "route": king["route"].duplicate(true)}
+	return Answer.new()
 
 
 ## Travel to a field regiment, then follow its actual position each day.
-static func follow(repo: DataRepository, state: GameState, code: String) -> Dictionary:
+static func follow(repo: DataRepository, state: GameState, code: String) -> Answer:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or ArmySystem.is_foe(state, code) or not state.army_roster.has(code):
-		return {"status": "error", "error": Msg.make("order.refused.king_follow_not_friendly")}
+		return Answer.refused(Msg.make("order.refused.king_follow_not_friendly"))
 	var entry: Regiment = state.regiments.get(code)
 	if (entry.camp_town if entry != null else String(reg.get("camp_town", ""))) != "":
-		return {"status": "error", "error": Msg.make("order.refused.king_follow_not_in_field")}
+		return Answer.refused(Msg.make("order.refused.king_follow_not_in_field"))
 	var target := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg))
 	var king := state.king_state
 	var points := ArmyRoute.route_m_of(repo, position(state), [], target)
@@ -77,7 +77,7 @@ static func follow(repo: DataRepository, state: GameState, code: String) -> Dict
 	king["follow_code"] = code
 	king["travel_state"] = "rendezvous" if position(state) != Vector2i(roundi(target.x), roundi(target.y)) else "following"
 	king["reason"] = Msg.make("outcome.king.rides_to_join", {"regiment": code})
-	return {"status": "ok", "travel_state": king["travel_state"]}
+	return Answer.new()
 
 
 ## Sends the king to his army: to the regiment under his orders that stands nearest
@@ -109,7 +109,7 @@ static func ride_to_army(repo: DataRepository, state: GameState) -> Variant:
 			best_d = d
 	if best == "":
 		return ""
-	if follow(repo, state, best).get("status") != "ok":
+	if not follow(repo, state, best).is_ok():
 		set_route(repo, state, [Units.at_m(repo, state, best)], Msg.make("outcome.king.rides_to_join", {"regiment": best}))
 	return state.king_state["reason"]
 
@@ -238,9 +238,9 @@ static func morale_support(repo: DataRepository, state: GameState, code: String)
 
 
 ## The king withdraws safely without changing the battle or its regiments.
-static func safe_departure(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
+static func safe_departure(repo: DataRepository, state: GameState, battle_id: int) -> Answer:
 	if not present(repo, state, battle_id):
-		return {"status": "error", "error": Msg.make("order.refused.king_not_at_battle")}
+		return Answer.refused(Msg.make("order.refused.king_not_at_battle"))
 	var candidates: Array = []
 	var march_grid := MarchPath.of_pack(repo)
 	var realm := repo.resolve_realm("player_realm")
@@ -260,7 +260,7 @@ static func safe_departure(repo: DataRepository, state: GameState, battle_id: in
 			candidates.append({"distance": int(ceil(length)), "code": code, "route": route})
 	var king: Dictionary = state.king_state
 	if candidates.is_empty():
-		return {"status": "error", "error": Msg.make("order.refused.king_no_refuge")}
+		return Answer.refused(Msg.make("order.refused.king_no_refuge"))
 	king["follow_code"] = ""
 	king["route"] = []
 	king["travel_state"] = "safe_departure"
@@ -274,7 +274,7 @@ static func safe_departure(repo: DataRepository, state: GameState, battle_id: in
 	king["safe_battle_id"] = battle_id
 	king["safe_destination"] = String(candidates[0]["code"])
 	king["safe_origin_m"] = [position(state).x, position(state).y]
-	return {"status": "ok"}
+	return Answer.new()
 
 
 ## Fill the only safe legacy default: the capital bound to this campaign's

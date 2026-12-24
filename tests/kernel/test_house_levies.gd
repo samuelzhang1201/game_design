@@ -578,8 +578,8 @@ func test_a_revision_after_a_new_summons_leaves_the_released_unit_out() -> void:
 	var at: Regiment = s.regiments[other]
 	var issued := ArmyTasks.issue(data, s, {"id": "AT90", "kind": "search", "unit_codes": [other],
 		"center_x_m": int(at.x_m), "center_y_m": int(at.y_m), "radius_m": 5000})
-	assert_true(bool(issued["ok"]), str(issued))
-	assert_eq(issued["units"], [other])
+	assert_true(issued.is_ok(), str(issued.error))
+	assert_eq(issued.units, [other])
 	var u: Dictionary = s.army_tasks["AT90"]["units"][code]
 	assert_eq(String(u["status"]), "cancelled", "not pending again")
 	assert_eq(ArmyTasks.live_units(s.army_tasks["AT90"]), [other])

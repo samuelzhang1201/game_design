@@ -499,7 +499,7 @@ func test_a_camp_whose_units_all_carry_the_decree_is_told() -> void:
 	LawSystem.decree(repo, s, "plunder", "allow")
 	var id := int(s.law_decree["plunder"]["decree_id"])
 	s.couriers = []
-	assert_true(key in (LawSystem.delivery(repo, s, "plunder")["missing"] as Array), "no courier reached it")
+	assert_true(key in LawSystem.delivery(repo, s, "plunder").missing, "no courier reached it")
 	var here: Array = []
 	for code: String in _land_units():
 		if ArmyGround.camped_by(repo, s, code) == town:
@@ -507,11 +507,11 @@ func test_a_camp_whose_units_all_carry_the_decree_is_told() -> void:
 	for code: String in here:
 		_put(s, LawSystem.UNIT_PREFIX + code, "plunder", "allow", id)
 	var d := LawSystem.delivery(repo, s, "plunder")
-	assert_false(key in (d["missing"] as Array), "every unit camped there carries the decree: told")
+	assert_false(key in d.missing, "every unit camped there carries the decree: told")
 	assert_gt(here.size(), 0, "the camp has units")
 	if here.size() > 0:
 		s.law_in_force[LawSystem.UNIT_PREFIX + String(here[0])]["plunder"]["decree_id"] = id - 1
-		assert_true(key in (LawSystem.delivery(repo, s, "plunder")["missing"] as Array),
+		assert_true(key in LawSystem.delivery(repo, s, "plunder").missing,
 			"one unit on an older decree: still missing")
 
 
