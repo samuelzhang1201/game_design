@@ -78,6 +78,7 @@ func test_a_venal_steward_splits_the_route() -> void:
 func test_a_same_month_audit_stands_beside_the_venal_stewards_word() -> void:
 	var st := _able_honest_steward()
 	st.traits = ["venal"]
+	s.tick = 1   # orders are given from the reign's first month on
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "trade_route"}), s)
 	var r := _first_route()
 	var l := _link(Ledger.galaxy(data, s, {}), "routes", "trade_route:" + String(r["kingdom"]))
