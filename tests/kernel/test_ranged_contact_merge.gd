@@ -146,7 +146,7 @@ func test_json_before_merge_and_reversed_battle_order_choose_same_survivor() -> 
 	loaded.battles.reverse()
 	assert_eq(BattleMerge.day(f.repo, f.state), BattleMerge.day(f.repo, loaded))
 	assert_eq(loaded.battle_aliases, f.state.battle_aliases)
-	assert_eq(loaded.battles, f.state.battles)
+	assert_eq(StateRecord.save_list(loaded.battles), StateRecord.save_list(f.state.battles))
 
 
 func test_actual_merged_round_settles_once_through_either_alias() -> void:

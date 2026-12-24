@@ -406,7 +406,8 @@ static func _fields_sig(repo: DataRepository, state: GameState) -> int:
 		for side: String in BattleSystem.SIDES:
 			for code: Variant in b.units(side):
 				units.append(_unit_sig(repo, state, String(code)))
-	return hash([state.battles, units, state.absolute_day(), state.day_resolution.is_empty(), repo.balance,
+	var fields := state.battles.map(func(b: Battle) -> int: return b.fingerprint())
+	return hash([fields, units, state.absolute_day(), state.day_resolution.is_empty(), repo.balance,
 		MarchPath.of_pack(repo)])
 
 

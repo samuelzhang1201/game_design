@@ -45,7 +45,8 @@ extends RefCounted
 ##     func _flat() -> Array[String]: return ["march"]
 ##     var march := March.new()   # March extends StateRecord; its fields are row keys
 ##
-## A table of records hashes by identity: what keys a cache on it adds revision_of(table).
+## A table or a list of records hashes by identity: what keys a cache on it adds revision_of(table)
+## or revision_of_list(list).
 
 ## Moves with every write. A change key: never saved, never read by the simulation.
 var revision := 0
@@ -166,6 +167,14 @@ static func revision_of(table: Dictionary) -> int:
 	var h := table.size()
 	for key: Variant in table:
 		h = hash([h, key, (table[key] as StateRecord).revision])
+	return h
+
+
+## The same for a list of records.
+static func revision_of_list(records: Array) -> int:
+	var h := records.size()
+	for record: StateRecord in records:
+		h = hash([h, record.get_instance_id(), record.revision])
 	return h
 
 

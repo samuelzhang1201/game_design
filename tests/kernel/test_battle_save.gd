@@ -61,7 +61,7 @@ func test_foes_ai_hosts_battles_round_trip() -> void:
 	var back := GameState.from_dict(s.to_dict())
 	assert_eq(StateRecord.save_table(back.foes), StateRecord.save_table(s.foes), "foes item for item")
 	assert_eq(StateRecord.save_table(back.ai_hosts), StateRecord.save_table(s.ai_hosts), "ai_hosts item for item")
-	assert_eq(back.battles, s.battles, "battles item for item")
+	assert_eq(StateRecord.save_list(back.battles), StateRecord.save_list(s.battles), "battles item for item")
 	assert_eq(back.foe_next_id, 4)
 	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
 	assert_eq(back.foes[code].x_m, 5100)
@@ -152,7 +152,7 @@ func test_a_saved_battle_round_trips_bit_exact() -> void:
 		assert_true(battle.to_dict().has(key), key)
 	var text := JSON.stringify(state.to_dict(), "", true)
 	var back := GameState.from_dict(JSON.parse_string(text))
-	assert_eq(back.battles, state.battles)
+	assert_eq(StateRecord.save_list(back.battles), StateRecord.save_list(state.battles))
 	assert_eq(JSON.stringify(back.to_dict(), "", true), text)
 	for day: int in 3:
 		Play.day(engine, state, true)

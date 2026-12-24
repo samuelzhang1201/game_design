@@ -118,7 +118,7 @@ func test_foe_fields_survive_the_save() -> void:
 	var back := GameState.from_dict(s.to_dict())
 	assert_eq(StateRecord.save_table(back.foes), StateRecord.save_table(s.foes))
 	assert_eq(StateRecord.save_table(back.ai_hosts), StateRecord.save_table(s.ai_hosts))
-	assert_eq(back.battles, s.battles)
+	assert_eq(StateRecord.save_list(back.battles), StateRecord.save_list(s.battles))
 	assert_eq(back.foe_next_id, 4)
 	# an old save with none of the keys
 	var d := s.to_dict()

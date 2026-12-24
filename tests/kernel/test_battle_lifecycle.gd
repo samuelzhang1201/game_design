@@ -627,7 +627,7 @@ func test_battle_state_is_deterministic() -> void:
 	var b := _five_days(twin)
 	assert_gt(_kinds(a[0], "start").size(), 0, "they fought")
 	assert_eq(a, b, "the same events")
-	assert_eq(s.battles, twin.battles)
+	assert_eq(StateRecord.save_list(s.battles), StateRecord.save_list(twin.battles))
 	assert_eq(StateRecord.save_table(s.regiments), StateRecord.save_table(twin.regiments))
 	assert_eq(StateRecord.save_table(s.foes), StateRecord.save_table(twin.foes))
 	assert_eq(s.foe_next_id, twin.foe_next_id)
@@ -686,7 +686,7 @@ func test_a_battle_saves_whole_numbers_and_loads_back() -> void:
 	for code: String in s.foes:
 		_no_floats(s.foes[code].to_dict(), code)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	assert_eq(back.battles, s.battles, "the battle survives the save")
+	assert_eq(StateRecord.save_list(back.battles), StateRecord.save_list(s.battles), "the battle survives the save")
 	_next_day(s)
 	_next_day(back)
 	assert_eq(BattleSystem.settle_day(repo, back), BattleSystem.settle_day(repo, s),

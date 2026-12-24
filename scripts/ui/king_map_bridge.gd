@@ -19,7 +19,7 @@ func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revi
 	var committed := bool(journal.get("king_advanced", false)) or phase in ["encounters", "battles", "finish"] \
 		or int(state.day_resolution.get("king_substep_index", -1)) >= 0
 	var key := [state.get_instance_id(), state.absolute_day(), state.king_state.hash(),
-		StateRecord.revision_of(state.regiments), StateRecord.revision_of(state.foes), state.battles.hash(),
+		StateRecord.revision_of(state.regiments), StateRecord.revision_of(state.foes), StateRecord.revision_of_list(state.battles),
 		state.province_owner.hash(), state.manor_owner.hash(), phase, committed, dev]
 	if key == _key:
 		return _snapshot

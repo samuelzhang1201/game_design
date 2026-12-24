@@ -227,12 +227,12 @@ func test_safe_departure_keeps_existing_route_when_no_reachable_refuge_exists() 
 	var army_before: Regiment = state.regiments[code].clone()
 	state.battles = [Battle.from_dict({"id": 97, "att": [code], "def": [], "start_day": state.absolute_day(),
 		"rounds": 0, "place_x_m": battle_at.x, "place_y_m": battle_at.y, "town": ""})]
-	var battle_before := state.battles.duplicate(true)
+	var battle_before := StateRecord.save_list(state.battles)
 	var result := KingSystem.safe_departure(repo, state, 97)
 	assert_false(result.is_ok())
 	assert_eq(state.king_state["route"], route_before)
 	assert_eq(state.regiments[code].to_dict(), army_before.to_dict())
-	assert_eq(state.battles, battle_before)
+	assert_eq(StateRecord.save_list(state.battles), battle_before)
 
 
 func test_successful_safe_departure_changes_only_the_king_route() -> void:
@@ -248,12 +248,12 @@ func test_successful_safe_departure_changes_only_the_king_route() -> void:
 	state.battles = [Battle.from_dict({"id": 100, "att": [code], "def": [], "start_day": state.absolute_day(),
 		"rounds": 0, "place_x_m": at.x, "place_y_m": at.y, "town": ""})]
 	var army_before := StateRecord.save_table(state.regiments)
-	var battle_before := state.battles.duplicate(true)
+	var battle_before := StateRecord.save_list(state.battles)
 	assert_true(KingSystem.present(repo, state, 100))
 	assert_true(KingSystem.safe_departure(repo, state, 100).is_ok())
 	assert_eq(KingSystem.position(state), at, "the king starts his escape from his own physical position")
 	assert_eq(StateRecord.save_table(state.regiments), army_before)
-	assert_eq(state.battles, battle_before, "a protected withdrawal does not settle the battle")
+	assert_eq(StateRecord.save_list(state.battles), battle_before, "a protected withdrawal does not settle the battle")
 	assert_gt((state.king_state["route"] as Array).size(), 0)
 	var last: Array = state.king_state["route"].back()
 	assert_eq(Vector2i(int(last[0]), int(last[1])), refuge)
