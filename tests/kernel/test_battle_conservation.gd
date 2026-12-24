@@ -223,4 +223,4 @@ func test_a_surrendered_unit_with_no_row_is_kept_captured() -> void:
 	f.battle.parley = {"agreed": {"surrender": {"policy": "accept"}}}
 	f.state.regiments.erase(f.code)
 	assert_true(BattleOrders.surrender(f.repo, f.state, f.battle, "att", "no-row").get("accepted", false))
-	assert_true(bool(Units.record(f.state, f.code).get("captured", false)), "the capture is kept")
+	assert_true(Units.record(f.state, f.code).tie_read().captured, "the capture is kept")
