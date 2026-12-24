@@ -211,7 +211,7 @@ func _play(f: Dictionary, layer: Map3DLayerUnits, seconds: float) -> Seen:
 	for i in roundi(seconds / DT):
 		layer.step(DT)
 		for side: String in BattleSystem.SIDES:
-			for code: String in f.battle[side]:
+			for code: String in f.battle.side(side).units:
 				var piece := layer.built_piece(code)
 				if piece == null or not piece.in_battle() or piece.battle.groups.is_empty():
 					continue
@@ -253,7 +253,7 @@ func __ground(f: Dictionary, layer: Map3DLayerUnits, piece: Map3DPiece, seen: Se
 	var face := WarFront.facing_vector(piece.battle.lay_deg)
 	var across := Vector2(-face.y, face.x)
 	for other_side: String in BattleSystem.SIDES:
-		for other: String in f.battle[other_side]:
+		for other: String in f.battle.side(other_side).units:
 			var foe := layer.built_piece(other)
 			if other == code or not (f.battle.ground.cells as Dictionary).has(other) or foe.battle.groups.is_empty():
 				continue
@@ -328,7 +328,7 @@ func _battle(att: Array, def: Array) -> void:
 	# out of reach of every foe it is a unit on its road, though the battle lists it still
 	Regiment.edit_of(f.state, fight["def"]).x_m -= 6000
 	layer.refresh()
-	assert_true(fight["def"] in f.battle["def"], "the battle lists it")
+	assert_true(fight["def"] in f.battle.def.units, "the battle lists it")
 	var piece := layer.built_piece(fight["def"])
 	assert_false(piece.in_battle(), "no block")
 	assert_eq(piece.build.figures, 1, "one large figure")
@@ -381,7 +381,7 @@ func test_a_unit_on_its_way_out_is_drawn_on_its_road() -> void:
 	entry.dest_y_m = at.y + 40000
 	layer.refresh()
 	assert_true(DrawnUp.pair_of(f, code).is_empty(), "nobody strikes it")
-	assert_true(code in f.battle["att"], "the battle lists it")
+	assert_true(code in f.battle.att.units, "the battle lists it")
 	var piece := layer.built_piece(code)
 	assert_false(piece.in_battle(), "no block")
 	assert_eq(piece.build.figures, 1, "one large figure")

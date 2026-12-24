@@ -205,7 +205,7 @@ func test_parley_decision_view_names_men_odds_and_worst() -> void:
 
 func test_story_cast_worst_is_wounded() -> void:
 	var b := _parley_battle()
-	var pending: Dictionary = BattleParley.offer(repo, state, int(b["id"])).decision
+	var pending: Dictionary = BattleParley.offer(repo, state, b.id).decision
 	var id := String(pending.choices[0]).trim_prefix("champion:")
 	repo.commanders[id]["story_cast"] = "1"
 	assert_eq(Msg.key_of(BattlePresentation.decision(repo, state, pending).options[0].worst), "battle.duel.worst.wounded")
@@ -218,11 +218,11 @@ func test_map_snapshot_carries_the_duel_only_on_its_day() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	assert_eq(BattlePresentation.map_snapshot(repo, state, realm).duel_shows, [])
 	b.talk.rites = {"day": state.absolute_day(), "token": "t", "duel": {"called_by": "def", "crown": "a", "enemy": "b",
-		"crown_code": String(b["def"][0]), "enemy_code": String(b["att"][0]), "refused_by": "", "winner": "def", "fate": "wounded",
+		"crown_code": String(b.def.units[0]), "enemy_code": String(b.att.units[0]), "refused_by": "", "winner": "def", "fate": "wounded",
 		"passes": 2, "lapsed": false, "effects": []}}
 	var shows: Array = BattlePresentation.map_snapshot(repo, state, realm).duel_shows
 	assert_eq(shows.size(), 1)
-	assert_eq(shows[0], {"key": "duel:%d" % int(b["id"]), "crown_code": String(b["def"][0]), "enemy_code": String(b["att"][0]),
+	assert_eq(shows[0], {"key": "duel:%d" % b.id, "crown_code": String(b.def.units[0]), "enemy_code": String(b.att.units[0]),
 		"crown_side": "def", "winner": "def", "fate": "wounded", "passes": 2})
 	b.talk.rites["day"] = state.absolute_day() - 1
 	assert_eq(BattlePresentation.map_snapshot(repo, state, realm).duel_shows, [])

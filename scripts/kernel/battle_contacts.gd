@@ -495,7 +495,7 @@ static func start_battle(repo: DataRepository, state: GameState, p: String, f: S
 	state.foe_next_id += 1
 	state.battles.append(b)
 	for side: String in BattleSystem.SIDES:
-		for member: String in b.units(side):
+		for member: String in b.side(side).units:
 			if not BattleBreak.worn(repo, state, member):   # his flight is no loss to the friends beside him
 				BattleBreak.bring(b, side, member)
 			BattleReport.enroll(state, b, member, side)
@@ -510,7 +510,7 @@ static func start_battle(repo: DataRepository, state: GameState, p: String, f: S
 		b.ground.deployed_day = state.absolute_day()   # the day of contact draws nobody up; the next prepare_day does
 	else:
 		BattleDeployment.deploy_day(repo, state, b)
-	events.append({"kind": "start", "battle_id": int(b.id), "att": b.codes("att"), "def": b.codes("def"),
+	events.append({"kind": "start", "battle_id": b.id, "att": b.att.codes(), "def": b.def.codes(),
 		"town": town, "place_x_m": b.at().x, "place_y_m": b.at().y})
 	return true
 

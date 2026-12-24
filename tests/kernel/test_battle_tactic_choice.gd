@@ -155,7 +155,7 @@ func test_the_record_names_each_units_tactic_and_the_hint() -> void:
 	var f := _field(["infantry"], ["cavalry"])
 	_choose(f, "%s=turtle" % f.att[0])
 	for side: String in BattleSystem.SIDES:
-		for code: String in f.battle[side]:
+		for code: String in f.battle.side(side).units:
 			BattleReport.enroll(f.state, f.battle, code, side)
 	var record := BattleReport.snapshot(f.repo, f.state, Drawn.ID)
 	assert_eq(record.hint, f.battle.conduct.hint)
@@ -174,7 +174,7 @@ func test_the_record_names_each_units_tactic_and_the_hint() -> void:
 func test_a_report_from_afar_tells_only_the_tactics_our_men_met() -> void:
 	var f := _joined(["infantry"], ["infantry", "cavalry"], ["advance", "turtle", "charge"])
 	for side: String in BattleSystem.SIDES:
-		for code: String in f.battle[side]:
+		for code: String in f.battle.side(side).units:
 			BattleReport.enroll(f.state, f.battle, code, side)
 	var met: String = f.def[0]
 	var unmet: String = f.def[1]

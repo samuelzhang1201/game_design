@@ -714,6 +714,11 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	assert_true(not imported.att.formation.is_empty())
 	var row := imported.to_dict()
 	var drawn := battle.to_dict()
+	for side: String in BattleSystem.SIDES:
+		# The import gives each side its order and formation; the rest of the side is as drawn.
+		for given: String in ["order", "formation"]:
+			(row[side] as Dictionary).erase(given)
+			(drawn[side] as Dictionary).erase(given)
 	for key: String in drawn:
 		assert_eq(row[key], drawn[key], key)
 	assert_eq(StateRecord.save_table(state.regiments), live, "import spends no carried supply or movement")
