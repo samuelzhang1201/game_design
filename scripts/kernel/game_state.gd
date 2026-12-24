@@ -30,7 +30,7 @@ var agent_memory: Dictionary = {}
 var player_setup: Dictionary = {}
 ## The king's physical position and current journey. This is separate from
 ## the royal regiment's piece and the prose location.
-var king_state: Dictionary = {}
+var king_state := King.new()
 ## Where the player stands (data/story/locations.csv). Moving within a region is
 ## free (LocationSystem); saved with everything else.
 var current_location: String = LocationSystem.DEFAULT_LOCATION
@@ -467,7 +467,7 @@ func to_dict() -> Dictionary:
 		"claims": encode_values(claims.duplicate(true)),
 		"agent_memory": encode_values(agent_memory.duplicate(true)),
 		"player_setup": player_setup.duplicate(true),
-		"king_state": encode_values(king_state.duplicate(true)),
+		"king_state": encode_values(king_state.to_dict()),
 		"current_location": current_location,
 		"cooldowns": encode_values(cooldowns.duplicate()),
 		"recent_outcomes": encode_values(StateRecord.save_list(recent_outcomes)),
@@ -567,7 +567,7 @@ const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "militar
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
-	"loans", "promises", "caught", "hazards", "town_stock", "manor_works",
+	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state",
 	"event_state", "law_decree", "law_in_force",
 	"territory_log", "world_log", "manor_log", "development_log", "army_group_log"]
 
@@ -708,7 +708,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.player_setup = d.get("player_setup", {}).duplicate(true)
 	# Saves before the king's physical journey carry no location; the kernel's load_campaign
 	# seeds that missing state from the saved world's bound capital.
-	s.king_state = decode_values(d.get("king_state", {}))
+	s.king_state = King.from_dict(decode_values(d.get("king_state", {})))
 	s.current_location = String(d.get("current_location", LocationSystem.DEFAULT_LOCATION))
 	var decoded_cooldowns = decode_values(d["cooldowns"])
 	for k in decoded_cooldowns:

@@ -67,7 +67,7 @@ func _open(at: Vector2) -> void:
 		var params := {"regiment": code}
 		if Msg.is_ok(ActionSystem.new(session.kernel.data).validate(ActionRequest.make("KING_FOLLOW", params), session.kernel.state)):
 			_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.follow", {"who": String(reg.get("label", code)), "gold": int(OrderCosts.gold_of(session.kernel.data, "KING_FOLLOW"))}), {"action": "KING_FOLLOW", "params": params})
-	if String(session.kernel.state.king_state.get("follow_code", "")) != "":
+	if session.kernel.state.king_state.follow_code != "":
 		var here := KingSystem.position(session.kernel.state)
 		_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.king.leave", {"gold": int(OrderCosts.gold_of(session.kernel.data, "KING_MOVE"))}), {"action": "KING_MOVE", "params": {"x_m": here.x, "y_m": here.y, "route_m": [here]}})
 	for battle: Battle in session.kernel.state.battles:

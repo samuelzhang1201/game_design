@@ -16,8 +16,8 @@ func _battle_of(state: GameState, code: String, at: Vector2i, facing := 0) -> Ba
 	var battle := Battle.from_dict({"id": 1, "town": "", "rounds": 0, "place_x_m": at.x, "place_y_m": at.y, "att": [], "def": [code],
 		"deployment_axis_deg": facing, "cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1})
 	BattleReport.enroll(state, battle, code, "def")
-	state.king_state["x_m"] = at.x  # the king is by: he sees his losses as they fall
-	state.king_state["y_m"] = at.y
+	state.king_state.x_m = at.x  # the king is by: he sees his losses as they fall
+	state.king_state.y_m = at.y
 	return battle
 
 

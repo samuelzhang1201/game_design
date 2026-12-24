@@ -37,8 +37,8 @@ func _seed_hold_line() -> void:
 			"pack_start_day": st.absolute_day(), "move_not_before_day": st.absolute_day() + 1,
 			"last_updated_day": st.absolute_day(), "site": {"x_m": metres.x, "y_m": metres.y}})
 		e.camp_state = camp
-		st.king_state = {"x_m": king_at.x, "y_m": king_at.y, "route": [], "follow_code": "",
-			"travel_state": "stationary", "last_advanced_day": st.absolute_day() - 1})
+		st.king_state = King.from_dict({"x_m": king_at.x, "y_m": king_at.y, "route": [], "follow_code": "",
+			"travel_state": "stationary", "last_advanced_day": st.absolute_day() - 1}))
 	session.clock.set_day_progress(share)
 	view._units._walk.reset()
 	view._units.refresh()
@@ -101,7 +101,11 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 	var shown_best := -1
 	for candidate: Dictionary in candidates.slice(0, 180):
 		var metres := ArmyRoute.pack_to_metres(ctx.repo, candidate["at"])
-		presenter.apply_snapshot({"absolute_day": session.kernel.state.absolute_day(), "camps": {"review": {"phase": "camped", "build_progress": 1000, "site": {"x_m": metres.x, "y_m": metres.y}}}})
+		var camp := Regiment.Camp.new()
+		camp.read({"phase": "camped", "build_progress": 1000, "site": {"x_m": metres.x, "y_m": metres.y}})
+		var snapshot := Map3DSnapshot.new(null, [], session.kernel.state.absolute_day())
+		snapshot.camps["review"] = Map3DSnapshot.Camp.new(camp)
+		presenter.apply_snapshot(snapshot)
 		presenter.sync(view._units, ctx, ctx.game, view._qual.road_step(), "review",piece,Vector2.ZERO,0.0,scale_m,view._units.camp_back_m)
 		var facilities: Array = (presenter.camps["review"] as Node3D).get_meta("facilities", [])
 		var shown := facilities.filter(func(f: Dictionary) -> bool: return bool(f["placed"])).size()
@@ -120,7 +124,7 @@ func _process(delta: float) -> void:
 		session.clock.set_day_progress(clampf(float(_frames - 12) / 60.0, 0.0, 1.0))
 	super(delta)
 	if _frames == 10 and OS.get_cmdline_user_args().has("--p33-before"):
-		_root.current_screen.map3d_view().apply_snapshot({})
+		_root.current_screen.map3d_view().apply_snapshot(Map3DSnapshot.new())
 	if _frames == 20 and OS.get_cmdline_user_args().has("--p33-select"):
 		var view: Map3DView = _root.current_screen.map3d_view()
 		var at := view._king.screen_rect().get_center()

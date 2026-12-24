@@ -85,8 +85,8 @@ func test_local_arrival_hold_keeps_its_march_link_and_new_stance_order_id() -> v
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 71))
 	var code := _mine()
 	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)))
-	s.king_state["x_m"] = at.x
-	s.king_state["y_m"] = at.y
+	s.king_state.x_m = at.x
+	s.king_state.y_m = at.y
 	s.metrics["treasury"] = 1000.0
 	var actions := ActionSystem.new(repo)
 	for req: ActionRequest in _front_draft(s, code, 20.0).orders(repo, s, code):

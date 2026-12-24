@@ -37,8 +37,7 @@ static func read(saved: Array, log: Array[Change.Entry]) -> void:
 ## Msg.legacy, shown as written and never mapped to a key (I18N.md §7).
 static func keep_sentences(log: Array[Change.Entry]) -> void:
 	for entry in log:
-		if entry.reason is String:
-			entry.reason = Msg.legacy(String(entry.reason)) if entry.reason is String else entry.reason
+		entry.reason = Msg.legacy(String(entry.reason)) if entry.reason is String else entry.reason
 
 
 static func __renamed(row: Dictionary) -> Dictionary:

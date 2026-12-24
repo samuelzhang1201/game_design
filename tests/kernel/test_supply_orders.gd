@@ -82,8 +82,8 @@ func test_king_in_command_range_sets_supply_load_without_courier_fee() -> void:
 	Regiment.edit_of(s, code).x_m = pos.x
 	Regiment.edit_of(s, code).y_m = pos.y
 	Regiment.edit_of(s, code).camp_town = ""
-	s.king_state["x_m"] = pos.x
-	s.king_state["y_m"] = pos.y
+	s.king_state.x_m = pos.x
+	s.king_state.y_m = pos.y
 	var req := ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": 30})
 	assert_eq(actions.validate(req, s), Msg.ok())
 	var before := float(s.metrics["treasury"])
@@ -102,8 +102,8 @@ func test_local_column_warrant_starts_the_supply_line_immediately() -> void:
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 			continue
 		var pos := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, reg))
-		s.king_state["x_m"] = pos.x
-		s.king_state["y_m"] = pos.y
+		s.king_state.x_m = pos.x
+		s.king_state.y_m = pos.y
 		var ahead := SupplyLines.mark_ahead(repo, s, candidate, SupplyLines.eligibility(repo, s, candidate))
 		var towns: Array = ahead.keys()
 		towns.sort()

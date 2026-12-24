@@ -349,8 +349,7 @@ func __battle(sizes: PackedStringArray) -> void:
 	__session.run(&"adopt_state", [BattleScenario.contact(repo, 10)])
 	var beside := Units.at_m(repo, __session.kernel.state, String(InvasionPlay.land_regiments(repo, 400)[0]))
 	__session.fixture(func(st: GameState) -> void:
-		st.king_state["x_m"] = beside.x
-		st.king_state["y_m"] = beside.y)
+		King.edit_of(st).stand(beside))
 	await __court()
 	var out: DayReply = null
 	for day in 5:
