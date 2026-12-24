@@ -29,6 +29,31 @@ const KEYS := ["map3d_road_step_m", "map3d_river_mesh_step_m", "map3d_river_spli
 	"map3d_bridge_cell_m"]
 
 
+
+## The baked meshes of one step set.
+class Meshes:
+	var rivers: ArrayMesh
+	var roads: ArrayMesh
+	var trails: ArrayMesh
+	var bridges: MeshLibrary
+
+	## Each by its layer's name (LAYERS).
+	func by_layer() -> Dictionary[String, Resource]:
+		return {"rivers": rivers, "roads": roads, "trails": trails, "bridges": bridges}
+
+
+## The meshes of `ctx`'s world at the steps of `qual`; `scene_dir` holds its rivers.json.
+static func made(ctx: Map3DContext, scene_dir: String, qual: Map3DQualityView) -> Meshes:
+	var rivers := Map3DLayerRivers.arrays_for(ctx, scene_dir, qual.river_step())
+	var plan := Map3DLayerRoads.plan_for(ctx, rivers["courses"], qual.road_step())
+	var out := Meshes.new()
+	out.rivers = mesh_of(rivers["arrays"])
+	out.roads = mesh_of(plan.roads)
+	out.trails = mesh_of(plan.trails)
+	out.bridges = Map3DLayerRoads.bridge_meshes(ctx, plan.bridges)
+	return out
+
+
 static func step_set(row: Dictionary) -> String:
 	return "r%d_v%d" % [roundi(Map3DQuality.num(row, "road_step_mul") * 100.0),
 		roundi(Map3DQuality.num(row, "river_step_mul") * 100.0)]
@@ -72,17 +97,20 @@ static func complete(scene_dir: String, row: Dictionary, bake_key: String) -> bo
 	return true
 
 
-static func load_all(scene_dir: String, row: Dictionary) -> Dictionary:
-	var out: Dictionary = {}
-	for layer: String in LAYERS:
-		out[layer] = load(file(scene_dir, layer, row))
+static func load_all(scene_dir: String, row: Dictionary) -> Meshes:
+	var out := Meshes.new()
+	out.rivers = load(file(scene_dir, "rivers", row))
+	out.roads = load(file(scene_dir, "roads", row))
+	out.trails = load(file(scene_dir, "trails", row))
+	out.bridges = load(file(scene_dir, "bridges", row))
 	return out
 
 
-static func save(scene_dir: String, row: Dictionary, bake_key: String, meshes: Dictionary) -> Error:
+static func save(scene_dir: String, row: Dictionary, bake_key: String, meshes: Meshes) -> Error:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(scene_dir.path_join("layers")))
-	for layer: String in LAYERS:
-		var err := ResourceSaver.save(meshes[layer] as Resource, file(scene_dir, layer, row))
+	var by_layer := meshes.by_layer()
+	for layer in by_layer:
+		var err := ResourceSaver.save(by_layer[layer], file(scene_dir, layer, row))
 		if err != OK:
 			return err
 	var m := _manifest(scene_dir)
@@ -111,7 +139,7 @@ static func build_layers(ctx: Map3DContext, cam: Map3DCameraView, qual: Map3DQua
 	var row := qual.q()
 	if complete(dir, row, key(ctx.repo, dir, row)):
 		var m := load_all(dir, row)
-		rivers.build_baked(ctx, cam, m["rivers"])
+		rivers.build_baked(ctx, cam, m.rivers)
 		roads.build_baked(m)
 		return true
 	if FileAccess.file_exists(dir.path_join("layers/manifest.json")):
