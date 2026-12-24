@@ -158,13 +158,13 @@ func _layout(ctx: Map3DContext, root: Node3D) -> void:
 		var yaw := node.global_rotation.y
 		var original := node.scale
 		var at := Vector2(node.global_position.x, node.global_position.z)
-		var h := {"at": at, "scale": scale, "yaw_deg": rad_to_deg(yaw)}
+		var h := Map3DHouse.new("", at, scale, rad_to_deg(yaw))
 		var step := maxf(box.size.x, box.size.z) * scale
 		var found: Variant = clear_site(at, step, func(p: Vector2) -> bool:
-			h["at"] = p
+			h.at = p
 			return _clear(ctx, h, box, placed))
 		if found != null:
-			h["at"] = found
+			h.at = found
 			var ground := Map3DHouses.ground_under(h, box, ctx.repo.bal("map3d_house_ground_inset"),
 				int(ctx.repo.bal("map3d_house_ground_samples")), ctx.height_at)
 			node.global_position = Vector3(found.x,
@@ -174,9 +174,9 @@ func _layout(ctx: Map3DContext, root: Node3D) -> void:
 	root.set_meta("facilities", facilities)
 
 
-## Whether a facility of bounds `box` may stand at `h` ({at, scale, yaw_deg}): level enough, off
+## Whether a facility of bounds `box` may stand at `h`: level enough, off
 ## the ground's obstacles and the `placed` footprints, on dry land with no trees.
-func _clear(ctx: Map3DContext, h: Dictionary, box: AABB, placed: Array) -> bool:
+func _clear(ctx: Map3DContext, h: Map3DHouse, box: AABB, placed: Array) -> bool:
 	var footprint := Map3DHouseApron.corners(h, box, 0.0)
 	if not _ground.clear(footprint) or placed.any(func(other: PackedVector2Array) -> bool:
 			return not Geometry2D.intersect_polygons(footprint, other).is_empty()):

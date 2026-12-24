@@ -108,8 +108,8 @@ func batch_of(rows: Array, boxes: Dictionary, kind: String) -> MultiMeshInstance
 	var row: Dictionary = ctx.repo.map3d_aprons[kind]
 	var buffer := PackedFloat32Array()
 	var ground := Rect2()
-	for h: Dictionary in rows:
-		var type := String(h["type"])
+	for h: Map3DHouse in rows:
+		var type := h.type
 		if not Map3DHouseApron.wears(type, ctx.repo) or not boxes.has(type):
 			continue
 		var c := Map3DHouseApron.corners(h, boxes[type], float(row["margin_m"]))
