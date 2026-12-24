@@ -207,9 +207,9 @@ one into the state:
    list), `==` compares identity, and `duplicate(true)` copies the table and not the records
    in it.
 
-`touch()` on a shared record is an error. In the test suite (`StateTx.check_shared`) a
-transaction that ends also compares every record it shared with how it began, which finds a
-field set from outside or without a `touch()`.
+`touch()` on a shared record is an error, and in the test suite (`StateRecord.on_shared_write`)
+it fails the test. There a transaction that ends also compares every record it shared with how
+it began, which finds a field set from outside or without a `touch()`.
 
 A `Battle` (`battle.gd`) is a record in the list `battles`. Whoever writes one takes it with
 `BattleSystem.edit_by_id` (or `edit_all`, for every battle), a reader takes `battle_of` or

@@ -4623,7 +4623,7 @@ msgid "data.chapter_choice.c0_06.accept.effects.2"
 msgstr "守护者从河谷抽走自己的一份"
 
 msgid "data.chapter_choice.c0_06.accept.label"
-msgstr "继续做你的守护者——明年秋天给我看一本更好的账"
+msgstr "继续做你的守护者——今年秋收时给我看一本更好的账"
 
 msgid "data.chapter_choice.c0_06.revoke.effects.1"
 msgstr "在河谷安置王室自己的官员"
@@ -4671,7 +4671,7 @@ msgid "data.chapter_choice.c0_06p.accept.effects.3"
 msgstr "守护者从河谷抽走自己的一份"
 
 msgid "data.chapter_choice.c0_06p.accept.label"
-msgstr "继续做你的守护者——明年秋天给我看一本更好的账"
+msgstr "继续做你的守护者——今年秋收时给我看一本更好的账"
 
 msgid "data.chapter_choice.c0_06p.revoke.effects.1"
 msgstr "在河谷安置王室自己的官员"
