@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: write   # to delete the copies before the newest
 
 concurrency:
   group: import-cache
@@ -73,3 +74,14 @@ jobs:
         with:
           path: .godot
           key: ${{ steps.import-cache.outputs.cache-primary-key }}
+
+      # A cache stays after the run that saved it. PRs read the newest copy; the ones before it go.
+      - name: Delete the older copies
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh cache list --ref refs/heads/main --key godot-import- --sort created_at --order desc --limit 100 \
+              --json id --jq '.[1:][].id' | while read -r id; do
+            gh cache delete "$id" || echo "cache $id is gone already"
+          done
