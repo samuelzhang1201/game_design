@@ -963,7 +963,7 @@ def church_tower(m):
         top, deep=1.6, reach=2.0, feet=("+x", "-x", "+z"), half=1.3, steps=4, high=50.0)
     f = faces["+z"]
     portal(m, f, 0.0, 2.4, 6.0, 1.6, 4)
-    door_steps(m, f, 0.0, 4.4, 1.4)
+    door_steps(m, f, 0.0, 4.4, 1.2)
     if near(1):
         band(m, f, [(-5.6, 7.6), (0.0, 15.2), (5.6, 7.6)], 0.6, -0.3, 0.9, shade=1.05)
     for side, f in faces.items():
