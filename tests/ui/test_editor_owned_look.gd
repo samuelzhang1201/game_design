@@ -27,7 +27,7 @@ const SCRIPTS := ["res://scripts/ui/court_screen.gd", "res://scripts/ui/conversa
 const FORBIDDEN := ["add_theme_stylebox_override", "add_theme_font_override",
 	"add_theme_font_size_override", "add_theme_color_override", "add_theme_constant_override",
 	"StyleBoxFlat.new", "StyleBoxEmpty.new", "StyleBoxTexture.new",
-	"UiPalette.style_", "command_button(", 
+	"UiPalette.style_", "command_button(",
 	"load(\"res://assets", "set_anchors"]
 ## Writes a converted _ready may never make (a read is fine).
 const FORBIDDEN_WRITES := ["offset_[a-z]+\\s*=[^=]", "anchor_[a-z]+\\s*=[^=]",
