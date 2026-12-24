@@ -39,7 +39,7 @@ static func ensure_legacy(repo: DataRepository, state: GameState, code: String) 
 	if entry.camp_state != null:
 		return
 	var cap := int(repo.bal("camp_after_days"))
-	if cap <= 0 or int(entry.extra.get("hold_days", 0)) < cap \
+	if cap <= 0 or entry.hold_days < cap \
 			or entry.order == ArmySystem.ORDER_MARCH \
 			or not BattleSystem.battle_of(state, code).is_empty() \
 			or ArmyGround.garrison_town(repo, state, code) != "":
@@ -56,7 +56,7 @@ static func can_march(state: GameState, code: String, day: int) -> bool:
 	return can_march_entry(table[code], day)
 
 static func can_march_entry(entry: Regiment, day: int) -> bool:
-	if day < int(entry.extra.get("event_march_after", -1)):
+	if day < entry.event_march_after:
 		return false
 	var camp := entry.camp_state
 	if camp == null:

@@ -105,7 +105,7 @@ static func resume_departure(repo: DataRepository, state: GameState, code: Strin
 	# A battle may have replaced the march order with a retreat/halt. Restore its
 	# saved route after combat, but keep packing protection until the column moves.
 	for k: String in ["halted_by", "halt_day", "halt_aim_m", "road_blocked_by"]:
-		entry.march.clear(k)
+		entry.march.unset(k)
 	entry.dest_x_m = dest.x
 	entry.dest_y_m = dest.y
 	entry.order = ArmySystem.ORDER_MARCH
@@ -410,9 +410,9 @@ static func __copy_keys(to: Regiment, from: Regiment, keys: Array[String]) -> vo
 	var taken := {}
 	for key in keys:
 		if key in to:
-			to.clear(key)
+			to.unset(key)
 		elif to.march != null:
-			to.march.clear(key)
+			to.march.unset(key)
 		if source.has(key):
 			taken[key] = source[key]
 	to.read(taken)

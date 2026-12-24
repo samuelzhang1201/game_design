@@ -246,7 +246,7 @@ static func set_march_m(repo: DataRepository, state: GameState, code: String, de
 	entry.unset("facing_deg")   # a column on the march faces its road
 	if entry.march != null:
 		for k: String in ["halted_by", "halt_day", "halt_aim_m", "road_blocked_by", "waited", "wait_on"]:
-			entry.march.clear(k)          # a new march is no halt before anyone
+			entry.march.unset(k)          # a new march is no halt before anyone
 	entry.unset("follow_foe")   # nor after anyone: ArmyAttack and the courier name the foe anew
 	clear_route(entry)
 	var here := entry.at()
@@ -266,7 +266,7 @@ static func aim_entry(repo: DataRepository, entry: Regiment, to: Vector2i, naval
 	drop_hold(entry)
 	if entry.march != null:
 		for k: String in ["halted_by", "halt_day", "halt_aim_m", "road_blocked_by"]:
-			entry.march.clear(k)
+			entry.march.unset(k)
 	var same := entry.order == ArmySystem.ORDER_MARCH and entry.dest_x_m == to.x \
 		and entry.dest_y_m == to.y
 	entry.dest_x_m = to.x

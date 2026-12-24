@@ -475,13 +475,13 @@ static func _appoint(repo: DataRepository, state: GameState, children: Array, ma
 static func _drop_received(entry: Regiment) -> void:
 	for field: String in ["hold_after", "stance_next", "stance_order_id", "dest_x_m", "dest_y_m",
 			"order_id", "carry_order_id", "camp_state", "gait", "follow_foe"]:
-		entry.clear(field)
+		entry.unset(field)
 	if entry.march != null:
 		for field: String in ["route_m", "waypoints_m", "departure"]:
-			entry.march.clear(field)
+			entry.march.unset(field)
 	if entry.tie != null:
 		for field: String in ["charge", "battle_retreat", "withdrawal_reason"]:
-			entry.tie.clear(field)
+			entry.tie.unset(field)
 	for key: String in ["last_order_id", "withdrawal_dest", "gait_reason"]:
 		entry.extra.erase(key)
 

@@ -363,7 +363,7 @@ static func _apply_special(repo: DataRepository, state: GameState, battle: Dicti
 		"escort", "wait":
 			CampSystem.request_departure(state, unit, state.absolute_day() + int(row.duration_days), true)
 			var march_after := state.absolute_day() + int(row.duration_days) + 1
-			Regiment.edit_of(state, unit).extra["event_march_after"] = march_after
+			Regiment.edit_of(state, unit).event_march_after = march_after
 			effects.append({"unit": unit, "march_after": march_after, "reason": reason})
 
 

@@ -277,7 +277,7 @@ static func __start(repo: DataRepository, state: GameState, result: Dictionary) 
 		service.unset("going_home")
 		if not state.couriers.any(func(c: Dictionary) -> bool: return CourierSystem.has_recipient(c, code)):
 			for mark: String in HouseLevies.PLACE_MARKS:
-				entry.clear(mark)
+				entry.unset(mark)
 		if not service.holds("free_days"):
 			service.free_days = int(repo.bal("house_free_days"))
 
