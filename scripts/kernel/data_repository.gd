@@ -375,6 +375,8 @@ var chapter_branches: Dictionary = {}
 var factions: Dictionary = {}
 var faction_stages: Dictionary = {}
 var faction_leverage: Array[Dictionary] = []
+## What each faction asks for, in its order (FactionOrders): the rows of faction_demands.csv.
+var faction_demands: Array[Dictionary] = []
 var faction_beats: Array[Dictionary] = []
 var world_rules: Dictionary = {}
 var claim_types: Dictionary = {}

@@ -1218,6 +1218,9 @@ msgstr "庄园"
 msgid "card.field.ordered"
 msgstr "下令"
 
+msgid "card.field.party"
+msgstr "所属党派"
+
 msgid "card.field.people"
 msgstr "人口"
 
@@ -1313,6 +1316,9 @@ msgstr "{count}，全归{who}"
 
 msgid "card.house"
 msgstr "{house}家族"
+
+msgid "card.house.party"
+msgstr "{character}站在{faction}一边"
 
 msgid "card.king.on_road"
 msgid_plural "card.king.on_road"
@@ -1411,6 +1417,15 @@ msgstr "买下 — 从国库支付 {gold} 金"
 
 msgid "card.order.demolish"
 msgstr "拆除{building} — 收回 {civil} 民用物资"
+
+msgid "card.order.faction_all"
+msgstr "全部答应——{law_label_upper}：{value_word_upper}"
+
+msgid "card.order.faction_part"
+msgstr "各让一步——{law_label_upper}：{value_word_upper}"
+
+msgid "card.order.faction_split"
+msgstr "收买{character_upper}：{gold} 金"
 
 msgid "card.order.hurry"
 msgstr "加急{building_upper} — {gold} 金"
@@ -2937,6 +2952,12 @@ msgstr "那位大臣凑近前来，畅所欲言。"
 msgid "council.template.outcome_development.any.0.text"
 msgstr "因法律的影响和疏于照管，王国的技艺与骑士风尚随这个月而变动。"
 
+msgid "council.template.outcome_faction_negotiate.any.0.text"
+msgstr "你对请愿的答复已盖上御玺，署名的人逐字掂量。"
+
+msgid "council.template.outcome_faction_split.any.0.text"
+msgstr "金子在夜里送到，他们桌边空出了一把椅子。"
+
 msgid "council.template.outcome_law_effects.any.0.text"
 msgstr "信使所到之处，新法立刻见效。"
 
@@ -3430,6 +3451,9 @@ msgstr "{what} {num}：{reason}"
 
 msgid "court.effect_what.attribute"
 msgstr "{character}的{attribute_lower}"
+
+msgid "court.effect_what.commitment"
+msgstr "{character}的决心"
 
 msgid "court.effect_what.field"
 msgstr "{field_lower}"
@@ -10452,7 +10476,7 @@ msgid "data.order_cost.faction_negotiate.cost.0"
 msgstr "与臣民讨价还价消耗权威"
 
 msgid "data.order_cost.faction_split.cost.0"
-msgstr "给动摇者的银钱"
+msgstr "付给中间人的银钱"
 
 msgid "data.order_cost.generic_order.cost.0"
 msgstr "文书院的书记官与信使"
@@ -11198,6 +11222,15 @@ msgstr "未知"
 msgid "diplomacy.stance.vassal"
 msgstr "附庸"
 
+msgid "faction.reason.bought"
+msgstr "被 {gold} 金收买"
+
+msgid "faction.reason.conceded"
+msgstr "国王答应了他们的要求"
+
+msgid "faction.reason.conceded_half"
+msgstr "国王让了一半"
+
 msgid "faction.reason.cooled"
 msgstr "对这件事失了兴致"
 
@@ -11209,6 +11242,9 @@ msgstr "从一开始就站在其中"
 
 msgid "faction.reason.gone"
 msgstr "已离开宫廷"
+
+msgid "faction.reason.half_is_nothing"
+msgstr "只给了一半，而他们要的不是一半"
 
 msgid "faction.reason.leaderless"
 msgstr "再没有人领头"
@@ -13140,6 +13176,9 @@ msgstr "{place}的战利品：{spoils} 战略物资收入储备。"
 msgid "opinion.reason.audited"
 msgstr "王室的书记官查了他的{flow_lower}账目"
 
+msgid "opinion.reason.bought"
+msgstr "收了钱，离开了同伴"
+
 msgid "opinion.reason.caught_skimming"
 msgstr "私吞{flow_lower}被抓"
 
@@ -13154,6 +13193,12 @@ msgstr "颁布{law}（{stance}{dev_axis}发展）"
 
 msgid "opinion.reason.drift"
 msgstr "{label}（{stance}{axis}）"
+
+msgid "opinion.reason.faction_conceded"
+msgstr "请愿所求得到应允"
+
+msgid "opinion.reason.faction_conceded_half"
+msgstr "所求得到了一半"
 
 msgid "opinion.reason.family_captured"
 msgstr "{family}家族有 {heads} 名{part}在{place}被俘"
@@ -13174,8 +13219,14 @@ msgstr "至亲"
 msgid "opinion.reason.family_losses"
 msgstr "{family}家族在{place}损失 {heads} 名{part}，{kind}（{order_lower}）"
 
+msgid "opinion.reason.friend_bought"
+msgstr "收买走了{character}"
+
 msgid "opinion.reason.given_to_govern"
 msgstr "受命掌管{flow_lower}"
+
+msgid "opinion.reason.left_for_gold"
+msgstr "{character}为国王的金子离开了"
 
 msgid "opinion.reason.lied"
 msgstr "就{subject}说了谎"
@@ -13420,6 +13471,27 @@ msgstr "文书院付不起派信使前往{regiment}的费用"
 msgid "order.refused.decree_reserved_rewards"
 msgstr "国库不能把预留的战场赏金用于这道法令。"
 
+msgid "order.refused.faction_asks_nothing"
+msgstr "{Faction}要的，你都已经给了"
+
+msgid "order.refused.faction_bad_terms"
+msgstr "对一个党派，只能全部答应，或答应一半（terms：all 或 part）"
+
+msgid "order.refused.faction_leader"
+msgstr "{character}是{faction}的首领，收买不了"
+
+msgid "order.refused.faction_no_half"
+msgstr "{faction}所求之事，没有一半可给"
+
+msgid "order.refused.faction_not_for_sale"
+msgstr "{character}陷得太深，收买不了。先赏赐、私下交心，或对其党派让步，也许还能拉回来"
+
+msgid "order.refused.faction_not_member"
+msgstr "据你所知，{character}并不在{faction}之中"
+
+msgid "order.refused.faction_unheard"
+msgstr "你还没有听到{faction}想要什么"
+
 msgid "order.refused.field_unit_not_yours"
 msgstr "这支野战部队不归你指挥。"
 
@@ -13557,6 +13629,9 @@ msgstr "你的私库买不起{manor}（{house}家族要价 {price} 金）"
 
 msgid "order.refused.house_keeps_province"
 msgstr "{house}家族不肯出让{manor}：那会使它失去{province}，而它的兵就驻在那里。"
+
+msgid "order.refused.no_such_faction"
+msgstr "你不知道有这样一个党派：{named}"
 
 msgid "order.refused.no_such_lender"
 msgstr "没有名为此的家族、行会或外国可以借款：{lender}"
@@ -14439,6 +14514,18 @@ msgstr[0] "{n} 名信使携{law}法令出发"
 
 msgid "outcome.event_changed_law"
 msgstr "一桩事件改变了法律"
+
+msgid "outcome.faction.bought"
+msgstr "{character}不再与{faction}站在一起"
+
+msgid "outcome.faction.gave_half"
+msgstr "有人上书相求，王室给了一半"
+
+msgid "outcome.faction.gave_way"
+msgstr "有人上书相求，王室让步了"
+
+msgid "outcome.faction.price"
+msgstr "{character}的价钱"
 
 msgid "outcome.goods.at_market"
 msgstr "（在{town}的市场）"
