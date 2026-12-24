@@ -246,6 +246,93 @@ func camp_part() -> Camp:
 	return camp_state
 
 
+## A march ordered while the camp packs: where to, by which waypoints, on which day it came.
+class Departure:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["dest_x_m", "dest_y_m", "waypoints_m", "received_day"]
+	var dest_x_m := 0
+	var dest_y_m := 0
+	var waypoints_m: Array = []
+	var received_day := -1
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+
+## What a regiment does once its march ends (CourierSystem): its stance, its facing, the order.
+class HoldAfter:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["stance", "facing", "id"]
+	var stance := ""
+	var facing := 0
+	var id := 0
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+
+## The last arrival reported: under which order, before whom, where (ArmyMarch.untold_arrivals).
+class ArrivalTold:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["order_id", "before", "x_m", "y_m"]
+	var order_id := 0
+	var before := ""
+	var x_m := 0
+	var y_m := 0
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+
+## A charge being readied: the day it can ride (BattleCharge).
+class Charge:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["ready_day"]
+	var ready_day := 0
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+
+## A house levy's term: the day its service began, and whether the house was warned of its end.
+class Service:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["from_day"]
+	const SOMETIMES: Array[String] = ["warned"]
+	var from_day := 0
+	var warned := false
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+	func _sometimes() -> Array[String]:
+		return SOMETIMES
+
+
+## The days of the month a regiment was paid, by payer and by where it stood (ArmyPay).
+class PayDays:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["crown_home", "crown_field", "house_home", "house_field"]
+	var crown_home := 0
+	var crown_field := 0
+	var house_home := 0
+	var house_field := 0
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+
+## Where a camp stands.
+class Site:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["x_m", "y_m"]
+	var x_m := 0
+	var y_m := 0
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+
 ## The camp: its phase and the days of building, standing and packing.
 class Camp:
 	extends StateRecord
