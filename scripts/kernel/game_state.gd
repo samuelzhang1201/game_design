@@ -343,16 +343,10 @@ var army_roster: Dictionary = {}
 ## One personnel ledger: projects and prisoner batches reference these cohorts.
 ## unit code -> UnitRoster; saved as each roster's to_dict().
 var military_rosters: Dictionary[String, UnitRoster] = {}
-## A main-v7 import's roster records as saved, kept raw like its cohorts
-## (military_import_cohorts) until MilitaryBootstrap types them.
-var military_import_rosters: Dictionary = {}
 ## id -> MilitaryCohort; saved as each cohort's to_dict().
 var military_cohorts: Dictionary[String, MilitaryCohort] = {}
-## A main-v7 import's cohort records as saved, kept raw until MilitaryBootstrap
-## validates and converts them; saved back under "military_cohorts" while the
-## import is pending (military_migration has "import_main_v7").
-var military_import_cohorts: Dictionary = {}
-var military_events: Dictionary = {}
+## Event id -> its receipt, so that no change of the men is made twice.
+var military_events: Dictionary[String, PersonnelReceipt] = {}
 var prisoner_batches: Dictionary = {}
 var prisoner_events: Dictionary = {}
 var prisoner_proposals: Dictionary = {}
@@ -457,7 +451,7 @@ var resume_speed := 0
 ## Bump when the save shape changes incompatibly; from_dict refuses saves
 ## newer than it knows (write the matching migration when bumping).
 ## 8: a mobilization's receipt in military_events keeps its request's digest,
-## not the request (MilitaryRoster.receipt); from_dict converts older ones.
+## not the request; PersonnelReceipt.read takes the older ones.
 ## 9: an opinion or attribute log entry's reason is a message;
 ## from_dict wraps an older save's sentences as Msg.legacy (Character.wrap_old_reasons).
 ## 10: a territory_log or manor_log entry's reason is a message;
@@ -535,11 +529,9 @@ func to_dict() -> Dictionary:
 		"battle_events": encode_values(battle_events.duplicate(true)),
 		"day_resolution": encode_values(day_resolution.duplicate(true)),
 		"resume_speed": resume_speed,
-		"military_rosters": military_import_rosters.duplicate(true) if military_migration.has("import_main_v7") \
-			else StateRecord.save_table(military_rosters),
-		"military_cohorts": military_import_cohorts.duplicate(true) if military_migration.has("import_main_v7") \
-			else StateRecord.save_table(military_cohorts),
-		"military_events": military_events.duplicate(true),
+		"military_rosters": StateRecord.save_table(military_rosters),
+		"military_cohorts": StateRecord.save_table(military_cohorts),
+		"military_events": StateRecord.save_table(military_events),
 		"prisoner_batches": prisoner_batches.duplicate(true),
 		"prisoner_events": prisoner_events.duplicate(true),
 		"prisoner_proposals": prisoner_proposals.duplicate(true),
@@ -587,7 +579,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
-const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "relationships", "sieges", "occupations", "arcs",
+const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
 	"recruitment_projects", "purse_month", "regiments", "foes"]
 
@@ -663,7 +655,6 @@ static func from_dict(d: Dictionary) -> GameState:
 	var s := GameState.new()
 	s.loaded_save_version = int(d.get("version", 1))
 	s.day_resolution = decode_values(d.get("day_resolution", {}))
-	s.military_events = whole(d.get("military_events", {}))
 	s.prisoner_batches = whole(d.get("prisoner_batches", {}))
 	s.prisoner_events = whole(d.get("prisoner_events", {}))
 	s.prisoner_proposals = whole(d.get("prisoner_proposals", {}))
@@ -672,30 +663,21 @@ static func from_dict(d: Dictionary) -> GameState:
 	StateRecord.load_table(whole(d.get("recruitment_projects", {})), s.recruitment_projects)
 	s.military_migration = whole(d.get("military_migration", {}))
 	if s.military_migration.is_empty() and d.has("military_organization_version"):
-		s.military_events = decode_values(d.get("military_events", {}))
 		s.military_migration = {"import_main_v7": {
 			"organization_version": decode_values(d.get("military_organization_version", 0)),
 			"organization_pending": bool(d.get("military_migration_pending", false)),
 			"unit_mapping": decode_values(d.get("military_unit_aliases", {})),
 			"conflicts": decode_values(d.get("military_conflicts", []))}}
+	var personnel := {"military_cohorts": d.get("military_cohorts", {}), "military_rosters": d.get("military_rosters", {}),
+		"military_events": d.get("military_events", {})}
 	if s.military_migration.has("import_main_v7"):
 		if d.has("military_migration"):
 			s.military_migration = decode_values(d["military_migration"])
-		s.military_import_rosters = decode_values(d.get("military_rosters", {}))
-		s.military_import_cohorts = decode_values(d.get("military_cohorts", {}))
-		s.military_events = decode_values(d.get("military_events", {}))
-	else:
-		StateRecord.load_table(whole(d.get("military_cohorts", {})), s.military_cohorts)
-		StateRecord.load_table(whole(d.get("military_rosters", {})), s.military_rosters)
-	# Before version 8 a mobilization's receipt kept its whole request; it keeps the
-	# digest now (MilitaryRoster.receipt). An unconverted main-v7 import keeps its
-	# raw receipts for MilitaryBootstrap to read.
-	if not s.military_migration.has("import_main_v7"):
-		for id: Variant in s.military_events:
-			var event: Variant = s.military_events[id]
-			if event is Dictionary and event.get("request", null) is Dictionary \
-					and String(event["request"].get("kind", "")) == "mobilize" and event.get("result", null) is Dictionary:
-				s.military_events[id] = MilitaryRoster.receipt(event["request"], event["result"])
+		personnel = decode_values(personnel)
+	personnel = whole(personnel)
+	StateRecord.load_table(personnel["military_cohorts"], s.military_cohorts)
+	StateRecord.load_table(personnel["military_rosters"], s.military_rosters)
+	StateRecord.load_table(personnel["military_events"], s.military_events)
 	# The keys of the per-figure body layer the kernel no longer has (CLAUDE.md, "The
 	# kernel stops at the regiment") are dropped from a save that still carries them.
 	for key: String in ["body_version", "body_motion", "body_battle"]:
@@ -802,7 +784,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.factions = factions_from_dict(d.get("factions", {}))
 	StateRecord.load_table(whole(d.get("arcs", {})), s.arcs)   # absent from an earlier save
 	StateRecord.load_table(__without_bodies(decode_values(d.get("regiments", {}))), s.regiments)
-	Desertion.count_receipts(s)
+	Desertion.count_receipts(s, personnel["military_events"])
 	# Saves from before the raiders carry none of these: no foe in the field.
 	StateRecord.load_table(__without_bodies(decode_values(d.get("foes", {}))), s.foes)
 	StateRecord.load_table(decode_values(d.get("ai_hosts", {})), s.ai_hosts)

@@ -25,7 +25,7 @@ func _battle(men: int) -> Dictionary:
 		if Units.within(Units.at_m(repo, state, code), Units.at_m(repo, state, foe), 2000):
 			own = code
 	for code: String in [own, foe]:
-		assert_false(Personnel.replace(repo, state, code, men).has("error"))
+		assert_true(Personnel.replace(repo, state, code, men).is_ok())
 	BattleContacts.discover_contacts(repo, state)
 	return BattleSystem.battle_of(state, foe)
 

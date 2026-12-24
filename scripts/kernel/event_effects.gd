@@ -312,8 +312,8 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					var d: Character = state.characters[late]
 					d.change_attribute("health", -int(d.attributes.get("health", 0)), why, state.tick)
 					var post := MilitaryRoster.person_died(data, state, late, why)
-					if post.has("error"):
-						push_error("EventEffects: %s" % [post["error"]])
+					if not post.is_ok():
+						push_error("EventEffects: %s" % [post.error])
 					results.append(Deed.new("die", __vacate(state, late), late, why))
 			"faction_found":
 				# faction_found:<faction>:<stage>:<commitment>:<members> — a faction

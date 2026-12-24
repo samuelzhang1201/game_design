@@ -24,7 +24,7 @@ func _fixture(supplies: int) -> Dictionary:
 	codes.sort()
 	var code := String(codes[0])
 	repo.balance["army_supply_per_head_permille"] = 3000 # 1000 commoners still use 3000 a month.
-	assert_false(Personnel.replace(repo, state, code, 1000).has("error"))
+	assert_true(Personnel.replace(repo, state, code, 1000).is_ok())
 	var entry := Regiment.edit_of(state, code)
 	entry.morale = 100
 	entry.training = 100
@@ -66,16 +66,12 @@ func _join_fixture(martial: int, boldness: int) -> Dictionary:
 			break
 	assert_not_null(officer, "opening unit had a named officer before replacement")
 	var person := officer.person_id
-	assert_false(Personnel.move(f.repo, f.state, f.code, "fit", "released", 1).has("error"))
-	var raised := MilitaryRoster.mobilize(f.repo, f.state, "gait:officer", [{
-		"id": "gait:officer", "unit_code": f.code,
-		"source_province": officer["source_province"],
-		"source_population_field": officer["source_population_field"],
-		"identity": "noble", "family_name": officer["family_name"],
-		"person_id": person, "stage": "active", "count": 1}], "Gait fixture officer")
-	assert_false(raised.has("error"), str(raised))
+	assert_true(Personnel.move(f.repo, f.state, f.code, "fit", "released", 1).is_ok())
+	var raised := MilitaryRoster.mobilize(f.repo, f.state, "gait:officer", [MilitaryCohort.of("gait:officer", f.code, officer["source_province"], officer["source_population_field"],
+			"noble", 1, "active", officer["family_name"], person)], "Gait fixture officer")
+	assert_true(raised.is_ok(), str(raised.error))
 	var assigned := MilitaryCommanders.assign(f.repo, f.state, f.code, person, "Gait fixture appointment")
-	assert_false(assigned.has("error"), str(assigned))
+	assert_true(assigned.is_ok(), str(assigned.error))
 	f.repo.balance["army_supply_per_head_permille"] = 2995 # floor((999 + 3) × 2995 / 1000) = 3000, including the officer.
 	f.state.characters[person].skills["sk_martial"] = martial
 	f.state.characters[person].attributes["boldness"] = boldness
@@ -115,7 +111,7 @@ func test_a_withdrawal_march_runs_and_pays_the_increment() -> void:
 
 func test_wounded_keep_only_their_base() -> void:
 	var f := _context_fixture("withdrawal")
-	assert_false(Personnel.move(f.repo, f.state, f.code, "fit", "wounded", 500).has("error"))
+	assert_true(Personnel.move(f.repo, f.state, f.code, "fit", "wounded", 500).is_ok())
 	Regiment.edit_of(f.state, f.code).tie.disengaging = 1
 	_begin(f)
 	_substeps(f.repo, f.state, 0, 10)
@@ -127,7 +123,7 @@ func test_wounded_keep_only_their_base() -> void:
 
 func test_json_mid_day_equals_straight_through() -> void:
 	var straight := _context_fixture("withdrawal")
-	assert_false(Personnel.move(straight.repo, straight.state, straight.code, "fit", "wounded", 500).has("error"))
+	assert_true(Personnel.move(straight.repo, straight.state, straight.code, "fit", "wounded", 500).is_ok())
 	Regiment.edit_of(straight.state, straight.code).tie.disengaging = 1
 	_begin(straight)
 	_substeps(straight.repo, straight.state, 0, 3)
@@ -399,7 +395,7 @@ func test_key_point_never_uses_hidden_enemy_truth() -> void:
 
 func test_key_point_running_fraction_and_food_survive_json() -> void:
 	var f := _key_point_fixture()
-	assert_false(Personnel.move(f.repo, f.state, f.code, "fit", "wounded", 500).has("error"))
+	assert_true(Personnel.move(f.repo, f.state, f.code, "fit", "wounded", 500).is_ok())
 	_begin(f)
 	_substeps(f.repo, f.state, 0, 3)
 	assert_eq(int(f.state.regiments[f.code].march.run_supply_rem), 5000)

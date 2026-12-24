@@ -126,7 +126,7 @@ func test_the_host_counts_live_people() -> void:
 	var changes: Array[MenMove.OfUnit] = [
 		MenMove.OfUnit.new(fleet_code, "fit", "wounded", 3), MenMove.OfUnit.new(fleet_code, "fit", "dead", 2),
 		MenMove.OfUnit.new(fleet_code, "fit", "captured_current", 4), MenMove.OfUnit.new(fleet_code, "fit", "released", 5)]
-	assert_false(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transfer_units(session.kernel.data, st, "dashboard:casualties", changes, "dashboard casualty fixture")).has("error"))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transfer_units(session.kernel.data, st, "dashboard:casualties", changes, "dashboard casualty fixture")).is_ok())
 	session.fixture()
 	var expected := fleet_people - 11
 	assert_eq(int(dashboard._host_of().fleet), expected, "wounded remain under arms; captives and terminal states do not")

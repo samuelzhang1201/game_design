@@ -83,8 +83,8 @@ func test_the_column_follows_the_state_while_it_is_up() -> void:
 			cohort_id = id
 			break
 	assert_ne(cohort_id, "")
-	assert_false(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(session.kernel.data, st, "host:wounds", [
-		MenMove.OfCohort.new(cohort_id, "fit", "wounded", 3)], "a bad winter")).has("error"))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(session.kernel.data, st, "host:wounds", [
+		MenMove.OfCohort.new(cohort_id, "fit", "wounded", 3)], "a bad winter")).is_ok())
 	r.set_army_view(true)
 	await wait_process_frames(2)
 	var panel: MilitaryPanel = r.current_screen.military_panel()
@@ -97,8 +97,8 @@ func test_the_column_follows_the_state_while_it_is_up() -> void:
 		if row.dimension == "infantry":
 			before = row.value
 	assert_eq(int(before), infantry, "the host includes its wounded people")
-	assert_false(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(session.kernel.data, st, "host:dead", [
-		MenMove.OfCohort.new(cohort_id, "fit", "dead", 5)], "a hard march")).has("error"))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(session.kernel.data, st, "host:dead", [
+		MenMove.OfCohort.new(cohort_id, "fit", "dead", 5)], "a hard march")).is_ok())
 	session.fixture()
 	await wait_process_frames(2)
 	for row in panel.arms_chart().rows:

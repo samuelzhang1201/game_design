@@ -63,7 +63,7 @@ func test_the_month_returns_wounded_and_the_days_eat_the_supplies() -> void:
 	var r: Dictionary = _mine().filter(func(unit: Dictionary) -> bool: return String(unit.get("is_naval", "0")) != "1" and ArmySystem.headcount(repo, unit) >= 250)[0]
 	var code := String(r["regiment_code"])
 	var use := ArmyStores.supply_use(repo, r, s)
-	assert_false(Personnel.move(repo, s, code, "fit", "wounded", 250).has("error"))
+	assert_true(Personnel.move(repo, s, code, "fit", "wounded", 250).is_ok())
 	Regiment.edit_of(s, code).supplies = use + 5
 	# Morale follows the stores in hand as the month turns; the month itself
 	# is eaten a day at a time.
@@ -138,9 +138,9 @@ func test_wounded_never_exceed_the_headcount() -> void:
 	var code := String(r["regiment_code"])
 	var heads := int(MapRegiments.regiment_size(repo, r))
 	var before := StateRecord.save_table(s.military_cohorts)
-	assert_true(Personnel.move(repo, s, code, "fit", "wounded", heads * 10).has("error"))
+	assert_false(Personnel.move(repo, s, code, "fit", "wounded", heads * 10).is_ok())
 	assert_eq(StateRecord.save_table(s.military_cohorts), before, "an impossible loss is rejected atomically")
-	assert_false(Personnel.move(repo, s, code, "fit", "wounded", heads).has("error"))
+	assert_true(Personnel.move(repo, s, code, "fit", "wounded", heads).is_ok())
 	ArmySystem.settle_month(repo, s)
 	assert_lte(ArmySystem.wounded_count(repo, s, code), heads)
 	assert_gte(ArmySystem.wounded_count(repo, s, code), 0)
@@ -169,7 +169,7 @@ func test_state_of_reads_without_writing() -> void:
 func test_the_state_survives_a_save() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := String(_mine()[0]["regiment_code"])
-	assert_false(Personnel.move(repo, s, code, "fit", "wounded", 12).has("error"))
+	assert_true(Personnel.move(repo, s, code, "fit", "wounded", 12).is_ok())
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(ArmySystem.wounded_count(repo, back, code), 12)
 	assert_eq(back.regiments[code].morale, 70)
@@ -177,6 +177,6 @@ func test_the_state_survives_a_save() -> void:
 func test_the_tick_settles_the_regiments() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := String(_mine()[0]["regiment_code"])
-	assert_false(Personnel.move(repo, s, code, "fit", "wounded", 250).has("error"))
+	assert_true(Personnel.move(repo, s, code, "fit", "wounded", 250).is_ok())
 	TickEngine.new(repo).advance(s)
 	assert_eq(ArmySystem.wounded_count(repo, s, code), 200)

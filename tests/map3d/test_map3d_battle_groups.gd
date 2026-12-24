@@ -71,7 +71,7 @@ func test_a_unit_stands_in_four_files_by_three_ranks_and_thins_from_the_back() -
 		assert_almost_eq(files[i + 1] - files[i], pitch.x, 0.01, "the files stand a pitch apart")
 	assert_eq(SaveLoad.state_hash(state), frozen, "drawing leaves the kernel's state as it was")
 	# the dead leave the block from its back; those left keep their places
-	assert_false(Personnel.move(repo, state, foe, "fit", "dead", 160).has("error"))
+	assert_true(Personnel.move(repo, state, foe, "fit", "dead", 160).is_ok())
 	frozen = SaveLoad.state_hash(state)
 	var after := Map3DBattleGroups.sample(ctx, ctx.game, foe)
 	assert_eq((after["rows"] as Array).size(), 9, "790 men left: he is reckoned at three quarters")
@@ -270,10 +270,9 @@ func test_a_unit_starts_as_twelve_figures_whatever_its_headcount() -> void:
 	var path := MilitaryPopulation.path(origin.source_province, origin.source_population_field)
 	state.world[path] = maxi(int(WorldLedger.value_of(repo, state, path)), MilitaryPopulation.occupied(state, origin.source_province, origin.source_population_field) + 20000)
 	var before := SaveLoad.state_hash(state)
-	var refused := MilitaryRoster.mobilize(repo, state, "oversized-model-input", [{"id": "oversized-model-input", "unit_code": code,
-		"source_province": origin.source_province, "source_population_field": origin.source_population_field,
-		"identity": "commoner", "stage": "active", "count": 10000}], "Rejected oversized model fixture")
-	assert_true(refused.has("error"))
+	var refused := MilitaryRoster.mobilize(repo, state, "oversized-model-input", [MilitaryCohort.of("oversized-model-input", code, origin.source_province, origin.source_population_field,
+			"commoner", 10000)], "Rejected oversized model fixture")
+	assert_false(refused.is_ok())
 	assert_eq(SaveLoad.state_hash(state), before)
 
 

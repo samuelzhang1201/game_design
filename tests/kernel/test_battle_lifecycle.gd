@@ -281,8 +281,8 @@ func test_round_matches_hand_computed_tier() -> void:
 	_place(s, p, _spot(s))
 	_foe(s, f, _spot(s) + Vector2i(1000, 0))
 	# exactly 400 fit men a side (a unit is at most army_split_cap_men)
-	assert_false(People.move(repo, s, p, "fit", "dead", _heads(p) - 400, "prior_player_loss").has("error"))
-	assert_false(People.move(repo, s, f, "fit", "dead", _heads(f) - 400, "prior_foe_loss").has("error"))
+	assert_true(People.move(repo, s, p, "fit", "dead", _heads(p) - 400, "prior_player_loss").is_ok())
+	assert_true(People.move(repo, s, f, "fit", "dead", _heads(f) - 400, "prior_foe_loss").is_ok())
 	var morale_p: int = s.regiments[p].morale
 	var morale_f: int = s.foes[f].morale
 	BattleSystem.settle_day(repo, s)
@@ -454,7 +454,7 @@ func test_hold_stance_never_retreats() -> void:
 		var f: String = _theirs()[0]
 		_place(s, p, _spot(s))
 		_foe(s, f, _spot(s) + Vector2i(1000, 0))
-		assert_false(People.move(repo, s, p, "fit", "dead", _heads(p) - 20, "hopeless_odds").has("error"))   # a handful left: hopeless odds
+		assert_true(People.move(repo, s, p, "fit", "dead", _heads(p) - 20, "hopeless_odds").is_ok())   # a handful left: hopeless odds
 		Regiment.edit_of(s, p).stance = stance
 		BattleSystem.settle_day(repo, s)
 		if stance == "hold":

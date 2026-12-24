@@ -991,8 +991,10 @@ func test_the_last_night_holds_wherever_the_war_left_malvern() -> void:
 			var s := __council_of(DEATH, 24)
 			var cohort := String(MilitaryIndex.cohorts_of(s, OLD_MAN)[0])
 			var lost: Array[MenMove.OfCohort] = [MenMove.OfCohort.new(cohort, "fit", place, 1)]
-			var took := MilitaryRoster.transition(data, s, "field", lost, "the field") if place == "dead" else __take(s, lost)
-			assert_false(took.has("error"), str(took))
+			if place == "dead":
+				assert_true(MilitaryRoster.transition(data, s, "field", lost, "the field").is_ok(), said)
+			else:
+				assert_false(__take(s, lost).has("error"), said)
 			EventSystem.new(data).apply_choice(answer, s)
 			assert_true(MilitaryRoster.is_dead(s, OLD_MAN), said)
 			assert_eq(s.military_cohorts[cohort].dead, 1, said)

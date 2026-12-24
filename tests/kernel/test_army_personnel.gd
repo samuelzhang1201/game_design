@@ -41,14 +41,12 @@ func before_each() -> void:
 	_mobilize(code, 100)
 
 func _mobilize(unit: String, count: int) -> void:
-	var result := Roster.mobilize(repo, state, "raise:" + unit, [{"id": "cohort:" + unit, "unit_code": unit,
-		"source_province": province, "source_population_field": "rural_population", "identity": "commoner",
-		"family_name": "", "stage": "active", "count": count}], "Test enlistment")
-	assert_false(result.has("error"), str(result))
+	var result := Roster.mobilize(repo, state, "raise:" + unit, [MilitaryCohort.of("cohort:" + unit, unit, province, "rural_population", "commoner", count)], "Test enlistment")
+	assert_true(result.is_ok(), str(result.error))
 
 func _move(id: String, from_status: String, to_status: String, count: int, unit := "") -> void:
 	var result := Roster.transfer_units(repo, state, id, [MenMove.OfUnit.new(code if unit == "" else unit, from_status, to_status, count)], "Test personnel transfer")
-	assert_false(result.has("error"), str(result))
+	assert_true(result.is_ok(), str(result.error))
 
 func test_crew_capacity_does_not_multiply_full_strength_equipment_power() -> void:
 	var types := repo.world_table("military", "unit_types")

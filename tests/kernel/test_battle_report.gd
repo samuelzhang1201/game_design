@@ -531,8 +531,8 @@ func test_under_arms_does_not_count_the_dead() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var code: String = _mine()[0]
 	var heads := MilitaryRoster.living(s, code)
-	assert_false(People.move(repo, s, code, "fit", "dead", 123, "reported_dead").has("error"))
-	assert_false(People.move(repo, s, code, "fit", "wounded", 45, "reported_wounded").has("error"))
+	assert_true(People.move(repo, s, code, "fit", "dead", 123, "reported_dead").is_ok())
+	assert_true(People.move(repo, s, code, "fit", "wounded", 45, "reported_wounded").is_ok())
 	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
 	var under := ""
 	for st: Dictionary in card["stats"]:

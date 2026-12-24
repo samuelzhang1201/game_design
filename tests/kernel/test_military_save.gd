@@ -9,7 +9,8 @@ func test_personnel_and_pending_recruitment_survive_json() -> void:
 		"military_cohorts": {"cohort": {"id": "cohort", "unit_code": "unit", "source_province": "p",
 			"source_population_field": "rural_population", "identity": "commoner", "family_name": "",
 			"initial": 210, "fit": 80, "wounded": 20, "captured_current": 60, "dead": 40, "released": 10, "stage": "active"}},
-		"military_events": {"battle:1:loss": {"changes": [{"count": 40}], "result": {"status": "applied"}}},
+		"military_events": {"battle:1:loss": {"request_digest": "d", "reason": "a loss",
+			"moves": [{"cohort_id": "cohort", "from": "fit", "to": "dead", "count": 40}]}},
 		"recruitment_projects": {"project": __levy().to_dict()},
 		"military_migration": {"version": 1, "pending": true, "unit_map": {"unit": ["unit", "unit_2"]}},
 	}

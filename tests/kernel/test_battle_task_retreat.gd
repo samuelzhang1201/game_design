@@ -194,8 +194,8 @@ func test_retreating_recipient_does_not_cancel_allied_attack_or_pay_attack_suppl
 	_fight(f)
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.other).kind, "attack")
 	assert_eq(int(f.battle.rounds), 1)
-	var costs: Array = f.state.military_events.values().filter(func(e: Dictionary) -> bool:
-		return e.get("request", {}).get("kind") == "battle_round")
+	var costs: Array = f.state.military_events.keys().filter(func(id: String) -> bool:
+		return id.begins_with("battle:") and not id.ends_with(":personnel"))
 	assert_eq(costs.size(), 1, "one atomic round writer")
 	@warning_ignore("integer_division")
 	var abandoned := 10000 * int(f.repo.bal("battle_retreat_supply_loss_permille")) / 1000

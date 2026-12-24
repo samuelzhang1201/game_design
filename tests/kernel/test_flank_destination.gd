@@ -28,7 +28,7 @@ func _fixture() -> Dictionary:
 	Play.place(repo, state, a, BASE, ArmySystem.ORDER_STANDBY)
 	Play.place(repo, state, enemy, BASE + Vector2i(AHEAD_M, 0), ArmySystem.ORDER_STANDBY)
 	for code: String in [a, enemy]:
-		assert_false(Personnel.replace(repo, state, code, 50).has("error"))
+		assert_true(Personnel.replace(repo, state, code, 50).is_ok())
 		Regiment.edit_of(state, code).supplies = 100000
 		Regiment.edit_of(state, code).morale = 100
 		Regiment.edit_of(state, code).stance = "hold"
@@ -264,7 +264,7 @@ func test_a_target_with_only_wounded_ends_the_flank() -> void:
 	var f := _fixture()
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "flank").status, "received")
 	f.state.battles.clear()
-	assert_false(Personnel.move(f.repo, f.state, f.enemy, "fit", "wounded", 50).has("error"))
+	assert_true(Personnel.move(f.repo, f.state, f.enemy, "fit", "wounded", 50).is_ok())
 	BattleTaskSystem.track_day(f.repo, f.state)
 	assert_eq(BattleTaskSystem.current(f.state, f.a).status, "completed")
 	assert_eq(Units.at_m(f.repo, f.state, f.a), BASE)

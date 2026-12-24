@@ -439,7 +439,7 @@ func test_failed_round_retry_keeps_one_event_and_one_paid_receipt() -> void:
 	assert_eq(blocked.status, "blocked")
 	var token := String(blocked.decision.token)
 	assert_eq(engine.resolve_decision(f.state, token, "rally").status, "accepted")
-	f.state.military_events["battle:430:round:2"] = {"request": {"conflict": true}, "result": {}}
+	PersonnelReceipt.file(f.state, "battle:430:round:2", {"conflict": true})
 	assert_eq(engine.resolve_day(f.state).status, "error")
 	var once := SaveLoad.state_hash(f.state)
 	assert_eq(engine.resolve_day(f.state).status, "error")

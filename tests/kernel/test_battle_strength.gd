@@ -89,10 +89,8 @@ func _unit_fixture() -> Array:
 	repo.balance["recruitment_eligible_permille"] = 1000
 	for pair: Array in [["commoner", 570], ["noble", 30]]:
 		var identity := String(pair[0])
-		var raised := MilitaryRoster.mobilize(repo, state, "strength:" + identity, [{"id": identity,
-			"unit_code": code, "source_province": province, "source_population_field": "rural_population",
-			"identity": identity, "family_name": "", "stage": "active", "count": int(pair[1])}], "Strength test enlistment")
-		assert_false(raised.has("error"), str(raised))
+		var raised := MilitaryRoster.mobilize(repo, state, "strength:" + identity, [MilitaryCohort.of(identity, code, province, "rural_population", identity, int(pair[1]))], "Strength test enlistment")
+		assert_true(raised.is_ok(), str(raised.error))
 	Regiment.edit_of(state, code).training = 30
 	Regiment.edit_of(state, code).morale = 80
 	Regiment.edit_of(state, code).supplies = 100000

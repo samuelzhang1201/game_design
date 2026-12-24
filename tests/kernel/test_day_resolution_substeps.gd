@@ -355,7 +355,7 @@ func test_second_battle_does_not_replay_first() -> void:
 			if String(table[code].order) != ArmySystem.ORDER_MARCH:
 				continue
 			_infantry_equipment(repo, state, code, 100)
-			assert_false(Personnel.replace(repo, state, code, ArmySystem.personnel_capacity(repo, state.army_roster[code])).has("error"))
+			assert_true(Personnel.replace(repo, state, code, ArmySystem.personnel_capacity(repo, state.army_roster[code])).is_ok())
 	# One pair fights in substep zero; the other still marches to later contact.
 	var player := String(Play.land_regiments(repo, 1)[0])
 	var foe := String(state.foes.keys()[0])

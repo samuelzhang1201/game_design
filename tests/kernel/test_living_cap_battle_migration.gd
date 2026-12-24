@@ -121,14 +121,14 @@ func test_new_child_without_a_task_holds_under_an_attacking_side() -> void:
 	assert_true(BattleTaskSystem.current(state, children[1]).is_empty())
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], children[1]).kind, "hold", "New detachment receives no inherited side attack")
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], original).kind, "attack")
-	var events := state.military_events.duplicate(true)
+	var events := StateRecord.save_table(state.military_events)
 	var child: String = children[1]
 	state.unit_tasks[child] = {"current_id": "received-advance", "orders": {"received-advance": {
 		"status": "received", "request": {"id": "received-advance", "battle_id": 7, "task": "advance", "target_unit": "", "source": "player"}}}}
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], child).kind, "attack", "A genuine received task overrides migration hold")
 	state.battles[0].actions.att.kind = "retreat"
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], child).kind, "retreat", "Rout and actual withdrawal still take precedence")
-	assert_eq(state.military_events, events)
+	assert_eq(StateRecord.save_table(state.military_events), events)
 
 
 func test_unrelated_idle_units_migrate_while_a_frozen_round_waits() -> void:
