@@ -11,6 +11,10 @@ const FRAMES := 120  ## a day of the clock, as this suite steps it
 var __share := 0.0
 
 
+func after_each() -> void:
+	Intel.dev_all = false
+
+
 ## A battle on the morning its lines close, the crown's last unit horse with `tactic`, and the layer that
 ## draws it; the foe's first unit came `losses` times as strong as it stands.
 func _field(tactic: String, att := ["cavalry"], def := ["infantry"], losses := 1) -> Dictionary:
