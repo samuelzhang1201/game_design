@@ -62,6 +62,12 @@ func _batches() -> Dictionary:
 	return out
 
 
+## The farms round `at`, all of them ready.
+func _show(at: Vector2) -> void:
+	_farms.refresh(at)
+	_farms.finish()
+
+
 func test_a_farm_is_no_settlement() -> void:
 	assert_eq(Map3DHouses.only(_all, false).keys(), [_burg])
 	assert_eq(Map3DHouses.only(_all, true).keys(), ["manor_7", "manor_8", "manor_9"])
@@ -74,16 +80,16 @@ func test_a_mill_stands_alone_like_a_farm() -> void:
 
 
 func test_the_farms_in_reach_are_a_batch_a_type_and_square() -> void:
-	assert_true(_farms.refresh(Vector2.ZERO))
+	_show(Vector2.ZERO)
 	assert_eq(_farms.shown(), ["manor_7", "manor_8"] as Array[String])
 	assert_eq(_batches(), {"farm_cottage_a_0_0": 1, "farm_byre_0_0": 1, "farm_cottage_a_-1_0": 2, "farm_barn_b_-1_0": 1},
 		"the two farms are off the screen each by itself")
-	_farms.refresh(Vector2(_repo.bal("map3d_farm_view_m") + 1000.0, 0.0))
+	_show(Vector2(_repo.bal("map3d_farm_view_m") + 1000.0, 0.0))
 	assert_eq(_batches().values(), [1], "the far one alone, and no batch left of the others")
 
 
 func test_a_farm_stands_on_the_ground_in_the_houses_meshes() -> void:
-	_farms.refresh(Vector2.ZERO)
+	_show(Vector2.ZERO)
 	var clear := _repo.bal("map3d_house_seat_clear_m")
 	for type: String in _farms.transforms():
 		for t: Transform3D in _farms.transforms()[type]:
@@ -105,6 +111,7 @@ func test_a_small_move_cuts_nothing_again() -> void:
 
 func test_from_far_out_no_farm_is_drawn() -> void:
 	_ctx.cam.camera_moved.emit()
+	_farms.finish()
 	assert_false(_farms.shown().is_empty())
 	_ctx.cam.distance = _repo.bal("map3d_farm_lod_m") + 1.0
 	_ctx.cam.camera_moved.emit()
@@ -117,23 +124,37 @@ func test_from_far_out_no_farm_is_drawn() -> void:
 		assert_true(node.visible, String(node.name))
 
 
+## A zoom in finds the farms seated: the frame that first shows them does none of that work.
+func test_farms_are_made_ready_before_the_camera_is_near() -> void:
+	_ctx.cam.target = Vector2.ZERO
+	_ctx.cam.distance = _repo.bal("map3d_farm_lod_m") + 1.0
+	_ctx.cam.camera_moved.emit()
+	_houses.build()
+	for i in 20:
+		_farms._process(0.0)
+	assert_true(_batches().is_empty(), "none is drawn yet")
+	_ctx.cam.distance = 1000.0
+	_ctx.cam.camera_moved.emit()
+	assert_eq(_batches().size(), 4, "all of them stand in the first frame")
+
+
 func test_the_yard_is_the_villages_dirt() -> void:
 	var aprons := Map3DLayerAprons.new()
 	aprons.dirt_material = load("res://scenes/map3d/materials/apron_dirt.tres")
 	add_child_autofree(aprons)
 	aprons.bind(_ctx, _ctx.cam, _houses)
 	_farms.aprons = aprons
-	_farms.refresh(Vector2.ZERO)
+	_show(Vector2.ZERO)
 	assert_eq(_batches().get("farm_dirt", 0), 5, "one under each building")
-	_farms.refresh(Vector2(500000.0, 0.0))
+	_show(Vector2(500000.0, 0.0))
 	assert_true(_batches().is_empty(), "and none where no farm is")
 
 
 func test_new_house_meshes_make_new_farms() -> void:
-	_farms.refresh(Vector2.ZERO)
+	_show(Vector2.ZERO)
 	_houses.build()
 	assert_eq(_farms.get_child_count(), 0, "the old batches wore the old meshes")
-	_farms.refresh(Vector2.ZERO)
+	_show(Vector2.ZERO)
 	assert_same((_farms.get_node("farm_byre_0_0") as MultiMeshInstance3D).multimesh.mesh, _houses.mesh_of("byre"))
 
 

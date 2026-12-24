@@ -407,6 +407,7 @@ func _sync_unit_mode(force: bool = false) -> void:
 	var changed := next != _mode.symbols
 	_mode.symbols = next
 	if _units.shown != (_mode.military and not next): _units.set_shown(_mode.military and not next)
+	elif _mode.military and next and _ctx.cam.distance <= leave * _repo.bal("map3d_unit_ready_ahead"): _units.ready_ahead()
 	_hud.apply_military_mode(next, _mode.military and _loaded, changed or force)
 
 ## Toggle the military presentation together.

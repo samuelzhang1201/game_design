@@ -66,6 +66,34 @@ func test_the_layer_shows_the_fires_of_the_settlements_shown() -> void:
 	assert_eq(layer.find_children("*", "MultiMeshInstance3D", true, false).size(), 3, "the flames, the small piles and the great ones")
 
 
+## Looking for the open ground of many settlements is spread over frames: a frame takes up no more
+## of them than its time allows, and the fires come once all are found.
+func test_the_open_fires_are_found_a_few_a_frame() -> void:
+	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
+	ctx.height_fn = func(p: Vector2) -> float:
+		OS.delay_usec(20)
+		return __ground(p)
+	var layer := Map3DLayerFires.new()
+	layer.flame = load("res://scenes/map3d/materials/fire_flame.tres")
+	layer.wood = load("res://scenes/map3d/materials/town_wall.tres")
+	add_child_autofree(layer)
+	layer.bind(ctx, ctx.cam, ctx.qual, null, null)
+	layer.set_process(false)
+	var houses := {}
+	for i in 30:
+		houses["town_%d" % i] = __village()
+	layer.show_burgs(houses.keys(), houses)
+	layer._process(0.0)
+	assert_eq(layer.__open.size(), 0, "a worker reads the clear ground first")
+	ctx.clear_ground.finish()
+	layer._process(0.0)
+	assert_between(layer.__open.size(), 1, 29)
+	assert_eq(layer.__fires.size(), 0, "none before the last is found")
+	for i in 60:
+		layer._process(0.0)
+	assert_eq(layer.__fires.size(), 30)
+
+
 func test_every_tier_says_how_many_fires_cast_light() -> void:
 	var tiers: Dictionary = SuiteData.repo().graphics_quality
 	for tier: String in tiers:
