@@ -485,7 +485,7 @@ static func _ego(repo: DataRepository, state: GameState, lens: String, focus_id:
 		var found := LedgerResolvers.run(r, repo, state, {"id": focus_id}).filter(
 			func(t: LedgerReading) -> bool: return t.touches(focus_id))
 		for i in found.size():
-			var t := found[i]
+			var t: LedgerReading = found[i]
 			var outward := t.leaves(focus_id)
 			if i == cap:
 				var more := "more:%s:%d" % [r["link_id"], found.size() - cap]
