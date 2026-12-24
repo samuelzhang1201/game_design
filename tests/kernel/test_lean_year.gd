@@ -77,9 +77,9 @@ func test_while_it_lasts_the_realm_pays_its_toll_each_month_with_its_reason() ->
 	var r := engine.advance(s)
 	var why := Msg.make("world.month.hazard", {"hazard": Msg.make("hazard.label.dearth")})
 	var seen := {}
-	for d: Dictionary in r.metric_deltas:
-		if d["reason"] == why:
-			seen[String(d["metric"])] = float(d["delta"])
+	for d in r.metric_deltas:
+		if d.reason == why:
+			seen[d.metric] = d.delta
 	assert_eq(seen, {"unrest": float(k["unrest"]), "peasant_contentment": float(k["contentment"])})
 	s.tick = int(s.hazards["dearth"]["end"])
 	assert_eq(Hazards.realm_toll(repo, s), [], "no toll after the harvest")

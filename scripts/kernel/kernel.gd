@@ -400,9 +400,9 @@ func __battle_view() -> Dictionary:
 func __event_costs() -> Dictionary:
 	return engine.events.costs(state) if state != null else {}
 
-func __apply_event_choice(choice_id: String) -> Dictionary:
+func __apply_event_choice(choice_id: String) -> OrderOutcome.OfEvent:
 	var out := engine.events.apply_choice(choice_id, state)
-	if not out.is_empty():
+	if out != null:
 		__changed = true
 	return out
 
@@ -435,7 +435,7 @@ func __adopt_state(reign: GameState) -> void:
 # --- Orders ---------------------------------------------------------------------
 
 ## One order: {ok, error, outcome}. `error` is ActionSystem.validate's message
-## (Msg; Msg.ok() when the order ran).
+## (Msg; Msg.ok() when the order ran), `outcome` an OrderOutcome, null when refused.
 func __try_execute(req: ActionRequest) -> Dictionary:
 	var err := engine.actions.validate(req, state)
 	if not Msg.is_ok(err):

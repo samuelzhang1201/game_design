@@ -81,10 +81,10 @@ func test_apply_choice_runs_effects_and_signature_drift() -> void:
 	var pc0: float = s.metrics["peasant_contentment"]
 	var out := es.apply_choice("accept", s)
 	assert_eq(s.metrics["peasant_contentment"], pc0 + 2.0)
-	assert_eq(String(out["choice_id"]), "accept")
+	assert_eq(out.choice_id, "accept")
 	assert_true(s.pending_event.is_empty())
 	# tax_incidence +20 signature drifts seated ministers (e.g. Mirella -40 axis)
-	assert_gt(out["drift"].size(), 0)
+	assert_gt(out.drift.size(), 0)
 
 ## A resolved choice's metric effects must carry a human reason
 ## (the choice's own label) so the UI layer can narrate them — see
@@ -93,12 +93,7 @@ func test_apply_choice_metric_effect_carries_choice_label_as_reason() -> void:
 	s.pending_event = {}
 	es._fire("ev_a", s)
 	var out := es.apply_choice("accept", s)
-	var found := false
-	for e in out["effects"]:
-		if String(e.get("kind", "")) == "metric":
-			found = true
-			assert_eq(String(e.get("reason", "")), "Accept the geese")
-	assert_true(found, "ev_a accept has a metric effect to check")
+	assert_eq(out.reasons_under("peasant_contentment"), ["Accept the geese"])
 
 ## A choice's authored pose for the event's presenter (the optional `pose`
 ## column) comes back as a code, through a typed order's EVENT_CHOICE too;
@@ -107,15 +102,15 @@ func test_apply_choice_carries_the_authored_pose() -> void:
 	data.event_choices[1]["pose"] = "afraid"
 	s.pending_event = {}
 	es._fire("ev_a", s)
-	assert_eq(String(es.apply_choice("refuse", s)["pose"]), "afraid")
+	assert_eq(es.apply_choice("refuse", s).pose, "afraid")
 	es._fire("ev_a", s)
-	assert_eq(String(es.apply_choice("accept", s)["pose"]), "")
+	assert_eq(es.apply_choice("accept", s).pose, "")
 	es._fire("ev_a", s)
 	var engine := TickEngine.new(data)
 	engine.events = es
 	var out := OrderPipeline.apply_order(data, s, engine,
 		[ActionRequest.make("EVENT_CHOICE", {"choice_id": "refuse"})], [], {}, "test")
-	assert_eq(String(out["executed"][0]["pose"]), "afraid")
+	assert_eq(out["executed"][0].pose, "afraid")
 
 func test_scheduled_event_fires_regardless_of_roll() -> void:
 	EventEffects.apply("schedule:ev_once:2", s, data)

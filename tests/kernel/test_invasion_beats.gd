@@ -360,7 +360,7 @@ func test_every_variant_plays_to_every_answer() -> void:
 				var t := start.copy()
 				var out := EventSystem.new(repo).apply_choice(choice, t)
 				answered["%s/%s" % [id, choice]] = true
-				assert_gt((out["drift"] as Array).size(), 0, "%s %s moves the council" % [id, choice])
+				assert_gt(out.drift.size(), 0, "%s %s moves the council" % [id, choice])
 				assert_false(TemplateVoicer.line_for(repo, "event_%s_%s" % [id, choice], [], t.tick).contains("[missing"),
 					"%s %s has its outcome line" % [id, choice])
 				var one_of: Array = ["spears_rode", "spears_home", "spears_parley"] if id in SPEARS else OUTCOMES if id in AFTER else ["war_silver_found"]

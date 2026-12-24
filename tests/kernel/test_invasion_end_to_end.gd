@@ -370,7 +370,7 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 		if not s.pending_event.is_empty():
 			presented.append(String(s.pending_event["event_id"]))
 			var first: Dictionary = (s.pending_event["choices"] as Array)[0]
-			assert_false(events.apply_choice(String(first["choice_id"]), s).is_empty(), "answered")
+			assert_not_null(events.apply_choice(String(first["choice_id"]), s), "answered")
 	assert_eq(s.tick, 4, "into the fourth month")
 	assert_eq(_war_floats(s), [], "still no float")
 	gut.p("weak: rumour d%d, cross %s, siege d%d, first contact d%d, fell d%d (%d manors), gold -%d, content -%d, %d opinions; then events %s" % [

@@ -153,11 +153,11 @@ func announce_month(report: TickReport) -> void:
 	var crown := 0.0
 	var lord := 0.0
 	for d in report.metric_deltas:
-		match String(d["metric"]):
+		match d.metric:
 			"treasury":
-				crown += float(d["delta"])
+				crown += d.delta
 			"lord_gold":
-				lord += float(d["delta"])
+				lord += d.delta
 	host.session.publish_news(Msg.make("ui.shell.month_closes", {"crown_signed": roundi(crown), "lord_signed": roundi(lord)}))
 	announce_waiting_matter()
 

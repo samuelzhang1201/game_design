@@ -93,14 +93,14 @@ func test_the_old_signatures_survive_as_law_variants() -> void:
 	var expected := OpinionDrift.apply(repo, twin, up_sig, "x")
 	var out := engine.actions.execute(_law("tax_rate", str(now + 1)), s)
 	var got := {}
-	for d: Dictionary in out["drift"]:
-		got[String(d["character_id"])] = int(d["delta"])
+	for d in out.drift:
+		got[d.character_id] = int(d.delta)
 	var want_drift := {}
-	for d: Dictionary in expected:
-		want_drift[String(d["character_id"])] = int(d["delta"])
+	for d in expected:
+		want_drift[d.character_id] = int(d.delta)
 	assert_gt(want_drift.size(), 0, "raising the tax moves someone")
 	assert_eq(got, want_drift)
-	assert_false((out["params"] as Dictionary).has("delta"), "the direction rides on a copy, not the order")
+	assert_false((out.params as Dictionary).has("delta"), "the direction rides on a copy, not the order")
 
 
 func test_a_suggestion_is_a_law_set() -> void:
@@ -133,7 +133,7 @@ func test_the_tariff_event_moves_the_law() -> void:
 	var id_was := int(s.law_decree["tariff_rate"]["decree_id"])
 	engine.events._fire("ev_07", s)
 	var res := engine.events.apply_choice("tariff", s)
-	assert_false(res.is_empty())
+	assert_not_null(res)
 	assert_eq(int(LawSystem.decreed(repo, s, "tariff_rate")), was + 1)
 	assert_eq(int(s.law_decree["tariff_rate"]["decree_id"]), id_was + 1, "a new decree: older couriers arrive stale")
 	assert_eq(float(s.metrics["tariff_rate"]), float(was + 1), "the mirror follows the decree")
@@ -141,12 +141,12 @@ func test_the_tariff_event_moves_the_law() -> void:
 	assert_gt(provinces.size(), 0)
 	for code: String in provinces:
 		assert_eq(LawSystem.number(repo, s, "tariff_rate", code), was + 1, code + " follows at once")
-	var line := {}
-	for e: Dictionary in res["effects"]:
-		if String(e.get("kind", "")) == "law":
+	var line: EventEffects.LawSet = null
+	for e in res.effects:
+		if e is EventEffects.LawSet:
 			line = e
-	assert_eq(String(line.get("law", "")), "tariff_rate")
-	assert_false(Msg.is_blank(line.get("reason", "")), "an event's law change carries its reason")
+	assert_eq(line.law, "tariff_rate")
+	assert_false(Msg.is_blank(line.reason), "an event's law change carries its reason")
 	assert_true(s.couriers.filter(func(c: Dictionary) -> bool:
 		return String(CourierSystem.first_order(c).get("action_code", "")) == "LAW_SET").is_empty(),
 		"an event is not a courier")
@@ -179,9 +179,9 @@ func test_an_event_law_change_prints_its_ledger_line() -> void:
 	var was := int(LawSystem.decreed(repo, s, "tariff_rate"))
 	engine.events._fire("ev_07", s)
 	var res := engine.events.apply_choice("tariff", s)
-	var line := Words.text(repo, s, OrderPipeline.describe_effects(res["effects"], repo))
+	var line := Words.text(repo, s, OrderPipeline.describe_effects(res.effects, repo))
 	assert_string_contains(line, "Tariff rate %d → %d" % [was, was + 1])
-	assert_string_contains(line, String(res["label"]))
+	assert_string_contains(line, String(res.notes))
 
 
 func test_a_typed_decree_prints_its_reason_not_a_zero() -> void:

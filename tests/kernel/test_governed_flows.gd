@@ -99,7 +99,7 @@ func test_a_venal_steward_skims_the_workshops_and_reports_them_whole() -> void:
 	assert_eq(int(row["make"]), 23, "what reaches the lord's stores: 28 − 5")
 	assert_eq(int(row["claimed"]), 28, "what he reports")
 	var lines := WorkshopSystem.settle_month(data, s)
-	assert_eq(lines[1], {"metric": "lord_strategic", "delta": 23,
+	assert_eq(lines[1].to_dict(), {"metric": "lord_strategic", "delta": 23,
 		"reason": Msg.make("world.reason.war_workshops_make")}, "the lord's stores take only what reached them")
 	assert_eq(s.skims[st.id], {"workshop": 5}, "kept under the flow he skimmed")
 	WorkshopSystem.settle_month(data, s)

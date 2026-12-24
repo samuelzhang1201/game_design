@@ -912,10 +912,8 @@ func _give_order(request: ActionRequest) -> void:
 		# A spy is sent from any land card — manor, province or burg — and
 		# _shown_manor may be stale from an earlier manor card, so a refresh
 		# here would silently swap the shown card for the wrong manor's.
-		var outcome: Dictionary = result.get("outcome", {})
-		for e: Dictionary in outcome.get("effects", []):
-			if String(e.get("metric", "")) == "intel":
-				session.publish_news(e["reason"])
+		for reason: Variant in (result["outcome"] as OrderOutcome).reasons_under("intel"):
+			session.publish_news(reason)
 		return
 	if _on_a_page():
 		_redraw_page()

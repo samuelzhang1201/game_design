@@ -732,10 +732,9 @@ func _run(req: ActionRequest) -> void:
 		session.publish_news(out["error"])
 		return
 	# A draft the order set aside is said even on a stopped clock.
-	var said: Dictionary = out.get("outcome", {})
-	for e: Dictionary in said.get("effects", []):
-		if String(e.get("metric", "")) == "war_draft":
-			session.publish_news(e["reason"])
+	var outcome: OrderOutcome = out["outcome"]
+	for reason: Variant in outcome.reasons_under("war_draft"):
+		session.publish_news(reason)
 	# An order on a stopped clock waits for play — and since
 	# it rides by courier, who waits in the capital with it.
 	if session.clock.speed <= 0 and (req.action_code in ["ARMY_MARCH", "ARMY_GARRISON", "ARMY_STANCE", "ARMY_SEAT"] \
@@ -747,11 +746,9 @@ func _run(req: ActionRequest) -> void:
 		if req.action_code == "ARMY_MARCH":
 			session.publish_news(Msg.make("ui.map.army.will_set_out", {"regiment": code}))
 			return
-	var outcome: Dictionary = out.get("outcome", {})
-	for e: Dictionary in outcome.get("effects", []):
-		if String(e.get("metric", "")) == "army":
-			session.publish_news(e["reason"])
-			return
+	var told := outcome.reasons_under("army")
+	if not told.is_empty():
+		session.publish_news(told[0])
 
 
 func _set_aim(code: String) -> void:

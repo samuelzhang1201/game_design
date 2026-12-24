@@ -63,7 +63,7 @@ func test_the_courier_swaps_the_two() -> void:
 	var out := ActionSystem.new(repo).execute(_seat_req(String(x["camper"])), s)
 	assert_eq(s.couriers.size(), 1, "one courier rides")
 	assert_eq(ArmyGround.seat_of(repo, s, String(x["town"])), String(x["seat"]), "nothing moves until he arrives")
-	assert_true(out.has("effects"))
+	assert_false(out.effects.is_empty())
 	_ride_all(s)
 	assert_eq(ArmyGround.seat_of(repo, s, String(x["town"])), String(x["camper"]))
 	assert_eq(ArmyRoute.position_of(repo, s, Units.row(repo, String(x["seat"]), s)), camp_at)

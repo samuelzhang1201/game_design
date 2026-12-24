@@ -315,7 +315,7 @@ func _on_suggestion(sug: Dictionary, btn: Button) -> void:
 		return
 	var line: String = TemplateVoicer.line_for(session.kernel.data,
 		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick)
-	_log("herald", line + _promise_kept_suffix(result["outcome"]["effects"]))
+	_log("herald", line + _promise_kept_suffix(result["outcome"]))
 	if is_instance_valid(btn):  # a month closed meanwhile brought new ones
 		btn.disabled = true  # only this button - the rest are still valid orders
 
@@ -331,17 +331,17 @@ func _on_free_text_submitted(text: String) -> void:
 		if not res["ok"]:
 			_log("herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.cannot", {"why": CourtWords.error_of(res)}))
 		else:
-			for outcome in res["executed"]:
-				if String(outcome["action_code"]) == "EVENT_CHOICE":
-					_log("herald", Words.text(session.kernel.data, session.kernel.state, outcome["notes"]))
+			for outcome: OrderOutcome in res["executed"]:
+				if outcome is OrderOutcome.OfEvent:
+					_log("herald", Words.text(session.kernel.data, session.kernel.state, outcome.notes))
 					continue
 				# The in-character reply IS the consult's voice — skip its
 				# canned outcome template.
-				if res.has("reply") and String(outcome["action_code"]) == "COUNCIL_CONSULT":
+				if res.has("reply") and outcome.action_code == "COUNCIL_CONSULT":
 					continue
 				var line: String = TemplateVoicer.line_for(session.kernel.data,
-					"outcome_" + String(outcome["action_code"]), [], session.kernel.state.tick)
-				_log("herald", line + _promise_kept_suffix(outcome["effects"]))
+					"outcome_" + outcome.action_code, [], session.kernel.state.tick)
+				_log("herald", line + _promise_kept_suffix(outcome))
 			for rej in res["rejected"]:
 				_log("herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.cannot", {"why": rej["error"]}))
 			# The speaker's narrative, then the ledger lines that actually
@@ -368,11 +368,10 @@ func ask_about(text: String) -> void:
 ## ActionSystem.execute's promise loop), with no template lookup of its own;
 ## its reason string IS the line ("a promise kept: <label>"), so it's
 ## appended verbatim rather than routed through TemplateVoicer.line_for.
-func _promise_kept_suffix(effects: Array) -> String:
+func _promise_kept_suffix(outcome: OrderOutcome) -> String:
 	var suffix := ""
-	for e in effects:
-		if String(e.get("metric", "")) == "promise":
-			suffix += " " + Words.text(session.kernel.data, session.kernel.state, e["reason"])
+	for reason: Variant in outcome.reasons_under("promise"):
+		suffix += " " + Words.text(session.kernel.data, session.kernel.state, reason)
 	return suffix
 
 ## Plain-Label log line, newest last, capped at LOG_CAP (no portraits, no

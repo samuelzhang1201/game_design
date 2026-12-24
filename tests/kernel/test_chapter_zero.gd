@@ -1155,12 +1155,12 @@ func test_the_manor_shown_can_take_the_mill() -> void:
 	var s := __at_the_accounts()
 	var stores := float(s.metrics["lord_civil"])
 	var out := EventSystem.new(data).apply_choice("show_me", s)
-	var shown: Array = (out["effects"] as Array).filter(
-		func(e: Dictionary) -> bool: return String(e["kind"]) == "show_manor")
+	var shown := out.effects.filter(func(e: Effect) -> bool:
+		return e is EventEffects.Deed and (e as EventEffects.Deed).kind == "show_manor")
 	assert_eq(shown.size(), 1)
 	assert_true(s.manor_works.is_empty())
 	assert_eq(float(s.metrics["lord_civil"]), stores)
-	var req := ActionRequest.make("MANOR_BUILD", {"cell": int(shown[0]["manor"]), "building": "mill"})
+	var req := ActionRequest.make("MANOR_BUILD", {"cell": (shown[0] as EventEffects.Deed).manor, "building": "mill"})
 	assert_eq(ActionSystem.new(data).validate(req, s), Msg.ok())
 
 
