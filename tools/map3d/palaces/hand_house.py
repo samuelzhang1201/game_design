@@ -196,9 +196,10 @@ def shell(m, sides, y0, y1, smooth=False, shade=1.0, dark=0.12):
             o["c"] += [[shade, shade, shade, 1.0]] * 3
 
 
-def light(m, f, u, sill, w, tall):
-    """One window, made once: three lights in an oak frame."""
-    f.box(m, u - w / 2, u + w / 2, sill, sill + tall, -0.2, 0.05, "glass", shade=lamp(f.p(u, sill, 0.0)))
+def light(m, f, u, sill, w, tall, lit=True):
+    """One window, made once: three lights in an oak frame. Not `lit`: its number is 0, which
+    the night leaves dark, for a barn or a stable."""
+    f.box(m, u - w / 2, u + w / 2, sill, sill + tall, -0.2, 0.05, "glass", shade=lamp(f.p(u, sill, 0.0)) if lit else 0.0)
     if not near(1):
         return
     bars = [(-w / 2 - 0.22, -w / 2), (w / 2, w / 2 + 0.22)]

@@ -9,7 +9,8 @@ one looks over it into the stalls, at the manger along the back wall and the lit
 (the byre's, cottages/build_cottages.py). At the right end a bay stands open on an oak post for
 the cart and the hay, with the ladder to the loft. Over the middle door a gabled loft door breaks
 the eaves, a hoist beam over it. Before the front a stone trough and a mounting block. One small
-light in the left gable, where the groom sleeps. The doors face +z.
+light in the left gable, which the night leaves dark: a stable shows no lit window. The doors
+face +z.
 
 The file holds the stable four times, each time with less on it: its four levels of detail
 (palaces/hand_house.py). Three kinds of surface, laid on the barns' atlas
@@ -100,7 +101,7 @@ def bay(k):
 
 
 def loft(k):
-    """The loft door breaking the eaves over the middle stall, its hoist beam; the groom's light."""
+    """The loft door breaking the eaves over the middle stall, its hoist beam; the gable's dark light."""
     d = Face(LOFT_X, HZ, "+z")
     body(k.rock, d, LOFT_HALF, LOFT_DEEP, EAVE - 0.2, LOFT_EAVE, LOFT_APEX)
     roof(k, d, LOFT_HALF, LOFT_DEEP, LOFT_EAVE, LOFT_APEX, 0.3, 0.5, tails=False, back=0.0)
@@ -108,7 +109,7 @@ def loft(k):
     if near(1):
         d.box(k.oak, -1.0, 1.0, LOFT_EAVE - 0.1, LOFT_EAVE + 0.2, -0.1, 0.14, TIMBER)
         timber(k.oak, (LOFT_X, LOFT_EAVE + 0.55, HZ - 0.3), (LOFT_X, LOFT_EAVE + 0.55, HZ + 1.7), 0.22, 0.26)
-    light(k.oak, Face(-HX, 0.0, "-x"), 0.0, 7.0, 0.9, 0.9)
+    light(k.oak, Face(-HX, 0.0, "-x"), 0.0, 7.0, 0.9, 0.9, lit=False)
 
 
 def yard(k):
