@@ -327,6 +327,7 @@ func __make_ready(usec: int) -> void:
 		if not __packs.has(code):
 			__packs[code] = packs_of(_pos_of[code])
 			if aprons: aprons.make_ready(code, _pos_of, _aabbs)
+			if national_flags: national_flags.make_ready(code, _pos_of)
 		if not __shares(code):
 			__make_own(code)
 			if not __sharing.has(code):
