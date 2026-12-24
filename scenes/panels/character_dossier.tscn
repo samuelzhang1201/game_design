@@ -376,6 +376,10 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 
+[node name="TiesFactions" type="VBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide/DossierPages/PagesBox/TiesTab" unique_id=256104848]
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="RepliesBox" type="VBoxContainer" parent="AudienceLayer/AudienceCenter/AudienceWindow/AudienceCol/AudienceBody/WordsSide" unique_id=1386643097]
 unique_name_in_owner = true
 visible = false

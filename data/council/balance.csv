@@ -8,6 +8,7 @@ concern_unrest_high,40,chancellor
 concern_church_low,35,chaplain
 concern_army_low,45,marshal
 concern_legitimacy_low,40,spymaster (rumors)
+concern_faction_stage,2,"chancellor, or the spymaster: a faction the king was told of at this stage or above"
 tone_delta_cap,3,
 reward_gold_cost,30,
 reward_opinion,8,
@@ -51,6 +52,9 @@ faction_cohesion_rivals,0.10,cohesion lost for each pair of members who are riva
 faction_cohesion_spread,0.30,cohesion lost when the members' ideologies span the whole scale on every axis
 faction_cohesion_min,0.30,the least a faction holds together
 faction_moderate_commitment,60,a member below this is moderate: half of the demand cools him and he can be bought (FactionOrders)
+faction_band_wavering,35,"a faction's page: a member below this commitment is wavering; from here to faction_moderate_commitment, could be won back"
+faction_band_sworn,85,"a faction's page: a member at or above this commitment is sworn to it"
+faction_card_max_log,6,"a faction's page: how many of the newest lines of its log to list"
 faction_concede_all_commitment,-30,what giving a faction all it asks moves each member's commitment by
 faction_concede_all_opinion,6,and what each member but the leader thinks of the king
 faction_concede_all_legitimacy,-3,and the crown's legitimacy
