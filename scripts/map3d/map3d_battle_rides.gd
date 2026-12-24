@@ -162,6 +162,7 @@ static func __field(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, 
 		field.front.append(__local(piece, Map3DBattleGroups.stand_xz(ctx, foe, group)))
 	for group in struck.battle.groups:
 		field.men.append(__local(piece, Map3DBattleGroups.stand_xz(ctx, struck, group)))
+	field.parts = __local(piece, Map3DBattleGroups.spot_xz(foe.battle, foe.battle.shape, Map3DBlock.Place.new())).x
 	field.room = struck.battle.shape.pitch
 	field.lane = Map3DBattleGroups.lane_m(ctx)
 	# the open sides of the foe, as the rider sees them, the one nearer to his own cell first

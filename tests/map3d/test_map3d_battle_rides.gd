@@ -11,13 +11,21 @@ const FRAMES := 120  ## a day of the clock, as this suite steps it
 var __share := 0.0
 
 
-## A battle on the morning its lines close, the crown's last unit horse with `tactic`, and the layer that draws it.
-func _field(tactic: String, att := ["cavalry"], def := ["infantry"]) -> Dictionary:
+func after_each() -> void:
+	Intel.dev_all = false
+
+
+## A battle on the morning its lines close, the crown's last unit horse with `tactic`, and the layer that
+## draws it; the foe's first unit came `losses` times as strong as it stands.
+func _field(tactic: String, att := ["cavalry"], def := ["infantry"], losses := 1) -> Dictionary:
 	var f := Drawn.field(SuiteData.with_standoff(SuiteData.repo()), SEED, att, def, 400)
 	f.horse = f.att[-1]
 	f.battle["tactics"] = {f.horse: tactic}
 	while not BattleDeployment.closes_today(f.repo, f.state, f.battle):
 		_settle(f)
+	for entry: Dictionary in f.battle.get("personnel_entries", {}).values():
+		if entry["unit_code"] == f.def[0]:
+			entry["counts"]["fit"] = int(entry["counts"]["fit"]) * losses
 	var ctx := Map3DContext.new(f.repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return f.state
 	ctx.game.clock_fn = func() -> int: return 1
@@ -104,6 +112,47 @@ func test_each_tactic_rides_its_own_way_and_is_home_before_the_day_ends() -> voi
 		assert_lt(seen.jump, 30.0, tactic + ": they ride all the way, never set down elsewhere")
 		assert_eq(_men(f, f.horse), home, tactic + ": each is back in his place")
 		assert_eq(SaveLoad.state_hash(f.state), frozen, tactic + ": the ride is the map's alone")
+
+
+## A foe down to a few files: no way is missing, and each strikes only where a man is left before him.
+func test_every_ride_is_laid_out_against_a_front_of_any_width() -> void:
+	var field := Map3DBattleRide.Field.new()
+	for slot in 12:
+		@warning_ignore("integer_division")
+		var rank := slot / 4
+		field.home[slot] = Vector2(Map3DBlock.file_of(slot, 4) - 1.5, -rank) * 30.0
+		field.rank[slot] = rank
+	field.from = field.home
+	field.room = Vector2(30, 30)
+	field.sides = [1, -1]
+	field.lane = 155.0
+	field.reach = Vector2(5, 20)
+	field.length = 40.0
+	field.width = 15.0
+	for files: int in [1, 2, 3]:
+		field.front.assign(range(files).map(func(slot: int) -> Vector2: return Vector2((Map3DBlock.file_of(slot, 4) - 1.5) * 30.0, 60.0)))
+		field.men = field.front
+		for tactic: String in ["raid_rear", "strike_flank", "charge"]:
+			var ways := Map3DBattleRide.ways(tactic, field)
+			var told := "%s against %d" % [tactic, files]
+			assert_eq(ways.size(), 12, told)
+			assert_true(ways.values().all(func(way: Map3DBattleRide.Way) -> bool: return way.out[-1].is_finite()), told)
+			assert_true(ways.values().any(func(way: Map3DBattleRide.Way) -> bool: return way.strikes), told + ": they strike")
+
+
+func test_a_charge_at_a_thinned_block_rides_nobody_through() -> void:
+	for left: int in [1, 2, 3]:
+		Intel.dev_all = true  # his men to a head, not in steps
+		var f := _field("charge", ["cavalry"], ["infantry"], ceili(12.0 / left))
+		var foe: Map3DPiece = f.layer._build.pieces[f.def[0]]
+		assert_eq(foe.battle.groups.size(), left)
+		var seen := {"near": INF, "far": -INF}
+		_day(f, func() -> void:
+			var men := _men(f, f.horse)
+			seen.far = maxf(seen.far, men.map(func(p: Vector2) -> float: return p.y).max())
+			seen.near = minf(seen.near, _nearest(men, _men(f, f.def[0]))))
+		assert_gt(seen.near, 17.0, "%d left" % left)
+		assert_gt(seen.far, 60.0, "%d left: they come out behind him" % left)
 
 
 func test_horse_that_charged_stand_in_their_cell_the_day_they_regroup() -> void:
