@@ -601,3 +601,28 @@ result window: it opens by itself, from a letter, or from the military page.
 | `BattleReportPanel.show_view(view)` | `show_view(view, only)`: one battle, or a menu of all; `closed(from)` tells where it stood |
 | `BattleReport.for_realm` and `MissiveWriter` each estimated the foe's fallen | `KnownStrength.of_record` and `KnownStrength.fallen` |
 | a record's `participants`: who each unit is | and `fled`, the fit men of a unit that broke, 0 for one that did not. An older save's record has none, and the window says "not reported" |
+
+## The duels' and the arrow rain's records are typed
+
+**Date:** 2026-12-24. Issue #1183, part of #1179.
+
+Three functions put balance values into dictionaries of their own key names, two of them every
+frame, and the duel, the rally and the unit rig each built the same chain of clips as another
+dictionary. An arrow was a dictionary whose keys appeared as it flew, landed and was pinned.
+
+| Was | Now |
+|---|---|
+| `Map3DDuelDriver.tune_of(repo)`, `Map3DImpact.tune_of(repo)` | `Map3DDuelTune.of(repo)`, with `fall` for the bodies |
+| `Map3DVolleys.tune_of(repo)` | `Map3DVolleyTune.of(repo)`, with `flight`, `ground`, `body`, `hit`, `pierce` |
+| `rows`, `chain_lo`, `chain_hi` in a tune, or made by hand (`Map3DRally`, `Map3DUnitRig.play_piece`) | `Map3DClipTune.of(repo)`; `chain(piece, action)` makes the chain, `row`, `action` and `blend_s` read a situation |
+| `Map3DDuelPace.claim`, `guard`, `hand_back`, `act` took the whole tune | they take the `Map3DClipTune` |
+| `Map3DClipChain.start(anim, action, chain, …)` with `{clips, lo, hi, guard}` | a `Map3DClipChain` is the chain: `chain.start(anim, action, …)`; `Map3DAnimator.act` takes one or `null` |
+| `anim.get_meta("chain")["n"]` | `Map3DClipChain.playing(anim).strikes` |
+| `tune["eye"]`, `tune["near_m"]` | `Map3DImpactBursts.eye`, `near_m`: the bursts say what is too far |
+| `Map3DVolley.flight_s(dist, tune)` | `tune.flight.seconds(dist)` |
+| `Map3DVolleys.pose(a, tune)`, `alpha(a, tune)`, an arrow's dictionary | `Map3DArrow.pose(tune)`, `alpha(tune)`, `fly(delta)`, `gone(tune)` |
+| a shot's `targets` beside its `figs` | `Map3DVolleys.Shot.targets`, one `Map3DArrow.Target` a figure |
+| `Map3DUnitSound.play_points` with `{kind, at}` | with `Map3DUnitSound.PointSound` |
+| `Map3DImpact.held` | gone: only its test called it |
+
+The driver and the volleys read their tune once for a repo, not every frame.

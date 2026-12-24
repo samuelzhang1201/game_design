@@ -53,11 +53,11 @@ class Blow:
 
 
 ## The pair's turn `n`: its clips and when each starts (Map3DDuel.turn / timing).
-static func begin(p: Pair, key: String, tune: Dictionary) -> void:
+static func begin(p: Pair, key: String, tune: Map3DDuelTune) -> void:
 	var figs := p.figs
 	var kinds := Map3DClipChain.of_column(figs[0 if Map3DDuel.strikes(figs[0].art) else 1].art, "duel")
 	var picked := Map3DDuel.turn(key, p.n, (kinds["STRIKE"] as Array).size(), Map3DDuel.reply_count(figs),
-		float(tune["steal"]), float(tune["double"]), float(tune["hit"]))
+		tune.steal, tune.double, tune.hit)
 	var c := Map3DDuel.cast(figs, picked)
 	if Map3DDuel.strikes_from(c["s"], c["d"]).is_empty():  # his blows do not reach from where he stands: the other's turn
 		picked["striker"] = "b" if is_same(c["s"], figs[0]) else "a"
@@ -80,12 +80,12 @@ static func begin(p: Pair, key: String, tune: Dictionary) -> void:
 	turn.reply_at = timing["reply_at"]
 	turn.contact_at = timing["contact_at"]
 	turn.end = timing["end"]
-	turn.total = maxf(turn.end + lerpf(float(tune["rest_min"]), float(tune["rest_max"]), float(picked["rest_u"])), 0.05)
+	turn.total = maxf(turn.end + tune.rest_s(float(picked["rest_u"])), 0.05)
 	p.current = turn
 
 
 ## One frame of a pair's turn; paused, the turn and the hold stand.
-static func advance(p: Pair, key: String, delta: float, running: bool, tune: Dictionary, impacts: Array[Blow],
+static func advance(p: Pair, key: String, delta: float, running: bool, tune: Map3DDuelTune, impacts: Array[Blow],
 		bursts: Map3DImpactBursts, swings: Array[Blow]) -> void:
 	var anims: Array = p.figs.map(func(f: Map3DDuellist) -> AnimationPlayer: return f.anim)
 	var hold := p.hold
@@ -103,7 +103,7 @@ static func advance(p: Pair, key: String, delta: float, running: bool, tune: Dic
 			turn.contacted = true  # the blow meets: the hit-stop holds from here, the overshoot spent on it
 			var over := t - turn.contact_at
 			Map3DDuelMelee.contact(turn, tune, impacts, bursts)
-			hold = float(tune.get("hitstop", 0.0))
+			hold = tune.hitstop_s
 			use = minf(hold, over)
 			hold -= use
 			t -= use
@@ -117,7 +117,7 @@ static func advance(p: Pair, key: String, delta: float, running: bool, tune: Dic
 		if not turn.guarded and t >= turn.end:
 			turn.guarded = true
 			for anim: AnimationPlayer in anims:
-				Map3DDuelPace.guard(anim, tune)
+				Map3DDuelPace.guard(anim, tune.clips)
 		if t < turn.total:
 			break
 		p.t = t - turn.total

@@ -6,9 +6,11 @@ extends RefCounted
 ## sized to the pair's figure height, its node scaled (spread and speed) and its
 ## own copy of the quad sized (the particles; a node's scale never reaches
 ## them). At most `max_live` burn at once; an idle one of its kind is restarted
-## before a new one is made. A burst burns until its `finished` (a one-shot's
+## before a new one is made. A blow farther than `near_m` from `eye` shows none. A burst burns until its `finished` (a one-shot's
 ## `emitting` drops after its first frame). Its nodes carry no owner.
 
+var eye := Vector3.INF  ## where the camera stands; INF: nothing is too far
+var near_m := INF
 var _parent: Node3D
 var _table: ArtTable
 var _max_live: int
@@ -23,8 +25,10 @@ func _init(parent: Node3D, table: ArtTable, max_live: int) -> void:
 
 
 ## Shows one `kind` burst at `at`, `size` figure heights to the scene's one;
-## false when `max_live` already burn or the kind has no scene.
+## false when it is too far, `max_live` already burn or the kind has no scene.
 func burst(kind: String, at: Vector3, size := 1.0) -> bool:
+	if eye.is_finite() and at.distance_to(eye) > near_m:
+		return false
 	var scene := _table.of(kind) as PackedScene if _table != null else null
 	if scene == null or not is_instance_valid(_parent) or live_count() >= _max_live:
 		return false

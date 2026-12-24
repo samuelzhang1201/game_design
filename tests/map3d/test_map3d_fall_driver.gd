@@ -7,12 +7,15 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 const ART := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
 	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"}
-const TUNE_DATA := {"steal": 0.0, "double": 0.0, "hit": 0.0, "rest_min": 0.2, "rest_max": 0.2, "open_max": 0.0,
-	"chain_lo": 0.1, "chain_hi": 0.2,
-	"fall_hold": 2.0, "fall_fade": 1.5, "fall_apart": 0.3, "fall_fan": 0.5, "fall_aside": 0.25,
-	"hitstop": 0.0, "near_m": 1000.0}
-## TUNE_DATA with the game's map3d_animation.csv rows (which clip a step, a halt and a fall play).
-var TUNE: Dictionary = TUNE_DATA.merged({"rows": preload("res://tests/suite_data.gd").repo().map3d_animation})
+var tune := _tune()
+
+
+static func _tune() -> Map3DDuelTune:
+	var out := Fixture.duel_tune()
+	out.fall.apart_s = 0.3
+	out.fall.fan = 0.5
+	out.fall.aside_h = 0.25
+	return out
 
 
 func _anim(clips: Array) -> AnimationPlayer:
@@ -81,19 +84,19 @@ func _duellist(code: String, slot: int, xz: Vector2, clips: Array, child: Map3DP
 func test_the_body_falls_then_fades_and_is_freed() -> void:
 	var driver := Map3DDuelDriver.new()
 	var body := _child(["GARRISON", "DEATH"])
-	driver.fall(body, ART, TUNE)
+	driver.fall(body, ART, tune)
 	assert_eq((body.build.anims[0] as AnimationPlayer).current_animation, "DEATH")
 	for i in 60:  # 3.0 s: the 1 s fall, then the 2 s hold from where it ends
-		driver.run([], 0.05, true, TUNE)
+		driver.run([], 0.05, true, tune)
 	assert_almost_eq(_alpha(body), 1.0, 0.0001, "it falls, then lies whole through its hold")
 	for i in 15:  # 0.75 s into the fade
-		driver.run([], 0.05, true, TUNE)
+		driver.run([], 0.05, true, tune)
 	assert_almost_eq(_alpha(body), 0.5, 0.01, "half faded")
 	for i in 30:
-		driver.run([], 0.05, false, TUNE)
+		driver.run([], 0.05, false, tune)
 	assert_almost_eq(_alpha(body), 0.5, 0.01, "a paused fall stands still")
 	for i in 20:
-		driver.run([], 0.05, true, TUNE)
+		driver.run([], 0.05, true, tune)
 	assert_true(body.build.node.is_queued_for_deletion(), "gone once faded")
 
 
@@ -111,16 +114,16 @@ func test_a_step_up_waits_while_the_body_falls() -> void:
 	var driver := Map3DDuelDriver.new()
 	var body := _child(["GARRISON", "DEATH"])
 	var walker := _steps_up(body, 3.5)
-	driver.fall(body, ART, TUNE)
+	driver.fall(body, ART, tune)
 	for i in 30:
-		driver.run([], 0.05, true, TUNE)
+		driver.run([], 0.05, true, tune)
 	assert_almost_eq(walker.figure.walk.t0, 1.0, 0.051, "his walk's start kept up with the clock while the man fell")
 
 
 func test_no_death_clip_frees_as_today() -> void:
 	var driver := Map3DDuelDriver.new()
 	var body := _child(["GARRISON"])
-	driver.fall(body, ART, TUNE)
+	driver.fall(body, ART, tune)
 	assert_true(body.build.node.is_queued_for_deletion())
 
 
@@ -130,9 +133,9 @@ func test_a_fallen_duellist_stays_down() -> void:
 	var body := _child(["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT", "DEATH"])
 	var fig_a := _duellist("A", 1, Vector2(0, 10), ["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT"], _none(), _acting("ATTACK"))
 	var fig_b := Fixture.duellist("B", 0, Vector2(0, -10), ART, body, _acting("ATTACK"))
-	driver.run(Fixture.fights([fig_a], [fig_b]), 0.05, true, TUNE)
-	driver.fall(body, ART, TUNE)
-	driver.run(Fixture.fights([fig_a], []), 0.05, true, TUNE)
+	driver.run(Fixture.fights([fig_a], [fig_b]), 0.05, true, tune)
+	driver.fall(body, ART, tune)
+	driver.run(Fixture.fights([fig_a], []), 0.05, true, tune)
 	assert_eq((body.build.anims[0] as AnimationPlayer).current_animation, "DEATH", "the body keeps falling")
 	assert_eq(driver.paired_slots("A"), [] as Array[int], "its opponent is released")
 	assert_false(driver.is_duelling(fig_a.anim), "and handed back")
@@ -150,19 +153,19 @@ func test_a_body_lies_still_until_its_battle_is_over() -> void:
 	var state := _fighting(7)
 	var body := _child(["GARRISON", "DEATH"])
 	driver.falls.watch(state)
-	driver.fall(body, ART, TUNE, 7)
+	driver.fall(body, ART, tune, 7)
 	for i in 20:
-		driver.run([], 5.0, true, TUNE)
+		driver.run([], 5.0, true, tune)
 		driver.falls.watch(state)
 	assert_eq(_alpha(body), 1.0, "a hundred seconds on, he lies there whole")
 	assert_false((body.build.anims[0] as AnimationPlayer).is_playing(), "and nothing animates him")
 	state.battles = []
 	driver.falls.watch(state)
-	driver.run([], 1.9, true, TUNE)
+	driver.run([], 1.9, true, tune)
 	assert_eq(_alpha(body), 1.0, "the battle over, he holds")
-	driver.run([], 0.85, true, TUNE)
+	driver.run([], 0.85, true, tune)
 	assert_almost_eq(_alpha(body), 0.5, 0.01, "then fades")
-	driver.run([], 1.0, true, TUNE)
+	driver.run([], 1.0, true, tune)
 	assert_true(body.build.node.is_queued_for_deletion())
 	assert_eq(driver.falls.bodies().size(), 0)
 
@@ -173,9 +176,9 @@ func test_a_battle_that_joins_another_keeps_its_dead() -> void:
 	state.battle_aliases = {"7": 3}
 	var body := _child(["DEATH"])
 	driver.falls.watch(state)
-	driver.fall(body, ART, TUNE, 7)
+	driver.fall(body, ART, tune, 7)
 	driver.falls.watch(state)
-	driver.run([], 50.0, true, TUNE)
+	driver.run([], 50.0, true, tune)
 	assert_eq(_alpha(body), 1.0)
 
 
@@ -183,7 +186,7 @@ func test_another_game_keeps_no_dead() -> void:
 	var driver := Map3DDuelDriver.new()
 	driver.falls.watch(_fighting(7))
 	var body := _child(["DEATH"])
-	driver.fall(body, ART, TUNE, 7)
+	driver.fall(body, ART, tune, 7)
 	driver.falls.watch(_fighting(7))
 	assert_true(body.build.node.is_queued_for_deletion(), "a loaded save shows nobody who fell before it")
 
@@ -194,15 +197,15 @@ func test_men_lost_at_once_fall_one_after_the_other_and_side_by_side() -> void:
 	for man in men:
 		man.build.height_m = 1.0
 	driver.falls.watch(_fighting(7))
-	driver.lose(men, ART, TUNE, 7)
+	driver.lose(men, ART, tune, 7)
 	var down := func() -> Array: return men.map(func(man: Map3DPiece) -> bool: return man.build.anims[0].current_animation == "DEATH")
 	assert_eq(down.call(), [true, false, false])
-	driver.run([], 0.35, true, TUNE)
+	driver.run([], 0.35, true, tune)
 	assert_eq(down.call(), [true, true, false])
-	driver.run([], 0.35, true, TUNE)
+	driver.run([], 0.35, true, tune)
 	assert_eq(down.call(), [true, true, true])
 	for i in 30:
-		driver.run([], 0.1, true, TUNE)
+		driver.run([], 0.1, true, tune)
 	var turns := men.map(func(man: Map3DPiece) -> float: return snappedf(man.build.node.rotation.y, 0.001))
 	assert_eq(turns, [0.0, 0.5, -0.5], "each lies another way from where the first fell")
 	var sides := men.map(func(man: Map3DPiece) -> float: return snappedf(man.build.node.position.x, 0.001))
@@ -214,10 +217,10 @@ func test_a_man_whose_block_moves_waits_for_no_body() -> void:
 	var driver := Map3DDuelDriver.new()
 	var body := _child(["GARRISON", "DEATH"])
 	var walker := _steps_up(body, 2.0)
-	driver.fall(body, ART, TUNE)
+	driver.fall(body, ART, tune)
 	Map3DBattleGroups.stand_on(Fixture.battle(null, [walker]), Vector2(50, 0))
 	assert_false(walker.figure.step_up)
-	driver.run([], 0.5, true, TUNE)
+	driver.run([], 0.5, true, tune)
 	assert_eq(walker.figure.walk.t0, 0.0)
 
 
