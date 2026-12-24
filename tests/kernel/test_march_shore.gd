@@ -58,7 +58,7 @@ func test_a_grid_with_no_coast_asks_no_shore() -> void:
 func test_a_regiment_sent_past_a_bay_never_stands_in_it() -> void:
 	var repo := SuiteData.loaded()
 	var s := SuiteData.campaign(repo, 42)
-	s.pending_event = {}
+	s.pending_event = null
 	var code := "kelvarn_1st_heavy_walbover_heavy"
 	var from := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)))
 	var to := from + Vector2i(-30000, 0)
@@ -87,7 +87,7 @@ func test_the_camps_by_a_bay_do_not_send_a_column_the_long_way() -> void:
 	var code := "kelvarn_1st_heavy_walbover_heavy"
 	for way: Vector2i in [Vector2i(60000, 0), Vector2i(21213, -21213)]:
 		var s := SuiteData.campaign(repo, 42)
-		s.pending_event = {}
+		s.pending_event = null
 		var from := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)))
 		ArmyRoute.set_march_m(repo, s, code, from + way)
 		var promised := ArmyRoute.days_out(repo, s, code)
@@ -132,7 +132,7 @@ func test_a_march_sent_to_the_water_ends_on_the_nearest_shore() -> void:
 func test_the_order_carries_the_shore_not_the_water() -> void:
 	var repo := SuiteData.loaded()
 	var s := SuiteData.campaign(repo, 42)
-	s.pending_event = {}
+	s.pending_event = null
 	var code := "kelvarn_1st_heavy_walbover_heavy"
 	var reg := Units.row(repo, code, s)
 	var wet := __water_by_the_shore(repo, ArmyRoute.position_of(repo, s, reg))
