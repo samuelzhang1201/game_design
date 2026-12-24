@@ -21,8 +21,8 @@ func before_all() -> void:
 	add_child(_model)
 	_sk = _model.find_children("*", "Skeleton3D", true, false)[0]
 	_player = _model.find_children("*", "AnimationPlayer", true, false)[0]
-	var bound: Dictionary = Horse.bind(_player, _sk, PLAN)
-	assert_true(bound.ok, String(bound.get("reason", "")))
+	var bound: Horse.Bound = Horse.bind(_player, _sk, PLAN)
+	assert_true(bound.ok, bound.reason)
 	_rest = bound.rest
 	_patches = bound.patches
 	_stand = bound.stand
@@ -128,8 +128,8 @@ func test_a_clip_that_does_not_match_the_turn_is_refused() -> void:
 
 
 func test_a_prepared_turn_refuses_another_turn_and_a_bad_request() -> void:
-	var bound: Dictionary = Horse.bind(_player, _sk, PLAN)
-	var turn: Dictionary = Horse.prepared(_player, _sk, bound, 90000000)
+	var bound: Horse.Bound = Horse.bind(_player, _sk, PLAN)
+	var turn: Horse.Turn = Horse.prepared(_player, _sk, bound, 90000000)
 	var op: Dictionary = turn.op.duplicate()
 	op.turn_degrees = 45.0
 	assert_false(Horse._Pivot.sample_prepared(turn.kernel, _march, op).ok, "another turn's operation")

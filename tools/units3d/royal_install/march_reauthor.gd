@@ -46,7 +46,7 @@ func run() -> void:
 	root.add_child(model)
 	var sk: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	var player: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
-	var bound: Dictionary = Provider.bind(player, sk, PLAN)
+	var bound: Map3DHorsePivot.Bound = Provider.bind(player, sk, PLAN)
 	var rest: Dictionary = bound.rest
 	var patches: Dictionary = bound.patches
 	# A hoof's hull: every vertex carrying most of its weight on the hoof bone (wall and rim, not only

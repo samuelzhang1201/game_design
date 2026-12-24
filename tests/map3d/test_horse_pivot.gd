@@ -21,7 +21,7 @@ func before_all() -> void:
 	add_child(_model)
 	_sk = _model.find_children("*", "Skeleton3D", true, false)[0]
 	_player = _model.find_children("*", "AnimationPlayer", true, false)[0]
-	var bound: Dictionary = Provider.bind(_player, _sk, PLAN)
+	var bound: Provider.Bound = Provider.bind(_player, _sk, PLAN)
 	_rest = bound.rest
 	_patches = bound.patches
 	_stand = bound.stand
@@ -216,7 +216,7 @@ func test_a_pose_never_depends_on_what_the_figure_showed_before() -> void:
 	# from the rest pose after the turn's PIVOT clip, whatever the figure showed before.
 	for turn: int in [37000000, -101000000]:  # off the turn grid: each is prepared twice here
 		var first: Dictionary = _pose(turn, 0.13)
-		(Provider.bind(_player, _sk, PLAN).turns as Dictionary).erase(turn)
+		Provider.bind(_player, _sk, PLAN).turns.erase(turn)
 		Shell.seek(_player, _sk, "ATTACK", 0.3)
 		Shell.set_pose(_sk, _stand)
 		assert_eq(_pose(turn, 0.13), first, str(turn))
