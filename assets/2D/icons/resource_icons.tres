@@ -41,6 +41,7 @@
 [ext_resource type="Texture2D" path="res://assets/2D/icons/resources/manor_value.png" id="39_vn5tr"]
 [ext_resource type="Texture2D" path="res://assets/2D/icons/resources/menu.png" id="44_kbuvh"]
 [ext_resource type="Texture2D" path="res://assets/2D/icons/resources/towns.png" id="45_xaruo"]
+[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/country.png" id="46_kjyh8"]
 [ext_resource type="Texture2D" path="res://assets/2D/icons/buildings/bld_manor_house.png" id="47_ass75"]
 [ext_resource type="Texture2D" path="res://assets/2D/icons/buildings/bld_mill.png" id="48_vupbs"]
 [ext_resource type="Texture2D" path="res://assets/2D/icons/buildings/bld_granary.png" id="49_mj438"]
