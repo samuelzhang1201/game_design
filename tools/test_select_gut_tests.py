@@ -295,8 +295,11 @@ class SelectionTests(unittest.TestCase):
         log = ('GUT ui batch 1\tRun\t2026-12-11T12:00:00Z suite_time 12.5 tests/ui/test_words.gd\n'
                'suite_time 3.0 tests/test_layers.gd\nsuite_time nonsense\n')
         self.assertEqual(tool.log_times(log), {'tests/ui/test_words.gd': 12.5, 'tests/test_layers.gd': 3.0})
-        # a suite that one of the runs did not have counts by the others
-        self.assertEqual(tool.mean_times([{'a': 10.0, 'b': 4.0}, {'a': 20.0}, {'a': 30.0}]), {'a': 20.0, 'b': 4.0})
+        # a run counts for the suites it ran, the last five runs of each; what was never recorded keeps its time
+        data = {'default_seconds': 10, 'suites': {'a': 99.0, 'b': 4.0, 'gone': 1.0}}
+        for time in [70.0, 10.0, 20.0, 30.0, 40.0, 50.0]:
+            data = tool.record(data, {'a': time, 'not_on_main': 5.0}, exists=lambda path: path in ('a', 'b'))
+        self.assertEqual(data, {'default_seconds': 10, 'suites': {'a': 30.0, 'b': 4.0}, 'history': {'a': [10.0, 20.0, 30.0, 40.0, 50.0]}})
         with tempfile.TemporaryDirectory() as tmp:
             junit = Path(tmp, 'r.xml')
             junit.write_text('<testsuites><testsuite name="tests/ui/test_words.gd" time="4.25">'
