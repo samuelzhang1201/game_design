@@ -1,0 +1,64 @@
+name: suite times
+
+# After every run of the tests, a PR's as well: what each test file took there goes into its last
+# five times, by whose mean tests.yml deals the files (docs/architecture/CI.md, "Machines and
+# Godots"). A workflow of its own, since a PR's run cannot save a cache that others read.
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: write   # to read the run's logs and delete the older times
+
+concurrency:
+  group: suite-times   # one after the other, or two would each add to the same old times
+
+jobs:
+  record:
+    if: ${{ github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.head_repository.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - name: Read what the green jobs measured
+        id: read
+        run: |
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "success" and (.name | startswith("GUT "))) | .id' > jobs.txt
+          while read -r job; do
+            curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/$GH_REPO/actions/jobs/$job/logs" | grep -a 'suite_time ' || true
+          done < jobs.txt > "$RUNNER_TEMP/times.log"
+          echo "found=$(wc -l < "$RUNNER_TEMP/times.log")" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        if: steps.read.outputs.found != '0'
+        with:
+          sparse-checkout: |
+            tools
+            tests
+      - uses: actions/cache/restore@v6
+        if: steps.read.outputs.found != '0'
+        with:
+          path: tests/suite_times.json
+          key: suite-times-newest
+          restore-keys: |
+            suite-times-
+      - if: steps.read.outputs.found != '0'
+        run: python3 tools/suite_times.py --record "$RUNNER_TEMP/times.log"
+      - uses: actions/cache/save@v6
+        if: steps.read.outputs.found != '0'
+        with:
+          path: tests/suite_times.json
+          key: suite-times-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Delete the older times
+        if: steps.read.outputs.found != '0'
+        run: |
+          gh cache list --ref refs/heads/main --key suite-times- --sort created_at --order desc --limit 100 \
+              --json id --jq '.[1:][].id' | while read -r id; do
+            gh cache delete "$id" || echo "cache $id is gone already"
+          done
