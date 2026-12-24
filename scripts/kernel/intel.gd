@@ -18,26 +18,14 @@ const REPORT_WORDS := {"spy": "intel.source.spy", "audit": "intel.source.audit",
 
 
 
-static func province_of(repo: DataRepository, state: GameState, subj: Dictionary) -> String:
-	match String(subj.get("kind", "")):
-		"province":
-			return String(subj.get("code", ""))
-		"manor":
-			return MapManors.province_of(repo, int(subj.get("cell", -1)), state)
-		"burg":
-			return String((repo.burgs.get(String(subj.get("code", "")), {}) as Dictionary).get("province_code", ""))
-	var cell := MapEconomy.cell_at(repo, Vector2(float(subj.get("x", 0)), float(subj.get("y", 0))))
-	return MapManors.province_of(repo, cell, state) if cell >= 0 else ""
-
-
-static func level(repo: DataRepository, state: GameState, subj: Dictionary) -> String:
+static func level(repo: DataRepository, state: GameState, about: MapTarget) -> String:
 	if dev_all:
 		return "full"
 	var realm := repo.resolve_realm("player_realm")
-	if String(subj.get("kind", "")) == "regiment":
-		var reg := Units.row(repo, String(subj["code"]), state)
+	if about.kind == MapTarget.Kind.REGIMENT:
+		var reg := Units.row(repo, about.code, state)
 		return "full" if String(reg.get("kingdom_code", "")) == realm else "basic"
-	var prov := province_of(repo, state, subj)
+	var prov := about.province_in(repo, state)
 	if prov == "":
 		return "basic"
 	if prov in MapManors.controlled_provinces(repo, state):
@@ -199,14 +187,14 @@ static func place_label(repo: DataRepository, state: GameState, px: Vector2) -> 
 	return "%s (%s)" % [MapManors.label_of(repo, cell), String(repo.provinces.get(prov, {}).get("label", prov))]
 
 
-## What may be shown of one fact about a subject.
-static func fact(repo: DataRepository, state: GameState, subj: Dictionary, key: String,
+## What may be shown of one fact about a thing on the map.
+static func fact(repo: DataRepository, state: GameState, about: MapTarget, key: String,
 		exact: Variant) -> Dictionary:
-	var lvl := level(repo, state, subj)
+	var lvl := level(repo, state, about)
 	var today := state.absolute_day() if state != null else 0
 	if lvl == "full":
 		return {"text": _show(repo, key, exact), "source": Msg.make("intel.source.own_records"), "day": today, "column": "truth"}
-	var m := estimate(repo, state, subj, key)
+	var m := estimate(repo, state, about, key)
 	if not m.is_empty():
 		return m
 	if key in ["holder", "stance", "wealth"]:
@@ -243,13 +231,13 @@ static func text_of(f: Dictionary) -> Variant:
 	return f.get("text", "—")
 
 
-## The newest report carrying `key` about `subj` (see `_latest`'s own
+## The newest report carrying `key` about `about` (see `_latest`'s own
 ## matching rules), rendered as `fact()` would: {text, source, day, column},
 ## or {} when no report answers. Public — a caller that already knows its
 ## subject is not `full` (a table row, say) can ask for a report's estimate
 ## directly rather than reaching into `_latest` and `text_of` itself.
-static func estimate(repo: DataRepository, state: GameState, subj: Dictionary, key: String) -> Dictionary:
-	var m := _latest(repo, state, subj, key)
+static func estimate(repo: DataRepository, state: GameState, about: MapTarget, key: String) -> Dictionary:
+	var m := _latest(repo, state, about, key)
 	if m.is_empty():
 		return {}
 	return {"text": text_of(m["fact"]), "source": Msg.make(String(REPORT_WORDS.get(String(m["kind"]), "intel.source.letter"))), "day": int(m["day"]),
@@ -269,22 +257,20 @@ static func estimate(repo: DataRepository, state: GameState, subj: Dictionary, k
 ##   the same manor;
 ## - tier 3 (distance): only a report whose subject kind is "point", within
 ##   intel_match_km of the query's point AND in the SAME province as the
-##   query (both province_of non-empty and equal). A manor or province
+##   query (both `province_in` non-empty and equal). A manor or province
 ##   report never answers a different manor or province merely by distance
 ##   (two provinces' centers can sit a few px apart on the pack).
 ## A words fact that reads "unclear" (a poor spy's holder, stance or wealth)
 ## answers nothing: those are always given, so the next report or common
 ## knowledge speaks instead (the letter itself still says it).
-static func _latest(repo: DataRepository, state: GameState, subj: Dictionary, key: String) -> Dictionary:
+static func _latest(repo: DataRepository, state: GameState, about: MapTarget, key: String) -> Dictionary:
 	if state == null:
 		return {}
-	var prov := province_of(repo, state, subj)
-	var qkind := String(subj.get("kind", ""))
-	var qcell := int(subj.get("cell", -2))
-	if qkind == "burg":
-		qcell = int(MapEconomy.burg_cells(repo).get(String(subj.get("code", "")), -2))
+	var prov := about.province_in(repo, state)
+	var its_cell := about.cell
+	if about.kind == MapTarget.Kind.BURG:
+		its_cell = int(MapEconomy.burg_cells(repo).get(about.code, -1))
 	var reach := repo.bal("intel_match_km") * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
-	var here := Vector2(float(subj.get("x", 0)), float(subj.get("y", 0)))
 	var best: Dictionary = {}
 	for m: Dictionary in state.missives:
 		if not best.is_empty() and int(m["id"]) < int(best["id"]):
@@ -295,25 +281,17 @@ static func _latest(repo: DataRepository, state: GameState, subj: Dictionary, ke
 				f = x
 		if f.is_empty():
 			continue
-		var ms: Dictionary = m["subject"]
-		var mkind := String(ms.get("kind", ""))
-		if mkind == "ledger":
-			# An audit's letter (LEDGER_AUDIT) is about a governed flow, never
-			# a place — its subject carries no cell and sits at (0,0), which
-			# province_of's point fallback would otherwise resolve to
-			# whatever cell sits at the map's origin. Never let it stand in
-			# for a place's own estimate.
-			continue
+		# an audit is about a flow of the LEDGER: it lies in no province, so it answers for no place
+		var told := MissiveLog.subject_of(m)
 		var hit := false
-		if qkind in ["manor", "burg"] and mkind == "manor" and qcell >= 0 \
-				and int(ms.get("cell", -1)) == qcell:
+		if about.kind in [MapTarget.Kind.MANOR, MapTarget.Kind.BURG] and told.kind == MapTarget.Kind.MANOR \
+				and its_cell >= 0 and told.cell == its_cell:
 			hit = true
-		elif qkind == "province" and prov != "" and province_of(repo, state, ms) == prov \
-				and (mkind != "manor" or key in PROVINCE_KEYS):
+		elif about.kind == MapTarget.Kind.PROVINCE and prov != "" and told.province_in(repo, state) == prov \
+				and (told.kind != MapTarget.Kind.MANOR or key in PROVINCE_KEYS):
 			hit = true
-		elif mkind == "point" and prov != "" \
-				and province_of(repo, state, ms) == prov \
-				and here.distance_to(Vector2(float(ms.get("x", 0)), float(ms.get("y", 0)))) <= reach:
+		elif told.kind == MapTarget.Kind.POINT and prov != "" and told.province_in(repo, state) == prov \
+				and Vector2(about.at).distance_to(Vector2(told.at)) <= reach:
 			hit = true
 		if hit:
 			best = {"id": int(m["id"]), "kind": String(m["kind"]), "day": int(m["day"]),

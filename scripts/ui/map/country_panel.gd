@@ -10,7 +10,7 @@ extends VBoxContainer
 ## it covers (a card the player CLICKED outranks the
 ## country the cursor happens to be over, so the screen orders the column).
 ##
-## Content is MapObjects.describe's kingdom entry, so this renders exactly
+## Content is MapObjects.kingdom_entry, so this renders exactly
 ## what the click-through card would, and follows live ownership.
 
 ## This view's session: the nearest provider above it, found once as the view
@@ -92,8 +92,8 @@ func show_country(kingdom_code: String) -> void:
 	if row.is_empty():
 		_clear()
 		return
-	var entry: Dictionary = Words.worded(session.kernel.data, session.kernel.state, MapObjects.describe(session.kernel.data,
-		{"kind": "kingdom", "state_id": int(row["state_id"])}, session.kernel.state))
+	var entry: Dictionary = Words.worded(session.kernel.data, session.kernel.state, MapObjects.kingdom_entry(session.kernel.data,
+		kingdom_code, session.kernel.state))
 	if entry.is_empty():
 		_clear()
 		return

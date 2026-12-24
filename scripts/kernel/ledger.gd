@@ -538,7 +538,7 @@ static func _ego(repo: DataRepository, state: GameState, lens: String, focus_id:
 					"layer": String(type_row(repo, other_type)["layer"]), "status": "live", "milestone": "",
 					"instance": true, "props": []})
 				var folded := {"from": focus_id if outward else more, "to": more if outward else focus_id,
-					"flow": -1, "subj": {}, "key": "count"}
+					"flow": -1, "subj": null, "key": "count"}
 				out["links"].append(_believed(repo, state, r, folded))
 				break
 			var other := String(t["to"]) if outward else String(t["from"])
@@ -633,7 +633,7 @@ static func _audit_figure(state: GameState, flow: String, node: String, claim: i
 		var m: Dictionary = state.missives[i]
 		if String(m.get("kind", "")) != "audit" or int(m.get("tick", -1)) != state.tick:
 			continue
-		if String((m.get("subject", {}) as Dictionary).get("code", "")) != flow:
+		if MissiveLog.subject_of(m).code != flow:
 			continue
 		for f: Dictionary in m["facts"]:
 			if String(f["key"]) == node and f.has("exact"):
@@ -653,13 +653,13 @@ static func _audit_figure(state: GameState, flow: String, node: String, claim: i
 ## bogus quantity on a yes/no tie); its value stays -1 (not
 ## null) so the view keeps drawing it at base width.
 static func _account(repo: DataRepository, state: GameState, t: Dictionary) -> Dictionary:
-	var subj: Dictionary = t["subj"]
+	var subj: MapTarget = t["subj"]
 	var flow := int(t["flow"])
-	var lvl := "full" if subj.is_empty() else LedgerResolvers.intel_level(repo, state, subj)
+	var lvl := "full" if subj == null else LedgerResolvers.intel_level(repo, state, subj)
 	if flow < 0:
 		return {"value": -1, "text": "", "source": Msg.make("intel.source.own_records") if lvl == "full" else Msg.make("intel.source.common_knowledge"),
 			"day": state.absolute_day(), "level": lvl}
-	if subj.is_empty():
+	if subj == null:
 		return {"value": flow, "text": Intel.num(flow), "source": Msg.make("intel.source.own_records"),
 			"day": state.absolute_day(), "level": "full"}
 	var f := fact(repo, state, subj, String(t["key"]), flow)
@@ -684,16 +684,14 @@ static func governor(repo: DataRepository, state: GameState, r: Dictionary) -> S
 
 
 ## Intel.fact, remembered within one read per subject, key and figure.
-static func fact(repo: DataRepository, state: GameState, subj: Dictionary, key: String, flow: int) -> Dictionary:
+static func fact(repo: DataRepository, state: GameState, subj: MapTarget, key: String, flow: int) -> Dictionary:
 	if not LedgerResolvers.memo_active():
 		return Intel.fact(repo, state, subj, key, flow)
-	var probe := {"s": subj, "k": key, "f": flow}
-	var got := LedgerResolvers.memo_subject("fact", probe)
-	if bool(got[0]):
-		return got[1]
-	var f := Intel.fact(repo, state, subj, key, flow)
-	LedgerResolvers.memo_subject_put("fact", probe, f)
-	return f
+	var cache := LedgerResolvers.memo_bucket("fact")
+	var asked := [subj.key(), key, flow]
+	if not cache.has(asked):
+		cache[asked] = Intel.fact(repo, state, subj, key, flow)
+	return cache[asked]
 
 
 static func _governor_now(repo: DataRepository, state: GameState, r: Dictionary) -> String:

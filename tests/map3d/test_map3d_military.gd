@@ -144,11 +144,10 @@ func test_a_click_on_a_far_piece_opens_the_regiment() -> void:
 	var code := String(r["regiment_code"])
 	_look_at_regiment(v, r, 30000.0)
 	var box := v._hud.armies().unit_rects()[code] as Rect2
-	assert_eq(v.pick_at(box.get_center()), {"kind": "army", "code": code}, "on its box")
+	assert_eq(str(v.pick_at(box.get_center())), str(MapTarget.regiment(code)), "on its box")
 	watch_signals(v)
 	_click(v, box.get_center())
-	assert_signal_emitted_with_parameters(v, "object_selected",
-		[{"title": String(r["label"]), "obj": {"kind": "army", "code": code, "codes": [code]}}])
+	assert_eq(str(get_signal_parameters(v, "object_selected")[0]), str(MapTarget.regiment(code, [code])))
 	assert_eq(v.selected_army(), code)
 	v.clear_selection()
 	assert_eq(v.selected_army(), "")
@@ -158,7 +157,7 @@ func test_hovering_a_counter_names_the_regiment() -> void:
 	var v := _view()
 	v.set_military(true)
 	var r := _first_regiment()
-	v._picker.hover_pick({"kind": "army", "code": String(r["regiment_code"])}, Vector2(50, 50))
+	v._picker.hover_pick(MapTarget.regiment(String(r["regiment_code"])), Vector2(50, 50))
 	assert_eq(v._picker.hover_tooltip(), String(r["label"]))
 	assert_eq(v._picker.hovered_kingdom(), session.kernel.data.resolve_realm("player_realm"))
 
@@ -477,7 +476,7 @@ func test_a_click_on_a_units_piece_selects_that_unit() -> void:
 	var seat := ArmyGround.seat_of(session.kernel.data, session.kernel.state, _capital())
 	v.look_at_pack(_capital_xy(), 2500.0)
 	var at := (v._hud.armies().unit_rects()[seat] as Rect2).get_center()
-	assert_eq(v.pick_at(at), {"kind": "army", "code": seat})
+	assert_eq(str(v.pick_at(at)), str(MapTarget.regiment(seat)))
 	watch_signals(v)
 	_click(v, at)
 	assert_signal_emitted_with_parameters(v, "army_menu_requested", [seat, at])

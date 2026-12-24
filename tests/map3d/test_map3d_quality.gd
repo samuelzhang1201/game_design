@@ -149,7 +149,7 @@ func test_picks_round_trip_at_any_render_scale() -> void:
 		var burg: Dictionary = session.kernel.data.burgs[capital]
 		v.set_military(false)  # the fleet lies at the capital; this is the town's pick
 		v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])))
-		assert_eq(v.pick_at(v.size * 0.5), {"kind": "burg", "code": capital}, tier)
+		assert_eq(str(v.pick_at(v.size * 0.5)), str(MapTarget.burg(capital)), tier)
 
 
 func test_the_tier_reaches_clouds_steps_and_shadows() -> void:

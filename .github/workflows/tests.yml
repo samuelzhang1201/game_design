@@ -30,7 +30,7 @@ jobs:
       matrix: ${{ steps.scope.outputs.matrix }}
       tool-tests: ${{ steps.scope.outputs.tool-tests }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
           # The checks read text; the art is nine tenths of the tree.
@@ -69,6 +69,14 @@ jobs:
           for name in re.findall(r'`(docs/design/[A-Za-z0-9_]+\.md)`', pathlib.Path('CLAUDE.md').read_text()):
               assert pathlib.Path(name).is_file(), name
           PY
+      # The mean of the last three green full runs (daily-report.yml); without it, the times in the repository.
+      - name: Restore the tests' measured times
+        uses: actions/cache/restore@v6
+        with:
+          path: tests/suite_times.json
+          key: suite-times-newest
+          restore-keys: |
+            suite-times-
       - name: Select content categories for this change
         id: scope
         env:
@@ -96,7 +104,7 @@ jobs:
   gut-selected:
     needs: harness-checks
     if: ${{ needs.harness-checks.outputs.run-gut == 'true' }}
-    name: GUT ${{ matrix.category }} batch ${{ matrix.batch }}
+    name: GUT ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
@@ -106,13 +114,13 @@ jobs:
       GODOT_VERSION: 4.7-stable
       GODOT_DIR: ${{ github.workspace }}/.godot-bin
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
       - name: Cache Godot binary
         id: cache-godot
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.GODOT_DIR }}
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
@@ -130,17 +138,26 @@ jobs:
       # copies of its own would push main's out of the repository's 10 GB.
       - name: Restore Godot import cache
         id: import-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .godot
-          key: godot-import-${{ hashFiles('**/*.import', 'project.godot') }}
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('**/*.import', 'project.godot') }}
           restore-keys: |
-            godot-import-
+            godot-import-${{ env.GODOT_VERSION }}-
 
-      - name: Run selected GUT category
+      - name: Restore the tests' measured times
+        uses: actions/cache/restore@v6
+        with:
+          path: tests/suite_times.json
+          key: suite-times-newest
+          restore-keys: |
+            suite-times-
+
+      - name: Run this machine's GUT categories
         env:
           GODOT: ${{ env.GODOT_DIR }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64
           TEST_TIMEOUT_SECONDS: 2100
+          TEST_PROCESSES: 4   # the machine has four processors, and a Godot uses one
           # One job of the run checks that every script compiles.
           PARSE_ALL: ${{ strategy.job-index == 0 && '1' || '0' }}
           ART_IS_IMPORTED: ${{ steps.import-cache.outputs.cache-hit }}
@@ -156,7 +173,7 @@ jobs:
               exit "$code"
             fi
           fi
-          time ./run_tests.sh --category "${{ matrix.category }}" --batch "${{ matrix.batch }}"
+          time ./run_tests.sh ${{ matrix.scope }}
 
   tool-tests:
     needs: harness-checks
@@ -164,7 +181,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
           # The tools, the tables, and of the art only what the map's bake reads and writes.
@@ -176,7 +193,7 @@ jobs:
             /assets/maps/
             /assets/3D/terrain/*/bake/
             /assets/3D/terrain/*/manifest.json
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip

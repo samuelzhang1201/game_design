@@ -266,7 +266,7 @@ func test_an_intel_hint_is_selected_and_its_ants_march() -> void:
 	var at := _open_land(screen)
 	var pk := view.pack_at(at)
 	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", st.absolute_day(),
-		MissiveLog.subject("point", "", -1, pk), "Spy report — here",
+		MapTarget.point(pk), "Spy report — here",
 		[MissiveLog.span("troops_foreign", "Foreign men", 600, 900)])))
 	view.redraw_marks()
 	var hud := view.get_node("%Hud") as WarHud

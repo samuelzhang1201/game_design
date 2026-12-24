@@ -96,7 +96,7 @@ func _symbol_observations() -> Dictionary:
 	var key := [ctx.repo, src.game.dev, ctx.repo.bal("player_sight_km"), ctx.repo.bal("ghost_keep_days"), ctx.repo.army_scouting.hash(), st]
 	if st != null:  # worked out once a kernel revision (Map3DGameView.per_revision)
 		key.append_array(src.game.per_revision(&"armies", func() -> Array: return [st.absolute_day(), st.regiments.hash(), st.foes.hash(),
-			st.sightings.hash(), st.army_roster.hash(), st.military_rosters.hash(), UnitRoster.revision_of(st.military_rosters),
+			st.sightings.hash(), st.army_roster.hash(), st.military_rosters.hash(), StateRecord.revision_of(st.military_rosters),
 			st.military_cohorts.hash(), st.province_owner.hash(), st.manor_owner.hash(), st.ai_hosts.hash()]))
 	if key != _observations_key:
 		_observations = {"regiments": src.game.regiments(), "ghosts": src.game.ghosts()}
@@ -154,14 +154,14 @@ func _opened(list: Array, stacks: Array) -> Array:
 
 ## A click on `picked`: true when it was a closed stack, which opens instead of
 ## being chosen. A click on anything but a card of the open stack closes that one.
-func opens_stack(picked: Dictionary) -> bool:
-	var code := String(picked.get("code", ""))
-	var closed := String(picked.get("kind", "")) == "stack"
+func opens_stack(picked: MapTarget) -> bool:
+	var code := picked.code if picked != null else ""
+	var closed := picked != null and picked.kind == MapTarget.Kind.STACK
 	var was := _open
 	if closed:
 		_open = code
 		_open_m = cam.distance
-	elif _open != "" and (String(picked.get("kind", "")) != "army" or _stacked.get(code, "") != _stacked.get(_open, "")):
+	elif _open != "" and (picked == null or picked.kind != MapTarget.Kind.REGIMENT or _stacked.get(code, "") != _stacked.get(_open, "")):
 		_open = ""
 	if _open != was: stack_toggled.emit()
 	return closed

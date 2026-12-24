@@ -14,13 +14,11 @@ func _fields(s: GameState) -> Dictionary:
 		if not (p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE):
 			continue
 		var name: String = p["name"]
-		if name in ["characters", "rng", "contact_refused", "hazards_rev", "loaded_save_version", "cache"]:   # cache: unsaved, each its own
+		if name in ["characters", "rng", "contact_refused", "hazards_rev", "loaded_save_version", "cache", "commits"]:   # cache: unsaved, each its own
 			continue
-		if name == "military_cohorts":   # typed records: compared by what they hold
-			out[name] = var_to_bytes(GameState.cohorts_to_dict(s.military_cohorts))
-			continue
-		if name == "military_rosters":
-			out[name] = var_to_bytes(GameState.rosters_to_dict(s.military_rosters))
+		if name in GameState.RECORDS:   # compared by what they hold
+			out[name] = StateRecord.records_in(s.get(name)).map(
+				func(r: StateRecord) -> PackedByteArray: return var_to_bytes(r.to_dict()))
 			continue
 		out[name] = var_to_bytes(s.get(name))
 	var people := {}
@@ -80,22 +78,22 @@ func test_the_caches_that_are_not_saved_start_empty() -> void:
 
 
 func _military(s: GameState) -> String:
-	return JSON.stringify([GameState.cohorts_to_dict(s.military_cohorts),
-		GameState.rosters_to_dict(s.military_rosters)]).sha256_text()
+	return JSON.stringify([StateRecord.save_table(s.military_cohorts),
+		StateRecord.save_table(s.military_rosters)]).sha256_text()
 
 
-## Some writes to both journaled tables and a copied field, as a transaction makes them.
+## Some writes to both tables of records and a copied field, as a transaction makes them.
 func _write(work: GameState) -> void:
 	var ids: Array = work.military_cohorts.keys()
 	var c := work.military_cohorts[ids[0]].clone()
 	c.fit += 1
 	c.initial += 1
-	StateTx.put(work.military_cohorts, ids[0], c)
-	StateTx.drop(work.military_cohorts, ids[1])
-	StateTx.put(work.military_cohorts, "test:new", c.clone())
+	work.military_cohorts[ids[0]] = c
+	work.military_cohorts.erase(ids[1])
+	work.military_cohorts["test:new"] = c.clone()
 	var code: String = work.military_rosters.keys()[0]
-	work.military_rosters[code].add_cohort("test:new")
-	work.military_rosters[code].appoint(1, "", "", "test")
+	UnitRoster.edit_of(work, code).add_cohort("test:new")
+	UnitRoster.edit_of(work, code).appoint(1, "", "", "test")
 	work.metrics["treasury"] = 0.0
 
 
@@ -104,7 +102,7 @@ func test_an_uncommitted_transaction_changes_nothing() -> void:
 	var before := SaveLoad.state_hash(s)
 	var tx := StateTx.begin(s)
 	_write(tx.work)
-	StateTx.clear(tx.work.military_cohorts)
+	tx.work.military_cohorts.clear()
 	tx.rollback()
 	assert_eq(SaveLoad.state_hash(s), before)
 
@@ -119,15 +117,28 @@ func test_a_dropped_transaction_rolls_back_when_freed() -> void:
 	assert_eq(SaveLoad.state_hash(s), before)
 
 
-func test_the_typed_tables_are_shared_not_copied() -> void:
+func test_a_copy_has_its_own_tables_of_the_same_records() -> void:
 	var s := Corpus.build("opening")
+	var c := s.copy()
+	for field: String in GameState.RECORDS:
+		assert_false(is_same(c.get(field), s.get(field)), field)
+		assert_eq(c.get(field), s.get(field), field + ": the records themselves")
+	var code: String = s.military_rosters.keys()[0]
+	UnitRoster.edit_of(c, code).add_cohort("x")
+	assert_false("x" in s.military_rosters[code].cohort_ids)
+	UnitRoster.edit_of(s, code).add_cohort("y")
+	assert_false("y" in c.military_rosters[code].cohort_ids, "and the original leaves the copy alone")
+
+
+func test_a_commit_is_counted() -> void:
+	var s := Corpus.build("opening")
+	var before := s.commits
 	var tx := StateTx.begin(s)
-	for table: String in StateTx.JOURNALED:
-		assert_true(is_same(tx.work.get(table), s.get(table)), table)
-	tx.rollback()
+	tx.commit([])
+	assert_eq(s.commits, before + 1, "what the next commit compares with")
 
 
-func test_a_commit_keeps_the_journaled_writes_and_the_fields_named() -> void:
+func test_a_commit_keeps_the_records_and_the_fields_named() -> void:
 	var s := Corpus.build("opening")
 	var tx := StateTx.begin(s)
 	_write(tx.work)
@@ -164,7 +175,7 @@ func test_an_inner_rollback_keeps_the_outer_writes() -> void:
 	var s := Corpus.build("opening")
 	var outer := StateTx.begin(s)
 	var code: String = s.military_rosters.keys()[0]
-	outer.work.military_rosters[code].add_cohort("outer")
+	UnitRoster.edit_of(outer.work, code).add_cohort("outer")
 	var kept := _military(s)
 	var inner := StateTx.begin(outer.work)
 	_write(inner.work)
@@ -181,25 +192,10 @@ func test_a_rollback_refreshes_the_person_index() -> void:
 	c.person_id = "test:person"
 	MilitaryIndex.cohorts_of(s, "test:person")   # built
 	var tx := StateTx.begin(s)
-	StateTx.put(tx.work.military_cohorts, c.id, c)
+	tx.work.military_cohorts[c.id] = c
 	MilitaryIndex.added(tx.work, c.id)
 	tx.rollback()
 	assert_eq(MilitaryIndex.cohorts_of(s, "test:person"), [])
-
-
-## Writes to a journaled table go through StateTx, so a rollback can undo them.
-func test_no_script_writes_a_journaled_table_directly() -> void:
-	var offenders: Array = []
-	var pattern := RegEx.create_from_string(
-		"(military_cohorts|military_rosters)(\\[[^\\]\\n]+\\])\\s*=[^=]|(military_cohorts|military_rosters)\\.(erase|clear|merge|assign)\\(")
-	for path: String in _scripts("res://scripts"):
-		if path.ends_with("/game_state.gd") or path.ends_with("/state_tx.gd"):
-			continue
-		var lines := SourceCode.of(path).split("\n")
-		for i: int in lines.size():
-			if pattern.search(lines[i]) != null:
-				offenders.append("%s:%d" % [path, i + 1])
-	assert_eq(offenders, [], "use StateTx.put / drop / clear")
 
 
 ## A transaction copies through GameState.copy, never through the save format.

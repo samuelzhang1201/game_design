@@ -1314,6 +1314,10 @@ msgstr "{count}，全归{who}"
 msgid "card.house"
 msgstr "{house}家族"
 
+msgid "card.king.on_road"
+msgid_plural "card.king.on_road"
+msgstr[0] "在途中 — 前方还有 {n} 个途经点。"
+
 msgid "card.king.travel.following"
 msgstr "随军"
 
@@ -12133,6 +12137,15 @@ msgstr "一份战报送到国王手中。"
 msgid "letter.battle_spoils_at"
 msgstr "在{place}收缴战利品"
 
+msgid "letter.cut_off.goes_round"
+msgstr "{regiment}回乡途中在{place}受阻：{foe}挡住了去路。该部正设法绕过敌军，继续回乡。"
+
+msgid "letter.cut_off.waits_at"
+msgstr "{regiment}回乡途中在{place}受阻：{foe}挡住了去路，家乡也有敌军驻扎。该部改往{town}，等敌军离开再走。"
+
+msgid "letter.cut_off.waits_here"
+msgstr "{regiment}回乡途中在{place}受阻：{foe}挡住了去路，家乡也有敌军驻扎，我方也没有可去的城镇。该部在原地等敌军离开。"
+
 msgid "letter.gold_change"
 msgstr "{gold_signed} 金"
 
@@ -14956,12 +14969,11 @@ msgstr "声望"
 msgid "ui.info.street_preacher"
 msgstr "街头布道者"
 
-msgid "ui.king.on_road"
-msgid_plural "ui.king.on_road"
-msgstr[0] "在途中 — 前方还有 {n} 个途经点。"
-
 msgid "ui.king.title"
 msgstr "国王"
+
+msgid "ui.launch.no_data"
+msgstr "游戏无法启动：游戏数据缺失或已损坏。\n\n{why}\n\n重新安装也许能解决。"
 
 msgid "ui.ledger.realm"
 msgstr "王国"
@@ -18124,6 +18136,9 @@ msgstr "{house}家族"
 
 msgid "letter.supply.town_low_today"
 msgstr "{town}已撑不到明天，无法继续供给{regiment}。"
+
+msgid "letter.title.cut_off"
+msgstr "{house}家族的兵回乡受阻"
 
 msgid "card.field.you_owe"
 msgstr "王室欠其"

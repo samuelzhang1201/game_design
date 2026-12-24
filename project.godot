@@ -36,7 +36,7 @@ project/assembly_name="Beyond the King-s Words"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/gdai-mcp-plugin-godot/plugin.cfg", "res://addons/gut/plugin.cfg", "res://addons/terrain_3d/plugin.cfg")
+enabled=PackedStringArray("res://addons/bkw_export/plugin.cfg", "res://addons/gut/plugin.cfg", "res://addons/terrain_3d/plugin.cfg")
 
 [gui]
 
@@ -66,7 +66,6 @@ start_game={
 [internationalization]
 
 locale/translations=PackedStringArray("res://locale/en.po", "res://locale/zh.po")
-locale/fallback="en"
 
 [physics]
 
@@ -76,6 +75,7 @@ locale/fallback="en"
 
 textures/canvas_textures/default_texture_filter=3
 rendering_device/driver.windows="d3d12"
+textures/vram_compression/import_etc2_astc=true
 textures/default_filters/anisotropic_filtering_level=4
 
 [shader_globals]

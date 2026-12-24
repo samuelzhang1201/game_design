@@ -97,7 +97,7 @@ Before committing, run what your change touches, not the full suite:
 ./run_tests.sh                         # what differs from origin/main
 ./run_tests.sh --base HEAD             # uncommitted changes to tracked files
 ./run_tests.sh --test tests/kernel/test_army_conduct_day.gd
-./run_tests.sh --category kernel-military            # add --batch 1 for one CI batch
+TEST_PROCESSES=4 ./run_tests.sh --category kernel-military   # four Godots at once
 ./run_tests.sh --base origin/main --include simulation
 python3 tools/select_gut_tests.py --base origin/main  # show what would run
 ```

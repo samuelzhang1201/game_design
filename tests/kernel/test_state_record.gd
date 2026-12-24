@@ -1,0 +1,200 @@
+extends GutTest
+## StateRecord: what a class in the state gets from its base, shown on a small record with
+## parts, and what holds for every class that extends it.
+
+const SourceCode := preload("res://tests/source_code.gd")
+const Corpus := preload("res://tests/state_corpus.gd")
+## The variables of a record that are not fields of its save.
+const OF_THE_BASE: Array[String] = ["revision", "extra", "__held", "__shared"]
+
+
+class Tent:
+	extends StateRecord
+	var men := 0
+
+	func _always() -> Array[String]:
+		return ["men"]
+
+
+class Camp:
+	extends StateRecord
+	var name := ""
+	var share := 0.0
+	var open := false
+	var stores := {}
+	var breach := 0
+	var limit := -1
+	var note: Variant = ""
+	var first := Tent.new()
+	var spare: Tent = null
+	var row: Array[Tent] = []
+	var by_town: Dictionary[String, Tent] = {}
+
+	func _always() -> Array[String]:
+		return ["name", "share", "open", "stores", "first", "row"]
+
+	func _sometimes() -> Array[String]:
+		return ["breach", "limit", "note", "spare", "by_town"]
+
+	func _new_part(_field: String) -> StateRecord:
+		return Tent.new()
+
+	func set_breach(to: int) -> void:
+		touch()
+		breach = to
+		_hold("breach")
+
+	func pitch(town: String, men: int) -> void:
+		touch()
+		var tent := Tent.new()
+		tent.men = men
+		row.append(tent)
+		by_town[town] = tent
+
+
+func _saved() -> Dictionary:
+	return {"name": "a", "share": 0.5, "open": true, "stores": {"grain": [1]}, "first": {"men": 1},
+		"row": [{"men": 2}, {"men": 3}], "limit": 4, "note": {"key": "k", "params": {}},
+		"spare": {"men": 5}, "by_town": {"b_1": {"men": 6}}}
+
+
+func _camp(d := _saved()) -> Camp:
+	var c := Camp.new()
+	c.read(d)
+	return c
+
+
+func test_a_record_reads_back_as_saved_parts_and_all() -> void:
+	var c := _camp()
+	assert_eq(c.to_dict(), _saved())
+	assert_eq(c.row[1].men, 3)
+	assert_eq(c.by_town["b_1"].men, 6)
+	assert_eq(c.spare.men, 5)
+
+
+func test_a_field_at_rest_is_saved_only_when_it_is_held() -> void:
+	var plain := {"name": "", "share": 0.0, "open": false, "stores": {}, "first": {"men": 0}, "row": []}
+	assert_eq(Camp.new().to_dict(), plain, "no key for what is not there")
+	var held := plain.duplicate()
+	held["breach"] = 0
+	held["note"] = ""
+	assert_eq(_camp(held).to_dict(), held, "a saved key at rest is kept")
+	var c := Camp.new()
+	c.set_breach(0)
+	assert_true(c.holds("breach"))
+	assert_false(c.holds("limit"))
+
+
+func test_a_key_the_class_does_not_know_is_kept() -> void:
+	var d := _saved()
+	d["from_long_ago"] = {"kept": [1]}
+	assert_eq(_camp(d).to_dict(), d)
+
+
+func test_numbers_take_the_type_of_their_field() -> void:
+	var c := _camp({"name": "a", "share": 1, "limit": 7.0})
+	assert_typeof(c.share, TYPE_FLOAT)
+	assert_typeof(c.limit, TYPE_INT)
+
+
+func test_a_clone_shares_nothing() -> void:
+	var c := _camp()
+	var twin := c.clone() as Camp
+	assert_eq(twin.fingerprint(), c.fingerprint())
+	twin.stores["grain"].append(2)
+	twin.note["key"] = "other"
+	twin.first.men = 9
+	twin.row[0].men = 9
+	twin.by_town["b_1"].men = 9
+	assert_eq(c.to_dict(), _saved())
+	assert_ne(twin.fingerprint(), c.fingerprint(), "a part's change is the record's")
+
+
+func test_every_write_moves_the_change_key() -> void:
+	var table := {"c": _camp()}
+	var key := StateRecord.revision_of(table)
+	(StateRecord.edit(table, "c") as Camp).pitch("b_2", 4)
+	assert_ne(StateRecord.revision_of(table), key)
+
+
+func test_a_shared_record_is_cloned_once_for_the_writer() -> void:
+	var c := _camp()
+	var mine := {"c": c}
+	assert_true(is_same(StateRecord.edit(mine, "c"), c), "nobody else holds it")
+	var handed_out: Dictionary = StateRecord.hand_out(mine)
+	var twin := StateRecord.edit(mine, "c") as Camp
+	assert_false(is_same(twin, c))
+	twin.pitch("b_2", 4)
+	assert_true(is_same(StateRecord.edit(mine, "c"), twin), "his own from then on")
+	assert_eq((handed_out["c"] as Camp).to_dict(), _saved(), "what was handed out never changes")
+	assert_true(c.is_shared())
+	assert_false(twin.is_shared())
+
+
+func test_a_list_s_record_is_cloned_the_same_way() -> void:
+	var mine: Array[Camp] = [_camp()]
+	var handed_out: Array = StateRecord.hand_out(mine)
+	(StateRecord.edit_at(mine, 0) as Camp).set_breach(3)
+	assert_eq((handed_out[0] as Camp).to_dict(), _saved())
+	assert_eq(mine[0].breach, 3)
+
+
+func test_a_written_record_that_is_shared_is_found() -> void:
+	assert_true(StateTx.check_shared, "looked for in the whole suite")
+	var roster := UnitRoster.new()
+	var began := {roster: roster.fingerprint()}
+	assert_eq(StateTx.changed(began), [] as Array[String])
+	roster.commander_id = "nobody"
+	assert_eq(StateTx.changed(began), ["UnitRoster"] as Array[String])
+
+
+# --- Every class that extends it -------------------------------------------------
+
+func _classes() -> Array[Script]:
+	var out: Array[Script] = []
+	for c: Dictionary in ProjectSettings.get_global_class_list():
+		if String(c["base"]) == "StateRecord":
+			out.append(load(c["path"]))
+	return out
+
+
+## A field no list names would be lost by a save, a copy and a rollback.
+func test_every_field_of_a_record_is_in_its_lists() -> void:
+	assert_gt(_classes().size(), 1)
+	for script in _classes():
+		var record: StateRecord = script.new()
+		var named := record._always() + record._sometimes()
+		var fields: Array[String] = []
+		for p: Dictionary in record.get_property_list():
+			if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not p["name"] in OF_THE_BASE:
+				fields.append(p["name"])
+		fields.sort()
+		named.sort()
+		assert_eq(named, fields, script.get_global_name())
+
+
+func test_every_record_of_the_corpus_reads_back_as_saved() -> void:
+	for name: String in Corpus.NAMES:
+		var s := Corpus.build(name)
+		for field in GameState.RECORDS:
+			for record: StateRecord in StateRecord.records_in(s.get(field)):
+				var again: StateRecord = (record.get_script() as Script).new()
+				again.read(record.to_dict())
+				if again.to_dict() != record.to_dict():
+					fail_test("%s: %s %s" % [name, field, record.to_dict()])
+	pass_test("all read back")
+
+
+## GameState.RECORDS names every field that holds records, and only those.
+func test_the_state_names_the_fields_that_hold_records() -> void:
+	var s := Corpus.build("opening")
+	for p: Dictionary in s.get_property_list():
+		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			var value: Variant = s.get(p["name"])
+			var of_records := false
+			for held: Variant in StateRecord.records_in(value) if value is Dictionary or value is Array else [value]:
+				of_records = of_records or held is StateRecord
+			if of_records:
+				assert_has(GameState.RECORDS, p["name"])
+	for field in GameState.RECORDS:
+		assert_true(StateRecord.holds_records(s.get(field)), field)

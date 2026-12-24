@@ -91,7 +91,7 @@ func _point_of(v: Map3DView, code: String) -> Vector2:
 		if String(m.code) == code:
 			tries.append((m.rect as Rect2).get_center())
 	for p: Vector2 in tries:
-		if v.pick_at(p) == {"kind": "army", "code": code}:
+		if MapTarget.regiment(code).same_as(v.pick_at(p)):
 			return p
 	return Vector2(-1, -1)
 
@@ -426,11 +426,11 @@ func _empty_land(v: Map3DView, half: float) -> Array:
 	for iy in range(2, 9):
 		for ix in range(2, 15):
 			var p := Vector2(v.size.x * ix / 16.0, v.size.y * iy / 10.0)
-			var kind := String(v.pick_at(p).get("kind", ""))
-			if kind not in ["province", "burg"]:
+			var under := v.pick_at(p)
+			if under == null or under.kind not in [MapTarget.Kind.PROVINCE, MapTarget.Kind.BURG]:
 				continue
 			if _touched(v, Rect2(p - Vector2.ONE * half, Vector2.ONE * half * 2.0)).is_empty():
-				return [p, kind]
+				return [p, under]
 	return []
 
 
@@ -446,7 +446,7 @@ func test_an_empty_shift_box_closes_the_card() -> void:
 		return
 	var p: Vector2 = spot[0]
 	_click(v, p)
-	assert_true(v._selection.province != "" or v._selection.burg != "", "the click selected the ground")
+	assert_eq(str(v._selection.target), str(spot[1]), "the click selected the ground")
 	watch_signals(v)
 	var a := p - Vector2.ONE * half
 	var b := p + Vector2.ONE * half
@@ -454,9 +454,8 @@ func test_an_empty_shift_box_closes_the_card() -> void:
 	_drag_motion(v, a, b)
 	_mouse(v, MOUSE_BUTTON_LEFT, b, false, true)
 	assert_eq(v.selected_armies(), [], "nothing in the box")
-	assert_eq(v._selection.province, "")
-	assert_eq(v._selection.burg, "")
-	assert_signal_emitted_with_parameters(v, "object_selected", [{}])
+	assert_null(v._selection.target)
+	assert_signal_emitted_with_parameters(v, "object_selected", [null])
 
 
 ## A Shift press whose release was lost leaves nothing armed: the next plain

@@ -243,7 +243,7 @@ func test_every_unit_round_a_town_is_its_own_piece() -> void:
 
 func _spy_report(at: Vector2, lo: int, hi: int, day: int) -> int:
 	var facts: Array = [MissiveLog.span("troops_own", "Our men", 0, 0), MissiveLog.span("troops_foreign", "Foreign men", lo, hi)]
-	return MissiveLog.add(repo, state, MissiveLog.make("spy", "credible", day, MissiveLog.subject("point", "", -1, at),
+	return MissiveLog.add(repo, state, MissiveLog.make("spy", "credible", day, MapTarget.point(at),
 		"Spy report — somewhere", facts))
 
 

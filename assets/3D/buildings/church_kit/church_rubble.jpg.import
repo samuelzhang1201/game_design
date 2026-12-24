@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://02o8ybj1trm6"
-path="res://.godot/imported/church_tower_church_tower_atlas.jpg-e3ba8e9434c2f7eb081b6755718f4e4e.ctex"
+uid="uid://cy60j4hpwk2uu"
+path="res://.godot/imported/church_rubble.jpg-02314569d6f1f3cfc0781b902f694518.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "94ba02aaa5c8b0c524cf652331323c87"
 }
 
 [deps]
 
-source_file="res://assets/3D/buildings/church_tower/church_tower_church_tower_atlas.jpg"
-dest_files=["res://.godot/imported/church_tower_church_tower_atlas.jpg-e3ba8e9434c2f7eb081b6755718f4e4e.ctex"]
+source_file="res://assets/3D/buildings/church_kit/church_rubble.jpg"
+dest_files=["res://.godot/imported/church_rubble.jpg-02314569d6f1f3cfc0781b902f694518.ctex"]
 
 [params]
 
@@ -24,7 +21,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=2
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

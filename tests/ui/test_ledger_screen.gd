@@ -59,7 +59,7 @@ func test_a_double_clicked_province_opens_frames_and_closes() -> void:
 		return String(n["type"]) == "manor")
 	assert_eq(manors.size(), MapManors.manors_of_province(session.kernel.data, home, session.kernel.state).size(), "its manors stand")
 	assert_true(screen.opened().has(home))
-	var detail: MapDetailPanel = r.current_screen.detail_panel()
+	var detail := screen.card()
 	assert_true(detail.has_content(), "the province's card")
 	var framed: Array = screen.view()._frame_ids
 	assert_true(framed.has("province:" + home), "the province itself is framed")
@@ -83,7 +83,7 @@ func test_a_double_clicked_person_opens_their_card_and_is_selected() -> void:
 	var screen := await _open(r)
 	screen.view().drill_requested.emit("character:you")
 	await wait_process_frames(1)
-	var detail: MapDetailPanel = r.current_screen.detail_panel()
+	var detail := screen.card()
 	assert_eq(detail.title_label().text, LedgerResolvers.label_of(session.kernel.data, session.kernel.state, "character:you"))
 	assert_eq(screen.view().selected(), "character:you")
 
@@ -136,7 +136,7 @@ func test_a_vanished_selection_takes_its_card() -> void:
 	var rid := int((session.kernel.state.missives[session.kernel.state.missives.size() - 1] as Dictionary)["id"])
 	var screen := await _open(r)
 	screen.drill("report:%d" % rid)
-	var detail: MapDetailPanel = r.current_screen.detail_panel()
+	var detail := screen.card()
 	assert_true(detail.has_content(), "the report's card")
 	session.fixture(func(s: GameState) -> void: s.missives = session.kernel.state.missives.filter(func(m: Dictionary) -> bool: return int(m["id"]) != rid))
 	var before := screen._rebuilds
@@ -149,21 +149,64 @@ func test_a_vanished_selection_takes_its_card() -> void:
 	assert_false(detail.has_content(), "the vanished star's card went with it")
 
 
-func test_closing_keeps_a_card_the_ledger_did_not_put_there() -> void:
+## A star's card stands where the player can read and press it: its × answers a click at the
+## place it is drawn, with nothing of the LEDGER or the screen lying over it. (The card closing
+## would not tell: a click on the chart's empty sky closes it too.)
+func test_a_stars_card_can_be_pressed() -> void:
 	var r: GameRoot = await _court()
-	var detail: MapDetailPanel = r.current_screen.detail_panel()
-	detail.show_province(MapManors.home_province(session.kernel.data, session.kernel.state))
 	var screen := await _open(r)
-	screen.close()
-	assert_true(detail.has_content(), "the player's own card stays")
-	screen = await _open(r)
 	screen.drill("character:you")
-	assert_true(detail.has_content())
+	var card := screen.card()
+	await wait_until(func() -> bool: return card.is_visible_in_tree() \
+		and card.global_position.x >= screen.global_position.x, 2.0)   # its column slides in
+	var close := card.find_child("DetailClose", true, false) as Button
+	watch_signals(close)
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = close.get_global_rect().get_center()
+		click.global_position = click.position
+		get_viewport().push_input(click, true)
+	await wait_process_frames(1)
+	assert_signal_emitted(close, "pressed", "the click reached the card's ×")
+
+
+func test_the_ledger_leaves_the_screens_own_card_alone() -> void:
+	var r: GameRoot = await _court()
+	var own: MapDetailPanel = r.current_screen.detail_panel()
+	own.show_target(MapTarget.province(MapManors.home_province(session.kernel.data, session.kernel.state)))
+	var screen := await _open(r)
+	screen.drill("character:you")
+	assert_true(screen.card().has_content())
 	screen.set_lens("economy")
-	assert_false(detail.has_content(), "a new tab takes the old star's card away")
+	assert_false(screen.card().has_content(), "a new tab takes the old star's card away")
 	screen.drill("character:you")
 	screen.close()
-	assert_false(detail.has_content(), "closing takes the LEDGER's own card")
+	assert_false(screen.card().has_content(), "closing takes the star's card")
+	assert_true(own.has_content(), "the player's own card stays")
+
+
+## ASK on a star's card opens the council beside the LEDGER with the question in its box.
+func test_a_stars_card_asks_the_council() -> void:
+	var r: GameRoot = await _court()
+	var screen := await _open(r)
+	screen.card().ask_requested.emit("What of the granary?")
+	var court := r.current_screen as CourtScreen
+	assert_true(court.council_open())
+	assert_eq(court.free_text.text, "What of the granary?")
+	assert_true(screen.visible)
+
+
+## The host's list stands in the screen's own column, which the LEDGER covers: asking for it
+## from a regiment's card closes the LEDGER.
+func test_a_regiments_card_opens_the_host_behind_the_ledger() -> void:
+	var r: GameRoot = await _court()
+	var screen := await _open(r)
+	screen.card().host_requested.emit()
+	await wait_process_frames(1)
+	assert_false(screen.visible)
+	assert_true(r.reign_screen().military_panel().visible)
 
 
 func test_a_strand_opens_its_links_card() -> void:
@@ -191,7 +234,7 @@ func test_a_strand_opens_its_links_card() -> void:
 		return String(l["type"]) == "supplies_out" and (l["accounts"] as Array).size() == 2)[0]
 	screen.view().thread_selected.emit(String(link["id"]) + "#1")
 	await wait_process_frames(1)
-	var detail: MapDetailPanel = r.current_screen.detail_panel()
+	var detail := screen.card()
 	assert_eq(detail.title_label().text, Words.text(session.kernel.data, session.kernel.state,
 		LedgerCards.thread_entry(session.kernel.data, session.kernel.state, link)["title"]))
 
@@ -279,7 +322,7 @@ func test_the_selected_stars_card_follows_a_redraw() -> void:
 	var r: GameRoot = await _court()
 	var screen := await _open(r)
 	screen.drill("character:you")
-	var detail: MapDetailPanel = r.current_screen.detail_panel()
+	var detail := screen.card()
 	var title := detail.title_label().text
 	detail.title_label().text = "stale"
 	var before := screen._rebuilds

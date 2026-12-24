@@ -22,12 +22,11 @@ static func _refuse(_repo: DataRepository, key: String) -> Dictionary:
 ## A town the crown knows: a realm town, or one a filed report covers (the same
 ## gate as the town card: Intel.level above `basic`, else a `town_people` report).
 static func known_town(repo: DataRepository, state: GameState, burg: String) -> bool:
-	var b: Dictionary = repo.burgs.get(burg, {})
-	if b.is_empty():
+	if not repo.burgs.has(burg):
 		return false
-	var subj := {"kind": "burg", "code": burg, "x": float(b["x"]), "y": float(b["y"])}
-	return Intel.level(repo, state, subj) != "basic" \
-		or not Intel.estimate(repo, state, subj, "town_people").is_empty()
+	var town := MapTarget.burg(burg).on_map(repo)
+	return Intel.level(repo, state, town) != "basic" \
+		or not Intel.estimate(repo, state, town, "town_people").is_empty()
 
 
 ## The crown's own land unit with men under arms and not captured.

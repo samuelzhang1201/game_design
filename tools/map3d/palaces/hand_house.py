@@ -469,7 +469,8 @@ def band(low, high, normal_low, normal_high, rect, px_m, colour_low, colour_high
 
 def write(name, source, built, out=None, origin=None, folder=None):
     """Write the house: `built` is, for each level, {kind: surface} with the kinds roof, wall and
-    window, trim for dressed stone of a material of its own, wheel for what turns about an axle,
+    window, dressed for a church's dressed stone, trim for a part with a material of its own, wheel
+    for what turns about an axle,
     and cloth for a ship's sails; a kind has something at every level. The plot's middle becomes
     the origin, or `origin` where the house has a point of its own to stand by. Without `out` the file is the
     game's, and the house's entry in houses.json is written with it. `folder`: where the game keeps

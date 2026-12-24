@@ -1,0 +1,364 @@
+@abstract
+class_name StateRecord
+extends RefCounted
+## The base of a record in GameState: a class with typed fields, held in one of the tables or
+## lists GameState.RECORDS names (docs/architecture/KERNEL_INTERNALS.md §4). A class says once
+## which of its fields are saved (`_always`, `_sometimes`); saving, reading, copying
+## and fingerprinting follow from that.
+##
+##     class_name Siege extends StateRecord
+##     const ALWAYS: Array[String] = ["town", "days"]
+##     const SOMETIMES: Array[String] = ["breach"]
+##     var town := ""
+##     var days := 0
+##     var breach := 0            # its value at rest is its "not there"
+##     func _always() -> Array[String]: return ALWAYS
+##     func _sometimes() -> Array[String]: return SOMETIMES
+##     func pass_day() -> void:
+##         touch()                # first, in every method that writes
+##         days += 1
+##
+## SHARING. A copy of the state (GameState.copy: a transaction, a what-if, a state handed to a
+## reader) holds the same records as the original, and a record that two states hold is never
+## changed again. A writer takes the one to change with edit(table, key), which puts a clone in
+## the table the first time and hands out that one afterwards:
+##
+##     (StateRecord.edit(state.sieges, id) as Siege).pass_day()
+##
+## A class writes that cast once (UnitRoster.edit_of). Whoever held the record before the edit
+## still holds the old one: read it again. A record is written only by its own methods, each
+## of which calls touch() first; touch() refuses a shared record. A new record, or an edited
+## clone(), is put in its table as in any dictionary.
+##
+## PARTS. A field may hold a record, an Array[…] or a Dictionary[…, …] of them: a part, saved
+## inside its owner and cloned with it. The typed container says the class. A part has no
+## place in a table, so its owner's methods write it, after the owner's own touch().
+##
+## A table of records hashes by identity: what keys a cache on it adds revision_of(table).
+
+## Moves with every write. A change key: never saved, never read by the simulation.
+var revision := 0
+## The saved keys the class does not know, kept as saved.
+var extra: Dictionary = {}
+
+## Whether more than one state may hold this record (GameState.copy). Never taken back.
+var __shared := false
+## The `_sometimes` fields saved although they are at rest (a save that has the key, `_hold`).
+var __held: Dictionary[String, bool] = {}
+
+## What is known of a class once for all its records, read off an untouched one.
+class Plan:
+	extends RefCounted
+	var blank: StateRecord            ## every field at rest
+	var always: Array[String] = []
+	var sometimes: Array[String] = []
+	var scalars: Array[String] = []   ## numbers, texts, flags: a value is its own copy
+	var plain: Array[String] = []     ## arrays, dictionaries, and what may be either
+	var parts: Array[String] = []     ## records and containers of them
+
+
+static var __plans: Dictionary[Script, Plan] = {}
+
+
+## The fields every save of this record carries.
+@abstract func _always() -> Array[String]
+
+
+## The fields saved only when they are not at rest, or held.
+func _sometimes() -> Array[String]:
+	return []
+
+
+## A new record for part `field`, for a field that is null at rest.
+func _new_part(field: String) -> StateRecord:
+	push_error("%s: no class for the part %s" % [(get_script() as Script).get_global_name(), field])
+	return null
+
+
+# --- Writing ---------------------------------------------------------------------
+
+## The record to write in place of this one: itself, or a clone when it is shared. Its holder
+## stores the answer; edit and edit_at do that for a table and a list.
+func to_write() -> StateRecord:
+	return clone() if __shared else self
+
+
+static func edit(table: Dictionary, key: Variant) -> StateRecord:
+	var record: StateRecord = (table[key] as StateRecord).to_write()
+	table[key] = record
+	return record
+
+
+static func edit_at(list: Array, i: int) -> StateRecord:
+	var record: StateRecord = (list[i] as StateRecord).to_write()
+	list[i] = record
+	return record
+
+
+## A second holder for what a state field holds: its own table or list, the same records.
+static func hand_out(value: Variant) -> Variant:
+	for record: StateRecord in records_in(value):
+		record.__shared = true
+	return value.duplicate() if value is Dictionary or value is Array else value
+
+
+func is_shared() -> bool:
+	return __shared
+
+
+## Called first by every method that writes: the change key moves. A shared record is refused.
+func touch() -> void:
+	if __shared:
+		push_error("%s: written while another state holds it; take it with StateRecord.edit" \
+			% (get_script() as Script).get_global_name())
+	revision += 1
+
+
+## Save `field` although it is at rest: that it was set at all says something.
+func _hold(field: String) -> void:
+	__held[field] = true
+
+
+func _let_go(field: String) -> void:
+	__held.erase(field)
+
+
+## Whether the save carries `field`.
+func holds(field: String) -> bool:
+	return __held.has(field) or not __at_rest(field)
+
+
+## One change key for a table of records: moves when any of them is written, added or removed.
+static func revision_of(table: Dictionary) -> int:
+	var h := table.size()
+	for key: Variant in table:
+		h = hash([h, key, (table[key] as StateRecord).revision])
+	return h
+
+
+# --- Saving ----------------------------------------------------------------------
+
+func to_dict() -> Dictionary:
+	var plan := __plan()
+	var d := {}
+	for field in plan.always:
+		var value: Variant = get(field)
+		d[field] = value if typeof(value) < TYPE_OBJECT else __saved(value)   # a scalar is its own copy
+	for field in plan.sometimes:
+		if holds(field):
+			d[field] = __saved(get(field))
+	for key: Variant in extra:
+		d[key] = __apart(extra[key])
+	return d
+
+
+## Take the fields of a saved record. For a fresh record; a missing key leaves its field at rest.
+func read(d: Dictionary) -> void:
+	var plan := __plan()
+	var known := 0
+	for field in plan.always:
+		if d.has(field):
+			known += 1
+			__take(field, d[field])
+	for field in plan.sometimes:
+		if d.has(field):
+			known += 1
+			__take(field, d[field])
+			if __at_rest(field):
+				_hold(field)
+	if known == d.size():
+		return
+	for key: Variant in d:
+		if not (key in plan.always or key in plan.sometimes):
+			extra[key] = __apart(d[key])
+
+
+static func save_table(table: Dictionary) -> Dictionary:
+	var out := {}
+	for key: Variant in table:
+		out[key] = (table[key] as StateRecord).to_dict()
+	return out
+
+
+static func save_list(list: Array) -> Array:
+	return list.map(func(record: StateRecord) -> Dictionary: return record.to_dict())
+
+
+## Fill the empty typed `table` from a saved one.
+static func load_table(saved: Dictionary, table: Dictionary) -> void:
+	var of: Script = table.get_typed_value_script()
+	for key: Variant in saved:
+		table[type_convert(key, table.get_typed_key_builtin())] = __loaded(of.new(), saved[key])
+
+
+## Fill the empty typed `list` from a saved one.
+static func load_list(saved: Array, list: Array) -> void:
+	var of: Script = list.get_typed_script()
+	for d: Dictionary in saved:
+		list.append(__loaded(of.new(), d))
+
+
+# --- Copying ---------------------------------------------------------------------
+
+## A record of its own with the same fields: neither sees the other's writes.
+func clone() -> StateRecord:
+	var c: StateRecord = (get_script() as Script).new()
+	__give(c)
+	c.revision = revision
+	return c
+
+
+## A clone of a part: a record, a table or a list of them.
+static func __clone_of(value: Variant) -> Variant:
+	if value is StateRecord:
+		return (value as StateRecord).clone()
+	if value is Dictionary:
+		var table: Dictionary = value.duplicate()   # typed as it was
+		for key: Variant in table:
+			table[key] = (table[key] as StateRecord).clone()
+		return table
+	if value is Array:
+		var list: Array = value.duplicate()
+		for i in list.size():
+			list[i] = (list[i] as StateRecord).clone()
+		return list
+	return value
+
+
+## A hash of every saved field, read in place (GameState.fingerprints).
+func fingerprint() -> int:
+	var plan := __plan()
+	var values: Array = [extra, __held]
+	for field in plan.scalars:
+		values.append(get(field))
+	for field in plan.plain:
+		values.append(get(field))
+	for field in plan.parts:
+		values.append(fingerprint_of(get(field)))
+	return hash(values)
+
+
+static func fingerprint_of(value: Variant) -> int:
+	if value is StateRecord:
+		return (value as StateRecord).fingerprint()
+	var out: Array = []
+	if value is Dictionary:
+		for key: Variant in value:
+			out.append(key)
+			out.append((value[key] as StateRecord).fingerprint())
+	elif value is Array:
+		for record: StateRecord in value:
+			out.append(record.fingerprint())
+	return hash(out)
+
+
+## The records in what a state field holds.
+static func records_in(value: Variant) -> Array:
+	if value is Dictionary:
+		return (value as Dictionary).values()
+	return value if value is Array else [value] if value != null else []
+
+
+## Whether `value` is a record, or a container typed to hold them.
+static func holds_records(value: Variant) -> bool:
+	match typeof(value):
+		TYPE_OBJECT:
+			return value is StateRecord
+		TYPE_ARRAY:
+			return (value as Array).get_typed_builtin() == TYPE_OBJECT
+		TYPE_DICTIONARY:
+			return (value as Dictionary).get_typed_value_builtin() == TYPE_OBJECT
+	return false
+
+
+# --- Fields, one at a time -------------------------------------------------------
+
+func __plan() -> Plan:
+	var script: Script = get_script()
+	var plan: Plan = __plans.get(script)
+	if plan == null:
+		plan = Plan.new()
+		__plans[script] = plan
+		plan.blank = script.new()
+		plan.always = _always()
+		plan.sometimes = _sometimes()
+		var types := {}
+		for p: Dictionary in script.get_script_property_list():
+			types[p["name"]] = p["type"]
+		for field: String in plan.always + plan.sometimes:
+			if types[field] == TYPE_OBJECT or holds_records(plan.blank.get(field)):
+				plan.parts.append(field)
+			elif types[field] in [TYPE_NIL, TYPE_ARRAY, TYPE_DICTIONARY]:
+				plan.plain.append(field)
+			else:
+				plan.scalars.append(field)
+	return plan
+
+
+func __at_rest(field: String) -> bool:
+	var rest: Variant = __plan().blank.get(field)
+	var now: Variant = get(field)
+	return typeof(now) == typeof(rest) and now == rest
+
+
+## Put a copy of every field into `other`, a record of the same class.
+func __give(other: StateRecord) -> void:
+	var plan := __plan()
+	for field in plan.scalars:
+		other.set(field, get(field))
+	for field in plan.plain:
+		other.set(field, __apart(get(field)))
+	for field in plan.parts:
+		other.set(field, __clone_of(get(field)))
+	if not (extra.is_empty() and other.extra.is_empty()):
+		other.extra = extra.duplicate(true)
+	if not (__held.is_empty() and other.__held.is_empty()):
+		other.__held = __held.duplicate()
+
+
+## Set `field` from its saved value, as the type the field is.
+func __take(field: String, saved: Variant) -> void:
+	var now: Variant = get(field)
+	if field in __plan().parts:
+		if saved == null:
+			return
+		if now is Dictionary:
+			load_table(saved, now)
+		elif now is Array:
+			load_list(saved, now)
+		else:
+			set(field, __loaded(now if now != null else _new_part(field), saved))
+		return
+	match typeof(now):
+		TYPE_INT:
+			set(field, int(saved))
+		TYPE_FLOAT:
+			set(field, float(saved))
+		TYPE_ARRAY:
+			if saved is Array:
+				(now as Array).assign((saved as Array).duplicate(true))
+		TYPE_DICTIONARY:
+			if saved is Dictionary:
+				(now as Dictionary).assign((saved as Dictionary).duplicate(true))
+		TYPE_STRING when not saved is Dictionary:   # a text, or a message in its place
+			set(field, String(saved))
+		_:
+			set(field, __apart(saved))
+
+
+static func __loaded(record: StateRecord, d: Dictionary) -> StateRecord:
+	record.read(d)
+	return record
+
+
+static func __saved(value: Variant) -> Variant:
+	if not holds_records(value):
+		return __apart(value)
+	if value is Dictionary:
+		return save_table(value)
+	return save_list(value) if value is Array else (value as StateRecord).to_dict()
+
+
+## A plain value that shares nothing with `value`.
+static func __apart(value: Variant) -> Variant:
+	return value.duplicate(true) if value is Dictionary or value is Array else value

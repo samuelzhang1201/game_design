@@ -68,10 +68,8 @@ func test_burg_visible_respects_capitals_and_population() -> void:
 
 func test_label_of_each_kind() -> void:
 	var repo := _tiny()
-	assert_eq(MapObjects.label_of(repo, {"kind": "burg", "code": "vil"}), "Village")
-	assert_eq(MapObjects.label_of(repo, {"kind": "route", "code": "rd"}), "Old Road")
-	assert_eq(MapObjects.label_of(repo, {"kind": "marker", "code": "inn"}), "The Inn")
-	assert_eq(MapObjects.label_of(repo, {"kind": "water"}), "")
+	assert_eq(MapTarget.burg("vil").label(repo), "Village")
+	assert_eq(MapTarget.point(Vector2.ONE).label(repo), "", "a bare point has no name")
 
 # --- the province panel ----------------------------
 

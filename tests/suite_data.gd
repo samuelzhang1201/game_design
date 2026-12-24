@@ -12,7 +12,7 @@ extends RefCounted
 ## CONTENT (one recursive hash) and the seed, and keeps the last
 ## CAMPAIGN_CACHE_SIZE of them for the whole run: a campaign is built once
 ## (~2 s, most of it MilitaryBootstrap) and every later test of the same data
-## and seed gets its own `GameState.copy()` (~25 ms), so a test that tuned its
+## and seed gets its own `GameState.copy()`, records and all (~40 ms), so a test that tuned its
 ## repository first gets a campaign of that repository, never the pristine one.
 ## Most builds are real variants (a test's own tuning or seed); the cache
 ## saves the ones several scripts share.
@@ -115,7 +115,23 @@ static func campaign(data: DataRepository, seed_value: int) -> GameState:
 		while _campaigns.size() >= CAMPAIGN_CACHE_SIZE:
 			_campaigns.erase(_campaigns.keys()[0])
 	_campaigns[key] = snapshot
-	return snapshot.copy()
+	return own_records(snapshot.copy())
+
+
+## `state` with every record its own: a test may write a cohort's field where the kernel would
+## take a clone (StateRecord), and must not reach the state the copy was made of.
+static func own_records(state: GameState) -> GameState:
+	for field in GameState.RECORDS:
+		var held: Variant = state.get(field)
+		if held is Dictionary:
+			for key: Variant in held:
+				StateRecord.edit(held, key)
+		elif held is Array:
+			for i in (held as Array).size():
+				StateRecord.edit_at(held, i)
+		else:
+			state.set(field, (held as StateRecord).to_write())
+	return state
 
 
 ## `state` with every house regiment of the player's realm summoned and come

@@ -175,6 +175,8 @@ func _make_ledger() -> void:
 	_ledger_screen = new_overlay("res://scenes/screens/ledger_screen.tscn", "LedgerScreen")
 	_ledger_screen.show_requested.connect(tools.on_ledger_show)
 	_ledger_screen.closed.connect(sync_map_view)
+	_ledger_screen.ask_requested.connect(func(text: String) -> void: reign_screen().ask_about(text))
+	_ledger_screen.host_requested.connect(tools.on_ledger_host)
 	place_overlay(_ledger_screen, func(_s: State) -> void: _ledger_screen.close())
 	get_viewport().size_changed.connect(tools.fit_ledger)
 

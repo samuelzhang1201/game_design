@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bap5fq1tx78o3"
-path="res://.godot/imported/chapel_chapel_atlas.jpg-86efb33006e0defd744139ed61e19351.ctex"
+uid="uid://ca35b2173dv72"
+path="res://.godot/imported/church_ashlar.jpg-071bb49444bd1f703f67f8fbd50cdae4.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "bb78edc8b24fbfb1ecd8b836be4afc3d"
 }
 
 [deps]
 
-source_file="res://assets/3D/buildings/chapel/chapel_chapel_atlas.jpg"
-dest_files=["res://.godot/imported/chapel_chapel_atlas.jpg-86efb33006e0defd744139ed61e19351.ctex"]
+source_file="res://assets/3D/buildings/church_kit/church_ashlar.jpg"
+dest_files=["res://.godot/imported/church_ashlar.jpg-071bb49444bd1f703f67f8fbd50cdae4.ctex"]
 
 [params]
 
@@ -24,7 +21,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=2
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

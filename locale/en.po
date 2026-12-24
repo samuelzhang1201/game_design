@@ -1425,6 +1425,11 @@ msgstr "{count}, all {who}'s"
 msgid "card.house"
 msgstr "House {house}"
 
+msgid "card.king.on_road"
+msgid_plural "card.king.on_road"
+msgstr[0] "On the road — {n} waypoint ahead."
+msgstr[1] "On the road — {n} waypoints ahead."
+
 msgid "card.king.travel.following"
 msgstr "Following"
 
@@ -12504,6 +12509,15 @@ msgstr "A battle report reaches the king."
 msgid "letter.battle_spoils_at"
 msgstr "Battlefield spoils received at {place}"
 
+msgid "letter.cut_off.goes_round"
+msgstr "{regiment}, on its way home, was stopped at {place}: {foe} stands in its road. It looks for a way round and goes on."
+
+msgid "letter.cut_off.waits_at"
+msgstr "{regiment}, on its way home, was stopped at {place}: {foe} stands in its road, and an enemy stands at its home. It goes to {town} and waits there until he is gone."
+
+msgid "letter.cut_off.waits_here"
+msgstr "{regiment}, on its way home, was stopped at {place}: {foe} stands in its road, an enemy stands at its home, and no town of ours is open to it. It waits there until he is gone."
+
 #. a letter fact's text (GameState.missives[*].facts[*].text; I18N step 20b)
 msgid "letter.gold_change"
 msgstr "{gold_signed} gold"
@@ -13015,6 +13029,9 @@ msgstr "Audit — {Flow}"
 
 msgid "letter.title.conduct"
 msgstr "Marshal's report"
+
+msgid "letter.title.cut_off"
+msgstr "House {house}'s men are stopped on their way home"
 
 msgid "letter.title.decree_in_force"
 msgstr "Decree in force — {law_label}"
@@ -15631,13 +15648,11 @@ msgstr "Standing"
 msgid "ui.info.street_preacher"
 msgstr "Street preacher"
 
-msgid "ui.king.on_road"
-msgid_plural "ui.king.on_road"
-msgstr[0] "On the road — {n} waypoint ahead."
-msgstr[1] "On the road — {n} waypoints ahead."
-
 msgid "ui.king.title"
 msgstr "The king"
+
+msgid "ui.launch.no_data"
+msgstr "The game cannot start: its data is missing or damaged.\n\n{why}\n\nInstalling it again may help."
 
 msgid "ui.ledger.realm"
 msgstr "Realm"
