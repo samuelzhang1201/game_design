@@ -82,9 +82,9 @@ static func of(repo: DataRepository, meta: Dictionary, houses: Dictionary, sea: 
 				out._keep_off_stretch(line[i - 1], line[i], half)
 	var path := repo.map3d_dir().path_join("rivers.json")
 	if FileAccess.file_exists(path):
-		for river: Dictionary in Map3DRivers.parse(FileAccess.get_file_as_string(path), repo.bal("map3d_river_split_rise_m")):
-			var points: PackedVector3Array = river["pos"]
-			var widths: PackedFloat32Array = river["width"]
+		for river in Map3DRivers.parse(FileAccess.get_file_as_string(path), repo.bal("map3d_river_split_rise_m")):
+			var points := river.pos
+			var widths := river.width
 			for i: int in range(1, points.size()):
 				out._keep_off_stretch(Vector2(points[i - 1].x, points[i - 1].z), Vector2(points[i].x, points[i].z),
 					maxf(widths[i - 1], widths[i]) * 0.5)
