@@ -175,6 +175,8 @@ func test_every_field_of_a_record_is_in_its_lists() -> void:
 	for script in _classes():
 		var record: StateRecord = script.new()
 		var named := record._always() + record._sometimes()
+		if "whole" in record:   # how a change's delta is written: to_dict, read and clone carry it
+			named.append("whole")
 		var fields: Array[String] = []
 		for p: Dictionary in record.get_property_list():
 			if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not p["name"] in OF_THE_BASE:

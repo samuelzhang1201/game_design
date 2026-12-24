@@ -124,3 +124,7 @@ class OfEvent:
 	var choice_id := ""
 	## The presenter's pose after the answer (talk_poses.csv), "" when the row names none.
 	var pose := ""
+
+
+	func _always() -> Array[String]:
+		return ALWAYS + ["event_id", "choice_id", "pose"] as Array[String]
