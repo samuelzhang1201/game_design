@@ -28,9 +28,9 @@ func _init(ctx: Map3DContext) -> void:
 				__file(p, repo.bal(pair[1]) * 0.5)
 	var rivers := Map3DWorldLoader.data_dir(repo.map3d_scene()).path_join("rivers.json")
 	if FileAccess.file_exists(rivers):
-		for course: Dictionary in Map3DRivers.parse(FileAccess.get_file_as_string(rivers)):
-			var pos: PackedVector3Array = course["pos"]
-			var width: PackedFloat32Array = course["width"]
+		for course in Map3DRivers.parse(FileAccess.get_file_as_string(rivers)):
+			var pos := course.pos
+			var width := course.width
 			for i in pos.size() - 1:
 				var n := maxi(ceili(pos[i].distance_to(pos[i + 1]) / STEP_M), 1)
 				for s in n:

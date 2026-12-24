@@ -255,10 +255,10 @@ func test_no_building_stands_on_a_drawn_road_or_in_a_river() -> void:
 		for line: PackedVector2Array in Map3DBorders.route_lines(repo, _meta, group, repo.bal("map3d_road_step_m")):
 			for i: int in range(1, line.size()):
 				ways.keep_off(_stretch(line[i - 1], line[i], half))
-	for river: Dictionary in Map3DRivers.parse(FileAccess.get_file_as_string(repo.map3d_dir().path_join("rivers.json")),
+	for river in Map3DRivers.parse(FileAccess.get_file_as_string(repo.map3d_dir().path_join("rivers.json")),
 			repo.bal("map3d_river_split_rise_m")):
-		var points: PackedVector3Array = river["pos"]
-		var widths: PackedFloat32Array = river["width"]
+		var points := river.pos
+		var widths := river.width
 		for i: int in range(1, points.size()):
 			ways.keep_off(_stretch(Vector2(points[i - 1].x, points[i - 1].z), Vector2(points[i].x, points[i].z),
 				minf(widths[i - 1], widths[i]) * 0.5))
