@@ -22,7 +22,7 @@ class Bound:
 	var ok := false
 	var reason := ""
 	var plan: Dictionary = {}  ## the arm's, as its file has it
-	var rest: Dictionary = {}  ## the solver's (Map3DCavalryPivot)
+	var rest: Map3DCavalryRig
 	var patches: Dictionary = {}  ## hoof -> its patch (patches)
 	var stand: Dictionary = {}  ## the seated stand: bone name -> its local
 	var riders: Dictionary = {}  ## the bones of the rider and his gear
@@ -39,8 +39,23 @@ class Turn:
 	var march: Dictionary = {}  ## MARCH's locals at the plan's phase, which the turn leaves and rejoins
 	var horse_w := 0.0  ## the share of the turn the horse eases over
 	var rider_w := 0.0  ## and the rider
-	var op: Dictionary = {}  ## the solver's operation, at phase 0
+	var op: Map3DCavalryPivot.Operation  ## at phase 0
 	var kernel: Map3DCavalryPivot.Prepared
+
+
+## A vertex of a hoof's patch with its packed skin.
+class PatchVertex:
+	var v := Vector3.ZERO  ## at rest, mesh space
+	var bones: Array[String] = []
+	var weights: Array[float] = []
+	var binds: Array[Transform3D] = []
+
+	## Where the pose of `globals` (bone name -> its model transform) puts it.
+	func at(globals: Dictionary) -> Vector3:
+		var out := Vector3.ZERO
+		for k: int in bones.size():
+			out += (globals[bones[k]] * binds[k] * v) * weights[k]
+		return out
 
 
 const _Pivot: GDScript = preload("res://scripts/map3d/map3d_cavalry_pivot.gd")
@@ -48,12 +63,8 @@ const _Math: GDScript = preload("res://scripts/map3d/map3d_cavalry_pivot_math.gd
 const Provider = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 # The installed pivots' hoof order (left fore, left hind, right fore, right hind): diagonal steps.
 const HOOVES: Array[String] = ["FrontHoof.L", "HindHoof.L", "FrontHoof.R", "HindHoof.R"]
-const _CHAINS: Dictionary = {
-	"FrontHoof": ["FrontScapula", "FrontUpperArm", "FrontForearm", "FrontCannon", "FrontHoof"],
-	"HindHoof": ["HindThigh", "HindShin", "HindCannon", "HindHoof"]}
 # Skeleton-space axis whose positive turn is the kernel's positive (RIGHT, decreasing) yaw.
 const TURN_AXIS: Vector3 = Vector3(0.0, -1.0, 0.0)
-const _ZERO: Transform3D = Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 
 static var _plans: Dictionary = {}  ## plan path -> the decoded plan
 const BOUND: StringName = &"horse_pivot_bound"  # the mesh's and skeleton's meta that keeps the binding (bind)
@@ -73,9 +84,7 @@ static func solve(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, t
 	var turn := prepared(player, skeleton, bound, turn_udeg)
 	if not turn.kernel.ok:
 		return Map3DPivotPose.refused(turn.kernel.reason)
-	var op: Dictionary = turn.op.duplicate()
-	op.phase = phase
-	return _Pivot.sample_prepared(turn.kernel, _blend(turn, bound, phase), op)
+	return _Pivot.sample_prepared(turn.kernel, _blend(turn, bound, phase), turn.op.at(phase))
 
 
 ## The phase-independent part of a `turn_udeg` pivot for this model, built once and kept (at most
@@ -88,17 +97,16 @@ static func prepared(player: AnimationPlayer, skeleton: Skeleton3D, bound: Bound
 		if turns.size() >= CONTACT_CACHE:
 			turns.clear()
 		var profile: Dictionary = bound.plan
-		var bones: Array = bound.rest.bones
+		var bones := bound.rest.bones
 		skeleton.reset_bone_poses()
 		Provider.seek(player, skeleton, "PIVOT_RIGHT" if turn_udeg > 0 else "PIVOT_LEFT", 0.0)
 		var march: Dictionary = Provider.locals(player, skeleton, "MARCH",
-			float(profile.march_phase) * player.get_animation("MARCH").length, binds_of(bound.rest))
+			float(profile.march_phase) * player.get_animation("MARCH").length, bound.rest.pose())
 		var turn: float = float(turn_udeg) / 1e6
 		var horse_w: float = 1.0 / float(steps_for(turn, profile))
-		var op: Dictionary = {"start_heading": 0.0, "end_heading": fposmod(turn, 360.0), "turn_degrees": turn,
-			"duration": 1.0, "phase": 0.0, "entry_phase": float(profile.march_phase),
-			"exit_phase": float(profile.march_phase)}
-		var contacts: Dictionary = contacts_for(_Math.fk(bones, march), _Math.fk(bones, bound.stand),
+		var at: float = profile.march_phase
+		var op := Map3DCavalryPivot.Operation.new(0.0, fposmod(turn, 360.0), turn, 1.0, 0.0, at, at)
+		var contacts := contacts_for(_Math.fk(bones, march), _Math.fk(bones, bound.stand),
 			bound.patches, turn, profile)
 		var made := Turn.new()
 		made.march = march
@@ -137,16 +145,16 @@ static func steps_for(turn_deg: float, profile: Dictionary) -> int:
 ## hooves (lowest patch vertex above support_m at march_phase) lead the first step's order and close
 ## the last's; between, the installed order.
 static func contacts_for(march_g: Dictionary, stand_g: Dictionary, hooves: Dictionary, turn_deg: float,
-		profile: Dictionary) -> Dictionary:
+		profile: Dictionary) -> Dictionary[String, Map3DCavalryRig.Contact]:
 	var air: Array[String] = []
 	var planted: Array[String] = []
 	for hoof: String in HOOVES:
 		(planted if lowest(march_g, hooves[hoof]) <= float(profile.support_m) else air).append(hoof)
 	var steps: int = steps_for(turn_deg, profile)
 	var end_turn: Transform3D = Transform3D(Basis(TURN_AXIS, deg_to_rad(turn_deg)), Vector3.ZERO)
-	var out: Dictionary = {}
+	var out: Dictionary[String, Map3DCavalryRig.Contact] = {}
 	for hoof: String in HOOVES:
-		var segments: Array = []
+		var segments: Array[Map3DCavalryRig.Segment] = []
 		var previous: Transform3D = march_g[hoof]
 		var at: float = 0.0
 		for step: int in steps:
@@ -163,59 +171,39 @@ static func contacts_for(march_g: Dictionary, stand_g: Dictionary, hooves: Dicti
 			at = _step(segments, at, start, finish, previous, target, float(profile.lift_m), float(profile.lift_share))
 			previous = target
 		if at < 1.0:
-			segments.append(_segment(at, 1.0, "stance", previous, previous))
-		out[hoof] = {"offset": Transform3D.IDENTITY, "segments": segments}
+			segments.append(Map3DCavalryRig.Segment.new(at, 1.0, "stance", previous, previous))
+		out[hoof] = Map3DCavalryRig.Contact.new(Transform3D.IDENTITY, segments)
 	return out
 
 
 ## Append a stance up to `start`, then a two-part swing over [start, finish] through a point raised
 ## by at most lift (never more than `share` of the distance travelled). Returns the new end.
-static func _step(segments: Array, at: float, start: float, finish: float, from: Transform3D, to: Transform3D,
+static func _step(segments: Array[Map3DCavalryRig.Segment], at: float, start: float, finish: float, from: Transform3D, to: Transform3D,
 		lift: float, share: float) -> float:
 	if start > at:
-		segments.append(_segment(at, start, "stance", from, from))
+		segments.append(Map3DCavalryRig.Segment.new(at, start, "stance", from, from))
 	var high: Transform3D = from.interpolate_with(to, 0.5)
 	high.origin.y += minf(lift, share * from.origin.distance_to(to.origin))
 	var mid: float = (start + finish) * 0.5
-	segments.append(_segment(start, mid, "swing", from, high))
-	segments.append(_segment(mid, finish, "swing", high, to))
+	segments.append(Map3DCavalryRig.Segment.new(start, mid, "swing", from, high))
+	segments.append(Map3DCavalryRig.Segment.new(mid, finish, "swing", high, to))
 	return finish
 
 
-static func _segment(start: float, end: float, mode: String, from: Transform3D, to: Transform3D) -> Dictionary:
-	return {"start": start, "end": end, "mode": mode, "from": from, "to": to, "from_derivative": _ZERO, "to_derivative": _ZERO}
-
-
-## The bones from a hoof's shoulder or hip down to it.
-static func _chain_names(hoof: String) -> Array:
-	return _CHAINS[hoof.get_slice(".", 0)].map(func(part: String) -> String: return part + "." + hoof.get_slice(".", 1))
-
-
 ## Kernel rest from the installed skin (inverse binds) and the anatomical landmarks.
-static func rest_of(skeleton: Skeleton3D, skin: Skin, landmarks: Dictionary) -> Dictionary:
+static func rest_of(skeleton: Skeleton3D, skin: Skin, landmarks: Dictionary) -> Map3DCavalryRig:
+	var out := Map3DCavalryRig.new()
+	out.turn_axis = TURN_AXIS
 	var binds: Dictionary = {}
 	for i: int in skin.get_bind_count():
 		binds[skin.get_bind_name(i)] = skin.get_bind_pose(i).affine_inverse()
-	var bones: Array = []
 	for i: int in skeleton.get_bone_count():
 		var name: String = skeleton.get_bone_name(i)
 		var parent: int = skeleton.get_bone_parent(i)
 		var parent_name: String = "" if parent < 0 else skeleton.get_bone_name(parent)
 		var mark: Dictionary = landmarks[name]
 		var bind_xf: Transform3D = binds[name] if parent < 0 else binds[parent_name].affine_inverse() * binds[name]
-		bones.append({"name": name, "parent": parent_name, "bind": bind_xf, "bind_global": binds[name],
-			"head": mark.head, "tail": mark.tail})
-	var chains: Dictionary = {}
-	for hoof: String in HOOVES:
-		chains[hoof] = {"bones": _chain_names(hoof)}
-	return {"version": 1, "turn_axis": TURN_AXIS, "bones": bones, "chains": chains}
-
-
-## Bone name -> its local at rest.
-static func binds_of(rest: Dictionary) -> Dictionary:
-	var out := {}
-	for bone: Dictionary in rest.bones:
-		out[bone.name] = bone.bind
+		out.bones.append(Map3DCavalryRig.Bone.new(name, parent_name, bind_xf, binds[name], mark.head, mark.tail))
 	return out
 
 
@@ -232,7 +220,7 @@ static func patches(mesh: MeshInstance3D, profile: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	for hoof: String in HOOVES:
 		var hoof_bind: int = names.find(hoof)
-		var rows: Array = []
+		var rows: Array[PatchVertex] = []
 		for arrays: Array in surfaces:
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
@@ -250,17 +238,18 @@ static func patches(mesh: MeshInstance3D, profile: Dictionary) -> Dictionary:
 					rows.append(_row(vertices[v], v * width, width, bones, weights, names, binds))
 				at = bones.find(hoof_bind, (v + 1) * width)
 		var low: float = INF
-		for row: Dictionary in rows:
+		for row in rows:
 			low = minf(low, row.v.y)
 		var band: float = float(profile.patch_band_m)
-		out[hoof] = rows.filter(func(row: Dictionary) -> bool: return row.v.y <= low + band)
+		out[hoof] = rows.filter(func(row: PatchVertex) -> bool: return row.v.y <= low + band)
 	return out
 
 
 ## A patch vertex with its packed skin: the `width` influences from `at`, those of no weight left out.
 static func _row(vertex: Vector3, at: int, width: int, bones: PackedInt32Array, weights: PackedFloat32Array,
-		names: Array[String], binds: Array[Transform3D]) -> Dictionary:
-	var row: Dictionary = {"v": vertex, "bones": [], "weights": [], "binds": []}
+		names: Array[String], binds: Array[Transform3D]) -> PatchVertex:
+	var row := PatchVertex.new()
+	row.v = vertex
 	for k: int in range(at, at + width):
 		if weights[k] != 0.0:
 			row.bones.append(names[bones[k]])
@@ -270,23 +259,20 @@ static func _row(vertex: Vector3, at: int, width: int, bones: PackedInt32Array, 
 
 
 ## The lowest skinned patch vertex (skeleton space, y up) under bone globals.
-static func lowest(globals: Dictionary, patch: Array) -> float:
+static func lowest(globals: Dictionary, patch: Array[PatchVertex]) -> float:
 	var low: float = INF
-	for row: Dictionary in patch:
-		var at: Vector3 = Vector3.ZERO
-		for k: int in row.bones.size():
-			at += (globals[row.bones[k]] * row.binds[k] * row.v) * float(row.weights[k])
-		low = minf(low, at.y)
+	for row in patch:
+		low = minf(low, row.at(globals).y)
 	return low
 
 
 ## The stand with every hoof lowered (or raised) by IK until its patch touches the seated plane;
 ## {} when a hoof has no patch or the IK fails.
-static func seat(rest: Dictionary, stand: Dictionary, patch_map: Dictionary) -> Dictionary:
+static func seat(rest: Map3DCavalryRig, stand: Dictionary, patch_map: Dictionary) -> Dictionary:
 	var locals: Dictionary = stand.duplicate()
 	for hoof: String in HOOVES:
-		var chain: Dictionary = rest.chains[hoof]
-		var parent: String = _Math.bone_named(rest.bones, chain.bones[0]).parent
+		var chain := Map3DCavalryRig.chain_of(hoof)
+		var parent: String = rest.bone(chain[0]).parent
 		if patch_map[hoof].is_empty():
 			return {}
 		for i: int in 3:  # the hoof moves rigidly; the cannon-weighted rim needs a second look
@@ -298,15 +284,15 @@ static func seat(rest: Dictionary, stand: Dictionary, patch_map: Dictionary) -> 
 			var solved: Map3DPivotPose = _Math.solve_chain(rest, chain, locals, target, globals[parent], Transform3D.IDENTITY, Transform3D.IDENTITY)
 			if not solved.ok:
 				return {}
-			for name: String in chain.bones:
+			for name: String in chain:
 				locals[name] = solved.pose[name]
 	return locals
 
 
 ## The rider: every bone below `root` (the saddle, which is the horse's), as a set.
-static func riders(rest: Dictionary, root: String) -> Dictionary:
+static func riders(rest: Map3DCavalryRig, root: String) -> Dictionary:
 	var out: Dictionary = {}
-	for bone: Dictionary in rest.bones:  # parents come before children
+	for bone in rest.bones:  # parents come before children
 		if bone.parent == root or out.has(bone.parent):
 			out[bone.name] = true
 	return out
@@ -328,7 +314,7 @@ static func landmarks_of(skeleton: Skeleton3D, skin: Skin) -> Dictionary:
 		binds[skin.get_bind_name(i)] = skin.get_bind_pose(i).affine_inverse()
 	var chain_child: Dictionary = {}
 	for hoof: String in HOOVES:
-		var names: Array = _chain_names(hoof)
+		var names: Array = Map3DCavalryRig.chain_of(hoof)
 		for i: int in range(names.size() - 1):
 			chain_child[names[i]] = names[i + 1]
 	var out: Dictionary = {}
@@ -364,12 +350,12 @@ static func bind(player: AnimationPlayer, skeleton: Skeleton3D, plan_path: Strin
 	if not body.mesh.has_meta(BOUND):
 		var marks: Dictionary = load(profile.landmarks).landmarks if profile.has("landmarks") \
 			else landmarks_of(skeleton, body.skin)
-		var rest: Dictionary = rest_of(skeleton, body.skin, marks)
+		var rest := rest_of(skeleton, body.skin, marks)
 		var hooves: Dictionary = patches(body, profile)
 		skeleton.reset_bone_poses()  # the clips key only some channels: seek the stand from the rest pose
 		var clip: String = profile.stand_clip
 		var at: float = float(profile.march_phase) * player.get_animation(clip).length if clip == "MARCH" else 0.0
-		var stand: Dictionary = seat(rest, Provider.locals(player, skeleton, clip, at, binds_of(rest)), hooves)
+		var stand: Dictionary = seat(rest, Provider.locals(player, skeleton, clip, at, rest.pose()), hooves)
 		if stand.is_empty():
 			return Bound.refused("mounted stand could not be seated")
 		var made := Bound.new()
