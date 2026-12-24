@@ -41,7 +41,7 @@ func test_charts_carry_engine_truth() -> void:
 	var provs := d.provinces_chart().rows
 	assert_eq(provs.size(), mini(own.size(), int(session.kernel.data.bal("dashboard_max_provinces"))))
 	for i in provs.size() - 1:
-		assert_gte(float(provs[i]["value"]), float(provs[i + 1]["value"]), "largest first")
+		assert_gte(provs[i].value, provs[i + 1].value, "largest first")
 
 func test_refreshes_on_state_change() -> void:
 	session.run(&"start_campaign", [42])
@@ -81,10 +81,10 @@ func test_the_cards_dimensions_are_icons_with_tooltips() -> void:
 	session.run(&"start_campaign", [42])
 	var d := _dashboard()
 	await wait_process_frames(1)
-	for row: Dictionary in d.temper_chart().rows:
-		assert_true(RealmDashboard.TEMPER.has(String(row["dimension"])), "a temper key")
-	for row: Dictionary in d.provinces_chart().rows:
-		assert_false(row.has("dimension"), "a province is a name, not a dimension")
+	for row in d.temper_chart().rows:
+		assert_true(RealmDashboard.TEMPER.has(row.dimension), "a temper key")
+	for row in d.provinces_chart().rows:
+		assert_eq(row.dimension, "", "a province is a name, not a dimension")
 	# The first temper row is unrest: hovering it names it.
 	var tip := d.temper_chart()._get_tooltip(Vector2(10.0, BarChart.ROW_H * 0.5))
 	assert_true(tip.begins_with("Unrest"), "the tooltip starts with the label: " + tip)
@@ -133,8 +133,8 @@ func test_the_host_counts_live_people() -> void:
 	var panel := MilitaryPanel.create()
 	add_child_autofree(panel)
 	panel.refresh()
-	for row: Dictionary in panel.arms_chart().rows:
-		if String(row.dimension) == "fleet":
+	for row in panel.arms_chart().rows:
+		if row.dimension == "fleet":
 			assert_eq(int(row.value), expected, "host panel and default realm card share the same people")
 	assert_string_contains(dashboard.host_line().text, "%s\u00a0%s" % [Words.icon_label(session.kernel.data, "fleet", "fleet"),
 		RealmDashboard.compact(expected)])

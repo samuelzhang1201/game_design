@@ -94,8 +94,8 @@ func test_tally_marks_count_whole_tens() -> void:
 	chart.named = true
 	chart.tally = true
 	chart.size = Vector2(220, 60)
-	chart.set_rows([{"label": "Legitimacy", "value": 49.0, "text": "49"},
-		{"label": "Church", "value": 50.0, "text": "50"}], 100.0)
+	chart.set_rows([BarChart.Row.new("Legitimacy", 49.0, "49"),
+		BarChart.Row.new("Church", 50.0, "50")], 100.0)
 	assert_eq(BarChart.tally_marks(49.0, 10.0), 4, "49 is four strokes")
 	assert_eq(BarChart.tally_marks(50.0, 10.0), 5, "50 is a gate")
 	assert_eq(BarChart.tally_marks(0.0, 10.0), 0)

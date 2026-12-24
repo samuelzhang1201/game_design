@@ -39,9 +39,9 @@ func _all_text(n: Node) -> String:
 func _chart_texts(root: Node) -> Array:
 	var out: Array = []
 	if root is BarChart:
-		for row: Dictionary in (root as BarChart).rows:
-			out.append(String(row.get("text", "")))
-			out.append(str(int(float(row.get("value", 0.0)))))
+		for row in (root as BarChart).rows:
+			out.append(row.text)
+			out.append(str(int(row.value)))
 	for c in root.get_children():
 		out.append_array(_chart_texts(c))
 	return out
