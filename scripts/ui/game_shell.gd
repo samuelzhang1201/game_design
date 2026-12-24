@@ -496,9 +496,9 @@ func audience_with(id: String) -> void:
 	var beats: Array = []
 	# The event waiting on the table is the presenter's matter:
 	# it stands in the window first, their own matter after.
-	if not session.kernel.state.pending_event.is_empty() and id == ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
+	if session.kernel.state.pending_event != null and id == ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
 		beats.append({"kind": "event", "portrait_id": "round_table",
-			"speaker": "council", "event": session.kernel.state.pending_event.duplicate(true)})
+			"speaker": "council", "event": session.kernel.state.pending_event})
 	if session.kernel.current_report != null:
 		for b: Dictionary in ConversationBeats.build(session.kernel.current_report, session.kernel.state, session.kernel.data):
 			if String(b.get("kind", "")) == "minister" and String(b.get("portrait_id", "")) == id:

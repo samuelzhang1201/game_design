@@ -10,8 +10,8 @@ func _court() -> GameRoot:
 	session.run(&"next_tick")
 	# the opening event waits on the table and holds the clock:
 	# answer it, so these tests measure the room's own hold
-	if not session.kernel.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	if session.kernel.state.pending_event != null:
+		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)

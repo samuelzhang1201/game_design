@@ -50,9 +50,9 @@ func test_pity_forces_event_within_window() -> void:
 	for i in 30:
 		s.tick += 1
 		var ev := es.roll(s)
-		if not ev.is_empty():
+		if ev != null:
 			fired += 1
-			es.apply_choice(String(ev["choices"][0]["choice_id"]), s)
+			es.apply_choice(ev.choices[0].choice_id, s)
 	assert_gt(fired, 3)  # 35% + pity 6 over 30 ticks fires several times
 
 func test_trigger_gates_eligibility() -> void:
@@ -60,29 +60,29 @@ func test_trigger_gates_eligibility() -> void:
 	for i in 40:
 		s.tick += 1
 		var ev := es.roll(s)
-		if not ev.is_empty():
-			assert_ne(String(ev["event_id"]), "ev_gated")
-			es.apply_choice(String(ev["choices"][0]["choice_id"]), s)
+		if ev != null:
+			assert_ne(ev.event_id, "ev_gated")
+			es.apply_choice(ev.choices[0].choice_id, s)
 
 func test_once_fires_at_most_once() -> void:
 	var seen := 0
 	for i in 60:
 		s.tick += 1
 		var ev := es.roll(s)
-		if not ev.is_empty():
-			if String(ev["event_id"]) == "ev_once":
+		if ev != null:
+			if ev.event_id == "ev_once":
 				seen += 1
-			es.apply_choice(String(ev["choices"][0]["choice_id"]), s)
+			es.apply_choice(ev.choices[0].choice_id, s)
 	assert_lte(seen, 1)
 
 func test_apply_choice_runs_effects_and_signature_drift() -> void:
-	s.pending_event = {}
+	s.pending_event = null
 	es._fire("ev_a", s)
 	var pc0: float = s.metrics["peasant_contentment"]
 	var out := es.apply_choice("accept", s)
 	assert_eq(s.metrics["peasant_contentment"], pc0 + 2.0)
 	assert_eq(out.choice_id, "accept")
-	assert_true(s.pending_event.is_empty())
+	assert_null(s.pending_event)
 	# tax_incidence +20 signature drifts seated ministers (e.g. Mirella -40 axis)
 	assert_gt(out.drift.size(), 0)
 
@@ -90,7 +90,7 @@ func test_apply_choice_runs_effects_and_signature_drift() -> void:
 ## (the choice's own label) so the UI layer can narrate them — see
 ## conversation_scene._on_event_choice / court_screen's EVENT_CHOICE log line.
 func test_apply_choice_metric_effect_carries_choice_label_as_reason() -> void:
-	s.pending_event = {}
+	s.pending_event = null
 	es._fire("ev_a", s)
 	var out := es.apply_choice("accept", s)
 	assert_eq(out.reasons_under("peasant_contentment"), ["Accept the geese"])
@@ -100,7 +100,7 @@ func test_apply_choice_metric_effect_carries_choice_label_as_reason() -> void:
 ## a choice with none carries "".
 func test_apply_choice_carries_the_authored_pose() -> void:
 	data.event_choices[1]["pose"] = "afraid"
-	s.pending_event = {}
+	s.pending_event = null
 	es._fire("ev_a", s)
 	assert_eq(es.apply_choice("refuse", s).pose, "afraid")
 	es._fire("ev_a", s)
@@ -116,10 +116,10 @@ func test_scheduled_event_fires_regardless_of_roll() -> void:
 	EventEffects.apply("schedule:ev_once:2", s, data)
 	s.tick += 1
 	es.roll(s)  # a tick on, the random roll may fire anything (ev_once included)
-	s.pending_event = {}
+	s.pending_event = null
 	s.tick += 2
 	var ev := es.roll(s)
-	assert_eq(String(ev.get("event_id", "")), "ev_once")
+	assert_eq(PendingEvent.id_of(ev), "ev_once")
 
 
 func test_reload_with_pending_event_is_bit_identical() -> void:
@@ -134,7 +134,7 @@ func test_reload_with_pending_event_is_bit_identical() -> void:
 	assert_eq(SaveLoad.state_hash(loaded), s_hash_before_save)
 
 	# (ii) pending_event matches exactly
-	assert_eq(loaded.pending_event, s.pending_event)
+	assert_eq(loaded.pending_event.to_dict(), s.pending_event.to_dict())
 
 	# (iii) Resolve independently on both; hashes diverge by the same effects
 	var s_es := EventSystem.new(data)
@@ -148,11 +148,7 @@ func test_reload_with_pending_event_is_bit_identical() -> void:
 	loaded.tick += 1
 	var roll_s := s_es.roll(s)
 	var roll_loaded := loaded_es.roll(loaded)
-	# Both should be empty or both should have the same event_id (deterministic via pity/weights)
-	if roll_s.is_empty() and roll_loaded.is_empty():
-		pass  # both empty: OK
-	else:
-		assert_eq(String(roll_s.get("event_id", "")), String(roll_loaded.get("event_id", "")))
+	assert_eq(PendingEvent.id_of(roll_s), PendingEvent.id_of(roll_loaded), "the same event, or none in both")
 
 func test_no_eligible_choices_returns_empty() -> void:
 	# Add an event with no eligible choices (requires unfilled seat)
@@ -168,16 +164,15 @@ func test_no_eligible_choices_returns_empty() -> void:
 		"tax_incidence": "0", "expansionism": "0", "effects": "", "requires": "seat_filled=admiral"
 	})
 
-	# Try to fire this event; should return {} and leave state unchanged
+	# Try to fire this event; should return null and leave state unchanged
 	var pity_before := int(s.event_state["pity"])
 	var cooldowns_before: Dictionary = s.event_state["cooldowns"].duplicate(true)
 	var once_before: Array = s.event_state["once"].duplicate(true)
-	var pending_before: Dictionary = s.pending_event.duplicate(true)
+	var pending_before := s.pending_event
 
 	var result := es._fire("ev_no_choice", s)
 
-	# Should return empty dict
-	assert_true(result.is_empty())
+	assert_null(result)
 	# State should be unchanged
 	assert_eq(int(s.event_state["pity"]), pity_before)
 	assert_eq(s.event_state["cooldowns"], cooldowns_before)

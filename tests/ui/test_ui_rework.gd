@@ -39,8 +39,8 @@ func test_the_window_fits_with_an_illustration_and_four_choices() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
 	var scene := _stage()
-	var ev: Dictionary = session.fixture(func(st: GameState) -> Variant: return EventSystem.new(session.kernel.data)._fire("c0_02", st))
-	assert_eq((ev["choices"] as Array).size(), 4,
+	var ev: PendingEvent = session.fixture(func(st: GameState) -> Variant: return EventSystem.new(session.kernel.data)._fire("c0_02", st))
+	assert_eq(ev.choices.size(), 4,
 		"C0-02 is the chapter's widest beat: three roads and the captain's offer")
 	scene.start([{"kind": "event", "portrait_id": "round_table",
 		"speaker": "council", "event": ev}], TickReport.new())
