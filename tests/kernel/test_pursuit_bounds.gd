@@ -158,7 +158,7 @@ func test_an_old_saved_request_without_bounds_still_retries_by_id() -> void:
 		request.erase("region")
 	f.state = GameState.from_dict(saved)
 	var again := BattleTaskSystem.issue_task(f.repo, f.state, _order(f, "old", {}, "defend"))
-	assert_eq(again.get("status"), "pending", "the exact retry returns the saved record")
+	assert_eq(again.task.status, UnitTask.PENDING, "the exact retry returns the saved record")
 
 ## The crown's unit `a` face to face with `enemy`, whose side leaves, under an order to pursue inside
 ## one province. The province's edge runs across the field `inside_m` before the unit, toward the foe;
