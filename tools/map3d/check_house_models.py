@@ -1,20 +1,20 @@
-"""Measure a building model against the acceptance standard.
+"""Measure a building model for the acceptance standard.
 
   python3 tools/map3d/check_house_models.py                        # every built house
   python3 tools/map3d/check_house_models.py cottage_a church       # some of them
   python3 tools/map3d/check_house_models.py cottage_a --glb new/cottage_a.glb
   python3 tools/map3d/check_house_models.py cottage_a --source cottage_a_tripo.glb [--yaw 0]
 
-Read-only. It gives the numbers of docs/art_team/建筑模型验收标准.md that need a
-calculation; each line names its condition:
+Read-only. It measures what a calculation can tell of a model, and its
+thresholds are set here; docs/art_team/建筑模型验收标准.md asks only for the rest:
 
-  * F1  triangles and materials against the type's ceilings
-  * F4  vertices per triangle (scored, so it never fails a model)
-  * C2  texels a metre on what stands above the ground, the median by area,
-        the walls and the roof each by itself
-  * D4  the share of slivers, triangles with an angle under SLIVER_DEG
-  * D1  with --source: how far the surface moved from the model it was reduced
-        from, both ways, as a share of that model's diagonal
+  * triangles and materials against the type's ceilings
+  * vertices per triangle (a note, so it never fails a model)
+  * texels a metre on what stands above the ground, the median by area,
+    the walls and the roof each by itself
+  * the share of slivers, triangles with an angle under SLIVER_DEG
+  * with --source: how far the surface moved from the model it was reduced
+    from, both ways, as a share of that model's diagonal
 
 Exits 1 when a must is missed. Holes and flipped faces are
 census_house_meshes.py's: a second census here would drift from it.
@@ -27,7 +27,7 @@ The source is a raw generation: it is turned by --yaw (JOBS in
 tripo_houses/tripo_houses.py), scaled to the model's footprint, centred and
 stood on the floor, as tripo_houses.load_all does.
 
-C2 and D1 leave the footing out (`standing`): the game adds it, its stone may
+The texels and the distance moved leave the footing out (`standing`): the game adds it, its stone may
 overlap in the picture, and its flat lid, hidden in the house, is in no source.
 """
 import argparse
@@ -48,18 +48,18 @@ from scale_houses import OUT, ROOT, read_glb  # noqa: E402
 
 SPECS = os.path.join(ROOT, "tools", "art_kit", "blender", "cc_art_check", "specs.json")
 
-MATERIALS_MAX = 5        # F1
-VERTS_PER_TRI = 2.0      # F4
-TEXELS_MIN = 24.0        # C2, texels a metre
-SLIVER_DEG = 6.0         # D4
+MATERIALS_MAX = 5        # the windows' one included: a material is a draw call
+VERTS_PER_TRI = 2.0
+TEXELS_MIN = 24.0        # texels a metre
+SLIVER_DEG = 6.0
 SLIVER_SHARE = 0.03
-MOVED_P95 = 0.003        # D1, shares of the source's diagonal
+MOVED_P95 = 0.003        # shares of the source's diagonal
 MOVED_MAX = 0.02
 
 FLOOR_M = -0.05          # a face that reaches lower is underground
 FOOTING_TOP_M = 1.0      # a piece that comes from underground and rises no higher is the footing
 WELD_M = 1e-3            # the export doubles a vertex on a seam: closer than this is one place
-SAMPLES = 20000          # points measured each way for D1
+SAMPLES = 20000          # points measured each way for the distance moved
 CLOUD = 300000           # points that stand for the surface they are measured to
 NEAREST = 16             # of the cloud's points whose triangles are measured exactly
 SEED = 1                 # the same model gives the same numbers
@@ -231,32 +231,32 @@ def moved(model, stands, source):
 
 
 def check(path, ceiling, source=None, yaw_deg=0.0):
-    """[(condition, a must, passed, what was measured)] of the model at `path`."""
+    """[(what, a must, passed, the figures)] of the model at `path`."""
     parts = surfaces(path)
     tri = np.concatenate([s["tri"] for s in parts])
     roofs = [s for s in parts if s["material"].startswith(ROOFS)]
     walls = [s for s in parts if not s["material"].startswith(ROOFS + GLASS)]
-    out = [("F1", True, len(tri) <= ceiling, "%d triangles, at most %d" % (len(tri), ceiling)),
-           ("F1", True, len(parts) <= MATERIALS_MAX, "%d materials, at most %d" % (len(parts), MATERIALS_MAX))]
+    out = [("triangles", True, len(tri) <= ceiling, "%d triangles, at most %d" % (len(tri), ceiling)),
+           ("materials", True, len(parts) <= MATERIALS_MAX, "%d materials, at most %d" % (len(parts), MATERIALS_MAX))]
     ratio = sum(s["verts"] for s in parts) / len(tri)
-    out.append(("F4", False, ratio <= VERTS_PER_TRI, "%.2f vertices a triangle, at most %.1f" % (ratio, VERTS_PER_TRI)))
+    out.append(("vertices", False, ratio <= VERTS_PER_TRI, "%.2f vertices a triangle, at most %.1f" % (ratio, VERTS_PER_TRI)))
     for name, some in (("wall", walls), ("roof", roofs)):
         d = texels_a_metre(some)
         if d is not None:
-            out.append(("C2", True, d >= TEXELS_MIN, "%s %.1f texels a metre, at least %.0f" % (name, d, TEXELS_MIN)))
+            out.append(("texels", True, d >= TEXELS_MIN, "%s %.1f texels a metre, at least %.0f" % (name, d, TEXELS_MIN)))
     share = sliver_share(tri)
-    out.append(("D4", True, share <= SLIVER_SHARE, "%.1f%% slivers, at most %.0f%%" % (100 * share, 100 * SLIVER_SHARE)))
+    out.append(("slivers", True, share <= SLIVER_SHARE, "%.1f%% slivers, at most %.0f%%" % (100 * share, 100 * SLIVER_SHARE)))
     if source is not None:
         high = np.concatenate([s["tri"] for s in surfaces(source)])
         stands = np.concatenate([s["standing"] for s in parts])
         p95, most = moved(tri, stands, stand(high, tri[stands], yaw_deg))
-        out.append(("D1", True, p95 <= MOVED_P95, "95%% of the surface moved %.2f%% or less, at most %.1f%%" % (100 * p95, 100 * MOVED_P95)))
-        out.append(("D1", True, most <= MOVED_MAX, "the most it moved is %.2f%%, at most %.0f%%" % (100 * most, 100 * MOVED_MAX)))
+        out.append(("moved", True, p95 <= MOVED_P95, "95%% of the surface moved %.2f%% or less, at most %.1f%%" % (100 * p95, 100 * MOVED_P95)))
+        out.append(("moved", True, most <= MOVED_MAX, "the most it moved is %.2f%%, at most %.0f%%" % (100 * most, 100 * MOVED_MAX)))
     return out
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Measure building models against the acceptance standard.")
+    ap = argparse.ArgumentParser(description="Measure building models for the acceptance standard.")
     ap.add_argument("types", nargs="*", help="house types; every built one by default")
     ap.add_argument("--glb", help="a file to measure in place of the built one (one type)")
     ap.add_argument("--source", help="the model it was reduced from, a .glb (one type)")
@@ -277,7 +277,7 @@ def main():
         missed += bool(bad)
         print("%s: %s" % (t, "%d missed" % bad if bad else "passes"))
         for cond, must, ok, what in rows:
-            print("  %-4s %s  %s" % ("ok" if ok else "MISS" if must else "low", cond, what))
+            print("  %-4s %-9s  %s" % ("ok" if ok else "MISS" if must else "low", cond, what))
     print("%d of %d models miss a must" % (missed, len(types)))
     return 1 if missed else 0
 
