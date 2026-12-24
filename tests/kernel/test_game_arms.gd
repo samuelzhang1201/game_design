@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The game's own arms (data/army/game_arms.csv): arms the Azgaar
-## export does not define. tools/import_azgaar.gd appends each to the pack's military/unit_types.csv
+## export does not define. tools/map_import/import_azgaar.gd appends each to the pack's military/unit_types.csv
 ## and gives it a column in regiments.csv and kingdoms.csv, 0 in every export regiment, so a
 ## re-import keeps them; an arm with opening regiments (game_arm_starts.csv) holds men only in those
 ## (test_army_starts.gd).
@@ -32,7 +32,7 @@ func test_game_arms_are_in_the_pack() -> void:
 
 
 func test_importer_reads_the_game_arms_or_fails() -> void:
-	var importer: Script = load("res://tools/import_azgaar.gd")
+	var importer: Script = load("res://tools/map_import/import_azgaar.gd")
 	var defs: Dictionary = importer.call("game_arm_defs", "res://data")
 	assert_false(defs.has("error"), str(defs))
 	var axemen: Array = (defs.get("defs", []) as Array).filter(func(d: Dictionary) -> bool: return d["name"] == "axemen")

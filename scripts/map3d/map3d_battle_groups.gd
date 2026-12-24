@@ -261,7 +261,7 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Map3DPiece, sampl
 		var files := PackedInt32Array(range(Map3DBlock.full(repo)).map(
 			func(slot: int) -> int: return Map3DBlock.place_of(repo, battle.tactic, slot).file))
 		duels.lose(Map3DFall.step_up(previous, sampled["rows"].size(), files),
-			repo.army_art.get(piece.build.model, {}), Map3DDuelDriver.tune_of(repo), battle.id)
+			repo.army_art.get(piece.build.model, {}), Map3DDuelTune.of(repo), battle.id)
 	var groups: Array[Map3DPiece.Group] = []
 	var anims: Array = []
 	for row: Dictionary in sampled["rows"]:

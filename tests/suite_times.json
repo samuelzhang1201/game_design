@@ -385,7 +385,6 @@
   "tests/map3d/test_map3d_houses_meshes.gd": 1.5,
   "tests/map3d/test_map3d_hover.gd": 17.6,
   "tests/map3d/test_map3d_hud.gd": 2.2,
-  "tests/map3d/test_map3d_impact.gd": 0.1,
   "tests/map3d/test_map3d_impact_driver.gd": 0.0,
   "tests/map3d/test_map3d_king.gd": 0.2,
   "tests/map3d/test_map3d_labels.gd": 8.5,

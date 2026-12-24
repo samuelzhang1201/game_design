@@ -1,6 +1,6 @@
 class_name MapGeometry
 extends RefCounted
-## Pure helpers over the map pack's vector data (tools/import_azgaar.gd writes
+## Pure helpers over the map pack's vector data (tools/map_import/import_azgaar.gd writes
 ## it; MapPackLoader.load_map reads it). Points travel through the CSVs as
 ## "x y|x y|..." in native Azgaar map coordinates — the same space as the
 ## index bitmap and burgs.csv, so the view converts with one scale factor.
