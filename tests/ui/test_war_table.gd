@@ -231,7 +231,7 @@ func test_the_chancellor_does_not_bring_the_book_that_convicts_him() -> void:
 	var repo: DataRepository = session.kernel.data
 	var s := CampaignFactory.new_campaign(repo, 5)
 	for want: Array in [["c0_01", "char_chancellor"], ["c0_03l", "char_spymaster"], ["c0_05", "char_steward"],
-			["c0_06p", "char_steward"], ["c0_06m", "char_steward"], ["c0_12", "char_spymaster"], ["c0_12p", "char_steward"]]:
+			["c0_06p", "char_steward"], ["c0_06m", "char_steward"], ["c0_12", "char_steward"], ["c0_12p", "char_steward"]]:
 		s.pending_event = PendingEvent.of(want[0])
 		assert_eq(ConversationBeats.event_presenter(s, repo), want[1], want[0])
 

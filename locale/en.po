@@ -4893,7 +4893,7 @@ msgid "data.chapter_choice.c0_06.accept.effects.2"
 msgstr "the warden's own cut of the valley"
 
 msgid "data.chapter_choice.c0_06.accept.label"
-msgstr "Keep the wardenship — show me a better ledger next autumn"
+msgstr "Keep the wardenship — show me a better ledger this autumn"
 
 msgid "data.chapter_choice.c0_06.revoke.effects.1"
 msgstr "the crown's own officers installed in the valley"
@@ -4941,7 +4941,7 @@ msgid "data.chapter_choice.c0_06p.accept.effects.3"
 msgstr "the warden's own cut of the valley"
 
 msgid "data.chapter_choice.c0_06p.accept.label"
-msgstr "Keep the wardenship — show me a better ledger next autumn"
+msgstr "Keep the wardenship — show me a better ledger this autumn"
 
 msgid "data.chapter_choice.c0_06p.revoke.effects.1"
 msgstr "the crown's own officers installed in the valley"
