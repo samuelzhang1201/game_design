@@ -16,8 +16,8 @@ func _field() -> Dictionary:
 	repo.balance["king_battle_reach_m"] = 10000
 	var s := Scenario.contact(repo, 10)
 	var at := Units.at_m(repo, s, String(Play.land_regiments(repo, 400)[0]))
-	s.king_state["x_m"] = at.x
-	s.king_state["y_m"] = at.y
+	s.king_state.x_m = at.x
+	s.king_state.y_m = at.y
 	return {"repo": repo, "state": s, "engine": TickEngine.new(repo)}
 
 
@@ -130,8 +130,8 @@ func test_merged_battle_keeps_its_duel_and_offers_no_second() -> void:
 	gone.ground.formed_day = formed
 	var crown := BattleParley.crown_side(s, gone)
 	var at := Units.at_m(repo, s, String(gone.units(crown)[0]))
-	s.king_state["x_m"] = at.x
-	s.king_state["y_m"] = at.y
+	s.king_state.x_m = at.x
+	s.king_state.y_m = at.y
 	var offer := BattleParley.offer(repo, s, gone.id)
 	assert_eq(offer.status, "blocked", "the absorbed battle's parley")
 	if offer.status != "blocked":

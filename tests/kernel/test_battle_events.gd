@@ -333,7 +333,7 @@ func test_reports_route_each_battle_and_only_arrival_publishes_frozen_receipts()
 	BattleLetters.route(f.repo, state, fights)
 	assert_eq(state.couriers.size(), 2)
 	assert_eq(state.missives.size(), 0, "remote decisions do not file immediate battle letters")
-	assert_eq(state.king_state.get("battle_reports", []), [])
+	assert_eq(state.king_state.battle_reports, [])
 	for courier: Dictionary in state.couriers:
 		var payload: Dictionary = CourierSystem.first_order(courier).report
 		assert_eq(payload.event_tokens.size(), 1)

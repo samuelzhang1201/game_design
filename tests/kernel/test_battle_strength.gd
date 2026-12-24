@@ -94,7 +94,6 @@ func _unit_fixture() -> Array:
 	Regiment.edit_of(state, code).training = 30
 	Regiment.edit_of(state, code).morale = 80
 	Regiment.edit_of(state, code).supplies = 100000
-	state.king_state["mode"] = "court"
 	return [repo, state, code]
 
 func test_unit_applies_identity_training_morale_discipline_supply_and_action_once() -> void:

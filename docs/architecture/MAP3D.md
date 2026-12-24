@@ -34,7 +34,7 @@ The decisions about what to show stay pure functions where a test can call them 
 | Whether the regiments show, symbols or figures, the ground's theme | `Map3DDisplayMode` | the view, from `set_military`, `set_manor_theme` and the camera's distance |
 | The sky's hour (a look with its own pace; no rule reads it) | `Map3DDaylight`, one for every view | its `step` in the view's frame, by the date or on its own (`mode`, the player's choice); the title sets it. The light (`Map3DSun`), the sky (`Map3DSky`) and the shader globals `daylight` and `night_lamps` take it from there |
 | DEV MODE | `Map3DGameView.dev` | the view's `set_dev_mode` (it changes which regiments the map reads) |
-| The king's snapshot | `Map3DKing` (which reads the block of the regiment he rides with from `Map3DLayerUnits.built_piece`) | the view's `apply_snapshot` |
+| The king's snapshot | `Map3DKing` (which reads the block of the regiment he rides with from `Map3DLayerUnits.built_piece`) | the view's `apply_snapshot`, with a `Map3DSnapshot` (`KingMapBridge` makes it) |
 
 - **A unit's strength in a battle is `KnownStrength.of`** (the kernel's reading of what the crown knows). The block's figures (`Map3DBattleGroups`) and the bar over it (`Map3DHudStrength`) both draw from it, and nothing else on the map reads a fighting unit's men.
 - **The battles the crown knows are the `fields` of `BattlePresentation.map_snapshot`.** The screen hands the snapshot to `apply_battle_snapshot`; `Map3DHudBattles` draws a mark for each far out, and `look_at_battle(id)` frames one. The slips over the map (`BattleStrip`, a screen's) read the same rows, so mark and slip always name the same battles.

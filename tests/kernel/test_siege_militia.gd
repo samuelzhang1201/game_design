@@ -498,7 +498,7 @@ func test_prisoners_of_a_militia_pass_to_the_regiment_at_the_town() -> void:
 		if beside:
 			Play.place(repo, s, keeper, Play.town_m(repo, f.town), ArmySystem.ORDER_GARRISON)
 		var crown := repo.resolve_realm("player_realm")
-		s.king_state["battle_reports"] = [{"custody": BattlePresentation.custody_observations(repo, s, crown)}]
+		s.king_state.battle_reports = [{"custody": BattlePresentation.custody_observations(repo, s, crown)}]
 		assert_eq(BattlePresentation.prisoner_view(repo, s, crown)["current_count"], 40)
 		s.sieges.clear()
 		var letter := MissiveWriter.battle_report(repo, s, SiegeSystem.news(TownMilitia.stand_down(repo, s)))

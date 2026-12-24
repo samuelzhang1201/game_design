@@ -2,43 +2,55 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 
 
+## A camp from its saved row, the regiment fighting when the row says `under_attack`.
+static func _camp(row: Dictionary) -> Map3DSnapshot.Camp:
+	var stands := Regiment.Camp.new()
+	stands.read(row)
+	return Map3DSnapshot.Camp.new(stands, bool(row.get("under_attack", false)))
+
+
+static func _day(row: Dictionary, committed := false) -> Map3DSnapshot:
+	var snapshot := Map3DSnapshot.new(null, [], 10)
+	snapshot.camps["u"] = _camp(row)
+	snapshot.day_committed = committed
+	return snapshot
+
+
 func test_phase_selects_its_asset_key() -> void:
 	for phase: String in ["building", "camped", "packing"]:
-		assert_eq(Map3DUnitCamps.asset_key({"phase": phase}), phase)
-	assert_eq(Map3DUnitCamps.asset_key({"phase": "none"}), "")
-	assert_eq(Map3DUnitCamps.asset_key({}), "")
+		assert_eq(Map3DUnitCamps.asset_key(phase), phase)
+	assert_eq(Map3DUnitCamps.asset_key("none"), "")
 
 
 func test_packing_uses_the_complete_saved_day_and_never_restores_under_attack() -> void:
 	var camp := {"phase": "packing", "build_progress": 1000,
 		"pack_start_day": 11, "move_not_before_day": 12}
-	assert_eq(Map3DUnitCamps.progress(camp, 10, 0.9, 2), 1.0, "a late order waits until tomorrow")
-	assert_eq(Map3DUnitCamps.progress(camp, 11, 0.25, 2), 0.75)
+	assert_eq(Map3DUnitCamps.progress(_camp(camp), 10, 0.9, 2), 1.0, "a late order waits until tomorrow")
+	assert_eq(Map3DUnitCamps.progress(_camp(camp), 11, 0.25, 2), 0.75)
 	camp["under_attack"] = true
-	assert_eq(Map3DUnitCamps.progress(camp, 11, 0.75, 2), 0.25)
-	assert_eq(Map3DUnitCamps.progress(camp, 12, 0.0, 2), 0.0)
-	assert_eq(Map3DUnitCamps.progress(camp, 13, 0.0, 2), 0.0)
+	assert_eq(Map3DUnitCamps.progress(_camp(camp), 11, 0.75, 2), 0.25)
+	assert_eq(Map3DUnitCamps.progress(_camp(camp), 12, 0.0, 2), 0.0)
+	assert_eq(Map3DUnitCamps.progress(_camp(camp), 13, 0.0, 2), 0.0)
 
 
 func test_building_pitches_progressively_and_partial_camps_pack_from_their_actual_stage() -> void:
 	var camp := {"phase": "building", "build_progress": 250}
-	assert_eq(Map3DUnitCamps.progress(camp, 10, 0.5, 2), 0.5)
+	assert_eq(Map3DUnitCamps.progress(_camp(camp), 10, 0.5, 2), 0.5)
 	camp["phase"] = "packing"
 	camp["pack_start_day"] = 10
 	camp["move_not_before_day"] = 11
-	assert_eq(Map3DUnitCamps.progress(camp, 10, 0.5, 2), 0.125)
+	assert_eq(Map3DUnitCamps.progress(_camp(camp), 10, 0.5, 2), 0.125)
 	assert_eq(Map3DUnitCamps.facility_share(0.25, 0, 6), 1.0)
 	assert_eq(Map3DUnitCamps.facility_share(0.25, 1, 6), 0.5)
 	assert_eq(Map3DUnitCamps.facility_share(0.25, 2, 6), 0.0)
 
 
-func test_snapshot_is_copied_and_forwarded_by_units() -> void:
-	var snapshot := {"absolute_day": 10, "camps": {"u": {"phase": "camped",
-		"site": {"x_m": 1000, "y_m": 2000}}}}
+func test_snapshot_is_forwarded_by_units() -> void:
+	var snapshot := _day({"phase": "camped",
+		"site": {"x_m": 1000, "y_m": 2000}})
 	var layer := Map3DLayerUnits.new()
 	layer.apply_snapshot(snapshot)
-	snapshot["camps"]["u"]["phase"] = "none"
-	assert_eq(layer._camps._snapshot["camps"]["u"]["phase"], "camped")
+	assert_eq(layer._camps._snapshot.camps["u"].stands.phase, "camped")
 	layer.free()
 
 
@@ -84,7 +96,7 @@ func test_saved_site_stays_put_and_facilities_stand_plumb_on_their_own_slope() -
 	presenter.camps["u"] = root
 	var site := ArmyRoute.pack_to_metres(repo, Vector2(100, 100))
 	var camp := {"phase": "camped", "build_progress": 1000, "site": {"x_m": site.x, "y_m": site.y}}
-	presenter.apply_snapshot({"absolute_day": 10, "camps": {"u": camp}})
+	presenter.apply_snapshot(_day(camp))
 	presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", null, Vector2.ZERO, 0.0, 1.0, 0.0)
 	var a := root.get_node("CommandTent") as Node3D
 	var b := root.get_node("TentA") as Node3D
@@ -95,19 +107,19 @@ func test_saved_site_stays_put_and_facilities_stand_plumb_on_their_own_slope() -
 	camp["phase"] = "packing"
 	camp["pack_start_day"] = 10
 	camp["move_not_before_day"] = 11
-	presenter.apply_snapshot({"absolute_day": 10, "camps": {"u": camp}})
+	presenter.apply_snapshot(_day(camp))
 	share[0] = 0.75
 	presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", null, Vector2(300, 300), PI, 1.0, 0.0)
 	assert_eq(root.global_position, anchored, "the regiment's movement and turn cannot drag its saved camp")
 	assert_almost_eq(a.scale.y, 0.5, 0.001)
 	assert_false(b.visible)
 	camp["under_attack"] = true
-	presenter.apply_snapshot({"absolute_day": 10, "camps": {"u": camp}})
+	presenter.apply_snapshot(_day(camp))
 	share[0] = 0.875
 	presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", null, Vector2.ZERO, 0.0, 1.0, 0.0)
 	assert_almost_eq(a.scale.y, 0.25, 0.001, "attack cannot rebuild dismantled facilities")
 	# A suspended day's save can be loaded with a fresh UI clock fraction.
-	presenter.apply_snapshot({"absolute_day": 10, "day_committed": true, "camps": {"u": camp}})
+	presenter.apply_snapshot(_day(camp, true))
 	share[0] = 0.0
 	presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", null, Vector2.ZERO, 0.0, 1.0, 0.0)
 	assert_false(a.visible, "the resolved packing day cannot rebuild on a blocked encounter")
@@ -132,8 +144,8 @@ func test_rigid_facilities_are_removed_without_squashing_people_or_carts() -> vo
 	presenter.camps["u"] = root
 	var site := ArmyRoute.pack_to_metres(repo, Vector2(100, 100))
 	for built: int in [375, 625, 875]:
-		presenter.apply_snapshot({"absolute_day": 10, "camps": {"u": {"phase": "building", "build_progress": built,
-			"site": {"x_m": site.x, "y_m": site.y}}}})
+		presenter.apply_snapshot(_day({"phase": "building", "build_progress": built,
+			"site": {"x_m": site.x, "y_m": site.y}}))
 		presenter.sync(layer, ctx, ctx.game, Map3DQualityView.new(ctx.repo).road_step(), "u", null, Vector2.ZERO, 0.0, 1.0, 0.0)
 		for label: String in ["SupplyCart", "Watch", "Stores"]:
 			assert_eq((root.get_node(NodePath(label)) as Node3D).scale, Vector3.ONE, label + " retains physical proportions")
@@ -162,7 +174,7 @@ func test_steep_facility_footprints_are_refused_instead_of_perched_at_the_high_c
 func test_installed_stage_assets_share_the_camp_scene_with_separated_facilities() -> void:
 	var path := "res://scenes/models/buildings/field_camp.tscn"
 	for phase: String in ["building", "camped", "packing"]:
-		assert_eq(GameArt.path(GameArt.CAMP_MODELS, Map3DUnitCamps.asset_key({"phase": phase})), path)
+		assert_eq(GameArt.path(GameArt.CAMP_MODELS, Map3DUnitCamps.asset_key(phase)), path)
 	var scene := load(path) as PackedScene
 	assert_not_null(scene)
 	if scene == null:
@@ -208,7 +220,7 @@ func test_recreating_the_view_cannot_move_camp_with_regiment_facing_or_formation
 	var repo := SuiteData.repo()
 	var ctx := Map3DContext.new(repo, {"m_per_px": 1.0, "pack_origin": [0, 0], "pack_px": [500, 500]})
 	var site := ArmyRoute.pack_to_metres(repo, Vector2(100, 100))
-	var snapshot := {"absolute_day": 10, "camps": {"u": {"phase": "camped", "build_progress": 1000, "site": {"x_m": site.x, "y_m": site.y}}}}
+	var snapshot := _day({"phase": "camped", "build_progress": 1000, "site": {"x_m": site.x, "y_m": site.y}})
 	var transforms: Array = []
 	for yaw: float in [0.0, PI]:
 		var presenter := Map3DUnitCamps.new()
@@ -254,8 +266,8 @@ func test_a_camp_is_pitched_once_a_worker_has_found_its_ground() -> void:
 	add_child_autofree(layer)
 	var presenter := Map3DUnitCamps.new()
 	var site := ArmyRoute.pack_to_metres(repo, Vector2(100, 100))
-	presenter.apply_snapshot({"absolute_day": 10, "camps": {"u": {"phase": "camped", "build_progress": 1000,
-		"site": {"x_m": site.x, "y_m": site.y}}}})
+	presenter.apply_snapshot(_day({"phase": "camped", "build_progress": 1000,
+		"site": {"x_m": site.x, "y_m": site.y}}))
 	var step := Map3DQualityView.new(repo).road_step()
 	presenter.sync(layer, ctx, ctx.game, step, "u", null, Vector2.ZERO, 0.0, 1.0, 0.0)
 	assert_true(presenter.camps.is_empty())

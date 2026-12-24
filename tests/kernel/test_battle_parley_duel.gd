@@ -49,8 +49,8 @@ func _arm(s: GameState, id: String, martial: int, bold: int) -> void:
 
 func _king_on_field(f: Dictionary) -> void:
 	var at := Units.at_m(f.repo, f.state, String(f.battle["def"][0]))
-	f.state.king_state["x_m"] = at.x
-	f.state.king_state["y_m"] = at.y
+	f.state.king_state.x_m = at.x
+	f.state.king_state.y_m = at.y
 
 
 ## The foe calls: bold, hot and the better lance.
@@ -241,8 +241,8 @@ func test_an_enemy_champions_death_costs_the_king_nothing_more() -> void:
 func test_killed_by_the_commanders_choice_is_no_worse() -> void:
 	var f := _battle()
 	var at := Units.at_m(f.repo, f.state, String(f.battle["def"][0]))
-	f.state.king_state["x_m"] = at.x + 20000
-	f.state.king_state["y_m"] = at.y
+	f.state.king_state.x_m = at.x + 20000
+	f.state.king_state.y_m = at.y
 	_foe_calls(f)
 	_arm(f.state, f.crown[0], 20, 50)
 	_odds(f, 0)
@@ -459,8 +459,8 @@ func test_champion_gone_is_invalid_refuse_still_legal() -> void:
 func test_absent_king_commander_decides_without_a_stop() -> void:
 	var f := _battle()
 	var at := Units.at_m(f.repo, f.state, String(f.battle["def"][0]))
-	f.state.king_state["x_m"] = at.x + 20000
-	f.state.king_state["y_m"] = at.y
+	f.state.king_state.x_m = at.x + 20000
+	f.state.king_state.y_m = at.y
 	_foe_calls(f)
 	_arm(f.state, f.crown[0], 20, 50)  # an even match: he accepts
 	var legitimacy := float(f.state.metrics.legitimacy)

@@ -2290,10 +2290,10 @@ func _stage_battle_encounter() -> void:
 	if _battle_king and own != "":
 		var at := Units.at_m(session.kernel.data, session.kernel.state, own)
 		session.fixture(func(s: GameState) -> void:
-			s.king_state["x_m"] = at.x
-			s.king_state["y_m"] = at.y
-			s.king_state["follow_code"] = own
-			s.king_state["travel_state"] = "following")
+			s.king_state.x_m = at.x
+			s.king_state.y_m = at.y
+			s.king_state.follow_code = own
+			s.king_state.travel_state = "following")
 	# the staged unit was put on its ground, it did not march there: its piece is built anew, or its
 	# figures (and its commander with them) would walk in from its camp for the whole stand-off
 	var staged: Map3DLayerUnits = _root.current_screen.map3d_view()._units \

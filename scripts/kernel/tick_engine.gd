@@ -574,9 +574,6 @@ func _before_battles(state: GameState, journal: Dictionary) -> Array:
 	if not journal.has("king_advanced"):
 		KingSystem.step_day(data, state)
 		journal["king_advanced"] = true
-		journal["king_state"] = state.king_state.duplicate(true)
-	if state.king_state.is_empty() and journal.has("king_state"):
-		state.king_state = journal["king_state"].duplicate(true)
 	# A province or a camp the realm lost, or a camp left empty, forgets its
 	# laws.
 	LawSystem.reconcile(data, state)
