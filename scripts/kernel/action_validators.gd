@@ -36,8 +36,9 @@ static func validate_king_follow(data: DataRepository, req: ActionRequest, state
 	if reg.is_empty() or ArmySystem.is_foe(state, code) \
 			or String(reg.get("kingdom_code", "")) != data.resolve_realm("player_realm"):
 		return Msg.make("order.refused.king_follow_not_friendly")
-	var live_entry: Dictionary = state.regiments.get(code, {})
-	if not state.army_roster.has(code) or String(live_entry.get("camp_town", reg.get("camp_town", ""))) != "":
+	var live_entry: Regiment = state.regiments.get(code)
+	var camp_town := live_entry.camp_town if live_entry != null else String(reg.get("camp_town", ""))
+	if not state.army_roster.has(code) or camp_town != "":
 		return Msg.make("order.refused.king_follow_not_in_field")
 	if ArmyRoute.base_pace_km(data, reg) <= 0:
 		return Msg.make("order.refused.king_follow_no_troops")
@@ -91,6 +92,8 @@ static func validate_army(data: DataRepository, req: ActionRequest, state: GameS
 		if not Msg.is_ok(unseen):
 			return unseen
 		dest = ArmyRoute.metres_to_pack(data, Units.at_m(data, state, foe))
+	else:
+		dest = ArmyRoute.march_end(data, reg, dest)
 	var why := place_refusal(data, reg, dest, "order.refused.off_map", "order.refused.march_into_sea")
 	if not Msg.is_ok(why):
 		return why

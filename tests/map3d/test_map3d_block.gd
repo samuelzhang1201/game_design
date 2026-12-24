@@ -84,12 +84,11 @@ func test_two_blocks_forming_up_never_pass_through_each_other() -> void:
 		for aside_m: int in [-4000, 0, 4000]:
 			var state := Scenario.contact(repo, 10)
 			var foe := String(state.foes.keys()[0])
-			state.foes[foe]["x_m"] = int(state.foes[foe]["x_m"]) + apart_m - 1000
+			Regiment.edit_of(state, foe).x_m = state.foes[foe].x_m + apart_m - 1000
 			var layer := _layer(repo, state, Units.at_m(repo, state, foe))
 			assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 			for code: String in state.battles[0]["att"] + state.battles[0]["def"]:  # the day's steps to their lines
-				var entry := Units.record(state, code)
-				entry["x_m"] = int(entry["x_m"]) + aside_m
+				Regiment.edit_of(state, code).x_m += aside_m
 			layer.refresh()
 			var blocks: Array[Map3DPiece] = []
 			for code: String in state.battles[0]["att"] + state.battles[0]["def"]:
@@ -320,15 +319,14 @@ func _battle(att: Array, def: Array) -> void:
 	for fight in DrawnUp.pairs(f):
 		assert_true(seen.blows.has(fight["att"]) or seen.blows.has(fight["def"]), "%s against %s trade blows" % [fight["att"], fight["def"]])
 	var fight: Dictionary = DrawnUp.pairs(f)[0]
-	Units.record(f.state, fight["def"])["morale"] = 1
+	Regiment.edit_of(f.state, fight["def"]).morale = 1
 	DrawnUp.fight(f)
 	assert_true((f.battle["broken"] as Dictionary).has(fight["def"]), "one breaks")
 	DrawnUp.next_day(f)
 	__lead(f)
 	_check(_play(f, layer, 12.0), "rout")
 	# out of reach of every foe it is a unit on its road, though the battle lists it still
-	var fleeing := Units.record(f.state, fight["def"])
-	fleeing["x_m"] = int(fleeing["x_m"]) - 6000
+	Regiment.edit_of(f.state, fight["def"]).x_m -= 6000
 	layer.refresh()
 	assert_true(fight["def"] in f.battle["def"], "the battle lists it")
 	var piece := layer.built_piece(fight["def"])
@@ -375,9 +373,11 @@ func test_a_unit_on_its_way_out_is_drawn_on_its_road() -> void:
 	assert_false(DrawnUp.pair_of(f, code).is_empty(), "a pursuer strikes it")
 	assert_true(layer.built_piece(code).in_battle(), "a block while it is struck")
 	var at := Units.at_m(repo, f.state, code)
-	var entry := Units.record(f.state, code)
-	entry["y_m"] = at.y + 9000
-	entry.merge({"order": ArmySystem.ORDER_MARCH, "dest_x_m": at.x, "dest_y_m": at.y + 40000}, true)
+	var entry := Regiment.edit_of(f.state, code)
+	entry.y_m = at.y + 9000
+	entry.order = ArmySystem.ORDER_MARCH
+	entry.dest_x_m = at.x
+	entry.dest_y_m = at.y + 40000
 	layer.refresh()
 	assert_true(DrawnUp.pair_of(f, code).is_empty(), "nobody strikes it")
 	assert_true(code in f.battle["att"], "the battle lists it")

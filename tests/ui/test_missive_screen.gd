@@ -422,7 +422,7 @@ func test_an_audit_letter_opens_the_ledger() -> void:
 ## drawn again.
 func test_the_bonds_page_on_the_desk_follows_the_realm() -> void:
 	session.run(&"start_campaign", [42])
-	session.fixture(func(st: GameState) -> void: Bond.write(session.kernel.data, st, ["c0_br_ending"], 11))
+	session.fixture(func(st: GameState) -> void: Bond.write(session.kernel.data, st, ["c0_br_ending"]))
 	var r := _root()
 	await _enter(r)
 	r.tools.toggle_missives()

@@ -118,10 +118,10 @@ func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> vo
 	state.scout_log = {original: {"contact": 7}}
 	state.sightings = {"old": Sighting.from_dict({"unit": original, "x_m": 99})}
 	state.war_drafts = {original: WarDraft.march(repo, Vector2.ZERO)}
-	state.regiments[original].charge = {"phase": "impact", "target": "foe"}
-	state.regiments[original].carry_order_id = 88
-	state.regiments[original].dest_x_m = 123
-	state.regiments[original].dest_y_m = 456
+	Regiment.edit_of(state, original).tie_part().charge = {"phase": "impact", "target": "foe"}
+	Regiment.edit_of(state, original).carry_order_id = 88
+	Regiment.edit_of(state, original).dest_x_m = 123
+	Regiment.edit_of(state, original).dest_y_m = 456
 	state.ai_hosts = {"host": HostMind.from_dict({"unit_codes": [original]})}
 	state.law_in_force = {"unit:" + original: {"test": {"value": "on", "decree_id": 4}}}
 	var courier := {"id": 99, "target": original, "orders": [{"action_code": "ARMY_MARCH", "regiment": original}], "recipient_queue": []}
@@ -135,10 +135,10 @@ func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> vo
 	assert_eq(state.law_in_force["unit:" + child], state.law_in_force["unit:" + original])
 	assert_false(state.scout_log.has(child))
 	assert_false(state.war_drafts.has(child))
-	assert_false(state.regiments[child].has("charge"))
+	assert_false(state.regiments[child].tie_read().holds("charge"))
 	assert_eq(state.regiments[original].carry_order_id, 88)
-	assert_false(state.regiments[child].has("carry_order_id"), "a received supply-load receipt stays singular")
-	assert_false(state.regiments[child].has("dest_x_m"))
+	assert_false(state.regiments[child].holds("carry_order_id"), "a received supply-load receipt stays singular")
+	assert_false(state.regiments[child].holds("dest_x_m"))
 	assert_eq(state.couriers, [courier])
 	assert_eq(StateRecord.save_table(state.sightings), sightings)
 
@@ -176,8 +176,8 @@ func test_one_ship_larger_than_cap_keeps_water_point_and_empty_fleet_child() -> 
 		if MapTerrain.is_sea(cell):
 			at = ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, cell))
 			break
-	state.regiments[original].x_m = at.x
-	state.regiments[original].y_m = at.y
+	Regiment.edit_of(state, original).x_m = at.x
+	Regiment.edit_of(state, original).y_m = at.y
 	assert_eq(_reconcile().status, "complete")
 	var children := _children()
 	if children.size() != 2: return
@@ -239,10 +239,10 @@ func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
 	row.source_parts = [{"regiment_code": "saved_source", "province_code": origin, "arm": "cavalry", "equipment_count": 599, "crew_per_element": 2}]
 	ArmySplit.put(repo, row, at)
 	row.camp_town = town
-	state.regiments[original].x_m = at.x
-	state.regiments[original].y_m = at.y
-	state.regiments[original].camp_town = town
-	state.regiments[original].order = ArmySystem.ORDER_GARRISON
+	Regiment.edit_of(state, original).x_m = at.x
+	Regiment.edit_of(state, original).y_m = at.y
+	Regiment.edit_of(state, original).camp_town = town
+	Regiment.edit_of(state, original).order = ArmySystem.ORDER_GARRISON
 	state.military_cohorts.common.fit = 1197
 	state.military_cohorts.common.wounded = 0
 	state.military_cohorts.common.captured_current = 0
@@ -334,11 +334,11 @@ func test_exact_wounded_cap_has_no_split_and_no_fit_models() -> void:
 	assert_eq(Roster.fit(state, original), 0)
 
 func test_running_supply_debt_is_partitioned_once() -> void:
-	state.regiments[original].run_supply_rem = 9999
+	Regiment.edit_of(state, original).march_part().run_supply_rem = 9999
 	assert_eq(_reconcile().status, "complete")
 	var debts: Array = []
 	for child: String in _children():
-		debts.append(state.regiments[child].run_supply_rem)
+		debts.append(state.regiments[child].march_read().run_supply_rem)
 	assert_eq(debts, [5004, 4995], "501:500 living shares conserve the original 9999 debt")
 
 func test_reenlisted_named_person_keeps_released_history() -> void:

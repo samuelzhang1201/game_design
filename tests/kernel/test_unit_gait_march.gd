@@ -25,16 +25,16 @@ func _fixture(supplies: int) -> Dictionary:
 	var code := String(codes[0])
 	repo.balance["army_supply_per_head_permille"] = 3000 # 1000 commoners still use 3000 a month.
 	assert_false(Personnel.replace(repo, state, code, 1000).has("error"))
-	var entry: Dictionary = state.regiments[code]
-	entry["morale"] = 100
-	entry["training"] = 100
-	entry["carry_days"] = 10
-	entry["supplies"] = supplies
+	var entry := Regiment.edit_of(state, code)
+	entry.morale = 100
+	entry.training = 100
+	entry.carry_days = 10
+	entry.supplies = supplies
 	var start := Vector2i(1000000, 1000000)
-	entry["x_m"] = start.x
-	entry["y_m"] = start.y
-	entry["dest_x_m"] = start.x
-	entry["dest_y_m"] = start.y
+	entry.x_m = start.x
+	entry.y_m = start.y
+	entry.dest_x_m = start.x
+	entry.dest_y_m = start.y
 	ArmyRoute.set_march_m(repo, state, code, start + Vector2i(2300, 0))
 	return {"repo": repo, "state": state, "code": code, "start": start, "other": String(codes[1])}
 
@@ -42,7 +42,7 @@ func _begin(f: Dictionary) -> void:
 	var repo: DataRepository = f.repo
 	var state: GameState = f.state
 	var tx := DayResolution.begin(state.day, false, state.absolute_day(), int(repo.bal("battle_substeps")))
-	tx["march_entries"] = {f.code: state.regiments[f.code].duplicate(true)}
+	tx["march_entries"] = {f.code: state.regiments[f.code].to_dict()}
 	tx["march_budgets"] = {f.code: ArmyMarch.day_walk_budget(repo, state, f.code)}
 	state.day_resolution = tx
 
@@ -53,7 +53,7 @@ func _substeps(repo: DataRepository, state: GameState, from: int, to: int) -> vo
 
 func _walked(f: Dictionary, state: GameState = null) -> int:
 	var s: GameState = f.state if state == null else state
-	return int(s.regiments[f.code]["x_m"]) - (f.start as Vector2i).x
+	return int(s.regiments[f.code].x_m) - (f.start as Vector2i).x
 
 func _join_fixture(martial: int, boldness: int) -> Dictionary:
 	var f := _fixture(1000)
@@ -99,76 +99,76 @@ func test_an_ordinary_march_walks_and_saves_no_gait() -> void:
 	_begin(f)
 	_substeps(f.repo, f.state, 0, 10)
 	assert_eq(_walked(f), 767)
-	assert_eq(int(f.state.regiments[f.code]["supplies"]), 1000, "the base is eaten by eat_day, not the march")
-	assert_false(f.state.regiments[f.code].has("gait"))
+	assert_eq(int(f.state.regiments[f.code].supplies), 1000, "the base is eaten by eat_day, not the march")
+	assert_false(f.state.regiments[f.code].holds("gait"))
 
 func test_a_withdrawal_march_runs_and_pays_the_increment() -> void:
 	var f := _context_fixture("withdrawal")
-	f.state.regiments[f.code]["disengaging"] = 1
+	Regiment.edit_of(f.state, f.code).tie_part().disengaging = 1
 	_begin(f)
 	_substeps(f.repo, f.state, 0, 10)
 	assert_eq(_walked(f), 917, "92 × 7 + 91 × 3")
-	assert_eq(int(f.state.regiments[f.code]["supplies"]), 970, "3 a substep; the base 100 waits for eat_day")
-	assert_eq(int(f.state.regiments[f.code].get("run_supply_rem", 0)), 0)
-	assert_eq(f.state.regiments[f.code]["gait"],
+	assert_eq(int(f.state.regiments[f.code].supplies), 970, "3 a substep; the base 100 waits for eat_day")
+	assert_eq(int(f.state.regiments[f.code].march_read().run_supply_rem), 0)
+	assert_eq(f.state.regiments[f.code].gait.to_dict(),
 		{"mode": "run", "reason": "withdrawal", "until": "march_end"})
 
 func test_wounded_keep_only_their_base() -> void:
 	var f := _context_fixture("withdrawal")
 	assert_false(Personnel.move(f.repo, f.state, f.code, "fit", "wounded", 500).has("error"))
-	f.state.regiments[f.code]["disengaging"] = 1
+	Regiment.edit_of(f.state, f.code).tie_part().disengaging = 1
 	_begin(f)
 	_substeps(f.repo, f.state, 0, 10)
 	# runners' bite 100 × 500 / 1000 = 50: 15 000 / 10 000 a substep,
 	# 1, 2, 1, 2 … = 15 over the day, remainder 0.
 	assert_eq(_walked(f), 917)
-	assert_eq(int(f.state.regiments[f.code]["supplies"]), 985)
-	assert_eq(int(f.state.regiments[f.code].get("run_supply_rem", 0)), 0)
+	assert_eq(int(f.state.regiments[f.code].supplies), 985)
+	assert_eq(int(f.state.regiments[f.code].march_read().run_supply_rem), 0)
 
 func test_json_mid_day_equals_straight_through() -> void:
 	var straight := _context_fixture("withdrawal")
 	assert_false(Personnel.move(straight.repo, straight.state, straight.code, "fit", "wounded", 500).has("error"))
-	straight.state.regiments[straight.code]["disengaging"] = 1
+	Regiment.edit_of(straight.state, straight.code).tie_part().disengaging = 1
 	_begin(straight)
 	_substeps(straight.repo, straight.state, 0, 3)
-	assert_eq(int(straight.state.regiments[straight.code]["run_supply_rem"]), 5000, "1, 2, 1 paid; half carried")
+	assert_eq(int(straight.state.regiments[straight.code].march_read().run_supply_rem), 5000, "1, 2, 1 paid; half carried")
 	var restored := BattleScenario.roundtrip(straight.state)
 	_substeps(straight.repo, straight.state, 3, 10)
 	_substeps(straight.repo, restored, 3, 10)
 	for key: String in ["x_m", "supplies", "run_supply_rem", "gait"]:
-		assert_eq(restored.regiments[straight.code].get(key), straight.state.regiments[straight.code].get(key), key)
+		assert_eq(restored.regiments[straight.code].to_dict().get(key), straight.state.regiments[straight.code].to_dict().get(key), key)
 
 func test_supplies_at_the_base_walk_and_pay_nothing() -> void:
 	var f := _context_fixture("withdrawal", 10, 50, 100)
-	f.state.regiments[f.code]["disengaging"] = 1
+	Regiment.edit_of(f.state, f.code).tie_part().disengaging = 1
 	_begin(f)
 	_substeps(f.repo, f.state, 0, 10)
 	assert_eq(_walked(f), 767)
-	assert_eq(int(f.state.regiments[f.code]["supplies"]), 100)
-	assert_eq(String(f.state.regiments[f.code]["gait"]["mode"]), "run", "the reason holds; each substep walks")
+	assert_eq(int(f.state.regiments[f.code].supplies), 100)
+	assert_eq(String(f.state.regiments[f.code].gait.mode), "run", "the reason holds; each substep walks")
 
 func test_103_in_hand_runs_one_substep() -> void:
 	var f := _context_fixture("withdrawal", 10, 50, 103)
-	f.state.regiments[f.code]["disengaging"] = 1
+	Regiment.edit_of(f.state, f.code).tie_part().disengaging = 1
 	_begin(f)
 	_substeps(f.repo, f.state, 0, 10)
 	# 92 + 77 × 6 + 76 × 3: the last substep's catch-up (767 − 706 = 61) stays below 76.
 	assert_eq(_walked(f), 782)
-	assert_eq(int(f.state.regiments[f.code]["supplies"]), 100)
+	assert_eq(int(f.state.regiments[f.code].supplies), 100)
 
 func test_a_march_to_join_a_known_battle_runs_until_it_ends() -> void:
 	var f := _join_fixture(10, 50)
 	_begin(f)
 	_substeps(f.repo, f.state, 0, 5)
 	assert_eq(_walked(f), 460, "92 × 5")
-	assert_eq(f.state.regiments[f.code]["gait"],
+	assert_eq(f.state.regiments[f.code].gait.to_dict(),
 		{"mode": "run", "reason": "join_battle", "until": "battle_over", "battle_id": 7})
 	f.state.battles.clear()
 	_substeps(f.repo, f.state, 5, 10)
 	# 77 × 2 + 76 × 3 walked once the battle is over.
 	assert_eq(_walked(f), 842)
-	assert_false(f.state.regiments[f.code].has("gait"))
-	assert_eq(int(f.state.regiments[f.code]["supplies"]), 985)
+	assert_false(f.state.regiments[f.code].holds("gait"))
+	assert_eq(int(f.state.regiments[f.code].supplies), 985)
 
 func test_voluntary_run_needs_both_the_ability_and_personality_score() -> void:
 	# 10*5+49=99 walks; +1 boldness reaches 100. At boldness 45,
@@ -179,8 +179,8 @@ func test_voluntary_run_needs_both_the_ability_and_personality_score() -> void:
 		_begin(f)
 		_substeps(f.repo, f.state, 0, 10)
 		assert_eq(_walked(f), row[2], str(row))
-		assert_eq(int(f.state.regiments[f.code]["supplies"]), row[3], str(row))
-		assert_eq(f.state.regiments[f.code]["order"], ArmySystem.ORDER_MARCH,
+		assert_eq(int(f.state.regiments[f.code].supplies), row[3], str(row))
+		assert_eq(f.state.regiments[f.code].order, ArmySystem.ORDER_MARCH,
 			"choosing walk never vetoes the march")
 
 func test_voluntary_run_rechecks_changed_commander_and_survives_json() -> void:
@@ -193,8 +193,8 @@ func test_voluntary_run_rechecks_changed_commander_and_survives_json() -> void:
 	_substeps(f.repo, f.state, 3, 10)
 	_substeps(f.repo, restored, 3, 10)
 	assert_eq(_walked(f), 812, "92*3 + 77*4 + 76*3; the next substep walks")
-	assert_eq(int(f.state.regiments[f.code]["supplies"]), 991)
-	assert_false(f.state.regiments[f.code].has("gait"))
+	assert_eq(int(f.state.regiments[f.code].supplies), 991)
+	assert_false(f.state.regiments[f.code].holds("gait"))
 	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state))
 
 func test_unavailable_commander_cannot_choose_a_voluntary_run() -> void:
@@ -204,8 +204,8 @@ func test_unavailable_commander_cannot_choose_a_voluntary_run() -> void:
 	f.state.characters[f.person].attributes["health"] = 0
 	_substeps(f.repo, f.state, 1, 10)
 	assert_eq(_walked(f), 782)
-	assert_false(f.state.regiments[f.code].has("gait"))
-	assert_eq(int(f.state.regiments[f.code]["supplies"]), 997)
+	assert_false(f.state.regiments[f.code].holds("gait"))
+	assert_eq(int(f.state.regiments[f.code].supplies), 997)
 
 func test_missing_commander_walks_to_the_known_battle() -> void:
 	var f := _join_fixture(20, 100)
@@ -213,7 +213,7 @@ func test_missing_commander_walks_to_the_known_battle() -> void:
 	_begin(f)
 	_substeps(f.repo, f.state, 0, 10)
 	assert_eq(_walked(f), 767)
-	assert_false(f.state.regiments[f.code].has("gait"))
+	assert_false(f.state.regiments[f.code].holds("gait"))
 
 func test_tuning_changes_voluntary_choice_but_never_creates_a_reason() -> void:
 	var f := _join_fixture(10, 50)
@@ -235,24 +235,24 @@ func test_a_battle_beyond_reach_of_the_destination_gives_no_reason() -> void:
 	_begin(f)
 	_substeps(f.repo, f.state, 0, 10)
 	assert_eq(_walked(f), 767)
-	assert_false(f.state.regiments[f.code].has("gait"))
+	assert_false(f.state.regiments[f.code].holds("gait"))
 
 func test_packing_is_not_shortened() -> void:
 	var f := _context_fixture("withdrawal")
-	var entry: Dictionary = f.state.regiments[f.code]
-	entry["disengaging"] = 1
-	entry["camp_state"] = {"phase": CampSystem.PACKING, "move_not_before_day": f.state.absolute_day() + 1}
+	var entry := Regiment.edit_of(f.state, f.code)
+	entry.tie_part().disengaging = 1
+	entry.camp_state = _camp({"phase": CampSystem.PACKING, "move_not_before_day": f.state.absolute_day() + 1})
 	_begin(f)
 	_substeps(f.repo, f.state, 0, 10)
 	assert_eq(_walked(f), 0)
-	assert_eq(int(entry["supplies"]), 1000)
+	assert_eq(int(f.state.regiments[f.code].supplies), 1000)
 
 func _context_fixture(reason: String, martial := 10, boldness := 50, supplies := 1000) -> Dictionary:
 	var f := _join_fixture(martial, boldness)
 	f.state.battles.clear()
-	f.state.regiments[f.code]["supplies"] = supplies
+	Regiment.edit_of(f.state, f.code).supplies = supplies
 	if reason == "withdrawal":
-		f.state.regiments[f.code]["disengaging"] = 1
+		Regiment.edit_of(f.state, f.code).tie_part().disengaging = 1
 	else:
 		# A received, authorized pursuit's known-target phase; no hidden target lookup.
 		f.state.unit_tasks[f.code] = {"current_id": "gait:pursue", "orders": {
@@ -267,10 +267,10 @@ func test_pursuit_and_withdrawal_use_the_live_commander_score() -> void:
 			_begin(f)
 			_substeps(f.repo, f.state, 0, 10)
 			assert_eq(_walked(f), row[2], reason + str(row))
-			assert_eq(int(f.state.regiments[f.code]["supplies"]), row[3])
-			assert_eq(f.state.regiments[f.code]["order"], ArmySystem.ORDER_MARCH)
-			assert_eq(String(f.state.regiments[f.code].get("gait", {}).get("reason", "")),
-				reason if row[2] == 917 else "")
+			assert_eq(int(f.state.regiments[f.code].supplies), row[3])
+			assert_eq(f.state.regiments[f.code].order, ArmySystem.ORDER_MARCH)
+			var gait: Regiment.Gait = f.state.regiments[f.code].gait
+			assert_eq(String(gait.reason if gait != null else ""), reason if row[2] == 917 else "")
 
 func test_context_choice_rechecks_after_json_and_stops_with_context() -> void:
 	for reason: String in ["pursuit", "withdrawal"]:
@@ -282,17 +282,17 @@ func test_context_choice_rechecks_after_json_and_stops_with_context() -> void:
 			state.characters[f.person].attributes["boldness"] = 49
 			_substeps(f.repo, state, 3, 10)
 			assert_eq(_walked(f, state), 812)
-			assert_eq(int(state.regiments[f.code]["supplies"]), 991)
-			assert_false(state.regiments[f.code].has("gait"))
+			assert_eq(int(state.regiments[f.code].supplies), 991)
+			assert_false(state.regiments[f.code].holds("gait"))
 		assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state))
 		f.state.characters[f.person].attributes["boldness"] = 50
-		var entry: Dictionary = f.state.regiments[f.code]
+		var entry := Regiment.edit_of(f.state, f.code)
 		UnitGait.refresh(f.repo, f.state, f.code, entry)
 		assert_eq(String(entry.gait.reason), reason)
-		entry.erase("disengaging")
+		entry.tie_part().unset("disengaging")
 		f.state.unit_tasks.clear()
 		UnitGait.refresh(f.repo, f.state, f.code, entry)
-		assert_false(entry.has("gait"))
+		assert_false(entry.holds("gait"))
 
 func test_context_without_commander_or_incremental_supply_still_walks() -> void:
 	for reason: String in ["pursuit", "withdrawal"]:
@@ -303,27 +303,27 @@ func test_context_without_commander_or_incremental_supply_still_walks() -> void:
 			_begin(f)
 			_substeps(f.repo, f.state, 0, 10)
 			assert_eq(_walked(f), 767)
-			assert_eq(int(f.state.regiments[f.code]["supplies"]), 1000 if missing else 100)
-			assert_eq(f.state.regiments[f.code]["order"], ArmySystem.ORDER_MARCH)
+			assert_eq(int(f.state.regiments[f.code].supplies), 1000 if missing else 100)
+			assert_eq(f.state.regiments[f.code].order, ArmySystem.ORDER_MARCH)
 
 func test_context_eligibility_and_known_phase_exclude_hidden_truth() -> void:
 	for reason: String in ["pursuit", "withdrawal"]:
 		var f := _context_fixture(reason)
-		var entry: Dictionary = f.state.regiments[f.code]
+		var entry := Regiment.edit_of(f.state, f.code)
 		UnitGait.refresh(f.repo, f.state, f.code, entry)
 		assert_eq(String(entry.gait.reason), reason)
 		f.state.characters[f.person].attributes["health"] = 0
 		UnitGait.refresh(f.repo, f.state, f.code, entry)
-		assert_false(entry.has("gait"))
+		assert_false(entry.holds("gait"))
 	var f := _context_fixture("pursuit")
-	var entry: Dictionary = f.state.regiments[f.code]
+	var entry := Regiment.edit_of(f.state, f.code)
 	# Hidden real position, strength and supplies cannot change an already known follow phase.
-	f.state.foes["unseen"] = {"x_m": -999999, "y_m": -999999, "supplies": 0}
+	f.state.foes["unseen"] = Regiment.from_dict({"x_m": -999999, "y_m": -999999, "supplies": 0})
 	UnitGait.refresh(f.repo, f.state, f.code, entry)
 	assert_eq(String(entry.gait.reason), "pursuit")
 	f.state.unit_tasks[f.code]["orders"]["gait:pursue"]["track"]["phase"] = "search"
 	UnitGait.refresh(f.repo, f.state, f.code, entry)
-	assert_false(entry.has("gait"), "a hidden target does not create a new run reason")
+	assert_false(entry.holds("gait"), "a hidden target does not create a new run reason")
 
 
 func _key_point_fixture() -> Dictionary:
@@ -338,8 +338,8 @@ func _key_point_fixture() -> Dictionary:
 	var burg: Dictionary = f.repo.burgs[town]
 	var dest := ArmyRoute.pack_to_metres(f.repo, Vector2(float(burg.x), float(burg.y)))
 	f.start = dest - Vector2i(2300, 0)
-	f.state.regiments[f.code]["x_m"] = f.start.x
-	f.state.regiments[f.code]["y_m"] = f.start.y
+	Regiment.edit_of(f.state, f.code).x_m = f.start.x
+	Regiment.edit_of(f.state, f.code).y_m = f.start.y
 	ArmyRoute.set_march_m(f.repo, f.state, f.code, dest)
 	f.state.sightings["known"] = Sighting.from_dict({"kind": "unit", "code": "known", "x_m": dest.x,
 		"y_m": dest.y, "day": f.state.absolute_day(), "source": "spy", "men": 100})
@@ -351,8 +351,8 @@ func test_known_contested_town_runs_with_actual_march_and_food() -> void:
 	_begin(f)
 	_substeps(f.repo, f.state, 0, 10)
 	assert_eq(_walked(f), 917)
-	assert_eq(int(f.state.regiments[f.code]["supplies"]), 970)
-	assert_eq(f.state.regiments[f.code].get("gait", {}),
+	assert_eq(int(f.state.regiments[f.code].supplies), 970)
+	assert_eq(f.state.regiments[f.code].gait.to_dict(),
 		{"mode": "run", "reason": "key_point", "until": "town_clear", "town": f.town})
 
 func test_known_key_point_stops_and_json_preserves_real_march() -> void:
@@ -364,8 +364,8 @@ func test_known_key_point_stops_and_json_preserves_real_march() -> void:
 		state.sightings.clear()
 		_substeps(f.repo, state, 3, 10)
 		assert_eq(_walked(f, state), 812)
-		assert_eq(int(state.regiments[f.code]["supplies"]), 991)
-		assert_false(state.regiments[f.code].has("gait"))
+		assert_eq(int(state.regiments[f.code].supplies), 991)
+		assert_false(state.regiments[f.code].holds("gait"))
 	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state))
 
 func test_key_point_requires_known_evidence_and_live_willing_commander() -> void:
@@ -378,7 +378,7 @@ func test_key_point_requires_known_evidence_and_live_willing_commander() -> void
 			"empty": f.state.sightings.known.men = 0
 			"unwilling": f.state.characters[f.person].attributes.boldness = 49
 			"missing": f.state.military_rosters[f.code].commander_id = ""
-			"base_only": f.state.regiments[f.code].supplies = 100
+			"base_only": Regiment.edit_of(f.state, f.code).supplies = 100
 			"elsewhere": f.state.sightings.known.x_m += 1000000
 		_begin(f)
 		_substeps(f.repo, f.state, 0, 10)
@@ -387,22 +387,22 @@ func test_key_point_requires_known_evidence_and_live_willing_commander() -> void
 
 func test_key_point_never_uses_hidden_enemy_truth() -> void:
 	var f := _key_point_fixture()
-	UnitGait.refresh(f.repo, f.state, f.code, f.state.regiments[f.code])
-	var gait: Dictionary = f.state.regiments[f.code].get("gait", {}).duplicate(true)
+	UnitGait.refresh(f.repo, f.state, f.code, Regiment.edit_of(f.state, f.code))
+	var gait: Dictionary = f.state.regiments[f.code].gait.to_dict()
 	assert_false(gait.is_empty())
-	f.state.foes["known"] = {"x_m": -999999, "y_m": -999999, "supplies": 0}
-	UnitGait.refresh(f.repo, f.state, f.code, f.state.regiments[f.code])
-	assert_eq(f.state.regiments[f.code].get("gait", {}), gait)
+	f.state.foes["known"] = Regiment.from_dict({"x_m": -999999, "y_m": -999999, "supplies": 0})
+	UnitGait.refresh(f.repo, f.state, f.code, Regiment.edit_of(f.state, f.code))
+	assert_eq(f.state.regiments[f.code].gait.to_dict(), gait)
 	f.state.sightings.clear()
-	UnitGait.refresh(f.repo, f.state, f.code, f.state.regiments[f.code])
-	assert_false(f.state.regiments[f.code].has("gait"))
+	UnitGait.refresh(f.repo, f.state, f.code, Regiment.edit_of(f.state, f.code))
+	assert_false(f.state.regiments[f.code].holds("gait"))
 
 func test_key_point_running_fraction_and_food_survive_json() -> void:
 	var f := _key_point_fixture()
 	assert_false(Personnel.move(f.repo, f.state, f.code, "fit", "wounded", 500).has("error"))
 	_begin(f)
 	_substeps(f.repo, f.state, 0, 3)
-	assert_eq(int(f.state.regiments[f.code].get("run_supply_rem", 0)), 5000)
+	assert_eq(int(f.state.regiments[f.code].march_read().run_supply_rem), 5000)
 	var restored := BattleScenario.roundtrip(f.state)
 	for state: GameState in [f.state, restored]:
 		_substeps(f.repo, state, 3, 10)
@@ -413,38 +413,38 @@ func test_key_point_running_fraction_and_food_survive_json() -> void:
 func test_key_point_cannot_shorten_packing_or_start_an_undelivered_march() -> void:
 	for packing: bool in [true, false]:
 		var f := _key_point_fixture()
-		var entry: Dictionary = f.state.regiments[f.code]
+		var entry := Regiment.edit_of(f.state, f.code)
 		if packing:
-			entry["camp_state"] = {"phase": CampSystem.PACKING, "move_not_before_day": f.state.absolute_day() + 1}
+			entry.camp_state = _camp({"phase": CampSystem.PACKING, "move_not_before_day": f.state.absolute_day() + 1})
 		else:
-			entry["order"] = ArmySystem.ORDER_GARRISON
+			entry.order = ArmySystem.ORDER_GARRISON
 		_begin(f)
 		_substeps(f.repo, f.state, 0, 10)
 		assert_eq(_walked(f), 0)
-		assert_eq(int(entry.supplies), 1000)
+		assert_eq(int(f.state.regiments[f.code].supplies), 1000)
 
 func test_key_point_stops_on_new_destination_or_lost_commander() -> void:
 	for changed: String in ["destination", "commander", "arrival"]:
 		var f := _key_point_fixture()
-		var entry: Dictionary = f.state.regiments[f.code]
+		var entry := Regiment.edit_of(f.state, f.code)
 		UnitGait.refresh(f.repo, f.state, f.code, entry)
-		assert_true(entry.has("gait"))
+		assert_true(entry.holds("gait"))
 		match changed:
 			"destination": entry.dest_x_m += 1000000
 			"commander": f.state.characters[f.person].attributes.health = 0
 			"arrival": entry.order = ArmySystem.ORDER_GARRISON
 		UnitGait.refresh(f.repo, f.state, f.code, entry)
-		assert_false(entry.has("gait"), changed)
+		assert_false(entry.holds("gait"), changed)
 
 
 func test_key_point_yields_to_new_higher_priority_contexts() -> void:
 	for reason: String in ["withdrawal", "pursuit", "join_battle"]:
 		var f := _key_point_fixture()
-		var entry: Dictionary = f.state.regiments[f.code]
+		var entry := Regiment.edit_of(f.state, f.code)
 		UnitGait.refresh(f.repo, f.state, f.code, entry)
 		assert_eq(String(entry.gait.reason), "key_point")
 		match reason:
-			"withdrawal": entry["disengaging"] = 1
+			"withdrawal": entry.tie_part().disengaging = 1
 			"pursuit":
 				f.state.unit_tasks[f.code] = {"current_id": "gait:pursue", "orders": {
 					"gait:pursue": {"status": "received", "request": {"task": "pursue", "target_unit": "unseen"},
@@ -454,3 +454,8 @@ func test_key_point_yields_to_new_higher_priority_contexts() -> void:
 					"place_x_m": entry.dest_x_m, "place_y_m": entry.dest_y_m})
 		UnitGait.refresh(f.repo, f.state, f.code, entry)
 		assert_eq(String(entry.gait.reason), reason)
+
+func _camp(saved: Dictionary) -> Regiment.Camp:
+	var camp := Regiment.Camp.new()
+	camp.read(saved)
+	return camp

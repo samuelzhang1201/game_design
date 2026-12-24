@@ -23,9 +23,9 @@ func _fixture(protected_source: int, reverse := false) -> Dictionary:
 		var own := String(mine[1 - i])
 		var enemy := String(foes[i])
 		for code: String in [own, enemy]:
-			var entry: Dictionary = state.regiments.get(code, state.foes.get(code, {}))
-			entry["x_m"] = 0 if code == own else 80
-			entry["y_m"] = i * 80
+			var entry := Regiment.edit_of(state, code)
+			entry.x_m = 0 if code == own else 80
+			entry.y_m = i * 80
 			Personnel.replace(repo, state, code, 40)
 		var att: Array = [own] if reverse == (i == 0) else [enemy]
 		var def: Array = [enemy] if reverse == (i == 0) else [own]

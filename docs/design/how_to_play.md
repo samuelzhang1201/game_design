@@ -18,7 +18,7 @@
 
 ## The screen
 
-- **Top bar:** the date, the clock, the two purses and Menu. The **Crown's** purse is the realm's gold, strategic goods and civil goods: the other houses' dues fill it, and it pays the court and the army. **Your house's** purse takes your own manors' tax and pays for your land. Click **Crown** for the realm at a glance.
+- **Top bar:** the date, the clock, the two purses and Menu. The **Crown's** purse is the realm's gold, strategic goods and civil goods: the other houses' dues fill it, and it pays the court and the army. **Your house's** purse takes your own manors' tax and pays for your land. The figure beside each pool is what the last month brought or cost it, the men's wages and food included; hover it for the reasons. What your own orders and answers moved is listed there apart, because no month brings it again. Click **Crown** for the realm at a glance.
 - **Left: facts.** The card of whatever you clicked. It is hidden until you choose something. While the column is open with no card in it, it shows the country under the cursor.
 - **Middle: the map.** The talk lies over its foot.
 - **Right: people.** The wax **seal** opens the council column, and beside it stand the councillors. Click one to talk to them.

@@ -163,7 +163,6 @@ static func settle_regiments(repo: DataRepository, state: GameState) -> Array:
 		var reg := Units.row(repo, code, state)
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1" or not state.military_rosters.has(code):
 			continue
-		var entry: Dictionary = state.regiments[code]
 		for id: String in at_point(repo, state, ArmyRoute.position_of(repo, state, reg)):
 			var marker := "hazard:" + code + ":" + id
 			if int(state.conduct_marks.get(marker, -1)) == state.tick:
@@ -185,7 +184,8 @@ static func settle_regiments(repo: DataRepository, state: GameState) -> Array:
 			state.conduct_marks[marker] = state.tick
 			# the month's drift toward the supply mark gives back more than this
 			# takes, so the regiment is HELD lower while it stands here: no news
-			entry["morale"] = clampi(int(entry["morale"]) + int(k.get("morale", 0)), 0, 100)
+			var entry := Regiment.edit_of(state, code)
+			entry.morale = clampi(entry.morale + int(k.get("morale", 0)), 0, 100)
 	return news
 
 
@@ -222,6 +222,14 @@ static func realm_toll(repo: DataRepository, state: GameState) -> Array[Change.O
 			if not is_zero_approx(d):
 				out.append(Change.OfMetric.new(pair[0], d, Msg.make("world.month.hazard", {"hazard": state.hazards[id]["label"]})))
 	return out
+
+
+## Lays every kind a reign begins under (`opens_reign`): the prologue's lean year. It comes by
+## the calendar, so no answer of the council brings it or puts it off.
+static func open_reign(repo: DataRepository, state: GameState) -> void:
+	for kind: String in repo.hazard_kinds:
+		if bool(repo.hazard_kinds[kind]["opens_reign"]):
+			lay_over_goods(repo, state, kind)
 
 
 ## Lays `kind` over the manors of the player's realm whose chief good is one of

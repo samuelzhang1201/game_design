@@ -17842,6 +17842,15 @@ msgstr "尚未结算"
 msgid "ui.top.play"
 msgstr "播放：每 {seconds} 秒一天"
 
+msgid "ui.top.purse_line"
+msgstr "{amount_signed} {reason}"
+
+msgid "ui.top.purse_ordered"
+msgstr "你自己的命令和答复（不计入每月数字）："
+
+msgid "ui.top.purse_rest"
+msgstr "{amount_signed} 其余 {count} 笔小额"
+
 msgid "ui.war.deploy.gold"
 msgstr "{gold} 金"
 
@@ -18608,6 +18617,12 @@ msgstr " · "
 msgid "world.month.admin"
 msgstr "议会政务"
 
+msgid "world.month.army_supply"
+msgstr "军队每日的补给"
+
+msgid "world.month.carters"
+msgstr "补给线的车夫费"
+
 msgid "world.month.chapels"
 msgstr "王室的礼拜堂"
 
@@ -18653,6 +18668,9 @@ msgstr "对王室的记忆渐渐平复"
 msgid "world.month.mills"
 msgstr "你的磨坊与粮仓"
 
+msgid "world.month.paid_to_house"
+msgstr "付给你家族的钱"
+
 msgid "world.month.ration"
 msgstr "宫廷口粮"
 
@@ -18665,11 +18683,20 @@ msgstr "大臣们的薪俸"
 msgid "world.month.sermons_soften"
 msgstr "布道渐趋温和"
 
+msgid "world.month.stock_bought"
+msgstr "为士兵买下领主家的存粮"
+
+msgid "world.month.stores_counted"
+msgstr "各城存货重新清点"
+
 msgid "world.month.tax_income"
 msgstr "本月所收税款"
 
 msgid "world.month.tax_pressure"
 msgstr "税负与村庄的情绪"
+
+msgid "world.month.town_lost"
+msgstr "随城镇一起丢失的存货"
 
 msgid "world.month.walls"
 msgstr "王室的城墙"

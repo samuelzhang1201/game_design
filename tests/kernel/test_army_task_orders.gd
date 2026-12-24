@@ -27,12 +27,12 @@ func before_each() -> void:
 	s.king_state["x_m"] = at.x
 	s.king_state["y_m"] = at.y
 	# B stands 50 km from A, beyond the (shrunk) command radius
-	s.regiments[b]["x_m"] = at.x + 50000
-	s.regiments[b]["y_m"] = at.y
+	Regiment.edit_of(s, b).x_m = at.x + 50000
+	Regiment.edit_of(s, b).y_m = at.y
 
 
 func _at(code: String) -> Vector2i:
-	return Vector2i(int(s.regiments[code]["x_m"]), int(s.regiments[code]["y_m"]))
+	return Vector2i(s.regiments[code].x_m, s.regiments[code].y_m)
 
 
 func _req(id: String, extra: Dictionary = {}) -> ActionRequest:
@@ -190,7 +190,7 @@ func test_a_lost_courier_leaves_the_unit_pending_with_a_reason() -> void:
 
 func test_two_remote_units_pay_a_courier_each_and_the_preview_agrees() -> void:
 	var at := _at(a)
-	s.regiments[a]["x_m"] = at.x + 90000
+	Regiment.edit_of(s, a).x_m = at.x + 90000
 	var req := _req("r1")
 	var quote := ArmyTasks.preview(repo, s, repo.resolve_realm("player_realm"), req.params)
 	assert_true(quote.is_ok(), str(quote.error))

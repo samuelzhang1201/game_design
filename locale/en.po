@@ -18598,6 +18598,15 @@ msgstr "not yet settled"
 msgid "ui.top.play"
 msgstr "Play: a day every {seconds} s"
 
+msgid "ui.top.purse_line"
+msgstr "{amount_signed} {reason}"
+
+msgid "ui.top.purse_ordered"
+msgstr "By your own orders and answers, not in the monthly figure:"
+
+msgid "ui.top.purse_rest"
+msgstr "{amount_signed} in {count} smaller lines"
+
 msgid "ui.war.deploy.gold"
 msgstr "{gold} gold"
 
@@ -19390,6 +19399,12 @@ msgstr " · "
 msgid "world.month.admin"
 msgstr "council administration"
 
+msgid "world.month.army_supply"
+msgstr "the army's daily supply"
+
+msgid "world.month.carters"
+msgstr "the carters' fee of the supply lines"
+
 msgid "world.month.chapels"
 msgstr "the crown's chapels"
 
@@ -19436,6 +19451,9 @@ msgstr "memory of the crown settles"
 msgid "world.month.mills"
 msgstr "your mills and granaries"
 
+msgid "world.month.paid_to_house"
+msgstr "paid to your house"
+
 msgid "world.month.ration"
 msgstr "the court's ration"
 
@@ -19448,11 +19466,20 @@ msgstr "ministers' salaries"
 msgid "world.month.sermons_soften"
 msgstr "sermons soften"
 
+msgid "world.month.stock_bought"
+msgstr "a house's stores bought for the men"
+
+msgid "world.month.stores_counted"
+msgstr "the towns' stores counted over"
+
 msgid "world.month.tax_income"
 msgstr "taxes collected this month"
 
 msgid "world.month.tax_pressure"
 msgstr "tax pressure and the mood of the villages"
+
+msgid "world.month.town_lost"
+msgstr "stores lost with a town"
 
 msgid "world.month.walls"
 msgstr "the crown's walls"

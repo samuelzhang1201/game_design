@@ -35,7 +35,7 @@ func test_foreign_share_uses_foreign_received_law() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 522)
 	var holder := String(state.foes.keys()[0])
-	state.foes[holder]["received_laws"]["ransom_captor_share"] = {"value": "600", "decree_id": 3}
+	Regiment.edit_of(state, holder).received_laws["ransom_captor_share"] = {"value": "600", "decree_id": 3}
 	assert_eq(LawSystem.prisoner_share(repo, state, holder).permille, 600)
 
 func test_invalid_share_row_and_received_value_refuse() -> void:
@@ -95,7 +95,7 @@ func test_foreign_received_ransom_policy_is_independent() -> void:
 	var state := SuiteData.campaign(repo, 527)
 	var holder := String(state.foes.keys()[0])
 	var batch := {"holder_code": holder, "commoners": 0, "nobles": 1}
-	state.foes[holder]["received_laws"]["ransom"] = {"value": "execute", "decree_id": 2}
+	Regiment.edit_of(state, holder).received_laws["ransom"] = {"value": "execute", "decree_id": 2}
 	assert_false(Msg.is_ok(LawSystem.prisoner_refusal(repo, state, batch, "ransom")))
-	state.foes[holder]["received_laws"]["ransom"] = {"value": "ransom", "decree_id": 3}
+	Regiment.edit_of(state, holder).received_laws["ransom"] = {"value": "ransom", "decree_id": 3}
 	assert_eq(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), Msg.ok())

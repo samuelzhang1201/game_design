@@ -82,7 +82,7 @@ static func stand_alone(view: WarRoomView, repo: DataRepository, state: GameStat
 				best = at
 	ArmySystem.ensure(repo, state)
 	var m := ArmyRoute.pack_to_metres(repo, best)
-	state.regiments[code]["x_m"] = m.x
-	state.regiments[code]["y_m"] = m.y
+	Regiment.edit_of(state, code).x_m = m.x
+	Regiment.edit_of(state, code).y_m = m.y
 	view.refresh()
 	(view.get_node("%Pieces") as WarPieces).settle()

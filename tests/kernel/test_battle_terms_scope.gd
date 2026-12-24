@@ -19,9 +19,9 @@ func _fixture(merge := true) -> Dictionary:
 	var f2 := String(foes[1])
 	var at := {p1: Vector2i(0, 0), f1: Vector2i(80, 0), p2: Vector2i(0, 80), f2: Vector2i(80, 80), p3: Vector2i(40000, 40000)}
 	for code: String in at:
-		var e: Dictionary = state.foes.get(code, state.regiments.get(code, {}))
-		e["x_m"] = at[code].x
-		e["y_m"] = at[code].y
+		var e := Regiment.edit_of(state, code)
+		e.x_m = at[code].x
+		e.y_m = at[code].y
 		# Isolate agreement/power-share arithmetic from ranged fire.
 		for arm: String in repo.world_table("military", "unit_types"):
 			state.army_roster[code][arm] = "0"
@@ -78,9 +78,9 @@ func test_freeze_records_parties_and_join_appends() -> void:
 	f.state.battles = [b]
 	BattleRules.freeze(f.repo, f.state, b)
 	assert_eq(b.parley.parties, {"att": [f.f1], "def": [f.p1]})
-	var e: Dictionary = f.state.regiments[f.p3]
-	e["x_m"] = 0
-	e["y_m"] = 100
+	var e := Regiment.edit_of(f.state, f.p3)
+	e.x_m = 0
+	e.y_m = 100
 	assert_true(BattleContacts.join(f.repo, f.state, 3, f.p3, "def"))
 	assert_eq(b.parley.parties.def, [f.p1, f.p3])
 
@@ -106,7 +106,7 @@ func _withdrawal_fixture(survivor: int) -> Dictionary:
 	f.repo.balance["battle_strength_factor_max_permille"] = 1000
 	f.repo.army_matchups.clear()
 	for code: String in b.att + b.def:
-		Units.record(f.state, code)["battle_retreat"] = true
+		Regiment.edit_of(f.state, code).tie_part().battle_retreat = true
 	return f
 
 ## `side_unit`'s side runs and the other gives chase, free to by law.
@@ -116,10 +116,10 @@ func _chased(f: Dictionary, side_unit: String) -> void:
 	var chases := "def" if runs == "att" else "att"
 	b.actions[chases] = {"kind": "attack"}
 	for code: String in b[chases]:
-		Units.record(f.state, code).erase("battle_retreat")
+		Regiment.edit_of(f.state, code).tie_part().unset("battle_retreat")
 		f.state.law_in_force["unit:" + code] = {"battle_tactics": {"value": "unrestricted", "decree_id": 100}}
 	for code: String in b[runs]:
-		Units.record(f.state, code)["battle_retreat"] = true
+		Regiment.edit_of(f.state, code).tie_part().battle_retreat = true
 
 
 ## Those who strike `unit` as it leaves, sorted.
@@ -140,7 +140,7 @@ func test_merged_withdrawal_bars_only_the_bound_pursuer() -> void:
 		_chased(f, f.p1)
 		assert_eq(_strikers(f, f.p1), [], "f2 has a nearer foe")
 		assert_eq(_strikers(f, f.p2), [f.f1, f.f2], "p2 never signed")
-		f.state.regiments[f.p2]["x_m"] = 40000
+		Regiment.edit_of(f.state, f.p2).x_m = 40000
 		assert_eq(_strikers(f, f.p1), [f.f2], "the original agreement bars only f1")
 		var twin := f.duplicate()
 		twin.state = preload("res://tests/fixtures/battle_scenario.gd").roundtrip(f.state)
@@ -165,7 +165,7 @@ func test_scoped_withdrawal_losses_freeze_and_replay_without_another_rng_draw() 
 	var f := _withdrawal_fixture(2)
 	var b: Dictionary = f.state.battles[0]
 	for code: String in b.att + b.def:
-		var e := Units.record(f.state, code)
+		var e := Regiment.edit_of(f.state, code)
 		e.morale = 100
 		e.supplies = 100000
 	_chased(f, f.p1)
@@ -214,7 +214,7 @@ func _surrender_fixture(survivor: int) -> Dictionary:
 func _quarter(f: Dictionary, unit: String, value: String) -> void:
 	var law := {"quarter": {"value": value, "decree_id": 100}}
 	if f.state.foes.has(unit):
-		f.state.foes[unit].received_laws = law
+		Regiment.edit_of(f.state, unit).received_laws = law
 	else:
 		f.state.law_in_force["unit:" + unit] = law
 

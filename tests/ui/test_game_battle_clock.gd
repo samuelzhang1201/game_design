@@ -129,8 +129,8 @@ func test_local_battle_order_can_be_reissued_after_a_different_order() -> void:
 	session.fixture(func(st: GameState) -> void: BattleContacts.detect_contacts(session.kernel.data, st))
 	var battle: Dictionary = session.kernel.state.battles[0]
 	var code := String(battle["def"][0])
-	session.fixture(func(s: GameState) -> void: s.king_state["x_m"] = session.kernel.state.regiments[code]["x_m"])
-	session.fixture(func(s: GameState) -> void: s.king_state["y_m"] = session.kernel.state.regiments[code]["y_m"])
+	session.fixture(func(s: GameState) -> void: s.king_state["x_m"] = session.kernel.state.regiments[code].x_m)
+	session.fixture(func(s: GameState) -> void: s.king_state["y_m"] = session.kernel.state.regiments[code].y_m)
 	var root: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(root)
 	await wait_process_frames(2)

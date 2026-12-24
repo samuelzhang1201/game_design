@@ -23,7 +23,7 @@ func before_each() -> void:
 	state.metrics["legitimacy"] = 50.0
 	state.conduct_marks.clear()
 	state.grievance.clear()
-	state.regiments[code]["house"] = MapManors.crown(state)   # the king's own: his name pays
+	Regiment.edit_of(state, code).service_part().house = MapManors.crown(state)   # the king's own: his name pays
 	_put(code, 20, 50, 50)
 	_law(code, "plunder", "forbid")
 
@@ -32,14 +32,14 @@ func before_each() -> void:
 func _put(c: String, days: int, morale: int, training: int) -> void:
 	var reg := Units.row(repo, c, state)
 	var use := ArmyStores.supply_use(repo, reg, state)
-	var entry: Dictionary = state.regiments[c]
+	var entry := Regiment.edit_of(state, c)
 	var s := 0
 	while ArmyStores.days_in_hand(s, use) < days:
 		s += 1
-	entry["supplies"] = s
-	entry["morale"] = morale
-	entry["training"] = training
-	entry["forage"] = ""
+	entry.supplies = s
+	entry.morale = morale
+	entry.training = training
+	entry.provisions_part().forage = ""
 	assert_eq(ArmyStores.days_in_hand(s, use), days)
 
 
@@ -51,7 +51,7 @@ func _law(c: String, law: String, value: String) -> void:
 
 
 func _forage(c: String) -> String:
-	return String(state.regiments[c].get("forage", ""))
+	return state.regiments[c].provisions_read().forage
 
 
 func _types(events: Array) -> Array:
@@ -64,7 +64,7 @@ func _types(events: Array) -> Array:
 func test_allow_is_on_in_enemy_land() -> void:
 	_law(code, "plunder", "allow")
 	assert_eq(ArmyConduct.wants(repo, state, code, Forage.ENEMY), "law")
-	state.regiments[code]["forage"] = "law"
+	Regiment.edit_of(state, code).provisions_part().forage = "law"
 	assert_eq(ArmyConduct.wants(repo, state, code, Forage.ENEMY), "law")
 	assert_eq(ArmyConduct.wants(repo, state, code, Forage.HOME), "")
 
@@ -82,22 +82,22 @@ func test_each_line_starts_a_forbid_unit() -> void:
 
 func test_stop_needs_both() -> void:
 	_put(code, 10, 39, 50)
-	state.regiments[code]["forage"] = "desperate"
+	Regiment.edit_of(state, code).provisions_part().forage = "desperate"
 	assert_eq(ArmyConduct.wants(repo, state, code, Forage.ENEMY), "desperate")
 	_put(code, 10, 40, 50)
-	state.regiments[code]["forage"] = "desperate"
+	Regiment.edit_of(state, code).provisions_part().forage = "desperate"
 	assert_eq(ArmyConduct.wants(repo, state, code, Forage.ENEMY), "")
 	_put(code, 9, 40, 50)
-	state.regiments[code]["forage"] = "desperate"
+	Regiment.edit_of(state, code).provisions_part().forage = "desperate"
 	assert_eq(ArmyConduct.wants(repo, state, code, Forage.ENEMY), "desperate")
 
 
 func test_law_unit_under_forbid_is_rejudged() -> void:
 	_put(code, 20, 50, 50)
-	state.regiments[code]["forage"] = "law"
+	Regiment.edit_of(state, code).provisions_part().forage = "law"
 	assert_eq(ArmyConduct.wants(repo, state, code, Forage.ENEMY), "")
 	_put(code, 2, 50, 50)
-	state.regiments[code]["forage"] = "law"
+	Regiment.edit_of(state, code).provisions_part().forage = "law"
 	assert_eq(ArmyConduct.wants(repo, state, code, Forage.ENEMY), "desperate")
 
 
@@ -165,7 +165,7 @@ func test_none_and_home_never() -> void:
 	_put(code, 0, 0, 0)
 	assert_eq(ArmyConduct.wants(repo, state, code, Forage.NONE), "")
 	assert_eq(ArmyConduct.wants(repo, state, code, Forage.HOME), "")
-	state.regiments[code]["forage"] = "desperate"
+	Regiment.edit_of(state, code).provisions_part().forage = "desperate"
 	assert_eq(ArmyConduct.wants(repo, state, code, Forage.HOME), "")
 	assert_eq(ArmyConduct.wants(repo, state, code, Forage.NONE), "")
 	var ev := ArmyConduct.switch(repo, state, code, home, Forage.HOME)
@@ -180,7 +180,7 @@ func test_incident_once_per_unit_per_month() -> void:
 	assert_almost_eq(float(state.metrics["legitimacy"]), 47.0, 0.001)
 	# stops, then restarts the next day
 	_put(code, 20, 50, 50)
-	state.regiments[code]["forage"] = "desperate"
+	Regiment.edit_of(state, code).provisions_part().forage = "desperate"
 	ArmyConduct.switch(repo, state, code, foreign, Forage.ENEMY)
 	assert_eq(_forage(code), "")
 	state.day = 2
@@ -191,7 +191,7 @@ func test_incident_once_per_unit_per_month() -> void:
 	assert_almost_eq(float(state.metrics["legitimacy"]), 47.0, 0.001)
 	# a new month charges again
 	_put(code, 20, 50, 50)
-	state.regiments[code]["forage"] = "desperate"
+	Regiment.edit_of(state, code).provisions_part().forage = "desperate"
 	ArmyConduct.switch(repo, state, code, foreign, Forage.ENEMY)
 	state.tick += 1
 	_put(code, 2, 50, 50)
@@ -245,8 +245,8 @@ func _pair() -> String:
 	var all := H.land_units(repo, state)
 	assert_gte(all.size(), 2)
 	var other := String(all[1])
-	for k: String in ["x_m", "y_m"]:
-		state.regiments[other][k] = state.regiments[code][k]
+	Regiment.edit_of(state, other).x_m = state.regiments[code].x_m
+	Regiment.edit_of(state, other).y_m = state.regiments[code].y_m
 	_put(other, 20, 50, 50)
 	return other
 
@@ -266,8 +266,8 @@ func test_havoc_spreads_unless_forbidden() -> void:
 	# no_havoc on: only the first
 	state.metrics["legitimacy"] = 50.0
 	state.conduct_marks.clear()
-	state.regiments[code]["forage"] = ""
-	state.regiments[other]["forage"] = ""
+	Regiment.edit_of(state, code).provisions_part().forage = ""
+	Regiment.edit_of(state, other).provisions_part().forage = ""
 	_law(code, "no_havoc", "on")
 	_put(code, 2, 50, 50)
 	ev = ArmyConduct.switch(repo, state, code, here, Forage.ENEMY)
@@ -279,7 +279,7 @@ func test_havoc_spreads_unless_forbidden() -> void:
 func test_follower_not_restarted() -> void:
 	var other := _pair()
 	var here := ArmyTerrain.province_of(repo, state, Units.row(repo, code, state))
-	state.regiments[other]["forage"] = "law"
+	Regiment.edit_of(state, other).provisions_part().forage = "law"
 	_put(code, 2, 50, 50)
 	var ev := ArmyConduct.switch(repo, state, code, here, Forage.ENEMY)
 	assert_eq(_forage(other), "law")

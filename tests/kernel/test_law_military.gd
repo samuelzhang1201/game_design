@@ -101,13 +101,13 @@ func _another_unit(town: String) -> String:
 ## `code` arrives at `town` and halts there (as march_day's arrival does).
 func _arrive(code: String, town: String) -> void:
 	var p := ArmyGround.town_point_m(repo, town)
-	var entry: Dictionary = s.regiments[code]
-	entry["x_m"] = p.x
-	entry["y_m"] = p.y
-	entry["dest_x_m"] = p.x
-	entry["dest_y_m"] = p.y
-	entry["order"] = ArmySystem.ORDER_GARRISON
-	entry["camp_town"] = ""
+	var entry := Regiment.edit_of(s, code)
+	entry.x_m = p.x
+	entry.y_m = p.y
+	entry.dest_x_m = p.x
+	entry.dest_y_m = p.y
+	entry.order = ArmySystem.ORDER_GARRISON
+	entry.camp_town = ""
 	ArmyGround.settle(repo, s, code)
 
 
@@ -158,13 +158,13 @@ func test_a_unit_pays_the_mark_of_its_own_value() -> void:
 	var base := {}
 	for code: String in [a, b]:
 		var reg := Units.row(repo, code, s)
-		var st: Dictionary = s.regiments[code]
-		var score := ArmyStores.supply_score(repo, int(st["supplies"]), ArmyStores.supply_use(repo, reg, s))
+		var st := Regiment.edit_of(s, code)
+		var score := ArmyStores.supply_score(repo, int(st.supplies), ArmyStores.supply_use(repo, reg, s))
 		base[code] = ArmyStores.morale_mark(repo, score, ArmyGround.seated_in(repo, s, code) != "")
-		st["morale"] = int(base[code])
+		st.morale = int(base[code])
 	ArmySystem.settle_month(repo, s)
-	assert_eq(int(s.regiments[a]["morale"]), mini(int(base[a]) + 2, 100), "A heads for its mark + 2")
-	assert_eq(int(s.regiments[b]["morale"]), int(base[b]), "B holds its mark")
+	assert_eq(int(s.regiments[a].morale), mini(int(base[a]) + 2, 100), "A heads for its mark + 2")
+	assert_eq(int(s.regiments[b].morale), int(base[b]), "B holds its mark")
 
 
 func test_a_fresh_host_carries_no_law_mark() -> void:
@@ -198,7 +198,7 @@ func test_pace_follows_truce_days() -> void:
 	s = SuiteData.summoned(repo, SuiteData.campaign(repo, 42))
 	var code := _another_unit("")
 	var reg := Units.row(repo, code, s)
-	s.regiments[code]["supplies"] = ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, s))
+	Regiment.edit_of(s, code).supplies = ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, s))
 	assert_eq(LawEffects.unit_pace_permille(repo, s, code), 1000, "truce days off: the pace untouched")
 	var off := ArmyRoute.day_step_m(repo, s, code)
 	var off_km := ArmyRoute.speed_km_per_day(repo, s, code)
@@ -481,7 +481,7 @@ func test_reconcile_drops_a_gone_units_entry_and_gives_none_to_a_foreign_one() -
 			break
 	assert_ne(empty, "", "a held town with no camp of ours")
 	_put(s, LawSystem.TOWN_PREFIX + empty, "plunder", "allow", 1)
-	s.regiments[foreign]["camp_town"] = empty
+	Regiment.edit_of(s, foreign).camp_town = empty
 	LawSystem.reconcile(repo, s)
 	assert_false(s.law_in_force.has(LawSystem.UNIT_PREFIX + "no_such_unit"), "a gone unit's entry goes")
 	assert_true(s.law_in_force.has(LawSystem.UNIT_PREFIX + own), "the realm's unit keeps its own")

@@ -112,7 +112,7 @@ func test_the_march_batch_is_one_courier_one_fee() -> void:
 	assert_eq(SupplyLines.set_out_events(events), [{"type": "set_out", "regiment": code, "town": town, "days": days}])
 	assert_eq(ArmyStores.carry_of(repo, s.regiments[code]), 10)
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_MARCH)
-	assert_eq(int(s.regiments[code]["order_id"]), int(c["id"]))
+	assert_eq(int(s.regiments[code].order_id), int(c["id"]))
 	var receipts: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "receipt")
 	assert_eq(receipts.size(), 1, "one receipt")
 	var r: Dictionary = receipts[0]

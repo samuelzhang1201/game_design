@@ -20,9 +20,9 @@ func _fixture(flip: bool) -> Dictionary:
 	var f2 := String(foes[1])
 	var at := {p1: Vector2i(0, 0), f1: Vector2i(0, 3100), p2: Vector2i(6100, 0), f2: Vector2i(3000, 0)}
 	for code: String in at:
-		var e: Dictionary = state.foes.get(code, state.regiments.get(code, {}))
-		e["x_m"] = at[code].x
-		e["y_m"] = at[code].y
+		var e := Regiment.edit_of(state, code)
+		e.x_m = at[code].x
+		e.y_m = at[code].y
 		Personnel.replace(repo, state, code, 40)
 	var b1 := {"id": 1, "att": [p1], "def": [f1], "rounds": 1, "start_day": 5, "town": "",
 		"place_x_m": 0, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 1, "agreed": {}}}

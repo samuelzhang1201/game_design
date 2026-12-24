@@ -135,6 +135,7 @@ class Untold:
 	## The house that holds the province lays the king's decrees aside.
 	var laid_aside := false
 
+
 ## Publish the law scopes prepared on an atomic military transaction.
 static func commit_scopes(state: GameState, candidate: GameState) -> void:
 	state.law_in_force = candidate.law_in_force
@@ -215,7 +216,8 @@ static func received(repo: DataRepository, state: GameState, law: String, code: 
 	var entry := _camp_read(state, ArmyGround.camped_by(repo, state, code), code, law)
 	if ArmySystem.is_foe(state, code):
 		# Foreign columns have independent received policies; crown decrees do not bind them.
-		entry = (state.foes.get(code, {}).get("received_laws", {}) as Dictionary).get(law, {})
+		var foe: Regiment = state.foes.get(code)
+		entry = (foe.received_laws if foe != null else {}).get(law, {})
 	return {"value": String(entry.get("value", def(repo, law).get("default", ""))),
 		"decree_id": int(entry.get("decree_id", 0))}
 
@@ -302,9 +304,9 @@ static func on_settle(repo: DataRepository, state: GameState, code: String) -> v
 ## cleared — its march order already stands): what it read there becomes its
 ## own entry, so it marches on under the same laws.
 static func on_leave(repo: DataRepository, state: GameState, code: String) -> void:
-	var entry: Dictionary = state.regiments.get(code, {})
+	var entry: Regiment = state.regiments.get(code)
 	var reg := Units.row(repo, code, state)
-	var town := String(entry.get("camp_town", ""))
+	var town := entry.camp_town if entry != null else ""
 	if town == "" or reg.is_empty() or not ArmyGround.holds(repo, state, String(reg["kingdom_code"]), town):
 		return
 	_take_camp(repo, state, code, town)
@@ -353,7 +355,7 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 			var codes := state.regiments.keys()
 			codes.sort()
 			for c in codes:
-				if String((state.regiments[c] as Dictionary).get("camp_town", "")) == town \
+				if state.regiments[c].camp_town == town \
 						and _realm_land(repo, state, String(c)):
 					_take_camp(repo, state, String(c), town)
 			state.law_in_force.erase(key)
@@ -414,7 +416,7 @@ static func seed(repo: DataRepository, state: GameState) -> void:
 		for law: String in repo.law_order:
 			if String(repo.laws[law]["scope"]) == "camp":
 				received_laws[law] = {"value": String(repo.laws[law]["default"]), "decree_id": 0}
-		state.foes[code]["received_laws"] = received_laws
+		Regiment.edit_of(state, code).received_laws = received_laws
 	for code: String in MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm")):
 		var entry := {}
 		for law: String in repo.law_order:

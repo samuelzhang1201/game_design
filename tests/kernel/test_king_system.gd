@@ -26,9 +26,9 @@ func test_follow_requires_rendezvous_and_then_tracks_actual_unit() -> void:
 	var state := SuiteData.campaign(repo, 42)
 	var code := String(state.regiments.keys()[0])
 	var target_m := ArmyRoute.pack_to_metres(repo, Vector2(31.0, 2.0))
-	state.regiments[code]["x_m"] = target_m.x
-	state.regiments[code]["y_m"] = target_m.y
-	state.regiments[code]["camp_town"] = ""
+	Regiment.edit_of(state, code).x_m = target_m.x
+	Regiment.edit_of(state, code).y_m = target_m.y
+	Regiment.edit_of(state, code).camp_town = ""
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
 	var result := KingSystem.follow(repo, state, code)
@@ -43,7 +43,7 @@ func test_follow_requires_rendezvous_and_then_tracks_actual_unit() -> void:
 		if state.king_state.get("travel_state") == "following":
 			break
 	assert_eq(state.king_state.get("travel_state"), "following")
-	state.regiments[code]["x_m"] += 5000
+	Regiment.edit_of(state, code).x_m += 5000
 	state.day += 1
 	KingSystem.step_day(repo, state)
 	army_position = ArmyRoute.pack_to_metres(repo,
@@ -55,13 +55,13 @@ func test_follow_rejects_a_unit_in_town_and_clears_when_target_is_removed() -> v
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 42)
 	var code := String(state.regiments.keys()[0])
-	state.regiments[code]["x_m"] = 30000
-	state.regiments[code]["y_m"] = 2000
-	state.regiments[code]["camp_town"] = "some_town"
+	Regiment.edit_of(state, code).x_m = 30000
+	Regiment.edit_of(state, code).y_m = 2000
+	Regiment.edit_of(state, code).camp_town = "some_town"
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
 	assert_false(KingSystem.follow(repo, state, code).is_ok())
-	state.regiments[code]["camp_town"] = ""
+	Regiment.edit_of(state, code).camp_town = ""
 	assert_true(KingSystem.follow(repo, state, code).is_ok())
 	state.army_roster.erase(code)
 	state.day += 1
@@ -176,11 +176,11 @@ func test_tick_transaction_does_not_repeat_king_movement_after_encounter_pause()
 	host["start_y"] = int(round(foe_px.y))
 	EnemyAi.spawn(repo, state, host)
 	for code: String in state.foes:
-		state.foes[code]["x_m"] = foe_m.x
-		state.foes[code]["y_m"] = foe_m.y
-		state.foes[code]["dest_x_m"] = foe_m.x
-		state.foes[code]["dest_y_m"] = foe_m.y
-		state.foes[code]["camp_town"] = ""
+		Regiment.edit_of(state, code).x_m = foe_m.x
+		Regiment.edit_of(state, code).y_m = foe_m.y
+		Regiment.edit_of(state, code).dest_x_m = foe_m.x
+		Regiment.edit_of(state, code).dest_y_m = foe_m.y
+		Regiment.edit_of(state, code).camp_town = ""
 	var pos := KingSystem.position(state)
 	var daily_budget := KingSystem.daily_budget(repo, state)
 	var blocked := engine.resolve_day(state)
@@ -211,7 +211,7 @@ func test_actions_validate_cost_and_execute_physical_king_orders() -> void:
 	assert_eq(state.king_state.get("travel_state"), "travelling")
 	assert_ne(actions.validate(ActionRequest.make("KING_MOVE", {"x_m": 1.5, "y_m": 2000}), state), Msg.ok())
 	var code := String(state.regiments.keys()[0])
-	state.regiments[code]["camp_town"] = ""
+	Regiment.edit_of(state, code).camp_town = ""
 	assert_eq(actions.validate(ActionRequest.make("KING_FOLLOW", {"regiment": code}), state), Msg.ok())
 
 
@@ -224,14 +224,14 @@ func test_safe_departure_keeps_existing_route_when_no_reachable_refuge_exists() 
 	var route_before: Array = state.king_state["route"].duplicate(true)
 	repo.burgs.clear()
 	var code := String(state.regiments.keys()[0])
-	var army_before: Dictionary = state.regiments[code].duplicate(true)
+	var army_before: Regiment = state.regiments[code].clone()
 	state.battles = [{"id": 97, "att": [code], "def": [], "start_day": state.absolute_day(),
 		"rounds": 0, "place_x_m": battle_at.x, "place_y_m": battle_at.y, "town": ""}]
 	var battle_before := state.battles.duplicate(true)
 	var result := KingSystem.safe_departure(repo, state, 97)
 	assert_false(result.is_ok())
 	assert_eq(state.king_state["route"], route_before)
-	assert_eq(state.regiments[code], army_before)
+	assert_eq(state.regiments[code].to_dict(), army_before.to_dict())
 	assert_eq(state.battles, battle_before)
 
 
@@ -247,12 +247,12 @@ func test_successful_safe_departure_changes_only_the_king_route() -> void:
 	var code := String(state.regiments.keys()[0])
 	state.battles = [{"id": 100, "att": [code], "def": [], "start_day": state.absolute_day(),
 		"rounds": 0, "place_x_m": at.x, "place_y_m": at.y, "town": ""}]
-	var army_before := state.regiments.duplicate(true)
+	var army_before := StateRecord.save_table(state.regiments)
 	var battle_before := state.battles.duplicate(true)
 	assert_true(KingSystem.present(repo, state, 100))
 	assert_true(KingSystem.safe_departure(repo, state, 100).is_ok())
 	assert_eq(KingSystem.position(state), at, "the king starts his escape from his own physical position")
-	assert_eq(state.regiments, army_before)
+	assert_eq(StateRecord.save_table(state.regiments), army_before)
 	assert_eq(state.battles, battle_before, "a protected withdrawal does not settle the battle")
 	assert_gt((state.king_state["route"] as Array).size(), 0)
 	var last: Array = state.king_state["route"].back()
@@ -272,13 +272,13 @@ func test_passive_king_support_is_derived_and_disappears_when_out_of_range() -> 
 	state.king_state["x_m"] += int(repo.bal("king_command_radius_m")) + 1
 	var base := BattleRounds.side_power(repo, state, [code], func(_c: String) -> String: return "steady", true)
 	state.king_state["x_m"] = pos.x
-	var before_morale := int(state.regiments[code]["morale"])
+	var before_morale := int(state.regiments[code].morale)
 	var with_king := BattleRounds.side_power(repo, state, [code], func(_c: String) -> String: return "steady", true)
 	assert_gt(with_king, base)
-	assert_eq(int(state.regiments[code]["morale"]), before_morale, "support is not accumulated in saved morale")
+	assert_eq(int(state.regiments[code].morale), before_morale, "support is not accumulated in saved morale")
 	for i in 10:
 		assert_gt(BattleRounds.side_power(repo, state, [code], func(_c: String) -> String: return "steady", true), base)
-	assert_eq(int(state.regiments[code]["morale"]), before_morale)
+	assert_eq(int(state.regiments[code].morale), before_morale)
 	state.king_state["x_m"] += int(repo.bal("king_command_radius_m")) + 1
 	assert_eq(KingSystem.morale_support(repo, state, code), 0)
 	assert_eq(BattleRounds.side_power(repo, state, [code], func(_c: String) -> String: return "steady", true), base)
@@ -301,7 +301,7 @@ func test_day_resolution_follows_the_armys_actual_same_day_endpoint() -> void:
 	Play.park_army(repo, state, Vector2i(1000, 2000))
 	var code := String(Play.land_regiments(repo)[0])
 	Play.place(repo, state, code, Vector2i(1000, 2000), ArmySystem.ORDER_STANDBY)
-	state.regiments[code]["camp_state"] = {"phase": CampSystem.NONE}
+	Regiment.edit_of(state, code).camp_state = _camp({"phase": CampSystem.NONE})
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
 	assert_true(KingSystem.follow(repo, state, code).is_ok())
@@ -309,7 +309,7 @@ func test_day_resolution_follows_the_armys_actual_same_day_endpoint() -> void:
 	assert_gt(ArmyRoute.day_march_m(repo, state, code), 100)
 	var result := TickEngine.new(repo).resolve_day(state)
 	assert_eq(result.status, "complete")
-	assert_eq(Vector2i(int(state.regiments[code]["x_m"]), int(state.regiments[code]["y_m"])),
+	assert_eq(Vector2i(int(state.regiments[code].x_m), int(state.regiments[code].y_m)),
 		Vector2i(1100, 2000))
 	assert_eq(KingSystem.position(state), Vector2i(1100, 2000), "following reads today's actual march endpoint")
 	assert_eq(int(state.king_state["last_advanced_day"]), 10)
@@ -380,15 +380,15 @@ func test_the_king_is_at_the_battle_his_army_fights_however_far_its_line_stands_
 	var state := SuiteData.campaign(repo, 42)
 	var ours: String = state.regiments.keys()[0]
 	var theirs: String = state.foes.keys()[0]
-	var entry: Dictionary = state.regiments[ours]
-	state.battles = [{"id": 73, "att": [theirs], "def": [ours], "place_x_m": int(entry["x_m"]) + 30000, "place_y_m": int(entry["y_m"])}]
-	state.king_state["x_m"] = int(entry["x_m"])
-	state.king_state["y_m"] = int(entry["y_m"])
+	var entry: Regiment = state.regiments[ours]
+	state.battles = [{"id": 73, "att": [theirs], "def": [ours], "place_x_m": int(entry.x_m) + 30000, "place_y_m": int(entry.y_m)}]
+	state.king_state["x_m"] = int(entry.x_m)
+	state.king_state["y_m"] = int(entry.y_m)
 	assert_true(KingSystem.present(repo, state, 73))
-	state.king_state["x_m"] = int(entry["x_m"]) - int(repo.bal("king_battle_reach_m")) - 1
+	state.king_state["x_m"] = int(entry.x_m) - int(repo.bal("king_battle_reach_m")) - 1
 	assert_false(KingSystem.present(repo, state, 73))
-	state.foes[theirs]["x_m"] = int(state.king_state["x_m"])
-	state.foes[theirs]["y_m"] = int(entry["y_m"])
+	Regiment.edit_of(state, theirs).x_m = int(state.king_state["x_m"])
+	Regiment.edit_of(state, theirs).y_m = int(entry.y_m)
 	assert_false(KingSystem.present(repo, state, 73), "beside the enemy's men he is not with his own")
 
 
@@ -401,9 +401,9 @@ func test_the_king_sees_the_end_of_a_battle_his_men_have_run_from() -> void:
 	var theirs: String = state.foes.keys()[0]
 	var reach := int(repo.bal("king_battle_reach_m"))
 	for code: String in [ours, theirs]:
-		Units.record(state, code)["y_m"] = 200000
-	Units.record(state, ours)["x_m"] = 200000 - 4 * reach
-	Units.record(state, theirs)["x_m"] = 200000
+		Regiment.edit_of(state, code).y_m = 200000
+	Regiment.edit_of(state, ours).x_m = 200000 - 4 * reach
+	Regiment.edit_of(state, theirs).x_m = 200000
 	state.king_state["y_m"] = 200000
 	var end := {"kind": "end", "battle_id": 73, "att": [theirs], "def": [], "left": [{"code": ours, "side": "def", "why": "retreat"}],
 		"place_x_m": 200000 + reach, "place_y_m": 200000}
@@ -426,8 +426,8 @@ func test_the_king_commands_and_sees_the_whole_line_of_the_battle_he_stands_at()
 	var foe: String = state.foes.keys()[0]
 	var reach := int(repo.bal("king_battle_reach_m"))
 	for code: String in [near, far, foe]:
-		Units.record(state, code)["x_m"] = 200000 + (0 if code == near else 3 * reach)
-		Units.record(state, code)["y_m"] = 200000
+		Regiment.edit_of(state, code).x_m = 200000 + (0 if code == near else 3 * reach)
+		Regiment.edit_of(state, code).y_m = 200000
 	state.king_state["x_m"] = 200000 - reach
 	state.king_state["y_m"] = 200000
 	assert_false(KingSystem.can_command(repo, state, near), "out of a battle an order rides from here")
@@ -441,3 +441,10 @@ func test_the_king_commands_and_sees_the_whole_line_of_the_battle_he_stands_at()
 	for code: String in [near, far]:
 		assert_false(KingSystem.can_command(repo, state, code))
 		assert_true(BattlePresentation.awaits_report(repo, state, code))
+
+
+## A camp as a save holds it.
+func _camp(row: Dictionary) -> Regiment.Camp:
+	var camp := Regiment.Camp.new()
+	camp.read(row)
+	return camp

@@ -17,8 +17,8 @@ func _fixture() -> Dictionary:
 		"actions": {"att": {"kind": "hold"}, "def": {"kind": "retreat"}}}
 	state.battles = [battle]
 	var a := String(codes[0])
-	state.regiments[a]["x_m"] = 5000
-	state.regiments[a]["y_m"] = 7000
+	Regiment.edit_of(state, a).x_m = 5000
+	Regiment.edit_of(state, a).y_m = 7000
 	return {"repo": repo, "state": state, "a": a, "enemy": enemy, "battle": battle}
 
 func _order(f: Dictionary, id: String, extra := {}, task := "pursue") -> Dictionary:
@@ -47,22 +47,24 @@ func test_route_bound_ends_the_task_and_halts_the_march() -> void:
 	var f := _fixture()
 	var rec := _receive(f, "p", {"max_route_m": 1000})
 	assert_eq(rec.pursuit, {"start_x_m": 5000, "start_y_m": 7000, "route_m": 0})
-	var e: Dictionary = f.state.regiments[f.a]
-	e["order"] = ArmySystem.ORDER_MARCH
-	e["dest_x_m"] = 9000
-	e["dest_y_m"] = 7000
+	var e := Regiment.edit_of(f.state, f.a)
+	e.order = ArmySystem.ORDER_MARCH
+	e.dest_x_m = 9000
+	e.dest_y_m = 7000
 	assert_false(BattleTaskSystem.credit_pursuit(f.repo, f.state, f.a, 400))
 	assert_false(BattleTaskSystem.credit_pursuit(f.repo, f.state, f.a, 400))
 	assert_eq(BattleTaskSystem.current(f.state, f.a).status, "received")
 	assert_eq(BattleTaskSystem.current(f.state, f.a).pursuit.route_m, 800)
-	e["x_m"] = 5800
+	e = Regiment.edit_of(f.state, f.a)
+	e.x_m = 5800
 	assert_true(BattleTaskSystem.credit_pursuit(f.repo, f.state, f.a, 300))
 	var cur := BattleTaskSystem.current(f.state, f.a)
 	assert_eq(cur.status, "bounded")
 	assert_eq(cur.pursuit.route_m, 1100)
 	assert_string_contains(Words.text(f.repo, f.state, cur.reason), "1100 m")
-	assert_eq(e["order"], ArmySystem.ORDER_GARRISON)
-	assert_eq(int(e["dest_x_m"]), 5800)
+	e = f.state.regiments[f.a]
+	assert_eq(e.order, ArmySystem.ORDER_GARRISON)
+	assert_eq(int(e.dest_x_m), 5800)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	assert_eq(BattleTaskSystem.current(back, f.a).status, "bounded")
 	assert_eq(BattleTaskSystem.current(back, f.a).pursuit.route_m, 1100)
@@ -119,30 +121,30 @@ func test_march_day_saved_stops_the_walk_at_the_bound() -> void:
 	var Personnel := load("res://tests/kernel/personnel_helpers.gd")
 	repo.balance["army_supply_per_head_permille"] = 3000 # 1000 commoners still use 3000 a month.
 	Personnel.replace(repo, state, code, 1000)
-	var entry: Dictionary = state.regiments[code]
-	entry["morale"] = 100
-	entry["training"] = 100
-	entry["carry_days"] = 10
-	entry["supplies"] = 1000
+	var entry := Regiment.edit_of(state, code)
+	entry.morale = 100
+	entry.training = 100
+	entry.carry_days = 10
+	entry.supplies = 1000
 	var start := Vector2i(1000000, 1000000)
-	entry["x_m"] = start.x
-	entry["y_m"] = start.y
-	entry["dest_x_m"] = start.x
-	entry["dest_y_m"] = start.y
+	entry.x_m = start.x
+	entry.y_m = start.y
+	entry.dest_x_m = start.x
+	entry.dest_y_m = start.y
 	state.tick = 1
 	state.day = 10
 	ArmyRoute.set_march_m(repo, state, code, start + Vector2i(2300, 0))
 	_receive(f, "p", {"max_route_m": 300})
 	state.battles.clear()   # a unit in a fight does not march; the bound is credited by the walk alone
 	var tx := DayResolution.begin(state.day, false, state.absolute_day(), int(repo.bal("battle_substeps")))
-	tx["march_entries"] = {code: state.regiments[code].duplicate(true)}
+	tx["march_entries"] = {code: state.regiments[code].to_dict()}
 	tx["march_budgets"] = {code: ArmyMarch.day_walk_budget(repo, state, code)}
 	state.day_resolution = tx
 	for i in range(10):
 		ArmyMarch.march_day_saved(repo, state, 10, i, tx["march_entries"], tx["march_budgets"])
-	assert_eq(int(state.regiments[code]["x_m"]) - start.x, 300)
+	assert_eq(int(state.regiments[code].x_m) - start.x, 300)
 	assert_eq(BattleTaskSystem.current(state, code).status, "bounded")
-	assert_eq(state.regiments[code]["order"], ArmySystem.ORDER_GARRISON)
+	assert_eq(state.regiments[code].order, ArmySystem.ORDER_GARRISON)
 
 func test_an_old_saved_request_without_bounds_still_retries_by_id() -> void:
 	var f := _fixture()
@@ -212,7 +214,7 @@ func test_a_pursuit_in_battle_stops_at_the_edge_of_its_region() -> void:
 	var f := _region_fixture(1000)
 	var at := Units.at_m(f.repo, f.state, f.a)
 	for code: String in f.def:
-		f.state.foes[code].x_m = int(f.state.foes[code].x_m) - 5000
+		Regiment.edit_of(f.state, code).x_m = int(f.state.foes[code].x_m) - 5000
 	assert_true(BattleDeployment.pursue(f.repo, f.state, f.battle), "3500 m a day would carry it past the edge")
 	var stood := Units.at_m(f.repo, f.state, f.a)
 	assert_between(at.x - stood.x, 990, 1000)
@@ -245,7 +247,7 @@ func test_region_contact_json_replay_preserves_positions_and_receipts() -> void:
 func test_a_unit_outside_its_region_defends_itself_without_pursuing() -> void:
 	var f := _region_fixture(-10)
 	f.battle.actions.def.kind = "attack"
-	f.state.foes[f.def[1]]["battle_retreat"] = true
+	Regiment.edit_of(f.state, f.def[1]).tie_part().battle_retreat = true
 	var pair := Drawn.pair_of(f, f.a)
 	assert_eq([pair.get("kind", ""), pair.get("def", "")], ["line", f.enemy], "it still defends against the foe who attacks it")
 	assert_eq(Drawn.pair_of(f, f.def[1]), {}, "self-defence cannot authorize pursuit of the retreating enemy")

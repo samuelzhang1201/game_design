@@ -51,8 +51,8 @@ func _corner_ys(xz: Vector2, naval: bool) -> Array:
 func _move_to(code: String, pack_px: Vector2) -> void:
 	ArmySystem.ensure(repo, state)
 	var m := ArmyRoute.pack_to_metres(repo, pack_px)
-	state.regiments[code]["x_m"] = m.x
-	state.regiments[code]["y_m"] = m.y
+	Regiment.edit_of(state, code).x_m = m.x
+	Regiment.edit_of(state, code).y_m = m.y
 
 
 ## Stand `code` on the home sheet's point farthest from every other piece:
@@ -227,8 +227,8 @@ func test_a_moved_regiment_is_pushed_to_its_new_place() -> void:
 			p = q
 	var to: Vector2 = (p["at"] as Vector2) + Vector2(5.0, 0.0)
 	var m := ArmyRoute.pack_to_metres(repo, to)
-	state.regiments[code]["x_m"] = m.x
-	state.regiments[code]["y_m"] = m.y
+	Regiment.edit_of(state, code).x_m = m.x
+	Regiment.edit_of(state, code).y_m = m.y
 	view.refresh()
 	assert_ne(pieces.piece(code).position.x, view.table_point(to).x, "the push takes time")
 	pieces.settle()
@@ -244,7 +244,7 @@ func test_a_changed_order_keeps_the_wooden_piece() -> void:
 	var before := pieces.piece(code)
 	ArmySystem.ensure(repo, state)
 	var now := ArmyRoute.order_of(repo, state, code)
-	state.regiments[code]["order"] = ArmySystem.ORDER_MARCH if now != ArmySystem.ORDER_MARCH else ArmySystem.ORDER_GARRISON
+	Regiment.edit_of(state, code).order = ArmySystem.ORDER_MARCH if now != ArmySystem.ORDER_MARCH else ArmySystem.ORDER_GARRISON
 	view.refresh()
 	await wait_process_frames(1)
 	assert_eq(pieces.piece(code), before, "a solid piece has no pose to change")
@@ -482,8 +482,8 @@ func test_the_selection_glow_lies_under_a_pushed_piece() -> void:
 	ArmySystem.ensure(repo, state)
 	var to: Vector2 = (p["at"] as Vector2) + Vector2(20.0, 0.0)
 	var m := ArmyRoute.pack_to_metres(repo, to)
-	state.regiments[code]["x_m"] = m.x
-	state.regiments[code]["y_m"] = m.y
+	Regiment.edit_of(state, code).x_m = m.x
+	Regiment.edit_of(state, code).y_m = m.y
 	view.refresh()
 	assert_true(pieces.pushing())
 	await wait_seconds(repo.bal("war_plot_push_s") * 0.5)

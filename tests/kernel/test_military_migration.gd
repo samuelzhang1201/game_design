@@ -42,9 +42,9 @@ func _unit(code: String, arm: String, count: int) -> Dictionary:
 
 func _legacy() -> void:
 	state.army_roster["old_unit"] = _unit("old_unit", "cavalry", 200)
-	state.regiments["old_unit"] = {"dead": 10, "wounded": 20, "deserted": 5,
+	state.regiments["old_unit"] = Regiment.from_dict({"dead": 10, "wounded": 20, "deserted": 5,
 		"x_m": 123, "y_m": 456, "supplies": 237, "order": "march", "dest_x_m": 999,
-		"route_m": [[123, 456], [999, 456]], "loot": {"grain": 17}}
+		"route_m": [[123, 456], [999, 456]], "loot": {"grain": 17}})
 
 func _migrate() -> Dictionary:
 	var service := Bootstrap.new()
@@ -61,7 +61,7 @@ func _count(status: String, field := "", value := "") -> int:
 func test_saved_cavalry_losses_are_people_not_equipment_crews() -> void:
 	_legacy()
 	var units := state.army_roster.duplicate(true)
-	var live := state.regiments.duplicate(true)
+	var live := StateRecord.save_table(state.regiments)
 	var world := state.world.duplicate(true)
 	assert_false(_migrate().has("error"))
 	assert_eq(_count("initial"), 400)
@@ -70,7 +70,7 @@ func test_saved_cavalry_losses_are_people_not_equipment_crews() -> void:
 	assert_eq(_count("dead"), 10)
 	assert_eq(_count("released"), 5)
 	assert_eq(state.army_roster, units)
-	assert_eq(state.regiments, live)
+	assert_eq(StateRecord.save_table(state.regiments), live)
 	assert_eq(state.world, world, "historical deaths never get charged to population again")
 	assert_eq(_count("initial", "person_id", "char_captain_hale"), 1)
 	assert_eq(_count("fit", "person_id", "char_captain_hale"), 1)
@@ -78,7 +78,10 @@ func test_saved_cavalry_losses_are_people_not_equipment_crews() -> void:
 
 func test_no_fit_survivor_means_no_invented_living_commander() -> void:
 	_legacy()
-	state.regiments["old_unit"].merge({"dead": 380, "wounded": 15, "deserted": 5}, true)
+	var entry := Regiment.edit_of(state, "old_unit")
+	entry.dead = 380
+	entry.wounded = 15
+	entry.extra["deserted"] = 5
 	assert_false(_migrate().has("error"))
 	assert_eq(_count("fit"), 0)
 	assert_eq(_count("dead"), 380)
@@ -115,11 +118,7 @@ func test_partial_or_invalid_saved_ledger_refuses_atomically() -> void:
 	assert_true(_migrate().has("error"))
 	assert_eq(SaveLoad.state_hash(state), before)
 	state.military_rosters.clear()
-	state.regiments["old_unit"]["dead"] = 401
-	before = SaveLoad.state_hash(state)
-	assert_true(_migrate().has("error"))
-	assert_eq(SaveLoad.state_hash(state), before)
-	state.regiments["old_unit"]["dead"] = 1.5
+	Regiment.edit_of(state, "old_unit").dead = 401
 	before = SaveLoad.state_hash(state)
 	assert_true(_migrate().has("error"))
 	assert_eq(SaveLoad.state_hash(state), before)
@@ -310,7 +309,8 @@ func _compat_fixture(elements: int = 200, crew: int = 2) -> Dictionary:
 	state.army_roster.saved.source_parts = [{"regiment_code": "ancestor", "province_code": province, "arm": "cavalry", "equipment_count": elements, "crew_per_element": crew}]
 	state.characters = CharacterFactory.build_roster(repo)
 	repo.balance["recruitment_eligible_permille"] = 1000
-	state.regiments = {"saved": {"dead": 10, "wounded": 20, "deserted": 5, "supplies": 101}}
+	state.regiments.clear()
+	state.regiments["saved"] = Regiment.from_dict({"dead": 10, "wounded": 20, "deserted": 5, "supplies": 101})
 	return {"repo": repo, "state": state, "province": province}
 
 func test_main_crew_and_old_losses_are_personnel_once() -> void:
@@ -335,7 +335,7 @@ func test_main_crew_and_old_losses_are_personnel_once() -> void:
 func test_main_weighted_sources_are_160_rural_20_urban() -> void:
 	var f := _compat_fixture(90, 2)
 	var s: GameState = f.state
-	s.regiments.saved = {}
+	s.regiments["saved"] = Regiment.new()
 	assert_false(_compat_ensure(f.repo, s).has("error"))
 	assert_eq(MilitaryPopulation.occupied(s, f.province, "rural_population"), 160)
 	assert_eq(MilitaryPopulation.occupied(s, f.province, "urban_population"), 20)
@@ -348,10 +348,10 @@ func test_main_split_preserves_first_id_inventory_and_typed_references() -> void
 	s.law_in_force = {"unit:saved": {"camp": {"value": "on"}}}
 	s.supply_lines = {"saved": {"fee_milli": 13, "m_bought": {"house": 7}}}
 	s.couriers = [{"id": 2, "target": "saved", "orders": [{"action_code": "ARMY_HALT", "regiment": "saved"}], "kind": "ordinary"}]
-	s.regiments.saved.order_id = 9
-	s.regiments.saved.inventory = {"swords": 11}
-	s.regiments.saved.inventories = {"grain": 13}
-	s.regiments.saved.reserve_milli = 17
+	Regiment.edit_of(s, "saved").order_id = 9
+	Regiment.edit_of(s, "saved").extra["inventory"] = {"swords": 11}
+	Regiment.edit_of(s, "saved").extra["inventories"] = {"grain": 13}
+	Regiment.edit_of(s, "saved").extra["reserve_milli"] = 17
 	s.metrics.treasury = 87
 	s.ai_hosts = {"host": HostMind.from_dict({"unit_codes": ["saved"], "target_id": "town"})}
 	assert_false(_compat_ensure(f.repo, s).has("error"))
@@ -369,13 +369,13 @@ func test_main_split_preserves_first_id_inventory_and_typed_references() -> void
 	assert_eq(s.law_in_force["unit:" + ids[0]].camp.value, "on", "each descendant keeps independent law history")
 	assert_eq(s.supply_lines[ids[0]].fee_milli + s.supply_lines[ids[1]].fee_milli, 13)
 	assert_eq(s.regiments[ids[0]].supplies + s.regiments[ids[1]].supplies, 101)
-	assert_eq(s.regiments[ids[0]].inventory.swords, 6, "594:593 living people split eleven swords6:5")
-	assert_eq(s.regiments[ids[1]].inventory.swords, 5)
-	assert_eq(s.regiments[ids[0]].inventories.grain + s.regiments[ids[1]].inventories.grain, 13)
-	assert_eq(s.regiments[ids[0]].reserve_milli + s.regiments[ids[1]].reserve_milli, 17)
+	assert_eq(s.regiments[ids[0]].extra.inventory.swords, 6, "594:593 living people split eleven swords6:5")
+	assert_eq(s.regiments[ids[1]].extra.inventory.swords, 5)
+	assert_eq(s.regiments[ids[0]].extra.inventories.grain + s.regiments[ids[1]].extra.inventories.grain, 13)
+	assert_eq(s.regiments[ids[0]].extra.reserve_milli + s.regiments[ids[1]].extra.reserve_milli, 17)
 	assert_eq(s.couriers.size(), 1, "the original paid rider remains singular")
 	assert_false(s.couriers[0].has("recipient_queue"))
-	assert_false(s.regiments[ids[1]].has("order_id"))
+	assert_false(s.regiments[ids[1]].holds("order_id"))
 	assert_eq(s.metrics.treasury, 87)
 	assert_eq(MilitaryRoster.fit(s, ids[0]) + MilitaryRoster.fit(s, ids[1]), 1167)
 
@@ -405,7 +405,7 @@ func test_main_transaction_preserves_cursor_then_reorganizes_once() -> void:
 func test_main_handcomputed_large_split_preserves_capacity_and_nobles() -> void:
 	var f := _compat_fixture(1268, 2)
 	var s: GameState = f.state
-	s.regiments.saved = {}
+	s.regiments["saved"] = Regiment.new()
 	assert_false(_compat_ensure(f.repo, s).has("error"))
 	var ids: Array = s.military_migration.get("living_unit_mapping", {}).get("saved", ["saved"])
 	var elements: Array = []
@@ -429,7 +429,7 @@ func test_main_invalid_crew_and_small_remnant_do_not_drop_equipment() -> void:
 	assert_true(s.military_cohorts.is_empty())
 	f = _compat_fixture(1, 2)
 	s = f.state
-	s.regiments.saved = {"wounded": 1}
+	s.regiments["saved"] = Regiment.from_dict({"wounded": 1})
 	assert_false(_compat_ensure(f.repo, s).has("error"))
 	assert_eq(MilitaryRoster.fit(s, "saved"), 1)
 	assert_eq(Personnel.count(s, "saved", "wounded"), 1)
@@ -446,7 +446,7 @@ func test_main_legacy_train_estimates_saved_garrison_once_and_records_it() -> vo
 		train.artillery = "2"
 		train.erase("source_parts")
 		s.army_roster.old_train = train
-		s.regiments.old_train = {"dead": 2, "wounded": 3, "deserted": 1, "captured_current": 1, "supplies": 17}
+		s.regiments["old_train"] = Regiment.from_dict({"dead": 2, "wounded": 3, "deserted": 1, "captured_current": 1, "supplies": 17})
 		s.metrics.treasury = 87
 		var world := s.world.duplicate(true)
 		if pending: s.day_resolution = {"phase": "battles", "cursor": 1}
@@ -512,7 +512,7 @@ func test_main_authored_multi_source_train_never_moves_all_crew_to_capital() -> 
 	f.repo.world_table("military", "unit_types").artillery.crew = "8"
 	row.source_parts = [{"regiment_code": "a", "province_code": f.province, "arm": "artillery", "equipment_count": 1, "crew_per_element": 8},
 		{"regiment_code": "b", "province_code": other, "arm": "artillery", "equipment_count": 1, "crew_per_element": 8}]
-	s.regiments.saved = {}
+	s.regiments["saved"] = Regiment.new()
 	assert_false(_compat_ensure(f.repo, s).has("error"))
 	assert_eq(MilitaryRoster.fit(s, "saved"), 16)
 	assert_eq(MilitaryPopulation.occupied(s, f.province), 8)
@@ -550,7 +550,7 @@ func test_main_living_halves_are_independent_of_equipment_crews() -> void:
 	var f := _compat_fixture(7, 8)
 	var s: GameState = f.state
 	f.repo.balance["army_living_cap_men"] = 25
-	s.regiments.saved = {}
+	s.regiments["saved"] = Regiment.new()
 	assert_false(_compat_ensure(f.repo, s).has("error"))
 	var elements: Array = []
 	var people: Array = []
@@ -567,7 +567,7 @@ func test_main_one_ship_crew_hundred_preserves_one_ship_and_personnel() -> void:
 	s.army_roster.saved.is_naval = "1"
 	s.army_roster.saved.fleet = "1"
 	s.army_roster.saved.source_parts = [{"regiment_code": "ancestor", "province_code": f.province, "arm": "fleet", "equipment_count": 1, "crew_per_element": 100}]
-	s.regiments.saved = {}
+	s.regiments["saved"] = Regiment.new()
 	assert_false(_compat_ensure(f.repo, s).has("error"))
 	assert_eq(s.army_roster.saved.fleet, "1")
 	assert_eq(MilitaryRoster.fit(s, "saved"), 100)
@@ -580,12 +580,12 @@ func test_main_pending_supply_metadata_and_desertion_remainder_are_conserved() -
 	var f := _compat_fixture(601, 2)
 	var state: GameState = f.state
 	state.supply_lines = {"saved": {"pending": {"town": "depot", "rate": 750, "order_id": 7}}}
-	state.regiments.saved.desert_rem = 13
+	Regiment.edit_of(state, "saved").desertion_part().desert_rem = 13
 	state.couriers = [{"id": 7, "target": "saved", "orders": [{"action_code": "SUPPLY_POINT_SET"}]}]
 	assert_false(_compat_ensure(f.repo, state).has("error"))
 	var remainder := 0
 	for code: String in state.military_migration.get("living_unit_mapping", {}).get("saved", ["saved"]):
-		remainder += int(state.regiments[code].desert_rem)
+		remainder += int(state.regiments[code].desertion_read().desert_rem)
 		assert_eq(state.couriers.size(), 1)
 		if code == "saved":
 			assert_eq(state.supply_lines[code].pending, {"town": "depot", "rate": 750, "order_id": 7})
@@ -690,8 +690,8 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	tx.processed_battle_ids = [battle_id]
 	saved.day_resolution = GameState.encode_values(tx)
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(saved)))
-	var live := state.regiments.duplicate(true)
-	var foes := state.foes.duplicate(true)
+	var live := StateRecord.save_table(state.regiments)
+	var foes := StateRecord.save_table(state.foes)
 	var cursor := state.day_resolution.duplicate(true)
 	var rng := state.rng.to_dict()
 	var result := _migrate()
@@ -707,7 +707,7 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	for key: String in battle:
 		assert_eq(imported[key], battle[key], key)
 	assert_eq(state.regiments, live, "import spends no carried supply or movement")
-	assert_eq(state.foes, foes, "foreign carried supply and movement are also preserved")
+	assert_eq(StateRecord.save_table(state.foes), foes, "foreign carried supply and movement are also preserved")
 	assert_eq(state.day_resolution, cursor, "processed battle and substep cursors remain authoritative")
 	assert_eq(state.rng.to_dict(), rng)
 	var canonical := state.to_dict()

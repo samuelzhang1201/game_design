@@ -28,7 +28,7 @@ static func apply_order(data: DataRepository, state: GameState, engine: TickEngi
 	var world_rejected: Array = []
 	for impact in answer.world:
 		var out := WorldLedger.apply(data, state, impact.path, impact.delta,
-			Msg.model(impact.reason), source)   # the model's words, as written (I18N.md §6)
+			Msg.model(impact.reason), source, true)   # the model's words, as written (I18N.md §6)
 		if out.moved():
 			world_effects.append(out)
 		else:
