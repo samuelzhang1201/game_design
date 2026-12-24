@@ -53,6 +53,7 @@ placeholders and checks are in `docs/design/I18N.md`.
 | society (what a guild without a charter is) | 会社 | |
 | knight / the knighting | 骑士 / 受封骑士 | |
 | Brotherhood of the Sheaf | 麦束兄弟会 | |
+| your brother (Duke Tomas) | 你的兄长 | he is the elder: 异母兄长 for "half-brother", never 弟弟; to Princess Nora he is 伯父, never 叔叔 |
 | great seal | 国玺 | "under the great seal": 加盖国玺 |
 | safe conduct | 护行文书 | the document; the promise is 平安往来 |
 
