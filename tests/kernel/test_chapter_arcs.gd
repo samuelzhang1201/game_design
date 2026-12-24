@@ -77,7 +77,7 @@ func test_an_outcome_that_has_to_last_begins_again_when_it_is_broken() -> void:
 		s.tick += 1
 		s.metrics.merge({"grain": 90000.0, "peasant_contentment": contentment}, true)
 		ChapterArcs.settle_month(data, s)
-	s.tick = int(rule["from_tick"])
+	s.tick = int(rule["from_tick"]) - need - 1   # so that the end is well before the last month
 	for i in need - 1:
 		month.call(70.0)
 	month.call(10.0)
