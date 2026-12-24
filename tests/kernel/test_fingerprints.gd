@@ -59,12 +59,11 @@ func test_reading_twice_gives_the_same_hashes() -> void:
 	assert_eq(_changed_by(func() -> void: state.to_dict()), [])
 
 
-func test_only_the_known_fields_hold_objects() -> void:
-	var holding := _fields(state).filter(func(f: String) -> bool:
-		return not f in GameState.UNSAVED and _holds_object(state.get(f)))
-	holding.sort()
-	assert_eq(holding, ["ai_hosts", "characters", "event_state", "foes", "hazards", "law_decree", "law_in_force",
-		"military_cohorts", "military_events", "military_rosters", "regiments", "relationships", "rng", "town_stock", "war_plans"])
+## An object in any other field would hash by its identity, and a write inside it would not show.
+func test_a_field_that_holds_objects_is_a_known_one() -> void:
+	for field: String in _fields(state):
+		if not field in GameState.UNSAVED and _holds_object(state.get(field)):
+			assert_true(field in GameState.RECORDS or field in GameState.OBJECTS, field)
 
 
 func test_a_write_to_any_field_of_a_held_object_shows() -> void:
