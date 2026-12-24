@@ -18,7 +18,7 @@ static func opens_when(repo: DataRepository, id: String) -> String:
 	return own
 
 
-## Makes the faction stand that brings `id` before the council, with a noble beside its leader.
+## Makes the faction stand that brings `id` before the council, with the nobles at court beside its leader.
 static func stand(repo: DataRepository, state: GameState, id: String) -> void:
 	for beat: Dictionary in repo.faction_beats:
 		var faction := String(beat["faction_id"])
@@ -29,7 +29,7 @@ static func stand(repo: DataRepository, state: GameState, id: String) -> void:
 		var nobles := state.characters.keys().filter(func(who: String) -> bool:
 			return state.characters[who].category == "noble" and not Character.LEFT_COURT in state.characters[who].flags)
 		state.factions.erase(faction)
-		FactionSystem.found(repo, state, faction, "petition", 60, nobles.slice(0, 1))
+		FactionSystem.found(repo, state, faction, "petition", 60, nobles)
 
 
 ## The clauses of `trigger` that no fixture can meet: the calendar's, which a month must be found for, and
