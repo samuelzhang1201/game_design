@@ -24,6 +24,17 @@ const TONE_DELTAS := {
 ## him simply has no one to anger.
 const GUILDMASTER := "char_guildmaster_tessa"
 
+## Rows of the action tables that no system carries out: not built yet, or
+## retired (validate_formation says why). `executes` is what everything asks
+## before it offers, promises or charges an order; a code leaves its list with
+## the change that builds it.
+const UNBUILT := ["CHARACTER_INVESTIGATE", "COUNCIL_DEBATE_RULE", "COURT_MARRIAGE",
+	"GUARD_ADJUST", "RECRUIT_COURTIER", "SEAT_UNLOCK"]
+const RETIRED := ["BATTLE_FORMATION"]
+
+static func executes(repo: DataRepository, code: String) -> bool:
+	return repo.actions.has(code) and not code in UNBUILT and not code in RETIRED
+
 func _init(d: DataRepository) -> void:
 	data = d
 
@@ -39,6 +50,8 @@ func gold_cost(row: Dictionary) -> float:
 func validate(req: ActionRequest, state: GameState, task_target_observed := true) -> Dictionary:
 	if not data.actions.has(req.action_code):
 		return Msg.make("order.refused.unknown_action", {"action": req.action_code})
+	if req.action_code in UNBUILT:
+		return Msg.make("order.refused.not_built", {"action": DataRepository.label_of_code(data.actions, req.action_code)})
 	if req.action_code in ["PRISONER_PROPOSE", "PRISONER_RESPOND", "PRISONER_SETTLE"]:
 		return _prisoner_action(req, state, false).get("error", Msg.ok())
 	if req.action_code in ["BATTLE_TASK", "BATTLE_TASK_CANCEL"]:
@@ -68,7 +81,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 		return not_his
 	if state.cooldowns.get(req.action_code, 0) > state.tick:
 		return Msg.make("order.refused.cooldown", {"action": DataRepository.authored(row, "label"), "tick": int(state.cooldowns[req.action_code])})
-	# The cost row's gold counts too (RECRUIT_COURTIER's retainer, the dowry...),
+	# The cost row's gold counts too (the clerks' fees, the factor's fee...),
 	# so an order never leaves the chest below zero.
 	var needs := gold_cost(row) + OrderCosts.gold_of(data, req.action_code)
 	if req.action_code == "BATTLE_ORDER" and req.params.get("kind", "") == "surrender":
@@ -1099,6 +1112,8 @@ func apply_court_reaction(cr: Dictionary, state: GameState) -> void:
 		if state.characters.has(id) and delta != 0:
 			state.characters[id].change_opinion(delta, Msg.make(TONE_REASON, {"tone": String(cr["tone"])}), state.tick)
 	for p in cr.get("promises", []):
+		if not executes(data, String(p["promise_code"])):
+			continue   # nothing could ever keep it
 		var due := int(p["tick_due"])
 		if due <= 0:
 			due = state.tick + int(data.bal("promise_default_ticks"))

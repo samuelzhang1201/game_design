@@ -112,9 +112,8 @@ static func lead_of(repo: DataRepository, state: GameState, town: String) -> Str
 static func occupier_of(state: GameState, cell: int) -> String:
 	var key := str(cell)
 	for town: String in state.occupations:
-		var occ: Dictionary = state.occupations[town]
-		if (occ["cells"] as Dictionary).has(key):
-			return String(occ["occupier"])
+		if state.occupations[town].cells.has(key):
+			return state.occupations[town].occupier
 	return ""
 
 
@@ -122,18 +121,18 @@ static func occupier_of(state: GameState, cell: int) -> String:
 ## its province's owner; "" for no such town.
 static func holder_of(repo: DataRepository, state: GameState, town: String) -> String:
 	if state != null and state.occupations.has(town):
-		return String(state.occupations[town]["occupier"])
+		return state.occupations[town].occupier
 	var b: Dictionary = repo.burgs.get(town, {})
 	return "" if b.is_empty() else MapOwnership.owner_of(repo, state, String(b.get("province_code", "")))
 
 
-## The occupation the host `host` took (GameState.occupations, its `host`), {}
+## The occupation the host `host` took (GameState.occupations, its `host`), null
 ## for none: a reserve that HOLDs beside it took nothing.
-static func occupation_of_host(state: GameState, host: String) -> Dictionary:
+static func occupation_of_host(state: GameState, host: String) -> Occupation:
 	for town: String in state.occupations:
-		if String(state.occupations[town]["host"]) == host:
+		if state.occupations[town].host == host:
 			return state.occupations[town]
-	return {}
+	return null
 
 
 ## Who defends `town`: the crown's garrison (EnemyAi.garrison_of) while the
@@ -398,7 +397,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 		elif mode == HOLD:
 			_hold_day(repo, state, h, events)
 		else:
-			if not occupation_of_host(state, h).is_empty():
+			if occupation_of_host(state, h) != null:
 				_liberate(repo, state, h, mode.to_lower(), events)
 			if mind.has("siege_id"):
 				_lifted(repo, state, h, mode.to_lower(), events)
@@ -431,7 +430,7 @@ static func _crown_sieges(repo: DataRepository, state: GameState, battle_events:
 	var towns: Array = state.occupations.keys()
 	towns.sort()
 	for town: String in towns:
-		if String(state.occupations[town]["occupier"]) == player:
+		if state.occupations[town].occupier == player:
 			_crown_hold_day(repo, state, town, events)
 
 
@@ -493,7 +492,7 @@ static func _take(repo: DataRepository, state: GameState, town: String, attacker
 		if attacker == player else 0
 	var reason: Variant = _occupy(repo, state, town, attacker, defender, by, lead)
 	var gains := {"opinion": [], "sack": 0}
-	if attacker == player and String((state.occupations.get(town, {}) as Dictionary).get("occupier", "")) == player:
+	if attacker == player and state.occupations.has(town) and state.occupations[town].occupier == player:
 		# a fresh occupation of a foreign town (a retake ends the occupation instead)
 		gains = occupation_gains(repo, state, town, defender, units, month)
 	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
@@ -537,8 +536,8 @@ static func _take(repo: DataRepository, state: GameState, town: String, attacker
 static func occupation_gains(repo: DataRepository, state: GameState, town: String, defender: String, units: Array,
 		month: int) -> Dictionary:
 	var none := {"opinion": [], "sack": 0}
-	var occ: Dictionary = state.occupations.get(town, {})
-	var key := {"town": town, "day": int(occ.get("day", state.absolute_day()))}
+	var occ: Occupation = state.occupations.get(town)
+	var key := {"town": town, "day": occ.day if occ != null else state.absolute_day()}
 	if key in state.town_takes:
 		return none
 	state.town_takes.append(key)
@@ -594,10 +593,10 @@ static func _sack(repo: DataRepository, state: GameState, town: String, units: A
 ## occupied (GameState.occupations, the houses before kept) once a manor moved.
 static func _occupy(repo: DataRepository, state: GameState, town: String, attacker: String, defender: String,
 		by: Variant, host: String) -> Variant:
-	var occ: Dictionary = state.occupations.get(town, {})
-	if not occ.is_empty() and String(occ["occupier"]) == defender and String(occ["from"]) == attacker:
-		var back := Msg.make("siege.reason.liberated", {"by": by, "town": town, "occupier": occ["by"]})
-		_give_back(repo, state, town, Msg.make("manor.reason.liberated", {"by": by, "town": town, "occupier": occ["by"]}))
+	var occ: Occupation = state.occupations.get(town)
+	if occ != null and occ.occupier == defender and occ.from == attacker:
+		var back := Msg.make("siege.reason.liberated", {"by": by, "town": town, "occupier": occ.by})
+		_give_back(repo, state, town, Msg.make("manor.reason.liberated", {"by": by, "town": town, "occupier": occ.by}))
 		return back
 	var reason := Msg.make("siege.reason.taken", {"by": by, "town": town})
 	var house := MapManors.crown(state) if attacker == repo.resolve_realm("player_realm") else _house_of(repo, attacker)
@@ -609,8 +608,7 @@ static func _occupy(repo: DataRepository, state: GameState, town: String, attack
 		if MapManors.set_owner(repo, state, cell, house, Msg.make("manor.reason.taken_in_siege", {"by": by, "town": town})):
 			cells[str(cell)] = was
 	if not cells.is_empty():
-		state.occupations[town] = {"town": town, "occupier": attacker, "from": defender, "house": house,
-			"host": host, "by": by, "day": state.absolute_day(), "cells": cells}
+		state.occupations[town] = Occupation.make(town, attacker, defender, house, host, by, state.absolute_day(), cells)
 	return reason
 
 
@@ -618,15 +616,15 @@ static func _occupy(repo: DataRepository, state: GameState, town: String, attack
 ## to the house it had (MapManors.set_owner with `reason`), in cell order; a
 ## manor someone took back already stays as it is.
 static func _give_back(repo: DataRepository, state: GameState, town: String, reason: Dictionary) -> void:
-	var occ: Dictionary = state.occupations.get(town, {})
-	if occ.is_empty():
+	var occ: Occupation = state.occupations.get(town)
+	if occ == null:
 		return
-	var cells_was: Dictionary = occ["cells"]
+	var cells_was := occ.cells
 	var cells: Array = cells_was.keys()
 	cells.sort_custom(func(a: String, b: String) -> bool: return int(a) < int(b))
 	for key: String in cells:
 		var cell := int(key)
-		if MapManors.owner_of(repo, state, cell) == String(occ["house"]):
+		if MapManors.owner_of(repo, state, cell) == occ.house:
 			MapManors.set_owner(repo, state, cell, String(cells_was[key]), reason)
 	state.occupations.erase(town)
 
@@ -854,10 +852,9 @@ static func _hold_day(repo: DataRepository, state: GameState, h: String, events:
 	var town := String(mind.get("target_id", ""))
 	var why := ""
 	var occ := occupation_of_host(state, h)
-	var house := String(occ.get("house", ""))
+	var house := occ.house if occ != null else ""
 	var cell := EnemyTargets.target_cell(repo, state, EnemyAi.KIND_TOWN, town)
-	if house != "" and cell >= 0 and (occ["cells"] as Dictionary).has(str(cell)) \
-			and MapManors.owner_of(repo, state, cell) != house:
+	if house != "" and cell >= 0 and occ.took_cell(cell) and MapManors.owner_of(repo, state, cell) != house:
 		why = "the town was taken back"
 	elif EnemyAi.live_regiments(repo, state, h).is_empty():
 		why = "no column left to hold the town"
@@ -872,11 +869,10 @@ static func _hold_day(repo: DataRepository, state: GameState, h: String, events:
 ## holds it no more and its manors go back (_give_back, reason "liberated:
 ## <the crown's army> left <town>"), told once as siege_ours_liberated.
 static func _crown_hold_day(repo: DataRepository, state: GameState, town: String, events: Array) -> void:
-	var occ: Dictionary = state.occupations[town]
+	var occ: Occupation = state.occupations[town]
 	var cell := EnemyTargets.target_cell(repo, state, EnemyAi.KIND_TOWN, town)
 	var why := ""
-	if cell >= 0 and (occ["cells"] as Dictionary).has(str(cell)) \
-			and MapManors.owner_of(repo, state, cell) != String(occ["house"]):
+	if cell >= 0 and occ.took_cell(cell) and MapManors.owner_of(repo, state, cell) != occ.house:
 		why = "the town was taken back"
 	elif not state.regiments.keys().any(func(c: Variant) -> bool:
 			return String(Units.row(repo, String(c), state).get("is_naval", "0")) != "1" \
@@ -884,7 +880,7 @@ static func _crown_hold_day(repo: DataRepository, state: GameState, town: String
 		why = "no unit left in the town"
 	if why == "":
 		return
-	_give_back(repo, state, town, Msg.make("manor.reason.occupier_left", {"by": occ["by"], "town": town}))
+	_give_back(repo, state, town, Msg.make("manor.reason.occupier_left", {"by": occ.by, "town": town}))
 	events.append({"kind": OURS + "liberated", "host": "", "town": town, "day": state.absolute_day(),
 		"progress": 0, "why": why})
 
@@ -895,9 +891,9 @@ static func _crown_hold_day(repo: DataRepository, state: GameState, town: String
 ## stays as it is. Told once as siege_liberated.
 static func _liberate(repo: DataRepository, state: GameState, h: String, why: String, events: Array) -> void:
 	var occ := occupation_of_host(state, h)
-	if occ.is_empty():
+	if occ == null:
 		return
-	var town := String(occ["town"])
+	var town := occ.town
 	_give_back(repo, state, town, Msg.make("manor.reason.occupier_left", {"by": host_label(repo, state, h), "town": town}))
 	events.append({"kind": "siege_liberated", "host": h, "town": town, "day": state.absolute_day(),
 		"progress": 0, "why": why})

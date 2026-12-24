@@ -62,6 +62,24 @@ static func of(repo: DataRepository, state: GameState) -> MarchGround:
 	return out
 
 
+## What a forecast of `code`'s march goes round: the units of its own side that stand in their
+## camps, and itself. A foe is left out, for a longer way would tell where he is, and so is a
+## friend on the march, who will be elsewhere by then.
+static func camps_beside(repo: DataRepository, state: GameState, code: String) -> MarchGround:
+	var all := of(repo, state)
+	var out := MarchGround.new()
+	out.__feuds = all.__feuds
+	var own := all.unit(code)
+	if own == null:
+		return out
+	for u in all.units:
+		if u == own or (u.realm == own.realm and not u.marching and u.battle_id < 0):
+			out.widest = maxi(out.widest, u.radius)
+			out.units.append(u)
+			out.__by_code[u.code] = u
+	return out
+
+
 ## The unit of that code, null when it holds no ground.
 func unit(code: String) -> Unit:
 	return __by_code.get(code)
@@ -85,8 +103,8 @@ func enemies(a: String, b: String) -> bool:
 
 
 ## The units but `code` standing in the box `lo`..`hi` widened by `margin`,
-## without those of battle `free_of`.
-func near(code: String, lo: Vector2i, hi: Vector2i, margin: int, free_of := -1) -> Array[Unit]:
+## without those of battle `free_of` and those named in `without`.
+func near(code: String, lo: Vector2i, hi: Vector2i, margin: int, free_of := -1, without: Array = []) -> Array[Unit]:
 	var out: Array[Unit] = []
 	var x0 := lo.x - margin
 	var y0 := lo.y - margin
@@ -96,7 +114,7 @@ func near(code: String, lo: Vector2i, hi: Vector2i, margin: int, free_of := -1) 
 		var at := u.at
 		if at.x < x0 or at.x > x1 or at.y < y0 or at.y > y1:
 			continue
-		if u.code != code and (free_of < 0 or u.battle_id != free_of):
+		if u.code != code and (free_of < 0 or u.battle_id != free_of) and not u.code in without:
 			out.append(u)
 	return out
 

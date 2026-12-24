@@ -469,19 +469,21 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 	var path := ArmyRoute.path_of(entry)
 	# the clearance: the
 	# day's walk stops short of an enemy or an occupied end (a halt, which is an
-	# arrival), goes round any other unit it would meet, or waits behind it
+	# arrival), goes round any other unit it would meet, through it where it
+	# stands and there is no way round, or waits behind it
 	var detoured := false
 	var wait_m := -1
 	var waiting_on := ""
 	if ground != null and ground.unit(code) != null:
 		var passes := 0
 		var seed_names: Array = []     # the units it has gone round: later passes keep them in the clump
+		var through: Array = []        # the units it goes through: later passes do not meet them again
 		while true:
 			var left_p := MarchRoute.length_from(here, path)
 			var days_p := int(ceil(left_p / float(full)))
 			var walk_p: int = mini(full, int(ceil(left_p / float(maxi(days_p, 1))))) \
 				if daily_budget < 0 else mini(int(left_p), full)
-			var verdict := MarchClearance.clearance(repo, state, code, entry, here, path, walk_p, ground, seed_names)
+			var verdict := MarchClearance.clearance(repo, state, code, entry, here, path, walk_p, ground, seed_names, through)
 			if verdict.kind == MarchClearance.Verdict.Kind.FREE:
 				break
 			if verdict.kind == MarchClearance.Verdict.Kind.HALT:
@@ -502,6 +504,9 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 						and String(entry.get("camp_state", {}).get("phase", CampSystem.NONE)) == CampSystem.PACKING:
 					_release_camp_on_movement(entry)
 				return true
+			if verdict.kind == MarchClearance.Verdict.Kind.THROUGH:
+				through.append_array(verdict.members)
+				continue
 			waiting_on = verdict.blocker
 			if verdict.kind == MarchClearance.Verdict.Kind.WAIT:
 				wait_m = verdict.dist

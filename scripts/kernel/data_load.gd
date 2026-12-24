@@ -114,6 +114,10 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	for id: String in repo.chapter_branches:
 		(repo.chapter_branches[id] as Array).sort_custom(
 			func(a: Dictionary, b: Dictionary) -> bool: return int(a["order"]) < int(b["order"]))
+	if not repo.load_if_present(DataCsv.table_path(dir, "chapter_arcs"),
+			["arc_id", "order", "outcome", "requires", "from_tick", "run_months", "reason"],
+			func(r): repo.chapter_arcs.append(r)):
+		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "faction_escalation"),
 			["stage", "stage_code", "label", "min_faction_power", "min_ticks_at_stage",
 			"visible_without_spymaster", "admin_capacity",

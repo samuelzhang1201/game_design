@@ -17,11 +17,11 @@ func after_each() -> void:
 func _ids(snap: Dictionary) -> Array:
 	return snap["nodes"].map(func(n: Dictionary) -> String: return String(n["id"]))
 
-func _link(snap: Dictionary, type: String) -> Dictionary:
-	for l: Dictionary in snap["links"]:
-		if String(l["type"]) == type:
+func _link(snap: Dictionary, type: String) -> LedgerLink:
+	for l: LedgerLink in snap["links"]:
+		if l.type == type:
 			return l
-	return {}
+	return null
 
 func test_the_type_level_draws_every_type_of_its_lens_built_or_not() -> void:
 	var snap := Ledger.snapshot(data, s, "economy", {})
@@ -32,21 +32,21 @@ func test_the_type_level_draws_every_type_of_its_lens_built_or_not() -> void:
 	var all := Ledger.snapshot(data, s, "all", {})
 	assert_has(_ids(all), "type:faction", "a type not yet built is still drawn")
 	var planned := _link(all, "faction_governs")
-	assert_eq(String(planned["status"]), "planned")
-	assert_null(planned["flow"])
-	assert_eq(String(planned["planned_note"]), "lit when factions exist")
+	assert_true(planned.planned)
+	assert_true(planned.accounts.is_empty(), "nobody tells of what is not built")
+	assert_eq(planned.planned_note, "lit when factions exist")
 
 func test_no_link_joins_a_sphere_to_itself() -> void:
 	for lens in ["economy", "war", "court", "intelligence", "all"]:
-		for l: Dictionary in Ledger.snapshot(data, s, lens, {})["links"]:
-			assert_ne(String(l["from"]), String(l["to"]), "%s: %s" % [lens, l["id"]])
+		for l: LedgerLink in Ledger.snapshot(data, s, lens, {})["links"]:
+			assert_ne(l.from, l.to, "%s: %s" % [lens, l.id])
 
 func test_the_court_lens_is_the_web_of_the_court() -> void:
 	var snap := Ledger.snapshot(data, s, "court", {})
 	assert_eq(snap["nodes"].size(), s.characters.size())
 	assert_eq(snap["links"].size(), s.relationships.size())
 	var kin := _link(snap, "kin")
-	assert_eq(int(kin["flow"]), absi(int(kin["sentiment"])))
+	assert_eq(kin.flow(), absi(kin.sentiment))
 
 func test_the_ego_network_of_a_regiment_touches_it() -> void:
 	var reg: Dictionary = MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), s)[0]
@@ -54,8 +54,8 @@ func test_the_ego_network_of_a_regiment_touches_it() -> void:
 	var snap := Ledger.snapshot(data, s, "all", {"id": id})
 	assert_eq(String(snap["focus_id"]), id)
 	assert_gt(snap["links"].size(), 0)
-	for l: Dictionary in snap["links"]:
-		assert_true(String(l["from"]) == id or String(l["to"]) == id)
+	for l: LedgerLink in snap["links"]:
+		assert_true(l.from == id or l.to == id)
 	for n: Dictionary in snap["nodes"]:
 		assert_false(n.has("x"), "an ego network is laid out, not placed by hand")
 
@@ -73,11 +73,11 @@ func test_the_cap_folds_the_rest_into_one_more_sphere() -> void:
 	var snap := Ledger.snapshot(data, s, "economy", {"id": "province:" + home})
 	var parts := 0
 	var more := ""
-	for l: Dictionary in snap["links"]:
-		if String(l["type"]) == "part_of":
+	for l: LedgerLink in snap["links"]:
+		if l.type == "part_of":
 			parts += 1
-			if String(l["from"]).begins_with("more:"):
-				more = String(l["from"])
+			if l.from.begins_with("more:"):
+				more = l.from
 	assert_eq(parts, 3, "two manors and one +N more")
 	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, more)), "+%d more" % (n - 2))
 
@@ -85,8 +85,8 @@ func test_a_fresh_reign_with_no_letters_still_draws() -> void:
 	s.missives.clear()
 	s.couriers.clear()
 	var snap := Ledger.snapshot(data, s, "intelligence", {})
-	assert_eq(int(_link(snap, "describes_province")["flow"]), 0)
-	assert_eq(int(_link(snap, "carries")["flow"]), 0)
+	assert_eq(_link(snap, "describes_province").flow(), 0)
+	assert_eq(_link(snap, "carries").flow(), 0)
 
 func test_the_intel_gate_blurs_what_the_crown_does_not_control() -> void:
 	var realm := data.resolve_realm("player_realm")
@@ -99,13 +99,13 @@ func test_the_intel_gate_blurs_what_the_crown_does_not_control() -> void:
 	assert_ne(other, "", "the realm has a province the crown does not control")
 	var cell := int(MapManors.manors_of_province(data, other, s)[0])
 	var id := "manor:%d" % cell
-	var acc: Dictionary = _link(Ledger.snapshot(data, s, "economy", {"id": id}), "yields_civil")["accounts"][0]
-	assert_eq(String(acc["level"]), "general")
-	assert_null(acc["value"], "words, not a figure")
+	var acc: LedgerLink.Account = _link(Ledger.snapshot(data, s, "economy", {"id": id}), "yields_civil").accounts[0]
+	assert_eq(acc.level, "general")
+	assert_eq(acc.value, LedgerLink.Account.IN_WORDS, "words, not a figure")
 	Intel.dev_all = true
-	acc = _link(Ledger.snapshot(data, s, "economy", {"id": id}), "yields_civil")["accounts"][0]
-	assert_eq(String(acc["level"]), "full")
-	assert_eq(int(acc["value"]), int(RealmEconomy.line_of(data, s, cell)["civil"]))
+	acc = _link(Ledger.snapshot(data, s, "economy", {"id": id}), "yields_civil").accounts[0]
+	assert_eq(acc.level, "full")
+	assert_eq(acc.value, int(RealmEconomy.line_of(data, s, cell)["civil"]))
 
 func test_a_tie_is_never_a_belief_word() -> void:
 	var realm := data.resolve_realm("player_realm")
@@ -119,18 +119,31 @@ func test_a_tie_is_never_a_belief_word() -> void:
 	var cell := int(MapManors.manors_of_province(data, other, s)[0])
 	var id := "manor:%d" % cell
 	var snap := Ledger.snapshot(data, s, "economy", {"id": id})
-	var acc: Dictionary = _link(snap, "part_of")["accounts"][0]
-	assert_eq(Words.text(data, s, acc["text"]), "")
-	assert_eq(int(acc["value"]), -1)
-	assert_eq(String(acc["level"]), "general")
+	var acc: LedgerLink.Account = _link(snap, "part_of").accounts[0]
+	assert_eq(Words.text(data, s, acc.text), "")
+	assert_eq(acc.value, LedgerLink.Account.TIE)
+	assert_eq(acc.level, "general")
 
 func test_the_type_level_is_the_crowns_own_record() -> void:
-	var acc: Dictionary = _link(Ledger.snapshot(data, s, "economy", {}), "taxed")["accounts"][0]
-	assert_eq(String(acc["level"]), "full")
-	assert_eq(Words.text(data, s, acc["source"]), "own records")
+	var acc: LedgerLink.Account = _link(Ledger.snapshot(data, s, "economy", {}), "taxed").accounts[0]
+	assert_eq(acc.level, "full")
+	assert_eq(Words.text(data, s, acc.source), "own records")
 
 func test_the_same_state_gives_the_same_picture() -> void:
-	assert_eq_deep(Ledger.snapshot(data, s, "all", {}), Ledger.snapshot(data, s, "all", {}))
+	assert_eq_deep(_told(Ledger.snapshot(data, s, "all", {})), _told(Ledger.snapshot(data, s, "all", {})))
+
+## `value` with every record in it written out as its fields, so two readings compare by what they say.
+func _told(value: Variant) -> Variant:
+	if value is Object:
+		return _told(inst_to_dict(value))
+	if value is Array:
+		return (value as Array).map(_told)
+	if value is Dictionary:
+		var out := {}
+		for k: Variant in value:
+			out[k] = _told(value[k])
+		return out
+	return value
 
 func test_a_loop_runs_by_its_condition() -> void:
 	s.metrics["grain"] = 0.0
@@ -188,10 +201,10 @@ func test_a_spy_report_on_a_manors_tax_reaches_its_taxed_thread() -> void:
 	MissiveLog.add(data, s, MissiveLog.make("spy", "credible", s.absolute_day(),
 		MapTarget.manor(cell, MapManors.code_of(data, cell)).placed(at), "A spy report",
 		[MissiveLog.span("tax", "Tax", 40, 60)]))
-	var acc: Dictionary = _link(Ledger.snapshot(data, s, "economy", {"id": "manor:%d" % cell}),
+	var acc: LedgerLink.Account = _link(Ledger.snapshot(data, s, "economy", {"id": "manor:%d" % cell}),
 		"taxed")["accounts"][0]
-	assert_eq(Words.text(data, s, acc["source"]), "spy", "the report's own kind")
-	assert_string_contains(Words.text(data, s, acc["text"]), "40")
+	assert_eq(Words.text(data, s, acc.source), "spy", "the report's own kind")
+	assert_string_contains(Words.text(data, s, acc.text), "40")
 
 
 func test_no_spy_row_for_a_controlled_node() -> void:

@@ -296,9 +296,8 @@ static func migrate(repo: DataRepository, state: GameState) -> void:
 			var target_town := String(mind.get("target_id", ""))
 			if not cells.is_empty() and target_town != "" and not state.occupations.has(target_town):
 				var by: Variant = SiegeSystem.host_label(repo, state, h)
-				state.occupations[target_town] = {"town": target_town, "occupier": SiegeSystem.kingdom_of(repo, state, h),
-					"from": repo.resolve_realm("player_realm"), "house": String(mind.get("occupied_house", "")),
-					"host": h, "by": by, "day": state.absolute_day(), "cells": cells.duplicate()}
+				state.occupations[target_town] = Occupation.make(target_town, SiegeSystem.kingdom_of(repo, state, h),
+					repo.resolve_realm("player_realm"), String(mind.get("occupied_house", "")), h, by, state.absolute_day(), cells)
 				occupied += 1
 			mind.erase("occupied")
 			mind.erase("occupied_house")

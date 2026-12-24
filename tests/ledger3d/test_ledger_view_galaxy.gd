@@ -118,8 +118,8 @@ func test_every_node_is_one_star_and_every_link_is_drawn() -> void:
 	var drawn := {}
 	for seg: Dictionary in view.segments():
 		drawn[String(seg["link"])] = true
-	for l: Dictionary in g["links"]:
-		assert_true(drawn.has(String(l["id"])), String(l["id"]))
+	for l: LedgerLink in g["links"]:
+		assert_true(drawn.has(l.id), l.id)
 
 
 func test_a_star_wears_its_clusters_colour() -> void:
@@ -213,8 +213,8 @@ func test_the_lineage_reads_whole_in_any_tab() -> void:
 			other += 1
 	assert_gt(other, 0, "the chain reaches another cluster")
 	var by_id := {}
-	for l: Dictionary in view.st.snap["links"]:
-		by_id[String(l["id"])] = l
+	for l: LedgerLink in view.st.snap["links"]:
+		by_id[l.id] = l
 	for seg: Dictionary in view.segments():
 		var level := int((lin["links"] as Dictionary).get(String(seg["link"]), 0))
 		if level == LedgerLineage.FULL and not bool(seg["dashed"]):
@@ -234,8 +234,8 @@ func test_a_vanished_selection_clears() -> void:
 	view.select("character:you")
 	var g2: Dictionary = g.duplicate(true)
 	g2["nodes"] = (g2["nodes"] as Array).filter(func(n: Dictionary) -> bool: return String(n["id"]) != "character:you")
-	g2["links"] = (g2["links"] as Array).filter(func(l: Dictionary) -> bool:
-		return String(l["from"]) != "character:you" and String(l["to"]) != "character:you")
+	g2["links"] = (g2["links"] as Array).filter(func(l: LedgerLink) -> bool:
+		return l.from != "character:you" and l.to != "character:you")
 	view.show_snapshot(LedgerScreen.worded(repo, s, g2), true)
 	assert_eq(view.selected(), "")
 
@@ -399,8 +399,8 @@ func test_a_drag_survives_its_star_vanishing() -> void:
 	assert_eq(view._drag_id, id)
 	var g2: Dictionary = g.duplicate(true)
 	g2["nodes"] = (g2["nodes"] as Array).filter(func(n: Dictionary) -> bool: return String(n["id"]) != id)
-	g2["links"] = (g2["links"] as Array).filter(func(l: Dictionary) -> bool:
-		return String(l["from"]) != id and String(l["to"]) != id)
+	g2["links"] = (g2["links"] as Array).filter(func(l: LedgerLink) -> bool:
+		return l.from != id and l.to != id)
 	view.show_snapshot(LedgerScreen.worded(repo, s, g2), true)
 	var pose := view.orbit().pose()
 	var mm := InputEventMouseMotion.new()
@@ -536,17 +536,25 @@ func test_only_stars_in_view_count() -> void:
 	assert_lte(counted, inside, "titles count only what is in view")
 
 
+func _in_words(type: String, count: int) -> LedgerLink:
+	var l := LedgerLink.new()
+	l.type = type
+	l.count = count
+	return l
+
+
 ## A link with no figure is as wide as the links it stands for.
 func test_a_merged_link_is_as_wide_as_its_count() -> void:
 	_show()
 	var lo := repo.bal("ledger_link_min_px")
 	var hi := repo.bal("ledger_link_max_px")
 	var ref := repo.bal("ledger_link_count_ref")
-	var one := {"type": "no_such_link", "flow": null, "count": 1}
-	var many := {"type": "no_such_link", "flow": null, "count": int(ref)}
+	var one := _in_words("no_such_link", 1)
+	var many := _in_words("no_such_link", int(ref))
 	assert_almost_eq(view.link_style.width_px(one), lerpf(lo, hi, log(2.0) / log(1.0 + ref)), 1e-5)
 	assert_almost_eq(view.link_style.width_px(many), hi, 1e-5, "at ledger_link_count_ref, as wide as a link gets")
-	var structure := {"type": "part_of", "flow": 5, "count": 3}
+	var structure := _in_words("part_of", 3)
+	structure.accounts = [LedgerLink.Account.figure(5, "", 0)]
 	assert_almost_eq(view.link_style.width_px(structure), lerpf(lo, hi, log(4.0) / log(1.0 + ref)), 1e-5,
 		"a structure tie by its count, whatever its flow")
 
@@ -696,24 +704,24 @@ func test_at_rest_the_players_cluster_is_read_one_web_at_a_time() -> void:
 	var c := view.cluster_of(LedgerView3D.EGO_AT_REST)
 	var mine := 0
 	var others := 0
-	for l: Dictionary in view.st.snap["links"]:
-		var a := String(l["from"])
-		var b := String(l["to"])
+	for l: LedgerLink in view.st.snap["links"]:
+		var a := l.from
+		var b := l.to
 		if view.cluster_of(a) == c and view.cluster_of(b) == c:
 			var touches := a == LedgerView3D.EGO_AT_REST or b == LedgerView3D.EGO_AT_REST
-			assert_almost_eq(view.link_style.link_fade(l), 1.0 if touches else repo.bal("ledger_tie_rest_fade"), 0.001, String(l["id"]))
+			assert_almost_eq(view.link_style.link_fade(l), 1.0 if touches else repo.bal("ledger_tie_rest_fade"), 0.001, l.id)
 			if touches:
 				mine += 1
 			else:
 				others += 1
 		elif view.cluster_of(a) != view.cluster_of(b):
-			assert_almost_eq(view.link_style.link_fade(l), repo.bal("ledger_cross_rest_fade"), 0.001, String(l["id"]))
+			assert_almost_eq(view.link_style.link_fade(l), repo.bal("ledger_cross_rest_fade"), 0.001, l.id)
 	assert_gt(mine, 0)
 	assert_gt(others, 0, "the court's structure links (member, sits) are among the context")
 	var seg: Dictionary = view.segments()[0]
-	var l0: Dictionary = {}
-	for l: Dictionary in view.st.snap["links"]:
-		if String(l["id"]) == String(seg["link"]):
+	var l0: LedgerLink
+	for l: LedgerLink in view.st.snap["links"]:
+		if l.id == String(seg["link"]):
 			l0 = l
 	assert_almost_eq((seg["ca"] as Color).a, view.link_style.ink(l0) * pow(view.link_style.link_fade(l0), 2.2), 0.001,
 		"the fade reaches the vertex colour as perceived opacity")
@@ -722,13 +730,13 @@ func test_at_rest_the_players_cluster_is_read_one_web_at_a_time() -> void:
 	var my_tie: Dictionary = {}
 	var other_tie: Dictionary = {}
 	for sg: Dictionary in view.segments():
-		var lk: Dictionary = {}
-		for x: Dictionary in view.st.snap["links"]:
-			if String(x["id"]) == String(sg["link"]):
+		var lk: LedgerLink
+		for x: LedgerLink in view.st.snap["links"]:
+			if x.id == String(sg["link"]):
 				lk = x
 		if not view.look(lk) in ["tie", "kin"]:
 			continue
-		if String(lk["from"]) == LedgerView3D.EGO_AT_REST or String(lk["to"]) == LedgerView3D.EGO_AT_REST:
+		if lk.from == LedgerView3D.EGO_AT_REST or lk.to == LedgerView3D.EGO_AT_REST:
 			my_tie = {"seg": sg, "l": lk}
 		else:
 			other_tie = {"seg": sg, "l": lk}
@@ -763,8 +771,8 @@ func test_the_light_brightens_its_own_hue_and_stars_are_drawn_small() -> void:
 	assert_almost_eq(float(view.link_material().get_shader_parameter("light_gain")), repo.bal("ledger_light_gain"), 0.0001)
 	var id := "character:you"
 	var degree := 0
-	for l: Dictionary in view.st.snap["links"]:
-		if String(l["from"]) == id or String(l["to"]) == id:
+	for l: LedgerLink in view.st.snap["links"]:
+		if l.from == id or l.to == id:
 			degree += 1
 	assert_almost_eq(float(view.st.size[id]), LedgerGalaxyLayout.size_of(repo, view.st.nodes[id], degree)
 		* repo.bal("ledger_star_draw_scale"), 0.0001)
@@ -986,9 +994,9 @@ func test_the_selected_label_sits_at_its_ring_and_nothing_touches_it() -> void:
 	# the regiment a planned tie ends on (Ledger._planned_end: the one with
 	# the most links — a seat's garrison link counts, so it is read, not assumed)
 	var reg := ""
-	for l: Dictionary in view.st.snap["links"]:
-		if String(l["status"]) == "planned":
-			for end: String in [String(l["from"]), String(l["to"])]:
+	for l: LedgerLink in view.st.snap["links"]:
+		if l.planned:
+			for end: String in [l.from, l.to]:
 				if reg == "" and end.begins_with("regiment:"):
 					reg = end
 	assert_true(view.st.nodes.has(reg))
@@ -996,8 +1004,8 @@ func test_the_selected_label_sits_at_its_ring_and_nothing_touches_it() -> void:
 	for f: String in view._frame_ids:
 		assert_ne(String(view.st.nodes[f].get("status", "live")), "planned", "a planned end is not framed: " + f)
 	var planned_end := false
-	for l: Dictionary in view.st.snap["links"]:
-		if String(l["status"]) == "planned" and (String(l["from"]) == reg or String(l["to"]) == reg):
+	for l: LedgerLink in view.st.snap["links"]:
+		if l.planned and (l.from == reg or l.to == reg):
 			planned_end = true
 	assert_true(planned_end, "the set-up has a planned tie to leave out")
 	view.select(reg)

@@ -4391,6 +4391,67 @@ msgstr "25 days"
 msgid "data.carry_load.30.label"
 msgstr "30 days"
 
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
+msgid "data.chapter_arc.half_brother.1.reason"
+msgstr "the king and his brother made their peace"
+
+msgid "data.chapter_arc.half_brother.2.reason"
+msgstr "Duke Tomas was taken for his plot against the crown"
+
+msgid "data.chapter_arc.half_brother.3.reason"
+msgstr "nobody of weight stands with Duke Tomas any more"
+
+msgid "data.chapter_arc.half_brother.4.reason"
+msgstr "the king gave his brother half of the crown"
+
+msgid "data.chapter_arc.half_brother.5.reason"
+msgstr "Duke Tomas's friends never went further than a petition"
+
+msgid "data.chapter_arc.half_brother.6.reason"
+msgstr "the king and his brother still stand against each other"
+
+msgid "data.chapter_arc.hungry_crowd.1.reason"
+msgstr "the valley has had bread for half a year"
+
+msgid "data.chapter_arc.hungry_crowd.2.reason"
+msgstr "Cassian's people feed their own with the crown's leave"
+
+msgid "data.chapter_arc.hungry_crowd.3.reason"
+msgstr "Cassian's people feed their own with the crown's leave"
+
+msgid "data.chapter_arc.hungry_crowd.4.reason"
+msgstr "Cassian's people and the Church hand out the bread together"
+
+msgid "data.chapter_arc.hungry_crowd.5.reason"
+msgstr "Cassian has a place to speak and speaks there"
+
+msgid "data.chapter_arc.hungry_crowd.6.reason"
+msgstr "the crown shut the stores and the crowd went home hungry"
+
+msgid "data.chapter_arc.hungry_crowd.7.reason"
+msgstr "the crown stopped the sermons and the squares are quiet"
+
+msgid "data.chapter_arc.hungry_crowd.8.reason"
+msgstr "there is bread in the valley as the third year ends"
+
+msgid "data.chapter_arc.hungry_crowd.9.reason"
+msgstr "the crowd is quiet because it has to be"
+
+msgid "data.chapter_arc.spears.1.reason"
+msgstr "the enemy came and was not driven out"
+
+msgid "data.chapter_arc.spears.2.reason"
+msgstr "the enemy was driven out, and the west was burned"
+
+msgid "data.chapter_arc.spears.3.reason"
+msgstr "the crown turned the enemy back"
+
+msgid "data.chapter_arc.spears.4.reason"
+msgstr "the enemy came to the border and went home"
+
+msgid "data.chapter_arc.spears.5.reason"
+msgstr "three years passed and no host of the enemy's came"
+
 msgid "data.chapter_choice.c0_01.hear.effects.1"
 msgstr "heard before the throne spoke"
 
@@ -14425,6 +14486,9 @@ msgstr "No regiment of House {house}'s serves you"
 
 msgid "order.refused.none_to_summon"
 msgstr "Every regiment of House {house}'s already serves you or is on its way; there is no one to summon"
+
+msgid "order.refused.not_built"
+msgstr "Not yet possible: {action}"
 
 msgid "order.refused.not_house_regiment"
 msgstr "{regiment} is not House {house}'s to send"

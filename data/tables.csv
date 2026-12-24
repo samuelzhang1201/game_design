@@ -86,6 +86,7 @@ story,event_presenters
 story,chapter_events
 story,chapter_event_choices
 story,chapter_branches
+story,chapter_arcs
 story,locations
 story,regions
 world,weather

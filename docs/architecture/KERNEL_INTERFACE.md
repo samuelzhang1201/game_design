@@ -255,8 +255,12 @@ council feels about it, which drives opinion drift).
 | Spies | `SPY_SEND`, `SPY_MISSION` |
 | Events | `EVENT_CHOICE` (through `OrderPipeline`) |
 
-`order_costs.csv` also lists codes no system executes yet
-(`COURT_MARRIAGE`, ...); `validate` refuses them.
+The action tables also hold rows that no system executes: `ActionSystem.UNBUILT`
+(not built yet) and `ActionSystem.RETIRED`. `validate` refuses them before any cost
+(`order.refused.not_built`, or the retired order's own reason), and the model's
+catalog, its promises and the dossier's tools leave them out by asking
+`ActionSystem.executes`. A code leaves its list with the change that builds it
+(`test_unbuilt_orders.gd`).
 
 ### 4.3 Paid retries are replays
 

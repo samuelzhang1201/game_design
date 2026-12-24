@@ -38,15 +38,16 @@ class Detour extends RefCounted:
 
 ## What a column does about the units on its road today.
 class Verdict extends RefCounted:
-	enum Kind { FREE, HALT, ROUND, WAIT }
+	enum Kind { FREE, HALT, ROUND, THROUGH, WAIT }
 	var kind := Kind.FREE
-	## The unit it halts before, goes round or waits behind; "" when the road is free.
+	## The unit it halts before, goes round, goes through or waits behind; "" when the road is free.
 	var blocker := ""
 	## HALT: where, and the leg of the road that point is on.
 	var at := Vector2i.ZERO
 	var leg := 0
-	## ROUND: the new road, and the units it goes round.
+	## ROUND: the new road.
 	var path: Array = []
+	## ROUND and THROUGH: the units it goes round, or through.
 	var members: Array = []
 	## WAIT: the metres of the road up to where it must stand.
 	var dist := 0
@@ -398,13 +399,18 @@ static func _open(side: Array, leg_ok: Callable) -> bool:
 ## before a unit AT WAR with it (anywhere on the
 ## road), or before a unit standing within clearance of the destination, or
 ## one whose clump's hull holds the destination; else ROUND the clump of the
-## other units (`detour`, each leg checked against the march grid), or WAIT
-## when neither side of it is open.
+## other units (`detour`, each leg checked against the march grid). There is no way
+## round when neither side of it is open, or when the way an earlier pass took round a
+## unit runs into that unit again (a column that sets out from among the camps): then
+## THROUGH those of the clump that stand and are not at war with it, or WAIT behind a
+## unit on the march.
 ## `seed_names` are the units an earlier pass of the day went round: kept in the clump.
+## `through` are those an earlier pass found it goes through: they no longer bar the road (none holds the
+## destination, or that pass had halted it).
 ## A unit withdrawing from a battle is held by nobody of that battle: its foes cut it down
 ## (BattleEngagement), they never pin it.
 static func clearance(repo: DataRepository, state: GameState, code: String, entry: Dictionary, here: Vector2i,
-		path: Array, walk: float, ground: MarchGround, seed_names: Array = []) -> Verdict:
+		path: Array, walk: float, ground: MarchGround, seed_names: Array = [], through: Array = []) -> Verdict:
 	var me := ground.unit(code)
 	var rs := me.radius
 	var dest := Vector2i(int(entry["dest_x_m"]), int(entry["dest_y_m"]))
@@ -422,12 +428,12 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 		if acc > walk:
 			break
 	var free_of := me.battle_id if bool(entry.get("battle_retreat", false)) else -1
-	var near := ground.near(code, box_lo, box_hi, rs + ground.widest + 8, free_of)
+	var near := ground.near(code, box_lo, box_hi, rs + ground.widest + 8, free_of, through)
 	var hit := __first_met(here, path, near, rs)
 	if hit == null or hit.dist > walk:
 		return Verdict.new()
 	var margin := 3 * (rs + ground.widest) + 8
-	near = ground.near(code, box_lo, box_hi, margin, free_of)
+	near = ground.near(code, box_lo, box_hi, margin, free_of, through)
 	hit = __first_met(here, path, near, rs)
 	if hit == null or hit.dist > walk:
 		return Verdict.new()
@@ -465,6 +471,11 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 	var round_hull := hull_of(round_centres, round_ds)
 	if in_hull(round_hull, dest):
 		return halt
+	var camped := __camped_friends(ground, code, clump_units)
+	var go_through := Verdict.new(Verdict.Kind.THROUGH, blocker)
+	go_through.members = camped
+	if blocker in seed_names and blocker in camped:
+		return go_through
 	var grid: MarchPath = null if ArmyRoute.is_naval(repo, state, code) else MarchPath.of_pack(repo)
 	var leg_ok := Callable()
 	if grid != null:
@@ -479,6 +490,8 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 	if way == null or not way.is_open():
 		way = detour(here, path, round_centres, round_ds, leg_ok, round_hull)
 	if not way.is_open():
+		if blocker in camped:
+			return go_through
 		var wait := Verdict.new(Verdict.Kind.WAIT, blocker)
 		wait.dist = way.dist
 		return wait
@@ -486,6 +499,15 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 	go_round.path = way.path
 	go_round.members = clump_units.map(func(u: MarchGround.Unit) -> String: return u.code)
 	return go_round
+
+
+## Those of `units` that let a column through: they stand, and are not at war with it.
+static func __camped_friends(ground: MarchGround, code: String, units: Array[MarchGround.Unit]) -> Array:
+	var out: Array = []
+	for u: MarchGround.Unit in units:
+		if not u.marching and not ground.enemies(code, u.code):
+			out.append(u.code)
+	return out
 
 
 ## The first of `units` a mover of radius `rs` runs into (its index is into them).
