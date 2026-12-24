@@ -90,6 +90,7 @@ func __every_event(prefix: String) -> void:
 			print("%s: no month for %s" % [id, trigger])
 			continue
 		while kernel.state.tick < month:
+			__weigh_purses(kernel)   # the last ones weighed were another state's
 			__answer(kernel, random)
 			var said := __month(kernel, random)
 			if said != "":
