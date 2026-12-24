@@ -4,9 +4,13 @@ Since 2026-09-30 every house type in `data/screens/map3d/map3d_houses.csv` but t
 (重构房屋3d模型). The three palaces are built by
 `tools/map3d/palaces/build_palaces.py`, the town hall by `tools/map3d/town_hall/build_town_hall.py`, the market hall by
 `tools/map3d/market_hall/build_market_hall.py`, the harbour crane by `tools/map3d/harbour_crane/build_harbour_crane.py`, the watermill by
-`tools/map3d/watermill/build_watermill.py`, the windmill by `tools/map3d/windmill/build_windmill.py`, the four churches by
+`tools/map3d/watermill/build_watermill.py`, the windmill by `tools/map3d/windmill/build_windmill.py`, `cottage_a`, `cottage_b`, `cottage_c` and `byre` by
+`tools/map3d/cottages/build_cottages.py`, the manor house by `tools/map3d/manor_house/build_manor_house.py`, the haystack, the hay cart and the woodpile by
+`tools/map3d/farm_things/build_farm_things.py`, the
+two keeps, the barracks and the belfry by the builders in `tools/map3d/castle/`, the smithy, the fountain, the walled garden and
+the small things of the streets by those in `tools/map3d/street/`, the four churches by
 `tools/map3d/churches/build_churches.py`, the ships by
-`tools/map3d/ships/`, the pier by `tools/map3d/piers/`. A new house comes in through the Tripo canvas line,
+`tools/map3d/ships/`, the piers by `tools/map3d/piers/`, the shipwright's yard by `tools/map3d/shipyard/`. A new house comes in through the Tripo canvas line,
 `tools/art_pipeline/` (recipe `building`), filed without the `tripo/` subfolder the table below names. Generated on a **paid** plan
 only — paid-plan outputs are ours (Tripo terms §5.2.2), free-tier ones are Tripo's.
 

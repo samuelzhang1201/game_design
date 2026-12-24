@@ -122,6 +122,24 @@ static func _reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 		state.military_migration.organization_pending = true
 	return {"status": "complete" if deferred.is_empty() else "deferred", "deferred": deferred}
 
+## The parts of a split regiment still under one name (a save from before they were numbered) are
+## numbered as a split numbers them. Asked once, when a save is loaded (Kernel.load_campaign).
+static func ensure_part_labels(state: GameState) -> void:
+	for children: Array in state.military_migration.get("living_unit_mapping", {}).values():
+		var names := {}
+		var standing := 0
+		for child: String in children:
+			if state.army_roster.has(child):
+				standing += 1
+				names[state.army_roster[child].label] = true
+		if names.size() == standing:
+			continue
+		for i: int in children.size():
+			if state.army_roster.has(children[i]):
+				var row: Dictionary = state.army_roster[children[i]]
+				row.label = ArmySplit.part_label(String(row.label), i)
+
+
 static func _validate(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	var provenance := ArmySplit.saved_sources(repo, state.army_roster[code])
 	if provenance.has("error"):
@@ -220,6 +238,7 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 	for i: int in children.size():
 		var unit := parent.duplicate(true)
 		unit.regiment_code = children[i]
+		unit.label = ArmySplit.part_label(String(parent.label), i)
 		unit.organization_parent = code
 		unit.organization_reason = partition_reason()
 		unit.organization_arm = arm

@@ -24,6 +24,16 @@ def _load():
     return rows, world
 
 
+def test_a_gardens_trees_stand_in_its_back_corners_inside_its_walls():
+    types = {"garden": {"width_m": 18.0, "depth_m": 14.0, "footprint_m": 18.0}}
+    rules = {"garden_trees": 2, "garden_tree_in_m": 2.5}
+    rows = [{"type": "garden", "x_m": "100.0", "z_m": "200.0", "yaw_deg": "0.0"}, {"type": "smithy", "x_m": "0", "z_m": "0", "yaw_deg": "0"}]
+    assert bake_trees.garden_spots(rows, types, rules).tolist() == [[93.5, 195.5], [106.5, 195.5]], "behind its middle, a yaw of 0 facing +z"
+    turned = bake_trees.garden_spots([dict(rows[0], yaw_deg="90.0")], types, dict(rules, garden_trees=4))
+    assert len(turned) == 4 and np.allclose(sorted(turned.tolist()), [[95.5, 193.5], [95.5, 206.5], [104.5, 193.5], [104.5, 206.5]])
+    assert bake_trees.garden_spots(rows[1:], types, rules).shape == (0, 2)
+
+
 def test_every_clump_stands_on_land():
     rows, world = _load()
     rules, _ = bake_trees.load_rules()
@@ -41,8 +51,16 @@ def test_no_clump_stands_on_a_road_a_river_or_among_the_houses():
         world["pack_origin"], world["m_per_px"], data_index.balance()), rivers)
     types = bake_trees.house_types()
     with open(os.path.join(BAKE, "houses.csv")) as f:
-        for r in csv.DictReader(f):
-            taken_ground.add_building(ground, r, types)
+        houses = list(csv.DictReader(f))
+    for r in houses:
+        taken_ground.add_building(ground, r, types)
+    # a walled garden's own trees stand inside it: they are not strays among the houses (one at the
+    # water's line is left out, as any tree there is)
+    plot = bake_trees.garden_spots(houses, types, rules)
+    own = np.zeros(len(rows), bool)
+    for x, z in plot:
+        own |= (np.abs(rows[:, 0] - x) < 0.05) & (np.abs(rows[:, 2] - z) < 0.05)
+    assert 0.9 * len(plot) <= own.sum() <= len(plot), "the gardens have their trees"
     by = {s["kind"]: s["habit"] for s in bake_trees.load_species()}
     habit = np.array([by[int(k)] for k in rows[:, 5]])
     hedged = np.isin(habit, (bake_trees.HABITS["hedge"], bake_trees.HABITS["hedgerow"]))
@@ -54,6 +72,8 @@ def test_no_clump_stands_on_a_road_a_river_or_among_the_houses():
         bad = ~hedged & ~(bank & (kind == taken_ground.RIVER)) & (d < rules[wood] - 0.05)
         if hedge:
             bad |= hedged & (d < rules[hedge] - 0.05)
+        if kind == taken_ground.BUILDING:
+            bad &= ~own
         assert not bad.any(), "%d clumps on a %s" % (bad.sum(), kind)
     assert (ground.distances(taken_ground.RIVER, rows[:, [0, 2]], 1.0) > 0.0).all(), "none in the water"
 

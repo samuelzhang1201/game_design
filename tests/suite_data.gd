@@ -49,6 +49,23 @@ static func loaded() -> DataRepository:
 	return out
 
 
+## A copy of `src` that counts the balance values read from it (`asked`), for a test that
+## holds a reader to how much it reads: a time would depend on what else the machine runs.
+static func counting(src: DataRepository) -> CountingRepository:
+	var out := CountingRepository.new()
+	_copy(src, out)
+	_install_grids(out)
+	return out
+
+
+class CountingRepository extends DataRepository:
+	var asked := 0
+
+	func bal(key: String) -> float:
+		asked += 1
+		return super(key)
+
+
 ## The battle stand-off on:
 ## 1 day, lines 3000 m apart, the data's values. Returns `data`.
 static func with_standoff(data: DataRepository) -> DataRepository:
@@ -173,8 +190,7 @@ static func content_hash(data: DataRepository) -> int:
 	return h
 
 
-static func _copy(src: DataRepository) -> DataRepository:
-	var out := DataRepository.new()
+static func _copy(src: DataRepository, out := DataRepository.new()) -> DataRepository:
 	var names: Array[String] = []
 	for p: Dictionary in src.get_property_list():
 		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:

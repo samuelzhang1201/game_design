@@ -338,6 +338,22 @@ static func held_counts(state: GameState, holder: String) -> Dictionary:
 	counts["total"] = int(counts["commoners"]) + int(counts["nobles"])
 	return counts
 
+## What became of the prisoners `holder` lost with its last fit man or as it stood down, from the
+## receipts of holder_defeated: {count, to}, `to` the unit that took them from it, "" when nobody was
+## left to guard them.
+static func given_up(state: GameState, holder: String) -> Dictionary:
+	var out := {"count": 0, "to": ""}
+	for event: Dictionary in state.prisoner_events.values():
+		var request: Dictionary = event["request"]
+		if request.get("kind", "") != "holder_defeated" or request.get("holder", "") != holder:
+			continue
+		var count := int(event["result"]["released"]) + int(event["result"]["transferred"])
+		if count == 0:
+			continue
+		out["count"] += count
+		out["to"] = "" if (request["controllers"] as Array).is_empty() else String(request["controllers"][0])
+	return out
+
 ## Noncombat losses have no battlefield controller to inherit custody.
 static func settle_unguarded(repo: DataRepository, state: GameState) -> Dictionary:
 	var holders: Dictionary = {}

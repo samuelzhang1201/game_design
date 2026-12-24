@@ -223,8 +223,12 @@ static func transform_of(h: Dictionary, height: float) -> Transform3D:
 ## Where a row of a type stands, Vector2(lowest, seat), by its table's `seat`
 ## (data/screens/map3d/map3d_houses.csv): "sea" a pier's deck `deck_m` over the sea, "water"
 ## a moored ship's waterline on it, "own" the height its row gives (a crane on its quay's walk, a
-## watermill at its river's water), and anything else its highest ground (seat()), a house or a
-## church (role house, landmark) with its door at the street. `box`:
+## watermill at its river's water), "ground" a small thing (a stall, a barrel, a haystack) the
+## height of the ground at its middle: it follows the ground, with no footing, no pad and no step
+## under it, and the bake places it only where the ground hardly falls across it (map3d_bake.csv
+## ground_max_drop_m). Anything else stands on its highest ground (seat()), with a footing down to
+## the steepest plot's foot, a house or a church (role house, landmark) with its door at the
+## street. `box`:
 ## the AABB. A "wall" row (has_model) is never seated.
 static func seat_of(h: Dictionary, row: Dictionary, box: AABB, sea_y: float, deck_m: float,
 		inset: float, samples: int, clear: float, height_at: Callable, step := 0.0, bury := 0.0) -> Vector2:
@@ -235,6 +239,9 @@ static func seat_of(h: Dictionary, row: Dictionary, box: AABB, sea_y: float, dec
 			return Vector2(sea_y, sea_y)
 		"own":
 			return Vector2(h["y"], h["y"])
+		"ground":
+			var middle := float(height_at.call(h["at"]))
+			return Vector2(middle, middle)
 	var ground := ground_under(h, box, inset, samples, height_at)
 	if String(row.get("role", "")) in ["house", "landmark"]:
 		return seat(ground, clear, float(height_at.call(door_xz(h, box))), step, bury)

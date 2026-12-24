@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3D/buildings/hay_cart/hay_cart.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/buildings/farm_things/farm_things.tres" id="wall"]
+
+[node name="HayCart" instance=ExtResource("glb")]
+editor_description = "One small thing of the 3D map's farmyards: a two-wheeled cart loaded with hay, its shafts on the ground. Map3DLayerHouses draws every one of this type as ONE MultiMesh of this mesh with the one material the farmyard's small things share (house_surface.gdshader on the barns' atlas, which lifts the palest oak to straw and takes the vertex colour). The mesh is built by tools/map3d/farm_things/build_farm_things.py, which lays it on the strip the barns' atlas shares with every town kit atlas; it has one surface. Its sizes are data/screens/map3d/map3d_houses.csv."
+
+[node name="hay_cart_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("wall")

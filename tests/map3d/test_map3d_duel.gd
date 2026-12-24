@@ -112,10 +112,10 @@ func test_timing_names_the_contact() -> void:
 	assert_almost_eq(float(late["end"]), 1.2, 0.0001)
 
 
-## `pair_spacing` is asked for every pair of the mixed fight every frame, with the same answer:
-## it is worked out once per distinct pair of figures and read back after, and a figure that
-## changes in anything it reads (its row's cells, its height, its box) is worked out again.
-func test_a_pairs_spacing_is_worked_out_once_and_read_the_same() -> void:
+## `pair_spacing` keeps its answers, for it is asked of every pair of the mixed fight every frame.
+## A kept answer is the one worked out afresh, and a figure that changes in anything the answer
+## reads (its row's cells, its height) gets a new one.
+func test_a_pairs_spacing_read_back_is_the_one_worked_out_afresh() -> void:
 	var repo := SuiteData.repo()
 	var figure := func(model: String, h: float, model_h: float, box: Vector2) -> Map3DDuellist:
 		var child := Map3DPiece.new()
@@ -148,12 +148,3 @@ func test_a_pairs_spacing_is_worked_out_once_and_read_the_same() -> void:
 	assert_ne(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), before)
 	a.h = 4.0
 	assert_eq(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), Map3DDuel.pair_spacing_uncached(a, b, 1.0, 0.04, 0.12), "and a taller figure")
-	var t0 := Time.get_ticks_usec()
-	for i: int in 300:
-		Map3DDuel.pair_spacing_uncached(a, b, 1.0, 0.04, 0.12)
-	var fresh_us := Time.get_ticks_usec() - t0
-	t0 = Time.get_ticks_usec()
-	for i: int in 300:
-		Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12)
-	var now := Time.get_ticks_usec() - t0
-	assert_lt(now * 3, fresh_us, "300 spacings read back %d us, worked out afresh %d us" % [now, fresh_us])
