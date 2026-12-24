@@ -565,7 +565,8 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "prisoner_batches", "prisoner_events",
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
-	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups", "battle_orders", "unit_tasks", "army_tasks",
+	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
+	"battle_orders", "unit_tasks", "army_tasks",
 	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers", "missives",
 	"event_state", "law_decree", "law_in_force",
 	"territory_log", "world_log", "manor_log", "development_log", "army_group_log"]
