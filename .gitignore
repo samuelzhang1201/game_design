@@ -61,3 +61,5 @@ assets/3D/units/shots/
 /HANDOVER.md
 # An editor's own settings: they name paths on one machine
 .cursor/
+# An editor plugin for AI agents: whoever wants it installs it for himself
+/addons/gdai-mcp-plugin-godot/

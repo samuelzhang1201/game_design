@@ -6,7 +6,7 @@ extends SceneTree
 ## any checkout. The game swaps in the full-resolution pair when it is packed
 ## (Map3DLayerRoads.texture_pair). Re-run after tools/map3d/pack_textures.py
 ## changes a pair, then --import:
-##   GDAI_MCP_SERVER_PORT=3999 Godot --headless --path . -s tools/map3d/make_previews.gd
+##   Godot --headless --path . -s tools/map3d/make_previews.gd
 
 const SRC_DIR := "res://assets/3D/terrain/textures/"
 const OUT_DIR := "res://assets/3D/terrain/textures_preview/"
