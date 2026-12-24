@@ -28,7 +28,7 @@ func _task(kind: String, at: Vector2i, radius: int, extra: Dictionary = {}) -> D
 
 
 func _unit_m() -> Vector2i:
-	return Vector2i(int(s.regiments[unit]["x_m"]), int(s.regiments[unit]["y_m"]))
+	return Vector2i(s.regiments[unit].x_m, s.regiments[unit].y_m)
 
 
 func _town_m(t: String) -> Vector2i:
@@ -167,6 +167,6 @@ func test_task_preview_does_not_reveal_hidden_state() -> void:
 			break
 	assert_ne(foe, "")
 	s2.foes[foe] = ArmySystem.starting_state(repo, Units.row(repo, foe))
-	s2.foes[foe]["x_m"] = at.x
-	s2.foes[foe]["y_m"] = at.y
+	Regiment.edit_of(s2, foe).x_m = at.x
+	Regiment.edit_of(s2, foe).y_m = at.y
 	assert_eq(ArmyTasks.preview(repo, s2, realm, _task("search", at, 1500)), a, "a hidden foe changes nothing")

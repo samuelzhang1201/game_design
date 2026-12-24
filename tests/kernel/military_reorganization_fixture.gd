@@ -20,7 +20,7 @@ func before_each() -> void:
 	var family: String = state.characters[officer].family_name
 	var origin: String = unit.source_parts[0].province_code
 	state.army_roster = {original: unit}
-	state.regiments = {original: state.regiments[original].duplicate(true)}
+	state.regiments = {original: state.regiments[original].clone() as Regiment}
 	state.foes.clear()
 	state.battles.clear()
 	state.ai_hosts.clear()
@@ -36,7 +36,7 @@ func before_each() -> void:
 		"crew_per_element": int(repo.world_row("military", "unit_types", "cavalry").crew)}]
 	_add("officer", 1, 0, 0, 0, 0, officer, family)
 	_add("common", 0, 1000, 77, 31, 12)
-	state.regiments[original].supplies = 101
+	Regiment.edit_of(state, original).supplies = 101
 	state.unit_prize_gold = {original: 101}
 
 func _add(id: String, fit: int, wounded: int, captured := 0, dead := 0, released := 0, person := "", family := "") -> void:

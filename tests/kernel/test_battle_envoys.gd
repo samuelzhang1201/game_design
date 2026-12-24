@@ -17,7 +17,7 @@ func _field(role: String, king := true) -> Dictionary:
 	var foe := String(s.foes.keys()[0])
 	var own := String(Play.land_regiments(repo, 400)[0])
 	var host := Play.host(repo, role)
-	s.foes[foe]["host"] = host
+	Regiment.edit_of(s, foe).host = host
 	s.ai_hosts[host] = HostMind.from_dict({"mode": EnemyAi.MODE_ADVANCE, "target_kind": "", "target_id": "", "think_day": 0, "plunder": 0})
 	repo.balance["envoys_price_permille"] = 0   # whatever its target yields, it asks the least
 	repo.balance["envoys_price_min"] = PRICE
@@ -183,11 +183,11 @@ func test_the_crown_leaves_with_honour_whole_and_unpursued() -> void:
 	var cautious := _seat(f, "chancellor", 20)
 	var before := [bold.opinion, cautious.opinion]
 	var out := _to_parley(f)
-	var unit: Dictionary = f.state.regiments[f.own]
-	var kept := [unit["morale"], unit["supplies"]]
+	var unit: Regiment = f.state.regiments[f.own]
+	var kept := [unit.morale, unit.supplies]
 	(f.engine as TickEngine).resolve_decision(f.state, String(out["decision"]["token"]), "accept")
-	assert_eq([unit["morale"], unit["supplies"]], kept, "with nothing lost")
-	assert_eq(String(unit["order"]), ArmySystem.ORDER_MARCH, "they march off")
+	assert_eq([unit.morale, unit.supplies], kept, "with nothing lost")
+	assert_eq(unit.order, ArmySystem.ORDER_MARCH, "they march off")
 	assert_eq(bold.opinion, int(before[0]) - 5)
 	assert_eq(cautious.opinion, int(before[1]) + 2)
 	assert_eq(String(f.state.ai_hosts[f.host].mode), EnemyAi.MODE_ADVANCE, "the enemy goes on")
@@ -231,14 +231,14 @@ func test_a_starving_weak_enemy_asks_a_truce_and_a_strong_bold_one_offers_nothin
 	var battle: Dictionary = f.state.battles[0]
 	var chief: Character = f.state.characters[BattleEnvoys.speaker(f.repo, f.state, battle, BattleParley.other_side(BattleParley.crown_side(f.state, battle)))]
 	battle.erase("rites")
-	var theirs: Dictionary = f.state.foes[f.foe]
-	theirs["supplies"] = 0
-	theirs["morale"] = 30
+	var theirs := Regiment.edit_of(f.state, f.foe)
+	theirs.supplies = 0
+	theirs.morale = 30
 	chief.attributes["boldness"] = 20
 	assert_eq(BattleEnvoys.opening(f.repo, f.state, battle), "truce")
-	theirs["morale"] = 100
-	f.state.regiments[f.own]["morale"] = 5
-	theirs["supplies"] = ArmyStores.supply_use(f.repo, Units.row(f.repo, f.foe, f.state), f.state) * 30
+	theirs.morale = 100
+	Regiment.edit_of(f.state, f.own).morale = 5
+	theirs.supplies = ArmyStores.supply_use(f.repo, Units.row(f.repo, f.foe, f.state), f.state) * 30
 	chief.attributes["boldness"] = 100
 	chief.attributes["temper"] = 100
 	assert_eq(BattleEnvoys.opening(f.repo, f.state, battle), "defiance")
@@ -300,12 +300,12 @@ func test_a_truce_leaves_no_tactic_and_the_next_battle_asks_again() -> void:
 	var record: Dictionary = f.state.battle_records[str(first)]
 	assert_false((record["participants"] as Array).any(func(unit: Dictionary) -> bool: return unit.has("tactic")), "nobody chose one")
 	var engine: TickEngine = f.engine
-	var until := int(Units.record(f.state, f.foe)["let_go_until"])
+	var until := Units.record(f.state, f.foe).tie_read().let_go_until
 	while f.state.absolute_day() <= until:
 		assert_ne(String(engine.resolve_day(f.state)["status"]), "blocked", "no question while the truce runs")
 	Play.place(f.repo, f.state, f.own, met[0], ArmySystem.ORDER_STANDBY)
 	Play.place(f.repo, f.state, f.foe, met[1], ArmySystem.ORDER_STANDBY)
-	Units.record(f.state, f.foe)["battle_plan"] = "attack"
+	Regiment.edit_of(f.state, f.foe).extra["battle_plan"] = "attack"
 	var asked := _through_the_parley(f)
 	assert_eq(asked.get("kind", ""), "tactics")
 	assert_ne(int(asked.get("battle_id", first)), first, "another battle")
