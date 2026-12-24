@@ -48,7 +48,7 @@ func test_the_king_chooses_once_and_his_choice_stands() -> void:
 	var f := _field(["infantry", "cavalry"], ["infantry"])
 	var offer := _offer(f)
 	assert_eq(offer.status, "blocked", "the day stops for him")
-	assert_eq(_offer(f), offer, "asked again, the same question")
+	assert_eq(_offer(f).decision, offer.decision, "asked again, the same question")
 	assert_eq(_choose(f, "%s=turtle,%s=charge" % [f.att[0], f.att[1]]).status, "accepted")
 	assert_eq(BattleTacticUse.of(f.battle, f.att[0]), "turtle")
 	assert_eq(BattleTacticUse.of(f.battle, f.att[1]), "charge")
@@ -97,7 +97,7 @@ func test_the_choice_survives_a_save() -> void:
 	var back := Drawn.roundtrip(f.state)
 	assert_eq(back.to_dict(), f.state.to_dict())
 	var asked := BattleTacticChoice.offer(f.repo, back, Drawn.ID)
-	assert_eq(asked, _offer(f), "the same question, with no new draw for the hint")
+	assert_eq(asked.decision, _offer(f).decision, "the same question, with no new draw for the hint")
 	assert_eq(back.battles[0]["hint"], f.battle["hint"])
 
 

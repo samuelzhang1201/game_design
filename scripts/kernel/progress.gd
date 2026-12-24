@@ -21,9 +21,3 @@ var decision := {}
 func _init(p_status := COMPLETE, p_decision := {}) -> void:
 	status = p_status
 	decision = p_decision
-
-
-static func failed(why: Variant) -> Progress:
-	var progress := Progress.new(FAILED)
-	progress.error = why
-	return progress

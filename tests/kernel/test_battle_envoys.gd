@@ -262,7 +262,7 @@ func _finish_day(f: Dictionary) -> void:
 func test_a_talk_that_ends_in_no_terms_waits_for_the_battles_next_letter() -> void:
 	var f := _field(EnemyAi.ROLE_MAIN)
 	_mind(f, "truce", false)
-	assert_false(_to_parley(f).is_empty())
+	assert_eq(_to_parley(f).status, "blocked")
 	var had := _battle_letters(f.state).size()
 	_answer(f, "refuse")
 	_finish_day(f)
@@ -279,7 +279,7 @@ func test_a_talk_that_ends_in_no_terms_waits_for_the_battles_next_letter() -> vo
 func test_an_agreement_writes_one_letter_that_opens_no_result() -> void:
 	var f := _field(EnemyAi.ROLE_MAIN)
 	_mind(f, "truce", true)
-	assert_false(_to_parley(f).is_empty())
+	assert_eq(_to_parley(f).status, "blocked")
 	var had := _battle_letters(f.state).size()
 	_answer(f, "accept")
 	_finish_day(f)

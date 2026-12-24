@@ -133,7 +133,9 @@ func test_failed_round_reuses_saved_draw_without_charging_attack_twice() -> void
 	var twin := Scenario.roundtrip(state)
 	state.military_cohorts[cohort]["source_population_field"] = origin
 	twin.military_cohorts[cohort]["source_population_field"] = origin
-	assert_eq(BattleSystem.step_battle(repo, twin, int(battle["id"])), BattleSystem.step_battle(repo, state, int(battle["id"])))
+	var twins := BattleSystem.step_battle(repo, twin, int(battle["id"]))
+	var step := BattleSystem.step_battle(repo, state, int(battle["id"]))
+	assert_eq([twins.status, twins.error, twins.events], [step.status, step.error, step.events])
 	assert_eq(state.rng.to_dict(), held)
 	assert_eq(SaveLoad.state_hash(state), SaveLoad.state_hash(twin))
 
