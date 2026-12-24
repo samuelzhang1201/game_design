@@ -95,6 +95,9 @@ func _ready() -> void:
 		set_military_view(true))
 	_military.closed.connect(func() -> void: set_military_view(false))
 	session.realm_card_requested.connect(toggle_realm_card)
+	session.on(&"month_closed", func(report: TickReport) -> void:
+		if is_inside_tree():
+			_render_suggestions(report))
 	# the report writes in paper ink and is drawn only as tall as the
 	# realm's card (the compass is the map's own, at its top-left)
 	WarTable.ink_column(%LogPanel)
@@ -216,10 +219,10 @@ func dashboard() -> RealmDashboard:
 	return _dashboard
 
 ## Court entry: numbers + orders only, speech
-## happens on the conversation stage. Called after the
-## conversation scene finishes (GameShell._on_conversation_finished),
-## and with null after loading a save (GameRoot; no report survives a save: the court
-## reconvenes without suggestions until the next tick).
+## happens on the conversation stage. `report` is the kernel's current one,
+## whose suggestions stand until the next month closes (_ready renders those);
+## it is null after loading a save (no report survives a save: the court
+## reconvenes without suggestions until the month closes).
 func enter_court(report: TickReport) -> void:
 	if report == null:
 		for child in suggestions_box.get_children():
@@ -260,6 +263,7 @@ func _render_suggestions(report: TickReport) -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.set_meta("suggestion", sug)
+		b.disabled = __taken(sug["request"])
 		__word_suggestion(b, i)
 		b.pressed.connect(_on_suggestion.bind(sug, b))
 		# Suggestions surface in sequence, not all at once;
@@ -297,6 +301,13 @@ func __word_suggestion(b: Button, i: int) -> void:
 	b.tooltip_text = Words.text(session.kernel.data, session.kernel.state, sug["tradeoff"])
 
 
+## Whether this order was already given this month, here or in a talk: its
+## suggestion shows as taken. The kernel keeps the month's orders.
+func __taken(request: ActionRequest) -> bool:
+	return session.kernel.state.recent_outcomes.any(func(o: Dictionary) -> bool:
+		return String(o["action_code"]) == request.action_code and o.get("params", {}) == request.params)
+
+
 func _on_suggestion(sug: Dictionary, btn: Button) -> void:
 	var result: Dictionary = await session.ask(&"try_execute", [sug["request"]])
 	if not result["ok"]:
@@ -305,7 +316,8 @@ func _on_suggestion(sug: Dictionary, btn: Button) -> void:
 	var line: String = TemplateVoicer.line_for(session.kernel.data,
 		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick)
 	_log("herald", line + _promise_kept_suffix(result["outcome"]["effects"]))
-	btn.disabled = true  # only this button - the rest are still valid orders
+	if is_instance_valid(btn):  # a month closed meanwhile brought new ones
+		btn.disabled = true  # only this button - the rest are still valid orders
 
 func _on_free_text_submitted(text: String) -> void:
 	if text.strip_edges() == "":

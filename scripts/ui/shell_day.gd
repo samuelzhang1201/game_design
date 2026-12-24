@@ -88,8 +88,7 @@ func on_day_ended(out: Dictionary) -> void:
 		new_ids.append(id)
 	host.reports.on_new_missives(new_ids)
 	if bool(out["ticked"]):
-		host.pending_report = host.session.kernel.current_report
-		announce_month(host.pending_report)
+		announce_month(host.session.kernel.current_report)
 		if not host.session.kernel.state.pending_event.is_empty():
 			# The event WAITS on the table as its presenter's matter:
 			# the screen stays, the
