@@ -81,7 +81,7 @@ static func prepare(rest: Map3DCavalryRig, entry: Dictionary, exit: Dictionary, 
 	var reason: String = _validate_rest(rest)
 	if reason != "":
 		return Prepared.refused(reason)
-	reason = _validate_operation(operation)
+	reason = operation_error(operation)
 	if reason != "":
 		return Prepared.refused(reason)
 	for key: String in ["entry", "exit"]:
@@ -110,7 +110,7 @@ static func sample_prepared(prepared: Prepared, locals: Dictionary, operation: O
 		return Map3DPivotPose.refused("nonfinite")
 	if operation.turn_degrees != prepared.turn_degrees:
 		return Map3DPivotPose.refused("prepared_turn_mismatch")
-	var reason: String = _validate_operation(operation)
+	var reason: String = operation_error(operation)
 	if reason != "":
 		return Map3DPivotPose.refused(reason)
 	reason = _validate_pose(prepared.rest, locals)
@@ -228,7 +228,9 @@ static func _validate_rest(rest: Map3DCavalryRig) -> String:
 	return ""
 
 
-static func _validate_operation(op: Operation) -> String:
+## Why `op` is no turn: a value out of its range, or not the shortest turn between its headings; ""
+## when it is one.
+static func operation_error(op: Operation) -> String:
 	if op.start_heading < 0.0 or op.start_heading >= 360.0 or op.end_heading < 0.0 or op.end_heading >= 360.0 or op.turn_degrees <= -180.0 or op.turn_degrees > 180.0 or op.duration <= 0.0 or op.phase < 0.0 or op.phase > 1.0 or op.entry_phase < 0.0 or op.entry_phase >= 1.0 or op.exit_phase < 0.0 or op.exit_phase >= 1.0:
 		return "operation_domain"
 	# Preserve small signed differences without a cancelling +360/-360 round trip.

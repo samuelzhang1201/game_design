@@ -376,11 +376,11 @@ func test_microdegree_validation_preserves_wrong_turn_sign_type_and_half_turn_gu
 		var op := _operation(row[2], 0.5)
 		op.start_heading = row[0]
 		op.end_heading = row[1]
-		assert_eq(Solver._validate_operation(op), "", str(row))
+		assert_eq(Solver.operation_error(op), "", str(row))
 		for wrong: float in [-row[2], 0.0, row[2] * 0.9]:
 			var bad := op.at(op.phase)
 			bad.turn_degrees = wrong
-			assert_ne(Solver._validate_operation(bad), "", "Reject wrong committed turn " + str(_plain(bad)))
+			assert_ne(Solver.operation_error(bad), "", "Reject wrong committed turn " + str(_plain(bad)))
 	var fixture: Dictionary = _native_case()
 	var contacts: Dictionary = _contacts(fixture.rest, fixture.native, -0.000001)
 	var op := Solver.Operation.new(1.0, 0.999999, -0.000001, 4.0, 0.5, 0.37, 0.81)
@@ -858,7 +858,7 @@ func test_positive_half_turn_all_integer_microdegree_residue_classes_accept() ->
 		for start: int in range(boundaries[i], mini(boundaries[i + 1], boundaries[i] + 15625)):
 			op.start_heading = float(start) / 1000000.0
 			op.end_heading = float((start + 180000000) % 360000000) / 1000000.0
-			var reason: String = Solver._validate_operation(op)
+			var reason: String = Solver.operation_error(op)
 			if reason != "":
 				assert_eq(reason, "", "Legal +180 tie rejected at integer start_udeg=" + str(start))
 				return
@@ -882,14 +882,14 @@ func test_integer_microdegree_binade_wrap_nearzero_and_neartie_boundaries_keep_s
 			op.start_heading = float(start) / 1000000.0
 			op.end_heading = float((start + turn + 360000000) % 360000000) / 1000000.0
 			var before: Dictionary = _plain(op)
-			assert_eq(Solver._validate_operation(op), "", str([start, turn]))
+			assert_eq(Solver.operation_error(op), "", str([start, turn]))
 			assert_eq(_plain(op), before, "Retain exact committed direction and parameters")
 			for wrong: float in [-180.0, -op.turn_degrees, 180.0, op.turn_degrees + 0.000001]:
 				if wrong == op.turn_degrees:
 					continue
 				var bad := op.at(op.phase)
 				bad.turn_degrees = wrong
-				assert_ne(Solver._validate_operation(bad), "", "Reject wrong signed/mismatching/nonshortest commitment " + str(_plain(bad)))
+				assert_ne(Solver.operation_error(bad), "", "Reject wrong signed/mismatching/nonshortest commitment " + str(_plain(bad)))
 	# True near-ties retain their own sign at the public atomic seam too.
 	var fixture: Dictionary = _native_case()
 	for row: Array in [[76000012, 256000011, 179999999], [76000012, 256000013, -179999999],
