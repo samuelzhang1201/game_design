@@ -94,8 +94,8 @@ func test_a_static_node_has_a_card() -> void:
 	_add_shrines()
 	var g := Ledger.galaxy(data, s, {})
 	var card := LedgerCards.entry(data, s, "shrine:saint_odo", g)
-	assert_eq(String(card["title"]), "Shrine of St Odo")
-	assert_has(card["lines"], "Pilgrims leave coin here.")
+	assert_eq(String(card.title), "Shrine of St Odo")
+	assert_has(card.lines, "Pilgrims leave coin here.")
 
 
 ## Folding is open only as far as the code can

@@ -186,7 +186,7 @@ func test_other_objects_keep_their_lines() -> void:
 	session.run(&"start_campaign", [42])
 	var p := _panel()
 	await wait_process_frames(1)
-	p.show_entry({"title": "A road", "lines": ["Road", "Length: 3 km"], "ask": "?"})
+	p.show_lines(LineCard.new("A road", ["Road", "Length: 3 km"]))
 	await wait_process_frames(1)
 	assert_eq(p.title_label().text, "A road")
 	assert_eq(p.rows().get_child_count(), 2)

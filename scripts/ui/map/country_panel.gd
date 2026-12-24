@@ -10,7 +10,7 @@ extends VBoxContainer
 ## it covers (a card the player CLICKED outranks the
 ## country the cursor happens to be over, so the screen orders the column).
 ##
-## Content is MapObjects.kingdom_entry, so this renders exactly
+## Content is MapObjects.kingdom_card, so this renders exactly
 ## what the click-through card would, and follows live ownership.
 
 ## This view's session: the nearest provider above it, found once as the view
@@ -88,21 +88,16 @@ func show_country(kingdom_code: String) -> void:
 		return
 	_shown_code = kingdom_code
 	_shown_version = version
-	var row: Dictionary = session.kernel.data.kingdoms.get(kingdom_code, {})
-	if row.is_empty():
+	var card := MapObjects.kingdom_card(session.kernel.data, kingdom_code, session.kernel.state)
+	if card == null:
 		_clear()
 		return
-	var entry: Dictionary = Words.worded(session.kernel.data, session.kernel.state, MapObjects.kingdom_entry(session.kernel.data,
-		kingdom_code, session.kernel.state))
-	if entry.is_empty():
-		_clear()
-		return
-	_title.text = String(entry["title"])
+	_title.text = Words.text(session.kernel.data, session.kernel.state, card.title)
 	_swatch.color = MapPalette.color_of(session.kernel.data, kingdom_code)
 	_refresh_realm()
 	for child in _rows.get_children():
 		child.queue_free()
-	for line: Variant in entry["lines"]:
+	for line: Variant in card.lines:
 		var l := Label.new()
 		l.text = Words.text(session.kernel.data, session.kernel.state, line)
 		l.theme_type_variation = &"CardText"

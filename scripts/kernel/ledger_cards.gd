@@ -25,8 +25,8 @@ static func carded(repo: DataRepository, state: GameState, node_id: String) -> M
 	return null
 
 
-## The card of a node's threads: {title, lines, ask}.
-static func entry(repo: DataRepository, state: GameState, node_id: String, snap: Dictionary) -> Dictionary:
+## The card of a node's threads.
+static func entry(repo: DataRepository, state: GameState, node_id: String, snap: Dictionary) -> LineCard:
 	var kind := node_id.get_slice(":", 0)
 	var rest := node_id.substr(kind.length() + 1)
 	var lines: Array = []   # a String, or a message (a link line)
@@ -67,7 +67,7 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, snap:
 		# his record (GameState.records): what the crown has caught him at
 		for rec: Variant in state.records.get(rest, []):
 			lines.append(rec)   # a record's message, or an older save's String
-	return {"title": LedgerResolvers.label_of(repo, state, node_id), "lines": lines}
+	return LineCard.new(LedgerResolvers.label_of(repo, state, node_id), lines)
 
 
 ## The first line of a supply chain card: a supply line's road — "from Walbover, 250
@@ -149,7 +149,7 @@ static func _count_prefix(repo: DataRepository, l: LedgerLink) -> Variant:
 	return Msg.make("ledger.card.count", {"count": n})
 
 
-static func thread_entry(repo: DataRepository, state: GameState, link: LedgerLink) -> Dictionary:
+static func thread_entry(repo: DataRepository, state: GameState, link: LedgerLink) -> LineCard:
 	var title := Msg.make("ledger.card.link_title", {"prefix": _count_prefix(repo, link),
 		"from": LedgerResolvers.label_of(repo, state, link.from), "verb": link.verb,
 		"to": LedgerResolvers.label_of(repo, state, link.to)})
@@ -168,7 +168,7 @@ static func thread_entry(repo: DataRepository, state: GameState, link: LedgerLin
 	var flow := _governed_flow(repo, link)
 	if flow != "":
 		lines.append(_factors_line(repo, state, flow))
-	return {"title": title, "lines": lines}
+	return LineCard.new(title, lines)
 
 
 ## A `governs` tie's factors: how well he runs the flow, as a
