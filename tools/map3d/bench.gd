@@ -644,7 +644,7 @@ func _set_marching() -> void:
 			e.x_m = m.x
 			e.y_m = m.y
 			ArmyRoute.set_march(repo, st, code, at + off + Vector2(400.0, 0.0))
-			Regiment.edit_of(st, code).march_part().clear("departure")  # struck camp already
+			Regiment.edit_of(st, code).march_part().unset("departure")  # struck camp already
 			n += 1)
 
 

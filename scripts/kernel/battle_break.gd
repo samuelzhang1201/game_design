@@ -98,8 +98,8 @@ static func let_leavers_go(repo: DataRepository, state: GameState, battle: Dicti
 			var fleeing: bool = tie.battle_retreat or battle.get("broken", {}).has(code)
 			if tie.holds("battle_retreat") or tie.holds("withdrawal_cause"):
 				var held := Regiment.edit_of(state, code)
-				held.tie_part().clear("battle_retreat")
-				held.tie_part().clear("withdrawal_cause")
+				held.tie_part().unset("battle_retreat")
+				held.tie_part().unset("withdrawal_cause")
 			if fleeing and ArmySystem.fit_count(repo, state, code) > 0:
 				let_go(repo, state, code, battle["def" if side == "att" else "att"])
 

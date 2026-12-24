@@ -104,7 +104,7 @@ static func apply_hold(entry: Regiment, stance: String, facing: int, order_id: i
 ## A hold parked for a march's arrival (`hold_after`) is dropped by any new
 ## order or a halt: a column caught on the road takes no front.
 static func drop_hold(entry: Regiment) -> void:
-	entry.clear("hold_after")
+	entry.unset("hold_after")
 
 
 ## The way a regiment of the crown FACES where it stands (WarFront's frame,
@@ -243,11 +243,11 @@ static func set_march_m(repo: DataRepository, state: GameState, code: String, de
 		entry.march_part().departure = {"dest_x_m": dest.x, "dest_y_m": dest.y,
 			"waypoints_m": MarchRoute.to_pairs(waypoints), "received_day": state.absolute_day()}
 	drop_hold(entry)
-	entry.clear("facing_deg")   # a column on the march faces its road
+	entry.unset("facing_deg")   # a column on the march faces its road
 	if entry.march != null:
 		for k: String in ["halted_by", "halt_day", "halt_aim_m", "road_blocked_by", "waited", "wait_on"]:
 			entry.march.clear(k)          # a new march is no halt before anyone
-	entry.clear("follow_foe")   # nor after anyone: ArmyAttack and the courier name the foe anew
+	entry.unset("follow_foe")   # nor after anyone: ArmyAttack and the courier name the foe anew
 	clear_route(entry)
 	var here := entry.at()
 	var route := route_m_of(repo, here, waypoints, dest, is_naval(repo, state, code))
@@ -280,7 +280,7 @@ static func aim_entry(repo: DataRepository, entry: Regiment, to: Vector2i, naval
 			departure["waypoints_m"] = MarchRoute.to_pairs(waypoints)
 	if same:
 		return
-	entry.clear("facing_deg")   # a new destination: no halt's facing
+	entry.unset("facing_deg")   # a new destination: no halt's facing
 	clear_route(entry)
 	var route := route_m_of(repo, entry.at(), waypoints, to, naval)
 	if not waypoints.is_empty() or route.size() > 1:
@@ -297,7 +297,7 @@ static func resume_road(repo: DataRepository, state: GameState, code: String) ->
 	var route := route_m_of(repo, entry.at(), waypoints,
 		Vector2i(entry.dest_x_m, entry.dest_y_m), is_naval(repo, state, code))
 	if entry.march != null:
-		entry.march.clear("route_m")
+		entry.march.unset("route_m")
 	if not waypoints.is_empty() or route.size() > 1:
 		entry.march_part().route_m = MarchRoute.to_pairs(route)
 
@@ -401,8 +401,8 @@ static func path_of(entry: Regiment) -> Array:
 
 static func clear_route(entry: Regiment) -> void:
 	if entry.march != null:
-		entry.march.clear("route_m")
-		entry.march.clear("waypoints_m")
+		entry.march.unset("route_m")
+		entry.march.unset("waypoints_m")
 
 
 ## Halt where the regiment stands. Outside a battle a marcher settles as an
@@ -417,8 +417,8 @@ static func set_garrison(repo: DataRepository, state: GameState, code: String) -
 	entry.dest_x_m = entry.x_m
 	entry.dest_y_m = entry.y_m
 	if entry.march != null:
-		entry.march.clear("departure")
-	entry.clear("follow_foe")
+		entry.march.unset("departure")
+	entry.unset("follow_foe")
 	drop_hold(entry)
 	clear_route(entry)
 	if marching and BattleSystem.battle_of(state, code).is_empty():

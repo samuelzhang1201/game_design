@@ -86,7 +86,7 @@ static func __place(state: GameState, code: String, at: Vector2i, face: int) -> 
 	entry.y_m = at.y
 	entry.set_facing_deg(face)
 	if face < 0:
-		entry.clear("facing_deg")
+		entry.unset("facing_deg")
 
 
 ## The attackers of `battle`, fought at a town, come up to its defenders: a unit that attacks

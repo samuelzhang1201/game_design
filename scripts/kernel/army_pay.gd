@@ -84,7 +84,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
 	var owed := 0
 	for code: String in codes:
 		var service := Regiment.edit_of(state, code).service_part()
-		service.clear("pay_days")
+		service.unset("pay_days")
 		var d: Dictionary = dues[code]
 		if int(d["due"]) == 0:
 			continue

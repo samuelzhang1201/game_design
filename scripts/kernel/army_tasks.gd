@@ -277,7 +277,7 @@ static func receive(repo: DataRepository, state: GameState, id: String, revision
 		_stop_travel(state, unit)
 	var recall := bool(snap["cancel"])
 	if not recall:
-		Regiment.edit_of(state, unit).clear("follow_foe")
+		Regiment.edit_of(state, unit).unset("follow_foe")
 	var status := "cancelled" if recall else "received"
 	u["status"] = status if revision == int(task["revision"]) else "pending"
 	var said := Msg.make("army.task.recall_reached", {"revision": revision}) if recall \
@@ -358,11 +358,11 @@ static func _stop_travel(state: GameState, code: String) -> bool:
 	if record == null or record.march == null or not record.march.holds("travel_task_id"):
 		return false
 	var entry := Regiment.edit_of(state, code)
-	entry.march.clear("travel_task_id")
+	entry.march.unset("travel_task_id")
 	# Battle withdrawal owns its route even after separation from combat.
 	if entry.tie_read().battle_retreat or (entry.tie != null and entry.tie.holds("disengaging")):
 		return false
-	entry.march.clear("departure")
+	entry.march.unset("departure")
 	ArmyRoute.clear_route(entry)
 	BattleContacts.halt(state, code)
 	return true

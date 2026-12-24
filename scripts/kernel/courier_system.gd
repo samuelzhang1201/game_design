@@ -830,7 +830,7 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 			ArmyRoute.set_garrison(repo, state, code)
 		"ARMY_SEAT":
 			if entry != null:
-				Regiment.edit_of(state, code).clear("follow_foe")
+				Regiment.edit_of(state, code).unset("follow_foe")
 			if not ArmyGround.take_seat(repo, state, code):
 				if state.regiments.has(code):
 					Regiment.edit_of(state, code).set_order_id(int(c["id"]))

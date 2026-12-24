@@ -99,7 +99,7 @@ static func send_back(repo: DataRepository, state: GameState) -> Array:
 			state.foes.erase(code)
 			events.append({"kind": "garrison_returned", "unit": code, "town": town, "day": state.absolute_day()})
 		else:
-			Regiment.edit_of(state, code).clear("garrison_of")
+			Regiment.edit_of(state, code).unset("garrison_of")
 	return events
 
 

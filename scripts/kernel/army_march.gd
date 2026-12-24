@@ -62,7 +62,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			# come since
 			if entry.holds("hold_after"):
 				var hold: Dictionary = entry.hold_after
-				entry.clear("hold_after")
+				entry.unset("hold_after")
 				entry.facing_deg = posmod(int(hold.get("facing", 0)), 360)
 				if int(hold.get("id", 0)) >= entry.stance_order_id:
 					ArmyRoute.apply_hold(entry, String(hold.get("stance", ArmySystem.STANCE_DEFAULT)), -1, int(hold.get("id", 0)))
@@ -109,7 +109,7 @@ static func resume_departure(repo: DataRepository, state: GameState, code: Strin
 	entry.dest_x_m = dest.x
 	entry.dest_y_m = dest.y
 	entry.order = ArmySystem.ORDER_MARCH
-	entry.clear("facing_deg")
+	entry.unset("facing_deg")
 	ArmyRoute.clear_route(entry)
 	var here := entry.at()
 	var waypoints := MarchRoute.from_pairs(departure.get("waypoints_m", []))
@@ -331,7 +331,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 							current.facing_deg = ArmyRoute.facing_to(saved.at(), before.at)
 						if current.holds("hold_after"):
 							var hold: Dictionary = current.hold_after
-							current.clear("hold_after")
+							current.unset("hold_after")
 							current.facing_deg = posmod(int(hold.get("facing", 0)), 360)
 							if int(hold.get("id", 0)) >= current.stance_order_id:
 								ArmyRoute.apply_hold(current, String(hold.get("stance", ArmySystem.STANCE_DEFAULT)), -1, int(hold.get("id", 0)))
@@ -377,7 +377,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 				if not waypoints.is_empty() or route.size() > 1:
 					current.march_part().route_m = MarchRoute.to_pairs(route)
 				elif current.march != null:
-					current.march.clear("route_m")
+					current.march.unset("route_m")
 			# pursuit bounds: a bound reached halts the march, today's saved walk included
 			if not current.tie_read().battle_retreat and current.tie_read().disengaging != 1 \
 					and BattleTaskSystem.credit_pursuit(repo, state, code, walked.metres, walked.stopped_by):
@@ -401,7 +401,7 @@ static func __packing(entry: Regiment) -> bool:
 
 static func __drop_departure(entry: Regiment) -> void:
 	if entry.march != null:
-		entry.march.clear("departure")
+		entry.march.unset("departure")
 
 
 ## Make `to` carry each of `keys` as `from` does: saved where `from` saves it, gone where not.
@@ -554,8 +554,8 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 			_stop_blocked(entry, here, waiting_on)
 			return true
 	elif entry.march != null:
-		entry.march.clear("waited")
-		entry.march.clear("wait_on")
+		entry.march.unset("waited")
+		entry.march.unset("wait_on")
 	var left := MarchRoute.length_from(here, path)
 	var days := int(ceil(left / float(full)))
 	var step: int = mini(full, int(ceil(left / float(maxi(days, 1))))) \
@@ -645,8 +645,8 @@ static func _stop_blocked(entry: Regiment, at: Vector2i, blocker: String) -> voi
 	entry.order = ArmySystem.ORDER_GARRISON
 	ArmyRoute.clear_route(entry)
 	ArmyRoute.drop_hold(entry)
-	entry.march_part().clear("waited")
-	entry.march_part().clear("wait_on")
+	entry.march_part().unset("waited")
+	entry.march_part().unset("wait_on")
 	entry.march_part().road_blocked_by = blocker
 
 

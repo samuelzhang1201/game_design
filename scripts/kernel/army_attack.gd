@@ -54,12 +54,12 @@ static func follow_day(repo: DataRepository, state: GameState) -> Array:
 		var battle := BattleSystem.battle_of(state, code)
 		if not battle.is_empty():
 			if BattleRules.side_of(battle, foe) != "":
-				Regiment.edit_of(state, code).clear("follow_foe")   # it has reached him
+				Regiment.edit_of(state, code).unset("follow_foe")   # it has reached him
 			continue
 		var end := __end_of(repo, state, code, foe)
 		if end != "":
 			var entry := Regiment.edit_of(state, code)
-			entry.clear("follow_foe")
+			entry.unset("follow_foe")
 			if entry.order == ArmySystem.ORDER_MARCH and not entry.tie_read().battle_retreat:
 				ArmyRoute.set_garrison(repo, state, code)
 			said.append(Msg.make(end, {"regiment": code, "foe": name_of(repo, state, foe),

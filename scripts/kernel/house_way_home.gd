@@ -24,7 +24,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 		var entry: Regiment = state.regiments[code]
 		if entry.service_read().holds("cut_off") and not HouseLevies.on_its_own(state, code):
 			entry = Regiment.edit_of(state, code)
-			entry.service_part().clear("cut_off")   # the king leads it now: it halts before an enemy again
+			entry.service_part().unset("cut_off")   # the king leads it now: it halts before an enemy again
 		var march := entry.march_read()
 		var foe := march.halted_by
 		var halt_aim: Array = march.halt_aim_m if march.holds("halt_aim_m") else [-1, -1]

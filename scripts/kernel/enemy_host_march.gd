@@ -35,8 +35,8 @@ static func station_at_town(repo: DataRepository, state: GameState, code: String
 	entry.dest_x_m = entry.x_m
 	entry.dest_y_m = entry.y_m
 	if entry.march != null:
-		entry.march_part().clear("route_m")
-		entry.march_part().clear("waypoints_m")
+		entry.march_part().unset("route_m")
+		entry.march_part().unset("waypoints_m")
 	return true
 
 

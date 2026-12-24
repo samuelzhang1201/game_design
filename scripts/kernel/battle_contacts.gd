@@ -158,16 +158,16 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 			var marching := e.order == ArmySystem.ORDER_MARCH
 			if not marching and e.tie_read().holds("disengaging"):
 				e = Regiment.edit_of(state, code)
-				e.tie_part().clear("disengaging")
+				e.tie_part().unset("disengaging")
 			if e.tie_read().holds("let_go_until"):
 				if state.absolute_day() <= e.tie_read().let_go_until:
 					continue
 				e = Regiment.edit_of(state, code)
-				e.tie_part().clear("let_go_until")
-				e.tie_part().clear("let_go")
+				e.tie_part().unset("let_go_until")
+				e.tie_part().unset("let_go")
 			if e.tie_read().holds("let_go") and (not marching or BattleRetreat.separated(repo, state, code,
 					e.tie_read().let_go.filter(func(c: Variant) -> bool: return Units.can_fight(repo, state, String(c))))):
-				Regiment.edit_of(state, code).tie_part().clear("let_go")
+				Regiment.edit_of(state, code).tie_part().unset("let_go")
 	var mine: Array = state.regiments.keys().filter(func(c: Variant) -> bool:
 		var tie: Regiment.BattleTie = state.regiments[c].tie_read()
 		return Units.can_fight(repo, state, String(c)) and not (tie.holds("let_go") or tie.holds("let_go_until")))
@@ -415,7 +415,7 @@ static func _fields_sig(repo: DataRepository, state: GameState) -> int:
 static func _unit_sig(repo: DataRepository, state: GameState, code: String) -> int:
 	var entry := Units.record(state, code).clone() as Regiment
 	if entry.tie != null:
-		entry.tie.clear("contact_declined")
+		entry.tie.unset("contact_declined")
 		if entry.tie.to_dict().is_empty():
 			entry.tie = null   # a tie that held only the standoffs reads as none
 	return hash([code, entry.fingerprint(), Units.row(repo, code, state), ArmySystem.fit_count(repo, state, code),

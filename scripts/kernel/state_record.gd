@@ -148,7 +148,7 @@ func keep(field: String) -> void:
 
 ## Put `field` back at rest and no longer held: the save no longer carries it (a Dictionary
 ## row's erase). A writer, so it touches first.
-func clear(field: String) -> void:
+func unset(field: String) -> void:
 	touch()
 	set(field, __apart(__plan().blank.get(field)))
 	_let_go(field)

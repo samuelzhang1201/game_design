@@ -25,7 +25,7 @@ static func lay_out_old(repo: DataRepository, state: GameState, battle: Dictiona
 				entry = Regiment.edit_of(state, code)
 				entry.extra.erase("group_next_slot")
 				if entry.tie != null:
-					entry.tie.clear("charge")
+					entry.tie.unset("charge")
 			if entry != null and entry.tie_read().withdrawal_cause == "rout":
 				battle.get_or_add("broken", {})[code] = state.absolute_day()
 	var formed: Dictionary = battle.get("formed_day", {}).duplicate()

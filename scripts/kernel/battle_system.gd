@@ -158,7 +158,7 @@ static func settle_stances(state: GameState) -> void:
 			if (table[code] as Regiment).holds("stance_next"):
 				var e := Regiment.edit_of(state, code)
 				e.stance = e.stance_next
-				e.clear("stance_next")
+				e.unset("stance_next")
 
 
 ## The battle's place in words, for the reasons and the report: `b` is a
@@ -469,8 +469,8 @@ static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Dictiona
 				continue
 			var entry := Regiment.edit_of(state, code)
 			if entry != null:
-				entry.tie_part().clear("battle_retreat")
-				entry.tie_part().clear("withdrawal_cause")
+				entry.tie_part().unset("battle_retreat")
+				entry.tie_part().unset("withdrawal_cause")
 				entry.tie_part().let_go = (b["def" if side == "att" else "att"] as Array).duplicate()
 			BattleReport.leave(state, b, code)
 			left.append({"code": code, "side": side, "why": "withdrawn"})

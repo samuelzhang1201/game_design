@@ -43,7 +43,7 @@ static func refresh(repo: DataRepository, state: GameState, code: String, entry:
 	# Re-select town urgency after higher-priority contexts on every substep.
 	if gait != null and (gait.until == "town_clear" \
 			or not holds(repo, state, code, entry, gait)):
-		entry.clear("gait")
+		entry.unset("gait")
 		gait = null
 	if gait != null or entry.order != ArmySystem.ORDER_MARCH \
 			or ArmyRoute.is_naval(repo, state, code):

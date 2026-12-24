@@ -348,10 +348,10 @@ func test_a_flat_part_inside_a_flat_part_lies_in_the_same_row() -> void:
 func test_clear_puts_a_field_back_at_rest_and_out_of_the_save() -> void:
 	var c := Column.new()
 	c.read({"order": "march", "halt_day": 3, "waypoints": [[1, 2]]})
-	c.route.clear("waypoints")
+	c.route.unset("waypoints")
 	assert_eq(c.to_dict(), {"order": "march", "halt_day": 3})
 	var held := Camp.new()
 	held.set_breach(0)
 	assert_true(held.holds("breach"))
-	held.clear("breach")
+	held.unset("breach")
 	assert_false(held.holds("breach"), "no longer held")

@@ -587,8 +587,8 @@ static func _wet(state: GameState, code: String) -> void:
 	if eats == null or not (eats.holds("supply_dry") or eats.holds("supply_fed")):
 		return
 	var marks := Regiment.edit_of(state, code).provisions_part()
-	marks.clear("supply_dry")
-	marks.clear("supply_fed")
+	marks.unset("supply_dry")
+	marks.unset("supply_fed")
 
 
 ## The month's purchases from the houses on `rec` (a line, or the figures of a

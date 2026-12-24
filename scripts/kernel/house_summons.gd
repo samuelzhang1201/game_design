@@ -274,7 +274,7 @@ static func __start(repo: DataRepository, state: GameState, result: Dictionary) 
 		var entry := Regiment.edit_of(state, code)
 		var service := entry.service_part()
 		service.service = {"from_day": from_day}
-		service.clear("going_home")
+		service.unset("going_home")
 		if not state.couriers.any(func(c: Dictionary) -> bool: return CourierSystem.has_recipient(c, code)):
 			for mark: String in HouseLevies.PLACE_MARKS:
 				entry.clear(mark)

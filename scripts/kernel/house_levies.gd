@@ -118,8 +118,8 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 				var home := Regiment.edit_of(state, code).service_part()
 				if int(home.service["from_day"]) < spring:
 					home.free_days = free
-				home.clear("service")
-				home.clear("going_home")
+				home.unset("service")
+				home.unset("going_home")
 			continue
 		if today >= int(service.service["from_day"]) and service.free_days > 0 \
 				and not (state.regiments[code] as Regiment).tie_read().captured:
@@ -171,7 +171,7 @@ static func send_home(repo: DataRepository, state: GameState, family: String, co
 			continue
 		sent.append(code)
 		if state.absolute_day() < int(seen.service_read().service["from_day"]):
-			Regiment.edit_of(state, code).service_part().clear("service")
+			Regiment.edit_of(state, code).service_part().unset("service")
 			continue
 		early = early or seen.service_read().free_days > 0
 		var why := Msg.make("army.task.sent_home", {"house": family})
@@ -284,9 +284,9 @@ static func settle_owners(repo: DataRepository, state: GameState) -> void:
 		var was := service.house
 		service.house = holder
 		if holder == crown:
-			service.clear("service")
-			service.clear("going_home")
-			service.clear("cut_off")
+			service.unset("service")
+			service.unset("going_home")
+			service.unset("cut_off")
 		elif was == crown:
 			if at.is_empty():
 				at = LedgerLinks.regiment_provinces(repo, state)
@@ -384,7 +384,7 @@ static func defend_day(repo: DataRepository, state: GameState) -> void:
 				continue
 			if standing and home:
 				if (state.regiments[code] as Regiment).service_read().holds("cut_off"):
-					Regiment.edit_of(state, code).service_part().clear("cut_off")
+					Regiment.edit_of(state, code).service_part().unset("cut_off")
 				continue
 			var goal := HouseWayHome.home_m(repo, state, code)
 			if (state.regiments[code] as Regiment).service_read().holds("cut_off"):

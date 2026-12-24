@@ -46,14 +46,14 @@ static func stop_withdrawal(state: GameState, code: String) -> void:
 		return
 	if entry.tie_read().holds("withdrawal_cause"):
 		entry = Regiment.edit_of(state, code)
-		entry.tie_part().clear("withdrawal_cause")
+		entry.tie_part().unset("withdrawal_cause")
 	if not entry.tie_read().battle_retreat:
 		return
 	entry = Regiment.edit_of(state, code)
-	entry.tie_part().clear("battle_retreat")
-	entry.tie_part().clear("disengaging")
+	entry.tie_part().unset("battle_retreat")
+	entry.tie_part().unset("disengaging")
 	if entry.march != null:
-		entry.march.clear("departure")
+		entry.march.unset("departure")
 	BattleContacts.halt(state, code)
 
 
@@ -174,8 +174,8 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds :=
 			else:
 				var gone := Regiment.edit_of(state, code)
 				if gone != null and gone.tie != null:
-					gone.tie.clear("battle_retreat")
-					gone.tie.clear("withdrawal_cause")
+					gone.tie.unset("battle_retreat")
+					gone.tie.unset("withdrawal_cause")
 				if ArmySystem.fit_count(repo, state, code) > 0 and (why in FLED or String(b.get("town", "")) != "" \
 						or not separated(repo, state, code, b[other])):
 					BattleBreak.let_go(repo, state, code, b[other])
