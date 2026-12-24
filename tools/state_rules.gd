@@ -337,8 +337,13 @@ static func __court(repo: DataRepository, state: GameState, out: Array[String]) 
 		__want(out, who == "" or state.characters.has(who), "%s is %s, nobody known" % [seat, who])
 	for flow: String in state.governors:
 		__want(out, state.characters.has(state.governors[flow]) and repo.ledger_governance.has(flow), "%s is governed by %s" % [flow, state.governors[flow]])
-	for tie: Dictionary in state.relationships:
-		__want(out, state.characters.has(tie["from"]) and state.characters.has(tie["to"]), "a tie between %s and %s" % [tie["from"], tie["to"]])
+	var tied := {}
+	for tie in state.relationships:
+		var two := "%s and %s" % [tie.from, tie.to]
+		__want(out, state.characters.has(tie.from) and state.characters.has(tie.to), "a tie between %s" % two)
+		__want(out, not tied.has(two), "two ties from one to the other: %s" % two)
+		__want(out, not Msg.is_blank(tie.why()), "a tie without a reason: %s" % two)
+		tied[two] = true
 
 
 ## Every figure is a number, and a pool is not below nothing.
