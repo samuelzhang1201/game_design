@@ -500,9 +500,9 @@ func test_battle_letters_are_capped_apart() -> void:
 	repo.balance["missive_keep_per_column"] = 2.0
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	s.missives.clear()
-	var first := MissiveLog.add(repo, s, MissiveLog.make("receipt", "credible", 1, {}, "r", []))
+	var first := MissiveLog.add(repo, s, MissiveLog.make("receipt", "credible", 1, MapTarget.point(Vector2.ZERO), "r", []))
 	for i in 5:
-		MissiveLog.add(repo, s, MissiveLog.make("battle", "credible", 1, {}, "b%d" % i, []))
+		MissiveLog.add(repo, s, MissiveLog.make("battle", "credible", 1, MapTarget.point(Vector2.ZERO), "b%d" % i, []))
 	var kinds: Array = s.missives.map(func(x: Dictionary) -> String: return String(x["kind"]))
 	assert_eq(kinds.count("battle"), 3, "missive_keep_battle caps the battle letters")
 	assert_eq(kinds.count("receipt"), 1, "a battle letter never pushes a receipt off")
@@ -514,7 +514,7 @@ func test_battle_letters_are_capped_apart() -> void:
 	assert_eq(titles, ["b2", "b3", "b4"])
 	# and the other kinds still run on their own cap
 	for i in 4:
-		MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 1, {}, "p%d" % i, []))
+		MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 1, MapTarget.point(Vector2.ZERO), "p%d" % i, []))
 	kinds = s.missives.map(func(x: Dictionary) -> String: return String(x["kind"]))
 	assert_eq(kinds.count("spy"), 2)
 	assert_eq(kinds.count("battle"), 3)
@@ -554,9 +554,9 @@ func test_delivered_battle_reports_share_battle_cap_and_preserve_general_letters
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	s.missives.clear()
 	s.couriers.clear()
-	var spy := MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", s.absolute_day(), {}, "Spy report", []))
-	var general := MissiveLog.add(repo, s, MissiveLog.make("council", "credible", s.absolute_day(), {}, "Council note", []))
-	MissiveLog.add(repo, s, MissiveLog.make("battle", "credible", s.absolute_day(), {}, "Local battle", []))
+	var spy := MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "Spy report", []))
+	var general := MissiveLog.add(repo, s, MissiveLog.make("council", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "Council note", []))
+	MissiveLog.add(repo, s, MissiveLog.make("battle", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "Local battle", []))
 	var at := KingSystem.position(s)
 	for i: int in 4:
 		var payload := {"battle_id": 700 + i, "day": s.absolute_day(), "event_tokens": [],
@@ -570,10 +570,10 @@ func test_delivered_battle_reports_share_battle_cap_and_preserve_general_letters
 	assert_eq(battles.size(), 3, "Local and delivered reports share missive_keep_battle")
 	assert_eq(battles.map(func(letter: Dictionary) -> String: return String(letter.title)), ["Remote battle 1", "Remote battle 2", "Remote battle 3"])
 	for i: int in 4:
-		MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", s.absolute_day(), {}, "Spy %d" % i, []))
+		MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "Spy %d" % i, []))
 	assert_eq(Play.letters(s, "spy").size(), 2, "General column cap still applies to spy letters")
 	assert_eq(Play.letters(s, "king_report").size(), 3, "General letters cannot evict delivered battle reports")
-	MissiveLog.add(repo, s, MissiveLog.make("battle", "credible", s.absolute_day(), {}, "Newest local battle", []))
+	MissiveLog.add(repo, s, MissiveLog.make("battle", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "Newest local battle", []))
 	battles = s.missives.filter(func(letter: Dictionary) -> bool: return letter.kind in ["battle", "king_report"])
 	assert_eq(battles.map(func(letter: Dictionary) -> String: return String(letter.title)), ["Remote battle 2", "Remote battle 3", "Newest local battle"])
 

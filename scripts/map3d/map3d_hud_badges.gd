@@ -47,7 +47,7 @@ func _cut() -> Array:
 		# The fog (Intel): a badge is a true output figure,
 		# so it wears only on land the crown controls. No session here — Intel
 		# and src.game.state() are kernel-side.
-		if Intel.level(ctx.repo, src.game.state(), {"kind": "manor", "cell": cell, "code": "", "x": 0, "y": 0}) != "full":
+		if Intel.level(ctx.repo, src.game.state(), MapTarget.manor(cell)) != "full":
 			continue
 		var ground := ctx.cell_ground(id)
 		if camera.is_position_behind(ground):

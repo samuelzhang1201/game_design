@@ -23,10 +23,6 @@ static func landing(key: String, n: int, targets: Array, scatter_m: float) -> Ve
 	return (targets[pick] as Vector2) + Vector2.from_angle(Map3DMarchLag.unit(k + "|a") * TAU) * r
 
 
-static func flight_s(dist: float, tune: Dictionary) -> float:
-	return clampf(dist / float(tune["speed_m"]), float(tune["min_s"]), float(tune["max_s"]))
-
-
 ## The arrow's point at share `s` of its flight: the straight line plus a parabola `apex` high at its middle.
 static func at(from: Vector3, to: Vector3, s: float, apex: float) -> Vector3:
 	return from.lerp(to, s) + Vector3.UP * 4.0 * apex * s * (1.0 - s)

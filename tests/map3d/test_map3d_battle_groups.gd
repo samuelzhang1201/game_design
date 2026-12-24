@@ -612,7 +612,7 @@ func test_physical_groups_keep_informed_attack_chains_and_slot_keys() -> void:
 		var anim: AnimationPlayer = group.figure.build.anims[0]
 		assert_true(anim.has_meta("chain"), "informed battle attack retains the arm's authored clip chain")
 		if anim.has_meta("chain"):
-			assert_eq(anim.get_meta("chain")["code"], "unit:" + str(group["slot"]))
+			assert_eq(Map3DClipChain.playing(anim).code, "unit:" + str(group["slot"]))
 	layer.play("unit", "GARRISON")
 	# Drain cancelled fixture guards before freeing their animation players.
 	await wait_process_frames(2)

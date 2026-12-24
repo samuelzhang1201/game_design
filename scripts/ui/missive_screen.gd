@@ -9,7 +9,7 @@ extends Control
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 
-signal show_requested(subject: Dictionary)
+signal show_requested(subject: MapTarget)
 ## A letter that tells a battle's end asks for its result.
 signal result_requested(battle_id: int)
 ## A note's press on the WAR ROOM's easel (board-only mode): the room opens
@@ -241,7 +241,7 @@ func _fill_desk() -> void:
 		return
 	# A letter about the LEDGER's books (an audit) has no place on the map:
 	# its button opens the LEDGER instead.
-	var about_books := String((m.get("subject", {}) as Dictionary).get("kind", "")) == "ledger"
+	var about_books := MissiveLog.subject_of(m).kind == MapTarget.Kind.LEDGER
 	%ShowOnMap.text = Words.say(session.kernel.data, session.kernel.state, "ui.missive.open_ledger") if about_books else Words.say(session.kernel.data, session.kernel.state, "ui.missive.show_on_map")
 	%LetterTitle.text = Words.text(session.kernel.data, session.kernel.state, m["title"])
 	%LetterMeta.text = "%s · %s" % [Words.text(session.kernel.data, session.kernel.state, Calendar.date_of_day(int(m["day"]))), Words.say(session.kernel.data, session.kernel.state, "ui.missive.column." + String(m["column"]))]
@@ -299,4 +299,4 @@ func _show_on_map() -> void:
 	if m.is_empty():
 		return
 	visible = false
-	show_requested.emit(m["subject"])
+	show_requested.emit(MissiveLog.subject_of(m))

@@ -164,7 +164,7 @@ func test_the_manor_subject_cache_matches_the_build() -> void:
 	LedgerResolvers.begin_memo()
 	var cached := LedgerLinks.manor_subj(data, cell)
 	LedgerResolvers.end_memo()
-	assert_eq(cached, LedgerLinks.manor_subj(data, cell))
+	assert_eq(str(cached), str(LedgerLinks.manor_subj(data, cell)))
 
 
 ## Intel.level, cached within a memo, matches the same
@@ -252,8 +252,8 @@ func test_the_read_memos_give_what_the_readers_give() -> void:
 	var truth := {}
 	for r: Dictionary in data.ledger_links:
 		truth[String(r["link_id"])] = Ledger.governor(data, s, r)
-	var subj_a := {"kind": "province", "code": MapManors.home_province(data, s)}
-	var subj_b := {"kind": "regiment", "code": String(s.regiments.keys()[0])}
+	var subj_a := MapTarget.province(MapManors.home_province(data, s))
+	var subj_b := MapTarget.regiment(String(s.regiments.keys()[0]))
 	var lvl_a := Intel.level(data, s, subj_a)
 	var lvl_b := Intel.level(data, s, subj_b)
 	var fact_a := Intel.fact(data, s, subj_a, "people", 1234)
@@ -265,9 +265,6 @@ func test_the_read_memos_give_what_the_readers_give() -> void:
 		assert_eq(LedgerResolvers.intel_level(data, s, subj_a), lvl_a)
 		assert_eq(LedgerResolvers.intel_level(data, s, subj_b), lvl_b)
 		assert_eq(Ledger.fact(data, s, subj_a, "people", 1234), fact_a)
-	LedgerResolvers.memo_subject_put("probe", subj_a, "a")
-	assert_eq(LedgerResolvers.memo_subject("probe", subj_a), [true, "a"])
-	assert_eq(LedgerResolvers.memo_subject("probe", subj_b), [false, null], "another subject is not found")
 	LedgerResolvers.end_memo()
 
 

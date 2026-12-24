@@ -181,16 +181,16 @@ static func sighting(repo: DataRepository, state: GameState, code: String) -> St
 			continue
 		if String(m["kind"]) != "spy":
 			continue
-		var prov := Intel.province_of(repo, state, m["subject"])
+		var about := MissiveLog.subject_of(m)
+		var prov := about.province_in(repo, state)
 		if prov == "" or MapOwnership.owner_of(repo, state, prov) != code:
 			continue
 		for f: Dictionary in m["facts"]:
 			if String(f["key"]) == "troops_foreign":
-				best = {"id": int(m["id"]), "fact": f, "day": int(m["day"]), "subject": m["subject"]}
+				best = {"id": int(m["id"]), "fact": f, "day": int(m["day"]), "at": about.at}
 	if best.is_empty():
 		return ""
-	var subj: Dictionary = best["subject"]
-	var place := Words.text(repo, state, Intel.place_label(repo, state, Vector2(float(subj.get("x", 0)), float(subj.get("y", 0)))))
+	var place := Words.text(repo, state, Intel.place_label(repo, state, Vector2(best["at"])))
 	var f: Dictionary = best["fact"]
 	var count := Words.say(repo, state, "ui.military.no_count") if int(f.get("hi", -1)) == 0 else Words.text(repo, state, Intel.text_of(f))
 	return Words.say(repo, state, "ui.military.spy_seen", {"count": count, "place": place, "date": Calendar.date_of_day(int(best["day"]))})

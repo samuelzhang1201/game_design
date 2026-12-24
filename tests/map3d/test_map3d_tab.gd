@@ -127,12 +127,12 @@ func test_a_3d_selection_opens_the_card_in_the_left_column() -> void:
 	var screen: CourtScreen = r.current_screen
 	var view := screen.map3d_view()
 	var code := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
-	view.object_selected.emit({"title": "x", "obj": {"kind": "burg", "code": code}})
+	view.object_selected.emit(MapTarget.burg(code))
 	await wait_process_frames(1)
 	assert_true(screen.detail_panel().visible, "the town's card, as a 2D click would open")
 	assert_false(screen.dashboard().visible, "in place of the dashboard")
 	var province := String(session.kernel.data.burgs[code]["province_code"])
-	view.province_selected.emit(province)
+	view.object_selected.emit(MapTarget.province(province))
 	await wait_process_frames(1)
 	assert_true(screen.detail_panel().visible, "a province's card too")
 

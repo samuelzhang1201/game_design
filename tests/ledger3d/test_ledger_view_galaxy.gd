@@ -1,7 +1,7 @@
 # tests/ledger3d/test_ledger_view_galaxy.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-const ArmyStarts := preload("res://tools/army_starts.gd")
+const ArmyStarts := preload("res://tools/map_import/army_starts.gd")
 ## The galaxy view. Headless
 ## instancing is fine: the dummy renderer draws nothing, the scene, its nodes
 ## and its maths are all there.
@@ -293,6 +293,19 @@ func test_link_width_uniform_follows_the_viewport() -> void:
 	var h := float(view._viewport.size.y)
 	assert_almost_eq(float(view.link_material().get_shader_parameter("px_per_dist")),
 		2.0 * tan(deg_to_rad(view.camera().fov) * 0.5) / h, 1e-7)
+
+
+## The council opens beside the LEDGER and the chart narrows: the chosen star's ring stays round
+## it, though the player has turned the camera and it frames nothing again.
+func test_a_narrower_chart_keeps_the_ring_on_its_star() -> void:
+	_show()
+	view.select("character:you")
+	view._process(0.0)
+	view._framed = false
+	view.size = Vector2(600, 600)
+	view._process(0.0)
+	assert_eq(view._hud._rings.size(), 1)
+	assert_almost_eq(view._hud._rings[0][0] as Vector2, view.screen_pos_of("character:you") as Vector2, Vector2.ONE)
 
 
 func test_a_drag_pins_the_star_and_moves_only_its_links() -> void:

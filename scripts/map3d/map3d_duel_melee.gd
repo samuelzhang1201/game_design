@@ -11,24 +11,22 @@ static func speed(anims: Array, scale: float) -> void:
 			anim.speed_scale = scale
 
 
-## The turn's strike is told once, `swing_lead` turn-clock seconds before its
+## The turn's strike is told once, `swing_lead_s` turn-clock seconds before its
 ## contact: a SWING onto `swings` (the whoosh before the blow).
-static func swing(turn: Map3DDuelBout.Turn, t: float, tune: Dictionary, swings: Array[Map3DDuelBout.Blow]) -> void:
-	if not turn.swung and t >= turn.contact_at - float(tune.get("swing_lead", 0.0)):
+static func swing(turn: Map3DDuelBout.Turn, t: float, tune: Map3DDuelTune, swings: Array[Map3DDuelBout.Blow]) -> void:
+	if not turn.swung and t >= turn.contact_at - tune.swing_lead_s:
 		turn.swung = true
 		swings.append(Map3DDuelBout.Blow.new("SWING", turn.striker))
 
 
-## The turn's blow meets: told as an impact; near the camera a burst shows at
-## the meeting point.
-static func contact(turn: Map3DDuelBout.Turn, tune: Dictionary, impacts: Array[Map3DDuelBout.Blow], bursts: Map3DImpactBursts) -> void:
+## The turn's blow meets: told as an impact, with a burst at the meeting
+## point (Map3DImpactBursts shows it only near the camera).
+static func contact(turn: Map3DDuelBout.Turn, tune: Map3DDuelTune, impacts: Array[Map3DDuelBout.Blow], bursts: Map3DImpactBursts) -> void:
 	var s := turn.striker
 	var d := turn.target
 	var h := maxf(s.h, d.h)
-	var at := (drawn(s) + drawn(d)) / 2.0 + Vector3.UP * h * float(tune.get("at_h", 0.5))  # where blade meets shield
+	var at := (drawn(s) + drawn(d)) / 2.0 + Vector3.UP * h * tune.impact_at_h  # where blade meets shield
 	impacts.append(Map3DDuelBout.Blow.new(turn.kind, s, d, at))
-	if tune.has("eye") and at.distance_to(tune["eye"]) > float(tune.get("near_m", INF)):
-		return  # far out: the hit-stop alone
 	if bursts != null:
 		bursts.burst(turn.kind, at, h)
 

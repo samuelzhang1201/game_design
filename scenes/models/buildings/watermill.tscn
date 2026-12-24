@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3D/buildings/watermill/watermill.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/roof_merchants.tres" id="roof"]
+[ext_resource type="Material" path="res://assets/3D/buildings/watermill/watermill_wall.tres" id="wall"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/window_town.tres" id="window"]
+[ext_resource type="Material" path="res://assets/3D/buildings/watermill/watermill_wheel.tres" id="wheel"]
+
+[node name="Watermill" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map: an undershot watermill at a river's bank. Map3DLayerHouses draws every watermill as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader). The mesh is built by tools/map3d/watermill/build_watermill.py, which lays it on the merchants' atlas; its origin is the water line at the middle of the wall the wheel turns before, the water towards +z. The wall's material is the mill's own: the merchants' wall that also takes the vertex colour (green on the pier) and darkens the stone as high as the water wets it. Surface 3 is all that turns, the shaft, the arms, the rims and the floats, about the axle at (3.0, 3.2, 1.5) along z, and wears a material of its own for that. The Houses node adds its colour variants and the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
+
+[node name="watermill_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("roof")
+surface_material_override/1 = ExtResource("wall")
+surface_material_override/2 = ExtResource("window")
+surface_material_override/3 = ExtResource("wheel")

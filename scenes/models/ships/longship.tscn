@@ -1,40 +1,12 @@
 [gd_scene format=3 uid="uid://dase58nntp0n3"]
 
-[ext_resource type="PackedScene" uid="uid://ctprsfnhpwuxk" path="res://assets/3D/ships/longship/longship.glb" id="1_glb"]
-[ext_resource type="Shader" uid="uid://df10qlt7iekp8" path="res://scripts/map3d/house_surface.gdshader" id="2_hkxr5"]
-[ext_resource type="Texture2D" uid="uid://dua7vi3iyk88l" path="res://assets/3D/ships/longship/longship_longship_atlas.jpg" id="3_7l15s"]
+[ext_resource type="PackedScene" uid="uid://ctprsfnhpwuxk" path="res://assets/3D/ships/longship/longship.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/ships/longship/longship_hull.tres" id="hull"]
+[ext_resource type="Material" path="res://assets/3D/ships/longship/longship_cloth.tres" id="cloth"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_hkxr5"]
-resource_name = "hh_ship_longship"
-render_priority = 0
-shader = ExtResource("2_hkxr5")
-shader_parameter/albedo_tex = ExtResource("3_7l15s")
-shader_parameter/albedo_color = Color(1, 1, 1, 1)
-shader_parameter/roughness = 0.9
-shader_parameter/use_vertex_color = false
-shader_parameter/use_normal = false
-shader_parameter/normal_depth = 1.0
-shader_parameter/role = 0
-shader_parameter/wall_tints = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-shader_parameter/roof_tints = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-shader_parameter/wall_count = 0
-shader_parameter/roof_count = 0
-shader_parameter/weather_on = 0.0
-shader_parameter/weather_blend = 0.0
-shader_parameter/weather_origin = Vector2(0, 0)
-shader_parameter/weather_m_per_px = 50.0
-shader_parameter/weather_step_px = 8.0
-shader_parameter/weather_snow_color = Color(0.91, 0.93, 0.94, 1)
-shader_parameter/weather_roof_snow = 0.85
-shader_parameter/weather_wet_dark = 0.22
-shader_parameter/bob_on = 1.0
-shader_parameter/bob_roll_deg = 3.0
-shader_parameter/bob_pitch_deg = 1.2
-shader_parameter/bob_heave_m = 0.3
-shader_parameter/bob_period_s = 6.0
+[node name="Longship" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map, a SHIP: a clinker-built oared galley of the northern isles, with one square sail. Map3DLayerHouses draws every one as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader); bob_on, set in both, rocks it on the swell about its origin, the waterline, which the layer floats on the sea (role ship). The mesh is built by tools/map3d/ships/build_longship.py, which lays it on the merchants' atlas; the bow is towards +x. Surface 0 is hull, timber and rigging, surface 1 the cloth, so that the sails can be coloured or left off by themselves. Both materials lift the atlas with an albedo_color above 1, and the vertex colour gives each plank and cloth its share of it. Its sizes are data/screens/map3d/map3d_houses.csv."
 
-[node name="Longship" unique_id=1101425785 instance=ExtResource("1_glb")]
-editor_description = "One house type of the 3D map. Map3DLayerHouses draws every house of this type as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader, edited here: texture, roughness, role 1 wall / 2 tile roof / 0 untinted). The Houses node adds its colour variants and the weather to its own copies at run time; its sizes are data/map3d_houses.csv. A SHIP: bob_on rocks it on the swell about its origin, the waterline, which the layer floats on the sea (role ship)."
-
-[node name="longship_export" parent="." index="0" unique_id=1328084361]
-surface_material_override/0 = SubResource("ShaderMaterial_hkxr5")
+[node name="longship_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("hull")
+surface_material_override/1 = ExtResource("cloth")

@@ -20,7 +20,7 @@ extends Control
 ## character's own scene when one exists, else the base scene.
 ##
 ## FULL-BODY ART: drop a real-alpha PNG at assets/2D/portraits/cast/full/<id>.png
-## (tools/clean_portrait_art.py turns raw exports into one) and the talk
+## (tools/art/clean_portrait_art.py turns raw exports into one) and the talk
 ## sheet stands that figure up (TalkPose). The chip above is what the
 ## occupants' row and the council seal show.
 
@@ -149,7 +149,7 @@ static func texture_for(id: String) -> Texture2D:
 	return _load_png(PNG_DIR + id + ".png")
 
 ## Full-body art for the conversation stage (assets/2D/portraits/cast/full/<id>.png,
-## produced by tools/clean_portrait_art.py). Null when the character has none.
+## produced by tools/art/clean_portrait_art.py). Null when the character has none.
 static func full_texture_for(id: String) -> Texture2D:
 	return _load_png(FULL_PNG_DIR + id + ".png")
 

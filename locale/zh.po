@@ -1314,6 +1314,10 @@ msgstr "{count}，全归{who}"
 msgid "card.house"
 msgstr "{house}家族"
 
+msgid "card.king.on_road"
+msgid_plural "card.king.on_road"
+msgstr[0] "在途中 — 前方还有 {n} 个途经点。"
+
 msgid "card.king.travel.following"
 msgstr "随军"
 
@@ -14955,10 +14959,6 @@ msgstr "声望"
 
 msgid "ui.info.street_preacher"
 msgstr "街头布道者"
-
-msgid "ui.king.on_road"
-msgid_plural "ui.king.on_road"
-msgstr[0] "在途中 — 前方还有 {n} 个途经点。"
 
 msgid "ui.king.title"
 msgstr "国王"

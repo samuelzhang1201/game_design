@@ -55,8 +55,9 @@ static func _keep_key(group: String) -> String:
 	return "missive_keep_per_column"
 
 
-static func subject(kind: String, code: String, cell: int, px: Vector2) -> Dictionary:
-	return {"kind": kind, "code": code, "cell": cell, "x": roundi(px.x), "y": roundi(px.y)}
+## What a letter is about. The letter keeps it as the save does; this and `make` are the only readers and writers of that form.
+static func subject_of(m: Dictionary) -> MapTarget:
+	return MapTarget.from_dict(m["subject"])
 
 
 static func exact(key: String, label: Variant, value: int) -> Dictionary:
@@ -75,11 +76,11 @@ static func words(key: String, label: Variant, text: Variant) -> Dictionary:
 	return {"key": key, "label": label, "text": text}
 
 
-## A letter. `actions` are the orders it offers, each {action_code, params,
+## A letter about `subject`. `actions` are the orders it offers, each {action_code, params,
 ## label: Msg}; a letter that offers none has no `actions` field.
-static func make(kind: String, col: String, day: int, subj: Dictionary, title: Variant,
+static func make(kind: String, col: String, day: int, subject: MapTarget, title: Variant,
 		facts: Array, actions: Array = []) -> Dictionary:
-	var m := {"kind": kind, "column": col, "day": day, "subject": subj, "title": title,
+	var m := {"kind": kind, "column": col, "day": day, "subject": subject.to_dict(), "title": title,
 		"facts": facts.duplicate(true)}
 	if not actions.is_empty():
 		m["actions"] = actions.duplicate(true)

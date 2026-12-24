@@ -1425,6 +1425,11 @@ msgstr "{count}, all {who}'s"
 msgid "card.house"
 msgstr "House {house}"
 
+msgid "card.king.on_road"
+msgid_plural "card.king.on_road"
+msgstr[0] "On the road — {n} waypoint ahead."
+msgstr[1] "On the road — {n} waypoints ahead."
+
 msgid "card.king.travel.following"
 msgstr "Following"
 
@@ -1909,7 +1914,7 @@ msgstr "Formal Petition"
 msgid "council.seat.admiral.label"
 msgstr "Admiral"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "council.seat.chancellor.label"
 msgstr "Chancellor"
 
@@ -1964,7 +1969,7 @@ msgstr "The levies grow soft. Quality stands at {value} — I would not march th
 msgid "council.template.concern_church_opinion.any.0.text"
 msgstr "The pulpits grow cold toward us. The church's regard stands at {value}."
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "council.template.concern_grain.any.0.text"
 msgstr "Grain stores stand at {value} — thinner than I would like with winter ahead."
 
@@ -3237,7 +3242,7 @@ msgstr "Content"
 msgid "council.trait.amb_content.notes"
 msgstr "Never initiates a faction. Can still be recruited into one."
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "council.trait.amb_ruthless.label"
 msgstr "Ruthlessly Ambitious"
 
@@ -3716,7 +3721,7 @@ msgstr "Punish a courtier"
 msgid "data.action.character_reward.label"
 msgstr "Reward a courtier"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.action.council_consult.label"
 msgstr "Ask the council for advice"
 
@@ -3849,7 +3854,7 @@ msgstr "Set a war workshop's rate"
 msgid "data.army_order.army_march.hint"
 msgstr "Then click where on the map to send it"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.army_order.army_march.label"
 msgstr "March…"
 
@@ -3874,7 +3879,7 @@ msgstr "The line contracts and gives ground to keep its order."
 msgid "data.battle_choice.ev_31.rally.effects_text"
 msgstr "Pay 7 gold; gain 8 morale."
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.battle_choice.ev_31.rally.label"
 msgstr "Promise a rallying bounty"
 
@@ -4052,7 +4057,7 @@ msgstr "Stop the dangerous work"
 msgid "data.battle_choice.ev_36.stop.reason"
 msgstr "The crew abandons the unsafe tunnel."
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.battle_order.attack.label"
 msgstr "All-out attack"
 
@@ -4071,7 +4076,7 @@ msgstr "Offer our surrender"
 msgid "data.battle_task.advance.label"
 msgstr "Steady advance"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.battle_task.charge.label"
 msgstr "Frontal charge"
 
@@ -4120,7 +4125,7 @@ msgstr "Harbour"
 msgid "data.building.loom.label"
 msgstr "Loom house"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.building.manor_house.label"
 msgstr "Manor house"
 
@@ -4169,7 +4174,7 @@ msgstr "The Crown's Credit"
 msgid "data.card_section.ground.label"
 msgstr "The Ground"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.card_section.holding.label"
 msgstr "The Holding"
 
@@ -4206,7 +4211,7 @@ msgstr "The Town"
 msgid "data.card_section.trade.label"
 msgstr "Trade"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.carry_load.10.label"
 msgstr "10 days"
 
@@ -4240,7 +4245,7 @@ msgstr "heard before the throne spoke"
 msgid "data.chapter_choice.c0_01.hear.effects.6"
 msgstr "a king who listened first"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.chapter_choice.c0_01.hear.label"
 msgstr "Let every office speak before I do"
 
@@ -8423,7 +8428,7 @@ msgstr "Hold fast"
 msgid "data.drill.garrison.label"
 msgstr "On guard"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.drill.march.label"
 msgstr "On the march"
 
@@ -8466,7 +8471,7 @@ msgstr "Fur camp"
 msgid "data.estate.furs.3.label"
 msgstr "Great fur camp"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.estate.grain.1.label"
 msgstr "Croft"
 
@@ -8542,7 +8547,7 @@ msgstr "Great woods"
 msgid "data.event_choice.ev_01.accept.effects.1"
 msgstr "touched by plain gratitude"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.event_choice.ev_01.accept.label"
 msgstr "Accept them with thanks"
 
@@ -9101,7 +9106,7 @@ msgstr "the trade tolls"
 msgid "data.flow.works.label"
 msgstr "the building works"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.flow.workshop.label"
 msgstr "the war workshops"
 
@@ -9117,7 +9122,7 @@ msgstr "Fisheries"
 msgid "data.focus.furs.label"
 msgstr "Trapping"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.focus.grain.label"
 msgstr "Grain fields"
 
@@ -9145,7 +9150,7 @@ msgstr "Timber"
 msgid "data.folio_section.arms.label"
 msgstr "Arms and armour"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.folio_section.composition.label"
 msgstr "Composition"
 
@@ -9167,7 +9172,7 @@ msgstr "Diamond guard"
 msgid "data.formation.double_rank.label"
 msgstr "Compact double rank"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.formation.line.label"
 msgstr "Extended line"
 
@@ -9180,7 +9185,7 @@ msgstr "avalanche"
 msgid "data.hazard_kind.dearth.label"
 msgstr "lean year"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.hazard_kind.disease.label"
 msgstr "plague"
 
@@ -9802,7 +9807,7 @@ msgstr "Towns"
 msgid "data.icon.towns.tooltip"
 msgstr "The realm's townsfolk: everyone living inside a burg's walls or streets."
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.icon.treasury.label"
 msgstr "Crown gold"
 
@@ -9872,7 +9877,7 @@ msgstr "Held by"
 msgid "data.intel_fact.output.label"
 msgstr "Goods a month"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.intel_fact.people.label"
 msgstr "People"
 
@@ -10014,7 +10019,7 @@ msgstr "Breastplate"
 msgid "data.kit.infantry.cuirass.note"
 msgstr "riveted plate over a padded coat"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.kit.infantry.helmet.label"
 msgstr "Close helm"
 
@@ -10168,7 +10173,7 @@ msgstr "Tariff rate"
 msgid "data.law.tax_rate.cost_ops.0"
 msgstr "re-cutting the tax rolls"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.law.tax_rate.label"
 msgstr "Tax rate"
 
@@ -10247,7 +10252,7 @@ msgstr "the heavy horse is called to the banner"
 msgid "data.law_effect.justice_severity.any.peasant_contentment.0.reason"
 msgstr "the people feel the courts' temper"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.law_effect.justice_severity.any.unrest.0.reason"
 msgstr "the villages weigh the courts"
 
@@ -10377,7 +10382,7 @@ msgstr "cloth for the badges: per 1,000 men under the law"
 msgid "data.ledger_action.builds.governor_set.0.label"
 msgstr "Give it to"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.ledger_action.civil_goods.goods_buy.0.label"
 msgstr "Buy {gold} gold of civil goods"
 
@@ -10474,7 +10479,7 @@ msgstr "Run it in full"
 msgid "data.ledger_cluster.court.label"
 msgstr "Court"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.ledger_cluster.economy.label"
 msgstr "Economy"
 
@@ -10490,7 +10495,7 @@ msgstr "All"
 msgid "data.ledger_lens.court.label"
 msgstr "Court"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.ledger_lens.economy.label"
 msgstr "Economy"
 
@@ -10500,7 +10505,7 @@ msgstr "Intelligence"
 msgid "data.ledger_lens.war.label"
 msgstr "War"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.ledger_loop.famine.label"
 msgstr "hunger: empty stores feed unrest and the fields fall behind"
 
@@ -10564,7 +10569,7 @@ msgstr "Markets"
 msgid "data.ledger_type.market.label_one"
 msgstr "Market"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.ledger_type.peasants.label"
 msgstr "Peasants"
 
@@ -10637,7 +10642,7 @@ msgstr "Ashvale Parlor"
 msgid "data.location.ashvale_parlor.notes"
 msgstr "Where the nobility trades favors over wine."
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.location.council_chamber.label"
 msgstr "Council Chamber"
 
@@ -10692,7 +10697,7 @@ msgstr "War Room"
 msgid "data.location.war_room.notes"
 msgstr "Maps, musters, and the men who read them."
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.manor_section.holding.label"
 msgstr "The Holding"
 
@@ -10714,7 +10719,7 @@ msgstr "the quartermaster's billets"
 msgid "data.order_cost.army_march.cost.0"
 msgstr "the column's provisions on the road"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.order_cost.army_recruit.cost.0"
 msgstr "military recruitment filing"
 
@@ -10868,7 +10873,7 @@ msgstr "the letter under the great seal"
 msgid "data.order_cost.workshop_rate.cost.0"
 msgstr "the workshop's reeve re-sets his fires"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.parley_clause.herald_safety.label"
 msgstr "Herald safety"
 
@@ -10896,7 +10901,7 @@ msgstr "Exchange"
 msgid "data.prisoner_term.exchange.reason"
 msgstr "The family welcomes the fulfilled exchange and return to civilian life."
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.prisoner_term.ransom.label"
 msgstr "Ransom"
 
@@ -10909,14 +10914,14 @@ msgstr "Release"
 msgid "data.prisoner_term.release.reason"
 msgstr "The family thanks the captor for release and forgone ransom."
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.region.crown_district.label"
 msgstr "The Crown District"
 
 msgid "data.stance.evade.label"
 msgstr "Evade"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.stance.hold.label"
 msgstr "Hold"
 
@@ -10929,7 +10934,7 @@ msgstr "Destroy"
 msgid "data.task_kind.raid.label"
 msgstr "Raid"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.task_kind.search.label"
 msgstr "Search"
 
@@ -11092,7 +11097,7 @@ msgstr "the one voice he trusts entire"
 msgid "data.tie.you.char_princess.reason"
 msgstr "his only child, grown distant since her mother died"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.tie.you.char_queen.reason"
 msgstr "a marriage that merged crown and counting-house"
 
@@ -11186,7 +11191,7 @@ msgstr "Chivalry tier 3: dues are collected in good faith"
 msgid "data.tier_effect.renaissance.1.adopt_permille.any.reason"
 msgstr "Renaissance tier 1: new things are adopted more cheaply"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.tier_effect.renaissance.1.arm_power_permille.artillery.reason"
 msgstr "Renaissance tier 1: cannon founders and gunnery manuals"
 
@@ -11247,7 +11252,7 @@ msgstr "Recruits"
 msgid "data.training_grade.50.label"
 msgstr "Well drilled"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.training_grade.80.label"
 msgstr "Elite"
 
@@ -11257,7 +11262,7 @@ msgstr "Militia"
 msgid "data.war_mark.battlefields.note"
 msgstr "an old battlefield"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.war_mark.brigands.note"
 msgstr "a gang of brigands on the roads"
 
@@ -11312,7 +11317,7 @@ msgstr "Blizzard"
 msgid "data.weather.blizzard.road_words"
 msgstr "the roads all but shut"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.weather.clear.label"
 msgstr "Clear"
 
@@ -11334,7 +11339,7 @@ msgstr "Snow"
 msgid "data.weather.snow.road_words"
 msgstr "the roads are slow and cold"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.workshop_rate.0.word"
 msgstr "cold"
 
@@ -11440,7 +11445,7 @@ msgstr "Tax income"
 msgid "data.world_field.metrics_tax_rate.label"
 msgstr "Tax rate"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "data.world_field.metrics_treasury.label"
 msgstr "Treasury"
 
@@ -13176,7 +13181,7 @@ msgstr "taken by {by}: siege of {town}"
 msgid "manor.reason.work_stopped"
 msgstr "the work stopped by the crown"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "map.biome.0.label"
 msgstr "Marine"
 
@@ -13426,7 +13431,7 @@ msgstr "White sand"
 msgid "map.good.wine.label"
 msgstr "Wine"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "map.good.wood.label"
 msgstr "Wood"
 
@@ -13493,7 +13498,7 @@ msgstr "Fleet"
 msgid "map.unit_type.heavy_infantry.label"
 msgstr "Heavy infantry"
 
-#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "map.unit_type.infantry.label"
 msgstr "Infantry"
 
@@ -15631,11 +15636,6 @@ msgstr "Standing"
 msgid "ui.info.street_preacher"
 msgstr "Street preacher"
 
-msgid "ui.king.on_road"
-msgid_plural "ui.king.on_road"
-msgstr[0] "On the road — {n} waypoint ahead."
-msgstr[1] "On the road — {n} waypoints ahead."
-
 msgid "ui.king.title"
 msgstr "The king"
 
@@ -16413,7 +16413,7 @@ msgstr "Back to the notice"
 msgid "ui.scene.hud.bottom_bar.bar.row.families.text"
 msgstr "FAMILIES"
 
-#. a scene's own text, by scene, node and property (SceneWords; tools/scene_words.py; I18N step 24e)
+#. a scene's own text, by scene, node and property (SceneWords; tools/words/scene_words.py; I18N step 24e)
 msgid "ui.scene.hud.bottom_bar.bar.row.heights.text"
 msgstr "HEIGHTS"
 

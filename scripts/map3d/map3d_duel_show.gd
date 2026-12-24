@@ -446,14 +446,11 @@ func __play(r: Dictionary, speed: float) -> void:
 
 ## A blow of `s` on `d` lands (`kind` HIT or BLOCK): the layer's impact burst and its clash or thud.
 func __land(s: Map3DDuellist, d: Map3DDuellist, kind: String) -> void:
-	var tune := Map3DDuelDriver.tune_of(__ctx.repo)
-	if __cam.camera != null:
-		tune["eye"] = __cam.camera.global_position
 	var turn := Map3DDuelBout.Turn.new()
 	turn.striker = s
 	turn.target = d
 	turn.kind = kind
 	var impacts: Array[Map3DDuelBout.Blow] = []
-	Map3DDuelMelee.contact(turn, tune, impacts, __duels.bursts if __duels != null else null)
+	Map3DDuelMelee.contact(turn, Map3DDuelTune.of(__ctx.repo), impacts, __duels.bursts if __duels != null else null)
 	if __duels != null:
 		__duels.sound.play_impacts(__ctx.repo, __cam.camera, impacts)

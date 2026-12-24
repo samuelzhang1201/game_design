@@ -154,14 +154,14 @@ func _opened(list: Array, stacks: Array) -> Array:
 
 ## A click on `picked`: true when it was a closed stack, which opens instead of
 ## being chosen. A click on anything but a card of the open stack closes that one.
-func opens_stack(picked: Dictionary) -> bool:
-	var code := String(picked.get("code", ""))
-	var closed := String(picked.get("kind", "")) == "stack"
+func opens_stack(picked: MapTarget) -> bool:
+	var code := picked.code if picked != null else ""
+	var closed := picked != null and picked.kind == MapTarget.Kind.STACK
 	var was := _open
 	if closed:
 		_open = code
 		_open_m = cam.distance
-	elif _open != "" and (String(picked.get("kind", "")) != "army" or _stacked.get(code, "") != _stacked.get(_open, "")):
+	elif _open != "" and (picked == null or picked.kind != MapTarget.Kind.REGIMENT or _stacked.get(code, "") != _stacked.get(_open, "")):
 		_open = ""
 	if _open != was: stack_toggled.emit()
 	return closed

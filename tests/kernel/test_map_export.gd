@@ -1,5 +1,5 @@
 extends GutTest
-## The default pack's generated files are what tools/import_azgaar.gd and tools/bake_manors.gd
+## The default pack's generated files are what tools/map_import/import_azgaar.gd and tools/bake_manors.gd
 ## make of its export: a table changed by hand, and not in the export, fails here instead of
 ## being lost at the next import.
 
@@ -13,7 +13,7 @@ func after_each() -> void:
 func test_the_export_makes_the_committed_pack() -> void:
 	var map := DataRepository.default_pack_id()
 	_delete(OUT)
-	_run_tool("res://tools/import_azgaar.gd", ["--map-id", map, "--json", _export_of(map)])
+	_run_tool("res://tools/map_import/import_azgaar.gd", ["--map-id", map, "--json", _export_of(map)])
 	_run_tool("res://tools/bake_manors.gd", ["--map", map])
 	var made := _files(OUT + "/data")
 	assert_has(made, "military/regiments.csv", "the import ran")
@@ -43,7 +43,7 @@ func _same_lines(made: String, committed: String) -> void:
 	var b := FileAccess.get_file_as_string(committed).split("\n")
 	for i in mini(a.size(), b.size()):
 		if a[i] != b[i]:
-			fail_test("%s line %d: the export makes\n%s\nthe pack has\n%s\nChange the export and import it (tools/NEW_MAP.md)."
+			fail_test("%s line %d: the export makes\n%s\nthe pack has\n%s\nChange the export and import it (tools/map_import/NEW_MAP.md)."
 				% [committed, i + 1, a[i], b[i]])
 			return
 	assert_eq(b.size(), a.size(), "%s: number of lines" % committed)

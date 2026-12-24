@@ -14,9 +14,9 @@ var _state: GameState  ## the game they fell in
 ## `battle` is over (-1: none, he only holds and fades). A front man falls by the first of them, which
 ## leaves his place to the man stepping up; one behind by the last, away from the man ahead of him. No DEATH
 ## clip: freed now, and the men stepping up do not wait. True when it lies as a body.
-func fall(child: Map3DPiece, art: Dictionary, tune: Dictionary, battle := -1, wait_s := 0.0) -> bool:
+func fall(child: Map3DPiece, art: Dictionary, tune: Map3DDuelTune, battle := -1, wait_s := 0.0) -> bool:
 	var anim: AnimationPlayer = child.build.anims[0] if not child.build.anims.is_empty() else null
-	var row := Map3DAnimator.row_of(tune.get("rows", {}), Map3DSituations.FALLEN)
+	var row := tune.clips.row(Map3DSituations.FALLEN)
 	var deaths: Array = Map3DClipChain.of_column(art, "duel").get(String(row.get("action", "")), [])
 	var clip := ""
 	if is_instance_valid(anim) and not deaths.is_empty():
@@ -34,8 +34,8 @@ func fall(child: Map3DPiece, art: Dictionary, tune: Dictionary, battle := -1, wa
 	body.yaw = child.build.node.rotation.y
 	body.spot = child.build.node.position
 	var lying := __lying_at(body)
-	body.fan = Map3DFall.turn_of(lying, float(tune.get("fall_fan", 0.0)))
-	body.aside = child.build.node.basis.x * child.build.height_m * float(tune.get("fall_aside", 0.0)) * (1.0 if lying % 2 == 0 else -1.0)
+	body.fan = Map3DFall.turn_of(lying, tune.fall.fan)
+	body.aside = child.build.node.basis.x * child.build.height_m * tune.fall.aside_h * (1.0 if lying % 2 == 0 else -1.0)
 	_bodies.append(body)
 	if wait_s <= 0.0:
 		__drop(body)
@@ -72,7 +72,7 @@ func watch(state: GameState) -> void:
 
 ## One frame: each body's clock runs on, holding back the men stepping up; one that lies still is not
 ## animated any more; one whose battle is over fades.
-func step(delta: float, running: bool, tune: Dictionary) -> void:
+func step(delta: float, running: bool, tune: Map3DDuelTune) -> void:
 	for body: Map3DFall.Body in _bodies.duplicate():
 		var child := body.child
 		if not is_instance_valid(child.build.node):
@@ -96,7 +96,7 @@ func step(delta: float, running: bool, tune: Dictionary) -> void:
 				anim.pause()
 		if body.fight >= 0:
 			continue
-		var a := Map3DFall.alpha(body.t - maxf(body.clip_s, body.over_t), float(tune["fall_hold"]), float(tune["fall_fade"]))
+		var a := Map3DFall.alpha(body.t - maxf(body.clip_s, body.over_t), tune.fall.hold_s, tune.fall.fade_s)
 		Map3DCourierRide.fade(child.build.node, a)
 		if a <= 0.0:
 			child.build.node.queue_free()

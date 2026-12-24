@@ -102,9 +102,9 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 	var sees_words := q >= int(repo.bal("spy_text_threshold"))
 	var facts: Array = []
 	var cell := MapEconomy.cell_at(repo, at)
-	var subj := MissiveLog.subject("point", "", -1, at)
+	var about := MapTarget.point(at)
 	if cell >= 0 and MapManors.is_manor(repo, cell):
-		subj = MissiveLog.subject("manor", MapManors.code_of(repo, cell), cell, at)
+		about = MapTarget.manor(cell, MapManors.code_of(repo, cell)).placed(at)
 		var line := RealmEconomy.line_of(repo, state, cell)
 		for key in ["people", "tax"]:
 			var lh := estimate(repo, int(line[key]), q, bias, _round_to(repo, key))
@@ -147,7 +147,7 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 		for key in ["foe_columns", "foe_troops"]:
 			var fl := estimate(repo, int(foes[key]), q, bias, _round_to(repo, key))
 			facts.append(MissiveLog.span(key, _label(repo, key), int(fl[0]), int(fl[1])))
-	return MissiveLog.make("spy", "credible" if credible else "rumour", state.absolute_day(), subj,
+	return MissiveLog.make("spy", "credible" if credible else "rumour", state.absolute_day(), about,
 		Msg.make("letter.title.spy", {"place": Intel.place_label(repo, state, at)}), facts)
 
 
@@ -214,7 +214,7 @@ static func reported_near(repo: DataRepository, state: GameState, at: Vector2i) 
 	var reach := int(round(repo.bal("spy_radius_km") * 1000.0))
 	return state.missives.any(func(letter: Dictionary) -> bool:
 		return String(letter["kind"]) == "spy" and state.absolute_day() - int(letter["day"]) <= int(repo.bal("ghost_keep_days")) \
-			and Units.within(at, ArmyRoute.pack_to_metres(repo, Vector2(float(letter["subject"].get("x", 0)), float(letter["subject"].get("y", 0)))), reach))
+			and Units.within(at, ArmyRoute.pack_to_metres(repo, Vector2(MissiveLog.subject_of(letter).at)), reach))
 
 
 ## A spy has arrived: draw his rolls (quality, then — for a rumour — the

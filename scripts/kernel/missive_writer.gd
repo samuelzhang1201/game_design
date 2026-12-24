@@ -34,7 +34,7 @@ static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said:
 			Weather.label_of(repo, Weather.at(repo, state, at, state.absolute_day()))))
 	# the crown's own orders received: ground truth
 	return MissiveLog.make("receipt", "truth", state.absolute_day(),
-		MissiveLog.subject("regiment", code, -1, at), Msg.make("letter.title.receipt", {"regiment": code}), facts)
+		MapTarget.regiment(code).placed(at), Msg.make("letter.title.receipt", {"regiment": code}), facts)
 
 
 ## A regiment's letter that its march after a foe has ended, and why (`said`, ArmyAttack.follow_day).
@@ -92,10 +92,8 @@ static func monthly(repo: DataRepository, state: GameState, tick: int) -> Dictio
 	if last >= 0:
 		facts.insert(1, MissiveLog.words("tax_change", Msg.make("letter.label.tax_change"), Msg.make("letter.gold_change", {"gold_signed": total - last})))
 	var home := MapManors.home_province(repo, state)
-	var prov: Dictionary = repo.provinces.get(home, {})
-	var centre := Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0)))
 	return MissiveLog.make("monthly", "truth", state.absolute_day(),
-		MissiveLog.subject("province", home, -1, centre),
+		MapTarget.province(home).on_map(repo),
 		# Titled by the MONTH, not just the season —
 		# three months a season would share "Steward's report — Spring, Year 1".
 		Msg.make("letter.title.monthly", {"season": Calendar.season_name(tick), "month": Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1], "year": Calendar.year_of(tick)}), facts)
@@ -105,7 +103,7 @@ static func monthly(repo: DataRepository, state: GameState, tick: int) -> Dictio
 ## each, what it withheld, its regard of the crown and its purse, all exact.
 static func dues_withheld(repo: DataRepository, state: GameState, families: Array) -> Dictionary:
 	var facts: Array = []
-	var subject := ""
+	var province := ""
 	for family: String in families:
 		var withheld := 0
 		for e: Dictionary in state.houses[family]["log"]:
@@ -115,12 +113,10 @@ static func dues_withheld(repo: DataRepository, state: GameState, families: Arra
 		facts.append(MissiveLog.exact("withheld@" + family, Msg.make("letter.label.house_withheld", house), withheld))
 		facts.append(MissiveLog.exact("regard@" + family, Msg.make("letter.label.house_regard", house), HouseContract.regard(repo, state, family)))
 		facts.append(MissiveLog.exact("purse@" + family, Msg.make("letter.label.house_purse", house), HouseContract.purse_of(state, family)))
-		if subject == "":
-			subject = house_province(repo, state, family)
-	var prov: Dictionary = repo.provinces.get(subject, {})
-	var centre := Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0)))
+		if province == "":
+			province = house_province(repo, state, family)
 	return MissiveLog.make("dues", "truth", state.absolute_day(),
-		MissiveLog.subject("province", subject, -1, centre),
+		MapTarget.province(province).on_map(repo),
 		Msg.make("letter.title.dues"), facts)
 
 
@@ -168,7 +164,6 @@ static func pay_missed(repo: DataRepository, state: GameState, owed: int, regime
 static func levy_ended(repo: DataRepository, state: GameState, project: Dictionary, ended: Dictionary) -> Dictionary:
 	var req: Dictionary = project["request"]
 	var town := String(req["assembly_town"])
-	var burg: Dictionary = repo.burgs[town]
 	var facts: Array = []
 	if state.army_roster.has(project["unit_code"]):
 		facts.append(MissiveLog.words("regiment", Msg.make("letter.label.levy_regiment"),
@@ -180,7 +175,7 @@ static func levy_ended(repo: DataRepository, state: GameState, project: Dictiona
 			else MissiveLog.words("gear", Msg.make("letter.label.levy_gear_lost"), Msg.make("letter.levy.gear_lost", {"town": town})))
 	facts.append(MissiveLog.exact("gold", Msg.make("letter.label.levy_gold"), int(project["quote"]["gold"])))
 	return MissiveLog.make("levy", "truth", state.absolute_day(),
-		MissiveLog.subject("burg", town, -1, Vector2(float(burg["x"]), float(burg["y"]))),
+		MapTarget.burg(town).on_map(repo),
 		Msg.make("letter.title.levy_ended", {"town": town}), facts)
 
 ## The lender's letter `months` before a loan's term (CrownLoans.settle_month):
@@ -235,7 +230,7 @@ static func security_said(security: Dictionary) -> Dictionary:
 	return Msg.make("letter.loan.security_tariff", {"town": String(security["burg"])})
 
 ## A house lender's province; any other lender's, the realm's home province.
-static func __lender_subject(repo: DataRepository, state: GameState, lender: String) -> Dictionary:
+static func __lender_subject(repo: DataRepository, state: GameState, lender: String) -> MapTarget:
 	if CrownLoans.lender_kind(repo, state, lender) == "house":
 		return __house_subject(repo, state, lender)
 	return _law_subject(repo, state)
@@ -264,11 +259,8 @@ static func free_days_ending(repo: DataRepository, state: GameState, family: Str
 		MissiveLog.exact("regiments@" + family, Msg.make("letter.label.free_days_regiments", house), regiments)])
 
 ## A letter's subject for a house: its province (house_province) at its centre.
-static func __house_subject(repo: DataRepository, state: GameState, family: String) -> Dictionary:
-	var subject := house_province(repo, state, family)
-	var prov: Dictionary = repo.provinces.get(subject, {})
-	return MissiveLog.subject("province", subject, -1,
-		Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0))))
+static func __house_subject(repo: DataRepository, state: GameState, family: String) -> MapTarget:
+	return MapTarget.province(house_province(repo, state, family)).on_map(repo)
 
 
 ## The label of each part of a summons score (HouseSummons.score).
@@ -296,13 +288,10 @@ static func summons_answer(repo: DataRepository, state: GameState, family: Strin
 		summons_said(state, family, result)))
 	facts.append(MissiveLog.exact("shield@" + family, Msg.make("letter.label.summons_shield", house), int(result["shield_gold"])))
 	facts.append(MissiveLog.exact("gap@" + family, Msg.make("letter.label.summons_gap", house), int(result["next_gap"])))
-	var subject := house_province(repo, state, family)
-	var prov: Dictionary = repo.provinces.get(subject, {})
-	var centre := Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0)))
 	var actions: Array = HouseSummons.counter_offers(repo, state, family, int(result["next_gap"])) \
 		if Msg.is_ok(HouseSummons.counter_refusal(repo, state, family)) else []
 	return MissiveLog.make("summons", "truth", state.absolute_day(),
-		MissiveLog.subject("province", subject, -1, centre), Msg.make("letter.title.summons", house), facts, actions)
+		__house_subject(repo, state, family), Msg.make("letter.title.summons", house), facts, actions)
 
 
 ## A house's answer to a summons (HouseSummons.answer's `result`) in words: the
@@ -402,9 +391,8 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 				text = Msg.make("letter.supply." + String(e["type"]), words)
 		facts.append(MissiveLog.words("supply_%d" % i, fact, text))
 	var first := String((events[0] as Dictionary)["regiment"])
-	var at := ArmyRoute.position_of(repo, state, Units.row(repo, first, state))
 	return MissiveLog.make("supply", "truth", state.absolute_day(),
-		MissiveLog.subject("regiment", first, -1, at), Msg.make("letter.title.supply"), facts)
+		MapTarget.regiment(first).on_map(repo, state), Msg.make("letter.title.supply"), facts)
 
 
 ## What makes two of a day's events one line: the same kind at the same town.
@@ -465,9 +453,8 @@ static func conduct_dispatch(repo: DataRepository, state: GameState, events: Arr
 			facts.append(MissiveLog.words("conduct_%d_crown" % i, Msg.make("letter.label.conduct_crown_answers"),
 				Msg.make("conduct.crown_answers", {"regiment": reg, "legitimacy": int(e["legitimacy"])})))
 	var first := String((events[0] as Dictionary)["regiment"])
-	var at := ArmyRoute.position_of(repo, state, Units.row(repo, first, state))
 	return MissiveLog.make("supply", "credible", state.absolute_day(),
-		MissiveLog.subject("regiment", first, -1, at), Msg.make("letter.title.conduct"), facts)
+		MapTarget.regiment(first).on_map(repo, state), Msg.make("letter.title.conduct"), facts)
 
 
 ## A supply event's label: its row's (order.supply.<key>.label).
@@ -512,18 +499,17 @@ static func marshal_report(repo: DataRepository, state: GameState, tick: int, ro
 	facts.push_front(MissiveLog.exact("supply_buy", Msg.make("letter.label.supply_buy"), buy))
 	facts.push_front(MissiveLog.exact("supply_fee", Msg.make("letter.label.supply_fee"), fee))
 	var home := MapManors.home_province(repo, state)
-	var prov: Dictionary = repo.provinces.get(home, {})
 	return MissiveLog.make("supply_month", "truth", state.absolute_day(),
-		MissiveLog.subject("province", home, -1, Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0)))),
+		MapTarget.province(home).on_map(repo),
 		Msg.make("letter.title.supply_month", {"season": Calendar.season_name(tick), "month": Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1], "year": Calendar.year_of(tick)}), facts)
 
 
 ## A decree's letters: kind `law`, the ground-truth column (the crown's own act), about the
 ## realm's home province (its capital town's point). Kept apart from the column's count
 ## (missive_keep_law).
-static func _law_subject(repo: DataRepository, state: GameState) -> Dictionary:
+static func _law_subject(repo: DataRepository, state: GameState) -> MapTarget:
 	var home := MapManors.home_province(repo, state)
-	return MissiveLog.subject("province", home, -1, LawSystem.province_px(repo, home))
+	return MapTarget.province(home).placed(LawSystem.province_px(repo, home))
 
 
 ## "<law>: <value>", as a message (the letter's screen words it).
@@ -690,8 +676,7 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 	if head.is_empty():
 		head = declined_at
 	var pack := ArmyRoute.metres_to_pack(repo, Vector2i(int(head.get("place_x_m", 0)), int(head.get("place_y_m", 0))))
-	var subject := MissiveLog.subject("regiment", first_mine, -1, pack) if first_mine != "" \
-		else MissiveLog.subject("point", "", -1, pack)
+	var subject := MapTarget.regiment(first_mine).placed(pack) if first_mine != "" else MapTarget.point(pack)
 	return MissiveLog.make("battle", "credible", state.absolute_day(), subject,
 		letter_words("battle_title", {"place": battle_place(repo, state, head)}), facts)
 
@@ -810,7 +795,7 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 			"men": Intel.num(Sighting.about(repo, Sighting.men_of(repo, state, foe), q, 0))})))
 	if facts.is_empty():
 		return {}
-	return MissiveLog.make(kind, column, state.absolute_day(), MissiveLog.subject("point", "", -1, first_at),
+	return MissiveLog.make(kind, column, state.absolute_day(), MapTarget.point(first_at),
 		letter_words(kind + "_title", {}), facts)
 
 
@@ -841,7 +826,7 @@ static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) 
 	var actions: Array = [{"action_code": HouseSummons.ACTION, "params": {"house": march},
 		"label": Msg.make("letter.order.summon", {"house": march})}] \
 		if march in HouseContract.houses(repo, state) else []
-	return MissiveLog.make("rumour", "rumour", state.absolute_day(), MissiveLog.subject("point", "", -1, at),
+	return MissiveLog.make("rumour", "rumour", state.absolute_day(), MapTarget.point(at),
 		letter_words("raid_rumour_title", {}),
 		[MissiveLog.words("word", Msg.make("letter.label.border_word"), letter_words("raid_rumour", {"place": place}))],
 		actions)
@@ -884,7 +869,7 @@ static func host_news(repo: DataRepository, state: GameState, events: Array) -> 
 	if facts.is_empty():
 		return {}
 	return MissiveLog.make("host_news", "credible" if seen_close else "rumour", state.absolute_day(),
-		MissiveLog.subject("point", "", -1, first_at), letter_words("host_news_title", {}), facts)
+		MapTarget.point(first_at), letter_words("host_news_title", {}), facts)
 
 
 ## A host's first foe's place in whole metres (code order); its home with none.

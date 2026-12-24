@@ -30,7 +30,7 @@ The game's UI is layer 4, the flow (`scripts/app/`), and layer 3, the game UI (`
 
 **The overlays** live above whichever screen shows. Most are made once at launch, one per frame (`GameShell.overlay_steps`), and kept across screen swaps:
 
-- the LEDGER, the WAR ROOM, the MISSIVE board and the LAWS, each laid over the map panel;
+- the LEDGER, the WAR ROOM, the MISSIVE board and the LAWS, each laid over the map panel. The LEDGER covers the screen's left column too, so its cards stand in a column of its own (`LedgerScreen.card`);
 - the report popup and the info screen;
 - the bottom bar and the news ticker;
 - the pause menu, and the Graphics page (`GraphicsPage`) that it and the title open.
@@ -64,4 +64,4 @@ The king's order menu (`KingOrderMenu`, with the spies' `SpyOrderMenu`) follows 
 - **A tool over the map:** made as an overlay (`overlay_steps`, `place_overlay`), opened through `ShellTools`.
 - **A new kind of reign screen:** extend `ReignScreen`, and implement what it declares.
 - **Words a node writes itself:** a `reword()` and the `_notification` that calls it (`I18N.md`, "Changing the language").
-- **After a change to a screen:** `tools/random_screens.gd` walks the screens by random presses (with `--map 1` the 3D map too) and finds what no test asks for; its header says how to run it and how to read it. `tools/screen_sizes.gd` opens every screen at the window sizes players have, in one language, and measures what is cut off, covered, off the window or past the end of its list.
+- **After a change to a screen:** `tools/random_screens.gd` walks the screens by random presses (with `--map 1` the 3D map too) and finds what no test asks for; its header says how to run it and how to read it. `tools/screens/screen_sizes.gd` opens every screen at the window sizes players have, in one language, and measures what is cut off, covered, off the window or past the end of its list.

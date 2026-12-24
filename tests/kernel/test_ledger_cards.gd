@@ -13,10 +13,10 @@ func before_each() -> void:
 func test_a_thing_the_map_knows_opens_the_maps_own_card() -> void:
 	var home := MapManors.home_province(data, s)
 	var cell := int(MapManors.manors_of_province(data, home, s)[0])
-	var e: Dictionary = Words.worded(data, s, LedgerCards.entry(data, s, "manor:%d" % cell, {}))
-	assert_eq(e["obj"], {"kind": "manor", "cell": cell})
+	assert_eq(str(LedgerCards.carded(data, s, "manor:%d" % cell)), str(MapTarget.manor(cell)))
 	var reg: Dictionary = MapRegiments.regiments_of(data, data.resolve_realm("player_realm"), s)[0]
-	assert_eq(LedgerCards.entry(data, s, "regiment:" + String(reg["regiment_code"]), {})["obj"]["kind"], "army")
+	var code := String(reg["regiment_code"])
+	assert_eq(str(LedgerCards.carded(data, s, "regiment:" + code)), str(MapTarget.regiment(code)))
 
 func test_a_type_card_lists_its_threads_with_their_sources() -> void:
 	var snap := Ledger.snapshot(data, s, "economy", {})
@@ -55,11 +55,11 @@ func test_a_planned_thread_names_its_milestone() -> void:
 
 func test_show_on_map_has_a_place_for_places_only() -> void:
 	var home := MapManors.home_province(data, s)
-	var subj := LedgerCards.subject_of(data, s, "province:" + home)
-	assert_eq(String(subj["kind"]), "province")
-	assert_eq(float(subj["x"]), float(roundi(float(data.provinces[home]["center_x"]))))
-	assert_true(LedgerCards.subject_of(data, s, "type:gold").is_empty())
-	assert_true(LedgerCards.subject_of(data, s, "character:you").is_empty())
+	var place := LedgerCards.place_of(data, s, "province:" + home)
+	assert_eq(place.kind, MapTarget.Kind.PROVINCE)
+	assert_eq(place.at.x, roundi(float(data.provinces[home]["center_x"])))
+	assert_null(LedgerCards.place_of(data, s, "type:gold"))
+	assert_null(LedgerCards.place_of(data, s, "character:you"))
 
 
 ## What a province folds reaches its card — counted in the
@@ -103,7 +103,7 @@ func test_a_merged_thread_names_how_many_it_stands_for() -> void:
 ## A house of the realm opens its page; one the crown has no record of keeps its lines.
 func test_a_house_of_the_realm_opens_its_page() -> void:
 	var family: String = HouseContract.houses(data, s)[0]
-	assert_eq(LedgerCards.entry(data, s, "house:" + family, {}), {"obj": {"kind": "house", "family": family}})
+	assert_eq(str(LedgerCards.carded(data, s, "house:" + family)), str(MapTarget.house(family)))
 	var foreign := LedgerCards.entry(data, s, "house:Nobody", {"links": []})
-	assert_false(foreign.has("obj"))
+	assert_null(LedgerCards.carded(data, s, "house:Nobody"))
 	assert_true(foreign.has("lines"))

@@ -602,6 +602,54 @@ result window: it opens by itself, from a letter, or from the military page.
 | `BattleReport.for_realm` and `MissiveWriter` each estimated the foe's fallen | `KnownStrength.of_record` and `KnownStrength.fallen` |
 | a record's `participants`: who each unit is | and `fled`, the fit men of a unit that broke, 0 for one that did not. An older save's record has none, and the window says "not reported" |
 
+## One class for a thing on the map
+
+**Date:** 2026-12-24. Issue #1184.
+
+A click's pick, the selection, the card's target, a letter's subject and the subject of an intelligence
+query were six shapes for one thing, and a regiment was "army" in one and "regiment" in another. They are
+one class now, `MapTarget` (`scripts/kernel/map_target.gd`), and `null` is nothing. A letter still keeps the
+five subject keys it always had, so no save changes.
+
+| Was | Now |
+|---|---|
+| a pick `{kind, code \| cell \| id, codes}`, `{}` for none | `MapTarget`, `null` for none |
+| `Map3DSelection.province`, `burg`, `manor`, `king`, `army`, `armies`, `snapshot` | `target`, and `armies()` for the regiments in it |
+| the signals `object_selected({title, lines, ask, obj})` and `province_selected(code)` | `object_selected(target: MapTarget)` |
+| `MapDetailPanel.show_entry` with an `obj` | `show_target(target)`; `show_entry` is a card of plain lines |
+| `MissiveLog.subject(kind, code, cell, px)` | the constructors of `MapTarget`; `MissiveLog.subject_of(letter)` reads one back |
+| `Intel.province_of(repo, state, subj)`, `Map3DPicker.kingdom_of_pick` | `target.province_in(repo, state)`, `target.realm_in(repo, state)` |
+| `MapObjects.label_of(repo, obj, state)` | `target.label(repo, state)` |
+| `MapObjects.describe(repo, {kind: "kingdom", state_id}, state)` | `MapObjects.kingdom_entry(repo, code, state)` |
+| `Map3DKing.entry(snapshot, repo, state)` | `MapObjects.king_lines(repo, state)` |
+| `LedgerCards.entry` for a star the map has a card for, `LedgerCards.subject_of` | `LedgerCards.carded`, `LedgerCards.place_of` |
+| `LedgerResolvers.memo_subject`, `memo_subject_put` | a plain bucket under `MapTarget.key()` |
+
+## The duels' and the arrow rain's records are typed
+
+**Date:** 2026-12-24. Issue #1183, part of #1179.
+
+Three functions put balance values into dictionaries of their own key names, two of them every
+frame, and the duel, the rally and the unit rig each built the same chain of clips as another
+dictionary. An arrow was a dictionary whose keys appeared as it flew, landed and was pinned.
+
+| Was | Now |
+|---|---|
+| `Map3DDuelDriver.tune_of(repo)`, `Map3DImpact.tune_of(repo)` | `Map3DDuelTune.of(repo)`, with `fall` for the bodies |
+| `Map3DVolleys.tune_of(repo)` | `Map3DVolleyTune.of(repo)`, with `flight`, `ground`, `body`, `hit`, `pierce` |
+| `rows`, `chain_lo`, `chain_hi` in a tune, or made by hand (`Map3DRally`, `Map3DUnitRig.play_piece`) | `Map3DClipTune.of(repo)`; `chain(piece, action)` makes the chain, `row`, `action` and `blend_s` read a situation |
+| `Map3DDuelPace.claim`, `guard`, `hand_back`, `act` took the whole tune | they take the `Map3DClipTune` |
+| `Map3DClipChain.start(anim, action, chain, …)` with `{clips, lo, hi, guard}` | a `Map3DClipChain` is the chain: `chain.start(anim, action, …)`; `Map3DAnimator.act` takes one or `null` |
+| `anim.get_meta("chain")["n"]` | `Map3DClipChain.playing(anim).strikes` |
+| `tune["eye"]`, `tune["near_m"]` | `Map3DImpactBursts.eye`, `near_m`: the bursts say what is too far |
+| `Map3DVolley.flight_s(dist, tune)` | `tune.flight.seconds(dist)` |
+| `Map3DVolleys.pose(a, tune)`, `alpha(a, tune)`, an arrow's dictionary | `Map3DArrow.pose(tune)`, `alpha(tune)`, `fly(delta)`, `gone(tune)` |
+| a shot's `targets` beside its `figs` | `Map3DVolleys.Shot.targets`, one `Map3DArrow.Target` a figure |
+| `Map3DUnitSound.play_points` with `{kind, at}` | with `Map3DUnitSound.PointSound` |
+| `Map3DImpact.held` | gone: only its test called it |
+
+The driver and the volleys read their tune once for a repo, not every frame.
+
 ## Records in the state share one base, `StateRecord`, and are never changed once shared
 
 **Date:** 2026-12-24. Issue #1180 (package 1 of #1179).

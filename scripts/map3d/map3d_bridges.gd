@@ -83,13 +83,18 @@ static func crossings(line: PackedVector2Array, grid: Dictionary) -> Array:
 ## heights: per line a PackedFloat32Array, the deck's height on a span's
 ## points and NAN elsewhere, bridges: [{a, b, ya, yb, crown, water_y, width,
 ## foot}]} — foot the foundations' depth, under both banks and the water.
-static func plan(lines: Array, courses: Array, height_fn: Callable, rules: Dictionary) -> Dictionary:
+## A river's course runs on into the bay it ends in: no bridge where `at_sea` (world XZ).
+static func plan(lines: Array, courses: Array, height_fn: Callable, rules: Dictionary,
+		at_sea := Callable()) -> Dictionary:
 	var grid := river_grid(courses)
 	var out_lines: Array = []
 	var out_heights: Array = []
 	var bridges: Array = []
 	for line: PackedVector2Array in lines:
-		var spans := _spans(line, crossings(line, grid), rules)
+		var hits := crossings(line, grid)
+		if at_sea.is_valid():
+			hits = hits.filter(func(h: Dictionary) -> bool: return not at_sea.call(h["at"]))
+		var spans := _spans(line, hits, rules)
 		if spans.is_empty():
 			out_lines.append(line)
 			out_heights.append(PackedFloat32Array())

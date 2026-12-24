@@ -7,11 +7,8 @@ extends Map3DOrderView
 ## picks out as signals and takes the commands the screens and the flow give
 ## it. It hands out no part.
 
-## The described entry of the settlement under a click ({title, obj}), or
-## {} when the selection is cleared.
-signal object_selected(entry: Dictionary)
-## The province under a click, or "" for sea.
-signal province_selected(province_code: String)
+## What the player selected, null when nothing is selected any more: its card opens in the left column.
+signal object_selected(target: MapTarget)
 ## The kingdom under the pointer, "" off the land: the screens put that
 ## country's card in the left column.
 signal country_hovered(kingdom_code: String)
@@ -122,8 +119,7 @@ func _ready() -> void:
 	_tooltip.add_theme_color_override("font_color", UiPalette.TEXT_SOFT)
 	_picker.tooltip = _tooltip
 	_picker.kingdom_changed.connect(func(code: String) -> void: country_hovered.emit(code))
-	_selection.object_selected.connect(func(e: Dictionary) -> void: object_selected.emit(e))
-	_selection.province_selected.connect(func(c: String) -> void: province_selected.emit(c))
+	_selection.object_selected.connect(func(target: MapTarget) -> void: object_selected.emit(target))
 	_selection.army_menu_requested.connect(func(code: String, at: Vector2) -> void: army_menu_requested.emit(code, at))
 	_selection.king_menu_requested.connect(func(at: Vector2) -> void: king_menu_requested.emit(at))
 	_selection.route_clicked.connect(func(code: String, at: Vector2) -> void: route_clicked.emit(code, at))
@@ -416,7 +412,7 @@ func _sync_unit_mode(force: bool = false) -> void:
 ## Toggle the military presentation together.
 func set_military(on: bool) -> void:
 	_mode.military = on
-	if not on and _selection.army != "":
+	if not on and selected_army() != "":
 		_selection.clear()
 	if _loaded:
 		_sync_unit_mode(true)
@@ -438,16 +434,16 @@ func set_dev_mode(on: bool) -> void:
 ## lays its places on the ground instead.
 func weigh_tactics(weighed: Dictionary, pointed := {}) -> void: if _loaded: _units.weigh(weighed, pointed)
 func select_armies(codes: Array) -> void: if _loaded: _selection.select_armies(codes)  # an army's card
-func select_object(picked: Dictionary) -> void: if _loaded: _selection.select(picked)  # the Manor Master
-func pick_at(pos: Vector2) -> Dictionary: return _picker.pick_at(pos) if _loaded else {}
+func select_object(picked: MapTarget) -> void: if _loaded: _selection.select(picked)  # the Manor Master
+func pick_at(pos: Vector2) -> MapTarget: return _picker.pick_at(pos) if _loaded else null
 ## A click's pick shown to the far symbols first: true when it opened a stack of them (Map3DHudArmies).
-func opens_stack(picked: Dictionary) -> bool: return _loaded and _hud.armies().opens_stack(picked)
+func opens_stack(picked: MapTarget) -> bool: return _loaded and _hud.armies().opens_stack(picked)
 ## The king's order menu's "observe": the camera follows him.
 func observe_king() -> void: if _king != null: _king.observe()
 
 func screen_pos_of_px(pack_px: Vector2) -> Variant: return _input.route.screen_of(pack_px) if _loaded else null  # the march confirm keeps off the route
-func selected_army() -> String: return _selection.army
-func selected_armies() -> Array: return _selection.armies if _loaded else []
+func selected_army() -> String: return "" if _selection.armies().is_empty() else _selection.armies()[0]
+func selected_armies() -> Array: return _selection.armies() if _loaded else []
 func clear_selection() -> void: _selection.clear()
 
 func look_at_pack(pack_px: Vector2, at_distance: float = -1.0, aside_px := Vector2.ZERO) -> void:
@@ -498,7 +494,6 @@ func set_layer_visible(layer: String, on: bool) -> void:
 ## Copied presentation data from the UI bridge, safe before a world loads.
 func apply_snapshot(snapshot: Dictionary) -> void:
 	_snapshot = snapshot
-	_selection.snapshot = snapshot
 	if _ctx != null:
 		_king.apply_snapshot(snapshot)
 		_units.apply_snapshot(snapshot)

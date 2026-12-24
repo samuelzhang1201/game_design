@@ -185,7 +185,7 @@ def routed(paths):
     selected = set()
     functional = set(functional_categories())
     # Harness behavior is validated by the dedicated Python/shell self-checks.
-    if paths and all(path in HARNESS_PATHS or (path.endswith('.md') and path not in {'RANDOM_EVENTS.md'}
+    if paths and all(path in HARNESS_PATHS or (path.endswith('.md')
                      and not path.startswith('game_story/'))
                      or not_game_input(path) for path in paths):
         return selected
@@ -200,7 +200,7 @@ def routed(paths):
             selected.update(fixture_categories(path))
             continue
         # Runtime prose is data, even though it uses Markdown.
-        if path == 'RANDOM_EVENTS.md' or path.startswith(('game_story/', 'data/', 'tests/')):
+        if path.startswith(('game_story/', 'data/', 'tests/')):
             selected.update(functional)
         elif path in HARNESS_PATHS:
             continue

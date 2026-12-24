@@ -39,6 +39,9 @@ func _enter_tree() -> void:
 ## The card of whatever was clicked on the map, in the left column.
 @abstract func detail_panel() -> MapDetailPanel
 
+## The council opened with `text` in its order box, not sent (a card's ASK, the LEDGER's too).
+@abstract func ask_about(text: String) -> void
+
 ## The handle on the right edge that opens the council.
 @abstract func council_handle() -> Button
 

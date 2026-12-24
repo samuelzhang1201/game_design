@@ -5,7 +5,7 @@
 | **Status** | Draft v2.0. The MVP is **one complete chapter, the prologue** (Chapter 0), **with every feature, all of its art and all of its gameplay**: nothing placeholder, nothing "for later" inside it. Act I is built (`docs/design/CHAPTER_0.md`); the prologue is expanded to three acts so the three arcs of §7 play inside it. There is no other chapter in the MVP |
 | **Author** | Yumeng Zhang |
 | **Scope** | The prologue, fully functional and fully illustrated: base loop + Council System through faction stage 6 (Tomas only) + chapter framework + raid defense + all of the prologue's art |
-| **Source design** | `docs/design/COUNCIL_SYSTEM.md`, `docs/design/MANOR_SYSTEM.md`, `RANDOM_EVENTS.md` (repository root), `game_story/chapter_0/game_start.md` + the data CSVs in `data/` (all paths from the repository root) |
+| **Source design** | `docs/design/COUNCIL_SYSTEM.md`, `docs/design/MANOR_SYSTEM.md`, `game_story/RANDOM_EVENTS.md`, `game_story/chapter_0/game_start.md` + the data CSVs in `data/` (all paths from the repository root) |
 
 ## 1. Vision
 
@@ -147,14 +147,14 @@ Full design in `ECONOMY_SYSTEM.md`. A faction lives on its houses' money and men
 
 ### Random events pool (P0 — ambient layer under the chapter chains)
 
-Full design in `RANDOM_EVENTS.md`.
+Full design in `game_story/RANDOM_EVENTS.md`.
 
 - **EV-1** Data-driven pool (20 ambient events in `data/story/events.csv` + `data/story/event_choices.csv`). Per-tick roll on the seeded RNG: 35% base chance, max one event per tick, a pity timer that forces one after 3 quiet months (`event_base_chance` / `event_pity_ticks` in `data/story/balance.csv`), weight-sampled from the eligible set (triggers, cooldowns, `once` flags). Chapter-chain events (EC-1) take roll priority.
 - **EV-2** Choices are buttons bundling concrete kernel effects; every choice carries an ideology signature so minister reactions flow through the opinion-drift math with reason strings.
 - **EV-3** Fairness rule: no single event may cripple a campaign; severe outcomes only arrive at the end of a visible, chosen-into chain. Trait-gated options are shown/hidden deterministically — never hidden dice.
-- **EV-4** Event scene prose is **authored, never model-written** (`StorySource` reads `RANDOM_EVENTS.md` verbatim); events therefore cost no API calls to present.
+- **EV-4** Event scene prose is **authored, never model-written** (`StorySource` reads `game_story/RANDOM_EVENTS.md` verbatim); events therefore cost no API calls to present.
 
-*Status: EV-1–EV-4 built (`EventSystem`, `TriggerDsl`, `EventEffects`), with 30 ambient events in `data/story/events.csv` and six battle events (EV-31–EV-36) in `RANDOM_EVENTS.md`. An event waits with the councillor who brings it, the clock running on, and is shown on the talk sheet once the player clicks them.*
+*Status: EV-1–EV-4 built (`EventSystem`, `TriggerDsl`, `EventEffects`), with 30 ambient events in `data/story/events.csv` and six battle events (EV-31–EV-36) in `game_story/RANDOM_EVENTS.md`. An event waits with the councillor who brings it, the clock running on, and is shown on the talk sheet once the player clicks them.*
 
 ### Step 6 — Chapter framework
 
@@ -222,7 +222,7 @@ Act I as built, the tutorial, is `docs/design/CHAPTER_0.md`. The arcs' openings 
 | Routine narration | `gpt-5.6-luna` | most ticks | Template-voiced with **no LLM at all** when low-stakes |
 | Council briefing | `gpt-5.6-terra` ($2/$12) | ~40% of ticks | One batched call, all speaking ministers |
 | Debate scene | `gpt-5.6-terra` | ~5% of ticks | One call, both sides — *not yet built (Step 3)* |
-| Event scenes | — | — | **Authored prose, never model-written** (hard rule; scenes live in `RANDOM_EVENTS.md`) |
+| Event scenes | — | — | **Authored prose, never model-written** (hard rule; scenes live in `game_story/RANDOM_EVENTS.md`) |
 | Faction petition / conspiracy warning | `gpt-5.6-terra` | rare | *not yet built (Steps 5, 7)* |
 | Confrontation / revolt / deposition / chapter close framing | authored + `gpt-5.6-sol` ($5/$30) for surrounding court reaction only | rare, high stakes | Close/game-over prose itself is authored (CH-2). *The flagship tier is configured but nothing calls it yet.* |
 

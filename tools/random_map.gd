@@ -119,7 +119,7 @@ func __march(v: Map3DView) -> void:
 		v.look_at_pack(stands, metres)
 		await __frames(5)
 		var spot: Variant = v.screen_pos_of_px(stands)
-		if spot != null and String(v.pick_at(spot).get("code", "")) == code and String(v.pick_at(spot).get("kind", "")) == "army":
+		if spot != null and MapTarget.regiment(code).same_as(v.pick_at(spot)):
 			on = spot
 			break
 	if on == null:
@@ -170,8 +170,8 @@ func check() -> void:
 	if state == null or v == null:
 		return
 	var picked: Map3DSelection = v._selection
-	for code: String in picked.armies + [picked.army]:
-		if code != "" and not __stands(state, code):
+	for code: String in picked.armies():
+		if not __stands(state, code):
 			__fault.call("the selection holds a unit that is gone (%s)" % __kind(code))
 	if v.aim.code != "" and not __stands(state, v.aim.code):
 		__fault.call("an order is aimed for a unit that is gone")
@@ -183,8 +183,8 @@ func check() -> void:
 	if menu != null and not __stands(state, menu._code):
 		__fault.call("a menu stands open for a unit that is gone")
 	var card := __root.reign_screen().detail_panel()
-	var shown: Dictionary = card._army_entry.get("obj", {})
-	if card.is_visible_in_tree() and String(shown.get("kind", "")) == "army" and not __stands(state, String(shown["code"])):
+	var shown := card._army
+	if card.is_visible_in_tree() and shown != null and not __stands(state, shown.code):
 		__fault.call("a card shows a unit that is gone")
 	__check_spies(state)
 

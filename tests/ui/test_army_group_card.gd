@@ -49,7 +49,7 @@ func _capital_xy() -> Vector2:
 func _point_of(v: Map3DView, code: String) -> Vector2:
 	if v._hud.armies().unit_rects().has(code):
 		var p := (v._hud.armies().unit_rects()[code] as Rect2).get_center()
-		if v.pick_at(p) == {"kind": "army", "code": code}:
+		if MapTarget.regiment(code).same_as(v.pick_at(p)):
 			return p
 	return Vector2(-1, -1)
 
@@ -121,7 +121,7 @@ func test_form_reselect_and_disband() -> void:
 	assert_eq(card.title_label().text, army_name, "the army is the card's title")
 	assert_string_starts_with(card.subtitle_label().text, "Army of ")
 	assert_eq((card.find_child("Section_army_regiment", true, false) as Label).text,
-		MapObjects.label_of(session.kernel.data, {"kind": "army", "code": a}), "the stats are named for their regiment")
+		MapTarget.regiment(a).label(session.kernel.data), "the stats are named for their regiment")
 	# a plain click on one member selects the whole army, it first
 	_click(v, _point_of(v, b))
 	assert_eq(v.selected_armies(), [b, a])
@@ -129,7 +129,7 @@ func test_form_reselect_and_disband() -> void:
 	_click(v, _point_of(v, a), true)   # Shift takes a out: b alone
 	assert_eq(v.selected_armies(), [b])
 	await wait_process_frames(1)
-	assert_eq(card.title_label().text, MapObjects.label_of(session.kernel.data, {"kind": "army", "code": b}),
+	assert_eq(card.title_label().text, MapTarget.regiment(b).label(session.kernel.data),
 		"a lone member's card is the regiment's")
 	assert_null(card.find_child("Section_army_regiment", true, false))
 	_button(card, "SelectArmy").pressed.emit()

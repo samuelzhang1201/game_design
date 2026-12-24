@@ -417,9 +417,8 @@ func test_a_click_on_a_settlement_opens_its_card() -> void:
 	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])))
 	watch_signals(v)
 	_click(v, v.size * 0.5)
-	assert_signal_emitted_with_parameters(v, "object_selected",
-		[{"title": String(burg["label"]), "obj": {"kind": "burg", "code": code}}])
-	assert_eq(v._selection.burg, code)
+	assert_eq(str(get_signal_parameters(v, "object_selected")[0]), str(MapTarget.burg(code)))
+	assert_eq(str(v._selection.target), str(MapTarget.burg(code)))
 
 
 func test_a_click_on_open_land_names_its_province() -> void:
@@ -429,8 +428,8 @@ func test_a_click_on_open_land_names_its_province() -> void:
 	v.look_at_pack(spot["px"], session.kernel.data.bal("map3d_zoom_min_m"))
 	watch_signals(v)
 	_click(v, v.size * 0.5)
-	assert_signal_emitted_with_parameters(v, "province_selected", [spot["province"]])
-	assert_eq(v._selection.province, spot["province"])
+	assert_eq(str(get_signal_parameters(v, "object_selected")[0]), str(MapTarget.province(spot["province"])))
+	assert_eq(v._selection.target.code, spot["province"])
 	assert_not_null(v._lines.line_mesh("Selection"), "the clicked province is outlined")
 
 
@@ -445,11 +444,10 @@ func test_a_thinned_village_is_not_picked_at_a_far_zoom() -> void:
 	assert_false(village.is_empty(), "the pack has a village away from shown rings")
 	v.look_at_pack(village["px"], far)
 	var picked := v.pick_at(v.size * 0.5)
-	assert_eq(String(picked.get("kind", "")), "province", "the hidden ring is skipped")
-	assert_eq(String(picked.get("code", "")), village["province"])
+	assert_eq(str(picked), str(MapTarget.province(village["province"])), "the hidden ring is skipped")
 	# The same village is picked up close, where its ring shows.
 	v.look_at_pack(village["px"], session.kernel.data.bal("map3d_zoom_min_m"))
-	assert_eq(v.pick_at(v.size * 0.5), {"kind": "burg", "code": village["code"]})
+	assert_eq(str(v.pick_at(v.size * 0.5)), str(MapTarget.burg(village["code"])))
 
 
 ## A village with a province under it, whose tier ring is hidden at `at_m`
@@ -486,7 +484,6 @@ func test_a_drag_is_not_a_click() -> void:
 	v.activate()
 	watch_signals(v)
 	_drag(v, MOUSE_BUTTON_LEFT, Vector2(40, 0))
-	assert_signal_not_emitted(v, "province_selected")
 	assert_signal_not_emitted(v, "object_selected")
 
 
@@ -498,8 +495,8 @@ func test_closing_the_card_clears_the_selection() -> void:
 	_click(v, v.size * 0.5)
 	watch_signals(v)
 	v.clear_selection()
-	assert_eq(v._selection.province, "")
-	assert_signal_emitted_with_parameters(v, "object_selected", [{}])
+	assert_null(v._selection.target)
+	assert_signal_emitted_with_parameters(v, "object_selected", [null])
 	assert_null(v._lines.line_mesh("Selection"), "no outline left")
 
 
@@ -684,7 +681,6 @@ func test_a_compass_press_that_moves_does_not_pan_or_select() -> void:
 	v._gui_input(up)
 	assert_eq(v.context().cam.target, t0, "a press-and-move that started on the compass never pans")
 	assert_signal_not_emitted(v, "object_selected")
-	assert_signal_not_emitted(v, "province_selected")
 
 
 ## The build's Sea wears the banded water.
