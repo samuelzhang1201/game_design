@@ -701,7 +701,7 @@ func test_a_harsh_law_makes_the_preachers_arrest_ordinary_and_dearer() -> void:
 			s.metrics["legitimacy"] = 50.0
 			EventSystem.new(data).apply_choice(String(beat[2]) + ("_by_law" if harsh else ""), s)
 			after[harsh] = {"content": float(s.metrics["peasant_contentment"]), "unrest": -float(s.metrics["unrest"]),
-				"legitimacy": float(s.metrics["legitimacy"]), "flags": s.event_state.flags, "next": s.event_state.scheduled}
+				"legitimacy": float(s.metrics["legitimacy"]), "flags": s.event_state.flags, "next": StateRecord.save_list(s.event_state.scheduled)}
 		assert_lt(float(after[true]["content"]), float(after[false]["content"]), beat[0] + ": the people pay more")
 		assert_gt(float(after[true][beat[3]]), float(after[false][beat[3]]), beat[0] + ": the court is less surprised")
 		assert_eq(after[true]["flags"], after[false]["flags"])

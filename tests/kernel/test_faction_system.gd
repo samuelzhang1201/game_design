@@ -544,7 +544,7 @@ func test_a_duke_nobody_stands_with_asks_what_becomes_of_him() -> void:
 	for case: Array in [[["petition_refused"], [], "c0_37"], [["petition_granted"], [], "c0_37"], [["petition_split"], [], "c0_37"],
 			[["petition_refused", "struck_first"], [], "c0_37s"], [["petition_refused"], [CORINA, EDGAR], ""], [[], [], ""]]:
 		var one := s.copy()
-		EventState.edit_of(one).flags = case[0].duplicate()
+		EventState.edit_of(one).flags.assign(case[0])
 		one.characters[CORINA].opinion = 60   # nobody is drawn in
 		for who: String in case[1]:
 			FactionSystem.join(one, PARTY, who, 60, "a friend still")

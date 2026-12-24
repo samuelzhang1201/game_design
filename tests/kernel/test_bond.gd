@@ -102,7 +102,7 @@ func test_what_is_said_of_the_bond_is_what_the_branch_makes_of_it() -> void:
 					for u: float in figures["unrest"]:
 						for c: float in figures["peasant_contentment"]:
 							s.missives = []
-							EventState.edit_of(s).flags = flags.duplicate()
+							EventState.edit_of(s).flags.assign(flags)
 							EventState.edit_of(s).scheduled.clear()
 							EventEffects.apply("bond:c0_br_ending|c0_br_spared", s, data)
 							__realm({"treasury": t, "grain": g, "unrest": u, "peasant_contentment": c})
@@ -212,7 +212,7 @@ func test_a_reign_without_the_page_ends_as_it_did() -> void:
 func test_the_council_speaks_of_the_pages_lines() -> void:
 	__give()
 	for flags: Array in [[], ["c0_path_suppress"]]:
-		EventState.edit_of(s).flags = flags.duplicate()
+		EventState.edit_of(s).flags.assign(flags)
 		for tick in range(6, 12):
 			s.tick = tick
 			for l: TriggerDsl.MetricLine in Bond.lines(data, s, "c0_br_ending"):

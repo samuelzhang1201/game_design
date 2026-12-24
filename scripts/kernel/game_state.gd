@@ -402,18 +402,15 @@ var military_index: Dictionary = {}
 var cache := StateCache.new()
 ## How many transactions were committed here (StateTx.commit): not saved.
 var commits := 0
-## The laws (LawSystem). Values are
-## Strings ("on", a choice's name, a range's digits).
-## law_code -> {value, decree_id, day}: what the crown has decreed.
+## The laws (LawSystem). law_code -> what the crown has decreed.
 var law_decree: Dictionary[String, LawDecree] = {}
 ## The development axes
 ## (DevelopmentSystem): realm code -> {renaissance, chivalry, tier_renaissance,
 ## tier_chivalry}, whole numbers; and every move with its reason.
 var development: Dictionary = {}
 var development_log: Array = []
-## scope_key ("province:<code>", "town:<code>", "unit:<code>") -> {law_code ->
-## {value, decree_id}}: what each place or unit follows. A place with no entry
-## follows the law's default. Read it through LawSystem.value.
+## scope_key ("province:<code>", "town:<code>", "unit:<code>") -> what the place or unit follows.
+## One with no entry follows the law's default. Read it through LawSystem.value.
 var law_in_force: Dictionary[String, LawsHeld] = {}
 ## law_code -> the tick until which the law is on cooldown.
 var law_cooldown: Dictionary = {}
@@ -570,7 +567,8 @@ const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "militar
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
-	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "event_state", "law_decree", "law_in_force"]
+	"loans", "promises", "caught", "hazards", "town_stock", "manor_works",
+	"event_state", "law_decree", "law_in_force"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
