@@ -213,12 +213,13 @@ func test_custody_proposal_and_release_still_resolve_original_cohort() -> void:
 	var realm: String = state.army_roster[original].kingdom_code
 	var batch := PrisonerBatch.taken("before", state.military_cohorts["common"], realm, original, 77, 0, 0, "taken")
 	state.prisoner_batches = {batch.id: batch}
-	state.prisoner_proposals = {"old": {"source_cohort": "common", "holder": original}}
+	state.prisoner_proposals["old"] = PrisonerProposal.new()
+	state.prisoner_proposals["old"].frozen.batches[batch.id] = batch.clone()
 	var batches := StateRecord.save_table(state.prisoner_batches)
-	var proposals := state.prisoner_proposals.duplicate(true)
+	var proposals := StateRecord.save_table(state.prisoner_proposals)
 	assert_eq(_reconcile().status, "complete")
 	assert_eq(StateRecord.save_table(state.prisoner_batches), batches)
-	assert_eq(state.prisoner_proposals, proposals)
+	assert_eq(StateRecord.save_table(state.prisoner_proposals), proposals)
 	var all := PrisonerBatch.Selection.new()
 	all.batch_id = batch.id
 	all.count = 77

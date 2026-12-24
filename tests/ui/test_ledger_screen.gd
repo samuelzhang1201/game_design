@@ -239,7 +239,7 @@ func test_a_strand_opens_its_links_card() -> void:
 		if not Units.is_naval(session.kernel.data, String(c)):
 			session.fixture(func(st: GameState) -> void: st.supply_lines[c] = SupplyLines.new_record(
 				TownStores.realm_towns(session.kernel.data, session.kernel.state)[0], 1000, 1))
-			session.fixture(func(s: GameState) -> void: s.supply_lines[c]["state"] = SupplyLines.FLOWING)
+			session.fixture(func(s: GameState) -> void: SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING)
 			break
 	var screen := await _open(r)
 	var link: LedgerLink = screen.picture().links.filter(func(l: LedgerLink) -> bool:

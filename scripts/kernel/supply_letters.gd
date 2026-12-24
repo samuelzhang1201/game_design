@@ -94,14 +94,14 @@ static func __order_for(repo: DataRepository, state: GameState, code: String) ->
 	if SupplyLines.home_town(repo, state, code) != "" or not HouseLevies.is_kings(repo, state, code):
 		return null
 	var line := SupplyLines.line(state, code)
-	var how := String(line.get("state", ""))
-	if how in [SupplyLines.ORDERED, SupplyLines.RIDING] or line.has("pending"):
+	var how := SupplyLines.state_of(state, code)
+	if how in [SupplyLines.ORDERED, SupplyLines.RIDING] or (line != null and line.pending != null):
 		return null
 	if how == SupplyLines.FLOWING:
 		var most := int(SupplyLines.RATES.max())
-		if int(line["rate"]) >= most:
+		if line.rate >= most:
 			return null
-		return __order(code, String(line["town"]), most, "letter.order.supply_more")
+		return __order(code, line.town, most, "letter.order.supply_more")
 	var towns := SupplyLines.mark_ahead(repo, state, code, SupplyLines.eligibility(repo, state, code))
 	for town: String in SupplyLines.rear_order(repo, state, code, towns):
 		if not Msg.is_ok(towns[town]):

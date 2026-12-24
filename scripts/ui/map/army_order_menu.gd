@@ -229,7 +229,7 @@ func _add_supply_rows(code: String) -> void:
 			or reg.kingdom_code != session.kernel.data.resolve_realm("player_realm"):
 		return
 	add_separator()
-	var has_line := not SupplyLines.line(session.kernel.state, code).is_empty()
+	var has_line := SupplyLines.line(session.kernel.state, code) != null
 	# all three supply orders are given on a paused clock, as a march is
 	var paused := ArmyOrderChecks.paused_reason(session)
 	_supply_row("change" if has_line else "add", SUPPLY_ADD, paused)
@@ -547,7 +547,7 @@ func _commit() -> void:
 			var draft := WarDraft.march(session.kernel.data, places.get(c, to), ways[c])
 			if carry >= 0 and carry != mine:
 				draft.carry(carry)
-			if town != "" and town != String(SupplyLines.line(session.kernel.state, c).get("town", "")):
+			if town != "" and town != SupplyLines.town_of(session.kernel.state, c):
 				draft.supply_from(town, ArmyOrderChecks.rate_of(session, c))
 			if _edited.has(c):
 				draft.keep_post_of(_edited[c])
@@ -1062,7 +1062,7 @@ func _open_supply() -> void:
 			if not _supply_ok.has(t) or (Msg.is_ok(_supply_ok[t]) and not Msg.is_ok(e[t])):
 				_supply_ok[t] = e[t]
 	var lead := String(many[0])
-	var now := String(SupplyLines.line(session.kernel.state, lead).get("town", ""))
+	var now := SupplyLines.town_of(session.kernel.state, lead)
 	var first := {"town": "", "label": Words.say(session.kernel.data, session.kernel.state, "order.supply.march_none.label"), "why": ""}
 	var keep := true   # the current town may go on serving: not ahead of any column
 	if now != "":

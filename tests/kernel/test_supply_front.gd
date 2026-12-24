@@ -53,7 +53,7 @@ func before_each() -> void:
 			var use := ArmyStores.supply_use(repo, Units.row(repo, String(c)), s)
 			Regiment.edit_of(s, c).supplies = ArmyStores.max_units(repo, use) + use
 	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
-	s.supply_lines[code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
 	Regiment.edit_of(s, code).supplies = 0
 	s.day = 5
 	s.metrics["treasury"] = 100000.0
@@ -81,7 +81,7 @@ func _no_cut() -> void:
 	assert_true(SupplyLines.cut_point(repo, s, SupplyLines.road_px(repo, s, code, town)).is_empty(), "no foe on the road")
 	assert_true(SupplyLines.siege_cut(repo, s, code).is_empty(), "no siege")
 
-func _ln() -> Dictionary:
+func _ln() -> SupplyLine:
 	return s.supply_lines[code]
 
 
@@ -89,15 +89,15 @@ func test_a_town_ahead_breaks_the_line_once_and_it_delivers_nothing() -> void:
 	_place(6.0)
 	_no_cut()
 	var ev := SupplyLines.day_step(repo, s)
-	assert_eq(String(_ln()["state"]), SupplyLines.FRONT)
+	assert_eq(String(_ln().state), SupplyLines.FRONT)
 	assert_eq(_of(ev, "front").size(), 1, "said once")
 	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 100000, "nothing drawn")
 	assert_eq(int(s.regiments[code].supplies), 0, "nothing arrives")
-	assert_eq(int(_ln()["m_drawn"]), 0)
-	assert_eq(int(_ln()["m_fee"]), 0, "no cartage, as a cut line")
+	assert_eq(int(_ln().m_drawn), 0)
+	assert_eq(int(_ln().m_fee), 0, "no cartage, as a cut line")
 	assert_eq(float(s.metrics["treasury"]), 100000.0)
 	var again := SupplyLines.day_step(repo, s)
-	assert_eq(String(_ln()["state"]), SupplyLines.FRONT)
+	assert_eq(String(_ln().state), SupplyLines.FRONT)
 	assert_eq(_of(again, "front").size(), 0, "not said every day")
 	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 100000)
 
@@ -108,16 +108,16 @@ func test_it_flows_again_past_the_hysteresis_with_one_event() -> void:
 	SupplyLines.day_step(repo, s)
 	_place(4.5)   # 4.5 > 5 - 1: still broken
 	var ev := SupplyLines.day_step(repo, s)
-	assert_eq(String(_ln()["state"]), SupplyLines.FRONT)
+	assert_eq(String(_ln().state), SupplyLines.FRONT)
 	assert_eq(ev.filter(func(e: Dictionary) -> bool: return String(e["regiment"]) == code).size(), 0)
 	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 100000)
 	_place(3.5)   # 3.5 <= 4: flows again
 	ev = SupplyLines.day_step(repo, s)
-	assert_eq(String(_ln()["state"]), SupplyLines.FLOWING)
+	assert_eq(String(_ln().state), SupplyLines.FLOWING)
 	assert_eq(_of(ev, "front_cleared").size(), 1)
 	assert_eq(_of(ev, "restored").size(), 0, "never the cut road's word")
-	assert_gt(int(_ln()["m_drawn"]), 0, "the wagons roll again")
-	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 100000 - int(_ln()["m_drawn"]))
+	assert_gt(int(_ln().m_drawn), 0, "the wagons roll again")
+	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 100000 - int(_ln().m_drawn))
 	assert_eq(_of(SupplyLines.day_step(repo, s), "front_cleared").size(), 0, "said once")
 
 
@@ -125,18 +125,18 @@ func test_a_flowing_line_inside_the_tolerance_does_not_break() -> void:
 	_place(4.5)   # 4.5 <= 5: a line never broken keeps flowing
 	_no_cut()
 	var ev := SupplyLines.day_step(repo, s)
-	assert_eq(String(_ln()["state"]), SupplyLines.FLOWING)
+	assert_eq(String(_ln().state), SupplyLines.FLOWING)
 	assert_eq(_of(ev, "front").size(), 0)
-	assert_gt(int(_ln()["m_drawn"]), 0)
+	assert_gt(int(_ln().m_drawn), 0)
 
 
 func test_wagons_reaching_a_column_behind_their_town_say_only_the_break() -> void:
 	_place(6.0)
 	_no_cut()
-	_ln()["state"] = SupplyLines.RIDING
-	_ln()["ready_day"] = s.absolute_day()
+	_ln().state = SupplyLines.RIDING
+	_ln().ready_day = s.absolute_day()
 	var ev := SupplyLines.day_step(repo, s)
-	assert_eq(String(_ln()["state"]), SupplyLines.FRONT)
+	assert_eq(String(_ln().state), SupplyLines.FRONT)
 	assert_eq(_of(ev, "opened").size(), 0)
 	assert_eq(_of(ev, "front").size(), 1)
 
@@ -166,12 +166,12 @@ func test_the_home_town_refill_is_not_touched() -> void:
 		if ahead != held:
 			_stock(ahead, 100000)
 		s.supply_lines[c] = SupplyLines.new_record(ahead, 1000, 1)
-		s.supply_lines[c]["state"] = SupplyLines.FLOWING
+		SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING
 		var ev := SupplyLines.day_step(repo, s)
-		assert_eq(String(s.supply_lines[c]["state"]), SupplyLines.FRONT)
+		assert_eq(String(s.supply_lines[c].state), SupplyLines.FRONT)
 		assert_true(ev.any(func(e: Dictionary) -> bool: return String(e["type"]) == "front" and String(e["regiment"]) == String(c)))
 		assert_gt(int(s.regiments[c].supplies), 0, "its town still tops it up")
-		assert_eq(int(s.supply_lines[c]["m_drawn"]), 0, "the line draws nothing")
+		assert_eq(int(s.supply_lines[c].m_drawn), 0, "the line draws nothing")
 		return
 	fail_test("no camped regiment with a realm town ahead of it")
 
@@ -182,16 +182,16 @@ func test_an_old_save_line_loads_and_breaks() -> void:
 	_place(3.5)
 	_no_cut()
 	var old := GameState.from_dict(s.to_dict())
-	assert_eq(String(old.supply_lines[code]["state"]), SupplyLines.FLOWING)
+	assert_eq(String(old.supply_lines[code].state), SupplyLines.FLOWING)
 	SupplyLines.day_step(repo, old)
-	assert_eq(String(old.supply_lines[code]["state"]), SupplyLines.FLOWING)
-	assert_gt(int(old.supply_lines[code]["m_drawn"]), 0)
+	assert_eq(String(old.supply_lines[code].state), SupplyLines.FLOWING)
+	assert_gt(int(old.supply_lines[code].m_drawn), 0)
 	_place(6.0)
 	var later := GameState.from_dict(s.to_dict())
 	SupplyLines.day_step(repo, later)
-	assert_eq(String(later.supply_lines[code]["state"]), SupplyLines.FRONT)
+	assert_eq(String(later.supply_lines[code].state), SupplyLines.FRONT)
 	var back := GameState.from_dict(later.to_dict())
-	assert_eq(String(back.supply_lines[code]["state"]), "front")
+	assert_eq(String(back.supply_lines[code].state), "front")
 
 
 func test_the_order_refuses_a_town_ahead_where_the_column_stands_when_run() -> void:
@@ -269,16 +269,16 @@ func test_a_cut_road_wins_and_clears_into_front() -> void:
 	Unit.edit_of(s, foe.regiment_code).x = mid.x
 	Unit.edit_of(s, foe.regiment_code).y = mid.y
 	var ev := SupplyLines.day_step(repo, s)
-	assert_eq(String(_ln()["state"]), SupplyLines.CUT)
+	assert_eq(String(_ln().state), SupplyLines.CUT)
 	assert_eq(_of(ev, "cut").size(), 1)
 	assert_eq(_of(ev, "front").size(), 0)
 	Unit.edit_of(s, foe.regiment_code).x = was[0]
 	Unit.edit_of(s, foe.regiment_code).y = was[1]
 	ev = SupplyLines.day_step(repo, s)
-	assert_eq(String(_ln()["state"]), SupplyLines.FRONT)
+	assert_eq(String(_ln().state), SupplyLines.FRONT)
 	assert_eq(_of(ev, "front").size(), 1)
 	assert_eq(_of(ev, "restored").size(), 0)
-	assert_eq(String(_ln()["cut_by"]), "")
+	assert_eq(String(_ln().cut_by), "")
 
 
 ## Drawn broken: a FRONT line is drawn as the dark dashed
@@ -287,9 +287,9 @@ func test_only_a_front_line_is_drawn_broken() -> void:
 	_place(6.0)
 	_no_cut()
 	SupplyLines.day_step(repo, s)
-	assert_eq(String(_ln()["state"]), SupplyLines.FRONT)
+	assert_eq(String(_ln().state), SupplyLines.FRONT)
 	assert_eq(SupplyLines.drawn_broken(s), [code])
-	s.supply_lines[code]["state"] = SupplyLines.CUT
+	SupplyLine.edit_of(s, code).state = SupplyLines.CUT
 	assert_eq(SupplyLines.drawn_broken(s), [], "a cut line is not drawn")
-	s.supply_lines[code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
 	assert_eq(SupplyLines.drawn_broken(s), [], "a flowing line is the gold one")

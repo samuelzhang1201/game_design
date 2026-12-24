@@ -44,7 +44,7 @@ func _open_a_line() -> void:
 	if town == "":   # no usable field line: place one on reachable open ground
 		_march_one_out(codes)
 	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
-	s.supply_lines[code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
 	# every OTHER regiment carries more than it may take, so no town refill
 	# draws on the stores or buys from a house today
 	for c in codes:
@@ -119,7 +119,7 @@ func test_a_flowing_line_draws_from_its_town_and_delivers_less_the_road() -> voi
 	# in thousandths: send × keep arrive, the whole units now, the rest carried
 	@warning_ignore("integer_division")
 	assert_eq(int(s.regiments[code].supplies), send * keep / 1000)
-	assert_eq(int(s.supply_lines[code]["arrive_milli"]), send * keep % 1000)
+	assert_eq(int(s.supply_lines[code].arrive_milli), send * keep % 1000)
 
 func test_camp_reduces_real_delivery_loss_without_creating_food() -> void:
 	s.day = 5
@@ -163,7 +163,7 @@ func test_the_rate_scales_the_draw() -> void:
 	s.day = 5
 	Regiment.edit_of(s, code).supplies = 0
 	_stock(town, 100000, 0, 0)
-	s.supply_lines[code]["rate"] = 1200
+	SupplyLine.edit_of(s, code).rate = 1200
 	SupplyLines.day_step(repo, s)
 	@warning_ignore("integer_division")
 	assert_eq(100000 - int(TownStores.stock_of(s, town)["crown"]), ArmyStores.day_bite(_use() * 1200 / 1000, 5))
@@ -224,16 +224,16 @@ func test_cartage_is_charged_in_whole_gold_and_the_rest_carried() -> void:
 	SupplyLines.day_step(repo, s)
 	@warning_ignore("integer_division")
 	assert_eq(int(gold - float(s.metrics["treasury"])), milli / 1000)
-	assert_eq(int(s.supply_lines[code]["fee_milli"]), milli % 1000)
+	assert_eq(int(s.supply_lines[code].fee_milli), milli % 1000)
 
 func test_a_riding_line_flows_on_its_ready_day() -> void:
-	s.supply_lines[code]["state"] = SupplyLines.RIDING
-	s.supply_lines[code]["ready_day"] = s.absolute_day() + 1
+	SupplyLine.edit_of(s, code).state = SupplyLines.RIDING
+	SupplyLine.edit_of(s, code).ready_day = s.absolute_day() + 1
 	var ev := SupplyLines.day_step(repo, s)
-	assert_eq(String(s.supply_lines[code]["state"]), SupplyLines.RIDING)
+	assert_eq(String(s.supply_lines[code].state), SupplyLines.RIDING)
 	s.day += 1
 	ev = SupplyLines.day_step(repo, s)
-	assert_eq(String(s.supply_lines[code]["state"]), SupplyLines.FLOWING)
+	assert_eq(String(s.supply_lines[code].state), SupplyLines.FLOWING)
 	assert_true(_has(ev, "opened", code))
 
 func test_a_line_whose_town_leaves_the_realm_is_cancelled() -> void:
@@ -241,7 +241,7 @@ func test_a_line_whose_town_leaves_the_realm_is_cancelled() -> void:
 	var other := repo.resolve_realm("raider_realm")
 	MapOwnership.set_owner(repo, s, prov, other, "a test conquest")
 	var ev := SupplyLines.day_step(repo, s)
-	assert_true(SupplyLines.line(s, code).is_empty())
+	assert_true(SupplyLines.line(s, code) == null)
 	assert_true(_has(ev, "cancelled", code))
 
 ## A foreign regiment made an enemy and stood on the middle of the line's
@@ -284,7 +284,7 @@ func test_a_cut_line_draws_nothing_and_says_so() -> void:
 	_stock(town, 100000, 0, 0)
 	assert_false(_cut_the_road().is_empty(), "the pack has a foreign regiment")
 	var ev := SupplyLines.day_step(repo, s)
-	assert_eq(String(s.supply_lines[code]["state"]), SupplyLines.CUT)
+	assert_eq(String(s.supply_lines[code].state), SupplyLines.CUT)
 	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 100000)
 	assert_true(_has(ev, "cut", code))
 
@@ -320,7 +320,7 @@ func test_a_line_follows_a_marching_column() -> void:
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 	SupplyLines.day_step(repo, s)
-	assert_false(SupplyLines.line(s, code).is_empty(), "out of range, the line still runs")
+	assert_false(SupplyLines.line(s, code) == null, "out of range, the line still runs")
 	assert_ne(SupplyLines.road_km(repo, SupplyLines.road_px(repo, s, code, town)), before)
 
 ## An ORDERED line waits on its courier; a courier lost on the road (or one
@@ -336,7 +336,7 @@ func _order_point() -> void:
 func test_an_ordered_line_waits_while_its_courier_rides() -> void:
 	_order_point()
 	var ev := SupplyLines.day_step(repo, s)
-	assert_eq(String(SupplyLines.line(s, code).get("state", "")), SupplyLines.ORDERED)
+	assert_eq(SupplyLines.state_of(s, code), SupplyLines.ORDERED)
 	assert_false(_has(ev, "cancelled", code))
 
 ## A lost courier is not a lost town — its own letter.
@@ -344,7 +344,7 @@ func test_an_ordered_line_whose_courier_is_lost_says_the_orders_never_came() -> 
 	_order_point()
 	s.couriers.clear()
 	var ev := SupplyLines.day_step(repo, s)
-	assert_true(SupplyLines.line(s, code).is_empty())
+	assert_true(SupplyLines.line(s, code) == null)
 	assert_true(_has(ev, "order_lost", code))
 	assert_false(_has(ev, "cancelled", code), "the town is still ours")
 	var m := MissiveWriter.supply_dispatch(repo, s, ev.filter(func(e: Dictionary) -> bool:
@@ -361,15 +361,15 @@ func test_a_pending_point_still_riding_is_waited_on_when_the_first_is_lost() -> 
 	var actions := ActionSystem.new(repo)
 	assert_eq(actions.validate(req, s), Msg.ok())
 	actions.execute(req, s)
-	var second := int((SupplyLines.line(s, code)["pending"] as Dictionary)["order_id"])
+	var second := int(SupplyLines.line(s, code).pending.order_id)
 	s.couriers = s.couriers.filter(func(c: Dictionary) -> bool: return int(c["id"]) != first)
 	var ev := SupplyLines.day_step(repo, s)
 	var ln := SupplyLines.line(s, code)
 	assert_false(_has(ev, "cancelled", code))
-	assert_eq(String(ln["state"]), SupplyLines.ORDERED)
-	assert_eq(int(ln["order_id"]), second)
-	assert_eq(int(ln["rate"]), 800)
-	assert_false(ln.has("pending"))
+	assert_eq(String(ln.state), SupplyLines.ORDERED)
+	assert_eq(int(ln.order_id), second)
+	assert_eq(int(ln.rate), 800)
+	assert_null(ln.pending)
 
 ## A CLEAR sent after the SET is lost: the SET still riding is waited on.
 func test_a_lost_clear_leaves_the_set_awaited() -> void:
@@ -379,13 +379,13 @@ func test_a_lost_clear_leaves_the_set_awaited() -> void:
 	var actions := ActionSystem.new(repo)
 	assert_eq(actions.validate(req, s), Msg.ok())
 	actions.execute(req, s)
-	var clear_id := int(SupplyLines.line(s, code)["order_id"])
+	var clear_id := int(SupplyLines.line(s, code).order_id)
 	assert_ne(clear_id, set_id)
 	s.couriers = s.couriers.filter(func(c: Dictionary) -> bool: return int(c["id"]) != clear_id)
 	SupplyLines.day_step(repo, s)
 	var ln := SupplyLines.line(s, code)
-	assert_eq(String(ln.get("state", "")), SupplyLines.ORDERED)
-	assert_eq(int(ln["order_id"]), set_id)
+	assert_eq(String(ln.state), SupplyLines.ORDERED)
+	assert_eq(int(ln.order_id), set_id)
 
 func test_a_pending_point_whose_courier_is_lost_is_dropped() -> void:
 	s.metrics["treasury"] = 1000.0
@@ -393,14 +393,14 @@ func test_a_pending_point_whose_courier_is_lost_is_dropped() -> void:
 	var actions := ActionSystem.new(repo)
 	assert_eq(actions.validate(req, s), Msg.ok())
 	actions.execute(req, s)
-	assert_true(SupplyLines.line(s, code).has("pending"))
+	assert_not_null(SupplyLines.line(s, code).pending)
 	SupplyLines.day_step(repo, s)
-	assert_true(SupplyLines.line(s, code).has("pending"), "kept while its courier rides")
+	assert_not_null(SupplyLines.line(s, code).pending, "kept while its courier rides")
 	s.couriers.clear()
 	SupplyLines.day_step(repo, s)
 	var ln := SupplyLines.line(s, code)
-	assert_false(ln.has("pending"))
-	assert_eq(String(ln["state"]), SupplyLines.FLOWING, "the running line runs on")
+	assert_null(ln.pending)
+	assert_eq(String(ln.state), SupplyLines.FLOWING, "the running line runs on")
 
 func test_low_and_empty_are_said_once() -> void:
 	s.supply_lines.clear()
@@ -453,18 +453,18 @@ func test_a_cleared_road_restores_the_line_once() -> void:
 	var was := _cut_the_road()
 	assert_false(was.is_empty(), "the pack has a foreign regiment")
 	SupplyLines.day_step(repo, s)
-	assert_eq(String(s.supply_lines[code]["state"]), SupplyLines.CUT)
+	assert_eq(String(s.supply_lines[code].state), SupplyLines.CUT)
 	var r := Unit.edit_of(s, String(was[0]))
 	r.x = was[1]
 	r.y = was[2]
 	Regiment.edit_of(s, code).supplies = 0
 	var ev := SupplyLines.day_step(repo, s)
-	assert_eq(String(s.supply_lines[code]["state"]), SupplyLines.FLOWING)
+	assert_eq(String(s.supply_lines[code].state), SupplyLines.FLOWING)
 	assert_eq(ev.filter(func(e: Dictionary) -> bool: return String(e["type"]) == "restored").size(), 1)
-	assert_eq(String(s.supply_lines[code]["cut_by"]), "")
+	assert_eq(String(s.supply_lines[code].cut_by), "")
 	# a unit's day is a unit or two, under a unit once the road has thinned
 	# it (the rest carried): the draw is what shows the wagons rolling
-	assert_gt(int(s.supply_lines[code]["m_drawn"]), 0, "the wagons roll again")
+	assert_gt(int(s.supply_lines[code].m_drawn), 0, "the wagons roll again")
 	assert_false(_has(SupplyLines.day_step(repo, s), "restored", code), "said once")
 
 ## The remainders are carried: a small regiment's month of
@@ -488,13 +488,13 @@ func test_a_month_of_small_draws_comes_to_the_plan() -> void:
 		s.day = d
 		SupplyLines.day_step(repo, s)
 	var ln := SupplyLines.line(s, code)
-	assert_eq(int(ln["m_drawn"]), month.need)
-	assert_almost_eq(float(ln["m_arrived"]), float(month.delivered), 2.0)
-	assert_almost_eq(float(ln["m_claimed"]), float(month.claimed), 2.0)
-	assert_gt(int(ln["m_skim"]), 0)
+	assert_eq(int(ln.m_drawn), month.need)
+	assert_almost_eq(float(ln.m_arrived), float(month.delivered), 2.0)
+	assert_almost_eq(float(ln.m_claimed), float(month.claimed), 2.0)
+	assert_gt(int(ln.m_skim), 0)
 	@warning_ignore("integer_division")
-	assert_almost_eq(float(ln["m_skim"]), float(month.need * skim / 1000), 1.0)
-	assert_lt(int(ln["m_arrived"]), int(ln["m_claimed"]))
+	assert_almost_eq(float(ln.m_skim), float(month.need * skim / 1000), 1.0)
+	assert_lt(int(ln.m_arrived), int(ln.m_claimed))
 
 func test_a_refill_that_buys_from_a_house_is_counted_on_the_regiment() -> void:
 	s.supply_lines.clear()
@@ -521,11 +521,11 @@ func test_a_refill_that_buys_from_a_house_is_counted_on_the_regiment() -> void:
 
 func test_the_tick_engine_runs_the_day_and_keeps_its_events() -> void:
 	var engine := TickEngine.new(repo)
-	s.supply_lines[code]["state"] = SupplyLines.RIDING
-	s.supply_lines[code]["ready_day"] = s.absolute_day()
+	SupplyLine.edit_of(s, code).state = SupplyLines.RIDING
+	SupplyLine.edit_of(s, code).ready_day = s.absolute_day()
 	engine.advance_day(s)
 	assert_true(_has(engine.day_supply, "opened", code))
-	assert_eq(String(SupplyLines.line(s, code)["state"]), SupplyLines.FLOWING)
+	assert_eq(String(SupplyLines.line(s, code).state), SupplyLines.FLOWING)
 
 ## A land regiment of the realm standing in a realm town that is not the
 ## depot, other than the line's regiment, that eats at least a unit every

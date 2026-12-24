@@ -148,14 +148,14 @@ func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
 			break
 	var town := String(TownStores.realm_towns(session.kernel.data, session.kernel.state)[0])
 	var rec := SupplyLines.new_record(town, 1000, 1)
-	rec["state"] = SupplyLines.FRONT
+	rec.state = SupplyLines.FRONT
 	session.fixture(func(s: GameState) -> void: s.supply_lines[code] = rec)
 	p.show_target(MapTarget.regiment(code))
 	await wait_process_frames(1)
 	var cell: Label = p.fields().find_child("Stat_army_supply_line", true, false)
 	assert_not_null(cell)
 	assert_eq(cell.theme_type_variation, &"CardWarn")
-	session.fixture(func(_s: GameState) -> void: rec["state"] = SupplyLines.FLOWING)   # rec is the state's own line
+	session.fixture(func(st: GameState) -> void: SupplyLine.edit_of(st, code).state = SupplyLines.FLOWING)
 	p.show_target(MapTarget.regiment(code))
 	await wait_process_frames(1)
 	cell = p.fields().find_child("Stat_army_supply_line", true, false)

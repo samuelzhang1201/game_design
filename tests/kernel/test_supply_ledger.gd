@@ -20,7 +20,7 @@ func before_each() -> void:
 
 func _flow() -> void:
 	s.supply_lines[code] = SupplyLines.new_record(town, 1200, 1)
-	s.supply_lines[code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
 
 func _run(link_id: String, id: String) -> Array[LedgerLink.Reading]:
 	for row: Dictionary in repo.ledger_links:
@@ -53,7 +53,7 @@ func test_the_link_types_are_the_new_chain() -> void:
 
 func test_the_regiment_card_names_the_supply_point() -> void:
 	s.supply_lines[code] = SupplyLines.new_record(town, 800, 1)
-	s.supply_lines[code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
 	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
 	var stat: Dictionary = (card["stats"] as Array).filter(func(x: Dictionary) -> bool:
 		return String(x["key"]) == "army_supply_line")[0]
@@ -108,7 +108,7 @@ func test_sells_to_reads_the_month_counters() -> void:
 		if c.family_name != "":
 			fam = c.family_name
 			break
-	s.supply_lines[code]["m_bought"] = {fam: 400}
+	SupplyLine.edit_of(s, code).m_bought = {fam: 400}
 	var links := _run("sells_to", "house:" + fam)
 	assert_eq(links.size(), 1)
 	assert_eq(links[0].to, "town:" + town)
@@ -155,7 +155,7 @@ func test_sells_to_counts_a_retired_lines_and_a_towns_topups() -> void:
 	assert_eq(links[0].flow, TownStores.gold_of_units(repo, 300))
 	# with a line, the entry's purchases go to the line's town, added to the line's own
 	_flow()
-	s.supply_lines[code]["m_bought"] = {fam: 100}
+	SupplyLine.edit_of(s, code).m_bought = {fam: 100}
 	links = _run("sells_to", "house:" + fam)
 	assert_eq(links.size(), 1)
 	assert_eq(links[0].to, "town:" + town)

@@ -294,12 +294,12 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 				entry.organization_reason = partition_reason()
 			table[children[i]] = entry
 	if state.supply_lines.has(code):
-		var old: Dictionary = state.supply_lines[code].duplicate(true)
+		var old: SupplyLine = state.supply_lines[code]
 		for i: int in children.size():
-			var entry := old.duplicate(true)
-			_quantities(entry, old, targets, i)
+			var entry := old.clone() as SupplyLine
+			_line_quantities(entry, old, targets, i)
 			if i > 0:
-				entry.erase("pending")
+				entry.pending = null
 			state.supply_lines[children[i]] = entry
 	if state.unit_prize_gold.has(code):
 		var prizes := BattleRounds.apportion(targets, int(state.unit_prize_gold[code]))
@@ -497,6 +497,13 @@ static func _regiment_quantities(out: Regiment, old: Regiment, weights: Array, i
 	out.desertion.deserters = _share(weights, old.desertion.deserters, index)
 	out.desertion.desert_rem = _share(weights, old.desertion.desert_rem, index)
 	out.march.run_supply_rem = _share(weights, old.march.run_supply_rem, index)
+	_quantities(out.extra, old.extra, weights, index)
+
+## A split line's share of its carried thousandths and its month's figures.
+static func _line_quantities(out: SupplyLine, old: SupplyLine, weights: Array, index: int) -> void:
+	for key: String in ["fee_milli", "buy_milli", "arrive_milli", "claim_milli", "skim_milli"] + SupplyLines.MONTH_KEYS:
+		out.set(key, _share(weights, int(old.get(key)), index))
+	out.m_bought = _shares(weights, old.m_bought, index)
 	_quantities(out.extra, old.extra, weights, index)
 
 static func _share(weights: Array, total: int, index: int) -> int:

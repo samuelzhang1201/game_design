@@ -86,15 +86,15 @@ func test_received_custody_tracks_actual_fulfilled_release_once() -> void:
 	var batch: PrisonerBatch = state.prisoner_batches.values()[0]
 	var proposal := {"id": "p53-release", "kind": "release", "money": 0, "batches": [{"batch_id": batch.id, "count": 10, "wounded_count": 0}],
 		"parties": {"proposer": player, "payer": ""}, "terms": {}, "reason": "Ten return to civilian life"}
-	assert_false(PrisonerDisposition.propose(repo, state, proposal).has("error"))
+	assert_true(PrisonerDisposition.propose(repo, state, proposal).is_ok())
 	assert_eq(BattlePresentation.prisoner_view(repo, state, player).current_count, 60)
 	var result := PrisonerDisposition.settle(repo, state, "p53-release")
-	assert_false(result.has("error"), str(result))
+	assert_true(result.is_ok(), str(result.error))
 	var view := BattlePresentation.prisoner_view(repo, state, player)
 	assert_eq(view.current_count, 50)
 	assert_eq(view.historical_captured, 60)
 	assert_eq(view.proposals[0].status, "fulfilled")
-	assert_eq(PrisonerDisposition.settle(repo, state, "p53-release"), result)
+	assert_true(PrisonerDisposition.settle(repo, state, "p53-release").is_ok())
 	assert_eq(BattlePresentation.prisoner_view(repo, state, player), view)
 	assert_eq(state.battle_records["53"].personnel.def.captured, 60)
 
@@ -244,17 +244,15 @@ func test_remote_fulfillment_is_hidden_until_its_receipt_arrives() -> void:
 	var request := {"id":"receipt-gate","kind":"release","money":0,
 		"batches":[{"batch_id":batch.id,"count":10,"wounded_count":0}],
 		"parties":{"proposer":player,"payer":""},"terms":{},"reason":"Agreed civilian release"}
-	assert_false(PrisonerDisposition.propose(repo, state, request).has("error"))
-	var result := PrisonerDisposition.settle(repo, state, request.id)
-	assert_false(result.has("error"))
-	state.prisoner_proposals[request.id]["communications"] = {"visible_status":"fulfilling","received_result":{},"offers":{}}
+	assert_true(PrisonerDisposition.propose(repo, state, request).is_ok())
+	assert_true(PrisonerDisposition.settle(repo, state, request.id).is_ok())
+	PrisonerProposal.edit_of(state, request.id).letters().visible_status = "fulfilling"
 	var view := BattlePresentation.snapshot(repo, state, player)
 	assert_eq(view.prisoners.current_count, 60, "Remote execution has not yet been reported")
 	assert_eq(view.prisoners.proposals[0].status, "fulfilling")
 	assert_eq(view.prisoners.proposals[0].result, {})
 	assert_eq(view.detailed_reports[0].settlements, [])
-	state.prisoner_proposals[request.id].communications.visible_status = "fulfilled"
-	state.prisoner_proposals[request.id].communications.received_result = result
+	PrisonerProposal.edit_of(state, request.id).communications.visible_status = "fulfilled"
 	view = BattlePresentation.snapshot(repo, state, player)
 	assert_eq(view.prisoners.current_count, 50)
 	assert_eq(view.detailed_reports[0].settlements.size(), 1)

@@ -39,30 +39,35 @@ func _add_unit(code: String, realm: String, count: int, identity: String) -> voi
 		"source_population_field": "rural_population", "stage": "active", "identity": identity,
 		"initial": count, "fit": count, "wounded": 0, "captured_current": 0, "dead": 0, "released": 0})
 
-func _system() -> Script:
-	var path := "res://scripts/kernel/prisoner_disposition.gd"
-	assert_true(FileAccess.file_exists(path), "Negotiated prisoner settlement must exist")
-	return load(path) if FileAccess.file_exists(path) else null
+## Carries the terms out, and what was done.
+func _settled(id: String) -> PrisonerProposal.Settlement:
+	var done := PrisonerDisposition.settle(repo, state, id)
+	assert_true(done.is_ok(), str(done.error))
+	return state.prisoner_proposals[id].result
 
 func _proposal(id := "ransom52", count := 10) -> Dictionary:
 	return {"id": id, "kind": "ransom", "batches": [{"batch_id": batch_id, "count": count, "wounded_count": 0}],
 		"money": 100, "parties": {"proposer": seller, "payer": buyer}, "terms": {}, "reason": "Agreed noble ransom"}
 
-func _accepted(system: Script, proposal: Dictionary) -> void:
-	var result: Dictionary = system.propose(repo, state, proposal)
-	assert_false(result.has("error"), str(result))
-	assert_false(system.respond(repo, state, proposal.id, buyer, true).has("error"))
+func _accepted(proposal: Dictionary) -> void:
+	var result := PrisonerDisposition.propose(repo, state, proposal)
+	assert_true(result.is_ok(), str(result.error))
+	assert_true(PrisonerDisposition.respond(state, proposal.id, buyer, true).is_ok())
+
+func test_a_purse_below_nothing_is_a_purse_with_nothing_in_it() -> void:
+	state.world[_treasury(buyer)] = -0.5
+	var result := PrisonerDisposition.propose(repo, state, _proposal())
+	assert_true(result.is_ok(), str(result.error))
+	assert_eq(state.prisoner_proposals.ransom52.valuation.affordable_gold, 0)
+
 
 func test_settlement_releases_once_to_civilians() -> void:
-	var system := _system()
-	if system == null: return
 	var history := state.battle_records.duplicate(true)
 	var people := int(WorldLedger.value_of(repo, state, MilitaryPopulation.path(province, "rural_population")))
 	var available := MilitaryPopulation.available(repo, state, province, "rural_population")
-	_accepted(system, _proposal())
-	var result: Dictionary = system.settle(repo, state, "ransom52")
-	assert_false(result.has("error"), str(result))
-	assert_eq(result.get("released"), 10)
+	_accepted(_proposal())
+	var result := _settled("ransom52")
+	assert_eq(result.released, 10)
 	assert_eq(int(state.metrics.treasury), 70)
 	assert_eq(state.get("unit_prize_gold").get("holder"), 30)
 	assert_eq(int(WorldLedger.value_of(repo, state, _treasury(buyer))), 400)
@@ -75,36 +80,32 @@ func test_settlement_releases_once_to_civilians() -> void:
 	assert_eq(MilitaryRoster.living(state, "holder"), 20)
 	assert_eq(state.battle_records, history)
 	var before := state.to_dict()
-	assert_eq(system.settle(repo, state, "ransom52"), result)
+	assert_eq(_settled("ransom52"), result)
 	assert_eq(state.to_dict(), before)
 	assert_eq(BattleReport.tally(state, state.battles[0]).att, {"participants": 60, "fit": 0, "wounded": 0, "dead": 0, "captured": 60, "released": 0})
 
 func test_proposal_freezes_without_payment_and_needs_actual_acceptance() -> void:
-	var system := _system()
-	if system == null: return
 	var proposal := _proposal()
-	var result: Dictionary = system.propose(repo, state, proposal)
-	assert_false(result.has("error"), str(result))
+	var result := PrisonerDisposition.propose(repo, state, proposal)
+	assert_true(result.is_ok(), str(result.error))
 	assert_eq(int(state.metrics.treasury), 0)
 	assert_eq(PrisonerSystem.held_counts(state, "holder").total(), 60)
 	var before := state.to_dict()
-	assert_true(system.settle(repo, state, proposal.id).has("error"))
+	assert_false(PrisonerDisposition.settle(repo, state, proposal.id).is_ok())
 	assert_eq(state.to_dict(), before)
 	proposal.money = 1
-	assert_true(system.propose(repo, state, proposal).has("error"))
+	assert_false(PrisonerDisposition.propose(repo, state, proposal).is_ok())
 	assert_eq(state.to_dict(), before)
-	assert_true(system.respond(repo, state, proposal.id, "unknown", true).has("error"))
-	assert_false(system.respond(repo, state, proposal.id, buyer, false).has("error"))
+	assert_false(PrisonerDisposition.respond(state, proposal.id, "unknown", true).is_ok())
+	assert_true(PrisonerDisposition.respond(state, proposal.id, buyer, false).is_ok())
 	before = state.to_dict()
-	assert_true(system.settle(repo, state, proposal.id).has("error"))
+	assert_false(PrisonerDisposition.settle(repo, state, proposal.id).is_ok())
 	assert_eq(state.to_dict(), before)
 
 func test_unaffordable_stale_and_changed_terms_settle_nothing() -> void:
-	var system := _system()
-	if system == null: return
 	for cause: String in ["funds", "holder", "released", "share", "policy"]:
 		before_each()
-		_accepted(system, _proposal())
+		_accepted(_proposal())
 		match cause:
 			"funds": state.world[_treasury(buyer)] = 99
 			"holder": PrisonerBatch.edit_of(state, batch_id).holder_code = "source"
@@ -112,12 +113,10 @@ func test_unaffordable_stale_and_changed_terms_settle_nothing() -> void:
 			"share": state.law_in_force["unit:holder"] = {"ransom_captor_share": {"value": "400", "decree_id": 5}}
 			"policy": state.law_in_force["unit:holder"] = {"ransom": {"value": "execute", "decree_id": 5}}
 		var before := state.to_dict()
-		assert_true(system.settle(repo, state, "ransom52").has("error"), cause)
+		assert_false(PrisonerDisposition.settle(repo, state, "ransom52").is_ok(), cause)
 		assert_eq(state.to_dict(), before, cause)
 
 func test_exchange_is_bilateral_atomic_and_saved_replay_is_inert() -> void:
-	var system := _system()
-	if system == null: return
 	_add_unit("reverse", seller, 10, "commoner")
 	_add_unit("enemy_holder", buyer, 20, "commoner")
 	var capture := PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new("reverse", 0, {"enemy_holder": 1},
@@ -129,37 +128,35 @@ func test_exchange_is_bilateral_atomic_and_saved_replay_is_inert() -> void:
 	proposal.money = 0
 	proposal.parties.payer = ""
 	proposal.batches.append({"batch_id": reverse, "count": 10, "wounded_count": 0})
-	_accepted(system, proposal)
+	_accepted(proposal)
 	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	PrisonerBatch.edit_of(state, reverse).holder_code = "holder"
 	var before := state.to_dict()
-	assert_true(system.settle(repo, state, "exchange").has("error"))
+	assert_false(PrisonerDisposition.settle(repo, state, "exchange").is_ok())
 	assert_eq(state.to_dict(), before)
 	state = saved
-	var result: Dictionary = system.settle(repo, state, "exchange")
-	assert_eq(result.get("released"), 20, str(result))
+	var result := _settled("exchange")
+	assert_eq(result.released, 20)
 	assert_eq(state.military_cohorts.source.captured_current, 50)
 	assert_eq(state.military_cohorts.reverse.captured_current, 0)
 	assert_eq(state.military_cohorts.reverse.released, 10)
 	assert_eq(int(state.metrics.treasury), 0)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	before = restored.to_dict()
-	assert_eq(system.settle(repo, restored, "exchange"), result)
+	assert_true(PrisonerDisposition.settle(repo, restored, "exchange").is_ok())
 	assert_eq(restored.to_dict(), before)
 
 func test_release_retains_origin_after_conquest_and_does_not_duplicate_history() -> void:
-	var system := _system()
-	if system == null: return
 	var proposal := _proposal("release", 60)
 	proposal.kind = "release"
 	proposal.money = 0
 	proposal.parties.payer = ""
 	var history := state.battle_records.duplicate(true)
-	assert_false(system.propose(repo, state, proposal).has("error"))
+	assert_true(PrisonerDisposition.propose(repo, state, proposal).is_ok())
 	MapOwnership.set_owner(repo, state, province, seller, "Origin conquered")
 	var residents := int(WorldLedger.value_of(repo, state, MilitaryPopulation.path(province, "rural_population")))
-	var result: Dictionary = system.settle(repo, state, "release")
-	assert_eq(result.get("released"), 60, str(result))
+	var result := _settled("release")
+	assert_eq(result.released, 60)
 	assert_eq(state.military_cohorts.source.source_province, province)
 	assert_eq(int(WorldLedger.value_of(repo, state, MilitaryPopulation.path(province, "rural_population"))), residents)
 	assert_eq(PrisonerSystem.held_counts(state, "holder").total(), 0)
@@ -168,8 +165,6 @@ func test_release_retains_origin_after_conquest_and_does_not_duplicate_history()
 	assert_eq(state.prisoner_batches[batch_id].disposition, "released")
 
 func test_invalid_shapes_never_create_proposals() -> void:
-	var system := _system()
-	if system == null: return
 	for field: String in ["money", "count", "duplicate", "names", "wounds", "terms", "buyer"]:
 		var proposal := _proposal()
 		match field:
@@ -181,24 +176,22 @@ func test_invalid_shapes_never_create_proposals() -> void:
 			"terms": proposal.terms = {"no_fighting_until_day": -1}
 			"buyer": proposal.parties.payer = seller
 		var before := state.to_dict()
-		assert_true(system.propose(repo, state, proposal).has("error"), field)
+		assert_false(PrisonerDisposition.propose(repo, state, proposal).is_ok(), field)
 		assert_eq(state.to_dict(), before, field)
 
 func test_partial_wounds_and_multi_holder_rounding_preserve_captor_credit() -> void:
-	var system := _system()
-	if system == null: return
 	PrisonerBatch.edit_of(state, batch_id).wounded_subset = 7
 	state.military_cohorts.source.identity = "noble"
 	var proposal := _proposal("wounded", 8)
 	proposal.money = 101
 	proposal.batches[0].wounded_count = 3
-	_accepted(system, proposal)
-	var result: Dictionary = system.settle(repo, state, proposal.id)
-	assert_eq(result.get("released"), 8)
+	_accepted(proposal)
+	var result := _settled(proposal.id)
+	assert_eq(result.released, 8)
 	assert_eq(state.prisoner_batches[batch_id].wounded_subset, 4)
 	assert_eq(state.prisoner_batches[batch_id].nobles, 52)
-	assert_eq(result.get("payments", [])[0].captor_gold, 30)
-	assert_eq(result.get("payments", [])[0].crown_gold, 71)
+	assert_eq(result.payments[0].captor_gold, 30)
+	assert_eq(result.payments[0].crown_gold, 71)
 	assert_eq(state.military_cohorts.source.wounded, 0)
 	var older := state.prisoner_batches[batch_id].to_dict()
 	older.erase("captor_code")   # An older save predates explicit captor credit.
@@ -207,14 +200,12 @@ func test_partial_wounds_and_multi_holder_rounding_preserve_captor_credit() -> v
 	_add_unit("next_holder", seller, 20, "commoner")
 	assert_true(PrisonerSystem.holder_defeated(repo, state, "holder", ["next_holder"], "transfer").is_ok())
 	proposal = _proposal("after_transfer", 1)
-	_accepted(system, proposal)
-	result = system.settle(repo, state, proposal.id)
-	assert_eq(result.get("civilians", [])[0].captor_code, "holder")
-	assert_eq(result.get("civilians", [])[0].holder_code, "next_holder")
+	_accepted(proposal)
+	_settled(proposal.id)
+	var frozen := state.prisoner_proposals[String(proposal.id)].frozen.batches[batch_id]
+	assert_eq([frozen.captor_code, frozen.holder_code], ["holder", "next_holder"])
 
 func test_multi_holder_gross_is_apportioned_once_and_receiver_overflow_is_atomic() -> void:
-	var system := _system()
-	if system == null: return
 	_add_unit("second_source", buyer, 2, "noble")
 	_add_unit("second_holder", seller, 20, "commoner")
 	var captured := PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new("other", 0, {"second_holder": 1},
@@ -222,36 +213,32 @@ func test_multi_holder_gross_is_apportioned_once_and_receiver_overflow_is_atomic
 	var proposal := _proposal("multi", 3)
 	proposal.money = 101
 	proposal.batches.append({"batch_id": captured.batch_ids[0], "count": 2})
-	_accepted(system, proposal)
+	_accepted(proposal)
 	state.metrics.treasury = 100000000
 	var before := state.to_dict()
-	assert_true(system.settle(repo, state, proposal.id).has("error"))
+	assert_false(PrisonerDisposition.settle(repo, state, proposal.id).is_ok())
 	assert_eq(state.to_dict(), before)
 	state.metrics.treasury = 0
-	var result: Dictionary = system.settle(repo, state, proposal.id)
-	assert_eq(result.get("payments", [])[0].gross, 61)
-	assert_eq(result.get("payments", [])[1].gross, 40)
+	var result := _settled(proposal.id)
+	assert_eq(result.payments[0].gross, 61)
+	assert_eq(result.payments[1].gross, 40)
 	assert_eq(state.get("unit_prize_gold"), {"holder": 18, "second_holder": 12})
 	assert_eq(int(state.metrics.treasury), 71)
 
 func test_save_fulfills_same_proposal_and_old_saves_default_new_accounts() -> void:
-	var system := _system()
-	if system == null: return
-	_accepted(system, _proposal())
+	_accepted(_proposal())
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	var first: Dictionary = system.settle(repo, state, "ransom52")
-	assert_eq(system.settle(repo, restored, "ransom52"), first)
+	_settled("ransom52")
+	assert_true(PrisonerDisposition.settle(repo, restored, "ransom52").is_ok())
 	assert_eq(restored.to_dict(), state.to_dict())
 	var save := state.to_dict()
 	save.erase("unit_prize_gold")
 	save.erase("prisoner_proposals")
 	restored = GameState.from_dict(save)
 	assert_eq(restored.get("unit_prize_gold"), {})
-	assert_eq(restored.get("prisoner_proposals"), {})
+	assert_true(restored.prisoner_proposals.is_empty())
 
 func test_ransom_reference_uses_identity_wealth_and_actual_payment_capacity() -> void:
-	var system := _system()
-	if system == null: return
 	repo.prisoner_terms.ransom["base_gold"] = 2
 	repo.prisoner_terms.ransom["wealth_gold_per_point"] = 1
 	repo.prisoner_terms.ransom["unnamed_wealth"] = 50
@@ -268,8 +255,9 @@ func test_ransom_reference_uses_identity_wealth_and_actual_payment_capacity() ->
 	var proposal := _proposal("valuation", 3)
 	proposal.batches.append({"batch_id": captured.batch_ids[0], "count": 1, "named_ids": [person.id]})
 	state.world[_treasury(buyer)] = 100
-	var result: Dictionary = system.propose(repo, state, proposal)
-	assert_false(result.has("error"), str(result))
-	assert_eq(result.get("valuation", {}).get("asking_gold"), 238, "3*(2+50) + 1*(2+80)")
-	assert_eq(result.get("valuation", {}).get("affordable_gold"), 100)
+	var result := PrisonerDisposition.propose(repo, state, proposal)
+	assert_true(result.is_ok(), str(result.error))
+	var valuation := state.prisoner_proposals["valuation"].valuation
+	assert_eq(valuation.asking_gold, 238, "3*(2+50) + 1*(2+80)")
+	assert_eq(valuation.affordable_gold, 100)
 	assert_eq(int(WorldLedger.value_of(repo, state, _treasury(buyer))), 100)

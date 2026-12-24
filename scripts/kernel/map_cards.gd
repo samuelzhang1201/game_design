@@ -97,7 +97,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> D
 	if state != null and TownStores.is_realm_town(repo, state, code):
 		var held := TownStores.stock_of(state, code)
 		var lines := state.supply_lines.keys().filter(func(k: String) -> bool:
-			return String((state.supply_lines[k] as Dictionary)["town"]) == code)
+			return state.supply_lines[k].town == code)
 		@warning_ignore("integer_division")
 		var markup := int(repo.bal("supply_buy_markup_permille")) / 10
 		# the whole, then only the purses that hold any (a "crown 0" says nothing)

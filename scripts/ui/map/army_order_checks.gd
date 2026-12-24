@@ -60,8 +60,7 @@ static func name_of(session: Session, code: String) -> String:
 ## The rate a new supply point runs at: the line's own, else supply_rate_default.
 static func rate_of(session: Session, code: String) -> int:
 	var line := SupplyLines.line(session.kernel.state, code)
-	return int(line.get("rate", session.kernel.data.bal("supply_rate_default"))) if not line.is_empty() \
-		else int(session.kernel.data.bal("supply_rate_default"))
+	return line.rate if line != null else int(session.kernel.data.bal("supply_rate_default"))
 
 
 static func place_why(session: Session, code: String, to: Vector2, wps: Array) -> Dictionary:
@@ -99,7 +98,7 @@ static func march_reqs(session: Session, c: String, to: Vector2, pairs: Array, c
 	if not pairs.is_empty():
 		params["waypoints"] = pairs.duplicate(true)
 	var out: Array = []
-	if town != "" and town != String(SupplyLines.line(session.kernel.state, c).get("town", "")):
+	if town != "" and town != SupplyLines.town_of(session.kernel.state, c):
 		# the warrant rides with the march's courier to the column
 		out.append(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": c, "town": town, "rate": rate_of(session, c),
 			"with_column": true}))

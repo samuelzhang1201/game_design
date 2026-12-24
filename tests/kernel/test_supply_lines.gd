@@ -81,9 +81,9 @@ func test_a_hostile_regiment_on_the_road_cuts_it() -> void:
 	assert_eq(String(cut["by"]), foe_reg.kingdom_code)
 
 func test_the_lines_survive_the_save() -> void:
-	s.supply_lines["x"] = {"town": "t", "rate": 1000, "state": SupplyLines.FLOWING}
+	s.supply_lines["x"] = SupplyLine.new("t", 1000, SupplyLines.FLOWING)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	assert_eq(String(SupplyLines.line(back, "x")["state"]), SupplyLines.FLOWING)
+	assert_eq(String(SupplyLines.line(back, "x").state), SupplyLines.FLOWING)
 
 func test_day_fee_milli_is_the_months_draw_over_the_road_a_day() -> void:
 	var code := _land()
