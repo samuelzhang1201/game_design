@@ -33,7 +33,7 @@ static func _other(v: Variant) -> Variant:
 		return fewer
 	match typeof(v):
 		TYPE_BOOL: return not v
-		TYPE_INT: return v + 1
+		TYPE_INT, TYPE_FLOAT: return v + 1
 		TYPE_STRING: return v + "x"
 		TYPE_ARRAY: return v.slice(1) if v.is_typed() else v + ["x"]
 		TYPE_DICTIONARY: return v.merged({"x": 1})
@@ -63,12 +63,16 @@ func test_only_the_known_fields_hold_objects() -> void:
 	var holding := _fields(state).filter(func(f: String) -> bool:
 		return not f in GameState.UNSAVED and _holds_object(state.get(f)))
 	holding.sort()
-	assert_eq(holding, ["ai_hosts", "characters", "military_cohorts", "military_rosters", "rng", "war_plans"])
+	assert_eq(holding, ["ai_hosts", "characters", "military_cohorts", "military_rosters", "relationships", "rng", "war_plans"])
 
 
 func test_a_write_to_any_field_of_a_held_object_shows() -> void:
 	for table: String in ["characters", "military_cohorts", "military_rosters"]:
 		_assert_every_write_shows(table, (state.get(table) as Dictionary).values()[-1])
+
+
+func test_a_write_to_any_field_of_a_tie_shows() -> void:
+	_assert_every_write_shows("relationships", state.relationships[-1])
 
 
 func test_a_write_to_any_field_of_the_war_plans_shows() -> void:
