@@ -56,12 +56,12 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 	# minister speaks about it, before their (or anyone's) concern/pitch
 	# beat, so it reads as the first thing said about them this session.
 	for pe in report.promise_events:
-		var pid := String(pe.get("character_id", ""))
+		var pid := pe.character_id
 		if not state.characters.has(pid):
 			continue
 		var pc: Character = state.characters[pid]
 		beats.append(OfMinister.of(pid, pc.display_name,
-			TemplateVoicer.line(data, "promise_" + String(pe["status"]), pc.traits, report.tick)))
+			TemplateVoicer.line(data, "promise_" + pe.status, pc.traits, report.tick)))
 	var per_minister: Dictionary[String, OfMinister] = {}   # by character id; each text is a list
 	for c in report.concerns:
 		var id := _seat_char(c["seat"], state)

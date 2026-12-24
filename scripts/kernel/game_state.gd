@@ -36,7 +36,7 @@ var king_state: Dictionary = {}
 var current_location: String = LocationSystem.DEFAULT_LOCATION
 var cooldowns: Dictionary = {}
 var recent_outcomes: Array[OrderOutcome] = []
-var promises: Array = []
+var promises: Array[RoyalPromise] = []
 var event_state: Dictionary = {
 	"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
 	"flags": [], "last_action_tick": {},
@@ -239,9 +239,9 @@ var governors: Dictionary = {}
 ## character id -> {flow type -> whole gold skimmed on that flow since an
 ## audit of it last caught him} (the truth). Per FLOW: the audit of a flow
 ## reads that flow's books, whoever kept them.
-var skims: Dictionary = {}
-## character id -> [{flow, day, amount}] every time an audit caught him.
-var caught: Dictionary = {}
+var skims: Dictionary[String, Dictionary] = {}
+## Every time an audit caught a man skimming, in order.
+var caught: Array[CaughtSkim] = []
 ## character id -> [record lines], permanent, each a reason (the debrief's data).
 var records: Dictionary = {}
 ## cell id (String) -> province_code, ONLY for manors moved out of their pack
@@ -259,14 +259,12 @@ var houses: Dictionary = {}
 ## {standing, band, host_day, gifts, tribute, tribute_row, log}; the player's
 ## realm has no record.
 var realms: Dictionary = {}
-## The crown's open loans (CrownLoans), by id order: {id, lender, sum, repay,
-## from_tick, due_tick, security: {kind: "manor", cell} | {kind: "tariff",
-## burg}, warned, defaulted, left}; loan_next_id is the id the next one takes.
-var loans: Array = []
+## The crown's open loans (CrownLoans), by id order; loan_next_id is the id the next one takes.
+var loans: Array[CrownLoan] = []
 var loan_next_id: int = 0
 ## The custom occasions the crown has asked the houses for an aid on this
 ## reign (HouseContract.ask_aid), once each.
-var aids_asked: Array = []
+var aids_asked: Array[String] = []
 ## The factions founded this reign: faction_id -> Faction, written by FactionSystem;
 ## saved as each one's to_dict().
 var factions: Dictionary[String, Faction] = {}
@@ -484,7 +482,7 @@ func to_dict() -> Dictionary:
 		"current_location": current_location,
 		"cooldowns": encode_values(cooldowns.duplicate()),
 		"recent_outcomes": encode_values(StateRecord.save_list(recent_outcomes)),
-		"promises": encode_values(promises.duplicate(true)),
+		"promises": encode_values(StateRecord.save_list(promises)),
 		"event_state": encode_values(event_state.duplicate(true)),
 		"pending_event": encode_values(pending_event.to_dict()) if pending_event != null else {},
 		"province_owner": province_owner.duplicate(),
@@ -500,13 +498,13 @@ func to_dict() -> Dictionary:
 		"closed_routes": closed_routes.duplicate(),
 		"governors": governors.duplicate(true),
 		"skims": encode_values(skims.duplicate(true)),
-		"caught": encode_values(caught.duplicate(true)),
+		"caught": encode_values(CaughtSkim.save(caught)),
 		"records": encode_values(records.duplicate(true)),
 		"manor_works": encode_values(manor_works.duplicate(true)),
 		"manor_log": encode_values(manor_log.duplicate(true)),
 		"houses": encode_values(houses.duplicate(true)),
 		"realms": encode_values(realms.duplicate(true)),
-		"loans": encode_values(loans.duplicate(true)),
+		"loans": encode_values(StateRecord.save_list(loans)),
 		"loan_next_id": loan_next_id,
 		"aids_asked": aids_asked.duplicate(),
 		"factions": factions_to_dict(factions),
@@ -579,7 +577,8 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "prisoner_batches", "prisoner_events",
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
-	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines"]
+	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines",
+	"loans", "promises", "caught"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -724,7 +723,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	for k in decoded_cooldowns:
 		s.cooldowns[k] = int(decoded_cooldowns[k])
 	StateRecord.load_list(decode_values(d["recent_outcomes"]), s.recent_outcomes)
-	s.promises = decode_values(d["promises"])
+	StateRecord.load_list(decode_values(d["promises"]), s.promises)
 	s.event_state = decode_values(d.get("event_state", {
 		"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
 		"flags": [], "last_action_tick": {},
@@ -755,8 +754,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	# Saves from before governors could be reassigned or skim carry none of
 	# these: every flow runs at its seat holder, honestly, with no record.
 	s.governors = d.get("governors", {}).duplicate(true)
-	s.skims = _migrate_skims(decode_values(d.get("skims", {})))
-	s.caught = decode_values(d.get("caught", {}))
+	s.skims.assign(_migrate_skims(decode_values(d.get("skims", {}))))
+	CaughtSkim.load_saved(decode_values(d.get("caught", {})), s.caught)
 	s.records = decode_values(d.get("records", {}))
 	if s.loaded_save_version < 12:
 		for who: Variant in s.records:
@@ -775,10 +774,10 @@ static func from_dict(d: Dictionary) -> GameState:
 	# Saves from before the foreign standing carry none: ForeignCourts.ensure seeds them on load.
 	s.realms = decode_values(d.get("realms", {}))
 	# Saves from before the crown's loans carry none: it owes nothing.
-	s.loans = decode_values(d.get("loans", []))
+	StateRecord.load_list(decode_values(d.get("loans", [])), s.loans)
 	s.loan_next_id = int(d.get("loan_next_id", 0))
 	# Saves from before the aids carry none: nothing has been asked.
-	s.aids_asked = decode_values(d.get("aids_asked", []))
+	s.aids_asked.assign(decode_values(d.get("aids_asked", [])))
 	s.factions = factions_from_dict(d.get("factions", {}))
 	StateRecord.load_table(whole(d.get("arcs", {})), s.arcs)   # absent from an earlier save
 	StateRecord.load_table(__without_bodies(decode_values(d.get("regiments", {}))), s.regiments)

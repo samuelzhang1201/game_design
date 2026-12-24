@@ -121,4 +121,4 @@ func test_no_promise_is_recorded_for_one() -> void:
 	for code: String in _not_executed() + ["LEVY_RAISE"]:
 		answer.promises.append(CourtAnswer.Promise.new("char_marshal", code))
 	actions.apply_court_reaction(answer, state)
-	assert_eq(state.promises.map(func(p: Dictionary) -> String: return p["promise_code"]), ["LEVY_RAISE"])
+	assert_eq(state.promises.map(func(p: RoyalPromise) -> String: return p.promise_code), ["LEVY_RAISE"])

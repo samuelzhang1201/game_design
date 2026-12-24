@@ -868,18 +868,17 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 	_drift(state, r)
 	r.relationship_deltas = RelationshipGraph.drift(state, data)
 	r.claim_resolutions = ClaimLedger.resolve_due(data, state, state.tick)
-	for pr in state.promises:
-		if String(pr["status"]) == "open" and state.tick > int(pr["tick_due"]):
-			pr["status"] = "broken"
-			var who: String = String(pr["character_id"])
+	for at in state.promises.size():
+		if state.promises[at].status == RoyalPromise.OPEN and state.tick > state.promises[at].tick_due:
+			var promise := RoyalPromise.settle(state, at, RoyalPromise.BROKEN)
+			var who := promise.character_id
 			if state.characters.has(who):
 				var c: Character = state.characters[who]
 				c.change_opinion(int(data.bal("promise_broken_opinion")),
-					Msg.make("opinion.reason.promise_broken", {"code": String(pr["promise_code"])}), state.tick)
+					Msg.make("opinion.reason.promise_broken", {"code": promise.promise_code}), state.tick)
 				if not "grudge" in c.flags:
 					c.flags.append("grudge")
-			r.promise_events.append({"character_id": who,
-				"promise_code": String(pr["promise_code"]), "status": "broken"})
+			r.promise_events.append(promise)
 	# After the month's opinions have moved, before the council's matter is chosen; the new
 	# tie first, since a faction holds together by its members' ties.
 	r.relationship_deltas.append_array(CourtTies.settle_month(data, state))

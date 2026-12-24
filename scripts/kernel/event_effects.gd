@@ -178,7 +178,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# his loan (CrownLoans.to_call): paid today as at its term, given
 				# new terms, or refused. Nothing where the loan is gone by now.
 				var loan := CrownLoans.to_call(state)
-				if not loan.is_empty():
+				if loan != null:
 					results.append_array(__answer_loan(data, state, loan, p[1]))
 			"schedule":
 				state.event_state["scheduled"].append(
@@ -345,9 +345,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 			"promise":
 				var id2 := _resolve(p[1], state)
 				if id2 != "":
-					state.promises.append({"character_id": id2, "promise_code": p[2],
-						"made_tick": state.tick, "tick_due": state.tick + int(p[3]),
-						"status": "open"})
+					state.promises.append(RoyalPromise.new(id2, p[2], state.tick, state.tick + int(p[3])))
 					results.append(Deed.new("promise", p[2], id2))
 			_:
 				push_error("EventEffects: unknown op: " + op)
@@ -362,18 +360,20 @@ static func __metric(metric: String, delta: float, reason: Variant) -> Change.Of
 
 ## The loan called in, answered: the treasury's lines, then the deed, whose
 ## reason says what became of the loan.
-static func __answer_loan(data: DataRepository, state: GameState, loan: Dictionary, answer: String) -> Array[Effect]:
-	var word := CrownLoans.lender_word(data, state, String(loan["lender"]))
-	var owed := CrownLoans.owed(loan)
+static func __answer_loan(data: DataRepository, state: GameState, called: CrownLoan, answer: String) -> Array[Effect]:
+	var word := CrownLoans.lender_word(data, state, called.lender)
+	var owed := called.owed()
 	var out: Array[Effect] = []
 	var why: Dictionary
 	if answer == "renew":
-		CrownLoans.renew(data, state, loan)
-		why = Msg.make("outcome.loan.renewed", {"lender": word, "repay": int(loan["repay"]),
-			"date": Calendar.date(int(loan["due_tick"]))})
+		var loan := CrownLoans.renew(data, state, called.id)
+		why = Msg.make("outcome.loan.renewed", {"lender": word, "repay": loan.repay,
+			"date": Calendar.date(loan.due_tick)})
 	else:
-		out.append_array(CrownLoans.call_in(data, state, loan, answer == "pay"))
-		why = Msg.make("outcome.loan.defaulted", {"lender": word, "gold": int(loan["left"])}) if bool(loan["defaulted"]) \
+		var lines: Array[Change.OfMetric] = []
+		var ended := CrownLoans.call_in(data, state, called.id, answer == "pay", lines)
+		out.append_array(lines)
+		why = Msg.make("outcome.loan.defaulted", {"lender": word, "gold": ended.left}) if ended.defaulted \
 			else Msg.make("outcome.loan.repaid", {"lender": word, "gold": owed})
 	out.append(Deed.new("loan", answer, "", why))
 	return out

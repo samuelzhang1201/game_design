@@ -56,14 +56,12 @@ func _offered(event_id: String) -> Array:
 
 
 ## A guilds' loan on a town's revenue: `gold` borrowed. Returns the record.
-func _loan(gold: int, lender := CrownLoans.GUILDS) -> Dictionary:
+func _loan(gold: int, lender := CrownLoans.GUILDS) -> CrownLoan:
 	return CrownLoans.borrow(data, s, lender, gold, _security())
 
 
 func _security() -> Dictionary:
-	for e: Dictionary in CrownLoans.securities(data, s, CrownLoans.GUILDS):
-		return e["security"]
-	return {}
+	return CrownLoans.securities(data, s, CrownLoans.GUILDS)[0].security.words()
 
 
 ## The crown's month: the dues of the houses and the trade tolls.
@@ -122,17 +120,17 @@ func test_the_salt_road_follows_a_raised_tariff_and_not_a_cut() -> void:
 
 
 func test_the_loan_called_in_is_the_largest_not_in_default() -> void:
-	assert_eq(CrownLoans.to_call(s), {})
+	assert_null(CrownLoans.to_call(s))
 	assert_false(TriggerDsl.evaluate("in_debt", s, data))
 	var small := _loan(300)
 	var large := _loan(500)
 	assert_eq(CrownLoans.to_call(s), large)
-	large["defaulted"] = true
-	large["left"] = 5000
+	large.defaulted = true
+	large.left = 5000
 	assert_eq(CrownLoans.to_call(s), small)
-	small["defaulted"] = true
-	small["left"] = 1
-	assert_eq(CrownLoans.to_call(s), {}, "a loan in default is already being paid down")
+	small.defaulted = true
+	small.left = 1
+	assert_null(CrownLoans.to_call(s), "a loan in default is already being paid down")
 	assert_false(TriggerDsl.evaluate("in_debt", s, data))
 
 
@@ -141,18 +139,18 @@ func test_paying_in_full_pays_the_loan_the_crown_has() -> void:
 	s.metrics["treasury"] = 5000.0
 	var opinion := (s.characters[ActionSystem.GUILDMASTER] as Character).opinion
 	var out := _answer("ev_18", "pay")
-	assert_eq(int(s.metrics["treasury"]), 5000 - int(loan["repay"]))
+	assert_eq(int(s.metrics["treasury"]), 5000 - loan.repay)
 	assert_eq(s.loans, [])
 	assert_gt((s.characters[ActionSystem.GUILDMASTER] as Character).opinion, opinion, "a loan repaid is remembered")
-	assert_true(out.under("treasury").any(func(e: Change.OfMetric) -> bool: return int(e.delta) == -int(loan["repay"])))
+	assert_true(out.under("treasury").any(func(e: Change.OfMetric) -> bool: return int(e.delta) == -loan.repay))
 
 
 func test_paying_is_offered_only_to_a_chest_that_holds_the_sum() -> void:
 	var loan := _loan(1000)
-	s.metrics["treasury"] = float(loan["repay"]) - 1.0
+	s.metrics["treasury"] = float(loan.repay) - 1.0
 	assert_eq(_offered("ev_18"), ["renegotiate", "default"])
 	s.pending_event = null
-	s.metrics["treasury"] = float(loan["repay"])
+	s.metrics["treasury"] = float(loan.repay)
 	assert_eq(_offered("ev_18"), ["pay", "renegotiate", "default"])
 
 
@@ -160,15 +158,15 @@ func test_new_terms_are_a_new_year_and_the_lenders_gift_once_more() -> void:
 	var loan := _loan(1000)
 	s.tick += 5
 	s.metrics["treasury"] = 100.0
-	var owed := int(loan["repay"])
+	var owed := loan.repay
 	var gift := CrownLoans.gift_permille(data, CrownLoans.lender_regard(data, s, CrownLoans.GUILDS))
-	loan["warned"] = 2
+	loan.warned = 2
 	_answer("ev_18", "renegotiate")
 	assert_eq(int(s.metrics["treasury"]), 100, "no gold passes")
 	@warning_ignore("integer_division")  # floored once, as the loan's own
-	assert_eq(int(loan["repay"]), owed * (1000 + gift) / 1000)
-	assert_eq(int(loan["due_tick"]), s.tick + int(data.bal("loan_term_months")))
-	assert_eq(int(loan["warned"]), 0, "the lender writes again before the new term")
+	assert_eq(loan.repay, owed * (1000 + gift) / 1000)
+	assert_eq(loan.due_tick, s.tick + int(data.bal("loan_term_months")))
+	assert_eq(loan.warned, 0, "the lender writes again before the new term")
 	assert_eq(s.loans.size(), 1)
 
 
@@ -185,8 +183,8 @@ func test_defaulting_keeps_the_gold_and_the_town_pays() -> void:
 	var legitimacy := float(s.metrics["legitimacy"])
 	_answer("ev_18", "default")
 	assert_eq(int(s.metrics["treasury"]), 5000, "the gold stays")
-	assert_true(bool(loan["defaulted"]))
-	assert_eq(int(loan["left"]), int(loan["repay"]))
+	assert_true(loan.defaulted)
+	assert_eq(loan.left, loan.repay)
 	assert_lt(float(s.metrics["legitimacy"]), legitimacy)
 	assert_eq(String((s.missives[-1]["title"] as Dictionary)["key"]), "letter.title.loan_defaulted")
 	CrownLoans.settle_month(data, s, 100000)
@@ -199,7 +197,7 @@ func test_an_answer_given_late_finds_the_loan_as_it_is() -> void:
 	var loan := _loan(1000)
 	s.metrics["treasury"] = 5000.0
 	_offered("ev_18")
-	CrownLoans.repay(data, s, int(loan["id"]))
+	CrownLoans.repay(data, s, loan.id)
 	es.apply_choice("pay", s)
 	assert_eq(int(s.metrics["treasury"]), 5000)
 	loan = _loan(1000)
@@ -207,4 +205,4 @@ func test_an_answer_given_late_finds_the_loan_as_it_is() -> void:
 	s.metrics["treasury"] = 200.0
 	es.apply_choice("pay", s)
 	assert_eq(int(s.metrics["treasury"]), 0)
-	assert_eq(int(loan["left"]), int(loan["repay"]) - 200)
+	assert_eq(loan.left, loan.repay - 200)
