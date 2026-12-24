@@ -68,6 +68,7 @@
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/inn.tscn" id="inn"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/potter.tscn" id="potter"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/shop.tscn" id="shop"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/minster.tscn" id="minster"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/stable.tscn" id="stable"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/row_house.tscn" id="row_house"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/merchant_d.tscn" id="merchant_d"]
@@ -121,6 +122,7 @@ art = Dictionary[String, Resource]({
 "pier_stair": ExtResource("27_pstr1"),
 "potter": ExtResource("potter"),
 "shop": ExtResource("shop"),
+"minster": ExtResource("minster"),
 "stable": ExtResource("stable"),
 "row_house": ExtResource("row_house"),
 "merchant_d": ExtResource("merchant_d"),

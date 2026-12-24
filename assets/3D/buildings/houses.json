@@ -335,6 +335,13 @@
   "source": "tools/map3d/merchant_d",
   "tris": 4568
  },
+ "minster": {
+  "footing_m": 22.0,
+  "footprint_m": 114.7,
+  "height_m": 113.0,
+  "source": "tools/map3d/churches",
+  "tris": 31395
+ },
  "palace": {
   "footing_m": 28.92,
   "footprint_m": 110.0,

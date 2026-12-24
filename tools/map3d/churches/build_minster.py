@@ -10,8 +10,9 @@ roof meets the nave's at one height under a ridge turret, a short square-ended c
 follows the model Tripo made of the reference picture
 (assets/3D/model_wip/tripo_inbox/buildings/minster/, a local work folder); its turrets are towers
 here, so that its outline stands over the city church's one spire. In metres, twice life size,
-the front towards +z, as the churches are; with a row in data/screens/map3d/map3d_houses.csv it is
-fitted to that row, and `--out` writes it to another folder and leaves the game's files alone.
+the front towards +z, as the churches are, on their surfaces (assets/3D/buildings/church_kit/); it
+is fitted to its row in data/screens/map3d/map3d_houses.csv, and `--out` writes it to another
+folder and leaves the game's files alone.
 """
 import csv
 import os
