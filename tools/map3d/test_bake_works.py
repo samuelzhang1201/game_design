@@ -3,8 +3,6 @@
   python3 -m pytest tools/map3d/test_bake_works.py
 """
 import math
-import os
-import re
 
 import numpy as np
 
@@ -14,7 +12,6 @@ import bake_world
 from bake_houses import VERTEX_M
 from taken_ground import BUILDING, RIVER, ROAD, STREET, TakenGround, axes, drawn_half, half_extents
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 RULES = bake_world.load_rules()
 TYPES = bake_world.house_types()
 for _name, _wide, _deep in ((works.WINDMILL, 21.0, 17.5), (works.WATERMILL, 17.6, 17.6)):   # the models' boxes
@@ -191,9 +188,8 @@ def test_a_windmill_stands_by_the_fields():
     assert not windmills(field=RULES["windmill_field_in_m"] + 1.0)
 
 
-def test_the_sails_look_into_the_maps_wind():
-    with open(os.path.join(ROOT, "scripts", "map3d", "map3d_layer_wind.gd")) as f:
-        assert float(re.search(r"^@export var deg := ([\d.]+)", f.read(), re.M).group(1)) == RULES["windmill_wind_deg"]
+def test_the_sails_look_into_the_wind():
+    """That it is the map's own wind: tests/map3d/test_map3d_houses_data.gd."""
     blows = math.radians(RULES["windmill_wind_deg"])
     for mill in windmills("city", 20000):
         (fx, fz), _ = axes(mill["yaw_deg"])
