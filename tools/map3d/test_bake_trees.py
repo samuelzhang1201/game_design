@@ -63,8 +63,11 @@ def test_no_clump_stands_on_a_road_a_river_or_among_the_houses():
     assert 0.9 * len(plot) <= own.sum() <= len(plot), "the gardens have their trees"
     by = {s["kind"]: s["habit"] for s in bake_trees.load_species()}
     habit = np.array([by[int(k)] for k in rows[:, 5]])
-    hedged = np.isin(habit, (bake_trees.HABITS["hedge"], bake_trees.HABITS["hedgerow"]))
+    # a garden's tree, behind its wall, may stand as near a road as a hedge's tree does
+    hedged = np.isin(habit, (bake_trees.HABITS["hedge"], bake_trees.HABITS["hedgerow"])) | own
     bank = habit == bake_trees.HABITS["bank"]
+    assert (habit[own] == bake_trees.HABITS["garden"]).all() and (habit == bake_trees.HABITS["garden"]).sum() == own.sum(), \
+        "a garden's trees are of the garden's habit, and nothing else is"
     for kind, wood, hedge in ((taken_ground.ROAD, "road_clear_m", "hedge_road_clear_m"),
                               (taken_ground.BUILDING, "house_clear_m", "hedge_house_clear_m"),
                               (taken_ground.RIVER, "river_clear_m", None)):
