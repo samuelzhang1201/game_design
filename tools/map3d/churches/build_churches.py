@@ -457,12 +457,16 @@ def saddle(m, f, long, w, eave, ridge, surface, over=0.55, middle=0.0, ends=0.3)
         f.box(m, middle - 0.26, middle + 0.26, ridge + 0.1, ridge + 0.72, -long + ends, -ends, surface)
 
 
-def coping(m, f, line, wide=1.0, high=0.95, out=0.22):
+def coping(m, f, line, wide=1.0, high=0.95, out=0.22, lip=False):
     """The stones on a gable over the roof's edge, along a broken line of (u, y), with a kneeler at
-    each foot."""
+    each foot. They stand `out` before the wall as a square block; with `lip`, as a moulding with an
+    edge in its middle, which has no underside: seen from the side a square block's underside is a
+    dark line thinner than a pixel."""
     if not near(2):
         return
-    band(m, f, line, high, -wide, out, shade=1.05, whole=True)
+    band(m, f, line, high, -wide, 0.0 if lip else out, shade=1.05, whole=True)
+    if lip and near(1):
+        band(m, f, line, high, 0.0, out, shade=1.05, square=False)
     if near(0):
         for at in (line[0], line[-1]):
             if at[1] > min(y for _, y in line) + 0.01:
@@ -472,9 +476,9 @@ def coping(m, f, line, wide=1.0, high=0.95, out=0.22):
             f.box(m, u[0], u[1], at[1] - 1.0, at[1] + 0.35, -wide, out + 0.04, shade=1.05)
 
 
-def gable(m, f, w, eave, ridge, tiers, y0=FOOT, middle=0.0, line=None, deep=DEEP, cap=True, whole=False):
+def gable(m, f, w, eave, ridge, tiers, y0=FOOT, middle=0.0, line=None, deep=DEEP, cap=True, whole=False, lip=False):
     """A gable wall and its coping. `tiers`: the wall in stages, (where it ends, its openings); `line`
-    its outline where that is not a plain gable."""
+    its outline where that is not a plain gable; `lip`: the coping's front is a moulding (`coping`)."""
     line = line or [(middle - w, eave), (middle, ridge), (middle + w, eave)]
     peak = max(y for _, y in line)
     for i, (y1, holes) in enumerate(tiers):
@@ -489,7 +493,7 @@ def gable(m, f, w, eave, ridge, tiers, y0=FOOT, middle=0.0, line=None, deep=DEEP
         pierced(m, f, top[0][0], top[-1][0], y0, top, holes, deep, whole=whole)
         y0 = y1
     if cap:
-        coping(m, f, line)
+        coping(m, f, line, lip=lip)
 
 
 def hall(m, x0, x1, z0, z1, eave, ridge, axis, skins=(1, 1, 1, 1), surface="slate", roof=True, y0=FOOT):

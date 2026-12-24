@@ -46,7 +46,7 @@ def nave(m):
     front = Face(0.0, FRONT, "+z")                                    # the west front: a wall WEST thick, its openings at its back
     door = Hole(0.0, 0.5, 6.4, 2.6, "door", splay=3.3)
     bc.gable(m, front, W, EAVE, RIDGE, [(17.0, [door]), (41.0, [Hole(0.0, 19.0, 27.8, 5.6, lights=6, splay=1.5)]),
-        (None, [Hole(0.0, 48.0, None, 1.9)])], deep=WEST)
+        (None, [Hole(0.0, 48.0, None, 1.9)])], deep=WEST, lip=True)
     bc.portal(m, front, 0.0, door.half, door.spring, WEST, ORDERS)    # six orders, each back behind the last
     bc.door_steps(m, front, 0.0, 5.6, 2.0)
     edge = door.half + door.splay                                     # where the wall's face ends at the door
@@ -103,7 +103,7 @@ def transepts(m):
     for s, out in ((-1, "-x"), (1, "+x")):
         f = Face(s * REACH, tz, out)
         bc.gable(m, f, tw, EAVE, RIDGE, [(13.0, [Hole(0.0, 0.5, 4.8, 1.7, "door", splay=1.0)]), (41.0, [Hole(0.0, 16.0, 28.0, 4.4, lights=4, splay=0.7)]),
-            (None, [Hole(0.0, 46.0, None, 1.6)])])
+            (None, [Hole(0.0, 46.0, None, 1.6)])], lip=True)
         bc.portal(m, f, 0.0, 1.7, 4.8, DEEP, 2)
         bc.door_steps(m, f, 0.0, 2.8, 1.4)
         bc.course(m, f, -tw, tw, 13.4)
@@ -130,13 +130,13 @@ def choir(m):
     clear = lambda u: Hole(u, 27.8, 33.2, 1.7, lights=2)
     bc.basilica(m, 0.0, CHOIR, CROSS[0], W, AISLE, LOW, LEAN, EAVE, RIDGE, 2, "slate", wide, clear, 2.4, 7.0, fly=True)
     back = Face(0.0, CHOIR, "-z")
-    bc.gable(m, back, W, EAVE, RIDGE, [(41.0, [Hole(u, 12.0, 30.0 if u == 0.0 else 26.0, 1.9, lights=2, splay=0.6) for u in (-5.6, 0.0, 5.6)]), (None, [Hole(0.0, 46.0, None, 1.6)])])
+    bc.gable(m, back, W, EAVE, RIDGE, [(41.0, [Hole(u, 12.0, 30.0 if u == 0.0 else 26.0, 1.9, lights=2, splay=0.6) for u in (-5.6, 0.0, 5.6)]), (None, [Hole(0.0, 46.0, None, 1.6)])], lip=True)
     bc.plinth(m, back, -W, W)
     bc.cross(m, back, RIDGE + 0.6, RIDGE + 4.0, -0.4)
     for s in (-1, 1):
         line = sorted([(s * W, LEAN), (s * AISLE, LOW)])
         bc.pierced(m, back, line[0][0], line[1][0], FOOT, line, [Hole(s * 16.0, 4.8, 9.6, 1.5, lights=2)])
-        bc.coping(m, back, line)
+        bc.coping(m, back, line, lip=True)
         bc.plinth(m, back, line[0][0], line[1][0])
         bc.buttress(m, back, s * (W + 0.2), 1.0, 36.0, 2.2)
         bc.buttress(m, back, s * (AISLE - 0.9), 0.9, LOW - 0.4, 2.0)
