@@ -48,9 +48,22 @@ func _enter_tree() -> void:
 		return
 	session = Session.of(self)
 	if session == null:
-		session = Session.new()
+		var repo := DataRepository.load_all("res://data")
+		if repo == null:
+			__stop_without_data()
+			return
+		session = Session.new(repo)
 		add_child(session)
 	Session.provide(self, session)
+
+## The tables did not load (a build without its files, a damaged install): nothing of the game
+## can be right without them. Says why in a window of the system's and ends the game.
+func __stop_without_data() -> void:
+	push_error("the game's data did not load: " + DataRepository.last_error)
+	process_mode = Node.PROCESS_MODE_DISABLED
+	OS.alert(String(TranslationServer.translate("launch.no_data")).format({"reason": DataRepository.last_error}),
+		String(ProjectSettings.get_setting("application/config/name")))
+	get_tree().quit(1)
 
 ## A scene root entering the tree reads its texts from the table (SceneWords).
 func __scene_entered(node: Node) -> void:
@@ -58,6 +71,8 @@ func __scene_entered(node: Node) -> void:
 		SceneWords.apply(node)
 
 func _ready() -> void:
+	if session == null:   # __stop_without_data
+		return
 	if OS.get_environment("CC_FORCE_OFFLINE") != "1":
 		# the player's files from before the user folder's rename
 		UserDirMigration.copy_missing(UserDirMigration.legacy_dir(), OS.get_user_data_dir(),

@@ -11723,6 +11723,9 @@ msgstr "poor"
 msgid "intel.wealth.rich"
 msgstr "rich"
 
+msgid "launch.no_data"
+msgstr "The game cannot start: its data is missing or damaged.\n\n{reason}\n\nInstalling it again may help."
+
 msgid "law.all_told"
 msgstr "Every place has been told."
 

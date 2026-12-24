@@ -11366,6 +11366,9 @@ msgstr "贫穷"
 msgid "intel.wealth.rich"
 msgstr "富庶"
 
+msgid "launch.no_data"
+msgstr "游戏无法启动：游戏数据缺失或已损坏。\n\n{reason}\n\n重新安装也许能解决。"
+
 msgid "law.all_told"
 msgstr "各地均已告知。"
 
