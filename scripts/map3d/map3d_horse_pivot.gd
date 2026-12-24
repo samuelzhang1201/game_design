@@ -34,30 +34,22 @@ const BOUND: StringName = &"horse_pivot_bound"  # the mesh's and skeleton's meta
 const CONTACT_CACHE: int = 64  # turns whose contact plans a model keeps (cleared whole when full)
 
 
-## One phase of a `turn_udeg` pivot on `clip` by the plan at `plan_path`: {ok, reason,
-## pose: {bone: local Transform3D}}.
+## One phase of a `turn_udeg` pivot on `clip` by the plan at `plan_path`.
 static func solve(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, turn_udeg: int,
-		phase: float, plan_path: String) -> Dictionary:
+		phase: float, plan_path: String) -> Map3DPivotPose:
 	if clip != ("PIVOT_RIGHT" if turn_udeg > 0 else "PIVOT_LEFT"):
-		return _refused("clip %s does not turn %d" % [clip, turn_udeg])
+		return Map3DPivotPose.refused("clip %s does not turn %d" % [clip, turn_udeg])
 	if turn_udeg == 0 or phase < 0.0 or phase > 1.0:
-		return _refused("request")
+		return Map3DPivotPose.refused("request")
 	var bound: Dictionary = bind(player, skeleton, plan_path)
 	if not bound.ok:
-		return _refused(bound.reason)
+		return Map3DPivotPose.refused(bound.reason)
 	var turn: Dictionary = prepared(player, skeleton, bound, turn_udeg)
 	if not turn.kernel.ok:
-		return _refused(str(turn.kernel.diagnostics))
+		return Map3DPivotPose.refused(turn.kernel.reason)
 	var op: Dictionary = turn.op.duplicate()
 	op.phase = phase
-	var out: Dictionary = _Pivot.sample_prepared(turn.kernel, _blend(turn, bound, phase), op)
-	if not out.ok:
-		return _refused(str(out.diagnostics))
-	return {"ok": true, "reason": "", "pose": out.locals}
-
-
-static func _refused(reason: String) -> Dictionary:
-	return {"ok": false, "reason": reason, "pose": {}}
+	return _Pivot.sample_prepared(turn.kernel, _blend(turn, bound, phase), op)
 
 
 ## The phase-independent part of a `turn_udeg` pivot for this model, built once and kept (at most
@@ -264,11 +256,11 @@ static func seat(rest: Dictionary, stand: Dictionary, patch_map: Dictionary) -> 
 			if absf(drop) < 1e-6:
 				break
 			var target: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.0, -drop, 0.0)) * globals[hoof]
-			var solved: Dictionary = _Math.solve_chain(rest, chain, locals, target, globals[parent], Transform3D.IDENTITY, Transform3D.IDENTITY)
+			var solved: Map3DPivotPose = _Math.solve_chain(rest, chain, locals, target, globals[parent], Transform3D.IDENTITY, Transform3D.IDENTITY)
 			if not solved.ok:
 				return {}
 			for name: String in chain.bones:
-				locals[name] = solved.locals[name]
+				locals[name] = solved.pose[name]
 	return locals
 
 

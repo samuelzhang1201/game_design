@@ -16,7 +16,7 @@ const POSES_PER_S := 30.0  ## a step's pose is solved at most this often a secon
 
 const SOLVED_MAX := 2048  ## cached solves; past it the cache starts again
 
-static var solved: Dictionary = {}  ## [arm, clip, turn_udeg, phase] -> the provider's solve
+static var solved: Dictionary[Array, Map3DPivotPose] = {}  ## [arm, clip, turn_udeg, phase] -> the provider's solve
 static var spent: Array = [-1, 0]  ## [process frame, battle solves made in it] (step_figure's budget)
 
 
@@ -119,7 +119,7 @@ static func _pose(piece: Map3DPiece, turn: Map3DPiece.Turn, phase: float) -> voi
 
 
 ## The cached solve of `key` ([arm, clip, turn_udeg, phase]), made on `anim` when it is new.
-static func _solve(key: Array, solve: Callable, anim: AnimationPlayer, skeleton: Skeleton3D, name: String) -> Dictionary:
+static func _solve(key: Array, solve: Callable, anim: AnimationPlayer, skeleton: Skeleton3D, name: String) -> Map3DPivotPose:
 	if not solved.has(key):
 		if solved.size() >= SOLVED_MAX: solved.clear()
 		solved[key] = solve.call(anim, skeleton, name, int(key[2]), float(key[3]))

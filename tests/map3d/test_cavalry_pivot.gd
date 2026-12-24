@@ -87,15 +87,15 @@ func test_arbitrary_native_phase037_entry_and_exit_preserve_every_local_and_skin
 			"turn_degrees": 90.0, "duration": 2.3, "phase": phase,
 			"entry_phase": 0.37, "exit_phase": 0.37}
 		var operation_before: Dictionary = operation.duplicate(true)
-		var result: Dictionary = _sample(rest, pose, operation, contacts)
-		assert_true(result.get("ok", false), "Compatible native endpoint must be solved: " + str(result))
-		if not result.get("ok", false):
+		var result: Map3DPivotPose = _sample(rest, pose, operation, contacts)
+		assert_true(result.ok, "Compatible native endpoint must be solved: " + result.reason)
+		if not result.ok:
 			continue
-		assert_eq(result.locals.size(), 53, "No limb-only subset may claim full pose equality")
+		assert_eq(result.pose.size(), 53, "No limb-only subset may claim full pose equality")
 		for name: String in native:
-			assert_eq(result.locals.get(name), native[name], name + " full native affine local")
+			assert_eq(result.pose.get(name), native[name], name + " full native affine local")
 		assert_eq(operation, operation_before)
-		result.locals.erase("root")
+		result.pose.erase("root")
 		assert_true(native.has("root"), "Output must not alias caller dictionaries")
 	assert_eq(rest, rest_before)
 	assert_eq(pose, pose_before)
@@ -112,10 +112,10 @@ func _pose(native: Dictionary) -> Dictionary:
 	return {"locals": native.duplicate(true), "entry": native.duplicate(true), "exit": native.duplicate(true)}
 
 
-func _sample(rest: Variant, pose: Variant, operation: Variant, contacts: Variant) -> Dictionary:
+func _sample(rest: Variant, pose: Variant, operation: Variant, contacts: Variant) -> Map3DPivotPose:
 	var solver: Script = load(HELPER_PATH)
-	var prepared: Dictionary = solver.prepare(rest, pose.entry, pose.exit, operation, contacts)
-	return solver.sample_prepared(prepared, pose.locals, operation) if prepared.ok else prepared
+	var prepared: Map3DCavalryPivot.Prepared = solver.prepare(rest, pose.entry, pose.exit, operation, contacts)
+	return solver.sample_prepared(prepared, pose.locals, operation) if prepared.ok else Map3DPivotPose.refused(prepared.reason)
 
 
 func _simple_bone(name: String, parent: String, origin: Vector3, tail: Vector3) -> Dictionary:
@@ -157,13 +157,13 @@ func _synthetic_case() -> Dictionary:
 	return {"rest": {"version": 1, "turn_axis": Vector3.UP, "bones": bones, "chains": chains}, "native": native}
 
 
-func _assert_native_affines_and_nonlimbs(rest: Dictionary, native: Dictionary, result: Dictionary) -> void:
+func _assert_native_affines_and_nonlimbs(rest: Dictionary, native: Dictionary, result: Map3DPivotPose) -> void:
 	var limb_names: Array = []
 	for chain: Dictionary in rest.chains.values():
 		limb_names.append_array(chain.bones)
-	assert_eq(result.locals.size(), native.size())
+	assert_eq(result.pose.size(), native.size())
 	for name: String in native:
-		var got: Transform3D = result.locals[name]
+		var got: Transform3D = result.pose[name]
 		var original: Transform3D = native[name]
 		assert_eq(got.origin, original.origin, name + " native local origin")
 		if not name in limb_names:
@@ -173,7 +173,7 @@ func _assert_native_affines_and_nonlimbs(rest: Dictionary, native: Dictionary, r
 			var want: Basis = original.basis.transposed() * original.basis
 			for axis: int in 3:
 				assert_almost_eq(gram[axis].distance_to(want[axis]), 0.0, 0.00001, name + " full native stretch/shear")
-	var globals: Dictionary = _globals(rest, result.locals)
+	var globals: Dictionary = _globals(rest, result.pose)
 	for chain: Dictionary in rest.chains.values():
 		for i: int in range(1, chain.bones.size()):
 			var child: Dictionary = {}
@@ -190,11 +190,11 @@ func test_hand_computed_four_and_three_span_contacts_preserve_full_native_affine
 	var fixture: Dictionary = _synthetic_case()
 	var rest: Dictionary = fixture.rest
 	var contacts: Dictionary = _contacts(rest, fixture.native, 90.0)
-	var result: Dictionary = _sample(rest, _pose(fixture.native), _operation(90.0, 0.5), contacts)
-	assert_true(result.ok, str(result.diagnostics))
+	var result: Map3DPivotPose = _sample(rest, _pose(fixture.native), _operation(90.0, 0.5), contacts)
+	assert_true(result.ok, result.reason)
 	if not result.ok:
 		return
-	var globals: Dictionary = _globals(rest, result.locals)
+	var globals: Dictionary = _globals(rest, result.pose)
 	var turn: Transform3D = Transform3D(Basis(Vector3.UP, PI / 4), Vector3.ZERO)
 	# Cubic with zero endpoint slopes is exactly its endpoint midpoint at .5:
 	# R90(x,y,z)=(z,y,-x). The expected sole coordinates are hand-calculated.
@@ -250,11 +250,11 @@ func test_actual_static90_all_hooves_follow_declared_contacts_without_root_or_ri
 	var globals: Dictionary = _globals(rest, native)
 	var contacts: Dictionary = _source_pivot_contacts(rest, native, 180.0)
 	var before: Dictionary = {"rest": rest, "pose": _pose(native), "contacts": contacts}.duplicate(true)
-	var result: Dictionary = _sample(rest, before.pose.duplicate(true), _operation(180.0, 0.5), contacts)
-	assert_true(result.ok, "Source static90 is a contact solve regression, never reject-as-PASS: " + str(result.diagnostics))
+	var result: Map3DPivotPose = _sample(rest, before.pose.duplicate(true), _operation(180.0, 0.5), contacts)
+	assert_true(result.ok, "Source static90 is a contact solve regression, never reject-as-PASS: " + result.reason)
 	if not result.ok:
 		return
-	var solved: Dictionary = _globals(rest, result.locals)
+	var solved: Dictionary = _globals(rest, result.pose)
 	var turn: Transform3D = Transform3D(Basis(rest.turn_axis, PI / 2), Vector3.ZERO)
 	var slips: Dictionary = {"FrontHoof.L": 0.6560120833, "FrontHoof.R": 0.6804541725,
 		"HindHoof.L": 1.2392126125, "HindHoof.R": 0.9114000393}
@@ -283,8 +283,8 @@ func test_both_turn_signs_nearzero_and_positive180_tie_have_finite_interior_cont
 				contact.segments[0].from_derivative.origin = Vector3(0, 2.4, 0)
 				contact.segments[0].to_derivative.origin = Vector3(0, -2.4, 0)
 		var op: Dictionary = _operation(angle, 0.5, 350.0)
-		var result: Dictionary = _sample(rest, _pose(fixture.native), op, contacts)
-		assert_true(result.ok, "angle=" + str(angle) + " " + str(result.diagnostics))
+		var result: Map3DPivotPose = _sample(rest, _pose(fixture.native), op, contacts)
+		assert_true(result.ok, "angle=" + str(angle) + " " + result.reason)
 		if result.ok:
 			_assert_native_affines_and_nonlimbs(rest, fixture.native, result)
 
@@ -306,13 +306,13 @@ func test_committed_microdegree_headings_keep_native_endpoints_and_interior_cont
 				"turn_degrees": angle, "duration": 4.0, "phase": phase,
 				"entry_phase": 0.37, "exit_phase": 0.37}
 			var op_before: Dictionary = op.duplicate(true)
-			var result: Dictionary = _sample(rest, pose, op, contacts)
-			assert_true(result.ok, str(committed) + " phase=" + str(phase) + " " + str(result.diagnostics))
+			var result: Map3DPivotPose = _sample(rest, pose, op, contacts)
+			assert_true(result.ok, str(committed) + " phase=" + str(phase) + " " + result.reason)
 			if result.ok:
 				_assert_native_affines_and_nonlimbs(rest, native, result)
 				if phase == 0.0 or phase == 1.0:
-					assert_eq(result.locals, native, "Exact full native endpoint")
-				var globals: Dictionary = _globals(rest, result.locals)
+					assert_eq(result.pose, native, "Exact full native endpoint")
+				var globals: Dictionary = _globals(rest, result.pose)
 				var turn: Transform3D = Transform3D(Basis(rest.turn_axis, deg_to_rad(angle * phase)), Vector3.ZERO)
 				for hoof: String in rest.chains:
 					var segment: Dictionary = contacts[hoof].segments[0]
@@ -357,13 +357,13 @@ func test_committed_one_microdegree_left_turn_accepts_actual_march037_to081() ->
 			"end_heading": float(999999) / 1000000.0, "turn_degrees": float(-1) / 1000000.0,
 			"duration": 4.0, "phase": phase, "entry_phase": 0.37, "exit_phase": 0.81}
 		var inputs: Dictionary = {"pose": pose, "op": op}.duplicate(true)
-		var result: Dictionary = _sample(rest, pose, op, contacts)
-		assert_true(result.ok, "MARCH .37/.81 phase=" + str(phase) + " " + str(result.diagnostics))
+		var result: Map3DPivotPose = _sample(rest, pose, op, contacts)
+		assert_true(result.ok, "MARCH .37/.81 phase=" + str(phase) + " " + result.reason)
 		if result.ok:
 			_assert_native_affines_and_nonlimbs(rest, current, result)
 			if phase == 0.0 or phase == 1.0:
-				assert_eq(result.locals, current)
-			var globals: Dictionary = _globals(rest, result.locals)
+				assert_eq(result.pose, current)
+			var globals: Dictionary = _globals(rest, result.pose)
 			var turn: Transform3D = Transform3D(Basis(rest.turn_axis, deg_to_rad(-0.000001 * phase)), Vector3.ZERO)
 			for hoof: String in rest.chains:
 				var want: Transform3D = mid_turn * first[hoof] if phase == 0.5 else (first[hoof] if phase == 0.0 else end_turn * last[hoof])
@@ -418,17 +418,17 @@ func test_parent_split_plane_shear_and_native_limb_stretch_are_retained() -> voi
 		fixture.native[bone.name] = bone.bind
 	_freeze_bind_globals(rest.bones)
 	var contacts: Dictionary = _contacts(rest, fixture.native, 30.0)
-	var result: Dictionary = _sample(rest, _pose(fixture.native), _operation(30.0, 0.5), contacts)
-	assert_true(result.ok, "Affine parents must not be orthonormalized: " + str(result.diagnostics))
+	var result: Map3DPivotPose = _sample(rest, _pose(fixture.native), _operation(30.0, 0.5), contacts)
+	assert_true(result.ok, "Affine parents must not be orthonormalized: " + result.reason)
 	if result.ok:
 		_assert_native_affines_and_nonlimbs(rest, fixture.native, result)
 
 
 func _assert_rejected(rest: Variant, pose: Variant, operation: Variant, contacts: Variant, expected_reason: String) -> void:
-	var result: Dictionary = _sample(rest, pose, operation, contacts)
+	var result: Map3DPivotPose = _sample(rest, pose, operation, contacts)
 	assert_false(result.ok)
-	assert_eq(result.locals, {}, "A rejected later hoof must never leak a partial pose")
-	assert_eq(result.diagnostics.get("reason", ""), expected_reason)
+	assert_eq(result.pose, {}, "A rejected later hoof must never leak a partial pose")
+	assert_eq(result.reason, expected_reason)
 
 
 func test_raw_unknown_nonfinite_singular_timing_sign_and_rest_laundering_reject_atomically() -> void:
@@ -437,8 +437,8 @@ func test_raw_unknown_nonfinite_singular_timing_sign_and_rest_laundering_reject_
 	var pose: Dictionary = _pose(fixture.native)
 	var op: Dictionary = _operation(90.0, 0.5)
 	var contacts: Dictionary = _contacts(rest, fixture.native, 90.0)
-	var valid: Dictionary = _sample(rest, pose, op, contacts)
-	assert_true(valid.ok, "Negative fixture must first pass unchanged: " + str(valid.diagnostics))
+	var valid: Map3DPivotPose = _sample(rest, pose, op, contacts)
+	assert_true(valid.ok, "Negative fixture must first pass unchanged: " + valid.reason)
 	if not valid.ok:
 		return
 	for raw: Variant in [null, false, 1, "rest", [], Vector3.ZERO]:
@@ -486,8 +486,8 @@ func test_impossible_intermediate_contact_never_leak_partial_pose() -> void:
 	var fixture: Dictionary = _synthetic_case()
 	var rest: Dictionary = fixture.rest
 	var contacts: Dictionary = _contacts(rest, fixture.native, 90.0)
-	var valid: Dictionary = _sample(rest, _pose(fixture.native), _operation(90.0, 0.5), contacts)
-	assert_true(valid.ok, "Negative fixture must first pass unchanged: " + str(valid.diagnostics))
+	var valid: Map3DPivotPose = _sample(rest, _pose(fixture.native), _operation(90.0, 0.5), contacts)
+	assert_true(valid.ok, "Negative fixture must first pass unchanged: " + valid.reason)
 	if not valid.ok:
 		return
 	var target: Transform3D = Transform3D(Basis.IDENTITY, Vector3(100, 100, 100))
@@ -503,15 +503,16 @@ func test_identical_phase_is_deterministic_under_fps_partitions_without_input_mu
 	var pose: Dictionary = _pose(fixture.native)
 	var contacts: Dictionary = _contacts(rest, fixture.native, -30.0)
 	var inputs: Dictionary = {"rest": rest, "pose": pose, "contacts": contacts}.duplicate(true)
-	var previous: Dictionary = {}
+	var previous: Map3DPivotPose = null
 	for count: int in [16, 32, 64]:
 		var phase: float = 0.0
 		for _frame: int in count:
 			phase += 0.5 / count
-		var result: Dictionary = _sample(rest, pose, _operation(-30.0, phase), contacts)
-		assert_true(result.ok, str(result.diagnostics))
-		if not previous.is_empty():
-			assert_eq(result, previous)
+		var result: Map3DPivotPose = _sample(rest, pose, _operation(-30.0, phase), contacts)
+		assert_true(result.ok, result.reason)
+		if previous != null:
+			assert_eq([result.ok, result.reason], [previous.ok, previous.reason])
+			assert_eq(result.pose, previous.pose)
 		previous = result
 	assert_eq(rest, inputs.rest)
 	assert_eq(pose, inputs.pose)
@@ -551,12 +552,12 @@ func test_actual_native_keys_and_adverse_interpolated_entry_exit_keep_all53_loca
 			var op: Dictionary = _operation(angle, phase, 350.0)
 			op.entry_phase = first.phase
 			op.exit_phase = last.phase
-			var result: Dictionary = _sample(rest, pose, op, contacts)
-			assert_true(result.ok, "native sample " + str(index) + " phase " + str(phase) + " " + str(result.diagnostics))
+			var result: Map3DPivotPose = _sample(rest, pose, op, contacts)
+			assert_true(result.ok, "native sample " + str(index) + " phase " + str(phase) + " " + result.reason)
 			if not result.ok:
 				continue
 			if phase == 0.0 or phase == 1.0:
-				assert_eq(result.locals, current, "Full native locals/skin equality on arbitrary entry AND exit")
+				assert_eq(result.pose, current, "Full native locals/skin equality on arbitrary entry AND exit")
 			else:
 				_assert_native_affines_and_nonlimbs(rest, current, result)
 			assert_eq(pose, before)
@@ -574,12 +575,12 @@ func test_stance_swing_C1_and_continuous_joint_bend_planes() -> void:
 	var world_states: Array[Dictionary] = []
 	var h: float = 0.01
 	for phase: float in [0.5 - 2 * h, 0.5 - h, 0.5, 0.5 + h, 0.5 + 2 * h]:
-		var result: Dictionary = _sample(rest, _pose(fixture.native), _operation(30.0, phase), contacts)
-		assert_true(result.ok, "boundary phase " + str(phase) + " " + str(result.diagnostics))
+		var result: Map3DPivotPose = _sample(rest, _pose(fixture.native), _operation(30.0, phase), contacts)
+		assert_true(result.ok, "boundary phase " + str(phase) + " " + result.reason)
 		if not result.ok:
 			return
-		states.append(result.locals)
-		var globals: Dictionary = _globals(rest, result.locals)
+		states.append(result.pose)
+		var globals: Dictionary = _globals(rest, result.pose)
 		var turn: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(30.0 * phase)), Vector3.ZERO)
 		var world: Dictionary = {}
 		for name: String in globals:
@@ -630,8 +631,8 @@ func test_native_pose_cannot_replace_immutable_bind_even_when_local_anatomy_stay
 	var contacts: Dictionary = _contacts(rest, native, 90.0)
 	var pose: Dictionary = _pose(native)
 	var op: Dictionary = _operation(90.0, 0.0)
-	var valid: Dictionary = _sample(rest, pose, op, contacts)
-	assert_true(valid.ok, str(valid.diagnostics))
+	var valid: Map3DPivotPose = _sample(rest, pose, op, contacts)
+	assert_true(valid.ok, valid.reason)
 	if not valid.ok:
 		return
 	var laundered: Dictionary = rest.duplicate(true)
@@ -653,8 +654,8 @@ func test_cycles_nearly_unit_axis_and_explicit_schema_negatives_have_specific_re
 	var pose: Dictionary = _pose(fixture.native)
 	var op: Dictionary = _operation(0.0, 0.5)
 	var contacts: Dictionary = _contacts(rest, fixture.native, 0.0)
-	var valid: Dictionary = _sample(rest, pose, op, contacts)
-	assert_true(valid.ok, str(valid.diagnostics))
+	var valid: Map3DPivotPose = _sample(rest, pose, op, contacts)
+	assert_true(valid.ok, valid.reason)
 	if not valid.ok:
 		return
 	var cycle: Dictionary = {}
@@ -666,8 +667,8 @@ func test_cycles_nearly_unit_axis_and_explicit_schema_negatives_have_specific_re
 	_assert_rejected(bad, pose, op, contacts, "rest_schema")
 	var rounded_unit: Dictionary = rest.duplicate(true)
 	rounded_unit.turn_axis = Vector3(1, 2, 3).normalized()
-	var rounded_result: Dictionary = _sample(rounded_unit, pose, op, contacts)
-	assert_true(rounded_result.ok, "A representable normalized non-axis vector remains valid: " + str(rounded_result.diagnostics))
+	var rounded_result: Map3DPivotPose = _sample(rounded_unit, pose, op, contacts)
+	assert_true(rounded_result.ok, "A representable normalized non-axis vector remains valid: " + rounded_result.reason)
 	bad = rest.duplicate(true)
 	bad.chains["FrontHoof.L"]["unknown"] = 0.0
 	_assert_rejected(bad, pose, op, contacts, "chain_schema")
@@ -706,12 +707,12 @@ func test_swing_C1_preserves_declared_nonparallel_angular_derivatives_in_full_co
 	var h: float = 0.01
 	var states: Array[Dictionary] = []
 	for phase: float in [0.5 - 2 * h, 0.5 - h, 0.5, 0.5 + h, 0.5 + 2 * h]:
-		var result: Dictionary = _sample(rest, _pose(native), _operation(0.0, phase), contacts)
-		assert_true(result.ok, "Nonparallel angular derivative phase " + str(phase) + " " + str(result.diagnostics))
+		var result: Map3DPivotPose = _sample(rest, _pose(native), _operation(0.0, phase), contacts)
+		assert_true(result.ok, "Nonparallel angular derivative phase " + str(phase) + " " + result.reason)
 		if not result.ok:
 			return
 		_assert_native_affines_and_nonlimbs(rest, native, result)
-		states.append(_globals(rest, result.locals))
+		states.append(_globals(rest, result.pose))
 	for hoof: String in rest.chains:
 		for axis: int in 3:
 			var left: Vector3 = (states[2][hoof].basis[axis] * 3 - states[1][hoof].basis[axis] * 4 + states[0][hoof].basis[axis]) / (2 * h)
@@ -755,14 +756,14 @@ func test_review_R1_nonzero_head_keeps_full_anatomical_connectivity_and_native_o
 	for angle: float in [90.0, -90.0]:
 		var contacts: Dictionary = _contacts(rest, native, angle)
 		for phase: float in [0.0, 0.5, 1.0]:
-			var result: Dictionary = _sample(rest, _pose(native), _operation(angle, phase), contacts)
-			assert_true(result.ok, "Legal offset-head contact must solve: " + str(result.diagnostics))
+			var result: Map3DPivotPose = _sample(rest, _pose(native), _operation(angle, phase), contacts)
+			assert_true(result.ok, "Legal offset-head contact must solve: " + result.reason)
 			if not result.ok:
 				continue
 			_assert_native_affines_and_nonlimbs(rest, native, result)
-			_assert_first_heads_anchored(rest, native, result.locals)
+			_assert_first_heads_anchored(rest, native, result.pose)
 			if phase == 0.0 or phase == 1.0:
-				assert_eq(result.locals, native)
+				assert_eq(result.pose, native)
 	assert_eq(fixture, before)
 
 
@@ -790,13 +791,13 @@ func _assert_offset_head_twists(fixture: Dictionary) -> void:
 		contacts[hoof] = {"offset": Transform3D.IDENTITY, "segments": [
 			_segment(0.0, 0.5, first[hoof], mid_turn * middle[hoof]),
 			_segment(0.5, 1.0, mid_turn * middle[hoof], end_turn * first[hoof])]}
-	var result: Dictionary = _sample(rest, _pose(native), _operation(90.0, 0.5), contacts)
-	assert_true(result.ok, "Explicit feasible offset-head target must solve: " + str(result.diagnostics))
+	var result: Map3DPivotPose = _sample(rest, _pose(native), _operation(90.0, 0.5), contacts)
+	assert_true(result.ok, "Explicit feasible offset-head target must solve: " + result.reason)
 	if result.ok:
 		_assert_native_affines_and_nonlimbs(rest, native, result)
-		_assert_first_heads_anchored(rest, native, result.locals)
+		_assert_first_heads_anchored(rest, native, result.pose)
 
-		var actual: Dictionary = _globals(rest, result.locals)
+		var actual: Dictionary = _globals(rest, result.pose)
 		for hoof: String in rest.chains:
 			var target: Transform3D = mid_turn * middle[hoof]
 			var observed: Transform3D = mid_turn * actual[hoof]
@@ -846,13 +847,13 @@ func test_committed_offset_half_turn_preserves_baseline_native037_at_endpoints_a
 				"turn_degrees": 180.0, "duration": 12.0, "phase": phase,
 				"entry_phase": 0.37, "exit_phase": 0.37}
 			var op_before: Dictionary = op.duplicate(true)
-			var result: Dictionary = _sample(rest, pose, op, contacts)
-			assert_true(result.ok, str(headings) + " phase=" + str(phase) + " " + str(result.diagnostics))
+			var result: Map3DPivotPose = _sample(rest, pose, op, contacts)
+			assert_true(result.ok, str(headings) + " phase=" + str(phase) + " " + result.reason)
 			if result.ok:
 				_assert_native_affines_and_nonlimbs(rest, native, result)
 				if phase == 0.0 or phase == 1.0:
-					assert_eq(result.locals, native)
-				var actual: Dictionary = _globals(rest, result.locals)
+					assert_eq(result.pose, native)
+				var actual: Dictionary = _globals(rest, result.pose)
 				var turn: Transform3D = Transform3D(Basis(rest.turn_axis, deg_to_rad(180.0 * phase)), Vector3.ZERO)
 				for hoof: String in rest.chains:
 					var want: Transform3D = globals[hoof] if phase == 0.0 else (middle * globals[hoof] if phase == 0.5 else end * globals[hoof])
@@ -933,10 +934,10 @@ func test_integer_microdegree_binade_wrap_nearzero_and_neartie_boundaries_keep_s
 			op.start_heading = float(row[0]) / 1000000.0
 			op.end_heading = float(row[1]) / 1000000.0
 			var before: Dictionary = op.duplicate(true)
-			var result: Dictionary = _sample(fixture.rest, _pose(fixture.native), op, contacts)
-			assert_true(result.ok, str(row) + " " + str(result.diagnostics))
+			var result: Map3DPivotPose = _sample(fixture.rest, _pose(fixture.native), op, contacts)
+			assert_true(result.ok, str(row) + " " + result.reason)
 			if result.ok:
-				assert_eq(result.locals, fixture.native)
+				assert_eq(result.pose, fixture.native)
 			assert_eq(op, before)
 			var bad: Dictionary = op.duplicate(true)
 			bad.turn_degrees = -angle

@@ -22,10 +22,27 @@ extends RefCounted
 ## names that measured frame relative to the hoof. Swing uses Hermite position
 ## and polar stretch, and exponential-coordinate SO(3) Hermite rotation. Thus
 ## 180-degree interiors stay invertible, with the declared endpoint derivatives.
-## Output={ok,locals,diagnostics}; failure locals is empty, success copies EVERY
+## Output: a Map3DPivotPose; a refusal's pose is empty, a success copies EVERY
 ## local. Only the 18 listed limb/hoof bases may rotate; native local origins
 ## and stretch/shear remain unchanged. Other locals pass through exactly.
 ## This numerical seam does not judge native-window art, skin/sole or envelopes.
+
+## A turn whose phase-independent half is done (prepare), or why it was refused. It keeps what it was
+## made from by reference.
+class Prepared:
+	var ok := false
+	var reason := ""
+	var rest: Dictionary = {}
+	var entry: Dictionary = {}
+	var exit: Dictionary = {}
+	var turn_degrees := 0.0
+	var contacts: Dictionary = {}
+
+	static func refused(p_reason: String) -> Prepared:
+		var out := Prepared.new()
+		out.reason = p_reason
+		return out
+
 
 const _Math: GDScript = preload("res://scripts/map3d/map3d_cavalry_pivot_math.gd")
 # Storage roundoff for a normalized float32 Vector3, not a contact tolerance.
@@ -36,51 +53,56 @@ const _SEGMENT_KEYS: Array[String] = ["start", "end", "mode", "from", "to", "fro
 
 
 ## The phase-independent half of a turn, done once: validates the rest, the entry and exit poses, the
-## operation and the contacts and returns {ok, diagnostics, ...} to hand to `sample_prepared`. The caller must not mutate any input
-## afterwards (the prepared value keeps them by reference).
-static func prepare(rest: Variant, entry: Variant, exit: Variant, operation: Variant, contacts: Variant) -> Dictionary:
+## operation and the contacts, for `sample_prepared`. The caller must not mutate any input afterwards.
+static func prepare(rest: Variant, entry: Variant, exit: Variant, operation: Variant, contacts: Variant) -> Prepared:
 	if not _Math.all_finite(rest) or not _Math.all_finite(entry) or not _Math.all_finite(exit) or not _Math.all_finite(operation) or not _Math.all_finite(contacts):
-		return _reject("nonfinite_or_raw_type")
+		return Prepared.refused("nonfinite_or_raw_type")
 	if not _keys(rest, ["version", "turn_axis", "bones", "chains"]) or not _keys(operation, _OP_KEYS) or not _keys(contacts, _HOOVES):
-		return _reject("schema")
+		return Prepared.refused("schema")
 	var reason: String = _validate_rest(rest)
 	if reason != "":
-		return _reject(reason)
+		return Prepared.refused(reason)
 	reason = _validate_operation(operation)
 	if reason != "":
-		return _reject(reason)
+		return Prepared.refused(reason)
 	for key: String in ["entry", "exit"]:
 		reason = _validate_pose(rest, entry if key == "entry" else exit)
 		if reason != "":
-			return _reject(key + ":" + reason)
+			return Prepared.refused(key + ":" + reason)
 	reason = _validate_contacts(rest, entry, exit, operation.turn_degrees, contacts)
 	if reason != "":
-		return _reject(reason)
-	return {"ok": true, "locals": {}, "diagnostics": {"reason": ""}, "rest": rest, "entry": entry, "exit": exit,
-		"turn_degrees": operation.turn_degrees, "contacts": contacts}
+		return Prepared.refused(reason)
+	var out := Prepared.new()
+	out.ok = true
+	out.rest = rest
+	out.entry = entry
+	out.exit = exit
+	out.turn_degrees = operation.turn_degrees
+	out.contacts = contacts
+	return out
 
 
 ## One phase of a prepared turn: validates what changes with the phase (the operation, the authored
 ## locals and their endpoint identity), then solves every hoof.
-static func sample_prepared(prepared: Dictionary, locals: Variant, operation: Variant) -> Dictionary:
+static func sample_prepared(prepared: Prepared, locals: Variant, operation: Variant) -> Map3DPivotPose:
 	if not prepared.ok:
-		return _reject("unprepared")
+		return Map3DPivotPose.refused("unprepared")
 	if not _Math.all_finite(locals) or not _Math.all_finite(operation):
-		return _reject("nonfinite_or_raw_type")
+		return Map3DPivotPose.refused("nonfinite_or_raw_type")
 	if not _keys(operation, _OP_KEYS):
-		return _reject("schema")
+		return Map3DPivotPose.refused("schema")
 	if operation.turn_degrees != prepared.turn_degrees:
-		return _reject("prepared_turn_mismatch")
+		return Map3DPivotPose.refused("prepared_turn_mismatch")
 	var reason: String = _validate_operation(operation)
 	if reason != "":
-		return _reject(reason)
+		return Map3DPivotPose.refused(reason)
 	reason = _validate_pose(prepared.rest, locals)
 	if reason != "":
-		return _reject("locals:" + reason)
+		return Map3DPivotPose.refused("locals:" + reason)
 	if operation.phase == 0.0 and locals != prepared.entry:
-		return _reject("entry_pose_mismatch")
+		return Map3DPivotPose.refused("entry_pose_mismatch")
 	if operation.phase == 1.0 and locals != prepared.exit:
-		return _reject("exit_pose_mismatch")
+		return Map3DPivotPose.refused("exit_pose_mismatch")
 	return _solve_all(prepared.rest, locals, operation, prepared.contacts)
 
 
@@ -100,45 +122,37 @@ static func _validate_contacts(rest: Dictionary, entry_pose: Dictionary, exit_po
 	return ""
 
 
-static func _solve_all(rest: Dictionary, authored: Dictionary, operation: Dictionary, contacts: Dictionary) -> Dictionary:
+static func _solve_all(rest: Dictionary, authored: Dictionary, operation: Dictionary, contacts: Dictionary) -> Map3DPivotPose:
 	var locals: Dictionary = authored.duplicate(true)
 	var globals: Dictionary = _Math.fk(rest.bones, locals)
 	var turn: Transform3D = Transform3D(Basis(rest.turn_axis, deg_to_rad(operation.turn_degrees * operation.phase)), Vector3.ZERO)
-	var iterations: int = 0
 	for hoof: String in _HOOVES:
 		var contact: Dictionary = contacts[hoof]
 		var curve: Dictionary = _Math.contact_at(contact, operation.phase, rest.turn_axis)
 		if not curve.ok:
-			return _reject(hoof + ":" + curve.reason)
+			return Map3DPivotPose.refused(hoof + ":" + curve.reason)
 		var chain: Dictionary = rest.chains[hoof]
 		var first: Dictionary = _Math.bone_named(rest.bones, chain.bones[0])
 		var attachment: Vector3 = globals[first.name] * first.head
 		var parent: String = first.parent
-		var solved: Dictionary = _Math.solve_chain(rest, chain, locals, curve.value, globals[parent], turn, contact.offset)
+		var solved: Map3DPivotPose = _Math.solve_chain(rest, chain, locals, curve.value, globals[parent], turn, contact.offset)
 		if not solved.ok:
-			return _reject(hoof + ":" + solved.reason, {"iterations": iterations + solved.iterations})
-		iterations += solved.iterations
+			return Map3DPivotPose.refused(hoof + ":" + solved.reason)
 		for name: String in chain.bones:
-			locals[name] = solved.locals[name]
+			locals[name] = solved.pose[name]
 		globals = _Math.fk(rest.bones, locals)
 		if (globals[first.name] * first.head).distance_to(attachment) > _Math.EPS:
-			return _reject(hoof + ":attachment_residual", {"iterations": iterations})
+			return Map3DPivotPose.refused(hoof + ":attachment_residual")
 		if not _Math.is_close(turn * globals[hoof] * contact.offset, curve.value):
-			return _reject(hoof + ":contact_residual", {"iterations": iterations})
+			return Map3DPivotPose.refused(hoof + ":contact_residual")
 	var reason: String = _validate_pose(rest, locals)
 	if reason != "":
-		return _reject("solved:" + reason, {"iterations": iterations})
+		return Map3DPivotPose.refused("solved:" + reason)
 	# Compatible endpoints must keep every bit of their native skin matrices.
 	if operation.phase == 0.0 or operation.phase == 1.0:
 		if locals != authored:
-			return _reject("native_endpoint_requires_correction")
-	return {"ok": true, "locals": locals, "diagnostics": {"reason": "", "iterations": iterations}}
-
-
-static func _reject(reason: String, diagnostics: Dictionary = {}) -> Dictionary:
-	var out: Dictionary = diagnostics.duplicate(true)
-	out["reason"] = reason
-	return {"ok": false, "locals": {}, "diagnostics": out}
+			return Map3DPivotPose.refused("native_endpoint_requires_correction")
+	return Map3DPivotPose.of(locals)
 
 
 static func _keys(value: Variant, keys: Array) -> bool:

@@ -129,7 +129,7 @@ func test_the_gun_crews_own_pivot_is_scaled_to_the_turn() -> void:
 	var first: Dictionary = Map3DOwnPivot.solve(anim, skeleton, "PIVOT_RIGHT", 90000000, 0.0).pose
 	var rolled := func(pose: Dictionary, bone: String) -> float:
 		return (first[bone] as Transform3D).basis.get_rotation_quaternion().angle_to((pose[bone] as Transform3D).basis.get_rotation_quaternion())
-	var quarter: Dictionary = Map3DOwnPivot.solve(anim, skeleton, "PIVOT_RIGHT", 90000000, 0.5)
+	var quarter: Map3DPivotPose = Map3DOwnPivot.solve(anim, skeleton, "PIVOT_RIGHT", 90000000, 0.5)
 	assert_true(quarter.ok)
 	assert_almost_eq(rolled.call(quarter.pose, "wheel_F.l"), out * (PI / 4) / up, 0.01, "half of a quarter turn: 2.22 rad")
 	assert_almost_eq(rolled.call(quarter.pose, "wheel_F.r"), out * (PI / 4) / up, 0.01, "the right wheel as far")

@@ -65,7 +65,7 @@ func _initialize() -> void:
 			f.pose = f.reference_poses[index]
 			f.op.phase = phase
 			f.op.current_yaw_udeg = fposmod(float(f.op.yaw0_udeg) + float(f.op.turn_udeg) * phase, 360000000.0)
-			var result: Dictionary = Pivot.sample_transition(f.rest, f.pose, f.op, f.contacts, f.transition)
+			var result := Pivot.sample_transition(f.rest, f.pose, f.op, f.contacts, f.transition)
 			if not result.ok:
 				row.failures.append({"phase": phase, "reason": result.reason})
 				continue

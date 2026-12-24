@@ -36,7 +36,7 @@ func _fixture() -> Dictionary:
 			"turn_udeg": 90000000, "current_yaw_udeg": 45000000.0,
 			"march_entry_phase": 0.137, "march_exit_phase": 0.823}}
 
-func _sample(f: Dictionary) -> Dictionary:
+func _sample(f: Dictionary) -> Pivot.Solve:
 	return Pivot.sample(f.rest, f.pose, f.op, f.contacts)
 
 func _globals(rest: Dictionary, pose: Dictionary) -> Dictionary:
@@ -49,7 +49,7 @@ func test_hand_computed_knee_and_unchanged_upper_body() -> void:
 	var f: Dictionary = _fixture()
 	f.op.phase = 0.0
 	f.op.current_yaw_udeg = 0.0
-	var result: Dictionary = _sample(f)
+	var result: Pivot.Solve = _sample(f)
 	assert_true(result.ok, result.reason)
 	if not result.ok:
 		return
@@ -75,7 +75,7 @@ func _check_segment_axes(rest: Dictionary, after: Dictionary) -> void:
 			var skin_endpoint: Vector3 = after[pair[0]] * bind[pair[0]].affine_inverse() * bind[pair[1]].origin
 			assert_almost_eq(skin_endpoint, after[pair[1]].origin, Vector3.ONE * 0.00001)
 
-func _check_contact(f: Dictionary, result: Dictionary) -> void:
+func _check_contact(f: Dictionary, result: Pivot.Solve) -> void:
 	assert_true(result.ok, result.reason)
 	if not result.ok:
 		return
@@ -83,7 +83,7 @@ func _check_contact(f: Dictionary, result: Dictionary) -> void:
 	_check_segment_axes(f.rest, global)
 	var rotation: Basis = Basis(Vector3.UP, -deg_to_rad(float(f.op.turn_udeg) * f.op.phase / 1000000.0))
 	for leg: Dictionary in f.rest.legs:
-		var d: Dictionary = result.contacts[leg.hip]
+		var d: Pivot.Contact = result.contacts[leg.hip]
 		var expected: Transform3D = d.target_sole
 		var sole: Transform3D = d.sole
 		assert_almost_eq(sole.origin, expected.origin, Vector3.ONE * 0.00001)
@@ -111,7 +111,7 @@ func test_bind_offsets_rotated_sole_and_toe_orientation() -> void:
 	f.contacts.legs.l0.toe_bind = Transform3D(Basis(Vector3.FORWARD, 0.3), Vector3(0, -0.02, 0.1))
 	var anchor: Transform3D = Transform3D(Basis(Vector3.RIGHT, 0.15), Vector3(-0.2, -0.03, 0.04))
 	f.contacts.legs.l0.intervals[0] = _interval("stance", 0.0, 1.0, anchor, anchor)
-	var result: Dictionary = _sample(f)
+	var result: Pivot.Solve = _sample(f)
 	assert_true(result.ok, result.reason)
 	if not result.ok:
 		return
@@ -130,7 +130,7 @@ func test_swing_interpolation_and_next_interval_boundary() -> void:
 		_interval("stance", 0.0, 0.25, a, a),
 		_interval("swing", 0.25, 0.75, a, b),
 		_interval("stance", 0.75, 1.0, b, b)]
-	var result: Dictionary = _sample(f)
+	var result: Pivot.Solve = _sample(f)
 	assert_true(result.ok, result.reason)
 	if not result.ok:
 		return
@@ -146,7 +146,7 @@ func test_swing_interpolation_and_next_interval_boundary() -> void:
 
 func _reject(f: Dictionary, label: String) -> void:
 	var before: PackedByteArray = var_to_bytes(f)
-	var result: Dictionary = _sample(f)
+	var result: Pivot.Solve = _sample(f)
 	assert_false(result.ok, label)
 	assert_ne(result.reason, "", label)
 	assert_eq(result.pose, {}, label)
@@ -245,7 +245,7 @@ func test_valid_reference_plane_stays_continuous_across_current_pole_alignment()
 	for phase: float in [0.49, 0.491, 0.493, 0.5, 0.507, 0.509, 0.51]:
 		_set_phase(f, phase)
 		var before: PackedByteArray = var_to_bytes(f)
-		var result: Dictionary = _sample(f)
+		var result: Pivot.Solve = _sample(f)
 		assert_true(result.ok, result.reason)
 		if not result.ok:
 			continue
@@ -269,7 +269,7 @@ func test_reference_pole_projection_brackets_both_eps_boundaries() -> void:
 		if absf(x) < 0.00001:
 			_reject(f, "degenerate reference pole " + str(x))
 		else:
-			var result: Dictionary = _sample(f)
+			var result: Pivot.Solve = _sample(f)
 			assert_true(result.ok, result.reason)
 			if result.ok:
 				_check_segment_axes(f.rest, _globals(f.rest, result.pose))
@@ -286,7 +286,7 @@ func test_bent_knee_antipodal_reference_axis_domain_rejects_atomically() -> void
 		_set_phase(f, 0.0)
 		var target: Transform3D = Transform3D(Basis.IDENTITY, Vector3(-0.2 + x, 3.2, 0))
 		f.contacts.legs.l0.intervals = [_interval("swing", 0.0, 1.0, target, target)]
-		var result: Dictionary = _sample(f)
+		var result: Pivot.Solve = _sample(f)
 		assert_true(result.ok, result.reason)
 		if result.ok:
 			_check_segment_axes(f.rest, _globals(f.rest, result.pose))
@@ -297,7 +297,7 @@ func test_parallel_pole_is_irrelevant_for_fully_extended_knee() -> void:
 	_set_phase(f, 0.0)
 	var target: Transform3D = Transform3D(Basis.IDENTITY, Vector3(-0.2, -0.4, 0))
 	f.contacts.legs.l0.intervals = [_interval("stance", 0.0, 1.0, target, target)]
-	var result: Dictionary = _sample(f)
+	var result: Pivot.Solve = _sample(f)
 	assert_true(result.ok, result.reason)
 	if result.ok:
 		var global: Dictionary = _globals(f.rest, result.pose)
@@ -305,10 +305,19 @@ func test_parallel_pole_is_irrelevant_for_fully_extended_knee() -> void:
 		assert_almost_eq(result.contacts.l0.knee_rad, 0.0, 0.00001)
 		_check_segment_axes(f.rest, global)
 
+func _assert_same(got: Pivot.Solve, want: Pivot.Solve) -> void:
+	assert_eq([got.ok, got.reason], [want.ok, want.reason])
+	assert_eq(got.pose, want.pose)
+	assert_eq(got.contacts.keys(), want.contacts.keys())
+	for hip: String in want.contacts:
+		for field: Dictionary in want.contacts[hip].get_property_list():
+			if int(field["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+				assert_eq(got.contacts[hip].get(field["name"]), want.contacts[hip].get(field["name"]), "%s of %s" % [field["name"], hip])
+
 func test_stateless_detached_result_and_fps_delta_partition_invariance() -> void:
 	var f: Dictionary = _fixture()
 	var before: Dictionary = f.duplicate(true)
-	var reference: Dictionary = _sample(f)
+	var reference: Pivot.Solve = _sample(f)
 	assert_true(reference.ok, reference.reason)
 	if not reference.ok:
 		return
@@ -316,13 +325,13 @@ func test_stateless_detached_result_and_fps_delta_partition_invariance() -> void
 		for i: int in range(partitions + 1):
 			_set_phase(f, 0.5 * float(i) / partitions)
 			_sample(f)
-		assert_eq(_sample(f), reference)
+		_assert_same(_sample(f), reference)
 	assert_eq(f, before)
-	var result: Dictionary = _sample(f)
+	var result: Pivot.Solve = _sample(f)
 	result.pose.body.origin.x = 99.0
 	result.contacts.l0.sole.origin.x = 99.0
 	assert_eq(f, before)
-	assert_eq(_sample(f), reference)
+	_assert_same(_sample(f), reference)
 
 func test_nonidentity_parent_preserves_locals_and_solves_model_contacts() -> void:
 	var f: Dictionary = _fixture()
@@ -336,7 +345,7 @@ func test_unequal_lengths_full_extension_and_inner_unreachable_boundary() -> voi
 	_set_phase(f, 0.0)
 	var target: Transform3D = Transform3D(Basis.IDENTITY, Vector3(-0.2, -0.4, 0))
 	f.contacts.legs.l0.intervals[0] = _interval("stance", 0.0, 1.0, target, target)
-	var result: Dictionary = _sample(f)
+	var result: Pivot.Solve = _sample(f)
 	assert_true(result.ok, result.reason)
 	if result.ok:
 		assert_almost_eq(result.contacts.l0.knee_rad, 0.0, 0.00001)
@@ -413,7 +422,7 @@ func test_orientation_chart_outside_both_boundaries_preserves_full_basis() -> vo
 				_set_phase(f, 0.0)
 				f.pose[bone].basis = Basis(Vector3.RIGHT, PI + sign_value * offset)
 				var before: PackedByteArray = var_to_bytes(f)
-				var result: Dictionary = _sample(f)
+				var result: Pivot.Solve = _sample(f)
 				assert_true(result.ok, result.reason)
 				assert_eq(var_to_bytes(f), before)
 				if not result.ok:
@@ -488,7 +497,7 @@ func test_native_independent_leg_roots_and_explicit_twist_followers() -> void:
 		var f: Dictionary = _native_fixture()
 		f.op.turn_udeg = turn
 		_set_phase(f, 0.5)
-		var result: Dictionary = _sample(f)
+		var result: Pivot.Solve = _sample(f)
 		assert_true(result.ok, result.reason)
 		if not result.ok:
 			continue
@@ -528,7 +537,7 @@ func test_native_affine_rest_binds_retain_rigid_sole_and_toe_frames() -> void:
 	var toe_frame: Transform3D = Transform3D(Basis.IDENTITY, globals.l3.origin)
 	f.contacts.legs.l0.sole_bind = globals.l2.affine_inverse() * sole_frame
 	f.contacts.legs.l0.toe_bind = globals.l3.affine_inverse() * toe_frame
-	var result: Dictionary = _sample(f)
+	var result: Pivot.Solve = _sample(f)
 	assert_true(result.ok, result.reason)
 	if not result.ok:
 		return
@@ -579,7 +588,7 @@ func test_explicit_march_toe_flex_matches_arbitrary_entry_and_exit_poses() -> vo
 				interval.toe_from = entry
 				interval.toe_to = end_yaw * exit
 				f.contacts.legs[leg.hip].intervals = [interval]
-			var result: Dictionary = _sample(f)
+			var result: Pivot.Solve = _sample(f)
 			assert_true(result.ok, result.reason)
 			if not result.ok:
 				continue
@@ -602,7 +611,7 @@ func test_toe_support_keeps_world_anchor_through_heel_roll_and_both_turn_signs()
 				"point_from": Vector3(-0.2, 0, 0.2), "point_to": Vector3(-0.2, 0, 0.2),
 				"sole_from": Basis(Vector3.RIGHT, 0.2), "sole_to": Basis(Vector3.RIGHT, 0.6),
 				"toe_from": Basis.IDENTITY, "toe_to": Basis.IDENTITY}]
-			var result: Dictionary = _sample(f)
+			var result: Pivot.Solve = _sample(f)
 			assert_true(result.ok, result.reason)
 			if not result.ok:
 				continue
@@ -627,7 +636,7 @@ func test_sole_support_roll_keeps_anchor_with_independent_toe_orientation() -> v
 		interval.toe_from = Basis(Vector3.RIGHT, -0.4)
 		interval.toe_to = Basis(Vector3.RIGHT, -0.8)
 		f.contacts.legs.l0.intervals = [interval]
-		var result: Dictionary = _sample(f)
+		var result: Pivot.Solve = _sample(f)
 		assert_true(result.ok, result.reason)
 		if not result.ok:
 			continue
@@ -657,7 +666,7 @@ func test_support_switches_are_continuous_and_orientation_teleports_reject() -> 
 	f.contacts.legs.l0.intervals = [_interval("stance", 0.0, 0.25, sole, sole), support, swing]
 	for phase: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
 		_set_phase(f, phase)
-		var result: Dictionary = _sample(f)
+		var result: Pivot.Solve = _sample(f)
 		assert_true(result.ok, result.reason)
 		if result.ok:
 			assert_eq(result.contacts.l0.kind, "stance" if phase < 0.25 else ("toe_stance" if phase < 0.75 else "swing"))
@@ -708,7 +717,7 @@ func test_transition_changing_authored_lengths_reconstructs_native_endpoint() ->
 		f.contacts.legs[leg.hip].intervals[0].point_to = Basis(Vector3.UP, deg_to_rad(-90.0)) * anchor.origin
 	var transition: Dictionary = {"entry_pose": f.pose.duplicate(true), "exit_pose": f.pose.duplicate(true)}
 	var before: PackedByteArray = var_to_bytes([f, transition])
-	var result: Dictionary = solver.call("sample_transition", f.rest, f.pose, f.op, f.contacts, transition)
+	var result: Pivot.Solve = solver.call("sample_transition", f.rest, f.pose, f.op, f.contacts, transition)
 	assert_true(result.ok, result.reason)
 	if result.ok:
 		for name: String in f.pose:
@@ -871,10 +880,10 @@ func _proper(basis: Basis) -> Basis:
 		b = Basis((b.x + inverse.x) * 0.5, (b.y + inverse.y) * 0.5, (b.z + inverse.z) * 0.5)
 	return b.orthonormalized()
 
-func _transition(f: Dictionary) -> Dictionary:
+func _transition(f: Dictionary) -> Pivot.Solve:
 	return Pivot.sample_transition(f.rest, f.pose, f.op, f.contacts, f.transition)
 
-func _assert_native_pose(f: Dictionary, result: Dictionary, reference: Dictionary) -> void:
+func _assert_native_pose(f: Dictionary, result: Pivot.Solve, reference: Dictionary) -> void:
 	assert_true(result.ok, result.reason)
 	if not result.ok:
 		return
@@ -891,7 +900,7 @@ func test_transition_native_optimized_failure_and_all_skin_vertices_at_both_endp
 		interval.point_to = interval.point_from
 		interval.sole_to = interval.sole_from
 		interval.toe_to = interval.toe_from
-	var legacy: Dictionary = _sample(f)
+	var legacy: Pivot.Solve = _sample(f)
 	assert_true(legacy.ok, legacy.reason)
 	if legacy.ok:
 		var original: Dictionary = _globals(f.rest, f.pose)
@@ -904,7 +913,7 @@ func test_transition_native_optimized_failure_and_all_skin_vertices_at_both_endp
 	var mesh: Dictionary = _native_mesh()
 	for endpoint: float in [0.0, 1.0]:
 		_set_phase(f, endpoint)
-		var result: Dictionary = _transition(f)
+		var result: Pivot.Solve = _transition(f)
 		_assert_native_pose(f, result, f.pose)
 		if result.ok:
 			var before: Dictionary = _globals(f.rest, f.pose)
@@ -996,7 +1005,7 @@ func test_transition_affine_sibling_geometry_followers_and_changing_native_local
 	for phase: float in [0.0, 0.000001, 0.137, 0.5, 0.823, 0.999999, 1.0]:
 		_reference_at(f, phase)
 		var before: PackedByteArray = var_to_bytes(f)
-		var result: Dictionary = _transition(f)
+		var result: Pivot.Solve = _transition(f)
 		assert_true(result.ok, result.reason)
 		if not result.ok:
 			continue
@@ -1019,7 +1028,7 @@ func test_transition_affine_sibling_geometry_followers_and_changing_native_local
 
 func _reject_transition(f: Dictionary, label: String) -> void:
 	var before: PackedByteArray = var_to_bytes(f)
-	var result: Dictionary = _transition(f)
+	var result: Pivot.Solve = _transition(f)
 	assert_false(result.ok, label)
 	assert_ne(result.reason, "", label)
 	assert_eq(result.pose, {}, label)
@@ -1098,7 +1107,7 @@ func test_transition_native_dense_skin_orientation_continuity_and_partition_inva
 		for i: int in range(101):
 			_reference_at(f, float(i) / 100.0)
 			var before: PackedByteArray = var_to_bytes(f)
-			var result: Dictionary = _transition(f)
+			var result: Pivot.Solve = _transition(f)
 			assert_true(result.ok, result.reason + " phase " + str(f.op.phase))
 			if not result.ok:
 				continue
@@ -1113,9 +1122,9 @@ func test_transition_native_dense_skin_orientation_continuity_and_partition_inva
 			assert_eq(var_to_bytes(f), before)
 		for endpoint: float in [0.0, 1.0]:
 			_reference_at(f, endpoint)
-			var exact: Dictionary = _transition(f)
+			var exact: Pivot.Solve = _transition(f)
 			_reference_at(f, 0.000001 if endpoint == 0.0 else 0.999999)
-			var near: Dictionary = _transition(f)
+			var near: Pivot.Solve = _transition(f)
 			assert_true(near.ok, near.reason)
 			if exact.ok and near.ok:
 				var a: Dictionary = _globals(f.rest, exact.pose)
@@ -1123,18 +1132,18 @@ func test_transition_native_dense_skin_orientation_continuity_and_partition_inva
 				for index: int in vertices:
 					assert_lt(_skin(mesh, index, a).distance_to(_skin(mesh, index, b)), 0.00001, "native boundary skin C0")
 		_reference_at(f, 0.5)
-		var reference: Dictionary = _transition(f)
+		var reference: Pivot.Solve = _transition(f)
 		for fps: int in [1, 30, 60, 144]:
 			for i: int in range(fps + 1):
 				_reference_at(f, float(i) * 0.5 / fps)
 				_transition(f)
-			assert_eq(_transition(f), reference)
+			_assert_same(_transition(f), reference)
 		var snapshot: PackedByteArray = var_to_bytes(f)
-		var detached: Dictionary = _transition(f)
+		var detached: Pivot.Solve = _transition(f)
 		if detached.ok:
 			detached.pose["inf_rig"].origin.x += 99.0
 		assert_eq(var_to_bytes(f), snapshot)
-		assert_eq(_transition(f), reference, "pause unchanged")
+		_assert_same(_transition(f), reference)
 
 func test_transition_signs_nearzero_wrap_and_180_tie() -> void:
 	for turn: int in [1, -1, 2000000, -2000000, 90000000, -90000000, 179999999, -179999999, 180000000]:
@@ -1144,7 +1153,7 @@ func test_transition_signs_nearzero_wrap_and_180_tie() -> void:
 		_connect_endpoints(f, f.pose)
 		for phase: float in [0.0, 0.000001, 0.137, 0.5, 0.823, 0.999999, 1.0]:
 			_set_phase(f, phase)
-			var result: Dictionary = _transition(f)
+			var result: Pivot.Solve = _transition(f)
 			assert_true(result.ok, result.reason)
 			if phase == 0.0 or phase == 1.0:
 				_assert_native_pose(f, result, f.pose)
@@ -1179,7 +1188,7 @@ func test_transition_stance_toe_stance_and_interval_boundary_preserve_physical_f
 		var previous: Dictionary = {}
 		for phase: float in [0.0, 0.1, 0.399999, 0.4, 0.400001, 0.8, 1.0]:
 			_reference_at(f, phase)
-			var result: Dictionary = _transition(f)
+			var result: Pivot.Solve = _transition(f)
 			assert_true(result.ok, result.reason)
 			if not result.ok:
 				continue
