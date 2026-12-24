@@ -43,7 +43,7 @@ Nothing notifies you of what others do, so read and write issues at these points
 
 Writing one:
 
-- **It holds the whole picture**, so that nobody has to read the PRs to understand the work. Usual order: `## Goal`, `## Plan`, `## Changes`, `## Migration` (how work in progress moves over), `## Status`. Details of one PR stay in that PR.
+- **It holds the whole picture**, so that nobody has to read the PRs to understand the work. Usual order: `## Goal`, `## Plan`, `## Changes`, `## Migration` (how work in progress moves over: the old names and the new), `## Status`. Details of one PR stay in that PR.
 - **Keep the body current.** A changed plan changes the issue first, then the code; a decision taken in a comment goes into the body.
 - **Split a large topic into sub-issues**: a parent for the whole, and an attached sub-issue for each piece (`gh api -X POST repos/{owner}/{repo}/issues/<parent>/sub_issues -F sub_issue_id=<the child's id, not its number>`).
 - **Label it** when you open it. A new label is added here first.
