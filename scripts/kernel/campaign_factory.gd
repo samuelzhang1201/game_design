@@ -97,6 +97,7 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	s.source_trust = SourceTrust.init_from_relationships(data, s)
 	# The pack's zones are the reign's opening hazards.
 	Hazards.seed_pack(data, s, 0)
+	Hazards.open_reign(data, s)
 	# The reign opens with its provinces' wealth already settled.
 	Intel.settle_wealth_tiers(data, s)
 	return s

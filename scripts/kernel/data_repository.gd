@@ -145,8 +145,8 @@ var war_mark_hazards: Dictionary = {}
 var war_works: Dictionary = {}
 ## data/army/hazard_kinds.csv: zone kind -> {label, months, public, wounds_permille,
 ## morale, supply_loss_permille, pace_permille, ink, yield_permille, goods (Array of
-## good codes), unrest, contentment} (the yield and
-## the realm's toll: PROLOGUE_ACTS.md §3.4).
+## good codes), unrest, contentment, opens_reign} (the yield, the realm's toll
+## and whether a reign begins under it: PROLOGUE_ACTS.md §3.4).
 var hazard_kinds: Dictionary = {}
 ## data/army/army_town_defence.csv: "works|arm" -> {defend, attack} per mille, works
 ## town / walls / citadel (ArmyTerrain.works_of).
