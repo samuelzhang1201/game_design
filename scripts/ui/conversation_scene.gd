@@ -104,23 +104,18 @@ const SHEET_LAY_TIME := 0.2
 ## as on the court, the talk's sheet and its ink kinds (paper_theme.tres), the
 ## person card, the council column. _ready fetches
 ## the nodes and wires signals; dynamic content (the figure, trait chips,
-## options) is spawned at runtime below. Under balance ui_war_table 0
-## it puts the leather on instead (_dress_leather).
+## options) is spawned at runtime below.
 func _ready() -> void:
 	# The council column is hidden until the player enters it:
 	# the seal opens it, LEAVE closes it.
-	if UiPalette.war_table():
-		_handle = %CouncilHandle
-		var seal := _handle as WaxSeal
-		seal.council_requested.connect(enter_council)
-		seal.councillor_chosen.connect(func(id: String) -> void:
-			if session.kernel.state != null and id == ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
-				audience_requested.emit(id)
-			else:
-				seek(id))
-	else:
-		_dress_leather()
-		_handle.pressed.connect(enter_council)
+	_handle = %CouncilHandle
+	var seal := _handle as WaxSeal
+	seal.council_requested.connect(enter_council)
+	seal.councillor_chosen.connect(func(id: String) -> void:
+		if session.kernel.state != null and id == ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
+			audience_requested.emit(id)
+		else:
+			seek(id))
 	%LeaveButton.pressed.connect(leave_council)
 	# %MinisterPanel is the LEFT column — the facts column.
 	# Hovering a country swaps the column to its card and back
@@ -152,11 +147,10 @@ func _ready() -> void:
 		set_military_view(true))
 	_military.closed.connect(func() -> void: set_military_view(false))
 	session.realm_card_requested.connect(toggle_realm_card)
-	if UiPalette.war_table():
-		# the report writes in paper ink and is drawn only as tall as the
-		# realm's card (the compass is the map's own, at its top-left)
-		WarTable.ink_column(%MinisterPanel)
-		WarTable.fit_report(%MinisterPanel, _dashboard)
+	# the report writes in paper ink and is drawn only as tall as the
+	# realm's card (the compass is the map's own, at its top-left)
+	WarTable.ink_column(%MinisterPanel)
+	WarTable.fit_report(%MinisterPanel, _dashboard)
 	dossier = SpeakerDossier.new(self)
 	dossier.pages_take_speech = false
 	dossier.show(false)
@@ -185,22 +179,6 @@ func _ready() -> void:
 	%MinisterPanel.visible = false   # nothing is chosen yet: no slide out at the start
 	_refresh_left()
 
-## The leather chrome (balance ui_war_table 0): no table, no seal;
-## the map and the facts column in the dark leather, and ENTER THE
-## COUNCIL the screen's primary button. The popup and
-## the council column are leather either way (scenes/screens/conversation.tscn).
-func _dress_leather() -> void:
-	_leather = true
-	%Bg.color = UiPalette.BG_SCREEN
-	%Bg.z_index = 0
-	%Table.queue_free()
-	%CouncilHandle.queue_free()
-	%MapPanel.add_theme_stylebox_override("panel",
-		UiPalette.panel_style(UiPalette.BORDER_GOLD, 2, 4, "map"))
-	WarTable.leather_column(%MinisterPanel, 16)
-	_handle = ScreenLayout.make_handle(Words.say(session.kernel.data, session.kernel.state, "ui.court.enter"))
-	add_child(_handle)
-
 ## What holds the right slot: "" (nothing, the map runs to the edge) or
 ## "council". The fact card lives in the left column, so it never competes
 ## for this slot (left = facts, right = people).
@@ -211,8 +189,6 @@ var _handle: Button
 @export var council_gap := 8.0
 ## The map's right edge with the council column shut, from the scene.
 var _map_right := 0.0
-## The leather (ui_war_table 0) lays itself out in code.
-var _leather := false
 
 func _set_right(mode: String) -> void:
 	_right = mode
@@ -285,15 +261,9 @@ func toggle_realm_card() -> void:
 ## itself lies on the sheet, so the map — and the sheet over it — gets the
 ## room back. The audience layer lies exactly over the map.
 func _layout() -> void:
-	if _leather:
-		var top: float = %TopBar.bar_height() + 3.0
-		ScreenLayout.apply(top, %MinisterPanel, %MapPanel, [%DialoguePanel], _right != "",
-			ScreenLayout.TALK_WIDTH)
-		ScreenLayout.place_handle(_handle, top)
-	else:
-		# where the scene puts them, the map's right edge
-		# brought in while the council is open
-		ScreenLayout.open_right(%MapPanel, _map_right, %DialoguePanel, council_gap, _right != "")
+	# where the scene puts them, the map's right edge
+	# brought in while the council is open
+	ScreenLayout.open_right(%MapPanel, _map_right, %DialoguePanel, council_gap, _right != "")
 	# the audience window lies exactly over the map, wherever it is
 	var map: Control = %MapPanel
 	var layer: Control = %AudienceLayer

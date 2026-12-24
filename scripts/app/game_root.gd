@@ -293,8 +293,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## The pause menu lives above every screen (built last, kept as a sibling
 ## that survives _switch_to's screen swaps). Its look is scenes/screens/pause_menu.tscn:
-## the same window as the title's leather menu — the
-## window leather, the width, the primary first row; the settings rows and Quit, made here
+## a window of dark leather, the primary row first; the settings rows and Quit, made here
 ## for both menus, stand before its status line.
 func _build_pause_menu() -> void:
 	_pause_menu = load("res://scenes/screens/pause_menu.tscn").instantiate()

@@ -14,7 +14,6 @@ I-57,cavalry,
 I-58,artillery,
 I-59,fleet,
 I-60,towns,
-I-61,country,
 I-62,manor_owner,manor card (2026-09-14)
 I-63,manor_province,manor card (2026-09-14)
 I-64,manor_terrain,manor card (2026-09-14)
@@ -26,10 +25,6 @@ I-69,manor_defence,manor card (2026-09-14)
 I-70,manor_slots,manor card (2026-09-14)
 I-71,manor_value,manor card (2026-09-14)
 I-72,manor_price,manor card (2026-09-14)
-I-74,clock_pause,top bar clock (2026-09-15)
-I-75,clock_play,top bar clock (2026-09-15)
-I-76,clock_fast,top bar clock (2026-09-15)
-I-77,clock_faster,top bar clock (2026-09-15)
 I-78,menu,top bar menu (2026-09-15)
 I-79,citadel,town card feature (2026-09-15)
 I-80,temple,town card feature (2026-09-15)

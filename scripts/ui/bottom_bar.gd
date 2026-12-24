@@ -23,12 +23,8 @@ const TABS := ["HEIGHTS", "MANORS",
 ## colours and the output badges),
 ## exclusive with HEIGHTS — GameShell keeps them so.
 const TOGGLES := ["HEIGHTS", "MANORS"]
-## Grouped (balance ui_nav_grouped): the ways of looking at
-## the map on the left, the screens on the right, a gold rule between.
+## The ways of looking at the map, the group on the left; the screens are on the right.
 const MAP_TABS := ["HEIGHTS", "MANORS"]
-## Tabs that open a page still to be built; balance ui_show_placeholder_tabs
-## 0 leaves them out of the strip. None now.
-const PLACEHOLDER_TABS := []
 ## The strip's height. A constant on purpose — NewsTicker and ScreenLayout
 ## both place themselves off it, so it cannot float — but it
 ## must stay at least content_height(), and a test pins that: with larger
@@ -50,8 +46,7 @@ func _enter_tree() -> void:
 ## assets/2D/ui/war_table/styles/ribbons/ in its group's colour (lens green;
 ## FAMILIES and LAWS blue; RELIGION and MISSIVE purple; WAR ROOM and LEDGER
 ## red), the gap between the groups where the news slip lies
-## (slip_band). _ready only finds the tabs and wires them; the leather strip of
-## `ui_war_table` 0 is still dressed in code.
+## (slip_band). _ready only finds the tabs and wires them.
 func _ready() -> void:
 	_bar = $Bar
 	var row: HBoxContainer = $Bar/Row
@@ -59,51 +54,8 @@ func _ready() -> void:
 		var btn: Button = row.get_node(tab.capitalize())
 		btn.pressed.connect(func() -> void: tab_selected.emit(tab))
 		_buttons[tab] = btn
-	if not UiPalette.war_table():
-		_dress_leather(row)
-	else:
-		row.sort_children.connect(_emit_slip)
-		resized.connect(_emit_slip)
-
-## The leather strip (`ui_war_table` 0): the bar's panel and its rules, the
-## tabs as flat words (or chips, ungrouped — `ui_nav_grouped` 0 puts the
-## tabs back in TABS order and drops the rules), placeholders left out by
-## `ui_show_placeholder_tabs` 0.
-func _dress_leather(row: HBoxContainer) -> void:
-	z_index = 0
-	_bar.add_theme_stylebox_override("panel", UiPalette.panel_style(UiPalette.BORDER_GOLD, 2, 4, "column"))
-	row.add_theme_constant_override("separation", 8)
-	var grouped := session.kernel.data != null and float(session.kernel.data.balance.get("ui_nav_grouped", 0.0)) > 0.0
-	var show_placeholders := session.kernel.data == null \
-		or float(session.kernel.data.balance.get("ui_show_placeholder_tabs", 1.0)) > 0.0
-	for node_name in ["Rule", "Gap", "Gap2"]:
-		var n := row.get_node_or_null(node_name) as Control
-		if n == null:
-			continue
-		if grouped:
-			n.visible = true
-		else:
-			row.remove_child(n)
-			n.free()
-	if not grouped:
-		for i in TABS.size():
-			row.move_child(_buttons[TABS[i]], i)
-	for tab: String in TABS:
-		var btn: Button = _buttons[tab]
-		btn.theme_type_variation = &""
-		for state in ["normal", "hover", "pressed", "hover_pressed"]:
-			btn.remove_theme_stylebox_override(state)
-		if tab in PLACEHOLDER_TABS and not show_placeholders:
-			btn.visible = false
-		if grouped:
-			UiPalette.flat_tab(btn, 16, 12.0)
-			# Centred, so the lit underline stands clear of the bar's own rule.
-			btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		else:
-			# Capitals run wide, so the chips pad tighter to keep every tab
-			# inside the 1280 px row.
-			UiPalette.style_tab(btn, 16, 10.0)
-			btn.size_flags_vertical = Control.SIZE_FILL
+	row.sort_children.connect(_emit_slip)
+	resized.connect(_emit_slip)
 
 func _emit_slip() -> void:
 	slip_moved.emit(slip_band())

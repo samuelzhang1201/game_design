@@ -1,6 +1,6 @@
 extends SessionTest
-## The persistent bottom news strip: transparent,
-## pinned above the bottom tab bar on every gameplay screen, fed by the
+## The persistent bottom news strip: a paper slip
+## between the two groups of bookmarks on every gameplay screen, fed by the
 ## Royal Chronicle via Session.news_published, crawling at the balance-driven
 ## speed.
 
@@ -9,7 +9,7 @@ func _root() -> GameRoot:
 	add_child_autofree(r)
 	return r
 
-func test_ticker_hidden_on_menu_pinned_bottom_and_transparent_in_game() -> void:
+func test_ticker_hidden_on_menu_and_a_paper_slip_between_the_bookmarks_in_game() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
 	var r := _root()
@@ -22,27 +22,21 @@ func test_ticker_hidden_on_menu_pinned_bottom_and_transparent_in_game() -> void:
 	assert_true(ticker.visible, "the strip shows on every gameplay screen")
 	var rect := ticker.get_global_rect()
 	var bg: Panel = ticker.find_child("TickerBg", true, false)
-	if UiPalette.war_table():
-		# THE WAR TABLE: a paper slip lying in the bookmarks' band, between the groups
-		assert_gt(rect.position.y, r.size.y - BottomBar.BAR_HEIGHT - 1.0, "the slip lies in the bookmarks' band")
-		assert_lt(rect.end.y, r.size.y + 1.0, "and on the screen")
-		# between the lenses and the screens, clear of every bookmark
-		assert_eq(r.size.x, 1280.0, "measured at the design width (the gap is a width; an earlier test may leave the window taller)")
-		assert_gt(rect.position.x, r.bottom_bar().button("MANORS").get_global_rect().end.x - 0.5,
-			"right of MANORS")
-		assert_lt(rect.end.x, r.bottom_bar().button("FAMILIES").get_global_rect().position.x + 0.5, "left of FAMILIES")
-		assert_gt(rect.size.x, 300.0, "long (2026-10-02: 拉长log tab)")
-		assert_true(ticker.find_child("LogButton", true, false).is_visible_in_tree(), "its LOG kept")
-		for tab: String in BottomBar.TABS:
-			var b := r.bottom_bar().button(tab)
-			if b != null and b.visible:
-				assert_false(rect.intersects(b.get_global_rect()), "clear of the " + tab + " bookmark")
-		assert_true(bg.get_theme_stylebox("panel") is PaperStyle, "the slip is paper")
-	else:
-		assert_almost_eq(rect.position.y + rect.size.y,
-			r.size.y - BottomBar.BAR_HEIGHT, 1.0,
-			"the strip rests directly above the bottom tab bar")
-		assert_lt((bg.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a, 0.7, "the bar is translucent glass")
+	# a paper slip lying in the bookmarks' band, between the groups
+	assert_gt(rect.position.y, r.size.y - BottomBar.BAR_HEIGHT - 1.0, "the slip lies in the bookmarks' band")
+	assert_lt(rect.end.y, r.size.y + 1.0, "and on the screen")
+	# between the lenses and the screens, clear of every bookmark
+	assert_eq(r.size.x, 1280.0, "measured at the design width (the gap is a width; an earlier test may leave the window taller)")
+	assert_gt(rect.position.x, r.bottom_bar().button("MANORS").get_global_rect().end.x - 0.5,
+		"right of MANORS")
+	assert_lt(rect.end.x, r.bottom_bar().button("FAMILIES").get_global_rect().position.x + 0.5, "left of FAMILIES")
+	assert_gt(rect.size.x, 300.0, "long (2026-10-02: 拉长log tab)")
+	assert_true(ticker.find_child("LogButton", true, false).is_visible_in_tree(), "its LOG kept")
+	for tab: String in BottomBar.TABS:
+		var b := r.bottom_bar().button(tab)
+		if b != null and b.visible:
+			assert_false(rect.intersects(b.get_global_rect()), "clear of the " + tab + " bookmark")
+	assert_true(bg.get_theme_stylebox("panel") is PaperStyle, "the slip is paper")
 	assert_almost_eq(ticker.speed(), session.kernel.data.bal("news_ticker_speed"), 0.001,
 		"crawl speed is balance data, not a hardcoded constant")
 

@@ -14,9 +14,6 @@ var session: Session
 signal start_requested
 signal load_requested
 
-const PAGE_SHADER := preload("res://scripts/ui/shaders/menu_page.gdshader")
-## Both menus' window width, design px (the pause menu wears it too).
-const MENU_WIDTH := 440.0
 
 ## The settings rows and the Quit row, handed in by GameRoot before the menu
 ## enters the tree (GameRoot.settings().buttons() / quit_button); a menu made
@@ -60,82 +57,9 @@ func _enter_tree() -> void:
 
 
 ## The living title is the scene's (the look lives in the
-## editor — scenes/screens/main_menu.tscn); _ready fills its words and wires it. The
-## leather page of `ui_war_table` 0 is still dressed in code.
+## editor — scenes/screens/main_menu.tscn); _ready fills its words and wires it.
 func _ready() -> void:
-	if not UiPalette.war_table():
-		_dress_leather()
-		return
 	_fill_living_title()
-
-func _dress_leather() -> void:
-	for node_name in ["Shade", "TopBar", "Hero", "Caption", "Curtain"]:
-		var n := get_node_or_null(node_name)
-		if n != null:
-			remove_child(n)
-			n.free()
-	var bg := ColorRect.new()
-	bg.color = UiPalette.DIM_OVERLAY
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var frame := TextureRect.new()
-	frame.name = "Page"
-	UiPalette.setup_frame(frame)
-	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# The painted page by candlelight (bright
-	# parchment would clash with the dark-leather game): dimmed by
-	# the paper alone (menu_page.gdshader), the menu a leather window over it like the game's own.
-	if session != null and session.kernel.data != null:
-		var mat := ShaderMaterial.new()
-		mat.shader = PAGE_SHADER
-		mat.set_shader_parameter("paper_dim", session.kernel.data.bal("ui_menu_page_dim"))
-		mat.set_shader_parameter("ink_dim", session.kernel.data.bal("ui_menu_ink_dim"))
-		mat.set_shader_parameter("warm", session.kernel.data.bal("ui_menu_page_warm"))
-		frame.material = mat
-	add_child(frame)
-	_build_menu()
-
-func _build_menu() -> void:
-	# The menu is a floating window, so it wears the window's leather and
-	# ornament (UiPalette.panel_style "window").
-	var card := PanelContainer.new()
-	card.name = "MenuCard"
-	card.add_theme_stylebox_override("panel", UiPalette.panel_style(UiPalette.BORDER_GOLD, 2, 32, "window"))
-	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	card.grow_vertical = Control.GROW_DIRECTION_BOTH
-	card.custom_minimum_size = Vector2(MENU_WIDTH, 0)
-	add_child(card)
-	_menu_col = VBoxContainer.new()
-	_menu_col.name = "MenuCol"
-	_menu_col.add_theme_constant_override("separation", 12)
-	card.add_child(_menu_col)
-	var title := Label.new()
-	title.text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.title")
-	UiPalette.style_title(title, 48)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_menu_col.add_child(title)
-	var rule := HSeparator.new()
-	rule.add_theme_constant_override("separation", 10)
-	_menu_col.add_child(rule)
-	var start := _menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.start"), _start, "StartGame")
-	# The screen's one primary action, said where the player looks for it
-	# rather than in a footer line.
-	UiPalette.primary_button(start, 18)
-	start.tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.start_tip")
-	_menu_col.add_child(start)
-	_menu_col.add_child(_menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.load"), _on_load_pressed, "LoadGame"))
-	for b: Button in settings:
-		_menu_col.add_child(b)
-	if quit == null:
-		quit = _menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.quit"), func() -> void: get_tree().quit(), "QuittoDesktop")
-		quit.name = "Quit"
-	_menu_col.add_child(quit)
-	_status = Label.new()
-	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status.add_theme_font_size_override("font_size", 18)
-	_status.add_theme_color_override("font_color", UiPalette.TEXT_MUTED)
-	_menu_col.add_child(_status)
 
 ## Its node is named `node_name`, never by its words (they change with the
 ## language).
@@ -253,7 +177,7 @@ func _fill_living_title() -> void:
 ## or after ui_title_failsafe_s over the bare table, or at once without a
 ## world. Never once the title is leaving.
 func _process(delta: float) -> void:
-	if _starting or not UiPalette.war_table():
+	if _starting:
 		return
 	_frames_shown += 1
 	_waited += delta
@@ -350,7 +274,7 @@ func _entrance_items(node: CanvasItem, kind: String) -> Array[CanvasItem]:
 ## Whether the title is still to show itself whole (tools wait on it).
 func realm_pending() -> bool:
 	return _realm_waiting or (_realm != null and not _realm.is_open()) \
-		or (UiPalette.war_table() and not _entered) or (_entrance != null and _entrance.is_running())
+		or not _entered or (_entrance != null and _entrance.is_running())
 
 ## A row GameRoot hands in, as a word in the top right pill: the theme's
 ## TitleNav (no box, the body face, gold under the pointer).
@@ -391,7 +315,7 @@ func show_load_failed(why := Msg.ok()) -> void:
 	_status_said = Msg.make("ui.menu.no_save") if Msg.is_ok(why) else why
 	reword()
 
-## Test seam: the settings rows and Quit (the leather menu's whole column).
+## Test seam: the settings rows and Quit.
 func menu_column() -> BoxContainer:
 	return _menu_col
 

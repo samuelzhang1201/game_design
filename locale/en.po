@@ -1890,6 +1890,7 @@ msgstr "living off the land (law)"
 msgid "conduct.stripped_bare"
 msgstr "{province} is stripped bare; no army can live off it now."
 
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "council.faction.half_brother.label"
 msgstr "The Duke's party"
 
@@ -1899,6 +1900,7 @@ msgstr "Conspiracy"
 msgid "council.faction_stage.deposition.label"
 msgstr "Deposition"
 
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "council.faction_stage.grumbling.label"
 msgstr "Private Grumbling"
 
@@ -9459,36 +9461,6 @@ msgstr "Citadel"
 msgid "data.icon.citadel.tooltip"
 msgstr "A citadel commands the town; a garrison can hold it."
 
-msgid "data.icon.clock_fast.label"
-msgstr "Faster"
-
-msgid "data.icon.clock_fast.tooltip"
-msgstr "Days pass faster."
-
-msgid "data.icon.clock_faster.label"
-msgstr "Fastest"
-
-msgid "data.icon.clock_faster.tooltip"
-msgstr "Days pass fastest."
-
-msgid "data.icon.clock_pause.label"
-msgstr "Pause"
-
-msgid "data.icon.clock_pause.tooltip"
-msgstr "Stop the days."
-
-msgid "data.icon.clock_play.label"
-msgstr "Play"
-
-msgid "data.icon.clock_play.tooltip"
-msgstr "Let the days run."
-
-msgid "data.icon.country.label"
-msgstr "Country"
-
-msgid "data.icon.country.tooltip"
-msgstr "The realm's country folk: everyone on the land, in villages and on farms."
-
 msgid "data.icon.crown.label"
 msgstr "The crown"
 
@@ -15594,9 +15566,6 @@ msgstr "Troops"
 msgid "ui.court.cannot"
 msgstr "The council cannot: {why}"
 
-msgid "ui.court.enter"
-msgstr "ENTER THE COUNCIL"
-
 msgid "ui.court.prompt_cap"
 msgstr "the council will hear no more orders this month"
 
@@ -15606,9 +15575,6 @@ msgstr "The court reconvenes."
 msgid "ui.dashboard.account"
 msgstr "The steward's account\n{Season} of year {year}"
 
-msgid "ui.dashboard.country"
-msgstr "Country"
-
 msgid "ui.dashboard.no_souls"
 msgstr "No souls are counted in the crown's own land."
 
@@ -15617,9 +15583,6 @@ msgstr "Of every hundred souls, {towns} live in towns and {rural} keep the land.
 
 msgid "ui.dashboard.the_realm"
 msgstr "The realm"
-
-msgid "ui.dashboard.towns"
-msgstr "Towns"
 
 msgid "ui.dossier.tab.bio"
 msgstr "BIO"
@@ -16013,9 +15976,6 @@ msgstr "{place}, seat of House {house}"
 msgid "ui.menu.caption_when"
 msgstr "{Season}, the first year of the reign"
 
-msgid "ui.menu.load"
-msgstr "Load Game"
-
 msgid "ui.menu.no_save"
 msgstr "No saved realm found."
 
@@ -16070,18 +16030,8 @@ msgstr "The scribes failed us."
 msgid "ui.menu.saved"
 msgstr "The realm is preserved."
 
-msgid "ui.menu.start"
-msgstr "Start Game"
-
-msgid "ui.menu.start_tip"
-msgstr "Or press Space to take the throne"
-
 msgid "ui.menu.tagline"
 msgstr "Sixty years · one crown · {count} seats at the table"
-
-#. the title and pause menus' own lines (MainMenu, GameRoot, the settings; I18N step 22d5)
-msgid "ui.menu.title"
-msgstr "Beyond the King's Words"
 
 msgid "ui.military.awaiting"
 msgstr "Unknown; awaiting a report"
@@ -16438,13 +16388,13 @@ msgstr "Victorious: {who}"
 msgid "ui.report.when"
 msgstr "{days_as_days}, from {from} to {to}"
 
+#. a scene's own text, by scene, node and property (SceneWords; tools/words/scene_words.py; I18N step 24e)
 msgid "ui.scene.hud.battle_strip.row.back.text"
 msgstr "Back to the notice"
 
 msgid "ui.scene.hud.bottom_bar.bar.row.families.text"
 msgstr "FAMILIES"
 
-#. a scene's own text, by scene, node and property (SceneWords; tools/words/scene_words.py; I18N step 24e)
 msgid "ui.scene.hud.bottom_bar.bar.row.heights.text"
 msgstr "HEIGHTS"
 
@@ -16573,9 +16523,6 @@ msgstr "Your house's own — what your provinces pay you as their lord, yours to
 
 msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.housenamebox.lordcrest.tooltip_text"
 msgstr "Your house's own — what your provinces pay you as their lord, yours to spend: it buys and builds manors inside the realm"
-
-msgid "ui.scene.hud.top_bar.eventchip.text"
-msgstr "1 EVENT"
 
 msgid "ui.scene.map3d.world_map_3d.notice.text"
 msgstr "The 3D map has not been built for this map.\nRun tools/map3d (see tools/map3d/README.md)."
@@ -17537,9 +17484,6 @@ msgstr "  — you are here"
 
 msgid "ui.ticker.none"
 msgstr "Nothing has been heard yet."
-
-msgid "ui.ticker.quiet"
-msgstr "No tidings yet. Word will come as the days pass."
 
 msgid "ui.top.metric_tip"
 msgstr "{name} — last month {last}, this month brings about +{monthly}"

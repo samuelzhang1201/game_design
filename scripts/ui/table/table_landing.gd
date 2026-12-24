@@ -29,7 +29,7 @@ var _live: Texture2D   # the map itself, rendering under the flying sheet
 ## from `frame` (the title's last image). Returns the node, or null.
 static func play(root: Control, p_screen: ReignScreen, p_frame: Texture2D,
 		p_extra: Array[Control] = []) -> TableLanding:
-	if p_frame == null or p_screen == null or not UiPalette.war_table():
+	if p_frame == null or p_screen == null:
 		return null
 	var l := TableLanding.new()
 	l.name = "TableLanding"
