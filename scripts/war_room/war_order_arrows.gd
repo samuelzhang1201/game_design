@@ -11,61 +11,116 @@ const DRAFT := "draft"
 const SEALED := "sealed"
 
 
-## The rows [{code, kind, dest: Vector2, wps: Array}] (pack px) as arrows:
-## [{lead, kind, dest, members: [codes, the lead first]}]. Two rows are one
+## One regiment's march, in pack px: from where its piece is drawn, by its bends, to its end.
+class March:
+	extends RefCounted
+	var code := ""
+	var kind := DRAFT             ## DRAFT or SEALED
+	var start := Vector2.ZERO
+	var bends: Array[Vector2] = []
+	var end := Vector2.ZERO
+
+	func _init(p_code: String, p_kind: String, p_start: Vector2, p_bends: Array, p_end: Vector2) -> void:
+		code = p_code
+		kind = p_kind
+		start = p_start
+		bends.assign(p_bends)
+		end = p_end
+
+	func ending_at(p_end: Vector2) -> March:
+		return March.new(code, kind, start, bends, p_end)
+
+	## Whether `other` walks this march's path from one of its bends on.
+	func takes_in(other: March) -> bool:
+		return kind == other.kind and WarOrderArrows._end_key(end) == WarOrderArrows._end_key(other.end) \
+				and WarOrderArrows._is_tail(other.bends, bends)
+
+
+## The marches drawn as one crayon arrow.
+class Arrow:
+	extends RefCounted
+	var members: Array[March] = []             ## the lead first: the head is its
+	var lines: Array[PackedVector2Array] = []  ## each member's walked curve on the screen, the lead's first
+
+	func _init(first: March) -> void:
+		members = [first]
+
+	func lead() -> March:
+		return members[0]
+
+	func kind() -> String:
+		return lead().kind
+
+	## Where the head points.
+	func end() -> Vector2:
+		return lead().end
+
+	func codes() -> Array[String]:
+		var out: Array[String] = []
+		for m in members:
+			out.append(m.code)
+		return out
+
+	## The lead's path as a chain of points, from its start to the head.
+	func chain() -> Array[Vector2]:
+		var out: Array[Vector2] = [lead().start]
+		out.append_array(lead().bends)
+		out.append(end())
+		return out
+
+
+## `marches` as arrows. Two marches are one
 ## arrow when they are of one kind, end at one point and the one's bends are
 ## the tail of the other's (they joined one drawn path: WarOrderSketch.
 ## route_for); the lead has the most bends, a tie to the lower code. Units sent
 ## to one point stand side by side there: ends no further than `near_px` from
 ## another of the arrow's count as its end, and the head points at their middle.
-static func group(rows: Array, near_px := 0.0) -> Array:
-	var sorted := __gathered(rows, near_px) if near_px > 0.0 else rows.duplicate()
-	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if String(a["kind"]) != String(b["kind"]):
-			return String(a["kind"]) < String(b["kind"])
-		var ka := _end_key(a["dest"])
-		var kb := _end_key(b["dest"])
+static func group(marches: Array[March], near_px := 0.0) -> Array[Arrow]:
+	var sorted := __gathered(marches, near_px)
+	sorted.sort_custom(func(a: March, b: March) -> bool:
+		if a.kind != b.kind:
+			return a.kind < b.kind
+		var ka := _end_key(a.end)
+		var kb := _end_key(b.end)
 		if ka != kb:
 			return ka.x < kb.x if ka.x != kb.x else ka.y < kb.y
-		if (a["wps"] as Array).size() != (b["wps"] as Array).size():
-			return (a["wps"] as Array).size() > (b["wps"] as Array).size()
-		return String(a["code"]) < String(b["code"]))
-	var out: Array = []
-	var leads: Array = []   # the lead's row of each arrow in `out`
-	for r: Dictionary in sorted:
-		var joined := false
-		for i in out.size():
-			var lead: Dictionary = leads[i]
-			if String(lead["kind"]) == String(r["kind"]) and _end_key(lead["dest"]) == _end_key(r["dest"]) \
-					and _is_tail(r["wps"], lead["wps"]):
-				(out[i]["members"] as Array).append(String(r["code"]))
-				joined = true
-				break
-		if not joined:
-			leads.append(r)
-			out.append({"lead": String(r["code"]), "kind": String(r["kind"]), "dest": r["dest"], "members": [String(r["code"])]})
+		if a.bends.size() != b.bends.size():
+			return a.bends.size() > b.bends.size()
+		return a.code < b.code)
+	var out: Array[Arrow] = []
+	for m in sorted:
+		var at := out.find_custom(func(arrow: Arrow) -> bool: return arrow.lead().takes_in(m))
+		if at < 0:
+			out.append(Arrow.new(m))
+		else:
+			out[at].members.append(m)
 	return out
 
 
-## The rows with each line of ends side by side drawn together: a row's `dest` is the middle of the
-## ends that reach it by steps of at most `near_px`, among the rows of its kind.
-static func __gathered(rows: Array, near_px: float) -> Array:
-	var out: Array = []
-	var left := rows.duplicate()
+## The marches with each line of ends side by side drawn together: a march's `end` is the middle of the
+## ends that reach it by steps of at most `near_px`, among the marches of its kind.
+static func __gathered(marches: Array[March], near_px: float) -> Array[March]:
+	if near_px <= 0.0:
+		return marches.duplicate()
+	var out: Array[March] = []
+	var left: Array[March] = marches.duplicate()
 	while not left.is_empty():
-		var line: Array = [left.pop_back()]
+		var line: Array[March] = [left.pop_back()]
 		var i := 0
 		while i < line.size():
-			for r: Dictionary in left.duplicate():
-				if String(r["kind"]) == String(line[i]["kind"]) and (r["dest"] as Vector2).distance_to(line[i]["dest"]) <= near_px:
-					line.append(r)
-					left.erase(r)
+			for m: March in left.duplicate():
+				if m.kind == line[i].kind and m.end.distance_to(line[i].end) <= near_px:
+					line.append(m)
+					left.erase(m)
 			i += 1
+		if line.size() == 1:
+			out.append(line[0])
+			continue
 		var middle := Vector2.ZERO
-		for r: Dictionary in line:
-			middle += (r["dest"] as Vector2) / float(line.size())
-		for r: Dictionary in line:
-			out.append(r.merged({"dest": middle if line.size() > 1 else r["dest"]}, true))
+		for m in line:
+			middle += m.end / float(line.size())
+		for m in line:
+			out.append(m.ending_at(middle))
 	return out
 
 

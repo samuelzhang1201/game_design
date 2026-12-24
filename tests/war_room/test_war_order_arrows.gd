@@ -11,52 +11,53 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 
 
-func _row(code: String, kind: String, dest: Vector2, wps: Array) -> Dictionary:
-	return {"code": code, "kind": kind, "dest": dest, "wps": wps}
+func _march(code: String, kind: String, end: Vector2, bends: Array) -> WarOrderArrows.March:
+	return WarOrderArrows.March.new(code, kind, Vector2.ZERO, bends, end)
 
 
 func test_columns_on_one_drawn_path_are_one_arrow_led_by_the_most_bends() -> void:
 	var end := Vector2(300, 100)
 	var path := [Vector2(100, 100), Vector2(200, 150)]
 	var arrows := WarOrderArrows.group([
-		_row("b", WarOrderArrows.DRAFT, end, [Vector2(200, 150)]),   # joined at the second bend
-		_row("a", WarOrderArrows.DRAFT, end, path),                   # the whole path
-		_row("c", WarOrderArrows.DRAFT, end, []),                     # straight to the end
+		_march("b", WarOrderArrows.DRAFT, end, [Vector2(200, 150)]),   # joined at the second bend
+		_march("a", WarOrderArrows.DRAFT, end, path),                   # the whole path
+		_march("c", WarOrderArrows.DRAFT, end, []),                     # straight to the end
 	])
 	assert_eq(arrows.size(), 1, "one arrow")
-	assert_eq(String(arrows[0]["lead"]), "a", "the most bends lead (the head is its)")
-	assert_eq(arrows[0]["members"], ["a", "b", "c"], "the others feed it, fewer bends after")
-	assert_eq(arrows[0]["dest"], end)
+	assert_eq(arrows[0].lead().code, "a", "the most bends lead (the head is its)")
+	assert_eq(arrows[0].codes(), ["a", "b", "c"], "the others feed it, fewer bends after")
+	assert_eq(arrows[0].end(), end)
 
 
 func test_another_path_or_another_end_or_kind_is_its_own_arrow() -> void:
 	var end := Vector2(300, 100)
 	var arrows := WarOrderArrows.group([
-		_row("a", WarOrderArrows.DRAFT, end, [Vector2(100, 100), Vector2(200, 150)]),
-		_row("b", WarOrderArrows.DRAFT, end, [Vector2(150, 40)]),            # a bend not on a's path
-		_row("c", WarOrderArrows.DRAFT, Vector2(300, 101), []),              # another end
-		_row("d", WarOrderArrows.SEALED, end, [Vector2(200, 150)]),          # sealed: never with a draft
+		_march("a", WarOrderArrows.DRAFT, end, [Vector2(100, 100), Vector2(200, 150)]),
+		_march("b", WarOrderArrows.DRAFT, end, [Vector2(150, 40)]),            # a bend not on a's path
+		_march("c", WarOrderArrows.DRAFT, Vector2(300, 101), []),              # another end
+		_march("d", WarOrderArrows.SEALED, end, [Vector2(200, 150)]),          # sealed: never with a draft
 	])
-	var leads: Array = arrows.map(func(g: Dictionary) -> String: return String(g["lead"]))
+	var leads: Array = arrows.map(func(arrow: WarOrderArrows.Arrow) -> String: return arrow.lead().code)
 	leads.sort()
 	assert_eq(leads, ["a", "b", "c", "d"], "four arrows, each with its own head")
 
 
 func test_units_side_by_side_at_the_end_are_one_arrow_to_their_middle() -> void:
-	var rows: Array = [Vector2(300, 94), Vector2(300, 100), Vector2(300, 97), Vector2(320, 97)].map(func(at: Vector2) -> Dictionary:
-		return _row("u%d" % at.y if at.x < 310.0 else "far", WarOrderArrows.DRAFT, at, []))
-	var arrows := WarOrderArrows.group(rows, 4.0)
-	arrows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["members"] as Array).size() > (b["members"] as Array).size())
-	assert_eq(arrows.map(func(g: Dictionary) -> int: return (g["members"] as Array).size()), [3, 1])
-	assert_almost_eq((arrows[0]["dest"] as Vector2).distance_to(Vector2(300, 97)), 0.0, 0.01)
+	var marches: Array[WarOrderArrows.March] = []
+	for at: Vector2 in [Vector2(300, 94), Vector2(300, 100), Vector2(300, 97), Vector2(320, 97)]:
+		marches.append(_march("u%d" % at.y if at.x < 310.0 else "far", WarOrderArrows.DRAFT, at, []))
+	var arrows := WarOrderArrows.group(marches, 4.0)
+	arrows.sort_custom(func(a: WarOrderArrows.Arrow, b: WarOrderArrows.Arrow) -> bool: return a.members.size() > b.members.size())
+	assert_eq(arrows.map(func(arrow: WarOrderArrows.Arrow) -> int: return arrow.members.size()), [3, 1])
+	assert_almost_eq(arrows[0].end().distance_to(Vector2(300, 97)), 0.0, 0.01)
 
 
 func test_a_tie_in_bends_leads_by_code_and_the_order_is_stable() -> void:
 	var end := Vector2(50, 50)
-	var rows := [_row("z", WarOrderArrows.SEALED, end, []), _row("m", WarOrderArrows.SEALED, end, [])]
-	assert_eq(WarOrderArrows.group(rows)[0]["members"], ["m", "z"])
-	rows.reverse()
-	assert_eq(WarOrderArrows.group(rows)[0]["members"], ["m", "z"], "the rows' order does not matter")
+	var marches: Array[WarOrderArrows.March] = [_march("z", WarOrderArrows.SEALED, end, []), _march("m", WarOrderArrows.SEALED, end, [])]
+	assert_eq(WarOrderArrows.group(marches)[0].codes(), ["m", "z"])
+	marches.reverse()
+	assert_eq(WarOrderArrows.group(marches)[0].codes(), ["m", "z"], "the marches' order does not matter")
 
 
 func test_the_lead_is_an_arrow_with_a_head_and_a_feeder_a_band() -> void:
