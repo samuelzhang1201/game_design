@@ -21,9 +21,9 @@ func _init(shell: GameShell) -> void:
 ## The news bar names who waits with the event on the table, once a month
 ## while it waits.
 func announce_waiting_matter() -> void:
-	if host.session.kernel.state == null or host.session.kernel.state.pending_event.is_empty():
+	if host.session.kernel.state == null or host.session.kernel.state.pending_event == null:
 		return
-	var key := "%d|%s" % [host.session.kernel.state.tick, String(host.session.kernel.state.pending_event.get("event_id", ""))]
+	var key := "%d|%s" % [host.session.kernel.state.tick, PendingEvent.id_of(host.session.kernel.state.pending_event)]
 	if key == __announced_event:
 		return
 	__announced_event = key
@@ -89,7 +89,7 @@ func on_day_ended(out: Dictionary) -> void:
 	host.reports.on_new_missives(new_ids)
 	if bool(out["ticked"]):
 		announce_month(host.session.kernel.current_report)
-		if not host.session.kernel.state.pending_event.is_empty():
+		if host.session.kernel.state.pending_event != null:
 			# The event WAITS on the table as its presenter's matter:
 			# the screen stays, the
 			# presenter's miniature is marked and the bubble rises under it;

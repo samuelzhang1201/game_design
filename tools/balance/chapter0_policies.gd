@@ -60,9 +60,9 @@ func play(policy: String, seed_value: int) -> Dictionary:
 				for change in kernel.current_report.metric_deltas:
 					if change.metric == "unrest" and change.reason == hunger:
 						out["hunger_unrest"] = float(out["hunger_unrest"]) + change.delta
-		while not state().pending_event.is_empty():
-			var ev: Dictionary = state().pending_event
-			var id := String(ev["event_id"])
+		while state().pending_event != null:
+			var ev := state().pending_event
+			var id := ev.event_id
 			(out["beats"] as Array).append(id)
 			if id == "c0_07":
 				out["at_07"] = {"grain": float(m["grain"])}
@@ -74,7 +74,7 @@ func play(policy: String, seed_value: int) -> Dictionary:
 			if id in ENDINGS:
 				out["ending"] = id
 			var roll := rng.randi_range(0, 99)
-			var pick := String(pick_of(policy, rows_of(id, ev["choices"]), roll)["choice_id"])
+			var pick := String(pick_of(policy, rows_of(id, ev.choices), roll)["choice_id"])
 			out["picked"][id] = pick
 			run(&"apply_event_choice", [pick])
 	out["day"] = state().absolute_day()
@@ -85,10 +85,10 @@ func play(policy: String, seed_value: int) -> Dictionary:
 ## A random policy's pick depends on its name and the beat alone.
 func answer_council(policy: String) -> Array:
 	var out: Array = []
-	while not state().pending_event.is_empty():
-		var ev: Dictionary = state().pending_event
-		var id := String(ev["event_id"])
-		var pick := String(pick_of(policy, rows_of(id, ev["choices"]), posmod(hash(policy + id), 100))["choice_id"])
+	while state().pending_event != null:
+		var ev := state().pending_event
+		var id := ev.event_id
+		var pick := String(pick_of(policy, rows_of(id, ev.choices), posmod(hash(policy + id), 100))["choice_id"])
 		out.append([id, pick])
 		run(&"apply_event_choice", [pick])
 	return out
@@ -146,11 +146,11 @@ func state() -> GameState:
 
 
 ## The offered choices' data rows, in the order offered.
-func rows_of(event_id: String, offered: Array) -> Array:
+func rows_of(event_id: String, offered: Array[PendingEvent.Choice]) -> Array:
 	var out: Array = []
-	for o: Dictionary in offered:
+	for o in offered:
 		for c: Dictionary in repo.event_choices_all():
-			if String(c["event_id"]) == event_id and String(c["choice_id"]) == String(o["choice_id"]):
+			if String(c["event_id"]) == event_id and String(c["choice_id"]) == o.choice_id:
 				out.append(c)
 	return out
 

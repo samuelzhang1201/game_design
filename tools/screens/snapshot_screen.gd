@@ -1068,14 +1068,14 @@ func _stage_talk(screen: Node) -> void:
 		var sys := EventSystem.new(session.kernel.data)
 		# the event waits on the table, as its presenter brings it
 		session.fixture(func(s: GameState) -> void:
-			s.pending_event = {}
+			s.pending_event = null
 			sys._fire(_event, s))
 		var ev := session.kernel.state.pending_event
-		if ev.is_empty():
+		if ev == null:
 			push_error("snapshot_screen: no such event, or every choice gated off: " + _event)
 			return
 		screen.call("start", [{"kind": "event", "portrait_id": "round_table",
-			"speaker": "council", "event": ev.duplicate(true)}], TickReport.new())
+			"speaker": "council", "event": ev}], TickReport.new())
 	elif _speaker != "":
 		# a reign's first day has no month behind it: run one, so the courtier
 		# speaks this month's matters and offers its options
@@ -1380,7 +1380,7 @@ func _process(_delta: float) -> void:
 	if (_shot_on == "" and _frames == _shot_frame) or (_shot_at >= 0 and _frames == _shot_at):
 		if session.kernel.state != null:
 			print("state at shot: day=%d clock=%d pending_event=%s couriers=%d" % [session.kernel.state.absolute_day(),
-				session.clock.speed, not session.kernel.state.pending_event.is_empty(), session.kernel.state.couriers.size()])
+				session.clock.speed, session.kernel.state.pending_event != null, session.kernel.state.couriers.size()])
 			_print_phases()
 			if _supply_front and _root != null and _root.current_screen != null and _root.current_screen.has_method("map3d_view"):
 				var mv: Map3DView = _root.current_screen.map3d_view()

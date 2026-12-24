@@ -46,8 +46,8 @@ func test_continue_the_chronicle_lays_the_map_on_the_table() -> void:
 	await wait_process_frames(2)
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
-	if not session.kernel.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	if session.kernel.state.pending_event != null:
+		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
 	assert_true(session.run(&"save_campaign", [session.save_path, session.clock.resume_speed]))
 	session.menu_requested.emit()
 	r.pause_menu().find_child("Restart", true, false).pressed.emit()

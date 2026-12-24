@@ -33,8 +33,8 @@ func _run_campaign(seed_value: int, reload_at: int = -1) -> String:
 			var path := RunDir.dir("determinism").path_join("det_test.json")
 			SaveLoad.save_game(s, path)
 			s = SaveLoad.load_game(path)
-		if not s.pending_event.is_empty():
-			engine.events.apply_choice(String(s.pending_event["choices"][0]["choice_id"]), s)
+		if s.pending_event != null:
+			engine.events.apply_choice(s.pending_event.choices[0].choice_id, s)
 	return SaveLoad.state_hash(s)
 
 func _base() -> String:

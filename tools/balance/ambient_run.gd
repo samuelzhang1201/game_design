@@ -58,21 +58,20 @@ func play(seed_value: int) -> Dictionary:
 			return out
 		var month := player.state().tick
 		var beat := false
-		if player.state().pending_event.is_empty():
+		if player.state().pending_event == null:
 			out["eligible"][month] = events.eligible(player.state()).size()
 			if int(player.state().event_state["pity"]) > int(repo.bal("event_pity_ticks")):
 				(out["dry"] as Array).append(month)
 		var spoke := false
-		while not player.state().pending_event.is_empty():
-			var ev: Dictionary = player.state().pending_event
-			var id := String(ev["event_id"])
+		while player.state().pending_event != null:
+			var ev := player.state().pending_event
+			var id := ev.event_id
 			spoke = true
 			if id.begins_with("ev_"):
 				(out["fired"] as Array).append([month, id])
 			else:
 				beat = true
-			var offered: Array = ev["choices"]
-			player.run(&"apply_event_choice", [String(offered[rng.randi_range(0, offered.size() - 1)]["choice_id"])])
+			player.run(&"apply_event_choice", [ev.choices[rng.randi_range(0, ev.choices.size() - 1)].choice_id])
 		if not beat:
 			(out["open"] as Array).append(month)
 		quiet = 0 if spoke else quiet + 1

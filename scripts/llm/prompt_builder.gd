@@ -97,10 +97,10 @@ static func order_prompts(player_text: String, speaker_id: String, report: TickR
 	var catalog := action_catalog(state, data)
 	var ids := ", ".join(state.characters.keys())
 	var event_ctx := ""
-	if not state.pending_event.is_empty():
+	if state.pending_event != null:
 		var choice_ids := []
-		for ch in state.pending_event["choices"]:
-			choice_ids.append("%s (%s)" % [ch["choice_id"], _choice_label(data, String(state.pending_event["event_id"]), String(ch["choice_id"]))])
+		for choice in state.pending_event.choices:
+			choice_ids.append("%s (%s)" % [choice.choice_id, _choice_label(data, state.pending_event.event_id, choice.choice_id)])
 		event_ctx = ("\nAn event awaits a decision. To resolve it use action_code"
 			+ " EVENT_CHOICE with params {\"choice_id\": one of: %s}.") % ", ".join(choice_ids)
 	var system := """You roleplay one voice at a medieval royal court, speaking to the ruler. You are %s

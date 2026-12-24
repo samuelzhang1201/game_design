@@ -25,25 +25,23 @@ func _init(c: Node) -> void:
 ## exists to send. `degraded` is always false because nothing can degrade —
 ## the authored text either exists or the story document is missing a scene,
 ## which the suite catches.
-func voice_event(ev: Dictionary, state: GameState, data: DataRepository, cb: Callable) -> void:
+func voice_event(event: PendingEvent, state: GameState, data: DataRepository, cb: Callable) -> void:
 	cb.call_deferred({"ok": true, "degraded": false,
-		"said": scene(ev, state, data)})
+		"said": scene(event, state, data)})
 
 ## The authored scene for an event, or a visible marker when the story
 ## document has no entry for it — never invented text, and never silence.
-static func scene(ev: Dictionary, state: GameState, data: DataRepository) -> Variant:
-	var id := String(ev.get("event_id", ""))
-	var told: Variant = StorySource.scene_of(data, id)
+static func scene(event: PendingEvent, state: GameState, data: DataRepository) -> Variant:
+	var told: Variant = StorySource.scene_of(data, event.event_id)
 	if not Msg.is_ok(told):
 		return told
 	# Legacy saves and hand-built test fixtures may carry a title_key whose
 	# line still lives in templates.csv; fall back to it before giving up.
-	var key := String(ev.get("title_key", ""))
-	if key != "":
-		var line: Variant = TemplateVoicer.line(data, key, [], state.tick)
+	if event.title_key != "":
+		var line: Variant = TemplateVoicer.line(data, event.title_key, [], state.tick)
 		if not (line is String and String(line).begins_with("[missing template")):
 			return line
-	return "[missing scene: %s]" % id
+	return "[missing scene: %s]" % event.event_id
 
 ## The two-part order call: one request returns the
 ## speaker's narrative and the impacts. Busy or failing degrades — no state

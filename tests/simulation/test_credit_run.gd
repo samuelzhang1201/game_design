@@ -240,4 +240,4 @@ func _day(k: Kernel) -> void:
 	if out["status"] != "complete":
 		fail_test("day %d stopped: %s" % [k.state.absolute_day(), out])
 	if k.state.tick != tick:
-		_run(k, &"fixture", [func(s: GameState) -> void: s.pending_event = {}])
+		_run(k, &"fixture", [func(s: GameState) -> void: s.pending_event = null])

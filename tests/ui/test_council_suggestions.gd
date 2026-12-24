@@ -78,7 +78,7 @@ func test_the_court_shows_each_months_suggestions_after_talks_and_settlements() 
 		assert_eq(session.kernel.state.tick, month)
 		assert_gt(__made().size(), 0, "month %d: the council has something to suggest" % month)
 		assert_eq(__shown(root), __made(), "month %d, as it opens" % month)
-		if not session.kernel.state.pending_event.is_empty():
+		if session.kernel.state.pending_event != null:
 			events += 1
 			await __hear_the_matter(root)
 			assert_eq(__shown(root), __made(), "month %d, after a talk" % month)

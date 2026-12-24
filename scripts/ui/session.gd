@@ -260,8 +260,8 @@ func publish_news(said: Dictionary) -> void:
 # --- The model ------------------------------------------------------------------
 
 ## Voices a pending event's scene through the Voicer (Voicer.voice_event).
-func voice_event_scene(ev: Dictionary, cb: Callable) -> void:
-	__voice.voicer().voice_event(ev, kernel.state, kernel.data, cb)
+func voice_event_scene(event: PendingEvent, cb: Callable) -> void:
+	__voice.voicer().voice_event(event, kernel.state, kernel.data, cb)
 
 ## Test-only seam: a fake client for the voicer (CourtVoice.use_client).
 func use_client_for_tests(fake: Node) -> void:

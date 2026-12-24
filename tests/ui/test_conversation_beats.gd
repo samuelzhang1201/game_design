@@ -20,9 +20,9 @@ func test_minister_beats_group_concern_with_pitch() -> void:
 	s.metrics["grain"] = 10.0
 	r.concerns = ConcernScanner.scan(s, data)
 	r.suggestions = engine.suggestions.generate(s, r.concerns)
-	if not s.pending_event.is_empty():
-		engine.events.apply_choice(String(s.pending_event["choices"][0]["choice_id"]), s)
-		r.event = {}
+	if s.pending_event != null:
+		engine.events.apply_choice(s.pending_event.choices[0].choice_id, s)
+		r.event = null
 	var beats := ConversationBeats.build(r, s, data)
 	assert_gt(beats.size(), 1)
 	var steward_beat := {}
@@ -64,7 +64,7 @@ func test_event_beat_first_when_pending() -> void:
 	var engine := TickEngine.new(data)
 	var r := engine.advance(s)
 	engine.events._fire("ev_01", s)
-	r.event = s.pending_event.duplicate(true)
+	r.event = s.pending_event
 	var beats := ConversationBeats.build(r, s, data)
 	assert_eq(beats[0]["kind"], "event")
 	assert_eq(beats[0]["portrait_id"], "round_table")
@@ -83,8 +83,8 @@ func test_summary_reflects_outcomes_without_numbers() -> void:
 	engine.advance(s)
 	engine.actions.execute(ActionRequest.make("LEVY_RAISE"), s)
 	var r2 := engine.advance(s)
-	if not s.pending_event.is_empty():
-		r2.event = {}
+	if s.pending_event != null:
+		r2.event = null
 	var beats := ConversationBeats.build(r2, s, data)
 	assert_eq(beats[-1]["kind"], "summary")
 	assert_false(beats[-1].has("text"), "summary text is composed at display time now")
@@ -101,9 +101,9 @@ func test_broken_promise_becomes_minister_beat_before_concerns() -> void:
 	var s := SuiteData.campaign(data, 42)
 	var engine := TickEngine.new(data)
 	var r := engine.advance(s)
-	if not s.pending_event.is_empty():
-		engine.events.apply_choice(String(s.pending_event["choices"][0]["choice_id"]), s)
-		r.event = {}
+	if s.pending_event != null:
+		engine.events.apply_choice(s.pending_event.choices[0].choice_id, s)
+		r.event = null
 	r.promise_events.append({"character_id": "char_marshal",
 		"promise_code": "LEVY_RAISE", "status": "broken"})
 	var beats := ConversationBeats.build(r, s, data)

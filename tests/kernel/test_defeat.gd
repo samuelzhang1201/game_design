@@ -239,7 +239,7 @@ func test_every_councillor_opinion_change_has_a_reason() -> void:
 func test_loss_event_is_scheduled_and_text_names_no_realm() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	s.event_state["scheduled"] = []
-	s.pending_event = {}
+	s.pending_event = null
 	DefeatSystem.on_town_lost(repo, s, String(_town_and_garrison(s)[0]), _host("main"))
 	var due := _scheduled(s, DefeatSystem.EVENT_ID)
 	assert_eq(due.size(), 1, "the beat is scheduled once")
@@ -264,9 +264,9 @@ func test_loss_event_is_scheduled_and_text_names_no_realm() -> void:
 	# it fires off the queue, and its two choices carry signatures and reasons
 	var sys := EventSystem.new(repo)
 	var ev := sys.roll(s)
-	assert_eq(String(ev.get("event_id", "")), DefeatSystem.EVENT_ID)
-	assert_eq((ev["choices"] as Array).size(), 2)
-	var out := sys.apply_choice(String((ev["choices"] as Array)[0]["choice_id"]), s)
+	assert_eq(PendingEvent.id_of(ev), DefeatSystem.EVENT_ID)
+	assert_eq(ev.choices.size(), 2)
+	var out := sys.apply_choice(ev.choices[0].choice_id, s)
 	assert_not_null(out, "a choice resolves")
 	assert_gt(out.drift.size(), 0, "the choice's signature moves the council")
 	for d in out.drift:
@@ -301,13 +301,13 @@ func test_a_lost_town_never_delays_the_chain() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var sys := EventSystem.new(repo)
 	s.event_state["scheduled"] = [{"event_id": "c0_12", "due_tick": s.tick}]
-	s.pending_event = {}
+	s.pending_event = null
 	assert_eq(String(sys.roll(s).get("event_id", "")), "c0_12", "the last reckoning waits for its answer")
 	DefeatSystem.on_town_lost(repo, s, String(_town_and_garrison(s)[0]), _host("main"))
 	assert_not_null(sys.apply_choice("nothing", s), "answered: the ending is scheduled for next month")
-	assert_eq(String(s.pending_event.get("event_id", "")), DefeatSystem.EVENT_ID, "the lost town's beat, the same council")
+	assert_eq(PendingEvent.id_of(s.pending_event), DefeatSystem.EVENT_ID, "the lost town's beat, the same council")
 	assert_not_null(sys.apply_choice("rally", s))
-	assert_true(s.pending_event.is_empty(), "nothing more is due")
+	assert_null(s.pending_event, "nothing more is due")
 	s.tick += 1
 	var ending := String(sys.roll(s).get("event_id", ""))
 	assert_true(ending in ["c0_13", "c0_14", "c0_14l", "c0_15", "c0_15p", "c0_16", "c0_16p"], "the chain's ending on its own tick, not " + ending)
@@ -409,7 +409,7 @@ func test_campaign_continues_after_losing_a_town() -> void:
 		engine.advance(s)               # the reign's opening tick, as a new reign plays it
 	# the prologue's own queue cleared, so the loss's beat is the next due
 	s.event_state["scheduled"] = []
-	s.pending_event = {}
+	s.pending_event = null
 	_besiege(s, main)
 	Siege.ensure_for(repo, s, main).set_progress(1000)
 	SiegeSystem.settle_day(repo, s, [])
@@ -423,9 +423,9 @@ func test_campaign_continues_after_losing_a_town() -> void:
 		if day_result["status"] != "complete":
 			return
 		var r: TickReport = day_result.get("report")
-		if r != null and not r.event.is_empty():
-			fired.append(String(r.event["event_id"]))
-			engine.events.apply_choice(String((r.event["choices"] as Array)[0]["choice_id"]), s)
+		if r != null and r.event != null:
+			fired.append(r.event.event_id)
+			engine.events.apply_choice(r.event.choices[0].choice_id, s)
 	assert_eq(s.absolute_day(), day0 + 40, "the clock ran on, forty days")
 	assert_gt(s.tick, tick0, "the month turned")
 	assert_true(fired.has(DefeatSystem.EVENT_ID), "the beat was played at the month's roll: %s" % [fired])

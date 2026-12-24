@@ -22,7 +22,7 @@ func before_each() -> void:
 	# exactly which of these events the flags make eligible.
 	repo.events = repo.events.filter(func(r: Dictionary) -> bool: return IDS.has(String(r["event_id"])))
 	repo.balance["event_base_chance"] = 1.0
-	s.pending_event = {}
+	s.pending_event = null
 	s.event_state["scheduled"] = []
 	s.event_state["flags"] = []
 	es = EventSystem.new(repo)
@@ -33,10 +33,9 @@ func _flags() -> Array:
 
 
 func _roll() -> String:
-	s.pending_event = {}
+	s.pending_event = null
 	s.event_state["pity"] = 99
-	var e := es.roll(s)
-	return String(e.get("event_id", ""))
+	return PendingEvent.id_of(es.roll(s))
 
 
 func _row(id: String) -> Dictionary:

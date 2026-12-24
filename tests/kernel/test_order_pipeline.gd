@@ -12,7 +12,7 @@ func before_each() -> void:
 	state = SuiteData.campaign(data, 42)
 	engine = TickEngine.new(data)
 	engine.advance(state)
-	state.pending_event = {}
+	state.pending_event = null
 
 func _reaction() -> Dictionary:
 	return {"addressed": [], "tone": "neutral", "promises": []}
@@ -59,11 +59,11 @@ func test_rejected_impacts_and_actions_are_reported() -> void:
 
 func test_event_choice_rides_through_the_pipeline() -> void:
 	engine.events._fire("ev_01", state)
-	var choice: String = state.pending_event["choices"][0]["choice_id"]
+	var choice: String = state.pending_event.choices[0].choice_id
 	var out := OrderPipeline.apply_order(data, state, engine,
 		[ActionRequest.make("EVENT_CHOICE", {"choice_id": choice})], [], _reaction(), "order")
 	assert_eq(out["executed"][0].action_code, "EVENT_CHOICE")
-	assert_true(state.pending_event.is_empty())
+	assert_null(state.pending_event)
 
 func test_world_impacts_are_logged_with_their_source() -> void:
 	OrderPipeline.apply_order(data, state, engine, [],
