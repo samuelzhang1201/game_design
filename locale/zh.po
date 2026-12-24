@@ -1146,6 +1146,75 @@ msgstr "{estate_lower} — {focus}，{size}"
 msgid "card.estate_size"
 msgstr "规模 {tier}/{of}"
 
+msgid "card.faction"
+msgstr "{Faction}"
+
+msgid "card.faction.asks"
+msgstr "{Law_label}：{value_word}"
+
+msgid "card.faction.asks_nothing"
+msgstr "想要的你都已给了"
+
+msgid "card.faction.asks_unheard"
+msgstr "你还没有听到"
+
+msgid "card.faction.cooling"
+msgstr "正在冷下来"
+
+msgid "card.faction.determined"
+msgstr "决心已定"
+
+msgid "card.faction.holds"
+msgstr "足以维持现状"
+
+msgid "card.faction.leader"
+msgstr "{character}为首：{goes}，{heading}。对你的好感 {opinion_signed}。"
+
+msgid "card.faction.log.back"
+msgstr "退了一步：{reason}"
+
+msgid "card.faction.log.commit"
+msgstr "{character}，决心 {change_signed}：{reason}"
+
+msgid "card.faction.log.further"
+msgstr "更进一步：{reason}"
+
+msgid "card.faction.log.join"
+msgstr "{character}加入：{reason}"
+
+msgid "card.faction.log.leave"
+msgstr "{character}离开：{reason}"
+
+msgid "card.faction.log.over"
+msgstr "就此散了：{reason}"
+
+msgid "card.faction.may_go_further"
+msgstr "足以再进一步"
+
+msgid "card.faction.member"
+msgstr "{character}：{goes}，{heading}。对你的好感 {opinion_signed}，对{character_to} {tie_signed}。"
+
+msgid "card.faction.moderate"
+msgstr "尚可争取"
+
+msgid "card.faction.over"
+msgstr "已经散了"
+
+msgid "card.faction.rising"
+msgstr "逐月更坚决"
+
+msgid "card.faction.steady"
+msgstr "没有动摇"
+
+msgid "card.faction.sworn"
+msgstr "誓死追随"
+
+msgid "card.faction.too_weak"
+msgstr "太弱，维持不了多久"
+
+msgid "card.faction.wavering"
+msgstr "摇摆不定"
+
 msgid "card.field.area"
 msgstr "面积"
 
@@ -1184,6 +1253,27 @@ msgstr "防御"
 
 msgid "card.field.estate"
 msgstr "产业"
+
+msgid "card.field.faction_asks"
+msgstr "要求"
+
+msgid "card.field.faction_helped"
+msgstr "助长它的"
+
+msgid "card.field.faction_hurt"
+msgstr "牵制它的"
+
+msgid "card.field.faction_member"
+msgstr "成员"
+
+msgid "card.field.faction_next"
+msgstr "下一步"
+
+msgid "card.field.faction_stage"
+msgstr "已发展到"
+
+msgid "card.field.faction_strength"
+msgstr "势力"
 
 msgid "card.field.features"
 msgstr "特征"
@@ -1692,6 +1782,24 @@ msgstr "{province}已被搜刮一空，任何军队都无法在此取食。"
 msgid "council.faction.half_brother.label"
 msgstr "公爵党"
 
+msgid "council.faction_leverage.half_brother.flag_c0_warden_crown.label"
+msgstr "你从公爵手中收走了 Louthton 的钥匙"
+
+msgid "council.faction_leverage.half_brother.flag_c0_warden_split.label"
+msgstr "公爵掌着 Louthton 的一半钥匙"
+
+msgid "council.faction_leverage.half_brother.flag_c0_warden_tomas.label"
+msgstr "公爵掌着 Louthton 的钥匙"
+
+msgid "council.faction_leverage.half_brother.flag_obstruction_bought.label"
+msgstr "领主们有了怕丢的职位"
+
+msgid "council.faction_leverage.half_brother.flag_petition_granted.label"
+msgstr "领主们已得到所求"
+
+msgid "council.faction_leverage.half_brother.flag_tomas_retired.label"
+msgstr "公爵闲居自家庄园，要人登门去见"
+
 msgid "council.faction_stage.conspiracy.label"
 msgstr "密谋"
 
@@ -1766,6 +1874,9 @@ msgstr "征召兵日渐松懈，素质只有 {value}——我可不敢带他们�
 
 msgid "council.template.concern_church_opinion.any.0.text"
 msgstr "布道坛上对我们日渐冷淡。教会的好感只有 {value}。"
+
+msgid "council.template.concern_faction.any.0.text"
+msgstr "陛下，{faction}不会自己安静下来。每放任一个月，就有更多的话以它的名义说出来。"
 
 msgid "council.template.concern_grain.any.0.text"
 msgstr "存粮还有 {value}——冬天将至，这数目比我希望的要薄。"
@@ -2982,6 +3093,15 @@ msgstr "把税率降一点。{tradeoff}"
 msgid "council.template.pitch_endow_church.any.0.text"
 msgstr "一笔捐赠可以修补关系。{tradeoff}"
 
+msgid "council.template.pitch_faction_all.any.0.text"
+msgstr "把他们要的给他们，他们就没有理由再聚。{tradeoff}"
+
+msgid "council.template.pitch_faction_part.any.0.text"
+msgstr "各让一步，看看谁会回家。{tradeoff}"
+
+msgid "council.template.pitch_faction_split.any.0.text"
+msgstr "并不是人人都真心为了那件事。{tradeoff}"
+
 msgid "council.template.pitch_grain_ration.any.0.text"
 msgstr "现在就对存粮实行配给。{tradeoff}"
 
@@ -3020,6 +3140,15 @@ msgstr "降低税率，让村庄喘口气。"
 
 msgid "council.template.reply_endow_church.any.0.text"
 msgstr "捐这笔款吧。恩典值得花金子。"
+
+msgid "council.template.reply_faction_all.any.0.text"
+msgstr "他们要什么就给什么。我要这件事了结。"
+
+msgid "council.template.reply_faction_part.any.0.text"
+msgstr "给他们一半，看看谁肯接。"
+
+msgid "council.template.reply_faction_split.any.0.text"
+msgstr "把钱付了，少一张嘴是一张。"
 
 msgid "council.template.reply_grain_ration.any.0.text"
 msgstr "好吧——对存粮实行配给。务必温和行事。"
@@ -3940,6 +4069,12 @@ msgstr "军工作坊"
 
 msgid "data.building.winepress.label"
 msgstr "葡萄酒坊"
+
+msgid "data.card_section.faction.label"
+msgstr "派系"
+
+msgid "data.card_section.faction_members.label"
+msgstr "成员"
 
 msgid "data.card_section.ground.label"
 msgstr "地势"
@@ -14389,6 +14524,15 @@ msgstr "损失收入；安抚村庄最快。"
 msgid "order.tradeoff.endow_church"
 msgstr "以金子换恩典；布道坛会变得友善。"
 
+msgid "order.tradeoff.faction_all"
+msgstr "{Law_label}：{value_word}。{faction}上下都会冷下来，而人人都看见王室让了步。"
+
+msgid "order.tradeoff.faction_part"
+msgstr "{Law_label}：{value_word}。犹豫的人会冷下来，其余的人会把一半看作软弱。"
+
+msgid "order.tradeoff.faction_split"
+msgstr "{gold} 金可让{character}离开{faction}，其首领不会原谅。"
+
 msgid "order.tradeoff.grain_ration"
 msgstr "存粮能撑过冬天；村庄会有怨言。"
 
@@ -15208,6 +15352,9 @@ msgstr "建造"
 msgid "ui.map.build_entry"
 msgstr "{building_upper} — {civil} 民用，{days} 天"
 
+msgid "ui.map.card.faction_page"
+msgstr "{what}\n点击查看该派系的页面。"
+
 msgid "ui.map.card.little_known"
 msgstr "对外国土地所知仅此而已。"
 
@@ -15475,6 +15622,9 @@ msgstr "传闻"
 
 msgid "ui.missive.column.truth"
 msgstr "确凿事实"
+
+msgid "ui.missive.open_faction"
+msgstr "查看派系"
 
 msgid "ui.missive.open_ledger"
 msgstr "打开账簿"

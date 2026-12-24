@@ -692,8 +692,9 @@ static func _holder(state: GameState, h: String) -> Dictionary:
 ## while one stands, the oldest one's term; then the newest entries of its log
 ## (__told), each a row named by its reason; its orders press, forgive, summon,
 ## send home, borrow and, while a loan stands, repay the oldest, each validated;
-## for each of its people in a faction the king can deal with, a row that says so
-## and the order to buy him away.
+## for each of its people whom the king knows to stand in a faction, a row that says
+## so and leads to the faction's page (`faction_links`), and the order to buy them
+## away where he can deal with it.
 ## {} for a family with no record. With no report of the purse, no figure of
 ## it or of its change is on the card.
 static func house_card(repo: DataRepository, state: GameState, family: String) -> Dictionary:
@@ -720,10 +721,12 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 	var loan: Dictionary = RealmCards.oldest_loan(state, family)
 	if not loan.is_empty():
 		fields.append(["due", Msg.make("card.loan_due", {"date": Calendar.date(int(loan["due_tick"]))})])
-	var in_faction := FactionOrders.of_house(repo, state, family)
-	for stands: Array in in_faction:
-		fields.append(["party", Msg.make("card.house.party", {"character": String(stands[1]),
-			"faction": DataRepository.authored(repo.factions[stands[0]], "label")})])
+	var pages: Array = []   # the faction each `party` row leads to, in the rows' order
+	for who: String in __people_of(state, family):
+		for faction: String in FactionSystem.known_of(repo, state, who):
+			pages.append(faction)
+			fields.append(["party", Msg.make("card.house.party", {"character": who,
+				"faction": DataRepository.authored(repo.factions[faction], "label")})])
 	fields.append_array(__men_fields(repo, state, family))
 	for e: Dictionary in __told(repo, h["log"]):
 		var tick := int(e["tick"])
@@ -743,7 +746,7 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 		RealmCards.borrow_action(repo, state, family)]
 	if not loan.is_empty():
 		actions.append(RealmCards.repay_action(loan))
-	for stands: Array in in_faction:
+	for stands: Array in FactionOrders.of_house(repo, state, family):
 		actions.append(FactionOrders.split_offer(repo, state, stands[0], stands[1]))
 	var system := ActionSystem.new(repo)
 	for a: Dictionary in actions:
@@ -751,8 +754,16 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 	var title := Msg.make("card.house", {"house": family})
 	return {"kind": "house", "code": family, "title": title, "subtitle": "",
 		"kingdom_code": repo.resolve_realm("player_realm"), "initial": family.substr(0, 1),
-		"fields": fields, "actions": actions, "known": "full",
+		"fields": fields, "faction_links": pages, "actions": actions, "known": "full",
 		"ask": Msg.make("card.ask.what_known", {"name": title})}
+
+
+## The ids of a family's people, sorted.
+static func __people_of(state: GameState, family: String) -> Array:
+	var ids: Array = state.characters.keys().filter(func(who: String) -> bool:
+		return (state.characters[who] as Character).family_name == family)
+	ids.sort()
+	return ids
 
 
 ## The kinds of log entry a month's settlement writes by itself, month after month.

@@ -31,6 +31,8 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		var vars := {"value": int(c["value"])}
 		if c.has("day"):
 			vars["day"] = c["day"]
+		if c.has("faction"):   # and one about a faction names it as {faction}
+			vars["faction"] = DataRepository.authored(data.factions[c["faction"]], "label")
 		entry["texts"].append(TemplateVoicer.line(data, "concern_" + String(c["metric"]),
 			state.characters[id].traits, report.tick, vars))
 	for sug in report.suggestions:

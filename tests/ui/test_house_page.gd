@@ -35,7 +35,7 @@ func _all_words(p: MapDetailPanel) -> String:
 ## A row's value as it reads; "" when the page has no such row.
 func _value(p: MapDetailPanel, code: String) -> String:
 	var row := p.fields().get_node_or_null("Field_" + code)
-	return String((row.get_child(1) as Label).text) if row != null else ""
+	return String(row.get_child(1).get("text")) if row != null else ""
 
 ## The log under the orders, top first: [reason, what it moved and when].
 func _log(p: MapDetailPanel) -> Array:
@@ -580,7 +580,9 @@ func test_a_house_in_a_faction_says_so_and_can_be_bought_away() -> void:
 	await wait_process_frames(1)
 	assert_null(_order(p, "FACTION_SPLIT"), "nothing to deal about before the petition is heard")
 	assert_false(_all_words(p).contains("the Duke's party"))
-	session.fixture(func(s: GameState) -> void: s.factions["half_brother"].heard["petition"] = s.tick)
+	session.fixture(func(s: GameState) -> void:
+		s.factions["half_brother"].told = "petition"
+		s.factions["half_brother"].heard["petition"] = s.tick)
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	assert_string_contains(_value(p, "party"), "the Duke's party")
