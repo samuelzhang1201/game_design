@@ -472,8 +472,8 @@ func test_impossible_intermediate_contact_never_leak_partial_pose() -> void:
 		return
 	var target: Transform3D = Transform3D(Basis.IDENTITY, Vector3(100, 100, 100))
 	var original: Rig.Segment = contacts["FrontHoof.R"].segments[0]
-	contacts["FrontHoof.R"].segments = [_segment(0.0, 0.5, original.from, target),
-		_segment(0.5, 1.0, target, original.to)]
+	contacts["FrontHoof.R"].segments.assign([_segment(0.0, 0.5, original.from, target),
+		_segment(0.5, 1.0, target, original.to)])
 	_assert_rejected(rest, _pose(fixture.native), _operation(90.0, 0.5), contacts, "FrontHoof.R:constraints_not_solved")
 
 
@@ -549,8 +549,8 @@ func test_stance_swing_C1_and_continuous_joint_bend_planes() -> void:
 	var contacts: Dictionary = _contacts(rest, fixture.native, 30.0)
 	for hoof: String in ["FrontHoof.L", "FrontHoof.R"]:
 		var original: Rig.Segment = contacts[hoof].segments[0]
-		contacts[hoof].segments = [_segment(0.0, 0.5, original.from, original.from, "stance"),
-			_segment(0.5, 1.0, original.from, original.to)]
+		contacts[hoof].segments.assign([_segment(0.0, 0.5, original.from, original.from, "stance"),
+			_segment(0.5, 1.0, original.from, original.to)])
 	var states: Array[Dictionary] = []
 	var world_states: Array[Dictionary] = []
 	var h: float = 0.01

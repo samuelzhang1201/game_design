@@ -34,10 +34,12 @@ class Polar:
 	var stretch_derivative := Basis.IDENTITY  ## and the stretch's
 
 
-## Whether every number of a value, or of a pose's transforms, is finite.
+## Whether every number of a value is finite, or of all the transforms of a pose or a list.
 static func all_finite(value: Variant) -> bool:
 	if value is Dictionary:
 		return value.values().all(all_finite)
+	if value is Array:
+		return value.all(all_finite)
 	if value is Transform3D or value is Basis or value is Vector3:
 		return value.is_finite()
 	return value is float and is_finite(value)
