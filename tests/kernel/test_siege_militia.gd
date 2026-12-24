@@ -297,8 +297,8 @@ func test_militia_never_march() -> void:
 	var at := Play.town_m(repo, f.town)
 	var shown := ArmyTasks.preview(repo, s, repo.resolve_realm("player_realm"), {"kind": "search",
 		"unit_codes": [code], "center_x_m": at.x, "center_y_m": at.y, "radius_m": 5000})
-	assert_false(bool(shown["ok"]))
-	assert_eq(shown["reason"], Msg.make("order.refused.militia_stays"), "no area task either")
+	assert_false(shown.is_ok())
+	assert_eq(shown.error, Msg.make("order.refused.militia_stays"), "no area task either")
 
 
 ## --- a beaten militia breaks up ----------------------------------------------
