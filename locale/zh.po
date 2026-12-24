@@ -15861,9 +15861,6 @@ msgstr "信使抵达时生效。"
 msgid "ui.battle.order_failed"
 msgstr "{order}：{status_lower}。{why}"
 
-msgid "ui.battle.order_issued"
-msgstr "命令已下达。"
-
 msgid "ui.battle.parley.called"
 msgstr "{house}家族的{name}策马驰入两军之间，叫阵求战。"
 

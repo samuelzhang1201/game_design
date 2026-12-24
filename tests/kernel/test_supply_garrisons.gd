@@ -34,8 +34,8 @@ func _check(repo: DataRepository, s: GameState, low: int) -> String:
 ## continue measuring the unattended supply loop.
 func _advance_day_auto(engine: TickEngine, state: GameState) -> void:
 	var result := engine.resolve_day(state)
-	while String(result.get("status", "")) == "blocked":
-		var decision: Dictionary = result["decision"]
+	while String(result.status) == "blocked":
+		var decision: Dictionary = result.decision
 		DayResolution.acknowledge(state.day_resolution, String(decision["token"]), "continue")
 		result = engine.resolve_day(state)
 
@@ -49,7 +49,7 @@ func test_a_year_with_no_orders_starves_no_home_garrison() -> void:
 	for d in Calendar.DAYS_PER_TICK * Calendar.TICKS_PER_YEAR:
 		# This unattended supply trial explicitly acknowledges contact notices;
 		# it still issues no military orders and plays the actual day boundary.
-		assert_eq(Play.day(engine, s, true)["status"], "complete")
+		assert_eq(Play.day(engine, s, true).status, "complete")
 		wrong = _check(repo, s, low)
 		if wrong != "":
 			break

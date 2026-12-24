@@ -504,7 +504,7 @@ func test_undo_of_a_march_since_sealed_revives_nothing() -> void:
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
 	assert_true(WarDrafts.of(session.kernel.state, code).is_march(), "M2 pencilled")
-	var out: WarDrafts.Answer = session.run(&"deploy_drafts")
+	var out: WarDrafts.Outcome = session.run(&"deploy_drafts")
 	assert_true(code in out.done, "M2 went by courier")
 	var said := _news_since(func() -> void: _cmd_z(screen))
 	assert_null(WarDrafts.of(session.kernel.state, code), "M1 is not pencilled again")

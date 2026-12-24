@@ -221,7 +221,7 @@ func test_a_captive_who_dies_leaves_no_prisoner_behind() -> void:
 	assert_eq(PrisonerSystem.held_counts(s, foe).total, 0, "nobody holds a dead man")
 	batch = s.prisoner_batches[batch["id"]]
 	assert_eq([batch["disposition"], batch["holder_code"], batch["named_ids"], batch["initial_count"]], ["dead", "", [], 1])
-	assert_eq(TickEngine.new(data).resolve_day(s)["status"], "complete", "the next day ends")
+	assert_eq(TickEngine.new(data).resolve_day(s).status, "complete", "the next day ends")
 	assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s))
 
 
@@ -240,7 +240,7 @@ func test_a_ransom_for_a_captive_who_died_is_refused() -> void:
 	var before := SaveLoad.state_hash(s)
 	assert_true(PrisonerDisposition.settle(data, s, "ransom").has("error"))
 	assert_eq(SaveLoad.state_hash(s), before, "nothing was paid")
-	assert_eq(TickEngine.new(data).resolve_day(s)["status"], "complete")
+	assert_eq(TickEngine.new(data).resolve_day(s).status, "complete")
 
 
 ## A prisoner who goes from the court is still a prisoner, and so is one the court finds again.
@@ -250,7 +250,7 @@ func test_a_captive_who_leaves_the_court_stays_a_prisoner() -> void:
 	for op: String in ["leave_court", "return_court"]:
 		EventEffects.apply("%s:%s:his place is elsewhere" % [op, who], s, data)
 		assert_eq(PrisonerSystem.held_counts(s, foe).total, 1, op)
-		assert_eq(TickEngine.new(data).resolve_day(s)["status"], "complete", op)
+		assert_eq(TickEngine.new(data).resolve_day(s).status, "complete", op)
 
 
 ## A man who fell in battle is dead as one who died in his bed is: another speaks for
@@ -271,14 +271,14 @@ func test_a_save_that_still_holds_a_dead_man_plays_on() -> void:
 	__take_prisoner(who)
 	var place := MilitaryIndex.cohorts_of(s, who)[0] as String
 	MilitaryRoster.transition(data, s, "died", [MenMove.OfCohort.new(place, "captured_current", "dead", 1)], "he was old")
-	assert_eq(TickEngine.new(data).resolve_day(GameState.from_dict(s.to_dict()))["status"], "error", "the state is stuck")
+	assert_eq(TickEngine.new(data).resolve_day(GameState.from_dict(s.to_dict())).status, "error", "the state is stuck")
 	var path := RunDir.dir("event_effects_held_dead").path_join("reign.json")
 	assert_true(SaveLoad.save_game(s, path))
 	var kernel := Kernel.new(data)
 	kernel.post(&"load_campaign", [path])
 	kernel.step()
 	assert_eq(kernel.state.prisoner_batches.values()[0]["disposition"], "dead")
-	assert_eq(TickEngine.new(data).resolve_day(GameState.from_dict(kernel.state.to_dict()))["status"], "complete")
+	assert_eq(TickEngine.new(data).resolve_day(GameState.from_dict(kernel.state.to_dict())).status, "complete")
 	DirAccess.remove_absolute(path)
 
 

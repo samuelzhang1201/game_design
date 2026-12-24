@@ -46,8 +46,8 @@ func play(policy: String, seed_value: int) -> Dictionary:
 	var hunger := Msg.make("world.month.hazard", {"hazard": Msg.make("hazard.label.dearth")})
 	while state().absolute_day() < LAST_DAY and String(out["ending"]) == "":
 		var day := play_day()
-		if String(day["status"]) != "complete":
-			out["error"] = "stopped on day %d: %s" % [state().absolute_day(), day]
+		if day.status != Progress.COMPLETE:
+			out["error"] = "stopped on day %d: %s" % [state().absolute_day(), day.error]
 			break
 		var m: Dictionary = state().metrics
 		if int(out["told_07"]) < 0 and not (out["at_07"] as Dictionary).is_empty() \
@@ -56,7 +56,7 @@ func play(policy: String, seed_value: int) -> Dictionary:
 			out["told_07"] = state().absolute_day()
 		if int(out["harvest"]) < 0:
 			out["peak_unrest"] = maxf(float(out["peak_unrest"]), float(m["unrest"]))
-			if kernel.current_report != null and bool(day.get("ticked", false)):
+			if kernel.current_report != null and day.ticked:
 				for change in kernel.current_report.metric_deltas:
 					if change.metric == "unrest" and change.reason == hunger:
 						out["hunger_unrest"] = float(out["hunger_unrest"]) + change.delta
@@ -101,12 +101,12 @@ func start(seed_value: int) -> void:
 
 
 ## One day through the queue, each decision of a battle answered as a run with
-## nobody giving orders answers it. The day's reply; its status is "complete"
+## nobody giving orders answers it. The day's reply; COMPLETE
 ## unless the kernel stopped.
-func play_day() -> Dictionary:
-	var day: Dictionary = run(&"advance_day")
-	while String(day["status"]) == "blocked":
-		__answer(day["decision"])
+func play_day() -> DayReply:
+	var day: DayReply = run(&"advance_day")
+	while day.status == Progress.BLOCKED:
+		__answer(day.decision)
 		day = run(&"advance_day")
 	return day
 

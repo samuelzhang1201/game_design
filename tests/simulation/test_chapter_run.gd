@@ -26,8 +26,8 @@ func test_a_reign_through_the_war_has_three_endings() -> void:
 	player.start(44)
 	while player.state().tick < LAST_MONTH:
 		var day := player.play_day()
-		if String(day["status"]) != "complete":
-			fail_test("stopped on day %d: %s" % [player.state().absolute_day(), day])
+		if day.status != Progress.COMPLETE:
+			fail_test("stopped on day %d: %s" % [player.state().absolute_day(), day.error])
 			return
 		player.answer_council("gentle")
 	__ended(player, "gentle, day by day")
