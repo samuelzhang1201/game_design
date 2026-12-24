@@ -73,7 +73,7 @@ static func orders_of(repo: DataRepository, state: GameState, m: Missive) -> Arr
 		out = SupplyLetters.offers(repo, state, m.supply)
 	else:
 		for kept in m.orders:
-			out.append(OrderOffer.from_dict(kept.to_dict()))
+			out.append(kept.copy())
 	OrderOffer.check_all(out, repo, state)
 	return out
 
