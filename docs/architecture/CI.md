@@ -84,6 +84,21 @@ python3 tools/test_side_by_side.py
 sh -n run_tests.sh
 ```
 
+## A build of the game
+
+The presets are in `export_presets.cfg`: macOS (Apple and Intel in one app), Windows, and Linux for the check. Make one from Project → Export, with Godot's export templates installed, or:
+
+```sh
+godot --headless --path . --export-release Windows /tmp/build/bkw.exe
+```
+
+- **Files read by their path.** `data/`, `game_story/` and the bakes of the 3D maps lie in folders with a `.gdignore`, and Godot leaves such a folder out of every export, whatever a preset's filter says. The plugin `addons/bkw_export` adds them. A new table or map needs nothing; a new kind of file there needs its ending in `export_files.gd`.
+- **Secrets.** `.env` never goes into a build: every preset leaves `*.env` out, and `tests/kernel/test_export_files.gd` holds them to it.
+- **The check.** `tools/export_check.gd` plays a finished pack away from the project: a reign, both languages, days, the 3D map, the war room. How to run it is at its top. A run from the project proves nothing about a build, because there every file is at hand.
+- **macOS from another system.** The export wants ETC2 textures and fails with "configuration errors" without them. Set `rendering/textures/vram_compression/import_etc2_astc=true` in that checkout only and import again; in the project it would cost every checkout 300 MB. The app is signed ad hoc and not notarized, so macOS asks before the first start: System Settings → Privacy & Security → Open Anyway.
+
+A game whose tables did not load says why in a window and ends, in a release build too, where an assert does nothing.
+
 ## Worktree pruning
 
 At the start of a session `.claude/hooks/prune_merged_worktrees.py` removes worktrees whose HEAD is a merged PR's head, when they are clean, unlocked, idle for an hour and hold no ignored files but caches. Branches stay. `--dry-run` prints why each worktree is kept; removals are logged in `<git-common-dir>/prune-merged-worktrees.log`.

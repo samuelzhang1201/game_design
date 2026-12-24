@@ -15651,6 +15651,9 @@ msgstr "Street preacher"
 msgid "ui.king.title"
 msgstr "The king"
 
+msgid "ui.launch.no_data"
+msgstr "The game cannot start: its data is missing or damaged.\n\n{why}\n\nInstalling it again may help."
+
 msgid "ui.ledger.realm"
 msgstr "Realm"
 

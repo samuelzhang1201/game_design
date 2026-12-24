@@ -14972,6 +14972,9 @@ msgstr "街头布道者"
 msgid "ui.king.title"
 msgstr "国王"
 
+msgid "ui.launch.no_data"
+msgstr "游戏无法启动：游戏数据缺失或已损坏。\n\n{why}\n\n重新安装也许能解决。"
+
 msgid "ui.ledger.realm"
 msgstr "王国"
 
