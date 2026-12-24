@@ -328,7 +328,7 @@ func test_triggers_once_per_loss() -> void:
 		after, "nothing moves twice")
 	assert_eq(_scheduled(s, DefeatSystem.EVENT_ID).size(), 1, "one beat")
 	assert_eq(s.town_losses.size(), 1)
-	assert_eq(s.town_losses[0], {"town": town, "host": host, "day": s.absolute_day()}, "the loss's key")
+	assert_eq(s.town_losses[0].to_dict(), {"town": town, "host": host, "day": s.absolute_day()}, "the loss's key")
 	# the same town lost again another day is a new loss
 	s.day += 1
 	assert_eq(DefeatSystem.on_town_lost(repo, s, town, host).size(), 1, "a second fall, another day")
@@ -350,7 +350,7 @@ func test_capture_pays_the_cost_of_the_loss() -> void:
 	assert_true(kinds.has("defeat_town_lost"), "the cost is among the day's events")
 	assert_lt(kinds.find("siege_fallen"), kinds.find("defeat_town_lost"), "the fall is told before its cost")
 	assert_eq(s.town_losses.size(), 1)
-	assert_eq(String(s.town_losses[0]["town"]), town)
+	assert_eq(s.town_losses[0].town, town)
 	assert_eq(_scheduled(s, DefeatSystem.EVENT_ID).size(), 1, "the beat waits for the next roll")
 	# the battle letter gives the cost a line, with the event's own figure
 	var letter := MissiveWriter.battle_report(repo, s, SiegeSystem.news(ev))
@@ -431,7 +431,7 @@ func test_campaign_continues_after_losing_a_town() -> void:
 	assert_true(fired.has(DefeatSystem.EVENT_ID), "the beat was played at the month's roll: %s" % [fired])
 	# the save holds, the loss with it
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	assert_eq(back.town_losses, s.town_losses, "the loss survives the save")
+	assert_eq(StateRecord.save_list(back.town_losses), StateRecord.save_list(s.town_losses), "the loss survives the save")
 	assert_eq(back.absolute_day(), s.absolute_day())
 	_day(engine, back)
 	assert_eq(back.absolute_day(), s.absolute_day() + 1, "a loaded campaign plays on")
@@ -441,4 +441,4 @@ func test_old_save_has_no_losses() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var d := s.to_dict()
 	d.erase("town_losses")
-	assert_eq(GameState.from_dict(d).town_losses, [], "a save from before defeat: nothing lost")
+	assert_true(GameState.from_dict(d).town_losses.is_empty(), "a save from before defeat: nothing lost")
