@@ -12137,6 +12137,15 @@ msgstr "一份战报送到国王手中。"
 msgid "letter.battle_spoils_at"
 msgstr "在{place}收缴战利品"
 
+msgid "letter.cut_off.goes_round"
+msgstr "{regiment}回乡途中在{place}受阻：{foe}挡住了去路。该部正设法绕过敌军，继续回乡。"
+
+msgid "letter.cut_off.waits_at"
+msgstr "{regiment}回乡途中在{place}受阻：{foe}挡住了去路，家乡也有敌军驻扎。该部改往{town}，等敌军离开再走。"
+
+msgid "letter.cut_off.waits_here"
+msgstr "{regiment}回乡途中在{place}受阻：{foe}挡住了去路，家乡也有敌军驻扎，我方也没有可去的城镇。该部在原地等敌军离开。"
+
 msgid "letter.gold_change"
 msgstr "{gold_signed} 金"
 
@@ -18124,6 +18133,9 @@ msgstr "{house}家族"
 
 msgid "letter.supply.town_low_today"
 msgstr "{town}已撑不到明天，无法继续供给{regiment}。"
+
+msgid "letter.title.cut_off"
+msgstr "{house}家族的兵回乡受阻"
 
 msgid "card.field.you_owe"
 msgstr "王室欠其"
