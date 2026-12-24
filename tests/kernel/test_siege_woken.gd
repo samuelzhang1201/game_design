@@ -135,8 +135,8 @@ func test_a_woken_unit_in_battle_waits() -> void:
 func test_a_town_lost_leaves_its_woken_units_foes() -> void:
 	var f := _woken()
 	var s: GameState = f.s
-	s.occupations[f.town] = {"town": f.town, "occupier": repo.resolve_realm("player_realm"),
-		"from": repo.resolve_realm("raider_realm"), "house": "", "host": "", "by": "test", "day": 1, "cells": {}}
+	s.occupations[f.town] = Occupation.from_dict({"town": f.town, "occupier": repo.resolve_realm("player_realm"),
+		"from": repo.resolve_realm("raider_realm"), "house": "", "host": "", "by": "test", "day": 1, "cells": {}})
 	s.sieges.erase(f.id)
 	assert_eq(TownMilitia.send_back(repo, s), [], "no town of theirs to go back to")
 	for c: String in f.standing:
