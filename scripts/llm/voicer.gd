@@ -46,13 +46,13 @@ static func scene(event: PendingEvent, state: GameState, data: DataRepository) -
 ## The two-part order call: one request returns the
 ## speaker's narrative and the impacts. Busy or failing degrades — no state
 ## moves without a validated reply. `cb` gets a CourtAnswer.
-func order(text: String, speaker_id: String, report: TickReport, state: GameState,
+func order(text: String, speaker_id: String, state: GameState,
 		data: DataRepository, cb: Callable) -> void:
 	if _busy:
 		cb.call(CourtAnswer.refused("voicer busy"))
 		return
 	_busy = true
-	var p := PromptBuilder.order_prompts(text, speaker_id, report, state, data)
+	var p := PromptBuilder.order_prompts(text, speaker_id, state, data)
 	client.completed.connect(func(ok: bool, raw: String):
 		_busy = false
 		cb.call(ResponseValidator.parse_order(raw, data, state) if ok else CourtAnswer.refused("couriers unavailable")),
