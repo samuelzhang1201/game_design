@@ -34,9 +34,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .godot
-          key: godot-import-${{ hashFiles('**/*.import', 'project.godot') }}
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('**/*.import', 'project.godot') }}
           restore-keys: |
-            godot-import-
+            godot-import-${{ env.GODOT_VERSION }}-
 
       - name: Cache Godot binary
         id: cache-godot

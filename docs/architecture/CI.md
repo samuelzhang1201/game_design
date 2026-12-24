@@ -48,9 +48,11 @@ Some tests read scripts and shaders as text: the guards of the layers, the kerne
 
 ## The import cache
 
-A job restores the imported art instead of importing it, which would take it two to four minutes. The cache's key is a hash of the `.import` files and `project.godot`. Only `main` saves one: `.github/workflows/import-cache.yml` runs when a push to `main` changes those files, and then deletes the copies before the newest, except those that a test run not yet finished may still read. A PR that changes art starts from `main`'s copy and imports the difference, twice, because the first pass prints errors that are gone on the second. PRs save none: at 0.9 GB each, their copies would push `main`'s out of the 10 GB a repository has.
+A job restores the imported art instead of importing it, which would take it two to four minutes. The cache's key is Godot's version and a hash of the `.import` files and `project.godot`. Only `main` saves one: `.github/workflows/import-cache.yml` runs when a push to `main` changes those files, and then deletes the copies before the newest, except those that a test run not yet finished may still read. A PR that changes art starts from `main`'s copy and imports the difference, twice, because the first pass prints errors that are gone on the second. PRs save none: at 0.9 GB each, their copies would push `main`'s out of the 10 GB a repository has.
 
-A cache is not thrown away with the run that saved it, and the repository has 10 GB for all of them. So whoever saves one deletes it: a PR's run deletes in its last job what its jobs saved. A new workflow that saves a cache does the same.
+Every cache's key names the version of what is in it: Godot's for the binary and the imported art, Python's and the packages' for the tools. While that stays the same the copy stays and is read again; a new version gets a new key, never an old copy.
+
+A cache is not thrown away with the run that saved it, and the repository has 10 GB for all of them. So whoever saves one deletes it, but only when nobody can need it any more: `main` when a newer copy has taken its place, a PR when it is closed (`pr-caches.yml`). A new workflow that saves a cache does the same.
 
 ## Machines and Godots
 
