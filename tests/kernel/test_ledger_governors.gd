@@ -115,7 +115,7 @@ func test_skims_are_drawn_only_once_caught() -> void:
 	st.traits = ["venal"]
 	WorkshopSystem.settle_month(data, s)
 	var ego := {"id": "character:" + st.id}
-	assert_true(_link(Ledger.snapshot(data, s, "all", ego), "skims").is_empty())
+	assert_null(_link(Ledger.snapshot(data, s, "all", ego), "skims"))
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "workshop"}), s)
 	var snap := Ledger.snapshot(data, s, "all", ego)
 	var skims := _link(snap, "skims")
@@ -123,7 +123,7 @@ func test_skims_are_drawn_only_once_caught() -> void:
 	assert_eq(skims.flow(), int(s.caught[st.id][0]["amount"]))
 	assert_eq((snap["links"] as Array).filter(
 		func(l: LedgerLink) -> bool: return l.type == "skims").size(), 1)
-	assert_true(_link(Ledger.snapshot(data, s, "economy", {"id": "workshop:%d" % cell}), "skims").is_empty(),
+	assert_null(_link(Ledger.snapshot(data, s, "economy", {"id": "workshop:%d" % cell}), "skims"),
 		"a workshop's own ego shows no skim")
 
 ## A skim caught stays his after the flow is given away.
@@ -336,7 +336,7 @@ func test_an_empty_seat_draws_a_vacant_tie() -> void:
 	assert_eq(Words.text(data, s, gov.accounts[0].source), "no one governs it")
 	assert_eq(gov.governor, "")
 	assert_has(Array(Words.each(data, s, LedgerCards.thread_entry(data, s, gov)["lines"])), "No one governs it: it runs at 60% of what it could")
-	assert_true(_link(Ledger.snapshot(data, s, "economy", {"id": "workshop:%d" % cell}), "governs").is_empty(),
+	assert_null(_link(Ledger.snapshot(data, s, "economy", {"id": "workshop:%d" % cell}), "governs"),
 		"no man to draw it from on the instance")
 
 ## An unknown flow has no instances and no books, and says so.

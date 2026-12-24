@@ -74,7 +74,7 @@ func test_a_merged_link_counts_what_it_stands_for() -> void:
 	var g := Ledger.galaxy(data, s, {})
 	var holds := _links_of_type(g, "holds")
 	assert_false(holds.is_empty())
-	for l: Dictionary in holds:
+	for l: LedgerLink in holds:
 		var family := l.from.substr(6)
 		var province := l.to.substr(9)
 		var want := 0
@@ -93,7 +93,7 @@ func test_no_link_joins_a_star_to_itself() -> void:
 func test_flows_merge_only_within_one_level() -> void:
 	var g := Ledger.galaxy(data, s, {})
 	var home := MapManors.home_province(data, s)
-	for l: Dictionary in _links_of_type(g, "yields_civil"):
+	for l: LedgerLink in _links_of_type(g, "yields_civil"):
 		var code := l.from.substr(9)
 		if code == home:
 			var want := 0

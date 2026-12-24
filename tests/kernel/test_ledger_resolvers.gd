@@ -70,7 +70,7 @@ func test_the_court_relations_are_every_edge_of_their_type() -> void:
 			n += 1
 	var got := LedgerResolvers.run(_row("rival"), data, s, {"all": true})
 	assert_eq(got.size(), n)
-	for l: Dictionary in got:
+	for l in got:
 		assert_eq(l.flow, absi(l.sentiment))
 
 func test_a_characters_ties_touch_him() -> void:
