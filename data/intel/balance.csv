@@ -32,3 +32,4 @@ player_sight_km,12,"the crown's sight: an enemy unit is SEEN while it stands wit
 player_sight_estimate_quality,1000,"the crown's sight (Sighting.about): how well those who SEE an enemy unit count its men, a spy quality 0..999+ for SpySystem.estimate (1000 = the narrowest span); the ghost keeps the span's middle rounded to intel_facts.csv foe_troops, never the exact men"
 scout_report_gap_days,3,a foe the crown has already been told of by a scout or contact letter is not reported again until more than this many days have passed (GameState.scout_log)
 missive_keep_scout,12,"scouting and contact letters (kinds scout, contact) are kept apart from missive_keep_per_column so a march across the border never pushes a spy report or a receipt off the board"
+missive_keep_bond,1,"the page of the king's bond (kind bond) is one: the page that keeps the figures of its reading takes the place of the one that stood, and no other letter pushes it off the board"

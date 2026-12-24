@@ -194,6 +194,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				var rules: Array = data.chapter_branches.get(p[1], [])
 				if rules.is_empty():
 					push_error("EventEffects: no branch table: " + p[1])
+				var verdict := Bond.read(data, state, p[1])
 				var taken := {}
 				for rule: Dictionary in rules:
 					if TriggerDsl.evaluate(String(rule["requires"]), state, data):
@@ -202,9 +203,16 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				if taken.is_empty():
 					push_error("EventEffects: branch %s matched no rule" % p[1])
 				elif String(taken["event_id"]) != "":
-					state.event_state["scheduled"].append({"event_id": String(taken["event_id"]),
-						"due_tick": state.tick + int(taken["ticks"])})
+					var beat := {"event_id": String(taken["event_id"]), "due_tick": state.tick + int(taken["ticks"])}
+					if not Msg.is_ok(verdict):
+						beat["note"] = verdict   # the scene it leads to says what decided it
+					state.event_state["scheduled"].append(beat)
 					results.append(Deed.new("branch", String(taken["event_id"])))
+			"bond":
+				# bond:<branch|branch>:<month> — the king's bond is written down
+				# (Bond.write): the lines of those branches, read in that month (a tick)
+				Bond.write(data, state, Array(p[1].split("|")), int(p[2]))
+				results.append(Deed.new("bond", "", "", Msg.make("outcome.bond.written")))
 			"flag":
 				if not p[1] in state.event_state["flags"]:
 					state.event_state["flags"].append(p[1])

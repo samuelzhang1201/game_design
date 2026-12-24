@@ -152,6 +152,13 @@ one into the state:
 4. A field may hold a record, a typed array or a typed dictionary of records (a part). It is
    saved and cloned with its owner, and written by the owner's methods, after the owner's
    `touch()`. A part that is null at rest needs `_new_part`.
+   A *flat part* is a part whose keys lie in its owner's row instead of under a key of its
+   own, for a group of fields the save keeps flat (`_flat()` names its fields; the part's own
+   `_always` / `_sometimes` are its row keys). It is null at rest and is there when the row
+   holds any of its keys. A key claimed twice, by the owner and a flat part or by two flat
+   parts, is an error when the class's plan is made (`clashes()`; `test_state_record.gd`
+   checks every kernel record). How the save lies decides only `to_dict` and `read`, never
+   which class a field belongs to.
 5. Look for what read the table as plain data: `table.hash()` now sees only which records are
    in it, so a cache key adds `StateRecord.revision_of(table)`, and `duplicate(true)` copies
    the table and not the records in it.
@@ -275,7 +282,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | State and saves | `game_state`, `save_load`, `campaign_factory`, `character_factory`, `rng`, `state_tx` | the state, its copies and transactions |
 | Orders | `action_system` (validate and execute: the dispatch), `action_validators` (the per-kind checks, warrants and replays), `action_request`, `order_pipeline`, `order_outcome` (what an order did), `effect` and `change` (one line of it), `order_costs`, `world_ledger`, `world_rules`, `suggestion_generator`, `concern_scanner`, `court_speech` | validating and executing orders; the world ledger |
 | Council and people | `character`, `opinion_drift`, `relationship_graph`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `belief`, `character_tools`, `family_losses`, `faction`, `faction_system`, `faction_orders`, `faction_cards` (a faction's page: what the king knows of it) | opinions, relationships, who knows what, the factions |
-| Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `story_people`, `location_system`, `chapter_arc`, `chapter_arcs` | how the chapter's stories end, random events (`game_story/RANDOM_EVENTS.md`), whom the story keeps through the war, locations |
+| Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `story_people`, `location_system`, `chapter_arc`, `chapter_arcs`, `bond` | how the chapter's stories end, random events (`game_story/RANDOM_EVENTS.md`), whom the story keeps through the war, locations, the bond the king gives his council |
 | Territory and map | `map_ownership`, `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` (labels, descriptions), `map_cards` (the info cards), `line_card` (a card of plain lines), `map_regiments` (the regiments as the map shows them) | who holds what; map math |
 | Manors and economy | `map_manors` (identity, ownership, land and people, price), `manor_buildings` (buildings, slots, works), `manor_focus` (the chief good, rent, defence, output), `manor_names`, `manor_economy`, `manor_bars`, `realm_economy`, `map_economy`, `industry_system`, `workshop_system`, `market_system`, `town_stores` | production, taxes, trade, stores |
 | Houses | `house_contract` (purse, dues, regard and memory, press and forgive, what is known of a purse), `house_levies` (whose a regiment is, its service and free days, the house's men at home), `house_summons` (the summons, its answer, the counter-offer) | the houses of the player's realm and their men (`ECONOMY_SYSTEM.md` §4, §5) |

@@ -1,5 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
+const SourceCode := preload("res://tests/source_code.gd")
 ## Map3DTreeMesh and Map3DTreeCards: the woods' clumps, built from
 ## numbers alone — the same (kind, variant) is always the same mesh or layout.
 
@@ -54,6 +55,15 @@ func test_a_card_clump_is_two_triangles_a_crown_and_its_box_holds_the_cards() ->
 		assert_eq(int(corners[i].z), i / 4, "a corner names its crown")
 	# no vertex lies where it is drawn: culling reads the custom box
 	assert_eq(m.custom_aabb.size.x, 60.0)
+
+
+## Godot 4.7 prints a warning for every surface whose shader so much as names a tangent while its
+## mesh has none: thousands of lines each time the map loads.
+func test_the_cards_have_no_tangents_and_their_shader_names_none() -> void:
+	assert_eq(Map3DTreeCards.mesh(5, 30.0).surface_get_format(0) & Mesh.ARRAY_FORMAT_TANGENT, 0)
+	var code := SourceCode.of("res://scripts/map3d/tree_card.gdshaderinc")
+	for asks: String in ["TANGENT", "BINORMAL", "NORMAL_MAP", "ANISOTROPY"]:
+		assert_false(code.contains(asks), asks)
 
 
 func test_a_species_layout_wears_its_own_row() -> void:

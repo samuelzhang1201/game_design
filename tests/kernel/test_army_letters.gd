@@ -157,12 +157,12 @@ func test_a_hungry_regiment_in_the_field_is_offered_a_town_that_feeds_it() -> vo
 	assert_eq(SupplyLines.home_town(repo, s, code), "")
 	var offered := MissiveLog.actions_of(repo, s, s.missives[0])
 	assert_eq(offered.size(), 1)
-	assert_true(Msg.is_ok(offered[0]["error"]), Words.text(repo, s, offered[0]["error"]))
-	assert_string_starts_with(Words.text(repo, s, offered[0]["label"]), "Supply %s from " % _label(0))
-	var params: Dictionary = offered[0]["params"]
-	ActionSystem.new(repo).execute(ActionRequest.make("SUPPLY_POINT_SET", params), s)
+	assert_true(offered[0].allowed(), Words.text(repo, s, offered[0].error))
+	assert_string_starts_with(Words.text(repo, s, offered[0].label), "Supply %s from " % _label(0))
+	var params := offered[0].request.params
+	ActionSystem.new(repo).execute(offered[0].request, s)
 	assert_eq(MissiveLog.actions_of(repo, s, s.missives[0]), [], "the order is on its way")
 	s.supply_lines[code] = SupplyLines.new_record(params["town"], 1000, 0)
 	s.supply_lines[code]["state"] = SupplyLines.FLOWING
 	offered = MissiveLog.actions_of(repo, s, s.missives[0])
-	assert_eq(int(offered[0]["params"]["rate"]), 1200, "more from the town that feeds it")
+	assert_eq(int(offered[0].request.params["rate"]), 1200, "more from the town that feeds it")

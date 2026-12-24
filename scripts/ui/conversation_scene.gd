@@ -417,7 +417,8 @@ func _render_history() -> void:
 	# _render_beat, which has already run by the time the words land. What is
 	# said after that block (an answer's outcome, a typed word) is the newest
 	# line again.
-	var one_block := speech.size() <= 1 and String(current_beat().get("kind", "")) in ["event", "narration"]
+	var block := 2 if current_beat().get("event", {}).has("note") else 1   # the note stands over its scene
+	var one_block := speech.size() <= block and String(current_beat().get("kind", "")) in ["event", "narration"]
 	_speech_to_newest = not one_block
 	%SpeechScroll.set_deferred("scroll_vertical", 0 if one_block else 1000000)
 
@@ -1098,6 +1099,8 @@ func _advance() -> void:
 				# have its scene told after its outcome.
 				if _resolved_event:
 					return
+				if b["event"].has("note"):   # what decided it, over the scene: the bond's lines (Bond.read)
+					_say("herald", b["event"]["note"])
 				_say(String(b["speaker"]), res["said"]))
 			for ch in b["event"]["choices"]:
 				var line := _add_reply(ch["label"],
@@ -1339,10 +1342,11 @@ func _resolve_event(out: OrderOutcome.OfEvent, since: int) -> void:
 		"event_%s_%s" % [out.event_id, out.choice_id], [], session.kernel.state.tick))
 	# A law the answer decreed: which, how many couriers and how long they ride.
 	# A loan it answered: what was paid, or the new terms. The king setting out: to whom.
+	# The bond he gave: where its page lies.
 	for effect in out.effects:
 		var law := effect as EventEffects.LawSet
 		var deed := effect as EventEffects.Deed
-		if (law != null and law.decreed) or (deed != null and deed.kind in ["loan", "king_rides"]):
+		if (law != null and law.decreed) or (deed != null and deed.kind in ["loan", "king_rides", "bond"]):
 			_say("herald", effect.reason)
 
 func _on_free_text(text: String) -> void:

@@ -2254,46 +2254,46 @@ msgid "council.template.event_c0_22_west.any.0.text"
 msgstr "等他们来的时候，她跟着你念了一遍，好把这句话记准。那片边疆是 Edgar 勋爵的，还没到晚饭时候，他就已经听说了。第二天早上，天还没亮，她已经在校场上了。"
 
 msgid "council.template.event_c0_23_grant.any.0.text"
-msgstr "Corina 夫人向你道谢，好像这主意是你自己想出来的。总管开始算这一下要少收多少，算到一半停了，把石板翻了过去。站在你面前的人里，只有你弟弟露出失望的神色，而且一闪就没了。"
+msgstr "Corina 夫人向你道谢，好像这主意是你自己想出来的。总管开始算这一下要少收多少，算到一半停了，把石板翻了过去。站在你面前的人里，只有你兄长露出失望的神色，而且一闪就没了。"
 
 msgid "council.template.event_c0_23_meadow.any.0.text"
 msgstr "你说，草场那件事你早就想了结了。刚才并没有人提过草场。Edgar 勋爵看了看 Corina 夫人，又盯着天花板看了更久，然后说，反正他的牛早就在那儿了。当天下午他就回家去了。文书放回垫子上，两枚印里有一枚，背后已经没有人了。"
 
 msgid "council.template.event_c0_23_refuse.any.0.text"
-msgstr "没有人争辩。Corina 夫人行了屈膝礼，Edgar 勋爵戴上手套，你弟弟谢你这样耐心地听完。这一次他亲自从垫子上拿起文书，照原来的折痕折好，收进外衣里。他的神情，像是刚拿到了一张收据。"
+msgstr "没有人争辩。Corina 夫人行了屈膝礼，Edgar 勋爵戴上手套，你兄长谢你这样耐心地听完。这一次他亲自从垫子上拿起文书，照原来的折痕折好，收进外衣里。他的神情，像是刚拿到了一张收据。"
 
 msgid "council.template.event_c0_23c_grant.any.0.text"
-msgstr "Corina 夫人代教会向你道谢，教会自己还不知道这件事。Edgar 勋爵见没人肯开口，便问二十岁的人最快多久能当上教士。这些人里只有你弟弟露出失望的神色，而且一闪就没了。"
+msgstr "Corina 夫人代教会向你道谢，教会自己还不知道这件事。Edgar 勋爵见没人肯开口，便问二十岁的人最快多久能当上教士。这些人里只有你兄长露出失望的神色，而且一闪就没了。"
 
 msgid "council.template.event_c0_23c_meadow.any.0.text"
 msgstr "你说，草场那件事你早就想了结了。刚才并没有人提过草场。Edgar 勋爵看了看 Corina 夫人，又盯着天花板看了更久，然后说，反正他的牛早就在那儿了。当天下午他就回家去了。文书放回垫子上，两枚印里有一枚，背后已经没有人了。"
 
 msgid "council.template.event_c0_23c_refuse.any.0.text"
-msgstr "没有人争辩。Corina 夫人行了屈膝礼，Edgar 勋爵戴上手套，你弟弟谢你这样耐心地听完。这一次他亲自从垫子上拿起文书，照原来的折痕折好，收进外衣里。他的神情，像是刚拿到了一张收据。"
+msgstr "没有人争辩。Corina 夫人行了屈膝礼，Edgar 勋爵戴上手套，你兄长谢你这样耐心地听完。这一次他亲自从垫子上拿起文书，照原来的折痕折好，收进外衣里。他的神情，像是刚拿到了一张收据。"
 
 msgid "council.template.event_c0_23p_grant.any.0.text"
-msgstr "你签了字。Corina 夫人亲自撒沙吸墨，吹了吹，又举到窗前看干透了没有。这下她手里有国王的亲笔了。你注意到她没有把它交给你弟弟拿着，你弟弟也注意到了。"
+msgstr "你签了字。Corina 夫人亲自撒沙吸墨，吹了吹，又举到窗前看干透了没有。这下她手里有国王的亲笔了。你注意到她没有把它交给你兄长拿着，你兄长也注意到了。"
 
 msgid "council.template.event_c0_23p_meadow.any.0.text"
 msgstr "你说，草场那件事你早就想了结了。刚才并没有人提过草场。Edgar 勋爵看了看 Corina 夫人，又盯着天花板看了更久，然后说，反正他的牛早就在那儿了。当天下午他就回家去了。文书放回垫子上，两枚印里有一枚，背后已经没有人了。"
 
 msgid "council.template.event_c0_23p_refuse.any.0.text"
-msgstr "没有人争辩。Corina 夫人行了屈膝礼，Edgar 勋爵戴上手套，你弟弟谢你这样耐心地听完。这一次他亲自从垫子上拿起文书，照原来的折痕折好，收进外衣里。他的神情，像是刚拿到了一张收据。"
+msgstr "没有人争辩。Corina 夫人行了屈膝礼，Edgar 勋爵戴上手套，你兄长谢你这样耐心地听完。这一次他亲自从垫子上拿起文书，照原来的折痕折好，收进外衣里。他的神情，像是刚拿到了一张收据。"
 
 msgid "council.template.event_c0_24_honours.any.0.text"
-msgstr "原来他们当中有一位，一直想做个什么地方的守护，另一位想要条金链子戴，至于链子底下挂的是什么，倒都不太在意。总管把钱点了出来。不到一个星期，那六十个人找对了桥，大家都说路好走多了。你弟弟为此向你道贺。没有人许过他什么，这一点他也没有提。"
+msgstr "原来他们当中有一位，一直想做个什么地方的守护，另一位想要条金链子戴，至于链子底下挂的是什么，倒都不太在意。总管把钱点了出来。不到一个星期，那六十个人找对了桥，大家都说路好走多了。你兄长为此向你道贺。没有人许过他什么，这一点他也没有提。"
 
 msgid "council.template.event_c0_24_name_it.any.0.text"
-msgstr "你说，那条路上只有一座桥，你弟弟从九岁起，每年秋天都要从上面走一趟。屋里安静极了。他看着你，这一回没有备好什么中听的话，然后他笑了，说他都忘了你记性有多好。桌上的信被收了起来。有两三个人忽然想起家里还有人在等。"
+msgstr "你说，那条路上只有一座桥，你兄长从九岁起，每年秋天都要从上面走一趟。屋里安静极了。他看着你，这一回没有备好什么中听的话，然后他笑了，说他都忘了你记性有多好。桌上的信被收了起来。有两三个人忽然想起家里还有人在等。"
 
 msgid "council.template.event_c0_24_officers.any.0.text"
 msgstr "他们两人一组上路，带着一个书记和一只钱箱，到哪里都受到周到的接待，住的是马厩楼上那一间。晚饭时，他们在厅堂里站着，把你的法令从头到尾念一遍。从那以后，该缴的钱一文不少。跟着送来的还有不少消息，说的是谁和谁一起吃过饭；消息里的那些人，已经不再写漂亮的信了，什么信都不写了。"
 
 msgid "council.template.event_c0_24w_honours.any.0.text"
-msgstr "原来他们当中有一位，一直想做个什么地方的守护，另一位想要条金链子戴，至于链子底下挂的是什么，倒都不太在意。总管把钱点了出来。不到一个星期，那六十个人找对了桥，大家都说路好走多了。你弟弟为此向你道贺。没有人许过他什么，这一点他也没有提。"
+msgstr "原来他们当中有一位，一直想做个什么地方的守护，另一位想要条金链子戴，至于链子底下挂的是什么，倒都不太在意。总管把钱点了出来。不到一个星期，那六十个人找对了桥，大家都说路好走多了。你兄长为此向你道贺。没有人许过他什么，这一点他也没有提。"
 
 msgid "council.template.event_c0_24w_name_it.any.0.text"
-msgstr "你说，那条路上只有一座桥，你弟弟从九岁起，每年秋天都要从上面走一趟。屋里安静极了。他看着你，这一回没有备好什么中听的话，然后他笑了，说他都忘了你记性有多好。桌上的信被收了起来。有两三个人忽然想起家里还有人在等。"
+msgstr "你说，那条路上只有一座桥，你兄长从九岁起，每年秋天都要从上面走一趟。屋里安静极了。他看着你，这一回没有备好什么中听的话，然后他笑了，说他都忘了你记性有多好。桌上的信被收了起来。有两三个人忽然想起家里还有人在等。"
 
 msgid "council.template.event_c0_24w_officers.any.0.text"
 msgstr "他们两人一组上路，带着一个书记和一只钱箱，到哪里都受到周到的接待，住的是马厩楼上那一间。晚饭时，他们在厅堂里站着，把你的法令从头到尾念一遍。从那以后，该缴的钱一文不少。跟着送来的还有不少消息，说的是谁和谁一起吃过饭；消息里的那些人，已经不再写漂亮的信了，什么信都不写了。"
@@ -2383,7 +2383,7 @@ msgid "council.template.event_c0_27w_house.any.0.text"
 msgstr "第二天早上钱就送了过来。数目十分公道，还附着一封十分客气的短笺，出自她家的家主之手，说他对王室向来只有爱戴。王后看完短笺，还给了你，然后去换赴宴的衣服。去谁家赴宴，她没有说。你没有问，这一点如今你们两人都清楚。"
 
 msgid "council.template.event_c0_27w_husband.any.0.text"
-msgstr "她沿着装订线把那一页撕了下来，几乎看不出痕迹。不到一个星期，她的娘家把找得到的零碎欠账全都收了回去，又用一辆大车把她过冬的衣服送了过来。你弟弟又为她留了两次座位。后来，他叫人把桌子改短了。"
+msgstr "她沿着装订线把那一页撕了下来，几乎看不出痕迹。不到一个星期，她的娘家把找得到的零碎欠账全都收了回去，又用一辆大车把她过冬的衣服送了过来。你兄长又为她留了两次座位。后来，他叫人把桌子改短了。"
 
 msgid "council.template.event_c0_27w_secret.any.0.text"
 msgstr "她想了一会儿，直到灯芯该剪了。然后她在日记账上又添了一行，笔迹和别的都一样：马一匹，燕麦照旧，直至另行通知。她问你打算告诉谁。你说谁也不告诉。那就是两个人知道，她说，照她的意思，还多了一个。"
@@ -2485,61 +2485,61 @@ msgid "council.template.event_c0_32_arrest.any.0.text"
 msgstr "他们找到他时，他正在吃晚饭，他问能不能让他吃完。没有人告诉过队长遇上晚饭该怎么办，队长就让他吃了。到了早上，宫里就再也没有谁去过 Ashvale 了。马车退回了车匠那里，车匠想知道，帘子的钱该找谁要。"
 
 msgid "council.template.event_c0_32_arrest_book.any.0.text"
-msgstr "这本账在 Quill 手里放了快两年，一点没受潮。他只要当初买保险箱的钱，收据也还留着。账本对着你弟弟的空椅子当众念了出来，一页接一页，全是河谷的粮食。念到第十页，就再也没有人问凭什么抓他了。"
+msgstr "这本账在 Quill 手里放了快两年，一点没受潮。他只要当初买保险箱的钱，收据也还留着。账本对着你兄长的空椅子当众念了出来，一页接一页，全是河谷的粮食。念到第十页，就再也没有人问凭什么抓他了。"
 
 msgid "council.template.event_c0_32_arrest_book_dear.any.0.text"
-msgstr "这本账在 Quill 手里放了快两年。他报了一个数目，说你弟弟当初也肯出这个价。你付了钱。账本对着你弟弟的空椅子当众念了出来，一页接一页，全是河谷的粮食，没有人问凭什么抓他。倒是有一两个人问，你是什么时候知道的。"
+msgstr "这本账在 Quill 手里放了快两年。他报了一个数目，说你兄长当初也肯出这个价。你付了钱。账本对着你兄长的空椅子当众念了出来，一页接一页，全是河谷的粮食，没有人问凭什么抓他。倒是有一两个人问，你是什么时候知道的。"
 
 msgid "council.template.event_c0_32_concede.any.0.text"
-msgstr "第二把椅子抬了进来，摆在你的旁边。光是商量椅子该有多高，就用了一个上午。从今以后，每道命令都要签两个名字，你弟弟为此练过很久，字写得漂亮极了。他当着你的面亲手烧掉文书，向你道谢，看样子是真心的。Nora 公主问，她该向哪一个行礼。"
+msgstr "第二把椅子抬了进来，摆在你的旁边。光是商量椅子该有多高，就用了一个上午。从今以后，每道命令都要签两个名字，你兄长为此练过很久，字写得漂亮极了。他当着你的面亲手烧掉文书，向你道谢，看样子是真心的。Nora 公主问，她该向哪一个行礼。"
 
 msgid "council.template.event_c0_32_confront.any.0.text"
-msgstr "你去了，披着一件厚斗篷，早饭时你问弟弟有没有笔。屋子里安静了好一会儿。然后 Edgar 大人忽然想起了一头牛。不到中午，就只剩下你们兄弟两人，还有那些猎狗。你弟弟说，他一直以为你会派别人来。那辆马车送你回了家。坐着倒是很舒服。"
+msgstr "你去了，披着一件厚斗篷，早饭时你问兄长有没有笔。屋子里安静了好一会儿。然后 Edgar 大人忽然想起了一头牛。不到中午，就只剩下你们兄弟两人，还有那些猎狗。你兄长说，他一直以为你会派别人来。那辆马车送你回了家。坐着倒是很舒服。"
 
 msgid "council.template.event_c0_32_confront_knife.any.0.text"
-msgstr "你去了，披着一件厚斗篷，早饭时你说，文书的事你知道了，不过你更想谈谈那把刀。其余的人都想起别处还有事。过了一会儿，你弟弟说，刀不是他派去的。那是 Aldwin Reeve 的刀。他听说的时候，要拦已经晚了一个星期，要忘又早了一年。他谁也没有告诉，因为一说出来，就得交代自己是怎么知道的。说完这些，他看上去老了许多。那辆马车送你回了家。"
+msgstr "你去了，披着一件厚斗篷，早饭时你说，文书的事你知道了，不过你更想谈谈那把刀。其余的人都想起别处还有事。过了一会儿，你兄长说，刀不是他派去的。那是 Aldwin Reeve 的刀。他听说的时候，要拦已经晚了一个星期，要忘又早了一年。他谁也没有告诉，因为一说出来，就得交代自己是怎么知道的。说完这些，他看上去老了许多。那辆马车送你回了家。"
 
 msgid "council.template.event_c0_32_strike.any.0.text"
-msgstr "三个晚上就办完了，没有人受伤，只有 Harrow 的一个管家被狗绊了一跤。Corina 夫人穿着她第二好的那件长裙接见你的军官，好让他们明白自己是什么分量。第四天晚上，你弟弟坐下来吃饭，桌上摆了十一副餐具。每一道菜他都吃了，一个客人也没有来。"
+msgstr "三个晚上就办完了，没有人受伤，只有 Harrow 的一个管家被狗绊了一跤。Corina 夫人穿着她第二好的那件长裙接见你的军官，好让他们明白自己是什么分量。第四天晚上，你兄长坐下来吃饭，桌上摆了十一副餐具。每一道菜他都吃了，一个客人也没有来。"
 
 msgid "council.template.event_c0_32c_arrest.any.0.text"
 msgstr "他们找到他时，他正在吃晚饭，他问能不能让他吃完。没有人告诉过队长遇上晚饭该怎么办，队长就让他吃了。到了早上，宫里就再也没有谁去过 Ashvale 了。马车退回了车匠那里，车匠想知道，帘子的钱该找谁要。"
 
 msgid "council.template.event_c0_32c_arrest_book.any.0.text"
-msgstr "这本账在 Quill 手里放了快两年，一点没受潮。他只要当初买保险箱的钱，收据也还留着。账本对着你弟弟的空椅子当众念了出来，一页接一页，全是河谷的粮食。念到第十页，就再也没有人问凭什么抓他了。"
+msgstr "这本账在 Quill 手里放了快两年，一点没受潮。他只要当初买保险箱的钱，收据也还留着。账本对着你兄长的空椅子当众念了出来，一页接一页，全是河谷的粮食。念到第十页，就再也没有人问凭什么抓他了。"
 
 msgid "council.template.event_c0_32c_arrest_book_dear.any.0.text"
-msgstr "这本账在 Quill 手里放了快两年。他报了一个数目，说你弟弟当初也肯出这个价。你付了钱。账本对着你弟弟的空椅子当众念了出来，一页接一页，全是河谷的粮食，没有人问凭什么抓他。倒是有一两个人问，你是什么时候知道的。"
+msgstr "这本账在 Quill 手里放了快两年。他报了一个数目，说你兄长当初也肯出这个价。你付了钱。账本对着你兄长的空椅子当众念了出来，一页接一页，全是河谷的粮食，没有人问凭什么抓他。倒是有一两个人问，你是什么时候知道的。"
 
 msgid "council.template.event_c0_32c_concede.any.0.text"
-msgstr "第二把椅子抬了进来，摆在你的旁边。光是商量椅子该有多高，就用了一个上午。从今以后，每道命令都要签两个名字，你弟弟为此练过很久，字写得漂亮极了。他当着你的面亲手烧掉文书，向你道谢，看样子是真心的。Nora 公主问，她该向哪一个行礼。"
+msgstr "第二把椅子抬了进来，摆在你的旁边。光是商量椅子该有多高，就用了一个上午。从今以后，每道命令都要签两个名字，你兄长为此练过很久，字写得漂亮极了。他当着你的面亲手烧掉文书，向你道谢，看样子是真心的。Nora 公主问，她该向哪一个行礼。"
 
 msgid "council.template.event_c0_32c_confront.any.0.text"
-msgstr "你去了，披着一件厚斗篷，早饭时你问弟弟有没有笔。屋子里安静了好一会儿。然后 Edgar 大人忽然想起了一头牛。不到中午，就只剩下你们兄弟两人，还有那些猎狗。你弟弟说，他一直以为你会派别人来。那辆马车送你回了家。坐着倒是很舒服。"
+msgstr "你去了，披着一件厚斗篷，早饭时你问兄长有没有笔。屋子里安静了好一会儿。然后 Edgar 大人忽然想起了一头牛。不到中午，就只剩下你们兄弟两人，还有那些猎狗。你兄长说，他一直以为你会派别人来。那辆马车送你回了家。坐着倒是很舒服。"
 
 msgid "council.template.event_c0_32c_confront_knife.any.0.text"
-msgstr "你去了，披着一件厚斗篷，早饭时你说，文书的事你知道了，不过你更想谈谈那把刀。其余的人都想起别处还有事。过了一会儿，你弟弟说，刀不是他派去的。那是 Aldwin Reeve 的刀。他听说的时候，要拦已经晚了一个星期，要忘又早了一年。他谁也没有告诉，因为一说出来，就得交代自己是怎么知道的。说完这些，他看上去老了许多。那辆马车送你回了家。"
+msgstr "你去了，披着一件厚斗篷，早饭时你说，文书的事你知道了，不过你更想谈谈那把刀。其余的人都想起别处还有事。过了一会儿，你兄长说，刀不是他派去的。那是 Aldwin Reeve 的刀。他听说的时候，要拦已经晚了一个星期，要忘又早了一年。他谁也没有告诉，因为一说出来，就得交代自己是怎么知道的。说完这些，他看上去老了许多。那辆马车送你回了家。"
 
 msgid "council.template.event_c0_32c_strike.any.0.text"
-msgstr "三个晚上就办完了，没有人受伤，只有 Harrow 的一个管家被狗绊了一跤。Corina 夫人穿着她第二好的那件长裙接见你的军官，好让他们明白自己是什么分量。第四天晚上，你弟弟坐下来吃饭，桌上摆了十一副餐具。每一道菜他都吃了，一个客人也没有来。"
+msgstr "三个晚上就办完了，没有人受伤，只有 Harrow 的一个管家被狗绊了一跤。Corina 夫人穿着她第二好的那件长裙接见你的军官，好让他们明白自己是什么分量。第四天晚上，你兄长坐下来吃饭，桌上摆了十一副餐具。每一道菜他都吃了，一个客人也没有来。"
 
 msgid "council.template.event_c0_32q_arrest.any.0.text"
 msgstr "他们找到他时，他正在吃晚饭，他问能不能让他吃完。没有人告诉过队长遇上晚饭该怎么办，队长就让他吃了。到了早上，宫里就再也没有谁去过 Ashvale 了。马车退回了车匠那里，车匠想知道，帘子的钱该找谁要。"
 
 msgid "council.template.event_c0_32q_concede.any.0.text"
-msgstr "第二把椅子抬了进来，摆在你的旁边。光是商量椅子该有多高，就用了一个上午。从今以后，每道命令都要签两个名字，你弟弟为此练过很久，字写得漂亮极了。他当着你的面亲手烧掉文书，向你道谢，看样子是真心的。Nora 公主问，她该向哪一个行礼。"
+msgstr "第二把椅子抬了进来，摆在你的旁边。光是商量椅子该有多高，就用了一个上午。从今以后，每道命令都要签两个名字，你兄长为此练过很久，字写得漂亮极了。他当着你的面亲手烧掉文书，向你道谢，看样子是真心的。Nora 公主问，她该向哪一个行礼。"
 
 msgid "council.template.event_c0_32q_confront.any.0.text"
-msgstr "你去了，披着一件厚斗篷，早饭时你问弟弟有没有笔。屋子里安静了好一会儿。然后 Edgar 大人忽然想起了一头牛。不到中午，就只剩下你们兄弟两人，还有那些猎狗。你弟弟说，他一直以为你会派别人来。那辆马车送你回了家。坐着倒是很舒服。"
+msgstr "你去了，披着一件厚斗篷，早饭时你问兄长有没有笔。屋子里安静了好一会儿。然后 Edgar 大人忽然想起了一头牛。不到中午，就只剩下你们兄弟两人，还有那些猎狗。你兄长说，他一直以为你会派别人来。那辆马车送你回了家。坐着倒是很舒服。"
 
 msgid "council.template.event_c0_32q_confront_knife.any.0.text"
-msgstr "你去了，披着一件厚斗篷，早饭时你说，文书的事你知道了，不过你更想谈谈那把刀。其余的人都想起别处还有事。过了一会儿，你弟弟说，刀不是他派去的。那是 Aldwin Reeve 的刀。他听说的时候，要拦已经晚了一个星期，要忘又早了一年。他谁也没有告诉，因为一说出来，就得交代自己是怎么知道的。说完这些，他看上去老了许多。那辆马车送你回了家。"
+msgstr "你去了，披着一件厚斗篷，早饭时你说，文书的事你知道了，不过你更想谈谈那把刀。其余的人都想起别处还有事。过了一会儿，你兄长说，刀不是他派去的。那是 Aldwin Reeve 的刀。他听说的时候，要拦已经晚了一个星期，要忘又早了一年。他谁也没有告诉，因为一说出来，就得交代自己是怎么知道的。说完这些，他看上去老了许多。那辆马车送你回了家。"
 
 msgid "council.template.event_c0_32q_strike.any.0.text"
-msgstr "三个晚上就办完了，没有人受伤，只有 Harrow 的一个管家被狗绊了一跤。Corina 夫人穿着她第二好的那件长裙接见你的军官，好让他们明白自己是什么分量。第四天晚上，你弟弟坐下来吃饭，桌上摆了十一副餐具。每一道菜他都吃了，一个客人也没有来。"
+msgstr "三个晚上就办完了，没有人受伤，只有 Harrow 的一个管家被狗绊了一跤。Corina 夫人穿着她第二好的那件长裙接见你的军官，好让他们明白自己是什么分量。第四天晚上，你兄长坐下来吃饭，桌上摆了十一副餐具。每一道菜他都吃了，一个客人也没有来。"
 
 msgid "council.template.event_c0_36_council.any.0.text"
-msgstr "第二天早上，他站着又说了一遍。满屋子的人本来是来听燕麦价钱的，他说得相当好。Corina 夫人在手套里找什么东西。Edgar 勋爵问，这是不是说他可以回家了。散了以后，你弟弟在你的椅子旁边停下来，说还是对着蜡烛容易些。"
+msgstr "第二天早上，他站着又说了一遍。满屋子的人本来是来听燕麦价钱的，他说得相当好。Corina 夫人在手套里找什么东西。Edgar 勋爵问，这是不是说他可以回家了。散了以后，你兄长在你的椅子旁边停下来，说还是对着蜡烛容易些。"
 
 msgid "council.template.event_c0_36_finish.any.0.text"
 msgstr "你把蜡烛往旁边挪了挪，好看得见他。后来你们谁也没有说多少话。快到半夜，他想起你们从前一起养过的一条狗，想起它对一位主教做过什么，笑得只好扶住桌子。下一个星期四，他家的饭桌上除了他儿子，没有别人。"
@@ -2548,7 +2548,7 @@ msgid "council.template.event_c0_36_refuse.any.0.text"
 msgstr "他点点头，好像你只是告诉了他现在几点钟。蜡烛他留下了，他说楼梯上有灯，而你坐在这里，总得有点亮。他很轻地带上了门。他这辈子从没有轻轻关过一扇门。你听着他下楼，听得比你原本打算的要久。"
 
 msgid "council.template.event_c0_36k_council.any.0.text"
-msgstr "第二天早上，他站着又说了一遍，连那把刀也说了。满屋子的人本来是来听燕麦价钱的。没有人问他是怎么知道的，他就自己说了出来。Corina 夫人在手套里找什么东西。Edgar 勋爵问，这是不是说他可以回家了。散了以后，你弟弟在你的椅子旁边停下来，说还是对着蜡烛容易些。"
+msgstr "第二天早上，他站着又说了一遍，连那把刀也说了。满屋子的人本来是来听燕麦价钱的。没有人问他是怎么知道的，他就自己说了出来。Corina 夫人在手套里找什么东西。Edgar 勋爵问，这是不是说他可以回家了。散了以后，你兄长在你的椅子旁边停下来，说还是对着蜡烛容易些。"
 
 msgid "council.template.event_c0_36k_finish.any.0.text"
 msgstr "你把蜡烛往旁边挪了挪，桌上有地方。他问，要是那个星期他就来找你，你会不会信他。你想了想，对他说了实话：不会。他听了，倒像是得了些安慰。他下楼时已经过了半夜，手套忘在了桌上。下一个星期四，他家的饭桌上除了他儿子，没有别人。"
@@ -4248,7 +4248,7 @@ msgid "data.carry_load.30.label"
 msgstr "30 天"
 
 msgid "data.chapter_arc.half_brother.1.reason"
-msgstr "国王与弟弟言归于好"
+msgstr "国王与兄长言归于好"
 
 msgid "data.chapter_arc.half_brother.2.reason"
 msgstr "Tomas 公爵因图谋王位被捕"
@@ -4257,13 +4257,13 @@ msgid "data.chapter_arc.half_brother.3.reason"
 msgstr "有分量的人都不再站在 Tomas 公爵一边"
 
 msgid "data.chapter_arc.half_brother.4.reason"
-msgstr "国王把半顶王冠让给了弟弟"
+msgstr "国王把半顶王冠让给了兄长"
 
 msgid "data.chapter_arc.half_brother.5.reason"
 msgstr "Tomas 公爵的朋友止步于请愿"
 
 msgid "data.chapter_arc.half_brother.6.reason"
-msgstr "国王与弟弟仍在对峙"
+msgstr "国王与兄长仍在对峙"
 
 msgid "data.chapter_arc.hungry_crowd.1.reason"
 msgstr "谷地已有半年不缺面包"
@@ -5757,7 +5757,7 @@ msgid "data.chapter_choice.c0_24.name_it.effects.4"
 msgstr "国王说出了人人都知道的事"
 
 msgid "data.chapter_choice.c0_24.name_it.label"
-msgstr "当着所有人的面，对我弟弟说破"
+msgstr "当着所有人的面，对我兄长说破"
 
 msgid "data.chapter_choice.c0_24.officers.effects.1"
 msgstr "给王室官员配的马匹和书记"
@@ -5814,7 +5814,7 @@ msgid "data.chapter_choice.c0_24w.name_it.effects.4"
 msgstr "国王说出了人人都知道的事"
 
 msgid "data.chapter_choice.c0_24w.name_it.label"
-msgstr "当着所有人的面，对我弟弟说破"
+msgstr "当着所有人的面，对我兄长说破"
 
 msgid "data.chapter_choice.c0_24w.officers.effects.1"
 msgstr "给王室官员配的马匹和书记"
@@ -6813,10 +6813,10 @@ msgid "data.chapter_choice.c0_32.arrest.effects.5"
 msgstr "有王室血脉的人在夜里被带走"
 
 msgid "data.chapter_choice.c0_32.arrest.effects.6"
-msgstr "只凭旁人的话就抓了自己的弟弟"
+msgstr "只凭旁人的话就抓了自己的兄长"
 
 msgid "data.chapter_choice.c0_32.arrest.label"
-msgstr "今晚就把我弟弟抓起来"
+msgstr "今晚就把我兄长抓起来"
 
 msgid "data.chapter_choice.c0_32.arrest_book.effects.2"
 msgstr "为首的人连夜被捕"
@@ -6939,7 +6939,7 @@ msgid "data.chapter_choice.c0_32c.arrest.effects.6"
 msgstr "银子连同封印都当众摆了出来"
 
 msgid "data.chapter_choice.c0_32c.arrest.label"
-msgstr "今晚就把我弟弟抓起来"
+msgstr "今晚就把我兄长抓起来"
 
 msgid "data.chapter_choice.c0_32c.arrest_book.effects.2"
 msgstr "为首的人连夜被捕"
@@ -7059,10 +7059,10 @@ msgid "data.chapter_choice.c0_32q.arrest.effects.5"
 msgstr "有王室血脉的人在夜里被带走"
 
 msgid "data.chapter_choice.c0_32q.arrest.effects.6"
-msgstr "只凭旁人的话就抓了自己的弟弟"
+msgstr "只凭旁人的话就抓了自己的兄长"
 
 msgid "data.chapter_choice.c0_32q.arrest.label"
-msgstr "今晚就把我弟弟抓起来"
+msgstr "今晚就把我兄长抓起来"
 
 msgid "data.chapter_choice.c0_32q.concede.effects.1"
 msgstr "他的椅子摆到了国王旁边，用不着再结党了"
@@ -7137,7 +7137,7 @@ msgid "data.chapter_choice.c0_36.council.effects.3"
 msgstr "公爵当着整个议会讲了和"
 
 msgid "data.chapter_choice.c0_36.council.effects.4"
-msgstr "国王的弟弟当着议会放下了王位"
+msgstr "国王的兄长当着议会放下了王位"
 
 msgid "data.chapter_choice.c0_36.council.label"
 msgstr "明天早上，当着议会再说一遍"
@@ -7152,22 +7152,22 @@ msgid "data.chapter_choice.c0_36.finish.effects.3"
 msgstr "公爵自己讲了和，事后才告诉她"
 
 msgid "data.chapter_choice.c0_36.finish.effects.4"
-msgstr "她叔叔得了原谅，没有人问过她"
+msgstr "她伯父得了原谅，没有人问过她"
 
 msgid "data.chapter_choice.c0_36.finish.effects.5"
-msgstr "国王和弟弟讲和了"
+msgstr "国王和兄长讲和了"
 
 msgid "data.chapter_choice.c0_36.finish.label"
 msgstr "那就到此为止吧"
 
 msgid "data.chapter_choice.c0_36.refuse.effects.1"
-msgstr "国王把弟弟打发下了楼"
+msgstr "国王把兄长打发下了楼"
 
 msgid "data.chapter_choice.c0_36.refuse.effects.2"
 msgstr "他带着蜡烛来，被打发走了"
 
 msgid "data.chapter_choice.c0_36.refuse.effects.3"
-msgstr "她叔叔的话没有人信"
+msgstr "她伯父的话没有人信"
 
 msgid "data.chapter_choice.c0_36.refuse.label"
 msgstr "拿上你的蜡烛，回家去"
@@ -7182,7 +7182,7 @@ msgid "data.chapter_choice.c0_36k.council.effects.3"
 msgstr "公爵当着整个议会讲了和"
 
 msgid "data.chapter_choice.c0_36k.council.effects.4"
-msgstr "国王的弟弟当着议会放下了王位"
+msgstr "国王的兄长当着议会放下了王位"
 
 msgid "data.chapter_choice.c0_36k.council.label"
 msgstr "明天早上，当着议会再说一遍"
@@ -7197,22 +7197,22 @@ msgid "data.chapter_choice.c0_36k.finish.effects.3"
 msgstr "公爵自己讲了和，事后才告诉她"
 
 msgid "data.chapter_choice.c0_36k.finish.effects.4"
-msgstr "她叔叔得了原谅，没有人问过她"
+msgstr "她伯父得了原谅，没有人问过她"
 
 msgid "data.chapter_choice.c0_36k.finish.effects.5"
-msgstr "国王和弟弟讲和了"
+msgstr "国王和兄长讲和了"
 
 msgid "data.chapter_choice.c0_36k.finish.label"
 msgstr "那就到此为止吧"
 
 msgid "data.chapter_choice.c0_36k.refuse.effects.1"
-msgstr "国王把弟弟打发下了楼"
+msgstr "国王把兄长打发下了楼"
 
 msgid "data.chapter_choice.c0_36k.refuse.effects.2"
 msgstr "他带着蜡烛来，被打发走了"
 
 msgid "data.chapter_choice.c0_36k.refuse.effects.3"
-msgstr "她叔叔的话没有人信"
+msgstr "她伯父的话没有人信"
 
 msgid "data.chapter_choice.c0_36k.refuse.label"
 msgstr "拿上你的蜡烛，回家去"
@@ -7242,7 +7242,7 @@ msgid "data.chapter_choice.c0_37.stay.effects.4"
 msgstr "准他留在宫廷"
 
 msgid "data.chapter_choice.c0_37.stay.effects.5"
-msgstr "国王把弟弟留在人人看得见的地方"
+msgstr "国王把兄长留在人人看得见的地方"
 
 msgid "data.chapter_choice.c0_37.stay.label"
 msgstr "留在宫廷，留在我看得见的地方"
@@ -7290,7 +7290,7 @@ msgid "data.chapter_choice.c0_37s.stay.effects.4"
 msgstr "准他留在宫廷"
 
 msgid "data.chapter_choice.c0_37s.stay.effects.5"
-msgstr "国王把弟弟留在人人看得见的地方"
+msgstr "国王把兄长留在人人看得见的地方"
 
 msgid "data.chapter_choice.c0_37s.stay.label"
 msgstr "留在宫廷，留在我看得见的地方"
@@ -8085,7 +8085,7 @@ msgid "data.chapter_choice.war_04l.brother.effects.3"
 msgstr "当着整个议会被请求援手"
 
 msgid "data.chapter_choice.war_04l.brother.effects.4"
-msgstr "战争交到了她叔父手里"
+msgstr "战争交到了她伯父手里"
 
 msgid "data.chapter_choice.war_04l.brother.effects.5"
 msgstr "国王借用了兄长的朋友"
@@ -8250,7 +8250,7 @@ msgid "data.chapter_choice.war_04s.brother.effects.3"
 msgstr "当着整个议会被请求援手"
 
 msgid "data.chapter_choice.war_04s.brother.effects.4"
-msgstr "战争交到了她叔父手里"
+msgstr "战争交到了她伯父手里"
 
 msgid "data.chapter_choice.war_04s.brother.effects.5"
 msgstr "国王借用了兄长的朋友"
@@ -12690,6 +12690,24 @@ msgstr "第 {from}–{to} 天"
 msgid "letter.label.battlefield_decision"
 msgstr "战场决断"
 
+msgid "letter.label.bond_contentment"
+msgstr "民心"
+
+msgid "letter.label.bond_due"
+msgstr "议会核对数字的日子"
+
+msgid "letter.label.bond_grain"
+msgstr "民用物资"
+
+msgid "letter.label.bond_treasury"
+msgstr "国库金"
+
+msgid "letter.label.bond_unrest"
+msgstr "动荡"
+
+msgid "letter.label.bond_verdict"
+msgstr "议会的结论"
+
 msgid "letter.label.border_word"
 msgstr "边境来信"
 
@@ -13070,6 +13088,9 @@ msgstr "追击结束 — {regiment}"
 
 msgid "letter.title.audit"
 msgstr "查账 — {Flow}"
+
+msgid "letter.title.bond"
+msgstr "Louthton 之约"
 
 msgid "letter.title.conduct"
 msgstr "元帅的报告"
@@ -14986,6 +15007,33 @@ msgstr "{regiment}坚守岗位"
 msgid "outcome.army.takes_the_road"
 msgid_plural "outcome.army.takes_the_road"
 msgstr[0] "{regiment}上路；行军 {n} 天"
+
+msgid "outcome.bond.broken"
+msgstr "议会核对数字时，约定断在这里：{clauses}。"
+
+msgid "outcome.bond.figure.contentment"
+msgstr "民心"
+
+msgid "outcome.bond.figure.grain"
+msgstr "民用物资"
+
+msgid "outcome.bond.figure.treasury"
+msgstr "国库金"
+
+msgid "outcome.bond.figure.unrest"
+msgstr "动荡"
+
+msgid "outcome.bond.kept"
+msgstr "议会核对数字时，每一项都过了线。约定守住了。"
+
+msgid "outcome.bond.missed.over"
+msgstr "{figure}为 {now}，须超过 {line}，差 {by}"
+
+msgid "outcome.bond.missed.under"
+msgstr "{figure}为 {now}，须低于 {line}，高出 {by}"
+
+msgid "outcome.bond.written"
+msgstr "议会的四个数字已经写下。那一页放在“信件”板上，每天都看得到你离它们还有多远。"
 
 msgid "outcome.build.granary"
 msgstr "王家粮仓储备完毕"
@@ -18788,6 +18836,21 @@ msgstr "{house}家族"
 
 msgid "letter.supply.town_low_today"
 msgstr "{town}已撑不到明天，无法继续供给{regiment}。"
+
+msgid "letter.text.bond_over"
+msgstr "{now}，已过 {line} 的线"
+
+msgid "letter.text.bond_over_not"
+msgstr "{now}，须超过 {line}：还差 {by}"
+
+msgid "letter.text.bond_unasked"
+msgstr "{now}。议会已不再过问"
+
+msgid "letter.text.bond_under"
+msgstr "{now}，低于 {line} 的线"
+
+msgid "letter.text.bond_under_not"
+msgstr "{now}，须低于 {line}：高出 {by}"
 
 msgid "letter.title.cut_off"
 msgstr "{house}家族的兵回乡受阻"

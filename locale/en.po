@@ -13070,6 +13070,24 @@ msgstr "Days {from}–{to}"
 msgid "letter.label.battlefield_decision"
 msgstr "Battlefield decision"
 
+msgid "letter.label.bond_contentment"
+msgstr "Contentment"
+
+msgid "letter.label.bond_due"
+msgstr "The council reads the figures in"
+
+msgid "letter.label.bond_grain"
+msgstr "Civil goods"
+
+msgid "letter.label.bond_treasury"
+msgstr "Crown gold"
+
+msgid "letter.label.bond_unrest"
+msgstr "Unrest"
+
+msgid "letter.label.bond_verdict"
+msgstr "What the council found"
+
 msgid "letter.label.border_word"
 msgstr "Word from the border"
 
@@ -13542,6 +13560,21 @@ msgstr "{town} can feed {regiment} for only {days_as_days} more."
 msgid "letter.supply.town_low_today"
 msgstr "{town} cannot feed {regiment} for another whole day."
 
+msgid "letter.text.bond_over"
+msgstr "{now}, past its line of {line}"
+
+msgid "letter.text.bond_over_not"
+msgstr "{now}, and it must pass {line}: {by} short"
+
+msgid "letter.text.bond_unasked"
+msgstr "{now}. The council no longer asks for it"
+
+msgid "letter.text.bond_under"
+msgstr "{now}, under its line of {line}"
+
+msgid "letter.text.bond_under_not"
+msgstr "{now}, and it must stay under {line}: {by} too high"
+
 msgid "letter.text.faction_lays_aside"
 msgstr "holds back {percent}% of its dues, lays your decrees aside in its provinces, and is slow to answer a summons"
 
@@ -13563,6 +13596,9 @@ msgstr "Pursuit ended — {regiment}"
 #. a letter's title (GameState.missives[*].title; I18N step 20a)
 msgid "letter.title.audit"
 msgstr "Audit — {Flow}"
+
+msgid "letter.title.bond"
+msgstr "The Bond of the Louthton"
 
 msgid "letter.title.conduct"
 msgstr "Marshal's report"
@@ -15611,6 +15647,33 @@ msgid "outcome.army.takes_the_road"
 msgid_plural "outcome.army.takes_the_road"
 msgstr[0] "{regiment} takes the road; {n} day's march"
 msgstr[1] "{regiment} takes the road; {n} days' march"
+
+msgid "outcome.bond.broken"
+msgstr "When the council read the figures, the bond broke on this: {clauses}."
+
+msgid "outcome.bond.figure.contentment"
+msgstr "the people's contentment"
+
+msgid "outcome.bond.figure.grain"
+msgstr "the civil goods"
+
+msgid "outcome.bond.figure.treasury"
+msgstr "the crown's gold"
+
+msgid "outcome.bond.figure.unrest"
+msgstr "unrest"
+
+msgid "outcome.bond.kept"
+msgstr "When the council read the figures, every one of them was past its line. The bond is kept."
+
+msgid "outcome.bond.missed.over"
+msgstr "{figure} stood at {now} and had to pass {line}, {by} short"
+
+msgid "outcome.bond.missed.under"
+msgstr "{figure} stood at {now} and had to stay under {line}, {by} too high"
+
+msgid "outcome.bond.written"
+msgstr "The council's four figures are written down. The page lies on the MISSIVE board and shows, day by day, how you stand against them."
 
 msgid "outcome.build.granary"
 msgstr "a royal granary stocked"

@@ -2,10 +2,12 @@
 
 > **Status.** Built: the five founding
 > seats, the concern scan, suggestions, opinion drift, tone and promises,
-> the relationship graph's shocks and healing, and the random events.
+> the relationship graph's shocks and healing, the random events, and
+> Tomas's faction as far as conspiracy.
 > **Not yet built:** scaffolding decay, council debates, recruitment,
-> factions and escalation, assassination, aging and succession — those
-> sections below are design intent, marked where they stand. Time: a tick
+> factions that form by themselves, the revolt and deposition,
+> assassination, aging and succession — those sections below are design
+> intent, marked where they stand; PRD §6 names the issue of each. Time: a tick
 > is a **MONTH of 30 days** (`Calendar.DAYS_PER_TICK`, 12 ticks a year); the
 > clock runs day by day under play/pause and there is no End Turn.
 
@@ -26,8 +28,7 @@ the clock runs day by day; the 30th day's end is the tick (the month's settlemen
        narrative, then the ledger lines that actually applied
 ```
 
-The briefing is template-voiced; `Voicer.voice_briefing` and
-`Voicer.converse` exist but no screen calls them.
+The briefing is template-voiced (`TemplateVoicer`).
 
 **What the council says is prose.** Its summary names what was decided and gives no
 figures; a suggestion's label reads as a person would say it, never as an action's
@@ -41,6 +42,7 @@ The important architectural point: **the kernel decides who speaks and what they
 **A concern is measured against what the realm needs now.** `ConcernScanner` reads the lines from `data/council/concerns.csv`: of a metric's rows the first whose months and `requires` hold counts.
 
 - From the month after the four figures are set until the reckoning, the lines are the bond's (`PROLOGUE_ACTS.md` §3.4). The purse and the stores are weighed by where this month's income leaves them on the day of the reckoning (`by_tick`); the peace and the people are spoken of 5 points before the bond's line (`warn`), and a king who burned the mills is held to the iron bond.
+- The bond itself stands on a page of the MISSIVE board (`CHAPTER_0.md` §7): each line, where the realm is today, and the month it is read. The page reads the lines the reckoning reads (`Bond`), the council its own rows of the same lines; `test_bond.gd` holds the two together on both roads. The realm card's unrest turns red where the Chancellor speaks, 5 points before the line on the page.
 - At other times the treasury has to hold three months of the men's pay and the ministers' salaries, the stores what counts as a fed valley (less in the lean year before the bond), and unrest, the people's contentment, the church's regard, the army's quality and the crown's legitimacy each have a line of their own.
 - The month's pay that empties the treasury, and a faction the king was told of, are concerns too.
 
@@ -256,8 +258,8 @@ built from `data/council/founding_council.csv` / `data/council/roles.csv` (attri
 skills, ideology and `policy_sensitivity`, traits, opinion with its reason
 log, seat, family, kingdom); appointments are `GameState.council`
 (seat → id); promises are `GameState.promises`; relationships are
-`GameState.relationships`. Factions, conspiracies and the candidate pool do
-not exist yet.
+`GameState.relationships`. Factions are
+`GameState.factions`; the candidate pool does not exist yet.
 
 ```
 character(id, session_id, name, dynasty_id, birth_tick, death_tick, gender,

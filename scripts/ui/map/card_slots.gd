@@ -29,8 +29,8 @@ func fill(card: Dictionary) -> void:
 	if total <= 0:
 		return
 	var demolish: Dictionary = {}
-	for a: Dictionary in card.get("slot_actions", []):
-		demolish[String(a["building"])] = a
+	for offer: OrderOffer in card.get("slot_actions", []):
+		demolish[String(offer.request.params["building"])] = offer
 	var filled: Array = []
 	for b: String in card.get("buildings", []):
 		filled.append({"building": b, "work": false})
@@ -90,17 +90,16 @@ func fill(card: Dictionary) -> void:
 				column.add_child(box)
 				box.tooltip_text = label
 			if demolish.has(code):
-				var a: Dictionary = demolish[code]
+				var offer: OrderOffer = demolish[code]
 				var cross := Button.new()
 				cross.name = "DEMOLISH_" + code
 				cross.text = "x"
 				cross.focus_mode = Control.FOCUS_NONE
 				cross.theme_type_variation = &"CardCross"
 				cross.custom_minimum_size = Vector2(SLOT_PX, 0)
-				cross.tooltip_text = String(a["label"]) if not Words.refuses(a.get("error", "")) else Words.text(host.session.kernel.data, host.session.kernel.state, a["error"])
-				cross.disabled = Words.refuses(a.get("error", ""))
-				var request := ActionRequest.make("MANOR_DEMOLISH", (a["params"] as Dictionary).duplicate())
-				cross.pressed.connect(func() -> void: give.call(request))
+				cross.tooltip_text = Words.text(host.session.kernel.data, host.session.kernel.state, offer.label if offer.allowed() else offer.error)
+				cross.disabled = not offer.allowed()
+				cross.pressed.connect(func() -> void: give.call(offer.request))
 				column.add_child(cross)
 		else:
 			box.name = "Slot_empty_%d" % i
@@ -119,7 +118,7 @@ func fill(card: Dictionary) -> void:
 ## each entry its art, name, civil cost and days; one still waiting on a
 ## building it needs is disabled with the reason as its tooltip, the others
 ## say what they yield. BUILD gives the chosen one.
-func add_menu(builds: Array, into: Container) -> void:
+func add_menu(builds: Array[OrderOffer], into: Container) -> void:
 	var row := VBoxContainer.new()
 	row.name = "BuildRow"
 	row.add_theme_constant_override("separation", 4)
@@ -136,8 +135,8 @@ func add_menu(builds: Array, into: Container) -> void:
 	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var first_ok := -1
 	for i in builds.size():
-		var a: Dictionary = builds[i]
-		var code := String((a["params"] as Dictionary)["building"])
+		var offer := builds[i]
+		var code := String(offer.request.params["building"])
 		var line: Dictionary = host.session.kernel.data.manor_buildings[code]
 		var text := Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.build_entry",
 			{"building_upper": code, "civil": int(float(line.get("civil_cost", 0))), "days": int(float(line.get("build_days", 0)))})
@@ -146,8 +145,8 @@ func add_menu(builds: Array, into: Container) -> void:
 			menu.add_icon_item(tex, text, i)
 		else:
 			menu.add_item(text, i)
-		menu.set_item_metadata(i, a)
-		var err := Words.text(host.session.kernel.data, host.session.kernel.state, a.get("error", ""))
+		menu.set_item_metadata(i, offer)
+		var err := Words.text(host.session.kernel.data, host.session.kernel.state, offer.error)
 		menu.set_item_disabled(i, err != "")
 		menu.set_item_tooltip(i, err if err != "" else building_tooltip(host.session.kernel.data, code))
 		if err == "" and first_ok < 0:
@@ -161,19 +160,19 @@ func add_menu(builds: Array, into: Container) -> void:
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sync := func(index: int) -> void:
 		menu.tooltip_text = menu.get_item_text(index) if index >= 0 else ""   # whole, where the column cuts it
-		var chosen: Dictionary = menu.get_item_metadata(index) if index >= 0 else {}
-		var err := Words.text(host.session.kernel.data, host.session.kernel.state, chosen.get("error", "")) if not chosen.is_empty() else Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.nothing_to_build")
-		go.disabled = chosen.is_empty() or err != ""
-		go.tooltip_text = err if err != "" else building_tooltip(host.session.kernel.data, String((chosen["params"] as Dictionary)["building"]))
+		var chosen: OrderOffer = menu.get_item_metadata(index) if index >= 0 else null
+		var err := Words.text(host.session.kernel.data, host.session.kernel.state, chosen.error) if chosen != null else Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.nothing_to_build")
+		go.disabled = err != ""
+		go.tooltip_text = err if err != "" else building_tooltip(host.session.kernel.data, String(chosen.request.params["building"]))
 	menu.item_selected.connect(sync)
 	menu.select(first_ok if first_ok >= 0 else 0)
 	sync.call(menu.selected)
 	go.pressed.connect(func() -> void:
 		if menu.selected < 0:
 			return
-		var chosen: Dictionary = menu.get_item_metadata(menu.selected)
-		if not chosen.is_empty() and not Words.refuses(chosen.get("error", "")):
-			give.call(ActionRequest.make("MANOR_BUILD", (chosen["params"] as Dictionary).duplicate())))
+		var chosen: OrderOffer = menu.get_item_metadata(menu.selected)
+		if chosen.allowed():
+			give.call(chosen.request))
 	row.add_child(menu)
 	row.add_child(go)
 	into.add_child(row)
@@ -233,7 +232,7 @@ func menu_codes() -> Array:
 	if menu == null:
 		return out
 	for i in menu.item_count:
-		out.append(String(((menu.get_item_metadata(i) as Dictionary)["params"] as Dictionary)["building"]))
+		out.append(String((menu.get_item_metadata(i) as OrderOffer).request.params["building"]))
 	return out
 
 

@@ -420,14 +420,32 @@ func test_an_audit_letter_opens_the_ledger() -> void:
 ## validated against the live state, a refused one grey with its refusal as
 ## its tooltip; a press goes through the session to the kernel and the desk is
 ## drawn again.
+func test_the_bonds_page_on_the_desk_follows_the_realm() -> void:
+	session.run(&"start_campaign", [42])
+	session.fixture(func(st: GameState) -> void: Bond.write(session.kernel.data, st, ["c0_br_ending"], 11))
+	var r := _root()
+	await _enter(r)
+	r.tools.toggle_missives()
+	var ms := r.missive_screen()
+	ms.select(int(Bond.standing(session.kernel.state)["id"]))
+	session.fixture(func(st: GameState) -> void: st.metrics["treasury"] = 9200.0)
+	await wait_process_frames(1)
+	assert_string_contains(ms.desk_text(), "4,300 short")
+	session.fixture(func(st: GameState) -> void: st.metrics["treasury"] = 13400.0)
+	await wait_process_frames(1)
+	assert_string_contains(ms.desk_text(), "100 short")
+	for figure: String in ["Crown gold", "Civil goods", "Unrest", "Contentment"]:
+		assert_string_contains(ms.desk_text(), figure)
+
+
 func test_a_letters_orders_go_through_the_session() -> void:
 	session.run(&"start_campaign", [44])
 	var data := session.kernel.data
 	var id: int = session.fixture(func(st: GameState) -> Variant:
 		var m := MissiveLog.make("rumour", "rumour", 3, MapTarget.point(Vector2(500, 300)),
 			"Riders", [], [
-				{"action_code": "HOUSE_SUMMON", "params": {"house": "Harrow"}, "label": Msg.make("letter.order.summon", {"house": "Harrow"})},
-				{"action_code": "DUES_PRESS", "params": {"house": "Harrow"}, "label": Msg.make("card.order.dues_press")}])
+				OrderOffer.make("HOUSE_SUMMON", {"house": "Harrow"}, Msg.make("letter.order.summon", {"house": "Harrow"})),
+				OrderOffer.make("DUES_PRESS", {"house": "Harrow"}, Msg.make("card.order.dues_press"))])
 		return MissiveLog.add(data, st, m))
 	var r := _root()
 	await _enter(r)
@@ -464,7 +482,7 @@ func test_a_letters_refused_order_says_why() -> void:
 			st.houses["Harrow"]["unpaid"] = 90
 			return MissiveLog.add(data, st, MissiveLog.make("rumour", "rumour", 3,
 				MapTarget.point(Vector2(500, 300)), "Riders", [],
-				[{"action_code": "DUES_PRESS", "params": {"house": "Harrow"}, "label": Msg.make("card.order.dues_press")}]))))
+				[OrderOffer.make("DUES_PRESS", {"house": "Harrow"}, Msg.make("card.order.dues_press"))]))))
 	var r := _root()
 	await _enter(r)
 	r.tools.toggle_missives()
