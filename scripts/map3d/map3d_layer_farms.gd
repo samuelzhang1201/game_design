@@ -168,7 +168,7 @@ func __cast() -> void:
 
 ## Test seam: the farms drawn now, by code.
 func shown() -> Array[String]:
-	return __shown if __near else [] as Array[String]
+	return __shown if __near else ([] as Array[String])
 
 
 ## Test seam: where each building of the farms drawn stands, {type: [Transform3D]}.

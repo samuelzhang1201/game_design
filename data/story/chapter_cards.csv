@@ -1,0 +1,6 @@
+card_id,variant,requires,to_tick,title,line,picture,notes
+title,,always,1,Prologue,The Bond of the Louthton,,"the prologue's title card, after the opening narration. A card with no picture is not shown; picture is a file under assets/2D/"
+act1,just,flag=c0_end_just&!faction>=half_brother:grumbling,24,Act I · The Bond of the Louthton,"The book went down the long table, and in the valley they rang the mill bells.",,"C0-13, C0-13K. The rule asks that C0-20, which founds the Duke's party, is not answered yet"
+act1,compromise,flag=c0_end_compromise&!faction>=half_brother:grumbling,24,Act I · The Bond of the Louthton,"The valley is fed, and nobody at the table speaks of the grain.",,"C0-14, C0-14P, C0-14L, C0-14LH"
+act1,iron,flag=c0_end_iron&!faction>=half_brother:grumbling,24,Act I · The Bond of the Louthton,"The stores are full, and the valley is quiet.",,"C0-15, C0-15P"
+act1,winter,flag=c0_end_winter&!faction>=half_brother:grumbling,24,Act I · The Bond of the Louthton,"Four figures were promised, and the crown is short.",,"C0-16, C0-16P"
