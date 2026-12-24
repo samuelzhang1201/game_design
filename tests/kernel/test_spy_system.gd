@@ -205,7 +205,7 @@ func test_send_ride_arrive_file() -> void:
 	var before: float = s.metrics["treasury"]
 	actions.execute(req, s)
 	assert_eq(s.couriers.size(), 1)
-	assert_eq(String(s.couriers[0]["kind"]), "spy")
+	assert_eq(s.couriers[0].kind, "spy")
 	assert_lt(float(s.metrics["treasury"]), before)
 	var got: Array = []
 	for day in int(repo.bal("courier_max_days")):
@@ -236,9 +236,9 @@ func test_observe_draws_the_same_report_from_the_same_state() -> void:
 		var s := SuiteData.campaign(repo, 7)
 		var f := _foreign_manor(s)
 		var c := CourierSystem.dispatch_spy(repo, s, _at(f))
-		var aim := Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"]))
-		c["x_m"] = aim.x
-		c["y_m"] = aim.y
+		var aim := c.aim()
+		c.x_m = aim.x
+		c.y_m = aim.y
 		var e := SpySystem.observe(repo, s, c)
 		out.append([JSON.stringify(MissiveLog.find(s, int(e["missive"]))), s.rng.randi_range(0, 999999)])
 	assert_eq(out[0][0], out[1][0], "the same report")
@@ -267,7 +267,7 @@ func test_a_spys_news_lines_name_his_place() -> void:
 	var f := _foreign_manor(s)
 	var c := CourierSystem.dispatch_spy(repo, s, _at(f))
 	var place := Words.text(repo, s, Intel.place_label(repo, s, _at(f)))
-	c["days"] = int(repo.bal("courier_max_days"))
+	c.days = int(repo.bal("courier_max_days"))
 	var fuse: Array = CourierSystem.ride_day(repo, s).filter(
 		func(e: Dictionary) -> bool: return String(e["type"]) == "fuse")
 	assert_eq(fuse.size(), 1)
@@ -315,11 +315,11 @@ func test_a_spys_next_day_is_previewed_and_the_preview_files_nothing() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _foreign_manor(s)
 	var c := CourierSystem.dispatch_spy(repo, s, _at(f))
-	var aim := Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"]))
+	var aim := c.aim()
 	# one short stretch of road left: the day ahead reaches the point
-	c["x_m"] = aim.x - 1000
-	c["y_m"] = aim.y
-	c["path"] = [[aim.x, aim.y, "road"]]
+	c.x_m = aim.x - 1000
+	c.y_m = aim.y
+	c.path = [[aim.x, aim.y, "road"]]
 	var before: Dictionary = c.duplicate(true)
 	var rng_before: Dictionary = s.rng.to_dict()
 	var letters := s.missives.size()

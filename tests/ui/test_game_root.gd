@@ -233,11 +233,11 @@ func test_blocked_day_keeps_notifications_across_json_load() -> void:
 		var work := ManorWork.edit_of(st, 0)
 		work.days = 10
 		work.done = 2900)
-	var spy: Dictionary = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch_spy(session.kernel.data, st, Vector2(500, 300)))
-	session.fixture(func(_st: GameState) -> void:   # spy is the state's own courier
-		spy["x_m"] = spy["aim_x_m"]
-		spy["y_m"] = spy["aim_y_m"]
-		spy["path"] = [])
+	var spy: Courier = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch_spy(session.kernel.data, st, Vector2(500, 300)))
+	session.fixture(func(st: GameState) -> void:
+		var arrived := Courier.edit_of(st, spy.id)
+		arrived.stand(arrived.aim())
+		arrived.path = [])
 	session.clock.set_speed(1)
 	root._process(8.0)
 	assert_false(root.report_popup().visible, "daily notices wait until completion")

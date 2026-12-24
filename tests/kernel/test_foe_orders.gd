@@ -51,8 +51,8 @@ func test_no_courier_is_dispatched_to_a_foe() -> void:
 	var s: GameState = pair[0]
 	var code: String = pair[1]
 	var id_before := s.next_courier_id
-	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, {"action_code": "ARMY_GARRISON"})
-	assert_eq(c, {}, "no courier for a foe")
+	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
+	assert_null(c, "no courier for a foe")
 	assert_true(s.couriers.is_empty())
 	assert_eq(s.next_courier_id, id_before, "no id spent")
 
@@ -60,7 +60,7 @@ func test_no_courier_is_dispatched_to_a_foe() -> void:
 func test_a_courier_whose_target_became_a_foe_is_lost() -> void:
 	var s := SuiteData.campaign(repo, 11)
 	var mine := String((MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0] as Dictionary)["regiment_code"])
-	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, mine, {"action_code": "ARMY_GARRISON"})
+	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, mine, CourierOrder.new("ARMY_GARRISON"))
 	assert_false(c.is_empty(), "the player's own regiment gets its courier")
 	s.foes[mine] = Regiment.from_dict({"morale": 80, "wounded": 0, "supplies": 40, "x_m": 1, "y_m": 1})
 	var events := CourierSystem.ride_day(repo, s)

@@ -128,7 +128,7 @@ func test_action_replay_and_remote_fee_fixture() -> void:
 	assert_eq(f.state.recent_outcomes.size(), count)
 	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	assert_eq(actions.execute(req, saved).to_dict(), first.to_dict())
-	var rider: Dictionary = f.state.couriers.back()
+	var rider: Courier = f.state.couriers.back()
 	Regiment.edit_of(f.state, f.code).order_id = int(rider.id) + 99
 	CourierSystem.deliver(f.repo, f.state, rider)
 	assert_eq(int(f.state.metrics.treasury), 91)
@@ -203,7 +203,7 @@ func test_lost_and_expired_couriers_release_reservations() -> void:
 		var actions := ActionSystem.new(f.repo)
 		actions.execute(ActionRequest.make("BATTLE_ORDER", {"regiment": f.code, "battle_id": 993,
 			"kind": "inspire", "request_id": "lost"}), f.state)
-		var rider: Dictionary = f.state.couriers[0]
+		var rider: Courier = f.state.couriers[0]
 		if lost:
 			f.state.regiments.erase(f.code)
 		else:

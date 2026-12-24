@@ -173,12 +173,12 @@ func test_a_courier_flies_his_kingdoms_arms() -> void:
 		if String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break
-	var c: Dictionary = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
-		{"action_code": "ARMY_GARRISON"}))
-	p.show_target(MapTarget.courier(int(c["id"])))
+	var c: Courier = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
+		CourierOrder.new("ARMY_GARRISON")))
+	p.show_target(MapTarget.courier(c.id))
 	await wait_process_frames(1)
 	assert_true(p.visible)
-	assert_eq(p.title_label().text, Words.text(session.kernel.data, session.kernel.state, CourierCard.title(session.kernel.data, session.kernel.state, int(c["id"]))))
+	assert_eq(p.title_label().text, Words.text(session.kernel.data, session.kernel.state, CourierCard.title(session.kernel.data, session.kernel.state, c.id)))
 	assert_not_null(HouseArms.texture_of_kingdom(session.kernel.data, mine), "the realm has arms to fly")
 	assert_same(p.shield().texture, HouseArms.texture_of_kingdom(session.kernel.data, mine))
 

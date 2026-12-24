@@ -241,18 +241,18 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 	assert_eq(s.battles.size(), 2, "two battles")
 	assert_eq(_round_events(engine.day_battles).size(), 2)
 	assert_eq(_battle_letters(s).size(), 0, "remote facts are not published immediately")
-	var couriers: Array = s.couriers.filter(func(c: Dictionary) -> bool: return c.kind == CourierSystem.KING_REPORT)
+	var couriers: Array = s.couriers.filter(func(c: Courier) -> bool: return c.kind == CourierSystem.KING_REPORT)
 	assert_eq(couriers.size(), 2, "one physical report courier per battlefield")
-	for courier: Dictionary in couriers:
-		var fought := BattleSystem.battle_by_id(s, int(CourierSystem.first_order(courier)["battle_id"]))
+	for courier: Courier in couriers:
+		var fought := BattleSystem.battle_by_id(s, courier.first().battle_id)
 		var place := Words.text(repo, s, BattleSystem.place_label(repo, s, fought.town, fought.at()))
 		assert_ne(place, "")
 		assert_eq(Words.text(repo, s, CourierSystem.headline(repo, CourierSystem.event_of("delivered", courier))),
 			"The battle report from %s has come." % place, "the news names the battle's place")
 	var expected: Array = []
-	for courier: Dictionary in couriers:
-		expected.append(int(CourierSystem.first_order(courier)["battle_id"]))
-		assert_eq(int(CourierSystem.first_order(courier)["report"]["battle_id"]), expected.back())
+	for courier: Courier in couriers:
+		expected.append(courier.first().battle_id)
+		assert_eq(int(courier.first().report["battle_id"]), expected.back())
 	for day: int in int(repo.bal("courier_max_days")):
 		if s.couriers.is_empty():
 			break

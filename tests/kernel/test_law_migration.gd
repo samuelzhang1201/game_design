@@ -149,8 +149,8 @@ func test_the_tariff_event_moves_the_law() -> void:
 			line = e
 	assert_eq(line.law, "tariff_rate")
 	assert_false(Msg.is_blank(line.reason), "an event's law change carries its reason")
-	assert_true(s.couriers.filter(func(c: Dictionary) -> bool:
-		return String(CourierSystem.first_order(c).get("action_code", "")) == "LAW_SET").is_empty(),
+	assert_true(s.couriers.filter(func(c: Courier) -> bool:
+		return c.first().action_code == "LAW_SET").is_empty(),
 		"an event is not a courier")
 	# Clamped to the law's range.
 	var top := int(LawSystem.def(repo, "tariff_rate")["values"][1])

@@ -1460,17 +1460,17 @@ func _trace_courier_frame() -> void:
 		return
 	var line := "trace f=%d day=%d bar=\"%s\" share=%.3f clock=%d" % [_frames, session.kernel.state.absolute_day(),
 		_bar_date(), session.clock.day_progress, session.clock.speed]
-	for c: Dictionary in session.kernel.state.couriers:
-		var id := int(c["id"])
+	for c in session.kernel.state.couriers:
+		var id := c.id
 		var at: Vector2 = drawn.get(id, Vector2(-1, -1))
-		var has_reg := units.has(String(c["target"]))
-		var reg: Vector2 = units.get(String(c["target"]), Vector2.ZERO)
+		var has_reg := units.has(c.target)
+		var reg: Vector2 = units.get(c.target, Vector2.ZERO)
 		line += " | courier %d rode=%d engine=(%d,%d) legs=%d drawn=(%.0f,%.0f) to_column=%.0f" % [
-			id, int(c.get("days", 0)), int(c["x_m"]), int(c["y_m"]), (c["path"] as Array).size(),
+			id, c.days, c.x_m, c.y_m, c.path.size(),
 			at.x, at.y, at.distance_to(reg) if has_reg and drawn.has(id) else -1.0]
 	for code: String in units:
 		var e: Regiment = session.kernel.state.regiments.get(code)
-		var targeted := session.kernel.state.couriers.any(func(c: Dictionary) -> bool: return String(c["target"]) == code)
+		var targeted := session.kernel.state.couriers.any(func(c: Courier) -> bool: return c.target == code)
 		var order := e.order if e != null else ""
 		if order == ArmySystem.ORDER_MARCH or targeted:
 			var p: Vector2 = units[code]
@@ -1604,8 +1604,8 @@ func _spy_step() -> void:
 				return
 			menu.hide()
 			menu.id_pressed.emit(SpyOrderMenu.SEND)
-			var last: Dictionary = session.kernel.state.couriers[-1] if not session.kernel.state.couriers.is_empty() else {}
-			print("spy3d: sent kind=%s couriers=%d treasury=%d" % [String(last.get("kind", "-")),
+			var riding := session.kernel.state.couriers
+			print("spy3d: sent kind=%s couriers=%d treasury=%d" % ["-" if riding.is_empty() else riding[-1].kind,
 				session.kernel.state.couriers.size(), int(session.kernel.state.metrics.get("treasury", 0))])
 
 

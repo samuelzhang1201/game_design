@@ -494,7 +494,7 @@ func test_any_other_card_forgets_the_house() -> void:
 	var home := MapManors.home_province(data, _state())
 	var others := {
 		"army": func() -> void: p.show_target(MapTarget.regiment(regiment)),
-		"courier": func() -> void: p.show_target(MapTarget.courier(int(_state().couriers[0]["id"]))),
+		"courier": func() -> void: p.show_target(MapTarget.courier(_state().couriers[0].id)),
 		"town": func() -> void: p.show_target(MapTarget.burg(String(data.provinces[home]["capital_burg"]))),
 		"province": func() -> void: p.show_province(home),
 		"manor": func() -> void: p.show_manor(_harrow_manor()),

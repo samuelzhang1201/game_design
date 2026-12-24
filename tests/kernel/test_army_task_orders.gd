@@ -177,7 +177,7 @@ func test_json_roundtrip_mid_ride_keeps_the_task_and_the_courier() -> void:
 func test_a_lost_courier_leaves_the_unit_pending_with_a_reason() -> void:
 	actions.execute(_req("r1"), s)
 	var id := String(s.army_tasks.keys()[0])
-	s.couriers[0]["days"] = int(repo.bal("courier_max_days"))
+	s.couriers[0].days = int(repo.bal("courier_max_days"))
 	CourierSystem.ride_day(repo, s)
 	assert_true(s.couriers.is_empty())
 	assert_eq(_unit(id, b)["status"], "pending")

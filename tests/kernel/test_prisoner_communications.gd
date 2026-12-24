@@ -146,7 +146,7 @@ func test_last_holder_gate_is_atomic_and_failed_custody_keeps_fees() -> void:
 	var issued := _act("PRISONER_SETTLE", {"proposal_id": proposal.id})
 	assert_true(issued.ok, str(issued.to_dict()))
 	assert_eq(state.couriers.size(), 2)
-	var slow: Dictionary = state.couriers[1]
+	var slow: Courier = state.couriers[1]
 	slow.path = [[500000, 0, "road"], [2000, 0, "road"]]
 	_day()
 	assert_eq(int(state.prisoner_batches[batch_id].nobles), 60, "First command releases nobody")
@@ -187,14 +187,14 @@ func test_batching_pays_one_rider_and_ordinary_foe_orders_stay_forbidden() -> vo
 	assert_true(_act("PRISONER_PROPOSE", _proposal("two")).ok)
 	assert_eq(int(state.metrics.treasury), funds - 1)
 	assert_eq(state.couriers.size(), 1)
-	assert_eq(CourierSystem.orders_of(state.couriers[0]).size(), 2)
+	assert_eq(state.couriers[0].orders.size(), 2)
 	_day()
 	_day()
 	assert_eq(_view("one").status, "accepted")
 	assert_eq(_view("two").status, "accepted")
 	state.foes["holder2"] = Regiment.from_dict({"x_m": 1000, "y_m": 0})
 	state.army_roster.holder2 = {"regiment_code": "holder2", "kingdom_code": buyer}
-	assert_true(CourierSystem.dispatch(repo, state, "ordinary", "holder2", {"action_code": "ARMY_GARRISON"}).is_empty())
+	assert_null(CourierSystem.dispatch(repo, state, "ordinary", "holder2", CourierOrder.new("ARMY_GARRISON")))
 
 func test_invalid_capital_or_unaffordable_postage_publishes_nothing() -> void:
 	var cap := String(repo.kingdoms[buyer].capital_burg)
@@ -222,10 +222,10 @@ func test_last_holder_success_releases_both_sides_once_after_moving_target() -> 
 	assert_eq(int(state.military_cohorts.source.released), 0)
 	assert_eq(int(state.military_cohorts.source2.released), 0)
 	_move("holder2", 3000)
-	var rider: Dictionary = state.couriers[0]
-	var before := rider.duplicate(true)
+	var rider: Courier = state.couriers[0]
+	var before := rider.to_dict()
 	CourierSystem.ride_ahead(repo, state, rider)
-	assert_eq(rider, before, "Moving-target preview is read-only")
+	assert_eq(rider.to_dict(), before, "Moving-target preview is read-only")
 	# Keep the second rider's current position but take the direct final leg.
 	PrisonerCommunications.route(repo, rider, Vector2i(3000, 0))
 	for i: int in 20:
@@ -358,8 +358,8 @@ func test_later_response_preserves_another_partys_delivery_failure() -> void:
 	var proposal := _proposal("partial")
 	proposal.batches.append({"batch_id": second, "count": 10, "wounded_count": 0})
 	assert_true(_act("PRISONER_PROPOSE", proposal).ok)
-	var failed_realm := String(CourierSystem.first_order(state.couriers[0]).realm)
-	var accepted_realm := String(CourierSystem.first_order(state.couriers[1]).realm)
+	var failed_realm := String(state.couriers[0].first().realm)
+	var accepted_realm := String(state.couriers[1].first().realm)
 	repo.balance.courier_max_days = 1
 	state.couriers[0].days = 1
 	_day()

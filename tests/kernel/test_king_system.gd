@@ -92,30 +92,30 @@ func test_king_report_courier_tracks_king_and_survives_save_restore() -> void:
 	state.king_state.y_m = 0
 	var report := CourierSystem.dispatch_king_report(repo, state, battle_id,
 		{"battle_id": battle_id, "place_x_m": battle_place.x, "place_y_m": battle_place.y})
-	assert_eq(Vector2i(report["x_m"], report["y_m"]), battle_place)
-	assert_eq(report["kind"], CourierSystem.KING_REPORT)
-	var first_route: Array = report["path"].duplicate(true)
+	assert_eq(report.at(), battle_place)
+	assert_eq(report.kind, CourierSystem.KING_REPORT)
+	var first_route: Array = report.path.duplicate(true)
 	CourierSystem.ride_day(repo, state)
 	assert_gt(state.couriers.size(), 0)
-	var courier: Dictionary = state.couriers[0]
-	var current := Vector2i(int(courier["x_m"]), int(courier["y_m"]))
+	var courier: Courier = state.couriers[0]
+	var current := courier.at()
 	assert_ne(current, battle_place, "the report rides from the battle point")
 	state.king_state.x_m = 480000
 	state.king_state.y_m = 310000
 	var expected := CourierSystem.path_between(repo,
 		ArmyRoute.metres_to_pack(repo, current),
 		ArmyRoute.metres_to_pack(repo, Vector2i(480000, 310000)))
-	courier["aim_x_m"] = -1
-	courier["aim_y_m"] = -1
+	courier.aim_x_m = -1
+	courier.aim_y_m = -1
 	CourierSystem.ride_day(repo, state)
 	if not state.couriers.is_empty():
 		courier = state.couriers[0]
-		assert_eq(courier["aim_x_m"], 480000)
-		assert_eq(courier["aim_y_m"], 310000)
-		assert_ne(courier["path"], first_route, "a moved king causes a new route from the rider")
-		assert_eq(courier["path"], expected, "the route starts at the rider's actual position")
+		assert_eq(courier.aim_x_m, 480000)
+		assert_eq(courier.aim_y_m, 310000)
+		assert_ne(courier.path, first_route, "a moved king causes a new route from the rider")
+		assert_eq(courier.path, expected, "the route starts at the rider's actual position")
 		var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-		assert_eq(restored.couriers, state.couriers)
+		assert_eq(StateRecord.save_list(restored.couriers), StateRecord.save_list(state.couriers))
 		assert_eq(restored.king_state.to_dict(), state.king_state.to_dict())
 	else:
 		assert_true(MissiveLog.column(state, "credible").any(
@@ -131,7 +131,7 @@ func test_king_report_dispatch_uses_battle_event_after_battle_is_removed() -> vo
 	state.battles.assign([])
 	var courier := CourierSystem.dispatch_king_report(repo, state, battle_id,
 		{"battle_id": battle_id, "place_x_m": place.x, "place_y_m": place.y})
-	assert_eq(Vector2i(int(courier.get("x_m", -1)), int(courier.get("y_m", -1))), place,
+	assert_eq(courier.at(), place,
 		"finished battle coordinates carried by the day's events remain usable")
 	assert_eq(state.couriers.size(), 1)
 
@@ -143,7 +143,7 @@ func test_king_report_carries_authored_facts_without_dispatch_fee() -> void:
 	var courier := CourierSystem.dispatch_king_report(repo, state, 82,
 		{"battle_id": 82, "place_x_m": 100000, "place_y_m": 100000,
 		"report": {"title": "Battle of the Ford", "facts": facts}})
-	assert_eq(courier["orders"][0]["report"]["facts"], facts)
+	assert_eq((courier.first() as CourierOrder.Report).report["facts"], facts)
 	var treasury := float(state.metrics["treasury"])
 	CourierSystem.deliver(repo, state, courier)
 	assert_eq(float(state.metrics["treasury"]), treasury, "report delivery has no automatic fee")
@@ -370,8 +370,8 @@ func test_order_courier_starts_at_the_saved_king_position() -> void:
 			regiment = String(row["regiment_code"])
 			break
 	var courier := CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, regiment,
-		{"action_code": "ARMY_GARRISON"})
-	assert_eq(Vector2i(int(courier["x_m"]), int(courier["y_m"])), current,
+		CourierOrder.new("ARMY_GARRISON"))
+	assert_eq(courier.at(), current,
 		"the dispatch snapshots the king's actual position")
 
 

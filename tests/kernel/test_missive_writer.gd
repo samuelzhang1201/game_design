@@ -38,7 +38,7 @@ func _fact(m: Dictionary, key: String) -> Dictionary:
 func test_a_delivery_files_one_credible_receipt_with_the_regiments_state() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
-	CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, {"action_code": "ARMY_GARRISON"})
+	CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
 	for day in int(repo.bal("courier_max_days")):
 		CourierSystem.ride_day(repo, s)
 		if s.couriers.is_empty():
@@ -58,7 +58,8 @@ func test_a_stale_order_writes_a_receipt_that_says_so() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
 	Regiment.edit_of(s, code).order_id = 99
-	var c := {"id": 3, "target": code, "orders": [{"action_code": "ARMY_GARRISON"}], "x_m": 0, "y_m": 0}
+	var c := Courier.new(3, "ordinary", code)
+	c.orders = [CourierOrder.new("ARMY_GARRISON")]
 	s.couriers.append(c)
 	var ev := CourierSystem.deliver(repo, s, c)
 	assert_eq(String(ev["type"]), "stale")

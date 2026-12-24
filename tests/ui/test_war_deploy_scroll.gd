@@ -174,7 +174,7 @@ func test_a_draft_with_a_supply_town_counts_its_courier_and_sends_it_first() -> 
 	var couriers := session.kernel.state.couriers.size()
 	session.run(&"deploy_drafts")
 	assert_eq(session.kernel.state.couriers.size(), couriers + 1, "one courier to the column carries both")
-	assert_eq(CourierSystem.orders_of(session.kernel.state.couriers.back()).map(
-		func(o: Dictionary) -> String: return String(o["action_code"])), ["SUPPLY_POINT_SET", "ARMY_MARCH"])
+	assert_eq(session.kernel.state.couriers.back().orders.map(
+		func(o: CourierOrder) -> String: return o.action_code), ["SUPPLY_POINT_SET", "ARMY_MARCH"])
 	assert_eq(SupplyLines.town_of(session.kernel.state, code), town, "the line waits ORDERED for its town")
 	scroll.refresh()
