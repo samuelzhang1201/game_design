@@ -139,6 +139,13 @@ func _let_go(field: String) -> void:
 	__held.erase(field)
 
 
+## Save `field` from now on although it may be at rest: for a writer outside the class whose
+## write at rest says something (a Dictionary row whose key was set to "" or 0). Touches first.
+func keep(field: String) -> void:
+	touch()
+	_hold(field)
+
+
 ## Put `field` back at rest and no longer held: the save no longer carries it (a Dictionary
 ## row's erase). A writer, so it touches first.
 func clear(field: String) -> void:
