@@ -100,7 +100,7 @@ func _init(repo: DataRepository) -> void:
 	}
 	__queries = {
 		&"pending_decision": __pending_decision, &"battle_view": __battle_view,
-		&"review_drafts": __review_drafts,
+		&"review_drafts": __review_drafts, &"event_costs": __event_costs,
 	}
 
 
@@ -395,6 +395,10 @@ func __resolve_battle_decision(token: String, choice: String) -> Dictionary:
 
 func __battle_view() -> Dictionary:
 	return BattlePresentation.snapshot(data, state, data.resolve_realm("player_realm"))
+
+## What each answer to the pending event would take (EventSystem.costs): a what-if.
+func __event_costs() -> Dictionary:
+	return engine.events.costs(state) if state != null else {}
 
 func __apply_event_choice(choice_id: String) -> Dictionary:
 	var out := engine.events.apply_choice(choice_id, state)

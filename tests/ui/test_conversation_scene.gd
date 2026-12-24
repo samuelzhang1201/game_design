@@ -695,6 +695,32 @@ func test_an_option_tells_its_tradeoff() -> void:
 	var cost: Label = btn.get_parent().get_node("Cost")
 	assert_true(cost.visible, "written under the option, shown with it")
 
+## An event's choice says what it takes before it is taken, a debt in rubric, and
+## says it anew when the treasury has changed under the open sheet.
+func test_an_events_choice_tells_its_cost() -> void:
+	session.run(&"start_campaign", [42])
+	session.fixture(func(st: GameState) -> void:
+		st.pending_event = {}
+		st.metrics["treasury"] = 6000.0
+		session.kernel.engine.events._fire("c0_06", st))
+	var event: Dictionary = session.kernel.state.pending_event.duplicate(true)
+	var c := _scene_with([{"kind": "event", "portrait_id": "round_table",
+		"speaker": "council", "event": event}], TickReport.new())
+	await wait_process_frames(2)
+	var ids: Array = event["choices"].map(func(ch: Dictionary) -> String: return ch["choice_id"])
+	var revoke: Button = c.reply_buttons()[ids.find("revoke")]
+	revoke.visible = true
+	var line: Label = revoke.get_parent().get_node("Cost")
+	assert_true(line.visible)
+	assert_eq(line.text, "Costs 4500 gold · Somebody will mind")
+	assert_eq(line.theme_type_variation, &"TalkCost")
+	session.fixture(func(st: GameState) -> void: st.metrics["treasury"] = 100.0)
+	assert_eq(line.text, "Costs 4500 gold · Leaves the treasury 4400 short · Somebody will mind")
+	assert_eq(line.theme_type_variation, &"TalkCostRubric")
+	revoke.pressed.emit()
+	await wait_process_frames(3)
+	assert_eq(session.kernel.state.metrics["treasury"], -4400.0, "and that is what it takes")
+
 ## An option that spends the proposer's own goodwill writes its cost in
 ## rubric; one that does not, in plain ink.
 func test_a_cost_to_the_speakers_goodwill_is_written_in_rubric() -> void:
