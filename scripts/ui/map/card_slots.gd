@@ -232,7 +232,7 @@ func menu_codes() -> Array:
 	if menu == null:
 		return out
 	for i in menu.item_count:
-		out.append(String(((menu.get_item_metadata(i) as Dictionary)["params"] as Dictionary)["building"]))
+		out.append(String((menu.get_item_metadata(i) as OrderOffer).request.params["building"]))
 	return out
 
 
