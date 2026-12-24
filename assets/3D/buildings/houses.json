@@ -419,6 +419,13 @@
   "source": "tools/map3d/street",
   "tris": 2614
  },
+ "stable": {
+  "footing_m": 18.0,
+  "footprint_m": 19.4,
+  "height_m": 11.7,
+  "source": "tools/map3d/stable",
+  "tris": 1556
+ },
  "stall_blue": {
   "footing_m": 0.313,
   "footprint_m": 5.9,
