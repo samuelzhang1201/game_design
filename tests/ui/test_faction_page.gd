@@ -95,10 +95,16 @@ func test_the_house_of_a_member_leads_to_it() -> void:
 	await wait_process_frames(1)
 	var link := p.find_child("FactionLink_party", true, false) as Button
 	assert_not_null(link)
-	assert_string_contains(link.text, "Lord Edgar Harrow stands with the Duke's party")
+	assert_eq(link.text, "The Duke's party: Lord Edgar Harrow", "the faction first: the column cuts the end off")
+	var scroll := p.find_child("CardScroll", true, false) as ScrollContainer
+	p.size = Vector2(300, 300)
+	await wait_process_frames(2)
+	scroll.scroll_vertical = 60
+	assert_gt(scroll.scroll_vertical, 0)
 	link.pressed.emit()
-	await wait_process_frames(1)
+	await wait_process_frames(2)
 	assert_eq(p.shown_faction(), PARTY)
+	assert_eq(scroll.scroll_vertical, 0, "the page from its top")
 
 
 func test_the_dossier_of_a_member_leads_to_it() -> void:
@@ -110,7 +116,7 @@ func test_the_dossier_of_a_member_leads_to_it() -> void:
 	assert_eq(c.get_node("%TiesFactions").get_child_count(), 0, "not of one the king does not see in it")
 	c.dossier.show_speaker({"portrait_id": EDGAR, "speaker": "x"})
 	var link := c.get_node("%TiesFactions").get_child(0) as Button
-	assert_string_contains(link.text, "the Duke's party")
+	assert_string_contains(link.text, "The Duke's party")
 	link.pressed.emit()
 	assert_eq(c.detail_panel().shown_faction(), PARTY)
 

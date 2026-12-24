@@ -579,13 +579,13 @@ func test_a_house_in_a_faction_says_so_and_can_be_bought_away() -> void:
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	assert_null(_order(p, "FACTION_SPLIT"), "nothing to deal about before the petition is heard")
-	assert_false(_all_words(p).contains("the Duke's party"))
+	assert_false(_all_words(p).to_lower().contains("the duke's party"))
 	session.fixture(func(s: GameState) -> void:
 		s.factions["half_brother"].told = "petition"
 		s.factions["half_brother"].heard["petition"] = s.tick)
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
-	assert_string_contains(_value(p, "party"), "the Duke's party")
+	assert_eq(_value(p, "party"), "The Duke's party: Lord Edgar Harrow")
 	var buy := _order(p, "FACTION_SPLIT")
 	assert_not_null(buy)
 	assert_false(buy.disabled, buy.tooltip_text)

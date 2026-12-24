@@ -1408,7 +1408,7 @@ msgid "card.house"
 msgstr "{house}家族"
 
 msgid "card.house.party"
-msgstr "{character}站在{faction}一边"
+msgstr "{Faction}：{character}"
 
 msgid "card.king.on_road"
 msgid_plural "card.king.on_road"

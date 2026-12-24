@@ -1521,7 +1521,7 @@ msgid "card.house"
 msgstr "House {house}"
 
 msgid "card.house.party"
-msgstr "{character} stands with {faction}"
+msgstr "{Faction}: {character}"
 
 msgid "card.king.on_road"
 msgid_plural "card.king.on_road"

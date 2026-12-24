@@ -343,7 +343,9 @@ func _page_link(node_name: String, text: String, tip_key: String, tip: String, o
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.theme_type_variation = &"CardLink"
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.pressed.connect(open)
+	b.pressed.connect(func() -> void:
+		open.call()
+		_scroll.scroll_vertical = 0)   # the new page from its top, however far down the link stood
 	return b
 
 
