@@ -153,9 +153,11 @@ func test_save_round_trip_replays_custody_and_defaults_old_keys() -> void:
 func _legacy_capture(f: Dictionary) -> void:
 	var request := _request()
 	var s: GameState = f.state
-	assert_false(MilitaryRoster.transition(f.repo, s, "battle_surrender:old_order", request.changes, request.reason).has("error"))
+	var given_up: Array[MenMove.OfCohort] = []
+	given_up.assign(request.changes)
+	assert_false(MilitaryRoster.transition(f.repo, s, "battle_surrender:old_order", given_up, request.reason).has("error"))
 	s.battle_orders.old_order = {"status": "delivered", "result": {"capture_handoff": {
-		"accepted": true, "captor_unit": "u_a", "battle_id": 1, "personnel": StateRecord.save_list(request.changes),
+		"accepted": true, "captor_unit": "u_a", "battle_id": 1, "personnel": StateRecord.save_list(given_up),
 		"reason": request.reason}}}
 
 func test_legacy_capture_migrates_without_recapturing_and_replays() -> void:
