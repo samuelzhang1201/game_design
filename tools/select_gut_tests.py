@@ -6,6 +6,7 @@ from fnmatch import fnmatchcase
 import functools
 import importlib.util
 import json
+import math
 import re
 from pathlib import Path
 import subprocess
@@ -15,6 +16,8 @@ MANIFEST = json.loads((ROOT / 'tests/categories.json').read_text())
 CATEGORIES = MANIFEST['categories']
 # Each suite's measured GUT seconds on a CI runner (tools/suite_times.py refreshes it).
 SUITE_TIMES = json.loads((ROOT / 'tests/suite_times.json').read_text())
+# The seconds of GUT one CI machine is given: its four Godots (TEST_PROCESSES) are done in a quarter of them.
+MACHINE_SECONDS = 1200
 
 
 def matches(path, patterns):
@@ -146,7 +149,7 @@ def suite_seconds(path):
 
 
 def batches(files, count):
-    """Deal a category's scripts into `count` batches by measured time: longest first,
+    """Deal scripts into `count` batches by measured time: longest first,
     each to the batch with the least time so far (then the fewest scripts, then the lower
     index), so no batch is empty while scripts remain. Each batch
     keeps sorted order. Deterministic for a given file set and times."""
@@ -169,8 +172,10 @@ def result(categories, groups):
         groups = {**groups, SOURCE_SCAN: source_scans(groups)}
     names = sorted(name for name in categories if groups[name])
     files = sorted({path for name in names for path in groups[name]})
-    jobs = [{'category': name, 'batch': batch}
-            for name in names for batch in range(1, CATEGORIES.get(name, {}).get('ci_batches', 1) + 1)]
+    # CI's machines share all chosen scripts, whatever their category, so that all are done at about the same time.
+    machines = min(len(files), max(1, math.ceil(sum(map(suite_seconds, files)) / MACHINE_SECONDS)))
+    scope = ' '.join(f'--category {name}' for name in names)
+    jobs = [{'part': f'{part}/{machines}', 'scope': scope} for part in range(1, machines + 1)]
     return {'categories': names, 'files': files, 'matrix': {'include': jobs}, 'run_gut': bool(files)}
 
 
@@ -249,8 +254,7 @@ def main():
     parser.add_argument('--include', action='append', choices=CATEGORIES, default=[], help='Explicit plan/PR/manual category request, including expensive suites.')
     parser.add_argument('--category', action='append', choices=[*CATEGORIES, SOURCE_SCAN], default=[], help='Run exactly this explicitly requested category.')
     parser.add_argument('--test', action='append', default=[], help='Run exactly this explicitly requested test script.')
-    parser.add_argument('--batch', type=int, help='One CI batch of a single explicit category (count from manifest).')
-    parser.add_argument('--part', help='K/N: the K-th of N parts of the chosen scripts, dealt by time (run_tests.sh gives each to a Godot of its own).')
+    parser.add_argument('--part', action='append', default=[], help='K/N: the K-th of N parts of the chosen scripts, dealt by time. Given again, a part of that part: first the CI machine, then the Godot on it.')
     parser.add_argument('--format', choices=['json', 'files'], default='json')
     parser.add_argument('--request-text', default='', help='PR body containing a GUT_INCLUDE: category,... line.')
     parser.add_argument('--github-output', type=Path, help='Write the CI matrix and run-gut decision here.')
@@ -271,17 +275,10 @@ def main():
         paths = ['project.godot'] if args.functional else gut_relevant_paths(base)
         chosen = select(paths, groups, args.include)
         chosen['tool_tests'] = args.functional or tool_tests_needed(paths)
-    if args.batch is not None:
-        if len(args.category) != 1 or args.test or args.base or args.functional or args.include:
-            parser.error('--batch requires exactly one --category and no other scope')
-        count = CATEGORIES.get(args.category[0], {}).get('ci_batches', 1)
-        if not 1 <= args.batch <= count or count > len(chosen['files']):
-            parser.error('--batch is outside the nonempty manifest batches')
-        chosen['files'] = batches(chosen['files'], count)[args.batch - 1]
-    if args.part:
-        part, parts = map(int, args.part.split('/'))
-        if not 1 <= part <= parts:
-            parser.error('--part K/N needs K from 1 to N')
+    for share in args.part:
+        part, parts = map(int, share.split('/'))
+        if not 1 <= part <= parts <= len(chosen['files']):
+            parser.error('--part K/N needs K from 1 to N, and N scripts to share')
         chosen['files'] = batches(chosen['files'], parts)[part - 1]
     if args.github_output:
         with args.github_output.open('a') as output:

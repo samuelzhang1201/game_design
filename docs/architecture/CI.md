@@ -1,15 +1,15 @@
 # CI
 
-How CI chooses, batches and guards its tests. Read it before changing the workflow, the selector or the runner; to work on the game, `docs/architecture/CICD_PROCEDURE.md` is enough.
+How CI chooses, deals and guards its tests. Read it before changing the workflow, the selector or the runner; to work on the game, `docs/architecture/CICD_PROCEDURE.md` is enough.
 
 ## The workflow
 
 `.github/workflows/tests.yml` runs on PRs into `main`, on manual dispatch and twice a day on `main` (the `schedule` crons). It does not rerun on merge, and a branch need not be up to date before merging, so the scheduled full run is the only one that checks every category together on merged code.
 
 - `harness-checks` runs the Python and shell self-checks: the PR gate, the selector, the runner, the hooks, the document links and the size of `CLAUDE.md`. Every PR waits for it, so it holds nothing else, installs no package, and runs its checks side by side (`tools/side_by_side.py`).
-- `gut-selected` runs the chosen GUT batches, each on its own runner, with four Godots side by side.
-- `tool-tests` runs the Python tests of the tools, and `tools/map3d/bake_inputs.py`: whether each built 3D map still answers to the tables and scripts it was made from. It runs beside the GUT batches, when the selector chooses it.
-- `gut-tests` passes only when `harness-checks`, every chosen batch and a chosen `tool-tests` passed. Skipped jobs count only when the selector said that they are not needed.
+- `gut-selected` runs the chosen GUT scripts, dealt to as many machines as they need, four Godots on each.
+- `tool-tests` runs the Python tests of the tools, and `tools/map3d/bake_inputs.py`: whether each built 3D map still answers to the tables and scripts it was made from. It runs beside the GUT jobs, when the selector chooses it.
+- `gut-tests` passes only when `harness-checks`, every GUT job and a chosen `tool-tests` passed. Skipped jobs count only when the selector said that they are not needed.
 
 The PR gate, `tools/check_pr_gate.py`, checks the branch name. Editing a PR's body runs the workflow again.
 
@@ -38,7 +38,7 @@ Several changes run the union. A test file that no pattern matches fails the sel
 
 A script or shader (`.gd`, `.gdshader`, `.gdshaderinc`, `.py`, `.sh`, YAML, TOML) counts as changed when its code differs from the base with comments and blank lines taken out, each file on its own. A Python docstring is a comment here; text in a GDScript string, such as a shader's source, is code.
 
-Some tests read scripts and shaders as text: the guards of the layers, the kernel's state, the words and the like. A change to any code can fail one, so `source-scan` runs them all, in one job, whenever code changes and the full set does not run already. Such a test reads a source file with `SourceCode.of(path)` (`tests/source_code.gd`), which takes the comments out; that is how the selector finds it, and why a change to comments alone runs none. A check on comments themselves is a Python check in `harness-checks`, which runs on every change (`tools/check_doc_links.py`, `tools/check_attribution_wording.py`).
+Some tests read scripts and shaders as text: the guards of the layers, the kernel's state, the words and the like. A change to any code can fail one, so `source-scan` runs them all whenever code changes and the full set does not run already. Such a test reads a source file with `SourceCode.of(path)` (`tests/source_code.gd`), which takes the comments out; that is how the selector finds it, and why a change to comments alone runs none. A check on comments themselves is a Python check in `harness-checks`, which runs on every change (`tools/check_doc_links.py`, `tools/check_attribution_wording.py`).
 
 `harness-checks` checks out the tree without its large art files (the `sparse-checkout` list in `tests.yml`). A check that opens one adds it to that list; `tool-tests` checks out only what the tools and the bake read.
 
@@ -52,15 +52,19 @@ A job restores the imported art instead of importing it, which would take it two
 
 A cache is not thrown away with the run that saved it, and the repository has 10 GB for all of them. So whoever saves one deletes it: a PR's run deletes in its last job what its jobs saved. A new workflow that saves a cache does the same.
 
-## Batches
+## Parts
 
-A category is one batch, on one machine, unless it sets `ci_batches: N` in `tests/categories.json`. The selector then deals its files into N batches by measured time (`tests/suite_times.json`), longest first, each to the lightest batch; a file not measured yet counts as `default_seconds`. Inside a batch the files keep sorted order, which the map's hover and picker tests rely on.
+One Godot uses one processor, and a CI machine has four. So the chosen scripts are dealt twice, both times by measured time (`tests/suite_times.json`), longest first, each to the part with the least so far; a file not measured yet counts as `default_seconds`:
 
-- One Godot uses one processor, and the machine has four. So `run_tests.sh` deals a batch's files once more, in the same way, to as many Godots as `TEST_PROCESSES` says: 4 in CI, 1 locally unless you set it.
-- Set `ci_batches` only when a category's four Godots together take longer than the slowest file of the whole run: until then a second machine wins nothing.
-- Keep a PR's whole matrix within the account's 20 concurrent jobs: all open PRs share them, and what goes beyond waits.
-- A file longer than a Godot's share is split by topic: no number of processes makes it shorter.
-- Refresh the times from a run's log: `gh run view <run> --log | python3 tools/suite_times.py --update -`.
+1. The selector deals them to machines, whatever their category, so that all machines end at about the same time. It takes as many machines as give each about `MACHINE_SECONDS` of tests: five for a full run, one for a small change.
+2. `run_tests.sh` deals a machine's share to `TEST_PROCESSES` Godots: 4 in CI, 1 locally unless you set it.
+
+Inside a part the files keep sorted order, which the map's hover and picker tests rely on. To run a CI job's share here, copy its command from the log: `./run_tests.sh --category ... --part 2/5`.
+
+- A run is never shorter than its longest file, however many machines it has. Split a file that takes minutes by topic.
+- Every machine more costs about a minute to set up, and all open PRs share the account's 20 concurrent jobs: what goes beyond waits.
+- A file must pass whatever runs before it in the same Godot: the parts change with the times.
+- Refresh the times from a full run's log: `gh run view <run> --log | python3 tools/suite_times.py --update -`. They are measured with four Godots at once, each slower than alone.
 
 ## The runner
 

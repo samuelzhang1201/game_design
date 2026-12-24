@@ -30,7 +30,7 @@ GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
 TEST_TIMEOUT_SECONDS="${TEST_TIMEOUT_SECONDS:-2700}"
 TEST_OUTPUT="/tmp/gut_test_output_$$.txt"
 # GUT's JUnit report: each suite's time, printed below as `suite_time` lines that
-# tools/suite_times.py reads back into tests/suite_times.json (CI's batch packing).
+# tools/suite_times.py reads back into tests/suite_times.json (how the scripts are dealt).
 JUNIT_OUTPUT="/tmp/gut_junit_$$.xml"
 KEEP_TEST_OUTPUT=0
 trap '[ "$KEEP_TEST_OUTPUT" = 1 ] || rm -f "$TEST_OUTPUT"; rm -f "$JUNIT_OUTPUT"' EXIT

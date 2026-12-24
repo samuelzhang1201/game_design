@@ -134,13 +134,13 @@ class SelectionTests(unittest.TestCase):
                  'tests/ui/test_words.gd', 'tests/map3d/test_map3d_structure.gd'}
         for path in ['scripts/ui/top_bar.gd', 'scripts/map3d/sward.gdshader', 'scripts/llm/openai_client.gd']:
             chosen = self.select(path)
-            self.assertIn({'category': 'source-scan', 'batch': 1}, chosen['matrix']['include'], path)
+            self.assertIn('--category source-scan', chosen['matrix']['include'][0]['scope'], path)
             self.assertLessEqual(scans, set(chosen['files']), path)
         # Every functional category holds them already, and a picture is no source.
         self.assertNotIn('source-scan', self.select('scripts/kernel/tick_engine.gd')['categories'])
         self.assertNotIn('source-scan', self.select('assets/3D/units/knight/knight.glb')['categories'])
         job = json.loads(subprocess.check_output(
-            ['python3', 'tools/select_gut_tests.py', '--category', 'source-scan', '--batch', '1']))
+            ['python3', 'tools/select_gut_tests.py', '--category', 'source-scan']))
         self.assertEqual(job['files'], selector.source_scans(self.catalog))
 
     def test_no_test_reads_source_but_through_source_code(self):
@@ -225,25 +225,33 @@ class SelectionTests(unittest.TestCase):
             requested = json.loads(subprocess.check_output(command + ['--request-text', 'GUT_INCLUDE: simulation']))
             self.assertIn('simulation', requested['categories'])
 
-    def test_ci_batches_cover_every_script_once_packed_by_time(self):
+    def test_ci_machines_share_every_chosen_script_once(self):
+        def files_of(*args):
+            return json.loads(subprocess.check_output(['python3', 'tools/select_gut_tests.py', *args]))['files']
         chosen = self.select('scripts/kernel/army_system.gd')
         jobs = chosen['matrix']['include']
-        manifest = json.loads(Path('tests/categories.json').read_text())['categories']
-        for name in {job['category'] for job in jobs}:
-            count = manifest[name].get('ci_batches', 1)
-            self.assertEqual([job['batch'] for job in jobs if job['category'] == name],
-                             list(range(1, count + 1)), name)
-            files = []
-            for batch in range(1, count + 1):
-                command = ['python3', 'tools/select_gut_tests.py', '--category', name, '--batch', str(batch)]
-                selected = json.loads(subprocess.check_output(command))
-                self.assertTrue(selected['files'], (name, batch))
-                self.assertEqual(selected['files'], sorted(selected['files']))
-                self.assertEqual(selected['files'], selector.batches(self.catalog[name], count)[batch - 1])
-                self.assertEqual(selected, json.loads(subprocess.check_output(command)))
-                files.extend(selected['files'])
-            self.assertEqual(sorted(files), self.catalog[name], name)
-        self.assertNotIn('simulation', [job['category'] for job in jobs])
+        self.assertNotIn('simulation', jobs[0]['scope'])
+        dealt = []
+        for number, job in enumerate(jobs, 1):
+            self.assertEqual(job['part'], f'{number}/{len(jobs)}')
+            files = files_of(*job['scope'].split(), '--part', job['part'])
+            self.assertEqual(files, sorted(files))
+            dealt.extend(files)
+        self.assertEqual(sorted(dealt), chosen['files'])
+        # a part of a part: the Godots of one machine
+        machine = [*jobs[0]['scope'].split(), '--part', jobs[0]['part']]
+        godots = [path for part in range(1, 5) for path in files_of(*machine, '--part', f'{part}/4')]
+        self.assertEqual(sorted(godots), files_of(*machine))
+
+    def test_a_small_choice_takes_one_machine_and_none_is_left_without_a_script(self):
+        self.assertEqual(len(selector.result(['ledger3d'], self.catalog)['matrix']['include']), 1)
+        original = selector.MACHINE_SECONDS
+        selector.MACHINE_SECONDS = 0.001
+        try:
+            chosen = selector.result(['ledger3d'], self.catalog)
+            self.assertEqual(len(chosen['matrix']['include']), len(chosen['files']))
+        finally:
+            selector.MACHINE_SECONDS = original
 
     def test_batches_pack_the_longest_suites_first_into_the_lightest_batch(self):
         times = {'a': 50, 'b': 40, 'c': 30, 'd': 20, 'e': 10}
@@ -281,21 +289,20 @@ class SelectionTests(unittest.TestCase):
             printed = subprocess.check_output(['python3', 'tools/suite_times.py', '--print', str(junit)], text=True)
             self.assertEqual(tool.log_times(printed), {'tests/ui/test_words.gd': 4.2})
 
-    def test_real_runner_batch_count_offline_and_failure_propagation(self):
+    def test_real_runner_part_offline_and_failure_propagation(self):
         with tempfile.TemporaryDirectory() as tmp:
             fake = Path(tmp, 'godot')
             fake.write_text("#!/usr/bin/env python3\nimport os, sys\nassert os.environ['CC_FORCE_OFFLINE'] == '1'\nif '--import' in sys.argv: sys.exit(0)\nif 'tools/parse_all.gd' in sys.argv: print('parse_all: 1 scripts compile'); sys.exit(0)\nfiles = next(arg for arg in sys.argv if arg.startswith('-gtest=')).split('=', 1)[1].split(',')\nassert files\nprint('Scripts', len(files))\nsys.exit(int(os.environ['FAKE_EXIT']))\n")
             fake.chmod(0o755)
-            last = json.loads(Path('tests/categories.json').read_text())['categories']['kernel-military'].get('ci_batches', 1)
-            for batch, code in [*((n, 0) for n in range(1, last + 1)), (last, 3)]:
+            for part, code in [('1/3', 0), ('3/3', 0), ('3/3', 3)]:
                 result = subprocess.run(['./run_tests.sh', '--category', 'kernel-military',
-                                         '--batch', str(batch)], capture_output=True, text=True,
+                                         '--part', part], capture_output=True, text=True,
                     env={**os.environ, 'GODOT': str(fake), 'FAKE_EXIT': str(code)})
                 self.assertEqual(result.returncode, code, result.stdout + result.stderr)
 
     def test_workflow_aggregate_rejects_every_non_successful_matrix(self):
         workflow = Path('.github/workflows/tests.yml').read_text()
-        self.assertIn('--batch "${{ matrix.batch }}"', workflow)
+        self.assertIn('${{ matrix.scope }} --part "${{ matrix.part }}"', workflow)
         self.assertIn('fail-fast: false', workflow)
         self.assertIn('TEST_TIMEOUT_SECONDS: 2100', workflow)
         aggregate = textwrap.dedent(workflow.split('  gut-tests:', 1)[1].split('        run: |', 1)[1]
@@ -348,22 +355,14 @@ class SelectionTests(unittest.TestCase):
         self.assertIn('run-gut=true', lines)
         self.assertIn('tool-tests=true', lines)
         matrix = json.loads(lines.split('matrix=', 1)[1].splitlines()[0])
-        self.assertEqual({entry['category'] for entry in matrix['include']},
+        self.assertEqual(set(matrix['include'][0]['scope'].replace('--category ', '').split()),
                          set(json.loads(Path('tests/categories.json').read_text())['categories']))
 
-    def test_batch_requires_one_category_and_valid_manifest_index(self):
-        for args in [['--batch', '1'], ['--category', 'kernel-military', '--batch', '0'],
-                     ['--category', 'kernel-military', '--batch', '5'],
-                     ['--category', 'kernel-military', '--batch', '-1'],
-                     ['--category', 'kernel-military', '--batch', 'invalid'],
-                     ['--category', 'kernel-military', '--batch', '1', '--functional'],
-                     ['--category', 'kernel-military', '--batch', '1', '--base', 'HEAD'],
-                     ['--category', 'kernel-military', '--batch', '1', '--include', 'ui'],
-                     ['--category', 'kernel-economy', '--batch', '2'],
-                     ['--test', 'tests/kernel/test_calendar.gd', '--batch', '1'],
-                     ['--category', 'kernel-military', '--category', 'ui', '--batch', '1']]:
-            with self.subTest(args=args):
-                result = subprocess.run(['python3', 'tools/select_gut_tests.py', *args], capture_output=True)
+    def test_a_part_is_one_of_n_that_all_have_scripts(self):
+        for part in ['0/2', '3/2', '-1/2', '1', 'one/2', '1/2000']:
+            with self.subTest(part=part):
+                result = subprocess.run(['python3', 'tools/select_gut_tests.py', '--category', 'kernel-military',
+                                         f'--part={part}'], capture_output=True)
                 self.assertNotEqual(result.returncode, 0)
 
     def test_every_test_is_classified_exactly_once(self):
