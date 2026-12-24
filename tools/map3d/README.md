@@ -110,6 +110,14 @@ shared by every pack and built once. The steps one by one:
    tuned by `map3d_bake.csv`'s `crane_*`, `watermill_*` and `windmill_*` keys. A type without a row in
    `map3d_houses.csv` is not placed. A crane's and a watermill's row carry their height (`y_m`), read where the
    type's `seat` is `own`. It runs by itself on the committed bake as the farmsteads do.
+   **What furnishes a place**: `tools/map3d/bake_things.py` lays, last of all and each place by a seed of its own
+   (so nothing laid before it moves), a market's cross, well and stalls (a capital's fountain), the heaps of goods on
+   the markets and behind the quays' walks, a town's smithy at the end of a street, the walled gardens behind some
+   merchants' houses, the manor house of a village that is a province's seat, the shipyard of a larger harbour, and the
+   haystacks, hay carts and woodpiles of the farmyards, the byres and the mown fields' edges, tuned by `map3d_bake.csv`'s
+   `thing_*` keys. They are rows of the place they stand in. The small ones follow the ground (`seat` `ground`): they
+   stand only where it falls less than `ground_max_drop_m` across them, and a place with no such spot goes without. A
+   garden's trees are the map's own, planted by `bake_trees.py` (`map3d_trees.csv`'s `garden_*` keys).
    The game draws farms and mills in a layer of their own (`scripts/map3d/map3d_layer_farms.gd`): only those near what the
    camera looks at (`balance.csv`'s `map3d_farm_*` keys), one batch a building type, outside the houses' budget.
    In the game `Map3DContext.houses()` gives the settlements alone and `farms()` the farms and mills; a tool or test that
