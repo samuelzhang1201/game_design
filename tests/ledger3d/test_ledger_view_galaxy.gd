@@ -554,7 +554,7 @@ func test_a_merged_link_is_as_wide_as_its_count() -> void:
 	assert_almost_eq(view.link_style.width_px(one), lerpf(lo, hi, log(2.0) / log(1.0 + ref)), 1e-5)
 	assert_almost_eq(view.link_style.width_px(many), hi, 1e-5, "at ledger_link_count_ref, as wide as a link gets")
 	var structure := _in_words("part_of", 3)
-	structure.accounts = [LedgerAccount.figure(5, "", 0)]
+	structure.accounts = [LedgerLink.Account.figure(5, "", 0)]
 	assert_almost_eq(view.link_style.width_px(structure), lerpf(lo, hi, log(4.0) / log(1.0 + ref)), 1e-5,
 		"a structure tie by its count, whatever its flow")
 

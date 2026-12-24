@@ -139,12 +139,12 @@ static func link_id_of(thread_id: String) -> String:
 func width_px(l: LedgerLink) -> float:
 	match host.look(l):
 		"tie", "kin":
-			var feel := absf(float(l.flow())) if l.flow() != LedgerAccount.IN_WORDS else 0.0
+			var feel := absf(float(l.flow())) if l.flow() != LedgerLink.Account.IN_WORDS else 0.0
 			return lerpf(host.st.repo.bal("ledger_tie_min_px"), host.st.repo.bal("ledger_tie_max_px"),
 				clampf(feel / host.st.repo.bal("ledger_tie_ref"), 0.0, 1.0))
 		"structure":
 			return count_width_px(l)
-	if l.flow() == LedgerAccount.IN_WORDS:
+	if l.flow() == LedgerLink.Account.IN_WORDS:
 		return count_width_px(l)
 	var f := float(l.flow())
 	if f <= 0.0:

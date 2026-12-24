@@ -102,7 +102,7 @@ func test_flows_merge_only_within_one_level() -> void:
 			assert_eq(l.flow(), want, "the controlled province's civil yield is the sum of its manors'")
 			assert_eq(l.accounts[0].level, "full")
 		elif l.accounts[0].level != "full":
-			assert_eq(l.flow(), LedgerAccount.IN_WORDS, "a province known in words sums to words, never a number")
+			assert_eq(l.flow(), LedgerLink.Account.IN_WORDS, "a province known in words sums to words, never a number")
 
 
 func test_an_annexed_manor_folds_into_its_new_province() -> void:
@@ -286,26 +286,26 @@ func test_the_opened_galaxys_governors_are_the_readers() -> void:
 ## brings its own words, source and level; a better one merged into words
 ## keeps the words and their source; two figures at one level sum.
 func test_a_merge_takes_the_worse_accounts_words_and_source() -> void:
-	var full := LedgerAccount.new(120, "120", "own records", 10)
-	var general := LedgerAccount.new(LedgerAccount.IN_WORDS, "hundreds", "common knowledge", 7, "general")
+	var full := LedgerLink.Account.new(120, "120", "own records", 10)
+	var general := LedgerLink.Account.new(LedgerLink.Account.IN_WORDS, "hundreds", "common knowledge", 7, "general")
 	for pair: Array in [[full, general], [general, full]]:
 		var m := _told(pair[0])
 		m.merge(_told(pair[1]))
 		assert_eq(m.count, 2)
-		assert_eq(m.flow(), LedgerAccount.IN_WORDS, "words and a figure make words")
+		assert_eq(m.flow(), LedgerLink.Account.IN_WORDS, "words and a figure make words")
 		assert_eq(m.accounts.size(), 1)
 		assert_eq(m.accounts[0].text, "hundreds", "a better account adds nothing to the words")
 		assert_eq(m.accounts[0].source, "common knowledge", "the worse account's words travel with its source")
 		assert_eq(m.accounts[0].level, "general")
 		assert_eq(m.accounts[0].day, 7)
 	var f := _told(full)
-	f.merge(_told(LedgerAccount.new(30, "30", "steward's report", 10)))
+	f.merge(_told(LedgerLink.Account.new(30, "30", "steward's report", 10)))
 	assert_eq(f.flow(), 150)
 	assert_eq(f.accounts[0].text, Intel.num(150))
 	assert_eq(f.accounts[0].source, "own records", "a tie keeps the first source")
 
 
-func _told(account: LedgerAccount) -> LedgerLink:
+func _told(account: LedgerLink.Account) -> LedgerLink:
 	var l := LedgerLink.new()
 	l.accounts = [account]
 	return l

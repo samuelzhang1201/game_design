@@ -99,9 +99,9 @@ func test_the_intel_gate_blurs_what_the_crown_does_not_control() -> void:
 	assert_ne(other, "", "the realm has a province the crown does not control")
 	var cell := int(MapManors.manors_of_province(data, other, s)[0])
 	var id := "manor:%d" % cell
-	var acc: LedgerAccount = _link(Ledger.snapshot(data, s, "economy", {"id": id}), "yields_civil").accounts[0]
+	var acc: LedgerLink.Account = _link(Ledger.snapshot(data, s, "economy", {"id": id}), "yields_civil").accounts[0]
 	assert_eq(acc.level, "general")
-	assert_eq(acc.value, LedgerAccount.IN_WORDS, "words, not a figure")
+	assert_eq(acc.value, LedgerLink.Account.IN_WORDS, "words, not a figure")
 	Intel.dev_all = true
 	acc = _link(Ledger.snapshot(data, s, "economy", {"id": id}), "yields_civil").accounts[0]
 	assert_eq(acc.level, "full")
@@ -119,13 +119,13 @@ func test_a_tie_is_never_a_belief_word() -> void:
 	var cell := int(MapManors.manors_of_province(data, other, s)[0])
 	var id := "manor:%d" % cell
 	var snap := Ledger.snapshot(data, s, "economy", {"id": id})
-	var acc: LedgerAccount = _link(snap, "part_of").accounts[0]
+	var acc: LedgerLink.Account = _link(snap, "part_of").accounts[0]
 	assert_eq(Words.text(data, s, acc.text), "")
-	assert_eq(acc.value, LedgerAccount.TIE)
+	assert_eq(acc.value, LedgerLink.Account.TIE)
 	assert_eq(acc.level, "general")
 
 func test_the_type_level_is_the_crowns_own_record() -> void:
-	var acc: LedgerAccount = _link(Ledger.snapshot(data, s, "economy", {}), "taxed").accounts[0]
+	var acc: LedgerLink.Account = _link(Ledger.snapshot(data, s, "economy", {}), "taxed").accounts[0]
 	assert_eq(acc.level, "full")
 	assert_eq(Words.text(data, s, acc.source), "own records")
 
@@ -188,7 +188,7 @@ func test_a_spy_report_on_a_manors_tax_reaches_its_taxed_thread() -> void:
 	MissiveLog.add(data, s, MissiveLog.make("spy", "credible", s.absolute_day(),
 		MapTarget.manor(cell, MapManors.code_of(data, cell)).placed(at), "A spy report",
 		[MissiveLog.span("tax", "Tax", 40, 60)]))
-	var acc: LedgerAccount = _link(Ledger.snapshot(data, s, "economy", {"id": "manor:%d" % cell}),
+	var acc: LedgerLink.Account = _link(Ledger.snapshot(data, s, "economy", {"id": "manor:%d" % cell}),
 		"taxed")["accounts"][0]
 	assert_eq(Words.text(data, s, acc.source), "spy", "the report's own kind")
 	assert_string_contains(Words.text(data, s, acc.text), "40")

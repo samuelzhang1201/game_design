@@ -22,7 +22,7 @@ func _flow() -> void:
 	s.supply_lines[code] = SupplyLines.new_record(town, 1200, 1)
 	s.supply_lines[code]["state"] = SupplyLines.FLOWING
 
-func _run(link_id: String, id: String) -> Array[LedgerReading]:
+func _run(link_id: String, id: String) -> Array[LedgerLink.Reading]:
 	for row: Dictionary in repo.ledger_links:
 		if String(row["link_id"]) == link_id:
 			return LedgerResolvers.run(row, repo, s, {"id": id} if id != "" else {})
@@ -91,7 +91,7 @@ func test_stocks_runs_manor_to_town() -> void:
 	# a town reads every manor of its catchment, in cell order
 	var mine: Array = cells.filter(func(c: int) -> bool: return String(catch[c]) == String(catch[cell]))
 	var from_town := _run("stocks", "town:" + String(catch[cell]))
-	assert_eq(from_town.map(func(l: LedgerReading) -> String: return l.from),
+	assert_eq(from_town.map(func(l: LedgerLink.Reading) -> String: return l.from),
 		mine.map(func(c: int) -> String: return "manor:%d" % c))
 	for l in from_town:
 		assert_eq(l.flow, int(RealmEconomy.line_of(repo, s, int(l.from.substr(6)))["strategic"]))

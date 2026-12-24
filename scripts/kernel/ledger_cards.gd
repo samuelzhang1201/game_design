@@ -225,7 +225,7 @@ static func _line(repo: DataRepository, state: GameState, l: LedgerLink, node_id
 	var accs := l.accounts
 	if accs.size() > 1:  # accounts that differ are all named
 		var each: Variant = _account(accs[0], today)
-		for acc: LedgerAccount in accs.slice(1):
+		for acc: LedgerLink.Account in accs.slice(1):
 			each = Msg.make("ledger.card.or_account", {"first": each, "next": _account(acc, today)})
 		return Msg.make("ledger.card.accounts_differ", {"head": head, "accounts": each})
 	return head if accs.is_empty() else Msg.make("ledger.card.account", {"head": head, "account": _account(accs[0], today)})
@@ -233,7 +233,7 @@ static func _line(repo: DataRepository, state: GameState, l: LedgerLink, node_id
 
 ## "1,240 · own records" / "thousands · common knowledge, 3 days ago": a
 ## message; its text and source are each a String or a message.
-static func _account(acc: LedgerAccount, today: int) -> Dictionary:
+static func _account(acc: LedgerLink.Account, today: int) -> Dictionary:
 	var age := today - acc.day
 	var when: Variant = "" if age <= 0 else (Msg.make("ledger.card.yesterday") if age == 1 else Msg.make("ledger.card.days_ago", {"n": age}))
 	if Msg.is_blank(acc.text):
