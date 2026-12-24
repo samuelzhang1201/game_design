@@ -29,7 +29,7 @@
   "routes": [
     {"patterns": ["scripts/ui/*", "scenes/screens/*", "scenes/hud/*", "scenes/panels/*"], "categories": ["ui", "map3d", "ledger3d", "war_room"]},
     {"patterns": ["scripts/map3d/*", "scenes/map3d/*", "tools/map3d/*"], "categories": ["kernel-economy", "map3d", "ui"]},
-    {"patterns": ["scripts/ledger3d/*", "scenes/ledger3d/*", "tools/ledger/*"], "categories": ["kernel-economy", "ledger3d", "ui"]},
+    {"patterns": ["scripts/ledger3d/*", "scenes/ledger/*", "tools/ledger/*"], "categories": ["kernel-economy", "ledger3d", "ui"]},
     {"patterns": ["scripts/war_room/*", "scenes/war_room/*", "tools/war_room/*"], "categories": ["kernel-military", "war_room", "ui"]},
     {"patterns": ["scripts/llm/*"], "categories": ["kernel-core", "ui"]},
     {"patterns": ["export_presets.cfg", "addons/bkw_export/*"], "categories": ["kernel-core"]},

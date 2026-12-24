@@ -26,6 +26,7 @@ class SelectionTests(unittest.TestCase):
     def test_repository_plumbing_needs_no_godot(self):
         self.assertEqual(self.select('.gitignore', '.superpowers/session-handovers/a.json')['files'], [])
         self.assertEqual(self.select('.claude/settings.json', '.claude/hooks/session-start.sh')['files'], [])
+        self.assertEqual(self.select('.github/workflows/a_new_one.yml', 'docs/art_team/a.png', '.editorconfig')['files'], [])
         self.assertNotEqual(self.select('.gitignore', 'data/economy/balance.csv')['files'], [])
 
     def test_runtime_prose_and_data_are_functional(self):
@@ -40,6 +41,12 @@ class SelectionTests(unittest.TestCase):
         self.assertIn('ui', self.select('scripts/ui/top_bar.gd')['categories'])
         self.assertIn('kernel-military', self.select('scripts/kernel/army_conduct.gd')['categories'])
         self.assertEqual(self.select('export_presets.cfg')['categories'], [selector.category_of('tests/kernel/test_export_files.gd')])
+
+    def test_every_route_leads_from_files_that_exist(self):
+        tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT, text=True).split('\0')
+        for route in selector.MANIFEST['routes']:
+            for pattern in route['patterns']:
+                self.assertTrue(any(selector.matches(path, [pattern]) for path in tracked), pattern)
 
     def test_unknown_runtime_and_shared_fixtures_are_conservative(self):
         for path in ['new_runtime/file.bin', 'scripts/new_mode.gd', 'project.godot']:

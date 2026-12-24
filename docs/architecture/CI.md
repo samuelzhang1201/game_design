@@ -32,7 +32,7 @@ A job that fails without naming a test, such as a crash or a deadline, is listed
 | UI, map, ledger, war room or model code, the export | the categories its route names, and `source-scan` |
 | Kernel, `data/`, assets, `game_story/`, anything unknown | every functional category |
 | A test, deleted ones included | its category, and `source-scan` |
-| Documents, the harness itself, a script or shader changed only in its comments, `tools/**/*.py` without a route | no GUT |
+| `docs/`, `.github/` and other dot files, documents, the harness itself, a script or shader changed only in its comments, `tools/**/*.py` without a route | no GUT |
 
 Several changes run the union. A test file that no pattern matches fails the selector.
 
