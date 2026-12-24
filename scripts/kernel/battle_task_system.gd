@@ -386,15 +386,14 @@ static func deliver_task(repo: DataRepository, state: GameState, order_id: Strin
 ## Pure movement preview, shared by ordinary travel and clearance halts. Limit
 ## the actual detoured polyline before publishing a stop, never move a receipt.
 static func pursuit_walk(repo: DataRepository, state: GameState, unit: String,
-		entry: Dictionary, here: Vector2i, path: Array, step: int) -> Dictionary:
+		entry: Dictionary, here: Vector2i, path: Array, step: int) -> MarchWalk:
 	var record := current(state, unit)
 	var active: bool = not record.is_empty() and record["status"] == "received" and record.has("pursuit") \
 		and not bool(entry.get("battle_retreat", false)) and int(entry.get("disengaging", 0)) != 1
 	active = active and (int(record.get("request", {}).get("max_route_m", 0)) > 0 \
 		or String(record.get("request", {}).get("region", "")) != "")
 	var walked := MarchRoute.walk(here, path, step)
-	walked["pursuit_reason"] = ""
-	walked["limited"] = active
+	walked.limited = active
 	if not active:
 		return walked
 	var request: Dictionary = record["request"]
@@ -415,15 +414,13 @@ static func pursuit_walk(repo: DataRepository, state: GameState, unit: String,
 	var allowance := limit
 	while true:
 		walked = MarchRoute.walk(here, path, limit)
-		var traversed: Array = walked["passed"].duplicate()
-		traversed.append(walked["at"])
-		var actual := ceili(MarchRoute.length_from(here, traversed))
-		var exit_m := MarchPath.region_exit(repo, state, here, traversed, region) if region != "" else -1.0
+		var actual := walked.metres_from(here)
+		var exit_m := MarchPath.region_exit(repo, state, here, walked.passed + [walked.at], region) if region != "" else -1.0
 		if limit == 0 or (actual <= allowance and exit_m < 0.0):
 			break
 		limit -= 1
-	walked["pursuit_reason"] = reason
-	walked["limited"] = true
+	walked.stopped_by = reason
+	walked.limited = true
 	return walked
 
 

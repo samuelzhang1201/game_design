@@ -145,13 +145,13 @@ func test_a_retreating_column_gives_up_its_deployed_clearance() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var column := String(EnemyAi.regiments_of(state, Play.host(repo, "main"))[0])
 	Drawn.set_arm(repo, state, column, "infantry", 50)
-	var undeployed := int(MarchClearance.clearance_blockers(repo, state)["r"][column])
+	var undeployed := MarchGround.of(repo, state).unit(column).radius
 	assert_lt(undeployed, 1500, "a small column")
 	var entry: Dictionary = state.foes[column]
 	state.battles = [{"id": 1, "att": [column], "def": []}]
-	assert_eq(int(MarchClearance.clearance_blockers(repo, state)["r"][column]), 1500, "the ground it holds")
+	assert_eq(MarchGround.of(repo, state).unit(column).radius, 1500, "the ground it holds")
 	entry["battle_retreat"] = true
-	assert_eq(int(MarchClearance.clearance_blockers(repo, state)["r"][column]), undeployed, "the ground it is leaving")
+	assert_eq(MarchGround.of(repo, state).unit(column).radius, undeployed, "the ground it is leaving")
 
 
 ## An enemy standing on the road halts an ordinary march, but a withdrawing
@@ -174,15 +174,15 @@ func test_only_a_withdrawing_column_goes_round_an_enemy_on_its_road() -> void:
 	entry.order = ArmySystem.ORDER_MARCH
 	entry.dest_x_m = aim.x
 	entry.dest_y_m = aim.y
-	var verdict := func() -> String:
-		return String(MarchClearance.clearance(repo, state, column, entry, here, [aim], 40000.0, MarchClearance.clearance_blockers(repo, state)).kind)
+	var verdict := func() -> MarchClearance.Verdict.Kind:
+		return MarchClearance.clearance(repo, state, column, entry, here, [aim], 40000.0, MarchGround.of(repo, state)).kind
 	assert_eq(state.ai_hosts[host].mode, "ASSEMBLE", "a host not going home")
-	assert_eq(verdict.call(), "halt", "an ordinary march stands before the enemy")
+	assert_eq(verdict.call(), MarchClearance.Verdict.Kind.HALT, "an ordinary march stands before the enemy")
 	entry.battle_retreat = true
-	assert_eq(verdict.call(), "detour", "a column retreating from a battle")
+	assert_eq(verdict.call(), MarchClearance.Verdict.Kind.ROUND, "a column retreating from a battle")
 	entry.erase("battle_retreat")
 	entry.disengaging = 1
-	assert_eq(verdict.call(), "detour", "a column falling back after its battle")
+	assert_eq(verdict.call(), MarchClearance.Verdict.Kind.ROUND, "a column falling back after its battle")
 	entry.erase("disengaging")
 	state.ai_hosts[host].mode = "RETREAT"
-	assert_eq(verdict.call(), "detour", "a column of a host going home")
+	assert_eq(verdict.call(), MarchClearance.Verdict.Kind.ROUND, "a column of a host going home")

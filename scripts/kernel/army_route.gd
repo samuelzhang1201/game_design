@@ -487,11 +487,11 @@ static func march_days_between(repo: DataRepository, state: GameState, code: Str
 static func _days_walking(repo: DataRepository, state: GameState, code: String, entry: Dictionary,
 		day: int, max_days: int = -1) -> int:
 	var cap := _days_cap(repo, max_days)
-	var held: Array = []
 	for n in range(1, cap + 1):
-		if ArmyMarch.march_one(repo, state, code, entry, day + n - 1, {}, [], 1, 0, -1, -1, [], held):
+		var walked := ArmyMarch.march_one(repo, state, code, entry, day + n - 1)
+		if walked.arrived:
 			return n
-		if not held.is_empty():
+		if walked.held:
 			# ponytail: nothing in a forecast ends the battle, so a held column never
 			# arrives — the cap at once, not cap days of rigid steps (minutes of
 			# work while the march confirm waits). A step refused only at today's pace is not retried.

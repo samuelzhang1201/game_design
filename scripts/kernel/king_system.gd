@@ -188,9 +188,9 @@ static func _advance(repo: DataRepository, state: GameState, step: int) -> void:
 		king["travel_state"] = "stationary"
 		return
 	var walked := MarchRoute.walk(here, path, step)
-	king["x_m"] = (walked["at"] as Vector2i).x
-	king["y_m"] = (walked["at"] as Vector2i).y
-	king["route"] = MarchRoute.to_pairs(walked["path"])
+	king["x_m"] = walked.at.x
+	king["y_m"] = walked.at.y
+	king["route"] = MarchRoute.to_pairs(walked.ahead)
 	king["travel_state"] = "rendezvous" if follow_code != "" else "travelling"
 
 

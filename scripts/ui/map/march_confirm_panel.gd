@@ -61,10 +61,10 @@ func _ready() -> void:
 	_cancel.pressed.connect(func() -> void: cancelled.emit())
 
 
-## Fill it: `rows` are MarchPlan.carry_rows ([] for a fleet, which carries no
+## Fill it: `rows` are its loads ([] for a fleet, which carries no
 ## train), `carry` the load pressed; each button a {label, hint, why} — a
 ## non-empty `why` greys it out and is its tooltip.
-func show_plan(title: String, sub: String, rows: Array, carry: int, commit: Dictionary,
+func show_plan(title: String, sub: String, rows: Array[MarchLoad], carry: int, commit: Dictionary,
 		add: Dictionary, cancel: Dictionary) -> void:
 	_title.text = title
 	_sub.text = sub
@@ -77,7 +77,7 @@ func show_plan(title: String, sub: String, rows: Array, carry: int, commit: Dict
 
 
 ## New figures for the same loads (the route was bent), the pressed one kept.
-func refresh(title: String, sub: String, rows: Array, add: Dictionary) -> void:
+func refresh(title: String, sub: String, rows: Array[MarchLoad], add: Dictionary) -> void:
 	_title.text = title
 	_sub.text = sub
 	_fill(rows)
@@ -261,33 +261,31 @@ func place_near(global_px: Vector2, route := Rect2(), map := Rect2(), blocked: A
 	placed.emit()
 
 
-func _fill(rows: Array) -> void:
+func _fill(rows: Array[MarchLoad]) -> void:
 	for row: Node in _rows.get_children():
 		if row != _proto:
 			_rows.remove_child(row)
 			row.queue_free()
 	_head.visible = not rows.is_empty()
 	_rows.visible = not rows.is_empty()
-	for r: Dictionary in rows:
+	for carried: MarchLoad in rows:
 		var row := _proto.duplicate() as Control
 		row.visible = true
-		row.set_meta("days", int(r["days"]))
+		row.set_meta("days", carried.days)
 		var pick_btn := row.get_node("Pick") as Button
-		pick_btn.text = Words.text(session.kernel.data, session.kernel.state, r["label"])
+		pick_btn.text = Words.text(session.kernel.data, session.kernel.state, carried.label)
 		pick_btn.button_group = _group
-		pick_btn.button_pressed = int(r["days"]) == _carry
-		var days := int(r["days"])
+		pick_btn.button_pressed = carried.days == _carry
+		var days := carried.days
 		pick_btn.toggled.connect(func(on: bool) -> void:
 			if on and _carry != days:
 				_carry = days
 				carry_changed.emit(days))
-		var arrive := int(r["arrive"])
-		(row.get_node("Arrive") as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.map.days", {"n": arrive})
-		# the load's days are its button; its supplies last them (MarchPlan's `lasts`)
-		(row.get_node("Stores") as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.map.supplies", {"units": UiPalette.format_int(int(r["units"]))})
-		var short := int(r["short"])
-		(row.get_node("Short") as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.map.runs_short", {"n": short}) \
-			if short > 0 else ""
+		(row.get_node("Arrive") as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.map.days", {"n": carried.arrive})
+		# the load's days are its button; its supplies last them (MarchLoad.lasts)
+		(row.get_node("Stores") as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.map.supplies", {"units": UiPalette.format_int(carried.units)})
+		(row.get_node("Short") as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.map.runs_short", {"n": carried.short}) \
+			if carried.short > 0 else ""
 		_rows.add_child(row)
 	reset_size()
 

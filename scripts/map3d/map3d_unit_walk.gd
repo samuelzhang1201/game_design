@@ -93,10 +93,10 @@ func day_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, code: 
 	if not _days.has(code) or _days[code]["key"] != key:
 		var here := target_xz(ctx, game, Units.row(ctx.repo, code, game.state()))
 		var marches := st != null and String((st.regiments.get(code, {}) as Dictionary).get("order", "")) == ArmySystem.ORDER_MARCH
-		var blockers: Dictionary = game.per_revision(&"march_blockers", func() -> Dictionary:
-			return MarchClearance.clearance_blockers(ctx.repo, st)) if marches else {}  # only a march reads them
+		var ground: MarchGround = game.per_revision(&"march_ground", func() -> MarchGround:
+			return MarchGround.of(ctx.repo, st)) if marches else null  # only a march reads it
 		_days[code] = Map3DUnits.day_march(ctx.repo, st, code, ctx.meta, here, _shown_xz.get(code, here),
-			game.march_share(), blockers)
+			game.march_share(), ground)
 		_days[code]["key"] = key.duplicate(true)
 		var day: Dictionary = _days[code]
 		day["stands"] = (day["to"] as Vector2).distance_to(here) < 0.5

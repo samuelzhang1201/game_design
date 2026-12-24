@@ -679,3 +679,23 @@ in a variable across a command is the old one. New in the suite: `StateTx.check_
 
 A branch in progress renames the calls above; one that writes a roster takes it with
 `edit_of`.
+
+## The march's records are classes
+
+**Date:** 2026-12-24. Issue #1181.
+
+A day's march passed a table of sixteen columns about who stands where, answered in Dictionaries whose
+keys depended on the answer, and filled in arrays its caller handed it. Each is a class now, `null` when
+there is none. None of them is saved, and every column walks as it did.
+
+| Was | Now |
+|---|---|
+| `MarchClearance.clearance_blockers(repo, state)`: `codes`, `pos`, `r`, `side`, `realm`, `moving`, `battle`, ... | `MarchGround.of(repo, state)`: `units`, `unit(code)` with its `at`, `radius`, `realm`, `marching`, `battle_id` |
+| `MarchClearance.note_place`, `enemies` | `ground.moved(code, entry)`, `ground.enemies(a, b)` |
+| `MarchClearance.hostile(relations, a, b)`, and the same table built in `BattleMerge` | `RealmFeuds.at_war(a, b)` |
+| `clearance(...)`: `{kind: "free" \| "halt" \| "detour" \| "wait", ...}` | `MarchClearance.Verdict`, its kind `FREE`, `HALT`, `ROUND` or `WAIT` |
+| `first_entry` -> `{}`, `detour` -> `{kind: "route" \| "wait", ...}` | `Meeting` or `null`; `Detour`, `is_open()` |
+| `MarchRoute.walk`, `BattleTaskSystem.pursuit_walk` -> `{at, path, passed, pursuit_reason, limited}` | `MarchWalk`: `at`, `ahead`, `passed`, `stopped_by`, `limited` |
+| `ArmyMarch.march_one(..., passed_out, ..., travelled_out, held_out) -> bool` | `march_one(...) -> MarchWalk`: `arrived`, `passed`, `metres`, `held` |
+| `ArmyMarch.march_ahead(..., passed) -> Vector2i` | `-> MarchWalk`, its `at` |
+| `MarchPlan.carry_rows`, `group_rows` | `MarchLoad.of`, `MarchLoad.together` |
