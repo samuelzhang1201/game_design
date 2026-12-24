@@ -28,8 +28,8 @@ const GUILDMASTER := "char_guildmaster_tessa"
 ## retired (validate_formation says why). `executes` is what everything asks
 ## before it offers, promises or charges an order; a code leaves its list with
 ## the change that builds it.
-const UNBUILT := ["CHARACTER_INVESTIGATE", "COUNCIL_DEBATE_RULE", "COURT_MARRIAGE",
-	"GUARD_ADJUST", "RECRUIT_COURTIER", "SEAT_UNLOCK"]
+const UNBUILT := ["CHARACTER_INVESTIGATE", "COURT_MARRIAGE", "GUARD_ADJUST",
+	"RECRUIT_COURTIER", "SEAT_UNLOCK"]
 const RETIRED := ["BATTLE_FORMATION"]
 ## The kinds of area task (`task_kinds`) that nothing carries out yet: the same rule, one level down.
 const UNBUILT_TASKS := ["destroy", "raid", "siege"]
@@ -84,6 +84,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 	var not_his := HouseLevies.order_refusal(data, state, req)
 	if not Msg.is_ok(not_his):
 		return not_his
+	if req.action_code == CouncilDebates.RULE:   # its cooldown is the council's rest: no debate stands in it
+		return CouncilDebates.refusal(state, req.params)
 	if state.cooldowns.get(req.action_code, 0) > state.tick:
 		return Msg.make("order.refused.cooldown", {"action": DataRepository.authored(row, "label"), "tick": int(state.cooldowns[req.action_code])})
 	# The cost row's gold counts too (the clerks' fees, the factor's fee...),
@@ -497,6 +499,8 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			_apply(state, effects, "legitimacy", data.bal("spy_legitimacy_gain"), Msg.make("outcome.spy.rumours_answered"))
 		"COUNCIL_CONSULT":
 			pass  # outcome record only; the Voicer renders the consult
+		CouncilDebates.RULE:
+			effects.append_array(CouncilDebates.rule(data, state, str(req.params["side"])))
 		"CHARACTER_REWARD":
 			var c: Character = state.characters[req.target]
 			var gain := int(data.bal("reward_opinion"))
@@ -863,11 +867,9 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 	var cd := int(row.get("cooldown_ticks", 0))
 	if cd > 0:
 		state.cooldowns[req.action_code] = state.tick + cd
-	var drift := OpinionDrift.apply(data, state,
-		OpinionDrift.signature_for(data, req.action_code, sig_params), named)
+	var drift := __judge(state, req.action_code, sig_params, decreed)
 	if req.action_code == FactionOrders.NEGOTIATE:   # the law is judged beside the bargain
-		drift.append_array(OpinionDrift.apply(data, state, OpinionDrift.signature_for(data, LawSystem.ACTION, decreed),
-			DataRepository.label_of_code(data.actions, LawSystem.ACTION)))
+		drift.append_array(__judge(state, LawSystem.ACTION, decreed, decreed))
 	if not decreed.is_empty() and not decreed.has("resend"):
 		drift.append_array(DevelopmentSystem.decree_opinions(data, state,
 			String(decreed["law"]), String(decreed["value"])))
@@ -1057,6 +1059,18 @@ func _courier_fee(state: GameState, effects: Array[Effect], c: Courier, what: Va
 		Msg.make("outcome.courier.fee_to", {"what": what}))
 	var days := CourierSystem.days_left(data, state, c)
 	effects.append(Effect.Note.new("army", Msg.make("outcome.courier.rides_to", {"what": what, "n": days})))
+
+## What the council thinks of an order `code` with `params` moves its opinions, and may set two
+## ministers against each other (CouncilDebates), over the law itself where one was `decreed`: a
+## decree sent again carries no value (`_decree`), and moves nobody.
+func __judge(state: GameState, code: String, params: Dictionary, decreed: Dictionary) -> Array[Change.OfOpinion]:
+	var sig := OpinionDrift.signature_for(data, code, params)
+	var named: Variant = DataRepository.label_of_code(data.actions, code)
+	var drift := OpinionDrift.apply(data, state, sig, named)
+	var over: Variant = LawEffects.phrase(String(decreed["law"]), String(decreed["value"])) if decreed.has("value") else named
+	CouncilDebates.open(data, state, code, over, sig, drift)
+	return drift
+
 
 ## How the ruler spoke moves the opinion of everyone he spoke to; his promises are kept in the state.
 func apply_court_reaction(answer: CourtAnswer, state: GameState) -> void:

@@ -241,6 +241,7 @@ func test_an_outcome_is_saved_again_as_it_was_loaded() -> void:
 func test_the_state_names_the_fields_that_hold_records() -> void:
 	var s := Corpus.build("opening")
 	s.pending_event = PendingEvent.of("c0_01")   # null while nothing waits
+	s.debate = CouncilDebate.new()   # null while nobody argues
 	for p: Dictionary in s.get_property_list():
 		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			var value: Variant = s.get(p["name"])
