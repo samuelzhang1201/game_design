@@ -867,7 +867,7 @@ func test_a_supply_line_into_a_besieged_town_is_cut() -> void:
 		TownStores.take(s, town, k, 1000000)   # the town itself has nothing left to give
 	TownStores.sync_metrics(repo, s)
 	s.supply_lines[g] = SupplyLines.new_record(dep, 1000, 1)
-	s.supply_lines[g]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(s, g).state = SupplyLines.FLOWING
 	Regiment.edit_of(s, g).supplies = 0
 	var rec := Siege.ensure_for(repo, s, main)
 	var route := SupplyLines.road_px(repo, s, g, dep)
@@ -885,7 +885,7 @@ func test_a_supply_line_into_a_besieged_town_is_cut() -> void:
 		var kingdom := String(Units.row(repo, EnemyAi.regiments_of(s, main)[0])["kingdom_code"])
 		assert_eq(String(cut[0]["by"]), kingdom, "by the besiegers' kingdom")
 		assert_eq(String(cut[0].get("host", "")), main, "the host that holds the road")
-	assert_eq(String(s.supply_lines[g]["state"]), SupplyLines.CUT)
+	assert_eq(String(s.supply_lines[g].state), SupplyLines.CUT)
 	assert_eq(int(s.regiments[g].supplies), 0, "nothing came through")
 	assert_eq(SupplyLines.day_step(repo, s).filter(func(e: Dictionary) -> bool:
 		return String(e["type"]) == "cut").size(), 0, "said once")

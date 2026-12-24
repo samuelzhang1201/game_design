@@ -730,11 +730,11 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 					effects.append(Effect.Note.new("army", Msg.make("outcome.supply.wagons_leave", {"regiment": code, "town": town, "days": int(set_out["days"])})))
 		"SUPPLY_POINT_CLEAR":
 			var code := String(req.params["regiment"])
-			var town := String(SupplyLines.line(state, code)["town"])
+			var town := SupplyLines.town_of(state, code)
 			var c := _send_supply(state, effects, code, {"action_code": "SUPPLY_POINT_CLEAR", "town": town},
 				town, false, Msg.make("outcome.carry.stop_wagons", {"town": town}),
 				Msg.make("outcome.carry.to_town_stop", {"town": town}))
-			SupplyLines.line(state, code)["order_id"] = int(c["id"])
+			SupplyLine.edit_of(state, code).order_id = int(c["id"])
 		"SUPPLY_CARRY_SET":
 			var code := String(req.params["regiment"])
 			_send_courier(state, effects, code, {"action_code": "SUPPLY_CARRY_SET",
