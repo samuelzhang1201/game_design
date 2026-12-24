@@ -27,7 +27,6 @@ func _open(r: GameRoot) -> LedgerScreen:
 func test_the_ledger_opens_on_the_whole_galaxy() -> void:
 	var r: GameRoot = await _court()
 	var screen := await _open(r)
-	assert_eq(String(screen.snapshot()["lens"]), "galaxy")
 	assert_eq(screen.lens(), "all")
 	assert_eq(screen.view().cluster(), "all")
 	assert_eq((screen.snapshot()["nodes"] as Array).size(),

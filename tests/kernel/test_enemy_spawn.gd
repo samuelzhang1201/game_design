@@ -226,7 +226,7 @@ func test_supply_lines_and_ledger_do_not_see_foes() -> void:
 	for row: Dictionary in repo.ledger_links:
 		if String(row["status"]) != "live":
 			continue
-		var out := str(LedgerResolvers.run(row, repo, s, {}))
+		var out := str(LedgerResolvers.run(row, repo, s))
 		for rc: String in foes:
 			assert_false(out.contains(rc), "%s names %s" % [row["link_id"], rc])
 	for nm: String in ["regiments"]:

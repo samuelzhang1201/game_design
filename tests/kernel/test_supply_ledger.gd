@@ -25,7 +25,7 @@ func _flow() -> void:
 func _run(link_id: String, id: String) -> Array[LedgerLink.Reading]:
 	for row: Dictionary in repo.ledger_links:
 		if String(row["link_id"]) == link_id:
-			return LedgerResolvers.run(row, repo, s, {"id": id} if id != "" else {})
+			return LedgerResolvers.run(row, repo, s, id)
 	return []
 
 func test_no_line_no_plan_row() -> void:

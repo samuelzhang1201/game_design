@@ -18,40 +18,41 @@ func test_a_thing_the_map_knows_opens_the_maps_own_card() -> void:
 	var code := String(reg["regiment_code"])
 	assert_eq(str(LedgerCards.carded(data, s, "regiment:" + code)), str(MapTarget.regiment(code)))
 
-func test_a_type_card_lists_its_threads_with_their_sources() -> void:
-	var snap := Ledger.snapshot(data, s, "economy", {})
-	var e := LedgerCards.entry(data, s, "type:civil_goods", snap)
+func test_a_pools_card_lists_its_threads_with_their_sources() -> void:
+	var e := LedgerCards.entry(data, s, "type:civil_goods", Ledger.galaxy(data, s, {}))
 	assert_eq(Words.text(data, s, e.title), "Civil goods")
 	var joined := "\n".join(Words.each(data, s, e.lines))
 	assert_string_contains(joined, "own records")
 	assert_false(joined.contains("%"), "no numeric credibility")
 
 func test_a_type_not_yet_built_says_so() -> void:
-	var e := LedgerCards.entry(data, s, "type:faction", Ledger.snapshot(data, s, "all", {}))
+	var e := LedgerCards.entry(data, s, "type:faction", Ledger.galaxy(data, s, {}))
 	assert_string_contains("\n".join(Words.each(data, s, e.lines)), "Not yet built (PRD Step 5)")
 
 func test_a_thread_card_names_its_governor() -> void:
 	var chancellor := String(s.council.get("chancellor", ""))
 	assert_ne(chancellor, "", "a fresh reign fills the chancellor's seat")
-	var snap := Ledger.snapshot(data, s, "economy", {})
+	var home := "province:" + MapManors.home_province(data, s)
 	var taxed: LedgerLink
-	for l: LedgerLink in snap["links"]:
-		if l.type == "taxed":
+	for l: LedgerLink in Ledger.galaxy(data, s, {})["links"]:
+		if l.type == "taxed" and l.from == home:
 			taxed = l
-	assert_not_null(taxed, "the economy lens draws the tax thread")
+	assert_not_null(taxed, "the home province pays its tax")
 	assert_eq(taxed.governor, chancellor)
 	var e := LedgerCards.thread_entry(data, s, taxed)
-	assert_eq(Words.text(data, s, e.title), "Manors pays tax Gold")
+	assert_string_ends_with(Words.text(data, s, e.title), "pays tax Gold")
 	assert_has(Array(Words.each(data, s, e.lines)), "Governed by " + (s.characters[chancellor] as Character).display_name)
 
 ## A thread not yet built names the milestone that lights it.
 func test_a_planned_thread_names_its_milestone() -> void:
-	for l: LedgerLink in Ledger.snapshot(data, s, "all", {})["links"]:
+	var cell := int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
+	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
+	for l: LedgerLink in Ledger.galaxy(data, s, {})["links"]:
 		if l.type == "faction_governs":
 			var e := LedgerCards.thread_entry(data, s, l)
 			assert_has(Array(Words.each(data, s, e.lines)), "Not yet built (PRD Step 5): lit when factions exist")
 			return
-	fail_test("the all lens draws the planned faction_governs thread")
+	fail_test("the picture draws the planned faction_governs thread to a workshop")
 
 func test_show_on_map_has_a_place_for_places_only() -> void:
 	var home := MapManors.home_province(data, s)
@@ -80,7 +81,7 @@ func test_a_provinces_card_names_what_it_folds() -> void:
 		{"nodes": [{"id": "province:x", "folded": {"town": 1, "manor": 3}}], "links": []})
 	assert_has(Array(Words.each(data, s, one.lines)), "Folds 3 manors, 1 town", "in the types' order, one named as one")
 	assert_false("\n".join(Array(Words.each(data, s, LedgerCards.entry(data, s, "province:" + home, {}).lines))).contains("Folds"),
-		"a snapshot with nothing folded says nothing of it")
+		"a picture with nothing folded says nothing of it")
 
 
 func test_a_merged_thread_names_how_many_it_stands_for() -> void:
