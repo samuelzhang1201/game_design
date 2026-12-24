@@ -143,7 +143,7 @@ static func note_interception(repo: DataRepository, state: GameState, battle: Ba
 	var reason := Msg.make("army.task.flank_obstructed", {"items": enemies.map(
 		func(code: String) -> Dictionary: return Msg.make("words.regiment", {"regiment": code}))}) if not enemies.is_empty() else Msg.make("army.task.interception_cleared")
 	record["obstruction"] = {"active": not enemies.is_empty(), "units": enemies,
-		"battle_id": int(battle.id), "day": state.absolute_day(), "reason": reason}
+		"battle_id": battle.id if battle != null else -1, "day": state.absolute_day(), "reason": reason}
 	_transition(state, record, "received", reason)
 
 

@@ -251,6 +251,8 @@ static func surrender(repo: DataRepository, state: GameState, battle: Battle, si
 		var left := KingSystem.safe_departure(repo, candidate, int(battle.id))
 		# saved with the surrender
 		king_departure = {"status": "ok"} if left.is_ok() else {"status": "error", "error": left.error}
+	# Of what the work wrote on the battle only the book's personnel entries are taken, below.
+	candidate.battles.assign(state.battles)
 	tx.commit(["military_cohorts", "military_rosters", "military_events", "prisoner_batches",
 		"prisoner_events", "king_state"])
 	battle = BattleSystem.edit_by_id(state, int(battle.id))   # the commit may have moved the record
