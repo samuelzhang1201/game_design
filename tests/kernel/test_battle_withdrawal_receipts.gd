@@ -126,11 +126,11 @@ func test_a_rout_told_by_a_withdrawal_event_pays_spoils_once() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var host := Play.host(repo, "main")
 	var column := String(EnemyAi.regiments_of(state, host)[0])
-	state.ai_hosts[host]["plunder"] = 600
+	state.ai_hosts[host].plunder = 600
 	var strategic := float(state.metrics["strategic"])
 	var event := {"kind": "withdrawal", "battle_id": 1, "town": "", "place_x_m": 0, "place_y_m": 0, "left": [{"code": column, "side": "att", "why": "withdrawn"}]}
 	assert_eq(RaidSystem.settle_day(repo, state, [event]).filter(func(e: Dictionary) -> bool: return e.kind == "raid_spoils"), [], "homeward is not beaten")
-	assert_eq(int(state.ai_hosts[host]["plunder"]), 600)
+	assert_eq(int(state.ai_hosts[host].plunder), 600)
 	event.left[0].why = "rout"
 	assert_eq(RaidSystem.settle_day(repo, state, [event]).filter(func(e: Dictionary) -> bool: return e.kind == "raid_spoils").size(), 1)
 	assert_eq(float(state.metrics["strategic"]), strategic + 300.0, "600 x 500 / 1000")

@@ -23,7 +23,7 @@ func test_the_foray_spares_the_towns_and_is_gone_before_the_hungry_gap() -> void
 		var beat_tick := 0
 		while s.tick < C0_07_TICK:
 			_day(repo, engine, s)
-			var mode := String(s.ai_hosts[foray]["mode"])
+			var mode := String(s.ai_hosts[foray].mode)
 			assert_false(mode in [EnemyAi.MODE_DEPLOYING, EnemyAi.MODE_SIEGE, EnemyAi.MODE_HOLD],
 				"seed %d day %d: %s" % [seed_value, s.absolute_day(), mode])
 			while not s.pending_event.is_empty():
@@ -35,7 +35,7 @@ func test_the_foray_spares_the_towns_and_is_gone_before_the_hungry_gap() -> void
 		assert_true(s.town_losses.is_empty(), "seed %d: no town is lost" % seed_value)
 		assert_eq(Play.letters(s, "rumour").size(), 1, "seed %d: one rumour so far" % seed_value)
 		assert_true(WarBeats.gone(repo, s, foray), "seed %d: gone before C0-07" % seed_value)
-		var left := int(s.ai_hosts[foray].get("beat_day", 0))
+		var left := int(s.ai_hosts[foray].beat_day)
 		assert_gt(left, 0, "seed %d: its end was noted" % seed_value)
 		@warning_ignore("integer_division")
 		assert_eq(beat_tick, 2 + (left - 1) / Calendar.DAYS_PER_TICK, "seed %d: %s in the next council" % [seed_value, beat])

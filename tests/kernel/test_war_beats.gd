@@ -38,7 +38,7 @@ func _appear(host: String) -> int:
 
 ## The foray on its way home, its columns at `at` (whole metres).
 func _homeward(at: Vector2i) -> void:
-	s.ai_hosts[foray]["mode"] = EnemyAi.MODE_WITHDRAW
+	s.ai_hosts[foray].mode = EnemyAi.MODE_WITHDRAW
 	for c: String in EnemyAi.regiments_of(s, foray):
 		Play.place(repo, s, c, at, ArmySystem.ORDER_STANDBY)
 
@@ -77,10 +77,10 @@ func test_the_foray_turns_home_when_its_days_are_done() -> void:
 	EnemyAi.step_day(repo, s)
 	_at_day(leaves - 1)
 	EnemyAi.step_day(repo, s)
-	assert_eq(String(s.ai_hosts[foray]["mode"]), EnemyAi.MODE_ADVANCE, "the day before: still out")
+	assert_eq(String(s.ai_hosts[foray].mode), EnemyAi.MODE_ADVANCE, "the day before: still out")
 	_at_day(leaves)
 	EnemyAi.step_day(repo, s)
-	assert_eq(String(s.ai_hosts[foray]["mode"]), EnemyAi.MODE_WITHDRAW)
+	assert_eq(String(s.ai_hosts[foray].mode), EnemyAi.MODE_WITHDRAW)
 	var main := Play.host(repo, EnemyAi.ROLE_MAIN)
 	_at_day(_appear(main))
 	EnemyAi.step_day(repo, s)
@@ -129,12 +129,12 @@ func test_home_with_little() -> void:
 
 
 func test_home_loaded() -> void:
-	s.ai_hosts[foray]["plunder"] = 50
+	s.ai_hosts[foray].plunder = 50
 	assert_eq(_beat(), "war_02l")
 
 
 func test_a_lost_field_is_turned_back_whatever_they_carry() -> void:
-	s.ai_hosts[foray]["plunder"] = 50
+	s.ai_hosts[foray].plunder = 50
 	var mine := String(Play.land_regiments(repo)[0])
 	var theirs := String(EnemyAi.regiments_of(s, foray)[0])
 	var ended := {"kind": "end", "battle_id": 1, "winner": "att", "rounds": 1, "left": [{"code": mine, "side": "def", "why": "rout"}]}

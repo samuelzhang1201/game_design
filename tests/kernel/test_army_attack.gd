@@ -136,8 +136,8 @@ func test_it_ends_with_the_foe() -> void:
 func test_it_ends_when_he_is_home() -> void:
 	var host := String(repo.raid_hosts[0]["host_code"])
 	var garrison := EnemyGarrison.key_of(host, "castleton")
-	s.ai_hosts[host] = {"mode": EnemyAi.MODE_RETREAT}
-	s.ai_hosts[garrison] = {"parent": host, "mode": EnemyAi.MODE_RETREAT}
+	s.ai_hosts[host] = HostMind.from_dict({"mode": EnemyAi.MODE_RETREAT})
+	s.ai_hosts[garrison] = HostMind.from_dict({"parent": host, "mode": EnemyAi.MODE_RETREAT})
 	var there := Units.at_m(repo, s, foe)
 	for of: String in [host, garrison]:
 		_put(s.foes[foe], there)

@@ -65,9 +65,9 @@ static func taken_by_others(repo: DataRepository, state: GameState, host_code: S
 	for h: String in EnemyAi.host_codes(state):
 		if h == host_code or EnemyAi.role_of(repo, state, h) == EnemyAi.ROLE_RESERVE:
 			continue
-		var m: Dictionary = state.ai_hosts[h]
-		if String(m["mode"]) in EnemyAi.TARGETING and String(m["target_id"]) != "":
-			out["%s|%s" % [m["target_kind"], m["target_id"]]] = true
+		var m := HostMind.of(state, h)
+		if m.mode in EnemyAi.TARGETING and m.target_id != "":
+			out["%s|%s" % [m.target_kind, m.target_id]] = true
 	return out
 
 

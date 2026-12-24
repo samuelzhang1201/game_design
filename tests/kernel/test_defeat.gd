@@ -85,10 +85,10 @@ func _besiege(s: GameState, host: String) -> String:
 	_place(s, String(tg[1]), at, ArmySystem.ORDER_GARRISON)
 	for c: String in EnemyAi.regiments_of(s, host):
 		_place(s, c, at, ArmySystem.ORDER_GARRISON)
-	var mind: Dictionary = s.ai_hosts[host]
-	mind["mode"] = "SIEGE"
-	mind["target_kind"] = "town"
-	mind["target_id"] = town
+	var mind: HostMind = s.ai_hosts[host]
+	mind.mode = "SIEGE"
+	mind.target_kind = "town"
+	mind.target_id = town
 	return town
 
 
@@ -344,7 +344,7 @@ func test_capture_pays_the_cost_of_the_loss() -> void:
 	var town := _besiege(s, main)
 	Siege.ensure_for(repo, s, main).set_progress(1000)
 	var ev := SiegeSystem.settle_day(repo, s, [])
-	assert_eq(String(s.ai_hosts[main]["mode"]), "HOLD", "the town fell")
+	assert_eq(String(s.ai_hosts[main].mode), "HOLD", "the town fell")
 	assert_eq(int(s.metrics["treasury"]), 8500, "and the crown paid for it")
 	var kinds: Array = ev.map(func(e: Dictionary) -> String: return String(e.get("kind", "")))
 	assert_true(kinds.has("defeat_town_lost"), "the cost is among the day's events")

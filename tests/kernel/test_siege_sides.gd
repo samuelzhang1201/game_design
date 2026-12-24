@@ -65,17 +65,17 @@ func _occupied() -> Dictionary:
 	Play.place(repo, s, g, at, ArmySystem.ORDER_GARRISON)
 	for c: String in EnemyAi.regiments_of(s, main):
 		Play.place(repo, s, c, at, ArmySystem.ORDER_GARRISON)
-	var mind: Dictionary = s.ai_hosts[main]
-	mind["mode"] = "SIEGE"
-	mind["target_kind"] = "town"
-	mind["target_id"] = town
+	var mind: HostMind = s.ai_hosts[main]
+	mind.mode = "SIEGE"
+	mind.target_kind = "town"
+	mind.target_id = town
 	EnemyHostMarch.ensure_deployments(repo, s)
 	var before := {}
 	for cell: int in SiegeSystem.taken_cells(repo, s, town):
 		before[cell] = MapManors.owner_of(repo, s, cell)
 	Siege.ensure_for(repo, s, main).set_progress(1000)
 	SiegeSystem.settle_day(repo, s, [])
-	assert_eq(String(mind["mode"]), "HOLD", "the host holds the town")
+	assert_eq(String(mind.mode), "HOLD", "the host holds the town")
 	Play.place(repo, s, g, away, ArmySystem.ORDER_STANDBY)   # the garrison that marched out, gone
 	return {"s": s, "town": town, "main": main, "g": g, "before": before, "crown": _other_unit(s, [g])}
 
@@ -109,7 +109,7 @@ func test_capture_writes_one_occupation() -> void:
 	assert_eq(SiegeSystem.holder_of(repo, s, town), raider, "held by its occupier")
 	assert_true(ArmyGround.holds(repo, s, raider, town), "the occupier holds it")
 	assert_false(ArmyGround.holds(repo, s, player, town), "the crown does not")
-	assert_false((s.ai_hosts[f.main] as Dictionary).has("occupied"), "nothing on the mind")
+	assert_false(s.ai_hosts[f.main].extra.has("occupied"), "nothing on the mind")
 
 
 func test_old_mind_occupation_migrates_once() -> void:
@@ -117,13 +117,13 @@ func test_old_mind_occupation_migrates_once() -> void:
 	var s: GameState = f.s
 	var town: String = f.town
 	var occ := s.occupations[town].to_dict()
-	var mind: Dictionary = s.ai_hosts[f.main]
-	mind["occupied"] = (occ["cells"] as Dictionary).duplicate()
-	mind["occupied_house"] = occ["house"]
+	var mind: HostMind = s.ai_hosts[f.main]
+	mind.extra["occupied"] = (occ["cells"] as Dictionary).duplicate()
+	mind.extra["occupied_house"] = occ["house"]
 	s.occupations.clear()
 	Siege.migrate(repo, s)
 	assert_eq(StateRecord.save_table(s.occupations), {town: occ}, "the mind's occupation, as capture writes it")
-	assert_false(mind.has("occupied") or mind.has("occupied_house"), "the old keys go")
+	assert_false(mind.extra.has("occupied") or mind.extra.has("occupied_house"), "the old keys go")
 	assert_true(s.military_migration.has("occupation"), "logged")
 	Siege.migrate(repo, s)
 	assert_eq(StateRecord.save_table(s.occupations), {town: occ}, "a second run changes nothing")
@@ -133,10 +133,10 @@ func test_reserve_leaving_does_not_free_the_town() -> void:
 	var f := _occupied()
 	var s: GameState = f.s
 	var reserve := Play.host(repo, "reserve")
-	var mind: Dictionary = s.ai_hosts[reserve]
-	mind["mode"] = "HOLD"
-	mind["target_kind"] = "town"
-	mind["target_id"] = f.town
+	var mind: HostMind = s.ai_hosts[reserve]
+	mind.mode = "HOLD"
+	mind.target_kind = "town"
+	mind.target_id = f.town
 	EnemyAi.set_mode(s, reserve, "WITHDRAW", "test: the reserve goes home", [])
 	var ev := SiegeSystem.settle_day(repo, s, [])
 	assert_true(s.occupations.has(f.town), "the main host still occupies it")
@@ -212,7 +212,7 @@ func test_foe_held_town_is_retaken_through_the_shared_path() -> void:
 	assert_false(s.occupations.has(town), "no longer occupied")
 	assert_eq(Siege.of_town(s, town), "", "the siege is over")
 	assert_true(EnemyTargets.target_held(repo, s, "town", town), "the crown's again")
-	assert_eq(String(s.ai_hosts[f.main]["mode"]), "RETREAT", "the occupier goes home")
+	assert_eq(String(s.ai_hosts[f.main].mode), "RETREAT", "the occupier goes home")
 	assert_eq(ev.filter(func(e: Dictionary) -> bool:
 		return String(e.get("type", "")) == "host_mode" and String(e["host"]) == f.main \
 			and String(e["mode"]) == "RETREAT" and String(e["why"]) == "the town was taken back").size(), 1)

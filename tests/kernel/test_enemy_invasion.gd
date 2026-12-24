@@ -199,7 +199,7 @@ func test_the_minds_run_once_a_day_through_the_tick() -> void:
 	var main := _host("main")
 	var appear := _first_appear()
 	_play_through(engine, s, appear)
-	assert_eq(String(s.ai_hosts[main]["mode"]), "WITHDRAW", "nothing worth taking: home")
+	assert_eq(String(s.ai_hosts[main].mode), "WITHDRAW", "nothing worth taking: home")
 	var c0: String = EnemyAi.regiments_of(s, main)[0]
 	var use := ArmyStores.supply_use(repo, Units.row(repo, c0), s)
 	var before := int(s.foes[c0]["supplies"])
@@ -222,8 +222,8 @@ func test_foes_withdraw_when_nothing_is_worth_it() -> void:
 		return String(e["type"]) == "host_mode" and String(e["mode"]) == "WITHDRAW")
 	assert_gt(modes.size(), 0, "the day's events on the engine (day_ai)")
 	for h: String in EnemyAi.host_codes(s):
-		if String(s.ai_hosts[h]["mode"]) != "ASSEMBLE":
-			assert_eq(String(s.ai_hosts[h]["mode"]), "WITHDRAW", h + " goes home")
+		if String(s.ai_hosts[h].mode) != "ASSEMBLE":
+			assert_eq(String(s.ai_hosts[h].mode), "WITHDRAW", h + " goes home")
 	var news := _letters(s, "host_news")
 	assert_eq(news.size(), 1, "the day's moves in one letter")
 	if news.size() == 1:
@@ -264,11 +264,11 @@ func _invade(engine: TickEngine, s: GameState, days: int) -> Dictionary:
 		_day(engine, s)
 		seen["events"].append_array(engine.day_ai)
 		for h: String in EnemyAi.host_codes(s):
-			var m: Dictionary = s.ai_hosts[h]
-			if String(m["target_id"]) != "":
-				seen["targets"][h] = String(m["target_id"])
-			seen["modes"][String(m["mode"])] = true
-			if String(m["mode"]) != "ASSEMBLE" and not seen["advanced_on"].has(h):
+			var m: HostMind = s.ai_hosts[h]
+			if String(m.target_id) != "":
+				seen["targets"][h] = String(m.target_id)
+			seen["modes"][String(m.mode)] = true
+			if String(m.mode) != "ASSEMBLE" and not seen["advanced_on"].has(h):
 				seen["advanced_on"][h] = today
 	return seen
 
@@ -298,7 +298,7 @@ func test_invasion_runs_headless_for_thirty_five_days() -> void:
 	assert_gt(_letters(s, "host_news").size(), 0, "the crossing is told")
 	var floats: Array = []
 	_floats_in(s.foes, "foes", floats)
-	_floats_in(s.ai_hosts, "ai_hosts", floats)
+	_floats_in(StateRecord.save_table(s.ai_hosts), "ai_hosts", floats)
 	_floats_in(s.battles, "battles", floats)
 	assert_eq(floats, [], "no float in the foes, the minds or the battles")
 	gut.p("invasion: modes %s, targets %s, battles %d, moved %d" % [modes.keys(), seen["targets"],
@@ -364,9 +364,9 @@ func _crossed(engine: TickEngine) -> GameState:
 	repo.balance["ai_think_days"] = 999.0
 	var s := _opened(engine)
 	_play_through(engine, s, _first_appear())
-	var mind: Dictionary = s.ai_hosts[_host("main")]
-	assert_eq(String(mind["mode"]), "ADVANCE")
-	assert_ne(String(mind["target_id"]), "", "the main host has chosen")
+	var mind: HostMind = s.ai_hosts[_host("main")]
+	assert_eq(String(mind.mode), "ADVANCE")
+	assert_ne(String(mind.target_id), "", "the main host has chosen")
 	return s
 
 
@@ -374,10 +374,10 @@ func test_a_regiment_on_the_hosts_road_is_fought_on_the_day_loop() -> void:
 	var engine := TickEngine.new(repo)
 	var s := _crossed(engine)
 	var main := _host("main")
-	var mind: Dictionary = s.ai_hosts[main]
+	var mind: HostMind = s.ai_hosts[main]
 	var lead: Dictionary = s.foes[EnemyAi.regiments_of(s, main)[0]]
 	var from := Vector2i(int(lead["x_m"]), int(lead["y_m"]))
-	var to := EnemyTargets.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
+	var to := EnemyTargets.target_point_m(repo, String(mind.target_kind), String(mind.target_id))
 	# halfway along the straight road the host marches, standing (no garrison)
 	var mine: String = _mine()[0]
 	@warning_ignore("integer_division")
@@ -396,9 +396,9 @@ func test_a_garrisoned_target_is_besieged_on_arrival_without_a_battle() -> void:
 	var engine := TickEngine.new(repo)
 	var s := _crossed(engine)
 	var main := _host("main")
-	var mind: Dictionary = s.ai_hosts[main]
-	var town := String(mind["target_id"])
-	assert_eq(String(mind["target_kind"]), "town", "the main host goes for a town")
+	var mind: HostMind = s.ai_hosts[main]
+	var town := String(mind.target_id)
+	assert_eq(String(mind.target_kind), "town", "the main host goes for a town")
 	var mine: String = _mine()[0]
 	_place_mine(s, mine, EnemyTargets.target_point_m(repo, "town", town), ArmySystem.ORDER_GARRISON)
 	assert_eq(ArmyGround.garrison_town(repo, s, mine), town, "the town is garrisoned")
@@ -415,7 +415,7 @@ func test_a_garrisoned_target_is_besieged_on_arrival_without_a_battle() -> void:
 			break
 		assert_eq(engine.day_battles, [], "no battle on the road, day %d" % today)
 	assert_gt(arrived, 0, "the leading columns reached the town and began deployment")
-	assert_eq(String(s.ai_hosts[main]["mode"]), "SIEGE")
+	assert_eq(String(s.ai_hosts[main].mode), "SIEGE")
 	assert_true(SiegeSystem.besieged(repo, s, town))
 	gut.p("deployment before %s begun on day %d" % [town, arrived])
 
@@ -443,7 +443,7 @@ func test_a_host_that_goes_home_leaves_the_crowns_land() -> void:
 		var at := ArmyGround.free_slot(repo, town, MapRegiments.regiment_arm(repo, reg), taken, "castleton")
 		ArmyGround.take(taken, at, ArmyGround.unit_radius(repo, reg))
 		Play.place(repo, s, c, at, ArmySystem.ORDER_STANDBY)
-	s.ai_hosts[main]["mode"] = EnemyAi.MODE_RETREAT
+	s.ai_hosts[main].mode = EnemyAi.MODE_RETREAT
 	assert_false(WarBeats.gone(repo, s, main), "it stands on the crown's land")
 	_play_through(engine, s, s.absolute_day() + 25)
 	for c: String in EnemyAi.live_regiments(repo, s, main):

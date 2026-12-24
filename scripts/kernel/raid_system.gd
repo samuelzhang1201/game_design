@@ -30,8 +30,8 @@ extends RefCounted
 ## the crown's strategic stores, with its reason; its plunder is gone, so it
 ## pays once. Whole numbers, host code order, no random number.
 ##
-## Mind fields (GameState.ai_hosts[h], saved): `plunder` (gold), `raided`
-## (manor cell as a string -> {days, taken}).
+## Mind fields (HostMind, saved): `plunder` (gold), `raided`
+## (manor cell as a string -> HostMind.Raid: days, taken).
 
 const RAID := "RAID"
 const ADVANCE := "ADVANCE"
@@ -78,8 +78,8 @@ static func taken_of(state: GameState, cell: int) -> int:
 	var key := str(cell)
 	var total := 0
 	for h: Variant in state.ai_hosts:
-		var rec: Dictionary = ((state.ai_hosts[h] as Dictionary).get("raided", {}) as Dictionary).get(key, {})
-		total += int(rec.get("taken", 0))
+		var rec: HostMind.Raid = state.ai_hosts[h].raided.get(key)
+		total += rec.taken if rec != null else 0
 	return total
 
 
@@ -88,7 +88,7 @@ static func stripped(repo: DataRepository, state: GameState, cell: int) -> bool:
 	var key := str(cell)
 	var raided := false
 	for h: Variant in state.ai_hosts:
-		raided = raided or ((state.ai_hosts[h] as Dictionary).get("raided", {}) as Dictionary).has(key)
+		raided = raided or state.ai_hosts[h].raided.has(key)
 	if not raided:
 		return false
 	return taken_of(state, cell) >= cap_of(month_of(repo, state, cell), int(repo.bal("raid_plunder_permille")))
@@ -114,13 +114,12 @@ static func spoils(repo: DataRepository, state: GameState, host_code: String, wi
 		place: Variant = "") -> int:
 	if not state.ai_hosts.has(host_code) or winner != repo.resolve_realm("player_realm"):
 		return 0
-	var mind: Dictionary = state.ai_hosts[host_code]
-	var plunder := int(mind.get("plunder", 0))
+	var plunder: int = state.ai_hosts[host_code].plunder
 	if plunder <= 0:
 		return 0
 	@warning_ignore("integer_division")  # whole gold
 	var got := plunder * int(repo.bal("battle_spoils_permille")) / 1000
-	mind["plunder"] = 0
+	HostMind.edit_of(state, host_code).add_plunder(-plunder)
 	if got > 0:
 		WorldLedger.apply(repo, state, "metrics.strategic", float(got),
 			Msg.make("world.reason.spoils", {"host": SiegeSystem.host_label(repo, state, host_code), "place": place}), "spoils")
@@ -163,32 +162,30 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 	var beaten := _beaten(state, battle_events)
 	var today := state.absolute_day()
 	for h: String in EnemyAi.host_codes(state):
-		var mind: Dictionary = state.ai_hosts[h]
+		var mind := HostMind.edit_of(state, h)
 		if beaten.has(h):
 			var b: Dictionary = beaten[h]
-			var plunder := int(mind.get("plunder", 0))
+			var plunder := mind.plunder
 			var place: Variant = BattleSystem.place_label(repo, state, b)
 			var got := spoils(repo, state, h, repo.resolve_realm("player_realm"), place)
 			if got > 0:
 				events.append({"kind": "raid_spoils", "battle_id": int(b.get("battle_id", -1)), "host": h, "day": today, "spoils": got, "plunder": plunder,
 					"place": place, "place_x_m": int(b["place_x_m"]), "place_y_m": int(b["place_y_m"])})
-		if String(mind["mode"]) != RAID:
+		if mind.mode != RAID:
 			continue
 		var r := _take(repo, state, h)
 		if not r.is_empty():
-			var at := EnemyTargets.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
+			var at := EnemyTargets.target_point_m(repo, mind.target_kind, mind.target_id)
 			if bool(r["begun"]):
 				events.append({"kind": "raid_begin", "host": h, "cell": int(r["cell"]), "day": today,
 					"place": Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo, at)),
 					"place_x_m": at.x, "place_y_m": at.y})
 			events.append({"kind": "raid_day", "host": h, "cell": int(r["cell"]), "day": today,
-				"take": int(r["take"]), "food": int(r["food"]), "plunder": int(mind.get("plunder", 0)),
+				"take": int(r["take"]), "food": int(r["food"]), "plunder": mind.plunder,
 				"debit": int(r["debit"]), "purse": String(r["purse"])})
 		var why := _done_why(repo, state, h)
 		if why != "":
-			mind["target_kind"] = ""
-			mind["target_id"] = ""
-			mind["think_day"] = 0
+			mind.choose_again()
 			EnemyAi.set_mode(state, h, ADVANCE, why, events)
 	return events
 
@@ -196,19 +193,18 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 ## --- inside ------------------------------------------------------------------
 
 ## The host's target manor cell (a town's own manor), -1 for none.
-static func _cell_of(repo: DataRepository, state: GameState, mind: Dictionary) -> int:
-	var id := String(mind.get("target_id", ""))
-	if id == "":
+static func _cell_of(repo: DataRepository, state: GameState, mind: HostMind) -> int:
+	if mind.target_id == "":
 		return -1
-	return EnemyTargets.target_cell(repo, state, String(mind.get("target_kind", "")), id)
+	return EnemyTargets.target_cell(repo, state, mind.target_kind, mind.target_id)
 
 
 ## Why a RAIDing host leaves its target, "" while it stays: the target no
 ## longer the crown's, or its manor stripped bare.
 static func _done_why(repo: DataRepository, state: GameState, h: String) -> String:
-	var mind: Dictionary = state.ai_hosts[h]
+	var mind := HostMind.of(state, h)
 	var cell := _cell_of(repo, state, mind)
-	if cell < 0 or not EnemyTargets.target_held(repo, state, String(mind["target_kind"]), String(mind["target_id"])):
+	if cell < 0 or not EnemyTargets.target_held(repo, state, mind.target_kind, mind.target_id):
 		return "the target is no longer the enemy's"
 	if stripped(repo, state, cell):
 		return "the manor is stripped bare"
@@ -218,7 +214,7 @@ static func _done_why(repo: DataRepository, state: GameState, h: String) -> Stri
 ## True while a host can raid its target today: a live column stands at it
 ## (within battle_contact_km of its point, or a town's reach), none of its
 ## columns is in a battle or falling back beaten.
-static func _at_target(repo: DataRepository, state: GameState, h: String, mind: Dictionary) -> bool:
+static func _at_target(repo: DataRepository, state: GameState, h: String, mind: HostMind) -> bool:
 	var live := EnemyAi.live_regiments(repo, state, h)
 	if live.is_empty():
 		return false
@@ -226,8 +222,8 @@ static func _at_target(repo: DataRepository, state: GameState, h: String, mind: 
 		if int((state.foes[c] as Dictionary).get("disengaging", 0)) == 1 \
 				or not BattleSystem.battle_of(state, c).is_empty():
 			return false
-	var kind := String(mind["target_kind"])
-	var id := String(mind["target_id"])
+	var kind := mind.target_kind
+	var id := mind.target_id
 	var at := EnemyTargets.target_point_m(repo, kind, id)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	for c: String in live:
@@ -246,27 +242,27 @@ static func _at_target(repo: DataRepository, state: GameState, h: String, mind: 
 static func _take(repo: DataRepository, state: GameState, h: String) -> Dictionary:
 	if not state.ai_hosts.has(h):
 		return {}
-	var mind: Dictionary = state.ai_hosts[h]
-	if String(mind["mode"]) != RAID:
+	var mind := HostMind.of(state, h)
+	if mind.mode != RAID:
 		return {}
 	var cell := _cell_of(repo, state, mind)
-	if cell < 0 or not EnemyTargets.target_held(repo, state, String(mind["target_kind"]), String(mind["target_id"])) \
+	if cell < 0 or not EnemyTargets.target_held(repo, state, mind.target_kind, mind.target_id) \
 			or not _at_target(repo, state, h, mind):
 		return {}
 	var permille := int(repo.bal("raid_plunder_permille"))
 	var month := month_of(repo, state, cell)
 	var key := str(cell)
-	var raided: Dictionary = mind.get("raided", {})
-	var rec: Dictionary = raided.get(key, {"days": 0, "taken": 0})
-	var before := int(rec["taken"])
-	var take := take_on(month, permille, int(rec["days"]), before)
+	var rec: HostMind.Raid = mind.raided.get(key)
+	var days := rec.days if rec != null else 0
+	var before := rec.taken if rec != null else 0
+	var take := take_on(month, permille, days, before)
 	take = mini(take, maxi(0, cap_of(month, permille) - taken_of(state, cell)))
-	var begun := int(rec["days"]) == 0
-	raided[key] = {"days": int(rec["days"]) + 1, "taken": before + take}
-	mind["raided"] = raided
+	var begun := days == 0
+	var written := HostMind.edit_of(state, h)
+	written.note_raid(key, take)
 	_mark(repo, state, cell, h)
 	var food := _feed(repo, state, h, take)
-	mind["plunder"] = int(mind.get("plunder", 0)) + take - int(food["gold"])
+	written.add_plunder(take - int(food["gold"]))
 	var debit := _debit(repo, state, h, cell, before, take)
 	return {"cell": cell, "take": take, "food": int(food["units"]), "debit": int(debit["gold"]),
 		"purse": String(debit["purse"]), "begun": begun}

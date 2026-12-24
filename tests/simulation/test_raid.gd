@@ -49,7 +49,7 @@ func _day(seen: Dictionary) -> void:
 			entry["codes"][code] = HouseLevies.house_of(data, _state(), code)
 		entry["last_day"] = _state().absolute_day()
 		seen["battles"][int(b["id"])] = entry
-	var lost := int((_state().ai_hosts[_foray()] as Dictionary).get("field_lost_day", -1))
+	var lost: int = _state().ai_hosts[_foray()].field_lost_day
 	if lost >= 0 and not lost in (seen["lost_days"] as Array):
 		(seen["lost_days"] as Array).append(lost)
 	while not _state().pending_event.is_empty():

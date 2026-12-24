@@ -82,7 +82,7 @@ func test_new_campaign_spawns_every_host() -> void:
 	for h: Dictionary in repo.raid_hosts:
 		var code := String(h["host_code"])
 		assert_true(s.ai_hosts.has(code), code)
-		assert_eq(s.ai_hosts[code], {"mode": "ASSEMBLE", "target_kind": "", "target_id": "",
+		assert_eq(s.ai_hosts[code].to_dict(), {"mode": "ASSEMBLE", "target_kind": "", "target_id": "",
 			"think_day": 0, "plunder": 0}, "the mind of " + code)
 		var start := ArmyRoute.pack_to_metres(repo, Vector2(float(h["start_x"]), float(h["start_y"])))
 		var first := true
@@ -152,7 +152,7 @@ func test_foes_survive_the_save() -> void:
 	var s := SuiteData.campaign(repo, 11)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(back.foes, s.foes)
-	assert_eq(back.ai_hosts, s.ai_hosts)
+	assert_eq(StateRecord.save_table(back.ai_hosts), StateRecord.save_table(s.ai_hosts))
 
 
 ## --- foes are not the player's -------------------------------------------
@@ -258,10 +258,10 @@ func test_assemble_waits_until_appear_day() -> void:
 		_at_day(s, appear - 1)
 		for e: Dictionary in EnemyAi.step_day(repo, s):
 			assert_ne(String(e.get("host", "")), code, "%s is not up the day before" % code)
-		assert_eq(String(s.ai_hosts[code]["mode"]), "ASSEMBLE", "%s waits" % code)
+		assert_eq(String(s.ai_hosts[code].mode), "ASSEMBLE", "%s waits" % code)
 		_at_day(s, appear)
 		var events := EnemyAi.step_day(repo, s)
-		assert_eq(String(s.ai_hosts[code]["mode"]), "ADVANCE", "%s sets out on its day" % code)
+		assert_eq(String(s.ai_hosts[code].mode), "ADVANCE", "%s sets out on its day" % code)
 		assert_true(events.any(func(e: Dictionary) -> bool:
 			return String(e["type"]) == "host_advance" and String(e["host"]) == code and int(e["day"]) == appear))
 		assert_eq(EnemyAi.step_day(repo, s), [], "an advancing host is not reported again")
@@ -281,13 +281,13 @@ func test_only_the_hosts_whose_day_it_is_set_out() -> void:
 	for h: Dictionary in repo.raid_hosts:
 		var due := int(h["appear_day"]) <= earliest
 		up += 1 if due else 0
-		assert_eq(String(s.ai_hosts[String(h["host_code"])]["mode"]), "ADVANCE" if due else "ASSEMBLE",
+		assert_eq(String(s.ai_hosts[String(h["host_code"])].mode), "ADVANCE" if due else "ASSEMBLE",
 			String(h["host_code"]))
 	assert_eq(events.size(), up, "one event for each host that sets out")
 	_at_day(s, latest)
 	EnemyAi.step_day(repo, s)
 	for h: Dictionary in repo.raid_hosts:
-		assert_eq(String(s.ai_hosts[String(h["host_code"])]["mode"]), "ADVANCE")
+		assert_eq(String(s.ai_hosts[String(h["host_code"])].mode), "ADVANCE")
 
 
 func test_step_day_never_moves_or_orders_a_foe_by_itself_before_its_day() -> void:

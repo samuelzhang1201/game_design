@@ -110,15 +110,15 @@ func _crown_town() -> Dictionary:
 	var main := Play.host(repo, "main")
 	for c: String in EnemyAi.regiments_of(s, main):
 		Play.place(repo, s, c, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
-	var mind: Dictionary = s.ai_hosts[main]
-	mind["mode"] = "SIEGE"
-	mind["target_kind"] = "town"
-	mind["target_id"] = town
+	var mind: HostMind = s.ai_hosts[main]
+	mind.mode = "SIEGE"
+	mind.target_kind = "town"
+	mind.target_id = town
 	EnemyHostMarch.ensure_deployments(repo, s)
 	# the hand-set mind reads as an old save's (its `assault` key): forget that
 	# conversion, so the siege opens as a fresh one does
 	s.sieges.clear()
-	mind.erase("siege_id")
+	mind.siege_id = ""
 	return {"s": s, "town": town, "main": main, "rec": Siege.ensure_for(repo, s, main)}
 
 
@@ -180,10 +180,10 @@ func test_a_garrison_raises_none() -> void:
 			break
 	assert_ne(town, "", "a garrisoned crown town")
 	var main := Play.host(repo, "main")
-	var mind: Dictionary = s.ai_hosts[main]
-	mind["mode"] = "SIEGE"
-	mind["target_kind"] = "town"
-	mind["target_id"] = town
+	var mind: HostMind = s.ai_hosts[main]
+	mind.mode = "SIEGE"
+	mind.target_kind = "town"
+	mind.target_id = town
 	var rec := Siege.ensure_for(repo, s, main)
 	assert_eq(rec.militia, [], "a garrison raises no militia")
 	assert_false(s.army_roster.keys().any(func(c: String) -> bool: return c.begins_with("militia:")))
@@ -193,12 +193,12 @@ func test_running_siege_from_an_old_save_raises_none() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var town := _empty_town(s, repo.resolve_realm("player_realm"))
 	var main := Play.host(repo, "main")
-	var mind: Dictionary = s.ai_hosts[main]
-	mind["mode"] = "SIEGE"
-	mind["target_kind"] = "town"
-	mind["target_id"] = town
-	mind["siege_progress"] = 300
-	mind["siege_days"] = 4
+	var mind: HostMind = s.ai_hosts[main]
+	mind.mode = "SIEGE"
+	mind.target_kind = "town"
+	mind.target_id = town
+	mind.extra["siege_progress"] = 300
+	mind.extra["siege_days"] = 4
 	Siege.migrate(repo, s)
 	var rec := Siege.of_host(s, main)
 	assert_eq(rec.days, 4, "the old siege carries on")

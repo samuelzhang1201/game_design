@@ -136,15 +136,15 @@ func _init() -> void:
 		day_us.append(Time.get_ticks_usec() - t1)
 		var lines: Array = []
 		if today == cross:
-			var town := String(s.ai_hosts[main].get("target_id", ""))
-			if String(s.ai_hosts[main].get("target_kind", "")) == EnemyAi.KIND_TOWN and defence != "none":
+			var town: String = s.ai_hosts[main].target_id
+			if s.ai_hosts[main].target_kind == EnemyAi.KIND_TOWN and defence != "none":
 				sums["town"] = town
 				sums["garrison"] = _garrison(repo, s, town, defence, walls)
 				lines.append("  DEFENCE %s sends %s to %s; its garrison %s (the seat %s)" % [defence, sums["garrison"],
 					town, EnemyAi.garrison_of(repo, s, town), ArmyGround.seat_of(repo, s, town)])
 			elif defence != "none":
 				lines.append("  DEFENCE none set: the main host chose %s %s, not a town" % [
-					s.ai_hosts[main].get("target_kind", ""), town])
+					s.ai_hosts[main].target_kind, town])
 		for e: Dictionary in engine.day_ai:
 			if String(e.get("type", "")) in ["host_mode", "host_advance"]:
 				lines.append("  AI     %s -> %s (%s)" % [e.get("host", ""), e.get("mode", "ADVANCE"), e.get("why", "sets out")])
@@ -271,18 +271,18 @@ func _garrison(repo: DataRepository, s: GameState, town: String, defence: String
 func _hosts(repo: DataRepository, s: GameState) -> String:
 	var parts: Array = []
 	for h: String in EnemyAi.host_codes(s):
-		var m: Dictionary = s.ai_hosts[h]
+		var m := HostMind.of(s, h)
 		var live := EnemyAi.live_regiments(repo, s, h)
 		var where := "gone"
 		if not live.is_empty():
 			var f: Dictionary = s.foes[live[0]]
 			var at := Vector2i(int(f["x_m"]), int(f["y_m"]))
 			where = "(%d,%d)km x%d" % [roundi(at.x / 1000.0), roundi(at.y / 1000.0), live.size()]
-			if String(m.get("target_id", "")) != "":
-				var to := EnemyTargets.target_point_m(repo, String(m["target_kind"]), String(m["target_id"]))
+			if m.target_id != "":
+				var to := EnemyTargets.target_point_m(repo, m.target_kind, m.target_id)
 				where += " %dkm off" % int(Vector2(at).distance_to(Vector2(to)) / 1000.0)
-		var tgt := String(m.get("target_id", ""))
-		parts.append("%s %s%s %s" % [h.trim_prefix("raid_"), m["mode"], "->" + tgt if tgt != "" else "", where])
+		var tgt: String = m.target_id
+		parts.append("%s %s%s %s" % [h.trim_prefix("raid_"), m.mode, "->" + tgt if tgt != "" else "", where])
 	return " | ".join(parts)
 
 
@@ -345,9 +345,9 @@ func _summary(repo: DataRepository, s: GameState, start: Dictionary, sums: Dicti
 	print("")
 	print("SUMMARY %s" % Words.text(null, null, Calendar.date(s.tick, s.day)))
 	for h: String in EnemyAi.host_codes(s):
-		var m: Dictionary = s.ai_hosts[h]
-		print("  host %-13s %-8s target %-12s plunder %5d  live columns %d" % [h, m["mode"],
-			String(m.get("target_id", "")), int(m.get("plunder", 0)), EnemyAi.live_regiments(repo, s, h).size()])
+		var m := HostMind.of(s, h)
+		print("  host %-13s %-8s target %-12s plunder %5d  live columns %d" % [h, m.mode,
+			m.target_id, m.plunder, EnemyAi.live_regiments(repo, s, h).size()])
 	var town := String(sums["town"])
 	if town != "":
 		print("  town %s %s; best siege progress %d/1000" % [town,

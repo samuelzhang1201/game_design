@@ -15,12 +15,13 @@ extends RefCounted
 
 ## An entry without `parent` is a host of the pack's raid_hosts.csv.
 static func is_garrison(state: GameState, host: String) -> bool:
-	return (state.ai_hosts.get(host, {}) as Dictionary).has("parent")
+	var mind := HostMind.of(state, host)
+	return mind != null and mind.parent != ""
 
 
 ## The host a garrison came from; any other host is its own.
 static func parent_of(state: GameState, host: String) -> String:
-	return String((state.ai_hosts.get(host, {}) as Dictionary).get("parent", host))
+	return HostMind.of(state, host).parent if is_garrison(state, host) else host
 
 
 ## The key in ai_hosts of the garrison `host` leaves in `town`: a name, which nothing reads apart.
@@ -32,14 +33,15 @@ static func key_of(host: String, town: String) -> String:
 ## in `events`, with `left`, the town it leaves. The reserves that hold beside it
 ## go with it: they are set to ADVANCE too, and follow its target (EnemyAi.think).
 static func move_on(repo: DataRepository, state: GameState, host: String, events: Array) -> void:
-	var mind: Dictionary = state.ai_hosts[host]
+	var mind := HostMind.of(state, host)
 	var days := int(EnemyAi.doctrine_of(repo, state, host).get("hold_days", 0))
 	var held := SiegeSystem.occupation_of_host(state, host)
 	var today := state.absolute_day()
 	if days <= 0 or held == null or is_garrison(state, host) or today - held.day < days \
-			or today - int(mind["think_day"]) < int(repo.bal("ai_think_days")):
+			or today - mind.think_day < int(repo.bal("ai_think_days")):
 		return
-	mind["think_day"] = today
+	mind = HostMind.edit_of(state, host)
+	mind.think_on(today)
 	var stay := __who_stays(repo, state, host, held.town)
 	if stay.is_empty():
 		return
@@ -49,26 +51,23 @@ static func move_on(repo: DataRepository, state: GameState, host: String, events
 		return
 	var town := held.town
 	var garrison := key_of(host, town)
-	state.ai_hosts[garrison] = {"parent": host, "mode": EnemyAi.MODE_HOLD, "target_kind": EnemyAi.KIND_TOWN, "target_id": town,
-		"think_day": today, "plunder": 0}
+	state.ai_hosts[garrison] = HostMind.make(EnemyAi.MODE_HOLD, EnemyAi.KIND_TOWN, town, today, host)
 	for code: String in stay:
 		state.foes[code]["host"] = garrison
 	Occupation.edit_of(state, town).hand_to(garrison)
 	__set_out(state, host, town, events)
-	mind["target_kind"] = String(pick["kind"])
-	mind["target_id"] = String(pick["id"])
+	mind.aim(String(pick["kind"]), String(pick["id"]))
 	EnemyAi.march_host(repo, state, host)
 	for h: String in EnemyAi.host_codes(state):
-		var other: Dictionary = state.ai_hosts[h]
-		if EnemyAi.role_of(repo, state, h) == EnemyAi.ROLE_RESERVE and other["mode"] == EnemyAi.MODE_HOLD and other["target_id"] == town:
+		var other := HostMind.of(state, h)
+		if EnemyAi.role_of(repo, state, h) == EnemyAi.ROLE_RESERVE and other.mode == EnemyAi.MODE_HOLD and other.target_id == town:
 			__set_out(state, h, town, events)
 
 
 static func __set_out(state: GameState, host: String, town: String, events: Array) -> void:
 	EnemyAi.set_mode(state, host, EnemyAi.MODE_ADVANCE, "leaves a garrison and goes on", events)
 	(events.back() as Dictionary)["left"] = town
-	state.ai_hosts[host]["target_kind"] = ""
-	state.ai_hosts[host]["target_id"] = ""
+	HostMind.edit_of(state, host).aim("", "")
 
 
 ## Each of the host's columns has at least the supplies it would start a campaign with.
