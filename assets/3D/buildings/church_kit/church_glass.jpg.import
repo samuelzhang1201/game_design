@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ct0d80ym1720h"
-path="res://.godot/imported/church_church_atlas.jpg-3a5c033c77e3b4577785ffc0ea619cd4.ctex"
+uid="uid://cqvyk32m6bedy"
+path="res://.godot/imported/church_glass.jpg-2f78197bb3d8910970e44e05046ebc7c.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "04a9c0d6a3ea9cbb8789654254b4cde4"
 }
 
 [deps]
 
-source_file="res://assets/3D/buildings/church/church_church_atlas.jpg"
-dest_files=["res://.godot/imported/church_church_atlas.jpg-3a5c033c77e3b4577785ffc0ea619cd4.ctex"]
+source_file="res://assets/3D/buildings/church_kit/church_glass.jpg"
+dest_files=["res://.godot/imported/church_glass.jpg-2f78197bb3d8910970e44e05046ebc7c.ctex"]
 
 [params]
 
@@ -24,7 +21,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=2
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
