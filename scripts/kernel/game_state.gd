@@ -8,6 +8,8 @@ var tick: int = 0
 var day: int = 1
 var rng: Rng
 var metrics: Dictionary = {}
+## What moved each purse since the month began: purse -> PurseMonth (Purses).
+var purse_month: Dictionary[String, PurseMonth] = {}
 var characters: Dictionary = {}
 var council: Dictionary = {}
 ## What people feel for each other (Tie), found and changed through RelationshipGraph.
@@ -479,6 +481,7 @@ func to_dict() -> Dictionary:
 		"version": SAVE_VERSION, "map_id": map_id,
 		"tick": encode_values(tick), "day": encode_values(day), "rng": rng.to_dict(),
 		"metrics": encode_values(metrics.duplicate()),
+		"purse_month": encode_values(StateRecord.save_table(purse_month)),
 		"characters": chars, "council": council.duplicate(),
 		"relationships": encode_values(StateRecord.save_list(relationships)),
 		"knowledge": encode_values(knowledge.duplicate(true)),
@@ -586,7 +589,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 ## holds the same records, never written again (StateRecord, "SHARING").
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
-	"recruitment_projects"]
+	"recruitment_projects", "purse_month"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -720,6 +723,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	for key: String in CampaignFactory.default_metrics().keys():
 		if not s.metrics.has(key):
 			s.metrics[key] = 0.0
+	# A save from before the count carries none: its first month is short.
+	StateRecord.load_table(decode_values(d.get("purse_month", {})), s.purse_month)
 	for id in d["characters"]:
 		s.characters[id] = Character.from_dict(d["characters"][id])
 		if s.loaded_save_version < 9:

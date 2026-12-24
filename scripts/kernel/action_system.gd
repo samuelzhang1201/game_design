@@ -390,7 +390,7 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 	var tx := StateTx.begin(state)
 	var candidate := tx.work
 	var reason := String(data.order_costs[req.action_code].cost).split(":", true, 2)[2]
-	var paid := WorldLedger.apply(data, candidate, "metrics.treasury", -fee, reason, req.action_code)
+	var paid := WorldLedger.apply(data, candidate, "metrics.treasury", -fee, reason, req.action_code, true)
 	if not paid.moved() or paid.delta != -fee:
 		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.prisoner_fee_failed"))
 	var result: Dictionary
@@ -417,7 +417,7 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 	if not commit:
 		return outcome
 	tx.commit(["prisoner_batches", "prisoner_events", "prisoner_proposals", "unit_prize_gold",
-		"military_cohorts", "military_rosters", "military_events", "metrics", "world", "world_log", "relationships",
+		"military_cohorts", "military_rosters", "military_events", "metrics", "purse_month", "world", "world_log", "relationships",
 		"couriers", "next_courier_id"])
 	for person: String in state.characters:
 		(state.characters[person] as Character).opinion = (candidate.characters[person] as Character).opinion
@@ -990,7 +990,7 @@ func _house_members(state: GameState, family: String) -> Array:
 	return out
 
 static func _apply(state: GameState, effects: Array[Effect], metric: String, delta: float, reason: Variant) -> void:
-	state.metrics[metric] = state.metrics[metric] + delta
+	Purses.move(state, metric, delta, reason, true)
 	effects.append(Change.OfMetric.new(metric, delta, reason))
 
 ## An order that rides: one

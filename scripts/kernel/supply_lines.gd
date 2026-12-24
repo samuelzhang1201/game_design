@@ -455,7 +455,7 @@ static func _draw(repo: DataRepository, state: GameState, town: String, units: i
 		paid = milli / 1000
 		acc["buy_milli"] = milli % 1000
 		if paid > 0:
-			state.metrics["treasury"] = float(state.metrics["treasury"]) - float(paid)
+			Purses.move(state, "treasury", -float(paid), Msg.make("world.month.stock_bought"))
 			HouseContract.pay_in(repo, state, MapManors.controller_of(repo, state,
 				String(repo.burgs[town]["province_code"])), paid)
 	return {"got": got + bought, "house": bought, "house_gold": paid}
@@ -638,7 +638,7 @@ static func _deliver_line(repo: DataRepository, state: GameState, code: String, 
 	var fee := milli / 1000
 	ln["fee_milli"] = milli % 1000
 	if fee > 0:
-		state.metrics["treasury"] = float(state.metrics["treasury"]) - float(fee)
+		Purses.move(state, "treasury", -float(fee), Msg.make("world.month.carters"))
 	ln["m_drawn"] = int(ln["m_drawn"]) + got
 	ln["m_arrived"] = int(ln["m_arrived"]) + arrived
 	ln["m_claimed"] = int(ln["m_claimed"]) + claimed
@@ -776,7 +776,7 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 		var km := road_km(repo, route)
 		var loss := CampSystem.reduced_supply_loss(repo, state, code, RoadLoss.of(repo, state, code, route).whole(repo, km))
 		_deliver_line(repo, state, code, reg, ln, km, loss)
-	TownStores.sync_metrics(repo, state)
+	TownStores.sync_metrics(repo, state, Msg.make("world.month.army_supply"))
 	return events
 
 

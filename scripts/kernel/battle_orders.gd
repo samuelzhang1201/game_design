@@ -148,7 +148,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 		var price := mini(reward_gold(repo, heads), int(record["reserved_gold"]))
 		if int(state.metrics["treasury"]) < price:
 			return invalidate(repo, state, id, Msg.make("army.warrant.reward_gone"))
-		state.metrics["treasury"] -= price
+		Purses.move(state, "treasury", -price, Msg.make("army.warrant.reward_paid"), true)
 		result["effects"].append({"metric": "treasury", "delta": -price, "reason": Msg.make("army.warrant.reward_paid")})
 		var bonus := int(row["morale_gain"])
 		if KingSystem.present(repo, state, int(battle["id"])):
