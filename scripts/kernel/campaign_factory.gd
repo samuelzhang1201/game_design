@@ -65,8 +65,8 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	s.army_roster = split["roster"]
 	s.town_seat = split["seats"]
 	var personnel := MilitaryBootstrap.initialize(data, s)
-	if personnel.has("error"):
-		last_error = personnel["error"]
+	if not personnel.is_ok():
+		last_error = personnel.error
 		return null
 	ArmySystem.ensure(data, s)
 	HouseLevies.ensure(data, s)

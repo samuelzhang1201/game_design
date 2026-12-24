@@ -99,7 +99,7 @@ func test_stripped_bare_event_names_the_last_taker() -> void:
 			row[arm] = "0"
 	row["infantry"] = "1000"
 	repo.balance["army_supply_per_head_permille"] = 10000 # 1000 commoners use 10000 a month.
-	assert_false(Personnel.replace(repo, state, first, 1000).has("error"))
+	assert_true(Personnel.replace(repo, state, first, 1000).is_ok())
 	Regiment.edit_of(state, first).supplies = 0
 	Regiment.edit_of(state, first).carry_days = 30
 	Regiment.edit_of(state, first).provisions.forage = "desperate"

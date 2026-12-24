@@ -42,11 +42,11 @@ func _make_nobles(noble: bool) -> void:
 			cohort.family_name = "Harrow" if noble else ""
 
 func _dead_heads() -> int:
-	var receipt: Dictionary = state.military_events["battle:%d:round:1:personnel" % int(state.battles[0]["id"])]
+	var receipt: PersonnelReceipt = state.military_events["battle:%d:round:1:personnel" % int(state.battles[0]["id"])]
 	var total := 0
-	for change: Dictionary in receipt["result"]["changes"]:
-		if change["to"] == "dead" and state.regiments.has(String(state.military_cohorts[change["cohort_id"]]["unit_code"])):
-			total += int(change["count"])
+	for move in receipt.moves:
+		if move.to == "dead" and state.regiments.has(state.military_cohorts[move.cohort_id].unit_code):
+			total += move.count
 	return total
 
 func test_round_death_moves_opinion_and_reports_place_and_order() -> void:
@@ -84,9 +84,9 @@ func test_commoner_only_round_records_no_row() -> void:
 	assert_eq((state.characters["h1"] as Character).opinion, 10)
 	assert_eq(state.battles[0].get("family_changes", []), [])
 
-func test_old_receipt_without_changes_reads_as_no_loss() -> void:
+func test_receipt_that_moved_nobody_reads_as_no_loss() -> void:
 	_make_nobles(true)
 	var b: Dictionary = state.battles[0]
-	state.military_events["battle:%d:round:1:personnel" % int(b["id"])] = {"request": {}, "result": {"status": "applied"}}
+	PersonnelReceipt.file(state, "battle:%d:round:1:personnel" % int(b["id"]), {})
 	BattleSystem.settle_family_losses(repo, state, b, {"att": b["att"], "def": b["def"], "contexts": {}}, 1)
 	assert_eq(b.get("family_changes", []), [])

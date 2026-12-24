@@ -150,7 +150,7 @@ func test_folio_rows_only_when_set() -> void:
 
 func test_under_arms_excludes_the_deserted() -> void:
 	var heads := ArmySystem.headcount(repo, Units.row(repo, code, state))
-	assert_false(Personnel.move(repo, state, code, "fit", "dead", 10).has("error"))
+	assert_true(Personnel.move(repo, state, code, "fit", "dead", 10).is_ok())
 	_desert(20)
 	var want := WarRoom.group(heads - 30)
 	assert_eq(_brief_rows()["war.folio.label.under_arms"], want)
@@ -170,7 +170,7 @@ func test_under_arms_excludes_the_deserted() -> void:
 
 func test_under_arms_never_below_nothing() -> void:
 	_desert(ArmySystem.fit_count(repo, state, code))
-	assert_true(Personnel.move(repo, state, code, "fit", "released", 1).has("error"), "cannot release more than remain")
+	assert_false(Personnel.move(repo, state, code, "fit", "released", 1).is_ok(), "cannot release more than remain")
 	assert_eq(_brief_rows()["war.folio.label.under_arms"], "0")
 
 
@@ -235,7 +235,7 @@ func test_slip_with_a_unit_chosen() -> void:
 			row[arm] = "0"
 	row["infantry"] = "900"
 	repo.balance["army_supply_per_head_permille"] = 1000 # 900 × 1000‰: 900 a month.
-	assert_false(Personnel.replace(repo, state, code, 900).has("error"))
+	assert_true(Personnel.replace(repo, state, code, 900).is_ok())
 	var use := ArmyStores.supply_use(repo, Units.row(repo, code, state), state)
 	assert_gt(Forage.need_of(repo, state, code), 100)
 	assert_eq(Forage.cut_permille(repo, state, code), 1000)
@@ -247,5 +247,5 @@ func test_slip_with_a_unit_chosen() -> void:
 func _desert(n: int) -> void:
 	var result := MilitaryRoster.transfer_units(repo, state, "desertion:%d:%s" % [state.absolute_day(), code],
 		[MenMove.OfUnit.new(code, "fit", "released", n)], "Test desertion for displayed history")
-	assert_false(result.has("error"), str(result))
+	assert_true(result.is_ok(), str(result.error))
 	Regiment.edit_of(state, code).desertion.deserters = Desertion.total(state, code) + n

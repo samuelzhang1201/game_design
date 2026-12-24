@@ -239,7 +239,7 @@ func test_a_regiment_card_shows_its_state() -> void:
 	var r: Dictionary = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
 	var code := String(r["regiment_code"])
 	var heads := int(MapRegiments.regiment_size(session.kernel.data, r))
-	assert_false(People.move(session.kernel.data, s, code, "fit", "wounded", 120, "card_wounded").has("error"))
+	assert_true(People.move(session.kernel.data, s, code, "fit", "wounded", 120, "card_wounded").is_ok())
 	var card: Dictionary = Words.worded(session.kernel.data, s, MapRegiments.army_card(session.kernel.data, code, s))
 	var order: Array = []
 	var text: Dictionary = {}

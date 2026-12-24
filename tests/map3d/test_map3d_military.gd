@@ -334,7 +334,7 @@ func test_men_lost_on_a_stopped_clock_take_a_figure_with_the_camera_still() -> v
 	var was: Array = (units._build.pieces[code] as Map3DPiece).build.slots
 	var size := int(session.kernel.data.bal("battle_group_size"))
 	session.fixture(func(s: GameState) -> void:
-		assert_false(People.move(session.kernel.data, s, code, "fit", "wounded", size, "one_figure").has("error")))
+		assert_true(People.move(session.kernel.data, s, code, "fit", "wounded", size, "one_figure").is_ok()))
 	units.step(0.0)
 	var now: Array = (units._build.pieces[code] as Map3DPiece).build.slots
 	assert_eq(now.size(), was.size() - 1, "a figure fewer, no pan needed")

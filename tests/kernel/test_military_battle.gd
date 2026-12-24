@@ -27,9 +27,7 @@ func before_each() -> void:
 		else:
 			state.foes[code] = entry
 		state.world[_path(i)] = 2000
-		assert_false(Roster.mobilize(repo, state, "raise:" + code, [{"id": code, "unit_code": code,
-			"source_province": origins[i], "source_population_field": "rural_population", "identity": "commoner",
-			"family_name": "", "stage": "active", "count": count}], "test enlistment").has("error"))
+		assert_true(Roster.mobilize(repo, state, "raise:" + code, [MilitaryCohort.of(code, code, origins[i], "rural_population", "commoner", count)], "test enlistment").is_ok())
 	tier = {"attacker_loss_permille": 100, "defender_loss_permille": 250,
 		"wounded_share_permille": 600, "attacker_morale": -8, "defender_morale": -12}
 
@@ -151,6 +149,6 @@ func test_visible_unit_readers_use_survivors_and_wounds_from_cohorts() -> void:
 
 func test_defeated_foreign_column_cannot_fight_from_legacy_full_strength() -> void:
 	Regiment.edit_of(state, "b").host = "test_host"
-	assert_false(Roster.transfer_units(repo, state, "all-wounded", [MenMove.OfUnit.new("b", "fit", "wounded", 400)], "incapacitated").has("error"))
+	assert_true(Roster.transfer_units(repo, state, "all-wounded", [MenMove.OfUnit.new("b", "fit", "wounded", 400)], "incapacitated").is_ok())
 	assert_false(Units.can_fight(repo, state, "b"))
 	assert_eq(EnemyAi.live_regiments(repo, state, "test_host"), [])

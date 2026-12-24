@@ -183,7 +183,7 @@ func test_no_fit_men_no_toll_and_no_news() -> void:
 		state.hazards.erase(id)
 	state.hazards_rev += 1
 	var code := _crown_land_code(state)
-	assert_false(Personnel.move(repo, state, code, "fit", "wounded", ArmySystem.fit_count(repo, state, code)).has("error"))
+	assert_true(Personnel.move(repo, state, code, "fit", "wounded", ArmySystem.fit_count(repo, state, code)).is_ok())
 	Hazards.add(state, "p", "Disease", "Test Plague", [_cell_of(state, code)], state.tick, -1, "test")
 	var news := Array(Words.each(repo, state, Hazards.settle_regiments(repo, state)))
 	assert_eq(ArmySystem.wounded_count(repo, state, code), ArmySystem.headcount(repo, Units.row(repo, code)))

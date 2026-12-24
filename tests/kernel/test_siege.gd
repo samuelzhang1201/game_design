@@ -567,7 +567,7 @@ func test_hold_host_with_no_column_left_frees_the_town() -> void:
 	Siege.ensure_for(repo, s, main).set_progress(1000)
 	SiegeSystem.settle_day(repo, s, [])
 	for c: String in EnemyAi.regiments_of(s, main):
-		assert_false(People.move(repo, s, c, "fit", "dead", MilitaryRoster.fit(s, c), "slain:" + c).has("error"))
+		assert_true(People.move(repo, s, c, "fit", "dead", MilitaryRoster.fit(s, c), "slain:" + c).is_ok())
 	var ev := SiegeSystem.settle_day(repo, s, [])
 	assert_eq(String(s.ai_hosts[main].mode), "RETREAT", "no column left to hold it")
 	assert_eq(_modes(ev, main, "RETREAT").size(), 1)
@@ -579,7 +579,7 @@ func test_garrison_slain_to_the_last_man_loses_the_town() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
-	assert_false(People.move(repo, s, g, "fit", "dead", MilitaryRoster.fit(s, g), "garrison-slain:" + g).has("error"))
+	assert_true(People.move(repo, s, g, "fit", "dead", MilitaryRoster.fit(s, g), "garrison-slain:" + g).is_ok())
 	var ev := SiegeSystem.settle_day(repo, s, [])
 	assert_false(EnemyTargets.target_held(repo, s, "town", town), "no fit man left: the town is taken")
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD")
@@ -795,7 +795,7 @@ func test_relief_force_joins_battle_and_can_lift_siege() -> void:
 	Siege.ensure_for(repo, s, main).set_progress(400)
 	# a battered host: fifty fit men a column
 	for c: String in EnemyAi.regiments_of(s, main):
-		assert_false(People.move(repo, s, c, "fit", "dead", MilitaryRoster.fit(s, c) - 50, "battered:" + c).has("error"))
+		assert_true(People.move(repo, s, c, "fit", "dead", MilitaryRoster.fit(s, c) - 50, "battered:" + c).is_ok())
 	# the relief: three km off the town's point, in the open (no garrison)
 	var relief: Array = _mine().filter(func(c: String) -> bool: return c != g).slice(0, 3)
 	var at := _town_m(town) + Vector2i(3000, 0)
@@ -1340,13 +1340,8 @@ func test_a_siege_on_the_day_loop_wears_down_storms_and_takes_the_town() -> void
 		if path.size() != 4 or path[0] != "economy" or path[1] != "provinces" \
 				or not path[3] in MilitaryPopulation.FIELDS or int(line["delta"]) >= 0:
 			continue
-		var receipt: Dictionary = s.military_events.get(String(line.get("source", "")), {})
-		var request: Dictionary = receipt.get("request", {})
-		var kind := String(request.get("kind", ""))
-		if not kind in ["transition", "transfer_units"]:
-			continue
-		var moves: Array = request.get("changes" if kind == "transition" else "orders", [])
-		if moves.any(func(move: Dictionary) -> bool: return move.get("to", "") == "dead" and int(move.get("count", 0)) > 0):
+		var receipt: PersonnelReceipt = s.military_events.get(String(line.get("source", "")))
+		if receipt != null and receipt.moves.any(func(move: MenMove.OfCohort) -> bool: return move.to == "dead" and move.count > 0):
 			charged_deaths -= int(line["delta"])
 	assert_eq(charged_deaths, int(after.dead) - int(before.dead), "campaign deaths debit source population once")
 	for entry: Regiment in s.regiments.values() + s.foes.values():

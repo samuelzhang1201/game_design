@@ -110,10 +110,10 @@ func test_contact_observer_requires_live_members_on_both_sides() -> void:
 	Regiment.edit_of(f.state, foe).host = "receipt_main"
 	assert_true(observer._main_in_contact(f.state, "receipt_main"))
 	var no_main := Scenario.roundtrip(f.state)
-	assert_false(People.move(f.repo, no_main, foe, "fit", "dead", MilitaryRoster.fit(no_main, foe), "receipt boundary").has("error"))
+	assert_true(People.move(f.repo, no_main, foe, "fit", "dead", MilitaryRoster.fit(no_main, foe), "receipt boundary").is_ok())
 	assert_false(observer._main_in_contact(no_main, "receipt_main"), "a main host without fit personnel proves no contact")
 	for code: String in f.battle.def:
-		assert_false(People.move(f.repo, f.state, code, "fit", "dead", MilitaryRoster.fit(f.state, code), "receipt boundary:" + code).has("error"))
+		assert_true(People.move(f.repo, f.state, code, "fit", "dead", MilitaryRoster.fit(f.state, code), "receipt boundary:" + code).is_ok())
 	assert_false(observer._main_in_contact(f.state, "receipt_main"), "opposition without fit personnel proves no contact")
 	observer.free()
 

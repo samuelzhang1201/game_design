@@ -140,9 +140,9 @@ func test_tribute_is_paid_after_the_mens_pay() -> void:
 		var out: DayReply = _run(k, &"advance_day")
 		assert_eq(out.status, "complete", "the day %d plays through" % d)
 	var wages := 0
-	for id: String in k.state.military_events:
-		if id.begins_with("military_wages:"):
-			wages += int(k.state.military_events[id]["result"]["crown"])
+	for line: Dictionary in k.state.world_log:
+		if String(line["source"]).begins_with("military_wages:"):
+			wages -= int(line["delta"])
 	assert_gt(wages, 0, "the crown paid its men this month")
 	for code: String in k.state.regiments:
 		assert_eq(int(k.state.regiments[code].house_service.owed), 0, "%s is paid" % code)

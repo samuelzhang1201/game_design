@@ -258,7 +258,7 @@ func test_a_captive_who_leaves_the_court_stays_a_prisoner() -> void:
 func test_a_commander_who_fell_is_dead() -> void:
 	var who := "char_lord_malvern"
 	var place := (s.military_rosters[__command_of(who)] as UnitRoster).commander_cohort_id
-	assert_false(MilitaryRoster.transition(data, s, "battle", [MenMove.OfCohort.new(place, "fit", "dead", 1)], "he fell").has("error"))
+	assert_true(MilitaryRoster.transition(data, s, "battle", [MenMove.OfCohort.new(place, "fit", "dead", 1)], "he fell").is_ok())
 	assert_true(MilitaryRoster.is_dead(s, who))
 	assert_ne(MapManors.house_voice(data, s, "Malvern"), who)
 	assert_eq(StateRecord.save_list(EventEffects.apply("leave_court:%s:he fell; die:%s:again; return_court:%s:walks again" % [who, who, who], s, data)),

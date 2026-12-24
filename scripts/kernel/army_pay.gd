@@ -24,6 +24,17 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 		var key := __payer(repo, state, code, String(at[code]["province"]))
 		service.pay_days.set(key, int(service.pay_days.get(key)) + 1)
 
+## A month's wages, or why the crown's could not be paid.
+class Paid:
+	extends Answer
+
+	var crown := 0
+	## Family -> the gold its purse gave.
+	var houses: Dictionary[String, int] = {}
+	## What the crown owes its regiments now.
+	var owed := 0
+
+
 ## The month's end. Each payer's charge is floored once, from the exact sum of
 ## its regiments' men at the month's end x the rate x their days over 30. The
 ## crown pays its own men first, then the houses' men past their free days,
@@ -34,14 +45,14 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 ## falls to the regiment that completes a whole gold. What the crown cannot pay
 ## is owed and the regiment's owed_months grows by one; a regiment paid in full
 ## has owed_months 0. Each house pays its men from its purse, never below zero,
-## and owes nothing; what it paid is a "pay" line of its log. Idempotent by the
-## `military_wages:<tick>` event: {status, crown, houses: {family: gold}, owed,
-## monthly_wages (the crown's), breakdown, lines, reason}.
+## and owes nothing; what it paid is a "pay" line of its log. A month is paid once
+## (PersonnelReceipt, `military_wages:<tick>`): asked again, nobody is paid anything.
 @warning_ignore("integer_division")  # whole gold, floored once per payer
-static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
+static func settle_month(repo: DataRepository, state: GameState) -> Paid:
 	var event_id := "military_wages:%d" % state.tick
+	var paid := Paid.new()
 	if state.military_events.has(event_id):
-		return (state.military_events[event_id]["result"] as Dictionary).duplicate(true)
+		return paid
 	var crown := MapManors.crown(state)
 	var codes: Array = []
 	for code: String in state.regiments:
@@ -55,7 +66,6 @@ static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
 	var run := 0
 	var dues: Dictionary = {}
 	var house_exact: Dictionary = {}
-	var breakdown: Array = []
 	for code: String in own + others:
 		var service := (state.regiments[code] as Regiment).house_service
 		var days: Dictionary = service.pay_days.to_dict() if service.pay_days != null else {}
@@ -65,23 +75,18 @@ static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
 		var share := (run + crown_exact) / DIVISOR - run / DIVISOR
 		run += crown_exact
 		var due := share + service.owed
-		var paid := mini(due, left)
-		left -= paid
-		dues[code] = {"due": due, "paid": paid}
+		var gets := mini(due, left)
+		left -= gets
+		dues[code] = {"due": due, "paid": gets}
 		if house_part > 0:
 			var family := HouseLevies.house_of(repo, state, code)
 			house_exact[family] = int(house_exact.get(family, 0)) + house_part
-		breakdown.append({"unit_code": code, "wage_milli": wage_milli, "pay_days": days.duplicate(),
-			"crown": share, "paid": paid})
-	var gold := maxi(int(state.metrics.get("treasury", 0.0)), 0) - left
-	var reason := Msg.make("world.reason.military_wages")
-	var lines: Array = []
-	if gold > 0:
-		var line := WorldLedger.apply(repo, state, "metrics.treasury", -gold, reason, event_id)
+	paid.crown = maxi(int(state.metrics.get("treasury", 0.0)), 0) - left
+	if paid.crown > 0:
+		var line := WorldLedger.apply(repo, state, "metrics.treasury", -paid.crown, Msg.make("world.reason.military_wages"), event_id)
 		if not line.moved():
-			return {"error": line.refused}
-		lines.append(line.counted().to_dict())
-	var owed := 0
+			paid.error = line.refused
+			return paid
 	for code: String in codes:
 		var service := Regiment.edit_of(state, code).house_service
 		service.pay_days = null
@@ -90,19 +95,16 @@ static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
 			continue
 		service.owed = int(d["due"]) - int(d["paid"])
 		service.owed_months = 0 if service.owed == 0 else service.owed_months + 1
-		owed += service.owed
-	var houses: Dictionary = {}
+		paid.owed += service.owed
 	var families: Array = house_exact.keys()
 	families.sort()
 	for family: String in families:
-		houses[family] = HouseContract.pay_out(repo, state, family, int(house_exact[family]) / DIVISOR)
-		if int(houses[family]) > 0:
-			HouseContract.log_line(repo, state, family, "pay", -int(houses[family]),
-				Msg.make("house.reason.paid_men", {"gold": int(houses[family])}))
-	var result := {"status": "applied", "crown": gold, "houses": houses, "owed": owed, "monthly_wages": gold,
-		"breakdown": breakdown, "lines": lines, "reason": reason}
-	state.military_events[event_id] = {"request": {"kind": "military_wages", "tick": state.tick}, "result": result.duplicate(true)}
-	return result
+		var gold := HouseContract.pay_out(repo, state, family, int(house_exact[family]) / DIVISOR)
+		paid.houses[family] = gold
+		if gold > 0:
+			HouseContract.log_line(repo, state, family, "pay", -gold, Msg.make("house.reason.paid_men", {"gold": gold}))
+	PersonnelReceipt.file(state, event_id, {"kind": "military_wages", "tick": state.tick})
+	return paid
 
 ## The month's arrears (ECONOMY_SYSTEM.md §8 steps 2 and 4), after
 ## settle_month, once a month: while the crown owes any regiment, the marshal's

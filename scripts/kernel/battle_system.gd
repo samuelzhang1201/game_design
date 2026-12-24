@@ -404,14 +404,14 @@ static func __own_odds(pending: Dictionary) -> Dictionary:
 
 
 ## What each unit's noble dead and captured cost their families: one consume per unit in code
-## order. Replay-safe: consume returns the saved rows for a known id, and `family_loss_ids`
-## keeps those rows from being appended to the battle twice. The first refused id is returned
-## (the round ignores it).
-static func settle_family_losses(repo: DataRepository, state: GameState, b: Dictionary, pending: Dictionary, n: int) -> Dictionary:
-	var refused := {}
-	var receipt: Dictionary = state.military_events.get("battle:%d:round:%d:personnel" % [int(b["id"]), n], {})
+## order, which charges each id once. The first refusal is returned (the round ignores it).
+static func settle_family_losses(repo: DataRepository, state: GameState, b: Dictionary, pending: Dictionary, n: int) -> Answer:
+	var refused := Answer.new()
+	var receipt: PersonnelReceipt = state.military_events.get("battle:%d:round:%d:personnel" % [int(b["id"]), n])
+	if receipt == null:
+		return refused
 	var by_unit: Dictionary = {}   # code -> Array[MenMove.OfCohort]
-	for move in MenMove.OfCohort.of_rows(receipt.get("result", {}).get("changes", [])):
+	for move in receipt.moves:
 		var cohort: MilitaryCohort = state.military_cohorts.get(move.cohort_id)
 		var code := cohort.unit_code if cohort != null else ""
 		if not by_unit.has(code):
@@ -425,16 +425,17 @@ static func settle_family_losses(repo: DataRepository, state: GameState, b: Dict
 		var side := "att" if code in pending["att"] else "def"
 		var order := String(pending.get("unit_actions", {}).get(code, {}).get("kind", pending["contexts"][side]["kind"]))
 		var loss_id := "battle:%d:round:%d:%s" % [int(b["id"]), n, code]
-		var rows: Variant = FamilyLosses.consume(repo, state, loss_id, by_unit[code], {"place": place, "order": order})
+		var charged := FamilyLosses.consume(repo, state, loss_id, by_unit[code], {"place": place, "order": order})
 		# The id is fixed per round and unit, so an {error} cannot arise; if it did, nothing is appended.
-		if not rows is Array:
-			if refused.is_empty(): refused = rows
+		if not charged.is_ok():
+			if refused.is_ok():
+				refused = charged
 			continue
 		if (b.get("family_loss_ids", []) as Array).has(loss_id):
 			continue
 		b["family_loss_ids"] = b.get("family_loss_ids", []) + [loss_id]
-		b["family_changes"] = b.get("family_changes", []) + rows
-	return refused if not refused.is_empty() else {"status": "applied"}
+		b["family_changes"] = b.get("family_changes", []) + charged.rows
+	return refused
 
 
 ## Resolve custody while the defeated unit still has its battlefield context.
