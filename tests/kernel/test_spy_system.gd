@@ -177,8 +177,8 @@ func test_a_spy_at_sea_reports_troops_only() -> void:
 	if MapEconomy.cell_at(repo, wet) >= 0:
 		return
 	var m := SpySystem.report(repo, s, wet, 700, 0)
-	assert_eq(m.fact("people"), {})
-	assert_false(m.fact("troops_foreign") == null)
+	assert_null(m.fact("people"))
+	assert_not_null(m.fact("troops_foreign"))
 	assert_string_contains(Words.text(repo, s, m.title), "open sea")
 
 
@@ -233,7 +233,7 @@ func test_observe_draws_the_same_report_from_the_same_state() -> void:
 		c.x_m = aim.x
 		c.y_m = aim.y
 		var e := SpySystem.observe(repo, s, c)
-		out.append([JSON.stringify(MissiveLog.find(s, int(e["missive"]))), s.rng.randi_range(0, 999999)])
+		out.append([JSON.stringify(MissiveLog.find(s, int(e["missive"])).to_dict()), s.rng.randi_range(0, 999999)])
 	assert_eq(out[0][0], out[1][0], "the same report")
 	assert_eq(out[0][1], out[1][1], "the stream left at the same place")
 
