@@ -262,8 +262,9 @@ The action tables also hold rows that no system executes: `ActionSystem.UNBUILT`
 (not built yet) and `ActionSystem.RETIRED`. `validate` refuses them before any cost
 (`order.refused.not_built`, or the retired order's own reason), and the model's
 catalog, its promises and the dossier's tools leave them out by asking
-`ActionSystem.executes`. A code leaves its list with the change that builds it
-(`test_unbuilt_orders.gd`).
+`ActionSystem.executes`. The kinds of `ARMY_TASK` that nothing carries out are refused
+in the same way (`ActionSystem.UNBUILT_TASKS`; `task_kinds` gives the others). A code or
+a kind leaves its list with the change that builds it (`test_unbuilt_orders.gd`).
 
 ### 4.3 Paid retries are replays
 

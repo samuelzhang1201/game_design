@@ -31,9 +31,17 @@ const GUILDMASTER := "char_guildmaster_tessa"
 const UNBUILT := ["CHARACTER_INVESTIGATE", "COUNCIL_DEBATE_RULE", "COURT_MARRIAGE",
 	"GUARD_ADJUST", "RECRUIT_COURTIER", "SEAT_UNLOCK"]
 const RETIRED := ["BATTLE_FORMATION"]
+## The kinds of area task (`task_kinds`) that nothing carries out yet: the same rule, one level down.
+const UNBUILT_TASKS := ["destroy", "raid", "siege"]
 
 static func executes(repo: DataRepository, code: String) -> bool:
 	return repo.actions.has(code) and not code in UNBUILT and not code in RETIRED
+
+
+## The kinds of area task that ArmyTasks carries out, in the table's order.
+static func task_kinds(repo: DataRepository) -> Array:
+	return repo.task_kinds.keys().filter(func(kind: String) -> bool: return not kind in UNBUILT_TASKS)
+
 
 func _init(d: DataRepository) -> void:
 	data = d
@@ -62,6 +70,9 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 		var previous := ActionValidators.army_task_replay(data, req, state)
 		if not previous.is_empty():
 			return Msg.legacy(previous["error"]) if previous.get("error") is String else previous.get("error", Msg.ok())
+		var kind := str(req.params.get("kind", ""))
+		if req.action_code == "ARMY_TASK" and kind in UNBUILT_TASKS:
+			return Msg.make("order.refused.not_built", {"action": DataRepository.label_of_code(data.task_kinds, kind)})
 	if req.action_code == "BATTLE_ORDER":
 		var previous := ActionValidators.battle_replay(data, req, state)
 		if not previous.is_empty():
