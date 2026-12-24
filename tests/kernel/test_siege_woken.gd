@@ -48,7 +48,7 @@ func _woken() -> Dictionary:
 	var unit := String(Play.land_regiments(repo)[0])
 	Play.place(repo, s, unit, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
 	var seat := ArmyGround.seat_of(repo, s, town)
-	var id := SiegeRecord.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
+	var id := Siege.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
 	return {"s": s, "town": town, "id": id, "unit": unit, "standing": standing, "seat": seat}
 
 
@@ -83,15 +83,15 @@ func _arrive(s: GameState, kind: String, id: String, at: Vector2i) -> String:
 func test_standing_units_wake_as_the_towns_defenders() -> void:
 	var f := _woken()
 	var s: GameState = f.s
-	var rec: Dictionary = s.sieges[f.id]
-	assert_eq(rec["woken"], f.standing, "every standing unit at the town, in code order")
+	var rec: Siege = s.sieges[f.id]
+	assert_eq(rec.woken, f.standing, "every standing unit at the town, in code order")
 	assert_eq(TownMilitia.standing_at(repo, s, f.town, repo.resolve_realm("raider_realm")), [], "none left standing")
 	for c: String in f.standing:
 		assert_true(s.foes.has(c), "%s is a foe now" % c)
 		assert_eq(String(s.foes[c]["host"]), "", "in no host")
 		assert_eq(String(s.foes[c]["garrison_of"]), f.town)
 	assert_eq(SiegeSystem.defenders_of(repo, s, f.town), f.standing, "they defend the town")
-	assert_eq(rec["militia"], [], "a garrison raises no militia")
+	assert_eq(rec.militia, [], "a garrison raises no militia")
 	assert_eq(ArmyGround.seat_of(repo, s, f.town), f.seat, "the seat holder keeps its seat")
 	assert_ne(ArmyTerrain.works_of(repo, Units.row(repo, f.seat, s), s), "", "and fights from the works")
 	assert_eq(MilitaryBootstrap.integrity_error(repo, s), "", "the personnel model holds")
@@ -147,7 +147,7 @@ func test_a_town_lost_leaves_its_woken_units_foes() -> void:
 func test_woken_units_round_trip_the_save() -> void:
 	var f := _woken()
 	var s2 := GameState.from_dict((f.s as GameState).to_dict())
-	assert_eq(s2.sieges[f.id]["woken"], f.standing)
+	assert_eq(s2.sieges[f.id].woken, f.standing)
 	assert_eq(String(s2.foes[f.seat]["garrison_of"]), f.town)
 
 
@@ -159,8 +159,8 @@ func test_an_old_saves_siege_wakes_none() -> void:
 		if SiegeSystem.holder_of(repo, s, t) == raider:
 			town = t
 	var before := _standing(s, town, raider)
-	var id := SiegeRecord.open_siege(repo, s, town, repo.resolve_realm("player_realm"), false)
-	assert_eq(s.sieges[id]["woken"], [], "no woken units for a siege already running")
+	var id := Siege.open(repo, s, town, repo.resolve_realm("player_realm"), false)
+	assert_eq(s.sieges[id].woken, [], "no woken units for a siege already running")
 	assert_eq(_standing(s, town, raider), before)
 
 
@@ -210,9 +210,9 @@ func test_an_empty_town_is_besieged_not_raided() -> void:
 	assert_eq(EnemyAi.arrival_mode(repo, s, main), EnemyAi.MODE_DEPLOYING, "besieged")
 	EnemyAi.step_day(repo, s)
 	assert_eq(String(s.ai_hosts[main]["mode"]) in [EnemyAi.MODE_DEPLOYING, EnemyAi.MODE_SIEGE], true)
-	var rec := SiegeRecord.of_host(s, main)
-	assert_false(rec.is_empty(), "the morning's arrival opens the record")
-	var militia: Array = rec["militia"]
+	var rec := Siege.of_host(s, main)
+	assert_not_null(rec, "the morning's arrival opens the record")
+	var militia: Array = rec.militia
 	assert_eq(militia.size(), 1, "the town's militia rises")
 	assert_true(s.regiments.has(String(militia[0])), "the crown's")
 	assert_eq(ArmyGround.seat_of(repo, s, town), String(militia[0]), "on the seat before any column walks in")

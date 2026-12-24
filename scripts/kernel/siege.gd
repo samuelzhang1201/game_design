@@ -57,22 +57,22 @@ var entries: Dictionary[String, Entry] = {}
 var stores := 0
 
 
-## A way into the town (SiegeBlockade.entries_of): its route's group, its point in metres,
+## A way into the town (SiegeBlockade.entries_of): its route's group, its point in whole metres,
 ## its share of the town's inflow (per mille, the town's entries sum to 1000), and the
 ## besieging unit holding it shut ("" while open).
 class Entry:
 	extends StateRecord
 	const ALWAYS: Array[String] = ["group", "x_m", "y_m", "inflow_share", "closed_by"]
 	var group := ""
-	var x_m := 0.0
-	var y_m := 0.0
+	var x_m := 0
+	var y_m := 0
 	var inflow_share := 0
 	var closed_by := ""
 
 	func _always() -> Array[String]:
 		return ALWAYS
 
-	static func make(group_code: String, at: Vector2, share: int) -> Entry:
+	static func make(group_code: String, at: Vector2i, share: int) -> Entry:
 		var e := Entry.new()
 		e.group = group_code
 		e.x_m = at.x
