@@ -48,7 +48,7 @@ the thirtieth day ends the month = the tick
   → [KERNEL] settlement: manor lines summed into provinces and the realm, paid into the crown's and the lord's purses
   → [KERNEL] regiments' month, metric drift, relationship drift, claims and promises falling due
   → [KERNEL] concern scan: which metrics crossed a threshold in whose domain
-  → [KERNEL] chapter-arc tracker: arc stage transitions, chapter-close check   (not yet built)
+  → [KERNEL] chapter-arc tracker: how each arc ends   (the chapter's close: not yet built)
   → [KERNEL] event roll: seeded RNG may fire one event (chapter-chain events take priority);
              an event waits with the councillor who brings it; the clock runs on
   → [KERNEL] advisor heuristics generate concrete suggested actions (real action_codes, always legal & affordable)
@@ -63,32 +63,38 @@ the thirtieth day ends the month = the tick
 
 - **BG-1 Tick engine.** Advances game state one tick at a time; a tick is a month (12 ticks/year, 30 days each); the clock steps `GameState.day` through the kernel's `advance_day` command and the month's end runs the tick; season/year/day display. *Built (`TickEngine`, `Calendar`).*
 - **BG-2 Kingdom state.** The metrics the council data references: treasury/gold, admin capacity, tax income, legitimacy, unrest, grain stores, army quality, church opinion, peasant contentment. Simple drift/production formulas — just enough signal for advisor concern scans to fire. *Built, and grown past the "just enough" bar: gold and goods now come from the **manor economy** (`ManorEconomy` / `RealmEconomy`, `docs/design/MANOR_SYSTEM.md`, `docs/design/ECONOMY_SYSTEM.md`) — whole gold rounded once at the manor, settled monthly into **two purses**: the crown's (`treasury`, `strategic`, `grain` = civil goods) and the lord's (`lord_gold`, `lord_strategic`, `lord_civil`) for the provinces the player's house controls.*
-- **BG-3 Action system.** Data-driven action taxonomy: `action_code`, params, admin cost, gold cost formula, cooldown, effect handler (pattern per `policy_actions_court_additions.csv`). Ships the 13 court actions plus the domain actions the founding five advise on (at minimum: the tax, grain, tariff, church and justice settings, `LEVY_RAISE`, `BUILD_ECONOMIC`, `SPY_MISSION`). The MVP's set is the actions built and those its build steps name; it needs no others. An action is designed where its system is: its row in `data/`, its rule in that system's document. *Status: the three domain actions (`data/realm/policy_actions_domain.csv`) execute, and the tax, tariff, grain, church and justice settings are laws decreed by `LAW_SET` (`data/realm/laws.csv`); of the court actions `COUNCIL_CONSULT` and `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE` execute, while `COUNCIL_DEBATE_RULE`, `RECRUIT_COURTIER`, `CHARACTER_INVESTIGATE`, `FACTION_NEGOTIATE` / `_SPLIT`, `COURT_MARRIAGE`, `GUARD_ADJUST` and `SEAT_UNLOCK` are data rows with no handler yet. Added since: the manor orders `MANOR_BUY` / `_SELL` / `_BUILD` / `_DEMOLISH` / `_FOCUS` / `_RUSH` / `_SEIZE` and `GOODS_BUY` / `_SELL`, run from the map cards without the model. Every order carries a cost from `data/realm/order_costs.csv`. The Renaissance and Chivalry development axes (`GAME_RULES.md`) drift with the laws decreed and bound two mercy options at Chivalry tier 2.*
+- **BG-3 Action system.** Data-driven action taxonomy: `action_code`, params, admin cost, gold cost formula, cooldown, effect handler (pattern per `policy_actions_court_additions.csv`). Ships the 13 court actions plus the domain actions the founding five advise on (at minimum: the tax, grain, tariff, church and justice settings, `LEVY_RAISE`, `BUILD_ECONOMIC`, `SPY_MISSION`). The MVP's set is the actions built and those its build steps name; it needs no others. An action is designed where its system is: its row in `data/`, its rule in that system's document. *Status: the three domain actions (`data/realm/policy_actions_domain.csv`) execute, and the tax, tariff, grain, church and justice settings are laws decreed by `LAW_SET` (`data/realm/laws.csv`); of the court actions `COUNCIL_CONSULT` and `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE` execute, as do `FACTION_NEGOTIATE` / `_SPLIT`, while the codes of `ActionSystem.UNBUILT` are data rows that are refused. Added since: the manor orders `MANOR_BUY` / `_SELL` / `_BUILD` / `_DEMOLISH` / `_FOCUS` / `_RUSH` / `_SEIZE` and `GOODS_BUY` / `_SELL`, run from the map cards without the model. Every order carries a cost from `data/realm/order_costs.csv`. The Renaissance and Chivalry development axes (`GAME_RULES.md`) drift with the laws decreed and bound two mercy options at Chivalry tier 2.*
 - **BG-4 Parse → execute → narrate.** Free-text input parsed by LLM in one call into `{narrative, impacts: {actions, world, court_reaction}}` against a strict schema; the kernel validates every action, clamps every world delta to `data/realm/world_schema.csv`, and rejects anything else — the model can never invent an action the kernel can't do or move a field the schema does not list. The narrative and the ledger of what applied print together. *Built (`Voicer.order`, `ResponseValidator`, `OrderPipeline`).*
-- **BG-5 Save/load.** Entire game state — including chapter-arc state — serializes to one JSON save. All in-memory objects; no database. *Built (`SaveLoad`; chapter-arc state waits on Step 6).*
+- **BG-5 Save/load.** Entire game state — including chapter-arc state — serializes to one JSON save. All in-memory objects; no database. *Built (`SaveLoad`).*
 - **BG-6 Determinism.** Single seeded RNG owned by the kernel; identical save + identical inputs ⇒ identical state. LLM output never mutates state except through validated action codes and clamped enums. *Built (`Rng`); real time lives only in `GameRoot._process`, never below `Game`.*
 
 ## 6. Requirements — Council System, events, and build order
 
 Build strictly in this order; each step is independently playtestable.
 
-**Status:** Step 1 built except the scaffolding phases; Step 2 built; the random-events pool built; Step 3 not built, and Step 4 only its relationship graph; Step 5 built for Tomas's faction, and its conspiracy of Step 7; of Step 6 how the arcs end and when the chapter is over; Step 8 replaced by a full battle system; Steps 9 and 10 partly. The arcs of §7 can be played into Year 3 and each comes to an ending, but the scenes that tell those endings, the revolt and the chapter's close are next.
+**Status:** each step's own status below names the code or the issue it rests on; where the two disagree, the code is right and the line is to be mended. In short:
 
-**MVP completion: about 59%.** The percentages and weights are a judgement from the evidence named in each row, not a measurement; read the total as ±10 points.
+- **Built**: Step 2, the houses' money and men (HE-1 to HE-3), the random events, the war of Step 8 as the enemy wages it.
+- **Built in part**: Step 1 (the council does not yet help less with the years), Step 4 (the relationship graph), Step 5 and Step 7 (for Tomas's faction, as far as conspiracy), Step 6 (how the arcs end), Step 9 (the beats as far as the revolt), Step 10.
+- **Not built**: council debates (Step 3), new courtiers (Step 4), the revolt and deposition (Step 7), the chapter's close with its cards and the CHRONICLE (Step 6), the player's own sieges (Step 8).
+
+The arcs of §7 can be played into Year 3 and each comes to an ending; the scenes that tell arc 2's ending, the revolt and the chapter's close are missing.
+
+**MVP completion: about 72%.** The percentages and weights are a judgement from the evidence named in each row, not a measurement; read the total as ±10 points.
 
 | Workstream | PRD | Weight | Done | Evidence |
 |---|---|---:|---:|---|
 | Base loop, council core, ambient events | BG, Steps 1–2, EV | 12 | 95% | Handlers and tests in place; CS-1.5 scaffolding phases missing |
-| Council politics | Steps 3–5 | 13 | 5% | No debates or courtier recruitment, and no new ties in the relationship graph; Tomas's faction is built as far as conspiracy, with `FACTION_NEGOTIATE` and `FACTION_SPLIT`; no faction forms by itself |
-| Chapter story | Steps 6, 7, 9 | 22 | 45% | Act I (22 beats and eight variants), Act II (C0-20 to C0-30), Act III's C0-31, C0-32 and C0-39, the faction's stages 1–4 and the arcs' outcomes are built; C0-33 to C0-38, stages 5–6, the chapter close, its cards and the CHRONICLE are designed in `docs/design/PROLOGUE_ACTS.md`, not built |
-| Military | Step 8 and its replacement | 20 | 65% | Battle phases P1–P5 and P6.1 merged; P6.2–P6.3 and P7 have no PR; physical cluster formations 6 of 29 tasks merged, none wired into production; known defects #716, #717 |
-| Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute; the list of extra nodes open |
-| 3D map look | AR-4, look route | 8 | 80% | Route phases landed; the last critic rounds barely moved scores, and the next step is approved art |
+| Council politics | Steps 3–5, HE | 13 | 50% | The houses' purses, service, loans and gifts are built; Tomas's faction is built with the king's two orders against it. No debates (#1241, #1242), no recruitment (#1240), no ties that form by themselves (#1243), no other faction (#1247) |
+| Chapter story | Steps 6, 7, 9 | 22 | 65% | Act I, Act II and Act III as far as the conspiracy, the faction's stages 1–4 and the arcs' outcomes are built; C0-33 to C0-35, C0-38, C0-40, stages 5–6, the cards and the CHRONICLE are not (Steps 6, 7 and 9 name their issues) |
+| Military | Step 8 | 20 | 75% | The invasion, field battles with orders, tactics and envoys, the enemy's sieges, garrisons and raids are built. The player cannot besiege a town, and area tasks other than a search do nothing (#1330); an attacked host does not call its other columns (#1307) |
+| Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute. The Spymaster cannot be set on one person (#1245) |
+| 3D map look | AR-4, look route | 8 | 85% | The map, its towns, weather, day and night are built; five more town buildings (#1297), the castles (#1272) and new soldiers (#1306) are open |
 | Screens and HUD | Goals | 5 | 80% | Every screen exists; no CHRONICLE, no chapter cards |
-| Art integration | Step 10 | 8 | 55% | Cast and Act I illustrations done; ambient event art, chapter cards, artillery model missing |
-| Balance, performance, export | §9, §11 | 4 | 40% | Balance not tuned. The game is exported: `export_presets.cfg` holds macOS, Windows and Linux, and CI builds and plays the pack once a day (`docs/architecture/CI.md`). The macOS build has been played on a Mac; nobody has looked at the Windows build yet (#1199) |
+| Art integration | Step 10 | 8 | 55% | Cast, Act I illustrations and every unit's model done; the pictures of Acts II and III and of the ambient events, the chapter cards and Aymer's portrait missing |
+| Balance, performance, export | §9, §11 | 4 | 50% | Balance not tuned: a quiet crown grows rich with nothing to spend on (#1170). Performance: #807, #986, #1313. The game is exported: `export_presets.cfg` holds macOS, Windows and Linux, and CI builds and plays the pack once a day and starts the Windows game in its window (`docs/architecture/CI.md`); no person has yet played it on a Windows machine |
 
-**Cluster formations** all stay behind candidate APIs; ordinary campaign play keeps the existing route. Merged: CF01, CF02, CF03, CF04a, CF04b, CF08. CF04c: render in draft #201 (each arm's locomotion policy is its `unit_locomotion.csv` row). CF05: 10 of 13 B-steps merged (B-WITHDRAW is #272, with its follow-up #277); B-MERGE, B-END and B-ROUND are unstarted. CF06: contracts only. CF07 and CF09–CF25, which include the eight formations the player would actually see, are unstarted.
+**Formations.** The kernel stops at the regiment (`CLAUDE.md`, "Code architecture"): a battle's units stand in cells (`BattleCells`), and each figure's place, the eight tactics' shapes included, is the 3D map's (`Map3DFormation`, `data/battle/tactics.csv`; rules in `GAME_RULES.md`, "Battles").
 
 ### Step 1 — Founding council, briefings, clickable suggestions
 
@@ -98,7 +104,7 @@ Build strictly in this order; each step is independently playtestable.
 - **CS-1.4** Suggestions are kernel-generated `action_code`s with real params — always legal, always affordable. LLM voices them; clicking one executes with zero parse cost.
 - **CS-1.5** Scaffolding phases with settings override: **Guided** (year 1) → **Assisted** (years 2–5) → **Independent** (year 5+).
 
-*Status: CS-1.1–1.4 built (`data/council/council_seats.csv`, `data/council/founding_council.csv`, `ConcernScanner`, `SuggestionGenerator`); CS-1.5 not yet built.*
+*Status: CS-1.1–1.4 built (`data/council/council_seats.csv`, `data/council/founding_council.csv`, `ConcernScanner`, `SuggestionGenerator`); CS-1.5 not built, and it has no issue yet: the council offers its suggestions in the same way in every year.*
 
 ### Step 2 — Opinion drift from ideology distance
 
@@ -112,14 +118,14 @@ Build strictly in this order; each step is independently playtestable.
 
 - **CS-3.1** The kernel detects clashes; both ministers voice positions in one batched LLM call; player rules via `COUNCIL_DEBATE_RULE`.
 
-*Status: not yet built (`COUNCIL_DEBATE_RULE` is a data row only).*
+*Status: not built. `COUNCIL_DEBATE_RULE` is a data row that is refused (`ActionSystem.UNBUILT`). The kernel's half is #1241, the scene #1242.*
 
 ### Step 4 — Recruitment
 
 - **CS-4.1** Candidate pool + `RECRUIT_COURTIER` unlocks after year 1.
 - **CS-4.2** Relationship graph per `character_relation` with deterministic formation rules.
 
-*Status: CS-4.1 not yet built (`RECRUIT_COURTIER` is a data row only). CS-4.2 partly: `RelationshipGraph` seeds edges from `data/council/relationships.csv`, drifts them monthly and shows them on the LEDGER's Court lens; formation of new edges is not built.*
+*Status: CS-4.1 not built (#1240): `RECRUIT_COURTIER` is a data row that is refused (`ActionSystem.UNBUILT`). CS-4.2 in part: `RelationshipGraph` seeds edges from `data/council/relationships.csv`, heals them monthly and shows them on the LEDGER's Court lens, and an event may open an acquaintance; ties that form by the design's rules are #1243.*
 
 ### House purses and dues, then service and pay (before Step 5)
 
@@ -128,7 +134,7 @@ Full design in `ECONOMY_SYSTEM.md`. A faction lives on its houses' money and men
 - **HE-1** Stage 1, purses and dues: each house of the realm has a purse, owes the crown dues, withholds them when its regard is low, and is read and answered on its page.
 - **HE-2** Stage 2, service and pay: a house's men come when the king summons them, and have to be paid.
 
-*Status: HE-1 built (`HouseContract`, the house page). HE-2 not yet built.*
+*Status: built. HE-1 (#692): `HouseContract`, the house page. HE-2 (#728): `HouseSummons`, `HouseLevies`, `ArmyPay`; the orders `HOUSE_SUMMON`, `HOUSE_COUNTER`, `HOUSE_SEND_HOME`.*
 
 ### Step 5 — Factions through stage 3
 
@@ -137,24 +143,24 @@ Full design in `ECONOMY_SYSTEM.md`. A faction lives on its houses' money and men
 - **CS-5.3** Counters: `FACTION_NEGOTIATE`, `FACTION_SPLIT`, `CHARACTER_REWARD/PUNISH/CONFIDE`, concessions.
 - **CS-5.4** Stage-3 obstruction gets loud, explicit in-fiction signalling.
 
-*Status: CS-5.1, CS-5.2 and CS-5.4 are built for Tomas's faction, founded by C0-20 (`FactionSystem`). CS-5.3 is built (`FactionOrders`, `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE`). Not built: factions that form by themselves.*
+*Status: built for Tomas's faction, founded by C0-20: CS-5.1 and CS-5.2 (`FactionSystem`, #1120), CS-5.4 (#1132), CS-5.3 (`FactionOrders`, #1238; `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE`), and the faction's page (`FactionCards`, #1246). `CHARACTER_PUNISH` is a reprimand; arrest and exile are #1244. Not built: factions that form by themselves (#1247).*
 
 ### Credit and diplomacy (after Step 5)
 
 - **HE-3** Stage 3 of `ECONOMY_SYSTEM.md` §11: loans, aids, and each foreign realm's standing toward the crown.
 
-*Status: not yet built.*
+*Status: built (#767): `CrownLoans` (`LOAN_BORROW`, `LOAN_REPAY`, `AID_ASK`) and `ForeignCourts` (`REALM_GIFT`, `TRIBUTE_SET`).*
 
 ### Random events pool (P0 — ambient layer under the chapter chains)
 
 Full design in `game_story/RANDOM_EVENTS.md`.
 
-- **EV-1** Data-driven pool (20 ambient events in `data/story/events.csv` + `data/story/event_choices.csv`). Per-tick roll on the seeded RNG: 35% base chance, max one event per tick, a pity timer that forces one after 3 quiet months (`event_base_chance` / `event_pity_ticks` in `data/story/balance.csv`), weight-sampled from the eligible set (triggers, cooldowns, `once` flags). Chapter-chain events (EC-1) take roll priority.
+- **EV-1** Data-driven pool (30 ambient events in `data/story/events.csv` + `data/story/event_choices.csv`). Per-tick roll on the seeded RNG: 35% base chance, max one event per tick, a pity timer that forces one after 3 quiet months (`event_base_chance` / `event_pity_ticks` in `data/story/balance.csv`), weight-sampled from the eligible set (triggers, cooldowns, `once` flags). Chapter-chain events (EC-1) take roll priority.
 - **EV-2** Choices are buttons bundling concrete kernel effects; every choice carries an ideology signature so minister reactions flow through the opinion-drift math with reason strings.
 - **EV-3** Fairness rule: no single event may cripple a campaign; severe outcomes only arrive at the end of a visible, chosen-into chain. Trait-gated options are shown/hidden deterministically — never hidden dice.
 - **EV-4** Event scene prose is **authored, never model-written** (`StorySource` reads `game_story/RANDOM_EVENTS.md` verbatim); events therefore cost no API calls to present.
 
-*Status: EV-1–EV-4 built (`EventSystem`, `TriggerDsl`, `EventEffects`), with 30 ambient events in `data/story/events.csv` and six battle events (EV-31–EV-36) in `game_story/RANDOM_EVENTS.md`. An event waits with the councillor who brings it, the clock running on, and is shown on the talk sheet once the player clicks them.*
+*Status: EV-1–EV-4 built (`EventSystem`, `TriggerDsl`, `EventEffects`), with 30 ambient events in `data/story/events.csv` and six battle events (EV-31–EV-36) in `data/battle/battle_events.csv`, their scenes in `game_story/RANDOM_EVENTS.md`. EV-36 waits for the mining of a siege, which is not built (Step 8). An event waits with the councillor who brings it, the clock running on, and is shown on the talk sheet once the player clicks them.*
 
 ### Step 6 — Chapter framework
 
@@ -164,7 +170,7 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 - **CH-4** The chapter's title card on campaign start, after the opening narration.
 - **CH-5** Pacing guardrails in data: dwell minimums, forced escalation for an idle arc, and a deadline. The prologue's are `docs/design/PROLOGUE_ACTS.md` §2 and §5.2.
 
-*Status: partly. CH-1: how each arc ends, and that none is open past month 36, is built (`ChapterArcs`, `data/story/chapter_arcs.csv`); an arc's stages are the faction's own and the story's flags, and no table names them. CH-5: the deadline is built, the forced escalation from month 33 is not. Not built: the chapter's close (CH-2), the CHRONICLE (CH-3) and the title card (CH-4). The opening narration from `game_story/chapter_0/game_start.md` is built.*
+*Status: in part. CH-1 (#1234): how each arc ends, and that none is open past month 36, is built (`ChapterArcs`, `data/story/chapter_arcs.csv`); an arc's stages are the faction's own and the story's flags, and no table names them. CH-5: the dwell times (`faction_escalation.csv`) and the deadline are built; the forced escalation from month 33 is not (#1233). Not built: the chapter's close (CH-2) and the title card (CH-4), both #1236, and the CHRONICLE (CH-3), which has no issue yet. The opening narration from `game_story/chapter_0/game_start.md` is built; as moving pictures it is #1300.*
 
 ### Step 7 — Faction stages 4–6, Tomas only
 
@@ -173,7 +179,7 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 - **FS-3** Revolt (stage 5) is fought on the map, as the invasion is (RD-1), not settled by a formula: the rebels' provinces defect, their units take the field against the crown, and the simulation decides it. A lost revolt leads to deposition (stage 6). What this needs is in `docs/design/PROLOGUE_ACTS.md` §7.3. Every threshold telegraphed at stage 4+ through the Chronicle and minister warnings.
 - **FS-4** Deposition = game over with an authored scene (C0-35). All existing counters (CS-5.3) plus `CHARACTER_PUNISH` (arrest/exile) remain the player's tools; crushing, marginalizing, or genuinely reconciling Tomas are all valid arc resolutions (`docs/design/PROLOGUE_ACTS.md` §1a).
 
-*Status: not yet built.*
+*Status: in part. FS-1: `stage_cap` stands in `data/council/factions.csv`, and Tomas's faction may go as far as stage 4. FS-2 is built (`FactionSystem`, C0-32, #1145): nobody tells the king of the conspiracy until somebody has found it out. Not built: FS-3, the revolt on the map (#1232, #1233), and FS-4, deposition (#1233) and arrest or exile as an order (#1244).*
 
 ### Step 8 — Raid defense
 
@@ -181,7 +187,9 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 - **RD-2** Readiness is what the player does on the map before the raid: recruiting (`LEVY_RAISE`), garrisons, works, supply and laws. No order exists only to raise readiness. The outcome narration names what was prepared ("the levies raised in the winter held the ford").
 - **RD-3** Every outcome is survivable; "disaster" scars metrics and the Chronicle but never ends the campaign (the fairness rule EV-3 extended to raids).
 
-*Status: RD-1 built through battle plan phases P1–P5 and P6.1; player siege works P6.2, their staging P6.3 and final integration P7 have no PR. RD-3 holds: a lost town costs the crown and never ends the campaign (`DefeatSystem`). RD-2: the orders on the map are built; C0-28 and C0-29 (`docs/design/PROLOGUE_ACTS.md` §4.1) open the invasion and tell its aftermath from the state.*
+*Status: RD-1 is built for the enemy's war: `EnemyAi`, `EnemyGarrison`, `RaidSystem`, `SiegeSystem`, `BattleSystem`, tactics (#1074), envoys (#846); the king's rite before a battle is #1175. RD-2: the orders on the map are built, and C0-28 and C0-29 open the invasion and tell its aftermath from the state (`docs/design/PROLOGUE_ACTS.md` §4.1), but no text of C0-29 names what was prepared. RD-3 holds: a lost town costs the crown and never ends the campaign (`DefeatSystem`).*
+
+*The player's own sieges are half built. In the kernel: the siege's record, its two sides, the town's militia, the blockade, the men's plan and the bombardment (`Siege`, `SiegeTactics`, `SiegeBlockade`, `TownMilitia`; PRs #348 to #399), which the enemy uses. Missing: the order that begins one, its screens, mining, ladders, a town's terms, and what of it the map shows. The order for an area task of that kind is accepted and does nothing (#1330).*
 
 ### Step 9 — The prologue's event chains
 
@@ -189,16 +197,16 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 - **EC-2** Chain events reference arc stage in their triggers (via the trigger DSL) so story beats land in order and react to how the player has treated the arc so far.
 - **EC-3** All chain prose is authored, never model-written — unchanged hard rule.
 
-*Status: not yet built. The chain events are Act I's 22 beats with their eight variants, the beats of Acts II and III that need no new system (C0-20, C0-21, C0-22, C0-23, C0-24, C0-25, C0-26, C0-27, C0-30, C0-31, C0-32, C0-36, C0-37, C0-39) and the war beats (a town lost, the foray's end, and the second wave's C0-28 and C0-29 with the war chest) (`data/story/chapter_events.csv`); nothing yet carries the three arcs through Acts II–III.*
+*Status: built as far as the revolt (`data/story/chapter_events.csv`, `chapter_branches.csv`, `data/council/faction_beats.csv`): Act I's 22 beats with their eight variants; of Acts II and III, C0-20 to C0-32, C0-36, C0-37 and C0-39; the war's beats W-01 to W-05, among them C0-28 and C0-29. EC-2: a faction's beats come by its stage, the others by the story's flags and the realm's figures. Not built: C0-33 (#1230), C0-34 and C0-35 (#1233), C0-38 (#1235) and C0-40 (#1236).*
 
 ### Step 10 — Art integration pass
 
-- **AR-1 Cast art.** Final full-body portrait for every character of the prologue: the five ministers, the royal family (queen, princess, Duke Tomas, Lady Ysolde), court and city figures (Hale, Corina, Edgar, Malvern, Tessa, Cassian, Corvin), and the foreign cast (Osric, Isabeau, Petra, Emperor Constans). *Status: done for the whole cast of 21 (`data/council/founding_council.csv` + `data/council/roles.csv`). The pipeline is `assets/imagegen/`: one library `K-` entry per character in `docs/references/art_prompt_library.md`, `assets/imagegen/cast_art.csv`, `install_map_art.py cast` → `assets/2D/portraits/cast/<id>.png` (chip) and `assets/2D/portraits/cast/full/<id>.png` (figure), colour kept. Aymer has none yet (`docs/design/PROLOGUE_ACTS.md` §7.5).*
-- **AR-2 Event art.** One illustration per chain event of the prologue and per ambient event it uses, shown in the event popup where the placeholder frame sits today. Same pipeline; a shared default per event category is acceptable as fallback during development but **no placeholder may be visible at MVP sign-off**. *Status: partly: all 21 Act I beats and the war beats `war_01` and `war_02t`/`war_02l`/`war_02e` (`assets/2D/events/illustrations/`) and six battle events (`assets/2D/events/battle/`) have illustrations; the beats of Acts II and III and the second wave's (`V-58`–`V-76`) and the 30 ambient events do not.*
-- **AR-3 Chapter cards.** The prologue's four cards (`docs/design/PROLOGUE_ACTS.md` §7.2): title, Act I close, chapter close (variant art or tinting per outcome mix is a stretch goal) and game over. *Status: not yet built.*
-- **AR-4** The world map is done and interactive in all gameplay screens, and is the standing bar for art finish: nothing shipped in the prologue should look less finished than the map view. *Status: the campaign map is the 3D Terrain3D map, the only map (`scripts/map3d/`), with clickable towns and provinces, live borders, weather and regiment pieces. Installed unit models are infantry, cavalry, archers, royal and courier; artillery borrows the infantry body and the spy has no model of its own.*
+- **AR-1 Cast art.** Final full-body portrait for every character of the prologue: the five ministers, the royal family (queen, princess, Duke Tomas, Lady Ysolde), court and city figures (Hale, Corina, Edgar, Malvern, Tessa, Cassian, Corvin), and the foreign cast (Osric, Isabeau, Petra, Emperor Constans). *Status: done for the whole cast of 21 (`data/council/founding_council.csv` + `data/council/roles.csv`). The pipeline is `assets/imagegen/`: one library `K-` entry per character in `docs/references/art_prompt_library.md`, `assets/imagegen/cast_art.csv`, `install_map_art.py cast` → `assets/2D/portraits/cast/<id>.png` (chip) and `assets/2D/portraits/cast/full/<id>.png` (figure), colour kept. Aymer, who enters with C0-33 (#1230), has neither a row nor a portrait yet (`docs/design/PROLOGUE_ACTS.md` §7.5).*
+- **AR-2 Event art.** One illustration per chain event of the prologue and per ambient event it uses, shown in the event popup where the placeholder frame sits today. Same pipeline; a shared default per event category is acceptable as fallback during development but **no placeholder may be visible at MVP sign-off**. *Status: in part. Act I's 22 beats with their variants and the war beats W-01 and W-02 (`assets/2D/events/illustrations/`) and the six battle events (`assets/2D/events/battle/`) have illustrations. The beats of Acts II and III and the second wave's have none: their prompts are written (`V-58` to `V-78`, `docs/references/art_prompt_library.md`) and not rendered. The 30 ambient events have neither.*
+- **AR-3 Chapter cards.** The prologue's four cards (`docs/design/PROLOGUE_ACTS.md` §7.2): title, Act I close, chapter close (variant art or tinting per outcome mix is a stretch goal) and game over. *Status: not built (#1236).*
+- **AR-4** The world map is done and interactive in all gameplay screens, and is the standing bar for art finish: nothing shipped in the prologue should look less finished than the map view. *Status: the campaign map is the 3D Terrain3D map, the only map (`scripts/map3d/`), with clickable towns and provinces, live borders, weather and regiment pieces. Every arm has a model of its own (`assets/3D/units/army_models.tres`), the gun with its crew and the spy (#662) included; whether the foot, horse and archers are made anew is #1306.*
 
-**LEDGER:** L0 is built ahead of Step 3 (it adds no mechanic); M1 supply and morale, M2 the war workshop and M4 battle land with Step 8; M3 governors, skimming and the audit after Step 8; M5 raw materials and artisans and M6 markets are in the MVP.
+**LEDGER:** L0 (`Ledger`), M1 supply and morale (`SupplyLines`), M2 the war workshop (`WorkshopSystem`), M3 governors, skimming and the audit (`Governance`, `AuditWriter`), M4 battle (`BattleSystem`), M5 raw materials and artisans (`IndustrySystem`) and M6 markets (`MarketSystem`) are all in the MVP, and built.
 
 ## 7. The prologue
 
@@ -220,10 +228,10 @@ Act I as built, the tutorial, is `docs/design/CHAPTER_0.md`. The arcs' openings 
 |---|---|---|---|
 | Free-text order → narrative + impacts JSON | `gpt-5.6-luna` ($0.20/$1.20 per MTok), `LLM_MODEL_ORDER` | every free-text turn | One call; strict two-part schema; replaces the old parse + converse pair |
 | Routine narration | `gpt-5.6-luna` | most ticks | Template-voiced with **no LLM at all** when low-stakes |
-| Council briefing | `gpt-5.6-terra` ($2/$12) | ~40% of ticks | One batched call, all speaking ministers |
-| Debate scene | `gpt-5.6-terra` | ~5% of ticks | One call, both sides — *not yet built (Step 3)* |
+| Council briefing | `gpt-5.6-terra` ($2/$12) | ~40% of ticks | One batched call, all speaking ministers. *Not built: the briefing is template-voiced (`TemplateVoicer`)* |
+| Debate scene | `gpt-5.6-terra` | ~5% of ticks | One call, both sides — *not yet built (#1242)* |
 | Event scenes | — | — | **Authored prose, never model-written** (hard rule; scenes live in `game_story/RANDOM_EVENTS.md`) |
-| Faction petition / conspiracy warning | `gpt-5.6-terra` | rare | *not yet built (Steps 5, 7)* |
+| Faction petition / conspiracy warning | `gpt-5.6-terra` | rare | *Not built: C0-23 and C0-32 are authored scenes, and no call is made for them* |
 | Confrontation / revolt / deposition / chapter close framing | authored + `gpt-5.6-sol` ($5/$30) for surrounding court reaction only | rare, high stakes | Close/game-over prose itself is authored (CH-2). *The flagship tier is configured but nothing calls it yet.* |
 
 **Cost posture:** clicked suggestions and event-choice buttons cost nothing to parse; low-stakes lines are trait-tinted templates. Chapter chains add authored scenes, not API calls.

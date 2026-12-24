@@ -2,10 +2,12 @@
 
 > **Status.** Built: the five founding
 > seats, the concern scan, suggestions, opinion drift, tone and promises,
-> the relationship graph's shocks and healing, and the random events.
+> the relationship graph's shocks and healing, the random events, and
+> Tomas's faction as far as conspiracy.
 > **Not yet built:** scaffolding decay, council debates, recruitment,
-> factions and escalation, assassination, aging and succession — those
-> sections below are design intent, marked where they stand. Time: a tick
+> factions that form by themselves, the revolt and deposition,
+> assassination, aging and succession — those sections below are design
+> intent, marked where they stand; PRD §6 names the issue of each. Time: a tick
 > is a **MONTH of 30 days** (`Calendar.DAYS_PER_TICK`, 12 ticks a year); the
 > clock runs day by day under play/pause and there is no End Turn.
 
@@ -26,8 +28,7 @@ the clock runs day by day; the 30th day's end is the tick (the month's settlemen
        narrative, then the ledger lines that actually applied
 ```
 
-The briefing is template-voiced; `Voicer.voice_briefing` and
-`Voicer.converse` exist but no screen calls them.
+The briefing is template-voiced (`TemplateVoicer`).
 
 **What the council says is prose.** Its summary names what was decided and gives no
 figures; a suggestion's label reads as a person would say it, never as an action's
@@ -256,8 +257,8 @@ built from `data/council/founding_council.csv` / `data/council/roles.csv` (attri
 skills, ideology and `policy_sensitivity`, traits, opinion with its reason
 log, seat, family, kingdom); appointments are `GameState.council`
 (seat → id); promises are `GameState.promises`; relationships are
-`GameState.relationships`. Factions, conspiracies and the candidate pool do
-not exist yet.
+`GameState.relationships`. Factions are
+`GameState.factions`; the candidate pool does not exist yet.
 
 ```
 character(id, session_id, name, dynasty_id, birth_tick, death_tick, gender,
