@@ -845,7 +845,9 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 					c.flags.append("grudge")
 			r.promise_events.append({"character_id": who,
 				"promise_code": String(pr["promise_code"]), "status": "broken"})
-	# After the month's opinions have moved, before the council's matter is chosen.
+	# After the month's opinions have moved, before the council's matter is chosen; the new
+	# tie first, since a faction holds together by its members' ties.
+	r.relationship_deltas.append_array(CourtTies.settle_month(data, state))
 	FactionSystem.settle_month(data, state)
 	ChapterArcs.settle_month(data, state)
 	r.concerns = ConcernScanner.scan(state, data, treasury_income, grain_income)

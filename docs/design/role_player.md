@@ -106,7 +106,9 @@ same rule as opinion deltas). At campaign start they are copied into the save
   effect op (see `EventEffects`); each shock is clamped ±100 and logged with
   its reason.
 - **Healing** — each tick every edge drifts `relationship_drift_per_tick`
-  (balance.csv) back toward its founding baseline: grudges cool, honeymoons fade.
+  (balance.csv) back toward its baseline: grudges cool, honeymoons fade.
+- **New ties** — two at court become rivals or friends by themselves
+  (`COUNCIL_SYSTEM.md`, "Relationships").
 - **LLM feed** — `PromptBuilder.persona_context(id, …)` serializes a role's
   current strongest edges (via `RelationshipGraph.ties_for`, worded) into that
   role's context window, so what the model roleplays always matches live state.

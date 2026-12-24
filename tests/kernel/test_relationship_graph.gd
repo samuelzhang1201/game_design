@@ -15,37 +15,36 @@ func test_campaign_starts_with_csv_graph() -> void:
 	var row: Dictionary = data.relationships.filter(func(r: Dictionary) -> bool:
 		return String(r["from_id"]) == "you" and String(r["to_id"]) == "char_queen")[0]
 	var e := RelationshipGraph.edge(state, "you", "char_queen")
-	assert_eq(String(e["type"]), String(row["rel_type"]))
-	assert_eq(float(e["sentiment"]), float(row["sentiment"]))
-	assert_eq(float(e["baseline"]), float(row["sentiment"]))
-	assert_eq(Words.text(data, state, e["log"][0]["reason"]), String(row["reason"]), "the CSV's reason opens the log")
+	assert_eq(e.type, String(row["rel_type"]))
+	assert_eq(e.sentiment, float(row["sentiment"]))
+	assert_eq(e.baseline, float(row["sentiment"]))
+	assert_eq(Words.text(data, state, e.log[0].reason), String(row["reason"]), "the CSV's reason opens the log")
 
 func test_adjust_shocks_clamp_and_log_reason() -> void:
 	RelationshipGraph.adjust(state, "you", "char_queen", -25.0, "a forgotten anniversary", 7)
 	var e := RelationshipGraph.edge(state, "you", "char_queen")
 	# 55 - 25 = 30
-	assert_eq(float(e["sentiment"]), 30.0)
-	var last: Dictionary = e["log"][e["log"].size() - 1]
-	assert_eq(String(last["reason"]), "a forgotten anniversary")
-	assert_eq(int(last["tick"]), 7)
+	assert_eq(e.sentiment, 30.0)
+	assert_eq(String(e.why()), "a forgotten anniversary")
+	assert_eq(e.log[-1].tick, 7)
 	RelationshipGraph.adjust(state, "you", "char_queen", 999.0, "impossible devotion", 8)
-	assert_eq(float(RelationshipGraph.edge(state, "you", "char_queen")["sentiment"]), 100.0)
+	assert_eq(RelationshipGraph.feeling(state, "you", "char_queen"), 100.0)
 
 func test_adjust_creates_missing_edge_as_acquaintance() -> void:
-	assert_true(RelationshipGraph.edge(state, "char_bard_corvin", "char_king_osric").is_empty())
+	assert_null(RelationshipGraph.edge(state, "char_bard_corvin", "char_king_osric"))
 	RelationshipGraph.adjust(state, "char_bard_corvin", "char_king_osric",
 		-10.0, "a mocking ballad travels north", 3)
 	var e := RelationshipGraph.edge(state, "char_bard_corvin", "char_king_osric")
-	assert_eq(String(e["type"]), "acquaintance")
-	assert_eq(float(e["sentiment"]), -10.0)
-	assert_eq(float(e["baseline"]), 0.0)
+	assert_eq(e.type, "acquaintance")
+	assert_eq(e.sentiment, -10.0)
+	assert_eq(e.baseline, 0.0)
 
 func test_drift_heals_toward_baseline_without_overshoot() -> void:
 	# relationship_drift_per_tick = 0.5 (council/balance.csv).
 	RelationshipGraph.adjust(state, "you", "char_queen", -25.0, "quarrel", 1)
 	var deltas := RelationshipGraph.drift(state, data)
 	# 30 -> 30.5, exactly one reported move for this edge.
-	assert_eq(float(RelationshipGraph.edge(state, "you", "char_queen")["sentiment"]), 30.5)
+	assert_eq(RelationshipGraph.feeling(state, "you", "char_queen"), 30.5)
 	var found := false
 	for d in deltas:
 		if d.from == "you" and d.to == "char_queen":
@@ -53,10 +52,10 @@ func test_drift_heals_toward_baseline_without_overshoot() -> void:
 			found = true
 	assert_true(found, "drift reports the move")
 	# An edge 0.2 below baseline (35) heals only the remaining gap.
-	var e := RelationshipGraph.edge(state, "you", "char_princess")
-	e["sentiment"] = 34.8
+	RelationshipGraph.adjust(state, "you", "char_princess", -0.2, "a sharp word", 1)
 	RelationshipGraph.drift(state, data)
-	assert_almost_eq(float(e["sentiment"]), 35.0, 0.000001)
+	var e := RelationshipGraph.edge(state, "you", "char_princess")
+	assert_almost_eq(e.sentiment, 35.0, 0.000001)
 
 func test_edges_at_baseline_do_not_drift_or_report() -> void:
 	assert_eq(RelationshipGraph.drift(state, data).size(), 0,
@@ -99,8 +98,8 @@ func test_event_rel_op_applies_shock() -> void:
 	assert_eq(String(results[0]["kind"]), "relationship")
 	var e := RelationshipGraph.edge(state, "char_duke_tomas", "you")
 	# -45 - 15 = -60
-	assert_eq(float(e["sentiment"]), -60.0)
-	assert_eq(String(e["log"][e["log"].size() - 1]["reason"]),
+	assert_eq(e.sentiment, -60.0)
+	assert_eq(String(e.why()),
 		"the duke storms from the hall")
 
 func test_relationships_survive_save_round_trip() -> void:
@@ -109,8 +108,8 @@ func test_relationships_survive_save_round_trip() -> void:
 	assert_eq(restored.relationships.size(), state.relationships.size())
 	var e := RelationshipGraph.edge(restored, "you", "char_queen")
 	# 55 - 25 = 30
-	assert_eq(float(e["sentiment"]), 30.0)
-	assert_eq(String(e["log"][e["log"].size() - 1]["reason"]), "quarrel")
+	assert_eq(e.sentiment, 30.0)
+	assert_eq(String(e.why()), "quarrel")
 	var c: Character = restored.characters["char_king_osric"]
 	assert_eq(c.category, "foreign")
 	assert_eq(c.kingdom, data.resolve_realm("raider_realm"))

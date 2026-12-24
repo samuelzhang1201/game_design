@@ -236,8 +236,8 @@ func test_a_seen_foe_shows_its_commander_and_a_ghost_never_does() -> void:
 	var foe := String(state.foes.keys()[0])
 	state.foes[foe]["x_m"] = -1000000
 	state.foes[foe]["y_m"] = -1000000
-	Sighting.record(state, foe, {"kind": Sighting.KIND_UNIT, "code": foe, "x_m": 200, "y_m": 300,
-		"day": state.absolute_day(), "source": Sighting.SEEN, "men": 1000})
+	Sighting.record(state, foe, Sighting.from_dict({"kind": Sighting.KIND_UNIT, "code": foe, "x_m": 200, "y_m": 300,
+		"day": state.absolute_day(), "source": Sighting.SEEN, "men": 1000}))
 	assert_ne(String(state.military_rosters[foe]["commander_id"]), "", "the ghost's live unit has a commander")
 	var ctx := _ctx(repo, state)
 	var layer := _layer(ctx)

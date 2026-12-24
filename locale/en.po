@@ -12684,6 +12684,9 @@ msgstr "from {town}, {km} km, {pct}% lost on the way — {line_state}"
 msgid "ledger.card.text_source"
 msgstr "{text} · {source}{when}"
 
+msgid "ledger.card.tie_why"
+msgstr "Why: {reason}"
+
 msgid "ledger.card.ungoverned"
 msgstr "no one governs it: it runs at {pct}% of what it could"
 
@@ -13374,6 +13377,12 @@ msgstr "Against last month"
 msgid "letter.label.tax_total"
 msgstr "Tax, all your provinces"
 
+msgid "letter.label.tie_side"
+msgstr "{character}"
+
+msgid "letter.label.tie_why"
+msgstr "Why"
+
 msgid "letter.label.total"
 msgstr "Places it was for"
 
@@ -13633,6 +13642,9 @@ msgstr "Havoc: {who}"
 msgid "letter.title.free_days_ending"
 msgstr "The marshal: House {house}'s free days run out"
 
+msgid "letter.title.friends"
+msgstr "{character} and {character_to} have become friends"
+
 msgid "letter.title.king_report"
 msgstr "Battle report"
 
@@ -13662,6 +13674,9 @@ msgstr "Plunder: {who}"
 
 msgid "letter.title.receipt"
 msgstr "Receipt — {regiment}"
+
+msgid "letter.title.rivals"
+msgstr "{character} and {character_to} have become rivals"
 
 msgid "letter.title.spy"
 msgstr "Spy report — {place}"
@@ -14316,6 +14331,9 @@ msgstr "of its own kin"
 msgid "opinion.reason.family_losses"
 msgstr "{family} lost {heads} {part}, {kind}, at {place} ({order_lower})"
 
+msgid "opinion.reason.fell_out"
+msgstr "on opposite sides of the king's decisions {count} times in a year, the last: {label}"
+
 msgid "opinion.reason.friend_bought"
 msgstr "bought {character} away"
 
@@ -14333,6 +14351,9 @@ msgstr "the crown paid well for {manor}"
 
 msgid "opinion.reason.manor_seized"
 msgstr "the crown seized {manor} from their house"
+
+msgid "opinion.reason.of_one_mind"
+msgstr "on the same side of the king's decisions {count} times in a year, the last: {label}"
 
 msgid "opinion.reason.passed_over"
 msgstr "passed over: {flow_lower} given to another"
@@ -14352,6 +14373,9 @@ msgstr "publicly reprimanded"
 msgid "opinion.reason.rewarded"
 msgstr "rewarded with gold"
 
+msgid "opinion.reason.seat_wanted"
+msgstr "an ambitious rival at court has an eye on the seat of {seat}"
+
 msgid "opinion.reason.told_truth"
 msgstr "told the truth about {subject}"
 
@@ -14366,6 +14390,9 @@ msgstr "took {town} from {kingdom} ({stance}, {axis})"
 
 msgid "opinion.reason.trade_closed"
 msgstr "the crown closed the trade with {kingdom}"
+
+msgid "opinion.reason.wants_seat"
+msgstr "wants the seat of {seat}, and has the skill for it"
 
 msgid "opinion.stance.approves"
 msgstr "approves"
@@ -14396,6 +14423,9 @@ msgstr "ally"
 
 msgid "opinion.tie.type.envoy"
 msgstr "envoy"
+
+msgid "opinion.tie.type.friend"
+msgstr "friend"
 
 msgid "opinion.tie.type.grudge"
 msgstr "grudge"

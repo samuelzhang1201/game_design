@@ -80,7 +80,7 @@ static func _offer_record(repo: DataRepository, state: GameState, battle_id: int
 			battle.event_checks[str(state.absolute_day())]["event_id"] = row.event_id
 			break
 		cursor += band
-	record["known_context"] = {"morale": int(state.regiments[record.unit].morale), "observations": state.sightings.duplicate(true)}
+	record["known_context"] = {"morale": int(state.regiments[record.unit].morale), "observations": StateRecord.save_table(state.sightings)}
 	record["authority"] = "king" if KingSystem.present(repo, state, battle_id) else "commander"
 	record["commander_id"] = UnitRoster.commander_of(state, record.unit)
 	record["choices"] = []

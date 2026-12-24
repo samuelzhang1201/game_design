@@ -258,10 +258,21 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 	var taken := moves.filter(func(move: MenMove.OfCohort) -> bool: return not StoryPeople.moves_needed(repo, state, move))
 	battle["personnel_entries"] = candidate_battle.get("personnel_entries", {}).duplicate(true)
 	for code: String in codes:
-		Units.record_or_start(repo, state, code)["captured"] = true
+		__kept_row(repo, state, code)["captured"] = true
 		BattleReport.leave(state, battle, code)
 		battle[side].erase(code)
 	return {"accepted": true, "battle_id": int(battle["id"]), "captor_side": enemy,
 		"captor_unit": captor, "captor_commander": commander, "units": evidence,
 		"personnel": StateRecord.save_list(taken),
 		"batch_ids": moved["batch_ids"], "king_departure": king_departure, "reason": reason}
+
+
+## The stored row of `code`, put in its table first when a crown unit has none yet, so that what is
+## written into it is kept; {} for a unit that is neither the crown's nor a foe's.
+static func __kept_row(repo: DataRepository, state: GameState, code: String) -> Dictionary:
+	var row := Units.record(state, code)
+	if row.is_empty():
+		row = Units.record_or_start(repo, state, code)
+		if not row.is_empty():
+			state.regiments[code] = row
+	return row

@@ -12309,6 +12309,9 @@ msgstr "来自{town}，{km} 公里，途中损耗 {pct}% — {line_state}"
 msgid "ledger.card.text_source"
 msgstr "{text} · {source}{when}"
 
+msgid "ledger.card.tie_why"
+msgstr "缘由：{reason}"
+
 msgid "ledger.card.ungoverned"
 msgstr "无人掌管：只发挥出应有水平的 {pct}%"
 
@@ -12936,6 +12939,12 @@ msgstr "与上月相比"
 msgid "letter.label.tax_total"
 msgstr "你所有省份的税收"
 
+msgid "letter.label.tie_side"
+msgstr "{character}"
+
+msgid "letter.label.tie_why"
+msgstr "缘由"
+
 msgid "letter.label.total"
 msgstr "应送达之处"
 
@@ -13116,6 +13125,9 @@ msgstr "派系密报：{faction}"
 msgid "letter.title.forage_havoc"
 msgstr "纵兵劫掠：{who}"
 
+msgid "letter.title.friends"
+msgstr "{character}与{character_to}成了朋友"
+
 msgid "letter.title.king_report"
 msgstr "战报"
 
@@ -13136,6 +13148,9 @@ msgstr "劫掠：{who}"
 
 msgid "letter.title.receipt"
 msgstr "回执 — {regiment}"
+
+msgid "letter.title.rivals"
+msgstr "{character}与{character_to}成了对手"
 
 msgid "letter.title.spy"
 msgstr "密探报告 — {place}"
@@ -13765,6 +13780,9 @@ msgstr "至亲"
 msgid "opinion.reason.family_losses"
 msgstr "{family}家族在{place}损失 {heads} 名{part}，{kind}（{order_lower}）"
 
+msgid "opinion.reason.fell_out"
+msgstr "一年内在国王的决定上{count}次站在对立面，最近一次：{label}"
+
 msgid "opinion.reason.friend_bought"
 msgstr "收买走了{character}"
 
@@ -13782,6 +13800,9 @@ msgstr "王室以厚价买下{manor}"
 
 msgid "opinion.reason.manor_seized"
 msgstr "王室强夺了其家族的{manor}"
+
+msgid "opinion.reason.of_one_mind"
+msgstr "一年内在国王的决定上{count}次站在同一边，最近一次：{label}"
 
 msgid "opinion.reason.passed_over"
 msgstr "未获任用：{flow_lower}交给了别人"
@@ -13801,6 +13822,9 @@ msgstr "被当众训斥"
 msgid "opinion.reason.rewarded"
 msgstr "获赏金子"
 
+msgid "opinion.reason.seat_wanted"
+msgstr "宫中有个野心勃勃的人盯着{seat}这个席位"
+
 msgid "opinion.reason.told_truth"
 msgstr "就{subject}说了实话"
 
@@ -13815,6 +13839,9 @@ msgstr "从{kingdom}手中夺取{town}（{stance}{axis}）"
 
 msgid "opinion.reason.trade_closed"
 msgstr "王室关闭了与{kingdom}的贸易"
+
+msgid "opinion.reason.wants_seat"
+msgstr "想要{seat}的席位，也有这个本事"
 
 msgid "opinion.stance.approves"
 msgstr "赞许"
@@ -13845,6 +13872,9 @@ msgstr "盟友"
 
 msgid "opinion.tie.type.envoy"
 msgstr "使节"
+
+msgid "opinion.tie.type.friend"
+msgstr "朋友"
 
 msgid "opinion.tie.type.grudge"
 msgstr "积怨"
