@@ -618,6 +618,29 @@ func test_how_the_story_of_the_duke_ends() -> void:
 		assert_eq(Character.LEFT_COURT in one.characters[DUKE].flags, case[3], str(case))
 
 
+## Each answer closes the Duke's story as the scene told it, in the last month a beat may
+## come too: the arcs are settled the month after (ChapterArcs), and the deadline of that
+## month does not speak over the king. A brother sent away leaves the story open.
+func test_the_story_ends_as_the_king_answered() -> void:
+	__late([CORINA])
+	for beat: Dictionary in data.faction_beats:
+		if String(beat["to_tick"]) == "":
+			continue
+		for case: Array in [["c0_36", "finish", "reconciled"], ["c0_36k", "council", "reconciled"],
+				["c0_36", "refuse", "unsettled"], ["c0_37", "home", "marginalized"],
+				["c0_37s", "stay", "marginalized"], ["c0_37", "work", "marginalized"]]:
+			var one := s.copy()
+			one.tick = int(beat["to_tick"])
+			one.metrics["treasury"] = 5000.0
+			ChapterArcs.settle_month(data, one)
+			assert_eq(ChapterArcs.outcome_of(one, PARTY), "", "open before the answer")
+			__answer(one, case[0], case[1])
+			one.tick += 1
+			FactionSystem.settle_month(data, one)
+			ChapterArcs.settle_month(data, one)
+			assert_eq(ChapterArcs.outcome_of(one, PARTY), case[2], "%s after %s" % [case, beat["branch"]])
+
+
 ## A king who sends him back down the stairs has a brother who does not come again, and the
 ## save remembers it.
 func test_a_brother_sent_away_does_not_come_again() -> void:
