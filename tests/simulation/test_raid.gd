@@ -129,9 +129,9 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 				if String(m["kind"]) != "rumour":
 					continue
 				for offer in MissiveLog.actions_of(data, _state(), m):
-					var out: Dictionary = session.run(&"try_execute",
+					var out: OrderOutcome = session.run(&"try_execute",
 						[offer.request])
-					assert_true(bool(out["ok"]), str(out["error"]))
+					assert_true(out.ok, str(out.error))
 					run["house"] = String(offer.request.params["house"])
 					gut.p("day %d: summoned House %s" % [_state().absolute_day(), run["house"]])
 			return

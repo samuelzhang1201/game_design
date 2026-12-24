@@ -436,15 +436,14 @@ func __adopt_state(reign: GameState) -> void:
 
 # --- Orders ---------------------------------------------------------------------
 
-## One order: {ok, error, outcome}. `error` is ActionSystem.validate's message
-## (Msg; Msg.ok() when the order ran), `outcome` an OrderOutcome, null when refused.
-func __try_execute(req: ActionRequest) -> Dictionary:
+## One order: what it did, or why ActionSystem.validate refused it.
+func __try_execute(req: ActionRequest) -> OrderOutcome:
 	var err := engine.actions.validate(req, state)
 	if not Msg.is_ok(err):
-		return {"ok": false, "error": err, "outcome": null}
+		return OrderOutcome.refused(req.action_code, err)
 	var outcome := engine.actions.execute(req, state)
 	__changed = true
-	return {"ok": true, "error": Msg.ok(), "outcome": outcome}
+	return outcome
 
 ## Armies as selection groups: the
 ## crown's bookkeeping, not an order.
@@ -478,7 +477,7 @@ func __hear(speaker: String, text: String, heard_by: Array) -> bool:
 ## A typed order's answer from the model (scripts/llm/ made the call and
 ## ResponseValidator read it): the kernel applies its actions, world deltas and court
 ## reaction through OrderPipeline. Replies OrderPipeline.apply_order's result.
-func __apply_order(answer: CourtAnswer) -> Dictionary:
+func __apply_order(answer: CourtAnswer) -> OrderPipeline.Done:
 	var out := OrderPipeline.apply_order(data, state, engine, answer, "order")
 	__changed = true
 	return out

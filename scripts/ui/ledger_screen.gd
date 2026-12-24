@@ -469,6 +469,6 @@ func _on_order(node_id: String, row: Dictionary) -> void:
 		close()
 		show_requested.emit(place)
 		return
-	var res: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(String(row["code"]), Ledger.params_of(row, node_id))])
-	if not bool(res["ok"]):
-		_show_card(LineCard.new(Words.text(session.kernel.data, session.kernel.state, Ledger.order_text(session.kernel.data, row, node_id)), [Words.text(session.kernel.data, session.kernel.state, res["error"])]))
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [ActionRequest.make(String(row["code"]), Ledger.params_of(row, node_id))])
+	if not outcome.ok:
+		_show_card(LineCard.new(Words.text(session.kernel.data, session.kernel.state, Ledger.order_text(session.kernel.data, row, node_id)), [Words.text(session.kernel.data, session.kernel.state, outcome.error)]))

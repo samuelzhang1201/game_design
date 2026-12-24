@@ -111,7 +111,7 @@ func test_apply_choice_carries_the_authored_pose() -> void:
 	var answer := CourtAnswer.new()
 	answer.actions = [ActionRequest.make("EVENT_CHOICE", {"choice_id": "refuse"})]
 	var out := OrderPipeline.apply_order(data, s, engine, answer, "test")
-	assert_eq(out["executed"][0].pose, "afraid")
+	assert_eq(out.executed[0].pose, "afraid")
 
 func test_scheduled_event_fires_regardless_of_roll() -> void:
 	EventEffects.apply("schedule:ev_once:2", s, data)

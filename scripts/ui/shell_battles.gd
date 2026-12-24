@@ -384,16 +384,16 @@ func open_character_record(id: String) -> void:
 
 
 func __on_prisoner_action(code: String, params: Dictionary) -> void:
-	var result: Dictionary = await host.session.ask(&"try_execute", [ActionRequest.make(code, params)])
+	var outcome: OrderOutcome = await host.session.ask(&"try_execute", [ActionRequest.make(code, params)])
 	prisoner_panel.show_view(host.session.kernel.query(&"battle_view").get("prisoners", {}))
-	prisoner_panel.show_result(result)
+	prisoner_panel.show_result(outcome)
 
 
 func on_order(code: String, id: int, kind: String) -> void:
 	var request_id := "battle-ui:%d:%d:%s" % [id, host.session.kernel.state.next_courier_id + 1, kind]
-	var result: Dictionary = await host.session.ask(&"try_execute", [ActionRequest.make("BATTLE_ORDER", {"regiment": code, "battle_id": id, "kind": kind, "request_id": request_id})])
+	var outcome: OrderOutcome = await host.session.ask(&"try_execute", [ActionRequest.make("BATTLE_ORDER", {"regiment": code, "battle_id": id, "kind": kind, "request_id": request_id})])
 	refresh_panel()
-	orders.show_result(result)
+	orders.show_result(outcome)
 	__fit_encounter()
 
 

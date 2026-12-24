@@ -62,21 +62,13 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 		return Msg.make("order.refused.not_built", {"action": DataRepository.label_of_code(data.actions, req.action_code)})
 	if req.action_code in ["PRISONER_PROPOSE", "PRISONER_RESPOND", "PRISONER_SETTLE"]:
 		return _prisoner_action(req, state, false).error
-	if req.action_code in ["BATTLE_TASK", "BATTLE_TASK_CANCEL"]:
-		var previous := ActionValidators.task_replay(data, req, state)
-		if not previous.is_empty():
-			return Msg.legacy(previous["error"]) if previous.get("error") is String else previous.get("error", Msg.ok())
+	var answered := __answered_before(req, state)
+	if answered != null:
+		return answered.error
 	if req.action_code in ARMY_TASK_CODES:
-		var previous := ActionValidators.army_task_replay(data, req, state)
-		if not previous.is_empty():
-			return Msg.legacy(previous["error"]) if previous.get("error") is String else previous.get("error", Msg.ok())
 		var kind := str(req.params.get("kind", ""))
 		if req.action_code == "ARMY_TASK" and kind in UNBUILT_TASKS:
 			return Msg.make("order.refused.not_built", {"action": DataRepository.label_of_code(data.task_kinds, kind)})
-	if req.action_code == "BATTLE_ORDER":
-		var previous := ActionValidators.battle_replay(data, req, state)
-		if not previous.is_empty():
-			return Msg.legacy(previous["error"]) if previous.get("error") is String else previous.get("error", Msg.ok())
 	if req.action_code == "ARMY_RECRUIT":
 		if req.target != "":
 			return Msg.make("order.refused.recruit_has_no_target")
@@ -426,27 +418,24 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 	state.recent_outcomes.append(outcome)
 	return outcome
 
+## The answer to a battle's or a task's order that was given before under the same request id: what
+## it did then, or a refusal when the id stood for another order. Null for a new one.
+func __answered_before(req: ActionRequest, state: GameState) -> OrderOutcome:
+	if req.action_code in ["BATTLE_TASK", "BATTLE_TASK_CANCEL"]:
+		return ActionValidators.task_replay(req, state)
+	if req.action_code in ARMY_TASK_CODES:
+		return ActionValidators.army_task_replay(req, state)
+	if req.action_code == "BATTLE_ORDER":
+		return ActionValidators.battle_replay(req, state)
+	return null
+
+
 func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 	if req.action_code in ["PRISONER_PROPOSE", "PRISONER_RESPOND", "PRISONER_SETTLE"]:
 		return _prisoner_action(req, state, true)
-	if req.action_code in ["BATTLE_TASK", "BATTLE_TASK_CANCEL"]:
-		var replay := ActionValidators.task_replay(data, req, state)
-		if replay.has("error"):
-			return OrderOutcome.refused(req.action_code, replay["error"])
-		if not replay.is_empty():
-			return OrderOutcome.of_row(replay["outcome"])
-	if req.action_code in ARMY_TASK_CODES:
-		var replay := ActionValidators.army_task_replay(data, req, state)
-		if replay.has("error"):
-			return OrderOutcome.refused(req.action_code, replay["error"])
-		if not replay.is_empty():
-			return OrderOutcome.of_row(replay["outcome"])
-	if req.action_code == "BATTLE_ORDER":
-		var replay := ActionValidators.battle_replay(data, req, state)
-		if replay.has("error"):
-			return OrderOutcome.refused(req.action_code, replay["error"])
-		if not replay.is_empty():
-			return OrderOutcome.of_row(replay["outcome"])
+	var answered := __answered_before(req, state)
+	if answered != null:
+		return answered
 	# A paid retry must not replay opinion drift, promises, history or fallback fees.
 	if req.action_code == "ARMY_RECRUIT" and req.target == "":
 		var form := RecruitmentProject.Request.of(req.params)
@@ -527,12 +516,12 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var label := MapManors.label_of(data, cell)
 			var seller := MapManors.owner_of(data, state, cell)
 			var price := MapManors.price_of(data, state, cell)
-			var how := MapManors.purchase_kind(data, state, cell)
-			if String(how["kind"]) == "foreign":
+			var how := MapManors.purchase_of(data, state, cell)
+			if how.kind == "foreign":
 				# Across the border: the crown's treasury pays,
 				# the manor joins the richest province of the realm it touches, and
 				# that province's house holds it.
-				var into := String(how["province"])
+				var into := how.province
 				var into_label := String((data.provinces.get(into, {}) as Dictionary).get("label", into))
 				_apply(state, effects, "treasury", -price, Msg.make("outcome.manor.bought_abroad", {"manor": cell, "family": seller}))
 				MapManors.annex(data, state, cell, into, Msg.make("manor.reason.bought_abroad", {"gold": int(price)}))
@@ -1031,14 +1020,15 @@ func _send_supply(state: GameState, effects: Array[Effect], code: String, order:
 ## direction. A re-send's params match no variant but the blank, drift-free row.
 func _decree(state: GameState, effects: Array[Effect], req: ActionRequest) -> Dictionary:
 	var law := str(req.params["law"])
-	var sent := send_decree(data, state, law, LawSystem.canonical(data, law, req.params["value"]))
-	effects.append_array(sent["paid"])
-	effects.append(Effect.Note.new("law", sent["reason"]))
-	if bool(sent["again"]):
+	var value := LawSystem.canonical(data, law, req.params["value"])
+	var again := LawSystem.is_resend(data, state, law, value)
+	var sent := send_decree(data, state, effects, law, value)
+	effects.append(Effect.Note.new("law", sent.reason))
+	if again:
 		return {"law": law, "resend": 1}
-	var out := {"law": law, "value": String(sent["value"])}
+	var out := {"law": law, "value": value}
 	if String(LawSystem.def(data, law)["kind"]) == "range":
-		out["delta"] = int(String(sent["value"])) - int(String(sent["was"]))
+		out["delta"] = int(value) - int(sent.was)
 	return out
 
 ## Decree `law` to `value` (one of its values) and pay for it: the law's own gold
@@ -1046,29 +1036,32 @@ func _decree(state: GameState, effects: Array[Effect], req: ActionRequest) -> Di
 ## fee a courier as one ledger line. The one way a decree is sent, for LAW_SET and
 ## for an event's `decree` op; the order's own row (order_costs.csv) is its
 ## caller's to charge. Where the value already stands the law does not change, so
-## neither its gold nor its cost ops are paid. {paid: the ledger lines, value,
-## was, again: a re-send to the places it missed, couriers, days: the last ride's,
-## reason: the line that says so}.
-static func send_decree(repo: DataRepository, state: GameState, law: String, value: String) -> Dictionary:
+## neither its gold nor its cost ops are paid. The ledger lines go to `effects`; returns the law
+## as it was set, and who rides with it.
+static func send_decree(repo: DataRepository, state: GameState, effects: Array[Effect], law: String,
+		value: String) -> EventEffects.LawSet:
 	var d := LawSystem.def(repo, law)
 	var was := LawSystem.decreed(repo, state, law)
 	var again := LawSystem.is_resend(repo, state, law, value)
-	var paid: Array[Effect] = []
 	if int(d["gold_cost"]) > 0 and was != value:
-		_apply(state, paid, "treasury", -float(int(d["gold_cost"])), Msg.make("outcome.decree.cost", {"law": law}))
+		_apply(state, effects, "treasury", -float(int(d["gold_cost"])), Msg.make("outcome.decree.cost", {"law": law}))
 	if String(d["cost_ops"]) != "" and was != value:
-		paid.append_array(EventEffects.apply(String(d["cost_ops"]), state, repo,
+		effects.append_array(EventEffects.apply(String(d["cost_ops"]), state, repo,
 			Msg.make("outcome.decree.cost", {"law": law}), DataRepository.ops_line(d, "cost_ops")))
 	var sent := LawSystem.decree(repo, state, law, value)
 	var n := sent.size()
-	_apply(state, paid, "treasury", -float(n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)),
+	_apply(state, effects, "treasury", -float(n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)),
 		Msg.make("outcome.decree.couriers", {"n": n, "law": law}))
 	var last := 0
 	for c: Dictionary in sent:
 		last = maxi(last, CourierSystem.days_left(repo, state, c))
-	return {"paid": paid, "value": value, "was": was, "again": again, "couriers": n, "days": last,
-		"reason": Msg.make("law.reason.sent_again" if again else "law.reason.decreed", {"law_label": law,
-			"value_word_lower": value, "n": n, "days": Msg.make("words.days", {"n": last})})}
+	var decree := EventEffects.LawSet.new(law, was, value,
+		Msg.make("law.reason.sent_again" if again else "law.reason.decreed", {"law_label": law,
+			"value_word_lower": value, "n": n, "days": Msg.make("words.days", {"n": last})}))
+	decree.decreed = true
+	decree.couriers = n
+	decree.days = last
+	return decree
 
 ## A supply courier's fee and the army line saying when he gets there.
 func _courier_fee(state: GameState, effects: Array[Effect], c: Dictionary, what: Variant) -> void:

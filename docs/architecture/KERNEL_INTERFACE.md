@@ -83,7 +83,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | | `next_tick()` | `TickReport`, or `null` when a decision blocks the month |
 | | `resolve_battle_decision(token, choice)` | a `DecisionReply`: `ACCEPTED`, `DUPLICATE`, `STALE`, `INVALID` (its `error` says why) or `FAILED`, and the decision's `kind`; for a parley a `BattleParley.Reply`, whose `talk` says how the envoys' step ended (`BattleEnvoysView.result` puts it in messages), because the battle it ends is no longer in `battle_view` |
 | | `apply_event_choice(choice_id)` | an `OrderOutcome.OfEvent`: the event's `effects` (a `show_manor` deed names the manor the screen should open), the `drift` of opinions and the choice's authored `pose` (a `talk_poses.csv` code or `""`); `null` when no such choice waits |
-| Orders | `try_execute(req: ActionRequest)` | `{ok, error, outcome}`, the outcome an `OrderOutcome`; `validate` first, then `execute` |
+| Orders | `try_execute(req: ActionRequest)` | an `OrderOutcome`: what the order did, or refused with its reason; `validate` first, then `execute` |
 | | `form_army_group(codes)`, `disband_army_group(id)` | selection groups; bookkeeping, not orders |
 | | `move_to(location_code)` | `bool` |
 | | `hear(speaker, text, heard_by)`, `apply_order(answer: CourtAnswer)` | a typed order's two halves (section 4.4) |
@@ -224,7 +224,7 @@ They are UI to UI and carry no kernel state.
 
 ```gdscript
 var req := ActionRequest.make("ARMY_MARCH", {"regiment": code, "dest_px": at, ...}, target)
-session.send(&"try_execute", [req], func(result: Dictionary) -> void: ...)
+session.send(&"try_execute", [req], func(outcome: OrderOutcome) -> void: ...)
 ```
 
 `ActionSystem.validate(req, state) -> Dictionary` returns a message (`Msg`,

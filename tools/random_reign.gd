@@ -237,7 +237,7 @@ func __answer(kernel: Kernel, random: RandomOrders) -> void:
 func __order(kernel: Kernel, random: RandomOrders) -> String:
 	var request := random.order(kernel.state, kernel.engine.actions)
 	__tried[request.action_code] = int(__tried.get(request.action_code, 0)) + 1
-	if bool(__ask(kernel, &"try_execute", [request])["ok"]):
+	if (__ask(kernel, &"try_execute", [request]) as OrderOutcome).ok:
 		__accepted[request.action_code] = int(__accepted.get(request.action_code, 0)) + 1
 	return "day %d %s %s %s" % [kernel.state.absolute_day(), request.action_code, request.target, request.params]
 

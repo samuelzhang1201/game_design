@@ -234,7 +234,7 @@ other side of a sale is a house's purse: the king's gold for a manor of the
 realm enters the seller's, and a house pays for a manor out of its own and
 cannot buy what it cannot pay.
 
-**Where a manor may be bought** (`MapManors.purchase_kind`):
+**Where a manor may be bought** (`MapManors.purchase_of`):
 
 | Kind | Where | Paid from | What becomes of it |
 |---|---|---|---|

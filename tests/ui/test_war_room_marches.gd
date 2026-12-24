@@ -208,7 +208,7 @@ func test_a_click_on_a_riding_pennant_offers_edit_and_a_pencilled_cancel() -> vo
 	var p := _land_piece(screen)
 	var code := String(p["code"])
 	var to := _land_near(screen, p["drawn"])
-	assert_true(bool(session.run(&"try_execute", [ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": to.x, "y": to.y})])["ok"]),
+	assert_true((session.run(&"try_execute", [ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": to.x, "y": to.y})]) as OrderOutcome).ok,
 		"a march sent from the 3D map")
 	await wait_process_frames(2)
 	var hit: Dictionary = (view.get_node("%Pennants") as WarPennants).screen_hits(
