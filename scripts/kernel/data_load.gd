@@ -676,9 +676,12 @@ static func army_and_world(repo: DataRepository, dir: String) -> bool:
 	return __opening(repo, dir)
 
 
-## The opening's tables: its shots and their camera paths (data/screens/opening), and the
-## fields its map shots are staged on (data/battle/staged_fields.csv).
+## The opening's tables: its shots, their camera paths, layers and pushes
+## (data/screens/opening), and the fields its map shots are staged on
+## (data/battle/staged_fields.csv).
 static func __opening(repo: DataRepository, dir: String) -> bool:
+	if not __opening_layers(repo, dir):
+		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "opening_shots"),
 			["shot", "kind", "field", "hour", "weather", "seconds", "fade_in_s", "fade_out_s"],
 			func(r): repo.opening_shots.append({"shot": String(r["shot"]), "kind": String(r["kind"]),
@@ -696,6 +699,20 @@ static func __opening(repo: DataRepository, dir: String) -> bool:
 	return repo.load_if_present(DataCsv.table_path(dir, "staged_fields"), ["field", "side", "arm", "units"],
 		func(r): repo.staged_fields.append({"field": String(r["field"]), "side": String(r["side"]),
 			"arm": String(r["arm"]), "units": int(r["units"])}))
+
+
+## The layers and the pushes of the opening's layered shots.
+static func __opening_layers(repo: DataRepository, dir: String) -> bool:
+	if not repo.load_if_present(DataCsv.table_path(dir, "opening_layers"),
+			["shot", "layer", "kind", "art", "depth", "x", "y", "w", "h", "amount", "colour"],
+			func(r): repo.opening_layers.append({"shot": String(r["shot"]), "layer": String(r["layer"]),
+				"kind": String(r["kind"]), "art": String(r["art"]), "depth": float(r["depth"]),
+				"x": float(r["x"]), "y": float(r["y"]), "w": float(r["w"]), "h": float(r["h"]),
+				"amount": float(r["amount"]), "colour": String(r["colour"])})):
+		return false
+	return repo.load_if_present(DataCsv.table_path(dir, "opening_push"), ["shot", "at_s", "focus_x", "focus_y", "zoom"],
+		func(r): repo.opening_push.append({"shot": String(r["shot"]), "at_s": float(r["at_s"]),
+			"focus_x": float(r["focus_x"]), "focus_y": float(r["focus_y"]), "zoom": float(r["zoom"])}))
 
 
 ## Why duel_fates.csv cannot be drawn from, "" when it can: every fate known, no weight

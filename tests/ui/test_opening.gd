@@ -1,9 +1,12 @@
 extends SessionTest
 ## THE OPENING: after Take the Throne and before the prologue's narration the game plays
-## its shots (data/screens/opening) on the title's living map; one key skips them; the
-## narration follows either way, and at once where there is no living map to show them on.
+## its shots (data/screens/opening) over the title: a shot on the title's living map, a
+## still cut into layers on the player's own stage. One key skips them; the narration
+## follows either way, and at once where the title has no living map.
 
 const FixtureWorld := preload("res://tests/map3d/fixture_world.gd")
+
+const PLAYER := preload("res://scenes/screens/opening_player.tscn")
 
 var _shots: Array[Dictionary] = []
 var _camera: Array[Dictionary] = []
@@ -75,10 +78,32 @@ func _press(code: Key) -> void:
 	get_viewport().push_input(key)
 
 
-## The opening as two short shots of the first one's field, so a test sees it advance.
+## The row of the first shot of `kind` in the opening's list.
+func _row_of(kind: String) -> Dictionary:
+	for row: Dictionary in _shots:
+		if String(row["kind"]) == kind:
+			return row
+	return {}
+
+
+## The film's first shot of `kind`.
+func _shot_of(film: OpeningFilm, kind: String) -> OpeningFilm.Shot:
+	for shot: OpeningFilm.Shot in film.shots:
+		if shot.kind == kind:
+			return shot
+	return null
+
+
+## The opening as its first map shot alone, so a test of the map meets it first.
+func _the_map_shot_alone() -> void:
+	var only: Array[Dictionary] = [_row_of(OpeningFilm.KIND_MAP)]
+	session.kernel.data.opening_shots = only
+
+
+## The opening as two short shots of the first map shot's field, so a test sees it advance.
 func _two_short_shots() -> void:
 	var data := session.kernel.data
-	var first := _shots[0]
+	var first := _row_of(OpeningFilm.KIND_MAP)
 	var shots: Array[Dictionary] = []
 	var camera: Array[Dictionary] = []
 	for code: String in ["one", "two"]:
@@ -98,9 +123,9 @@ func _two_short_shots() -> void:
 func test_the_film_is_the_tables_rows() -> void:
 	var film := OpeningFilm.of(session.kernel.data)
 	assert_eq(film.shots.size(), _shots.size(), "a shot a row, in the rows' order")
-	var shot := film.shots[0]
+	assert_eq(film.shots.map(func(s: OpeningFilm.Shot) -> String: return s.code), ["throne", "first_light"])
+	var shot := _shot_of(film, OpeningFilm.KIND_MAP)
 	assert_eq(shot.code, "first_light")
-	assert_eq(shot.kind, OpeningFilm.KIND_MAP)
 	assert_gt(shot.keys.size(), 1, "its camera has a path")
 	var from := shot.keys[0]
 	var to := shot.keys[1]
@@ -112,6 +137,88 @@ func test_the_film_is_the_tables_rows() -> void:
 	assert_eq(shot.black_at(0.0), 1.0, "it opens out of black")
 	assert_eq(shot.black_at(shot.seconds * 0.5), 0.0, "clear in the middle")
 	assert_eq(shot.black_at(shot.seconds), 1.0, "and ends in black")
+
+
+func test_a_layered_shot_is_its_layers_and_its_push() -> void:
+	var shot := _shot_of(OpeningFilm.of(session.kernel.data), OpeningFilm.KIND_LAYERS)
+	assert_eq(shot.code, "throne")
+	assert_true(OpeningLayerShot.complete(shot), "every picture it is made of is in the art table")
+	var pictures := shot.layers.filter(func(l: OpeningFilm.Layer) -> bool: return l.kind == OpeningFilm.LAYER_PICTURE)
+	assert_eq(pictures.map(func(l: OpeningFilm.Layer) -> String: return l.code), ["wall", "chair", "king"], "the farthest first")
+	for i: int in pictures.size() - 1:
+		assert_lt(pictures[i].depth, pictures[i + 1].depth, "a nearer layer takes more of the push")
+		assert_eq(OpeningLayerShot.art_of(pictures[i]).get_size(), OpeningLayerShot.art_of(pictures[-1]).get_size(), "cut at one size")
+	var from := shot.pushes[0]
+	var to := shot.pushes[-1]
+	assert_almost_eq(shot.push_at((from.at_s + to.at_s) * 0.5).zoom, (from.zoom + to.zoom) * 0.5, 0.0001, "between two keys it moves evenly")
+	assert_eq(shot.push_at(-1.0).zoom, from.zoom, "before the first key it stands")
+	assert_eq(shot.push_at(99.0).zoom, to.zoom, "after the last it stands")
+
+
+func test_a_layer_fills_the_screen_and_grows_about_the_focus() -> void:
+	var screen := Vector2(1280, 720)
+	var picture := Vector2(1280, 714)
+	var push := OpeningFilm.Push.new()
+	push.focus = Vector2(0.6, 0.25)
+	var rest := OpeningLayerShot.rect_of(screen, picture, push, 1.0)
+	assert_true(rest.encloses(Rect2(Vector2.ZERO, screen)), "at rest the picture fills the screen")
+	assert_almost_eq(rest.size.y, 720.0, 0.01, "and no more than fills it")
+	push.zoom = 1.1
+	var near := OpeningLayerShot.rect_of(screen, picture, push, 1.0)
+	var far := OpeningLayerShot.rect_of(screen, picture, push, 0.5)
+	assert_almost_eq(near.size.x, rest.size.x * 1.1, 0.01, "the nearest layer takes the whole push")
+	assert_almost_eq(far.size.x, rest.size.x * 1.05, 0.01, "a farther one its share")
+	for grown: Rect2 in [near, far]:
+		var focus := grown.position + grown.size * push.focus
+		assert_almost_eq(focus.x, rest.position.x + rest.size.x * 0.6, 0.01, "the focus stays where it was")
+		assert_almost_eq(focus.y, rest.position.y + rest.size.y * 0.25, 0.01)
+
+
+func test_a_light_flickers_and_the_dust_drifts_the_same_each_time() -> void:
+	var low := 1.0
+	var high := 0.0
+	for i: int in 240:
+		var now := OpeningLayerShot.flicker(i / 60.0, 1)
+		low = minf(low, now)
+		high = maxf(high, now)
+	assert_between(low, 0.0, 0.6, "it dims")
+	assert_between(high, 0.8, 1.0, "and comes back")
+	assert_ne(OpeningLayerShot.flicker(1.0, 1), OpeningLayerShot.flicker(1.0, 2), "two candles do not flicker as one")
+	var dust := OpeningDust.new()
+	autofree(dust)
+	dust.size = Vector2(400, 300)
+	dust.drift = 6.0
+	assert_eq(dust.place_of(7, 2.0), dust.place_of(7, 2.0), "a mote is where its number and the moment put it")
+	assert_ne(dust.place_of(7, 2.0), dust.place_of(7, 3.0), "it drifts")
+	for i: int in 40:
+		assert_true(Rect2(Vector2.ZERO, dust.size).has_point(dust.place_of(i, 50.0)), "and stays in its shaft")
+
+
+func test_a_layered_shot_plays_on_the_players_stage() -> void:
+	var data := session.kernel.data
+	var row := _row_of(OpeningFilm.KIND_LAYERS).duplicate()
+	row.merge({"seconds": 0.6, "fade_in_s": 0.05, "fade_out_s": 0.05}, true)
+	var only: Array[Dictionary] = [row]
+	data.opening_shots = only
+	data.balance["opening_black_s"] = 0.05
+	var film := OpeningFilm.of(data)
+	var player := PLAYER.instantiate() as OpeningPlayer
+	add_child_autofree(player)
+	var stage := player.get_node("Stage") as Control
+	var over := [false]
+	player.finished.connect(func() -> void: over[0] = true)
+	player.play(film, null)
+	assert_true(await _until(func() -> bool: return player.shot_index() == 0), "the shot begins, with no map to draw on")
+	assert_eq(stage.get_child_count(), film.shots[0].layers.size(), "a node for each layer")
+	var king := stage.get_child(stage.get_child_count() - 1) as TextureRect
+	var wall := stage.get_child(0) as TextureRect
+	assert_true(Rect2(wall.position, wall.size).encloses(Rect2(Vector2.ZERO, stage.size)), "the wall fills the stage")
+	var before := king.size.x
+	assert_true(await _until(func() -> bool: return king.size.x > before), "the camera goes in, once the shot is out of the black")
+	assert_gt(king.size.x, wall.size.x, "and the king comes on faster than the wall")
+	assert_true(await _until(func() -> bool: return over[0]), "it ends in black")
+	await wait_process_frames(2)
+	assert_eq(stage.get_child_count(), 0, "and its layers are gone")
 
 
 func test_without_a_living_map_the_prologue_follows_at_once() -> void:
@@ -147,6 +254,7 @@ func test_the_shots_play_in_order_and_the_prologue_follows() -> void:
 
 
 func test_one_key_skips_it_from_the_first_moment() -> void:
+	_the_map_shot_alone()
 	var r: GameRoot = await _live_title()
 	r.current_screen.start_requested.emit()
 	assert_true(await _until(func() -> bool: return _player(r) != null and _player(r).playing()))
@@ -160,6 +268,7 @@ func test_one_key_skips_it_from_the_first_moment() -> void:
 
 
 func test_a_key_skips_a_shot_that_plays() -> void:
+	_the_map_shot_alone()
 	var r: GameRoot = await _live_title()
 	var view := (r.current_screen as MainMenu).living_realm().view
 	r.current_screen.start_requested.emit()

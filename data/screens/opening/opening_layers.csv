@@ -1,0 +1,7 @@
+shot,layer,kind,art,depth,x,y,w,h,amount,colour,notes
+throne,wall,picture,throne_wall,0.30,0,0,0,0,0,,"the layers of a layered shot (OpeningLayerShot), drawn in file order, the farthest first. kind picture is one layer of the cut still, art its key in the opening's art table (GameArt.OPENING_ART); depth is how much of the camera's push the layer takes (opening_push.csv): 1 the nearest, less the farther it lies, so the layers part as the camera goes in"
+throne,candle_left,glow,,0.30,0.8630,0.4224,0.085,0.19,0.45,ffb866a0,"kind glow is a light that flickers, added over what lies behind it: x and y its middle and w and h its size, as shares of the picture's width and height; colour its colour and strength (rrggbbaa); amount how far it dims at the bottom of a flicker, 0 not at all to 1 out"
+throne,candle_right,glow,,0.30,0.8984,0.4289,0.085,0.19,0.45,ffb866a0,the second candle
+throne,dust,dust,,0.55,0.20,0.30,0.44,0.62,60,fff0d248,"kind dust is motes drifting in a shaft of light, added over what lies behind them: x, y, w and h the shaft's middle and size as shares of the picture; amount how many motes; colour their colour and the brightest they glint (rrggbbaa). Their size and drift: opening_dust_* (balance.csv)"
+throne,chair,picture,throne_chair,0.80,0,0,0,0,0,,the chair's back and its posts
+throne,king,picture,throne_king,1.00,0,0,0,0,0,,the king

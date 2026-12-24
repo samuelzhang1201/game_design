@@ -59,6 +59,9 @@ const GOODS_ICONS := "res://assets/2D/icons/goods/goods_icons.tres"
 const HOUSE_MODELS := "res://assets/3D/buildings/house_models.tres"
 
 const BATTLE_EVENTS := "res://assets/2D/events/battle/battle_events.tres"
+## The layers of the opening's layered shots, by the `art` key of opening_layers.csv
+## (OpeningLayerShot); tools/art/cut_opening_layers.py cuts them from a still.
+const OPENING_ART := "res://assets/2D/opening/opening_art.tres"
 
 static var _tables: Dictionary = {}
 

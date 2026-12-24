@@ -1,8 +1,9 @@
 class_name OpeningPlayer
 extends Control
 ## Plays the opening (OpeningFilm) before a new reign is laid, over the title. The screen
-## goes to black, each shot is shown by the class of its kind (a shot on the 3D map:
-## OpeningMapShot, on the title's living map), and the black stays until the flow has laid
+## goes to black, each shot is shown by the class of its kind (OpeningShotKind: a shot on the
+## 3D map by OpeningMapShot, on the title's living map; a still cut into layers by
+## OpeningLayerShot, on the player's own stage), and the black stays until the flow has laid
 ## the reign's first screen and calls `leave`. One key skips it whole, from its first
 ## moment. The flow makes it and awaits `play` (GameRoot.begin_new_reign); its look is
 ## scenes/screens/opening_player.tscn, its timings data/screens/opening.
@@ -23,7 +24,10 @@ var __at := -1                ## the shot that plays, by its place in the film
 var __t := 0.0                ## seconds into the phase
 var __frames := 0             ## frames left of a shot's wait in the black
 var __map_shot := OpeningMapShot.new()
+var __layer_shot := OpeningLayerShot.new()
+var __showing: OpeningShotKind   ## what draws the shot that plays; null between shots
 var __fields: Dictionary = {}  ## field -> the reign staged for it, made once for all its shots
+@onready var __stage: Control = $Stage
 @onready var __black: ColorRect = $Black
 @onready var __skip: Label = $Skip
 
@@ -55,9 +59,15 @@ func play(film: OpeningFilm, realm: TitleRealm) -> void:
 	await finished
 
 
-## Whether `shot` can be shown now: a shot on the map needs the title's living map.
+## Whether `shot` can be shown now: a shot on the map needs the title's living map, a
+## layered shot its pictures.
 func shows(shot: OpeningFilm.Shot) -> bool:
-	return shot.kind == OpeningFilm.KIND_MAP and __map != null
+	match shot.kind:
+		OpeningFilm.KIND_MAP:
+			return __map != null
+		OpeningFilm.KIND_LAYERS:
+			return OpeningLayerShot.complete(shot)
+	return false
 
 
 ## Whether a shot is on the screen or the opening is on its way to one.
@@ -75,8 +85,7 @@ func shot_index() -> int:
 func skip() -> void:
 	if not playing():
 		return
-	if __phase != Phase.TO_BLACK:
-		__map_shot.end()
+	__end_shot()
 	__finish()
 
 
@@ -109,10 +118,10 @@ func _process(delta: float) -> void:
 		Phase.SHOT:
 			__t += delta
 			var shot := __film.shots[__at]
-			__map_shot.frame(shot, __t)
+			__showing.frame(shot, __t)
 			__black.modulate.a = shot.black_at(__t)
 			if __t >= shot.seconds:
-				__map_shot.end()
+				__end_shot()
 				__next_shot()
 
 
@@ -142,9 +151,22 @@ func __next_shot() -> void:
 func __begin(shot: OpeningFilm.Shot) -> bool:
 	if not shows(shot):
 		return false
+	if shot.kind == OpeningFilm.KIND_LAYERS:
+		if __layer_shot.begin(__stage, session.kernel.data, shot):
+			__showing = __layer_shot
+		return __showing != null
 	if not __fields.has(shot.field):
 		__fields[shot.field] = session.kernel.staged_field(shot.field)
-	return __map_shot.begin(__map, session.kernel.data, __fields[shot.field], shot)
+	if __map_shot.begin(__map, session.kernel.data, __fields[shot.field], shot):
+		__showing = __map_shot
+	return __showing != null
+
+
+## Takes the shot that plays off the screen.
+func __end_shot() -> void:
+	if __showing != null:
+		__showing.end()
+	__showing = null
 
 
 func __finish() -> void:

@@ -1,5 +1,5 @@
 class_name OpeningMapShot
-extends RefCounted
+extends OpeningShotKind
 ## One shot of the opening on the game's own 3D map (OpeningFilm.KIND_MAP): a field the
 ## kernel staged (Kernel.staged_field), drawn by the map as it draws any battle, under the
 ## shot's hour and weather, the camera on the shot's path. The map is lent to it (TitleRealm.lend): it

@@ -1,0 +1,3 @@
+shot,at_s,focus_x,focus_y,zoom,notes
+throne,0.0,0.59,0.27,1.00,"a key of a layered shot's push, at_s seconds into the shot: the camera looks at the point focus_x, focus_y of the picture (shares of its width and height from its top left) and stands zoom times as near as the picture filling the screen (1). A layer grows about that point by its own share of the push (opening_layers.csv, depth). Between two keys it moves evenly; before the first and after the last it stands"
+throne,4.0,0.59,0.27,1.10,"the slow push in on the king's face: a tenth nearer in four seconds, so that the wall, which takes under a third of it, is seen to fall behind him"

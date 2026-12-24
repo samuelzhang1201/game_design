@@ -201,14 +201,14 @@ func begin_new_reign() -> void:
 		opening.leave()
 
 ## The opening (OpeningFilm: data/screens/opening) played over the title, before the new
-## reign is laid: its shots on the title's living map, skipped whole by one key. Returns its
-## player, the screen black under it; null, with nothing shown, when there is no opening or
-## no title to play it over. Without a living map (no built world, a headless run) a film
-## of map shots has nothing to show and is over at once.
+## reign is laid, skipped whole by one key. Returns its player, the screen black under it;
+## null, with nothing shown, when there is no opening or no living title to play it over:
+## the opening is one film, and its map shots are drawn on the title's living map, so a
+## title with none (no built world, a headless run) goes straight to the reign.
 func __play_opening() -> OpeningPlayer:
 	var menu := current_screen as MainMenu
 	var film := OpeningFilm.of(session.kernel.data)
-	if menu == null or film.shots.is_empty():
+	if menu == null or menu.living_realm() == null or film.shots.is_empty():
 		return null
 	var player := OPENING_SCENE.instantiate() as OpeningPlayer
 	add_child(player)

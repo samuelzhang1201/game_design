@@ -67,6 +67,12 @@ var opening_shots: Array[Dictionary] = []
 ## data/screens/opening/opening_camera.csv: the keys of each shot's camera path in file
 ## order, each {shot, at_s, along_m, across_m, distance_m, yaw_deg, tilt_deg} (OpeningFilm).
 var opening_camera: Array[Dictionary] = []
+## data/screens/opening/opening_layers.csv: the layers of each layered shot in the order they
+## are drawn, each {shot, layer, kind, art, depth, x, y, w, h, amount, colour} (OpeningFilm).
+var opening_layers: Array[Dictionary] = []
+## data/screens/opening/opening_push.csv: the keys of each layered shot's push in file order,
+## each {shot, at_s, focus_x, focus_y, zoom} (OpeningFilm).
+var opening_push: Array[Dictionary] = []
 ## data/battle/staged_fields.csv: who stands on a staged field, in file order,
 ## each {field, side, arm, units} (StagedField).
 var staged_fields: Array[Dictionary] = []

@@ -1,3 +1,5 @@
 key,value,notes
 opening_black_s,0.5,"OPENING: seconds the screen goes to black before the first shot, and comes back from black over the reign's first screen after the last or after a skip"
 opening_settle_frames,12,"OPENING: frames a map shot waits in the black before it fades in, so that the field's pieces are built and stand"
+opening_dust_radius_px,1.1,"OPENING: the radius of a mote of dust in a layered shot, in pixels of the picture it drifts over; each mote is half to one and a half times this"
+opening_dust_drift_px_s,5.0,"OPENING: how far a mote of dust drifts in a second, in pixels of the picture; each mote drifts its own way at 0.4 to 1.4 times this"
