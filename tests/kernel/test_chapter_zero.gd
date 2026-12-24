@@ -472,7 +472,7 @@ func test_the_chain_keeps_the_seasons_it_says_it_keeps() -> void:
 			seen.append(id)
 			when[id] = tick
 			var out := sys.apply_choice(String((s.pending_event["choices"] as Array)[0]["choice_id"]), s)
-			assert_false(out.is_empty(), id + " would not resolve")
+			assert_not_null(out, id + " would not resolve")
 		if id in ENDINGS:
 			break
 	assert_eq(seen[0], "c0_01")
@@ -1155,12 +1155,12 @@ func test_the_manor_shown_can_take_the_mill() -> void:
 	var s := __at_the_accounts()
 	var stores := float(s.metrics["lord_civil"])
 	var out := EventSystem.new(data).apply_choice("show_me", s)
-	var shown: Array = (out["effects"] as Array).filter(
-		func(e: Dictionary) -> bool: return String(e["kind"]) == "show_manor")
+	var shown := out.effects.filter(func(e: Effect) -> bool:
+		return e is EventEffects.Deed and (e as EventEffects.Deed).kind == "show_manor")
 	assert_eq(shown.size(), 1)
 	assert_true(s.manor_works.is_empty())
 	assert_eq(float(s.metrics["lord_civil"]), stores)
-	var req := ActionRequest.make("MANOR_BUILD", {"cell": int(shown[0]["manor"]), "building": "mill"})
+	var req := ActionRequest.make("MANOR_BUILD", {"cell": (shown[0] as EventEffects.Deed).manor, "building": "mill"})
 	assert_eq(ActionSystem.new(data).validate(req, s), Msg.ok())
 
 
@@ -1182,7 +1182,7 @@ func test_the_harvest_counts_the_works_that_stand() -> void:
 		var out := EventEffects.apply("harvest_works:the mills", s, data)
 		var want := minf(each * n, data.bal("harvest_works_cap"))
 		assert_eq(float(s.metrics["grain"]) - had, want, "%d works" % n)
-		assert_eq(out, [{"kind": "world", "path": "metrics.grain", "delta": want, "reason": "the mills"}])
+		assert_eq(StateRecord.save_list(out), [{"kind": "world", "path": "metrics.grain", "delta": want, "reason": "the mills"}])
 
 
 ## Good husbandry never makes up the whole of a valley left to starve: with

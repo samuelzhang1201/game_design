@@ -220,12 +220,12 @@ static func label_of(repo: DataRepository, kingdom: String) -> String:
 
 ## The month's toll lines for the tick to apply (it owns the report); the
 ## steward's skim goes to his own books on the flow (Governance.add_skims).
-static func settle_month(repo: DataRepository, state: GameState) -> Array:
+static func settle_month(repo: DataRepository, state: GameState) -> Array[Change.OfMetric]:
 	var rows := routes(repo, state)
-	var lines: Array = []
+	var lines: Array[Change.OfMetric] = []
 	for r: Dictionary in rows:
 		if int(r["toll"]) > 0:
-			lines.append({"metric": "treasury", "delta": int(r["toll"]),
-				"reason": Msg.make("world.reason.trade_tolls", {"kingdom": String(r["kingdom"])})})
+			lines.append(Change.OfMetric.new("treasury", int(r["toll"]),
+				Msg.make("world.reason.trade_tolls", {"kingdom": String(r["kingdom"])}), true))
 	Governance.add_skims(state, rows, "trade_route")
 	return lines

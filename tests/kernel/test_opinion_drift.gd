@@ -34,9 +34,9 @@ func test_odo_hates_the_tithe_worked_example() -> void:
 	assert_eq(Words.text(data, s, odo.opinion_log[-1]["reason"]), "tithed the church (opposes, orthodoxy)")
 	var found := false
 	for a in applied:
-		if a["character_id"] == "char_chaplain":
+		if a.character_id == "char_chaplain":
 			found = true
-			assert_eq(a["delta"], -6)
+			assert_eq(int(a.delta), -6)
 	assert_true(found)
 
 func test_pragmatist_barely_notices() -> void:

@@ -42,7 +42,7 @@ func _amounts(choice: Dictionary, pool: String) -> Array:
 
 
 ## Opens the event and answers it.
-func _answer(event_id: String, choice_id: String) -> Dictionary:
+func _answer(event_id: String, choice_id: String) -> OrderOutcome.OfEvent:
 	s.event_state["scheduled"] = [{"event_id": event_id, "due_tick": s.tick}]
 	es.roll(s)
 	assert_eq(String(s.pending_event.get("event_id", "")), event_id)
@@ -69,8 +69,8 @@ func _security() -> Dictionary:
 ## The crown's month: the dues of the houses and the trade tolls.
 func test_the_pools_gold_and_goods_are_shares_of_the_crowns_month() -> void:
 	var gold := float(RealmEconomy.purses(data, s)["realm_share"]["tax"])
-	for toll: Dictionary in MarketSystem.settle_month(data, s):
-		gold += float(toll["delta"])
+	for toll in MarketSystem.settle_month(data, s):
+		gold += toll.delta
 	var goods := float(RealmEconomy.purses(data, s)["realm_share"]["civil"])
 	gut.p("a month: %d gold, %d goods" % [gold, goods])
 	for c: Dictionary in data.event_choices:
@@ -144,8 +144,7 @@ func test_paying_in_full_pays_the_loan_the_crown_has() -> void:
 	assert_eq(int(s.metrics["treasury"]), 5000 - int(loan["repay"]))
 	assert_eq(s.loans, [])
 	assert_gt((s.characters[ActionSystem.GUILDMASTER] as Character).opinion, opinion, "a loan repaid is remembered")
-	assert_true((out["effects"] as Array).any(func(e: Dictionary) -> bool:
-		return e["kind"] == "metric" and e["metric"] == "treasury" and int(e["delta"]) == -int(loan["repay"])))
+	assert_true(out.under("treasury").any(func(e: Change.OfMetric) -> bool: return int(e.delta) == -int(loan["repay"])))
 
 
 func test_paying_is_offered_only_to_a_chest_that_holds_the_sum() -> void:

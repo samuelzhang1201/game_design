@@ -20,7 +20,7 @@ func test_the_rate_is_set_and_costs_the_stewards_goodwill() -> void:
 	var before := OrderCosts.snapshot_opinions(s)
 	var out := sys.execute(req, s)
 	assert_eq(WorkshopSystem.rate_of(s, cell), 500)
-	assert_true(OrderCosts.has_cost(data, s, out["effects"], out["drift"], before), "the order left a cost")
+	assert_true(OrderCosts.has_cost(data, s, out.effects, out.drift, before), "the order left a cost")
 
 func test_refusals() -> void:
 	assert_ne(sys.validate(ActionRequest.make("WORKSHOP_RATE", {"cell": cell, "rate": 700}), s), Msg.ok(), "no such rate")

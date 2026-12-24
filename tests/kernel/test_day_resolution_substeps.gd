@@ -509,10 +509,10 @@ func test_month_end_blocks_before_settlement() -> void:
 	assert_eq(settled.status, "complete")
 	assert_eq(state.tick, 2)
 	assert_eq(state.day, 1)
-	var salary_lines: Array = settled.report.metric_deltas.filter(func(line: Dictionary) -> bool:
-		return Words.text(repo, null, line.get("reason", "")) == "ministers' salaries")
+	var salary_lines: Array = settled.report.metric_deltas.filter(func(line: Change.OfMetric) -> bool:
+		return Words.text(repo, null, line.reason) == "ministers' salaries")
 	assert_eq(salary_lines.size(), 1, "monthly salary settles once after the day resumes")
-	assert_eq(int(salary_lines[0]["delta"]), -7, "the salary ledger applies the hand-computed seven-gold cost")
+	assert_eq(int(salary_lines[0].delta), -7, "the salary ledger applies the hand-computed seven-gold cost")
 
 func test_legacy_advance_saves_its_month_compatibility_intent_once() -> void:
 	var repo := SuiteData.flat_ground(SuiteData.repo())

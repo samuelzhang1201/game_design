@@ -377,7 +377,7 @@ func test_a_red_arrow_for_two_selected_pieces_draws_two() -> void:
 	var arrows: Array = session.kernel.state.war_plans.strokes.values().filter(
 		func(s: WarPlans.Stroke) -> bool: return s.kind == "arrow")
 	assert_eq(arrows.size(), 2, "one arrow a host")
-	assert_eq((view.plan_input()._ghost["strokes"] as Array).size(), 2, "both arrows stay drawn until painted")
+	assert_eq(view.plan_input()._ghost.strokes.size(), 2, "both arrows stay drawn until painted")
 	var starts: Dictionary = {}
 	for s: WarPlans.Stroke in arrows:
 		starts[s.of] = s.points_px(session.kernel.data)[0]
@@ -504,8 +504,8 @@ func test_undo_of_a_march_since_sealed_revives_nothing() -> void:
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
 	assert_true(WarDrafts.of(session.kernel.state, code).is_march(), "M2 pencilled")
-	var out: Dictionary = session.run(&"deploy_drafts")
-	assert_true(code in out["sent"], "M2 went by courier")
+	var out: WarDrafts.Answer = session.run(&"deploy_drafts")
+	assert_true(code in out.done, "M2 went by courier")
 	var said := _news_since(func() -> void: _cmd_z(screen))
 	assert_null(WarDrafts.of(session.kernel.state, code), "M1 is not pencilled again")
 	assert_true(WarDrafts.codes(session.kernel.state).is_empty(), "nothing is pencilled")
@@ -622,7 +622,7 @@ func test_a_supply_road_inside_the_sheet_has_no_exit_mark() -> void:
 	view.plan_input().redraw_live()
 	var hud := view.get_node("%PlanHud") as WarPlanHud
 	assert_eq(hud.runs().size(), 1)
-	assert_true(hud.exit_mark().is_empty())
+	assert_null(hud.exit_mark())
 
 
 func test_a_supply_road_from_off_the_sheet_ends_at_its_edge_with_the_towns_name() -> void:
@@ -642,9 +642,9 @@ func test_a_supply_road_from_off_the_sheet_ends_at_its_edge_with_the_towns_name(
 		for p in run:
 			assert_true(_in_quad(view, p), "no gold on the oak: " + str(p))
 	var mark := hud.exit_mark()
-	assert_false(mark.is_empty())
-	assert_string_contains(String(mark["text"]), String(b["label"]))
-	assert_string_contains(String(mark["text"]), String(WarSheets.series(session.kernel.data)[WarSheets.sheet_of(session.kernel.data, from)]["id"]))
+	assert_not_null(mark)
+	assert_string_contains(mark.text, String(b["label"]))
+	assert_string_contains(mark.text, String(WarSheets.series(session.kernel.data)[WarSheets.sheet_of(session.kernel.data, from)]["id"]))
 
 
 func test_the_confirm_does_not_cover_the_margin_slip() -> void:
@@ -796,7 +796,7 @@ func test_a_blue_front_with_our_piece_chosen_pencils_a_hold_draft() -> void:
 	assert_between(d.hold.facing, 0, 359)
 	assert_ne(d.front, "", "it names its front")
 	assert_true(view.plan_input().tool.in_hand(), "the front stays in hand")
-	var lines: Array = session.kernel.query(&"review_drafts")["lines"]
+	var lines: Array[WarDrafts.Line] = session.kernel.query(&"review_drafts").lines
 	assert_eq(lines.size(), 1)
-	assert_eq(int(lines[0]["hold_facing"]), d.hold.facing, "the resolutions carry the hold")
+	assert_eq(lines[0].draft.hold.facing, d.hold.facing, "the resolutions carry the hold")
 	assert_string_contains(WarDeployScroll.line_words(session.kernel.data, session.kernel.state, lines[0]), "then hold, facing", "and the scroll says it")

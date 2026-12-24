@@ -124,9 +124,9 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 		__fault("%s: nobody brings it" % what)
 	__people = StateRules.people(kernel.state)
 	__seen = {}
-	var done: Dictionary = __ask(kernel, &"apply_event_choice", [row["choice_id"]])
+	var done: OrderOutcome.OfEvent = __ask(kernel, &"apply_event_choice", [row["choice_id"]])
 	__look(kernel, what, false)
-	for op: String in EventRounds.unsaid(row["effects"], done["effects"]):
+	for op: String in EventRounds.unsaid(row["effects"], done.effects):
 		__fault("%s: nothing came of %s" % [what, op])
 	var next: Array = [kernel.state.pending_event.get("event_id", "")] + kernel.state.event_state["scheduled"].map(func(e: Dictionary) -> String: return "%s in %d" % [e["event_id"], int(e["due_tick"]) - kernel.state.tick])
 	var random := RandomOrders.new(__repo, 11)

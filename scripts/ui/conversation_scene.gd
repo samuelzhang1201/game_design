@@ -1298,23 +1298,12 @@ func _on_quick_reply(sug: Dictionary) -> void:
 	await _react(since)
 	_say("herald", [TemplateVoicer.line(session.kernel.data,
 		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick)] \
-		+ _promises_kept(result["outcome"]["effects"]))
-
-## A kept promise rides along as a pseudo-effect
-## on the outcome (metric == "promise" - see ActionSystem.execute's promise
-## loop), with no template lookup of its own; its reason IS the line
-## ("a promise kept: <label>"), said after the outcome's own.
-func _promises_kept(effects: Array) -> Array:
-	var kept: Array = []
-	for e in effects:
-		if String(e.get("metric", "")) == "promise":
-			kept.append(e["reason"])
-	return kept
+		+ (result["outcome"] as OrderOutcome).reasons_under("promise"))
 
 func _on_event_choice(choice_id: String) -> void:
 	var since := _opinion_mark()
-	var out: Dictionary = await session.ask(&"apply_event_choice", [choice_id])
-	if out.is_empty():
+	var out: OrderOutcome.OfEvent = await session.ask(&"apply_event_choice", [choice_id])
+	if out == null:
 		return
 	_resolve_event(out, since)
 
@@ -1324,18 +1313,18 @@ func _on_event_choice(choice_id: String) -> void:
 ## in-flight scene callback, _advance), re-enable Continue, and speak
 ## the same per-choice outcome line, after the presenter's face has answered
 ## (the choice's authored `pose`, else the change of opinion since
-## `since`: _react). `out` is the kernel's reply to the answer: its event_id,
-## choice_id, pose and effects.
-func _resolve_event(out: Dictionary, since: int) -> void:
+## `since`: _react). `out` is the kernel's reply to the answer.
+func _resolve_event(out: OrderOutcome.OfEvent, since: int) -> void:
 	for child in _replies_box.get_children():
 		child.queue_free()
 	for child in %PopupChoices.get_children():
 		child.queue_free()
 	_resolved_event = true
 	_continue_btn.visible = true
-	for e: Dictionary in out["effects"]:
-		if String(e["kind"]) == "show_manor":
-			_manor_to_show = int(e["manor"])
+	for effect in out.effects:
+		var deed := effect as EventEffects.Deed
+		if deed != null and deed.kind == "show_manor":
+			_manor_to_show = deed.manor
 	# The box stays after resolution: the player
 	# can keep talking to the room before waving the council on.
 	%EventPopup.visible = false
@@ -1345,14 +1334,16 @@ func _resolve_event(out: Dictionary, since: int) -> void:
 	if not next.is_empty():
 		_beats.insert(_index + 1, {"kind": "event", "portrait_id": "round_table",
 			"speaker": "council", "event": next.duplicate(true)})
-	await _react(since, String(out["pose"]))
+	await _react(since, out.pose)
 	_say("herald", TemplateVoicer.line(session.kernel.data,
-		"event_%s_%s" % [out["event_id"], out["choice_id"]], [], session.kernel.state.tick))
+		"event_%s_%s" % [out.event_id, out.choice_id], [], session.kernel.state.tick))
 	# A law the answer decreed: which, how many couriers and how long they ride.
 	# A loan it answered: what was paid, or the new terms. The king setting out: to whom.
-	for e: Dictionary in out["effects"]:
-		if String(e["kind"]) in ["decree", "loan", "king_rides"]:
-			_say("herald", e["reason"])
+	for effect in out.effects:
+		var law := effect as EventEffects.LawSet
+		var deed := effect as EventEffects.Deed
+		if (law != null and law.decreed) or (deed != null and deed.kind in ["loan", "king_rides"]):
+			_say("herald", effect.reason)
 
 func _on_free_text(text: String) -> void:
 	if text.strip_edges() == "":
@@ -1393,19 +1384,19 @@ func _on_free_text(text: String) -> void:
 		# choice awaits) or resolves to a normal action instead falls through
 		# to the existing spoken-outcome loop below, leaving the event
 		# pending and the free-text box visible.
-		for outcome in res["executed"]:
-			if String(outcome["action_code"]) == "EVENT_CHOICE":
+		for outcome: OrderOutcome in res["executed"]:
+			if outcome is OrderOutcome.OfEvent:
 				_resolve_event(outcome, since)
 				return
 		var spoken: Array = []
-		for outcome in res["executed"]:
+		for outcome: OrderOutcome in res["executed"]:
 			# The in-character reply IS the consult's voice — skip its
 			# canned "leans in and speaks freely" outcome template.
-			if res.has("reply") and String(outcome["action_code"]) == "COUNCIL_CONSULT":
+			if res.has("reply") and outcome.action_code == "COUNCIL_CONSULT":
 				continue
 			spoken.append(TemplateVoicer.line(session.kernel.data,
-				"outcome_" + String(outcome["action_code"]), [], session.kernel.state.tick))
-			spoken.append_array(_promises_kept(outcome["effects"]))
+				"outcome_" + outcome.action_code, [], session.kernel.state.tick))
+			spoken.append_array(outcome.reasons_under("promise"))
 		# The face answers first: the kernel's changes of opinion, else the
 		# words' tone (TalkPose.after).
 		await _react(since)

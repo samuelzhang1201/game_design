@@ -114,8 +114,7 @@ func refresh() -> void:
 	var settled := session.kernel.current_report != null
 	if settled:
 		for d in session.kernel.current_report.metric_deltas:
-			var metric := String(d["metric"])
-			deltas[metric] = float(deltas.get(metric, 0.0)) + float(d["delta"])
+			deltas[d.metric] = float(deltas.get(d.metric, 0.0)) + d.delta
 	# The change is a month's ("+1597" alone says nothing of when).
 	for m: String in _value_labels:
 		_value_labels[m].text = UiPalette.format_int(int(session.kernel.state.metrics.get(m, 0.0)))

@@ -71,15 +71,16 @@ func _yields(event_id: String) -> bool:
 ## Opens the next matter of the council that has just answered one: the beat its
 ## answer scheduled for this same month (`schedule:<id>:0`, or a branch whose rule
 ## has no delay), else a due beat that waited (_yields).
-func __open_next(state: GameState, effects: Array) -> void:
+func __open_next(state: GameState, effects: Array[Effect]) -> void:
 	var scheduled: Array = state.event_state["scheduled"]
-	for e: Dictionary in effects:
-		if String(e["kind"]) not in ["schedule", "branch"]:
+	for effect in effects:
+		var deed := effect as EventEffects.Deed
+		if deed == null or deed.kind not in ["schedule", "branch"]:
 			continue
 		for i in scheduled.size():
-			if scheduled[i]["event_id"] == e["event_id"] and int(scheduled[i]["due_tick"]) <= state.tick:
+			if scheduled[i]["event_id"] == deed.about and int(scheduled[i]["due_tick"]) <= state.tick:
 				scheduled.remove_at(i)
-				_fire(String(e["event_id"]), state)
+				_fire(deed.about, state)
 				if not state.pending_event.is_empty():
 					return
 				break
@@ -154,7 +155,7 @@ func costs(state: GameState) -> Dictionary[String, Cost]:
 		var id := String(ch["choice_id"])
 		var after := StateTx.trial(state)
 		var answer := apply_choice(id, after)
-		if answer.is_empty():
+		if answer == null:
 			continue
 		var cost := Cost.new()
 		for pool: String in POOLS:
@@ -162,32 +163,35 @@ func costs(state: GameState) -> Dictionary[String, Cost]:
 			if lost > 0:
 				cost.paid[pool] = lost
 		cost.treasury = roundi(float(after.metrics["treasury"]))
-		cost.minds = (answer["effects"] as Array).any(func(e: Dictionary) -> bool:
-			return String(e["kind"]) == "opinion" and int(e["delta"]) < 0)
+		cost.minds = answer.effects.any(func(effect: Effect) -> bool:
+			var opinion := effect as Change.OfOpinion
+			return opinion != null and opinion.kind == "opinion" and opinion.delta < 0)
 		out[id] = cost
 	return out
 
 ## Answers the pending event and opens the council's next matter behind it
-## (__open_next): `pending_event` may hold that beat when this returns. Replies {event_id, choice_id, label,
-## effects, drift, pose}: `pose` is the choice row's optional authored
-## pose for the event's presenter (a talk_poses.csv code, "" when none is
-## written), carried as a code for the screen.
-func apply_choice(choice_id: String, state: GameState) -> Dictionary:
+## (__open_next): `pending_event` may hold that beat when this returns. null when no
+## such choice waits.
+func apply_choice(choice_id: String, state: GameState) -> OrderOutcome.OfEvent:
 	if state.pending_event.is_empty():
-		return {}
+		return null
 	var event_id := String(state.pending_event["event_id"])
 	var active := false
 	for ch in state.pending_event["choices"]:
 		if String(ch["choice_id"]) == choice_id:
 			active = true
 	if not active:
-		return {}
+		return null
 	for c in data.event_choices_all():
 		if String(c["event_id"]) == event_id and String(c["choice_id"]) == choice_id:
 			# Pass the choice's own label as the effects' narration
 			# reason (ConversationScene._on_event_choice narrates metric effects
 			# via TemplateVoicer — see event_effects.gd).
-			var effects := EventEffects.apply(String(c["effects"]), state, data,
+			var answered := OrderOutcome.OfEvent.new("EVENT_CHOICE", String(c["label"]))
+			answered.event_id = event_id
+			answered.choice_id = choice_id
+			answered.pose = String(c.get("pose", ""))
+			answered.effects = EventEffects.apply(String(c["effects"]), state, data,
 				DataRepository.authored(c, "label"), DataRepository.ops_line(c, "effects"))
 			var sig := {}
 			for ax in OpinionDrift.AXES:
@@ -196,12 +200,9 @@ func apply_choice(choice_id: String, state: GameState) -> Dictionary:
 			for ax in OpinionDrift.AXES:
 				if sig[ax] != 0.0:
 					all_zero = false
-			var drift: Array = []
 			if not all_zero:
-				drift = OpinionDrift.apply(data, state, sig, DataRepository.authored(c, "label"))
+				answered.drift = OpinionDrift.apply(data, state, sig, DataRepository.authored(c, "label"))
 			state.pending_event = {}
-			__open_next(state, effects)
-			return {"event_id": event_id, "choice_id": choice_id,
-				"label": String(c["label"]), "effects": effects, "drift": drift,
-				"pose": String(c.get("pose", ""))}
-	return {}
+			__open_next(state, answered.effects)
+			return answered
+	return null

@@ -229,9 +229,9 @@ func test_an_ops_own_reason_travels_as_its_line() -> void:
 	var fresh: GameState = SuiteData.campaign(repo, 42)
 	var out := EventEffects.apply(String(row["effects"]), fresh, repo, DataRepository.authored(row, "label"),
 		DataRepository.ops_line(row, "effects"))
-	assert_eq(out[0]["reason"], DataRepository.authored(row, "label"), "an op with no reason takes the choice's label")
-	assert_eq(out[1]["reason"], Msg.make("data.event_choice.ev_01.accept.effects.1"))
-	assert_eq(Words.text(repo, fresh, out[1]["reason"]), "touched by plain gratitude")
+	assert_eq(out[0].reason, DataRepository.authored(row, "label"), "an op with no reason takes the choice's label")
+	assert_eq(out[1].reason, Msg.make("data.event_choice.ev_01.accept.effects.1"))
+	assert_eq(Words.text(repo, fresh, out[1].reason), "touched by plain gratitude")
 
 
 func test_a_template_line_reads_its_table_line() -> void:

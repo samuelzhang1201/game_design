@@ -400,9 +400,9 @@ func __battle_view() -> Dictionary:
 func __event_costs() -> Dictionary:
 	return engine.events.costs(state) if state != null else {}
 
-func __apply_event_choice(choice_id: String) -> Dictionary:
+func __apply_event_choice(choice_id: String) -> OrderOutcome.OfEvent:
 	var out := engine.events.apply_choice(choice_id, state)
-	if not out.is_empty():
+	if out != null:
 		__changed = true
 	return out
 
@@ -435,7 +435,7 @@ func __adopt_state(reign: GameState) -> void:
 # --- Orders ---------------------------------------------------------------------
 
 ## One order: {ok, error, outcome}. `error` is ActionSystem.validate's message
-## (Msg; Msg.ok() when the order ran).
+## (Msg; Msg.ok() when the order ran), `outcome` an OrderOutcome, null when refused.
 func __try_execute(req: ActionRequest) -> Dictionary:
 	var err := engine.actions.validate(req, state)
 	if not Msg.is_ok(err):
@@ -489,12 +489,12 @@ func __plant_draft(code: String, draft: WarDraft) -> void:
 	WarDrafts.plant(state, code, draft)
 	__changed = true
 
-## A blue front drawn for `codes` (WarFront.plant): {planted, refused}.
-func __plant_front(stroke_id: String, codes: Array) -> Dictionary:
+## A blue front drawn for `codes` (WarFront.plant).
+func __plant_front(stroke_id: String, codes: Array) -> WarDrafts.Answer:
 	if state == null:
-		return {"planted": [], "refused": {}}
+		return WarDrafts.Answer.new()
 	var out := WarFront.plant(data, state, engine.actions, stroke_id, codes)
-	if not out["planted"].is_empty():
+	if not out.done.is_empty():
 		__changed = true
 	return out
 
@@ -514,11 +514,11 @@ func __discard_drafts() -> void:
 
 ## The resolutions as they would be sealed now (WarDrafts.review): a what-if,
 ## the live state untouched.
-func __review_drafts() -> Dictionary:
+func __review_drafts() -> WarDrafts.Review:
 	return WarDrafts.review(data, state, engine.actions)
 
 ## Seal and send (WarDrafts.deploy).
-func __deploy_drafts() -> Dictionary:
+func __deploy_drafts() -> WarDrafts.Answer:
 	var out := WarDrafts.deploy(data, state, engine.actions)
 	__changed = true
 	return out

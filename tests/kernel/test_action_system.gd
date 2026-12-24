@@ -31,16 +31,13 @@ func test_cooldown_enforced() -> void:
 ## its law line says why.
 func test_tax_adjust_moves_rate_with_reason() -> void:
 	var out := sys.execute(ActionRequest.make("LAW_SET", {"law": "tax_rate", "value": "7"}), s)
-	assert_true(out["ok"])
+	assert_true(out.ok)
 	assert_eq(s.metrics["tax_rate"], 7.0)
 	assert_eq(LawSystem.decreed(data, s, "tax_rate"), "7")
-	var found := false
-	for e in out["effects"]:
-		if String(e.get("metric", "")) == "law":
-			found = true
-			assert_eq(Msg.key_of(e["reason"]), "law.reason.decreed")
-			assert_eq(e["reason"]["params"]["law_label"], "tax_rate")
-	assert_true(found)
+	var said := out.reasons_under("law")
+	assert_eq(said.size(), 1)
+	assert_eq(Msg.key_of(said[0]), "law.reason.decreed")
+	assert_eq(said[0]["params"]["law_label"], "tax_rate")
 
 func test_reward_changes_opinion_with_reason() -> void:
 	var target: String = s.council["marshal"]
@@ -65,12 +62,11 @@ func test_execute_applies_ideology_drift() -> void:
 	var odo_before: int = s.characters["char_chaplain"].opinion
 	var out := sys.execute(ActionRequest.make("LAW_SET", {"law": "church_policy", "value": "tithe"}), s)
 	assert_eq(s.characters["char_chaplain"].opinion, odo_before - 6 - 1)
-	assert_true(out.has("drift"))
-	assert_gt(out["drift"].size(), 0)
+	assert_gt(out.drift.size(), 0)
 	var odo_drift := 0
-	for d in out["drift"]:
-		if String(d["character_id"]) == "char_chaplain":
-			odo_drift = int(d["delta"])
+	for d in out.drift:
+		if d.character_id == "char_chaplain":
+			odo_drift = int(d.delta)
 	assert_eq(odo_drift, -6)
 	assert_string_contains(
 		Words.text(data, s, s.characters["char_chaplain"].opinion_log[-1]["reason"]), "opposes, orthodoxy")
@@ -155,8 +151,7 @@ func test_buying_moves_the_manor_pays_the_house_and_warms_it() -> void:
 		assert_eq((s.characters[id] as Character).opinion,
 			clampi(int(opinions[id]) + int(data.bal("manor_trade_goodwill")), -100, 100),
 			"%s of House %s warms to the crown" % [id, seller])
-	var manor_effects: Array = (out["effects"] as Array).filter(func(e: Dictionary) -> bool: return e["metric"] == "manor")
-	assert_eq(manor_effects.size(), 1, "the ledger line names the manor")
+	assert_eq(out.under("manor").size(), 1, "the ledger line names the manor")
 
 func test_selling_and_building_need_a_crown_manor() -> void:
 	var cell := _foreign_manor()
@@ -275,7 +270,7 @@ func test_turning_a_manor_to_a_chief_good() -> void:
 	var chest: float = s.metrics["treasury"]
 	assert_eq(sys.validate(req, s), Msg.ok())
 	var out := sys.execute(req, s)
-	assert_true(out["ok"])
+	assert_true(out.ok)
 	assert_eq(ManorFocus.focus_of(data, s, cell), target)
 	assert_almost_eq(s.metrics["lord_gold"],
 		1000.0 - float(data.manor_focus[target]["switch_cost_gold"]), 0.001,
@@ -313,7 +308,7 @@ func test_building_needs_a_free_slot_and_can_be_pulled_down() -> void:
 	assert_gt(codes.size(), slots, "more kinds of building the ground takes than room")
 	for i in slots:
 		var built := sys.execute(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": codes[i]}), s)
-		assert_true(built["ok"])
+		assert_true(built.ok)
 	assert_eq(ManorBuildings.free_slots(data, s, cell), 0)
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": codes[slots]}), s)),
 		"order.refused.manor_no_room")
@@ -326,16 +321,15 @@ func test_building_needs_a_free_slot_and_can_be_pulled_down() -> void:
 	var stop := ActionRequest.make("MANOR_DEMOLISH", {"manor": cell, "building": codes[0]})
 	assert_eq(sys.validate(stop, s), Msg.ok())
 	var out := sys.execute(stop, s)
-	assert_true(out["ok"])
+	assert_true(out.ok)
 	var refund := roundf(float(data.manor_buildings[codes[0]]["civil_cost"])
 		* data.bal("manor_demolish_refund"))
 	assert_gt(refund, 0.0, "the fixture's building is worth pulling down")
 	assert_almost_eq(s.metrics["lord_civil"], stores + refund, 0.001, "the lord's stores take it back")
 	assert_almost_eq(s.metrics["treasury"], before - 1.0, 0.001, "the chest pays the wreckers' ale")
 	var said := ""
-	for e in out["effects"]:
-		if String(e.get("metric", "")) == "lord_civil":
-			said = Words.text(data, s, e.get("reason", ""))
+	for reason: Variant in out.reasons_under("lord_civil"):
+		said = Words.text(data, s, reason)
 	assert_string_contains(said, "the timber and stone of the")
 	assert_false(ManorBuildings.is_building(s, cell, codes[0]))
 	assert_eq(ManorBuildings.free_slots(data, s, cell), 1)
@@ -343,7 +337,7 @@ func test_building_needs_a_free_slot_and_can_be_pulled_down() -> void:
 	# A standing building comes down the same way.
 	assert_true(ManorBuildings.build(data, s, cell, codes[0], "test: stood"))
 	assert_eq(ManorBuildings.free_slots(data, s, cell), 0)
-	assert_true(sys.execute(ActionRequest.make("MANOR_DEMOLISH", {"manor": cell, "building": codes[0]}), s)["ok"])
+	assert_true(sys.execute(ActionRequest.make("MANOR_DEMOLISH", {"manor": cell, "building": codes[0]}), s).ok)
 	assert_false(ManorBuildings.has_building(s, cell, codes[0]))
 	assert_string_contains(Words.text(data, s, s.manor_log[-1]["reason"]), "pulled down")
 
@@ -355,13 +349,13 @@ func test_buying_goods_costs_the_spread_and_selling_pays_under_it() -> void:
 	s.metrics["strategic"] = 50.0
 	s.metrics["grain"] = 50.0
 	var out := sys.execute(ActionRequest.make("GOODS_BUY", {"pool": "strategic", "gold": 100}), s)
-	assert_true(out["ok"])
+	assert_true(out.ok)
 	assert_eq(int(s.metrics["strategic"]), 150)
 	# The price at the spread, and the factor's fee (order_costs.csv), same as MANOR_BUY's notary.
 	assert_eq(int(s.metrics["treasury"]), 1000 - int(roundf(100.0 * (1.0 + spread))) - 1)
 	var t := int(s.metrics["treasury"])
 	out = sys.execute(ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": 40}), s)
-	assert_true(out["ok"])
+	assert_true(out.ok)
 	assert_eq(int(s.metrics["grain"]), 10)
 	assert_eq(int(s.metrics["treasury"]), t + int(roundf(40.0 * (1.0 - spread))) - 1)
 
@@ -388,7 +382,7 @@ func test_building_spends_civil_goods_and_rushing_spends_gold() -> void:
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "palisade"}), s)), "order.refused.building_no_civil")
 	s.metrics["lord_civil"] = float(civil + 10)
 	var t := int(s.metrics["treasury"])
-	assert_true(sys.execute(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "palisade"}), s)["ok"])
+	assert_true(sys.execute(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "palisade"}), s).ok)
 	assert_eq(int(s.metrics["lord_civil"]), 10)
 	assert_eq(int(s.metrics["grain"]), 100000, "the crown's stores are not touched")
 	assert_eq(int(s.metrics["treasury"]), t - int(OrderCosts.gold_of(data, "MANOR_BUILD")), "only the surveyor")
@@ -396,7 +390,7 @@ func test_building_spends_civil_goods_and_rushing_spends_gold() -> void:
 	t = int(s.metrics["treasury"])
 	var purse := int(s.metrics["lord_gold"])
 	var left := ManorBuildings.work_days_left(data, s, cell, "palisade")
-	assert_true(sys.execute(ActionRequest.make("MANOR_RUSH", {"manor": cell, "building": "palisade", "days": 5}), s)["ok"])
+	assert_true(sys.execute(ActionRequest.make("MANOR_RUSH", {"manor": cell, "building": "palisade", "days": 5}), s).ok)
 	assert_eq(ManorBuildings.work_days_left(data, s, cell, "palisade"), left - 5)
 	assert_eq(int(s.metrics["lord_gold"]), purse - 5 * per_day, "the lord pays the masons")
 	assert_eq(int(s.metrics["treasury"]), t - int(OrderCosts.gold_of(data, "MANOR_RUSH")))
@@ -408,12 +402,9 @@ func test_raising_levies_spends_strategic_goods() -> void:
 	s.metrics["treasury"] = 1000.0
 	s.metrics["strategic"] = 100.0
 	var out := sys.execute(ActionRequest.make("LEVY_RAISE"), s)
-	assert_true(out["ok"])
+	assert_true(out.ok)
 	assert_eq(int(s.metrics["strategic"]), 80, "the baggage train took its twenty")
-	var reasons: Array[String] = []
-	for e in out["effects"]:
-		if String(e.get("metric", "")) == "strategic":
-			reasons.append(Words.text(data, s, e.get("reason", "")))
+	var reasons := Words.each(data, s, out.reasons_under("strategic"))
 	assert_true("supplies for training the standing ranks" in reasons,
 		"the charge names itself: %s" % str(reasons))
 
