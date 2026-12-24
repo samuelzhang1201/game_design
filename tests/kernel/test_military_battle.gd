@@ -43,7 +43,7 @@ func _round(id: String = "battle:1:round:1") -> Dictionary:
 	assert_eq(arguments, 8, "battle rounds must accept a stable transaction ID")
 	if arguments != 8:
 		return {"error": "missing atomic round interface"}
-	return service.call("apply_round", repo, state, ["a"], ["b"], tier, "battle at the ford", Callable(), id)
+	return service.call("apply_round", repo, state, ["a"], ["b"], PendingRound.Toll.from_dict(tier), "battle at the ford", Callable(), id)
 
 func test_both_sides_commit_personnel_and_origin_deaths_together() -> void:
 	assert_false(_round().has("error"))
@@ -124,7 +124,7 @@ func test_failed_round_keeps_day_transaction_at_same_battle() -> void:
 	assert_eq(StateRecord.save_table(state.military_cohorts), StateRecord.save_table(before.military_cohorts))
 	assert_eq(state.metrics, before.metrics)
 	assert_eq(state.world, before.world)
-	assert_false(state.battles[0].pending_round.is_empty(), "the failed round retains its one saved RNG draw")
+	assert_not_null(state.battles[0].pending_round, "the failed round retains its one saved RNG draw")
 	var held := SaveLoad.state_hash(state)
 	assert_eq(TickEngine.new(repo).resolve_day(state).status, "error")
 	assert_eq(SaveLoad.state_hash(state), held, "retry draws and charges nothing")

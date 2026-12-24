@@ -380,7 +380,7 @@ func test_a_unit_on_its_way_out_is_drawn_on_its_road() -> void:
 	entry.dest_x_m = at.x
 	entry.dest_y_m = at.y + 40000
 	layer.refresh()
-	assert_true(DrawnUp.pair_of(f, code).is_empty(), "nobody strikes it")
+	assert_null(DrawnUp.pair_of(f, code), "nobody strikes it")
 	assert_true(code in f.battle.att.units, "the battle lists it")
 	var piece := layer.built_piece(code)
 	assert_false(piece.in_battle(), "no block")
@@ -428,7 +428,7 @@ func test_a_block_in_reserve_stands_and_does_not_strike() -> void:
 		var layer := _view(f)
 		var seen := _play(f, layer, 8.0)
 		assert_gt(seen.blows.size(), 0, "the line fights")
-		assert_eq(BattleEngagement.pair_of(DrawnUp.pairs(f), bows).is_empty(), held)
+		assert_eq(BattleEngagement.pair_of(DrawnUp.pairs(f), bows) == null, held)
 		assert_eq(String(layer.built_piece(bows).clip.action), "GARRISON" if held else "ATTACK")
 		assert_eq(seen.blows.has(bows), not held, "nobody of it strikes or shoots in reserve")
 		assert_eq(seen.idle, PackedStringArray())

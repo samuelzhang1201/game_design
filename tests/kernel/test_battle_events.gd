@@ -493,7 +493,7 @@ func test_charge_exposure_hand_calculation_and_protection() -> void:
 	f.battle.def.order = Battle.Order.new("attack")
 	assert_eq(Drawn.context(f, code).loss_permille, 1725, "1500 * 1150 / 1000, as he is pursued")
 	f.battle.talk.parley = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}
-	assert_eq(Drawn.pair_of(f, code), {}, "Exposure cannot revive casualties forbidden by safe withdrawal")
+	assert_null(Drawn.pair_of(f, code), "Exposure cannot revive casualties forbidden by safe withdrawal")
 
 func test_missing_or_captured_target_has_contextual_zero_cost_report_fallback() -> void:
 	for change: String in ["removed", "captured", "battle_ended"]:

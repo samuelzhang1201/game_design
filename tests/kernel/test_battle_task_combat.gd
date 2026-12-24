@@ -149,10 +149,10 @@ func test_failed_personnel_commit_keeps_task_actions_draw_and_costs_through_json
 	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, events).has("error"))
 	assert_eq(int(f.state.regiments[f.a].supplies), food)
 	var draw: Dictionary = f.state.rng.to_dict()
-	var pending: Dictionary = f.battle.pending_round.duplicate(true)
+	var pending: Dictionary = f.battle.pending_round.to_dict()
 	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, events).has("error"))
 	assert_eq(f.state.rng.to_dict(), draw)
-	assert_eq(f.battle.pending_round, pending)
+	assert_eq(f.battle.pending_round.to_dict(), pending)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	Drawn.mend(f.state, spoilt)
 	Drawn.mend(restored, spoilt)
@@ -221,23 +221,24 @@ func test_an_advance_follows_a_side_that_leaves_but_not_one_unit_that_does() -> 
 	_issue(f, "advance", "advance")
 	_receive(f, "advance")
 	Regiment.edit_of(f.state, f.enemy).tie.battle_retreat = true
-	assert_eq(Drawn.pair_of(f, f.enemy), {}, "one foe who draws off is left to go")
+	assert_null(Drawn.pair_of(f, f.enemy), "one foe who draws off is left to go")
 	Regiment.edit_of(f.state, f.enemy).tie.unset("battle_retreat")
 	f.battle.def.order.kind = "retreat"
 	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
-	assert_false(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).has("pursuit_target"))
+	assert_null(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).pursuit)
 
 func test_legacy_pending_round_keeps_side_effects_and_new_plan_freezes_received_action() -> void:
 	var f := _fixture()
 	_issue(f, "advance", "advance")
 	_receive(f, "advance")
-	f.battle["pending_round"] = {"roll": 53}
+	f.battle.pending_round = PendingRound.from_dict({"roll": 53})
 	assert_eq(_action_factor(f, f.a).source, "order:hold", "old plans did not execute unit tasks")
-	f.battle.pending_round["unit_actions"] = {f.a: {"kind": "attack", "task_id": "advance", "reason": "Frozen received advance"}}
+	f.battle.pending_round = PendingRound.from_dict({"roll": 53,
+		"unit_actions": {f.a: {"kind": "attack", "task_id": "advance", "reason": "Frozen received advance"}}})
 	_issue(f, "defend", "defend")
 	_receive(f, "defend")
 	assert_eq(_action_factor(f, f.a).source, "order:attack", "receipt cannot rewrite a planned round")
-	f.battle.pending_round = {}
+	f.battle.pending_round = null
 	assert_eq(_action_factor(f, f.a).source, "order:hold", "the next round uses the new receipt")
 
 func test_holding_cavalry_lends_no_shock_to_the_foot_beside_it() -> void:
@@ -285,7 +286,7 @@ func test_pursuit_waits_for_receipt_and_a_withdrawing_enemy() -> void:
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.b).kind, "hold")
 	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
 	Regiment.edit_of(f.state, f.a).supplies = 0
-	assert_eq(Drawn.pair_of(f, f.enemy), {}, "a hungry unit pursues nobody")
+	assert_null(Drawn.pair_of(f, f.enemy), "a hungry unit pursues nobody")
 
 func test_pursuit_live_terms_control_and_cancellation_stop_authorization() -> void:
 	var f := _fixture()
@@ -294,16 +295,16 @@ func test_pursuit_live_terms_control_and_cancellation_stop_authorization() -> vo
 	Regiment.edit_of(f.state, f.enemy).tie.battle_retreat = true
 	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
 	f.state.law_in_force["unit:" + f.a] = {"battle_tactics": {"value": "restrained", "decree_id": 100}}
-	assert_eq(Drawn.pair_of(f, f.enemy), {})
+	assert_null(Drawn.pair_of(f, f.enemy))
 	f.state.law_in_force.erase("unit:" + f.a)
 	f.battle.talk.parley = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}
-	assert_eq(Drawn.pair_of(f, f.enemy), {}, "nobody strikes a protected withdrawal")
+	assert_null(Drawn.pair_of(f, f.enemy), "nobody strikes a protected withdrawal")
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	f.battle.talk.parley = {}
 	_issue(f, "cancel-pursue", "cancel")
 	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
 	_receive(f, "cancel-pursue")
-	assert_eq(Drawn.pair_of(f, f.enemy), {})
+	assert_null(Drawn.pair_of(f, f.enemy))
 
 func test_designated_pursuit_does_not_chase_another_withdrawing_enemy() -> void:
 	var f := _fixture()
@@ -315,7 +316,7 @@ func test_designated_pursuit_does_not_chase_another_withdrawing_enemy() -> void:
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	Regiment.edit_of(f.state, f.enemy).tie.battle_retreat = true
 	assert_eq(Drawn.context(f, f.enemy).kind, "pursuit")
-	assert_eq(Drawn.pair_of(f, f.other), {})
+	assert_null(Drawn.pair_of(f, f.other))
 	Regiment.edit_of(f.state, f.enemy).tie.captured = true
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 
@@ -355,7 +356,7 @@ func test_targeted_pursuit_freezes_its_loss_rate_and_costs_after_failed_commit()
 	var spoilt := Drawn.spoil(f.state, f.enemy)
 	var events: Array = []
 	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, events).has("error"))
-	var pending: Dictionary = f.battle.pending_round.duplicate(true)
+	var pending: Dictionary = f.battle.pending_round.to_dict()
 	assert_eq(int(pending.tier.unit_loss_permille[f.enemy]), 150, "100 * 1500 / 1000: designated pursued enemy")
 	assert_false(pending.tier.unit_loss_permille.has(f.other), "nobody strikes the other as he leaves")
 	assert_eq(pending.unit_actions[f.a].pursuit_target, f.enemy)
@@ -364,7 +365,7 @@ func test_targeted_pursuit_freezes_its_loss_rate_and_costs_after_failed_commit()
 	_issue(f, "cancel-frozen-pursuit", "cancel")
 	_receive(f, "cancel-frozen-pursuit")
 	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, events).has("error"))
-	assert_eq(f.battle.pending_round, pending)
+	assert_eq(f.battle.pending_round.to_dict(), pending)
 	assert_eq(int(f.state.regiments[f.a].supplies), food)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	Drawn.mend(f.state, spoilt)
@@ -375,4 +376,4 @@ func test_targeted_pursuit_freezes_its_loss_rate_and_costs_after_failed_commit()
 	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state))
 	assert_eq(f.state.rng.to_dict(), draw)
 	assert_eq(int(f.state.regiments[f.a].supplies), food - int(pending.costs[0].supplies))
-	assert_true(f.battle.pending_round.is_empty())
+	assert_null(f.battle.pending_round)

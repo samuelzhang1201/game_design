@@ -127,10 +127,10 @@ func test_failed_round_reuses_saved_draw_without_charging_attack_twice() -> void
 	assert_eq(battle.rounds, 0)
 	assert_eq(Units.record(state, String(battle.att.units[0])).supplies, food)
 	var held := state.rng.to_dict()
-	var pending: Dictionary = battle.pending_round.duplicate(true)
+	var pending: Dictionary = battle.pending_round.to_dict()
 	BattleSystem.step_battle(repo, state, battle.id)
 	assert_eq(state.rng.to_dict(), held)
-	assert_eq(battle.pending_round, pending)
+	assert_eq(battle.pending_round.to_dict(), pending)
 	var twin := Scenario.roundtrip(state)
 	state.military_cohorts[cohort]["source_population_field"] = origin
 	twin.military_cohorts[cohort]["source_population_field"] = origin
@@ -284,17 +284,17 @@ func test_context_losses_and_protected_withdrawal_hand_values() -> void:
 		if state.foes.has(code):
 			Regiment.edit_of(state, code).received_laws = {"battle_tactics": {"value": "unrestricted", "decree_id": 0}}
 	var pursuit := BattleEngagement.pairs(repo, state, b)
-	assert_eq(pursuit.map(func(pair: Dictionary) -> String: return pair["kind"]), ["pursuit"])
+	assert_eq(pursuit.map(func(pair: LinePair) -> String: return pair.kind), ["pursuit"])
 	var context := BattleEngagement.context(repo, state, b, pursuit[0], b.def.units[0])
 	assert_eq(context["kind"], "pursuit")
 	assert_eq(context["loss_permille"], 1500)
 	# 150 *1500/1000 =225; 333 *225/1000 =74; 74 *600/1000 =44 wounded,30 dead.
 	assert_eq(BattleRounds.split_losses(333, 225, 600), {"lost": 74, "wounded": 44, "dead": 30})
 	b.talk.parley["agreed"]["safe_withdrawal"] = {"policy": "protect", "until_day": 0}
-	assert_eq(BattleEngagement.pairs(repo, state, b), [] as Array[Dictionary], "a protected withdrawal is not struck")
+	assert_eq(BattleEngagement.pairs(repo, state, b), [] as Array[LinePair], "a protected withdrawal is not struck")
 	b.talk.parley["agreed"].erase("safe_withdrawal")
 	b.att.order = Battle.Order.new("hold")
-	assert_eq(BattleEngagement.pairs(repo, state, b), [] as Array[Dictionary], "nobody who holds gives chase")
+	assert_eq(BattleEngagement.pairs(repo, state, b), [] as Array[LinePair], "nobody who holds gives chase")
 
 func test_rout_keeps_same_battle_until_actual_separation() -> void:
 	var state := _battle()

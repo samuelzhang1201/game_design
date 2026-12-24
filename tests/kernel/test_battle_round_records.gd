@@ -50,10 +50,10 @@ func test_an_action_keeps_a_chase_in_no_region() -> void:
 
 
 static func __first_round(repo: DataRepository, state: GameState) -> Dictionary:
+	var f := {"repo": repo, "state": state, "battle": state.battles[0]}
 	for day in DAYS:
-		var result := BattleSystem.step_battle(repo, state, DrawnUp.ID)
-		for e: Dictionary in result.events:
-			if e["kind"] == "round":
-				return e
-		state.day += 1
+		var event := DrawnUp.fight(f)
+		if not event.is_empty():
+			return event
+		DrawnUp.next_day(f)
 	return {}

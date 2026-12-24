@@ -137,11 +137,11 @@ func test_failed_round_and_json_retry_preserve_single_withdrawal_cost() -> void:
 	assert_true(_fight(f).has("error"))
 	assert_true(bool(f.state.regiments[f.unit].tie.battle_retreat))
 	var entry: Regiment = f.state.regiments[f.unit].clone()
-	var pending: Dictionary = f.battle.pending_round.duplicate(true)
+	var pending: Dictionary = f.battle.pending_round.to_dict()
 	var rng: Dictionary = f.state.rng.to_dict()
 	assert_true(_fight(f).has("error"))
 	assert_eq(f.state.regiments[f.unit].to_dict(), entry.to_dict())
-	assert_eq(f.battle.pending_round, pending)
+	assert_eq(f.battle.pending_round.to_dict(), pending)
 	assert_eq(f.state.rng.to_dict(), rng)
 	var twin := Drawn.roundtrip(f.state)
 	Drawn.mend(f.state, spoilt)
@@ -158,14 +158,14 @@ func test_failed_round_and_json_retry_preserve_single_withdrawal_cost() -> void:
 func test_frozen_round_waits_to_start_newly_received_retreat() -> void:
 	var f := _fixture()
 	_issue(f, "withdraw")
-	f.battle.pending_round = {"unit_actions": {f.unit: {"kind": "hold", "task_id": "", "reason": "Frozen hold"}}}
+	f.battle.pending_round = PendingRound.from_dict({"unit_actions": {f.unit: {"kind": "hold", "task_id": "", "reason": "Frozen hold"}}})
 	_receive(f, "withdraw")
 	BattleRetreat.exits(f.repo, f.state, f.battle)
 	assert_false(bool(f.state.regiments[f.unit].tie.battle_retreat))
-	f.battle.pending_round = {"roll": 17}
+	f.battle.pending_round = PendingRound.from_dict({"roll": 17})
 	BattleRetreat.exits(f.repo, f.state, f.battle)
 	assert_false(bool(f.state.regiments[f.unit].tie.battle_retreat), "legacy rounds also keep their actions")
-	f.battle.pending_round = {}
+	f.battle.pending_round = null
 	BattleRetreat.exits(f.repo, f.state, f.battle)
 	assert_true(bool(f.state.regiments[f.unit].tie.battle_retreat))
 

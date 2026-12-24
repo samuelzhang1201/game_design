@@ -198,13 +198,13 @@ func test_a_pursuer_inside_its_region_strikes_a_foe_beyond_the_edge() -> void:
 
 func test_a_unit_outside_its_region_pursues_nobody() -> void:
 	var f := _region_fixture(-10)
-	assert_eq(Drawn.pair_of(f, f.enemy), {})
+	assert_null(Drawn.pair_of(f, f.enemy))
 
 func test_the_live_province_of_the_ground_decides_the_region() -> void:
 	var f := _region_fixture(10)
 	f.state.manor_province["1"] = f.outside
 	assert_eq(ArmyTerrain.province_of(f.repo, f.state, Units.row(f.repo, f.a, f.state)), f.outside)
-	assert_eq(Drawn.pair_of(f, f.enemy), {})
+	assert_null(Drawn.pair_of(f, f.enemy))
 
 func test_the_region_is_read_where_the_unit_stands() -> void:
 	for inside_m: int in [1000, -1000]:
@@ -240,7 +240,7 @@ func test_region_contact_json_replay_preserves_positions_and_receipts() -> void:
 	var back := GameState.from_dict(JSON.parse_string(before))
 	var pairs := Drawn.pairs(f)
 	assert_eq(pairs.size(), 1)
-	assert_eq(BattleEngagement.pairs(f.repo, back, back.battles[0]), pairs)
+	assert_eq(StateRecord.save_list(BattleEngagement.pairs(f.repo, back, back.battles[0])), StateRecord.save_list(pairs))
 	assert_eq(BattleTaskSystem.current(back, f.a), BattleTaskSystem.current(f.state, f.a))
 	assert_eq(Units.at_m(f.repo, back, f.a), Units.at_m(f.repo, f.state, f.a))
 	assert_eq(JSON.stringify(f.state.to_dict()), before, "eligibility queries are read-only, including the RNG")

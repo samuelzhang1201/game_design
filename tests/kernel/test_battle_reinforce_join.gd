@@ -494,4 +494,4 @@ func test_a_reserve_with_a_foe_opposite_defends_itself() -> void:
 	var fights := BattleEngagement.pairs(f.repo, f.state, f.battle)
 	assert_eq([fights.size(), fights[0].att, fights[0].def], [1, f.a, f.enemy])
 	f.battle.def.order.kind = "hold"
-	assert_eq(BattleEngagement.pairs(f.repo, f.state, f.battle), [] as Array[Dictionary], "it strikes nobody by itself")
+	assert_eq(BattleEngagement.pairs(f.repo, f.state, f.battle), [] as Array[LinePair], "it strikes nobody by itself")

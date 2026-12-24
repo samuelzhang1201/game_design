@@ -51,7 +51,7 @@ func test_no_shot_before_the_lines_close() -> void:
 		if f.battle.ground.joined_day >= 0:
 			break
 		assert_false(_fires(f, f.att[1]), "day %d: the lines stand 3000 m apart" % i)
-		assert_eq(Drawn.pairs(f), [] as Array[Dictionary])
+		assert_eq(Drawn.pairs(f), [] as Array[LinePair])
 		assert_eq(Drawn.fight(f), {})
 		quiet += 1
 		Drawn.next_day(f)
@@ -177,13 +177,13 @@ func test_a_withdrawing_shooter_never_fires() -> void:
 func test_terms_forbid_fire() -> void:
 	var f := _field(["infantry", "archers"], ["infantry"])
 	f.battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
-	assert_eq(Drawn.pairs(f), [] as Array[Dictionary])
+	assert_eq(Drawn.pairs(f), [] as Array[LinePair])
 	assert_false(_fires(f, f.att[1]))
 	f = _field(["archers"], ["infantry"])
 	f.battle.def.order.kind = "retreat"
 	assert_eq(Drawn.pair_of(f, f.att[0]).kind, "pursuit", "archers shoot at the foe who leaves")
 	f.battle.talk.parley = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}
-	assert_eq(Drawn.pairs(f), [] as Array[Dictionary])
+	assert_eq(Drawn.pairs(f), [] as Array[LinePair])
 
 
 func test_a_captured_foe_is_shot_by_nobody() -> void:
@@ -205,7 +205,7 @@ func test_a_second_line_of_foot_neither_strikes_nor_is_struck() -> void:
 	Drawn.fixed_losses(f.repo, 100)
 	var waiting: String = f.att[3]
 	assert_eq(int(BattleLines.cell_of(f.battle, waiting).line), BattleCells.SECOND)
-	assert_eq(Drawn.pair_of(f, waiting), {})
+	assert_null(Drawn.pair_of(f, waiting))
 	var round := Drawn.fight(f)
 	assert_false(waiting in round.att)
 	assert_eq(_dead(f, waiting), 0)
@@ -254,7 +254,7 @@ func test_outside_a_line_a_shooter_reaches_400_m_past_its_block() -> void:
 		Drawn.stand(f.state, f.att[0], foe + Vector2i(row[1], 0))
 		assert_eq(Drawn.pair_of(f, f.def[0]).att, f.att[0], "%s at %d m" % row)
 		Drawn.stand(f.state, f.att[0], foe + Vector2i(int(row[1]) + 1, 0))
-		assert_eq(Drawn.pairs(f), [] as Array[Dictionary], "%s a metre farther" % row[0])
+		assert_eq(Drawn.pairs(f), [] as Array[LinePair], "%s a metre farther" % row[0])
 
 
 func test_a_failed_round_keeps_its_shots_and_casualties_through_json() -> void:
@@ -293,7 +293,7 @@ func test_an_old_saves_pending_round_finishes_before_the_battle_is_laid_out() ->
 	f.battle.ground.joined_day = -1
 	f.battle.att.brought = null
 	f.battle.def.brought = null
-	f.battle.pending_round.erase("pairs")
+	f.battle.pending_round.pairs.clear()
 	var frozen := SaveLoad.state_hash(f.state)
 	assert_eq(MilitaryReorganization.reconcile(f.repo, f.state).status, Progress.RUNNING)
 	assert_eq(SaveLoad.state_hash(f.state), frozen)
@@ -315,11 +315,11 @@ func test_an_old_saves_pending_round_finishes_before_the_battle_is_laid_out() ->
 func test_an_advance_elsewhere_does_not_set_two_holders_on_each_other() -> void:
 	var f := _field(["infantry", "infantry"], ["infantry", "infantry"], 100)
 	f.battle.att.order.kind = "hold"
-	assert_eq(Drawn.pairs(f), [] as Array[Dictionary])
+	assert_eq(Drawn.pairs(f), [] as Array[LinePair])
 	Drawn.order(f, "advance", f.att[1], "advance", f.def[1])
 	Drawn.fixed_losses(f.repo, 100)
 	var pairs := Drawn.pairs(f)
-	assert_eq(pairs.map(func(p: Dictionary) -> Array: return [p.att, p.def]), [[f.att[1], f.def[1]]])
+	assert_eq(pairs.map(func(p: LinePair) -> Array: return [p.att, p.def]), [[f.att[1], f.def[1]]])
 	Drawn.fight(f)
 	for code: String in [f.att[0], f.def[0]]:
 		assert_eq(ArmySystem.fit_count(f.repo, f.state, code), 100)

@@ -67,7 +67,7 @@ func test_another_battle_does_not_replace_the_flank_with_the_sides_attack() -> v
 	var action := _action(f)
 	assert_eq(action.kind, "hold", "an interception battlefield cannot inherit its side attack")
 	assert_eq(action.task_id, "flank")
-	assert_false(action.has("pursuit_target"))
+	assert_null(action.pursuit)
 	Drawn.next_day(f)
 	assert_eq(Units.at_m(f.repo, f.state, f.a), at)
 	assert_eq(BattleTaskSystem.current(f.state, f.a).request.target_unit, f.target)
@@ -115,8 +115,8 @@ func test_only_the_foe_opposite_obstructs_and_a_withdrawing_one_grants_no_pursui
 	Regiment.edit_of(f.state, f.interceptor).tie.battle_retreat = true
 	var action := _action(f)
 	assert_eq(action.kind, "attack", "original flank may continue when interceptor withdraws")
-	assert_false(action.has("pursuit_target"))
-	assert_eq(Drawn.pair_of(f, f.interceptor), {}, "nobody strikes him as he goes")
+	assert_null(action.pursuit)
+	assert_null(Drawn.pair_of(f, f.interceptor), "nobody strikes him as he goes")
 
 
 ## In a battle on the way to the target, every foe within 5 km bars the way.
@@ -135,14 +135,14 @@ func test_failed_personnel_round_freezes_self_defence_through_clearance_and_json
 	Drawn.fixed_losses(f.repo, 1000)
 	var spoilt := Drawn.spoil(f.state, f.interceptor)
 	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, []).has("error"))
-	var pending: Dictionary = f.battle.pending_round.duplicate(true)
+	var pending: Dictionary = f.battle.pending_round.to_dict()
 	var task := BattleTaskSystem.current(f.state, f.a)
 	var draw: Dictionary = f.state.rng.to_dict()
 	assert_eq(pending.unit_actions[f.a].kind, "hold")
 	assert_true(task.get("obstruction", {}).get("active", false))
 	BattleLines.release(f.battle, f.interceptor)
 	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, []).has("error"))
-	assert_eq(f.battle.pending_round, pending)
+	assert_eq(f.battle.pending_round.to_dict(), pending)
 	assert_eq(BattleTaskSystem.current(f.state, f.a), task)
 	assert_eq(f.state.rng.to_dict(), draw)
 	var restored := Drawn.roundtrip(f.state)
