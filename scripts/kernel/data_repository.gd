@@ -378,6 +378,9 @@ var chapter_cards: Array[Dictionary] = []
 ## The rows of data/council/concerns.csv in file order: when a minister worries about a
 ## figure (ConcernScanner).
 var concerns: Array[Dictionary] = []
+## The rows of data/story/arc_beats.csv: the branch an ended story brings before the
+## council, and the first month it may come (ChapterArcs).
+var arc_beats: Array[Dictionary] = []
 ## The factions (FactionSystem): faction_id -> its row of data/council/factions.csv;
 ## stage_code -> its row of faction_escalation.csv; the rows of faction_leverage.csv
 ## and of faction_beats.csv, the beats a faction brings before the council
@@ -734,6 +737,13 @@ func resolve_realm_slots() -> void:
 ## that replaces `event_choices` wholesale is still the truth the kernel reads.
 func event_choices_all() -> Array[Dictionary]:
 	return event_choices + chapter_event_choices
+
+
+## Whether one of the rules of `branch` opens `event_id`. A rule may open nothing (an empty
+## event_id), and nothing is no event.
+func branch_opens(branch: String, event_id: String) -> bool:
+	return event_id != "" and (chapter_branches.get(branch, []) as Array).any(func(rule: Dictionary) -> bool:
+		return String(rule["event_id"]) == event_id)
 
 
 ## Fills realm tokens in every string cell of one row, keeping the authored

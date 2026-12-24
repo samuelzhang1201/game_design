@@ -157,7 +157,7 @@ func __reign_replaced() -> void:
 ## narration (when `story` has beats) or the court; the matter waiting is
 ## announced; the map is laid from the title's last frame when the title
 ## swept into it; a card of the chapter that is due stands over the court (ShellCards).
-func __lay_reign(story: Array = []) -> void:
+func __lay_reign(story: Array[ConversationBeats.Beat] = []) -> void:
 	if not story.is_empty():
 		_switch_to(State.CONVERSATION)
 		(current_screen as ConversationScene).start(story, session.kernel.current_report)
