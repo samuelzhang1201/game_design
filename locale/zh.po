@@ -11910,9 +11910,6 @@ msgstr "{house}家族"
 msgid "ledger.label.market"
 msgstr "{town}的市场"
 
-msgid "ledger.label.more"
-msgstr "另有 {count} 个"
-
 msgid "ledger.label.peasants"
 msgstr "{province}的农民"
 

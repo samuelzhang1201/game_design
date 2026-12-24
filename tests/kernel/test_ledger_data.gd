@@ -40,7 +40,7 @@ func test_the_palette_is_colours() -> void:
 	assert_true(data.ledger_palette.has("sky_top"))
 
 func test_the_look_numbers_are_balance() -> void:
-	for key in ["ledger_galaxy_passes", "ledger_instance_cap", "ledger_camera_distance",
+	for key in ["ledger_galaxy_passes", "ledger_camera_distance",
 			"ledger_link_max_px", "ledger_star_max"]:
 		assert_true(data.balance.has(key), key)
 

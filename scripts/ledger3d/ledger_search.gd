@@ -14,7 +14,7 @@ static func index(repo: DataRepository, state: GameState, snap: Dictionary) -> A
 	for n: Dictionary in snap.get("nodes", []):
 		var id := String(n["id"])
 		var label := Words.text(repo, state, n.get("label", ""))
-		if label == "" or id.begins_with("more:"):
+		if label == "":
 			continue
 		out.append({"id": id, "label": label, "low": label.to_lower(), "kind": kind_of(repo, id), "fold": ""})
 	var folded: Dictionary = snap.get("folded", {})

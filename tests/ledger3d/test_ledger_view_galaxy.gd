@@ -416,15 +416,6 @@ func test_a_drag_survives_its_star_vanishing() -> void:
 	assert_false(view.stars().has(id), "the star is gone")
 
 
-## A lens snapshot (Ledger.snapshot: nodes with no cluster) still draws, though
-## LedgerScreen hands the view only the galaxy.
-func test_a_lens_snapshot_draws_without_error() -> void:
-	var snap := Ledger.snapshot(repo, s, "court", {})
-	view.show_snapshot(LedgerScreen.worded(repo, s, snap), false)
-	view.settle_now()
-	assert_eq(view.stars().size(), (snap["nodes"] as Array).size())
-
-
 ## The chart settles as the player sees it: frame by frame through _process
 ## (never settle_now), the layout's own step and budget.
 func _settle_by_frames() -> void:

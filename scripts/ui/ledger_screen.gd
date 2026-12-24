@@ -177,7 +177,7 @@ func _cluster_for(lens_id: String) -> String:
 ## round it) or closes; any other star is selected, its web framed and its
 ## card opened.
 func drill(id: String) -> void:
-	if id == "" or id.begins_with("more:"):
+	if id == "":
 		return
 	if id.begins_with("province:"):
 		var code := id.substr(9)
@@ -435,7 +435,7 @@ func __word_lenses() -> void:
 
 ## A star's card; empty sky closes it.
 func _on_sphere(id: String) -> void:
-	if id == "" or id.begins_with("more:"):
+	if id == "":
 		_clear_card()
 		return
 	__show_star(id)

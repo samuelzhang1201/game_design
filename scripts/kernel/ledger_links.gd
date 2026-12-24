@@ -14,14 +14,14 @@ static func rest(id: String) -> String:
 ## A link type whose links are written down
 ## (data/ledger/ledger_static_links.csv): the crown's own figure, no Intel
 ## subject. The type level is one link counting them.
-static func static_links(row: Dictionary, repo: DataRepository, id: String, all: bool) -> Array[LedgerLink.Reading]:
+static func static_links(row: Dictionary, repo: DataRepository, id: String) -> Array[LedgerLink.Reading]:
 	var out: Array[LedgerLink.Reading] = []
 	for l: Dictionary in repo.ledger_static_links:
 		if String(l["link_id"]) != String(row["link_id"]):
 			continue
-		if all or id == "" or id == String(l["from"]) or id == String(l["to"]):
+		if id == "" or id == String(l["from"]) or id == String(l["to"]):
 			out.append(LedgerLink.Reading.between(String(l["from"]), String(l["to"]), int(l["flow"]), "count"))
-	if id == "" and not all and not out.is_empty():
+	if id == "" and not out.is_empty():
 		return [LedgerLink.Reading.of_types(String(row["from_type"]), String(row["to_type"]), out.size(), "count")]
 	return out
 
@@ -290,12 +290,12 @@ static func describes(state: GameState, id: String, link_id: String, to_t: Strin
 	return out
 
 
-## Adjacency retains stored edge order and expires with the snapshot memo.
-static func relations(state: GameState, id: String, all: bool, rel_type: String) -> Array[LedgerLink.Reading]:
-	if id == "" and not all:
+## Adjacency retains stored edge order and expires with the picture's memo.
+static func relations(state: GameState, id: String, rel_type: String) -> Array[LedgerLink.Reading]:
+	if id == "":
 		return []  # character to character: an instance tie only
 	var edges: Array = state.relationships
-	if LedgerResolvers.memo_active() and not all:
+	if LedgerResolvers.memo_active():
 		var touching := LedgerResolvers.memo_bucket("character_relations")
 		if touching.is_empty():
 			for e: Dictionary in state.relationships:
@@ -311,7 +311,7 @@ static func relations(state: GameState, id: String, all: bool, rel_type: String)
 			continue
 		var from := "character:" + String(e["from"])
 		var to := "character:" + String(e["to"])
-		if all or id == from or id == to:
+		if id == from or id == to:
 			var r := LedgerLink.Reading.between(from, to, absi(int(e["sentiment"])), "sentiment")
 			r.sentiment = int(e["sentiment"])
 			out.append(r)

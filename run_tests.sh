@@ -116,21 +116,12 @@ if [ "$DISK_SCRIPTS" != "$RAN_SCRIPTS" ]; then
   exit 1
 fi
 
-# Validate error count. The gdai-mcp-plugin-godot GExtension registers native
-# classes (GDAIBaseTool, GDAIConfig, ...) at engine startup; headless, GUT's
-# stubber builds a class database over every global class and fails to parse
-# the dynamic script that references them, twice. Those 2 errors are
-# unavoidable without modifying the closed-source binary, so the suite expects
-# exactly 2 while the extension is installed and exactly 0 without it (the
-# binaries are git-ignored, so a fresh clone has none). Any other count means
-# new errors or broken tests. GUT omits the line when there are none.
-EXPECTED_ERRORS=0
-[ -f addons/gdai-mcp-plugin-godot/gdai_mcp_plugin.gdextension ] && EXPECTED_ERRORS=2
+# Any error GUT counts means broken tests. It omits the line when there are none.
 ERROR_COUNT=$(grep "^Errors" "$TEST_OUTPUT" | awk '{print $NF}')
 [ -z "$ERROR_COUNT" ] && ERROR_COUNT=0
-if [ "$ERROR_COUNT" != "$EXPECTED_ERRORS" ]; then
+if [ "$ERROR_COUNT" != 0 ]; then
   echo ""
-  echo "FATAL: Unexpected error count: $ERROR_COUNT (expected $EXPECTED_ERRORS)"
+  echo "FATAL: Unexpected error count: $ERROR_COUNT"
   echo "       Check for new errors or broken tests"
   exit 1
 fi
@@ -145,23 +136,8 @@ fi
 #   res://addons/gut/gut_loader.gd:35 — GUT's own loader reads an unset
 #     project setting into a bool at startup, once per run, before any test.
 SCRIPT_ERROR_ALLOW="res://addons/gut/gut_loader.gd:35"
-# While the gdai-mcp-plugin-godot extension is installed (the same condition
-# as EXPECTED_ERRORS=2 above), the class-database probing behind those 2
-# errors also prints ~100 SCRIPT ERRORs (98 measured), all
-# before any test runs: the dynamic script listing every class fails to
-# parse on each GDAI* native class ('Identifier "GDAI..." not declared', at
-# gut_dynamic_script_N.gd; 96 lines), and stubber.gd:35 then calls new() on
-# the int error code it got back instead of a script (2 lines). They are the probe failing, not a test aborting, so
-# they are allowed by their whole message — only then; without the
-# extension the gate stays strict and any such line is fatal. Each is one
-# extended regex over the joined "SCRIPT ERROR: <message> at: <where>" line.
-SCRIPT_ERROR_ALLOW_GDAI='^SCRIPT ERROR: Parse Error: Identifier "GDAI[A-Za-z0-9_]*" not declared in the current scope\. at: GDScript::reload \(res://addons/gut/not_a_real_file/gut_dynamic_script_[0-9]+\.gd:[0-9]+\)$'"
-^SCRIPT ERROR: Invalid call\. Nonexistent function 'new' in base 'int'\. at: _make_crazy_dynamic_over_engineered_class_db_hash \(res://addons/gut/stubber\.gd:35\)$"
 UNEXPECTED=$(awk '/SCRIPT ERROR:/ { msg = $0; getline; sub(/^[ \t]+/, ""); print msg " " $0 }' "$TEST_OUTPUT" \
   | grep -v -F "$(printf '%s\n' "$SCRIPT_ERROR_ALLOW" | sed 's/.*/(&)/')" || true)
-if [ -n "$UNEXPECTED" ] && [ "$EXPECTED_ERRORS" = "2" ]; then
-  UNEXPECTED=$(printf '%s\n' "$UNEXPECTED" | grep -v -E "$SCRIPT_ERROR_ALLOW_GDAI" || true)
-fi
 if [ -n "$UNEXPECTED" ]; then
   echo ""
   echo "FATAL: SCRIPT ERROR outside the allow-list (a test may have aborted partway):"

@@ -32,10 +32,6 @@ static func type_of(node_id: String) -> String:
 	return node_id.get_slice(":", 0)
 
 
-static func in_lens(row: Dictionary, lens: String) -> bool:
-	return lens in String(row["lenses"]).split("|", false)
-
-
 static func validate(repo: DataRepository) -> Array[String]:
 	var errors: Array[String] = []
 	var lenses := {}
@@ -51,10 +47,6 @@ static func validate(repo: DataRepository) -> Array[String]:
 		_check_lenses(errors, id, r, lenses)
 		if String(r["instances"]) != "" and not LedgerResolvers.has_instances(String(r["instances"])):
 			errors.append("%s: unknown instance list %s" % [id, r["instances"]])
-	for lens: String in lenses:
-		var it := String(lenses[lens]["instance_type"])
-		if it != "" and not types.has(it):
-			errors.append("lens %s: unknown instance type %s" % [lens, it])
 	var clusters := {}
 	for c: Dictionary in repo.ledger_clusters:
 		var cid := String(c["cluster"])
@@ -156,36 +148,6 @@ static func _check_lenses(errors: Array[String], id: String, r: Dictionary, lens
 
 # --- the picture -----------------------------------------------------------
 
-## The picture of one lens. focus is {} (the type level, or the lens's own
-## instances for a lens with an instance_type: the court) or {"id": node id}
-## (that instance's ego network). A focus that no longer exists falls back
-## to the type level with focus_lost set.
-static func snapshot(repo: DataRepository, state: GameState, lens: String, focus: Dictionary) -> Dictionary:
-	var out := {"lens": lens, "focus_id": "", "focus_lost": false, "day": state.absolute_day(),
-		"nodes": [], "links": [] as Array[LedgerLink], "loops": []}
-	# The month's plans are read once per snapshot, never across two
-	# (LedgerResolvers' memo).
-	LedgerResolvers.begin_memo()
-	var focus_id := String(focus.get("id", ""))
-	if focus_id != "" and not exists(repo, state, focus_id):
-		out["focus_lost"] = true
-		focus_id = ""
-	var inst_type := ""
-	for l: Dictionary in repo.ledger_lenses:
-		if String(l["lens"]) == lens:
-			inst_type = String(l["instance_type"])
-	if focus_id != "":
-		out["focus_id"] = focus_id
-		_ego(repo, state, lens, focus_id, out)
-	elif inst_type != "":
-		_all_instances(repo, state, lens, inst_type, out)
-	else:
-		_type_level(repo, state, lens, out)
-	_loops(repo, state, out)
-	LedgerResolvers.end_memo()
-	return out
-
-
 ## The whole realm as ONE picture: every listed instance, every pool, every
 ## planned type as a ghost, and the links that are the union of their egos —
 ## read by a worklist that expands every node it finds EXCEPT a foldable one
@@ -196,8 +158,8 @@ static func snapshot(repo: DataRepository, state: GameState, lens: String, focus
 ## links by id;
 ## `folded` maps each folded instance's id to its province's star id.
 static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -> Dictionary:
-	var out := {"lens": "galaxy", "focus_id": "", "focus_lost": false, "day": state.absolute_day(),
-		"nodes": [], "links": [] as Array[LedgerLink], "loops": [], "folded": {}}
+	var out := {"day": state.absolute_day(), "nodes": [], "links": [] as Array[LedgerLink], "loops": [], "folded": {}}
+	# the month's plans are read once per picture, never across two (LedgerResolvers' memo)
 	LedgerResolvers.begin_memo()
 	var controlled := {}
 	for code: String in MapManors.controlled_provinces(repo, state):
@@ -221,17 +183,17 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 	for r: Dictionary in repo.ledger_types:
 		var tid := String(r["type_id"])
 		if String(r["status"]) == "planned":
-			nodes["type:" + tid] = _galaxy_node(repo, state, "type:" + tid)
+			nodes["type:" + tid] = _node(repo, state, "type:" + tid)
 			continue
 		var list := String(r["instances"])
 		if list == "":
 			if String(r["fold_to"]) == "":
-				nodes["type:" + tid] = _galaxy_node(repo, state, "type:" + tid)
+				nodes["type:" + tid] = _node(repo, state, "type:" + tid)
 			continue
 		for row: Dictionary in LedgerResolvers.instances(list, repo, state, tid):
 			var id := String(row["id"])
 			if not nodes.has(id):
-				nodes[id] = _galaxy_node(repo, state, id)
+				nodes[id] = _node(repo, state, id)
 				queue.append(id)
 	# each type's live rows, once a read rather than a scan of every row per
 	# node
@@ -249,7 +211,7 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 		var id: String = queue[i]
 		i += 1
 		for r: Dictionary in rows_of.get(type_of(id), []):
-			for reading in LedgerResolvers.run(r, repo, state, {"id": id}):
+			for reading in LedgerResolvers.run(r, repo, state, id):
 				if not reading.touches(id):
 					continue
 				var gone := false
@@ -272,7 +234,7 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 				for e: String in [reading.from, reading.to]:
 					if nodes.has(e):
 						continue
-					nodes[e] = _galaxy_node(repo, state, e)
+					nodes[e] = _node(repo, state, e)
 					if _expands(repo, state, e, controlled, opened):
 						queue.append(e)
 	# a row between two types that have no instances (pool to pool) once
@@ -281,7 +243,7 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 			continue
 		if not nodes.has("type:" + String(r["from_type"])) or not nodes.has("type:" + String(r["to_type"])):
 			continue
-		for reading in LedgerResolvers.run(r, repo, state, {}):
+		for reading in LedgerResolvers.run(r, repo, state):
 			var bl := _believed(repo, state, r, reading)
 			raw[bl.id] = bl
 	# the fold
@@ -293,7 +255,7 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 	for id: String in fold:
 		var pid := String(fold[id])
 		if not nodes.has(pid):
-			nodes[pid] = _galaxy_node(repo, state, pid)
+			nodes[pid] = _node(repo, state, pid)
 		var f: Dictionary = nodes[pid].get("folded", {})
 		f[type_of(id)] = int(f.get(type_of(id), 0)) + 1
 		nodes[pid]["folded"] = f
@@ -377,18 +339,12 @@ static func _planned_end(repo: DataRepository, nodes: Dictionary, link_counts: D
 	return best
 
 
-static func _galaxy_node(repo: DataRepository, state: GameState, id: String) -> Dictionary:
-	var n := _node(repo, state, id)
-	n["cluster"] = String(type_row(repo, type_of(id)).get("cluster", "economy"))
-	return n
-
-
 ## Whether the worklist reads a node's own ego: a foldable node only inside a
 ## controlled or opened province (elsewhere it only folds); a pool never
 ## (its links come from the other end).
 static func _expands(repo: DataRepository, state: GameState, id: String, controlled: Dictionary,
 		opened: Dictionary) -> bool:
-	if id.begins_with("type:") or id.begins_with("more:"):
+	if id.begins_with("type:"):
 		return false
 	if String(type_row(repo, type_of(id)).get("fold_to", "")) == "":
 		return true
@@ -430,85 +386,11 @@ static func _fold_target(repo: DataRepository, state: GameState, id: String, ope
 	return "province:" + code
 
 
-static func exists(repo: DataRepository, state: GameState, node_id: String) -> bool:
-	if node_id.begins_with("type:"):
-		return not type_row(repo, node_id.substr(5)).is_empty()
-	return not Msg.is_blank(LedgerResolvers.label_of(repo, state, node_id))
-
-
-static func _type_level(repo: DataRepository, state: GameState, lens: String, out: Dictionary) -> void:
-	var shown := {}
-	for r: Dictionary in repo.ledger_types:
-		if not in_lens(r, lens):
-			continue
-		shown[String(r["type_id"])] = true
-		var node := _node(repo, state, "type:" + String(r["type_id"]))
-		node["x"] = float(r["x"])
-		node["z"] = float(r["z"])
-		out["nodes"].append(node)
-	for r: Dictionary in repo.ledger_links:
-		if not in_lens(r, lens) or not shown.has(String(r["from_type"])) or not shown.has(String(r["to_type"])):
-			continue
-		if String(r["from_type"]) == String(r["to_type"]):
-			continue  # a tie between two of one type is drawn between instances only
-		if String(r["status"]) == "planned":
-			out["links"].append(_planned(repo, state, r))
-			continue
-		for t in LedgerResolvers.run(r, repo, state, {}):
-			out["links"].append(_believed(repo, state, r, t))
-
-
-static func _all_instances(repo: DataRepository, state: GameState, lens: String, inst_type: String,
-		out: Dictionary) -> void:
-	var list := String(type_row(repo, inst_type).get("instances", ""))
-	for row: Dictionary in LedgerResolvers.instances(list, repo, state, inst_type):
-		out["nodes"].append(_node(repo, state, String(row["id"])))
-	for r: Dictionary in repo.ledger_links:
-		if String(r["status"]) != "live" or not in_lens(r, lens):
-			continue
-		if String(r["from_type"]) != inst_type or String(r["to_type"]) != inst_type:
-			continue
-		for t in LedgerResolvers.run(r, repo, state, {"all": true}):
-			out["links"].append(_believed(repo, state, r, t))
-
-
-static func _ego(repo: DataRepository, state: GameState, lens: String, focus_id: String, out: Dictionary) -> void:
-	var ftype := type_of(focus_id)
-	var seen := {focus_id: true}
-	out["nodes"].append(_node(repo, state, focus_id))
-	var cap := int(repo.bal("ledger_instance_cap"))
-	for r: Dictionary in repo.ledger_links:
-		if String(r["status"]) != "live" or not in_lens(r, lens):
-			continue
-		if String(r["from_type"]) != ftype and String(r["to_type"]) != ftype:
-			continue
-		var found := LedgerResolvers.run(r, repo, state, {"id": focus_id}).filter(
-			func(t: LedgerLink.Reading) -> bool: return t.touches(focus_id))
-		for i in found.size():
-			var t: LedgerLink.Reading = found[i]
-			var outward := t.leaves(focus_id)
-			if i == cap:
-				var more := "more:%s:%d" % [r["link_id"], found.size() - cap]
-				var other_type := String(r["to_type"]) if outward else String(r["from_type"])
-				out["nodes"].append({"id": more, "type": "more", "label": LedgerResolvers.label_of(repo, state, more),
-					"layer": String(type_row(repo, other_type)["layer"]), "status": "live", "milestone": "",
-					"instance": true, "props": []})
-				var folded := LedgerLink.Reading.tie(focus_id, more) if outward else LedgerLink.Reading.tie(more, focus_id)
-				out["links"].append(_believed(repo, state, r, folded))
-				break
-			var other := t.other_end(focus_id)
-			if not seen.has(other):
-				seen[other] = true
-				out["nodes"].append(_node(repo, state, other))
-			out["links"].append(_believed(repo, state, r, t))
-
-
 static func _node(repo: DataRepository, state: GameState, id: String) -> Dictionary:
 	var t := type_of(id)
 	var row := type_row(repo, t)
 	return {"id": id, "type": t, "label": LedgerResolvers.label_of(repo, state, id),
-		"layer": String(row.get("layer", "things")), "status": String(row.get("status", "live")),
-		"milestone": String(row.get("milestone", "")), "instance": not id.begins_with("type:"),
+		"status": String(row.get("status", "live")), "cluster": String(row.get("cluster", "economy")),
 		"props": LedgerResolvers.props_of(repo, state, id)}
 
 
