@@ -39,15 +39,14 @@ func rebuild(state: GameState, force := false) -> void:
 		var code := String(p["code"])
 		var pen := WarRoom.pennant_of(_repo, state, code)
 		var draft := WarDrafts.of(state, code)
-		var order := String(draft.get("order", ""))
-		var why := Words.text(_repo, state, draft.get("refused", ""))
+		var why := Words.text(_repo, state, draft.refused) if draft != null else ""
 		if not pen.is_empty() and rect.has_point(pen["at"]):
 			var status := String(pen["status"])
-			if order == WarDrafts.GARRISON:
+			if draft != null and not draft.is_march():
 				status = "halt_draft" if why == "" else "refused"
 			want.append([code, pen["at"], status, int(pen.get("issued", 0)), why])
-		if order == WarDrafts.MARCH:
-			var to := WarDrafts.dest_px(_repo, draft)
+		if draft != null and draft.is_march():
+			var to := draft.dest_px(_repo)
 			if rect.has_point(to):
 				want.append([code + "_draft", to, "draft" if why == "" else "refused", 0, why])
 	var sig: Array = [_view.sheet_key(), want]

@@ -12,7 +12,7 @@ func test_a_draft_plants_a_pale_pennant_with_a_draft_slip() -> void:
 	await wait_process_frames(2)
 	var rect: Rect2 = WarSheets.series(repo)[int(p["sheet"])]["rect"]
 	var to: Vector2 = (p["at"] as Vector2).move_toward(rect.get_center(), 10.0)
-	WarDrafts.plant(repo, state, code, "march", to)
+	WarDrafts.plant(state, code, WarDraft.march(repo, to))
 	view.refresh()
 	await wait_process_frames(1)
 	var pen := (view.get_node("%Pennants") as WarPennants).pennant(code + "_draft")
@@ -36,7 +36,7 @@ func test_a_draft_stays_a_blue_crayon_arrow_from_its_piece() -> void:
 	view.lay_sheet(int(p["sheet"]))
 	await wait_process_frames(2)
 	var rect: Rect2 = WarSheets.series(repo)[int(p["sheet"])]["rect"]
-	WarDrafts.plant(repo, state, String(p["code"]), "march", (p["at"] as Vector2).move_toward(rect.get_center(), 10.0))
+	WarDrafts.plant(state, String(p["code"]), WarDraft.march(repo, (p["at"] as Vector2).move_toward(rect.get_center(), 10.0)))
 	view.refresh()
 	await wait_process_frames(2)
 	var hud := view.get_node("%PlanHud") as WarPlanHud   # under the pending crayon
@@ -61,7 +61,7 @@ func test_a_resized_view_redraws_its_lines_where_the_pennants_now_stand() -> voi
 	await wait_process_frames(2)
 	var rect: Rect2 = WarSheets.series(repo)[int(p["sheet"])]["rect"]
 	var to: Vector2 = (p["at"] as Vector2).move_toward(rect.get_center(), 10.0)
-	WarDrafts.plant(repo, state, String(p["code"]), "march", to)
+	WarDrafts.plant(state, String(p["code"]), WarDraft.march(repo, to))
 	view.refresh()
 	await wait_process_frames(2)
 	view.size = Vector2(1300, 600)   # the room widens over the column
@@ -81,8 +81,8 @@ func test_a_refused_draft_says_why_on_its_slip() -> void:
 	view.lay_sheet(int(p["sheet"]))
 	await wait_process_frames(2)
 	var rect: Rect2 = WarSheets.series(repo)[int(p["sheet"])]["rect"]
-	WarDrafts.plant(repo, state, code, "march", (p["at"] as Vector2).move_toward(rect.get_center(), 10.0))
-	state.war_drafts[code]["refused"] = "The chancery cannot pay"
+	WarDrafts.plant(state, code, WarDraft.march(repo, (p["at"] as Vector2).move_toward(rect.get_center(), 10.0)))
+	WarDraft.edit_of(state, code).refuse(Msg.legacy("The chancery cannot pay"))
 	view.refresh()
 	await wait_process_frames(1)
 	var slip := (view.get_node("%Pennants") as WarPennants).pennant(code + "_draft").get_node("Slip") as Label3D
@@ -281,8 +281,8 @@ func test_drafts_on_one_path_are_one_arrow_and_an_edited_one_is_the_pending_arro
 	var b := String(two[1]["code"])
 	var bend := ((two[0]["at"] as Vector2) + rect.get_center()) * 0.5
 	var to := rect.get_center()
-	WarDrafts.plant(repo, state, a, "march", to, [bend])
-	WarDrafts.plant(repo, state, b, "march", to, [])
+	WarDrafts.plant(state, a, WarDraft.march(repo, to, [bend]))
+	WarDrafts.plant(state, b, WarDraft.march(repo, to))
 	view.refresh()
 	await wait_process_frames(1)
 	var arrows: Array = view._pointer.orders()

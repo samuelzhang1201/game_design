@@ -279,12 +279,12 @@ func orders() -> Array:
 		if not pen.is_empty() and rect.has_point(pen["at"]):
 			rows.append({"code": code, "kind": WarOrderArrows.SEALED, "dest": pen["at"], "wps": _pennant_waypoints(code, pen)})
 		var d := WarDrafts.of(state, code)
-		if String(d.get("order", "")) != WarDrafts.MARCH \
+		if d == null or not d.is_march() \
 				or (_view.aim.aiming and (code == _view.aim.code or _view.aim.group.has(code))):
 			continue   # a draft being drawn again shows only as the pending arrow
-		var to := WarDrafts.dest_px(_repo, d)
+		var to := d.dest_px(_repo)
 		if rect.has_point(to):
-			rows.append({"code": code, "kind": WarOrderArrows.DRAFT, "dest": to, "wps": Array(WarDrafts.waypoints_px(_repo, d))})
+			rows.append({"code": code, "kind": WarOrderArrows.DRAFT, "dest": to, "wps": Array(d.waypoints_px(_repo))})
 	# units side by side stand a slot and a lane apart at the most (ArmyAbreast)
 	var near_m := int(_repo.bal("army_slot_spacing_m")) + int(_repo.bal("battle_line_gap_m"))
 	for g: Dictionary in WarOrderArrows.group(rows, float(near_m) / float(ArmyRoute.metres_per_pack_px(_repo))):

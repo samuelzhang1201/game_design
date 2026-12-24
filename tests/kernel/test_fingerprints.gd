@@ -25,6 +25,8 @@ static func _fields(o: Object) -> Array:
 
 
 static func _other(v: Variant) -> Variant:
+	if v is StateRecord:   # a part that may be missing
+		return null
 	if StateRecord.holds_records(v):   # it takes nothing but records: one goes
 		var fewer: Variant = v.duplicate()
 		fewer.erase(fewer.keys()[0] if fewer is Dictionary else fewer[0])
@@ -80,6 +82,15 @@ func test_a_write_to_any_field_of_the_war_plans_shows() -> void:
 	assert_eq(_changed_by(func() -> void: stroke.pts[0] = Vector2i(5, 6)), ["war_plans"], "one point moved")
 	_assert_every_write_shows("war_plans", stroke)
 	_assert_every_write_shows("war_plans", plans)   # last: it empties the two tables
+
+
+func test_a_write_to_any_field_of_a_draft_shows() -> void:
+	var draft := WarDraft.new()
+	draft.hold = WarDraft.Hold.new()
+	draft.waypoints_m = [Vector2i(1, 2)]
+	state.war_drafts["r1"] = draft
+	_assert_every_write_shows("war_drafts", draft.hold)
+	_assert_every_write_shows("war_drafts", draft)
 
 
 ## Writes every saved field of `held`, one at a time: each shows in the hash of `field_of_state` alone.
