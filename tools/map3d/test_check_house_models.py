@@ -1,8 +1,11 @@
-"""Unit tests for the comparison with a source (check_house_models.py D1): each holds
-a wrong verdict the tool would otherwise give on a good model, or on a broken one.
+"""Unit tests for check_house_models.py, the comparison with a source and the reading of
+the houses on the map: each holds a wrong verdict the tool would otherwise give on a
+good model, or on a broken one.
 
   python3 -m pytest tools/map3d/test_check_house_models.py
 """
+import os
+
 import check_house_models as chm
 import numpy as np
 import pytest
@@ -37,3 +40,19 @@ def test_a_source_is_turned_scaled_and_stood_on_the_floor():
     raw = np.stack([-house[:, :, 2], house[:, :, 1], house[:, :, 0]], axis=2) * 0.1 + np.array([0.3, -0.7, 0.2])
     assert chm.stand(raw, house, 90.0) == pytest.approx(house, abs=1e-9)
     assert np.abs(chm.stand(raw, house, -90.0) - house).max() > 1.0
+
+
+def _built(house):
+    return os.path.join(chm.OUT, house, house + ".glb")
+
+
+def test_a_house_of_several_levels_is_measured_at_its_fullest():
+    parts = chm.surfaces(_built("cottage_a"))
+    assert [s["material"] for s in parts] == ["hh_roof0_cottage_a", "hh_wall0_cottage_a", "hh_window0_cottage_a"]
+
+
+def test_a_file_without_pictures_is_measured_with_its_scenes():
+    assert set(chm.scene_pictures("cottage_a")) == {0, 1, 2}
+    rows = chm.check(_built("cottage_a"), "cottage_a")
+    assert [what for what, must, ok, _figures in rows if must and not ok] == []
+    assert sum(what == "texels" for what, _must, _ok, _figures in rows) == 2      # the walls and the roof
