@@ -101,10 +101,10 @@ func test_a_commander_not_yet_seated_keeps_the_ground_his_old_rider_stood_on() -
 	var rider := Map3DCommanderRider.new()
 	root.add_child(rider)
 	rider.global_position = Vector3(40, 0, 70)
-	assert_eq(rider.clear_at(), [Vector2(40, 70)], "seen: where he stands")
+	assert_eq(rider.clear_at(), [Vector2(40, 70)] as Array[Vector2], "seen: where he stands")
 	rider.visible = false
-	assert_eq(rider.clear_at(), [], "hidden, handed nothing: no ground")
-	rider._from = [Vector2(-5, 12), 0.0]
-	assert_eq(rider.clear_at(), [Vector2(-5, 12)], "not yet seated: where the rider he replaces stood")
+	assert_eq(rider.clear_at(), [] as Array[Vector2], "hidden, handed nothing: no ground")
+	rider._from = Map3DCommanderRider.Stand.new(Vector2(-5, 12), 0.0)
+	assert_eq(rider.clear_at(), [Vector2(-5, 12)] as Array[Vector2], "not yet seated: where the rider he replaces stood")
 	root.visible = false
-	assert_eq(rider.clear_at(), [], "his piece hidden: no ground")
+	assert_eq(rider.clear_at(), [] as Array[Vector2], "his piece hidden: no ground")
