@@ -408,6 +408,7 @@ thing_smithy_merchant_m,30,"3D bake things: a town's smithy stands at the end of
 thing_garden_share,0.33,3D bake things: the share of the merchants' houses with free ground behind them that have a walled garden there
 thing_manor_from_m,40,"3D bake things: the manor house of a village that is a province's seat stands at the village's edge, from this far from its middle outward, facing it"
 thing_manor_clear_m,6,3D bake things: ...and keeps this far from every building
+thing_stable_yard_m,8,"3D bake things: the stable behind a galleried inn stands this far off the inn's back wall, its doors to the inn: the yard between them. A manor house's stable stands as far off one end of the house (bake_things.py)"
 thing_shipyard_reach_m,220,"3D bake things: a larger harbour (a port that is a city, a capital or has two cranes) has its shipyard on the shore within this of its middle"
 thing_shipyard_slip_m,13,"3D bake things: the length of the shipyard's slip, the end of its box that stands in the water"
 thing_shipyard_deep_m,0.3,3D bake things: the sea is at least this deep at the slip's foot

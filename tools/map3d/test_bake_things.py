@@ -20,7 +20,8 @@ TYPES = bake_world.house_types()
 BOXES = {"well": (5.35, 5.0), "market_cross": (6.25, 6.25), "fountain": (9.59, 9.59), "stall_red": (5.9, 4.13), "stall_blue": (5.9, 4.13),
          "stall_gold": (5.9, 4.13), "barrels": (5.56, 2.11), "sacks": (4.26, 2.33), "crates": (3.58, 2.98), "handcart": (2.7, 5.32),
          "haystack": (8.7, 9.61), "hay_cart": (4.1, 9.19), "woodpile": (6.6, 2.8), "smithy": (17.69, 11.1), "garden": (18.24, 14.37),
-         "manor_house": (32.0, 19.2), "shipyard": (45.1, 29.19)}   # the models' boxes, wide and deep
+         "manor_house": (32.0, 19.2), "shipyard": (45.1, 29.19), "stable": (19.4, 12.6),
+         "galleried_inn": (22.8, 14.0)}   # the models' boxes, wide and deep
 for _name, (_wide, _deep) in BOXES.items():
     TYPES.setdefault(_name, dict(TYPES["byre"], role="house", width_m=_wide, depth_m=_deep, footprint_m=max(_wide, _deep), **{"in": {}}))
 SIDE = 121                 # the toy country's vertices a side: 2.4 km
@@ -186,6 +187,34 @@ def test_a_seat_among_the_villages_has_its_manor_house_facing_it():
     (fx, fz), _ = axes(manor["yaw_deg"])
     assert (MID - manor["x_m"]) * fx + (MID - manor["z_m"]) * fz > 0.0
     assert "manor_house" not in kinds(laid("town", seats={"home"})[0])
+
+
+def test_an_inn_has_its_stable_across_the_yard_behind_it_with_its_doors_to_the_inn():
+    burg, rows, streets, c = town()
+    inn = at(MID + 90.0, MID + 80.0, "galleried_inn", 30.0)
+    rows.append(inn)
+    c.ground.add_rect(BUILDING, inn["x_m"], inn["z_m"], drawn_half(inn, TYPES), inn["yaw_deg"])
+    out = things.lay([(burg, MID, MID)], {"home": rows}, {}, streets, set(), None, RULES, TYPES, c)
+    stable, = [r for r in out if r["type"] == "stable"]
+    (fx, fz), (sx, sz) = axes(inn["yaw_deg"])
+    dx, dz = stable["x_m"] - inn["x_m"], stable["z_m"] - inn["z_m"]
+    yard = -(dx * fx + dz * fz) - half_extents(TYPES["galleried_inn"])[0] - half_extents(TYPES["stable"])[0]
+    assert abs(yard - RULES["thing_stable_yard_m"]) < 0.02 and abs(dx * sx + dz * sz) < 0.02, "straight behind, the yard between"
+    assert stable["yaw_deg"] == inn["yaw_deg"], "its doors look the way the inn's front does: to the inn"
+    assert "stable" not in kinds(laid()[0]), "no inn, no stable"
+
+
+def test_a_manor_house_has_its_stable_across_the_yard_from_one_end_with_its_doors_to_the_house():
+    out, _rows, _c = laid("village", seats={"home"})
+    manor, = [r for r in out if r["type"] == "manor_house"]
+    stable, = [r for r in out if r["type"] == "stable"]
+    (fx, fz), (sx, sz) = axes(manor["yaw_deg"])
+    dx, dz = stable["x_m"] - manor["x_m"], stable["z_m"] - manor["z_m"]
+    yard = abs(dx * sx + dz * sz) - half_extents(TYPES["manor_house"])[1] - half_extents(TYPES["stable"])[0]
+    assert abs(yard - RULES["thing_stable_yard_m"]) < 0.02 and abs(dx * fx + dz * fz) < 0.02, "level with the house, the yard between"
+    (ax, az), _ = axes(stable["yaw_deg"])
+    assert -(dx * ax + dz * az) > 0.0, "its doors to the house"
+    assert "stable" not in kinds(laid("village")[0]), "no manor house, no stable"
 
 
 def farm(code="manor_7", x=600.0, z=600.0):

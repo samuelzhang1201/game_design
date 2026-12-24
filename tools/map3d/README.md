@@ -117,7 +117,8 @@ shared by every pack and built once. The steps one by one:
    **What furnishes a place**: `tools/map3d/bake_things.py` lays, last of all and each place by a seed of its own
    (so nothing laid before it moves), a market's cross, well and stalls (a capital's fountain), the heaps of goods on
    the markets and behind the quays' walks, a town's smithy at the end of a street, the walled gardens behind some
-   merchants' houses, the manor house of a village that is a province's seat, the shipyard of a larger harbour, and the
+   merchants' houses, the manor house of a village that is a province's seat, a stable across the yard behind each galleried inn and
+   at one end of a manor house, the shipyard of a larger harbour, and the
    haystacks, hay carts and woodpiles of the farmyards, the byres and the mown fields' edges, tuned by `map3d_bake.csv`'s
    `thing_*` keys. They are rows of the place they stand in. The small ones follow the ground (`seat` `ground`): they
    stand only where it falls less than `ground_max_drop_m` across them, and a place with no such spot goes without. A
