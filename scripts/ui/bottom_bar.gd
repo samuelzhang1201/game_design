@@ -25,8 +25,8 @@ const TABS := ["HEIGHTS", "MANORS",
 const TOGGLES := ["HEIGHTS", "MANORS"]
 ## The ways of looking at the map, the group on the left; the screens are on the right.
 const MAP_TABS := ["HEIGHTS", "MANORS"]
-## The strip's height. A constant on purpose — NewsTicker and ScreenLayout
-## both place themselves off it, so it cannot float — but it
+## The strip's height. A constant on purpose — the news slip
+## places itself off it, so it cannot float — but it
 ## must stay at least content_height(), and a test pins that: with larger
 ## fonts the tabs would quietly fall off the bottom of the screen.
 const BAR_HEIGHT := 56.0

@@ -19,7 +19,7 @@ func test_the_bottom_bar_groups_lenses_left_and_screens_right() -> void:
 	for tab: String in ["FAMILIES", "MISSIVE", "WAR ROOM", "LEDGER"]:
 		assert_gt(names.find(String(tab.capitalize())), rule, "%s is a screen, right of it" % tab)
 	assert_not_null(bar.button("WAR ROOM"), "the WAR ROOM tab is on the bar")
-	# BAR_HEIGHT is a constant NewsTicker and ScreenLayout place themselves
+	# BAR_HEIGHT is a constant the news slip places itself
 	# off: it must cover the buttons, or the tabs fall off the bottom of the
 	# screen.
 	assert_gt(bar.content_height(), 0.0, "the strip measured itself")

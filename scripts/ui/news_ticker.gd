@@ -14,7 +14,6 @@ var session: Session
 
 const MAX_ITEMS := 12
 const HISTORY_CAP := 60
-const HISTORY_SIZE := Vector2(420.0, 220.0)
 const SEPARATOR := "      ·      "
 
 var _label: Label
