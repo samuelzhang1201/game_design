@@ -253,6 +253,37 @@ class Column:
 		return Route.new()
 
 
+## A flat part that holds a flat part of its own.
+class Supply:
+	extends StateRecord
+	var forage := ""
+	var route: Route = null
+
+	func _always() -> Array[String]:
+		return ["forage"]
+
+	func _flat() -> Array[String]:
+		return ["route"]
+
+	func _new_part(_field: String) -> StateRecord:
+		return Route.new()
+
+
+class Train:
+	extends StateRecord
+	var order := ""
+	var supply: Supply = null
+
+	func _always() -> Array[String]:
+		return ["order"]
+
+	func _flat() -> Array[String]:
+		return ["supply"]
+
+	func _new_part(_field: String) -> StateRecord:
+		return Supply.new()
+
+
 ## A flat part whose key is also its owner's own field.
 class Clash:
 	extends StateRecord
@@ -302,3 +333,13 @@ func test_two_claims_on_one_key_are_an_error() -> void:
 func test_no_record_of_the_kernel_claims_a_key_twice() -> void:
 	for script in _classes():
 		assert_eq((script.new() as StateRecord).clashes(), [] as Array[String], script.get_global_name())
+
+
+func test_a_flat_part_inside_a_flat_part_lies_in_the_same_row() -> void:
+	var saved := {"order": "march", "forage": "hay", "halt_day": 2}
+	var t := Train.new()
+	t.read(saved)
+	assert_eq(t.supply.route.halt_day, 2, "the inner part takes its keys from the outer row")
+	assert_true(t.extra.is_empty())
+	assert_eq(t.to_dict(), saved)
+	assert_eq(t.row_keys(), ["order", "forage", "halt_day", "waypoints"] as Array[String])

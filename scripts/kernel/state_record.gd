@@ -325,10 +325,20 @@ func __plan() -> Plan:
 		plan.flat = _flat()
 		for field in plan.flat:
 			var part: StateRecord = _new_part(field)
-			plan.flat_keys[field] = part._always() + part._sometimes()
+			plan.flat_keys[field] = part.row_keys()
 		for clash in __clashes(plan):
 			push_error("%s: %s" % [script.get_global_name(), clash])
 	return plan
+
+
+## The keys this record writes into a row: its own fields, and those of its flat parts, theirs
+## included.
+func row_keys() -> Array[String]:
+	var plan := __plan()
+	var out: Array[String] = plan.always + plan.sometimes
+	for field in plan.flat:
+		out.append_array(plan.flat_keys[field])
+	return out
 
 
 ## The row keys this class claims twice, by its own fields and its flat parts: none, for a
