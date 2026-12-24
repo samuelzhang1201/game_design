@@ -40,14 +40,14 @@ func test_the_op_lays_the_lean_year_over_the_realms_food_land_for_its_months() -
 	s.tick = 1
 	var out := EventEffects.apply("hazard:Dearth", s, repo)
 	assert_eq(StateRecord.save_list(out), [{"kind": "hazard", "about": "dearth"}])
-	var h: Dictionary = s.hazards["dearth"]
+	var h := s.hazards["dearth"]
 	var k := Hazards.kind_of(repo, "Dearth")
-	assert_eq(int(h["start"]), 1)
-	assert_eq(int(h["end"]), 1 + int(k["months"]), "it ends with the harvest")
-	assert_eq(h["label"], Msg.make("hazard.label.dearth"))
+	assert_eq(h.start, 1)
+	assert_eq(h.end, 1 + int(k["months"]), "it ends with the harvest")
+	assert_eq(h.label, Msg.make("hazard.label.dearth"))
 	var realm: Array = Array(MapOwnership.provinces_of(repo, s, repo.resolve_realm("player_realm")))
-	assert_gt((h["cells"] as Array).size(), 0)
-	for cell: int in h["cells"]:
+	assert_gt(h.cells.size(), 0)
+	for cell in h.cells:
 		assert_has(k["goods"], _good_of(s, cell), "only food land")
 		assert_has(realm, MapManors.province_of(repo, cell, s), "only the realm's")
 	assert_eq(EventEffects.apply("hazard:Dearth", s, repo), [], "laid once")
@@ -72,7 +72,7 @@ func test_the_lean_year_takes_the_yield_of_food_land_and_gives_it_back() -> void
 	assert_lt(int(RealmEconomy.realm(repo, s)["realm"]["civil"]), before,
 		"the realm's month sees it at once, in the same tick")
 	assert_eq(Hazards.yield_permille(repo, s, field, "grain"), permille)
-	s.tick = int(s.hazards["dearth"]["end"])
+	s.tick = s.hazards["dearth"].end
 	assert_eq(Hazards.yield_permille(repo, s, field, "grain"), 1000, "the harvest ends it")
 
 
@@ -89,15 +89,15 @@ func test_while_it_lasts_the_realm_pays_its_toll_each_month_with_its_reason() ->
 		if d.reason == why:
 			seen[d.metric] = d.delta
 	assert_eq(seen, {"unrest": float(k["unrest"]), "peasant_contentment": float(k["contentment"])})
-	s.tick = int(s.hazards["dearth"]["end"])
+	s.tick = s.hazards["dearth"].end
 	assert_eq(Hazards.realm_toll(repo, s), [], "no toll after the harvest")
 
 
 ## The reign begins under it, whether or not the council is ever heard.
 func test_the_reign_begins_under_the_lean_year() -> void:
 	var s := CampaignFactory.new_campaign(repo, 44)
-	var h: Dictionary = s.hazards["dearth"]
-	assert_eq([int(h["start"]), int(h["end"])], [0, int(Hazards.kind_of(repo, "Dearth")["months"])])
+	var h := s.hazards["dearth"]
+	assert_eq([h.start, h.end], [0, int(Hazards.kind_of(repo, "Dearth")["months"])])
 	var why := Msg.make("world.month.hazard", {"hazard": Msg.make("hazard.label.dearth")})
 	var r := TickEngine.new(repo).advance(s)
 	assert_true(r.metric_deltas.any(func(d: Change.OfMetric) -> bool: return d.reason == why),

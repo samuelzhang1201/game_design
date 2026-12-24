@@ -218,7 +218,7 @@ var manor_buildings: Dictionary = {}
 ## manor (building takes time) — start is the absolute
 ## day the work began, days its build_days; ManorBuildings.advance_works moves
 ## a finished one into manor_buildings.
-var manor_works: Dictionary = {}
+var manor_works: Array[ManorWork] = []
 ## cell id (String) -> {focus, since}: the chief good a manor was SET to
 ## work at (data/economy/manor_focus.csv) and the tick it was set, ONLY for manors
 ## whose focus was chosen — an absent manor works its terrain's default.
@@ -390,13 +390,13 @@ var wealth_tiers: Dictionary = {}
 ## Each realm town's strategic stores in SUPPLY UNITS (TownStores): burg ->
 ## {crown, lord, house}. crown and lord sum to metrics.strategic /
 ## lord_strategic; house is a house's stock the crown may buy.
-var town_stock: Dictionary = {}
+var town_stock: Dictionary[String, TownStock] = {}
 ## The supply lines (SupplyLines): regiment code -> its line.
 var supply_lines: Dictionary[String, SupplyLine] = {}
 ## The hazards that come and go
 ## (Hazards): id -> {kind, label, cells, start, end, source}, whole numbers;
 ## an ended one stays (end <= tick) as the record.
-var hazards: Dictionary = {}
+var hazards: Dictionary[String, Hazard] = {}
 ## True once the pack's zones were seeded (a new reign, or once for an old save).
 var hazards_seeded := false
 ## Bumped by every change to `hazards` (Hazards' cell index); not saved.
@@ -501,7 +501,7 @@ func to_dict() -> Dictionary:
 		"skims": encode_values(skims.duplicate(true)),
 		"caught": encode_values(caught.duplicate(true)),
 		"records": encode_values(records.duplicate(true)),
-		"manor_works": encode_values(manor_works.duplicate(true)),
+		"manor_works": encode_values(ManorWork.save(manor_works)),
 		"manor_log": encode_values(manor_log.duplicate(true)),
 		"houses": encode_values(houses.duplicate(true)),
 		"realms": encode_values(realms.duplicate(true)),
@@ -553,9 +553,9 @@ func to_dict() -> Dictionary:
 		"next_missive_id": encode_values(next_missive_id),
 		"missives_seen_id": encode_values(missives_seen_id),
 		"wealth_tiers": encode_values(wealth_tiers.duplicate()),
-		"town_stock": encode_values(town_stock.duplicate(true)),
+		"town_stock": encode_values(StateRecord.save_table(town_stock)),
 		"supply_lines": encode_values(StateRecord.save_table(supply_lines)),
-		"hazards": encode_values(hazards.duplicate(true)),
+		"hazards": encode_values(StateRecord.save_table(hazards)),
 		"hazards_seeded": hazards_seeded,
 		"law_decree": encode_values(law_decree.duplicate(true)),
 		"development": encode_values(development.duplicate(true)),
@@ -578,7 +578,8 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "prisoner_batches", "prisoner_events",
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
-	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups"]
+	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
+	"hazards", "town_stock", "manor_works"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -761,7 +762,7 @@ static func from_dict(d: Dictionary) -> GameState:
 		for who: Variant in s.records:
 			s.records[who] = (s.records[who] as Array).map(
 				func(line: Variant) -> Variant: return Msg.legacy(String(line)) if line is String else line)
-	s.manor_works = decode_values(d.get("manor_works", {}))
+	ManorWork.load_saved(decode_values(d.get("manor_works", {})), s.manor_works)
 	# Saves from before buildings ate carry none: nothing stands idle.
 	s.idle_buildings = d.get("idle_buildings", {}).duplicate(true)
 	# Saves from before the trade routes carry none: every route is open.
@@ -844,12 +845,12 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.wealth_tiers = decode_values(d.get("wealth_tiers", {}))
 	# Saves from before the town stores carry none: TownStores.ensure seeds
 	# them from the pools on load (the kernel's load_campaign).
-	s.town_stock = decode_values(d.get("town_stock", {}))
+	StateRecord.load_table(decode_values(d.get("town_stock", {})), s.town_stock)
 	# Saves from before the supply lines carry none.
 	StateRecord.load_table(decode_values(d.get("supply_lines", {})), s.supply_lines)
 	# Saves from before the hazards were state carry neither key: the kernel's load_campaign
 	# seeds them once at the save's own tick (Hazards.ensure).
-	s.hazards = decode_values(d.get("hazards", {}))
+	StateRecord.load_table(decode_values(d.get("hazards", {})), s.hazards)
 	s.hazards_seeded = bool(d.get("hazards_seeded", false))
 	# Saves from before the laws carry none: the kernel's load_campaign seeds them from
 	# the metrics (LawSystem.ensure).

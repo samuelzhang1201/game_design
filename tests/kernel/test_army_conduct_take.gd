@@ -109,10 +109,10 @@ func test_hazard_past_half_stripped() -> void:
 	assert_eq(int(state.forage_stripped[prov]), 503)
 	var id := ArmyConduct.HAZARD_PREFIX + prov
 	assert_true(state.hazards.has(id))
-	var h: Dictionary = state.hazards[id]
-	assert_eq(String(h["kind"]), "Raided")
+	var h := state.hazards[id]
+	assert_eq(h.kind, "Raided")
 	var months := int(Hazards.kind_of(repo, "Raided")["months"])
-	assert_eq(int(h["end"]), state.tick + months)
+	assert_eq(h.end, state.tick + months)
 	assert_true(Hazards.is_active(state, id))
 
 

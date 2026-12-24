@@ -253,9 +253,9 @@ static func _raised_in(repo: DataRepository, state: GameState, province: String)
 		if not MapManors.is_crowns(repo, state, cell):
 			continue
 		var codes: Array = ManorBuildings.buildings_of(state, cell)
-		for w: Dictionary in ManorBuildings.works_of(state, cell):
-			if not String(w["building"]) in codes:
-				codes.append(String(w["building"]))
+		for w in ManorBuildings.works_of(state, cell):
+			if not w.building in codes:
+				codes.append(w.building)
 		codes.sort()
 		for code: String in codes:
 			out.append([cell, code])
