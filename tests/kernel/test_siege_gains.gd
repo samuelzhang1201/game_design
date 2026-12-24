@@ -65,7 +65,7 @@ func _take(f: Dictionary, allow := false) -> Array:
 	if allow:
 		assert_false(LawSystem.impose(repo, s, "plunder", "allow").has("error"))
 		assert_eq(LawSystem.value(repo, s, "plunder", String(f.unit)), "allow", "the unit reads it")
-	SiegeRecord.open_units(repo, s, String(f.town), repo.resolve_realm("player_realm"), [String(f.unit)], "task_test")
+	Siege.open_units(repo, s, String(f.town), repo.resolve_realm("player_realm"), [String(f.unit)], "task_test")
 	var ev := SiegeSystem.settle_day(repo, s, [])
 	assert_eq(_of(ev, "siege_ours_taken").size(), 1, "the town falls")
 	return ev

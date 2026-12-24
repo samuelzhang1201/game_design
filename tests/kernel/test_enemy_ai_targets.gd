@@ -625,7 +625,7 @@ func test_arrival_at_an_ungarrisoned_town_besieges_it() -> void:
 	EnemyAi.step_day(repo, s)
 	# RAID is for a plain manor; the town's militia defends it
 	assert_true(String(s.ai_hosts[host]["mode"]) in ["DEPLOYING", "SIEGE"], "no garrison: the town is besieged")
-	assert_eq((SiegeRecord.of_host(s, host)["militia"] as Array).size(), 1, "its militia raised")
+	assert_eq(Siege.of_host(s, host).militia.size(), 1, "its militia raised")
 
 
 ## A host that reaches a target the crown no longer holds drops it and chooses
@@ -727,7 +727,8 @@ func test_siege_begins_with_the_first_deployed_column_and_no_lone_battle() -> vo
 			assert_lt(near, cols.size(), "the siege uses deployed columns while the other columns are still approaching")
 		if String(s.ai_hosts[host]["mode"]) == "DEPLOYING":
 			assert_false(SiegeSystem.besieged(repo, s, town))
-			assert_eq(int(SiegeSystem.record_of(s, host).get("progress", 0)), 0)
+			var rec := SiegeSystem.record_of(s, host)
+			assert_eq(rec.progress if rec != null else 0, 0)
 		var fought := BattleSystem.settle_day(repo, s)
 		assert_false(fought.any(func(e: Dictionary) -> bool: return String(e["kind"]) == "start"),
 			"day %d: no lone column fights the town" % n)

@@ -46,7 +46,7 @@ func _taken() -> GameState:
 		Play.place(repo, s, c, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
 	s.ai_hosts[main].merge({"mode": EnemyAi.MODE_SIEGE, "target_kind": EnemyAi.KIND_TOWN, "target_id": town}, true)
 	EnemyHostMarch.ensure_deployments(repo, s)
-	SiegeRecord.ensure_for(repo, s, main)["progress"] = 1000
+	Siege.ensure_for(repo, s, main).set_progress(1000)
 	SiegeSystem.settle_day(repo, s, [])
 	assert_eq(s.ai_hosts[main]["mode"], EnemyAi.MODE_HOLD, "the town is taken")
 	return s

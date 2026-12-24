@@ -95,8 +95,8 @@ func _foreign() -> Dictionary:
 	var want := TownMilitia.size(repo, s, town)
 	var urban := _urban(s, prov)
 	var held := MilitaryPopulation.occupied(s, prov, TownMilitia.FIELD)
-	var id := SiegeRecord.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
-	var militia: Array = s.sieges[id]["militia"]
+	var id := Siege.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
+	var militia: Array = s.sieges[id].militia
 	return {"s": s, "town": town, "id": id, "code": "" if militia.is_empty() else String(militia[0]),
 		"want": want, "urban": urban, "held": held, "unit": unit, "prov": prov}
 
@@ -119,7 +119,7 @@ func _crown_town() -> Dictionary:
 	# conversion, so the siege opens as a fresh one does
 	s.sieges.clear()
 	mind.erase("siege_id")
-	return {"s": s, "town": town, "main": main, "rec": SiegeRecord.ensure_for(repo, s, main)}
+	return {"s": s, "town": town, "main": main, "rec": Siege.ensure_for(repo, s, main)}
 
 
 func _total(size: Dictionary) -> int:
@@ -157,7 +157,7 @@ func test_empty_foreign_town_raises_militia() -> void:
 func test_crown_town_militia_is_its_garrison() -> void:
 	var f := _crown_town()
 	var s: GameState = f.s
-	var militia: Array = (f.rec as Dictionary)["militia"]
+	var militia: Array = (f.rec as Siege).militia
 	assert_eq(militia.size(), 1, "a militia")
 	var code := String(militia[0])
 	assert_true(s.regiments.has(code), "the crown's own unit")
@@ -184,8 +184,8 @@ func test_a_garrison_raises_none() -> void:
 	mind["mode"] = "SIEGE"
 	mind["target_kind"] = "town"
 	mind["target_id"] = town
-	var rec := SiegeRecord.ensure_for(repo, s, main)
-	assert_eq(rec["militia"], [], "a garrison raises no militia")
+	var rec := Siege.ensure_for(repo, s, main)
+	assert_eq(rec.militia, [], "a garrison raises no militia")
 	assert_false(s.army_roster.keys().any(func(c: String) -> bool: return c.begins_with("militia:")))
 
 
@@ -199,10 +199,10 @@ func test_running_siege_from_an_old_save_raises_none() -> void:
 	mind["target_id"] = town
 	mind["siege_progress"] = 300
 	mind["siege_days"] = 4
-	SiegeRecord.migrate(repo, s)
-	var rec := SiegeRecord.of_host(s, main)
-	assert_eq(int(rec["days"]), 4, "the old siege carries on")
-	assert_eq(rec.get("militia", []), [], "no militia for a siege already running")
+	Siege.migrate(repo, s)
+	var rec := Siege.of_host(s, main)
+	assert_eq(rec.days, 4, "the old siege carries on")
+	assert_eq(rec.militia, [], "no militia for a siege already running")
 
 
 ## --- the people, conserved ----------------------------------------------------
@@ -263,8 +263,8 @@ func test_captives_keep_the_unit_row() -> void:
 func test_fall_stands_the_militia_down() -> void:
 	var f := _crown_town()
 	var s: GameState = f.s
-	var code := String((f.rec as Dictionary)["militia"][0])
-	(f.rec as Dictionary)["progress"] = 1000
+	var code := (f.rec as Siege).militia[0]
+	(f.rec as Siege).set_progress(1000)
 	var events := SiegeSystem.settle_day(repo, s, [])
 	var fallen := events.filter(func(e: Dictionary) -> bool: return String(e.get("kind", "")) == "siege_fallen")
 	assert_eq(fallen.size(), 1, "the town falls")
@@ -277,7 +277,7 @@ func test_militia_round_trips_the_save() -> void:
 	var f := _foreign()
 	var s2 := GameState.from_dict((f.s as GameState).to_dict())
 	assert_eq(TownMilitia.town_of(s2, f.code), f.town)
-	assert_eq(s2.sieges[f.id]["militia"], [f.code])
+	assert_eq(s2.sieges[f.id].militia, [f.code])
 	assert_true(s2.army_roster.has(f.code) and s2.military_rosters.has(f.code))
 
 
@@ -286,7 +286,7 @@ func test_militia_round_trips_the_save() -> void:
 func test_militia_never_march() -> void:
 	var f := _crown_town()
 	var s: GameState = f.s
-	var code := String((f.rec as Dictionary)["militia"][0])
+	var code := (f.rec as Siege).militia[0]
 	var actions := ActionSystem.new(repo)
 	var home: Vector2 = ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
 	for kind: String in ["ARMY_MARCH", "ARMY_SEAT"]:
@@ -306,7 +306,7 @@ func test_militia_never_march() -> void:
 func test_a_beaten_militia_breaks_up_instead_of_marching() -> void:
 	var f := _crown_town()
 	var s: GameState = f.s
-	var code := String((f.rec as Dictionary)["militia"][0])
+	var code := (f.rec as Siege).militia[0]
 	var foe := String(EnemyAi.regiments_of(s, f.main)[0])
 	var fit := ArmySystem.fit_count(repo, s, code)
 	var battle := {"id": 999, "att": [foe], "def": [code], "town": "", "place_x_m": 0, "place_y_m": 0}
@@ -416,7 +416,7 @@ func test_prisoners_of_a_militia_pass_to_the_regiment_at_the_town() -> void:
 	for beside: bool in [true, false]:
 		var f := _crown_town()
 		var s: GameState = f.s
-		var code := String(f.rec["militia"][0])
+		var code := String(f.rec.militia[0])
 		var foe := String(EnemyAi.live_regiments(repo, s, f.main)[0])
 		var cohort: String = UnitRoster.cohort_ids_of(s, foe).filter(func(id: String) -> bool:
 			return s.military_cohorts[id].identity == "commoner")[0]
