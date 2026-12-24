@@ -31,9 +31,10 @@ func test_the_purses_over_thirty_six_months() -> void:
 		var months: Dictionary = RealmEconomy.purses(repo, s)["houses"]
 		_day(engine, s)
 		_note_foes(s, disturbed)
-		for e: Dictionary in s.manor_log:
-			disturbed[String(e.get("from", ""))] = true
-			disturbed[String(e.get("to", ""))] = true
+		for e in s.manor_log:
+			if e.kind == MapManors.OWNER:
+				disturbed[e.from] = true
+				disturbed[e.to] = true
 		s.pending_event = null   # nobody is at the table to answer it
 		var sum := 0
 		var withholding := 0

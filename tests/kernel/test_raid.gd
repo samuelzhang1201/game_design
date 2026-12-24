@@ -102,8 +102,8 @@ func _modes(events: Array, host: String, mode: String) -> Array:
 		return String(e.get("type", "")) == "host_mode" and String(e["host"]) == host and String(e["mode"]) == mode)
 
 
-func _last_log(s: GameState) -> Dictionary:
-	return {} if s.world_log.is_empty() else s.world_log[s.world_log.size() - 1]
+func _last_log(s: GameState) -> Change.Entry:
+	return Change.Entry.new() if s.world_log.is_empty() else s.world_log[-1]
 
 
 ## --- the take (whole gold, capped) ---------------------------------------------
@@ -240,10 +240,10 @@ func test_the_take_is_a_ledger_line_off_the_controlling_purse() -> void:
 	assert_eq(float(s.metrics["lord_gold"]), lord - float(t), "the lord's purse loses the take")
 	assert_eq(float(s.metrics["treasury"]), treasury, "the treasury is untouched")
 	var line := _last_log(s)
-	assert_eq(String(line.get("path", "")), "metrics.lord_gold")
-	assert_eq(float(line.get("delta", 0.0)), -float(t))
+	assert_eq(line.about, "metrics.lord_gold")
+	assert_eq(line.delta, -float(t))
 	var label := MapManors.label_of(repo, own)
-	assert_eq(Words.text(repo, s, line.get("reason", "")), "raided by %s: %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, s, h)), label],
+	assert_eq(Words.text(repo, s, line.reason), "raided by %s: %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, s, h)), label],
 		"the line carries its reason")
 	# a manor of another house's province: the crown loses its share of the take,
 	# on the running sum (hand: 200 per mille of the total, rounded down once)
@@ -314,8 +314,8 @@ func test_spoils_into_strategic_with_reason() -> void:
 	assert_eq(got, 900)
 	assert_eq(float(s.metrics["strategic"]), strategic + 900.0, "into the crown's strategic stores")
 	var line := _last_log(s)
-	assert_eq(String(line.get("path", "")), "metrics.strategic")
-	assert_eq(Words.text(repo, s, line.get("reason", "")), "spoils: %s routed at Foxbridge" % Words.text(repo, s, SiegeSystem.host_label(repo, s, h)))
+	assert_eq(line.about, "metrics.strategic")
+	assert_eq(Words.text(repo, s, line.reason), "spoils: %s routed at Foxbridge" % Words.text(repo, s, SiegeSystem.host_label(repo, s, h)))
 	assert_eq(int(s.ai_hosts[h].plunder), 0, "the plunder is gone once paid out")
 	assert_eq(RaidSystem.spoils(repo, s, h, repo.resolve_realm("player_realm"), "Foxbridge"), 0, "never twice")
 	assert_eq(float(s.metrics["strategic"]), strategic + 900.0)
@@ -375,7 +375,7 @@ func test_routed_raider_pays_spoils_once_on_the_day() -> void:
 	assert_eq(int(paid[0]["spoils"]), 900, "1800 x 500 / 1000")
 	assert_eq(float(s.metrics["strategic"]), strategic + 900.0)
 	var place := Words.text(repo, s, BattleSystem.event_place_label(repo, s, ends[0]))
-	assert_eq(Words.text(repo, s, _last_log(s).get("reason", "")), "spoils: %s routed at %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, s, h)), place])
+	assert_eq(Words.text(repo, s, _last_log(s).reason), "spoils: %s routed at %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, s, h)), place])
 	assert_eq(int(s.ai_hosts[h].plunder), 0)
 	var again := RaidSystem.settle_day(repo, s, events)
 	assert_eq(_of(again, "raid_spoils").size(), 0, "the same defeat pays once")

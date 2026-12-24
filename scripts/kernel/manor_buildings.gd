@@ -13,7 +13,7 @@ static func has_building(state: GameState, cell_id: int, building_code: String) 
 	return buildings_of(state, cell_id).has(building_code)
 
 ## Raise a building. Refuses an unknown manor or building, a duplicate, and
-## an empty reason; logs into manor_log with a "building" field.
+## an empty reason; logs it as BUILT.
 static func build(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
 		reason: Variant) -> bool:
 	if not MapManors.is_manor(repo, cell_id) or not repo.manor_buildings.has(building_code):
@@ -24,8 +24,7 @@ static func build(repo: DataRepository, state: GameState, cell_id: int, building
 	if not state.manor_buildings.has(key):
 		state.manor_buildings[key] = []
 	(state.manor_buildings[key] as Array).append(building_code)
-	state.manor_log.append({"tick": state.tick, "cell": cell_id, "building": building_code,
-		"reason": reason})
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, key, MapManors.BUILT, reason).between("", building_code))
 	return true
 
 # ---- where a building may stand -----------------------------
@@ -153,7 +152,7 @@ static func free_slots(repo: DataRepository, state: GameState, cell_id: int) -> 
 ## Begin a building: it takes build_days (data/economy/manor_buildings.csv) from
 ## today and a slot until it stands. Refuses an unknown manor or building,
 ## one already standing or begun, a full manor, and an empty reason; logs
-## into manor_log with a "begun" field.
+## it as BEGUN, by so many days.
 static func start_work(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
 		reason: Variant) -> bool:
 	if not MapManors.is_manor(repo, cell_id) or not repo.manor_buildings.has(building_code):
@@ -167,8 +166,7 @@ static func start_work(repo: DataRepository, state: GameState, cell_id: int, bui
 	var days := maxi(int(float((repo.manor_buildings[building_code] as Dictionary).get("build_days", 0))), 0)
 	(state.manor_works[key] as Array).append({"building": building_code,
 		"start": state.absolute_day(), "days": days})
-	state.manor_log.append({"tick": state.tick, "cell": cell_id, "building": building_code,
-		"begun": days, "reason": reason})
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, key, MapManors.BEGUN, reason).between("", building_code).by(days, true))
 	return true
 
 ## Days a work still needs, 0 when it is done; -1 for no such work. Once
@@ -218,7 +216,7 @@ static func work_progress(state: GameState, cell_id: int, building_code: String)
 ## sooner, not the same number of permille-days; a work with no "done" yet
 ## (never ticked, or an older save) falls back to cutting the plain
 ## "days" field. Returns the days actually cut; 0 for no
-## such work or an empty reason. Logs into manor_log with a "rushed" field.
+## such work or an empty reason. Logs it as RUSHED, by the days cut.
 static func rush_work(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
 		days: int, reason: Variant) -> int:
 	if days <= 0 or MapManors.no_reason(reason):
@@ -238,8 +236,8 @@ static func rush_work(repo: DataRepository, state: GameState, cell_id: int, buil
 			w["done"] = int(w["done"]) + cut * speed
 		else:
 			w["days"] = int(w["days"]) - cut
-		state.manor_log.append({"tick": state.tick, "cell": cell_id, "building": building_code,
-			"rushed": cut, "reason": reason})
+		ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), MapManors.RUSHED, reason)
+			.between("", building_code).by(cut, true))
 		return cut
 	return 0
 
@@ -335,8 +333,8 @@ static func demolish(repo: DataRepository, state: GameState, cell_id: int, build
 		return -1.0
 	var refund := roundf(float((repo.manor_buildings[building_code] as Dictionary).get("civil_cost", 0))
 		* repo.bal("manor_demolish_refund"))
-	state.manor_log.append({"tick": state.tick, "cell": cell_id, "building": building_code,
-		"demolished": refund, "reason": reason})
+	ChangeLog.add(state.manor_log, Change.Entry.of(state.tick, str(cell_id), MapManors.DEMOLISHED, reason)
+		.between("", building_code).by(refund, true))
 	return refund
 
 ## What finished buildings on these manors add to the crown's metrics

@@ -170,8 +170,5 @@ static func _dissolve_if_small(repo: DataRepository, state: GameState, id: Strin
 
 
 static func _log(repo: DataRepository, state: GameState, id: String, change: String, codes: String, reason: Variant) -> void:
-	state.army_group_log.append({"tick": state.tick, "day": state.day, "group": id, "change": change,
-		"codes": codes, "reason": reason})
-	var keep := int(repo.bal("army_group_log_keep"))
-	if state.army_group_log.size() > keep:
-		state.army_group_log = state.army_group_log.slice(state.army_group_log.size() - keep)
+	ChangeLog.add(state.army_group_log, Change.Entry.of(state.tick, id, change, reason).between("", codes),
+		int(repo.bal("army_group_log_keep")))

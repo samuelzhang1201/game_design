@@ -101,8 +101,7 @@ func _of(events: Array, kind: String) -> Array:
 
 
 func _log_of(s: GameState, path: String, source: String) -> Array:
-	return s.world_log.filter(func(e: Dictionary) -> bool:
-		return String(e["path"]) == path and String(e["source"]) == source)
+	return s.world_log.filter(func(e: Change.Entry) -> bool: return e.about == path and e.source == source)
 
 
 func _scheduled(s: GameState, id: String) -> Array:
@@ -131,8 +130,8 @@ func test_treasury_hit() -> void:
 	assert_eq(int(s.metrics["treasury"]), 8500, "10000 - 10000 x 150 / 1000")
 	var lines := _log_of(s, "metrics.treasury", "defeat")
 	assert_eq(lines.size(), 1, "one ledger line")
-	assert_eq(int(float(lines[0]["delta"])), -1500)
-	assert_eq(Words.text(repo, s, lines[0]["reason"]), "lost %s to %s" % [_label(town), Words.text(repo, s, SiegeSystem.host_label(repo, s, host))])
+	assert_eq(int(lines[0].delta), -1500)
+	assert_eq(Words.text(repo, s, lines[0].reason), "lost %s to %s" % [_label(town), Words.text(repo, s, SiegeSystem.host_label(repo, s, host))])
 	assert_eq(_of(ev, "defeat_town_lost").size(), 1, "one event for the loss")
 	assert_eq(int(_of(ev, "defeat_town_lost")[0]["gold"]), 1500, "the event carries the gold lost")
 
@@ -175,8 +174,8 @@ func test_morale_hit_has_a_reason() -> void:
 	assert_eq(int(s.metrics["peasant_contentment"]), 42, "50 - 8")
 	var lines := _log_of(s, "metrics.peasant_contentment", "defeat")
 	assert_eq(lines.size(), 1)
-	assert_eq(int(float(lines[0]["delta"])), -8)
-	assert_eq(Words.text(repo, s, lines[0]["reason"]), "−8: lost %s to the raiders" % _label(town))
+	assert_eq(int(lines[0].delta), -8)
+	assert_eq(Words.text(repo, s, lines[0].reason), "−8: lost %s to the raiders" % _label(town))
 	# clamped at the schema's floor: the reason names what fell
 	var s2 := SuiteData.campaign(repo, 7)
 	s2.metrics["peasant_contentment"] = 5.0
@@ -184,7 +183,7 @@ func test_morale_hit_has_a_reason() -> void:
 	assert_eq(int(s2.metrics["peasant_contentment"]), 0, "5 - 8 clamps to the schema's 0")
 	var lines2 := _log_of(s2, "metrics.peasant_contentment", "defeat")
 	assert_eq(lines2.size(), 1)
-	assert_eq(Words.text(repo, s2, lines2[0]["reason"]), "−5: lost %s to the raiders" % _label(town), "the 5 that fell")
+	assert_eq(Words.text(repo, s2, lines2[0].reason), "−5: lost %s to the raiders" % _label(town), "the 5 that fell")
 	assert_eq(int(ev2[0]["morale"]), 5)
 	# nothing left to fall: no line at all
 	var s3 := SuiteData.campaign(repo, 7)
@@ -225,9 +224,9 @@ func test_every_councillor_opinion_change_has_a_reason() -> void:
 		var c: Character = s.characters[s.council[seat]]
 		var fresh: Array = c.opinion_log.slice(int(before[seat][1]))
 		assert_eq(fresh.size(), 1, seat + " has one opinion change for the loss")
-		for e: Dictionary in fresh:
-			assert_lt(int(e["delta"]), 0, seat + " is not pleased by a lost town")
-			var said := Words.text(repo, s, e["reason"])
+		for e: Change.Entry in fresh:
+			assert_lt(e.delta, 0.0, seat + " is not pleased by a lost town")
+			var said := Words.text(repo, s, e.reason)
 			assert_true(said.begins_with("lost %s to the raiders (opposes, " % _label(town)),
 				seat + "'s change carries its reason: " + said)
 	var told: Array = _of(ev, "defeat_town_lost")[0]["opinion"]

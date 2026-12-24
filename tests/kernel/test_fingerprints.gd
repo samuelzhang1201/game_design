@@ -27,6 +27,10 @@ static func _fields(o: Object) -> Array:
 static func _other(v: Variant) -> Variant:
 	if v is StateRecord:   # a part that may be missing
 		return null
+	if StateRecord.holds_records(v) and v.is_empty():
+		var more: Array = v.duplicate()
+		more.append(v.get_typed_script().new())
+		return more
 	if StateRecord.holds_records(v):   # it takes nothing but records: one goes
 		var fewer: Variant = v.duplicate()
 		fewer.erase(fewer.keys()[0] if fewer is Dictionary else fewer[0])
