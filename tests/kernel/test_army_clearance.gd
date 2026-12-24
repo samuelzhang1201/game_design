@@ -7,7 +7,8 @@ const Play := preload("res://tests/invasion_play.gd")
 ## front of the occupant on the side it came from, FACING it; a unit AT WAR with
 ## it (a host's column, a raider's standing unit) is never gone round - the
 ## column halts in front of it wherever on the road it is met; any other unit is
-## gone round or waited behind, and a column that has waited two days gives way.
+## gone round, gone through where it stands in camp and there is no way round, or
+## waited behind on the march, and a column that has waited two days gives way.
 ## The cases isolate the units they name on open ground (no towns, no slopes,
 ## clear skies); distances are expressed in D.
 
@@ -243,29 +244,45 @@ func _shut_grid() -> void:
 	MarchPath.use(repo, MarchPath.build(repo, 200, 200, 250, bytes))
 
 
-func test_a_column_that_waits_two_days_stops_and_says_the_road_is_blocked() -> void:
+func test_a_column_goes_through_a_friend_in_camp_where_there_is_no_way_round() -> void:
 	_pace(10)
 	var ids := _mine()
 	var s := _alone([ids[0], ids[1]])
 	var o := Vector2i(20000, 20000)
-	var d := _d(ids[0], ids[1])
 	_stand(s, ids[0], o + Vector2i(10000, 0))
 	_stand(s, ids[1], o)
 	_march(s, ids[1], o + Vector2i(20000, 0))
 	_shut_grid()
-	_day(s)
-	assert_eq(String(_entry(s, ids[1])["order"]), ArmySystem.ORDER_MARCH, "the first day it waits; its order stands")
 	for day in 4:
 		_day(s)
-	var e := _entry(s, ids[1])
-	assert_eq(String(e["order"]), ArmySystem.ORDER_GARRISON, "two days waiting: it stops where it stands")
-	assert_eq(String(e["road_blocked_by"]), ids[0])
-	assert_between(_at(s, ids[1]).x - o.x, 10000 - MarchClearance.r8(d) - 12000, 10000 - MarchClearance.r8(d), "short of the hull's entry")
-	assert_false(e.has("halted_by"))
-	var line := Words.text(repo, s, ArmyMarch.arrival_headline(repo, s, ids[1]))
-	assert_true(line.contains("blocked"), line)
-	assert_false(line.contains("{"), line)
+	assert_eq(_at(s, ids[1]), o + Vector2i(20000, 0), "it gets where it was sent")
+	assert_false(_entry(s, ids[1]).has("road_blocked_by"))
+	assert_eq(_at(s, ids[0]), o + Vector2i(10000, 0), "and the friend's camp stays where it was")
 	MarchPath.forget()
+
+
+## A regiment among the camps by the capital, sent off on the first day: the ring round them all
+## lies beyond its own camp, and no way out of it is clear of every one. The days the player is
+## promised count that way round.
+func test_a_regiment_marches_out_from_among_its_own_sides_camps() -> void:
+	var repo2 := Play.open_on_invasion(SuiteData.repo())
+	Weather.forget()
+	var engine := TickEngine.new(repo2)
+	for code: String in ["kelvarn_6th_walbover_regiment_archers", "kelvarn_1st_heavy_walbover_heavy"]:
+		var s := SuiteData.campaign(repo2, 42)
+		var dest := Units.at_m(repo2, s, code) + Vector2i(0, -30000)
+		var to := ArmyRoute.metres_to_pack(repo2, dest)
+		var promised := ArmyRoute.march_days_between(repo2, s, code,
+			ArmyRoute.position_of(repo2, s, Units.row(repo2, code, s)), to)
+		ArmyRoute.set_march(repo2, s, code, to)
+		var days := 0
+		while days < 20:
+			Play.day(engine, s, true)
+			days += 1
+			if String(_entry(s, code)["order"]) != ArmySystem.ORDER_MARCH:
+				break
+		assert_eq(Units.at_m(repo2, s, code), dest, "%s arrives" % code)
+		assert_almost_eq(days, promised, 1, "%s: on the day promised, or the next" % code)
 
 
 func test_of_two_columns_waiting_on_each_other_the_later_code_gives_way() -> void:
@@ -286,6 +303,9 @@ func test_of_two_columns_waiting_on_each_other_the_later_code_gives_way() -> voi
 			break
 	assert_eq(String(_entry(s, b)["order"]), ArmySystem.ORDER_GARRISON, "the later code stops")
 	assert_eq(String(_entry(s, b).get("road_blocked_by", "")), a)
+	var line := Words.text(repo, s, ArmyMarch.arrival_headline(repo, s, b))
+	assert_true(line.contains("blocked"), line)
+	assert_false(line.contains("{"), line)
 	assert_eq(String(_entry(s, a)["order"]), ArmySystem.ORDER_MARCH, "the earlier keeps its order")
 	MarchPath.forget()
 
@@ -576,6 +596,8 @@ func test_spawn_stacks_when_the_rule_is_off() -> void:
 
 ## --- the invasion played ----------------------------------------------------------
 
+## But for a column on its way through a camp of its own side, no two units out of battle end a
+## day inside their clearance.
 func test_the_invasion_keeps_every_pair_clear_each_day_across_a_save() -> void:
 	var repo2 := Play.open_on_invasion(SuiteData.repo())
 	Weather.forget()
@@ -596,6 +618,8 @@ func test_the_invasion_keeps_every_pair_clear_each_day_across_a_save() -> void:
 					continue
 				# a unit in a battle stands by its lines, not by the march's clearance
 				if not BattleSystem.battle_of(s, units[i].code).is_empty() or not BattleSystem.battle_of(s, units[j].code).is_empty():
+					continue
+				if units[i].marching != units[j].marching and not b.enemies(units[i].code, units[j].code):
 					continue
 				var need := units[i].radius + units[j].radius
 				worst = minf(worst, _dist(units[i].at, units[j].at) - float(need))
