@@ -136,13 +136,13 @@ func test_records_migrate_without_loss_or_doubling() -> void:
 
 func test_a_merge_never_fights_a_unit_twice_a_day() -> void:
 	var f := _fixture()
-	f.b2.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+	f.b2.conduct.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
 	BattleDeployment.deploy_day(f.repo, f.state, f.b2)
 	assert_eq(BattleSystem.step_battle(f.repo, f.state, 2).status, "complete")
 	assert_eq(int(f.b2.rounds), 4, "battle 2 has fought today")
 	assert_eq(BattleMerge.day(f.repo, f.state).size(), 1)
 	var s: Dictionary = f.state.battles[0]
-	s.actions = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
+	s.conduct.actions = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
 	var people := _people(f.state)
 	for id: int in [1, 2]:
 		assert_eq(BattleSystem.step_battle(f.repo, f.state, id).events, [])

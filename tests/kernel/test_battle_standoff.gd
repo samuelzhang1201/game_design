@@ -247,7 +247,7 @@ func test_no_round_when_one_side_has_no_participant() -> void:
 
 func test_retreat_wins_over_standoff() -> void:
 	var f := _fixture()
-	f.battle.actions.att = {"kind": "retreat"}
+	f.battle.conduct.actions.att = {"kind": "retreat"}
 	assert_eq(BattleTaskSystem.combat_action(f.repo, f.state, f.battle, f.a).kind, "retreat")
 
 
@@ -276,7 +276,7 @@ func test_lines_close_the_day_somebody_may_attack() -> void:
 	assert_eq(BattleDeployment.line_offset_m(f.repo, f.state, f.battle, f.a), Vector2i(1450, 0))
 	assert_eq(BattleDeployment.line_offset_m(f.repo, f.state, f.battle, f.enemy), Vector2i(-1450, 0))
 	f.battle.rounds = 1
-	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
 	_day(f)
 	assert_eq(_at(f, f.a), Vector2i(3550, 0), "in a lull nobody falls back to the stand-off's line")
 	assert_eq(_at(f, f.enemy), Vector2i(450, 0))
@@ -285,7 +285,7 @@ func test_lines_close_the_day_somebody_may_attack() -> void:
 
 func test_holding_side_does_not_close() -> void:
 	var f := _fixture()
-	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
 	_formed_on_lines(f)
 	for i: int in 4:
 		_day(f)
@@ -297,7 +297,7 @@ func test_holding_side_does_not_close() -> void:
 func test_formed_units_keep_places_once_the_newcomer_forms() -> void:
 	var f := _fixture()
 	var b := String(f.codes[1])
-	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
 	var formed := _formed_on_lines(f)
 	_stand(f, b, Vector2i(3000, 3000))
 	assert_true(BattleContacts.join(f.repo, f.state, 9446, b, "att"))

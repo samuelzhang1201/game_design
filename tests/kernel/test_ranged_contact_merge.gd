@@ -74,7 +74,7 @@ func test_units_out_of_range_and_non_ranged_units_do_not_merge() -> void:
 
 func test_retreating_shooter_does_not_merge() -> void:
 	var f := _fixture()
-	f.a.actions.def.kind = "retreat"
+	f.a.conduct.actions.def.kind = "retreat"
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
 
 
@@ -105,8 +105,8 @@ func test_incompatible_enemy_relations_do_not_merge() -> void:
 func test_source_terms_protect_actual_cross_battle_target() -> void:
 	for source: String in ["a", "b"]:
 		var f := _fixture()
-		f[source].parley.parties = {"att": [f.p1], "def": [f.f2]}
-		f[source].parley.agreed = {"ceasefire": {"policy": "protect"}}
+		f[source].talk.parley.parties = {"att": [f.p1], "def": [f.f2]}
+		f[source].talk.parley.agreed = {"ceasefire": {"policy": "protect"}}
 		assert_eq(BattleMerge.day(f.repo, f.state), [], "Protection follows parties in either source")
 
 

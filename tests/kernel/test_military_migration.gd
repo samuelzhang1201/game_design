@@ -714,8 +714,9 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	assert_true(not imported.talk.parley.is_empty())
 	assert_true(not imported.conduct.formations.is_empty())
 	var row := imported.to_dict()
-	for key: String in battle:
-		assert_eq(row[key], battle[key], key)
+	var drawn := battle.to_dict()
+	for key: String in drawn:
+		assert_eq(row[key], drawn[key], key)
 	assert_eq(StateRecord.save_table(state.regiments), live, "import spends no carried supply or movement")
 	assert_eq(StateRecord.save_table(state.foes), foes, "foreign carried supply and movement are also preserved")
 	assert_eq(state.day_resolution, cursor, "processed battle and substep cursors remain authoritative")

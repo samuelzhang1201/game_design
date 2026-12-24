@@ -38,7 +38,7 @@ func test_a_split_unit_keeps_the_cell_its_children_wait() -> void:
 	assert_eq(battle.att, children)
 	assert_eq(battle.flight.brought.att, children)
 	assert_eq(int(battle.rounds), 3)
-	assert_eq(battle.reports, [{"unit": original, "loss": 9}])
+	assert_eq(battle.extra["reports"], [{"unit": original, "loss": 9}])
 	assert_eq(state.battle_aliases, {"6": 7})
 	assert_eq(state.unit_tasks, tasks)
 	assert_eq(state.king_state.follow_unit, original)

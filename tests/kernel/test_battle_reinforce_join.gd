@@ -45,7 +45,7 @@ func _fixture() -> Dictionary:
 	var f := _meeting(12000)
 	assert_true(BattleContacts.start_battle(f.repo, f.state, f.a, f.enemy, "", []))
 	f["battle"] = f.state.battles[0]
-	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
 	for i: int in 3:
 		_day(f)
 	assert_eq(_at(f, f.a), Vector2i(9000, 0), "the founders stand in their cells")
@@ -120,7 +120,7 @@ func test_a_crowded_or_narrow_place_still_starts_a_battle() -> void:
 	assert_eq(_of_kind(BattleContacts.prepare_day(narrow.repo, narrow.state), "start").size(), 1)
 	narrow["battle"] = BattleSystem.battle_of(narrow.state, narrow.a)
 	assert_eq(narrow.battle.cells, {narrow.a: {"line": 0, "file": 0}, narrow.enemy: {"line": 0, "file": 0}})
-	narrow.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+	narrow.battle.conduct.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
 	for i: int in 2:
 		_day(narrow)
 	assert_eq(BattleEngagement.pairs(narrow.repo, narrow.state, narrow.battle).size(), 1, "and it is fought there")
@@ -258,7 +258,7 @@ func _last_round(f: Dictionary) -> void:
 		"defender_loss_permille": 0, "wounded_share_permille": 0, "attacker_morale": 0, "defender_morale": 0, "rout": "none"}])
 	for stance: Dictionary in f.repo.battle_stances.values():
 		stance["retreat_odds_permille"] = 0
-	f.battle.actions.att = {"kind": "attack"}
+	f.battle.conduct.actions.att = {"kind": "attack"}
 	_day(f)
 	f.battle.rounds = int(f.repo.bal("battle_max_rounds")) - 1
 
@@ -421,7 +421,7 @@ func test_a_unit_kept_in_reserve_does_not_strike() -> void:
 	_last_round(f)
 	f.battle.rounds = 0
 	assert_true(BattleContacts.join(f.repo, f.state, int(f.battle.id), f.b, "att"))
-	f.battle.reserves = {f.b: {"since_day": f.state.absolute_day(), "reason": "held"}}   # as the choice ev_33 "reserve" writes it
+	f.battle.ground.reserves = {f.b: {"since_day": f.state.absolute_day(), "reason": "held"}}   # as the choice ev_33 "reserve" writes it
 	_stand(f, f.b, BattleDeployment.cell_place(f.repo, f.state, f.battle, f.b))
 	_day(f)
 	var rounds: Array = BattleSystem.step_battle(f.repo, f.state, int(f.battle.id)).events.filter(func(e: Dictionary) -> bool: return e.kind == "round")
@@ -484,11 +484,11 @@ func test_a_worn_unit_that_meets_the_foe_does_not_lose_it_for_the_friend_beside_
 
 func test_a_reserve_with_a_foe_opposite_defends_itself() -> void:
 	var f := _fixture()
-	f.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
-	f.battle.reserves = {f.a: {"since_day": f.state.absolute_day(), "reason": "held"}}
+	f.battle.conduct.actions = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
+	f.battle.ground.reserves = {f.a: {"since_day": f.state.absolute_day(), "reason": "held"}}
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	_day(f)
 	var fights := BattleEngagement.pairs(f.repo, f.state, f.battle)
 	assert_eq([fights.size(), fights[0].att, fights[0].def], [1, f.a, f.enemy])
-	f.battle.actions.def.kind = "hold"
+	f.battle.conduct.actions.def.kind = "hold"
 	assert_eq(BattleEngagement.pairs(f.repo, f.state, f.battle), [] as Array[Dictionary], "it strikes nobody by itself")
