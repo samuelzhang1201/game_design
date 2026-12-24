@@ -8,8 +8,8 @@ extends Control
 ## sealed (WarRoomPointer.orders), redrawn from the state so it
 ## follows its piece. Takes no mouse.
 
-var _ink: Dictionary = {}
-var _look: Dictionary = {}
+var _ink: WarPlanInk   # what is in the hand now, screen px; null: nothing
+var _look: WarPlanDraw
 var _handles := PackedVector2Array()
 var _chalk := Color.WHITE
 var _handle_r := 7.0
@@ -20,8 +20,8 @@ var _exit: Dictionary = {}   # {at, dir, text}: where the road leaves the sheet
 var _exit_px := 18
 var _exit_halo_px := 5
 var _exit_halo_alpha := 0.85
-var _orders: Dictionary = {}   # the marches' arrows, WarPlanInk's parts in screen px
-var _orders_look: Dictionary = {}
+var _orders: WarPlanInk   # the marches' arrows, screen px; null: none
+var _orders_look: WarPlanDraw
 var _gold := Color.GOLD
 var _road_w := 6.0
 var _road_dash := 16.0
@@ -29,7 +29,7 @@ var _slope: Array = []   # barrier bars where the ground is too steep to climb: 
 var _slope_look: Dictionary = {}   # {colour, width}
 
 
-func show_live(ink: Dictionary, look: Dictionary, handles: PackedVector2Array, chalk: Color, handle_r: float,
+func show_live(ink: WarPlanInk, look: WarPlanDraw, handles: PackedVector2Array, chalk: Color, handle_r: float,
 		p_facing: Dictionary = {}, facing_len := 14.0) -> void:
 	# the wax tooth's UVs run past 1 across a stroke: it tiles (a sampling rule, not a look)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
@@ -59,9 +59,9 @@ func show_road(road: Array, gold: Color, width: float, dash: float, p_exit_mark:
 
 
 ## Every march's blue crayon arrow, UNDER the pending march and the supply
-## road.
-func show_orders(ink: Dictionary, look: Dictionary) -> void:
-	if ink.is_empty() and _orders.is_empty():
+## road. `null`: none.
+func show_orders(ink: WarPlanInk, look: WarPlanDraw) -> void:
+	if ink == null and _orders == null:
 		return
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_orders = ink
@@ -85,8 +85,8 @@ func slope_bars() -> Array:
 	return _slope
 
 
-## The marches' arrows drawn now (tests read them).
-func orders_ink() -> Dictionary:
+## The marches' arrows drawn now, null for none (tests read them).
+func orders_ink() -> WarPlanInk:
 	return _orders
 
 
@@ -106,9 +106,9 @@ func facing() -> Dictionary:
 
 
 func clear_live() -> void:
-	if _ink.is_empty() and _handles.is_empty() and _facing.is_empty() and _road.is_empty() and _exit.is_empty():
+	if _ink == null and _handles.is_empty() and _facing.is_empty() and _road.is_empty() and _exit.is_empty():
 		return
-	_ink = {}
+	_ink = null
 	_handles = PackedVector2Array()
 	_facing = {}
 	_road = []
@@ -118,13 +118,13 @@ func clear_live() -> void:
 
 ## True while anything is drawn (tests read it).
 func drawing() -> bool:
-	return not _ink.is_empty() or not _handles.is_empty() or not _facing.is_empty() or not _road.is_empty() \
-		or not (_orders.get("crayon", []) as Array).is_empty() or not _slope.is_empty()
+	return _ink != null or not _handles.is_empty() or not _facing.is_empty() or not _road.is_empty() \
+		or (_orders != null and not _orders.is_empty()) or not _slope.is_empty()
 
 
 func _draw() -> void:
-	if not _orders.is_empty() and not _orders_look.is_empty():
-		WarPlanDraw.paint(self, _orders, _orders_look)
+	if _orders != null:
+		_orders_look.paint(self, _orders)
 	if not _road.is_empty():
 		var edge := _gold.darkened(0.5)
 		var dashed: Array = []
@@ -136,8 +136,8 @@ func _draw() -> void:
 			draw_polyline(run, _gold, _road_w, true)
 	if not _exit.is_empty():
 		_draw_exit()
-	if not _ink.is_empty():
-		WarPlanDraw.paint(self, _ink, _look)
+	if _ink != null:
+		_look.paint(self, _ink)
 	_draw_slope()   # over every crayon, the pending one too: one stacking for draft and pending
 	for h in _handles:
 		draw_circle(h, _handle_r, Color(_chalk, 0.35))
@@ -180,13 +180,10 @@ func _draw_exit() -> void:
 	draw_colored_polygon(tri, _gold.darkened(0.5))
 	var inner := PackedVector2Array([at, back + side * 0.6, back - side * 0.6])
 	draw_colored_polygon(inner, _gold)
-	var font: Font = _look.get("font") if _look.get("font") != null else ThemeDB.fallback_font
+	var font := _look.font if _look.font != null else ThemeDB.fallback_font
 	var text := String(_exit["text"])
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _exit_px).x
 	# the name is ink lifted just above the road, running inward from the arrowhead
 	var pos := Vector2(back.x - d.x * 10.0 - (w if d.x > 0.0 else 0.0), back.y - _road_w * 2.2 - 2.0)
-	var colours: Dictionary = _look.get("colours", {})
-	var ink: Color = colours.get("ink", _gold.darkened(0.6))
-	var halo: Color = _look.get("halo", Color.WHITE)
-	DrawText.halo(self, font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, _exit_px, _exit_halo_px, Color(halo, _exit_halo_alpha))
-	DrawText.line(self, font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, _exit_px, ink)
+	DrawText.halo(self, font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, _exit_px, _exit_halo_px, Color(_look.halo, _exit_halo_alpha))
+	DrawText.line(self, font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, _exit_px, _look.colours["ink"])

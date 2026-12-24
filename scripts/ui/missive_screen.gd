@@ -259,7 +259,7 @@ func _fill_desk() -> void:
 	_fill_orders(m)
 
 
-## The letter's orders (MissiveLog.actions_of), a button each, as a card's
+## The letter's orders (MissiveLog.actions_of), a button each below its facts on the same scroll, as a card's
 ## orders are drawn (MapDetailPanel._fill_orders): grey with the refusal as its
 ## tooltip when the kernel would refuse it now.
 func _fill_orders(m: Dictionary) -> void:

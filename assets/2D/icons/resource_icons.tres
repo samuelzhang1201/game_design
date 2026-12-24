@@ -39,10 +39,6 @@
 [ext_resource type="Texture2D" path="res://assets/2D/icons/resources/tag_aquatic.png" id="37_uvm3f"]
 [ext_resource type="Texture2D" path="res://assets/2D/icons/resources/tag_educational.png" id="38_k2iuu"]
 [ext_resource type="Texture2D" path="res://assets/2D/icons/resources/manor_value.png" id="39_vn5tr"]
-[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/clock_pause.png" id="40_f4orr"]
-[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/clock_play.png" id="41_lb601"]
-[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/clock_fast.png" id="42_0g7fh"]
-[ext_resource type="Texture2D" path="res://assets/2D/icons/resources/clock_faster.png" id="43_o3o3l"]
 [ext_resource type="Texture2D" path="res://assets/2D/icons/resources/menu.png" id="44_kbuvh"]
 [ext_resource type="Texture2D" path="res://assets/2D/icons/resources/towns.png" id="45_xaruo"]
 [ext_resource type="Texture2D" path="res://assets/2D/icons/resources/country.png" id="46_kjyh8"]
@@ -150,11 +146,6 @@ textures = Dictionary[String, Texture2D]({
 "cavalry": ExtResource("14_bn0pf"),
 "church_opinion": ExtResource("11_pb3jq"),
 "citadel": ExtResource("18_x1ltw"),
-"clock_fast": ExtResource("42_0g7fh"),
-"clock_faster": ExtResource("43_o3o3l"),
-"clock_pause": ExtResource("40_f4orr"),
-"clock_play": ExtResource("41_lb601"),
-"country": ExtResource("46_kjyh8"),
 "crown": ExtResource("9_xy1ne"),
 "fleet": ExtResource("16_nr0ro"),
 "grain": ExtResource("3_1d1v0"),

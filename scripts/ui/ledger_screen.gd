@@ -56,10 +56,7 @@ func _ready() -> void:
 	%Close.pressed.connect(close)
 	%Front.pressed.connect(func() -> void: _view.front_view())
 	%Back.pressed.connect(back)
-	if UiPalette.war_table():
-		WarTable.ink_column(_column)
-	else:
-		WarTable.leather_column(_column, 16)
+	WarTable.ink_column(_column)
 	_card.ask_enabled = true
 	_card.ask_requested.connect(func(text: String) -> void: ask_requested.emit(text))
 	_card.host_requested.connect(func() -> void: host_requested.emit())

@@ -161,7 +161,6 @@ desktop's address; other flags pass through to generate.py. Edits are not split:
 | `biomes` | satellite T- tiles → `assets/biomes/<key>.png` (1024 px, seamless) |
 | `arms` | A- → `assets/2D/arms/<pack>/<key>.png` (256 px; `ARMS_PACK=<id>`, default the `data/world/maps.csv` default pack via `tools/packs.py`) |
 | `app_icon` | X-01 → `icon.png` (1024 px, full bleed) |
-| `title` | U-27 → `assets/2D/ui/panels/frame.png` (1792×1008, the render as it is) |
 
 Every file is sized by its USE (design px × the ~3x largest window scale), never one size for all.
 

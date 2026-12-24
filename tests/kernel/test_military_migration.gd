@@ -621,8 +621,8 @@ func test_main_v7_import_preserves_identity_receipts_and_completed_organization(
 			cohort_id = id
 			break
 	assert_ne(cohort_id, "")
-	var changes := [{"cohort_id": cohort_id, "from": "fit", "to": "dead", "count": 10}]
-	var receipt := {"kind": "transition", "payload": changes, "reason": "recorded battle loss", "tick": 1}
+	var changes: Array[MenMove.OfCohort] = [MenMove.OfCohort.new(cohort_id, "fit", "dead", 10)]
+	var receipt := {"kind": "transition", "payload": StateRecord.save_list(changes), "reason": "recorded battle loss", "tick": 1}
 	saved.military_events["saved-loss"] = GameState.encode_values(receipt)
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(saved)))
 	var equipment: Dictionary = GameState.whole(state.army_roster)
@@ -739,7 +739,7 @@ func test_main_v7_malformed_receipt_refuses_before_publishing_any_candidate() ->
 			break
 	assert_ne(cohort_id, "")
 	var valid_request := {"kind": "transition", "changes": [
-		{"cohort_id": cohort_id, "from": "fit", "to": "dead", "count": 1}], "reason": "saved loss"}
+		MenMove.OfCohort.new(cohort_id, "fit", "dead", 1).to_dict()], "reason": "saved loss"}
 	for request: Variant in [valid_request, []]:
 		var candidate: Dictionary = saved.duplicate(true)
 		candidate.military_events.bad = GameState.encode_values({"request": request, "result": 42})

@@ -38,7 +38,7 @@ func _add_unit(code: String, kingdom: String, count: int, identity: String) -> v
 func _capture(id: String, cohort: String = "source") -> Dictionary:
 	return PrisonerSystem.capture(repo, state, {"capture_id": id, "battle_id": 52,
 		"participants": {"holder": 1}, "reason": "Surrender accepted",
-		"changes": [{"cohort_id": cohort, "from": "fit", "to": "captured_current", "count": 3}]})
+		"changes": [MenMove.OfCohort.new(cohort, "fit", "captured_current", 3)]})
 
 func test_noble_cadre_capture_moves_opinion_once() -> void:
 	assert_false(_capture("c1").has("error"))

@@ -1,9 +1,7 @@
 class_name TopBar
 extends Control
 ## The top resource strip: the date and the clock left, the purses in the middle, MENU
-## right, and (leather chrome only) a pending-event badge floating just below the bar's right end
-## (outside the strip, so a visible badge never widens the bar past its
-## frame inset). Self-wiring: handles the session's &"revision" and &"month_closed"
+## right. Self-wiring: handles the session's &"revision" and &"month_closed"
 ## (the kernel's events), so screens just instance it.
 ##
 ## TWO PURSES, told apart at a glance: the crown's —
@@ -33,8 +31,6 @@ const MONTHLY := {
 	"lord_gold": ["lord", "tax"], "lord_strategic": ["lord", "strategic"],
 	"lord_civil": ["lord", "civil"],
 }
-## The clock's and MENU's height: one purse row, never the whole strip.
-const BUTTON_H := 26.0
 
 var _value_labels: Dictionary = {}
 var _delta_labels: Dictionary = {}
@@ -52,8 +48,7 @@ func _enter_tree() -> void:
 ## The bar is laid out in scenes/hud/top_bar.tscn (the look is
 ## edited in the editor) — the brass dial, the four studs, the tally board
 ## with its two named rows of pools, Menu — dressed for THE WAR TABLE. This
-## only finds its nodes, wires them and fills them; under ui_war_table 0 it
-## puts the leather on them instead (_dress_leather).
+## only finds its nodes, wires them and fills them.
 func _ready() -> void:
 	for m: String in ORDER + LORD:
 		var cell := %Purses.get_node("Cell_" + m) as HBoxContainer
@@ -68,8 +63,6 @@ func _ready() -> void:
 	%MenuButton.pressed.connect(func() -> void: session.menu_requested.emit())
 	%Purses.get_node("CrownNameBox").gui_input.connect(_on_crown_input)
 	(_clock_buttons[1] as Button).tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.top.play", {"seconds": "%.1f" % session.kernel.data.bal("time_day_seconds")})
-	if not UiPalette.war_table():
-		_dress_leather()
 	session.clock.speed_changed.connect(func(_s: int) -> void: _refresh_clock())
 	session.clock.held_changed.connect(func(_h: bool) -> void: _refresh_clock())
 	_refresh_clock()
@@ -84,59 +77,6 @@ func _on_crown_input(event: InputEvent) -> void:
 		session.realm_card_requested.emit()
 		accept_event()
 
-## The leather chrome (balance ui_war_table 0): a leather
-## strip, the arms beside the date, the clock and Menu as dark chips wearing
-## their painted art, the purses with no board under them.
-func _dress_leather() -> void:
-	%Bar.add_theme_stylebox_override("panel", load("res://assets/2D/ui/panels/styles/leather_bar.tres"))
-	%DateDial.visible = false
-	for key in ["font_color", "font_shadow_color"]:
-		%DateLabel.remove_theme_color_override(key)
-	%DateLabel.remove_theme_constant_override("shadow_offset_y")
-	%DateLabel.add_theme_font_size_override("font_size", 16)
-	%EventChip.add_theme_stylebox_override("normal", UiPalette.chip_style())
-	var arts := {0: ["||", "clock_pause"], 1: [">", "clock_play"],
-		2: ["%dx" % int(session.kernel.data.bal("time_speed_fast")), "clock_fast"],
-		4: ["%dx" % int(session.kernel.data.bal("time_speed_faster")), "clock_faster"]}
-	for speed: int in _clock_buttons:
-		var b: Button = _clock_buttons[speed]
-		for key in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-			b.remove_theme_color_override(key)
-		b.custom_minimum_size = Vector2(32, 0)
-		b.text = String(arts[speed][0])
-		UiPalette.compact_button(b, BUTTON_H, 13)
-		_art_button(b, String(arts[speed][1]))
-	%TallyBoard.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	var menu: Button = %MenuButton
-	for key in ["font_color", "font_hover_color"]:
-		menu.remove_theme_color_override(key)
-	menu.icon = null
-	menu.text = __menu_word()
-	UiPalette.compact_button(menu, BUTTON_H, 14, 10.0)
-	UiPalette.command_button(menu)
-	_art_button(menu, "menu", true)
-
-## The menu button's word on the leather chrome: the scene's, in capitals.
-func __menu_word() -> String:
-	return Words.say(session.kernel.data, session.kernel.state, "ui.scene.hud.top_bar.bar.row.menubutton.text").to_upper()
-
-## A button that shows its key's painted art in place of its text, when the
-## art is installed; the text stays as the fallback and the tooltip.
-func _art_button(b: Button, key: String, keep_text := false) -> void:
-	var tex := ResourceIcon.texture_of(key)
-	if tex == null:
-		return
-	b.icon = tex
-	b.add_theme_constant_override("icon_max_width", int(BUTTON_H - 4.0))
-	if keep_text:
-		# A scroll alone at this size reads as a tick mark: icon and word together.
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		return
-	b.expand_icon = true
-	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.text = ""
-	b.custom_minimum_size = Vector2(BUTTON_H + 6.0, BUTTON_H)
-
 ## The strip's real height: its panel's minimum, never less than the scene's.
 func bar_height() -> float:
 	return maxf(offset_bottom, %Bar.get_combined_minimum_size().y)
@@ -150,27 +90,21 @@ func _notification(what: int) -> void:
 ## The bar's own lines in the current language: the play button's tooltip and
 ## every figure's (again on a language change).
 func reword() -> void:
-	if not UiPalette.war_table():
-		(%MenuButton as Button).text = __menu_word()
 	(_clock_buttons[1] as Button).tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.top.play", {"seconds": "%.1f" % session.kernel.data.bal("time_day_seconds")})
 	refresh()
 
 func refresh() -> void:
 	if session.kernel.state == null:
 		return
-	%DateLabel.text = Words.text(session.kernel.data, session.kernel.state, Calendar.date(session.kernel.state.tick, session.kernel.state.day))
-	if %DateDial.visible:
-		# the day on the brass, the season and year on the wood
-		%DateDial.set_day(session.kernel.state.day, %DateLabel.text)
-		%DateLabel.text = Words.say(session.kernel.data, session.kernel.state, "calendar.season_year",
-			{"season": Calendar.season_name(session.kernel.state.tick), "year": Calendar.year_of(session.kernel.state.tick)})
-	# The crown's arms fly beside the date and mark the
-	# lord's purse; without art the purse keeps the realm's colour and the
+	# the day on the brass (its tooltip the full date), the season and year on the wood
+	%DateDial.set_day(session.kernel.state.day,
+		Words.text(session.kernel.data, session.kernel.state, Calendar.date(session.kernel.state.tick, session.kernel.state.day)))
+	%DateLabel.text = Words.say(session.kernel.data, session.kernel.state, "calendar.season_year",
+		{"season": Calendar.season_name(session.kernel.state.tick), "year": Calendar.year_of(session.kernel.state.tick)})
+	# The crown's arms mark the lord's purse; without art the purse keeps the realm's colour and the
 	# house's initial.
 	var family := MapManors.crown(session.kernel.state)
 	var arms := HouseArms.texture_of_house(session.kernel.data, session.kernel.state, family)
-	%DateArms.visible = arms != null and not %DateDial.visible
-	%DateArms.set_texture(arms)
 	%LordCrest.set_arms(MapPalette.color_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm")),
 		family.substr(0, 1).to_upper())
 	%LordCrest.set_texture(arms)
@@ -193,9 +127,6 @@ func refresh() -> void:
 			dl.text = __a_month(delta) if delta != 0 else ""
 			dl.add_theme_color_override("font_color",
 				UiPalette.good_color() if delta > 0 else UiPalette.bad_color())
-	# On the war table the waiting event is its presenter's bubble by the seal;
-	# the chip is the leather chrome's.
-	%EventChip.visible = not session.kernel.state.pending_event.is_empty() and not UiPalette.war_table()
 	# What the month brings (RealmEconomy.purses). Right after the month's
 	# settlement every province's line is stale and the first read recomputes
 	# the realm (~9 ms): a settled month shows its report's
@@ -278,9 +209,6 @@ func crown_mark() -> Control:
 
 func lord_crest() -> HeraldicShield:
 	return %LordCrest
-
-func date_arms() -> HeraldicShield:
-	return %DateArms
 
 ## Test seams: a pool's value label, its whole cell, and the purse grid.
 func value_label(metric: String) -> Label:

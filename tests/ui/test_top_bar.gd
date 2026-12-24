@@ -1,25 +1,19 @@
 extends SessionTest
-## TopBar: the date, the purses with this tick's deltas and a pending-event
-## chip.
+## TopBar: the date and the purses with this tick's deltas.
 
 func _bar() -> TopBar:
 	var t: TopBar = load("res://scenes/hud/top_bar.tscn").instantiate()
 	add_child_autofree(t)
 	return t
 
-## The crown's generated arms mark the lord's purse and
-## fly beside the date (off THE WAR TABLE only).
-func test_the_crowns_arms_mark_the_lords_purse_and_the_date() -> void:
+## The crown's generated arms mark the lord's purse.
+func test_the_crowns_arms_mark_the_lords_purse() -> void:
 	session.run(&"start_campaign", [42])
 	var bar := _bar()
 	await wait_process_frames(2)
 	var arms := HouseArms.texture_of_house(session.kernel.data, session.kernel.state, MapManors.crown(session.kernel.state))
 	assert_not_null(arms, "the crown has arms")
 	assert_same(bar.lord_crest().texture, arms)
-	assert_same(bar.date_arms().texture, arms)
-	# THE WAR TABLE: the brass dial takes the date's place and the
-	# arms stay on the tally board's house row alone (twice is noise).
-	assert_eq(bar.date_arms().visible, not UiPalette.war_table())
 
 func test_shows_tick_deltas_from_current_report() -> void:
 	session.run(&"start_campaign", [42])
@@ -30,23 +24,6 @@ func test_shows_tick_deltas_from_current_report() -> void:
 		"income always moves treasury, so its delta column is filled")
 	assert_true(t.delta_text("treasury").begins_with("+")
 		or t.delta_text("treasury").begins_with("-"))
-
-func test_event_chip_tracks_pending_event() -> void:
-	session.run(&"start_campaign", [42])
-	session.run(&"next_tick")
-	if not session.kernel.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
-	var t := _bar()
-	await wait_process_frames(1)
-	assert_false(t.find_child("EventChip", true, false).visible)
-	session.fixture(func(st: GameState) -> Variant: return session.kernel.engine.events._fire("ev_01", st))
-	t.refresh()
-	assert_eq(t.find_child("EventChip", true, false).visible, not UiPalette.war_table(),
-		"a pending event shows the chip — on the leather; the war table's seal bubble says it")
-	session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
-	await wait_process_frames(1)
-	assert_false(t.find_child("EventChip", true, false).visible,
-		"resolving the event (state_changed) hides the chip again")
 
 ## Icons instead of words, each with a floating
 ## tooltip; the values keep their seams.
@@ -68,18 +45,14 @@ func test_the_clock_buttons_set_the_speed_and_the_date_reads_the_day() -> void:
 	var t := _bar()
 	await wait_process_frames(1)
 	assert_string_contains(t.find_child("DateLabel", true, false).text, "Year 1")
-	if UiPalette.war_table():
-		# THE WAR TABLE: the day on the brass dial (its tooltip the full date),
-		# the season and year written beside it
-		var dial: BrassDial = t.find_child("DateDial", true, false)
-		assert_not_null(dial, "the date is a brass dial")
-		assert_eq(dial.day, session.kernel.state.day)
-		assert_eq(dial.tooltip_text, Words.text(null, null, Calendar.date(session.kernel.state.tick, session.kernel.state.day)))
-		assert_string_contains(t.find_child("DateLabel", true, false).text,
-			Calendar.season_name(session.kernel.state.tick))
-	else:
-		assert_eq(t.find_child("DateLabel", true, false).text,
-			Words.text(null, null, Calendar.date(session.kernel.state.tick, session.kernel.state.day)))
+	# the day on the brass dial (its tooltip the full date), the season and
+	# year written beside it
+	var dial: BrassDial = t.find_child("DateDial", true, false)
+	assert_not_null(dial, "the date is a brass dial")
+	assert_eq(dial.day, session.kernel.state.day)
+	assert_eq(dial.tooltip_text, Words.text(null, null, Calendar.date(session.kernel.state.tick, session.kernel.state.day)))
+	assert_string_contains(t.find_child("DateLabel", true, false).text,
+		Calendar.season_name(session.kernel.state.tick))
 	assert_not_null(t.clock_button(0))
 	assert_not_null(t.clock_button(1))
 	assert_not_null(t.clock_button(2))

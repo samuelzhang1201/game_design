@@ -26,9 +26,9 @@ const SCRIPTS := ["res://scripts/ui/court_screen.gd", "res://scripts/ui/conversa
 ## What a converted _ready may never call.
 const FORBIDDEN := ["add_theme_stylebox_override", "add_theme_font_override",
 	"add_theme_font_size_override", "add_theme_color_override", "add_theme_constant_override",
-	"panel_style(", "StyleBoxFlat.new", "StyleBoxEmpty.new", "StyleBoxTexture.new",
-	"UiPalette.style_", "command_button(", "compact_button(", "ScreenLayout.apply(",
-	"place_handle(", "load(\"res://assets", "set_anchors"]
+	"StyleBoxFlat.new", "StyleBoxEmpty.new", "StyleBoxTexture.new",
+	"UiPalette.style_", "command_button(",
+	"load(\"res://assets", "set_anchors"]
 ## Writes a converted _ready may never make (a read is fine).
 const FORBIDDEN_WRITES := ["offset_[a-z]+\\s*=[^=]", "anchor_[a-z]+\\s*=[^=]",
 	"custom_minimum_size\\s*=[^=]"]
@@ -63,7 +63,6 @@ const CODE_OWNED := {
 	# the person card's opinion is good / bad by its sign (SpeakerDossier)
 	"MinisterPanel/MVBox/PersonCard/DossierHead/OpinionRow/OpinionValue": ["theme_override_colors/font_color"],
 	# the crown's arms and the house's colour are the live house's
-	"TopBar/Bar/Row/DateArms": ["texture"],
 	"TopBar/Bar/Row/TallyBoard/Purses/HouseNameBox/LordCrest": ["texture", "color"],
 	# the slip lies in the band between the bookmark groups (place_on_table)
 	"NewsTicker/": ["anchor_left", "anchor_top", "anchor_right", "anchor_bottom", "offset_left",

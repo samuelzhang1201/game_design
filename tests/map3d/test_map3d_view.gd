@@ -29,22 +29,9 @@ func before_all() -> void:
 ## Tests that write rivers.json beside the fixture scene leave nothing
 ## behind even when an assert fails before their own cleanup line.
 func after_each() -> void:
-	if _table_was >= 0.0:
-		UiPalette.data().balance["ui_war_table"] = _table_was
-		session.kernel.data.balance["ui_war_table"] = _table_was   # MapPalette reads the session's
-		_table_was = -1.0
 	if FileAccess.file_exists(_rivers_json):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_rivers_json))
 
-
-## The map's own compass is drawn on both looks: map_compass_size_px under the
-## leather, map_compass_size_px_table on the war table.
-var _table_was := -1.0
-
-func _leather() -> void:
-	_table_was = UiPalette.data().bal("ui_war_table")
-	UiPalette.data().balance["ui_war_table"] = 0.0
-	session.kernel.data.balance["ui_war_table"] = 0.0
 
 func _view(path: String = _fixture) -> Map3DView:
 	var v := map_view(path)
@@ -635,10 +622,10 @@ func test_the_hud_is_over_the_view_and_the_compass_turns_it_north() -> void:
 	v.activate()
 	var hud := v.get_node("Hud") as Map3DHud
 	assert_not_null(hud)
-	# on the war table it sits inside the map's top-left, 1.2x the table's 104 px
+	# it sits inside the map's top-left
 	var m := session.kernel.data.bal("map_compass_margin_px")
-	assert_eq(hud.compass_rect(), Rect2(Vector2(m, m), Vector2.ONE * session.kernel.data.bal("map_compass_size_px_table")))
-	assert_eq(session.kernel.data.bal("map_compass_size_px_table"), 125.0)
+	assert_eq(hud.compass_rect(), Rect2(Vector2(m, m), Vector2.ONE * session.kernel.data.bal("map_compass_size_px")))
+	assert_eq(session.kernel.data.bal("map_compass_size_px"), 125.0)
 	_drag(v, MOUSE_BUTTON_MIDDLE, Vector2(80, 0))
 	assert_ne(v.context().cam.yaw, 0.0)
 	var press := InputEventMouseButton.new()
@@ -648,14 +635,6 @@ func test_the_hud_is_over_the_view_and_the_compass_turns_it_north() -> void:
 	v._gui_input(press)
 	v._process(session.kernel.data.bal("map3d_compass_reset_s") + 0.01)
 	assert_almost_eq(v.context().cam.yaw, 0.0, 0.001)
-
-
-func test_the_leather_map_keeps_its_own_compass_size() -> void:
-	_leather()
-	var v := _view()
-	v.activate()
-	var hud := v.get_node("Hud") as Map3DHud
-	assert_eq(hud.compass_rect().size.x, session.kernel.data.bal("map_compass_size_px"))
 
 
 func test_a_compass_press_that_moves_does_not_pan_or_select() -> void:

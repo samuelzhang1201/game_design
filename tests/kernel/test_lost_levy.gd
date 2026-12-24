@@ -87,11 +87,11 @@ func _why() -> String:
 
 ## Everyone of the regiment itself falls; its recruits are not with it.
 func _wipe_out(code: String) -> void:
-	var changes: Array = []
+	var changes: Array[MenMove.OfCohort] = []
 	for id: String in UnitRoster.cohort_ids_of(state, code):
 		var cohort: MilitaryCohort = state.military_cohorts[id]
 		if cohort.stage == "active" and cohort.fit > 0:
-			changes.append({"cohort_id": id, "from": "fit", "to": "dead", "count": cohort.fit})
+			changes.append(MenMove.OfCohort.new(id, "fit", "dead", cohort.fit))
 	assert_false(MilitaryRoster.transition(repo, state, "wiped-out", changes, "fixture last stand").has("error"))
 	assert_eq(MilitaryRoster.living(state, code), 0)
 
@@ -208,7 +208,7 @@ func test_a_levy_ends_when_its_unit_is_no_more() -> void:
 func _lose_the_commander(code: String, to: String) -> void:
 	var cohort := String(state.military_rosters[code].commander_cohort_id)
 	assert_false(MilitaryRoster.transition(repo, state, "officer-lost",
-		[{"cohort_id": cohort, "from": "fit", "to": to, "count": 1}], "fixture officer lost").has("error"))
+		[MenMove.OfCohort.new(cohort, "fit", to, 1)], "fixture officer lost").has("error"))
 	assert_eq(UnitRoster.commander_of(state, code), "")
 
 
@@ -297,9 +297,9 @@ func test_a_levy_whose_people_already_went_home_ends() -> void:
 	_wipe_out(code)
 	var free := int(_books()["free"])
 	assert_false(RecruitmentSystem.recruit(repo, state, _order("levy", "reinforce", code, spare)).has("error"))
-	var changes: Array = []
+	var changes: Array[MenMove.OfCohort] = []
 	for id: String in _levy()["cohort_ids"]:
-		changes.append({"cohort_id": id, "from": "fit", "to": "released", "count": state.military_cohorts[id].fit})
+		changes.append(MenMove.OfCohort.new(id, "fit", "released", state.military_cohorts[id].fit))
 	assert_false(MilitaryRoster.transition(repo, state, "broke", changes, "fixture broke").has("error"))
 	_days(1)
 	assert_eq(_levy()["status"], "ended")

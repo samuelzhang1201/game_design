@@ -71,7 +71,7 @@ func test_ineligible_named_people_never_enter_capturable_cohorts() -> void:
 
 func test_dead_named_person_cannot_be_raised_in_a_new_cohort() -> void:
 	assert_false(Roster.mobilize(repo, state, "raise", [_recruit("one", officer)], "raised officer").has("error"))
-	Roster.transition(repo, state, "death", [{"cohort_id": "one", "from": "fit", "to": "dead", "count": 1}], "killed in battle")
+	Roster.transition(repo, state, "death", [MenMove.OfCohort.new("one", "fit", "dead", 1)], "killed in battle")
 	var before := SaveLoad.state_hash(state)
 	assert_true(Roster.mobilize(repo, state, "resurrect", [_recruit("two", officer)], "invalid re-enlistment").has("error"))
 	assert_eq(SaveLoad.state_hash(state), before)
@@ -109,10 +109,10 @@ func test_captured_commander_loses_appointment_and_release_needs_new_enlistment(
 	if not _assignment_available(): return
 	Roster.mobilize(repo, state, "raise", [_recruit("named", officer)], "raised officer")
 	_assign(code, officer)
-	Roster.transition(repo, state, "capture", [{"cohort_id": "named", "from": "fit", "to": "captured_current", "count": 1}], "captured in battle")
+	Roster.transition(repo, state, "capture", [MenMove.OfCohort.new("named", "fit", "captured_current", 1)], "captured in battle")
 	assert_eq(state.military_rosters[code]["commander_id"], "")
 	assert_true(_assign(code, officer).has("error"))
-	Roster.transition(repo, state, "release", [{"cohort_id": "named", "from": "captured_current", "to": "released", "count": 1}], "ransom fulfilled")
+	Roster.transition(repo, state, "release", [MenMove.OfCohort.new("named", "captured_current", "released", 1)], "ransom fulfilled")
 	assert_true(_assign(code, officer).has("error"), "civilian does not automatically return")
 	assert_false(Roster.mobilize(repo, state, "reraise", [_recruit("new", officer)], "paid re-enlistment").has("error"))
 	assert_false(_assign(code, officer).has("error"))

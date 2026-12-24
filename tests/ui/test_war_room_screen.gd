@@ -4,7 +4,6 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## its sheets, its pieces, the margin, the board on the easel.
 
 func test_the_tab_lays_the_home_provinces_sheet_over_the_map() -> void:
-	assert_false("WAR ROOM" in BottomBar.PLACEHOLDER_TABS, "the completed room stays available when placeholders are hidden")
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_seconds(session.kernel.data.bal("war_unroll_s") + 0.1)   # the room comes down over that time
@@ -19,6 +18,25 @@ func test_the_tab_lays_the_home_provinces_sheet_over_the_map() -> void:
 	var row: Dictionary = session.kernel.data.provinces[home]
 	var at := Vector2(float(row["center_x"]), float(row["center_y"]))
 	assert_eq(screen.view().sheet_index(), WarSheets.sheet_of(session.kernel.data, at))
+
+
+## The left column slides away when its card closes; the room opened meanwhile stands where it always does.
+func test_the_room_stands_in_its_place_while_a_card_slides_away() -> void:
+	session.kernel.data.balance["ui_column_slide_seconds"] = 2.0   # long enough to open the room in the middle
+	var r: GameRoot = await _court()
+	for stage: GameShell.State in [GameShell.State.COURT, GameShell.State.CONVERSATION]:
+		r._switch_to(stage)
+		await wait_process_frames(3)
+		var column := r.reign_screen().left_column()
+		var place := r.tools.war_room_rect()
+		column.visible = true
+		ScreenLayout.slide_column(column, false)
+		await wait_seconds(0.8)
+		assert_lt(column.global_position.x, place.position.x, "the column is on its way out")
+		r.bottom_bar().button("WAR ROOM").pressed.emit()
+		await wait_process_frames(2)
+		assert_eq(r.war_room_screen().get_global_rect(), place, "on %s" % GameShell.State.keys()[stage])
+		r.war_room_screen().close()
 
 
 func test_the_tab_again_closes_it_and_another_tab_closes_it_too() -> void:

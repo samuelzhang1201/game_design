@@ -36,17 +36,17 @@ func test_600_and_700_unique_participants_and_wounded_captives() -> void:
 	report.enroll(f.state, f.battle, f.code, "att")
 	var id := String(f.code) + ":common"
 	assert_false(MilitaryRoster.transition(f.repo, f.state, "600-losses", [
-		{"cohort_id": id, "from": "fit", "to": "wounded", "count": 78},
-		{"cohort_id": id, "from": "fit", "to": "dead", "count": 35},
-		{"cohort_id": String(f.code) + ":noble", "from": "fit", "to": "wounded", "count": 12},
-		{"cohort_id": String(f.code) + ":noble", "from": "fit", "to": "dead", "count": 5}], "Authored conservation example").has("error"))
+		MenMove.OfCohort.new(id, "fit", "wounded", 78),
+		MenMove.OfCohort.new(id, "fit", "dead", 35),
+		MenMove.OfCohort.new(String(f.code) + ":noble", "fit", "wounded", 12),
+		MenMove.OfCohort.new(String(f.code) + ":noble", "fit", "dead", 5)], "Authored conservation example").has("error"))
 	var prisoners: GDScript = load("res://scripts/kernel/prisoner_system.gd")
 	assert_false(prisoners.capture(f.repo, f.state, {"capture_id": "example-60", "battle_id": 5551,
 		"round": 1, "participants": {f.enemy: 1}, "reason": "Sixty intercepted survivors",
-		"changes": [{"cohort_id": id, "from": "fit", "to": "captured_current", "count": 37},
-			{"cohort_id": id, "from": "wounded", "to": "captured_current", "count": 18},
-			{"cohort_id": String(f.code) + ":noble", "from": "fit", "to": "captured_current", "count": 3},
-			{"cohort_id": String(f.code) + ":noble", "from": "wounded", "to": "captured_current", "count": 2}]}).has("error"))
+		"changes": [MenMove.OfCohort.new(id, "fit", "captured_current", 37),
+			MenMove.OfCohort.new(id, "wounded", "captured_current", 18),
+			MenMove.OfCohort.new(String(f.code) + ":noble", "fit", "captured_current", 3),
+			MenMove.OfCohort.new(String(f.code) + ":noble", "wounded", "captured_current", 2)]}).has("error"))
 	var totals: Dictionary = report.tally(f.state, f.battle)["att"]
 	assert_eq(totals, {"participants": 600, "fit": 430, "wounded": 70, "dead": 40, "captured": 60, "released": 0})
 	assert_eq(report.tally(f.state, f.battle, "commoner").att, {"participants": 540, "fit": 390, "wounded": 60, "dead": 35, "captured": 55, "released": 0})
@@ -104,7 +104,7 @@ func test_shared_meal_phase_charges_current_holder_once() -> void:
 	var prisoners: GDScript = load("res://scripts/kernel/prisoner_system.gd")
 	assert_false(prisoners.capture(f.repo, f.state, {"capture_id": "meal-captives", "battle_id": 5551,
 		"round": 0, "participants": {f.enemy: 1}, "reason": "Receiving prisoners before meal",
-		"changes": [{"cohort_id": String(f.code) + ":common", "from": "fit", "to": "captured_current", "count": 60}]}).has("error"))
+		"changes": [MenMove.OfCohort.new(String(f.code) + ":common", "fit", "captured_current", 60)]}).has("error"))
 	var expected := ArmyStores.day_bite(ArmyStores.supply_use(f.repo, Units.row(f.repo, f.enemy, f.state), f.state), 30)
 	ai.eat_day(f.repo, f.state)
 	assert_eq(int(f.state.foes[f.enemy].supplies), maxi(0, enemy_before - expected))
@@ -133,13 +133,11 @@ func test_departed_personnel_do_not_take_another_battles_losses() -> void:
 	var f := _fixture()
 	report.enroll(f.state, f.battle, f.code, "att")
 	report.leave(f.state, f.battle, f.code)
-	assert_false(MilitaryRoster.transfer_units(f.repo, f.state, "elsewhere-deaths", [{"unit_code": f.code,
-		"from": "fit", "to": "dead", "count": 10}], "Losses after leaving this battlefield").has("error"))
+	assert_false(MilitaryRoster.transfer_units(f.repo, f.state, "elsewhere-deaths", [MenMove.OfUnit.new(f.code, "fit", "dead", 10)], "Losses after leaving this battlefield").has("error"))
 	assert_eq(report.tally(f.state, f.battle).att.dead, 0)
 	assert_eq(report.tally(f.state, f.battle).att.fit, 600)
 	report.enroll(f.state, f.battle, f.code, "att")
-	assert_false(MilitaryRoster.transfer_units(f.repo, f.state, "here-deaths", [{"unit_code": f.code,
-		"from": "fit", "to": "dead", "count": 5}], "Losses after rejoining this battlefield").has("error"))
+	assert_false(MilitaryRoster.transfer_units(f.repo, f.state, "here-deaths", [MenMove.OfUnit.new(f.code, "fit", "dead", 5)], "Losses after rejoining this battlefield").has("error"))
 	var totals: Dictionary = report.tally(f.state, f.battle).att
 	assert_eq(totals.participants, 600)
 	assert_eq(totals.dead, 5)
@@ -149,9 +147,8 @@ func test_battle_defeat_rescues_custody_before_removing_holder() -> void:
 	var f := _fixture()
 	assert_false(PrisonerSystem.capture(f.repo, f.state, {"capture_id": "held-before-defeat", "battle_id": 5551,
 		"round": 0, "participants": {f.enemy: 1}, "reason": "Enemy held sixty prisoners",
-		"changes": [{"cohort_id": String(f.code) + ":common", "from": "fit", "to": "captured_current", "count": 60}]}).has("error"))
-	assert_false(MilitaryRoster.transfer_units(f.repo, f.state, "holder-wiped", [{"unit_code": f.enemy,
-		"from": "fit", "to": "dead", "count": MilitaryRoster.fit(f.state, f.enemy)}], "The holder is wiped out").has("error"))
+		"changes": [MenMove.OfCohort.new(String(f.code) + ":common", "fit", "captured_current", 60)]}).has("error"))
+	assert_false(MilitaryRoster.transfer_units(f.repo, f.state, "holder-wiped", [MenMove.OfUnit.new(f.enemy, "fit", "dead", MilitaryRoster.fit(f.state, f.enemy))], "The holder is wiped out").has("error"))
 	assert_false(PrisonerSystem.settle_unguarded(f.repo, f.state).has("error"))
 	assert_eq(int(PrisonerSystem.held_counts(f.state, f.enemy).total), 60, "An active battlefield retains controller-based settlement")
 	var result := BattleSystem.step_battle(f.repo, f.state, 5551)
@@ -170,11 +167,9 @@ func test_outside_recovery_then_battle_deaths_never_create_negative_survivors() 
 	cohort.wounded = 20
 	report.enroll(f.state, f.battle, f.code, "att")
 	report.leave(f.state, f.battle, f.code)
-	assert_false(MilitaryRoster.transition(f.repo, f.state, "outside-heal", [{"cohort_id": id,
-		"from": "wounded", "to": "fit", "count": 20}], "Recovery away from this battle").has("error"))
+	assert_false(MilitaryRoster.transition(f.repo, f.state, "outside-heal", [MenMove.OfCohort.new(id, "wounded", "fit", 20)], "Recovery away from this battle").has("error"))
 	report.enroll(f.state, f.battle, f.code, "att")
-	assert_false(MilitaryRoster.transfer_units(f.repo, f.state, "all-die-after-return", [{"unit_code": f.code,
-		"from": "fit", "to": "dead", "count": 600}], "Final casualties in this battle").has("error"))
+	assert_false(MilitaryRoster.transfer_units(f.repo, f.state, "all-die-after-return", [MenMove.OfUnit.new(f.code, "fit", "dead", 600)], "Final casualties in this battle").has("error"))
 	assert_eq(report.tally(f.state, f.battle).att, {"participants": 600, "fit": 0, "wounded": 0, "dead": 600, "captured": 0, "released": 0})
 
 func test_production_day_phases_feed_surrendered_people_only_at_the_new_holder() -> void:
@@ -210,9 +205,8 @@ func test_day_entry_releases_prisoners_after_the_last_guard_is_lost_outside_batt
 	f.state.battles.clear()
 	assert_false(PrisonerSystem.capture(f.repo, f.state, {"capture_id": "noncombat-holder", "battle_id": 0,
 		"round": 0, "participants": {f.enemy: 1}, "reason": "Prisoners before loss of the guards",
-		"changes": [{"cohort_id": String(f.code) + ":common", "from": "fit", "to": "captured_current", "count": 60}]}).has("error"))
-	assert_false(MilitaryRoster.transfer_units(f.repo, f.state, "last-guard-deserts", [{"unit_code": f.enemy,
-		"from": "fit", "to": "released", "count": MilitaryRoster.fit(f.state, f.enemy)}], "Desertion removes the last fit guard").has("error"))
+		"changes": [MenMove.OfCohort.new(String(f.code) + ":common", "fit", "captured_current", 60)]}).has("error"))
+	assert_false(MilitaryRoster.transfer_units(f.repo, f.state, "last-guard-deserts", [MenMove.OfUnit.new(f.enemy, "fit", "released", MilitaryRoster.fit(f.state, f.enemy))], "Desertion removes the last fit guard").has("error"))
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	TickEngine.new(f.repo).resolve_day(f.state)
 	assert_eq(int(PrisonerSystem.held_counts(f.state, f.enemy).total), 0)

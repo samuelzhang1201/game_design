@@ -43,7 +43,6 @@ shadow_size = 9
 shadow_offset = Vector2(4, 8)
 
 [node name="ConversationScene" type="Control" unique_id=1715265354 node_paths=PackedStringArray("narration_left_frame", "narration_right_frame", "narration_left", "narration_right")]
-editor_description = "Under balance ui_war_table 0 the screen strips the table, compass and seal and lays out the 2026-09-28 leather in code (_dress_leather)."
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

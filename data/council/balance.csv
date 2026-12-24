@@ -50,3 +50,16 @@ faction_cohesion_member,0.05,cohesion lost for each member after the first
 faction_cohesion_rivals,0.10,cohesion lost for each pair of members who are rivals
 faction_cohesion_spread,0.30,cohesion lost when the members' ideologies span the whole scale on every axis
 faction_cohesion_min,0.30,the least a faction holds together
+faction_moderate_commitment,60,a member below this is moderate: half of the demand cools him and he can be bought (FactionOrders)
+faction_concede_all_commitment,-30,what giving a faction all it asks moves each member's commitment by
+faction_concede_all_opinion,6,and what each member but the leader thinks of the king
+faction_concede_all_legitimacy,-3,and the crown's legitimacy
+faction_concede_part_commitment,-15,what giving half moves a moderate member's commitment by
+faction_concede_part_hardens,5,and the commitment of one who is not moderate
+faction_concede_part_opinion,3,and what a moderate member but the leader thinks of the king
+faction_concede_part_legitimacy,-1,and the crown's legitimacy
+faction_split_base_gold,400,the least it costs to buy a member away from his faction
+faction_split_gold_per_point,100,gold for each point he brings the faction (his weight and his house's men) at full commitment
+faction_split_opinion,8,what a member who was bought thinks of the king
+faction_split_leader_opinion,-6,what his leader thinks of the king
+faction_split_leader_tie,-20,and of him

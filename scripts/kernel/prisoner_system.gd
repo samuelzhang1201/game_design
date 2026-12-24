@@ -36,8 +36,13 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 			return {"error": Msg.diag("prisoner_system.receiver_live_land_unit_fit", {"detail": code})}
 	var battle := BattleSystem.battle_by_id(state, int(request["battle_id"]))
 	# Somebody the story still needs is not taken: they get away, out of the war (StoryPeople).
-	var escaped: Array = (request["changes"] as Array).filter(func(row: Dictionary) -> bool: return StoryPeople.moves_needed(repo, state, row))
-	var taken: Array = (request["changes"] as Array).filter(func(row: Dictionary) -> bool: return not row in escaped)
+	var escaped: Array[MenMove.OfCohort] = []
+	var taken: Array[MenMove.OfCohort] = []
+	for move: MenMove.OfCohort in normalized["moves"]:
+		if StoryPeople.moves_needed(repo, state, move):
+			escaped.append(move)
+		else:
+			taken.append(move)
 	var receiver_side := ""
 	if not battle.is_empty():
 		for code: String in codes:
@@ -48,8 +53,8 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 	var total := 0
 	var sources: Dictionary = {}
 	var people: Dictionary = {}
-	for change: Dictionary in taken:
-		var cohort_id := String(change["cohort_id"])
+	for move in taken:
+		var cohort_id := move.cohort_id
 		var cohort: MilitaryCohort = state.military_cohorts.get(cohort_id)
 		if cohort == null:
 			return {"error": Msg.diag("prisoner_system.capture_source_inactive_missing_insufficient", {"detail": cohort_id})}
@@ -61,7 +66,7 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 				or not repo.provinces.has(cohort.source_province) \
 				or not cohort.source_population_field in MilitaryPopulation.FIELDS \
 				or String(unit.get("kingdom_code", "")).is_empty() \
-				or cohort.count_of(String(change["from"])) < int(change["count"]):
+				or cohort.count_of(move.from) < move.count:
 			return {"error": Msg.diag("prisoner_system.capture_source_inactive_missing_insufficient", {"detail": cohort_id})}
 		if not cohort_id in UnitRoster.cohort_ids_of(state, cohort.unit_code):
 			return {"error": Msg.diag("prisoner_system.capture_source_outside_military_roster")}
@@ -78,13 +83,13 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 			people[person] = cohort_id
 		if not sources.has(cohort_id):
 			sources[cohort_id] = {"count": 0, "wounded": 0, "origin_realm": String(unit.get("kingdom_code", ""))}
-		sources[cohort_id]["count"] += int(change["count"])
-		if change["from"] == "wounded":
-			sources[cohort_id]["wounded"] += int(change["count"])
-		total += int(change["count"])
+		sources[cohort_id]["count"] += move.count
+		if move.from == "wounded":
+			sources[cohort_id]["wounded"] += move.count
+		total += move.count
 	var pinned: Dictionary = (request["named_holders"] as Dictionary).duplicate()
-	for row: Dictionary in escaped:
-		pinned.erase(state.military_cohorts[String(row["cohort_id"])].person_id)
+	for move in escaped:
+		pinned.erase(state.military_cohorts[move.cohort_id].person_id)
 	var reserved: Dictionary = {}
 	for code: String in codes:
 		reserved[code] = 0
@@ -150,10 +155,10 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 		var transition := MilitaryRoster.transition(repo, state, "prisoner_capture:" + id, taken, request["reason"])
 		if transition.has("error"):
 			return transition
-	for row: Dictionary in escaped:
-		var person := state.military_cohorts[String(row["cohort_id"])].person_id
+	for move in escaped:
+		var person := state.military_cohorts[move.cohort_id].person_id
 		var away := MilitaryRoster.transition(repo, state, "prisoner_escape:%s:%s" % [id, person],
-			[{"cohort_id": row["cohort_id"], "from": row["from"], "to": "released", "count": 1}],
+			[MenMove.OfCohort.new(move.cohort_id, move.from, "released", 1)],
 			Msg.make("army.personnel.got_away", {"character": person}))
 		if away.has("error"):
 			return away
@@ -217,7 +222,7 @@ static func holder_defeated(repo: DataRepository, state: GameState, holder: Stri
 	for code: String in codes:
 		if code == holder or not live_holder(repo, state, code):
 			return {"error": Msg.diag("prisoner_system.battlefield_controller_another_fit_live")}
-	var changes: Array = []
+	var moves: Array[MenMove.OfCohort] = []
 	var updated: Dictionary = {}
 	var released := 0
 	var transferred := 0
@@ -231,7 +236,7 @@ static func holder_defeated(repo: DataRepository, state: GameState, holder: Stri
 				break
 		var count := int(batch["commoners"]) + int(batch["nobles"])
 		if rescued:
-			changes.append({"cohort_id": batch["source_cohort"], "from": "captured_current", "to": "released", "count": count})
+			moves.append(MenMove.OfCohort.new(batch["source_cohort"], "captured_current", "released", count))
 			batch["released_count"] = int(batch.get("released_count", 0)) + count
 			batch["disposition"] = "released"
 			batch["civilian"] = true
@@ -242,8 +247,8 @@ static func holder_defeated(repo: DataRepository, state: GameState, holder: Stri
 			transferred += count
 		batch["reason"] = reason
 		updated[id] = batch
-	if not changes.is_empty():
-		var transition := MilitaryRoster.transition(repo, state, "prisoner_rescue:" + event_id, changes, reason)
+	if not moves.is_empty():
+		var transition := MilitaryRoster.transition(repo, state, "prisoner_rescue:" + event_id, moves, reason)
 		if transition.has("error"):
 			return transition
 	state.prisoner_batches.merge(updated, true)
@@ -263,7 +268,7 @@ static func release(repo: DataRepository, state: GameState, event_id: String, se
 	var replay := _replay(state, event_id, request)
 	if not replay.is_empty():
 		return replay
-	var changes: Array = []
+	var moves: Array[MenMove.OfCohort] = []
 	var updated := {}
 	var total := 0
 	for selection: Dictionary in selections:
@@ -276,7 +281,7 @@ static func release(repo: DataRepository, state: GameState, event_id: String, se
 				or wounds < 0 or wounds > count or wounds > int(batch.get("wounded_subset", 0)) \
 				or count - wounds > held - int(batch.get("wounded_subset", 0)):
 			return {"error": Msg.diag("prisoner_system.release_needs_unique_currently_held")}
-		changes.append({"cohort_id": batch["source_cohort"], "from": "captured_current", "to": "released", "count": count})
+		moves.append(MenMove.OfCohort.new(batch["source_cohort"], "captured_current", "released", count))
 		var identity := "nobles" if int(batch["nobles"]) > 0 else "commoners"
 		batch[identity] = int(batch[identity]) - count
 		batch["wounded_subset"] = int(batch["wounded_subset"]) - wounds
@@ -289,7 +294,7 @@ static func release(repo: DataRepository, state: GameState, event_id: String, se
 		batch["reason"] = reason
 		updated[id] = batch
 		total += count
-	var result := MilitaryRoster.transition(repo, state, event_id, changes, reason)
+	var result := MilitaryRoster.transition(repo, state, event_id, moves, reason)
 	if result.has("error"):
 		return result
 	state.prisoner_batches.merge(updated, true)
@@ -406,21 +411,20 @@ static func _normalize(raw: Dictionary) -> Dictionary:
 		participants[code] = int(participants[code])
 	var grouped: Dictionary = {}
 	for row: Variant in raw["changes"]:
-		if not row is Dictionary or not row.get("cohort_id") is String \
-				or String(row["cohort_id"]).is_empty() or not row.get("from", "") in ["fit", "wounded"] \
-				or row.get("to", "") != "captured_current" or not _positive_whole(row.get("count")):
+		var move := row as MenMove.OfCohort
+		if move == null or move.cohort_id == "" or not move.from in ["fit", "wounded"] \
+				or move.to != "captured_current" or move.count <= 0:
 			return {"error": Msg.diag("prisoner_system.capture_needs_whole_fit_wounded")}
-		var key := JSON.stringify([row["cohort_id"], row["from"]])
-		if not grouped.has(key):
-			grouped[key] = {"cohort_id": row["cohort_id"], "from": row["from"], "to": "captured_current", "count": 0}
-		grouped[key]["count"] += int(row["count"])
+		var key := JSON.stringify([move.cohort_id, move.from])
+		var so_far: int = (grouped[key] as MenMove.OfCohort).count if grouped.has(key) else 0
+		grouped[key] = MenMove.OfCohort.new(move.cohort_id, move.from, move.to, so_far + move.count)
 	if grouped.is_empty():
 		return {"error": Msg.diag("prisoner_system.capture_needs_personnel")}
-	var changes: Array = []
+	var moves: Array[MenMove.OfCohort] = []
 	var keys := grouped.keys()
 	keys.sort()
 	for key: String in keys:
-		changes.append(grouped[key])
+		moves.append(grouped[key])
 	var named: Dictionary = raw.get("named_holders", {}).duplicate(true)
 	for person: Variant in named:
 		if not person is String or not named[person] is String:
@@ -430,8 +434,8 @@ static func _normalize(raw: Dictionary) -> Dictionary:
 		if not (number is int or number is float) or not is_finite(number) or number < 0 or number != floor(number):
 			return {"error": Msg.diag("prisoner_system.battle_round_nonnegative_whole_numbers")}
 	return {"request": {"kind": "capture", "capture_id": raw["capture_id"], "battle_id": int(raw.get("battle_id", 0)),
-		"round": int(raw.get("round", 0)), "participants": participants, "changes": changes,
-		"named_holders": named, "reason": raw["reason"]}}
+		"round": int(raw.get("round", 0)), "participants": participants, "changes": StateRecord.save_list(moves),
+		"named_holders": named, "reason": raw["reason"]}, "moves": moves}
 
 static func _replay(state: GameState, id: String, request: Dictionary) -> Dictionary:
 	if not state.prisoner_events.has(id):
@@ -487,27 +491,27 @@ static func migrate_legacy(repo: DataRepository, state: GameState) -> Dictionary
 		var holder := String(handoff.get("captor_unit", ""))
 		var request := {"capture_id": capture_id, "battle_id": handoff.get("battle_id", 0), "round": 0,
 			"participants": {holder: 1}, "named_holders": {}, "reason": reason,
-			"changes": handoff.get("personnel", [])}
+			"changes": MenMove.OfCohort.of_rows(handoff.get("personnel", []))}
 		var normalized := _normalize(request)
 		if normalized.has("error"):
 			continue
 		var saved_request := request.duplicate(true)
-		saved_request["changes"] = event.get("request", {}).get("changes", [])
+		saved_request["changes"] = MenMove.OfCohort.of_rows(event.get("request", {}).get("changes", []))
 		var saved := _normalize(saved_request)
 		if saved.has("error") or saved["request"] != normalized["request"] \
 				or event.get("request", {}).get("reason", "") != reason \
 				or event.get("result", {}).get("status", "") != "applied":
 			continue
 		var sources: Dictionary = {}
-		for change: Dictionary in normalized["request"]["changes"]:
-			var id := String(change["cohort_id"])
+		for move: MenMove.OfCohort in normalized["moves"]:
+			var id := move.cohort_id
 			if not missing.has(id):
 				continue
 			if not sources.has(id):
 				sources[id] = {"count": 0, "wounded": 0}
-			sources[id]["count"] += int(change["count"])
-			if change["from"] == "wounded":
-				sources[id]["wounded"] += int(change["count"])
+			sources[id]["count"] += move.count
+			if move.from == "wounded":
+				sources[id]["wounded"] += move.count
 		for id: String in sources:
 			if found.has(id) or int(sources[id]["count"]) != int(missing[id]):
 				return {"error": Msg.diag("prisoner_system.legacy_capture_ambiguous_surviving_custody", {"detail": id})}

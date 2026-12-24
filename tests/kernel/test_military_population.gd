@@ -27,8 +27,8 @@ func _recruit(id: String, count: int, field := "rural_population", stage := "act
 		"source_population_field": field, "identity": "commoner", "family_name": "",
 		"stage": stage, "count": count}
 
-func _change(id: String, from_status: String, to_status: String, count: int) -> Dictionary:
-	return {"cohort_id": id, "from": from_status, "to": to_status, "count": count}
+func _change(id: String, from_status: String, to_status: String, count: int) -> MenMove.OfCohort:
+	return MenMove.OfCohort.new(id, from_status, to_status, count)
 
 func test_death_capture_release_conserve_original_population() -> void:
 	assert_false(Roster.mobilize(repo, state, "raise", [_recruit("c", 600)], "levy raised").has("error"))
@@ -50,7 +50,7 @@ func test_death_capture_release_conserve_original_population() -> void:
 func test_two_origins_and_failed_batch_are_atomic() -> void:
 	Roster.mobilize(repo, state, "raise", [_recruit("r", 80), _recruit("u", 20, "urban_population")], "levy raised")
 	var before := SaveLoad.state_hash(state)
-	var invalid := [_change("r", "fit", "dead", 8), _change("u", "fit", "dead", 21)]
+	var invalid: Array[MenMove.OfCohort] = [_change("r", "fit", "dead", 8), _change("u", "fit", "dead", 21)]
 	assert_true(Roster.transition(repo, state, "loss", invalid, "battle loss").has("error"))
 	assert_eq(SaveLoad.state_hash(state), before, "no partial rural death or consumed token")
 	assert_false(Roster.transition(repo, state, "loss", [_change("r", "fit", "dead", 8), _change("u", "fit", "dead", 2)], "battle loss").has("error"))
@@ -73,7 +73,7 @@ func test_wounded_captives_and_recovery_use_mutually_exclusive_counts() -> void:
 
 func test_duplicate_after_json_does_not_repeat_and_changed_request_is_refused() -> void:
 	Roster.mobilize(repo, state, "raise", [_recruit("c", 100)], "levy raised")
-	var changes := [_change("c", "fit", "dead", 10)]
+	var changes: Array[MenMove.OfCohort] = [_change("c", "fit", "dead", 10)]
 	Roster.transition(repo, state, "loss", changes, "battle loss")
 	var original_hash := SaveLoad.state_hash(state)
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
@@ -119,12 +119,6 @@ func test_fractional_personnel_are_refused_without_mutation() -> void:
 	recruit["count"] = 100.75
 	var before := SaveLoad.state_hash(state)
 	assert_true(Roster.mobilize(repo, state, "fraction", [recruit], "levy raised").has("error"))
-	assert_eq(SaveLoad.state_hash(state), before)
-	Roster.mobilize(repo, state, "raise", [_recruit("c", 100)], "levy raised")
-	var change := _change("c", "fit", "dead", 10)
-	change["count"] = 10.75
-	before = SaveLoad.state_hash(state)
-	assert_true(Roster.transition(repo, state, "loss", [change], "battle loss").has("error"))
 	assert_eq(SaveLoad.state_hash(state), before)
 
 func test_integral_json_counts_have_canonical_retry_payloads() -> void:

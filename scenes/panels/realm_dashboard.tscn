@@ -3,7 +3,6 @@
 [ext_resource type="Script" uid="uid://c1xjp74pnmjbj" path="res://scripts/ui/realm_dashboard.gd" id="1_ui71v"]
 [ext_resource type="Script" uid="uid://xdngnt6rq1do" path="res://scripts/common/draw/resource_icon.gd" id="2_0ta0f"]
 [ext_resource type="Script" uid="uid://byt2li5wggtmt" path="res://scripts/ui/bar_chart.gd" id="3_515pd"]
-[ext_resource type="Script" uid="uid://cnnc1bnj518vu" path="res://scripts/ui/pie_chart.gd" id="4_2y3hb"]
 
 [node name="RealmDashboard" type="VBoxContainer" unique_id=821285809]
 size_flags_vertical = 3
@@ -31,9 +30,6 @@ theme_type_variation = &"DashSub"
 text = "The steward's account
 Spring of year 1"
 autowrap_mode = 3
-
-[node name="Rule" type="HSeparator" parent="Scroll/Body" unique_id=76705403]
-layout_mode = 2
 
 [node name="Resources" type="GridContainer" parent="Scroll/Body" unique_id=686459373]
 layout_mode = 2
@@ -149,12 +145,6 @@ layout_mode = 2
 theme_type_variation = &"DashSection"
 text = "¶ THE PEOPLE"
 
-[node name="People" type="Control" parent="Scroll/Body" unique_id=1466559463]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 1
-script = ExtResource("4_2y3hb")
-
 [node name="PeopleLine" type="Label" parent="Scroll/Body" unique_id=1708140502]
 layout_mode = 2
 theme_type_variation = &"DashLine"
@@ -164,12 +154,6 @@ autowrap_mode = 3
 layout_mode = 2
 theme_type_variation = &"DashSection"
 text = "¶ THE HOST"
-
-[node name="Host" type="Control" parent="Scroll/Body" unique_id=1801768639]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 1
-script = ExtResource("3_515pd")
 
 [node name="HostLine" type="Label" parent="Scroll/Body" unique_id=1600168089]
 layout_mode = 2

@@ -29,7 +29,7 @@ func before_each() -> void:
 
 func _capture() -> void:
 	assert_false(PrisonerSystem.capture(repo, state, {"capture_id": "p53", "battle_id": 53, "participants": {"home": 1},
-		"reason": "Accepted surrender", "changes": [{"cohort_id": "away", "from": "fit", "to": "captured_current", "count": 60}]}).has("error"))
+		"reason": "Accepted surrender", "changes": [MenMove.OfCohort.new("away", "fit", "captured_current", 60)]}).has("error"))
 
 func test_details_freeze_and_preserve_600_accounting() -> void:
 	_capture()
@@ -38,7 +38,7 @@ func test_details_freeze_and_preserve_600_accounting() -> void:
 	state.military_cohorts.home.dead = 40
 	# The other sixty are captured by the enemy.
 	assert_false(PrisonerSystem.capture(repo, state, {"capture_id": "p53-home", "battle_id": 53, "participants": {"away": 1},
-		"reason": "Intercepted survivors", "changes": [{"cohort_id": "home", "from": "fit", "to": "captured_current", "count": 60}]}).has("error"))
+		"reason": "Intercepted survivors", "changes": [MenMove.OfCohort.new("home", "fit", "captured_current", 60)]}).has("error"))
 	assert_eq(int(state.military_cohorts.home.fit), 430, "capture transfers the remaining sixty from fit personnel")
 	var record := BattleReport.snapshot(repo, state, 53)
 	for key: String in ["place", "duration_days", "participants", "formations", "orders", "events", "equipment", "supplies", "family_changes", "outcome"]:

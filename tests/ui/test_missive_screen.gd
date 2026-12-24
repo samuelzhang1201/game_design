@@ -118,7 +118,9 @@ func test_a_long_marshal_report_scrolls_inside_the_desk() -> void:
 		"the frame's bottom (%.1f) fits the %d-tall window" % [frame.get_global_rect().end.y, int(viewport.y)])
 	var button := ms.get_node("%ShowOnMap") as Control
 	assert_true(button.get_global_rect().end.y <= viewport.y + 0.5, "Show on map stays on screen")
-	assert_true(ms.get_node("%LetterFacts").get_parent() is ScrollContainer, "the facts scroll")
+	var scroll := ms.find_child("FactsScroll", true, false) as ScrollContainer
+	assert_true(scroll.is_ancestor_of(ms.get_node("%LetterFacts")), "the facts scroll")
+	assert_gt((ms.get_node("%LetterFacts") as Control).size.y, scroll.size.y, "for there are more than fit")
 
 
 ## Plaques on one line: a plaque that wrapped ("WORTH CONSULTING" breaking
@@ -483,3 +485,35 @@ func test_a_letters_refused_order_says_why() -> void:
 	ms.select(int(ids[1]))
 	await wait_process_frames(1)
 	assert_false(hint.visible, "the refusal was the other letter's")
+
+
+## A letter about a faction offers the king's orders against it as they stand when it is read.
+func test_a_factions_letter_offers_the_orders_against_it() -> void:
+	session.run(&"start_campaign", [44])
+	var data := session.kernel.data
+	var id: int = session.fixture(func(st: GameState) -> Variant:
+		st.metrics["treasury"] = 20000.0
+		FactionSystem.found(data, st, "half_brother", "petition", 75, ["char_lord_edgar"])
+		return MissiveLog.add(data, st, MissiveWriter.faction_stage(data, st, "half_brother")))
+	var r := _root()
+	await _enter(r)
+	r.tools.toggle_missives()
+	var ms := r.missive_screen()
+	ms.select(id)
+	await wait_process_frames(1)
+	assert_null(ms.find_child("LetterOrder_0", true, false), "the petition is not heard")
+	session.fixture(func(st: GameState) -> void: st.factions["half_brother"].heard["petition"] = st.tick)
+	ms.refresh()
+	await wait_process_frames(1)
+	var gives := ms.find_child("LetterOrder_0", true, false) as Button
+	assert_not_null(gives)
+	assert_string_contains(gives.text.to_lower(), "give them all they ask")
+	for i in 3:
+		assert_false((ms.find_child("LetterOrder_%d" % i, true, false) as Button).text.contains("{"), "each says whom and what")
+	var fact := ms.find_child("LetterFacts", true, false).get_child(0) as Label
+	var sight := (ms.find_child("FactsScroll", true, false) as Control).get_global_rect()
+	assert_true(sight.encloses(fact.get_global_rect()), "the orders leave the letter itself in sight: %s in %s" % [fact.get_global_rect(), sight])
+	assert_false(gives.disabled, gives.tooltip_text)
+	gives.pressed.emit()
+	await wait_process_frames(3)
+	assert_eq(LawSystem.decreed(data, session.kernel.state, "tax_rate"), "3")
