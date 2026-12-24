@@ -215,13 +215,16 @@ class Happenings:
 class Book:
 	extends StateRecord
 	const SOMETIMES: Array[String] = ["personnel_entries", "unit_entries", "report_events",
-		"report_outcome", "family_changes", "family_loss_ids"]
+		"report_outcome", "family_changes", "family_loss_ids",
+		"command_unions"]
 	var personnel_entries: Dictionary = {}
 	var unit_entries: Dictionary = {}
 	var report_events: Array = []
 	var report_outcome: Dictionary = {}
 	var family_changes: Array = []
 	var family_loss_ids: Array = []
+	## The commanders chosen when two sides of a battle merged (BattleCommand).
+	var command_unions: Array = []
 
 	func _always() -> Array[String]:
 		return []

@@ -78,7 +78,7 @@ func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, piec
 			continue  # it does not shoot: its piece's own action
 		var root := piece.build.node
 		var near: bool = root.is_visible_in_tree() and (eye == null or (eye as Vector3).distance_to(root.global_position) <= tune.near_m)
-		var targets := _targets(pieces, battle["def"] if code in battle["att"] else battle["att"], root.global_position, ctx.repo.army_art,
+		var targets := _targets(pieces, battle.def if code in battle.att else battle.att, root.global_position, ctx.repo.army_art,
 			tune.clips.action(Map3DSituations.ARROW_STRUCK))
 		for target in targets:
 			_under_fire[target.node] = true

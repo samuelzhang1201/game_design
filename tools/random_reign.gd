@@ -208,7 +208,7 @@ func __play(reign: int, days: int, orders: int) -> String:
 		if said != "":
 			break
 		for battle: Battle in kernel.state.battles:
-			battles[battle["id"]] = true
+			battles[battle.id] = true
 	if said == "" and __broken > 0:
 		said = "%d times a rule was broken, told above" % __broken
 	print("reign %d: %s, %d battles" % [reign, "%d days ok" % days if said == "" else "FAILED by day %d: %s" % [kernel.state.absolute_day(), said], battles.size()])

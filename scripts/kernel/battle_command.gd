@@ -92,9 +92,7 @@ static func unify(repo: DataRepository, state: GameState, survivor: Battle, sour
 				survivor.conduct.commander_nominee_seq = {}
 			survivor.conduct.commander_nominees[side] = chosen
 			survivor.conduct.commander_nominee_seq[side] = seq
-		if not survivor.has("command_unions"):
-			survivor["command_unions"] = []
-		survivor.command_unions.append({"side": side, "chosen": chosen, "from": [mine, theirs],
+		survivor.book.command_unions.append({"side": side, "chosen": chosen, "from": [mine, theirs],
 			"reason": Msg.make("battle.reason.command_union", {"character": chosen, "side": side, "by": by})})
 
 

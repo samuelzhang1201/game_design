@@ -199,7 +199,7 @@ static func set_off_together(state: GameState, pieces: Dictionary) -> void:
 		return
 	for battle: Battle in state.battles:
 		var blocks: Array[Map3DPiece] = []
-		for code: String in battle["att"] + battle["def"]:
+		for code: String in battle.att + battle.def:
 			var piece: Map3DPiece = pieces.get(code)
 			if piece != null and piece.in_battle() and piece.battle.forming:
 				piece.battle.forming = false
