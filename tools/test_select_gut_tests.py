@@ -300,6 +300,12 @@ class SelectionTests(unittest.TestCase):
         for time in [70.0, 10.0, 20.0, 30.0, 40.0, 50.0]:
             data = tool.record(data, {'a': time, 'not_on_main': 5.0}, exists=lambda path: path in ('a', 'b'))
         self.assertEqual(data, {'default_seconds': 10, 'suites': {'a': 30.0, 'b': 4.0}, 'history': {'a': [10.0, 20.0, 30.0, 40.0, 50.0]}})
+        def artifact(day, branch='main', repository=1, expired=False):
+            return {'created_at': day, 'expired': expired, 'workflow_run': {'head_branch': branch, 'head_repository_id': repository, 'repository_id': 1}}
+        mine = artifact('2026-12-24')
+        self.assertIs(tool.newest([artifact('2026-12-23'), mine, artifact('2026-12-25', repository=2),
+                                   artifact('2026-12-25', branch='x'), artifact('2026-12-25', expired=True)]), mine)
+        self.assertIsNone(tool.newest([]))
         with tempfile.TemporaryDirectory() as tmp:
             junit = Path(tmp, 'r.xml')
             junit.write_text('<testsuites><testsuite name="tests/ui/test_words.gd" time="4.25">'

@@ -179,7 +179,7 @@ static func _preview_crews(repo: DataRepository, roster: Dictionary, cap: int) -
 			var child := code if i == 0 else code + ":living:v2:" + paths[i]
 			if i > 0 and roster.has(child): return {"error": Msg.diag("army_split.opening_preview_unit_id_collision", {"detail": child})}
 			row.regiment_code = child
-			if amounts.size() > 1: row.label = String(source.label) + " " + roman(i + 1)
+			if amounts.size() > 1: row.label = part_label(String(source.label), i)
 			if i > 0 and row.get("is_naval", "0") == "1": row.parent_code = code
 			row[arm] = str(amounts[i])
 			row.source_parts = []
@@ -268,7 +268,7 @@ static func _unit(repo: DataRepository, parent: Dictionary, arm_row: Dictionary,
 	if not one_arm:
 		label = "%s %s" % [label.trim_suffix(" Regiment"), arm_row["label_word"]]
 	if n > 1:
-		label += " " + roman(i + 1)
+		label = part_label(label, i)
 	out["label"] = label
 	out["parent_code"] = String(parent["regiment_code"])
 	out["is_royal"] = "0"
@@ -389,6 +389,12 @@ static func _seat(repo: DataRepository, roster: Dictionary) -> Dictionary:
 			seats[town] = pick
 			put(repo, roster[pick], ArmyGround.town_point_m(repo, town))
 	return seats
+
+
+## The name of part `i` (0 the first) of a regiment split into several: the regiment's own and the
+## part's number, "2nd (Somerlis) Horse I".
+static func part_label(label: String, i: int) -> String:
+	return label + " " + roman(i + 1)
 
 
 ## 1 -> I, 4 -> IV, 12 -> XII.

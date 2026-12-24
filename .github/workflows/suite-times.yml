@@ -1,8 +1,8 @@
 name: suite times
 
-# After every run of the tests, a PR's as well: what each test file took there goes into its last
+# After every green run of the tests, a PR's as well: what each test file took there goes into its last
 # five times, by whose mean tests.yml deals the files (docs/architecture/CI.md, "Machines and
-# Godots"). A workflow of its own, since a PR's run cannot save a cache that others read.
+# Godots"). They are kept as this run's artifact: what follows a PR's run may write no cache.
 on:
   workflow_run:
     workflows: [tests]
@@ -10,14 +10,14 @@ on:
 
 permissions:
   contents: read
-  actions: write   # to read the run's logs and delete the older times
+  actions: read   # the run's logs, and the times recorded so far
 
 concurrency:
   group: suite-times   # one after the other, or two would each add to the same old times
 
 jobs:
   record:
-    if: ${{ github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.head_repository.full_name == github.repository }}
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -25,7 +25,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       RUN_ID: ${{ github.event.workflow_run.id }}
     steps:
-      - name: Read what the green jobs measured
+      - name: Read what the run measured
         id: read
         run: |
           gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
@@ -41,24 +41,14 @@ jobs:
           sparse-checkout: |
             tools
             tests
-      - uses: actions/cache/restore@v6
-        if: steps.read.outputs.found != '0'
-        with:
-          path: tests/suite_times.json
-          key: suite-times-newest
-          restore-keys: |
-            suite-times-
       - if: steps.read.outputs.found != '0'
-        run: python3 tools/suite_times.py --record "$RUNNER_TEMP/times.log"
-      - uses: actions/cache/save@v6
+        run: |
+          python3 tools/suite_times.py --fetch
+          python3 tools/suite_times.py --record "$RUNNER_TEMP/times.log"
+      - uses: actions/upload-artifact@v7
         if: steps.read.outputs.found != '0'
         with:
+          name: suite-times
           path: tests/suite_times.json
-          key: suite-times-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Delete the older times
-        if: steps.read.outputs.found != '0'
-        run: |
-          gh cache list --ref refs/heads/main --key suite-times- --sort created_at --order desc --limit 100 \
-              --json id --jq '.[1:][].id' | while read -r id; do
-            gh cache delete "$id" || echo "cache $id is gone already"
-          done
+          if-no-files-found: error
+          retention-days: 30

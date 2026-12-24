@@ -1,60 +1,14 @@
 [gd_scene format=3 uid="uid://xsaenv6ralj8"]
 
-[ext_resource type="PackedScene" uid="uid://pwko3sry257j" path="res://assets/3D/buildings/byre/byre.glb" id="1_64507"]
-[ext_resource type="Texture2D" uid="uid://casd6scp1r2xl" path="res://assets/3D/buildings/byre/byre_byre_atlas.jpg" id="1_rvwcn"]
-[ext_resource type="Shader" uid="uid://df10qlt7iekp8" path="res://scripts/map3d/house_surface.gdshader" id="2_64507"]
+[ext_resource type="PackedScene" uid="uid://pwko3sry257j" path="res://assets/3D/buildings/byre/byre.glb" id="glb"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/roof_barns.tres" id="roof"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/wall_barns.tres" id="wall"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/window_town.tres" id="window"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_7ak4w"]
-resource_name = "hh_slate_byre"
-render_priority = 0
-shader = ExtResource("2_64507")
-shader_parameter/albedo_tex = ExtResource("1_rvwcn")
-shader_parameter/albedo_color = Color(1, 1, 1, 1)
-shader_parameter/roughness = 0.9
-shader_parameter/use_vertex_color = false
-shader_parameter/use_normal = false
-shader_parameter/normal_depth = 1.0
-shader_parameter/role = 0
-shader_parameter/wall_tints = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-shader_parameter/roof_tints = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-shader_parameter/wall_count = 0
-shader_parameter/roof_count = 0
-shader_parameter/weather_on = 0.0
-shader_parameter/weather_blend = 0.0
-shader_parameter/weather_origin = Vector2(0, 0)
-shader_parameter/weather_m_per_px = 50.0
-shader_parameter/weather_step_px = 8.0
-shader_parameter/weather_snow_color = Color(0.91, 0.93, 0.94, 1)
-shader_parameter/weather_roof_snow = 0.85
-shader_parameter/weather_wet_dark = 0.22
+[node name="Byre" instance=ExtResource("glb")]
+editor_description = "One house type of the 3D map: a byre of rubble stone, two thirds of its front open on oak posts. Map3DLayerHouses draws every house of this type as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader, shared by the family, in assets/3D/buildings/town_kit/). The mesh is built by tools/map3d/cottages/build_cottages.py, which lays it on the barns' atlas and fits it to the box its row claims. The Houses node adds its colour variants and the weather to its own copies at run time; its sizes are data/screens/map3d/map3d_houses.csv."
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_7u4hu"]
-resource_name = "hh_wall_byre"
-render_priority = 0
-shader = ExtResource("2_64507")
-shader_parameter/albedo_tex = ExtResource("1_rvwcn")
-shader_parameter/albedo_color = Color(1, 1, 1, 1)
-shader_parameter/roughness = 0.9
-shader_parameter/use_vertex_color = true
-shader_parameter/use_normal = false
-shader_parameter/normal_depth = 1.0
-shader_parameter/role = 1
-shader_parameter/wall_tints = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-shader_parameter/roof_tints = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-shader_parameter/wall_count = 0
-shader_parameter/roof_count = 0
-shader_parameter/weather_on = 0.0
-shader_parameter/weather_blend = 0.0
-shader_parameter/weather_origin = Vector2(0, 0)
-shader_parameter/weather_m_per_px = 50.0
-shader_parameter/weather_step_px = 8.0
-shader_parameter/weather_snow_color = Color(0.91, 0.93, 0.94, 1)
-shader_parameter/weather_roof_snow = 0.85
-shader_parameter/weather_wet_dark = 0.22
-
-[node name="Tripo_Houses" unique_id=846917910 instance=ExtResource("1_64507")]
-editor_description = "One house type of the 3D map. Map3DLayerHouses draws every house of this type as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader, edited here: texture, roughness, role 1 wall / 2 tile roof / 0 untinted). The Houses node adds its colour variants and the weather to its own copies at run time; its sizes are data/map3d_houses.csv."
-
-[node name="byre_export" parent="." index="0" unique_id=1026382505]
-surface_material_override/0 = SubResource("ShaderMaterial_7ak4w")
-surface_material_override/1 = SubResource("ShaderMaterial_7u4hu")
+[node name="byre_export" parent="." index="0"]
+surface_material_override/0 = ExtResource("roof")
+surface_material_override/1 = ExtResource("wall")
+surface_material_override/2 = ExtResource("window")

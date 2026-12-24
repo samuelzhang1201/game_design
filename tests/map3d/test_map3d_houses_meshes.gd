@@ -67,11 +67,19 @@ func test_every_mesh_stands_on_its_origin_at_the_claimed_size() -> void:
 			# (map3d_bake.csv house_max_drop_m) at the smallest a house is drawn
 			var footing := -aabb.position.y
 			# by its seat (Map3DHouses.seat_of): a house on its highest ground needs
-			# a footing down the steepest plot; a pier or a ship floats on the sea
+			# a footing down the steepest plot; a pier or a ship floats on the sea; a
+			# small thing follows the ground and has no footing and no pad: it goes
+			# into the ground no deeper than the bake lets the ground fall across it
+			# (map3d_bake.csv ground_max_drop_m), and at least half of that, which
+			# is how far its low side stands over the ground there
 			match String(row.get("seat", "highest")):
 				"highest":
 					assert_gt(footing * MIN_DRAWN_SCALE, session.kernel.data.map3d_bake["house_max_drop_m"],
 						type + "'s footing reaches the bottom of the steepest plot")
+				"ground":
+					var fall: float = session.kernel.data.map3d_bake["ground_max_drop_m"]
+					assert_lte(footing, fall, type + " follows the ground: it has no footing under it")
+					assert_gte(footing, fall * 0.5, type + " goes far enough into the ground that its low side never floats")
 			assert_almost_eq(aabb.end.y, float(row["height_m"]), 0.6,
 				type + " is as tall as its row claims")
 			assert_lt(maxf(aabb.size.x, aabb.size.z), float(row["footprint_m"]) + 0.6,

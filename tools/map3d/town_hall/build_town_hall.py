@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), "palaces"))
 import build_palaces as bp  # noqa: E402
 import hand_house as hh  # noqa: E402
 from build_palaces import Face  # noqa: E402
-from hand_house import near, of  # noqa: E402
+from hand_house import arch_head, near, of  # noqa: E402
 
 NAME = "town_hall"
 FOOT = -18.0                 # the footing's bottom, as under the houses
@@ -47,17 +47,6 @@ TURRET = (1.3, 30.6, 36.0)   # its radius, the head of its posts, its tip
 # of the picture (left, top, right, bottom), each a little inside its joints.
 BLOCKS = ((0.150, 0.017, 0.454, 0.188), (0.483, 0.017, 0.761, 0.188), (0.048, 0.217, 0.268, 0.388),
     (0.297, 0.217, 0.649, 0.388), (0.034, 0.417, 0.364, 0.594), (0.323, 0.624, 0.731, 0.796), (0.191, 0.825, 0.494, 0.983))
-
-
-def arch_head(m, f, middle, half, spring, top, o0, o1):
-    """The wall over one round arch, from foot to foot."""
-    steps = of(10, 6, 4, 2)
-    rings = []
-    for i in range(steps + 1):
-        a = math.pi * (1.0 - i / steps)
-        u, y = middle + half * math.cos(a), spring + half * math.sin(a)
-        rings.append([f.p(u, y, o0), f.p(u, y, o1), f.p(u, top, o1), f.p(u, top, o0)])
-    m.solid("stone", rings)
 
 
 def in_block(m, f, first, last, a, pick):

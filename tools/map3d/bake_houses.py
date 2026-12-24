@@ -674,7 +674,7 @@ def fortify(burg, rows, rules, types, land, k, vw, vh, ground=None, height=None,
 # the face's outward normal, the hull's long axis). A plain pier's two sides
 # of the deck (6.2 m either side of its axis); the small landing's jetty (y
 # -2 to 15.5, x 0 to 30); the cliff harbour's timber arm
-# (x 66) and its slanting quay. Measured off the models (tripo_harbour).
+# (x 66) and its slanting quay. The models are built to them (tools/map3d/piers).
 _BERTHS = {"pier": [((-2.0, 6.2), (0.0, 1.0), (1.0, 0.0)), ((-2.0, -6.2), (0.0, -1.0), (1.0, 0.0))],
            "pier_stair": [((20.0, 15.5), (0.0, 1.0), (1.0, 0.0)), ((20.0, -2.0), (0.0, -1.0), (1.0, 0.0))],
            "pier_cliff": [((66.0, 21.0), (1.0, 0.0), (0.0, 1.0)),
@@ -780,7 +780,7 @@ def _houses_of(rows, types):
 # harbour's castle, the small landing's gate — in the model's own frame
 # (Blender metres at scale 1, as _BERTHS): x0, x1, y0, y1 and the height its
 # lowest course stands at over the deck. Measured off the models
-# (tripo_harbour); re-measure them if one changes.
+# (tools/map3d/piers); re-measure them if one changes.
 _HEADS = {"pier_cliff": (-50.0, 15.0, -45.0, 45.0, 38.0),
           "pier_stair": (-28.0, -5.0, -21.0, 21.0, 19.0)}
 def _head_corners(kind, at, d, sc):

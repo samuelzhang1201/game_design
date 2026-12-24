@@ -32,7 +32,7 @@ func _source(origin: String, arm: String, count: int, crew: int) -> Dictionary:
 		"arm": arm, "equipment_count": count, "crew_per_element": crew}
 
 func _unit(code: String, arm: String, count: int, parts: Array) -> Dictionary:
-	return {"regiment_code": code, "kingdom_code": repo.resolve_realm("player_realm"),
+	return {"regiment_code": code, "label": code, "kingdom_code": repo.resolve_realm("player_realm"),
 		"province_code": province, "arm": arm, arm: str(count),
 		"is_naval": "0", "source_parts": parts}
 

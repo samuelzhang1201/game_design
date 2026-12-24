@@ -445,3 +445,19 @@ func test_houses_out_of_sight_are_seated_ahead_the_nearest_first() -> void:
 	assert_eq(seated, order)
 	assert_almost_eq((houses[order[0]][0]["_seat"] as Vector2).y,
 		HEIGHT + session.kernel.data.bal("map3d_house_seat_clear_m"), 0.001)
+
+
+## A small thing (map3d_houses.csv seat `ground`) follows the ground: it stands at the height of
+## the ground at its own middle, whatever the ground does under its corners or before its front,
+## with no step and no clearance, and whatever its role.
+func test_a_small_thing_stands_at_the_ground_at_its_middle() -> void:
+	var at := _home()
+	var height := func(xz: Vector2) -> float: return HEIGHT + 0.05 * (xz.x - at.x) - 0.03 * (xz.y - at.y)
+	var data := session.kernel.data
+	var box := AABB(Vector3(-3.0, -0.3, -2.0), Vector3(6.0, 5.0, 4.0))
+	for role: String in ["house", "barn"]:
+		var seat := Map3DHouses.seat_of({"at": at, "scale": 1.0, "yaw_deg": 30.0}, {"seat": "ground", "role": role}, box,
+			0.0, data.bal("map3d_pier_deck_m"), data.bal("map3d_house_ground_inset"), int(data.bal("map3d_house_ground_samples")),
+			data.bal("map3d_house_seat_clear_m"), height, data.bal("map3d_house_door_step_m"), data.bal("map3d_house_bury_m"))
+		assert_almost_eq(seat.y, HEIGHT, 0.0001, "a " + role + " row that follows the ground stands at its middle's height")
+		assert_almost_eq(seat.x, HEIGHT, 0.0001, "and has no lower ground to reach: it has no footing")
