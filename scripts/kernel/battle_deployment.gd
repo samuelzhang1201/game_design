@@ -65,8 +65,8 @@ static func facing(repo: DataRepository, state: GameState, battle: Dictionary, c
 	if not BattleLines.cell_of(battle, code).is_empty() and not BattleEngagement.leaving(state, battle, code):
 		return WarFront.facing_deg(-axis_of(battle) if side == "att" else axis_of(battle))
 	var entry := Units.record(state, code)
-	if entry.has("facing_deg"):
-		return int(entry["facing_deg"])
+	if entry != null and entry.holds("facing_deg"):
+		return entry.facing_deg
 	var foes: Array = battle.get("def" if side == "att" else "att", [])
 	var sum := Vector2i.ZERO
 	for foe: String in foes:
@@ -207,9 +207,11 @@ static func __step(repo: DataRepository, state: GameState, battle: Dictionary, c
 
 
 static func __stand(state: GameState, code: String, at: Vector2i) -> void:
-	var entry := Units.record(state, code)
-	entry["x_m"] = at.x
-	entry["y_m"] = at.y
+	var entry := Regiment.edit_of(state, code)
+	if entry == null:
+		return
+	entry.x_m = at.x
+	entry.y_m = at.y
 
 
 ## Where the foes of `code` that stand their ground are: the blocks that stop it.

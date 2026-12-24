@@ -242,7 +242,7 @@ func test_the_rumour_leaves_a_host_ghost_at_its_assembly_point() -> void:
 
 
 func test_a_units_ghost_takes_its_hosts_rumour_away() -> void:
-	var host := String(s.foes[foe]["host"])
+	var host := String(s.foes[foe].host)
 	var home := EnemyAi.home_m(repo, s, host)
 	Sighting.record(s, Sighting.HOST_KEY + host, Sighting.from_dict({"kind": "host", "code": host, "x_m": home.x, "y_m": home.y,
 		"day": s.absolute_day(), "source": "rumour", "men": 0}))

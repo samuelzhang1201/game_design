@@ -28,7 +28,7 @@ static func meet(repo: DataRepository, seed_value: int, ours: int, theirs: int, 
 	var mine: Array = Play.land_regiments(repo, 400).slice(0, ours)
 	for i: int in foes.size():
 		s.foes[foes[i]] = ArmySystem.starting_state(repo, Units.row(repo, foes[i], s), s)
-		s.foes[foes[i]]["battle_plan"] = "attack"
+		Regiment.edit_of(s, foes[i]).extra["battle_plan"] = "attack"
 		__set_down(repo, s, foes[i], spot, 1, i, foes.size())
 	for i: int in mine.size():
 		__set_down(repo, s, mine[i], spot, -1, i, mine.size())
@@ -39,10 +39,10 @@ static func __set_down(repo: DataRepository, s: GameState, code: String, spot: V
 	@warning_ignore("integer_division")
 	var from := spot + Vector2i(side * APART_M / 2, (index * 2 - count + 1) * ABREAST_M / 2)
 	Play.place(repo, s, code, from, ArmySystem.ORDER_MARCH)
-	var entry := Units.record(s, code)
-	entry["dest_x_m"] = spot.x - side * APART_M
-	entry["dest_y_m"] = from.y
-	entry["supplies"] = 400000
+	var entry := Regiment.edit_of(s, code)
+	entry.dest_x_m = spot.x - side * APART_M
+	entry.dest_y_m = from.y
+	entry.supplies = 400000
 
 
 ## The first ground of the pack with nothing in the way for a battle of two full sides, off every

@@ -38,7 +38,7 @@ func before_each() -> void:
 			code = String(c)
 			break
 	assert_ne(code, "", "a land regiment off any seat")
-	s.regiments[code]["camp_town"] = ""   # in the field: no town tops it up
+	Regiment.edit_of(s, code).camp_town = ""   # in the field: no town tops it up
 	var towns: Array = TownStores.realm_towns(repo, s)
 	towns.sort()
 	for t: String in towns:
@@ -51,10 +51,10 @@ func before_each() -> void:
 	for c in codes:
 		if String(c) != code:
 			var use := ArmyStores.supply_use(repo, Units.row(repo, String(c)), s)
-			s.regiments[c]["supplies"] = ArmyStores.max_units(repo, use) + use
+			Regiment.edit_of(s, c).supplies = ArmyStores.max_units(repo, use) + use
 	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
 	s.supply_lines[code]["state"] = SupplyLines.FLOWING
-	s.regiments[code]["supplies"] = 0
+	Regiment.edit_of(s, code).supplies = 0
 	s.day = 5
 	s.metrics["treasury"] = 100000.0
 	_stock(town, 100000)
@@ -67,8 +67,8 @@ func _place(excess: float) -> void:
 	var t := SupplyLines.burg_px(repo, town)
 	var d := t.distance_to(rear) - excess * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
 	var at := ArmyRoute.pack_to_metres(repo, rear + (t - rear).normalized() * d)
-	s.regiments[code]["x_m"] = at.x
-	s.regiments[code]["y_m"] = at.y
+	Regiment.edit_of(s, code).x_m = at.x
+	Regiment.edit_of(s, code).y_m = at.y
 
 func _stock(t: String, crown: int) -> void:
 	s.town_stock[t] = {"crown": crown, "lord": 0, "house": 0}
@@ -92,7 +92,7 @@ func test_a_town_ahead_breaks_the_line_once_and_it_delivers_nothing() -> void:
 	assert_eq(String(_ln()["state"]), SupplyLines.FRONT)
 	assert_eq(_of(ev, "front").size(), 1, "said once")
 	assert_eq(int(TownStores.stock_of(s, town)["crown"]), 100000, "nothing drawn")
-	assert_eq(int(s.regiments[code]["supplies"]), 0, "nothing arrives")
+	assert_eq(int(s.regiments[code].supplies), 0, "nothing arrives")
 	assert_eq(int(_ln()["m_drawn"]), 0)
 	assert_eq(int(_ln()["m_fee"]), 0, "no cartage, as a cut line")
 	assert_eq(float(s.metrics["treasury"]), 100000.0)
@@ -161,7 +161,7 @@ func test_the_home_town_refill_is_not_touched() -> void:
 				break
 		if ahead == "":
 			continue
-		s.regiments[c]["supplies"] = 0
+		Regiment.edit_of(s, c).supplies = 0
 		_stock(held, 100000)
 		if ahead != held:
 			_stock(ahead, 100000)
@@ -170,7 +170,7 @@ func test_the_home_town_refill_is_not_touched() -> void:
 		var ev := SupplyLines.day_step(repo, s)
 		assert_eq(String(s.supply_lines[c]["state"]), SupplyLines.FRONT)
 		assert_true(ev.any(func(e: Dictionary) -> bool: return String(e["type"]) == "front" and String(e["regiment"]) == String(c)))
-		assert_gt(int(s.regiments[c]["supplies"]), 0, "its town still tops it up")
+		assert_gt(int(s.regiments[c].supplies), 0, "its town still tops it up")
 		assert_eq(int(s.supply_lines[c]["m_drawn"]), 0, "the line draws nothing")
 		return
 	fail_test("no camped regiment with a realm town ahead of it")

@@ -176,22 +176,23 @@ static func _camp(repo: DataRepository, state: GameState, code: String, entry: S
 	if _holds(repo, state, code, entry, town) or not BattleSystem.battle_of(state, code).is_empty():
 		return
 	var e := Units.record(state, code)
-	if e.is_empty():
+	if e == null:
 		return
 	var point := Vector2i(int(entry.x_m), int(entry.y_m))
 	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, code, state))
 	var taken := ArmyGround.held_taken(repo, state, code)
 	var reach := int(repo.bal("siege_entry_reach_m"))
-	var at := Vector2i(int(e["x_m"]), int(e["y_m"]))
+	var at := e.at()
 	var slot := ArmyGround.free_slot(repo, point, arm, taken, "", false, at, 0, reach)
 	if slot == ArmyGround.NONE:
 		slot = ArmyGround.free_slot(repo, point, arm, taken, "", true, at, 0, reach)
 	if slot == ArmyGround.NONE:
 		return
-	e["x_m"] = slot.x
-	e["y_m"] = slot.y
-	e["dest_x_m"] = slot.x
-	e["dest_y_m"] = slot.y
+	e = Regiment.edit_of(state, code)
+	e.x_m = slot.x
+	e.y_m = slot.y
+	e.dest_x_m = slot.x
+	e.dest_y_m = slot.y
 
 
 ## Record `id`'s blockade day (SiegeSystem._siege_day, after the assault):
@@ -212,7 +213,8 @@ static func day(repo: DataRepository, state: GameState, id: String) -> Dictionar
 			var loss := int(repo.bal("army_morale_starving_day"))
 			for c: String in SiegeSystem.defenders_of(repo, state, town):
 				if state.foes.has(c):
-					state.foes[c]["morale"] = maxi(0, int(state.foes[c].get("morale", 0)) - loss)
+					var e := Regiment.edit_of(state, c)
+					e.morale = maxi(0, e.morale - loss)
 	return {"open_share": share, "stores": rec.stores}
 
 
@@ -223,7 +225,7 @@ static func mean_morale(repo: DataRepository, state: GameState, town: String) ->
 	for c: String in SiegeSystem.defenders_of(repo, state, town):
 		var fit := ArmySystem.fit_count(repo, state, c)
 		men += fit
-		sum += fit * int(Units.record(state, c).get("morale", 0))
+		sum += fit * Units.record(state, c).morale
 	@warning_ignore("integer_division")  # whole morale
 	return sum / men if men > 0 else 0
 

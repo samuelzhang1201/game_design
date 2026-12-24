@@ -113,8 +113,8 @@ func refresh() -> void:
 	var deltas := {}
 	var settled := session.kernel.current_report != null
 	if settled:
-		for d in session.kernel.current_report.metric_deltas:
-			deltas[d.metric] = float(deltas.get(d.metric, 0.0)) + d.delta
+		for purse: String in session.kernel.current_report.purses:
+			deltas[purse] = session.kernel.current_report.purses[purse].gained()
 	# The change is a month's ("+1597" alone says nothing of when).
 	for m: String in _value_labels:
 		_value_labels[m].text = UiPalette.format_int(int(session.kernel.state.metrics.get(m, 0.0)))
@@ -170,8 +170,36 @@ func _fill_monthly(deltas: Dictionary, settled: bool) -> void:
 			dl.add_theme_color_override("font_color", UiPalette.TEXT_MUTED)
 		var tip := Words.say(session.kernel.data, session.kernel.state, "ui.top.metric_tip", {"name": Words.icon_label(session.kernel.data, m, m),
 			"last": ("%+d" % delta) if settled else Words.say(session.kernel.data, session.kernel.state, "ui.top.not_settled"), "monthly": monthly})
+		if settled and session.kernel.current_report.purses.has(m):
+			tip += __lines_of(session.kernel.current_report.purses[m])
 		_value_labels[m].tooltip_text = tip
 		dl.tooltip_text = tip
+
+## What moved a purse last month, a line each, the largest first; what the king's own orders and
+## answers moved stands apart, for no month brings it again.
+func __lines_of(month: PurseMonth) -> String:
+	var out := __listed(month.lines)
+	if not month.ordered.is_empty():
+		out += "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.top.purse_ordered") + __listed(month.ordered)
+	return out
+
+
+func __listed(of: Array[Change.OfMetric]) -> String:
+	var lines := of.duplicate()
+	lines.sort_custom(func(a: Change.OfMetric, b: Change.OfMetric) -> bool: return absf(a.delta) > absf(b.delta))
+	var shown := int(session.kernel.data.bal("top_purse_lines"))
+	var out := ""
+	for line: Change.OfMetric in lines.slice(0, shown):
+		out += "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.top.purse_line",
+			{"amount_signed": roundi(line.delta), "reason": line.reason})
+	var rest := 0.0
+	for line: Change.OfMetric in lines.slice(shown):
+		rest += line.delta
+	if lines.size() > shown:
+		out += "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.top.purse_rest",
+			{"amount_signed": roundi(rest), "count": lines.size() - shown})
+	return out
+
 
 ## The lit clock button is the speed the game runs at.
 func _refresh_clock() -> void:

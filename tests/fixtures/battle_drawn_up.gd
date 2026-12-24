@@ -46,7 +46,10 @@ static func __units(repo: DataRepository, state: GameState, table: Dictionary, a
 		set_arm(repo, state, codes[i], arms[i], people)
 		@warning_ignore("integer_division")
 		stand(state, codes[i], PLACE + Vector2i(side * (APART_M / 2 - i * RANK_STEP_M), 0))
-		Units.record(state, codes[i]).merge({"supplies": 100000, "morale": 100, "stance": "hold"}, true)
+		var drawn := Regiment.edit_of(state, codes[i])
+		drawn.supplies = 100000
+		drawn.morale = 100
+		drawn.stance = "hold"
 	return codes
 
 
@@ -63,10 +66,16 @@ static func set_arm(repo: DataRepository, state: GameState, code: String, arm: S
 
 
 static func stand(state: GameState, code: String, at: Vector2i) -> void:
-	var entry := Units.record(state, code)
-	entry.merge({"x_m": at.x, "y_m": at.y, "dest_x_m": at.x, "dest_y_m": at.y, "order": ArmySystem.ORDER_STANDBY}, true)
-	for key: String in ["camp_town", "camp_state", "departure", "facing_deg"]:
-		entry.erase(key)
+	var entry := Regiment.edit_of(state, code)
+	entry.x_m = at.x
+	entry.y_m = at.y
+	entry.dest_x_m = at.x
+	entry.dest_y_m = at.y
+	entry.order = ArmySystem.ORDER_STANDBY
+	for key: String in ["camp_town", "camp_state", "facing_deg"]:
+		entry.unset(key)
+	if entry.march != null:
+		entry.march_part().unset("departure")
 
 
 ## The next day's deployment.

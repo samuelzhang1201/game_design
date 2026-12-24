@@ -131,7 +131,7 @@ func test_a_decree_is_the_laws_screens_order() -> void:
 	var purse := float(s.metrics["treasury"])
 	var res := EventEffects.apply("decree:grain_ration:release", s, data)
 	ActionSystem.new(data).execute(ActionRequest.make("LAW_SET", {"law": "grain_ration", "value": "release"}), twin)
-	assert_eq(purse - float(s.metrics["treasury"]), float(int(quote["gold"]) + int(quote["fee"])), "the quoted price")
+	assert_eq(purse - float(s.metrics["treasury"]), float(quote.gold + quote.fee), "the quoted price")
 	assert_eq(s.metrics["treasury"], twin.metrics["treasury"])
 	assert_eq(s.law_decree, twin.law_decree)
 	assert_eq(s.law_cooldown, twin.law_cooldown)
@@ -141,7 +141,7 @@ func test_a_decree_is_the_laws_screens_order() -> void:
 		assert_eq(LawSystem.value(data, s, "grain_ration", code), "market", code)
 	var law: EventEffects.LawSet = res.filter(func(e: Effect) -> bool: return e is EventEffects.LawSet)[0]
 	assert_eq([law.law, law.value, law.was, law.couriers], ["grain_ration", "release", "market", s.couriers.size()])
-	assert_eq(law.days, int(quote["max_days"]))
+	assert_eq(law.days, quote.max_days)
 	assert_eq(Msg.key_of(law.reason), "law.reason.decreed")
 
 

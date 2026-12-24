@@ -422,8 +422,8 @@ func test_a_pan_places_no_figure_and_their_boxes_follow() -> void:
 	var units := view._units
 	var code := String(units.shown_positions().keys()[0])
 	var at := ArmyRoute.pack_to_metres(repo, target)
-	Units.record(st, code)["x_m"] = at.x
-	Units.record(st, code)["y_m"] = at.y
+	Regiment.edit_of(st, code).x_m = at.x
+	Regiment.edit_of(st, code).y_m = at.y
 	st.battles = [{"place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [], "def": [code], "deployment_axis_deg": 0,
 		"cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1}]
 	units.refresh()
@@ -478,7 +478,7 @@ func test_symbol_admission_cache_is_independent_of_camera_and_refreshes_same_day
 	assert_eq(sight.calls, 1, "panning must not repeat admission")
 	assert_eq(sight.ghost_calls, 1, "panning must not repeat last-known sight queries")
 	var code: String = st.regiments.keys()[0]
-	st.regiments[code]["x_m"] = int(st.regiments[code].get("x_m", 0)) + 1
+	Regiment.edit_of(st, code).x_m = st.regiments[code].x_m + 1
 	hud.call("_symbol_observations")
 	assert_eq(sight.calls, 2, "a same-day move invalidates admission")
 	st.day += 1
@@ -577,8 +577,8 @@ func test_a_symbol_stands_on_its_units_ground_after_a_pan_and_after_a_move() -> 
 func test_standing_units_do_not_build_march_route_origins() -> void:
 	var view := _view()
 	var st := view.context().game.state()
-	for code: String in st.regiments: st.regiments[code]["order"] = ArmySystem.ORDER_STANDBY
-	for code: String in st.foes: st.foes[code]["order"] = ArmySystem.ORDER_STANDBY
+	for code: String in st.regiments: Regiment.edit_of(st, code).order = ArmySystem.ORDER_STANDBY
+	for code: String in st.foes: Regiment.edit_of(st, code).order = ArmySystem.ORDER_STANDBY
 	var counted := CountedPositionsUnits.new()
 	autofree(counted)
 	var hud := view.get_node("Hud/Armies") as Map3DHudArmies
@@ -592,8 +592,8 @@ func test_standing_units_do_not_build_march_route_origins() -> void:
 func test_route_draw_reuses_the_admitted_units_from_symbol_layout() -> void:
 	var view := _view()
 	var st := view.context().game.state()
-	for code: String in st.regiments: st.regiments[code]["order"] = ArmySystem.ORDER_STANDBY
-	for code: String in st.foes: st.foes[code]["order"] = ArmySystem.ORDER_STANDBY
+	for code: String in st.regiments: Regiment.edit_of(st, code).order = ArmySystem.ORDER_STANDBY
+	for code: String in st.foes: Regiment.edit_of(st, code).order = ArmySystem.ORDER_STANDBY
 	var counted := CountedSight.new(view.context().repo)
 	counted.state_fn = func() -> GameState: return st
 	var admitted := counted.regiments()

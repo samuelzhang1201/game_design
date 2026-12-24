@@ -102,16 +102,16 @@ func test_left_alone_the_houses_turn_the_foray_back() -> void:
 ## The riders of the foray the crown sees now, those already turning for home left out.
 func _riders_seen() -> Array:
 	return Sighting.seen_foes(session.kernel.data, _state()).filter(func(c: String) -> bool:
-		return String((_state().foes[c] as Dictionary).get("host", "")) == _foray() \
+		return _state().foes[c].host == _foray() \
 			and not BattleRetreat.homeward(_state(), c))
 
 
 ## Whether `code` waits for the king's next word: it fights nobody, follows
 ## no foe, does not fall back, and no courier rides to it.
 func _idle(code: String) -> bool:
-	var entry: Dictionary = _state().regiments[code]
+	var entry: Regiment = _state().regiments[code]
 	return not HouseLevies.engaged(session.kernel.data, _state(), code) and ArmyAttack.foe_of(_state(), code) == "" \
-		and not bool(entry.get("battle_retreat", false)) \
+		and not entry.tie_read().battle_retreat \
 		and not _state().couriers.any(func(r: Dictionary) -> bool: return String(r.get("target", "")) == code)
 
 
@@ -162,7 +162,7 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 	assert_ne(house, "", "the rumour offered a summons")
 	assert_true(EnemyAi.beaten(data, _state(), EnemyAi.ROLE_RAIDER), "the foray is beaten")
 	var summoned := HouseLevies.regiments_of(data, _state(), house).filter(
-		func(c: String) -> bool: return (_state().regiments[c] as Dictionary).has("service"))
+		func(c: String) -> bool: return _state().regiments[c].service_read().holds("service"))
 	var codes: Array = _lost_to(seen).keys()
 	assert_true(codes.any(func(c: String) -> bool: return c in summoned),
 		"a field was lost to House %s's summoned men: %s" % [house, codes])

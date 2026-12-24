@@ -171,8 +171,8 @@ func test_the_works_follow_the_regiment() -> void:
 		ArmyRoute.set_march(repo, s, code, at)
 		s.town_seat.erase(ArmyTerrain.town_at(repo, at))
 		var m := ArmyRoute.pack_to_metres(repo, at)
-		s.regiments[code]["x_m"] = m.x
-		s.regiments[code]["y_m"] = m.y
+		Regiment.edit_of(s, code).x_m = m.x
+		Regiment.edit_of(s, code).y_m = m.y
 		ArmyMarch.march_day(repo, s)
 	var walled := ""
 	var open := ""
@@ -227,8 +227,8 @@ func test_a_garrison_is_the_held_town_it_stands_in() -> void:
 	ArmyRoute.set_march(repo, s, code, _xy(town))
 	s.town_seat.erase(town)
 	var m := ArmyRoute.pack_to_metres(repo, _xy(town))
-	s.regiments[code]["x_m"] = m.x
-	s.regiments[code]["y_m"] = m.y
+	Regiment.edit_of(s, code).x_m = m.x
+	Regiment.edit_of(s, code).y_m = m.y
 	assert_eq(ArmyMarch.march_day(repo, s), [code], "it arrives")
 	assert_eq(ArmyGround.seated_in(repo, s, code), town, "it garrisons THAT town")
 
@@ -240,8 +240,8 @@ func test_a_halt_in_the_open_is_a_field_camp() -> void:
 	# marched out of its town and halted on the road in the open
 	ArmyRoute.set_march(repo, s, code, field)
 	var m := ArmyRoute.pack_to_metres(repo, field)
-	s.regiments[code]["x_m"] = m.x
-	s.regiments[code]["y_m"] = m.y
+	Regiment.edit_of(s, code).x_m = m.x
+	Regiment.edit_of(s, code).y_m = m.y
 	ArmyRoute.set_garrison(repo, s, code)
 	assert_eq(ArmyGround.seated_in(repo, s, code), "", "no garrison in the open")
 	assert_eq(ArmyGround.camped_by(repo, s, code), "", "nor a camp by a town")
@@ -256,7 +256,7 @@ func test_a_halt_in_the_open_is_a_field_camp() -> void:
 	# the morale mark: no garrison bonus in a field camp
 	var reg := Units.row(repo, code)
 	var use := ArmyStores.supply_use(repo, reg, s)
-	var score := ArmyStores.supply_score(repo, int(s.regiments[code]["supplies"]), use)
+	var score := ArmyStores.supply_score(repo, s.regiments[code].supplies, use)
 	assert_eq(ArmyStores.morale_mark(repo, score, ArmyGround.seated_in(repo, s, code) != ""),
 		ArmyStores.morale_mark(repo, score, false))
 
@@ -365,7 +365,7 @@ func test_the_days_out_are_the_days_it_takes() -> void:
 	var reg := Units.row(repo, code)
 	var home := ArmyRoute.position_of(repo, s, reg)
 	# a full train, so the stores stay above the low mark however the use moves with the ground
-	s.regiments[code]["supplies"] = ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, s))
+	Regiment.edit_of(s, code).supplies = ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, s))
 	# a town of the realm some five days' clear march away
 	var want := 5.0 * float(ArmyRoute.day_step_m(repo, s, code)) / float(ArmyRoute.metres_per_pack_px(repo))
 	var dest := home

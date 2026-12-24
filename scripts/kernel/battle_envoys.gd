@@ -39,7 +39,8 @@ static func bound_hosts(repo: DataRepository, state: GameState, battle: Dictiona
 	var out: Array[String] = []
 	var foe := BattleParley.other_side(BattleParley.crown_side(state, battle))
 	for code: String in battle.get(foe, []):
-		var host := String((state.foes.get(code, {}) as Dictionary).get("host", ""))
+		var row: Regiment = state.foes.get(code)
+		var host := row.host if row != null else ""
 		if EnemyAi.role_of(repo, state, host) == "" or not state.ai_hosts.has(host) or BattleRetreat.homeward(state, code):
 			return []
 		if not host in out:
@@ -103,7 +104,8 @@ static func reluctance(repo: DataRepository, state: GameState, battle: Dictionar
 		BattleRounds.side_power(repo, state, ours, stance, false, theirs))
 	var morale := 0
 	for code: String in theirs:
-		morale += int(Units.record(state, code).get("morale", 0))
+		var r := Units.record(state, code)
+		morale += r.morale if r != null else 0
 	@warning_ignore("integer_division")  # whole points
 	morale /= theirs.size()
 	var days := -1
@@ -274,7 +276,7 @@ static func __charge(repo: DataRepository, state: GameState, line: Dictionary) -
 	var gold := int(line["gold"])
 	var reason := Msg.make("battle.reason.envoys_left" if outcome == CROWN_LEAVES else "battle.reason.envoys_paid", {"character": line["enemy"]})
 	if gold > 0:
-		var paid := WorldLedger.apply(repo, state, "metrics.treasury", -float(gold), reason, token)
+		var paid := WorldLedger.apply(repo, state, "metrics.treasury", -float(gold), reason, token, true)
 		effects.append({"kind": "gold", "who": repo.resolve_realm("player_realm"), "delta": roundi(paid.delta), "reason": reason})
 	var court := court_price(repo, outcome)
 	if not court.is_empty():

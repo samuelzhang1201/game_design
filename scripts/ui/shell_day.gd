@@ -145,20 +145,14 @@ func announce_milestones(before: Dictionary, now: Dictionary) -> void:
 					{"building": code, "manor": cell, "pct": roundi(mark * 100.0)}))
 
 
-## The month's close as news: what the crown's treasury and the lord's purse
-## took, and an event if one waits. (This is where other important news of
+## The month's close as news: what the month brought the crown's treasury and the
+## lord's purse, without what the king's own orders moved, and an event if one waits. (This is where other important news of
 ## the month goes.)
 func announce_month(report: TickReport) -> void:
 	if report == null:
 		return
-	var crown := 0.0
-	var lord := 0.0
-	for d in report.metric_deltas:
-		match d.metric:
-			"treasury":
-				crown += d.delta
-			"lord_gold":
-				lord += d.delta
+	var crown := report.purses["treasury"].gained() if report.purses.has("treasury") else 0.0
+	var lord := report.purses["lord_gold"].gained() if report.purses.has("lord_gold") else 0.0
 	host.session.publish_news(Msg.make("ui.shell.month_closes", {"crown_signed": roundi(crown), "lord_signed": roundi(lord)}))
 	announce_waiting_matter()
 

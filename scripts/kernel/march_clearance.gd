@@ -409,11 +409,11 @@ static func _open(side: Array, leg_ok: Callable) -> bool:
 ## destination, or that pass had halted it).
 ## A unit withdrawing from a battle is held by nobody of that battle: its foes cut it down
 ## (BattleEngagement), they never pin it.
-static func clearance(repo: DataRepository, state: GameState, code: String, entry: Dictionary, here: Vector2i,
+static func clearance(repo: DataRepository, state: GameState, code: String, entry: Regiment, here: Vector2i,
 		path: Array, walk: float, ground: MarchGround, seed_names: Array = [], through: Array = []) -> Verdict:
 	var me := ground.unit(code)
 	var rs := me.radius
-	var dest := Vector2i(int(entry["dest_x_m"]), int(entry["dest_y_m"]))
+	var dest := Vector2i(entry.dest_x_m, entry.dest_y_m)
 	# only the units near today's walk can matter: a box round the part of the
 	# road it can cover (wide enough for a clump's octagons once something is hit)
 	var box_lo := here
@@ -427,7 +427,7 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 		prev = p
 		if acc > walk:
 			break
-	var free_of := me.battle_id if bool(entry.get("battle_retreat", false)) else -1
+	var free_of := me.battle_id if entry.tie_read().battle_retreat else -1
 	var near := ground.near(code, box_lo, box_hi, rs + ground.widest + 8, free_of, through)
 	var hit := __first_met(here, path, near, rs)
 	if hit == null or hit.dist > walk:
@@ -442,8 +442,8 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 	var dm := rs + near[bi].radius + 1
 	# A withdrawing column goes round an enemy too: halted there it could neither
 	# fight nor ever leave. Every other march stands before the enemy it meets.
-	var withdrawing := bool(entry.get("battle_retreat", false)) or int(entry.get("disengaging", 0)) == 1 \
-		or BattleRetreat.homeward(state, code) or entry.has("cut_off")
+	var withdrawing := entry.tie_read().battle_retreat or entry.tie_read().disengaging == 1 \
+		or BattleRetreat.homeward(state, code) or (entry.house_service != null and entry.house_service.holds("cut_off"))
 	var halt := Verdict.new(Verdict.Kind.HALT, blocker)
 	halt.at = hit.at
 	halt.leg = hit.leg

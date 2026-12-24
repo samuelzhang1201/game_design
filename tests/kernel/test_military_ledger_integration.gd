@@ -89,12 +89,12 @@ func test_delivered_march_waits_for_a_valid_commander() -> void:
 		if state.military_cohorts[id].person_id == person: named = id
 	assert_false(MilitaryRoster.transition(repo, state, "commander-hurt", [
 		MenMove.OfCohort.new(named, "fit", "wounded", 1)], "commander wounded").has("error"))
-	var before: Dictionary = state.regiments[code].duplicate(true)
+	var before: Dictionary = state.regiments[code].to_dict()
 	var courier := {"target": code, "id": 999}
 	var order := {"action_code": "ARMY_MARCH", "dest_x_m": 12345, "dest_y_m": 67890}
 	var result := CourierSystem.deliver_one(repo, state, courier, order)
 	assert_eq(result.type, "lapsed")
-	assert_eq(state.regiments[code], before)
+	assert_eq(state.regiments[code].to_dict(), before)
 
 func test_invalid_crew_capacity_refuses_a_new_campaign() -> void:
 	var repo := SuiteData.repo()
@@ -152,7 +152,7 @@ func test_realm_personnel_by_arm_counts_mixed_crews_and_live_states() -> void:
 	assert_eq(total, 153)
 	assert_eq(state.to_dict(), before, "the query never initializes or rewrites service")
 	state.military_rosters.erase("mixed")
-	state.regiments.mixed = {"wounded": 7, "captured_current": 5, "dead": 8, "deserted": 6}
+	state.regiments["mixed"] = Regiment.from_dict({"wounded": 7, "captured_current": 5, "dead": 8, "deserted": 6})
 	var missing: Dictionary = subject.personnel_by_arm(repo, state, realm)
 	assert_eq(int(missing.get("infantry", 0)), 0, "missing personnel never refill from equipment")
 	assert_eq(int(missing.get("cavalry", 0)), 0)
