@@ -65,10 +65,10 @@ func test_top_bar_refreshes_after_suggestion_executes() -> void:
 	await wait_process_frames(2)
 	var idx := -1
 	for i in report.suggestions.size():
-		if "raise_levies" in String(report.suggestions[i]["pitch_key"]):
+		if "buy_grain" in String(report.suggestions[i]["pitch_key"]):
 			idx = i
 			break
-	assert_ne(idx, -1, "seed 42's standing menu always offers LEVY_RAISE")
+	assert_ne(idx, -1, "in the lean first month the Chancellor would buy grain")
 	var gold_before := screen.top_bar().metric_text("treasury")
 	screen.suggestion_buttons()[idx].pressed.emit()
 	await wait_process_frames(2)

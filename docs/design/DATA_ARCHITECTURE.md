@@ -53,8 +53,8 @@ flowchart TB
 
 | 领域 | 主要表（行数） | 主键 | 主要读者 |
 | --- | --- | --- | --- |
-| 平衡总表 | `balance.csv`（990） | `key` | 几乎所有系统，`data.bal("key")` |
-| 宫廷人物 | `founding_council`（5）、`roles`（16）、`character_traits`（45）、`council_seats`（9）、`relationships`（49）、`templates`（453） | `id` / `trait_code` / `seat_code` | `CharacterFactory`、`OpinionDrift`、`RelationshipGraph`、对白模板 |
+| 平衡总表 | `balance.csv`（987） | `key` | 几乎所有系统，`data.bal("key")` |
+| 宫廷人物 | `founding_council`（5）、`roles`（16）、`character_traits`（45）、`council_seats`（9）、`relationships`（49）、`templates`（482）、`concerns`（13） | `id` / `trait_code` / `seat_code` | `CharacterFactory`、`OpinionDrift`、`RelationshipGraph`、对白模板、`ConcernScanner` |
 | 命令与成本 | `policy_actions_court_additions`（28）、`policy_actions_domain`（8）、`action_signatures`（34）、`order_costs`（38）、`metric_polarity`（17） | `action_code` / `metric` | `ActionSystem`、`OrderCosts`、`OrderPipeline` |
 | 世界账本与认知 | `world_schema`（44）、`world_rules`（8）、`claim_types`（7）、`facts`（9）、`intel_facts`（9） | `path` / `fact_code` | `WorldLedger`（LLM 能改什么、改多少）、`ClaimLedger`、`Intel` |
 | 事件 | `events`（30）、`event_choices`（90）、`chapter_events`（98）、`chapter_event_choices`（299）、`chapter_branches`（114）、`chapter_arcs`（20）、`faction_escalation`（6）、`factions`（1）、`faction_leverage`（6）、`faction_beats`（5）、`faction_demands`（2） | `event_id` / `choice_id` / `branch_id` | `EventSystem`、`EventEffects`、`TriggerDsl` |

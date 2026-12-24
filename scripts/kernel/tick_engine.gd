@@ -682,6 +682,8 @@ var began_withholding: Array = []
 ## before the tolls come in, so CrownLoans.settle_month weighs the debt against
 ## the first part alone.
 var treasury_income := 0
+## The crown's civil goods of the month less the court's ration, for the same warnings; never saved.
+var grain_income := 0
 
 ## The month's hazard news (Hazards: the toll, then the endings), for the news bar.
 var month_hazard_news: Array = []
@@ -852,8 +854,9 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 	# After the month's opinions have moved, before the council's matter is chosen.
 	FactionSystem.settle_month(data, state)
 	ChapterArcs.settle_month(data, state)
-	r.concerns = ConcernScanner.scan(state, data, treasury_income)
+	r.concerns = ConcernScanner.scan(state, data, treasury_income, grain_income)
 	r.suggestions = suggestions.generate(state, r.concerns)
+	SuggestionGenerator.remember(state, r.suggestions)
 	r.event = events.roll(state).duplicate(true)
 	MilitaryRoster.forget_spent(state)
 
@@ -889,17 +892,16 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	TownStores.deposit_month(data, state)
 	_set_metric(r, m, "tax_income", float(int(lord["tax"]) + int(crown_share["tax"])), Msg.make("world.month.tax_income"))
 	# The court is the crown's: its ministers and its table.
-	var salaries := 0
-	for seat: String in state.council:
-		salaries += int(float((data.seats.get(seat, {}) as Dictionary).get("salary_gold", 0)))
-	treasury_income = int(crown_share["tax"]) - salaries
+	var paid := salaries(data, state)
+	treasury_income = int(crown_share["tax"]) - paid
 	# Loans due are paid before the ministers (ECONOMY_SYSTEM.md §8), weighed
 	# against the month's income for the church.
 	r.metric_deltas.append_array(CrownLoans.settle_month(data, state, treasury_income))
-	_apply(r, m, "treasury", float(-salaries), Msg.make("world.month.salaries"))
+	_apply(r, m, "treasury", float(-paid), Msg.make("world.month.salaries"))
 	var people := court_people(data, state)
 	var ration := ration_of(data, state)
 	_apply(r, m, "grain", float(-ration), Msg.make("world.month.ration"))
+	grain_income = int(crown_share["civil"]) - ration
 	# The harvest and the buildings are the lord's own fields and walls.
 	if Calendar.season_name(state.tick + 1) == "Autumn":
 		_apply(r, m, "lord_civil", float(int(roundf(float(people) / 1000.0 * data.bal("harvest_civil_per_1000")))),
@@ -916,6 +918,13 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 		var bad := RealmEconomy.check_full(data, state)
 		if not bad.is_empty():
 			push_error("economy_check_full: %d province(s) differ from the cache: %s" % [bad.size(), str(bad[0])])
+
+## What the seated ministers draw from the treasury a month.
+static func salaries(repo: DataRepository, state: GameState) -> int:
+	var out := 0
+	for seat: String in state.council:
+		out += int(float((repo.seats.get(seat, {}) as Dictionary).get("salary_gold", 0)))
+	return out
 
 ## The people of the provinces the crown controls — the mouths the court's
 ## ration feeds and the harvest is counted by. Also read by the LEDGER.
