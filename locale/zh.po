@@ -17073,6 +17073,9 @@ msgstr "关闭"
 msgid "ui.scene.screens.missive_screen.frame.col.head.title.text"
 msgstr "信函"
 
+msgid "ui.scene.screens.opening_player.skip.text"
+msgstr "按 Esc 跳过"
+
 msgid "ui.scene.screens.pause_menu.panel.col.loadgame.text"
 msgstr "读取存档"
 

@@ -139,7 +139,7 @@ func test_frozen_yaw_options() -> void:
 
 class CaptureRig extends Map3DCameraRig:
 	var placed: Array = []
-	func place(target_xz: Vector2, distance_m: float, yaw_deg: float) -> void:
+	func place(target_xz: Vector2, distance_m: float, yaw_deg: float, _tilt_deg := NAN) -> void:
 		placed = [target_xz, distance_m, yaw_deg]
 
 

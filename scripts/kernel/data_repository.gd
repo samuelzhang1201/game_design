@@ -61,6 +61,15 @@ var ui_fonts: Dictionary = {}
 ## in file order, each {node, kind, delay_ms, duration_ms, lift_px, ease,
 ## step_ms} (MainMenu._enter).
 var title_entrance: Array = []
+## data/screens/opening/opening_shots.csv: the opening's shots in the order they play,
+## each {shot, kind, field, hour, seconds, fade_in_s, fade_out_s} (OpeningFilm).
+var opening_shots: Array[Dictionary] = []
+## data/screens/opening/opening_camera.csv: the keys of each shot's camera path in file
+## order, each {shot, at_s, along_m, across_m, distance_m, yaw_deg, tilt_deg} (OpeningFilm).
+var opening_camera: Array[Dictionary] = []
+## data/screens/opening/opening_fields.csv: who stands on a staged field, in file order,
+## each {field, side, arm, units} (StagedField).
+var opening_fields: Array[Dictionary] = []
 ## data/screens/ui/manor_card_sections.csv: the manor card's named sections in order,
 ## each {section, label, keys (Array), rates (bool), per_month (bool),
 ## drop_if_rates (Array)}.

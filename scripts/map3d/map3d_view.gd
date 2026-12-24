@@ -469,6 +469,11 @@ func look_at_battle(id: int) -> void:
 
 func look_at_home(at_distance: float) -> void: if _loaded: _rig.place(_ctx.home(), at_distance, _ctx.cam.yaw)
 
+## The camera of a picture (the title's living map, the opening's shots): looking at world XZ `target_xz`
+## from `distance_m`, turned `yaw_deg`; with `tilt_deg` it is held at that tilt instead of the distance's.
+func place_camera(target_xz: Vector2, distance_m: float, yaw_deg: float, tilt_deg := NAN) -> void:
+	if _loaded: _rig.place(target_xz, distance_m, yaw_deg, tilt_deg)
+
 ## Layers the bench can switch off to price them.
 func layer_names() -> PackedStringArray:
 	var out := PackedStringArray()

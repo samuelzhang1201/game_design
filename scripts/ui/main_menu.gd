@@ -305,6 +305,11 @@ func hand_over() -> void:
 	if _realm != null:
 		_realm.hand_over()
 
+## The living map behind the title, for a picture that plays on it before the reign is
+## laid (TitleRealm.lend); null when the title has none open.
+func living_realm() -> TitleRealm:
+	return _realm if _realm != null and _realm.is_open() else null
+
 ## Continue the Chronicle: GameRoot loads the save, then leaves through `leave`.
 func _on_load_pressed() -> void:
 	if not _starting:

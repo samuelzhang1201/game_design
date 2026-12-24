@@ -31,6 +31,7 @@ var _centre := Vector2.ZERO   # where the camera looks; the sweep carries it hom
 var _sweep_home := Vector2.ZERO  # the sweep's start and end centres
 var _sweep_to := Vector2.ZERO
 var _open := false
+var _lent := false   # lent to a picture (lend): the realm leaves the map alone meanwhile
 
 func _enter_tree() -> void:
 	session = Session.of(self)
@@ -72,8 +73,7 @@ func _open_step() -> void:
 		return  # the world would not open: the notice says why, the page shows
 	# a picture, not a map: no HUD, the clouds and wind running, the day ours
 	view.get_node("Hud").visible = false
-	ctx.game.clock_fn = func() -> int: return 1
-	ctx.game.day_fn = func() -> float: return 0.0
+	__feed_picture()
 	view.daylight.picture = true
 	Map3DDaylight.set_hour(session.kernel.data.bal("ui_title_hour"))
 	_distance = session.kernel.data.bal("ui_title_distance_m")
@@ -82,12 +82,17 @@ func _open_step() -> void:
 	_place()
 	opened.emit()
 
+## The reign the title shows on a clock that runs, so the clouds and the wind move, at the
+## start of a day that never passes.
+func __feed_picture() -> void:
+	view.feed(func() -> GameState: return preview, func() -> int: return 1, func() -> float: return 0.0)
+
 func _process(delta: float) -> void:
 	if view != null and not _open:
 		_open_step()
 		return
 	var ctx := view.context() if view != null else null
-	if ctx == null:
+	if ctx == null or _lent:
 		return
 	if _sweep_t >= 0.0:
 		_step_sweep(delta)
@@ -98,6 +103,23 @@ func _process(delta: float) -> void:
 func _place() -> void:
 	view.context()
 	(view.get_node("Viewport/World/CameraRig") as Map3DCameraRig).place(_centre, _distance, _yaw)
+
+## The map lent to a picture that plays before the reign is laid (the opening's shots on the
+## map): the borrower feeds it and places its camera, and the realm leaves it alone until
+## `take_back`. Null when no map is open.
+func lend() -> Map3DView:
+	if view == null or not _open or view.context() == null:
+		return null
+	_lent = true
+	return view
+
+## The lent map the title's again: its own reign, its camera where it stood.
+func take_back() -> void:
+	if not _lent:
+		return
+	_lent = false
+	__feed_picture()
+	_place()
 
 ## Start: down from the title's height to the game's opening view (its scale
 ## bar's distance, north up), over ui_title_sweep_s; `swept` when it lands.

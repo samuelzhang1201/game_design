@@ -17820,6 +17820,9 @@ msgstr "Close"
 msgid "ui.scene.screens.missive_screen.frame.col.head.title.text"
 msgstr "Missives"
 
+msgid "ui.scene.screens.opening_player.skip.text"
+msgstr "Esc to skip"
+
 msgid "ui.scene.screens.pause_menu.panel.col.loadgame.text"
 msgstr "Load Game"
 

@@ -673,7 +673,28 @@ static func army_and_world(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "terrain_palette"), ["key", "color"],
 			func(r): repo.terrain_palette[r["key"]] = r["color"]):
 		return false
-	return true
+	return __opening(repo, dir)
+
+
+## The opening's tables (data/screens/opening): its shots, their camera paths and the fields
+## they are staged on.
+static func __opening(repo: DataRepository, dir: String) -> bool:
+	if not repo.load_if_present(DataCsv.table_path(dir, "opening_shots"),
+			["shot", "kind", "field", "hour", "seconds", "fade_in_s", "fade_out_s"],
+			func(r): repo.opening_shots.append({"shot": String(r["shot"]), "kind": String(r["kind"]),
+				"field": String(r["field"]), "hour": float(r["hour"]), "seconds": float(r["seconds"]),
+				"fade_in_s": float(r["fade_in_s"]), "fade_out_s": float(r["fade_out_s"])})):
+		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "opening_camera"),
+			["shot", "at_s", "along_m", "across_m", "distance_m", "yaw_deg", "tilt_deg"],
+			func(r): repo.opening_camera.append({"shot": String(r["shot"]), "at_s": float(r["at_s"]),
+				"along_m": float(r["along_m"]), "across_m": float(r["across_m"]),
+				"distance_m": float(r["distance_m"]), "yaw_deg": float(r["yaw_deg"]),
+				"tilt_deg": float(r["tilt_deg"])})):
+		return false
+	return repo.load_if_present(DataCsv.table_path(dir, "opening_fields"), ["field", "side", "arm", "units"],
+		func(r): repo.opening_fields.append({"field": String(r["field"]), "side": String(r["side"]),
+			"arm": String(r["arm"]), "units": int(r["units"])}))
 
 
 ## Why duel_fates.csv cannot be drawn from, "" when it can: every fate known, no weight

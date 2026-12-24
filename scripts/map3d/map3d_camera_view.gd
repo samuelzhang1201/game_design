@@ -26,6 +26,9 @@ var distance := 1.0
 ## How natural the water reads at this distance (the sea's share; the rivers follow).
 var sea_natural := 0.0
 var yaw := 0.0
+## A tilt held whatever the distance (a picture's camera path: Map3DCameraRig.place), degrees,
+## negative looking down; NAN while the distance gives the tilt.
+var tilt := NAN
 ## -> float, window px per design px (the canvas_items stretch). Unset: 1.
 var window_scale_fn: Callable = Callable()
 var __ground: WeakRef  ## the context owns this view: held, neither would be freed

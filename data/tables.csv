@@ -147,3 +147,6 @@ battle,battle_event_choices
 army,game_arms
 army,game_arm_starts
 words,words
+screens/opening,opening_shots
+screens/opening,opening_camera
+screens/opening,opening_fields

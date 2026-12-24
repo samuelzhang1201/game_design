@@ -279,7 +279,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Domain | Files | Responsibility |
 |---|---|---|
 | Kernel of the day | `tick_engine`, `day_resolution`, `tick_report`, `calendar` | the day and the month |
-| State and saves | `game_state`, `save_load`, `campaign_factory`, `character_factory`, `rng`, `state_tx` | the state, its copies and transactions |
+| State and saves | `game_state`, `save_load`, `campaign_factory`, `character_factory`, `rng`, `state_tx`, `staged_field` (a field battle drawn up on a campaign no kernel holds, for a picture: `Kernel.staged_field`) | the state, its copies and transactions |
 | Orders | `action_system` (validate and execute: the dispatch), `action_validators` (the per-kind checks, warrants and replays), `action_request`, `order_pipeline`, `order_outcome` (what an order did), `effect` and `change` (one line of it), `order_costs`, `world_ledger`, `world_rules`, `suggestion_generator`, `concern_scanner`, `court_speech` | validating and executing orders; the world ledger |
 | Council and people | `character`, `opinion_drift`, `relationship_graph`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `belief`, `character_tools`, `family_losses`, `faction`, `faction_system`, `faction_orders`, `faction_cards` (a faction's page: what the king knows of it) | opinions, relationships, who knows what, the factions |
 | Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `story_people`, `location_system`, `chapter_arc`, `chapter_arcs`, `bond` | how the chapter's stories end, random events (`game_story/RANDOM_EVENTS.md`), whom the story keeps through the war, locations, the bond the king gives his council |

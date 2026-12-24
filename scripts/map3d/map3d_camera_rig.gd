@@ -118,11 +118,14 @@ func max_distance() -> float:
 
 
 ## Put the rig at a world XZ (clamped to the world), a distance (clamped to
-## the zoom range, max_distance included) and a yaw.
-func place(target_xz: Vector2, distance_m: float, yaw_deg: float) -> void:
+## the zoom range, max_distance included) and a yaw. `tilt_deg` holds the camera at a tilt
+## of its own (a picture's camera path; negative looks down) until the rig is next placed;
+## NAN is the tilt the distance gives.
+func place(target_xz: Vector2, distance_m: float, yaw_deg: float, tilt_deg := NAN) -> void:
 	cam.target = Map3DGeometry.clamp_target(target_xz, ctx.bounds)
 	cam.distance = clampf(distance_m, ctx.repo.bal("map3d_zoom_min_m"), max_distance())
 	cam.yaw = yaw_deg
+	cam.tilt = tilt_deg
 	apply()
 
 
@@ -130,7 +133,7 @@ func place(target_xz: Vector2, distance_m: float, yaw_deg: float) -> void:
 ## distance and tilt make it, or higher where the land behind the target would swallow it.
 func apply() -> void:
 	var r := ctx.repo
-	var pitch := Map3DGeometry.pitch_for(cam.distance, r.bal("map3d_zoom_min_m"),
+	var pitch := cam.tilt if not is_nan(cam.tilt) else Map3DGeometry.pitch_for(cam.distance, r.bal("map3d_zoom_min_m"),
 		r.bal("map3d_zoom_max_m"), r.bal("map3d_pitch_near_deg"), r.bal("map3d_pitch_far_deg"))
 	var back := Map3DGeometry.pose(Vector3.ZERO, cam.distance, cam.yaw, pitch).origin
 	var under := cam.target + Vector2(back.x, back.z)
