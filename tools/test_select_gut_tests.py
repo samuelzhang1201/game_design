@@ -39,6 +39,7 @@ class SelectionTests(unittest.TestCase):
         self.assertIn('map3d', self.select('assets/3D/units/knight/knight.glb')['categories'])
         self.assertIn('ui', self.select('scripts/ui/top_bar.gd')['categories'])
         self.assertIn('kernel-military', self.select('scripts/kernel/army_conduct.gd')['categories'])
+        self.assertEqual(self.select('export_presets.cfg')['categories'], [selector.category_of('tests/kernel/test_export_files.gd')])
 
     def test_unknown_runtime_and_shared_fixtures_are_conservative(self):
         for path in ['new_runtime/file.bin', 'scripts/new_mode.gd', 'project.godot']:
@@ -156,6 +157,8 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(found, [], 'read it with SourceCode.of (tests/source_code.gd)')
 
     def test_a_file_changed_in_its_comments_alone_selects_nothing(self):
+        def imported(paths, copies, mode):  # an .import file: all but its importer and settings is Godot's own bookkeeping
+            return f'[remap]\n\nimporter="texture"\n{paths}\nmetadata={{\n"imported_formats": {copies}\n}}\n\n[deps]\n\ndest_files={copies}\n\n[params]\n\ncompress/mode={mode}\n'
         cases = [  # path, before, after, comments only?
             ('a.gd', 'var a := 1\n', '## What a is.\n\nvar a := 1  # one\n', True),
             ('a.gd', 'var a := 1  # one\n', 'var a := 2  # one\n', False),
@@ -176,6 +179,8 @@ class SelectionTests(unittest.TestCase):
             ('a.sh', '#!/bin/sh\n# one\nls\n', '#!/bin/sh\n# two\nls\n', True),
             ('a.sh', '#!/bin/sh\nls\n', '#!/bin/bash\nls\n', False),
             ('a.csv', '# one\na\n', '# two\na\n', False),
+            ('a.import', *map(imported, ['path.bptc="b"', 'path.bptc="b"\npath.etc2="e"'], ['["b"]', '["b", "e"]'], ['2', '2']), True),
+            ('a.import', *map(imported, ['path="b"'] * 2, ['["b"]'] * 2, ['2', '0']), False),
         ]
         with tempfile.TemporaryDirectory() as tmp:
             def git(*args):
