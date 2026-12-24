@@ -1522,7 +1522,7 @@ func _print_phases() -> void:
 func _print_lines(battle: Battle, units: Map3DLayerUnits) -> void:
 	if not battle.ground.deployment_axis_deg >= 0 or battle.spot == null:
 		return
-	var place := units.ctx.to_world(ArmyRoute.metres_to_pack(session.kernel.data, Vector2i(int(battle.spot.place_x_m), int(battle.spot.place_y_m))))
+	var place := units.ctx.to_world(ArmyRoute.metres_to_pack(session.kernel.data, battle.at()))
 	var axis := WarFront.facing_vector(int(battle.ground.deployment_axis_deg))
 	var near := {"att": INF, "def": -INF}
 	var h := 0.0

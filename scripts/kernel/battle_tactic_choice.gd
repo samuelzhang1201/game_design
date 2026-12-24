@@ -3,7 +3,7 @@ extends RefCounted
 ## Choosing the tactics of a field battle. Once in the stand-off, after the parley and on its day, each
 ## commander picks for his unit (BattleTactics.choose). Where the king attends, the day stops and he
 ## may pick others for his own, with one hint of what the foe means to do. Then they are final: written
-## to `battle.tactics` once a unit, and again only for a unit that joins later, by its own commander.
+## to `battle.conduct.tactics` once a unit, and again only for a unit that joins later, by its own commander.
 
 const KIND := "tactics"
 ## The answer that takes every unit's own commander's pick. Any other answer names the tactic of each

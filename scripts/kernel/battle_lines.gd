@@ -1,7 +1,7 @@
 class_name BattleLines
 extends RefCounted
 ## Who holds which cell of a battle: a front of up to three files opposite the foe's, and a second
-## line that shoots or waits to relieve it. Saved as `battle.cells`: code -> {line, file}. A unit of
+## line that shoots or waits to relieve it. Saved as `battle.ground.cells`: code -> {line, file}. A unit of
 ## the battle with no cell waits off the field. Where a cell lies is BattleCells.
 
 

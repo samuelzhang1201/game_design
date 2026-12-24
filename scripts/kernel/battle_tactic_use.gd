@@ -2,7 +2,7 @@ class_name BattleTacticUse
 extends RefCounted
 ## A unit's tactic while its battle is fought: whether it attacks or holds, whether it acts on it
 ## today, whom its horse ride at, and what its strength is worth against the foe it meets. The
-## tactics stand in `battle.tactics` (code -> tactic) from the stand-off on (BattleTacticChoice); a
+## tactics stand in `battle.conduct.tactics` (code -> tactic) from the stand-off on (BattleTacticChoice); a
 ## unit with no entry fights as its side is ordered. The arithmetic is BattleTactics.
 
 const TASKS_LEFT: Array[String] = ["retreat", "pursue"]  ## the unit tasks a tactic does not take the place of

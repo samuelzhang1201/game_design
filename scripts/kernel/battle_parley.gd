@@ -277,7 +277,7 @@ static func other_side(side: String) -> String:
 
 
 ## The answer's consequences: a refusal and its price, or the fight and its fate. Writes
-## `battle.rites`, the report's line and the enemy hosts' cooldown; returns the duel.
+## `battle.talk.rites`, the report's line and the enemy hosts' cooldown; returns the duel.
 static func __settle(repo: DataRepository, state: GameState, battle: Battle, decision: Dictionary, choice: String, by_king: bool) -> Dictionary:
 	var crown := crown_side(state, battle)
 	var foe := other_side(crown)
