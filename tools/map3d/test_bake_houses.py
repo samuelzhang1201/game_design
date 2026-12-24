@@ -780,4 +780,3 @@ def test_a_walls_side_is_cut_round_its_gates():
     assert all(abs(a[1] - b[0]) < 1e-9 for a, b in zip(got, got[1:])), "whole, end to end"
     assert [(round(a), round(b)) for a, b, gate in got if gate] == [(53, 77), (138, 162)]
     assert bake_houses._wall_modules(20.0, [], 24.0) == [(0.0, 20.0, False)]
-

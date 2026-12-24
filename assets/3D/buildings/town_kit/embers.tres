@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" uid="uid://df10qlt7iekp8" path="res://scripts/map3d/house_surface.gdshader" id="house"]
+[ext_resource type="Texture2D" path="res://assets/3D/buildings/town_kit/merchants_atlas.jpg" id="atlas"]
+[ext_resource type="Texture2D" path="res://assets/3D/buildings/town_kit/merchants_nrm.jpg" id="nrm"]
+
+[resource]
+resource_name = "hh_embers"
+render_priority = 0
+shader = ExtResource("house")
+shader_parameter/albedo_color = Color(1.516, 1.516, 1.516, 1)
+shader_parameter/use_vertex_color = true
+shader_parameter/role = 0
+shader_parameter/wall_count = 0
+shader_parameter/roof_count = 0
+shader_parameter/albedo_tex = ExtResource("atlas")
+shader_parameter/normal_tex = ExtResource("nrm")
+shader_parameter/use_normal = true
+shader_parameter/normal_depth = 1.0
+shader_parameter/roughness = 0.9
+shader_parameter/lamp_color = Color(1, 0.3, 0.03, 1)
+shader_parameter/lamp_share = 1.0
+shader_parameter/lamp_far = 0.8
+shader_parameter/lamp_energy = 2.0
+shader_parameter/window_dark = 60.0

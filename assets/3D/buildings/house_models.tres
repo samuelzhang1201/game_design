@@ -37,8 +37,29 @@
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/barn_c.tscn" id="barn_c"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/dovecote.tscn" id="dovecote"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/harbour_crane.tscn" id="harbour_crane"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/haystack.tscn" id="haystack"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/hay_cart.tscn" id="hay_cart"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/woodpile.tscn" id="woodpile"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/manor_house.tscn" id="manor_house"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/shipyard.tscn" id="shipyard"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/watermill.tscn" id="watermill"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/windmill.tscn" id="windmill"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/barracks.tscn" id="barracks"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/belfry.tscn" id="belfry"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/garden.tscn" id="garden"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/fountain.tscn" id="fountain"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/smithy.tscn" id="smithy"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/handcart.tscn" id="handcart"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/crates.tscn" id="crates"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/sacks.tscn" id="sacks"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/barrels.tscn" id="barrels"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/market_cross.tscn" id="market_cross"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/stall_gold.tscn" id="stall_gold"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/stall_blue.tscn" id="stall_blue"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/stall_red.tscn" id="stall_red"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/well.tscn" id="well"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/keep_round.tscn" id="keep_round"]
+[ext_resource type="PackedScene" path="res://scenes/models/buildings/keep_square.tscn" id="keep_square"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/market_hall.tscn" id="market_hall"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/town_hall.tscn" id="town_hall"]
 [ext_resource type="PackedScene" path="res://scenes/models/buildings/warehouse_a.tscn" id="warehouse_a"]
@@ -75,9 +96,13 @@ art = Dictionary[String, Resource]({
 "farmhouse_c": ExtResource("farmhouse_c"),
 "fishing_boat": ExtResource("23_y8vrd"),
 "harbour_crane": ExtResource("harbour_crane"),
+"woodpile": ExtResource("woodpile"),
+"hay_cart": ExtResource("hay_cart"),
+"haystack": ExtResource("haystack"),
 "inn": ExtResource("inn"),
 "longhouse_b": ExtResource("longhouse_b"),
 "longhouse_c": ExtResource("longhouse_c"),
+"manor_house": ExtResource("manor_house"),
 "longship": ExtResource("25_xct51"),
 "market_hall": ExtResource("market_hall"),
 "merchant_a": ExtResource("merchant_a"),
@@ -90,9 +115,26 @@ art = Dictionary[String, Resource]({
 "pier_cliff": ExtResource("22_4bnxs"),
 "pier_stair": ExtResource("27_pstr1"),
 "potter": ExtResource("potter"),
+"shipyard": ExtResource("shipyard"),
 "town_hall": ExtResource("town_hall"),
 "warehouse_a": ExtResource("warehouse_a"),
 "warehouse_b": ExtResource("warehouse_b"),
 "watermill": ExtResource("watermill"),
+"barracks": ExtResource("barracks"),
+"belfry": ExtResource("belfry"),
+"garden": ExtResource("garden"),
+"fountain": ExtResource("fountain"),
+"smithy": ExtResource("smithy"),
+"handcart": ExtResource("handcart"),
+"crates": ExtResource("crates"),
+"sacks": ExtResource("sacks"),
+"barrels": ExtResource("barrels"),
+"market_cross": ExtResource("market_cross"),
+"stall_gold": ExtResource("stall_gold"),
+"stall_blue": ExtResource("stall_blue"),
+"stall_red": ExtResource("stall_red"),
+"well": ExtResource("well"),
+"keep_round": ExtResource("keep_round"),
+"keep_square": ExtResource("keep_square"),
 "windmill": ExtResource("windmill")
 })
