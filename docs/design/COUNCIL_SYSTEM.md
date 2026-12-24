@@ -46,7 +46,8 @@ Suggestions are also **clickable, which means zero LLM parse cost**. Early-game 
 
 *Not yet built.* Today every month's concerns produce up to three
 suggestions (concern-driven first, then a standing menu filler), with no
-phase change over the years.
+phase change over the years. The court shows them until the next month
+closes, whatever talks come between, and greys out the ones already ordered.
 
 | Phase | Ticks | Behaviour |
 |---|---|---|
