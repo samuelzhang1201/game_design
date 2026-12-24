@@ -241,9 +241,7 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 	var lines: Array = []
 	for source: String in sources:
 		var line := WorldLedger.apply(repo, state, source, -int(deaths[source]), reason, event_id)
-		line["delta"] = int(line["delta"])
-		line["value"] = int(line["value"])
-		lines.append(line)
+		lines.append(line.counted().to_dict())
 	return _record(state, event_id, request, {"status": "applied", "population": lines, "changes": StateRecord.save_list(moves)})
 
 ## The death, off the field, of `person`, wherever a roster holds him as a named

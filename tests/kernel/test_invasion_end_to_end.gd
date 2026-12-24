@@ -84,6 +84,26 @@ func _prepare(scenario: String) -> String:
 
 
 
+## The state's hash after a run of `scenario` to DAYS. The scenario's own test keeps it, and the
+## test that plays the same days from a save asks for it.
+static var _played := {}   # "<scenario> <SuiteData.content_hash>" -> hash
+
+func _keep_played(scenario: String, s: GameState) -> String:
+	var ended := SaveLoad.state_hash(s)
+	_played["%s %d" % [scenario, SuiteData.content_hash(repo)]] = ended
+	return ended
+
+
+func _played_hash(scenario: String, garrison: Array) -> String:
+	var key := "%s %d" % [scenario, SuiteData.content_hash(repo)]
+	if _played.has(key):
+		return _played[key]
+	var engine := TickEngine.new(repo)   # its own test has not run
+	var s := _opened_trial(engine, scenario)
+	_run(engine, s, DAYS, garrison)
+	return _keep_played(scenario, s)
+
+
 func _opened_trial(engine: TickEngine, scenario: String) -> GameState:
 	var state := Play.opened_summoned(repo, engine)
 	if scenario == "weak":
@@ -259,6 +279,7 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 	var engine := TickEngine.new(repo)
 	var s := _opened_trial(engine, "weak")
 	var seen := _run(engine, s, DAYS, garrison)
+	_keep_played("weak", s)
 	var main := Play.host(repo, "main")
 	var town := String(seen["town"])
 	assert_eq(town, expected_town, "the main host's town")
@@ -370,7 +391,7 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 		if not s.pending_event.is_empty():
 			presented.append(String(s.pending_event["event_id"]))
 			var first: Dictionary = (s.pending_event["choices"] as Array)[0]
-			assert_false(events.apply_choice(String(first["choice_id"]), s).is_empty(), "answered")
+			assert_not_null(events.apply_choice(String(first["choice_id"]), s), "answered")
 	assert_eq(s.tick, 4, "into the fourth month")
 	assert_eq(_war_floats(s), [], "still no float")
 	gut.p("weak: rumour d%d, cross %s, siege d%d, first contact d%d, fell d%d (%d manors), gold -%d, content -%d, %d opinions; then events %s" % [
@@ -384,8 +405,9 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 	var town := _prepare("strong")
 	var garrison := _garrison("strong")
 	var engine := TickEngine.new(repo)
-	var s := Play.opened_summoned(repo, engine)
+	var s := _opened_trial(engine, "strong")
 	var seen := _run(engine, s, DAYS, garrison)
+	_keep_played("strong", s)
 	var main := Play.host(repo, "main")
 	assert_eq(String(seen["town"]), town, "the walled town")
 	assert_gt(int(seen["siege_begin"]), 0, "the host sat down before it")
@@ -439,8 +461,8 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 ## off: the main host's siege of it, with walls and a citadel or with no works. Returns what
 ## _run saw, with the storm's cost: {garrison_dead, garrison_wounded, host_dead, host_wounded}.
 func _stormed(units: int, walls: bool) -> Dictionary:
-	SuiteData.with_standoff(repo)
 	var town := _prepare("strong")
+	SuiteData.with_standoff(repo)
 	if not walls:
 		repo.burgs[town]["features"] = ""
 		ArmyTerrain.forget_grids()
@@ -496,27 +518,26 @@ func test_a_storm_lost_costs_both_sides_men() -> void:
 
 ## --- determinism ------------------------------------------------------------------
 
-## `scenario` from one opened save: played twice to DAYS, the second run saved to disk
-## on SAVE_DAY on its way, and that save loaded and played on: all three the same state.
+## `scenario` played to DAYS from an opened save, saved to disk on SAVE_DAY on its way, and that
+## save loaded and played on: both the same state as its scenario's own run (_played_hash).
 func _deterministic(scenario: String) -> void:
 	_prepare(scenario)
 	var garrison := _garrison(scenario)
 	var opened := _opened_trial(TickEngine.new(repo), scenario).to_dict()
-	var a := GameState.from_dict(opened)
-	var seen := _run(TickEngine.new(repo), a, DAYS, garrison)
+	var straight := _played_hash(scenario, garrison)
 	var b := GameState.from_dict(opened)
 	var engine := TickEngine.new(repo)
 	var mid := _run(engine, b, SAVE_DAY, garrison)
 	assert_gt(int(mid["siege_begin"]), 0, scenario + ": saved mid-siege")
 	var path := RunDir.dir("invasion_e2e").path_join("%s_day_%d.json" % [scenario, SAVE_DAY])
 	assert_true(SaveLoad.save_game(b, path), "saved")
-	_run(engine, b, DAYS, garrison, mid.duplicate(true))
-	assert_eq(SaveLoad.state_hash(b), SaveLoad.state_hash(a), scenario + ": the same save twice, the same state")
+	var seen := _run(engine, b, DAYS, garrison, mid.duplicate(true))
+	assert_eq(SaveLoad.state_hash(b), straight, scenario + ": the same save twice, the same state")
 	var loaded := SaveLoad.load_game(path)
 	_run(TickEngine.new(repo), loaded, DAYS, garrison, mid)
-	assert_eq(SaveLoad.state_hash(loaded), SaveLoad.state_hash(a), scenario + ": a save on day %d plays on the same" % SAVE_DAY)
+	assert_eq(SaveLoad.state_hash(loaded), straight, scenario + ": a save on day %d plays on the same" % SAVE_DAY)
 	assert_eq(_war_floats(loaded), [], scenario + ": no float after the load")
-	gut.p("%s: fell %d, home %d, hash %s" % [scenario, int(seen["fell"]), int(seen["home"]), SaveLoad.state_hash(a).left(12)])
+	gut.p("%s: fell %d, home %d, hash %s" % [scenario, int(seen["fell"]), int(seen["home"]), straight.left(12)])
 
 
 func test_weak_defence_is_deterministic_and_saves_mid_run() -> void:
@@ -530,8 +551,8 @@ func test_strong_defence_is_deterministic_and_saves_mid_run() -> void:
 ## With authored event opportunities disabled, the AI, siege and raids draw
 ## nothing; each completed battle round consumes exactly its recorded draw.
 func test_round_only_war_randomness_with_event_opportunities_disabled() -> void:
-	repo.battle_events.clear()
 	_prepare("weak")
+	repo.battle_events.clear()
 	var garrison := _garrison("weak")
 	var engine := TickEngine.new(repo)
 	var s := _opened_trial(engine, "weak")

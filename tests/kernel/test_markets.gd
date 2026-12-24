@@ -175,8 +175,8 @@ func test_the_toll_and_closing() -> void:
 	assert_eq(int(r["skimmed"]), 0)
 	assert_true(r["open"])
 	var lines := MarketSystem.settle_month(data, s)
-	assert_eq(String(lines[0]["metric"]), "treasury")
-	assert_eq(int(lines[0]["delta"]), int(r["toll"]))
+	assert_eq(lines[0].metric, "treasury")
+	assert_eq(int(lines[0].delta), int(r["toll"]))
 	s.closed_routes.append(String(r["kingdom"]))
 	var closed: Dictionary = MarketSystem.routes(data, s)[0]
 	assert_eq(String(closed["kingdom"]), String(r["kingdom"]))
@@ -190,7 +190,7 @@ func test_a_toll_line_names_the_buyer_by_its_label() -> void:
 	var r: Dictionary = MarketSystem.routes(data, s)[0]
 	var label := String(data.kingdoms[String(r["kingdom"])]["label"])
 	var lines := MarketSystem.settle_month(data, s)
-	assert_string_contains(Words.text(data, s, lines[0]["reason"]), label)
+	assert_string_contains(Words.text(data, s, lines[0].reason), label)
 
 func test_a_venal_steward_skims_the_tolls_into_his_own_books() -> void:
 	var gid := String(s.council["steward"])
@@ -215,8 +215,8 @@ func test_a_venal_steward_skims_the_tolls_into_his_own_books() -> void:
 	assert_gt(skimmed, 0)
 	var lines := MarketSystem.settle_month(data, s)
 	var paid := 0
-	for l: Dictionary in lines:
-		paid += int(l["delta"])
+	for l in lines:
+		paid += int(l.delta)
 	assert_eq(paid, tolls, "the treasury gets the toll less the skim")
 	assert_eq(Governance.skimmed_on(s, gid, "trade_route"), skimmed, "his books on the trade tolls")
 
@@ -227,10 +227,10 @@ func test_the_tick_takes_the_tolls() -> void:
 	var engine := TickEngine.new(data)
 	var report := engine.advance(s)
 	var found := 0
-	for e: Dictionary in report.metric_deltas:
-		if Words.text(data, s, e["reason"]).begins_with("tolls on the trade with "):
-			assert_eq(String(e["metric"]), "treasury")
-			found += int(float(e["delta"]))
+	for e in report.metric_deltas:
+		if Words.text(data, s, e.reason).begins_with("tolls on the trade with "):
+			assert_eq(e.metric, "treasury")
+			found += int(e.delta)
 	assert_eq(found, tolls)
 
 ## The month's income the Steward weighs the pay against counts the tolls: the
@@ -240,11 +240,11 @@ func test_the_stewards_income_counts_the_tolls() -> void:
 	var report := engine.advance(s)
 	var income := 0
 	var tolls := 0
-	for e: Dictionary in report.metric_deltas:
-		var key := Msg.key_of(e["reason"])
+	for e in report.metric_deltas:
+		var key := Msg.key_of(e.reason)
 		if key in ["world.month.crown_tax", "world.month.salaries", "world.reason.trade_tolls"]:
-			income += int(float(e["delta"]))
-			tolls += int(float(e["delta"])) if key == "world.reason.trade_tolls" else 0
+			income += int(e.delta)
+			tolls += int(e.delta) if key == "world.reason.trade_tolls" else 0
 	assert_gt(tolls, 0)
 	assert_eq(engine.treasury_income, income)
 
@@ -313,7 +313,7 @@ func test_buying_at_a_realm_market_pays_its_basket_price() -> void:
 	s.metrics["grain"] = 0.0
 	# A market id arrives as an int from the LEDGER (Ledger.params_of).
 	var out := sys.execute(ActionRequest.make("GOODS_BUY", {"pool": "civil", "gold": 100, "market": int(id)}), s)
-	assert_true(out["ok"], String(out.get("error", "")))
+	assert_true(out.ok, str(out.error))
 	assert_eq(int(s.metrics["grain"]), 100)
 	var price := int(roundf(100.0 * float(maxi(basket, floor_permille)) / 1000.0))
 	assert_eq(MarketSystem.buy_price(data, id, "civil", 100), price)
@@ -343,7 +343,7 @@ func test_selling_at_a_realm_market_pays_its_basket_less_the_spread() -> void:
 	s.metrics["treasury"] = 1000.0
 	s.metrics["grain"] = 100.0
 	var out := sys.execute(ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": 100, "market": id}), s)
-	assert_true(out["ok"], String(out.get("error", "")))
+	assert_true(out.ok, str(out.error))
 	assert_eq(int(s.metrics["grain"]), 0)
 	var paid := MarketSystem.sell_price(data, s, id, "civil", 100)
 	assert_lte(paid, int(roundf(100.0 * float(basket) / 1000.0 * (1.0 - data.bal("goods_trade_spread")))))

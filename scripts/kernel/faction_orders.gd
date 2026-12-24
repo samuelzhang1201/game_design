@@ -76,11 +76,11 @@ static func decree_of(repo: DataRepository, state: GameState, params: Dictionary
 ## What a concession does to the faction, beside its decree; the ledger lines. All of it cools
 ## every member; half of it cools the moderate ones and hardens the others. The king reads
 ## nothing of a member he does not see.
-static func concede(repo: DataRepository, state: GameState, params: Dictionary) -> Array:
+static func concede(repo: DataRepository, state: GameState, params: Dictionary) -> Array[Effect]:
 	var faction := find(repo, state, str(params["faction"]))
 	var f := state.factions[faction]
 	var all := String(params["terms"]) == ALL
-	var out: Array = []
+	var out: Array[Effect] = []
 	for who: String in f.member_ids():
 		var moderate := __is_moderate(repo, f.members[who])
 		var by := int(repo.bal("faction_concede_all_commitment"))
@@ -92,7 +92,7 @@ static func concede(repo: DataRepository, state: GameState, params: Dictionary) 
 		if f.members[who].hidden:
 			continue
 		if moved.has(who):
-			out.append({"kind": "commitment", "character_id": who, "delta": moved[who], "reason": why})
+			out.append(Change.OfCommitment.new(who, int(moved[who]), why))
 		if who != __leader(repo, faction) and (all or moderate):
 			out.append(__opinion(state, who, int(repo.bal("faction_concede_all_opinion" if all else "faction_concede_part_opinion")),
 				Msg.make("opinion.reason.faction_conceded" if all else "opinion.reason.faction_conceded_half")))
@@ -134,7 +134,7 @@ static func price_of(repo: DataRepository, state: GameState, faction: String, wh
 
 ## The bought member leaves and his house has the gold; his leader takes it ill, of the king
 ## and of him. The treasury is charged by the caller. The ledger lines.
-static func buy(repo: DataRepository, state: GameState, params: Dictionary, gold: int) -> Array:
+static func buy(repo: DataRepository, state: GameState, params: Dictionary, gold: int) -> Array[Effect]:
 	var faction := find(repo, state, str(params["faction"]))
 	var who := String(params["character"])
 	var leader := __leader(repo, faction)
@@ -145,11 +145,11 @@ static func buy(repo: DataRepository, state: GameState, params: Dictionary, gold
 	var tie := int(repo.bal("faction_split_leader_tie"))
 	var why := Msg.make("opinion.reason.left_for_gold", {"character": who})
 	RelationshipGraph.adjust(state, leader, who, tie, why, state.tick)
-	return [{"kind": "departure", "character_id": who,
-			"reason": Msg.make("outcome.faction.bought", {"character": who, "faction": __label(repo, faction)})},
+	return [EventEffects.Deed.new("departure", "", who,
+			Msg.make("outcome.faction.bought", {"character": who, "faction": __label(repo, faction)})),
 		__opinion(state, who, int(repo.bal("faction_split_opinion")), Msg.make("opinion.reason.bought")),
 		__opinion(state, leader, int(repo.bal("faction_split_leader_opinion")), Msg.make("opinion.reason.friend_bought", {"character": who})),
-		{"kind": "relationship", "from": leader, "to": who, "delta": tie, "reason": why}]
+		Change.OfRelationship.new(leader, who, tie, why, true)]
 
 
 ## The orders the king has against the faction now, refused ones too: [{action_code, params,
@@ -237,6 +237,8 @@ static func __label(repo: DataRepository, faction: String) -> Variant:
 	return DataRepository.authored(repo.factions[faction], "label")
 
 
-static func __opinion(state: GameState, who: String, delta: int, reason: Dictionary) -> Dictionary:
+static func __opinion(state: GameState, who: String, delta: int, reason: Dictionary) -> Change.OfOpinion:
 	(state.characters[who] as Character).change_opinion(delta, reason, state.tick)
-	return {"kind": "opinion", "character_id": who, "delta": delta, "reason": reason}
+	var change := Change.OfOpinion.new(who, delta, reason)
+	change.kind = "opinion"
+	return change

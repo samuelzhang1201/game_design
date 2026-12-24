@@ -367,6 +367,7 @@ const PENDING_INSTALL: Array[String] = ["c0_20j", "c0_20jn", "c0_20c", "c0_20cn"
 	"c0_25", "c0_25g", "c0_25l", "c0_25m", "c0_25u", "c0_26", "c0_26h", "c0_30", "c0_31", "c0_31n",
 	"c0_31t", "c0_31tn", "c0_31s", "c0_31sn", "c0_31f", "c0_31g", "c0_31c", "c0_31q", "c0_39", "c0_39c", "c0_39s",
 	"c0_23", "c0_23c", "c0_23p", "c0_24", "c0_24w", "c0_27", "c0_27w", "c0_32", "c0_32c", "c0_32q",
+	"c0_36", "c0_36k", "c0_37", "c0_37s",
 	"war_03w", "war_03h", "war_03r", "war_03ws", "war_03hs", "war_03rs",
 	"war_04l", "war_04s", "war_04b", "war_04p", "war_04tk", "war_04tn", "war_04tm", "war_04t", "war_04q", "war_05"]
 
@@ -471,7 +472,7 @@ func test_the_chain_keeps_the_seasons_it_says_it_keeps() -> void:
 			seen.append(id)
 			when[id] = tick
 			var out := sys.apply_choice(String((s.pending_event["choices"] as Array)[0]["choice_id"]), s)
-			assert_false(out.is_empty(), id + " would not resolve")
+			assert_not_null(out, id + " would not resolve")
 		if id in ENDINGS:
 			break
 	assert_eq(seen[0], "c0_01")
@@ -1154,12 +1155,12 @@ func test_the_manor_shown_can_take_the_mill() -> void:
 	var s := __at_the_accounts()
 	var stores := float(s.metrics["lord_civil"])
 	var out := EventSystem.new(data).apply_choice("show_me", s)
-	var shown: Array = (out["effects"] as Array).filter(
-		func(e: Dictionary) -> bool: return String(e["kind"]) == "show_manor")
+	var shown := out.effects.filter(func(e: Effect) -> bool:
+		return e is EventEffects.Deed and (e as EventEffects.Deed).kind == "show_manor")
 	assert_eq(shown.size(), 1)
 	assert_true(s.manor_works.is_empty())
 	assert_eq(float(s.metrics["lord_civil"]), stores)
-	var req := ActionRequest.make("MANOR_BUILD", {"cell": int(shown[0]["manor"]), "building": "mill"})
+	var req := ActionRequest.make("MANOR_BUILD", {"cell": (shown[0] as EventEffects.Deed).manor, "building": "mill"})
 	assert_eq(ActionSystem.new(data).validate(req, s), Msg.ok())
 
 
@@ -1181,7 +1182,7 @@ func test_the_harvest_counts_the_works_that_stand() -> void:
 		var out := EventEffects.apply("harvest_works:the mills", s, data)
 		var want := minf(each * n, data.bal("harvest_works_cap"))
 		assert_eq(float(s.metrics["grain"]) - had, want, "%d works" % n)
-		assert_eq(out, [{"kind": "world", "path": "metrics.grain", "delta": want, "reason": "the mills"}])
+		assert_eq(StateRecord.save_list(out), [{"kind": "world", "path": "metrics.grain", "delta": want, "reason": "the mills"}])
 
 
 ## Good husbandry never makes up the whole of a valley left to starve: with

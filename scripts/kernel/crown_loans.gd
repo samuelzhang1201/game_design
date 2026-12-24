@@ -303,8 +303,8 @@ static func to_call(state: GameState) -> Dictionary:
 ## A loan called in falls due today, by the rules of its term (__fall_due):
 ## `pays` false is a king who refuses, so nothing is paid and all of it is in
 ## default. Returns the treasury's lines.
-static func call_in(repo: DataRepository, state: GameState, loan: Dictionary, pays: bool) -> Array:
-	var lines: Array = []
+static func call_in(repo: DataRepository, state: GameState, loan: Dictionary, pays: bool) -> Array[Change.OfMetric]:
+	var lines: Array[Change.OfMetric] = []
 	__fall_due(repo, state, loan, lines, pays)
 	return lines
 
@@ -346,8 +346,8 @@ static func owed_total(state: GameState) -> int:
 ## Then the church: while the crown owes more than loan_church_months of
 ## `income`, the chaplain's opinion moves by loan_church_opinion. Returns the
 ## treasury's lines, for the month's report.
-static func settle_month(repo: DataRepository, state: GameState, income: int) -> Array:
-	var lines: Array = []
+static func settle_month(repo: DataRepository, state: GameState, income: int) -> Array[Change.OfMetric]:
+	var lines: Array[Change.OfMetric] = []
 	for loan: Dictionary in state.loans.duplicate():
 		var months := int(loan["due_tick"]) - state.tick
 		if bool(loan["defaulted"]):
@@ -366,7 +366,7 @@ static func settle_month(repo: DataRepository, state: GameState, income: int) ->
 
 ## The loan at its term: paid whole and closed, or defaulted on; `pays` false
 ## pays nothing.
-static func __fall_due(repo: DataRepository, state: GameState, loan: Dictionary, lines: Array,
+static func __fall_due(repo: DataRepository, state: GameState, loan: Dictionary, lines: Array[Change.OfMetric],
 		pays := true) -> void:
 	var lender := String(loan["lender"])
 	var word := lender_word(repo, state, lender)
@@ -396,7 +396,7 @@ static func __fall_due(repo: DataRepository, state: GameState, loan: Dictionary,
 
 ## A month of a town's revenue in default: its month of revenue, as far as the treasury
 ## holds, to the lender; the loan closes when nothing is left.
-static func __collect(repo: DataRepository, state: GameState, loan: Dictionary, lines: Array) -> void:
+static func __collect(repo: DataRepository, state: GameState, loan: Dictionary, lines: Array[Change.OfMetric]) -> void:
 	var security: Dictionary = loan["security"]
 	var revenue := revenue_of(repo, state, String(security["burg"])) if __crowns(repo, state, security) else 0
 	var gold := mini(mini(int(loan["left"]), revenue), __treasury(state))
@@ -410,11 +410,11 @@ static func __collect(repo: DataRepository, state: GameState, loan: Dictionary, 
 ## Takes `gold` from the treasury for the lender, its line kept for the
 ## month's report.
 static func __take(repo: DataRepository, state: GameState, lender: String, gold: int, why: Dictionary,
-		lines: Array) -> void:
+		lines: Array[Change.OfMetric]) -> void:
 	if gold <= 0:
 		return
 	var line := WorldLedger.apply(repo, state, "metrics.treasury", -float(gold), why, "loan:" + lender)
-	lines.append({"metric": "treasury", "delta": float(line["delta"]), "reason": why})
+	lines.append(Change.OfMetric.new("treasury", line.delta, why))
 	__pay_lender(repo, state, lender, gold, why)
 
 ## The lender is paid `gold`: a house into its purse, with a "loan" line of its

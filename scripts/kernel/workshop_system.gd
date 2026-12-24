@@ -94,7 +94,7 @@ static func plan(repo: DataRepository, state: GameState) -> Array:
 ## The month's lines for the tick to apply (it owns the report).
 ## What the governor skims goes to his own purse (GameState.skims), never
 ## to the lord's stores.
-static func settle_month(repo: DataRepository, state: GameState) -> Array:
+static func settle_month(repo: DataRepository, state: GameState) -> Array[Change.OfMetric]:
 	var took := 0
 	var reached := 0
 	var rows := plan(repo, state)
@@ -109,5 +109,5 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 			int(row["make"]) * TownStores.units_per_gold(repo))
 	if took == 0:
 		return []
-	return [{"metric": "lord_civil", "delta": -took, "reason": Msg.make("world.reason.war_workshops_take")},
-		{"metric": "lord_strategic", "delta": reached, "reason": Msg.make("world.reason.war_workshops_make")}]
+	return [Change.OfMetric.new("lord_civil", -took, Msg.make("world.reason.war_workshops_take"), true),
+		Change.OfMetric.new("lord_strategic", reached, Msg.make("world.reason.war_workshops_make"), true)]

@@ -65,8 +65,8 @@ static func weight(sig: Dictionary, c: Character) -> float:
 	return alignment(sig, c.ideology) * float(c.ideology.get("policy_sensitivity", 50)) / 100.0 \
 		* (1.0 - float(c.attributes.get("pragmatism", 50)) / 100.0)
 
-static func apply(data: DataRepository, state: GameState, sig: Dictionary, label: Variant) -> Array:
-	var out: Array = []
+static func apply(data: DataRepository, state: GameState, sig: Dictionary, label: Variant) -> Array[Change.OfOpinion]:
+	var out: Array[Change.OfOpinion] = []
 	if sig.is_empty():
 		return out
 	# seat code order, the same before and after a load (a save's keys come back
@@ -81,5 +81,5 @@ static func apply(data: DataRepository, state: GameState, sig: Dictionary, label
 			continue
 		var reason := Msg.make("opinion.reason.drift", {"label": label, "stance": "approves" if delta > 0 else "opposes", "axis": dominant_axis(sig, c.ideology)})
 		c.change_opinion(delta, reason, state.tick)
-		out.append({"character_id": char_id, "delta": delta, "reason": reason})
+		out.append(Change.OfOpinion.new(char_id, delta, reason))
 	return out

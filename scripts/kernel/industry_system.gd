@@ -92,7 +92,7 @@ static func own_supply(repo: DataRepository, state: GameState, cell: int) -> Dic
 ## its pools cannot pay for idles next month. Rewrites
 ## state.idle_buildings whole and returns the tick's lines, one per pool
 ## spent from: [{metric, delta, reason}], whole gold.
-static func settle_month(repo: DataRepository, state: GameState) -> Array:
+static func settle_month(repo: DataRepository, state: GameState) -> Array[Change.OfMetric]:
 	var left := {"lord_strategic": maxi(int(state.metrics.get("lord_strategic", 0.0)), 0),
 		"lord_civil": maxi(int(state.metrics.get("lord_civil", 0.0)), 0)}
 	var spent := {"lord_strategic": 0, "lord_civil": 0}
@@ -118,10 +118,10 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 				idle[k] = []
 			(idle[k] as Array).append(String(b["code"]))
 	state.idle_buildings = idle
-	var lines: Array = []
+	var lines: Array[Change.OfMetric] = []
 	for metric: String in ["lord_strategic", "lord_civil"]:
 		if int(spent[metric]) > 0:
-			lines.append({"metric": metric, "delta": -int(spent[metric]), "reason": Msg.make(REASON)})
+			lines.append(Change.OfMetric.new(metric, -int(spent[metric]), Msg.make(REASON), true))
 	return lines
 
 ## The goods a building's own manor cannot feed it, in input order — what
