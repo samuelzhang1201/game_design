@@ -123,9 +123,9 @@ func test_the_host_counts_live_people() -> void:
 			fleet_code = code
 	assert_ne(fleet_code, "")
 	assert_eq(int(dashboard._host_of().fleet), fleet_people, "the realm card counts crew, not ships")
-	var changes := [
-		{"unit_code": fleet_code, "from": "fit", "to": "wounded", "count": 3}, {"unit_code": fleet_code, "from": "fit", "to": "dead", "count": 2},
-		{"unit_code": fleet_code, "from": "fit", "to": "captured_current", "count": 4}, {"unit_code": fleet_code, "from": "fit", "to": "released", "count": 5}]
+	var changes: Array[MenMove.OfUnit] = [
+		MenMove.OfUnit.new(fleet_code, "fit", "wounded", 3), MenMove.OfUnit.new(fleet_code, "fit", "dead", 2),
+		MenMove.OfUnit.new(fleet_code, "fit", "captured_current", 4), MenMove.OfUnit.new(fleet_code, "fit", "released", 5)]
 	assert_false(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transfer_units(session.kernel.data, st, "dashboard:casualties", changes, "dashboard casualty fixture")).has("error"))
 	session.fixture()
 	var expected := fleet_people - 11

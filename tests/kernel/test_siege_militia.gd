@@ -213,7 +213,7 @@ func test_people_conserved_raise_dead_stand_down() -> void:
 	var code: String = f.code
 	var total := _total(f.want)
 	var died := MilitaryRoster.transfer_units(repo, s, "test:deaths",
-		[{"unit_code": code, "from": "fit", "to": "dead", "count": 10}], "test: ten fall on the walls")
+		[MenMove.OfUnit.new(code, "fit", "dead", 10)], "test: ten fall on the walls")
 	assert_false(died.has("error"), str(died))
 	assert_eq(_urban(s, f.prov), int(f.urban) - 10, "a death is the only debit")
 	s.sieges.erase(f.id)
@@ -251,7 +251,7 @@ func test_captives_keep_the_unit_row() -> void:
 	var s: GameState = f.s
 	var code: String = f.code
 	MilitaryRoster.transfer_units(repo, s, "test:taken",
-		[{"unit_code": code, "from": "fit", "to": "captured_current", "count": 5}], "test: five taken")
+		[MenMove.OfUnit.new(code, "fit", "captured_current", 5)], "test: five taken")
 	s.sieges.erase(f.id)
 	TownMilitia.stand_down(repo, s)
 	assert_true(s.army_roster.has(code) and s.military_rosters.has(code), "kept for its captives")
@@ -419,7 +419,7 @@ func _crown_town_with_prisoners() -> Dictionary:
 	var cohort: String = UnitRoster.cohort_ids_of(s, foe).filter(func(id: String) -> bool:
 		return s.military_cohorts[id].identity == "commoner")[0]
 	var taken := PrisonerSystem.capture(repo, s, {"capture_id": "test", "participants": {f.code: 1},
-		"changes": [{"cohort_id": cohort, "from": "fit", "to": "captured_current", "count": 40}], "reason": "test: forty taken"})
+		"changes": [MenMove.OfCohort.new(cohort, "fit", "captured_current", 40)], "reason": "test: forty taken"})
 	assert_false(taken.has("error"), str(taken))
 	for c: String in s.regiments:
 		if c != f.code:
@@ -461,7 +461,7 @@ func test_prisoners_freed_by_the_enemy_are_told_of_when_the_town_falls() -> void
 	var s: GameState = f.s
 	var foe := String(EnemyAi.live_regiments(repo, s, f.main)[0])
 	MilitaryRoster.transfer_units(repo, s, "test:taken",
-		[{"unit_code": f.code, "from": "fit", "to": "captured_current", "count": 5}], "test: five taken")
+		[MenMove.OfUnit.new(f.code, "fit", "captured_current", 5)], "test: five taken")
 	TownMilitia.disperse(repo, s, f.code)
 	var battle := {"id": 999, "att": [foe], "def": [f.code], "town": f.town, "rounds": 1}
 	assert_false(BattleSystem.settle_defeated_holders(repo, s, battle).has("error"))

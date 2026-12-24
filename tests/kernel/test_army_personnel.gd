@@ -47,8 +47,7 @@ func _mobilize(unit: String, count: int) -> void:
 	assert_false(result.has("error"), str(result))
 
 func _move(id: String, from_status: String, to_status: String, count: int, unit := "") -> void:
-	var result := Roster.transfer_units(repo, state, id, [{"unit_code": code if unit == "" else unit,
-		"from": from_status, "to": to_status, "count": count}], "Test personnel transfer")
+	var result := Roster.transfer_units(repo, state, id, [MenMove.OfUnit.new(code if unit == "" else unit, from_status, to_status, count)], "Test personnel transfer")
 	assert_false(result.has("error"), str(result))
 
 func test_crew_capacity_does_not_multiply_full_strength_equipment_power() -> void:

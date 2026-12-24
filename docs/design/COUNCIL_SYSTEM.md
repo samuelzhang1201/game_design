@@ -135,7 +135,7 @@ That last one is the sharpest tool in the box. Executing a troublesome noble sol
 
 ## Factions
 
-*Built as far as conspiracy, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132, #1145). Not built: a faction that forms by itself, `FACTION_NEGOTIATE` and `FACTION_SPLIT` as orders, and stages 5 and 6. PRD §6 Steps 5 and 7 schedule them.
+*Built as far as conspiracy, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132, #1145). The king's two orders against it are built too (`FactionOrders`). Not built: a faction that forms by itself, and stages 5 and 6. PRD §6 Steps 5 and 7 schedule them.
 
 A faction has a row in `data/council/factions.csv`: its leader, and the highest stage it may stand at (`stage_cap`). `data/council/faction_beats.csv` names the story branch it brings before the council at a stage, and the month before which it does not. An event founds it (`PROLOGUE_ACTS.md` §7.3). To come: factions form when the kernel detects ≥2 characters sharing a grievance axis, with `loyalty` below threshold and `ambition` above it; a `kin_of_king` or `amb_ruthless` character can seed one alone.
 
@@ -160,6 +160,13 @@ A stage takes from the crown's administrative capacity (`admin_capacity`; petiti
 - answers a summons 40 points worse.
 
 The faction's `enforced_by` (`factions.csv`) stops the first two while it holds: for Tomas's, the crown's officers sent out in C0-24.
+
+**The king's answers.** Once the king has heard what a faction wants (`bargain_after` in `factions.csv`: for Tomas's, the petition), he may deal with it by two orders, until it is over. Neither rolls a die, and a refusal says what would change it.
+
+- `FACTION_NEGOTIATE` gives it what it demands: the first row of `data/council/faction_demands.csv` that is not met, for Tomas's the lower tax and then the church's endowment. A demand is a law, and the concession is its decree, which costs, rides and is judged by the council like any other. *All* of it cools every member (−30 commitment) and warms all but the leader; the crown's legitimacy pays (−3). *Half*, where the law is a number and there is a half of the way, parts the moderates from the determined: a member below 60 commitment cools (−15), one at 60 or above hardens (+5). Refusing needs no order; the petition itself asks for that answer.
+- `FACTION_SPLIT` buys one member away. He must be one the king can see, not the leader, and below 60 commitment; a reward, a word in private or a concession brings a more determined one within reach. The price is 400 gold and 100 for each point he brings the faction at full commitment, his own weight and, if he is the last of his house in it, his house's men. It goes to his house's purse. He is out for good, he thinks better of the king (+8), and the leader thinks worse of the king (−6) and of him (−20).
+
+Both spend from `order_costs.csv` as every order does: the bargain 2 influence, the purchase 30 gold for the go-between. The letter about the faction offers them as they stand on the day it is read, and the page of a house whose people are in it offers the purchase. The numbers are the `faction_concede_*`, `faction_split_*` and `faction_moderate_commitment` rows of `data/council/balance.csv`. A hidden member never shows in either: naming him is refused in the words used for one who is no member.
 
 **Telegraphing is a hard design rule.** Stage 2 (petition) is always visible and always states the demand explicitly. A player who reaches stage 5 has ignored at least three clear warnings. The exception is stage 4 (conspiracy), which is hidden *without a Spymaster* — that's the mechanical consequence of leaving the seat empty, and it needs to be spelled out in the tutorial.
 
@@ -249,7 +256,7 @@ Don't build all of this at once. Order (the authoritative build order is PRD §6
 2. **Opinion drift from ideology distance.** Ministers start visibly agreeing and disagreeing. — *built*
 3. **Council debates and `COUNCIL_DEBATE_RULE`.** — *not yet built*
 4. **Recruitment pool and `RECRUIT_COURTIER`** at year 1. — *not yet built* (the action row and its cost exist; `ActionSystem` does not execute it)
-5. **Factions through stage 3 (obstruction).** Stop here for the first playable build. — *built, for Tomas's, and stage 4 with it*
+5. **Factions through stage 3 (obstruction).** Stop here for the first playable build. — *built, for Tomas's, with the king's two orders against it, and stage 4*
 6. Stages 4–6, conspiracies, assassination, succession. — *not yet built*
 
 Steps 1–3 give you a council that feels alive. Steps 5–6 give you the drama, but they're only meaningful once players have spent enough hours to have real relationships to betray.

@@ -147,6 +147,6 @@ func test_visible_unit_readers_use_survivors_and_wounds_from_cohorts() -> void:
 
 func test_defeated_foreign_column_cannot_fight_from_legacy_full_strength() -> void:
 	state.foes["b"]["host"] = "test_host"
-	assert_false(Roster.transfer_units(repo, state, "all-wounded", [{"unit_code": "b", "from": "fit", "to": "wounded", "count": 400}], "incapacitated").has("error"))
+	assert_false(Roster.transfer_units(repo, state, "all-wounded", [MenMove.OfUnit.new("b", "fit", "wounded", 400)], "incapacitated").has("error"))
 	assert_false(Units.can_fight(repo, state, "b"))
 	assert_eq(EnemyAi.live_regiments(repo, state, "test_host"), [])

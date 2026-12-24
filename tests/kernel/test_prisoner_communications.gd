@@ -92,7 +92,7 @@ func _second_capture(holder_realm: String, origin: String, count: int) -> String
 	_add_unit("holder2", holder_realm, 20, "commoner")
 	var captured := PrisonerSystem.capture(repo, state, {"capture_id": "second", "battle_id": 53,
 		"participants": {"holder2": 1}, "reason": "Reciprocal surrender accepted",
-		"changes": [{"cohort_id": "source2", "from": "fit", "to": "captured_current", "count": count}]})
+		"changes": [MenMove.OfCohort.new("source2", "fit", "captured_current", count)]})
 	assert_false(captured.has("error"), str(captured))
 	return String(captured.batch_ids[0])
 

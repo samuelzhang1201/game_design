@@ -211,7 +211,7 @@ func test_reinforcements_fill_vacant_crews_then_purchase_only_needed_equipment()
 	if system == null: return
 	var code := _ready_unit(system)
 	var commoners := "recruit:" + String(request["request_id"]) + ":commoners"
-	assert_false(MilitaryRoster.transition(repo, state, "loss-40", [{"cohort_id": commoners, "from": "fit", "to": "dead", "count": 40}], "fixture losses").has("error"))
+	assert_false(MilitaryRoster.transition(repo, state, "loss-40", [MenMove.OfCohort.new(commoners, "fit", "dead", 40)], "fixture losses").has("error"))
 	var req := _reinforcement(code)
 	var offer: Dictionary = system.quote(repo, state, req)
 	assert_false(offer.has("error"), str(offer))
@@ -257,7 +257,7 @@ func test_reinforcements_pause_while_the_target_is_away_and_go_on_without_its_co
 	state.regiments[code]["order"] = ArmySystem.ORDER_GARRISON
 	state.regiments[code]["camp_town"] = town
 	var commander_cohort := String(state.military_rosters[code]["commander_cohort_id"])
-	assert_false(MilitaryRoster.transition(repo, state, "officer-wound", [{"cohort_id": commander_cohort, "from": "fit", "to": "wounded", "count": 1}], "fixture commander wounded").has("error"))
+	assert_false(MilitaryRoster.transition(repo, state, "officer-wound", [MenMove.OfCohort.new(commander_cohort, "fit", "wounded", 1)], "fixture commander wounded").has("error"))
 	state.day += 1
 	system.step_day(repo, state)
 	assert_eq(state.recruitment_projects["reinforce"]["worked_days"], 1, "the recruits muster on without the officer")
@@ -335,7 +335,7 @@ func test_paid_reinforcement_keeps_its_people_after_later_casualties_and_reports
 	var treasury := int(state.metrics["treasury"])
 	var commoners := "recruit:" + String(request["request_id"]) + ":commoners"
 	assert_false(MilitaryRoster.transition(repo, state, "later-loss-270", [
-		{"cohort_id": commoners, "from": "fit", "to": "dead", "count": 270}], "losses after the paid contract").has("error"))
+		MenMove.OfCohort.new(commoners, "fit", "dead", 270)], "losses after the paid contract").has("error"))
 	for day: int in 2:
 		state.day += 1
 		system.step_day(repo, state)
@@ -380,8 +380,8 @@ func test_released_commander_is_civilian_and_reenlists_only_after_promise_and_ne
 	state.military_rosters.captured_unit.commander_cohort_id = "old_officer"
 	var captured := PrisonerSystem.capture(repo, state, {"capture_id": "named", "participants": {"captor": 1},
 		"reason": "Accepted surrender", "changes": [
-			{"cohort_id": "old_officer", "from": "fit", "to": "captured_current", "count": 1},
-			{"cohort_id": "old_troops", "from": "fit", "to": "captured_current", "count": 59}]})
+			MenMove.OfCohort.new("old_officer", "fit", "captured_current", 1),
+			MenMove.OfCohort.new("old_troops", "fit", "captured_current", 59)]})
 	assert_false(captured.has("error"), str(captured))
 	var selections: Array = []
 	for id: String in captured.batch_ids:

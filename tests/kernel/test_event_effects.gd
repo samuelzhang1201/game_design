@@ -258,7 +258,7 @@ func test_a_captive_who_leaves_the_court_stays_a_prisoner() -> void:
 func test_a_commander_who_fell_is_dead() -> void:
 	var who := "char_lord_malvern"
 	var place := (s.military_rosters[__command_of(who)] as UnitRoster).commander_cohort_id
-	assert_false(MilitaryRoster.transition(data, s, "battle", [{"cohort_id": place, "from": "fit", "to": "dead", "count": 1}], "he fell").has("error"))
+	assert_false(MilitaryRoster.transition(data, s, "battle", [MenMove.OfCohort.new(place, "fit", "dead", 1)], "he fell").has("error"))
 	assert_true(MilitaryRoster.is_dead(s, who))
 	assert_ne(MapManors.house_voice(data, s, "Malvern"), who)
 	assert_eq(EventEffects.apply("leave_court:%s:he fell; die:%s:again; return_court:%s:walks again" % [who, who, who], s, data),
@@ -270,7 +270,7 @@ func test_a_save_that_still_holds_a_dead_man_plays_on() -> void:
 	var who := "char_lord_malvern"
 	__take_prisoner(who)
 	var place := MilitaryIndex.cohorts_of(s, who)[0] as String
-	MilitaryRoster.transition(data, s, "died", [{"cohort_id": place, "from": "captured_current", "to": "dead", "count": 1}], "he was old")
+	MilitaryRoster.transition(data, s, "died", [MenMove.OfCohort.new(place, "captured_current", "dead", 1)], "he was old")
 	assert_eq(TickEngine.new(data).resolve_day(GameState.from_dict(s.to_dict()))["status"], "error", "the state is stuck")
 	var path := RunDir.dir("event_effects_held_dead").path_join("reign.json")
 	assert_true(SaveLoad.save_game(s, path))
@@ -292,7 +292,7 @@ func __take_prisoner(who: String) -> String:
 	var place := (s.military_rosters[__command_of(who)] as UnitRoster).commander_cohort_id
 	var taken := PrisonerSystem.capture(data, s, {"capture_id": "taken", "battle_id": 900001, "participants": {foe: 1},
 		"named_holders": {who: foe}, "reason": "taken",
-		"changes": [{"cohort_id": place, "from": "fit", "to": "captured_current", "count": 1}]})
+		"changes": [MenMove.OfCohort.new(place, "fit", "captured_current", 1)]})
 	assert_false(taken.has("error"), str(taken))
 	return foe
 

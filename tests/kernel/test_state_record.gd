@@ -150,12 +150,23 @@ func test_a_written_record_that_is_shared_is_found() -> void:
 
 # --- Every class that extends it -------------------------------------------------
 
+## Every record class of the kernel that can be made, the classes inside another one's file too.
 func _classes() -> Array[Script]:
 	var out: Array[Script] = []
 	for c: Dictionary in ProjectSettings.get_global_class_list():
-		if String(c["base"]) == "StateRecord":
-			out.append(load(c["path"]))
+		if not String(c["path"]).begins_with("res://scripts/kernel/"):
+			continue
+		var script: Script = load(c["path"])
+		for held: Variant in [script] + script.get_script_constant_map().values():
+			if held is Script and _is_record(held) and not (held as Script).is_abstract() and not held in out:
+				out.append(held)
 	return out
+
+
+func _is_record(script: Script) -> bool:
+	while script != null and script.get_global_name() != &"StateRecord":
+		script = script.get_base_script()
+	return script != null
 
 
 ## A field no list names would be lost by a save, a copy and a rollback.
@@ -170,7 +181,7 @@ func test_every_field_of_a_record_is_in_its_lists() -> void:
 				fields.append(p["name"])
 		fields.sort()
 		named.sort()
-		assert_eq(named, fields, script.get_global_name())
+		assert_eq(named, fields, "%s %s" % [script.resource_path, script.get_global_name()])
 
 
 func test_every_record_of_the_corpus_reads_back_as_saved() -> void:

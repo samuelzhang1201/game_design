@@ -89,11 +89,15 @@ static func make(kind: String, col: String, day: int, subject: MapTarget, title:
 
 ## A letter's orders as the screen draws them, each validated against the
 ## state now: [{action_code, params, label, error}], error Msg.ok() for one
-## the crown may give.
+## the crown may give. A letter about a faction keeps only which one: who stands
+## in it and at what price changes, so its orders are the faction's now.
 static func actions_of(repo: DataRepository, state: GameState, m: Dictionary) -> Array:
 	var system := ActionSystem.new(repo)
 	var out: Array = []
-	for a: Dictionary in m.get("actions", []):
+	var orders: Array = m.get("actions", [])
+	if String(m["kind"]) == "faction" and not orders.is_empty():
+		orders = FactionOrders.offers(repo, state, String(orders[0]["params"]["faction"]))
+	for a: Dictionary in orders:
 		var spec := a.duplicate(true)
 		spec["error"] = system.validate(ActionRequest.make(String(a["action_code"]), (a["params"] as Dictionary).duplicate()), state)
 		out.append(spec)

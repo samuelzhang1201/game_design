@@ -257,14 +257,13 @@ static func hand_over(repo: DataRepository, state: GameState, id: String) -> Dic
 	if besiegers.is_empty() or defs.is_empty():
 		return {"error": Msg.diag("siege_blockade.no_one_to_yield_to")}
 	var captor := String(besiegers[0])
-	var changes: Array = []
+	var changes: Array[MenMove.OfCohort] = []
 	for code: String in defs:
 		for cohort_id: String in UnitRoster.cohort_ids_of(state, code):
 			var cohort: MilitaryCohort = state.military_cohorts[cohort_id]
 			for from: String in ["fit", "wounded"]:
 				if cohort.count_of(from) > 0:
-					changes.append({"cohort_id": cohort_id, "from": from, "to": "captured_current",
-						"count": cohort.count_of(from)})
+					changes.append(MenMove.OfCohort.new(cohort_id, from, "captured_current", cohort.count_of(from)))
 	if changes.is_empty():
 		return {"error": Msg.diag("siege_blockade.no_one_left_to_yield")}
 	var label := String((repo.burgs.get(town, {}) as Dictionary).get("label", town))

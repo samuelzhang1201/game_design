@@ -107,11 +107,11 @@ func test_strength_is_fit_men_per_mille_of_the_headcount() -> void:
 	@warning_ignore("integer_division")
 	var wounded := heads / 2
 	var result := MilitaryRoster.transfer_units(repo, state, "formation-half", [
-		{"unit_code": code, "from": "fit", "to": "wounded", "count": wounded}], "formation test injury")
+		MenMove.OfUnit.new(code, "fit", "wounded", wounded)], "formation test injury")
 	assert_false(result.has("error"), str(result))
 	@warning_ignore("integer_division")
 	assert_eq(ArmySystem.fit_permille(repo, state, code), (heads - heads / 2) * 1000 / heads)
 	result = MilitaryRoster.transfer_units(repo, state, "formation-all", [
-		{"unit_code": code, "from": "fit", "to": "wounded", "count": heads - wounded}], "formation test injury")
+		MenMove.OfUnit.new(code, "fit", "wounded", heads - wounded)], "formation test injury")
 	assert_false(result.has("error"), str(result))
 	assert_eq(ArmySystem.fit_permille(repo, state, code), 0, "no fit personnel remain")

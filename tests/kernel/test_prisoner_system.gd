@@ -26,14 +26,14 @@ func _fixture() -> Dictionary:
 func _request() -> Dictionary:
 	return {"capture_id": "capture_one", "battle_id": 1, "round": 2,
 		"participants": {"u_a": 1, "u_b": 1}, "named_holders": {}, "reason": "Accepted surrender",
-		"changes": [{"cohort_id": "source_cohort", "from": "fit", "to": "captured_current", "count": 8},
-			{"cohort_id": "source_cohort", "from": "wounded", "to": "captured_current", "count": 2}]}
+		"changes": [MenMove.OfCohort.new("source_cohort", "fit", "captured_current", 8),
+			MenMove.OfCohort.new("source_cohort", "wounded", "captured_current", 2)]}
 
 func test_capture_is_atomic_and_replays_before_source_validation() -> void:
 	var f := _fixture()
 	var s: GameState = f.state
 	var request := _request()
-	request.changes.append(request.changes[0].duplicate())
+	request.changes.append(request.changes[0].clone())
 	var before := s.to_dict()
 	assert_true(Prisoners.capture(f.repo, s, request).has("error"))
 	assert_eq(s.to_dict(), before)
@@ -69,7 +69,7 @@ func test_named_captives_reserve_places_and_king_is_rejected() -> void:
 	s.military_rosters.source.commander_cohort_id = "officer_cohort"
 	var request := _request()
 	request.named_holders = {"officer": "u_b"}
-	request.changes.append({"cohort_id": "officer_cohort", "from": "fit", "to": "captured_current", "count": 1})
+	request.changes.append(MenMove.OfCohort.new("officer_cohort", "fit", "captured_current", 1))
 	person.category = "player"
 	var before := s.to_dict()
 	assert_true(Prisoners.capture(f.repo, s, request).has("error"))
@@ -153,9 +153,11 @@ func test_save_round_trip_replays_custody_and_defaults_old_keys() -> void:
 func _legacy_capture(f: Dictionary) -> void:
 	var request := _request()
 	var s: GameState = f.state
-	assert_false(MilitaryRoster.transition(f.repo, s, "battle_surrender:old_order", request.changes, request.reason).has("error"))
+	var given_up: Array[MenMove.OfCohort] = []
+	given_up.assign(request.changes)
+	assert_false(MilitaryRoster.transition(f.repo, s, "battle_surrender:old_order", given_up, request.reason).has("error"))
 	s.battle_orders.old_order = {"status": "delivered", "result": {"capture_handoff": {
-		"accepted": true, "captor_unit": "u_a", "battle_id": 1, "personnel": request.changes,
+		"accepted": true, "captor_unit": "u_a", "battle_id": 1, "personnel": StateRecord.save_list(given_up),
 		"reason": request.reason}}}
 
 func test_legacy_capture_migrates_without_recapturing_and_replays() -> void:
@@ -202,6 +204,7 @@ func test_battle_receivers_need_actual_opposing_presence() -> void:
 func test_invalid_capture_shapes_are_atomic_and_null_preview_is_empty() -> void:
 	for value: Variant in [0, -1, 1.5, "1"]:
 		assert_true(Prisoners.allocate({"u_a": value}, 1).has("error"))
+	for value: int in [0, -1]:
 		var f := _fixture()
 		var request := _request()
 		request.changes[0].count = value
@@ -244,9 +247,9 @@ func test_normalized_duplicate_requests_and_metadata_replay() -> void:
 	var f := _fixture()
 	var request := _request()
 	var result := Prisoners.capture(f.repo, f.state, request)
-	request.changes = [{"cohort_id": "source_cohort", "from": "wounded", "to": "captured_current", "count": 2},
-		{"cohort_id": "source_cohort", "from": "fit", "to": "captured_current", "count": 4},
-		{"cohort_id": "source_cohort", "from": "fit", "to": "captured_current", "count": 4}]
+	request.changes = [MenMove.OfCohort.new("source_cohort", "wounded", "captured_current", 2),
+		MenMove.OfCohort.new("source_cohort", "fit", "captured_current", 4),
+		MenMove.OfCohort.new("source_cohort", "fit", "captured_current", 4)]
 	request.ui_metadata = "ignored"
 	assert_eq(Prisoners.capture(f.repo, f.state, request), result)
 
@@ -266,7 +269,7 @@ func test_unpinned_named_people_use_stable_ids_and_remaining_slots() -> void:
 			"person_id": name, "identity": "noble"}, true)
 		s.military_cohorts[id] = MilitaryCohort.from_dict(record)
 		s.military_rosters.source.cohort_ids.append(id)
-		request.changes.append({"cohort_id": id, "from": "fit", "to": "captured_current", "count": 1})
+		request.changes.append(MenMove.OfCohort.new(id, "fit", "captured_current", 1))
 	assert_false(Prisoners.capture(f.repo, s, request).has("error"))
 	for batch: Dictionary in s.prisoner_batches.values():
 		assert_eq(batch.holder_code, "u_a" if "alpha" in batch.named_ids else "u_b")

@@ -29,10 +29,10 @@ func _cohort(id: String, unit: String, count: int, field: String) -> Dictionary:
 	return {"id": id, "unit_code": unit, "count": count, "source_province": province,
 		"source_population_field": field, "identity": "commoner", "family_name": "", "stage": "active"}
 
-func _move(unit: String, from: String, to: String, count: int) -> Dictionary:
-	return {"unit_code": unit, "from": from, "to": to, "count": count}
+func _move(unit: String, from: String, to: String, count: int) -> MenMove.OfUnit:
+	return MenMove.OfUnit.new(unit, from, to, count)
 
-func _apply(id: String, orders: Array) -> Dictionary:
+func _apply(id: String, orders: Array[MenMove.OfUnit]) -> Dictionary:
 	var service := Roster.new()
 	assert_true(service.has_method("transfer_units"), "unit casualties must write originating cohorts")
 	if not service.has_method("transfer_units"):
@@ -59,7 +59,7 @@ func test_invalid_second_unit_cannot_partially_kill_first_side() -> void:
 	assert_false(state.military_events.has("round"))
 
 func test_replay_after_json_does_not_reapportion_survivors() -> void:
-	var orders := [_move("u", "fit", "dead", 5), _move("u", "fit", "wounded", 5)]
+	var orders: Array[MenMove.OfUnit] = [_move("u", "fit", "dead", 5), _move("u", "fit", "wounded", 5)]
 	assert_false(_apply("round", orders).has("error"))
 	var before := SaveLoad.state_hash(state)
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))

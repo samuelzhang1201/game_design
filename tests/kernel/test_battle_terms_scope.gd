@@ -278,7 +278,7 @@ func test_absorbed_surrender_saves_atomic_failure_and_replays_once() -> void:
 	_quarter(f, f.f1, "refuse")
 	var cohort := String(f.state.military_rosters[f.p1].cohort_ids.back())
 	assert_false(MilitaryRoster.transition(f.repo, f.state, "wound", [
-		{"cohort_id": cohort, "from": "fit", "to": "wounded", "count": 7}], "Wounded before surrender.").has("error"))
+		MenMove.OfCohort.new(cohort, "fit", "wounded", 7)], "Wounded before surrender.").has("error"))
 	assert_eq(_offer(f, f.p1, "saved").status, "pending")
 	var twin := preload("res://tests/fixtures/battle_scenario.gd").roundtrip(f.state)
 	var original := String(f.state.military_cohorts[cohort].source_population_field)
