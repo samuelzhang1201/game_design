@@ -108,8 +108,9 @@ func test_apply_choice_carries_the_authored_pose() -> void:
 	es._fire("ev_a", s)
 	var engine := TickEngine.new(data)
 	engine.events = es
-	var out := OrderPipeline.apply_order(data, s, engine,
-		[ActionRequest.make("EVENT_CHOICE", {"choice_id": "refuse"})], [], {}, "test")
+	var answer := CourtAnswer.new()
+	answer.actions = [ActionRequest.make("EVENT_CHOICE", {"choice_id": "refuse"})]
+	var out := OrderPipeline.apply_order(data, s, engine, answer, "test")
 	assert_eq(out["executed"][0].pose, "afraid")
 
 func test_scheduled_event_fires_regardless_of_roll() -> void:

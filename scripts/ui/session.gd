@@ -289,20 +289,19 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 	# BEFORE the call so the model speaks in one persona.
 	var speaker := CourtSpeech.speaker_for(kernel.data, kernel.state, text, speaker_hint, heard_by)
 	__voice.voicer().order(text, speaker, kernel.current_report, kernel.state, kernel.data,
-		func(res: Dictionary):
-			if not res["ok"]:
-				cb.call({"ok": false, "executed": [], "rejected": [], "error": res["error"]})
+		func(answer: CourtAnswer) -> void:
+			if answer.error != "":
+				cb.call({"ok": false, "executed": [], "rejected": [], "error": answer.error})
 				return
-			var out: Dictionary = run(&"apply_order", [res["actions"], res["world"], res["court_reaction"]])
+			var out: Dictionary = run(&"apply_order", [answer])
 			var result := {"ok": true, "executed": out["executed"], "rejected": out["rejected"],
 				"error": "", "ledger": out["ledger"], "world_effects": out["world_effects"],
 				"world_rejected": out["world_rejected"]}
-			var narrative := String(res.get("narrative", ""))
-			if CourtSpeech.addressed_absent(kernel.state, res["court_reaction"], heard_by):
+			if CourtSpeech.addressed_absent(kernel.state, answer.addressed, heard_by):
 				# The player named someone who is NOT here:
 				# the herald's note replaces the model's voice.
 				result["reply"] = {"speaker_id": "", "text": "", "absent": true}
-			elif narrative != "":
-				run(&"hear", [speaker, narrative, heard_by])
-				result["reply"] = {"speaker_id": speaker, "text": narrative, "absent": false}
+			elif answer.narrative != "":
+				run(&"hear", [speaker, answer.narrative, heard_by])
+				result["reply"] = {"speaker_id": speaker, "text": answer.narrative, "absent": false}
 			cb.call(result))
