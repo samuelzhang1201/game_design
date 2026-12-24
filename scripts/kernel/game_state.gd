@@ -357,7 +357,7 @@ var prisoner_proposals: Dictionary = {}
 ## Whole gold earned by the actual capturing unit, separate from crown funds.
 var unit_prize_gold: Dictionary = {}
 var battle_records: Dictionary = {}
-var recruitment_projects: Dictionary = {}
+var recruitment_projects: Dictionary[String, RecruitmentProject] = {}
 var military_migration: Dictionary = {}
 ## town code -> the one unit holding its seat (ArmyGround).
 var town_seat: Dictionary = {}
@@ -542,7 +542,7 @@ func to_dict() -> Dictionary:
 		"prisoner_proposals": prisoner_proposals.duplicate(true),
 		"unit_prize_gold": unit_prize_gold.duplicate(true),
 		"battle_records": battle_records.duplicate(true),
-		"recruitment_projects": recruitment_projects.duplicate(true),
+		"recruitment_projects": StateRecord.save_table(recruitment_projects),
 		"military_migration": military_migration.duplicate(true),
 		"town_losses": encode_values(StateRecord.save_list(town_losses)),
 		"town_takes": encode_values(StateRecord.save_list(town_takes)),
@@ -585,7 +585,8 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "relationships", "sieges", "occupations", "arcs",
-	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event"]
+	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
+	"recruitment_projects"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -665,7 +666,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.prisoner_proposals = whole(d.get("prisoner_proposals", {}))
 	s.unit_prize_gold = whole(d.get("unit_prize_gold", {}))
 	s.battle_records = whole(d.get("battle_records", {}))
-	s.recruitment_projects = whole(d.get("recruitment_projects", {}))
+	StateRecord.load_table(whole(d.get("recruitment_projects", {})), s.recruitment_projects)
 	s.military_migration = whole(d.get("military_migration", {}))
 	if s.military_migration.is_empty() and d.has("military_organization_version"):
 		s.military_events = decode_values(d.get("military_events", {}))

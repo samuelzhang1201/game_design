@@ -40,12 +40,12 @@ func test_raise_a_militia_regiment() -> void:
 	var actions := ActionSystem.new(repo)
 	var req := ActionRequest.make("ARMY_RECRUIT", request)
 	assert_eq(actions.validate(req, state), Msg.ok())
-	var quote: Dictionary = RecruitmentSystem.quote(repo, state, request)
-	assert_false(quote.has("error"), str(quote))
-	assert_eq(int(quote.get("build_days", 0)), 3, "townsmen muster in three days")
+	var quote := RecruitmentSystem.quote(repo, state, RecruitmentProject.Request.of(request))
+	assert_eq(quote.error, Msg.ok())
+	assert_eq(quote.build_days, 3, "townsmen muster in three days")
 	var result := actions.execute(req, state)
 	assert_true(result.ok, str(result.to_dict()))
-	var code := String((state.recruitment_projects["raise-militia"] as Dictionary)["unit_code"])
+	var code := state.recruitment_projects["raise-militia"].quote.unit_code
 	var engine := TickEngine.new(repo)
 	for day: int in 2:
 		assert_eq(engine.resolve_day(state).get("status"), "complete")

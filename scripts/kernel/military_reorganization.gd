@@ -56,16 +56,12 @@ static func _reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 	pending_codes.sort()
 	for code: String in pending_codes:
 		if state.army_roster.has(code): continue
-		var project: Dictionary = state.recruitment_projects[pending.units[code]]
-		var arm := String(project.quote.get("arm", ""))
+		var project := state.recruitment_projects[pending.units[code]]
+		var arm := project.quote.arm
 		var types := repo.world_table("military", "unit_types")
 		if not types.has(arm) or not ArmySplit.is_whole_count(types[arm].get("crew", 0)) or int(types[arm].get("crew", 0)) <= 0:
 			return {"status": "error", "error": Msg.diag("military_reorganization.saved_new_assembly_needs_valid")}
-		var equipment := 0
-		for kind: String in project.equipment:
-			if kind != arm or not ArmySplit.is_whole_count(project.equipment[kind]):
-				return {"status": "error", "error": Msg.diag("military_reorganization.saved_new_assembly_invalid_paid")}
-			equipment += int(project.equipment[kind])
+		var equipment := project.quote.equipment
 		if equipment <= 0: return {"status": "error", "error": Msg.diag("military_reorganization.saved_new_assembly_no_paid")}
 		for id: String in state.military_rosters[code].cohort_ids:
 			var cohort: MilitaryCohort = state.military_cohorts[id]
@@ -179,8 +175,8 @@ static func _validate(repo: DataRepository, state: GameState, code: String) -> D
 		living += cohort.fit + cohort.wounded
 		if cohort.stage == "assembling":
 			var owners := 0
-			for project: Dictionary in state.recruitment_projects.values():
-				if RecruitmentSystem.is_open(project) and id in project.get("cohort_ids", []):
+			for project: RecruitmentProject in state.recruitment_projects.values():
+				if project.is_open() and id in project.cohort_ids:
 					owners += 1
 			if owners != 1:
 				return {"error": Msg.diag("military_reorganization.assembling_personnel_need_one_saved", {"detail": id})}
@@ -334,10 +330,10 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 	var incumbent := old.commander_cohort_id
 	if incumbent in ids: ordered.append(incumbent)
 	# Paid commanders complete against the original unit, like the incumbent.
-	for project: Dictionary in state.recruitment_projects.values():
-		if not RecruitmentSystem.is_open(project) or not bool(project.get("quote", {}).get("needs_commander", false)): continue
+	for project: RecruitmentProject in state.recruitment_projects.values():
+		if not project.is_open() or not project.quote.needs_commander: continue
 		for id: String in ids:
-			if id in project.get("cohort_ids", []) and state.military_cohorts[id].has_person() and not id in ordered:
+			if id in project.cohort_ids and state.military_cohorts[id].has_person() and not id in ordered:
 				ordered.append(id)
 	for id: String in ids:
 		if state.military_cohorts[id].has_person() and not id in ordered: ordered.append(id)
@@ -494,24 +490,21 @@ static func _battle(state: GameState, battle: Dictionary, code: String, children
 
 static func _projects(repo: DataRepository, state: GameState, code: String, children: Array,
 		weights: Array[int], mapping: Dictionary) -> Variant:
-	for project: Dictionary in state.recruitment_projects.values():
-		if not RecruitmentSystem.is_open(project): continue
-		var codes: Array = project.get("unit_codes", [project.get("unit_code", "")])
-		if not code in codes: continue
-		var ids: Array = []
-		for id: String in project.get("cohort_ids", []): ids.append_array(mapping.get(id, [id]))
-		project.cohort_ids = ids
-		var gear: Dictionary = project.get("equipment_by_unit", {}).get(code, project.get("equipment", {}) if codes.size() == 1 else {})
-		var allocations: Dictionary = project.get("equipment_by_unit", {}).duplicate(true)
-		allocations.erase(code)
-		for child: String in children: allocations[child] = {}
-		for arm: String in gear:
-			if not repo.world_table("military", "unit_types").has(arm) or not ArmySplit.is_whole_count(gear[arm]):
-				return Msg.diag("military_reorganization.invalid_pending_paid_equipment", {"detail": code})
-			var amounts := BattleRounds.apportion(weights, int(gear[arm]))
-			for i: int in children.size(): allocations[children[i]][arm] = int(amounts[i])
-		project.equipment_by_unit = allocations
-		project.unit_codes = _expanded_codes(codes, code, children)
+	for paid: String in state.recruitment_projects:
+		var project := state.recruitment_projects[paid]
+		if not project.is_open() or not code in project.units(): continue
+		var ids: Array[String] = []
+		for id in project.cohort_ids: ids.append_array(mapping.get(id, [id]))
+		if not repo.world_table("military", "unit_types").has(project.quote.arm) or project.equipment_of(code) < 0:
+			return Msg.diag("military_reorganization.invalid_pending_paid_equipment", {"detail": code})
+		var amounts := BattleRounds.apportion(weights, project.equipment_of(code))
+		var equipment: Dictionary[String, int] = {}
+		for unit in project.units():
+			if unit != code: equipment[unit] = project.equipment_of(unit)
+		for i: int in children.size(): equipment[children[i]] = int(amounts[i])
+		var codes: Array[String] = []
+		codes.assign(_expanded_codes(project.units(), code, children))
+		RecruitmentProject.edit_of(state, paid).split(codes, ids, equipment)
 	return ""
 
 static func _expanded_codes(codes: Array, parent: String, children: Array) -> Array:
