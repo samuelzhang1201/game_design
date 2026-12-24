@@ -19,6 +19,30 @@ extends RefCounted
 ## - Every number in a formula is balance.csv (manor_*) or
 ##   manor_buildings.csv.
 
+
+## How the crown may buy a manor (`purchase_of`), or why it may not.
+class Purchase:
+	extends Answer
+
+	## "own", "domestic" or "foreign"; "" where it may not be bought.
+	var kind := ""
+	## The province it lies in, or for one abroad the province it would join.
+	var province := ""
+
+
+	static func of(p_kind: String, p_province: String) -> Purchase:
+		var purchase := Purchase.new()
+		purchase.kind = p_kind
+		purchase.province = p_province
+		return purchase
+
+
+	static func none(why: Dictionary) -> Purchase:
+		var purchase := Purchase.new()
+		purchase.error = why
+		return purchase
+
+
 ## Per-repo caches of the geometry that never changes: the manors of each
 ## province and each cell's weight. Dropped by invalidate(). What depends on
 ## a state (annexations, a house's manors, a province's people) is cached on
@@ -416,33 +440,29 @@ static func annex_target(repo: DataRepository, state: GameState, cell_id: int) -
 			best_tax = tax
 	return best
 
-## How the crown may buy a manor: {kind, error, province}.
+## How the crown may buy a manor.
 ## "own" — a manor in a province the crown controls; "domestic" — in another
 ## province of the realm that borders one the crown controls. Both are paid
 ## from the LORD's purse. "foreign" — a manor across the border whose cell
 ## touches the realm's land, paid from the CROWN's treasury and annexed into
-## `province` (annex_target). kind "" with the reason for anything else,
+## `province` (annex_target). Refused with the reason for anything else,
 ## the wildlands among it: no house holds a manor there, so nobody can sell it.
-## {kind: "own" | "domestic" | "foreign" | "", province, error: a Msg (ok
-## when a kind is found)}.
-static func purchase_kind(repo: DataRepository, state: GameState, cell_id: int) -> Dictionary:
+static func purchase_of(repo: DataRepository, state: GameState, cell_id: int) -> Purchase:
 	var prov := province_of(repo, cell_id, state)
 	if MapOwnership.owner_of(repo, state, prov) == repo.resolve_realm("player_realm"):
 		var mine := controlled_provinces(repo, state)
 		if prov in mine:
-			return {"kind": "own", "error": Msg.ok(), "province": prov}
+			return Purchase.of("own", prov)
 		for other: String in province_neighbours(repo).get(prov, []):
 			if other in mine:
-				return {"kind": "domestic", "error": Msg.ok(), "province": prov}
-		return {"kind": "", "province": prov,
-			"error": Msg.make("order.refused.manor_not_bordering", {"manor": cell_id})}
+				return Purchase.of("domestic", prov)
+		return Purchase.none(Msg.make("order.refused.manor_not_bordering", {"manor": cell_id}))
 	var target := annex_target(repo, state, cell_id)
 	if target == "":
-		return {"kind": "", "province": prov,
-			"error": Msg.make("order.refused.manor_abroad_not_touching", {"manor": cell_id})}
+		return Purchase.none(Msg.make("order.refused.manor_abroad_not_touching", {"manor": cell_id}))
 	if owner_of(repo, state, cell_id) == "":
-		return {"kind": "", "province": prov, "error": Msg.make("order.refused.manor_unheld", {"manor": cell_id})}
-	return {"kind": "foreign", "error": Msg.ok(), "province": target}
+		return Purchase.none(Msg.make("order.refused.manor_unheld", {"manor": cell_id}))
+	return Purchase.of("foreign", target)
 
 # ---- land and people --------------------------------------------------------
 

@@ -295,10 +295,10 @@ func _fill_orders(m: Dictionary) -> void:
 ## was drawn) is said under the orders, as a card's is, until the desk is next
 ## drawn (_fill_desk).
 func _give_order(request: ActionRequest) -> void:
-	var result: Dictionary = await session.ask(&"try_execute", [request])
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [request])
 	refresh()
-	if not bool(result.get("ok", false)):
-		%LetterHint.text = Words.text(session.kernel.data, session.kernel.state, result.get("error", ""))
+	if not outcome.ok:
+		%LetterHint.text = Words.text(session.kernel.data, session.kernel.state, outcome.error)
 		%LetterHint.visible = %LetterHint.text != ""
 
 

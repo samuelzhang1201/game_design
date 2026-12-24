@@ -488,8 +488,8 @@ func test_any_other_card_forgets_the_house() -> void:
 	var p := await _panel()
 	var data := session.kernel.data
 	var spy := MapObjects.spy_send_action(data, _state(), MapTerrain.cell_center(data, data.cells[_harrow_manor()]))
-	var sent: Dictionary = session.run(&"try_execute", [spy.request])
-	assert_true(bool(sent["ok"]), "a courier rides")
+	var sent: OrderOutcome = session.run(&"try_execute", [spy.request])
+	assert_true(sent.ok, "a courier rides")
 	var regiment := String(MapRegiments.regiments_of(data, _realm(), _state())[0]["regiment_code"])
 	var home := MapManors.home_province(data, _state())
 	var others := {

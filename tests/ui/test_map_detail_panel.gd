@@ -212,7 +212,7 @@ func test_a_manor_card_buys_the_manor_from_its_button() -> void:
 	for province: String in MapOwnership.provinces_of(session.kernel.data, session.kernel.state, realm):
 		for c: int in MapManors.manors_of_province(session.kernel.data, province):
 			if not MapManors.is_crowns(session.kernel.data, session.kernel.state, c) \
-					and String(MapManors.purchase_kind(session.kernel.data, session.kernel.state, c)["kind"]) == "domestic":
+					and MapManors.purchase_of(session.kernel.data, session.kernel.state, c).kind == "domestic":
 				cell = c
 				break
 		if cell >= 0:
@@ -476,7 +476,7 @@ func test_a_foreign_manor_card_offers_its_spy_first_and_wastes_no_room() -> void
 	for c: int in ids:
 		var prov := MapManors.province_of(session.kernel.data, c, session.kernel.state)
 		if prov != "" and MapOwnership.owner_of(session.kernel.data, session.kernel.state, prov) != realm \
-				and String(MapManors.purchase_kind(session.kernel.data, session.kernel.state, c)["kind"]) != "":
+				and MapManors.purchase_of(session.kernel.data, session.kernel.state, c).kind != "":
 			cell = c
 			break
 	assert_gt(cell, -1, "a foreign manor with an order besides the spy")
@@ -511,7 +511,7 @@ func test_the_buy_button_fits_the_column_and_keeps_its_full_text_as_a_tooltip() 
 	for c: int in ids:
 		var prov := MapManors.province_of(session.kernel.data, c, session.kernel.state)
 		if prov != "" and MapOwnership.owner_of(session.kernel.data, session.kernel.state, prov) != realm \
-				and String(MapManors.purchase_kind(session.kernel.data, session.kernel.state, c)["kind"]) == "foreign":
+				and MapManors.purchase_of(session.kernel.data, session.kernel.state, c).kind == "foreign":
 			cell = c
 			break
 	assert_gt(cell, -1, "a manor the crown may buy across the border")

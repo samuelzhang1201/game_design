@@ -193,9 +193,9 @@ func test_decree_sends_the_order_and_the_delivery_text_follows_the_days() -> voi
 	watch_signals(screen)
 	await _click_on(r, row.decree_button())
 	assert_signal_emit_count(screen, "decreed", 1, "one order given")
-	var out: Dictionary = get_signal_parameters(screen, "decreed")[0]
-	assert_true(bool(out["ok"]))
-	assert_eq(out["outcome"].action_code, "LAW_SET")
+	var outcome: OrderOutcome = get_signal_parameters(screen, "decreed")[0]
+	assert_true(outcome.ok)
+	assert_eq(outcome.action_code, "LAW_SET")
 	assert_eq(session.kernel.state.couriers.size(), before + n, "a courier a province")
 	assert_eq(LawSystem.decreed(session.kernel.data, session.kernel.state, "tax_rate"), v)
 	await wait_process_frames(2)

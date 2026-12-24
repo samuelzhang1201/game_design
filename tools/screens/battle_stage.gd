@@ -39,9 +39,9 @@ static func raise(session: Session, arm: String, suffix: String) -> String:
 	var request := {"request_id": "raise_" + suffix, "mode": "new", "arm": arm, "total": 600,
 		"source_province": String(session.kernel.data.burgs[towns[0]]["province_code"]), "source_population_field": "rural_population",
 		"assembly_town": towns[0], "noble_permille": 0, "commander_id": officers[0]}
-	var done: Dictionary = session.run(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request)])
-	if not bool(done.get("ok", false)):
-		push_error("raise %s: %s" % [arm, done.get("error", done)])
+	var done: OrderOutcome = session.run(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request)])
+	if not done.ok:
+		push_error("raise %s: %s" % [arm, done.error])
 		return ""
 	var code := "recruited:raise_" + suffix
 	for day: int in 10:

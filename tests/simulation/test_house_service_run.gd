@@ -149,8 +149,8 @@ func _summon_all(k: Kernel) -> int:
 	for family: String in HouseContract.houses(repo, k.state):
 		if HouseLevies.regiments_of(repo, k.state, family).is_empty():
 			continue
-		var result: Dictionary = _run(k, &"try_execute", [ActionRequest.make("HOUSE_SUMMON", {"house": family})])
-		assert_eq(result["error"], Msg.ok(), family)
+		var result: OrderOutcome = _run(k, &"try_execute", [ActionRequest.make("HOUSE_SUMMON", {"house": family})])
+		assert_eq(result.error, Msg.ok(), family)
 		asked += 1
 	return asked
 

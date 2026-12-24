@@ -66,7 +66,7 @@ const MOVED := {
 	"battle_task_system.gd": ["_format_error", "_refusal", "refusal_of"],
 	"battle_formation.gd": ["refusal"],
 	"battle_orders.gd": ["refusal", "preview"],
-	"map_manors.gd": ["purchase_kind"],
+	"map_manors.gd": ["purchase_of"],
 	"manor_buildings.gd": ["building_blocked"],
 	"supply_lines.gd": ["eligibility", "march_eligibility", "mark_ahead"],
 	"recruitment_system.gd": ["form_refusal", "quote", "__quote_anew", "__progress_refusal"],

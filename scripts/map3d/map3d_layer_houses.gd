@@ -8,9 +8,9 @@ extends Node3D
 ## once per camera pose, never per frame.
 ##
 ## A settlement not shown before is made ready first: its houses seated and packed, its batches,
-## its aprons and its flag. That takes READY_USEC of a frame at most, the nearest settlement first,
-## so a camera carried far off finds the place it looks at at once and the others a few frames later,
-## those that share batches all together.
+## its aprons and its flag. That takes READY_USEC of a frame. The settlement nearest to the camera
+## comes first and is made whole however long it takes, so a camera carried far off finds the place
+## it looks at at once and the others a few frames later, those that share batches all together.
 ##
 ## The bake placed every house (tools/map3d/bake_houses.py); this only
 ## instances them, from Map3DContext alone — never the session.
@@ -101,7 +101,7 @@ func _process(_delta: float) -> void:
 	if ctx == null:
 		return
 	if is_busy():
-		__make_ready(READY_USEC)
+		__make_ready(ready_usec)
 		_casters.step(cam)
 	else:
 		seat_ahead(SEAT_AHEAD_USEC)
@@ -278,7 +278,7 @@ func refresh(camera_xz: Vector2) -> bool:
 	__unready.assign(__shown.filter(func(code: String) -> bool: return not __is_ready(code)))
 	__unready.reverse()
 	__draw()
-	__make_ready(READY_USEC * (1000000 if Engine.is_editor_hint() else 1))  # the preview has no frames to wait for
+	__make_ready(READY_USEC * 1000000 if Engine.is_editor_hint() else ready_usec)  # the preview has no frames to wait for
 	var near := __near.keys()
 	if streets: streets.show_burgs(__shown)
 	if quays: quays.show_burgs(__shown, near, camera_xz)
@@ -311,18 +311,18 @@ func __is_ready(code: String) -> bool:
 	return __packs.has(code) and (__shares(code) or __own.has(code))
 
 
-## Makes the settlements chosen ready for `usec` microseconds, the nearest first; at least one, once
-## its houses are seated. A near one is drawn as soon as it is; those that are to share batches, or
-## that still do, together with the last.
+## Makes the settlements chosen ready for `usec` microseconds, the nearest first and that one
+## to its end; of another a house at least. A near one is drawn as soon as it is; those that are to
+## share batches, or that still do, together with the last.
 func __make_ready(usec: int) -> void:
 	var until := Time.get_ticks_usec() + usec
 	while not __unready.is_empty():
 		var code: String = __unready.back()
 		for h: Map3DHouse in _pos_of[code]:
 			if not h.seat.is_finite() and _aabbs.has(h.type):
-				if Time.get_ticks_usec() >= until:
-					return
 				_seat(h)
+				if Time.get_ticks_usec() >= until and code != __shown[0]:
+					return
 		__unready.pop_back()
 		if not __packs.has(code):
 			__packs[code] = packs_of(_pos_of[code])
@@ -557,6 +557,7 @@ func seat_ahead(usec: int) -> void:
 
 
 const READY_USEC := 1500  ## how long of each frame makes ready the settlements that are to be drawn
+var ready_usec := READY_USEC  ## a test sets its own: what it finds must not hang on the machine's speed
 const BATCH_AHEAD_USEC := 2000  ## how long of each frame makes the settlements' own batches
 ## They are made with the camera nearer than this many times map3d_house_shadow_view_m.
 const BATCH_AHEAD := 4.0
