@@ -258,9 +258,11 @@ func test_volley_sounds_play_at_their_points() -> void:
 	var cam := Camera3D.new()
 	root.add_child(cam)
 	var sound := Map3DUnitSound.new()
-	sound.play_points(repo, cam, root, [{"kind": "SHOT", "at": Vector3(0, 0, -500)},
-		{"kind": "ARROW", "at": Vector3(0, 0, -2000)}, {"kind": "ARROW", "at": Vector3(0, 0, -11001)},
-		{"kind": "SHOT", "at": Vector3(1, 0, 0)}, {"kind": "SHOT", "at": Vector3(2, 0, 0)}])
+	var told: Array[Map3DUnitSound.PointSound] = []
+	for one: Array in [["SHOT", Vector3(0, 0, -500)], ["ARROW", Vector3(0, 0, -2000)], ["ARROW", Vector3(0, 0, -11001)],
+			["SHOT", Vector3(1, 0, 0)], ["SHOT", Vector3(2, 0, 0)]]:
+		told.append(Map3DUnitSound.PointSound.new(one[0], one[1]))
+	sound.play_points(repo, cam, root, told)
 	# siblings under one parent: the kernel renames all but the first, so take them by class
 	var got := root.get_children().filter(func(n: Node) -> bool: return n is AudioStreamPlayer3D)
 	assert_eq(got.size(), 3, "the far one is silent, the 4th voice refused")

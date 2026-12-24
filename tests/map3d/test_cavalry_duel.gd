@@ -9,16 +9,17 @@ const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const FOOT := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
 	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"}
-const TUNE_DATA := {"steal": 0.0, "double": 0.0, "hit": 0.5, "rest_min": 0.2, "rest_max": 0.2,
-	"reach_h": 30.0, "close_h": 0.6, "step_max_h": 1.0, "chain_lo": 0.1, "chain_hi": 0.2, "open_max": 0.0,
-	"fall_hold": 2.0, "fall_fade": 1.5,
-	"hitstop": 0.0, "near_m": 1000.0}
-## TUNE_DATA with the game's map3d_animation.csv rows (which clip a step, a halt and a fall play).
-var TUNE: Dictionary = TUNE_DATA.merged({"rows": preload("res://tests/suite_data.gd").repo().map3d_animation})
+var tune := _tune()
 const DT := 0.05
 const RIDER_STRIKES := ["ATTACK", "ATTACK_CLEAVE", "ATTACK_ARC", "ATTACK_THRUST", "ATTACK_CHOP"]
 const RIDER_BLOCKS := ["BLOCK", "BLOCK_2"]
 const RIDER_HITS := ["HIT", "HIT_2", "HIT_3"]
+
+
+static func _tune() -> Map3DDuelTune:
+	var out := Fixture.duel_tune()
+	out.hit = 0.5
+	return out
 
 
 func _anim(clips: Array) -> AnimationPlayer:
@@ -57,7 +58,7 @@ func _run(a: Array, b: Array, frames: int) -> Dictionary:
 	var seen: Dictionary = {}
 	var impacts: Array = []
 	for i in frames:
-		driver.run(_battle(a, b), DT, true, TUNE)
+		driver.run(_battle(a, b), DT, true, tune)
 		impacts.append_array(driver.take_impacts())
 		for f: Map3DDuellist in a + b:
 			f.child.figure.walking = false  # no walks here: each step arrives at once
