@@ -148,12 +148,10 @@ func test_a_pairs_spacing_is_worked_out_once_and_read_the_same() -> void:
 	assert_ne(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), before)
 	a.h = 4.0
 	assert_eq(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), Map3DDuel.pair_spacing_uncached(a, b, 1.0, 0.04, 0.12), "and a taller figure")
-	var t0 := Time.get_ticks_usec()
-	for i: int in 300:
-		Map3DDuel.pair_spacing_uncached(a, b, 1.0, 0.04, 0.12)
-	var fresh_us := Time.get_ticks_usec() - t0
-	t0 = Time.get_ticks_usec()
-	for i: int in 300:
-		Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12)
-	var now := Time.get_ticks_usec() - t0
-	assert_lt(now * 3, fresh_us, "300 spacings read back %d us, worked out afresh %d us" % [now, fresh_us])
+	# asked again it is read back: a mark left in the kept answer comes out
+	Map3DDuel._spacings.clear()
+	var worked_out := Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12)
+	assert_eq(Map3DDuel._spacings.size(), 1)
+	Map3DDuel._spacings[Map3DDuel._spacings.keys()[0]] = worked_out + 1.0
+	assert_eq(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), worked_out + 1.0, "not worked out a second time")
+	Map3DDuel._spacings.clear()
