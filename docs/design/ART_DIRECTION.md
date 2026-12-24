@@ -58,6 +58,12 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   ornaments added for charm.
 - **Hand-built, not machined.** Stone and timber are irregular; a perfectly
   straight edge or a clean wall reads as CG.
+- **Separate where it is separate, open where it is open.** A window, a door, a shutter,
+  a wheel or a sail is a part of its own, so that it can be lit, turned or left ajar. An
+  arcade, an arch, a stair's underside and a crane's frame are really open: one looks
+  through them, and never at a dark wall that stands for a hole.
+- **One town, one mason.** What stands in a town wears the town's own stone, timber,
+  tiles and glass, at one size of block. Roofs are tile or slate, never thatch.
 - **Worn, not new.** Kit is field kit, paper is old, walls are stained at the
   foot.
 - **Physically possible.** A building stands plumb on its ground; a body only
@@ -105,6 +111,9 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **A town stands on its streets.** Close by, main streets of trodden earth with cart ruts,
   side streets and lanes run in from the country's roads without a seam, to a market laid with
   worn cobbles in a town and bare earth in a village. They fade out before they are too small to see.
+- **A market is known from afar.** Its stalls' coloured cloth says so at the play zoom, and close by its
+  cross, well and fountain stand free in the middle. The way before a church's or a hall's door stays clear,
+  and small things stand only where the ground is level.
 - **A town's walls, gates and towers are one work.** One stone, one pattern of
   battlements, slate cones on the towers. The wall runs straight from tower to
   tower and turns at a corner, as the walls of the time did. On a hill its foot
@@ -312,6 +321,9 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 ## How art is judged
 - Show two or three options side by side and ask for a choice; never
   queue new art without asking.
+- A new building is judged in the game, beside the houses that stand there, by day and
+  at night, and enlarged. One finished example comes before a batch of its kind, and no
+  model goes to `main` before that look.
 - Real shots are judged at the playing zooms, and names a zoom by the
   scale bar.
 - A ruling stands until it is reversed: do not bring back what was
