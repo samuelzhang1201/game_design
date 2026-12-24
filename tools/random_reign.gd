@@ -107,6 +107,7 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 	__ask(kernel, &"fixture", [func(state: GameState) -> void:
 		state.pending_event = {}
 		state.event_state["scheduled"] = []
+		EventRounds.stand(__repo, state, id)
 		opened[0] = EventRounds.meet(__repo, state, trigger) and EventRounds.meet(__repo, state, row["requires"])])
 	if not opened[0]:
 		print("  EVENT %s: %s & %s is not met by a fixture, opened all the same" % [what, trigger, row["requires"]])
