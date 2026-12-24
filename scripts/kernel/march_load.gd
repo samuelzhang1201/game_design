@@ -30,13 +30,13 @@ static func of(repo: DataRepository, state: GameState, code: String, dest_px: Ve
 	var out: Array[MarchLoad] = []
 	var reg := Units.row(repo, code, state)
 	var entry := Units.record_or_start(repo, state, code)
-	if reg.is_empty() or entry.is_empty():
+	if reg.is_empty() or entry == null:
 		return out
 	var use := ArmyStores.supply_use(repo, reg, state)
 	var ride := CourierSystem.eta_days(repo, state, CourierSystem.ORDINARY, code) \
 		if CourierSystem.carries_orders(reg) and not KingSystem.can_command(repo, state, code) else 0
 	var topped := SupplyLines.home_town(repo, state, code) != ""
-	var held := int(entry.get("supplies", 0))
+	var held := entry.supplies
 	for row: Dictionary in repo.army_carry_loads:
 		var carried := MarchLoad.new()
 		carried.days = int(row["days"])

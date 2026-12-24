@@ -74,7 +74,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			return Msg.legacy(previous["error"]) if previous.get("error") is String else previous.get("error", Msg.ok())
 	var row: Dictionary = data.actions[req.action_code]
 	var regiment := str(req.params.get("regiment", ""))
-	if bool(state.regiments.get(regiment, {}).get("captured", false)):
+	var named_regiment: Regiment = state.regiments.get(regiment)
+	if named_regiment != null and named_regiment.tie_read().captured:
 		return Msg.make("order.refused.regiment_surrendered")
 	var not_his := HouseLevies.order_refusal(data, state, req)
 	if not Msg.is_ok(not_his):

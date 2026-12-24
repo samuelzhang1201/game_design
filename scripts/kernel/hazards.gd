@@ -163,7 +163,6 @@ static func settle_regiments(repo: DataRepository, state: GameState) -> Array:
 		var reg := Units.row(repo, code, state)
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1" or not state.military_rosters.has(code):
 			continue
-		var entry: Dictionary = state.regiments[code]
 		for id: String in at_point(repo, state, ArmyRoute.position_of(repo, state, reg)):
 			var marker := "hazard:" + code + ":" + id
 			if int(state.conduct_marks.get(marker, -1)) == state.tick:
@@ -185,7 +184,8 @@ static func settle_regiments(repo: DataRepository, state: GameState) -> Array:
 			state.conduct_marks[marker] = state.tick
 			# the month's drift toward the supply mark gives back more than this
 			# takes, so the regiment is HELD lower while it stands here: no news
-			entry["morale"] = clampi(int(entry["morale"]) + int(k.get("morale", 0)), 0, 100)
+			var entry := Regiment.edit_of(state, code)
+			entry.morale = clampi(entry.morale + int(k.get("morale", 0)), 0, 100)
 	return news
 
 

@@ -229,13 +229,13 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts :=
 					if BattleRetreat.may_withdraw(state, code):
 						ArmyMarch.resume_departure(data, state, code, table[code])
 						BattleWayRound.look_ahead(data, state, code)
-					if String(table[code].get("order", "")) == ArmySystem.ORDER_MARCH:
+					var unit: Regiment = table[code]
+					if unit.order == ArmySystem.ORDER_MARCH:
 						moving.append(code)
 						var budget := ArmyMarch.day_walk_budget(data, state, code)
-						var entry: Dictionary = table[code].duplicate(true)
-						var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
-						entry["finish_today"] = budget >= int(ceil(MarchRoute.length_from(here,
-							ArmyRoute.path_of(entry))))
+						var entry := unit.to_dict()   # the day's saved row, with its own keys
+						entry["finish_today"] = budget >= int(ceil(MarchRoute.length_from(unit.at(),
+							ArmyRoute.path_of(unit))))
 						budgets[code] = budget
 						march_entries[code] = entry
 			tx["march_entries"] = march_entries
