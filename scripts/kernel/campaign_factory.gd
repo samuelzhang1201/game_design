@@ -100,4 +100,6 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	Hazards.seed_pack(data, s, 0)
 	# The reign opens with its provinces' wealth already settled.
 	Intel.settle_wealth_tiers(data, s)
+	# The lean year takes from the months to come, not from what the reign opens with.
+	Hazards.open_reign(data, s)
 	return s

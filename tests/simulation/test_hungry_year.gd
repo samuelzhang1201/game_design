@@ -131,3 +131,16 @@ func test_all_four_endings_are_reached() -> void:
 		families[String(__run(p)["ending"]).substr(0, 5)] = p
 	for e: String in ["c0_13", "c0_14", "c0_15", "c0_16"]:
 		assert_true(families.has(e), "%s reached by none of %s" % [e, PLAYED])
+
+
+## Waiting gains nothing: the first matter or the bond itself, left unanswered for three months,
+## never keeps a bond that the same answers given in time would break. The famine comes with the
+## reign, and the figures are those of the reckoning's own month.
+func test_a_king_who_lets_the_council_wait_keeps_no_bond_he_would_have_broken() -> void:
+	var player := Policies.new(SuiteData.repo())
+	for held: String in ["c0_01", "c0_06"]:
+		var late := player.play("costliest", SEED, held, 3)
+		assert_eq(String(late["error"]), "", held)
+		assert_gt(int(late["day"]), int(__run("costliest")["day"]), held + " was left waiting")
+		assert_true(String(late["ending"]).begins_with("c0_16"), "%s held: %s at %s" % [held, late["ending"], late["at_12"]])
+		assert_gt(float(late["hunger_unrest"]), 0.0, held + ": the hunger did not wait")

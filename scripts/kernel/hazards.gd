@@ -224,6 +224,14 @@ static func realm_toll(repo: DataRepository, state: GameState) -> Array[Change.O
 	return out
 
 
+## Lays every kind a reign begins under (`opens_reign`): the prologue's lean year. It comes by
+## the calendar, so no answer of the council brings it or puts it off.
+static func open_reign(repo: DataRepository, state: GameState) -> void:
+	for kind: String in repo.hazard_kinds:
+		if bool(repo.hazard_kinds[kind]["opens_reign"]):
+			lay_over_goods(repo, state, kind)
+
+
 ## Lays `kind` over the manors of the player's realm whose chief good is one of
 ## the kind's goods, from this tick for its months; its id is the kind's code in
 ## lower case and its label the message hazard.label.<id>. Returns the id, or ""
