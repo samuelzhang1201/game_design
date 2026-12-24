@@ -302,14 +302,14 @@ func test_a_lost_town_never_delays_the_chain() -> void:
 	var sys := EventSystem.new(repo)
 	s.event_state["scheduled"] = [{"event_id": "c0_12", "due_tick": s.tick}]
 	s.pending_event = null
-	assert_eq(String(sys.roll(s).get("event_id", "")), "c0_12", "the last reckoning waits for its answer")
+	assert_eq(PendingEvent.id_of(sys.roll(s)), "c0_12", "the last reckoning waits for its answer")
 	DefeatSystem.on_town_lost(repo, s, String(_town_and_garrison(s)[0]), _host("main"))
 	assert_not_null(sys.apply_choice("nothing", s), "answered: the ending is scheduled for next month")
 	assert_eq(PendingEvent.id_of(s.pending_event), DefeatSystem.EVENT_ID, "the lost town's beat, the same council")
 	assert_not_null(sys.apply_choice("rally", s))
 	assert_null(s.pending_event, "nothing more is due")
 	s.tick += 1
-	var ending := String(sys.roll(s).get("event_id", ""))
+	var ending := PendingEvent.id_of(sys.roll(s))
 	assert_true(ending in ["c0_13", "c0_14", "c0_14l", "c0_15", "c0_15p", "c0_16", "c0_16p"], "the chain's ending on its own tick, not " + ending)
 
 
