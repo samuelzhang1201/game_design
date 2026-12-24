@@ -314,8 +314,8 @@ var army_tasks: Dictionary = {}
 var army_task_next_id := 0
 ## Saved daily offers (including no-event), decisions and durable report receipts.
 var battle_events: Dictionary = {}
-## The towns lost to a siege (DefeatSystem), one TownLoss per loss.
-var town_losses: Array[TownLoss] = []
+## The towns lost to a siege (DefeatSystem), one TownTake.Loss per loss.
+var town_losses: Array[TownTake.Loss] = []
 ## The towns the crown took (SiegeSystem.occupation_gains), one TownTake per occupation.
 var town_takes: Array[TownTake] = []
 ## What the crown last knew of the enemy's men (Sighting): key (a foe unit's

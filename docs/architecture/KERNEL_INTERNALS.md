@@ -116,7 +116,7 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `UnitRoster` | `unit_roster.gd` | `military_rosters` | a unit's cohort ids, commander, commander's cohort, living cap, appointment history, vacancy reason. A `StateRecord`, edited in place through its methods. |
 | `Siege` | `siege.gd` | `sieges` | one besieged town: its sides (town, attacker, defender, hosts, the crown's units), its figures (days, integrity, progress, the assault flags), the defence it raised, the men's plan and its `history` (`Siege.Line`), the bombardment, the blockade's `entries` (`Siege.Entry`) and `stores`. A `StateRecord`, edited in place through its methods; the flags are `bool`, saved as 0 or 1. |
 | `Occupation` | `occupation.gd` | `occupations` | one occupied town, either side's: occupier, who held it before, the house the manors went to, the host that holds it, the taker in words, the day, and each manor's house before. A `StateRecord`; only its holding host changes (`hand_to`). |
-| `TownLoss`, `TownTake` | `town_loss.gd`, `town_take.gd` | `town_losses`, `town_takes` | the keys that make a town lost cost the crown once (town, host, day) and a town taken pay it once (town, the occupation's day). `StateRecord`s in a list, made once and never written. |
+| `TownTake`, `TownTake.Loss` | `town_take.gd` | `town_losses`, `town_takes` | the keys that make a town lost cost the crown once (town, host, day) and a town taken pay it once (town, the occupation's day). `StateRecord`s in a list, made once and never written. |
 | `Rng` | `rng.gd` | `rng` | the one seeded stream |
 
 **`StateRecord`** (`state_record.gd`) is the base of a record in the state. A class names its
