@@ -118,7 +118,7 @@ func test_a_camp_law_sends_one_per_camp_and_one_per_field_unit() -> void:
 	assert_false(towns.is_empty(), "the realm has camps")
 	var recips := LawSystem.recipients(repo, s, "plunder")
 	assert_eq(recips.size(), towns.size() + field.size())
-	var keys: Array = recips.map(func(r: LawSystem.Untold) -> String: return r.scope_key)
+	var keys: Array = recips.map(func(r: Dictionary) -> String: return r["scope_key"])
 	var sorted_keys := keys.duplicate()
 	sorted_keys.sort()
 	assert_eq(keys, sorted_keys, "recipients come sorted by scope key")

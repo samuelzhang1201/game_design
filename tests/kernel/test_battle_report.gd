@@ -121,10 +121,16 @@ func _battle_letters(s: GameState) -> Array:
 
 
 func _text_of(m: Missive) -> String:
-	var parts: Array = []
-	for f: Missive.Fact in m.facts:
-		parts.append(Words.text(repo, null, f.told()))
-	return "\n".join(parts)
+	return _told(m.facts)
+
+
+func _told(facts: Array[Missive.Fact]) -> String:
+	return "\n".join(facts.map(func(f: Missive.Fact) -> String: return Words.text(repo, null, f.told())))
+
+
+## The last report the king was handed at his battle.
+func _king_was_told(s: GameState) -> String:
+	return _told(Missive.Fact.of_rows(s.king_state.battle_reports.back()["facts"]))
 
 
 func _round_events(events: Array) -> Array:
@@ -215,9 +221,9 @@ func test_a_king_who_was_away_a_day_is_told_of_it_when_he_is_back() -> void:
 	s.king_state.stand(at)
 	_day(engine, s)
 	assert_eq(s.king_state.battle_reports.size(), before + 1, "he had none while he was away")
-	assert_string_contains(_text_of(s.king_state.battle_reports.back()), "Days 2 to 3 at")
+	assert_string_contains(_king_was_told(s), "Days 2 to 3 at")
 	_day(engine, s)
-	assert_string_contains(_text_of(s.king_state.battle_reports.back()), "Day 4 at", "and only once")
+	assert_string_contains(_king_was_told(s), "Day 4 at", "and only once")
 
 
 func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
