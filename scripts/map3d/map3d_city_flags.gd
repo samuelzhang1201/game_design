@@ -41,6 +41,12 @@ func sync(codes: Array, rows: Dictionary) -> void:
 	var state := game.state()
 	_ownership = state.province_owner.hash() if state != null else 0
 
+## Settlement `code`'s flag stood, hidden until it is shown.
+func make_ready(code: String, rows: Dictionary) -> void:
+	if ctx == null or flag_scene == null or _flags.has(code): return
+	__raise(code, rows)
+	if _flags.has(code): (_flags[code] as Node3D).hide()
+
 ## Show settlement `code`'s flag beside those shown, stood on the roof of its landmark if it is not yet.
 func show_burg(code: String, rows: Dictionary) -> void:
 	if ctx == null or flag_scene == null: return
