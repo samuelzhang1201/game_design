@@ -47,10 +47,6 @@ static func validate(repo: DataRepository) -> Array[String]:
 		_check_lenses(errors, id, r, lenses)
 		if String(r["instances"]) != "" and not LedgerResolvers.has_instances(String(r["instances"])):
 			errors.append("%s: unknown instance list %s" % [id, r["instances"]])
-	for lens: String in lenses:
-		var it := String(lenses[lens]["instance_type"])
-		if it != "" and not types.has(it):
-			errors.append("lens %s: unknown instance type %s" % [lens, it])
 	var clusters := {}
 	for c: Dictionary in repo.ledger_clusters:
 		var cid := String(c["cluster"])

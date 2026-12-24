@@ -328,7 +328,7 @@ static func laws_and_ledger(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "honour_bound_options"), ["law_code", "value", "notes"],
 			func(r): repo.honour_bound_options[String(r["law_code"])] = repo.honour_bound_options.get(String(r["law_code"]), []) + [String(r["value"])]):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_lenses"), ["lens", "label", "instance_type"],
+	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_lenses"), ["lens", "label"],
 			func(r): repo.ledger_lenses.append(r)):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "ledger_clusters"), ["cluster", "label", "colour", "x", "y", "z", "lens"],
