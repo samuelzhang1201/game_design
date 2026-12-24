@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bwxvqyt1thxnk"
 path.s3tc="res://.godot/imported/church_ashlar_nrm.jpg-9a93eb02f63be713efd4372f1d4508d0.s3tc.ctex"
+path.etc2="res://.godot/imported/church_ashlar_nrm.jpg-9a93eb02f63be713efd4372f1d4508d0.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/buildings/church_kit/church_ashlar_nrm.jpg"
-dest_files=["res://.godot/imported/church_ashlar_nrm.jpg-9a93eb02f63be713efd4372f1d4508d0.s3tc.ctex"]
+dest_files=["res://.godot/imported/church_ashlar_nrm.jpg-9a93eb02f63be713efd4372f1d4508d0.s3tc.ctex", "res://.godot/imported/church_ashlar_nrm.jpg-9a93eb02f63be713efd4372f1d4508d0.etc2.ctex"]
 
 [params]
 

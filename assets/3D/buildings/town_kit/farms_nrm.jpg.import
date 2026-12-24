@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cika5bng36erq"
 path.s3tc="res://.godot/imported/farms_nrm.jpg-b1b1e38575f4b6ea1c263047c3b15d77.s3tc.ctex"
+path.etc2="res://.godot/imported/farms_nrm.jpg-b1b1e38575f4b6ea1c263047c3b15d77.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/buildings/town_kit/farms_nrm.jpg"
-dest_files=["res://.godot/imported/farms_nrm.jpg-b1b1e38575f4b6ea1c263047c3b15d77.s3tc.ctex"]
+dest_files=["res://.godot/imported/farms_nrm.jpg-b1b1e38575f4b6ea1c263047c3b15d77.s3tc.ctex", "res://.godot/imported/farms_nrm.jpg-b1b1e38575f4b6ea1c263047c3b15d77.etc2.ctex"]
 
 [params]
 

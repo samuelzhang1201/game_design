@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://docobcoj1mp02"
 path.s3tc="res://.godot/imported/merchants_nrm.jpg-5c7355b7b49b62b22ab9924ec65c0af3.s3tc.ctex"
+path.etc2="res://.godot/imported/merchants_nrm.jpg-5c7355b7b49b62b22ab9924ec65c0af3.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/buildings/town_kit/merchants_nrm.jpg"
-dest_files=["res://.godot/imported/merchants_nrm.jpg-5c7355b7b49b62b22ab9924ec65c0af3.s3tc.ctex"]
+dest_files=["res://.godot/imported/merchants_nrm.jpg-5c7355b7b49b62b22ab9924ec65c0af3.s3tc.ctex", "res://.godot/imported/merchants_nrm.jpg-5c7355b7b49b62b22ab9924ec65c0af3.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dnjrqvsfm82yu"
 path.s3tc="res://.godot/imported/aerial_canopy_nrm_rgh.png-994aea02880f29b5b03e143ea8d41bd5.s3tc.ctex"
+path.etc2="res://.godot/imported/aerial_canopy_nrm_rgh.png-994aea02880f29b5b03e143ea8d41bd5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/terrain/textures/aerial_canopy_nrm_rgh.png"
-dest_files=["res://.godot/imported/aerial_canopy_nrm_rgh.png-994aea02880f29b5b03e143ea8d41bd5.s3tc.ctex"]
+dest_files=["res://.godot/imported/aerial_canopy_nrm_rgh.png-994aea02880f29b5b03e143ea8d41bd5.s3tc.ctex", "res://.godot/imported/aerial_canopy_nrm_rgh.png-994aea02880f29b5b03e143ea8d41bd5.etc2.ctex"]
 
 [params]
 

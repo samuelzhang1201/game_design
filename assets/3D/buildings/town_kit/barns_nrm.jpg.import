@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ca4komrg0u4et"
 path.s3tc="res://.godot/imported/barns_nrm.jpg-8a4477fa9b65a0a4a4702bbd8303c779.s3tc.ctex"
+path.etc2="res://.godot/imported/barns_nrm.jpg-8a4477fa9b65a0a4a4702bbd8303c779.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/buildings/town_kit/barns_nrm.jpg"
-dest_files=["res://.godot/imported/barns_nrm.jpg-8a4477fa9b65a0a4a4702bbd8303c779.s3tc.ctex"]
+dest_files=["res://.godot/imported/barns_nrm.jpg-8a4477fa9b65a0a4a4702bbd8303c779.s3tc.ctex", "res://.godot/imported/barns_nrm.jpg-8a4477fa9b65a0a4a4702bbd8303c779.etc2.ctex"]
 
 [params]
 

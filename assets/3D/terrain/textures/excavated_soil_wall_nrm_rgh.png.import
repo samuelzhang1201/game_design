@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5gly2xrnqnmc"
 path.s3tc="res://.godot/imported/excavated_soil_wall_nrm_rgh.png-cf48fd2c7b204ba8fc5fd406ff6ce1e4.s3tc.ctex"
+path.etc2="res://.godot/imported/excavated_soil_wall_nrm_rgh.png-cf48fd2c7b204ba8fc5fd406ff6ce1e4.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/terrain/textures/excavated_soil_wall_nrm_rgh.png"
-dest_files=["res://.godot/imported/excavated_soil_wall_nrm_rgh.png-cf48fd2c7b204ba8fc5fd406ff6ce1e4.s3tc.ctex"]
+dest_files=["res://.godot/imported/excavated_soil_wall_nrm_rgh.png-cf48fd2c7b204ba8fc5fd406ff6ce1e4.s3tc.ctex", "res://.godot/imported/excavated_soil_wall_nrm_rgh.png-cf48fd2c7b204ba8fc5fd406ff6ce1e4.etc2.ctex"]
 
 [params]
 

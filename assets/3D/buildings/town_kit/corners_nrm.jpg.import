@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5kf4alf381pd"
 path.s3tc="res://.godot/imported/corners_nrm.jpg-823dc18b8a04230320889783b18d5265.s3tc.ctex"
+path.etc2="res://.godot/imported/corners_nrm.jpg-823dc18b8a04230320889783b18d5265.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/buildings/town_kit/corners_nrm.jpg"
-dest_files=["res://.godot/imported/corners_nrm.jpg-823dc18b8a04230320889783b18d5265.s3tc.ctex"]
+dest_files=["res://.godot/imported/corners_nrm.jpg-823dc18b8a04230320889783b18d5265.s3tc.ctex", "res://.godot/imported/corners_nrm.jpg-823dc18b8a04230320889783b18d5265.etc2.ctex"]
 
 [params]
 

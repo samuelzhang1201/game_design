@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://t4yfq14v7vce"
 path.s3tc="res://.godot/imported/dirt_floor_alb_ht.png-3c15f0241a71221aa1c43bae535f9466.s3tc.ctex"
+path.etc2="res://.godot/imported/dirt_floor_alb_ht.png-3c15f0241a71221aa1c43bae535f9466.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/terrain/textures/dirt_floor_alb_ht.png"
-dest_files=["res://.godot/imported/dirt_floor_alb_ht.png-3c15f0241a71221aa1c43bae535f9466.s3tc.ctex"]
+dest_files=["res://.godot/imported/dirt_floor_alb_ht.png-3c15f0241a71221aa1c43bae535f9466.s3tc.ctex", "res://.godot/imported/dirt_floor_alb_ht.png-3c15f0241a71221aa1c43bae535f9466.etc2.ctex"]
 
 [params]
 
