@@ -41,7 +41,7 @@ extends Node
 ##                       tools/map3d/baselines/ or a scratch path — a bare CSV
 ##                       elsewhere under res:// is auto-imported as a Translation.
 ##   --layer heights|manors|military   lights that bottom-bar tab first (as
-##                       tools/snapshot_screen.gd takes it), so a theme's HUD and
+##                       tools/screens/snapshot_screen.gd takes it), so a theme's HUD and
 ##                       ground are priced. --layer houses is not a tab — the
 ##                       house clusters are always on — it only tags the rows and
 ##                       relies on the STOPS loop's own "near" framing (below).
@@ -52,7 +52,7 @@ extends Node
 ##   --pan               measure a MOVING view instead of a still one (below).
 ##   --frame-cap N       run under the menus' frame-rate cap N (FrameCap; default 0,
 ##                       uncapped) to read the GPU's load under it, not a frame's cost.
-##   --battle-arm ARM    stage a real FIELD battle of that arm (tools/battle_stage.gd,
+##   --battle-arm ARM    stage a real FIELD battle of that arm (tools/screens/battle_stage.gd,
 ##                       as snapshot_screen's --battle-arm; e.g. foot), play it on at
 ##                       1x and frame it at each zoom; only the "all on" rows are
 ##                       measured (the battle must still be fought), each printing
@@ -150,7 +150,7 @@ var _rig: Map3DCameraRig
 var _decree := ""
 ## --battle-arm's staged own unit ("" for none).
 var _battle := ""
-const BattleStage := preload("res://tools/battle_stage.gd")
+const BattleStage := preload("res://tools/screens/battle_stage.gd")
 ## --march's columns and --switch's layer ("" for none).
 var _march := 0
 var _switch := ""

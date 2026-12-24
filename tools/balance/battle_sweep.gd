@@ -1,6 +1,6 @@
 extends SceneTree
 ## Whole field battles played on many seeds, for tuning the battle's values:
-##   Godot --headless --path . -s tools/battle_sweep.gd [-- --seeds N --case 6v6]
+##   Godot --headless --path . -s tools/balance/battle_sweep.gd [-- --seeds N --case 6v6]
 ## Each case sets two hosts marching at each other (tests/battle_field.gd) and prints, a line a
 ## seed, the days of the contact, of the first fight between the lines and of the end, how it ended,
 ## who held the field and the dead and wounded of each side.

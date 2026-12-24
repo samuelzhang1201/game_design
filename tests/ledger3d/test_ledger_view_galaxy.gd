@@ -1,7 +1,7 @@
 # tests/ledger3d/test_ledger_view_galaxy.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-const ArmyStarts := preload("res://tools/army_starts.gd")
+const ArmyStarts := preload("res://tools/map_import/army_starts.gd")
 ## The galaxy view. Headless
 ## instancing is fine: the dummy renderer draws nothing, the scene, its nodes
 ## and its maths are all there.

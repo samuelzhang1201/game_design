@@ -1,4 +1,4 @@
-extends "res://tools/snapshot_screen.gd"
+extends "res://tools/screens/snapshot_screen.gd"
 ## Existing GameRoot record path; use --screen root --speaker CHARACTER.
 
 ## --speaker names the record to open here, not a talk to stage.

@@ -5,7 +5,7 @@ extends RefCounted
 ## foot) it is a FIELD battle of that arm: the first own unit of it with open
 ## dry ground off its camp leaves it for there, the first such foe 1 km beyond.
 ## "Off its camp" is 3 km plus two for every km of `battle_standoff_gap_m`, so the
-## unit's stand-off line (it falls back on it) stands clear of its camp's town. Shared by tools/snapshot_screen.gd (--battle-case / --battle-arm) and
+## unit's stand-off line (it falls back on it) stands clear of its camp's town. Shared by tools/screens/snapshot_screen.gd (--battle-case / --battle-arm) and
 ## tools/map3d/bench.gd (--battle-arm). Returns the own unit's code ("" none).
 ## `foe_arm` (default `arm`) picks the foe by its own code suffix: an arm the
 ## realms do not field (the axemen) fights the foe's foot.

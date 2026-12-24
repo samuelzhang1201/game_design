@@ -1,5 +1,5 @@
 extends RefCounted
-## Measures what stands on the screen, in design px, for tools/screen_sizes.gd: text cut off or
+## Measures what stands on the screen, in design px, for tools/screens/screen_sizes.gd: text cut off or
 ## running over its neighbour, controls outside the window, cut by the box that holds them, too
 ## small to press or lying under something else, and lists that do not scroll to their end.
 

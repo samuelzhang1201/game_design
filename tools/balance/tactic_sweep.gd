@@ -1,7 +1,7 @@
 extends SceneTree
 ## Every tactic of a field battle against every other, for tuning data/battle/tactics.csv and
 ## tactic_matchups.csv:
-##   Godot --headless --path . -s tools/tactic_sweep.gd [-- --seeds N --tables DIR --arms]
+##   Godot --headless --path . -s tools/balance/tactic_sweep.gd [-- --seeds N --tables DIR --arms]
 ## Two even units alone, foot, horse or archers, fight the kernel's own rounds (BattlePairs.resolve)
 ## until one breaks or battle_max_rounds is out, half the seeds with each of them the attacker. A side
 ## is open to both, so that every ride is ridden. Prints the wins in per cent, a draw as a half: a row a

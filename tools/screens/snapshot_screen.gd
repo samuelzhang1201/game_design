@@ -41,7 +41,7 @@ const SCENES := {
 ## --battle-raise ARM first raises a unit of that arm through the recruitment order
 ## (BattleStage.raise; its code ends in the --battle-arm suffix) and --battle-foe SUFFIX
 ## picks the foe by its own suffix (an arm no realm fields fights their foot).
-const BattleStage := preload("res://tools/battle_stage.gd")
+const BattleStage := preload("res://tools/screens/battle_stage.gd")
 var _battle_case := ""
 var _battle_arm := ""
 var _battle_raise := ""
@@ -2279,7 +2279,7 @@ func _war_chart_click(view: WarRoomView, id: String) -> int:
 
 
 ## Put one real hostile column within contact range, then use the game day
-## entry point (tools/battle_stage.gd). No fake panel or hand-written battle result in a screenshot.
+## entry point (tools/screens/battle_stage.gd). No fake panel or hand-written battle result in a screenshot.
 func _stage_battle_encounter() -> void:
 	if _battle_raise != "" and BattleStage.raise(session, _battle_raise, _battle_arm) == "":
 		return
@@ -2438,7 +2438,7 @@ func _frozen_capture() -> void:
 		var revision: Array = []
 		var git_status := OS.execute("git", ["-C", ProjectSettings.globalize_path("res://"), "rev-parse", "HEAD"], revision)
 		var script_hashes: Dictionary = {}
-		for path: String in ["scripts/map3d/map3d_battle_groups.gd", "scripts/map3d/map3d_layer_units.gd", "tools/snapshot_screen.gd"]:
+		for path: String in ["scripts/map3d/map3d_battle_groups.gd", "scripts/map3d/map3d_layer_units.gd", "tools/screens/snapshot_screen.gd"]:
 			script_hashes[path] = FileAccess.get_sha256("res://" + path)
 		var canvas := view.get_global_transform_with_canvas()
 		var manifest := {"script_sha256": script_hashes, "elapsed_ms": Time.get_ticks_msec() - _capture_started_ms,

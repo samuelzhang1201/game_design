@@ -3,7 +3,7 @@ extends SceneTree
 ## art, arms_bindings.csv, or borrowed from the other packs' — and whether
 ## the pool ran short, which is the only case that needs new arms generated
 ## (assets/imagegen/arms_prompts.py). Run after importing a new map:
-##   Godot --headless --path . -s tools/arms_report.gd [-- --map ID --list]
+##   Godot --headless --path . -s tools/map_import/arms_report.gd [-- --map ID --list]
 ## --list prints every key and the art it wears.
 
 func _init() -> void:

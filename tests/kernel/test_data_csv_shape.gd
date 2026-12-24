@@ -35,7 +35,7 @@ func test_every_data_csv_row_matches_its_header_column_count() -> void:
 ## Every line whose field count differs from the header's, as
 ## "<file> line <N>: <got> fields, header has <want>". data/world/marker_types.csv
 ## is the one table with a leading `#`-comment block (its own
-## bespoke reader in tools/import_azgaar.gd already skips such lines and
+## bespoke reader in tools/map_import/import_azgaar.gd already skips such lines and
 ## only ever reads column 0), so a `#`-led line never counts as the header
 ## or as a data row here either — everywhere else a `#` has no special
 ## meaning, since no other table uses it.

@@ -1,6 +1,6 @@
 extends GutTest
 ## Whole field battles, from the march to the last man off the field (tests/battle_field.gd): how
-## long one lasts and what it costs. tools/battle_sweep.gd plays many more of them.
+## long one lasts and what it costs. tools/balance/battle_sweep.gd plays many more of them.
 const SuiteData := preload("res://tests/suite_data.gd")
 const Field := preload("res://tests/battle_field.gd")
 

@@ -17,15 +17,15 @@ A heuristic, not a parser: the totals are for tracking the migration, step by
 step. Literals in push_error / push_warning / assert / print are developer
 text and are not counted.
 
-    python3 tools/i18n_inventory.py            # totals by kind and by file
-    python3 tools/i18n_inventory.py --lines    # every literal as file:line
+    python3 tools/words/i18n_inventory.py            # totals by kind and by file
+    python3 tools/words/i18n_inventory.py --lines    # every literal as file:line
 """
 import glob
 import os
 import re
 import sys
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
 DEV = re.compile(r'\b(push_error|push_warning|assert|print|printerr|prints)\s*\(')
 FUNC = re.compile(r'^(?:static\s+)?func\s+(\w+)\s*\(.*?\)\s*(?:->\s*(\w+))?\s*:')
