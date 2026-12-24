@@ -39,6 +39,7 @@ warehouse_a,house,0.1,29.48,14.00,26.00,26.30,house_roof_tile,house_wall_daub,to
 warehouse_b,house,0.1,28.92,13.20,25.50,30.05,house_roof_slate,house_wall_stone,city,0,a brick warehouse of four storeys; for the quay,,highest,0,1
 bakery,house,0.2,21.73,11.50,19.80,20.70,house_roof_tile,house_wall_daub,town,0,a baker's house: a shop window and a great chimney,,highest,0,1
 inn,house,0.2,20.86,13.10,19.40,21.08,house_roof_tile,house_wall_daub,town,0,an inn: a door in the middle and a bench before it,,highest,0,1
+galleried_inn,house,0.1,22.80,22.80,14.00,18.60,house_roof_tile,house_wall_stone,town,0,"a galleried inn: a stone ground storey with an arch through to the yard, a framed upper storey, and on the yard's side a gallery under the roof with its stair",,highest,0,1
 potter,house,0.2,21.93,11.00,20.00,20.51,house_roof_tile,house_wall_daub,town,0,a potter's shop with the wares on its counter,,highest,0,1
 shop,house,0.2,16.80,16.80,11.70,19.90,house_roof_tile,house_wall_daub,town,0,"a shop: two counters open to the street each side of its door, under a pent roof of tiles that runs round both ends; a gable to the street and a dormer above",,highest,0,1
 chapel,landmark,1.0,30.0,18.14,30.00,28.36,house_roof_slate,house_wall_stone,village,0,a village's centre,1.0,highest,,1

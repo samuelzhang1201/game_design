@@ -157,7 +157,7 @@ By hand, each by a script with one mason, `palaces/hand_house.py`: four levels o
 | --- | --- |
 | `palaces/build_palaces.py` | the three palaces |
 | `churches/build_churches.py` | the four churches; their dressed stone is a surface of its own, `dressed` |
-| `town_hall/`, `market_hall/`, `manor_house/`, `cottages/`, `shop/`, `row_house/` | the two halls, the manor house, the three cottages and the byre, the shop, the row house |
+| `town_hall/`, `market_hall/`, `manor_house/`, `cottages/`, `shop/`, `row_house/`, `galleried_inn/` | the two halls, the manor house, the three cottages and the byre, the shop, the row house, the galleried inn |
 | `harbour_crane/`, `watermill/`, `windmill/` | the crane and the mills; treadwheels, wheel and sails are a surface `wheel`, which the house shader turns |
 | `castle/` | the two keeps, the barracks, the belfry; their dressed stone is a surface `trim` (`castle/stonework.py`) |
 | `street/` | smithy, fountain, walled garden, well, stalls, market cross, barrels, sacks, crates, handcart; one material for all (`street/yard.py`) |
