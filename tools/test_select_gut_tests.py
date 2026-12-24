@@ -283,6 +283,8 @@ class SelectionTests(unittest.TestCase):
         log = ('GUT ui batch 1\tRun\t2026-12-11T12:00:00Z suite_time 12.5 tests/ui/test_words.gd\n'
                'suite_time 3.0 tests/test_layers.gd\nsuite_time nonsense\n')
         self.assertEqual(tool.log_times(log), {'tests/ui/test_words.gd': 12.5, 'tests/test_layers.gd': 3.0})
+        # a suite that one of the runs did not have counts by the others
+        self.assertEqual(tool.mean_times([{'a': 10.0, 'b': 4.0}, {'a': 20.0}, {'a': 30.0}]), {'a': 20.0, 'b': 4.0})
         with tempfile.TemporaryDirectory() as tmp:
             junit = Path(tmp, 'r.xml')
             junit.write_text('<testsuites><testsuite name="tests/ui/test_words.gd" time="4.25">'

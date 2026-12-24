@@ -10,6 +10,7 @@ import math
 import re
 from pathlib import Path
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = json.loads((ROOT / 'tests/categories.json').read_text())
@@ -285,6 +286,10 @@ def main():
         with args.github_output.open('a') as output:
             output.write(f"run-gut={str(chosen['run_gut']).lower()}\n")
             output.write(f"matrix={json.dumps(chosen['matrix'])}\n")
+            groups[SOURCE_SCAN] = source_scans(groups)
+            for job in chosen['matrix']['include']:
+                times = [suite_seconds(path) for name in job['name'].split(', ') for path in groups[name]]
+                print(f"GUT {job['name']}: {sum(times):.0f} s of tests, the longest file {max(times):.0f} s", file=sys.stderr)
             output.write(f"tool-tests={str(chosen.get('tool_tests', False)).lower()}\n")
     print(json.dumps(chosen) if args.format == 'json' else '\n'.join(chosen['files']))
 

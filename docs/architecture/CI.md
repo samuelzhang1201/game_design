@@ -64,7 +64,7 @@ A Godot runs its files in sorted order, which the map's hover and picker tests r
 - A run is never shorter than its longest file, however many machines it has. Split a file that takes minutes by topic.
 - Every machine more costs about a minute to set up, and all open PRs share the account's 20 concurrent jobs: what goes beyond waits.
 - A file must pass whatever runs before it in the same Godot: which files share one changes with the times.
-- Refresh the times from a full run's log: `gh run view <run> --log | python3 tools/suite_times.py --update -`. They are measured with four Godots at once, each slower than alone.
+- The times keep themselves: after each green full run on `main`, `daily-report.yml` takes every file's mean over the last three such runs and saves it in the cache as `tests/suite_times.json`, which `tests.yml` lays over the one in the repository. A red run changes nothing. The file in the repository counts where there is no such copy, a local run included; `python3 tools/suite_times.py --update` refreshes it from a log. `harness-checks` prints each job's expected time.
 
 ## The runner
 
