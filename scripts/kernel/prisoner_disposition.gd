@@ -265,11 +265,11 @@ static func inspect(repo: DataRepository, state: GameState, request: Dictionary)
 		if not Msg.is_ok(refusal):
 			return {"error": refusal}
 		var share := LawSystem.prisoner_share(repo, state, holder)
-		if share.has("error"):
-			return share
+		if not share.is_ok():
+			return {"error": share.error}
 		frozen.batches[selection.batch_id] = batch.duplicate(true)
 		if not frozen.holders.has(holder):
-			frozen.holders[holder] = {"realm": realm, "share": int(share.permille), "count": 0}
+			frozen.holders[holder] = {"realm": realm, "share": share.permille, "count": 0}
 		frozen.holders[holder].count += count
 		holders[realm] = true
 		origins[origin] = true

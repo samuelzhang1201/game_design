@@ -171,8 +171,8 @@ static func validate_army_task(data: DataRepository, req: ActionRequest, state: 
 		var raw: Dictionary = req.params.duplicate(true)
 		raw["id"] = task_id
 		var shown := ArmyTasks.preview(data, state, data.resolve_realm("player_realm"), raw)
-		if not bool(shown["ok"]):
-			return shown["reason"]
+		if not shown.is_ok():
+			return shown.error
 		codes = (raw["unit_codes"] as Array).duplicate()
 		if task_id != "":
 			var task := ArmyTasks.task_of(state, task_id)
@@ -365,7 +365,7 @@ static func validate_law(data: DataRepository, req: ActionRequest, state: GameSt
 	if not Msg.is_ok(why):
 		return why
 	var quote := LawSystem.preview(data, state, law, value)
-	if BattleOrders.available_gold(state) < int(quote.get("gold", 0)) + int(quote.get("fee", 0)):
+	if BattleOrders.available_gold(state) < quote.gold + quote.fee:
 		return Msg.make("order.refused.decree_reserved_rewards")
 	return Msg.ok()
 

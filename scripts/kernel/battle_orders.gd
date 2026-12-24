@@ -252,7 +252,9 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 	var king_departure := {}
 	if KingSystem.present(repo, candidate, int(battle["id"])) and side == BattleRules.side_of(battle, String(codes[0])) \
 			and ArmySystem.realm_of(repo, String(codes[0]), state) == repo.resolve_realm("player_realm"):
-		king_departure = KingSystem.safe_departure(repo, candidate, int(battle["id"]))
+		var left := KingSystem.safe_departure(repo, candidate, int(battle["id"]))
+		# saved with the surrender
+		king_departure = {"status": "ok"} if left.is_ok() else {"status": "error", "error": left.error}
 	tx.commit(["military_cohorts", "military_rosters", "military_events", "prisoner_batches",
 		"prisoner_events", "king_state"])
 	var taken := moves.filter(func(move: MenMove.OfCohort) -> bool: return not StoryPeople.moves_needed(repo, state, move))
