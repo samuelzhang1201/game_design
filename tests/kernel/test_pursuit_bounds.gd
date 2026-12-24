@@ -71,7 +71,7 @@ func test_route_bound_ends_the_task_and_halts_the_march() -> void:
 
 func test_region_bound_holds_at_zero_metres() -> void:
 	var f := _fixture()
-	var here := ArmyTerrain.province_of(f.repo, f.state, f.state.regiments[f.a])
+	var here := ArmyTerrain.province_of(f.repo, f.state, Units.row(f.repo, f.a, f.state))
 	var other := ""
 	for p: String in f.repo.provinces:
 		if p != here:
@@ -83,7 +83,7 @@ func test_region_bound_holds_at_zero_metres() -> void:
 
 func test_region_containing_the_unit_does_not_bound() -> void:
 	var f := _fixture()
-	var here := ArmyTerrain.province_of(f.repo, f.state, f.state.regiments[f.a])
+	var here := ArmyTerrain.province_of(f.repo, f.state, Units.row(f.repo, f.a, f.state))
 	_receive(f, "p", {"region": here})
 	assert_false(BattleTaskSystem.credit_pursuit(f.repo, f.state, f.a, 10))
 	assert_eq(BattleTaskSystem.current(f.state, f.a).status, "received")
