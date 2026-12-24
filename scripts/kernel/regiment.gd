@@ -52,7 +52,7 @@ var gait: Gait = null
 var march: March = null
 var tie: BattleTie = null
 var provisions: Provisions = null
-var desertion: Desertion = null
+var desertion: Deserters = null
 var house_service: HouseService = null
 
 
@@ -81,7 +81,7 @@ func _new_part(field: String) -> StateRecord:
 		"provisions":
 			return Provisions.new()
 		"desertion":
-			return Desertion.new()
+			return Deserters.new()
 		"house_service":
 			return HouseService.new()
 	return super._new_part(field)
@@ -100,17 +100,62 @@ static func of(state: GameState, code: String) -> Regiment:
 	return state.regiments.get(code)
 
 
-## The regiment `code` to write, from whichever table holds it; null for neither.
+## The regiment `code` to write, from whichever table holds it; null for neither. Its change key
+## has moved already, so a plain assignment to a field after it is seen by every cache.
 static func edit_of(state: GameState, code: String) -> Regiment:
-	if state.foes.has(code):
-		return StateRecord.edit(state.foes, code) as Regiment
-	if state.regiments.has(code):
-		return StateRecord.edit(state.regiments, code) as Regiment
-	return null
+	var table: Dictionary = state.foes if state.foes.has(code) else state.regiments
+	if not table.has(code):
+		return null
+	var r := StateRecord.edit(table, code) as Regiment
+	r.touch()
+	return r
 
 
 func at() -> Vector2i:
 	return Vector2i(x_m, y_m)
+
+
+## The order ids say by being there that an order was given (HouseLevies.on_its_own): each is held
+## when it is written, at 0 too.
+func set_order_id(id: int) -> void:
+	touch()
+	order_id = id
+	_hold("order_id")
+
+
+func set_stance_order_id(id: int) -> void:
+	touch()
+	stance_order_id = id
+	_hold("stance_order_id")
+
+
+func set_carry_order_id(id: int) -> void:
+	touch()
+	carry_order_id = id
+	_hold("carry_order_id")
+
+
+## READING A GROUP. `<group>_read()` is the group, or one at rest when the regiment has none: for
+## reading only, never stored. `<group>_part()` is the one to write, made and kept when missing.
+
+func march_read() -> March:
+	return march if march != null else March.new()
+
+
+func tie_read() -> BattleTie:
+	return tie if tie != null else BattleTie.new()
+
+
+func provisions_read() -> Provisions:
+	return provisions if provisions != null else Provisions.new()
+
+
+func desertion_read() -> Deserters:
+	return desertion if desertion != null else Deserters.new()
+
+
+func service_read() -> HouseService:
+	return house_service if house_service != null else HouseService.new()
 
 
 ## The march's group, made when the regiment first needs one.
@@ -132,9 +177,9 @@ func provisions_part() -> Provisions:
 	return provisions
 
 
-func desertion_part() -> Desertion:
+func desertion_part() -> Deserters:
 	if desertion == null:
-		desertion = Desertion.new()
+		desertion = Deserters.new()
 	return desertion
 
 
@@ -297,7 +342,7 @@ class Month:
 
 
 ## The men who left it: how many, the remainder carried, the day.
-class Desertion:
+class Deserters:
 	extends StateRecord
 	const SOMETIMES: Array[String] = ["deserters", "desert_rem", "desert_day"]
 	var deserters := 0

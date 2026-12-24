@@ -343,3 +343,15 @@ func test_a_flat_part_inside_a_flat_part_lies_in_the_same_row() -> void:
 	assert_true(t.extra.is_empty())
 	assert_eq(t.to_dict(), saved)
 	assert_eq(t.row_keys(), ["order", "forage", "halt_day", "waypoints"] as Array[String])
+
+
+func test_clear_puts_a_field_back_at_rest_and_out_of_the_save() -> void:
+	var c := Column.new()
+	c.read({"order": "march", "halt_day": 3, "waypoints": [[1, 2]]})
+	c.route.clear("waypoints")
+	assert_eq(c.to_dict(), {"order": "march", "halt_day": 3})
+	var held := Camp.new()
+	held.set_breach(0)
+	assert_true(held.holds("breach"))
+	held.clear("breach")
+	assert_false(held.holds("breach"), "no longer held")

@@ -139,6 +139,14 @@ func _let_go(field: String) -> void:
 	__held.erase(field)
 
 
+## Put `field` back at rest and no longer held: the save no longer carries it (a Dictionary
+## row's erase). A writer, so it touches first.
+func clear(field: String) -> void:
+	touch()
+	set(field, __apart(__plan().blank.get(field)))
+	_let_go(field)
+
+
 ## Whether the save carries `field`.
 func holds(field: String) -> bool:
 	return __held.has(field) or not __at_rest(field)

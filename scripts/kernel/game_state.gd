@@ -285,12 +285,12 @@ var arcs: Dictionary[String, ChapterArc] = {}
 ## house_field}, owed and owed_months}, whole numbers but the stance, order
 ## and house names. Only the
 ## player's realm's regiments; the pack's arms stay the headcount.
-var regiments: Dictionary = {}
+var regiments: Dictionary[String, Regiment] = {}
 ## The raider realm's regiments in the field: regiment code -> a state of the
 ## same shape as `regiments`, kept APART so the player-only iterations (supply
 ## lines, the LEDGER, hazards, the map) never see a foe. Units.record_or_start
 ## reads both.
-var foes: Dictionary = {}
+var foes: Dictionary[String, Regiment] = {}
 ## The enemy hosts' minds (EnemyAi), each from its host's camp_day: host code -> {mode, target_kind,
 ## target_id, think_day, plunder, siege_id (the record in `sieges` it is in),
 ## kept_home (why it stayed home on its appear_day: "tribute" / "road_closed",
@@ -517,8 +517,8 @@ func to_dict() -> Dictionary:
 		"aids_asked": aids_asked.duplicate(),
 		"factions": factions_to_dict(factions),
 		"arcs": StateRecord.save_table(arcs),
-		"regiments": encode_values(regiments.duplicate(true)),
-		"foes": encode_values(foes.duplicate(true)),
+		"regiments": encode_values(StateRecord.save_table(regiments)),
+		"foes": encode_values(StateRecord.save_table(foes)),
 		"ai_hosts": encode_values(StateRecord.save_table(ai_hosts)),
 		"sieges": encode_values(StateRecord.save_table(sieges)),
 		"siege_next_id": siege_next_id,
@@ -585,7 +585,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "arcs", "war_drafts",
-	"war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts"]
+	"war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "regiments", "foes"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -792,20 +792,15 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.aids_asked = decode_values(d.get("aids_asked", []))
 	s.factions = factions_from_dict(d.get("factions", {}))
 	StateRecord.load_table(whole(d.get("arcs", {})), s.arcs)   # absent from an earlier save
-	s.regiments = decode_values(d.get("regiments", {}))
+	StateRecord.load_table(__without_bodies(decode_values(d.get("regiments", {}))), s.regiments)
 	Desertion.count_receipts(s)
 	# Saves from before the raiders carry none of these: no foe in the field.
-	s.foes = decode_values(d.get("foes", {}))
+	StateRecord.load_table(__without_bodies(decode_values(d.get("foes", {}))), s.foes)
 	StateRecord.load_table(decode_values(d.get("ai_hosts", {})), s.ai_hosts)
 	StateRecord.load_table(decode_values(d.get("sieges", {})), s.sieges)
 	s.siege_next_id = int(d.get("siege_next_id", 0))
 	StateRecord.load_table(decode_values(d.get("occupations", {})), s.occupations)
 	s.battles = decode_values(d.get("battles", []))
-	for units: Dictionary in [s.regiments, s.foes]:
-		for entry: Variant in units.values():
-			if entry is Dictionary:
-				entry.erase("body_groups")
-				entry.erase("body_reconciliation")
 	for battle: Variant in s.battles:
 		if battle is Dictionary:
 			for key: String in ["body_version", "body_round", "body_round_plan"]:
@@ -884,3 +879,12 @@ static func wrap_old_reasons(log: Array) -> void:
 	for e: Variant in log:
 		if e is Dictionary and (e as Dictionary).get("reason") is String:
 			e["reason"] = Msg.legacy(String(e["reason"])) if e["reason"] is String else e["reason"]
+
+
+## The saved rows of a table of regiments without the keys of the retired figure model.
+static func __without_bodies(rows: Dictionary) -> Dictionary:
+	for entry: Variant in rows.values():
+		if entry is Dictionary:
+			entry.erase("body_groups")
+			entry.erase("body_reconciliation")
+	return rows
