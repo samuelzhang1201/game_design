@@ -136,7 +136,7 @@ That last one is the sharpest tool in the box. Executing a troublesome noble sol
 
 ## Factions
 
-*Built as far as conspiracy, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132, #1145). The king's two orders against it are built too (`FactionOrders`). Not built: a faction that forms by itself, and stages 5 and 6. PRD §6 Steps 5 and 7 schedule them.
+*Built as far as conspiracy, for one faction, Tomas's* (`FactionSystem`, `GameState.factions`; #1120, #1132, #1145, #1231). The king's two orders against it are built too (`FactionOrders`). Not built: a faction that forms by itself, and stages 5 and 6. PRD §6 Steps 5 and 7 schedule them.
 
 A faction has a row in `data/council/factions.csv`: its leader, and the highest stage it may stand at (`stage_cap`). `data/council/faction_beats.csv` names the story branch it brings before the council at a stage, and the month before which it does not. An event founds it (`PROLOGUE_ACTS.md` §7.3). To come: factions form when the kernel detects ≥2 characters sharing a grievance axis, with `loyalty` below threshold and `ambition` above it; a `kin_of_king` or `amb_ruthless` character can seed one alone.
 
@@ -147,6 +147,8 @@ A faction has a row in `data/council/factions.csv`: its leader, and the highest 
 Once a month, after the opinions have moved, a faction goes up one stage if it has stood out the dwell time and has the next stage's power, and down one if it has less than its own. It does not go past a stage before the king has heard that stage's beat, such as the petition's demand.
 
 A beat may be **secret** (`faction_beats.csv`, `secret`), as the conspiracy's is. The faction does not wait for the king to hear it. Its branch is asked each month while the faction stands at that very stage, and the beat comes when a rule of the branch finds somebody who has found it out; until then the king has no letter about the stage either. An event may also end a faction (`faction_end`).
+
+A row of `faction_beats.csv` without a stage is an **ending**: a way the faction's story may close without a war. Its branch is asked each month from its `from_tick` to its `to_tick`, at whatever stage the faction stands, until a rule of it opens a scene; it comes once. It is not asked while the faction keeps a secret at its stage that nobody has found out. A faction brings nothing while the council has yet to answer what it brought before.
 
 A faction keeps a log, each line with its reason: who joined and who left, what an answer of the king's really moved a member's commitment by, each stage, and the end. The monthly drift of commitment is not in it; what the person thinks of the king and of the leader explains it where it is shown. A line about a member the king does not see is marked `hidden`, so that the member's leaving does not give them away.
 

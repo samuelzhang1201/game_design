@@ -188,7 +188,7 @@ func test_the_chapter_plays_on_in_a_save_that_holds_them_captive() -> void:
 			var old := saved.copy()
 			old.event_state["scheduled"] = [{"event_id": beat["event_id"], "due_tick": old.tick}]
 			events.roll(old)
-			if events.apply_choice(String(c["choice_id"]), old).is_empty():
+			if events.apply_choice(String(c["choice_id"]), old) == null:
 				continue   # an answer this state does not offer
 			opened += 1
 			var said := "%s/%s" % [beat["event_id"], c["choice_id"]]

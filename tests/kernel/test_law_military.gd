@@ -127,14 +127,14 @@ func _said(x: Variant) -> String:
 
 
 func _lines_named(lines: Array, head: String) -> Array:
-	return lines.filter(func(l: Dictionary) -> bool: return _said(l["reason"]).begins_with(head))
+	return lines.filter(func(l: Change.OfMetric) -> bool: return _said(l.reason).begins_with(head))
 
 
-func _line_of(lines: Array, head: String, metric: String) -> Dictionary:
-	for l: Dictionary in _lines_named(lines, head):
-		if String(l["metric"]) == metric:
+func _line_of(lines: Array, head: String, metric: String) -> Change.OfMetric:
+	for l: Change.OfMetric in _lines_named(lines, head):
+		if l.metric == metric:
 			return l
-	return {}
+	return null
 
 
 # --- unit channels ------------------------------------------------------------
@@ -250,10 +250,10 @@ func test_a_realm_channel_is_scaled_by_the_share_of_men() -> void:
 	# contentment -0.4 x 360/1000 = -0.144 -> -0.1; church -0.2 x 0.36 = -0.072
 	# -> -0.1; legitimacy -0.1 x 0.36 = -0.036 -> 0.0, no line
 	var content := _line_of(lines, "allow plunder", "peasant_contentment")
-	assert_almost_eq(float(content.get("delta", 0.0)), -0.1, EPS)
-	assert_eq(_said(content.get("reason", "")), "allow plunder: contentment −0.1 (8 units, 36% of the host)")
-	assert_almost_eq(float(_line_of(lines, "allow plunder", "church_opinion").get("delta", 0.0)), -0.1, EPS)
-	assert_true(_line_of(lines, "allow plunder", "legitimacy").is_empty(), "a line rounding to zero is skipped")
+	assert_almost_eq(content.delta, -0.1, EPS)
+	assert_eq(_said(content.reason), "allow plunder: contentment −0.1 (8 units, 36% of the host)")
+	assert_almost_eq(_line_of(lines, "allow plunder", "church_opinion").delta, -0.1, EPS)
+	assert_null(_line_of(lines, "allow plunder", "legitimacy"), "a line rounding to zero is skipped")
 	assert_eq(_lines_named(lines, "forbid plunder"), [], "forbid has no rows")
 
 
@@ -264,10 +264,10 @@ func test_the_default_rows_pay_too() -> void:
 	assert_eq(lines.size(), 3, "give quarter (legitimacy, church) and ransom (legitimacy)")
 	assert_eq(lines.size(), _lines_named(lines, "give quarter").size() + _lines_named(lines, "ransom captives").size())
 	var give := _line_of(lines, "give quarter", "legitimacy")
-	assert_almost_eq(float(give.get("delta", 0.0)), 0.2, EPS, "quarter give: legitimacy +0.2 at full share")
-	assert_eq(_said(give.get("reason", "")), "give quarter: legitimacy +0.2 (%d units, 100%% of the host)" % n)
-	assert_almost_eq(float(_line_of(lines, "give quarter", "church_opinion").get("delta", 0.0)), 0.1, EPS)
-	assert_almost_eq(float(_line_of(lines, "ransom captives", "legitimacy").get("delta", 0.0)), 0.1, EPS,
+	assert_almost_eq(give.delta, 0.2, EPS, "quarter give: legitimacy +0.2 at full share")
+	assert_eq(_said(give.reason), "give quarter: legitimacy +0.2 (%d units, 100%% of the host)" % n)
+	assert_almost_eq(_line_of(lines, "give quarter", "church_opinion").delta, 0.1, EPS)
+	assert_almost_eq(_line_of(lines, "ransom captives", "legitimacy").delta, 0.1, EPS,
 		"ransom: legitimacy +0.1 at full share")
 
 
@@ -286,9 +286,9 @@ func test_the_treasury_rows_are_whole_gold() -> void:
 	# 10,250 men: register -2 per 1,000 = -20.5 -> -21; badges -1 per 1,000 =
 	# -10.25 -> -10 (one rounding each, half away from zero)
 	var reg := _line_of(lines, "register prisoners", "treasury")
-	assert_eq(float(reg.get("delta", 0.0)), -21.0)
-	assert_eq(_said(reg.get("reason", "")), "register prisoners: treasury −21 (%d units, 100%% of the host)" % units.size())
-	assert_eq(float(_line_of(lines, "wear badges", "treasury").get("delta", 0.0)), -10.0)
+	assert_eq(reg.delta, -21.0)
+	assert_eq(_said(reg.reason), "register prisoners: treasury −21 (%d units, 100%% of the host)" % units.size())
+	assert_eq(_line_of(lines, "wear badges", "treasury").delta, -10.0)
 
 
 func test_no_land_men_no_share() -> void:

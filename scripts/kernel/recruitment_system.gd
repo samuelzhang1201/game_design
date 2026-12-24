@@ -303,10 +303,10 @@ static func recruit(repo: DataRepository, state: GameState, request: Dictionary)
 	var why := Msg.make("world.reason.recruitment_paid", {"regiment": code}) if req["mode"] != "new" \
 		else Msg.make("world.reason.recruitment_paid_new", {"town": String(req["assembly_town"])})
 	var paid := WorldLedger.apply(repo, candidate, "metrics.treasury", -int(offer["gold"]), why, "recruit:" + id)
-	if paid.has("error") or int(paid["delta"]) != -int(offer["gold"]):
+	if not paid.moved() or int(paid.delta) != -int(offer["gold"]):
 		return {"error": Msg.make("order.refused.recruit_treasury_failed")}
 	var result := {"status": "assembling", "request_id": id, "unit_code": code, "gold": int(offer["gold"]),
-		"effects": [{"metric": "treasury", "delta": -int(offer["gold"]), "reason": paid["reason"]}]}
+		"effects": [Change.OfMetric.new("treasury", -int(offer["gold"]), paid.reason, true).to_dict()]}
 	candidate.recruitment_projects[id] = {"request": req, "unit_code": code, "cohort_ids": enlisted["cohort_ids"],
 		"commander_id": req["commander_id"], "equipment": offer["equipment"], "build_days": offer["build_days"],
 		"worked_days": 0, "last_processed_day": state.absolute_day() - 1, "status": "assembling", "pause_reason": "",

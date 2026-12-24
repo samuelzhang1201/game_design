@@ -44,7 +44,7 @@ func _proposal(id := "ransom52", count := 10) -> Dictionary:
 	return {"id": id, "kind": "ransom", "batches": [{"batch_id": batch_id, "count": count, "wounded_count": 0}],
 		"money": 100, "parties": {"proposer": seller, "payer": buyer}, "terms": {}, "reason": "Agreed noble ransom"}
 
-func _act(code: String, params: Dictionary) -> Dictionary:
+func _act(code: String, params: Dictionary) -> OrderOutcome:
 	return ActionSystem.new(repo).execute(ActionRequest.make(code, params), state)
 
 func _release() -> Dictionary:

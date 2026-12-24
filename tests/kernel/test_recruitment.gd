@@ -167,11 +167,11 @@ func test_action_order_replay_has_no_second_cost_drift_or_history() -> void:
 	assert_eq(actions.validate(req, state), Msg.ok())
 	if not Msg.is_ok(actions.validate(req, state)): return
 	var result := actions.execute(req, state)
-	assert_true(result.get("ok", false), str(result))
+	assert_true(result.ok, str(result.to_dict()))
 	assert_eq(int(state.metrics["treasury"]), 560)
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	var before := SaveLoad.state_hash(state)
-	assert_eq(actions.execute(req, state), result)
+	assert_eq(actions.execute(req, state).to_dict(), result.to_dict())
 	assert_eq(SaveLoad.state_hash(state), before)
 
 func test_completed_calendar_days_finish_assembly_once_through_day_transaction() -> void:

@@ -1,4 +1,6 @@
-faction_id,stage,branch,from_tick,secret,notes
-half_brother,petition,c0_br_petition,16,no,"C0-23, once the faction stands at the stage or past it and no earlier than the month from_tick; it goes no further before the king has heard it"
-half_brother,obstruction,c0_br_obstruction,18,no,C0-24
-half_brother,conspiracy,c0_br_conspiracy,25,yes,"C0-32. secret: looked for each month while the faction stands at the stage, until the branch opens a scene; the faction does not wait for it"
+faction_id,stage,branch,from_tick,to_tick,secret,notes
+half_brother,petition,c0_br_petition,16,,no,"C0-23, once the faction stands at the stage or past it and no earlier than the month from_tick; it goes no further before the king has heard it"
+half_brother,obstruction,c0_br_obstruction,18,,no,C0-24
+half_brother,conspiracy,c0_br_conspiracy,25,35,yes,"C0-32. secret: looked for each month while the faction stands at the stage, until the branch opens a scene; the faction does not wait for it. to_tick: the last month the beat may come; in month 36 the chapter's stories have ended (chapter_arcs.csv)"
+half_brother,,c0_br_brothers,27,35,no,"C0-36. No stage: an ending of the faction's story, looked for each month at every stage until the branch opens a scene, but not while the faction keeps a secret at its own"
+half_brother,,c0_br_alone,27,35,no,"C0-37, an ending"

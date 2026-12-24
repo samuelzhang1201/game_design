@@ -18,7 +18,7 @@ func _fixture() -> Dictionary:
 	return {"repo": repo, "state": state, "a": String(codes[0]), "b": String(codes[1]),
 		"spare": String(codes[2]), "enemy": enemy}
 
-func _send(f: Dictionary, quote: Dictionary) -> Dictionary:
+func _send(f: Dictionary, quote: Dictionary) -> OrderOutcome:
 	return ActionSystem.new(f.repo).execute(ActionRequest.make(quote.action_code, quote.params), f.state)
 
 func test_view_is_empty_off_the_field_and_for_a_foe() -> void:

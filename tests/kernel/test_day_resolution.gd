@@ -87,7 +87,7 @@ func test_month_end_blocks_before_settlement() -> void:
 	assert_eq(s.tick, 2)
 	assert_eq(s.day, 1)
 	var report: TickReport = out["report"]
-	assert_eq(report.metric_deltas.filter(func(d: Dictionary) -> bool: return Words.text(repo, null, d["reason"]) == "ministers' salaries").size(), 1)
+	assert_eq(report.metric_deltas.filter(func(d: Change.OfMetric) -> bool: return Words.text(repo, null, d.reason) == "ministers' salaries").size(), 1)
 
 func test_completed_work_is_never_replayed_across_encounter_save() -> void:
 	var s := Scenario.contact(repo, 10)
@@ -161,7 +161,7 @@ func test_month_end_roundtrip_settles_once_with_same_report() -> void:
 	var original := engine.resolve_day(s)
 	var restored := resumed.resolve_day(loaded)
 	assert_eq(restored["journal"], original["journal"])
-	assert_eq(restored["report"].metric_deltas, original["report"].metric_deltas)
+	assert_eq(StateRecord.save_list(restored["report"].metric_deltas), StateRecord.save_list(original["report"].metric_deltas))
 	assert_eq(SaveLoad.state_hash(loaded), SaveLoad.state_hash(s))
 	assert_eq(loaded.tick, 2)
 	assert_eq(loaded.day, 1)

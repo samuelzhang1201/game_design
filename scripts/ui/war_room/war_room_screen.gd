@@ -413,7 +413,7 @@ func _on_leave(choice: String) -> void:
 
 ## The resolutions are sent: when they were sealed on the way out (the leave
 ## prompt's Deploy…), leave and go on.
-func _on_sealed(_result: Dictionary) -> void:
+func _on_sealed(_result: WarDrafts.Answer) -> void:
 	var then := _deploy_then
 	var leaving := _deploy_leaving
 	_deploy_then = Callable()

@@ -32,7 +32,7 @@ func _view(id := "ransom52") -> Dictionary:
 
 func _accepted(proposal: Dictionary) -> void:
 	var offered := _act("PRISONER_PROPOSE", proposal)
-	assert_true(offered.get("ok", false), str(offered))
+	assert_true(offered.ok, str(offered.to_dict()))
 	_day()
 	assert_false(state.prisoner_proposals[proposal.id].consents.has(buyer))
 	_day()
@@ -49,7 +49,7 @@ func test_production_offer_needs_return_delivery_before_consent() -> void:
 	assert_eq(ActionSystem.new(repo).validate(req, state), Msg.ok())
 	assert_eq(state.to_dict(), before)
 	var offered := _act("PRISONER_PROPOSE", proposal)
-	assert_true(offered.get("ok", false), str(offered))
+	assert_true(offered.ok, str(offered.to_dict()))
 	assert_eq(state.couriers.size(), 1)
 	assert_eq(int(offered.prisoner_result.valuation.asking_gold), 600)
 	var fee := 1 + CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)
@@ -116,7 +116,7 @@ func test_remote_fulfillment_moves_money_once_and_receipt_follows_king() -> void
 	_move("holder", 1000)
 	var funds := int(state.metrics.treasury)
 	var sent := _act("PRISONER_SETTLE", {"proposal_id": "ransom52"})
-	assert_true(sent.ok, str(sent))
+	assert_true(sent.ok, str(sent.to_dict()))
 	assert_eq(sent.prisoner_result.status, "riding")
 	assert_eq(int(state.prisoner_batches[batch_id].nobles), 60)
 	assert_true(_view().result.is_empty())
@@ -134,7 +134,7 @@ func test_remote_fulfillment_moves_money_once_and_receipt_follows_king() -> void
 	assert_eq(int(state.metrics.treasury), funds - 1 - CourierSystem.fee_gold(repo, CourierSystem.ORDINARY) + 70)
 	assert_false(state.regiments.holder.has("order_id"))
 	var before := state.to_dict()
-	assert_eq(_act("PRISONER_SETTLE", {"proposal_id": "ransom52"}), sent)
+	assert_eq(_act("PRISONER_SETTLE", {"proposal_id": "ransom52"}).to_dict(), sent.to_dict())
 	assert_eq(state.to_dict(), before)
 
 func test_last_holder_gate_is_atomic_and_failed_custody_keeps_fees() -> void:
@@ -145,7 +145,7 @@ func test_last_holder_gate_is_atomic_and_failed_custody_keeps_fees() -> void:
 	_move("holder", 1000)
 	_move("holder2", 2000)
 	var issued := _act("PRISONER_SETTLE", {"proposal_id": proposal.id})
-	assert_true(issued.ok, str(issued))
+	assert_true(issued.ok, str(issued.to_dict()))
 	assert_eq(state.couriers.size(), 2)
 	var slow: Dictionary = state.couriers[1]
 	slow.path = [[500000, 0, "road"], [2000, 0, "road"]]
@@ -169,7 +169,7 @@ func test_save_retry_replays_riding_response_and_receipt_identically() -> void:
 	_day()
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	var before := state.to_dict()
-	assert_eq(_act("PRISONER_PROPOSE", _proposal()), offered)
+	assert_eq(_act("PRISONER_PROPOSE", _proposal()).to_dict(), offered.to_dict())
 	assert_eq(state.to_dict(), before)
 	_day()
 	_move("holder", 1000)
@@ -345,7 +345,7 @@ func test_redundant_player_response_cannot_disclose_remote_execution() -> void:
 	_day()
 	assert_eq(state.prisoner_proposals.ransom52.status, "fulfilled")
 	var reply := _act("PRISONER_RESPOND", {"proposal_id": "ransom52", "accepted": true})
-	assert_true(reply.ok, str(reply))
+	assert_true(reply.ok, str(reply.to_dict()))
 	assert_eq(reply.prisoner_result.status, "fulfilling")
 	assert_eq(_view().status, "fulfilling")
 	assert_true(_view().result.is_empty())

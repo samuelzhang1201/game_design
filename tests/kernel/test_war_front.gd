@@ -9,11 +9,11 @@ func _line(pairs: Array) -> Array:
 	return MarchRoute.from_pairs(pairs)
 
 
-func _check(posts: Array, want: Array) -> void:
+func _check(posts: Array[WarFront.Post], want: Array) -> void:
 	assert_eq(posts.size(), want.size())
 	for k in mini(posts.size(), want.size()):
-		assert_eq(posts[k]["dest_m"], Vector2i(want[k][0], want[k][1]), "post %d place" % k)
-		assert_eq(posts[k]["facing_deg"], want[k][2], "post %d facing" % k)
+		assert_eq(posts[k].dest_m, Vector2i(want[k][0], want[k][1]), "post %d place" % k)
+		assert_eq(posts[k].facing_deg, want[k][2], "post %d facing" % k)
 
 
 func test_a_straight_east_front_for_three() -> void:
@@ -72,17 +72,17 @@ func test_assign_takes_the_stroke_in_pack_px_and_orders_by_place_along_it() -> v
 	var pos := {"A": Vector2(38 * k, 12 * k), "B": Vector2(12 * k, 8 * k), "C": Vector2(25 * k, 20 * k)}
 	var got := WarFront.assign(repo, stroke, ["A", "B", "C"], pos)
 	assert_eq(got.size(), 3)
-	assert_eq(got[0]["code"], "B")
-	assert_eq(got[1]["code"], "C")
-	assert_eq(got[2]["code"], "A")
-	assert_eq(got[0]["dest_m"], Vector2i(15 * k, 10 * k))
-	assert_eq(got[1]["dest_m"], Vector2i(25 * k, 10 * k))
-	assert_eq(got[2]["dest_m"], Vector2i(35 * k, 10 * k))
-	for g: Dictionary in got:
-		assert_eq(g["facing_deg"], 90)
+	assert_eq(got[0].code, "B")
+	assert_eq(got[1].code, "C")
+	assert_eq(got[2].code, "A")
+	assert_eq(got[0].dest_m, Vector2i(15 * k, 10 * k))
+	assert_eq(got[1].dest_m, Vector2i(25 * k, 10 * k))
+	assert_eq(got[2].dest_m, Vector2i(35 * k, 10 * k))
+	for g in got:
+		assert_eq(g.facing_deg, 90)
 	var flipped := WarFront.assign(repo, _stroke(stroke.pts, 1), ["A"], pos)
-	assert_eq(flipped[0]["facing_deg"], 270)
-	assert_eq(flipped[0]["dest_m"], Vector2i(25 * k, 10 * k))
+	assert_eq(flipped[0].facing_deg, 270)
+	assert_eq(flipped[0].dest_m, Vector2i(25 * k, 10 * k))
 
 
 func test_assign_breaks_a_tie_by_code() -> void:
@@ -91,6 +91,6 @@ func test_assign_breaks_a_tie_by_code() -> void:
 	var stroke := _stroke([Vector2i(0, 0), Vector2i(20 * k, 0)])
 	var same := {"Z": Vector2(10 * k, 5 * k), "M": Vector2(10 * k, -5 * k)}
 	var got := WarFront.assign(repo, stroke, ["Z", "M"], same)
-	assert_eq(got[0]["code"], "M")
-	assert_eq(got[1]["code"], "Z")
+	assert_eq(got[0].code, "M")
+	assert_eq(got[1].code, "Z")
 	assert_eq(WarFront.assign(repo, stroke, [], same).size(), 0)

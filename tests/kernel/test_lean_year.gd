@@ -31,7 +31,7 @@ func test_the_op_lays_the_lean_year_over_the_realms_food_land_for_its_months() -
 	var s := SuiteData.campaign(repo, 44)
 	s.tick = 1
 	var out := EventEffects.apply("hazard:Dearth", s, repo)
-	assert_eq(out, [{"kind": "hazard", "hazard_id": "dearth"}])
+	assert_eq(StateRecord.save_list(out), [{"kind": "hazard", "about": "dearth"}])
 	var h: Dictionary = s.hazards["dearth"]
 	var k := Hazards.kind_of(repo, "Dearth")
 	assert_eq(int(h["start"]), 1)
@@ -77,9 +77,9 @@ func test_while_it_lasts_the_realm_pays_its_toll_each_month_with_its_reason() ->
 	var r := engine.advance(s)
 	var why := Msg.make("world.month.hazard", {"hazard": Msg.make("hazard.label.dearth")})
 	var seen := {}
-	for d: Dictionary in r.metric_deltas:
-		if d["reason"] == why:
-			seen[String(d["metric"])] = float(d["delta"])
+	for d in r.metric_deltas:
+		if d.reason == why:
+			seen[d.metric] = d.delta
 	assert_eq(seen, {"unrest": float(k["unrest"]), "peasant_contentment": float(k["contentment"])})
 	s.tick = int(s.hazards["dearth"]["end"])
 	assert_eq(Hazards.realm_toll(repo, s), [], "no toll after the harvest")

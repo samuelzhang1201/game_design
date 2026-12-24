@@ -267,10 +267,10 @@ func test_loss_event_is_scheduled_and_text_names_no_realm() -> void:
 	assert_eq(String(ev.get("event_id", "")), DefeatSystem.EVENT_ID)
 	assert_eq((ev["choices"] as Array).size(), 2)
 	var out := sys.apply_choice(String((ev["choices"] as Array)[0]["choice_id"]), s)
-	assert_false(out.is_empty(), "a choice resolves")
-	assert_gt((out["drift"] as Array).size(), 0, "the choice's signature moves the council")
-	for d: Dictionary in out["drift"]:
-		assert_false(Msg.is_ok(d["reason"]), "every drift has a reason")
+	assert_not_null(out, "a choice resolves")
+	assert_gt(out.drift.size(), 0, "the choice's signature moves the council")
+	for d in out.drift:
+		assert_false(Msg.is_blank(d.reason), "every drift has a reason")
 
 
 ## No dead war beat: every war_* row of the chapter table is one DefeatSystem
@@ -304,9 +304,9 @@ func test_a_lost_town_never_delays_the_chain() -> void:
 	s.pending_event = {}
 	assert_eq(String(sys.roll(s).get("event_id", "")), "c0_12", "the last reckoning waits for its answer")
 	DefeatSystem.on_town_lost(repo, s, String(_town_and_garrison(s)[0]), _host("main"))
-	assert_false(sys.apply_choice("nothing", s).is_empty(), "answered: the ending is scheduled for next month")
+	assert_not_null(sys.apply_choice("nothing", s), "answered: the ending is scheduled for next month")
 	assert_eq(String(s.pending_event.get("event_id", "")), DefeatSystem.EVENT_ID, "the lost town's beat, the same council")
-	assert_false(sys.apply_choice("rally", s).is_empty())
+	assert_not_null(sys.apply_choice("rally", s))
 	assert_true(s.pending_event.is_empty(), "nothing more is due")
 	s.tick += 1
 	var ending := String(sys.roll(s).get("event_id", ""))

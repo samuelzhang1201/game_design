@@ -60,7 +60,7 @@ func test_issue_pays_once_local_unit_receives_far_unit_waits_for_its_courier() -
 	var req := _req("r1")
 	assert_eq(actions.validate(req, s), Msg.ok())
 	var out := actions.execute(req, s)
-	assert_true(out["ok"], str(out))
+	assert_true(out.ok, str(out.to_dict()))
 	assert_eq(int(s.metrics["treasury"]), 100 - 1 - 2, "one filing gold plus one courier fee (only B rides)")
 	assert_eq(s.couriers.size(), 1)
 	var id := String(s.army_tasks.keys()[0])
@@ -81,7 +81,7 @@ func test_reissue_gives_revision_two_and_a_late_revision_one_is_superseded() -> 
 	var id := String(s.army_tasks.keys()[0])
 	var again := _req("r2", {"task_id": id, "radius_m": 4000})
 	assert_eq(actions.validate(again, s), Msg.ok())
-	assert_true(actions.execute(again, s)["ok"])
+	assert_true(actions.execute(again, s).ok)
 	assert_eq(s.army_tasks.size(), 1, "same task, next revision")
 	assert_eq(s.army_tasks[id]["revision"], 2)
 	assert_eq(_unit(id, a)["received_revision"], 2, "the near unit has the new circle at once")
@@ -115,7 +115,7 @@ func test_cancel_is_a_revision_delivered_like_any_other() -> void:
 	var cancel := ActionRequest.make("ARMY_TASK_CANCEL", {"request_id": "c1", "task_id": id})
 	assert_eq(actions.validate(cancel, s), Msg.ok())
 	var before := int(s.metrics["treasury"])
-	assert_true(actions.execute(cancel, s)["ok"])
+	assert_true(actions.execute(cancel, s).ok)
 	assert_eq(before - int(s.metrics["treasury"]), 1 + 2, "filing plus B's courier")
 	assert_eq(_unit(id, a)["status"], "cancelled")
 	assert_eq(_unit(id, b)["status"], "pending", "the recall is still riding")
@@ -136,7 +136,7 @@ func test_a_refused_preview_changes_nothing_and_pays_nothing() -> void:
 	var req := _req("bad", {"unit_codes": [fleet]})
 	assert_ne(actions.validate(req, s), Msg.ok())
 	var before := s.to_dict()
-	assert_false(actions.execute(req, s)["ok"])
+	assert_false(actions.execute(req, s).ok)
 	assert_eq(s.to_dict(), before)
 	var empty := _req("bad2", {"unit_codes": []})
 	assert_eq(actions.validate(empty, s), Msg.make("order.refused.task_no_units"))
@@ -148,12 +148,12 @@ func test_exact_retry_returns_the_saved_result_without_paying_twice() -> void:
 	var paid := int(s.metrics["treasury"])
 	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	saved.metrics["treasury"] = 0
-	assert_eq(actions.execute(_req("r1"), saved), out)
+	assert_eq(actions.execute(_req("r1"), saved).to_dict(), out.to_dict())
 	assert_eq(int(saved.metrics["treasury"]), 0)
-	assert_eq(actions.execute(req, s), out)
+	assert_eq(actions.execute(req, s).to_dict(), out.to_dict())
 	assert_eq(int(s.metrics["treasury"]), paid)
 	assert_eq(s.army_tasks.size(), 1)
-	assert_false(actions.execute(_req("r1", {"radius_m": 3500}), s)["ok"], "same id, other params")
+	assert_false(actions.execute(_req("r1", {"radius_m": 3500}), s).ok, "same id, other params")
 
 
 func test_json_roundtrip_mid_ride_keeps_the_task_and_the_courier() -> void:
@@ -195,7 +195,7 @@ func test_two_remote_units_pay_a_courier_each_and_the_preview_agrees() -> void:
 	var quote := ArmyTasks.preview(repo, s, repo.resolve_realm("player_realm"), req.params)
 	assert_true(quote["ok"], str(quote))
 	var before := int(s.metrics["treasury"])
-	assert_true(actions.execute(req, s)["ok"])
+	assert_true(actions.execute(req, s).ok)
 	assert_eq(s.couriers.size(), 2)
 	assert_eq(before - int(s.metrics["treasury"]), int(quote["cost"]["gold"]))
 	assert_eq(before - int(s.metrics["treasury"]), 1 + 2 * 2)
@@ -204,7 +204,7 @@ func test_two_remote_units_pay_a_courier_each_and_the_preview_agrees() -> void:
 func test_preview_still_says_courier_when_a_waiting_courier_saves_the_fee() -> void:
 	# B is beyond the king's range; after the first issue a courier for B waits today,
 	# so a second order would ride it for no new fee — but delivery is still by courier.
-	assert_true(actions.execute(_req("r1"), s)["ok"])
+	assert_true(actions.execute(_req("r1"), s).ok)
 	var at := _at(a)
 	var p := ArmyTasks.preview(repo, s, repo.resolve_realm("player_realm"), {"kind": "search",
 		"unit_codes": [b], "center_x_m": at.x, "center_y_m": at.y, "radius_m": 3000})
@@ -218,7 +218,7 @@ func test_preview_still_says_courier_when_a_waiting_courier_saves_the_fee() -> v
 		assert_true(mixed["cost"]["courier"], "any remote recipient needs courier delivery")
 	var id := String(s.army_tasks.keys()[0])
 	var before := int(s.metrics["treasury"])
-	assert_true(actions.execute(_req("r2", {"task_id": id}), s)["ok"])
+	assert_true(actions.execute(_req("r2", {"task_id": id}), s).ok)
 	assert_eq(before - int(s.metrics["treasury"]), int(p["cost"]["gold"]))
 	assert_eq(s.couriers.size(), 1, "the new revision joins the waiting courier")
 	assert_eq(_unit(id, b)["received_revision"], 0, "no delivery before the courier arrives")

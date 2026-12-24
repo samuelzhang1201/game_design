@@ -50,7 +50,7 @@ static func on_town_lost(repo: DataRepository, state: GameState, town_code: Stri
 	return [{"kind": "defeat_town_lost", "town": town_code, "host": host_code, "day": state.absolute_day(),
 		"gold": _treasury(repo, state, town_code, host_code),
 		"morale": _morale(repo, state, town_code),
-		"opinion": _council(repo, state, town_code),
+		"opinion": StateRecord.save_list(_council(repo, state, town_code)),
 		"event_id": _schedule(state)}]
 
 
@@ -76,7 +76,7 @@ static func _treasury(repo: DataRepository, state: GameState, town: String, host
 		return 0
 	var out := WorldLedger.apply(repo, state, "metrics.treasury", -float(gold),
 		Msg.make("world.reason.town_lost_treasury", {"town": town, "host": SiegeSystem.host_label(repo, state, host_code)}), SOURCE)
-	return 0 if out.has("error") else -int(float(out["delta"]))
+	return -int(out.delta)
 
 
 static func _morale(repo: DataRepository, state: GameState, town: String) -> int:
@@ -94,7 +94,7 @@ static func _morale(repo: DataRepository, state: GameState, town: String) -> int
 		return 0
 	var out := WorldLedger.apply(repo, state, path, -lose,
 		Msg.make("world.reason.town_lost_morale", {"points": _points(lose), "town": town}), SOURCE)
-	return 0 if out.has("error") else roundi(-float(out["delta"]))
+	return roundi(-out.delta)
 
 
 ## A figure in a reason: whole as a whole number ("8"), else two places.
@@ -102,8 +102,8 @@ static func _points(v: float) -> String:
 	return str(int(v)) if v == floorf(v) else String.num(v, 2)
 
 
-static func _council(repo: DataRepository, state: GameState, town: String) -> Array:
-	var out: Array = []
+static func _council(repo: DataRepository, state: GameState, town: String) -> Array[Change.OfOpinion]:
+	var out: Array[Change.OfOpinion] = []
 	var sig := OpinionDrift.signature_for(repo, SIGNATURE, {})
 	var base := int(repo.bal("battle_defeat_opinion"))
 	var seats: Array = state.council.keys()
@@ -119,7 +119,7 @@ static func _council(repo: DataRepository, state: GameState, town: String) -> Ar
 		var axis := OpinionDrift.dominant_axis(sig, c.ideology) if not sig.is_empty() else "realm"
 		var reason := Msg.make("opinion.reason.town_lost", {"town": town, "stance": "opposes", "axis": axis})
 		c.change_opinion(delta, reason, state.tick)
-		out.append({"character_id": id, "delta": delta, "reason": reason})
+		out.append(Change.OfOpinion.new(id, delta, reason))
 	return out
 
 

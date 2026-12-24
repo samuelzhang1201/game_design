@@ -435,7 +435,7 @@ func test_the_manor_card_prices_a_build_in_civil_goods_and_offers_to_hurry_it() 
 	var before := ManorBuildings.work_days_left(real, state, own, "mill")
 	var outcome := ActionSystem.new(real).execute(
 		ActionRequest.make("MANOR_RUSH", (hurry["params"] as Dictionary).duplicate()), state)
-	assert_true(bool(outcome["ok"]), "the order the button carries runs")
+	assert_true(outcome.ok, "the order the button carries runs")
 	assert_eq(ManorBuildings.work_days_left(real, state, own, "mill"), before - per_click, "the days came off")
 
 func test_the_province_card_counts_its_manors_by_house() -> void:
