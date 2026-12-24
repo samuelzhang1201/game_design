@@ -363,88 +363,33 @@ instructions a frame ran: compare two versions by those. `--sample DIR` also wri
 gets auto-imported as a Translation resource and litters the folder with
 `.import` / `.translation` sidecars, same trap as `data/`'s (see CLAUDE.md).**
 
-Gates, run 2026-09-20 on the dev machine (Apple Silicon, GL Compatibility;
-`tools/map3d/baselines/bench_runs.csv` has the full per-layer breakdown).
-**STILL camera** — the GPU and the clock, none of the per-move CPU:
+Two things to know when reading a run on a Mac: Godot's Metal backend gives no GPU
+timestamps, so "gpu view" and "gpu root" read 0; and the window opens shorter than
+asked now and then, when the display clamps it, so read the bench's `window` line
+before trusting a row.
 
-| tier | size | budget | WORST (all on) | WORST (`--layer manors`) | WORST (`--layer heights`) |
+**Measured 2026-12-24**, `main` at eb8a00c61, Apple M5 Pro on mains, tier `high`.
+Median / p95 of a frame in ms, with every layer on; 60 fps allow 16.7 ms, the tier's
+own budget is 12:
+
+| 3024×1964 | near (100 m) | close (300 m) | play (4,500 m) | mid (24 km) | far |
 |---|---|---|---|---|---|
-| high | 3024×1964 | 8.00 ms | 6.87 ms | 7.01 ms | 6.95 ms |
-| medium | 1920×1080 | 6.00 ms | 2.46 ms | 2.57 ms | 2.49 ms |
-| low | 1920×1080 | 4.00 ms | 1.47 ms | 1.49 ms | 1.47 ms |
+| still | 7.2 / 9.7 | 8.1 / 8.9 | 9.5 / 10.7 | 7.4 / 8.7 | 5.3 / 7.3 |
+| `--pan` | 7.9 / 12.1 | 7.8 / 8.9 | 9.4 / 13.4 | 12.1 / 17.8 | 5.3 / 9.8 |
+| `--pan`, again | 8.3 / 12.2 | 7.7 / 11.3 | 9.4 / 13.5 | 10.7 / 14.6 | 5.3 / 8.6 |
+| `--pan --battle-arm foot` | 5.7 / 11.0 | 7.7 / 11.2 | 8.6 / 12.6 | 10.6 / 12.7 | 5.4 / 10.1 |
+| `--pan --layer manors` (window 3024×1654) | 9.9 / 16.1 | 8.8 / 9.8 | 10.3 / 17.2 | 14.6 / 26.8 | 7.8 / 20.1 |
 
-**PANNING** (`--pan`, added in the final review of 2026-09-20 — the same
-machine, later the same day, with the Godot editor open; `high` re-measured
-still at 7.34 ms in that session, so read the pan column against 7.34, not
-against 6.87):
+- **Dragging with the MANORS layer up is over**: #1313.
+- **Zoom** (`--zoom`, 2560×1440): the first pass has frames of 41 ms at 24 km and 39 ms
+  at 3,948 m, the third none over 12: #986.
+- **Play** (`--days 90`): median 9.7 ms, p99 12.6; of 18,645 frames 31 took over 33 ms
+  and two over 50, both just after the camera was carried to another regiment.
+- **Load** (`--load 30`, 2560×1440, 60 fps): the main thread takes 24 % of a core at
+  1,000 m and 21 % at 4,500 m with the clock stopped, 28 % and 24 % at 4x.
 
-| tier | size | budget | WORST (all on, `--pan`) | WORST (`--layer manors --pan`) |
-|---|---|---|---|---|
-| high | 3024×1964 | 8.00 ms | **9.05 ms — OVER** | **12.30 ms — OVER** |
-| medium | 1920×1080 | 6.00 ms | 3.42 ms | not measured |
-| low | 1920×1080 | 4.00 ms | 2.50 ms | not measured |
-
-**Forward+ (2026-09-24, the look route's Phase 0/1 — supersedes the two
-tables above for today's renderer).** The map left GL Compatibility for
-Forward+ (by decision), tilted its camera (more ground in view), and gained SSAO
-(now faded over the whole view: Godot's default 50–300 m fade had switched
-it off on every map view), depth haze and AgX. Two things change how to read
-the bench: Godot's Metal backend gives no GPU timestamps, and **macOS holds a
-windowed Metal app at the display's refresh whatever the vsync mode**, so on
-this Mac no row reads under ~8.33 ms (120 Hz) — a row at that floor means
-"holds the refresh", not a cost. Budgets moved with it (graphics_quality.csv
-notes): low / medium 8.5 ms (hold the floor), high 12, ultra 12.5 ms.
-
-| tier | size | budget | still near / mid / far | pan near / mid / far |
-|---|---|---|---|---|
-| ultra | 3024×1964 | 12.5 ms | 11.51 / 11.05 / 10.32 | 11.46 / 11.01 / 10.54 |
-| high | 3024×1964 | 12 ms | 11.12 / 9.87 / 9.46 | 11.14 / 10.32 / 9.82 |
-| medium | 1920×1080 | 8.5 ms | at the floor | at the floor |
-| low | 1920×1080 | 8.5 ms | at the floor | at the floor |
-
-Priced at `high`, near (`--tier` overrides one tier column): SSAO ~1.9 ms,
-MSAA 4x ~1.2 ms, houses ~2.5 ms, sun shadows ~2 ms; `ssao_quality` barely
-matters and `render_scale` 0.85 takes 11.1 → 9.5 ms (the frame is fill-bound
-at Retina size). Found on the way: a drag cost ~48 ms a frame at mid/far under
-EITHER renderer since the houses' 5×5 ground sampling of 2026-09-24 — every
-visible house re-sampled on each rebuild; the seat is now kept per house.
-
-**Battle site (2026-11-22, `--battle-arm foot`, still).** Ultra read
-24.6 ms (near 14.7 / mid 24.6 / far 16.7) at 3024×1964 and ~13 ms near even
-at home: it kept MSAA 4x and SSAO past `map3d_close_effects_m` and drew every
-Retina pixel. Priced in one process, A/B interleaved: high's `far_*` took mid
-24 → 13 ms and far 19 → 10.5; the 1.8 pixel cap took near ~14 → ~10; SSIL,
-`ssao_quality` and the 64/8 terrain mesh are each under 1 ms. Ultra now wears
-high's `far_*` and `max_px_scale`:
-
-| tier | size | budget | near / mid / far |
-|---|---|---|---|
-| ultra | 3024×1964 | 12.5 ms | 11.27 / 10.85 / 8.20 (again: 11.81 / 11.26 / 8.29) |
-| high | 3024×1964 | 12 ms | 10.96 / 10.25 / 8.33 |
-| medium | 1920×1080 | 8.5 ms | 6.91 / 5.28 / 3.20 |
-| low | 1920×1080 | 8.5 ms | 8.08 / 3.28 / 2.65 |
-
-The window opens shorter than asked now and then (3024×1704 when the display
-clamps it): read the bench's `window` line before trusting a row.
-
-**(Compatibility, 2026-09-20:) The `high` tier does not clear its 8 ms budget while the map is being
-dragged.** It is reported, not tuned away (whether the
-budget, the tier's contents or the per-move work moves is a decision to make): a drag costs ~1.7 ms
-a frame on top of the still figure with no theme up, and ~5 ms with MANORS up
-— the manor edges and the ground tint push the draw calls from 433 to 699,
-and the HUD's own per-move share is ~1.6 ms of it. 110 fps and 81 fps are
-still comfortably playable; what the numbers say is that the 60 fps gate has
-no headroom left at `high` on a machine well above the tier's floor, which the
-still figures had hidden. Memoising the badges and the counters per camera
-pose (the same final review) already took 0.5–1.0 ms a frame off the MANORS
-pan figure (12.81 → 12.30 ms mid, 8.78 → 7.80 ms far).
-
-Every still gate passed with wide headroom on this machine (an Apple Silicon
-GPU, well above every tier's target hardware), so no tier's CSV row was
-tuned. As the spec notes (§4): this is the M5 Pro to Iris Xe / low-end APU
-gap — **one real run on an integrated-GPU machine is recommended before
-shipping**, since a GPU actually AT a tier's floor may not clear its budget
-by the same margin.
+Only `high` was measured. This machine is well above every tier's target hardware, so
+**one run on a PC with an integrated GPU is needed before shipping**.
 
 ## Open items before the 3D map ships
 
@@ -458,37 +403,6 @@ by the same margin.
   integrated GPU, Task 23 of the 2026-09-20 refactor plan) was SKIPPED and
   never built. Until it exists, `low` differs from `high` only in the render
   scale, the shadows, the clouds, the mesh and the line steps.
-- **The bench's headline numbers were STILL-camera numbers** until
-  2026-09-20's `--pan` (above), and `high` does not clear its budget while
-  the map is dragged (9.05 ms plain, 12.30 ms under MANORS, against 8.00 ms).
-  Nothing was retuned: whether the budget, the tier's
-  contents or the per-move work gives is a decision to make.
-- **House clusters add measured cost, honestly reported.** Under `--pan`
-  (the drag figure — see "Still or panning" above) the `high` tier's worst
-  frame with the house layer on is 10.93 ms against its 8.00 ms budget —
-  still over, on top of the pre-existing 9.05 ms plain / 12.30 ms under
-  MANORS this file already records above (still-camera *with* houses clears
-  at 6.49 ms; the cost is draw calls, +70–80, not the ~11k added triangles —
-  real house geometry is 20–52 triangles each). **Every one of those pan
-  numbers, houses included, was measured with a Godot editor resident on the
-  same GPU** (open on `world_map_3d.tscn` for part of the session), so they
-  were flagged as likely pessimistic.
-  **Re-measured 2026-09-20 with no editor resident** (`/Applications/Godot.app/Contents/MacOS/Godot --path . res://scenes/tools/map3d/bench.tscn
-  -- --size 3024x1964 --quality high --layer houses [--pan]`, after a full
-  `build_pack.sh` rebuild so the world matched the house-table changes): the
-  editor-closed number is **not** better — `--pan` gave a worst frame of
-  **14.63 ms** and, run again immediately after, **15.07 ms** (both far-zoom,
-  against the near-zoom worst the editor-resident run reported), clearing
-  10.93 ms further, not clearing it; the still-camera worst was **6.87 ms**,
-  close to the editor-resident 6.49 ms. So the editor was not hiding cost
-  here — with it gone the `high` tier is worse over budget while dragging
-  (14.6–15.1 ms vs. 10.93 ms, both against 8.00 ms), and about the same
-  standing still (6.87 ms vs. 6.49 ms). Old (editor-resident) and new
-  (editor-closed) numbers are both kept above for comparison; nothing was
-  retuned to close the gap either way.
-- Compare Compatibility vs Forward+ on the target PC (without trees
-  Compatibility measured 5.0 vs 8.4 ms at 1440p).
-
 
 ## Woods and aerial ground (look route, 2026-09-30)
 
