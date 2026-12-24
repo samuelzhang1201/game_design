@@ -326,7 +326,7 @@ var town_takes: Array[TownTake] = []
 ## ("unit" | "host"), code, x_m, y_m (whole metres), day (absolute), source
 ## ("seen" | "spy" | "rumour"), men (an estimate, 0 unknown)}. Ints and
 ## strings.
-var sightings: Dictionary = {}
+var sightings: Dictionary[String, Sighting] = {}
 ## The scouts' and contact letters already sent (Sighting.scout_day): a foe unit's code -> {scout, contact}
 ## (the absolute day of the last letter of each kind; a key is absent until that
 ## kind has been sent). Ints. An old save has none.
@@ -546,7 +546,7 @@ func to_dict() -> Dictionary:
 		"military_migration": military_migration.duplicate(true),
 		"town_losses": encode_values(StateRecord.save_list(town_losses)),
 		"town_takes": encode_values(StateRecord.save_list(town_takes)),
-		"sightings": encode_values(sightings.duplicate(true)),
+		"sightings": encode_values(StateRecord.save_table(sightings)),
 		"scout_log": encode_values(scout_log.duplicate(true)),
 		"foe_next_id": encode_values(foe_next_id),
 		"army_roster": army_roster.duplicate(true), "town_seat": town_seat.duplicate(true),
@@ -585,7 +585,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "arcs", "war_drafts",
-	"war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts"]
+	"war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -820,7 +820,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	StateRecord.load_list(decode_values(d.get("town_losses", [])), s.town_losses)
 	StateRecord.load_list(decode_values(d.get("town_takes", [])), s.town_takes)
 	# Saves from before the crown's sight carry no ghosts.
-	s.sightings = decode_values(d.get("sightings", {}))
+	StateRecord.load_table(decode_values(d.get("sightings", {})), s.sightings)
 	s.scout_log = decode_values(d.get("scout_log", {}))
 	s.foe_next_id = int(decode_values(d.get("foe_next_id", 0)))
 	# CSV fields remain strings; provenance counts are whole save facts.
