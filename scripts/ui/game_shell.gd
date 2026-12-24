@@ -517,6 +517,7 @@ func audience_with(id: String) -> void:
 ## the order-bar state (metrics + the month's suggestions), not a
 ## re-rendered briefing/outcome transcript.
 func _on_conversation_finished() -> void:
+	tools.refresh_missive_badge()   # an answer may have left a letter (the bond's page)
 	_switch_to(State.COURT)
 	(current_screen as CourtScreen).enter_court(session.kernel.current_report)
 

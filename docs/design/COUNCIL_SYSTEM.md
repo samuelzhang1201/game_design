@@ -42,6 +42,7 @@ The important architectural point: **the kernel decides who speaks and what they
 **A concern is measured against what the realm needs now.** `ConcernScanner` reads the lines from `data/council/concerns.csv`: of a metric's rows the first whose months and `requires` hold counts.
 
 - From the month after the four figures are set until the reckoning, the lines are the bond's (`PROLOGUE_ACTS.md` §3.4). The purse and the stores are weighed by where this month's income leaves them on the day of the reckoning (`by_tick`); the peace and the people are spoken of 5 points before the bond's line (`warn`), and a king who burned the mills is held to the iron bond.
+- The bond itself stands on a page of the MISSIVE board (`CHAPTER_0.md` §7): each line, where the realm is today, and the month it is read. The page reads the lines the reckoning reads (`Bond`), the council its own rows of the same lines; `test_bond.gd` holds the two together on both roads. The realm card's unrest turns red where the Chancellor speaks, 5 points before the line on the page.
 - At other times the treasury has to hold three months of the men's pay and the ministers' salaries, the stores what counts as a fed valley (less in the lean year before the bond), and unrest, the people's contentment, the church's regard, the army's quality and the crown's legitimacy each have a line of their own.
 - The month's pay that empties the treasury, and a faction the king was told of, are concerns too.
 

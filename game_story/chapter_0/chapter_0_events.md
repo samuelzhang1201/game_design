@@ -50,7 +50,7 @@ Obstruction costs a month: hold the king's tax carts and every beat after it lan
 
 ## The bond
 
-C0-06 puts four numbers on the table. They are checked once, in the last reckoning's branch, against the state the player actually has:
+C0-06 puts four numbers on the table. They are checked once, in the last reckoning's branch, against the state the player actually has. From the answer to C0-06 on they stand on a page of the MISSIVE board, each with its line and where the realm is today, and the ending says which of them decided it (`CHAPTER_0.md` §7). No scene gives them:
 
 | | condition | why it is the lesson |
 |---|---|---|

@@ -67,6 +67,10 @@ func _ready() -> void:
 	visibility_changed.connect(func() -> void:
 		if visible:
 			refresh())
+	# the bond's page tells the realm as it stands (MissiveLog.facts_of)
+	session.on(&"revision", func() -> void:
+		if visible and session.kernel.state != null and MissiveLog.find(session.kernel.state, _selected).has("bond"):
+			_fill_desk())
 
 
 ## A soft shadow cast by a piece lying on the board (drawn under it as its
@@ -255,7 +259,7 @@ func _fill_desk() -> void:
 	%DeskPainting.texture = tex
 	%DeskPainting.visible = tex != null
 	# the facts in the letter's dark ink (the MissiveFact kind)
-	for f: Dictionary in m["facts"]:
+	for f: Dictionary in MissiveLog.facts_of(session.kernel.data, session.kernel.state, m):
 		var l := Label.new()
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.text = "%s: %s" % [Words.text(session.kernel.data, session.kernel.state, f["label"]), Words.text(session.kernel.data, session.kernel.state, Intel.text_of(f))]
