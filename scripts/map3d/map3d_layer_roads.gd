@@ -6,7 +6,7 @@ extends RefCounted
 ## its REAL width in the rocky_trail_02 texture up close, fading to the
 ## worn-sand palette colour far away (road_line.gdshader); and wherever one
 ## crosses a river it runs over a stone BRIDGE (Map3DBridges), built here as
-## ONE mesh under the world's Bridges node in the medieval_blocks_03 stone. Routes
+## a mesh for each square of them under the world's Bridges node in the medieval_blocks_03 stone. Routes
 ## never move, so they are built once, after the rivers (the bridges read the
 ## river courses).
 
@@ -51,7 +51,7 @@ func build(courses: Array) -> void:
 	var plan := plan_for(ctx, courses, qual.road_step())
 	for line_name: String in ["Roads", "Trails"]:
 		lines.put_mesh(line_name, plan[line_name], road_material(ctx, line_name))
-	_place_bridges(bridge_mesh(ctx, plan["bridges"]))
+	_place_bridges(bridge_meshes(ctx, plan["bridges"]))
 
 
 ## The build's baked roads, trails and bridges (Map3DLayerBake), drawn as
@@ -176,32 +176,37 @@ static func road_material(p_ctx: Map3DContext, line_name: String) -> ShaderMater
 	return mat
 
 
-## Every bridge in `list` as ONE mesh (a surface per deck width), its meta
-## "bridges" the list; no surface when there are none.
-static func bridge_mesh(p_ctx: Map3DContext, list: Array) -> ArrayMesh:
-	var mesh := ArrayMesh.new()
-	mesh.set_meta("bridges", list)
+## The bridges in `list`, a mesh for those of each square of map3d_bridge_cell_m (a surface per deck
+## width), so that only those before the camera and before the sun are drawn; its meta "bridges" the list.
+static func bridge_meshes(p_ctx: Map3DContext, list: Array) -> MeshLibrary:
+	var out := MeshLibrary.new()
+	out.set_meta("bridges", list)
 	var rules := bridge_rules_of(p_ctx.repo)
 	var tile := p_ctx.repo.bal("map3d_bridge_tile_m")
-	# one deck width per group, so one mesh per width
-	var by_w: Dictionary = {}
+	var cell := p_ctx.repo.bal("map3d_bridge_cell_m")
+	var squares: Dictionary[Vector2i, Dictionary] = {}  # square -> {deck width: its bridges}
 	for b: Dictionary in list:
-		var w := float(b["deck_w"])
-		if not by_w.has(w):
-			by_w[w] = []
-		(by_w[w] as Array).append(b)
-	for w: float in by_w:
-		var arrays := Map3DBridges.mesh_arrays(by_w[w], w, rules, tile)
-		if not arrays.is_empty():
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+		var middle: Vector2 = ((b["a"] as Vector2) + (b["b"] as Vector2)) * 0.5
+		var by_width: Dictionary = squares.get_or_add(Vector2i((middle / cell).floor()), {})
+		by_width.get_or_add(float(b["deck_w"]), []).append(b)
+	for square in squares:
+		var mesh := ArrayMesh.new()
+		for width: float in squares[square]:
+			var arrays := Map3DBridges.mesh_arrays(squares[square][width], width, rules, tile)
+			if not arrays.is_empty():
+				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		if mesh.get_surface_count() > 0:
+			var id := out.get_last_unused_item_id()
+			out.create_item(id)
+			out.set_item_name(id, "%d_%d" % [square.x, square.y])
+			out.set_item_mesh(id, mesh)
+	return out
 
 
 ## The bridges' stone: medieval_blocks_03, lit and casting shadows like the ground.
 func bridge_material() -> StandardMaterial3D:
-	# Its colour and its fade far away are the .tres's: per pixel (the mesh
-	# spans the world, so a visibility range, measured to its centre, would
-	# hide every bridge), a min distance past the max inverting the fade.
+	# Its colour and its fade far away are the .tres's: per pixel, a min
+	# distance past the max inverting the fade.
 	var mat := (BRIDGE_MAT as StandardMaterial3D).duplicate() as StandardMaterial3D
 	var pair := texture_pair(BRIDGE_TEXTURE)
 	if not pair.is_empty():
@@ -210,24 +215,26 @@ func bridge_material() -> StandardMaterial3D:
 	return mat
 
 
-## `mesh` under the world's Bridges in the stone (as its override: a baked
-## mesh is shared), replacing any before; cleared when it has no surface.
-func _place_bridges(mesh: ArrayMesh) -> void:
-	_bridges = mesh.get_meta("bridges", []) if mesh != null else []
-	# The authored world's Bridges is filled in place (its mesh null when there
-	# are none); a bare host gets a node made for it.
-	var mi := host.get_node_or_null("Bridges") as MeshInstance3D if host != null else null
-	if mi != null:
-		mi.mesh = null
-		# The scene's own shared .tres must not stay on this view's node: it is
-		# one resource for every view, so nothing may edit it (the stone below
-		# is always a duplicate).
-		mi.material_override = null
-	if mesh == null or mesh.get_surface_count() == 0 or host == null:
+## `meshes` under the world's Bridges, a node each in the stone (as its override: a baked mesh is
+## shared), replacing any before. A node ends where the stone has faded out at its nearest bridge.
+func _place_bridges(meshes: MeshLibrary) -> void:
+	_bridges = meshes.get_meta("bridges", [])
+	if host == null:
 		return
-	if mi == null:
-		mi = MeshInstance3D.new()
-		mi.name = "Bridges"
-		host.add_child(mi)
-	mi.mesh = mesh
-	mi.material_override = bridge_material()
+	# The authored world has the node; a bare host gets one made for it.
+	var under := host.get_node_or_null("Bridges") as Node3D
+	if under == null:
+		under = Node3D.new()
+		under.name = "Bridges"
+		host.add_child(under)
+	for old in under.get_children():
+		under.remove_child(old)
+		old.queue_free()
+	var stone := bridge_material()
+	for id in meshes.get_item_list():
+		var node := MeshInstance3D.new()
+		node.name = meshes.get_item_name(id)
+		node.mesh = meshes.get_item_mesh(id)
+		node.material_override = stone
+		node.visibility_range_end = stone.distance_fade_min_distance + node.mesh.get_aabb().size.length() * 0.5
+		under.add_child(node)
