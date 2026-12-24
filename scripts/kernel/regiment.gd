@@ -11,7 +11,7 @@ const ALWAYS: Array[String] = ["morale", "wounded", "dead", "supplies", "carry_d
 	"x_m", "y_m", "dest_x_m", "dest_y_m", "order", "stance", "camp_town"]
 const SOMETIMES: Array[String] = ["host", "garrison_of", "militia_town", "received_laws",
 	"organization_reason", "order_id", "stance_order_id", "carry_order_id", "facing_deg",
-	"stance_next", "follow_foe", "hold_after", "camp_state", "gait"]
+	"stance_next", "follow_foe", "hold_after", "camp_state", "gait", "hold_days", "event_march_after"]
 const FLAT: Array[String] = ["march", "tie", "provisions", "desertion", "house_service"]
 
 var morale := 0
@@ -46,6 +46,10 @@ var stance_next := ""
 var follow_foe := ""
 ## What it does once its march is over: {stance, facing, id}.
 var hold_after: Dictionary = {}
+## Days it has held its ground in camp (CampSystem.ensure_legacy).
+var hold_days := 0
+## A battle event keeps it from marching before this day.
+var event_march_after := -1
 var camp_state: Camp = null
 var gait: Gait = null
 
@@ -133,6 +137,20 @@ func set_carry_order_id(id: int) -> void:
 	touch()
 	carry_order_id = id
 	_hold("carry_order_id")
+
+
+## A foe's host and its facing are saved once written, "" and 0 too: a militia or a garrison has
+## a host of "", and 0 degrees is a direction.
+func set_host(code: String) -> void:
+	touch()
+	host = code
+	_hold("host")
+
+
+func set_facing_deg(deg: int) -> void:
+	touch()
+	facing_deg = deg
+	_hold("facing_deg")
 
 
 ## READING A GROUP. `<group>_read()` is the group, or one at rest when the regiment has none: for
