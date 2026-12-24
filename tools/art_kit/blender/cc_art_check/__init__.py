@@ -363,7 +363,7 @@ def _stride(arm, act):
 # ------------------------------------------------------------------ checks
 
 def _window(t):
-    return "hh_window_" + t      # the buildings' acceptance standard, H1
+    return "hh_window_" + t
 
 
 def _house_materials(props, t, spec, names):
@@ -390,7 +390,7 @@ def _house_materials(props, t, spec, names):
         if props.house_type != NEW:
             out.append((INFO, "窗户是新加的材质：交付时写一句，开发要在游戏场景里给它接上材质"))
     elif spec["role"] in ("house", "landmark") and not any(n.startswith("hh_glass_") for n in names):
-        out.append((WARN, "没有窗户材质 %s：验收标准 H1 要求窗户单独一个材质，放在最后" % window))
+        out.append((WARN, "没有窗户材质 %s：新模型的窗户要单独一个材质，放在最后" % window))
     return out
 
 
@@ -418,7 +418,7 @@ def _house_images(spec, mats):
     else:
         out.append((ERR, "所有材质必须共用一张颜色贴图，接在 Base Color 上；现在有 %d 张" % len(base)))
     if not normal:
-        out.append((WARN, "没有法线贴图：验收标准 C4 要求有一张，经 Normal Map 节点接在 Normal 上"))
+        out.append((WARN, "没有法线贴图：新模型要有一张，经 Normal Map 节点接在 Normal 上"))
     elif len(normal) > 1:
         out.append((ERR, "所有材质必须共用一张法线贴图；现在有 %d 张" % len(normal)))
     else:
@@ -504,7 +504,7 @@ def check_house(props):
     out.append((OK if hole < SPECS["hole_max_m"] else ERR,
                 "最大的洞 %.2f m（要求小于 %.1f m）" % (hole, SPECS["hole_max_m"])))
     if SPECS["gap_max_m"] < hole < SPECS["hole_max_m"]:
-        out.append((WARN, "有 %.1f cm 的裂口：验收标准 G1 只放行 %.0f cm，请补上，或确认它在看不见的地方" % (
+        out.append((WARN, "有 %.1f cm 的裂口：新模型最多 %.0f cm，请补上，或确认它在看不见的地方" % (
             hole * 100, SPECS["gap_max_m"] * 100)))
     out.append((OK if flipped == 0 else ERR, "反面 %d 个（要求 0）" % flipped))
     if not ob.data.color_attributes and spec["role"] != "pier":
