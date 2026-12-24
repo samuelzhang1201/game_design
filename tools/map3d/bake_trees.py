@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Plant the 3D map's woods.
 
-Reads a finished bake (bake_world.py's height.r32, world.json, fields.png,
+Reads a finished bake (bake_world.py's height_war.r16, world.json, fields.png,
 houses.csv, rivers.json) plus the pack's biome weights and roads, and writes
 bake/trees.bin: one tree CLUMP per row, float32 x_m, y_m, z_m, yaw_rad,
 scale, kind — world metres in the frame of world.json; kind is the clump's
@@ -362,26 +362,17 @@ def main(argv=None):
     world = json.load(open(os.path.join(OUT, "world.json")))
     vm = float(world["vertex_m"])
     vw, vh = world["vertices"]
-    fw, fh = world["padded"]
     ox, oz = world["pack_origin"]
-    cx, cz = world["import_corner"]
     sea_y = float(world["sea_y"])
     m_per_px = float(world["m_per_px"])
     rng = np.random.default_rng(SEED)
 
-    # the ground at vertex resolution, cut back to the pack's own frame: the
-    # raw float32 grid when it is as new as the committed half-float copy
-    # (bake_world writes both; only the copy is committed, so a checkout that
-    # did not bake the world reads the copy, ~1 m)
-    raw, half = os.path.join(OUT, "height.r32"), os.path.join(OUT, "height_war.r16")
-    if os.path.exists(raw) and (not os.path.exists(half) or os.path.getmtime(raw) >= os.path.getmtime(half)):
-        hp = np.fromfile(raw, dtype=np.float32).reshape(fh, fw)
-        px0 = int(round((ox - cx) / vm))
-        pz0 = int(round((oz - cz) / vm))
-        height = np.array(hp[pz0:pz0 + vh, px0:px0 + vw])
-        del hp
-    else:
-        height = np.fromfile(half, dtype=np.float16).reshape(vh, vw).astype(np.float32)
+    # the ground at vertex resolution, in the pack's own frame: the committed
+    # half-float copy, which is the file this stage is stamped with
+    # (bake_inputs.py). The raw float32 grid beside it on the machine that
+    # baked the world is never read: the same commit plants the same wood on
+    # every checkout
+    height = np.fromfile(os.path.join(OUT, "height_war.r16"), dtype=np.float16).reshape(vh, vw).astype(np.float32)
     gy, gx = np.gradient(height, vm)
     slope = np.hypot(gx, gy)
     del gx, gy

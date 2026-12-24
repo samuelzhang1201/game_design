@@ -40,7 +40,7 @@
   "data/screens/map3d/map3d_tree_species.csv": "9654d22b8cba",
   "data/screens/map3d/map3d_trees.csv": "31497fea0cff",
   "tools/map3d/bake_things.py": "4dfce358b845",
-  "tools/map3d/bake_trees.py": "0abb0d9a66b2",
+  "tools/map3d/bake_trees.py": "4dc1c159d02c",
   "tools/map3d/taken_ground.py": "66c186d6f4f1"
  },
  "world": {
