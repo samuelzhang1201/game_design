@@ -397,8 +397,8 @@ func test_a_counter_with_no_one_left_to_send_says_so() -> void:
 	var offers: Array = _summons_letters().back()["actions"]
 	assert_eq(Msg.key_of(offers[0]["label"]["params"]["answer"]), "letter.summons.none_left")
 	var done := ActionSystem.new(data).execute(_counter({"offer": "gold", "gold": 1}), s)
-	assert_true(done.effects.any(func(e: Dictionary) -> bool:
-		return Msg.key_of(e["reason"]) == "outcome.counter.answered_none"))
+	assert_true(done.effects.any(func(e: Effect) -> bool:
+		return Msg.key_of(e.reason) == "outcome.counter.answered_none"))
 
 func test_an_answer_of_all_offers_no_counter() -> void:
 	_answered(25)

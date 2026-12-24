@@ -304,8 +304,8 @@ func __word_suggestion(b: Button, i: int) -> void:
 ## Whether this order was already given this month, here or in a talk: its
 ## suggestion shows as taken. The kernel keeps the month's orders.
 func __taken(request: ActionRequest) -> bool:
-	return session.kernel.state.recent_outcomes.any(func(o: Dictionary) -> bool:
-		return String(o["action_code"]) == request.action_code and o.get("params", {}) == request.params)
+	return session.kernel.state.recent_outcomes.any(func(o: OrderOutcome) -> bool:
+		return o.action_code == request.action_code and o.params == request.params)
 
 
 func _on_suggestion(sug: Dictionary, btn: Button) -> void:
