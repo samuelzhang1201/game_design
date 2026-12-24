@@ -11,8 +11,9 @@ extends RefCounted
 
 ## An arm's plan (a `pivot_mapping.py plan` file), read once.
 class Plan:
+	var error := ""  ## what its file lacks; no turn can be solved on it then
 	var march_phase := 0.0  ## where in MARCH a turn is left from and rejoined
-	var rest: Dictionary = {}  ## the solver's (Map3DInfantryPivot)
+	var rest := Pivot.Rest.new()
 	var legs: Array[Leg] = []
 	var held: Array[String] = []  ## bones a small turn never eases (_eased)
 	var eased: Array[String] = []  ## bones it does
@@ -42,13 +43,21 @@ class Swing:
 
 ## The phase-independent part of one turn on a plan.
 class Turn:
-	var ends: Dictionary = {}  ## the clip's entry_pose and exit_pose
-	var contacts: Dictionary = {}  ## the solver's
+	var ends: Pivot.Ends  ## the clip's
+	var contacts: Pivot.Goals
 	var error := ""  ## why it cannot be solved
 
 
 const Pivot = preload("res://scripts/map3d/map3d_infantry_pivot.gd")
 const Provider = preload("res://scripts/map3d/map3d_pivot_provider.gd")
+## What each row of a plan's file must have.
+const PLAN_KEYS := {
+	"plan": ["march_phase", "rest", "legs"],
+	"bone": ["name", "parent", "local"],
+	"rest leg": ["hip", "knee", "ankle", "toe", "pole", "min_knee_rad", "max_knee_rad", "followers"],
+	"leg": ["hip", "sole_bind", "toe_bind", "point", "sole", "toe", "swings"],
+	"swing": ["t0", "t1", "future", "place", "sole", "toe"],
+}
 const SWING_STEPS := 16
 const LIFT_M := 0.05
 const TURNS_KEPT := 64  ## turns whose ends and contacts a plan keeps (cleared whole when full)
@@ -64,7 +73,7 @@ static func solve(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, t
 	var turn := prepared(plan, player, skeleton, clip, turn_udeg)
 	if turn.error != "":
 		return Map3DPivotPose.refused(turn.error)
-	var current := Provider.locals(player, skeleton, clip, phase * player.get_animation(clip).length, plan.rest.bones)
+	var current := Provider.locals(player, skeleton, clip, phase * player.get_animation(clip).length, plan.rest.pose())
 	# The clip's body above the legs carries MARCH's arm swing, right for a 90-degree turn and an
 	# unmotivated flourish for a small one: scale it toward the held entry pose by the turn's share
 	# of 90 degrees (at +/-90 the clip is unchanged; entry == exit, so both ends stay native).
@@ -84,21 +93,29 @@ static func prepared(plan: Plan, player: AnimationPlayer, skeleton: Skeleton3D, 
 	if not plan.turns.has(key):
 		if plan.turns.size() >= TURNS_KEPT:
 			plan.turns.clear()
-		var bones: Array = plan.rest.bones
 		var turn := Turn.new()
-		turn.ends = {"entry_pose": Provider.locals(player, skeleton, clip, 0.0, bones),
-			"exit_pose": Provider.locals(player, skeleton, clip, player.get_animation(clip).length, bones)}
-		turn.contacts = {"march_entry_phase": plan.march_phase, "march_exit_phase": plan.march_phase,
-			"legs": expand(plan, turn_udeg)}
-		turn.error = Pivot.prepare_transition(plan.rest, _op(plan, turn_udeg, 0.0), turn.contacts, turn.ends)
 		plan.turns[key] = turn
+		turn.error = plan.error
+		if turn.error != "":
+			return turn
+		var own := plan.rest.pose()
+		turn.ends = Pivot.Ends.new(Provider.locals(player, skeleton, clip, 0.0, own),
+			Provider.locals(player, skeleton, clip, player.get_animation(clip).length, own))
+		turn.contacts = Pivot.Goals.new()
+		turn.contacts.march_entry_phase = plan.march_phase
+		turn.contacts.march_exit_phase = plan.march_phase
+		turn.contacts.legs = expand(plan, turn_udeg)
+		turn.error = Pivot.prepare_transition(plan.rest, _op(plan, turn_udeg, 0.0), turn.contacts, turn.ends)
 	return plan.turns[key]
 
 
-static func _op(plan: Plan, turn_udeg: int, phase: float) -> Dictionary:
-	return {"duration_q": 100000, "phase": phase, "yaw0_udeg": 0, "turn_udeg": turn_udeg,
-		"current_yaw_udeg": fposmod(float(turn_udeg) * phase, 360000000.0),
-		"march_entry_phase": plan.march_phase, "march_exit_phase": plan.march_phase}
+static func _op(plan: Plan, turn_udeg: int, phase: float) -> Pivot.Operation:
+	var out := Pivot.Operation.new()
+	out.duration_q = 100000
+	out.turn_udeg = turn_udeg
+	out.march_entry_phase = plan.march_phase
+	out.march_exit_phase = plan.march_phase
+	return out.at(phase)
 
 
 ## The bones a turn under 90 degrees eases toward the entry pose: all but the root, the legs, the
@@ -107,13 +124,13 @@ static func _op(plan: Plan, turn_udeg: int, phase: float) -> Dictionary:
 ## pose the hips can rise out of reach.
 static func _eased(plan: Plan) -> Array[String]:
 	var legs := {}
-	for leg: Dictionary in plan.rest.legs:
+	for leg in plan.rest.legs:
 		for name: String in [leg.hip, leg.knee, leg.ankle, leg.toe] + leg.followers.keys():
 			legs[name] = true
 	for name in plan.held:
 		legs[name] = true
 	var parents := {}
-	for bone: Dictionary in plan.rest.bones:
+	for bone in plan.rest.bones:
 		parents[bone.name] = bone.parent
 	for name: String in legs.keys():
 		var up: String = parents[name]
@@ -121,28 +138,30 @@ static func _eased(plan: Plan) -> Array[String]:
 			legs[up] = true
 			up = parents[up]
 	var out: Array[String] = []
-	for bone: Dictionary in plan.rest.bones:
+	for bone in plan.rest.bones:
 		if bone.parent != "" and not legs.has(bone.name):
 			out.append(bone.name)
 	return out
 
 
-## pivot_mapping.py `expand`: the turn's contact intervals from the turn-free plan.
-static func expand(plan: Plan, turn_udeg: int) -> Dictionary:
+## pivot_mapping.py `expand`: the turn's contact intervals from the turn-free plan, by each leg's hip.
+static func expand(plan: Plan, turn_udeg: int) -> Dictionary[String, Pivot.Foot]:
 	var turn := float(turn_udeg) / 1000000.0
 	var lift := LIFT_M * minf(1.0, absf(turn) / 90.0)
-	var out := {}
+	var out: Dictionary[String, Pivot.Foot] = {}
 	for leg in plan.legs:
 		var point := leg.point
 		var sole := leg.sole
 		var toe := leg.toe
 		var cursor := 0.0
-		var intervals: Array = []
+		var foot := Pivot.Foot.new()
+		foot.sole_bind = leg.sole_bind
+		foot.toe_bind = leg.toe_bind
 		for swing in leg.swings:
 			var a := swing.t0
 			var z := swing.t1
 			if cursor < a:
-				intervals.append(_interval(cursor, a, "stance", point, point, sole, sole, toe, toe))
+				foot.intervals.append(Pivot.Interval.new(cursor, a, "stance", point, point, sole, sole, toe, toe))
 			var r := Basis(Vector3.UP, deg_to_rad(-turn * swing.future))
 			var target := r * swing.place
 			var sole_to := r * swing.sole
@@ -158,7 +177,7 @@ static func expand(plan: Plan, turn_udeg: int) -> Dictionary:
 				var ss := sole.slerp(sole_to, e)
 				var tt := toe.slerp(toe_to, e)
 				var t1 := z if k == SWING_STEPS else a + (z - a) * float(k) / SWING_STEPS
-				intervals.append(_interval(a + (z - a) * float(k - 1) / SWING_STEPS, t1, "swing",
+				foot.intervals.append(Pivot.Interval.new(a + (z - a) * float(k - 1) / SWING_STEPS, t1, "swing",
 					p_prev, p, s_prev, ss, t_prev, tt))
 				p_prev = p
 				s_prev = ss
@@ -168,34 +187,63 @@ static func expand(plan: Plan, turn_udeg: int) -> Dictionary:
 			toe = toe_to
 			cursor = z
 		if cursor < 1.0:
-			intervals.append(_interval(cursor, 1.0, "stance", point, point, sole, sole, toe, toe))
-		out[leg.hip] = {"sole_bind": leg.sole_bind, "toe_bind": leg.toe_bind, "intervals": intervals}
+			foot.intervals.append(Pivot.Interval.new(cursor, 1.0, "stance", point, point, sole, sole, toe, toe))
+		out[leg.hip] = foot
 	return out
-
-
-static func _interval(a: float, z: float, kind: String, p0: Vector3, p1: Vector3, s0: Basis, s1: Basis,
-		t0: Basis, t1: Basis) -> Dictionary:
-	return {"t0": a, "t1": z, "kind": kind, "point_from": p0, "point_to": p1, "sole_from": s0, "sole_to": s1,
-		"toe_from": t0, "toe_to": t1}
 
 
 ## The plan at `path`, decoded once, with its `eased` bones and its prepared `turns`.
 static func load_plan(path: String) -> Plan:
 	if _plans.has(path):
 		return _plans[path]
-	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var out := read_plan(JSON.parse_string(FileAccess.get_file_as_string(path)))
+	_plans[path] = out
+	return out
+
+
+## A plan from its file's own dictionary. One that lacks a value is handed back with its `error` alone.
+static func read_plan(raw: Dictionary) -> Plan:
 	var out := Plan.new()
+	out.error = _lacks(raw)
+	if out.error != "":
+		return out
 	out.march_phase = raw.march_phase
-	out.rest = raw.rest
-	for bone: Dictionary in out.rest.bones:
-		bone.local = _transform(bone.local)
-	for leg: Dictionary in out.rest.legs:
-		leg.pole = _vector(leg.pole)
+	for bone: Dictionary in raw.rest.bones:
+		out.rest.bones.append(Pivot.Bone.new(bone.name, bone.parent, _transform(bone.local)))
+	for leg: Dictionary in raw.rest.legs:
+		out.rest.legs.append(_rest_leg(leg))
 	for leg: Dictionary in raw.legs:
 		out.legs.append(_leg(leg))
 	out.held.assign(raw.get("held", []))
 	out.eased = _eased(out)
-	_plans[path] = out
+	return out
+
+
+## The first value a plan's file must have and has not; "" when it has them all.
+static func _lacks(raw: Dictionary) -> String:
+	var rows := {"plan": [raw]}
+	if raw.has_all(["rest", "legs"]) and raw.rest.has_all(["bones", "legs"]):
+		rows = {"plan": [raw], "bone": raw.rest.bones, "rest leg": raw.rest.legs, "leg": raw.legs, "swing": []}
+		for leg: Dictionary in raw.legs:
+			rows.swing.append_array(leg.get("swings", []))
+	for what: String in rows:
+		for row: Dictionary in rows[what]:
+			for key: String in PLAN_KEYS[what]:
+				if not row.has(key):
+					return "the plan's %s has no %s" % [what, key]
+	return "" if raw.rest.has_all(["bones", "legs"]) else "the plan's rest has no bones or no legs"
+
+
+static func _rest_leg(raw: Dictionary) -> Pivot.Leg:
+	var out := Pivot.Leg.new()
+	out.hip = raw.hip
+	out.knee = raw.knee
+	out.ankle = raw.ankle
+	out.toe = raw.toe
+	out.pole = _vector(raw.pole)
+	out.min_knee_rad = raw.min_knee_rad
+	out.max_knee_rad = raw.max_knee_rad
+	out.followers.assign(raw.followers)
 	return out
 
 

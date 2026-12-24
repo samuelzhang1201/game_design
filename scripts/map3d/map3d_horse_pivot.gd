@@ -92,7 +92,7 @@ static func prepared(player: AnimationPlayer, skeleton: Skeleton3D, bound: Bound
 		skeleton.reset_bone_poses()
 		Provider.seek(player, skeleton, "PIVOT_RIGHT" if turn_udeg > 0 else "PIVOT_LEFT", 0.0)
 		var march: Dictionary = Provider.locals(player, skeleton, "MARCH",
-			float(profile.march_phase) * player.get_animation("MARCH").length, bones)
+			float(profile.march_phase) * player.get_animation("MARCH").length, binds_of(bound.rest))
 		var turn: float = float(turn_udeg) / 1e6
 		var horse_w: float = 1.0 / float(steps_for(turn, profile))
 		var op: Dictionary = {"start_heading": 0.0, "end_heading": fposmod(turn, 360.0), "turn_degrees": turn,
@@ -209,6 +209,14 @@ static func rest_of(skeleton: Skeleton3D, skin: Skin, landmarks: Dictionary) -> 
 	for hoof: String in HOOVES:
 		chains[hoof] = {"bones": _chain_names(hoof)}
 	return {"version": 1, "turn_axis": TURN_AXIS, "bones": bones, "chains": chains}
+
+
+## Bone name -> its local at rest.
+static func binds_of(rest: Dictionary) -> Dictionary:
+	var out := {}
+	for bone: Dictionary in rest.bones:
+		out[bone.name] = bone.bind
+	return out
 
 
 ## A hoof's patch: its body vertices (weight share over PLAN.patch_share on the hoof bone) within
@@ -361,7 +369,7 @@ static func bind(player: AnimationPlayer, skeleton: Skeleton3D, plan_path: Strin
 		skeleton.reset_bone_poses()  # the clips key only some channels: seek the stand from the rest pose
 		var clip: String = profile.stand_clip
 		var at: float = float(profile.march_phase) * player.get_animation(clip).length if clip == "MARCH" else 0.0
-		var stand: Dictionary = seat(rest, Provider.locals(player, skeleton, clip, at, rest.bones), hooves)
+		var stand: Dictionary = seat(rest, Provider.locals(player, skeleton, clip, at, binds_of(rest)), hooves)
 		if stand.is_empty():
 			return Bound.refused("mounted stand could not be seated")
 		var made := Bound.new()

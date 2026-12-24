@@ -47,7 +47,7 @@ func test_the_binding_is_built_once_for_every_figure_of_the_model() -> void:
 
 
 func _native(clip: String, phase: float) -> Dictionary:
-	return Shell.locals(_player, _sk, clip, phase * _player.get_animation(clip).length, _rest.bones)
+	return Shell.locals(_player, _sk, clip, phase * _player.get_animation(clip).length, Provider.binds_of(_rest))
 
 
 func _pose(turn: int, phase: float) -> Dictionary:

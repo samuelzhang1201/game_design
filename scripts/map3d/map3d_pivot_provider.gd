@@ -18,15 +18,15 @@ static func seek(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, ti
 	skeleton.force_update_all_bone_transforms()
 
 
-## Parent-relative locals of `clip` at `time_s` for `bones` ([{name, local}]); a bone the skeleton
-## lacks keeps its own `local` (the rig root of a solver's hierarchy).
+## Parent-relative locals of `clip` at `time_s` for the bones of `rest` (bone name -> its local at
+## rest); a bone the skeleton lacks keeps that one (the rig root of a solver's hierarchy).
 static func locals(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, time_s: float,
-		bones: Array) -> Dictionary:
+		rest: Dictionary) -> Dictionary:
 	seek(player, skeleton, clip, time_s)
 	var out := {}
-	for bone: Dictionary in bones:
-		var index := skeleton.find_bone(bone.name)
-		out[bone.name] = bone.local if index < 0 else skeleton.get_bone_pose(index)
+	for bone: String in rest:
+		var index := skeleton.find_bone(bone)
+		out[bone] = rest[bone] if index < 0 else skeleton.get_bone_pose(index)
 	return out
 
 

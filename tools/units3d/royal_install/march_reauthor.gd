@@ -59,7 +59,7 @@ func run() -> void:
 	var native: Array[Dictionary] = []
 	var globals: Array[Dictionary] = []
 	for i: int in KEYS:
-		native.append(Shell.locals(player, sk, "MARCH", length * float(i) / float(KEYS), rest.bones))
+		native.append(Shell.locals(player, sk, "MARCH", length * float(i) / float(KEYS), Provider.binds_of(rest)))
 		globals.append(_Math.fk(rest.bones, native[i]))
 
 	# Stances and the clip's own stride.
