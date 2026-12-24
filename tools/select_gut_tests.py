@@ -16,8 +16,8 @@ MANIFEST = json.loads((ROOT / 'tests/categories.json').read_text())
 CATEGORIES = MANIFEST['categories']
 # Each suite's measured GUT seconds on a CI runner (tools/suite_times.py refreshes it).
 SUITE_TIMES = json.loads((ROOT / 'tests/suite_times.json').read_text())
-# The seconds of GUT one CI machine is given: its four Godots (TEST_PROCESSES) are done in a quarter of them.
-MACHINE_SECONDS = 1200
+# The seconds of GUT one CI machine is given, more or less: its four Godots (TEST_PROCESSES) share them.
+MACHINE_SECONDS = 1400
 
 
 def matches(path, patterns):
@@ -148,16 +148,16 @@ def suite_seconds(path):
     return SUITE_TIMES['suites'].get(path, SUITE_TIMES['default_seconds'])
 
 
-def batches(files, count):
-    """Deal scripts into `count` batches by measured time: longest first,
-    each to the batch with the least time so far (then the fewest scripts, then the lower
-    index), so no batch is empty while scripts remain. Each batch
-    keeps sorted order. Deterministic for a given file set and times."""
+def batches(items, count, seconds=suite_seconds):
+    """Deal scripts, or whole categories, into `count` batches by measured time: longest first,
+    each to the batch with the least time so far (then the fewest items, then the lower
+    index), so no batch is empty while items remain. Each batch
+    keeps sorted order. Deterministic for given items and times."""
     loads, dealt = [0.0] * count, [[] for _ in range(count)]
-    for path in sorted(files, key=lambda p: (-suite_seconds(p), p)):
+    for item in sorted(items, key=lambda i: (-seconds(i), i)):
         i = min(range(count), key=lambda b: (loads[b], len(dealt[b]), b))
-        dealt[i].append(path)
-        loads[i] += suite_seconds(path)
+        dealt[i].append(item)
+        loads[i] += seconds(item)
     return [sorted(batch) for batch in dealt]
 
 
@@ -172,10 +172,11 @@ def result(categories, groups):
         groups = {**groups, SOURCE_SCAN: source_scans(groups)}
     names = sorted(name for name in categories if groups[name])
     files = sorted({path for name in names for path in groups[name]})
-    # CI's machines share all chosen scripts, whatever their category, so that all are done at about the same time.
-    machines = min(len(files), max(1, math.ceil(sum(map(suite_seconds, files)) / MACHINE_SECONDS)))
-    scope = ' '.join(f'--category {name}' for name in names)
-    jobs = [{'part': f'{part}/{machines}', 'scope': scope} for part in range(1, machines + 1)]
+    # A CI machine runs whole categories and is called by them; small ones share a machine.
+    seconds = {name: sum(map(suite_seconds, groups[name])) for name in names}
+    machines = min(len(names), max(1, math.ceil(sum(seconds.values()) / MACHINE_SECONDS)))
+    jobs = [{'name': ', '.join(batch), 'scope': ' '.join(f'--category {name}' for name in batch)}
+            for batch in (batches(names, machines, seconds.get) if names else [])]
     return {'categories': names, 'files': files, 'matrix': {'include': jobs}, 'run_gut': bool(files)}
 
 
@@ -254,7 +255,7 @@ def main():
     parser.add_argument('--include', action='append', choices=CATEGORIES, default=[], help='Explicit plan/PR/manual category request, including expensive suites.')
     parser.add_argument('--category', action='append', choices=[*CATEGORIES, SOURCE_SCAN], default=[], help='Run exactly this explicitly requested category.')
     parser.add_argument('--test', action='append', default=[], help='Run exactly this explicitly requested test script.')
-    parser.add_argument('--part', action='append', default=[], help='K/N: the K-th of N parts of the chosen scripts, dealt by time. Given again, a part of that part: first the CI machine, then the Godot on it.')
+    parser.add_argument('--part', action='append', default=[], help='K/N: the K-th of N parts of the chosen scripts, dealt by time (run_tests.sh gives each to a Godot of its own). Given again, a part of that part.')
     parser.add_argument('--format', choices=['json', 'files'], default='json')
     parser.add_argument('--request-text', default='', help='PR body containing a GUT_INCLUDE: category,... line.')
     parser.add_argument('--github-output', type=Path, help='Write the CI matrix and run-gut decision here.')

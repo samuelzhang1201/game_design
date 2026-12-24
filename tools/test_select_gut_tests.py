@@ -134,7 +134,7 @@ class SelectionTests(unittest.TestCase):
                  'tests/ui/test_words.gd', 'tests/map3d/test_map3d_structure.gd'}
         for path in ['scripts/ui/top_bar.gd', 'scripts/map3d/sward.gdshader', 'scripts/llm/openai_client.gd']:
             chosen = self.select(path)
-            self.assertIn('--category source-scan', chosen['matrix']['include'][0]['scope'], path)
+            self.assertTrue(any('--category source-scan' in job['scope'] for job in chosen['matrix']['include']), path)
             self.assertLessEqual(scans, set(chosen['files']), path)
         # Every functional category holds them already, and a picture is no source.
         self.assertNotIn('source-scan', self.select('scripts/kernel/tick_engine.gd')['categories'])
@@ -225,33 +225,35 @@ class SelectionTests(unittest.TestCase):
             requested = json.loads(subprocess.check_output(command + ['--request-text', 'GUT_INCLUDE: simulation']))
             self.assertIn('simulation', requested['categories'])
 
-    def test_ci_machines_share_every_chosen_script_once(self):
+    def test_ci_machines_run_whole_categories_and_are_called_by_them(self):
         def files_of(*args):
             return json.loads(subprocess.check_output(['python3', 'tools/select_gut_tests.py', *args]))['files']
         chosen = self.select('scripts/kernel/army_system.gd')
         jobs = chosen['matrix']['include']
-        self.assertNotIn('simulation', jobs[0]['scope'])
-        dealt = []
-        for number, job in enumerate(jobs, 1):
-            self.assertEqual(job['part'], f'{number}/{len(jobs)}')
-            files = files_of(*job['scope'].split(), '--part', job['part'])
-            self.assertEqual(files, sorted(files))
-            dealt.extend(files)
-        self.assertEqual(sorted(dealt), chosen['files'])
-        # a part of a part: the Godots of one machine
-        machine = [*jobs[0]['scope'].split(), '--part', jobs[0]['part']]
-        godots = [path for part in range(1, 5) for path in files_of(*machine, '--part', f'{part}/4')]
-        self.assertEqual(sorted(godots), files_of(*machine))
+        self.assertEqual(sorted(name for job in jobs for name in job['name'].split(', ')), chosen['categories'])
+        self.assertNotIn('simulation', chosen['categories'])
+        run = []
+        for job in jobs:
+            names = job['name'].split(', ')
+            files = files_of(*job['scope'].split())
+            self.assertEqual(files, sorted(path for name in names for path in self.catalog[name]))
+            run.extend(files)
+        self.assertEqual(sorted(run), chosen['files'])
+        # the Godots of one machine
+        scope = jobs[0]['scope'].split()
+        godots = [path for part in range(1, 5) for path in files_of(*scope, '--part', f'{part}/4')]
+        self.assertEqual(sorted(godots), files_of(*scope))
 
-    def test_a_small_choice_takes_one_machine_and_none_is_left_without_a_script(self):
-        self.assertEqual(len(selector.result(['ledger3d'], self.catalog)['matrix']['include']), 1)
+    def test_small_categories_share_a_machine(self):
+        self.assertEqual([job['name'] for job in selector.result(['war_room', 'ledger3d'], self.catalog)['matrix']['include']],
+                         ['ledger3d, war_room'])
         original = selector.MACHINE_SECONDS
         selector.MACHINE_SECONDS = 0.001
         try:
-            chosen = selector.result(['ledger3d'], self.catalog)
-            self.assertEqual(len(chosen['matrix']['include']), len(chosen['files']))
+            self.assertEqual(len(selector.result(['war_room', 'ledger3d'], self.catalog)['matrix']['include']), 2)
         finally:
             selector.MACHINE_SECONDS = original
+        self.assertEqual(selector.result([], self.catalog)['matrix']['include'], [])
 
     def test_batches_pack_the_longest_suites_first_into_the_lightest_batch(self):
         times = {'a': 50, 'b': 40, 'c': 30, 'd': 20, 'e': 10}
@@ -302,7 +304,7 @@ class SelectionTests(unittest.TestCase):
 
     def test_workflow_aggregate_rejects_every_non_successful_matrix(self):
         workflow = Path('.github/workflows/tests.yml').read_text()
-        self.assertIn('${{ matrix.scope }} --part "${{ matrix.part }}"', workflow)
+        self.assertIn('./run_tests.sh ${{ matrix.scope }}\n', workflow)
         self.assertIn('fail-fast: false', workflow)
         self.assertIn('TEST_TIMEOUT_SECONDS: 2100', workflow)
         aggregate = textwrap.dedent(workflow.split('  gut-tests:', 1)[1].split('        run: |', 1)[1]
@@ -355,7 +357,7 @@ class SelectionTests(unittest.TestCase):
         self.assertIn('run-gut=true', lines)
         self.assertIn('tool-tests=true', lines)
         matrix = json.loads(lines.split('matrix=', 1)[1].splitlines()[0])
-        self.assertEqual(set(matrix['include'][0]['scope'].replace('--category ', '').split()),
+        self.assertEqual({name for entry in matrix['include'] for name in entry['name'].split(', ')},
                          set(json.loads(Path('tests/categories.json').read_text())['categories']))
 
     def test_a_part_is_one_of_n_that_all_have_scripts(self):
