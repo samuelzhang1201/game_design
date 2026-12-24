@@ -181,30 +181,21 @@ static func tints_of(tints: PackedColorArray) -> PackedVector3Array:
 	return out
 
 
-## Floats one instance takes: the 3x4 transform row by row, then custom data.
-const BUFFER_STRIDE := 16
-
-
-## Houses placed and packed for a MultiMesh: {buf: its buffer (BUFFER_STRIDE
-## floats each, the custom data the (wall, roof, trim) variant), xf: [Transform3D],
-## picks: [Vector2i]}, in row order. `seat_of` gives a row's (lowest, seat).
-static func pack(rows: Array, seat_fn: Callable, walls: int, roofs: int, trims: int = 1) -> Dictionary:
-	var buf := PackedFloat32Array()
-	buf.resize(rows.size() * BUFFER_STRIDE)
-	var xforms: Array[Transform3D] = []
-	var picks: Array[Vector2i] = []
+## Houses of `type` placed and packed for a MultiMesh, in row order. `seat_fn` gives a row's
+## (lowest, seat).
+static func pack(type: String, rows: Array, seat_fn: Callable, walls: int, roofs: int, trims: int = 1) -> Map3DHousePack:
+	var out := Map3DHousePack.new(type)
+	out.buffer.resize(rows.size() * Map3DHousePack.BUFFER_STRIDE)
 	for n in rows.size():
 		var h: Dictionary = rows[n]
 		var t := transform_of(h, (seat_fn.call(h) as Vector2).y)
-		var pick := Vector2i(variant_of(h, walls, 0), variant_of(h, roofs, 1))
-		xforms.append(t)
-		picks.append(pick)
-		var o := n * BUFFER_STRIDE
-		Map3DGeometry.write_transform(buf, o, t)
-		buf[o + 12] = float(pick.x)
-		buf[o + 13] = float(pick.y)
-		buf[o + 14] = float(variant_of(h, trims, 2))
-	return {"buf": buf, "xf": xforms, "picks": picks}
+		out.transforms.append(t)
+		var o := n * Map3DHousePack.BUFFER_STRIDE
+		Map3DGeometry.write_transform(out.buffer, o, t)
+		out.buffer[o + 12] = float(variant_of(h, walls, 0))
+		out.buffer[o + 13] = float(variant_of(h, roofs, 1))
+		out.buffer[o + 14] = float(variant_of(h, trims, 2))
+	return out
 
 
 ## The world transform of one baked row: yaw, scaled by `scale` (x also by
@@ -218,22 +209,6 @@ static func transform_of(h: Dictionary, height: float) -> Transform3D:
 	turn = turn * Basis.from_scale(Vector3(s * float(h.get("stretch", 1.0)),
 		s * height_scale, s))
 	return Transform3D(turn, Vector3(at.x, height, at.y))
-
-
-## The box round every instance of a mesh of box `mesh_box` that stands at `xforms` (at least one).
-static func box_of(xforms: Array, mesh_box: AABB) -> AABB:
-	var out: AABB = xforms[0] * mesh_box
-	for t: Transform3D in xforms.slice(1):
-		out = out.merge(t * mesh_box)
-	return out
-
-
-## The height of the highest of them, metres (a house's with the footing under its walls).
-static func tall_of(xforms: Array, mesh_box: AABB) -> float:
-	var out := 0.0
-	for t: Transform3D in xforms:
-		out = maxf(out, t.basis.y.length() * mesh_box.size.y)
-	return out
 
 
 ## Where a row of a type stands, Vector2(lowest, seat), by its table's `seat`
