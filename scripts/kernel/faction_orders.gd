@@ -152,10 +152,10 @@ static func buy(repo: DataRepository, state: GameState, params: Dictionary, gold
 		Change.OfRelationship.new(leader, who, tie, why, true)]
 
 
-## The orders the king has against the faction now, refused ones too: [{action_code, params,
-## label}]. Half of the demand only where there is a half; a member only where he sees him.
-static func offers(repo: DataRepository, state: GameState, faction: String) -> Array:
-	var out: Array = []
+## The orders the king has against the faction now, refused ones too, unchecked.
+## Half of the demand only where there is a half; a member only where he sees him.
+static func offers(repo: DataRepository, state: GameState, faction: String) -> Array[OrderOffer]:
+	var out: Array[OrderOffer] = []
 	if not is_open(repo, state, faction):
 		return out
 	var asked := demand(repo, state, faction)
@@ -170,10 +170,10 @@ static func offers(repo: DataRepository, state: GameState, faction: String) -> A
 
 
 ## The order to buy one member, with its price.
-static func split_offer(repo: DataRepository, state: GameState, faction: String, who: String) -> Dictionary:
-	return {"action_code": SPLIT, "params": {"faction": faction, "character": who},
-		"label": Msg.make("card.order.faction_split", {"character_upper": who,
-			"gold": MapRegiments.grouped(price_of(repo, state, faction, who))})}
+static func split_offer(repo: DataRepository, state: GameState, faction: String, who: String) -> OrderOffer:
+	return OrderOffer.make(SPLIT, {"faction": faction, "character": who},
+		Msg.make("card.order.faction_split", {"character_upper": who,
+			"gold": MapRegiments.grouped(price_of(repo, state, faction, who))}))
 
 
 ## The members of a house whom the king sees in a faction he can deal with, but its leader:
@@ -192,10 +192,10 @@ static func of_house(repo: DataRepository, state: GameState, family: String) -> 
 	return out
 
 
-static func __concession(faction: String, asked: Demand, terms: String) -> Dictionary:
-	return {"action_code": NEGOTIATE, "params": {"faction": faction, "terms": terms},
-		"label": Msg.make("card.order.faction_all" if terms == ALL else "card.order.faction_part",
-			{"law_label_upper": asked.law, "value_word_upper": __conceded(asked, terms)})}
+static func __concession(faction: String, asked: Demand, terms: String) -> OrderOffer:
+	return OrderOffer.make(NEGOTIATE, {"faction": faction, "terms": terms},
+		Msg.make("card.order.faction_all" if terms == ALL else "card.order.faction_part",
+			{"law_label_upper": asked.law, "value_word_upper": __conceded(asked, terms)}))
 
 
 static func __conceded(asked: Demand, terms: String) -> String:

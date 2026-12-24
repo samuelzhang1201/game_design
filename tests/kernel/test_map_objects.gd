@@ -125,12 +125,12 @@ func test_burg_card_offers_a_spy_at_its_point() -> void:
 	var realm: Dictionary = session.kernel.data.kingdoms[_player_realm()]
 	var code := String(realm["capital_burg"])
 	var card: Dictionary = Words.worded(session.kernel.data, session.kernel.state, MapCards.burg_card(session.kernel.data, session.kernel.state, code))
-	var spy: Dictionary = {}
-	for a: Dictionary in card["actions"]:
-		if String(a["action_code"]) == "SPY_SEND":
+	var spy: OrderOffer = null
+	for a: OrderOffer in card["actions"]:
+		if a.request.action_code == "SPY_SEND":
 			spy = a
-	assert_false(spy.is_empty(), "the town card offers SPY_SEND")
-	var p: Dictionary = spy["params"]
+	assert_not_null(spy, "the town card offers SPY_SEND")
+	var p := spy.request.params
 	assert_eq(Vector2(float(p["x"]), float(p["y"])), card["center"], "aimed at the town's own point")
 
 func test_province_card_is_full_at_home_and_basic_abroad() -> void:
@@ -319,18 +319,18 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 		assert_string_contains(fields["chief_good"],
 			"%d " % int((line["units"] as Dictionary).get(good, 0)))
 	var codes: Array = []
-	for a: Dictionary in raw["actions"]:
-		codes.append(String(a["action_code"]))
+	for a: OrderOffer in raw["actions"]:
+		codes.append(a.request.action_code)
 		# The demesne has no house to sell back to; every other order stands —
 		# except a building whose prerequisites are not up yet, which says so.
-		if String(a["action_code"]) == "MANOR_BUILD" and not ManorBuildings.building_prereqs(real,
-				String((a["params"] as Dictionary)["building"])).is_empty():
-			assert_eq(Msg.key_of(a["error"]), "order.refused.building_needs_first", Words.text(real, state, a["label"]))
-		elif String(a["action_code"]) == "SPY_SEND":
+		if a.request.action_code == "MANOR_BUILD" and not ManorBuildings.building_prereqs(real,
+				String(a.request.params["building"])).is_empty():
+			assert_eq(Msg.key_of(a.error), "order.refused.building_needs_first", Words.text(real, state, a.label))
+		elif a.request.action_code == "SPY_SEND":
 			# no spy rides to the crown's controlled lands.
-			assert_eq(a["error"], Msg.make("order.refused.spy_own_lands"))
-		elif String(a["action_code"]) != "MANOR_SELL":
-			assert_eq(a["error"], Msg.ok(), "%s can be given: %s" % [Words.text(real, state, a["label"]), a["error"]])
+			assert_eq(a.error, Msg.make("order.refused.spy_own_lands"))
+		elif a.request.action_code != "MANOR_SELL":
+			assert_eq(a.error, Msg.ok(), "%s can be given: %s" % [Words.text(real, state, a.label), a.error])
 	assert_has(codes, "MANOR_SELL")
 	assert_has(codes, "MANOR_BUILD")
 	assert_does_not_have(codes, "MANOR_BUY")
@@ -342,9 +342,9 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	assert_lt(takes, real.manor_buildings.size(), "and not every building: the land decides")
 	assert_eq(int(card["slots"]), ManorBuildings.slots_of(real, own))
 	assert_true((card["slot_actions"] as Array).is_empty(), "nothing to pull down yet")
-	for a: Dictionary in card["actions"]:
-		if String(a["action_code"]) == "MANOR_BUILD":
-			assert_true(String(a["label"]).ends_with("d"), "a building says how long it takes: " + String(a["label"]))
+	for a: OrderOffer in card["actions"]:
+		if a.request.action_code == "MANOR_BUILD":
+			assert_true(Words.text(real, state, a.label).ends_with("d"), "a building says how long it takes: " + Words.text(real, state, a.label))
 	# A work begun: the card carries it with its days, and a
 	# cross to stop it.
 	assert_true(ManorBuildings.start_work(real, state, own, "mill", "test"))
@@ -354,8 +354,8 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	assert_eq(String(begun["works"][0]["building"]), "mill")
 	assert_eq(int(begun["works"][0]["days_left"]), int(float(real.manor_buildings["mill"]["build_days"])))
 	assert_eq((begun["slot_actions"] as Array).size(), 1)
-	assert_eq(String(begun["slot_actions"][0]["action_code"]), "MANOR_DEMOLISH")
-	assert_eq(begun_raw["slot_actions"][0]["error"], Msg.ok())
+	assert_eq((begun["slot_actions"][0] as OrderOffer).request.action_code, "MANOR_DEMOLISH")
+	assert_eq((begun_raw["slot_actions"][0] as OrderOffer).error, Msg.ok())
 	var begun_fields: Dictionary = {}
 	for f in begun["fields"]:
 		begun_fields[String(f[0])] = String(f[1])
@@ -373,11 +373,11 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	var other: Dictionary = Words.worded(real, state, MapCards.manor_card(real, state, theirs))
 	assert_eq(String(other["known"]), "general")
 	var other_codes: Array = []
-	for a: Dictionary in other["actions"]:
-		other_codes.append(String(a["action_code"]))
+	for a: OrderOffer in other["actions"]:
+		other_codes.append(a.request.action_code)
 	# Every land card offers a spy too, after its own orders.
 	assert_eq(other_codes, ["MANOR_BUY", "SPY_SEND"])
-	assert_true(String(other["actions"][0]["label"]).begins_with("BUY — "))
+	assert_true(Words.text(real, state, (other["actions"][0] as OrderOffer).label).begins_with("BUY — "))
 	var of: Dictionary = {}
 	for f in other["fields"]:
 		of[String(f[0])] = String(f[1])
@@ -387,20 +387,20 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	# Poor: the button stays but carries its reason.
 	state.metrics["treasury"] = 0.0
 	var poor := MapCards.manor_card(real, state, theirs)   # its orders' errors are messages to test
-	assert_eq(Msg.key_of(poor["actions"][0]["error"]), "order.refused.no_gold")
+	assert_eq(Msg.key_of((poor["actions"][0] as OrderOffer).error), "order.refused.no_gold")
 	# A spy the treasury cannot afford is disabled too:
 	# SPY_SEND's "error" is ActionSystem's own answer,
 	# exactly like every other card action, not a fixed "".
-	assert_eq(String((poor["actions"][1] as Dictionary)["action_code"]), "SPY_SEND")
-	assert_eq(Msg.key_of((poor["actions"][1] as Dictionary)["error"]), "order.refused.no_gold")
+	assert_eq((poor["actions"][1] as OrderOffer).request.action_code, "SPY_SEND")
+	assert_eq(Msg.key_of((poor["actions"][1] as OrderOffer).error), "order.refused.no_gold")
 	# Abroad: basic, no orders.
 	var abroad := _manor_where(state, false, false)
 	var far: Dictionary = Words.worded(real, state, MapCards.manor_card(real, state, abroad))
 	assert_eq(String(far["known"]), "basic")
 	# No BUY out of the border's reach, but a spy still may be sent anywhere.
 	var far_codes: Array = []
-	for a: Dictionary in far["actions"]:
-		far_codes.append(String(a["action_code"]))
+	for a: OrderOffer in far["actions"]:
+		far_codes.append(a.request.action_code)
 	assert_eq(far_codes, ["SPY_SEND"])
 
 ## The card's BUILD button spends CIVIL GOODS, and a
@@ -411,30 +411,29 @@ func test_the_manor_card_prices_a_build_in_civil_goods_and_offers_to_hurry_it() 
 	state.metrics["grain"] = 100000.0
 	var own := _manor_where(state, true)
 	var card := MapCards.manor_card(real, state, own)
-	var build := {}
-	for a: Dictionary in card["actions"]:
-		if String(a["action_code"]) == "MANOR_BUILD" and String(a["params"]["building"]) == "mill":
+	var build: OrderOffer = null
+	for a: OrderOffer in card["actions"]:
+		if a.request.action_code == "MANOR_BUILD" and String(a.request.params["building"]) == "mill":
 			build = a
-	assert_false(build.is_empty(), "a mill is offered")
-	assert_string_contains(Words.text(real, state, build["label"]), "%d civil" % int(float(real.manor_buildings["mill"]["civil_cost"])),
+	assert_not_null(build, "a mill is offered")
+	assert_string_contains(Words.text(real, state, build.label), "%d civil" % int(float(real.manor_buildings["mill"]["civil_cost"])),
 		"the BUILD button prices the work in civil goods")
-	assert_does_not_have(card["actions"].map(func(a: Dictionary) -> String: return String(a["action_code"])),
+	assert_does_not_have(card["actions"].map(func(a: OrderOffer) -> String: return a.request.action_code),
 		"MANOR_RUSH", "nothing to hurry before a work is begun")
 	assert_true(ManorBuildings.start_work(real, state, own, "mill", "test"))
-	var hurry := {}
-	for a: Dictionary in MapCards.manor_actions(real, state, own):
-		if String(a["action_code"]) == "MANOR_RUSH":
+	var hurry: OrderOffer = null
+	for a: OrderOffer in MapCards.manor_actions(real, state, own):
+		if a.request.action_code == "MANOR_RUSH":
 			hurry = a
-	assert_false(hurry.is_empty(), "a work in progress can be hurried")
+	assert_not_null(hurry, "a work in progress can be hurried")
 	var per_click := int(real.bal("manor_rush_days_per_click"))
-	assert_eq(String(hurry["params"]["building"]), "mill")
-	assert_eq(int(hurry["params"]["days"]), per_click, "one press buys manor_rush_days_per_click days")
-	assert_eq(Words.text(real, state, hurry["label"]), "HURRY MILL — %dg" % (per_click * int(real.bal("build_rush_gold_per_day"))))
-	assert_eq(hurry["error"], Msg.ok(), "the order can be given: " + str(hurry["error"]))
+	assert_eq(String(hurry.request.params["building"]), "mill")
+	assert_eq(int(hurry.request.params["days"]), per_click, "one press buys manor_rush_days_per_click days")
+	assert_eq(Words.text(real, state, hurry.label), "HURRY MILL — %dg" % (per_click * int(real.bal("build_rush_gold_per_day"))))
+	assert_eq(hurry.error, Msg.ok(), "the order can be given: " + str(hurry.error))
 	# The order it carries is the one that runs.
 	var before := ManorBuildings.work_days_left(real, state, own, "mill")
-	var outcome := ActionSystem.new(real).execute(
-		ActionRequest.make("MANOR_RUSH", (hurry["params"] as Dictionary).duplicate()), state)
+	var outcome := ActionSystem.new(real).execute(hurry.request, state)
 	assert_true(outcome.ok, "the order the button carries runs")
 	assert_eq(ManorBuildings.work_days_left(real, state, own, "mill"), before - per_click, "the days came off")
 

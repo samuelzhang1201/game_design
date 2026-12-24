@@ -128,11 +128,11 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 			for m: Dictionary in _state().missives:
 				if String(m["kind"]) != "rumour":
 					continue
-				for a: Dictionary in MissiveLog.actions_of(data, _state(), m):
+				for offer in MissiveLog.actions_of(data, _state(), m):
 					var out: Dictionary = session.run(&"try_execute",
-						[ActionRequest.make(String(a["action_code"]), (a["params"] as Dictionary).duplicate(true))])
+						[offer.request])
 					assert_true(bool(out["ok"]), str(out["error"]))
-					run["house"] = String(a["params"]["house"])
+					run["house"] = String(offer.request.params["house"])
 					gut.p("day %d: summoned House %s" % [_state().absolute_day(), run["house"]])
 			return
 		var riders := _riders_seen()

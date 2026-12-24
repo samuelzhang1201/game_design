@@ -576,38 +576,33 @@ static func production_rates(repo: DataRepository, line: Dictionary) -> Array:
 	return out
 
 ## One DEMOLISH order per building standing or begun on a crown manor,
-## validated — the slot row's cross buttons. [{action_code, params,
-## building, label, refund, error}].
-static func slot_actions(repo: DataRepository, state: GameState, cell: int) -> Array:
+## checked: the slot row's cross buttons.
+static func slot_actions(repo: DataRepository, state: GameState, cell: int) -> Array[OrderOffer]:
 	if state == null or not MapManors.is_crowns(repo, state, cell):
 		return []
 	var code := MapManors.code_of(repo, cell)
-	var specs: Array = []
+	var specs: Array[OrderOffer] = []
 	var all: Array = ManorBuildings.buildings_of(state, cell)
 	for w: Dictionary in ManorBuildings.works_of(state, cell):
 		all.append(String(w["building"]))
-	var actions := ActionSystem.new(repo)
 	for b: String in all:
 		var row: Dictionary = repo.manor_buildings.get(b, {})
 		var refund := roundf(float(row.get("civil_cost", 0)) * repo.bal("manor_demolish_refund"))
-		var spec := {"action_code": "MANOR_DEMOLISH", "params": {"manor": code, "building": b},
-			"building": b, "refund": refund,
-			"label": Msg.make("card.order.demolish", {"building": b, "civil": int(refund)})}
-		spec["error"] = actions.validate(ActionRequest.make("MANOR_DEMOLISH", spec["params"]), state)
-		specs.append(spec)
+		specs.append(OrderOffer.make("MANOR_DEMOLISH", {"manor": code, "building": b},
+			Msg.make("card.order.demolish", {"building": b, "civil": int(refund)})))
+	OrderOffer.check_all(specs, repo, state)
 	return specs
 
-## The orders the crown could give for a manor, each validated: [{action_code,
-## label, params, error}]. Buy or seize what another house holds; sell or
+## The orders the crown could give for a manor, each checked. Buy or seize what another house holds; sell or
 ## build on the crown's own. Seizing appears only while manor_seize_enabled.
-static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> Array:
+static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> Array[OrderOffer]:
 	if state == null:
 		return []
 	var code := MapManors.code_of(repo, cell)
-	var specs: Array = []
+	var specs: Array[OrderOffer] = []
 	if MapManors.is_crowns(repo, state, cell):
-		specs.append({"action_code": "MANOR_SELL", "params": {"manor": code},
-			"label": Msg.make("card.order.sell", {"gold": roundi(MapManors.sell_price_of(repo, state, cell))})})
+		specs.append(OrderOffer.make("MANOR_SELL", {"manor": code},
+			Msg.make("card.order.sell", {"gold": roundi(MapManors.sell_price_of(repo, state, cell))})))
 		# The chief goods the land allows, less the one it works,
 		# ahead of the buildings: the choice the economy turns on.
 		var working := ManorFocus.focus_of(repo, state, cell)
@@ -615,8 +610,8 @@ static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> 
 			if f == working:
 				continue
 			var row_f: Dictionary = repo.manor_focus[f]
-			specs.append({"action_code": "MANOR_FOCUS", "params": {"manor": code, "focus": f},
-				"label": Msg.make("card.order.work", {"focus_upper": f, "gold": int(float(row_f["switch_cost_gold"]))})})
+			specs.append(OrderOffer.make("MANOR_FOCUS", {"manor": code, "focus": f},
+				Msg.make("card.order.work", {"focus_upper": f, "gold": int(float(row_f["switch_cost_gold"]))})))
 		# Tier by tier, and only what the manor's ground takes:
 		# a quay is not offered inland. What still needs another building is
 		# offered with the reason as its error.
@@ -633,32 +628,31 @@ static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> 
 			var row: Dictionary = repo.manor_buildings[b]
 			# A building is paid for in CIVIL GOODS, not gold, so the
 			# button says so; gold only hurries it (HURRY below).
-			specs.append({"action_code": "MANOR_BUILD", "params": {"manor": code, "building": b},
-				"label": Msg.make("card.order.build", {"building_upper": b,
-					"civil": int(float(row.get("civil_cost", 0))), "days": int(float(row.get("build_days", 0)))})})
+			specs.append(OrderOffer.make("MANOR_BUILD", {"manor": code, "building": b},
+				Msg.make("card.order.build", {"building_upper": b,
+					"civil": int(float(row.get("civil_cost", 0))), "days": int(float(row.get("build_days", 0)))})))
 		# One HURRY per work in progress: gold off the days still to run.
 		var per_click := int(repo.bal("manor_rush_days_per_click"))
 		var rush_gold := per_click * int(repo.bal("build_rush_gold_per_day"))
 		for w: Dictionary in ManorBuildings.works_of(state, cell):
 			var b_w := String(w["building"])
 			var row_w: Dictionary = repo.manor_buildings.get(b_w, {})
-			specs.append({"action_code": "MANOR_RUSH",
-				"params": {"manor": code, "building": b_w, "days": per_click},
-				"label": Msg.make("card.order.hurry", {"building_upper": b_w, "gold": rush_gold})})
+			specs.append(OrderOffer.make("MANOR_RUSH",
+				{"manor": code, "building": b_w, "days": per_click},
+				Msg.make("card.order.hurry", {"building_upper": b_w, "gold": rush_gold})))
 	else:
 		# The button says which purse pays: your own for
 		# the realm, the crown's treasury across the border.
 		var how := MapManors.purchase_kind(repo, state, cell)
 		var key := "card.order.buy_treasury" if String(how["kind"]) == "foreign" else "card.order.buy_purse"
-		specs.append({"action_code": "MANOR_BUY", "params": {"manor": code},
-			"label": Msg.make(key, {"gold": roundi(MapManors.price_of(repo, state, cell))}),
-			"short": Msg.make("card.order.buy_short", {"gold": roundi(MapManors.price_of(repo, state, cell))})})
+		var price := roundi(MapManors.price_of(repo, state, cell))
+		var buy := OrderOffer.make("MANOR_BUY", {"manor": code}, Msg.make(key, {"gold": price}))
+		buy.short = Msg.make("card.order.buy_short", {"gold": price})
+		specs.append(buy)
 		if repo.bal("manor_seize_enabled") > 0.0:
-			specs.append({"action_code": "MANOR_SEIZE", "params": {"manor": code},
-				"label": Msg.make("card.order.seize")})
-	var actions := ActionSystem.new(repo)
-	for spec: Dictionary in specs:
-		spec["error"] = actions.validate(ActionRequest.make(String(spec["action_code"]), spec["params"]), state)
+			specs.append(OrderOffer.make("MANOR_SEIZE", {"manor": code},
+				Msg.make("card.order.seize")))
+	OrderOffer.check_all(specs, repo, state)
 	return specs
 
 ## "12 — the crown 7, House Weighhouse 5": a province's manors by holder.
@@ -738,19 +732,17 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 		fields.append([reason, Msg.make(words, {
 			"change_signed": int(e["delta"]), "season": Calendar.season_name(tick),
 			"month": Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1], "year": Calendar.year_of(tick)})])
-	var actions: Array = [
-		{"action_code": "DUES_PRESS", "params": {"house": family}, "label": Msg.make("card.order.dues_press")},
-		{"action_code": "DUES_FORGIVE", "params": {"house": family}, "label": Msg.make("card.order.dues_forgive")},
-		{"action_code": "HOUSE_SUMMON", "params": {"house": family}, "label": Msg.make("card.order.summon")},
-		{"action_code": "HOUSE_SEND_HOME", "params": {"house": family}, "label": Msg.make("card.order.send_home")},
+	var actions: Array[OrderOffer] = [
+		OrderOffer.make("DUES_PRESS", {"house": family}, Msg.make("card.order.dues_press")),
+		OrderOffer.make("DUES_FORGIVE", {"house": family}, Msg.make("card.order.dues_forgive")),
+		OrderOffer.make("HOUSE_SUMMON", {"house": family}, Msg.make("card.order.summon")),
+		OrderOffer.make("HOUSE_SEND_HOME", {"house": family}, Msg.make("card.order.send_home")),
 		RealmCards.borrow_action(repo, state, family)]
 	if not loan.is_empty():
 		actions.append(RealmCards.repay_action(loan))
 	for stands: Array in FactionOrders.of_house(repo, state, family):
 		actions.append(FactionOrders.split_offer(repo, state, stands[0], stands[1]))
-	var system := ActionSystem.new(repo)
-	for a: Dictionary in actions:
-		a["error"] = system.validate(ActionRequest.make(String(a["action_code"]), a["params"]), state)
+	OrderOffer.check_all(actions, repo, state)
 	var title := Msg.make("card.house", {"house": family})
 	return {"kind": "house", "code": family, "title": title, "subtitle": "",
 		"kingdom_code": repo.resolve_realm("player_realm"), "initial": family.substr(0, 1),

@@ -539,41 +539,41 @@ func _fill_orders(card: Dictionary, known: String) -> void:
 	# The orders the card offers stand outside the full/basic split: a foreign
 	# manor on the border offers its BUY. The buildings
 	# are one dropdown, not a button apiece.
-	var builds: Array = []
-	for a: Dictionary in card.get("actions", []):
-		if String(a["action_code"]) == "MANOR_BUILD":
-			builds.append(a)
+	var builds: Array[OrderOffer] = []
+	var data := session.kernel.data
+	var state := session.kernel.state
+	for offer: OrderOffer in card.get("actions", []):
+		var code := offer.request.action_code
+		if code == "MANOR_BUILD":
+			builds.append(offer)
 			continue
 		var button := Button.new()
 		# named by what tells two orders of one code apart on a card
-		var p: Dictionary = a["params"]
-		button.name = String(a["action_code"]) + "_" + str(p.get("building", p.get("focus",
+		var p := offer.request.params
+		button.name = code + "_" + str(p.get("building", p.get("focus",
 			p.get("occasion", p.get("loan", p.get("character", p.get("terms", "")))))))
-		button.text = String(a["label"])
+		button.text = Words.text(data, state, offer.short)
 		button.focus_mode = Control.FOCUS_NONE
 		button.theme_type_variation = &"CardCommandSmall"
-		button.disabled = Words.refuses(a.get("error", ""))
-		button.tooltip_text = Words.text(session.kernel.data, session.kernel.state, a.get("error", ""))
-		if String(a["action_code"]) == "MANOR_BUY":
+		button.disabled = not offer.allowed()
+		button.tooltip_text = Words.text(data, state, offer.error)
+		if offer.short != offer.label and offer.allowed():
 			# The full label ("BUY — 1,234 gold from the crown's
 			# treasury") runs past two lines of the fixed 240 px column:
 			# a short button, the whole line as
 			# its tooltip when it is not disabled — the BUILD button's
 			# own pattern (CardSlots.add_menu).
-			button.text = String(a["short"])
-			if not button.disabled:
-				button.tooltip_text = String(a["label"])
+			button.tooltip_text = Words.text(data, state, offer.label)
 		button.text = UiPalette.command_label(button.text)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# The column's width is fixed (CLAUDE.md invariant 10): a long
 		# order wraps rather than pushing the column over the map.
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var request := ActionRequest.make(String(a["action_code"]), (a["params"] as Dictionary).duplicate())
-		button.pressed.connect(func() -> void: _give_order(request))
+		button.pressed.connect(func() -> void: _give_order(offer.request))
 		_actions.add_child(button)
 		# Foreign land's facts read "—", and the way to learn them stands
 		# close by: the spy is its first order.
-		if known == "basic" and String(a["action_code"]) == "SPY_SEND":
+		if known == "basic" and code == "SPY_SEND":
 			_actions.move_child(button, 0)
 	if not builds.is_empty():
 		card_slots.add_menu(builds, _actions)
