@@ -14,11 +14,12 @@ class MetricLine extends RefCounted:
 	var above := true
 	var bound := 0.0
 
-	func now(state: GameState) -> float:
-		return float(state.metrics.get(metric, 0.0))
+	## `figures` (metric -> figure) stands before the realm's own of today.
+	func now(state: GameState, figures: Dictionary[String, float] = {}) -> float:
+		return figures[metric] if figures.has(metric) else float(state.metrics.get(metric, 0.0))
 
-	func holds(state: GameState) -> bool:
-		return now(state) > bound if above else now(state) < bound
+	func holds(state: GameState, figures: Dictionary[String, float] = {}) -> bool:
+		return now(state, figures) > bound if above else now(state, figures) < bound
 
 
 ## The clause as a MetricLine, null when it asks something else.
@@ -34,7 +35,10 @@ static func metric_line(clause: String) -> MetricLine:
 	return out
 
 
-static func evaluate(expr: String, state: GameState, data: DataRepository) -> bool:
+## `figures` (metric -> figure): what a metric's line is held against in place of the realm's figure
+## of today (Bond.figures_for).
+static func evaluate(expr: String, state: GameState, data: DataRepository,
+		figures: Dictionary[String, float] = {}) -> bool:
 	var e := expr.strip_edges()
 	if e == "always":
 		return true
@@ -43,13 +47,13 @@ static func evaluate(expr: String, state: GameState, data: DataRepository) -> bo
 	for clause in e.split("&"):
 		var c := clause.strip_edges()
 		if c.begins_with("!"):
-			if _clause(c.substr(1).strip_edges(), state, data):
+			if _clause(c.substr(1).strip_edges(), state, data, figures):
 				return false
-		elif not _clause(c, state, data):
+		elif not _clause(c, state, data, figures):
 			return false
 	return true
 
-static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
+static func _clause(c: String, state: GameState, data: DataRepository, figures: Dictionary[String, float]) -> bool:
 	if c == "always":
 		return true
 	if c == "never":
@@ -172,7 +176,7 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 			return led[0] in state.ai_hosts[h].field_held_by)
 	var line := metric_line(c)
 	if line != null:
-		return line.holds(state)
+		return line.holds(state, figures)
 	push_error("TriggerDsl: unknown clause: " + c)
 	return false
 

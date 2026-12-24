@@ -194,7 +194,7 @@ func test_effect_ops_are_known_and_of_the_right_arity() -> void:
 	var arity := {"metric": 3, "gold": 3, "opinion": 4, "schedule": 3, "flag": 2,
 		"promise": 4, "world": 4, "rel": 5, "attribute": 5, "branch": 2, "leave_court": 3, "clear_flag": 2, "hazard": 2,
 		"manor_work": 2, "show_manor": 2, "harvest_works": 2, "decree": 3, "learn": 4,
-		"return_court": 3, "die": 3, "king_rides": 1, "bond": 3,
+		"return_court": 3, "die": 3, "king_rides": 1, "bond": 2,
 		"faction_found": 5, "faction_join": 5, "faction_commit": 5, "faction_leave": 4, "faction_end": 3}
 	for c in data.chapter_event_choices:
 		for raw in String(c["effects"]).split(";", false):
@@ -581,18 +581,8 @@ func test_the_ending_follows_the_four_figures() -> void:
 		assert_eq(String((s.event_state["scheduled"][0])["event_id"]), String(case[2]),
 			"metrics %s flags %s" % [case[0], case[1]])
 
-## The month the bond's page says it is read in (the `bond` op of C0-06).
-func __bond_month() -> int:
-	var months := {}
-	for c: Dictionary in data.chapter_event_choices:
-		for op: String in String(c["effects"]).split(";", false):
-			if op.strip_edges().begins_with("bond:"):
-				months[int(op.get_slice(":", 2))] = true
-	assert_eq(months.size(), 1, "one month on every page")
-	return months.keys()[0]
-
-
-## The bond is read in month 11 on every road: the held carts cost a month, and
+## With no matter left waiting, the chain reckons in the month whose figures decide the bond
+## (bond_month) on every road: the held carts cost a month, and
 ## a harvest on time waits it out. Each road goes from its harvest's answer.
 func test_every_road_reckons_in_the_same_month() -> void:
 	var carts_held := "c0_warden_tomas"
@@ -611,7 +601,7 @@ func test_every_road_reckons_in_the_same_month() -> void:
 		s.tick = int(next["due_tick"])
 		EventEffects.apply("branch:c0_br_reckoning", s, data, "test")
 		next = s.event_state["scheduled"].pop_back()
-		assert_eq(int(next["due_tick"]), __bond_month(), "flags %s" % [flags])
+		assert_eq(int(next["due_tick"]), int(data.bal("bond_month")), "flags %s" % [flags])
 		var known: bool = "c0_ledger_public" in flags or "c0_ledger_shown" in flags
 		assert_eq(String(next["event_id"]), "c0_12p" if known else "c0_12", "flags %s" % [flags])
 

@@ -302,13 +302,14 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 			func(r): repo.war_works[String(r["good_code"])] = {"family": String(r["family"]), "glyph": String(r["glyph"])}):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "hazard_kinds"), ["kind", "label", "months", "public", "wounds_permille",
-			"morale", "supply_loss_permille", "pace_permille", "ink", "yield_permille", "goods", "unrest", "contentment"],
+			"morale", "supply_loss_permille", "pace_permille", "ink", "yield_permille", "goods", "unrest", "contentment", "opens_reign"],
 			func(r): repo.hazard_kinds[String(r["kind"])] = {"kind": String(r["kind"]), "label": String(r["label"]), "months": int(r["months"]),
 				"public": String(r["public"]) == "1", "wounds_permille": int(r["wounds_permille"]),
 				"morale": int(r["morale"]), "supply_loss_permille": int(r["supply_loss_permille"]),
 				"pace_permille": int(r["pace_permille"]), "ink": String(r["ink"]),
 				"yield_permille": int(r["yield_permille"]), "goods": Array(String(r["goods"]).split("|", false)),
-				"unrest": float(r["unrest"]), "contentment": float(r["contentment"])}):
+				"unrest": float(r["unrest"]), "contentment": float(r["contentment"]),
+				"opens_reign": String(r["opens_reign"]) == "1"}):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "army_town_defence"), ["works", "arm", "defend_permille", "attack_permille"],
 			func(r): repo.army_town_defence["%s|%s" % [r["works"], r["arm"]]] = {
