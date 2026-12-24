@@ -59,8 +59,8 @@ func test_a_round_that_wounds_and_kills_everybody() -> void:
 		var men := MilitaryRoster.fit(s, code)
 		@warning_ignore("integer_division")
 		var dead := men / 2
-		assert_false(MilitaryRoster.transfer_units(data, s, "round " + code, [{"unit_code": code, "from": "fit", "to": "dead", "count": dead},
-			{"unit_code": code, "from": "fit", "to": "wounded", "count": men - dead}], "a round").has("error"))
+		assert_false(MilitaryRoster.transfer_units(data, s, "round " + code, [MenMove.OfUnit.new(code, "fit", "dead", dead),
+			MenMove.OfUnit.new(code, "fit", "wounded", men - dead)], "a round").has("error"))
 		assert_eq(s.military_cohorts[place].dead, 0, who)
 		assert_eq(__count(code, "dead") + __count(code, "wounded"), men, who)
 
@@ -83,8 +83,8 @@ func test_they_get_away_when_their_unit_is_taken() -> void:
 		var men := MilitaryRoster.fit(s, code)
 		var foe := __foe()
 		var request := {"capture_id": "yield", "participants": {foe: 1}, "reason": "they gave themselves up",
-			"changes": UnitRoster.cohort_ids_of(s, code).map(func(id: String) -> Dictionary:
-				return {"cohort_id": id, "from": "fit", "to": "captured_current", "count": s.military_cohorts[id].fit})}
+			"changes": UnitRoster.cohort_ids_of(s, code).map(func(id: String) -> MenMove:
+				return MenMove.OfCohort.new(id, "fit", "captured_current", s.military_cohorts[id].fit))}
 		var out := PrisonerSystem.capture(data, s, request)
 		assert_eq(out.get("personnel"), men - 1, who)
 		assert_eq(PrisonerSystem.held_counts(s, foe).total, men - 1, who)
@@ -163,7 +163,7 @@ func test_one_taken_alone_leaves_no_prisoner() -> void:
 	var place := __place_of("char_captain_hale")
 	var foe := __foe()
 	var out := PrisonerSystem.capture(data, s, {"capture_id": "alone", "participants": {foe: 1}, "named_holders": {"char_captain_hale": foe},
-		"reason": "taken", "changes": [{"cohort_id": place, "from": "fit", "to": "captured_current", "count": 1}]})
+		"reason": "taken", "changes": [MenMove.OfCohort.new(place, "fit", "captured_current", 1)]})
 	assert_eq([out.get("status"), out.get("personnel"), out.get("batch_ids")], ["applied", 0, []], str(out))
 	assert_eq(s.prisoner_batches, {})
 	assert_eq(s.military_cohorts[place].released, 1)
@@ -177,7 +177,7 @@ func test_the_chapter_plays_on_in_a_save_that_holds_them_captive() -> void:
 	for who: String in SIX:
 		data.commanders[who]["needed_until"] = ""
 		assert_false(PrisonerSystem.capture(data, s, {"capture_id": "taken " + who, "participants": {foe: 1}, "named_holders": {who: foe}, "reason": "taken",
-			"changes": [{"cohort_id": __place_of(who), "from": "fit", "to": "captured_current", "count": 1}]}).has("error"), who)
+			"changes": [MenMove.OfCohort.new(__place_of(who), "fit", "captured_current", 1)]}).has("error"), who)
 	assert_true(SaveLoad.save_game(s, path))
 	data = SuiteData.repo()
 	var events := EventSystem.new(data)
@@ -251,7 +251,7 @@ func __count(code: String, status: String) -> int:
 
 func __kill(code: String, n: int) -> void:
 	var out := MilitaryRoster.transfer_units(data, s, "round %s %d" % [code, MilitaryRoster.fit(s, code)],
-		[{"unit_code": code, "from": "fit", "to": "dead", "count": n}], "a round")
+		[MenMove.OfUnit.new(code, "fit", "dead", n)], "a round")
 	assert_false(out.has("error"), str(out.get("error")))
 
 

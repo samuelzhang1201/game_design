@@ -632,10 +632,9 @@ func redraw_live() -> void:
 	if _hud == null:
 		return
 	var st := _view.state()
-	var ink := {"crayon": [], "pen": [], "names": []}
+	var mm := px_per_mm(_view.sheet_rect().get_center())
+	var ink := WarPlanInk.new(_repo, mm)
 	var handles := PackedVector2Array()
-	var centre := _view.sheet_rect().get_center()
-	var mm := px_per_mm(centre)
 	if tool.drawing and tool.preview().size() >= 2:
 		var pts := tool.preview()
 		var gesture := String(_repo.war_plan_kinds[tool.kind]["gesture"])
@@ -643,8 +642,8 @@ func redraw_live() -> void:
 		var row := _on_screen(s, PackedVector2Array([pts[0]]) if gesture == "ring" else pts,
 			pts[0].distance_to(pts[pts.size() - 1]) if gesture == "ring" else 0.0)
 		if not row.is_empty():
-			WarPlanInk.add(_repo, ink, row, _repo.war_plan_kinds[tool.kind], row["ctrl"], float(row["r"]), mm)
-	_pending_order(ink, mm)
+			ink.add_stroke(row, row["ctrl"], float(row["r"]))
+	_pending_order(ink)
 	if not _ghost.is_empty():
 		var shown := _view.plan_key_shown()
 		if shown == int(_ghost["key"]) or _view.sheet_key() != String(_ghost["sheet"]) \
@@ -654,7 +653,7 @@ func redraw_live() -> void:
 			for g: Dictionary in _ghost["rows"]:
 				var grow := _on_screen(g["s"], g["pts"], float(g["r"]))
 				if not grow.is_empty():
-					WarPlanInk.add(_repo, ink, grow, _repo.war_plan_kinds[String(g["s"]["kind"])], grow["ctrl"], float(grow["r"]), mm)
+					ink.add_stroke(grow, grow["ctrl"], float(grow["r"]))
 	if not _drag.is_empty() and bool(_drag["moved"]) and String(_drag["mode"]) in ["stroke", "handle"] and st != null:
 		var s: Dictionary = st.war_plans[WarPlans.STROKES].get(String(_drag["id"]), {})
 		if not s.is_empty():
@@ -670,7 +669,7 @@ func redraw_live() -> void:
 				r = float(rs["r"])
 			var row := _on_screen(s, pts, r)
 			if not row.is_empty():
-				WarPlanInk.add(_repo, ink, row, _repo.war_plan_kinds[String(s["kind"])], row["ctrl"], float(row["r"]), mm)
+				ink.add_stroke(row, row["ctrl"], float(row["r"]))
 	if chosen_id.begins_with("s") and st != null:
 		var s: Dictionary = st.war_plans[WarPlans.STROKES].get(chosen_id, {})
 		if not s.is_empty():
@@ -678,7 +677,7 @@ func redraw_live() -> void:
 			if not row.is_empty():
 				handles = WarPlanTool.handles_of(_repo, row)
 	var facing := _facing_handle()
-	var look := WarRoomInk.plan_look(_repo, WarRoomInk.tooth(), mm, _view.lettering(), _view.caps_font())
+	var look := WarPlanDraw.at_scale(_repo, mm, _view.lettering(), _view.caps_font())
 	var runs: Array = []   # the supply road under the pending march, screen px
 	var exit_mark: Dictionary = {}
 	if _view.aim.aiming and not _view.rolling():
@@ -707,7 +706,7 @@ func redraw_live() -> void:
 				runs.remove_at(0)
 		elif not starts_at_town and not runs.is_empty():
 			exit_mark = _exit_mark(_view.aim.supply_town, pack[0], runs[0])
-	if ink["crayon"].is_empty() and ink["pen"].is_empty() and handles.is_empty() and facing.is_empty() and runs.is_empty():
+	if ink.is_empty() and handles.is_empty() and facing.is_empty() and runs.is_empty():
 		_hud.clear_live()
 		return
 	var hr := _repo.bal("war_plan_handle_px")
@@ -734,7 +733,7 @@ func _exit_mark(town: String, town_px: Vector2, first: PackedVector2Array) -> Di
 ## The march pending on the confirm (the view's `aim.group`, set by the order
 ## menu): each regiment's walked curve in blue crayon, the lead's an arrow
 ## with its head, the others a plain crayon line joining it (WarOrderArrows).
-func _pending_order(ink: Dictionary, mm: float) -> void:
+func _pending_order(ink: WarPlanInk) -> void:
 	if not _view.aim.aiming or _view.aim.dest.x < 0.0 or _view.aim.code == "" or _view.rolling():
 		return
 	var group: Dictionary = _view.aim.group
@@ -742,9 +741,9 @@ func _pending_order(ink: Dictionary, mm: float) -> void:
 	codes.erase(_view.aim.code)
 	codes.sort()
 	codes.push_front(_view.aim.code)
-	var lines: Array = []
+	var lines: Array[PackedVector2Array] = []
 	for code: String in codes:
 		var wps: Array = Array(_view.aim.waypoints) if code == _view.aim.code else Array(group[code])
 		lines.append(WarOrderArrows.screen_line(_repo, _view, code, _view.position_of(code), wps, _view.aim.dest))
 	# the crayon starts at the plinth's edge: a mark on the sheet never lies on a standing piece
-	WarOrderArrows.add(_repo, ink, lines, "blue", _repo.bal("war_pick_px") * 0.85, mm)
+	ink.add_march(lines, "blue", _repo.bal("war_pick_px") * 0.85)

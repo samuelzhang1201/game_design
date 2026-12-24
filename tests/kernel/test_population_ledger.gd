@@ -41,5 +41,5 @@ func test_civil_population_change_cannot_delete_reserved_people() -> void:
 	assert_eq(SaveLoad.state_hash(state), before)
 	assert_false(WorldLedger.apply(repo, state, path, -400, "civil losses", "test").has("error"))
 	assert_eq(int(WorldLedger.value_of(repo, state, path)), 600)
-	assert_false(Roster.transition(repo, state, "death", [{"cohort_id": "c", "from": "fit", "to": "dead", "count": 40}], "battle loss").has("error"))
+	assert_false(Roster.transition(repo, state, "death", [MenMove.OfCohort.new("c", "fit", "dead", 40)], "battle loss").has("error"))
 	assert_eq(int(WorldLedger.value_of(repo, state, path)), 560, "death checks the post-transition reservation")

@@ -41,7 +41,7 @@ func _recruit(id: String, count: int, person := "") -> Dictionary:
 func _release(id: String, count: int) -> void:
 	for move: Array in [["fit", "captured_current"], ["captured_current", "released"]]:
 		var result := MilitaryRoster.transition(repo, state, id + ":" + String(move[1]),
-			[{"cohort_id": id, "from": move[0], "to": move[1], "count": count}], "Test prisoner release")
+			[MenMove.OfCohort.new(id, move[0], move[1], count)], "Test prisoner release")
 		assert_false(result.has("error"), str(result))
 
 func _promise(id: String, count: int, until_day: int) -> void:

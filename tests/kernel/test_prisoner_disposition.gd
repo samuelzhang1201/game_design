@@ -24,7 +24,7 @@ func before_each() -> void:
 	BattleReport.enroll(state, state.battles[0], "source", "att")
 	var result := PrisonerSystem.capture(repo, state, {"capture_id": "capture52", "battle_id": 52,
 		"participants": {"holder": 1}, "reason": "Surrender accepted",
-		"changes": [{"cohort_id": "source", "from": "fit", "to": "captured_current", "count": 60}]})
+		"changes": [MenMove.OfCohort.new("source", "fit", "captured_current", 60)]})
 	assert_false(result.has("error"), str(result))
 	batch_id = String(result.batch_ids[0])
 	BattleReport.snapshot(repo, state, 52)
@@ -122,7 +122,7 @@ func test_exchange_is_bilateral_atomic_and_saved_replay_is_inert() -> void:
 	_add_unit("reverse", seller, 10, "commoner")
 	_add_unit("enemy_holder", buyer, 20, "commoner")
 	var capture := PrisonerSystem.capture(repo, state, {"capture_id": "reverse", "reason": "Reciprocal prisoners",
-		"participants": {"enemy_holder": 1}, "changes": [{"cohort_id": "reverse", "from": "fit", "to": "captured_current", "count": 10}]})
+		"participants": {"enemy_holder": 1}, "changes": [MenMove.OfCohort.new("reverse", "fit", "captured_current", 10)]})
 	assert_false(capture.has("error"))
 	var reverse := String(capture.batch_ids[0])
 	var proposal := _proposal("exchange")
@@ -216,7 +216,7 @@ func test_multi_holder_gross_is_apportioned_once_and_receiver_overflow_is_atomic
 	_add_unit("second_source", buyer, 2, "noble")
 	_add_unit("second_holder", seller, 20, "commoner")
 	var captured := PrisonerSystem.capture(repo, state, {"capture_id": "other", "reason": "Second capture",
-		"participants": {"second_holder": 1}, "changes": [{"cohort_id": "second_source", "from": "fit", "to": "captured_current", "count": 2}]})
+		"participants": {"second_holder": 1}, "changes": [MenMove.OfCohort.new("second_source", "fit", "captured_current", 2)]})
 	var proposal := _proposal("multi", 3)
 	proposal.money = 101
 	proposal.batches.append({"batch_id": captured.batch_ids[0], "count": 2})
@@ -262,7 +262,7 @@ func test_ransom_reference_uses_identity_wealth_and_actual_payment_capacity() ->
 	_add_unit("named_source", buyer, 1, "noble")
 	state.military_cohorts.named_source.person_id = person.id
 	var captured := PrisonerSystem.capture(repo, state, {"capture_id": "valued", "reason": "Noble capture",
-		"participants": {"holder": 1}, "changes": [{"cohort_id": "named_source", "from": "fit", "to": "captured_current", "count": 1}]})
+		"participants": {"holder": 1}, "changes": [MenMove.OfCohort.new("named_source", "fit", "captured_current", 1)]})
 	var proposal := _proposal("valuation", 3)
 	proposal.batches.append({"batch_id": captured.batch_ids[0], "count": 1, "named_ids": [person.id]})
 	state.world[_treasury(buyer)] = 100

@@ -691,7 +691,9 @@ static func _holder(state: GameState, h: String) -> Dictionary:
 ## its men, exact (__men_fields); what the crown owes it on its loans and,
 ## while one stands, the oldest one's term; then the newest entries of its log
 ## (__told), each a row named by its reason; its orders press, forgive, summon,
-## send home, borrow and, while a loan stands, repay the oldest, each validated.
+## send home, borrow and, while a loan stands, repay the oldest, each validated;
+## for each of its people in a faction the king can deal with, a row that says so
+## and the order to buy him away.
 ## {} for a family with no record. With no report of the purse, no figure of
 ## it or of its change is on the card.
 static func house_card(repo: DataRepository, state: GameState, family: String) -> Dictionary:
@@ -718,6 +720,10 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 	var loan: Dictionary = RealmCards.oldest_loan(state, family)
 	if not loan.is_empty():
 		fields.append(["due", Msg.make("card.loan_due", {"date": Calendar.date(int(loan["due_tick"]))})])
+	var in_faction := FactionOrders.of_house(repo, state, family)
+	for stands: Array in in_faction:
+		fields.append(["party", Msg.make("card.house.party", {"character": String(stands[1]),
+			"faction": DataRepository.authored(repo.factions[stands[0]], "label")})])
 	fields.append_array(__men_fields(repo, state, family))
 	for e: Dictionary in __told(repo, h["log"]):
 		var tick := int(e["tick"])
@@ -737,6 +743,8 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 		RealmCards.borrow_action(repo, state, family)]
 	if not loan.is_empty():
 		actions.append(RealmCards.repay_action(loan))
+	for stands: Array in in_faction:
+		actions.append(FactionOrders.split_offer(repo, state, stands[0], stands[1]))
 	var system := ActionSystem.new(repo)
 	for a: Dictionary in actions:
 		a["error"] = system.validate(ActionRequest.make(String(a["action_code"]), a["params"]), state)

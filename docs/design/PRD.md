@@ -79,7 +79,7 @@ Build strictly in this order; each step is independently playtestable.
 | Workstream | PRD | Weight | Done | Evidence |
 |---|---|---:|---:|---|
 | Base loop, council core, ambient events | BG, Steps 1–2, EV | 12 | 95% | Handlers and tests in place; CS-1.5 scaffolding phases missing |
-| Council politics | Steps 3–5 | 13 | 5% | No debates or courtier recruitment; the relationship graph, and Tomas's faction as far as open obstruction |
+| Council politics | Steps 3–5 | 13 | 5% | No debates or courtier recruitment, and no new ties in the relationship graph; Tomas's faction is built as far as conspiracy, with `FACTION_NEGOTIATE` and `FACTION_SPLIT`; no faction forms by itself |
 | Chapter story | Steps 6, 7, 9 | 22 | 20% | Act I (22 beats and eight variants), Act II's C0-20 to C0-22, C0-25 and C0-26, and Act III's opening (C0-30, C0-31) are built; the rest of Acts II–III, the arc tracker, stages 4–6 and the chapter close are designed in `docs/design/PROLOGUE_ACTS.md`, not built |
 | Military | Step 8 and its replacement | 20 | 65% | Battle phases P1–P5 and P6.1 merged; P6.2–P6.3 and P7 have no PR; physical cluster formations 6 of 29 tasks merged, none wired into production; known defects #716, #717 |
 | Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute; the list of extra nodes open |
@@ -137,7 +137,7 @@ Full design in `ECONOMY_SYSTEM.md`. A faction lives on its houses' money and men
 - **CS-5.3** Counters: `FACTION_NEGOTIATE`, `FACTION_SPLIT`, `CHARACTER_REWARD/PUNISH/CONFIDE`, concessions.
 - **CS-5.4** Stage-3 obstruction gets loud, explicit in-fiction signalling.
 
-*Status: CS-5.1, CS-5.2 and CS-5.4 are built for Tomas's faction, founded by C0-20 (`FactionSystem`). Not built: factions that form by themselves, and the orders of CS-5.3 but `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE`.*
+*Status: CS-5.1, CS-5.2 and CS-5.4 are built for Tomas's faction, founded by C0-20 (`FactionSystem`). CS-5.3 is built (`FactionOrders`, `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE`). Not built: factions that form by themselves.*
 
 ### Credit and diplomacy (after Step 5)
 

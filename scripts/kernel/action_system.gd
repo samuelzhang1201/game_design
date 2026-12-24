@@ -28,8 +28,8 @@ const GUILDMASTER := "char_guildmaster_tessa"
 ## retired (validate_formation says why). `executes` is what everything asks
 ## before it offers, promises or charges an order; a code leaves its list with
 ## the change that builds it.
-const UNBUILT := ["CHARACTER_INVESTIGATE", "COUNCIL_DEBATE_RULE", "COURT_MARRIAGE", "FACTION_NEGOTIATE",
-	"FACTION_SPLIT", "GUARD_ADJUST", "RECRUIT_COURTIER", "SEAT_UNLOCK"]
+const UNBUILT := ["CHARACTER_INVESTIGATE", "COUNCIL_DEBATE_RULE", "COURT_MARRIAGE",
+	"GUARD_ADJUST", "RECRUIT_COURTIER", "SEAT_UNLOCK"]
 const RETIRED := ["BATTLE_FORMATION"]
 
 static func executes(repo: DataRepository, code: String) -> bool:
@@ -236,6 +236,16 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 						return Msg.make("order.refused.nothing_owed", {"house": family})
 				_:
 					return Msg.make("order.refused.counter_bad_offer", {"house": family})
+		FactionOrders.NEGOTIATE:
+			return FactionOrders.negotiate_refusal(data, state, req.params)
+		FactionOrders.SPLIT:
+			var not_his_to_buy := FactionOrders.split_refusal(data, state, req.params)
+			if not Msg.is_ok(not_his_to_buy):
+				return not_his_to_buy
+			var price := needs + FactionOrders.price_of(data, state,
+				FactionOrders.find(data, state, str(req.params["faction"])), str(req.params["character"]))
+			if BattleOrders.available_gold(state) < price:
+				return Msg.make("order.refused.no_gold", {"action": DataRepository.authored(row, "label"), "gold": int(price)})
 		"REALM_GIFT":
 			return ForeignCourts.gift_refusal(data, state, str(req.params.get("kingdom", "")), req.params.get("gold"))
 		"TRIBUTE_SET":
@@ -462,6 +472,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 	# what the opinion drift reads: the request's params, a law's with its
 	# direction (LAW_SET's signature variants, data/realm/action_signatures.csv)
 	var sig_params := req.params
+	var decreed := {}   # LAW_SET's own such params, where the order sends a decree
 	match req.action_code:
 		"KING_MOVE":
 			var route: Array = req.params.get("route_m", []).duplicate()
@@ -740,6 +751,21 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 				"days": int(req.params["days"])}, Msg.make("outcome.carry.carry_days", {"n": int(req.params["days"])}))
 		"LAW_SET":
 			sig_params = _decree(state, effects, req)
+			decreed = sig_params
+		FactionOrders.NEGOTIATE:
+			# The demand's decree is a decree like any other, its fees with it.
+			var asked := FactionOrders.decree_of(data, state, req.params)
+			effects.append_array(OrderCosts.charge(data, state, LawSystem.ACTION, ""))
+			effects.append_array(FactionOrders.concede(data, state, req.params))
+			decreed = _decree(state, effects, ActionRequest.make(LawSystem.ACTION, asked))
+			var in_full := String(req.params["terms"]) == FactionOrders.ALL
+			_apply(state, effects, "legitimacy", data.bal("faction_concede_all_legitimacy" if in_full else "faction_concede_part_legitimacy"),
+				Msg.make("outcome.faction.gave_way" if in_full else "outcome.faction.gave_half"))
+		FactionOrders.SPLIT:
+			var who := String(req.params["character"])
+			var price := FactionOrders.price_of(data, state, FactionOrders.find(data, state, String(req.params["faction"])), who)
+			_apply(state, effects, "treasury", -price, Msg.make("outcome.faction.price", {"character": who}))
+			effects.append_array(FactionOrders.buy(data, state, req.params, price))
 		"SPY_SEND":
 			var to := Vector2(float(req.params["x"]), float(req.params["y"]))
 			var place: Variant = Intel.place_label(data, state, to)
@@ -888,9 +914,12 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 		state.cooldowns[req.action_code] = state.tick + cd
 	var drift := OpinionDrift.apply(data, state,
 		OpinionDrift.signature_for(data, req.action_code, sig_params), named)
-	if req.action_code == "LAW_SET" and not sig_params.has("resend"):
+	if req.action_code == FactionOrders.NEGOTIATE:   # the law is judged beside the bargain
+		drift.append_array(OpinionDrift.apply(data, state, OpinionDrift.signature_for(data, LawSystem.ACTION, decreed),
+			DataRepository.label_of_code(data.actions, LawSystem.ACTION)))
+	if not decreed.is_empty() and not decreed.has("resend"):
 		drift.append_array(DevelopmentSystem.decree_opinions(data, state,
-			String(sig_params["law"]), String(sig_params["value"])))
+			String(decreed["law"]), String(decreed["value"])))
 	for pr in state.promises:
 		if String(pr["status"]) != "open":
 			continue

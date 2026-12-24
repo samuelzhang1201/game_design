@@ -10,18 +10,27 @@ var data: DataRepository
 func before_all() -> void:
 	data = SuiteData.repo()
 
-## The codes `execute` has a branch for: its match arms, and the prisoner codes
-## it hands on whole.
+## The codes `execute` has a branch for: its match arms, each a code or a class's
+## constant holding one, and the prisoner codes it hands on whole.
 func _executed_codes() -> Dictionary:
 	var source := SourceCode.of("res://scripts/kernel/action_system.gd")
 	var body := source.substr(source.find("\nfunc execute("))
-	var arm := RegEx.create_from_string("(?m)^\\t\\t\"[A-Z_]+\"(, \"[A-Z_]+\")*:\\s*$")
-	var code := RegEx.create_from_string("[A-Z_]+")
+	var one := "(?:\"[A-Z_]+\"|[A-Z][A-Za-z0-9]*\\.[A-Z_]+)"
+	var arm := RegEx.create_from_string("(?m)^\\t\\t%s(?:, %s)*:\\s*$" % [one, one])
+	var code := RegEx.create_from_string("\"([A-Z_]+)\"|([A-Z][A-Za-z0-9]*)\\.([A-Z_]+)")
 	var out := {"PRISONER_PROPOSE": true, "PRISONER_RESPOND": true, "PRISONER_SETTLE": true}
 	for found: RegExMatch in arm.search_all(body):
 		for name: RegExMatch in code.search_all(found.get_string()):
-			out[name.get_string()] = true
+			out[name.get_string(1) if name.get_string(1) != "" else _constant(name.get_string(2), name.get_string(3))] = true
 	return out
+
+## The string a class of the project holds under `constant`.
+func _constant(of_class: String, constant: String) -> String:
+	for entry: Dictionary in ProjectSettings.get_global_class_list():
+		if entry["class"] == of_class:
+			return String((load(entry["path"]) as Script).get_script_constant_map()[constant])
+	fail_test("no class %s" % of_class)
+	return ""
 
 func _not_executed() -> Array:
 	return ActionSystem.UNBUILT + ActionSystem.RETIRED

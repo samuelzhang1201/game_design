@@ -52,7 +52,7 @@ func test_battle_retains_general_then_replaces_an_incapacitated_one() -> void:
 	assert_eq(battle.commanders.att, incumbent)
 	var incumbent_cohort := String(state.military_rosters[codes[0]].commander_cohort_id)
 	assert_false(MilitaryRoster.transition(repo, state, "general:captured", [
-		{"cohort_id": incumbent_cohort, "from": "fit", "to": "captured_current", "count": 1}], "General captured in battle").has("error"))
+		MenMove.OfCohort.new(incumbent_cohort, "fit", "captured_current", 1)], "General captured in battle").has("error"))
 	assert_false(BattleCommand.update_battle(repo, state, battle).has("error"))
 	assert_ne(battle.commanders.att, incumbent)
 
@@ -88,7 +88,7 @@ func test_delivered_march_waits_for_a_valid_commander() -> void:
 	for id: String in roster.cohort_ids:
 		if state.military_cohorts[id].person_id == person: named = id
 	assert_false(MilitaryRoster.transition(repo, state, "commander-hurt", [
-		{"cohort_id": named, "from": "fit", "to": "wounded", "count": 1}], "commander wounded").has("error"))
+		MenMove.OfCohort.new(named, "fit", "wounded", 1)], "commander wounded").has("error"))
 	var before: Dictionary = state.regiments[code].duplicate(true)
 	var courier := {"target": code, "id": 999}
 	var order := {"action_code": "ARMY_MARCH", "dest_x_m": 12345, "dest_y_m": 67890}
@@ -194,7 +194,7 @@ func test_departure_eligibility_is_pure_and_casualty_removes_it() -> void:
 	assert_true(MilitaryCommanders.eligible_for_unit(repo, state, code, officer))
 	assert_eq(state.to_dict(), saved)
 	assert_false(MilitaryRoster.transition(repo, state, "depart:captured", [
-		{"cohort_id": roster.commander_cohort_id, "from": "fit", "to": "captured_current", "count": 1}], "Commander captured before departure").has("error"))
+		MenMove.OfCohort.new(roster.commander_cohort_id, "fit", "captured_current", 1)], "Commander captured before departure").has("error"))
 	saved = state.to_dict()
 	assert_false(MilitaryCommanders.eligible_for_unit(repo, state, code, officer))
 	assert_eq(state.to_dict(), saved)

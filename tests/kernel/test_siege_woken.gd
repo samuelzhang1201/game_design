@@ -103,7 +103,7 @@ func test_the_woken_unit_returns_with_its_losses() -> void:
 	var code := String(f.seat)
 	var living := MilitaryRoster.living(s, code)
 	var died := MilitaryRoster.transfer_units(repo, s, "test:deaths",
-		[{"unit_code": code, "from": "fit", "to": "dead", "count": 10}], "test: ten fall on the walls")
+		[MenMove.OfUnit.new(code, "fit", "dead", 10)], "test: ten fall on the walls")
 	assert_false(died.has("error"), str(died))
 	assert_eq(TownMilitia.send_back(repo, s), [], "not while its siege runs")
 	s.sieges.erase(f.id)

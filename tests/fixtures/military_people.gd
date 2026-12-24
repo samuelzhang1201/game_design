@@ -11,8 +11,7 @@ static func count(state: GameState, code: String, status: String) -> int:
 static func move(repo: DataRepository, state: GameState, code: String, from: String, to: String, count_value: int, token: String) -> Dictionary:
 	if count_value == 0:
 		return {"status": "unchanged"}
-	return Roster.transfer_units(repo, state, token, [{"unit_code": code, "from": from,
-		"to": to, "count": count_value}], "Personnel fixture: " + token)
+	return Roster.transfer_units(repo, state, token, [MenMove.OfUnit.new(code, from, to, count_value)], "Personnel fixture: " + token)
 
 static func enlist(repo: DataRepository, state: GameState, code: String, people: int, token: String) -> Dictionary:
 	var unit: Dictionary = state.army_roster[code]

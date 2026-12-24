@@ -221,15 +221,15 @@ func plan_for(repo: DataRepository, state: GameState, row: Dictionary, viewport:
 	var rect: Rect2 = row["rect"]
 	var size := fit_size(int(repo.bal("war_plan_texture_px")), rect)
 	var table_w := WarRoomTable.width_for(repo, row)
-	var strokes := WarPlanInk.strokes(repo, state, row, size.x, table_w, hidden)
-	if __nothing(strokes):
+	var ink := WarPlanInk.strokes(repo, state, row, size.x, table_w, hidden)
+	if ink.is_empty():
 		plan = {"sheet": sheet, "key": key, "hidden": hidden, "tex": __blank_layer()}
 		return plan["tex"]
 	_gen += 1
 	var gen := _gen
 	viewport.size = size
 	var mm := float(size.x) / (table_w * 1000.0)
-	painter.paint_plan(strokes, plan_look(repo, tooth(), mm, font, caps))
+	painter.paint_plan(ink, WarPlanDraw.at_scale(repo, mm, font, caps))
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await frame_done
 	if gen != _gen:
@@ -242,21 +242,3 @@ func plan_for(repo: DataRepository, state: GameState, row: Dictionary, viewport:
 	img.generate_mipmaps()
 	plan = {"sheet": sheet, "key": key, "hidden": hidden, "tex": ImageTexture.create_from_image(img)}
 	return plan["tex"]
-
-
-## The wax crayon's tooth (GameArt.WAR_PLAN_ART "wax_tooth"): a seamless
-## noise whose alpha is where the wax took; null draws the crayon flat.
-static func tooth() -> Texture2D:
-	return GameArt.table(GameArt.WAR_PLAN_ART).of("wax_tooth") as Texture2D
-
-
-## WarPlanDraw's look at `mm` px a table millimetre.
-static func plan_look(repo: DataRepository, tooth_tex: Texture2D, mm: float, font: Font, caps: Font) -> Dictionary:
-	var pal := repo.war_palette
-	var cells := float(tooth_tex.get_width()) if tooth_tex != null else 1.0
-	return {"colours": {"blue": pal["plan_blue"], "red": pal["plan_red"], "ink": pal["ink"],
-			"blue_draft": pal.get("plan_blue_draft", pal["plan_blue"])},
-		"edges": {"blue_draft": pal.get("pencil", Color.GRAY)},
-		"tooth": tooth_tex, "tooth_uv": repo.bal("war_plan_tooth_scale") / maxf(mm, 0.0001) / cells,
-		"edge_dark": repo.bal("war_plan_edge_dark"), "edge_px": maxf(repo.bal("war_plan_edge_mm") * mm, 1.0),
-		"font": font, "caps": caps, "halo": pal.get("parchment", Color.WHITE)}
