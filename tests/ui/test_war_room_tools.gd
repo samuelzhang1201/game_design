@@ -377,7 +377,7 @@ func test_a_red_arrow_for_two_selected_pieces_draws_two() -> void:
 	var arrows: Array = session.kernel.state.war_plans.strokes.values().filter(
 		func(s: WarPlans.Stroke) -> bool: return s.kind == "arrow")
 	assert_eq(arrows.size(), 2, "one arrow a host")
-	assert_eq((view.plan_input()._ghost["strokes"] as Array).size(), 2, "both arrows stay drawn until painted")
+	assert_eq(view.plan_input()._ghost.strokes.size(), 2, "both arrows stay drawn until painted")
 	var starts: Dictionary = {}
 	for s: WarPlans.Stroke in arrows:
 		starts[s.of] = s.points_px(session.kernel.data)[0]
@@ -622,7 +622,7 @@ func test_a_supply_road_inside_the_sheet_has_no_exit_mark() -> void:
 	view.plan_input().redraw_live()
 	var hud := view.get_node("%PlanHud") as WarPlanHud
 	assert_eq(hud.runs().size(), 1)
-	assert_true(hud.exit_mark().is_empty())
+	assert_null(hud.exit_mark())
 
 
 func test_a_supply_road_from_off_the_sheet_ends_at_its_edge_with_the_towns_name() -> void:
@@ -642,9 +642,9 @@ func test_a_supply_road_from_off_the_sheet_ends_at_its_edge_with_the_towns_name(
 		for p in run:
 			assert_true(_in_quad(view, p), "no gold on the oak: " + str(p))
 	var mark := hud.exit_mark()
-	assert_false(mark.is_empty())
-	assert_string_contains(String(mark["text"]), String(b["label"]))
-	assert_string_contains(String(mark["text"]), String(WarSheets.series(session.kernel.data)[WarSheets.sheet_of(session.kernel.data, from)]["id"]))
+	assert_not_null(mark)
+	assert_string_contains(mark.text, String(b["label"]))
+	assert_string_contains(mark.text, String(WarSheets.series(session.kernel.data)[WarSheets.sheet_of(session.kernel.data, from)]["id"]))
 
 
 func test_the_confirm_does_not_cover_the_margin_slip() -> void:

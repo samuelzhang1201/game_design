@@ -67,8 +67,8 @@ func bind(screen: Control, view: WarRoomView, menu: PopupMenu, form: WarPlanForm
 		_write(&"move_plan_piece", [id, to, facing], func(done: Variant) -> void:
 			if not done:
 				_view.refresh_plans()))   # refused (the sea): the piece goes back
-	_input.stroke_reshaped.connect(func(id: String, pts: PackedVector2Array, r: float) -> void:
-		_write(&"reshape_plan", [id, pts, r]))
+	_input.stroke_reshaped.connect(func(id: String, shape: WarPlanTool.Shape) -> void:
+		_write(&"reshape_plan", [id, shape.pts, shape.r]))
 	_input.stroke_shifted.connect(func(id: String, offset: Vector2) -> void:
 		_write(&"shift_plan", [id, offset]))
 	_input.scraped.connect(_remove)
@@ -279,29 +279,26 @@ func _on_placed(arm: String, heads: int, side: String) -> void:
 	_write(&"place_plan_piece", [arm, heads, side, _form_at, facing])
 
 
-func _on_drawn(d: Dictionary) -> void:
-	var kind := String(d["kind"])
-	var name := session.kernel.state.war_plans.next_name(session.kernel.data, kind)
-	var flip := _facing(String(d["colour"]), d["pts"]) if bool(session.kernel.data.war_plan_kinds[kind]["teeth"]) else -1
-	var pts: PackedVector2Array = d["pts"]
-	_write(&"draw_plan", [kind, String(d["colour"]), pts, float(d["r"]), name, false, flip, String(d.get("of", ""))],
-		func(done: Variant) -> void: _on_stroke_drawn(String(done), d, kind, name))
+func _on_drawn(d: WarPlanTool.Drawn) -> void:
+	var name := session.kernel.state.war_plans.next_name(session.kernel.data, d.kind)
+	var flip := _facing(d.colour, d.shape.pts) if bool(session.kernel.data.war_plan_kinds[d.kind]["teeth"]) else -1
+	_write(&"draw_plan", [d.kind, d.colour, d.shape.pts, d.shape.r, name, false, flip, d.of],
+		func(done: Variant) -> void: _on_stroke_drawn(String(done), d, name))
 
 
 ## The kernel's answer to a stroke: its id, or "" when refused.
-func _on_stroke_drawn(id: String, d: Dictionary, kind: String, name: String) -> void:
+func _on_stroke_drawn(id: String, d: WarPlanTool.Drawn, name: String) -> void:
 	if not is_instance_valid(_view) or not _view.is_inside_tree():
 		return   # the room was put away before the kernel answered
 	if id == "":
-		var why: Variant = session.kernel.state.war_plans.stroke_refusal(session.kernel.data, kind, String(d["colour"]), d["pts"], float(d["r"]), name)
+		var why: Variant = session.kernel.state.war_plans.stroke_refusal(session.kernel.data, d.kind, d.colour, d.shape.pts, d.shape.r, name)
 		if not Msg.is_ok(why):
 			session.publish_news(why)
 		return
-	if d.has("codes") and not (d["codes"] as Array).is_empty():
-		_plant_front(id, d["codes"])
+	if not d.codes.is_empty():
+		_plant_front(id, d.codes)
 	if name != "":
-		var pts: PackedVector2Array = d["pts"]
-		var at: Variant = _view.screen_pos_of_px(pts[pts.size() - 1])
+		var at: Variant = _view.screen_pos_of_px(d.shape.pts[-1])
 		if at != null:
 			_name.open_at(id, name, _origin() + (at as Vector2), _bounds(), int(session.kernel.data.bal("war_plan_name_chars")))
 
@@ -394,20 +391,22 @@ func key(event: InputEventKey) -> bool:
 		return true
 	if command and event.keycode == KEY_Z:
 		_input.tool.own(session.kernel.state.get_instance_id())
-		var now_of := func(e: Dictionary) -> Dictionary:
-			if e.has("drafts"):
-				return {"drafts": _drafts_of(e["drafts"].keys()), "expect": e["drafts"]}
-			return {"plans": session.kernel.state.war_plans.clone()}
+		var now_of := func(e: WarPlanTool.Step) -> WarPlanTool.Step:
+			if e.plans != null:
+				return WarPlanTool.Step.of_plans(session.kernel.state.war_plans.clone())
+			return WarPlanTool.Step.of_drafts(_drafts_of(e.drafts.keys()), e.drafts)
 		# a march's step holds only while its drafts are as it left them
-		var holds := func(e: Dictionary) -> bool:
-			return not e.has("drafts") or _drafts_stand(e["expect"])
-		var back: Dictionary = _input.tool.redo(now_of, holds) if event.shift_pressed else _input.tool.undo(now_of, holds)
-		if back.has("stale"):
+		var holds := func(e: WarPlanTool.Step) -> bool:
+			return e.plans != null or _drafts_stand(e.expect)
+		var back := _input.tool.redo(now_of, holds) if event.shift_pressed else _input.tool.undo(now_of, holds)
+		if back == null:
+			return true
+		if back.stale:
 			session.publish_news(Msg.make("ui.war.plan.nothing_to_undo"))
-		elif back.has("plans"):
-			session.send(&"restore_plans", [back["plans"]])
-		elif back.has("drafts"):
-			session.send(&"restore_drafts", [back["drafts"]])
+		elif back.plans != null:
+			session.send(&"restore_plans", [back.plans])
+		else:
+			session.send(&"restore_drafts", [back.drafts])
 		return true
 	if command:
 		return false

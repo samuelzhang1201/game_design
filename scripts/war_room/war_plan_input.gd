@@ -15,10 +15,10 @@ extends RefCounted
 ## which hands them here. The live stroke is WarPlanHud's. It only says what was
 ## done; the screen writes it. Never reaches the session.
 
-signal drawn(stroke: Dictionary)                       # {kind, colour, pts (pack px), r, of}
+signal drawn(stroke: WarPlanTool.Drawn)
 signal order_drawn(codes: Array, samples: PackedVector2Array, tol: float)   # pack px, the smoothing's tolerance
 signal piece_moved(id: String, to_px: Vector2, facing_deg: int)
-signal stroke_reshaped(id: String, pts: PackedVector2Array, r: float)
+signal stroke_reshaped(id: String, shape: WarPlanTool.Shape)
 signal stroke_shifted(id: String, offset: Vector2)
 signal stroke_faced(id: String, flip: int)
 signal chosen(id: String)                              # a supposed piece or a stroke; "" none
@@ -31,6 +31,56 @@ signal selection_changed
 const PIECE := "piece"
 const SCRAPE := "scrape"
 
+
+## The hand's press: a drag once it has gone war_rake_min_px, else a click.
+class Drag extends RefCounted:
+	var from := Vector2.ZERO   # screen px
+	var moved := false
+	var shift := false
+
+
+## A box dragged on open table.
+class Box extends Drag:
+	var to := Vector2.ZERO   # screen px
+	var side := ""           # whose pieces it takes, "" ours first, else theirs
+	var choose := ""         # the stroke pressed, which a click chooses; "" none
+
+	func rect() -> Rect2:
+		return Rect2(from, Vector2.ZERO).expand(to)
+
+
+## Something of the plans carried: a supposed piece, a stroke by its line or by a
+## handle, or a front's facing arrow.
+class Carry extends Drag:
+	enum What { PIECE, LINE, HANDLE, FACING }
+	var what := What.PIECE
+	var id := ""
+	var handle := WarPlanTool.Hit.LINE
+	var from_pack := Vector2.ZERO
+	var to_pack := Vector2.ZERO
+	var facing := 0   # a piece's, whole degrees
+
+	func _init(p_what: What, p_id: String, at: Vector2, pack: Vector2) -> void:
+		what = p_what
+		id = p_id
+		from = at
+		from_pack = pack
+		to_pack = pack
+
+	func offset() -> Vector2:
+		return to_pack - from_pack
+
+	## Whether a stroke's ink goes with it.
+	func has_ink() -> bool:
+		return what in [What.LINE, What.HANDLE]
+
+
+## Strokes just let go, drawn live until the plan layer shows them.
+class Ghost extends RefCounted:
+	var strokes: Array[WarPlans.Stroke] = []
+	var sheet := ""
+	var key := 0   # WarPlanInk.cache_key of the plans that hold them
+
 var tool: WarPlanTool
 var action := ""        # PIECE or SCRAPE in hand, else ""
 var chosen_id := ""
@@ -41,16 +91,14 @@ var sel: Array = []
 var _view: WarRoomView
 var _repo: DataRepository
 var _hud: WarPlanHud
-var _drag: Dictionary = {}
+var _drag: Drag = null
 var _click_from := Vector2.ZERO
 var _click_shift := false
 var _click_far := 0.0   # the farthest the stick has gone from its press (a click stays under war_rake_min_px)
 var _pending_choose := ""   # an unchosen stroke pressed with the hand: a click chooses it, a drag pans
 var _pending_from := Vector2.ZERO
 var _order := false     # the stroke being drawn is the selection's march
-## The stroke just let go (pack px), drawn live until the plan layer shows it:
-## {s: the stroke's row, pts, r, key (WarPlanInk.cache_key once written)}; {} none.
-var _ghost: Dictionary = {}
+var _ghost: Ghost = null
 
 
 func setup(view: WarRoomView, repo: DataRepository, hud: WarPlanHud) -> void:
@@ -147,10 +195,11 @@ func put_down() -> bool:
 	var held := tool.in_hand() or action != ""
 	tool.put_down()
 	action = ""
-	if not _drag.is_empty() and bool(_drag.get("moved", false)) and String(_drag["mode"]) in ["stroke", "handle"]:
-		_keep_ghost_of([String(_drag["id"])])   # back at its place until the layer shows it again
+	var carry := _drag as Carry
+	if carry != null and carry.moved and carry.has_ink():
+		_keep_ghost_of([carry.id])   # back at its place until the layer shows it again
 		_view.hide_plan_stroke("")
-	_drag = {}
+	_drag = null
 	_order = false
 	redraw_live()
 	if held:
@@ -222,8 +271,8 @@ func _press(mb: InputEventMouseButton) -> bool:
 	var pos := mb.position
 	var pack := _view.pack_at(pos)
 	_pending_choose = ""
-	if not _drag.is_empty():   # a drag whose release was lost
-		_drag = {}
+	if _drag != null:   # a drag whose release was lost
+		_drag = null
 		_view.hide_plan_stroke("")
 	if tool.in_hand():
 		if pack.x < 0.0:
@@ -249,38 +298,45 @@ func _press(mb: InputEventMouseButton) -> bool:
 	var radius := _repo.bal("war_pick_px")
 	var pid := _view.plan_pieces().pick(_view.camera(), _view.window_scale(), pos, radius)
 	var hint := "" if pid != "" else hint_at(pos)
-	var hit := {} if pid != "" or hint != "" else WarPlanTool.hit(_repo, strokes_on_screen(), pos, chosen_id, radius)
+	var hit: WarPlanTool.Hit = null if pid != "" or hint != "" else WarPlanTool.hit(_repo, strokes_on_screen(), pos, chosen_id, radius)
 	if action == SCRAPE:
-		var gone := pid if pid != "" and tool.side != "blue" else String(hit.get("id", ""))
+		var gone := pid if pid != "" and tool.side != "blue" else (hit.id if hit != null else "")
 		if gone == "" or (gone.begins_with("s") and not _scrapes(gone)):
 			return false
 		scraped.emit(gone)
 		return true
 	if pid != "":
-		_drag = {"mode": "piece", "id": pid, "from": pos, "from_pack": pack, "moved": false, "shift": mb.shift_pressed}
+		_drag = Carry.new(Carry.What.PIECE, pid, pos, pack)
+		_drag.shift = mb.shift_pressed
 		return true
 	if hint != "":
 		select("red", [hint], mb.shift_pressed)
 		return true
 	var facing := _facing_handle()
-	if not facing.is_empty() and (facing["at"] as Vector2).distance_to(pos) <= _repo.bal("war_plan_facing_px"):
-		_drag = {"mode": "facing", "id": chosen_id, "from": pos, "from_pack": pack, "moved": false}
+	if facing != null and facing.at.distance_to(pos) <= _repo.bal("war_plan_facing_px"):
+		_drag = Carry.new(Carry.What.FACING, chosen_id, pos, pack)
 		return true
-	var unchosen := not hit.is_empty() and int(hit["handle"]) < 0 and String(hit["id"]) != chosen_id
+	var unchosen := hit != null and hit.handle == WarPlanTool.Hit.LINE and hit.id != chosen_id
 	# a row lit (nothing in hand) or Shift: a drag from open table boxes
 	var boxing := (mb.shift_pressed or tool.side != "") and pack.x >= 0.0
 	if unchosen and not boxing:
-		_pending_choose = String(hit["id"])   # only the chosen stroke is carried: the press pans, a click chooses
+		_pending_choose = hit.id   # only the chosen stroke is carried: the press pans, a click chooses
 		_pending_from = pos
 		return false
-	if not hit.is_empty() and not unchosen:
-		_drag = {"mode": "handle" if int(hit["handle"]) >= 0 else "stroke", "id": String(hit["id"]),
-			"handle": int(hit["handle"]), "from": pos, "from_pack": pack, "moved": false, "to_pack": pack}
+	if hit != null and not unchosen:
+		var carry := Carry.new(Carry.What.LINE if hit.handle == WarPlanTool.Hit.LINE else Carry.What.HANDLE, hit.id, pos, pack)
+		carry.handle = hit.handle
+		_drag = carry
 		return true
 	if boxing:
 		# a click (no drag) chooses the stroke pressed, else is the open table's click
-		_drag = {"mode": "box", "from": pos, "to": pos, "moved": false, "add": mb.shift_pressed,
-			"side": tool.side, "choose": String(hit["id"]) if unchosen else ""}
+		var box := Box.new()
+		box.from = pos
+		box.to = pos
+		box.shift = mb.shift_pressed
+		box.side = tool.side
+		box.choose = hit.id if unchosen else ""
+		_drag = box
 		return true
 	if chosen_id != "":
 		choose("")
@@ -302,23 +358,25 @@ func _motion(mm: InputEventMouseMotion) -> bool:
 			_view.order_aimed.emit(String(sel[0]), pack, mm.position)
 		redraw_live()
 		return true
-	if _drag.is_empty():
+	if _drag == null:
 		return false
-	if not bool(_drag["moved"]) and mm.position.distance_to(_drag["from"]) < _repo.bal("war_rake_min_px"):
+	if not _drag.moved and mm.position.distance_to(_drag.from) < _repo.bal("war_rake_min_px"):
 		return true
-	if not bool(_drag["moved"]) and String(_drag["mode"]) in ["stroke", "handle"]:
-		_view.hide_plan_stroke(String(_drag["id"]))   # carried live: the table's own copy goes
-	_drag["moved"] = true
-	if String(_drag["mode"]) == "box":
-		_drag["to"] = mm.position
+	var starts := not _drag.moved
+	_drag.moved = true
+	if _drag is Box:
+		(_drag as Box).to = mm.position
 		_view.redraw_marks()
 		return true
+	var carry := _drag as Carry
+	if starts and carry.has_ink():
+		_view.hide_plan_stroke(carry.id)   # carried live: the table's own copy goes
 	if pack.x < 0.0:
 		return true
-	_drag["to_pack"] = pack
-	if String(_drag["mode"]) == "piece":
-		_drag["facing"] = WarPlanPieces.facing_of(pack - (_drag["from_pack"] as Vector2))
-		_view.plan_pieces().follow(String(_drag["id"]), pack, int(_drag["facing"]))
+	carry.to_pack = pack
+	if carry.what == Carry.What.PIECE:
+		carry.facing = WarPlanPieces.facing_of(carry.offset())
+		_view.plan_pieces().follow(carry.id, pack, carry.facing)
 	redraw_live()
 	return true
 
@@ -337,38 +395,31 @@ func _release(mb: InputEventMouseButton) -> bool:
 		var order := _order
 		_order = false
 		redraw_live()
-		if dr.is_empty():
+		if dr == null:
 			return true
 		if order:
 			_view.hover_cleared.emit()
 			var marching := sel.filter(func(c: Variant) -> bool: return not naval(String(c)))
 			if marching.is_empty():
 				return true
-			order_drawn.emit(marching, (dr["samples"] as PackedVector2Array) if not mb.shift_pressed \
-				else PackedVector2Array([dr["samples"][0], dr["samples"][dr["samples"].size() - 1]]), _repo.bal("war_order_fit_px") / maxf(per, 0.0001))
+			order_drawn.emit(marching, dr.samples if not mb.shift_pressed \
+				else PackedVector2Array([dr.samples[0], dr.samples[dr.samples.size() - 1]]), _repo.bal("war_order_fit_px") / maxf(per, 0.0001))
 			if _view.aim.aiming:
 				tool.put_down()   # the blue arrow is laid down once its march is drawn
 				tool_changed.emit()
 		else:
 			var before: Array = _view.state().war_plans.strokes.keys()
-			if String(dr["kind"]) == "front" and String(dr.get("colour", "")) == "blue" and not sel.is_empty():
+			if dr.kind == "front" and dr.colour == "blue" and not sel.is_empty():
 				# a blue front with our regiments chosen posts them along it;
 				# fleets alone: the mark only
 				var land := sel.filter(func(c: Variant) -> bool: return not naval(String(c)))
 				if land.is_empty():
 					refused.emit(Msg.make("ui.war.input.fleets_on_map"))
 				else:
-					dr["codes"] = land.duplicate()
-			if String(dr["kind"]) == "arrow" and not sel.is_empty():
+					dr.codes.assign(land)
+			if dr.kind == "arrow" and not sel.is_empty():
 				for id: Variant in sel:   # a red arrow for each host selected, drawn from its own spot
-					var one := dr.duplicate()
-					var pts: PackedVector2Array = (dr["pts"] as PackedVector2Array).duplicate()
-					var spot: Variant = _spot_of(String(id))
-					if spot != null:
-						pts[0] = spot
-					one["pts"] = pts
-					one["of"] = String(id)
-					drawn.emit(one)
+					drawn.emit(dr.for_host(String(id), _spot_of(String(id))))
 			else:
 				drawn.emit(dr)
 			_keep_ghost_of(_view.state().war_plans.strokes.keys().filter(
@@ -382,51 +433,58 @@ func _release(mb: InputEventMouseButton) -> bool:
 			choose(pend)
 			_view.forget_press()
 		return false
-	if _drag.is_empty():
+	if _drag == null:
 		return false
 	var d := _drag
-	_drag = {}
-	if String(d["mode"]) == "box":
-		_view.redraw_marks()
-		if bool(d["moved"]):
-			_box(Rect2(d["from"], Vector2.ZERO).expand(d["to"]), String(d.get("side", "")), bool(d.get("add", false)))
-		elif String(d.get("choose", "")) != "":
-			choose(String(d["choose"]))
-		elif not bool(d.get("add", false)):
-			if chosen_id != "":
-				choose("")
-			_view.click_through(mb.position, false)   # a plain click on open table: the view's pick
-		return true
-	var id := String(d["id"])
-	if not bool(d["moved"]):
-		if String(d["mode"]) == "facing":
-			stroke_faced.emit(id, _flip_of(id) ^ 1)
-			return true
-		choose(id)
-		if id.begins_with("p"):
-			select("red", [id], bool(d.get("shift", false)))
-		return true
-	var to: Vector2 = d.get("to_pack", d["from_pack"])
-	match String(d["mode"]):
-		"piece":
-			piece_moved.emit(id, to, int(d.get("facing", 0)))
-		"stroke":
-			stroke_shifted.emit(id, to - (d["from_pack"] as Vector2))
-			_keep_ghost_of([id])
-		"facing":
-			var s: WarPlans.Stroke = _view.state().war_plans.strokes.get(id)
+	_drag = null
+	if d is Box:
+		_end_box(d, mb.position)
+	elif d.moved:
+		_end_carry(d)
+	else:
+		_click_carried(d)
+	return true
+
+
+func _end_box(box: Box, at: Vector2) -> void:
+	_view.redraw_marks()
+	if box.moved:
+		_box(box.rect(), box.side, box.shift)
+	elif box.choose != "":
+		choose(box.choose)
+	elif not box.shift:
+		if chosen_id != "":
+			choose("")
+		_view.click_through(at, false)   # a plain click on open table: the view's pick
+
+
+func _click_carried(c: Carry) -> void:
+	if c.what == Carry.What.FACING:
+		stroke_faced.emit(c.id, _flip_of(c.id) ^ 1)
+		return
+	choose(c.id)
+	if c.what == Carry.What.PIECE:
+		select("red", [c.id], c.shift)
+
+
+func _end_carry(c: Carry) -> void:
+	var s: WarPlans.Stroke = _view.state().war_plans.strokes.get(c.id)   # null for a piece
+	match c.what:
+		Carry.What.PIECE:
+			piece_moved.emit(c.id, c.to_pack, c.facing)
+		Carry.What.LINE:
+			stroke_shifted.emit(c.id, c.offset())
+			_keep_ghost_of([c.id])
+		Carry.What.FACING:
 			if s != null:
-				stroke_faced.emit(id, WarPlans.facing_flip(s.points_px(_repo), [to]))
-		"handle":
-			var s: WarPlans.Stroke = _view.state().war_plans.strokes.get(id)
+				stroke_faced.emit(c.id, WarPlans.facing_flip(s.points_px(_repo), [c.to_pack]))
+		Carry.What.HANDLE:
 			if s != null:
-				var r := _reshaped(s, int(d["handle"]), to)
-				stroke_reshaped.emit(id, r["pts"], float(r["r"]))
-				_keep_ghost_of([id])
-	if String(d["mode"]) in ["stroke", "handle"]:
+				stroke_reshaped.emit(c.id, _reshaped(s, c.handle, c.to_pack))
+				_keep_ghost_of([c.id])
+	if c.has_ink():
 		_view.hide_plan_stroke("")
 	redraw_live()
-	return true
 
 
 ## The strokes `ids` as the plans now hold them (their own name, dash and
@@ -440,7 +498,10 @@ func _keep_ghost_of(ids: Array) -> void:
 			strokes.append(s.clone())
 	if strokes.is_empty():
 		return
-	_ghost = {"strokes": strokes, "sheet": _view.sheet_key(), "key": WarPlanInk.cache_key(_view.state(), _view.sheet_key())}
+	_ghost = Ghost.new()
+	_ghost.strokes = strokes
+	_ghost.sheet = _view.sheet_key()
+	_ghost.key = WarPlanInk.cache_key(_view.state(), _ghost.sheet)
 
 
 ## A click with a stick in hand: a supposed piece or an intel hint under it is
@@ -520,9 +581,8 @@ func _select_boxed(side: String, ids: Array, add: bool) -> void:
 
 ## The box being dragged (screen px), Rect2() when none.
 func marquee() -> Rect2:
-	if _drag.is_empty() or String(_drag["mode"]) != "box" or not bool(_drag["moved"]):
-		return Rect2()
-	return Rect2(_drag["from"], Vector2.ZERO).expand(_drag["to"])
+	var box := _drag as Box
+	return box.rect() if box != null and box.moved else Rect2()
 
 
 ## The intel hints on the laid sheet (WarRoom.intel_hints).
@@ -546,39 +606,38 @@ func hint_at(at: Vector2) -> String:
 	return best
 
 
-## The chosen front's facing handle on the screen: {at, dir (where its teeth
-## point), id}; {} when no front is chosen.
-func _facing_handle() -> Dictionary:
+## The chosen front's facing handle on the screen, pointing where its teeth
+## point; null when no front is chosen.
+func _facing_handle() -> WarPlanHud.Arrow:
 	if not chosen_id.begins_with("s"):
-		return {}
+		return null
 	var s: WarPlans.Stroke = _view.state().war_plans.strokes.get(chosen_id)
 	if s == null or not bool(_repo.war_plan_kinds.get(s.kind, {}).get("teeth", false)):
-		return {}
-	var laid := _on_screen(chosen_id, s, s.points_px(_repo), 0.0)
+		return null
+	var laid := _on_screen(chosen_id, s, WarPlanTool.Shape.new(s.points_px(_repo)))
 	if laid == null:
-		return {}
+		return null
 	var path := WarPlanGeometry.curve(laid.ctrl, 4.0)
 	var half := WarPlanGeometry.cut(path, 0.0, WarPlanGeometry.length(path) * 0.5)
 	if half.size() < 2:
-		return {}
+		return null
 	var at := half[half.size() - 1]
 	var dir := WarPlanGeometry.right_of((at - half[half.size() - 2]).normalized()) * (-1.0 if s.flip != 0 else 1.0)
-	return {"at": at + dir * _repo.bal("war_plan_facing_px") * 0.9, "dir": dir, "id": chosen_id}
+	return WarPlanHud.Arrow.new(at + dir * _repo.bal("war_plan_facing_px") * 0.9, dir)
 
 
-## A stroke's control points with handle `i` dragged to `to` (pack px): a
+## A stroke's shape with handle `i` dragged to `to` (pack px): a
 ## ring's handle 0 is its centre, 1 its radius.
-func _reshaped(s: WarPlans.Stroke, i: int, to: Vector2) -> Dictionary:
-	var pts := s.points_px(_repo)
-	var r := s.radius_px(_repo)
+func _reshaped(s: WarPlans.Stroke, i: int, to: Vector2) -> WarPlanTool.Shape:
+	var shape := WarPlanTool.Shape.of(_repo, s)
 	if String(_repo.war_plan_kinds[s.kind]["gesture"]) == "ring":
 		if i == 0:
-			pts[0] = to
+			shape.pts[0] = to
 		else:
-			r = pts[0].distance_to(to)
-	elif i >= 0 and i < pts.size():
-		pts[i] = to
-	return {"pts": pts, "r": r}
+			shape.r = shape.pts[0].distance_to(to)
+	elif i >= 0 and i < shape.pts.size():
+		shape.pts[i] = to
+	return shape
 
 
 # --- on the screen -----------------------------------------------------------
@@ -605,27 +664,27 @@ func strokes_on_screen() -> Array[WarPlanTool.Laid]:
 		return out
 	var here := st.war_plans.strokes_in(_repo, _view.sheet_rect())
 	for id: String in here:
-		var laid := _on_screen(id, here[id], here[id].points_px(_repo), here[id].radius_px(_repo))
+		var laid := _on_screen(id, here[id], WarPlanTool.Shape.of(_repo, here[id]))
 		if laid != null:
 			out.append(laid)
 	return out
 
 
-## Stroke `s` laid on the screen by the points and the radius given (pack px:
-## its own, or where a drag has it); null with a point behind the camera.
-func _on_screen(id: String, s: WarPlans.Stroke, pts: PackedVector2Array, r: float) -> WarPlanTool.Laid:
+## Stroke `s` laid on the screen by the shape given (its own, or where a drag
+## has it); null with a point behind the camera.
+func _on_screen(id: String, s: WarPlans.Stroke, shape: WarPlanTool.Shape) -> WarPlanTool.Laid:
 	var ctrl := PackedVector2Array()
-	for p in pts:
+	for p in shape.pts:
 		var at: Variant = _view.screen_pos_of_px(p)
 		if at == null:
 			return null
 		ctrl.append(at)
-	return WarPlanTool.Laid.new(id, s, ctrl, r * px_per_pack(pts[0]) if r > 0.0 else 0.0)
+	return WarPlanTool.Laid.new(id, s, ctrl, shape.r * px_per_pack(shape.pts[0]) if shape.r > 0.0 else 0.0)
 
 
-## Draws a stroke's live ink by the points and the radius given (pack px).
-func _add_live(ink: WarPlanInk, s: WarPlans.Stroke, pts: PackedVector2Array, r: float) -> void:
-	var laid := _on_screen("", s, pts, r)
+## Draws a stroke's live ink by the shape given.
+func _add_live(ink: WarPlanInk, s: WarPlans.Stroke, shape: WarPlanTool.Shape) -> void:
+	var laid := _on_screen("", s, shape)
 	if laid != null:
 		ink.add_stroke(s, laid.ctrl, laid.r)
 
@@ -647,41 +706,39 @@ func redraw_live() -> void:
 		s.kind = tool.kind
 		s.colour = tool.side
 		if String(_repo.war_plan_kinds[tool.kind]["gesture"]) == "ring":
-			_add_live(ink, s, PackedVector2Array([pts[0]]), pts[0].distance_to(pts[pts.size() - 1]))
+			_add_live(ink, s, WarPlanTool.Shape.new(PackedVector2Array([pts[0]]), pts[0].distance_to(pts[pts.size() - 1])))
 		else:
-			_add_live(ink, s, pts, 0.0)
+			_add_live(ink, s, WarPlanTool.Shape.new(pts))
 	_pending_order(ink)
-	if not _ghost.is_empty():
+	if _ghost != null:
 		var shown := _view.plan_key_shown()
-		if shown == int(_ghost["key"]) or _view.sheet_key() != String(_ghost["sheet"]) \
+		if shown == _ghost.key or _view.sheet_key() != _ghost.sheet \
 				or (st != null and shown == WarPlanInk.cache_key(st, _view.sheet_key())):   # the plans moved on: the layer is current
-			_ghost = {}
+			_ghost = null
 		else:
-			for s: WarPlans.Stroke in _ghost["strokes"]:
-				_add_live(ink, s, s.points_px(_repo), s.radius_px(_repo))
-	if not _drag.is_empty() and bool(_drag["moved"]) and String(_drag["mode"]) in ["stroke", "handle"] and st != null:
-		var s: WarPlans.Stroke = st.war_plans.strokes.get(String(_drag["id"]))
+			for s in _ghost.strokes:
+				_add_live(ink, s, WarPlanTool.Shape.of(_repo, s))
+	var carry := _drag as Carry
+	if carry != null and carry.moved and carry.has_ink() and st != null:
+		var s: WarPlans.Stroke = st.war_plans.strokes.get(carry.id)
 		if s != null:
-			var to: Vector2 = _drag.get("to_pack", _drag["from_pack"])
-			var pts := s.points_px(_repo)
-			var r := s.radius_px(_repo)
-			if String(_drag["mode"]) == "stroke":
-				for i in pts.size():
-					pts[i] += to - (_drag["from_pack"] as Vector2)
+			var shape: WarPlanTool.Shape
+			if carry.what == Carry.What.HANDLE:
+				shape = _reshaped(s, carry.handle, carry.to_pack)
 			else:
-				var rs := _reshaped(s, int(_drag["handle"]), to)
-				pts = rs["pts"]
-				r = float(rs["r"])
-			_add_live(ink, s, pts, r)
+				shape = WarPlanTool.Shape.of(_repo, s)
+				for i in shape.pts.size():
+					shape.pts[i] += carry.offset()
+			_add_live(ink, s, shape)
 	if chosen_id.begins_with("s") and st != null:
 		var s: WarPlans.Stroke = st.war_plans.strokes.get(chosen_id)
-		var laid := _on_screen(chosen_id, s, s.points_px(_repo), s.radius_px(_repo)) if s != null else null
+		var laid := _on_screen(chosen_id, s, WarPlanTool.Shape.of(_repo, s)) if s != null else null
 		if laid != null:
 			handles = laid.handles(_repo)
 	var facing := _facing_handle()
 	var look := WarPlanDraw.at_scale(_repo, mm, _view.lettering(), _view.caps_font())
 	var runs: Array = []   # the supply road under the pending march, screen px
-	var exit_mark: Dictionary = {}
+	var exit_mark: WarPlanHud.Arrow = null
 	if _view.aim.aiming and not _view.rolling():
 		var pack := _view.aim.supply_road
 		var rect := _view.sheet_rect()
@@ -708,7 +765,7 @@ func redraw_live() -> void:
 				runs.remove_at(0)
 		elif not starts_at_town and not runs.is_empty():
 			exit_mark = _exit_mark(_view.aim.supply_town, pack[0], runs[0])
-	if ink.is_empty() and handles.is_empty() and facing.is_empty() and runs.is_empty():
+	if ink.is_empty() and handles.is_empty() and facing == null and runs.is_empty():
 		_hud.clear_live()
 		return
 	var hr := _repo.bal("war_plan_handle_px")
@@ -721,15 +778,15 @@ func redraw_live() -> void:
 ## Where the supply road leaves the sheet toward its town: the first run's
 ## start (the clipped end nearest the town), pointing out along the road's
 ## direction reversed, with "from TOWN · SHEET".
-func _exit_mark(town: String, town_px: Vector2, first: PackedVector2Array) -> Dictionary:
+func _exit_mark(town: String, town_px: Vector2, first: PackedVector2Array) -> WarPlanHud.Arrow:
 	var name := String((_repo.burgs.get(town, {}) as Dictionary).get("label", town))
 	var sheets := WarSheets.series(_repo)
 	var si := WarSheets.sheet_of(_repo, town_px)
 	var sheet_id := String((sheets[si] as Dictionary).get("id", "")) if si >= 0 and si < sheets.size() else ""
 	var d := first[0] - first[1]
 	if d.length() < 0.001:
-		return {}   # a zero-length first segment has no direction
-	return {"at": first[0], "dir": d.normalized(), "text": Words.say(_repo, null, "ui.war.supply_from", {"name": name, "sheet": sheet_id})}
+		return null   # a zero-length first segment has no direction
+	return WarPlanHud.Arrow.new(first[0], d.normalized(), Words.say(_repo, null, "ui.war.supply_from", {"name": name, "sheet": sheet_id}))
 
 
 ## The march pending on the confirm (the view's `aim.group`, set by the order
