@@ -18,17 +18,15 @@ static func min_burg_pop_for_scale(repo: DataRepository, view_scale: float) -> i
 	return CAPITALS_ONLY
 
 ## Every land card — manor, province or burg — offers a spy to that point
-## (its "error" is ActionSystem's own
+## (its `error` is ActionSystem's own
 ## validation, exactly like the card's other actions, so a spy the treasury
 ## cannot afford shows disabled too — the kernel still decides, this only
 ## reads its answer).
-static func spy_send_action(repo: DataRepository, state: GameState, centre: Vector2) -> Dictionary:
-	var spec := {"action_code": "SPY_SEND", "label": Msg.make("card.action.send_spy"),
-		"params": {"x": centre.x, "y": centre.y}, "error": Msg.ok()}
+static func spy_send_action(repo: DataRepository, state: GameState, centre: Vector2) -> OrderOffer:
+	var offer := OrderOffer.make("SPY_SEND", {"x": centre.x, "y": centre.y}, Msg.make("card.action.send_spy"))
 	if state != null:
-		spec["error"] = ActionSystem.new(repo).validate(
-			ActionRequest.make("SPY_SEND", spec["params"] as Dictionary), state)
-	return spec
+		offer.check(ActionSystem.new(repo), state)
+	return offer
 
 static func burg_visible(b: Dictionary, min_pop: int) -> bool:
 	if String(b.get("is_capital", "0")) == "1":

@@ -270,19 +270,18 @@ func _fill_desk() -> void:
 func _fill_orders(m: Dictionary) -> void:
 	var data := session.kernel.data
 	var state := session.kernel.state
-	var actions := MissiveLog.actions_of(data, state, m)
-	for i in actions.size():
-		var a: Dictionary = actions[i]
+	var offers := MissiveLog.actions_of(data, state, m)
+	for i in offers.size():
+		var offer := offers[i]
 		var b := Button.new()
 		b.name = "LetterOrder_%d" % i
-		b.text = UiPalette.command_label(Words.text(data, state, a["label"]))
+		b.text = UiPalette.command_label(Words.text(data, state, offer.label))
 		b.focus_mode = Control.FOCUS_NONE
 		b.theme_type_variation = &"Command"
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.disabled = Words.refuses(a["error"])
-		b.tooltip_text = Words.text(data, state, a["error"])
-		var request := ActionRequest.make(String(a["action_code"]), (a["params"] as Dictionary).duplicate(true))
-		b.pressed.connect(func() -> void: _give_order(request))
+		b.disabled = not offer.allowed()
+		b.tooltip_text = Words.text(data, state, offer.error)
+		b.pressed.connect(func() -> void: _give_order(offer.request))
 		%LetterOrders.add_child(b)
 
 

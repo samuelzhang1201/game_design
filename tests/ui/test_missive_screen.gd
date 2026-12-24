@@ -426,8 +426,8 @@ func test_a_letters_orders_go_through_the_session() -> void:
 	var id: int = session.fixture(func(st: GameState) -> Variant:
 		var m := MissiveLog.make("rumour", "rumour", 3, MapTarget.point(Vector2(500, 300)),
 			"Riders", [], [
-				{"action_code": "HOUSE_SUMMON", "params": {"house": "Harrow"}, "label": Msg.make("letter.order.summon", {"house": "Harrow"})},
-				{"action_code": "DUES_PRESS", "params": {"house": "Harrow"}, "label": Msg.make("card.order.dues_press")}])
+				OrderOffer.make("HOUSE_SUMMON", {"house": "Harrow"}, Msg.make("letter.order.summon", {"house": "Harrow"})),
+				OrderOffer.make("DUES_PRESS", {"house": "Harrow"}, Msg.make("card.order.dues_press"))])
 		return MissiveLog.add(data, st, m))
 	var r := _root()
 	await _enter(r)
@@ -464,7 +464,7 @@ func test_a_letters_refused_order_says_why() -> void:
 			st.houses["Harrow"]["unpaid"] = 90
 			return MissiveLog.add(data, st, MissiveLog.make("rumour", "rumour", 3,
 				MapTarget.point(Vector2(500, 300)), "Riders", [],
-				[{"action_code": "DUES_PRESS", "params": {"house": "Harrow"}, "label": Msg.make("card.order.dues_press")}]))))
+				[OrderOffer.make("DUES_PRESS", {"house": "Harrow"}, Msg.make("card.order.dues_press"))]))))
 	var r := _root()
 	await _enter(r)
 	r.tools.toggle_missives()
