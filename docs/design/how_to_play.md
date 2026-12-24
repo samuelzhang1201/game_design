@@ -83,6 +83,7 @@
 - **HEIGHTS** and **MANORS** recolour the map, one at a time; press again to turn them off.
 - **FAMILIES** and **RELIGION** open tables of the great houses and of the church.
 - **LAWS** has three pages (economy, politics, military), one row a law: what is decreed, how many places the couriers have told, what the value does and what it costs. **Decree** sends the law by courier, and each place follows it only once its courier arrives. **Places** lists those not yet told; **Send again** rides for the ones that were lost or missed.
+- People at court make **rivals and friends** of their own, from what you decide and from who sits where. A letter tells you and says why; the reason stays in their dossiers and on the LEDGER.
 - **MISSIVE** is the board of every letter, in four columns by how far it can be believed, from ground truth to rumour. The number on the tab counts letters you have not seen. **Show on Map** goes to the place.
 - **WAR ROOM** lays the front on a table. Choose blue (yours) or red (theirs; **Tab** switches) and draw with the tools, keys **1** to **4**. An arrow (**1**) drawn for selected regiments of yours is a march: it stays a **draft**, with no courier and no fee, until you seal the council's resolutions. Leaving with drafts on the table asks what to do with them.
 - **LEDGER** draws the realm as stars and the links between them: money, war, court and intelligence, as far as you know. Click a star for its card, double-click to open it up, right-click for its orders, or search by name.

@@ -148,6 +148,18 @@ static func bond(repo: DataRepository, state: GameState, facts: Array) -> Dictio
 	return MissiveLog.make("bond", "truth", state.absolute_day(), _law_subject(repo, state), Msg.make("letter.title.bond"), facts)
 
 
+## Two at court have become rivals or friends (CourtTies), with what brought it about, as each
+## of them sees it where they see it differently. About the LEDGER's people.
+static func court_tie(state: GameState, pair: CourtTies.Pair) -> Dictionary:
+	var who := {"character": pair.one, "character_to": pair.other}
+	var facts: Array = [MissiveLog.words("why", Msg.make("letter.label.tie_why"), pair.ones_reason)] \
+		if pair.ones_reason == pair.others_reason else [
+			MissiveLog.words("one", Msg.make("letter.label.tie_side", {"character": pair.one}), pair.ones_reason),
+			MissiveLog.words("other", Msg.make("letter.label.tie_side", {"character": pair.other}), pair.others_reason)]
+	return MissiveLog.make("court", "truth", state.absolute_day(), MapTarget.ledger("character"),
+		Msg.make("letter.title.rivals" if pair.kind == Tie.RIVAL else "letter.title.friends", who), facts)
+
+
 ## The marshal's letter while the crown owes its men pay (ArmyPay.settle_arrears):
 ## the gold owed, the regiments owed it and, when given, the day the houses
 ## take theirs home (`home_day`, a date). About the realm's home province.

@@ -20,6 +20,7 @@ describes_town,report,town,tells of,intelligence|all,live,describes,,,,,structur
 kin,character,character,kin of,court|all,live,court_relations,,,,,kin,
 marriage,character,character,married to,court|all,live,court_relations,,,,,kin,
 ally,character,character,allied with,court|all,live,court_relations,,,,,tie,
+friend,character,character,friend of,court|all,live,court_relations,,,,,tie,
 rival,character,character,rival of,court|all,live,court_relations,,,,,tie,
 grudge,character,character,holds a grudge against,court|all,live,court_relations,,,,,tie,
 liege,character,character,liege of,court|all,live,court_relations,,,,,tie,

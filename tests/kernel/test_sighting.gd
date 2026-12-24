@@ -171,8 +171,8 @@ func test_a_seen_unit_is_refreshed_and_left_behind_as_a_ghost() -> void:
 	_seen_now()
 	Sighting.update(repo, s)
 	var men := Sighting.men_of(repo, s, foe)
-	var g: Dictionary = s.sightings[foe]
-	assert_eq(g, {"kind": "unit", "code": foe, "x_m": far.x + r, "y_m": far.y, "day": s.absolute_day(),
+	var g: Sighting = s.sightings[foe]
+	assert_eq(g.to_dict(), {"kind": "unit", "code": foe, "x_m": far.x + r, "y_m": far.y, "day": s.absolute_day(),
 		"source": "seen", "men": Sighting.about(repo, men, 1000, 0)})
 	assert_eq(Sighting.ghosts(repo, s), [], "a unit seen now is its piece, no ghost")
 	# it marches off out of sight; two days later the crown remembers where it was
@@ -193,8 +193,8 @@ func test_a_spy_leaves_a_ghost_with_his_estimate_and_day() -> void:
 	var at := ArmyRoute.metres_to_pack(repo, far)
 	Sighting.on_spy(repo, s, at, 0, 200)
 	var men := Sighting.men_of(repo, s, foe)
-	var g: Dictionary = s.sightings[foe]
-	assert_eq(g, {"kind": "unit", "code": foe, "x_m": far.x + 1000, "y_m": far.y, "day": s.absolute_day(),
+	var g: Sighting = s.sightings[foe]
+	assert_eq(g.to_dict(), {"kind": "unit", "code": foe, "x_m": far.x + 1000, "y_m": far.y, "day": s.absolute_day(),
 		"source": "spy", "men": Sighting.about(repo, men, 0, 200)}, "his estimate, the column's true place")
 	assert_false(s.sightings.has(other), "a column out of his reach is not reported")
 
@@ -203,13 +203,13 @@ func test_a_sight_beats_a_spy_the_same_day_and_a_newer_spy_beats_an_old_sight() 
 	_seen_now()
 	Sighting.on_spy(repo, s, ArmyRoute.metres_to_pack(repo, far), 0, 200)
 	Sighting.update(repo, s)
-	assert_eq(Words.text(repo, s, s.sightings[foe]["source"]), "seen", "seen wins the day")
+	assert_eq(s.sightings[foe].source, "seen", "seen wins the day")
 	Sighting.on_spy(repo, s, ArmyRoute.metres_to_pack(repo, far), 0, 200)
-	assert_eq(Words.text(repo, s, s.sightings[foe]["source"]), "seen", "a spy the same day does not undo a sight")
+	assert_eq(s.sightings[foe].source, "seen", "a spy the same day does not undo a sight")
 	s.day += 1
 	Play.place(repo, s, _land_unit(), far + Vector2i(-6 * r, 6 * r), ArmySystem.ORDER_STANDBY)
 	Sighting.on_spy(repo, s, ArmyRoute.metres_to_pack(repo, far), 0, 200)
-	assert_eq(Words.text(repo, s, s.sightings[foe]["source"]), "spy", "the next day's report is newer")
+	assert_eq(s.sightings[foe].source, "spy", "the next day's report is newer")
 
 
 func _rumour_host() -> String:
@@ -233,7 +233,7 @@ func test_the_rumour_leaves_a_host_ghost_at_its_assembly_point() -> void:
 	s.day = rumour_day
 	Sighting.update(repo, s)
 	var home := EnemyAi.home_m(repo, s, host)
-	assert_eq(s.sightings[Sighting.HOST_KEY + host], {"kind": "host", "code": host, "x_m": home.x,
+	assert_eq(s.sightings[Sighting.HOST_KEY + host].to_dict(), {"kind": "host", "code": host, "x_m": home.x,
 		"y_m": home.y, "day": rumour_day, "source": "rumour", "men": 0})
 	var gs := Sighting.ghosts(repo, s)
 	assert_eq(gs.size(), 1)
@@ -244,8 +244,8 @@ func test_the_rumour_leaves_a_host_ghost_at_its_assembly_point() -> void:
 func test_a_units_ghost_takes_its_hosts_rumour_away() -> void:
 	var host := String(s.foes[foe]["host"])
 	var home := EnemyAi.home_m(repo, s, host)
-	Sighting.record(s, Sighting.HOST_KEY + host, {"kind": "host", "code": host, "x_m": home.x, "y_m": home.y,
-		"day": s.absolute_day(), "source": "rumour", "men": 0})
+	Sighting.record(s, Sighting.HOST_KEY + host, Sighting.from_dict({"kind": "host", "code": host, "x_m": home.x, "y_m": home.y,
+		"day": s.absolute_day(), "source": "rumour", "men": 0}))
 	_seen_now()
 	Sighting.update(repo, s)
 	assert_false(s.sightings.has(Sighting.HOST_KEY + host), "the host is seen: the rumour is done")
@@ -284,9 +284,9 @@ func test_the_ghosts_survive_a_save_and_an_old_save_has_none() -> void:
 	Sighting.on_spy(repo, s, ArmyRoute.metres_to_pack(repo, nowhere), 0, 200)
 	var d := s.to_dict()
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(d)))
-	assert_eq(back.sightings, s.sightings, "the round trip")
+	assert_eq(StateRecord.save_table(back.sightings), StateRecord.save_table(s.sightings), "the round trip")
 	var floats: Array = []
-	Play.floats_in(back.sightings, "sightings", floats)
+	Play.floats_in(StateRecord.save_table(back.sightings), "sightings", floats)
 	assert_eq(floats, [], "no float in the ghosts")
 	d.erase("sightings")
 	assert_eq(GameState.from_dict(d).sightings, {}, "an old save: no ghost")
@@ -294,9 +294,9 @@ func test_the_ghosts_survive_a_save_and_an_old_save_has_none() -> void:
 
 ## --- the words ----------------------------------------------------------------
 
-func _g(source: String, age: int, men: int) -> Dictionary:
-	return {"kind": "unit", "code": foe, "x_m": 0, "y_m": 0, "day": s.absolute_day() - age,
-		"source": source, "men": men}
+func _g(source: String, age: int, men: int) -> Sighting:
+	return Sighting.from_dict({"kind": "unit", "code": foe, "x_m": 0, "y_m": 0, "day": s.absolute_day() - age,
+		"source": source, "men": men})
 
 
 func test_each_sources_line() -> void:
@@ -340,8 +340,8 @@ func test_a_ghosts_card_stands_at_the_ghost() -> void:
 	var fields: Dictionary = {}
 	for f: Array in card["fields"]:
 		fields[String(f[0])] = Words.text(repo, s, f[1])
-	assert_eq(fields["sighted"], "Last seen 4 days ago — about %s men" % Intel.num(int(s.sightings[foe]["men"])))
-	assert_eq(fields["under_arms"], "about " + Intel.num(int(s.sightings[foe]["men"])))
+	assert_eq(fields["sighted"], "Last seen 4 days ago — about %s men" % Intel.num(s.sightings[foe].men))
+	assert_eq(fields["under_arms"], "about " + Intel.num(s.sightings[foe].men))
 	assert_eq(MapTarget.regiment(Sighting.GHOST_CODE + foe).label(repo, s),
 		String(Units.row(repo, foe, s)["label"]))
 	assert_eq(MapRegiments.army_card(repo, Sighting.GHOST_CODE + "nobody", s), {}, "no such ghost: no card")

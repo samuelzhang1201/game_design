@@ -402,7 +402,9 @@ func test_every_code_word_is_in_the_table() -> void:
 			want.append("order.limit." + String(lim[2]))
 	for row: Dictionary in repo.relationships:
 		want.append("opinion.tie.type." + String(row["rel_type"]))
-	want.append("opinion.tie.type." + RelationshipGraph.MET)
+	for kind: String in [Tie.MET, Tie.FRIEND, Tie.RIVAL]:
+		if not want.has("opinion.tie.type." + kind):
+			want.append("opinion.tie.type." + kind)
 	# A kind the hazard op can lay is labelled hazard.label.<its id> (Hazards.lay_over_goods).
 	for kind: String in repo.hazard_kinds:
 		if not (repo.hazard_kinds[kind]["goods"] as Array).is_empty():

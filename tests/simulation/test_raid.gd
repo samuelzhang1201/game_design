@@ -52,11 +52,11 @@ func _day(seen: Dictionary) -> void:
 	var lost: int = _state().ai_hosts[_foray()].field_lost_day
 	if lost >= 0 and not lost in (seen["lost_days"] as Array):
 		(seen["lost_days"] as Array).append(lost)
-	while not _state().pending_event.is_empty():
-		var id := String(_state().pending_event["event_id"])
+	while _state().pending_event != null:
+		var id := _state().pending_event.event_id
 		if id.begins_with(DefeatSystem.BEAT_PREFIX):
 			seen["beat"] = id
-		session.run(&"apply_event_choice", [String(_state().pending_event["choices"][0]["choice_id"])])
+		session.run(&"apply_event_choice", [_state().pending_event.choices[0].choice_id])
 
 
 ## A run from the campaign's start until the foray's beat opens, `each_day`

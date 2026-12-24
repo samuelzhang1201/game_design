@@ -3,6 +3,8 @@ extends RefCounted
 ## Deterministic ideology-distance opinion drift. No RNG.
 
 const AXES := ["centralism", "militarism", "orthodoxy", "tax_incidence", "expansionism"]
+## The key of the reason a decision leaves in the log of a minister it moved (CourtTies reads it).
+const REASON := "opinion.reason.drift"
 
 static func signature_for(data: DataRepository, code: String, params: Dictionary) -> Dictionary:
 	for row in data.signatures:
@@ -58,6 +60,14 @@ static func dominant_axis(sig: Dictionary, ideology: Dictionary) -> String:
 			best = ax
 	return best
 
+## How far apart two ideologies lie: the straight line across the five axes, 0 to about 447.
+static func distance(one: Dictionary, other: Dictionary) -> float:
+	var sum := 0.0
+	for ax: String in AXES:
+		sum += pow(float(one.get(ax, 0)) - float(other.get(ax, 0)), 2.0)
+	return sqrt(sum)
+
+
 ## How strongly one councillor feels a signature, -1..1: its alignment with
 ## his ideology, x his policy_sensitivity, x (1 - his pragmatism). apply scales
 ## it by opinion_drift_scale; DefeatSystem scales a lost town's blow by it.
@@ -79,7 +89,7 @@ static func apply(data: DataRepository, state: GameState, sig: Dictionary, label
 		var delta := roundi(weight(sig, c) * data.bal("opinion_drift_scale"))
 		if delta == 0:
 			continue
-		var reason := Msg.make("opinion.reason.drift", {"label": label, "stance": "approves" if delta > 0 else "opposes", "axis": dominant_axis(sig, c.ideology)})
+		var reason := Msg.make(REASON, {"label": label, "stance": "approves" if delta > 0 else "opposes", "axis": dominant_axis(sig, c.ideology)})
 		c.change_opinion(delta, reason, state.tick)
 		out.append(Change.OfOpinion.new(char_id, delta, reason))
 	return out

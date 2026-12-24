@@ -2,8 +2,9 @@
 
 > **Status.** Built: the five founding
 > seats, the concern scan, suggestions, opinion drift, tone and promises,
-> the relationship graph's shocks and healing, the random events, and
-> Tomas's faction as far as conspiracy.
+> the relationship graph's shocks and healing, the rivals and friends that
+> form by themselves, the random events, and Tomas's faction as far as
+> conspiracy.
 > **Not yet built:** scaffolding decay, council debates, recruitment,
 > factions that form by themselves, the revolt and deposition,
 > assassination, aging and succession — those sections below are design
@@ -154,14 +155,22 @@ The order call's `impacts` carries a `court_reaction` block alongside `actions` 
 
 ## Relationships
 
-Directed graph. **Built:** `GameState.relationships`, edges `{from, to, type, sentiment, baseline}` seeded from `data/council/relationships.csv` (`from_id,to_id,rel_type,sentiment,reason`). Types in use: `kin` `marriage` `ally` `rival` `grudge` `liege` `admires` `puppet` `patron`, plus `acquaintance` for an edge first created by a shock. Event choices shock an edge with the `rel:` effect op (clamped ±100, with a reason); every month each edge heals `relationship_drift_per_tick` (0.5) toward its founding baseline; `RelationshipGraph.ties_for` hands the strongest edges as messages (`opinion.tie.*`), which each role's persona prompt and the dossier's ties tab both word. See `role_player.md` §Relationships.
+Directed graph. **Built:** `GameState.relationships`, a list of `Tie` (from, to, type, sentiment, baseline and its log of reasons) seeded from `data/council/relationships.csv` (`from_id,to_id,rel_type,sentiment,reason`). Types in use: `kin` `marriage` `ally` `rival` `grudge` `liege` `admires` `puppet` `patron`, plus `acquaintance` for an edge first created by a shock. Event choices shock an edge with the `rel:` effect op (clamped ±100, with a reason); every month each edge heals `relationship_drift_per_tick` (0.5) toward its baseline, the founding value or the feeling the tie formed with; `RelationshipGraph.ties_for` hands the strongest edges as messages (`opinion.tie.*`), which each role's persona prompt and the dossier's ties tab both word. See `role_player.md` §Relationships.
 
-Designed types not yet in the data: `friend` `mentor` `debt` `blood_feud`.
+Designed types not yet in the data: `mentor` `debt` `blood_feud`.
 
-Formation rules, all deterministic — *not yet built*:
+**Ties that form by themselves** (`CourtTies`, built). Once a month, after the month's opinions have moved and before the factions, at most one pair becomes rivals or friends; no random number decides it. Only people at court, alive and of the player's realm, and only a pair with no tie yet or merely acquainted: kin stay kin. Both get the tie, one each way, at ±30, which is also what it heals toward. Views are measured as the straight line between two ideologies over the five axes (0 to about 447). The numbers are the `tie_*` rows of `data/council/balance.csv`.
 
-- **Rivalry** when ideology distance > 120 AND both `ambition` > 60 AND competing for the same seat
-- **Friendship** when ideology distance < 40 AND `temper` compatible AND co-serving > 4 months
+- **Rivals over a seat**: a minister, and someone at court without a seat. Both have `ambition` above `tie_rival_ambition` (60), their views lie more than `tie_rival_distance` (100) apart, the other's level in the seat's own skill is at most `tie_rival_skill_below` (3) under the minister's, and the reign is more than `tie_months` (4) old. Each has a reason of their own: one wants the seat, the other knows it is wanted.
+- **Rivals over the king's decisions**: two ministers, as ambitious and as far apart, who in the last `tie_sides_months` (12) stood on opposite sides `tie_rival_sides` (4) times more often than on one.
+- **Friends**: two ministers whose views lie less than `tie_friend_distance` (100) apart and whose `temper` differs by at most `tie_friend_temper` (30), more than `tie_months` after the first decision that mattered to both, who in the last year stood on one side `tie_friend_sides` (4) times more often than on opposite ones.
+
+A minister takes a side on a decision when it moves their opinion of the king; it counts for a pair when it moved both by at least `tie_sides_least` (2). The sides are read from the reasons in the two opinion logs, so nothing more is saved. A minister who has a rival finds no second one this way, and the same for a friend. Of several pairs, rivals come before friends, then the widest gap between rivals or the narrowest between friends. In random reigns of three years this makes one to three pairs.
+
+The player reads why in the letter that tells of it, in the dossier's ties and on the thread's card on the LEDGER's Court lens. Two rivals in one faction loosen it (`FactionSystem.cohesion_of`).
+
+*Not yet built*:
+
 - **Blood feud** when you execute or imprison someone's kin. Never decays. Inherits at 50% strength to their children.
 
 That last one is the sharpest tool in the box. Executing a troublesome noble solves this turn's problem and creates a lifelong enemy in his son, who will be at your court in twenty years. Over a 60-year campaign this compounds into real history.

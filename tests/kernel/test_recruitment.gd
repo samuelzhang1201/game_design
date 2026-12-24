@@ -398,7 +398,7 @@ func test_released_commander_is_civilian_and_reenlists_only_after_promise_and_ne
 	assert_eq(person.opinion, old_opinion, "Enemy release must not credit the player ruler")
 	var enemy_ruler := DevelopmentSystem.ruler_of(repo, state, enemy)
 	assert_not_null(enemy_ruler)
-	assert_eq(int(RelationshipGraph.edge(state, officer, enemy_ruler.id).get("sentiment", 0)), 2)
+	assert_eq(int(RelationshipGraph.feeling(state, officer, enemy_ruler.id)), 2)
 	assert_eq(state.military_rosters.captured_unit.commander_id, "")
 	assert_eq(state.military_cohorts.old_officer.released, 1)
 	assert_eq(MilitaryRoster.living(state, "captured_unit"), 0)
