@@ -6,7 +6,9 @@ extends RefCounted
 
 ## `code` came to the battle on `side`. It counts there for good, whatever becomes of it.
 static func bring(battle: Battle, side: String, code: String) -> void:
-	var brought: Dictionary = battle.get_or_add("brought", {"att": [], "def": []})
+	var brought: Dictionary = battle.flight.brought
+	if brought.is_empty():
+		brought.merge({"att": [], "def": []})
 	if not code in brought[side]:
 		(brought[side] as Array).append(code)
 
@@ -29,7 +31,7 @@ static func settle(repo: DataRepository, state: GameState, battle: Battle, route
 			out.append(code)
 	out.sort()
 	for code: String in out:
-		battle.get_or_add("broken", {})[code] = state.absolute_day()
+		battle.flight.broken[code] = state.absolute_day()
 		BattleLines.release(battle, code)
 		var r := Regiment.edit_of(state, code)
 		if r != null:

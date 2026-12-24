@@ -474,8 +474,8 @@ func _draw_up(repo: DataRepository, state: GameState) -> void:
 
 ## The lines have closed and `rounds` rounds are fought, the units still where they stood off.
 func _fought(state: GameState, rounds := 1) -> void:
-	state.battles[0]["joined_day"] = state.absolute_day()
-	state.battles[0]["rounds"] = rounds
+	state.battles[0].ground.joined_day = state.absolute_day()
+	state.battles[0].rounds = rounds
 
 
 ## The fixture's field battle in its stand-off, the camera on it: {repo, state, ctx, layer, own, foe}.

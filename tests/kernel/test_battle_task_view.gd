@@ -92,7 +92,7 @@ func test_quote_reason_is_action_system_validate_for_every_formation() -> void:
 func test_lapsed_task_shows_its_reason() -> void:
 	var f := _fixture()
 	assert_true(_send(f, BattlePresentation.task_quote(f.repo, f.state, f.a, "flank", f.enemy)).ok)
-	f.state.battles[0]["parley"] = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	f.state.battles[0].talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	assert_eq(CourierSystem.deliver(f.repo, f.state, f.state.couriers[0]).type, "lapsed")
 	var view: Dictionary = Words.worded(f.repo, f.state, BattlePresentation.task_view(f.repo, f.state, f.a))
 	assert_eq(view.refused.status, "invalid")

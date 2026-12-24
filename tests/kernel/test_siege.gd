@@ -727,14 +727,14 @@ func test_capture_mid_assault_ends_the_assault() -> void:
 	Siege.ensure_for(repo, s, main).arm_assault(true)
 	var fight := BattleSystem.settle_day(repo, s)
 	assert_eq(_of(fight, "round").size(), 1)
-	assert_false(BattleSystem.battle_of(s, g).is_empty(), "the assault goes on")
-	var assault_id := int(BattleSystem.battle_of(s, g)["id"])
+	assert_false(BattleSystem.battle_of(s, g) == null, "the assault goes on")
+	var assault_id := BattleSystem.battle_of(s, g).id
 	Siege.ensure_for(repo, s, main).set_progress(1000)
 	SiegeSystem.settle_day(repo, s, fight)
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD")
 	for b: Battle in s.battles:
 		assert_ne(String(b["town"]), town, "no assault goes on in a fallen town")
-	assert_true(BattleSystem.battle_of(s, g).is_empty(), "the garrison is out of it")
+	assert_true(BattleSystem.battle_of(s, g) == null, "the garrison is out of it")
 	assert_true(_of(BattleSystem.settle_day(repo, s), "round").filter(func(event: Dictionary) -> bool:
 		return int(event["battle_id"]) == assault_id).is_empty(), "the ended assault never resolves another round")
 
@@ -917,8 +917,8 @@ func test_a_homeward_host_remains_exposed_at_the_garrison() -> void:
 		var fight := BattleSystem.settle_day(repo, s)
 		assert_eq(_of(fight, "start").size(), 1, mode + " does not prevent physical contact")
 		var battle := BattleSystem.battle_of(s, g)
-		assert_false(battle.is_empty(), "the withdrawing columns remain in contact")
-		if battle.is_empty():
+		assert_not_null(battle, "the withdrawing columns remain in contact")
+		if battle == null:
 			continue
 		assert_eq(BattleOrders.kind(battle, "att"), "retreat")
 		for code: String in battle["att"]:
@@ -941,7 +941,7 @@ func test_a_running_assault_withdraws_without_immediate_contact_immunity() -> vo
 	var first := _storm(s, main, g)
 	assert_eq(_of(first[0], "round").size(), 1, "the assault fought its first round")
 	assert_eq(s.battles.size(), 1, "and runs on")
-	var battle_id := int(s.battles[0]["id"])
+	var battle_id := s.battles[0].id
 	var dead := People.count(s, g, "dead")
 	assert_gt(dead, 0, "the first round cost the garrison")
 	for code: String in EnemyAi.regiments_of(s, main):
@@ -952,8 +952,8 @@ func test_a_running_assault_withdraws_without_immediate_contact_immunity() -> vo
 	var fight := BattleSystem.settle_day(repo, s)
 	assert_eq(_of(fight, "end").size(), 0, "homeward intent cannot end contact")
 	var battle := BattleSystem.battle_by_id(s, battle_id)
-	assert_false(battle.is_empty(), "the same battlefield remains until separation")
-	if battle.is_empty():
+	assert_not_null(battle, "the same battlefield remains until separation")
+	if battle == null:
 		return
 	assert_eq(BattleOrders.kind(battle, "att"), "retreat")
 	for code: String in battle["att"]:
@@ -1023,7 +1023,7 @@ func test_a_beaten_holding_host_still_pays_spoils_and_frees_the_town() -> void:
 		endings.append_array(_of(fight, "end").filter(func(event: Dictionary) -> bool: return int(event["battle_id"]) == battle_id))
 		liberated.append_array(_of(SiegeSystem.settle_day(repo, s, fight), "siege_liberated"))
 		spoils.append_array(_of(RaidSystem.settle_day(repo, s, fight), "raid_spoils"))
-		if BattleSystem.battle_by_id(s, battle_id).is_empty():
+		if BattleSystem.battle_by_id(s, battle_id) == null:
 			break
 	assert_eq(endings.size(), 1, "the original battlefield ends after actual separation")
 	if not endings.is_empty():

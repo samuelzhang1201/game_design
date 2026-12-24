@@ -224,7 +224,7 @@ func test_actual_day_delivery_json_and_retry_strike_the_same_flank() -> void:
 	var restored := Drawn.roundtrip(f.state)
 	for state: GameState in [f.state, restored]:
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")
-		assert_eq(int(BattleSystem.battle_by_id(state, Drawn.ID).rounds), 1)
+		assert_eq(BattleSystem.battle_by_id(state, Drawn.ID).rounds, 1)
 		assert_eq(BattleTaskSystem.current(state, flanker).flank.phase, "contact")
 	assert_eq(SaveLoad.state_hash(f.state), SaveLoad.state_hash(restored))
 	var battle := BattleSystem.battle_by_id(f.state, Drawn.ID)

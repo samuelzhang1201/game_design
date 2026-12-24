@@ -205,7 +205,7 @@ func __into_battle(needed: String) -> String:
 	data = SuiteData.repo()
 	s = Scenario.contact(data, 10)
 	BattleContacts.detect_contacts(data, s)
-	var crown: String = (s.battles[0]["att"] + s.battles[0]["def"]).filter(func(c: String) -> bool: return s.regiments.has(c))[0]
+	var crown: String = (s.battles[0].att + s.battles[0].def).filter(func(c: String) -> bool: return s.regiments.has(c))[0]
 	var who := UnitRoster.commander_of(s, crown)
 	data.commanders[who]["needed_until"] = needed
 	return who

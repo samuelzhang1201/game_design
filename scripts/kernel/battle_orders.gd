@@ -83,7 +83,7 @@ static func issue(repo: DataRepository, state: GameState, raw: Dictionary) -> Di
 	if not Msg.is_ok(quote["reason"]):
 		return {"status": "invalid", "reason": quote["reason"]}
 	var record := {"request": order, "status": "pending", "reserved_gold": int(quote["reserved_gold"]),
-		"reason": Msg.make("army.warrant.reward_reserved"), "result": {}, "targets": BattleSystem.battle_by_id(state, int(order["battle_id"]))[String(order["side"])].duplicate()}
+		"reason": Msg.make("army.warrant.reward_reserved"), "result": {}, "targets": BattleSystem.battle_by_id(state, int(order["battle_id"])).units(String(order["side"])).duplicate()}
 	record["target_counts"] = {}
 	for code: String in record["targets"]:
 		record["target_counts"][code] = MilitaryRoster.living(state, code)

@@ -50,7 +50,7 @@ func test_encounter_stops_catchup_and_resumes_without_a_second_day_fee() -> void
 	root._process(40.0)
 	assert_eq(session.kernel.state.day, 10)
 	assert_eq(session.clock.speed, 0)
-	assert_eq(int(session.kernel.state.battles[0]["rounds"]), 0)
+	assert_eq(session.kernel.state.battles[0].rounds, 0)
 	var panel := root.get_node_or_null("BattleEncounterPanel")
 	assert_not_null(panel, "encounter has an authored, actionable panel")
 	if panel == null:

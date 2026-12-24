@@ -149,7 +149,7 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Battle) -
 	if standoff_on(repo, battle):
 		battle.ground.standoff = true
 	lay_out(repo, state, battle)
-	var formed_day: Dictionary = battle.get_or_add("formed_day", {})
+	var formed_day: Dictionary = battle.ground.formed_day
 	if BattleSystem.SIDES.any(func(side: String) -> bool: return BattleEngagement.side_leaves(state, battle, side)):
 		for side: String in BattleSystem.SIDES:
 			for code: String in battle.units(side):

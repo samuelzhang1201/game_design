@@ -30,10 +30,10 @@ func before_each() -> void:
 			entry.extra["group_next_slot"] = 12
 			entry.tie.charge = Regiment.Charge.new()
 			entry.morale = 80
-			state.battles[0]["groups"][side[i]] = [{"slot": 0, "count": 100, "role": "front",
+			state.battles[0].extra["groups"][side[i]] = [{"slot": 0, "count": 100, "role": "front",
 				"x_m": entry.x_m, "y_m": entry.y_m}]
-			state.battles[0]["group_facing"][side[i]] = 0
-			state.battles[0]["group_anchor_m"][side[i]] = [entry.x_m, entry.y_m]
+			state.battles[0].extra["group_facing"][side[i]] = 0
+			state.battles[0].extra["group_anchor_m"][side[i]] = [entry.x_m, entry.y_m]
 
 
 func __first_two(table: Dictionary) -> Array:
@@ -56,7 +56,7 @@ func test_an_old_battle_is_laid_out_in_cells() -> void:
 			assert_false(Units.record(state, code).tie.charge != null)
 	assert_eq(int(battle.ground.joined_day), state.absolute_day(), "it was fighting: its lines are closed")
 	for key: String in BattleCellsMigration.OLD_KEYS:
-		assert_false(battle.has(key), key)
+		assert_false(battle.to_dict().has(key), key)
 	assert_eq(int(battle.rounds), 3)
 	assert_eq(battle["reports"], [{"unit": ours[0], "loss": 9}])
 	assert_eq(BattleOrders.kind(battle, "att"), "attack")
@@ -70,22 +70,22 @@ func test_an_old_battle_is_laid_out_in_cells() -> void:
 
 
 func test_an_old_battle_not_yet_fought_keeps_who_had_formed() -> void:
-	state.battles[0]["rounds"] = 0
+	state.battles[0].rounds = 0
 	assert_eq(MilitaryReorganization.reconcile(repo, state).status, "complete")
-	assert_false(state.battles[0].has("joined_day"))
-	assert_eq(state.battles[0]["formed_day"], {ours[0]: 1, theirs[0]: 1})
+	assert_eq(state.battles[0].ground.joined_day, -1)
+	assert_eq(state.battles[0].ground.formed_day, {ours[0]: 1, theirs[0]: 1})
 
 
 func test_an_old_rout_counts_as_broken() -> void:
 	Regiment.edit_of(state, theirs[1]).tie.withdrawal_cause = "rout"
 	Regiment.edit_of(state, theirs[1]).tie.battle_retreat = true
 	assert_eq(MilitaryReorganization.reconcile(repo, state).status, "complete")
-	assert_eq(state.battles[0]["broken"].keys(), [theirs[1]])
+	assert_eq(state.battles[0].flight.broken.keys(), [theirs[1]])
 	assert_true(BattleLines.cell_of(state.battles[0], theirs[1]).is_empty())
 
 
 func test_an_old_pending_round_finishes_first() -> void:
-	state.battles[0]["pending_round"] = {"day": state.absolute_day(), "round": 4, "roll": 319}
+	state.battles[0].pending_round = {"day": state.absolute_day(), "round": 4, "roll": 319}
 	var frozen := SaveLoad.state_hash(state)
 	assert_eq(MilitaryReorganization.reconcile(repo, state).status, "deferred")
 	assert_eq(SaveLoad.state_hash(state), frozen)

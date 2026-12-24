@@ -169,7 +169,7 @@ func test_unattended_invasion_runs_through_parleys() -> void:
 		if out.status != "complete":
 			return
 		for battle: Battle in s.battles:
-			parleys += 1 if battle.has("rites") else 0
+			parleys += 1 if not battle.talk.rites.is_empty() else 0
 	assert_true(s.day_resolution.is_empty(), "no decision waits")
 	assert_gt(s.absolute_day(), last, "the run reached its last day")
 	gut.p("battle-days with a parley's record: %d" % parleys)

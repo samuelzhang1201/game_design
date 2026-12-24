@@ -65,7 +65,7 @@ func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revi
 		if held == null or held.camp_state == null:
 			continue
 		var camp: Dictionary = held.camp_state.to_dict()
-		camp["under_attack"] = not BattleSystem.battle_of(state, code).is_empty()
+		camp["under_attack"] = BattleSystem.battle_of(state, code) != null
 		camps[code] = camp
 	_snapshot = {"king": king, "king_path": path, "camps": camps, "absolute_day": state.absolute_day(), "day_committed": committed}
 	return _snapshot

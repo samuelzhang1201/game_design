@@ -117,7 +117,7 @@ static func join(repo: DataRepository, state: GameState, battle_id: int, code: S
 	if b == null or not side in BattleSystem.SIDES or Units.record(state, code) == null \
 			or not (b.pending_round as Dictionary).is_empty():
 		return false
-	if not BattleSystem.battle_of(state, code).is_empty() or side_for(state, b, code) != side \
+	if BattleSystem.battle_of(state, code) != null or side_for(state, b, code) != side \
 			or String(b.flight.routed_side) == side or b.flight.broken.has(code) \
 			or BattleBreak.worn(repo, state, code) or not has_room(repo, state, b, side):
 		return false
@@ -127,8 +127,8 @@ static func join(repo: DataRepository, state: GameState, battle_id: int, code: S
 	(b.units(side) as Array).append(code)
 	BattleBreak.bring(b, side, code)
 	BattleReport.enroll(state, b, code, side)
-	b.get_or_add("event_reinforcements", []).append(code)
-	b.get_or_add("reinforcement_evidence", []).append({"unit": code, "side": side, "day": state.absolute_day(),
+	b.happenings.event_reinforcements.append(code)
+	b.happenings.reinforcement_evidence.append({"unit": code, "side": side, "day": state.absolute_day(),
 		"reason": Msg.make("battle.reason.joined")})
 	halt(state, code)
 	BattleDeployment.lay_out(repo, state, b)
@@ -256,7 +256,7 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 					continue
 			var bf := BattleSystem.battle_of(state, f)
 			var bp := BattleSystem.battle_of(state, p)
-			if not bf.is_empty() and not bp.is_empty():
+			if bf != null and bp != null:
 				continue    # both already fight: nothing moved, the reads stand
 			if fields == null:
 				fields = _fields_sig(repo, state)
@@ -270,17 +270,17 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 				continue    # refused before, and nothing it read has changed since
 			var at_town: Battle = battle_at(state, town) if town != "" else null
 			var acted := false
-			if at_town != null and bf.is_empty() and bp.is_empty():
+			if at_town != null and bf == null and bp == null:
 				# one battle a town: a town contact joins the assault already
 				# fought there (each side's cap holding); one left out waits
 				acted = join_event(repo, state, at_town, f, events)
 				acted = join_event(repo, state, at_town, p, events) or acted
-			elif bf.is_empty() and bp.is_empty():
+			elif bf == null and bp == null:
 				acted = start_battle(repo, state, p, f, town, events, stormed != "")
 				if acted and town == "":
 					# those beside the two come in before a pair of them opens a battle of its own
 					_reinforce(repo, state, mine + theirs, reach, events, refused)
-			elif bf.is_empty():
+			elif bf == null:
 				acted = join_event(repo, state, bp, f, events)
 			else:
 				acted = join_event(repo, state, bf, p, events)
@@ -350,7 +350,7 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 			func(point: Vector2i) -> bool: return Units.within(at, point, reach)))
 		if near_ids.is_empty(): continue
 		var e := Units.record(state, code)
-		if not BattleSystem.battle_of(state, code).is_empty() or e.tie.battle_retreat \
+		if BattleSystem.battle_of(state, code) != null or e.tie.battle_retreat \
 				or e.tie.disengaging != 0 or e.tie.let_go_until >= 0 or BattleRetreat.homeward(state, code) or ArmyGround.seated_in(repo, state, code) != "":
 			continue
 		if posts == null:

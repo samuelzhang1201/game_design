@@ -469,7 +469,7 @@ func test_later_substep_reinforcement_joins_after_round_and_fights_once_in_line(
 	DayResolution.acknowledge(state.day_resolution, token, "continue")
 	var first_day := engine.resolve_day(state)
 	assert_eq(first_day.status, "complete")
-	var battle_id := int(state.battles[0]["id"])
+	var battle_id := state.battles[0].id
 	var rounds_day_one: Array = (first_day.journal["battles"] as Array).filter(
 		func(event: Dictionary) -> bool: return int(event.get("battle_id", -1)) == battle_id and String(event.get("kind", "")) == "round")
 	var joins_day_one: Array = (first_day.journal["battles"] as Array).filter(
@@ -639,7 +639,7 @@ func test_unversioned_started_feature_day_keeps_its_completed_work() -> void:
 	var data := SuiteData.open_country(SuiteData.repo())
 	var state := BattleScenario.contact(data, 10)
 	var fights := BattleContacts.prepare_day(data, state)
-	var token := "%d:encounter:%d" % [state.absolute_day(), int(state.battles[0].id)]
+	var token := "%d:encounter:%d" % [state.absolute_day(), state.battles[0].id]
 	var tx := {"day": state.absolute_day(), "month_end": false, "phase": "encounters",
 		"battle_ids": state.battles.map(func(b: Dictionary) -> int: return int(b.id)), "battle_index": 0,
 		"battle_step": "", "pending_decision": {}, "consumed_tokens": [],
@@ -672,7 +672,7 @@ func test_saved_battle_cursor_past_end_is_refused_atomically_in_v3_and_v4() -> v
 		tx.phase_cursor = DayResolution.PHASES.find(tx.phase)
 		tx.substep_index = 9
 		tx.battle_step = "fighting"
-		tx.battle_ids = [int(state.battles[0].id)]
+		tx.battle_ids = [state.battles[0].id]
 		tx.battle_index = 2
 		tx.pending_decision = {}
 		state.day_resolution = tx

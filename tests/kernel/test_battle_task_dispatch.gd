@@ -121,7 +121,7 @@ func test_receipt_rechecks_law_and_missing_unit_and_deadline_lapse_pending_task(
 		if not out.ok: continue
 		var courier: Dictionary = f.state.couriers[0]
 		if problem == "law":
-			f.state.battles[0]["parley"] = {"agreed": {"ceasefire": {"policy": "protect"}}}
+			f.state.battles[0].talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 			assert_eq(CourierSystem.deliver(f.repo, f.state, courier).type, "lapsed")
 		else:
 			if problem == "missing":
@@ -268,7 +268,7 @@ func test_cancel_can_arrive_under_ceasefire_without_executing_old_attack() -> vo
 	var actions := ActionSystem.new(f.repo)
 	assert_true(actions.execute(_request(f, "attack"), f.state).ok)
 	BattleTaskSystem.deliver_task(f.repo, f.state, "attack")
-	f.state.battles[0]["parley"] = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	f.state.battles[0].talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	assert_eq(actions.validate(_cancel(f, "stop"), f.state), Msg.ok())
 	if not Msg.is_ok(actions.validate(_cancel(f, "stop"), f.state)): return
 	assert_true(actions.execute(_cancel(f, "stop"), f.state).ok)
@@ -314,7 +314,7 @@ func _with_formation(f: Dictionary, id: String, formation: String) -> ActionRequ
 
 func test_a_task_with_any_formation_is_refused_without_mutation() -> void:
 	var f := _fixture()
-	f.state.battles[0].merge({"place_x_m": 0, "place_y_m": 0})
+	f.state.battles[0].spot = Battle.Spot.new()
 	var actions := ActionSystem.new(f.repo)
 	var before: Dictionary = f.state.to_dict()
 	for formation: String in f.repo.battle_formations:

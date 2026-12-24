@@ -494,7 +494,7 @@ static func track_day(repo: DataRepository, state: GameState) -> void:
 		var record: Dictionary = ledger["orders"].get(String(ledger.get("current_id", "")), {})
 		if not _tracks(repo, record) or not state.regiments.has(unit) or ArmySystem.is_foe(state, unit) \
 				or ArmySystem.realm_of(repo, unit, state) != repo.resolve_realm("player_realm") \
-				or not BattleSystem.battle_of(state, unit).is_empty():
+				or BattleSystem.battle_of(state, unit) != null:
 			continue
 		note_interception(repo, state, null, unit)
 		var entry := Units.record(state, unit)

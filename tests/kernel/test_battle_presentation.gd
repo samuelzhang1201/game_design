@@ -17,14 +17,14 @@ func _view() -> Dictionary:
 	return {} if presentation == null else presentation.snapshot(repo, state, repo.resolve_realm("player_realm"))
 
 func test_hidden_enemy_changes_leave_projection_identical() -> void:
-	var code := String(state.battles[0]["att"][0])
+	var code := String(state.battles[0].att[0])
 	state.sightings[code] = Sighting.from_dict({"kind": "unit", "code": code, "x_m": 100, "y_m": 200, "day": 8, "source": "spy", "men": 500})
 	var before := _view()
 	Regiment.edit_of(state, code).x_m = 900000
 	Regiment.edit_of(state, code).morale = 1
 	Regiment.edit_of(state, code).dead = 999999
 	Regiment.edit_of(state, code).order = "secret"
-	state.battles[0]["pending_round"] = {"roll": 53, "secret": "hidden"}
+	state.battles[0].pending_round = {"roll": 53, "secret": "hidden"}
 	assert_eq(_view(), before)
 	state.foes.erase(code)
 	assert_eq(_view(), before, "A hidden disappearance must not erase received knowledge")
@@ -105,7 +105,7 @@ func test_the_map_is_told_each_battle_of_the_crowns_once() -> void:
 	var seen: Array = Sighting.seen_foes(repo, state)
 	for code: String in fields[0]["units"]:
 		assert_true(not ArmySystem.is_foe(state, code) or code in seen, "a foe out of sight is not told")
-	battle.def = []
+	battle.def.assign([])
 	assert_eq(presentation.map_snapshot(repo, state, realm)["fields"], [], "a battle with no unit of the crown's is not its battle")
 
 func test_a_seen_foe_in_a_fought_battle_fights_without_telling_its_order() -> void:
@@ -118,7 +118,7 @@ func test_a_seen_foe_in_a_fought_battle_fights_without_telling_its_order() -> vo
 	assert_eq(map_view["map_units"].get(enemy, {}), {"action": "ATTACK"})
 	var before := map_view.duplicate(true)
 	Regiment.edit_of(state, enemy).order = "secret"
-	battle.get_or_add("actions", {})["att"] = {"kind": "attack"}
+	battle.conduct.actions["att"] = {"kind": "attack"}
 	assert_eq(presentation.map_snapshot(repo, state, realm), before, "its clip never tells its order")
 	Regiment.edit_of(state, enemy).x_m = 90000000
 	assert_false(presentation.map_snapshot(repo, state, realm)["map_units"].has(enemy), "an unseen foe gets nothing")

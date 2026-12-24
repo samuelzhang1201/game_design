@@ -43,7 +43,7 @@ func _capture(id: String, cohort: String = "source") -> Dictionary:
 func test_noble_cadre_capture_moves_opinion_once() -> void:
 	assert_false(_capture("c1").has("error"))
 	assert_eq((state.characters["h1"] as Character).opinion, 7)
-	var rows: Array = state.battles[0]["family_changes"]
+	var rows: Array = state.battles[0].book.family_changes
 	assert_eq(rows.size(), 1)
 	var reason := Words.text(repo, state, rows[0]["reason"])
 	assert_eq(reason, "Harrow had 3 nobles of its following taken prisoner at %s"
@@ -51,14 +51,14 @@ func test_noble_cadre_capture_moves_opinion_once() -> void:
 
 func test_replay_changes_nothing() -> void:
 	_capture("c1")
-	var rows: Array = state.battles[0]["family_changes"].duplicate(true)
+	var rows: Array = state.battles[0].book.family_changes.duplicate(true)
 	assert_false(_capture("c1").has("error"))
 	assert_eq((state.characters["h1"] as Character).opinion, 7)
-	assert_eq(state.battles[0]["family_changes"], rows)
+	assert_eq(state.battles[0].book.family_changes, rows)
 
 func test_commoner_capture_records_no_row() -> void:
 	_add_unit("plain", realm, 3, "commoner")
-	state.battles[0]["def"] = ["plain"]
+	state.battles[0].def.assign(["plain"])
 	assert_false(_capture("c2", "plain").has("error"))
 	assert_eq((state.characters["h1"] as Character).opinion, 10)
 	assert_eq(state.battles[0].book.family_changes, [])

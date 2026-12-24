@@ -94,7 +94,7 @@ func test_deployed_columns_can_be_attacked_in_the_field() -> void:
 	Play.place(repo, s, relief, Play.town_m(repo, town) + Vector2i(6000, 0), ArmySystem.ORDER_STANDBY)
 	var events := BattleContacts.prepare_day(repo, s)
 	assert_false(events.is_empty())
-	assert_false(BattleSystem.battle_of(s, relief).is_empty())
+	assert_false(BattleSystem.battle_of(s, relief) == null)
 
 func _plain_power(code: String, men: int) -> void:
 	var row: Dictionary = s.army_roster[code]
@@ -260,9 +260,9 @@ func test_a_storm_forms_on_the_town_without_a_standoff() -> void:
 		[["storm", first, guard]])
 	assert_eq(Units.at_m(repo, s, guard), Play.town_m(repo, town), "the defender keeps his seat")
 	var battle := BattleSystem.battle_of(s, guard)
-	assert_false(battle.is_empty())
+	assert_not_null(battle)
 	assert_eq(battle.get("cells"), {})
-	assert_false(battle.has("joined_day"))
+	assert_eq(battle.ground.joined_day, -1)
 	assert_true(Msg.is_blank(BattleDeployment.standing_off(repo, s, battle, first)))
 
 
@@ -288,7 +288,7 @@ func test_a_column_held_in_a_field_battle_cannot_remotely_occupy_the_empty_town(
 	var relief := String(Play.land_regiments(repo)[1])
 	Play.place(repo, s, relief, at + Vector2i(16000, 0), ArmySystem.ORDER_STANDBY)
 	BattleContacts.prepare_day(repo, s)
-	assert_false(BattleSystem.battle_of(s, first).is_empty())
+	assert_false(BattleSystem.battle_of(s, first) == null)
 	Play.place(repo, s, guard, at + Vector2i(-50000, 0), ArmySystem.ORDER_MARCH)
 	var before := ArmyRoute.position_of(repo, s, Units.row(repo, first, s))
 	Siege.ensure_for(repo, s, host).set_progress(300)

@@ -48,7 +48,7 @@ func _field(gap_m := 3000) -> Dictionary:
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	state.day += 1
 	BattleDeployment.deploy_day(repo, state, state.battles[0])
-	assert_eq((state.battles[0]["formed_day"] as Dictionary).size(), 2, "both are drawn up")
+	assert_eq((state.battles[0].ground.formed_day as Dictionary).size(), 2, "both are drawn up")
 	var ctx := _ctx(repo, state)
 	var at := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, own, state)))
 	ctx.cam.camera.position = Vector3(at.x, 500.0, at.y + 500.0)

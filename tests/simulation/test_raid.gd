@@ -42,13 +42,13 @@ func _day(seen: Dictionary) -> void:
 	assert_eq(String(out.status), "complete", "day %d" % _state().absolute_day())
 	for c: String in EnemyAi.regiments_of(_state(), _foray()):
 		var b := BattleSystem.battle_of(_state(), c)
-		if b.is_empty():
+		if b == null:
 			continue
-		var entry: Dictionary = (seen["battles"] as Dictionary).get(int(b["id"]), {"codes": {}})
-		for code: String in (b["def"] if c in (b["att"] as Array) else b["att"]):
+		var entry: Dictionary = (seen["battles"] as Dictionary).get(b.id, {"codes": {}})
+		for code: String in (b.def if c in b.att else b.att):
 			entry["codes"][code] = HouseLevies.house_of(data, _state(), code)
 		entry["last_day"] = _state().absolute_day()
-		seen["battles"][int(b["id"])] = entry
+		seen["battles"][b.id] = entry
 	var lost: int = _state().ai_hosts[_foray()].field_lost_day
 	if lost >= 0 and not lost in (seen["lost_days"] as Array):
 		(seen["lost_days"] as Array).append(lost)

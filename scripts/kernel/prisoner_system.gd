@@ -369,7 +369,7 @@ static func settle_unguarded(repo: DataRepository, state: GameState) -> Dictiona
 	var codes := holders.keys()
 	codes.sort()
 	for code: String in codes:
-		if MilitaryRoster.fit(state, code) > 0 or not BattleSystem.battle_of(state, code).is_empty():
+		if MilitaryRoster.fit(state, code) > 0 or BattleSystem.battle_of(state, code) != null:
 			continue
 		var result := holder_defeated(repo, state, code, [], "unguarded:%d:%s" % [state.absolute_day(), code])
 		if result.has("error"):

@@ -113,7 +113,7 @@ static func holds(repo: DataRepository, state: GameState, code: String, entry: R
 ## crown's regiments, or the foes) fights there, so the side knows of it.
 static func joins(repo: DataRepository, state: GameState, code: String, entry: Regiment,
 		battle: Battle) -> bool:
-	if not BattleSystem.battle_of(state, code).is_empty():
+	if BattleSystem.battle_of(state, code) != null:
 		return false
 	var dx := entry.dest_x_m - battle.at().x
 	var dy := entry.dest_y_m - battle.at().y

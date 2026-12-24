@@ -192,7 +192,7 @@ static func __orders(_repo: DataRepository, state: GameState, out: Array[String]
 		__want(out, int(record.get("reserved_gold", 0)) >= 0 and (record["status"] == "pending" or int(record.get("reserved_gold", 0)) == 0),
 			"warrant %s is %s and keeps %s gold" % [id, record["status"], record.get("reserved_gold")])
 		if record["status"] == "pending":
-			__want(out, not BattleSystem.battle_by_id(state, int(record["request"]["battle_id"])).is_empty(), "warrant %s waits for a battle that is over" % id)
+			__want(out, BattleSystem.battle_by_id(state, int(record["request"]["battle_id"])) != null, "warrant %s waits for a battle that is over" % id)
 	for unit: String in state.unit_tasks:
 		var ledger: Dictionary = state.unit_tasks[unit]
 		__want(out, ledger["current_id"] == "" or ledger["orders"].has(ledger["current_id"]), "%s has the unknown task %s" % [unit, ledger["current_id"]])

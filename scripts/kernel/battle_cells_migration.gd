@@ -16,7 +16,7 @@ static func lay_out_old(repo: DataRepository, state: GameState, battle: Battle) 
 	if not state.day_resolution.is_empty() or not (battle.pending_round as Dictionary).is_empty():
 		return {"status": "deferred"}
 	for key: String in OLD_KEYS:
-		battle.erase(key)
+		battle.extra.erase(key)
 	for side: String in BattleSystem.SIDES:
 		for code: String in battle.units(side):
 			BattleBreak.bring(battle, side, code)
@@ -26,7 +26,7 @@ static func lay_out_old(repo: DataRepository, state: GameState, battle: Battle) 
 				entry.extra.erase("group_next_slot")
 				entry.tie.charge = null
 			if entry != null and entry.tie.withdrawal_cause == "rout":
-				battle.get_or_add("broken", {})[code] = state.absolute_day()
+				battle.flight.broken[code] = state.absolute_day()
 	var formed: Dictionary = battle.ground.formed_day.duplicate()
 	BattleDeployment.choose_ground(repo, state, battle)
 	if int(battle.rounds) > 0 and String(battle.town) == "":   # it already fights: its lines have closed

@@ -74,7 +74,7 @@ func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, piec
 		if share_at < 0.0:
 			continue
 		var battle := BattleSystem.battle_of(game.state(), code)
-		if battle.is_empty() or not _fires(ctx, game, battle, code, day):
+		if battle == null or not _fires(ctx, game, battle, code, day):
 			continue  # it does not shoot: its piece's own action
 		var root := piece.build.node
 		var near: bool = root.is_visible_in_tree() and (eye == null or (eye as Vector3).distance_to(root.global_position) <= tune.near_m)

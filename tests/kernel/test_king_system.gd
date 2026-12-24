@@ -78,7 +78,7 @@ func test_presence_uses_only_actual_battle_distance() -> void:
 	assert_true(KingSystem.present(repo, state, 73), "the configured radius includes its edge")
 	state.current_location = "some-other-place"
 	assert_true(KingSystem.present(repo, state, 73), "prose location cannot alter physical presence")
-	state.battles[0]["place_x_m"] += 1
+	state.battles[0].spot.place_x_m += 1
 	assert_false(KingSystem.present(repo, state, 73), "one metre outside the radius is absent")
 	assert_false(KingSystem.present(repo, state, 74), "screen selection cannot invent presence")
 

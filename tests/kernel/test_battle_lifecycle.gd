@@ -119,7 +119,7 @@ func _one_tier(att_loss: int, def_loss: int, share: int, att_morale: int, def_mo
 
 
 func _in_battle(s: GameState, code: String) -> bool:
-	return not BattleSystem.battle_of(s, code).is_empty()
+	return BattleSystem.battle_of(s, code) != null
 
 
 func _kinds(events: Array, kind: String) -> Array:
@@ -162,7 +162,7 @@ func test_field_contact_starts_one_battle() -> void:
 	_next_day(s)
 	BattleSystem.settle_day(repo, s)
 	assert_eq(s.battles.size(), 1, "still one battle")
-	assert_eq(int(s.battles[0]["rounds"]), 2)
+	assert_eq(s.battles[0].rounds, 2)
 
 
 func test_no_contact_no_battle() -> void:
@@ -178,7 +178,7 @@ func test_no_contact_no_battle() -> void:
 	_foe(s, f, _spot(s) + Vector2i(reach, 0))
 	BattleContacts.detect_contacts(repo, s)
 	assert_eq(s.battles.size(), 1, "at battle_contact_km exactly: contact")
-	assert_eq(int(s.battles[0]["rounds"]), 0, "detect_contacts fights no round")
+	assert_eq(s.battles[0].rounds, 0, "detect_contacts fights no round")
 
 
 func test_town_contact_needs_a_garrison() -> void:
@@ -215,7 +215,7 @@ func test_town_contact_needs_a_garrison() -> void:
 	assert_eq(ArmyGround.garrison_town(repo, s2, p), town, "the seat is the garrison")
 	BattleSystem.settle_day(repo, s2)
 	assert_eq(s2.battles.size(), 1, "the seat's unit is attacked")
-	assert_eq(String(s2.battles[0]["town"]), town)
+	assert_eq(String(s2.battles[0].town), town)
 	# and so does a unit camped round it, outside the town's reach (camp_town)
 	var s3 := _campaign(7)
 	_place(s3, p, town_m + Vector2i(reach_m * 2, 0))
@@ -225,8 +225,8 @@ func test_town_contact_needs_a_garrison() -> void:
 	assert_eq(ArmyGround.garrison_town(repo, s3, p), town, "the camp is invested with its town")
 	BattleSystem.settle_day(repo, s3)
 	assert_eq(s3.battles.size(), 1, "the camp defends the town")
-	assert_eq(String(s3.battles[0]["town"]), town)
-	assert_eq(s3.battles[0]["def"], [p])
+	assert_eq(String(s3.battles[0].town), town)
+	assert_eq(s3.battles[0].def, [p])
 
 
 func test_a_sieging_host_fights_only_on_its_assault_day() -> void:
@@ -287,7 +287,7 @@ func test_round_matches_hand_computed_tier() -> void:
 	var morale_f: int = s.foes[f].morale
 	BattleSystem.settle_day(repo, s)
 	# neither marched: the foe attacks
-	assert_eq(s.battles[0]["att"], [f])
+	assert_eq(s.battles[0].att, [f])
 	# the foe: lost 400 x 100 / 1000 = 40, wounded 40 x 600 / 1000 = 24, dead 16
 	assert_eq(People.count(s, f, "wounded"), 24)
 	assert_eq(People.count(s, f, "dead"), _heads(f) - 400 + 16)
@@ -363,9 +363,9 @@ func test_battle_keeps_its_id_beyond_five_rounds_and_rout_until_separation() -> 
 		assert_eq(_kinds(events, "end").size(), 0)
 		assert_eq(s.battles.size(), 1)
 		if day == 0:
-			id = int(s.battles[0]["id"])
-		assert_eq(int(s.battles[0]["id"]), id)
-		assert_eq(int(s.battles[0]["rounds"]), day + 1)
+			id = s.battles[0].id
+		assert_eq(s.battles[0].id, id)
+		assert_eq(s.battles[0].rounds, day + 1)
 		_next_day(s)
 	# A rout requests a route; the same battle remains until actual separation.
 	var s2 := _campaign(7)
@@ -379,7 +379,7 @@ func test_battle_keeps_its_id_beyond_five_rounds_and_rout_until_separation() -> 
 	var routed_id := int(battle.id)
 	assert_eq(String(battle.flight.routed_side), "def")
 	assert_eq(BattleOrders.kind(battle, "def"), "retreat")
-	assert_eq(int(BattleSystem.battle_of(s2, p)["id"]), routed_id)
+	assert_eq(BattleSystem.battle_of(s2, p).id, routed_id)
 	assert_eq(ArmyRoute.order_of(repo, s2, p), ArmySystem.ORDER_MARCH, "the routed fall back to a town")
 	assert_eq(s2.regiments[p].tie.disengaging, 1)
 	assert_eq(s2.foes[f].order, ArmySystem.ORDER_GARRISON, "the winner holds the field")
@@ -407,7 +407,7 @@ func test_both_hold_preserves_round_zero_and_rng() -> void:
 	for day in 3:
 		var events := BattleSystem.settle_day(repo, s)
 		assert_eq(_kinds(events, "round").size(), 0)
-		assert_eq(int(s.battles[0]["rounds"]), 0)
+		assert_eq(s.battles[0].rounds, 0)
 		assert_eq(s.rng.to_dict(), rng_before)
 		_next_day(s)
 
@@ -527,7 +527,7 @@ func test_reinforcement_joins_and_is_capped() -> void:
 	_foe(s, f, _spot(s) + Vector2i(1000, 0))
 	BattleSystem.settle_day(repo, s)
 	assert_eq(s.battles.size(), 1)
-	var id := int(s.battles[0]["id"])
+	var id := s.battles[0].id
 	assert_false(BattleContacts.join(repo, s, id, mine[0], "def"), "already in it")
 	assert_false(BattleContacts.join(repo, s, id + 99, mine[1], "def"), "no such battle")
 	assert_false(BattleContacts.join(repo, s, id, mine[1], "att"), "never on the enemy's side")
@@ -537,7 +537,7 @@ func test_reinforcement_joins_and_is_capped() -> void:
 	_next_day(s)
 	var events := BattleSystem.settle_day(repo, s)
 	assert_eq(s.battles.size(), 1, "they join; no second battle")
-	assert_eq(s.battles[0]["def"], [mine[0], mine[1]], "the first in code order joins; the cap is 2")
+	assert_eq(s.battles[0].def, [mine[0], mine[1]], "the first in code order joins; the cap is 2")
 	assert_false(_in_battle(s, mine[2]), "the side is full")
 	assert_eq(_kinds(events, "join").size(), 1)
 	assert_false(BattleContacts.join(repo, s, id, mine[2], "def"), "capped at battle_max_units")
@@ -552,14 +552,14 @@ func test_march_away_mid_battle_removes_unit() -> void:
 	_place(s, mine[1], _spot(s) + Vector2i(0, 1000))
 	_foe(s, f, _spot(s) + Vector2i(1000, 0))
 	BattleSystem.settle_day(repo, s)
-	assert_eq(s.battles[0]["def"], [mine[0], mine[1]])
+	assert_eq(s.battles[0].def, [mine[0], mine[1]])
 	# a courier's march order lands (CourierSystem.deliver -> set_march)
 	var away := ArmyRoute.metres_to_pack(repo, _spot(s) - Vector2i(30_000, 0))
 	ArmyRoute.set_march(repo, s, mine[0], away)
 	_next_day(s)
 	var events := BattleSystem.settle_day(repo, s)
 	assert_eq(s.battles.size(), 1, "the battle goes on")
-	assert_eq(s.battles[0]["def"], [mine[0], mine[1]], "an order alone does not move the column clear")
+	assert_eq(s.battles[0].def, [mine[0], mine[1]], "an order alone does not move the column clear")
 	assert_eq(ArmyRoute.order_of(repo, s, mine[0]), ArmySystem.ORDER_MARCH, "on its own orders")
 	assert_eq(s.regiments[mine[0]].dest_x_m, _spot(s).x - 30_000, "to where it was sent")
 	var left: Array = (_kinds(events, "round")[0] as Dictionary)["left"]

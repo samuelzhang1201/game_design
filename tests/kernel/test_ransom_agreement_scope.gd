@@ -43,7 +43,7 @@ func _fixture(survivor: int) -> Dictionary:
 		BattleDeployment.lay_out(repo, state, b)
 	BattleMerge.day(repo, state)
 	assert_eq(state.battles.size(), 1)
-	assert_eq(int(state.battles[0].id), survivor)
+	assert_eq(state.battles[0].id, survivor)
 	state.battles[0].town = ""
 	return {"repo": repo, "state": state, "p1": p1, "p2": p2, "f1": f1, "f2": f2}
 
@@ -51,7 +51,7 @@ func _cohort(f: Dictionary, source: String) -> String:
 	return String(f.state.military_rosters[source].cohort_ids.back())
 
 func _request(f: Dictionary, holder: String, source: String, id := "scope") -> Dictionary:
-	return {"capture_id": id, "battle_id": int(f.state.battles[0].id), "participants": {holder: 1},
+	return {"capture_id": id, "battle_id": f.state.battles[0].id, "participants": {holder: 1},
 		"reason": "Noble captured after merged contact", "changes": [
 			MenMove.OfCohort.new(_cohort(f, source), "fit", "captured_current", 1)]}
 
@@ -74,7 +74,7 @@ func test_unfrozen_disposition_checks_actual_holder_and_source_in_live_and_archi
 		for archived: bool in [false, true]:
 			var f := _fixture(survivor)
 			if archived:
-				f.state.battle_records[str(survivor)] = f.state.battles[0].duplicate(true)
+				f.state.battle_records[str(survivor)] = f.state.battles[0].to_dict()
 				f.state.battles.clear()
 			for pair: Array in [["p1", "f1", true], ["f1", "p1", true], ["p1", "f2", false], ["p2", "f1", false], ["p2", "f2", false]]:
 				var batch := {"holder_code": f[pair[0]], "source_cohort": _cohort(f, f[pair[1]]),

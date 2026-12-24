@@ -99,8 +99,8 @@ static func riding_out(repo: DataRepository, state: GameState, battle: Battle, f
 	if not battle.ground.joined_day >= 0:
 		if not BattleDeployment.closes_today(repo, state, battle):
 			return out
-		met = battle.duplicate()
-		met["joined_day"] = state.absolute_day()
+		met = battle.clone() as Battle
+		met.ground.joined_day = state.absolute_day()
 	for pair: Dictionary in fights if battle.ground.joined_day >= 0 and not fights.is_empty() else BattleEngagement.pairs(repo, state, met):
 		if pair["kind"] != "line":
 			continue

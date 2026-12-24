@@ -153,7 +153,7 @@ func test_a_distinct_battle_starts_a_new_pursuit() -> void:
 	var f := _fixture(false)
 	_receive(f, "original")
 	assert_false(BattleTaskSystem.credit_pursuit(f.repo, f.state, f.p2, 400))
-	f.state.battles[1]["id"] = 3 # another encounter, with no alias connecting the two
+	f.state.battles[1].id = 3 # another encounter, with no alias connecting the two
 	Regiment.edit_of(f.state, f.p2).x_m = 6000
 	var fresh := _receive(f, "new_battle", {"battle_id": 3})
 	assert_eq(fresh.status, "received")

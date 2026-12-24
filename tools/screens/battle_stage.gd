@@ -131,7 +131,7 @@ static func stage(session: Session, arm: String, foe_arm := "", skip := 0) -> St
 ## `battle_contact_km` of a friend who stands in the line. Returns the codes placed.
 static func reinforce(session: Session, own: String, arm: String) -> Array:
 	var battle := BattleSystem.battle_of(session.kernel.state, own)
-	if battle.is_empty():
+	if battle == null:
 		push_error("reinforce: %s is in no battle" % own)
 		return []
 	var grid := MarchPath.of_pack(session.kernel.data)
@@ -144,7 +144,7 @@ static func reinforce(session: Session, own: String, arm: String) -> Array:
 		var them: Vector2 = where.call(String(battle["def" if side == "att" else "att"][0]))
 		var hostile := ArmySystem.is_foe(session.kernel.state, mine)
 		var pool: Array = (session.kernel.state.foes if hostile else session.kernel.state.regiments).keys().filter(func(c: String) -> bool:
-			return BattleSystem.battle_of(session.kernel.state, c).is_empty() and not ArmyRoute.is_naval(session.kernel.data, session.kernel.state, c))
+			return BattleSystem.battle_of(session.kernel.state, c) == null and not ArmyRoute.is_naval(session.kernel.data, session.kernel.state, c))
 		pool.sort_custom(func(p: String, q: String) -> bool:
 			var pa := p.ends_with("_" + arm)
 			var qa := q.ends_with("_" + arm)
@@ -229,7 +229,7 @@ static func stage_militia(session: Session, fight := false) -> String:
 			return ""
 		var code := String(militia[0])
 		for _day in (int(repo.bal("siege_assault_days")) + 3 if fight else 0):
-			if not BattleSystem.battle_of(s, code).is_empty():
+			if BattleSystem.battle_of(s, code) != null:
 				break
 			session.run(&"advance_day")
 			answer_pending(session)

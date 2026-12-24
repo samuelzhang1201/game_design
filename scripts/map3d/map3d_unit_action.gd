@@ -53,5 +53,5 @@ func sync(ctx: Map3DContext, game: Map3DGameView, code: String, piece: Map3DPiec
 static func __fires(ctx: Map3DContext, game: Map3DGameView, code: String) -> bool:
 	var st := game.state()
 	var battle := BattleSystem.battle_of(st, code) if st != null else null
-	return not battle.is_empty() and bool(game.per_revision(StringName("fires|" + code),
+	return battle != null and bool(game.per_revision(StringName("fires|" + code),
 		func() -> bool: return BattleRanged.fires(ctx.repo, st, battle, code)))

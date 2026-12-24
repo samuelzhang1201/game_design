@@ -223,7 +223,7 @@ func test_json_roundtrip_keeps_aliases_and_sources() -> void:
 	var loaded := BattleScenario.roundtrip(f.state)
 	assert_eq(loaded.battle_aliases, {"2": 1})
 	assert_eq(loaded.battles[0].sources["2"].parley.agreed, {"marker": 1})
-	assert_eq(BattleSystem.battle_by_id(loaded, 2)["id"], 1)
+	assert_eq(BattleSystem.battle_by_id(loaded, 2).id, 1)
 	var d: Dictionary = f.state.to_dict()
 	d.erase("battle_aliases")
 	assert_eq(GameState.from_dict(JSON.parse_string(JSON.stringify(d))).battle_aliases, {})
@@ -234,7 +234,7 @@ func test_town_battle_survives_a_field_battle() -> void:
 	f.b2["town"] = String(f.repo.burgs.keys()[0])
 	BattleMerge.day(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1)
-	assert_eq(int(f.state.battles[0].id), 2)
+	assert_eq(f.state.battles[0].id, 2)
 	assert_eq(f.state.battles[0].town, f.b2.town)
 	assert_eq(f.state.battle_aliases, {"1": 2})
 	assert_eq(int(f.state.battles[0].start_day), 3)
@@ -282,4 +282,4 @@ func test_a_unit_that_broke_in_one_battle_and_stands_in_the_other_fights_on() ->
 	f.b1["broken"] = {f.p2: 6, f.f1: 6}
 	BattleMerge.day(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1)
-	assert_eq(f.state.battles[0]["broken"], {f.f1: 6})
+	assert_eq(f.state.battles[0].flight.broken, {f.f1: 6})

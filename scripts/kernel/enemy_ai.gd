@@ -529,7 +529,7 @@ static func arrival_mode(repo: DataRepository, state: GameState, host_code: Stri
 	if id == "" or live.is_empty():
 		return ""
 	for c: String in live:
-		if not BattleSystem.battle_of(state, c).is_empty():
+		if BattleSystem.battle_of(state, c) != null:
 			return ""
 	var at := EnemyTargets.target_point_m(repo, kind, id)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
@@ -608,7 +608,7 @@ static func main_host(repo: DataRepository, state: GameState) -> String:
 static func keep_terms(repo: DataRepository, state: GameState, host_code: String, foes: Array, home: bool) -> void:
 	set_mode(state, host_code, MODE_WITHDRAW if home else MODE_TRUCE, "the terms its commander gave", [])
 	for c: String in regiments_of(state, host_code):
-		if not BattleSystem.battle_of(state, c).is_empty():
+		if BattleSystem.battle_of(state, c) != null:
 			continue
 		BattleBreak.let_go(repo, state, c, foes, int(repo.bal("parley_truce_days")))
 		if not home:
@@ -631,7 +631,7 @@ static func __truce_holds(state: GameState, host_code: String) -> bool:
 static func _stand_aside(repo: DataRepository, state: GameState, host_code: String) -> void:
 	var today := state.absolute_day()
 	for c: String in live_regiments(repo, state, host_code):
-		if not BattleSystem.battle_of(state, c).is_empty():
+		if BattleSystem.battle_of(state, c) != null:
 			continue
 		var e := Regiment.edit_of(state, c)
 		e.order = ArmySystem.ORDER_GARRISON
@@ -704,7 +704,7 @@ static func _march_host(repo: DataRepository, state: GameState, host_code: Strin
 		occupation = EnemyHostMarch.occupation_column(repo, state, host_code, to)
 	for c: String in live_regiments(repo, state, host_code):
 		var e: Regiment = state.foes[c]
-		if not BattleSystem.battle_of(state, c).is_empty():
+		if BattleSystem.battle_of(state, c) != null:
 			continue
 		if not homeward and e.tie.disengaging == 1:
 			continue

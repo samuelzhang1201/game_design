@@ -65,10 +65,10 @@ func test_no_target_cannot_confirm_the_object_so_the_agreement_applies() -> void
 
 func test_protection_survives_the_other_battle_being_the_survivor() -> void:
 	var f := _fixture(false)
-	f.state.battles[1]["town"] = "T"   # survivor = 2, battle 1 is absorbed
+	f.state.battles[1].town = "T"   # survivor = 2, battle 1 is absorbed
 	BattleMerge.day(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1)
-	assert_eq(int(f.state.battles[0].id), 2)
+	assert_eq(f.state.battles[0].id, 2)
 	assert_false("attack" in _legal(f, f.p1, f.f1), "still binds p1 toward f1 under the new record")
 	assert_true("attack" in _legal(f, f.p2, f.f1))
 

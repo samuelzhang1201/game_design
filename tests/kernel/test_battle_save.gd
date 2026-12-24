@@ -126,7 +126,7 @@ func test_real_substep_encounter_save_resumes_the_same_round_once() -> void:
 	assert_lt(cursor, int(state.day_resolution["substep_count"]), "the save pauses inside the movement substeps")
 	var pending: Dictionary = state.day_resolution["pending_decision"]
 	var battle_id := int(pending["battle_id"])
-	assert_eq(int(BattleSystem.battle_by_id(state, battle_id)["rounds"]), 0, "no losses before confirmation")
+	assert_eq(BattleSystem.battle_by_id(state, battle_id).rounds, 0, "no losses before confirmation")
 	var back := BattleScenario.roundtrip(state)
 	assert_eq(DayResolution.acknowledge(state.day_resolution, String(pending["token"]), "continue").status, "accepted")
 	var live_result := TickEngine.new(repo).resolve_day(state)
@@ -149,7 +149,7 @@ func test_a_saved_battle_round_trips_bit_exact() -> void:
 	assert_eq(state.battles.size(), 1)
 	var battle: Battle = state.battles[0]
 	for key: String in ["cells", "cells_version", "joined_day", "brought", "formed_day"]:
-		assert_true(battle.has(key), key)
+		assert_true(battle.to_dict().has(key), key)
 	var text := JSON.stringify(state.to_dict(), "", true)
 	var back := GameState.from_dict(JSON.parse_string(text))
 	assert_eq(back.battles, state.battles)

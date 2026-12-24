@@ -675,8 +675,9 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	var battle: Battle = state.battles[0]
 	battle.rounds = 2
 	battle.last_resolved_day = 9
-	for field: String in ["actions", "parley", "formations"]:
-		battle.erase(field)
+	battle.conduct.actions = {}
+	battle.talk.parley = {}
+	battle.conduct.formations = {}
 	var battle_id := int(battle.id)
 	var saved := state.to_dict()
 	saved.erase("military_migration")
@@ -712,8 +713,9 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	assert_false(Msg.is_blank(imported.conduct.actions.def.reason))
 	assert_true(not imported.talk.parley.is_empty())
 	assert_true(not imported.conduct.formations.is_empty())
+	var row := imported.to_dict()
 	for key: String in battle:
-		assert_eq(imported[key], battle[key], key)
+		assert_eq(row[key], battle[key], key)
 	assert_eq(StateRecord.save_table(state.regiments), live, "import spends no carried supply or movement")
 	assert_eq(StateRecord.save_table(state.foes), foes, "foreign carried supply and movement are also preserved")
 	assert_eq(state.day_resolution, cursor, "processed battle and substep cursors remain authoritative")
@@ -727,12 +729,12 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	var food_before := int(state.foes[foe].supplies)
 	assert_eq(engine.resolve_day(state).status, "complete")
 	assert_eq(int(state.foes[foe].supplies), food_before, "host-less contact fixture spends no enemy meal or replayed prior attack supply cost")
-	assert_eq(int(state.battles[0].rounds), 2, "the already processed saved round never replays")
+	assert_eq(state.battles[0].rounds, 2, "the already processed saved round never replays")
 	assert_eq(state.day, 11)
 	var before_next: Dictionary = StateRecord.save_table(state.military_cohorts)
 	var next_day := engine.resolve_day(state)
 	assert_eq(next_day.status, "complete")
-	assert_eq(int(state.battles[0].rounds), 3, "the next legal day actually engages")
+	assert_eq(state.battles[0].rounds, 3, "the next legal day actually engages")
 	assert_ne(StateRecord.save_table(state.military_cohorts), before_next, "engagement applies its actual personnel losses")
 
 func test_main_v7_malformed_receipt_refuses_before_publishing_any_candidate() -> void:

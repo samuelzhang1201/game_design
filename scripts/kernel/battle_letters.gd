@@ -128,7 +128,7 @@ static func __take_held(state: GameState, id: int) -> Array:
 static func __forget_ended(state: GameState) -> void:
 	var held: Dictionary = state.king_state.get("battle_untold", {})
 	for key: String in held.keys():
-		if BattleSystem.battle_by_id(state, BattleSystem.canonical(state, int(key))).is_empty():
+		if BattleSystem.battle_by_id(state, BattleSystem.canonical(state, int(key))) == null:
 			held.erase(key)
 
 

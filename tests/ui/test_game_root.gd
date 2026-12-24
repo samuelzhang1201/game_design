@@ -60,7 +60,7 @@ func test_encounter_stops_catchup() -> void:
 	assert_eq(session.clock.day_progress, 0.0)
 	assert_eq(session.kernel.state.day, 10)
 	assert_eq(session.kernel.state.battles.size(), 1)
-	assert_eq(int(session.kernel.state.battles[0]["rounds"]), 0)
+	assert_eq(session.kernel.state.battles[0].rounds, 0)
 	for table: Dictionary in [session.kernel.state.regiments, session.kernel.state.foes]:
 		for entry: Regiment in table.values():
 			assert_eq(entry.dead + entry.wounded, 0)

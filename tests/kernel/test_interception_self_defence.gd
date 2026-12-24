@@ -36,7 +36,7 @@ func test_interceptor_holds_the_flank_then_clearing_resumes_the_original_order()
 	var at := Units.at_m(f.repo, f.state, f.a)
 	assert_eq(Play.day(TickEngine.new(f.repo), f.state, true).status, "complete")
 	assert_eq(Units.at_m(f.repo, f.state, f.a), at, "it stands its ground")
-	assert_eq(int(BattleSystem.battle_by_id(f.state, Drawn.ID).rounds), 1, "and is fought there")
+	assert_eq(BattleSystem.battle_by_id(f.state, Drawn.ID).rounds, 1, "and is fought there")
 	var task := BattleTaskSystem.current(f.state, f.a)
 	assert_eq(task.request.target_unit, f.target)
 	assert_eq(task.status, "received")
@@ -62,7 +62,7 @@ func test_interceptor_holds_the_flank_then_clearing_resumes_the_original_order()
 func test_another_battle_does_not_replace_the_flank_with_the_sides_attack() -> void:
 	var f := _fixture()
 	f.battle.id = 9479
-	f.battle.def = [f.interceptor]
+	f.battle.def.assign([f.interceptor])
 	var at := Units.at_m(f.repo, f.state, f.a)
 	var action := _action(f)
 	assert_eq(action.kind, "hold", "an interception battlefield cannot inherit its side attack")
@@ -124,7 +124,7 @@ func test_on_the_way_a_foe_within_contact_obstructs() -> void:
 	for off: int in [5000, 5001]:
 		var f := _fixture()
 		f.battle.id = 9479
-		f.battle.def = [f.interceptor]
+		f.battle.def.assign([f.interceptor])
 		Drawn.stand(f.state, f.interceptor, Units.at_m(f.repo, f.state, f.a) + Vector2i(-off, 0))
 		BattleTaskSystem.note_interception(f.repo, f.state, f.battle, f.a)
 		assert_eq(BattleTaskSystem.current(f.state, f.a).get("obstruction", {}).get("active", false), off == 5000, "%d m off" % off)
@@ -182,7 +182,7 @@ func test_real_field_encounter_pauses_task_and_keeps_known_target_geometry() -> 
 		Drawn.stand(state, f.interceptor, at + Vector2i(0, -20000))
 		Regiment.edit_of(state, f.interceptor).tie.battle_retreat = true
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")
-		assert_true(BattleSystem.battle_of(state, f.a).is_empty(), "actual separation ends the interception")
+		assert_true(BattleSystem.battle_of(state, f.a) == null, "actual separation ends the interception")
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")
 		assert_false(BattleTaskSystem.current(state, f.a).get("obstruction", {}).get("active", true))
 		assert_eq(BattleTaskSystem.current(state, f.a).request.target_unit, f.target)

@@ -87,11 +87,11 @@ func test_two_blocks_forming_up_never_pass_through_each_other() -> void:
 			Regiment.edit_of(state, foe).x_m = state.foes[foe].x_m + apart_m - 1000
 			var layer := _layer(repo, state, Units.at_m(repo, state, foe))
 			assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
-			for code: String in state.battles[0]["att"] + state.battles[0]["def"]:  # the day's steps to their lines
+			for code: String in state.battles[0].att + state.battles[0].def:  # the day's steps to their lines
 				Regiment.edit_of(state, code).x_m += aside_m
 			layer.refresh()
 			var blocks: Array[Map3DPiece] = []
-			for code: String in state.battles[0]["att"] + state.battles[0]["def"]:
+			for code: String in state.battles[0].att + state.battles[0].def:
 				blocks.append(layer.built_piece(code))
 			var what := "%d m apart, %d m to their lines" % [apart_m, aside_m]
 			var frames := 0

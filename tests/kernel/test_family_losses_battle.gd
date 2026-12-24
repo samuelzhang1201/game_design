@@ -23,7 +23,7 @@ func before_each() -> void:
 		state.army_roster[code]["infantry"] = str(fit)
 	realm = repo.resolve_realm("player_realm")
 	BattleContacts.detect_contacts(repo, state)
-	state.battles[0]["actions"] = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+	state.battles[0].conduct.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
 	for entry: Regiment in state.regiments.values() + state.foes.values():
 		entry.morale = 80
 		entry.supplies = 10000
@@ -42,7 +42,7 @@ func _make_nobles(noble: bool) -> void:
 			cohort.family_name = "Harrow" if noble else ""
 
 func _dead_heads() -> int:
-	var receipt: Dictionary = state.military_events["battle:%d:round:1:personnel" % int(state.battles[0]["id"])]
+	var receipt: Dictionary = state.military_events["battle:%d:round:1:personnel" % state.battles[0].id]
 	var total := 0
 	for change: Dictionary in receipt["result"]["changes"]:
 		if change["to"] == "dead" and state.regiments.has(String(state.military_cohorts[change["cohort_id"]]["unit_code"])):
@@ -55,7 +55,7 @@ func test_round_death_moves_opinion_and_reports_place_and_order() -> void:
 	var heads := _dead_heads()
 	assert_gt(heads, 0)
 	assert_eq((state.characters["h1"] as Character).opinion, 10 - 2 * heads)
-	var rows: Array = state.battles[0]["family_changes"]
+	var rows: Array = state.battles[0].book.family_changes
 	assert_gt(rows.size(), 0)
 	var reason := Words.text(repo, state, rows[0]["reason"])
 	assert_true(reason.contains(BattleSystem.place_label(repo, state, state.battles[0].town, state.battles[0].at())), reason)
@@ -76,7 +76,7 @@ func test_same_round_replay_applies_and_appends_nothing_twice() -> void:
 	var twin := Scenario.roundtrip(state)
 	BattleSystem.settle_family_losses(repo, twin, twin.battles[0], pending, 1)
 	assert_eq((twin.characters["h1"] as Character).opinion, opinion)
-	assert_eq(twin.battles[0]["family_changes"], rows_before)
+	assert_eq(twin.battles[0].book.family_changes, rows_before)
 
 func test_commoner_only_round_records_no_row() -> void:
 	_make_nobles(false)

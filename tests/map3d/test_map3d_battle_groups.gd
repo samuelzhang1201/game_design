@@ -37,7 +37,7 @@ func test_a_unit_stands_in_four_files_by_three_ranks_and_thins_from_the_back() -
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty(), "real contact starts the battle")
 	var battle := BattleSystem.battle_of(state, foe)
 	assert_true((battle["cells"] as Dictionary).has(foe), "the unit holds a cell")
-	assert_false(battle.has("groups"), "the kernel keeps no figure")
+	assert_false(battle.to_dict().has("groups"), "the kernel keeps no figure")
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	var reg := Units.row(repo, foe, state)
@@ -134,7 +134,7 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 	var contacts := BattleContacts.discover_contacts(repo, state)
 	assert_false(contacts.is_empty(), "real contact starts the encounter")
 	assert_false(state.battles.is_empty())
-	assert_eq(state.battles[0]["att"], [own], "marching into the enemy garrison makes the player attack")
+	assert_eq(state.battles[0].att, [own], "marching into the enemy garrison makes the player attack")
 	var frozen := SaveLoad.state_hash(state)
 	for code: String in [own, foe]:
 		var piece := layer._build.piece_of(layer.ctx, layer.ctx.game, code)
@@ -678,21 +678,21 @@ func test_an_older_saves_battle_is_drawn_from_its_units_points() -> void:
 	Personnel.replace(repo, state, foe, 1000)
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	var battle := BattleSystem.battle_of(state, foe)
-	for key: String in ["cells", "cells_version", "deployment_axis_deg", "formed_day", "joined_day", "deployed_day"]:
-		battle.erase(key)
-	battle.merge({"groups": {foe: [{"slot": 0, "count": 1000, "role": "front", "x_m": 0, "y_m": 0}]},
-		"group_facing": {foe: 0}, "group_size_version": 2, "group_size_men": 1000, "pending_round": {"roll": 7}})
+	battle.ground = Battle.Ground.new()
+	battle.pending_round = {"roll": 7}
+	battle.extra.merge({"groups": {foe: [{"slot": 0, "count": 1000, "role": "front", "x_m": 0, "y_m": 0}]},
+		"group_facing": {foe: 0}, "group_size_version": 2, "group_size_men": 1000})
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	var frozen := SaveLoad.state_hash(state)
 	var first := func(sampled: Dictionary) -> Vector2i: return Vector2i(int(sampled["rows"][0]["x_m"]), int(sampled["rows"][0]["y_m"]))
 	for laid_out: bool in [false, true]:
 		if laid_out:
-			battle.erase("pending_round")
+			battle.pending_round = {}
 			assert_eq(MilitaryReorganization.reconcile(repo, state).status, "complete")
 			battle = BattleSystem.battle_of(state, foe)
-			assert_true(battle.has("cells_version"))
-			assert_false(battle.has("groups"))
+			assert_gt(battle.ground.cells_version, 0)
+			assert_false(battle.to_dict().has("groups"))
 		var sampled := Map3DBattleGroups.sample(ctx, ctx.game, foe)
 		assert_eq(sampled["mode"], "groups")
 		assert_eq((sampled["rows"] as Array).size(), 12, "a full block, whatever size the save names")

@@ -41,7 +41,7 @@ func _fixture(protected_source: int, reverse := false) -> Dictionary:
 		state.battles.append(battle)
 	BattleMerge.day(repo, state)
 	for side: String in BattleSystem.SIDES:
-		(state.battles[0][side] as Array).sort()
+		state.battles[0].units(side).sort()
 	return {"repo": repo, "state": state, "protected": protected}
 
 func _heralds(f: Dictionary) -> Array:

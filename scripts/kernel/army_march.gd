@@ -49,7 +49,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			ArmyGround.leave(repo, state, code)
 		if arrived_today:
 			var halted_by := entry.march.halted_by
-			if BattleSystem.battle_of(state, code).is_empty() and (halted_by == "" or not ground.enemies(code, halted_by)):
+			if BattleSystem.battle_of(state, code) == null and (halted_by == "" or not ground.enemies(code, halted_by)):
 				# a column halted before a unit it is not at war with camps on the
 				# side it came from; before an enemy it stands where it halted
 				ArmyGround.settle(repo, state, code, entry.at() if halted_by != "" else ArmyGround.NONE)
@@ -90,7 +90,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			if march_one(repo, state, code, fe, state.absolute_day(), ground, pace_divisor,
 					substep_index, int(daily_budgets.get(code, -1))).arrived:
 				var hb := fe.march.halted_by
-				if BattleSystem.battle_of(state, code).is_empty() and hb != "" and not ground.enemies(code, hb):
+				if BattleSystem.battle_of(state, code) == null and hb != "" and not ground.enemies(code, hb):
 					spread_foe(repo, state, code, fe, aim, ground)
 			ground.moved(code, state.foes[code])
 	return arrived
@@ -316,13 +316,13 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 					if command_changed:
 						current.x_m = saved.x_m
 						current.y_m = saved.y_m
-						if current.order == ArmySystem.ORDER_GARRISON and BattleSystem.battle_of(state, code).is_empty():
+						if current.order == ArmySystem.ORDER_GARRISON and BattleSystem.battle_of(state, code) == null:
 							current.dest_x_m = current.x_m
 							current.dest_y_m = current.y_m
 							ArmyGround.settle(repo, state, code)
 					else:
 						_publish_march_state(current, saved)
-						if BattleSystem.battle_of(state, code).is_empty() and (halted_by == "" or not ground.enemies(code, halted_by)):
+						if BattleSystem.battle_of(state, code) == null and (halted_by == "" or not ground.enemies(code, halted_by)):
 							ArmyGround.settle(repo, state, code, saved.at() if halted_by != "" else ArmyGround.NONE)
 						var before := ground.unit(halted_by)
 						if before != null:
@@ -338,7 +338,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 							WarDrafts.strike(state, code)
 				else:
 					var halted_by := saved.march.halted_by
-					if BattleSystem.battle_of(state, code).is_empty() and halted_by != "" and not ground.enemies(code, halted_by):
+					if BattleSystem.battle_of(state, code) == null and halted_by != "" and not ground.enemies(code, halted_by):
 						# The halt made the halt point its destination (halt_before): round that, the column stays
 						# where it is. It takes a slot round the point it was bound for.
 						var halt_aim := saved.march.halt_aim_m
@@ -359,7 +359,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 				if command_changed:
 					current.x_m = saved.x_m
 					current.y_m = saved.y_m
-					if substep_index >= pace_divisor - 1 and current.order == ArmySystem.ORDER_GARRISON and BattleSystem.battle_of(state, code).is_empty():
+					if substep_index >= pace_divisor - 1 and current.order == ArmySystem.ORDER_GARRISON and BattleSystem.battle_of(state, code) == null:
 						current.dest_x_m = current.x_m
 						current.dest_y_m = current.y_m
 						ArmyGround.settle(repo, state, code)

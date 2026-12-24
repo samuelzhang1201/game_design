@@ -55,7 +55,7 @@ func test_a_copy_is_independent_of_its_original() -> void:
 	var code := String(c.regiments.keys()[0])
 	Regiment.edit_of(c, code).morale = 1
 	(c.characters.values()[0] as Character).change_opinion(5, "test", c.tick)
-	c.battles[0]["rounds"] = 99
+	c.battles[0].rounds = 99
 	c.rng.randf()
 	assert_eq(SaveLoad.state_hash(s), before, "the original is untouched")
 	assert_ne(SaveLoad.state_hash(c), before)

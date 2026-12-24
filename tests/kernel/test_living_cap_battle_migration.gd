@@ -9,10 +9,10 @@ func _legacy_rows(at: Vector2i) -> Array:
 ## A battle of an older save with `unit` alone on the attacking side.
 func _old_battle(unit: String, more := {}) -> Battle:
 	var at := Units.at_m(repo, state, original)
-	var battle := Battle.from_dict({"id": 7, "place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [unit], "def": [], "rounds": 0,
-		"actions": {}, "groups": {unit: _legacy_rows(at)}, "group_facing": {unit: 37}, "group_anchor_m": {unit: [at.x, at.y]}})
-	battle.merge(more, true)
-	return battle
+	var row := {"id": 7, "place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [unit], "def": [], "rounds": 0,
+		"actions": {}, "groups": {unit: _legacy_rows(at)}, "group_facing": {unit: 37}, "group_anchor_m": {unit: [at.x, at.y]}}
+	row.merge(more, true)
+	return Battle.from_dict(row)
 
 
 func _all_fit() -> void:
@@ -46,7 +46,7 @@ func test_a_split_unit_keeps_the_cell_its_children_wait() -> void:
 		assert_false(state.regiments[code].tie.charge != null)
 		assert_false(state.regiments[code].extra.has("group_next_slot"))
 	for key: String in BattleCellsMigration.OLD_KEYS:
-		assert_false(battle.has(key), key)
+		assert_false(battle.to_dict().has(key), key)
 	assert_eq(BattleLines.cell_of(battle, original), {"line": BattleCells.FRONT, "file": 0})
 	var hash_before := SaveLoad.state_hash(state)
 	assert_eq(_reconcile().status, "complete")
@@ -157,7 +157,7 @@ func test_unrelated_idle_units_migrate_while_a_frozen_round_waits() -> void:
 	var before := SaveLoad.state_hash(state)
 	assert_eq(_reconcile().status, "deferred")
 	assert_eq(SaveLoad.state_hash(state), before)
-	state.battles[0].erase("pending_round")
+	state.battles[0].pending_round = {}
 	assert_eq(_reconcile().status, "complete")
 	assert_eq(state.military_migration.living_cap_version, 2)
 	assert_eq(state.battles[0].att, ["frozen", "frozen:living:v2:1"])

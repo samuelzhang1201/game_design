@@ -100,7 +100,7 @@ func test_reissue_keeps_metres_only_when_the_meaning_is_the_same() -> void:
 func test_bounded_pursuit_holds_in_battle() -> void:
 	var f := _fixture()
 	_receive(f, "p", {"max_route_m": 100})
-	f.state.battles[0]["actions"]["att"]["kind"] = "attack"
+	f.state.battles[0].conduct.actions["att"]["kind"] = "attack"
 	assert_eq(BattleTaskSystem.combat_action(f.repo, f.state, f.battle, f.a).kind, "attack")
 	BattleTaskSystem.credit_pursuit(f.repo, f.state, f.a, 100)
 	var act := BattleTaskSystem.combat_action(f.repo, f.state, f.battle, f.a)
