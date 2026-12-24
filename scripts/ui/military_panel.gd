@@ -94,11 +94,13 @@ func refresh() -> void:
 		total += count
 	for u: String in units:
 		top = maxf(top, float(counts[u]))
-	var arm_rows: Array = []
+	var arm_rows: Array[BarChart.Row] = []
 	for i in units.size():
 		var u: String = units[i]
-		arm_rows.append({"label": _label(u), "value": counts[u], "dimension": u,
-			"color": UiPalette.chart_color("cat_%d" % (i + 1)), "text": Words.say(data, state, "ui.military.unknown") if unknown_arms.has(u) else RealmDashboard.compact(counts[u])})
+		var said := Words.say(data, state, "ui.military.unknown") if unknown_arms.has(u) else RealmDashboard.compact(counts[u])
+		var arm_row := BarChart.Row.new(_label(u), counts[u], said, UiPalette.chart_color("cat_%d" % (i + 1)))
+		arm_row.dimension = u
+		arm_rows.append(arm_row)
 	_arms.set_rows(arm_rows, top)
 	var total_text := Words.say(data, state, "ui.military.unknown") if unknown > 0 else RealmDashboard.compact(total)
 	_summary.text = Words.say(data, state, "ui.military.summary", {"total": total_text, "n": _regiments_of(mine).size()}) + (Words.say(data, state, "ui.military.latest_readings") if dated or unknown > 0 else "")
@@ -108,7 +110,7 @@ func refresh() -> void:
 	elif strength != null:
 		_summary.text += Words.say(data, state, "ui.military.strength", {"value": RealmDashboard.compact(float(strength))})
 	# Regiments: a bar for each, its size, and the arm it is mostly made of.
-	var reg_rows: Array = []
+	var reg_rows: Array[BarChart.Row] = []
 	var reg_top := 1.0
 	var mine_codes: Array = _regiments_of(mine).map(
 		func(r: Dictionary) -> String: return String(r["regiment_code"]))
@@ -118,9 +120,17 @@ func refresh() -> void:
 		var reg_size := 0 if reading.is_empty() else int(reading.fit) + int(reading.wounded)
 		var main_arm := MapRegiments.regiment_arm(data, r)
 		reg_top = maxf(reg_top, reg_size)
-		reg_rows.append({"label": short(String(r["label"])), "value": reg_size, "icon": _glyph(main_arm),
-			"color": UiPalette.chart_color("cat_%d" % (units.find(main_arm) + 1)),
-			"text": Words.say(data, state, "ui.military.awaiting") if reading.is_empty() else Words.say(data, state, "ui.military.people", {"count": RealmDashboard.compact(reg_size)}) + (Words.say(data, state, "ui.military.observed", {"day": int(reading.day)}) if BattlePresentation.awaits_report(data, state, code) else _equipment_note(data, r, main_arm))})
+		var said := Words.say(data, state, "ui.military.awaiting")
+		if not reading.is_empty():
+			said = Words.say(data, state, "ui.military.people", {"count": RealmDashboard.compact(reg_size)})
+			if BattlePresentation.awaits_report(data, state, code):
+				said += Words.say(data, state, "ui.military.observed", {"day": int(reading.day)})
+			else:
+				said += _equipment_note(data, r, main_arm)
+		var reg_row := BarChart.Row.new(short(String(r["label"])), reg_size, said,
+			UiPalette.chart_color("cat_%d" % (units.find(main_arm) + 1)))
+		reg_row.glyph = _glyph(main_arm)
+		reg_rows.append(reg_row)
 	_regiments.set_rows(reg_rows, reg_top)
 	# Neighbours: only what may be SAID of them (Intel) — their strength in
 	# common talk, and beneath it the newest spy sighting inside the kingdom

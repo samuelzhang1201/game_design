@@ -152,6 +152,11 @@ func test_live_refresh_preserves_explicit_partial_selection() -> void:
 	assert_eq(int(panel.get_node("%Count").value), 10)
 	assert_eq(int(panel.get_node("%Wounded").value), 2)
 
+## What a chart tells the player: each row's name, figure and length.
+func _shown(chart: BarChart) -> Array:
+	return chart.rows.map(func(row: BarChart.Row) -> Array: return [row.label, row.text, row.value])
+
+
 func test_host_bars_and_summary_use_only_received_remote_readings() -> void:
 	var old_data: DataRepository = session.kernel.data
 	var old_state: GameState = session.kernel.state
@@ -168,20 +173,20 @@ func test_host_bars_and_summary_use_only_received_remote_readings() -> void:
 	add_child_autofree(panel)
 	panel.refresh()
 	assert_string_contains(panel.get_node("Scroll/Body/Summary").text.to_lower(), "unknown")
-	var unknown: Array = panel.regiments_chart().rows.filter(func(row: Dictionary) -> bool: return row.text.to_lower().contains("unknown"))
+	var unknown: Array = panel.regiments_chart().rows.filter(func(row: BarChart.Row) -> bool: return row.text.to_lower().contains("unknown"))
 	assert_eq(unknown.size(), 1)
 	session.fixture(func(s: GameState) -> void: s.king_state.battle_reports = [{"unit_readings": {code: {"fit": 321, "wounded": 12, "morale": 70, "supplies": 89, "day": 8}}}])
 	panel.refresh()
-	var arms: Array = panel.arms_chart().rows.duplicate(true)
-	var regs: Array = panel.regiments_chart().rows.duplicate(true)
+	var arms := _shown(panel.arms_chart())
+	var regs := _shown(panel.regiments_chart())
 	var summary: String = panel.get_node("Scroll/Body/Summary").text
 	for cohort_id: String in session.kernel.state.military_rosters[code].cohort_ids:
 		session.fixture(func(s: GameState) -> void: s.military_cohorts[cohort_id].fit = 1)
 		session.fixture(func(s: GameState) -> void: s.military_cohorts[cohort_id].wounded = 0)
 	session.fixture(func(s: GameState) -> void: s.regiments[code].supplies = 1)
 	panel.refresh()
-	assert_eq(panel.arms_chart().rows, arms)
-	assert_eq(panel.regiments_chart().rows, regs)
+	assert_eq(_shown(panel.arms_chart()), arms)
+	assert_eq(_shown(panel.regiments_chart()), regs)
 	assert_eq(panel.get_node("Scroll/Body/Summary").text, summary)
 	assert_string_contains(summary, "strength awaiting a report")
 	session.fixture(func(s: GameState) -> void: s.battles.clear())
