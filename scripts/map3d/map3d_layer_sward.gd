@@ -43,6 +43,8 @@ var _grain := -1.0
 var _levels: Array[Dictionary] = []
 var _eye := Vector3.INF
 var _turns := -1
+## The weather's `maps()` as the grass last took them.
+var _maps := -1
 
 
 func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, themes: Map3DLayerThemes, weather: Map3DLayerWeather,
@@ -92,9 +94,14 @@ func _process(_delta: float) -> void:
 	# moving view, a few tiles a frame
 	var jumped := not _eye.is_finite() or _eye.distance_to(eye) > JUMP_M
 	_eye = eye
-	var weather := _weather.ground_uniforms() if _weather != null and _weather.turns() != _turns else {}
-	if not weather.is_empty():
-		_turns = _weather.turns()
+	var weather := {}
+	if _weather != null and _weather.turns() != _turns:
+		weather = _weather.ground_uniforms()
+		if not weather.is_empty():
+			_turns = _weather.turns()
+			if _maps == _weather.maps():  # the maps only when they were uploaded again, as on the houses
+				weather = {"weather_blend": _weather.blend()}
+			_maps = _weather.maps()
 	var left := TILES_A_FRAME
 	for level: Dictionary in by_need(_levels, height):
 		if jumped and in_sight(level["to"], height):
@@ -139,6 +146,7 @@ func __make_levels() -> void:
 	_levels.clear()
 	_eye = Vector3.INF
 	_turns = -1
+	_maps = -1
 	for r: Dictionary in ctx.repo.map3d_sward:
 		if _grain <= 0.0 or _grain < float(r["min_grain"]):
 			continue

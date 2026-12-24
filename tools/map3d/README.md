@@ -316,7 +316,7 @@ CSV can hold them all.
 **The hour** (`--hour H`). The map's sky turns with the date, so the
 bench holds it at noon; `--hour 0` prices the night, with the fires and the
 windows lit, and `--hour 0 --switch FireShadows` what the fires' shadows cost of
-it. Only `--days` lets it turn.
+it. Only `--days` and `--load` let it turn.
 **Zooming** (`--zoom`). The rows above settle on a pose before they measure, so
 a hitch while the zoom crosses a level of detail is in none of them. `--zoom`
 takes the camera from the farthest zoom to the closest three times and prints
@@ -326,6 +326,14 @@ draw calls, the grass tiles laid. It gates nothing and always exits 0.
 included, the camera carried to another regiment every 900 frames. It prints
 every frame over 50 ms with what fell in it, then how many frames passed 33, 50
 and 100 ms. It gates nothing either.
+**Load** (`--load S`). What the game takes of the processor, not what a frame costs: a
+capped frame waits for its turn, so a frame's time hides it. S seconds of a reign are
+played at 4x, then 1,000 m (the regiments are figures) and 4,500 m (they are symbols) are
+each held 12 seconds at 60 fps, with the clock stopped and at 4x, and each row prints the
+main thread's and all threads' CPU time as a share of one core. That moves with the
+processor's speed (a low battery, other programs), so on a Mac the row also prints the
+instructions a frame ran: compare two versions by those. `--sample DIR` also writes each row's call tree there
+(macOS `sample`), which slows the game it looks at. It gates nothing either.
 
 **`--out` must land under `tools/map3d/baselines/` (which carries its own
 `.gdignore`) or a scratch path — a bare CSV anywhere else under `res://`

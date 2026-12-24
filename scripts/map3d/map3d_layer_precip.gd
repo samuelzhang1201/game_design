@@ -104,8 +104,9 @@ func step() -> void:
 		fall.set_shader_parameter("wind_dir", wind)
 		fall.set_shader_parameter("sway_m_s", speed * node.sway)
 		fall.set_shader_parameter("strength", _strength)
-		fall.set_shader_parameter("fall_now", weather.texture("fall_now"))
-		fall.set_shader_parameter("fall_next", weather.texture("fall_next"))
+		for key: String in ["fall_now", "fall_next"]:
+			if fall.get_shader_parameter(key) != weather.texture(key):  # a map set is a material rebuilt
+				fall.set_shader_parameter(key, weather.texture(key))
 		fall.set_shader_parameter("blend", weather.blend())
 		drop.set_shader_parameter("length_m", d * node.length_share)
 		drop.set_shader_parameter("width_m", d * node.width_share)
