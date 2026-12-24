@@ -149,6 +149,21 @@ static func routes(repo: DataRepository, state: GameState) -> Array:
 	return memo_value("routes")
 
 
+## The month's ration (TickEngine.ration_of) shared among the provinces the
+## crown controls by their people: province code -> gold.
+static func ration_parts(repo: DataRepository, state: GameState) -> Dictionary:
+	if memo_active() and memo_has("ration_parts"):
+		return memo_value("ration_parts")
+	var provinces := MapManors.controlled_provinces(repo, state)
+	var people := PackedFloat64Array()
+	for code: String in provinces:
+		people.append(float(LawSystem.people_of(repo, state, code)))
+	var parts := MapManors.apportion(provinces, people, TickEngine.ration_of(repo, state))
+	if memo_active():
+		memo_put("ration_parts", parts)
+	return parts
+
+
 ## RealmEconomy.purses()["houses"], read once per memo: a galaxy asks once per house.
 static func house_months(repo: DataRepository, state: GameState) -> Dictionary:
 	if not memo_active():
@@ -184,8 +199,7 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, id: Str
 			if id == "":
 				return [LedgerLink.Reading.of_types(from_t, to_t, LedgerLink.Account.TIE, "gold")]
 		"rations":
-			if id == "":
-				return [LedgerLink.Reading.of_types(from_t, to_t, TickEngine.ration_of(repo, state), "gold")]
+			return LedgerFlows.rations(repo, state, id)
 		"stands_on":
 			return LedgerLinks.stands_on(repo, state, id)
 		"holds":
