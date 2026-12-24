@@ -9,6 +9,9 @@ extends RefCounted
 ## holds, has held long enough and may come. It keeps it, with the month and the
 ## rule's reason. The last rule of every story holds always from the chapter's last
 ## month, so none is open after it. No random number.
+##
+## An ended story may have a scene of its own (data/story/arc_beats.csv): its branch opens
+## one, in the month the row names or the first after the ending, once.
 
 
 static func settle_month(repo: DataRepository, state: GameState) -> void:
@@ -33,6 +36,21 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 			ChapterArc.edit_of(state, arc).end(String(ending["outcome"]), state.tick, repo.authored(ending, "reason"))
 		elif now != before:
 			ChapterArc.edit_of(state, arc).count(now)
+	__tell(repo, state)
+
+
+static func __tell(repo: DataRepository, state: GameState) -> void:
+	for beat: Dictionary in repo.arc_beats:
+		var arc := String(beat["arc_id"])
+		if outcome_of(state, arc) == "" or state.arcs[arc].told > 0 or state.tick < int(beat["from_tick"]):
+			continue
+		EventEffects.apply("branch:" + String(beat["branch"]), state, repo)
+		ChapterArc.edit_of(state, arc).tell(state.tick)
+
+
+## Whether the event is the scene of an ended story.
+static func is_beat(repo: DataRepository, event_id: String) -> bool:
+	return repo.arc_beats.any(func(beat: Dictionary) -> bool: return repo.branch_opens(String(beat["branch"]), event_id))
 
 
 ## How the story `arc` ended, "" while it is open.
