@@ -203,7 +203,7 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 	var effects: Array = []
 	var reason: Variant = DataRepository.authored(row, "reason")
 	if int(row.gold) > 0:
-		state.metrics.treasury -= int(row.gold)
+		Purses.move(state, "treasury", -int(row.gold), reason, true)
 		effects.append({"metric": "treasury", "delta": -int(row.gold), "reason": reason})
 	var unit := String(event.unit)
 	if int(row.morale) != 0:

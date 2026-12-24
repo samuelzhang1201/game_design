@@ -112,7 +112,7 @@ static func apply_lines(repo: DataRepository, state: GameState, lines: Array[Cha
 	if lines.is_empty():
 		return
 	for line in lines:
-		state.metrics[line.metric] = float(state.metrics.get(line.metric, 0.0)) + line.delta
+		Purses.move(state, line.metric, line.delta, line.reason, true)
 	var at := state.recent_outcomes.rfind_custom(func(o: OrderOutcome) -> bool: return o.action_code == OUTCOME)
 	if at < 0:
 		at = state.recent_outcomes.size()

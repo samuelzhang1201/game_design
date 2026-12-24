@@ -5,6 +5,8 @@ var tick: int = 0
 var season: String = ""
 var year: int = 1
 var metric_deltas: Array[Change.OfMetric] = []
+## What each purse gained and paid in the month that closed, day by day: purse -> its lines (Purses).
+var purses: Dictionary[String, PurseMonth] = {}
 var relationship_deltas: Array[Change.OfRelationship] = []
 var claim_resolutions: Array = []
 var concerns: Array = []
@@ -25,6 +27,7 @@ func to_dict() -> Dictionary:
 			"source": s.get("source", "concern")})
 	return {"tick": tick, "season": season, "year": year,
 		"metric_deltas": StateRecord.save_list(metric_deltas),
+		"purses": StateRecord.save_table(purses),
 		"relationship_deltas": StateRecord.save_list(relationship_deltas),
 		"claim_resolutions": claim_resolutions.duplicate(true),
 		"concerns": concerns.duplicate(true),

@@ -105,12 +105,14 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				if p[1] in LawSystem.METRIC_OF.values():
 					push_error("EventEffects: metric:%s moves a law's mirror alone; a law changes by law:<code>:<value>" % p[1])
 					continue
-				state.metrics[p[1]] =float(state.metrics.get(p[1], 0.0)) + float(p[2])
-				results.append(__metric(p[1], float(p[2]), reason_label if Msg.is_blank(why) else why))
+				var moved_why: Variant = reason_label if Msg.is_blank(why) else why
+				Purses.move(state, p[1], float(p[2]), moved_why, true)
+				results.append(__metric(p[1], float(p[2]), moved_why))
 			"gold":
 				# gold:<amount>[:<reason>]
-				state.metrics["treasury"] = float(state.metrics["treasury"]) + float(p[1])
-				results.append(__metric("treasury", float(p[1]), reason_label if Msg.is_blank(why) else why))
+				var paid_why: Variant = reason_label if Msg.is_blank(why) else why
+				Purses.move(state, "treasury", float(p[1]), paid_why, true)
+				results.append(__metric("treasury", float(p[1]), paid_why))
 			"law":
 				# law:<code>:<value>[:<reason>] — a law's value, or a range
 				# law's signed step (+1) clamped to its range; decreed and in
@@ -145,7 +147,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# world:<path>:<delta>:<reason> — any ledger field; the
 				# ledger clamps, logs, and refuses the unlisted.
 				var w := WorldLedger.apply(data, state, p[1], float(p[2]),
-					why if not Msg.is_blank(why) else reason_label, "event")
+					why if not Msg.is_blank(why) else reason_label, "event", true)
 				if not w.moved():
 					push_error("EventEffects: %s" % [w.refused])
 				else:
@@ -233,9 +235,9 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				var goods := int(float((data.manor_buildings.get(p[1], {}) as Dictionary).get("civil_cost", 0)))
 				if site >= 0 and float(state.metrics["lord_civil"]) >= float(goods) \
 						and ManorBuildings.start_work(data, state, site, p[1], Msg.make("manor.reason.begun")):
-					state.metrics["lord_civil"] = float(state.metrics["lord_civil"]) - float(goods)
-					results.append(__metric("lord_civil", -float(goods),
-						Msg.make("outcome.manor.build_paid", {"building": p[1], "manor": site})))
+					var built_why := Msg.make("outcome.manor.build_paid", {"building": p[1], "manor": site})
+					Purses.move(state, "lord_civil", -float(goods), built_why, true)
+					results.append(__metric("lord_civil", -float(goods), built_why))
 					results.append(Deed.new("manor_work", p[1], "", "", site))
 			"show_manor":
 				# show_manor:<building> — names the manor the screen should open:
@@ -254,7 +256,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				var share := minf(ManorBuildings.grain_works(data, state) * data.bal("harvest_work_grain"),
 					data.bal("harvest_works_cap"))
 				if share > 0.0:
-					var h := WorldLedger.apply(data, state, "metrics.grain", share, why, "event")
+					var h := WorldLedger.apply(data, state, "metrics.grain", share, why, "event", true)
 					if not h.moved():
 						push_error("EventEffects: %s" % [h.refused])
 					else:

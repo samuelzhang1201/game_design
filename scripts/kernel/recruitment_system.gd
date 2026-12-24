@@ -256,7 +256,7 @@ static func recruit(repo: DataRepository, state: GameState, request: Request) ->
 	# a new unit has no name before it is mustered: the town stands for it
 	var why := Msg.make("world.reason.recruitment_paid_new", {"town": request.assembly_town}) if request.is_new() \
 		else Msg.make("world.reason.recruitment_paid", {"regiment": offer.unit_code})
-	var paid := WorldLedger.apply(repo, candidate, "metrics.treasury", -offer.gold, why, "recruit:" + id)
+	var paid := WorldLedger.apply(repo, candidate, "metrics.treasury", -offer.gold, why, "recruit:" + id, true)
 	if not paid.moved() or int(paid.delta) != -offer.gold:
 		return Msg.make("order.refused.recruit_treasury_failed")
 	candidate.recruitment_projects[id] = RecruitmentProject.of(request, offer, enlisted["cohort_ids"], state.absolute_day(),
@@ -497,5 +497,5 @@ static func _nobles(state: GameState, code: String) -> int:
 	return total
 
 static func _commit(tx: StateTx) -> void:
-	tx.commit(["military_rosters", "military_cohorts", "military_events", "recruitment_projects", "metrics", "world", "world_log", "army_roster", "regiments", "town_seat"])
+	tx.commit(["military_rosters", "military_cohorts", "military_events", "recruitment_projects", "metrics", "purse_month", "world", "world_log", "army_roster", "regiments", "town_seat"])
 	LawSystem.commit_scopes(tx.live, tx.work)

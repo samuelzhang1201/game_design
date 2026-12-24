@@ -77,6 +77,7 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 			EnemyAi.spawn(data, s, host)
 	# The pools as each town holds them.
 	TownStores.seed_from_pools(data, s)
+	Purses.close_month(s)   # the founding is no month's gain
 	# The laws start as the metrics and the pack's economy row left them.
 	LawSystem.seed(data, s)
 	DevelopmentSystem.seed(data, s)

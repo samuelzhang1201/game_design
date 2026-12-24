@@ -108,7 +108,7 @@ static func arrive(repo: DataRepository, state: GameState, family: String) -> vo
 	result["shield_gold"] = gold
 	if gold > 0:
 		WorldLedger.apply(repo, state, "metrics.treasury", float(gold),
-			Msg.make("world.reason.shield_money", {"house": family}), "summons:%s:%d" % [family, state.absolute_day()])
+			Msg.make("world.reason.shield_money", {"house": family}), "summons:%s:%d" % [family, state.absolute_day()], true)
 	rec["answer"] = String(result["answer"])
 	rec["answered_day"] = state.absolute_day()
 	rec["shield_gold"] = gold
@@ -224,7 +224,7 @@ static func counter(repo: DataRepository, state: GameState, family: String, offe
 		shield = paid - back
 	if shield != paid:
 		WorldLedger.apply(repo, state, "metrics.treasury", float(shield - paid),
-			Msg.make("world.reason.shield_money", {"house": family}), "counter:%s:%d" % [family, state.absolute_day()])
+			Msg.make("world.reason.shield_money", {"house": family}), "counter:%s:%d" % [family, state.absolute_day()], true)
 	result["shield_gold"] = shield
 	result["memory"] = worth
 	rec["answer"] = String(result["answer"])
