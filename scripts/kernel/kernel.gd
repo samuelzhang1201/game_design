@@ -323,8 +323,7 @@ func __advance_day(parts := 0) -> DayReply:
 		__day_ended = null
 		return held
 	var ended := state.absolute_day()
-	var now := {"tick": state.tick, "day": state.day, "missive_id": state.next_missive_id,
-		"works": ManorWork.save(state.manor_works)}
+	var now := DayStart.of(state)
 	var result := engine.resolve_day(state, false, parts)
 	__day_running = result.status == Progress.RUNNING
 	var reply := DayReply.new(result.status)
@@ -341,20 +340,19 @@ func __advance_day(parts := 0) -> DayReply:
 	if result.ticked:
 		__close_month(result.report)
 	var journal := result.journal
-	# Where the day began (the kernel's journal keeps it across a pause and a
+	# Where the day began (its journal keeps it across a pause and a
 	# save); a day begun before the journal kept it reads from here.
-	var start: Dictionary = journal.get("start", now)
+	var start := journal.start if journal.start != null else now
 	reply.ticked = result.ticked
 	reply.ended = result.ended
 	reply.day_start = start
-	reply.missives_from = int(start["missive_id"])
-	reply.finished = journal["works"]
-	reply.arrived = journal["arrivals"]
-	reply.couriers = journal["couriers"]
-	reply.supply = journal["supply"]
-	reply.raids = journal["raids"]
-	reply.attacks_ended = (journal["reports"] as Array).filter(func(r: Dictionary) -> bool:
-		return String(r.get("kind", "")) == TickEngine.ATTACK_ENDED).map(func(r: Dictionary) -> Dictionary: return r["said"])
+	reply.missives_from = start.missive_id
+	reply.finished = journal.works
+	reply.arrived = journal.arrivals
+	reply.couriers = journal.couriers
+	reply.supply = journal.supply
+	reply.raids = journal.raids
+	reply.attacks_ended = journal.attacks_ended
 	if result.ticked:
 		reply.idled = engine.newly_idle
 		reply.hazards = engine.month_hazard_news
@@ -379,9 +377,9 @@ func __close_month(report: TickReport) -> void:
 ## The battle decision the day waits on ({token, kind, battle_id, ...}), or {}
 ## when none is open.
 func __pending_decision() -> Dictionary:
-	if state == null:
+	if state == null or state.day_resolution == null:
 		return {}
-	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
+	var pending := state.day_resolution.pending_decision
 	if pending.is_empty() or String(pending.get("selected", "")) != "":
 		return {}
 	return pending.duplicate(true)

@@ -400,8 +400,8 @@ func test_main_transaction_preserves_cursor_then_reorganizes_once() -> void:
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_true(_compat_ensure(f.repo, restored).is_ok())
 	assert_eq(restored.day_resolution, transaction)
-	s.day_resolution = {}
-	restored.day_resolution = {}
+	s.day_resolution = null
+	restored.day_resolution = null
 	assert_true(_compat_ensure(f.repo, s).is_ok())
 	assert_true(_compat_ensure(f.repo, restored).is_ok())
 	var kept := s.to_dict()
@@ -472,8 +472,8 @@ func test_main_legacy_train_estimates_saved_garrison_once_and_records_it() -> vo
 		var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 		assert_true(_compat_ensure(f.repo, restored).is_ok())
 		if pending:
-			s.day_resolution = {}
-			restored.day_resolution = {}
+			s.day_resolution = null
+			restored.day_resolution = null
 			assert_true(_compat_ensure(f.repo, s).is_ok())
 			assert_true(_compat_ensure(f.repo, restored).is_ok())
 		var part: Dictionary = s.army_roster.old_train.source_parts[0]

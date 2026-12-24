@@ -49,7 +49,7 @@ func _begin(f: Dictionary) -> void:
 func _substeps(repo: DataRepository, state: GameState, from: int, to: int) -> void:
 	for i in range(from, to):
 		ArmyMarch.march_day_saved(repo, state, int(repo.bal("battle_substeps")), i,
-			state.day_resolution["march_entries"], state.day_resolution["march_budgets"])
+			state.day_resolution.march_entries, state.day_resolution.march_budgets)
 
 func _walked(f: Dictionary, state: GameState = null) -> int:
 	var s: GameState = f.state if state == null else state

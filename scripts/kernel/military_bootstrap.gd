@@ -226,10 +226,10 @@ static func __opening_cohort(code: String, origin: Origin, identity: String, cou
 ## on its saved IDs until a later safe boundary can remap every reference.
 ## Historical deaths are imported, never replayed against today's population.
 static func migrate(repo: DataRepository, state: GameState) -> Answer:
-	if not state.day_resolution.is_empty():
-		var incompatibility: Variant = DayResolution.incompatibility_reason(state.day_resolution)
-		if not incompatibility.is_empty():
-			return Answer.refused(incompatibility)
+	if state.day_resolution != null:
+		var refusal: Variant = state.day_resolution.refusal()
+		if not refusal.is_empty():
+			return Answer.refused(refusal)
 	if state.military_migration.has("import_main_v7"):
 		return _import_main_v7(repo, state)
 	if int(state.military_migration.get("version", 0)) == VERSION:

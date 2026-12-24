@@ -1,16 +1,12 @@
 class_name TickEngine
 extends RefCounted
 
-## The kind of a day report that says why a march after a foe ended (ArmyAttack.follow_day).
-const ATTACK_ENDED := "attack_ended"
-
-
 ## A day the engine ran, or how far it came.
 class Day:
 	extends Progress
 
-	## What happened in it, by phase (DayResolution.begin).
-	var journal := {}
+	## What happened in it.
+	var journal := DayJournal.new()
 	## The day that ended, counted from the reign's first.
 	var ended := 0
 	## It was its month's last; `report` is the month's.
@@ -18,9 +14,9 @@ class Day:
 	var report: TickReport = null
 
 
-	static func blocked(tx: Dictionary) -> Day:
-		var day := Day.new(Progress.BLOCKED, (tx["pending_decision"] as Dictionary).duplicate(true))
-		day.journal = (tx["journal"] as Dictionary).duplicate(true)
+	static func blocked(at: DayResolution) -> Day:
+		var day := Day.new(Progress.BLOCKED, at.pending_decision.duplicate(true))
+		day.journal = at.journal.clone() as DayJournal
 		return day
 
 
@@ -35,8 +31,8 @@ var actions: ActionSystem
 var suggestions: SuggestionGenerator
 var events: EventSystem
 var last_month_report: TickReport
-## The day running in parts (resolve_day's `parts`): its transaction, null between days.
-var __parts_tx: Variant = null
+## The day running in parts (resolve_day's `parts`), as its last part left it; null between days.
+var __in_parts: DayResolution = null
 ## The next piece of the phase under way (__run_pieces); 0 between phases.
 var __piece := 0
 
@@ -52,40 +48,37 @@ func _init(d: DataRepository) -> void:
 ## day for advance(); the game itself uses resolve_day for every boundary.
 ## Returns the works finished today, [{cell, building}], or [] when blocked.
 func advance_day(state: GameState) -> Array:
-	if state.day >= Calendar.DAYS_PER_TICK and state.day_resolution.is_empty():
+	if state.day >= Calendar.DAYS_PER_TICK and state.day_resolution == null:
 		return []
 	var out := resolve_day(state)
-	return out.journal["works"] if out.status == Progress.COMPLETE else []
+	return out.journal.works if out.status == Progress.COMPLETE else []
 
 
 func resolve_decision(state: GameState, token: String, choice: String) -> DecisionReply:
-	if not state.day_resolution.is_empty():
-		var incompatibility: Variant = DayResolution.incompatibility_reason(state.day_resolution)
-		if not incompatibility.is_empty():
-			return DecisionReply.new(DecisionReply.FAILED, incompatibility)
-	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
-	if pending.get("kind", "") == "battle_event" and pending.get("token", "") == token:
-		var result := BattleEvents.choose(data, state, token, choice)
+	if state.day_resolution == null:
+		return DecisionReply.new(DecisionReply.STALE)
+	var refusal: Variant = state.day_resolution.refusal()
+	if not refusal.is_empty():
+		return DecisionReply.new(DecisionReply.FAILED, refusal)
+	var pending := state.day_resolution.pending_decision
+	var asked := String(pending.get("kind", "")) if pending.get("token", "") == token else ""
+	if asked == BattleParley.KIND:
+		var talked := BattleParley.choose(data, state, token, choice)
+		if not talked.is_ok():
+			return talked
+		var today := DayResolution.edit_of(state)
+		today.journal.battles.append_array(talked.events)
+		var answered := today.acknowledge(token, choice)
+		talked.status = answered.status
+		talked.kind = answered.kind
+		return talked   # with the envoys' talk: the battle it may have ended is no longer there to ask
+	if asked == "battle_event" or asked == BattleTacticChoice.KIND:
+		var result: DecisionReply = BattleEvents.choose(data, state, token, choice) if asked == "battle_event" \
+			else BattleTacticChoice.choose(data, state, token, choice)
 		if not result.is_ok():
 			return result
-		if not choice in pending["choices"]:
-			pending["choices"].append(choice)
-	if pending.get("kind", "") == BattleTacticChoice.KIND and pending.get("token", "") == token:
-		var result := BattleTacticChoice.choose(data, state, token, choice)
-		if not result.is_ok():
-			return result
-		if not choice in pending["choices"]:
-			pending["choices"].append(choice)
-	if pending.get("kind", "") == BattleParley.KIND and pending.get("token", "") == token:
-		var result := BattleParley.choose(data, state, token, choice)
-		if not result.is_ok():
-			return result
-		(state.day_resolution["journal"]["battles"] as Array).append_array(result.events)
-		var answered := DayResolution.acknowledge(state.day_resolution, token, choice)
-		result.status = answered.status
-		result.kind = answered.kind
-		return result   # with the envoys' talk: the battle it may have ended is no longer there to ask
-	return DayResolution.acknowledge(state.day_resolution, token, choice)
+		DayResolution.edit_of(state).allow(choice)
+	return DayResolution.edit_of(state).acknowledge(token, choice)
 
 
 ## close_month retains advance()'s one-day-plus-month snapshot contract.
@@ -94,97 +87,96 @@ func resolve_decision(state: GameState, token: String, choice: String) -> Decisi
 ## replies RUNNING while the day has more; 0 runs it to its end.
 ## A day run in parts ends as the same day run whole.
 func resolve_day(state: GameState, close_month := false, parts := 0) -> Day:
-	if __parts_tx != null and is_same(__parts_tx, state.day_resolution):
+	if __in_parts != null and is_same(__in_parts, state.day_resolution):
 		return __run_phases(state, parts)   # what opens a day is not run again between its parts
-	__parts_tx = null
+	__in_parts = null
 	__piece = 0
 	# Where a fresh day starts, before anything moves: kept in the day's own
-	# journal as "start", so the day's news (works crossing a milestone, the
+	# journal, so the day's news (works crossing a milestone, the
 	# letters that came) is measured from it even across a pause and a save.
-	var start := {} if not state.day_resolution.is_empty() else {"tick": state.tick, "day": state.day,
-		"missive_id": state.next_missive_id, "works": ManorWork.save(state.manor_works)}
-	if not state.day_resolution.is_empty():
-		var incompatibility: Variant = DayResolution.incompatibility_reason(state.day_resolution)
-		if not incompatibility.is_empty():
-			return Day.stopped(incompatibility)
+	var start: DayStart = DayStart.of(state) if state.day_resolution == null else null
+	if state.day_resolution != null:
+		var refusal: Variant = state.day_resolution.refusal()
+		if not refusal.is_empty():
+			return Day.stopped(refusal)
 	var custody := PrisonerSystem.migrate_legacy(data, state)
 	if not custody.is_ok():
 		return Day.stopped(custody.error)
 	custody = PrisonerSystem.settle_unguarded(data, state)
 	if not custody.is_ok():
 		return Day.stopped(custody.error)
-	if not state.day_resolution.is_empty() and not state.day_resolution.has("protocol_version"):
-		return _resolve_legacy_day(state, close_month)
-	if state.day_resolution.is_empty():
+	last_month_report = null
+	if state.day_resolution != null and state.day_resolution.is_legacy():
+		return _resolve_legacy_day(state)
+	if state.day_resolution == null:
 		var reorg := MilitaryReorganization.reconcile(data, state)
 		if not reorg.is_ok():
 			return Day.stopped(reorg.error)
 		state.day_resolution = DayResolution.begin(state.day,
 			close_month or state.day >= Calendar.DAYS_PER_TICK, state.absolute_day(), int(data.bal("battle_substeps")))
-	var tx := state.day_resolution
-	var journal: Dictionary = tx["journal"]
-	if not start.is_empty():
-		journal["start"] = start
-	if not journal.has("missive_start"):
-		journal["missive_start"] = state.next_missive_id
-	last_month_report = null
-	_restore_day_outputs(tx)
+		state.day_resolution.journal.start = start
+	__restore_day(state.day_resolution.journal)
 	return __run_phases(state, parts)
 
 
 ## The day's phases from its cursor on: to the end, to a decision, or for `parts` parts.
 func __run_phases(state: GameState, parts: int) -> Day:
-	var tx := state.day_resolution
-	var journal: Dictionary = tx["journal"]
-	__parts_tx = null
+	__in_parts = null
 	var left := parts
-	while int(tx["phase_cursor"]) < DayResolution.PHASES.size():
-		if not (tx.get("pending_decision", {}) as Dictionary).is_empty():
-			return Day.blocked(tx)
-		var cursor := int(tx["phase_cursor"])
-		var outcome := _resolve_phase(state, tx, DayResolution.PHASES[cursor], parts > 0)
+	while state.day_resolution.phase_cursor < DayResolution.PHASES.size():
+		if not state.day_resolution.pending_decision.is_empty():
+			return Day.blocked(state.day_resolution)
+		var cursor := state.day_resolution.phase_cursor
+		var outcome := _resolve_phase(state, DayResolution.PHASES[cursor], parts > 0)
 		if outcome.status != Progress.RUNNING:   # a phase under way keeps what it gathered
-			_restore_day_outputs(tx)
+			__restore_day(state.day_resolution.journal)
 		if not outcome.is_ok():
 			return Day.stopped(outcome.error)
 		if outcome.status == Progress.BLOCKED:
-			return Day.blocked(tx)
+			return Day.blocked(state.day_resolution)
 		if outcome.status != Progress.RUNNING:
-			tx["phase_cursor"] = cursor + 1
-			tx["phase"] = DayResolution.PHASES[mini(cursor + 1, DayResolution.PHASES.size() - 1)]
+			var today := DayResolution.edit_of(state)
+			today.phase_cursor = cursor + 1
+			today.phase = DayResolution.PHASES[mini(cursor + 1, DayResolution.PHASES.size() - 1)]
 		left -= 1
-		if left == 0 and int(tx["phase_cursor"]) < DayResolution.PHASES.size():
-			__parts_tx = tx
+		if left == 0 and state.day_resolution.phase_cursor < DayResolution.PHASES.size():
+			__in_parts = state.day_resolution
 			return Day.new(Progress.RUNNING)
-	var out := Day.new()
-	out.journal = journal.duplicate(true)
-	out.ended = int(tx.get("absolute_day", tx["day"]))
-	out.ticked = bool(tx["month_end"]) or bool(tx.get("settle_month_compat", false))
-	out.report = last_month_report
-	state.day_resolution = {}
+	return __end_day(state, state.day_resolution.absolute_day, last_month_report)
+
+
+## The day is over: what it leaves to tell, and the regiments that must be divided.
+func __end_day(state: GameState, ended: int, report: TickReport) -> Day:
+	var over := state.day_resolution
+	state.day_resolution = null
 	var organization := MilitaryReorganization.reconcile(data, state)
 	if not organization.is_ok():
 		return Day.stopped(organization.error)
+	var out := Day.new()
+	out.journal = over.journal
+	out.ended = ended
+	out.ticked = over.closes_month()
+	out.report = report
 	return out
 
 
-func _offer_battle_event(state: GameState, tx: Dictionary, id: int) -> Progress:
+func _offer_battle_event(state: GameState, id: int) -> Progress:
 	var offer := BattleEvents.offer(data, state, id)
 	if offer.status == Progress.BLOCKED:
-		tx["pending_decision"] = offer.decision
+		DayResolution.edit_of(state).pending_decision = offer.decision
 		return offer
 	if offer.status == Progress.COMPLETE:
 		var event: Dictionary = offer.event
 		var battle := BattleSystem.battle_by_id(state, id)
 		if battle == null:
 			battle = Battle.new()
-		var journal: Dictionary = tx["journal"]
-		if not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == event.token):
-			journal["battles"].append({"kind": "battle_event", "battle_id": id,
+		var today := DayResolution.edit_of(state)
+		if not today.journal.has_battle_token(event.token):
+			today.journal.battles.append({"kind": "battle_event", "battle_id": id,
 				"token": event.token, "event_id": event.event_id, "receipt": event.receipt.duplicate(true),
 				"unit": event.unit, "att": battle.codes("att"), "def": battle.codes("def"),
 				"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y})
-		tx["pending_decision"] = {}
+		today.pending_decision = {}
 	return offer
 
 
@@ -193,65 +185,52 @@ func _offer_battle_event(state: GameState, tx: Dictionary, id: int) -> Progress:
 ## day's battles once when it is news (BattleParley.is_news, as in its report), after what
 ## the envoys said to an absent king's commander. The king's own talk with them went in as he
 ## answered (resolve_decision).
-func _offer_parley(state: GameState, tx: Dictionary, id: int) -> Progress:
+func _offer_parley(state: GameState, id: int) -> Progress:
 	var offer := BattleParley.offer(data, state, id)
 	if offer.status == Progress.BLOCKED:
-		tx["pending_decision"] = offer.decision
+		DayResolution.edit_of(state).pending_decision = offer.decision
 		return offer
 	if offer.status == Progress.COMPLETE:
 		var battle := BattleSystem.battle_by_id(state, id)
 		var token := String(battle.talk.rites["token"])
-		var journal: Dictionary = tx["journal"]
-		(journal["battles"] as Array).append_array(offer.events)
-		if BattleParley.is_news(offer.duel) and not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == token):
+		var today := DayResolution.edit_of(state)
+		today.journal.battles.append_array(offer.events)
+		if BattleParley.is_news(offer.duel) and not today.journal.has_battle_token(token):
 			var line: Dictionary = offer.duel
 			line.merge({"kind": "duel", "battle_id": id, "token": token, "crown_side": BattleParley.crown_side(state, battle),
 				"att": battle.codes("att"), "def": battle.codes("def"),
 				"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y}, true)
-			journal["battles"].append(line)
-		tx["pending_decision"] = {}
+			today.journal.battles.append(line)
+		today.pending_decision = {}
 	return offer
 
 
-func _restore_day_outputs(tx: Dictionary) -> void:
-	var journal: Dictionary = tx.get("journal", {})
-	day_arrivals = (journal.get("arrivals", []) as Array).duplicate(true)
-	day_couriers = (journal.get("couriers", []) as Array).duplicate(true)
-	day_battles = (journal.get("battles", []) as Array).duplicate(true)
-	day_siege = (journal.get("sieges", []) as Array).duplicate(true)
-	day_raid = (journal.get("raids", []) as Array).duplicate(true)
-	day_supply = (journal.get("supply", []) as Array).duplicate(true)
-	day_conduct = (journal.get("conduct", []) as Array).duplicate(true)
-	day_ai = []
-	for record: Dictionary in journal.get("reports", []):
-		if String(record.get("kind", "")) == "host_events":
-			day_ai.append_array(record.get("events", []))
-
-
-func _save_host_events(journal: Dictionary, saved_events: Array) -> void:
-	var reports: Array = journal.get("reports", [])
-	reports = reports.filter(func(record: Dictionary) -> bool:
-		return String(record.get("kind", "")) != "host_events")
-	reports.append({"kind": "host_events", "events": saved_events.duplicate(true)})
-	journal["reports"] = reports
+## The day's lists as its journal has them.
+func __restore_day(journal: DayJournal) -> void:
+	day_arrivals = journal.arrivals.duplicate(true)
+	day_couriers = journal.couriers.duplicate(true)
+	day_battles = journal.battles.duplicate(true)
+	day_siege = journal.sieges.duplicate(true)
+	day_raid = journal.raids.duplicate(true)
+	day_supply = journal.supply.duplicate(true)
+	day_conduct = journal.conduct.duplicate(true)
+	day_ai = journal.host_events.duplicate(true)
 
 
 ## One phase; with `in_parts` the pieces of a long phase and of a tactical substep run one a call (RUNNING while more are left).
-func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts := false) -> Progress:
-	var journal: Dictionary = tx["journal"]
+func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progress:
 	match phase:
 		"WORKS":
-			journal["works"] = ManorBuildings.advance_works(data, state)
+			var finished := ManorBuildings.advance_works(data, state)
+			DayResolution.edit_of(state).journal.works = finished
 		"MARCH_ORDERS_AND_ROUTE_SETUP":
 			ArmySystem.ensure(data, state)
 			for said: Dictionary in ArmyAttack.follow_day(data, state):
-				(journal["reports"] as Array).append({"kind": ATTACK_ENDED, "said": said})
+				DayResolution.edit_of(state).journal.attacks_ended.append(said)
 				MissiveLog.add(data, state, MissiveWriter.attack_ended(data, state, said))
 			BattleTaskSystem.track_day(data, state)
 			ArmyTasks.step_day(data, state)
-			var moving: Array = []
-			var budgets: Dictionary = {}
-			var march_entries: Dictionary = {}
+			var columns: Dictionary[String, DayColumn] = {}
 			for table: Dictionary in [state.regiments, state.foes]:
 				var codes: Array = table.keys()
 				codes.sort()
@@ -262,18 +241,14 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts :=
 						BattleWayRound.look_ahead(data, state, code)
 					var unit: Regiment = table[code]
 					if unit.order == ArmySystem.ORDER_MARCH:
-						moving.append(code)
-						var budget := ArmyMarch.day_walk_budget(data, state, code)
-						var entry := unit.to_dict()   # the day's saved row, with its own keys
-						entry["finish_today"] = budget >= int(ceil(MarchRoute.length_from(unit.at(),
+						var column := DayColumn.of_unit(unit, ArmyMarch.day_walk_budget(data, state, code))
+						column.finish_today = column.day_budget_m >= int(ceil(MarchRoute.length_from(unit.at(),
 							ArmyRoute.path_of(unit))))
-						budgets[code] = budget
-						march_entries[code] = entry
-			tx["march_entries"] = march_entries
-			tx["marching_codes"] = moving
-			tx["march_budgets"] = budgets
+						columns[code] = column
+			DayResolution.edit_of(state).march_entries = columns
 		"COURIERS":
-			journal["couriers"] = CourierSystem.ride_day(data, state)
+			var rode := CourierSystem.ride_day(data, state)
+			DayResolution.edit_of(state).journal.couriers = rode
 		"AI_AND_SCOUT":
 			return __run_pieces([
 				func() -> void:
@@ -283,26 +258,26 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts :=
 				func() -> void:
 					for m: Dictionary in EnemyAi.warnings(data, state):
 						MissiveLog.add(data, state, m)
-					_save_host_events(journal, day_ai),
+					__keep_host_events(state),
 			], in_parts)
 		"SIGHTING_AND_INTEL_REFRESH":
 			Sighting.scout_day(data, state)
 		"FIXED_TACTICAL_SUBSTEPS":
-			return _resolve_battles(state, tx, in_parts)
+			return _resolve_battles(state, in_parts)
 		"SIEGES":
 			day_siege = SiegeSystem.settle_day(data, state, day_battles)
-			journal["sieges"] = day_siege.duplicate(true)
+			DayResolution.edit_of(state).journal.sieges = day_siege.duplicate(true)
 		"RAIDS":
 			var raids := RaidSystem.settle_day(data, state, day_battles)
-			journal["raids"] = raids
+			DayResolution.edit_of(state).journal.raids = raids
 			day_raid = raids.duplicate(true)
 			day_ai.append_array(day_siege.filter(func(e: Dictionary) -> bool: return e.has("type")))
 			day_ai.append_array(day_raid.filter(func(e: Dictionary) -> bool: return e.has("type")))
-			_save_host_events(journal, day_ai)
+			__keep_host_events(state)
 			# a raiding host that has left the crown's land leaves its beat
 			WarBeats.settle_day(data, state, day_battles)
 		"CAMPS_AND_SIGHTING":
-			if int(tx.get("protocol_version", 4)) == 3:
+			if state.day_resolution.protocol_version == 3:
 				KingSystem.step_day(data, state)
 			CampSystem.finish_day(data, state, state.absolute_day())
 			Sighting.update(data, state)
@@ -320,8 +295,9 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts :=
 					RecruitmentSystem.step_day(data, state),
 				func() -> void:
 					day_supply.append_array(SupplyLines.warn_day(data, state))
-					journal["supply"] = day_supply.duplicate(true)
-					journal["conduct"] = day_conduct.duplicate(true),
+					var today := DayResolution.edit_of(state)
+					today.journal.supply = day_supply.duplicate(true)
+					today.journal.conduct = day_conduct.duplicate(true),
 			], in_parts)
 		"DAILY_ECONOMY":
 			RealmEconomy.step_day(data, state)
@@ -341,13 +317,13 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts :=
 			if not day_conduct.is_empty():
 				MissiveLog.add(data, state, MissiveWriter.conduct_dispatch(data, state, day_conduct))
 		"MONTH_END_IF_NEEDED":
-			if bool(tx.get("month_end", false)) or bool(tx.get("settle_month_compat", false)):
+			if state.day_resolution.closes_month():
 				var pieces := __month_pieces(state)
-				pieces.append(func() -> void: last_month_report.finished_works = journal["works"].duplicate(true))
+				pieces.append(func() -> void: last_month_report.finished_works = state.day_resolution.journal.works.duplicate(true))
 				return __run_pieces(pieces, in_parts)
 		"CALENDAR":
-			if not bool(tx.get("month_end", false)) and not bool(tx.get("settle_month_compat", false)):
-				state.day = mini(int(tx["day"]) + 1, Calendar.DAYS_PER_TICK)
+			if not state.day_resolution.closes_month():
+				state.day = mini(state.day_resolution.day + 1, Calendar.DAYS_PER_TICK)
 		"COMPLETE":
 			pass
 	return Progress.new()
@@ -364,200 +340,179 @@ func __run_pieces(pieces: Array[Callable], in_parts: bool) -> Progress:
 	return Progress.new()
 
 
-func _resolve_battles(state: GameState, tx: Dictionary, in_parts := false) -> Progress:
-	var journal: Dictionary = tx["journal"]
-	if not tx.has("over_battle_ids"):
-		tx["over_battle_ids"] = []
-	if not tx.has("processed_battle_ids"):
-		tx["processed_battle_ids"] = []
-	while int(tx["substep_index"]) < int(tx.get("substep_count", DayResolution.DEFAULT_SUBSTEP_COUNT)):
-		if String(tx.get("battle_step", "")) == "":
-			var arrivals := ArmyMarch.march_day_saved(data, state, int(tx["substep_count"]),
-				int(tx["substep_index"]), tx.get("march_entries", {}), tx.get("march_budgets", {}))
-			(journal["arrivals"] as Array).append_array(ArmyMarch.untold_arrivals(data, state, arrivals))
-			ArmyGround.reconcile(data, state)
-			LawSystem.reconcile(data, state)
-			if int(tx.get("protocol_version", 4)) >= 4:
-				KingSystem.step_substep(data, state, tx)
-			var host_arrivals := EnemyAi.arrival_substep(data, state, tx.get("march_entries", {}))
-			if not host_arrivals.is_empty():
-				day_ai.append_array(host_arrivals)
-				_save_host_events(journal, day_ai)
-			var contacts := BattleContacts.prepare_day(data, state) if int(tx["substep_index"]) == 0 \
-				else BattleContacts.discover_contacts(data, state)
-			for code: String in ArmyTasks.pause_battles(state):
-				(tx["march_entries"] as Dictionary).erase(code)
-			_append_substep_battle_events(journal, contacts, int(tx["substep_index"]))
-			var started: Array = []
-			for event: Dictionary in contacts:
-				if String(event.get("kind", "")) == "start":
-					started.append(int(event["battle_id"]))
-			tx["substep_battle_ids"] = started
-			tx["battle_step"] = "contacted"
-		if int(tx.get("protocol_version", 4)) == 3:
-			for battle_id: int in tx.get("substep_battle_ids", []):
-				if battle_id in (tx.get("acknowledged_encounters", []) as Array):
+func _resolve_battles(state: GameState, in_parts := false) -> Progress:
+	while state.day_resolution.substep_index < state.day_resolution.substep_count:
+		if state.day_resolution.battle_step == "":
+			__open_substep(state)
+		if state.day_resolution.protocol_version == 3:
+			for battle_id in state.day_resolution.substep_battle_ids:
+				if battle_id in state.day_resolution.acknowledged_encounters:
 					continue
-				if (tx.get("pending_decision", {}) as Dictionary).is_empty():
-					DayResolution.block_on_encounter(tx, battle_id)
-				return Progress.new(Progress.BLOCKED, tx["pending_decision"])
-		if String(tx.get("battle_step", "")) != "fighting":
-			var ids: Array = []
+				if state.day_resolution.pending_decision.is_empty():
+					DayResolution.edit_of(state).block_on_encounter(battle_id)
+				return Progress.new(Progress.BLOCKED, state.day_resolution.pending_decision)
+		if state.day_resolution.battle_step != "fighting":
+			var ids: Array[int] = []
 			for battle: Battle in state.battles:
-				var id := int(battle.id)
-				if not id in (tx.get("over_battle_ids", []) as Array) \
-						and not id in (tx.get("processed_battle_ids", []) as Array):
-					ids.append(id)
+				if not battle.id in state.day_resolution.over_battle_ids \
+						and not battle.id in state.day_resolution.processed_battle_ids:
+					ids.append(battle.id)
 			ids.sort()
-			tx["battle_ids"] = ids
-			tx["battle_index"] = 0
-			tx["battle_step"] = "fighting"
+			var today := DayResolution.edit_of(state)
+			today.battle_ids = ids
+			today.battle_index = 0
+			today.battle_step = "fighting"
 			if in_parts and not ids.is_empty():
 				return Progress.new(Progress.RUNNING)
-		while int(tx["battle_index"]) < (tx["battle_ids"] as Array).size():
-			var index := int(tx["battle_index"])
-			var battle_id := int(tx["battle_ids"][index])
-			if battle_id in tx.get("substep_battle_ids", []) and not battle_id in tx.get("acknowledged_encounters", []):
-				return Progress.new(Progress.BLOCKED, DayResolution.block_on_encounter(tx, battle_id))
-			var parley := _offer_parley(state, tx, battle_id)
-			if parley.status == Progress.BLOCKED:
-				return parley
-			var tactics := BattleTacticChoice.offer(data, state, battle_id)
-			if tactics.status == Progress.BLOCKED:
-				tx["pending_decision"] = tactics.decision
-				return tactics
-			var offer := _offer_battle_event(state, tx, battle_id)
-			if offer.status == Progress.BLOCKED:
-				return offer
-			var result := BattleSystem.step_battle(data, state, battle_id)
-			if not result.is_ok():
-				return result
-			_append_substep_battle_events(journal, result.events, int(tx["substep_index"]))
-			(tx["processed_battle_ids"] as Array).append(battle_id)
-			tx["battle_index"] = index + 1
-			if in_parts and index + 1 < (tx["battle_ids"] as Array).size():
+		while state.day_resolution.battle_index < state.day_resolution.battle_ids.size():
+			var fought := __fight_next(state)
+			if fought.status != Progress.COMPLETE:
+				return fought
+			if in_parts and state.day_resolution.battle_index < state.day_resolution.battle_ids.size():
 				return Progress.new(Progress.RUNNING)
-		if not (tx["over_battle_ids"] as Array).is_empty():
-			state.battles = state.battles.filter(func(b: Battle) -> bool:
-				return not b.id in (tx["over_battle_ids"] as Array))
-		tx["battle_ids"] = []
-		tx["battle_index"] = 0
-		tx["battle_step"] = ""
-		tx["substep_battle_ids"] = []
-		tx["substep_index"] = int(tx["substep_index"]) + 1
-		if in_parts and int(tx["substep_index"]) < int(tx["substep_count"]):
+		var over := state.day_resolution.over_battle_ids
+		if not over.is_empty():
+			state.battles = state.battles.filter(func(b: Battle) -> bool: return not b.id in over)
+		DayResolution.edit_of(state).end_substep()
+		if in_parts and state.day_resolution.substep_index < state.day_resolution.substep_count:
 			return Progress.new(Progress.RUNNING)
 	BattleSystem.finish_day(data, state)
 	return Progress.new()
 
 
-func _append_substep_battle_events(journal: Dictionary, battle_events: Array, substep_index: int) -> void:
+## A substep up to its contacts: the columns and the king go their way, the hosts arrive, and
+## who has met whom is found.
+func __open_substep(state: GameState) -> void:
+	var today := DayResolution.edit_of(state)
+	var index := today.substep_index
+	var arrivals := ArmyMarch.untold_arrivals(data, state,
+		ArmyMarch.march_day_saved(data, state, today.substep_count, index, today.march_entries))
+	DayResolution.edit_of(state).journal.arrivals.append_array(arrivals)
+	ArmyGround.reconcile(data, state)
+	LawSystem.reconcile(data, state)
+	if state.day_resolution.protocol_version >= 4:
+		KingSystem.step_substep(data, state)
+	var host_arrivals := EnemyAi.arrival_substep(data, state, DayResolution.edit_of(state).march_entries)
+	if not host_arrivals.is_empty():
+		day_ai.append_array(host_arrivals)
+		__keep_host_events(state)
+	var contacts := BattleContacts.prepare_day(data, state) if index == 0 \
+		else BattleContacts.discover_contacts(data, state)
+	var paused := ArmyTasks.pause_battles(state)
+	today = DayResolution.edit_of(state)
+	for code: String in paused:
+		today.march_entries.erase(code)
+	__keep_battle_events(today, contacts)
+	today.substep_battle_ids = []
+	for event: Dictionary in contacts:
+		if String(event.get("kind", "")) == "start":
+			today.substep_battle_ids.append(int(event["battle_id"]))
+	today.battle_step = "contacted"
+
+
+## The next battle's step in this substep, or the question that comes before it.
+func __fight_next(state: GameState) -> Progress:
+	var today := state.day_resolution
+	var battle_id := today.battle_ids[today.battle_index]
+	if battle_id in today.substep_battle_ids and not battle_id in today.acknowledged_encounters:
+		return Progress.new(Progress.BLOCKED, DayResolution.edit_of(state).block_on_encounter(battle_id))
+	var parley := _offer_parley(state, battle_id)
+	if parley.status == Progress.BLOCKED:
+		return parley
+	var tactics := BattleTacticChoice.offer(data, state, battle_id)
+	if tactics.status == Progress.BLOCKED:
+		DayResolution.edit_of(state).pending_decision = tactics.decision
+		return tactics
+	var offer := _offer_battle_event(state, battle_id)
+	if offer.status == Progress.BLOCKED:
+		return offer
+	var result := BattleSystem.step_battle(data, state, battle_id)
+	if not result.is_ok():
+		return result
+	today = DayResolution.edit_of(state)
+	__keep_battle_events(today, result.events)
+	today.processed_battle_ids.append(battle_id)
+	today.battle_index += 1
+	return Progress.new()
+
+
+func __keep_host_events(state: GameState) -> void:
+	DayResolution.edit_of(state).journal.host_events = day_ai.duplicate(true)
+
+
+func __keep_battle_events(today: DayResolution, battle_events: Array) -> void:
 	for event: Dictionary in battle_events:
 		var recorded := event.duplicate(true)
-		recorded["substep_index"] = substep_index
-		(journal["battles"] as Array).append(recorded)
+		recorded["substep_index"] = today.substep_index
+		today.journal.battles.append(recorded)
 
 
-func _resolve_legacy_day(state: GameState, _close_month := false) -> Day:
-	var tx := state.day_resolution
-	var journal: Dictionary = tx["journal"]
-	if not journal.has("missive_start"):
-		journal["missive_start"] = state.next_missive_id
-	if tx["phase"] == "prepare":
-		journal["works"] = _before_battles(state, journal)
-		_capture_day(journal)
-		journal["battles"] = BattleContacts.prepare_day(data, state)
-		tx["battle_ids"] = state.battles.map(func(b: Battle) -> int: return b.id)
-		tx["battle_ids"].sort()
-		tx["phase"] = "encounters"
-	if tx["phase"] == "encounters":
-		for event: Dictionary in journal["battles"]:
+## A day an older save began without a protocol, by its own phases (DayResolution.LEGACY_PHASES).
+func _resolve_legacy_day(state: GameState) -> Day:
+	if state.day_resolution.phase == "prepare":
+		var done := _before_battles(state)
+		__capture_day(state)
+		var contacts := BattleContacts.prepare_day(data, state)
+		var today := DayResolution.edit_of(state)
+		today.journal.works = done
+		today.journal.battles = contacts
+		today.battle_ids.assign(state.battles.map(func(b: Battle) -> int: return b.id))
+		today.battle_ids.sort()
+		today.phase = "encounters"
+	if state.day_resolution.phase == "encounters":
+		var today := DayResolution.edit_of(state)
+		for event: Dictionary in today.journal.battles:
 			if event["kind"] != "start":
 				continue
-			var token := "%d:encounter:%d" % [int(tx["day"]), int(event["battle_id"])]
-			if token in tx["consumed_tokens"]:
+			var token := "%d:encounter:%d" % [today.day, int(event["battle_id"])]
+			if token in today.consumed_tokens:
 				continue
-			tx["pending_decision"] = {"token": token, "kind": "encounter",
+			today.pending_decision = {"token": token, "kind": "encounter",
 				"battle_id": int(event["battle_id"]), "choices": ["continue"], "selected": ""}
-			return Day.blocked(tx)
-		tx["pending_decision"] = {}
-		tx["phase"] = "battles"
-	if tx["phase"] == "battles":
-		while int(tx["battle_index"]) < tx["battle_ids"].size():
-			var id := int(tx["battle_ids"][int(tx["battle_index"])])
-			var offer := BattleEvents.offer(data, state, id)
-			if offer.status == Progress.BLOCKED:
-				tx["pending_decision"] = offer.decision
-				return Day.blocked(tx)
-			if offer.status == Progress.COMPLETE:
-				var event: Dictionary = offer.event
-				var battle := BattleSystem.battle_by_id(state, id)
-				if battle == null:
-					battle = Battle.new()
-				if not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == event.token):
-					journal["battles"].append({"kind": "battle_event", "battle_id": id,
-						"token": event.token, "event_id": event.event_id, "receipt": event.receipt.duplicate(true),
-						"unit": event.unit, "att": battle.codes("att"), "def": battle.codes("def"),
-						"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y})
-				tx["pending_decision"] = {}
+			return Day.blocked(today)
+		today.pending_decision = {}
+		today.phase = "battles"
+	if state.day_resolution.phase == "battles":
+		while state.day_resolution.battle_index < state.day_resolution.battle_ids.size():
+			var id := state.day_resolution.battle_ids[state.day_resolution.battle_index]
+			if _offer_battle_event(state, id).status == Progress.BLOCKED:
+				return Day.blocked(state.day_resolution)
 			var step := BattleSystem.step_battle(data, state, id)
 			if not step.is_ok():
 				return Day.stopped(step.error)
-			journal["battles"].append_array(step.events)
-			tx["battle_index"] = int(tx["battle_index"]) + 1
+			var today := DayResolution.edit_of(state)
+			today.journal.battles.append_array(step.events)
+			today.battle_index += 1
 		BattleSystem.finish_day(data, state)
-		tx["phase"] = "finish"
-	_restore_day(journal)
+		DayResolution.edit_of(state).phase = "finish"
+	__restore_day(state.day_resolution.journal)
 	_after_battles(state)
-	_capture_day(journal)
+	__capture_day(state)
 	var report: TickReport = null
-	if bool(tx["month_end"]):
+	if state.day_resolution.month_end:
 		report = _settle_month(state)
-		report.finished_works = journal["works"].duplicate(true)
+		report.finished_works = state.day_resolution.journal.works.duplicate(true)
 	else:
 		state.day += 1
-	var out := Day.new()
-	out.journal = journal.duplicate(true)
-	out.ended = int(tx["day"])
-	out.ticked = bool(tx["month_end"])
-	out.report = report
-	state.day_resolution = {}
-	var organization := MilitaryReorganization.reconcile(data, state)
-	if not organization.is_ok():
-		return Day.stopped(organization.error)
-	return out
+	return __end_day(state, state.day_resolution.day, report)
 
 
-func _capture_day(journal: Dictionary) -> void:
-	journal["arrivals"] = day_arrivals.duplicate(true)
-	journal["couriers"] = day_couriers.duplicate(true)
-	journal["supply"] = day_supply.duplicate(true)
-	journal["conduct"] = day_conduct.duplicate(true)
-	journal["ai"] = day_ai.duplicate(true)
-	journal["sieges"] = day_siege.duplicate(true)
-	journal["raids"] = day_raid.duplicate(true)
-
-
-func _restore_day(journal: Dictionary) -> void:
-	day_arrivals = journal["arrivals"].duplicate(true)
-	day_couriers = journal["couriers"].duplicate(true)
-	day_battles = journal["battles"].duplicate(true)
-	day_supply = journal["supply"].duplicate(true)
-	day_conduct = journal["conduct"].duplicate(true)
-	day_ai = journal.get("ai", []).duplicate(true)
-	if not journal.has("ai"):
-		for record: Dictionary in journal.get("reports", []):
-			if String(record.get("kind", "")) == "host_events":
-				day_ai.append_array(record.get("events", []))
-	day_siege = journal["sieges"].duplicate(true)
-	day_raid = journal["raids"].duplicate(true)
+func __capture_day(state: GameState) -> void:
+	var journal := DayResolution.edit_of(state).journal
+	journal.arrivals = day_arrivals.duplicate(true)
+	journal.couriers = day_couriers.duplicate(true)
+	journal.supply = day_supply.duplicate(true)
+	journal.conduct = day_conduct.duplicate(true)
+	journal.host_events = day_ai.duplicate(true)
+	journal.sieges = day_siege.duplicate(true)
+	journal.raids = day_raid.duplicate(true)
 
 
 ## The day `state.day` ends (the date shown
 ## is the day being played, and all of it happens as that day ends): works
 ## step, the columns march, the couriers ride, the host eats. Returns the
 ## works finished.
-func _before_battles(state: GameState, journal: Dictionary) -> Array:
+func _before_battles(state: GameState) -> Array:
 	day_supply = []
 	day_conduct = []
 	day_siege = []
@@ -571,12 +526,13 @@ func _before_battles(state: GameState, journal: Dictionary) -> Array:
 	# A seat whose town has fallen is cleared.
 	ArmyGround.reconcile(data, state)
 	# Following reads the column's actual endpoint after its march and settlement.
-	if not journal.has("king_advanced"):
+	if not state.day_resolution.journal.king_advanced:
 		KingSystem.step_day(data, state)
-		journal["king_advanced"] = true
-		journal["king_state"] = state.king_state.duplicate(true)
-	if state.king_state.is_empty() and journal.has("king_state"):
-		state.king_state = journal["king_state"].duplicate(true)
+		var journal := DayResolution.edit_of(state).journal
+		journal.king_advanced = true
+		journal.king_state = state.king_state.duplicate(true)
+	if state.king_state.is_empty():
+		state.king_state = state.day_resolution.journal.king_state.duplicate(true)
 	# A province or a camp the realm lost, or a camp left empty, forgets its
 	# laws.
 	LawSystem.reconcile(data, state)
@@ -732,8 +688,8 @@ func _newly_idle(state: GameState, was_idle: Dictionary) -> Array:
 
 
 func advance(state: GameState) -> TickReport:
-	if state.tick == 0 and state.day_resolution.is_empty():
-		_restore_day(DayResolution.begin(state.absolute_day(), false)["journal"])
+	if state.tick == 0 and state.day_resolution == null:
+		__restore_day(DayJournal.new())
 		return _settle_month(state)
 	var out := resolve_day(state, true)
 	return out.report if out.status == Progress.COMPLETE else null

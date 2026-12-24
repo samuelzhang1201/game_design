@@ -78,7 +78,7 @@ func _attack() -> void:
 func _day() -> Array:
 	var out := engine.resolve_day(s)
 	assert_eq(String(out.status), "complete", str(out.error))
-	return (out.journal["reports"] as Array).filter(func(r: Dictionary) -> bool:
+	return out.journal.reports.filter(func(r: Dictionary) -> bool:
 		return String(r["kind"]) == TickEngine.ATTACK_ENDED).map(func(r: Dictionary) -> String: return String(r["said"]["key"]))
 
 

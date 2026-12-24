@@ -134,23 +134,22 @@ static func daily_budget(repo: DataRepository, state: GameState) -> int:
 
 
 ## Freeze one royal budget per day; following synchronizes at every contact boundary.
-static func step_substep(repo: DataRepository, state: GameState, tx: Dictionary) -> void:
+static func step_substep(repo: DataRepository, state: GameState) -> void:
 	ensure(repo, state)
-	if not tx.has("king_budget"):
-		tx["king_budget"] = 0 if int(state.king_state.get("last_advanced_day", 0)) == state.absolute_day() else daily_budget(repo, state)
-		tx["king_substep_index"] = -1
-	var index := int(tx["substep_index"])
-	if index <= int(tx.get("king_substep_index", -1)):
+	var today := DayResolution.edit_of(state)
+	if today.king_budget < 0:
+		today.king_budget = 0 if int(state.king_state.get("last_advanced_day", 0)) == state.absolute_day() else daily_budget(repo, state)
+	var index := today.substep_index
+	if index <= today.king_substep_index:
 		return
-	var count := maxi(1, int(tx["substep_count"]))
-	var budget := int(tx["king_budget"])
+	var count := maxi(1, today.substep_count)
+	var budget := today.king_budget
 	@warning_ignore("integer_division")
 	var step := budget / count + (1 if index < budget % count else 0)
 	_advance(repo, state, step)
-	tx["king_substep_index"] = index
+	DayResolution.edit_of(state).king_substep_index = index
 	if index == count - 1:
 		state.king_state["last_advanced_day"] = state.absolute_day()
-	(tx["journal"] as Dictionary)["king_state"] = state.king_state.duplicate(true)
 
 
 static func _advance(repo: DataRepository, state: GameState, step: int) -> void:

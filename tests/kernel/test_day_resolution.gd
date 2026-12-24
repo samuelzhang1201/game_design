@@ -50,7 +50,7 @@ func test_acknowledge_resumes_same_day_once() -> void:
 	assert_eq(out.status, "complete")
 	assert_eq(s.day, 11)
 	assert_eq(s.battles[0].rounds, 1)
-	assert_eq(out.journal["battles"].filter(func(e: Dictionary) -> bool: return e["kind"] == "start").size(), 1)
+	assert_eq(out.journal.battles.filter(func(e: Dictionary) -> bool: return e["kind"] == "start").size(), 1)
 	assert_eq(s.get("day_resolution"), {})
 
 func test_blocked_roundtrip_preserves_journal_and_rng() -> void:
@@ -145,7 +145,7 @@ func test_each_first_contact_is_acknowledged_before_its_losses() -> void:
 	var out := engine.resolve_day(s)
 	resumed.resolve_day(loaded)
 	assert_eq(out.status, "complete")
-	assert_eq(out.journal["battles"].filter(func(e: Dictionary) -> bool: return e["kind"] == "round").size(), 2)
+	assert_eq(out.journal.battles.filter(func(e: Dictionary) -> bool: return e["kind"] == "round").size(), 2)
 	assert_eq(SaveLoad.state_hash(loaded), SaveLoad.state_hash(s))
 	assert_eq(engine.resolve_decision(s, String(first.decision["token"]), "continue").status, "stale")
 
@@ -191,8 +191,7 @@ func test_camp_pack_deadline_survives_blocked_json_resume() -> void:
 	assert_eq(SaveLoad.state_hash(state), before_retry, "blocked retry is idempotent")
 	var restored: GameState = Scenario.roundtrip(state)
 	var tx: Dictionary = restored.day_resolution
-	DayResolution.acknowledge(restored.day_resolution,
-		String(tx["pending_decision"]["token"]), "continue")
+	restored.day_resolution.acknowledge(String(tx["pending_decision"]["token"]), "continue")
 	assert_eq(TickEngine.new(repo).resolve_day(restored).status, "complete")
 	assert_eq(int(restored.regiments[code].camp_state.pack_start_day), start_day)
 	assert_eq(int(restored.regiments[code].camp_state.move_not_before_day), move_day)
@@ -207,14 +206,14 @@ func test_the_journal_keeps_where_the_day_began_across_a_pause() -> void:
 	var missive := s.next_missive_id
 	var out := _resolve(engine, s)
 	assert_eq(out.status, "blocked")
-	var start: Dictionary = out.journal["start"]
+	var start: Dictionary = out.journal.start
 	assert_eq(int(start["day"]), 10)
 	assert_eq(int(start["tick"]), s.tick)
 	assert_eq(int(start["missive_id"]), missive)
 	var reloaded := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	assert_eq(int(reloaded.day_resolution["journal"]["start"]["day"]), 10, "the start rides the save with the day")
+	assert_eq(reloaded.day_resolution.journal.start.day, 10, "the start rides the save with the day")
 	var again := _resolve(engine, s)
-	assert_eq(again.journal["start"], start, "a resumed day keeps its first start")
+	assert_eq(again.journal.start, start, "a resumed day keeps its first start")
 
 
 ## A camp as a save holds it.

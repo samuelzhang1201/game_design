@@ -204,7 +204,7 @@ func test_completed_frozen_day_migrates_at_its_first_empty_boundary() -> void:
 	for candidate: GameState in [state, restored]:
 		assert_eq(MilitaryReorganization.reconcile(repo, candidate).status, Progress.RUNNING)
 		assert_eq(TickEngine.new(repo).resolve_day(candidate).status, "complete")
-		assert_true(candidate.day_resolution.is_empty())
+		assert_null(candidate.day_resolution)
 		assert_eq(int(candidate.military_migration.get("living_cap_version", 0)), 2, "Do not wait for another day call")
 	assert_eq(SaveLoad.state_hash(state), SaveLoad.state_hash(restored))
 	assert_eq(state.rng.to_dict(), rng_before)

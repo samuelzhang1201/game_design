@@ -98,7 +98,7 @@ static func quote(repo: DataRepository, state: GameState, request: Request) -> Q
 	return paid.quote if paid != null else __quote_anew(repo, state, request)
 
 static func __quote_anew(repo: DataRepository, state: GameState, request: Request) -> Quote:
-	if not state.day_resolution.is_empty():
+	if state.day_resolution != null:
 		return Quote.refused(Msg.make("order.refused.recruit_day_pending"))
 	if bool(state.military_migration.get("recruitment_blocked", false)) or bool(state.military_migration.get("organization_pending", false)):
 		return Quote.refused(Msg.make("order.refused.recruit_migration_pending"))

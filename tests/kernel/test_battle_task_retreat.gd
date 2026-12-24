@@ -222,7 +222,7 @@ func test_a_withdrawing_unit_walks_from_its_cell_once_a_substep() -> void:
 		assert_eq(Units.at_m(f.repo, f.state, code), at, "a preview moves nobody")
 		if saved_walk:
 			f.state.day_resolution = DayResolution.begin(f.state.day, false, f.state.absolute_day(), 1)
-			f.state.day_resolution["march_entries"] = {code: entry.to_dict()}
+			f.state.day_resolution.march_entries = {code: entry.to_dict()}
 			var entries: Dictionary = f.state.day_resolution.march_entries
 			ArmyMarch.march_day_saved(f.repo, f.state, 1, 0, entries, {code: 50})
 			var twin := Drawn.roundtrip(f.state)

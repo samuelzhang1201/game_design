@@ -235,30 +235,27 @@ static func day_walk_budget(repo: DataRepository, state: GameState, code: String
 
 
 ## March only the entries saved when this day's movement phase began. A courier
-## or AI route change later in the day must not replace today's order. An entry is
-## a regiment's saved row with the day's own keys (`finish_today`, `march_step`,
-## `day_walked_m`, `day_detoured`): it is walked as a record that carries them in
-## `extra`, and stored back as a row.
+## or AI route change later in the day must not replace today's order: `columns` are the
+## regiments as that phase found them (DayColumn), and they are written as they walk.
 static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor: int,
-		substep_index: int, saved_entries: Dictionary, daily_budgets: Dictionary) -> Array:
+		substep_index: int, columns: Dictionary[String, DayColumn]) -> Array:
 	ArmySystem.ensure(repo, state)
-	if saved_entries.is_empty():
+	if columns.is_empty():
 		return []   # no column marches today: the ground would go unread (~4 ms a substep)
 	var arrived: Array = []
 	var ground := MarchGround.of(repo, state)
 	for table: Dictionary in [state.regiments, state.foes]:
-		var codes: Array = table.keys().filter(func(c: Variant) -> bool: return saved_entries.has(String(c)))
+		var codes: Array = table.keys().filter(func(c: Variant) -> bool: return columns.has(String(c)))
 		codes.sort()
 		for value: Variant in codes:
 			var code := String(value)
 			if entry_of(state, code) == null:
 				ground.moved(code, null)
 				continue
-			var row: Dictionary = saved_entries[code]
-			if row.get("march_step", []) == [state.absolute_day(), substep_index]:
+			var saved := columns[code]
+			if saved.march_step == ([state.absolute_day(), substep_index] as Array[int]):
 				ground.moved(code, entry_of(state, code))
 				continue
-			var saved := Regiment.from_dict(row)
 			var current := Regiment.edit_of(state, code)
 			var task := BattleTaskSystem.current(state, code)
 			if not current.tie.battle_retreat and current.tie.disengaging != 1:
@@ -269,15 +266,13 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 					ArmyRoute.clear_route(current)
 					__drop_departure(current)
 					UnitGait.refresh(repo, state, code, current)
-					__retire(saved, current)
-					saved_entries[code] = saved.to_dict()
+					retire_column(saved, current)
 					ground.moved(code, current)
 					continue
 			if not BattleRetreat.may_withdraw(state, code) or current.tie.captured:
 				saved.x_m = current.x_m
 				saved.y_m = current.y_m
 				saved.order = ArmySystem.ORDER_GARRISON
-				saved_entries[code] = saved.to_dict()
 				ground.moved(code, current)
 				continue
 			var command_changed := current.order_id != saved.order_id \
@@ -285,11 +280,11 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 				or current.dest_x_m != saved.dest_x_m \
 				or current.dest_y_m != saved.dest_y_m
 			UnitGait.refresh(repo, state, code, current)
-			var budget := int(daily_budgets.get(code, 0))
+			var budget := saved.day_budget_m
 			if budget <= 0 or not CampSystem.can_march_entry(current, state.absolute_day()):
 				ground.moved(code, current)
 				continue
-			var walked_today := int(saved.extra.get("day_walked_m", 0))
+			var walked_today := saved.day_walked_m
 			@warning_ignore("integer_division")
 			var step_budget := budget / maxi(pace_divisor, 1)
 			if substep_index < budget % maxi(pace_divisor, 1):
@@ -303,7 +298,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 			var was_packing := __packing(current)
 			var walked := march_one(repo, state, code, saved, state.absolute_day(), ground,
 				pace_divisor, substep_index, budget, step_budget)
-			saved.extra["day_walked_m"] = walked_today + walked.metres
+			saved.day_walked_m = walked_today + walked.metres
 			if saved.march.moved_day == state.absolute_day():
 				current.march.moved_day = state.absolute_day()
 			if not command_changed:
@@ -352,7 +347,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 				if state.regiments.has(code):
 					arrived.append(code)
 				if command_changed:
-					__retire(saved, current)
+					retire_column(saved, current)
 				else:
 					_publish_march_state(saved, current)
 			else:
@@ -363,7 +358,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 						current.dest_x_m = current.x_m
 						current.dest_y_m = current.y_m
 						ArmyGround.settle(repo, state, code)
-						__retire(saved, current)
+						retire_column(saved, current)
 				else:
 					_publish_march_state(current, saved)
 			if command_changed and current.order == ArmySystem.ORDER_MARCH:
@@ -380,9 +375,8 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 			if not current.tie.battle_retreat and current.tie.disengaging != 1 \
 					and BattleTaskSystem.credit_pursuit(repo, state, code, walked.metres, walked.stopped_by):
 				ArmyRoute.clear_route(current)
-				__retire(saved, current)
-			saved.extra["march_step"] = [state.absolute_day(), substep_index]
-			saved_entries[code] = saved.to_dict()
+				retire_column(saved, current)
+			saved.march_step = [state.absolute_day(), substep_index]
 			UnitGait.refresh(repo, state, code, current)
 			ground.moved(code, current)
 	return arrived
@@ -418,15 +412,8 @@ static func _publish_march_state(current: Regiment, marched: Regiment) -> void:
 			"waited", "waited_day", "wait_on", "halted_by", "halt_day", "halt_aim_m", "road_blocked_by"])
 
 
-## A saved march entry (a row) whose column is done for the day: it stands where `current` does.
-static func retire_saved_march(saved: Dictionary, current: Regiment) -> void:
-	var entry := Regiment.from_dict(saved)
-	__retire(entry, current)
-	saved.clear()
-	saved.merge(entry.to_dict())
-
-
-static func __retire(saved: Regiment, current: Regiment) -> void:
+## The column is done for the day: it stands where `current` does.
+static func retire_column(saved: DayColumn, current: Regiment) -> void:
 	saved.x_m = current.x_m
 	saved.y_m = current.y_m
 	saved.dest_x_m = current.x_m
@@ -533,7 +520,8 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 			path = verdict.path
 			seed_names.append_array(verdict.members)
 			detoured = true
-			entry.extra["day_detoured"] = true
+			if entry is DayColumn:
+				(entry as DayColumn).day_detoured = true
 			passes += 1
 			if passes >= 4:
 				wait_m = 0   # the way round meets one unit after another: it waits
@@ -568,8 +556,9 @@ static func __walk_one(repo: DataRepository, state: GameState, code: String, ent
 		_stop_pursuit(entry, walked.at, abs_day)
 		today.passed = walked.passed
 		return false
-	var final_rounding_arrival := daily_budget >= 0 and substep_index == divisor - 1 \
-		and bool(entry.extra.get("finish_today", false)) and not bool(entry.extra.get("day_detoured", false)) \
+	var column := entry as DayColumn
+	var final_rounding_arrival := column != null and daily_budget >= 0 and substep_index == divisor - 1 \
+		and column.finish_today and not column.day_detoured \
 		and entry.march.halted_by.is_empty() and after_walk <= float(divisor) \
 		and not walked.limited
 	if wait_m < 0 and (walked.ahead.is_empty() or (not walked.limited \

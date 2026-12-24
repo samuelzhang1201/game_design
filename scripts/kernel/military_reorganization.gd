@@ -61,7 +61,7 @@ static func reconcile(repo: DataRepository, state: GameState) -> Progress:
 			ground_pending = true
 	if living_complete and not ground_pending:
 		return Progress.new()
-	if not state.day_resolution.is_empty():
+	if state.day_resolution != null:
 		return Progress.new(Progress.RUNNING)
 	var tx := StateTx.begin(state)
 	var candidate := tx.work

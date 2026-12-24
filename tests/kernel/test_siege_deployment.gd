@@ -353,7 +353,7 @@ func test_tactical_arrivals_station_both_columns_and_invest_once_that_day() -> v
 	assert_eq(int(s.foes[first].supplies), supplies - bite, "one meal despite ten arrival scans")
 	assert_eq(int(s.ai_hosts[host].think_day), today)
 	assert_eq(s.ai_hosts[host].deployment.completed_day, today)
-	assert_true((out.journal["battles"] as Array).is_empty(), "deployment suppresses isolated town assaults")
+	assert_true(out.journal.battles.is_empty(), "deployment suppresses isolated town assaults")
 
 func test_remote_column_keeps_frozen_route_and_contributes_no_siege_power() -> void:
 	var tx := _arriving_day(46000)

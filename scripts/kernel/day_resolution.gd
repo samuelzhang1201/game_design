@@ -119,6 +119,21 @@ func is_legacy() -> bool:
 	return protocol_version == 0
 
 
+## Every battle of the substep has fought.
+func end_substep() -> void:
+	touch()
+	battle_ids = []
+	battle_index = 0
+	battle_step = ""
+	substep_battle_ids = []
+	substep_index += 1
+
+
+## The king has travelled today, or begun to.
+func king_has_gone() -> bool:
+	return journal.king_advanced or king_substep_index >= 0 or phase in ["encounters", "battles", "finish"]
+
+
 func closes_month() -> bool:
 	return month_end or settle_month_compat
 

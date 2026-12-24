@@ -48,8 +48,8 @@ func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() 
 	state.day_resolution = DayResolution.begin(state.day, false)
 	state.day_resolution.erase("protocol_version")
 	state.day_resolution.erase("substep_protocol_version")
-	state.day_resolution["phase"] = "battles"
-	state.day_resolution["journal"]["battles"] = [{"kind": "round", "battle_id": 99}]
+	state.day_resolution.phase = "battles"
+	state.day_resolution.journal.battles = [{"kind": "round", "battle_id": 99}]
 	var journal := state.day_resolution.duplicate(true)
 	var before_foes := StateRecord.save_table(state.foes)
 	var path := "user://battle_deployment_load_test.json"
@@ -78,7 +78,7 @@ func test_unknown_day_protocol_refuses_before_ui_journal_write() -> void:
 	session.run(&"adopt_state", [SuiteData.campaign(session.kernel.data, 42)])
 	session.run(&"adopt_state", [session.kernel.state])
 	session.fixture(func(s: GameState) -> void: s.day_resolution = DayResolution.begin(session.kernel.state.day, false))
-	session.fixture(func(s: GameState) -> void: s.day_resolution["protocol_version"] = 999)
+	session.fixture(func(s: GameState) -> void: s.day_resolution.protocol_version = 999)
 	session.clock.set_speed(4)
 	var before := SaveLoad.state_hash(session.kernel.state)
 	var result: DayReply = session.run(&"advance_day")
@@ -118,12 +118,12 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	assert_false(BattleEngagement.pairs(session.kernel.data, session.kernel.state, battle).is_empty(), "the two fight today")
 	var food := Units.record(session.kernel.state, attacker).supplies
 	session.fixture(func(s: GameState) -> void: s.day_resolution = DayResolution.begin(session.kernel.state.absolute_day(), false))
-	session.fixture(func(s: GameState) -> void: s.day_resolution["phase"] = "FIXED_TACTICAL_SUBSTEPS")
-	session.fixture(func(s: GameState) -> void: s.day_resolution["phase_cursor"] = DayResolution.PHASES.find("FIXED_TACTICAL_SUBSTEPS"))
-	session.fixture(func(s: GameState) -> void: s.day_resolution["battle_step"] = "fighting")
-	session.fixture(func(s: GameState) -> void: s.day_resolution["battle_ids"] = [int(battle.id)])
-	session.fixture(func(s: GameState) -> void: s.day_resolution["acknowledged_encounters"] = [int(battle.id)])
-	assert_true(DayResolution.incompatibility_reason(session.kernel.state.day_resolution).is_empty(), "the fixture must reach personnel validation")
+	session.fixture(func(s: GameState) -> void: s.day_resolution.phase = "FIXED_TACTICAL_SUBSTEPS")
+	session.fixture(func(s: GameState) -> void: s.day_resolution.phase_cursor = DayResolution.PHASES.find("FIXED_TACTICAL_SUBSTEPS"))
+	session.fixture(func(s: GameState) -> void: s.day_resolution.battle_step = "fighting")
+	session.fixture(func(s: GameState) -> void: s.day_resolution.battle_ids = [int(battle.id)])
+	session.fixture(func(s: GameState) -> void: s.day_resolution.acknowledged_encounters = [int(battle.id)])
+	assert_true(session.kernel.state.day_resolution.refusal().is_empty(), "the fixture must reach personnel validation")
 	session.clock.set_speed(4)
 	var day := session.kernel.state.absolute_day()
 	var out: DayReply = session.run(&"advance_day")

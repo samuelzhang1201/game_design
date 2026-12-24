@@ -425,8 +425,8 @@ var grievance: Dictionary = {}
 ## conduct news key -> the month index it was last told (once-only marks).
 var conduct_marks: Dictionary = {}
 
-## An unfinished day, including its output journal and pending decision.
-var day_resolution: Dictionary = {}
+## The day under way, null between days.
+var day_resolution: DayResolution = null
 ## The clock speed the player last chose (1, 2 or 4; 0 none yet), saved so a
 ## loaded reign's Space resumes at it. The session writes it on save and reads it on
 ## load; the kernel never reads it.
@@ -511,7 +511,7 @@ func to_dict() -> Dictionary:
 		"army_tasks": army_tasks.duplicate(true),
 		"army_task_next_id": army_task_next_id,
 		"battle_events": encode_values(battle_events.duplicate(true)),
-		"day_resolution": encode_values(day_resolution.duplicate(true)),
+		"day_resolution": encode_values(day_resolution.to_dict() if day_resolution != null else {}),
 		"resume_speed": resume_speed,
 		"military_rosters": StateRecord.save_table(military_rosters),
 		"military_cohorts": StateRecord.save_table(military_cohorts),
@@ -568,7 +568,7 @@ const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "militar
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
 	"loans", "promises", "caught", "hazards", "town_stock", "manor_works",
-	"event_state", "law_decree", "law_in_force"]
+	"event_state", "law_decree", "law_in_force", "day_resolution"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -641,7 +641,7 @@ static func from_dict(d: Dictionary) -> GameState:
 		return null
 	var s := GameState.new()
 	s.loaded_save_version = int(d.get("version", 1))
-	s.day_resolution = decode_values(d.get("day_resolution", {}))
+	var under_way: Dictionary = decode_values(d.get("day_resolution", {}))
 	StateRecord.load_table(whole(d.get("prisoner_batches", {})), s.prisoner_batches)
 	StateRecord.load_table(whole(d.get("prisoner_events", {})), s.prisoner_events)
 	StateRecord.load_table(whole(d.get("prisoner_proposals", {})), s.prisoner_proposals)
@@ -670,17 +670,18 @@ static func from_dict(d: Dictionary) -> GameState:
 	for key: String in ["body_version", "body_motion", "body_battle"]:
 		s.military_migration.erase(key)
 	for key: String in ["body_battle", "body_march"]:
-		s.day_resolution.erase(key)
+		under_way.erase(key)
 	# An older save kept two screen notes in the unfinished day:
 	# its start (now the journal's "start") and the chosen speed (now
 	# resume_speed).
-	s.resume_speed = int(decode_values(d.get("resume_speed", s.day_resolution.get("ui_resume_speed", 0))))
-	s.day_resolution.erase("ui_resume_speed")
-	var old_start: Variant = s.day_resolution.get("ui_day_start", null)
-	s.day_resolution.erase("ui_day_start")
-	if old_start is Dictionary and s.day_resolution.get("journal", null) is Dictionary \
-			and not (s.day_resolution["journal"] as Dictionary).has("start"):
-		s.day_resolution["journal"]["start"] = old_start
+	s.resume_speed = int(decode_values(d.get("resume_speed", under_way.get("ui_resume_speed", 0))))
+	under_way.erase("ui_resume_speed")
+	var old_start: Variant = under_way.get("ui_day_start", null)
+	under_way.erase("ui_day_start")
+	if old_start is Dictionary and under_way.get("journal", null) is Dictionary \
+			and not (under_way["journal"] as Dictionary).has("start"):
+		under_way["journal"]["start"] = old_start
+	s.day_resolution = DayResolution.of_saved(under_way)
 	s.map_id = String(d.get("map_id", ""))
 	s.tick = int(decode_values(d["tick"]))
 	s.day = clampi(int(decode_values(d.get("day", 1))), 1, Calendar.DAYS_PER_TICK)

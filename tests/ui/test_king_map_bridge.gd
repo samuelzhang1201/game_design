@@ -185,7 +185,7 @@ func test_blocked_encounter_keeps_the_committed_king_and_camp_stationary() -> vo
 	var blocked := engine.resolve_day(state)
 	assert_eq(blocked.status, "blocked")
 	assert_gte(int(state.day_resolution.get("king_substep_index", -1)), 0)
-	assert_eq(state.day_resolution["journal"].get("king_state", {}), state.king_state)
+	assert_eq(state.day_resolution.journal.get("king_state", {}), state.king_state)
 	assert_false((state.king_state["route"] as Array).is_empty(), "a further journey remains")
 	var king_before := state.king_state.duplicate(true)
 	var camp_before: Dictionary = state.regiments[mine].camp_state.to_dict()
@@ -219,7 +219,7 @@ func test_legacy_transaction_phase_stops_projection_without_a_king_journal() -> 
 	var ahead := bridge.make(repo, state)
 	assert_false(ahead.get("day_committed", false))
 	assert_ne(ahead["king_path"], [KingSystem.position(state)])
-	state.day_resolution["phase"] = "encounters"
+	state.day_resolution.phase = "encounters"
 	var committed := bridge.make(repo, state)
 	assert_true(committed.get("day_committed", false))
 	assert_eq(committed["king_path"], [KingSystem.position(state)])

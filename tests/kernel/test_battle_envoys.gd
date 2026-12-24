@@ -117,7 +117,7 @@ func test_a_foray_paid_goes_home_loaded_and_the_court_remembers() -> void:
 	assert_almost_eq(float(f.state.metrics["legitimacy"]), float(before[2]) - 2.0, 0.001)
 	var end := (f.engine as TickEngine).resolve_day(f.state)
 	assert_eq(end.status, "complete", "the day goes on")
-	var kinds: Array = (end.journal["battles"] as Array).map(func(e: Dictionary) -> String: return String(e["kind"]))
+	var kinds: Array = end.journal.battles.map(func(e: Dictionary) -> String: return String(e["kind"]))
 	assert_has(kinds, "envoys")
 	assert_has(kinds, "end")
 	assert_does_not_have(kinds, "round", "nobody fought")
@@ -211,7 +211,7 @@ func test_an_absent_kings_commander_grants_nothing_and_the_letter_says_what_was_
 	for i: int in 8:
 		var out := Play.day(f.engine, f.state, true)
 		assert_eq(out.status, "complete")
-		var told: Array = (out.journal["battles"] as Array).filter(func(e: Dictionary) -> bool: return e["kind"] == "envoys")
+		var told: Array = out.journal.battles.filter(func(e: Dictionary) -> bool: return e["kind"] == "envoys")
 		if told.is_empty():
 			continue
 		assert_eq(float(f.state.metrics["treasury"]), 1000.0)

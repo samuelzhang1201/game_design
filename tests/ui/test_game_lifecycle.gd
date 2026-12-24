@@ -77,7 +77,7 @@ func test_the_chosen_speed_rides_the_save() -> void:
 	assert_eq(migrated.resume_speed, 2)
 	assert_false(migrated.day_resolution.has("ui_resume_speed"))
 	assert_false(migrated.day_resolution.has("ui_day_start"))
-	assert_eq(int(migrated.day_resolution["journal"]["start"]["day"]), 3)
+	assert_eq(migrated.day_resolution.journal.start.day, 3)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
