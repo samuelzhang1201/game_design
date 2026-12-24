@@ -1761,6 +1761,9 @@ msgstr "我们有 {value} 存粮。不管宫廷神父怎么说，祈祷可填不
 msgid "council.template.concern_legitimacy.any.0.text"
 msgstr "陛下，有人在私下议论王室本身。最好趁流言尚未坐大就加以回应。"
 
+msgid "council.template.concern_seat_vacant.any.0.text"
+msgstr "{seat}之位空悬，该做的事无人去做。"
+
 msgid "council.template.concern_treasury.any.0.text"
 msgstr "国库里有 {value} 金，而我们的开支并不会随之缩减。"
 
@@ -2946,6 +2949,9 @@ msgstr "法令已盖印，信使奔赴每一个须遵行的地方。"
 msgid "council.template.outcome_levy_raise.any.0.text"
 msgstr "军士们在每一块草地上操练常备军。"
 
+msgid "council.template.outcome_recruit_courtier.any.0.text"
+msgstr "议事桌上空着的那把椅子有了主人。"
+
 msgid "council.template.outcome_spy_mission.any.0.text"
 msgstr "金子在僻静的屋子里悄悄易手。"
 
@@ -2978,6 +2984,9 @@ msgstr "给我钱，我给您一支令人生畏的军队。{tradeoff}"
 
 msgid "council.template.pitch_raise_tax.any.0.text"
 msgstr "把税率提高一点。{tradeoff}"
+
+msgid "council.template.pitch_recruit.any.0.text"
+msgstr "请让{character}出任{seat}。{tradeoff}"
 
 msgid "council.template.pitch_tithe_church.any.0.text"
 msgstr "教会拿得出什一税。{tradeoff}"
@@ -3014,6 +3023,9 @@ msgstr "征召士兵，好好操练。"
 
 msgid "council.template.reply_raise_tax.any.0.text"
 msgstr "提高税率。怨言由我来承受。"
+
+msgid "council.template.reply_recruit.any.0.text"
+msgstr "去请{character}来，{seat}一职就此交付。"
 
 msgid "council.template.reply_tithe_church.any.0.text"
 msgstr "收取什一税。这一季教会拿得出来。"
@@ -13137,6 +13149,9 @@ msgstr "{raider_realm}的劫掠者正在搜刮{place}。"
 msgid "news.raid.spoils"
 msgstr "{place}的战利品：{spoils} 战略物资收入储备。"
 
+msgid "opinion.reason.appointed"
+msgstr "获任{seat}"
+
 msgid "opinion.reason.audited"
 msgstr "王室的书记官查了他的{flow_lower}账目"
 
@@ -13188,6 +13203,9 @@ msgstr "王室强夺了其家族的{manor}"
 
 msgid "opinion.reason.passed_over"
 msgstr "未获任用：{flow_lower}交给了别人"
+
+msgid "opinion.reason.passed_over_seat"
+msgstr "与{seat}之位失之交臂"
 
 msgid "opinion.reason.prisoner_terms"
 msgstr "{label} {said}"
@@ -13558,6 +13576,9 @@ msgstr "你的私库买不起{manor}（{house}家族要价 {price} 金）"
 msgid "order.refused.house_keeps_province"
 msgstr "{house}家族不肯出让{manor}：那会使它失去{province}，而它的兵就驻在那里。"
 
+msgid "order.refused.no_seat"
+msgstr "议事会里没有这个席位：{code}"
+
 msgid "order.refused.no_such_lender"
 msgstr "没有名为此的家族、行会或外国可以借款：{lender}"
 
@@ -13569,6 +13590,9 @@ msgstr "没有这个外国：{kingdom}"
 
 msgid "order.refused.no_tribute"
 msgstr "并未向{kingdom}纳贡"
+
+msgid "order.refused.not_a_candidate"
+msgstr "眼下不能请{character}出任{seat}"
 
 msgid "order.refused.recruit_house_regard"
 msgstr "{house}家族对你的好感不够，不许你在{province}征兵。"
@@ -13924,6 +13948,9 @@ msgstr "{regiment}没有可以进驻的城镇"
 msgid "order.refused.seat_not_camped"
 msgstr "{regiment}没有在王国的城镇旁扎营"
 
+msgid "order.refused.seat_taken"
+msgstr "{seat}之位已由{character}担任"
+
 msgid "order.refused.security_pledged"
 msgstr "这份抵押已担保了另一笔借款"
 
@@ -14155,6 +14182,9 @@ msgstr "该途经点超出地图"
 msgid "order.refused.will_not_lend"
 msgstr "{lender}不肯借钱给王室"
 
+msgid "order.refused.will_not_serve"
+msgstr "{character}对你心怀不满，不肯出仕"
+
 msgid "order.refused.workshop_rate_already"
 msgstr "{manor}的军工作坊已是{rate}"
 
@@ -14329,6 +14359,9 @@ msgstr "花金子，惹怨言；队伍得以补满。"
 msgid "order.tradeoff.raise_tax"
 msgstr "眼下有金子；税率高一天，动荡就涨一天。"
 
+msgid "order.tradeoff.recruit"
+msgstr "{character}入席；其他有望此位的人会心生芥蒂"
+
 msgid "order.tradeoff.tithe_church"
 msgstr "银子来得快；Odo 神父可不会感谢你。"
 
@@ -14403,11 +14436,20 @@ msgstr "携战场军令：{kind_lower}"
 msgid "outcome.council.books_in_order"
 msgstr "{flow_lower}的账目清楚无误"
 
+msgid "outcome.council.candidate_paid"
+msgstr "请{character}出仕的酬金"
+
 msgid "outcome.council.caught_skimming"
 msgstr "{character}私吞{flow_lower}被抓（{gold} 金）"
 
+msgid "outcome.council.lays_down_command"
+msgstr "{character}交出了军团的指挥权"
+
 msgid "outcome.council.now_governs"
 msgstr "{character}现掌管{flow_lower}"
+
+msgid "outcome.council.takes_seat"
+msgstr "{character}出任{seat}"
 
 msgid "outcome.courier.carries_too"
 msgid_plural "outcome.courier.carries_too"

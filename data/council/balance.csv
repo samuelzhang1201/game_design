@@ -50,3 +50,7 @@ faction_cohesion_member,0.05,cohesion lost for each member after the first
 faction_cohesion_rivals,0.10,cohesion lost for each pair of members who are rivals
 faction_cohesion_spread,0.30,cohesion lost when the members' ideologies span the whole scale on every axis
 faction_cohesion_min,0.30,the least a faction holds together
+recruit_min_opinion,0,a candidate who thinks less of the king than this will not serve
+recruit_appointed_opinion,10,what the one seated thinks the better of the king
+recruit_passed_over_opinion,-5,what each other candidate who could have had the chair thinks the worse
+concern_vacancy_severity,0.25,how loud an empty chair is among the month's concerns (0..1)

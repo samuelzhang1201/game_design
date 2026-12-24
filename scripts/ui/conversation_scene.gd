@@ -1091,7 +1091,8 @@ func _advance() -> void:
 			_say(String(b["speaker"]), b["text"])
 			for sug in b["suggestions"]:
 				var label: Variant = TemplateVoicer.line(session.kernel.data,
-					"reply_" + String(sug["pitch_key"]), [], session.kernel.state.tick)
+					"reply_" + String(sug["pitch_key"]), [], session.kernel.state.tick,
+					CourtRecruitment.line_vars(sug["request"]))
 				_add_reply(label, _on_quick_reply.bind(sug), _option_cost(sug),
 					_costs_their_goodwill(sug))
 		"summary":
@@ -1129,6 +1130,8 @@ func _option_cost(sug: Dictionary) -> Array:
 			var pv := LawSystem.preview(session.kernel.data, session.kernel.state, str(request.params.get("law", "")),
 				str(request.params.get("value", "")))
 			gold = float(int(pv["gold"]) + int(pv["fee"]))
+		elif String(request.action_code) == CourtRecruitment.ACTION:
+			gold += CourtRecruitment.price(session.kernel.data, str(request.params.get("seat", "")), request.target)
 		if gold > 0.0:
 			lines.append(Msg.make("ui.talk.costs", {"gold": int(gold)}))
 	return lines

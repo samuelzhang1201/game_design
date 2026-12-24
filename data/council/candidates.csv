@@ -1,0 +1,14 @@
+character_id,seat_code,from_month,condition,gold
+char_lord_malvern,chancellor,14,always,100
+char_queen,chancellor,14,always,120
+char_lady_corina,chancellor,14,always,180
+char_captain_hale,marshal,14,always,60
+char_princess,marshal,14,always,60
+char_lord_edgar,marshal,14,always,150
+char_guildmaster_tessa,steward,14,always,200
+char_queen,steward,14,always,120
+char_lady_corina,steward,14,always,180
+char_lady_corina,spymaster,14,always,180
+char_queen,spymaster,14,always,120
+char_bard_corvin,spymaster,14,always,60
+char_lord_malvern,chaplain,14,always,100

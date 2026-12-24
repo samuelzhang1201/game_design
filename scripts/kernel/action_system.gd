@@ -29,7 +29,7 @@ const GUILDMASTER := "char_guildmaster_tessa"
 ## before it offers, promises or charges an order; a code leaves its list with
 ## the change that builds it.
 const UNBUILT := ["CHARACTER_INVESTIGATE", "COUNCIL_DEBATE_RULE", "COURT_MARRIAGE", "FACTION_NEGOTIATE",
-	"FACTION_SPLIT", "GUARD_ADJUST", "RECRUIT_COURTIER", "SEAT_UNLOCK"]
+	"FACTION_SPLIT", "GUARD_ADJUST", "SEAT_UNLOCK"]
 const RETIRED := ["BATTLE_FORMATION"]
 
 static func executes(repo: DataRepository, code: String) -> bool:
@@ -84,6 +84,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 	# The cost row's gold counts too (the clerks' fees, the factor's fee...),
 	# so an order never leaves the chest below zero.
 	var needs := gold_cost(row) + OrderCosts.gold_of(data, req.action_code)
+	if req.action_code == CourtRecruitment.ACTION:
+		needs += CourtRecruitment.price(data, str(req.params.get("seat", "")), req.target)
 	if req.action_code == "BATTLE_ORDER" and req.params.get("kind", "") == "surrender":
 		needs = 0
 	if needs > 0 and BattleOrders.available_gold(state) < needs:
@@ -114,6 +116,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			if BattleOrders.available_gold(state) < int(offer.get("gold", 0)):
 				return Msg.make("order.refused.recruit_reserved_rewards")
 			return offer.get("error", Msg.ok())
+		CourtRecruitment.ACTION:
+			return CourtRecruitment.refusal(data, state, str(req.params.get("seat", "")), req.target)
 		"BUILD_ECONOMIC":
 			if not req.params.get("project", "") in ["granary", "road"]:
 				return Msg.make("order.refused.bad_project")
@@ -499,6 +503,13 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			_apply(state, effects, "legitimacy", data.bal("spy_legitimacy_gain"), Msg.make("outcome.spy.rumours_answered"))
 		"COUNCIL_CONSULT":
 			pass  # outcome record only; the Voicer renders the consult
+		"RECRUIT_COURTIER":
+			var seat := str(req.params["seat"])
+			var price := CourtRecruitment.price(data, seat, req.target)
+			if price > 0:
+				_apply(state, effects, "treasury", -float(price),
+					Msg.make("outcome.council.candidate_paid", {"character": req.target}))
+			effects.append_array(CourtRecruitment.appoint(data, state, seat, req.target))
 		"CHARACTER_REWARD":
 			var c: Character = state.characters[req.target]
 			var gain := int(data.bal("reward_opinion"))

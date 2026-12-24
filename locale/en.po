@@ -1981,6 +1981,9 @@ msgstr "We have {value} Grain. Prayers will not refill a granary, whatever the C
 msgid "council.template.concern_legitimacy.any.0.text"
 msgstr "There are whispers about the crown itself, my lord. Best answered before they harden."
 
+msgid "council.template.concern_seat_vacant.any.0.text"
+msgstr "The {seat}'s chair stands empty, and its work goes undone."
+
 msgid "council.template.concern_treasury.any.0.text"
 msgstr "The treasury holds {value} gold. Our obligations do not shrink to match."
 
@@ -3166,6 +3169,9 @@ msgstr "The decree is sealed, and the couriers ride for every place that must ke
 msgid "council.template.outcome_levy_raise.any.0.text"
 msgstr "Sergeants drill the standing ranks on every green."
 
+msgid "council.template.outcome_recruit_courtier.any.0.text"
+msgstr "The empty chair at the council table is taken."
+
 msgid "council.template.outcome_spy_mission.any.0.text"
 msgstr "Coin changes hands in quiet rooms."
 
@@ -3198,6 +3204,9 @@ msgstr "Give me the coin and I will give you an army worth fearing. {tradeoff}"
 
 msgid "council.template.pitch_raise_tax.any.0.text"
 msgstr "Raise the rate a point. {tradeoff}"
+
+msgid "council.template.pitch_recruit.any.0.text"
+msgstr "Give the {seat}'s chair to {character}. {tradeoff}"
 
 msgid "council.template.pitch_tithe_church.any.0.text"
 msgstr "The church can spare a tithe. {tradeoff}"
@@ -3234,6 +3243,9 @@ msgstr "Raise the levies. Drill them well."
 
 msgid "council.template.reply_raise_tax.any.0.text"
 msgstr "Raise the rate. I will bear the grumbling."
+
+msgid "council.template.reply_recruit.any.0.text"
+msgstr "Send for {character}. The {seat}'s chair is theirs."
 
 msgid "council.template.reply_tithe_church.any.0.text"
 msgstr "Take the tithe. The church can spare it this season."
@@ -13666,6 +13678,9 @@ msgstr "{raider_realm}'s raiders are stripping {place}."
 msgid "news.raid.spoils"
 msgstr "Spoils at {place}: {spoils} in strategic goods come into the stores."
 
+msgid "opinion.reason.appointed"
+msgstr "given the {seat_lower}'s chair"
+
 msgid "opinion.reason.audited"
 msgstr "the crown's clerks went through his books on {flow_lower}"
 
@@ -13718,6 +13733,9 @@ msgstr "the crown seized {manor} from their house"
 
 msgid "opinion.reason.passed_over"
 msgstr "passed over: {flow_lower} given to another"
+
+msgid "opinion.reason.passed_over_seat"
+msgstr "passed over for the {seat_lower}'s chair"
 
 msgid "opinion.reason.prisoner_terms"
 msgstr "{label} {said}"
@@ -14174,6 +14192,9 @@ msgstr "No market of the realm is market {market_id}"
 msgid "order.refused.no_regiment"
 msgstr "No such regiment: {code}"
 
+msgid "order.refused.no_seat"
+msgstr "No such seat at the council: {code}"
+
 msgid "order.refused.no_stance"
 msgstr "No such stance: {stance}"
 
@@ -14212,6 +14233,9 @@ msgstr "No regiment of House {house}'s serves you"
 
 msgid "order.refused.none_to_summon"
 msgstr "Every regiment of House {house}'s already serves you or is on its way; there is no one to summon"
+
+msgid "order.refused.not_a_candidate"
+msgstr "{character} cannot be asked to the {seat_lower}'s chair"
 
 msgid "order.refused.not_built"
 msgstr "Not yet possible: {action}"
@@ -14519,6 +14543,9 @@ msgstr "{regiment} has no town to enter"
 msgid "order.refused.seat_not_camped"
 msgstr "{regiment} does not camp by a town of the realm"
 
+msgid "order.refused.seat_taken"
+msgstr "{character} already holds the {seat_lower}'s chair"
+
 msgid "order.refused.security_pledged"
 msgstr "That security already backs a loan"
 
@@ -14768,6 +14795,9 @@ msgstr "That waypoint is off the map"
 msgid "order.refused.will_not_lend"
 msgstr "{lender} will not lend to the crown"
 
+msgid "order.refused.will_not_serve"
+msgstr "{character} thinks too ill of you to serve"
+
 msgid "order.refused.workshop_rate_already"
 msgstr "The war workshop at {manor} already runs {rate}"
 
@@ -14944,6 +14974,9 @@ msgstr "Gold and grumbling; the ranks fill out."
 msgid "order.tradeoff.raise_tax"
 msgstr "Gold now; unrest creeps up while the rate stays high."
 
+msgid "order.tradeoff.recruit"
+msgstr "{character} takes the chair; the others who could have had it will mind"
+
 msgid "order.tradeoff.tithe_church"
 msgstr "Quick silver; Father Odo will not thank you."
 
@@ -15023,11 +15056,20 @@ msgstr "with a battlefield warrant: {kind_lower}"
 msgid "outcome.council.books_in_order"
 msgstr "The books on {flow_lower} are in order"
 
+msgid "outcome.council.candidate_paid"
+msgstr "the price of {character}'s service"
+
 msgid "outcome.council.caught_skimming"
 msgstr "{character} caught skimming {flow_lower} ({gold} gold)"
 
+msgid "outcome.council.lays_down_command"
+msgstr "{character} lays down the command of a regiment"
+
 msgid "outcome.council.now_governs"
 msgstr "{character} now governs {flow_lower}"
+
+msgid "outcome.council.takes_seat"
+msgstr "{character} takes the {seat_lower}'s chair"
 
 msgid "outcome.counter.answered"
 msgid_plural "outcome.counter.answered"

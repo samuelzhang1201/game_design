@@ -39,7 +39,7 @@ func _duplicate(out: Array, cand: Dictionary) -> bool:
 	return false
 
 func _order_key(req: ActionRequest) -> String:
-	return req.action_code + ":" + str(req.params.get("law", ""))
+	return req.action_code + ":" + str(req.params.get("law", "")) + ":" + req.target
 
 ## A LAW_SET suggestion from the decreed value: a range law's `step` (+1 or
 ## -1) clamped to its range, or a choice's `value`. [] when it would change
@@ -57,12 +57,23 @@ func _law_sug(state: GameState, seat: String, law: String, step: int, value: Str
 		return []
 	return [_sug(seat, ActionRequest.make(LawSystem.ACTION, {"law": law, "value": to}), pitch_key)]
 
+## One suggestion a candidate for the empty chair.
+func _recruits(state: GameState, speaker: String, seat: String) -> Array:
+	var out: Array = []
+	for person: String in CourtRecruitment.open_candidates(data, state, seat):
+		var sug := _sug(speaker, ActionRequest.make(CourtRecruitment.ACTION, {"seat": seat}, person), "recruit")
+		sug["tradeoff"] = Msg.make("order.tradeoff.recruit", {"character": person})
+		out.append(sug)
+	return out
+
 ## A suggestion; its tradeoff is the pitch's line order.tradeoff.<pitch_key>.
 func _sug(seat: String, req: ActionRequest, pitch_key: String) -> Dictionary:
 	return {"seat": seat, "request": req, "pitch_key": pitch_key, "tradeoff": Msg.make("order.tradeoff." + pitch_key)}
 
 func _candidates_for(concern: Dictionary, state: GameState) -> Array:
 	match concern["metric"]:
+		"seat_vacant":
+			return _recruits(state, String(concern["seat"]), String(concern["vacant"]))
 		"grain":
 			return _law_sug(state, "steward", "grain_ration", 0, "ration",
 					"grain_ration") + [

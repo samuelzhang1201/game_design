@@ -22,6 +22,7 @@ ledger,ledger_object_types
 ledger,ledger_static_links
 ledger,ledger_static_nodes
 council,council_seats
+council,candidates
 council,founding_council
 council,character_traits
 council,relationships

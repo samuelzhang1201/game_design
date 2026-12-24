@@ -11,6 +11,8 @@ var founding: Array[Dictionary] = []
 var roles: Array[Dictionary] = []
 ## Explicit military eligibility, separate from a character's presentation category.
 var commanders: Dictionary = {}
+## data/council/candidates.csv: who may be asked to which seat (CourtRecruitment).
+var candidates: Array = []
 var recruitment: Dictionary = {}
 var noble_quality: Dictionary = {}
 var relationships: Array[Dictionary] = []

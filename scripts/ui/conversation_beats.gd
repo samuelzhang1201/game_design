@@ -31,6 +31,9 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		var vars := {"value": int(c["value"])}
 		if c.has("day"):
 			vars["day"] = c["day"]
+		# an empty chair names which (seat_vacant)
+		if c.has("vacant"):
+			vars["seat"] = c["vacant"]
 		entry["texts"].append(TemplateVoicer.line(data, "concern_" + String(c["metric"]),
 			state.characters[id].traits, report.tick, vars))
 	for sug in report.suggestions:
@@ -44,7 +47,8 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 			continue
 		var entry: Dictionary = per_minister.get_or_add(id, {"texts": [], "suggestions": []})
 		entry["texts"].append(TemplateVoicer.line(data, "pitch_" + String(sug["pitch_key"]),
-			state.characters[id].traits, report.tick, {"tradeoff": sug["tradeoff"]}))
+			state.characters[id].traits, report.tick,
+			CourtRecruitment.line_vars(sug["request"]).merged({"tradeoff": sug["tradeoff"]})))
 		entry["suggestions"].append(sug)
 	for seat in state.council:   # seat order = insertion order (deterministic)
 		var id: String = state.council[seat]

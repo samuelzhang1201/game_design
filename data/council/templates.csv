@@ -431,3 +431,7 @@ event_ev_29_decline,,"You thank them and send it back. The envoy bows, and the c
 event_ev_30_challenge,,"You ride to the border and meet the challenge. It is settled by a handsome apology and a poor horse."
 event_ev_30_ransom,,"You offer a ransom for the captive. The two courts spend a winter writing very careful letters."
 event_ev_30_refuse,,"You send the herald away unanswered. The matter is closed, and the Marshal remembers it."
+concern_seat_vacant,,"The {seat}'s chair stands empty, and its work goes undone."
+pitch_recruit,,"Give the {seat}'s chair to {character}. {tradeoff}"
+reply_recruit,,"Send for {character}. The {seat}'s chair is theirs."
+outcome_RECRUIT_COURTIER,,"The empty chair at the council table is taken."

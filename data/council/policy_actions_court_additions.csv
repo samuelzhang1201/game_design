@@ -1,7 +1,7 @@
 action_code,domain,label,target_type,admin_cost,gold_cost_formula,cooldown_ticks,min_era,unlock_req,effect_handler,max_per_turn,reversible,personal,notes
 COUNCIL_CONSULT,court,Ask the council for advice,seat,0.0,none,0,0,,court_consult,3,yes,yes,"Free action. Triggers a minister briefing on a chosen domain."
 COUNCIL_DEBATE_RULE,court,Rule on a council dispute,none,0.5,none,0,0,,court_debate_rule,2,no,,"Pick a side in an active argument. Swings both ministers' opinion."
-RECRUIT_COURTIER,court,Recruit someone to court,character,1.5,formula_recruit_cost,4,0,year_1_complete,court_recruit,2,no,,"Draws from the candidate pool. Better candidates cost more and want more."
+RECRUIT_COURTIER,court,Recruit someone to court,character,1.5,formula_recruit_cost,4,0,year_1_complete,court_recruit,2,no,,"Fill an empty council seat: target is a candidate, params seat. Only those listed below can be asked."
 CHARACTER_REWARD,court,Reward a courtier,character,1.0,formula_reward_cost,2,0,,court_reward,3,no,yes,"Modes: gold title land marriage public_honour. Vain targets respond best."
 CHARACTER_PUNISH,court,Punish a courtier,character,1.5,none,2,0,,court_punish,2,no,yes,"Modes: reprimand fine strip_title imprison exile execute. Escalates kin grievance."
 CHARACTER_INVESTIGATE,court,Investigate a courtier,character,1.5,formula_investigate,4,0,,court_investigate,2,no,yes,"Requires a Spymaster. Reveals hidden traits loyalty and faction membership."

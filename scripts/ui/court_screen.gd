@@ -293,7 +293,7 @@ func __word_suggestion(b: Button, i: int) -> void:
 	var sug: Dictionary = b.get_meta("suggestion")
 	b.text = "%s.  %s" % [char(65 + i), TemplateVoicer.line_for(session.kernel.data,
 		"pitch_" + String(sug["pitch_key"]), [],
-		session.kernel.state.tick, {"tradeoff": ""}).strip_edges()]
+		session.kernel.state.tick, CourtRecruitment.line_vars(sug["request"]).merged({"tradeoff": ""})).strip_edges()]
 	b.tooltip_text = Words.text(session.kernel.data, session.kernel.state, sug["tradeoff"])
 
 

@@ -12,8 +12,9 @@ const RULES := {
 	"legitimacy": ["concern_legitimacy_low", "spymaster", "below"],
 }
 
-## The concerns of the month: each RULES metric past its threshold, and, when
-## the treasury's month income is given, the Steward's treasury_months.
+## The concerns of the month: each RULES metric past its threshold, each empty
+## seat someone can be asked to (seat_vacancies), and, when the treasury's month
+## income is given, the Steward's treasury_months.
 static func scan(state: GameState, data: DataRepository, treasury_income: Variant = null) -> Array:
 	var out: Array = []
 	if treasury_income != null:
@@ -27,6 +28,7 @@ static func scan(state: GameState, data: DataRepository, treasury_income: Varian
 			var severity := absf(value - threshold) / maxf(threshold, 1.0)
 			out.append({"seat": rule[1], "metric": metric, "value": value,
 				"severity": clampf(severity, 0.05, 1.0)})
+	out.append_array(seat_vacancies(state, data))
 	out.sort_custom(func(a, b): return a["severity"] > b["severity"])
 	return out
 
@@ -47,3 +49,20 @@ static func treasury_months(state: GameState, data: DataRepository, income: int)
 	return [{"seat": "steward", "metric": "treasury_months", "value": months,
 		"day": Calendar.date(state.tick + months - 1),
 		"severity": clampf(float(warn + 1 - months) / float(warn), 0.05, 1.0)}]
+
+## An empty chair with someone to ask (CourtRecruitment). The Chancellor raises
+## it, and with that chair empty the first filled seat of council_seats.csv.
+static func seat_vacancies(state: GameState, data: DataRepository) -> Array:
+	var speaker := ""
+	for seat: String in data.seats:
+		if state.council.has(seat):
+			speaker = seat
+			break
+	var out: Array = []
+	if speaker == "":
+		return out
+	for seat: String in data.seats:
+		if not CourtRecruitment.open_candidates(data, state, seat).is_empty():
+			out.append({"seat": speaker, "metric": "seat_vacant", "value": 0, "vacant": seat,
+				"severity": data.bal("concern_vacancy_severity")})
+	return out

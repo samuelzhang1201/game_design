@@ -2,8 +2,9 @@
 
 > **Status.** Built: the five founding
 > seats, the concern scan, suggestions, opinion drift, tone and promises,
-> the relationship graph's shocks and healing, and the random events.
-> **Not yet built:** scaffolding decay, council debates, recruitment,
+> the relationship graph's shocks and healing, the random events, and filling
+> an empty seat.
+> **Not yet built:** scaffolding decay, council debates,
 > factions and escalation, assassination, aging and succession — those
 > sections below are design intent, marked where they stand. Time: a tick
 > is a **MONTH of 30 days** (`Calendar.DAYS_PER_TICK`, 12 ticks a year); the
@@ -185,6 +186,17 @@ Rules:
 
 This is most of what makes a 60-year campaign feel like a dynasty rather than a long spreadsheet.
 
+## Filling a seat
+
+*Built (`CourtRecruitment`).* An empty council seat is filled by the order `RECRUIT_COURTIER` (`target` a courtier, `seat`). The pool is people the game already has: `data/council/candidates.csv` says who can be asked to which seat, from which month (the second year on), under which `TriggerDsl` condition, and for how much.
+
+- **Who can be asked:** a row's courtier who is at court, alive, free and without a seat.
+- **The price:** the candidate's own gold on top of the order's cost row (`data/realm/order_costs.csv`). The abler candidate costs more.
+- **Refusal:** one whose opinion of the king is below `recruit_min_opinion` will not serve, and nothing is charged.
+- **What it does:** the courtier takes the seat, sits in the council chamber and speaks and suggests for it; their opinion moves by `recruit_appointed_opinion`; every other candidate who could have had the chair moves by `recruit_passed_over_opinion`; a regiment they commanded is left without a commander. What an empty seat cost the realm (`council_seats.csv`) ends.
+- **How the player meets it:** an empty chair with someone to ask is a concern (`seat_vacant`, weighed by `concern_vacancy_severity`), raised by the Chancellor, or by the first filled seat when the Chancellor's is the empty one; its suggestions are the candidates.
+- **Story scenes:** `seat_filled=<seat>` is true of whoever holds it; a scene that means a particular person asks `holds=<seat>:<character id>`.
+
 ## LLM cost
 
 The concern scan, suggestion generation, opinion drift, faction power, and escalation are **all deterministic**. The model is OpenAI over raw HTTP (`OpenAIClient`, tiers `model_order` / `model_voice` / `model_flagship` in config). As built, the LLM is used for:
@@ -205,8 +217,8 @@ built from `data/council/founding_council.csv` / `data/council/roles.csv` (attri
 skills, ideology and `policy_sensitivity`, traits, opinion with its reason
 log, seat, family, kingdom); appointments are `GameState.council`
 (seat → id); promises are `GameState.promises`; relationships are
-`GameState.relationships`. Factions, conspiracies and the candidate pool do
-not exist yet.
+`GameState.relationships`; who may be asked to a seat is
+`data/council/candidates.csv`. Conspiracies do not exist yet.
 
 ```
 character(id, session_id, name, dynasty_id, birth_tick, death_tick, gender,
@@ -248,7 +260,7 @@ Don't build all of this at once. Order (the authoritative build order is PRD §6
 1. **Five founding seats, fixed starting characters, briefing + clickable suggestions.** This alone validates the guidance concept and is the highest-value piece. — *built*
 2. **Opinion drift from ideology distance.** Ministers start visibly agreeing and disagreeing. — *built*
 3. **Council debates and `COUNCIL_DEBATE_RULE`.** — *not yet built*
-4. **Recruitment pool and `RECRUIT_COURTIER`** at year 1. — *not yet built* (the action row and its cost exist; `ActionSystem` does not execute it)
+4. **Recruitment pool and `RECRUIT_COURTIER`** at year 1. — *built* (above, "Filling a seat")
 5. **Factions through stage 3 (obstruction).** Stop here for the first playable build. — *built, for Tomas's, and stage 4 with it*
 6. Stages 4–6, conspiracies, assassination, succession. — *not yet built*
 

@@ -36,6 +36,10 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 			["character_id", "realm_slot", "eligible", "unit_kinds", "portrait_key", "reserve_priority"],
 			func(r): repo.commanders[r["character_id"]] = r):
 		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "candidates"),
+			["character_id", "seat_code", "from_month", "condition", "gold"],
+			func(r): repo.candidates.append(r)):
+		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "recruitment"),
 			["arm", "commoner_gold", "noble_gold", "commander_gold", "equipment_gold_per_element", "build_days", "requires_port"],
 			func(r): repo.recruitment[r["arm"]] = r):

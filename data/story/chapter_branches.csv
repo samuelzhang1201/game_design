@@ -40,7 +40,7 @@ c0_br_newyear,5,flag=c0_end_iron&flag=c0_betrothal,c0_20in,1
 c0_br_newyear,6,flag=c0_end_iron,c0_20i,1
 c0_br_newyear,7,flag=c0_betrothal,c0_20wn,1
 c0_br_newyear,8,always,c0_20w,1
-c0_br_knife,1,flag=c0_knife_hunt&seat_filled=chancellor,c0_20k,0
+c0_br_knife,1,flag=c0_knife_hunt&holds=chancellor:char_chancellor,c0_20k,0
 c0_br_knife,2,flag=c0_knife_hunt,c0_20kc,0
 c0_br_knife,3,flag=foray_silver_seen,c0_21s,1
 c0_br_knife,4,always,c0_21,1

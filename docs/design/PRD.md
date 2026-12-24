@@ -72,7 +72,7 @@ the thirtieth day ends the month = the tick
 
 Build strictly in this order; each step is independently playtestable.
 
-**Status:** Step 1 built except the scaffolding phases; Step 2 built; the random-events pool built; Steps 3, 5, 6, 7 and 9 not built, and Step 4 only its relationship graph; Step 8 replaced by a full battle system; Step 10 partly. The systems are well ahead of the story: the arcs of §7 cannot yet be played, and Steps 3–7 are next.
+**Status:** Step 1 built except the scaffolding phases; Step 2 built; the random-events pool built; Steps 3, 5, 6, 7 and 9 not built, and Step 4 partly; Step 8 replaced by a full battle system; Step 10 partly. The systems are well ahead of the story: the arcs of §7 cannot yet be played, and Steps 3–7 are next.
 
 **MVP completion: about 52%.** The percentages and weights are a judgement from the evidence named in each row, not a measurement; read the total as ±10 points.
 
@@ -119,7 +119,7 @@ Build strictly in this order; each step is independently playtestable.
 - **CS-4.1** Candidate pool + `RECRUIT_COURTIER` unlocks after year 1.
 - **CS-4.2** Relationship graph per `character_relation` with deterministic formation rules.
 
-*Status: CS-4.1 not yet built (`RECRUIT_COURTIER` is a data row only). CS-4.2 partly: `RelationshipGraph` seeds edges from `data/council/relationships.csv`, drifts them monthly and shows them on the LEDGER's Court lens; formation of new edges is not built.*
+*Status: CS-4.1 built (`COUNCIL_SYSTEM.md`, "Filling a seat"): the pool is the courtiers the game already has, for the five founding seats. CS-4.2 partly: `RelationshipGraph` seeds edges from `data/council/relationships.csv`, drifts them monthly and shows them on the LEDGER's Court lens; formation of new edges is not built.*
 
 ### House purses and dues, then service and pay (before Step 5)
 

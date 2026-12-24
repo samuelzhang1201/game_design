@@ -63,6 +63,12 @@ static func action_catalog(state: GameState, data: DataRepository) -> String:
 				else "|".join(PackedStringArray(values))
 			catalog += "  %s: %s, %s, now %s\n" % [law, String(d["label"]), span,
 				LawSystem.decreed(data, state, law)]
+	var chairs := ""
+	for seat: String in data.seats:
+		for person: String in CourtRecruitment.open_candidates(data, state, seat):
+			chairs += "  %s: params {\"seat\": \"%s\"}\n" % [person, seat]
+	if chairs != "":
+		catalog += "Candidates for %s (target, params):\n%s" % [CourtRecruitment.ACTION, chairs]
 	return catalog
 
 ## The model's language (I18N.md §6): its narrative and reasons
