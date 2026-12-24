@@ -92,7 +92,7 @@ static func in_the_open(rows: Array, group: String, repo: DataRepository, height
 		for ring in rings:
 			for t in TRIES:
 				var p := middle + Vector2.from_angle(TAU * (t + ring / 3.0) / TRIES) * (round[0].reach + first_m + 14.0 * ring)
-				var room := __room(p, round, great)
+				var room := __room(p, round, great, free)
 				if minf(room, ample) > free and room < NEAR_M and (wall.is_empty() or Geometry2D.is_point_in_polygon(p, wall)) \
 						and absf(float(height_at.call(p)) - level) < LEVEL_M and bool(clear.call(__square(p, clear_m * 0.6))):
 					free = minf(room, ample)
@@ -121,11 +121,14 @@ static func in_the_open(rows: Array, group: String, repo: DataRepository, height
 
 
 ## The room `p` has: how far the nearest building's edge is, one that a fire may stand nearer to
-## counted as that much farther off, so that the room a house asks for is asked of all.
-static func __room(p: Vector2, round: Array[Body], great: bool) -> float:
+## counted as that much farther off, so that the room a house asks for is asked of all. Looks no
+## further once it is `enough` or less: that place is not taken.
+static func __room(p: Vector2, round: Array[Body], great: bool, enough: float) -> float:
 	var room := INF
 	for b in round:
 		room = minf(room, b.at.distance_to(p) - b.reach + (b.great_nearer if great else b.nearer))
+		if room <= enough:
+			break
 	return room
 
 
@@ -141,7 +144,7 @@ static func __on_market(market: PackedVector2Array, round: Array[Body], great_m:
 		for k in range(MARKET_EDGE, MARKET_CELLS - MARKET_EDGE + 1):
 			var along := float(i) / MARKET_CELLS
 			var p := market[0].lerp(market[1], along).lerp(market[3].lerp(market[2], along), float(k) / MARKET_CELLS)
-			var room := __room(p, round, true)
+			var room := __room(p, round, true, free)
 			if room > free:
 				free = room
 				best = p
