@@ -68,6 +68,28 @@ func test_a_foreign_manor_shows_only_after_a_credible_report_on_it() -> void:
 	assert_eq(ManorBars.scale_of([row])["people"], 1400, "the scale counts an estimate's high end")
 
 
+## The hover asks for one manor's row alone; it must read what the bars show.
+func test_one_manors_row_is_the_row_the_bars_show() -> void:
+	var s := SuiteData.campaign(repo, 7)
+	var foreign := _foreign_manor(s)
+	assert_eq(ManorBars.row_of(repo, s, foreign), {}, "unscouted: nothing")
+	var subj := MapTarget.manor(foreign, MapManors.code_of(repo, foreign)).placed(Vector2.ZERO)
+	for people: int in [900, 1000]:  # two letters: the newer one counts
+		MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 2, subj, "report",
+			[MissiveLog.span("people", "People", people, 1400)]))
+	for dev: bool in [false, true]:
+		Intel.dev_all = dev
+		var shown: Dictionary = {}
+		for r: Dictionary in ManorBars.rows(repo, s):
+			shown[int(r["cell"])] = r
+		assert_has(shown, foreign)
+		var wrong: Array = repo.manors.keys().filter(func(cell: int) -> bool:
+			return ManorBars.row_of(repo, s, cell) != shown.get(cell, {}))
+		assert_eq(wrong, [], "every manor, shown or not (DEV MODE: %s)" % dev)
+	assert_eq(ManorBars.row_of(repo, null, foreign), {})
+	assert_eq(ManorBars.row_of(repo, s, -1), {}, "no manor there")
+
+
 func test_a_spy_report_on_a_manor_carries_its_worth() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var cell := _foreign_manor(s)
