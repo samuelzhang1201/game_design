@@ -174,7 +174,7 @@ func test_every_field_of_a_record_is_in_its_lists() -> void:
 	assert_gt(_classes().size(), 1)
 	for script in _classes():
 		var record: StateRecord = script.new()
-		var named := record._always() + record._sometimes()
+		var named := record._always() + record._sometimes() + record._flat()
 		if "whole" in record:   # how a change's delta is written: to_dict, read and clone carry it
 			named.append("whole")
 		var fields: Array[String] = []
