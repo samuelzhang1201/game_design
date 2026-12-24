@@ -45,9 +45,9 @@ class Meshes:
 ## The meshes of `ctx`'s world at the steps of `qual`; `scene_dir` holds its rivers.json.
 static func made(ctx: Map3DContext, scene_dir: String, qual: Map3DQualityView) -> Meshes:
 	var rivers := Map3DLayerRivers.arrays_for(ctx, scene_dir, qual.river_step())
-	var plan := Map3DLayerRoads.plan_for(ctx, rivers["courses"], qual.road_step())
+	var plan := Map3DLayerRoads.plan_for(ctx, rivers.courses, qual.road_step())
 	var out := Meshes.new()
-	out.rivers = mesh_of(rivers["arrays"])
+	out.rivers = mesh_of(rivers.arrays)
 	out.roads = mesh_of(plan.roads)
 	out.trails = mesh_of(plan.trails)
 	out.bridges = Map3DLayerRoads.bridge_meshes(ctx, plan.bridges)
