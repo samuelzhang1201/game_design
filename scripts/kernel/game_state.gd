@@ -795,6 +795,12 @@ static func from_dict(d: Dictionary) -> GameState:
 		if battle is Dictionary:
 			for key: String in ["body_version", "body_round", "body_round_plan"]:
 				battle.erase(key)
+			# The version-7 import refuses a battle still being fought with no list for a side; only
+			# the saved row can say, and a record reads it as an empty side.
+			if s.military_migration.has("import_main_v7") and not bool(battle.get("ended", false)) \
+					and not bool(battle.get("finished", false)) \
+					and not (battle.get("att") is Array and battle.get("def") is Array):
+				s.military_migration["import_main_v7"]["sideless_battle"] = true
 	StateRecord.load_list(fought, s.battles)
 	s.battle_aliases = whole(d.get("battle_aliases", {}))   # older saves: none merged
 	s.battle_orders = whole(d.get("battle_orders", {}))

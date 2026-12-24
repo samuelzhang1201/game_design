@@ -47,7 +47,7 @@ func _fixture(merge := true) -> Dictionary:
 
 func _legal(f: Dictionary, unit: String, target := "") -> Array[String]:
 	var b := BattleSystem.battle_of(f.state, unit)
-	return BattleRules.legal_actions(f.repo, f.state, int(b["id"]), BattleRules.side_of(b, unit), unit, target)
+	return BattleRules.legal_actions(f.repo, f.state, b.id, BattleRules.side_of(b, unit), unit, target)
 
 func test_ceasefire_binds_only_its_parties_after_the_merge() -> void:
 	var f := _fixture()
@@ -118,7 +118,7 @@ func _chased(f: Dictionary, side_unit: String) -> void:
 	for code: String in b.units(chases):
 		Regiment.edit_of(f.state, code).tie.unset("battle_retreat")
 		f.state.law_in_force["unit:" + code] = {"battle_tactics": {"value": "unrestricted", "decree_id": 100}}
-	for code: String in b[runs]:
+	for code: String in b.units(runs):
 		Regiment.edit_of(f.state, code).tie.battle_retreat = true
 
 
@@ -153,11 +153,11 @@ func test_absorbed_withdrawal_protects_both_original_parties_without_spreading()
 		var f := _withdrawal_fixture(survivor)
 		var b: Battle = f.state.battles[0]
 		# Without the unrelated opponent, the unrelated ally still withdraws beside p1.
-		b[BattleRules.side_of(b, f.f2)].erase(f.f2)
+		b.units(BattleRules.side_of(b, f.f2)).erase(f.f2)
 		_chased(f, f.p1)
 		assert_eq(_strikers(f, f.p1), [], "only the original bound opponent remains")
 		assert_eq(_strikers(f, f.p2), [f.f1], "same-side ally cannot inherit protection")
-		b[BattleRules.side_of(b, f.p2)].erase(f.p2)
+		b.units(BattleRules.side_of(b, f.p2)).erase(f.p2)
 		_chased(f, f.f1)
 		assert_eq(_strikers(f, f.f1), [], "the agreement protects its other original party too")
 
@@ -231,8 +231,8 @@ func test_surrender_obligation_survives_either_survivor_and_both_directions() ->
 			var b: Battle = f.state.battles[0]
 			var unit := String(f.f1 if reverse else f.p1)
 			var receiver := String(f.p1 if reverse else f.f1)
-			b[BattleRules.side_of(b, f.p2)].erase(f.p2)
-			b[BattleRules.side_of(b, f.f2)].erase(f.f2)
+			b.units(BattleRules.side_of(b, f.p2)).erase(f.p2)
+			b.units(BattleRules.side_of(b, f.f2)).erase(f.f2)
 			_quarter(f, receiver, "refuse")
 			assert_eq(_offer(f, unit, "bound").status, "pending")
 			var result := BattleOrders.deliver(f.repo, f.state, "bound")
@@ -245,7 +245,7 @@ func test_surrender_obligation_does_not_spread_to_allies_or_new_opponents() -> v
 			var f := _surrender_fixture(survivor)
 			var b: Battle = f.state.battles[0]
 			if unrelated_receiver:
-				b[BattleRules.side_of(b, f.p2)].erase(f.p2)
+				b.units(BattleRules.side_of(b, f.p2)).erase(f.p2)
 				_quarter(f, f.f2, "refuse")
 			else:
 				_quarter(f, f.f1, "refuse")
@@ -261,8 +261,8 @@ func test_surrender_expiry_and_live_quarter_are_checked_on_delivery() -> void:
 	for survivor: int in [1, 2]:
 		var f := _surrender_fixture(survivor)
 		var b: Battle = f.state.battles[0]
-		b[BattleRules.side_of(b, f.p2)].erase(f.p2)
-		b[BattleRules.side_of(b, f.f2)].erase(f.f2)
+		b.units(BattleRules.side_of(b, f.p2)).erase(f.p2)
+		b.units(BattleRules.side_of(b, f.f2)).erase(f.f2)
 		assert_eq(_offer(f, f.p1, "expires").status, "pending")
 		f.state.day += 1
 		_quarter(f, f.f1, "refuse")
@@ -274,7 +274,7 @@ func test_surrender_expiry_and_live_quarter_are_checked_on_delivery() -> void:
 func test_absorbed_surrender_saves_atomic_failure_and_replays_once() -> void:
 	var f := _surrender_fixture(2)
 	var b: Battle = f.state.battles[0]
-	b[BattleRules.side_of(b, f.p2)].erase(f.p2)
+	b.units(BattleRules.side_of(b, f.p2)).erase(f.p2)
 	_quarter(f, f.f1, "refuse")
 	var cohort := String(f.state.military_rosters[f.p1].cohort_ids.back())
 	assert_true(MilitaryRoster.transition(f.repo, f.state, "wound", [
@@ -289,7 +289,7 @@ func test_absorbed_surrender_saves_atomic_failure_and_replays_once() -> void:
 	assert_eq(StateRecord.save_table(f.state.military_rosters), rosters)
 	assert_eq(StateRecord.save_table(f.state.military_cohorts), cohorts)
 	assert_eq(f.state.prisoner_batches.size(), 0)
-	assert_true(f.p1 in b[BattleRules.side_of(b, f.p1)])
+	assert_true(f.p1 in b.units(BattleRules.side_of(b, f.p1)))
 	f.state.military_cohorts[cohort].source_population_field = original
 	assert_eq(_offer(f, f.p1, "retry").status, "pending")
 	var result := BattleOrders.deliver(f.repo, f.state, "retry")

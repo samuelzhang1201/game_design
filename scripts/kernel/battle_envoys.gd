@@ -288,7 +288,7 @@ static func __carry_out(repo: DataRepository, state: GameState, battle: Battle, 
 	var outcome := String(line["agreed"])
 	var crown := String(line["crown_side"])
 	var ours: Array = battle.codes(crown)
-	var theirs: Array = (battle[BattleParley.other_side(crown)] as Array).duplicate()
+	var theirs: Array = battle.codes(BattleParley.other_side(crown))
 	if outcome == CROWN_LEAVES:
 		for code: String in ours:
 			BattleRetreat.fall_back(repo, state, code, battle)

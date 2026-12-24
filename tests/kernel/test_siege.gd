@@ -733,7 +733,7 @@ func test_capture_mid_assault_ends_the_assault() -> void:
 	SiegeSystem.settle_day(repo, s, fight)
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD")
 	for b: Battle in s.battles:
-		assert_ne(String(b["town"]), town, "no assault goes on in a fallen town")
+		assert_ne(b.town, town, "no assault goes on in a fallen town")
 	assert_true(BattleSystem.battle_of(s, g) == null, "the garrison is out of it")
 	assert_true(_of(BattleSystem.settle_day(repo, s), "round").filter(func(event: Dictionary) -> bool:
 		return int(event["battle_id"]) == assault_id).is_empty(), "the ended assault never resolves another round")
@@ -921,9 +921,9 @@ func test_a_homeward_host_remains_exposed_at_the_garrison() -> void:
 		if battle == null:
 			continue
 		assert_eq(BattleOrders.kind(battle, "att"), "retreat")
-		for code: String in battle["att"]:
+		for code: String in battle.att:
 			assert_true(Units.can_fight(repo, s, code), "a homeward survivor is still contactable")
-			assert_false(BattleRetreat.separated(repo, s, code, battle["def"]), "retained until actual separation")
+			assert_false(BattleRetreat.separated(repo, s, code, battle.def), "retained until actual separation")
 
 
 ## Lifting a siege requests withdrawal without erasing a running field contact.
@@ -956,8 +956,8 @@ func test_a_running_assault_withdraws_without_immediate_contact_immunity() -> vo
 	if battle == null:
 		return
 	assert_eq(BattleOrders.kind(battle, "att"), "retreat")
-	for code: String in battle["att"]:
-		assert_false(BattleRetreat.separated(repo, s, code, battle["def"]), "no withdrawing survivor teleports out")
+	for code: String in battle.att:
+		assert_false(BattleRetreat.separated(repo, s, code, battle.def), "no withdrawing survivor teleports out")
 	assert_eq(_of(SiegeSystem.settle_day(repo, s, fight), "siege_lifted").size(), 1, "the siege is lifted")
 	assert_eq(_of(SiegeSystem.settle_day(repo, s, []), "siege_lifted").size(), 0, "the lift is reported once")
 	assert_gte(People.count(s, g, "dead"), dead, "lifting the siege does not roll back casualties")

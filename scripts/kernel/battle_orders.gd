@@ -63,7 +63,7 @@ static func preview(repo: DataRepository, state: GameState, order: Dictionary) -
 	if String(order.get("kind", "")) == "inspire" and Msg.is_ok(why):
 		var battle := BattleSystem.battle_by_id(state, int(order["battle_id"]))
 		var heads := 0
-		for code: String in battle[String(order["side"])]:
+		for code: String in battle.units(String(order["side"])):
 			heads += MilitaryRoster.living(state, code)
 		reserve = reward_gold(repo, heads)
 	if Msg.is_ok(why) and reserve > 0 and available_gold(state) < reserve:

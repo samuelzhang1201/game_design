@@ -75,7 +75,7 @@ func test_departed_party_does_not_protect_an_unrelated_ally_or_disclose_to_forei
 	var f := _fixture(1)
 	var battle: Battle = f.state.battles[0]
 	for side: String in BattleSystem.SIDES:
-		(battle[side] as Array).erase(f.protected)
+		battle.units(side).erase(f.protected)
 	assert_eq(_heralds(f), [])
 	assert_eq(BattlePresentation.map_snapshot(f.repo, f.state, f.repo.resolve_realm("raider_realm")),
 		{"map_units": {}, "battle_signals": [], "duel_shows": [], "envoy_shows": [], "fields": []})
@@ -88,5 +88,5 @@ func test_departed_counterparty_cannot_be_replaced_by_an_unrelated_opponent() ->
 		for code: String in parties[side]:
 			if code != f.protected:
 				for live_side: String in BattleSystem.SIDES:
-					(battle[live_side] as Array).erase(code)
+					battle.units(live_side).erase(code)
 	assert_eq(_heralds(f), [])
