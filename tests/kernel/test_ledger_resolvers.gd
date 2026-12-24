@@ -46,7 +46,23 @@ func test_the_ration_reader_is_the_ticks_ration() -> void:
 	LawSystem.impose(data, s, "grain_ration", "ration")
 	var half := int(float(expect) / 2.0)
 	assert_eq(TickEngine.ration_of(data, s), half, "halved under the ration order")
-	assert_eq(LedgerResolvers.run(_row("rations"), data, s)[0].flow, half)
+
+## The bread of the famine loop: a line to every province's peasants, together the month's ration.
+func test_the_crown_feeds_the_peasants_of_every_province() -> void:
+	var fed := {}
+	for l in Ledger.galaxy(data, s, {}).links:
+		if l.type == "rations":
+			assert_eq(l.from, "type:civil_goods")
+			fed[l.to] = l.flow()
+	var peasants: Array = MapManors.controlled_provinces(data, s).map(func(code: String) -> String: return "peasants:" + code)
+	assert_gt(peasants.size(), 0)
+	assert_eq_deep(_sorted(fed.keys()), _sorted(peasants))
+	assert_eq(fed.values().reduce(func(sum: int, part: int) -> int: return sum + part, 0), TickEngine.ration_of(data, s))
+
+func _sorted(ids: Array) -> Array:
+	var out := ids.duplicate()
+	out.sort()
+	return out
 
 func test_a_manor_yields_its_own_line() -> void:
 	var cell := _home_manor()

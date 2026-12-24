@@ -400,6 +400,19 @@ static func routes_to_gold(repo: DataRepository, state: GameState, id: String) -
 	return out
 
 
+## civil goods -> peasants: the bread the crown gives a province this month,
+## its part of the court's ration (TickEngine.ration_of) by its people. The
+## provinces' parts add up to the ration.
+static func rations(repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
+	if not id.begins_with("peasants:"):
+		return []
+	var parts := LedgerResolvers.ration_parts(repo, state)
+	var province := LedgerLinks.rest(id)
+	if not parts.has(province):
+		return []
+	return [LedgerLink.Reading.between("type:civil_goods", id, int(parts[province]), "gold")]
+
+
 ## house -> gold: the dues each house of the realm paid the crown this month
 ## (RealmEconomy.purses), whole gold; the type level is their sum. A house that
 ## paid nothing has no link.
