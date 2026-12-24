@@ -116,7 +116,7 @@ func test_broken_promise_becomes_minister_beat_before_concerns() -> void:
 func test_the_treasury_months_concern_names_the_day_it_runs_dry() -> void:
 	var s := SuiteData.campaign(data, 42)
 	var r := TickReport.new()
-	r.concerns = [{"seat": "steward", "metric": "treasury_months", "value": 3,
+	r.concerns = [{"seat": "steward", "metric": "treasury_months", "told": "treasury_months", "value": 3,
 		"day": Calendar.date(5), "severity": 0.5}]
 	var text := ""
 	for b in ConversationBeats.build(r, s, data):

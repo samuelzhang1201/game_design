@@ -104,10 +104,10 @@ func test_host_counts_living_people_including_wounded_and_paid_units() -> void:
 	add_child_autofree(host)
 	host.refresh()
 	var found := false
-	for row: Dictionary in host.regiments_chart().rows:
-		if row["label"] == MilitaryPanel.short(String(session.kernel.state.army_roster[code]["label"])):
+	for row in host.regiments_chart().rows:
+		if row.label == MilitaryPanel.short(String(session.kernel.state.army_roster[code]["label"])):
 			found = true
-			assert_eq(int(row["value"]), int(request["total"]), "paid personnel include their wounded member")
+			assert_eq(int(row.value), int(request["total"]), "paid personnel include their wounded member")
 	assert_true(found)
 
 func test_host_names_ships_separately_from_real_living_crews() -> void:
@@ -119,13 +119,13 @@ func test_host_names_ships_separately_from_real_living_crews() -> void:
 	for unit: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if MapRegiments.regiment_arm(session.kernel.data, unit) != "fleet":
 			continue
-		for row: Dictionary in host.regiments_chart().rows:
-			if row["label"] == MilitaryPanel.short(String(unit["label"])):
+		for row in host.regiments_chart().rows:
+			if row.label == MilitaryPanel.short(String(unit["label"])):
 				found = true
 				var people := ArmySystem.living_count(session.kernel.data, session.kernel.state, String(unit["regiment_code"]))
-				assert_eq(int(row["value"]), people)
+				assert_eq(int(row.value), people)
 				assert_gt(people, int(unit["fleet"]), "ships are equipment with living crews")
-				assert_string_contains(String(row["text"]), "%s ships" % UiPalette.format_int(int(unit["fleet"])))
+				assert_string_contains(row.text, "%s ships" % UiPalette.format_int(int(unit["fleet"])))
 	assert_true(found, "the starting realm has a real fleet")
 	panel.close()
 

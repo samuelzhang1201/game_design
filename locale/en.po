@@ -2107,17 +2107,32 @@ msgstr "Grain stores stand at {value} — thinner than I would like with winter 
 msgid "council.template.concern_grain.cynical.0.text"
 msgstr "We have {value} Grain. Prayers will not refill a granary, whatever the Chaplain says."
 
+msgid "council.template.concern_grain_bond.any.0.text"
+msgstr "At this pace the stores hold {value} when the bond falls due, before the harvest is counted. The bond asks {line}."
+
 msgid "council.template.concern_legitimacy.any.0.text"
 msgstr "There are whispers about the crown itself, my lord. Best answered before they harden."
 
+msgid "council.template.concern_peasant_contentment.any.0.text"
+msgstr "I have heard them in the villages, my lord. They no longer ask for much; they ask whether you know. Contentment stands at {value}."
+
+msgid "council.template.concern_peasant_contentment_bond.any.0.text"
+msgstr "The people's contentment stands at {value}, my lord. The bond asks for more than {line}, and a full granary does not count for it."
+
 msgid "council.template.concern_treasury.any.0.text"
 msgstr "The treasury holds {value} gold. Our obligations do not shrink to match."
+
+msgid "council.template.concern_treasury_bond.any.0.text"
+msgstr "At this pace the purse holds {value} gold when the bond falls due, my lord. The bond asks {line}."
 
 msgid "council.template.concern_treasury_months.any.0.text"
 msgstr "At this rate the men's pay empties the treasury by {day}, my lord. What comes in does not cover it."
 
 msgid "council.template.concern_unrest.any.0.text"
 msgstr "There is talk in the villages, my lord. Unrest stands at {value} and climbs."
+
+msgid "council.template.concern_unrest_bond.any.0.text"
+msgstr "Unrest stands at {value}, my lord. At {line} the bond is broken, whatever lies in the stores."
 
 msgid "council.template.converse_no_one.any.0.text"
 msgstr "The words find no ear. Whoever you seek is not here — seek them where they keep."
@@ -3328,6 +3343,12 @@ msgstr "Your answer to the petition is sealed, and those who signed it weigh eve
 msgid "council.template.outcome_faction_split.any.0.text"
 msgstr "The gold goes by night, and one chair at their table stands empty."
 
+msgid "council.template.outcome_goods_buy.any.0.text"
+msgstr "The factor counts out the coin, and the wagons come in."
+
+msgid "council.template.outcome_goods_sell.any.0.text"
+msgstr "The factor's wagons go out full, and the chest is heavier for it."
+
 msgid "council.template.outcome_law_effects.any.0.text"
 msgstr "Where the couriers reached, the new laws were felt at once."
 
@@ -3346,6 +3367,12 @@ msgstr "Commission a granary. {tradeoff}"
 msgid "council.template.pitch_build_road.any.0.text"
 msgstr "A road pays for itself, given time. {tradeoff}"
 
+msgid "council.template.pitch_buy_grain.any.0.text"
+msgstr "There is grain to be had abroad, for coin. {tradeoff}"
+
+msgid "council.template.pitch_charter_guilds.any.0.text"
+msgstr "The guilds want a charter. Give them one. {tradeoff}"
+
 msgid "council.template.pitch_ease_tax.any.0.text"
 msgstr "Ease the rate a point. {tradeoff}"
 
@@ -3361,11 +3388,35 @@ msgstr "Meet them half-way, and see who goes home. {tradeoff}"
 msgid "council.template.pitch_faction_split.any.0.text"
 msgstr "Not everyone in it is there for love of the cause. {tradeoff}"
 
+msgid "council.template.pitch_forbid_havoc.any.0.text"
+msgstr "Let no camp cry havoc without your word. {tradeoff}"
+
+msgid "council.template.pitch_gentle_justice.any.0.text"
+msgstr "Let the courts ease their hand. {tradeoff}"
+
 msgid "council.template.pitch_grain_ration.any.0.text"
 msgstr "Ration the stores now. {tradeoff}"
 
 msgid "council.template.pitch_harsh_justice.any.0.text"
 msgstr "Let the courts bite harder. {tradeoff}"
+
+msgid "council.template.pitch_hold_tournaments.any.0.text"
+msgstr "Open the lists, and let the knights be seen. {tradeoff}"
+
+msgid "council.template.pitch_honour_envoys.any.0.text"
+msgstr "Swear that a herald is safe on our roads, whoever sent him. {tradeoff}"
+
+msgid "council.template.pitch_keep_scholars.any.0.text"
+msgstr "Keep a few scholars at the crown's cost. {tradeoff}"
+
+msgid "council.template.pitch_open_stores.any.0.text"
+msgstr "Open the stores to the villages. {tradeoff}"
+
+msgid "council.template.pitch_protect_church.any.0.text"
+msgstr "Put the churches under the crown's guard against our own host. {tradeoff}"
+
+msgid "council.template.pitch_protect_villages.any.0.text"
+msgstr "Forbid the host to lay a hand on the village women, and hold it to that. {tradeoff}"
 
 msgid "council.template.pitch_quiet_rumors.any.0.text"
 msgstr "Let my people answer the whispers quietly. {tradeoff}"
@@ -3378,6 +3429,9 @@ msgstr "Give me the coin and I will give you an army worth fearing. {tradeoff}"
 
 msgid "council.template.pitch_raise_tax.any.0.text"
 msgstr "Raise the rate a point. {tradeoff}"
+
+msgid "council.template.pitch_sell_grain.any.0.text"
+msgstr "The stores hold more than we need. Sell some of it. {tradeoff}"
 
 msgid "council.template.pitch_tithe_church.any.0.text"
 msgstr "The church can spare a tithe. {tradeoff}"
@@ -3394,6 +3448,12 @@ msgstr "Commission the granary. The realm eats tomorrow because we build today."
 msgid "council.template.reply_build_road.any.0.text"
 msgstr "Build the road. Trade must move."
 
+msgid "council.template.reply_buy_grain.any.0.text"
+msgstr "Buy it. Gold cannot be milled."
+
+msgid "council.template.reply_charter_guilds.any.0.text"
+msgstr "Draw up the charter. I will seal it."
+
 msgid "council.template.reply_ease_tax.any.0.text"
 msgstr "Ease the rate. Let the villages breathe."
 
@@ -3409,11 +3469,35 @@ msgstr "Offer them half. Let us see who takes it."
 msgid "council.template.reply_faction_split.any.0.text"
 msgstr "Pay the price. One voice the fewer."
 
+msgid "council.template.reply_forbid_havoc.any.0.text"
+msgstr "No havoc without my word. Let every camp hear it."
+
+msgid "council.template.reply_gentle_justice.any.0.text"
+msgstr "Let the courts be gentler. They have made their point."
+
 msgid "council.template.reply_grain_ration.any.0.text"
 msgstr "Very well — ration the stores. See it done gently."
 
 msgid "council.template.reply_harsh_justice.any.0.text"
 msgstr "Let the courts bite harder, then. Order first."
+
+msgid "council.template.reply_hold_tournaments.any.0.text"
+msgstr "Open the lists. The realm could use a holiday."
+
+msgid "council.template.reply_honour_envoys.any.0.text"
+msgstr "No herald is touched. I give my word on it."
+
+msgid "council.template.reply_keep_scholars.any.0.text"
+msgstr "Find them rooms, and leave them to their books."
+
+msgid "council.template.reply_open_stores.any.0.text"
+msgstr "Open the doors. Let them be fed."
+
+msgid "council.template.reply_protect_church.any.0.text"
+msgstr "The churches are under my hand. Tell the host."
+
+msgid "council.template.reply_protect_villages.any.0.text"
+msgstr "So ordered. A man who breaks it answers to me."
 
 msgid "council.template.reply_quiet_rumors.any.0.text"
 msgstr "Send your whisperers. Quietly."
@@ -3423,6 +3507,9 @@ msgstr "Raise the levies. Drill them well."
 
 msgid "council.template.reply_raise_tax.any.0.text"
 msgstr "Raise the rate. I will bear the grumbling."
+
+msgid "council.template.reply_sell_grain.any.0.text"
+msgstr "Sell what we can spare, and not a sack more."
 
 msgid "council.template.reply_tithe_church.any.0.text"
 msgstr "Take the tithe. The church can spare it this season."
@@ -12692,14 +12779,8 @@ msgstr "{seat}: {character}"
 msgid "ledger.source.regiment_count"
 msgstr "the regiment's own count"
 
-msgid "ledger.source.regiments_count"
-msgstr "the regiments' own count"
-
 msgid "ledger.source.treasury_count"
 msgstr "the treasury's own count"
-
-msgid "ledger.source.ungoverned"
-msgstr "no one governs it"
 
 msgid "legacy.text"
 msgstr "{text}"
@@ -13145,6 +13226,10 @@ msgstr "No battle"
 msgid "letter.label.not_reached"
 msgstr "Not reached"
 
+#. the date and the kind of a piece of news added to a letter later
+msgid "letter.label.on_date"
+msgstr "{date} · {label}"
+
 msgid "letter.label.orders"
 msgstr "Orders"
 
@@ -13358,6 +13443,12 @@ msgstr "Summon House {house}"
 msgid "letter.order.supply_from"
 msgstr "Supply from {town} at {times}×"
 
+msgid "letter.order.supply_more"
+msgstr "Send {regiment} more from {town}"
+
+msgid "letter.order.supply_regiment"
+msgstr "Supply {regiment} from {town}"
+
 msgid "letter.order.supply_withdrawn"
 msgstr "Supply point withdrawn"
 
@@ -13399,6 +13490,10 @@ msgstr "It has no men left to send"
 msgid "letter.summons.refuse"
 msgstr "It refuses the summons"
 
+#. names in a title, then how many more there are (two or more)
+msgid "letter.supply.and_more"
+msgstr "{items} and {count} more"
+
 msgid "letter.supply.cancelled"
 msgstr "{town} is no longer ours: the line to {regiment} is gone."
 
@@ -13439,7 +13534,7 @@ msgid "letter.supply.sentence"
 msgstr "{line}."
 
 msgid "letter.supply.town_dry"
-msgstr "{town}'s stores are empty: {regiment} is fed from {from}."
+msgstr "{town}'s stores are empty: its regiments are fed from {from}."
 
 msgid "letter.supply.town_low"
 msgstr "{town} can feed {regiment} for only {days_as_days} more."
@@ -13527,7 +13622,13 @@ msgid "letter.title.summons"
 msgstr "House {house}'s answer to the summons"
 
 msgid "letter.title.supply"
-msgstr "Supply dispatch"
+msgstr "Supplies: {who}"
+
+msgid "letter.title.supply_cut"
+msgstr "Supply road cut: {who}"
+
+msgid "letter.title.supply_empty"
+msgstr "Out of supplies: {who}"
 
 msgid "letter.title.supply_month"
 msgstr "Marshal's supply report — {Season} {month}, Year {year}"
@@ -15415,6 +15516,12 @@ msgstr "Costs gold now; we stop losing harvests to rot."
 msgid "order.tradeoff.build_road"
 msgstr "Costs gold; trade moves quicker every tick after."
 
+msgid "order.tradeoff.buy_grain"
+msgstr "{gold} gold out of the treasury, and the stores that much nearer to enough."
+
+msgid "order.tradeoff.charter_guilds"
+msgstr "The crafts grow month by month; the guilds hold the Steward to account."
+
 msgid "order.tradeoff.ease_tax"
 msgstr "Costs income; cools the villages fastest."
 
@@ -15430,12 +15537,36 @@ msgstr "{Law_label}: {value_word}. The doubters cool; the others take half for w
 msgid "order.tradeoff.faction_split"
 msgstr "{character} would leave {faction} for {gold} gold, and its leader would not forgive it."
 
+msgid "order.tradeoff.forbid_havoc"
+msgstr "The countryside is calmer each month; the men lose their plunder and some of their heart."
+
+msgid "order.tradeoff.gentle_justice"
+msgstr "The people breathe easier; the bold among them grow bolder."
+
 #. a suggestion's tradeoff, by its pitch key (SuggestionGenerator; I18N step 24b)
 msgid "order.tradeoff.grain_ration"
 msgstr "Stretches stores through winter; the villages will grumble."
 
 msgid "order.tradeoff.harsh_justice"
 msgstr "Order through fear; contentment pays for it."
+
+msgid "order.tradeoff.hold_tournaments"
+msgstr "Chivalry grows month by month; the Steward counts what the lists cost."
+
+msgid "order.tradeoff.honour_envoys"
+msgstr "The crown's name mends a little each month."
+
+msgid "order.tradeoff.keep_scholars"
+msgstr "Learning grows month by month; the Steward frets over the pensions."
+
+msgid "order.tradeoff.open_stores"
+msgstr "Grain out of the crown's stores; the people are fed and will say so."
+
+msgid "order.tradeoff.protect_church"
+msgstr "The church thinks better of the crown each month the host keeps to it."
+
+msgid "order.tradeoff.protect_villages"
+msgstr "The villages fear the host less each month; the men chafe at the rule."
 
 msgid "order.tradeoff.quiet_rumors"
 msgstr "Coin for whispers; the talk in the taverns turns kinder."
@@ -15445,6 +15576,9 @@ msgstr "Gold and grumbling; the ranks fill out."
 
 msgid "order.tradeoff.raise_tax"
 msgstr "Gold now; unrest creeps up while the rate stays high."
+
+msgid "order.tradeoff.sell_grain"
+msgstr "{gold} gold into the treasury; what is sold is not there in a bad year."
 
 msgid "order.tradeoff.tithe_church"
 msgstr "Quick silver; Father Odo will not thank you."

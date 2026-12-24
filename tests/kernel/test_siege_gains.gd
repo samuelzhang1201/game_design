@@ -158,14 +158,14 @@ func test_town_takes_once_per_occupation() -> void:
 	var s: GameState = f.s
 	var town: String = f.town
 	_take(f)
-	assert_eq(s.town_takes, [{"town": town, "day": s.absolute_day()}], "the key")
+	assert_eq(StateRecord.save_list(s.town_takes), [{"town": town, "day": s.absolute_day()}], "the key")
 	var marshal: Character = s.characters[s.council["marshal"]]
 	var mo := marshal.opinion
 	assert_eq(SiegeSystem.occupation_gains(repo, s, town, repo.resolve_realm("raider_realm"), [String(f.unit)], 100),
 		{"opinion": [], "sack": 0}, "the same occupation pays once")
 	assert_eq(marshal.opinion, mo)
 	var back := GameState.from_dict(s.to_dict())
-	assert_eq(back.town_takes, s.town_takes, "saved")
+	assert_eq(StateRecord.save_list(back.town_takes), StateRecord.save_list(s.town_takes), "saved")
 	# freed, then taken again on a later day: a new occupation, paid again
 	Play.place(repo, s, String(f.unit), f.away, ArmySystem.ORDER_STANDBY)
 	SiegeSystem.settle_day(repo, s, [])

@@ -183,7 +183,7 @@ func test_a_war_that_goes_on_is_told_before_malvern_dies() -> void:
 func test_a_town_still_held_is_the_border_lost() -> void:
 	_crossed()
 	var town := String(TownStores.realm_towns(repo, s)[0])
-	s.town_losses.append({"town": town, "host": main, "day": s.absolute_day()})
+	s.town_losses.append(TownTake.Loss.lost(town, main, s.absolute_day()))
 	s.occupations[town] = Occupation.from_dict({"town": town, "host": main, "occupier": repo.resolve_realm("raider_realm"), "cells": {}})
 	_all_home()
 	assert_eq(_beat(), "war_04l")
@@ -208,7 +208,7 @@ func _left_to_a_garrison(town: String, also := "") -> String:
 
 
 func __taken(town: String, day: int) -> void:
-	s.town_losses.append({"town": town, "host": main, "day": day})
+	s.town_losses.append(TownTake.Loss.lost(town, main, day))
 	s.occupations[town] = Occupation.from_dict({"town": town, "host": main, "occupier": repo.resolve_realm("raider_realm"), "day": day,
 		"cells": {}})
 
@@ -239,7 +239,7 @@ func test_a_garrisons_town_won_back_is_the_border_burned_once_no_other_is_held()
 
 func test_a_town_that_fell_and_came_back_is_the_border_burned() -> void:
 	_crossed()
-	s.town_losses.append({"town": String(TownStores.realm_towns(repo, s)[0]), "host": main, "day": s.absolute_day()})
+	s.town_losses.append(TownTake.Loss.lost(String(TownStores.realm_towns(repo, s)[0]), main, s.absolute_day()))
 	_all_home()
 	assert_eq(_beat([_field_lost_to(_not_noras())]), "war_04b", "whoever held a field")
 

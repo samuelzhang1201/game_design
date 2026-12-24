@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Plant the 3D map's woods.
 
-Reads a finished bake (bake_world.py's height.r32, world.json, fields.png,
+Reads a finished bake (bake_world.py's height_war.r16, world.json, fields.png,
 houses.csv, rivers.json) plus the pack's biome weights and roads, and writes
 bake/trees.bin: one tree CLUMP per row, float32 x_m, y_m, z_m, yaw_rad,
 scale, kind — world metres in the frame of world.json; kind is the clump's
@@ -45,7 +45,7 @@ from bake_things import GARDEN  # noqa: E402
 from taken_ground import BUILDING, RIVER, ROAD  # noqa: E402
 import bake_inputs  # noqa: E402
 SEED = 20260930
-HABITS = {"wood": 0, "lone": 1, "hedge": 2, "bank": 3, "hedgerow": 4}
+HABITS = {"wood": 0, "lone": 1, "hedge": 2, "bank": 3, "hedgerow": 4, "garden": 5}
 EDGE_ZERO, EDGE_PER_M = 128.0, 2.0   # bake_world EDGE_MAP_ZERO / _PER_M (field_edges.png, hedge_lines.png)
 WOOD_MAP_STEP = 2   # vertices per woods.png texel (40 m), bake_world's FIELD_MAP_STEP
 
@@ -362,26 +362,17 @@ def main(argv=None):
     world = json.load(open(os.path.join(OUT, "world.json")))
     vm = float(world["vertex_m"])
     vw, vh = world["vertices"]
-    fw, fh = world["padded"]
     ox, oz = world["pack_origin"]
-    cx, cz = world["import_corner"]
     sea_y = float(world["sea_y"])
     m_per_px = float(world["m_per_px"])
     rng = np.random.default_rng(SEED)
 
-    # the ground at vertex resolution, cut back to the pack's own frame: the
-    # raw float32 grid when it is as new as the committed half-float copy
-    # (bake_world writes both; only the copy is committed, so a checkout that
-    # did not bake the world reads the copy, ~1 m)
-    raw, half = os.path.join(OUT, "height.r32"), os.path.join(OUT, "height_war.r16")
-    if os.path.exists(raw) and (not os.path.exists(half) or os.path.getmtime(raw) >= os.path.getmtime(half)):
-        hp = np.fromfile(raw, dtype=np.float32).reshape(fh, fw)
-        px0 = int(round((ox - cx) / vm))
-        pz0 = int(round((oz - cz) / vm))
-        height = np.array(hp[pz0:pz0 + vh, px0:px0 + vw])
-        del hp
-    else:
-        height = np.fromfile(half, dtype=np.float16).reshape(vh, vw).astype(np.float32)
+    # the ground at vertex resolution, in the pack's own frame: the committed
+    # half-float copy, which is the file this stage is stamped with
+    # (bake_inputs.py). The raw float32 grid beside it on the machine that
+    # baked the world is never read: the same commit plants the same wood on
+    # every checkout
+    height = np.fromfile(os.path.join(OUT, "height_war.r16"), dtype=np.float16).reshape(vh, vw).astype(np.float32)
     gy, gx = np.gradient(height, vm)
     slope = np.hypot(gx, gy)
     del gx, gy
@@ -570,7 +561,8 @@ def main(argv=None):
         row = np.concatenate([row, np.zeros(len(rip), bool)])
         yaw_of = np.concatenate([yaw_of, np.full(len(rip), np.nan)])
         print("bake_trees: %d bankside clumps" % len(rip))
-    # a walled garden's own trees: the map's hedge trees, kept small (no model has trees of its own)
+    # a walled garden's own trees: one tree each, of the species of habit `garden`, kept small (no model
+    # has trees of its own)
     plot = garden_spots(house_rows, types, rules) - (ox, oz)
     garden = np.concatenate([np.zeros(len(X), bool), np.ones(len(plot), bool)])
     X, Z = np.concatenate([X, plot[:, 0]]), np.concatenate([Z, plot[:, 1]])
@@ -587,10 +579,11 @@ def main(argv=None):
     tx, tz = fx - x0, fz - z0
     y = (height[z0, x0] * (1 - tx) * (1 - tz) + height[z0, x0 + 1] * tx * (1 - tz)
          + height[z0 + 1, x0] * (1 - tx) * tz + height[z0 + 1, x0 + 1] * tx * tz)
-    # the species by the ground under each clump: its habit first (a bank
-    # row, a hedgerow, a lone clump on open land, else a wood)
+    # the species by the ground under each clump: its habit first (a garden's
+    # tree, a bank row, a hedgerow, a lone clump on open land, else a wood)
     habit = np.where(bank, HABITS["bank"], np.where(row, HABITS["hedgerow"], np.where(hedge, HABITS["hedge"],
                      np.where(dens[zi, xi] < 0.05, HABITS["lone"], HABITS["wood"]))))
+    habit = np.where(garden, HABITS["garden"], habit)
     sh_h, sh_w = shares.shape[:2]
     bx = np.clip((X / (vw * vm) * sh_w).astype(int), 0, sh_w - 1)
     bz = np.clip((Z / (vh * vm) * sh_h).astype(int), 0, sh_h - 1)

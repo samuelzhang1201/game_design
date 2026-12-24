@@ -68,6 +68,7 @@ only what differs from the map pack, plus a log for each kind of change.
 | Realm numbers | `metrics` (treasury, strategic, grain, lord pools, tax, legitimacy, unrest, ...; keys from `CampaignFactory.default_metrics`) |
 | People | `characters` (id → `Character`), `council`, `relationships`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `player_setup`, `king_state`, `current_location` |
 | Events and promises | `event_state`, `pending_event`, `cooldowns`, `promises`, `recent_outcomes` |
+| The council's advice | `advice` (order → the tick it was last proposed) |
 | Factions | `factions` (id → `Faction`) |
 | The chapter's stories | `arcs` (arc id → `ChapterArc`) |
 | Territory | `province_owner` + `territory_log`, `occupations`, `town_losses`, `town_takes` |
@@ -118,6 +119,7 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `UnitRoster` | `unit_roster.gd` | `military_rosters` | a unit's cohort ids, commander, commander's cohort, living cap, appointment history, vacancy reason. A `StateRecord`, edited in place through its methods. |
 | `Siege` | `siege.gd` | `sieges` | one besieged town: its sides (town, attacker, defender, hosts, the crown's units), its figures (days, integrity, progress, the assault flags), the defence it raised, the men's plan and its `history` (`Siege.Line`), the bombardment, the blockade's `entries` (`Siege.Entry`) and `stores`. A `StateRecord`, edited in place through its methods; the flags are `bool`, saved as 0 or 1. |
 | `Occupation` | `occupation.gd` | `occupations` | one occupied town, either side's: occupier, who held it before, the house the manors went to, the host that holds it, the taker in words, the day, and each manor's house before. A `StateRecord`; only its holding host changes (`hand_to`). |
+| `TownTake`, `TownTake.Loss` | `town_take.gd` | `town_losses`, `town_takes` | the keys that make a town lost cost the crown once (town, host, day) and a town taken pay it once (town, the occupation's day). `StateRecord`s in a list, made once and never written. |
 | `HostMind` | `host_mind.gd` | `ai_hosts` | a raider host's mind: its mode and target, `think_day`, `plunder`, the `parent` of a garrison, its `deployment` before a town (`HostMind.Deployment`) and `siege_id`, what it has `raided` (`HostMind.Raid`), its truce and war-beat days. A `StateRecord`, edited in place through its methods. The keys an old save kept on a mind stay in `extra` until `Siege.migrate` takes them. |
 | `Sighting` | `sighting.gd` | `sightings` | one ghost of the crown's fog: the unit or host, where it was, the day, the source and the estimate of its men. A `StateRecord`; a newer one replaces it, never edited in place. |
 | `MenMove` | `men_move.gd` | the requests and results in `military_events`, `prisoner_events` and a surrender's hand-over, as rows | so many men going from one condition to another: `OfUnit` (a unit's, `MilitaryRoster.transfer_units`) or `OfCohort` (one cohort's, `MilitaryRoster.transition`). |
@@ -289,7 +291,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | Enemy | `enemy_ai`, `enemy_targets`, `enemy_host_march`, `enemy_garrison` | the raider hosts' minds: modes and orders (a host under a parley's truce is in `TRUCE` until its columns' `let_go_until`); what a host could take and its pick; a host on the ground (meals, stations, deployments); a host that goes on from its town and the garrison it leaves, a host of its own in `ai_hosts` whose `parent` is the host that left it; its key is only a name |
 | Supply | `supply_lines`, `supply_road`, `road_loss` | the lines and their day, a line as it stands and its month to come, what is taken on the way |
 | Intelligence | `intel`, `sighting`, `spy_system` | what the crown knows; ghosts; spies |
-| Couriers and letters | `courier_system`, `courier_card`, `missive_log`, `missive_writer`, `weather` | couriers on roads, letters, weather |
+| Couriers and letters | `courier_system`, `courier_card`, `missive_log`, `missive_writer`, `supply_letters`, `weather` | couriers on roads, letters, weather |
 | War room | `war_room`, `war_draft` (one draft), `war_drafts` (the review and the seal of them all), `war_plans`, `war_front`, `war_sheets`, `war_folio`, `war_ground`, `war_economy`, `war_marks`, `war_piece_slip` | the war room's drafts, plans and readings |
 
 ## 8. Determinism

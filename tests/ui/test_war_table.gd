@@ -94,8 +94,8 @@ func test_tally_marks_count_whole_tens() -> void:
 	chart.named = true
 	chart.tally = true
 	chart.size = Vector2(220, 60)
-	chart.set_rows([{"label": "Legitimacy", "value": 49.0, "text": "49"},
-		{"label": "Church", "value": 50.0, "text": "50"}], 100.0)
+	chart.set_rows([BarChart.Row.new("Legitimacy", 49.0, "49"),
+		BarChart.Row.new("Church", 50.0, "50")], 100.0)
 	assert_eq(BarChart.tally_marks(49.0, 10.0), 4, "49 is four strokes")
 	assert_eq(BarChart.tally_marks(50.0, 10.0), 5, "50 is a gate")
 	assert_eq(BarChart.tally_marks(0.0, 10.0), 0)
@@ -109,9 +109,9 @@ func test_the_seal_shows_who_waits_until_the_council_is_entered() -> void:
 	session.heard_all = false
 	session.heard_ids = []
 	# the opening months are calm: give two ministers a matter — the church
-	# and the army below their concern marks — and turn the month
-	session.fixture(func(s: GameState) -> void: s.metrics["church_opinion"] = session.kernel.data.bal("concern_church_low") - 5.0)
-	session.fixture(func(s: GameState) -> void: s.metrics["army_quality"] = session.kernel.data.bal("concern_army_low") - 5.0)
+	# and the army below their lines in concerns.csv — and turn the month
+	session.fixture(func(s: GameState) -> void: s.metrics["church_opinion"] = 30.0)
+	session.fixture(func(s: GameState) -> void: s.metrics["army_quality"] = 40.0)
 	session.run(&"next_tick")
 	if not session.kernel.state.pending_event.is_empty():
 		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])

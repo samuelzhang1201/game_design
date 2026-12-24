@@ -145,8 +145,6 @@ void vertex() {
 	vec3 to_cam = normalize(-centre.xyz);
 	VERTEX = centre.xyz + to_cam * lift * half_m * 2.0 + vec3(corner * half_m, 0.0);
 	NORMAL = normalize(vec3(corner * sphere, 1.0));
-	TANGENT = vec3(1.0, 0.0, 0.0);
-	BINORMAL = vec3(0.0, 1.0, 0.0);
 }
 
 void fragment() {

@@ -90,7 +90,7 @@ func build_strands() -> Array:
 		if int(pairs[key]) > 1:
 			pair_shift = host.st.repo.bal("ledger_pair_offset_px") * (1.0 if a_id == key[0] else -1.0)
 		var speed := 0.0
-		if not l.is_idle() and host.look(l) == "flow" and l.flow() > 0:
+		if not l.planned and host.look(l) == "flow" and l.flow() > 0:
 			var t := inverse_lerp(host.st.repo.bal("ledger_link_min_px"), host.st.repo.bal("ledger_link_max_px"), width_px(l))
 			speed = host.st.repo.bal("ledger_light_speed") * (0.4 + 0.6 * clampf(t, 0.0, 1.0))
 		var glow := {"virtuous": 1, "vicious": 2}.get(String(running.get(l.type, "")), 0) as int
@@ -100,7 +100,7 @@ func build_strands() -> Array:
 				"b_star": LedgerStarMotion.link_star(b_id, float(host.st.size[b_id]), b_id == host.st.selected),
 				"ca": Color(cols[0] as Color, alpha), "cb": Color(cols[1] as Color, alpha),
 				"width_px": width_px(st[1]) * wide * ws, "shift_px": (float(st[2]) + pair_shift) * ws,
-				"dashed": l.is_idle(), "speed": speed, "glow": glow})
+				"dashed": l.planned, "speed": speed, "glow": glow})
 	return out
 
 
@@ -162,11 +162,11 @@ func count_width_px(l: LedgerLink) -> float:
 
 
 ## A link's two colours: its ends' clusters', yellowing with its report's
-## age; a planned or vacant one grey. A court tie is no exception 
+## age; a planned one grey. A court tie is no exception 
 ## (its ties would jar against the links round them in tan, red and green):
 ## its feeling is its width and its card, never a hue of its own.
 func link_colours(l: LedgerLink) -> Array:
-	if l.is_idle():
+	if l.planned:
 		return [host.st.pal["thread_planned"], host.st.pal["thread_planned"]]
 	var ca: Color = host.st.cluster_col.get(host.cluster_of(l.from), host.st.pal["thread_live"])
 	var cb: Color = host.st.cluster_col.get(host.cluster_of(l.to), host.st.pal["thread_live"])

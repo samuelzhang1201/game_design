@@ -1,5 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
+const SourceCode := preload("res://tests/source_code.gd")
 ## Map3DTreeMesh and Map3DTreeCards: the woods' clumps, built from
 ## numbers alone — the same (kind, variant) is always the same mesh or layout.
 
@@ -54,6 +55,15 @@ func test_a_card_clump_is_two_triangles_a_crown_and_its_box_holds_the_cards() ->
 		assert_eq(int(corners[i].z), i / 4, "a corner names its crown")
 	# no vertex lies where it is drawn: culling reads the custom box
 	assert_eq(m.custom_aabb.size.x, 60.0)
+
+
+## Godot 4.7 prints a warning for every surface whose shader so much as names a tangent while its
+## mesh has none: thousands of lines each time the map loads.
+func test_the_cards_have_no_tangents_and_their_shader_names_none() -> void:
+	assert_eq(Map3DTreeCards.mesh(5, 30.0).surface_get_format(0) & Mesh.ARRAY_FORMAT_TANGENT, 0)
+	var code := SourceCode.of("res://scripts/map3d/tree_card.gdshaderinc")
+	for asks: String in ["TANGENT", "BINORMAL", "NORMAL_MAP", "ANISOTROPY"]:
+		assert_false(code.contains(asks), asks)
 
 
 func test_a_species_layout_wears_its_own_row() -> void:
@@ -131,3 +141,46 @@ func test_a_clump_tint_stays_in_its_species_range() -> void:
 		assert_between(c.r, lo.r, hi.r)
 		assert_between(c.g, lo.g, hi.g)
 		assert_between(c.b, lo.b, hi.b)
+
+
+## The pack's bake: a walled garden's trees are single trees of the garden's own species, and the
+## card of each stays inside the garden's walls at the largest size Map3DLayerTrees draws it
+## (the baked scale x map3d_tree_scale x 1 + map3d_tree_size_spread), in every layout.
+func test_a_gardens_tree_keeps_its_card_inside_the_walls() -> void:
+	var repo := SuiteData.repo()
+	var bake := repo.map3d_dir() + "/bake"
+	if not FileAccess.file_exists(bake + "/trees.bin") or not FileAccess.file_exists(bake + "/houses.csv"):
+		pending("the pack has no build")
+		return
+	var own: Array = repo.map3d_tree_species.filter(func(r: Dictionary) -> bool: return String(r["habit"]) == "garden")
+	assert_eq(own.size(), 1, "one species of habit garden")
+	var species: Dictionary = own[0]
+	var reach := 0.0  # how far a card of the species reaches from its foot, in its own metres
+	for v in int(repo.bal("map3d_tree_variants")):
+		var layout := Map3DTreeCards.layout(species, v)
+		assert_eq(layout.halves.size(), 1, "one crown")
+		reach = maxf(reach, Vector2(layout.centres[0].x, layout.centres[0].z).length() + layout.halves[0])
+	var largest := repo.bal("map3d_tree_scale") * (1.0 + repo.bal("map3d_tree_size_spread"))
+	var row: Dictionary = repo.map3d_houses["garden"]
+	var half := Vector2(float(row["width_m"]), float(row["depth_m"])) * 0.5  # across, and the way it faces
+	var gardens: Array = []
+	for rows: Array in (Map3DHouses.load_csv(bake + "/houses.csv") as Dictionary).values():
+		gardens.append_array(rows.filter(func(h: Dictionary) -> bool: return h["type"] == "garden"))
+	assert_gt(gardens.size(), 0)
+	var data := FileAccess.get_file_as_bytes(bake + "/trees.bin").to_float32_array()
+	var trees := 0
+	var out := 0
+	var least := INF
+	for i in range(0, data.size(), 6):
+		if int(data[i + 5]) != int(species["kind"]):
+			continue
+		trees += 1
+		var room := -INF  # inside the garden it stands in: how far the nearest wall is
+		for g: Dictionary in gardens:
+			var d: Vector2 = (Vector2(data[i], data[i + 2]) - (g["at"] as Vector2)).rotated(deg_to_rad(float(g["yaw_deg"])))
+			var in_it := half * float(g["scale"]) - d.abs()
+			room = maxf(room, minf(in_it.x, in_it.y))
+		least = minf(least, room - reach * data[i + 4] * largest)
+		out += 1 if room < reach * data[i + 4] * largest else 0
+	assert_gt(trees, gardens.size(), "the gardens have their trees")
+	assert_eq(out, 0, "%d of %d garden trees reach past a wall, the worst by %.2f m" % [out, trees, -least])

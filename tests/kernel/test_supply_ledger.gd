@@ -62,13 +62,11 @@ func test_the_regiment_card_names_the_supply_point() -> void:
 func test_dispatches_runs_town_to_line() -> void:
 	_flow()
 	var month := SupplyRoad.months(repo, s)[0]
-	var type_level := _run("dispatches", "")
-	assert_eq(type_level.size(), 1)
-	assert_eq(type_level[0].flow, month.paid)
 	var links := _run("dispatches", "supply_line:" + code)
 	assert_eq(links.size(), 1)
 	assert_eq(links[0].from, "town:" + town)
 	assert_eq(links[0].to, "supply_line:" + code)
+	assert_eq(links[0].flow, month.paid)
 	assert_eq(_run("dispatches", "town:" + town).size(), 1)
 
 func test_stocks_runs_manor_to_town() -> void:
@@ -77,12 +75,14 @@ func test_stocks_runs_manor_to_town() -> void:
 	for t: String in inflow:
 		sum += int(inflow[t]["lord"]) + int(inflow[t]["crown"]) + int(inflow[t]["house"])
 	assert_gt(sum, 0, "the realm's manors make strategic goods")
-	var type_level := _run("stocks", "")
-	assert_eq(type_level[0].flow, sum)
 	var catch := TownStores.catchment(repo, s)
 	assert_false(catch.is_empty())
 	var cells: Array = catch.keys()
 	cells.sort()
+	var stocked := 0
+	for c: int in cells:
+		stocked += _run("stocks", "manor:%d" % c)[0].flow
+	assert_eq(stocked, sum, "the threads carry the month's goods, no more and no less")
 	var cell: int = cells[0]
 	var one := _run("stocks", "manor:%d" % cell)
 	assert_eq(one.size(), 1)
@@ -113,7 +113,7 @@ func test_sells_to_reads_the_month_counters() -> void:
 	assert_eq(links.size(), 1)
 	assert_eq(links[0].to, "town:" + town)
 	assert_eq(links[0].flow, TownStores.gold_of_units(repo, 400))
-	assert_eq(_run("sells_to", "").size(), 1)
+	assert_eq(_run("sells_to", "town:" + town).size(), 1)
 
 func test_the_supply_line_is_named_from_its_town() -> void:
 	assert_eq(LedgerResolvers.label_of(repo, s, "supply_line:" + code), "", "no line, no node")
@@ -160,7 +160,6 @@ func test_sells_to_counts_a_retired_lines_and_a_towns_topups() -> void:
 	assert_eq(links.size(), 1)
 	assert_eq(links[0].to, "town:" + town)
 	assert_eq(links[0].flow, TownStores.gold_of_units(repo, 400))
-	assert_eq(_run("sells_to", "")[0].flow, TownStores.gold_of_units(repo, 400))
 
 func test_sells_to_skips_a_regiment_in_the_open_with_no_line() -> void:
 	var fam := _a_family()
@@ -177,7 +176,7 @@ func test_sells_to_skips_a_regiment_in_the_open_with_no_line() -> void:
 	ArmyRoute.set_march(repo, s, out, here + Vector2(40.0, 0.0))
 	assert_eq(ArmyGround.camped_by(repo, s, out), "", "on the march, in the open")
 	s.regiments[out]["m_bought"] = {fam: 50}
-	assert_eq(_run("sells_to", ""), [])
+	assert_eq(_run("sells_to", "house:" + fam), [])
 
 func test_the_town_card_says_how_long_its_stores_last() -> void:
 	_flow()

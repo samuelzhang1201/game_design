@@ -223,12 +223,9 @@ func test_supply_lines_and_ledger_do_not_see_foes() -> void:
 	for rc: String in foes:
 		assert_false(text.contains(rc), "supply news names no foe")
 		assert_eq(SupplyLines.line(s, rc), {}, "no supply line for " + rc)
-	for row: Dictionary in repo.ledger_links:
-		if String(row["status"]) != "live":
-			continue
-		var out := str(LedgerResolvers.run(row, repo, s))
+	for link in Ledger.galaxy(repo, s, {}).links:
 		for rc: String in foes:
-			assert_false(out.contains(rc), "%s names %s" % [row["link_id"], rc])
+			assert_false(link.id.contains(rc), "%s names %s" % [link.id, rc])
 	for nm: String in ["regiments"]:
 		var ids := str(LedgerResolvers.instances(nm, repo, s))
 		for rc: String in foes:
