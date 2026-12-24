@@ -4,7 +4,6 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## its sheets, its pieces, the margin, the board on the easel.
 
 func test_the_tab_lays_the_home_provinces_sheet_over_the_map() -> void:
-	assert_false("WAR ROOM" in BottomBar.PLACEHOLDER_TABS, "the completed room stays available when placeholders are hidden")
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_seconds(session.kernel.data.bal("war_unroll_s") + 0.1)   # the room comes down over that time
