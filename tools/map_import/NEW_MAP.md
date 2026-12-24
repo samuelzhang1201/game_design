@@ -7,7 +7,7 @@ importer, `--pack ID` for `arms_prompts.py`, `ARMS_PACK=ID` for
 whose `is_default` is 1. Re-running this list on `beria` reproduces the
 committed files byte for byte.
 
-`G` below is `GDAI_MCP_SERVER_PORT=3999 /Applications/Godot.app/Contents/MacOS/Godot --headless --path .`
+`G` below is `/Applications/Godot.app/Contents/MacOS/Godot --headless --path .`
 
 ## 1. Import and bake — automatic, in this order
 

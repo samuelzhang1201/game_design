@@ -23,8 +23,6 @@ while [ $# -gt 0 ]; do
   esac
 done
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
-# the gdai plugin's runtime server must not collide with an open editor's 3571
-export GDAI_MCP_SERVER_PORT=3999
 if [ -n "$MAP" ]; then
   "$GODOT" --headless --path . -s tools/map3d/export_manor_land.gd -- --map "$MAP"
   python3 tools/map3d/bake_world.py --map "$MAP"

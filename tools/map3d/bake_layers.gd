@@ -2,7 +2,7 @@ extends SceneTree
 ## Bake the 3D map's static layers — rivers, roads,
 ## trails, bridges — for every distinct step set in data/screens/ui/graphics_quality.csv,
 ## into <map3d_dir>/layers/. Run after build_world.gd (build_pack.sh does):
-##   GDAI_MCP_SERVER_PORT=3999 Godot --headless --path . -s tools/map3d/bake_layers.gd [-- --map ID]
+##   Godot --headless --path . -s tools/map3d/bake_layers.gd [-- --map ID]
 
 
 func _init() -> void:

@@ -2,7 +2,7 @@ extends SceneTree
 ## Build scenes/map3d/worlds/<map>.tscn and its data (assets/3D/terrain/<map>/)
 ## headless — no editor step.
 ##   python3 tools/map3d/bake_world.py
-##   GDAI_MCP_SERVER_PORT=3999 Godot --headless --path . -s tools/map3d/build_world.gd [-- --map ID]
+##   Godot --headless --path . -s tools/map3d/build_world.gd [-- --map ID]
 ## (default: data/world/maps.csv's is_default pack)
 ## build_terrain.gd does the work: build_scene() packs the scene around an
 ## empty Terrain3D; its data only initialises inside a tree, so the scene is
