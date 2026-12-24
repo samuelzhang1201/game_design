@@ -468,6 +468,8 @@ static func __bring(repo: DataRepository, state: GameState, faction: String) -> 
 		var named := String(beat["branch"]) if ending else stage   # what `heard` keeps it by
 		if String(beat["faction_id"]) != faction or f.heard.has(named) or state.tick < int(beat["from_tick"]):
 			continue
+		if String(beat["to_tick"]) != "" and state.tick > int(beat["to_tick"]):
+			continue
 		var secret := String(beat["secret"]) == "yes"
 		if ending and __hidden(repo, state, faction, f.stage):
 			continue

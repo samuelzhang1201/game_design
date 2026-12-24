@@ -105,11 +105,11 @@ c0_br_conspiracy,1,seat_filled=spymaster&flag=war_chest_kept,c0_32c,0
 c0_br_conspiracy,2,flag=queen_secret,c0_32q,0
 c0_br_conspiracy,3,seat_filled=spymaster&action_since=SPY_MISSION:6,c0_32,0
 c0_br_conspiracy,4,always,,0
-c0_br_brothers,1,opinion>=char_duke_tomas:20&promises_kept=char_duke_tomas&flag=c0_attempt&!flag=knife_answered&!year>=4,c0_36k,0
-c0_br_brothers,2,opinion>=char_duke_tomas:20&promises_kept=char_duke_tomas&!year>=4,c0_36,0
+c0_br_brothers,1,opinion>=char_duke_tomas:20&promises_kept=char_duke_tomas&flag=c0_attempt&!flag=knife_answered,c0_36k,0
+c0_br_brothers,2,opinion>=char_duke_tomas:20&promises_kept=char_duke_tomas,c0_36,0
 c0_br_brothers,3,always,,0
-c0_br_alone,1,faction_spent=half_brother&flag=struck_first&!year>=4,c0_37s,0
-c0_br_alone,2,faction_spent=half_brother&flag=petition_granted&!year>=4,c0_37,0
-c0_br_alone,3,faction_spent=half_brother&flag=petition_split&!year>=4,c0_37,0
-c0_br_alone,4,faction_spent=half_brother&flag=petition_refused&!year>=4,c0_37,0
+c0_br_alone,1,faction_spent=half_brother&flag=struck_first,c0_37s,0
+c0_br_alone,2,faction_spent=half_brother&flag=petition_granted,c0_37,0
+c0_br_alone,3,faction_spent=half_brother&flag=petition_split,c0_37,0
+c0_br_alone,4,faction_spent=half_brother&flag=petition_refused,c0_37,0
 c0_br_alone,5,always,,0

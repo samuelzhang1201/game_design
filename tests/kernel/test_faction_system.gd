@@ -565,18 +565,19 @@ func test_a_party_that_was_bought_off_is_spent() -> void:
 	assert_eq(__due(s), ["c0_37"])
 
 
-## The chapter's three years: until they are over nobody the scenes speak of can fall or be
-## taken in war (StoryPeople), and an ending may come; afterwards none does.
-func test_an_ending_comes_within_the_three_years() -> void:
+## The last month in which it may come is the one before the chapter's stories end, so that
+## the king's answer still counts; until then nobody the scenes speak of can fall or be
+## taken in war (StoryPeople).
+func test_an_ending_comes_before_the_chapter_is_over() -> void:
 	__late([])
 	s.characters[CORINA].opinion = 60   # nobody is drawn in
-	for month: int in [36, 37]:
+	for month: int in [35, 36]:
 		var one := s.copy()
 		one.tick = month
 		FactionSystem.settle_month(data, one)
-		assert_eq(__due(one), ["c0_37"] if month == 36 else [], "month %d" % month)
+		assert_eq(__due(one), ["c0_37"] if month == 35 else [], "month %d" % month)
 		for lord: String in [CORINA, EDGAR]:
-			assert_eq(StoryPeople.needed(data, one, lord), month == 36, "%s in month %d" % [lord, month])
+			assert_true(StoryPeople.needed(data, one, lord), "%s in month %d" % [lord, month])
 
 
 ## A faction that keeps a secret has no ending before it is found out, and brings nothing
