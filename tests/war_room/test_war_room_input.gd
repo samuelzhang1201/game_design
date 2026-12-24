@@ -319,7 +319,7 @@ func test_a_pennant_stands_where_the_order_goes_and_its_click_asks_the_route() -
 	var arrows: Array = view._pointer.orders()
 	assert_eq(arrows.size(), 1, "the march is its blue crayon arrow from the piece to its pennant, never a dashed line")
 	assert_eq(String(arrows[0]["kind"]), WarOrderArrows.SEALED)
-	assert_false(((view.get_node("%PlanHud") as WarPlanHud).orders_ink()["crayon"] as Array).is_empty(), "drawn in crayon")
+	assert_false((view.get_node("%PlanHud") as WarPlanHud).orders_ink().crayon.is_empty(), "drawn in crayon")
 	CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, code, {"action_code": "ARMY_GARRISON"})
 	view.refresh()
 	assert_string_starts_with((pennants.pennant(code).get_node("Slip") as Label3D).text, "countermand riding · ")

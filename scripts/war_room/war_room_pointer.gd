@@ -127,11 +127,11 @@ func redraw() -> void:
 	_hud.draw_state(rings, input.marquee(), hints, pal["plan_red"], pal["chalk"])
 	var groups := orders() if _view.sheet_index() >= 0 else []
 	if groups.is_empty():
-		_plan_hud.show_orders({}, {})
+		_plan_hud.show_orders(null, null)
 	else:   # under the pending crayon
 		var mm := input.px_per_mm(_view.sheet_rect().get_center())
 		_plan_hud.show_orders(_order_ink(groups, mm),
-			WarRoomInk.plan_look(_repo, WarRoomInk.tooth(), mm, _view.lettering(), _view.caps_font()))
+			WarPlanDraw.at_scale(_repo, mm, _view.lettering(), _view.caps_font()))
 	_plan_hud.show_slope(_slope_bars(groups), _slope_look())
 	_hud.set_route(_handles(_view.aim.code if _view.aim.aiming else ""), pal["plan_blue"])
 	_hud.set_supply(_supply_rings(), pal["supply_route"])
@@ -288,7 +288,7 @@ func orders() -> Array:
 	# units side by side stand a slot and a lane apart at the most (ArmyAbreast)
 	var near_m := int(_repo.bal("army_slot_spacing_m")) + int(_repo.bal("battle_line_gap_m"))
 	for g: Dictionary in WarOrderArrows.group(rows, float(near_m) / float(ArmyRoute.metres_per_pack_px(_repo))):
-		var lines: Array = []
+		var lines: Array[PackedVector2Array] = []
 		for c: String in g["members"]:
 			var row: Dictionary = rows.filter(func(r: Dictionary) -> bool:
 				return String(r["code"]) == c and String(r["kind"]) == String(g["kind"]))[0]
@@ -305,13 +305,13 @@ func orders() -> Array:
 
 ## The arrows' crayon, `mm` screen px a table mm: the sealed ones first, the
 ## drafts (paler, a pencil edge: palette plan_blue_draft) over them.
-func _order_ink(groups: Array, mm: float) -> Dictionary:
-	var ink := {"crayon": [], "pen": [], "names": []}
+func _order_ink(groups: Array, mm: float) -> WarPlanInk:
+	var ink := WarPlanInk.new(_repo, mm)
 	for kind: String in [WarOrderArrows.SEALED, WarOrderArrows.DRAFT]:
 		for g: Dictionary in groups:
 			if String(g["kind"]) == kind:
-				WarOrderArrows.add(_repo, ink, g["lines"], "blue_draft" if kind == WarOrderArrows.DRAFT else "blue",
-					_repo.bal("war_pick_px") * 0.85, mm)
+				ink.add_march(g["lines"], "blue_draft" if kind == WarOrderArrows.DRAFT else "blue",
+					_repo.bal("war_pick_px") * 0.85)
 	return ink
 
 

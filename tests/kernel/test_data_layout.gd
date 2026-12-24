@@ -16,7 +16,6 @@ const ENGINE_LOOK_KEYS := [
 	"map_manor_house_val", "map_manor_saturation", "map_manor_shade_levels",
 	"map_manor_shade_step", "map_manor_value", "map_relief_max", "map_relief_min",
 	"map_relief_strength", "map_terrain_blend", "province_card_max_towns",
-	"ui_war_table",
 ]
 
 func _index() -> Dictionary:
@@ -92,10 +91,7 @@ func test_engine_reads_no_screen_key() -> void:
 			var key := String(r["key"])
 			if ENGINE_LOOK_KEYS.has(key):
 				continue
-			var read := src.contains("\"%s\"" % key)
-			if key.ends_with("_table"):  # MapPalette.table_key swaps it in for its base key
-				read = read or src.contains("\"%s\"" % key.trim_suffix("_table"))
-			if read:
+			if src.contains("\"%s\"" % key):
 				leaks.append("%s (%s/balance.csv)" % [key, folder])
 	assert_true(leaks.is_empty(),
 		"the engine reads screen keys; move each to its gameplay folder or list it in ENGINE_LOOK_KEYS:\n" + "\n".join(leaks))

@@ -150,13 +150,13 @@ func fit_war_room() -> void:
 	host.war_room_screen().size = r.size
 
 
-## The WAR ROOM's rect: from the left column's left edge to the map's right
-## edge, the map's height.
+## The WAR ROOM's rect: from the left edge of the left column at rest to the map's
+## right edge, the map's height.
 func war_room_rect() -> Rect2:
 	var map: Control = host.reign_screen().map_panel()
-	var col: Control = host.reign_screen().left_column()
-	return Rect2(Vector2(col.global_position.x, map.global_position.y),
-		Vector2(map.global_position.x + map.size.x - col.global_position.x, map.size.y))
+	var left := ScreenLayout.resting_left(host.reign_screen().left_column())
+	return Rect2(Vector2(left, map.global_position.y),
+		Vector2(map.global_position.x + map.size.x - left, map.size.y))
 
 
 ## An order that needs the map (LedgerScreen.show_requested): the LEDGER has

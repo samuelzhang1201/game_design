@@ -45,8 +45,7 @@ func _draw() -> void:
 	var r := box.call() as Rect2
 	if r.size.x <= 0.0:
 		return
-	var alpha := data.bal(MapPalette.table_key(data, data.balance, "map_compass_alpha")) \
-		if data != null else 1.0
+	var alpha := data.bal("map_compass_alpha") if data != null else 1.0
 	draw_set_transform(r.get_center(), angle, Vector2.ONE)
 	draw_texture_rect(texture, Rect2(-r.size * 0.5, r.size), false, Color(1.0, 1.0, 1.0, alpha))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -26,9 +26,9 @@ manor_label_bg,#231C15,economy view: the units chip under a badge — dark leath
 manor_label_ink,#A88A4C,economy view: every badge's outline and the chip's edge — a gold hairline
 manor_label_text,#EDE0C4,economy view: the number on the units chip under a badge
 army_outline,#A88A4C,military layer: the outline round a regiment's counter — a gold hairline
-army_icon_bg,#2A221A,military layer: the square behind a counter's glyph
-army_glyph,#EDE0C4,military layer: the glyph itself
-army_count_ink,#F3E8CF,military layer: the headcount in the realm-coloured box
+army_icon_bg,#2A1D14,military layer: the square behind a counter's glyph (as the token)
+army_glyph,#E0BE6E,military layer: the glyph itself — old gold
+army_count_ink,#F1E6CC,military layer: the headcount on a counter's token — parchment
 manor_mark,#C4CBD2,"manors view: the ink of the farmsteads and chief-good marks every manor carries (data/manor_decor.csv) — one dark ink, since the manors wear their houses' colours"
 ruler_ink,#141414,"MEASUREMENT ruler: the dashed line, ticks, anchors and reading, on both maps"
 ruler_halo,#F3EEDF,"MEASUREMENT ruler: the pale halo under every stroke and the reading, so the ruler reads over snow, sea and grass"
@@ -44,7 +44,4 @@ envelope_ink,#7A5A30,"missive envelope fallback: the fold lines' ink"
 envelope_wax,#8B1E1E,"missive envelope fallback: the wax seal"
 missive_ink,#2E2418,"Missive board art follow-up: dark umber ink for the desk's title/meta/facts once the cream parchment art is installed — the theme's light ink is unreadable on it"
 missive_ink_soft,#6B5A45,"Missive board art follow-up: the softer umber for the desk's meta line and, once the frame's wood is installed, an empty column's hint"
-army_count_box,#2A1D14,WAR TABLE: a regiment's headcount token printed on the map sheet — dark leather; its RING carries the realm's hue (ArmyCounters.draw); read only while ui_war_table is on
-army_icon_bg_table,#2A1D14,WAR TABLE: the glyph square of a counter on the map sheet (as the token)
-army_count_ink_table,#F1E6CC,WAR TABLE: the headcount on a token — parchment
-army_glyph_table,#E0BE6E,WAR TABLE: a counter's glyph — old gold
+army_count_box,#2A1D14,military layer: a regiment's headcount token printed on the map sheet — dark leather; its ring carries the realm's hue (ArmyCounters.draw)
