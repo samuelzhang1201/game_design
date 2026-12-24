@@ -36,24 +36,24 @@ static func move_on(repo: DataRepository, state: GameState, host: String, events
 	var days := int(EnemyAi.doctrine_of(repo, state, host).get("hold_days", 0))
 	var held := SiegeSystem.occupation_of_host(state, host)
 	var today := state.absolute_day()
-	if days <= 0 or held.is_empty() or is_garrison(state, host) or today - int(held["day"]) < days \
+	if days <= 0 or held == null or is_garrison(state, host) or today - held.day < days \
 			or today - int(mind["think_day"]) < int(repo.bal("ai_think_days")):
 		return
 	mind["think_day"] = today
-	var stay := __who_stays(repo, state, host, String(held["town"]))
+	var stay := __who_stays(repo, state, host, held.town)
 	if stay.is_empty():
 		return
 	__fill_stores(repo, state, host)
 	var pick := EnemyTargets.choose_target(repo, state, host)
 	if pick.is_empty():
 		return
-	var town := String(held["town"])
+	var town := held.town
 	var garrison := key_of(host, town)
 	state.ai_hosts[garrison] = {"parent": host, "mode": EnemyAi.MODE_HOLD, "target_kind": EnemyAi.KIND_TOWN, "target_id": town,
 		"think_day": today, "plunder": 0}
 	for code: String in stay:
 		state.foes[code]["host"] = garrison
-	held["host"] = garrison
+	Occupation.edit_of(state, town).hand_to(garrison)
 	__set_out(state, host, town, events)
 	mind["target_kind"] = String(pick["kind"])
 	mind["target_id"] = String(pick["id"])
