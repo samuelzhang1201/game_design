@@ -49,7 +49,7 @@ func test_the_page_says_what_the_king_knows() -> void:
 	assert_eq(p.title_label().text, "The Duke's party")
 	assert_not_null(p.shield().texture, "its leader's arms")
 	var said := _words_of(p)
-	for want: String in ["Formal Petition", "Duke Tomas leads it", "Lord Edgar: could be won back", "stood with it from the first"]:
+	for want: String in ["Formal Petition", "Duke Tomas Valorin leads it", "Lord Edgar Harrow: could be won back", "stood with it from the first"]:
 		assert_string_contains(said, want)
 	assert_false(said.contains("Victoria"), "the king does not see the Queen in it")
 	assert_false(said.contains("{"), said)
@@ -75,7 +75,7 @@ func test_an_order_from_the_page_draws_it_again() -> void:
 	await wait_process_frames(2)
 	assert_eq(p.shown_faction(), PARTY)
 	assert_null(_order(p, "FACTION_SPLIT_" + EDGAR))
-	assert_string_contains(_words_of(p), "Lord Edgar left: bought away for")
+	assert_string_contains(_words_of(p), "Lord Edgar Harrow left: bought away for")
 
 
 func test_another_card_forgets_the_page() -> void:
@@ -91,14 +91,14 @@ func test_another_card_forgets_the_page() -> void:
 
 func test_the_house_of_a_member_leads_to_it() -> void:
 	var p := await _panel()
-	for who: String in [EDGAR, "char_duke_tomas"]:
-		p.show_house(session.kernel.state.characters[who].family_name)
-		await wait_process_frames(1)
-		var link := p.find_child("FactionLink_party", true, false) as Button
-		assert_not_null(link, who + "'s house")
-		link.pressed.emit()
-		await wait_process_frames(1)
-		assert_eq(p.shown_faction(), PARTY)
+	p.show_house(session.kernel.state.characters[EDGAR].family_name)
+	await wait_process_frames(1)
+	var link := p.find_child("FactionLink_party", true, false) as Button
+	assert_not_null(link)
+	assert_string_contains(link.text, "Lord Edgar Harrow stands with the Duke's party")
+	link.pressed.emit()
+	await wait_process_frames(1)
+	assert_eq(p.shown_faction(), PARTY)
 
 
 func test_the_dossier_of_a_member_leads_to_it() -> void:

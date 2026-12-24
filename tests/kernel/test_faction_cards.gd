@@ -172,6 +172,11 @@ func test_a_faction_that_is_over_keeps_its_log_and_nothing_else() -> void:
 	assert_string_contains(__log()[0], "it came to nothing")
 
 
+func test_nothing_comes_next_for_a_king_who_was_told_nothing() -> void:
+	__party().told = ""
+	assert_eq(FactionSystem.next_known(data, s, PARTY), {})
+
+
 func test_the_letter_is_about_the_faction() -> void:
 	var letter: Dictionary = MissiveWriter.faction_stage(data, s, PARTY)
 	var kept: MapTarget = MissiveLog.subject_of(JSON.parse_string(JSON.stringify(letter)))
