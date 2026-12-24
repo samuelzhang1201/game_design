@@ -200,6 +200,7 @@ jobs:
           grep DisplayName app/*.app/Contents/Resources/en.lproj/InfoPlist.strings
           codesign --force --deep -s - app/*.app
           codesign --verify --deep --strict app/*.app
+          test "$(lipo -archs app/*.app/Contents/MacOS/*)" = arm64
       - name: Start it
         run: |
           app/*.app/Contents/MacOS/* --headless --quit-after 400 2>&1 | tee start.txt

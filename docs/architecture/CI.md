@@ -90,7 +90,7 @@ sh -n run_tests.sh
 
 `.github/workflows/build.yml` makes one from `main` once a day, when something changed since the last, and by hand from any branch (Actions → build → Run workflow). The macOS and the Windows build lie at the foot of the run's page under Artifacts, for seven days. The same run plays the pack, starts the release build on Linux, macOS and Windows without a window, signs the macOS app on a Mac and opens it as the Finder does, and searches all three for a key. How it looks, only a person at a real machine can say. It is not run for PRs and saves no cache.
 
-The presets are in `export_presets.cfg`: macOS (Apple and Intel in one app), Windows, and Linux for the check. Make one yourself from Project → Export, with Godot's export templates installed, or:
+The presets are in `export_presets.cfg`: macOS (Apple chips only), Windows, and Linux for the check. Make one yourself from Project → Export, with Godot's export templates installed, or:
 
 ```sh
 godot --headless --path . --export-release Windows /tmp/build/bkw.exe
