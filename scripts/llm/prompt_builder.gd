@@ -90,8 +90,8 @@ static func realm_facts(state: GameState) -> String:
 ## one reply, bound by the correlation rules below; the validator and the
 ## ledger clamp everything the model proposes, and the model may only move
 ## the fields WorldLedger.prompt_catalog offers.
-static func order_prompts(player_text: String, speaker_id: String, report: TickReport,
-		state: GameState, data: DataRepository) -> Dictionary:
+static func order_prompts(player_text: String, speaker_id: String, state: GameState,
+		data: DataRepository) -> Dictionary:
 	var persona := persona_context(speaker_id, state, data) if speaker_id != "" else \
 		"the court herald — a neutral clerk who records the ruler's orders and answers plainly."
 	var catalog := action_catalog(state, data)
@@ -126,7 +126,7 @@ tone is one of respectful|neutral|curt|flattering|threatening|dismissive.%s
 promise_code in promises MUST be one of the legal action codes above.
 %s
 Current tick: %d.""" % [persona, realm_facts(state), catalog,
-		WorldLedger.prompt_catalog(data, state), ids, event_ctx, language_line(), report.tick]
+		WorldLedger.prompt_catalog(data, state), ids, event_ctx, language_line(), state.tick]
 	return {"system": system, "user": player_text}
 
 # No event prompt exists by design. Event stories
