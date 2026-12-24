@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dpdjjgifkprsy"
 path.s3tc="res://.godot/imported/dwellings_nrm.jpg-5945e9a3cc88908d0273bfb2be71497b.s3tc.ctex"
+path.etc2="res://.godot/imported/dwellings_nrm.jpg-5945e9a3cc88908d0273bfb2be71497b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/buildings/town_kit/dwellings_nrm.jpg"
-dest_files=["res://.godot/imported/dwellings_nrm.jpg-5945e9a3cc88908d0273bfb2be71497b.s3tc.ctex"]
+dest_files=["res://.godot/imported/dwellings_nrm.jpg-5945e9a3cc88908d0273bfb2be71497b.s3tc.ctex", "res://.godot/imported/dwellings_nrm.jpg-5945e9a3cc88908d0273bfb2be71497b.etc2.ctex"]
 
 [params]
 

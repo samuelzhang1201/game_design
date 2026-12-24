@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bq8p43wk2rvsx"
 path.s3tc="res://.godot/imported/rocky_trail_02_nrm_rgh.png-7448563e558185396ade08845efb7c2c.s3tc.ctex"
+path.etc2="res://.godot/imported/rocky_trail_02_nrm_rgh.png-7448563e558185396ade08845efb7c2c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/terrain/textures/rocky_trail_02_nrm_rgh.png"
-dest_files=["res://.godot/imported/rocky_trail_02_nrm_rgh.png-7448563e558185396ade08845efb7c2c.s3tc.ctex"]
+dest_files=["res://.godot/imported/rocky_trail_02_nrm_rgh.png-7448563e558185396ade08845efb7c2c.s3tc.ctex", "res://.godot/imported/rocky_trail_02_nrm_rgh.png-7448563e558185396ade08845efb7c2c.etc2.ctex"]
 
 [params]
 

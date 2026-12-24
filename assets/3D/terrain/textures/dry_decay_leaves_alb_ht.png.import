@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjndnvq4s8e2d"
 path.s3tc="res://.godot/imported/dry_decay_leaves_alb_ht.png-7f84e9d80239fcd1049b010a81537505.s3tc.ctex"
+path.etc2="res://.godot/imported/dry_decay_leaves_alb_ht.png-7f84e9d80239fcd1049b010a81537505.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/terrain/textures/dry_decay_leaves_alb_ht.png"
-dest_files=["res://.godot/imported/dry_decay_leaves_alb_ht.png-7f84e9d80239fcd1049b010a81537505.s3tc.ctex"]
+dest_files=["res://.godot/imported/dry_decay_leaves_alb_ht.png-7f84e9d80239fcd1049b010a81537505.s3tc.ctex", "res://.godot/imported/dry_decay_leaves_alb_ht.png-7f84e9d80239fcd1049b010a81537505.etc2.ctex"]
 
 [params]
 

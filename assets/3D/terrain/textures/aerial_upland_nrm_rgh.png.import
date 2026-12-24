@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://3qqbpee63b4t"
 path.s3tc="res://.godot/imported/aerial_upland_nrm_rgh.png-3f79b2aaacf9e1538a8ddd80e13c84c9.s3tc.ctex"
+path.etc2="res://.godot/imported/aerial_upland_nrm_rgh.png-3f79b2aaacf9e1538a8ddd80e13c84c9.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/terrain/textures/aerial_upland_nrm_rgh.png"
-dest_files=["res://.godot/imported/aerial_upland_nrm_rgh.png-3f79b2aaacf9e1538a8ddd80e13c84c9.s3tc.ctex"]
+dest_files=["res://.godot/imported/aerial_upland_nrm_rgh.png-3f79b2aaacf9e1538a8ddd80e13c84c9.s3tc.ctex", "res://.godot/imported/aerial_upland_nrm_rgh.png-3f79b2aaacf9e1538a8ddd80e13c84c9.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0qguwww01mru"
 path.s3tc="res://.godot/imported/sand_03_nrm_rgh.png-b0775e3b8078bbda9047c02c2b1351fe.s3tc.ctex"
+path.etc2="res://.godot/imported/sand_03_nrm_rgh.png-b0775e3b8078bbda9047c02c2b1351fe.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/terrain/textures/sand_03_nrm_rgh.png"
-dest_files=["res://.godot/imported/sand_03_nrm_rgh.png-b0775e3b8078bbda9047c02c2b1351fe.s3tc.ctex"]
+dest_files=["res://.godot/imported/sand_03_nrm_rgh.png-b0775e3b8078bbda9047c02c2b1351fe.s3tc.ctex", "res://.godot/imported/sand_03_nrm_rgh.png-b0775e3b8078bbda9047c02c2b1351fe.etc2.ctex"]
 
 [params]
 

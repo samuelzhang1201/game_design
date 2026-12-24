@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://chlvn0mxlhjgu"
 path.s3tc="res://.godot/imported/g2_upturf_b_alb_ht.png-9f731e521d5e01f5e8d8d479de4c7bb8.s3tc.ctex"
+path.etc2="res://.godot/imported/g2_upturf_b_alb_ht.png-9f731e521d5e01f5e8d8d479de4c7bb8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/3D/terrain/textures/g2_upturf_b_alb_ht.png"
-dest_files=["res://.godot/imported/g2_upturf_b_alb_ht.png-9f731e521d5e01f5e8d8d479de4c7bb8.s3tc.ctex"]
+dest_files=["res://.godot/imported/g2_upturf_b_alb_ht.png-9f731e521d5e01f5e8d8d479de4c7bb8.s3tc.ctex", "res://.godot/imported/g2_upturf_b_alb_ht.png-9f731e521d5e01f5e8d8d479de4c7bb8.etc2.ctex"]
 
 [params]
 
