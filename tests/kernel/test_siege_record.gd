@@ -159,7 +159,7 @@ func test_old_mind_converts_once() -> void:
 	assert_eq([rec.progress, rec.days, rec.assault, rec.assault_due, rec.starved, rec.integrity],
 		[250, 4, false, true, true, 750])
 	for k: String in Siege.LEGACY:
-		assert_false(mind.has(k), k + " leaves the mind")
+		assert_false(s.ai_hosts[main].extra.has(k), k + " leaves the mind")
 	assert_eq(int(s.military_migration["siege_record"]["minds"]), 1)
 	var hash := SaveLoad.state_hash(s)
 	Siege.migrate(repo, s)

@@ -44,7 +44,7 @@ func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() 
 	mind.extra["siege_progress"] = 250
 	mind.extra["siege_days"] = 4
 	mind.extra["assault"] = 1
-	mind.erase("deployment")
+	mind.deployment = null
 	state.day_resolution = DayResolution.begin(state.day, false)
 	state.day_resolution.erase("protocol_version")
 	state.day_resolution.erase("substep_protocol_version")

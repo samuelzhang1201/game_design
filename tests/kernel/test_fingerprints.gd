@@ -53,11 +53,11 @@ func test_reading_twice_gives_the_same_hashes() -> void:
 	assert_eq(_changed_by(func() -> void: state.to_dict()), [])
 
 
-func test_only_the_four_known_fields_hold_objects() -> void:
+func test_only_the_known_fields_hold_objects() -> void:
 	var holding := _fields(state).filter(func(f: String) -> bool:
 		return not f in GameState.UNSAVED and _holds_object(state.get(f)))
 	holding.sort()
-	assert_eq(holding, ["characters", "military_cohorts", "military_rosters", "rng"])
+	assert_eq(holding, ["ai_hosts", "characters", "military_cohorts", "military_rosters", "rng"])
 
 
 func test_a_write_to_any_field_of_a_held_object_shows() -> void:

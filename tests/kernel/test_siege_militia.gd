@@ -118,7 +118,7 @@ func _crown_town() -> Dictionary:
 	# the hand-set mind reads as an old save's (its `assault` key): forget that
 	# conversion, so the siege opens as a fresh one does
 	s.sieges.clear()
-	mind.erase("siege_id")
+	mind.siege_id = ""
 	return {"s": s, "town": town, "main": main, "rec": Siege.ensure_for(repo, s, main)}
 
 

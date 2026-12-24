@@ -440,7 +440,7 @@ func test_raid_is_deterministic_and_draws_no_random_number() -> void:
 	assert_eq(SaveLoad.state_hash(a), SaveLoad.state_hash(b), "the same state")
 	assert_gt(int(a.ai_hosts[h].plunder), 0, "it raided")
 	var c := GameState.from_dict(a.to_dict())
-	assert_eq(c.ai_hosts[h], a.ai_hosts[h], "the raid's record survives the save")
+	assert_eq(c.ai_hosts[h].to_dict(), a.ai_hosts[h].to_dict(), "the raid's record survives the save")
 
 
 ## --- the day loop ----------------------------------------------------------------------
