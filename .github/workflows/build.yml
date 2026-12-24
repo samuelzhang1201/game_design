@@ -1,0 +1,222 @@
+name: build
+
+# Builds the game for macOS and Windows and starts both (docs/architecture/CI.md, "A build of the game").
+on:
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read   # to see what the last build was made of
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changed:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.last.outputs.build }}
+    steps:
+      - name: Is there anything new since the last build?
+        id: last
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          build=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            last=$(gh run list --workflow build.yml --branch main --status success --limit 1 --json headSha --jq '.[].headSha')
+            if [ "$last" = "$GITHUB_SHA" ]; then build=false; fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: changed
+    if: ${{ needs.changed.outputs.build == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GODOT_VERSION: 4.7-stable
+      GODOT_DIR: ${{ github.workspace }}/.godot-bin
+      OUT: /tmp/out
+      CC_FORCE_OFFLINE: 1
+    defaults:
+      run:
+        shell: bash   # named, so that a failure before a pipe counts
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      # Both caches are only read here: the test jobs and import-cache.yml save them.
+      - name: Restore Godot
+        id: cache-godot
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.GODOT_DIR }}
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Restore Godot import cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .godot
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('**/*.import', 'project.godot') }}
+          restore-keys: |
+            godot-import-${{ env.GODOT_VERSION }}-
+
+      - name: Get Godot and its export templates
+        env:
+          GODOT_IS_HERE: ${{ steps.cache-godot.outputs.cache-hit }}
+        run: |
+          from="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}"
+          if [ "$GODOT_IS_HERE" != true ]; then
+            curl -fsSL --retry 3 --retry-delay 2 -o /tmp/godot.zip "${from}_linux.x86_64.zip"
+            unzip -q /tmp/godot.zip -d "$GODOT_DIR"
+          fi
+          chmod +x "$GODOT_DIR/Godot_v${GODOT_VERSION}_linux.x86_64"
+          echo "GODOT=$GODOT_DIR/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 --retry-delay 2 -o /tmp/templates.tpz "${from}_export_templates.tpz"
+          to="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
+          mkdir -p "$to" "$OUT/linux" "$OUT/windows" "$OUT/macos"
+          unzip -qj /tmp/templates.tpz templates/version.txt templates/icudt_godot.dat templates/macos.zip \
+            'templates/linux_*.x86_64' 'templates/windows_*_x86_64*.exe' -d "$to"
+          rm /tmp/templates.tpz
+
+      # A key to look for in the builds: the checkout has no .env of its own.
+      - name: Lay out a .env
+        run: echo "OPENAI_API_KEY=must-not-be-in-a-build" > .env
+
+      - name: Import
+        run: |
+          # Twice: the first pass prints font and theme errors that are gone on the second.
+          for pass in 1 2; do
+            code=0
+            python3 tools/run_with_timeout.py 1200 "$GODOT" --headless --path . --import || code=$?
+            if [ "$code" != 0 ] && [ "$code" != 134 ]; then exit "$code"; fi
+          done
+
+      - name: Export for Linux
+        run: python3 tools/run_with_timeout.py 900 "$GODOT" --headless --path . --export-release Linux "$OUT/linux/bkw.x86_64"
+
+      - name: Play the pack
+        run: |
+          mkdir -p "$OUT/play/addons/terrain_3d/bin"
+          cp addons/terrain_3d/bin/libterrain.linux.* "$OUT/play/addons/terrain_3d/bin/"
+          check="$PWD/tools/export_check.gd"
+          timeout_tool="$PWD/tools/run_with_timeout.py"
+          cd "$OUT/play"
+          python3 "$timeout_tool" 900 "$GODOT" --headless --main-pack "$OUT/linux/bkw.pck" -s "$check"
+
+      - name: Start the release build
+        run: |
+          timeout_tool="$PWD/tools/run_with_timeout.py"
+          cd "$OUT/linux"
+          python3 "$timeout_tool" 300 ./bkw.x86_64 --headless --quit-after 400 2>&1 | tee /tmp/start.txt
+          # What a game leaves behind when it is cut short is no fault of the build.
+          if grep -E '^(SCRIPT |USER )?ERROR' /tmp/start.txt | grep -v 'at exit'; then exit 1; fi
+
+      - name: Export for Windows
+        run: python3 tools/run_with_timeout.py 900 "$GODOT" --headless --path . --export-release Windows "$OUT/windows/bkw.exe"
+
+      - name: Export for macOS
+        run: |
+          # The preset signs with macOS's codesign. Here there is only Godot's signer, whose app
+          # not every Mac opens; the job for macOS signs it again.
+          sed -i 's/^codesign\/codesign=3$/codesign\/codesign=1/' export_presets.cfg
+          grep -q '^codesign/codesign=1$' export_presets.cfg
+          python3 tools/run_with_timeout.py 900 "$GODOT" --headless --path . --export-release macOS "$OUT/macos/bkw.zip"
+
+      - name: Look for a key in the builds
+        run: |
+          mkdir "$OUT/macos_open"
+          unzip -q "$OUT/macos/bkw.zip" -d "$OUT/macos_open"
+          test "$(find "$OUT" -name '*.pck' | wc -l)" = 3
+          found=0
+          grep -rlaF 'OPENAI_API_KEY=' "$OUT" || found=$?
+          test "$found" = 1   # 1: read everything, found nothing
+          test -z "$(find "$OUT" -name '*.env')"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-macos
+          path: ${{ env.OUT }}/macos/bkw.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bkw-windows
+          path: ${{ env.OUT }}/windows
+          compression-level: 1
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    needs: build
+    name: start on Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      CC_FORCE_OFFLINE: 1
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: bkw-windows
+          path: build
+      - name: Start it
+        run: |
+          cd build
+          ./bkw.exe --headless --quit-after 400 2>&1 | tee start.txt
+          if grep -E '^(SCRIPT |USER )?ERROR' start.txt | grep -v 'at exit'; then exit 1; fi
+
+  macos:
+    needs: build
+    name: sign and start on macOS
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      CC_FORCE_OFFLINE: 1
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: unsigned-macos
+          path: build
+      - name: Keep the part for Apple chips and sign it
+        run: |
+          mkdir app
+          ditto -x -k build/bkw.zip app
+          # Godot escapes the apostrophe of the name here, and the Finder would show "&apos;".
+          sed -i '' "s/&apos;/'/g" app/*.app/Contents/Resources/en.lproj/InfoPlist.strings
+          grep DisplayName app/*.app/Contents/Resources/en.lproj/InfoPlist.strings
+          # Godot's template is for Apple and Intel Macs in one, and has no other.
+          for program in app/*.app/Contents/MacOS/* app/*.app/Contents/Frameworks/*.framework/libterrain*; do
+            if [ "$(lipo -archs "$program")" != arm64 ]; then lipo "$program" -thin arm64 -output "$program"; fi
+            test "$(lipo -archs "$program")" = arm64
+          done
+          codesign --force --deep -s - app/*.app
+          codesign --verify --deep --strict app/*.app
+      - name: Start it
+        run: |
+          app/*.app/Contents/MacOS/* --headless --quit-after 400 2>&1 | tee start.txt
+          if grep -E '^(SCRIPT |USER )?ERROR' start.txt | grep -v 'at exit'; then exit 1; fi
+          # And as the Finder opens it.
+          open -W app/*.app --args --headless --quit-after 400
+      - name: Pack it
+        run: ditto -c -k --keepParent app/*.app bkw.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bkw-macos
+          path: bkw.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
