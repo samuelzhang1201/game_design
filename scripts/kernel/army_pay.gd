@@ -18,11 +18,11 @@ const DIVISOR := Calendar.DAYS_PER_TICK * 1000 * 1000
 static func step_day(repo: DataRepository, state: GameState) -> void:
 	var at := LedgerLinks.regiment_provinces(repo, state)
 	for code: String in __paid_regiments(repo, state, at):
-		var service := Regiment.edit_of(state, code).service_part()
-		if not service.holds("pay_days"):
-			service.pay_days = {"crown_home": 0, "crown_field": 0, "house_home": 0, "house_field": 0}
+		var service := Regiment.edit_of(state, code).house_service
+		if service.pay_days == null:
+			service.pay_days = Regiment.PayDays.new()
 		var key := __payer(repo, state, code, String(at[code]["province"]))
-		service.pay_days[key] = int(service.pay_days[key]) + 1
+		service.pay_days.set(key, int(service.pay_days.get(key)) + 1)
 
 ## The month's end. Each payer's charge is floored once, from the exact sum of
 ## its regiments' men at the month's end x the rate x their days over 30. The
@@ -45,8 +45,8 @@ static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
 	var crown := MapManors.crown(state)
 	var codes: Array = []
 	for code: String in state.regiments:
-		var service := (state.regiments[code] as Regiment).service_read()
-		if service.holds("pay_days") or service.owed > 0:
+		var service := (state.regiments[code] as Regiment).house_service
+		if service.pay_days != null or service.owed > 0:
 			codes.append(code)
 	codes = ArmySystem.ordered(repo, state, codes)
 	var own: Array = codes.filter(func(c: String) -> bool: return HouseLevies.house_of(repo, state, c) == crown)
@@ -57,8 +57,8 @@ static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
 	var house_exact: Dictionary = {}
 	var breakdown: Array = []
 	for code: String in own + others:
-		var service := (state.regiments[code] as Regiment).service_read()
-		var days: Dictionary = service.pay_days
+		var service := (state.regiments[code] as Regiment).house_service
+		var days: Dictionary = service.pay_days.to_dict() if service.pay_days != null else {}
 		var wage_milli := int(MilitaryQuality.profile(repo, state, code)["wage_milli"])
 		var crown_exact := exact(repo, wage_milli, int(days.get("crown_home", 0)), int(days.get("crown_field", 0)))
 		var house_part := exact(repo, wage_milli, int(days.get("house_home", 0)), int(days.get("house_field", 0)))
@@ -83,8 +83,8 @@ static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
 		lines.append(line.counted().to_dict())
 	var owed := 0
 	for code: String in codes:
-		var service := Regiment.edit_of(state, code).service_part()
-		service.unset("pay_days")
+		var service := Regiment.edit_of(state, code).house_service
+		service.pay_days = null
 		var d: Dictionary = dues[code]
 		if int(d["due"]) == 0:
 			continue
@@ -123,13 +123,13 @@ static func settle_arrears(repo: DataRepository, state: GameState) -> void:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for code: String in codes:
-		var service := (state.regiments[code] as Regiment).service_read()
+		var service := (state.regiments[code] as Regiment).house_service
 		if service.owed <= 0:
 			continue
 		owed += service.owed
 		regiments += 1
 		var months := service.owed_months
-		if HouseLevies.house_of(repo, state, code) != crown and service.holds("service") \
+		if HouseLevies.house_of(repo, state, code) != crown and service.service != null \
 				and not service.going_home and months < leave:
 			behind = maxi(behind, months)
 	if regiments > 0:
@@ -149,8 +149,8 @@ static func unpaid_leave(repo: DataRepository, state: GameState) -> void:
 	var crown := MapManors.crown(state)
 	var by_house: Dictionary = {}
 	for code: String in state.regiments:
-		var service := (state.regiments[code] as Regiment).service_read()
-		if service.owed_months < leave or not service.holds("service") or service.going_home:
+		var service := (state.regiments[code] as Regiment).house_service
+		if service.owed_months < leave or service.service == null or service.going_home:
 			continue
 		var family := HouseLevies.house_of(repo, state, code)
 		if family != crown:
@@ -194,7 +194,7 @@ static func __payer(repo: DataRepository, state: GameState, code: String, provin
 	if family == MapManors.crown(state):
 		return "crown_home" if home else "crown_field"
 	if HouseLevies.is_kings(repo, state, code):
-		return "house_field" if (state.regiments[code] as Regiment).service_read().free_days > 0 else "crown_field"
+		return "house_field" if (state.regiments[code] as Regiment).house_service.free_days > 0 else "crown_field"
 	return "house_home" if home else "house_field"
 
 ## The player's living, uncaptured regiments and fleets of `at`
@@ -203,7 +203,7 @@ static func __paid_regiments(repo: DataRepository, state: GameState, at: Diction
 	var out: Array = []
 	for code: String in at:
 		var entry: Regiment = state.regiments.get(code)
-		if entry == null or entry.tie_read().captured \
+		if entry == null or entry.tie.captured \
 				or ArmySystem.living_count(repo, state, code) <= 0:
 			continue
 		out.append(code)

@@ -28,7 +28,7 @@ func before_each() -> void:
 			entry.x_m = 30000 if side == ours else 34000
 			entry.y_m = 30000 + i * 3000
 			entry.extra["group_next_slot"] = 12
-			entry.tie_part().charge = {"phase": "impact", "target": "x"}
+			entry.tie.charge = Regiment.Charge.new()
 			entry.morale = 80
 			state.battles[0]["groups"][side[i]] = [{"slot": 0, "count": 100, "role": "front",
 				"x_m": entry.x_m, "y_m": entry.y_m}]
@@ -53,7 +53,7 @@ func test_an_old_battle_is_laid_out_in_cells() -> void:
 		for code: String in side:
 			assert_false(BattleLines.cell_of(battle, code).is_empty(), code)
 			assert_false(Units.record(state, code).extra.has("group_next_slot"))
-			assert_false((Units.record(state, code).tie != null and Units.record(state, code).tie.holds("charge")))
+			assert_false(Units.record(state, code).tie.charge != null)
 	assert_eq(int(battle["joined_day"]), state.absolute_day(), "it was fighting: its lines are closed")
 	for key: String in BattleCellsMigration.OLD_KEYS:
 		assert_false(battle.has(key), key)
@@ -77,8 +77,8 @@ func test_an_old_battle_not_yet_fought_keeps_who_had_formed() -> void:
 
 
 func test_an_old_rout_counts_as_broken() -> void:
-	Regiment.edit_of(state, theirs[1]).tie_part().withdrawal_cause = "rout"
-	Regiment.edit_of(state, theirs[1]).tie_part().battle_retreat = true
+	Regiment.edit_of(state, theirs[1]).tie.withdrawal_cause = "rout"
+	Regiment.edit_of(state, theirs[1]).tie.battle_retreat = true
 	assert_eq(MilitaryReorganization.reconcile(repo, state).status, "complete")
 	assert_eq(state.battles[0]["broken"].keys(), [theirs[1]])
 	assert_true(BattleLines.cell_of(state.battles[0], theirs[1]).is_empty())

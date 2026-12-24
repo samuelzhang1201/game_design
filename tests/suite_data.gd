@@ -166,9 +166,9 @@ static func summoned(data: DataRepository, state: GameState) -> GameState:
 		if ArmySystem.realm_of(data, code, state) == player \
 				and not HouseLevies.is_kings(data, state, code):
 			var stored := Regiment.edit_of(state, code)
-			stored.service_part().service = {"from_day": state.absolute_day()}
+			stored.house_service.service = Regiment.Service.new(state.absolute_day())
 			if not stored.holds("order_id"):
-				stored.set_order_id(0)
+				stored.order_id = 0
 	return state
 
 

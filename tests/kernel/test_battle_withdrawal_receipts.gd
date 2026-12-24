@@ -21,7 +21,7 @@ func _fixture() -> Dictionary:
 	assert_true(BattleContacts.join(repo, state, int(battle.id), other, "def"))
 	battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
 	assert_true(BattleRetreat.start_retreat(repo, state, unit, battle))
-	Regiment.edit_of(state, unit).tie_part().withdrawal_cause = "withdrawn"
+	Regiment.edit_of(state, unit).tie.withdrawal_cause = "withdrawn"
 	return {"repo": repo, "state": state, "battle": battle, "unit": unit, "other": other, "at": at}
 
 
@@ -151,7 +151,7 @@ func test_a_retreating_column_gives_up_its_deployed_clearance() -> void:
 	state.battles = [{"id": 1, "att": [column], "def": []}]
 	assert_eq(MarchGround.of(repo, state).unit(column).radius, 1500, "the ground it holds")
 	entry = Regiment.edit_of(state, column)
-	entry.tie_part().battle_retreat = true
+	entry.tie.battle_retreat = true
 	assert_eq(MarchGround.of(repo, state).unit(column).radius, undeployed, "the ground it is leaving")
 
 
@@ -181,11 +181,11 @@ func test_only_a_withdrawing_column_goes_round_an_enemy_on_its_road() -> void:
 	assert_eq(state.ai_hosts[host].mode, "ASSEMBLE", "a host not going home")
 	assert_eq(verdict.call(), MarchClearance.Verdict.Kind.HALT, "an ordinary march stands before the enemy")
 	entry = Regiment.edit_of(state, column)
-	entry.tie_part().battle_retreat = true
+	entry.tie.battle_retreat = true
 	assert_eq(verdict.call(), MarchClearance.Verdict.Kind.ROUND, "a column retreating from a battle")
-	entry.tie_part().unset("battle_retreat")
-	entry.tie_part().disengaging = 1
+	entry.tie.unset("battle_retreat")
+	entry.tie.disengaging = 1
 	assert_eq(verdict.call(), MarchClearance.Verdict.Kind.ROUND, "a column falling back after its battle")
-	entry.tie_part().unset("disengaging")
+	entry.tie.unset("disengaging")
 	state.ai_hosts[host].mode = "RETREAT"
 	assert_eq(verdict.call(), MarchClearance.Verdict.Kind.ROUND, "a column of a host going home")

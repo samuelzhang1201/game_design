@@ -588,12 +588,12 @@ func test_main_pending_supply_metadata_and_desertion_remainder_are_conserved() -
 	var f := _compat_fixture(601, 2)
 	var state: GameState = f.state
 	state.supply_lines = {"saved": {"pending": {"town": "depot", "rate": 750, "order_id": 7}}}
-	Regiment.edit_of(state, "saved").desertion_part().desert_rem = 13
+	Regiment.edit_of(state, "saved").desertion.desert_rem = 13
 	state.couriers = [{"id": 7, "target": "saved", "orders": [{"action_code": "SUPPLY_POINT_SET"}]}]
 	assert_false(_compat_ensure(f.repo, state).has("error"))
 	var remainder := 0
 	for code: String in state.military_migration.get("living_unit_mapping", {}).get("saved", ["saved"]):
-		remainder += int(state.regiments[code].desertion_read().desert_rem)
+		remainder += int(state.regiments[code].desertion.desert_rem)
 		assert_eq(state.couriers.size(), 1)
 		if code == "saved":
 			assert_eq(state.supply_lines[code].pending, {"town": "depot", "rate": 750, "order_id": 7})

@@ -127,7 +127,7 @@ func test_a_regiment_whose_town_is_dry_reads_the_depot_that_feeds_it() -> void:
 		var held := SupplyLines.home_town(data, s, code)
 		if held == "" or held == dep:
 			continue
-		Regiment.edit_of(s, code).provisions_part().supply_dry = held
+		Regiment.edit_of(s, code).provisions.supply_dry = held
 		var tip := Words.text(data, s, _card_stat(code, "army_supply_line")["tooltip"])
 		assert_string_contains(tip, "%s's stores are empty" % String(data.burgs[held]["label"]))
 		assert_string_contains(tip, "fed from %s" % String(data.burgs[dep]["label"]))

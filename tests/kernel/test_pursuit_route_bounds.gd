@@ -19,12 +19,12 @@ func _fixture(path: Array, extra: Dictionary) -> Dictionary:
 	e.dest_x_m = path[-1].x
 	e.dest_y_m = path[-1].y
 	e.order = ArmySystem.ORDER_MARCH
-	e.march_part().route_m = MarchRoute.to_pairs(path)
+	e.march.route_m = MarchRoute.to_pairs(path)
 	e.morale = 100
 	e.training = 100
 	e.supplies = 100000
 	e.unset("camp_state")
-	e.march_part().unset("departure")
+	e.march.departure = null
 	var provinces := repo.provinces.keys()
 	provinces.sort()
 	var inside := String(provinces[0])
@@ -178,8 +178,8 @@ func test_packing_does_not_walk_or_spend_pursuit_distance() -> void:
 
 func test_actual_withdrawal_can_cross_pursuit_limit() -> void:
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 250, "region": "inside"})
-	Regiment.edit_of(f.state, f.code).tie_part().disengaging = 1
-	Regiment.edit_of(f.state, f.code).tie_part().battle_retreat = true
+	Regiment.edit_of(f.state, f.code).tie.disengaging = 1
+	Regiment.edit_of(f.state, f.code).tie.battle_retreat = true
 	_step(f, 800)
 	assert_eq(int(f.state.regiments[f.code].x_m), 900)
 	assert_eq(int(BattleTaskSystem.current(f.state, f.code).pursuit.route_m), 0)
@@ -230,7 +230,7 @@ func test_clearance_enemy_halt_cannot_jump_past_the_earlier_bound() -> void:
 		_isolate_clearance(f, f.enemy, Vector2i(600,100))
 		_step(f, 800)
 		_assert_stop(f, Vector2i(400,100) if region else Vector2i(350,100), 300 if region else 250)
-		assert_false(f.state.regiments[f.code].march_read().holds("halted_by"), "the boundary precedes contact")
+		assert_false(f.state.regiments[f.code].march.holds("halted_by"), "the boundary precedes contact")
 
 func test_earlier_real_contact_keeps_membership_and_credits_the_approach() -> void:
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 700})
@@ -238,7 +238,7 @@ func test_earlier_real_contact_keeps_membership_and_credits_the_approach() -> vo
 	_step(f, 800)
 	# D=20+20, halt is D+1 west of x600: 559, walk459.
 	assert_eq(int(f.state.regiments[f.code].x_m), 559)
-	assert_eq(String(f.state.regiments[f.code].march_read().halted_by), f.enemy)
+	assert_eq(String(f.state.regiments[f.code].march.halted_by), f.enemy)
 	assert_eq(int(BattleTaskSystem.current(f.state, f.code).pursuit.route_m), 459)
 	assert_eq(BattleTaskSystem.current(f.state, f.code).status, "received")
 
@@ -282,12 +282,12 @@ func test_legacy_march_and_preview_share_bounds_without_preview_mutation() -> vo
 func test_zero_walk_bound_cancels_saved_packing_departure() -> void:
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 250})
 	var e := Regiment.edit_of(f.state, f.code)
-	e.march_part().departure = {"dest_x_m": 900, "dest_y_m": 100, "waypoints_m": []}
+	e.march.departure = Regiment.Departure.new(Vector2i(900, 100))
 	e.camp_state = _camp({"phase": CampSystem.PACKING, "move_not_before_day": f.state.absolute_day() + 2})
 	assert_true(BattleTaskSystem.credit_pursuit(f.repo, f.state, f.code, 250))
 	e = f.state.regiments[f.code]
-	assert_false(e.march_read().holds("departure"))
-	assert_false(e.march_read().holds("route_m"))
+	assert_false(e.march.departure != null)
+	assert_false(e.march.holds("route_m"))
 	f.state.day += 3
 	ArmyMarch.march_day(f.repo, f.state, 1, 0, true, [f.code], {f.code: 800})
 	e = f.state.regiments[f.code]

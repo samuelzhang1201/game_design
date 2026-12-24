@@ -118,7 +118,7 @@ func test_a_march_older_than_a_delivered_order_plants_no_pennant() -> void:
 	var dest_m := ArmyRoute.pack_to_metres(repo, here + Vector2(20.0, 0.0))
 	CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, code,
 		{"action_code": "ARMY_MARCH", "dest_x_m": dest_m.x, "dest_y_m": dest_m.y})
-	Regiment.edit_of(state, code).set_order_id(int(state.next_courier_id) + 1)   # a newer order already arrived
+	Regiment.edit_of(state, code).order_id = int(state.next_courier_id) + 1   # a newer order already arrived
 	assert_eq(WarRoom.pennant_of(repo, state, code), {}, "set aside: it will plant nothing")
 
 

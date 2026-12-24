@@ -156,7 +156,7 @@ static func stands_ready(repo: DataRepository, state: GameState, battle: Diction
 		var fit := 0
 		var any_formed := false
 		for code: String in battle.get(side, []):
-			if Units.record(state, code).tie_read().battle_retreat or TownMilitia.town_of(state, code) != "":
+			if Units.record(state, code).tie.battle_retreat or TownMilitia.town_of(state, code) != "":
 				return false
 			fit += ArmySystem.fit_count(repo, state, code)
 			any_formed = any_formed or formed.has(code)

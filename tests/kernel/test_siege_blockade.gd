@@ -195,7 +195,7 @@ func test_relief_requires_an_open_route() -> void:
 	assert_eq(rec.entries["zz_road"].closed_by, String(f["unit"]), "still closed")
 	assert_eq(rec.open_share(), 667)
 	# only when the closing unit is driven off (it falls back) does the road open
-	Regiment.edit_of(s, f["unit"]).tie_part().disengaging = 1
+	Regiment.edit_of(s, f["unit"]).tie.disengaging = 1
 	SiegeBlockade.close(repo, s, f["id"])
 	assert_eq(rec.entries["zz_road"].closed_by, "", "reopened")
 	assert_eq(rec.open_share(), 1000)

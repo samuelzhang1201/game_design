@@ -92,8 +92,7 @@ static func viewers_m(repo: DataRepository, state: GameState) -> Array:
 		if men_of(repo, state, unit) <= 0:
 			continue
 		var e: Regiment = state.regiments[unit]
-		out.append(e.at() if e.holds("x_m")
-			else ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg)))
+		out.append(e.at())
 	for t: String in TownStores.realm_towns(repo, state):
 		if ArmyGround.holds(repo, state, realm, t):
 			out.append(ArmyGround.town_point_m(repo, t))

@@ -214,7 +214,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 				living = row["text"]
 		# how long they last, in days; the store itself is the tooltip's (no "(≈ 20 days)")
 		var supplies_tip := {"held": held, "in_hand": in_hand, "carry": carry, "low": int(repo.bal("army_supply_low_days"))}
-		if st.provisions_read().forage != "" and not Msg.is_ok(living):
+		if st.provisions.forage != "" and not Msg.is_ok(living):
 			supplies_tip["living"] = living
 		if use <= 0:
 			stats.append(MapCards.stat_row("army_supply", Msg.make("card.army.unmanned"),

@@ -145,7 +145,7 @@ func test_tribute_is_paid_after_the_mens_pay() -> void:
 			wages += int(k.state.military_events[id]["result"]["crown"])
 	assert_gt(wages, 0, "the crown paid its men this month")
 	for code: String in k.state.regiments:
-		assert_eq(int(k.state.regiments[code].service_read().owed), 0, "%s is paid" % code)
+		assert_eq(int(k.state.regiments[code].house_service.owed), 0, "%s is paid" % code)
 	var t: Dictionary = k.state.realms["corwyn"]["tribute"]
 	assert_eq(int(t["months_left"]), 2)
 	assert_eq(int(ForeignCourts.tribute_row(k.state, "corwyn")["paid"]), 0, "the tribute month is short")

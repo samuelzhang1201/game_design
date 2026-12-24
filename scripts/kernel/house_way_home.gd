@@ -22,14 +22,14 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 	codes.sort()
 	for code: String in codes:
 		var entry: Regiment = state.regiments[code]
-		if entry.service_read().holds("cut_off") and not HouseLevies.on_its_own(state, code):
+		if entry.house_service.cut_off >= 0 and not HouseLevies.on_its_own(state, code):
 			entry = Regiment.edit_of(state, code)
-			entry.service_part().unset("cut_off")   # the king leads it now: it halts before an enemy again
-		var march := entry.march_read()
+			entry.house_service.unset("cut_off")   # the king leads it now: it halts before an enemy again
+		var march := entry.march
 		var foe := march.halted_by
-		var halt_aim: Array = march.halt_aim_m if march.holds("halt_aim_m") else [-1, -1]
-		if foe == "" or entry.service_read().holds("cut_off") or not HouseLevies.on_its_own(state, code) \
-				or entry.tie_read().captured \
+		var halt_aim: Array = march.halt_aim_m if not march.halt_aim_m.is_empty() else [-1, -1]
+		if foe == "" or entry.house_service.cut_off >= 0 or not HouseLevies.on_its_own(state, code) \
+				or entry.tie.captured \
 				or MarchRoute.from_pairs([halt_aim])[0] != home_m(repo, state, code):
 			continue
 		var family := HouseLevies.house_of(repo, state, code)
@@ -40,7 +40,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 		if not ground.enemies(code, foe) or LedgerLinks.province_now(repo, state,
 				{"regiment_code": code}) in HouseContract.provinces_of(repo, state, family):
 			continue
-		Regiment.edit_of(state, code).service_part().cut_off = state.absolute_day()
+		Regiment.edit_of(state, code).house_service.cut_off = state.absolute_day()
 		var line := {"regiment": code, "foe": foe}
 		if __shut(repo, state, code, home_m(repo, state, code), ground):
 			line["town"] = __refuge(repo, state, code, ground)

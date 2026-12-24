@@ -61,7 +61,7 @@ func test_local_receipt_is_unit_scoped_and_costs_only_filing() -> void:
 ## nothing. Far from it he does not know, and his courier rides.
 func test_a_unit_that_leaves_the_field_is_given_no_task() -> void:
 	var f := _fixture()
-	Regiment.edit_of(f.state, f.a).tie_part().battle_retreat = true
+	Regiment.edit_of(f.state, f.a).tie.battle_retreat = true
 	var actions := ActionSystem.new(f.repo)
 	assert_eq(actions.validate(_request(f, "unknown", "pursue"), f.state), Msg.ok())
 	var at := Units.at_m(f.repo, f.state, f.a)

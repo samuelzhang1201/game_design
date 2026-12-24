@@ -404,8 +404,8 @@ func test_a_column_halted_short_of_its_held_town_camps_by_it() -> void:
 	# halted three pitches due east of the capital, bound for its point
 	var halt := tp + Vector2i(3 * pitch, 0)
 	ArmyGround.put(entry, halt)
-	entry.march_part().halted_by = String(cap["seat"])
-	entry.march_part().halt_aim_m = [tp.x, tp.y]
+	entry.march.halted_by = String(cap["seat"])
+	entry.march.halt_aim_m = [tp.x, tp.y]
 	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, b, s))
 	var expected := ArmyGround.free_slot(repo, tp, arm, ArmyGround.held_taken(repo, s, b), town, false, halt, 0, reach)
 	assert_ne(expected, ArmyGround.NONE, "a free slot inside the circle")
@@ -419,7 +419,7 @@ func test_a_column_halted_short_of_its_held_town_camps_by_it() -> void:
 	ArmyGround.settle(repo, s, b, far)
 	assert_ne(entry.camp_town, town, "beyond army_spread_reach_m it is not camped by the town")
 	# with no halt aim: the field
-	entry.march_part().unset("halt_aim_m")
+	entry.march.unset("halt_aim_m")
 	ArmyGround.put(entry, halt)
 	ArmyGround.settle(repo, s, b, halt)
 	assert_ne(entry.camp_town, town, "with no halt aim it camps where it halted")

@@ -33,7 +33,7 @@ static func settle(repo: DataRepository, state: GameState, battle: Dictionary, r
 		BattleLines.release(battle, code)
 		var r := Regiment.edit_of(state, code)
 		if r != null:
-			r.tie_part().withdrawal_cause = "rout"
+			r.tie.withdrawal_cause = "rout"
 		if ArmySystem.fit_count(repo, state, code) > 0:
 			BattleRetreat.start_retreat(repo, state, code, battle)
 	return out
@@ -94,12 +94,12 @@ static func let_leavers_go(repo: DataRepository, state: GameState, battle: Dicti
 	for side: String in BattleSystem.SIDES:
 		for code: String in battle[side]:
 			var entry := Units.record(state, code)
-			var tie := entry.tie_read() if entry != null else Regiment.BattleTie.new()
+			var tie := entry.tie if entry != null else Regiment.BattleTie.new()
 			var fleeing: bool = tie.battle_retreat or battle.get("broken", {}).has(code)
-			if tie.holds("battle_retreat") or tie.holds("withdrawal_cause"):
+			if tie.battle_retreat or tie.withdrawal_cause != "":
 				var held := Regiment.edit_of(state, code)
-				held.tie_part().unset("battle_retreat")
-				held.tie_part().unset("withdrawal_cause")
+				held.tie.unset("battle_retreat")
+				held.tie.unset("withdrawal_cause")
 			if fleeing and ArmySystem.fit_count(repo, state, code) > 0:
 				let_go(repo, state, code, battle["def" if side == "att" else "att"])
 
@@ -109,6 +109,6 @@ static func let_go(repo: DataRepository, state: GameState, code: String, foes: A
 	var entry := Regiment.edit_of(state, code)
 	if entry == null:
 		return
-	var tie := entry.tie_part()
+	var tie := entry.tie
 	tie.let_go = foes.duplicate()
 	tie.let_go_until = state.absolute_day() + (days if days >= 0 else int(repo.bal("battle_disengage_days")))

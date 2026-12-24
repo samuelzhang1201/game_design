@@ -213,7 +213,7 @@ func test_reinforcements_fill_vacant_crews_then_purchase_only_needed_equipment()
 func test_reinforcements_end_when_the_regiment_has_surrendered() -> void:
 	var code := _ready_unit()
 	assert_eq(RecruitmentSystem.recruit(repo, state, _reinforcement(code)), Msg.ok())
-	Regiment.edit_of(state, code).tie_part().captured = true
+	Regiment.edit_of(state, code).tie.captured = true
 	state.day += 1
 	RecruitmentSystem.step_day(repo, state)
 	assert_eq(state.recruitment_projects["reinforce"].status, "ended")
@@ -582,8 +582,8 @@ func test_a_regiment_the_crown_recruits_is_the_kings_for_good() -> void:
 	var code := _ready_unit()
 	assert_ne(code, "")
 	var entry: Regiment = state.regiments[code]
-	assert_eq(String(entry.service_read().house), MapManors.crown(state))
-	assert_true(bool(entry.service_read().crown_raised))
+	assert_eq(String(entry.house_service.house), MapManors.crown(state))
+	assert_true(bool(entry.house_service.crown_raised))
 	assert_true(HouseLevies.is_kings(repo, state, code))
 	HouseLevies.settle_owners(repo, state)
 	assert_eq(HouseLevies.house_of(repo, state, code), MapManors.crown(state))

@@ -89,7 +89,7 @@ static func sells_to(repo: DataRepository, state: GameState, id: String) -> Arra
 	for c in codes:
 		var code := String(c)
 		var ln: Dictionary = state.supply_lines.get(code, {})
-		var month: Regiment.Month = state.regiments[code].provisions_read().month
+		var month: Regiment.Month = state.regiments[code].provisions.month
 		# the line's own purchases, and the entry's (top-ups in town, a retired
 		# line's): the town that sold them is the line's, else the one held
 		var sold := {}

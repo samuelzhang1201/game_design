@@ -26,7 +26,7 @@ func test_a_split_unit_keeps_the_cell_its_children_wait() -> void:
 		"unit_formations": {original: {"current": "line"}}, "reports": [{"unit": original, "loss": 9}]})]
 	state.battle_aliases = {"6": 7}
 	state.unit_tasks = {original: {"current_id": "charge", "received": {"charge": {"status": "received", "request": {"task": "charge"}}}}}
-	Regiment.edit_of(state, original).tie_part().charge = {"phase": "impact", "target": "foe"}
+	Regiment.edit_of(state, original).tie.charge = Regiment.Charge.new()
 	Regiment.edit_of(state, original).extra["group_next_slot"] = 90
 	state.king_state.follow_unit = original
 	var tasks := state.unit_tasks.duplicate(true)
@@ -43,7 +43,7 @@ func test_a_split_unit_keeps_the_cell_its_children_wait() -> void:
 	assert_eq(state.unit_tasks, tasks)
 	assert_eq(state.king_state.follow_unit, original)
 	for code: String in children:
-		assert_false((state.regiments[code].tie != null and state.regiments[code].tie.holds("charge")))
+		assert_false(state.regiments[code].tie.charge != null)
 		assert_false(state.regiments[code].extra.has("group_next_slot"))
 	for key: String in BattleCellsMigration.OLD_KEYS:
 		assert_false(battle.has(key), key)

@@ -336,7 +336,7 @@ const MONTH_KEYS := ["m_drawn", "m_arrived", "m_claimed", "m_skim", "m_fee", "m_
 static func retire(state: GameState, code: String) -> void:
 	var ln := line(state, code)
 	if not ln.is_empty() and state.regiments.has(code):
-		__fold_month(Regiment.edit_of(state, code).provisions_part().month_part(), ln)
+		__fold_month(Regiment.edit_of(state, code).provisions.month, ln)
 	state.supply_lines.erase(code)
 
 
@@ -395,7 +395,7 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary, order
 				return ev
 			entry = Regiment.edit_of(state, code)
 			entry.carry_days = int(order["days"])
-			entry.set_carry_order_id(id)
+			entry.carry_order_id = id
 		"SUPPLY_POINT_SET":
 			var ln := line(state, code)
 			var p: Dictionary = ln.get("pending", {}) if not ln.is_empty() else {}
@@ -482,10 +482,10 @@ static func home_town(repo: DataRepository, state: GameState, code: String) -> S
 static func refill_of(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	var town := home_town(repo, state, code)
 	var entry: Regiment = state.regiments.get(code) if state != null else null
-	var eats: Regiment.Provisions = entry.provisions_read() if entry != null else Regiment.Provisions.new()
+	var eats: Regiment.Provisions = entry.provisions if entry != null else Regiment.Provisions.new()
 	if town == "" or eats.supply_dry != town:
 		return {"town": town, "from": town}
-	return {"town": town, "from": eats.supply_fed if eats.holds("supply_fed") else TownStores.depot(repo, state)}
+	return {"town": town, "from": eats.supply_fed if eats.supply_fed != Regiment.Provisions.UNFED else TownStores.depot(repo, state)}
 
 
 ## The cards' words for refill_of: "" in the field, "<town> tops it up", or
@@ -535,7 +535,7 @@ static func _refill_in_town(repo: DataRepository, state: GameState, code: String
 		return {}
 	entry = Regiment.edit_of(state, code)
 	var family := HouseLevies.house_of(repo, state, code)
-	var serving := entry.house_service != null and entry.house_service.holds("service")
+	var serving := entry.house_service.service != null
 	if not serving and family != MapManors.crown(state) \
 			and MapManors.controller_of(repo, state, String(repo.burgs[held]["province_code"])) == family:
 		var own := TownStores.take(state, held, "house", room)
@@ -544,13 +544,13 @@ static func _refill_in_town(repo: DataRepository, state: GameState, code: String
 		if room <= 0:
 			_wet(state, code)
 			return {}
-	var acc := {"buy_milli": entry.provisions_read().buy_milli}
+	var acc := {"buy_milli": entry.provisions.buy_milli}
 	var d := _draw(repo, state, held, room, acc)
-	entry.provisions_part().buy_milli = int(acc["buy_milli"])
+	entry.provisions.buy_milli = int(acc["buy_milli"])
 	entry.supplies += int(d["got"])
 	var bought := {}
 	_count_buy(repo, state, bought, held, d)
-	__fold_month(entry.provisions_part().month_part(), bought)
+	__fold_month(entry.provisions.month, bought)
 	var rest := room - int(d["got"])
 	if rest <= 0:
 		_wet(state, code)
@@ -572,19 +572,19 @@ static func _refill_in_town(repo: DataRepository, state: GameState, code: String
 	if got + realm <= 0:
 		return {}
 	entry.supplies += got + realm
-	entry.provisions_part().supply_fed = "" if realm > 0 else dep
-	if entry.provisions_read().supply_dry == held:
+	entry.provisions.supply_fed = "" if realm > 0 else dep
+	if entry.provisions.supply_dry == held:
 		return {}
-	entry.provisions_part().supply_dry = held
+	entry.provisions.supply_dry = held
 	return {"type": "town_dry", "regiment": code, "town": held, "depot": dep, "realm": realm > 0}
 
 
 ## Its own town feeds it again (or it has left town): the dry marks go.
 static func _wet(state: GameState, code: String) -> void:
 	var eats := state.regiments[code].provisions
-	if eats == null or not (eats.holds("supply_dry") or eats.holds("supply_fed")):
+	if eats == null or not (eats.supply_dry != "" or eats.supply_fed != Regiment.Provisions.UNFED):
 		return
-	var marks := Regiment.edit_of(state, code).provisions_part()
+	var marks := Regiment.edit_of(state, code).provisions
 	marks.unset("supply_dry")
 	marks.unset("supply_fed")
 
@@ -811,11 +811,11 @@ static func warn_day(repo: DataRepository, state: GameState) -> Array:
 			continue   # it eats nothing: never low, never empty
 		var days := ArmyStores.days_in_hand(entry.supplies, use)
 		var now := "empty" if entry.supplies <= 0 else ("low" if days < low else "")
-		var warned := entry.provisions_read().supply_warn
+		var warned := entry.provisions.supply_warn
 		if now == "" and days >= low + margin:
-			Regiment.edit_of(state, code).provisions_part().supply_warn = ""
+			Regiment.edit_of(state, code).provisions.supply_warn = ""
 		elif now != "" and now != warned and warned != "empty":
-			Regiment.edit_of(state, code).provisions_part().supply_warn = now
+			Regiment.edit_of(state, code).provisions.supply_warn = now
 			out.append({"type": now, "regiment": code, "town": String(line(state, code).get("town", ""))})
 	var warn_days := int(repo.bal("supply_warn_town_days"))
 	var draw: Dictionary = {}
@@ -868,7 +868,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 		# (its refills in town, a line retired mid-month).
 		var sum := Regiment.Month.new()
 		__fold_month(sum, ln)
-		var folded := entry.provisions_read().month
+		var folded := entry.provisions.month
 		if folded != null:
 			__fold_month(sum, folded.to_dict())
 		var skimmed := TownStores.gold_of_units(repo, sum.m_skim)
@@ -887,7 +887,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 			for k: String in MONTH_KEYS:
 				ln[k] = 0
 			ln["m_bought"] = {}
-		var month := Regiment.edit_of(state, code).provisions_part().month_part()
+		var month := Regiment.edit_of(state, code).provisions.month
 		month.m_drawn = 0
 		month.m_arrived = 0
 		month.m_claimed = 0

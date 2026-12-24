@@ -60,7 +60,7 @@ static func follow_day(repo: DataRepository, state: GameState) -> Array:
 		if end != "":
 			var entry := Regiment.edit_of(state, code)
 			entry.unset("follow_foe")
-			if entry.order == ArmySystem.ORDER_MARCH and not entry.tie_read().battle_retreat:
+			if entry.order == ArmySystem.ORDER_MARCH and not entry.tie.battle_retreat:
 				ArmyRoute.set_garrison(repo, state, code)
 			said.append(Msg.make(end, {"regiment": code, "foe": name_of(repo, state, foe),
 				"place": Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo, Units.at_m(repo, state, code)))}))
@@ -77,7 +77,7 @@ static func __end_of(repo: DataRepository, state: GameState, code: String, foe: 
 	var entry: Regiment = state.regiments[code]
 	if not state.foes.has(foe) or Sighting.men_of(repo, state, foe) <= 0:
 		return "news.army.attack_destroyed"
-	if entry.tie_read().battle_retreat or entry.tie_read().captured or not Units.can_fight(repo, state, code):
+	if entry.tie.battle_retreat or entry.tie.captured or not Units.can_fight(repo, state, code):
 		return "news.army.attack_broken_off"
 	# his host camps round its home (ArmyMarch.spread_foe): he is home where he has stopped in that camp
 	if state.foes[foe].order != ArmySystem.ORDER_MARCH and BattleRetreat.homeward(state, foe) and EnemyAi.within_m(Units.at_m(repo, state, foe),

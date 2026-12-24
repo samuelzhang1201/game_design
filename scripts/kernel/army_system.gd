@@ -193,7 +193,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 static func month_mark(repo: DataRepository, state: GameState, code: String) -> int:
 	var entry: Regiment = state.regiments[code]
 	var use := ArmyStores.supply_use(repo, Units.row(repo, code, state), state)
-	var unpaid := int(repo.bal("army_morale_unpaid_mark")) if entry.service_read().owed_months > 0 else 0
+	var unpaid := int(repo.bal("army_morale_unpaid_mark")) if entry.house_service.owed_months > 0 else 0
 	return clampi(ArmyStores.morale_mark(repo, ArmyStores.supply_score(repo, entry.supplies, use),
 		ArmyGround.seated_in(repo, state, code) != "") + LawEffects.unit_mark(repo, state, code) + unpaid, 0, 100)
 

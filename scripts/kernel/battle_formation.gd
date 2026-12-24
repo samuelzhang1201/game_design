@@ -66,7 +66,7 @@ static func refusal(repo: DataRepository, state: GameState, battle_id: int, side
 	if battle.is_empty() or not side in BattleSystem.SIDES or (battle[side] as Array).is_empty():
 		return Msg.make("order.refused.formation_army_left")
 	if unit != "" and (not unit in battle[side] or not Units.can_fight(repo, state, unit)
-			or Units.record(state, unit).tie_read().captured):
+			or Units.record(state, unit).tie.captured):
 		return Msg.make("order.refused.formation_unit_gone")
 	return Msg.make(RETIRED)
 

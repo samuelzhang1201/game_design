@@ -30,7 +30,7 @@ static func conditions(repo: DataRepository, state: GameState, code: String) -> 
 		n += 1
 	if ArmyStores.days_in_hand(entry.supplies, use) <= int(repo.bal("desert_supply_days")):
 		n += 1
-	if entry.service_read().owed_months >= int(repo.bal("army_unpaid_desert_months")):
+	if entry.house_service.owed_months >= int(repo.bal("army_unpaid_desert_months")):
 		n += 1
 	return n
 
@@ -43,7 +43,7 @@ static func multiplier_permille(repo: DataRepository, state: GameState, code: St
 ## How many men a regiment lost to desertion so far (`deserters`), not counting other releases such as prisoners.
 static func total(state: GameState, code: String) -> int:
 	var entry: Regiment = state.regiments.get(code)
-	return entry.desertion_read().deserters if entry != null else 0
+	return entry.desertion.deserters if entry != null else 0
 
 
 ## A save from before `deserters` was kept has every desertion's receipt: each
@@ -58,8 +58,8 @@ static func count_receipts(state: GameState) -> void:
 			lost[code] = int(lost.get(code, 0)) + int(order.get("count", 0))
 	for code: String in lost:
 		var entry: Regiment = state.regiments.get(code)
-		if entry != null and not (entry.desertion != null and entry.desertion.holds("deserters")):
-			Regiment.edit_of(state, code).desertion_part().deserters = lost[code]
+		if entry != null and entry.desertion.deserters == 0:
+			Regiment.edit_of(state, code).desertion.deserters = lost[code]
 
 ## A day's release and fractional carry commit together; even a zero-loss
 ## day consumes its cursor. Repeating it cannot build up another fraction.
@@ -68,16 +68,16 @@ static func daily_loss(repo: DataRepository, state: GameState, code: String) -> 
 	if _is_fleet(repo, state, code) or entry == null or not state.military_rosters.has(code):
 		return 0
 	var today := state.absolute_day()
-	if entry.desertion_read().desert_day == today:
+	if entry.desertion.desert_day == today:
 		return 0
 	var n := conditions(repo, state, code)
 	var fit := ArmySystem.fit_count(repo, state, code)
 	if n == 0 or fit <= 0:
-		Regiment.edit_of(state, code).desertion_part().desert_day = today
+		Regiment.edit_of(state, code).desertion.desert_day = today
 		return 0
 	@warning_ignore("integer_division")
 	var rate := int(repo.bal("desert_permille_per_day")) * 100 * n * multiplier_permille(repo, state, code) / 1000
-	var units := fit * rate + entry.desertion_read().desert_rem
+	var units := fit * rate + entry.desertion.desert_rem
 	@warning_ignore("integer_division")
 	var lost := mini(units / SCALE, fit)
 	if lost > 0:
@@ -85,8 +85,8 @@ static func daily_loss(repo: DataRepository, state: GameState, code: String) -> 
 			[MenMove.OfUnit.new(code, "fit", "released", lost)], Msg.make("army.personnel.desertion", {"regiment": code}))
 		if result.has("error"):
 			return 0
-		Regiment.edit_of(state, code).desertion_part().deserters += lost
-	var group := Regiment.edit_of(state, code).desertion_part()
+		Regiment.edit_of(state, code).desertion.deserters += lost
+	var group := Regiment.edit_of(state, code).desertion
 	group.desert_rem = 0 if lost >= fit else units % SCALE
 	group.desert_day = today
 	return lost

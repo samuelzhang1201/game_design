@@ -472,12 +472,10 @@ static func _drop_received(entry: Regiment) -> void:
 	for field: String in ["hold_after", "stance_next", "stance_order_id", "dest_x_m", "dest_y_m",
 			"order_id", "carry_order_id", "camp_state", "gait", "follow_foe"]:
 		entry.unset(field)
-	if entry.march != null:
-		for field: String in ["route_m", "waypoints_m", "departure"]:
-			entry.march.unset(field)
-	if entry.tie != null:
-		for field: String in ["charge", "battle_retreat", "withdrawal_reason"]:
-			entry.tie.unset(field)
+	for field: String in ["route_m", "waypoints_m", "departure"]:
+		entry.march.unset(field)
+	for field: String in ["charge", "battle_retreat", "withdrawal_reason"]:
+		entry.tie.unset(field)
 	for key: String in ["last_order_id", "withdrawal_dest", "gait_reason"]:
 		entry.extra.erase(key)
 
@@ -485,23 +483,20 @@ static func _drop_received(entry: Regiment) -> void:
 ## of `old`.
 static func _regiment_quantities(out: Regiment, old: Regiment, weights: Array, index: int) -> void:
 	out.supplies = _share(weights, old.supplies, index)
-	if old.provisions != null:
-		out.provisions.buy_milli = _share(weights, old.provisions.buy_milli, index)
-		var month := old.provisions.month
-		if month != null:
-			var part := out.provisions.month
-			part.m_drawn = _share(weights, month.m_drawn, index)
-			part.m_arrived = _share(weights, month.m_arrived, index)
-			part.m_claimed = _share(weights, month.m_claimed, index)
-			part.m_skim = _share(weights, month.m_skim, index)
-			part.m_fee = _share(weights, month.m_fee, index)
-			part.m_buy = _share(weights, month.m_buy, index)
-			part.m_bought = _shares(weights, month.m_bought, index)
-	if old.desertion != null:
-		out.desertion.deserters = _share(weights, old.desertion.deserters, index)
-		out.desertion.desert_rem = _share(weights, old.desertion.desert_rem, index)
-	if old.march != null:
-		out.march.run_supply_rem = _share(weights, old.march.run_supply_rem, index)
+	out.provisions.buy_milli = _share(weights, old.provisions.buy_milli, index)
+	var month := old.provisions.month
+	if month != null:
+		var part := out.provisions.month
+		part.m_drawn = _share(weights, month.m_drawn, index)
+		part.m_arrived = _share(weights, month.m_arrived, index)
+		part.m_claimed = _share(weights, month.m_claimed, index)
+		part.m_skim = _share(weights, month.m_skim, index)
+		part.m_fee = _share(weights, month.m_fee, index)
+		part.m_buy = _share(weights, month.m_buy, index)
+		part.m_bought = _shares(weights, month.m_bought, index)
+	out.desertion.deserters = _share(weights, old.desertion.deserters, index)
+	out.desertion.desert_rem = _share(weights, old.desertion.desert_rem, index)
+	out.march.run_supply_rem = _share(weights, old.march.run_supply_rem, index)
 	_quantities(out.extra, old.extra, weights, index)
 
 static func _share(weights: Array, total: int, index: int) -> int:
@@ -529,7 +524,7 @@ static func _battle(state: GameState, battle: Dictionary, code: String, children
 			continue
 		var held := Regiment.edit_of(state, child)
 		if held != null:
-			held.tie_part().living_hold_battle = int(battle["id"])
+			held.tie.living_hold_battle = int(battle["id"])
 		if battle.get("unit_formations", {}).has(code):
 			battle.unit_formations[child] = battle.unit_formations[code].duplicate(true)
 	for side: String in BattleSystem.SIDES:

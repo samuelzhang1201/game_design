@@ -31,8 +31,8 @@ func before_each() -> void:
 	var entry := Regiment.edit_of(state, code)
 	entry.supplies = 0
 	entry.carry_days = 30
-	entry.provisions_part().forage = "desperate"
-	entry.provisions_part().forage_days = 0
+	entry.provisions.forage = "desperate"
+	entry.provisions.forage_days = 0
 	entry.morale = 50
 	entry.training = 10
 
@@ -72,7 +72,7 @@ func test_take_adds_supplies_and_strips() -> void:
 	assert_gte(Forage.need_of(repo, state, code), 60)
 	var events := ArmyConduct.take_day(repo, state, prov, [code])
 	assert_eq(state.regiments[code].supplies, 9)
-	assert_eq(state.regiments[code].provisions_read().forage_days, 1)
+	assert_eq(state.regiments[code].provisions.forage_days, 1)
 	assert_eq(int(state.forage_stripped[prov]), 16, "9 x 500 / 270 = 16")
 	assert_eq(events.size(), 0)
 
@@ -85,7 +85,7 @@ func test_take_never_past_the_carry_cap() -> void:
 	entry.supplies = cap - 2
 	ArmyConduct.take_day(repo, state, prov, [code])
 	assert_eq(entry.supplies, cap)
-	assert_eq(entry.provisions_read().forage_days, 1)
+	assert_eq(entry.provisions.forage_days, 1)
 
 
 func test_stripped_land_yields_less() -> void:
@@ -150,7 +150,7 @@ func test_bare_news_once_per_crossing() -> void:
 func _settle_with(d: int) -> Dictionary:
 	_men(1000)
 	state.day = Calendar.DAYS_PER_TICK
-	Regiment.edit_of(state, code).provisions_part().forage_days = d
+	Regiment.edit_of(state, code).provisions.forage_days = d
 	var fit := ArmySystem.fit_count(repo, state, code)
 	ArmyConduct.settle_units(repo, state)
 	return {"fit": fit, "entry": state.regiments[code]}
@@ -162,7 +162,7 @@ func test_month_settlement_full_month() -> void:
 	assert_eq(e.morale, 54, "50 + 4 x 30 / 30")
 	assert_eq(e.training, 7, "10 - 3 x 30 / 30")
 	assert_eq(ArmySystem.wounded_count(repo, state, code), 10, "1000 x 10 x 30 / 30000")
-	assert_eq(e.provisions_read().forage_days, 0)
+	assert_eq(e.provisions.forage_days, 0)
 
 
 func test_month_settlement_partial_month() -> void:
@@ -171,7 +171,7 @@ func test_month_settlement_partial_month() -> void:
 	assert_eq(e.morale, 52, "4 x 15 / 30 = 2")
 	assert_eq(e.training, 9, "3 x 15 / 30 = 1")
 	assert_eq(ArmySystem.wounded_count(repo, state, code), 5, "1000 x 10 x 15 / 30000")
-	assert_eq(e.provisions_read().forage_days, 0)
+	assert_eq(e.provisions.forage_days, 0)
 
 
 func test_settle_caps_morale_and_floors_training() -> void:
@@ -204,31 +204,31 @@ func test_a_day_that_takes_nothing_is_no_forage_day() -> void:
 	var reg := Units.row(repo, code, state)
 	entry.supplies = ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, state))
 	ArmyConduct.take_day(repo, state, prov, [code])
-	assert_eq(entry.provisions_read().forage_days, 0)
+	assert_eq(entry.provisions.forage_days, 0)
 	# stripped bare land takes 0 too
 	entry.supplies = 0
 	state.forage_stripped[prov] = 1000
 	ArmyConduct.take_day(repo, state, prov, [code])
 	assert_eq(entry.supplies, 0)
-	assert_eq(entry.provisions_read().forage_days, 0)
+	assert_eq(entry.provisions.forage_days, 0)
 
 
 func test_province_recovery_waits_for_the_month_end() -> void:
 	state.day = 29
-	Regiment.edit_of(state, code).provisions_part().forage_days = 12
+	Regiment.edit_of(state, code).provisions.forage_days = 12
 	state.forage_stripped[prov] = 500
 	ArmyConduct.settle_provinces(repo, state)
-	assert_eq(state.regiments[code].provisions_read().forage_days, 12, "the units settle in TickEngine.advance")
+	assert_eq(state.regiments[code].provisions.forage_days, 12, "the units settle in TickEngine.advance")
 	assert_eq(int(state.forage_stripped[prov]), 500)
 
 
 func test_settle_runs_after_marching_home() -> void:
 	# The unit stands on home land now, forage "" - it still settles
-	Regiment.edit_of(state, code).provisions_part().forage = ""
+	Regiment.edit_of(state, code).provisions.forage = ""
 	var r := _settle_with(12)
 	assert_eq((r["entry"] as Regiment).morale, 51, "4 x 12 / 30 = 1")
 	assert_eq((r["entry"] as Regiment).training, 9, "3 x 12 / 30 = 1")
-	assert_eq((r["entry"] as Regiment).provisions_read().forage_days, 0)
+	assert_eq((r["entry"] as Regiment).provisions.forage_days, 0)
 	assert_eq(ArmySystem.wounded_count(repo, state, code), 4, "1000 x 10 x 12 / 30000")
 
 

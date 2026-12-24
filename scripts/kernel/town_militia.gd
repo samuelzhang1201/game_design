@@ -66,7 +66,7 @@ static func wake(repo: DataRepository, state: GameState, id: String) -> Array:
 	var codes := standing_at(repo, state, town, defender)
 	for c: String in codes:
 		var entry := ArmySystem.starting_state(repo, state.army_roster[c], state)
-		entry.set_host("")
+		entry.host = ""
 		entry.garrison_of = town
 		state.foes[c] = entry
 	Siege.edit_of(state, id).add_woken(codes)
@@ -218,12 +218,12 @@ static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 	var crown := defender == repo.resolve_realm("player_realm")
 	if crown:
 		# the king's wherever it was raised (ECONOMY_SYSTEM.md §5.1), from its first day as every regiment is
-		var service := entry.service_part()
+		var service := entry.house_service
 		service.house = MapManors.crown(state)
 		service.free_days = int(repo.bal("house_free_days"))
 		state.regiments[code] = entry
 	else:
-		entry.set_host("")
+		entry.host = ""
 		state.foes[code] = entry
 	state.town_seat[town] = code
 	if crown:

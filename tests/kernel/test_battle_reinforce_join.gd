@@ -450,11 +450,11 @@ func test_a_march_out_of_a_battle_keeps_its_road() -> void:
 	var here := _at(f, f.a)
 	ArmyRoute.set_march_m(f.repo, f.state, f.a, here + Vector2i(80000, 0), [here + Vector2i(30000, 40000)], true)
 	var entry := Regiment.edit_of(f.state, f.a)
-	entry.hold_after = {"stance": "hold", "facing": 90, "id": 1}
+	entry.hold_after = Regiment.HoldAfter.new("hold", 90, 1)
 	BattleSystem.step_battle(f.repo, f.state, int(f.battle.id))
 	assert_true(BattleSystem.battle_of(f.state, f.a).is_empty(), "it left on its order")
-	assert_true((entry.march != null and entry.march.holds("waypoints_m")), "by the way it was ordered")
-	assert_true(entry.holds("hold_after"), "to the front it was ordered to")
+	assert_true(entry.march.holds("waypoints_m"), "by the way it was ordered")
+	assert_true(entry.hold_after != null, "to the front it was ordered to")
 
 
 func test_a_worn_unit_touching_the_foe_stays_out_of_a_battle_under_way() -> void:

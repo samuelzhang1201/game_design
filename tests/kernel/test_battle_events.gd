@@ -122,7 +122,7 @@ func test_the_nobles_who_ask_to_charge_are_horse_in_their_line() -> void:
 	for change: String in ["still walking to its place", "leaving the field"]:
 		var g := _nobles_in_line()
 		if change == "leaving the field":
-			Regiment.edit_of(g.state, g.code).tie_part().battle_retreat = true
+			Regiment.edit_of(g.state, g.code).tie.battle_retreat = true
 		else:
 			g.battle.formed_day.erase(g.code)
 		assert_eq(BattleEvents.offer(g.repo, g.state, Drawn.ID).status, "none", change)
@@ -499,7 +499,7 @@ func test_missing_or_captured_target_has_contextual_zero_cost_report_fallback() 
 		f.state.day_resolution.pending_decision = event
 		match change:
 			"removed": f.state.regiments.erase(f.code)
-			"captured": Regiment.edit_of(f.state, f.code).tie_part().captured = true
+			"captured": Regiment.edit_of(f.state, f.code).tie.captured = true
 			"battle_ended": f.state.battles.clear()
 		var options := BattleEvents.choices_for(f.repo, f.state, event)
 		var legal: Array = options.filter(func(option: Dictionary) -> bool: return option.legal)
@@ -561,7 +561,7 @@ func test_noble_charge_cannot_resume_a_routed_line_and_fallback_preserves_retrea
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, Drawn.ID).decision
 	f.battle.routed_side = "att"
 	f.battle.actions = {"att": {"kind": "retreat", "reason": "The line broke and must withdraw."}}
-	Regiment.edit_of(f.state, f.code).tie_part().battle_retreat = true
+	Regiment.edit_of(f.state, f.code).tie.battle_retreat = true
 	var warrant := {"id": "routed-charge", "battle_id": Drawn.ID, "side": "att", "kind": "attack", "params": {"regiment": f.code}}
 	var refusal := BattleOrders.refusal(f.repo, f.state, warrant)
 	assert_eq(refusal, Msg.make("order.refused.warrant_side_broken"))
@@ -575,4 +575,4 @@ func test_noble_charge_cannot_resume_a_routed_line_and_fallback_preserves_retrea
 	assert_eq(BattleEvents.commander_choice(f.repo, f.state, event), "organize")
 	assert_eq(BattleEvents.choose(f.repo, f.state, event.token, "organize").status, "accepted")
 	assert_eq(BattleOrders.kind(f.battle, "att"), "retreat")
-	assert_true(f.state.regiments[f.code].tie_read().battle_retreat)
+	assert_true(f.state.regiments[f.code].tie.battle_retreat)

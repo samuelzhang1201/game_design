@@ -256,7 +256,7 @@ static func at_any_town(repo: DataRepository, state: GameState, code: String) ->
 ## Only a column actually stationed here contributes to investment or assault.
 static func deployed_at(repo: DataRepository, state: GameState, code: String, town: String) -> bool:
 	var e := Units.record(state, code)
-	return e != null and e.order == ArmySystem.ORDER_GARRISON and e.tie_read().disengaging == 0 \
+	return e != null and e.order == ArmySystem.ORDER_GARRISON and e.tie.disengaging == 0 \
 		and at_town(repo, state, code, town)
 
 
@@ -960,8 +960,8 @@ static func _assault_day(repo: DataRepository, state: GameState, town: String, h
 static func __holds_out(repo: DataRepository, state: GameState, town: String) -> bool:
 	return defenders_of(repo, state, town).any(func(code: String) -> bool:
 		var e := Units.record(state, code)
-		return ArmySystem.fit_count(repo, state, code) > 0 and not e.tie_read().battle_retreat \
-			and e.tie_read().disengaging == 0)
+		return ArmySystem.fit_count(repo, state, code) > 0 and not e.tie.battle_retreat \
+			and e.tie.disengaging == 0)
 
 
 ## The side ("att" / "def") of a battle event the besiegers fought on; ""

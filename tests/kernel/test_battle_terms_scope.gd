@@ -106,7 +106,7 @@ func _withdrawal_fixture(survivor: int) -> Dictionary:
 	f.repo.balance["battle_strength_factor_max_permille"] = 1000
 	f.repo.army_matchups.clear()
 	for code: String in b.att + b.def:
-		Regiment.edit_of(f.state, code).tie_part().battle_retreat = true
+		Regiment.edit_of(f.state, code).tie.battle_retreat = true
 	return f
 
 ## `side_unit`'s side runs and the other gives chase, free to by law.
@@ -116,10 +116,10 @@ func _chased(f: Dictionary, side_unit: String) -> void:
 	var chases := "def" if runs == "att" else "att"
 	b.actions[chases] = {"kind": "attack"}
 	for code: String in b[chases]:
-		Regiment.edit_of(f.state, code).tie_part().unset("battle_retreat")
+		Regiment.edit_of(f.state, code).tie.unset("battle_retreat")
 		f.state.law_in_force["unit:" + code] = {"battle_tactics": {"value": "unrestricted", "decree_id": 100}}
 	for code: String in b[runs]:
-		Regiment.edit_of(f.state, code).tie_part().battle_retreat = true
+		Regiment.edit_of(f.state, code).tie.battle_retreat = true
 
 
 ## Those who strike `unit` as it leaves, sorted.

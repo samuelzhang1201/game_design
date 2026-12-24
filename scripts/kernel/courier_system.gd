@@ -227,7 +227,7 @@ static func deliver_local(repo: DataRepository, state: GameState, code: String,
 	var id := state.next_courier_id + 1
 	if action == "ARMY_STANCE" and bool(order.get("on_arrival", false)):
 		order = order.duplicate(true)
-		order["march_order_id"] = entry.order_id if entry != null else 0
+		order["march_order_id"] = entry.order_given() if entry != null else 0
 	state.next_courier_id = id
 	var c := {"id": id, "target": code, "orders": [order], "local": true}
 	if action == "SUPPLY_POINT_SET":
@@ -834,10 +834,10 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 				Regiment.edit_of(state, code).unset("follow_foe")
 			if not ArmyGround.take_seat(repo, state, code):
 				if state.regiments.has(code):
-					Regiment.edit_of(state, code).set_order_id(int(c["id"]))
+					Regiment.edit_of(state, code).order_id = int(c["id"])
 				return {"type": "lapsed", "said": ""}
 	if state.regiments.has(code):
-		Regiment.edit_of(state, code).set_order_id(int(c["id"]))
+		Regiment.edit_of(state, code).order_id = int(c["id"])
 	return {"type": "delivered", "said": MissiveWriter.order_said(repo, state, order)}
 
 
@@ -856,10 +856,10 @@ static func _deliver_stance(repo: DataRepository, state: GameState, c: Dictionar
 	var facing := int(order.get("facing", -1))
 	if bool(order.get("on_arrival", false)):
 		var march_id := int(order.get("march_order_id", c["id"]))
-		if entry.order_id != march_id:
+		if entry.order_given() != march_id:
 			return {"type": "stale", "said": stale_said()}
 		if entry.order == ArmySystem.ORDER_MARCH:
-			Regiment.edit_of(state, String(c["target"])).hold_after = {"stance": stance, "facing": maxi(facing, 0), "id": int(c["id"])}
+			Regiment.edit_of(state, String(c["target"])).hold_after = Regiment.HoldAfter.new(stance, maxi(facing, 0), int(c["id"]))
 			return {"type": "delivered", "said": MissiveWriter.order_said(repo, state, order)}
 	ArmyRoute.apply_hold(Regiment.edit_of(state, String(c["target"])), stance, facing, int(c["id"]))
 	return {"type": "delivered", "said": MissiveWriter.order_said(repo, state, order)}
@@ -906,7 +906,7 @@ static func pending_for(state: GameState, code: String) -> Dictionary:
 	if state == null:
 		return best
 	var entry: Regiment = state.regiments.get(code)
-	var applied_id := entry.order_id if entry != null else 0
+	var applied_id := entry.order_given() if entry != null else 0
 	for c: Dictionary in state.couriers:
 		if int(c.get("id", 0)) < applied_id or march_order(c).is_empty():
 			continue

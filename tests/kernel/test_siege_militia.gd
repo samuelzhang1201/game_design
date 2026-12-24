@@ -164,7 +164,7 @@ func test_crown_town_militia_is_its_garrison() -> void:
 	assert_eq(ArmySystem.realm_of(repo, code, s), repo.resolve_realm("player_realm"))
 	assert_eq(EnemyAi.garrison_of(repo, s, f.town), [code], "the town's garrison")
 	assert_gt(SiegeSystem.defend_power(repo, s, f.town), 0, "it defends")
-	assert_eq(s.regiments[code].service_read().house, MapManors.crown(s), "the king's, as the design says")
+	assert_eq(s.regiments[code].house_service.house, MapManors.crown(s), "the king's, as the design says")
 	var before: Dictionary = s.regiments[code].to_dict()
 	HouseLevies.ensure(repo, s)
 	assert_eq(s.regiments[code].to_dict(), before, "a load has nothing to add to it")

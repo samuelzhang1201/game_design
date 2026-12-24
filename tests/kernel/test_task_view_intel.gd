@@ -44,7 +44,7 @@ func test_locally_observed_personnel_refresh_the_target_menu() -> void:
 func test_hidden_capture_does_not_change_the_target_menu() -> void:
 	var f := _fixture()
 	var before := JSON.stringify(BattlePresentation.task_view(f.repo, f.state, f.a))
-	Regiment.edit_of(f.state, f.enemy).tie_part().captured = true
+	Regiment.edit_of(f.state, f.enemy).tie.captured = true
 	assert_eq(JSON.stringify(BattlePresentation.task_view(f.repo, f.state, f.a)), before)
 	f.state.king_state.x_m = int(f.state.foes[f.enemy].x_m)
 	f.state.king_state.y_m = int(f.state.foes[f.enemy].y_m)

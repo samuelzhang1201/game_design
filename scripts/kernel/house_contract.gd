@@ -333,7 +333,7 @@ static func __guarded_provinces(repo: DataRepository, state: GameState) -> Dicti
 	var at := LedgerLinks.regiment_provinces(repo, state)
 	for code: String in at:
 		if ArmySystem.living_count(repo, state, code) > 0 and TownMilitia.town_of(state, code) == "" \
-				and not (state.regiments.has(code) and (state.regiments[code] as Regiment).tie_read().captured):
+				and not (state.regiments.has(code) and (state.regiments[code] as Regiment).tie.captured):
 			out[String(at[code]["province"])] = true
 	return out
 

@@ -24,16 +24,14 @@ func test_a_row_reads_back_as_it_was_saved() -> void:
 	assert_true(r.holds("order_id"), "an order id at 0 is still there")
 
 
-func test_a_bare_row_has_no_groups() -> void:
+func test_a_bare_row_has_its_groups_at_rest() -> void:
 	var row := _row()
 	for key: String in ["route_m", "halted_by", "captured", "forage", "m_drawn", "deserters", "house",
 			"service", "camp_state", "gait", "deserted", "order_id"]:
 		row.erase(key)
 	var r := Regiment.from_dict(row)
-	assert_null(r.march)
-	assert_null(r.tie)
-	assert_null(r.provisions)
-	assert_null(r.house_service)
+	for group: StateRecord in [r.march, r.tie, r.provisions, r.desertion, r.house_service]:
+		assert_eq(group.to_dict(), {}, "a group is there, at rest, and saves nothing")
 	assert_eq(r.to_dict(), row)
 
 

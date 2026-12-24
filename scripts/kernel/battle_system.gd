@@ -26,7 +26,7 @@ const SIDES := ["att", "def"]
 ## state names none — an old save's, or a foe's the AI never set).
 static func stance_of(state: GameState, code: String) -> String:
 	var r := Units.record(state, code)
-	return r.stance if r != null and r.holds("stance") else ArmySystem.STANCE_DEFAULT
+	return r.stance if r != null and r.stance != "" else ArmySystem.STANCE_DEFAULT
 
 
 ## The battle stance of one of the CROWN's regiments in words, for its card
@@ -39,7 +39,7 @@ static func stance_words(repo: DataRepository, state: GameState, code: String) -
 		return ""
 	var now: Variant = DataRepository.authored(stance_row(repo, stance_of(state, code)), "label")
 	var e: Regiment = state.regiments[code]
-	if not e.holds("stance_next") or e.stance_next == stance_of(state, code):
+	if e.stance_next == "" or e.stance_next == stance_of(state, code):
 		return now
 	var next := e.stance_next
 	return Msg.make("battle.stance_next", {"stance_now": now, "stance_next": DataRepository.authored(stance_row(repo, next), "label")})
@@ -181,7 +181,7 @@ static func settle_day(repo: DataRepository, state: GameState) -> Array:
 static func settle_stances(state: GameState) -> void:
 	for table: Dictionary in [state.regiments, state.foes]:
 		for code: String in table:
-			if (table[code] as Regiment).holds("stance_next"):
+			if (table[code] as Regiment).stance_next != "":
 				var e := Regiment.edit_of(state, code)
 				e.stance = e.stance_next
 				e.unset("stance_next")
@@ -495,9 +495,9 @@ static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Dictiona
 				continue
 			var entry := Regiment.edit_of(state, code)
 			if entry != null:
-				entry.tie_part().unset("battle_retreat")
-				entry.tie_part().unset("withdrawal_cause")
-				entry.tie_part().let_go = (b["def" if side == "att" else "att"] as Array).duplicate()
+				entry.tie.unset("battle_retreat")
+				entry.tie.unset("withdrawal_cause")
+				entry.tie.let_go = (b["def" if side == "att" else "att"] as Array).duplicate()
 			BattleReport.leave(state, b, code)
 			left.append({"code": code, "side": side, "why": "withdrawn"})
 	close(repo, state, b, "withdrawn", events, left)

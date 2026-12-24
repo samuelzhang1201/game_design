@@ -102,7 +102,7 @@ func test_stripped_bare_event_names_the_last_taker() -> void:
 	assert_false(Personnel.replace(repo, state, first, 1000).has("error"))
 	Regiment.edit_of(state, first).supplies = 0
 	Regiment.edit_of(state, first).carry_days = 30
-	Regiment.edit_of(state, first).provisions_part().forage = "desperate"
+	Regiment.edit_of(state, first).provisions.forage = "desperate"
 	_fed(last)   # no need: takes nothing, but is a taker of the day all the same
 	H.set_food(repo, prov, 90)
 	state.forage_stripped[prov] = 899

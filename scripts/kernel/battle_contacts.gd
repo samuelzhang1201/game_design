@@ -89,7 +89,7 @@ static func halt(state: GameState, code: String, toward := Vector2i(-1, -1)) -> 
 	e.dest_x_m = e.x_m
 	e.dest_y_m = e.y_m
 	ArmyRoute.drop_hold(e)   # caught on the road: no front
-	if toward != Vector2i(-1, -1) and not e.holds("facing_deg"):
+	if toward != Vector2i(-1, -1) and e.facing_deg < 0:
 		e.facing_deg = WarFront.facing_deg(Vector2(toward - e.at()))
 
 
@@ -156,24 +156,24 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 		for code: String in table:
 			var e: Regiment = table[code]
 			var marching := e.order == ArmySystem.ORDER_MARCH
-			if not marching and e.tie_read().holds("disengaging"):
+			if not marching and e.tie.disengaging != 0:
 				e = Regiment.edit_of(state, code)
-				e.tie_part().unset("disengaging")
-			if e.tie_read().holds("let_go_until"):
-				if state.absolute_day() <= e.tie_read().let_go_until:
+				e.tie.unset("disengaging")
+			if e.tie.let_go_until >= 0:
+				if state.absolute_day() <= e.tie.let_go_until:
 					continue
 				e = Regiment.edit_of(state, code)
-				e.tie_part().unset("let_go_until")
-				e.tie_part().unset("let_go")
-			if e.tie_read().holds("let_go") and (not marching or BattleRetreat.separated(repo, state, code,
-					e.tie_read().let_go.filter(func(c: Variant) -> bool: return Units.can_fight(repo, state, String(c))))):
-				Regiment.edit_of(state, code).tie_part().unset("let_go")
+				e.tie.unset("let_go_until")
+				e.tie.unset("let_go")
+			if not e.tie.let_go.is_empty() and (not marching or BattleRetreat.separated(repo, state, code,
+					e.tie.let_go.filter(func(c: Variant) -> bool: return Units.can_fight(repo, state, String(c))))):
+				Regiment.edit_of(state, code).tie.unset("let_go")
 	var mine: Array = state.regiments.keys().filter(func(c: Variant) -> bool:
-		var tie: Regiment.BattleTie = state.regiments[c].tie_read()
-		return Units.can_fight(repo, state, String(c)) and not (tie.holds("let_go") or tie.holds("let_go_until")))
+		var tie: Regiment.BattleTie = state.regiments[c].tie
+		return Units.can_fight(repo, state, String(c)) and tie.let_go.is_empty() and tie.let_go_until < 0)
 	var theirs: Array = state.foes.keys().filter(func(c: Variant) -> bool:
-		var tie: Regiment.BattleTie = state.foes[c].tie_read()
-		return Units.can_fight(repo, state, String(c)) and not (tie.holds("let_go") or tie.holds("let_go_until")))
+		var tie: Regiment.BattleTie = state.foes[c].tie
+		return Units.can_fight(repo, state, String(c)) and tie.let_go.is_empty() and tie.let_go_until < 0)
 	mine.sort()
 	theirs.sort()
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
@@ -350,8 +350,8 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 			func(point: Vector2i) -> bool: return Units.within(at, point, reach)))
 		if near_ids.is_empty(): continue
 		var e := Units.record(state, code)
-		if not BattleSystem.battle_of(state, code).is_empty() or e.tie_read().battle_retreat \
-				or e.tie_read().holds("disengaging") or e.tie_read().holds("let_go_until") or BattleRetreat.homeward(state, code) or ArmyGround.seated_in(repo, state, code) != "":
+		if not BattleSystem.battle_of(state, code).is_empty() or e.tie.battle_retreat \
+				or e.tie.disengaging != 0 or e.tie.let_go_until >= 0 or BattleRetreat.homeward(state, code) or ArmyGround.seated_in(repo, state, code) != "":
 			continue
 		if posts == null:
 			posts = _siege_posts(repo, state)
@@ -393,8 +393,8 @@ static func _siege_posts(repo: DataRepository, state: GameState) -> Dictionary:
 ## free friend standing by it is not drawn into the battle.
 static func _holds_the_line(state: GameState, unit: String) -> bool:
 	var e := Units.record(state, unit)
-	var tie := e.tie_read() if e != null else Regiment.BattleTie.new()
-	return not (tie.battle_retreat or tie.holds("disengaging") or BattleRetreat.homeward(state, unit))
+	var tie := e.tie if e != null else Regiment.BattleTie.new()
+	return not (tie.battle_retreat or tie.disengaging != 0 or BattleRetreat.homeward(state, unit))
 
 
 ## What a start or a join reads of the battles, as one number: every battle whole, every unit
@@ -414,10 +414,7 @@ static func _fields_sig(repo: DataRepository, state: GameState) -> int:
 ## told of, which a refusal itself writes), its roster row, fit people, tasks and seat.
 static func _unit_sig(repo: DataRepository, state: GameState, code: String) -> int:
 	var entry := Units.record(state, code).clone() as Regiment
-	if entry.tie != null:
-		entry.tie.unset("contact_declined")
-		if entry.tie.to_dict().is_empty():
-			entry.tie = null   # a tie that held only the standoffs reads as none
+	entry.tie.unset("contact_declined")
 	return hash([code, entry.fingerprint(), Units.row(repo, code, state), ArmySystem.fit_count(repo, state, code),
 		state.unit_tasks.get(code, {}), ArmyGround.seated_in(repo, state, code)])
 
@@ -453,7 +450,7 @@ static func contact_skeleton_candidate(repo: DataRepository, state: GameState, p
 	# the side that marched into a standing enemy attacks: a column that halted
 	# in front of one today (halt_day, ArmyMarch.halt_before) did exactly that
 	var marched := pe.order == ArmySystem.ORDER_MARCH \
-		or pe.march_read().halt_day == state.absolute_day()
+		or pe.march.halt_day == state.absolute_day()
 	var player_attacks := crown_storms or (town == "" and marched \
 		and Units.record(state, f).order != ArmySystem.ORDER_MARCH)
 	var att: Array = [p] if player_attacks else [f]
@@ -470,10 +467,10 @@ static func contact_skeleton_candidate(repo: DataRepository, state: GameState, p
 		var entry := Units.record(state, actor)
 		var kind := String(entry.extra.get("battle_plan", "hold"))
 		var advanced := entry.order == ArmySystem.ORDER_MARCH \
-			or entry.march_read().halt_day == state.absolute_day()
+			or entry.march.halt_day == state.absolute_day()
 		if advanced or (crown_storms and actor == p):
 			kind = "attack"
-		if BattleRetreat.homeward(state, actor) or entry.tie_read().battle_retreat:
+		if BattleRetreat.homeward(state, actor) or entry.tie.battle_retreat:
 			kind = "retreat"
 		b["actions"][side] = {"kind": kind, "reason": Msg.make("battle.reason.advance_plan") if kind == "attack" else Msg.make("battle.reason.keep_distance")}
 	BattleRules.freeze(repo, state, b)
@@ -503,9 +500,9 @@ static func start_battle(repo: DataRepository, state: GameState, p: String, f: S
 	BattleDeployment.choose_ground(repo, state, b)
 	_contact_doctrine(repo, state, b)
 	var turn := ArmyGround.clearance_on(repo)   # the clearance's facing; none with the rule off
-	if not Units.record(state, p).tie_read().battle_retreat:
+	if not Units.record(state, p).tie.battle_retreat:
 		halt(state, p, Units.at_m(repo, state, f) if turn else Vector2i(-1, -1))
-	if not Units.record(state, f).tie_read().battle_retreat:
+	if not Units.record(state, f).tie.battle_retreat:
 		halt(state, f, Units.at_m(repo, state, p) if turn else Vector2i(-1, -1))
 	if BattleDeployment.standoff_on(repo, b):
 		b["deployed_day"] = state.absolute_day()   # the day of contact draws nobody up; the next prepare_day does
@@ -532,7 +529,7 @@ static func __way_between(repo: DataRepository, a: Vector2i, b: Vector2i) -> boo
 ## `fighters` (code -> BattleReport.identity) stands in for the battle that was not.
 static func _decline(state: GameState, p: String, f: String, b: Dictionary, reason: Variant, events: Array) -> void:
 	var today := state.absolute_day()
-	var seen: Dictionary = Regiment.edit_of(state, p).tie_part().contact_declined
+	var seen: Dictionary = Regiment.edit_of(state, p).tie.contact_declined
 	var last := int(seen.get(f, -2))
 	seen[f] = today
 	if last >= today - 1: return

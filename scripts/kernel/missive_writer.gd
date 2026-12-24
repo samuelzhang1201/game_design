@@ -256,7 +256,7 @@ static func left_unpaid(repo: DataRepository, state: GameState, family: String, 
 	var house := {"house": family}
 	var owed := 0
 	for code: String in sent:
-		owed += state.regiments[code].service_read().owed
+		owed += state.regiments[code].house_service.owed
 	return MissiveLog.make("left_unpaid", "truth", state.absolute_day(),
 		__house_subject(repo, state, family), Msg.make("letter.title.left_unpaid", house),
 		[MissiveLog.exact("regiments@" + family, Msg.make("letter.label.left_regiments", house), sent.size()),
