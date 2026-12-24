@@ -24,6 +24,7 @@ func fall(child: Map3DPiece, art: Dictionary, tune: Map3DDuelTune, battle := -1,
 	if clip == "":
 		child.build.node.queue_free()
 		return false
+	Map3DAnimator.by_hand(anim, false)  # he is no piece's any more
 	anim.set_meta("duel", true)  # nothing else plays a body
 	anim.set_meta("fallen", true)  # nor does a release give it back its piece's action
 	var body := Map3DFall.Body.new(child, anim.get_animation(clip).length)
