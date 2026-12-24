@@ -99,3 +99,47 @@ func test_the_camps_by_a_bay_do_not_send_a_column_the_long_way() -> void:
 			var at := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
 			assert_true(MapEconomy.is_dry(repo, at), "night %d of %s is on land" % [days, way])
 		assert_between(days, 2, promised + 1, "%s: promised %d days" % [way, promised])
+
+
+## The first point of the pack's sea that a march order takes: water, with a land cell near.
+func __water_by_the_shore(repo: DataRepository, from: Vector2) -> Vector2:
+	for step in range(1, 40):
+		for d in 16:
+			var at := from + Vector2(step, 0).rotated(TAU * d / 16.0)
+			if not MapEconomy.is_dry(repo, at) and MapEconomy.cell_at(repo, at) >= 0:
+				return at
+	return Vector2(-1, -1)
+
+
+func test_a_march_sent_to_the_water_ends_on_the_nearest_shore() -> void:
+	var repo := SuiteData.loaded()
+	var s := SuiteData.campaign(repo, 42)
+	var code := "kelvarn_1st_heavy_walbover_heavy"
+	var reg := Units.row(repo, code, s)
+	var wet := __water_by_the_shore(repo, ArmyRoute.position_of(repo, s, reg))
+	assert_gt(wet.x, 0.0, "premise: water near Walbover")
+	var end := ArmyRoute.march_end(repo, reg, wet)
+	assert_true(MapEconomy.is_dry(repo, end), "%s goes to %s, on land" % [wet, end])
+	var inset := repo.bal("army_march_shore_step_m") / ArmyRoute.metres_per_pack_px(repo)
+	for d in 64:
+		var near := wet + Vector2(maxf(0.0, wet.distance_to(end) - 2.0 * inset), 0).rotated(TAU * d / 64.0)
+		assert_false(MapEconomy.is_dry(repo, near), "no shore is nearer, %s" % near)
+	assert_eq(ArmyRoute.march_end(repo, reg, end), end, "a point on land stays")
+	assert_eq(ArmyRoute.march_end(repo, {"is_naval": "1"}, wet), wet, "and a fleet's")
+	assert_eq(ArmyRoute.march_end(repo, reg, Vector2(1, 1)), Vector2(1, 1), "and the open sea, which the order check refuses")
+
+
+func test_the_order_carries_the_shore_not_the_water() -> void:
+	var repo := SuiteData.loaded()
+	var s := SuiteData.campaign(repo, 42)
+	s.pending_event = {}
+	var code := "kelvarn_1st_heavy_walbover_heavy"
+	var reg := Units.row(repo, code, s)
+	var wet := __water_by_the_shore(repo, ArmyRoute.position_of(repo, s, reg))
+	var out := ActionSystem.new(repo).execute(ActionRequest.make("ARMY_MARCH",
+		{"regiment": code, "x": wet.x, "y": wet.y, "waypoints": [[wet.x, wet.y]]}), s)
+	assert_true(bool(out.get("ok", false)), str(out.get("error", "")))
+	var order := CourierSystem.march_order(CourierSystem.pending_for(s, code))
+	var end := ArmyRoute.pack_to_metres(repo, ArmyRoute.march_end(repo, reg, wet))
+	assert_eq(Vector2i(int(order.get("dest_x_m", 0)), int(order.get("dest_y_m", 0))), end)
+	assert_eq(MarchRoute.from_pairs(order.get("waypoints_m", [])), [end], "its waypoint too")

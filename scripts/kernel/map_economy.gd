@@ -147,6 +147,31 @@ static func is_dry_in(coasts: Array[Dictionary], p: Vector2) -> bool:
 			inside = not inside
 	return inside
 
+
+## `p` itself on dry ground; at sea near the land (cell_at still finds a cell) the nearest shore,
+## up to `inset_px` in from the line. Out at sea, where no land is near, `p` as it is.
+static func ashore(repo: DataRepository, p: Vector2, inset_px: float) -> Vector2:
+	if repo.coasts.is_empty() or is_dry(repo, p) or cell_at(repo, p) < 0:
+		return p
+	var line := p
+	var best := INF
+	for row: Dictionary in repo.coasts:
+		var loop: PackedVector2Array = row["polyline"]
+		for i in loop.size():
+			var q := Geometry2D.get_closest_point_to_segment(p, loop[i], loop[(i + 1) % loop.size()])
+			if p.distance_squared_to(q) < best:
+				best = p.distance_squared_to(q)
+				line = q
+	# straight on over the line; less far where the land is narrow
+	var inward := p.direction_to(line)
+	var inset := inset_px
+	for n in 8:
+		if is_dry(repo, line + inward * inset):
+			return line + inward * inset
+		inset *= 0.5
+	return line
+
+
 static func cell_polygon(repo: DataRepository, cell: Dictionary) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for v in (cell["vertex_ids"] as PackedInt32Array):
