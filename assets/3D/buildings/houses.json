@@ -328,6 +328,13 @@
   "source": "tools/map3d/build_town_houses.py",
   "tris": 3314
  },
+ "merchant_d": {
+  "footing_m": 18.0,
+  "footprint_m": 18.88,
+  "height_m": 24.2,
+  "source": "tools/map3d/merchant_d",
+  "tris": 4568
+ },
  "palace": {
   "footing_m": 28.92,
   "footprint_m": 110.0,
