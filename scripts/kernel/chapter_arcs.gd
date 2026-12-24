@@ -11,7 +11,13 @@ extends RefCounted
 ## month, so none is open after it. No random number.
 ##
 ## An ended story may have a scene of its own (data/story/arc_beats.csv): its branch opens
-## one, in the month the row names or the first after the ending, once.
+## one, in the month the row names or the first after the ending, once. The row whose arc
+## is `all` is the chapter's close: its branch opens once every story has ended and no beat
+## of the chain is still to come. That it has opened is read from the events themselves
+## (`event_state`), so the save keeps nothing more for it.
+
+## The arc of the row that waits for every story.
+const ALL := "all"
 
 
 static func settle_month(repo: DataRepository, state: GameState) -> void:
@@ -42,13 +48,34 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 static func __tell(repo: DataRepository, state: GameState) -> void:
 	for beat: Dictionary in repo.arc_beats:
 		var arc := String(beat["arc_id"])
-		if outcome_of(state, arc) == "" or state.arcs[arc].told > 0 or state.tick < int(beat["from_tick"]):
+		if state.tick < int(beat["from_tick"]):
+			continue
+		if arc == ALL:
+			if over(repo, state) and not __chain_goes_on(repo, state) and not __opened(repo, state, String(beat["branch"])):
+				EventEffects.apply("branch:" + String(beat["branch"]), state, repo)
+			continue
+		if outcome_of(state, arc) == "" or state.arcs[arc].told > 0:
 			continue
 		EventEffects.apply("branch:" + String(beat["branch"]), state, repo)
 		ChapterArc.edit_of(state, arc).tell(state.tick)
 
 
-## Whether the event is the scene of an ended story.
+## Whether a beat of the chain is to come in a later month. The war's beats are not the chain's.
+static func __chain_goes_on(repo: DataRepository, state: GameState) -> bool:
+	return state.event_state["scheduled"].any(func(entry: Dictionary) -> bool:
+		var event: Dictionary = repo.events_by_id.get(entry["event_id"], {})
+		return int(entry["due_tick"]) > state.tick and event.get("category", "") == "chapter" \
+			and not String(entry["event_id"]).begins_with(DefeatSystem.BEAT_PREFIX))
+
+
+## Whether one of the branch's beats waits for its council or has come before one.
+static func __opened(repo: DataRepository, state: GameState, branch: String) -> bool:
+	var known: Array = state.event_state["once"] + state.event_state["scheduled"].map(
+		func(entry: Dictionary) -> String: return entry["event_id"])
+	return known.any(func(event_id: String) -> bool: return repo.branch_opens(branch, event_id))
+
+
+## Whether the event is the scene of an ended story, or the first page of the chapter's close.
 static func is_beat(repo: DataRepository, event_id: String) -> bool:
 	return repo.arc_beats.any(func(beat: Dictionary) -> bool: return repo.branch_opens(String(beat["branch"]), event_id))
 

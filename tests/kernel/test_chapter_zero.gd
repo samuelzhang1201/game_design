@@ -45,9 +45,30 @@ const CROWD := "hungry_crowd"
 const VALLEY_ANSWERS := {"c0_38f": "fed", "c0_38fh": "fed", "c0_38g": "co_opted", "c0_38b": "co_opted",
 	"c0_38d": "co_opted", "c0_38s": "suppressed", "c0_38sh": "suppressed", "c0_38w": "suppressed"}
 
+## No path has more beats: 24 as far as the letter, and the five pages of the close.
+const LONGEST := 24 + 5
+
 ## The last beats built: their answers schedule nothing.
 const LAST := [GRAVESIDE, "c0_39", "c0_39c", "c0_39s", "c0_38f", "c0_38fh", "c0_38g", "c0_38b", "c0_38d",
-	"c0_38s", "c0_38sh", "c0_38w"]
+	"c0_38s", "c0_38sh", "c0_38w", "c0_40np", "c0_40ne", "c0_40ns"]
+
+## The chapter's close (C0-40), read behind the letter: page -> the facts it tells, "!" for
+## one it denies. How the king's brother and the war ended is not on the chain's paths, so
+## the walk takes each of their endings.
+const CLOSE := "c0_br_close"
+const TOWN_HELD := "town_held=main|reserve|raider"
+const BROTHERS_ENDS := [["arc:half_brother:reconciled"], ["arc:half_brother:crushed"], ["arc:half_brother:conceded"],
+	["arc:half_brother:marginalized", "arc1_marginalized"], ["arc:half_brother:marginalized"], ["arc:half_brother:unsettled"]]
+const WARS_ENDS := [["arc:spears:border_lost", TOWN_HELD], ["arc:spears:border_lost"], ["arc:spears:border_burned"],
+	["arc:spears:spears_turned"], ["arc:spears:spears_never_came"]]
+const CLOSE_TELLS := {"c0_40j": ["c0_end_just"], "c0_40c": ["c0_end_compromise"], "c0_40i": ["c0_end_iron"],
+	"c0_40w": ["c0_end_winter"], "c0_40tr": ["arc:half_brother:reconciled"], "c0_40tc": ["arc:half_brother:crushed"],
+	"c0_40tg": ["arc:half_brother:conceded"], "c0_40th": ["arc:half_brother:marginalized", "arc1_marginalized"],
+	"c0_40td": ["arc:half_brother:marginalized", "!arc1_marginalized"], "c0_40tu": ["arc:half_brother:unsettled"],
+	"c0_40vf": ["arc:hungry_crowd:fed"], "c0_40vg": ["arc:hungry_crowd:co_opted"], "c0_40vs": ["arc:hungry_crowd:suppressed"],
+	"c0_40wl": ["arc:spears:border_lost", TOWN_HELD], "c0_40wr": ["arc:spears:border_lost", "!" + TOWN_HELD],
+	"c0_40wb": ["arc:spears:border_burned"], "c0_40wt": ["arc:spears:spears_turned"], "c0_40wn": ["arc:spears:spears_never_came"],
+	"c0_40np": ["north_acknowledged"], "c0_40ne": ["emperor_answered"], "c0_40ns": ["letter_unanswered"]}
 
 ## C0-20's variants by the act close that earns each (§4), and the same with
 ## Ysolde sent north.
@@ -377,6 +398,9 @@ const PENDING_INSTALL: Array[String] = ["c0_20j", "c0_20jn", "c0_20c", "c0_20cn"
 	"c0_23", "c0_23c", "c0_23p", "c0_24", "c0_24w", "c0_27", "c0_27w", "c0_32", "c0_32c", "c0_32q",
 	"c0_36", "c0_36k", "c0_37", "c0_37s",
 	"c0_38f", "c0_38fh", "c0_38g", "c0_38b", "c0_38d", "c0_38s", "c0_38sh", "c0_38w",
+	"c0_40j", "c0_40c", "c0_40i", "c0_40w", "c0_40tr", "c0_40tc", "c0_40th", "c0_40td", "c0_40tg", "c0_40tu",
+	"c0_40vf", "c0_40vg", "c0_40vs", "c0_40wl", "c0_40wr", "c0_40wb", "c0_40wt", "c0_40wn",
+	"c0_40np", "c0_40ne", "c0_40ns",
 	"war_03w", "war_03h", "war_03r", "war_03ws", "war_03hs", "war_03rs",
 	"war_04l", "war_04s", "war_04b", "war_04p", "war_04tk", "war_04tn", "war_04tm", "war_04t", "war_04q", "war_05"]
 
@@ -1307,7 +1331,7 @@ func __expect(right: bool, fault: String, road: String) -> void:
 ## led here, for a fault to name.
 func _walk(event_id: String, facts: Dictionary, road: String, bond_kept: bool, s: GameState,
 		walked: Dictionary, depth: int) -> int:
-	if depth >= 24:
+	if depth >= LONGEST:
 		fail_test("the chain runs longer than the chapter can, at " + event_id)
 		return 0
 	var kept := {}
@@ -1321,7 +1345,7 @@ func _walk(event_id: String, facts: Dictionary, road: String, bond_kept: bool, s
 		return int(walked[here])
 	visited[event_id] = true
 	var flags := Facts.new(kept, asked.get_or_add(event_id, {}))
-	var says := _false_for(event_id, flags) if not event_id.begins_with("c0_3") else __false_after(event_id, flags)
+	var says := _false_for(event_id, flags) if event_id < DEATH else __false_after(event_id, flags)
 	__expect(says == "", "%s says %s" % [event_id, says], road)
 	__expect(not knife_beats.has(event_id) or event_id in ["c0_04s", "c0_04a"] or flags.has("c0_attempt"),
 		event_id + " speaks of the knife", road)
@@ -1373,7 +1397,9 @@ func _walk(event_id: String, facts: Dictionary, road: String, bond_kept: bool, s
 		__expect(nexts.size() == ways, "%s leads to %s, not to %d" % [answer, nexts.keys(), ways], road)
 		__expect(nexts.has("") == (event_id in GAPS), answer + " may bring no sermon", road)
 		__expect(next_flags.has("then:" + DEATH) == (event_id in GAPS or event_id in PREACHED), answer + " and Malvern's death", road)
-		if event_id in LAST:
+		if event_id in LETTERS:
+			closed += __walk_the_close(event_id, next_flags, way, bond_kept, s, walked, depth)
+		elif event_id in LAST:
 			closed += 1
 		__expect(beside == (event_id in GAPS), answer + " and the counting-house", road)
 		if beside:
@@ -1405,6 +1431,25 @@ func _walk(event_id: String, facts: Dictionary, road: String, bond_kept: bool, s
 	__expect(offered > 0, event_id + " offers nothing in this state", road)
 	walked[here] = closed
 	return closed
+
+## The close behind the letter, for every way the three stories can have ended by then.
+func __walk_the_close(letter: String, flags: Facts, way: String, bond_kept: bool, s: GameState,
+		walked: Dictionary, depth: int) -> int:
+	var closed := 0
+	var to: Dictionary = leads.get_or_add(letter, {})
+	for valley: String in __endings_open_to(flags, s):
+		for brother: Array in BROTHERS_ENDS:
+			for war: Array in WARS_ENDS:
+				var told := Facts.new(flags.known.merged({"arc:%s:%s" % [CROWD, valley]: true}), flags.asked)
+				for fact: String in brother + war:
+					told.known[fact] = true
+				for rule: Dictionary in data.chapter_branches[CLOSE]:
+					if _holds(String(rule["requires"]), told, bond_kept, s):
+						to[rule["event_id"]] = true
+						closed += _walk(rule["event_id"], told.known, way, bond_kept, s, walked, depth + 1)
+						break
+	return closed
+
 
 ## The outcomes the hungry crowd's story can still come to on this path: those of its rules
 ## whose flags stand, whatever the realm's figures turn out to be.
@@ -1563,6 +1608,9 @@ func __false_after(event_id: String, flags: Facts) -> String:
 			return "the people carried the gap themselves"
 	if event_id in VALLEY_ANSWERS:
 		return __valley_told_wrong(event_id, flags)
+	for fact: String in CLOSE_TELLS.get(event_id, []):
+		if flags.has(fact.trim_prefix("!")) == fact.begins_with("!"):
+			return fact
 	if event_id in LETTERS:
 		if (event_id == "c0_39s") != flags.has("war_silver_found"):
 			return "they have both seen the war chest"
@@ -1726,6 +1774,8 @@ func _holds(expr: String, flags: Facts, bond_kept: bool, s: GameState) -> bool:
 			got = flags.has(c.substr(5))
 		elif c.begins_with("arc="):
 			got = flags.has("arc:" + c.substr(4))
+		elif c.begins_with("town_held="):
+			got = flags.has(c)
 		elif c.begins_with("seat_filled="):
 			got = not flags.has("gone:char_" + c.substr(12))
 		elif c.begins_with("trait_of=") or c.begins_with("lord_civil") or c.begins_with("law"):
