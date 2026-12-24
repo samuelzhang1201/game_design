@@ -117,8 +117,8 @@ func resolve_day(state: GameState, close_month := false, parts := 0) -> Day:
 		return _resolve_legacy_day(state, close_month)
 	if state.day_resolution.is_empty():
 		var reorg := MilitaryReorganization.reconcile(data, state)
-		if reorg.get("status", "error") == "error":
-			return Day.stopped(reorg.get("error", Msg.diag("tick_engine.military_unreconciled")))
+		if not reorg.is_ok():
+			return Day.stopped(reorg.error)
 		state.day_resolution = DayResolution.begin(state.day,
 			close_month or state.day >= Calendar.DAYS_PER_TICK, state.absolute_day(), int(data.bal("battle_substeps")))
 	var tx := state.day_resolution
@@ -163,8 +163,8 @@ func __run_phases(state: GameState, parts: int) -> Day:
 	out.report = last_month_report
 	state.day_resolution = {}
 	var organization := MilitaryReorganization.reconcile(data, state)
-	if organization.get("status", "error") == "error":
-		return Day.stopped(organization.get("error", Msg.diag("tick_engine.military_unreconciled")))
+	if not organization.is_ok():
+		return Day.stopped(organization.error)
 	return out
 
 
@@ -523,8 +523,8 @@ func _resolve_legacy_day(state: GameState, _close_month := false) -> Day:
 	out.report = report
 	state.day_resolution = {}
 	var organization := MilitaryReorganization.reconcile(data, state)
-	if organization.get("status", "error") == "error":
-		return Day.stopped(organization.get("error", Msg.diag("tick_engine.military_unreconciled")))
+	if not organization.is_ok():
+		return Day.stopped(organization.error)
 	return out
 
 

@@ -494,9 +494,9 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			effects.append(Effect.Note.new("army", Msg.make("outcome.king.withdraws")))
 		"ARMY_RECRUIT":
 			var form := RecruitmentProject.Request.of(req.params)
-			var why: Variant = RecruitmentSystem.recruit(data, state, form)
-			if not Msg.is_ok(why):
-				return OrderOutcome.refused(req.action_code, why)
+			var enlisted := RecruitmentSystem.recruit(data, state, form)
+			if not enlisted.is_ok():
+				return OrderOutcome.refused(req.action_code, enlisted.error)
 			effects.append(RecruitmentSystem.paid_for(state, form).payment.clone())
 		"LEVY_RAISE":
 			_apply(state, effects, "army_quality", data.bal("levy_army_gain"), Msg.make("outcome.levy.drilled"))
