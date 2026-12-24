@@ -23,8 +23,8 @@ func _near(code: String) -> Vector2:
 
 
 func test_review_lists_each_draft_with_its_cost_and_the_total() -> void:
-	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
-	session.run(&"plant_draft", [codes[1], "garrison", Vector2.ZERO])
+	session.run(&"plant_draft", [codes[0], WarDraft.march(session.kernel.data, _near(codes[0]))])
+	session.run(&"plant_draft", [codes[1], WarDraft.halt()])
 	var r: Dictionary = session.kernel.query(&"review_drafts")
 	assert_eq((r["lines"] as Array).size(), 2)
 	assert_eq(String(r["lines"][0]["code"]), codes[0], "in code order")
@@ -38,7 +38,7 @@ func test_review_lists_each_draft_with_its_cost_and_the_total() -> void:
 
 
 func test_the_review_spends_nothing() -> void:
-	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
+	session.run(&"plant_draft", [codes[0], WarDraft.march(session.kernel.data, _near(codes[0]))])
 	var chest: float = session.kernel.state.metrics["treasury"]
 	var riders := session.kernel.state.couriers.size()
 	session.kernel.query(&"review_drafts")
@@ -47,8 +47,8 @@ func test_the_review_spends_nothing() -> void:
 
 
 func test_deploy_runs_every_draft_once_as_its_real_order() -> void:
-	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
-	session.run(&"plant_draft", [codes[1], "garrison", Vector2.ZERO])
+	session.run(&"plant_draft", [codes[0], WarDraft.march(session.kernel.data, _near(codes[0]))])
+	session.run(&"plant_draft", [codes[1], WarDraft.halt()])
 	var total := int(session.kernel.query(&"review_drafts")["total"])
 	var chest: float = session.kernel.state.metrics["treasury"]
 	var riders := session.kernel.state.couriers.size()
@@ -61,7 +61,7 @@ func test_deploy_runs_every_draft_once_as_its_real_order() -> void:
 
 
 func test_a_deployed_draft_does_not_say_it_was_set_aside() -> void:
-	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
+	session.run(&"plant_draft", [codes[0], WarDraft.march(session.kernel.data, _near(codes[0]))])
 	var heard: Array = []
 	var listen := func(m: Dictionary) -> void: heard.append(Words.text(session.kernel.data, session.kernel.state, m))
 	session.news_published.connect(listen)
@@ -72,8 +72,8 @@ func test_a_deployed_draft_does_not_say_it_was_set_aside() -> void:
 
 
 func test_what_the_chest_cannot_pay_stays_a_draft_with_its_reason() -> void:
-	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
-	session.run(&"plant_draft", [codes[1], "march", _near(codes[1])])
+	session.run(&"plant_draft", [codes[0], WarDraft.march(session.kernel.data, _near(codes[0]))])
+	session.run(&"plant_draft", [codes[1], WarDraft.march(session.kernel.data, _near(codes[1]))])
 	var one := int(session.kernel.query(&"review_drafts")["lines"][0]["gold"])
 	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = float(one))   # enough for the first only
 	var r: Dictionary = session.kernel.query(&"review_drafts")
@@ -84,12 +84,12 @@ func test_what_the_chest_cannot_pay_stays_a_draft_with_its_reason() -> void:
 	assert_eq(out["sent"], [codes[0]])
 	assert_true((out["refused"] as Dictionary).has(codes[1]))
 	assert_eq(WarDrafts.codes(session.kernel.state), [codes[1]])
-	assert_ne(WarDrafts.of(session.kernel.state, codes[1])["refused"], Msg.ok())
+	assert_ne(WarDrafts.of(session.kernel.state, codes[1]).refused, Msg.ok())
 
 
 func test_discard_and_strike() -> void:
-	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
-	session.run(&"plant_draft", [codes[1], "garrison", Vector2.ZERO])
+	session.run(&"plant_draft", [codes[0], WarDraft.march(session.kernel.data, _near(codes[0]))])
+	session.run(&"plant_draft", [codes[1], WarDraft.halt()])
 	session.run(&"strike_draft", [codes[0]])
 	assert_eq(WarDrafts.codes(session.kernel.state), [codes[1]])
 	session.run(&"discard_drafts")
@@ -98,16 +98,16 @@ func test_discard_and_strike() -> void:
 
 func test_every_writer_tells_the_screens() -> void:
 	var tally := EventTally.new(session).watch(&"revision", false)
-	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
+	session.run(&"plant_draft", [codes[0], WarDraft.march(session.kernel.data, _near(codes[0]))])
 	session.run(&"strike_draft", [codes[0]])
-	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
+	session.run(&"plant_draft", [codes[0], WarDraft.march(session.kernel.data, _near(codes[0]))])
 	session.run(&"discard_drafts")
 	assert_eq(tally.count(&"revision"), 4)
 
 
 func test_a_seal_of_many_drafts_tells_the_screens_once() -> void:
-	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
-	session.run(&"plant_draft", [codes[1], "garrison", Vector2.ZERO])
+	session.run(&"plant_draft", [codes[0], WarDraft.march(session.kernel.data, _near(codes[0]))])
+	session.run(&"plant_draft", [codes[1], WarDraft.halt()])
 	var tally := EventTally.new(session).watch(&"revision", false)
 	var sealed: Dictionary = session.run(&"deploy_drafts")
 	assert_eq((sealed["sent"] as Array).size(), 2)
@@ -120,12 +120,14 @@ func test_a_draft_with_a_new_load_seals_the_load_then_the_march() -> void:
 	var code := String(codes[0])
 	var carry := ArmyStores.carry_of(session.kernel.data, session.kernel.state.regiments[code])
 	var other := 30 if carry != 30 else 10
-	session.run(&"plant_draft", [code, "march", _near(code)])
+	session.run(&"plant_draft", [code, WarDraft.march(session.kernel.data, _near(code))])
 	var plain := int(session.kernel.query(&"review_drafts")["lines"][0]["gold"])
 	var wp := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code)) + Vector2(8, 4)
 	if MapEconomy.cell_at(session.kernel.data, wp) < 0:
 		wp = _near(code)
-	session.run(&"plant_draft", [code, "march", _near(code), [wp], other])
+	var loaded := WarDraft.march(session.kernel.data, _near(code), [wp])
+	loaded.carry(other)
+	session.run(&"plant_draft", [code, loaded])
 	var line: Dictionary = session.kernel.query(&"review_drafts")["lines"][0]
 	assert_eq(line["refusal"], Msg.ok())
 	assert_gt(int(line["gold"]), plain, "the load's own order is counted too")

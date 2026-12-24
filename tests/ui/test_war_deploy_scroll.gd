@@ -25,8 +25,8 @@ func before_each() -> void:
 
 
 func _draft(i: int) -> void:
-	session.run(&"plant_draft", [codes[i], "march", ArmyRoute.position_of(session.kernel.data, session.kernel.state,
-		Units.row(session.kernel.data, codes[i], session.kernel.state)) + Vector2(12, 0)])
+	session.run(&"plant_draft", [codes[i], WarDraft.march(session.kernel.data, ArmyRoute.position_of(session.kernel.data, session.kernel.state,
+		Units.row(session.kernel.data, codes[i], session.kernel.state)) + Vector2(12, 0))])
 
 
 func test_the_button_is_grey_without_drafts() -> void:
@@ -123,7 +123,7 @@ func test_a_seal_in_flight_never_sends_another_reigns_drafts() -> void:
 	session.run(&"start_campaign", [45])   # a load or restart under the flying envelope
 	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	var other := String(codes[0])
-	session.run(&"plant_draft", [other, "garrison", Vector2.ZERO])
+	session.run(&"plant_draft", [other, WarDraft.halt()])
 	var riders := session.kernel.state.couriers.size()
 	await wait_seconds(session.kernel.data.bal("war_deploy_wax_s") + session.kernel.data.bal("war_deploy_press_s")
 		+ session.kernel.data.bal("war_deploy_roll_s") + session.kernel.data.bal("missive_seal_s") + session.kernel.data.bal("missive_fly_s") + 0.6)
@@ -164,7 +164,9 @@ func test_a_draft_with_a_supply_town_counts_its_courier_and_sends_it_first() -> 
 	assert_ne(town, "", "some town supplies a march next door")
 	_draft(0)
 	var plain := int(session.kernel.query(&"review_drafts")["lines"][0]["gold"])
-	session.run(&"plant_draft", [code, "march", here + Vector2(12, 0), [], -1, town, 1000])
+	var supplied := WarDraft.march(session.kernel.data, here + Vector2(12, 0))
+	supplied.supply_from(town, 1000)
+	session.run(&"plant_draft", [code, supplied])
 	var line: Dictionary = session.kernel.query(&"review_drafts")["lines"][0]
 	assert_eq(String(line["supply_town"]), town)
 	assert_string_contains(WarDeployScroll.line_words(session.kernel.data, session.kernel.state, line), String(session.kernel.data.burgs[town]["label"]))

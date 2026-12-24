@@ -132,7 +132,7 @@ func unroll() -> void:
 static func line_words(data: DataRepository, state: GameState, l: Dictionary) -> String:
 	var who := String(Units.row(data, String(l["code"]), state).get("label", l["code"]))
 	var text := Words.say(data, state, "ui.war.deploy.march", {"who": who, "place": Intel.place_label(data, state, l["dest_px"])}) \
-		if String(l["order"]) == WarDrafts.MARCH else Words.say(data, state, "ui.war.deploy.halt", {"who": who})
+		if String(l["order"]) == WarDraft.MARCH else Words.say(data, state, "ui.war.deploy.halt", {"who": who})
 	var town := String(l.get("supply_town", ""))
 	if town != "":
 		text += Words.say(data, state, "ui.war.deploy.supplied_from", {"town": town})

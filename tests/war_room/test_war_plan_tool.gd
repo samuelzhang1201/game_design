@@ -167,9 +167,10 @@ func test_undo_is_capped() -> void:
 
 func test_undo_holds_plans_and_drafts_in_one_stack() -> void:
 	tool.remember(_plans(1))
-	tool.remember_drafts({"u1": {}}, {"u1": {"order": "march"}})
-	var now := func(e: Dictionary) -> Dictionary: return {"drafts": {"u1": {"order": "march"}}} if e.has("drafts") else {"plans": _plans(2)}
-	assert_eq(tool.undo(now), {"drafts": {"u1": {}}, "expect": {"u1": {"order": "march"}}})
+	var halt := WarDraft.halt()
+	tool.remember_drafts({"u1": null}, {"u1": halt})
+	var now := func(e: Dictionary) -> Dictionary: return {"drafts": {"u1": halt}} if e.has("drafts") else {"plans": _plans(2)}
+	assert_eq(tool.undo(now), {"drafts": {"u1": null}, "expect": {"u1": halt}})
 	assert_eq(_rev(tool.undo(now)), 1)
 	assert_eq(_rev(tool.redo(now)), 2)
 
@@ -183,7 +184,7 @@ func test_a_new_state_empties_the_stacks() -> void:
 
 func test_a_step_that_no_longer_holds_is_dropped() -> void:
 	tool.remember(_plans(1))
-	tool.remember_drafts({"u1": {}}, {"u1": {"order": "march"}})
+	tool.remember_drafts({"u1": null}, {"u1": WarDraft.halt()})
 	var never := func(_e: Dictionary) -> bool: return false
 	assert_eq(tool.undo(_same, never), {"stale": true}, "the step is dropped, said stale")
 	assert_eq(tool.redo(_same), {}, "a dropped step leaves no redo")

@@ -378,7 +378,7 @@ var couriers: Array = []
 var next_courier_id := 0
 ## The WAR ROOM's pencilled orders
 ## (WarDrafts): regiment code -> {order, dest_x_m, dest_y_m, tick, day, refused}.
-var war_drafts: Dictionary = {}
+var war_drafts: Dictionary[String, WarDraft] = {}
 ## The WAR ROOM's plans (WarPlans): the player's own paper — supposed enemy
 ## pieces and the staff's strokes, in whole metres; no kernel rule reads
 ## them.
@@ -553,7 +553,7 @@ func to_dict() -> Dictionary:
 		"foe_next_id": encode_values(foe_next_id),
 		"army_roster": army_roster.duplicate(true), "town_seat": town_seat.duplicate(true),
 		"couriers": encode_values(couriers.duplicate(true)),
-		"war_drafts": encode_values(war_drafts.duplicate(true)),
+		"war_drafts": encode_values(StateRecord.save_table(war_drafts)),
 		# whole numbers and the player's own words only: written plain, so a
 		# name shaped like the codec's "i5" stays a name (whole reads it back)
 		"war_plans": war_plans.to_dict(),
@@ -585,7 +585,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
-const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "arcs", "war_plans", "ai_hosts"]
+const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "arcs", "war_drafts", "war_plans", "ai_hosts"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -834,7 +834,7 @@ static func from_dict(d: Dictionary) -> GameState:
 		if c.has("order") and not c.has("orders"):
 			c["orders"] = [c["order"]]
 		c.erase("order")
-	s.war_drafts = decode_values(d.get("war_drafts", {}))
+	StateRecord.load_table(decode_values(d.get("war_drafts", {})), s.war_drafts)
 	# Saves from before the plans carry none.
 	s.war_plans.read(whole(d.get("war_plans", {})))
 	s.next_courier_id = int(decode_values(d.get("next_courier_id", 0)))

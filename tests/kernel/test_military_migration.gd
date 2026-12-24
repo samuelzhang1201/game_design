@@ -344,7 +344,7 @@ func test_main_split_preserves_first_id_inventory_and_typed_references() -> void
 	var f := _compat_fixture(601, 2)
 	var s: GameState = f.state
 	s.battles = [{"att": ["saved"], "def": [], "id": 7, "ended": true}]
-	s.war_drafts = {"saved": {"order": "halt"}}
+	s.war_drafts = {"saved": WarDraft.halt()}
 	s.law_in_force = {"unit:saved": {"camp": {"value": "on"}}}
 	s.supply_lines = {"saved": {"fee_milli": 13, "m_bought": {"house": 7}}}
 	s.couriers = [{"id": 2, "target": "saved", "orders": [{"action_code": "ARMY_HALT", "regiment": "saved"}], "kind": "ordinary"}]
