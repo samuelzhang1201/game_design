@@ -53,11 +53,24 @@ func test_contact_plan_partitions_the_pivot() -> void:
 	var legs := Loco.expand(Loco.load_plan(_plan), 45000000)
 	assert_eq(legs.size(), 2)
 	for hip: String in legs:
-		var intervals: Array = legs[hip].intervals
+		var intervals := legs[hip].intervals
 		assert_eq(intervals[0].t0, 0.0, hip)
 		assert_eq(intervals[-1].t1, 1.0, hip)
 		for i: int in range(1, intervals.size()):
 			assert_eq(intervals[i].t0, intervals[i - 1].t1, "%s gap at %d" % [hip, i])
+
+
+func test_a_plan_file_that_lacks_a_value_is_refused_by_name() -> void:
+	# Otherwise the arm's first turn stops on a script error that does not say which file or value.
+	var file := FileAccess.get_file_as_string(_plan)
+	for row: Array in [["plan", "march_phase"], ["bone", "local"], ["rest leg", "pole"], ["leg", "toe_bind"], ["swing", "future"]]:
+		var raw: Dictionary = JSON.parse_string(file)
+		(({"plan": raw, "bone": raw.rest.bones[1], "rest leg": raw.rest.legs[1], "leg": raw.legs[1],
+			"swing": raw.legs[1].swings[0]} as Dictionary)[row[0]] as Dictionary).erase(row[1])
+		var plan := Loco.read_plan(raw)
+		assert_eq(plan.error, "the plan's %s has no %s" % row)
+		assert_eq(Loco.prepared(plan, _player, _skeleton, "PIVOT_RIGHT", 90000000).error, plan.error, "no turn is made on it")
+	assert_eq(Loco.read_plan(JSON.parse_string(file)).error, "")
 
 
 func test_ninety_degrees_reproduces_the_installed_clips() -> void:

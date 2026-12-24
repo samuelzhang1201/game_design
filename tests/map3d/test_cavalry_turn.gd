@@ -27,7 +27,7 @@ func before_all() -> void:
 	_patches = bound.patches
 	_stand = bound.stand
 	_march = Shell.locals(_player, _sk, "MARCH", Horse.load_plan(PLAN).march_phase * _player.get_animation("MARCH").length,
-		_rest.bones)
+		Horse.binds_of(_rest))
 
 
 func after_all() -> void:

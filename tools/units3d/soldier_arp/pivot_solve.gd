@@ -23,32 +23,51 @@ func _array(t: Transform3D) -> Array:
 		[t.basis.x.z, t.basis.y.z, t.basis.z.z, t.origin.z], [0.0, 0.0, 0.0, 1.0]]
 
 
-func _decode_pose(p: Dictionary) -> void:
+func _pose(p: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
 	for n: String in p:
-		p[n] = _transform(p[n])
+		out[n] = _transform(p[n])
+	return out
 
 
-func _decode(f: Dictionary) -> void:
-	for bone: Dictionary in f.rest.bones:
-		bone.local = _transform(bone.local)
-	_decode_pose(f.pose)
-	_decode_pose(f.transition.entry_pose)
-	_decode_pose(f.transition.exit_pose)
-	for reference: Dictionary in f.reference_poses:
-		_decode_pose(reference)
-	for leg: Dictionary in f.rest.legs:
-		leg.pole = _vector(leg.pole)
-	for hip: String in f.contacts.legs:
-		var c: Dictionary = f.contacts.legs[hip]
-		c.sole_bind = _transform(c.sole_bind)
-		c.toe_bind = _transform(c.toe_bind)
-		for interval: Dictionary in c.intervals:
-			interval.point_from = _vector(interval.point_from)
-			interval.point_to = _vector(interval.point_to)
-			for n: String in ["sole_from", "sole_to", "toe_from", "toe_to"]:
-				interval[n] = _basis(interval[n])
-	for n: String in ["duration_q", "yaw0_udeg", "turn_udeg"]:
-		f.op[n] = int(f.op[n])
+func _rest(raw: Dictionary) -> Pivot.Rest:
+	var out := Pivot.Rest.new()
+	for bone: Dictionary in raw.bones:
+		out.bones.append(Pivot.Bone.new(bone.name, bone.parent, _transform(bone.local)))
+	for row: Dictionary in raw.legs:
+		var leg := Pivot.Leg.new()
+		for n: String in ["hip", "knee", "ankle", "toe", "min_knee_rad", "max_knee_rad"]:
+			leg.set(n, row[n])
+		leg.pole = _vector(row.pole)
+		leg.followers.assign(row.followers)
+		out.legs.append(leg)
+	return out
+
+
+func _operation(raw: Dictionary) -> Pivot.Operation:
+	var out := Pivot.Operation.new()
+	out.duration_q = int(raw.duration_q)
+	out.yaw0_udeg = int(raw.yaw0_udeg)
+	out.turn_udeg = int(raw.turn_udeg)
+	out.march_entry_phase = raw.march_entry_phase
+	out.march_exit_phase = raw.march_exit_phase
+	return out
+
+
+func _goals(raw: Dictionary) -> Pivot.Goals:
+	var out := Pivot.Goals.new()
+	out.march_entry_phase = raw.march_entry_phase
+	out.march_exit_phase = raw.march_exit_phase
+	for hip: String in raw.legs:
+		var c: Dictionary = raw.legs[hip]
+		var foot := Pivot.Foot.new()
+		foot.sole_bind = _transform(c.sole_bind)
+		foot.toe_bind = _transform(c.toe_bind)
+		for at: Dictionary in c.intervals:
+			foot.intervals.append(Pivot.Interval.new(at.t0, at.t1, at.kind, _vector(at.point_from), _vector(at.point_to),
+				_basis(at.sole_from), _basis(at.sole_to), _basis(at.toe_from), _basis(at.toe_to)))
+		out.legs[hip] = foot
+	return out
 
 
 func _initialize() -> void:
@@ -57,15 +76,15 @@ func _initialize() -> void:
 	var report: Dictionary = {"input_sha256": FileAccess.get_sha256(args[0]),
 		"helper_sha256": FileAccess.get_sha256("res://scripts/map3d/map3d_infantry_pivot.gd"), "cases": []}
 	for f: Dictionary in input.cases:
-		_decode(f)
-		var row: Dictionary = {"turn_udeg": f.op.turn_udeg, "march_entry_phase": f.op.march_entry_phase,
-			"march_exit_phase": f.op.march_exit_phase, "frames": [], "failures": []}
+		var rest := _rest(f.rest)
+		var op := _operation(f.op)
+		var goals := _goals(f.contacts)
+		var ends := Pivot.Ends.new(_pose(f.transition.entry_pose), _pose(f.transition.exit_pose))
+		var row: Dictionary = {"turn_udeg": op.turn_udeg, "march_entry_phase": op.march_entry_phase,
+			"march_exit_phase": op.march_exit_phase, "frames": [], "failures": []}
 		for index: int in f.phases.size():
 			var phase: float = f.phases[index]
-			f.pose = f.reference_poses[index]
-			f.op.phase = phase
-			f.op.current_yaw_udeg = fposmod(float(f.op.yaw0_udeg) + float(f.op.turn_udeg) * phase, 360000000.0)
-			var result := Pivot.sample_transition(f.rest, f.pose, f.op, f.contacts, f.transition)
+			var result := Pivot.sample_transition(rest, _pose(f.reference_poses[index]), op.at(phase), goals, ends)
 			if not result.ok:
 				row.failures.append({"phase": phase, "reason": result.reason})
 				continue
@@ -74,6 +93,6 @@ func _initialize() -> void:
 				poses[n] = _array(result.pose[n])
 			row.frames.append({"phase": phase, "pose": poses})
 		report.cases.append(row)
-		print("PIVOT_SOLVE_CASE ", f.op.turn_udeg, " frames=", row.frames.size(), " failures=", row.failures.size())
+		print("PIVOT_SOLVE_CASE ", op.turn_udeg, " frames=", row.frames.size(), " failures=", row.failures.size())
 	FileAccess.open(args[1], FileAccess.WRITE).store_string(JSON.stringify(report, "", true, true))
 	quit()
