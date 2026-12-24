@@ -180,8 +180,8 @@ func _offer_battle_event(state: GameState, tx: Dictionary, id: int) -> Progress:
 		if not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == event.token):
 			journal["battles"].append({"kind": "battle_event", "battle_id": id,
 				"token": event.token, "event_id": event.event_id, "receipt": event.receipt.duplicate(true),
-				"unit": event.unit, "att": battle.get("att", []).duplicate(), "def": battle.get("def", []).duplicate(),
-				"town": battle.get("town", ""), "place_x_m": battle.get("place_x_m", 0), "place_y_m": battle.get("place_y_m", 0)})
+				"unit": event.unit, "att": battle.att.duplicate(), "def": battle.def.duplicate(),
+				"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y})
 		tx["pending_decision"] = {}
 	return offer
 
@@ -198,14 +198,14 @@ func _offer_parley(state: GameState, tx: Dictionary, id: int) -> Progress:
 		return offer
 	if offer.status == Progress.COMPLETE:
 		var battle := BattleSystem.battle_by_id(state, id)
-		var token := String(battle["rites"]["token"])
+		var token := String(battle.talk.rites["token"])
 		var journal: Dictionary = tx["journal"]
 		(journal["battles"] as Array).append_array(offer.events)
 		if BattleParley.is_news(offer.duel) and not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == token):
 			var line: Dictionary = offer.duel
 			line.merge({"kind": "duel", "battle_id": id, "token": token, "crown_side": BattleParley.crown_side(state, battle),
-				"att": battle.get("att", []).duplicate(), "def": battle.get("def", []).duplicate(),
-				"town": battle.get("town", ""), "place_x_m": battle.get("place_x_m", 0), "place_y_m": battle.get("place_y_m", 0)}, true)
+				"att": battle.att.duplicate(), "def": battle.def.duplicate(),
+				"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y}, true)
 			journal["battles"].append(line)
 		tx["pending_decision"] = {}
 	return offer
@@ -401,8 +401,8 @@ func _resolve_battles(state: GameState, tx: Dictionary, in_parts := false) -> Pr
 				return Progress.new(Progress.BLOCKED, tx["pending_decision"])
 		if String(tx.get("battle_step", "")) != "fighting":
 			var ids: Array = []
-			for battle: Dictionary in state.battles:
-				var id := int(battle["id"])
+			for battle: Battle in state.battles:
+				var id := int(battle.id)
 				if not id in (tx.get("over_battle_ids", []) as Array) \
 						and not id in (tx.get("processed_battle_ids", []) as Array):
 					ids.append(id)
@@ -436,8 +436,8 @@ func _resolve_battles(state: GameState, tx: Dictionary, in_parts := false) -> Pr
 			if in_parts and index + 1 < (tx["battle_ids"] as Array).size():
 				return Progress.new(Progress.RUNNING)
 		if not (tx["over_battle_ids"] as Array).is_empty():
-			state.battles = state.battles.filter(func(b: Dictionary) -> bool:
-				return not int(b["id"]) in (tx["over_battle_ids"] as Array))
+			state.battles = state.battles.filter(func(b: Battle) -> bool:
+				return not b.id in (tx["over_battle_ids"] as Array))
 		tx["battle_ids"] = []
 		tx["battle_index"] = 0
 		tx["battle_step"] = ""
@@ -465,7 +465,7 @@ func _resolve_legacy_day(state: GameState, _close_month := false) -> Day:
 		journal["works"] = _before_battles(state, journal)
 		_capture_day(journal)
 		journal["battles"] = BattleContacts.prepare_day(data, state)
-		tx["battle_ids"] = state.battles.map(func(b: Dictionary) -> int: return int(b["id"]))
+		tx["battle_ids"] = state.battles.map(func(b: Battle) -> int: return b.id)
 		tx["battle_ids"].sort()
 		tx["phase"] = "encounters"
 	if tx["phase"] == "encounters":
@@ -493,8 +493,8 @@ func _resolve_legacy_day(state: GameState, _close_month := false) -> Day:
 				if not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == event.token):
 					journal["battles"].append({"kind": "battle_event", "battle_id": id,
 						"token": event.token, "event_id": event.event_id, "receipt": event.receipt.duplicate(true),
-						"unit": event.unit, "att": battle.get("att", []).duplicate(), "def": battle.get("def", []).duplicate(),
-						"town": battle.get("town", ""), "place_x_m": battle.get("place_x_m", 0), "place_y_m": battle.get("place_y_m", 0)})
+						"unit": event.unit, "att": battle.att.duplicate(), "def": battle.def.duplicate(),
+						"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y})
 				tx["pending_decision"] = {}
 			var step := BattleSystem.step_battle(data, state, id)
 			if not step.is_ok():

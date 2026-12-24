@@ -37,7 +37,7 @@ static func step(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, p
 		if ride.t >= ride.ends or ride.t < 0.0:
 			__end(piece)
 	if not game.settling():
-		for battle: Dictionary in state.battles:
+		for battle: Battle in state.battles:
 			__set_out(ctx, cam, game, pieces, battle, today, share * day_s)
 	if not riding.is_empty() or not yielding.is_empty():
 		__make_way(ctx, pieces, riding, yielding)
@@ -45,14 +45,14 @@ static func step(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, p
 
 ## Lays out one ride of `battle`'s day that is not under way yet, and ends those that will not be: one a
 ## frame, so that the morning on which many ride out has no stop in it.
-static func __set_out(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: Dictionary, battle: Dictionary,
+static func __set_out(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, pieces: Dictionary, battle: Battle,
 		today: int, t: float) -> void:
-	var riding: Dictionary = game.per_revision(StringName("battle_rides|%d" % int(battle.get("id", 0))),
+	var riding: Dictionary = game.per_revision(StringName("battle_rides|%d" % int(battle.id)),
 		func() -> Dictionary: return drawn_out(battle, BattleTacticUse.riding_out(ctx.repo, game.state(), battle,
 			Map3DBattleGroups.fights(ctx, game, battle))))
 	# not before the day has begun: on a clock stopped at its dawn a block still walks into its place
 	var begun := t >= ctx.repo.bal("map3d_ride_begins_share") * ctx.repo.bal("time_day_seconds")
-	for code: String in battle["att"] + battle["def"]:
+	for code: String in battle.att + battle.def:
 		var piece: Map3DPiece = pieces.get(code)
 		if piece == null or not piece.in_battle():
 			continue
@@ -68,10 +68,10 @@ static func __set_out(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameVi
 ## Whom of `riding` (BattleTacticUse.riding_out) the map shows riding: code -> [the foe they ride at, the
 ## unit they strike], in a raid the one in the line behind him where there is one. A unit that is struck
 ## stays to be struck: where two ride at each other, those who came to fight ride.
-static func drawn_out(battle: Dictionary, riding: Dictionary) -> Dictionary:
+static func drawn_out(battle: Battle, riding: Dictionary) -> Dictionary:
 	var out := {}
 	var struck := {}
-	for code: String in battle["att"] + battle["def"]:
+	for code: String in battle.att + battle.def:
 		if not riding.has(code) or struck.has(code):
 			continue
 		var foe: String = riding[code]
@@ -94,7 +94,7 @@ static func __end(piece: Map3DPiece) -> void:
 
 
 ## Whether `code`'s ride of the day was laid out.
-static func __lay_out(ctx: Map3DContext, cam: Map3DCameraView, pieces: Dictionary, battle: Dictionary, code: String, foe: String,
+static func __lay_out(ctx: Map3DContext, cam: Map3DCameraView, pieces: Dictionary, battle: Battle, code: String, foe: String,
 		struck: String, today: int, t: float) -> bool:
 	var piece: Map3DPiece = pieces[code]
 	var tactic := BattleTacticUse.of(battle, code)
@@ -150,7 +150,7 @@ static func __stands(piece: Map3DPiece) -> bool:
 
 
 static func __field(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, foe: Map3DPiece, struck: Map3DPiece,
-		battle: Dictionary, foe_code: String, afresh: bool) -> Map3DBattleRide.Field:
+		battle: Battle, foe_code: String, afresh: bool) -> Map3DBattleRide.Field:
 	var field := Map3DBattleRide.Field.new()
 	for group in piece.battle.groups:
 		var home := __local(piece, Map3DBattleGroups.stand_xz(ctx, piece, group))

@@ -8,7 +8,7 @@ extends RefCounted
 ## The waiting step for the parley's window: {step, place, place_pack, crown, enemy (the two who
 ## speak, BattlePresentation.man_view), said (messages), options:
 ## [{choice, label, detail, price}], customs (the agreements the law settles, BattleRules.summary)}.
-static func asked(repo: DataRepository, state: GameState, battle: Dictionary, pending: Dictionary) -> Dictionary:
+static func asked(repo: DataRepository, state: GameState, battle: Battle, pending: Dictionary) -> Dictionary:
 	var crown := BattleParley.crown_side(state, battle)
 	var foe := BattleParley.other_side(crown)
 	var enemy := BattleEnvoys.speaker(repo, state, battle, foe)
@@ -21,8 +21,8 @@ static func asked(repo: DataRepository, state: GameState, battle: Dictionary, pe
 	var options: Array = []
 	for choice: String in pending["choices"]:
 		options.append(__option(repo, state, hosts, opened, choice))
-	return {"step": BattleEnvoys.STEP, "place": BattleSystem.place_label(repo, state, battle),
-		"place_pack": ArmyRoute.metres_to_pack(repo, Vector2i(int(battle["place_x_m"]), int(battle["place_y_m"]))),
+	return {"step": BattleEnvoys.STEP, "place": BattleSystem.place_label(repo, state, battle.town, battle.at()),
+		"place_pack": ArmyRoute.metres_to_pack(repo, Vector2i(int(battle.spot.place_x_m), int(battle.spot.place_y_m))),
 		"crown": BattlePresentation.man_view(repo, state, BattleEnvoys.speaker(repo, state, battle, crown)),
 		"enemy": BattlePresentation.man_view(repo, state, enemy), "said": said, "options": options,
 		"customs": BattleRules.summary(repo, battle)}
@@ -52,8 +52,8 @@ static func letter(line: Dictionary, place: Variant) -> Dictionary:
 ## The two riders between the lines while the king has the envoys' choice, for the map: {key,
 ## crown_code, enemy_code: the units they ride from, crown_realm, enemy_realm: whose colours they
 ## wear}; {} at any other time.
-static func meeting(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
-	var pending: Dictionary = (battle.get("rites", {}) as Dictionary).get("pending", {})
+static func meeting(repo: DataRepository, state: GameState, battle: Battle) -> Dictionary:
+	var pending: Dictionary = (battle.talk.rites as Dictionary).get("pending", {})
 	if String(pending.get("step", "")) != BattleEnvoys.STEP:
 		return {}
 	var crown := BattleParley.crown_side(state, battle)
@@ -64,9 +64,9 @@ static func meeting(repo: DataRepository, state: GameState, battle: Dictionary) 
 
 
 ## The unit `side`'s envoy rides from: its commander's, else its first.
-static func __rides_from(state: GameState, battle: Dictionary, side: String) -> String:
-	var code := BattleParley.unit_of(state, battle, side, String((battle.get("commanders", {}) as Dictionary).get(side, "")))
-	return code if code != "" else String((battle[side] as Array)[0])
+static func __rides_from(state: GameState, battle: Battle, side: String) -> String:
+	var code := BattleParley.unit_of(state, battle, side, String((battle.conduct.commanders as Dictionary).get(side, "")))
+	return code if code != "" else String((battle.units(side) as Array)[0])
 
 
 ## What the enemy opened with, under `prefix` ("…pay", "…truce", "…leave", "…defiance").
@@ -113,8 +113,8 @@ static func __price(repo: DataRepository, outcome: String) -> Array:
 
 
 ## The men of `side` as the crown knows them (KnownStrength).
-static func __men(repo: DataRepository, state: GameState, battle: Dictionary, side: String) -> int:
+static func __men(repo: DataRepository, state: GameState, battle: Battle, side: String) -> int:
 	var men := 0
-	for code: String in battle[side]:
+	for code: String in battle.units(side):
 		men += KnownStrength.of(repo, state, battle, code).men
 	return men

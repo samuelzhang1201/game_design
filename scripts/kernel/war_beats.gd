@@ -117,7 +117,7 @@ static func __leaders(repo: DataRepository, state: GameState, end: Dictionary, s
 		var person := UnitRoster.commander_of(state, code)
 		if not code in left and state.regiments.has(code) and person != "" and not person in out:
 			out.append(person)
-	if KingSystem.attends(repo, state, end):
+	if KingSystem.attends_event(repo, state, end):
 		out.append("you")
 	return out
 

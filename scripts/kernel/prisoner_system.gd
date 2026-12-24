@@ -44,9 +44,9 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 		else:
 			taken.append(move)
 	var receiver_side := ""
-	if not battle.is_empty():
+	if battle != null:
 		for code: String in codes:
-			var side := "att" if code in battle.get("att", []) else "def" if code in battle.get("def", []) else ""
+			var side := "att" if code in battle.att else "def" if code in battle.def else ""
 			if side.is_empty() or (receiver_side != "" and receiver_side != side):
 				return {"error": Msg.diag("prisoner_system.capture_receivers_actually_share_one")}
 			receiver_side = side
@@ -70,7 +70,7 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 			return {"error": Msg.diag("prisoner_system.capture_source_inactive_missing_insufficient", {"detail": cohort_id})}
 		if not cohort_id in UnitRoster.cohort_ids_of(state, cohort.unit_code):
 			return {"error": Msg.diag("prisoner_system.capture_source_outside_military_roster")}
-		if receiver_side != "" and not cohort.unit_code in battle.get("def" if receiver_side == "att" else "att", []):
+		if receiver_side != "" and not cohort.unit_code in battle.units("def" if receiver_side == "att" else "att"):
 			return {"error": Msg.diag("prisoner_system.capture_sources_belong_opposing_battlefield")}
 		var person := cohort.person_id
 		if person != "":
@@ -164,13 +164,13 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 			return away
 	# A replayed capture returned early above, so this runs once per id.
 	# bare battle records carry no place
-	var place: Variant = BattleSystem.place_label(repo, state, battle) if battle.has("town") else Msg.make("prisoner.the_field")
+	var place: Variant = BattleSystem.place_label(repo, state, battle.town, battle.at()) if battle != null else Msg.make("prisoner.the_field")
 	var rows: Variant = FamilyLosses.consume(repo, state, "capture:" + id, taken, {"place": place, "order": Msg.make("battle.reason.capture")})
 	var loss_id := "capture:" + id
-	if rows is Array and not battle.is_empty() and not (battle.get("family_loss_ids", []) as Array).has(loss_id):
+	if rows is Array and battle != null and not (battle.book.family_loss_ids as Array).has(loss_id):
 		battle = BattleSystem.edit_by_id(state, int(request["battle_id"]))
-		battle["family_loss_ids"] = battle.get("family_loss_ids", []) + [loss_id]
-		battle["family_changes"] = battle.get("family_changes", []) + rows
+		battle.book.family_loss_ids = battle.book.family_loss_ids + [loss_id]
+		battle.book.family_changes = battle.book.family_changes + rows
 	state.prisoner_batches.merge(batches)
 	return _record(state, id, request, {"status": "applied", "batch_ids": batches.keys(),
 		"personnel": total, "allocation": allocation})

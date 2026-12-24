@@ -316,8 +316,8 @@ static func _progress_refusal(repo: DataRepository, state: GameState, project: R
 			var elsewhere := __place_refusal(repo, state, code, town)
 			if not Msg.is_ok(elsewhere):
 				return elsewhere
-			for battle: Dictionary in state.battles:
-				if code in battle.get("att", []) or code in battle.get("def", []):
+			for battle: Battle in state.battles:
+				if code in battle.att or code in battle.def:
 					return Msg.make("order.refused.recruit_unit_in_battle")
 	return Msg.ok()
 

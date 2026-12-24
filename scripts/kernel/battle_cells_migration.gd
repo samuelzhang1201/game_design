@@ -10,15 +10,15 @@ const OLD_KEYS: Array[String] = ["groups", "group_facing", "group_anchor_m", "gr
 
 ## `{status}`: "complete", or "deferred" while a day is being resolved or the battle's round is
 ## still being written, since that round belongs to the old layout.
-static func lay_out_old(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
-	if battle.has("cells_version"):
+static func lay_out_old(repo: DataRepository, state: GameState, battle: Battle) -> Dictionary:
+	if battle.ground.cells_version > 0:
 		return {"status": "complete"}
-	if not state.day_resolution.is_empty() or not (battle.get("pending_round", {}) as Dictionary).is_empty():
+	if not state.day_resolution.is_empty() or not (battle.pending_round as Dictionary).is_empty():
 		return {"status": "deferred"}
 	for key: String in OLD_KEYS:
 		battle.erase(key)
 	for side: String in BattleSystem.SIDES:
-		for code: String in battle[side]:
+		for code: String in battle.units(side):
 			BattleBreak.bring(battle, side, code)
 			var entry := Units.record(state, code)
 			if entry != null and (entry.extra.has("group_next_slot") or entry.tie.charge != null):
@@ -27,10 +27,10 @@ static func lay_out_old(repo: DataRepository, state: GameState, battle: Dictiona
 				entry.tie.charge = null
 			if entry != null and entry.tie.withdrawal_cause == "rout":
 				battle.get_or_add("broken", {})[code] = state.absolute_day()
-	var formed: Dictionary = battle.get("formed_day", {}).duplicate()
+	var formed: Dictionary = battle.ground.formed_day.duplicate()
 	BattleDeployment.choose_ground(repo, state, battle)
-	if int(battle["rounds"]) > 0 and String(battle["town"]) == "":   # it already fights: its lines have closed
-		battle["joined_day"] = state.absolute_day()
+	if int(battle.rounds) > 0 and String(battle.town) == "":   # it already fights: its lines have closed
+		battle.ground.joined_day = state.absolute_day()
 	elif not formed.is_empty():
-		battle["formed_day"] = formed
+		battle.ground.formed_day = formed
 	return {"status": "complete"}

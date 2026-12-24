@@ -501,15 +501,15 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 		"unit_mapping": imported.get("unit_mapping", {}).duplicate(true),
 		"conflicts": conflicts, "recruitment_blocked": not conflicts.is_empty(),
 		"import_evidence": imported.duplicate(true), "historical_population_rule": "not_replayed"}, true)
-	for battle: Dictionary in BattleSystem.edit_all(candidate):
-		if bool(battle.get("ended", false)) or bool(battle.get("finished", false)):
+	for battle: Battle in BattleSystem.edit_all(candidate):
+		if bool(battle.ended) or bool(battle.finished):
 			continue
-		if not battle.has("id") or not battle.get("att", null) is Array or not battle.get("def", null) is Array:
+		if battle.id <= 0:
 			return {"error": Msg.diag("military_bootstrap.malformed_saved_active_battlefield")}
 		BattleRules.freeze(repo, candidate, battle)
 		BattleFormation.ensure(battle)
-		if not battle.has("actions"):
-			battle["actions"] = {"att": {"kind": "attack", "reason": Msg.make("battle.reason.resume_engagement")},
+		if battle.conduct.actions.is_empty():
+			battle.conduct.actions = {"att": {"kind": "attack", "reason": Msg.make("battle.reason.resume_engagement")},
 				"def": {"kind": "hold", "reason": Msg.make("battle.reason.defend_engagement")}}
 	# Completed main organization IDs are authoritative even if today's cap differs.
 	if version == 1:

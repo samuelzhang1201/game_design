@@ -207,7 +207,7 @@ func __play(reign: int, days: int, orders: int) -> String:
 		__look(kernel, "the day")
 		if said != "":
 			break
-		for battle: Dictionary in kernel.state.battles:
+		for battle: Battle in kernel.state.battles:
 			battles[battle["id"]] = true
 	if said == "" and __broken > 0:
 		said = "%d times a rule was broken, told above" % __broken

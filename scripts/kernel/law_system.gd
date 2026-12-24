@@ -247,7 +247,7 @@ static func prisoner_refusal(repo: DataRepository, state: GameState, batch: Dict
 		return Msg.ok()
 	var battle_id := BattleSystem.canonical(state, int(batch.get("battle_id", -1)))
 	var battle := BattleSystem.battle_by_id(state, battle_id)
-	if battle.is_empty():
+	if battle == null:
 		battle = state.battle_records.get(str(battle_id), {})
 	var cohort: MilitaryCohort = state.military_cohorts.get(String(batch.get("source_cohort", "")))
 	var source := cohort.unit_code if cohort != null else ""

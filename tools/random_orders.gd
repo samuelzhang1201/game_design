@@ -68,7 +68,7 @@ func params_of(code: String, state: GameState) -> Dictionary:
 			return {"x_m": at.x, "y_m": at.y}
 		"KING_FOLLOW", "SUPPLY_POINT_CLEAR": return {"regiment": unit}
 		"KING_SAFE_DEPARTURE":
-			var beside := state.battles.filter(func(b: Dictionary) -> bool: return KingSystem.present(repo, state, int(b["id"])))
+			var beside := state.battles.filter(func(b: Battle) -> bool: return KingSystem.present(repo, state, b.id))
 			return {"battle_id": int(of(beside, {"id": battle})["id"])}
 		"ARMY_MARCH":
 			var seen := Sighting.seen_foes(repo, state)
@@ -158,7 +158,7 @@ func __unit(state: GameState) -> String:
 
 
 func __battle_of(state: GameState, unit: String) -> int:
-	for battle: Dictionary in state.battles:
+	for battle: Battle in state.battles:
 		if unit in battle["att"] or unit in battle["def"]:
 			return int(battle["id"])
 	return -1

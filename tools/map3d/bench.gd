@@ -268,7 +268,7 @@ func _ready() -> void:
 		var ni := args.find("--battle-rounds")
 		var until := int(args[ni + 1]) if ni >= 0 and ni + 1 < args.size() else 0
 		while not session.kernel.state.battles.is_empty() \
-				and session.kernel.state.battles.all(func(b: Dictionary) -> bool: return int(b.get("rounds", 0)) < until):
+				and session.kernel.state.battles.all(func(b: Battle) -> bool: return int(b.rounds) < until):
 			await get_tree().process_frame
 	# --weather KIND[,KIND] lays that weather over the map so the rain and snow are priced where they fall
 	var wi := args.find("--weather")
@@ -333,7 +333,7 @@ func _ready() -> void:
 			await _measure_switch(String(stop[0]))
 			continue
 		if _battle != "":
-			print("  battles: %s" % str(session.kernel.state.battles.map(func(b: Dictionary) -> int: return int(b.get("rounds", 0)))))
+			print("  battles: %s" % str(session.kernel.state.battles.map(func(b: Battle) -> int: return int(b.rounds))))
 			continue  # the fight is the row: no layer is priced away from it
 		for layer: String in v.layer_names():
 			v.set_layer_visible(layer, false)

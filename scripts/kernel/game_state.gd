@@ -306,7 +306,7 @@ var siege_next_id := 0
 var occupations: Dictionary[String, Occupation] = {}
 ## The battles being fought (BattleSystem): an Array of {id, att, def
 ## (regiment codes), start_day, rounds, place_x_m, place_y_m, town}.
-var battles: Array = []
+var battles: Array[Battle] = []
 ## A merged-away battle's id (as a string) -> the id it merged into (BattleMerge);
 ## BattleSystem.battle_by_id and canonical follow it, chains included.
 var battle_aliases: Dictionary = {}
@@ -526,7 +526,7 @@ func to_dict() -> Dictionary:
 		"sieges": encode_values(StateRecord.save_table(sieges)),
 		"siege_next_id": siege_next_id,
 		"occupations": encode_values(StateRecord.save_table(occupations)),
-		"battles": encode_values(battles.duplicate(true)),
+		"battles": encode_values(StateRecord.save_list(battles)),
 		"battle_aliases": battle_aliases.duplicate(true),
 		"battle_orders": battle_orders.duplicate(true),
 		"unit_tasks": unit_tasks.duplicate(true),
@@ -589,7 +589,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 ## holds the same records, never written again (StateRecord, "SHARING").
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
-	"recruitment_projects", "purse_month", "regiments", "foes"]
+	"recruitment_projects", "purse_month", "regiments", "foes", "battles"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -809,11 +809,12 @@ static func from_dict(d: Dictionary) -> GameState:
 	StateRecord.load_table(decode_values(d.get("sieges", {})), s.sieges)
 	s.siege_next_id = int(d.get("siege_next_id", 0))
 	StateRecord.load_table(decode_values(d.get("occupations", {})), s.occupations)
-	s.battles = decode_values(d.get("battles", []))
-	for battle: Variant in s.battles:
+	var fought: Array = decode_values(d.get("battles", []))
+	for battle: Variant in fought:
 		if battle is Dictionary:
 			for key: String in ["body_version", "body_round", "body_round_plan"]:
 				battle.erase(key)
+	StateRecord.load_list(fought, s.battles)
 	s.battle_aliases = whole(d.get("battle_aliases", {}))   # older saves: none merged
 	s.battle_orders = whole(d.get("battle_orders", {}))
 	s.unit_tasks = whole(d.get("unit_tasks", {}))

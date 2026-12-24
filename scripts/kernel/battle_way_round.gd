@@ -13,7 +13,7 @@ const TURNS_DEG: Array[int] = [0, 45, -45, 90, -90, 135, -135]
 ## The waypoints of `code`'s road to `to`; [] when no cell of a foe who holds his ground lies across
 ## the plain road, and when no way round is open, by the ground or because foes stand on every side:
 ## it then breaks through on the plain road. `battle`: the one it leaves, {} when it is out of it.
-static func waypoints(repo: DataRepository, state: GameState, battle: Dictionary, code: String, to: Vector2i) -> Array:
+static func waypoints(repo: DataRepository, state: GameState, battle: Battle, code: String, to: Vector2i) -> Array:
 	var foes := foes_about(repo, state, code)
 	var here := Units.at_m(repo, state, code)
 	var grid := MarchPath.of_pack(repo)
@@ -80,7 +80,7 @@ static func foes_about(repo: DataRepository, state: GameState, code: String) -> 
 
 static func __holds(repo: DataRepository, state: GameState, foe: String) -> bool:
 	var battle := BattleSystem.battle_of(state, foe)
-	if not battle.is_empty():
+	if battle != null:
 		return BattleEngagement.stands(repo, state, battle, foe)
 	var entry := Units.record(state, foe)
 	return Units.can_fight(repo, state, foe) and not entry.tie.captured \
@@ -88,9 +88,9 @@ static func __holds(repo: DataRepository, state: GameState, foe: String) -> bool
 
 
 ## The way back from the foe: behind its own line in a field battle, from the middle of the foes elsewhere.
-static func __back(battle: Dictionary, code: String, here: Vector2i, foes: Dictionary) -> Vector2:
+static func __back(battle: Battle, code: String, here: Vector2i, foes: Dictionary) -> Vector2:
 	var side := BattleRules.side_of(battle, code)
-	if side != "" and battle.has("deployment_axis_deg"):
+	if side != "" and battle.ground.deployment_axis_deg >= 0:
 		var axis := BattleDeployment.axis_of(battle)
 		return axis if side == "att" else -axis
 	var sum := Vector2.ZERO

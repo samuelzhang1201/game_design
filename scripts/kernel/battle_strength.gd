@@ -148,7 +148,7 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 ## (a defender attacking out of its town storms nothing).
 static func _storming_town(state: GameState, code: String) -> String:
 	var battle := BattleSystem.battle_of(state, code)
-	return String(battle.get("town", "")) if code in (battle.get("att", []) as Array) else ""
+	return String(battle.town) if code in (battle.att as Array) else ""
 
 
 ## The besieged works defender `code` fights from
@@ -157,8 +157,8 @@ static func _storming_town(state: GameState, code: String) -> String:
 ## its defenders (SiegeSystem.defenders_of); {} else (an open town keeps its `town` row).
 static func _besieged_works(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	var battle := BattleSystem.battle_of(state, code)
-	var town := String(battle.get("town", ""))
-	if town == "" or not code in (battle.get("def", []) as Array):
+	var town := String(battle.town)
+	if town == "" or not code in (battle.def as Array):
 		return {}
 	var rec := Siege.at_town(state, town)
 	var works := _works_of_town(repo, town)

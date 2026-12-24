@@ -442,7 +442,8 @@ static func march_one(repo: DataRepository, state: GameState, code: String, entr
 		substep_index := 0, daily_budget := -1, step_budget := -1) -> MarchWalk:
 	var today := MarchWalk.new()
 	# its battle's round is still being written
-	today.held = not (BattleSystem.battle_of(state, code).get("pending_round", {}) as Dictionary).is_empty()
+	var fighting := BattleSystem.battle_of(state, code)
+	today.held = fighting != null and not fighting.pending_round.is_empty()
 	if not today.held:
 		today.arrived = __walk_one(repo, state, code, entry, abs_day, today, ground, pace_divisor,
 			substep_index, daily_budget, step_budget)

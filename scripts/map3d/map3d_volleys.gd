@@ -125,7 +125,7 @@ func shots_of(ctx: Map3DContext, cam: Map3DCameraView, game: Map3DGameView, piec
 
 
 ## Whether `code` fires today, by the kernel's own word (cached for the day).
-func _fires(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary, code: String, day: int) -> bool:
+func _fires(ctx: Map3DContext, game: Map3DGameView, battle: Battle, code: String, day: int) -> bool:
 	var k := "%s|%d" % [code, day]
 	if not _firing.has(k):
 		if _firing.size() > 256:

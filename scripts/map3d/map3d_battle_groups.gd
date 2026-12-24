@@ -15,38 +15,38 @@ static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Dict
 	if state == null or code.begins_with(Sighting.GHOST_CODE):
 		return _result("fallback")
 	var battle := BattleSystem.battle_of(state, code)
-	if battle.is_empty() or _left(ctx, game, battle, code) or not game.regiments().any(
+	if battle == null or _left(ctx, game, battle, code) or not game.regiments().any(
 			func(reg: Dictionary) -> bool: return String(reg["regiment_code"]) == code):
 		return _result("fallback")
 	var facing := BattleDeployment.facing(ctx.repo, state, battle, code)
 	var lay := facing
-	if battle.has("deployment_axis_deg"):
+	if battle.ground.deployment_axis_deg >= 0:
 		var axis := BattleDeployment.axis_of(battle)
-		lay = WarFront.facing_deg(-axis if code in battle["att"] else axis)
+		lay = WarFront.facing_deg(-axis if code in battle.att else axis)
 	var tactic := tactic_of(game, battle, code)
 	return _result("groups", _block(ctx.repo, state, battle, code, tactic), facing, lay,
-		battle.has("joined_day") or not BattleDeployment.standoff_on(ctx.repo, battle), int(battle.get("id", -1)), tactic)
+		battle.ground.joined_day >= 0 or not BattleDeployment.standoff_on(ctx.repo, battle), battle.id, tactic)
 
 
 ## The tactic `code` is drawn in: one the player is weighing for it (`Map3DGameView.weighed`), else its
 ## own. A foe's shows only once the lines have closed: until then he stands in the plain block.
-static func tactic_of(game: Map3DGameView, battle: Dictionary, code: String) -> String:
-	if game.fogged(code) and not battle.has("joined_day"):
+static func tactic_of(game: Map3DGameView, battle: Battle, code: String) -> String:
+	if game.fogged(code) and not battle.ground.joined_day >= 0:
 		return ""
 	return String(game.weighed.get(code, BattleTacticUse.of(battle, code)))
 
 
 ## Whether `code` is on its way out of `battle`, which lists it still: it has given up its cell and
 ## nobody strikes it today. It is drawn as any unit on its road, or in the town it has reached.
-static func _left(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary, code: String) -> bool:
+static func _left(ctx: Map3DContext, game: Map3DGameView, battle: Battle, code: String) -> bool:
 	return BattleLines.cell_of(battle, code).is_empty() and BattleEngagement.leaving(game.state(), battle, code) \
 		and not fights(ctx, game, battle).any(func(fight: Dictionary) -> bool:
 			return BattleSystem.SIDES.any(func(side: String) -> bool: return code in BattlePairs.fighters(fight, side)))
 
 
 ## The fights of `battle` today (BattleEngagement.pairs), worked out once a revision.
-static func fights(ctx: Map3DContext, game: Map3DGameView, battle: Dictionary) -> Array[Dictionary]:
-	return game.per_revision(StringName("battle_fights|%d" % int(battle.get("id", 0))),  # a hand-built battle may carry none
+static func fights(ctx: Map3DContext, game: Map3DGameView, battle: Battle) -> Array[Dictionary]:
+	return game.per_revision(StringName("battle_fights|%d" % int(battle.id)),  # a hand-built battle may carry none
 		func() -> Array[Dictionary]: return BattleEngagement.pairs(ctx.repo, game.state(), battle))
 
 
@@ -58,7 +58,7 @@ static func _result(mode: String, rows: Array = [], facing := 0, lay := 0, close
 ## The figures of `code`: a full block for the men it brought to the battle, thinned from the back
 ## as it loses them (Map3DBlock.figures), its men shared out among them; both as the crown knows
 ## them (KnownStrength), so the block tells no more than the unit's bar.
-static func _block(repo: DataRepository, state: GameState, battle: Dictionary, code: String, tactic: String) -> Array:
+static func _block(repo: DataRepository, state: GameState, battle: Battle, code: String, tactic: String) -> Array:
 	var known := KnownStrength.of(repo, state, battle, code)
 	var men := known.men
 	var figures := Map3DBlock.figures(repo, men, known.brought)
@@ -197,7 +197,7 @@ static func _broken_up(piece: Map3DPiece.Stand, targets: PackedVector2Array, abr
 static func set_off_together(state: GameState, pieces: Dictionary) -> void:
 	if state == null:
 		return
-	for battle: Dictionary in state.battles:
+	for battle: Battle in state.battles:
 		var blocks: Array[Map3DPiece] = []
 		for code: String in battle["att"] + battle["def"]:
 			var piece: Map3DPiece = pieces.get(code)

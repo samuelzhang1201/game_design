@@ -9,17 +9,17 @@ static func current(state: GameState, unit: String) -> Dictionary:
 
 
 ## Resolve received tasks through existing combat and withdrawal effects.
-static func combat_action(repo: DataRepository, state: GameState, battle: Dictionary, unit: String) -> Dictionary:
+static func combat_action(repo: DataRepository, state: GameState, battle: Battle, unit: String) -> Dictionary:
 	var side := BattleRules.side_of(battle, unit)
 	var fallback := BattleOrders.kind(battle, side)
 	var result := {"kind": fallback, "reason": Msg.make("battle.reason.side_action", {"action": BattleOrders.word(repo, fallback)}), "task_id": ""}
 	var held := Units.record(state, unit)
 	var hold_battle := held.tie.living_hold_battle if held != null else -1
-	if hold_battle >= 0 and BattleSystem.canonical(state, hold_battle) == int(battle.get("id", -1)):
+	if hold_battle >= 0 and BattleSystem.canonical(state, hold_battle) == int(battle.id):
 		result = {"kind": "hold", "reason": Msg.make("battle.reason.detachment_holds"), "task_id": "", "living_hold": true}
 	if side == "":
 		return result
-	if fallback == "retreat" or String(battle.get("routed_side", "")) == side \
+	if fallback == "retreat" or String(battle.flight.routed_side) == side \
 			or (held != null and held.tie.battle_retreat):
 		result["kind"] = "retreat"
 		result["reason"] = Msg.make("battle.reason.withdrawal_first")
@@ -36,13 +36,13 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 	var request: Dictionary = record["request"]
 	if request["task"] == "flank" and request["target_unit"] != "" and record["status"] in ["received", "search_failed", "completed"]:
 		var paused: bool = record["status"] != "received" or not _interceptors(repo, state, battle, unit, record).is_empty() \
-			or BattleSystem.canonical(state, int(request["battle_id"])) != int(battle["id"])
+			or BattleSystem.canonical(state, int(request["battle_id"])) != int(battle.id)
 		if paused:
 			return {"kind": "hold", "task_id": String(request["id"]),
 				"reason": Msg.make("battle.reason.flank_holds") if record["status"] == "received" else record["reason"]}
 	if not record.get("status") in ["received", "bounded"]:
 		return result
-	if BattleSystem.canonical(state, int(request["battle_id"])) != int(battle["id"]):
+	if BattleSystem.canonical(state, int(request["battle_id"])) != int(battle.id):
 		return result
 	if record["status"] == "bounded":
 		return {"kind": "hold", "task_id": String(request["id"]), "reason": Msg.make("army.task.pursuit_bound_reached", {"why": record["reason"]})}
@@ -51,7 +51,7 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 		return result
 	result = {"kind": "hold", "task_id": String(request["id"]), "reason": Msg.make("battle.reason.task_received", {"task": BattleOrders.word(repo, String(request["task"]))})}
 	var target := String(request["target_unit"])
-	var legal := BattleRules.legal_actions(repo, state, int(battle["id"]), side, unit, target)
+	var legal := BattleRules.legal_actions(repo, state, int(battle.id), side, unit, target)
 	if not action in legal or not Units.can_fight(repo, state, unit) \
 			or Units.record(state, unit).tie.captured:
 		result["reason"] = Msg.make("battle.reason.task_barred")
@@ -88,13 +88,13 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 
 ## The foes that keep a unit from its flank: on the way to it, in another battle, those within
 ## contact of it; in the battle itself the one that stands face to face with it. The target is none.
-static func _interceptors(repo: DataRepository, state: GameState, battle: Dictionary, unit: String, record: Dictionary) -> Array:
+static func _interceptors(repo: DataRepository, state: GameState, battle: Battle, unit: String, record: Dictionary) -> Array:
 	var side := BattleRules.side_of(battle, unit)
 	if side == "":
 		return []
 	var target := String(record["request"]["target_unit"])
 	var near: Array = [BattleLines.opposite(battle, unit)]
-	if BattleSystem.canonical(state, int(record["request"]["battle_id"])) != int(battle["id"]):
+	if BattleSystem.canonical(state, int(record["request"]["battle_id"])) != int(battle.id):
 		near = (battle["def" if side == "att" else "att"] as Array).filter(func(enemy: String) -> bool:
 			return Units.within(Units.at_m(repo, state, unit), Units.at_m(repo, state, enemy), int(repo.bal("battle_contact_km") * 1000)))
 	var out := near.filter(func(enemy: String) -> bool:
@@ -104,9 +104,9 @@ static func _interceptors(repo: DataRepository, state: GameState, battle: Dictio
 
 
 ## The units of a battle that go for a foe's flank today, code -> that foe.
-static func flanking(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
+static func flanking(repo: DataRepository, state: GameState, battle: Battle) -> Dictionary:
 	var out := {}
-	for code: String in battle["att"] + battle["def"]:
+	for code: String in battle.att + battle.def:
 		var action := BattleRounds.unit_action(repo, state, battle, code)
 		var request: Dictionary = task_by_id(state, String(action["task_id"])).get("request", {})
 		if action["kind"] == "attack" and request.get("task", "") == "flank" and String(request["target_unit"]) != "":
@@ -128,13 +128,13 @@ static func note_flank(state: GameState, pair: Dictionary) -> void:
 
 ## Save obstruction transitions once, outside read-only action/strength queries.
 ## A pending round keeps both its action and this receipt frozen through retries.
-static func note_interception(repo: DataRepository, state: GameState, battle: Dictionary, unit: String) -> void:
+static func note_interception(repo: DataRepository, state: GameState, battle: Battle, unit: String) -> void:
 	var ledger: Dictionary = state.unit_tasks.get(unit, {})
 	var record: Dictionary = ledger.get("orders", {}).get(String(ledger.get("current_id", "")), {})
 	if record.is_empty() or record["status"] != "received" or record["request"]["task"] != "flank" \
 			or String(record["request"]["target_unit"]) == "":
 		return
-	var enemies := _interceptors(repo, state, battle, unit, record) if not battle.is_empty() else []
+	var enemies := _interceptors(repo, state, battle, unit, record) if battle != null else []
 	var old: Dictionary = record.get("obstruction", {})
 	if enemies.is_empty() and not bool(old.get("active", false)):
 		return
@@ -143,7 +143,7 @@ static func note_interception(repo: DataRepository, state: GameState, battle: Di
 	var reason := Msg.make("army.task.flank_obstructed", {"items": enemies.map(
 		func(code: String) -> Dictionary: return Msg.make("words.regiment", {"regiment": code}))}) if not enemies.is_empty() else Msg.make("army.task.interception_cleared")
 	record["obstruction"] = {"active": not enemies.is_empty(), "units": enemies,
-		"battle_id": int(battle.get("id", -1)), "day": state.absolute_day(), "reason": reason}
+		"battle_id": int(battle.id), "day": state.absolute_day(), "reason": reason}
 	_transition(state, record, "received", reason)
 
 
@@ -200,7 +200,7 @@ static func _refusal(repo: DataRepository, state: GameState, order: Dictionary, 
 	var side := BattleRules.side_of(battle, unit)
 	if order["id"] == "":
 		return Msg.make("order.refused.unit_task_no_request_id")
-	if battle.is_empty() or side == "":
+	if battle == null or side == "":
 		return Msg.make("order.refused.unit_task_unit_left")
 	var entry := Units.record(state, unit)
 	if not Units.can_fight(repo, state, unit) or entry.tie.captured:
@@ -234,10 +234,10 @@ static func _refusal(repo: DataRepository, state: GameState, order: Dictionary, 
 			return Msg.make("order.refused.unit_task_not_crowns_unit")
 	elif source == "general":
 		var issuer := String(order["issuer"])
-		if issuer == "" or issuer != String(battle.get("commanders", {}).get(side, "")):
+		if issuer == "" or issuer != String(battle.conduct.commanders.get(side, "")):
 			return Msg.make("order.refused.unit_task_not_general")
 		var eligible := false
-		for member: String in battle[side]:
+		for member: String in battle.units(side):
 			if Units.can_fight(repo, state, member) \
 					and not Units.record(state, member).tie.captured \
 					and MilitaryCommanders.eligible_for_unit(repo, state, member, issuer) \
@@ -261,9 +261,9 @@ static func _refusal(repo: DataRepository, state: GameState, order: Dictionary, 
 		if target_observed and (not Units.can_fight(repo, state, target) \
 				or Units.record(state, target).tie.captured):
 			return Msg.make("order.refused.unit_task_target_gone")
-	if not action in BattleRules.legal_actions(repo, state, int(battle["id"]), side, unit, target):
+	if not action in BattleRules.legal_actions(repo, state, int(battle.id), side, unit, target):
 		return Msg.make("order.refused.unit_task_forbidden")
-	if String(battle.get("routed_side", "")) == side and action != "retreat":
+	if String(battle.flight.routed_side) == side and action != "retreat":
 		return Msg.make("order.refused.unit_task_routed")
 	return Msg.ok()
 
@@ -496,7 +496,7 @@ static func track_day(repo: DataRepository, state: GameState) -> void:
 				or ArmySystem.realm_of(repo, unit, state) != repo.resolve_realm("player_realm") \
 				or not BattleSystem.battle_of(state, unit).is_empty():
 			continue
-		note_interception(repo, state, {}, unit)
+		note_interception(repo, state, null, unit)
 		var entry := Units.record(state, unit)
 		if entry.tie.captured or not Units.can_fight(repo, state, unit):
 			continue
@@ -566,9 +566,9 @@ static func snapshot_flank(repo: DataRepository, state: GameState, unit: String,
 	var battle := BattleSystem.battle_of(state, target)
 	var flank: Dictionary = record.get("flank", {})
 	var previous: Dictionary = flank.get("known", {})
-	var facing := (entry.facing_deg if entry.facing_deg >= 0 else int(previous.get("facing_deg", 0))) if battle.is_empty() \
+	var facing := (entry.facing_deg if entry.facing_deg >= 0 else int(previous.get("facing_deg", 0))) if battle == null \
 		else BattleDeployment.facing(repo, state, battle, target)
-	if entry.facing_deg < 0 and battle.is_empty() and not previous.is_empty():
+	if entry.facing_deg < 0 and battle == null and not previous.is_empty():
 		var observed := there - Vector2i(int(previous["x_m"]), int(previous["y_m"]))
 		if observed != Vector2i.ZERO:
 			facing = WarFront.facing_deg(Vector2(observed))

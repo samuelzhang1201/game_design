@@ -166,7 +166,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 		if beaten.has(h):
 			var b: Dictionary = beaten[h]
 			var plunder := mind.plunder
-			var place: Variant = BattleSystem.place_label(repo, state, b)
+			var place: Variant = BattleSystem.event_place_label(repo, state, b)
 			var got := spoils(repo, state, h, repo.resolve_realm("player_realm"), place)
 			if got > 0:
 				events.append({"kind": "raid_spoils", "battle_id": int(b.get("battle_id", -1)), "host": h, "day": today, "spoils": got, "plunder": plunder,

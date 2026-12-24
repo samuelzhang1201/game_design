@@ -19,24 +19,24 @@ static func homeward(state: GameState, code: String) -> bool:
 
 ## Turning home requests withdrawal while leaving the army exposed in contact.
 static func withdraw_homeward(_repo: DataRepository, state: GameState, _events: Array) -> void:
-	for battle: Dictionary in BattleSystem.edit_all(state):
+	for battle: Battle in BattleSystem.edit_all(state):
 		for side: String in BattleSystem.SIDES:
-			if (battle[side] as Array).any(func(code: String) -> bool: return homeward(state, code)):
-				if not battle.has("actions"):
-					battle["actions"] = {}
-				battle["actions"][side] = {"kind": "retreat", "reason": Msg.make("battle.reason.host_withdraws")}
+			if (battle.units(side) as Array).any(func(code: String) -> bool: return homeward(state, code)):
+				if battle.conduct.actions.is_empty():
+					battle.conduct.actions = {}
+				battle.conduct.actions[side] = {"kind": "retreat", "reason": Msg.make("battle.reason.host_withdraws")}
 
 
-static func mark_rout(repo: DataRepository, state: GameState, battle: Dictionary, side: String) -> void:
-	battle["routed_side"] = side
-	for code: String in battle[side]:
+static func mark_rout(repo: DataRepository, state: GameState, battle: Battle, side: String) -> void:
+	battle.flight.routed_side = side
+	for code: String in battle.units(side):
 		var entry := Regiment.edit_of(state, code)
 		if entry != null:
 			entry.tie.withdrawal_cause = "rout"
-	if not battle.has("actions"):
-		battle["actions"] = {}
-	battle["actions"][side] = {"kind": "retreat", "reason": Msg.make("battle.reason.collapse")}
-	for code: String in battle[side]:
+	if battle.conduct.actions.is_empty():
+		battle.conduct.actions = {}
+	battle.conduct.actions[side] = {"kind": "retreat", "reason": Msg.make("battle.reason.collapse")}
+	for code: String in battle.units(side):
 		start_retreat(repo, state, code, battle)
 
 
@@ -58,7 +58,7 @@ static func stop_withdrawal(state: GameState, code: String) -> void:
 
 static func may_withdraw(state: GameState, code: String) -> bool:
 	var battle := BattleSystem.battle_of(state, code)
-	return battle.is_empty() or Units.record(state, code).tie.battle_retreat
+	return battle == null or Units.record(state, code).tie.battle_retreat
 
 
 static func separated(repo: DataRepository, state: GameState, code: String, enemies: Array) -> bool:
@@ -67,7 +67,7 @@ static func separated(repo: DataRepository, state: GameState, code: String, enem
 		return Units.within(Units.at_m(repo, state, code), Units.at_m(repo, state, enemy), reach))
 
 
-static func start_retreat(repo: DataRepository, state: GameState, code: String, battle: Dictionary) -> bool:
+static func start_retreat(repo: DataRepository, state: GameState, code: String, battle: Battle) -> bool:
 	var entry := Units.record(state, code)
 	if TownMilitia.town_of(state, code) != "":
 		# a militia never marches: beaten, it breaks up into its town
@@ -89,16 +89,16 @@ static func start_retreat(repo: DataRepository, state: GameState, code: String, 
 	var abandoned := entry.supplies * int(repo.bal("battle_retreat_supply_loss_permille")) / 1000
 	entry.supplies = entry.supplies - abandoned
 	if abandoned > 0:
-		if not battle.has("abandoned_supplies"):
-			battle["abandoned_supplies"] = {}
+		if battle.flight.abandoned_supplies.is_empty():
+			battle.flight.abandoned_supplies = {}
 		var at := Units.at_m(repo, state, code)
 		var source := "withdrawal:%d:%s:%d" % [int(battle.id), code, state.absolute_day()]
-		battle.abandoned_supplies[source] = {"unit": code, "side": BattleRules.side_of(battle, code),
+		battle.flight.abandoned_supplies[source] = {"unit": code, "side": BattleRules.side_of(battle, code),
 			"x_m": at.x, "y_m": at.y, "amount": abandoned,
 			"reason": Msg.make("battle.reason.food_abandoned")}
-	if not battle.has("withdrawal_costs"):
-		battle["withdrawal_costs"] = []
-	battle["withdrawal_costs"].append({"code": code, "morale": -loss, "supplies": -abandoned,
+	if battle.flight.withdrawal_costs.is_empty():
+		battle.flight.withdrawal_costs = []
+	battle.flight.withdrawal_costs.append({"code": code, "morale": -loss, "supplies": -abandoned,
 		"reason": Msg.make("battle.reason.rear_guard")})
 	return true
 
@@ -143,16 +143,16 @@ static func at_refuge(repo: DataRepository, state: GameState, code: String) -> b
 ## nowhere to run is out of the battle where it stands. `odds`: code -> the odds it fought its
 ## round at; one that fought none has no odds to run from. `broke` marks one that broke here: the
 ## day it broke has told so (BattleSystem's `break` event).
-static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds := {}) -> Array:
+static func exits(repo: DataRepository, state: GameState, b: Battle, odds := {}) -> Array:
 	var left: Array = []
 	for side: String in BattleSystem.SIDES:
 		var keep: Array = []
-		var codes: Array = b[side].duplicate()
+		var codes: Array = b.units(side).duplicate()
 		codes.sort()
 		var other := "def" if side == "att" else "att"
 		for code: String in codes:
 			var why := exit_why(repo, state, code, int(odds.get(code, 1000)))
-			var broken: bool = b.get("broken", {}).has(code)
+			var broken: bool = b.flight.broken.has(code)
 			var ordered_off: bool = broken or BattleRounds.unit_action(repo, state, b, code)["kind"] == "retreat"
 			if TownMilitia.town_of(state, code) != "" and (why != "" or ordered_off):
 				# a militia leaves no other way: it breaks up where it stands
@@ -163,7 +163,7 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds :=
 					Regiment.edit_of(state, code).tie.withdrawal_cause = "rout" if broken else ("withdrawn" if homeward(state, code) else (why if why != "" else "retreat"))
 				if at_refuge(repo, state, code):
 					ArmyGround.settle(repo, state, code, Units.at_m(repo, state, code))
-				elif (start_retreat(repo, state, code, b) or not broken) and not separated(repo, state, code, b[other]):
+				elif (start_retreat(repo, state, code, b) or not broken) and not separated(repo, state, code, b.units(other)):
 					keep.append(code)
 					continue
 				var now := Units.record(state, code)
@@ -175,16 +175,16 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds :=
 				if gone != null:
 					gone.tie.unset("battle_retreat")
 					gone.tie.unset("withdrawal_cause")
-				if ArmySystem.fit_count(repo, state, code) > 0 and (why in FLED or String(b.get("town", "")) != "" \
-						or not separated(repo, state, code, b[other])):
-					BattleBreak.let_go(repo, state, code, b[other])
+				if ArmySystem.fit_count(repo, state, code) > 0 and (why in FLED or String(b.town) != "" \
+						or not separated(repo, state, code, b.units(other))):
+					BattleBreak.let_go(repo, state, code, b.units(other))
 				BattleLines.release(b, code)
 				BattleReport.leave(state, b, code)
 				var row := {"code": code, "side": side, "why": why}
 				if broken:
 					row["broke"] = true
 				left.append(row)
-		b[side] = keep
+		b.units(side).assign(keep)
 	return left
 
 
@@ -192,9 +192,9 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, odds :=
 ## that lies beyond battle_contact_km of the battle's place (ties to the
 ## earlier town code), round the foes who hold their ground (BattleWayRound); it
 ## halts where it is when there is none.
-static func fall_back(repo: DataRepository, state: GameState, code: String, b: Dictionary) -> bool:
+static func fall_back(repo: DataRepository, state: GameState, code: String, b: Battle) -> bool:
+	var place := b.at()
 	var kingdom := String(Units.row(repo, code, state).get("kingdom_code", ""))
-	var place := Vector2i(int(b["place_x_m"]), int(b["place_y_m"]))
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	var here := Units.at_m(repo, state, code)
 	# Towns nearest first (ties: the town code), a way to each looked for only until one is found:
@@ -211,7 +211,7 @@ static func fall_back(repo: DataRepository, state: GameState, code: String, b: D
 		var side := BattleRules.side_of(b, code)
 		if side != "":
 			var other := "def" if side == "att" else "att"
-			if (b[other] as Array).any(func(enemy: String) -> bool: return Units.within(m, Units.at_m(repo, state, enemy), reach)):
+			if (b.units(other) as Array).any(func(enemy: String) -> bool: return Units.within(m, Units.at_m(repo, state, enemy), reach)):
 				continue
 		var dx := int(m.x) - int(here.x)
 		var dy := int(m.y) - int(here.y)
@@ -253,7 +253,9 @@ static func fall_back(repo: DataRepository, state: GameState, code: String, b: D
 static func march_out(repo: DataRepository, state: GameState, code: String, place_m: Vector2i) -> void:
 	if Units.record(state, code) == null:
 		return
-	fall_back(repo, state, code, {"place_x_m": place_m.x, "place_y_m": place_m.y})
+	var there := Battle.new()   # the place alone: nobody to keep clear of
+	there.spot = Battle.Spot.new(place_m)
+	fall_back(repo, state, code, there)
 	Regiment.edit_of(state, code).tie.disengaging = 1
 
 
@@ -262,8 +264,8 @@ static func march_out(repo: DataRepository, state: GameState, code: String, plac
 ## stand, halted.
 static func call_off(state: GameState, id: int, repo: DataRepository = null, victorious_side := "") -> Dictionary:
 	var battle := BattleSystem.edit_by_id(state, id)
-	if battle.is_empty(): return {}
+	if battle == null: return {}
 	var events: Array = []
 	BattleSystem.close(repo, state, battle, "town_fallen" if victorious_side != "" else "called_off", events, [], victorious_side)
-	state.battles = state.battles.filter(func(b: Dictionary) -> bool: return int(b["id"]) != id)
+	state.battles = state.battles.filter(func(b: Battle) -> bool: return b.id != id)
 	return events[0]

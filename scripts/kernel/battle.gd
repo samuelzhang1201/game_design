@@ -41,6 +41,16 @@ var happenings := Happenings.new()
 var book := Book.new()
 
 
+## The units of `side`, "att" or "def".
+func units(side: String) -> Array[String]:
+	return att if side == "att" else def
+
+
+## The point it is fought at, the origin for a battle with no place.
+func at() -> Vector2i:
+	return spot.at() if spot != null else Vector2i.ZERO
+
+
 func _always() -> Array[String]:
 	return ALWAYS
 
@@ -230,6 +240,11 @@ class Absorbed:
 	var conduct := Conduct.new()
 	var talk := Talk.new()
 	var flight := Flight.new()
+
+	static func from_dict(d: Dictionary) -> Absorbed:
+		var a := Absorbed.new()
+		a.read(d)
+		return a
 
 	func _always() -> Array[String]:
 		return []

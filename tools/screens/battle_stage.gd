@@ -234,7 +234,7 @@ static func stage_militia(session: Session, fight := false) -> String:
 			session.run(&"advance_day")
 			answer_pending(session)
 		if fight:
-			print("militia battle on day %d: %s" % [s.absolute_day(), BattleSystem.battle_of(s, code).get("id", "none")])
+			print("militia battle on day %d: %s" % [s.absolute_day(), BattleSystem.battle_of(s, code).id])
 		return code
 	push_error("militia showcase: no empty crown town")
 	return ""

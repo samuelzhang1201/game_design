@@ -14,7 +14,7 @@ static func is_shooter(repo: DataRepository, state: GameState, code: String) -> 
 ## first; a holder not among them loses its cell, every other holder keeps his. `files` are the front
 ## files the ground leaves open; the second line always has all three. Foot and horse take the front
 ## and relieve it, from the second line before off the field; shooters only when there is no other.
-static func fill(battle: Dictionary, side: String, files: Array[int], able: Array[String],
+static func fill(battle: Battle, side: String, files: Array[int], able: Array[String],
 		shooters: Array[String]) -> void:
 	var cells: Dictionary = battle.get_or_add("cells", {})
 	var foes: Array = battle["def" if side == "att" else "att"]
@@ -36,7 +36,7 @@ static func fill(battle: Dictionary, side: String, files: Array[int], able: Arra
 
 ## The unit that steps up into the front of `file`: the second line's nearest by file (ties: the
 ## lower file), else the first with no cell; "" when there is none.
-static func __relief(battle: Dictionary, units: Array[String], file: int) -> String:
+static func __relief(battle: Battle, units: Array[String], file: int) -> String:
 	var best := ""
 	var best_key: Array = []
 	for code: String in units:
@@ -50,7 +50,7 @@ static func __relief(battle: Dictionary, units: Array[String], file: int) -> Str
 	return best if best != "" else __unplaced(battle, units)
 
 
-static func __unplaced(battle: Dictionary, units: Array[String]) -> String:
+static func __unplaced(battle: Battle, units: Array[String]) -> String:
 	for code: String in units:
 		if cell_of(battle, code).is_empty():
 			return code
@@ -58,13 +58,13 @@ static func __unplaced(battle: Dictionary, units: Array[String]) -> String:
 
 
 ## The cell `code` holds, `{line, file}`; {} when it waits off the field.
-static func cell_of(battle: Dictionary, code: String) -> Dictionary:
-	return battle.get("cells", {}).get(code, {})
+static func cell_of(battle: Battle, code: String) -> Dictionary:
+	return battle.ground.cells.get(code, {})
 
 
 ## The unit of `side` holding a cell, "" when it is empty.
-static func holder(battle: Dictionary, side: String, line: int, file: int) -> String:
-	for code: String in battle[side]:
+static func holder(battle: Battle, side: String, line: int, file: int) -> String:
+	for code: String in battle.units(side):
 		var cell := cell_of(battle, code)
 		if not cell.is_empty() and int(cell["line"]) == line and int(cell["file"]) == file:
 			return code
@@ -72,24 +72,24 @@ static func holder(battle: Dictionary, side: String, line: int, file: int) -> St
 
 
 ## The foe face to face with a front unit; "" for one in the second line or with nobody opposite.
-static func opposite(battle: Dictionary, code: String) -> String:
+static func opposite(battle: Battle, code: String) -> String:
 	var cell := cell_of(battle, code)
 	if cell.is_empty() or int(cell["line"]) != BattleCells.FRONT:
 		return ""
-	var other := "def" if code in battle["att"] else "att"
+	var other := "def" if code in battle.att else "att"
 	return holder(battle, other, BattleCells.FRONT, int(cell["file"]))
 
 
 ## Whether a front unit can be struck on the flank: it stands at an end of its line or beside an
 ## empty cell.
-static func open_side(battle: Dictionary, code: String) -> bool:
+static func open_side(battle: Battle, code: String) -> bool:
 	var cell := cell_of(battle, code)
 	if cell.is_empty() or int(cell["line"]) != BattleCells.FRONT:
 		return false
-	var side := "att" if code in battle["att"] else "def"
+	var side := "att" if code in battle.att else "def"
 	return [-1, 1].any(func(beside: int) -> bool:
 		return holder(battle, side, BattleCells.FRONT, int(cell["file"]) + beside) == "")
 
 
-static func release(battle: Dictionary, code: String) -> void:
-	battle.get("cells", {}).erase(code)
+static func release(battle: Battle, code: String) -> void:
+	battle.ground.cells.erase(code)
