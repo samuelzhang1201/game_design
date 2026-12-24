@@ -1,6 +1,6 @@
 # Chapter 0 — The Bond of the Louthton
 
-Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), the first eight beats of Act II (C0-20 to C0-27 in 27 entries) the two beats that turn it into Act III (C0-30 and C0-31 in 11 entries) and C0-32 (in 3) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
+Status: Built — the 22 beats of Act I and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P), the first eight beats of Act II (C0-20 to C0-27 in 27 entries) the two beats that turn it into Act III (C0-30 and C0-31 in 11 entries) C0-32 (in 3), and C0-36 and C0-37 (in 4) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design docs: `docs/design/CHAPTER_0.md` (Act I) and `docs/design/PROLOGUE_ACTS.md` (the three acts).
 
 **This file is loaded at runtime.** `StorySource` reads each `### C0-NN` heading — the title after the `·` and the prose after the `**Scene:**` label on the Trigger line — and the game shows both verbatim. Keep the headings and the labels intact. The `**Choices:**` line is design description only; the implemented choices are the CSV's.
 
@@ -42,6 +42,8 @@ A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1**
 | 25 | Spring 1, Year 3 | C0-31 The Funeral, in the text the king's answer earned — and behind it, in the same council, the lament: C0-31F, C0-31G or C0-31C |
 | 25 | Spring 1, Year 3 | C0-32 The Conspiracy, C0-32C or C0-32Q, by who found it out: the first council from this month on at which the faction stands at conspiracy and somebody has. Nobody may. Another matter due that month goes first |
 | 26 | Spring 31 | C0-31Q At the Churchyard Gate, where a Spymaster sits in his seat |
+| 27 | Spring 61 | C0-36 Between Brothers or C0-36K, by whether the knife is still between them: the first council from this month on at which Tomas thinks well of the king and has had no promise broken |
+| 27 | Spring 61 | C0-37 The Duke Alone or C0-37S, by how his friends went: the first council from this month on at which his party stands in name only. Where both may come, C0-36 does |
 | 33 | Autumn 61 | C0-39 A Letter from the North, in the text the river road and the war chest earned |
 
 Obstruction costs a month: hold the king's tax carts and every beat after it lands a month later, and the year is read out in the first week of winter instead of on the threshing floor. The two shortcuts through C0-03 that never open the ledger (burning it, leaving it in Quill's box) wait two months instead of one, so the chapter keeps its calendar whichever way it is played.
@@ -440,11 +442,11 @@ The endings close the act and not the chain. The next council sits in month 13, 
 **Choices:** as C0-36; whatever the answer, he has told it (`knife_answered`).
 
 ### C0-37 · The Duke Alone — `chapter · template`
-**Trigger:** the first council in or after month 27 at which nobody stands in Tomas's faction but himself (`c0_br_alone`), the petition having been put and answered. **Scene:** The Steward has noticed it by the wine. Your brother used to order for twenty, and this quarter he has sent most of it back. Lady Corina now has Thursdays of her own, and Lord Edgar finds that he is wanted at home on that day, by his cattle. Each of them has been to see you, on different mornings, to mention how seldom they ever went. This evening your brother asks you for an hour. He has brought no paper, and nobody with him. He would like to know what you mean to do with him, he says, because he finds that there is no longer anybody else he can ask.
+**Trigger:** the first council in or after month 27 at which Tomas's faction stands in name only: nobody is in it but himself, or it has fallen back to grumbling (`c0_br_alone`), the petition having been put and answered. **Scene:** The Steward has noticed it by the wine. Your brother used to order for twenty, and this quarter he has sent most of it back. Lady Corina now has Thursdays of her own, and Lord Edgar finds that he is wanted at home on that day, by his cattle. Each of them has been to see you, on different mornings, to mention how seldom they ever went. This evening your brother asks you for an hour. He has brought no paper, and nobody with him. He would like to know what you mean to do with him, he says, because he finds that there is no longer anybody else he can ask.
 **Choices:** ① Send him home (`tomas_sent_home`; he leaves the court, Tomas −8, legitimacy +3). ② Keep him at court (`tomas_kept_near`; his influence −15, Tomas +4, legitimacy +1). ③ Set him to mend the valley's bridges (`tomas_put_to_work`; 800 gold, Tomas +14, contentment +2, legitimacy −1). Whatever the answer, the faction is over and the first arc is settled (`arc1_marginalized`).
 
 ### C0-37S · The Duke Alone — `chapter · template`
-**Trigger:** the first council in or after month 27 at which nobody stands in Tomas's faction but himself (`c0_br_alone`), the king having struck first (`struck_first`). **Scene:** Since your men sat down to breakfast in their halls, Lady Corina and Lord Edgar have come to court every week, so that they may be seen here. They sit at the two ends of one bench. When your brother comes in, each of them finds something to look at. He wishes them good morning, by name, as he always has, and nobody takes the chair next to his. This evening your brother asks you for an hour. He has brought no paper, and nobody with him. He would like to know what you mean to do with him, he says, because he finds that there is no longer anybody else he can ask.
+**Trigger:** the first council in or after month 27 at which Tomas's faction stands in name only: nobody is in it but himself, or it has fallen back to grumbling (`c0_br_alone`), the king having struck first (`struck_first`). **Scene:** Since your men sat down to breakfast in their halls, Lady Corina and Lord Edgar have come to court every week, so that they may be seen here. They sit at the two ends of one bench. When your brother comes in, each of them finds something to look at. He wishes them good morning, by name, as he always has, and nobody takes the chair next to his. This evening your brother asks you for an hour. He has brought no paper, and nobody with him. He would like to know what you mean to do with him, he says, because he finds that there is no longer anybody else he can ask.
 **Choices:** as C0-37.
 
 ### C0-39 · A Letter from the North — `chapter · template`
@@ -522,6 +524,12 @@ The endings close the act and not the chain. The next council sits in month 13, 
 | `c0_br_conspiracy` (Tomas's faction, `FactionSystem`; asked again each month until a scene opens) | `seat_filled=spymaster` **and** `flag=war_chest_kept` | C0-32C, in the same council |
 | | `flag=queen_secret` | C0-32Q, in the same council |
 | | `seat_filled=spymaster` **and** `action_since=SPY_MISSION:6` | C0-32, in the same council |
+| | `always` | nothing |
+| `c0_br_brothers` (Tomas's faction, asked again each month until a scene opens) | `opinion>=char_duke_tomas:20` **and** `promises_kept=char_duke_tomas` **and** `flag=c0_attempt` **and not** `flag=knife_answered` | C0-36K, in the same council |
+| | `opinion>=char_duke_tomas:20` **and** `promises_kept=char_duke_tomas` | C0-36, in the same council |
+| | `always` | nothing |
+| `c0_br_alone` (Tomas's faction, asked again each month until a scene opens) | `faction_spent=half_brother` **and** `flag=struck_first` | C0-37S, in the same council |
+| | `faction_spent=half_brother` **and** `flag=petition_granted`, `petition_split` or `petition_refused` | C0-37, in the same council |
 | | `always` | nothing |
 | `c0_br_gap2` (C0-22) | `flag=brotherhood_underground` | C0-25U, in three months |
 | | `flag=c0_charter` | C0-25G |
@@ -604,10 +612,14 @@ Every flag the chapter sets, and who may read it (the war beats' own are below t
 | `queen_husband` / `queen_house` / `queen_secret` | C0-27W ①②③ | what the Queen chose, or was asked to: her husband, her house, or both in secret. **The last is read by `c0_br_conspiracy`** |
 | `tomas_held` / `arc1_crushed` | C0-32 ① | Tomas is in the crown's cells, and his faction is over: the first arc is settled |
 | `conspiracy_named` | C0-32 ② | the king asked him for the pen |
-| `struck_first` | C0-32 ③ | the crown's men sat down in Ashvale's and Harrow's halls |
+| `struck_first` | C0-32 ③ | **read by `c0_br_alone`** — the crown's men sat down in Ashvale's and Harrow's halls |
 | `tomas_regent` | C0-32 ④ | Tomas has half of the crown |
 | `ledger_answered` | C0-32 ①, C0-32C ① | the ledger from Quill's strongbox was read out |
-| `knife_answered` | C0-32 ② | the king asked his brother about the knife |
+| `knife_answered` | C0-32 ②, C0-36K | **read by `c0_br_brothers`** — Tomas has said what he knew of the knife |
+| `arc1_reconciled` | C0-36 ①②, C0-36K ①② | the king and his brother made their peace: the first arc is settled |
+| `brother_refused` | C0-36 ③, C0-36K ③ | the king sent him back down the stairs |
+| `arc1_marginalized` | C0-37, C0-37S | Tomas has no party left: the first arc is settled |
+| `tomas_sent_home` / `tomas_kept_near` / `tomas_put_to_work` | C0-37 ①②③, C0-37S ①②③ | what became of him. C0-40 may read them |
 | `gap_fed` / `gap_shared` / `gap_shut` | C0-25 and its variants ①②③ | what the king made of the second gap: the crown fed them, let them feed themselves with its help, or stopped it (C0-25M's two last answers are one, by the law). **The first and the last are read by `c0_br_lament`**; C0-38 may read them |
 | `sermons_stopped` | C0-26 ①, C0-26H ① | **read by `c0_br_lament`** — the sermons were ended by arrests |
 | `church_bread` | C0-26 ②, C0-26H ② | the Church was endowed, and gives bread in the market towns |

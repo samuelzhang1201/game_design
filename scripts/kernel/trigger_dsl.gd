@@ -80,9 +80,9 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 		var promised := _resolve(c.substr(14), state)
 		return promised != "" and not state.promises.any(func(p: Dictionary) -> bool:
 			return p["character_id"] == promised and p["status"] == "broken")
-	if c.begins_with("faction_alone="):
-		# faction_alone=<faction>: it stands, and nobody but its leader is in it
-		return FactionSystem.alone(data, state, c.substr(14))
+	if c.begins_with("faction_spent="):
+		# faction_spent=<faction> — it stands in name only (FactionSystem.spent)
+		return FactionSystem.spent(data, state, c.substr(14))
 	if c.begins_with("action_since="):
 		var parts2 := c.substr(13).split(":")
 		var last := int(state.event_state["last_action_tick"].get(parts2[0], -99999))

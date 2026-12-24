@@ -77,7 +77,7 @@ static func __set(repo: DataRepository, state: GameState, clause: String, wanted
 			var thinks := value.get_slice(":", 0)
 			thinks = String(state.council.get(thinks, thinks))
 			if state.characters.has(thinks): state.characters[thinks].opinion = int(value.get_slice(":", 1)) - (0 if wanted else 1)
-		"faction_alone":
+		"faction_spent":
 			state.factions.erase(value)
 			FactionSystem.found(repo, state, value, "petition", 60, [])
 		"law", "law>":

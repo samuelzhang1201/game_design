@@ -154,6 +154,7 @@ func test_a_faction_waits_until_the_king_has_heard_it() -> void:
 	__party().heard.clear()
 	FactionSystem.settle_month(data, s)
 	assert_eq(__party().stage, "petition", "the demand is only now put to him")
+	s.event_state["scheduled"] = []   # and answered
 	__month()
 	assert_eq(__party().stage, "obstruction")
 	assert_eq(__party().heard, {"petition": 30, "obstruction": 31} as Dictionary[String, int])
@@ -514,7 +515,7 @@ func __due(one: GameState) -> Array:
 
 ## The opinion the first rule of C0-36's branch asks of him.
 func __line() -> int:
-	return int(String(data.chapter_branches["c0_br_brothers"][0]["requires"]).get_slice(DUKE + ":", 1))
+	return int(String(data.chapter_branches["c0_br_brothers"][0]["requires"]).get_slice(DUKE + ":", 1).get_slice("&", 0))
 
 
 ## C0-36: he comes to a king he thinks well of and who broke no promise to him, and
@@ -536,20 +537,32 @@ func test_a_brother_who_was_kept_comes_with_a_candle() -> void:
 		assert_eq(__due(one), [] if case[3] == "" else [case[3]], str(case))
 
 
-## C0-37: it comes once nobody stands with him, in the text of how they went.
+## C0-37: it comes once nobody stands with him, or his party has no weight left, in the
+## text of how his friends went.
 func test_a_duke_nobody_stands_with_asks_what_becomes_of_him() -> void:
 	__late([])
 	for case: Array in [[["petition_refused"], [], "c0_37"], [["petition_granted"], [], "c0_37"], [["petition_split"], [], "c0_37"],
-			[["petition_refused", "struck_first"], [], "c0_37s"], [["petition_refused"], [QUEEN], ""], [[], [], ""]]:
+			[["petition_refused", "struck_first"], [], "c0_37s"], [["petition_refused"], [CORINA, EDGAR], ""], [[], [], ""]]:
 		var one := s.copy()
 		one.event_state["flags"] = case[0].duplicate()
 		one.characters[CORINA].opinion = 60   # nobody is drawn in
 		for who: String in case[1]:
-			FactionSystem.join(one, PARTY, who, 60, "she stands with him")
-			one.factions[PARTY].members[who].hidden = true
+			FactionSystem.join(one, PARTY, who, 60, "a friend still")
 		one.tick = 27
 		FactionSystem.settle_month(data, one)
 		assert_eq(__due(one), [] if case[2] == "" else [case[2]], str(case))
+
+
+func test_a_party_that_was_bought_off_is_spent() -> void:
+	__late([CORINA, EDGAR])
+	assert_false(FactionSystem.spent(data, s, PARTY))
+	s.event_state["flags"].append_array(["petition_granted", "obstruction_bought"])
+	FactionSystem.commit(s, PARTY, FactionSystem.ALL, -30, "bought")
+	__month()
+	assert_eq(__party().stage, "grumbling")
+	assert_gt(__party().members.size(), 1, "his friends are still in it, by name")
+	assert_true(FactionSystem.spent(data, s, PARTY))
+	assert_eq(__due(s), ["c0_37"])
 
 
 ## A faction that keeps a secret has no ending before it is found out, and brings nothing

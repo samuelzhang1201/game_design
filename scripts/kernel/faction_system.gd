@@ -174,9 +174,11 @@ static func lays_aside(repo: DataRepository, state: GameState, province: String)
 	return bool((obstructing(repo, state).get(MapManors.controller_of(repo, state, province), {}) as Dictionary).get("lays_decrees_aside", false))
 
 
-## Whether nobody stands in `faction` beside its leader, seen or unseen.
-static func alone(repo: DataRepository, state: GameState, faction: String) -> bool:
-	return stands(state, faction) and state.factions[faction].member_ids() == [String(repo.factions[faction]["leader"])]
+## Whether `faction` stands in name only: nobody is in it beside its leader, seen or
+## unseen, or it has the power for no more than grumbling, the first of the stages.
+static func spent(repo: DataRepository, state: GameState, faction: String) -> bool:
+	return stands(state, faction) and (state.factions[faction].members.size() == 1 \
+		or int(repo.faction_stages[state.factions[faction].stage]["stage"]) == 1)
 
 
 ## Whether the event is one a faction brings before the council by itself.
