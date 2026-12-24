@@ -22,10 +22,9 @@ func before_each() -> void:
 	_add_unit("holder", seller, 20, "commoner")
 	state.battles = [{"id": 52, "att": ["source"], "def": ["holder"]}]
 	BattleReport.enroll(state, state.battles[0], "source", "att")
-	var result := PrisonerSystem.capture(repo, state, {"capture_id": "capture52", "battle_id": 52,
-		"participants": {"holder": 1}, "reason": "Surrender accepted",
-		"changes": [MenMove.OfCohort.new("source", "fit", "captured_current", 60)]})
-	assert_false(result.has("error"), str(result))
+	var result := PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new("capture52", 52, {"holder": 1},
+		[MenMove.OfCohort.new("source", "fit", "captured_current", 60)], "Surrender accepted"))
+	assert_true(result.is_ok(), str(result.error))
 	batch_id = String(result.batch_ids[0])
 	BattleReport.snapshot(repo, state, 52)
 

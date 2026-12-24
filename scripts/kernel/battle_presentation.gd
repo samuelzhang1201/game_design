@@ -439,32 +439,39 @@ static func local_unit(repo: DataRepository, state: GameState, code: String) -> 
 ## Copied observations travel with a report. Reading an own holder is not delivery.
 static func custody_observations(repo: DataRepository, state: GameState, realm: String, battle_id := -1) -> Array:
 	var out: Array = []
-	var batches: Array = state.prisoner_batches.values()
+	var batches: Array[PrisonerBatch] = []
 	var observed_day := state.absolute_day()
-	if battle_id >= 0:
+	if battle_id < 0:
+		batches.assign(state.prisoner_batches.values())
+	else:
+		var told: Array[BattleReport.Custody] = []
 		var record: Dictionary = state.battle_records.get(str(battle_id), {})
-		batches = record.custody if record.has("custody") else BattleReport.custody_batches(repo, state, battle_id)
-		if record.has("custody"): observed_day = int(record.end_day)
-	batches = batches.duplicate()
-	batches.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a.id) < String(b.id))
-	for batch: Dictionary in batches:
-		var id := String(batch.id)
-		var holder := String(batch.get("holder_code", ""))
+		if record.has("custody"):
+			StateRecord.load_list(record.custody, told)
+			observed_day = int(record.end_day)
+		else:
+			told = BattleReport.custody_batches(repo, state, battle_id)
+		batches.assign(told)
+	batches.sort_custom(func(a: PrisonerBatch, b: PrisonerBatch) -> bool: return a.id < b.id)
+	for batch in batches:
+		var holder := batch.holder_code
 		var holder_realm := ArmySystem.realm_of(repo, holder, state) if holder != "" else ""
-		if holder_realm != realm and batch.get("origin_realm", "") != realm and not realm in batch.get("previous_holder_realms", []) and not local_unit(repo, state, holder): continue
+		var told_of := batch as BattleReport.Custody
+		if holder_realm != realm and batch.origin_realm != realm and not (told_of != null and realm in told_of.previous_holder_realms) \
+				and not local_unit(repo, state, holder):
+			continue
 		var named: Array = []
-		for person: String in batch.get("named_ids", []):
+		for person in batch.named_ids:
 			var character: Character = state.characters.get(person) as Character
 			if person == "you" or (character != null and character.category == "player"): continue
 			named.append({"id": person, "name": character.display_name if character != null else person})
-		out.append({"id": id, "holder_code": holder, "holder_label": String(Units.row(repo, holder, state).get("label", holder)) if holder != "" else Msg.make("battle.prisoner.released"),
+		out.append({"id": batch.id, "holder_code": holder, "holder_label": String(Units.row(repo, holder, state).get("label", holder)) if holder != "" else Msg.make("battle.prisoner.released"),
 			"holder_realm": holder_realm, "holder_realm_label": repo.realm_label(holder_realm) if holder_realm != "" else "",
-			"captor_code": PrisonerSystem.captor_of(batch), "origin_realm": batch.get("origin_realm", ""),
-			"origin_label": repo.realm_label(String(batch.get("origin_realm", ""))),
-			"count": int(batch.commoners) + int(batch.nobles) if batch.get("disposition", "") == "held" else 0,
-			"commoners": int(batch.commoners), "nobles": int(batch.nobles), "wounded_count": int(batch.wounded_subset),
-			"named": named, "battle_id": int(batch.get("battle_id", -1)), "historical_count": int(batch.get("initial_count", int(batch.commoners) + int(batch.nobles))),
-			"released_count": int(batch.get("released_count", 0)), "observed_day": observed_day, "current_verified": false, "reason": batch.get("reason", "")})
+			"captor_code": batch.captor_code, "origin_realm": batch.origin_realm,
+			"origin_label": repo.realm_label(batch.origin_realm), "count": batch.held(),
+			"commoners": batch.commoners, "nobles": batch.nobles, "wounded_count": batch.wounded_subset,
+			"named": named, "battle_id": batch.battle_id, "historical_count": batch.initial_count,
+			"released_count": batch.released_count, "observed_day": observed_day, "current_verified": false, "reason": batch.reason})
 	return out
 
 static func prisoner_view(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
@@ -494,10 +501,10 @@ static func prisoner_view(repo: DataRepository, state: GameState, realm: String)
 	# A holder gone from the roster, a militia sent home, is never near the king again: its town tells who has them now.
 	for row: Dictionary in known.values():
 		if row.holder_code == "" or not Units.row(repo, String(row.holder_code), state).is_empty(): continue
-		var batch: Dictionary = state.prisoner_batches[row.id]
-		row.holder_code = String(batch.holder_code)
+		var batch: PrisonerBatch = state.prisoner_batches[row.id]
+		row.holder_code = batch.holder_code
 		row.holder_label = Units.row(repo, row.holder_code, state).get("label", Msg.make("battle.prisoner.released"))
-		row.count = int(batch.commoners) + int(batch.nobles) if batch.disposition == "held" else 0
+		row.count = batch.held()
 	var batches: Array = []
 	var current := 0
 	var historical := 0

@@ -50,11 +50,18 @@ func test_invalid_share_row_and_received_value_refuse() -> void:
 	repo.laws.erase("ransom_captor_share")
 	assert_false(LawSystem.prisoner_share(repo, state, holder).is_ok())
 
+func _nobles(holder: String, count: int, battle_id := -1) -> PrisonerBatch:
+	var batch := PrisonerBatch.new()
+	batch.holder_code = holder
+	batch.nobles = count
+	batch.battle_id = battle_id
+	return batch
+
 func test_ransom_requires_nobles_and_received_permission() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 524)
 	var holder := _holder(state)
-	var batch := {"holder_code": holder, "battle_id": 525, "commoners": 0, "nobles": 10}
+	var batch := _nobles(holder, 10, 525)
 	state.law_decree["ransom"] = {"value": "execute", "decree_id": 8}
 	assert_eq(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), Msg.ok())
 	state.law_in_force["unit:" + holder]["ransom"] = {"value": "execute", "decree_id": 9}
@@ -72,7 +79,8 @@ func test_agreed_ransom_survives_policy_change_and_respects_deadline() -> void:
 	var holder := _holder(state)
 	var source := String(state.foes.keys()[0])
 	var cohort := String(state.military_rosters[source].cohort_ids[0])
-	var batch := {"holder_code": holder, "source_cohort": cohort, "battle_id": 525, "commoners": 0, "nobles": 10}
+	var batch := _nobles(holder, 10, 525)
+	batch.source_cohort = cohort
 	state.law_in_force["unit:" + holder]["ransom"] = {"value": "execute", "decree_id": 9}
 	var term := {"policy": "allow", "scope": "noble_prisoners", "until_day": state.absolute_day(), "conditions": {}}
 	state.battles.append({"id": 525, "att": [holder], "def": [source], "parley": {"agreed": {"noble_ransom": term}}})
@@ -85,7 +93,8 @@ func test_captured_ransom_protection_survives_battle_removal() -> void:
 	var state := SuiteData.campaign(repo, 526)
 	var holder := _holder(state)
 	state.law_in_force["unit:" + holder]["ransom"] = {"value": "execute", "decree_id": 9}
-	var batch := {"holder_code": holder, "battle_id": 526, "commoners": 0, "nobles": 10, "ransom_protected": true}
+	var batch := _nobles(holder, 10, 526)
+	batch.ransom_protected = true
 	assert_eq(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), Msg.ok())
 	batch.commoners = 1
 	assert_false(Msg.is_ok(LawSystem.prisoner_refusal(repo, state, batch, "ransom")))
@@ -94,7 +103,7 @@ func test_foreign_received_ransom_policy_is_independent() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 527)
 	var holder := String(state.foes.keys()[0])
-	var batch := {"holder_code": holder, "commoners": 0, "nobles": 1}
+	var batch := _nobles(holder, 1)
 	Regiment.edit_of(state, holder).received_laws["ransom"] = {"value": "execute", "decree_id": 2}
 	assert_false(Msg.is_ok(LawSystem.prisoner_refusal(repo, state, batch, "ransom")))
 	Regiment.edit_of(state, holder).received_laws["ransom"] = {"value": "ransom", "decree_id": 3}

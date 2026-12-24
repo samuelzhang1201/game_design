@@ -994,7 +994,7 @@ func test_the_last_night_holds_wherever_the_war_left_malvern() -> void:
 			if place == "dead":
 				assert_true(MilitaryRoster.transition(data, s, "field", lost, "the field").is_ok(), said)
 			else:
-				assert_false(__take(s, lost).has("error"), said)
+				assert_true(__take(s, lost).is_ok(), said)
 			EventSystem.new(data).apply_choice(answer, s)
 			assert_true(MilitaryRoster.is_dead(s, OLD_MAN), said)
 			assert_eq(s.military_cohorts[cohort].dead, 1, said)
@@ -1002,14 +1002,13 @@ func test_the_last_night_holds_wherever_the_war_left_malvern() -> void:
 			assert_eq(TickEngine.new(data).resolve_day(s).status, "complete", said)
 
 ## Gives the people of `lost` to a raider regiment that stands on the map.
-func __take(s: GameState, lost: Array[MenMove.OfCohort]) -> Dictionary:
+func __take(s: GameState, lost: Array[MenMove.OfCohort]) -> PrisonerSystem.Captured:
 	data.commanders[OLD_MAN]["needed_until"] = ""   # as in a reign from before the story kept its people (StoryPeople)
 	var raiders := data.resolve_realm("raider_realm")
 	var foe: String = s.army_roster.keys().filter(func(c: String) -> bool:
 		return ArmySystem.realm_of(data, c, s) == raiders and MilitaryRoster.fit(s, c) > 100)[0]
 	s.foes[foe] = ArmySystem.starting_state(data, s.army_roster[foe], s)
-	return PrisonerSystem.capture(data, s, {"capture_id": "taken", "battle_id": 900001, "participants": {foe: 1},
-		"reason": "taken", "changes": lost})
+	return PrisonerSystem.capture(data, s, PrisonerSystem.Capture.new("taken", 900001, {foe: 1}, lost, "taken"))
 
 ## The three answers cost what §6b says: the one read out in the hall is paid
 ## for in legitimacy, and the buried one by the king alone.

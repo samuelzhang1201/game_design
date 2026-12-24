@@ -216,11 +216,11 @@ func test_die_takes_a_person_from_court_and_command() -> void:
 func test_a_captive_who_dies_leaves_no_prisoner_behind() -> void:
 	var who := "char_lord_malvern"
 	var foe := __take_prisoner(who)
-	var batch: Dictionary = s.prisoner_batches.values()[0]
+	var batch: PrisonerBatch = s.prisoner_batches.values()[0]
 	EventEffects.apply("die:%s:he was old" % who, s, data)
-	assert_eq(PrisonerSystem.held_counts(s, foe).total, 0, "nobody holds a dead man")
-	batch = s.prisoner_batches[batch["id"]]
-	assert_eq([batch["disposition"], batch["holder_code"], batch["named_ids"], batch["initial_count"]], ["dead", "", [], 1])
+	assert_eq(PrisonerSystem.held_counts(s, foe).total(), 0, "nobody holds a dead man")
+	batch = s.prisoner_batches[batch.id]
+	assert_eq([batch.disposition, batch.holder_code, batch.named_ids.size(), batch.initial_count], ["dead", "", 0, 1])
 	assert_eq(TickEngine.new(data).resolve_day(s).status, "complete", "the next day ends")
 	assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s))
 
@@ -249,7 +249,7 @@ func test_a_captive_who_leaves_the_court_stays_a_prisoner() -> void:
 	var foe := __take_prisoner(who)
 	for op: String in ["leave_court", "return_court"]:
 		EventEffects.apply("%s:%s:his place is elsewhere" % [op, who], s, data)
-		assert_eq(PrisonerSystem.held_counts(s, foe).total, 1, op)
+		assert_eq(PrisonerSystem.held_counts(s, foe).total(), 1, op)
 		assert_eq(TickEngine.new(data).resolve_day(s).status, "complete", op)
 
 
@@ -277,7 +277,7 @@ func test_a_save_that_still_holds_a_dead_man_plays_on() -> void:
 	var kernel := Kernel.new(data)
 	kernel.post(&"load_campaign", [path])
 	kernel.step()
-	assert_eq(kernel.state.prisoner_batches.values()[0]["disposition"], "dead")
+	assert_eq(kernel.state.prisoner_batches.values()[0].disposition, "dead")
 	assert_eq(TickEngine.new(data).resolve_day(GameState.from_dict(kernel.state.to_dict())).status, "complete")
 	DirAccess.remove_absolute(path)
 
@@ -290,10 +290,9 @@ func __take_prisoner(who: String) -> String:
 		return ArmySystem.realm_of(data, c, s) == raiders and MilitaryRoster.fit(s, c) > 100)[0]
 	s.foes[foe] = ArmySystem.starting_state(data, s.army_roster[foe], s)
 	var place := (s.military_rosters[__command_of(who)] as UnitRoster).commander_cohort_id
-	var taken := PrisonerSystem.capture(data, s, {"capture_id": "taken", "battle_id": 900001, "participants": {foe: 1},
-		"named_holders": {who: foe}, "reason": "taken",
-		"changes": [MenMove.OfCohort.new(place, "fit", "captured_current", 1)]})
-	assert_false(taken.has("error"), str(taken))
+	var taken := PrisonerSystem.capture(data, s, PrisonerSystem.Capture.new("taken", 900001, {foe: 1},
+		[MenMove.OfCohort.new(place, "fit", "captured_current", 1)], "taken", {who: foe}))
+	assert_true(taken.is_ok(), str(taken.error))
 	return foe
 
 

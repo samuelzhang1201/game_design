@@ -782,7 +782,7 @@ static func _siege_day(repo: DataRepository, state: GameState, lead: String, id:
 	SiegeTactics.day(repo, state, sid)
 	SiegeTactics.bombard(repo, state, sid)
 	var blockade := SiegeBlockade.day(repo, state, sid)
-	if SiegeBlockade.yields(repo, state, sid) and not SiegeBlockade.hand_over(repo, state, sid).has("error"):
+	if SiegeBlockade.yields(repo, state, sid) and SiegeBlockade.hand_over(repo, state, sid).is_ok():
 		_fall(repo, state, lead, id, hosts, events, true)
 		return
 	var att := attack_power(repo, state, town)
