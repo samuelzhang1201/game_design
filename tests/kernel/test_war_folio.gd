@@ -261,7 +261,7 @@ func test_the_line_row_names_its_supply_point() -> void:
 	assert_eq(none, "no supply point" + ("" if refill == "" else "; " + refill))
 	var town: String = TownStores.realm_towns(repo, state)[0]
 	state.supply_lines[code] = SupplyLines.new_record(town, 1500, 1)
-	state.supply_lines[code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(state, code).state = SupplyLines.FLOWING
 	var line := String(_rows("supply")["Line"])
 	assert_true(line.begins_with("flowing from %s, 1.5×" % String(repo.burgs[town]["label"])), line)
 	assert_true(line.contains(" km, "), line)
@@ -287,7 +287,7 @@ func test_the_supply_row_names_a_brigand_on_the_road() -> void:
 	for t: String in towns:
 		if Msg.is_ok(e[t]) and SupplyLines.road_px(repo, state, code, t).size() >= 2:
 			state.supply_lines[code] = SupplyLines.new_record(t, 1000, 1)
-			state.supply_lines[code]["state"] = SupplyLines.FLOWING
+			SupplyLine.edit_of(state, code).state = SupplyLines.FLOWING
 			break
 	var route := SupplyRoad.route_px(repo, state, code)
 	if route.size() < 2:

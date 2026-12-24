@@ -245,9 +245,9 @@ static func __supplies(repo: DataRepository, state: GameState, out: Array[String
 			var units := int(state.town_stock[town].get(pool, 0))
 			__want(out, units >= 0, "%s has %d units of the %s's" % [town, units, pool])
 	for code: String in state.supply_lines:
-		var line: Dictionary = state.supply_lines[code]
+		var line: SupplyLine = state.supply_lines[code]
 		__want(out, state.regiments.has(code), "a supply line to %s, no regiment of the crown's" % code)
-		__want(out, repo.burgs.has(line["town"]), "a supply line from %s" % line["town"])
+		__want(out, repo.burgs.has(line.town), "a supply line from %s" % line.town)
 
 
 ## A battle that a day left has somebody on both sides.

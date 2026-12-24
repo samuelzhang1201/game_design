@@ -347,7 +347,7 @@ static func validate_supply(data: DataRepository, req: ActionRequest, state: Gam
 			if not Msg.is_ok(why):
 				return why
 		"SUPPLY_POINT_CLEAR":
-			if SupplyLines.line(state, code).is_empty():
+			if SupplyLines.line(state, code) == null:
 				return Msg.make("order.refused.no_supply_point", {"regiment": code})
 		"SUPPLY_CARRY_SET":
 			var days := int(req.params.get("days", 0))

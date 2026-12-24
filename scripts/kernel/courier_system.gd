@@ -281,9 +281,9 @@ static func joinable(state: GameState, kind: String, code: String, order: Dictio
 	var latest_id := 0
 	if entry != null:
 		latest_id = maxi(entry.order_id, maxi(entry.stance_order_id, entry.carry_order_id))
-	var supply: Dictionary = SupplyLines.line(state, code)
-	var pending: Dictionary = supply.get("pending", {})
-	latest_id = maxi(latest_id, maxi(int(supply.get("order_id", 0)), int(pending.get("order_id", 0))))
+	var supply := SupplyLines.line(state, code)
+	if supply != null:
+		latest_id = maxi(latest_id, maxi(supply.order_id, supply.pending.order_id if supply.pending != null else 0))
 	if newest.is_empty() or PrisonerCommunications.is_letter(newest) or int(newest["id"]) < latest_id or not (newest.get("recipient_queue", []) as Array).is_empty() or String(newest.get("kind", "")) != kind or _is_spy(newest) \
 			or int(newest.get("days", 0)) != 0 or int(newest.get("issued", -1)) != state.absolute_day() \
 			or not order_with(newest, [LawSystem.ACTION, HouseSummons.ACTION]).is_empty() \

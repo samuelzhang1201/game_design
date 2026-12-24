@@ -27,8 +27,8 @@ func _bank_a_supply_month() -> void:
 	for c in codes:
 		if String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
 			s.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(data, s)[0], 1000, 1)
-			s.supply_lines[c]["state"] = SupplyLines.FLOWING
-			s.supply_lines[c]["m_skim"] = 100000
+			SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING
+			SupplyLine.edit_of(s, c).m_skim = 100000
 			break
 	SupplyLines.settle_month(data, s)
 

@@ -446,7 +446,7 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 			if reg.is_empty() or not state.supply_lines.has(rest) \
 					or String(reg.get("is_naval", "0")) == "1":
 				return ""
-			var from := String(state.supply_lines[rest]["town"])
+			var from := state.supply_lines[rest].town
 			return Msg.make("ledger.label.supply_line", {"town": from, "regiment": rest})
 		"courier":
 			for c: Dictionary in state.couriers:

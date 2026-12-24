@@ -81,7 +81,7 @@ func _refresh(st: GameState) -> bool:
 	var changed := false
 	for code: String in SupplyLines.drawn_broken(st):
 		live[code] = true
-		var sig := hash([day, (st.supply_lines[code] as Dictionary).hash()])
+		var sig := hash([day, st.supply_lines[code].fingerprint()])
 		if _sigs.get(code, 0) == sig:
 			continue
 		_sigs[code] = sig

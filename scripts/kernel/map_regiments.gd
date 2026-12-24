@@ -172,7 +172,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 					text = Msg.make("card.supply.ordered")
 					tip = Msg.make("card.supply.ordered_tip", {"town": from})
 				SupplyLines.RIDING:
-					var days := maxi(int(ln["ready_day"]) - state.absolute_day(), 0)
+					var days := maxi(ln.ready_day - state.absolute_day(), 0)
 					text = Msg.make("card.supply.riding", {"n": days})
 					tip = Msg.make("card.supply.riding_tip", {"town": from, "n": days})
 				SupplyLines.FLOWING:
@@ -191,7 +191,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 				SupplyLines.CUT:
 					text = Msg.make("card.supply.cut")
 					tone = "warn"
-					tip = Msg.make("card.supply.cut_tip", {"town": from, "kingdom": String(ln["cut_by"])})
+					tip = Msg.make("card.supply.cut_tip", {"town": from, "kingdom": ln.cut_by})
 			stats.append(MapCards.stat_row("army_supply_line", text, tip, tone))
 		if naval:
 			stats.append(MapCards.stat_row("army_morale", Msg.make("card.of_hundred", {"count": st.morale}), Msg.make("card.tip.morale", {"morale": st.morale})))

@@ -223,7 +223,7 @@ func test_supply_lines_and_ledger_do_not_see_foes() -> void:
 	var text := str(events) + str(SupplyLines.warn_day(repo, s))
 	for rc: String in foes:
 		assert_false(text.contains(rc), "supply news names no foe")
-		assert_eq(SupplyLines.line(s, rc), {}, "no supply line for " + rc)
+		assert_null(SupplyLines.line(s, rc), "no supply line for " + rc)
 	for link in Ledger.galaxy(repo, s, {}).links:
 		for rc: String in foes:
 			assert_false(link.id.contains(rc), "%s names %s" % [link.id, rc])

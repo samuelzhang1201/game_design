@@ -354,7 +354,11 @@ func test_main_split_preserves_first_id_inventory_and_typed_references() -> void
 	s.battles = [{"att": ["saved"], "def": [], "id": 7, "ended": true}]
 	s.war_drafts = {"saved": WarDraft.halt()}
 	s.law_in_force = {"unit:saved": {"camp": {"value": "on"}}}
-	s.supply_lines = {"saved": {"fee_milli": 13, "m_bought": {"house": 7}}}
+	var line := SupplyLine.new()
+	line.fee_milli = 13
+	line.m_bought = {"house": 7}
+	s.supply_lines.clear()
+	s.supply_lines["saved"] = line
 	s.couriers = [{"id": 2, "target": "saved", "orders": [{"action_code": "ARMY_HALT", "regiment": "saved"}], "kind": "ordinary"}]
 	Regiment.edit_of(s, "saved").order_id = 9
 	Regiment.edit_of(s, "saved").extra["inventory"] = {"swords": 11}
@@ -587,7 +591,10 @@ func test_main_one_ship_crew_hundred_preserves_one_ship_and_personnel() -> void:
 func test_main_pending_supply_metadata_and_desertion_remainder_are_conserved() -> void:
 	var f := _compat_fixture(601, 2)
 	var state: GameState = f.state
-	state.supply_lines = {"saved": {"pending": {"town": "depot", "rate": 750, "order_id": 7}}}
+	var line := SupplyLine.new()
+	line.pending = SupplyLine.Point.new("depot", 750, 7)
+	state.supply_lines.clear()
+	state.supply_lines["saved"] = line
 	Regiment.edit_of(state, "saved").desertion.desert_rem = 13
 	state.couriers = [{"id": 7, "target": "saved", "orders": [{"action_code": "SUPPLY_POINT_SET"}]}]
 	assert_false(_compat_ensure(f.repo, state).has("error"))
@@ -596,9 +603,9 @@ func test_main_pending_supply_metadata_and_desertion_remainder_are_conserved() -
 		remainder += int(state.regiments[code].desertion.desert_rem)
 		assert_eq(state.couriers.size(), 1)
 		if code == "saved":
-			assert_eq(state.supply_lines[code].pending, {"town": "depot", "rate": 750, "order_id": 7})
+			assert_eq(state.supply_lines[code].pending.to_dict(), {"town": "depot", "rate": 750, "order_id": 7})
 		else:
-			assert_false(state.supply_lines[code].has("pending"))
+			assert_null(state.supply_lines[code].pending)
 		assert_false(state.couriers[0].has("recipient_queue"))
 	assert_eq(remainder, 13)
 
