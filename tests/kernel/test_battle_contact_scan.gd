@@ -4,23 +4,25 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## crown unit against every foe: it must not pay the town check per pair.
 
 
-func test_a_quiet_scan_costs_far_less_than_a_town_check_per_pair() -> void:
-	var repo := SuiteData.repo()
+func test_a_quiet_scan_reads_far_less_than_a_town_check_per_pair() -> void:
+	var repo := SuiteData.counting(SuiteData.repo())
 	var state := SuiteData.campaign(repo, 11)
 	assert_gt(state.foes.size(), 0, "the campaign raises the hosts")
 	BattleContacts.detect_contacts(repo, state)   # warm the grids and the roster
 	assert_eq(state.battles.size(), 0, "nobody is in contact as the reign opens")
 	var mine: Array = state.regiments.keys()
 	var theirs: Array = state.foes.keys()
-	var t0 := Time.get_ticks_usec()
+	repo.asked = 0
 	for f: String in theirs:
 		for p: String in mine:
 			BattleContacts.town_contact(repo, state, ArmyGround.garrison_town(repo, state, p), f)
-	var per_pair := Time.get_ticks_usec() - t0
-	t0 = Time.get_ticks_usec()
+	var per_pair := repo.asked
+	repo.asked = 0
 	BattleContacts.detect_contacts(repo, state)
-	var scan := Time.get_ticks_usec() - t0
-	assert_lt(scan * 3, per_pair, "scan %d us, a town check per pair %d us" % [scan, per_pair])
+	var scan := repo.asked
+	gut.p("%d pairs: a scan reads %d balance values, a town check per pair %d" % [mine.size() * theirs.size(), scan, per_pair])
+	assert_gt(scan, 0, "the scan's reads are counted")
+	assert_lt(scan * 3, per_pair, "a scan reads %d values, a town check per pair %d" % [scan, per_pair])
 
 
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
@@ -64,6 +66,20 @@ func _grid(repo: DataRepository, open: bool) -> MarchPath:
 	return MarchPath.build(repo, 500, 500, 10, cells)
 
 
+## How many contacts five more scans draw up. A contact drawn up and declined notes its foe on
+## the crown's unit (`contact_declined`, which no refusal reads), so a note torn off before a
+## scan is back after it only if the contact was drawn up in between.
+func _drawn_up(repo: DataRepository, state: GameState, own: String, forget: bool) -> int:
+	var drawn := 0
+	for i: int in 5:
+		if forget:
+			state.contact_refused.clear()
+		state.regiments[own].erase("contact_declined")
+		BattleContacts.detect_contacts(repo, state)
+		drawn += (state.regiments[own].get("contact_declined", {}) as Dictionary).size()
+	return drawn
+
+
 ## The scan runs every tactical substep: a contact refused once must not be drawn up again
 ## (a candidate battle, its rows, every overlap check) while nothing it read has changed.
 func test_a_refused_contact_is_not_drawn_up_again_until_something_changes() -> void:
@@ -77,29 +93,16 @@ func test_a_refused_contact_is_not_drawn_up_again_until_something_changes() -> v
 		"every foe's contact is declined, and told once")
 	# the same scans with the memory wiped before each: every refusal retried
 	var plain := GameState.from_dict(state.to_dict())
-	var t0 := Time.get_ticks_usec()
 	for i: int in 5:
 		plain.contact_refused.clear()
 		BattleContacts.detect_contacts(repo, plain)
-	var retried := Time.get_ticks_usec() - t0
-	t0 = Time.get_ticks_usec()
 	var again: Array = []
 	for i: int in 5:
 		BattleContacts.detect(repo, state, again)
-	var remembered := Time.get_ticks_usec() - t0
 	assert_eq(again, [], "a remembered refusal tells nothing new")
 	assert_eq(state.to_dict(), plain.to_dict(), "and leaves the very state the retries leave")
-	# priced over a scan with nobody in reach, which both pay alike
-	var apart := GameState.from_dict(state.to_dict())
-	for foe: String in apart.foes:
-		apart.foes[foe]["x_m"] = 500000
-	BattleContacts.detect_contacts(repo, apart)
-	t0 = Time.get_ticks_usec()
-	for i: int in 5:
-		BattleContacts.detect_contacts(repo, apart)
-	var quiet := Time.get_ticks_usec() - t0
-	assert_lt((remembered - quiet) * 3, retried - quiet,
-		"5 scans: remembering %d us, retrying %d us, nobody in reach %d us" % [remembered, retried, quiet])
+	assert_eq(_drawn_up(repo, plain, String(f.own), true), 5 * state.foes.size(), "with the memory wiped, every scan draws every contact up")
+	assert_eq(_drawn_up(repo, state, String(f.own), false), 0, "a remembered refusal is not drawn up again")
 	# the ground opens: what the refusals read has changed, so the contact is drawn up again
 	MarchPath.use(repo, _grid(repo, true))
 	BattleContacts.detect_contacts(repo, state)

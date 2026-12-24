@@ -178,8 +178,8 @@ func _service_refusal_reference(state: GameState, person: String) -> Dictionary:
 
 
 ## Asked of every marching unit's commander twice a tactical substep (UnitGait), and of every
-## commander in a battle each round: it must read the ledger in one pass, never sort it.
-func test_service_refusal_reads_the_ledger_in_one_pass_and_answers_the_same() -> void:
+## commander in a battle each round: it must look the person up (MilitaryIndex), never go through the whole ledger again.
+func test_service_refusal_looks_the_person_up_and_answers_the_same() -> void:
 	var ledger := GameState.new()
 	ledger.day = 12
 	var today := ledger.absolute_day()
@@ -199,12 +199,8 @@ func test_service_refusal_reads_the_ledger_in_one_pass_and_answers_the_same() ->
 		"the first cohort by id that still holds a promise (cohort_00900), and its first live promise")
 	for person: String in ["ser", "dame", "other_3", "nobody", ""]:
 		assert_eq(MilitaryPopulation.service_refusal(ledger, person), _service_refusal_reference(ledger, person), person)
-	var t0 := Time.get_ticks_usec()
-	for i: int in 20:
-		_service_refusal_reference(ledger, "other_3")
-	var sorted_us := Time.get_ticks_usec() - t0
-	t0 = Time.get_ticks_usec()
-	for i: int in 20:
-		MilitaryPopulation.service_refusal(ledger, "other_3")
-	var now := Time.get_ticks_usec() - t0
-	assert_lt(now * 5, sorted_us * 4, "20 questions %d us, sorting the ledger for each %d us" % [now, sorted_us])
+	# a person struck from the index is not found: the ledger itself is not gone through again
+	(ledger.military_index["by_person"] as Dictionary).erase("ser")
+	assert_true(Msg.is_ok(MilitaryPopulation.service_refusal(ledger, "ser")), "answered from the index")
+	MilitaryIndex.invalidate(ledger)
+	assert_false(Msg.is_ok(MilitaryPopulation.service_refusal(ledger, "ser")), "and from a new one once it is dropped")

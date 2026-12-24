@@ -153,16 +153,13 @@ func test_refresh_asks_the_commander_only_with_a_reason_to_run() -> void:
 	assert_gt(runs, 10, "the fixture has commanders who run, with reasons to")
 	assert_lt(runs, cases, "and marches with none")
 	state.battles = []
-	# a plain march, no reason to run: far cheaper than asking the commander first
+	# A plain march, no reason to run: the commander is not asked. Asking him looks him up in
+	# the index of the enlisted (MilitaryIndex), which is built at the first question.
 	var plain: Dictionary = ArmyMarch.entry_of(state, String(foes[0])).duplicate(true)
 	plain["order"] = ArmySystem.ORDER_MARCH
-	var t0 := Time.get_ticks_usec()
-	for i: int in 30:
-		_refresh_reference(state, String(foes[0]), plain)
-	var asked_first := Time.get_ticks_usec() - t0
-	t0 = Time.get_ticks_usec()
-	for i: int in 30:
-		UnitGait.refresh(repo, state, String(foes[0]), plain)
-	var now := Time.get_ticks_usec() - t0
+	MilitaryIndex.invalidate(state)
+	UnitGait.refresh(repo, state, String(foes[0]), plain)
 	assert_false(plain.has("gait"))
-	assert_lt(now * 5, asked_first, "30 plain marches %d us, the commander asked first %d us" % [now, asked_first])
+	assert_true(state.military_index.is_empty(), "nobody looked the commander up")
+	_refresh_reference(state, String(foes[0]), plain)
+	assert_false(state.military_index.is_empty(), "asking him first does")
