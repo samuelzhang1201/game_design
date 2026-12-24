@@ -124,7 +124,7 @@ func test_a_camp_law_sends_one_per_camp_and_one_per_field_unit() -> void:
 	assert_eq(keys, sorted_keys, "recipients come sorted by scope key")
 	var sent := LawSystem.decree(repo, s, "plunder", "allow")
 	assert_eq(sent.size(), recips.size())
-	var to_marcher := sent.filter(func(c: Dictionary) -> bool: return c.target == marcher)
+	var to_marcher := sent.filter(func(c: Courier) -> bool: return c.target == marcher)
 	assert_eq(to_marcher.size(), 1, "the marching unit gets its own courier")
 	assert_eq(to_marcher[0].first().scope_key, "unit:" + marcher)
 	for c: Courier in sent:
@@ -271,9 +271,9 @@ func test_the_card_says_decree_not_stand_and_no_receipt_is_filed() -> void:
 	assert_true(s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "receipt").is_empty(),
 		"no receipt for a decree's courier")
 	var u_sent := LawSystem.decree(repo, s, "plunder", "allow")
-	var unit: Array = u_sent.filter(func(x: Dictionary) -> bool: return not String(x["target"]).begins_with("town:"))
+	var unit: Array = u_sent.filter(func(x: Courier) -> bool: return not x.target.begins_with("town:"))
 	if not unit.is_empty():
-		var ucard: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(unit[0]["id"])))
+		var ucard: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, unit[0].id))
 		assert_true(String(ucard["title"]).begins_with("Decree to "))
 
 

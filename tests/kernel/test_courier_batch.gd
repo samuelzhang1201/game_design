@@ -90,7 +90,7 @@ func test_the_march_batch_is_one_courier_one_fee() -> void:
 		own_costs += OrderCosts.gold_of(repo, req.action_code)
 	assert_eq(s.couriers.size(), 1, "one courier carries all three")
 	var c: Courier = s.couriers[0]
-	assert_eq(c.orders.map(func(o: Dictionary) -> String: return String(o["action_code"])),
+	assert_eq(c.orders.map(func(o: CourierOrder) -> String: return o.action_code),
 		["SUPPLY_POINT_SET", "SUPPLY_CARRY_SET", "ARMY_MARCH"], "in the order given")
 	assert_eq(c.to_town(), "", "the warrant rides to the column")
 	var reg_at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
@@ -151,7 +151,7 @@ func test_a_lone_supply_point_rides_to_the_town_unless_a_courier_waits() -> void
 	var before := float(s.metrics["treasury"])
 	actions.execute(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town, "rate": 1000}), s)
 	assert_eq(s.couriers.size(), 1, "rides with the stance's courier")
-	assert_eq(s.couriers[0].orders.back().to_town, "")
+	assert_eq(s.couriers[0].to_town(), "")
 	assert_almost_eq(before - float(s.metrics["treasury"]), OrderCosts.gold_of(repo, "SUPPLY_POINT_SET"), 0.001,
 		"no second fee")
 

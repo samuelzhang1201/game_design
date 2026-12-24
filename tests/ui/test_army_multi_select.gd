@@ -343,7 +343,7 @@ func test_one_march_sends_a_courier_to_each() -> void:
 		if c.march_order() is CourierOrder.March:
 			marches.append(c)
 	assert_eq(marches.size(), 2, "one courier per unit")
-	var targets: Array = marches.map(func(c: Dictionary) -> String: return c.target)
+	var targets: Array = marches.map(func(c: Courier) -> String: return c.target)
 	targets.sort()
 	var want := [a, b]
 	want.sort()

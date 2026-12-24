@@ -992,7 +992,7 @@ func _send_courier(state: GameState, effects: Array[Effect], code: String, order
 ## supply TOWN as the order's own courier.
 func _send_supply(state: GameState, effects: Array[Effect], code: String, order: CourierOrder.Supply, town: String,
 		with_column: bool, to_column: Variant, to_town: Variant) -> CourierSystem.Sent:
-	if with_column or not CourierSystem.joinable(state, CourierSystem.ORDINARY, code, order) != null:
+	if with_column or CourierSystem.joinable(state, CourierSystem.ORDINARY, code, order) != null:
 		return _send_courier(state, effects, code, order, to_column)
 	order.to_town = town
 	var sent := CourierSystem.Sent.new()
