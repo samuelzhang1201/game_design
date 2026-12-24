@@ -24,13 +24,13 @@ jobs:
       GODOT_VERSION: 4.7-stable
       GODOT_DIR: ${{ github.workspace }}/.godot-bin
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
       - name: Restore the last import
         id: import-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .godot
           key: godot-import-${{ hashFiles('**/*.import', 'project.godot') }}
@@ -40,7 +40,7 @@ jobs:
       - name: Cache Godot binary
         id: cache-godot
         if: steps.import-cache.outputs.cache-hit != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.GODOT_DIR }}
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
@@ -69,7 +69,7 @@ jobs:
 
       - name: Save the import
         if: steps.import-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .godot
           key: ${{ steps.import-cache.outputs.cache-primary-key }}

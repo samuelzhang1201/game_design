@@ -30,7 +30,7 @@ jobs:
       matrix: ${{ steps.scope.outputs.matrix }}
       tool-tests: ${{ steps.scope.outputs.tool-tests }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
           # The checks read text; the art is nine tenths of the tree.
@@ -106,13 +106,13 @@ jobs:
       GODOT_VERSION: 4.7-stable
       GODOT_DIR: ${{ github.workspace }}/.godot-bin
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
       - name: Cache Godot binary
         id: cache-godot
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.GODOT_DIR }}
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
@@ -130,7 +130,7 @@ jobs:
       # copies of its own would push main's out of the repository's 10 GB.
       - name: Restore Godot import cache
         id: import-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .godot
           key: godot-import-${{ hashFiles('**/*.import', 'project.godot') }}
@@ -164,7 +164,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
           # The tools, the tables, and of the art only what the map's bake reads and writes.
@@ -176,7 +176,7 @@ jobs:
             /assets/maps/
             /assets/3D/terrain/*/bake/
             /assets/3D/terrain/*/manifest.json
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
