@@ -31,43 +31,14 @@ static func rows(repo: DataRepository, state: GameState) -> Array:
 			if seen.has(cell):
 				continue
 			seen[cell] = true
-			var line := RealmEconomy.line_of(repo, state, cell)
-			var people := int(line.get("people", 0))
-			var worth := worth_of(line)
-			out.append({"cell": cell, "people": people, "worth": worth, "estimate": false,
-				"people_lo": people, "people_hi": people, "worth_lo": worth, "worth_hi": worth})
-	# the newest credible report on each other manor
-	var reports: Dictionary = {}
-	for m: Dictionary in state.missives:
-		if String(m.get("column", "")) != "credible":
+			out.append(__known(repo, state, cell))
+	var reports := __reports(state)
+	for cell: int in reports:
+		if seen.has(cell):
 			continue
-		var about := MissiveLog.subject_of(m)
-		if about.kind != MapTarget.Kind.MANOR:
-			continue
-		var cell := about.cell
-		if cell < 0 or seen.has(cell):
-			continue
-		if not reports.has(cell) or int(m["id"]) > int(reports[cell]["id"]):
-			reports[cell] = m
-	var cells := reports.keys()
-	cells.sort()
-	for cell: int in cells:
-		var f := {}
-		for x: Dictionary in reports[cell]["facts"]:
-			f[String(x["key"])] = x
-		if not f.has("people"):
-			continue
-		var p: Dictionary = f["people"]
-		var row := {"cell": cell, "estimate": true,
-			"people_lo": int(p["lo"]), "people_hi": int(p["hi"]),
-			"people": (int(p["lo"]) + int(p["hi"])) >> 1,
-			"worth": -1, "worth_lo": -1, "worth_hi": -1}
-		if f.has("worth"):
-			var w: Dictionary = f["worth"]
-			row["worth_lo"] = int(w["lo"])
-			row["worth_hi"] = int(w["hi"])
-			row["worth"] = (int(w["lo"]) + int(w["hi"])) >> 1
-		out.append(row)
+		var row := __estimated(cell, reports[cell])
+		if not row.is_empty():
+			out.append(row)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["cell"]) < int(b["cell"]))
 	return out
 
@@ -83,12 +54,62 @@ static func scale_of(rows_: Array) -> Dictionary:
 	return {"people": p, "worth": w}
 
 
-## The row for one manor, {} when the bars do not show it.
+## The row for one manor as rows() has it, {} when the bars do not show it.
+## Only this manor is read: the map asks for the one under the pointer.
 static func row_of(repo: DataRepository, state: GameState, cell: int) -> Dictionary:
-	for r: Dictionary in rows(repo, state):
-		if int(r["cell"]) == cell:
-			return r
-	return {}
+	if state == null:
+		return {}
+	var province := MapManors.province_of(repo, cell, state)
+	var known := repo.world_table("political", "provinces").has(province) if Intel.dev_all \
+		else province in MapManors.controlled_provinces(repo, state)
+	if known and cell in MapManors.manors_of_province(repo, province, state):
+		return __known(repo, state, cell)
+	var report: Dictionary = __reports(state).get(cell, {})
+	return __estimated(cell, report) if not report.is_empty() else {}
+
+
+## A manor the crown knows: its line's own figures.
+static func __known(repo: DataRepository, state: GameState, cell: int) -> Dictionary:
+	var line := RealmEconomy.line_of(repo, state, cell)
+	var people := int(line.get("people", 0))
+	var worth := worth_of(line)
+	return {"cell": cell, "people": people, "worth": worth, "estimate": false,
+		"people_lo": people, "people_hi": people, "worth_lo": worth, "worth_hi": worth}
+
+
+## The newest credible report on each manor that has one: cell -> letter.
+static func __reports(state: GameState) -> Dictionary:
+	var out: Dictionary = {}
+	for m: Dictionary in state.missives:
+		if String(m.get("column", "")) != "credible":
+			continue
+		var about := MissiveLog.subject_of(m)
+		if about.kind != MapTarget.Kind.MANOR or about.cell < 0:
+			continue
+		if not out.has(about.cell) or int(m["id"]) > int(out[about.cell]["id"]):
+			out[about.cell] = m
+	return out
+
+
+## A manor known by a `report` alone: its range and middle; {} when the report
+## has no word of the people.
+static func __estimated(cell: int, report: Dictionary) -> Dictionary:
+	var f := {}
+	for x: Dictionary in report["facts"]:
+		f[String(x["key"])] = x
+	if not f.has("people"):
+		return {}
+	var p: Dictionary = f["people"]
+	var row := {"cell": cell, "estimate": true,
+		"people_lo": int(p["lo"]), "people_hi": int(p["hi"]),
+		"people": (int(p["lo"]) + int(p["hi"])) >> 1,
+		"worth": -1, "worth_lo": -1, "worth_hi": -1}
+	if f.has("worth"):
+		var w: Dictionary = f["worth"]
+		row["worth_lo"] = int(w["lo"])
+		row["worth_hi"] = int(w["hi"])
+		row["worth"] = (int(w["lo"]) + int(w["hi"])) >> 1
+	return row
 
 
 ## The bars' figures in words, for the manor's hover: exact for the crown's
