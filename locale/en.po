@@ -1242,7 +1242,7 @@ msgid "card.faction.moderate"
 msgstr "could be won back"
 
 msgid "card.faction.over"
-msgstr "It is over"
+msgstr "An end"
 
 msgid "card.faction.rising"
 msgstr "going further each month"

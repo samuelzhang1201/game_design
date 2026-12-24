@@ -1198,7 +1198,7 @@ msgid "card.faction.moderate"
 msgstr "尚可争取"
 
 msgid "card.faction.over"
-msgstr "已经散了"
+msgstr "终局"
 
 msgid "card.faction.rising"
 msgstr "逐月更坚决"
