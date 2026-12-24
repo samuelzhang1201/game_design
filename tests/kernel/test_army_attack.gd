@@ -69,7 +69,7 @@ func _attack() -> void:
 	s.king_state["x_m"] = at.x   # the king beside it: no courier's ride
 	s.king_state["y_m"] = at.y
 	var out := engine.actions.execute(ActionRequest.make("ARMY_MARCH", {"regiment": code, "foe": foe}), s)
-	assert_true(bool(out["ok"]), str(out))
+	assert_true(out.ok, str(out.to_dict()))
 	assert_eq(ArmyAttack.foe_of(s, code), foe, "the regiment is after him")
 
 
@@ -136,8 +136,8 @@ func test_it_ends_with_the_foe() -> void:
 func test_it_ends_when_he_is_home() -> void:
 	var host := String(repo.raid_hosts[0]["host_code"])
 	var garrison := EnemyGarrison.key_of(host, "castleton")
-	s.ai_hosts[host] = {"mode": EnemyAi.MODE_RETREAT}
-	s.ai_hosts[garrison] = {"parent": host, "mode": EnemyAi.MODE_RETREAT}
+	s.ai_hosts[host] = HostMind.from_dict({"mode": EnemyAi.MODE_RETREAT})
+	s.ai_hosts[garrison] = HostMind.from_dict({"parent": host, "mode": EnemyAi.MODE_RETREAT})
 	var there := Units.at_m(repo, s, foe)
 	for of: String in [host, garrison]:
 		_put(s.foes[foe], there)
@@ -156,7 +156,7 @@ func test_any_other_order_ends_it() -> void:
 	for order: Dictionary in [{"action": "ARMY_GARRISON", "params": {}}, {"action": "ARMY_MARCH", "params": {"x": aside.x, "y": aside.y}}]:
 		_attack()
 		var params: Dictionary = (order["params"] as Dictionary).merged({"regiment": code})
-		assert_true(bool(engine.actions.execute(ActionRequest.make(String(order["action"]), params), s)["ok"]))
+		assert_true(bool(engine.actions.execute(ActionRequest.make(String(order["action"]), params), s).ok))
 		assert_eq(ArmyAttack.foe_of(s, code), "", String(order["action"]))
 
 

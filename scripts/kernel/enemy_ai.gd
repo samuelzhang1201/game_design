@@ -3,7 +3,7 @@ extends RefCounted
 ## The raider realm's hosts.
 ## A host is a row of the pack's raid_hosts.csv: its regiments stand in
 ## GameState.foes (never in `regiments`) at the assembly point, and its mind is
-## a row of GameState.ai_hosts. Pure and deterministic: no random number, no
+## a HostMind in GameState.ai_hosts. Pure and deterministic: no random number, no
 ## wall-clock; the commander is in the column, so a host's orders take effect
 ## at once, with no courier.
 
@@ -93,8 +93,7 @@ static func spawn(repo: DataRepository, state: GameState, host: Dictionary) -> v
 		if ArmySystem.is_foe(state, String(state.town_seat[town])):
 			state.town_seat.erase(town)
 			ArmyGround.refill(repo, state, town)
-	state.ai_hosts[code] = {"mode": MODE_ASSEMBLE, "target_kind": "", "target_id": "",
-		"think_day": 0, "plunder": 0}
+	state.ai_hosts[code] = HostMind.make(MODE_ASSEMBLE)
 
 
 ## The roster units a raid_hosts row raises, in code order: each entry of its
@@ -165,27 +164,27 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 	EnemyHostMarch.ensure_deployments(repo, state, events)
 	var today := state.absolute_day()
 	for code: String in host_codes(state):
-		var mind: Dictionary = state.ai_hosts[code]
-		var mode := String(mind["mode"])
+		var mind := HostMind.edit_of(state, code)
+		var mode := mind.mode
 		if mode == MODE_ASSEMBLE:
 			var row := row_of(repo, state, code)
-			if row.is_empty() or today < int(row["appear_day"]) or mind.has("kept_home"):
+			if row.is_empty() or today < int(row["appear_day"]) or mind.kept_home != "":
 				continue
 			var kept := ForeignCourts.keeps_home(repo, state, code)
 			if kept != "":
-				mind["kept_home"] = kept
+				mind.keep_home(kept)
 				continue
-			mind["mode"] = MODE_ADVANCE
+			mind.enter(MODE_ADVANCE, true)
 			events.append({"type": "host_advance", "host": code, "day": today})
 			continue
 		if mode == MODE_TRUCE:
 			if __truce_holds(state, code):
-				mind["meal_due_day"] = today
+				mind.owe_meal(today)
 				continue
 			mode = MODE_ADVANCE
 			set_mode(state, code, mode, "the truce is out", events)
 		if mode != MODE_HOLD:
-			mind["meal_due_day"] = today
+			mind.owe_meal(today)
 		if mode in TARGETING:
 			var why := should_retreat(repo, state, code, true)
 			if why != "":
@@ -196,28 +195,24 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 				set_mode(state, code, MODE_WITHDRAW, "its days over the border are done", events)
 				_march_host(repo, state, code)
 				continue
-		if mode == MODE_ADVANCE and String(mind["target_id"]) != "":
+		if mode == MODE_ADVANCE and mind.target_id != "":
 			var next := arrival_mode(repo, state, code)
 			if next == ARRIVAL_RETHINK:
 				# another host already besieges it: drop it, choose again, and
 				# stand aside today so no column of it fights the town alone
-				mind["target_kind"] = ""
-				mind["target_id"] = ""
-				mind["think_day"] = 0
+				mind.choose_again()
 				_stand_aside(repo, state, code)
 			elif next == ARRIVAL_LOST:
 				# the crown no longer holds it: choose again today (think_day
 				# runs after step_day); home only if nothing else is worth it
-				mind["target_kind"] = ""
-				mind["target_id"] = ""
-				mind["think_day"] = 0
+				mind.choose_again()
 			elif next != "":
 				set_mode(state, code, next, _arrival_why(next), events)
 				if next == MODE_DEPLOYING:
 					EnemyHostMarch.start_deployment(repo, state, code)
 					Siege.ensure_for(repo, state, code)
 		_march_host(repo, state, code)
-		if String(mind["mode"]) == MODE_DEPLOYING:
+		if mind.mode == MODE_DEPLOYING:
 			EnemyHostMarch.update_deployment(repo, state, code, events)
 	# a reserve besieging or holding beside a main host that turned home today
 	# follows it now, before the day's battles
@@ -230,28 +225,24 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 static func arrival_substep(repo: DataRepository, state: GameState, march_entries: Dictionary = {}) -> Array:
 	var events: Array = []
 	for code: String in host_codes(state):
-		var mind: Dictionary = state.ai_hosts[code]
-		if String(mind.get("mode", "")) == MODE_ADVANCE and String(mind.get("target_id", "")) != "":
+		var mind := HostMind.edit_of(state, code)
+		if mind.mode == MODE_ADVANCE and mind.target_id != "":
 			var next := arrival_mode(repo, state, code)
 			if next == ARRIVAL_RETHINK:
-				mind["target_kind"] = ""
-				mind["target_id"] = ""
-				mind["think_day"] = 0
+				mind.choose_again()
 				_stand_aside(repo, state, code)
 			elif next == ARRIVAL_LOST:
-				mind["target_kind"] = ""
-				mind["target_id"] = ""
-				mind["think_day"] = 0
+				mind.choose_again()
 			elif next != "":
 				set_mode(state, code, next, _arrival_why(next), events)
 				if next == MODE_DEPLOYING:
 					# no record here: a slice's work changes no body or personnel, so the
 					# militia rises as the day's siege settles (SiegeSystem.settle_day)
 					EnemyHostMarch.start_deployment(repo, state, code)
-		var mode := String(mind.get("mode", ""))
+		var mode := mind.mode
 		if mode not in [MODE_DEPLOYING, MODE_SIEGE]:
 			continue
-		var town := String(mind["target_id"])
+		var town := mind.target_id
 		var occupation := ""
 		if mode == MODE_SIEGE and SiegeSystem.garrison_fit(repo, state, town) == 0:
 			occupation = EnemyHostMarch.occupation_column(repo, state, code, EnemyTargets.target_point_m(repo, KIND_TOWN, town))
@@ -330,37 +321,35 @@ static func think(repo: DataRepository, state: GameState, host_code: String) -> 
 	var events: Array = []
 	if not state.ai_hosts.has(host_code):
 		return events
-	var mind: Dictionary = state.ai_hosts[host_code]
-	if String(mind["mode"]) != MODE_ADVANCE:
+	var mind := HostMind.edit_of(state, host_code)
+	if mind.mode != MODE_ADVANCE:
 		return events
 	var today := state.absolute_day()
 	var pick: Dictionary = {}
 	var why := "nothing within reach is worth taking"
 	if role_of(repo, state, host_code) == ROLE_RESERVE:
 		var lead := _main_mind(repo, state)
-		if lead.is_empty():
+		if lead == null:
 			return events                # no main host out yet: the reserve waits
-		if String(lead["mode"]) in HOMEWARD:
+		if lead.mode in HOMEWARD:
 			why = "the main host is going home"
-		elif String(lead["target_id"]) == "":
+		elif lead.target_id == "":
 			return events
 		else:
-			pick = {"kind": String(lead["target_kind"]), "id": String(lead["target_id"])}
-		mind["think_day"] = today
+			pick = {"kind": lead.target_kind, "id": lead.target_id}
+		mind.think_on(today)
 	else:
-		if String(mind["target_id"]) != "" and today - int(mind["think_day"]) < int(repo.bal("ai_think_days")):
+		if mind.target_id != "" and today - mind.think_day < int(repo.bal("ai_think_days")):
 			return events
 		if not BattleRetreat.may_withdraw(state, EnemyTargets.anchor_of(repo, state, host_code)):
 			return events
-		mind["think_day"] = today
+		mind.think_on(today)
 		pick = EnemyTargets.choose_target(repo, state, host_code)
 	if pick.is_empty():
-		mind["target_kind"] = ""
-		mind["target_id"] = ""
+		mind.aim("", "")
 		set_mode(state, host_code, MODE_WITHDRAW, why, events)
 	else:
-		mind["target_kind"] = String(pick["kind"])
-		mind["target_id"] = String(pick["id"])
+		mind.aim(String(pick["kind"]), String(pick["id"]))
 	_march_host(repo, state, host_code)
 	return events
 
@@ -375,7 +364,7 @@ static func think_day(repo: DataRepository, state: GameState) -> Array:
 	for h: String in host_codes(state):
 		if role_of(repo, state, h) == ROLE_RESERVE:
 			reserves.append(h)
-		elif String(state.ai_hosts[h]["mode"]) == MODE_HOLD:
+		elif state.ai_hosts[h].mode == MODE_HOLD:
 			EnemyGarrison.move_on(repo, state, h, events)
 		else:
 			events.append_array(think(repo, state, h))
@@ -459,7 +448,8 @@ static func should_retreat(repo: DataRepository, state: GameState, host_code: St
 	if morale < floor_morale:
 		return "morale %d below %d" % [morale, floor_morale]
 	var floor_days := int(repo.bal("ai_retreat_supply_days"))
-	if least < floor_days and String((state.ai_hosts.get(host_code, {}) as Dictionary).get("mode", "")) != MODE_HOLD:
+	var mind := HostMind.of(state, host_code)
+	if least < floor_days and (mind == null or mind.mode != MODE_HOLD):
 		return "supplies for %d days, below %d" % [least, floor_days]
 	return ""
 
@@ -467,7 +457,8 @@ static func should_retreat(repo: DataRepository, state: GameState, host_code: St
 ## Whether the host lost a battle: it left the crown its field (WarBeats' `field_lost_day`), its
 ## side is routed in one not over yet, or every one of its `live` columns is falling back.
 static func __lost_battle(state: GameState, host_code: String, live: Array) -> bool:
-	if (state.ai_hosts.get(host_code, {}) as Dictionary).has("field_lost_day"):
+	var mind := HostMind.of(state, host_code)
+	if mind != null and mind.field_lost_day >= 0:
 		return true
 	var own := func(c: String) -> bool: return String((state.foes.get(c, {}) as Dictionary).get("host", "")) == host_code
 	for battle: Dictionary in state.battles:
@@ -491,7 +482,7 @@ static func hosts_in(repo: DataRepository, state: GameState, roles: String) -> A
 ## field (WarBeats' `field_lost_day`), or a column of it gave itself up.
 static func beaten(repo: DataRepository, state: GameState, roles: String) -> bool:
 	for h: String in hosts_in(repo, state, roles):
-		if (state.ai_hosts[h] as Dictionary).has("field_lost_day") or regiments_of(state, h).any(
+		if state.ai_hosts[h].field_lost_day >= 0 or regiments_of(state, h).any(
 				func(c: String) -> bool: return bool((state.foes[c] as Dictionary).get("captured", false))):
 			return true
 	return false
@@ -501,7 +492,7 @@ static func beaten(repo: DataRepository, state: GameState, roles: String) -> boo
 static func plunder_of(repo: DataRepository, state: GameState, roles: String) -> int:
 	var gold := 0
 	for h: String in hosts_in(repo, state, roles):
-		gold += int((state.ai_hosts[h] as Dictionary).get("plunder", 0))
+		gold += state.ai_hosts[h].plunder
 	return gold
 
 
@@ -531,9 +522,9 @@ static func _overstayed(repo: DataRepository, state: GameState, host_code: Strin
 ## (Siege.ensure_for); one that arrives in a body-day slice opens it as
 ## the day's siege settles, before any assault or fall.
 static func arrival_mode(repo: DataRepository, state: GameState, host_code: String) -> String:
-	var mind: Dictionary = state.ai_hosts[host_code]
-	var kind := String(mind["target_kind"])
-	var id := String(mind["target_id"])
+	var mind := HostMind.of(state, host_code)
+	var kind := mind.target_kind
+	var id := mind.target_id
 	var live := live_regiments(repo, state, host_code)
 	if id == "" or live.is_empty():
 		return ""
@@ -597,17 +588,16 @@ static func row_of(repo: DataRepository, state: GameState, host_code: String) ->
 	return {}
 
 
-## The first main host's mind (code order), {} when none is out of ASSEMBLE.
-static func _main_mind(repo: DataRepository, state: GameState) -> Dictionary:
-	var h := main_host(repo, state)
-	return {} if h == "" else state.ai_hosts[h]
+## The first main host's mind (code order), null when none is out of ASSEMBLE. Read only.
+static func _main_mind(repo: DataRepository, state: GameState) -> HostMind:
+	return HostMind.of(state, main_host(repo, state))
 
 
 ## The first main host (code order) out of ASSEMBLE, the one a reserve
 ## follows; "" when none.
 static func main_host(repo: DataRepository, state: GameState) -> String:
 	for h: String in host_codes(state):
-		if role_of(repo, state, h) == ROLE_MAIN and String(state.ai_hosts[h]["mode"]) != MODE_ASSEMBLE:
+		if role_of(repo, state, h) == ROLE_MAIN and state.ai_hosts[h].mode != MODE_ASSEMBLE:
 			return h
 	return ""
 
@@ -655,8 +645,8 @@ static func _besieged_by_another(repo: DataRepository, state: GameState, host_co
 	for h: String in host_codes(state):
 		if h == host_code or role_of(repo, state, h) == ROLE_RESERVE:
 			continue
-		var m: Dictionary = state.ai_hosts[h]
-		if String(m["mode"]) in [MODE_DEPLOYING, MODE_SIEGE] and String(m["target_kind"]) == KIND_TOWN and String(m["target_id"]) == town:
+		var m := HostMind.of(state, h)
+		if m.mode in [MODE_DEPLOYING, MODE_SIEGE] and m.target_kind == KIND_TOWN and m.target_id == town:
 			return true
 	return false
 
@@ -666,11 +656,11 @@ static func _besieged_by_another(repo: DataRepository, state: GameState, host_co
 ## through here). Leaving a SIEGE clears the siege's figures and its assault
 ## flag (SiegeSystem.clear; SiegeSystem tells the siege lifted).
 static func set_mode(state: GameState, host_code: String, mode: String, why: String, events: Array) -> void:
-	var mind: Dictionary = state.ai_hosts[host_code]
-	if String(mind["mode"]) in [MODE_DEPLOYING, MODE_SIEGE] and mode not in [MODE_DEPLOYING, MODE_SIEGE]:
+	var mind := HostMind.edit_of(state, host_code)
+	var leaves := mind.mode in [MODE_DEPLOYING, MODE_SIEGE] and mode not in [MODE_DEPLOYING, MODE_SIEGE]
+	if leaves:
 		SiegeSystem.clear(state, host_code)
-		mind.erase("deployment")
-	mind["mode"] = mode
+	mind.enter(mode, not leaves)
 	events.append({"type": "host_mode", "host": host_code, "mode": mode, "why": why,
 		"day": state.absolute_day()})
 
@@ -699,18 +689,18 @@ static func march_host(repo: DataRepository, state: GameState, host_code: String
 ## leaves them. A column in a battle is never ordered (an order would take it
 ## out of the fight); one with no fit man cannot move; one already there stays.
 static func _march_host(repo: DataRepository, state: GameState, host_code: String) -> void:
-	var mind: Dictionary = state.ai_hosts[host_code]
-	var mode := String(mind["mode"])
+	var mind := HostMind.of(state, host_code)
+	var mode := mind.mode
 	var to := Vector2i.ZERO
 	var homeward := mode in HOMEWARD
 	if homeward:
 		to = home_m(repo, state, host_code)
-	elif mode in [MODE_ADVANCE, MODE_DEPLOYING, MODE_SIEGE, MODE_RAID] and String(mind["target_id"]) != "":
-		to = EnemyTargets.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
+	elif mode in [MODE_ADVANCE, MODE_DEPLOYING, MODE_SIEGE, MODE_RAID] and mind.target_id != "":
+		to = EnemyTargets.target_point_m(repo, mind.target_kind, mind.target_id)
 	else:
 		return
 	var occupation := ""
-	if mode == MODE_SIEGE and SiegeSystem.garrison_fit(repo, state, String(mind["target_id"])) == 0:
+	if mode == MODE_SIEGE and SiegeSystem.garrison_fit(repo, state, mind.target_id) == 0:
 		occupation = EnemyHostMarch.occupation_column(repo, state, host_code, to)
 	for c: String in live_regiments(repo, state, host_code):
 		var e: Dictionary = state.foes[c]
@@ -718,10 +708,10 @@ static func _march_host(repo: DataRepository, state: GameState, host_code: Strin
 			continue
 		if not homeward and int(e.get("disengaging", 0)) == 1:
 			continue
-		if c == occupation and BattleContacts.town_contact(repo, state, String(mind["target_id"]), c) == "":
+		if c == occupation and BattleContacts.town_contact(repo, state, mind.target_id, c) == "":
 			EnemyHostMarch.aim_with_camp_gate(repo, state, c, e, to)
 			continue
-		if mode in [MODE_DEPLOYING, MODE_SIEGE] and EnemyHostMarch.station_at_town(repo, state, c, String(mind["target_id"]), occupation):
+		if mode in [MODE_DEPLOYING, MODE_SIEGE] and EnemyHostMarch.station_at_town(repo, state, c, mind.target_id, occupation):
 			continue
 		if int(e["x_m"]) == to.x and int(e["y_m"]) == to.y:
 			continue

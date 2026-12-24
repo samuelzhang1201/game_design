@@ -28,7 +28,7 @@ func test_kingdom_people_are_live_province_sums_not_a_second_pool() -> void:
 	MapOwnership.set_owner(repo, state, province, repo.resolve_realm("raider_realm"), "province occupied")
 	assert_eq(int(WorldLedger.value_of(repo, state, path)), (provinces.size() - 1) * 1000)
 	var before := SaveLoad.state_hash(state)
-	assert_true(WorldLedger.apply(repo, state, path, -10, "duplicate kingdom loss", "test").has("error"))
+	assert_false(WorldLedger.apply(repo, state, path, -10, "duplicate kingdom loss", "test").moved())
 	assert_eq(SaveLoad.state_hash(state), before)
 
 func test_civil_population_change_cannot_delete_reserved_people() -> void:
@@ -37,9 +37,9 @@ func test_civil_population_change_cannot_delete_reserved_people() -> void:
 	Roster.mobilize(repo, state, "raise", [{"id": "c", "unit_code": "unit", "source_province": province,
 		"source_population_field": "rural_population", "identity": "commoner", "count": 600, "stage": "active"}], "levy raised")
 	var before := SaveLoad.state_hash(state)
-	assert_true(WorldLedger.apply(repo, state, path, -401, "civil losses", "test").has("error"))
+	assert_false(WorldLedger.apply(repo, state, path, -401, "civil losses", "test").moved())
 	assert_eq(SaveLoad.state_hash(state), before)
-	assert_false(WorldLedger.apply(repo, state, path, -400, "civil losses", "test").has("error"))
+	assert_true(WorldLedger.apply(repo, state, path, -400, "civil losses", "test").moved())
 	assert_eq(int(WorldLedger.value_of(repo, state, path)), 600)
 	assert_false(Roster.transition(repo, state, "death", [MenMove.OfCohort.new("c", "fit", "dead", 40)], "battle loss").has("error"))
 	assert_eq(int(WorldLedger.value_of(repo, state, path)), 560, "death checks the post-transition reservation")

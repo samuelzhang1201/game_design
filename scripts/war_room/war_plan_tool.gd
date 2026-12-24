@@ -9,6 +9,76 @@ extends RefCounted
 ## view routes the pointer here and hands what is drawn to the screen, which
 ## writes it.
 
+## Where a stroke's ink goes: its points in pack px, a ring's centre and its radius.
+class Shape extends RefCounted:
+	var pts := PackedVector2Array()
+	var r := 0.0   # 0 for any but a ring
+
+	func _init(p_pts: PackedVector2Array, p_r := 0.0) -> void:
+		pts = p_pts
+		r = p_r
+
+	static func of(repo: DataRepository, stroke: WarPlans.Stroke) -> Shape:
+		return Shape.new(stroke.points_px(repo), stroke.radius_px(repo))
+
+
+## A drag let go: the stroke to write.
+class Drawn extends RefCounted:
+	var kind := ""
+	var colour := ""
+	var shape: Shape
+	var samples := PackedVector2Array()   # the raw drag, pack px (an order's fit)
+	var of := ""                          # the host a red arrow is drawn for, "" none
+	var codes: Array[String] = []         # our regiments a blue front posts along it
+
+	## The same arrow for the host `id`, from its own `spot` (pack px; null keeps the drag's start).
+	func for_host(id: String, spot: Variant) -> Drawn:
+		var d := Drawn.new()
+		d.kind = kind
+		d.colour = colour
+		d.samples = samples
+		d.of = id
+		d.shape = Shape.new(shape.pts.duplicate(), shape.r)
+		if spot != null:
+			d.shape.pts[0] = spot
+		return d
+
+
+## What a screen point picks: a stroke by its line or rim (`handle` LINE), or a handle of the chosen one.
+class Hit extends RefCounted:
+	const LINE := -1
+	var id := ""
+	var handle := LINE
+
+	func _init(p_id: String, p_handle := LINE) -> void:
+		id = p_id
+		handle = p_handle
+
+
+## One step of the undo: the plans as they stood, or the drafts of some regiments.
+class Step extends RefCounted:
+	var plans: WarPlans = null                       # null: a step of drafts
+	var drafts: Dictionary[String, WarDraft] = {}    # each regiment's draft to put back, null for none
+	var expect: Dictionary[String, WarDraft] = {}    # as the step left them: it is put back only while they stand so
+	var stale := false                               # it no longer holds and was dropped: nothing to put back
+
+	static func of_plans(p_plans: WarPlans) -> Step:
+		var s := Step.new()
+		s.plans = p_plans
+		return s
+
+	static func of_drafts(p_drafts: Dictionary[String, WarDraft], p_expect: Dictionary[String, WarDraft]) -> Step:
+		var s := Step.new()
+		s.drafts = p_drafts
+		s.expect = p_expect
+		return s
+
+	static func dropped() -> Step:
+		var s := Step.new()
+		s.stale = true
+		return s
+
+
 ## A stroke as it lies on the screen.
 class Laid extends RefCounted:
 	var id: String
@@ -44,8 +114,8 @@ var _last := {"red": "front", "blue": "front"}   # each side's kind last in hand
 var _samples := PackedVector2Array()   # pack px
 var _screen := PackedVector2Array()    # the same samples on the screen
 var _repo: DataRepository
-var _undo: Array = []
-var _redo: Array = []
+var _undo: Array[Step] = []
+var _redo: Array[Step] = []
 var _owner := 0
 
 
@@ -153,12 +223,12 @@ func preview() -> PackedVector2Array:
 	return _samples
 
 
-## The drag let go: {kind, colour, pts (pack px), r (pack px)} to draw, or {}
+## The drag let go: what to draw, or null
 ## for a drag shorter than war_plan_min_len_px on the screen. `px_per_pack`:
 ## screen px a pack px now (the smoothing's tolerance is the screen's).
-func release(pack_px: Vector2, screen_px: Vector2, shift: bool, px_per_pack: float) -> Dictionary:
+func release(pack_px: Vector2, screen_px: Vector2, shift: bool, px_per_pack: float) -> Drawn:
 	if not drawing:
-		return {}
+		return null
 	drawing = false
 	if pack_px.x >= 0.0:
 		_samples.append(pack_px)
@@ -170,52 +240,54 @@ func release(pack_px: Vector2, screen_px: Vector2, shift: bool, px_per_pack: flo
 	_samples = PackedVector2Array()
 	_screen = PackedVector2Array()
 	if travel < _repo.bal("war_plan_min_len_px") or samples.size() < 2:
-		return {}
-	var out := {"kind": kind, "colour": side, "r": 0.0, "samples": samples}
+		return null
+	var out := Drawn.new()
+	out.kind = kind
+	out.colour = side
+	out.samples = samples
 	if _gesture(kind) == "ring":
-		out["pts"] = PackedVector2Array([samples[0]])
-		out["r"] = samples[0].distance_to(samples[samples.size() - 1])
+		out.shape = Shape.new(PackedVector2Array([samples[0]]), samples[0].distance_to(samples[samples.size() - 1]))
 	elif shift:
-		out["pts"] = PackedVector2Array([samples[0], samples[samples.size() - 1]])
+		out.shape = Shape.new(PackedVector2Array([samples[0], samples[samples.size() - 1]]))
 	else:
 		var tol := _repo.bal("war_plan_simplify_px") / maxf(px_per_pack, 0.0001)
-		out["pts"] = WarPlanGeometry.simplify(samples, tol, int(_repo.bal("war_plan_points_max")))
+		out.shape = Shape.new(WarPlanGeometry.simplify(samples, tol, int(_repo.bal("war_plan_points_max"))))
 	return out
 
 
 ## What a screen point picks among `strokes`: the chosen stroke's handle first (a ring's: 0 its centre, 1 its rim
-## east of it), then the nearest line or rim within `radius`; {id, handle} or {}.
-static func hit(repo: DataRepository, strokes: Array[Laid], at: Vector2, chosen: String, radius: float) -> Dictionary:
+## east of it), then the nearest line or rim within `radius`; null for none.
+static func hit(repo: DataRepository, strokes: Array[Laid], at: Vector2, chosen: String, radius: float) -> Hit:
 	for laid in strokes:
 		if laid.id != chosen:
 			continue
 		var handles := laid.handles(repo)
 		for i in handles.size():
 			if handles[i].distance_to(at) <= radius:
-				return {"id": chosen, "handle": i}
-	var best := {}
+				return Hit.new(chosen, i)
+	var best: Hit = null
 	var best_d := radius
 	for laid in strokes:
 		var d := laid.distance_to(repo, at)
 		if d <= best_d:
 			best_d = d
-			best = {"id": laid.id, "handle": -1}
+			best = Hit.new(laid.id)
 	return best
 
 
 ## Before an edit: the plans as they were (the caller's own clone).
 func remember(before: WarPlans) -> void:
-	_push({"plans": before})
+	_push(Step.of_plans(before))
 
 
-## A drawn march or halt pencilled: each regiment's draft as it was ({} =
+## A drawn march or halt pencilled: each regiment's draft as it was (null =
 ## none) and as it was left (`after`), so the step is put back only while the
 ## drafts are still as it left them.
-func remember_drafts(before: Dictionary, after: Dictionary = {}) -> void:
-	_push({"drafts": before, "expect": after})
+func remember_drafts(before: Dictionary[String, WarDraft], after: Dictionary[String, WarDraft]) -> void:
+	_push(Step.of_drafts(before, after))
 
 
-func _push(entry: Dictionary) -> void:
+func _push(entry: Step) -> void:
 	_undo.append(entry)
 	while _undo.size() > int(_repo.bal("war_plan_undo_max")):
 		_undo.pop_front()
@@ -231,23 +303,23 @@ func own(state_id: int) -> void:
 		_redo.clear()
 
 
-## The entry to put back ({"plans": …} or {"drafts": …}); {} when there is
-## nothing to undo. `now_of(entry)` gives the present counterpart, kept for redo.
-## `holds(entry)`, when given, says whether the entry still applies: one that
-## does not is dropped and {"stale": true} returned (the next is not tried).
-func undo(now_of: Callable, holds := Callable()) -> Dictionary:
+## The step to put back; null when there is
+## nothing to undo. `now_of(step)` gives the present counterpart, kept for redo.
+## `holds(step)`, when given, says whether the step still applies: one that
+## does not is dropped and a `stale` one returned (the next is not tried).
+func undo(now_of: Callable, holds := Callable()) -> Step:
 	return _step(_undo, _redo, now_of, holds)
 
 
-func redo(now_of: Callable, holds := Callable()) -> Dictionary:
+func redo(now_of: Callable, holds := Callable()) -> Step:
 	return _step(_redo, _undo, now_of, holds)
 
 
-func _step(from: Array, to: Array, now_of: Callable, holds: Callable) -> Dictionary:
+func _step(from: Array[Step], to: Array[Step], now_of: Callable, holds: Callable) -> Step:
 	if from.is_empty():
-		return {}
-	var e: Dictionary = from.pop_back()
+		return null
+	var e: Step = from.pop_back()
 	if holds.is_valid() and not bool(holds.call(e)):
-		return {"stale": true}
+		return Step.dropped()
 	to.append(now_of.call(e))
 	return e

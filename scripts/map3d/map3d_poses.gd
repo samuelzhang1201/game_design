@@ -12,7 +12,7 @@ extends RefCounted
 class Beat:
 	var anim: AnimationPlayer
 	var owed := 0.0
-	var due := INF  ## less than a whole interval before its first pose: figures side by side take turns
+	var due := INF  ## before its first pose, its turn in the interval: the figures of a piece take turns
 
 var __beats: Dictionary[int, Beat] = {}  ## by the player's instance id
 
@@ -28,10 +28,10 @@ func step(repo: DataRepository, cam: Map3DCameraView, pieces: Dictionary, delta:
 		var stands := rate(repo, px, true)
 		var moves := rate(repo, px, false)
 		for i in piece.build.anims.size():
-			__beat(piece.build.anims[i], stands, moves, delta, i)
+			__beat(piece.build.anims[i], stands, moves, delta, __turn(code, i))
 		var rider := Map3DCommanderRider.of_piece(piece)
 		if rider != null:
-			__beat(rider.player(), stands, moves, delta, piece.build.anims.size())
+			__beat(rider.player(), stands, moves, delta, __turn(code, piece.build.anims.size()))
 	for id: int in __beats.keys():
 		if not is_instance_valid(__beats[id].anim):
 			__beats.erase(id)
@@ -52,10 +52,17 @@ static func rate(repo: DataRepository, px: float, stands: bool) -> float:
 	return repo.bal("map3d_pose_small_hz" if small and stands else "map3d_pose_mid_hz")
 
 
+## Where in the interval figure `index` of piece `code` has its turn, 0 to 1: however many figures a
+## piece has, steps of the golden ratio leave them evenly over it, so about as many are posed in each
+## frame. The piece's code says where they begin, so two pieces do not keep the same beat.
+static func __turn(code: String, index: int) -> float:
+	return fmod(code.hash() % 1009 / 1009.0 + index * 0.618034, 1.0)
+
+
 ## `anim` posed if its turn has come: `stands` times a second while its figure stands, `moves` times
 ## while it does more. A clip played faster is posed as much more often, so a gallop at 4x has as
-## many poses a stride as at 1x. `index` puts figures side by side on different frames.
-func __beat(anim: AnimationPlayer, stands: float, moves: float, delta: float, index: int) -> void:
+## many poses a stride as at 1x. `turn` is its place in the first interval (__turn).
+func __beat(anim: AnimationPlayer, stands: float, moves: float, delta: float, turn: float) -> void:
 	if not Map3DAnimator.runs(anim):
 		return
 	var every := 1.0 / ((stands if Map3DAnimator.stands(anim) else moves) * maxf(anim.speed_scale, 1.0))
@@ -64,7 +71,7 @@ func __beat(anim: AnimationPlayer, stands: float, moves: float, delta: float, in
 	if beat == null:
 		beat = Beat.new()
 		beat.anim = anim
-		beat.due = fmod(id % 1009 * 0.618 + index * 0.382, 1.0) * every
+		beat.due = turn * every + delta * 0.5  # the half frame is taken off again below
 		__beats[id] = beat
 		Map3DAnimator.by_hand(anim, true)
 	beat.owed += delta

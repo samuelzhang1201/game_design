@@ -239,8 +239,8 @@ func test_loans_are_paid_before_the_ministers() -> void:
 	var r := engine.advance(s)
 	assert_eq(s.loans, [], "repaid whole")
 	assert_eq(int(_last_log("Harrow", "loan")["delta"]), 440, "the lender has the whole sum")
-	var keys: Array = r.metric_deltas.map(func(d: Dictionary) -> String:
-		return String((d["reason"] as Dictionary).get("key", "")) if d["reason"] is Dictionary else "")
+	var keys: Array = r.metric_deltas.map(func(d: Change.OfMetric) -> String:
+		return Msg.key_of(d.reason))
 	var paid := keys.find("loan.reason.repaid")
 	var salaries := keys.find("world.month.salaries")
 	assert_gt(paid, -1, "the loan's line is in the month's report")

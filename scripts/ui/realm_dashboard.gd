@@ -94,24 +94,25 @@ func refresh() -> void:
 		troops += float(host[u])
 	_resource_values["army"].text = compact(troops)
 	# Temper: 0-100 gauges in one hue; unrest reads red as it climbs.
-	var temper: Array = []
+	var temper: Array[BarChart.Row] = []
 	for key in TEMPER:
 		var label := Words.icon_label(data, key, key)
 		var value := float(m.get(key, 0.0))
 		var color := UiPalette.ink("soft")
-		if key == "unrest" and value >= data.bal("concern_unrest_high"):
+		if key == "unrest" and ConcernScanner.worries(state, data, key, value):
 			color = UiPalette.ink("bad")
 		# The dimension's art stands for the label on the card; the label is
 		# the tooltip.
-		temper.append({"label": label, "dimension": key, "value": value, "color": color,
-			"text": str(int(value))})
+		var row := BarChart.Row.new(label, value, str(int(value)), color)
+		row.dimension = key
+		temper.append(row)
 	_temper.set_rows(temper, 100.0)
 	_people_line.text = _people_sentence(pop)
 	var parts: Array[String] = []
 	for u in host:
 		parts.append("%s\u00a0%s" % [Words.icon_label(data, u, u), compact(float(host[u]))])
 	_host_line.text = " · ".join(parts)
-	var provs: Array = []
+	var provs: Array[BarChart.Row] = []
 	for code in MapManors.controlled_provinces(data, state):
 		var p: Dictionary = data.provinces[code]
 		var v: Variant = WorldLedger.value_of(data, state, "economy.provinces.%s.rural_population" % code)
@@ -119,16 +120,10 @@ func refresh() -> void:
 		var people := (float(v) if v != null else 0.0) + (float(w) if w != null else 0.0)
 		if people <= 0.0:
 			people = float(p.get("population", 0))
-		provs.append({"label": String(p["label"]), "value": people, "text": compact(people)})
-	provs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["value"] > b["value"])
-	var shown: Array = []
-	var prov_top := 1.0
-	for j in mini(provs.size(), int(data.bal("dashboard_max_provinces"))):
-		var row: Dictionary = provs[j]
-		row["color"] = UiPalette.ink("fill")
-		prov_top = maxf(prov_top, float(row["value"]))
-		shown.append(row)
-	_provinces.set_rows(shown, prov_top)
+		provs.append(BarChart.Row.new(String(p["label"]), people, compact(people), UiPalette.ink("fill")))
+	provs.sort_custom(func(a: BarChart.Row, b: BarChart.Row) -> bool: return a.value > b.value)
+	provs = provs.slice(0, int(data.bal("dashboard_max_provinces")))
+	_provinces.set_rows(provs, 1.0 if provs.is_empty() else maxf(1.0, provs[0].value))
 
 ## "Of every hundred souls, N live in towns and M keep the land." — the two
 ## shares, whole, summing to a hundred.

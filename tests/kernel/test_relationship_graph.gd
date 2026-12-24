@@ -48,8 +48,8 @@ func test_drift_heals_toward_baseline_without_overshoot() -> void:
 	assert_eq(float(RelationshipGraph.edge(state, "you", "char_queen")["sentiment"]), 30.5)
 	var found := false
 	for d in deltas:
-		if d["from"] == "you" and d["to"] == "char_queen":
-			assert_eq(float(d["delta"]), 0.5)
+		if d.from == "you" and d.to == "char_queen":
+			assert_eq(d.delta, 0.5)
 			found = true
 	assert_true(found, "drift reports the move")
 	# An edge 0.2 below baseline (35) heals only the remaining gap.

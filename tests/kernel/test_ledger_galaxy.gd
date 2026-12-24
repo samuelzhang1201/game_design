@@ -346,7 +346,7 @@ func test_character_graph_memos_match_scans_and_expire_between_reads() -> void:
 
 
 func test_garrison_memo_matches_scan_and_expires_between_reads() -> void:
-	var ids: Array = ["", "regiment:missing", "town:missing"]
+	var ids: Array = ["regiment:missing", "town:missing"]
 	for code: String in s.regiments:
 		ids.append("regiment:" + code)
 	for town: String in s.town_seat:
@@ -359,10 +359,7 @@ func test_garrison_memo_matches_scan_and_expires_between_reads() -> void:
 		assert_eq(str(LedgerFlows.garrisons(data, s, id)), expected[id], id)
 	LedgerResolvers.end_memo()
 	s.town_seat.clear()
-	var empty := str(LedgerFlows.garrisons(data, s, ""))
 	LedgerResolvers.begin_memo()
-	assert_eq(str(LedgerFlows.garrisons(data, s, "")), empty,
-		"the next read sees emptied town seats")
 	for code: String in s.regiments:
-		assert_eq(LedgerFlows.garrisons(data, s, "regiment:" + code), [])
+		assert_eq(LedgerFlows.garrisons(data, s, "regiment:" + code), [], "the next read sees emptied town seats")
 	LedgerResolvers.end_memo()

@@ -88,7 +88,7 @@ func __play(repo: DataRepository, units: int, seed_value: int) -> Dictionary:
 		var today := state.absolute_day()
 		Play.day(engine, state, true)
 		if today == cross:
-			var town := String(state.ai_hosts[main]["target_id"])
+			var town: String = state.ai_hosts[main].target_id
 			out["town"] = town
 			Play.park_army(repo, state, Play.town_m(repo, town))
 			for code: String in garrison:

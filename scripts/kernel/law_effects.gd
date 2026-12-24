@@ -71,11 +71,10 @@ static func apportion_by(metric: String, total: float, weights: Dictionary) -> D
 ## `old_value` to `new_value`: each once-row's realm-wide total (a range
 ## law's per point times the points of change) apportioned over the realm's
 ## provinces by people (`apportion`), this province's part. [] when nothing
-## changed, no row applies, or the province is not the realm's. Each
-## {metric, delta, reason}.
+## changed, no row applies, or the province is not the realm's.
 static func once_lines(repo: DataRepository, state: GameState, law: String, old_value: String,
-		new_value: String, province: String) -> Array:
-	var out: Array = []
+		new_value: String, province: String) -> Array[Change.OfMetric]:
+	var out: Array[Change.OfMetric] = []
 	var d := LawSystem.def(repo, law)
 	if d.is_empty() or old_value == new_value:
 		return out
@@ -98,33 +97,27 @@ static func once_lines(repo: DataRepository, state: GameState, law: String, old_
 		if place == "":
 			place = LawSystem.place_label(repo, state, LawSystem.PROVINCE_PREFIX + province)
 		var whole := metric in WHOLE_POOLS
-		out.append({"metric": metric, "delta": delta, "reason": Msg.make(
+		out.append(Change.OfMetric.new(metric, delta, Msg.make(
 			"law.reason.once" if whole else "law.reason.once_tenths", {
 				"law": law, "value_word_from": old_value, "value_word_to": new_value, "place": place,
 				"channel": metric, "amount_signed": roundi(delta), "amount_tenths": roundi(delta * 10.0),
-				"why": DataRepository.authored(row, "reason")})})
+				"why": DataRepository.authored(row, "reason")})))
 	return out
 
 
 ## Apply effect lines to the realm's metrics (no clamp: a metric in points
 ## is clamped at the month's end) and gather them, with their reasons, under the month's
-## one LAW_EFFECTS outcome in `state.recent_outcomes` (ActionSystem's
-## {metric, delta, reason} shape), which the month's report voices.
-static func apply_lines(repo: DataRepository, state: GameState, lines: Array) -> void:
+## one LAW_EFFECTS outcome in `state.recent_outcomes`, which the month's report voices.
+static func apply_lines(repo: DataRepository, state: GameState, lines: Array[Change.OfMetric]) -> void:
 	if lines.is_empty():
 		return
-	for l: Dictionary in lines:
-		var metric := String(l["metric"])
-		state.metrics[metric] = float(state.metrics.get(metric, 0.0)) + float(l["delta"])
-	var outcome: Dictionary = {}
-	for o: Dictionary in state.recent_outcomes:
-		if String(o.get("action_code", "")) == OUTCOME:
-			outcome = o
-	if outcome.is_empty():
-		outcome = {"action_code": OUTCOME, "ok": true, "effects": [],
-			"notes": Msg.make("law.effects_paid"), "target": "", "params": {}, "drift": []}
-		state.recent_outcomes.append(outcome)
-	(outcome["effects"] as Array).append_array(lines)
+	for line in lines:
+		state.metrics[line.metric] = float(state.metrics.get(line.metric, 0.0)) + line.delta
+	var at := state.recent_outcomes.rfind_custom(func(o: OrderOutcome) -> bool: return o.action_code == OUTCOME)
+	if at < 0:
+		at = state.recent_outcomes.size()
+		state.recent_outcomes.append(OrderOutcome.new(OUTCOME, Msg.make("law.effects_paid")))
+	(StateRecord.edit_at(state.recent_outcomes, at) as OrderOutcome).add(lines)
 
 
 ## --- The military laws ------------------------------
@@ -283,10 +276,10 @@ static func phrase(law: String, value: String) -> Dictionary:
 ## `share=army` row, in file order, its amount times the share of the land men
 ## under its value — rounded once to tenths; a whole pool's (treasury) amount
 ## is per 1,000 men under the value, rounded once to whole gold. A line that
-## rounds to zero is skipped. Each {metric, delta, reason}; TickEngine.advance
+## rounds to zero is skipped. TickEngine.advance
 ## applies them after the regiments' month.
-static func month_lines(repo: DataRepository, state: GameState) -> Array:
-	var out: Array = []
+static func month_lines(repo: DataRepository, state: GameState) -> Array[Change.OfMetric]:
+	var out: Array[Change.OfMetric] = []
 	var hosts := {}
 	for row: Dictionary in repo.law_effects:
 		if String(row["timing"]) != MONTHLY:
@@ -304,9 +297,9 @@ static func month_lines(repo: DataRepository, state: GameState) -> Array:
 			var amt := amount_of(repo, String(row["amount"]))
 			if is_zero_approx(amt):
 				continue
-			out.append({"metric": ch, "delta": amt, "reason": Msg.make("law.reason.flat", {
+			out.append(Change.OfMetric.new(ch, amt, Msg.make("law.reason.flat", {
 				"law_phrase": "%s:%s" % [law, v], "channel": ch, "amount_tenths": roundi(amt * 10.0),
-				"why": DataRepository.authored(row, "reason")})})
+				"why": DataRepository.authored(row, "reason")})))
 			continue
 		if String(row["share"]) != ARMY:
 			continue
@@ -334,8 +327,7 @@ static func month_lines(repo: DataRepository, state: GameState) -> Array:
 			why["delta_signed"] = roundi(delta)
 		else:
 			why["delta_tenths"] = roundi(delta * 10.0)
-		out.append({"metric": metric, "delta": delta,
-			"reason": Msg.make("law.reason.army" if whole else "law.reason.army_tenths", why)})
+		out.append(Change.OfMetric.new(metric, delta, Msg.make("law.reason.army" if whole else "law.reason.army_tenths", why)))
 	return out
 
 

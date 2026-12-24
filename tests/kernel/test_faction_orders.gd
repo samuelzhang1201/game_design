@@ -54,8 +54,8 @@ func __why(req: ActionRequest) -> String:
 
 
 ## The order's effects in the ledger's words.
-func __ledger(outcome: Dictionary) -> String:
-	return Words.text(data, s, OrderPipeline.describe_effects(outcome["effects"], data))
+func __ledger(outcome: OrderOutcome) -> String:
+	return Words.text(data, s, OrderPipeline.describe_effects(outcome.effects, data))
 
 
 func test_nothing_is_open_before_the_demand_is_heard() -> void:
@@ -123,7 +123,7 @@ func test_giving_half_parts_the_moderate_from_the_determined() -> void:
 ## What the council thinks of a law is the same however the law came about.
 func test_the_council_judges_the_law_and_the_bargain() -> void:
 	var out := sys.execute(__negotiate("all"), s)
-	var labels: Array = out["drift"].map(func(d: Dictionary) -> String: return Msg.key_of(d["reason"]["params"]["label"]))
+	var labels: Array = out.drift.map(func(d: Change.OfOpinion) -> String: return Msg.key_of(d.reason["params"]["label"]))
 	assert_has(labels, "data.action.faction_negotiate.label")
 	assert_has(labels, "data.action.law_set.label")
 

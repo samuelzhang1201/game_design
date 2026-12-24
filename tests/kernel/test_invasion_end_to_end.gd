@@ -49,10 +49,10 @@ func _chosen_town() -> String:
 		var engine := TickEngine.new(repo)
 		var s := Play.opened_summoned(repo, engine)
 		Play.play_through(engine, s, Play.first_appear(repo), true)
-		var mind: Dictionary = s.ai_hosts[Play.host(repo, "main")]
-		assert_eq(String(mind["mode"]), "ADVANCE", "the main host has crossed")
-		assert_eq(String(mind["target_kind"]), "town", "the main host goes for a town")
-		_chosen[key] = String(mind["target_id"])
+		var mind: HostMind = s.ai_hosts[Play.host(repo, "main")]
+		assert_eq(String(mind.mode), "ADVANCE", "the main host has crossed")
+		assert_eq(String(mind.target_kind), "town", "the main host goes for a town")
+		_chosen[key] = String(mind.target_id)
 	return _chosen[key]
 
 
@@ -82,6 +82,26 @@ func _prepare(scenario: String) -> String:
 		repo.balance["ai_think_days"] = 999.0
 	return town
 
+
+
+## The state's hash after a run of `scenario` to DAYS. The scenario's own test keeps it, and the
+## test that plays the same days from a save asks for it.
+static var _played := {}   # "<scenario> <SuiteData.content_hash>" -> hash
+
+func _keep_played(scenario: String, s: GameState) -> String:
+	var ended := SaveLoad.state_hash(s)
+	_played["%s %d" % [scenario, SuiteData.content_hash(repo)]] = ended
+	return ended
+
+
+func _played_hash(scenario: String, garrison: Array) -> String:
+	var key := "%s %d" % [scenario, SuiteData.content_hash(repo)]
+	if _played.has(key):
+		return _played[key]
+	var engine := TickEngine.new(repo)   # its own test has not run
+	var s := _opened_trial(engine, scenario)
+	_run(engine, s, DAYS, garrison)
+	return _keep_played(scenario, s)
 
 
 func _opened_trial(engine: TickEngine, scenario: String) -> GameState:
@@ -118,7 +138,7 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 		var before := {"treasury": float(s.metrics["treasury"]),
 			"content": float(s.metrics["peasant_contentment"])}
 		var homeward_before := {}
-		if String(s.ai_hosts[main]["mode"]) in EnemyAi.HOMEWARD:
+		if String(s.ai_hosts[main].mode) in EnemyAi.HOMEWARD:
 			for code: String in EnemyAi.regiments_of(s, main):
 				var entry: Dictionary = s.foes[code]
 				homeward_before[code] = {"at": Vector2i(int(entry["x_m"]), int(entry["y_m"])),
@@ -135,10 +155,10 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 		if int(seen["rumour"]) < 0 and not Play.letters(s, "rumour").is_empty():
 			seen["rumour"] = today
 		for h: String in EnemyAi.host_codes(s):
-			if String(s.ai_hosts[h]["mode"]) != "ASSEMBLE" and not (seen["left"] as Dictionary).has(h):
+			if String(s.ai_hosts[h].mode) != "ASSEMBLE" and not (seen["left"] as Dictionary).has(h):
 				seen["left"][h] = today
 		if today == cross:
-			var town := String(s.ai_hosts[main]["target_id"])
+			var town := String(s.ai_hosts[main].target_id)
 			seen["town"] = town
 			for c: String in garrison:
 				Play.arrive(repo, s, c, Play.town_m(repo, town))
@@ -165,7 +185,7 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 					seen["before"] = before
 					seen["occupied_at_fall"] = s.occupations[String(e["town"])].cells.keys() \
 						if s.occupations.has(String(e["town"])) else []
-					seen["mode_at_fall"] = String(s.ai_hosts[main]["mode"])
+					seen["mode_at_fall"] = String(s.ai_hosts[main].mode)
 					seen["crown_held_at_fall"] = EnemyTargets.target_held(repo, s, "town", String(seen["town"]))
 					for code: String in EnemyAi.live_regiments(repo, s, main):
 						if BattleContacts.town_contact(repo, s, String(seen["town"]), code) == String(seen["town"]):
@@ -223,7 +243,7 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 		if s.missives.any(func(m: Dictionary) -> bool:
 				return String(m["kind"]) == "battle" and int(m["day"]) == today):
 			seen["battle_letters"].append(today)
-		if int(seen["home"]) < 0 and String(s.ai_hosts[main]["mode"]) in EnemyAi.HOMEWARD:
+		if int(seen["home"]) < 0 and String(s.ai_hosts[main].mode) in EnemyAi.HOMEWARD:
 			seen["home"] = today
 	return seen
 
@@ -245,9 +265,9 @@ func _main_in_contact(s: GameState, main: String) -> bool:
 func _war_floats(s: GameState) -> Array:
 	var out: Array = []
 	Play.floats_in(s.foes, "foes", out)
-	Play.floats_in(s.ai_hosts, "ai_hosts", out)
+	Play.floats_in(StateRecord.save_table(s.ai_hosts), "ai_hosts", out)
 	Play.floats_in(s.battles, "battles", out)
-	Play.floats_in(s.town_losses, "town_losses", out)
+	Play.floats_in(GameState.decode_values(s.to_dict()["town_losses"]), "town_losses", out)
 	return out
 
 
@@ -259,6 +279,7 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 	var engine := TickEngine.new(repo)
 	var s := _opened_trial(engine, "weak")
 	var seen := _run(engine, s, DAYS, garrison)
+	_keep_played("weak", s)
 	var main := Play.host(repo, "main")
 	var town := String(seen["town"])
 	assert_eq(town, expected_town, "the main host's town")
@@ -313,13 +334,13 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 		var said := Words.text(repo, s, l["reason"])
 		assert_true(said.begins_with("taken by ") and said.contains("siege of " + label), "with its reason: " + said)
 	if int(seen["liberated"]) < 0:
-		assert_eq(String(s.ai_hosts[main]["mode"]), "HOLD", "the host holds the town")
+		assert_eq(String(s.ai_hosts[main].mode), "HOLD", "the host holds the town")
 		assert_false(EnemyTargets.target_held(repo, s, "town", town), "the town is not the crown's")
 	else:
 		assert_gt(int(seen["liberated"]), fell, "liberation follows actual capture")
 		assert_gt(int(seen["home"]), fell, "the host retreats after capture")
 		assert_eq(String(seen["liberation"]["why"]), "retreat")
-		assert_eq(String(s.ai_hosts[main]["mode"]), "RETREAT")
+		assert_eq(String(s.ai_hosts[main].mode), "RETREAT")
 		assert_true(EnemyTargets.target_held(repo, s, "town", town), "retreat restores the crown's town")
 		var reason := "liberated: %s left %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, s, main)), label]
 		var liberation_log: Array = s.manor_log.filter(func(line: Dictionary) -> bool: return Words.text(repo, s, line["reason"]) == reason)
@@ -360,7 +381,7 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 		assert_true(said.contains("lost %s to the raiders" % label), said)
 	assert_eq(String(d["event_id"]), DefeatSystem.EVENT_ID, "the war beat")
 	assert_true(bool(seen["beat_scheduled"]), "scheduled for the roll")
-	assert_eq(s.town_losses.filter(func(l: Dictionary) -> bool: return String(l["town"]) == town).size(), 1, "target loss is charged once")
+	assert_eq(s.town_losses.filter(func(l: TownTake.Loss) -> bool: return l.town == town).size(), 1, "target loss is charged once")
 	assert_eq(_war_floats(s), [], "no float in the war's state")
 	# and the campaign plays on: three more months, every event answered
 	var events := EventSystem.new(repo)
@@ -370,7 +391,7 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 		if not s.pending_event.is_empty():
 			presented.append(String(s.pending_event["event_id"]))
 			var first: Dictionary = (s.pending_event["choices"] as Array)[0]
-			assert_false(events.apply_choice(String(first["choice_id"]), s).is_empty(), "answered")
+			assert_not_null(events.apply_choice(String(first["choice_id"]), s), "answered")
 	assert_eq(s.tick, 4, "into the fourth month")
 	assert_eq(_war_floats(s), [], "still no float")
 	gut.p("weak: rumour d%d, cross %s, siege d%d, first contact d%d, fell d%d (%d manors), gold -%d, content -%d, %d opinions; then events %s" % [
@@ -384,8 +405,9 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 	var town := _prepare("strong")
 	var garrison := _garrison("strong")
 	var engine := TickEngine.new(repo)
-	var s := Play.opened_summoned(repo, engine)
+	var s := _opened_trial(engine, "strong")
 	var seen := _run(engine, s, DAYS, garrison)
+	_keep_played("strong", s)
 	var main := Play.host(repo, "main")
 	assert_eq(String(seen["town"]), town, "the walled town")
 	assert_gt(int(seen["siege_begin"]), 0, "the host sat down before it")
@@ -395,13 +417,13 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 	var label := String(repo.burgs[town]["label"])
 	assert_true(s.manor_log.filter(func(l: Dictionary) -> bool:
 		return Words.text(repo, s, l["reason"]).ends_with(": siege of " + label)).is_empty(), "no target manor captured")
-	assert_true(s.town_losses.filter(func(l: Dictionary) -> bool: return String(l["town"]) == town).is_empty(), "no target loss paid")
+	assert_true(s.town_losses.filter(func(l: TownTake.Loss) -> bool: return l.town == town).is_empty(), "no target loss paid")
 	assert_true((s.world_log as Array).filter(func(l: Dictionary) -> bool:
 		return String(l["source"]) == "defeat" and Words.text(repo, s, l["reason"]).contains("lost " + label + " to ")).is_empty(), "no target defeat line")
 	assert_eq(int(seen["hungry"]), 0, "the garrison never starved")
 	assert_gt(int(seen["lifted"]), 0, "the siege is lifted")
 	assert_gt(int(seen["home"]), int(seen["siege_begin"]), "the host goes home")
-	assert_true(String(s.ai_hosts[main]["mode"]) in EnemyAi.HOMEWARD, "RETREAT or WITHDRAW")
+	assert_true(String(s.ai_hosts[main].mode) in EnemyAi.HOMEWARD, "RETREAT or WITHDRAW")
 	for c: String in garrison:
 		assert_gt(ArmySystem.fit_count(repo, s, c), 0,
 			c + " still stands")
@@ -430,7 +452,7 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 		best = maxi(best, int(e["progress"]))
 	gut.p("strong: siege d%d, assaults %d, repulsed rounds %d, best progress %d, lifted d%d, home d%d (%s), garrison dead %d (reported %d)" % [
 		int(seen["siege_begin"]), (seen["assaults"] as Array).size(), (seen["repulsed"] as Array).size(), best,
-		int(seen["lifted"]), home, s.ai_hosts[main]["mode"], total, int(seen["garrison_battle_dead"])])
+		int(seen["lifted"]), home, s.ai_hosts[main].mode, total, int(seen["garrison_battle_dead"])])
 
 
 ## --- C: the town stormed -------------------------------------------------------
@@ -439,8 +461,8 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 ## off: the main host's siege of it, with walls and a citadel or with no works. Returns what
 ## _run saw, with the storm's cost: {garrison_dead, garrison_wounded, host_dead, host_wounded}.
 func _stormed(units: int, walls: bool) -> Dictionary:
-	SuiteData.with_standoff(repo)
 	var town := _prepare("strong")
+	SuiteData.with_standoff(repo)
 	if not walls:
 		repo.burgs[town]["features"] = ""
 		ArmyTerrain.forget_grids()
@@ -496,27 +518,26 @@ func test_a_storm_lost_costs_both_sides_men() -> void:
 
 ## --- determinism ------------------------------------------------------------------
 
-## `scenario` from one opened save: played twice to DAYS, the second run saved to disk
-## on SAVE_DAY on its way, and that save loaded and played on: all three the same state.
+## `scenario` played to DAYS from an opened save, saved to disk on SAVE_DAY on its way, and that
+## save loaded and played on: both the same state as its scenario's own run (_played_hash).
 func _deterministic(scenario: String) -> void:
 	_prepare(scenario)
 	var garrison := _garrison(scenario)
 	var opened := _opened_trial(TickEngine.new(repo), scenario).to_dict()
-	var a := GameState.from_dict(opened)
-	var seen := _run(TickEngine.new(repo), a, DAYS, garrison)
+	var straight := _played_hash(scenario, garrison)
 	var b := GameState.from_dict(opened)
 	var engine := TickEngine.new(repo)
 	var mid := _run(engine, b, SAVE_DAY, garrison)
 	assert_gt(int(mid["siege_begin"]), 0, scenario + ": saved mid-siege")
 	var path := RunDir.dir("invasion_e2e").path_join("%s_day_%d.json" % [scenario, SAVE_DAY])
 	assert_true(SaveLoad.save_game(b, path), "saved")
-	_run(engine, b, DAYS, garrison, mid.duplicate(true))
-	assert_eq(SaveLoad.state_hash(b), SaveLoad.state_hash(a), scenario + ": the same save twice, the same state")
+	var seen := _run(engine, b, DAYS, garrison, mid.duplicate(true))
+	assert_eq(SaveLoad.state_hash(b), straight, scenario + ": the same save twice, the same state")
 	var loaded := SaveLoad.load_game(path)
 	_run(TickEngine.new(repo), loaded, DAYS, garrison, mid)
-	assert_eq(SaveLoad.state_hash(loaded), SaveLoad.state_hash(a), scenario + ": a save on day %d plays on the same" % SAVE_DAY)
+	assert_eq(SaveLoad.state_hash(loaded), straight, scenario + ": a save on day %d plays on the same" % SAVE_DAY)
 	assert_eq(_war_floats(loaded), [], scenario + ": no float after the load")
-	gut.p("%s: fell %d, home %d, hash %s" % [scenario, int(seen["fell"]), int(seen["home"]), SaveLoad.state_hash(a).left(12)])
+	gut.p("%s: fell %d, home %d, hash %s" % [scenario, int(seen["fell"]), int(seen["home"]), straight.left(12)])
 
 
 func test_weak_defence_is_deterministic_and_saves_mid_run() -> void:
@@ -530,8 +551,8 @@ func test_strong_defence_is_deterministic_and_saves_mid_run() -> void:
 ## With authored event opportunities disabled, the AI, siege and raids draw
 ## nothing; each completed battle round consumes exactly its recorded draw.
 func test_round_only_war_randomness_with_event_opportunities_disabled() -> void:
-	repo.battle_events.clear()
 	_prepare("weak")
+	repo.battle_events.clear()
 	var garrison := _garrison("weak")
 	var engine := TickEngine.new(repo)
 	var s := _opened_trial(engine, "weak")

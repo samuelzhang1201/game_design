@@ -100,14 +100,13 @@ func test_an_open_route_raises_standing_one_a_month_up_to_25() -> void:
 	assert_eq(ForeignCourts.standing(s, "irongate"), 30, "a realm above the cap keeps its standing")
 
 func test_closing_a_route_costs_ten() -> void:
-	var out: Dictionary = ActionSystem.new(data).execute(
+	var out := ActionSystem.new(data).execute(
 		ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": "irongate", "open": 0}), s)
 	assert_eq(ForeignCourts.standing(s, "irongate"), -35)
-	var lines: Array = (out.get("effects", []) as Array).filter(
-		func(e: Dictionary) -> bool: return Msg.key_of(e["reason"]) == "realm.reason.route_closed")
+	var lines := out.under("standing").filter(
+		func(e: Change.OfMetric) -> bool: return Msg.key_of(e.reason) == "realm.reason.route_closed")
 	assert_eq(lines.size(), 1, "the order's ledger says it")
-	assert_eq(String(lines[0]["metric"]), "standing")
-	assert_almost_eq(float(lines[0]["delta"]), -10.0, 0.001)
+	assert_almost_eq(lines[0].delta, -10.0, 0.001)
 
 func test_a_kingdom_without_a_record_does_not_move() -> void:
 	assert_eq(ForeignCourts.move(data, s, "kelvarn", 5, why), 0)

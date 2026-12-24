@@ -57,9 +57,9 @@ func play(policy: String, seed_value: int) -> Dictionary:
 		if int(out["harvest"]) < 0:
 			out["peak_unrest"] = maxf(float(out["peak_unrest"]), float(m["unrest"]))
 			if kernel.current_report != null and bool(day.get("ticked", false)):
-				for delta: Dictionary in kernel.current_report.metric_deltas:
-					if String(delta["metric"]) == "unrest" and delta["reason"] == hunger:
-						out["hunger_unrest"] = float(out["hunger_unrest"]) + float(delta["delta"])
+				for change in kernel.current_report.metric_deltas:
+					if change.metric == "unrest" and change.reason == hunger:
+						out["hunger_unrest"] = float(out["hunger_unrest"]) + change.delta
 		while not state().pending_event.is_empty():
 			var ev: Dictionary = state().pending_event
 			var id := String(ev["event_id"])

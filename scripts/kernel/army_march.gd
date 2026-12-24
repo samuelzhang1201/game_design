@@ -73,7 +73,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			# nothing left to stop (a pencilled new march still stands; a halt
 			# with a hold of its own still has its stance to give)
 			var draft := WarDrafts.of(state, code)
-			if String(draft.get("order", "")) == WarDrafts.GARRISON and not draft.has("hold"):
+			if draft != null and draft.only_halts():
 				WarDrafts.strike(state, code)
 		ground.moved(code, state.regiments[code])
 	# The foes' second pass, in code
@@ -336,7 +336,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 							if int(hold.get("id", 0)) >= int(current.get("stance_order_id", 0)):
 								ArmyRoute.apply_hold(current, String(hold.get("stance", ArmySystem.STANCE_DEFAULT)), -1, int(hold.get("id", 0)))
 						var draft := WarDrafts.of(state, code)
-						if String(draft.get("order", "")) == WarDrafts.GARRISON and not draft.has("hold"):
+						if draft != null and draft.only_halts():
 							WarDrafts.strike(state, code)
 				else:
 					var halted_by := String(saved.get("halted_by", ""))

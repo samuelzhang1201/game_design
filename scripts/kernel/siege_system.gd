@@ -386,11 +386,11 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 		return events
 	follow_main(repo, state, events)
 	for h: String in EnemyAi.host_codes(state):
-		var mind: Dictionary = state.ai_hosts[h]
-		var mode := String(mind["mode"])
+		var mind := HostMind.of(state, h)
+		var mode := mind.mode
 		if mode == SIEGE:
-			var town := String(mind.get("target_id", ""))
-			if lead_of(repo, state, town) == h or String(mind.get("target_kind", "")) != EnemyAi.KIND_TOWN:
+			var town := mind.target_id
+			if lead_of(repo, state, town) == h or mind.target_kind != EnemyAi.KIND_TOWN:
 				_siege_day(repo, state, h, "", battle_events, events)
 		elif mode == EnemyAi.MODE_DEPLOYING:
 			continue
@@ -399,7 +399,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 		else:
 			if occupation_of_host(state, h) != null:
 				_liberate(repo, state, h, mode.to_lower(), events)
-			if mind.has("siege_id"):
+			if HostMind.of(state, h).siege_id != "":
 				_lifted(repo, state, h, mode.to_lower(), events)
 	_crown_sieges(repo, state, battle_events, events)
 	# a siege over, its militia stand down and its woken units go back
@@ -451,9 +451,9 @@ static func _crown_sieges(repo: DataRepository, state: GameState, battle_events:
 static func capture(repo: DataRepository, state: GameState, host_code: String, events: Array = [], stormed := false) -> Dictionary:
 	if not state.ai_hosts.has(host_code):
 		return {}
-	var mind: Dictionary = state.ai_hosts[host_code]
-	var town := String(mind.get("target_id", ""))
-	if not active(repo, state, host_code) or String(mind.get("target_kind", "")) != EnemyAi.KIND_TOWN \
+	var mind := HostMind.of(state, host_code)
+	var town := mind.target_id
+	if not active(repo, state, host_code) or mind.target_kind != EnemyAi.KIND_TOWN \
 			or not EnemyTargets.target_held(repo, state, EnemyAi.KIND_TOWN, town):
 		return {}
 	if garrison_fit(repo, state, town) == 0 and not stormed and not _at_gate(repo, state, town, besiegers(repo, state, town)):
@@ -505,8 +505,8 @@ static func _take(repo: DataRepository, state: GameState, town: String, attacker
 			out += 1
 	if defender != player:
 		for x: String in EnemyAi.host_codes(state):
-			var mind: Dictionary = state.ai_hosts[x]
-			if String(mind["mode"]) == HOLD and String(mind.get("target_id", "")) == town:
+			var mind := HostMind.of(state, x)
+			if mind.mode == HOLD and mind.target_id == town:
 				_go_home(repo, state, x, RETREAT, "the town was taken back", events)
 	for h: String in hosts:
 		EnemyAi.set_mode(state, h, HOLD, "took " + label, events)
@@ -522,7 +522,7 @@ static func _take(repo: DataRepository, state: GameState, town: String, attacker
 
 
 ## What a capture gives the crown, once per occupation
-## (GameState.town_takes {town, day}, the occupation's day):
+## (GameState.town_takes, a TownTake of the town and the occupation's day):
 ##  - the council: each seat +round(battle_victory_opinion x (1 + w)), w the
 ##    OpinionDrift.weight of TOWN_TAKEN (the mirror of DefeatSystem's loss), so
 ##    0..2 x base and never a loss; reason "took <town> from <realm> (supports,
@@ -537,11 +537,11 @@ static func occupation_gains(repo: DataRepository, state: GameState, town: Strin
 		month: int) -> Dictionary:
 	var none := {"opinion": [], "sack": 0}
 	var occ: Occupation = state.occupations.get(town)
-	var key := {"town": town, "day": occ.day if occ != null else state.absolute_day()}
-	if key in state.town_takes:
+	var day := occ.day if occ != null else state.absolute_day()
+	if state.town_takes.any(func(t: TownTake) -> bool: return t.is_of(town, day)):
 		return none
-	state.town_takes.append(key)
-	return {"opinion": _council_gain(repo, state, town, repo.resolve_realm(defender)),
+	state.town_takes.append(TownTake.make(town, day))
+	return {"opinion": StateRecord.save_list(_council_gain(repo, state, town, repo.resolve_realm(defender))),
 		"sack": _sack(repo, state, town, units, month)}
 
 
@@ -550,8 +550,8 @@ static func opinion_gain(base: int, w: float) -> int:
 	return roundi(float(base) * (1.0 + clampf(w, -1.0, 1.0)))
 
 
-static func _council_gain(repo: DataRepository, state: GameState, town: String, kingdom: String) -> Array:
-	var out: Array = []
+static func _council_gain(repo: DataRepository, state: GameState, town: String, kingdom: String) -> Array[Change.OfOpinion]:
+	var out: Array[Change.OfOpinion] = []
 	var sig := OpinionDrift.signature_for(repo, "TOWN_TAKEN", {})
 	var base := int(repo.bal("battle_victory_opinion"))
 	var seats: Array = state.council.keys()
@@ -567,7 +567,7 @@ static func _council_gain(repo: DataRepository, state: GameState, town: String, 
 		var axis := OpinionDrift.dominant_axis(sig, c.ideology) if not sig.is_empty() else "realm"
 		var reason := Msg.make("opinion.reason.town_taken", {"town": town, "kingdom": kingdom, "stance": "supports", "axis": axis})
 		c.change_opinion(delta, reason, state.tick)
-		out.append({"character_id": id, "delta": delta, "reason": reason})
+		out.append(Change.OfOpinion.new(id, delta, reason))
 	return out
 
 
@@ -581,7 +581,7 @@ static func _sack(repo: DataRepository, state: GameState, town: String, units: A
 	if gold <= 0:
 		return 0
 	var out := WorldLedger.apply(repo, state, "metrics.strategic", float(gold), Msg.make("world.reason.sacked", {"town": town}), "sack")
-	return 0 if out.has("error") else int(float(out["delta"]))
+	return int(out.delta)
 
 
 ## The manors of `town` move to `attacker`, with their reason (returned): a
@@ -663,11 +663,11 @@ static func host_label(repo: DataRepository, state: GameState, host_code: String
 ## --- inside ------------------------------------------------------------------
 
 static func active(repo: DataRepository, state: GameState, host: String) -> bool:
-	var mind: Dictionary = state.ai_hosts.get(host, {})
-	if String(mind.get("mode", "")) != SIEGE or not bool((mind.get("deployment", {}) as Dictionary).get("complete", false)):
+	var mind := HostMind.of(state, host)
+	if mind == null or mind.mode != SIEGE or mind.deployment == null or not mind.deployment.complete:
 		return false
-	var town := String(mind.get("target_id", ""))
-	if String(mind.get("target_kind", "")) != EnemyAi.KIND_TOWN or town.is_empty():
+	var town := mind.target_id
+	if mind.target_kind != EnemyAi.KIND_TOWN or town.is_empty():
 		return false
 	for c: String in EnemyAi.live_regiments(repo, state, host):
 		if deployed_at(repo, state, c, town):
@@ -676,7 +676,7 @@ static func active(repo: DataRepository, state: GameState, host: String) -> bool
 
 
 static func _sits_before(repo: DataRepository, state: GameState, host: String, town: String) -> bool:
-	return active(repo, state, host) and String(state.ai_hosts[host].get("target_id", "")) == town
+	return active(repo, state, host) and state.ai_hosts[host].target_id == town
 
 
 ## A reserve follows its main host: out of a SIEGE when the main host goes
@@ -688,11 +688,11 @@ static func follow_main(repo: DataRepository, state: GameState, events: Array) -
 	var lead := EnemyAi.main_host(repo, state)
 	if lead == "":
 		return
-	var main_mode := String(state.ai_hosts[lead]["mode"])
+	var main_mode: String = state.ai_hosts[lead].mode
 	for h: String in EnemyAi.host_codes(state):
 		if EnemyAi.role_of(repo, state, h) != EnemyAi.ROLE_RESERVE:
 			continue
-		var mode := String(state.ai_hosts[h]["mode"])
+		var mode: String = state.ai_hosts[h].mode
 		if mode == SIEGE and main_mode == HOLD:
 			EnemyAi.set_mode(state, h, HOLD, "holds the town with the main host", events)
 			Siege.drop(state, h)
@@ -716,8 +716,8 @@ static func _siege_day(repo: DataRepository, state: GameState, lead: String, id:
 	var crown := lead == ""
 	var k := OURS if crown else "siege_"
 	var rec: Siege = state.sieges.get(id)
-	var mind: Dictionary = {} if crown else state.ai_hosts[lead]
-	var town := rec.town if crown else String(mind.get("target_id", ""))
+	var mind: HostMind = null if crown else state.ai_hosts[lead]
+	var town: String = rec.town if crown else mind.target_id
 	var hosts: Array = [] if crown else besiegers(repo, state, town)
 	if not crown and hosts.is_empty():
 		hosts = [lead]
@@ -727,7 +727,7 @@ static func _siege_day(repo: DataRepository, state: GameState, lead: String, id:
 		if holder_of(repo, state, town) != rec.defender:
 			_crown_lifted(repo, state, id, "lost", events)
 			return
-	elif String(mind.get("target_kind", "")) != EnemyAi.KIND_TOWN \
+	elif mind.target_kind != EnemyAi.KIND_TOWN \
 			or not EnemyTargets.target_held(repo, state, EnemyAi.KIND_TOWN, town):
 		# the town is no longer the crown's: nothing to besiege, nothing to take
 		for x: String in hosts:
@@ -826,7 +826,7 @@ static func _fall(repo: DataRepository, state: GameState, lead: String, id: Stri
 		ev = _take(repo, state, rec.town, rec.attacker, rec.defender, side_label(repo, state, id), "", [],
 			rec.units.duplicate(), events)
 	elif yielded:
-		var town := String(state.ai_hosts[lead].get("target_id", ""))
+		var town: String = state.ai_hosts[lead].target_id
 		ev = _take(repo, state, town, kingdom_of(repo, state, lead), repo.resolve_realm("player_realm"),
 			host_label(repo, state, lead), lead, besiegers(repo, state, town), [], events)
 	else:
@@ -848,8 +848,7 @@ static func _fall(repo: DataRepository, state: GameState, lead: String, id: Stri
 ## or it has no live column left to hold it, it RETREATs and gives back what
 ## it took.
 static func _hold_day(repo: DataRepository, state: GameState, h: String, events: Array) -> void:
-	var mind: Dictionary = state.ai_hosts[h]
-	var town := String(mind.get("target_id", ""))
+	var town: String = state.ai_hosts[h].target_id
 	var why := ""
 	var occ := occupation_of_host(state, h)
 	var house := occ.house if occ != null else ""
@@ -905,7 +904,7 @@ static func _lifted(repo: DataRepository, state: GameState, h: String, why: Stri
 	var rec := Siege.of_host(state, h)
 	var town := rec.town if rec != null else ""
 	if town == "":
-		town = String(state.ai_hosts[h].get("target_id", ""))
+		town = state.ai_hosts[h].target_id
 	Siege.drop(state, h)
 	if town == "" or besieged(repo, state, town):
 		return

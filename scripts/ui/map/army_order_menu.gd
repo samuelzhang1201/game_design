@@ -101,7 +101,7 @@ var _supply_town := ""
 var _group: Array = []
 var _group_wps: Dictionary = {}
 var _group_why: Dictionary = {}
-var _edit_hold: Dictionary = {}   # code -> {hold, front} kept through Edit route…
+var _edited: Dictionary[String, WarDraft] = {}   # a front's post, whose hold is kept through Edit route…
 var _group_off: Dictionary = {}
 ## The supply town chosen on the confirm ("" no new point) and every realm
 ## town's answer for this march (town -> "" or why not).
@@ -243,7 +243,7 @@ func _add_supply_rows(code: String) -> void:
 func _open_route(code: String, at: Vector2) -> void:
 	if session.kernel.state == null:
 		return
-	var draft := drafting and not WarDrafts.of(session.kernel.state, code).is_empty()
+	var draft := drafting and WarDrafts.of(session.kernel.state, code) != null
 	if not draft and ArmyRoute.order_of(session.kernel.data, session.kernel.state, code) != ArmySystem.ORDER_MARCH \
 			and WarRoom.pennant_of(session.kernel.data, session.kernel.state, code).is_empty():
 		return
@@ -269,7 +269,8 @@ func _open_confirm(at: Vector2) -> void:
 	var carry := ArmyStores.carry_of(session.kernel.data, Units.record_or_start(session.kernel.data, session.kernel.state, _aiming))
 	if drafting:
 		var d := WarDrafts.of(session.kernel.state, _aiming)
-		carry = int(d.get("carry_days", carry))
+		if d != null and d.carry_days >= 0:
+			carry = d.carry_days
 	p.set_meta("carry", carry)
 	_lay_places()
 	var plan := _plan()
@@ -467,7 +468,7 @@ func _on_chosen(id: int) -> void:
 		HALT:
 			if _code != "" and drafting:
 				drafts_planting.emit([_code])
-				session.send(&"plant_draft", [_code, WarDrafts.GARRISON, Vector2.ZERO])
+				session.send(&"plant_draft", [_code, WarDraft.halt()])
 				drafts_planted.emit([_code])
 				session.publish_news(Msg.make("ui.map.army.halt_pencilled", {"regiment": _code}))
 			elif _code != "":
@@ -543,11 +544,15 @@ func _commit() -> void:
 		drafts_planting.emit(many)
 		for c: String in many:
 			var mine := ArmyStores.carry_of(session.kernel.data, Units.record_or_start(session.kernel.data, session.kernel.state, c))
-			var kept: Dictionary = _edit_hold.get(c, {})
-			session.send(&"plant_draft", [c, WarDrafts.MARCH, places.get(c, to), ways[c], carry if carry >= 0 and carry != mine else -1,
-				town if town != String(SupplyLines.line(session.kernel.state, c).get("town", "")) else "", ArmyOrderChecks.rate_of(session, c),
-				kept.get("hold", {}), String(kept.get("front", ""))])
-		_edit_hold = {}
+			var draft := WarDraft.march(session.kernel.data, places.get(c, to), ways[c])
+			if carry >= 0 and carry != mine:
+				draft.carry(carry)
+			if town != "" and town != String(SupplyLines.line(session.kernel.state, c).get("town", "")):
+				draft.supply_from(town, ArmyOrderChecks.rate_of(session, c))
+			if _edited.has(c):
+				draft.keep_post_of(_edited[c])
+			session.send(&"plant_draft", [c, draft])
+		_edited.clear()
 		drafts_planted.emit(many)
 		session.publish_news(Msg.make("ui.map.army.march_pencilled", {"regiment": code}) if many.size() <= 1 \
 			else Msg.make("ui.map.army.marches_pencilled", {"n": many.size()}))
@@ -639,15 +644,15 @@ func _withdraw(news: Dictionary) -> void:
 func _edit_route(code: String) -> void:
 	var dest := ArmyRoute.destination_of(session.kernel.data, session.kernel.state, code)
 	var wps: Array = Array(ArmyRoute.waypoints_of(session.kernel.data, session.kernel.state, code))
-	var draft := WarDrafts.of(session.kernel.state, code) if drafting else {}
+	var draft: WarDraft = WarDrafts.of(session.kernel.state, code) if drafting else null
 	var riding := CourierSystem.pending_for(session.kernel.state, code)
 	var order := CourierSystem.march_order(riding)
-	_edit_hold = {}
-	if String(draft.get("order", "")) == WarDrafts.MARCH:
-		dest = WarDrafts.dest_px(session.kernel.data, draft)
-		wps = Array(WarDrafts.waypoints_px(session.kernel.data, draft))
-		if draft.has("hold"):   # a front's post keeps its hold through Edit route…
-			_edit_hold = {code: {"hold": (draft["hold"] as Dictionary).duplicate(), "front": String(draft.get("front", ""))}}
+	_edited.clear()
+	if draft != null and draft.is_march():
+		dest = draft.dest_px(session.kernel.data)
+		wps = Array(draft.waypoints_px(session.kernel.data))
+		if draft.hold != null:
+			_edited[code] = draft
 	elif String(order.get("action_code", "")) == "ARMY_MARCH":
 		dest = ArmyRoute.metres_to_pack(session.kernel.data, Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])))
 		wps = CourierSystem.waypoints_px(session.kernel.data, order)
@@ -727,10 +732,9 @@ func _run(req: ActionRequest) -> void:
 		session.publish_news(out["error"])
 		return
 	# A draft the order set aside is said even on a stopped clock.
-	var said: Dictionary = out.get("outcome", {})
-	for e: Dictionary in said.get("effects", []):
-		if String(e.get("metric", "")) == "war_draft":
-			session.publish_news(e["reason"])
+	var outcome: OrderOutcome = out["outcome"]
+	for reason: Variant in outcome.reasons_under("war_draft"):
+		session.publish_news(reason)
 	# An order on a stopped clock waits for play — and since
 	# it rides by courier, who waits in the capital with it.
 	if session.clock.speed <= 0 and (req.action_code in ["ARMY_MARCH", "ARMY_GARRISON", "ARMY_STANCE", "ARMY_SEAT"] \
@@ -742,11 +746,9 @@ func _run(req: ActionRequest) -> void:
 		if req.action_code == "ARMY_MARCH":
 			session.publish_news(Msg.make("ui.map.army.will_set_out", {"regiment": code}))
 			return
-	var outcome: Dictionary = out.get("outcome", {})
-	for e: Dictionary in outcome.get("effects", []):
-		if String(e.get("metric", "")) == "army":
-			session.publish_news(e["reason"])
-			return
+	var told := outcome.reasons_under("army")
+	if not told.is_empty():
+		session.publish_news(told[0])
 
 
 func _set_aim(code: String) -> void:
@@ -914,7 +916,7 @@ func plan_group(codes: Array, routes: Dictionary, dest: Vector2, at: Vector2) ->
 	if session.kernel.state == null:
 		return Msg.make("ui.map.no_reign")
 	_end_supply_pick()
-	_edit_hold = {}   # a new arrow drawn for the selection drops a front's hold
+	_edited.clear()   # a new arrow drawn for the selection drops a front's hold
 	var why := {}
 	var wps := {}
 	var ok: Array = []
@@ -1069,7 +1071,8 @@ func _open_supply() -> void:
 	for t: String in towns:
 		options.append({"town": t, "label": String(session.kernel.data.burgs[t].get("label", t)), "why": Words.text(session.kernel.data, session.kernel.state, _supply_ok[t])})
 	if not _supply_set:
-		_supply_choice = String(WarDrafts.of(session.kernel.state, lead).get("supply_town", "")) if drafting else ""
+		var draft: WarDraft = WarDrafts.of(session.kernel.state, lead) if drafting else null
+		_supply_choice = draft.supply_town if draft != null else ""
 		if _supply_choice == "" and not (now != "" and keep):
 			for t: String in towns:   # the nearest town on our side
 				if Msg.is_ok(_supply_ok[t]):

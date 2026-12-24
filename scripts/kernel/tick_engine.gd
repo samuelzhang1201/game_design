@@ -306,7 +306,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts :=
 			var fights: Array = day_battles + SiegeSystem.news(day_siege) + RaidSystem.news(day_raid)
 			BattleLetters.route(data, state, fights)
 			if not day_supply.is_empty():
-				MissiveLog.add(data, state, MissiveWriter.supply_dispatch(data, state, day_supply))
+				SupplyLetters.file(data, state, day_supply)
 			if not day_conduct.is_empty():
 				MissiveLog.add(data, state, MissiveWriter.conduct_dispatch(data, state, day_conduct))
 		"MONTH_END_IF_NEEDED":
@@ -627,10 +627,9 @@ func _after_battles(state: GameState) -> void:
 	HouseLevies.step_day(data, state)
 	# a house's unpaid regiment held by a battle goes home the day it is free
 	ArmyPay.unpaid_leave(data, state)
-	# The day's supply news goes out as ONE letter, when there is any:
-	# day_supply holds all of the day now.
+	# day_supply holds all of the day's supply news now
 	if not day_supply.is_empty():
-		MissiveLog.add(data, state, MissiveWriter.supply_dispatch(data, state, day_supply))
+		SupplyLetters.file(data, state, day_supply)
 	if not day_conduct.is_empty():
 		MissiveLog.add(data, state, MissiveWriter.conduct_dispatch(data, state, day_conduct))
 
@@ -683,6 +682,8 @@ var began_withholding: Array = []
 ## before the tolls come in, so CrownLoans.settle_month weighs the debt against
 ## the first part alone.
 var treasury_income := 0
+## The crown's civil goods of the month less the court's ration, for the same warnings; never saved.
+var grain_income := 0
 
 ## The month's hazard news (Hazards: the toll, then the endings), for the news bar.
 var month_hazard_news: Array = []
@@ -742,14 +743,14 @@ func __month_goods(state: GameState, r: TickReport) -> void:
 	# all anyway, to be recomputed by the day buckets, not in one lump at the
 	# month's turn.
 	var was_idle: Dictionary = state.idle_buildings.duplicate(true)
-	for l: Dictionary in IndustrySystem.settle_month(data, state):
-		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
+	for line in IndustrySystem.settle_month(data, state):
+		_apply(r, state.metrics, line.metric, line.delta, line.reason)
 	newly_idle = _newly_idle(state, was_idle)
 	# The war workshops: this
 	# month's civil goods are in; turn the lord's share into arms before the
 	# supply lines ship.
-	for l: Dictionary in WorkshopSystem.settle_month(data, state):
-		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
+	for line in WorkshopSystem.settle_month(data, state):
+		_apply(r, state.metrics, line.metric, line.delta, line.reason)
 	# The trade tolls: after the workshops, with the month's other flows. A
 	# toll reads only ownership, the deals and the steward, and pays into the
 	# TREASURY, which neither the workshops (the lord's goods) nor the supply
@@ -758,9 +759,9 @@ func __month_goods(state: GameState, r: TickReport) -> void:
 	# the loans due and salaries (_settle_economy) are settled before it, so a
 	# toll is in the treasury for the month's tribute
 	# (ForeignCourts.settle_month) and for next month's loans.
-	for l: Dictionary in MarketSystem.settle_month(data, state):
-		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
-		treasury_income += int(l["delta"])
+	for line in MarketSystem.settle_month(data, state):
+		_apply(r, state.metrics, line.metric, line.delta, line.reason)
+		treasury_income += int(line.delta)
 
 
 func __month_towns(state: GameState) -> void:
@@ -804,15 +805,15 @@ func __month_houses(state: GameState, r: TickReport) -> void:
 func __month_laws(state: GameState, r: TickReport) -> void:
 	# The camp laws' month: each realm line scaled by the share of the
 	# host's men under its value.
-	for l: Dictionary in LawEffects.month_lines(data, state):
-		_apply(r, state.metrics, String(l["metric"]), float(l["delta"]), l["reason"])
+	for line in LawEffects.month_lines(data, state):
+		_apply(r, state.metrics, line.metric, line.delta, line.reason)
 	# The development axes' month: the
 	# laws' drift and the untended decay, one DEVELOPMENT outcome.
 	DevelopmentSystem.settle_month(data, state)
 	# Their tier effects pay AFTER the settlement, so a tier reached this month
 	# pays this month.
-	for l: Dictionary in DevelopmentSystem.month_lines(data, state):
-		_apply(r, state.metrics, String(l["metric"]), float(l["delta"]), l["reason"])
+	for line in DevelopmentSystem.month_lines(data, state):
+		_apply(r, state.metrics, line.metric, line.delta, line.reason)
 
 
 func __month_supply(state: GameState) -> void:
@@ -853,8 +854,9 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 	# After the month's opinions have moved, before the council's matter is chosen.
 	FactionSystem.settle_month(data, state)
 	ChapterArcs.settle_month(data, state)
-	r.concerns = ConcernScanner.scan(state, data, treasury_income)
+	r.concerns = ConcernScanner.scan(state, data, treasury_income, grain_income)
 	r.suggestions = suggestions.generate(state, r.concerns)
+	SuggestionGenerator.remember(state, r.suggestions)
 	r.event = events.roll(state).duplicate(true)
 	MilitaryRoster.forget_spent(state)
 
@@ -890,17 +892,16 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	TownStores.deposit_month(data, state)
 	_set_metric(r, m, "tax_income", float(int(lord["tax"]) + int(crown_share["tax"])), Msg.make("world.month.tax_income"))
 	# The court is the crown's: its ministers and its table.
-	var salaries := 0
-	for seat: String in state.council:
-		salaries += int(float((data.seats.get(seat, {}) as Dictionary).get("salary_gold", 0)))
-	treasury_income = int(crown_share["tax"]) - salaries
+	var paid := salaries(data, state)
+	treasury_income = int(crown_share["tax"]) - paid
 	# Loans due are paid before the ministers (ECONOMY_SYSTEM.md §8), weighed
 	# against the month's income for the church.
 	r.metric_deltas.append_array(CrownLoans.settle_month(data, state, treasury_income))
-	_apply(r, m, "treasury", float(-salaries), Msg.make("world.month.salaries"))
+	_apply(r, m, "treasury", float(-paid), Msg.make("world.month.salaries"))
 	var people := court_people(data, state)
 	var ration := ration_of(data, state)
 	_apply(r, m, "grain", float(-ration), Msg.make("world.month.ration"))
+	grain_income = int(crown_share["civil"]) - ration
 	# The harvest and the buildings are the lord's own fields and walls.
 	if Calendar.season_name(state.tick + 1) == "Autumn":
 		_apply(r, m, "lord_civil", float(int(roundf(float(people) / 1000.0 * data.bal("harvest_civil_per_1000")))),
@@ -917,6 +918,13 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 		var bad := RealmEconomy.check_full(data, state)
 		if not bad.is_empty():
 			push_error("economy_check_full: %d province(s) differ from the cache: %s" % [bad.size(), str(bad[0])])
+
+## What the seated ministers draw from the treasury a month.
+static func salaries(repo: DataRepository, state: GameState) -> int:
+	var out := 0
+	for seat: String in state.council:
+		out += int(float((repo.seats.get(seat, {}) as Dictionary).get("salary_gold", 0)))
+	return out
 
 ## The people of the provinces the crown controls — the mouths the court's
 ## ration feeds and the harvest is counted by. Also read by the LEDGER.
@@ -968,8 +976,8 @@ func _drift(state: GameState, r: TickReport) -> void:
 	_apply(r, m, "peasant_contentment", float(built["peasant_contentment"]), Msg.make("world.month.lords_in_residence"))
 	_apply(r, m, "unrest", float(built["unrest"]), Msg.make("world.month.walls"))
 	# The hazards' toll on the realm (a lean year's hunger, PROLOGUE_ACTS.md §3.4).
-	for toll: Dictionary in Hazards.realm_toll(data, state):
-		_apply(r, m, String(toll["metric"]), float(toll["delta"]), Msg.make("world.month.hazard", {"hazard": toll["hazard"]}))
+	for toll in Hazards.realm_toll(data, state):
+		_apply(r, m, toll.metric, toll.delta, toll.reason)
 	# the tax in force across the realm, weighted by each province's people
 	# (laws), not the decreed mirror
 	var taxed := LawSystem.weighted_number(data, state, "tax_rate")
@@ -993,13 +1001,13 @@ func _apply(r: TickReport, m: Dictionary, metric: String, delta: float, reason: 
 	if is_zero_approx(delta):
 		return
 	m[metric] = m[metric] + delta
-	r.metric_deltas.append({"metric": metric, "delta": delta, "reason": reason})
+	r.metric_deltas.append(Change.OfMetric.new(metric, delta, reason))
 
 func _set_metric(r: TickReport, m: Dictionary, metric: String, value: float, reason: Variant) -> void:
 	var delta: float = value - m[metric]
 	m[metric] = value
 	if not is_zero_approx(delta):
-		r.metric_deltas.append({"metric": metric, "delta": delta, "reason": reason})
+		r.metric_deltas.append(Change.OfMetric.new(metric, delta, reason))
 
 func _drift_toward(r: TickReport, m: Dictionary, metric: String, baseline: float, rate: float, reason: Variant) -> void:
 	var delta := clampf(baseline - m[metric], -rate, rate)

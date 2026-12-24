@@ -117,12 +117,12 @@ func test_id_and_cohort_collision_and_bad_origin_are_atomic() -> void:
 func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> void:
 	state.scout_log = {original: {"contact": 7}}
 	state.sightings = {"old": {"unit": original, "x_m": 99}}
-	state.war_drafts = {original: {"order": "march"}}
+	state.war_drafts = {original: WarDraft.march(repo, Vector2.ZERO)}
 	state.regiments[original].charge = {"phase": "impact", "target": "foe"}
 	state.regiments[original].carry_order_id = 88
 	state.regiments[original].dest_x_m = 123
 	state.regiments[original].dest_y_m = 456
-	state.ai_hosts = {"host": {"unit_codes": [original]}}
+	state.ai_hosts = {"host": HostMind.from_dict({"unit_codes": [original]})}
 	state.law_in_force = {"unit:" + original: {"test": {"value": "on", "decree_id": 4}}}
 	var courier := {"id": 99, "target": original, "orders": [{"action_code": "ARMY_MARCH", "regiment": original}], "recipient_queue": []}
 	state.couriers = [courier.duplicate(true)]
@@ -131,7 +131,7 @@ func test_live_intent_and_sighting_stay_on_original_laws_and_host_expand() -> vo
 	var children := _children()
 	if children.size() != 2: return
 	var child: String = children[1]
-	assert_eq(state.ai_hosts.host.unit_codes, children)
+	assert_eq(state.ai_hosts.host.extra.unit_codes, children)
 	assert_eq(state.law_in_force["unit:" + child], state.law_in_force["unit:" + original])
 	assert_false(state.scout_log.has(child))
 	assert_false(state.war_drafts.has(child))

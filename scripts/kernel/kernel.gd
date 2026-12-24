@@ -100,7 +100,7 @@ func _init(repo: DataRepository) -> void:
 	}
 	__queries = {
 		&"pending_decision": __pending_decision, &"battle_view": __battle_view,
-		&"review_drafts": __review_drafts,
+		&"review_drafts": __review_drafts, &"event_costs": __event_costs,
 	}
 
 
@@ -396,9 +396,13 @@ func __resolve_battle_decision(token: String, choice: String) -> Dictionary:
 func __battle_view() -> Dictionary:
 	return BattlePresentation.snapshot(data, state, data.resolve_realm("player_realm"))
 
-func __apply_event_choice(choice_id: String) -> Dictionary:
+## What each answer to the pending event would take (EventSystem.costs): a what-if.
+func __event_costs() -> Dictionary:
+	return engine.events.costs(state) if state != null else {}
+
+func __apply_event_choice(choice_id: String) -> OrderOutcome.OfEvent:
 	var out := engine.events.apply_choice(choice_id, state)
-	if not out.is_empty():
+	if out != null:
 		__changed = true
 	return out
 
@@ -431,7 +435,7 @@ func __adopt_state(reign: GameState) -> void:
 # --- Orders ---------------------------------------------------------------------
 
 ## One order: {ok, error, outcome}. `error` is ActionSystem.validate's message
-## (Msg; Msg.ok() when the order ran).
+## (Msg; Msg.ok() when the order ran), `outcome` an OrderOutcome, null when refused.
 func __try_execute(req: ActionRequest) -> Dictionary:
 	var err := engine.actions.validate(req, state)
 	if not Msg.is_ok(err):
@@ -481,21 +485,20 @@ func __apply_order(actions: Array, world: Array, court_reaction: Dictionary) -> 
 # --- The war room's drafts and plans ---------------------------------------------
 
 ## Pencilled, not sent.
-func __plant_draft(code: String, order: String, dest_px: Vector2, waypoints: Array = [], carry := -1,
-		supply_town := "", supply_rate := 0, hold: Dictionary = {}, front := "") -> void:
-	WarDrafts.plant(data, state, code, order, dest_px, waypoints, carry, supply_town, supply_rate, hold, front)
+func __plant_draft(code: String, draft: WarDraft) -> void:
+	WarDrafts.plant(state, code, draft)
 	__changed = true
 
-## A blue front drawn for `codes` (WarFront.plant): {planted, refused}.
-func __plant_front(stroke_id: String, codes: Array) -> Dictionary:
+## A blue front drawn for `codes` (WarFront.plant).
+func __plant_front(stroke_id: String, codes: Array) -> WarDrafts.Answer:
 	if state == null:
-		return {"planted": [], "refused": {}}
+		return WarDrafts.Answer.new()
 	var out := WarFront.plant(data, state, engine.actions, stroke_id, codes)
-	if not out["planted"].is_empty():
+	if not out.done.is_empty():
 		__changed = true
 	return out
 
-func __restore_drafts(drafts: Dictionary) -> void:
+func __restore_drafts(drafts: Dictionary[String, WarDraft]) -> void:
 	WarDrafts.restore(state, drafts)
 	__changed = true
 
@@ -511,11 +514,11 @@ func __discard_drafts() -> void:
 
 ## The resolutions as they would be sealed now (WarDrafts.review): a what-if,
 ## the live state untouched.
-func __review_drafts() -> Dictionary:
+func __review_drafts() -> WarDrafts.Review:
 	return WarDrafts.review(data, state, engine.actions)
 
 ## Seal and send (WarDrafts.deploy).
-func __deploy_drafts() -> Dictionary:
+func __deploy_drafts() -> WarDrafts.Answer:
 	var out := WarDrafts.deploy(data, state, engine.actions)
 	__changed = true
 	return out

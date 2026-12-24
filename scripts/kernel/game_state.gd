@@ -33,7 +33,7 @@ var king_state: Dictionary = {}
 ## free (LocationSystem); saved with everything else.
 var current_location: String = LocationSystem.DEFAULT_LOCATION
 var cooldowns: Dictionary = {}
-var recent_outcomes: Array = []
+var recent_outcomes: Array[OrderOutcome] = []
 var promises: Array = []
 var event_state: Dictionary = {
 	"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
@@ -296,7 +296,7 @@ var foes: Dictionary = {}
 ## kept_home (why it stayed home on its appear_day: "tribute" / "road_closed",
 ## ForeignCourts.keeps_home), and what the war beats read of it (WarBeats)},
 ## ints, strings and an array of ids.
-var ai_hosts: Dictionary = {}
+var ai_hosts: Dictionary[String, HostMind] = {}
 ## One record per besieged town: id "s<n>" -> its Siege.
 var sieges: Dictionary[String, Siege] = {}
 var siege_next_id := 0
@@ -317,14 +317,10 @@ var army_tasks: Dictionary = {}
 var army_task_next_id := 0
 ## Saved daily offers (including no-event), decisions and durable report receipts.
 var battle_events: Dictionary = {}
-## The towns lost to a siege
-## (DefeatSystem): an Array of {town, host, day (absolute)}, one per loss; the
-## key that makes a loss cost the crown once.
-var town_losses: Array = []
-## The towns the crown took (SiegeSystem.occupation_gains): an
-## Array of {town, day (absolute, the occupation's)}; the key that makes a
-## capture pay the crown once per occupation.
-var town_takes: Array = []
+## The towns lost to a siege (DefeatSystem), one TownTake.Loss per loss.
+var town_losses: Array[TownTake.Loss] = []
+## The towns the crown took (SiegeSystem.occupation_gains), one TownTake per occupation.
+var town_takes: Array[TownTake] = []
 ## What the crown last knew of the enemy's men (Sighting): key (a foe unit's
 ## code, or Sighting.HOST_KEY + a host code for the border rumour) -> {kind
 ## ("unit" | "host"), code, x_m, y_m (whole metres), day (absolute), source
@@ -378,7 +374,7 @@ var couriers: Array = []
 var next_courier_id := 0
 ## The WAR ROOM's pencilled orders
 ## (WarDrafts): regiment code -> {order, dest_x_m, dest_y_m, tick, day, refused}.
-var war_drafts: Dictionary = {}
+var war_drafts: Dictionary[String, WarDraft] = {}
 ## The WAR ROOM's plans (WarPlans): the player's own paper — supposed enemy
 ## pieces and the staff's strokes, in whole metres; no kernel rule reads
 ## them.
@@ -438,6 +434,8 @@ var development_log: Array = []
 var law_in_force: Dictionary = {}
 ## law_code -> the tick until which the law is on cooldown.
 var law_cooldown: Dictionary = {}
+## The orders the council proposed (SuggestionGenerator.order_key) -> the tick it last did.
+var advice: Dictionary = {}
 ## Foraging and desertion. Whole
 ## numbers and plain Strings only. province code -> per mille of its stores
 ## stripped by foragers (non-zero entries only).
@@ -491,7 +489,7 @@ func to_dict() -> Dictionary:
 		"king_state": encode_values(king_state.duplicate(true)),
 		"current_location": current_location,
 		"cooldowns": encode_values(cooldowns.duplicate()),
-		"recent_outcomes": encode_values(recent_outcomes.duplicate(true)),
+		"recent_outcomes": encode_values(StateRecord.save_list(recent_outcomes)),
 		"promises": encode_values(promises.duplicate(true)),
 		"event_state": encode_values(event_state.duplicate(true)),
 		"pending_event": encode_values(pending_event.duplicate(true)),
@@ -521,7 +519,7 @@ func to_dict() -> Dictionary:
 		"arcs": StateRecord.save_table(arcs),
 		"regiments": encode_values(regiments.duplicate(true)),
 		"foes": encode_values(foes.duplicate(true)),
-		"ai_hosts": encode_values(ai_hosts.duplicate(true)),
+		"ai_hosts": encode_values(StateRecord.save_table(ai_hosts)),
 		"sieges": encode_values(StateRecord.save_table(sieges)),
 		"siege_next_id": siege_next_id,
 		"occupations": encode_values(StateRecord.save_table(occupations)),
@@ -546,14 +544,14 @@ func to_dict() -> Dictionary:
 		"battle_records": battle_records.duplicate(true),
 		"recruitment_projects": recruitment_projects.duplicate(true),
 		"military_migration": military_migration.duplicate(true),
-		"town_losses": encode_values(town_losses.duplicate(true)),
-		"town_takes": encode_values(town_takes.duplicate(true)),
+		"town_losses": encode_values(StateRecord.save_list(town_losses)),
+		"town_takes": encode_values(StateRecord.save_list(town_takes)),
 		"sightings": encode_values(sightings.duplicate(true)),
 		"scout_log": encode_values(scout_log.duplicate(true)),
 		"foe_next_id": encode_values(foe_next_id),
 		"army_roster": army_roster.duplicate(true), "town_seat": town_seat.duplicate(true),
 		"couriers": encode_values(couriers.duplicate(true)),
-		"war_drafts": encode_values(war_drafts.duplicate(true)),
+		"war_drafts": encode_values(StateRecord.save_table(war_drafts)),
 		# whole numbers and the player's own words only: written plain, so a
 		# name shaped like the codec's "i5" stays a name (whole reads it back)
 		"war_plans": war_plans.to_dict(),
@@ -573,6 +571,7 @@ func to_dict() -> Dictionary:
 		"development_log": encode_values(development_log.duplicate(true)),
 		"law_in_force": encode_values(law_in_force.duplicate(true)),
 		"law_cooldown": encode_values(law_cooldown.duplicate(true)),
+		"advice": encode_values(advice.duplicate()),
 		"forage_stripped": encode_values(forage_stripped.duplicate(true)),
 		"grievance": encode_values(grievance.duplicate(true)),
 		"conduct_marks": encode_values(conduct_marks.duplicate(true)),
@@ -585,7 +584,8 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
-const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "arcs", "war_plans"]
+const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "sieges", "occupations", "arcs", "war_drafts",
+	"war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -737,7 +737,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	var decoded_cooldowns = decode_values(d["cooldowns"])
 	for k in decoded_cooldowns:
 		s.cooldowns[k] = int(decoded_cooldowns[k])
-	s.recent_outcomes = decode_values(d["recent_outcomes"])
+	StateRecord.load_list(decode_values(d["recent_outcomes"]), s.recent_outcomes)
 	s.promises = decode_values(d["promises"])
 	s.event_state = decode_values(d.get("event_state", {
 		"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
@@ -796,7 +796,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	Desertion.count_receipts(s)
 	# Saves from before the raiders carry none of these: no foe in the field.
 	s.foes = decode_values(d.get("foes", {}))
-	s.ai_hosts = decode_values(d.get("ai_hosts", {}))
+	StateRecord.load_table(decode_values(d.get("ai_hosts", {})), s.ai_hosts)
 	StateRecord.load_table(decode_values(d.get("sieges", {})), s.sieges)
 	s.siege_next_id = int(d.get("siege_next_id", 0))
 	StateRecord.load_table(decode_values(d.get("occupations", {})), s.occupations)
@@ -817,8 +817,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.army_task_next_id = int(d.get("army_task_next_id", 0))
 	s.battle_events = decode_values(d.get("battle_events", {}))
 	# Saves from before defeat carry no losses.
-	s.town_losses = decode_values(d.get("town_losses", []))
-	s.town_takes = decode_values(d.get("town_takes", []))
+	StateRecord.load_list(decode_values(d.get("town_losses", [])), s.town_losses)
+	StateRecord.load_list(decode_values(d.get("town_takes", [])), s.town_takes)
 	# Saves from before the crown's sight carry no ghosts.
 	s.sightings = decode_values(d.get("sightings", {}))
 	s.scout_log = decode_values(d.get("scout_log", {}))
@@ -834,7 +834,7 @@ static func from_dict(d: Dictionary) -> GameState:
 		if c.has("order") and not c.has("orders"):
 			c["orders"] = [c["order"]]
 		c.erase("order")
-	s.war_drafts = decode_values(d.get("war_drafts", {}))
+	StateRecord.load_table(decode_values(d.get("war_drafts", {})), s.war_drafts)
 	# Saves from before the plans carry none.
 	s.war_plans.read(whole(d.get("war_plans", {})))
 	s.next_courier_id = int(decode_values(d.get("next_courier_id", 0)))
@@ -870,6 +870,7 @@ static func from_dict(d: Dictionary) -> GameState:
 		wrap_old_reasons(s.development_log)
 	s.law_in_force = decode_values(d.get("law_in_force", {}))
 	s.law_cooldown = decode_values(d.get("law_cooldown", {}))
+	s.advice = decode_values(d.get("advice", {}))
 	s.forage_stripped = decode_values(d.get("forage_stripped", {}))
 	s.grievance = decode_values(d.get("grievance", {}))
 	s.conduct_marks = decode_values(d.get("conduct_marks", {}))

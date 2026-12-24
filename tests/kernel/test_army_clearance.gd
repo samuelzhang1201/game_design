@@ -1,6 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
+const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 ## Unit clearance on the march: no two land units
 ## stand within the sum of their arms' clearance radii (data/army/
 ## army_clearance.csv, D) of each other; a column whose end is occupied halts in
@@ -285,6 +286,34 @@ func test_a_regiment_marches_out_from_among_its_own_sides_camps() -> void:
 		assert_almost_eq(days, promised, 1, "%s: on the day promised, or the next" % code)
 
 
+## A forecast goes round its own side's standing camps as MarchGround.of holds them, and round nothing else:
+## no foe, nobody on the march, in a battle or dead.
+func test_a_forecast_goes_round_its_own_sides_camps_alone() -> void:
+	var repo2 := Play.open_on_invasion(SuiteData.repo())
+	var s := SuiteData.campaign(repo2, 42)
+	var own: Array = MarchGround.of(repo2, s).units.filter(func(u: MarchGround.Unit) -> bool: return s.regiments.has(u.code))
+	assert_gt(own.size(), 4)
+	var code: String = own[0].code
+	var marches: String = own[1].code
+	var fights: String = own[2].code
+	var fallen: String = own[3].code
+	(s.regiments[marches] as Dictionary)["order"] = ArmySystem.ORDER_MARCH
+	s.battles.append({"id": 77, "att": [fights], "def": []})
+	Personnel.move(repo2, s, fallen, "fit", "dead", ArmySystem.living_count(repo2, s, fallen))
+	var all := MarchGround.of(repo2, s)
+	assert_null(all.unit(fallen))
+	var beside := MarchGround.camps_beside(repo2, s, code)
+	var want: Array = all.units.filter(func(u: MarchGround.Unit) -> bool:
+		return u.realm == all.unit(code).realm and not u.code in [marches, fights])
+	var row := func(u: MarchGround.Unit) -> Array: return [u.code, u.realm, u.at, u.radius, u.marching, u.battle_id]
+	assert_eq(beside.units.map(row), want.map(row))
+	assert_gt(all.units.size(), want.size() + 2, "there are others it leaves out")
+	assert_eq(beside.widest, want.map(func(u: MarchGround.Unit) -> int: return u.radius).max())
+	for moving: String in [marches, fights]:
+		assert_not_null(MarchGround.camps_beside(repo2, s, moving).unit(moving), "itself is always there")
+	assert_eq(MarchGround.camps_beside(repo2, s, fallen).units.size(), 0, "the dead go nowhere")
+
+
 func test_of_two_columns_waiting_on_each_other_the_later_code_gives_way() -> void:
 	_pace(10)
 	var ids := _mine()
@@ -405,8 +434,8 @@ func test_a_foe_standoff_survives_the_hosts_daily_reaim() -> void:
 	var held := _at(s, f)
 	assert_eq(String(s.foes[f]["order"]), ArmySystem.ORDER_GARRISON)
 	s.foes[f]["host"] = "h_test"
-	s.ai_hosts["h_test"] = {"mode": "ADVANCE", "target_kind": "town", "target_id": "", "think_day": 0,
-		"plunder": 0}
+	s.ai_hosts["h_test"] = HostMind.from_dict({"mode": "ADVANCE", "target_kind": "town", "target_id": "", "think_day": 0,
+		"plunder": 0})
 	assert_true(EnemyHostMarch.stands_halted(repo, s, f, s.foes[f], aim), "same aim, the blocker in front: it holds")
 	assert_false(EnemyHostMarch.stands_halted(repo, s, f, s.foes[f], aim + Vector2i(500, 0)), "a new target releases it")
 	_stand(s, r, held + Vector2i(0, 10000))
@@ -650,8 +679,8 @@ func test_each_seed_establishes_a_siege_with_only_physically_deployed_columns() 
 		while s.absolute_day() <= Play.first_appear(repo2):
 			Play.day(engine, s, true)
 		var main := Play.host(repo2, "main")
-		var town := String(s.ai_hosts[main]["target_id"])
-		assert_eq(String(s.ai_hosts[main]["target_kind"]), "town")
+		var town := String(s.ai_hosts[main].target_id)
+		assert_eq(String(s.ai_hosts[main].target_kind), "town")
 		# Defend the actual selected target: an unguarded town is raided,
 		# so natural seed variation cannot substitute a raid for this test.
 		for c: String in Play.regiment_units(repo2, false, 3):
@@ -729,8 +758,8 @@ func test_a_besieging_host_stands_at_the_town_within_days_of_sitting_down() -> v
 		_stand(state, garrison, centre)
 		state.regiments[garrison]["order"] = ArmySystem.ORDER_GARRISON
 		state.town_seat[town] = garrison
-		state.ai_hosts = {host: {"mode": EnemyAi.MODE_SIEGE,
-			"target_kind": EnemyAi.KIND_TOWN, "target_id": town}}
+		state.ai_hosts = {host: HostMind.from_dict({"mode": EnemyAi.MODE_SIEGE,
+			"target_kind": EnemyAi.KIND_TOWN, "target_id": town})}
 		for i in cavalry.size():
 			var code := String(cavalry[i])
 			_foe(state, code, centre + Vector2i(pitch * (i + 1), 0))
@@ -773,8 +802,7 @@ func test_a_column_halted_by_its_own_side_camps_round_the_town_it_was_bound_for(
 	var town := String(TownStores.realm_towns(repo, state)[0])
 	var centre := Play.town_m(repo, town)
 	state.town_seat.clear()
-	state.ai_hosts = {host: {"mode": EnemyAi.MODE_ADVANCE, "target_kind": EnemyAi.KIND_TOWN, "target_id": town,
-		"think_day": state.absolute_day(), "plunder": 0}}
+	state.ai_hosts = {host: HostMind.make(EnemyAi.MODE_ADVANCE, EnemyAi.KIND_TOWN, town, state.absolute_day())}
 	_foe(state, codes[0], centre)
 	_foe(state, codes[1], centre + Vector2i(30000, 0))
 	state.foes[codes[1]]["host"] = host

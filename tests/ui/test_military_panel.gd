@@ -43,7 +43,7 @@ func test_the_host_opens_from_a_regiments_card_and_closes_back() -> void:
 	var units: Array = session.kernel.data.world_table("military", "unit_types").keys()
 	assert_eq(panel.arms_chart().rows.size(), units.size(), "one bar per arm")
 	for row in panel.arms_chart().rows:
-		assert_ne(String(row.get("dimension", "")), "", "each arm carries its dimension (its art)")
+		assert_ne(row.dimension, "", "each arm carries its dimension (its art)")
 	var regiments := MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state).size()
 	assert_eq(panel.regiments_chart().rows.size(), regiments, "every regiment of the realm")
 	var neighbours := String(session.kernel.data.kingdoms[mine]["neighbor_codes"]).split("|", false).size()
@@ -94,16 +94,16 @@ func test_the_column_follows_the_state_while_it_is_up() -> void:
 			infantry += ArmySystem.living_count(session.kernel.data, session.kernel.state, String(row["regiment_code"]))
 	var before := -1.0
 	for row in panel.arms_chart().rows:
-		if String(row.get("dimension", "")) == "infantry":
-			before = float(row["value"])
+		if row.dimension == "infantry":
+			before = row.value
 	assert_eq(int(before), infantry, "the host includes its wounded people")
 	assert_false(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(session.kernel.data, st, "host:dead", [
 		MenMove.OfCohort.new(cohort_id, "fit", "dead", 5)], "a hard march")).has("error"))
 	session.fixture()
 	await wait_process_frames(2)
 	for row in panel.arms_chart().rows:
-		if String(row.get("dimension", "")) == "infantry":
-			assert_eq(int(row["value"]), int(before) - 5, "the bar follows personnel losses with no click")
+		if row.dimension == "infantry":
+			assert_eq(int(row.value), int(before) - 5, "the bar follows personnel losses with no click")
 
 
 ## The whole host fits the column: nothing pushes it wider than its paper, and what is longer than
@@ -125,7 +125,7 @@ func test_the_host_is_no_wider_than_the_column_and_scrolls_to_its_end() -> void:
 	assert_true(column.is_visible_in_tree())
 	var chart := panel.regiments_chart()
 	var font := chart.get_theme_default_font()
-	for row: Dictionary in chart.rows:
-		assert_lte(font.get_string_size(String(row["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, BarChart.LABEL_PX).x,
-			chart.size.x - BarChart.GLYPH_W, "%s: its figures fit the row" % row["label"])
+	for row in chart.rows:
+		assert_lte(font.get_string_size(row.text, HORIZONTAL_ALIGNMENT_LEFT, -1, BarChart.LABEL_PX).x,
+			chart.size.x - BarChart.GLYPH_W, "%s: its figures fit the row" % row.label)
 

@@ -308,13 +308,13 @@ func test_one_barrier_bar_lies_across_a_march_over_a_scarp() -> void:
 	# to it, on its first stretch (3000, 2000): t = 7.5e6 / 13e6 -> (3230.8, 3653.8), 1387 m
 	# off (the second stretch's best is 1941 m). Across (0.832, 0.5547), 1250 m either way
 	# along (-0.5547, 0.832): (3924.2, 2613.7) and (2537.4, 4693.9)
-	var a := ArmyRoute.pack_to_metres(repo, bars[0]["a"])
-	var b := ArmyRoute.pack_to_metres(repo, bars[0]["b"])
+	var a := ArmyRoute.pack_to_metres(repo, bars[0].a)
+	var b := ArmyRoute.pack_to_metres(repo, bars[0].b)
 	assert_almost_eq(float(a.x), 3924.0, 3.0)
 	assert_almost_eq(float(a.y), 2614.0, 3.0)
 	assert_almost_eq(float(b.x), 2537.0, 3.0)
 	assert_almost_eq(float(b.y), 4694.0, 3.0)
-	assert_eq(bars[0]["cells"], 1)
+	assert_almost_eq(bars[0].reach * ArmyRoute.metres_per_pack_px(repo), 1000.0, 0.1, "the steep run is one cell long")
 	repo.balance["army_march_grid_px"] = 0
 	repo.balance["war_slope_bar_pad_cells"] = pad
 
@@ -337,8 +337,8 @@ func test_a_bar_at_a_grazed_corner_sits_on_the_crayon_by_the_graze() -> void:
 	# x + y = 6000 grazes (4, 2) at its corner (4000, 2000); the crayon's nearest point, on
 	# (2000, -3000): t = 7.5e6 / 13e6 -> (3653.8, 1769.2). Across (0.5547, -0.8321),
 	# 1250 m either way along (0.8321, 0.5547): (2613.7, 1075.8) and (4693.9, 2462.6)
-	var a := ArmyRoute.pack_to_metres(repo, bars[0]["a"])
-	var b := ArmyRoute.pack_to_metres(repo, bars[0]["b"])
+	var a := ArmyRoute.pack_to_metres(repo, bars[0].a)
+	var b := ArmyRoute.pack_to_metres(repo, bars[0].b)
 	assert_almost_eq(float(a.x), 2614.0, 3.0)
 	assert_almost_eq(float(a.y), 1076.0, 3.0)
 	assert_almost_eq(float(b.x), 4694.0, 3.0)
@@ -378,8 +378,8 @@ func test_a_bar_lies_on_the_crayon_from_the_nudged_piece_not_the_true_spot() -> 
 	# the crayon the player sees: (1500, 1000) -> (4500, 4500) -> (7500, 2500); its nearest
 	# point to the run's entry (4000, 2500), on (3000, 3500): t = 12.75e6 / 21.25e6 = 0.6
 	# -> (3300, 3100), 922 m off (the second stretch: 1941 m)
-	var a := Vector2(ArmyRoute.pack_to_metres(repo, bars[0]["a"]))
-	var b := Vector2(ArmyRoute.pack_to_metres(repo, bars[0]["b"]))
+	var a := Vector2(ArmyRoute.pack_to_metres(repo, bars[0].a))
+	var b := Vector2(ArmyRoute.pack_to_metres(repo, bars[0].b))
 	var mid := a.lerp(b, 0.5)
 	assert_almost_eq(mid.x, 3300.0, 3.0)
 	assert_almost_eq(mid.y, 3100.0, 3.0)
@@ -392,25 +392,28 @@ func test_a_bar_lies_on_the_crayon_from_the_nudged_piece_not_the_true_spot() -> 
 	repo.balance["army_march_grid_px"] = 0
 
 
+## A bar on the screen from (`x`, 20) to (`x`, 80), its column going east.
+func _bar_at(x: float, reach: float) -> WarSlopeBars.Bar:
+	return WarSlopeBars.Bar.new(Vector2(x, 20), Vector2(x, 80), Vector2.RIGHT, reach)
+
+
+func _ends(bar: WarSlopeBars.Bar) -> Array:
+	return [bar.a, bar.b]
+
+
 func test_a_bar_over_the_start_plinth_moves_along_the_march_or_is_dropped() -> void:
 	var plinth := Rect2(90, 40, 30, 30)
 	# a bar from (100, 20) to (100, 80) crosses the plinth (x 90..120); 4 px a step, the
 	# nearest clear spot first: back to x = 88 (12 px) before ahead to x = 124 (24 px)
-	var e := WarSlopeBars.clear_of(Vector2(100, 20), Vector2(100, 80), Vector2.RIGHT, [plinth], 40.0, 4.0)
-	assert_eq(e, [Vector2(88, 20), Vector2(88, 80)])
-	assert_false(plinth.intersects(Rect2(e[0], Vector2.ZERO).expand(e[1]), true), "no bar over the plinth")
+	assert_eq(_ends(_bar_at(100, 40.0).clear_of([plinth], 4.0)), [Vector2(88, 20), Vector2(88, 80)])
 	var name := Rect2(70, 40, 20, 30)   # a town's name west of it: only ahead clears
-	e = WarSlopeBars.clear_of(Vector2(100, 20), Vector2(100, 80), Vector2.RIGHT, [plinth, name], 40.0, 4.0)
-	assert_eq(e, [Vector2(124, 20), Vector2(124, 80)])
-	assert_eq(WarSlopeBars.clear_of(Vector2(100, 20), Vector2(100, 80), Vector2.RIGHT, [plinth, name], 10.0, 4.0), [],
-		"no clear spot within the steep run: no bar")
-	assert_eq(WarSlopeBars.clear_of(Vector2(10, 20), Vector2(10, 80), Vector2.RIGHT, [plinth], 40.0, 4.0),
+	assert_eq(_ends(_bar_at(100, 40.0).clear_of([plinth, name], 4.0)), [Vector2(124, 20), Vector2(124, 80)])
+	assert_null(_bar_at(100, 10.0).clear_of([plinth, name], 4.0), "no clear spot within the steep run: no bar")
+	assert_eq(_ends(_bar_at(10, 40.0).clear_of([plinth], 4.0)),
 		[Vector2(10, 20), Vector2(10, 80)], "a clear bar stays where it is")
 	# no room to move (reach 0): the longest clear stretch, y 20..40, when at least 15 px long
-	assert_eq(WarSlopeBars.clear_of(Vector2(100, 20), Vector2(100, 80), Vector2.RIGHT, [plinth], 0.0, 4.0, 15.0),
-		[Vector2(100, 20), Vector2(100, 40)])
-	assert_eq(WarSlopeBars.clear_of(Vector2(100, 20), Vector2(100, 80), Vector2.RIGHT, [plinth], 0.0, 4.0, 25.0), [],
-		"a stretch shorter than the minimum is no bar")
+	assert_eq(_ends(_bar_at(100, 0.0).clear_of([plinth], 4.0, 15.0)), [Vector2(100, 20), Vector2(100, 40)])
+	assert_null(_bar_at(100, 0.0).clear_of([plinth], 4.0, 25.0), "a stretch shorter than the minimum is no bar")
 
 
 func test_the_town_names_by_the_march_are_found() -> void:
@@ -427,6 +430,6 @@ func test_the_town_names_by_the_march_are_found() -> void:
 
 
 func test_a_far_small_bar_is_held_to_the_minimum_length() -> void:
-	var e := WarSlopeBars.at_least(Vector2(100, 50), Vector2(110, 50), 40.0)
-	assert_eq(e, [Vector2(85, 50), Vector2(125, 50)])
-	assert_eq(WarSlopeBars.at_least(Vector2(0, 0), Vector2(0, 60), 40.0), [Vector2(0, 0), Vector2(0, 60)])
+	var short := WarSlopeBars.Bar.new(Vector2(100, 50), Vector2(110, 50), Vector2.DOWN, 0.0)
+	assert_eq(_ends(short.at_least(40.0)), [Vector2(85, 50), Vector2(125, 50)])
+	assert_eq(_ends(_bar_at(0, 0.0).at_least(40.0)), [Vector2(0, 20), Vector2(0, 80)], "a long one is left")

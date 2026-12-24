@@ -206,7 +206,7 @@ func test_actions_validate_cost_and_execute_physical_king_orders() -> void:
 	var treasury := int(state.metrics["treasury"])
 	assert_eq(actions.validate(request, state), Msg.ok())
 	var moved := actions.execute(request, state)
-	assert_true(moved["ok"])
+	assert_true(moved.ok)
 	assert_eq(int(state.metrics["treasury"]), treasury - 1)
 	assert_eq(state.king_state.get("travel_state"), "travelling")
 	assert_ne(actions.validate(ActionRequest.make("KING_MOVE", {"x_m": 1.5, "y_m": 2000}), state), Msg.ok())

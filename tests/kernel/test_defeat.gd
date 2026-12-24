@@ -85,10 +85,10 @@ func _besiege(s: GameState, host: String) -> String:
 	_place(s, String(tg[1]), at, ArmySystem.ORDER_GARRISON)
 	for c: String in EnemyAi.regiments_of(s, host):
 		_place(s, c, at, ArmySystem.ORDER_GARRISON)
-	var mind: Dictionary = s.ai_hosts[host]
-	mind["mode"] = "SIEGE"
-	mind["target_kind"] = "town"
-	mind["target_id"] = town
+	var mind: HostMind = s.ai_hosts[host]
+	mind.mode = "SIEGE"
+	mind.target_kind = "town"
+	mind.target_id = town
 	return town
 
 
@@ -267,10 +267,10 @@ func test_loss_event_is_scheduled_and_text_names_no_realm() -> void:
 	assert_eq(String(ev.get("event_id", "")), DefeatSystem.EVENT_ID)
 	assert_eq((ev["choices"] as Array).size(), 2)
 	var out := sys.apply_choice(String((ev["choices"] as Array)[0]["choice_id"]), s)
-	assert_false(out.is_empty(), "a choice resolves")
-	assert_gt((out["drift"] as Array).size(), 0, "the choice's signature moves the council")
-	for d: Dictionary in out["drift"]:
-		assert_false(Msg.is_ok(d["reason"]), "every drift has a reason")
+	assert_not_null(out, "a choice resolves")
+	assert_gt(out.drift.size(), 0, "the choice's signature moves the council")
+	for d in out.drift:
+		assert_false(Msg.is_blank(d.reason), "every drift has a reason")
 
 
 ## No dead war beat: every war_* row of the chapter table is one DefeatSystem
@@ -304,9 +304,9 @@ func test_a_lost_town_never_delays_the_chain() -> void:
 	s.pending_event = {}
 	assert_eq(String(sys.roll(s).get("event_id", "")), "c0_12", "the last reckoning waits for its answer")
 	DefeatSystem.on_town_lost(repo, s, String(_town_and_garrison(s)[0]), _host("main"))
-	assert_false(sys.apply_choice("nothing", s).is_empty(), "answered: the ending is scheduled for next month")
+	assert_not_null(sys.apply_choice("nothing", s), "answered: the ending is scheduled for next month")
 	assert_eq(String(s.pending_event.get("event_id", "")), DefeatSystem.EVENT_ID, "the lost town's beat, the same council")
-	assert_false(sys.apply_choice("rally", s).is_empty())
+	assert_not_null(sys.apply_choice("rally", s))
 	assert_true(s.pending_event.is_empty(), "nothing more is due")
 	s.tick += 1
 	var ending := String(sys.roll(s).get("event_id", ""))
@@ -328,7 +328,7 @@ func test_triggers_once_per_loss() -> void:
 		after, "nothing moves twice")
 	assert_eq(_scheduled(s, DefeatSystem.EVENT_ID).size(), 1, "one beat")
 	assert_eq(s.town_losses.size(), 1)
-	assert_eq(s.town_losses[0], {"town": town, "host": host, "day": s.absolute_day()}, "the loss's key")
+	assert_eq(s.town_losses[0].to_dict(), {"town": town, "host": host, "day": s.absolute_day()}, "the loss's key")
 	# the same town lost again another day is a new loss
 	s.day += 1
 	assert_eq(DefeatSystem.on_town_lost(repo, s, town, host).size(), 1, "a second fall, another day")
@@ -344,13 +344,13 @@ func test_capture_pays_the_cost_of_the_loss() -> void:
 	var town := _besiege(s, main)
 	Siege.ensure_for(repo, s, main).set_progress(1000)
 	var ev := SiegeSystem.settle_day(repo, s, [])
-	assert_eq(String(s.ai_hosts[main]["mode"]), "HOLD", "the town fell")
+	assert_eq(String(s.ai_hosts[main].mode), "HOLD", "the town fell")
 	assert_eq(int(s.metrics["treasury"]), 8500, "and the crown paid for it")
 	var kinds: Array = ev.map(func(e: Dictionary) -> String: return String(e.get("kind", "")))
 	assert_true(kinds.has("defeat_town_lost"), "the cost is among the day's events")
 	assert_lt(kinds.find("siege_fallen"), kinds.find("defeat_town_lost"), "the fall is told before its cost")
 	assert_eq(s.town_losses.size(), 1)
-	assert_eq(String(s.town_losses[0]["town"]), town)
+	assert_eq(s.town_losses[0].town, town)
 	assert_eq(_scheduled(s, DefeatSystem.EVENT_ID).size(), 1, "the beat waits for the next roll")
 	# the battle letter gives the cost a line, with the event's own figure
 	var letter := MissiveWriter.battle_report(repo, s, SiegeSystem.news(ev))
@@ -431,7 +431,7 @@ func test_campaign_continues_after_losing_a_town() -> void:
 	assert_true(fired.has(DefeatSystem.EVENT_ID), "the beat was played at the month's roll: %s" % [fired])
 	# the save holds, the loss with it
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	assert_eq(back.town_losses, s.town_losses, "the loss survives the save")
+	assert_eq(StateRecord.save_list(back.town_losses), StateRecord.save_list(s.town_losses), "the loss survives the save")
 	assert_eq(back.absolute_day(), s.absolute_day())
 	_day(engine, back)
 	assert_eq(back.absolute_day(), s.absolute_day() + 1, "a loaded campaign plays on")
@@ -441,4 +441,4 @@ func test_old_save_has_no_losses() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var d := s.to_dict()
 	d.erase("town_losses")
-	assert_eq(GameState.from_dict(d).town_losses, [], "a save from before defeat: nothing lost")
+	assert_true(GameState.from_dict(d).town_losses.is_empty(), "a save from before defeat: nothing lost")

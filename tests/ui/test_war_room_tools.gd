@@ -377,7 +377,7 @@ func test_a_red_arrow_for_two_selected_pieces_draws_two() -> void:
 	var arrows: Array = session.kernel.state.war_plans.strokes.values().filter(
 		func(s: WarPlans.Stroke) -> bool: return s.kind == "arrow")
 	assert_eq(arrows.size(), 2, "one arrow a host")
-	assert_eq((view.plan_input()._ghost["strokes"] as Array).size(), 2, "both arrows stay drawn until painted")
+	assert_eq(view.plan_input()._ghost.strokes.size(), 2, "both arrows stay drawn until painted")
 	var starts: Dictionary = {}
 	for s: WarPlans.Stroke in arrows:
 		starts[s.of] = s.points_px(session.kernel.data)[0]
@@ -457,12 +457,12 @@ func test_cmd_z_strikes_a_drawn_march() -> void:
 	var code := _blue_drag_from_piece(screen)
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(String(WarDrafts.of(session.kernel.state, code).get("order", "")), "march", "the march is pencilled")
+	assert_true(WarDrafts.of(session.kernel.state, code).is_march(), "the march is pencilled")
 	_cmd_z(screen)
-	assert_true(WarDrafts.of(session.kernel.state, code).is_empty(), "Cmd-Z struck the march")
+	assert_null(WarDrafts.of(session.kernel.state, code), "Cmd-Z struck the march")
 	assert_eq(session.kernel.state.war_plans.strokes.size(), 1, "the front drawn earlier stands")
 	_cmd_z(screen, true)
-	assert_eq(String(WarDrafts.of(session.kernel.state, code).get("order", "")), "march", "Shift-Cmd-Z puts it back")
+	assert_true(WarDrafts.of(session.kernel.state, code).is_march(), "Shift-Cmd-Z puts it back")
 
 
 func test_undo_after_a_new_campaign_does_nothing() -> void:
@@ -499,16 +499,15 @@ func test_undo_of_a_march_since_sealed_revives_nothing() -> void:
 	var code := _blue_drag_from_piece(screen)
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
-	var first: Dictionary = WarDrafts.of(session.kernel.state, code).duplicate(true)
-	assert_eq(String(first.get("order", "")), "march", "M1 pencilled")
+	assert_true(WarDrafts.of(session.kernel.state, code).is_march(), "M1 pencilled")
 	_blue_drag_from_piece(screen)   # re-drawn: M2 over M1
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(String(WarDrafts.of(session.kernel.state, code).get("order", "")), "march", "M2 pencilled")
-	var out: Dictionary = session.run(&"deploy_drafts")
-	assert_true(code in out["sent"], "M2 went by courier")
+	assert_true(WarDrafts.of(session.kernel.state, code).is_march(), "M2 pencilled")
+	var out: WarDrafts.Answer = session.run(&"deploy_drafts")
+	assert_true(code in out.done, "M2 went by courier")
 	var said := _news_since(func() -> void: _cmd_z(screen))
-	assert_true(WarDrafts.of(session.kernel.state, code).is_empty(), "M1 is not pencilled again")
+	assert_null(WarDrafts.of(session.kernel.state, code), "M1 is not pencilled again")
 	assert_true(WarDrafts.codes(session.kernel.state).is_empty(), "nothing is pencilled")
 	assert_true("That march has since been sealed or changed — nothing to undo." in said, "the news says why")
 
@@ -517,14 +516,14 @@ func test_undo_of_a_march_puts_the_earlier_draft_back() -> void:
 	var screen := await _room()
 	var p := _land_piece(screen)
 	var code := String(p["code"])
-	session.run(&"plant_draft", [code, WarDrafts.GARRISON, Vector2.ZERO])
-	var earlier: Dictionary = WarDrafts.of(session.kernel.state, code).duplicate(true)
+	session.run(&"plant_draft", [code, WarDraft.halt()])
+	var earlier := WarDrafts.of(session.kernel.state, code).clone()
 	_blue_drag_from_piece(screen)
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(String(WarDrafts.of(session.kernel.state, code).get("order", "")), "march")
+	assert_true(WarDrafts.of(session.kernel.state, code).is_march())
 	_cmd_z(screen)
-	assert_eq(WarDrafts.of(session.kernel.state, code), earlier, "the halt pencilled before is back")
+	assert_true(WarDraft.same(WarDrafts.of(session.kernel.state, code), earlier), "the halt pencilled before is back")
 
 
 func test_a_ghost_goes_once_the_layer_is_current_after_an_undo() -> void:
@@ -623,7 +622,7 @@ func test_a_supply_road_inside_the_sheet_has_no_exit_mark() -> void:
 	view.plan_input().redraw_live()
 	var hud := view.get_node("%PlanHud") as WarPlanHud
 	assert_eq(hud.runs().size(), 1)
-	assert_true(hud.exit_mark().is_empty())
+	assert_null(hud.exit_mark())
 
 
 func test_a_supply_road_from_off_the_sheet_ends_at_its_edge_with_the_towns_name() -> void:
@@ -643,9 +642,9 @@ func test_a_supply_road_from_off_the_sheet_ends_at_its_edge_with_the_towns_name(
 		for p in run:
 			assert_true(_in_quad(view, p), "no gold on the oak: " + str(p))
 	var mark := hud.exit_mark()
-	assert_false(mark.is_empty())
-	assert_string_contains(String(mark["text"]), String(b["label"]))
-	assert_string_contains(String(mark["text"]), String(WarSheets.series(session.kernel.data)[WarSheets.sheet_of(session.kernel.data, from)]["id"]))
+	assert_not_null(mark)
+	assert_string_contains(mark.text, String(b["label"]))
+	assert_string_contains(mark.text, String(WarSheets.series(session.kernel.data)[WarSheets.sheet_of(session.kernel.data, from)]["id"]))
 
 
 func test_the_confirm_does_not_cover_the_margin_slip() -> void:
@@ -791,13 +790,13 @@ func test_a_blue_front_with_our_piece_chosen_pencils_a_hold_draft() -> void:
 	await wait_process_frames(2)
 	assert_eq(session.kernel.state.war_plans.strokes.size(), before + 1, "the front was written")
 	var d := WarDrafts.of(session.kernel.state, code)
-	assert_false(d.is_empty(), "a draft was pencilled")
-	assert_true(d.has("hold"), "it carries the hold")
-	assert_eq(String(d["hold"]["stance"]), "hold")
-	assert_true(int(d["hold"]["facing"]) >= 0 and int(d["hold"]["facing"]) < 360)
-	assert_true(d.has("front"), "it names its front")
+	assert_not_null(d, "a draft was pencilled")
+	assert_not_null(d.hold, "it carries the hold")
+	assert_eq(d.hold.stance, "hold")
+	assert_between(d.hold.facing, 0, 359)
+	assert_ne(d.front, "", "it names its front")
 	assert_true(view.plan_input().tool.in_hand(), "the front stays in hand")
-	var lines: Array = session.kernel.query(&"review_drafts")["lines"]
+	var lines: Array[WarDrafts.Line] = session.kernel.query(&"review_drafts").lines
 	assert_eq(lines.size(), 1)
-	assert_eq(int(lines[0]["hold_facing"]), int(d["hold"]["facing"]), "the resolutions carry the hold")
+	assert_eq(lines[0].draft.hold.facing, d.hold.facing, "the resolutions carry the hold")
 	assert_string_contains(WarDeployScroll.line_words(session.kernel.data, session.kernel.state, lines[0]), "then hold, facing", "and the scroll says it")

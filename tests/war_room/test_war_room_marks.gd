@@ -12,7 +12,7 @@ func test_a_draft_plants_a_pale_pennant_with_a_draft_slip() -> void:
 	await wait_process_frames(2)
 	var rect: Rect2 = WarSheets.series(repo)[int(p["sheet"])]["rect"]
 	var to: Vector2 = (p["at"] as Vector2).move_toward(rect.get_center(), 10.0)
-	WarDrafts.plant(repo, state, code, "march", to)
+	WarDrafts.plant(state, code, WarDraft.march(repo, to))
 	view.refresh()
 	await wait_process_frames(1)
 	var pen := (view.get_node("%Pennants") as WarPennants).pennant(code + "_draft")
@@ -36,14 +36,14 @@ func test_a_draft_stays_a_blue_crayon_arrow_from_its_piece() -> void:
 	view.lay_sheet(int(p["sheet"]))
 	await wait_process_frames(2)
 	var rect: Rect2 = WarSheets.series(repo)[int(p["sheet"])]["rect"]
-	WarDrafts.plant(repo, state, String(p["code"]), "march", (p["at"] as Vector2).move_toward(rect.get_center(), 10.0))
+	WarDrafts.plant(state, String(p["code"]), WarDraft.march(repo, (p["at"] as Vector2).move_toward(rect.get_center(), 10.0)))
 	view.refresh()
 	await wait_process_frames(2)
 	var hud := view.get_node("%PlanHud") as WarPlanHud   # under the pending crayon
-	var arrows: Array = view._pointer.orders()
+	var arrows := view._pointer.orders()
 	assert_eq(arrows.size(), 1, "one arrow")
-	assert_eq(String(arrows[0]["kind"]), WarOrderArrows.DRAFT, "pencilled: the paler draft arrow")
-	assert_eq(arrows[0]["members"], [String(p["code"])])
+	assert_eq(arrows[0].kind(), WarOrderArrows.DRAFT, "pencilled: the paler draft arrow")
+	assert_eq(arrows[0].codes(), [String(p["code"])])
 	var crayon := hud.orders_ink().crayon
 	assert_false(crayon.is_empty(), "the arrow's crayon")
 	for fill in crayon:
@@ -61,12 +61,12 @@ func test_a_resized_view_redraws_its_lines_where_the_pennants_now_stand() -> voi
 	await wait_process_frames(2)
 	var rect: Rect2 = WarSheets.series(repo)[int(p["sheet"])]["rect"]
 	var to: Vector2 = (p["at"] as Vector2).move_toward(rect.get_center(), 10.0)
-	WarDrafts.plant(repo, state, String(p["code"]), "march", to)
+	WarDrafts.plant(state, String(p["code"]), WarDraft.march(repo, to))
 	view.refresh()
 	await wait_process_frames(2)
 	view.size = Vector2(1300, 600)   # the room widens over the column
 	await wait_process_frames(2)
-	var line: PackedVector2Array = view._pointer.orders()[0]["lines"][0]
+	var line: PackedVector2Array = view._pointer.orders()[0].lines[0]
 	var end: Vector2 = line[line.size() - 1]
 	assert_almost_eq(end.distance_to(view.screen_pos_of_px(to)), 0.0, 1.0, "the line follows the view's new projection")
 
@@ -81,8 +81,8 @@ func test_a_refused_draft_says_why_on_its_slip() -> void:
 	view.lay_sheet(int(p["sheet"]))
 	await wait_process_frames(2)
 	var rect: Rect2 = WarSheets.series(repo)[int(p["sheet"])]["rect"]
-	WarDrafts.plant(repo, state, code, "march", (p["at"] as Vector2).move_toward(rect.get_center(), 10.0))
-	state.war_drafts[code]["refused"] = "The chancery cannot pay"
+	WarDrafts.plant(state, code, WarDraft.march(repo, (p["at"] as Vector2).move_toward(rect.get_center(), 10.0)))
+	WarDraft.edit_of(state, code).refuse(Msg.legacy("The chancery cannot pay"))
 	view.refresh()
 	await wait_process_frames(1)
 	var slip := (view.get_node("%Pennants") as WarPennants).pennant(code + "_draft").get_node("Slip") as Label3D
@@ -281,20 +281,20 @@ func test_drafts_on_one_path_are_one_arrow_and_an_edited_one_is_the_pending_arro
 	var b := String(two[1]["code"])
 	var bend := ((two[0]["at"] as Vector2) + rect.get_center()) * 0.5
 	var to := rect.get_center()
-	WarDrafts.plant(repo, state, a, "march", to, [bend])
-	WarDrafts.plant(repo, state, b, "march", to, [])
+	WarDrafts.plant(state, a, WarDraft.march(repo, to, [bend]))
+	WarDrafts.plant(state, b, WarDraft.march(repo, to))
 	view.refresh()
 	await wait_process_frames(1)
-	var arrows: Array = view._pointer.orders()
+	var arrows := view._pointer.orders()
 	assert_eq(arrows.size(), 1, "one arrow for the order's group")
-	assert_eq(arrows[0]["members"], [a, b], "the lead (the bend) with its head, the other its feeder")
+	assert_eq(arrows[0].codes(), [a, b], "the lead (the bend) with its head, the other its feeder")
 	view.aim.code = a
 	view.aim.dest = to
 	view.aim.aiming = true   # Edit route…: a's march is the pending blue arrow
 	view.redraw_marks()
-	var left: Array = view._pointer.orders()
+	var left := view._pointer.orders()
 	assert_eq(left.size(), 1)
-	assert_eq(left[0]["members"], [b], "a's draft is drawn by the pending arrow alone")
+	assert_eq(left[0].codes(), [b], "a's draft is drawn by the pending arrow alone")
 	view.aim.aiming = false
 	view.aim.code = ""
 
@@ -308,10 +308,10 @@ func test_a_marching_column_keeps_its_arrow_from_where_its_piece_is_drawn() -> v
 	ArmyRoute.set_march(repo, state, code, to)
 	view.refresh()
 	await wait_process_frames(1)
-	var arrows: Array = view._pointer.orders()
+	var arrows := view._pointer.orders()
 	assert_eq(arrows.size(), 1)
-	assert_eq(String(arrows[0]["kind"]), WarOrderArrows.SEALED, "order received: full strength")
-	var line: PackedVector2Array = arrows[0]["lines"][0]
+	assert_eq(arrows[0].kind(), WarOrderArrows.SEALED, "order received: full strength")
+	var line: PackedVector2Array = arrows[0].lines[0]
 	var node := (view.get_node("%Pieces") as WarPieces).piece(code)
 	var at := view.camera().unproject_position(node.global_position) / view.window_scale()
 	assert_almost_eq(line[0].distance_to(at), 0.0, 0.5, "the tail leaves the piece where it is drawn")

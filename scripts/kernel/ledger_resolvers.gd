@@ -6,14 +6,12 @@ extends RefCounted
 ## systems and returns the TRUTH; Ledger turns it into belief through Intel.
 ## They never write state and never draw RNG.
 ##
-## A reading (LedgerLink.Reading) runs between two node ids: "type:<type_id>" at the
-## type level, "<type>:<id>" for an instance. Its flow is whole units a month,
-## or a count.
+## A reading (LedgerLink.Reading) runs between two node ids: "<type>:<id>" for an
+## instance, "type:<type_id>" for a pool (gold, the goods), which has none. Its
+## flow is whole units a month, or a count.
 ##
-## `run` with a node's id reads the links touching that instance; without one,
-## the type level (one link between the two type spheres, the crown's own
-## figures). The links are LedgerLinks', the flows LedgerFlows'; `run`
-## dispatches a link type to them.
+## `run` reads the links of one type that touch the instance `id`. The links
+## are LedgerLinks', the flows LedgerFlows'; `run` dispatches a link type to them.
 
 const NAMES := ["works", "part_of", "yields_civil", "yields_strategic", "taxed", "trade_gold",
 	"rations", "stands_on", "holds", "member", "sits", "based_in", "carries", "spies_on",
@@ -149,6 +147,21 @@ static func routes(repo: DataRepository, state: GameState) -> Array:
 	return memo_value("routes")
 
 
+## The month's ration (TickEngine.ration_of) shared among the provinces the
+## crown controls by their people: province code -> gold.
+static func ration_parts(repo: DataRepository, state: GameState) -> Dictionary:
+	if memo_active() and memo_has("ration_parts"):
+		return memo_value("ration_parts")
+	var provinces := MapManors.controlled_provinces(repo, state)
+	var people := PackedFloat64Array()
+	for code: String in provinces:
+		people.append(float(LawSystem.people_of(repo, state, code)))
+	var parts := MapManors.apportion(provinces, people, TickEngine.ration_of(repo, state))
+	if memo_active():
+		memo_put("ration_parts", parts)
+	return parts
+
+
 ## RealmEconomy.purses()["houses"], read once per memo: a galaxy asks once per house.
 static func house_months(repo: DataRepository, state: GameState) -> Dictionary:
 	if not memo_active():
@@ -166,8 +179,7 @@ static func has_instances(name: String) -> bool:
 	return name in INSTANCE_LISTS
 
 
-static func run(row: Dictionary, repo: DataRepository, state: GameState, id: String = "") -> Array[LedgerLink.Reading]:
-	var from_t := String(row["from_type"])
+static func run(row: Dictionary, repo: DataRepository, state: GameState, id: String) -> Array[LedgerLink.Reading]:
 	var to_t := String(row["to_type"])
 	match String(row["resolver"]):
 		"works":
@@ -181,11 +193,9 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, id: Str
 		"taxed":
 			return LedgerLinks.yields(repo, state, id, "tax", to_t)
 		"trade_gold":
-			if id == "":
-				return [LedgerLink.Reading.of_types(from_t, to_t, LedgerLink.Account.TIE, "gold")]
+			return []   # from pool to pool: no instance has it (Ledger.galaxy)
 		"rations":
-			if id == "":
-				return [LedgerLink.Reading.of_types(from_t, to_t, TickEngine.ration_of(repo, state), "gold")]
+			return LedgerFlows.rations(repo, state, id)
 		"stands_on":
 			return LedgerLinks.stands_on(repo, state, id)
 		"holds":
@@ -201,7 +211,7 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, id: Str
 		"spies_on":
 			return LedgerLinks.couriers(repo, state, id, true)
 		"describes":
-			return LedgerLinks.describes(state, id, String(row["link_id"]), to_t)
+			return LedgerLinks.describes(state, id, String(row["link_id"]))
 		"court_relations":
 			return LedgerLinks.relations(state, id, String(row["link_id"]))
 		"converts_in":

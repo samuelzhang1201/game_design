@@ -124,6 +124,9 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 			"dues_withheld_permille", "summons", "lays_decrees_aside", "escalates_to", "deescalates_to"],
 			func(r): repo.faction_stages[r["stage_code"]] = r):
 		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "concerns"), ["metric", "seat", "way", "line", "unit", "warn",
+			"from_tick", "to_tick", "by_tick", "requires", "told"], func(r): repo.concerns.append(r)):
+		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "factions"),
 			["faction_id", "label", "leader", "stage_cap", "enforced_by", "bargain_after"],
 			func(r): repo.factions[r["faction_id"]] = r):
@@ -134,7 +137,7 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "faction_demands"), ["faction_id", "unmet", "law", "value"],
 			func(r): repo.faction_demands.append(r)):
 		return false
-	if not repo.load_if_present(DataCsv.table_path(dir, "faction_beats"), ["faction_id", "stage", "branch", "from_tick", "secret"],
+	if not repo.load_if_present(DataCsv.table_path(dir, "faction_beats"), ["faction_id", "stage", "branch", "from_tick", "to_tick", "secret"],
 			func(r): repo.faction_beats.append(r)):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "world_schema"),

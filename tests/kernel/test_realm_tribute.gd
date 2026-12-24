@@ -189,12 +189,12 @@ func test_three_months_of_tribute_before_the_crossing_keep_the_reserve_home() ->
 	assert_eq(ForeignCourts.keeps_home(data, s, "raid_reserve"), "tribute")
 	assert_eq(ForeignCourts.keeps_home(data, s, "raid_main"), "", "the main host always comes")
 	_on_crossing_day("raid_reserve")
-	assert_eq(String(s.ai_hosts["raid_reserve"]["mode"]), EnemyAi.MODE_ASSEMBLE)
-	assert_ne(String(s.ai_hosts["raid_main"]["mode"]), EnemyAi.MODE_ASSEMBLE, "raid_main advances")
+	assert_eq(String(s.ai_hosts["raid_reserve"].mode), EnemyAi.MODE_ASSEMBLE)
+	assert_ne(String(s.ai_hosts["raid_main"].mode), EnemyAi.MODE_ASSEMBLE, "raid_main advances")
 	_paid_in_row(0)
 	s.day += 1
 	EnemyAi.step_day(data, s)
-	assert_eq(String(s.ai_hosts["raid_reserve"]["mode"]), EnemyAi.MODE_ASSEMBLE,
+	assert_eq(String(s.ai_hosts["raid_reserve"].mode), EnemyAi.MODE_ASSEMBLE,
 		"a host kept home on its day stays home for good")
 	for code: String in EnemyAi.regiments_of(s, "raid_reserve"):
 		assert_eq(String(s.foes[code]["order"]), ArmySystem.ORDER_STANDBY, "%s never sets out" % code)
@@ -203,7 +203,7 @@ func test_two_months_are_not_enough() -> void:
 	_paid_in_row(2)
 	assert_eq(ForeignCourts.keeps_home(data, s, "raid_reserve"), "")
 	_on_crossing_day("raid_reserve")
-	assert_ne(String(s.ai_hosts["raid_reserve"]["mode"]), EnemyAi.MODE_ASSEMBLE)
+	assert_ne(String(s.ai_hosts["raid_reserve"].mode), EnemyAi.MODE_ASSEMBLE)
 
 func test_the_closed_road_keeps_the_reserve_home_and_tribute_says_so() -> void:
 	assert_eq(Msg.key_of(ForeignCourts.tribute_buys(data, s, "corwyn")), "realm.tribute.keeps_reserve")
@@ -211,7 +211,7 @@ func test_the_closed_road_keeps_the_reserve_home_and_tribute_says_so() -> void:
 	assert_eq(ForeignCourts.keeps_home(data, s, "raid_reserve"), "road_closed")
 	assert_eq(Msg.key_of(ForeignCourts.tribute_buys(data, s, "corwyn")), "realm.tribute.road_already_closed")
 	_on_crossing_day("raid_reserve")
-	assert_eq(String(s.ai_hosts["raid_reserve"]["mode"]), EnemyAi.MODE_ASSEMBLE)
+	assert_eq(String(s.ai_hosts["raid_reserve"].mode), EnemyAi.MODE_ASSEMBLE)
 	var other := ""
 	for k: String in s.realms:
 		if k != "corwyn":
@@ -226,11 +226,11 @@ func test_the_reserve_is_promised_away_before_it_has_come_to_its_camp() -> void:
 
 func test_the_tribute_order_says_what_it_buys() -> void:
 	_flags().append("c0_smuggling_cut")
-	var out: Dictionary = sys.execute(ActionRequest.make("TRIBUTE_SET",
+	var out := sys.execute(ActionRequest.make("TRIBUTE_SET",
 		{"kingdom": "corwyn", "gold": 100, "months": 3}), s)
 	var keys: Array = []
-	for e: Dictionary in out.get("effects", []):
-		keys.append(Msg.key_of(e["reason"]))
+	for e in out.effects:
+		keys.append(Msg.key_of(e.reason))
 	assert_has(keys, "realm.tribute.road_already_closed")
 
 func test_a_pack_without_the_column_loads() -> void:
@@ -256,8 +256,8 @@ func test_a_three_month_tribute_that_ends_before_the_crossing_keeps_the_reserve_
 	assert_eq(s.realms["corwyn"]["tribute"], {}, "the term is over")
 	assert_eq(int(ForeignCourts.tribute_row(s, "corwyn")["paid"]), 3, "the row outlives the term")
 	_on_crossing_day("raid_reserve")
-	assert_eq(String(s.ai_hosts["raid_reserve"]["mode"]), EnemyAi.MODE_ASSEMBLE)
-	assert_eq(String(s.ai_hosts["raid_reserve"]["kept_home"]), "tribute")
+	assert_eq(String(s.ai_hosts["raid_reserve"].mode), EnemyAi.MODE_ASSEMBLE)
+	assert_eq(String(s.ai_hosts["raid_reserve"].kept_home), "tribute")
 
 func test_a_month_without_tribute_breaks_the_row() -> void:
 	_no_route_drift()
@@ -297,9 +297,9 @@ func test_a_row_already_running_counts_toward_the_months_left() -> void:
 	assert_eq(Msg.key_of(ForeignCourts.tribute_buys(data, s, "corwyn")), "realm.tribute.keeps_reserve")
 
 func test_a_reserve_kept_home_or_past_its_day_is_promised_nothing() -> void:
-	s.ai_hosts["raid_reserve"]["kept_home"] = "tribute"
+	s.ai_hosts["raid_reserve"].kept_home = "tribute"
 	assert_eq(ForeignCourts.tribute_buys(data, s, "corwyn"), Msg.ok(), "kept home already")
-	s.ai_hosts["raid_reserve"].erase("kept_home")
+	s.ai_hosts["raid_reserve"].kept_home = ""
 	_month_before_crossing("raid_reserve", -1)
 	assert_gt(s.absolute_day(), int(_host_row("raid_reserve")["appear_day"]))
 	assert_eq(ForeignCourts.tribute_buys(data, s, "corwyn"), Msg.ok(), "its day has passed")
@@ -310,11 +310,11 @@ func test_the_months_tribute_is_a_line_of_the_months_report() -> void:
 	ForeignCourts.set_tribute(data, s, "corwyn", 100, 3)
 	var lines := ForeignCourts.settle_month(data, s)
 	assert_eq(lines.size(), 1)
-	assert_eq(String(lines[0]["metric"]), "treasury")
-	assert_almost_eq(float(lines[0]["delta"]), -100.0, 0.001)
-	assert_eq(Msg.key_of(lines[0]["reason"]), "realm.reason.tribute")
+	assert_eq(lines[0].metric, "treasury")
+	assert_almost_eq(lines[0].delta, -100.0, 0.001)
+	assert_eq(Msg.key_of(lines[0].reason), "realm.reason.tribute")
 	ForeignCourts.set_tribute(data, s, "corwyn", 100, 3)
 	s.tick = 0
 	var r := TickEngine.new(data).advance(s)
-	var keys: Array = r.metric_deltas.map(func(d: Dictionary) -> String: return Msg.key_of(d["reason"]))
+	var keys: Array = r.metric_deltas.map(func(d: Change.OfMetric) -> String: return Msg.key_of(d.reason))
 	assert_has(keys, "realm.reason.tribute", "the tick engine reports it")

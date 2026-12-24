@@ -345,8 +345,11 @@ func _besieger(f: Dictionary, town: String, at: Vector2i) -> String:
 			e["x_m"] = at.x
 			e["y_m"] = at.y
 			e["order"] = ArmySystem.ORDER_GARRISON
-			f.state.ai_hosts[host].merge({"mode": "SIEGE", "target_kind": "town", "target_id": town,
-				"deployment": {"complete": true}}, true)
+			var mind: HostMind = f.state.ai_hosts[host]
+			mind.mode = "SIEGE"
+			mind.aim("town", town)
+			mind.start_deployment(f.state.absolute_day())
+			mind.deployment.complete = true
 			Siege.ensure_for(f.repo, f.state, host, false)
 			assert_true(SiegeSystem.besieged(f.repo, f.state, town), "the town is besieged")
 			return code
@@ -360,7 +363,7 @@ func test_a_besieging_host_column_is_not_drawn_off_its_siege() -> void:
 	var besieger := _besieger(f, _town_at(f, true, post), post)
 	BattleContacts.detect_contacts(f.repo, f.state)
 	assert_true(BattleSystem.battle_of(f.state, besieger).is_empty(), "it keeps the siege")
-	for host: String in f.state.ai_hosts: f.state.ai_hosts[host]["mode"] = "ADVANCE"
+	for host: String in f.state.ai_hosts: f.state.ai_hosts[host].mode = "ADVANCE"
 	BattleContacts.detect_contacts(f.repo, f.state)
 	assert_true(besieger in f.battle.def, "with no siege to keep, the same column joins")
 

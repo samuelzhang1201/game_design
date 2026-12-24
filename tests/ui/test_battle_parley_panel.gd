@@ -333,7 +333,7 @@ func _with_envoys(role: String, takes: bool) -> void:
 	session.fixture(func(s: GameState) -> void:
 		for code: String in s.foes:
 			s.foes[code]["host"] = host
-		s.ai_hosts[host] = {"mode": EnemyAi.MODE_ADVANCE, "target_kind": "", "target_id": "", "think_day": 0, "plunder": 0})
+		s.ai_hosts[host] = HostMind.from_dict({"mode": EnemyAi.MODE_ADVANCE, "target_kind": "", "target_id": "", "think_day": 0, "plunder": 0}))
 
 
 ## Presses the envoys' answer `choice` and waits for the talk's result; the "Go on" button.

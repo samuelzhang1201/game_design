@@ -71,7 +71,6 @@ func _on_id(id: int) -> void:
 		session.publish_news(out["error"])
 		_target = Vector2(-1, -1)
 		return
-	for e: Dictionary in (out.get("outcome", {}) as Dictionary).get("effects", []):
-		if String(e.get("metric", "")) == "intel":
-			session.publish_news(e["reason"])
+	for reason: Variant in (out["outcome"] as OrderOutcome).reasons_under("intel"):
+		session.publish_news(reason)
 	_target = Vector2(-1, -1)

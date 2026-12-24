@@ -13,7 +13,7 @@ extends Control
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 
-signal sealed(result: Dictionary)
+signal sealed(result: WarDrafts.Answer)
 signal withdrawn
 
 var _phase := ""   # "", "wax", "press", "roll", "fly"
@@ -91,12 +91,12 @@ func refresh() -> void:
 func unroll() -> void:
 	if sealing() or session.kernel.state == null or not WarDrafts.any(session.kernel.state):
 		return
-	var r: Dictionary = session.kernel.query(&"review_drafts")
+	var r: WarDrafts.Review = session.kernel.query(&"review_drafts")
 	var lines: VBoxContainer = %Lines
 	for c in lines.get_children():
 		lines.remove_child(c)
 		c.queue_free()
-	for l: Dictionary in r["lines"]:
+	for l in r.lines:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		var lab := Label.new()   # who and where, wrapping
@@ -104,22 +104,21 @@ func unroll() -> void:
 		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var fig := Label.new()   # days and gold, right-aligned, never wrapped
 		fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		var days := int(l["days"])
 		lab.text = line_words(session.kernel.data, session.kernel.state, l)
-		if Words.refuses(l["refusal"]):
-			lab.text += "\n" + Words.text(session.kernel.data, session.kernel.state, l["refusal"])   # no price: it cannot run
+		if Words.refuses(l.refusal):
+			lab.text += "\n" + Words.text(session.kernel.data, session.kernel.state, l.refusal)   # no price: it cannot run
 			lab.theme_type_variation = &"DeployBad"
 		else:
-			var price: Array = [Msg.make("ui.war.deploy.gold", {"gold": WarRoom.group(int(l["gold"]))})]
-			if days > 0:
-				price.push_front(Msg.make("words.days", {"n": days}))
+			var price: Array = [Msg.make("ui.war.deploy.gold", {"gold": WarRoom.group(l.gold)})]
+			if l.days > 0:
+				price.push_front(Msg.make("words.days", {"n": l.days}))
 			fig.text = Words.say(session.kernel.data, session.kernel.state, "words.list", {"parts": price})
 			lab.theme_type_variation = &"DeployText"
 		fig.theme_type_variation = &"DeployText"
 		row.add_child(lab)
 		row.add_child(fig)
 		lines.add_child(row)
-	(%Total as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.war.deploy.total", {"gold": WarRoom.group(int(r["total"]))})
+	(%Total as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.war.deploy.total", {"gold": WarRoom.group(r.total)})
 	var review: Control = %Review
 	review.scale = Vector2.ONE
 	review.modulate.a = 1.0
@@ -127,17 +126,16 @@ func unroll() -> void:
 	review.visible = true
 
 
-## A review line's words (WarDrafts.review gives the raw line): who, where
+## A review line's words: who, where
 ## to, its supply point and a front's hold.
-static func line_words(data: DataRepository, state: GameState, l: Dictionary) -> String:
-	var who := String(Units.row(data, String(l["code"]), state).get("label", l["code"]))
-	var text := Words.say(data, state, "ui.war.deploy.march", {"who": who, "place": Intel.place_label(data, state, l["dest_px"])}) \
-		if String(l["order"]) == WarDrafts.MARCH else Words.say(data, state, "ui.war.deploy.halt", {"who": who})
-	var town := String(l.get("supply_town", ""))
-	if town != "":
-		text += Words.say(data, state, "ui.war.deploy.supplied_from", {"town": town})
-	if int(l.get("hold_facing", -1)) >= 0:
-		text += Words.say(data, state, "ui.war.deploy.then_hold", {"facing": WarFront.compass_words(int(l["hold_facing"]))})
+static func line_words(data: DataRepository, state: GameState, l: WarDrafts.Line) -> String:
+	var who := String(Units.row(data, l.code, state).get("label", l.code))
+	var text := Words.say(data, state, "ui.war.deploy.march", {"who": who, "place": Intel.place_label(data, state, l.draft.dest_px(data))}) \
+		if l.draft.is_march() else Words.say(data, state, "ui.war.deploy.halt", {"who": who})
+	if l.draft.supply_town != "":
+		text += Words.say(data, state, "ui.war.deploy.supplied_from", {"town": l.draft.supply_town})
+	if l.draft.hold != null:
+		text += Words.say(data, state, "ui.war.deploy.then_hold", {"facing": WarFront.compass_words(l.draft.hold.facing)})
 	return text
 
 
@@ -229,14 +227,14 @@ func _send() -> void:
 	if _phase != "fly" or session.kernel.state == null or session.kernel.state != _sealing_state:
 		cancel()   # another reign took the table while the envelope flew: it sends nothing of its own
 		return
-	var result: Dictionary = await session.ask(&"deploy_drafts")
+	var result: WarDrafts.Answer = await session.ask(&"deploy_drafts")
 	_phase = ""
 	_sealing_state = null
 	(%Seal as Button).disabled = false
 	(%NotYet as Button).disabled = false
 	refresh()
-	var n := (result["sent"] as Array).size()
-	var held := (result["refused"] as Dictionary).size()
+	var n := result.done.size()
+	var held := result.refused.size()
 	var news := Msg.make("ui.war.deploy.sealed", {"n": n})
 	if held > 0:
 		news = Msg.make("ui.war.deploy.sealed_and_held", {"sealed": news, "held": Msg.make("ui.war.deploy.held", {"n": held})})

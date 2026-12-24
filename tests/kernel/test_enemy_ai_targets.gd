@@ -285,10 +285,10 @@ func test_a_target_beyond_the_hosts_supplies_is_no_candidate() -> void:
 	for c: Dictionary in short:
 		assert_lte(int(c["distance_days"]), 8 - floor_days, "%s within eight days' supplies" % c["id"])
 	EnemyAi.think(repo, s, host)
-	var mind: Dictionary = s.ai_hosts[host]
+	var mind: HostMind = s.ai_hosts[host]
 	var picked := false
 	for c: Dictionary in short:
-		picked = picked or (String(c["id"]) == String(mind["target_id"]) and String(c["kind"]) == String(mind["target_kind"]))
+		picked = picked or (String(c["id"]) == String(mind.target_id) and String(c["kind"]) == String(mind.target_kind))
 	assert_true(picked, "think chooses among the reachable")
 
 
@@ -333,12 +333,12 @@ func test_think_sets_a_target_and_marches_the_whole_host_at_once() -> void:
 	var host := _host("main")
 	var couriers := s.couriers.size()
 	EnemyAi.think(repo, s, host)
-	var mind: Dictionary = s.ai_hosts[host]
-	assert_eq(String(mind["mode"]), "ADVANCE")
-	assert_ne(String(mind["target_id"]), "", "a target")
-	assert_true(String(mind["target_kind"]) in ["town", "manor"])
-	assert_eq(int(mind["think_day"]), s.absolute_day())
-	var to := EnemyTargets.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
+	var mind: HostMind = s.ai_hosts[host]
+	assert_eq(String(mind.mode), "ADVANCE")
+	assert_ne(String(mind.target_id), "", "a target")
+	assert_true(String(mind.target_kind) in ["town", "manor"])
+	assert_eq(int(mind.think_day), s.absolute_day())
+	var to := EnemyTargets.target_point_m(repo, String(mind.target_kind), String(mind.target_id))
 	for c: String in EnemyAi.regiments_of(s, host):
 		var e: Dictionary = s.foes[c]
 		assert_eq(String(e["order"]), ArmySystem.ORDER_MARCH, c + " marches")
@@ -353,25 +353,25 @@ func test_think_picks_what_rank_picks_over_every_candidate() -> void:
 		var want := EnemyTargets.rank(EnemyTargets.candidates(repo, s, host), EnemyAi.doctrine_of(repo, s, host),
 			EnemyTargets.taken_by_others(repo, s, host), int(repo.bal("ai_target_overlap_permille")))
 		EnemyAi.think(repo, s, host)
-		assert_eq(String(s.ai_hosts[host]["target_kind"]), String(want["kind"]), role)
-		assert_eq(String(s.ai_hosts[host]["target_id"]), String(want["id"]), role)
+		assert_eq(String(s.ai_hosts[host].target_kind), String(want["kind"]), role)
+		assert_eq(String(s.ai_hosts[host].target_id), String(want["id"]), role)
 
 
 func test_two_hosts_do_not_pick_the_same_target() -> void:
 	var s := _field(_appear(_host("main")))
 	EnemyAi.think_day(repo, s)
-	var a: Dictionary = s.ai_hosts[_host("main")]
-	var b: Dictionary = s.ai_hosts[_host("raider")]
-	assert_ne(String(a["target_id"]), "")
-	assert_ne(String(b["target_id"]), "")
-	assert_ne("%s|%s" % [a["target_kind"], a["target_id"]], "%s|%s" % [b["target_kind"], b["target_id"]],
+	var a: HostMind = s.ai_hosts[_host("main")]
+	var b: HostMind = s.ai_hosts[_host("raider")]
+	assert_ne(String(a.target_id), "")
+	assert_ne(String(b.target_id), "")
+	assert_ne("%s|%s" % [a.target_kind, a.target_id], "%s|%s" % [b.target_kind, b.target_id],
 		"the hosts split")
 	# the same frame, the other way round: the raider thinks first, the main host splits from it
 	var t := _field(_appear(_host("main")))
 	EnemyAi.think(repo, t, _host("raider"))
 	EnemyAi.think(repo, t, _host("main"))
-	assert_ne("%s|%s" % [t.ai_hosts[_host("main")]["target_kind"], t.ai_hosts[_host("main")]["target_id"]],
-		"%s|%s" % [t.ai_hosts[_host("raider")]["target_kind"], t.ai_hosts[_host("raider")]["target_id"]])
+	assert_ne("%s|%s" % [t.ai_hosts[_host("main")].target_kind, t.ai_hosts[_host("main")].target_id],
+		"%s|%s" % [t.ai_hosts[_host("raider")].target_kind, t.ai_hosts[_host("raider")].target_id])
 
 
 func test_no_candidates_withdraws() -> void:
@@ -382,7 +382,7 @@ func test_no_candidates_withdraws() -> void:
 	repo.balance["ai_target_reach_km"] = 0.0
 	assert_eq(EnemyTargets.candidates(repo, s, host), [])
 	EnemyAi.think(repo, s, host)
-	assert_eq(String(s.ai_hosts[host]["mode"]), "WITHDRAW", "nothing to take: it goes home")
+	assert_eq(String(s.ai_hosts[host].mode), "WITHDRAW", "nothing to take: it goes home")
 	for c: String in EnemyAi.regiments_of(s, host):
 		var e: Dictionary = s.foes[c]
 		assert_eq(String(e["order"]), ArmySystem.ORDER_MARCH)
@@ -391,8 +391,8 @@ func test_no_candidates_withdraws() -> void:
 	repo.balance["ai_target_reach_km"] = 150.0
 	_at_day(s, s.absolute_day() + 10)
 	EnemyAi.think(repo, s, host)
-	assert_eq(String(s.ai_hosts[host]["mode"]), "WITHDRAW")
-	assert_eq(String(s.ai_hosts[host]["target_id"]), "")
+	assert_eq(String(s.ai_hosts[host].mode), "WITHDRAW")
+	assert_eq(String(s.ai_hosts[host].target_id), "")
 
 
 func test_think_interval() -> void:
@@ -400,8 +400,8 @@ func test_think_interval() -> void:
 	var d0 := _appear(host)
 	var s := _field(d0)
 	EnemyAi.think(repo, s, host)
-	var first := String(s.ai_hosts[host]["target_id"])
-	var kind := String(s.ai_hosts[host]["target_kind"])
+	var first := String(s.ai_hosts[host].target_id)
+	var kind := String(s.ai_hosts[host].target_kind)
 	assert_ne(first, "")
 	# the target is lost to the raiders: no longer worth anything to them
 	var prov := String(repo.burgs[first]["province_code"]) if kind == "town" \
@@ -412,12 +412,12 @@ func test_think_interval() -> void:
 	for n in range(1, every):
 		_at_day(s, d0 + n)
 		EnemyAi.think(repo, s, host)
-		assert_eq(String(s.ai_hosts[host]["target_id"]), first, "day %d keeps the target" % (n + 1))
-		assert_eq(int(s.ai_hosts[host]["think_day"]), d0, "no new decision")
+		assert_eq(String(s.ai_hosts[host].target_id), first, "day %d keeps the target" % (n + 1))
+		assert_eq(int(s.ai_hosts[host].think_day), d0, "no new decision")
 	_at_day(s, d0 + every)
 	EnemyAi.think(repo, s, host)
-	assert_ne(String(s.ai_hosts[host]["target_id"]), first, "day %d chooses again" % (every + 1))
-	assert_eq(int(s.ai_hosts[host]["think_day"]), d0 + every)
+	assert_ne(String(s.ai_hosts[host].target_id), first, "day %d chooses again" % (every + 1))
+	assert_eq(int(s.ai_hosts[host].think_day), d0 + every)
 
 
 func test_a_host_held_in_a_battle_chooses_when_it_is_free() -> void:
@@ -425,20 +425,20 @@ func test_a_host_held_in_a_battle_chooses_when_it_is_free() -> void:
 	var d0 := _appear(host)
 	var s := _field(d0)
 	EnemyAi.think(repo, s, host)
-	var mind: Dictionary = s.ai_hosts[host]
-	var target := String(mind["target_id"])
+	var mind: HostMind = s.ai_hosts[host]
+	var target := String(mind.target_id)
 	var anchor := EnemyTargets.anchor_of(repo, s, host)
 	s.battles.append({"id": 900, "att": [anchor], "def": []})
 	assert_false(BattleRetreat.may_withdraw(s, anchor), "its battle holds it")
 	_at_day(s, d0 + int(repo.bal("ai_think_days")))
 	assert_eq(EnemyAi.think(repo, s, host), [])
-	assert_eq(String(mind["mode"]), "ADVANCE", "it does not go home for being held")
-	assert_eq(String(mind["target_id"]), target, "it keeps its target")
+	assert_eq(String(mind.mode), "ADVANCE", "it does not go home for being held")
+	assert_eq(String(mind.target_id), target, "it keeps its target")
 	s.battles.clear()
 	_at_day(s, s.absolute_day() + 1)
 	EnemyAi.think(repo, s, host)
-	assert_eq(int(mind["think_day"]), s.absolute_day(), "free, it chooses that day")
-	assert_eq(String(mind["mode"]), "ADVANCE")
+	assert_eq(int(mind.think_day), s.absolute_day(), "free, it chooses that day")
+	assert_eq(String(mind.mode), "ADVANCE")
 
 
 func test_same_save_same_target() -> void:
@@ -447,7 +447,7 @@ func test_same_save_same_target() -> void:
 	var rng_before: Dictionary = a.rng.to_dict()
 	EnemyAi.think_day(repo, a)
 	EnemyAi.think_day(repo, b)
-	assert_eq(a.ai_hosts, b.ai_hosts)
+	assert_eq(StateRecord.save_table(a.ai_hosts), StateRecord.save_table(b.ai_hosts))
 	assert_eq(a.foes, b.foes)
 	assert_eq(a.rng.to_dict(), rng_before, "no random number is drawn")
 
@@ -455,24 +455,24 @@ func test_same_save_same_target() -> void:
 func test_reserve_follows_main() -> void:
 	var reserve := _host("reserve")
 	var s := _field(_appear(reserve))
-	assert_eq(String(s.ai_hosts[reserve]["mode"]), "ADVANCE")
+	assert_eq(String(s.ai_hosts[reserve].mode), "ADVANCE")
 	EnemyAi.think_day(repo, s)
-	var main: Dictionary = s.ai_hosts[_host("main")]
-	var mind: Dictionary = s.ai_hosts[reserve]
-	assert_ne(String(main["target_id"]), "")
-	assert_eq(String(mind["target_kind"]), String(main["target_kind"]))
-	assert_eq(String(mind["target_id"]), String(main["target_id"]))
-	var to := EnemyTargets.target_point_m(repo, String(main["target_kind"]), String(main["target_id"]))
+	var main: HostMind = s.ai_hosts[_host("main")]
+	var mind: HostMind = s.ai_hosts[reserve]
+	assert_ne(String(main.target_id), "")
+	assert_eq(String(mind.target_kind), String(main.target_kind))
+	assert_eq(String(mind.target_id), String(main.target_id))
+	var to := EnemyTargets.target_point_m(repo, String(main.target_kind), String(main.target_id))
 	for c: String in EnemyAi.regiments_of(s, reserve):
 		assert_eq(Vector2i(int(s.foes[c]["dest_x_m"]), int(s.foes[c]["dest_y_m"])), to)
 	# the reserve's following is no overlap to the others
 	assert_false(EnemyTargets.taken_by_others(repo, s, _host("main")).has(
-		"%s|%s" % [main["target_kind"], main["target_id"]]))
+		"%s|%s" % [main.target_kind, main.target_id]))
 	# the main host going home takes the reserve with it at its next thought
-	main["mode"] = "RETREAT"
+	main.mode = "RETREAT"
 	_at_day(s, s.absolute_day() + int(repo.bal("ai_think_days")))
 	EnemyAi.think(repo, s, reserve)
-	assert_eq(String(mind["mode"]), "WITHDRAW")
+	assert_eq(String(mind.mode), "WITHDRAW")
 
 
 ## --- engage and retreat ---------------------------------------------------------
@@ -537,7 +537,7 @@ func test_retreat_on_low_morale_and_on_hunger() -> void:
 	@warning_ignore("integer_division")
 	s.foes[c0]["supplies"] = (3 * use2 + 29) / 30 - 1 + bite
 	var events := EnemyAi.step_day(repo, s)
-	assert_eq(String(s.ai_hosts[host]["mode"]), "RETREAT")
+	assert_eq(String(s.ai_hosts[host].mode), "RETREAT")
 	assert_true(events.any(func(e: Dictionary) -> bool:
 		return String(e["type"]) == "host_mode" and String(e["host"]) == host \
 			and String(e["mode"]) == "RETREAT" and String(e["why"]) != ""))
@@ -547,7 +547,7 @@ func test_retreat_on_low_morale_and_on_hunger() -> void:
 	# a retreating host chooses nothing more
 	_at_day(s, s.absolute_day() + 5)
 	EnemyAi.think(repo, s, host)
-	assert_eq(String(s.ai_hosts[host]["mode"]), "RETREAT")
+	assert_eq(String(s.ai_hosts[host].mode), "RETREAT")
 
 
 func test_a_beaten_host_retreats() -> void:
@@ -555,9 +555,9 @@ func test_a_beaten_host_retreats() -> void:
 	var s := _field(_appear(host))
 	var columns := EnemyAi.regiments_of(s, host)
 	assert_gt(columns.size(), 1)
-	s.ai_hosts[host]["field_lost_day"] = s.absolute_day()
+	s.ai_hosts[host].field_lost_day = s.absolute_day()
 	assert_string_contains(EnemyAi.should_retreat(repo, s, host), "beaten", "it left the crown a field")
-	s.ai_hosts[host].erase("field_lost_day")
+	s.ai_hosts[host].field_lost_day = -1
 	for c: String in columns:
 		s.foes[c]["disengaging"] = 1
 	assert_string_contains(EnemyAi.should_retreat(repo, s, host), "beaten", "all of it falls back")
@@ -581,11 +581,11 @@ func test_one_broken_column_does_not_send_a_host_home() -> void:
 ## --- arrival -------------------------------------------------------------
 
 func _aim(s: GameState, host: String, kind: String, id: String) -> void:
-	var mind: Dictionary = s.ai_hosts[host]
-	mind["mode"] = "ADVANCE"
-	mind["target_kind"] = kind
-	mind["target_id"] = id
-	mind["think_day"] = s.absolute_day()
+	var mind: HostMind = s.ai_hosts[host]
+	mind.mode = "ADVANCE"
+	mind.target_kind = kind
+	mind.target_id = id
+	mind.think_day = s.absolute_day()
 
 
 func test_arrival_at_a_garrisoned_town_sits_down_to_a_siege() -> void:
@@ -599,7 +599,7 @@ func test_arrival_at_a_garrisoned_town_sits_down_to_a_siege() -> void:
 	_place_mine(s, mine, at, ArmySystem.ORDER_GARRISON)
 	assert_eq(ArmyGround.garrison_town(repo, s, mine), town)
 	var events := EnemyAi.step_day(repo, s)
-	assert_eq(String(s.ai_hosts[host]["mode"]), "SIEGE")
+	assert_eq(String(s.ai_hosts[host].mode), "SIEGE")
 	assert_true(events.any(func(e: Dictionary) -> bool:
 		return String(e["type"]) == "host_mode" and String(e["mode"]) == "SIEGE"))
 
@@ -612,7 +612,7 @@ func test_arrival_at_an_undefended_manor_raids_it() -> void:
 	_aim(s, host, "manor", str(cell))
 	_place_host(s, host, _cell_m(cell))
 	EnemyAi.step_day(repo, s)
-	assert_eq(String(s.ai_hosts[host]["mode"]), "RAID")
+	assert_eq(String(s.ai_hosts[host].mode), "RAID")
 	assert_eq(EnemyTargets.target_cell(repo, s, "manor", str(cell)), cell)
 
 
@@ -624,7 +624,7 @@ func test_arrival_at_an_ungarrisoned_town_besieges_it() -> void:
 	_place_host(s, host, _town_m(town))
 	EnemyAi.step_day(repo, s)
 	# RAID is for a plain manor; the town's militia defends it
-	assert_true(String(s.ai_hosts[host]["mode"]) in ["DEPLOYING", "SIEGE"], "no garrison: the town is besieged")
+	assert_true(String(s.ai_hosts[host].mode) in ["DEPLOYING", "SIEGE"], "no garrison: the town is besieged")
 	assert_eq(Siege.of_host(s, host).militia.size(), 1, "its militia raised")
 
 
@@ -639,14 +639,14 @@ func test_arrival_at_a_lost_target_chooses_again() -> void:
 	_place_host(s, host, _town_m(town))
 	s.province_owner[String(repo.burgs[town]["province_code"])] = repo.resolve_realm("raider_realm")
 	var ev := EnemyAi.step_day(repo, s)
-	var mind: Dictionary = s.ai_hosts[host]
-	assert_eq(String(mind["mode"]), "ADVANCE", "not home for good")
-	assert_eq(String(mind["target_id"]), "", "the lost target dropped")
-	assert_eq(int(mind["think_day"]), 0, "to choose again")
+	var mind: HostMind = s.ai_hosts[host]
+	assert_eq(String(mind.mode), "ADVANCE", "not home for good")
+	assert_eq(String(mind.target_id), "", "the lost target dropped")
+	assert_eq(int(mind.think_day), 0, "to choose again")
 	assert_eq(ev.filter(func(e: Dictionary) -> bool: return String(e.get("mode", "")) == "WITHDRAW"), [])
 	EnemyAi.think_day(repo, s)
-	assert_ne(String(mind["target_id"]), town, "never the lost town again")
-	assert_true(String(mind["mode"]) == "WITHDRAW" or String(mind["target_id"]) != "",
+	assert_ne(String(mind.target_id), town, "never the lost town again")
+	assert_true(String(mind.mode) == "WITHDRAW" or String(mind.target_id) != "",
 		"a new target, or home only for want of one")
 	# with nothing within reach the same arrival does send it home
 	repo.balance["ai_target_reach_km"] = 0.0
@@ -656,7 +656,7 @@ func test_arrival_at_a_lost_target_chooses_again() -> void:
 	s2.province_owner[String(repo.burgs[town]["province_code"])] = repo.resolve_realm("raider_realm")
 	EnemyAi.step_day(repo, s2)
 	EnemyAi.think_day(repo, s2)
-	assert_eq(String(s2.ai_hosts[host]["mode"]), "WITHDRAW", "nothing else worth it: home")
+	assert_eq(String(s2.ai_hosts[host].mode), "WITHDRAW", "nothing else worth it: home")
 
 
 func test_no_arrival_while_every_column_is_still_on_the_road() -> void:
@@ -667,7 +667,7 @@ func test_no_arrival_while_every_column_is_still_on_the_road() -> void:
 	_aim(s, host, "manor", str(cell))
 	_place_host(s, host, at - Vector2i(30000, 0))
 	EnemyAi.step_day(repo, s)
-	assert_eq(String(s.ai_hosts[host]["mode"]), "ADVANCE", "no column has reached it")
+	assert_eq(String(s.ai_hosts[host].mode), "ADVANCE", "no column has reached it")
 
 
 func test_raid_begins_when_the_first_column_reaches_the_manor() -> void:
@@ -683,7 +683,7 @@ func test_raid_begins_when_the_first_column_reaches_the_manor() -> void:
 	s.foes[c0]["x_m"] = at.x
 	s.foes[c0]["y_m"] = at.y
 	EnemyAi.step_day(repo, s)
-	assert_eq(String(s.ai_hosts[host]["mode"]), "RAID", "the first column on the manor starts the raid")
+	assert_eq(String(s.ai_hosts[host].mode), "RAID", "the first column on the manor starts the raid")
 	for c: String in cols.slice(1):
 		assert_eq(String(s.foes[c]["order"]), ArmySystem.ORDER_MARCH, c + " still comes on")
 		assert_eq(Vector2i(int(s.foes[c]["dest_x_m"]), int(s.foes[c]["dest_y_m"])), at)
@@ -717,7 +717,7 @@ func test_siege_begins_with_the_first_deployed_column_and_no_lone_battle() -> vo
 		_at_day(s, s.absolute_day() + 1)
 		ArmyMarch.march_day(repo, s)
 		EnemyAi.step_day(repo, s)
-		if siege_day == 0 and String(s.ai_hosts[host]["mode"]) == "SIEGE":
+		if siege_day == 0 and String(s.ai_hosts[host].mode) == "SIEGE":
 			siege_day = n
 			var near := 0
 			for c: String in cols:
@@ -725,7 +725,7 @@ func test_siege_begins_with_the_first_deployed_column_and_no_lone_battle() -> vo
 				var dx := int(e["x_m"]) - at.x
 				near += 1 if dx * dx < 5000 * 5000 * 4 else 0
 			assert_lt(near, cols.size(), "the siege uses deployed columns while the other columns are still approaching")
-		if String(s.ai_hosts[host]["mode"]) == "DEPLOYING":
+		if String(s.ai_hosts[host].mode) == "DEPLOYING":
 			assert_false(SiegeSystem.besieged(repo, s, town))
 			var rec := SiegeSystem.record_of(s, host)
 			assert_eq(rec.progress if rec != null else 0, 0)
@@ -761,17 +761,17 @@ func test_a_host_reaching_a_town_another_besieges_rethinks() -> void:
 	var town := _empty_town(s)
 	var at := _town_m(town)
 	_place_mine(s, _mine()[0], at, ArmySystem.ORDER_GARRISON)
-	s.ai_hosts[other]["mode"] = "SIEGE"
-	s.ai_hosts[other]["target_kind"] = "town"
-	s.ai_hosts[other]["target_id"] = town
+	s.ai_hosts[other].mode = "SIEGE"
+	s.ai_hosts[other].target_kind = "town"
+	s.ai_hosts[other].target_id = town
 	_aim(s, host, "town", town)
 	_place_host(s, host, at)
 	EnemyAi.step_day(repo, s)
-	var mind: Dictionary = s.ai_hosts[host]
-	assert_eq(String(mind["mode"]), "ADVANCE", "no second siege")
-	assert_eq(String(mind["target_id"]), "", "the target is dropped")
+	var mind: HostMind = s.ai_hosts[host]
+	assert_eq(String(mind.mode), "ADVANCE", "no second siege")
+	assert_eq(String(mind.target_id), "", "the target is dropped")
 	EnemyAi.think(repo, s, host)
-	assert_ne(String(mind["target_id"]), town, "it chooses again, and not the besieged town")
+	assert_ne(String(mind.target_id), town, "it chooses again, and not the besieged town")
 
 
 ## A dropped target halts the advance; physical proximity still permits contact.
@@ -782,16 +782,16 @@ func test_a_rethinking_host_halts_but_remains_contactable_until_separated() -> v
 	var town := _empty_town(s)
 	var at := _town_m(town)
 	_place_mine(s, _mine()[0], at, ArmySystem.ORDER_GARRISON)
-	s.ai_hosts[other]["mode"] = "SIEGE"
-	s.ai_hosts[other]["target_kind"] = "town"
-	s.ai_hosts[other]["target_id"] = town
+	s.ai_hosts[other].mode = "SIEGE"
+	s.ai_hosts[other].target_kind = "town"
+	s.ai_hosts[other].target_id = town
 	_aim(s, host, "town", town)
 	_place_host(s, host, at - Vector2i(2000, 0))
 	for c: String in EnemyAi.regiments_of(s, host):
 		s.foes[c]["dest_x_m"] = at.x
 		s.foes[c]["order"] = ArmySystem.ORDER_MARCH
 	EnemyAi.step_day(repo, s)
-	assert_eq(String(s.ai_hosts[host]["target_id"]), "")
+	assert_eq(String(s.ai_hosts[host].target_id), "")
 	for c: String in EnemyAi.regiments_of(s, host):
 		var e: Dictionary = s.foes[c]
 		assert_ne(String(e["order"]), ArmySystem.ORDER_MARCH, c + " halts")
@@ -818,21 +818,21 @@ func test_reserve_joins_its_main_hosts_siege() -> void:
 	var town := _empty_town(s)
 	var at := _town_m(town)
 	_place_mine(s, _mine()[0], at, ArmySystem.ORDER_GARRISON)
-	s.ai_hosts[main]["mode"] = "SIEGE"
-	s.ai_hosts[main]["target_kind"] = "town"
-	s.ai_hosts[main]["target_id"] = town
+	s.ai_hosts[main].mode = "SIEGE"
+	s.ai_hosts[main].target_kind = "town"
+	s.ai_hosts[main].target_id = town
 	_place_host(s, main, at)
 	_aim(s, reserve, "town", town)
 	_place_host(s, reserve, at)
 	EnemyAi.step_day(repo, s)
-	assert_eq(String(s.ai_hosts[reserve]["mode"]), "SIEGE", "the reserve joins the siege")
-	assert_eq(String(s.ai_hosts[reserve]["target_id"]), town)
+	assert_eq(String(s.ai_hosts[reserve].mode), "SIEGE", "the reserve joins the siege")
+	assert_eq(String(s.ai_hosts[reserve].target_id), town)
 	var fought := BattleSystem.settle_day(repo, s)
 	assert_false(fought.any(func(e: Dictionary) -> bool: return String(e["kind"]) == "start"),
 		"no assault day: nobody fights")
 	assert_eq(s.battles, [])
 	EnemyAi.think_day(repo, s)
-	assert_eq(String(s.ai_hosts[reserve]["mode"]), "SIEGE", "and stays at it")
+	assert_eq(String(s.ai_hosts[reserve].mode), "SIEGE", "and stays at it")
 
 
 ## The ban holds in think, not only in rank: the host's own best target,
@@ -842,15 +842,15 @@ func test_think_never_takes_a_target_another_host_holds() -> void:
 	var other := _host("raider")
 	var alone := _field(_appear(host))
 	EnemyAi.think(repo, alone, host)
-	var best := String(alone.ai_hosts[host]["target_id"])
-	var kind := String(alone.ai_hosts[host]["target_kind"])
+	var best := String(alone.ai_hosts[host].target_id)
+	var kind := String(alone.ai_hosts[host].target_kind)
 	assert_ne(best, "")
 	var s := _field(_appear(host))
-	s.ai_hosts[other]["target_kind"] = kind
-	s.ai_hosts[other]["target_id"] = best
+	s.ai_hosts[other].target_kind = kind
+	s.ai_hosts[other].target_id = best
 	EnemyAi.think(repo, s, host)
-	assert_ne(String(s.ai_hosts[host]["target_id"]), best, "its best, taken, is not chosen")
-	assert_ne(String(s.ai_hosts[host]["target_id"]), "", "it goes elsewhere")
+	assert_ne(String(s.ai_hosts[host].target_id), best, "its best, taken, is not chosen")
+	assert_ne(String(s.ai_hosts[host].target_id), "", "it goes elsewhere")
 
 
 ## The town -> cell table follows the repository's map.
@@ -877,14 +877,14 @@ func test_reserve_follows_main_every_day() -> void:
 	var reserve := _host("reserve")
 	var s := _field(_appear(reserve))
 	EnemyAi.think_day(repo, s)
-	var main: Dictionary = s.ai_hosts[_host("main")]
+	var main: HostMind = s.ai_hosts[_host("main")]
 	var town := _empty_town(s)
-	assert_ne(String(main["target_id"]), town)
+	assert_ne(String(main.target_id), town)
 	_at_day(s, s.absolute_day() + 1)
-	main["target_kind"] = "town"
-	main["target_id"] = town
+	main.target_kind = "town"
+	main.target_id = town
 	EnemyAi.think(repo, s, reserve)
-	assert_eq(String(s.ai_hosts[reserve]["target_id"]), town, "the next day, not three days on")
+	assert_eq(String(s.ai_hosts[reserve].target_id), town, "the next day, not three days on")
 	for c: String in EnemyAi.regiments_of(s, reserve):
 		assert_eq(Vector2i(int(s.foes[c]["dest_x_m"]), int(s.foes[c]["dest_y_m"])), _town_m(town))
 
@@ -895,8 +895,8 @@ func test_a_halted_column_of_an_advancing_host_marches_on() -> void:
 	var host := _host("main")
 	var s := _field(_appear(host))
 	EnemyAi.think(repo, s, host)
-	var mind: Dictionary = s.ai_hosts[host]
-	var to := EnemyTargets.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
+	var mind: HostMind = s.ai_hosts[host]
+	var to := EnemyTargets.target_point_m(repo, String(mind.target_kind), String(mind.target_id))
 	var c0: String = EnemyAi.regiments_of(s, host)[0]
 	s.foes[c0]["order"] = ArmySystem.ORDER_GARRISON
 	s.foes[c0]["dest_x_m"] = int(s.foes[c0]["x_m"])
@@ -918,7 +918,7 @@ func test_a_host_in_the_field_eats_a_day_and_an_assembling_one_does_not() -> voi
 	var main := _host("main")
 	var reserve := _host("reserve")
 	var s := _field(_appear(main))
-	assert_eq(String(s.ai_hosts[reserve]["mode"]), "ASSEMBLE")
+	assert_eq(String(s.ai_hosts[reserve].mode), "ASSEMBLE")
 	var before := {}
 	for c: Variant in s.foes:
 		before[c] = int(s.foes[c]["supplies"])
@@ -975,8 +975,9 @@ func test_the_minds_are_deterministic() -> void:
 			moved = true
 	assert_true(moved, "the hosts did something")
 	for h: String in EnemyAi.host_codes(a):
-		for k: Variant in a.ai_hosts[h]:
-			var v: Variant = a.ai_hosts[h][k]
+		var saved: Dictionary = a.ai_hosts[h].to_dict()
+		for k: Variant in saved:
+			var v: Variant = saved[k]
 			if v is Dictionary:   # a siege's deployment {town, started_day, complete, completed_day}
 				for f: Variant in v:
 					assert_true(v[f] is int or v[f] is String or v[f] is bool, "%s.%s.%s is whole, a word or a flag" % [h, k, f])
@@ -991,7 +992,7 @@ func test_think_withdraw_is_an_event() -> void:
 	var host := _host("main")
 	repo.balance["ai_target_reach_km"] = 0.0
 	var events: Array = EnemyAi.think(repo, s, host)
-	assert_eq(String(s.ai_hosts[host]["mode"]), "WITHDRAW")
+	assert_eq(String(s.ai_hosts[host].mode), "WITHDRAW")
 	assert_eq(events.size(), 1)
 	assert_eq(String(events[0]["type"]), "host_mode")
 	assert_eq(String(events[0]["host"]), host)

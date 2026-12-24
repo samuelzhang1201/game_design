@@ -33,10 +33,11 @@ func _mine() -> String:
 	return ""
 
 
-func _front_draft(s: GameState, code: String, dx_px: float) -> Dictionary:
+func _front_draft(s: GameState, code: String, dx_px: float) -> WarDraft:
 	var here := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
-	WarDrafts.plant(repo, s, code, WarDrafts.MARCH, here + Vector2(dx_px, 0), [], -1, "", 0,
-		{"stance": "hold", "facing": 90}, "f1")
+	var draft := WarDraft.march(repo, here + Vector2(dx_px, 0))
+	draft.take_post(90, "f1")
+	WarDrafts.plant(s, code, draft)
 	return WarDrafts.of(s, code)
 
 
@@ -60,9 +61,8 @@ func test_the_draft_stands_for_a_march_and_a_hold_on_one_courier() -> void:
 	var code := _mine()
 	s.metrics["treasury"] = 1000.0
 	var d := _front_draft(s, code, 20.0)
-	assert_eq(d["hold"], {"stance": "hold", "facing": 90})
-	assert_eq(String(d["front"]), "f1")
-	var reqs := WarDrafts.requests_from(repo, s, code, d)
+	assert_eq([d.hold.stance, d.hold.facing, d.front], ["hold", 90, "f1"])
+	var reqs := d.orders(repo, s, code)
 	assert_eq(reqs.map(func(r: ActionRequest) -> String: return r.action_code), ["ARMY_MARCH", "ARMY_STANCE"])
 	assert_eq(reqs[1].params["stance"], "hold")
 	assert_eq(int(reqs[1].params["facing"]), 90)
@@ -89,7 +89,7 @@ func test_local_arrival_hold_keeps_its_march_link_and_new_stance_order_id() -> v
 	s.king_state["y_m"] = at.y
 	s.metrics["treasury"] = 1000.0
 	var actions := ActionSystem.new(repo)
-	for req: ActionRequest in WarDrafts.requests_from(repo, s, code, _front_draft(s, code, 20.0)):
+	for req: ActionRequest in _front_draft(s, code, 20.0).orders(repo, s, code):
 		assert_eq(actions.validate(req, s), Msg.ok())
 		actions.execute(req, s)
 	actions.execute(ActionRequest.make("ARMY_STANCE", {"regiment": code, "stance": "evade"}), s)
@@ -108,9 +108,9 @@ func test_local_arrival_hold_keeps_its_march_link_and_new_stance_order_id() -> v
 func test_a_halt_with_a_hold_takes_it_at_once() -> void:
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var code := _mine()
-	var here := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
-	WarDrafts.plant(repo, s, code, WarDrafts.GARRISON, here, [], -1, "", 0, {"stance": "hold", "facing": 270}, "f1")
-	var reqs := WarDrafts.requests_from(repo, s, code, WarDrafts.of(s, code))
+	var draft := WarDraft.halt()
+	draft.take_post(270, "f1")
+	var reqs := draft.orders(repo, s, code)
 	assert_eq(reqs.map(func(r: ActionRequest) -> String: return r.action_code), ["ARMY_GARRISON", "ARMY_STANCE"])
 	assert_false(reqs[1].params.has("on_arrival"))
 	var actions := ActionSystem.new(repo)
@@ -130,7 +130,7 @@ func test_the_hold_waits_for_the_arrival() -> void:
 	var code := _mine()
 	s.metrics["treasury"] = 1000.0
 	var actions := ActionSystem.new(repo)
-	for r: ActionRequest in WarDrafts.requests_from(repo, s, code, _front_draft(s, code, 20.0)):
+	for r: ActionRequest in _front_draft(s, code, 20.0).orders(repo, s, code):
 		actions.execute(r, s)
 	_deliver(s)
 	var e: Dictionary = s.regiments[code]
@@ -154,7 +154,7 @@ func test_a_newer_march_drops_the_hold_and_a_newer_stance_wins() -> void:
 	var code := _mine()
 	s.metrics["treasury"] = 1000.0
 	var actions := ActionSystem.new(repo)
-	for r: ActionRequest in WarDrafts.requests_from(repo, s, code, _front_draft(s, code, 20.0)):
+	for r: ActionRequest in _front_draft(s, code, 20.0).orders(repo, s, code):
 		actions.execute(r, s)
 	_deliver(s)
 	var e: Dictionary = s.regiments[code]
@@ -170,7 +170,7 @@ func test_a_newer_march_drops_the_hold_and_a_newer_stance_wins() -> void:
 	# (b) a newer stance (evade) mid-way: the arrival keeps evade, takes the facing
 	var t := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	t.metrics["treasury"] = 1000.0
-	for r: ActionRequest in WarDrafts.requests_from(repo, t, code, _front_draft(t, code, 20.0)):
+	for r: ActionRequest in _front_draft(t, code, 20.0).orders(repo, t, code):
 		actions.execute(r, t)
 	_deliver(t)
 	actions.execute(ActionRequest.make("ARMY_STANCE", {"regiment": code, "stance": "evade"}), t)
@@ -183,7 +183,7 @@ func test_a_newer_march_drops_the_hold_and_a_newer_stance_wins() -> void:
 	# (d) a battle's halt drops a parked hold
 	var u := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	u.metrics["treasury"] = 1000.0
-	for r: ActionRequest in WarDrafts.requests_from(repo, u, code, _front_draft(u, code, 20.0)):
+	for r: ActionRequest in _front_draft(u, code, 20.0).orders(repo, u, code):
 		actions.execute(r, u)
 	_deliver(u)
 	assert_true(u.regiments[code].has("hold_after"))
@@ -206,6 +206,4 @@ func test_a_facing_must_be_a_whole_degree_and_it_all_saves() -> void:
 	assert_eq(typeof(back.regiments[code]["facing_deg"]), TYPE_INT)
 	assert_eq(back.regiments[code]["hold_after"], {"stance": "hold", "facing": 90, "id": 3})
 	assert_eq(typeof(back.regiments[code]["hold_after"]["id"]), TYPE_INT)
-	assert_eq(back.war_drafts[code]["hold"], {"stance": "hold", "facing": 90})
-	assert_eq(typeof(back.war_drafts[code]["hold"]["facing"]), TYPE_INT)
-	assert_eq(String(back.war_drafts[code]["front"]), "f1")
+	assert_true(WarDraft.same(back.war_drafts[code], s.war_drafts[code]))

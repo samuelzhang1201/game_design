@@ -18,6 +18,20 @@ static func opens_when(repo: DataRepository, id: String) -> String:
 	return own
 
 
+## Makes the faction stand that brings `id` before the council, with the nobles at court beside its leader.
+static func stand(repo: DataRepository, state: GameState, id: String) -> void:
+	for beat: Dictionary in repo.faction_beats:
+		var faction := String(beat["faction_id"])
+		var brings: bool = (repo.chapter_branches.get(String(beat["branch"]), []) as Array).any(func(rule: Dictionary) -> bool:
+			return rule["event_id"] == id)
+		if not brings or FactionSystem.stands(state, faction):
+			continue
+		var nobles := state.characters.keys().filter(func(who: String) -> bool:
+			return state.characters[who].category == "noble" and not Character.LEFT_COURT in state.characters[who].flags)
+		state.factions.erase(faction)
+		FactionSystem.found(repo, state, faction, "petition", 60, nobles)
+
+
 ## The clauses of `trigger` that no fixture can meet: the calendar's, which a month must be found for, and
 ## the war's.
 static func of_the_calendar(trigger: String) -> Array[String]:
@@ -73,6 +87,13 @@ static func __set(repo: DataRepository, state: GameState, clause: String, wanted
 				CrownLoans.default_security(repo, state, CrownLoans.GUILDS, 1000))
 		"action_since":
 			state.event_state["last_action_tick"][value.get_slice(":", 0)] = state.tick
+		"opinion>":
+			var thinks := value.get_slice(":", 0)
+			thinks = String(state.council.get(thinks, thinks))
+			if state.characters.has(thinks): state.characters[thinks].opinion = int(value.get_slice(":", 1)) - (0 if wanted else 1)
+		"faction_spent":
+			state.factions.erase(value)
+			FactionSystem.found(repo, state, value, "petition", 60, [])
 		"law", "law>":
 			var law := value.get_slice(":", 0)
 			var held := value.get_slice(":", 1)
@@ -97,21 +118,28 @@ static func __seat(state: GameState, seat: String) -> void:
 
 ## The ops of `effects` that left no trace in `done`, what the answer replied; not those that may rightly
 ## find nothing to do.
-static func unsaid(effects: String, done: Array) -> Array[String]:
+static func unsaid(effects: String, done: Array[Effect]) -> Array[String]:
 	var out: Array[String] = []
 	var kinds := {"gold": "metric", "rel": "relationship"}
-	var left := done.duplicate()
+	var left := done.map(__op_of)
 	for raw: String in effects.split(";", false):
 		var op := raw.strip_edges()
 		var kind := op.get_slice(":", 0)
 		if op == "" or kind in ["branch", "harvest_works", "king_rides", "manor_work", "show_manor"]:
 			continue
-		var at := left.find_custom(func(r: Dictionary) -> bool: return r["kind"] == kinds.get(kind, kind))
+		var at := left.find(kinds.get(kind, kind))
 		if at < 0:
 			out.append(op)
 		else:
 			left.remove_at(at)
 	return out
+
+
+## The op an effect came of, as `unsaid` names them.
+static func __op_of(effect: Effect) -> String:
+	if effect is EventEffects.LawSet:
+		return "decree" if (effect as EventEffects.LawSet).decreed else "law"
+	return "metric" if effect is Change.OfMetric else effect.get("kind")
 
 
 ## What an answer says of the metrics, metric -> delta.

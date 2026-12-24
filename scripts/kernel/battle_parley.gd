@@ -94,7 +94,8 @@ static func best_fighter(state: GameState, ids: Array[String]) -> String:
 static func in_cooldown(state: GameState, battle: Dictionary, side: String) -> bool:
 	for code: String in battle.get(side, []):
 		var host := String((state.foes.get(code, {}) as Dictionary).get("host", ""))
-		if int((state.ai_hosts.get(host, {}) as Dictionary).get("parley_after_day", -1)) > state.absolute_day():
+		var mind := HostMind.of(state, host)
+		if mind != null and mind.parley_after_day > state.absolute_day():
 			return true
 	return false
 
@@ -292,7 +293,7 @@ static func __settle(repo: DataRepository, state: GameState, battle: Dictionary,
 	for code: String in battle.get(foe, []):
 		var host := String((state.foes.get(code, {}) as Dictionary).get("host", ""))
 		if state.ai_hosts.has(host):
-			state.ai_hosts[host]["parley_after_day"] = state.absolute_day() + int(repo.bal("parley_cooldown_days"))
+			HostMind.edit_of(state, host).hold_talks_until(state.absolute_day() + int(repo.bal("parley_cooldown_days")))
 	return duel
 
 
@@ -309,8 +310,8 @@ static func __king_refused(repo: DataRepository, state: GameState, token: String
 static func charge_court(repo: DataRepository, state: GameState, token: String, reason: Dictionary, price: Dictionary, effects: Array) -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var line := WorldLedger.apply(repo, state, "metrics.legitimacy", float(price["legitimacy"]), reason, token)
-	if not line.has("error"):
-		effects.append({"kind": "legitimacy", "who": realm, "delta": roundi(float(line["delta"])), "reason": reason})
+	if line.moved():
+		effects.append({"kind": "legitimacy", "who": realm, "delta": roundi(line.delta), "reason": reason})
 	var seats: Array = state.council.keys()
 	seats.sort()
 	for seat: String in seats:

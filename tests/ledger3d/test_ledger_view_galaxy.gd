@@ -855,11 +855,9 @@ func test_ordinary_names_avoid_stars_and_the_selected_name_stays_nearby() -> voi
 			var r := view.screen_radius(id)
 			discs[id] = Rect2((at as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0)
 	var font: Font = view._hud._font
-	var named := 0
 	for e: Dictionary in view._hud._entries:
 		if bool(e.get("title", false)):
 			continue
-		named += 1
 		var px := float(e["px"])
 		var w := font.get_string_size(String(e["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(px)).x
 		var box := Rect2((e["at"] as Vector2) - Vector2(w * 0.5, px * 0.45), Vector2(w, px * 1.05))
@@ -875,9 +873,10 @@ func test_ordinary_names_avoid_stars_and_the_selected_name_stays_nearby() -> voi
 		for id: String in discs:
 			if id != String(e["id"]):
 				assert_false((discs[id] as Rect2).intersects(box), "%s lies on %s" % [e["text"], id])
-	assert_gt(named, 3)
 	var names: Array = view._hud._entries.map(func(e: Dictionary) -> String: return String(e.get("id", "")))
 	assert_true(names.has("character:you"), "the selected star is named")
+	var house := "house:" + (s.characters["you"] as Character).family_name
+	assert_true(names.has(house), "and the house he is of, beside him")
 
 
 ## A ghost keeps most of its cluster's

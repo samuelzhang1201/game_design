@@ -25,8 +25,8 @@ func before_each() -> void:
 
 
 func _draft(i: int) -> void:
-	session.run(&"plant_draft", [codes[i], "march", ArmyRoute.position_of(session.kernel.data, session.kernel.state,
-		Units.row(session.kernel.data, codes[i], session.kernel.state)) + Vector2(12, 0)])
+	session.run(&"plant_draft", [codes[i], WarDraft.march(session.kernel.data, ArmyRoute.position_of(session.kernel.data, session.kernel.state,
+		Units.row(session.kernel.data, codes[i], session.kernel.state)) + Vector2(12, 0))])
 
 
 func test_the_button_is_grey_without_drafts() -> void:
@@ -51,16 +51,16 @@ func test_unrolled_it_lists_each_draft_and_the_total() -> void:
 	await wait_process_frames(1)
 	assert_true(scroll.review_open())
 	assert_eq(scroll.line_labels().size(), 2)
-	assert_string_contains(scroll.total_text(), WarRoom.group(int(session.kernel.query(&"review_drafts")["total"])))
+	assert_string_contains(scroll.total_text(), WarRoom.group(session.kernel.query(&"review_drafts").total))
 
 
 func test_a_line_the_chest_cannot_pay_reads_its_reason() -> void:
 	_draft(0)
 	_draft(1)
-	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = float(session.kernel.query(&"review_drafts")["lines"][0]["gold"]))
+	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = float(session.kernel.query(&"review_drafts").lines[0].gold))
 	scroll.unroll()
 	var last := scroll.line_labels()[1] as Label
-	var refusal: Dictionary = session.kernel.query(&"review_drafts")["lines"][1]["refusal"]
+	var refusal: Dictionary = session.kernel.query(&"review_drafts").lines[1].refusal
 	assert_ne(refusal, Msg.ok())
 	var why := Words.text(session.kernel.data, session.kernel.state, refusal)
 	assert_ne(why, "")
@@ -123,7 +123,7 @@ func test_a_seal_in_flight_never_sends_another_reigns_drafts() -> void:
 	session.run(&"start_campaign", [45])   # a load or restart under the flying envelope
 	session.fixture(func(s: GameState) -> void: SuiteData.summoned(session.kernel.data, s))
 	var other := String(codes[0])
-	session.run(&"plant_draft", [other, "garrison", Vector2.ZERO])
+	session.run(&"plant_draft", [other, WarDraft.halt()])
 	var riders := session.kernel.state.couriers.size()
 	await wait_seconds(session.kernel.data.bal("war_deploy_wax_s") + session.kernel.data.bal("war_deploy_press_s")
 		+ session.kernel.data.bal("war_deploy_roll_s") + session.kernel.data.bal("missive_seal_s") + session.kernel.data.bal("missive_fly_s") + 0.6)
@@ -163,12 +163,14 @@ func test_a_draft_with_a_supply_town_counts_its_courier_and_sends_it_first() -> 
 			break
 	assert_ne(town, "", "some town supplies a march next door")
 	_draft(0)
-	var plain := int(session.kernel.query(&"review_drafts")["lines"][0]["gold"])
-	session.run(&"plant_draft", [code, "march", here + Vector2(12, 0), [], -1, town, 1000])
-	var line: Dictionary = session.kernel.query(&"review_drafts")["lines"][0]
-	assert_eq(String(line["supply_town"]), town)
+	var plain: int = session.kernel.query(&"review_drafts").lines[0].gold
+	var supplied := WarDraft.march(session.kernel.data, here + Vector2(12, 0))
+	supplied.supply_from(town, 1000)
+	session.run(&"plant_draft", [code, supplied])
+	var line: WarDrafts.Line = session.kernel.query(&"review_drafts").lines[0]
+	assert_eq(line.draft.supply_town, town)
 	assert_string_contains(WarDeployScroll.line_words(session.kernel.data, session.kernel.state, line), String(session.kernel.data.burgs[town]["label"]))
-	assert_gt(int(line["gold"]), plain, "the supply point's own order is counted")
+	assert_gt(line.gold, plain, "the supply point's own order is counted")
 	var couriers := session.kernel.state.couriers.size()
 	session.run(&"deploy_drafts")
 	assert_eq(session.kernel.state.couriers.size(), couriers + 1, "one courier to the column carries both")

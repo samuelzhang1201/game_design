@@ -78,11 +78,9 @@ static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
 	var lines: Array = []
 	if gold > 0:
 		var line := WorldLedger.apply(repo, state, "metrics.treasury", -gold, reason, event_id)
-		if line.has("error"):
-			return line
-		line["delta"] = int(line["delta"])
-		line["value"] = int(line["value"])
-		lines.append(line)
+		if not line.moved():
+			return {"error": line.refused}
+		lines.append(line.counted().to_dict())
 	var owed := 0
 	for code: String in codes:
 		var entry: Dictionary = state.regiments[code]

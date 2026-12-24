@@ -98,8 +98,8 @@ static func month_income(repo: DataRepository, state: GameState, kingdom: String
 ## way toward foreign_treasury_months of its month_income, the step cut to
 ## whole gold toward zero. Returns the crown treasury's lines (the tribute),
 ## for the month's report.
-static func settle_month(repo: DataRepository, state: GameState) -> Array:
-	var lines: Array = []
+static func settle_month(repo: DataRepository, state: GameState) -> Array[Change.OfMetric]:
+	var lines: Array[Change.OfMetric] = []
 	var open: Dictionary = {}
 	for route: Dictionary in MarketSystem.routes(repo, state):
 		if bool(route["open"]):
@@ -190,7 +190,7 @@ static func set_tribute(_repo: DataRepository, state: GameState, kingdom: String
 ## tribute_legitimacy; short, or with no tribute set, the row breaks, and a
 ## shortfall is not owed. At the end of its months the tribute ends; the row
 ## stays. The treasury's line is kept in `lines`, for the month's report.
-static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: String, lines: Array) -> void:
+static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: String, lines: Array[Change.OfMetric]) -> void:
 	var r: Dictionary = state.realms[kingdom]
 	var t: Dictionary = r["tribute"]
 	if t.is_empty():
@@ -201,7 +201,7 @@ static func __pay_tribute(repo: DataRepository, state: GameState, kingdom: Strin
 	var why := Msg.make("realm.reason.tribute", {"kingdom": kingdom})
 	if paid > 0:
 		var line := WorldLedger.apply(repo, state, "metrics.treasury", -float(paid), why, "realm:" + kingdom)
-		lines.append({"metric": "treasury", "delta": float(line["delta"]), "reason": why})
+		lines.append(Change.OfMetric.new("treasury", line.delta, why))
 		WorldLedger.apply(repo, state, "economy.kingdoms.%s.treasury" % kingdom, float(paid), why, "realm:" + kingdom)
 	if paid == gold:
 		r["tribute_row"] = {"paid": int(tribute_row(state, kingdom)["paid"]) + 1, "last_tick": state.tick}
@@ -260,8 +260,8 @@ static func tribute_buys(repo: DataRepository, state: GameState, kingdom: String
 		if String(row["role"]) != EnemyAi.ROLE_RESERVE or today >= int(row["appear_day"]):
 			continue
 		if state.ai_hosts.has(code):
-			var mind: Dictionary = state.ai_hosts[code]
-			if String(mind["mode"]) != EnemyAi.MODE_ASSEMBLE or mind.has("kept_home"):
+			var mind := HostMind.of(state, code)
+			if mind.mode != EnemyAi.MODE_ASSEMBLE or mind.kept_home != "":
 				continue
 		elif today >= int(row["camp_day"]):
 			continue

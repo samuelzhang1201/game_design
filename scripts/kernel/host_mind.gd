@@ -1,0 +1,256 @@
+class_name HostMind
+extends StateRecord
+## A raider host's mind: GameState.ai_hosts[host code] (EnemyAi; a garrison's, EnemyGarrison).
+## A StateRecord (docs/architecture/KERNEL_INTERNALS.md §4): read its fields, write it only
+## through its methods, on the record HostMind.edit_of hands out.
+##
+## What it is about: `mode` (EnemyAi.MODE_*), its target (`target_kind`, `target_id`, "" for
+## none) and `think_day`, the day it last chose; `plunder`, whole gold; `parent`, the host a
+## garrison came from; `kept_home`, why it never set out; `deployment`, its columns coming up
+## before a town; `siege_id`, its town's record (Siege), held until the end has been told;
+## `raided`, what it has had of each manor (RaidSystem); `parley_after_day`, no talks before it.
+##
+## Its days, -1 until they happen: `meal_due_day` and `meal_eaten_day` (EnemyHostMarch), and the
+## war beats' `came_on_day`, `field_lost_day`, `beat_day` and `after_day`, with `field_held_by`,
+## who kept such a field (WarBeats).
+##
+## The keys an old save kept here stay in `extra` until Siege.migrate takes them.
+
+const ALWAYS: Array[String] = ["mode", "target_kind", "target_id", "think_day", "plunder"]
+const SOMETIMES: Array[String] = ["parent", "kept_home", "meal_due_day", "meal_eaten_day", "deployment",
+	"siege_id", "raided", "parley_after_day", "came_on_day", "field_lost_day", "field_held_by", "beat_day",
+	"after_day"]
+
+var mode := ""
+var target_kind := ""
+var target_id := ""
+var think_day := 0
+var plunder := 0
+var parent := ""
+var kept_home := ""
+var meal_due_day := -1
+var meal_eaten_day := -1
+var deployment: Deployment = null
+var siege_id := ""
+## Manor cell (as a text) -> what the host has had of it.
+var raided: Dictionary[String, Raid] = {}
+var parley_after_day := -1
+var came_on_day := -1
+var field_lost_day := -1
+var field_held_by: Array[String] = []
+var beat_day := -1
+var after_day := -1
+
+
+## A host's columns coming up before `town`: complete once one of them stands there.
+class Deployment:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["town", "started_day", "complete"]
+	const SOMETIMES: Array[String] = ["completed_day"]
+	var town := ""
+	var started_day := 0
+	var complete := false
+	var completed_day := -1
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+	func _sometimes() -> Array[String]:
+		return SOMETIMES
+
+
+## A host's raid on one manor: the days it has lived off it and the gold it has taken.
+class Raid:
+	extends StateRecord
+	const ALWAYS: Array[String] = ["days", "taken"]
+	var days := 0
+	var taken := 0
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+
+func _always() -> Array[String]:
+	return ALWAYS
+
+
+func _sometimes() -> Array[String]:
+	return SOMETIMES
+
+
+func _new_part(_field: String) -> StateRecord:
+	return Deployment.new()
+
+
+static func make(in_mode: String, kind := "", id := "", day := 0, of_host := "") -> HostMind:
+	var mind := HostMind.new()
+	mind.mode = in_mode
+	mind.target_kind = kind
+	mind.target_id = id
+	mind.think_day = day
+	mind.parent = of_host
+	return mind
+
+
+static func from_dict(d: Dictionary) -> HostMind:
+	var mind := HostMind.new()
+	mind.read(d)
+	return mind
+
+
+## The mind of `host`, null for none. Read only.
+static func of(state: GameState, host: String) -> HostMind:
+	return state.ai_hosts.get(host)
+
+
+## The mind of `host`, to be written (StateRecord.edit).
+static func edit_of(state: GameState, host: String) -> HostMind:
+	return edit(state.ai_hosts, host) as HostMind
+
+
+# --- Its mode and target ---------------------------------------------------------
+
+## The new mode (EnemyAi.set_mode); one that leaves a town drops the deployment.
+func enter(next: String, keeps_deployment: bool) -> void:
+	touch()
+	if not keeps_deployment:
+		deployment = null
+	mode = next
+
+
+func aim(kind: String, id: String) -> void:
+	touch()
+	target_kind = kind
+	target_id = id
+
+
+func think_on(day: int) -> void:
+	touch()
+	think_day = day
+
+
+## The target is dropped and the next choice is due at once.
+func choose_again() -> void:
+	touch()
+	target_kind = ""
+	target_id = ""
+	think_day = 0
+
+
+func keep_home(why: String) -> void:
+	touch()
+	kept_home = why
+
+
+# --- Its stores and purse --------------------------------------------------------
+
+func owe_meal(day: int) -> void:
+	touch()
+	meal_due_day = day
+
+
+func ate(day: int) -> void:
+	touch()
+	meal_eaten_day = day
+
+
+## `gold` more in the plunder, or less of it.
+func add_plunder(gold: int) -> void:
+	touch()
+	plunder += gold
+
+
+## A day's `gold` off manor `cell`.
+func note_raid(cell: String, gold: int) -> void:
+	touch()
+	if not raided.has(cell):
+		raided[cell] = Raid.new()
+	var raid: Raid = raided[cell]
+	raid.touch()
+	raid.days += 1
+	raid.taken += gold
+
+
+# --- Before a town ---------------------------------------------------------------
+
+func start_deployment(day: int) -> void:
+	touch()
+	deployment = Deployment.new()
+	deployment.town = target_id
+	deployment.started_day = day
+
+
+func complete_deployment(day: int) -> void:
+	touch()
+	deployment.touch()
+	deployment.complete = true
+	deployment.completed_day = day
+
+
+func join_siege(id: String) -> void:
+	touch()
+	siege_id = id
+
+
+func forget_siege() -> void:
+	touch()
+	siege_id = ""
+
+
+# --- Parleys and war beats -------------------------------------------------------
+
+func hold_talks_until(day: int) -> void:
+	touch()
+	parley_after_day = day
+
+
+func came(day: int) -> void:
+	touch()
+	came_on_day = day
+
+
+## It left the crown a battle's field on `day`, which `leaders` kept.
+func lost_field(day: int, leaders: Array[String]) -> void:
+	touch()
+	field_lost_day = day
+	for person: String in leaders:
+		if not person in field_held_by:
+			field_held_by.append(person)
+	_hold("field_held_by")
+
+
+func schedule_beat(day: int) -> void:
+	touch()
+	beat_day = day
+
+
+func schedule_aftermath(day: int) -> void:
+	touch()
+	after_day = day
+
+
+# --- What an old save kept here --------------------------------------------------
+
+## The saved keys of `keys` the class does not know, taken out of the mind.
+func take_old(keys: Array) -> Dictionary:
+	touch()
+	var taken := {}
+	for key: String in keys:
+		if extra.has(key):
+			taken[key] = extra[key]
+			extra.erase(key)
+	return taken
+
+
+## An assault an old save had armed is owed by the deployment that replaces it.
+func owe_old_assault() -> void:
+	touch()
+	if int(extra.get("assault", 0)) == 1:
+		extra["assault_due"] = 1
+	extra["assault"] = 0
+
+
+## A list of unit codes a mind may carry, renamed after a unit split (MilitaryReorganization).
+func set_unit_codes(codes: Variant) -> void:
+	touch()
+	extra["unit_codes"] = codes

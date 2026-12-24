@@ -44,7 +44,7 @@ func test_raise_a_militia_regiment() -> void:
 	assert_false(quote.has("error"), str(quote))
 	assert_eq(int(quote.get("build_days", 0)), 3, "townsmen muster in three days")
 	var result := actions.execute(req, state)
-	assert_true(result.get("ok", false), str(result))
+	assert_true(result.ok, str(result.to_dict()))
 	var code := String((state.recruitment_projects["raise-militia"] as Dictionary)["unit_code"])
 	var engine := TickEngine.new(repo)
 	for day: int in 2:

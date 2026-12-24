@@ -105,10 +105,10 @@ func test_no_enemy_call_in_its_cooldown() -> void:
 	c.attributes["temper"] = 90
 	var host := "host_test"
 	f.state.foes[f.battle[foe_side][0]]["host"] = host
-	f.state.ai_hosts[host] = {}
-	f.state.ai_hosts[host]["parley_after_day"] = f.state.absolute_day() + 5
+	f.state.ai_hosts[host] = HostMind.from_dict({})
+	f.state.ai_hosts[host].parley_after_day = f.state.absolute_day() + 5
 	assert_eq(BattleParley.calls(f.repo, f.state, f.battle, foe_side), "")
-	f.state.ai_hosts[host]["parley_after_day"] = f.state.absolute_day()
+	f.state.ai_hosts[host].parley_after_day = f.state.absolute_day()
 	assert_eq(BattleParley.calls(f.repo, f.state, f.battle, foe_side), man)
 
 

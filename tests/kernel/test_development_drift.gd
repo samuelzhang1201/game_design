@@ -39,11 +39,11 @@ func test_drift_sums_law_rows_in_file_order() -> void:
 	var lines := _settle()
 	assert_eq(_score("renaissance"), 144)
 	assert_eq(lines.size(), 3)
-	assert_eq(int(lines[0]["delta"]), 4)
-	assert_eq(int(lines[1]["delta"]), 2)
-	assert_eq(int(lines[2]["delta"]), -2)
-	for l: Dictionary in lines:
-		assert_false(Msg.is_ok(l["reason"]), "every line has a reason")
+	assert_eq(int(lines[0].delta), 4)
+	assert_eq(int(lines[1].delta), 2)
+	assert_eq(int(lines[2].delta), -2)
+	for l: DevelopmentSystem.Step in lines:
+		assert_false(Msg.is_blank(l.reason), "every line has a reason")
 
 
 func test_decay_never_overshoots_start() -> void:
@@ -52,7 +52,7 @@ func test_decay_never_overshoots_start() -> void:
 	var lines := _settle()
 	assert_eq(_score("renaissance"), 100)
 	assert_eq(lines.size(), 1)
-	assert_eq(int(lines[0]["delta"]), -1)
+	assert_eq(int(lines[0].delta), -1)
 
 
 func test_untouched_realm_at_start_logs_nothing() -> void:
@@ -82,7 +82,7 @@ func test_pinned_at_bounds_logs_no_zero_line() -> void:
 ## The month's lines of the player's realm (the foreign realms' follow theirs).
 func _settle() -> Array:
 	return DevelopmentSystem.settle_month(repo, s).filter(
-		func(l: Dictionary) -> bool: return String(l["realm"]) == player)
+		func(l: DevelopmentSystem.Step) -> bool: return l.realm == player)
 
 
 func test_default_laws_drift_nothing() -> void:
@@ -99,10 +99,10 @@ func test_settle_month_runs_in_tick() -> void:
 	var report := engine.advance(s)
 	assert_eq(_score("chivalry"), before + 3 - 2)
 	var found := false
-	for o: Dictionary in report.outcomes:
-		if String(o.get("action_code", "")) == "DEVELOPMENT":
+	for o in report.outcomes:
+		if o.action_code == "DEVELOPMENT":
 			found = true
-			assert_eq(String(o["effects"][0]["metric"]), "chivalry")
+			assert_false(o.under("chivalry").is_empty())
 	assert_true(found, "a DEVELOPMENT outcome rides the report")
 
 
@@ -116,6 +116,6 @@ func test_dev_channel_does_not_touch_metrics() -> void:
 	assert_eq(s.metrics.keys().size(), keys_before.size())
 	# tolerance's church row IS a metric line
 	var church := LawEffects.month_lines(repo, s).filter(
-		func(l: Dictionary) -> bool: return String(l["metric"]) == "church_opinion" and float(l["delta"]) < 0.0)
+		func(l: Change.OfMetric) -> bool: return l.metric == "church_opinion" and l.delta < 0.0)
 	assert_eq(church.size(), 1)
-	assert_almost_eq(float(church[0]["delta"]), -0.3, 0.0001)
+	assert_almost_eq(church[0].delta, -0.3, 0.0001)

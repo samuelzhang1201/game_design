@@ -12,12 +12,49 @@ extends Control
 ## timing is screens/ui/balance.csv ui_landing_*. Presentation only; it holds the input
 ## while it plays and frees itself.
 
+## How the flying sheet is held at one moment.
+class Pose:
+	extends RefCounted
+	var rect := Rect2()
+	var tilt := 0.0     ## radians
+	var lift := 0.0     ## 0 on the table .. 1 held up
+	var margin := 1.0   ## the share of the sheet's own margin that shows
+
+	func _init(p_rect: Rect2, p_tilt: float, p_lift: float, p_margin: float) -> void:
+		rect = p_rect
+		tilt = p_tilt
+		lift = p_lift
+		margin = p_margin
+
+
+## One thing that lies on the table, on its way to its place.
+class Piece:
+	extends RefCounted
+	var node: Control
+	var offset := Vector2.ZERO   ## where it starts, from its place
+	var at := 0.0                ## when it starts, seconds
+	var place := Vector2.ZERO
+
+	func _init(p_node: Control, p_offset: Vector2, p_at: float) -> void:
+		node = p_node
+		offset = p_offset
+		at = p_at
+
+	## Shown `k` of the way to its place: 0 unseen, 1 there.
+	func show_at(k: float) -> void:
+		if not is_instance_valid(node):
+			return
+		var eased := 1.0 - pow(1.0 - k, 3.0)
+		node.modulate.a = eased
+		node.position = place + offset * (1.0 - eased)
+
+
 var frame: Texture2D
 var screen: ReignScreen
 var extra: Array[Control] = []   # pieces outside the screen: the bookmarks, the news slip
 var _target := Rect2()
 var _t := 0.0
-var _pieces: Array = []   # {node, from (offset), at (s), pos (rest position)}
+var _pieces: Array[Piece] = []
 var _map_panel: Control
 var _sheet: PaperStyle
 var _done := false
@@ -84,27 +121,25 @@ func _hide_pieces() -> void:
 		if n != null and n.visible:
 			nodes.append(n)
 	var order := {"top": 0, "left": 1, "bottom": 2, "right": 3}
-	var found: Array = []
+	var sides: Dictionary[Control, String] = {}
 	for n in nodes:
-		var side := _side_of(n.get_global_rect(), view)
-		found.append({"node": n, "side": side})
-	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(order[a["side"]]) < int(order[b["side"]]))
+		sides[n] = _side_of(n.get_global_rect(), view)
+	nodes.sort_custom(func(a: Control, b: Control) -> bool:
+		return int(order[sides[a]]) < int(order[sides[b]]))
 	var at := _num("ui_landing_ui_start_s", 0.8)
 	var step := _num("ui_landing_ui_stagger_s", 0.09)
 	var from := {"top": Vector2(0, -slide), "left": Vector2(-slide, 0),
 		"bottom": Vector2(0, slide), "right": Vector2(slide, 0)}
 	var i := 0
-	for f: Dictionary in found:
-		var n := f["node"] as Control
+	for n in nodes:
 		var when := at + step * float(i)
-		var off: Vector2 = from[f["side"]]
+		var off: Vector2 = from[sides[n]]
 		if n.name == "AudienceLayer":
 			when = _total() + _num("ui_landing_voice_after_s", 0.3)  # the voice last, the sheet seen down
 			off = Vector2(0, slide * 0.4)
 		else:
 			i += 1
-		_pieces.append({"node": n, "from": off, "at": when})
+		_pieces.append(Piece.new(n, off, when))
 		n.modulate.a = 0.0
 	var m := _map_of_screen()
 	if m != null:
@@ -127,8 +162,8 @@ func _map_of_screen() -> Control:
 	return screen.map_panel()
 
 func _rest_pieces() -> void:
-	for p: Dictionary in _pieces:
-		p["pos"] = (p["node"] as Control).position
+	for piece in _pieces:
+		piece.place = piece.node.position
 
 func _total() -> float:
 	return _num("ui_landing_lift_s", 0.35) + _num("ui_landing_carry_s", 0.85) \
@@ -136,14 +171,9 @@ func _total() -> float:
 
 func _process(delta: float) -> void:
 	_t += minf(delta, 0.05)  # a hitch slows the sheet, never skips it
-	for p: Dictionary in _pieces:
-		var n := p["node"] as Control
-		if not is_instance_valid(n):
-			continue
-		var k := clampf((_t - float(p["at"])) / maxf(_num("ui_landing_ui_s", 0.45), 0.01), 0.0, 1.0)
-		var e := 1.0 - pow(1.0 - k, 3.0)  # ease out
-		n.modulate.a = e
-		n.position = Vector2(p["pos"]) + Vector2(p["from"]) * (1.0 - e)
+	var arriving_s := maxf(_num("ui_landing_ui_s", 0.45), 0.01)
+	for piece in _pieces:
+		piece.show_at(clampf((_t - piece.at) / arriving_s, 0.0, 1.0))
 	var cross_at := _total() - _num("ui_landing_cross_s", 0.3)
 	if _map_panel != null and is_instance_valid(_map_panel):
 		# the real sheet is whole under the laid one, which then fades off it
@@ -155,17 +185,14 @@ func _process(delta: float) -> void:
 
 func _finish() -> void:
 	_done = true
-	for p: Dictionary in _pieces:
-		var n := p["node"] as Control
-		if is_instance_valid(n):
-			n.modulate.a = 1.0
-			n.position = p["pos"]
+	for piece in _pieces:
+		piece.show_at(1.0)
 	if _map_panel != null and is_instance_valid(_map_panel):
 		_map_panel.modulate.a = 1.0
 	queue_free()
 
-## The sheet's place, tilt, lift (0 on the table .. 1 held up) and margin at `t`.
-func pose(t: float) -> Dictionary:
+## How the sheet is held at `t`.
+func pose(t: float) -> Pose:
 	var lift_s := _num("ui_landing_lift_s", 0.35)
 	var carry_s := _num("ui_landing_carry_s", 0.85)
 	var settle_s := _num("ui_landing_settle_s", 0.25)
@@ -174,16 +201,16 @@ func pose(t: float) -> Dictionary:
 	var tilt := deg_to_rad(_num("ui_landing_tilt_deg", -2.5))
 	if t < lift_s:
 		var k_lift := _smooth(t / lift_s)
-		return {"rect": _lerp_rect(full, held, k_lift), "tilt": tilt * k_lift, "lift": k_lift, "margin": k_lift}
+		return Pose.new(_lerp_rect(full, held, k_lift), tilt * k_lift, k_lift, k_lift)
 	t -= lift_s
 	if t < carry_s:
 		var k_carry := _smooth(t / carry_s)
-		return {"rect": _lerp_rect(held, _target, k_carry), "tilt": tilt * (1.0 - k_carry), "lift": 1.0 - k_carry, "margin": 1.0}
+		return Pose.new(_lerp_rect(held, _target, k_carry), tilt * (1.0 - k_carry), 1.0 - k_carry, 1.0)
 	t -= carry_s
 	var k := clampf(t / maxf(settle_s, 0.01), 0.0, 1.0)
 	# the moment it meets the wood: a touch past its place, then home
 	var give := sin(k * PI) * _num("ui_landing_give", 0.012)
-	return {"rect": _scaled(_target, 1.0 + give), "tilt": 0.0, "lift": 0.0, "margin": 1.0}
+	return Pose.new(_scaled(_target, 1.0 + give), 0.0, 0.0, 1.0)
 
 func _draw() -> void:
 	if frame == null:
@@ -191,15 +218,15 @@ func _draw() -> void:
 	if _target.size.x <= 0.0:  # the screen still laying itself out: the title as it was
 		_print_map(frame, Rect2(Vector2.ZERO, size), 1.0)
 		return
-	var p := pose(_t)
-	var r: Rect2 = p["rect"]
+	var held := pose(_t)
+	var r := held.rect
 	var cross_at := _total() - _num("ui_landing_cross_s", 0.3)
 	var alpha := 1.0 - clampf((_t - cross_at) / maxf(_num("ui_landing_cross_s", 0.3), 0.01), 0.0, 1.0)
 	if alpha <= 0.0:
 		return
-	var lift: float = p["lift"]
+	var lift := held.lift
 	var c := r.get_center()
-	draw_set_transform(c, p["tilt"], Vector2.ONE)
+	draw_set_transform(c, held.tilt, Vector2.ONE)
 	var local := Rect2(-r.size * 0.5, r.size)
 	var fading := alpha < 1.0  # down on the real sheet: only the print fades off it
 	# the shadow: farther, wider and fainter while it is held up, close and
@@ -213,8 +240,8 @@ func _draw() -> void:
 		draw_rect(Rect2(local.position + off - Vector2(g, g), local.size + Vector2(2.0 * g, 2.0 * g)),
 			Color(0, 0, 0, core * (1.0 - float(i) / 8.0)))
 	# the vellum sheet, its margin growing as it is lifted off the screen
-	var m := _margin * float(p["margin"])
-	if float(p["margin"]) > 0.01 and not fading:
+	var m := _margin * held.margin
+	if held.margin > 0.01 and not fading:
 		# our own sheet, changed in place (duplicate() drops a script's plain vars)
 		_sheet.tint.a = alpha
 		_sheet.rule_color.a = _rule_a * alpha

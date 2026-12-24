@@ -14,25 +14,14 @@ static func snapshot_opinions(state: GameState) -> Dictionary:
 		out[id] = (state.characters[id] as Character).opinion
 	return out
 
-## True when anything in the order was a loss for the crown. `effects` may
-## mix ActionSystem's {metric, delta, reason} entries (no kind) with
-## EventEffects results (kind: metric|opinion|relationship|attribute|world).
-static func has_cost(data: DataRepository, state: GameState, effects: Array, drift: Array,
+## True when anything in the order was a loss for the crown.
+static func has_cost(data: DataRepository, state: GameState, effects: Array[Effect], drift: Array[Change.OfOpinion],
 		opinions_before: Dictionary) -> bool:
-	for e in effects:
-		var delta := float(e.get("delta", 0.0))
-		match String(e.get("kind", "metric")):
-			"metric":
-				if int(data.metric_polarity.get(String(e.get("metric", "")), 0)) * delta < 0.0:
-					return true
-			"opinion", "relationship", "attribute":
-				if delta < 0.0:
-					return true
-			"world":
-				if WorldLedger.polarity_of(data, String(e.get("path", ""))) * delta < 0.0:
-					return true
-	for d in drift:
-		if int(d.get("delta", 0)) < 0:
+	for effect in effects:
+		if effect.is_loss(data):
+			return true
+	for opinion in drift:
+		if opinion.is_loss(data):
 			return true
 	for id in opinions_before:
 		if state.characters.has(id) \
@@ -84,7 +73,7 @@ static func always(data: DataRepository, action_code: String) -> bool:
 ## Apply the action's cost row; `target` replaces the literal "target" in an
 ## op so CHARACTER_PUNISH can charge the punished. [] for exempt actions.
 static func charge(data: DataRepository, state: GameState, action_code: String,
-		target: String) -> Array:
+		target: String) -> Array[Effect]:
 	var ops := _ops(data, action_code)
 	if ops == "":
 		return []
@@ -96,8 +85,8 @@ static func charge(data: DataRepository, state: GameState, action_code: String,
 ## The guarantee: charge the row when the order carried no cost of its own
 ## (always rows are charged by ActionSystem regardless). Charged results are
 ## appended to `effects` so narration prints them like any other effect.
-static func ensure(data: DataRepository, state: GameState, effects: Array, drift: Array,
-		opinions_before: Dictionary, action_code: String, target: String) -> Array:
+static func ensure(data: DataRepository, state: GameState, effects: Array[Effect], drift: Array[Change.OfOpinion],
+		opinions_before: Dictionary, action_code: String, target: String) -> Array[Effect]:
 	if has_cost(data, state, effects, drift, opinions_before):
 		return []
 	var charged := charge(data, state, action_code, target)

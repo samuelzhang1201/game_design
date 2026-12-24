@@ -41,24 +41,8 @@ static func of(repo: DataRepository, state: GameState) -> MarchGround:
 	codes.sort()
 	var fighting := __battle_ids(state)
 	for code: String in codes:
-		if not by_code.has(code) or ArmySystem.living_count(repo, state, code) <= 0:
-			continue
-		var plain: Unit = by_code[code]
-		var entry: Dictionary = state.foes.get(code, state.regiments.get(code, {}))
-		var u := Unit.new()
-		u.code = code
-		u.realm = plain.realm
-		u.at = Vector2i(int(entry["x_m"]), int(entry["y_m"])) if entry.has("x_m") else plain.at
-		u.radius = plain.radius
-		u.marching = __marches(entry)
-		u.battle_id = int(fighting.get(code, -1))
-		# In a battle its block is the ground it holds; a retreating column is leaving that ground.
-		if u.battle_id >= 0 and not bool(entry.get("battle_retreat", false)):
-			@warning_ignore("integer_division")
-			u.radius = maxi(u.radius, BattleCells.cell_m(repo) / 2)
-		out.widest = maxi(out.widest, u.radius)
-		out.units.append(u)
-		out.__by_code[code] = u
+		if by_code.has(code):
+			out.__add(__today(repo, state, by_code[code], fighting))
 	return out
 
 
@@ -66,18 +50,54 @@ static func of(repo: DataRepository, state: GameState) -> MarchGround:
 ## camps, and itself. A foe is left out, for a longer way would tell where he is, and so is a
 ## friend on the march, who will be elsewhere by then.
 static func camps_beside(repo: DataRepository, state: GameState, code: String) -> MarchGround:
-	var all := of(repo, state)
 	var out := MarchGround.new()
-	out.__feuds = all.__feuds
-	var own := all.unit(code)
+	if not ArmyGround.clearance_on(repo) or state == null:
+		return out
+	var kept := __kept(repo, state, ArmySystem.roster(repo, state))
+	var plain: Unit = (kept["units"] as Dictionary).get(code)
+	var fighting := __battle_ids(state)
+	var own := __today(repo, state, plain, fighting) if plain != null else null
 	if own == null:
 		return out
-	for u in all.units:
-		if u == own or (u.realm == own.realm and not u.marching and u.battle_id < 0):
-			out.widest = maxi(out.widest, u.radius)
-			out.units.append(u)
-			out.__by_code[u.code] = u
+	out.__feuds = RealmFeuds.new(repo)
+	for one: Unit in kept["of_realm"][own.realm]:  # its own side alone: this is asked at every move of the pointer
+		if one.code == code:
+			out.__add(own)
+		elif not fighting.has(one.code) and not __marches(__entry_of(state, one.code)):
+			out.__add(__today(repo, state, one, fighting))
 	return out
+
+
+## `plain` (__kept) as it stands today, null when nobody of it lives. `fighting`: __battle_ids.
+static func __today(repo: DataRepository, state: GameState, plain: Unit, fighting: Dictionary) -> Unit:
+	if ArmySystem.living_count(repo, state, plain.code) <= 0:
+		return null
+	var entry := __entry_of(state, plain.code)
+	var u := Unit.new()
+	u.code = plain.code
+	u.realm = plain.realm
+	u.at = Vector2i(int(entry["x_m"]), int(entry["y_m"])) if entry.has("x_m") else plain.at
+	u.radius = plain.radius
+	u.marching = __marches(entry)
+	u.battle_id = int(fighting.get(plain.code, -1))
+	# In a battle its block is the ground it holds; a retreating column is leaving that ground.
+	if u.battle_id >= 0 and not bool(entry.get("battle_retreat", false)):
+		@warning_ignore("integer_division")
+		u.radius = maxi(u.radius, BattleCells.cell_m(repo) / 2)
+	return u
+
+
+static func __entry_of(state: GameState, code: String) -> Dictionary:
+	return state.foes.get(code, state.regiments.get(code, {}))
+
+
+## Takes `u` in; null is nobody.
+func __add(u: Unit) -> void:
+	if u == null:
+		return
+	widest = maxi(widest, u.radius)
+	units.append(u)
+	__by_code[u.code] = u
 
 
 ## The unit of that code, null when it holds no ground.
@@ -133,14 +153,15 @@ static func __battle_ids(state: GameState) -> Dictionary:
 
 
 ## What never changes about a roster unit, {units: code -> Unit at its pack place (a fleet has
-## none), codes: the roster's, sorted}, kept on the state (StateCache, bucket &"army_units") for
-## the roster it was made from (the roster's rows are immutable; a changed size rebuilds).
+## none), codes: the roster's, sorted, of_realm: realm -> its Units by code}, kept on the state
+## (StateCache, bucket &"army_units") for the roster it was made from (the roster's rows are immutable; a changed size rebuilds).
 static func __kept(repo: DataRepository, state: GameState, all: Dictionary) -> Dictionary:
 	var kept := StateCache.of(state, &"army_units")
 	var key := [all.size(), repo.get_instance_id(), int(repo.bal("army_clearance_on"))]
 	if kept.get("key", []) == key and is_same(kept.get("all"), all):
 		return kept
 	var by_code: Dictionary = {}
+	var of_realm: Dictionary[String, Array] = {}
 	var codes: Array = all.keys()
 	codes.sort()
 	for code: String in codes:
@@ -153,8 +174,10 @@ static func __kept(repo: DataRepository, state: GameState, all: Dictionary) -> D
 		u.at = ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, null, reg))
 		u.radius = ArmyGround.unit_radius(repo, reg)
 		by_code[code] = u
+		of_realm.get_or_add(u.realm, []).append(u)
 	kept["key"] = key
 	kept["all"] = all
 	kept["units"] = by_code
 	kept["codes"] = codes
+	kept["of_realm"] = of_realm
 	return kept
