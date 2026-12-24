@@ -246,7 +246,7 @@ static func rush_work(repo: DataRepository, state: GameState, cell_id: int, buil
 ## How fast a province's works go: 1000 per mille a day, plus its townsfolk's
 ## bonus scaled by the master of works' efficiency (Governance flow "works"),
 ## exactly as every other governed flow reads it (WorkshopSystem,
-## SupplySystem) — an empty Master of Works seat (never filled by
+## SupplyRoad) — an empty Master of Works seat (never filled by
 ## data/council/founding_council.csv on a fresh campaign) is not a special
 ## case: Governance.factors gives a vacant flow the row's min_permille (600)
 ## like any other, which is also the FLOOR a seated governor's efficiency

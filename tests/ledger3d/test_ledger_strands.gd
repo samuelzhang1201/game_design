@@ -31,7 +31,7 @@ func before_each() -> void:
 			state.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(repo, state)[0], 1000, 1)
 			state.supply_lines[c]["state"] = SupplyLines.FLOWING
 			break
-	code = String(SupplySystem.plan(repo, state)[0]["code"])
+	code = SupplyRoad.months(repo, state)[0].code
 	view = (load("res://scenes/ledger/ledger_view.tscn") as PackedScene).instantiate()
 	add_child_autofree(view)
 	view.set_anchors_preset(Control.PRESET_TOP_LEFT)  # set its own size, not the parent's

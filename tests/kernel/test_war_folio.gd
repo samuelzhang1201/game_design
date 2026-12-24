@@ -289,7 +289,7 @@ func test_the_supply_row_names_a_brigand_on_the_road() -> void:
 			state.supply_lines[code] = SupplyLines.new_record(t, 1000, 1)
 			state.supply_lines[code]["state"] = SupplyLines.FLOWING
 			break
-	var route := SupplySystem.route_px(repo, state, code)
+	var route := SupplyRoad.route_px(repo, state, code)
 	if route.size() < 2:
 		pass_test("no realm town in reach of this regiment")
 		return

@@ -100,7 +100,7 @@ static func _flowing(st: GameState) -> Array:
 
 ## One line's road in world XZ (its route searched now), or empty.
 static func road_of(p_ctx: Map3DContext, st: GameState, code: String, step: float) -> PackedVector2Array:
-	var route := SupplySystem.route_px(p_ctx.repo, st, code)
+	var route := SupplyRoad.route_px(p_ctx.repo, st, code)
 	return world(p_ctx, route, step) if route.size() >= 2 else PackedVector2Array()
 
 

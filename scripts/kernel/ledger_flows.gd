@@ -38,23 +38,22 @@ static func workshops(repo: DataRepository, state: GameState, id: String, inward
 
 
 static func supply(repo: DataRepository, state: GameState, id: String) -> Array:
-	var rows := LedgerResolvers.supply_plan(repo, state)
+	var months := LedgerResolvers.supply_plan(repo, state)
 	if id == "":
 		var n := 0
 		var said := 0
-		for row: Dictionary in rows:
-			n += int(row["delivered"])
-			said += int(row["claimed"])
+		for month: SupplyRoad.Month in months:
+			n += month.delivered
+			said += month.claimed
 		var t := LedgerLinks.type_link("supply_line", "regiment", n, "units")
 		t["claims"] = _supply_claims(repo, state, said, n, Msg.make("ledger.source.regiments_count"))
 		return [t]
 	var out: Array = []
-	for row: Dictionary in rows:
-		var code := String(row["code"])
-		var line := "supply_line:" + code
-		if id == line or id == "regiment:" + code:
-			var l := LedgerLinks.link(line, "regiment:" + code, int(row["delivered"]), "units")
-			l["claims"] = _supply_claims(repo, state, int(row["claimed"]), int(row["delivered"]),
+	for month: SupplyRoad.Month in months:
+		var line := "supply_line:" + month.code
+		if id == line or id == "regiment:" + month.code:
+			var l := LedgerLinks.link(line, "regiment:" + month.code, month.delivered, "units")
+			l["claims"] = _supply_claims(repo, state, month.claimed, month.delivered,
 				Msg.make("ledger.source.regiment_count"))
 			out.append(l)
 	return out
@@ -101,18 +100,18 @@ static func _cells_of_town(repo: DataRepository, state: GameState) -> Dictionary
 
 ## town -> supply_line: what each line draws in the month (gold).
 static func dispatches(repo: DataRepository, state: GameState, id: String) -> Array:
-	var rows := LedgerResolvers.supply_plan(repo, state)
+	var months := LedgerResolvers.supply_plan(repo, state)
 	if id == "":
 		var n := 0
-		for row: Dictionary in rows:
-			n += int(row["paid"])
+		for month: SupplyRoad.Month in months:
+			n += month.paid
 		return [LedgerLinks.type_link("town", "supply_line", n, "gold")]
 	var out: Array = []
-	for row: Dictionary in rows:
-		var lid := "supply_line:" + String(row["code"])
-		var tid := "town:" + String(row["town"])
+	for month: SupplyRoad.Month in months:
+		var lid := "supply_line:" + month.code
+		var tid := "town:" + month.road.town
 		if id == lid or id == tid:
-			out.append(LedgerLinks.link(tid, lid, int(row["paid"]), "gold"))
+			out.append(LedgerLinks.link(tid, lid, month.paid, "gold"))
 	return out
 
 
@@ -196,8 +195,8 @@ static func instances_of_flow(repo: DataRepository, state: GameState, flow: Stri
 			for c: int in WorkshopSystem.cells(repo, state):
 				out.append("workshop:%d" % c)
 		"supply_line":
-			for row: Dictionary in LedgerResolvers.supply_plan(repo, state):
-				out.append("supply_line:" + String(row["code"]))
+			for month: SupplyRoad.Month in LedgerResolvers.supply_plan(repo, state):
+				out.append("supply_line:" + month.code)
 		"trade_route":
 			for row: Dictionary in LedgerResolvers.routes(repo, state):
 				out.append("trade_route:" + String(row["kingdom"]))

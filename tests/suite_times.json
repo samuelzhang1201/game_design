@@ -312,7 +312,7 @@
   "tests/kernel/test_supply_marks.gd": 4.8,
   "tests/kernel/test_supply_missives.gd": 11.3,
   "tests/kernel/test_supply_orders.gd": 15.7,
-  "tests/kernel/test_supply_system.gd": 10.8,
+  "tests/kernel/test_supply_road.gd": 10.8,
   "tests/kernel/test_target_tracking.gd": 4.6,
   "tests/kernel/test_task_coverage.gd": 0.5,
   "tests/kernel/test_task_quote_intel.gd": 6.9,

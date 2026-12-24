@@ -604,7 +604,7 @@ static func _carry(ln: Dictionary, key: String, thou: int) -> int:
 
 ## A flowing line's day: the day's quota at its rate, drawn, thinned by the
 ## road (`loss`, per mille: its length's and its robbers',
-## SupplySystem.total_loss) and the marshal, its cartage charged.
+## RoadLoss.whole) and the marshal, its cartage charged.
 static func _deliver_line(repo: DataRepository, state: GameState, code: String, reg: Dictionary,
 		ln: Dictionary, km: int, loss: int) -> void:
 	var entry: Dictionary = state.regiments[code]
@@ -621,7 +621,7 @@ static func _deliver_line(repo: DataRepository, state: GameState, code: String, 
 	var eff := int(g["efficiency"])
 	var keep := 1000 - loss
 	# In thousandths of a unit, each remainder carried on the line, so a
-	# month's small daily draws come to what SupplySystem.plan projects: the
+	# month's small daily draws come to what SupplyRoad.months projects: the
 	# skim off the draw, then the road and the marshal on the rest.
 	var skim_thou := got * int(g["skim"])
 	@warning_ignore("integer_division")  # thousandths, floored once a day
@@ -773,9 +773,7 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 		# the road's length and its robbers (the marks and the hazards) read
 		# once a line a day
 		var km := road_km(repo, route)
-		var robbed := SupplySystem.road_loss(repo, state, code, route)
-		var loss := SupplySystem.total_loss(repo, km, int(robbed["permille"]))
-		loss = CampSystem.reduced_supply_loss(repo, state, code, loss)
+		var loss := CampSystem.reduced_supply_loss(repo, state, code, RoadLoss.of(repo, state, code, route).whole(repo, km))
 		_deliver_line(repo, state, code, reg, ln, km, loss)
 	TownStores.sync_metrics(repo, state)
 	return events
@@ -867,11 +865,11 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 		var skimmed := TownStores.gold_of_units(repo, int(sum["m_skim"]))
 		var route := PackedVector2Array() if ln.is_empty() else road_px(repo, state, code, String(ln["town"]))
 		var km := road_km(repo, route)
-		var robbed := SupplySystem.road_loss(repo, state, code, route)
+		var robbed := RoadLoss.of(repo, state, code, route)
 		rows.append({"code": code, "town": String(ln.get("town", "")), "rate": int(ln.get("rate", 0)),
 			"days": ArmyStores.days_in_hand(int(entry["supplies"]), use), "carry": ArmyStores.carry_of(repo, entry),
-			"km": km, "loss_permille": SupplySystem.total_loss(repo, km, int(robbed["permille"])),
-			"robbers": (robbed["hazards"] as Array).map(func(h: Dictionary) -> Variant: return h["label"]),
+			"km": km, "loss_permille": robbed.whole(repo, km),
+			"robbers": robbed.names(),
 			"drawn": int(sum["m_drawn"]), "arrived": int(sum["m_arrived"]),
 			"claimed": int(sum["m_claimed"]), "fee": int(sum["m_fee"]),
 			"buy": int(sum["m_buy"]), "bought": bought,

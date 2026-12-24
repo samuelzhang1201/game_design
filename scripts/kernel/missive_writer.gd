@@ -499,7 +499,7 @@ static func marshal_report(repo: DataRepository, state: GameState, tick: int, ro
 		var town := String(r["town"]) if repo.burgs.has(String(r["town"])) else ""
 		var where: Dictionary = Msg.make("letter.supply.no_point") if town == "" else Msg.make("letter.marshal.where", {"town": town, "times": "%.1f" % (float(int(r["rate"])) / 1000.0), "km": int(r["km"])})
 		@warning_ignore("integer_division")  # whole per cent of the permille
-		var lost := int(r.get("loss_permille", SupplySystem.loss_of(repo, int(r["km"])))) / 10
+		var lost := int(r.get("loss_permille", RoadLoss.of_length(repo, int(r["km"])))) / 10
 		var robbers: Array = r.get("robbers", [])
 		var loss: Variant = "" if town == "" else (Msg.make("letter.marshal.loss", {"lost": lost}) if robbers.is_empty() \
 			else Msg.make("letter.marshal.loss_robbed", {"lost": lost, "items": robbers}))

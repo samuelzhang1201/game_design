@@ -20,13 +20,12 @@ static func facts(repo: DataRepository, state: GameState, flow: String) -> Array
 				total += int(row["make"])
 				said += int(row["claimed"])
 		"supply_line":
-			for row: Dictionary in SupplySystem.plan(repo, state):
-				var code := String(row["code"])
-				out.append(_fact("supply_line:" + code,
-					Msg.make("letter.label.audit_supply_line", {"regiment": code}), int(row["delivered"]),
-					int(row["claimed"])))
-				total += int(row["delivered"])
-				said += int(row["claimed"])
+			for month: SupplyRoad.Month in SupplyRoad.months(repo, state):
+				out.append(_fact("supply_line:" + month.code,
+					Msg.make("letter.label.audit_supply_line", {"regiment": month.code}), month.delivered,
+					month.claimed))
+				total += month.delivered
+				said += month.claimed
 		"trade_route":
 			# The true toll that reached the treasury, beside the steward's
 			# word (the toll he collected, whole) — per route.

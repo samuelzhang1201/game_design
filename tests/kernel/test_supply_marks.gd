@@ -25,11 +25,12 @@ func test_a_route_through_a_brigand_mark_pays_its_share_once() -> void:
 	var hz: Dictionary = repo.war_mark_hazards["brigands"]
 	# past it and back again: one mark, counted once
 	var route := PackedVector2Array([at + Vector2(-20, 0.5), at + Vector2(20, 0.5), at + Vector2(-20, 1.0)])
-	var got := SupplySystem.mark_loss(repo, route)
-	var mine: Array = (got["hazards"] as Array).filter(func(h: Dictionary) -> bool: return String(h["code"]) == String(m["code"]))
+	var got := RoadLoss.new()
+	got.add_marks(repo, route)
+	var mine: Array = got.takers.filter(func(t: RoadLoss.Taker) -> bool: return t.code == String(m["code"]))
 	assert_eq(mine.size(), 1)
-	assert_eq(int(mine[0]["permille"]), int(hz["permille"]))
-	assert_eq(String(mine[0]["label"]), String(m["label"]))
+	assert_eq((mine[0] as RoadLoss.Taker).permille, int(hz["permille"]))
+	assert_eq(String((mine[0] as RoadLoss.Taker).label), String(m["label"]))
 
 
 func test_a_route_out_of_reach_pays_nothing() -> void:
@@ -37,8 +38,9 @@ func test_a_route_out_of_reach_pays_nothing() -> void:
 	var reach_px := float(repo.war_mark_hazards["brigands"]["reach_km"]) / WarMarks.km_per_px(repo)
 	var at: Vector2 = m["at"]
 	var route := PackedVector2Array([at + Vector2(-20, reach_px * 1.5), at + Vector2(20, reach_px * 1.5)])
-	var got := SupplySystem.mark_loss(repo, route)
-	assert_false((got["hazards"] as Array).any(func(h: Dictionary) -> bool: return String(h["code"]) == String(m["code"])))
+	var got := RoadLoss.new()
+	got.add_marks(repo, route)
+	assert_false(got.takers.any(func(t: RoadLoss.Taker) -> bool: return t.code == String(m["code"])))
 
 
 func test_a_mark_that_is_no_hazard_takes_nothing() -> void:
@@ -47,15 +49,19 @@ func test_a_mark_that_is_no_hazard_takes_nothing() -> void:
 		pass_test("no mine on this pack")
 		return
 	var at: Vector2 = m["at"]
-	var got := SupplySystem.mark_loss(repo, PackedVector2Array([at + Vector2(-1, 0), at + Vector2(1, 0)]))
-	assert_false((got["hazards"] as Array).any(func(h: Dictionary) -> bool: return String(h["code"]) == String(m["code"])))
+	var got := RoadLoss.new()
+	got.add_marks(repo, PackedVector2Array([at + Vector2(-1, 0), at + Vector2(1, 0)]))
+	assert_false(got.takers.any(func(t: RoadLoss.Taker) -> bool: return t.code == String(m["code"])))
 
 
 func test_the_total_never_passes_the_cap() -> void:
 	var cap := int(repo.bal("army_supply_loss_cap_permille"))
-	assert_eq(SupplySystem.total_loss(repo, 100000, 500), cap)
-	assert_eq(SupplySystem.total_loss(repo, 0, 40), mini(40, cap))
-	assert_eq(SupplySystem.total_loss(repo, 100, 0), SupplySystem.loss_of(repo, 100))
+	var robbed := RoadLoss.new()
+	assert_eq(robbed.whole(repo, 100), RoadLoss.of_length(repo, 100))
+	robbed.permille = 40
+	assert_eq(robbed.whole(repo, 0), mini(40, cap))
+	robbed.permille = 500
+	assert_eq(robbed.whole(repo, 100000), cap)
 
 
 ## A land regiment out in the field (a step out of its town onto dry land, as
@@ -112,21 +118,19 @@ func _eligible_town(state: GameState, code: String) -> String:
 	return ""
 
 
-func test_every_line_names_its_hazards_and_no_line_has_none() -> void:
+func test_every_line_has_its_road_and_no_line_has_none() -> void:
 	var state := SuiteData.campaign(repo, 42)
 	var fed := _flowing_line(state)
 	for code: String in state.regiments:
-		var line := SupplySystem.line_of(repo, state, code)
-		assert_true(line.has("hazards"), code)
-		if String(line["town"]) == "":
-			assert_eq(line["hazards"], [])
-			assert_eq(int(line["loss_permille"]), 0)
+		var road := SupplyRoad.of(repo, state, code)
+		assert_eq(road == null, SupplyLines.line(state, code).is_empty(), code)
+		if road != null:
+			assert_not_null(road.robbed, code)
 	assert_false(fed.is_empty(), "a regiment in the field with a town in reach")
 	if not fed.is_empty():
-		var line := SupplySystem.line_of(repo, state, String(fed[0]))
-		var route := SupplySystem.route_px(repo, state, String(fed[0]))
-		assert_eq(int(line["loss_permille"]), SupplySystem.total_loss(repo, int(line["length_km"]),
-			int(SupplySystem.road_loss(repo, state, String(fed[0]), route)["permille"])))
+		var road := SupplyRoad.of(repo, state, String(fed[0]))
+		var route := SupplyRoad.route_px(repo, state, String(fed[0]))
+		assert_eq(road.loss_permille, RoadLoss.of(repo, state, String(fed[0]), route).whole(repo, road.length_km))
 
 
 func test_a_brigand_on_a_regiments_road_shows_in_its_line_and_robs_its_day() -> void:
@@ -137,18 +141,18 @@ func test_a_brigand_on_a_regiments_road_shows_in_its_line_and_robs_its_day() -> 
 		return
 	var target := String(fed[0])
 	var town := String(fed[1])
-	var route := SupplySystem.route_px(repo, state, target)
+	var route := SupplyRoad.route_px(repo, state, target)
 	@warning_ignore("integer_division")
 	var mid := route[route.size() / 2]
 	var m := _mark_of("brigands")
 	repo.markers[m["code"]]["x"] = str(mid.x)
 	repo.markers[m["code"]]["y"] = str(mid.y)
-	var line := SupplySystem.line_of(repo, state, target)
-	var labels: Array = (line["hazards"] as Array).map(func(h: Dictionary) -> String: return String(h["label"]))
+	var road := SupplyRoad.of(repo, state, target)
+	var labels := road.robbed.names()
 	assert_true(labels.has(String(m["label"])))
-	var robbed := SupplySystem.road_loss(repo, state, target, route)
-	assert_true(int(robbed["permille"]) >= int(repo.war_mark_hazards["brigands"]["permille"]))
-	assert_eq(int(line["loss_permille"]), SupplySystem.total_loss(repo, int(line["length_km"]), int(robbed["permille"])))
+	var robbed := RoadLoss.of(repo, state, target, route)
+	assert_true(robbed.permille >= int(repo.war_mark_hazards["brigands"]["permille"]))
+	assert_eq(road.loss_permille, robbed.whole(repo, road.length_km))
 	# one day's delivery is thinned by the whole loss, the brigands' share included
 	state.day = 5
 	state.regiments[target]["supplies"] = 0
@@ -157,10 +161,10 @@ func test_a_brigand_on_a_regiments_road_shows_in_its_line_and_robs_its_day() -> 
 	var send := ArmyStores.day_bite(ArmyStores.supply_use(repo, Units.row(repo, target), state), 5)
 	SupplyLines.day_step(repo, state)
 	@warning_ignore("integer_division")
-	assert_eq(int(state.regiments[target]["supplies"]), send * (1000 - int(line["loss_permille"])) / 1000)
+	assert_eq(int(state.regiments[target]["supplies"]), send * (1000 - road.loss_permille) / 1000)
 	# in thousandths, exact: the carried remainder holds the rest of send × keep
-	assert_eq(int(state.supply_lines[target]["arrive_milli"]), send * (1000 - int(line["loss_permille"])) % 1000)
-	assert_true(int(line["loss_permille"]) > SupplySystem.loss_of(repo, int(line["length_km"])),
+	assert_eq(int(state.supply_lines[target]["arrive_milli"]), send * (1000 - road.loss_permille) % 1000)
+	assert_true(road.loss_permille > RoadLoss.of_length(repo, road.length_km),
 		"the brigands' share is on top of the road's")
 
 
@@ -176,8 +180,9 @@ func test_a_fleet_pays_no_mark_toll() -> void:
 		var m := _mark_of("pirates")
 		repo.markers[m["code"]]["x"] = str(at.x + 2.0)
 		repo.markers[m["code"]]["y"] = str(at.y)
-		assert_eq(SupplySystem.road_loss(repo, state, code, PackedVector2Array([at + Vector2(-5, 0), at])),
-			{"permille": 0, "hazards": []}, code)
+		var robbed := RoadLoss.of(repo, state, code, PackedVector2Array([at + Vector2(-5, 0), at]))
+		assert_eq(robbed.permille, 0, code)
+		assert_eq(robbed.takers.size(), 0, code)
 		return
 	pass_test("no fleet")
 
@@ -189,16 +194,16 @@ func test_a_line_through_rebels_pays_and_names_them_when_known() -> void:
 	if fed.is_empty():
 		return
 	var code := String(fed[0])
-	var route := SupplySystem.route_px(repo, state, code)
+	var route := SupplyRoad.route_px(repo, state, code)
 	@warning_ignore("integer_division")
 	var cell := MapEconomy.cell_at(repo, route[route.size() / 2])
 	Hazards.add(state, "rb", "Rebels", "Road Rebels", [cell], state.tick, -1, "test")
-	var line := SupplySystem.line_of(repo, state, code)
-	var hz: Array = (line["hazards"] as Array).filter(func(h: Dictionary) -> bool: return String(h["code"]) == "rb")
-	assert_eq(hz.size(), 1)
-	assert_eq(int(hz[0]["permille"]), int(Hazards.kind_of(repo, "Rebels")["supply_loss_permille"]))
+	var road := SupplyRoad.of(repo, state, code)
+	var rebels := road.robbed.takers.filter(func(t: RoadLoss.Taker) -> bool: return t.code == "rb")
+	assert_eq(rebels.size(), 1)
+	assert_eq((rebels[0] as RoadLoss.Taker).permille, int(Hazards.kind_of(repo, "Rebels")["supply_loss_permille"]))
 	var label := "Road Rebels" if Hazards.known(repo, state, "rb") else "trouble on the road"
-	assert_eq(String(hz[0]["label"]), label)
+	assert_eq(String((rebels[0] as RoadLoss.Taker).label), label)
 
 
 func test_an_unknown_hazard_is_never_named() -> void:
@@ -217,9 +222,10 @@ func test_an_unknown_hazard_is_never_named() -> void:
 	route.append(at + Vector2(-0.2, 0))
 	route.append(at + Vector2(0.2, 0))
 	Hazards.add(state, "far", "Rebels", "Secret Rebels", [foreign], state.tick, -1, "test")
-	var got := SupplySystem.hazard_loss(repo, state, route)
-	assert_eq(int(got["permille"]), int(Hazards.kind_of(repo, "Rebels")["supply_loss_permille"]))
-	assert_eq(Words.text(repo, state, got["hazards"][0]["label"]), "trouble on the road")
+	var got := RoadLoss.new()
+	got.add_hazards(repo, state, route)
+	assert_eq(got.permille, int(Hazards.kind_of(repo, "Rebels")["supply_loss_permille"]))
+	assert_eq(Words.text(repo, state, got.takers[0].label), "trouble on the road")
 
 
 ## The road's hazards are looked for only within their reach: the same ones
@@ -241,8 +247,8 @@ func test_a_roads_hazards_are_those_every_sample_finds() -> void:
 							want[id] = true
 			var ids: Array = want.keys()
 			ids.sort()
-			var got: Array = SupplySystem.hazard_loss(repo, state, route)["hazards"].map(
-				func(h: Dictionary) -> String: return String(h["code"]))
-			assert_eq(got, ids, "%s from %s" % [code, town])
+			var got := RoadLoss.new()
+			got.add_hazards(repo, state, route)
+			assert_eq(got.takers.map(func(t: RoadLoss.Taker) -> String: return t.code), ids, "%s from %s" % [code, town])
 			met += ids.size()
 	assert_gt(met, 0, "some of these roads run through a hazard")

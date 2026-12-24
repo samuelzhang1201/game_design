@@ -28,7 +28,7 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 	if c == "never":
 		return false
 	if c == "host_hungry":
-		return SupplySystem.any_hungry(data, state)
+		return ArmyStores.any_hungry(data, state)
 	if c == "in_debt":
 		# a loan its lender may call in (EV-18): one in default is past that
 		return not CrownLoans.to_call(state).is_empty()

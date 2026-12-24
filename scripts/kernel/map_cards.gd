@@ -117,9 +117,9 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> D
 		if not lines.is_empty():
 			fields.append(["supply_lines", Msg.make("card.store.lines", {"count": lines.size()})])
 		var draw := 0
-		for row: Dictionary in SupplySystem.plan(repo, state):
-			if String(row["town"]) == code:
-				draw += int(row["need"])
+		for month: SupplyRoad.Month in SupplyRoad.months(repo, state):
+			if month.road.town == code:
+				draw += month.need
 		if draw > 0:
 			var days := TownStores.days_of_stock(state, code, draw)
 			fields.append(["stores_last", Msg.make("card.store.last", {"days": days})])

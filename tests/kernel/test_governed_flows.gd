@@ -142,16 +142,16 @@ func test_an_ungoverned_workshop_runs_at_the_floor_and_skims_for_nobody() -> voi
 ## less reaches the ranks than he reports (the claim as if nothing were skimmed).
 func test_a_venal_marshal_skims_the_supply_gold() -> void:
 	var m := _govern("marshal", "sk_admin", 16, ["venal"])
-	var rows := SupplySystem.plan(data, s)
-	var row: Dictionary = rows[0]
-	assert_gt(int(row["paid"]), 0)
-	assert_eq(String(row["governor"]), m.id)
+	var month := SupplyRoad.months(data, s)[0]
+	assert_gt(month.paid, 0)
+	assert_eq(Governance.governor_of(data, s, "supply_line"), m.id)
+	var kept := 1000 - month.road.loss_permille
 	@warning_ignore("integer_division")
-	assert_eq(int(row["skimmed"]), TownStores.gold_of_units(data, int(row["need"]) * 200 / 1000))
+	assert_eq(month.delivered, (month.need - month.need * 200 / 1000) * kept / 1000)
 	@warning_ignore("integer_division")
-	assert_eq(int(row["claimed"]), int(row["need"]) * (1000 - int(row["loss_permille"])) / 1000,
+	assert_eq(month.claimed, month.need * kept / 1000,
 		"he reports the draw as if nothing were skimmed")
-	assert_lt(int(row["delivered"]), int(row["claimed"]), "less reaches the ranks than he reports")
+	assert_lt(month.delivered, month.claimed, "less reaches the ranks than he reports")
 	# the skim is carried in thousandths and paid out in whole units: a
 	# unit's day draws a unit or two, so the days run until a whole unit is
 	# skimmed — and then it is exactly a fifth of all that was drawn
@@ -168,9 +168,8 @@ func test_a_venal_marshal_skims_the_supply_gold() -> void:
 
 func test_an_honest_able_marshal_delivers_what_he_says() -> void:
 	var m := _govern("marshal", "sk_admin", 16, ["honest"])
-	for row: Dictionary in SupplySystem.plan(data, s):
-		assert_eq(int(row["skimmed"]), 0)
-		assert_eq(int(row["delivered"]), int(row["claimed"]))
+	for month: SupplyRoad.Month in SupplyRoad.months(data, s):
+		assert_eq(month.delivered, month.claimed)
 	var ln := _a_day_of_the_line(_first_land())
 	assert_gt(int(ln["m_drawn"]), 0)
 	assert_eq(int(ln["m_skim"]), 0)
@@ -184,10 +183,10 @@ func test_a_clumsy_marshal_delivers_less_and_says_so() -> void:
 	s.metrics["strategic"] = 1000000.0
 	for c in s.regiments.keys():
 		s.regiments[c]["supplies"] = 0
-	var row: Dictionary = SupplySystem.plan(data, s)[0]
-	assert_eq(int(row["efficiency"]), 770)
-	assert_eq(int(row["delivered"]), int(row["claimed"]))
-	assert_lt(int(row["delivered"]), int(row["need"]))
+	var month := SupplyRoad.months(data, s)[0]
+	assert_eq(int(Governance.factors(data, s, "supply_line")["efficiency"]), 770)
+	assert_eq(month.delivered, month.claimed)
+	assert_lt(month.delivered, month.need)
 
 
 ## A clumsy AND venal steward: the skim is taken from what his skill made.

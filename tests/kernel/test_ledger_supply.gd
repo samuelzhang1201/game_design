@@ -68,17 +68,17 @@ func test_the_workshop_threads_carry_its_plan() -> void:
 	assert_eq(String(_link(ego, "converts_out")["to"]), "type:strategic_goods")
 
 func test_a_regiments_supply_line_is_its_plan() -> void:
-	var row: Dictionary = SupplySystem.plan(data, s)[0]
-	var code := String(row["code"])
+	var month := SupplyRoad.months(data, s)[0]
+	var code := month.code
 	var ego := Ledger.snapshot(data, s, "war", {"id": "regiment:" + code})
 	var out := _link(ego, "supplies_out")
 	assert_eq(String(out["from"]), "supply_line:" + code)
-	assert_eq(out["flow"], int(row["delivered"]))
+	assert_eq(out["flow"], month.delivered)
 	var line := Ledger.snapshot(data, s, "war", {"id": "supply_line:" + code})
-	assert_eq(_link(line, "dispatches")["flow"], int(row["paid"]))
+	assert_eq(_link(line, "dispatches")["flow"], month.paid)
 
 func test_a_garrison_stands_in_its_town() -> void:
-	var code := String(SupplySystem.plan(data, s)[0]["code"])
+	var code := SupplyRoad.months(data, s)[0].code
 	var home := MapManors.home_province(data, s)
 	var p: Dictionary = data.provinces[home]
 	# the garrison is the unit holding the seat of a town its kingdom holds:
@@ -119,19 +119,19 @@ func test_the_hungry_host_loop_runs_when_the_ranks_go_hungry() -> void:
 func test_labels() -> void:
 	assert_string_contains(Words.text(data, s, LedgerResolvers.label_of(data, s, "workshop:%d" % cell)), "War workshop at")
 	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "workshop:999999999")), "")
-	var code := String(SupplySystem.plan(data, s)[0]["code"])
+	var code := SupplyRoad.months(data, s)[0].code
 	assert_string_contains(Words.text(data, s, LedgerResolvers.label_of(data, s, "supply_line:" + code)), "Supply line from")
 
 func test_the_instances_are_the_plans_rows() -> void:
 	var ws := LedgerResolvers.instances("workshops", data, s)
 	assert_eq(ws.map(func(r: Dictionary) -> String: return String(r["id"])), ["workshop:%d" % cell])
 	var lines := LedgerResolvers.instances("supply_lines", data, s)
-	assert_eq(lines.size(), SupplySystem.plan(data, s).size())
+	assert_eq(lines.size(), SupplyRoad.months(data, s).size())
 
 # --- gauges -----------------------------------------------------------------
 
 func test_a_regiment_carries_its_supplies_and_morale() -> void:
-	var code := String(SupplySystem.plan(data, s)[0]["code"])
+	var code := SupplyRoad.months(data, s)[0].code
 	s.regiments[code]["morale"] = 42
 	var snap := Ledger.snapshot(data, s, "war", {"id": "regiment:" + code})
 	var node := _node(snap, "regiment:" + code)
@@ -182,15 +182,15 @@ func test_a_foreign_regiment_shows_no_gauge_unless_in_dev_mode() -> void:
 # --- cards ---------------------------------------------
 
 func test_a_supply_lines_card_states_its_road() -> void:
-	var code := String(SupplySystem.plan(data, s)[0]["code"])
+	var code := SupplyRoad.months(data, s)[0].code
 	s.regiments[code]["order"] = ArmySystem.ORDER_MARCH
 	var id := "supply_line:" + code
-	var line := SupplySystem.line_of(data, s, code)
+	var road := SupplyRoad.of(data, s, code)
 	var card := LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "war", {"id": id}))
-	var from := String(data.burgs[String(line["town"])]["label"])
+	var from := String(data.burgs[road.town]["label"])
 	@warning_ignore("integer_division")
 	assert_eq(Words.text(data, s, card["lines"][0]), "from %s, %d km, %d%% lost on the way — %s" % [from,
-		int(line["length_km"]), int(line["loss_permille"]) / 10, String(line["state"])])
+		road.length_km, road.loss_permille / 10, road.state])
 
 func test_a_workshops_card_names_its_rate() -> void:
 	var id := "workshop:%d" % cell

@@ -245,7 +245,6 @@ func test_a_halt_in_the_open_is_a_field_camp() -> void:
 	ArmyRoute.set_garrison(repo, s, code)
 	assert_eq(ArmyGround.seated_in(repo, s, code), "", "no garrison in the open")
 	assert_eq(ArmyGround.camped_by(repo, s, code), "", "nor a camp by a town")
-	assert_false(bool(SupplySystem.line_of(repo, s, code)["garrison"]))
 	var rows: Array = []
 	for sec: Dictionary in WarFolio.sections(repo, s, code):
 		rows.append_array(sec.get("rows", []))
