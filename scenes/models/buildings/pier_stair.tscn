@@ -2,9 +2,13 @@
 
 [ext_resource type="PackedScene" uid="uid://dt7t5t5bbm8t6" path="res://assets/3D/buildings/pier_stair/pier_stair.glb" id="glb"]
 [ext_resource type="Material" path="res://assets/3D/buildings/pier_stair/pier_stair_wall.tres" id="wall"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/turf_cliff.tres" id="turf"]
+[ext_resource type="Material" path="res://assets/3D/buildings/town_kit/rock_cliff.tres" id="rock"]
 
 [node name="PierStair" instance=ExtResource("glb")]
-editor_description = "One house type of the 3D map, a PIER: a cliff town's landing: a walled court on its own rock, two flights of steps to a stone quay, a boarded jetty. Map3DLayerHouses draws every one as ONE MultiMesh of this mesh with this surface material (house_surface.gdshader) and seats its origin, the deck, over the sea (role pier). The mesh is built by tools/map3d/piers/build_pier_stair.py, which lays it on the merchants' atlas; +x is out to sea. The material lifts the atlas with an albedo_color, and the vertex colour gives each board and stone its share of it. Its sizes are data/screens/map3d/map3d_houses.csv."
+editor_description = "One house type of the 3D map, a PIER: a cliff town's landing: a walled court on its own rock, two flights of steps to a stone quay, a boarded jetty. Map3DLayerHouses draws every one as ONE MultiMesh of this mesh with these surface materials (house_surface.gdshader) and seats its origin, the deck, over the sea (role pier). The mesh is built by tools/map3d/piers/build_pier_stair.py, which lays its masonry and timber on the merchants' atlas and its rock (rock.py) in the pictures of the land's own cliffs and high grass; +x is out to sea. The material lifts the atlas with an albedo_color, and the vertex colour gives each board and stone its share of it. Its sizes are data/screens/map3d/map3d_houses.csv."
 
 [node name="pier_stair_export" parent="." index="0"]
 surface_material_override/0 = ExtResource("wall")
+surface_material_override/1 = ExtResource("turf")
+surface_material_override/2 = ExtResource("rock")

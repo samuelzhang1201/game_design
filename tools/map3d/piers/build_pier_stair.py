@@ -10,9 +10,9 @@ rock's head a small walled court, its gate at the stair's top, a round tower on 
 court stands inside bake_houses' `_HEADS["pier_stair"]` box, and ships lie along the jetty's two
 sides (`_BERTHS`).
 
-The file holds the harbour four times, its four levels of detail (palaces/hand_house.py), one
-surface each: wall, laid on the merchants' atlas (assets/3D/buildings/town_kit/) and bound in
-scenes/models/buildings/pier_stair.tscn.
+The file holds the harbour four times, its four levels of detail (palaces/hand_house.py), three
+surfaces each: wall, laid on the merchants' atlas (assets/3D/buildings/town_kit/), and the rock's two,
+trim and dressed (rock.py), in the land's own pictures; all are bound in scenes/models/buildings/pier_stair.tscn.
 """
 import sys
 
@@ -22,6 +22,7 @@ import cliff_parts as cp
 import pier_parts as pp
 from pier_parts import DARK, OAK, SEA, bp, hh
 from hand_house import block, near, of, timber
+from rock import rock
 
 NAME = "pier_stair"
 FOOT = -7.14
@@ -29,6 +30,7 @@ TOP = 19.0                    # the rock's head, and the court's ground
 JETTY = (10.0, 29.7, -14.2, 0.6)        # x, z of the boarded jetty
 QUAY = (-9.0, 10.4, -19.2, 4.6)         # and of the stone quay
 MID = 9.5                     # the landing between the two flights
+BOX = (-30.05, 6.0, -28.55, 28.55)      # the rock's own room: the table's width and depth
 
 
 def jetty(yard):
@@ -124,9 +126,8 @@ def built(at):
         (-16.0, 29.0), (-28.4, 25.0), (-29.0, 8.0), (-29.0, -10.0), (-28.0, -25.0), (-15.0, -28.8)]
     head = [(-10.0, -21.6), (-6.4, -20.6), (-5.6, -17.0), (-6.2, -10.0), (-6.2, 6.0), (-5.6, 12.0), (-6.0, 20.6), (-11.0, 21.8),
         (-18.0, 21.8), (-28.2, 20.6), (-29.0, 8.0), (-29.0, -8.0), (-28.4, -20.4), (-18.0, -21.8)]
-    cp.cliff(yard, foot, head, FOOT, TOP, of(46, 30, 18, 9), of(9, 7, 5, 1), rib=2.4, seed=3)
     court(yard)
-    return {"wall": yard.surface()}
+    return {"wall": yard.surface(), **rock(foot, head, FOOT, TOP, BOX, beds=3, block=8.0, bulk=2.0, seed=3, steep=0.55)}
 
 
 def main():

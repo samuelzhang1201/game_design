@@ -11,9 +11,9 @@ gate; a treadwheel crane and a round tower stand on the quay's other end. The ca
 bake_houses' `_HEADS["pier_cliff"]` box; ships lie along the arm's outer side and along the
 slanting quay (`_BERTHS`).
 
-The file holds the harbour four times, its four levels of detail (palaces/hand_house.py), one
-surface each: wall, laid on the merchants' atlas (assets/3D/buildings/town_kit/) and bound in
-scenes/models/buildings/pier_cliff.tscn.
+The file holds the harbour four times, its four levels of detail (palaces/hand_house.py), three
+surfaces each: wall, laid on the merchants' atlas (assets/3D/buildings/town_kit/), and the rock's two,
+trim and dressed (rock.py), in the land's own pictures; all are bound in scenes/models/buildings/pier_cliff.tscn.
 """
 import sys
 
@@ -23,6 +23,7 @@ import cliff_parts as cp
 import pier_parts as pp
 from pier_parts import DARK, OAK, SEA, STONE, bp
 from hand_house import block, near, of, timber
+from rock import rock
 
 NAME = "pier_cliff"
 FOOT = -9.52
@@ -32,6 +33,7 @@ WAY = np.array((-0.535, 0.845))         # and runs this way
 BERTH = np.array((48.5, 10.0))
 ARM = (54.0, 65.4, -43.5, -16.7)        # x, z of the boarded arm
 RISE = TOP / 3                # one flight
+BOX = (-70.23, 60.0, -64.75, 64.75)     # the rock's own room: the table's width and depth
 
 
 def at(s, d, y=None):
@@ -162,9 +164,8 @@ def built(at_):
     quay(yard)
     arm(yard)
     stair(yard)
-    cp.cliff(yard, FOOTLINE, HEADLINE, FOOT, TOP, of(71, 50, 26, 8), of(9, 7, 5, 1), rib=4.2, seed=8, steep=0.62)
     castle(yard)
-    return {"wall": yard.surface()}
+    return {"wall": yard.surface(), **rock(FOOTLINE, HEADLINE, FOOT, TOP, BOX, beds=5, seed=8)}
 
 
 def main():
