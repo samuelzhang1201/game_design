@@ -1,6 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
+const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 ## Unit clearance on the march: no two land units
 ## stand within the sum of their arms' clearance radii (data/army/
 ## army_clearance.csv, D) of each other; a column whose end is occupied halts in
@@ -283,6 +284,34 @@ func test_a_regiment_marches_out_from_among_its_own_sides_camps() -> void:
 				break
 		assert_eq(Units.at_m(repo2, s, code), dest, "%s arrives" % code)
 		assert_almost_eq(days, promised, 1, "%s: on the day promised, or the next" % code)
+
+
+## A forecast goes round its own side's standing camps as MarchGround.of holds them, and round nothing else:
+## no foe, nobody on the march, in a battle or dead.
+func test_a_forecast_goes_round_its_own_sides_camps_alone() -> void:
+	var repo2 := Play.open_on_invasion(SuiteData.repo())
+	var s := SuiteData.campaign(repo2, 42)
+	var own: Array = MarchGround.of(repo2, s).units.filter(func(u: MarchGround.Unit) -> bool: return s.regiments.has(u.code))
+	assert_gt(own.size(), 4)
+	var code: String = own[0].code
+	var marches: String = own[1].code
+	var fights: String = own[2].code
+	var fallen: String = own[3].code
+	(s.regiments[marches] as Dictionary)["order"] = ArmySystem.ORDER_MARCH
+	s.battles.append({"id": 77, "att": [fights], "def": []})
+	Personnel.move(repo2, s, fallen, "fit", "dead", ArmySystem.living_count(repo2, s, fallen))
+	var all := MarchGround.of(repo2, s)
+	assert_null(all.unit(fallen))
+	var beside := MarchGround.camps_beside(repo2, s, code)
+	var want: Array = all.units.filter(func(u: MarchGround.Unit) -> bool:
+		return u.realm == all.unit(code).realm and not u.code in [marches, fights])
+	var row := func(u: MarchGround.Unit) -> Array: return [u.code, u.realm, u.at, u.radius, u.marching, u.battle_id]
+	assert_eq(beside.units.map(row), want.map(row))
+	assert_gt(all.units.size(), want.size() + 2, "there are others it leaves out")
+	assert_eq(beside.widest, want.map(func(u: MarchGround.Unit) -> int: return u.radius).max())
+	for moving: String in [marches, fights]:
+		assert_not_null(MarchGround.camps_beside(repo2, s, moving).unit(moving), "itself is always there")
+	assert_eq(MarchGround.camps_beside(repo2, s, fallen).units.size(), 0, "the dead go nowhere")
 
 
 func test_of_two_columns_waiting_on_each_other_the_later_code_gives_way() -> void:
