@@ -17,7 +17,7 @@ static var listening := false
 ## The strings drawn while `listening`, as keys.
 static var heard: Dictionary = {}
 ## Where on its canvas item each of them was last drawn: text -> [the item, its Rect2]
-## (`line` only; tools/screen_measure.gd reads it).
+## (`line` only; tools/screens/screen_measure.gd reads it).
 static var places: Dictionary = {}
 
 

@@ -13,7 +13,7 @@ committed files byte for byte.
 
 1. Put the export in `assets/maps/model_wip/<id>/` (the maps work folder) and add a `data/world/maps.csv` row
    (copy beria's, swap the id; set `is_default` to 1 to make it the game's map).
-2. `G --script res://tools/import_azgaar.gd -- --map-id <id>` — every pack
+2. `G --script res://tools/map_import/import_azgaar.gd -- --map-id <id>` — every pack
    table but the manors, and the state, province and biome bitmaps. The tables are
    output: change the export, never a table (`tests/kernel/test_map_export.gd`).
 3. `G -s tools/bake_manors.gd -- --map <id>` — `political/manors.csv`
@@ -57,7 +57,7 @@ fix the `.import` — do not "fix" the test.
 
 ## 3. Coats of arms — usually nothing to do
 
-`G -s tools/arms_report.gd -- --map <id>` says where each kingdom's and
+`G -s tools/map_import/arms_report.gd -- --map <id>` says where each kingdom's and
 house's arms come from. A pack with no arms of its own BORROWS every other
 pack's installed art, in its own fixed order and never twice while the pool
 lasts (HouseArms; beria gives 7 kingdom and 191 house arms). A house is a

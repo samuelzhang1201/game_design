@@ -102,7 +102,7 @@ static func sea_test(p_ctx: Map3DContext) -> Callable:
 
 
 ## `line_set` (with their bridge `heights`, NAN on the ground) cut where they
-## run out over the sea (`at_sea`: the pack's courses keep to the land, tools/routes_ashore.gd, but
+## run out over the sea (`at_sea`: the pack's courses keep to the land, tools/map_import/routes_ashore.gd, but
 ## for a harbour's landing; uncut, it would be draped on the seabed): the runs on land, 2+ points.
 static func dry_runs(line_set: Array, heights: Array, at_sea: Callable) -> Dictionary:
 	var out_l: Array = []

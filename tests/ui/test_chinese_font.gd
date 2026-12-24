@@ -9,8 +9,8 @@ const SEMI_BOLD := "res://assets/fonts/BKWSong-SemiBold.otf"
 const BEHIND := "res://assets/fonts/chinese.tres"
 const LICENCE := "res://assets/fonts/OFL_bkwsong.txt"
 const THEMES := ["res://assets/2D/ui/theme/game_theme.tres", "res://assets/2D/ui/theme/paper_theme.tres"]
-const REBUILD := "rebuild the face: python3 tools/build_chinese_font.py <folder of the originals> (I18N.md §4, \"The Chinese face\")"
-## The files whose characters tools/build_chinese_font.py puts in the face (its TEXTS).
+const REBUILD := "rebuild the face: python3 tools/words/build_chinese_font.py <folder of the originals> (I18N.md §4, \"The Chinese face\")"
+## The files whose characters tools/words/build_chinese_font.py puts in the face (its TEXTS).
 const TABLES := ["res://locale/en.po", "res://locale/zh.po"]
 const PROSE := "res://game_story/zh"
 const LAST_ASCII := 0x7E

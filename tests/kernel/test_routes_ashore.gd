@@ -1,7 +1,7 @@
 extends GutTest
-## tools/routes_ashore.gd leads a pack's roads round the sea by land.
+## tools/map_import/routes_ashore.gd leads a pack's roads round the sea by land.
 
-const RoutesAshore = preload("res://tools/routes_ashore.gd")
+const RoutesAshore = preload("res://tools/map_import/routes_ashore.gd")
 
 const STEPS := 3
 
@@ -60,7 +60,7 @@ func test_no_road_or_trail_of_the_map_runs_down_a_river() -> void:
 		if String(repo.routes[code]["group"]) in RoutesAshore.GROUPS and \
 				RoutesAshore.in_river(repo.routes[code]["polyline"], drawn, int(repo.bal("map_route_smoothing_steps"))) > 0.0:
 			wet.append(code)
-	assert_eq(wet, PackedStringArray(), "run tools/routes_ashore.gd, then the map's bake")
+	assert_eq(wet, PackedStringArray(), "run tools/map_import/routes_ashore.gd, then the map's bake")
 
 
 func test_no_road_or_trail_of_the_map_runs_over_the_sea() -> void:
@@ -74,4 +74,4 @@ func test_no_road_or_trail_of_the_map_runs_over_the_sea() -> void:
 		if String(repo.routes[code]["group"]) in RoutesAshore.GROUPS and RoutesAshore.over_sea(repo.routes[code]["polyline"], sea,
 				int(repo.bal("map_route_smoothing_steps")), towns) > 0.0:
 			wet.append(code)
-	assert_eq(wet, PackedStringArray(), "run tools/routes_ashore.gd, then the map's bake")
+	assert_eq(wet, PackedStringArray(), "run tools/map_import/routes_ashore.gd, then the map's bake")

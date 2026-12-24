@@ -9,8 +9,8 @@ writes an RGBA PNG. The frame art itself (and anything not connected to the
 center) is untouched.
 
 Needs Pillow, numpy, scipy. Usage:
-  python3 tools/key_frame_interior.py SRC DST [--threshold 40]
-  python3 tools/key_frame_interior.py SRC DST --scrub x0,y0,x1,y1
+  python3 tools/art/key_frame_interior.py SRC DST [--threshold 40]
+  python3 tools/art/key_frame_interior.py SRC DST --scrub x0,y0,x1,y1
 """
 import argparse
 

@@ -7,8 +7,8 @@ extends SceneTree
 ## bank and crosses the water square. The export runs a road and a river through the same cells.
 ## The rivers are the bake's own (rivers.json), which come of the pack's rivers and not of its
 ## routes; a pack without a bake keeps its roads until it has one.
-## tools/import_azgaar.gd calls mend_pack after it has written a pack; by hand:
-##   Godot --headless --path . -s tools/routes_ashore.gd [-- --map ID]
+## tools/map_import/import_azgaar.gd calls mend_pack after it has written a pack; by hand:
+##   Godot --headless --path . -s tools/map_import/routes_ashore.gd [-- --map ID]
 ## The routes are an input of the map's bake: bake it again afterwards.
 
 const GROUPS := ["roads", "trails"]

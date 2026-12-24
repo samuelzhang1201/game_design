@@ -3,7 +3,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
 ## Explicit opt-in: the houses of the realm over 36 months with no order given
 ## (docs/design/ECONOMY_SYSTEM.md §12), the days played as
-## tools/chapter0_numbers.gd plays them.
+## tools/balance/chapter0_numbers.gd plays them.
 
 const MONTHS := 36
 const FIRST_YEAR := 12

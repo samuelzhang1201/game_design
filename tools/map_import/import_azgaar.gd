@@ -31,12 +31,12 @@ extends SceneTree
 ##   <pack>/military/kingdoms.csv      unit totals, regiment count, strength, alert
 ##   <pack>/military/regiments.csv     one row per regiment: its province and unit counts, then
 ##                                     the game's own opening regiments (data/army/game_arm_starts.csv,
-##                                     tools/army_starts.gd), each kingdom's after its own
+##                                     tools/map_import/army_starts.gd), each kingdom's after its own
 ##   <pack>/military/unit_types.csv    the unit definitions (rates, crew, power)
 ##   <pack>/society/cultures.csv, religions.csv, zones.csv (hazards -> provinces)
 ##   <pack>/geography/routes.csv       roads/trails/sea routes as polylines,
 ##       endpoints snapped to a burg within SNAP_RADIUS px; a road that the export
-##       draws across a bay is led round it by land, one down a river along its bank (tools/routes_ashore.gd)
+##       draws across a bay is led round it by land, one down a river along its bank (tools/map_import/routes_ashore.gd)
 ##   <pack>/geography/rivers.csv       named rivers as polylines through their cells
 ##   <pack>/geography/markers.csv      points of interest with their legend notes
 ##   <pack>/geography/biomes.csv       biome id -> label, color, habitability
@@ -63,7 +63,7 @@ extends SceneTree
 ##
 ## Usage:
 ##   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . \
-##     --script res://tools/import_azgaar.gd \\
+##     --script res://tools/map_import/import_azgaar.gd \\
 ##       [-- --map-id ID --json PATH]   (default id: data/world/maps.csv is_default)
 ##   [-- --out DIR]                       write the pack to DIR/data and DIR/art instead, leaving
 ##                                       the game's own files alone
@@ -72,8 +72,8 @@ extends SceneTree
 ##                                       and map_info), leaving every other row and file alone
 
 const MAPS := "res://assets/maps"
-const ArmyStarts = preload("res://tools/army_starts.gd")
-const RoutesAshore = preload("res://tools/routes_ashore.gd")
+const ArmyStarts = preload("res://tools/map_import/army_starts.gd")
+const RoutesAshore = preload("res://tools/map_import/routes_ashore.gd")
 
 ## The game's own arms (data/army/game_arms.csv, found through `data`'s tables.csv) in the
 ## export's unit shape: {"defs": [...]}, or {"error": ...} when the table is missing or malformed,
@@ -416,7 +416,7 @@ func _metres_per_px(info: Dictionary) -> int:
 	return ArmyRoute.metres_per_pack_px(repo)
 
 
-## The game's own opening regiments (tools/army_starts.gd) written into the pack's
+## The game's own opening regiments (tools/map_import/army_starts.gd) written into the pack's
 ## military/regiments.csv and kingdoms.csv as they stand: the rows an earlier run wrote (any row
 ## with men of a ruled arm: the export has none) are dropped first, so it re-derives them; each
 ## kingdom's rows follow its own, and its ruled-arm totals, regiment count and strength include them.

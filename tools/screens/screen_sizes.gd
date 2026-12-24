@@ -1,9 +1,9 @@
 extends SceneTree
 ## Opens every screen, panel and menu at the window sizes players have, in one language, and measures
-## them (tools/screen_measure.gd says what for). The realm is some months old, aged by random orders,
+## them (tools/screens/screen_measure.gd says what for). The realm is some months old, aged by random orders,
 ## so its lists are full. Not a CI check: run it after a change to a screen, once with each language.
 ##
-##   Godot --headless --path . -s tools/screen_sizes.gd [-- --lang zh --sizes 1280x720,3440x1440 --months 6 --days 20]
+##   Godot --headless --path . -s tools/screens/screen_sizes.gd [-- --lang zh --sizes 1280x720,3440x1440 --months 6 --days 20]
 ##
 ## The game scales its 1280x720 design to the window and lets it grow on one side (project.godot,
 ## `stretch`), so sizes of one shape lay out alike: the defaults are one of each shape and 1366x768,
@@ -21,7 +21,7 @@ extends SceneTree
 ## what lies under the folio held up, and a march's confirm over the column when its route fills the map.
 
 const RandomOrders := preload("res://tools/random_orders.gd")
-const Measure := preload("res://tools/screen_measure.gd")
+const Measure := preload("res://tools/screens/screen_measure.gd")
 const InvasionPlay := preload("res://tests/invasion_play.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const BattleScenario := preload("res://tests/fixtures/battle_scenario.gd")
