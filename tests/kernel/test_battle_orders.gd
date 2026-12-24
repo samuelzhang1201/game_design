@@ -105,11 +105,11 @@ func test_last_delivered_action_wins_and_inspire_keeps_it() -> void:
 
 func test_law_is_revalidated_at_send_and_arrival() -> void:
 	var f := _fixture()
-	f.battle.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	f.battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	assert_eq(BattleOrders.issue(f.repo, f.state, _order(f, "forbidden", "attack")).status, "invalid")
-	f.battle.erase("parley")
+	f.battle.talk.parley = {}
 	BattleOrders.issue(f.repo, f.state, _order(f, "sent", "attack"))
-	f.battle.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	f.battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "sent").status, "invalid")
 	assert_eq(BattleOrders.kind(f.battle, "att"), "hold")
 
@@ -144,8 +144,8 @@ func test_local_king_and_same_courier_batch() -> void:
 	var at := ArmyRoute.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
 	f.state.king_state.x_m = at.x
 	f.state.king_state.y_m = at.y
-	f.battle.place_x_m = at.x
-	f.battle.place_y_m = at.y
+	f.battle.spot.place_x_m = at.x
+	f.battle.spot.place_y_m = at.y
 	var actions := ActionSystem.new(f.repo)
 	var req := ActionRequest.make("BATTLE_ORDER", {"regiment": f.code, "battle_id": 993,
 		"kind": "inspire", "request_id": "local"})
@@ -182,7 +182,7 @@ func test_surrender_refusal_preserves_action_acceptance_captures_wounded() -> vo
 	var cohort_id := String(f.state.military_rosters[f.code].cohort_ids[0])
 	MilitaryRoster.transition(f.repo, f.state, "wounded-before", [MenMove.OfCohort.new(cohort_id, "fit", "wounded", 1)], "Wounded before surrender.")
 	var living := MilitaryRoster.living(f.state, f.code)
-	f.battle.parley = {"agreed": {"surrender": {"policy": "accept"}}}
+	f.battle.talk.parley = {"agreed": {"surrender": {"policy": "accept"}}}
 	BattleOrders.issue(f.repo, f.state, _order(f, "accepted", "surrender"))
 	var accepted := BattleOrders.deliver(f.repo, f.state, "accepted")
 	assert_eq(accepted.status, "delivered")

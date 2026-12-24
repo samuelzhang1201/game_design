@@ -74,7 +74,7 @@ func test_presence_uses_only_actual_battle_distance() -> void:
 	var state := SuiteData.campaign(repo, 42)
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
-	state.battles = [Battle.from_dict({"id": 73, "place_x_m": 1000 + int(repo.bal("king_battle_reach_m")), "place_y_m": 2000})]
+	state.battles.assign([Battle.from_dict({"id": 73, "place_x_m": 1000 + int(repo.bal("king_battle_reach_m")), "place_y_m": 2000})])
 	assert_true(KingSystem.present(repo, state, 73), "the configured radius includes its edge")
 	state.current_location = "some-other-place"
 	assert_true(KingSystem.present(repo, state, 73), "prose location cannot alter physical presence")
@@ -128,7 +128,7 @@ func test_king_report_dispatch_uses_battle_event_after_battle_is_removed() -> vo
 	var state := SuiteData.campaign(repo, 42)
 	var battle_id := 78
 	var place := Vector2i(180000, 90000)
-	state.battles = []
+	state.battles.assign([])
 	var courier := CourierSystem.dispatch_king_report(repo, state, battle_id,
 		{"battle_id": battle_id, "place_x_m": place.x, "place_y_m": place.y})
 	assert_eq(Vector2i(int(courier.get("x_m", -1)), int(courier.get("y_m", -1))), place,
@@ -381,7 +381,7 @@ func test_the_king_is_at_the_battle_his_army_fights_however_far_its_line_stands_
 	var ours: String = state.regiments.keys()[0]
 	var theirs: String = state.foes.keys()[0]
 	var entry: Regiment = state.regiments[ours]
-	state.battles = [Battle.from_dict({"id": 73, "att": [theirs], "def": [ours], "place_x_m": int(entry.x_m) + 30000, "place_y_m": int(entry.y_m)})]
+	state.battles.assign([Battle.from_dict({"id": 73, "att": [theirs], "def": [ours], "place_x_m": int(entry.x_m) + 30000, "place_y_m": int(entry.y_m)})])
 	state.king_state["x_m"] = int(entry.x_m)
 	state.king_state["y_m"] = int(entry.y_m)
 	assert_true(KingSystem.present(repo, state, 73))
@@ -431,7 +431,7 @@ func test_the_king_commands_and_sees_the_whole_line_of_the_battle_he_stands_at()
 	state.king_state["x_m"] = 200000 - reach
 	state.king_state["y_m"] = 200000
 	assert_false(KingSystem.can_command(repo, state, near), "out of a battle an order rides from here")
-	state.battles = [Battle.from_dict({"id": 73, "att": [foe], "def": [near, far], "place_x_m": 200000 + 2 * reach, "place_y_m": 200000})]
+	state.battles.assign([Battle.from_dict({"id": 73, "att": [foe], "def": [near, far], "place_x_m": 200000 + 2 * reach, "place_y_m": 200000})])
 	for code: String in [near, far]:
 		assert_true(KingSystem.can_command(repo, state, code))
 		assert_false(BattlePresentation.awaits_report(repo, state, code))

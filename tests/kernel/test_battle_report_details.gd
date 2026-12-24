@@ -182,7 +182,7 @@ func _later_holder_defeat(controller_realm: String) -> Dictionary:
 	state.army_roster.away.kingdom_code = controller_realm
 	var later := Battle.from_dict({"id": 54, "att": ["home"], "def": ["away"], "start_day": state.absolute_day(), "rounds": 0,
 		"town": "", "place_x_m": 1000000, "place_y_m": 1000000})
-	state.battles = [later]
+	state.battles.assign([later])
 	BattleReport.enroll(state, later, "home", "att")
 	BattleReport.enroll(state, later, "away", "def")
 	state.military_cohorts.home.dead = 600

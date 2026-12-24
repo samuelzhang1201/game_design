@@ -22,7 +22,7 @@ static func asked(repo: DataRepository, state: GameState, battle: Battle, pendin
 	for choice: String in pending["choices"]:
 		options.append(__option(repo, state, hosts, opened, choice))
 	return {"step": BattleEnvoys.STEP, "place": BattleSystem.place_label(repo, state, battle.town, battle.at()),
-		"place_pack": ArmyRoute.metres_to_pack(repo, Vector2i(int(battle.spot.place_x_m), int(battle.spot.place_y_m))),
+		"place_pack": ArmyRoute.metres_to_pack(repo, battle.at()),
 		"crown": BattlePresentation.man_view(repo, state, BattleEnvoys.speaker(repo, state, battle, crown)),
 		"enemy": BattlePresentation.man_view(repo, state, enemy), "said": said, "options": options,
 		"customs": BattleRules.summary(repo, battle)}

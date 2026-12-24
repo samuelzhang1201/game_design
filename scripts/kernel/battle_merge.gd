@@ -161,8 +161,6 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Battle, gon
 	for code: String in moved:   # an absorbed unit keeps the formation it stood in
 		var side_old: String = moved[code]
 		if not (gone.conduct.unit_formations as Dictionary).has(code) and gone.conduct.formations.has(side_old):
-			if survivor.conduct.unit_formations.is_empty():
-				survivor.conduct.unit_formations = {}
 			survivor.conduct.unit_formations[code] = _copy(gone.conduct.formations[side_old])
 	for side: String in BattleSystem.SIDES:
 		survivor.units(side).assign(_dedupe(survivor.units(side)))

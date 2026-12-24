@@ -25,7 +25,7 @@ func _fixture(a_skill := 5, b_skill := 7) -> Dictionary:
 		"place_x_m": 0, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 1, "agreed": {}}})
 	var b2 := Battle.from_dict({"id": 2, "att": [p2], "def": [f2], "rounds": 3, "start_day": 3, "town": "",
 		"place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {}}})
-	state.battles = [b1, b2]
+	state.battles.assign([b1, b2])
 	state.tick = 1
 	state.day = 7
 	for b: Battle in state.battles:

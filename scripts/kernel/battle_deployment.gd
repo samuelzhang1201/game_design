@@ -48,7 +48,7 @@ static func __cell_at(repo: DataRepository, state: GameState, battle: Battle, co
 	var cell := BattleLines.cell_of(battle, code)
 	if cell.is_empty():
 		return Units.at_m(repo, state, code)
-	return BattleCells.centre(repo, Vector2i(int(battle.spot.place_x_m), int(battle.spot.place_y_m)), axis_of(battle),
+	return BattleCells.centre(repo, battle.at(), axis_of(battle),
 		BattleRules.side_of(battle, code), int(cell["line"]), int(cell["file"]), gap)
 
 
@@ -86,8 +86,7 @@ static func choose_ground(repo: DataRepository, state: GameState, battle: Battle
 		return
 	var ground := BattleCells.ground(repo, __middle(repo, state, battle.att), __middle(repo, state, battle.def),
 		int(repo.bal("battle_standoff_gap_m")))
-	battle.spot.place_x_m = (ground["place"] as Vector2i).x
-	battle.spot.place_y_m = (ground["place"] as Vector2i).y
+	battle.spot = Battle.Spot.new(ground["place"])
 	battle.ground.deployment_axis_deg = int(ground["axis_deg"])
 	lay_out(repo, state, battle)
 
@@ -114,7 +113,7 @@ static func lay_out(repo: DataRepository, state: GameState, battle: Battle) -> v
 
 ## The day's cells, no unit's formed day touched. A unit held back in reserve comes last.
 static func fill(repo: DataRepository, state: GameState, battle: Battle) -> void:
-	var place := Vector2i(int(battle.spot.place_x_m), int(battle.spot.place_y_m))
+	var place := battle.at()
 	var axis := axis_of(battle)
 	var gap := int(repo.bal("battle_standoff_gap_m"))
 	var files := BattleCells.open_files(repo, place, axis, gap)

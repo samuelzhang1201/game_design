@@ -217,16 +217,16 @@ func test_map_snapshot_carries_the_duel_only_on_its_day() -> void:
 	var b := _parley_battle()
 	var realm := repo.resolve_realm("player_realm")
 	assert_eq(BattlePresentation.map_snapshot(repo, state, realm).duel_shows, [])
-	b["rites"] = {"day": state.absolute_day(), "token": "t", "duel": {"called_by": "def", "crown": "a", "enemy": "b",
+	b.talk.rites = {"day": state.absolute_day(), "token": "t", "duel": {"called_by": "def", "crown": "a", "enemy": "b",
 		"crown_code": String(b["def"][0]), "enemy_code": String(b["att"][0]), "refused_by": "", "winner": "def", "fate": "wounded",
 		"passes": 2, "lapsed": false, "effects": []}}
 	var shows: Array = BattlePresentation.map_snapshot(repo, state, realm).duel_shows
 	assert_eq(shows.size(), 1)
 	assert_eq(shows[0], {"key": "duel:%d" % int(b["id"]), "crown_code": String(b["def"][0]), "enemy_code": String(b["att"][0]),
 		"crown_side": "def", "winner": "def", "fate": "wounded", "passes": 2})
-	b["rites"]["day"] = state.absolute_day() - 1
+	b.talk.rites["day"] = state.absolute_day() - 1
 	assert_eq(BattlePresentation.map_snapshot(repo, state, realm).duel_shows, [])
-	b["rites"]["day"] = state.absolute_day()
+	b.talk.rites["day"] = state.absolute_day()
 	b["rounds"] = 1
 	assert_eq(BattlePresentation.map_snapshot(repo, state, realm).duel_shows, [])
 

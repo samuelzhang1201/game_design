@@ -54,8 +54,6 @@ static func _offer_record(repo: DataRepository, state: GameState, battle_id: int
 	var record := {"token": token, "kind": "battle_event", "battle_id": battle_id,
 		"day": state.absolute_day(), "round": int(battle.rounds), "event_id": "", "selected": "", "received_day": -1}
 	state.battle_events[token] = record
-	if battle.happenings.event_checks.is_empty():
-		battle.happenings.event_checks = {}
 	battle.happenings.event_checks[str(state.absolute_day())] = {"token": token, "event_id": ""}
 	if not __due(repo, state, battle):
 		return {}
@@ -345,8 +343,6 @@ static func _apply_special(repo: DataRepository, state: GameState, battle: Battl
 		"report":
 			effects.append({"unit": unit, "cancelled": true, "reason": reason})
 		"hold", "organize", "charge":
-			if battle.conduct.actions.is_empty():
-				battle.conduct.actions = {}
 			var current := BattleOrders.kind(battle, String(event.side))
 			if row.effect != "organize" or not current in BattleRules.legal_actions(repo, state, int(battle.id), String(event.side)):
 				battle.conduct.actions[event.side] = {"kind": "attack" if row.effect == "charge" else "hold", "reason": reason}
@@ -355,8 +351,6 @@ static func _apply_special(repo: DataRepository, state: GameState, battle: Battl
 				if person != null and int(person.attributes.get("vanity", 0)) > int(repo.bal("battle_event_vanity_threshold")):
 					person.change_opinion(int(repo.bal("battle_event_refused_charge_opinion")), reason, state.tick)
 		"reserve":
-			if battle.ground.reserves.is_empty():
-				battle.ground.reserves = {}
 			battle.ground.reserves[unit] = {"since_day": state.absolute_day(), "reason": reason}
 			_consume_reinforcement(battle, unit)
 			effects.append({"unit": unit, "reserve": true, "reason": reason})
@@ -387,8 +381,6 @@ static func _apply_special(repo: DataRepository, state: GameState, battle: Battl
 
 
 static func _consume_reinforcement(battle: Battle, unit: String) -> void:
-	if battle.happenings.event_reinforcements_consumed.is_empty():
-		battle.happenings.event_reinforcements_consumed = []
 	if not unit in battle.happenings.event_reinforcements_consumed:
 		battle.happenings.event_reinforcements_consumed.append(unit)
 

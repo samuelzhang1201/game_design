@@ -510,7 +510,7 @@ static func start_battle(repo: DataRepository, state: GameState, p: String, f: S
 	else:
 		BattleDeployment.deploy_day(repo, state, b)
 	events.append({"kind": "start", "battle_id": int(b.id), "att": (b.att as Array).duplicate(), "def": (b.def as Array).duplicate(),
-		"town": town, "place_x_m": int(b.spot.place_x_m), "place_y_m": int(b.spot.place_y_m)})
+		"town": town, "place_x_m": b.at().x, "place_y_m": b.at().y})
 	return true
 
 
@@ -539,7 +539,7 @@ static func _decline(state: GameState, p: String, f: String, b: Battle, reason: 
 		fighters[code] = BattleReport.identity(state, code)
 	events.append({"kind": "declined", "battle_id": -1, "att": (b.att as Array).duplicate(), "def": (b.def as Array).duplicate(),
 		"fighters": fighters,
-		"town": String(b.town), "place_x_m": int(b.spot.place_x_m), "place_y_m": int(b.spot.place_y_m), "reason": reason})
+		"town": String(b.town), "place_x_m": b.at().x, "place_y_m": b.at().y, "reason": reason})
 
 
 ## The day's battles: contacts, then one round for every battle in id

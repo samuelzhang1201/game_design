@@ -65,11 +65,11 @@ static func unify(repo: DataRepository, state: GameState, survivor: Battle, sour
 			if id != "" and not id in ids and _serves(repo, state, survivor, side, id):
 				ids.append(id)
 		var nominees: Array = []   # [person, seq] from the survivor, then the source
-		for pair: Array in [[survivor, side], [source, gone_side]]:
-			var holder: Dictionary = pair[0]
-			var who := String(holder.get("commander_nominees", {}).get(pair[1], ""))
+		for pair: Array in [[survivor.conduct.commander_nominees, survivor.conduct.commander_nominee_seq, side],
+				[source.get("commander_nominees", {}), source.get("commander_nominee_seq", {}), gone_side]]:
+			var who := String((pair[0] as Dictionary).get(pair[2], ""))
 			if who != "" and who in ids and not nominees.any(func(n: Array) -> bool: return n[0] == who):
-				nominees.append([who, int(holder.get("commander_nominee_seq", {}).get(pair[1], 0))])
+				nominees.append([who, int((pair[1] as Dictionary).get(pair[2], 0))])
 		var chosen := ""
 		var seq := 0
 		for n: Array in nominees:
@@ -82,14 +82,8 @@ static func unify(repo: DataRepository, state: GameState, survivor: Battle, sour
 			by = Msg.make("battle.reason.by_ability")
 		if chosen == "":
 			continue
-		if survivor.conduct.commanders.is_empty():
-			survivor.conduct.commanders = {}
 		survivor.conduct.commanders[side] = chosen
 		if not nominees.is_empty():
-			if survivor.conduct.commander_nominees.is_empty():
-				survivor.conduct.commander_nominees = {}
-			if survivor.conduct.commander_nominee_seq.is_empty():
-				survivor.conduct.commander_nominee_seq = {}
 			survivor.conduct.commander_nominees[side] = chosen
 			survivor.conduct.commander_nominee_seq[side] = seq
 		survivor.book.command_unions.append({"side": side, "chosen": chosen, "from": [mine, theirs],

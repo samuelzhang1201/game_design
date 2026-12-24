@@ -21,13 +21,13 @@ func test_horse_charges_on_the_day_the_lines_close() -> void:
 	Drawn.fixed_losses(f.repo, 100)
 	var waited := 0
 	for i: int in 6:
-		if f.battle.has("joined_day"):
+		if f.battle.ground.joined_day >= 0:
 			break
 		assert_false(_charging(f, f.att[0]), "day %d: the lines stand apart" % i)
 		waited += 1
 		Drawn.next_day(f)
 	assert_gt(waited, 1)
-	assert_eq(int(f.battle.joined_day), f.state.absolute_day())
+	assert_eq(int(f.battle.ground.joined_day), f.state.absolute_day())
 	assert_true(_charging(f, f.att[0]))
 	var context := Drawn.context(f, f.def[0])
 	assert_eq([context.kind, context.loss_permille], ["shock", 1250])
@@ -42,7 +42,7 @@ func test_a_charge_needs_a_day_to_regroup() -> void:
 	var f := _field(["cavalry"], ["infantry"])
 	Drawn.fixed_losses(f.repo, 0)
 	var first: int = f.state.absolute_day()
-	assert_eq(int(f.battle.joined_day), first)
+	assert_eq(int(f.battle.ground.joined_day), first)
 	var impacts: Array[int] = []
 	for i: int in 6:
 		var round := Drawn.fight(f)
@@ -58,9 +58,9 @@ func test_a_day_of_holding_does_not_shorten_the_regrouping() -> void:
 	var f := _field(["cavalry"], ["infantry"])
 	Drawn.fixed_losses(f.repo, 0)
 	assert_eq(Drawn.fight(f).contexts.def.kind, "shock")
-	f.battle.actions.att.kind = "hold"
+	f.battle.conduct.actions.att.kind = "hold"
 	assert_eq(Drawn.fight(f), {})
-	f.battle.actions.att.kind = "attack"
+	f.battle.conduct.actions.att.kind = "attack"
 	Drawn.next_day(f)
 	assert_false(_charging(f, f.att[0]), "attacking again the next day is no charge")
 	Drawn.next_day(f)
@@ -116,7 +116,7 @@ func test_a_unit_keeps_its_cell_through_a_charge() -> void:
 
 func test_law_bars_the_charge_but_keeps_the_ordinary_attack() -> void:
 	var f := _field(["cavalry"], ["infantry"])
-	f.battle["parley"] = {"agreed": {"tactics": {"policy": "restrained"}}}
+	f.battle.talk.parley = {"agreed": {"tactics": {"policy": "restrained"}}}
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.att[0]).kind, "attack")
 	assert_false(_charging(f, f.att[0]))
 	assert_eq(Drawn.context(f, f.def[0]).kind, "melee")
@@ -124,11 +124,11 @@ func test_law_bars_the_charge_but_keeps_the_ordinary_attack() -> void:
 
 func test_horse_that_holds_or_is_captured_charges_nobody() -> void:
 	var f := _field(["cavalry"], ["infantry"])
-	f.battle.actions.def.kind = "attack"
-	f.battle.actions.att.kind = "hold"
+	f.battle.conduct.actions.def.kind = "attack"
+	f.battle.conduct.actions.att.kind = "hold"
 	assert_false(_charging(f, f.att[0]))
 	assert_eq(Drawn.context(f, f.def[0]).kind, "melee")
-	f.battle.actions.att.kind = "attack"
+	f.battle.conduct.actions.att.kind = "attack"
 	assert_eq(Drawn.context(f, f.def[0]).kind, "shock")
 	Regiment.edit_of(f.state, f.att[0]).tie.captured = true
 	assert_eq(Drawn.context(f, f.def[0]), {}, "a captured unit is in no fight")
@@ -178,8 +178,8 @@ func test_a_new_foe_or_a_new_battle_does_not_skip_the_regrouping() -> void:
 	f.state.day += 1
 	assert_false(_charging(f, f.att[0], f.def[1]), "changing the foe is no regrouping")
 	f.battle.id = 9462
-	f.battle.joined_day = f.state.absolute_day()
-	f.battle.formed_day[f.att[0]] = f.state.absolute_day()
+	f.battle.ground.joined_day = f.state.absolute_day()
+	f.battle.ground.formed_day[f.att[0]] = f.state.absolute_day()
 	assert_false(_charging(f, f.att[0]), "nor is another battle whose lines close the next day")
 	f.state.day += 1
 	assert_true(_charging(f, f.att[0]))

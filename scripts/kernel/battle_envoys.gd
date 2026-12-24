@@ -265,7 +265,7 @@ static func __line(repo: DataRepository, state: GameState, battle: Battle, asked
 		"crown": speaker(repo, state, battle, crown), "enemy": speaker(repo, state, battle, BattleParley.other_side(crown)),
 		"opening": String(asked["called"]), "choice": choice, "agreed": "", "gold": 0, "effects": [],
 		"att": (battle.att as Array).duplicate(), "def": (battle.def as Array).duplicate(), "town": String(battle.town),
-		"place_x_m": int(battle.spot.place_x_m), "place_y_m": int(battle.spot.place_y_m)}
+		"place_x_m": battle.at().x, "place_y_m": battle.at().y}
 
 
 ## The king pays for what he agreed: the gold, then the court's regard.

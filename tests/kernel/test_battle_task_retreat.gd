@@ -14,7 +14,7 @@ func _fixture() -> Dictionary:
 	var repo := SuiteData.no_clearance(SuiteData.repo())
 	Drawn.fixed_losses(repo, 100)
 	var f := Drawn.draw_up(Drawn.field(repo, 9445, ["infantry", "infantry"], ["infantry", "infantry"], MEN))
-	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
 	for code: String in f.att + f.def:
 		Regiment.edit_of(f.state, code).supplies = 10000
 	f["unit"] = f.att[0]
@@ -88,7 +88,7 @@ func test_cancel_and_replacement_do_not_reverse_physical_withdrawal_or_repeat_lo
 	assert_eq(int(entry.supplies), food)
 	assert_eq(int(entry.morale), morale)
 	assert_eq(Vector2i(int(entry.dest_x_m), int(entry.dest_y_m)), destination)
-	assert_eq((f.battle.get("withdrawal_costs", []) as Array).size(), 1)
+	assert_eq((f.battle.flight.withdrawal_costs as Array).size(), 1)
 
 func test_unreachable_retreat_stays_exposed_without_cost_and_retries_after_json() -> void:
 	var f := _fixture()
@@ -117,8 +117,8 @@ func test_protected_unit_withdrawal_does_not_protect_fighting_allies() -> void:
 	var f := _fixture()
 	_issue(f, "withdraw")
 	_receive(f, "withdraw")
-	f.battle.actions.def.kind = "attack"
-	f.battle.parley = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}
+	f.battle.conduct.actions.def.kind = "attack"
+	f.battle.talk.parley = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}
 	var withdrawing := MilitaryRoster.fit(f.state, f.unit)
 	var holding := MilitaryRoster.fit(f.state, f.other)
 	_fight(f)
@@ -131,7 +131,7 @@ func test_failed_round_and_json_retry_preserve_single_withdrawal_cost() -> void:
 	var f := _fixture()
 	_issue(f, "withdraw")
 	_receive(f, "withdraw")
-	f.battle.actions.def.kind = "attack"
+	f.battle.conduct.actions.def.kind = "attack"
 	var spoilt := Drawn.spoil(f.state, f.other)
 	assert_true(_fight(f).has("error"))
 	assert_true(bool(f.state.regiments[f.unit].tie.battle_retreat))
@@ -149,7 +149,7 @@ func test_failed_round_and_json_retry_preserve_single_withdrawal_cost() -> void:
 	_fight(f)
 	BattleSystem.fight(f.repo, twin, twin.battles[0], events)
 	assert_eq(SaveLoad.state_hash(twin), SaveLoad.state_hash(f.state))
-	assert_eq((f.battle.get("withdrawal_costs", []) as Array).size(), 1)
+	assert_eq((f.battle.flight.withdrawal_costs as Array).size(), 1)
 	var final_hash := SaveLoad.state_hash(f.state)
 	_fight(f)
 	assert_eq(SaveLoad.state_hash(f.state), final_hash)
@@ -245,7 +245,7 @@ func test_a_withdrawing_unit_is_not_held_by_its_own_battle() -> void:
 	Drawn.fixed_losses(repo, 0)
 	var arms: Array = ["infantry", "infantry", "infantry", "infantry", "infantry", "infantry"]
 	var f := Drawn.draw_up(Drawn.field(repo, 9446, arms, arms, MEN))
-	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "attack"}}
+	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "attack"}}
 	var state: GameState = f.state
 	for side: String in BattleSystem.SIDES:
 		var code: String = f[side][0]

@@ -101,7 +101,7 @@ func test_a_bar_stands_over_its_block_and_goes_with_the_battle() -> void:
 	hud.src.mode.symbols = true
 	assert_eq(hud.bars().size(), 0, "none where units are symbols")
 	hud.src.mode.symbols = false
-	state.battles = []
+	state.battles.assign([])
 	layer.refresh()
 	assert_eq(hud.bars().size(), 0, "none outside a battle")
 
@@ -111,7 +111,7 @@ func test_a_unit_on_its_way_out_has_no_bar() -> void:
 	var battle := BattleSystem.battle_of(state, own)
 	assert_not_null(_bar(own), "in the line")
 	Regiment.edit_of(state, own).tie.battle_retreat = true
-	(battle["cells"] as Dictionary).erase(own)
+	(battle.ground.cells as Dictionary).erase(own)
 	Regiment.edit_of(state, own).y_m = Units.at_m(repo, state, own).y + 9000
 	layer.refresh()
 	assert_false(BattleSystem.battle_of(state, own) == null, "the battle lists it")

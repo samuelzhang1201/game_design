@@ -15,7 +15,7 @@ func _fixture() -> Dictionary:
 	var battle := Battle.from_dict({"id": 9444, "att": [codes[0], codes[1]], "def": [enemy], "rounds": 0,
 		"town": "", "place_x_m": 0, "place_y_m": 0,
 		"actions": {"att": {"kind": "hold"}, "def": {"kind": "retreat"}}})
-	state.battles = [battle]
+	state.battles.assign([battle])
 	var a := String(codes[0])
 	Regiment.edit_of(state, a).x_m = 5000
 	Regiment.edit_of(state, a).y_m = 7000
@@ -166,7 +166,7 @@ func _region_fixture(inside_m: int) -> Dictionary:
 	f["a"] = f.att[0]
 	f["enemy"] = f.def[0]
 	f.battle.id = 9444
-	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "retreat"}}
+	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "retreat"}}
 	var repo: DataRepository = f.repo
 	var provinces := repo.provinces.keys()
 	provinces.sort()
@@ -225,7 +225,7 @@ func test_a_pursuit_in_battle_stops_at_the_edge_of_its_region() -> void:
 
 func test_region_does_not_block_self_defence_or_change_the_receipt() -> void:
 	var f := _region_fixture(-10)
-	f.battle.actions.def.kind = "attack"
+	f.battle.conduct.actions.def.kind = "attack"
 	var receipt := BattleTaskSystem.current(f.state, f.a)
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	var pair := Drawn.pair_of(f, f.a)
@@ -246,7 +246,7 @@ func test_region_contact_json_replay_preserves_positions_and_receipts() -> void:
 
 func test_a_unit_outside_its_region_defends_itself_without_pursuing() -> void:
 	var f := _region_fixture(-10)
-	f.battle.actions.def.kind = "attack"
+	f.battle.conduct.actions.def.kind = "attack"
 	Regiment.edit_of(f.state, f.def[1]).tie.battle_retreat = true
 	var pair := Drawn.pair_of(f, f.a)
 	assert_eq([pair.get("kind", ""), pair.get("def", "")], ["line", f.enemy], "it still defends against the foe who attacks it")

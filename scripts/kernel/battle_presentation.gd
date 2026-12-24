@@ -181,7 +181,7 @@ static func __tactics_view(repo: DataRepository, state: GameState, out: Dictiona
 	var line := Vector2.ZERO
 	for code: String in mine:
 		line += Vector2(Units.at_m(repo, state, code)) / mine.size()
-	out["place_pack"] = ArmyRoute.metres_to_pack(repo, Vector2i((line + Vector2(int(battle.spot.place_x_m), int(battle.spot.place_y_m))) / 2.0))
+	out["place_pack"] = ArmyRoute.metres_to_pack(repo, Vector2i((line + Vector2(battle.at().x, battle.at().y)) / 2.0))
 	out["units"] = []
 	for code: String in mine:
 		var options := BattleTacticChoice.options(repo, state, battle, code)
@@ -222,7 +222,7 @@ static func __parley_view(repo: DataRepository, state: GameState, pending: Dicti
 	var margin := int(repo.bal("duel_odds_word_margin_permille"))
 	out["step"] = String(pending.get("step", "duel"))
 	out["place"] = BattleSystem.place_label(repo, state, battle.town, battle.at())
-	out["place_pack"] = ArmyRoute.metres_to_pack(repo, Vector2i(battle.at().x, battle.at().y))
+	out["place_pack"] = ArmyRoute.metres_to_pack(repo, battle.at())
 	out["enemy"] = man_view(repo, state, called) if called != "" else {}
 	var options: Array = []
 	for choice: String in pending.get("choices", []):
@@ -397,7 +397,7 @@ static func map_snapshot(repo: DataRepository, state: GameState, realm: String) 
 					own.append(code)
 			if own.is_empty(): continue
 			out["fields"].append({"id": int(battle.id), "place": BattleSystem.place_label(repo, state, battle.town, battle.at()),
-				"at_pack": ArmyRoute.metres_to_pack(repo, Vector2i(battle.at().x, battle.at().y)),
+				"at_pack": ArmyRoute.metres_to_pack(repo, battle.at()),
 				"units": (battle.att + battle.def).filter(func(code: String) -> bool:
 					return not ArmySystem.is_foe(state, code) or Intel.dev_all or code in seen)})
 			var action := BattleOrders.kind(battle, side)

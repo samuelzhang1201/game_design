@@ -33,7 +33,7 @@ func _fixture(merge := true) -> Dictionary:
 		"parley": {"battle_id": 1, "agreed": {"ceasefire": term}, "parties": {"att": [f1], "def": [p1]}}})
 	var b2 := Battle.from_dict({"id": 2, "att": [p2], "def": [f2], "rounds": 3, "start_day": 3, "town": "",
 		"place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {}, "parties": {"att": [p2], "def": [f2]}}})
-	state.battles = [b1, b2]
+	state.battles.assign([b1, b2])
 	state.tick = 1
 	state.day = 7
 	for b: Battle in state.battles:
@@ -75,33 +75,33 @@ func test_protection_survives_the_other_battle_being_the_survivor() -> void:
 func test_freeze_records_parties_and_join_appends() -> void:
 	var f := _fixture(false)
 	var b := Battle.from_dict({"id": 3, "att": [f.f1], "def": [f.p1], "place_x_m": 0, "place_y_m": 0, "town": ""})
-	f.state.battles = [b]
+	f.state.battles.assign([b])
 	BattleRules.freeze(f.repo, f.state, b)
-	assert_eq(b.parley.parties, {"att": [f.f1], "def": [f.p1]})
+	assert_eq(b.talk.parley.parties, {"att": [f.f1], "def": [f.p1]})
 	var e := Regiment.edit_of(f.state, f.p3)
 	e.x_m = 0
 	e.y_m = 100
 	assert_true(BattleContacts.join(f.repo, f.state, 3, f.p3, "def"))
-	assert_eq(b.parley.parties.def, [f.p1, f.p3])
+	assert_eq(b.talk.parley.parties.def, [f.p1, f.p3])
 
 func test_old_parley_without_parties_defaults_to_current_members_and_roundtrips() -> void:
 	var f := _fixture(false)
-	f.state.battles[0].parley.erase("parties")
+	f.state.battles[0].talk.parley.erase("parties")
 	assert_false("attack" in _legal(f, f.p1, f.f1), "old save: members default to parties")
-	var copy: Dictionary = JSON.parse_string(JSON.stringify(f.state.battles[1].parley))
+	var copy: Dictionary = JSON.parse_string(JSON.stringify(f.state.battles[1].talk.parley))
 	assert_eq(copy.parties.att, [f.p2])
 
 
 func _withdrawal_fixture(survivor: int) -> Dictionary:
 	var f := _fixture(false)
 	var b: Dictionary = f.state.battles[0]
-	b.parley.agreed = {"safe_withdrawal": {"policy": "protect", "until_day": f.state.absolute_day()}}
+	b.talk.parley.agreed = {"safe_withdrawal": {"policy": "protect", "until_day": f.state.absolute_day()}}
 	if survivor == 2:
 		f.state.battles[1].town = "T"
 	BattleMerge.day(f.repo, f.state)
 	b = f.state.battles[0]
 	b.town = ""
-	b.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	b.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
 	f.repo.balance["battle_strength_factor_min_permille"] = 1000
 	f.repo.balance["battle_strength_factor_max_permille"] = 1000
 	f.repo.army_matchups.clear()
@@ -199,7 +199,7 @@ func test_scoped_withdrawal_losses_freeze_and_replay_without_another_rng_draw() 
 
 func _surrender_fixture(survivor: int) -> Dictionary:
 	var f := _fixture(false)
-	f.state.battles[0].parley.agreed = {"surrender": {"policy": "accept", "until_day": f.state.absolute_day()}}
+	f.state.battles[0].talk.parley.agreed = {"surrender": {"policy": "accept", "until_day": f.state.absolute_day()}}
 	if survivor == 2:
 		f.state.battles[1].town = "T"
 	BattleMerge.day(f.repo, f.state)

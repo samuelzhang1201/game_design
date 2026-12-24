@@ -20,7 +20,7 @@ func _battle(att: Array, def: Array, att_second: Array = ["", "", ""], def_secon
 			var code := String(row[2][i])
 			if code != "":
 				battle[row[0]].append(code)
-				battle["cells"][code] = {"line": row[1], "file": i - 1}
+				battle.ground.cells[code] = {"line": row[1], "file": i - 1}
 	return battle
 
 

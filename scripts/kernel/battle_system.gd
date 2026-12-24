@@ -267,7 +267,7 @@ static func __settle_breaks(repo: DataRepository, state: GameState, b: Battle, e
 		return ArmySystem.fit_count(repo, state, code) > 0)
 	if not fled.is_empty():
 		events.append({"kind": "break", "battle_id": int(b.id), "codes": fled, "att": (b.att as Array).duplicate(),
-			"def": (b.def as Array).duplicate(), "town": String(b.town), "place_x_m": int(b.spot.place_x_m), "place_y_m": int(b.spot.place_y_m)})
+			"def": (b.def as Array).duplicate(), "town": String(b.town), "place_x_m": b.at().x, "place_y_m": b.at().y})
 	if b.flight.routed_side != "":
 		return
 	var side := BattleBreak.loser(repo, state, b)
@@ -297,8 +297,8 @@ static func __day_without_a_fight(repo: DataRepository, state: GameState, b: Bat
 	if not left.is_empty():
 		events.append({"kind": "withdrawal", "battle_id": int(b.id), "day": today,
 			"att": (b.att as Array).duplicate(), "def": (b.def as Array).duplicate(),
-			"town": String(b.town), "place_x_m": int(b.spot.place_x_m),
-			"place_y_m": int(b.spot.place_y_m), "left": left.duplicate(true)})
+			"town": String(b.town), "place_x_m": b.at().x,
+			"place_y_m": b.at().y, "left": left.duplicate(true)})
 	b.last_resolved_day = today
 	return false
 
@@ -394,7 +394,7 @@ static func __finish_round(repo: DataRepository, state: GameState, b: Battle, le
 		"tier": pending["tier"].get("tier", ""), "contexts": pending["contexts"], "costs": pending["costs"],
 		"unit_actions": pending.get("unit_actions", {}), "pairs": pending.get("pairs", []),
 		"results": results, "att": pending["att"], "def": pending["def"],
-		"town": String(b.town), "place_x_m": int(b.spot.place_x_m), "place_y_m": int(b.spot.place_y_m), "left": left.duplicate(true)})
+		"town": String(b.town), "place_x_m": b.at().x, "place_y_m": b.at().y, "left": left.duplicate(true)})
 	events.append_array(broke)
 	if __emptied(repo, state, b, events, left):
 		return {"ended": true}
@@ -544,7 +544,7 @@ static func close(repo: DataRepository, state: GameState, b: Battle, why: String
 				winner = "att"
 	events.append({"kind": "end", "battle_id": int(b.id), "why": why, "winner": winner,
 		"att": att.duplicate(), "def": def.duplicate(), "rounds": int(b.rounds), "town": String(b.town),
-		"place_x_m": int(b.spot.place_x_m), "place_y_m": int(b.spot.place_y_m), "left": left.duplicate(true)})
+		"place_x_m": b.at().x, "place_y_m": b.at().y, "left": left.duplicate(true)})
 	BattleBreak.let_leavers_go(repo, state, b)
 	b.book.report_outcome = {"why": why, "winner": winner, "town": String(b.town)}
 	BattleReport.note(b, events)

@@ -7,7 +7,7 @@ func _fixture() -> Dictionary:
 	var codes := state.regiments.keys()
 	codes.sort()
 	var enemy := String(state.foes.keys()[0])
-	state.battles = [Battle.from_dict({"id": 944, "att": [codes[0], codes[1]], "def": [enemy], "rounds": 0})]
+	state.battles.assign([Battle.from_dict({"id": 944, "att": [codes[0], codes[1]], "def": [enemy], "rounds": 0})])
 	state.king_state.x_m = 100000000
 	state.king_state.y_m = 100000000
 	state.metrics.treasury = 100

@@ -52,7 +52,7 @@ static func __send(repo: DataRepository, state: GameState, id: String, events: A
 static func __spread(repo: DataRepository, state: GameState, battle: Battle, guards: Array) -> Array:
 	var most := int(repo.bal("battle_storm_columns"))
 	var taken := guards.filter(func(guard: String) -> bool:
-		return (battle.att as Array).filter(func(code: String) -> bool:
+		return (battle.att if battle != null else []).filter(func(code: String) -> bool:
 			return BattleEngagement.reaches(repo, state, code, guard)).size() >= most)
 	return guards.filter(func(guard: String) -> bool: return not guard in taken) + taken
 

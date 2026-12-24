@@ -130,7 +130,7 @@ func test_same_meaning_reissue_keeps_partial_and_completed_budget() -> void:
 	# Receipt still requires the original live battle; movement itself was out of it.
 	var battle := Battle.from_dict({"id": 9460, "att": [f.code], "def": [f.enemy], "rounds": 0, "town": ""})
 	for id: String in ["partial", "completed"]:
-		f.state.battles = [battle]
+		f.state.battles.assign([battle])
 		var order: Dictionary = BattleTaskSystem.current(f.state, f.code).request.duplicate()
 		order.id = id
 		assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, order).status, "pending")
@@ -159,7 +159,7 @@ func test_target_return_does_not_restart_bounded_task_or_leave_contact() -> void
 		"actions": {"att": {"kind": "attack"}, "def": {"kind": "attack"}}, "deployment_axis_deg": 180, "cells_version": 1,
 		"cells": {f.code: {"line": BattleCells.FRONT, "file": 0}, f.enemy: {"line": BattleCells.FRONT, "file": 0}},
 		"formed_day": {f.code: today, f.enemy: today}, "joined_day": today, "deployed_day": today})
-	f.state.battles = [battle]
+	f.state.battles.assign([battle])
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, battle, f.code).kind, "hold")
 	var pair := BattleEngagement.pair_of(BattleEngagement.pairs(f.repo, f.state, battle), f.code)
 	assert_eq(pair.def, f.enemy, "it fights the foe who attacks it")

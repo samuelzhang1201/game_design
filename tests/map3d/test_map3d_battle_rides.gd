@@ -20,10 +20,10 @@ func after_each() -> void:
 func _field(tactic: String, att := ["cavalry"], def := ["infantry"], losses := 1) -> Dictionary:
 	var f := Drawn.field(SuiteData.with_standoff(SuiteData.repo()), SEED, att, def, 400)
 	f.horse = f.att[-1]
-	f.battle["tactics"] = {f.horse: tactic}
+	f.battle.conduct.tactics = {f.horse: tactic}
 	while not BattleDeployment.closes_today(f.repo, f.state, f.battle):
 		_settle(f)
-	for entry: Dictionary in f.battle.get("personnel_entries", {}).values():
+	for entry: Dictionary in f.battle.book.personnel_entries.values():
 		if entry["unit_code"] == f.def[0]:
 			entry["counts"]["fit"] = int(entry["counts"]["fit"]) * losses
 	var ctx := Map3DContext.new(f.repo, {"pack_origin": [0, 0], "m_per_px": 50.0})

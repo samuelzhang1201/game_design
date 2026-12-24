@@ -4,8 +4,6 @@ extends RefCounted
 const DEFAULT := "double_rank"
 
 static func ensure(battle: Battle) -> void:
-	if battle.conduct.formations.is_empty():
-		battle.conduct.formations = {}
 	for side: String in BattleSystem.SIDES:
 		if not battle.conduct.formations.has(side):
 			battle.conduct.formations[side] = {"current": DEFAULT, "previous": DEFAULT, "target": DEFAULT,

@@ -28,7 +28,7 @@ func _fixture(flip: bool) -> Dictionary:
 		"place_x_m": 0, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 1, "agreed": {}}})
 	var b2 := Battle.from_dict({"id": 2, "att": [f2] if flip else [p2], "def": [p2] if flip else [f2], "rounds": 3, "start_day": 3,
 		"town": "", "place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {}}})
-	state.battles = [b1, b2]
+	state.battles.assign([b1, b2])
 	state.tick = 1
 	state.day = 7
 	state.metrics.treasury = 100
@@ -58,8 +58,8 @@ func test_opposite_orientation_remaps_the_side_and_delivers() -> void:
 	assert_false(Msg.is_blank(rec.merge_remap.reason))
 	assert_eq(rec.targets, [f.p2])
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "w2").status, "delivered")
-	assert_eq(f.state.battles[0].actions.att.order_id, "w2")
-	assert_false(f.state.battles[0].actions.has("def"))
+	assert_eq(f.state.battles[0].conduct.actions.att.order_id, "w2")
+	assert_false(f.state.battles[0].conduct.actions.has("def"))
 
 func test_same_orientation_changes_nothing() -> void:
 	var f := _fixture(false)

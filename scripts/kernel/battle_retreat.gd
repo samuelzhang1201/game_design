@@ -22,8 +22,6 @@ static func withdraw_homeward(_repo: DataRepository, state: GameState, _events: 
 	for battle: Battle in BattleSystem.edit_all(state):
 		for side: String in BattleSystem.SIDES:
 			if (battle.units(side) as Array).any(func(code: String) -> bool: return homeward(state, code)):
-				if battle.conduct.actions.is_empty():
-					battle.conduct.actions = {}
 				battle.conduct.actions[side] = {"kind": "retreat", "reason": Msg.make("battle.reason.host_withdraws")}
 
 
@@ -33,8 +31,6 @@ static func mark_rout(repo: DataRepository, state: GameState, battle: Battle, si
 		var entry := Regiment.edit_of(state, code)
 		if entry != null:
 			entry.tie.withdrawal_cause = "rout"
-	if battle.conduct.actions.is_empty():
-		battle.conduct.actions = {}
 	battle.conduct.actions[side] = {"kind": "retreat", "reason": Msg.make("battle.reason.collapse")}
 	for code: String in battle.units(side):
 		start_retreat(repo, state, code, battle)
@@ -89,15 +85,11 @@ static func start_retreat(repo: DataRepository, state: GameState, code: String, 
 	var abandoned := entry.supplies * int(repo.bal("battle_retreat_supply_loss_permille")) / 1000
 	entry.supplies = entry.supplies - abandoned
 	if abandoned > 0:
-		if battle.flight.abandoned_supplies.is_empty():
-			battle.flight.abandoned_supplies = {}
 		var at := Units.at_m(repo, state, code)
 		var source := "withdrawal:%d:%s:%d" % [int(battle.id), code, state.absolute_day()]
 		battle.flight.abandoned_supplies[source] = {"unit": code, "side": BattleRules.side_of(battle, code),
 			"x_m": at.x, "y_m": at.y, "amount": abandoned,
 			"reason": Msg.make("battle.reason.food_abandoned")}
-	if battle.flight.withdrawal_costs.is_empty():
-		battle.flight.withdrawal_costs = []
 	battle.flight.withdrawal_costs.append({"code": code, "morale": -loss, "supplies": -abandoned,
 		"reason": Msg.make("battle.reason.rear_guard")})
 	return true

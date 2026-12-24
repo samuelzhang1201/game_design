@@ -70,7 +70,7 @@ func test_surrender_captures_all_100_with_king_and_camp() -> void:
 	common.wounded = 20
 	f.state.military_cohorts[String(f.code) + ":noble"].initial = 10
 	f.state.military_cohorts[String(f.code) + ":noble"].fit = 10
-	f.battle.parley = {"agreed": {"surrender": {"policy": "accept"}}}
+	f.battle.talk.parley = {"agreed": {"surrender": {"policy": "accept"}}}
 	f.state.king_state.x_m = 0
 	f.state.king_state.y_m = 0
 	Regiment.edit_of(f.state, f.code).camp_state = Regiment.from_dict({"camp_state": {"phase": "camped", "site_x_m": 0, "site_y_m": 0}}).camp_state
@@ -188,7 +188,7 @@ func test_production_day_phases_feed_surrendered_people_only_at_the_new_holder()
 	var prior_enemy: int = f.state.foes[f.enemy].supplies
 	engine._before_battles(f.state, {})
 	assert_eq(f.state.foes[f.enemy].supplies, prior_enemy)
-	f.battle.parley = {"agreed": {"surrender": {"policy": "accept"}}}
+	f.battle.talk.parley = {"agreed": {"surrender": {"policy": "accept"}}}
 	assert_true(BattleOrders.surrender(f.repo, f.state, f.battle, "def", "foe-day-surrender").get("accepted", false))
 	var expected := ArmyStores.day_bite(ArmyStores.supply_use(f.repo, Units.row(f.repo, f.code, f.state), f.state), 12)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
@@ -220,7 +220,7 @@ func test_day_entry_releases_prisoners_after_the_last_guard_is_lost_outside_batt
 ## nobody keeps.
 func test_a_surrendered_unit_with_no_row_is_kept_captured() -> void:
 	var f := _fixture()
-	f.battle.parley = {"agreed": {"surrender": {"policy": "accept"}}}
+	f.battle.talk.parley = {"agreed": {"surrender": {"policy": "accept"}}}
 	f.state.regiments.erase(f.code)
 	assert_true(BattleOrders.surrender(f.repo, f.state, f.battle, "att", "no-row").get("accepted", false))
 	assert_true(Units.record(f.state, f.code).tie.captured, "the capture is kept")

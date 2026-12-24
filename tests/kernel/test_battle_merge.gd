@@ -29,7 +29,7 @@ func _fixture(f2_at := Vector2i(3000, 0), p2_at := Vector2i.MAX) -> Dictionary:
 		"place_x_m": 0, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 1, "agreed": {}}})
 	var b2 := Battle.from_dict({"id": 2, "att": [p2], "def": [f2], "rounds": 3, "start_day": 3, "town": "",
 		"place_x_m": 80, "place_y_m": 0, "actions": {}, "parley": {"battle_id": 2, "agreed": {"marker": 1}}})
-	state.battles = [b1, b2]
+	state.battles.assign([b1, b2])
 	state.tick = 1
 	state.day = 7
 	for b: Battle in state.battles:
@@ -196,7 +196,7 @@ func test_the_lines_of_a_merged_battle_are_closed_if_either_were() -> void:
 	var f := _fixture()
 	f.b2["joined_day"] = 36
 	BattleMerge.day(f.repo, f.state)
-	assert_eq(int(f.state.battles[0].joined_day), 36)
+	assert_eq(int(f.state.battles[0].ground.joined_day), 36)
 
 
 func test_a_decided_battle_does_not_merge() -> void:

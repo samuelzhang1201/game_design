@@ -401,13 +401,13 @@ func test_an_older_saves_battle_learns_who_its_units_are() -> void:
 	var s: GameState = f.s
 	var battle := Battle.from_dict({"id": 999, "att": [f.unit], "def": [f.code]})
 	BattleReport.enroll(s, battle, f.code, "def")
-	var entry: Dictionary = battle["unit_entries"][f.code]
+	var entry: Dictionary = battle.book.unit_entries[f.code]
 	var was := entry.duplicate(true)
 	entry.erase("label")
 	entry.erase("realm")
 	s.battles.append(battle)
 	BattleReport.ensure(s)
-	assert_eq(battle["unit_entries"][f.code], was)
+	assert_eq(battle.book.unit_entries[f.code], was)
 
 
 ## Forty of the host's men taken by the militia of a crown town: {s, town, main, rec, code}.

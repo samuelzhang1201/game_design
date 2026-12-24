@@ -23,7 +23,7 @@ func _fixture(task := "pursue") -> Dictionary:
 	var a := String(codes[0])
 	var battle := Battle.from_dict({"id": 9444, "att": [a], "def": [enemy], "rounds": 0, "town": "",
 		"place_x_m": 0, "place_y_m": 0, "actions": {"att": {"kind": "hold"}, "def": {"kind": "retreat"}}})
-	state.battles = [battle]
+	state.battles.assign([battle])
 	var e := Regiment.edit_of(state, a)
 	e.x_m = BASE.x
 	e.y_m = BASE.y

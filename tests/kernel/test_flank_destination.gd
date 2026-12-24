@@ -36,7 +36,7 @@ func _fixture() -> Dictionary:
 	var battle := Battle.from_dict({"id": 9477, "att": [a], "def": [enemy], "rounds": 0, "town": "",
 		"place_x_m": BASE.x + 3000, "place_y_m": BASE.y,
 		"actions": {"att": {"kind": "hold"}, "def": {"kind": "hold"}}})
-	state.battles = [battle]
+	state.battles.assign([battle])
 	BattleFormation.ensure(battle)
 	var raw := {"id": "flank", "unit": a, "battle_id": 9477, "task": "flank", "target_unit": enemy}
 	assert_eq(BattleTaskSystem.issue_task(repo, state, raw).get("status"), "pending")
@@ -59,7 +59,7 @@ func _flanked(f: Dictionary, code: String) -> bool:
 func test_flank_task_strikes_an_open_end() -> void:
 	var f := _line(1)
 	var flanker: String = f.att[1]
-	f.battle.actions.att.kind = "hold"
+	f.battle.conduct.actions.att.kind = "hold"
 	assert_eq(Drawn.pairs(f), [] as Array[Dictionary], "the side holds")
 	Drawn.order(f, "flank", flanker, "flank", f.def[0])
 	assert_eq(BattleTaskSystem.flanking(f.repo, f.state, f.battle), {flanker: f.def[0]})
@@ -98,7 +98,7 @@ func test_flank_task_waits_while_a_foe_stands_opposite() -> void:
 func test_flank_task_waits_while_the_targets_sides_are_covered() -> void:
 	var f := Drawn.draw_up(Drawn.field(SuiteData.repo(), 9478, ["infantry", "infantry"], ["infantry", "infantry", "infantry"]))
 	Drawn.order(f, "flank", f.att[1], "flank", f.def[0])
-	f.battle.cells[f.att[1]] = {"line": BattleCells.SECOND, "file": 0}
+	f.battle.ground.cells[f.att[1]] = {"line": BattleCells.SECOND, "file": 0}
 	assert_eq(BattleTaskSystem.flanking(f.repo, f.state, f.battle), {f.att[1]: f.def[0]})
 	assert_false(BattleLines.open_side(f.battle, f.def[0]), "the middle of three")
 	assert_false(_flanked(f, f.def[0]))
@@ -108,7 +108,7 @@ func test_flank_task_waits_while_the_targets_sides_are_covered() -> void:
 
 func test_an_order_not_yet_received_strikes_no_flank() -> void:
 	var f := _line(1)
-	f.battle.actions.att.kind = "hold"
+	f.battle.conduct.actions.att.kind = "hold"
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "sent", "unit": f.att[1], "battle_id": Drawn.ID,
 		"task": "flank", "target_unit": f.def[0]}).status, "pending")
 	assert_eq(BattleTaskSystem.flanking(f.repo, f.state, f.battle), {})
@@ -123,7 +123,7 @@ func test_the_flank_of_foes_out_of_the_line_is_nobodys() -> void:
 	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_false(_flanked(f, f.def[0]), "lines that stand apart, whichever way he faces")
 	for i: int in 5:
-		if f.battle.has("joined_day"):
+		if f.battle.ground.joined_day >= 0:
 			break
 		Drawn.next_day(f)
 	assert_true(_flanked(f, f.def[0]), "one with nobody opposite strikes the nearest foe's flank")
@@ -211,7 +211,7 @@ func test_actual_day_delivery_json_and_retry_strike_the_same_flank() -> void:
 	var f := _line(1)
 	var flanker: String = f.att[1]
 	Drawn.fixed_losses(f.repo, 0)
-	f.battle.actions.att.kind = "hold"
+	f.battle.conduct.actions.att.kind = "hold"
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "flank", "unit": flanker, "battle_id": Drawn.ID,
 		"task": "flank", "target_unit": f.def[0]}).status, "pending")
 	var courier := {"target": flanker}
@@ -245,12 +245,12 @@ func test_failed_round_keeps_its_flank_through_a_change_of_line_and_json_retry()
 	var pending: Dictionary = f.battle.pending_round.duplicate(true)
 	assert_eq(pending.pairs[0].att_flank, [flanker])
 	var draw: Dictionary = f.state.rng.to_dict()
-	var cell: Dictionary = f.battle.cells[flanker].duplicate()
+	var cell: Dictionary = f.battle.ground.cells[flanker].duplicate()
 	BattleLines.release(f.battle, flanker)
 	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, []).has("error"))
 	assert_eq(f.battle.pending_round, pending, "a change of the line cannot rewrite an uncommitted round")
 	assert_eq(f.state.rng.to_dict(), draw)
-	f.battle.cells[flanker] = cell
+	f.battle.ground.cells[flanker] = cell
 	var restored := Drawn.roundtrip(f.state)
 	for state: GameState in [f.state, restored]:
 		Drawn.mend(state, spoilt)

@@ -150,7 +150,7 @@ static func __draw_hint(repo: DataRepository, state: GameState, battle: Battle) 
 	if unit == "" or not state.characters.get(by) is Character:
 		return
 	var martial := int((state.characters[by] as Character).skills.get("sk_martial", 50))
-	var spied := SpySystem.reported_near(repo, state, Vector2i(int(battle.spot.place_x_m), int(battle.spot.place_y_m)))
+	var spied := SpySystem.reported_near(repo, state, battle.at())
 	var right := state.rng.randi_range(0, 999) < BattleTactics.hint_permille(repo, martial, spied)
 	battle.conduct.hint = {"by": by, "unit": unit, "sure": BattleTactics.hint_sureness(repo, martial),
 		"tactic": BattleTactics.hinted(repo, battle.conduct.tactics[unit], __side_open(battle, unit), right, state.rng.randi_range(0, 999))}

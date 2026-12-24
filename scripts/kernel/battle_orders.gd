@@ -161,15 +161,9 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 			entry.morale = clampi(before + bonus, 0, 100)
 			result["effects"].append({"metric": "morale", "regiment": code, "delta": entry.morale - before,
 				"reason": Msg.make("army.warrant.reward_received")})
-		if battle.conduct.inspire_cooldown.is_empty():
-			battle.conduct.inspire_cooldown = {}
 		battle.conduct.inspire_cooldown[side] = state.absolute_day() + int(row["cooldown_days"])
-		if battle.conduct.inspire_until.is_empty():
-			battle.conduct.inspire_until = {}
 		battle.conduct.inspire_until[side] = state.absolute_day() + int(row["inspire_duration_days"])
 	else:
-		if battle.conduct.actions.is_empty():
-			battle.conduct.actions = {}
 		if action in ["hold", "attack"]:
 			for code: String in battle.units(side):
 				if not battle.flight.broken.has(code):   # no order turns back a unit that broke

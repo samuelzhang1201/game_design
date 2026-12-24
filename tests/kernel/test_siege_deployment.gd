@@ -261,7 +261,7 @@ func test_a_storm_forms_on_the_town_without_a_standoff() -> void:
 	assert_eq(Units.at_m(repo, s, guard), Play.town_m(repo, town), "the defender keeps his seat")
 	var battle := BattleSystem.battle_of(s, guard)
 	assert_not_null(battle)
-	assert_eq(battle.get("cells"), {})
+	assert_eq(battle.ground.cells, {})
 	assert_eq(battle.ground.joined_day, -1)
 	assert_true(Msg.is_blank(BattleDeployment.standing_off(repo, s, battle, first)))
 

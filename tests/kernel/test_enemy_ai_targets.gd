@@ -572,9 +572,9 @@ func test_one_broken_column_does_not_send_a_host_home() -> void:
 	var battle := Battle.from_dict({"id": 1, "att": columns.slice(0, 2), "def": [], "town": ""})
 	s.battles.append(battle)
 	assert_eq(EnemyAi.should_retreat(repo, s, host), "", "and the battle goes on")
-	battle["routed_side"] = "def"
+	battle.flight.routed_side = "def"
 	assert_eq(EnemyAi.should_retreat(repo, s, host), "", "or is won")
-	battle["routed_side"] = "att"
+	battle.flight.routed_side = "att"
 	assert_string_contains(EnemyAi.should_retreat(repo, s, host), "beaten", "its side is routed")
 
 

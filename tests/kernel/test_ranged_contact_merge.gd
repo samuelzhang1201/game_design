@@ -39,7 +39,7 @@ func _fixture(gap := 3300) -> Dictionary:
 		"actions": {"def": {"kind": "attack"}, "att": {"kind": "hold"}}})
 	var b := Battle.from_dict({"id": 2, "att": [p2], "def": [f2], "rounds": 3, "start_day": 0,
 		"town": "", "place_x_m": 1300, "place_y_m": 1000, "actions": {}})
-	state.battles = [a, b]
+	state.battles.assign([a, b])
 	for battle: Battle in state.battles:
 		BattleFormation.ensure(battle)
 		BattleRules.freeze(repo, state, battle)
@@ -128,9 +128,9 @@ func test_received_designated_task_cannot_authorize_other_field() -> void:
 
 func test_protected_withdrawal_reserve_and_captured_cannot_trigger_fire() -> void:
 	var f := _fixture()
-	f.b.parley.parties = {"att": [f.p1], "def": [f.f2]}
-	f.b.parley.agreed = {"safe_withdrawal": {"policy": "protect"}}
-	f.b.actions["def"] = {"kind": "retreat"}
+	f.b.talk.parley.parties = {"att": [f.p1], "def": [f.f2]}
+	f.b.talk.parley.agreed = {"safe_withdrawal": {"policy": "protect"}}
+	f.b.conduct.actions["def"] = {"kind": "retreat"}
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
 	var reserve := _fixture()
 	reserve.a["reserves"] = {reserve.p1: true}
@@ -184,17 +184,17 @@ func test_actual_merged_round_settles_once_through_either_alias() -> void:
 
 func test_target_source_restrained_agreement_bars_cross_field_pursuit() -> void:
 	var f := _fixture()
-	f.b.parley.parties = {"att": [f.p1], "def": [f.f2]}
-	f.b.parley.agreed = {"tactics": {"policy": "restrained"}}
-	f.b.actions["def"] = {"kind": "retreat"}
+	f.b.talk.parley.parties = {"att": [f.p1], "def": [f.f2]}
+	f.b.talk.parley.agreed = {"tactics": {"policy": "restrained"}}
+	f.b.conduct.actions["def"] = {"kind": "retreat"}
 	assert_eq(BattleMerge.day(f.repo, f.state), [])
 
 
 func test_target_source_protects_routed_unit_with_hold_side_order() -> void:
 	var f := _fixture()
-	f.b.parley.parties = {"att": [f.p1], "def": [f.f2]}
-	f.b.parley.agreed = {"safe_withdrawal": {"policy": "protect"}}
-	f.b.actions["def"] = {"kind": "hold"}
-	f.b["routed_side"] = "def"
+	f.b.talk.parley.parties = {"att": [f.p1], "def": [f.f2]}
+	f.b.talk.parley.agreed = {"safe_withdrawal": {"policy": "protect"}}
+	f.b.conduct.actions["def"] = {"kind": "hold"}
+	f.b.flight.routed_side = "def"
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.b, f.f2).kind, "retreat")
 	assert_eq(BattleMerge.day(f.repo, f.state), [], "Protected actual retreat cannot trigger cross-field fire")

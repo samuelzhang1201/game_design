@@ -127,7 +127,7 @@ func test_merged_battle_keeps_its_duel_and_offers_no_second() -> void:
 	var formed := {}
 	for code: String in gone["att"] + gone["def"]:
 		formed[code] = s.absolute_day()
-	gone["formed_day"] = formed
+	gone.ground.formed_day = formed
 	var crown := BattleParley.crown_side(s, gone)
 	var at := Units.at_m(repo, s, String(gone[crown][0]))
 	s.king_state["x_m"] = at.x
@@ -139,7 +139,7 @@ func test_merged_battle_keeps_its_duel_and_offers_no_second() -> void:
 	var choice := String(offer.decision["choices"][0])
 	var answer := BattleParley.choose(repo, s, String(offer.decision["token"]), choice)
 	assert_eq(answer.status, "accepted")
-	var rites: Dictionary = gone["rites"].duplicate(true)
+	var rites: Dictionary = gone.talk.rites.duplicate(true)
 	BattleMerge.fold_battles(repo, s, survivor, gone)
 	assert_eq(s.battles.size(), 1)
 	assert_eq(survivor.talk.rites, rites, "the merged battle keeps the duel")

@@ -72,6 +72,8 @@ static func ensure_parties(battle: Battle) -> void:
 ## Every agreement the battle carries: its own, then each absorbed source's (in id order).
 static func _agreements(battle: Battle) -> Array:
 	var out: Array = []
+	if battle == null:
+		return out
 	if not battle.talk.parley.is_empty():
 		out.append(__with_parties(battle))
 	var ids: Array = (battle.sources as Dictionary).keys()

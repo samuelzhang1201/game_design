@@ -18,7 +18,7 @@ func before_each() -> void:
 	state.world[MilitaryPopulation.path(province, "rural_population")] = 1000
 	_add_unit("source", realm, 3, "noble")
 	_add_unit("holder", repo.resolve_realm("raider_realm"), 20, "commoner")
-	state.battles = [Battle.from_dict({"id": 52, "att": ["holder"], "def": ["source"], "town": "", "place_x_m": 0, "place_y_m": 0})]
+	state.battles.assign([Battle.from_dict({"id": 52, "att": ["holder"], "def": ["source"], "town": "", "place_x_m": 0, "place_y_m": 0})])
 	var c := Character.new()
 	c.id = "h1"
 	c.family_name = "Harrow"

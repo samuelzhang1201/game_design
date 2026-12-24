@@ -3,8 +3,6 @@ extends RefCounted
 
 ## First entry owns the baseline even if a reinforcement leaves and rejoins.
 static func enroll(state: GameState, battle: Battle, code: String, side: String) -> void:
-	if battle.book.personnel_entries.is_empty():
-		battle.book.personnel_entries = {}
 	for id: String in UnitRoster.cohort_ids_of(state, code):
 		if battle.book.personnel_entries.has(id):
 			var previous: Dictionary = battle.book.personnel_entries[id]
@@ -26,8 +24,6 @@ static func enroll(state: GameState, battle: Battle, code: String, side: String)
 			counts[status] = cohort.count_of(status)
 		battle.book.personnel_entries[id] = {"unit_code": code, "side": side, "counts": counts,
 			"identity": cohort.identity, "person_id": cohort.person_id}
-	if battle.book.unit_entries.is_empty():
-		battle.book.unit_entries = {}
 	if not battle.book.unit_entries.has(code):
 		var who := identity(state, code)
 		battle.book.unit_entries[code] = {"code": code, "side": side, "label": who.label, "realm": who.realm,

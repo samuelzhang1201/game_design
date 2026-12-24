@@ -23,7 +23,7 @@ func _fixture(apart_m := 4000) -> Dictionary:
 	_stand(f, f.enemy, Vector2i.ZERO)
 	f["battle"] = Battle.from_dict({"id": 9446, "att": [f.a], "def": [f.enemy], "rounds": 0,
 		"town": "", "place_x_m": 0, "place_y_m": 0, "actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}})
-	state.battles = [f.battle]
+	state.battles.assign([f.battle])
 	BattleFormation.ensure(f.battle)
 	BattleDeployment.choose_ground(repo, state, f.battle)
 	return f

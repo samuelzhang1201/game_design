@@ -44,7 +44,7 @@ func _field(ours: int, theirs: int, town := "") -> Dictionary:
 	for side: String in BattleSystem.SIDES:
 		for code: String in battle[side]:
 			BattleBreak.bring(battle, side, code)
-	s.battles = [battle]
+	s.battles.assign([battle])
 	BattleRules.freeze(repo, s, battle)
 	BattleFormation.ensure(battle)
 	BattleDeployment.choose_ground(repo, s, battle)
@@ -95,7 +95,7 @@ func test_one_draw_a_pair() -> void:
 func test_an_even_pair_settles_in_about_four_rounds() -> void:
 	var f := _field(1, 1)
 	var rounds := 0
-	while not f["battle"].has("routed_side") and rounds < 12:
+	while not f["battle"].flight.routed_side != "" and rounds < 12:
 		rounds += _rounds(_day(f)).size()
 	assert_between(rounds, 3, 6)
 
@@ -122,10 +122,10 @@ func test_a_unit_breaks_alone_at_20() -> void:
 	Regiment.edit_of(f["state"], f["ours"][1]).morale = 21
 	Regiment.edit_of(f["state"], weak).morale = 20
 	_day(f)
-	assert_eq(f["battle"]["broken"].keys(), [weak], "21 stands")
+	assert_eq(f["battle"].flight.broken.keys(), [weak], "21 stands")
 	assert_true(BattleLines.cell_of(f["battle"], weak).is_empty())
 	assert_eq(Units.record(f["state"], weak).tie.withdrawal_cause, "rout")
-	assert_false(f["battle"].has("routed_side"), "one of three is not half")
+	assert_false(f["battle"].flight.routed_side != "", "one of three is not half")
 
 
 func test_a_reserve_stands_in_its_cell_the_next_day() -> void:
@@ -147,22 +147,22 @@ func test_a_reserve_stands_in_its_cell_the_next_day() -> void:
 func test_beaten_at_half() -> void:
 	for row: Array in [[1, 1, true], [2, 1, true], [3, 1, false], [3, 2, true], [6, 2, false], [6, 3, true]]:
 		var f := _field(row[0], 1)
-		f["battle"]["broken"] = {}
+		f["battle"].flight.broken = {}
 		for i: int in int(row[1]):
-			f["battle"]["broken"][f["ours"][i]] = 1
+			f["battle"].flight.broken[f["ours"][i]] = 1
 		assert_eq(BattleBreak.beaten(repo, f["state"], f["battle"], "def"), row[2], "%d of %d broken" % [row[1], row[0]])
 
 
 func test_those_who_left_on_an_order_are_not_broken() -> void:
 	var f := _field(3, 1)
 	f["battle"]["def"] = [f["ours"][0]]
-	assert_eq(f["battle"]["brought"]["def"].size(), 3)
+	assert_eq(f["battle"].flight.brought["def"].size(), 3)
 	assert_false(BattleBreak.beaten(repo, f["state"], f["battle"], "def"))
 
 
 func test_beaten_when_the_front_is_empty_and_no_reserve() -> void:
 	var f := _field(3, 1)
-	f["battle"]["broken"] = {f["ours"][0]: 1}
+	f["battle"].flight.broken = {f["ours"][0]: 1}
 	for code: String in f["ours"]:
 		Regiment.edit_of(f["state"], code).tie.battle_retreat = true
 	assert_true(BattleBreak.beaten(repo, f["state"], f["battle"], "def"), "one of three broke, the others leave")
@@ -176,8 +176,8 @@ func test_both_beaten_routs_the_weaker_side_once() -> void:
 			Regiment.edit_of(f["state"], f[side][0]).morale = 0
 			Personnel.replace(repo, f["state"], f[side][1], row[0] if side == "ours" else row[1])
 		_day(f)
-		assert_eq(f["battle"]["broken"].size(), 2)
-		assert_eq(String(f["battle"]["routed_side"]), row[2], "ours %d, theirs %d still stand" % [row[0], row[1]])
+		assert_eq(f["battle"].flight.broken.size(), 2)
+		assert_eq(String(f["battle"].flight.routed_side), row[2], "ours %d, theirs %d still stand" % [row[0], row[1]])
 
 
 func test_a_hungry_unit_holds_the_rest_attack() -> void:
@@ -220,7 +220,7 @@ func test_a_storm_and_a_pursuit_are_not_capped() -> void:
 	f["battle"]["town"] = "burg_1"
 	assert_false(BattleBreak.draw_due(repo, f["state"], f["battle"]))
 	f["battle"]["town"] = ""
-	f["battle"]["routed_side"] = "def"
+	f["battle"].flight.routed_side = "def"
 	assert_false(BattleBreak.draw_due(repo, f["state"], f["battle"]))
 
 
@@ -250,7 +250,7 @@ func test_a_beaten_unit_leaves_the_battle_at_its_refuge() -> void:
 	var code := String(f["theirs"][0])
 	Regiment.edit_of(s, code).morale = 0
 	_day(f)
-	assert_eq(String(f["battle"]["routed_side"]), "att")
+	assert_eq(String(f["battle"].flight.routed_side), "att")
 	var entry := Regiment.edit_of(s, code)
 	var foe := Units.at_m(repo, s, f["ours"][0])
 	entry.order = ArmySystem.ORDER_GARRISON
@@ -355,4 +355,4 @@ func test_worn_friends_nearby_do_not_lose_the_battle_for_fresh_units() -> void:
 		_foot(f["state"], worn[i], AT + Vector2i(-5500, i * 100))
 		Regiment.edit_of(f["state"], worn[i]).morale = 20
 	_day(f)
-	assert_false(f["battle"].has("routed_side"), "nobody has lost a man")
+	assert_false(f["battle"].flight.routed_side != "", "nobody has lost a man")
