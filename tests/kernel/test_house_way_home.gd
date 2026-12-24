@@ -128,7 +128,7 @@ func test_a_regiment_cut_off_goes_round_the_enemy_in_its_road_and_gets_home() ->
 func test_with_no_town_in_reach_it_stands_where_it_was_stopped() -> void:
 	for town: String in TownStores.realm_towns(data, s):
 		if town != HouseLevies.home_town(data, s, code):
-			s.occupations[town] = {"town": town, "occupier": data.resolve_realm("raider_realm"), "cells": {}, "host": ""}
+			s.occupations[town] = Occupation.from_dict({"town": town, "occupier": data.resolve_realm("raider_realm"), "cells": {}, "host": ""})
 	_days_until(func() -> bool: return s.regiments[code].has("cut_off"), 5)
 	assert_eq(Msg.key_of(_letters()[0]["facts"][0]["text"]), "letter.cut_off.waits_here")
 	var here := Units.at_m(data, s, code)

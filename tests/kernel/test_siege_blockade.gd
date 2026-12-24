@@ -53,7 +53,7 @@ func _foreign() -> Dictionary:
 	_made_routes(town)
 	var unit := String(Play.land_regiments(repo)[0])
 	Play.place(repo, s, unit, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
-	var id := SiegeRecord.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
+	var id := Siege.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
 	return {"s": s, "town": town, "id": id, "unit": unit}
 
 
@@ -87,25 +87,25 @@ func test_entries_by_route_and_share() -> void:
 	assert_eq(entries.keys().size(), 4, "three routes and the countryside")
 	var shares := {}
 	for e: String in entries:
-		shares[e] = int(entries[e]["inflow_share"])
-		assert_eq(String(entries[e]["closed_by"]), "", "all open")
+		shares[e] = entries[e].inflow_share
+		assert_eq(entries[e].closed_by, "", "all open")
 	assert_eq(shares, {"zz_road": 333, "zz_trail": 167, "zz_sea": 250, SiegeBlockade.COUNTRYSIDE: 250})
 	var b: Dictionary = repo.burgs[town]
 	var tp := Vector2(float(b["x"]), float(b["y"]))
 	var px := float(repo.bal("siege_entry_km")) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
 	var road := ArmyRoute.pack_to_metres(repo, tp + Vector2(px, 0))
-	assert_eq([int(entries["zz_road"]["x_m"]), int(entries["zz_road"]["y_m"])], [road.x, road.y],
+	assert_eq([entries["zz_road"].x_m, entries["zz_road"].y_m], [road.x, road.y],
 		"siege_entry_km along the road from the town")
 	var trail := ArmyRoute.pack_to_metres(repo, tp + Vector2(0, px))
-	assert_eq([int(entries["zz_trail"]["x_m"]), int(entries["zz_trail"]["y_m"])], [trail.x, trail.y],
+	assert_eq([entries["zz_trail"].x_m, entries["zz_trail"].y_m], [trail.x, trail.y],
 		"measured from the trail's end at the town, though it is drawn into it")
 	var home := ArmyGround.town_point_m(repo, town)
-	assert_eq([int(entries[SiegeBlockade.COUNTRYSIDE]["x_m"]), int(entries[SiegeBlockade.COUNTRYSIDE]["y_m"])],
+	assert_eq([entries[SiegeBlockade.COUNTRYSIDE].x_m, entries[SiegeBlockade.COUNTRYSIDE].y_m],
 		[home.x, home.y], "the countryside at the town")
 	repo.routes.clear()
 	var alone := SiegeBlockade.entries_of(repo, town)
 	assert_eq(alone.keys(), [SiegeBlockade.COUNTRYSIDE], "no route: the countryside alone")
-	assert_eq(int(alone[SiegeBlockade.COUNTRYSIDE]["inflow_share"]), 1000)
+	assert_eq(alone[SiegeBlockade.COUNTRYSIDE].inflow_share, 1000)
 	assert_not_null(s)
 
 
@@ -119,19 +119,19 @@ func test_too_few_men_close_no_entry() -> void:
 	# the unit's men are short of one entry's need: the town keeps every share
 	repo.balance["siege_blockade_men_per_entry"] = fit + 1
 	SiegeBlockade.close(repo, s, f["id"])
-	var rec: Dictionary = s.sieges[f["id"]]
-	assert_eq(SiegeBlockade.open_share(rec), 1000, "nothing closed")
+	var rec: Siege = s.sieges[f["id"]]
+	assert_eq(rec.open_share(), 1000, "nothing closed")
 	# just enough for one: the largest entry (the road, 333) closes, no more
 	repo.balance["siege_blockade_men_per_entry"] = fit
 	SiegeBlockade.close(repo, s, f["id"])
-	var entries: Dictionary = rec["entries"]
-	assert_eq(String(entries["zz_road"]["closed_by"]), String(f["unit"]), "the road, by its unit")
+	var entries := rec.entries
+	assert_eq(entries["zz_road"].closed_by, String(f["unit"]), "the road, by its unit")
 	for e: String in ["zz_trail", "zz_sea", SiegeBlockade.COUNTRYSIDE]:
-		assert_eq(String(entries[e]["closed_by"]), "", e + " open")
-	assert_eq(SiegeBlockade.open_share(rec), 667, "1000 − 333")
+		assert_eq(entries[e].closed_by, "", e + " open")
+	assert_eq(rec.open_share(), 667, "1000 − 333")
 	var at := Units.at_m(repo, s, f["unit"])
 	var reach := int(repo.bal("siege_entry_reach_m"))
-	assert_true(MarchClearance.dist2(at, Vector2i(int(entries["zz_road"]["x_m"]), int(entries["zz_road"]["y_m"]))) \
+	assert_true(MarchClearance.dist2(at, Vector2i(entries["zz_road"].x_m, entries["zz_road"].y_m)) \
 		<= reach * reach, "the unit camps at its entry")
 	assert_true(SiegeSystem.deployed_at(repo, s, f["unit"], f["town"]), "and still besieges the town")
 
@@ -149,18 +149,20 @@ func test_a_held_entry_stays_with_its_unit() -> void:
 		var swap := held
 		held = early
 		early = swap
-		s.sieges[f["id"]]["units"] = [held]
+		var staged := Siege.edit_of(s, f["id"])
+		staged.touch()
+		staged.units.assign([held])
 		Play.place(repo, s, held, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
 		Play.place(repo, s, f["unit"], Play.town_m(repo, town) + Vector2i(0, 400000), ArmySystem.ORDER_STANDBY)
 	repo.balance["siege_blockade_men_per_entry"] = mini(ArmySystem.fit_count(repo, s, held), ArmySystem.fit_count(repo, s, early))
 	SiegeBlockade.close(repo, s, f["id"])
-	var entries: Dictionary = s.sieges[f["id"]]["entries"]
-	assert_eq(String(entries["zz_road"]["closed_by"]), held, "the road, by the first unit there")
+	var entries: Dictionary[String, Siege.Entry] = s.sieges[f["id"]].entries
+	assert_eq(entries["zz_road"].closed_by, held, "the road, by the first unit there")
 	Play.place(repo, s, early, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
-	SiegeRecord.open_units(repo, s, town, repo.resolve_realm("player_realm"), [early], "task_test")
+	Siege.open_units(repo, s, town, repo.resolve_realm("player_realm"), [early], "task_test")
 	SiegeBlockade.close(repo, s, f["id"])
-	assert_eq(String(entries["zz_road"]["closed_by"]), held, "the arrival sorting first does not take it over")
-	assert_eq(String(entries[SiegeBlockade.COUNTRYSIDE]["closed_by"]), early, "the arrival closes the next entry")
+	assert_eq(entries["zz_road"].closed_by, held, "the arrival sorting first does not take it over")
+	assert_eq(entries[SiegeBlockade.COUNTRYSIDE].closed_by, early, "the arrival closes the next entry")
 
 
 func test_a_sea_entry_never_closes() -> void:
@@ -170,11 +172,11 @@ func test_a_sea_entry_never_closes() -> void:
 	var units: Array = Play.land_regiments(repo).slice(0, 4)
 	for c: String in units:
 		Play.place(repo, s, c, Play.town_m(repo, f["town"]), ArmySystem.ORDER_GARRISON)
-	SiegeRecord.open_units(repo, s, f["town"], repo.resolve_realm("player_realm"), units, "task_test")
+	Siege.open_units(repo, s, f["town"], repo.resolve_realm("player_realm"), units, "task_test")
 	SiegeBlockade.close(repo, s, f["id"])
-	var rec: Dictionary = s.sieges[f["id"]]
-	assert_eq(String(rec["entries"]["zz_sea"]["closed_by"]), "", "the sea stays open")
-	assert_eq(SiegeBlockade.open_share(rec), 250, "the port keeps its sea share")
+	var rec: Siege = s.sieges[f["id"]]
+	assert_eq(rec.entries["zz_sea"].closed_by, "", "the sea stays open")
+	assert_eq(rec.open_share(), 250, "the port keeps its sea share")
 
 
 func test_relief_requires_an_open_route() -> void:
@@ -182,21 +184,21 @@ func test_relief_requires_an_open_route() -> void:
 	var s: GameState = f["s"]
 	repo.balance["siege_blockade_men_per_entry"] = ArmySystem.fit_count(repo, s, f["unit"])
 	SiegeBlockade.close(repo, s, f["id"])
-	var rec: Dictionary = s.sieges[f["id"]]
-	assert_eq(SiegeBlockade.open_share(rec), 667)
+	var rec: Siege = s.sieges[f["id"]]
+	assert_eq(rec.open_share(), 667)
 	# a relief column of the town's kingdom comes up beside the entry: flags on
 	# the horizon reopen nothing
 	var relief := String(EnemyAi.live_regiments(repo, s, Play.host(repo, "main"))[0])
-	var road := Vector2i(int(rec["entries"]["zz_road"]["x_m"]), int(rec["entries"]["zz_road"]["y_m"]))
+	var road := Vector2i(rec.entries["zz_road"].x_m, rec.entries["zz_road"].y_m)
 	Play.place(repo, s, relief, road + Vector2i(1000, 0), ArmySystem.ORDER_GARRISON)
 	SiegeBlockade.close(repo, s, f["id"])
-	assert_eq(String(rec["entries"]["zz_road"]["closed_by"]), String(f["unit"]), "still closed")
-	assert_eq(SiegeBlockade.open_share(rec), 667)
+	assert_eq(rec.entries["zz_road"].closed_by, String(f["unit"]), "still closed")
+	assert_eq(rec.open_share(), 667)
 	# only when the closing unit is driven off (it falls back) does the road open
 	s.regiments[f["unit"]]["disengaging"] = 1
 	SiegeBlockade.close(repo, s, f["id"])
-	assert_eq(String(rec["entries"]["zz_road"]["closed_by"]), "", "reopened")
-	assert_eq(SiegeBlockade.open_share(rec), 1000)
+	assert_eq(rec.entries["zz_road"].closed_by, "", "reopened")
+	assert_eq(rec.open_share(), 1000)
 
 
 ## --- a foreign town's food and hunger ---------------------------------------------
@@ -205,7 +207,7 @@ func test_a_foreign_town_opens_with_its_stores_and_starves() -> void:
 	var f := _foreign()
 	var s: GameState = f["s"]
 	var town: String = f["town"]
-	var rec: Dictionary = s.sieges[f["id"]]
+	var rec: Siege = s.sieges[f["id"]]
 	var defs := SiegeSystem.defenders_of(repo, s, town)
 	assert_false(defs.is_empty(), "the town has defenders")
 	var ration := 0
@@ -216,14 +218,15 @@ func test_a_foreign_town_opens_with_its_stores_and_starves() -> void:
 	var need := ration + civil
 	assert_eq(SiegeBlockade.need(repo, s, town), need, "the defenders' ration and the people's")
 	var days := int(repo.siege_tactics[TownMilitia.works_of_town(repo, town)]["stores_days"])
-	assert_eq(int(rec["stores"]), need * days, "need × stores_days by works at open")
+	assert_eq(rec.stores, need * days, "need × stores_days by works at open")
 	repo.balance["siege_blockade_men_per_entry"] = ArmySystem.fit_count(repo, s, f["unit"])
-	var before := int(rec["stores"])
+	var before := rec.stores
 	SiegeBlockade.day(repo, s, f["id"])
 	@warning_ignore("integer_division")
-	assert_eq(int(rec["stores"]), maxi(0, before - need + need * 667 / 1000), "the day: the road closed")
+	rec = s.sieges[f["id"]]
+	assert_eq(rec.stores, maxi(0, before - need + need * 667 / 1000), "the day: the road closed")
 	assert_false(SiegeSystem.starving(repo, s, town))
-	rec["stores"] = 0
+	Siege.edit_of(s, f["id"]).set_stores(0)
 	var morale := {}
 	for c: String in defs:
 		morale[c] = int(s.foes[c]["morale"])
@@ -243,12 +246,12 @@ func test_a_starving_town_yields_under_quarter() -> void:
 	for c: String in defs:
 		men += ArmySystem.living_count(repo, s, c)
 		s.foes[c]["morale"] = 10
-	s.sieges[f["id"]]["stores"] = 0
+	Siege.edit_of(s, f["id"]).set_stores(0)
 	var events := SiegeSystem.settle_day(repo, s)
 	var taken := events.filter(func(e: Dictionary) -> bool: return String(e.get("kind", "")) == "siege_ours_taken")
 	assert_eq(taken.size(), 1, "the town is handed over")
 	assert_eq(int(taken[0].get("yielded", 0)), 1, "by hunger")
-	assert_eq(String(s.occupations[town]["occupier"]), repo.resolve_realm("player_realm"))
+	assert_eq(s.occupations[town].occupier, repo.resolve_realm("player_realm"))
 	var held := 0
 	for b: String in s.prisoner_batches:
 		if String(s.prisoner_batches[b]["holder_code"]) == String(f["unit"]):
@@ -263,7 +266,7 @@ func test_no_yield_under_refused_quarter() -> void:
 	var town: String = f["town"]
 	for c: String in SiegeSystem.defenders_of(repo, s, town):
 		s.foes[c]["morale"] = 10
-	s.sieges[f["id"]]["stores"] = 0
+	Siege.edit_of(s, f["id"]).set_stores(0)
 	s.law_in_force["unit:" + String(f["unit"])] = {"quarter": {"value": "refuse", "decree_id": 1}}
 	assert_eq(LawSystem.value(repo, s, "quarter", f["unit"]), "refuse")
 	SiegeSystem.settle_day(repo, s)
@@ -307,7 +310,7 @@ func _crown_besieged() -> Dictionary:
 	s.day += 1
 	EnemyAi.step_day(repo, s)
 	assert_true(SiegeSystem.besieged(repo, s, town), "the depot is besieged")
-	var id := SiegeRecord.of_town(s, town)
+	var id := Siege.of_town(s, town)
 	SiegeBlockade.ensure(repo, s, id)
 	return {"s": s, "town": town, "host": host, "first": first, "guard": guard, "id": id}
 
@@ -316,11 +319,11 @@ func test_a_crown_towns_month_comes_in_by_its_open_share() -> void:
 	var c := _crown_besieged()
 	var s: GameState = c["s"]
 	var town: String = c["town"]
-	var rec: Dictionary = s.sieges[c["id"]]
-	var entries: Dictionary = rec["entries"]
-	entries[SiegeBlockade.COUNTRYSIDE]["closed_by"] = c["first"]
-	var share := 1000 - int(entries[SiegeBlockade.COUNTRYSIDE]["inflow_share"])
-	assert_eq(SiegeBlockade.open_share(rec), share)
+	var rec: Siege = s.sieges[c["id"]]
+	Siege.edit_of(s, c["id"]).close_entries({SiegeBlockade.COUNTRYSIDE: c["first"]})
+	rec = s.sieges[c["id"]]
+	var share := 1000 - rec.entries[SiegeBlockade.COUNTRYSIDE].inflow_share
+	assert_eq(rec.open_share(), share)
 	var outside := TownStores.nearest_unbesieged(repo, s, town)
 	assert_ne(outside, town, "another realm town takes what is kept out")
 	var inflow := TownStores.month_inflow(repo, s)
@@ -343,18 +346,20 @@ func test_a_line_is_cut_only_through_a_closed_entry() -> void:
 	var c := _crown_besieged()
 	var s: GameState = c["s"]
 	var town: String = c["town"]
-	var rec: Dictionary = s.sieges[c["id"]]
+	var rec: Siege = s.sieges[c["id"]]
 	var home := ArmyGround.town_point_m(repo, town)
 	var point := home + Vector2i(3000, 0)
-	rec["entries"] = {"zz_road": {"group": "roads", "x_m": point.x, "y_m": point.y, "inflow_share": 700, "closed_by": ""},
-		SiegeBlockade.COUNTRYSIDE: {"group": SiegeBlockade.COUNTRYSIDE, "x_m": home.x, "y_m": home.y,
-			"inflow_share": 300, "closed_by": c["first"]}}
+	var ways: Dictionary[String, Siege.Entry] = {"zz_road": Siege.Entry.make("roads", point, 700),
+		SiegeBlockade.COUNTRYSIDE: Siege.Entry.make(SiegeBlockade.COUNTRYSIDE, home, 300)}
+	var staged := Siege.edit_of(s, c["id"])
+	staged.set_blockade(ways, staged.stores)
+	staged.close_entries({SiegeBlockade.COUNTRYSIDE: c["first"]})
 	var p := ArmyRoute.metres_to_pack(repo, point)
 	var through := PackedVector2Array([p + Vector2(0, -1), p + Vector2(0, 1), ArmyRoute.metres_to_pack(repo, home)])
 	assert_eq(ArmyGround.garrison_town(repo, s, c["guard"]), town, "the guard garrisons it")
 	assert_true(SupplyLines.siege_cut(repo, s, c["guard"], through).is_empty(),
 		"a closed countryside cuts no road, an open road lets the line through")
-	rec["entries"]["zz_road"]["closed_by"] = c["first"]
+	Siege.edit_of(s, c["id"]).close_entries({"zz_road": c["first"], SiegeBlockade.COUNTRYSIDE: c["first"]})
 	var cut := SupplyLines.siege_cut(repo, s, c["guard"], through)
 	assert_false(cut.is_empty(), "the road's closed entry cuts it")
 	assert_eq(cut["at"], p, "at the entry")
@@ -368,9 +373,9 @@ func test_a_record_round_trips_its_blockade() -> void:
 	repo.balance["siege_blockade_men_per_entry"] = ArmySystem.fit_count(repo, s, f["unit"])
 	SiegeBlockade.day(repo, s, f["id"])
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	var rec: Dictionary = back.sieges[f["id"]]
-	assert_eq(SiegeBlockade.open_share(rec), 667)
-	assert_eq(int(rec["stores"]), int(s.sieges[f["id"]]["stores"]))
+	var rec: Siege = back.sieges[f["id"]]
+	assert_eq(rec.open_share(), 667)
+	assert_eq(rec.stores, s.sieges[f["id"]].stores)
 	var floats: Array = []
-	Play.floats_in(s.sieges, "sieges", floats)
+	Play.floats_in(GameState.decode_values(s.to_dict()["sieges"]), "sieges", floats)
 	assert_eq(floats, [], "whole numbers")

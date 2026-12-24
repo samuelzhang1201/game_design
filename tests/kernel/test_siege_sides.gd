@@ -73,7 +73,7 @@ func _occupied() -> Dictionary:
 	var before := {}
 	for cell: int in SiegeSystem.taken_cells(repo, s, town):
 		before[cell] = MapManors.owner_of(repo, s, cell)
-	SiegeRecord.ensure_for(repo, s, main)["progress"] = 1000
+	Siege.ensure_for(repo, s, main).set_progress(1000)
 	SiegeSystem.settle_day(repo, s, [])
 	assert_eq(String(mind["mode"]), "HOLD", "the host holds the town")
 	Play.place(repo, s, g, away, ArmySystem.ORDER_STANDBY)   # the garrison that marched out, gone
@@ -83,7 +83,7 @@ func _occupied() -> Dictionary:
 ## A crown unit stationed at `town` under a crown record: the record's id.
 func _crown_besieges(s: GameState, town: String, unit: String) -> String:
 	Play.place(repo, s, unit, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
-	return SiegeRecord.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
+	return Siege.open_units(repo, s, town, repo.resolve_realm("player_realm"), [unit], "task_test")
 
 
 ## --- the occupation ---------------------------------------------------------
@@ -95,12 +95,12 @@ func test_capture_writes_one_occupation() -> void:
 	var raider := repo.resolve_realm("raider_realm")
 	var player := repo.resolve_realm("player_realm")
 	assert_true(s.occupations.has(town), "the town is occupied")
-	var occ: Dictionary = s.occupations[town]
-	assert_eq(String(occ["occupier"]), raider)
-	assert_eq(String(occ["from"]), player)
-	assert_eq(String(occ["host"]), f.main)
-	assert_eq(occ["by"], SiegeSystem.host_label(repo, s, f.main))
-	var cells: Dictionary = occ["cells"]
+	var occ: Occupation = s.occupations[town]
+	assert_eq(occ.occupier, raider)
+	assert_eq(occ.from, player)
+	assert_eq(occ.host, f.main)
+	assert_eq(occ.by, SiegeSystem.host_label(repo, s, f.main))
+	var cells := occ.cells
 	assert_eq(cells.size(), (f.before as Dictionary).size(), "every taken manor kept")
 	for cell: int in f.before:
 		assert_eq(String(cells.get(str(cell), "")), String(f.before[cell]), "manor %d's house before" % cell)
@@ -116,17 +116,17 @@ func test_old_mind_occupation_migrates_once() -> void:
 	var f := _occupied()
 	var s: GameState = f.s
 	var town: String = f.town
-	var occ: Dictionary = (s.occupations[town] as Dictionary).duplicate(true)
+	var occ := s.occupations[town].to_dict()
 	var mind: Dictionary = s.ai_hosts[f.main]
 	mind["occupied"] = (occ["cells"] as Dictionary).duplicate()
 	mind["occupied_house"] = occ["house"]
 	s.occupations.clear()
-	SiegeRecord.migrate(repo, s)
-	assert_eq(s.occupations, {town: occ}, "the mind's occupation, as capture writes it")
+	Siege.migrate(repo, s)
+	assert_eq(StateRecord.save_table(s.occupations), {town: occ}, "the mind's occupation, as capture writes it")
 	assert_false(mind.has("occupied") or mind.has("occupied_house"), "the old keys go")
 	assert_true(s.military_migration.has("occupation"), "logged")
-	SiegeRecord.migrate(repo, s)
-	assert_eq(s.occupations, {town: occ}, "a second run changes nothing")
+	Siege.migrate(repo, s)
+	assert_eq(StateRecord.save_table(s.occupations), {town: occ}, "a second run changes nothing")
 
 
 func test_reserve_leaving_does_not_free_the_town() -> void:
@@ -151,11 +151,11 @@ func test_crown_record_day_gain_is_the_shared_formula() -> void:
 	var town: String = f.town
 	var unit: String = f.crown
 	var id := _crown_besieges(s, town, unit)
-	var rec: Dictionary = s.sieges[id]
-	assert_eq(String(rec["attacker"]), repo.resolve_realm("player_realm"))
-	assert_eq(String(rec["defender"]), repo.resolve_realm("raider_realm"), "the occupier defends")
-	assert_eq(rec["units"], [unit])
-	assert_eq(rec["hosts"], [])
+	var rec: Siege = s.sieges[id]
+	assert_eq(rec.attacker, repo.resolve_realm("player_realm"))
+	assert_eq(rec.defender, repo.resolve_realm("raider_realm"), "the occupier defends")
+	assert_eq(rec.units, [unit])
+	assert_eq(rec.hosts, [])
 	assert_eq(SiegeSystem.stationed(repo, s, id), [unit], "the crown's unit stands at the town")
 	var foes := SiegeSystem.defenders_of(repo, s, town)
 	assert_eq(foes, EnemyAi.live_regiments(repo, s, f.main), "the occupying host's columns defend it")
@@ -176,8 +176,8 @@ func test_crown_record_day_gain_is_the_shared_formula() -> void:
 		assert_eq(int(days[0]["attack"]), a)
 		assert_eq(int(days[0]["defend"]), d)
 		assert_eq(int(days[0]["gain"]), gain)
-	assert_eq(int(rec["progress"]), gain)
-	assert_eq(int(rec["days"]), 1)
+	assert_eq(rec.progress, gain)
+	assert_eq(rec.days, 1)
 	assert_eq(SiegeSystem.news(ev).filter(func(e: Dictionary) -> bool:
 		return String(e["kind"]).begins_with("siege_ours_")), [], "no letter of the crown's own yet")
 
@@ -186,12 +186,13 @@ func test_crown_record_has_no_assault_timer() -> void:
 	var f := _occupied()
 	var s: GameState = f.s
 	var id := _crown_besieges(s, f.town, f.crown)
-	var rec: Dictionary = s.sieges[id]
-	rec["days"] = int(repo.bal("siege_assault_days")) - 1
+	var rec: Siege = s.sieges[id]
+	rec.touch()
+	rec.days = int(repo.bal("siege_assault_days")) - 1
 	SiegeSystem.settle_day(repo, s, [])
-	assert_eq(int(rec["days"]), int(repo.bal("siege_assault_days")))
-	assert_eq(int(rec["assault_due"]), 0, "no assault without an order")
-	assert_eq(int(rec["assault"]), 0)
+	assert_eq(rec.days, int(repo.bal("siege_assault_days")))
+	assert_false(rec.assault_due, "no assault without an order")
+	assert_false(rec.assault)
 
 
 ## --- the fall, both ways ----------------------------------------------------
@@ -201,7 +202,7 @@ func test_foe_held_town_is_retaken_through_the_shared_path() -> void:
 	var s: GameState = f.s
 	var town: String = f.town
 	var id := _crown_besieges(s, town, f.crown)
-	s.sieges[id]["progress"] = 1000
+	Siege.edit_of(s, id).set_progress(1000)
 	var ev := SiegeSystem.settle_day(repo, s, [])
 	var back := "liberated: %s's royal army retook %s from %s" % [repo.realm_label("player_realm"), _label(town),
 		Words.text(repo, s, SiegeSystem.host_label(repo, s, f.main))]
@@ -209,7 +210,7 @@ func test_foe_held_town_is_retaken_through_the_shared_path() -> void:
 		assert_eq(MapManors.owner_of(repo, s, cell), String(f.before[cell]), "manor %d back to its house" % cell)
 		assert_eq(_last_reason(s, cell), back, "the liberation's reason")
 	assert_false(s.occupations.has(town), "no longer occupied")
-	assert_eq(SiegeRecord.of_town(s, town), "", "the siege is over")
+	assert_eq(Siege.of_town(s, town), "", "the siege is over")
 	assert_true(EnemyTargets.target_held(repo, s, "town", town), "the crown's again")
 	assert_eq(String(s.ai_hosts[f.main]["mode"]), "RETREAT", "the occupier goes home")
 	assert_eq(ev.filter(func(e: Dictionary) -> bool:
@@ -260,8 +261,8 @@ func test_crown_occupation_and_liberation_reasons() -> void:
 		assert_eq(MapManors.owner_of(repo, s, cell), MapManors.crown(s), "manor %d to the crown's house" % cell)
 		assert_eq(_last_reason(s, cell), taken)
 	assert_eq(SiegeSystem.holder_of(repo, s, town), player, "the crown occupies it")
-	assert_eq(String(s.occupations[town]["from"]), raider)
-	assert_eq(String(s.occupations[town]["host"]), "")
+	assert_eq(s.occupations[town].from, raider)
+	assert_eq(s.occupations[town].host, "")
 	assert_eq(MapOwnership.owner_of(repo, s, String(repo.burgs[town]["province_code"])), raider, "no province moves")
 	assert_eq(_of(SiegeSystem.settle_day(repo, s, []), "siege_ours_liberated").size(), 0, "a quiet day held")
 	Play.place(repo, s, unit, away, ArmySystem.ORDER_STANDBY)
@@ -299,8 +300,8 @@ func test_raised_flag_gives_the_town_battle_with_the_crown_attacking() -> void:
 	var s: GameState = f.s
 	var town: String = f.town
 	var id := _crown_besieges(s, town, f.crown)
-	s.sieges[id]["assault_due"] = 1
-	s.sieges[id]["assault"] = 1
+	Siege.edit_of(s, id).owe_assault(true)
+	Siege.edit_of(s, id).arm_assault(true)
 	BattleContacts.detect_contacts(repo, s)
 	assert_eq(s.battles.size(), 1, "one battle a town")
 	if s.battles.size() == 1:

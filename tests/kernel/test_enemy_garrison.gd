@@ -46,7 +46,7 @@ func _taken() -> GameState:
 		Play.place(repo, s, c, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
 	s.ai_hosts[main].merge({"mode": EnemyAi.MODE_SIEGE, "target_kind": EnemyAi.KIND_TOWN, "target_id": town}, true)
 	EnemyHostMarch.ensure_deployments(repo, s)
-	SiegeRecord.ensure_for(repo, s, main)["progress"] = 1000
+	Siege.ensure_for(repo, s, main).set_progress(1000)
 	SiegeSystem.settle_day(repo, s, [])
 	assert_eq(s.ai_hosts[main]["mode"], EnemyAi.MODE_HOLD, "the town is taken")
 	return s
@@ -84,7 +84,7 @@ func test_it_leaves_a_garrison_and_goes_for_the_next_target() -> void:
 	assert_ne(s.ai_hosts[main]["target_id"], town)
 	assert_eq(s.ai_hosts[garrison]["mode"], EnemyAi.MODE_HOLD)
 	assert_eq(s.ai_hosts[garrison]["target_id"], town)
-	assert_eq(s.occupations[town]["host"], garrison, "the town is the garrison's to hold")
+	assert_eq(s.occupations[town].host, garrison, "the town is the garrison's to hold")
 	assert_eq(EnemyAi.role_of(repo, s, garrison), EnemyAi.role_of(repo, s, main))
 	assert_true(_fit(s, garrison) * 1000 >= men * GARRISON_PERMILLE, "the garrison is as strong as the doctrine asks")
 	assert_gt(_fit(s, main), 0)
