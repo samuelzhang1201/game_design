@@ -120,10 +120,9 @@ func works_progress(snapshot: Dictionary = {}) -> Dictionary:
 		observed = GameState.new()
 		observed.tick = int(snapshot["tick"])
 		observed.day = int(snapshot["day"])
-		observed.manor_works = snapshot["works"]
-	for key: String in observed.manor_works:
-		for w: Dictionary in observed.manor_works[key]:
-			out["%s|%s" % [key, String(w["building"])]] = ManorBuildings.work_progress(observed, int(key), String(w["building"]))
+		ManorWork.load_saved(snapshot["works"], observed.manor_works)
+	for work in observed.manor_works:
+		out["%d|%s" % [work.cell, work.building]] = work.progress(observed.absolute_day())
 	return out
 
 

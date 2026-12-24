@@ -18,7 +18,7 @@ func before_each() -> void:
 
 
 func _decree(law: String, value: String) -> void:
-	s.law_decree[law] = {"value": value, "decree_id": 1, "day": 1}
+	s.law_decree[law] = LawDecree.new(value, 1, 1)
 
 
 ## Every default undone, so only a test's own decree drifts.

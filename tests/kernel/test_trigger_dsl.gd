@@ -32,12 +32,12 @@ func test_season_year_seat_trait() -> void:
 	assert_false(TriggerDsl.evaluate("trait_at_court=maimed", s, data))
 
 func test_action_since_and_flags() -> void:
-	s.event_state["last_action_tick"]["LAW_tariff_rate"] = 3
+	EventState.edit_of(s).last_action_tick["LAW_tariff_rate"] = 3
 	assert_true(TriggerDsl.evaluate("action_since=LAW_tariff_rate:24", s, data))
 	s.tick = 40
 	assert_false(TriggerDsl.evaluate("action_since=LAW_tariff_rate:24", s, data))
 	assert_false(TriggerDsl.evaluate("flag=black_market", s, data))
-	s.event_state["flags"].append("black_market")
+	EventState.edit_of(s).flags.append("black_market")
 	assert_true(TriggerDsl.evaluate("flag=black_market", s, data))
 
 ## EV-18's lender calls in a loan: with an empty purse and no loan there is nothing to call in.

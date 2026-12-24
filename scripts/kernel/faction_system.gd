@@ -482,4 +482,4 @@ static func __bring(repo: DataRepository, state: GameState, faction: String) -> 
 ## Whether a beat that a faction brought has yet to be answered.
 static func __in_council(repo: DataRepository, state: GameState) -> bool:
 	return is_beat(repo, PendingEvent.id_of(state.pending_event)) \
-		or state.event_state["scheduled"].any(func(e: Dictionary) -> bool: return is_beat(repo, String(e["event_id"])))
+		or state.event_state.scheduled.any(func(beat: EventState.Beat) -> bool: return is_beat(repo, beat.event_id))

@@ -135,12 +135,10 @@ func test_courier_only_beyond_the_kings_range() -> void:
 
 func test_a_forbidding_law_is_listed_for_a_raid_only() -> void:
 	var at := _unit_m()
-	var row: Dictionary = s.law_in_force.get(LawSystem.UNIT_PREFIX + unit, {})
-	row["plunder"] = {"value": "forbid", "decree_id": 1}
-	s.law_in_force[LawSystem.UNIT_PREFIX + unit] = row
+	LawsHeld.follow(s, LawSystem.UNIT_PREFIX + unit, "plunder", LawVersion.new("forbid", 1))
 	assert_eq(ArmyTasks.preview(repo, s, realm, _task("raid", at, 3000)).law_limits, [Msg.make("order.limit.law_plunder")])
 	assert_eq(ArmyTasks.preview(repo, s, realm, _task("search", at, 3000)).law_limits, [])
-	row["plunder"] = {"value": "allow", "decree_id": 2}
+	LawsHeld.follow(s, LawSystem.UNIT_PREFIX + unit, "plunder", LawVersion.new("allow", 2))
 	assert_eq(ArmyTasks.preview(repo, s, realm, _task("raid", at, 3000)).law_limits, [])
 
 

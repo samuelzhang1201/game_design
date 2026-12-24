@@ -444,7 +444,7 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	assert_eq(ManorBuildings.buildings_of(s, 1), [], "not standing yet")
 	assert_eq(ManorBuildings.free_slots(r, s, 1), 1)
 	assert_eq(ManorBuildings.work_days_left(r, s, 1, "mill"), 4)
-	assert_almost_eq(ManorBuildings.work_progress(s, 1, "mill"), 0.0, 0.001)
+	assert_almost_eq(s.manor_works[0].progress(s.absolute_day()), 0.0, 0.001)
 	assert_true(ManorBuildings.start_work(r, s, 1, "chapel", "begun"))
 	assert_eq(ManorBuildings.free_slots(r, s, 1), 0)
 	assert_false(ManorBuildings.start_work(r, s, 1, "palisade", "begun"), "no room")
@@ -452,7 +452,7 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	# Two days on: half a mill.
 	s.day = 3
 	assert_eq(ManorBuildings.advance_works(r, s), [], "nothing done yet")
-	assert_almost_eq(ManorBuildings.work_progress(s, 1, "mill"), 0.5, 0.001)
+	assert_almost_eq(s.manor_works[0].progress(s.absolute_day()), 0.5, 0.001)
 	assert_eq(ManorBuildings.work_days_left(r, s, 1, "mill"), 2)
 	# advance_works is a once-a-day step (its "done" permille-days only
 	# accrue one day's speed a call), so day 4 must be stepped through too,
@@ -482,9 +482,8 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	assert_true(ManorBuildings.start_work(r, s, 1, "chapel", "begun again"))
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(back.day, 5)
-	assert_eq(back.manor_works.keys(), ["1"])
-	assert_eq(String(back.manor_works["1"][0]["building"]), "chapel")
-	assert_eq(int(back.manor_works["1"][0]["start"]), 65)
+	assert_eq(back.manor_works.size(), 1)
+	assert_eq([back.manor_works[0].cell, back.manor_works[0].building, back.manor_works[0].start], [1, "chapel", 65])
 	assert_eq(ManorBuildings.work_days_left(r, back, 1, "chapel"), 10)
 
 ## What buildings do each tick: the *_per_tick columns
