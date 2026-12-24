@@ -338,7 +338,7 @@ static func starving(repo: DataRepository, state: GameState, town: String) -> bo
 ## The events settle_day returns that make a letter's line: the siege_* kinds
 ## but the quiet day's wearing down and the crown's own sieges (siege_ours_*:
 ## their letters ride by the commander's courier), the crown's own militia gone
-## home (militia_stood_down with `ours`, TownMilitia), and a
+## home or lost with its town and prisoners (militia_stood_down with `ours`, TownMilitia), and a
 ## fall's cost (defeat_*, DefeatSystem); host_mode events are EnemyAi's.
 static func news(events: Array) -> Array:
 	return events.filter(func(e: Dictionary) -> bool:
@@ -379,9 +379,10 @@ static func news(events: Array) -> Array:
 ## after a siege_fallen, its cost (DefeatSystem.on_town_lost: defeat_town_lost).
 static func settle_day(repo: DataRepository, state: GameState, battle_events: Array = []) -> Array:
 	var events: Array = []
+	var besieged := TownMilitia.listed(state)
 	EnemyHostMarch.ensure_deployments(repo, state, events)
 	if state.ai_hosts.is_empty():
-		events.append_array(TownMilitia.stand_down(repo, state))
+		events.append_array(TownMilitia.stand_down(repo, state, besieged))
 		events.append_array(TownMilitia.send_back(repo, state))
 		return events
 	follow_main(repo, state, events)
@@ -403,7 +404,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 				_lifted(repo, state, h, mode.to_lower(), events)
 	_crown_sieges(repo, state, battle_events, events)
 	# a siege over, its militia stand down and its woken units go back
-	events.append_array(TownMilitia.stand_down(repo, state))
+	events.append_array(TownMilitia.stand_down(repo, state, besieged))
 	events.append_array(TownMilitia.send_back(repo, state))
 	return events
 

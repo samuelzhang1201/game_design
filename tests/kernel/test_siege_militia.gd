@@ -410,23 +410,91 @@ func test_an_older_saves_battle_learns_who_its_units_are() -> void:
 	assert_eq(battle["unit_entries"][f.code], was)
 
 
+## Forty of the host's men taken by the militia of a crown town: {s, town, main, rec, code}.
+func _crown_town_with_prisoners() -> Dictionary:
+	var f := _crown_town()
+	var s: GameState = f.s
+	f["code"] = String(f.rec["militia"][0])
+	var foe := String(EnemyAi.live_regiments(repo, s, f.main)[0])
+	var cohort: String = UnitRoster.cohort_ids_of(s, foe).filter(func(id: String) -> bool:
+		return s.military_cohorts[id].identity == "commoner")[0]
+	var taken := PrisonerSystem.capture(repo, s, {"capture_id": "test", "participants": {f.code: 1},
+		"changes": [{"cohort_id": cohort, "from": "fit", "to": "captured_current", "count": 40}], "reason": "test: forty taken"})
+	assert_false(taken.has("error"), str(taken))
+	for c: String in s.regiments:
+		if c != f.code:
+			Play.place(repo, s, c, Play.town_m(repo, f.town) + Vector2i(500000, 0), ArmySystem.ORDER_GARRISON)
+	return f
+
+
+## The lines a day of the sieges tells the king, as their message keys, and the words of them all.
+func _told(s: GameState, events: Array) -> Dictionary:
+	var facts: Array = MissiveWriter.battle_report(repo, s, SiegeSystem.news(events))["facts"]
+	return {"keys": facts.map(func(fact: Dictionary) -> String: return Msg.key_of(fact["text"]).trim_prefix("letter.battle.")),
+		"text": "\n".join(facts.map(func(fact: Dictionary) -> String: return Words.text(repo, s, fact["text"])))}
+
+
+## A town falls, and the king reads what became of the prisoners its militia held: kept by a regiment
+## of his at the town, or gone free with nobody to guard them.
+func test_a_fallen_towns_prisoners_are_told_of() -> void:
+	for beside: bool in [true, false]:
+		var f := _crown_town_with_prisoners()
+		var s: GameState = f.s
+		var keeper := String(Play.land_regiments(repo)[0])
+		if beside:
+			Play.place(repo, s, keeper, Play.town_m(repo, f.town), ArmySystem.ORDER_GARRISON)
+		f.rec["progress"] = 1000
+		var told := _told(s, SiegeSystem.settle_day(repo, s, []))
+		assert_ne(SiegeSystem.holder_of(repo, s, f.town), repo.resolve_realm("player_realm"), "the town is lost")
+		assert_has(told.keys, "militia_fallen_handed" if beside else "militia_fallen_freed")
+		assert_string_contains(told.text, "40 in all")
+		if beside:
+			assert_string_contains(told.text, String(Units.row(repo, keeper, s)["label"]))
+		assert_eq(PrisonerSystem.held_counts(s, keeper)["total"], 40 if beside else 0, "as the letter says")
+		assert_false("militia_stood_down" in _kinds(SiegeSystem.settle_day(repo, s, [])), "told once")
+
+
+## A militia beaten on the walls loses its prisoners to the victor before the town falls; some of its
+## own men are taken, so its record stays. The king is told all the same, and once.
+func test_prisoners_freed_by_the_enemy_are_told_of_when_the_town_falls() -> void:
+	var f := _crown_town_with_prisoners()
+	var s: GameState = f.s
+	var foe := String(EnemyAi.live_regiments(repo, s, f.main)[0])
+	MilitaryRoster.transfer_units(repo, s, "test:taken",
+		[{"unit_code": f.code, "from": "fit", "to": "captured_current", "count": 5}], "test: five taken")
+	TownMilitia.disperse(repo, s, f.code)
+	var battle := {"id": 999, "att": [foe], "def": [f.code], "town": f.town, "rounds": 1}
+	assert_false(BattleSystem.settle_defeated_holders(repo, s, battle).has("error"))
+	f.rec["progress"] = 1000
+	var told := _told(s, SiegeSystem.settle_day(repo, s, []))
+	assert_has(told.keys, "militia_fallen_lost")
+	assert_string_contains(told.text, "40 in all")
+	assert_true(s.army_roster.has(f.code), "kept for its captives")
+	assert_false("militia_stood_down" in _kinds(SiegeSystem.settle_day(repo, s, [])), "told once")
+
+
+## The fall of a town whose militia held nobody says nothing of prisoners.
+func test_a_fallen_town_with_no_prisoners_says_nothing_of_them() -> void:
+	var f := _crown_town()
+	f.rec["progress"] = 1000
+	var told := _told(f.s, SiegeSystem.settle_day(repo, f.s, []))
+	assert_has(told.keys, "siege_fallen_slain")
+	assert_false((told.keys as Array).any(func(key: String) -> bool: return key.begins_with("militia_")))
+
+
+func _kinds(events: Array) -> Array:
+	return events.map(func(e: Dictionary) -> String: return String(e["kind"]))
+
+
 ## A militia goes home, its prisoners do not: the regiment at the town keeps them, and with none
 ## there they are free the same day.
 func test_prisoners_of_a_militia_pass_to_the_regiment_at_the_town() -> void:
 	for beside: bool in [true, false]:
-		var f := _crown_town()
+		var f := _crown_town_with_prisoners()
 		var s: GameState = f.s
-		var code := String(f.rec["militia"][0])
-		var foe := String(EnemyAi.live_regiments(repo, s, f.main)[0])
-		var cohort: String = UnitRoster.cohort_ids_of(s, foe).filter(func(id: String) -> bool:
-			return s.military_cohorts[id].identity == "commoner")[0]
-		var taken := PrisonerSystem.capture(repo, s, {"capture_id": "test", "participants": {code: 1},
-			"changes": [{"cohort_id": cohort, "from": "fit", "to": "captured_current", "count": 40}], "reason": "test: forty taken"})
-		assert_false(taken.has("error"), str(taken))
+		var code: String = f.code
+		var cohort: String = s.prisoner_batches.values()[0]["source_cohort"]
 		var keeper := String(Play.land_regiments(repo)[0])
-		for c: String in s.regiments:
-			if c != code:
-				Play.place(repo, s, c, Play.town_m(repo, f.town) + Vector2i(500000, 0), ArmySystem.ORDER_GARRISON)
 		if beside:
 			Play.place(repo, s, keeper, Play.town_m(repo, f.town), ArmySystem.ORDER_GARRISON)
 		var crown := repo.resolve_realm("player_realm")

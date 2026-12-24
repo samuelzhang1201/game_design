@@ -42,6 +42,32 @@ func test_v1_complete_splits_living_not_equipment_and_anchors_history() -> void:
 	assert_false(MilitaryBootstrap.migrate(repo, state).has("error"))
 	assert_eq(SaveLoad.state_hash(state), hash_before)
 
+func test_the_parts_of_a_split_regiment_are_numbered() -> void:
+	state.military_cohorts.common.wounded = 2499
+	state.military_cohorts.common.initial = 2499 + 120
+	var name := String(state.army_roster[original].label)
+	assert_eq(_reconcile().status, "complete")
+	var children := _children()
+	assert_eq(children.map(func(code: String) -> String: return state.army_roster[code].label),
+		[name + " I", name + " II", name + " III", name + " IV"])
+	var hash_before := SaveLoad.state_hash(state)
+	MilitaryReorganization.ensure_part_labels(state)
+	assert_eq(SaveLoad.state_hash(state), hash_before, "a load numbers nothing twice")
+	# a save from before the numbers, in which one part has been lost since
+	for code: String in children: state.army_roster[code].label = name
+	state.army_roster.erase(children[1])
+	MilitaryReorganization.ensure_part_labels(state)
+	assert_eq([0, 2, 3].map(func(i: int) -> String: return state.army_roster[children[i]].label),
+		[name + " I", name + " III", name + " IV"])
+
+func test_a_new_campaign_has_no_two_regiments_of_one_name_in_a_realm() -> void:
+	var campaign := SuiteData.campaign(repo, 42)
+	var seen := {}
+	for row: Dictionary in campaign.army_roster.values():
+		var name := "%s|%s" % [row.kingdom_code, row.label]
+		assert_false(seen.has(name), name)
+		seen[name] = true
+
 func test_captives_do_not_consume_living_cap() -> void:
 	state.military_cohorts.common.wounded = 999
 	state.military_cohorts.common.initial -= 1
