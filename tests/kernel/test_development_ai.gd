@@ -29,51 +29,51 @@ func _lean(ren: int, chiv: int) -> void:
 	DevelopmentSystem.ruler_of(repo, s, realm).traits = ["crowned_head", "t_lean"]
 
 
-func _line(lines: Array, axis: String) -> Dictionary:
-	for l: Dictionary in lines:
-		if String(l["realm"]) == realm and String(l["axis"]) == axis:
+func _line(lines: Array[DevelopmentSystem.Step], axis: String) -> DevelopmentSystem.Step:
+	for l in lines:
+		if l.realm == realm and l.axis == axis:
 			return l
-	return {}
+	return null
 
 
 func test_ai_steps_toward_target() -> void:
 	_lean(80, 0)
 	s.development[realm]["renaissance"] = 100
 	var l := _line(DevelopmentSystem.ai_lines(repo, s), "renaissance")
-	assert_eq(int(l["delta"]), 15, "target 1000 (clamped), step 15")
+	assert_eq(int(l.delta), 15, "target 1000 (clamped), step 15")
 	s.development[realm]["renaissance"] = 997
 	l = _line(DevelopmentSystem.ai_lines(repo, s), "renaissance")
-	assert_eq(int(l["delta"]), 3, "997 -> 1000, not 1012")
+	assert_eq(int(l.delta), 3, "997 -> 1000, not 1012")
 
 
 func test_step_follows_the_balance_key() -> void:
 	_lean(80, 0)
 	repo.balance["dev_ai_step"] = 10.0
 	var l := _line(DevelopmentSystem.ai_lines(repo, s), "renaissance")
-	assert_eq(int(l["delta"]), 10)
+	assert_eq(int(l.delta), 10)
 
 
 func test_negative_preference_steps_down() -> void:
 	_lean(-20, 0)
 	var l := _line(DevelopmentSystem.ai_lines(repo, s), "renaissance")
-	assert_eq(int(l["delta"]), -15, "target 0, from 100 one step down")
+	assert_eq(int(l.delta), -15, "target 0, from 100 one step down")
 	s.development[realm]["renaissance"] = 2
 	l = _line(DevelopmentSystem.ai_lines(repo, s), "renaissance")
-	assert_eq(int(l["delta"]), -2)
+	assert_eq(int(l.delta), -2)
 
 
 func test_zero_preference_holds_at_start() -> void:
 	_lean(0, 0)
 	var lines := DevelopmentSystem.ai_lines(repo, s)
-	assert_true(_line(lines, "renaissance").is_empty())
-	assert_true(_line(lines, "chivalry").is_empty())
+	assert_null(_line(lines, "renaissance"))
+	assert_null(_line(lines, "chivalry"))
 
 
 func test_realm_without_ruler_holds_and_does_not_error() -> void:
 	s.characters.erase(DevelopmentSystem.ruler_of(repo, s, realm).id)
 	assert_null(DevelopmentSystem.ruler_of(repo, s, realm))
 	var lines := DevelopmentSystem.ai_lines(repo, s)
-	assert_true(_line(lines, "renaissance").is_empty())
+	assert_null(_line(lines, "renaissance"))
 	DevelopmentSystem.settle_month(repo, s)
 	assert_eq(DevelopmentSystem.score(s, realm, "renaissance"), 100)
 
@@ -131,17 +131,17 @@ func test_ai_lines_carry_reasons() -> void:
 	var up := _line(lines, "renaissance")
 	var down := _line(lines, "chivalry")
 	var name := DevelopmentSystem.ruler_of(repo, s, realm).display_name
-	assert_eq(up["reason"], Msg.make("development.reason.ruler_favours", {"character": DevelopmentSystem.ruler_of(repo, s, realm).id, "dev_axis": "renaissance"}))
-	assert_eq(Words.text(repo, s, up["reason"]), "%s favours the Renaissance" % name)
-	assert_eq(Words.text(repo, s, down["reason"]), "%s turns from chivalry" % name)
+	assert_eq(up.reason, Msg.make("development.reason.ruler_favours", {"character": DevelopmentSystem.ruler_of(repo, s, realm).id, "dev_axis": "renaissance"}))
+	assert_eq(Words.text(repo, s, up.reason), "%s favours the Renaissance" % name)
+	assert_eq(Words.text(repo, s, down.reason), "%s turns from chivalry" % name)
 
 
 func test_foreign_lines_are_not_the_players_outcome() -> void:
 	_lean(80, 0)
 	var before := s.recent_outcomes.size()
 	var out := DevelopmentSystem.settle_month(repo, s)
-	var foreign := out.filter(func(l: Dictionary) -> bool: return String(l["realm"]) == realm)
+	var foreign := out.filter(func(l: DevelopmentSystem.Step) -> bool: return l.realm == realm)
 	assert_false(foreign.is_empty())
-	for o: Dictionary in s.recent_outcomes.slice(before):
-		for e: Dictionary in o["effects"]:
-			assert_ne(str(e["reason"]), str(foreign[0]["reason"]))
+	for o: OrderOutcome in s.recent_outcomes.slice(before):
+		for e in o.effects:
+			assert_ne(str(e.reason), str(foreign[0].reason))

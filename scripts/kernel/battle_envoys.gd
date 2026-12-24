@@ -275,7 +275,7 @@ static func __charge(repo: DataRepository, state: GameState, line: Dictionary) -
 	var reason := Msg.make("battle.reason.envoys_left" if outcome == CROWN_LEAVES else "battle.reason.envoys_paid", {"character": line["enemy"]})
 	if gold > 0:
 		var paid := WorldLedger.apply(repo, state, "metrics.treasury", -float(gold), reason, token)
-		effects.append({"kind": "gold", "who": repo.resolve_realm("player_realm"), "delta": roundi(float(paid["delta"])), "reason": reason})
+		effects.append({"kind": "gold", "who": repo.resolve_realm("player_realm"), "delta": roundi(paid.delta), "reason": reason})
 	var court := court_price(repo, outcome)
 	if not court.is_empty():
 		BattleParley.charge_court(repo, state, token, reason, court, effects)

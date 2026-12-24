@@ -62,7 +62,7 @@ func test_event_choice_rides_through_the_pipeline() -> void:
 	var choice: String = state.pending_event["choices"][0]["choice_id"]
 	var out := OrderPipeline.apply_order(data, state, engine,
 		[ActionRequest.make("EVENT_CHOICE", {"choice_id": choice})], [], _reaction(), "order")
-	assert_eq(String(out["executed"][0]["action_code"]), "EVENT_CHOICE")
+	assert_eq(out["executed"][0].action_code, "EVENT_CHOICE")
 	assert_true(state.pending_event.is_empty())
 
 func test_world_impacts_are_logged_with_their_source() -> void:

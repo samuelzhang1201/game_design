@@ -120,7 +120,7 @@ static func _send(repo: DataRepository, state: GameState, target: String, at: Ve
 		return {"error": Msg.make("order.refused.prisoner_postage_unaffordable")}
 	var reason := Msg.make("world.reason.prisoner_postage")
 	var paid := WorldLedger.apply(repo, state, "metrics.treasury", -fee, reason, ACTION)
-	if paid.has("error") or float(paid.get("delta", 0)) != -fee:
+	if not paid.moved() or paid.delta != -fee:
 		return {"error": Msg.make("order.refused.prisoner_postage_failed")}
 	var from := ArmyRoute.pack_to_metres(repo, CourierSystem.origin(repo, state))
 	state.next_courier_id += 1
@@ -130,7 +130,7 @@ static func _send(repo: DataRepository, state: GameState, target: String, at: Ve
 		"days": 0, "day_m": 0, "slow_spell": -1}
 	route(repo, c, at)
 	state.couriers.append(c)
-	return {"id": c.id, "effects": [{"kind": "world", "path": "metrics.treasury", "delta": -fee, "reason": reason}]}
+	return {"id": c.id, "effects": [paid.in_order(true).to_dict()]}
 
 static func route(repo: DataRepository, c: Dictionary, at: Vector2i) -> void:
 	c.aim_x_m = at.x

@@ -212,7 +212,7 @@ static func ask_aid(repo: DataRepository, state: GameState, occasion: String) ->
 		var due := mini(year * int(repo.bal("aid_permille")) / 1000, purse_of(state, family))
 		if due > 0:
 			var line := WorldLedger.apply(repo, state, "metrics.treasury", float(due), why, "aid:" + family)
-			var gold := pay_out(repo, state, family, int(line.get("delta", 0)))
+			var gold := pay_out(repo, state, family, int(line.delta))
 			if gold > 0:
 				log_line(repo, state, family, "aid", -gold, why)
 			total += gold

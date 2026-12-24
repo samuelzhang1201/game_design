@@ -116,10 +116,10 @@ static func summary_lines(report: TickReport, state: GameState, data: DataReposi
 		lines.append(TemplateVoicer.line(data, "council_summary_open", [], report.tick))
 		for o in report.outcomes:
 			lines.append(TemplateVoicer.line(data, "council_summary_decision", [],
-				report.tick, {"label": o["notes"]}))
+				report.tick, {"label": o.notes}))
 	for o in state.recent_outcomes:
 		lines.append(TemplateVoicer.line(data, "council_summary_now", [],
-			report.tick, {"label": o["notes"]}))
+			report.tick, {"label": o.notes}))
 	if lines.is_empty():
 		lines.append(TemplateVoicer.line(data, "council_summary_idle", [], report.tick))
 	return lines

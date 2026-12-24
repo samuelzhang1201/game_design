@@ -24,22 +24,20 @@ func test_polarity_covers_every_metric() -> void:
 
 func test_cost_detection_reads_polarity() -> void:
 	assert_true(OrderCosts.has_cost(data, state,
-		[{"metric": "treasury", "delta": -5.0, "reason": "x"}], [], {}))
+		[Change.OfMetric.new("treasury", -5.0, "x")], [], {}))
 	assert_true(OrderCosts.has_cost(data, state,
-		[{"metric": "unrest", "delta": 2.0, "reason": "x"}], [], {}))
+		[Change.OfMetric.new("unrest", 2.0, "x")], [], {}))
 	assert_false(OrderCosts.has_cost(data, state,
-		[{"metric": "grain", "delta": 20.0, "reason": "x"}], [], {}))
+		[Change.OfMetric.new("grain", 20.0, "x")], [], {}))
 	assert_false(OrderCosts.has_cost(data, state,
-		[{"metric": "tax_rate", "delta": -1.0, "reason": "x"}], [], {}),
+		[Change.OfMetric.new("tax_rate", -1.0, "x")], [], {}),
 		"a rate change is neutral in itself")
 	assert_true(OrderCosts.has_cost(data, state, [],
-		[{"character_id": "char_marshal", "delta": -3, "reason": "x"}], {}))
+		[Change.OfOpinion.new("char_marshal", -3, "x")], {}))
 	assert_true(OrderCosts.has_cost(data, state,
-		[{"kind": "world", "path": "economy.kingdoms.player_realm.rural_population",
-		"delta": -100.0}], [], {}))
+		[Change.OfWorld.new("economy.kingdoms.player_realm.rural_population", -100.0)], [], {}))
 	assert_false(OrderCosts.has_cost(data, state,
-		[{"kind": "world", "path": "economy.kingdoms.player_realm.rural_population",
-		"delta": 100.0}], [], {}))
+		[Change.OfWorld.new("economy.kingdoms.player_realm.rural_population", 100.0)], [], {}))
 
 func test_direct_opinion_losses_count_through_the_snapshot() -> void:
 	var before := OrderCosts.snapshot_opinions(state)
@@ -51,7 +49,7 @@ func test_charge_applies_the_row_with_its_reason() -> void:
 	var charged := OrderCosts.charge(data, state, "CHARACTER_CONFIDE", "")
 	assert_eq(charged.size(), 1)
 	assert_eq(int(state.characters["you"].attributes["prestige"]), p - 1)
-	assert_string_contains(Words.text(data, state, charged[0]["reason"]), "confides")
+	assert_string_contains(Words.text(data, state, charged[0].reason), "confides")
 	assert_true(OrderCosts.charge(data, state, "COUNCIL_CONSULT", "").is_empty(), "exempt")
 
 func test_charge_resolves_target_for_punishments() -> void:
@@ -60,11 +58,11 @@ func test_charge_resolves_target_for_punishments() -> void:
 	assert_eq(state.characters["char_marshal"].opinion, before - 2)
 
 func test_ensure_charges_only_when_nothing_else_did() -> void:
-	var effects: Array = [{"metric": "treasury", "delta": -30.0, "reason": "paid"}]
+	var effects: Array[Effect] = [Change.OfMetric.new("treasury", -30.0, "paid")]
 	var charged := OrderCosts.ensure(data, state, effects, [],
 		OrderCosts.snapshot_opinions(state), "CHARACTER_CONFIDE", "")
 	assert_true(charged.is_empty(), "the gold already was the cost")
-	var free: Array = []
+	var free: Array[Effect] = []
 	charged = OrderCosts.ensure(data, state, free, [], OrderCosts.snapshot_opinions(state),
 		"CHARACTER_CONFIDE", "")
 	assert_eq(charged.size(), 1)
@@ -82,11 +80,7 @@ func test_training_keeps_a_real_cost_without_mobilizing_fictitious_people() -> v
 	assert_eq(int(WorldLedger.value_of(data, state,
 		"economy.kingdoms.player_realm.rural_population")), pop_before,
 		"training is not a second personnel recruitment path")
-	var seen := false
-	for e in out["effects"]:
-		if String(e.get("metric", "")) == "strategic" and float(e.get("delta", 0)) < 0:
-			seen = true
-	assert_true(seen, "training materials remain an explicit cost beside gold")
+	assert_true(out.under("strategic").any(func(e: Change.OfMetric) -> bool: return e.delta < 0.0), "training materials remain an explicit cost beside gold")
 
 ## The guarantee itself: every handled action, executed from a fresh
 ## campaign, leaves a cost on the record.
@@ -110,7 +104,7 @@ func test_every_handled_action_leaves_a_cost() -> void:
 		var before := OrderCosts.snapshot_opinions(s)
 		assert_eq(sys.validate(req, s), Msg.ok(), req.action_code + " is legal on a fresh campaign")
 		var out := sys.execute(req, s)
-		assert_true(OrderCosts.has_cost(data, s, out["effects"], out["drift"], before),
+		assert_true(OrderCosts.has_cost(data, s, out.effects, out.drift, before),
 			"%s left a cost" % req.action_code)
 
 func test_affordability_counts_the_cost_rows_gold() -> void:

@@ -115,8 +115,8 @@ func _m(metric: String) -> float:
 ## Every effect line the deliveries left in recent_outcomes.
 func _lines() -> Array:
 	var out: Array = []
-	for o: Dictionary in s.recent_outcomes:
-		out.append_array(o["effects"])
+	for o in s.recent_outcomes:
+		out.append_array(o.effects)
 	return out
 
 
@@ -127,8 +127,8 @@ func _deliver_all(sent: Array) -> void:
 
 ## Whether every treasury and grain line is a whole number (invariant 11).
 func _whole_pools_whole() -> bool:
-	for l: Dictionary in _lines():
-		if String(l["metric"]) in ["treasury", "grain"] and float(l["delta"]) != roundf(float(l["delta"])):
+	for l: Change.OfMetric in _lines():
+		if l.metric in ["treasury", "grain"] and l.delta != roundf(l.delta):
 			return false
 	return true
 
@@ -184,12 +184,12 @@ func test_justice_effect_is_the_old_total_times_the_provinces_people_share() -> 
 	assert_almost_eq(_m("unrest") - unrest, want_unrest, EPS, "unrest, its people's part")
 	assert_almost_eq(_m("peasant_contentment") - content, want_content, EPS, "contentment, its people's part")
 	var label := LawSystem.place_label(repo, s, LawSystem.PROVINCE_PREFIX + code)
-	var unrest_lines := _lines().filter(func(l: Dictionary) -> bool: return String(l["metric"]) == "unrest")
+	var unrest_lines := _lines().filter(func(l: Change.OfMetric) -> bool: return l.metric == "unrest")
 	assert_eq(unrest_lines.size(), 1)
-	var reason := Words.text(repo, s, unrest_lines[0]["reason"])
+	var reason := Words.text(repo, s, unrest_lines[0].reason)
 	assert_string_contains(reason, "severity of justice 3 → 4 reaches " + label)
 	assert_string_contains(reason, "unrest −")
-	assert_almost_eq(float(unrest_lines[0]["delta"]), want_unrest, EPS)
+	assert_almost_eq(unrest_lines[0].delta, want_unrest, EPS)
 	# A province told nothing pays nothing: one province's part only.
 	assert_eq(_lines().size(), 2, "one line each for unrest and contentment")
 
@@ -341,12 +341,12 @@ func test_a_month_of_law_effects_survives_a_save() -> void:
 	_deliver_all(_decree("church_policy", "endow"))
 	_deliver_all(_decree("justice_severity", "4"))
 	assert_eq(s.recent_outcomes.size(), 1, "one LAW_EFFECTS outcome gathers the month")
-	assert_eq(String(s.recent_outcomes[0]["action_code"]), LawEffects.OUTCOME)
+	assert_eq(s.recent_outcomes[0].action_code, LawEffects.OUTCOME)
 	var path := RunDir.dir("law_once_effects").path_join("save.json")
 	assert_true(SaveLoad.save_game(s, path))
 	var loaded := SaveLoad.load_game(path)
 	assert_not_null(loaded)
-	assert_eq(loaded.recent_outcomes, s.recent_outcomes, "the outcome and its lines come back as they were")
+	assert_eq(StateRecord.save_list(loaded.recent_outcomes), StateRecord.save_list(s.recent_outcomes), "the outcome and its lines come back as they were")
 	assert_eq(loaded.metrics["treasury"], s.metrics["treasury"])
 	assert_eq(SaveLoad.state_hash(loaded), SaveLoad.state_hash(s))
 

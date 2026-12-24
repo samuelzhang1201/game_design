@@ -207,7 +207,7 @@ func test_a_give_row_reads_and_runs() -> void:
 	var who: Character = s.characters[String(params["character"])]
 	assert_eq(Words.text(data, s, Ledger.order_text(data, give, id)), "Give it to %s  (2 gold)" % who.display_name)
 	assert_eq(String(params["flow"]), "workshop")
-	assert_true(bool(sys.execute(ActionRequest.make("GOVERNOR_SET", params), s)["ok"]))
+	assert_true(bool(sys.execute(ActionRequest.make("GOVERNOR_SET", params), s).ok))
 	assert_eq(Governance.governor_of(data, s, "workshop"), who.id)
 
 func test_without_a_state_no_give_row_is_offered() -> void:

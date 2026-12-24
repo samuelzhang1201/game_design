@@ -79,13 +79,13 @@ func test_a_real_order_sets_the_draft_aside_and_says_so() -> void:
 	assert_eq(actions.validate(req, state), Msg.ok())
 	var out := actions.execute(req, state)
 	assert_false(WarDrafts.any(state))
-	var said := (out["effects"] as Array).filter(func(e: Dictionary) -> bool: return String(e.get("metric", "")) == "war_draft")
+	var said := out.reasons_under("war_draft")
 	assert_eq(said.size(), 1)
 
 
 func test_an_order_with_no_draft_says_nothing_of_drafts() -> void:
 	var out := ActionSystem.new(repo).execute(ActionRequest.make("ARMY_GARRISON", {"regiment": code}), state)
-	assert_true((out["effects"] as Array).all(func(e: Dictionary) -> bool: return String(e.get("metric", "")) != "war_draft"))
+	assert_eq(out.reasons_under("war_draft"), [])
 
 
 func test_a_pencilled_halt_is_struck_when_its_column_arrives() -> void:

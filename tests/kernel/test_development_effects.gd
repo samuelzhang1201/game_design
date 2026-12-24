@@ -36,11 +36,11 @@ func test_month_lines_follow_confirmed_tier() -> void:
 	_tier("renaissance", 2)
 	var lines := DevelopmentSystem.month_lines(repo, s)
 	assert_eq(lines.size(), 2)
-	assert_eq(String(lines[0]["metric"]), "church_opinion")
-	assert_almost_eq(float(lines[0]["delta"]), -0.5, 0.001)
-	assert_eq(Words.text(repo, s, lines[0]["reason"]), "renaissance tier 2 church_opinion")
-	assert_eq(String(lines[1]["metric"]), "treasury")
-	assert_almost_eq(float(lines[1]["delta"]), 10.0, 0.001)
+	assert_eq(lines[0].metric, "church_opinion")
+	assert_almost_eq(lines[0].delta, -0.5, 0.001)
+	assert_eq(Words.text(repo, s, lines[0].reason), "renaissance tier 2 church_opinion")
+	assert_eq(lines[1].metric, "treasury")
+	assert_almost_eq(lines[1].delta, 10.0, 0.001)
 	_tier("renaissance", 0)
 	assert_eq(DevelopmentSystem.month_lines(repo, s).size(), 0)
 
@@ -52,9 +52,9 @@ func test_cavalry_upkeep_whole_gold() -> void:
 	_cavalry(400)
 	var lines := DevelopmentSystem.month_lines(repo, s)
 	assert_eq(lines.size(), 1)
-	assert_eq(String(lines[0]["metric"]), "treasury")
-	assert_almost_eq(float(lines[0]["delta"]), -400.0, 0.001)
-	assert_eq(Words.text(repo, s, lines[0]["reason"]), "chivalry tier 1 cavalry_upkeep_permille (400 horse)")
+	assert_eq(lines[0].metric, "treasury")
+	assert_almost_eq(lines[0].delta, -400.0, 0.001)
+	assert_eq(Words.text(repo, s, lines[0].reason), "chivalry tier 1 cavalry_upkeep_permille (400 horse)")
 
 
 func test_no_cavalry_no_upkeep_line() -> void:

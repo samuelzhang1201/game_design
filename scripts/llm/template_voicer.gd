@@ -6,8 +6,8 @@ static func render_outcomes(report: TickReport, state: GameState, data: DataRepo
 	var chancellor := _speaker_for_seat("chancellor", state)
 	for o in report.outcomes:
 		lines.append({"speaker": chancellor["name"], "text": _line(data,
-			"outcome_" + o["action_code"], chancellor["traits"], report.tick,
-			{"label": Words.text(data, state, o["notes"])})})
+			"outcome_" + o.action_code, chancellor["traits"], report.tick,
+			{"label": Words.text(data, state, o.notes)})})
 	return lines
 
 static func _speaker_for_seat(seat: String, state: GameState) -> Dictionary:

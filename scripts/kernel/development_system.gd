@@ -57,6 +57,27 @@ static func _rows(repo: DataRepository, axis: String) -> Dictionary:
 	return out
 
 
+## A realm's score on one axis moved by so many points in a month.
+class Step:
+	extends Change
+	const ALWAYS: Array[String] = ["realm", "axis", "delta", "reason"]
+
+	var realm := ""
+	var axis := ""
+
+
+	func _init(p_realm := "", p_axis := "", p_delta := 0, p_reason: Variant = "") -> void:
+		realm = p_realm
+		axis = p_axis
+		delta = p_delta
+		reason = p_reason
+		whole = true
+
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+
 ## The tier a score holds given the confirmed one: it rises to tier n when the
 ## score reaches min_score(n); it falls from tier t only when the score is below
 ## min_score(t) - hysteresis(t). It lands on the tier the score implies at most.
@@ -131,10 +152,10 @@ static func _flag(repo: DataRepository, state: GameState, realm: String, axis: S
 ## The player realm's drift lines on `axis` from the laws: every law_effects row whose channel is
 ## `dev_<axis>`, monthly, whose value is the one the crown has DECREED (decree_id above 0)
 ## (`LawSystem.decreed`), in file order. A row of a range law has a blank value and pays amount x
-## (decreed value - the law's default). Each {delta: int, reason: a message}; a row that pays
-## nothing is skipped.
-static func law_drift(repo: DataRepository, state: GameState, axis: String) -> Array:
-	var out: Array = []
+## (decreed value - the law's default). A row that pays nothing is skipped.
+static func law_drift(repo: DataRepository, state: GameState, axis: String) -> Array[Step]:
+	var out: Array[Step] = []
+	var player := repo.resolve_realm("player_realm")
 	var channel := LawEffects.DEV_PREFIX + axis
 	for row: Dictionary in repo.law_effects:
 		if String(row["channel"]) != channel or String(row["timing"]) != LawEffects.MONTHLY:
@@ -161,7 +182,7 @@ static func law_drift(repo: DataRepository, state: GameState, axis: String) -> A
 			delta = roundi(amount)
 			reason = Msg.make("law.reason.development", {"law_phrase": "%s:%s" % [law, v], "why": DataRepository.authored(row, "reason")})
 		if delta != 0:
-			out.append({"delta": delta, "reason": reason})
+			out.append(Step.new(player, axis, delta, reason))
 	return out
 
 
@@ -197,9 +218,9 @@ static func decree_sign(repo: DataRepository, law: String, value: String, axis: 
 
 ## The opinion every council minister takes from a decree that shifts an axis:
 ## roundi(preference x sign x dev_decree_opinion_per_100 / 100), one reasoned
-## line per axis, applied now. Returns [{character_id, delta, reason}].
-static func decree_opinions(repo: DataRepository, state: GameState, law: String, value: String) -> Array:
-	var out: Array = []
+## line per axis, applied now.
+static func decree_opinions(repo: DataRepository, state: GameState, law: String, value: String) -> Array[Change.OfOpinion]:
+	var out: Array[Change.OfOpinion] = []
 	var per_100 := repo.bal("dev_decree_opinion_per_100")
 	for axis: String in AXES:
 		var s := decree_sign(repo, law, value, axis)
@@ -217,44 +238,42 @@ static func decree_opinions(repo: DataRepository, state: GameState, law: String,
 				continue
 			var reason := Msg.make("opinion.reason.decreed_development", {"law": law, "stance": "favours" if delta > 0 else "opposes", "dev_axis": axis})
 			c.change_opinion(delta, reason, state.tick)
-			out.append({"character_id": id, "delta": delta, "reason": reason})
+			out.append(Change.OfOpinion.new(id, delta, reason))
 	return out
 
 
 ## The untended line: `score` moves toward `dev_start_<axis>` by
-## min(dev_decay_per_month, distance). {delta, reason}, {} when it does not move.
-static func decay_line(repo: DataRepository, state: GameState, realm: String, axis: String) -> Dictionary:
+## min(dev_decay_per_month, distance). null when it does not move.
+static func decay_line(repo: DataRepository, state: GameState, realm: String, axis: String) -> Step:
 	var start := clampi(int(repo.bal("dev_start_" + axis)), 0, SCORE_MAX)
 	var gap := start - score(state, realm, axis)
 	var step := mini(maxi(int(repo.bal("dev_decay_per_month")), 0), absi(gap))
 	if step == 0:
-		return {}
-	return {"delta": step if gap > 0 else -step, "reason": Msg.make("development.reason.untended")}
+		return null
+	return Step.new(realm, axis, step if gap > 0 else -step, Msg.make("development.reason.untended"))
 
 
 ## The month's settlement of the axes (TickEngine.advance, once a month):
 ## for the player's realm and each axis, the laws' drift lines in file order via
-## `move`, then the decay line. Returns the applied lines
-## {metric, axis, realm, delta, reason}, and files the player's under one
-## DEVELOPMENT outcome in `state.recent_outcomes` (the shape of
-## LawEffects.apply_lines' LAW_EFFECTS one: effects {metric: axis, delta, reason}).
-## The foreign realms' lines are returned too but never filed as the player's.
-static func settle_month(repo: DataRepository, state: GameState) -> Array:
+## `move`, then the decay line. Returns the applied steps, and files the
+## player's under one DEVELOPMENT outcome in `state.recent_outcomes`, each a
+## line on its axis. The foreign realms' are returned too but never filed as
+## the player's.
+static func settle_month(repo: DataRepository, state: GameState) -> Array[Step]:
 	DevelopmentSystem.seed(repo, state)
-	var out: Array = []
+	var out: Array[Step] = []
 	var player := repo.resolve_realm("player_realm")
 	for axis: String in AXES:
-		var lines: Array = DevelopmentSystem.law_drift(repo, state, axis)
 		# The decay is read AFTER the drift has moved the score, so it never
 		# overshoots the start.
-		for l: Dictionary in lines:
-			DevelopmentSystem._apply_line(repo, state, player, axis, l, out)
-		DevelopmentSystem._apply_line(repo, state, player, axis, decay_line(repo, state, player, axis), out)
-	# The foreign realms follow their rulers; their lines join the returned list
+		for step in DevelopmentSystem.law_drift(repo, state, axis):
+			DevelopmentSystem._take_step(repo, state, step, out)
+		DevelopmentSystem._take_step(repo, state, decay_line(repo, state, player, axis), out)
+	# The foreign realms follow their rulers; their steps join the returned list
 	# but are never filed as the player's DEVELOPMENT outcome.
-	_file(repo, state, out.filter(func(l: Dictionary) -> bool: return String(l["realm"]) == player))
-	for l: Dictionary in ai_lines(repo, state):
-		DevelopmentSystem._apply_line(repo, state, String(l["realm"]), String(l["axis"]), l, out)
+	_file(state, out)
+	for step in ai_lines(repo, state):
+		DevelopmentSystem._take_step(repo, state, step, out)
 	return out
 
 
@@ -282,13 +301,13 @@ static func ruler_of(repo: DataRepository, state: GameState, realm: String) -> C
 	return null
 
 
-## Each foreign realm's monthly lines {realm, axis, delta, reason}: the score
+## Each foreign realm's monthly steps: the score
 ## steps toward clamp(start + preference x dev_ai_target_per_pref, 0, 1000) by
 ## at most dev_ai_step. Realms in sorted order, then AXES order; a realm without
 ## a ruler, or already at its target, gives no line.
-static func ai_lines(repo: DataRepository, state: GameState) -> Array:
+static func ai_lines(repo: DataRepository, state: GameState) -> Array[Step]:
 	DevelopmentSystem.seed(repo, state)
-	var out: Array = []
+	var out: Array[Step] = []
 	var player := repo.resolve_realm("player_realm")
 	var per_pref := int(repo.bal("dev_ai_target_per_pref"))
 	var step_max := maxi(int(repo.bal("dev_ai_step")), 0)
@@ -305,30 +324,28 @@ static func ai_lines(repo: DataRepository, state: GameState) -> Array:
 			var step := mini(step_max, absi(gap))
 			if step == 0:
 				continue
-			out.append({"realm": realm, "axis": axis, "delta": step if gap > 0 else -step,
-				"reason": Msg.make("development.reason.ruler_favours" if gap > 0 else "development.reason.ruler_turns_from",
-					{"character": ruler.id, "dev_axis": axis})})
+			out.append(Step.new(realm, axis, step if gap > 0 else -step,
+				Msg.make("development.reason.ruler_favours" if gap > 0 else "development.reason.ruler_turns_from",
+					{"character": ruler.id, "dev_axis": axis})))
 	return out
 
 
-static func _apply_line(repo: DataRepository, state: GameState, realm: String, axis: String,
-		line: Dictionary, out: Array) -> void:
-	if line.is_empty():
+## `step` may be null; what the score's ends let through of it joins `out`.
+static func _take_step(repo: DataRepository, state: GameState, step: Step, out: Array[Step]) -> void:
+	if step == null:
 		return
-	var applied := DevelopmentSystem.move(repo, state, realm, axis, int(line["delta"]), line["reason"])
+	var applied := DevelopmentSystem.move(repo, state, step.realm, step.axis, int(step.delta), step.reason)
 	if not applied.is_empty():
-		out.append({"metric": axis, "axis": axis, "realm": realm,
-			"delta": int(applied["delta"]), "reason": line["reason"]})
+		out.append(Step.new(step.realm, step.axis, int(applied["delta"]), step.reason))
 
 
-static func _file(repo: DataRepository, state: GameState, lines: Array) -> void:
-	if lines.is_empty():
+static func _file(state: GameState, steps: Array[Step]) -> void:
+	if steps.is_empty():
 		return
-	var effects: Array = []
-	for l: Dictionary in lines:
-		effects.append({"metric": String(l["axis"]), "delta": float(l["delta"]), "reason": l["reason"]})
-	state.recent_outcomes.append({"action_code": OUTCOME, "ok": true, "effects": effects,
-		"notes": Msg.make("law.development_moved"), "target": "", "params": {}, "drift": []})
+	var outcome := OrderOutcome.new(OUTCOME, Msg.make("law.development_moved"))
+	for step in steps:
+		outcome.effects.append(Change.OfMetric.new(step.axis, step.delta, step.reason))
+	state.recent_outcomes.append(outcome)
 
 
 # --- tier effects ---------------------------------------------------
@@ -393,20 +410,20 @@ static func cavalry_heads(repo: DataRepository, state: GameState) -> int:
 	return heads
 
 
-## The month's ledger lines of the player realm {metric, delta: float, reason}:
+## The month's ledger lines of the player realm:
 ## every monthly metric-channel row at the confirmed tiers (one rounding, to
 ## tenths), then the cavalry upkeep on the treasury (whole gold, one rounding;
 ## no line without cavalry or at 0 gold). TickEngine.advance calls this AFTER
 ## settle_month, so a tier reached this month pays this month.
-static func month_lines(repo: DataRepository, state: GameState) -> Array:
+static func month_lines(repo: DataRepository, state: GameState) -> Array[Change.OfMetric]:
 	var player := repo.resolve_realm("player_realm")
-	var out: Array = []
+	var out: Array[Change.OfMetric] = []
 	for r: Dictionary in repo.development_tier_effects:
 		if String(r["timing"]) != LawEffects.MONTHLY or int(r["tier"]) != tier(state, player, String(r["axis"])):
 			continue
 		var delta := roundf(LawEffects.amount_of(repo, String(r["amount"])) * 10.0) / 10.0
 		if delta != 0.0:
-			out.append({"metric": String(r["channel"]), "delta": delta, "reason": DataRepository.authored(r, "reason")})
+			out.append(Change.OfMetric.new(String(r["channel"]), delta, DataRepository.authored(r, "reason")))
 	var heads := cavalry_heads(repo, state)
 	if heads > 0:
 		var rows := effect_rows(repo, state, player, "cavalry_upkeep_permille")
@@ -416,7 +433,6 @@ static func month_lines(repo: DataRepository, state: GameState) -> Array:
 		@warning_ignore("integer_division")  # whole gold, rounded half away from zero
 		var gold := (absi(num) + 500) / 1000 * (1 if num >= 0 else -1)
 		if gold != 0:
-			out.append({"metric": "treasury", "delta": -float(gold),
-				"reason": Msg.make("development.reason.cavalry_upkeep",
-					{"why": DataRepository.authored(rows[0], "reason"), "heads": heads})})
+			out.append(Change.OfMetric.new("treasury", -float(gold), Msg.make("development.reason.cavalry_upkeep",
+					{"why": DataRepository.authored(rows[0], "reason"), "heads": heads})))
 	return out

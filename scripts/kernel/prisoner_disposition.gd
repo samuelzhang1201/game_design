@@ -92,7 +92,7 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 	var released := PrisonerSystem.release(repo, candidate, "disposition:" + id, request.batches, request.reason)
 	if released.has("error"):
 		return released
-	var family_changes: Array = []
+	var family_changes: Array[Change.OfOpinion] = []
 	var families := {}
 	var evidence: Array = []
 	for selection: Dictionary in request.batches:
@@ -134,15 +134,17 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 			if realm == repo.resolve_realm("player_realm"):
 				var old := character.opinion
 				character.change_opinion(int(row.family_opinion), said, candidate.tick)
-				family_changes.append({"character_id": person, "delta": character.opinion - old, "reason": said})
+				family_changes.append(Change.OfOpinion.new(person, character.opinion - old, said))
 			else:
 				var ruler := DevelopmentSystem.ruler_of(repo, candidate, realm)
 				if ruler != null and ruler.id != person:
 					RelationshipGraph.adjust(candidate, person, ruler.id, int(row.family_opinion), said, candidate.tick)
-					family_changes.append({"character_id": person, "to": ruler.id, "delta": int(row.family_opinion), "reason": said})
+					var between := Change.OfOpinion.new(person, int(row.family_opinion), said)
+					between.to = ruler.id
+					family_changes.append(between)
 
 	var result := {"id": id, "status": "fulfilled", "day": state.absolute_day(), "released": int(released.released),
-		"payments": payments, "effects": effects, "family_changes": family_changes, "civilians": evidence,
+		"payments": payments, "effects": effects, "family_changes": StateRecord.save_list(family_changes), "civilians": evidence,
 		"reason": request.reason, "forgone_ransom": request.kind == "release"}
 	candidate.prisoner_proposals[id].status = "fulfilled"
 	candidate.prisoner_proposals[id]["result"] = result.duplicate(true)
@@ -184,9 +186,9 @@ static func treasury(repo: DataRepository, realm: String) -> String:
 
 static func _pay(repo: DataRepository, state: GameState, path: String, amount: int, reason: String, id: String) -> Dictionary:
 	var line := WorldLedger.apply(repo, state, path, amount, reason, "prisoner:" + id)
-	if line.has("error") or float(line.get("delta", 0)) != amount:
+	if not line.moved() or line.delta != amount:
 		return {"error": Msg.make("order.refused.prisoner_transfer_failed")}
-	return {"kind": "world", "path": line.path, "delta": amount, "reason": reason}
+	return line.in_order(true).to_dict()
 
 static func normalize(raw: Dictionary) -> Dictionary:
 	for key: String in ["id", "kind", "reason"]:

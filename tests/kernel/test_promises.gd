@@ -24,9 +24,8 @@ func test_kept_when_action_executes_before_due() -> void:
 	# promise-kept suffix helpers (conversation_scene.gd / court_screen.gd)
 	# to pick up.
 	var narrated := false
-	for e in outcome["effects"]:
-		if String(e.get("metric", "")) == "promise" and int(e["delta"]) == 15 \
-				and "a promise kept:" in Words.text(data, s, e["reason"]):
+	for e in outcome.under("promise"):
+		if int(e.delta) == 15 and "a promise kept:" in Words.text(data, s, e.reason):
 			narrated = true
 	assert_true(narrated, "kept-promise outcome should carry a narratable 'promise' effect")
 	# +15 kept, minus whatever ideology drift the levy itself causes — assert the log entry
