@@ -60,6 +60,9 @@ func __ledger(outcome: Dictionary) -> String:
 
 func test_nothing_is_open_before_the_demand_is_heard() -> void:
 	__party().heard.clear()
+	assert_eq(__why(__negotiate("all")), "order.refused.no_such_faction", "nor may a refusal tell him that there is one")
+	assert_eq(__why(__split(EDGAR)), "order.refused.no_such_faction")
+	__party().told = "grumbling"
 	assert_eq(__why(__negotiate("all")), "order.refused.faction_unheard")
 	assert_eq(__why(__split(EDGAR)), "order.refused.faction_unheard")
 	assert_eq(FactionOrders.offers(data, s, PARTY), [])
@@ -88,7 +91,7 @@ func test_the_demand_is_the_first_one_not_met() -> void:
 func test_half_of_a_demand_is_half_of_the_way() -> void:
 	assert_eq(FactionOrders.demand(data, s, PARTY).half, "4")
 	LawSystem.impose(data, s, "tax_rate", "8")
-	assert_eq(FactionOrders.demand(data, s, PARTY).half, "5", "never more than half: from 8 toward 3")
+	assert_eq(FactionOrders.demand(data, s, PARTY).half, "6", "never more than half: from 8 toward 3")
 	LawSystem.impose(data, s, "tax_rate", "4")
 	assert_eq(FactionOrders.demand(data, s, PARTY).half, "", "one step has no half")
 	assert_eq(__why(__negotiate("part")), "order.refused.faction_no_half")
