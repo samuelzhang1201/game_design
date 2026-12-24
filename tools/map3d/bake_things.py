@@ -13,7 +13,8 @@ metres; a type that map3d_houses.csv does not have is not placed.
 The small things follow the ground (map3d_houses.csv's seat `ground`, FOLLOW here): they have no footing,
 so one stands only where the ground falls less than ground_max_drop_m across it. The others stand as a
 house does. Nothing stands on a road, a street or a quay's walk, in a river, or in the way before the
-door of a church, a hall or a palace. Numbers: data/screens/map3d/map3d_bake.csv's thing_*.
+door of a church, a hall or a palace, and a market's cross, well and fountain keep open ground about
+them. Numbers: data/screens/map3d/map3d_bake.csv's thing_*.
 """
 import math
 
@@ -31,6 +32,7 @@ GOODS = ("barrels", "sacks", "crates")
 HANDCART = "handcart"
 RICK, CART, PILE = "haystack", "hay_cart", "woodpile"
 FOLLOW = (WELL, CROSS, HANDCART, RICK, CART, PILE) + STALLS + GOODS   # the rows whose seat is `ground`
+MONUMENTS = (FOUNTAIN, CROSS, WELL)   # what a market is built round: each keeps open ground about it
 TOWNS = ("town", "city", "capital")
 HALLS = ("town_hall", "market_hall")   # the houses whose doors keep their way, as a landmark's does
 MERCHANT = "merchant_"                 # what a large house's type begins with
@@ -76,6 +78,7 @@ class Site:
         self.out = []
         self.rng = np.random.default_rng(bake_houses._seed(code + "|things"))
         self.__ways = ways(rows, rules, types)
+        self.__open = []   # the monuments it has been given: [(x, z, half, yaw)]
 
     def half(self, kind):
         return half_extents(self.types[kind])
@@ -90,6 +93,8 @@ class Site:
             return False
         if any(rects_too_close(x, z, half, yaw, wx, wz, wh, wy, 0.0) for wx, wz, wh, wy in self.__ways):
             return False
+        if any(rects_too_close(x, z, half, yaw, mx, mz, mh, my, r["thing_monument_clear_m"]) for mx, mz, mh, my in self.__open):
+            return False
         if kind in FOLLOW:
             return c.dry(x, z, half, yaw, 0.0) and c.drop(x, z, half, yaw) < r["ground_max_drop_m"]
         return c.dry(x, z, half, yaw, r["house_shore_min_m"]) and c.drop(x, z, half, yaw) <= r["house_max_drop_m"]
@@ -99,6 +104,8 @@ class Site:
         if kind not in self.types or (check and not self.free(kind, x, z, yaw, gap)):
             return False
         self.country.ground.add_rect(BUILDING, x, z, self.half(kind), yaw)
+        if kind in MONUMENTS:
+            self.__open.append((x, z, self.half(kind), yaw))
         self.out.append(bake_works._row(self.code, len(self.rows) + len(self.out), x, z, yaw, kind))
         return True
 

@@ -22,7 +22,7 @@ THINGS = {"ground_max_drop_m": 0.4, "thing_clear_m": 1.5, "thing_way_clear_m": 0
           "thing_smithy_merchant_m": 30.0, "thing_garden_share": 0.33, "thing_manor_from_m": 40.0, "thing_manor_clear_m": 6.0,
           "thing_shipyard_slip_m": 13.0, "thing_shipyard_reach_m": 220.0, "thing_shipyard_deep_m": 0.3, "thing_shipyard_water_m": 30.0,
           "thing_shipyard_clear_m": 4.0, "thing_shipyard_river_m": 15.0, "thing_lean_m": 0.4, "thing_rick_off_m": 2.5, "thing_cart_off_m": 2.0,
-          "thing_farm_max": 3, "thing_byre_share": 0.33, "thing_rick_field_clear_m": 8.0, "thing_rick_reach_m": 300.0, "thing_rick_apart_m": 60.0}
+          "thing_monument_clear_m": 4.0, "thing_farm_max": 3, "thing_byre_share": 0.33, "thing_rick_field_clear_m": 8.0, "thing_rick_reach_m": 300.0, "thing_rick_apart_m": 60.0}
 RULES = dict(THINGS, **bake_world.load_rules())
 TYPES = bake_world.house_types()
 BOXES = {"well": (5.35, 5.0), "market_cross": (6.25, 6.25), "fountain": (9.59, 9.59), "stall_red": (5.9, 4.13), "stall_blue": (5.9, 4.13),
@@ -116,6 +116,17 @@ def test_nothing_stands_in_the_way_before_a_door_on_a_street_or_against_another(
         for b in out[i + 1:]:
             assert not rects_too_close(a["x_m"], a["z_m"], half_extents(TYPES[a["type"]]), a["yaw_deg"],
                                        b["x_m"], b["z_m"], half_extents(TYPES[b["type"]]), b["yaw_deg"], 0.0)
+
+
+def test_a_cross_a_well_and_a_fountain_keep_open_ground_about_them():
+    out, _rows, _c = laid("capital")
+    great = [r for r in out if r["type"] in things.MONUMENTS]
+    assert len(great) == 3
+    for m in great:
+        for r in out:
+            if r is not m:
+                assert not rects_too_close(r["x_m"], r["z_m"], half_extents(TYPES[r["type"]]), r["yaw_deg"], m["x_m"], m["z_m"],
+                                           half_extents(TYPES[m["type"]]), m["yaw_deg"], RULES["thing_monument_clear_m"] - 0.01)
 
 
 def test_a_stall_looks_to_the_markets_middle():
