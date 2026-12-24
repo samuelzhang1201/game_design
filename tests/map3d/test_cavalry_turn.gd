@@ -10,7 +10,7 @@ const Shell = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 var _model: Node3D
 var _sk: Skeleton3D
 var _player: AnimationPlayer
-var _rest: Dictionary
+var _rest: Map3DCavalryRig
 var _patches: Dictionary
 var _stand: Dictionary
 var _march: Dictionary
@@ -27,7 +27,7 @@ func before_all() -> void:
 	_patches = bound.patches
 	_stand = bound.stand
 	_march = Shell.locals(_player, _sk, "MARCH", Horse.load_plan(PLAN).march_phase * _player.get_animation("MARCH").length,
-		Horse.binds_of(_rest))
+		_rest.pose())
 
 
 func after_all() -> void:
@@ -61,12 +61,12 @@ func test_plan_admits_one_march_phase() -> void:
 func test_landmarks_connect_every_leg_chain_exactly() -> void:
 	# Map3DCavalryPivot requires each chain bone's head (in its parent's frame) on its parent's tail.
 	for hoof: String in Horse.HOOVES:
-		var chain: Array = _rest.chains[hoof].bones
+		var chain: Array = Map3DCavalryRig.chain_of(hoof)
 		for i: int in range(1, chain.size()):
-			var child: Dictionary = Math.bone_named(_rest.bones, chain[i])
-			var parent: Dictionary = Math.bone_named(_rest.bones, chain[i - 1])
+			var child := _rest.bone(chain[i])
+			var parent := _rest.bone(chain[i - 1])
 			assert_almost_eq((child.bind * child.head).distance_to(parent.tail), 0.0, 1e-5, chain[i])
-	for bone: Dictionary in _rest.bones:
+	for bone in _rest.bones:
 		assert_ne(bone.head, bone.tail, bone.name)
 
 
@@ -130,7 +130,7 @@ func test_a_clip_that_does_not_match_the_turn_is_refused() -> void:
 func test_a_prepared_turn_refuses_another_turn_and_a_bad_request() -> void:
 	var bound: Horse.Bound = Horse.bind(_player, _sk, PLAN)
 	var turn: Horse.Turn = Horse.prepared(_player, _sk, bound, 90000000)
-	var op: Dictionary = turn.op.duplicate()
+	var op := turn.op.at(0.0)
 	op.turn_degrees = 45.0
 	assert_false(Horse._Pivot.sample_prepared(turn.kernel, _march, op).ok, "another turn's operation")
 	assert_false(Horse.solve(_player, _sk, "PIVOT_RIGHT", 90000000, 1.5, PLAN).ok, "phase out of range")

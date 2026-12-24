@@ -1,23 +1,14 @@
 class_name Map3DCavalryPivot
 extends RefCounted
 ## Pure presentation-space limb reconstruction. No animation, clock or state lookup.
-## prepare and sample_prepared accept raw Variants so malformed callers receive an atomic diagnostic.
-## rest = {version:1, turn_axis:unit Vector3, bones:[{name:String,parent:String,
-## bind:Transform3D,bind_global:Transform3D,head:Vector3,tail:Vector3}], chains:{hoof:{bones:[String]}}}.
-## No anatomical limit is checked: none is known for these rigs.
-## Bones are topological; parent="" denotes the single root. Bind and anatomical
-## landmarks must come from the immutable source, never a posed replacement.
-## bind_global is the independently retained full inverse-bind reference; FK of
-## bind must match it, including twist/shear. Never regenerate it from a pose.
-## Native full affine locals are distinct: authored_pose={locals,entry,exit},
+## Bind and anatomical landmarks (Map3DCavalryRig) must come from the immutable source, never a
+## posed replacement. No anatomical limit is checked: none is known for these rigs.
+## What the classes cannot rule out (a range, an order, a number that is not finite) is refused with
+## its reason, never clamped.
+## Native full affine locals are distinct: the authored locals, the entry and the exit are
 ## each an exact bone-name -> Transform3D dictionary. Native continuity and
 ## source provenance are caller preconditions this seam does not check.
-## operation={start_heading,end_heading,turn_degrees,duration,phase,entry_phase,
-## exit_phase}: floats; degrees [0,360), shortest turn (-180,180] (+180 tie),
-## seconds >0, phase [0,1], native phases [0,1). No input is retimed or clamped.
-## contacts={each hoof:{offset:Transform3D,segments:[{start,end,mode,from,to,
-## from_derivative,to_derivative}]}}. Segments partition [0,1], C1 in full affine
-## value and phase derivative. mode is stance (constant) or swing. Transforms
+## Contacts, one for each hoof, are C1 in full affine value and phase derivative. Transforms
 ## name the full sole frame in the operation's fixed START ground frame; offset
 ## names that measured frame relative to the hoof. Swing uses Hermite position
 ## and polar stretch, and exponential-coordinate SO(3) Hermite rotation. Thus
@@ -32,11 +23,11 @@ extends RefCounted
 class Prepared:
 	var ok := false
 	var reason := ""
-	var rest: Dictionary = {}
+	var rest: Map3DCavalryRig
 	var entry: Dictionary = {}
 	var exit: Dictionary = {}
 	var turn_degrees := 0.0
-	var contacts: Dictionary = {}
+	var contacts: Dictionary[String, Map3DCavalryRig.Contact] = {}  ## by hoof
 
 	static func refused(p_reason: String) -> Prepared:
 		var out := Prepared.new()
@@ -44,21 +35,49 @@ class Prepared:
 		return out
 
 
+## The turn at one phase.
+class Operation:
+	var start_heading := 0.0  ## degrees, [0,360)
+	var end_heading := 0.0  ## degrees, [0,360)
+	var turn_degrees := 0.0  ## the shortest turn between them, (-180,180]; +180 for the tie
+	var duration := 1.0  ## seconds, over 0
+	var phase := 0.0  ## [0,1]
+	var entry_phase := 0.0  ## MARCH's when the turn leaves it, [0,1)
+	var exit_phase := 0.0  ## and when it rejoins it
+
+	func _init(p_start: float, p_end: float, p_turn: float, p_duration: float, p_phase: float, p_entry: float,
+			p_exit: float) -> void:
+		start_heading = p_start
+		end_heading = p_end
+		turn_degrees = p_turn
+		duration = p_duration
+		phase = p_phase
+		entry_phase = p_entry
+		exit_phase = p_exit
+
+	## The same turn at `p_phase`.
+	func at(p_phase: float) -> Operation:
+		return Operation.new(start_heading, end_heading, turn_degrees, duration, p_phase, entry_phase, exit_phase)
+
+	func finite() -> bool:
+		return is_finite(start_heading) and is_finite(end_heading) and is_finite(turn_degrees) and is_finite(duration) \
+			and is_finite(phase) and is_finite(entry_phase) and is_finite(exit_phase)
+
+
 const _Math: GDScript = preload("res://scripts/map3d/map3d_cavalry_pivot_math.gd")
 # Storage roundoff for a normalized float32 Vector3, not a contact tolerance.
 const _UNIT_ROUNDOFF: float = 8.0 * 0.00000011920928955078125
-const _HOOVES: Array[String] = ["FrontHoof.L", "FrontHoof.R", "HindHoof.L", "HindHoof.R"]
-const _OP_KEYS: Array[String] = ["start_heading", "end_heading", "turn_degrees", "duration", "phase", "entry_phase", "exit_phase"]
-const _SEGMENT_KEYS: Array[String] = ["start", "end", "mode", "from", "to", "from_derivative", "to_derivative"]
 
 
 ## The phase-independent half of a turn, done once: validates the rest, the entry and exit poses, the
 ## operation and the contacts, for `sample_prepared`. The caller must not mutate any input afterwards.
-static func prepare(rest: Variant, entry: Variant, exit: Variant, operation: Variant, contacts: Variant) -> Prepared:
-	if not _Math.all_finite(rest) or not _Math.all_finite(entry) or not _Math.all_finite(exit) or not _Math.all_finite(operation) or not _Math.all_finite(contacts):
-		return Prepared.refused("nonfinite_or_raw_type")
-	if not _keys(rest, ["version", "turn_axis", "bones", "chains"]) or not _keys(operation, _OP_KEYS) or not _keys(contacts, _HOOVES):
-		return Prepared.refused("schema")
+static func prepare(rest: Map3DCavalryRig, entry: Dictionary, exit: Dictionary, operation: Operation,
+		contacts: Dictionary[String, Map3DCavalryRig.Contact]) -> Prepared:
+	if not _finite_rest(rest) or not _Math.all_finite(entry) or not _Math.all_finite(exit) \
+			or not operation.finite() or not _finite_contacts(contacts):
+		return Prepared.refused("nonfinite")
+	if contacts.size() != Map3DCavalryRig.HOOVES.size() or not contacts.has_all(Map3DCavalryRig.HOOVES):
+		return Prepared.refused("contacts_of_other_hooves")
 	var reason: String = _validate_rest(rest)
 	if reason != "":
 		return Prepared.refused(reason)
@@ -84,13 +103,11 @@ static func prepare(rest: Variant, entry: Variant, exit: Variant, operation: Var
 
 ## One phase of a prepared turn: validates what changes with the phase (the operation, the authored
 ## locals and their endpoint identity), then solves every hoof.
-static func sample_prepared(prepared: Prepared, locals: Variant, operation: Variant) -> Map3DPivotPose:
+static func sample_prepared(prepared: Prepared, locals: Dictionary, operation: Operation) -> Map3DPivotPose:
 	if not prepared.ok:
 		return Map3DPivotPose.refused("unprepared")
-	if not _Math.all_finite(locals) or not _Math.all_finite(operation):
-		return Map3DPivotPose.refused("nonfinite_or_raw_type")
-	if not _keys(operation, _OP_KEYS):
-		return Map3DPivotPose.refused("schema")
+	if not _Math.all_finite(locals) or not operation.finite():
+		return Map3DPivotPose.refused("nonfinite")
 	if operation.turn_degrees != prepared.turn_degrees:
 		return Map3DPivotPose.refused("prepared_turn_mismatch")
 	var reason: String = _validate_operation(operation)
@@ -107,38 +124,38 @@ static func sample_prepared(prepared: Prepared, locals: Variant, operation: Vari
 
 
 ## Every hoof's contact valid and meeting the native entry and the turned native exit.
-static func _validate_contacts(rest: Dictionary, entry_pose: Dictionary, exit_pose: Dictionary, turn_degrees: float,
-		contacts: Dictionary) -> String:
+static func _validate_contacts(rest: Map3DCavalryRig, entry_pose: Dictionary, exit_pose: Dictionary, turn_degrees: float,
+		contacts: Dictionary[String, Map3DCavalryRig.Contact]) -> String:
 	var entry: Dictionary = _Math.fk(rest.bones, entry_pose)
 	var exit: Dictionary = _Math.fk(rest.bones, exit_pose)
 	var turn_end: Transform3D = Transform3D(Basis(rest.turn_axis, deg_to_rad(turn_degrees)), Vector3.ZERO)
-	for hoof: String in _HOOVES:
+	for hoof: String in Map3DCavalryRig.HOOVES:
 		var reason: String = _validate_contact(contacts[hoof])
 		if reason != "":
 			return hoof + ":" + reason
-		var segments: Array = contacts[hoof].segments
+		var segments := contacts[hoof].segments
 		if not _Math.is_close(segments[0].from, entry[hoof] * contacts[hoof].offset) or not _Math.is_close(segments[-1].to, turn_end * exit[hoof] * contacts[hoof].offset):
 			return hoof + ":incompatible_native_endpoint"
 	return ""
 
 
-static func _solve_all(rest: Dictionary, authored: Dictionary, operation: Dictionary, contacts: Dictionary) -> Map3DPivotPose:
+static func _solve_all(rest: Map3DCavalryRig, authored: Dictionary, operation: Operation, contacts: Dictionary[String, Map3DCavalryRig.Contact]) -> Map3DPivotPose:
 	var locals: Dictionary = authored.duplicate(true)
 	var globals: Dictionary = _Math.fk(rest.bones, locals)
 	var turn: Transform3D = Transform3D(Basis(rest.turn_axis, deg_to_rad(operation.turn_degrees * operation.phase)), Vector3.ZERO)
-	for hoof: String in _HOOVES:
-		var contact: Dictionary = contacts[hoof]
-		var curve: Dictionary = _Math.contact_at(contact, operation.phase, rest.turn_axis)
+	for hoof: String in Map3DCavalryRig.HOOVES:
+		var contact := contacts[hoof]
+		var curve: Map3DCavalryPivotMath.Placed = _Math.contact_at(contact, operation.phase, rest.turn_axis)
 		if not curve.ok:
 			return Map3DPivotPose.refused(hoof + ":" + curve.reason)
-		var chain: Dictionary = rest.chains[hoof]
-		var first: Dictionary = _Math.bone_named(rest.bones, chain.bones[0])
+		var chain := Map3DCavalryRig.chain_of(hoof)
+		var first := rest.bone(chain[0])
 		var attachment: Vector3 = globals[first.name] * first.head
 		var parent: String = first.parent
 		var solved: Map3DPivotPose = _Math.solve_chain(rest, chain, locals, curve.value, globals[parent], turn, contact.offset)
 		if not solved.ok:
 			return Map3DPivotPose.refused(hoof + ":" + solved.reason)
-		for name: String in chain.bones:
+		for name in chain:
 			locals[name] = solved.pose[name]
 		globals = _Math.fk(rest.bones, locals)
 		if (globals[first.name] * first.head).distance_to(attachment) > _Math.EPS:
@@ -155,12 +172,19 @@ static func _solve_all(rest: Dictionary, authored: Dictionary, operation: Dictio
 	return Map3DPivotPose.of(locals)
 
 
-static func _keys(value: Variant, keys: Array) -> bool:
-	if not value is Dictionary or value.size() != keys.size():
-		return false
-	for key: Variant in value:
-		if not key is String or not key in keys:
+static func _finite_rest(rest: Map3DCavalryRig) -> bool:
+	return rest.turn_axis.is_finite() and rest.bones.all(func(bone: Map3DCavalryRig.Bone) -> bool:
+		return bone.bind.is_finite() and bone.bind_global.is_finite() and bone.head.is_finite() and bone.tail.is_finite())
+
+
+static func _finite_contacts(contacts: Dictionary[String, Map3DCavalryRig.Contact]) -> bool:
+	for contact: Map3DCavalryRig.Contact in contacts.values():
+		if not contact.offset.is_finite():
 			return false
+		for segment in contact.segments:
+			if not is_finite(segment.start) or not is_finite(segment.end) or not segment.from.is_finite() \
+					or not segment.to.is_finite() or not segment.from_derivative.is_finite() or not segment.to_derivative.is_finite():
+				return false
 	return true
 
 
@@ -168,15 +192,13 @@ static func _unit(value: Vector3) -> bool:
 	return absf(value.length_squared() - 1.0) <= _UNIT_ROUNDOFF
 
 
-static func _validate_rest(rest: Dictionary) -> String:
-	if typeof(rest.version) != TYPE_INT or rest.version != 1 or not rest.turn_axis is Vector3 or not _unit(rest.turn_axis) or not rest.bones is Array or not _keys(rest.chains, _HOOVES):
-		return "rest_schema"
-	var seen: Dictionary = {}
+static func _validate_rest(rest: Map3DCavalryRig) -> String:
+	if not _unit(rest.turn_axis):
+		return "turn_axis"
+	var seen: Dictionary[String, Map3DCavalryRig.Bone] = {}
 	var roots: int = 0
-	for bone: Variant in rest.bones:
-		if not _keys(bone, ["name", "parent", "bind", "bind_global", "head", "tail"]):
-			return "bone_schema"
-		if not bone.name is String or bone.name == "" or seen.has(bone.name) or not bone.parent is String or not _Math.is_affine(bone.bind) or not _Math.is_affine(bone.bind_global) or not bone.head is Vector3 or not bone.tail is Vector3 or bone.head == bone.tail:
+	for bone in rest.bones:
+		if bone.name == "" or seen.has(bone.name) or not _Math.is_affine(bone.bind) or not _Math.is_affine(bone.bind_global) or bone.head == bone.tail:
 			return "bone_data"
 		if bone.parent == "":
 			roots += 1
@@ -185,23 +207,15 @@ static func _validate_rest(rest: Dictionary) -> String:
 		seen[bone.name] = bone
 	if roots != 1:
 		return "hierarchy_root"
-	var bind_locals: Dictionary = {}
-	for bone: Dictionary in rest.bones:
-		bind_locals[bone.name] = bone.bind
-	var bind_globals: Dictionary = _Math.fk(rest.bones, bind_locals)
-	for bone: Dictionary in rest.bones:
+	var bind_globals: Dictionary = _Math.fk(rest.bones, rest.pose())
+	for bone in rest.bones:
 		var global: Transform3D = bind_globals[bone.name]
 		if not _Math.all_finite(global) or not _Math.is_affine(global):
 			return "bind_global_affine"
 		if not _Math.is_close(global, bone.bind_global):
 			return "bind_global_mismatch"
-	for hoof: String in _HOOVES:
-		var chain: Variant = rest.chains[hoof]
-		if not _keys(chain, ["bones"]):
-			return "chain_schema"
-		var expected: Array[String] = _names(hoof)
-		if not chain.bones is Array or chain.bones != expected:
-			return "chain_data"
+	for hoof: String in Map3DCavalryRig.HOOVES:
+		var expected := Map3DCavalryRig.chain_of(hoof)
 		for i: int in expected.size():
 			var name: String = expected[i]
 			if not seen.has(name):
@@ -214,17 +228,7 @@ static func _validate_rest(rest: Dictionary) -> String:
 	return ""
 
 
-static func _names(hoof: String) -> Array[String]:
-	var suffix: String = hoof.right(2)
-	if hoof.begins_with("Front"):
-		return ["FrontScapula" + suffix, "FrontUpperArm" + suffix, "FrontForearm" + suffix, "FrontCannon" + suffix, "FrontHoof" + suffix]
-	return ["HindThigh" + suffix, "HindShin" + suffix, "HindCannon" + suffix, "HindHoof" + suffix]
-
-
-static func _validate_operation(op: Dictionary) -> String:
-	for key: String in _OP_KEYS:
-		if typeof(op[key]) != TYPE_FLOAT:
-			return "operation_type"
+static func _validate_operation(op: Operation) -> String:
 	if op.start_heading < 0.0 or op.start_heading >= 360.0 or op.end_heading < 0.0 or op.end_heading >= 360.0 or op.turn_degrees <= -180.0 or op.turn_degrees > 180.0 or op.duration <= 0.0 or op.phase < 0.0 or op.phase > 1.0 or op.entry_phase < 0.0 or op.entry_phase >= 1.0 or op.exit_phase < 0.0 or op.exit_phase >= 1.0:
 		return "operation_domain"
 	# Preserve small signed differences without a cancelling +360/-360 round trip.
@@ -242,21 +246,21 @@ static func _validate_operation(op: Dictionary) -> String:
 	return ""
 
 
-static func _validate_pose(rest: Dictionary, pose: Variant) -> String:
-	if not pose is Dictionary or pose.size() != rest.bones.size():
+static func _validate_pose(rest: Map3DCavalryRig, pose: Dictionary) -> String:
+	if pose.size() != rest.bones.size():
 		return "pose_schema"
-	for bone: Dictionary in rest.bones:
+	for bone in rest.bones:
 		if not pose.has(bone.name) or not _Math.is_affine(pose[bone.name]):
 			return "pose_affine"
 	var globals: Dictionary = _Math.fk(rest.bones, pose)
 	for global: Transform3D in globals.values():
 		if not _Math.all_finite(global) or not _Math.is_affine(global):
 			return "pose_global_affine"
-	for hoof: String in _HOOVES:
-		var chain: Dictionary = rest.chains[hoof]
-		for i: int in range(1, chain.bones.size()):
-			var bone: Dictionary = _Math.bone_named(rest.bones, chain.bones[i])
-			var parent: Dictionary = _Math.bone_named(rest.bones, chain.bones[i - 1])
+	for hoof: String in Map3DCavalryRig.HOOVES:
+		var chain := Map3DCavalryRig.chain_of(hoof)
+		for i: int in range(1, chain.size()):
+			var bone := rest.bone(chain[i])
+			var parent := rest.bone(chain[i - 1])
 			var head: Vector3 = globals[bone.name] * bone.head
 			var tail: Vector3 = globals[parent.name] * parent.tail
 			if not head.is_finite() or not tail.is_finite() or (pose[bone.name] * bone.head).distance_to(parent.tail) > _Math.EPS or head.distance_to(tail) > _Math.EPS:
@@ -264,18 +268,16 @@ static func _validate_pose(rest: Dictionary, pose: Variant) -> String:
 	return ""
 
 
-static func _validate_contact(contact: Variant) -> String:
-	if not _keys(contact, ["offset", "segments"]) or not _Math.is_affine(contact.offset) or not contact.segments is Array or contact.segments.is_empty():
-		return "contact_schema"
-	var previous: Dictionary = {}
-	for segment: Variant in contact.segments:
-		if not _keys(segment, _SEGMENT_KEYS):
-			return "segment_schema"
-		if typeof(segment.start) != TYPE_FLOAT or typeof(segment.end) != TYPE_FLOAT or segment.start < 0.0 or segment.end > 1.0 or segment.start >= segment.end or not segment.mode is String or not segment.mode in ["stance", "swing"] or not _Math.is_affine(segment.from) or not _Math.is_affine(segment.to) or not segment.from_derivative is Transform3D or not segment.to_derivative is Transform3D:
+static func _validate_contact(contact: Map3DCavalryRig.Contact) -> String:
+	if not _Math.is_affine(contact.offset) or contact.segments.is_empty():
+		return "contact_data"
+	var previous: Map3DCavalryRig.Segment
+	for segment in contact.segments:
+		if segment.start < 0.0 or segment.end > 1.0 or segment.start >= segment.end or not segment.mode in ["stance", "swing"] or not _Math.is_affine(segment.from) or not _Math.is_affine(segment.to):
 			return "segment_data"
 		if signf(segment.from.basis.determinant()) != signf(segment.to.basis.determinant()):
 			return "affine_parity_change"
-		if previous.is_empty():
+		if previous == null:
 			if segment.start != 0.0:
 				return "contact_partition"
 		elif segment.start != previous.end or not _Math.is_close(segment.from, previous.to) or not _Math.is_close(segment.from_derivative, previous.to_derivative):

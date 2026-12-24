@@ -47,7 +47,7 @@ func run() -> void:
 	var sk: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	var player: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
 	var bound: Map3DHorsePivot.Bound = Provider.bind(player, sk, PLAN)
-	var rest: Dictionary = bound.rest
+	var rest := bound.rest
 	var patches: Dictionary = bound.patches
 	# A hoof's hull: every vertex carrying most of its weight on the hoof bone (wall and rim, not only
 	# the sole patch), what penetration and planting are measured on. It seats the hoof.
@@ -59,7 +59,7 @@ func run() -> void:
 	var native: Array[Dictionary] = []
 	var globals: Array[Dictionary] = []
 	for i: int in KEYS:
-		native.append(Shell.locals(player, sk, "MARCH", length * float(i) / float(KEYS), Provider.binds_of(rest)))
+		native.append(Shell.locals(player, sk, "MARCH", length * float(i) / float(KEYS), rest.pose()))
 		globals.append(_Math.fk(rest.bones, native[i]))
 
 	# Stances and the clip's own stride.
@@ -278,7 +278,7 @@ func run() -> void:
 	var bones: Dictionary = {}
 	var chain_bones: Array[String] = []
 	for hoof: String in Provider.HOOVES:
-		for name: String in rest.chains[hoof].bones:
+		for name: String in Map3DCavalryRig.chain_of(hoof):
 			chain_bones.append(name)
 	for name: String in chain_bones:
 		bones[name] = {"rotation": _quats(keyed, name), "native": _quats(native, name)}
@@ -329,10 +329,8 @@ static func _one_run(down: Array[bool]) -> Array[int]:
 static func _spread(globals: Dictionary, patch: Array) -> float:
 	var low: float = INF
 	var high: float = -INF
-	for row: Dictionary in patch:
-		var at: Vector3 = Vector3.ZERO
-		for k: int in row.bones.size():
-			at += (globals[row.bones[k]] * row.binds[k] * row.v) * float(row.weights[k])
+	for row: Map3DHorsePivot.PatchVertex in patch:
+		var at := row.at(globals)
 		low = minf(low, at.y)
 		high = maxf(high, at.y)
 	return high - low
@@ -355,10 +353,8 @@ static func _contact(globals: Dictionary, held: Transform3D, roll: Basis, hoof: 
 
 static func _points(globals: Dictionary, patch: Array) -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	for row: Dictionary in patch:
-		var at: Vector3 = Vector3.ZERO
-		for k: int in row.bones.size():
-			at += (globals[row.bones[k]] * row.binds[k] * row.v) * float(row.weights[k])
+	for row: Map3DHorsePivot.PatchVertex in patch:
+		var at := row.at(globals)
 		out.append(at)
 	return out
 
@@ -379,13 +375,13 @@ static func _lowest_rigid(globals: Dictionary, frame: Transform3D, hoof: String,
 	return Provider.lowest(moved, patch)
 
 
-static func _solve_hoof(rest: Dictionary, locals: Dictionary, hoof: String, target: Transform3D) -> String:
-	var chain: Dictionary = rest.chains[hoof]
-	var parent: String = _Math.bone_named(rest.bones, chain.bones[0]).parent
+static func _solve_hoof(rest: Map3DCavalryRig, locals: Dictionary, hoof: String, target: Transform3D) -> String:
+	var chain := Map3DCavalryRig.chain_of(hoof)
+	var parent: String = rest.bone(chain[0]).parent
 	var globals: Dictionary = _Math.fk(rest.bones, locals)
 	var solved: Map3DPivotPose = _Math.solve_chain(rest, chain, locals, target, globals[parent], Transform3D.IDENTITY, Transform3D.IDENTITY)
 	if not solved.ok:
 		return solved.reason
-	for name: String in chain.bones:
+	for name: String in chain:
 		locals[name] = solved.pose[name]
 	return ""

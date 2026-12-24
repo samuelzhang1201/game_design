@@ -10,7 +10,7 @@ const Shell = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 var _model: Node3D
 var _sk: Skeleton3D
 var _player: AnimationPlayer
-var _rest: Dictionary
+var _rest: Map3DCavalryRig
 var _patches: Dictionary
 var _stand: Dictionary
 var _march: Dictionary
@@ -47,7 +47,7 @@ func test_the_binding_is_built_once_for_every_figure_of_the_model() -> void:
 
 
 func _native(clip: String, phase: float) -> Dictionary:
-	return Shell.locals(_player, _sk, clip, phase * _player.get_animation(clip).length, Provider.binds_of(_rest))
+	return Shell.locals(_player, _sk, clip, phase * _player.get_animation(clip).length, _rest.pose())
 
 
 func _pose(turn: int, phase: float) -> Dictionary:
@@ -93,7 +93,7 @@ func test_the_rekeyed_march_survives_the_import() -> void:
 	for t: int in march.get_track_count():
 		var bone: String = str(march.track_get_path(t)).get_slice(":", 1)
 		for hoof: String in Provider.HOOVES:
-			if march.track_get_type(t) == Animation.TYPE_ROTATION_3D and _rest.chains[hoof].bones.has(bone):
+			if march.track_get_type(t) == Animation.TYPE_ROTATION_3D and Map3DCavalryRig.chain_of(hoof).has(bone):
 				assert_gt(march.track_get_key_count(t), 17, bone)
 				counted += 1
 	assert_eq(counted, 18, "every hoof-chain bone's rotation track")
@@ -120,7 +120,7 @@ func test_step_count_follows_the_turn() -> void:
 		var contacts: Dictionary = Provider.contacts_for(Math.fk(_rest.bones, _march),
 			Math.fk(_rest.bones, _stand), _patches, pair[0], Provider.load_plan(PLAN))
 		var swings: int = 0
-		for segment: Dictionary in contacts["FrontHoof.L"].segments:
+		for segment: Map3DCavalryRig.Segment in contacts["FrontHoof.L"].segments:
 			swings += 1 if segment.mode == "swing" else 0
 		assert_eq(swings, 2 * int(pair[1]), str(pair))
 

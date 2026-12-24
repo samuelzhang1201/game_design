@@ -1,53 +1,55 @@
 class_name Map3DCavalryPivotMath
 extends RefCounted
-## Numerical kernel for Map3DCavalryPivot; its seam validates raw inputs.
+## Numerical kernel for Map3DCavalryPivot; its seam validates the inputs.
 ## Native affine FK, contact curves and constrained rotations have no I/O.
 
 const EPS: float = 0.00001
 
 
-static func all_finite(value: Variant, depth: int = 0) -> bool:
-	# The schema has at most four container edges; cycles are never valid input.
-	if depth > 4:
-		return false
-	match typeof(value):
-		TYPE_FLOAT:
-			return is_finite(value)
-		TYPE_VECTOR2, TYPE_VECTOR3:
-			return value.is_finite()
-		TYPE_BASIS:
-			return value.x.is_finite() and value.y.is_finite() and value.z.is_finite()
-		TYPE_TRANSFORM3D:
-			return value.origin.is_finite() and all_finite(value.basis, depth)
-		TYPE_ARRAY:
-			for item: Variant in value:
-				if not all_finite(item, depth + 1):
-					return false
-			return true
-		TYPE_DICTIONARY:
-			for key: Variant in value:
-				if not key is String or not all_finite(value[key], depth + 1):
-					return false
-			return true
-		TYPE_INT, TYPE_STRING:
-			return true
-	return false
+## Where a contact stands at one phase, or why it stands nowhere.
+class Placed:
+	var ok := false
+	var reason := ""
+	var value := Transform3D.IDENTITY
+
+	static func at(p_value: Transform3D) -> Placed:
+		var out := Placed.new()
+		out.ok = true
+		out.value = p_value
+		return out
+
+	static func refused(p_reason: String) -> Placed:
+		var out := Placed.new()
+		out.reason = p_reason
+		return out
+
+
+## A basis as rotation * stretch * parity; not `ok` when it has no such parts.
+class Polar:
+	var ok := false
+	var rotation := Basis.IDENTITY
+	var stretch := Basis.IDENTITY
+	var parity := Basis.IDENTITY
+	var angular := Vector3.ZERO  ## the rotation's rate by phase (_polar_derivative)
+	var stretch_derivative := Basis.IDENTITY  ## and the stretch's
+
+
+## Whether every number of a value, or of a pose's transforms, is finite.
+static func all_finite(value: Variant) -> bool:
+	if value is Dictionary:
+		return value.values().all(all_finite)
+	if value is Transform3D or value is Basis or value is Vector3:
+		return value.is_finite()
+	return value is float and is_finite(value)
 
 
 static func is_affine(value: Variant) -> bool:
 	return value is Transform3D and is_finite(value.basis.determinant()) and value.basis.determinant() != 0.0
 
 
-static func bone_named(bones: Array, name: String) -> Dictionary:
-	for bone: Dictionary in bones:
-		if bone.name == name:
-			return bone
-	return {}
-
-
-static func fk(bones: Array, locals: Dictionary) -> Dictionary:
+static func fk(bones: Array[Map3DCavalryRig.Bone], locals: Dictionary) -> Dictionary:
 	var globals: Dictionary = {}
-	for bone: Dictionary in bones:
+	for bone in bones:
 		globals[bone.name] = locals[bone.name] if bone.parent == "" else globals[bone.parent] * locals[bone.name]
 	return globals
 
@@ -76,7 +78,7 @@ static func _hat(v: Vector3) -> Basis:
 	return Basis(Vector3(0, v.z, -v.y), Vector3(-v.z, 0, v.x), Vector3(v.y, -v.x, 0))
 
 
-static func _polar(a: Basis) -> Dictionary:
+static func _polar(a: Basis) -> Polar:
 	var parity: Basis = Basis.IDENTITY
 	if a.determinant() < 0.0:
 		parity.x = -parity.x
@@ -84,15 +86,20 @@ static func _polar(a: Basis) -> Dictionary:
 	var rotation: Basis = source
 	for _i: int in 32:
 		if rotation.determinant() == 0.0 or not all_finite(rotation):
-			return {"ok": false}
+			return Polar.new()
 		var next: Basis = _scaled(_add(rotation, rotation.inverse().transposed()), 0.5)
 		if _basis_error(next, rotation) < 0.0000002:
 			rotation = next
 			break
 		rotation = next
 	if not all_finite(rotation) or _basis_error(rotation.transposed() * rotation, Basis.IDENTITY) > EPS:
-		return {"ok": false}
-	return {"ok": true, "rotation": rotation, "stretch": rotation.transposed() * source, "parity": parity}
+		return Polar.new()
+	var out := Polar.new()
+	out.ok = true
+	out.rotation = rotation
+	out.stretch = rotation.transposed() * source
+	out.parity = parity
+	return out
 
 
 static func _rotation_vector(rotation: Basis, tie_axis: Vector3) -> Vector3:
@@ -122,8 +129,8 @@ static func _left_jacobian_inverse(v: Vector3) -> Basis:
 	return _add(_add(Basis.IDENTITY, skew, -0.5), skew * skew, coefficient)
 
 
-static func _polar_derivative(value: Transform3D, derivative: Transform3D) -> Dictionary:
-	var parts: Dictionary = _polar(value.basis)
+static func _polar_derivative(value: Transform3D, derivative: Transform3D) -> Polar:
+	var parts := _polar(value.basis)
 	if not parts.ok:
 		return parts
 	var rotation: Basis = parts.rotation
@@ -133,25 +140,25 @@ static func _polar_derivative(value: Transform3D, derivative: Transform3D) -> Di
 	var trace: float = stretch.x.x + stretch.y.y + stretch.z.z
 	var system: Basis = _add(_scaled(Basis.IDENTITY, trace), stretch, -1.0)
 	if system.determinant() == 0.0:
-		return {"ok": false}
+		return Polar.new()
 	var angular_local: Vector3 = system.inverse() * Vector3(antisymmetric.y.z, antisymmetric.z.x, antisymmetric.x.y)
-	parts["angular"] = rotation * angular_local
-	parts["stretch_derivative"] = _add(m, _hat(angular_local) * stretch, -1.0)
+	parts.angular = rotation * angular_local
+	parts.stretch_derivative = _add(m, _hat(angular_local) * stretch, -1.0)
 	return parts
 
 
-static func contact_at(contact: Dictionary, phase: float, tie_axis: Vector3) -> Dictionary:
-	for segment: Dictionary in contact.segments:
+static func contact_at(contact: Map3DCavalryRig.Contact, phase: float, tie_axis: Vector3) -> Placed:
+	for segment in contact.segments:
 		if phase < segment.start or phase > segment.end:
 			continue
 		if phase == segment.start or segment.mode == "stance":
-			return {"ok": true, "value": segment.from}
+			return Placed.at(segment.from)
 		if phase == segment.end:
-			return {"ok": true, "value": segment.to}
-		var first: Dictionary = _polar_derivative(segment.from, segment.from_derivative)
-		var last: Dictionary = _polar_derivative(segment.to, segment.to_derivative)
+			return Placed.at(segment.to)
+		var first := _polar_derivative(segment.from, segment.from_derivative)
+		var last := _polar_derivative(segment.to, segment.to_derivative)
 		if not first.ok or not last.ok:
-			return {"ok": false, "reason": "contact_polar"}
+			return Placed.refused("contact_polar")
 		var dt: float = segment.end - segment.start
 		var t: float = (phase - segment.start) / dt
 		var h00: float = 2.0 * t * t * t - 3.0 * t * t + 1.0
@@ -166,12 +173,12 @@ static func contact_at(contact: Dictionary, phase: float, tie_axis: Vector3) -> 
 		var position: Vector3 = segment.from.origin * h00 + segment.from_derivative.origin * dt * h10 + segment.to.origin * h01 + segment.to_derivative.origin * dt * h11
 		var value: Transform3D = Transform3D(basis, position)
 		if not all_finite(value) or not is_affine(value):
-			return {"ok": false, "reason": "contact_singular"}
-		return {"ok": true, "value": value}
-	return {"ok": false, "reason": "contact_partition"}
+			return Placed.refused("contact_singular")
+		return Placed.at(value)
+	return Placed.refused("contact_partition")
 
 
-static func _chain_fk(names: Array, locals: Dictionary, frame: Transform3D = Transform3D.IDENTITY) -> Array[Transform3D]:
+static func _chain_fk(names: Array[String], locals: Dictionary, frame: Transform3D = Transform3D.IDENTITY) -> Array[Transform3D]:
 	var globals: Array[Transform3D] = []
 	var parent: Transform3D = frame
 	for name: String in names:
@@ -180,12 +187,12 @@ static func _chain_fk(names: Array, locals: Dictionary, frame: Transform3D = Tra
 	return globals
 
 
-static func _head_errors(rest: Dictionary, chain: Dictionary, native: Dictionary, locals: Dictionary, globals: Array[Transform3D], frame: Transform3D) -> Array[Vector3]:
+static func _head_errors(rest: Map3DCavalryRig, chain: Array[String], native: Dictionary, locals: Dictionary, globals: Array[Transform3D], frame: Transform3D) -> Array[Vector3]:
 	var local_errors: Array[Vector3] = []
 	var world_errors: Array[Vector3] = []
-	for i: int in chain.bones.size():
-		var bone: Dictionary = bone_named(rest.bones, chain.bones[i])
-		var anchor: Vector3 = native[bone.name] * bone.head if i == 0 else bone_named(rest.bones, chain.bones[i - 1]).tail
+	for i: int in chain.size():
+		var bone := rest.bone(chain[i])
+		var anchor: Vector3 = native[bone.name] * bone.head if i == 0 else rest.bone(chain[i - 1]).tail
 		local_errors.append(locals[bone.name] * bone.head - anchor)
 		var parent: Transform3D = frame if i == 0 else globals[i - 1]
 		world_errors.append(globals[i] * bone.head - parent * anchor)
@@ -220,11 +227,11 @@ static func _norm_squared(values: Array) -> float:
 
 ## The Jacobian as its COLUMNS (one PackedFloat64Array of 12 + 6 x bones rows per joint axis):
 ## column c, row r is d residual[r] / d joint[c]. Packed, so the normal equations read it fast.
-static func _jacobian(rest: Dictionary, chain: Dictionary, locals: Dictionary, globals: Array[Transform3D], frame: Transform3D, turn: Transform3D, offset: Transform3D, heads: Array[Vector3]) -> Array[PackedFloat64Array]:
+static func _jacobian(rest: Map3DCavalryRig, chain: Array[String], locals: Dictionary, globals: Array[Transform3D], frame: Transform3D, turn: Transform3D, offset: Transform3D, heads: Array[Vector3]) -> Array[PackedFloat64Array]:
 	var columns: Array[PackedFloat64Array] = []
-	var bones: Array[Dictionary] = []
-	for name: String in chain.bones:
-		bones.append(bone_named(rest.bones, name))
+	var bones: Array[Map3DCavalryRig.Bone] = []
+	for name: String in chain:
+		bones.append(rest.bone(name))
 	var end: Transform3D = turn * globals[-1] * offset
 	for i: int in globals.size():
 		var parent: Transform3D = turn * (frame if i == 0 else globals[i - 1])
@@ -240,7 +247,7 @@ static func _jacobian(rest: Dictionary, chain: Dictionary, locals: Dictionary, g
 			var native_parent: Transform3D = frame if i == 0 else globals[i - 1]
 			var world_column: PackedFloat64Array = []
 			for j: int in globals.size():
-				var bone: Dictionary = bones[j]
+				var bone := bones[j]
 				var local: Vector3 = axis.cross(locals[bone.name].basis * bone.head) if i == j else Vector3.ZERO
 				var world: Vector3 = native_parent.basis * local
 				if j > i:
@@ -292,14 +299,14 @@ static func _linear_solve(matrix: Array, right: Array) -> Array[float]:
 
 
 ## The chain's own bones posed so that its hoof meets `target`, or why they cannot be.
-static func solve_chain(rest: Dictionary, chain: Dictionary, native: Dictionary, target: Transform3D, frame: Transform3D, turn: Transform3D, offset: Transform3D) -> Map3DPivotPose:
+static func solve_chain(rest: Map3DCavalryRig, chain: Array[String], native: Dictionary, target: Transform3D, frame: Transform3D, turn: Transform3D, offset: Transform3D) -> Map3DPivotPose:
 	var locals: Dictionary = {}
 	var corrections: Dictionary = {}
-	for name: String in chain.bones:
+	for name: String in chain:
 		locals[name] = native[name]
 		corrections[name] = Quaternion.IDENTITY
 	# Match final native FK multiplication order and fixed-ground contact units.
-	var globals: Array[Transform3D] = _chain_fk(chain.bones, locals, frame)
+	var globals: Array[Transform3D] = _chain_fk(chain, locals, frame)
 	var damping: float = 0.00001
 	for _iteration: int in 96:
 		var observed: Transform3D = turn * globals[-1] * offset
@@ -341,7 +348,7 @@ static func solve_chain(rest: Dictionary, chain: Dictionary, native: Dictionary,
 			return Map3DPivotPose.refused("numerical_system")
 		var steps: Array[Vector3] = []
 		var largest: float = 0.0
-		for i: int in chain.bones.size():
+		for i: int in chain.size():
 			var vector: Vector3 = Vector3(delta[3 * i], delta[3 * i + 1], delta[3 * i + 2])
 			steps.append(vector)
 			largest = maxf(largest, vector.length())
@@ -350,14 +357,14 @@ static func solve_chain(rest: Dictionary, chain: Dictionary, native: Dictionary,
 		for _line: int in 12:
 			var candidate: Dictionary = locals.duplicate(true)
 			var candidate_corrections: Dictionary = corrections.duplicate(true)
-			for i: int in chain.bones.size():
-				var name: String = chain.bones[i]
+			for i: int in chain.size():
+				var name: String = chain[i]
 				var step: Quaternion = _exp(steps[i] * fraction).get_rotation_quaternion()
 				candidate_corrections[name] = (step * corrections[name]).normalized()
 				var local: Transform3D = candidate[name]
 				local.basis = Basis(candidate_corrections[name]) * native[name].basis
 				candidate[name] = local
-			var proposed: Array[Transform3D] = _chain_fk(chain.bones, candidate, frame)
+			var proposed: Array[Transform3D] = _chain_fk(chain, candidate, frame)
 			var proposed_contact: Transform3D = turn * proposed[-1] * offset
 			var proposed_heads: Array[Vector3] = _head_errors(rest, chain, native, candidate, proposed, frame)
 			if all_finite(proposed) and all_finite(proposed_contact) and is_affine(proposed_contact) and _norm_squared(_residual(proposed_contact, target, proposed_heads)) < score:
