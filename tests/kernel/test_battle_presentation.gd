@@ -142,9 +142,11 @@ func test_later_received_settlements_and_fulfilled_receipts_join_by_battle_witho
 	state.king_state.battle_reports = [{"battle_id": 7, "details": frozen, "received_day": 8},
 		{"battle_id": 7, "settlements": [spoils], "received_day": 9},
 		{"battle_id": 7, "settlements": [spoils], "received_day": 9}]
-	state.prisoner_proposals = {"paid": {"consents": {}, "status": "fulfilled", "request": {"id":"paid", "kind": "ransom", "reason":"Agreed ransom"}, "frozen": {"required_parties": [realm]},
-		"result": {"id": "paid", "status": "fulfilled", "released": 10, "reason": "Ransom paid", "civilians": [{"batch_id": "batch", "count": 10}]}},
-		"waiting": {"consents": {}, "request": {"id":"waiting", "kind": "ransom", "reason":"Pending ransom"}, "status": "accepted", "frozen": {"required_parties": [realm]}, "result": {"reason": "Not fulfilled"}}}
+	StateRecord.load_table({
+		"paid": {"status": "fulfilled", "request": {"id": "paid", "kind": "ransom", "reason": "Agreed ransom"}, "frozen": {"required_parties": [realm]},
+			"result": {"id": "paid", "released": 10, "reason": "Ransom paid", "civilians": [{"batch_id": "batch", "count": 10}]}},
+		"waiting": {"status": "accepted", "request": {"id": "waiting", "kind": "ransom", "reason": "Pending ransom"}, "frozen": {"required_parties": [realm]}}},
+		state.prisoner_proposals)
 	var before := SaveLoad.state_hash(state)
 	var reports: Array = _view().detailed_reports
 	assert_eq(reports.size(), 1)

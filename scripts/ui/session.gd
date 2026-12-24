@@ -288,7 +288,7 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 	# One call, two parts: the kernel picks who answers
 	# BEFORE the call so the model speaks in one persona.
 	var speaker := CourtSpeech.speaker_for(kernel.data, kernel.state, text, speaker_hint, heard_by)
-	__voice.voicer().order(text, speaker, kernel.current_report, kernel.state, kernel.data,
+	__voice.voicer().order(text, speaker, kernel.state, kernel.data,
 		func(answer: CourtAnswer) -> void:
 			if answer.error != "":
 				cb.call({"ok": false, "executed": [], "rejected": [], "error": answer.error})

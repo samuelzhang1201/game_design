@@ -231,9 +231,9 @@ static func __factions(repo: DataRepository, state: GameState, out: Array[String
 static func __groups(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var member_of := {}
 	for id: String in state.army_groups:
-		var members: Array = state.army_groups[id]["members"]
+		var members := state.army_groups[id].members
 		__want(out, members.size() >= int(repo.bal("army_group_min_members")), "army %s has %d members" % [id, members.size()])
-		for code: String in members:
+		for code in members:
 			__want(out, state.regiments.has(code) and not member_of.has(code), "%s is in the armies %s and %s" % [code, member_of.get(code, "(none)"), id])
 			member_of[code] = id
 
@@ -244,9 +244,9 @@ static func __supplies(repo: DataRepository, state: GameState, out: Array[String
 			var units := int(state.town_stock[town].get(pool, 0))
 			__want(out, units >= 0, "%s has %d units of the %s's" % [town, units, pool])
 	for code: String in state.supply_lines:
-		var line: Dictionary = state.supply_lines[code]
+		var line: SupplyLine = state.supply_lines[code]
 		__want(out, state.regiments.has(code), "a supply line to %s, no regiment of the crown's" % code)
-		__want(out, repo.burgs.has(line["town"]), "a supply line from %s" % line["town"])
+		__want(out, repo.burgs.has(line.town), "a supply line from %s" % line.town)
 
 
 ## A battle that a day left has somebody on both sides.

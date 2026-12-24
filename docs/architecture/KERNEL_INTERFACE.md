@@ -41,7 +41,8 @@ Three rules hold everywhere:
 
 `Kernel` (`scripts/kernel/kernel.gd`, `RefCounted`) holds `data: DataRepository`,
 `state: GameState`, `engine: TickEngine` (the day and month machinery) and
-`current_report: TickReport`. One kernel runs one campaign; a test may make its own
+`current_report: TickReport` (the last month closed since the reign began here; null before
+one closes, so also after every load). One kernel runs one campaign; a test may make its own
 with `Kernel.new(repo)`.
 
 ### 2.1 The queues

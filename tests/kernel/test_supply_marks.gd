@@ -95,7 +95,7 @@ func _flowing_line(state: GameState) -> Array:
 			var town := _eligible_town(state, String(c)) if ArmyTerrain.held_town_of(repo, reg, state) == "" else ""
 			if town != "":
 				state.supply_lines[String(c)] = SupplyLines.new_record(town, 1000, 1)
-				state.supply_lines[String(c)]["state"] = SupplyLines.FLOWING
+				SupplyLine.edit_of(state, String(c)).state = SupplyLines.FLOWING
 				for o in codes:
 					if o != c:
 						var use := ArmyStores.supply_use(repo, Units.row(repo, String(o)), state)
@@ -123,7 +123,7 @@ func test_every_line_has_its_road_and_no_line_has_none() -> void:
 	var fed := _flowing_line(state)
 	for code: String in state.regiments:
 		var road := SupplyRoad.of(repo, state, code)
-		assert_eq(road == null, SupplyLines.line(state, code).is_empty(), code)
+		assert_eq(road == null, SupplyLines.line(state, code) == null, code)
 		if road != null:
 			assert_not_null(road.robbed, code)
 	assert_false(fed.is_empty(), "a regiment in the field with a town in reach")
@@ -163,7 +163,7 @@ func test_a_brigand_on_a_regiments_road_shows_in_its_line_and_robs_its_day() -> 
 	@warning_ignore("integer_division")
 	assert_eq(int(state.regiments[target].supplies), send * (1000 - road.loss_permille) / 1000)
 	# in thousandths, exact: the carried remainder holds the rest of send × keep
-	assert_eq(int(state.supply_lines[target]["arrive_milli"]), send * (1000 - road.loss_permille) % 1000)
+	assert_eq(int(state.supply_lines[target].arrive_milli), send * (1000 - road.loss_permille) % 1000)
 	assert_true(road.loss_permille > RoadLoss.of_length(repo, road.length_km),
 		"the brigands' share is on top of the road's")
 

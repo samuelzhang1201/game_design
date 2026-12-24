@@ -88,17 +88,18 @@ static func sells_to(repo: DataRepository, state: GameState, id: String) -> Arra
 	codes.sort()
 	for c in codes:
 		var code := String(c)
-		var ln: Dictionary = state.supply_lines.get(code, {})
+		var ln := SupplyLines.line(state, code)
 		var month: Regiment.Month = state.regiments[code].provisions.month
 		# the line's own purchases, and the entry's (top-ups in town, a retired
 		# line's): the town that sold them is the line's, else the one held
 		var sold := {}
-		SupplyLines.add_houses(sold, ln.get("m_bought", {}))
+		if ln != null:
+			SupplyLines.add_houses(sold, ln.m_bought)
 		if month != null:
 			SupplyLines.add_houses(sold, month.m_bought)
 		if sold.is_empty():
 			continue
-		var town := String(ln.get("town", ""))
+		var town := SupplyLines.town_of(state, code)
 		if town == "":
 			town = ArmyGround.camped_by(repo, state, code)
 		if town == "":

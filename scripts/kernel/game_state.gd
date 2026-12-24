@@ -348,7 +348,7 @@ var military_cohorts: Dictionary[String, MilitaryCohort] = {}
 var military_events: Dictionary[String, PersonnelReceipt] = {}
 var prisoner_batches: Dictionary[String, PrisonerBatch] = {}
 var prisoner_events: Dictionary[String, CustodyEvent] = {}
-var prisoner_proposals: Dictionary = {}
+var prisoner_proposals: Dictionary[String, PrisonerProposal] = {}
 ## Whole gold earned by the actual capturing unit, separate from crown funds.
 var unit_prize_gold: Dictionary = {}
 var battle_records: Dictionary = {}
@@ -357,9 +357,8 @@ var military_migration: Dictionary = {}
 ## town code -> the one unit holding its seat (ArmyGround).
 var town_seat: Dictionary = {}
 ## The crown's armies as SELECTION GROUPS
-## (ArmyGroups): group id -> {name, members: [codes], formed_tick, formed_day};
-## every change with its reason in army_group_log. No rule reads them.
-var army_groups: Dictionary = {}
+## (ArmyGroups), by id; every change with its reason in army_group_log. No rule reads them.
+var army_groups: Dictionary[String, ArmyGroups.Group] = {}
 var army_group_next_id := 0
 var army_group_log: Array = []
 ## The couriers on the road (CourierSystem): an Array of
@@ -392,10 +391,8 @@ var wealth_tiers: Dictionary = {}
 ## {crown, lord, house}. crown and lord sum to metrics.strategic /
 ## lord_strategic; house is a house's stock the crown may buy.
 var town_stock: Dictionary = {}
-## The supply lines (SupplyLines):
-## regiment code -> {town, rate, state, order_id, ready_day, cut_x_m, cut_y_m,
-## cut_by, fee_milli, buy_milli, pending, warned, m_*}. Whole numbers only.
-var supply_lines: Dictionary = {}
+## The supply lines (SupplyLines): regiment code -> its line.
+var supply_lines: Dictionary[String, SupplyLine] = {}
 ## The hazards that come and go
 ## (Hazards): id -> {kind, label, cells, start, end, source}, whole numbers;
 ## an ended one stays (end <= tick) as the record.
@@ -533,7 +530,7 @@ func to_dict() -> Dictionary:
 		"military_events": StateRecord.save_table(military_events),
 		"prisoner_batches": StateRecord.save_table(prisoner_batches),
 		"prisoner_events": StateRecord.save_table(prisoner_events),
-		"prisoner_proposals": prisoner_proposals.duplicate(true),
+		"prisoner_proposals": StateRecord.save_table(prisoner_proposals),
 		"unit_prize_gold": unit_prize_gold.duplicate(true),
 		"battle_records": battle_records.duplicate(true),
 		"recruitment_projects": StateRecord.save_table(recruitment_projects),
@@ -549,7 +546,7 @@ func to_dict() -> Dictionary:
 		# whole numbers and the player's own words only: written plain, so a
 		# name shaped like the codec's "i5" stays a name (whole reads it back)
 		"war_plans": war_plans.to_dict(),
-		"army_groups": army_groups.duplicate(true), "army_group_next_id": army_group_next_id,
+		"army_groups": StateRecord.save_table(army_groups), "army_group_next_id": army_group_next_id,
 		"army_group_log": army_group_log.duplicate(true),
 		"next_courier_id": encode_values(next_courier_id),
 		"missives": encode_values(missives.duplicate(true)),
@@ -557,7 +554,7 @@ func to_dict() -> Dictionary:
 		"missives_seen_id": encode_values(missives_seen_id),
 		"wealth_tiers": encode_values(wealth_tiers.duplicate()),
 		"town_stock": encode_values(town_stock.duplicate(true)),
-		"supply_lines": encode_values(supply_lines.duplicate(true)),
+		"supply_lines": encode_values(StateRecord.save_table(supply_lines)),
 		"hazards": encode_values(hazards.duplicate(true)),
 		"hazards_seeded": hazards_seeded,
 		"law_decree": encode_values(law_decree.duplicate(true)),
@@ -579,9 +576,9 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "prisoner_batches", "prisoner_events",
-	"relationships", "sieges", "occupations", "arcs",
+	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
-	"recruitment_projects", "purse_month", "regiments", "foes", "battles"]
+	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -657,7 +654,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.day_resolution = decode_values(d.get("day_resolution", {}))
 	StateRecord.load_table(whole(d.get("prisoner_batches", {})), s.prisoner_batches)
 	StateRecord.load_table(whole(d.get("prisoner_events", {})), s.prisoner_events)
-	s.prisoner_proposals = PrisonerDisposition.read_proposals(whole(d.get("prisoner_proposals", {})))
+	StateRecord.load_table(whole(d.get("prisoner_proposals", {})), s.prisoner_proposals)
 	s.unit_prize_gold = whole(d.get("unit_prize_gold", {}))
 	s.battle_records = whole(d.get("battle_records", {}))
 	StateRecord.load_table(whole(d.get("recruitment_projects", {})), s.recruitment_projects)
@@ -832,7 +829,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.war_plans.read(whole(d.get("war_plans", {})))
 	s.next_courier_id = int(decode_values(d.get("next_courier_id", 0)))
 	# Saves from before the armies carry none: no groups (plain, like war_plans).
-	s.army_groups = whole(d.get("army_groups", {}))
+	StateRecord.load_table(whole(d.get("army_groups", {})), s.army_groups)
 	s.army_group_next_id = int(whole(d.get("army_group_next_id", 0)))
 	s.army_group_log = whole(d.get("army_group_log", []))
 	if s.loaded_save_version < 12:
@@ -849,7 +846,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	# them from the pools on load (the kernel's load_campaign).
 	s.town_stock = decode_values(d.get("town_stock", {}))
 	# Saves from before the supply lines carry none.
-	s.supply_lines = decode_values(d.get("supply_lines", {}))
+	StateRecord.load_table(decode_values(d.get("supply_lines", {})), s.supply_lines)
 	# Saves from before the hazards were state carry neither key: the kernel's load_campaign
 	# seeds them once at the save's own tick (Hazards.ensure).
 	s.hazards = decode_values(d.get("hazards", {}))

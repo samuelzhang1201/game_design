@@ -24,7 +24,7 @@ func test_supply_lines_are_not_inked_into_the_intel() -> void:
 	for c in state.regiments.keys():
 		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
 			state.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(repo, state)[0], 1000, 1)
-			state.supply_lines[c]["state"] = SupplyLines.FLOWING
+			SupplyLine.edit_of(state, c).state = SupplyLines.FLOWING
 	assert_false(WarIntelInk.strokes(repo, state, _sheet_of_first_regiment(), 1024).has("supply"))
 
 

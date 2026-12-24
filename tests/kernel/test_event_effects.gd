@@ -234,11 +234,11 @@ func test_a_ransom_for_a_captive_who_died_is_refused() -> void:
 	var asked := PrisonerDisposition.propose(data, s, {"id": "ransom", "kind": "ransom", "reason": "agreed", "money": 1,
 		"batches": [{"batch_id": s.prisoner_batches.keys()[0], "count": 1, "named_ids": [who]}],
 		"parties": {"proposer": realm, "payer": ours}})
-	assert_false(asked.has("error"), str(asked))
-	PrisonerDisposition.respond(data, s, "ransom", ours, true)
+	assert_true(asked.is_ok(), str(asked.error))
+	PrisonerDisposition.respond(s, "ransom", ours, true)
 	EventEffects.apply("die:%s:he was old" % who, s, data)
 	var before := SaveLoad.state_hash(s)
-	assert_true(PrisonerDisposition.settle(data, s, "ransom").has("error"))
+	assert_false(PrisonerDisposition.settle(data, s, "ransom").is_ok())
 	assert_eq(SaveLoad.state_hash(s), before, "nothing was paid")
 	assert_eq(TickEngine.new(data).resolve_day(s).status, "complete")
 

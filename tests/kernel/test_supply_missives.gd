@@ -128,11 +128,11 @@ func test_the_marshals_report_has_a_row_per_land_regiment_and_resets_the_month()
 	var code := _land()
 	var town: String = TownStores.realm_towns(repo, s)[0]
 	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
-	s.supply_lines[code]["m_fee"] = 9
+	SupplyLine.edit_of(s, code).m_fee = 9
 	var rows := SupplyLines.settle_month(repo, s)
 	var row := _row(rows, code)
 	assert_eq(int(row["fee"]), 9)
-	assert_eq(int(s.supply_lines[code]["m_fee"]), 0, "the month starts afresh")
+	assert_eq(int(s.supply_lines[code].m_fee), 0, "the month starts afresh")
 	var m := MissiveWriter.marshal_report(repo, s, 1, rows)
 	assert_eq(String(m["kind"]), "supply_month")
 	assert_true((m["facts"] as Array).size() >= rows.size())
@@ -145,10 +145,10 @@ func test_the_row_adds_the_regiments_own_refill_purchases_and_keeps_the_remainde
 	var code := _land()
 	var town: String = TownStores.realm_towns(repo, s)[0]
 	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
-	var ln: Dictionary = s.supply_lines[code]
-	ln["m_buy"] = 4
-	ln["m_bought"] = {"h1": 3}
-	ln["fee_milli"] = 500
+	var ln := SupplyLine.edit_of(s, code)
+	ln.m_buy = 4
+	ln.m_bought = {"h1": 3}
+	ln.fee_milli = 500
 	Regiment.edit_of(s, code).provisions.month.m_buy = 6
 	Regiment.edit_of(s, code).provisions.month.m_bought = {"h1": 2, "h2": 5}
 	var row := _row(SupplyLines.settle_month(repo, s), code)
@@ -156,8 +156,8 @@ func test_the_row_adds_the_regiments_own_refill_purchases_and_keeps_the_remainde
 	assert_eq(row["bought"], {"h1": 5, "h2": 5})
 	assert_eq(int(s.regiments[code].provisions.month.m_buy), 0)
 	assert_eq(s.regiments[code].provisions.month.m_bought, {})
-	assert_eq(ln["m_bought"], {})
-	assert_eq(int(ln["fee_milli"]), 500, "a fraction still owed crosses the month")
+	assert_eq(ln.m_bought, {})
+	assert_eq(int(ln.fee_milli), 500, "a fraction still owed crosses the month")
 
 func test_a_regiment_without_a_line_still_has_a_row() -> void:
 	var code := _land()
@@ -171,7 +171,7 @@ func test_the_skim_is_banked_to_the_governor() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(repo, s)[0]
 	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
-	s.supply_lines[code]["m_skim"] = 100000
+	SupplyLine.edit_of(s, code).m_skim = 100000
 	var rows := SupplyLines.settle_month(repo, s)
 	var row := _row(rows, code)
 	assert_gt(int(row["skimmed"]), 0)
@@ -235,10 +235,10 @@ func test_a_line_cancelled_mid_month_still_reports_its_fee_and_banks_its_skim() 
 			break
 	assert_ne(far, "")
 	s.supply_lines[code] = SupplyLines.new_record(far, 1000, 1)
-	s.supply_lines[code]["state"] = SupplyLines.FLOWING
-	s.supply_lines[code]["m_fee"] = 7
-	s.supply_lines[code]["m_skim"] = 100000
-	s.supply_lines[code]["m_bought"] = {"House A": 3}
+	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
+	SupplyLine.edit_of(s, code).m_fee = 7
+	SupplyLine.edit_of(s, code).m_skim = 100000
+	SupplyLine.edit_of(s, code).m_bought = {"House A": 3}
 	SupplyLines.day_step(repo, s)
 	assert_false(s.supply_lines.has(code), "the line is cancelled")
 	var rows := SupplyLines.settle_month(repo, s)
@@ -254,10 +254,10 @@ func test_the_skims_odd_units_carry_to_next_month() -> void:
 	var town: String = TownStores.realm_towns(repo, s)[0]
 	var upg := TownStores.units_per_gold(repo)
 	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
-	s.supply_lines[code]["m_skim"] = upg * 3 + 1
+	SupplyLine.edit_of(s, code).m_skim = upg * 3 + 1
 	var row := _row(SupplyLines.settle_month(repo, s), code)
 	assert_eq(int(row["skimmed"]), 3)
-	s.supply_lines[code]["m_skim"] = upg - 1
+	SupplyLine.edit_of(s, code).m_skim = upg - 1
 	row = _row(SupplyLines.settle_month(repo, s), code)
 	assert_eq(int(row["skimmed"]), 1, "last month's odd unit and this month's make a gold")
 

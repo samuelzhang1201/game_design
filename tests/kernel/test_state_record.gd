@@ -97,6 +97,16 @@ func test_numbers_take_the_type_of_their_field() -> void:
 	assert_typeof(c.limit, TYPE_INT)
 
 
+func test_an_old_save_s_spelling_reads_as_the_field_and_saves_as_what_it_is() -> void:
+	for saved: Variant in [1, "1", true]:
+		var c := _camp({"name": "a", "open": saved, "share": "0.5", "limit": "7"})
+		assert_true(c.open, "%s reads as true" % [saved])
+		assert_eq([c.share, c.limit], [0.5, 7])
+		assert_typeof(c.to_dict()["open"], TYPE_BOOL)
+	for saved: Variant in [0, "0", false]:
+		assert_false(_camp({"name": "a", "open": saved}).open, "%s reads as false" % [saved])
+
+
 func test_a_clone_shares_nothing() -> void:
 	var c := _camp()
 	var twin := c.clone() as Camp

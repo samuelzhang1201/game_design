@@ -32,5 +32,5 @@ func test_the_order_prompt_asks_for_the_current_language() -> void:
 	var id: String = state.characters.keys()[0]
 	TranslationServer.set_locale("en")
 	assert_string_contains(PromptBuilder.language_line(), "in English")
-	var prompts := PromptBuilder.order_prompts("How is the army?", id, TickReport.new(), state, repo)
+	var prompts := PromptBuilder.order_prompts("How is the army?", id, state, repo)
 	assert_string_contains(String(prompts["system"]), PromptBuilder.language_line())
