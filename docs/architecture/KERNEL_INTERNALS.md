@@ -119,6 +119,7 @@ a clone (`StateRecord`, section 4). Unsaved caches start empty, the `StateCache`
 | `Siege` | `siege.gd` | `sieges` | one besieged town: its sides (town, attacker, defender, hosts, the crown's units), its figures (days, integrity, progress, the assault flags), the defence it raised, the men's plan and its `history` (`Siege.Line`), the bombardment, the blockade's `entries` (`Siege.Entry`) and `stores`. A `StateRecord`, edited in place through its methods; the flags are `bool`, saved as 0 or 1. |
 | `Occupation` | `occupation.gd` | `occupations` | one occupied town, either side's: occupier, who held it before, the house the manors went to, the host that holds it, the taker in words, the day, and each manor's house before. A `StateRecord`; only its holding host changes (`hand_to`). |
 | `MenMove` | `men_move.gd` | the requests and results in `military_events`, `prisoner_events` and a surrender's hand-over, as rows | so many men going from one condition to another: `OfUnit` (a unit's, `MilitaryRoster.transfer_units`) or `OfCohort` (one cohort's, `MilitaryRoster.transition`). |
+| `WarPlans` | `war_plans.gd` | `war_plans` (one record) | the player's paper on the plotting table: `pieces` (`WarPlans.Piece`: arm, heads, side, place, facing), `strokes` (`WarPlans.Stroke`: kind, colour, points), the last number given, and `rev`, the key of the room's caches. A `StateRecord`, edited in place through its methods; no kernel rule reads it. |
 | `Rng` | `rng.gd` | `rng` | the one seeded stream |
 
 **`StateRecord`** (`state_record.gd`) is the base of a record in the state. A class names its
@@ -130,12 +131,13 @@ one into the state:
 1. The class extends `StateRecord`: typed fields, the two lists, and the methods that read
    or change it. `static func from_dict` and a typed `clone` are two lines each
    (`unit_roster.gd`). A saved form that differs from the field (a flag saved as 0 or 1)
-   is turned in `to_dict` and `read`, around `super`.
+   is turned in `to_dict` and `read`, around `super` (`WarPlans.Stroke`).
 2. The field in `GameState` is typed (`Dictionary[String, Siege]`, `Array[Battle]`, or one
    record) and named in `GameState.RECORDS`. That makes `copy`, `fingerprints` and `StateTx`
    handle it. `GameState.to_dict` writes it with `StateRecord.save_table` / `save_list`
    (inside `encode_values` where the table was encoded before), `from_dict` reads it with
-   `load_table` / `load_list` into the empty typed container.
+   `load_table` / `load_list` into the empty typed container; a field that is one record
+   uses its own `to_dict` and `read`.
 3. A record is written only by its own methods, and each calls `touch()` first. The caller
    takes the record with `StateRecord.edit(table, key)` (`edit_at` for a list, `to_write()` for
    a field that is one record), which the class wraps once with its type (`UnitRoster.edit_of`). It clones a shared record the first

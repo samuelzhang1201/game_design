@@ -32,7 +32,7 @@ static func reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 		if BattleCellsMigration.lay_out_old(repo, candidate, battle).status == "deferred":
 			result.status = "deferred"
 	tx.commit(["army_roster", "military_rosters", "military_cohorts", "military_migration",
-		"regiments", "foes", "supply_lines", "recruitment_projects", "battles", "ai_hosts", "war_plans", "unit_prize_gold",
+		"regiments", "foes", "supply_lines", "recruitment_projects", "battles", "ai_hosts", "unit_prize_gold",
 		"army_groups", "army_group_log"])
 	LawSystem.commit_scopes(state, candidate)
 	return result
@@ -312,8 +312,6 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 		_battle(state, current, code, children)
 	for host: Dictionary in state.ai_hosts.values():
 		if host.has("unit_codes"): host.unit_codes = _expanded_codes(host.unit_codes, code, children)
-	for stroke: Dictionary in state.war_plans.get("strokes", {}).values():
-		if stroke.has("codes"): stroke.codes = _expanded_codes(stroke.codes, code, children)
 	error = _projects(repo, state, code, children, targets, cohort_mapping)
 	if not Msg.is_blank(error): return error
 	mapping[code] = children

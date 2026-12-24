@@ -532,36 +532,36 @@ static func landed(done: Variant) -> bool:
 	return (done is bool and done) or (done is String and done != "") or (done is int and done > 0)
 
 func __place_plan_piece(arm: String, heads: int, side: String, at: Vector2, facing_deg: int) -> String:
-	return __plans(WarPlans.place(data, state, arm, heads, side, at, facing_deg))
+	return __plans(WarPlans.edit_of(state).place(data, arm, heads, side, at, facing_deg))
 
 func __move_plan_piece(id: String, to: Vector2, facing_deg: int) -> bool:
-	return __plans(WarPlans.move_piece(data, state, id, to, facing_deg))
+	return __plans(WarPlans.edit_of(state).move_piece(data, id, to, facing_deg))
 
 func __edit_plan_piece(id: String, arm: String, heads: int, side: String) -> bool:
-	return __plans(WarPlans.edit_piece(data, state, id, arm, heads, side))
+	return __plans(WarPlans.edit_of(state).edit_piece(data, id, arm, heads, side))
 
 func __remove_plan(id: String) -> bool:
-	return __plans(WarPlans.remove(state, id))
+	return __plans(WarPlans.edit_of(state).remove(id))
 
 func __clear_plans(kind: String, rect: Rect2) -> int:
-	return __plans(WarPlans.clear(data, state, kind, rect))
+	return __plans(WarPlans.edit_of(state).clear(data, kind, rect))
 
 func __draw_plan(kind: String, colour: String, pts: PackedVector2Array, r_px: float, plan_name: String,
 		dashed: bool, flip := -1, of := "") -> String:
-	return __plans(WarPlans.draw(data, state, kind, colour, pts, r_px, plan_name, dashed, flip, of))
+	return __plans(WarPlans.edit_of(state).draw(data, kind, colour, pts, r_px, plan_name, dashed, flip, of))
 
 func __reshape_plan(id: String, pts: PackedVector2Array, r_px := -1.0) -> bool:
-	return __plans(WarPlans.reshape(data, state, id, pts, r_px))
+	return __plans(WarPlans.edit_of(state).reshape(data, id, pts, r_px))
 
 func __shift_plan(id: String, offset: Vector2) -> bool:
-	return __plans(WarPlans.shift(data, state, id, offset))
+	return __plans(WarPlans.edit_of(state).shift(data, id, offset))
 
 func __restyle_plan(id: String, changes: Dictionary) -> bool:
-	return __plans(WarPlans.restyle(data, state, id, changes))
+	return __plans(WarPlans.edit_of(state).restyle(data, id, changes))
 
 ## The room's undo: a snapshot of war_plans put back.
-func __restore_plans(snapshot: Dictionary) -> void:
-	WarPlans.restore(state, snapshot)
+func __restore_plans(snapshot: WarPlans) -> void:
+	WarPlans.edit_of(state).restore(snapshot)
 	__event(&"plans_changed")
 
 

@@ -321,14 +321,11 @@ static func _regiment_lines(_repo: DataRepository, r: Dictionary, raking: bool, 
 ## a town its side holds. With a crown regiment chosen (`code`), `regiment`
 ## sets them side by side: ours attacking on its ground, theirs defending,
 ## each scaled by the height between them — figures, never an odds (the
-## battle formula is open). `piece`: {arm, heads, side} and `at` (pack px) or
-## x_m / y_m. Read-only.
-static func plan_reading(repo: DataRepository, state: GameState, piece: Dictionary, code: String) -> Dictionary:
-	var at: Vector2 = piece["at"] if piece.has("at") else WarPlans.at_px(repo, piece)
+## battle formula is open). `at` in pack px: a piece not placed yet is read
+## where it would stand. Read-only.
+static func plan_reading(repo: DataRepository, state: GameState, arm: String, heads: int, side: String, at: Vector2,
+		code: String) -> Dictionary:
 	var out := reading(repo, state, at, "")
-	var arm := String(piece["arm"])
-	var heads := int(piece["heads"])
-	var side := String(piece["side"])
 	var works := String(out["works"]) if String(out["town"]) != "" and side != WarPlans.UNKNOWN \
 		and String(out["town_holder"]) == side else ""
 	var terrain := String(out["terrain"])
