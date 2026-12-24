@@ -13,7 +13,7 @@ const BAKE_KEYS := ["house_max_drop_m", "ground_max_drop_m", "house_max_slope", 
 	"house_height_min", "house_height_max"]
 ## How a type stands (Map3DHouses.seat_of): on its highest ground (also where the row names none), on
 ## the sea as a pier or a ship, following the ground as a small thing, or not seated at all as a wall.
-const SEATS := ["", "highest", "sea", "water", "ground", "wall"]
+const SEATS := ["", "highest", "sea", "water", "own", "ground", "wall"]
 
 
 func before_all() -> void:
