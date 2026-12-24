@@ -130,7 +130,20 @@ func test_the_type_level_is_the_crowns_own_record() -> void:
 	assert_eq(Words.text(data, s, acc.source), "own records")
 
 func test_the_same_state_gives_the_same_picture() -> void:
-	assert_eq_deep(Ledger.snapshot(data, s, "all", {}), Ledger.snapshot(data, s, "all", {}))
+	assert_eq_deep(_told(Ledger.snapshot(data, s, "all", {})), _told(Ledger.snapshot(data, s, "all", {})))
+
+## `value` with every record in it written out as its fields, so two readings compare by what they say.
+func _told(value: Variant) -> Variant:
+	if value is Object:
+		return _told(inst_to_dict(value))
+	if value is Array:
+		return (value as Array).map(_told)
+	if value is Dictionary:
+		var out := {}
+		for k: Variant in value:
+			out[k] = _told(value[k])
+		return out
+	return value
 
 func test_a_loop_runs_by_its_condition() -> void:
 	s.metrics["grain"] = 0.0
