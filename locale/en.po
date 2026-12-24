@@ -16225,9 +16225,6 @@ msgstr "Takes effect when the courier arrives."
 msgid "ui.battle.order_failed"
 msgstr "{order}: {status_lower}. {why}"
 
-msgid "ui.battle.order_issued"
-msgstr "Order issued."
-
 #. the parley's window (BattleParleyPanel; BATTLE_PARLEY.md §6)
 msgid "ui.battle.parley.called"
 msgstr "{name} of House {house} rides out between the lines and calls for a champion."
