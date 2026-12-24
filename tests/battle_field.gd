@@ -86,13 +86,13 @@ static func play(repo: DataRepository, scene: Dictionary) -> Dictionary:
 	while s.absolute_day() - first < LAST_DAY and (out["end"] < 0 or not s.battles.is_empty()):
 		var today := s.absolute_day() - first
 		var day := Play.day(engine, s, true)
-		if day["status"] == "blocked":
-			push_error("battle_field: the day waits on %s" % day["decision"])
+		if day.status == "blocked":
+			push_error("battle_field: the day waits on %s" % day.decision)
 			break
-		if day["status"] != "complete":
+		if day.status != "complete":
 			push_error("battle_field: the day failed: %s" % day.get("error", day))
 			break
-		for event: Dictionary in day["journal"]["battles"]:
+		for event: Dictionary in day.journal["battles"]:
 			__note(out, opened, scene, event, today)
 	return out
 

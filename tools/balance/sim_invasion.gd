@@ -116,21 +116,21 @@ func _init() -> void:
 		var content := _metric(s, "peasant_contentment")
 		var t1 := Time.get_ticks_usec()
 		var result := engine.resolve_day(s, s.day >= Calendar.DAYS_PER_TICK)
-		while result["status"] == "blocked" and acknowledge_encounters:
-			var decision: Dictionary = result["decision"]
+		while result.status == Progress.BLOCKED and acknowledge_encounters:
+			var decision := result.decision
 			var choice := Play.unattended_choice(repo, s, decision)
 			if choice == "":
 				break
 			var acknowledged := engine.resolve_decision(s, String(decision["token"]), choice)
-			if acknowledged["status"] != "accepted":
+			if acknowledged.status != DecisionReply.ACCEPTED:
 				break
 			result = engine.resolve_day(s, s.day >= Calendar.DAYS_PER_TICK)
-		if result["status"] == "blocked":
-			print("Simulation paused at decision: ", result["decision"], "; use --acknowledge-encounters for unattended encounters.")
+		if result.status == Progress.BLOCKED:
+			print("Simulation paused at decision: ", result.decision, "; use --acknowledge-encounters for unattended encounters.")
 			quit(0)
 			return
-		if result["status"] != "complete":
-			printerr("Simulation stopped: ", result)
+		if result.status != Progress.COMPLETE:
+			printerr("Simulation stopped: ", result.error)
 			quit(1)
 			return
 		day_us.append(Time.get_ticks_usec() - t1)

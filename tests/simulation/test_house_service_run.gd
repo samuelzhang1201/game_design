@@ -197,14 +197,14 @@ func _month(k: Kernel) -> void:
 ## One whole day: an encounter's notice is acknowledged, a parley and a battle's decision
 ## are the commander's own.
 func _day(k: Kernel) -> void:
-	var out: Dictionary = _run(k, &"advance_day")
-	while out["status"] == "blocked":
-		var decision: Dictionary = out["decision"]
+	var out: DayReply = _run(k, &"advance_day")
+	while out.status == "blocked":
+		var decision: Dictionary = out.decision
 		var token := String(decision["token"])
 		var choice := Play.unattended_choice(repo, k.state, decision)
 		if choice == "":
 			choice = BattleEvents.commander_choice(repo, k.state, k.state.battle_events[token])
 		_run(k, &"resolve_battle_decision", [token, choice])
 		out = _run(k, &"advance_day")
-	if out["status"] != "complete":
+	if out.status != "complete":
 		fail_test("day %d stopped: %s" % [k.state.absolute_day(), out])

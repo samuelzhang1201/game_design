@@ -68,7 +68,7 @@ var __announced_decision: Dictionary = {}
 ## Whether a day is part-way through (advance_day with `parts`).
 var __day_running := false
 ## The reply of a day another command ran to its end, for the next `advance_day`.
-var __day_ended: Dictionary = {}
+var __day_ended: DayReply = null
 ## The state's fingerprints (GameState.fingerprints) as the last step left them.
 var __seal: Dictionary[String, int] = {}
 var __sealed := false
@@ -241,7 +241,7 @@ func __begin_reign(reign: GameState, how: String) -> void:
 	engine = TickEngine.new(data) if reign != null else null
 	current_report = null
 	__day_running = false
-	__day_ended = {}
+	__day_ended = null
 	__last_error_detail = ""
 	__changed = true
 	__event(&"reign_began", how)
@@ -309,49 +309,56 @@ func __restart() -> void:
 # --- Day ------------------------------------------------------------------------
 
 ## One day. Works step; when the day is the tick's last, the tick itself runs
-## and the `month_closed` event carries its report. Replies {status, ticked,
-## finished: [{cell, building}], arrived, couriers, supply, raids, ended,
-## missives_from, day_start, idled, hazards}. A day that stops short replies
+## and the `month_closed` event carries its report. A day that stops short replies
 ## its status, error and the raw pending `decision`; a kernel error also
 ## raises `day_stopped`.
 ##
 ## With `parts` > 0 it runs that many parts of the day (TickEngine.resolve_day)
-## and replies {status: "running"} until the last; the revision moves only then.
+## and replies RUNNING until the last; the revision moves only then.
 ## Any other command first runs the rest of the day, so no order and no save
 ## meets half a day; the next `advance_day` then gives that day's reply.
-func __advance_day(parts := 0) -> Dictionary:
-	if not __day_ended.is_empty():
-		var reply := __day_ended
-		__day_ended = {}
-		return reply
+func __advance_day(parts := 0) -> DayReply:
+	if __day_ended != null:
+		var held := __day_ended
+		__day_ended = null
+		return held
 	var ended := state.absolute_day()
 	var now := {"tick": state.tick, "day": state.day, "missive_id": state.next_missive_id,
 		"works": state.manor_works.duplicate(true)}
 	var result := engine.resolve_day(state, false, parts)
-	__day_running = result["status"] == "running"
+	__day_running = result.status == Progress.RUNNING
+	var reply := DayReply.new(result.status)
+	reply.error = result.error
+	reply.ended = ended
 	if __day_running:
-		return {"status": "running"}
+		return reply
 	__changed = true
-	if result["status"] != "complete":
-		if result["status"] == "error":
-			__event(&"day_stopped", result["error"])   # a message
-		return {"status": result["status"], "error": result.get("error", ""),
-			"decision": __pending_decision(), "ticked": false, "ended": ended,
-			"finished": [], "arrived": [], "couriers": [], "supply": [], "raids": []}
-	if bool(result["ticked"]):
-		__close_month(result["report"])
-	var journal: Dictionary = result["journal"]
+	if result.status != Progress.COMPLETE:
+		if not result.is_ok():
+			__event(&"day_stopped", result.error)   # a message
+		reply.decision = __pending_decision()
+		return reply
+	if result.ticked:
+		__close_month(result.report)
+	var journal := result.journal
 	# Where the day began (the kernel's journal keeps it across a pause and a
 	# save); a day begun before the journal kept it reads from here.
 	var start: Dictionary = journal.get("start", now)
-	return {"status": "complete", "ticked": result["ticked"], "finished": journal["works"],
-		"arrived": journal["arrivals"], "couriers": journal["couriers"], "ended": result["ended"],
-		"missives_from": int(start["missive_id"]), "day_start": start,
-		"supply": journal["supply"], "raids": journal["raids"],
-		"attacks_ended": (journal["reports"] as Array).filter(func(r: Dictionary) -> bool:
-			return String(r.get("kind", "")) == TickEngine.ATTACK_ENDED).map(func(r: Dictionary) -> Dictionary: return r["said"]),
-		"idled": engine.newly_idle if result["ticked"] else [],
-		"hazards": engine.month_hazard_news if result["ticked"] else []}
+	reply.ticked = result.ticked
+	reply.ended = result.ended
+	reply.day_start = start
+	reply.missives_from = int(start["missive_id"])
+	reply.finished = journal["works"]
+	reply.arrived = journal["arrivals"]
+	reply.couriers = journal["couriers"]
+	reply.supply = journal["supply"]
+	reply.raids = journal["raids"]
+	reply.attacks_ended = (journal["reports"] as Array).filter(func(r: Dictionary) -> bool:
+		return String(r.get("kind", "")) == TickEngine.ATTACK_ENDED).map(func(r: Dictionary) -> Dictionary: return r["said"])
+	if result.ticked:
+		reply.idled = engine.newly_idle
+		reply.hazards = engine.month_hazard_news
+	return reply
 
 ## A whole month at once (tests, tools, the opening month): its report, or
 ## null when a decision blocks it.
@@ -379,18 +386,13 @@ func __pending_decision() -> Dictionary:
 		return {}
 	return pending.duplicate(true)
 
-## The player's answer to the pending decision. Replies {status: "accepted" |
-## "duplicate" | "stale" | "invalid" | "error", ..., encounter: bool} —
-## `encounter` says it was a face-off's notice, which the clock treats apart.
-func __resolve_battle_decision(token: String, choice: String) -> Dictionary:
+## The player's answer to the pending decision.
+func __resolve_battle_decision(token: String, choice: String) -> DecisionReply:
 	if state == null or engine == null:
-		return {"status": "stale", "encounter": false}
-	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
-	var encounter := String(pending.get("kind", "")) == "encounter"
+		return DecisionReply.new(DecisionReply.STALE)
 	var result := engine.resolve_decision(state, token, choice)
-	if result["status"] == "accepted":
+	if result.status == DecisionReply.ACCEPTED:
 		__changed = true
-	result["encounter"] = encounter
 	return result
 
 func __battle_view() -> Dictionary:

@@ -54,11 +54,11 @@ func _receive(revision := 1, status := "received") -> void:
 
 func test_pending_then_received_order_moves_through_daily_transaction() -> void:
 	var engine := TickEngine.new(repo)
-	assert_eq(engine.resolve_day(s)["status"], "complete")
+	assert_eq(engine.resolve_day(s).status, "complete")
 	assert_eq(_at(), home, "pending task moves nothing")
 	_receive()
 	assert_eq(_at(), home, "receipt never teleports")
-	assert_eq(engine.resolve_day(s)["status"], "complete")
+	assert_eq(engine.resolve_day(s).status, "complete")
 	assert_ne(_at(), home, "received search travels on the next resolved day")
 	assert_eq(_dest(), center)
 	assert_true(s.army_tasks[id].get("coverage", {}).is_empty(), "travel never claims search coverage")
@@ -203,7 +203,7 @@ func test_real_daily_march_reaches_circle_and_waits_without_search_completion() 
 	var engine := TickEngine.new(repo)
 	var guard := 0
 	while String(_unit().get("phase", "")) != "awaiting_search" and guard < 15:
-		assert_eq(engine.resolve_day(s)["status"], "complete")
+		assert_eq(engine.resolve_day(s).status, "complete")
 		guard += 1
 	assert_eq(_unit().get("phase", ""), "awaiting_search")
 	var delta := _at() - center
@@ -217,13 +217,13 @@ func test_recall_during_packing_cannot_restore_departure_on_later_day() -> void:
 		"move_not_before_day": -1, "site": {"x_m": home.x, "y_m": home.y}}
 	_receive()
 	var engine := TickEngine.new(repo)
-	assert_eq(engine.resolve_day(s)["status"], "complete")
+	assert_eq(engine.resolve_day(s).status, "complete")
 	assert_eq(_at(), home, "the full packing day moves nothing")
 	assert_true(s.regiments[code].has("departure"))
 	ArmyTasks.cancel(repo, s, id)
 	_receive(2, "cancelled")
 	assert_false(s.regiments[code].has("departure"))
-	assert_eq(engine.resolve_day(s)["status"], "complete")
+	assert_eq(engine.resolve_day(s).status, "complete")
 	assert_eq(_at(), home)
 	assert_eq(s.regiments[code]["order"], ArmySystem.ORDER_GARRISON)
 
@@ -258,7 +258,7 @@ func test_battle_pause_discards_packed_search_departure_after_json() -> void:
 	s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	s.battles.clear()
 	var engine := TickEngine.new(repo)
-	assert_eq(engine.resolve_day(s)["status"], "complete")
+	assert_eq(engine.resolve_day(s).status, "complete")
 	assert_eq(_at(), home, "battle pause must prevent the saved search departure resuming")
 
 func test_new_contact_pauses_search_before_encounter_acknowledgement() -> void:
@@ -269,20 +269,20 @@ func test_new_contact_pauses_search_before_encounter_acknowledgement() -> void:
 	id = _issue(here + Vector2i(40000, 0))
 	_receive()
 	var engine := TickEngine.new(repo)
-	assert_eq(engine.resolve_day(s)["status"], "blocked")
+	assert_eq(engine.resolve_day(s).status, "blocked")
 	assert_eq(_unit().get("phase", ""), "paused_battle",
 		"contact must be recorded even if the battle ends before tomorrow")
 	var restored := scenario.roundtrip(s)
 	var before := SaveLoad.state_hash(restored)
-	assert_eq(engine.resolve_day(restored)["status"], "blocked")
+	assert_eq(engine.resolve_day(restored).status, "blocked")
 	assert_eq(SaveLoad.state_hash(restored), before, "encounter retry must not duplicate pause history")
 	var stopped := Vector2i(int(restored.regiments[code]["x_m"]), int(restored.regiments[code]["y_m"]))
 	var decision: Dictionary = restored.day_resolution["pending_decision"]
-	assert_eq(engine.resolve_decision(restored, String(decision["token"]), "continue")["status"], "accepted")
+	assert_eq(engine.resolve_decision(restored, String(decision["token"]), "continue").status, "accepted")
 	# Exercise the day cursor after combat has ended within this same day.
 	restored.battles.clear()
 	restored.foes.clear()
-	assert_eq(engine.resolve_day(restored)["status"], "complete")
+	assert_eq(engine.resolve_day(restored).status, "complete")
 	assert_eq(Vector2i(int(restored.regiments[code]["x_m"]), int(restored.regiments[code]["y_m"])), stopped,
 		"ending battle cannot restore the frozen search movement in later substeps")
 

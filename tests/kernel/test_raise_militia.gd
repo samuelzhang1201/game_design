@@ -48,9 +48,9 @@ func test_raise_a_militia_regiment() -> void:
 	var code := String((state.recruitment_projects["raise-militia"] as Dictionary)["unit_code"])
 	var engine := TickEngine.new(repo)
 	for day: int in 2:
-		assert_eq(engine.resolve_day(state).get("status"), "complete")
+		assert_eq(engine.resolve_day(state).status, "complete")
 		assert_eq(MilitaryRoster.fit(state, code), 0, "still assembling after day %d" % (day + 1))
-	assert_eq(engine.resolve_day(state).get("status"), "complete")
+	assert_eq(engine.resolve_day(state).status, "complete")
 	assert_eq(MilitaryRoster.fit(state, code), 300)
 	var reg := Units.row(repo, code, state)
 	assert_eq(MapRegiments.regiment_arm(repo, reg), "militia")
