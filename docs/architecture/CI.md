@@ -48,7 +48,7 @@ Some tests read scripts and shaders as text: the guards of the layers, the kerne
 
 ## The import cache
 
-A job restores the imported art instead of importing it, which would take it two to four minutes. The cache's key is a hash of the `.import` files and `project.godot`. Only `main` saves one: `.github/workflows/import-cache.yml` runs when a push to `main` changes those files, and then deletes the copies before the newest. A PR that changes art starts from `main`'s copy and imports the difference, twice, because the first pass prints errors that are gone on the second. PRs save none: at 0.9 GB each, their copies would push `main`'s out of the 10 GB a repository has.
+A job restores the imported art instead of importing it, which would take it two to four minutes. The cache's key is a hash of the `.import` files and `project.godot`. Only `main` saves one: `.github/workflows/import-cache.yml` runs when a push to `main` changes those files, and then deletes the copies before the newest, except those that a test run not yet finished may still read. A PR that changes art starts from `main`'s copy and imports the difference, twice, because the first pass prints errors that are gone on the second. PRs save none: at 0.9 GB each, their copies would push `main`'s out of the 10 GB a repository has.
 
 A cache is not thrown away with the run that saved it, and the repository has 10 GB for all of them. So whoever saves one deletes it: a PR's run deletes in its last job what its jobs saved. A new workflow that saves a cache does the same.
 

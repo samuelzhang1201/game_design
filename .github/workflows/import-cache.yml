@@ -75,13 +75,21 @@ jobs:
           path: .godot
           key: ${{ steps.import-cache.outputs.cache-primary-key }}
 
-      # A cache stays after the run that saved it. PRs read the newest copy; the ones before it go.
+      # A cache stays after the run that saved it. PRs read the newest copy; the ones before it go,
+      # but none that a test run not yet finished may still read: the newest from before the oldest
+      # such run began, and all since. GitHub's list of runs is the lock: a run is on it from its
+      # start to its end, also when it fails or is cancelled.
       - name: Delete the older copies
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          OLDEST_RUN=$(for status in in_progress queued waiting pending requested; do
+            gh run list --workflow tests.yml --status "$status" --limit 100 --json createdAt --jq '.[].createdAt'
+          done | sort | head -n 1)
+          export OLDEST_RUN="${OLDEST_RUN:-9999}"   # none: only the newest copy stays
+          echo "oldest run not yet finished: $OLDEST_RUN"
           gh cache list --ref refs/heads/main --key godot-import- --sort created_at --order desc --limit 100 \
-              --json id --jq '.[1:][].id' | while read -r id; do
+              --json id,createdAt --jq '[.[] | select(.createdAt < env.OLDEST_RUN)] | .[1:][].id' | while read -r id; do
             gh cache delete "$id" || echo "cache $id is gone already"
           done
