@@ -90,6 +90,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | | `place_plan_piece`, `move_plan_piece`, `edit_plan_piece`, `remove_plan`, `clear_plans`, `draw_plan`, `reshape_plan`, `shift_plan`, `restyle_plan`, `restore_plans` | the annotations: a new id, `true`, or a count when the write landed (`Kernel.landed`) |
 | Letters | `mark_missive_read(id)`, `mark_missives_seen(id := -1)` | — / whether any was unseen |
 | | a letter's offered orders (its `actions`): read with `MissiveLog.actions_of`, each an `OrderOffer` checked against the state now, as a card's are; a button sends its `request` by `try_execute` | — |
+| Chapter | `mark_card_seen(card_id)` | whether the player went on from the card (`ChapterCards`) for the first time |
 | Tests, tools | `fixture(edit: Callable)` | — ; `edit(state)` runs inside the step. `scripts/` never posts it |
 | | `hold_day_before_month_end(day_ceiling)` | whether the day rolled back (`tools/map3d/bench.gd`) |
 
@@ -344,7 +345,7 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 ### 6.3 Change keys
 
 A new `revision` says only that something changed. A view rebuilds when its key changes:
-`[state, state.absolute_day(), state.regiments.hash(), ...]`, and works the key out only
+`[state, state.absolute_day(), StateRecord.revision_of(state.regiments), ...]`, and works the key out only
 when the revision moved: hashing the tables is the dearer part. The 3D map is fed the
 revision with the state (`MapScreen.feed_from`) and keeps its keys through
 `Map3DContext.per_revision`; a state with no kernel behind it (a test's, the title's

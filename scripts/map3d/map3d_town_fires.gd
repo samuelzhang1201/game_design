@@ -8,11 +8,16 @@ extends RefCounted
 const COUNT := {"capital": 3, "city": 3, "town": 2, "fort": 1, "village": 1}
 const TALL_M := 2.6
 const GREAT := {"capital": 10.0, "city": 9.0, "town": 7.5}
-## A fire keeps this far from every wall of a house, and this far from the next fire.
-const CLEAR_M := 5.0
-const GREAT_CLEAR_M := 10.0
+## How far a fire keeps from a building is data (map3d_fire_room.csv): this row of it is a house's,
+## and every building's that has none of its own.
+const EVERY := "default"
+## A fire keeps this far from the next fire.
 const APART_M := 45.0
 const TRIES := 20
+## The great fire's place on a market is searched over a lattice of this many cells a side, no
+## nearer than this many of them to the market's edge.
+const MARKET_CELLS := 16
+const MARKET_EDGE := 4
 ## It burns among the houses, no farther than this from the nearest, inside the wall, and on
 ## ground about as high as the first building's: not on the river running by.
 const NEAR_M := 32.0
@@ -39,35 +44,55 @@ class Fire:
 		open = p_open
 
 
+## A building, or a fire that burns already, as the next fire sees it.
+class Body:
+	var at := Vector2.ZERO
+	var reach := 0.0  ## half its footprint
+	var nearer := 0.0  ## a small fire may stand this much nearer to it than to a house (metres)
+	var great_nearer := 0.0  ## ...and the great one this much
+
+
+	func _init(p_at: Vector2, p_reach: float, p_nearer := 0.0, p_great_nearer := 0.0) -> void:
+		at = p_at
+		reach = p_reach
+		nearer = p_nearer
+		great_nearer = p_great_nearer
+
+
 ## The open fires of a settlement of `group` with these baked `rows`: before its first building,
 ## the church or the palace, on the widest free ground near it; the first of them the great one
-## where the group keeps one and there is room, on the `market` (its corners) of a place that has one. `clear`: whether a square of ground (world XZ)
-## lies off the roads and the water.
-static func in_the_open(rows: Array, group: String, types: Dictionary, height_at: Callable, clear: Callable,
+## where the group keeps one and there is room, on the `market` (its four corners) of a place that
+## has one. A fire may stand nearer to stone and to a stall than to a house (`repo`'s
+## map3d_fire_room). `clear`: whether a square of ground (world XZ) lies off the roads and the water.
+static func in_the_open(rows: Array, group: String, repo: DataRepository, height_at: Callable, clear: Callable,
 		market := PackedVector2Array()) -> Array[Fire]:
 	var out: Array[Fire] = []
 	if rows.is_empty():
 		return out
-	var round: Array[Vector3] = []  # each building as (x, z, its reach)
+	var house: Dictionary = repo.map3d_fire_room[EVERY]
+	var small_m := float(house["clear_m"])
+	var great_m := float(house["great_clear_m"])
+	var round: Array[Body] = []
 	var wall := PackedVector2Array()
 	for h: Dictionary in rows:
-		var row: Dictionary = types.get(h["type"], {})
+		var kind := String(h["type"])
 		var at: Vector2 = h["at"]
-		if h["type"] == Map3DTownWall.CURTAIN or h["type"] == Map3DTownWall.GATE:
+		if kind == Map3DTownWall.CURTAIN or kind == Map3DTownWall.GATE:
 			wall.append(at)
-		round.append(Vector3(at.x, at.y, float(row.get("footprint_m", 0.0)) * float(h["scale"]) * 0.5))
-	var middle := Vector2(round[0].x, round[0].y)
+		var own: Dictionary = repo.map3d_fire_room.get(kind, house)
+		var reach := float((repo.map3d_houses.get(kind, {}) as Dictionary).get("footprint_m", 0.0)) * float(h["scale"]) * 0.5
+		round.append(Body.new(at, reach, small_m - float(own["clear_m"]), great_m - float(own["great_clear_m"])))
+	var middle := round[0].at
 	var level := float(height_at.call(middle))
-	var place := func(clear_m: float, first_m: float, rings: int) -> Vector2:
+	var place := func(great: bool, first_m: float, rings: int) -> Vector2:
+		var clear_m := great_m if great else small_m
 		var best := Vector2.INF
 		var free := clear_m
 		var ample := clear_m + 9.0
 		for ring in rings:
 			for t in TRIES:
-				var p := middle + Vector2.from_angle(TAU * (t + ring / 3.0) / TRIES) * (round[0].z + first_m + 14.0 * ring)
-				var room := INF
-				for b in round:
-					room = minf(room, Vector2(b.x, b.y).distance_to(p) - b.z)
+				var p := middle + Vector2.from_angle(TAU * (t + ring / 3.0) / TRIES) * (round[0].reach + first_m + 14.0 * ring)
+				var room := __room(p, round, great)
 				if minf(room, ample) > free and room < NEAR_M and (wall.is_empty() or Geometry2D.is_point_in_polygon(p, wall)) \
 						and absf(float(height_at.call(p)) - level) < LEVEL_M and bool(clear.call(__square(p, clear_m * 0.6))):
 					free = minf(room, ample)
@@ -77,13 +102,13 @@ static func in_the_open(rows: Array, group: String, types: Dictionary, height_at
 		var tall := float(GREAT.get(group, 0.0)) if k == 0 else 0.0
 		var at := Vector2.INF
 		if tall > 0.0:
-			at = __on_market(market, round)
+			at = __on_market(market, round, great_m)
 			if not at.is_finite():
-				at = place.call(GREAT_CLEAR_M, GREAT_CLEAR_M, 5)
+				at = place.call(true, great_m, 5)
 		var great := at.is_finite()
 		if not great:
 			tall = TALL_M
-			at = place.call(CLEAR_M, 8.0 + 25.0 * k, 3)
+			at = place.call(false, 8.0 + 25.0 * k, 3)
 		if not at.is_finite():
 			continue
 		var foot := tall * (GREAT_FOOT if great else FOOT)
@@ -91,28 +116,35 @@ static func in_the_open(rows: Array, group: String, types: Dictionary, height_at
 		fire.great = great
 		fire.foot = foot
 		out.append(fire)
-		round.append(Vector3(at.x, at.y, APART_M - CLEAR_M))
+		round.append(Body.new(at, APART_M - small_m))
 	return out
 
 
-## The place on `market` farthest from every building, its middle or halfway to a corner; INF where
-## none has the room.
-static func __on_market(market: PackedVector2Array, round: Array[Vector3]) -> Vector2:
-	if market.is_empty():
+## The room `p` has: how far the nearest building's edge is, one that a fire may stand nearer to
+## counted as that much farther off, so that the room a house asks for is asked of all.
+static func __room(p: Vector2, round: Array[Body], great: bool) -> float:
+	var room := INF
+	for b in round:
+		room = minf(room, b.at.distance_to(p) - b.reach + (b.great_nearer if great else b.nearer))
+	return room
+
+
+## The place on `market` (its four corners) with the most room about it, searched over the inner
+## places of a lattice of MARKET_CELLS a side, which keeps it off the market's edges; INF where
+## none has the great fire's room, `great_m`.
+static func __on_market(market: PackedVector2Array, round: Array[Body], great_m: float) -> Vector2:
+	if market.size() != 4:
 		return Vector2.INF
-	var middle := Vector2.ZERO
-	for corner in market:
-		middle += corner / market.size()
 	var best := Vector2.INF
-	var free := GREAT_CLEAR_M
-	for k in market.size() + 1:
-		var p := middle if k == 0 else middle.lerp(market[k - 1], 0.5)
-		var room := INF
-		for b in round:
-			room = minf(room, Vector2(b.x, b.y).distance_to(p) - b.z)
-		if room > free:
-			free = room
-			best = p
+	var free := great_m
+	for i in range(MARKET_EDGE, MARKET_CELLS - MARKET_EDGE + 1):
+		for k in range(MARKET_EDGE, MARKET_CELLS - MARKET_EDGE + 1):
+			var along := float(i) / MARKET_CELLS
+			var p := market[0].lerp(market[1], along).lerp(market[3].lerp(market[2], along), float(k) / MARKET_CELLS)
+			var room := __room(p, round, true)
+			if room > free:
+				free = room
+				best = p
 	return best
 
 

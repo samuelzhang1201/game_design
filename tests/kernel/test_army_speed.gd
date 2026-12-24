@@ -69,10 +69,10 @@ func test_a_real_regiment_of_the_player_has_a_speed() -> void:
 	var code := String(reg["regiment_code"])
 	var km := ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)
 	assert_gt(km, 0.0)
-	var st := Units.record_or_start(session.kernel.data, session.kernel.state, code)
+	var st: Regiment = Units.record_or_start(session.kernel.data, session.kernel.state, code)
 	var expect := ArmyRoute.pace_tenths(session.kernel.data, ArmyRoute.base_pace_km(session.kernel.data, reg),
-		ArmyStores.supply_score(session.kernel.data, int(st["supplies"]), ArmyStores.supply_use(session.kernel.data, reg, session.kernel.state)),
-		int(st["morale"]), int(st["training"]))
+		ArmyStores.supply_score(session.kernel.data, st.supplies, ArmyStores.supply_use(session.kernel.data, reg, session.kernel.state)),
+		st.morale, st.training)
 	# on the ground it stands on
 	var ground := ArmyTerrain.ground_permille(session.kernel.data, reg, ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg))
 	var carried := ArmyStores.load_permille(session.kernel.data, ArmyStores.carry_of(session.kernel.data, st))
@@ -85,8 +85,8 @@ func test_hunger_and_low_morale_slow_the_march() -> void:
 	var code := String(MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
 	session.fixture(func(st: GameState) -> void: ArmySystem.ensure(session.kernel.data, st))
 	var before := ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)
-	session.fixture(func(s: GameState) -> void: s.regiments[code]["supplies"] = 0)
-	session.fixture(func(s: GameState) -> void: s.regiments[code]["morale"] = 10)
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).supplies = 0)
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).morale = 10)
 	assert_lt(ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code), before)
 
 
@@ -124,8 +124,12 @@ func test_the_bars_are_readiness_and_supply() -> void:
 	# (40*1000 + 25*600 + 20*500 + 15*200) / 100 = 680; the yellow bar is
 	# three days of the 20 carried (it falls every day) = 150.
 	@warning_ignore("integer_division")
-	st.regiments[code] = {"morale": 50, "training": 20, "supplies": use * 3 / 30,
-		"carry_days": 20}
+	var supplies := use * 3 / 30
+	var stands := Regiment.edit_of(st, code)
+	stands.morale = 50
+	stands.training = 20
+	stands.supplies = supplies
+	stands.carry_days = 20
 	assert_eq(ArmySystem.bars_of(repo, st, code), Vector2i(680, 150))
 
 

@@ -176,9 +176,9 @@ static func regiment_units(repo: DataRepository, smallest: bool, n: int) -> Arra
 ## empty seat of a town there, else a camp slot round it).
 static func arrive(repo: DataRepository, s: GameState, code: String, at: Vector2i) -> void:
 	ArmyRoute.set_march_m(repo, s, code, at)
-	var e: Dictionary = s.regiments[code]
-	e["x_m"] = at.x
-	e["y_m"] = at.y
+	var e := Regiment.edit_of(s, code)
+	e.x_m = at.x
+	e.y_m = at.y
 	ArmyRoute.set_garrison(repo, s, code)
 
 
@@ -207,9 +207,9 @@ static func town_m(repo: DataRepository, town: String) -> Vector2i:
 
 ## Sets unit `code` `by` metres from where it stands, its orders and its road untouched.
 static func shift(s: GameState, code: String, by: Vector2i) -> void:
-	var entry := Units.record(s, code)
-	entry["x_m"] = int(entry["x_m"]) + by.x
-	entry["y_m"] = int(entry["y_m"]) + by.y
+	var entry := Regiment.edit_of(s, code)
+	entry.x_m = entry.x_m + by.x
+	entry.y_m = entry.y_m + by.y
 
 
 ## Stands a unit (the player's or a foe) at `at` under `order`, as an order
@@ -218,15 +218,17 @@ static func shift(s: GameState, code: String, by: Vector2i) -> void:
 ## the crown holds whose seat is empty, it takes the seat (ArmyGround: one
 ## unit per town holds it), as an arrival there does.
 static func place(repo: DataRepository, s: GameState, code: String, at: Vector2i, order: String) -> void:
-	var e: Dictionary = s.foes.get(code, s.regiments.get(code, {}))
-	e["x_m"] = at.x
-	e["y_m"] = at.y
-	e["dest_x_m"] = at.x
-	e["dest_y_m"] = at.y
-	e["order"] = order
+	var e := Regiment.edit_of(s, code)
+	if e == null:
+		return
+	e.x_m = at.x
+	e.y_m = at.y
+	e.dest_x_m = at.x
+	e.dest_y_m = at.y
+	e.order = order
 	if ArmySystem.is_foe(s, code) or not s.regiments.has(code):
 		return
-	e["camp_town"] = ""
+	e.camp_town = ""
 	for t: Variant in s.town_seat.keys():
 		if String(s.town_seat[t]) == code:
 			s.town_seat.erase(t)
@@ -236,7 +238,7 @@ static func place(repo: DataRepository, s: GameState, code: String, at: Vector2i
 	var k := String(Units.row(repo, code, s).get("kingdom_code", ""))
 	if town != "" and ArmyGround.holds(repo, s, k, town) and ArmyGround.seat_of(repo, s, town) == "":
 		s.town_seat[town] = code
-		e["camp_town"] = town
+		e.camp_town = town
 
 
 ## Every float under `v`, by path (the save holds none in the war's state).

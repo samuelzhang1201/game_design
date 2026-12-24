@@ -25,6 +25,23 @@ func test_shows_tick_deltas_from_current_report() -> void:
 	assert_true(t.delta_text("treasury").begins_with("+")
 		or t.delta_text("treasury").begins_with("-"))
 
+## The figure beside a purse is what the month did to it, the wages and the men's food with it; the
+## king's own gift is listed in the tooltip and stands apart from the figure.
+func test_the_monthly_figure_is_what_the_month_did_to_the_purse() -> void:
+	session.run(&"start_campaign", [42])
+	session.run(&"next_tick")
+	var before := float(session.kernel.state.metrics["treasury"])
+	session.fixture(func(st: GameState) -> void: Purses.move(st, "treasury", -80.0, "a gift", true))
+	session.run(&"next_tick")
+	var t := _bar()
+	await wait_process_frames(2)
+	var month := float(session.kernel.state.metrics["treasury"]) - before + 80.0
+	assert_string_contains(t.delta_text("treasury"), UiPalette.format_delta(roundi(month)))
+	var tip := t.value_label("treasury").tooltip_text
+	assert_string_contains(tip, Words.say(session.kernel.data, null, "world.month.salaries"))
+	assert_string_contains(tip, "a gift")
+	assert_gt(tip.find("a gift"), tip.find(Words.say(session.kernel.data, null, "ui.top.purse_ordered")))
+
 ## Icons instead of words, each with a floating
 ## tooltip; the values keep their seams.
 func test_metrics_show_as_icons_with_tooltips() -> void:

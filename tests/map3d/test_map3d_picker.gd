@@ -208,9 +208,9 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 		{"action_code": "ARMY_GARRISON"}))
 	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
 	var at := Vector2.ZERO
-	for e: Dictionary in v.context().cam.projected_settlements():
-		if String(e["code"]) == _capital():
-			at = e["screen"]
+	for mark: Map3DCameraView.SettlementMark in v.context().cam.shown_settlements():
+		if mark.code == _capital():
+			at = mark.screen
 	for days in [0, 1]:
 		session.fixture(func(_st: GameState) -> void: c["days"] = days)   # c is the state's own courier
 		layer.refresh()

@@ -276,28 +276,31 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 		state.army_roster[children[i]] = units[i]
 	error = _appoint(repo, state, children, cohort_mapping, serving)
 	if not Msg.is_blank(error): return error
-	for field: String in ["regiments", "foes", "supply_lines"]:
+	for field: String in ["regiments", "foes"]:
 		var table: Dictionary = state.get(field)
 		if not table.has(code): continue
-		var old: Dictionary = table[code].duplicate(true)
+		var old: Regiment = table[code]
 		for i: int in children.size():
-			var entry := old.duplicate(true)
-			_quantities(entry, old, targets, i)
-			if i > 0 and field == "supply_lines":
-				entry.erase("pending")
-			if i > 0 and field != "supply_lines":
-				# Received intent and receipts belong to the retained source alone.
-				for key: String in ["charge", "route_m", "waypoints_m", "hold_after", "stance_next", "stance_order_id",
-						"dest_x_m", "dest_y_m", "order_id", "last_order_id", "carry_order_id", "departure", "camp_state", "battle_retreat",
-						"withdrawal_reason", "withdrawal_dest", "gait", "gait_reason", "follow_foe"]:
-					entry.erase(key)
+			var entry := old.clone() as Regiment
+			entry.touch()
+			_regiment_quantities(entry, old, targets, i)
+			if i > 0:
+				_drop_received(entry)
 				entry.order = ArmySystem.ORDER_STANDBY
 				var point := ArmyRoute.pack_to_metres(repo, Vector2(float(units[i].x), float(units[i].y)))
 				entry.x_m = point.x
 				entry.y_m = point.y
-				entry.camp_town = units[i].get("camp_town", "")
+				entry.camp_town = String(units[i].get("camp_town", ""))
 				entry.organization_reason = partition_reason()
 			table[children[i]] = entry
+	if state.supply_lines.has(code):
+		var old: Dictionary = state.supply_lines[code].duplicate(true)
+		for i: int in children.size():
+			var entry := old.duplicate(true)
+			_quantities(entry, old, targets, i)
+			if i > 0:
+				entry.erase("pending")
+			state.supply_lines[children[i]] = entry
 	if state.unit_prize_gold.has(code):
 		var prizes := BattleRounds.apportion(targets, int(state.unit_prize_gold[code]))
 		for i: int in children.size(): state.unit_prize_gold[children[i]] = int(prizes[i])
@@ -463,15 +466,60 @@ static func _appoint(repo: DataRepository, state: GameState, children: Array, ma
 		UnitRoster.edit_of(state, child).clear_vacancy()
 	return ""
 
+## Received intent and receipts belong to the retained source alone: take them off a split-off
+## regiment.
+static func _drop_received(entry: Regiment) -> void:
+	for field: String in ["hold_after", "stance_next", "stance_order_id", "dest_x_m", "dest_y_m",
+			"order_id", "carry_order_id", "camp_state", "gait", "follow_foe"]:
+		entry.unset(field)
+	if entry.march != null:
+		for field: String in ["route_m", "waypoints_m", "departure"]:
+			entry.march.unset(field)
+	if entry.tie != null:
+		for field: String in ["charge", "battle_retreat", "withdrawal_reason"]:
+			entry.tie.unset(field)
+	for key: String in ["last_order_id", "withdrawal_dest", "gait_reason"]:
+		entry.extra.erase(key)
+
+## Part `index` of each quantity a regiment holds, apportioned by `weights`, into `out`, a clone
+## of `old`.
+static func _regiment_quantities(out: Regiment, old: Regiment, weights: Array, index: int) -> void:
+	out.supplies = _share(weights, old.supplies, index)
+	if old.provisions != null:
+		out.provisions.buy_milli = _share(weights, old.provisions.buy_milli, index)
+		var month := old.provisions.month
+		if month != null:
+			var part := out.provisions.month
+			part.m_drawn = _share(weights, month.m_drawn, index)
+			part.m_arrived = _share(weights, month.m_arrived, index)
+			part.m_claimed = _share(weights, month.m_claimed, index)
+			part.m_skim = _share(weights, month.m_skim, index)
+			part.m_fee = _share(weights, month.m_fee, index)
+			part.m_buy = _share(weights, month.m_buy, index)
+			part.m_bought = _shares(weights, month.m_bought, index)
+	if old.desertion != null:
+		out.desertion.deserters = _share(weights, old.desertion.deserters, index)
+		out.desertion.desert_rem = _share(weights, old.desertion.desert_rem, index)
+	if old.march != null:
+		out.march.run_supply_rem = _share(weights, old.march.run_supply_rem, index)
+	_quantities(out.extra, old.extra, weights, index)
+
+static func _share(weights: Array, total: int, index: int) -> int:
+	return int(BattleRounds.apportion(weights, total)[index])
+
+static func _shares(weights: Array, totals: Dictionary, index: int) -> Dictionary:
+	var out: Dictionary = {}
+	for key: String in totals: out[key] = _share(weights, int(totals[key]), index)
+	return out
+
+## The same for the keys of a row without typed fields: a supply line, a regiment's `extra`.
 static func _quantities(out: Dictionary, old: Dictionary, weights: Array, index: int) -> void:
 	for key: String in old:
 		if key in ["supplies", "spoils", "plunder", "fee_milli", "buy_milli", "arrive_milli", "claim_milli", "skim_milli", "desert_rem", "deserters", "run_supply_rem", "inventory", "inventories"] or key.begins_with("m_") or key.ends_with("_milli"):
 			if old[key] is Dictionary:
-				var amounts: Dictionary = {}
-				for sub: String in old[key]: amounts[sub] = BattleRounds.apportion(weights, int(old[key][sub]))[index]
-				out[key] = amounts
+				out[key] = _shares(weights, old[key], index)
 			elif old[key] is int or old[key] is float:
-				out[key] = BattleRounds.apportion(weights, int(old[key]))[index]
+				out[key] = _share(weights, int(old[key]), index)
 
 ## The unit that was split keeps its cell and its record in the battle; its children stand by it,
 ## holding, until a cell is empty (BattleDeployment.lay_out).
@@ -479,7 +527,9 @@ static func _battle(state: GameState, battle: Dictionary, code: String, children
 	for child: String in children:
 		if child == code:
 			continue
-		Units.record(state, child)["living_hold_battle"] = int(battle["id"])
+		var held := Regiment.edit_of(state, child)
+		if held != null:
+			held.tie_part().living_hold_battle = int(battle["id"])
 		if battle.get("unit_formations", {}).has(code):
 			battle.unit_formations[child] = battle.unit_formations[code].duplicate(true)
 	for side: String in BattleSystem.SIDES:

@@ -157,7 +157,7 @@ static func pay_in(repo: DataRepository, state: GameState, family: String, gold:
 	if gold <= 0:
 		return
 	if family == MapManors.crown(state):
-		state.metrics["lord_gold"] = float(state.metrics.get("lord_gold", 0.0)) + float(gold)
+		Purses.move(state, "lord_gold", float(gold), Msg.make("world.month.paid_to_house"))
 	elif has_purse(repo, state, family):
 		if not state.houses.has(family):
 			ensure(repo, state)
@@ -211,7 +211,7 @@ static func ask_aid(repo: DataRepository, state: GameState, occasion: String) ->
 		var year := int(by_house.get(family, 0)) * Calendar.TICKS_PER_YEAR
 		var due := mini(year * int(repo.bal("aid_permille")) / 1000, purse_of(state, family))
 		if due > 0:
-			var line := WorldLedger.apply(repo, state, "metrics.treasury", float(due), why, "aid:" + family)
+			var line := WorldLedger.apply(repo, state, "metrics.treasury", float(due), why, "aid:" + family, true)
 			var gold := pay_out(repo, state, family, int(line.delta))
 			if gold > 0:
 				log_line(repo, state, family, "aid", -gold, why)
@@ -333,7 +333,7 @@ static func __guarded_provinces(repo: DataRepository, state: GameState) -> Dicti
 	var at := LedgerLinks.regiment_provinces(repo, state)
 	for code: String in at:
 		if ArmySystem.living_count(repo, state, code) > 0 and TownMilitia.town_of(state, code) == "" \
-				and not bool((state.regiments.get(code, {}) as Dictionary).get("captured", false)):
+				and not (state.regiments.has(code) and (state.regiments[code] as Regiment).tie_read().captured):
 			out[String(at[code]["province"])] = true
 	return out
 

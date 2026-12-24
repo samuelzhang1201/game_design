@@ -97,7 +97,7 @@ static func _offer_record(repo: DataRepository, state: GameState, battle_id: int
 			battle.event_checks[str(state.absolute_day())]["event_id"] = row.event_id
 			break
 		cursor += band
-	record["known_context"] = {"morale": int(state.regiments[record.unit].morale), "observations": StateRecord.save_table(state.sightings)}
+	record["known_context"] = {"morale": state.regiments[record.unit].morale, "observations": StateRecord.save_table(state.sightings)}
 	record["authority"] = "king" if KingSystem.present(repo, state, battle_id) else "commander"
 	record["commander_id"] = UnitRoster.commander_of(state, record.unit)
 	record["choices"] = []
@@ -136,7 +136,7 @@ static func choices_for(repo: DataRepository, state: GameState, event: Dictionar
 	var battle := BattleSystem.battle_by_id(state, int(event.get("battle_id", -1)))
 	var unit := String(event.get("unit", ""))
 	var target_present: bool = not battle.is_empty() and unit in battle.get(String(event.get("side", "")), []) \
-		and state.regiments.has(unit) and not bool(state.regiments[unit].get("captured", false))
+		and state.regiments.has(unit) and not state.regiments[unit].tie_read().captured
 	for row: Dictionary in repo.battle_event_choices:
 		if row.event_id != event.get("event_id", ""):
 			continue
@@ -203,14 +203,14 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 	var effects: Array = []
 	var reason: Variant = DataRepository.authored(row, "reason")
 	if int(row.gold) > 0:
-		state.metrics.treasury -= int(row.gold)
+		Purses.move(state, "treasury", -int(row.gold), reason, true)
 		effects.append({"metric": "treasury", "delta": -int(row.gold), "reason": reason})
 	var unit := String(event.unit)
-	var entry: Dictionary = state.regiments.get(unit, {})
 	if int(row.morale) != 0:
-		var before := int(entry.morale)
+		var entry := Regiment.edit_of(state, unit)
+		var before := entry.morale
 		entry.morale = clampi(before + int(row.morale), 0, 100)
-		effects.append({"unit": unit, "metric": "morale", "delta": int(entry.morale) - before, "reason": reason})
+		effects.append({"unit": unit, "metric": "morale", "delta": entry.morale - before, "reason": reason})
 	if int(row.power_permille) != 1000 or row.effect == "charge":
 		if not battle.has("event_modifiers"):
 			battle["event_modifiers"] = []
@@ -274,18 +274,18 @@ static func _trigger(repo: DataRepository, state: GameState, battle: Dictionary,
 			if not state.regiments.has(code) or ArmySystem.fit_count(repo, state, code) <= 0 \
 					or battle.get("broken", {}).has(code):   # nobody leads a unit that broke
 				continue
-			var entry: Dictionary = state.regiments[code]
+			var entry: Regiment = state.regiments[code]
 			var matches := false
 			match String(row.trigger):
 				"flank":
-					matches = int(entry.morale) <= int(row.threshold) or bool(BattleFormation.context(repo, state, battle, side).flanked)
+					matches = entry.morale <= int(row.threshold) or bool(BattleFormation.context(repo, state, battle, side).flanked)
 				"nobles":
 					matches = int(battle.get("rounds", 0)) > 0 and __horse_in_line(repo, state, battle, code) \
 						and int(MilitaryQuality.profile(repo, state, code).fit_by_identity.noble) >= int(row.threshold)
 				"reinforcements":
 					matches = code in battle.get("event_reinforcements", []) and not code in battle.get("event_reinforcements_consumed", [])
 				"wounded":
-					matches = BattleOrders.kind(battle, side) == "retreat" and ArmySystem.wounded_count(repo, state, code) >= int(row.threshold) and String(entry.get("order", "")) == "march" and not ArmyRoute.path_of(entry).is_empty()
+					matches = BattleOrders.kind(battle, side) == "retreat" and ArmySystem.wounded_count(repo, state, code) >= int(row.threshold) and entry.order == "march" and not ArmyRoute.path_of(entry).is_empty()
 				"supplies":
 					matches = not _food_source(repo, state, battle, side, code).is_empty()
 				"tunnel":
@@ -375,15 +375,17 @@ static func _apply_special(repo: DataRepository, state: GameState, battle: Dicti
 			if row.effect == "collect":
 				var reg := Units.row(repo, unit, state)
 				var capacity := ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, state))
-				taken = mini(taken, maxi(0, capacity - int(state.regiments[unit].supplies)))
-				state.regiments[unit].supplies = int(state.regiments[unit].supplies) + taken
+				taken = mini(taken, maxi(0, capacity - state.regiments[unit].supplies))
+				var held := Regiment.edit_of(state, unit)
+				held.supplies += taken
 			cache.amount = int(cache.amount) - taken
 			effects.append({"unit": unit, "metric": "supplies", "delta": taken if row.effect == "collect" else 0,
 				"cache_delta": -taken, "destroyed": taken if row.effect == "destroy" else 0, "reason": reason})
 		"escort", "wait":
 			CampSystem.request_departure(state, unit, state.absolute_day() + int(row.duration_days), true)
-			state.regiments[unit]["event_march_after"] = state.absolute_day() + int(row.duration_days) + 1
-			effects.append({"unit": unit, "march_after": state.regiments[unit].event_march_after, "reason": reason})
+			var march_after := state.absolute_day() + int(row.duration_days) + 1
+			Regiment.edit_of(state, unit).event_march_after = march_after
+			effects.append({"unit": unit, "march_after": march_after, "reason": reason})
 
 
 static func _consume_reinforcement(battle: Dictionary, unit: String) -> void:

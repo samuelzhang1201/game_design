@@ -4364,6 +4364,36 @@ msgstr "敌人到了边境，又回去了"
 msgid "data.chapter_arc.spears.5.reason"
 msgstr "三年过去，敌军始终没有来"
 
+msgid "data.chapter_card.act1.compromise.line"
+msgstr "河谷吃饱了，桌边没有人提起粮食。"
+
+msgid "data.chapter_card.act1.compromise.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.act1.iron.line"
+msgstr "储备是满的，河谷安静无声。"
+
+msgid "data.chapter_card.act1.iron.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.act1.just.line"
+msgstr "账簿沿着长桌传了下去，河谷里敲响了磨坊的钟。"
+
+msgid "data.chapter_card.act1.just.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.act1.winter.line"
+msgstr "约定是四个数字，而王室没有凑够。"
+
+msgid "data.chapter_card.act1.winter.title"
+msgstr "第一幕 · Louthton 之约"
+
+msgid "data.chapter_card.title.any.line"
+msgstr "Louthton 之约"
+
+msgid "data.chapter_card.title.any.title"
+msgstr "序章"
+
 msgid "data.chapter_choice.c0_01.hear.effects.1"
 msgstr "王座开口之前先听了发言"
 
@@ -15514,12 +15544,6 @@ msgstr "卖出{pool}物资"
 msgid "outcome.goods.sold"
 msgstr "卖出 {gold} 金的{pool}物资{market}"
 
-msgid "outcome.king.cannot_follow"
-msgstr "国王不能随那个军团同行。"
-
-msgid "outcome.king.cannot_leave"
-msgstr "国王无法安全离开。"
-
 msgid "outcome.king.journey"
 msgstr "国王从当前位置启程"
 
@@ -17283,6 +17307,9 @@ msgstr "¶ 王国民情"
 msgid "ui.scene.panels.realm_dashboard.scroll.body.title.text"
 msgstr "王国"
 
+msgid "ui.scene.screens.chapter_card.col.continue.text"
+msgstr "继续"
+
 msgid "ui.scene.screens.conversation.audiencelayer.stage.talksheet.sheetrow.choicesside.continuebutton.text"
 msgstr "示意继续"
 
@@ -17847,6 +17874,15 @@ msgstr "尚未结算"
 
 msgid "ui.top.play"
 msgstr "播放：每 {seconds} 秒一天"
+
+msgid "ui.top.purse_line"
+msgstr "{amount_signed} {reason}"
+
+msgid "ui.top.purse_ordered"
+msgstr "你自己的命令和答复（不计入每月数字）："
+
+msgid "ui.top.purse_rest"
+msgstr "{amount_signed} 其余 {count} 笔小额"
 
 msgid "ui.war.deploy.gold"
 msgstr "{gold} 金"
@@ -18614,6 +18650,12 @@ msgstr " · "
 msgid "world.month.admin"
 msgstr "议会政务"
 
+msgid "world.month.army_supply"
+msgstr "军队每日的补给"
+
+msgid "world.month.carters"
+msgstr "补给线的车夫费"
+
 msgid "world.month.chapels"
 msgstr "王室的礼拜堂"
 
@@ -18659,6 +18701,9 @@ msgstr "对王室的记忆渐渐平复"
 msgid "world.month.mills"
 msgstr "你的磨坊与粮仓"
 
+msgid "world.month.paid_to_house"
+msgstr "付给你家族的钱"
+
 msgid "world.month.ration"
 msgstr "宫廷口粮"
 
@@ -18671,11 +18716,20 @@ msgstr "大臣们的薪俸"
 msgid "world.month.sermons_soften"
 msgstr "布道渐趋温和"
 
+msgid "world.month.stock_bought"
+msgstr "为士兵买下领主家的存粮"
+
+msgid "world.month.stores_counted"
+msgstr "各城存货重新清点"
+
 msgid "world.month.tax_income"
 msgstr "本月所收税款"
 
 msgid "world.month.tax_pressure"
 msgstr "税负与村庄的情绪"
+
+msgid "world.month.town_lost"
+msgstr "随城镇一起丢失的存货"
 
 msgid "world.month.walls"
 msgstr "王室的城墙"

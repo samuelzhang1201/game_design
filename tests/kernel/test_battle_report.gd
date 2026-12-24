@@ -52,21 +52,21 @@ func _campaign(seed_value: int) -> GameState:
 
 
 func _place(s: GameState, code: String, at: Vector2i) -> void:
-	var e: Dictionary = s.regiments[code]
-	e["x_m"] = at.x
-	e["y_m"] = at.y
-	e["dest_x_m"] = at.x
-	e["dest_y_m"] = at.y
-	e["order"] = ArmySystem.ORDER_STANDBY
+	var e := Regiment.edit_of(s, code)
+	e.x_m = at.x
+	e.y_m = at.y
+	e.dest_x_m = at.x
+	e.dest_y_m = at.y
+	e.order = ArmySystem.ORDER_STANDBY
 
 
 func _foe(s: GameState, code: String, at: Vector2i) -> void:
 	var st := ArmySystem.starting_state(repo, Units.row(repo, code))
-	st["x_m"] = at.x
-	st["y_m"] = at.y
-	st["dest_x_m"] = at.x
-	st["dest_y_m"] = at.y
-	st["battle_plan"] = "attack"
+	st.x_m = at.x
+	st.y_m = at.y
+	st.dest_x_m = at.x
+	st.dest_y_m = at.y
+	st.extra["battle_plan"] = "attack"
 	s.foes[code] = st
 
 
@@ -296,8 +296,8 @@ func test_a_delivered_stance_takes_hold_the_day_the_courier_lands() -> void:
 		if s.couriers.is_empty():
 			break
 	assert_true(s.couriers.is_empty(), "delivered")
-	assert_eq(String(s.regiments[code]["stance"]), "hold", "settled in the day's own end")
-	assert_false(s.regiments[code].has("stance_next"))
+	assert_eq(s.regiments[code].stance, "hold", "settled in the day's own end")
+	assert_false(s.regiments[code].holds("stance_next"))
 
 
 ## --- the numbers -------------------------------------------------------------
@@ -451,7 +451,7 @@ func test_report_text_uses_templates_and_no_realm_names() -> void:
 func _separate_routed_side(s: GameState, engine: TickEngine, meeting: Array, rout: String) -> void:
 	assert_eq(s.battles.size(), 1, "rout starts withdrawal; the battle persists while in contact")
 	var code := String(meeting[2] if rout == "attacker" else meeting[1])
-	var entry := Units.record_or_start(repo, s, code)
+	var entry := Regiment.edit_of(s, code)
 	var reach := int(repo.bal("battle_contact_km")) * 1000
 	var battle: Dictionary = s.battles[0]
 	var from := Units.at_m(repo, s, code)
@@ -460,9 +460,9 @@ func _separate_routed_side(s: GameState, engine: TickEngine, meeting: Array, rou
 	for enemy: String in battle["def" if side == "att" else "att"]:
 		away += Vector2(from - Units.at_m(repo, s, enemy))
 	Play.shift(s, code, Vector2i((away.normalized() * reach * 3).round()))
-	entry["dest_x_m"] = entry["x_m"]
-	entry["dest_y_m"] = entry["y_m"]
-	entry["order"] = ArmySystem.ORDER_STANDBY
+	entry.dest_x_m = entry.x_m
+	entry.dest_y_m = entry.y_m
+	entry.order = ArmySystem.ORDER_STANDBY
 	_day(engine, s)
 
 

@@ -76,19 +76,19 @@ static func __today(repo: DataRepository, state: GameState, plain: Unit, fightin
 	var u := Unit.new()
 	u.code = plain.code
 	u.realm = plain.realm
-	u.at = Vector2i(int(entry["x_m"]), int(entry["y_m"])) if entry.has("x_m") else plain.at
+	u.at = entry.at() if entry != null else plain.at
 	u.radius = plain.radius
 	u.marching = __marches(entry)
 	u.battle_id = int(fighting.get(plain.code, -1))
 	# In a battle its block is the ground it holds; a retreating column is leaving that ground.
-	if u.battle_id >= 0 and not bool(entry.get("battle_retreat", false)):
+	if u.battle_id >= 0 and not (entry != null and entry.tie_read().battle_retreat):
 		@warning_ignore("integer_division")
 		u.radius = maxi(u.radius, BattleCells.cell_m(repo) / 2)
 	return u
 
 
-static func __entry_of(state: GameState, code: String) -> Dictionary:
-	return state.foes.get(code, state.regiments.get(code, {}))
+static func __entry_of(state: GameState, code: String) -> Regiment:
+	return Regiment.of(state, code)
 
 
 ## Takes `u` in; null is nobody.
@@ -106,11 +106,11 @@ func unit(code: String) -> Unit:
 
 
 ## A unit that moved, settled or halted: its place and whether it marches, from its row.
-func moved(code: String, entry: Dictionary) -> void:
+func moved(code: String, entry: Regiment) -> void:
 	var u := unit(code)
-	if u == null or not entry.has("x_m"):
+	if u == null or entry == null:
 		return
-	u.at = Vector2i(int(entry["x_m"]), int(entry["y_m"]))
+	u.at = entry.at()
 	u.marching = __marches(entry)
 
 
@@ -139,8 +139,8 @@ func near(code: String, lo: Vector2i, hi: Vector2i, margin: int, free_of := -1, 
 	return out
 
 
-static func __marches(entry: Dictionary) -> bool:
-	return String(entry.get("order", ArmySystem.ORDER_STANDBY)) == ArmySystem.ORDER_MARCH
+static func __marches(entry: Regiment) -> bool:
+	return entry != null and entry.order == ArmySystem.ORDER_MARCH
 
 
 ## The units in a live battle, code -> its id.

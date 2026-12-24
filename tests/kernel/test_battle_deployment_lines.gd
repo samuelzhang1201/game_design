@@ -20,7 +20,7 @@ func _fixture(at := Vector2i(12000, 0), standoff := false) -> Dictionary:
 		_foot(f, code, 500)
 	_stand(f, f.a, at)
 	_stand(f, f.enemy, Vector2i.ZERO)
-	f.state.regiments[f.a]["order"] = ArmySystem.ORDER_MARCH
+	Regiment.edit_of(f.state, f.a).order = ArmySystem.ORDER_MARCH
 	assert_true(BattleContacts.start_battle(f.repo, f.state, f.a, f.enemy, "", []))
 	f["battle"] = f.state.battles[0]
 	return f
@@ -49,17 +49,20 @@ func _hosts(standoff: bool) -> Dictionary:
 			if not Units.can_fight(repo, state, code):
 				continue
 			out[pair[0]].append(code)
-			var entry := Units.record(state, code)
-			entry.erase("host")
-			entry.merge({"supplies": 400000, "morale": 100, "order": ArmySystem.ORDER_STANDBY, "camp_town": ""}, true)
+			var entry := Regiment.edit_of(state, code)
+			entry.unset("host")
+			entry.supplies = 400000
+			entry.morale = 100
+			entry.order = ArmySystem.ORDER_STANDBY
+			entry.camp_town = ""
 			_stand(out, code, FAR if pair[0] == "ours" else -FAR)
 	return out
 
 
 func _stand(f: Dictionary, code: String, at: Vector2i) -> void:
-	var entry := Units.record(f.state, code)
-	entry["x_m"] = at.x
-	entry["y_m"] = at.y
+	var entry := Regiment.edit_of(f.state, code)
+	entry.x_m = at.x
+	entry.y_m = at.y
 
 
 func _foot(f: Dictionary, code: String, men: int) -> void:
@@ -139,7 +142,7 @@ func test_a_seated_or_captured_unit_does_not_step() -> void:
 	assert_eq(_at(f, f.enemy), Vector2i(4450, 0), "its foe takes his cell")
 	var g := _fixture()
 	_stand(g, g.enemy, Vector2i.ZERO)
-	g.state.foes[g.enemy]["captured"] = true
+	Regiment.edit_of(g.state, g.enemy).tie_part().captured = true
 	_day(g)
 	assert_eq(_at(g, g.enemy), Vector2i.ZERO)
 	assert_eq(BattleLines.cell_of(g.battle, g.enemy), {}, "a captured unit holds no cell")
@@ -176,12 +179,12 @@ func test_a_withdrawal_stops_the_whole_deployment() -> void:
 	var f := _fixture()
 	_stand(f, f.a, Vector2i(12000, 0))
 	_stand(f, f.enemy, Vector2i.ZERO)
-	f.state.regiments[f.a]["battle_retreat"] = true
+	Regiment.edit_of(f.state, f.a).tie_part().battle_retreat = true
 	_day(f)
 	assert_eq(_at(f, f.a), Vector2i(12000, 0))
 	assert_eq(_at(f, f.enemy), Vector2i.ZERO)
-	f.state.regiments[f.a].erase("battle_retreat")
-	f.state.regiments[f.a]["disengaging"] = 1
+	Regiment.edit_of(f.state, f.a).tie_part().unset("battle_retreat")
+	Regiment.edit_of(f.state, f.a).tie_part().disengaging = 1
 	_day(f)
 	assert_eq(_at(f, f.a), Vector2i(12000, 0))
 	assert_eq(_at(f, f.enemy), Vector2i.ZERO)

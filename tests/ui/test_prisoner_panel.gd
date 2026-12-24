@@ -183,7 +183,7 @@ func test_host_bars_and_summary_use_only_received_remote_readings() -> void:
 	for cohort_id: String in session.kernel.state.military_rosters[code].cohort_ids:
 		session.fixture(func(s: GameState) -> void: s.military_cohorts[cohort_id].fit = 1)
 		session.fixture(func(s: GameState) -> void: s.military_cohorts[cohort_id].wounded = 0)
-	session.fixture(func(s: GameState) -> void: s.regiments[code].supplies = 1)
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).supplies = 1)
 	panel.refresh()
 	assert_eq(_shown(panel.arms_chart()), arms)
 	assert_eq(_shown(panel.regiments_chart()), regs)

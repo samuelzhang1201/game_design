@@ -104,7 +104,7 @@ func test_no_enemy_call_in_its_cooldown() -> void:
 	c.attributes["boldness"] = 90
 	c.attributes["temper"] = 90
 	var host := "host_test"
-	f.state.foes[f.battle[foe_side][0]]["host"] = host
+	Regiment.edit_of(f.state, f.battle[foe_side][0]).host = host
 	f.state.ai_hosts[host] = HostMind.from_dict({})
 	f.state.ai_hosts[host].parley_after_day = f.state.absolute_day() + 5
 	assert_eq(BattleParley.calls(f.repo, f.state, f.battle, foe_side), "")

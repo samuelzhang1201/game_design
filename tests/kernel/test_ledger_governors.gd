@@ -17,7 +17,7 @@ func before_each() -> void:
 	s.metrics["lord_civil"] = 100.0
 	s.metrics["strategic"] = 1000000.0
 	for c in s.regiments.keys():
-		s.regiments[c]["supplies"] = 0
+		Regiment.edit_of(s, c).supplies = 0
 	# the supply lines are the regiments' own: the first two land
 	# regiments run one each
 	var codes: Array = s.regiments.keys()

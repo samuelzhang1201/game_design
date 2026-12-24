@@ -36,7 +36,11 @@ func test_camps_hide_unseen_enemies_and_keep_attacked_packing_progress() -> void
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 994)
 	var code := String(state.regiments.keys()[0])
-	state.regiments[code]["camp_state"] = {"phase": "packing", "build_progress": 1, "pack_start_day": 3}
+	var camp := Regiment.Camp.new()
+	Regiment.edit_of(state, code).camp_state = camp
+	camp.phase = "packing"
+	camp.build_progress = 1
+	camp.pack_start_day = 3
 	state.battles = [{"id": 33, "att": [code], "def": [], "status": "active"}]
 	var bridge := Bridge.new()
 	var snapshot: Dictionary = bridge.make(repo, state)
@@ -155,8 +159,12 @@ func test_blocked_encounter_keeps_the_committed_king_and_camp_stationary() -> vo
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [[1000, 202000]],
 		"follow_code": "", "travel_state": "travelling", "last_advanced_day": 0}
 	var mine := String(state.regiments.keys()[0])
-	state.regiments[mine]["camp_state"] = {"phase": "packing", "build_progress": 1,
-		"pack_start_day": state.absolute_day(), "move_not_before_day": state.absolute_day() + 1}
+	var camp := Regiment.Camp.new()
+	camp.phase = "packing"
+	camp.build_progress = 1
+	camp.pack_start_day = state.absolute_day()
+	camp.move_not_before_day = state.absolute_day() + 1
+	Regiment.edit_of(state, mine).camp_state = camp
 	var here := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state,
 		Units.row(repo, mine, state)))
 	var home_px := ArmyRoute.metres_to_pack(repo, here)
@@ -168,11 +176,11 @@ func test_blocked_encounter_keeps_the_committed_king_and_camp_stationary() -> vo
 	host["start_y"] = roundi(foe_px.y)
 	EnemyAi.spawn(repo, state, host)
 	for code: String in state.foes:
-		state.foes[code]["x_m"] = foe_m.x
-		state.foes[code]["y_m"] = foe_m.y
-		state.foes[code]["dest_x_m"] = foe_m.x
-		state.foes[code]["dest_y_m"] = foe_m.y
-		state.foes[code]["camp_town"] = ""
+		Regiment.edit_of(state, code).x_m = foe_m.x
+		Regiment.edit_of(state, code).y_m = foe_m.y
+		Regiment.edit_of(state, code).dest_x_m = foe_m.x
+		Regiment.edit_of(state, code).dest_y_m = foe_m.y
+		Regiment.edit_of(state, code).camp_town = ""
 	var engine := TickEngine.new(repo)
 	var blocked := engine.resolve_day(state)
 	assert_eq(blocked.status, "blocked")
@@ -180,14 +188,14 @@ func test_blocked_encounter_keeps_the_committed_king_and_camp_stationary() -> vo
 	assert_eq(state.day_resolution["journal"].get("king_state", {}), state.king_state)
 	assert_false((state.king_state["route"] as Array).is_empty(), "a further journey remains")
 	var king_before := state.king_state.duplicate(true)
-	var camp_before: Dictionary = state.regiments[mine]["camp_state"].duplicate(true)
+	var camp_before: Dictionary = state.regiments[mine].camp_state.to_dict()
 	var snapshot := Bridge.new().make(repo, state)
 	assert_eq(snapshot["king_path"], [KingSystem.position(state)], "the blocked slice already moved the king")
 	assert_eq(snapshot["camps"][mine]["phase"], camp_before["phase"])
 	assert_eq(state.king_state, king_before)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	assert_eq(Bridge.new().make(repo, restored)["king_path"], [KingSystem.position(restored)])
-	assert_eq(state.regiments[mine]["camp_state"], camp_before)
+	assert_eq(state.regiments[mine].camp_state.to_dict(), camp_before)
 
 func test_day_journal_change_invalidates_the_cached_royal_forecast() -> void:
 	var repo := SuiteData.repo()
@@ -240,8 +248,8 @@ func test_mounted_king_follow_menu_lists_field_armies_not_fleets() -> void:
 	menu.session = session
 	menu._map = view
 	session.fixture(func(st: GameState) -> void:
-		for entry: Dictionary in st.regiments.values():
-			entry["camp_town"] = "")
+		for code: String in st.regiments:
+			Regiment.edit_of(st, code).camp_town = "")
 	menu._open(Vector2.ZERO)
 	var follows := 0
 	for row: Dictionary in menu._rows:

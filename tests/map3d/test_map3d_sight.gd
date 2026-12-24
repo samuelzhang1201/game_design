@@ -34,7 +34,7 @@ func _codes(rows: Array) -> Array:
 func _two_foes() -> Array:
 	var codes: Array = s.foes.keys()
 	codes.sort()
-	var host := String(s.foes[codes[0]]["host"])
+	var host := s.foes[codes[0]].host
 	var at := EnemyAi.home_m(repo, s, host)
 	Play.park_army(repo, s, at)
 	var unit := String(Play.land_regiments(repo)[0])
@@ -68,8 +68,8 @@ func test_a_foe_that_moves_out_of_sight_leaves_the_map_and_becomes_a_ghost() -> 
 	var foes := _two_foes()
 	Sighting.update(repo, s)
 	assert_eq(ctx.game.ghosts(), [], "seen now: its piece, no ghost")
-	var e: Dictionary = s.foes[foes[0]]
-	var was := Vector2i(int(e["x_m"]), int(e["y_m"]))
+	var e: Regiment = s.foes[foes[0]]
+	var was := e.at()
 	Play.place(repo, s, foes[0], was + Vector2i(3 * Sighting.sight_m(repo), 0), ArmySystem.ORDER_STANDBY)
 	assert_false(foes[0] in _codes(ctx.game.regiments()), "the cache follows the move")
 	var gs := ctx.game.ghosts()

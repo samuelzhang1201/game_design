@@ -20,6 +20,14 @@ class Layout:
 	var reach := 0.0  ## how far a card reaches from the foot, metres, over the ground
 
 
+	## The middle height of its trees, metres: a crown's centre stands halfway up its tree.
+	func middle_height() -> float:
+		var sum := 0.0
+		for c in centres:
+			sum += c.y * 2.0
+		return sum / centres.size()
+
+
 ## Layout `variant` of a species (its data/screens/map3d/map3d_tree_species.csv row): its form,
 ## atlas cells, crowns, spread, size and sway, seeded by its kind so no two species share one. A
 ## species with `row` 1 (a hedge) lays its crowns along local x instead of in a disc.

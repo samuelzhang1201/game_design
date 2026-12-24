@@ -300,7 +300,7 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> D
 		for enemy: String in battle["def" if side == "att" else "att"]:
 			# Remote battlefield membership names a target; only royal observation can filter its live condition.
 			if not local_unit(repo, state, enemy) or (Units.can_fight(repo, state, enemy) \
-					and not bool(Units.record(state, enemy).get("captured", false))):
+					and not Units.record(state, enemy).tie_read().captured):
 				out.targets.append({"code": enemy, "label": String(Units.row(repo, enemy, state).get("label", enemy))})
 		var ledger: Dictionary = state.unit_tasks.get(code, {})
 		var newest := -1
@@ -432,8 +432,8 @@ static func map_snapshot(repo: DataRepository, state: GameState, realm: String) 
 ## battle it fights in.
 static func local_unit(repo: DataRepository, state: GameState, code: String) -> bool:
 	var unit := Units.record_or_start(repo, state, code)
-	return not unit.is_empty() and (Units.within(KingSystem.position(state),
-		Vector2i(int(unit.get("x_m", 0)), int(unit.get("y_m", 0))), int(repo.bal("king_command_radius_m")))
+	return unit != null and (Units.within(KingSystem.position(state),
+		unit.at(), int(repo.bal("king_command_radius_m")))
 		or KingSystem.attends_battle_of(repo, state, code))
 
 ## Copied observations travel with a report. Reading an own holder is not delivery.
@@ -546,7 +546,7 @@ static func known_unit(repo: DataRepository, state: GameState, code: String) -> 
 	var entry := Units.record_or_start(repo, state, code)
 	if not awaits_report(repo, state, code):
 		return {"fit": MilitaryRoster.fit(state, code), "wounded": MilitaryRoster.living(state, code) - MilitaryRoster.fit(state, code),
-			"morale": int(entry.get("morale", 0)), "supplies": int(entry.get("supplies", 0)), "day": state.absolute_day()}
+			"morale": entry.morale if entry != null else 0, "supplies": entry.supplies if entry != null else 0, "day": state.absolute_day()}
 	var known := {}
 	for report: Dictionary in state.king_state.get("battle_reports", []):
 		var reading: Dictionary = report.get("unit_readings", {}).get(code, {})

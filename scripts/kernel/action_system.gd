@@ -86,7 +86,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			return refused
 	var row: Dictionary = data.actions[req.action_code]
 	var regiment := str(req.params.get("regiment", ""))
-	if bool(state.regiments.get(regiment, {}).get("captured", false)):
+	var named_regiment: Regiment = state.regiments.get(regiment)
+	if named_regiment != null and named_regiment.tie_read().captured:
 		return Msg.make("order.refused.regiment_surrendered")
 	var not_his := HouseLevies.order_refusal(data, state, req)
 	if not Msg.is_ok(not_his):
@@ -390,7 +391,7 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 	var tx := StateTx.begin(state)
 	var candidate := tx.work
 	var reason := String(data.order_costs[req.action_code].cost).split(":", true, 2)[2]
-	var paid := WorldLedger.apply(data, candidate, "metrics.treasury", -fee, reason, req.action_code)
+	var paid := WorldLedger.apply(data, candidate, "metrics.treasury", -fee, reason, req.action_code, true)
 	if not paid.moved() or paid.delta != -fee:
 		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.prisoner_fee_failed"))
 	var result: Dictionary
@@ -417,7 +418,7 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 	if not commit:
 		return outcome
 	tx.commit(["prisoner_batches", "prisoner_events", "prisoner_proposals", "unit_prize_gold",
-		"military_cohorts", "military_rosters", "military_events", "metrics", "world", "world_log", "relationships",
+		"military_cohorts", "military_rosters", "military_events", "metrics", "purse_month", "world", "world_log", "relationships",
 		"couriers", "next_courier_id"])
 	for person: String in state.characters:
 		(state.characters[person] as Character).opinion = (candidate.characters[person] as Character).opinion
@@ -485,14 +486,14 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			KingSystem.set_route(data, state, route, Msg.make("outcome.king.movement_order"))
 			effects.append(Effect.Note.new("army", Msg.make("outcome.king.journey")))
 		"KING_FOLLOW":
-			var follow_result := KingSystem.follow(data, state, String(req.params["regiment"]))
-			if follow_result.get("status") != "ok":
-				return OrderOutcome.refused(req.action_code, follow_result.get("error", Msg.make("outcome.king.cannot_follow")))
+			var joined := KingSystem.follow(data, state, String(req.params["regiment"]))
+			if not joined.is_ok():
+				return OrderOutcome.refused(req.action_code, joined.error)
 			effects.append(Effect.Note.new("army", Msg.make("outcome.king.rides_to_join", {"regiment": String(req.params["regiment"])})))
 		"KING_SAFE_DEPARTURE":
-			var departure_result := KingSystem.safe_departure(data, state, int(req.params["battle_id"]))
-			if departure_result.get("status") != "ok":
-				return OrderOutcome.refused(req.action_code, departure_result.get("error", Msg.make("outcome.king.cannot_leave")))
+			var left := KingSystem.safe_departure(data, state, int(req.params["battle_id"]))
+			if not left.is_ok():
+				return OrderOutcome.refused(req.action_code, left.error)
 			effects.append(Effect.Note.new("army", Msg.make("outcome.king.withdraws")))
 		"ARMY_RECRUIT":
 			var form := RecruitmentProject.Request.of(req.params)
@@ -634,9 +635,9 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			if state.war_drafts.erase(code):
 				effects.append(Effect.Note.new("war_draft", Msg.make("outcome.army.draft_set_aside", {"regiment": code})))
 			var foe := String(req.params.get("foe", ""))
-			var dest := Vector2(float(req.params["x"]), float(req.params["y"])) if foe == "" \
+			var dest := ArmyRoute.march_end(data, reg, Vector2(float(req.params["x"]), float(req.params["y"]))) if foe == "" \
 				else ArmyRoute.metres_to_pack(data, Units.at_m(data, state, foe))
-			var wps := waypoints_of(req)
+			var wps := waypoints_of(req).map(func(w: Vector2) -> Vector2: return ArmyRoute.march_end(data, reg, w))
 			if CourierSystem.carries_orders(reg):
 				var m := ArmyRoute.pack_to_metres(data, dest)
 				var order := {"action_code": "ARMY_MARCH", "dest_x_m": m.x, "dest_y_m": m.y}
@@ -683,21 +684,21 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 				Msg.make("outcome.carry.task", {"task": BattleOrders.word(data, String(req.params["task"]))}))
 		"ARMY_TASK", "ARMY_TASK_CANCEL":
 			var rid := String(req.params["request_id"])
-			var issued: Dictionary
+			var issued: ArmyTasks.Issued
 			if req.action_code == "ARMY_TASK":
 				var raw: Dictionary = req.params.duplicate(true)
 				raw["id"] = String(raw.get("task_id", ""))
 				issued = ArmyTasks.issue(data, state, raw, rid)
 			else:
 				issued = ArmyTasks.cancel(data, state, String(req.params["task_id"]), rid)
-			assert(issued["ok"])
+			assert(issued.is_ok())
 			ArmyTasks.request_of(state, rid)["params"] = req.params.duplicate(true)
-			var task := ArmyTasks.task_of(state, String(issued["id"]))
+			var task := ArmyTasks.task_of(state, issued.id)
 			var what := Msg.make("outcome.carry.area_recall") if req.action_code == "ARMY_TASK_CANCEL" \
 				else Msg.make("outcome.carry.area_task", {"kind": ArmyTasks.kind_label(data, task)})
-			for code: String in issued["units"]:
+			for code in issued.units:
 				_send_courier(state, effects, code, {"action_code": "ARMY_TASK",
-					"army_task_id": String(issued["id"]), "revision": int(issued["revision"])}, what)
+					"army_task_id": issued.id, "revision": issued.revision}, what)
 		"ARMY_STANCE":
 			var code := String(req.params["regiment"])
 			var stance := String(req.params["stance"])
@@ -990,7 +991,7 @@ func _house_members(state: GameState, family: String) -> Array:
 	return out
 
 static func _apply(state: GameState, effects: Array[Effect], metric: String, delta: float, reason: Variant) -> void:
-	state.metrics[metric] = state.metrics[metric] + delta
+	Purses.move(state, metric, delta, reason, true)
 	effects.append(Change.OfMetric.new(metric, delta, reason))
 
 ## An order that rides: one

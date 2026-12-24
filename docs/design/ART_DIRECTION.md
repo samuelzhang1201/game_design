@@ -195,7 +195,9 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   flicker. The night is the shorter part of it.
 - **Fire lights the towns at night.** Torches at the gates, along the walk and on
   the wall's outer face, fire baskets on the open towers, small fires on the open
-  ground, and by the church of a walled place one great bonfire, a crib of whole logs. They keep
+  ground, and in a walled place one great bonfire, a crib of whole logs: on its market where there
+  is room among the stalls, by the church where there is none. A fire stands nearer to stone, which
+  cannot burn, than to a house, and keeps a small burning thing's distance from a stall. They keep
   the one scale of the land: a torch is a torch beside a door, and only the great fire towers. They come up at dusk one by one, throw warm light on
   stone and earth, and still glimmer from afar. Few and small against the dark:
   a town is never so bright that it seems to burn. Close to a fire on the ground, men,

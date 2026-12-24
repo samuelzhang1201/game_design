@@ -280,13 +280,11 @@ static func army_pick(m: ArmyMark) -> MapTarget:
 func _settlement_at(pos: Vector2) -> Array:
 	var best := ""
 	var best_d := INF
-	for e: Dictionary in cam.projected_settlements():
-		if not bool(e["shown"]):
-			continue
-		var d := (e["screen"] as Vector2).distance_to(pos)
-		if d < best_d and d <= float(e["reach"]):
+	for mark: Map3DCameraView.SettlementMark in cam.shown_settlements():
+		var d := mark.screen.distance_to(pos)
+		if d < best_d and d <= mark.reach:
 			best_d = d
-			best = String(e["code"])
+			best = mark.code
 	return [best, best_d]
 
 

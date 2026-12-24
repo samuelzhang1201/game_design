@@ -75,6 +75,7 @@ var _built_at := Vector2.INF
 var _instances: Dictionary = {}       # type|burg -> shadowed MultiMeshInstance3D
 var _far: Dictionary = {}             # type|burg -> unshadowed MultiMeshInstance3D
 var _selected_batches: Array[MultiMeshInstance3D] = []
+var _casters := Map3DShadowCasters.new()  # the batches of the settlements near enough to cast
 var _meshes: Dictionary = {}          # type -> shared tinted mesh
 var _cull_aabbs: Dictionary = {}      # type -> mesh bounds including shader motion
 var _aabbs: Dictionary = {}           # type -> its mesh's AABB, for the footprint
@@ -138,6 +139,7 @@ func _on_camera_moved() -> void:
 		_shadows = shadows
 		_built_at = Vector2.INF
 	refresh(cam.target)
+	_casters.step(cam)
 
 
 ## Whether the camera is near enough for houses to cast (map3d_house_shadow_view_m).
@@ -154,6 +156,7 @@ func set_preview(on: bool) -> void:
 	else:
 		_instances.clear()
 		_selected_batches.clear()
+		_casters.clear()
 		_far.clear()
 		_meshes.clear()
 		_cull_aabbs.clear()
@@ -190,6 +193,7 @@ func build() -> void:
 	Map3DPreview.clear_generated(self)
 	_instances.clear()
 	_selected_batches.clear()
+	_casters.clear()
 	_meshes.clear()
 	_cull_aabbs.clear()
 	_aabbs.clear()
@@ -257,7 +261,8 @@ func refresh(camera_xz: Vector2) -> bool:
 		ctx.repo.bal("map3d_house_view_m"), _budget())
 	# Only the settlements within map3d_house_shadow_m cast their shadows
 	# (every house drawn into every cascade would be half the
-	# geometry drawn); the rest go to unshadowed MultiMeshes.
+	# geometry drawn), and of those only what is high enough on the screen
+	# (Map3DShadowCasters); the rest go to unshadowed MultiMeshes.
 	var reach := ctx.repo.bal("map3d_house_shadow_m") if cam.distance <= ctx.repo.bal("map3d_house_shadow_view_m") else -1.0
 	var near := shown.filter(func(c: String) -> bool: return (_burg_pos[c] as Vector2).distance_to(camera_xz) <= reach)
 	var far := shown.filter(func(c: String) -> bool: return (_burg_pos[c] as Vector2).distance_to(camera_xz) > reach)
@@ -266,6 +271,7 @@ func refresh(camera_xz: Vector2) -> bool:
 	for node: MultiMeshInstance3D in _selected_batches:
 		node.hide()
 	_selected_batches.clear()
+	_casters.clear()
 	for type: String in _meshes:
 		var xforms: Array[Transform3D] = []
 		var picks: Array[Vector2i] = []
@@ -309,6 +315,7 @@ func _fill(book: Dictionary, type: String, codes: Array, houses: Dictionary,
 			var mm_node := Map3DHouseMaterials.multimesh_instance(type + "__" + code + ("__far" if not shadows else ""), _meshes[type], shadows)
 			mm_node.set_meta("house_type", type)
 			mm_node.set_meta("burg_code", code)
+			mm_node.set_meta("tall_m", Map3DHouses.tall_of(transforms, _aabbs[type]))
 			add_child(mm_node)
 			book[key] = mm_node
 		var node: MultiMeshInstance3D = book[key]
@@ -316,10 +323,10 @@ func _fill(book: Dictionary, type: String, codes: Array, houses: Dictionary,
 			node.multimesh.instance_count = transforms.size()
 			node.multimesh.buffer = chunk["buf"]
 			if code != "" or _cull_aabbs[type] != _aabbs[type]:
-				var bounds: AABB = transforms[0] * (_cull_aabbs[type] as AABB)
-				for t: Transform3D in transforms.slice(1): bounds = bounds.merge(t * (_cull_aabbs[type] as AABB))
-				node.custom_aabb = bounds
+				node.custom_aabb = Map3DHouses.box_of(transforms, _cull_aabbs[type])
 		_selected_batches.append(node)
+		if shadows:
+			_casters.add(node, node.custom_aabb, node.get_meta("tall_m"))
 		node.visible = _lod_shown
 		xforms.append_array(transforms)
 		picks.append_array(chunk["picks"])

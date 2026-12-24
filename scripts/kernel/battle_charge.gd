@@ -36,9 +36,12 @@ static func charging(repo: DataRepository, state: GameState, battle: Dictionary,
 static func ready_day(state: GameState, battle: Dictionary, code: String) -> int:
 	var joined := int(battle["joined_day"])
 	var formed := int(battle.get("formed_day", {}).get(code, joined))
-	return maxi(joined if formed <= joined else formed + 1, int(Units.record(state, code).get("charge", {}).get("ready_day", 0)))
+	var r := Units.record(state, code)
+	return maxi(joined if formed <= joined else formed + 1, int(r.tie_read().charge.get("ready_day", 0)) if r != null else 0)
 
 
 ## `code` charged on `day`: it regroups the next, and may charge the day after.
 static func spent(repo: DataRepository, state: GameState, code: String, day: int) -> void:
-	Units.record(state, code)["charge"] = {"ready_day": BattleTactics.ready_after(repo, "charge", day)}
+	var r := Regiment.edit_of(state, code)
+	if r != null:
+		r.tie_part().charge = {"ready_day": BattleTactics.ready_after(repo, "charge", day)}

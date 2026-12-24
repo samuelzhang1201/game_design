@@ -197,9 +197,9 @@ static func foe_codes_near(repo: DataRepository, state: GameState, at: Vector2) 
 	var codes: Array = state.foes.keys()
 	codes.sort()
 	for c: Variant in codes:
-		var e: Dictionary = state.foes[c]
-		var dx := int(e["x_m"]) - here.x
-		var dy := int(e["y_m"]) - here.y
+		var e: Regiment = state.foes[c]
+		var dx := e.x_m - here.x
+		var dy := e.y_m - here.y
 		if dx * dx + dy * dy > reach * reach:
 			continue
 		if ArmySystem.living_count(repo, state, String(c)) <= 0:

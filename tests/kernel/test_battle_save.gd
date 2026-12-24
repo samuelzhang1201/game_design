@@ -19,9 +19,9 @@ func before_each() -> void:
 func _filled() -> GameState:
 	var s := SuiteData.campaign(repo, 11)
 	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
-	s.foes[code] = {"morale": 80, "wounded": 3, "dead": 1, "supplies": 40, "x_m": 5100,
+	s.foes[code] = Regiment.from_dict({"morale": 80, "wounded": 3, "dead": 1, "supplies": 40, "x_m": 5100,
 		"y_m": -620, "order": "march", "dest_x_m": 7000, "dest_y_m": 8800, "stance": "steady",
-		"host": "raid_main", "wounded_arms": {"infantry": 2, "archer": 1}}
+		"host": "raid_main", "wounded_arms": {"infantry": 2, "archer": 1}})
 	s.ai_hosts["raid_main"] = HostMind.from_dict({"mode": "ADVANCE", "role": "main", "target": "burg_3",
 		"regiments": [code], "plunder": 12, "assault": 0, "next_think": 17, "sieged_days": 0})
 	s.battles.append({"id": 1, "x_m": 5100, "y_m": -620, "start_day": 16, "rounds": 2,
@@ -59,13 +59,13 @@ func _encoded_floats_in(v: Variant, path: String, out: Array) -> void:
 func test_foes_ai_hosts_battles_round_trip() -> void:
 	var s := _filled()
 	var back := GameState.from_dict(s.to_dict())
-	assert_eq(back.foes, s.foes, "foes item for item")
+	assert_eq(StateRecord.save_table(back.foes), StateRecord.save_table(s.foes), "foes item for item")
 	assert_eq(StateRecord.save_table(back.ai_hosts), StateRecord.save_table(s.ai_hosts), "ai_hosts item for item")
 	assert_eq(back.battles, s.battles, "battles item for item")
 	assert_eq(back.foe_next_id, 4)
 	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
-	assert_eq(int(back.foes[code]["x_m"]), 5100)
-	assert_eq(int(back.foes[code]["y_m"]), -620, "a negative metre survives")
+	assert_eq(back.foes[code].x_m, 5100)
+	assert_eq(back.foes[code].y_m, -620, "a negative metre survives")
 	assert_eq(String(back.ai_hosts["raid_main"].mode), "ADVANCE")
 	assert_eq(back.battles.size(), 1)
 	var b: Dictionary = back.battles[0]
@@ -77,7 +77,7 @@ func test_foes_ai_hosts_battles_round_trip() -> void:
 func test_no_float_in_the_values_or_the_encoding() -> void:
 	var s := _filled()
 	var found: Array = []
-	_floats_in(s.foes, "foes", found)
+	_floats_in(StateRecord.save_table(s.foes), "foes", found)
 	_floats_in(StateRecord.save_table(s.ai_hosts), "ai_hosts", found)
 	_floats_in(s.battles, "battles", found)
 	assert_eq(found, [], "no float in the state's own values")
@@ -86,7 +86,7 @@ func test_no_float_in_the_values_or_the_encoding() -> void:
 		_encoded_floats_in(d[key], key, found)
 	assert_eq(found, [], "no encoded float in the saved foes / ai_hosts / battles")
 	var back := GameState.from_dict(d)
-	_floats_in(back.foes, "foes", found)
+	_floats_in(StateRecord.save_table(back.foes), "foes", found)
 	_floats_in(StateRecord.save_table(back.ai_hosts), "ai_hosts", found)
 	_floats_in(back.battles, "battles", found)
 	assert_eq(found, [], "and none comes back from a load")
@@ -166,7 +166,7 @@ func test_old_save_without_keys_loads() -> void:
 		assert_true(d.has(k), "the new save writes " + k)
 		d.erase(k)
 	var old := GameState.from_dict(d)
-	assert_eq(old.foes, {})
+	assert_true(old.foes.is_empty())
 	assert_eq(old.ai_hosts, {})
 	assert_eq(old.battles, [])
 	assert_eq(old.foe_next_id, 0)
