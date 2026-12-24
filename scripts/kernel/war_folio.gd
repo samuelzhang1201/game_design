@@ -17,7 +17,7 @@ static func sections(repo: DataRepository, state: GameState, code: String) -> Ar
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
 		return []
-	if Intel.level(repo, state, {"kind": "regiment", "code": code}) != "full":
+	if Intel.level(repo, state, MapTarget.regiment(code)) != "full":
 		return [{"key": "composition", "label": _label_of(repo, "composition"),
 			"rows": [_row(Msg.make("war.folio.label.under_arms"), Intel.magnitude(repo, ArmySystem.headcount(repo, reg)))]}]
 	var out: Array = []
@@ -55,7 +55,7 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 		return {"title": "", "rows": []}
 	var title := String(reg.get("label", code))   # a data label
 	var heads := ArmySystem.headcount(repo, reg)
-	if Intel.level(repo, state, {"kind": "regiment", "code": code}) != "full":
+	if Intel.level(repo, state, MapTarget.regiment(code)) != "full":
 		return {"title": title, "rows": [_row(Msg.make("war.folio.label.under_arms"), Intel.magnitude(repo, heads))]}
 	var st := _state_of(repo, state, code, reg)
 	var wounded := ArmySystem.wounded_count(repo, state, code)

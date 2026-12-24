@@ -126,8 +126,7 @@ func test_map_ask_fills_the_order_box_without_sending() -> void:
 	# map sends for a click on it (a headless run does not load the 3D world).
 	var capital: Dictionary = session.kernel.data.burgs[String(
 		session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
-	map.object_selected.emit({"title": String(capital["label"]),
-		"obj": {"kind": "burg", "code": String(capital["burg_code"])}})
+	map.object_selected.emit(MapTarget.burg(String(capital["burg_code"])))
 	await wait_process_frames(1)
 	assert_true(screen.detail_panel().visible, "the click opens the detail column")
 	assert_true(screen.detail_panel().ask_button().visible, "court owns an order box, so Ask shows")
@@ -145,7 +144,7 @@ func test_selecting_a_province_shows_its_card_in_the_detail_column() -> void:
 	# What the map sends for a click on a province (see above).
 	var map := screen.map3d_view()
 	var mine := MapOwnership.provinces_of(session.kernel.data, session.kernel.state, session.kernel.data.resolve_realm("player_realm"))[0]
-	map.province_selected.emit(mine)
+	map.object_selected.emit(MapTarget.province(mine))
 	await wait_process_frames(1)
 	var panel := screen.detail_panel()
 	assert_true(panel.visible, "the detail column opens")
@@ -161,7 +160,7 @@ func test_selecting_a_province_shows_its_card_in_the_detail_column() -> void:
 		if String(session.kernel.data.provinces[code]["kingdom_code"]) != session.kernel.data.resolve_realm("player_realm"):
 			foreign = code
 			break
-	map.province_selected.emit(foreign)
+	map.object_selected.emit(MapTarget.province(foreign))
 	await wait_process_frames(1)
 	texts.clear()
 	for l in panel.fields().find_children("*", "Label", true, false):
@@ -169,7 +168,7 @@ func test_selecting_a_province_shows_its_card_in_the_detail_column() -> void:
 	assert_false(texts.has("Population"), "no details abroad")
 	assert_has(texts, "Held by")
 	assert_string_contains(panel.hint_label().text, "Little more is known")
-	map.province_selected.emit("")
+	map.object_selected.emit(null)
 	var log_panel := screen.get_node("%LogPanel") as Control
 	await wait_until(func() -> bool: return not log_panel.visible, 2.0)   # it slides back off the map
 	assert_false(panel.visible, "clearing the selection closes the column")

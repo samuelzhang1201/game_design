@@ -140,8 +140,7 @@ func test_under_a_theme_a_click_on_land_opens_the_manor() -> void:
 	watch_signals(v)
 	_click(v, v.size * 0.5)
 	var cell := int(spot["cell"])
-	assert_signal_emitted_with_parameters(v, "object_selected",
-		[{"title": MapManors.label_of(session.kernel.data, cell), "obj": {"kind": "manor", "cell": cell}}])
+	assert_eq(str(get_signal_parameters(v, "object_selected")[0]), str(MapTarget.manor(cell)))
 	assert_not_null(v._lines.line_mesh("Selection"), "the manor is outlined in gold")
 
 
@@ -151,18 +150,17 @@ func test_without_a_theme_the_same_click_names_the_province() -> void:
 	v.look_at_pack(spot["px"], session.kernel.data.bal("map3d_zoom_min_m"))
 	watch_signals(v)
 	_click(v, v.size * 0.5)
-	assert_signal_emitted_with_parameters(v, "province_selected",
-		[MapManors.province_of(session.kernel.data, int(spot["cell"]), session.kernel.state)])
+	assert_eq(str(get_signal_parameters(v, "object_selected")[0]), str(MapTarget.province(MapManors.province_of(session.kernel.data, int(spot["cell"]), session.kernel.state))))
 
 
 func test_hovering_a_manor_names_it_and_its_holder() -> void:
 	var v := _view()
 	v.set_manor_theme("manors")
 	var cell := _crown_cell()
-	v._picker.hover_pick({"kind": "manor", "cell": cell}, Vector2(100, 100))
+	v._picker.hover_pick(MapTarget.manor(cell), Vector2(100, 100))
 	assert_eq(v._picker.hover_tooltip(), MapManors.label_of(session.kernel.data, cell))
 	assert_eq(v._picker.hovered_kingdom(), session.kernel.data.resolve_realm("player_realm"))
-	assert_eq(Map3DPicker.kingdom_of_pick(session.kernel.data, session.kernel.state, {"kind": "manor", "cell": cell}),
+	assert_eq(MapTarget.manor(cell).realm_in(session.kernel.data, session.kernel.state),
 		session.kernel.data.resolve_realm("player_realm"))
 
 
@@ -186,7 +184,7 @@ func _find_busiest_manor() -> int:
 	var all: Dictionary = MapEconomy.manors(session.kernel.data)
 	var best := -1
 	for id: int in all:
-		if Intel.level(session.kernel.data, session.kernel.state, {"kind": "manor", "cell": id, "code": "", "x": 0, "y": 0}) != "full":
+		if Intel.level(session.kernel.data, session.kernel.state, MapTarget.manor(id)) != "full":
 			continue
 		if best < 0 or float(all[id]["units"]) > float(all[best]["units"]):
 			best = id
@@ -249,8 +247,7 @@ func test_a_click_on_a_badge_opens_its_town() -> void:
 	watch_signals(v)
 	_click(v, mine.badge.get_center() + Vector2(3, 0))
 	var code := mine.burg
-	assert_signal_emitted_with_parameters(v, "object_selected",
-		[{"title": String(session.kernel.data.burgs[code]["label"]), "obj": {"kind": "burg", "code": code}}])
+	assert_eq(str(get_signal_parameters(v, "object_selected")[0]), str(MapTarget.burg(code)))
 
 
 func test_the_hud_draws_the_badges() -> void:

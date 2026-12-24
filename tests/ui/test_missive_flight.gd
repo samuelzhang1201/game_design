@@ -37,7 +37,7 @@ func _flown(r: GameRoot) -> bool:
 
 func _spy_letter() -> int:
 	return session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
-		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "Spy report — X",
+		MapTarget.point(Vector2(500, 300)), "Spy report — X",
 		[MissiveLog.span("people", "People", 2800, 3200)])))
 
 
@@ -65,7 +65,7 @@ func test_a_spy_report_stops_the_clock_and_opens_the_dialog() -> void:
 		"a report opened in its dialog is seen (2026-10-10)")
 	var before := MissiveLog.unseen(session.kernel.state)
 	var receipt: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("receipt", "truth", 3,
-		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "Receipt", [])))
+		MapTarget.point(Vector2(500, 300)), "Receipt", [])))
 	assert_gt(receipt, id)
 	r.report_popup().seal_button().pressed.emit()
 	await wait_until(func() -> bool: return _flown(r), 2.0)
@@ -113,7 +113,7 @@ func test_a_receipt_flies_without_stopping_the_clock() -> void:
 	var r: GameRoot = await _root()
 	session.clock.set_speed(1)
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("receipt", "credible", 3,
-		MissiveLog.subject("regiment", "x", -1, Vector2(500, 300)), "Receipt — X", [])))
+		MapTarget.regiment("x").placed(Vector2(500, 300)), "Receipt — X", [])))
 	r.reports.on_new_missives([id])
 	assert_eq(session.clock.speed, 1)
 	assert_false(r.report_popup().visible)
@@ -258,7 +258,7 @@ func _battle_letter(kind: String, battle_id: int, outcome := {"why": "rout_defen
 			"participants": [{"side": "att", "code": "x", "label": "First Foot", "commander": "A", "joined_day": 0}],
 			"outcome": outcome}
 		BattleEvents.receive_report(st, {"battle_id": battle_id, "day": 1, "details": details})
-		var letter := MissiveLog.make(kind, "truth", 1, MissiveLog.subject("point", "", -1, Vector2(500, 300)), "The ford", [])
+		var letter := MissiveLog.make(kind, "truth", 1, MapTarget.point(Vector2(500, 300)), "The ford", [])
 		letter.merge({"battle_id": battle_id, "details": details})
 		return MissiveLog.add(session.kernel.data, st, letter))
 

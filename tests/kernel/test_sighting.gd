@@ -342,6 +342,6 @@ func test_a_ghosts_card_stands_at_the_ghost() -> void:
 		fields[String(f[0])] = Words.text(repo, s, f[1])
 	assert_eq(fields["sighted"], "Last seen 4 days ago — about %s men" % Intel.num(int(s.sightings[foe]["men"])))
 	assert_eq(fields["under_arms"], "about " + Intel.num(int(s.sightings[foe]["men"])))
-	assert_eq(MapObjects.label_of(repo, {"kind": "army", "code": Sighting.GHOST_CODE + foe}, s),
+	assert_eq(MapTarget.regiment(Sighting.GHOST_CODE + foe).label(repo, s),
 		String(Units.row(repo, foe, s)["label"]))
 	assert_eq(MapRegiments.army_card(repo, Sighting.GHOST_CODE + "nobody", s), {}, "no such ghost: no card")

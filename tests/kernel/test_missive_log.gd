@@ -10,7 +10,7 @@ func before_each() -> void:
 
 
 func _m(column: String, day: int) -> Dictionary:
-	return MissiveLog.make("spy", column, day, MissiveLog.subject("point", "", -1, Vector2(10.4, 20.6)),
+	return MissiveLog.make("spy", column, day, MapTarget.point(Vector2(10.4, 20.6)),
 		"A letter", [MissiveLog.exact("people", "People", 3000)])
 
 
@@ -48,7 +48,7 @@ func test_each_column_is_capped_on_its_own() -> void:
 
 
 func _supply(day: int) -> Dictionary:
-	return MissiveLog.make("supply", "credible", day, MissiveLog.subject("regiment", "r", -1, Vector2.ZERO),
+	return MissiveLog.make("supply", "credible", day, MapTarget.regiment("r").placed(Vector2.ZERO),
 		"Supply dispatch", [MissiveLog.words("supply_0", "Low", "x")])
 
 
@@ -153,7 +153,7 @@ func test_receipts_never_push_the_monthly_report_off_the_truth_column() -> void:
 	repo.balance["missive_keep_receipt"] = 3.0
 	var s := SuiteData.campaign(repo, 7)
 	s.missives = []
-	var subj := MissiveLog.subject("province", "x", -1, Vector2.ZERO)
+	var subj := MapTarget.province("x").placed(Vector2.ZERO)
 	var monthly := MissiveLog.add(repo, s, MissiveLog.make("monthly", "truth", 1, subj, "Steward", []))
 	for i in 6:
 		MissiveLog.add(repo, s, MissiveLog.make("receipt", "truth", 1, subj, "r%d" % i, []))

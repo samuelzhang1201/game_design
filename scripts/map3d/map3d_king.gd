@@ -186,15 +186,3 @@ func __behind(block: Map3DPiece, k: float) -> Vector2:
 ## The king's AnimationPlayer, null before his figure is made (or with none).
 func _anim() -> AnimationPlayer:
 	return _piece.build.anims[0] if _piece != null and not _piece.build.anims.is_empty() else null
-
-
-static func entry(snapshot: Dictionary, repo: DataRepository, state: GameState) -> Dictionary:
-	var king: Dictionary = snapshot.get("king", {})
-	var lines: Array = [Words.word("card.king.travel", String(king.get("travel_state", "stationary")))]
-	var follow := String(king.get("follow_code", ""))
-	if follow != "":
-		lines.append(Words.say(repo, state, "card.king.with", {"who": MapObjects.label_of(repo, {"kind": "army", "code": follow}, state)}))
-	var route: Array = king.get("route", [])
-	if not route.is_empty():
-		lines.append(Words.say(repo, state, "ui.king.on_road", {"n": route.size()}))
-	return {"title": Words.say(repo, state, "ui.king.title"), "lines": lines, "ask": "", "obj": {"kind": "king"}}

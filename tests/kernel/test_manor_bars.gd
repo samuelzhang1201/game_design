@@ -50,7 +50,7 @@ func test_a_foreign_manor_shows_only_after_a_credible_report_on_it() -> void:
 		return ManorBars.rows(repo, s).map(func(r: Dictionary) -> int: return int(r["cell"]))
 	assert_does_not_have(cells_of.call(), cell, "unscouted: nothing")
 	var at := Vector2.ZERO
-	var subj := MissiveLog.subject("manor", MapManors.code_of(repo, cell), cell, at)
+	var subj := MapTarget.manor(cell, MapManors.code_of(repo, cell)).placed(at)
 	MissiveLog.add(repo, s, MissiveLog.make("spy", "rumour", 1, subj, "rumour",
 		[MissiveLog.span("people", "People", 900, 1500)]))
 	assert_does_not_have(cells_of.call(), cell, "a rumour is not scouting it clearly")

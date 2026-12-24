@@ -39,10 +39,12 @@ static func rows(repo: DataRepository, state: GameState) -> Array:
 	# the newest credible report on each other manor
 	var reports: Dictionary = {}
 	for m: Dictionary in state.missives:
-		var subj: Dictionary = m.get("subject", {})
-		if String(subj.get("kind", "")) != "manor" or String(m.get("column", "")) != "credible":
+		if String(m.get("column", "")) != "credible":
 			continue
-		var cell := int(subj.get("cell", -1))
+		var about := MissiveLog.subject_of(m)
+		if about.kind != MapTarget.Kind.MANOR:
+			continue
+		var cell := about.cell
 		if cell < 0 or seen.has(cell):
 			continue
 		if not reports.has(cell) or int(m["id"]) > int(reports[cell]["id"]):

@@ -159,6 +159,9 @@ func _fit_viewport() -> void:
 		_frame_on(_frame_ids, true)
 	if st.repo != null:
 		update_link_uniforms()
+		if not st.snap.is_empty():
+			_place_stars()       # the camera stands still, but a star and its name are
+			names.update_hud()   # at another place on a chart of another size
 
 
 func set_active(on: bool) -> void:

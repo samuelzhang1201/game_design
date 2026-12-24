@@ -602,6 +602,29 @@ result window: it opens by itself, from a letter, or from the military page.
 | `BattleReport.for_realm` and `MissiveWriter` each estimated the foe's fallen | `KnownStrength.of_record` and `KnownStrength.fallen` |
 | a record's `participants`: who each unit is | and `fled`, the fit men of a unit that broke, 0 for one that did not. An older save's record has none, and the window says "not reported" |
 
+## One class for a thing on the map
+
+**Date:** 2026-12-24. Issue #1184.
+
+A click's pick, the selection, the card's target, a letter's subject and the subject of an intelligence
+query were six shapes for one thing, and a regiment was "army" in one and "regiment" in another. They are
+one class now, `MapTarget` (`scripts/kernel/map_target.gd`), and `null` is nothing. A letter still keeps the
+five subject keys it always had, so no save changes.
+
+| Was | Now |
+|---|---|
+| a pick `{kind, code \| cell \| id, codes}`, `{}` for none | `MapTarget`, `null` for none |
+| `Map3DSelection.province`, `burg`, `manor`, `king`, `army`, `armies`, `snapshot` | `target`, and `armies()` for the regiments in it |
+| the signals `object_selected({title, lines, ask, obj})` and `province_selected(code)` | `object_selected(target: MapTarget)` |
+| `MapDetailPanel.show_entry` with an `obj` | `show_target(target)`; `show_entry` is a card of plain lines |
+| `MissiveLog.subject(kind, code, cell, px)` | the constructors of `MapTarget`; `MissiveLog.subject_of(letter)` reads one back |
+| `Intel.province_of(repo, state, subj)`, `Map3DPicker.kingdom_of_pick` | `target.province_in(repo, state)`, `target.realm_in(repo, state)` |
+| `MapObjects.label_of(repo, obj, state)` | `target.label(repo, state)` |
+| `MapObjects.describe(repo, {kind: "kingdom", state_id}, state)` | `MapObjects.kingdom_entry(repo, code, state)` |
+| `Map3DKing.entry(snapshot, repo, state)` | `MapObjects.king_lines(repo, state)` |
+| `LedgerCards.entry` for a star the map has a card for, `LedgerCards.subject_of` | `LedgerCards.carded`, `LedgerCards.place_of` |
+| `LedgerResolvers.memo_subject`, `memo_subject_put` | a plain bucket under `MapTarget.key()` |
+
 ## The duels' and the arrow rain's records are typed
 
 **Date:** 2026-12-24. Issue #1183, part of #1179.

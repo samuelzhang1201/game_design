@@ -295,6 +295,19 @@ func test_link_width_uniform_follows_the_viewport() -> void:
 		2.0 * tan(deg_to_rad(view.camera().fov) * 0.5) / h, 1e-7)
 
 
+## The council opens beside the LEDGER and the chart narrows: the chosen star's ring stays round
+## it, though the player has turned the camera and it frames nothing again.
+func test_a_narrower_chart_keeps_the_ring_on_its_star() -> void:
+	_show()
+	view.select("character:you")
+	view._process(0.0)
+	view._framed = false
+	view.size = Vector2(600, 600)
+	view._process(0.0)
+	assert_eq(view._hud._rings.size(), 1)
+	assert_almost_eq(view._hud._rings[0][0] as Vector2, view.screen_pos_of("character:you") as Vector2, Vector2.ONE)
+
+
 func test_a_drag_pins_the_star_and_moves_only_its_links() -> void:
 	_show()
 	var id := "character:you"

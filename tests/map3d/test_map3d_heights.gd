@@ -101,12 +101,11 @@ func test_under_heights_land_still_means_its_province() -> void:
 	assert_false(spot.is_empty(), "the pack has open land")
 	v.look_at_pack(spot["px"], session.kernel.data.bal("map3d_zoom_min_m"))
 	v.set_manor_theme("manors")
-	assert_eq(v.pick_at(v.size * 0.5), {"kind": "manor", "cell": int(spot["cell"])})
+	assert_eq(str(v.pick_at(v.size * 0.5)), str(MapTarget.manor(int(spot["cell"]))))
 	v.set_manor_theme("heights")
 	var picked := v.pick_at(v.size * 0.5)
-	assert_eq(String(picked.get("kind", "")), "province", "manors are picked only under MANORS")
-	assert_eq(String(picked.get("code", "")),
-		MapManors.province_of(session.kernel.data, int(spot["cell"]), session.kernel.state))
+	assert_eq(str(picked), str(MapTarget.province(
+		MapManors.province_of(session.kernel.data, int(spot["cell"]), session.kernel.state))), "manors are picked only under MANORS")
 
 func test_leaving_manors_forgets_the_selected_manor() -> void:
 	var v := _view()
@@ -117,7 +116,7 @@ func test_leaving_manors_forgets_the_selected_manor() -> void:
 	assert_not_null(v._lines.line_mesh("Selection"), "the manor is outlined in gold")
 	v.set_manor_theme("heights")
 	assert_null(v._lines.line_mesh("Selection"), "no manor outline off MANORS")
-	assert_eq(v._selection.manor, -1)
+	assert_null(v._selection.target)
 
 func _frame_on(v: Map3DView, m: Dictionary, distance: float) -> void:
 	v.look_at_pack(m["pos"], distance)
@@ -187,16 +186,14 @@ func test_hovering_a_mark_shows_its_tooltip_and_a_click_opens_its_card() -> void
 			mk = m
 	assert_not_null(mk)
 	var picked := v.pick_at(mk.pos)
-	assert_eq(picked, {"kind": "landmark", "cell": int(top["cell"])})
+	assert_eq(str(picked), str(MapTarget.landmark(int(top["cell"]))))
 	v._picker.hover_pick(picked, mk.pos)
 	assert_true(v._picker.hover_tooltip().begins_with(String(top["name"])))
 	assert_ne(v._picker.hovered_kingdom(), "", "a landmark on land names its kingdom")
 	watch_signals(v)
 	v._selection.select_at(mk.pos)
 	assert_signal_emitted(v, "object_selected")
-	var entry: Dictionary = get_signal_parameters(v, "object_selected")[0]
-	assert_eq(String(entry["title"]), String(top["name"]))
-	assert_eq(Array(entry["lines"]), Array(MapObjects.landmark_lines(session.kernel.data, session.kernel.state, int(top["cell"]))))
+	assert_eq(str(get_signal_parameters(v, "object_selected")[0]), str(picked))
 
 func test_the_legend_names_the_tier_lines_under_heights() -> void:
 	var v := _view()
