@@ -613,10 +613,10 @@ func _frames_at(distances: PackedFloat64Array) -> Array[Dictionary]:
 ## The grass tiles standing, by instance id.
 func _sward_tiles(sward: Map3DLayerSward) -> Dictionary:
 	var out := {}
-	for level: Dictionary in sward._levels:
-		for tile: Variant in (level["tiles"] as Dictionary).values():
+	for level in sward._levels:
+		for tile: MeshInstance3D in level.tiles.values():
 			if tile != null:
-				out[(tile as Node).get_instance_id()] = true
+				out[tile.get_instance_id()] = true
 	return out
 
 

@@ -52,7 +52,7 @@ func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_host: Node, p_qual: M
 ## Roads and trails (each its own ribbon layer, Lines/Roads and Lines/Trails)
 ## and every bridge where one crosses `courses` (the rivers' own drawn
 ## courses — the rivers must already be built).
-func build(courses: Array) -> void:
+func build(courses: Array[Map3DRivers.Course]) -> void:
 	var plan := plan_for(ctx, courses, qual.road_step())
 	lines.put_mesh("Roads", plan.roads, road_material(ctx, "Roads"))
 	lines.put_mesh("Trails", plan.trails, road_material(ctx, "Trails"))
@@ -68,7 +68,7 @@ func build_baked(baked: Map3DLayerBake.Meshes) -> void:
 
 
 ## The roads and trails as ribbons, and every bridge where one crosses `courses`.
-static func plan_for(p_ctx: Map3DContext, courses: Array, step: float) -> Plan:
+static func plan_for(p_ctx: Map3DContext, courses: Array[Map3DRivers.Course], step: float) -> Plan:
 	var out := Plan.new()
 	var at_sea := sea_test(p_ctx)
 	out.roads = __laid(out, p_ctx, courses, step, "roads", p_ctx.repo.bal("map3d_road_width_m"), at_sea)
@@ -77,7 +77,7 @@ static func plan_for(p_ctx: Map3DContext, courses: Array, step: float) -> Plan:
 
 
 ## The ribbon arrays of the routes of one `group`; their bridges join `out`'s.
-static func __laid(out: Plan, p_ctx: Map3DContext, courses: Array, step: float, group: String, width_m: float,
+static func __laid(out: Plan, p_ctx: Map3DContext, courses: Array[Map3DRivers.Course], step: float, group: String, width_m: float,
 		at_sea: Callable) -> Array:
 	var laid := Map3DBridges.plan(Map3DBorders.route_lines(p_ctx.repo, p_ctx.meta, group, step),
 		courses, p_ctx.height_at, Map3DBridges.Rules.of(p_ctx.repo), at_sea)

@@ -24,9 +24,16 @@ func _the_rules() -> Map3DBridges.Rules:
 
 
 ## A river running north-south along x = 0, water at 10 m, 20 m wide.
-func _river() -> Array:
-	return [{"pos": PackedVector3Array([Vector3(0, 10, -500), Vector3(0, 10, 500)]),
-		"width": PackedFloat32Array([20.0, 20.0])}]
+func _river() -> Array[Map3DRivers.Course]:
+	return [_course(0.0, 20.0)]
+
+
+## A river running north-south along `x`, water at 10 m.
+func _course(x: float, width_m: float) -> Map3DRivers.Course:
+	var out := Map3DRivers.Course.new()
+	out.pos = PackedVector3Array([Vector3(x, 10, -500), Vector3(x, 10, 500)])
+	out.width = PackedFloat32Array([width_m, width_m])
+	return out
 
 
 func _flat(y: float) -> Callable:
@@ -117,10 +124,7 @@ func test_the_road_is_straightened_over_the_span_and_carries_the_deck_heights() 
 
 
 func test_a_road_crossing_a_meander_twice_gets_one_bridge() -> void:
-	var river := [{"pos": PackedVector3Array([Vector3(-10, 10, -500), Vector3(-10, 10, 500)]),
-			"width": PackedFloat32Array([10.0, 10.0])},
-		{"pos": PackedVector3Array([Vector3(15, 10, -500), Vector3(15, 10, 500)]),
-			"width": PackedFloat32Array([10.0, 10.0])}]
+	var river: Array[Map3DRivers.Course] = [_course(-10.0, 10.0), _course(15.0, 10.0)]
 	var road := PackedVector2Array([Vector2(-100, 0), Vector2(100, 0)])
 	var plan := Map3DBridges.plan([road], river, _flat(12.0), _rules)
 	assert_eq(plan.bridges.size(), 1, "the spans overlap: one bridge")

@@ -108,11 +108,11 @@ const GRID_M := 500.0
 
 
 ## Every river's centreline segments bucketed by grid cell: cell -> its Reaches.
-static func river_grid(courses: Array) -> Dictionary[Vector2i, Array]:
+static func river_grid(courses: Array[Map3DRivers.Course]) -> Dictionary[Vector2i, Array]:
 	var grid: Dictionary[Vector2i, Array] = {}
-	for c: Dictionary in courses:
-		var pos: PackedVector3Array = c["pos"]
-		var width: PackedFloat32Array = c["width"]
+	for c in courses:
+		var pos := c.pos
+		var width := c.width
 		for i in pos.size() - 1:
 			var reach := Reach.new()
 			reach.a = Vector2(pos[i].x, pos[i].z)
@@ -165,7 +165,7 @@ static func crossings(line: PackedVector2Array, grid: Dictionary[Vector2i, Array
 
 ## `lines` laid over the bridges they need.
 ## A river's course runs on into the bay it ends in: no bridge where `at_sea` (world XZ).
-static func plan(lines: Array, courses: Array, height_fn: Callable, rules: Rules,
+static func plan(lines: Array, courses: Array[Map3DRivers.Course], height_fn: Callable, rules: Rules,
 		at_sea := Callable()) -> Laid:
 	var grid := river_grid(courses)
 	var out := Laid.new()

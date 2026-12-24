@@ -23,6 +23,14 @@ const PARAM_FLOATS := ["gap", "min_h", "row_m", "sea_y", "region_size", "region_
 	"strip_m", "strip_shade", "wood_m_per_texel", "bare_m", "rows", "cols", "linear_color", "linear_albedo"]
 const PARAM_INTS := ["region_map_size", "rows", "cols", "linear_color", "linear_albedo"]
 
+## A tile to lay.
+class Tile:
+	var corner := Vector2.ZERO  ## world XZ
+	var base_y := 0.0
+	var slot := 0  ## in the textures
+	var bare_at := Vector2.ZERO  ## the bare square's corner
+
+
 ## The four textures, for the level's material (d0..d3).
 var textures: Array[Texture2DRD] = []
 var _rd: RenderingDevice
@@ -72,9 +80,8 @@ func set_bare(map: RID) -> void:
 	_maps["bare"] = map
 
 
-## Lay `tiles`, each [corner: Vector2, base y, slot, the bare square's corner: Vector2], before
-## the frame that draws them.
-func lay(tiles: Array) -> void:
+## Lay `tiles`, before the frame that draws them.
+func lay(tiles: Array[Tile]) -> void:
 	if not ok() or tiles.is_empty() or not (_maps["bare"] as RID).is_valid():
 		return
 	var uniforms: Array[RDUniform] = []
@@ -92,15 +99,13 @@ func lay(tiles: Array) -> void:
 	var list := _rd.compute_list_begin()
 	_rd.compute_list_bind_compute_pipeline(list, _pipeline)
 	_rd.compute_list_bind_uniform_set(list, set, 0)
-	for tile: Array in tiles:
-		var corner: Vector2 = tile[0]
-		var bare_at: Vector2 = tile[3]
-		push.encode_float(0, corner.x)
-		push.encode_float(4, corner.y)
-		push.encode_float(8, float(tile[1]))
-		push.encode_s32(12, int(tile[2]))
-		push.encode_float(16, bare_at.x)
-		push.encode_float(20, bare_at.y)
+	for tile in tiles:
+		push.encode_float(0, tile.corner.x)
+		push.encode_float(4, tile.corner.y)
+		push.encode_float(8, tile.base_y)
+		push.encode_s32(12, tile.slot)
+		push.encode_float(16, tile.bare_at.x)
+		push.encode_float(20, tile.bare_at.y)
 		_rd.compute_list_set_push_constant(list, push, push.size())
 		_rd.compute_list_dispatch(list, groups, groups, 1)
 	_rd.compute_list_end()
