@@ -147,7 +147,18 @@ Once a month, after the opinions have moved, a faction goes up one stage if it h
 
 A beat may be **secret** (`faction_beats.csv`, `secret`), as the conspiracy's is. The faction does not wait for the king to hear it. Its branch is asked each month while the faction stands at that very stage, and the beat comes when a rule of the branch finds somebody who has found it out; until then the king has no letter about the stage either. An event may also end a faction (`faction_end`).
 
-A faction keeps a log, each line with its reason: who joined and who left, what an answer of the king's really moved a member's commitment by, each stage, and the end. The monthly drift of commitment is not in it; what the person thinks of the king and of the leader explains it where it is shown.
+A faction keeps a log, each line with its reason: who joined and who left, what an answer of the king's really moved a member's commitment by, each stage, and the end. The monthly drift of commitment is not in it; what the person thinks of the king and of the leader explains it where it is shown. A line about a member the king does not see is marked `hidden`, so that the member's leaving does not give them away.
+
+**The faction's page** (`FactionCards`) stands in the LEFT column like a house's, reached from the letter about the faction, from the page of a member's house and from a member's dossier. It says what the king knows and nothing else:
+
+- the stage he was last told of, what comes after it and from when, and what the faction asks for, once he has heard it;
+- its strength, not as a figure but as what it is enough for: to go further, to stand where it is, or neither for long. It is counted without the members he does not see (`FactionSystem.known_power`);
+- what his own answers gave it or took from it, the rows of `faction_leverage.csv` that hold;
+- each member he sees, the leader first and then those who bring most: how far they will go, in words (`faction_band_*` in `balance.csv`), whether that is rising or cooling, and the two feelings that move it, for the king and for the leader;
+- the newest six lines of its log (`faction_card_max_log`), without a hidden member's and without a stage whose secret nobody has found out (`FactionSystem.known_log`);
+- his two orders against it.
+
+**The council speaks of it.** From the petition on (`concern_faction_stage`) a faction the king was told of is a concern of the month: the Chancellor's, or the Spymaster's where there is no Chancellor or the Chancellor stands in it. Whoever stands in it keeps silent, seen in it or not. The minister proposes the cheapest order against it that the crown can give: the member who costs least to buy away, else half of what it asks, else all of it.
 
 Escalation runs through six stages (`faction_escalation.csv`): grumbling → petition → obstruction → conspiracy → open revolt → deposition. Each has a dwell time, the fewest months a faction stands at it (`min_ticks_at_stage`: 2, 5, 7, 3 for stages 1–4) and a power threshold (`min_faction_power`: 5, 15, 25, 40, 55, 75), so nothing goes from grumbling to civil war in one month. The dwell times are set by the prologue's calendar (`PROLOGUE_ACTS.md` §7.3).
 
