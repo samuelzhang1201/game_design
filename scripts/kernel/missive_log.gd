@@ -22,13 +22,17 @@ const RECEIPT_KINDS := ["receipt"]
 ## The scouts' and contact letters: capped apart too (missive_keep_scout), so a march across the
 ## border never pushes a spy's report or a receipt off a column.
 const SCOUT_KINDS := ["scout", "contact"]
+## The page of the king's bond (Bond): one, and no other letter pushes it off (missive_keep_bond).
+const BOND_KINDS := ["bond"]
 
 
 ## Which cap a kind of letter counts against: "supply", "battle", "law",
-## "receipt", "scout", or "" for the rest (missive_keep_per_column).
+## "receipt", "scout", "bond", or "" for the rest (missive_keep_per_column).
 static func keep_group(kind: String) -> String:
 	if kind in SCOUT_KINDS:
 		return "scout"
+	if kind in BOND_KINDS:
+		return "bond"
 	if kind in RECEIPT_KINDS:
 		return "receipt"
 	if kind in SUPPLY_KINDS:
@@ -52,6 +56,8 @@ static func _keep_key(group: String) -> String:
 			return "missive_keep_receipt"
 		"scout":
 			return "missive_keep_scout"
+		"bond":
+			return "missive_keep_bond"
 	return "missive_keep_per_column"
 
 
@@ -105,6 +111,12 @@ static func actions_of(repo: DataRepository, state: GameState, m: Dictionary) ->
 		spec["error"] = system.validate(ActionRequest.make(String(a["action_code"]), (a["params"] as Dictionary).duplicate()), state)
 		out.append(spec)
 	return out
+
+
+## What a letter says, its facts as the screens show them: the letter's own, but for the page of a
+## bond that stands, whose figures are the realm's now (Bond.facts).
+static func facts_of(repo: DataRepository, state: GameState, m: Dictionary) -> Array:
+	return Bond.facts(repo, state, m) if m.has("bond") else m["facts"]
 
 
 ## File a letter: a fresh id, unread, then the column's cap. Returns the id.

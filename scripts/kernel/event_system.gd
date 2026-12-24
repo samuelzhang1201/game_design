@@ -32,13 +32,12 @@ func roll(state: GameState) -> Dictionary:
 		elif _yields(String(remaining[pick]["event_id"])) and not _yields(String(remaining[i]["event_id"])):
 			pick = i
 			break
-	var due_id := ""
+	var due := {}
 	if pick >= 0:
-		due_id = String(remaining[pick]["event_id"])
-		remaining.remove_at(pick)
+		due = remaining.pop_at(pick)
 	state.event_state["scheduled"] = remaining
-	if due_id != "":
-		return _fire(due_id, state)
+	if not due.is_empty():
+		return __fire_due(due, state)
 	state.event_state["pity"] = int(state.event_state["pity"]) + 1
 	var forced: bool = int(state.event_state["pity"]) > int(data.bal("event_pity_ticks"))
 	if not forced and not state.rng.chance(data.bal("event_base_chance")):
@@ -79,8 +78,7 @@ func __open_next(state: GameState, effects: Array[Effect]) -> void:
 			continue
 		for i in scheduled.size():
 			if scheduled[i]["event_id"] == deed.about and int(scheduled[i]["due_tick"]) <= state.tick:
-				scheduled.remove_at(i)
-				_fire(deed.about, state)
+				__fire_due(scheduled.pop_at(i), state)
 				if not state.pending_event.is_empty():
 					return
 				break
@@ -94,9 +92,16 @@ func __open_waiting_beat(state: GameState) -> void:
 	for i in scheduled.size():
 		var event_id := String(scheduled[i]["event_id"])
 		if _yields(event_id) and int(scheduled[i]["due_tick"]) <= state.tick and data.events_by_id.has(event_id):
-			scheduled.remove_at(i)
-			_fire(event_id, state)
+			__fire_due(scheduled.pop_at(i), state)
 			return
+
+## Opens a scheduled beat. A `note` it carries (a message) is said before its scene.
+func __fire_due(due: Dictionary, state: GameState) -> Dictionary:
+	var fired := _fire(String(due["event_id"]), state)
+	if not fired.is_empty() and due.has("note"):
+		fired["note"] = due["note"]
+	return fired
+
 
 func _fire(event_id: String, state: GameState) -> Dictionary:
 	var row: Dictionary = data.events_by_id[event_id]

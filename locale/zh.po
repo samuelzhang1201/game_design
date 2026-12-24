@@ -12690,6 +12690,24 @@ msgstr "第 {from}–{to} 天"
 msgid "letter.label.battlefield_decision"
 msgstr "战场决断"
 
+msgid "letter.label.bond_contentment"
+msgstr "民心"
+
+msgid "letter.label.bond_due"
+msgstr "议会核对数字的日子"
+
+msgid "letter.label.bond_grain"
+msgstr "民用物资"
+
+msgid "letter.label.bond_treasury"
+msgstr "国库金"
+
+msgid "letter.label.bond_unrest"
+msgstr "动荡"
+
+msgid "letter.label.bond_verdict"
+msgstr "议会的结论"
+
 msgid "letter.label.border_word"
 msgstr "边境来信"
 
@@ -13070,6 +13088,9 @@ msgstr "追击结束 — {regiment}"
 
 msgid "letter.title.audit"
 msgstr "查账 — {Flow}"
+
+msgid "letter.title.bond"
+msgstr "Louthton 之约"
 
 msgid "letter.title.conduct"
 msgstr "元帅的报告"
@@ -14974,6 +14995,33 @@ msgstr "{regiment}坚守岗位"
 msgid "outcome.army.takes_the_road"
 msgid_plural "outcome.army.takes_the_road"
 msgstr[0] "{regiment}上路；行军 {n} 天"
+
+msgid "outcome.bond.broken"
+msgstr "议会核对数字时，约定断在这里：{clauses}。"
+
+msgid "outcome.bond.figure.contentment"
+msgstr "民心"
+
+msgid "outcome.bond.figure.grain"
+msgstr "民用物资"
+
+msgid "outcome.bond.figure.treasury"
+msgstr "国库金"
+
+msgid "outcome.bond.figure.unrest"
+msgstr "动荡"
+
+msgid "outcome.bond.kept"
+msgstr "议会核对数字时，每一项都过了线。约定守住了。"
+
+msgid "outcome.bond.missed.over"
+msgstr "{figure}为 {now}，须超过 {line}，差 {by}"
+
+msgid "outcome.bond.missed.under"
+msgstr "{figure}为 {now}，须低于 {line}，高出 {by}"
+
+msgid "outcome.bond.written"
+msgstr "议会的四个数字已经写下。那一页放在“信件”板上，每天都看得到你离它们还有多远。"
 
 msgid "outcome.build.granary"
 msgstr "王家粮仓储备完毕"
@@ -18770,6 +18818,21 @@ msgstr "{house}家族"
 
 msgid "letter.supply.town_low_today"
 msgstr "{town}已撑不到明天，无法继续供给{regiment}。"
+
+msgid "letter.text.bond_over"
+msgstr "{now}，已过 {line} 的线"
+
+msgid "letter.text.bond_over_not"
+msgstr "{now}，须超过 {line}：还差 {by}"
+
+msgid "letter.text.bond_unasked"
+msgstr "{now}。议会已不再过问"
+
+msgid "letter.text.bond_under"
+msgstr "{now}，低于 {line} 的线"
+
+msgid "letter.text.bond_under_not"
+msgstr "{now}，须低于 {line}：高出 {by}"
 
 msgid "letter.title.cut_off"
 msgstr "{house}家族的兵回乡受阻"

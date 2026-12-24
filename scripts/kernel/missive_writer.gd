@@ -143,6 +143,11 @@ static func faction_stage(repo: DataRepository, state: GameState, faction: Strin
 		Msg.make("letter.title.faction", {"faction": DataRepository.authored(repo.factions[faction], "label")}), facts)
 
 
+## The page of the king's bond (Bond writes its lines), about the realm's home province.
+static func bond(repo: DataRepository, state: GameState, facts: Array) -> Dictionary:
+	return MissiveLog.make("bond", "truth", state.absolute_day(), _law_subject(repo, state), Msg.make("letter.title.bond"), facts)
+
+
 ## The marshal's letter while the crown owes its men pay (ArmyPay.settle_arrears):
 ## the gold owed, the regiments owed it and, when given, the day the houses
 ## take theirs home (`home_day`, a date). About the realm's home province.
