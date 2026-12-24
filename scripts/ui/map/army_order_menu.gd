@@ -571,9 +571,9 @@ func _commit() -> void:
 	for reqs: Array in sends:
 		var ok := true
 		for req: ActionRequest in reqs.slice(0, reqs.size() - 1):
-			var out: Dictionary = await session.ask(&"try_execute", [req])   # the first sends the courier, the rest ride with him; the march's news follows
-			if not bool(out.get("ok", false)):
-				session.publish_news(out["error"])
+			var sent: OrderOutcome = await session.ask(&"try_execute", [req])   # the first sends the courier, the rest ride with him; the march's news follows
+			if not sent.ok:
+				session.publish_news(sent.error)
 				ok = false
 				break
 		if ok:
@@ -727,12 +727,11 @@ func _run_each(action_code: String, extra: Dictionary) -> void:
 ## Run an order and say what came of it in the news bar — a refusal has to be
 ## visible, or a greyed-out rule looks like a dead button.
 func _run(req: ActionRequest) -> void:
-	var out: Dictionary = await session.ask(&"try_execute", [req])
-	if not bool(out.get("ok", false)):
-		session.publish_news(out["error"])
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [req])
+	if not outcome.ok:
+		session.publish_news(outcome.error)
 		return
 	# A draft the order set aside is said even on a stopped clock.
-	var outcome: OrderOutcome = out["outcome"]
 	for reason: Variant in outcome.reasons_under("war_draft"):
 		session.publish_news(reason)
 	# An order on a stopped clock waits for play — and since

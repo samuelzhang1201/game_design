@@ -28,20 +28,20 @@ func test_a_split_unit_keeps_the_cell_its_children_wait() -> void:
 	state.unit_tasks = {original: {"current_id": "charge", "received": {"charge": {"status": "received", "request": {"task": "charge"}}}}}
 	Regiment.edit_of(state, original).tie.charge = Regiment.Charge.new()
 	Regiment.edit_of(state, original).extra["group_next_slot"] = 90
-	state.king_state.follow_unit = original
+	state.king_state.follow_code = original
 	var tasks := state.unit_tasks.duplicate(true)
 	assert_eq(_reconcile().status, Progress.COMPLETE)
 	var children := _children()
 	assert_eq(children.size(), 2)
 	if children.size() != 2: return
 	var battle: Battle = state.battles[0]
-	assert_eq(battle.att, children)
-	assert_eq(battle.flight.brought.att, children)
-	assert_eq(int(battle.rounds), 3)
+	assert_eq(battle.att.units, children)
+	assert_eq(battle.att.brought, children)
+	assert_eq(battle.rounds, 3)
 	assert_eq(battle.extra["reports"], [{"unit": original, "loss": 9}])
 	assert_eq(state.battle_aliases, {"6": 7})
 	assert_eq(state.unit_tasks, tasks)
-	assert_eq(state.king_state.follow_unit, original)
+	assert_eq(state.king_state.follow_code, original)
 	for code: String in children:
 		assert_false(state.regiments[code].tie.charge != null)
 		assert_false(state.regiments[code].extra.has("group_next_slot"))
@@ -64,7 +64,7 @@ func test_a_battle_laid_out_in_cells_keeps_them_when_its_unit_splits() -> void:
 	if children.size() != 2: return
 	var battle: Battle = state.battles[0]
 	assert_eq(battle.ground.cells, {original: {"line": BattleCells.FRONT, "file": 0}}, "the child waits for a cell")
-	assert_eq(battle.flight.brought.att, children, "both count in what the side brought")
+	assert_eq(battle.att.brought, children, "both count in what the side brought")
 	assert_eq(BattleTaskSystem.combat_action(repo, state, battle, children[1]).kind, "hold")
 
 
@@ -126,7 +126,7 @@ func test_new_child_without_a_task_holds_under_an_attacking_side() -> void:
 	state.unit_tasks[child] = {"current_id": "received-advance", "orders": {"received-advance": {
 		"status": "received", "request": {"id": "received-advance", "battle_id": 7, "task": "advance", "target_unit": "", "source": "player"}}}}
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], child).kind, "attack", "A genuine received task overrides migration hold")
-	state.battles[0].conduct.actions.att.kind = "retreat"
+	state.battles[0].att.order.kind = "retreat"
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], child).kind, "retreat", "Rout and actual withdrawal still take precedence")
 	assert_eq(StateRecord.save_table(state.military_events), events)
 
@@ -160,7 +160,7 @@ func test_unrelated_idle_units_migrate_while_a_frozen_round_waits() -> void:
 	state.battles[0].pending_round = {}
 	assert_eq(_reconcile().status, Progress.COMPLETE)
 	assert_eq(state.military_migration.living_cap_version, 2)
-	assert_eq(state.battles[0].att, ["frozen", "frozen:living:v2:1"])
+	assert_eq(state.battles[0].att.units, ["frozen", "frozen:living:v2:1"])
 
 func test_migration_hold_follows_saved_battle_alias_without_a_task() -> void:
 	_all_fit()
@@ -169,7 +169,7 @@ func test_migration_hold_follows_saved_battle_alias_without_a_task() -> void:
 	var children := _children()
 	if children.size() != 2: return
 	# A merged survivor retains unit state and aliases, not arbitrary source battle fields.
-	state.battles.assign([Battle.from_dict({"id": 1, "att": state.battles[0].att, "def": [], "actions": {"att": {"kind": "attack"}}})])
+	state.battles.assign([Battle.from_dict({"id": 1, "att": state.battles[0].att.units, "def": [], "actions": {"att": {"kind": "attack"}}})])
 	state.battle_aliases["7"] = 1
 	assert_true(BattleTaskSystem.current(state, children[1]).is_empty())
 	assert_eq(BattleTaskSystem.combat_action(repo, state, state.battles[0], children[1]).kind, "hold")

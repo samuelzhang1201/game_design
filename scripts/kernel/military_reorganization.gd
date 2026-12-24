@@ -239,7 +239,7 @@ static func __check(repo: DataRepository, state: GameState, code: String) -> Sou
 
 static func _frozen(state: GameState, code: String) -> bool:
 	for battle: Battle in state.battles:
-		if code in battle.att or code in battle.def:
+		if code in battle.att.units or code in battle.def.units:
 			if not (battle.pending_round as Dictionary).is_empty():
 				return true
 	return false
@@ -247,7 +247,7 @@ static func _frozen(state: GameState, code: String) -> bool:
 static func _in_battle(state: GameState, code: String) -> bool:
 	for battle: Battle in state.battles:
 		if not bool(battle.ended) and not bool(battle.finished) \
-				and (code in battle.att or code in battle.def):
+				and (code in battle.att.units or code in battle.def.units):
 			return true
 	return false
 
@@ -349,7 +349,7 @@ static func __split(repo: DataRepository, state: GameState, code: String, divisi
 	LawSystem.inherit_unit_scopes(state, code, children)
 	for current: Battle in BattleSystem.edit_all(state):
 		if bool(current.ended) or bool(current.finished): continue
-		if not code in current.att and not code in current.def: continue
+		if not code in current.att.units and not code in current.def.units: continue
 		_battle(state, current, code, children)
 	for host: String in state.ai_hosts:
 		var kept: Dictionary = state.ai_hosts[host].extra
@@ -579,13 +579,14 @@ static func _battle(state: GameState, battle: Battle, code: String, children: Ar
 			continue
 		var held := Regiment.edit_of(state, child)
 		if held != null:
-			held.tie.living_hold_battle = int(battle.id)
+			held.tie.living_hold_battle = battle.id
 		if battle.conduct.unit_formations.has(code):
 			battle.conduct.unit_formations[child] = battle.conduct.unit_formations[code].duplicate(true)
 	for side: String in BattleSystem.SIDES:
-		battle.units(side).assign(_expanded_codes(battle.units(side), code, children))
-		if (battle.flight.brought.get(side, []) as Array).has(code):
-			battle.flight.brought[side] = _expanded_codes(battle.flight.brought[side], code, children)
+		battle.side(side).units.assign(_expanded_codes(battle.side(side).units, code, children))
+		var held_side := battle.side(side)
+		if held_side.brought != null and (held_side.brought as Array).has(code):
+			held_side.brought = _expanded_codes(held_side.brought, code, children)
 
 
 ## A levy under way for the regiment is shared out among its parts.

@@ -92,8 +92,8 @@ func _meeting(seed_value := 7) -> Array:
 	_place(s, p, at)
 	_foe(s, f, at + Vector2i(1000, 0))
 	# These number/prose assertions observe the battle beside the king.
-	s.king_state["x_m"] = at.x
-	s.king_state["y_m"] = at.y
+	s.king_state.x_m = at.x
+	s.king_state.y_m = at.y
 	return [s, p, f]
 
 
@@ -158,7 +158,7 @@ func test_battle_day_writes_one_missive() -> void:
 	# day's report in his battle panel, and no letter
 	_day(engine, s)
 	assert_eq(_battle_letters(s).size(), 1, "no letter on a day like the last")
-	assert_eq((s.king_state["battle_reports"] as Array).size(), 2, "the panel has each day's report")
+	assert_eq(s.king_state.battle_reports.size(), 2, "the panel has each day's report")
 
 
 ## A battle's letters tell each day once: the rounds since the last one summed, on the day a unit
@@ -177,14 +177,14 @@ func test_the_next_letter_tells_the_days_between() -> void:
 	assert_gt(int(between["dead"]), 0, "the days between cost men")
 	s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	var battle: Battle = s.battles[0]
-	BattleLetters.route(repo, s, [{"kind": "break", "battle_id": int(battle.id), "codes": [m[1]]}])
+	BattleLetters.route(repo, s, [{"kind": "break", "battle_id": battle.id, "codes": [m[1]]}])
 	var letters := _battle_letters(s)
 	assert_eq(letters.size(), 2)
 	var text := _text_of(letters.filter(func(l: Dictionary) -> bool: return "breaks and flees" in _text_of(l))[0])
 	var label := String(Units.row(repo, m[1], s)["label"])
 	assert_string_contains(text, "Days 2 to 3 at")
 	assert_string_contains(text, "%s: %d dead, %d wounded" % [label, int(between["dead"]), int(between["wounded"])])
-	assert_true((s.king_state["battle_untold"] as Dictionary).is_empty(), "nothing is told again")
+	assert_true(s.king_state.battle_untold.is_empty(), "nothing is told again")
 
 
 ## A militia that goes home as the battle at its town ends brings no letter of its own.
@@ -195,7 +195,7 @@ func test_a_militia_gone_home_is_told_in_the_letter_of_the_battle_that_ended() -
 	var had := _battle_letters(s).size()
 	var b: Battle = s.battles[0]
 	BattleLetters.route(repo, s, [
-		{"kind": "end", "battle_id": int(b.id), "why": "routed", "winner": "def", "att": [], "def": b.def, "rounds": 2,
+		{"kind": "end", "battle_id": b.id, "why": "routed", "winner": "def", "att": [], "def": b.def.units, "rounds": 2,
 			"town": "altnesbury", "place_x_m": int(b.spot.place_x_m), "place_y_m": int(b.spot.place_y_m), "left": []},
 		{"kind": MissiveWriter.MILITIA_HOME, "town": "altnesbury", "prisoners": 0, "to": "", "ours": true}])
 	assert_eq(_battle_letters(s).size(), had + 1)
@@ -209,15 +209,15 @@ func test_a_king_who_was_away_a_day_is_told_of_it_when_he_is_back() -> void:
 	var engine := TickEngine.new(repo)
 	_day(engine, s)
 	var at := KingSystem.position(s)
-	s.king_state.merge({"x_m": 0, "y_m": 0}, true)
+	s.king_state.stand(Vector2i.ZERO)
 	_day(engine, s)
-	var before: int = s.king_state["battle_reports"].size()
-	s.king_state.merge({"x_m": at.x, "y_m": at.y}, true)
+	var before: int = s.king_state.battle_reports.size()
+	s.king_state.stand(at)
 	_day(engine, s)
-	assert_eq(s.king_state["battle_reports"].size(), before + 1, "he had none while he was away")
-	assert_string_contains(_text_of(s.king_state["battle_reports"].back()), "Days 2 to 3 at")
+	assert_eq(s.king_state.battle_reports.size(), before + 1, "he had none while he was away")
+	assert_string_contains(_text_of(s.king_state.battle_reports.back()), "Days 2 to 3 at")
 	_day(engine, s)
-	assert_string_contains(_text_of(s.king_state["battle_reports"].back()), "Day 4 at", "and only once")
+	assert_string_contains(_text_of(s.king_state.battle_reports.back()), "Day 4 at", "and only once")
 
 
 func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
@@ -234,8 +234,8 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 	_place(s, mine[1], at + far)
 	_foe(s, theirs[0], at + Vector2i(1000, 0))
 	_foe(s, theirs[1], at + far + Vector2i(1000, 0))
-	s.king_state["x_m"] = at.x - far.x
-	s.king_state["y_m"] = at.y
+	s.king_state.x_m = at.x - far.x
+	s.king_state.y_m = at.y
 	var engine := TickEngine.new(repo)
 	assert_eq(String(_day(engine, s).status), "complete")
 	assert_eq(s.battles.size(), 2, "two battles")
@@ -265,7 +265,7 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 	assert_true(s.couriers.is_empty(), "the actual report rides arrived")
 	var letters := Play.letters(s, "king_report")
 	assert_eq(letters.size(), 2, "two separate delivered battlefield reports")
-	var received: Array = s.king_state.get("battle_reports", []).map(func(report: Dictionary) -> int: return int(report["battle_id"]))
+	var received: Array = s.king_state.battle_reports.map(func(report: Dictionary) -> int: return int(report["battle_id"]))
 	expected.sort()
 	received.sort()
 	assert_eq(received, expected, "neither battlefield borrows the other's report route")
@@ -458,7 +458,7 @@ func _separate_routed_side(s: GameState, engine: TickEngine, meeting: Array, rou
 	var from := Units.at_m(repo, s, code)
 	var away := Vector2.ZERO
 	var side := BattleRules.side_of(battle, code)
-	for enemy: String in battle.units("def" if side == "att" else "att"):
+	for enemy: String in battle.side("def" if side == "att" else "att").units:
 		away += Vector2(from - Units.at_m(repo, s, enemy))
 	Play.shift(s, code, Vector2i((away.normalized() * reach * 3).round()))
 	entry.dest_x_m = entry.x_m

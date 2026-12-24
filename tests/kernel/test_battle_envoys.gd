@@ -23,8 +23,8 @@ func _field(role: String, king := true) -> Dictionary:
 	repo.balance["envoys_price_min"] = PRICE
 	s.metrics["treasury"] = 1000.0
 	var at := Units.at_m(repo, s, own) if king else Units.at_m(repo, s, own) + Vector2i(200000, 0)
-	s.king_state["x_m"] = at.x
-	s.king_state["y_m"] = at.y
+	s.king_state.x_m = at.x
+	s.king_state.y_m = at.y
 	return {"repo": repo, "state": s, "engine": TickEngine.new(repo), "own": own, "foe": foe, "host": host}
 
 

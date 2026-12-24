@@ -48,10 +48,10 @@ func test_transfer_moves_the_province_and_says_why() -> void:
 	assert_eq(MapOwnership.provinces_of(data, state, _player()).size(),
 		mine.size() - 1, "the loser is one province lighter")
 	assert_eq(state.territory_log.size(), 1, "the transfer is on the record")
-	var entry: Dictionary = state.territory_log[0]
-	assert_eq(String(entry["reason"]), "raid", "and it carries its reason")
-	assert_eq(String(entry["from"]), _player())
-	assert_eq(String(entry["to"]), _raider())
+	var entry := state.territory_log[0]
+	assert_eq(entry.reason, "raid", "and it carries its reason")
+	assert_eq(entry.from, _player())
+	assert_eq(entry.to, _raider())
 
 func test_transfer_redraws_both_borders() -> void:
 	var mine := MapOwnership.provinces_of(data, state, _player())

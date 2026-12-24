@@ -67,8 +67,8 @@ func _put(e: Regiment, at: Vector2i) -> void:
 
 func _attack() -> void:
 	var at := Units.at_m(repo, s, code)
-	s.king_state["x_m"] = at.x   # the king beside it: no courier's ride
-	s.king_state["y_m"] = at.y
+	s.king_state.x_m = at.x   # the king beside it: no courier's ride
+	s.king_state.y_m = at.y
 	var out := engine.actions.execute(ActionRequest.make("ARMY_MARCH", {"regiment": code, "foe": foe}), s)
 	assert_true(out.ok, str(out.to_dict()))
 	assert_eq(ArmyAttack.foe_of(s, code), foe, "the regiment is after him")

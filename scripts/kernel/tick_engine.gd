@@ -174,7 +174,7 @@ func _offer_battle_event(state: GameState, id: int) -> Progress:
 		if not today.journal.has_battle_token(event.token):
 			today.journal.battles.append({"kind": "battle_event", "battle_id": id,
 				"token": event.token, "event_id": event.event_id, "receipt": event.receipt.duplicate(true),
-				"unit": event.unit, "att": battle.codes("att"), "def": battle.codes("def"),
+				"unit": event.unit, "att": battle.att.codes(), "def": battle.def.codes(),
 				"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y})
 		today.pending_decision = {}
 	return offer
@@ -198,7 +198,7 @@ func _offer_parley(state: GameState, id: int) -> Progress:
 		if BattleParley.is_news(offer.duel) and not today.journal.has_battle_token(token):
 			var line: Dictionary = offer.duel
 			line.merge({"kind": "duel", "battle_id": id, "token": token, "crown_side": BattleParley.crown_side(state, battle),
-				"att": battle.codes("att"), "def": battle.codes("def"),
+				"att": battle.att.codes(), "def": battle.def.codes(),
 				"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y}, true)
 			today.journal.battles.append(line)
 		today.pending_decision = {}
@@ -528,11 +528,7 @@ func _before_battles(state: GameState) -> Array:
 	# Following reads the column's actual endpoint after its march and settlement.
 	if not state.day_resolution.journal.king_advanced:
 		KingSystem.step_day(data, state)
-		var journal := DayResolution.edit_of(state).journal
-		journal.king_advanced = true
-		journal.king_state = state.king_state.duplicate(true)
-	if state.king_state.is_empty():
-		state.king_state = state.day_resolution.journal.king_state.duplicate(true)
+		DayResolution.edit_of(state).journal.king_advanced = true
 	# A province or a camp the realm lost, or a camp left empty, forgets its
 	# laws.
 	LawSystem.reconcile(data, state)

@@ -21,7 +21,7 @@ func before_each() -> void:
 			"source_province": String(repo.provinces.keys()[0]), "source_population_field": "rural_population"})
 	state.foes["away"] = state.regiments["away"]
 	state.regiments.erase("away")
-	state.king_state = {"x_m": 0, "y_m": 0}
+	state.king_state = King.from_dict({"x_m": 0, "y_m": 0})
 	battle = Battle.from_dict({"id": 53, "att": ["home"], "def": ["away"], "start_day": 0, "rounds": 2, "town": "", "place_x_m": 1000000, "place_y_m": 1000000})
 	state.battles.append(battle)
 	BattleReport.enroll(state, battle, "home", "att")

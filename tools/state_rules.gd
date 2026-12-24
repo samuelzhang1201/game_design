@@ -130,8 +130,8 @@ static func __population(repo: DataRepository, state: GameState, out: Array[Stri
 		var people_there: Variant = WorldLedger.value_of(repo, state, path)
 		__want(out, people_there != null and int(people_there) >= int(serving[path]), "%s is %s, and %d serve" % [path, people_there, serving[path]])
 	var told := {}
-	for line: Dictionary in state.world_log:
-		told[line["path"]] = float(told.get(line["path"], 0.0)) + float(line["delta"])
+	for line in state.world_log:
+		told[line.about] = float(told.get(line.about, 0.0)) + line.delta
 	var none := GameState.new()
 	for path: String in state.world:
 		var row := WorldLedger.schema_for(repo, path)
@@ -169,18 +169,18 @@ static func __battles(repo: DataRepository, state: GameState, out: Array[String]
 	var fights := {}
 	var ids := {}
 	for battle: Battle in state.battles:
-		var id := int(battle.id)
+		var id := battle.id
 		__want(out, not ids.has(id) and id <= state.foe_next_id, "battle %d is there twice or was never numbered" % id)
 		ids[id] = true
 		__want(out, battle.town == "" or repo.burgs.has(battle.town), "battle %d is at %s" % [id, battle.town])
 		for side: String in BattleSystem.SIDES:
-			for code: String in battle.units(side):
+			for code: String in battle.side(side).units:
 				__want(out, not fights.has(code), "%s fights in battles %s and %d" % [code, fights.get(code), id])
 				fights[code] = id
 				__want(out, Units.record(state, code) != null, "%s fights in battle %d and has no record" % [code, id])
-				__want(out, ArmySystem.is_foe(state, code) == ArmySystem.is_foe(state, battle.units(side)[0]), "battle %d has friend and foe on the side %s" % [id, side])
-		if not (battle.att as Array).is_empty() and not (battle.def as Array).is_empty():
-			__want(out, ArmySystem.is_foe(state, battle.att[0]) != ArmySystem.is_foe(state, battle.def[0]), "battle %d is between friends" % id)
+				__want(out, ArmySystem.is_foe(state, code) == ArmySystem.is_foe(state, battle.side(side).units[0]), "battle %d has friend and foe on the side %s" % [id, side])
+		if not (battle.att.units as Array).is_empty() and not (battle.def.units as Array).is_empty():
+			__want(out, ArmySystem.is_foe(state, battle.att.units[0]) != ArmySystem.is_foe(state, battle.def.units[0]), "battle %d is between friends" % id)
 	for old: String in state.battle_aliases:
 		__want(out, not ids.has(int(old)), "battle %s was merged away and is there" % old)
 
@@ -253,7 +253,7 @@ static func __supplies(repo: DataRepository, state: GameState, out: Array[String
 static func __filled(_repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	for battle: Battle in state.battles:
 		for side: String in BattleSystem.SIDES:
-			__want(out, not (battle.units(side) as Array).is_empty(), "battle %s has nobody on the side %s" % [battle.id, side])
+			__want(out, not (battle.side(side).units as Array).is_empty(), "battle %s has nobody on the side %s" % [battle.id, side])
 
 
 static func __sieges(repo: DataRepository, state: GameState, out: Array[String]) -> void:
@@ -330,10 +330,11 @@ static func __manors(repo: DataRepository, state: GameState, out: Array[String])
 	for cell: String in state.workshop_rate:
 		__want(out, WorkshopSystem.BUILDING in state.manor_buildings.get(cell, []), "manor %s has a workshop's rate and no workshop" % cell)
 	var last := {}
-	for line: Dictionary in state.manor_log:
-		if line.has("to"):
-			__want(out, line["from"] != line["to"] and last.get(int(line["cell"]), line["from"]) == line["from"], "manor %s went from %s to %s, and was %s's" % [line["cell"], line["from"], line["to"], last.get(int(line["cell"]))])
-			last[int(line["cell"])] = line["to"]
+	for line in state.manor_log:
+		if line.kind == MapManors.OWNER:
+			var cell := int(line.about)
+			__want(out, line.from != line.to and last.get(cell, line.from) == line.from, "manor %d went from %s to %s, and was %s's" % [cell, line.from, line.to, last.get(cell)])
+			last[cell] = line.to
 	for cell: int in last:
 		__want(out, MapManors.owner_of(repo, state, cell) == last[cell], "manor %d is %s's, and last went to %s" % [cell, MapManors.owner_of(repo, state, cell), last[cell]])
 

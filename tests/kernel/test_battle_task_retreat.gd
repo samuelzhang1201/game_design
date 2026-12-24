@@ -14,7 +14,8 @@ func _fixture() -> Dictionary:
 	var repo := SuiteData.no_clearance(SuiteData.repo())
 	Drawn.fixed_losses(repo, 100)
 	var f := Drawn.draw_up(Drawn.field(repo, 9445, ["infantry", "infantry"], ["infantry", "infantry"], MEN))
-	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	f.battle.att.order = Battle.Order.new("hold")
+	f.battle.def.order = Battle.Order.new("hold")
 	for code: String in f.att + f.def:
 		Regiment.edit_of(f.state, code).supplies = 10000
 	f["unit"] = f.att[0]
@@ -24,7 +25,7 @@ func _fixture() -> Dictionary:
 
 func _issue(f: Dictionary, id: String, task := "retreat") -> void:
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": id, "unit": f.unit,
-		"battle_id": int(f.battle.id), "task": task}).get("status"), "pending")
+		"battle_id": f.battle.id, "task": task}).get("status"), "pending")
 
 func _receive(f: Dictionary, id: String) -> void:
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, id).get("status"), "received")
@@ -50,7 +51,7 @@ func test_receipt_starts_only_recipient_real_route_and_preserves_packing() -> vo
 	assert_eq(String(entry.order), ArmySystem.ORDER_MARCH)
 	assert_false(bool(f.state.regiments[f.other].tie.battle_retreat))
 	assert_eq(BattleOrders.kind(f.battle, "att"), "hold")
-	assert_true(f.unit in f.battle.att, "receipt cannot remove physical contact")
+	assert_true(f.unit in f.battle.att.units, "receipt cannot remove physical contact")
 	assert_eq(Units.at_m(f.repo, f.state, f.unit), f.at)
 	ArmyMarch.march_day(f.repo, f.state)
 	assert_eq(Units.at_m(f.repo, f.state, f.unit), f.at)
@@ -61,8 +62,8 @@ func test_receipt_starts_only_recipient_real_route_and_preserves_packing() -> vo
 	ArmyMarch.march_day(f.repo, f.state)
 	assert_ne(Units.at_m(f.repo, f.state, f.unit), f.at)
 	_fight(f)
-	assert_false(f.unit in f.battle.att, "real separation removes only this unit")
-	assert_true(f.other in f.battle.att)
+	assert_false(f.unit in f.battle.att.units, "real separation removes only this unit")
+	assert_true(f.other in f.battle.att.units)
 
 func test_cancel_and_replacement_do_not_reverse_physical_withdrawal_or_repeat_losses() -> void:
 	var f := _fixture()
@@ -99,7 +100,7 @@ func test_unreachable_retreat_stays_exposed_without_cost_and_retries_after_json(
 	var before: Regiment = f.state.regiments[f.unit].clone()
 	_fight(f)
 	assert_false(bool(f.state.regiments[f.unit].tie.battle_retreat))
-	assert_true(f.unit in f.battle.att)
+	assert_true(f.unit in f.battle.att.units)
 	assert_eq(int(f.state.regiments[f.unit].supplies), int(before.supplies))
 	assert_eq(int(f.state.regiments[f.unit].morale), int(before.morale))
 	assert_string_contains(Words.text(f.repo, f.state, f.state.regiments[f.unit].tie.withdrawal_reason), "Nowhere safe")
@@ -117,7 +118,7 @@ func test_protected_unit_withdrawal_does_not_protect_fighting_allies() -> void:
 	var f := _fixture()
 	_issue(f, "withdraw")
 	_receive(f, "withdraw")
-	f.battle.conduct.actions.def.kind = "attack"
+	f.battle.def.order.kind = "attack"
 	f.battle.talk.parley = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}
 	var withdrawing := MilitaryRoster.fit(f.state, f.unit)
 	var holding := MilitaryRoster.fit(f.state, f.other)
@@ -131,7 +132,7 @@ func test_failed_round_and_json_retry_preserve_single_withdrawal_cost() -> void:
 	var f := _fixture()
 	_issue(f, "withdraw")
 	_receive(f, "withdraw")
-	f.battle.conduct.actions.def.kind = "attack"
+	f.battle.def.order.kind = "attack"
 	var spoilt := Drawn.spoil(f.state, f.other)
 	assert_true(_fight(f).has("error"))
 	assert_true(bool(f.state.regiments[f.unit].tie.battle_retreat))
@@ -189,11 +190,11 @@ func test_retreating_recipient_does_not_cancel_allied_attack_or_pay_attack_suppl
 	_issue(f, "withdraw")
 	_receive(f, "withdraw")
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "ally", "unit": f.other,
-		"battle_id": int(f.battle.id), "task": "advance"}).get("status"), "pending")
+		"battle_id": f.battle.id, "task": "advance"}).get("status"), "pending")
 	_receive(f, "ally")
 	_fight(f)
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.other).kind, "attack")
-	assert_eq(int(f.battle.rounds), 1)
+	assert_eq(f.battle.rounds, 1)
 	var costs: Array = f.state.military_events.keys().filter(func(id: String) -> bool:
 		return id.begins_with("battle:") and not id.ends_with(":personnel"))
 	assert_eq(costs.size(), 1, "one atomic round writer")
@@ -243,7 +244,8 @@ func test_a_withdrawing_unit_is_not_held_by_its_own_battle() -> void:
 	Drawn.fixed_losses(repo, 0)
 	var arms: Array = ["infantry", "infantry", "infantry", "infantry", "infantry", "infantry"]
 	var f := Drawn.draw_up(Drawn.field(repo, 9446, arms, arms, MEN))
-	f.battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "attack"}}
+	f.battle.att.order = Battle.Order.new("hold")
+	f.battle.def.order = Battle.Order.new("attack")
 	var state: GameState = f.state
 	for side: String in BattleSystem.SIDES:
 		var code: String = f[side][0]

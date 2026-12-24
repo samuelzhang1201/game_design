@@ -1292,16 +1292,16 @@ func _reveal_replies_staggered() -> void:
 
 func _on_quick_reply(sug: Dictionary) -> void:
 	var since := _opinion_mark()
-	var result: Dictionary = await session.ask(&"try_execute", [sug["request"]])
-	if not result["ok"]:
-		_say("herald", result["error"])
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [sug["request"]])
+	if not outcome.ok:
+		_say("herald", outcome.error)
 		return
 	for child in _replies_box.get_children():
 		child.queue_free()
 	await _react(since)
 	_say("herald", [TemplateVoicer.line(session.kernel.data,
 		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick)] \
-		+ (result["outcome"] as OrderOutcome).reasons_under("promise"))
+		+ outcome.reasons_under("promise"))
 
 func _on_event_choice(choice_id: String) -> void:
 	var since := _opinion_mark()
@@ -1369,15 +1369,15 @@ func _on_free_text(text: String) -> void:
 	# can go stale (a button click resolving it while the parse flies).
 	var aimed_at_open_event := beat is ConversationBeats.OfEvent and not _resolved_event
 	var since := _opinion_mark()
-	session.submit_free_text(text, func(res: Dictionary):
+	session.submit_free_text(text, func(res: Session.OrderReply) -> void:
 		_free_text.editable = true
 		_free_text.clear()
 		# Swallow ONLY the genuinely stale case above: chat typed AFTER
 		# the event was resolved on this beat must display normally.
 		if aimed_at_open_event and _resolved_event:
 			return
-		if not res["ok"]:
-			_say("herald", Msg.make("ui.talk.not_followed", {"why": CourtWords.error_of(res)}))
+		if not res.is_ok():
+			_say("herald", Msg.make("ui.talk.not_followed", {"why": res.error}))
 			return
 		# A free-text reply that parses to EVENT_CHOICE and actually
 		# resolves the pending event must resolve it exactly as the button
@@ -1386,15 +1386,15 @@ func _on_free_text(text: String) -> void:
 		# choice awaits) or resolves to a normal action instead falls through
 		# to the existing spoken-outcome loop below, leaving the event
 		# pending and the free-text box visible.
-		for outcome: OrderOutcome in res["executed"]:
+		for outcome in res.done.executed:
 			if outcome is OrderOutcome.OfEvent:
 				_resolve_event(outcome, since)
 				return
 		var spoken: Array = []
-		for outcome: OrderOutcome in res["executed"]:
+		for outcome in res.done.executed:
 			# The in-character reply IS the consult's voice — skip its
 			# canned "leans in and speaks freely" outcome template.
-			if res.has("reply") and outcome.action_code == "COUNCIL_CONSULT":
+			if res.said != null and outcome.action_code == "COUNCIL_CONSULT":
 				continue
 			spoken.append(TemplateVoicer.line(session.kernel.data,
 				"outcome_" + outcome.action_code, [], session.kernel.state.tick))
@@ -1407,14 +1407,12 @@ func _on_free_text(text: String) -> void:
 		# Conversational text ("who are you", "how is my army?") gets the
 		# role's in-character LLM reply (converse ride-along), spoken under
 		# their own name in the transcript.
-		if res.has("reply"):
-			var said := CourtWords.reply(session.kernel.data, session.kernel.state, res["reply"])
-			_say(String(said["speaker"]), said["text"])
+		if res.said != null:
+			_say(res.said.speaker, res.said.text)
 		# The ledger lines beneath the narrative.
-		var ledger: Array = res.get("ledger", [])
-		for line in ledger:
+		for line: Variant in res.done.ledger:
 			_say("Ledger", line)
-		if not res.has("reply") and spoken.is_empty() and ledger.is_empty():
+		if res.said == null and spoken.is_empty() and res.done.ledger.is_empty():
 			_say("herald", Msg.make("ui.talk.so_noted"))
 	, facing, addressed)
 

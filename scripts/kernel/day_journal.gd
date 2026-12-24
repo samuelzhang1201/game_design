@@ -5,7 +5,7 @@ extends StateRecord
 ## (docs/architecture/KERNEL_INTERNALS.md §4).
 
 const ALWAYS: Array[String] = ["works", "arrivals", "couriers", "battles", "sieges", "raids", "supply", "conduct"]
-const SOMETIMES: Array[String] = ["start", "host_events", "attacks_ended", "king_advanced", "king_state"]
+const SOMETIMES: Array[String] = ["start", "host_events", "attacks_ended", "king_advanced"]
 ## The kinds of the rows an older save keeps both lists in, under `reports`.
 const HOST_EVENTS := "host_events"
 const ATTACK_ENDED := "attack_ended"
@@ -21,10 +21,8 @@ var supply: Array = []  ## SupplyLines' of the day
 var conduct: Array = []  ## ArmyConduct.day_step's
 var host_events: Array = []  ## what the enemy's hosts did (EnemyAi)
 var attacks_ended: Array = []  ## why each march after a foe ended (ArmyAttack.follow_day)
-## In a day without a protocol (DayResolution.is_legacy): the king has gone his day's way, and
-## how he stood then.
+## In a day without a protocol (DayResolution.is_legacy): the king has gone his day's way.
 var king_advanced := false
-var king_state := {}
 
 
 func _always() -> Array[String]:
@@ -43,6 +41,7 @@ func _new_part(_field: String) -> StateRecord:
 func read(d: Dictionary) -> void:
 	var row := d.duplicate()
 	row.erase("missive_start")   # says what `start` says
+	row.erase("king_state")   # and this what the state's own says
 	for report: Dictionary in d.get("reports", []):
 		if String(report.get("kind", "")) == HOST_EVENTS and not d.has("ai"):
 			(row.get_or_add("host_events", []) as Array).append_array(report.get("events", []))

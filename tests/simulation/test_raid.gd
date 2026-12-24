@@ -45,7 +45,7 @@ func _day(seen: Dictionary) -> void:
 		if b == null:
 			continue
 		var entry: Dictionary = (seen["battles"] as Dictionary).get(b.id, {"codes": {}})
-		for code: String in (b.def if c in b.att else b.att):
+		for code: String in (b.def.units if c in b.att.units else b.att.units):
 			entry["codes"][code] = HouseLevies.house_of(data, _state(), code)
 		entry["last_day"] = _state().absolute_day()
 		seen["battles"][b.id] = entry
@@ -129,9 +129,9 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 				if String(m["kind"]) != "rumour":
 					continue
 				for offer in MissiveLog.actions_of(data, _state(), m):
-					var out: Dictionary = session.run(&"try_execute",
+					var out: OrderOutcome = session.run(&"try_execute",
 						[offer.request])
-					assert_true(bool(out["ok"]), str(out["error"]))
+					assert_true(out.ok, str(out.error))
 					run["house"] = String(offer.request.params["house"])
 					gut.p("day %d: summoned House %s" % [_state().absolute_day(), run["house"]])
 			return

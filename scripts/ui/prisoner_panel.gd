@@ -192,9 +192,9 @@ func _respond(accepted: bool) -> void:
 	if (%Accept.disabled if accepted else %Reject.disabled): return
 	action_requested.emit("PRISONER_RESPOND", {"proposal_id":_proposal_id(), "accepted":accepted})
 
-func show_result(result: Dictionary) -> void:
+func show_result(outcome: OrderOutcome) -> void:
 	%Status.text = Words.text(session.kernel.data, session.kernel.state,
-		result.get("reason", result.get("error", result.get("status", Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.recorded")))))
+		Msg.make("ui.prisoner.recorded") if outcome.ok else outcome.error)
 
 static func _people(count: int) -> String:
 	return Words.say(null, null, "ui.prisoner.people", {"n": count, "count": UiPalette.format_int(count)})

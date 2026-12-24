@@ -60,7 +60,7 @@ static func refresh(repo: DataRepository, state: GameState, code: String, entry:
 		for battle: Battle in state.battles:
 			if joins(repo, state, code, entry, battle):
 				run = {"mode": "run", "reason": "join_battle", "until": "battle_over",
-					"battle_id": int(battle.id)}
+					"battle_id": battle.id}
 				break
 		if run.is_empty():
 			var town := key_point(repo, state, code, entry)
@@ -103,7 +103,7 @@ static func holds(repo: DataRepository, state: GameState, code: String, entry: R
 	if gait.until == "task_end":
 		return BattleTaskSystem.pursuing(repo, state, code)
 	for battle: Battle in state.battles:
-		if int(battle.id) == (gait.battle_id if gait.holds("battle_id") else -1):
+		if battle.id == (gait.battle_id if gait.holds("battle_id") else -1):
 			return joins(repo, state, code, entry, battle)
 	return false
 
@@ -121,7 +121,7 @@ static func joins(repo: DataRepository, state: GameState, code: String, entry: R
 	if dx * dx + dy * dy > reach * reach:
 		return false
 	var own: Dictionary = state.foes if state.foes.has(code) else state.regiments
-	for member: String in (battle.att as Array) + (battle.def as Array):
+	for member: String in (battle.att.units as Array) + (battle.def.units as Array):
 		if own.has(member):
 			return true
 	return false

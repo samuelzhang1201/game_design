@@ -101,16 +101,17 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 			preload("res://tests/invasion_play.gd").place(session.kernel.data, st, code, at + Vector2i(140, 0), ArmySystem.ORDER_STANDBY))
 	session.fixture(func(st: GameState) -> void: BattleContacts.detect_contacts(session.kernel.data, st))
 	session.fixture(func(st: GameState) -> void:
-		st.battles[0].conduct.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+		st.battles[0].att.order = Battle.Order.new("attack")
+		st.battles[0].def.order = Battle.Order.new("hold")
 		for code: String in st.regiments.keys() + st.foes.keys():
 			var entry := Regiment.edit_of(st, code)
 			entry.morale = 80
 			entry.supplies = 10000)
 	var battle: Battle = session.kernel.state.battles[0]
-	var defender := String(battle.def[0])
+	var defender := String(battle.def.units[0])
 	var cohort := String(session.kernel.state.military_rosters[defender]["cohort_ids"][0])
 	session.fixture(func(s: GameState) -> void: s.military_cohorts[cohort]["source_population_field"] = "invalid")
-	var attacker := String(battle.att[0])
+	var attacker := String(battle.att.units[0])
 	# This injected write failure needs melee damage, independent of ranged reach.
 	var fit := ArmySystem.fit_count(session.kernel.data, session.kernel.state, attacker)
 	for arm: String in session.kernel.data.world_table("military", "unit_types"):
@@ -123,8 +124,8 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	session.fixture(func(s: GameState) -> void: s.day_resolution.phase = "FIXED_TACTICAL_SUBSTEPS")
 	session.fixture(func(s: GameState) -> void: s.day_resolution.phase_cursor = DayResolution.PHASES.find("FIXED_TACTICAL_SUBSTEPS"))
 	session.fixture(func(s: GameState) -> void: s.day_resolution.battle_step = "fighting")
-	session.fixture(func(s: GameState) -> void: s.day_resolution.battle_ids = [int(battle.id)])
-	session.fixture(func(s: GameState) -> void: s.day_resolution.acknowledged_encounters = [int(battle.id)])
+	session.fixture(func(s: GameState) -> void: s.day_resolution.battle_ids = [battle.id])
+	session.fixture(func(s: GameState) -> void: s.day_resolution.acknowledged_encounters = [battle.id])
 	assert_true(session.kernel.state.day_resolution.refusal().is_empty(), "the fixture must reach personnel validation")
 	session.clock.set_speed(4)
 	var day := session.kernel.state.absolute_day()
@@ -133,7 +134,7 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	assert_eq(session.clock.speed, 0)
 	assert_eq(session.kernel.state.absolute_day(), day)
 	assert_eq(session.kernel.state.day_resolution.battle_index, 0)
-	assert_eq(int(battle.rounds), 0)
+	assert_eq(battle.rounds, 0)
 	assert_eq(Units.record(session.kernel.state, attacker).supplies, food)
 	assert_false(Msg.is_blank(out.error))
 

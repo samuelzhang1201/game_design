@@ -334,7 +334,7 @@ static func __progress_refusal(repo: DataRepository, state: GameState, project: 
 			if not Msg.is_ok(elsewhere):
 				return elsewhere
 			for battle: Battle in state.battles:
-				if code in battle.att or code in battle.def:
+				if code in battle.att.units or code in battle.def.units:
 					return Msg.make("order.refused.recruit_unit_in_battle")
 	return Msg.ok()
 

@@ -887,13 +887,13 @@ func _set_preview(center: Vector2) -> void:
 ## A card button's order: through the session to the kernel, which validates and executes it
 ## and announces the state change; then the card is drawn again.
 func _give_order(request: ActionRequest) -> void:
-	var result: Dictionary = await session.ask(&"try_execute", [request])
-	if not bool(result.get("ok", false)):
+	var outcome: OrderOutcome = await session.ask(&"try_execute", [request])
+	if not outcome.ok:
 		if _on_a_page():
 			_redraw_page()   # what refused it has moved since the page was drawn
 			if not _open:
 				return
-		_hint.text = Words.text(session.kernel.data, session.kernel.state, result.get("error", ""))
+		_hint.text = Words.text(session.kernel.data, session.kernel.state, outcome.error)
 		_hint.visible = _hint.text != ""
 		await get_tree().process_frame   # laid out, then brought into the scroll
 		_scroll.ensure_control_visible(_hint)
@@ -902,7 +902,7 @@ func _give_order(request: ActionRequest) -> void:
 		# A spy is sent from any land card — manor, province or burg — and
 		# _shown_manor may be stale from an earlier manor card, so a refresh
 		# here would silently swap the shown card for the wrong manor's.
-		for reason: Variant in (result["outcome"] as OrderOutcome).reasons_under("intel"):
+		for reason: Variant in outcome.reasons_under("intel"):
 			session.publish_news(reason)
 		return
 	if _on_a_page():

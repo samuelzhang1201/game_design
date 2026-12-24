@@ -3,28 +3,21 @@ extends RefCounted
 ## The king's physical location, separate from the royal regiment and the
 ## player's selected screen location.
 
-static func initial_state(repo: DataRepository) -> Dictionary:
+## The king as a campaign begins: in his capital, not yet placed when the map has none.
+static func initial_state(repo: DataRepository) -> King:
 	var realm := repo.resolve_realm("player_realm")
 	var kingdom: Dictionary = repo.kingdoms.get(realm, {})
 	var capital := String(kingdom.get("capital_burg", ""))
+	var king := King.new()
 	if not repo.burgs.has(capital):
-		return {}
+		return king
 	var burg: Dictionary = repo.burgs[capital]
-	var metres := ArmyRoute.pack_to_metres(repo,
-		Vector2(float(burg.get("x", 0.0)), float(burg.get("y", 0.0))))
-	return {
-		"x_m": metres.x,
-		"y_m": metres.y,
-		"route": [],
-		"follow_code": "",
-		"travel_state": "stationary",
-		"last_advanced_day": 0,
-	}
+	king.stand(ArmyRoute.pack_to_metres(repo, Vector2(float(burg.get("x", 0.0)), float(burg.get("y", 0.0)))))
+	return king
 
 
 static func position(state: GameState) -> Vector2i:
-	var king: Dictionary = state.king_state
-	return Vector2i(int(king.get("x_m", 0)), int(king.get("y_m", 0)))
+	return state.king_state.at()
 
 
 ## Whether an order of the king's reaches his unit `code` with no courier: he is by it, or at the
@@ -54,11 +47,7 @@ static func set_route(repo: DataRepository, state: GameState, route: Array, reas
 		points.append(p)
 	var here := position(state)
 	var path := ArmyRoute.route_m_of(repo, here, points.slice(0, -1), points.back())
-	var king: Dictionary = state.king_state
-	king["route"] = MarchRoute.to_pairs(path)
-	king["follow_code"] = ""
-	king["travel_state"] = "travelling" if not path.is_empty() else "stationary"
-	king["reason"] = reason
+	King.edit_of(state).set_out(path, King.TRAVELLING if not path.is_empty() else King.STATIONARY, "", reason)
 	return Answer.new()
 
 
@@ -71,12 +60,9 @@ static func follow(repo: DataRepository, state: GameState, code: String) -> Answ
 	if (entry.camp_town if entry != null else String(reg.get("camp_town", ""))) != "":
 		return Answer.refused(Msg.make("order.refused.king_follow_not_in_field"))
 	var target := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg))
-	var king := state.king_state
-	var points := ArmyRoute.route_m_of(repo, position(state), [], target)
-	king["route"] = MarchRoute.to_pairs(points)
-	king["follow_code"] = code
-	king["travel_state"] = "rendezvous" if position(state) != Vector2i(roundi(target.x), roundi(target.y)) else "following"
-	king["reason"] = Msg.make("outcome.king.rides_to_join", {"regiment": code})
+	King.edit_of(state).set_out(ArmyRoute.route_m_of(repo, position(state), [], target),
+		King.RENDEZVOUS if position(state) != target else King.FOLLOWING, code,
+		Msg.make("outcome.king.rides_to_join", {"regiment": code}))
 	return Answer.new()
 
 
@@ -87,9 +73,9 @@ static func follow(repo: DataRepository, state: GameState, code: String) -> Answ
 ## the crown has no regiment to ride to.
 static func ride_to_army(repo: DataRepository, state: GameState) -> Variant:
 	ensure(repo, state)
-	var with := String(state.king_state.get("follow_code", ""))
+	var with := state.king_state.follow_code
 	if with != "" and state.army_roster.has(with):
-		return state.king_state["reason"]
+		return state.king_state.reason
 	var near := position(state)
 	for h: String in EnemyAi.hosts_in(repo, state, EnemyAi.INVASION):
 		var live := EnemyAi.live_regiments(repo, state, h)
@@ -111,23 +97,21 @@ static func ride_to_army(repo: DataRepository, state: GameState) -> Variant:
 		return ""
 	if not follow(repo, state, best).is_ok():
 		set_route(repo, state, [Units.at_m(repo, state, best)], Msg.make("outcome.king.rides_to_join", {"regiment": best}))
-	return state.king_state["reason"]
+	return state.king_state.reason
 
 
 ## Advance at the royal travel pace once at the end of each absolute day.
 static func step_day(repo: DataRepository, state: GameState) -> void:
 	ensure(repo, state)
-	var king: Dictionary = state.king_state
 	var today := state.absolute_day()
-	if int(king.get("last_advanced_day", 0)) == today:
+	if state.king_state.last_advanced_day == today:
 		return
-	king["last_advanced_day"] = today
+	King.edit_of(state).last_advanced_day = today
 	_advance(repo, state, daily_budget(repo, state))
 
 
 static func daily_budget(repo: DataRepository, state: GameState) -> int:
-	var path := MarchRoute.from_pairs(state.king_state.get("route", []))
-	var left := MarchRoute.length_from(position(state), path)
+	var left := MarchRoute.length_from(position(state), state.king_state.road())
 	var pace := maxi(1, int(repo.bal("king_travel_km_per_day")) * 1000)
 	var days := maxi(1, int(ceil(left / float(pace))))
 	return int(ceil(left / float(days)))
@@ -138,7 +122,7 @@ static func step_substep(repo: DataRepository, state: GameState) -> void:
 	ensure(repo, state)
 	var today := DayResolution.edit_of(state)
 	if today.king_budget < 0:
-		today.king_budget = 0 if int(state.king_state.get("last_advanced_day", 0)) == state.absolute_day() else daily_budget(repo, state)
+		today.king_budget = 0 if state.king_state.last_advanced_day == state.absolute_day() else daily_budget(repo, state)
 	var index := today.substep_index
 	if index <= today.king_substep_index:
 		return
@@ -149,48 +133,39 @@ static func step_substep(repo: DataRepository, state: GameState) -> void:
 	_advance(repo, state, step)
 	DayResolution.edit_of(state).king_substep_index = index
 	if index == count - 1:
-		state.king_state["last_advanced_day"] = state.absolute_day()
+		King.edit_of(state).last_advanced_day = state.absolute_day()
 
 
 static func _advance(repo: DataRepository, state: GameState, step: int) -> void:
-	var king := state.king_state
-	var follow_code := String(king.get("follow_code", ""))
-	var follow_reg := Units.row(repo, follow_code, state) if follow_code != "" else {}
-	if follow_code != "" and not follow_reg.is_empty() and state.army_roster.has(follow_code):
-		var target := ArmyRoute.pack_to_metres(repo,
-			ArmyRoute.position_of(repo, state, follow_reg))
-		if String(king.get("travel_state", "")) == "following":
-			king["x_m"] = target.x
-			king["y_m"] = target.y
+	var king := King.edit_of(state)
+	var follow_reg := Units.row(repo, king.follow_code, state) if king.follow_code != "" else {}
+	if not follow_reg.is_empty() and state.army_roster.has(king.follow_code):
+		var target := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, follow_reg))
+		if king.travel_state == King.FOLLOWING:
+			king.stand(target)
 			return
-		if position(state) == Vector2i(roundi(target.x), roundi(target.y)):
-			king["travel_state"] = "following"
-			king["route"] = []
+		if king.at() == target:
+			king.halt(King.FOLLOWING)
 			return
-		if MarchRoute.from_pairs(king.get("route", [])).is_empty():
-			king["route"] = MarchRoute.to_pairs(ArmyRoute.route_m_of(repo, position(state), [], target))
+		if king.route.is_empty():
+			king.route = MarchRoute.to_pairs(ArmyRoute.route_m_of(repo, king.at(), [], target))
 	else:
-		king["follow_code"] = ""
-		if String(king.get("travel_state", "")) == "following":
-			king["travel_state"] = "stationary"
+		king.follow_code = ""
+		if king.travel_state == King.FOLLOWING:
+			king.travel_state = King.STATIONARY
 			return
-	var path := MarchRoute.from_pairs(king.get("route", []))
+	var path := king.road()
 	if path.is_empty():
-		king["travel_state"] = "stationary"
+		king.travel_state = King.STATIONARY
 		return
-	var here := position(state)
-	var left := MarchRoute.length_from(here, path)
-	if left <= step:
-		king["x_m"] = int(path.back().x)
-		king["y_m"] = int(path.back().y)
-		king["route"] = []
-		king["travel_state"] = "stationary"
+	if MarchRoute.length_from(king.at(), path) <= step:
+		king.stand(path.back())
+		king.halt()
 		return
-	var walked := MarchRoute.walk(here, path, step)
-	king["x_m"] = walked.at.x
-	king["y_m"] = walked.at.y
-	king["route"] = MarchRoute.to_pairs(walked.ahead)
-	king["travel_state"] = "rendezvous" if follow_code != "" else "travelling"
+	var walked := MarchRoute.walk(king.at(), path, step)
+	king.stand(walked.at)
+	king.route = MarchRoute.to_pairs(walked.ahead)
+	king.travel_state = King.RENDEZVOUS if king.follow_code != "" else King.TRAVELLING
 
 
 ## Whether the king is at the battle `battle_id`; false for one that is over.
@@ -202,7 +177,7 @@ static func present(repo: DataRepository, state: GameState, battle_id: int) -> b
 ## Whether the king is at `battle`: within `king_battle_reach_m` of its place or of a unit of
 ## the crown's in it, as the lines stand well off the place between them.
 static func attends(repo: DataRepository, state: GameState, battle: Battle) -> bool:
-	return __within(repo, state, battle.att + battle.def, battle.at(), false, int(repo.bal("king_battle_reach_m")))
+	return __within(repo, state, battle.att.units + battle.def.units, battle.at(), false, int(repo.bal("king_battle_reach_m")))
 
 
 ## The same of an event of a battle. A unit that left it in the event counts. At its end so does
@@ -235,7 +210,7 @@ static func morale_support(repo: DataRepository, state: GameState, code: String)
 	if reg.is_empty() or ArmySystem.is_foe(state, code):
 		return 0
 	var battle := BattleSystem.battle_of(state, code)
-	if battle == null or not __within(repo, state, battle.att + battle.def, battle.at(), false, int(repo.bal("king_command_radius_m"))):
+	if battle == null or not __within(repo, state, battle.att.units + battle.def.units, battle.at(), false, int(repo.bal("king_command_radius_m"))):
 		return 0
 	return int(repo.bal("king_battle_morale_support"))
 
@@ -244,44 +219,35 @@ static func morale_support(repo: DataRepository, state: GameState, code: String)
 static func safe_departure(repo: DataRepository, state: GameState, battle_id: int) -> Answer:
 	if not present(repo, state, battle_id):
 		return Answer.refused(Msg.make("order.refused.king_not_at_battle"))
-	var candidates: Array = []
 	var march_grid := MarchPath.of_pack(repo)
 	var realm := repo.resolve_realm("player_realm")
 	var burgs: Array = repo.burgs.keys()
 	burgs.sort()
-	for code: String in burgs:
+	var here := position(state)
+	var nearest := INF
+	var way: Array = []
+	for code: String in burgs:   # in code order: of two as near, the first
 		var burg: Dictionary = repo.burgs[code]
 		if MapOwnership.owner_of(repo, state, String(burg.get("province_code", ""))) != realm:
 			continue
-		var px := Vector2(float(burg.get("x", 0.0)), float(burg.get("y", 0.0)))
-		var metres := ArmyRoute.pack_to_metres(repo, px)
-		var route := ArmyRoute.route_m_of(repo, position(state), [], metres)
-		var length := MarchRoute.length_from(position(state), route)
-		if length > 0.0 and not route.is_empty() \
-				and Vector2i(route.back()) == metres \
-				and ArmyRoute.leg_clear(march_grid, position(state), route):
-			candidates.append({"distance": int(ceil(length)), "code": code, "route": route})
-	var king: Dictionary = state.king_state
-	if candidates.is_empty():
+		var metres := ArmyRoute.pack_to_metres(repo, Vector2(float(burg.get("x", 0.0)), float(burg.get("y", 0.0))))
+		var route := ArmyRoute.route_m_of(repo, here, [], metres)
+		var length := MarchRoute.length_from(here, route)
+		if length > 0.0 and ceilf(length) < nearest and not route.is_empty() and Vector2i(route.back()) == metres \
+				and ArmyRoute.leg_clear(march_grid, here, route):
+			nearest = ceilf(length)
+			way = route
+	if way.is_empty():
 		return Answer.refused(Msg.make("order.refused.king_no_refuge"))
-	king["follow_code"] = ""
-	king["route"] = []
-	king["travel_state"] = "safe_departure"
-	king["reason"] = Msg.make("outcome.king.withdraws_from_battle")
-	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a["distance"]) != int(b["distance"]):
-			return int(a["distance"]) < int(b["distance"])
-		return String(a["code"]) < String(b["code"]))
-	king["route"] = MarchRoute.to_pairs(candidates[0]["route"])
-	king["travel_state"] = "safe_departure"
-	king["safe_battle_id"] = battle_id
-	king["safe_destination"] = String(candidates[0]["code"])
-	king["safe_origin_m"] = [position(state).x, position(state).y]
+	King.edit_of(state).set_out(way, King.SAFE_DEPARTURE, "", Msg.make("outcome.king.withdraws_from_battle"))
 	return Answer.new()
 
 
-## Fill the only safe legacy default: the capital bound to this campaign's
-## saved world. Old location prose and map selection are not coordinates.
+## Puts a king without a place, an older save's, in his capital: the only safe default. Old location
+## prose and map selection are not coordinates.
 static func ensure(repo: DataRepository, state: GameState) -> void:
-	if state.king_state.is_empty():
-		state.king_state = initial_state(repo)
+	if state.king_state.is_placed():
+		return
+	var home := initial_state(repo)
+	if home.is_placed():
+		King.edit_of(state).stand(home.at())

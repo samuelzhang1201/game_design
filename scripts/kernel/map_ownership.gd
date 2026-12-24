@@ -66,10 +66,7 @@ static func set_owner(data: DataRepository, state: GameState,
 	if before == kingdom_code:
 		return false
 	state.province_owner[province_code] = kingdom_code
-	state.territory_log.append({
-		"tick": state.tick, "province": province_code,
-		"from": before, "to": kingdom_code, "reason": reason,
-	})
+	ChangeLog.add(state.territory_log, Change.Entry.of(state.tick, province_code, "", reason).between(before, kingdom_code))
 	return true
 
 

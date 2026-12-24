@@ -177,9 +177,15 @@ static func apply(data: DataRepository, state: GameState, path: String, delta: f
 			return Change.OfWorld.refusal(Msg.make("world.refused.reserved_personnel"))
 	var applied := target - float(current)
 	_write(state, resolved, target, applied, reason, by_king)
-	state.world_log.append({"tick": state.tick, "path": resolved, "delta": applied,
-		"reason": reason, "source": source})
+	__log(state, resolved, applied, "", reason, source)
 	return __told(resolved, applied, target, reason, source)
+
+
+## `becomes`: the word an enum field holds now.
+static func __log(state: GameState, path: String, delta: float, becomes: String, reason: Variant, source: String) -> void:
+	var entry := Change.Entry.of(state.tick, path, "", reason).between("", becomes).by(delta)
+	entry.source = source
+	ChangeLog.add(state.world_log, entry)
 
 
 static func __told(path: String, delta: float, value: Variant, reason: Variant, source: String) -> Change.OfWorld:
@@ -203,8 +209,7 @@ static func set_enum(data: DataRepository, state: GameState, path: String, value
 	if not legal.is_empty() and not value in legal:
 		return Change.OfWorld.refusal(Msg.make("world.refused.not_legal", {"value": value, "path": path}))
 	state.world[resolved] = value
-	state.world_log.append({"tick": state.tick, "path": resolved, "delta": 0.0,
-		"value": value, "reason": reason, "source": source})
+	__log(state, resolved, 0.0, value, reason, source)
 	return __told(resolved, 0.0, value, reason, source)
 
 ## Whether a metric is counted in points, 0 to 100 (unrest, legitimacy), and is no pool of gold or goods.

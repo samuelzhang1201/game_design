@@ -41,7 +41,7 @@ func _battle() -> Dictionary:
 	var b: Battle = s.battles[0]
 	var formed := {}
 	for side: String in ["att", "def"]:
-		for code: String in b.units(side):
+		for code: String in b.side(side).units:
 			formed[code] = s.absolute_day()
 	b.ground.formed_day = formed
 	return {"repo": repo, "state": s, "battle": b}
@@ -59,8 +59,8 @@ func test_champions_are_the_side_commanders_never_the_king() -> void:
 	var crown := BattleParley.crown_side(f.state, f.battle)
 	var foe := "def" if crown == "att" else "att"
 	var mine := BattleParley.champions(f.repo, f.state, f.battle, crown)
-	assert_true(mine.has(UnitRoster.commander_of(f.state, f.battle[crown][0])))
-	var royal: String = f.battle[foe][0]
+	assert_true(mine.has(UnitRoster.commander_of(f.state, f.battle.side(crown).units[0])))
+	var royal: String = f.battle.side(foe).units[0]
 	var man := UnitRoster.commander_of(f.state, royal)
 	assert_true(BattleParley.champions(f.repo, f.state, f.battle, foe).has(man))
 	Units.row(f.repo, royal, f.state)["is_royal"] = "1"
@@ -72,7 +72,7 @@ func test_no_champion_no_call() -> void:
 	var f := _battle()
 	var crown := BattleParley.crown_side(f.state, f.battle)
 	var foe := "def" if crown == "att" else "att"
-	for code: String in f.battle[foe]:
+	for code: String in f.battle.side(foe).units:
 		UnitRoster.edit_of(f.state, code).vacate(Msg.make("test"))
 	f.repo.balance["parley_min_fit_men"] = 0
 	assert_eq(BattleParley.champions(f.repo, f.state, f.battle, foe), [])
@@ -104,7 +104,7 @@ func test_no_enemy_call_in_its_cooldown() -> void:
 	c.attributes["boldness"] = 90
 	c.attributes["temper"] = 90
 	var host := "host_test"
-	Regiment.edit_of(f.state, f.battle[foe_side][0]).host = host
+	Regiment.edit_of(f.state, f.battle.side(foe_side).units[0]).host = host
 	f.state.ai_hosts[host] = HostMind.from_dict({})
 	f.state.ai_hosts[host].parley_after_day = f.state.absolute_day() + 5
 	assert_eq(BattleParley.calls(f.repo, f.state, f.battle, foe_side), "")
@@ -142,11 +142,11 @@ func test_due_only_once_formed_large_field_and_unfought() -> void:
 func test_present_near_any_own_unit_not_the_battle_place() -> void:
 	var f := _battle()
 	var crown := BattleParley.crown_side(f.state, f.battle)
-	var at := Units.at_m(f.repo, f.state, f.battle[crown][0])
+	var at := Units.at_m(f.repo, f.state, f.battle.side(crown).units[0])
 	var radius := int(f.repo.bal("king_battle_reach_m"))
 	f.battle.spot.place_x_m = at.x + 50000
-	f.state.king_state["x_m"] = at.x + radius - 100
-	f.state.king_state["y_m"] = at.y
+	f.state.king_state.x_m = at.x + radius - 100
+	f.state.king_state.y_m = at.y
 	assert_true(KingSystem.attends(f.repo, f.state, f.battle))
-	f.state.king_state["x_m"] = at.x + radius + 100
+	f.state.king_state.x_m = at.x + radius + 100
 	assert_false(KingSystem.attends(f.repo, f.state, f.battle))

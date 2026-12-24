@@ -136,13 +136,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					push_error("EventEffects: no such law or value: " + op)
 					continue
 				results.append_array(OrderCosts.charge(data, state, LawSystem.ACTION, ""))
-				var sent := ActionSystem.send_decree(data, state, p[1], to)
-				results.append_array(sent["paid"])
-				var decree := LawSet.new(p[1], sent["was"], to, sent["reason"])
-				decree.decreed = true
-				decree.couriers = sent["couriers"]
-				decree.days = sent["days"]
-				results.append(decree)
+				results.append(ActionSystem.send_decree(data, state, results, p[1], to))
 			"world":
 				# world:<path>:<delta>:<reason> — any ledger field; the
 				# ledger clamps, logs, and refuses the unlisted.

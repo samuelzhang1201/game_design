@@ -251,14 +251,14 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 		"the saved cursor pauses after substep contact and before that battle's first round")
 	assert_eq(state.battles.size(), 1)
 	var battle: Battle = state.battles[0]
-	var p := String((battle.def as Array)[0])
-	var f := String((battle.att as Array)[0])
+	var p := String((battle.def.units as Array)[0])
+	var f := String((battle.att.units as Array)[0])
 	var blocked_p := int(state.regiments[p].x_m)
 	var blocked_f := int(state.foes[f].x_m)
 	assert_eq(blocked_p, p_start + 1000, "the player completes the daily movement budget before contact")
 	assert_eq(blocked_f, foe_start - 1000, "the foe completes the daily movement budget before contact")
 	assert_eq(int(state.foes[f].x_m), int(state.regiments[p].x_m))
-	assert_eq(int(battle.rounds), 0, "no battle round before confirmation")
+	assert_eq(battle.rounds, 0, "no battle round before confirmation")
 	assert_eq(state.day_resolution.march_entries[unrelated].x_m,
 		int(state.regiments[unrelated].x_m), "the unrelated column's saved cursor matches its moved state")
 	var pending: Dictionary = state.day_resolution.pending_decision
@@ -358,13 +358,13 @@ func test_second_battle_does_not_replay_first() -> void:
 	var first_battle := BattleSystem.battle_by_id(state, first_id)
 	var second_battle := BattleSystem.battle_by_id(state, second_id)
 	assert_eq(first_battle.rounds, 1, "the earlier battle already fought before the later encounter")
-	for code: String in first_battle.att + first_battle.def:
+	for code: String in first_battle.att.units + first_battle.def.units:
 		var entry := Units.record_or_start(repo, state, code)
 		assert_eq(ArmySystem.fit_count(repo, state, code), 90)
 		assert_eq(Personnel.count(state, code, "wounded"), 5)
 		assert_eq(Personnel.count(state, code, "dead"), 5)
 	assert_eq(second_battle.rounds, 0, "the pending battle has not fought")
-	for code: String in second_battle.att + second_battle.def:
+	for code: String in second_battle.att.units + second_battle.def.units:
 		var entry := Units.record_or_start(repo, state, code)
 		assert_eq(ArmySystem.fit_count(repo, state, code), 100)
 	assert_eq(state.metrics["treasury"], 100.0)
@@ -536,7 +536,7 @@ func test_ordinary_day_transaction_keeps_its_boundary_when_advance_resumes_it() 
 func test_royal_budget_is_apportioned_once_and_survives_midday_json() -> void:
 	var data := SuiteData.open_country(SuiteData.repo())
 	var state := SuiteData.campaign(data, 42)
-	state.king_state = {"x_m": 0, "y_m": 0, "route": [[3001, 0]], "follow_code": "", "travel_state": "travelling", "last_advanced_day": 0}
+	state.king_state = King.from_dict({"x_m": 0, "y_m": 0, "route": [[3001, 0]], "follow_code": "", "travel_state": "travelling", "last_advanced_day": 0})
 	state.day_resolution = DayResolution.begin(1, false)
 	for index in 3:
 		state.day_resolution.substep_index = index
@@ -560,7 +560,7 @@ func test_king_follows_column_at_every_contact_boundary() -> void:
 	var state: GameState = fixture.state
 	var code: String = fixture.code
 	Regiment.edit_of(state, code).camp_town = ""
-	state.king_state = {"x_m": fixture.start.x, "y_m": fixture.start.y, "route": [], "follow_code": code, "travel_state": "following", "last_advanced_day": 0}
+	state.king_state = King.from_dict({"x_m": fixture.start.x, "y_m": fixture.start.y, "route": [], "follow_code": code, "travel_state": "following", "last_advanced_day": 0})
 	state.day_resolution = DayResolution.begin(state.day, false)
 	var budget := ArmyMarch.day_walk_budget(data, state, code)
 	for index in 10:

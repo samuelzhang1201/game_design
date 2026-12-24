@@ -8,8 +8,8 @@ extends RefCounted
 ## The stand-off rules a FIELD battle begun under it: one with the `standoff` flag, or not yet
 ## fought (a battle already fighting with no flag is a save from before it).
 static func standoff_on(repo: DataRepository, battle: Battle) -> bool:
-	return int(repo.bal("battle_standoff_days")) > 0 and String(battle.town) == "" \
-		and (battle.ground.standoff or int(battle.rounds) == 0)
+	return int(repo.bal("battle_standoff_days")) > 0 and battle.town == "" \
+		and (battle.ground.standoff or battle.rounds == 0)
 
 
 ## "" when `code` may fight; else why it holds, a message (a battle reason): still forming (no
@@ -67,7 +67,7 @@ static func facing(repo: DataRepository, state: GameState, battle: Battle, code:
 	var entry := Units.record(state, code)
 	if entry != null and entry.facing_deg >= 0:
 		return entry.facing_deg
-	var foes: Array = battle.units("def" if side == "att" else "att")
+	var foes: Array = battle.side("def" if side == "att" else "att").units
 	var sum := Vector2i.ZERO
 	for foe: String in foes:
 		sum += Units.at_m(repo, state, foe)
@@ -82,9 +82,9 @@ static func facing(repo: DataRepository, state: GameState, battle: Battle, code:
 static func choose_ground(repo: DataRepository, state: GameState, battle: Battle) -> void:
 	battle.ground.cells = {}
 	battle.ground.cells_version = 1
-	if String(battle.town) != "":
+	if battle.town != "":
 		return
-	var ground := BattleCells.ground(repo, __middle(repo, state, battle.att), __middle(repo, state, battle.def),
+	var ground := BattleCells.ground(repo, __middle(repo, state, battle.att.units), __middle(repo, state, battle.def.units),
 		int(repo.bal("battle_standoff_gap_m")))
 	battle.spot = Battle.Spot.new(ground["place"])
 	battle.ground.deployment_axis_deg = int(ground["axis_deg"])
@@ -102,7 +102,7 @@ static func __middle(repo: DataRepository, state: GameState, codes: Array) -> Ve
 ## Gives the empty cells of a field battle to the units that may hold one: standing, not in chase
 ## of a foe who leaves. A unit given another cell forms anew.
 static func lay_out(repo: DataRepository, state: GameState, battle: Battle) -> void:
-	if String(battle.town) != "":
+	if battle.town != "":
 		return
 	var before: Dictionary = (battle.ground.cells as Dictionary).duplicate(true)
 	fill(repo, state, battle)
@@ -121,7 +121,7 @@ static func fill(repo: DataRepository, state: GameState, battle: Battle) -> void
 	for side: String in BattleSystem.SIDES:
 		var front := BattleCells.centre(repo, place, axis, side, BattleCells.FRONT, BattleCells.FILES[0], gap)
 		var ranked: Array = []
-		for code: String in battle.units(side):
+		for code: String in battle.side(side).units:
 			if BattleEngagement.stands(repo, state, battle, code) and not BattleEngagement.chases(repo, state, battle, code):
 				ranked.append([1 if held.has(code) else 0, front.distance_squared_to(Units.at_m(repo, state, code)), code])
 		ranked.sort()
@@ -142,8 +142,8 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Battle) -
 	var today := state.absolute_day()
 	if int(battle.ground.deployed_day) == today or not battle.ground.cells_version > 0 \
 			or not (battle.pending_round as Dictionary).is_empty() \
-			or (battle.att as Array).is_empty() or (battle.def as Array).is_empty() \
-			or String(battle.town) != "":   # a storm draws up no lines
+			or (battle.att.units as Array).is_empty() or (battle.def.units as Array).is_empty() \
+			or battle.town != "":   # a storm draws up no lines
 		return
 	if standoff_on(repo, battle):
 		battle.ground.standoff = true
@@ -151,7 +151,7 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Battle) -
 	var formed_day: Dictionary = battle.ground.formed_day
 	if BattleSystem.SIDES.any(func(side: String) -> bool: return BattleEngagement.side_leaves(state, battle, side)):
 		for side: String in BattleSystem.SIDES:
-			for code: String in battle.units(side):
+			for code: String in battle.side(side).units:
 				formed_day.get_or_add(code, today)
 		if pursue(repo, state, battle):
 			battle.ground.deployed_day = today
@@ -159,7 +159,7 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Battle) -
 	battle.ground.deployed_day = today
 	__close_lines(repo, state, battle)
 	for side: String in BattleSystem.SIDES:
-		for code: String in __sorted(battle.units(side)):
+		for code: String in __sorted(battle.side(side).units):
 			if not BattleLines.cell_of(battle, code).is_empty():
 				__step(repo, state, battle, code)
 	__close_lines(repo, state, battle)   # those who formed on this step, where no stand-off holds them
@@ -184,7 +184,7 @@ static func __may_join(repo: DataRepository, state: GameState, battle: Battle) -
 	for side: String in BattleSystem.SIDES:
 		var front := false
 		for code: String in battle.ground.cells:
-			if not code in battle.units(side) or not formed(battle, code) \
+			if not code in battle.side(side).units or not formed(battle, code) \
 					or not Msg.is_blank(standing_off(repo, state, battle, code)):
 				continue
 			front = front or int(battle.ground.cells[code]["line"]) == BattleCells.FRONT
@@ -216,7 +216,7 @@ static func __stand(state: GameState, code: String, at: Vector2i) -> void:
 ## Where the foes of `code` that stand their ground are: the blocks that stop it.
 static func foes_of(repo: DataRepository, state: GameState, battle: Battle, code: String) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for foe: String in battle.units("def" if BattleRules.side_of(battle, code) == "att" else "att"):
+	for foe: String in battle.side("def" if BattleRules.side_of(battle, code) == "att" else "att").units:
 		if BattleEngagement.stands(repo, state, battle, foe):
 			out.append(Units.at_m(repo, state, foe))
 	return out
@@ -229,7 +229,7 @@ static func pursue(repo: DataRepository, state: GameState, battle: Battle) -> bo
 	var budget := int(repo.bal("battle_deploy_step_m"))
 	var stepped := false
 	for side: String in BattleSystem.SIDES:
-		for code: String in __sorted(battle.units(side)):
+		for code: String in __sorted(battle.side(side).units):
 			if not BattleEngagement.chases(repo, state, battle, code):
 				continue
 			var quarry := BattleEngagement.quarry(repo, state, battle, code)
