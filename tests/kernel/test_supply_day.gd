@@ -136,8 +136,8 @@ func test_camp_reduces_real_delivery_loss_without_creating_food() -> void:
 	repo.balance["army_camp_supply_loss_reduction_permille"] = 100.0
 	Regiment.edit_of(s, code).supplies = 10
 	var at := Vector2i(int(s.regiments[code].x_m), int(s.regiments[code].y_m))
-	Regiment.edit_of(s, code).camp_state = {"phase": CampSystem.CAMPED,
-		"site": {"x_m": at.x, "y_m": at.y}}
+	Regiment.edit_of(s, code).camp_state = Regiment.from_dict({"camp_state": {"phase": CampSystem.CAMPED,
+		"site": {"x_m": at.x, "y_m": at.y}}}).camp_state
 	_stock(town, 90, 0, 0)
 	assert_eq(ArmyStores.day_bite(ArmyStores.supply_use(repo, reg, s), s.day), 10)
 	var km := SupplyLines.road_km(repo, SupplyLines.road_px(repo, s, code, town))
@@ -153,8 +153,8 @@ func test_camp_never_creates_stores_without_a_supply_line() -> void:
 	s.supply_lines.erase(code)
 	Regiment.edit_of(s, code).supplies = 0
 	var at := Vector2i(int(s.regiments[code].x_m), int(s.regiments[code].y_m))
-	Regiment.edit_of(s, code).camp_state = {"phase": CampSystem.CAMPED,
-		"site": {"x_m": at.x, "y_m": at.y}}
+	Regiment.edit_of(s, code).camp_state = Regiment.from_dict({"camp_state": {"phase": CampSystem.CAMPED,
+		"site": {"x_m": at.x, "y_m": at.y}}}).camp_state
 	SupplyLines.day_step(repo, s)
 	ArmyStores.eat_one(repo, s, Units.row(repo, code, s), Regiment.edit_of(s, code))
 	assert_eq(int(s.regiments[code].supplies), 0)

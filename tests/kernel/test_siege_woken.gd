@@ -141,7 +141,7 @@ func test_a_town_lost_leaves_its_woken_units_foes() -> void:
 	assert_eq(TownMilitia.send_back(repo, s), [], "no town of theirs to go back to")
 	for c: String in f.standing:
 		assert_true(s.foes.has(c), "%s stays an ordinary foe" % c)
-		assert_false((s.foes[c] as Dictionary).has("garrison_of"), "its mark dropped")
+		assert_false(s.foes[c].holds("garrison_of"), "its mark dropped")
 
 
 func test_woken_units_round_trip_the_save() -> void:
