@@ -45,7 +45,7 @@ from bake_things import GARDEN  # noqa: E402
 from taken_ground import BUILDING, RIVER, ROAD  # noqa: E402
 import bake_inputs  # noqa: E402
 SEED = 20260930
-HABITS = {"wood": 0, "lone": 1, "hedge": 2, "bank": 3, "hedgerow": 4}
+HABITS = {"wood": 0, "lone": 1, "hedge": 2, "bank": 3, "hedgerow": 4, "garden": 5}
 EDGE_ZERO, EDGE_PER_M = 128.0, 2.0   # bake_world EDGE_MAP_ZERO / _PER_M (field_edges.png, hedge_lines.png)
 WOOD_MAP_STEP = 2   # vertices per woods.png texel (40 m), bake_world's FIELD_MAP_STEP
 
@@ -570,7 +570,8 @@ def main(argv=None):
         row = np.concatenate([row, np.zeros(len(rip), bool)])
         yaw_of = np.concatenate([yaw_of, np.full(len(rip), np.nan)])
         print("bake_trees: %d bankside clumps" % len(rip))
-    # a walled garden's own trees: the map's hedge trees, kept small (no model has trees of its own)
+    # a walled garden's own trees: one tree each, of the species of habit `garden`, kept small (no model
+    # has trees of its own)
     plot = garden_spots(house_rows, types, rules) - (ox, oz)
     garden = np.concatenate([np.zeros(len(X), bool), np.ones(len(plot), bool)])
     X, Z = np.concatenate([X, plot[:, 0]]), np.concatenate([Z, plot[:, 1]])
@@ -587,10 +588,11 @@ def main(argv=None):
     tx, tz = fx - x0, fz - z0
     y = (height[z0, x0] * (1 - tx) * (1 - tz) + height[z0, x0 + 1] * tx * (1 - tz)
          + height[z0 + 1, x0] * (1 - tx) * tz + height[z0 + 1, x0 + 1] * tx * tz)
-    # the species by the ground under each clump: its habit first (a bank
-    # row, a hedgerow, a lone clump on open land, else a wood)
+    # the species by the ground under each clump: its habit first (a garden's
+    # tree, a bank row, a hedgerow, a lone clump on open land, else a wood)
     habit = np.where(bank, HABITS["bank"], np.where(row, HABITS["hedgerow"], np.where(hedge, HABITS["hedge"],
                      np.where(dens[zi, xi] < 0.05, HABITS["lone"], HABITS["wood"]))))
+    habit = np.where(garden, HABITS["garden"], habit)
     sh_h, sh_w = shares.shape[:2]
     bx = np.clip((X / (vw * vm) * sh_w).astype(int), 0, sh_w - 1)
     bz = np.clip((Z / (vh * vm) * sh_h).astype(int), 0, sh_h - 1)

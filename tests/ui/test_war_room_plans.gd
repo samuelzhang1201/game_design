@@ -291,8 +291,8 @@ func test_the_facing_handle_flips_a_chosen_front() -> void:
 	_button(view, on, false)
 	assert_eq(view.plan_input().chosen_id, id)
 	var hud := view.get_node("%PlanHud") as WarPlanHud
-	var f: Dictionary = hud.facing()
-	assert_false(f.is_empty(), "the facing arrow shows")
-	_button(view, f["at"], true)
-	_button(view, f["at"], false)
+	var f := hud.facing()
+	assert_not_null(f, "the facing arrow shows")
+	_button(view, f.at, true)
+	_button(view, f.at, false)
 	assert_eq(session.kernel.state.war_plans.strokes[id].flip, 1, "a click flips the teeth")

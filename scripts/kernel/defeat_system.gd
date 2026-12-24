@@ -21,7 +21,7 @@ extends RefCounted
 ##     next roll (event_state.scheduled, as a chain's `schedule:` op does),
 ##     unless one already waits there.
 ##
-## Once per loss: GameState.town_losses keeps {town, host, day}; the same key
+## Once per loss: GameState.town_losses keeps a TownTake.Loss; the same key
 ## again does nothing. Taking the town back (liberation) calls nothing here, so
 ## nothing is refunded. Whole numbers but the drift weight, no random number.
 
@@ -43,10 +43,10 @@ const SOURCE := "defeat"
 ## already waited)}.
 static func on_town_lost(repo: DataRepository, state: GameState, town_code: String, host_code: String) -> Array:
 	var day := state.absolute_day()
-	for l: Dictionary in state.town_losses:
-		if String(l["town"]) == town_code and String(l["host"]) == host_code and int(l["day"]) == day:
+	for l: TownTake.Loss in state.town_losses:
+		if l.is_loss(town_code, host_code, day):
 			return []
-	state.town_losses.append({"town": town_code, "host": host_code, "day": day})
+	state.town_losses.append(TownTake.Loss.lost(town_code, host_code, day))
 	return [{"kind": "defeat_town_lost", "town": town_code, "host": host_code, "day": state.absolute_day(),
 		"gold": _treasury(repo, state, town_code, host_code),
 		"morale": _morale(repo, state, town_code),

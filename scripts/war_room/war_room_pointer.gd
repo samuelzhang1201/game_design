@@ -125,7 +125,9 @@ func redraw() -> void:
 			if at != null:
 				hints.append(at)
 	_hud.draw_state(rings, input.marquee(), hints, pal["plan_red"], pal["chalk"])
-	var groups := orders() if _view.sheet_index() >= 0 else []
+	var groups: Array[WarOrderArrows.Arrow] = []
+	if _view.sheet_index() >= 0:
+		groups = orders()
 	if groups.is_empty():
 		_plan_hud.show_orders(null, null)
 	else:   # under the pending crayon
@@ -142,14 +144,14 @@ func redraw() -> void:
 ## come from the regiment's true spot, each bar lies on the crayon drawn from
 ## the piece's displayed one, and none lies over a standing piece or a town's
 ## name by the march.
-func _slope_bars(groups: Array) -> Array:
+func _slope_bars(groups: Array[WarOrderArrows.Arrow]) -> Array:
 	var marches: Array = []   # [{chain: true pack px, shown: the displayed start}]
 	if _view.rolling() or _view.sheet_index() < 0:
 		return []
 	var spots := _view.piece_pack_positions()
-	for g: Dictionary in groups:   # drafts only: a sealed march is the courier's now
-		if g.has("chain") and String(g["kind"]) == WarOrderArrows.DRAFT:
-			marches.append({"chain": g["chain"], "shown": spots.get(String(g["lead"]), Vector2(-1, -1))})
+	for arrow in groups:   # drafts only: a sealed march is the courier's now
+		if arrow.kind() == WarOrderArrows.DRAFT:
+			marches.append({"chain": arrow.chain(), "shown": spots.get(arrow.lead().code, Vector2(-1, -1))})
 	if _view.aim.aiming and _view.aim.code != "" and _view.aim.dest.x >= 0.0:
 		var pend: Array = [_view.position_of(_view.aim.code)]
 		pend.append_array(Array(_view.aim.waypoints))
@@ -262,55 +264,43 @@ func _supply_rings() -> Array:
 ## along the curve the column will walk to its end — so a marching arrow
 ## shortens as the piece advances. Columns on one drawn path are one arrow
 ## (WarOrderArrows.group). None while the table rolls, or with no reign behind the room (it
-## closes after a restart has cleared it). [{lead, kind, dest,
-## members, lines: screen polylines, the lead's first}].
-func orders() -> Array:
-	var out: Array = []
+## closes after a restart has cleared it).
+func orders() -> Array[WarOrderArrows.Arrow]:
 	var state := _view.state()
 	if _view.rolling() or state == null:
-		return out
-	var rows: Array = []
-	var from := {}
+		return []
+	var marches: Array[WarOrderArrows.March] = []
 	var rect := _view.sheet_rect()
 	for p: Dictionary in WarRoom.on_sheet(_repo, state, _view.laid_sheet(), _view.drawn()):
 		var code := String(p["code"])
-		from[code] = p["at"]
+		var from: Vector2 = p["at"]
 		var pen := WarRoom.pennant_of(_repo, state, code)
 		if not pen.is_empty() and rect.has_point(pen["at"]):
-			rows.append({"code": code, "kind": WarOrderArrows.SEALED, "dest": pen["at"], "wps": _pennant_waypoints(code, pen)})
+			marches.append(WarOrderArrows.March.new(code, WarOrderArrows.SEALED, from, _pennant_waypoints(code, pen), pen["at"]))
 		var d := WarDrafts.of(state, code)
 		if d == null or not d.is_march() \
 				or (_view.aim.aiming and (code == _view.aim.code or _view.aim.group.has(code))):
 			continue   # a draft being drawn again shows only as the pending arrow
 		var to := d.dest_px(_repo)
 		if rect.has_point(to):
-			rows.append({"code": code, "kind": WarOrderArrows.DRAFT, "dest": to, "wps": Array(d.waypoints_px(_repo))})
+			marches.append(WarOrderArrows.March.new(code, WarOrderArrows.DRAFT, from, Array(d.waypoints_px(_repo)), to))
 	# units side by side stand a slot and a lane apart at the most (ArmyAbreast)
 	var near_m := int(_repo.bal("army_slot_spacing_m")) + int(_repo.bal("battle_line_gap_m"))
-	for g: Dictionary in WarOrderArrows.group(rows, float(near_m) / float(ArmyRoute.metres_per_pack_px(_repo))):
-		var lines: Array[PackedVector2Array] = []
-		for c: String in g["members"]:
-			var row: Dictionary = rows.filter(func(r: Dictionary) -> bool:
-				return String(r["code"]) == c and String(r["kind"]) == String(g["kind"]))[0]
-			lines.append(WarOrderArrows.screen_line(_repo, _view, c, from[c], row["wps"], g["dest"]))
-			if not g.has("chain"):   # the barrier bars lie on the lead's chord (WarSlopeBars)
-				var chain: Array = [from[c]]
-				chain.append_array(Array(row["wps"]))
-				chain.append(g["dest"])
-				g["chain"] = chain
-		g["lines"] = lines
-		out.append(g)
+	var out := WarOrderArrows.group(marches, float(near_m) / float(ArmyRoute.metres_per_pack_px(_repo)))
+	for arrow in out:
+		for m in arrow.members:
+			arrow.lines.append(WarOrderArrows.screen_line(_repo, _view, m.code, m.start, m.bends, arrow.end()))
 	return out
 
 
 ## The arrows' crayon, `mm` screen px a table mm: the sealed ones first, the
 ## drafts (paler, a pencil edge: palette plan_blue_draft) over them.
-func _order_ink(groups: Array, mm: float) -> WarPlanInk:
+func _order_ink(groups: Array[WarOrderArrows.Arrow], mm: float) -> WarPlanInk:
 	var ink := WarPlanInk.new(_repo, mm)
 	for kind: String in [WarOrderArrows.SEALED, WarOrderArrows.DRAFT]:
-		for g: Dictionary in groups:
-			if String(g["kind"]) == kind:
-				ink.add_march(g["lines"], "blue_draft" if kind == WarOrderArrows.DRAFT else "blue",
+		for arrow in groups:
+			if arrow.kind() == kind:
+				ink.add_march(arrow.lines, "blue_draft" if kind == WarOrderArrows.DRAFT else "blue",
 					_repo.bal("war_pick_px") * 0.85)
 	return ink
 

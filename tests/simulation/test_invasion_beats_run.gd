@@ -56,7 +56,7 @@ func test_the_war_is_told_when_it_comes_and_when_it_ends() -> void:
 	for closed: bool in [false, true]:
 		var run := _run(closed)
 		var s: GameState = run["s"]
-		gut.p("road closed: %s, %s, towns lost %s" % [closed, run["beats"], s.town_losses])
+		gut.p("road closed: %s, %s, towns lost %s" % [closed, run["beats"], StateRecord.save_list(s.town_losses)])
 		assert_eq(_of(run["beats"], "war_03"), [["war_03rs" if closed else "war_03r", SPEARS_TICK]], "the first council after the crossing")
 		var after := _of(run["beats"], "war_04")
 		assert_eq(after.size(), 1, "one aftermath by month %d" % LAST_TICK)

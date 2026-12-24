@@ -866,8 +866,8 @@ func _plan_right_click(at: Vector2) -> void:
 		plan_menu_requested.emit(pid, at)
 		return
 	var hit := WarPlanTool.hit(st.repo, _plan_input.strokes_on_screen(), at, _plan_input.chosen_id, radius)
-	if not hit.is_empty():
-		plan_menu_requested.emit(String(hit["id"]), at)
+	if hit != null:
+		plan_menu_requested.emit(hit.id, at)
 		return
 	var pk := pack_at(at)
 	if pk.x >= 0.0:
