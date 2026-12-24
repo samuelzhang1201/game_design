@@ -298,7 +298,8 @@ class SelectionTests(unittest.TestCase):
         self.assertIn('--batch "${{ matrix.batch }}"', workflow)
         self.assertIn('fail-fast: false', workflow)
         self.assertIn('TEST_TIMEOUT_SECONDS: 2100', workflow)
-        aggregate = textwrap.dedent(workflow.split('  gut-tests:', 1)[1].split('        run: |', 1)[1])
+        aggregate = textwrap.dedent(workflow.split('  gut-tests:', 1)[1].split('        run: |', 1)[1]
+                                    .split('\n      - name:', 1)[0])
         for run_gut, selected, expected in [('true', 'success', 0), ('false', 'skipped', 0),
                 *[('true', state, 1) for state in ['failure', 'cancelled', 'skipped', '', 'timed_out']],
                 ('false', 'success', 1)]:

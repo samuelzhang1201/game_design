@@ -194,6 +194,9 @@ jobs:
     if: ${{ always() }}
     needs: [harness-checks, gut-selected, tool-tests]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write   # to delete the caches of this PR
     steps:
       - name: Require the checks selected for this PR to pass
         env:
@@ -216,3 +219,14 @@ jobs:
             test "$TOOL_TESTS" = false
             test "$TOOL_RESULT" = skipped
           fi
+      - name: Delete the caches this PR saved
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # A cache a PR saves can be read by that PR only, and would stay after it.
+          gh cache list --ref "$GITHUB_REF" --limit 100 --json id --jq '.[].id' | while read -r id; do
+            gh cache delete "$id" || echo "cache $id is gone already"
+          done
