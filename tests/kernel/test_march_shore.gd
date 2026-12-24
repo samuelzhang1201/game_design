@@ -77,3 +77,25 @@ func test_a_regiment_sent_past_a_bay_never_stands_in_it() -> void:
 		var at := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
 		assert_true(MapEconomy.is_dry(repo, at), "night %d is on land, at %s" % [nights, at])
 	assert_between(nights, 2, 19, "it arrives, after more than a day")
+
+
+## Walbover's camps stand by the bay: the way round them on its side lies over water, and the
+## other is a day longer or more. A column goes through its friends' camps instead, so the days
+## promised hold.
+func test_the_camps_by_a_bay_do_not_send_a_column_the_long_way() -> void:
+	var repo := SuiteData.loaded()
+	var code := "kelvarn_1st_heavy_walbover_heavy"
+	for way: Vector2i in [Vector2i(60000, 0), Vector2i(21213, -21213)]:
+		var s := SuiteData.campaign(repo, 42)
+		s.pending_event = {}
+		var from := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)))
+		ArmyRoute.set_march_m(repo, s, code, from + way)
+		var promised := ArmyRoute.days_out(repo, s, code)
+		var engine := TickEngine.new(repo)
+		var days := 0
+		while ArmyRoute.order_of(repo, s, code) == ArmySystem.ORDER_MARCH and days < 20:
+			engine.resolve_day(s)
+			days += 1
+			var at := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
+			assert_true(MapEconomy.is_dry(repo, at), "night %d of %s is on land" % [days, way])
+		assert_between(days, 2, promised + 1, "%s: promised %d days" % [way, promised])
