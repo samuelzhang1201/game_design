@@ -141,6 +141,7 @@ jobs:
         env:
           GODOT: ${{ env.GODOT_DIR }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64
           TEST_TIMEOUT_SECONDS: 2100
+          TEST_PROCESSES: 4   # the machine has four processors, and a Godot uses one
           # One job of the run checks that every script compiles.
           PARSE_ALL: ${{ strategy.job-index == 0 && '1' || '0' }}
           ART_IS_IMPORTED: ${{ steps.import-cache.outputs.cache-hit }}
