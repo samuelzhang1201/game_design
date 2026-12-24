@@ -21,7 +21,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build_churches as bc  # noqa: E402
-from build_churches import DARK, DEEP, FOOT, Face, Hole, bp, hh, near  # noqa: E402
+from build_churches import DARK, DEEP, FOOT, Face, Hole, bp, hh, near, of  # noqa: E402
 
 NAME = "minster"
 W, AISLE = 11.0, 21.0                         # half the nave; the aisles' outer walls
@@ -30,7 +30,10 @@ CROSS, NAVE_END, FRONT = (-40.0, -22.0), 40.0, 50.0        # the transepts; wher
 CHOIR = -58.0                                 # the choir's square end
 REACH = 30.0                                  # how far the transepts reach from the middle
 TOWER_X, TOWER_Z, TOWER_H, TOWER_TOP, TIP = 16.5, 46.0, 6.0, 76.0, 110.0
-WEST = 2.8                                    # how deep the door and the great window lie in the west front
+WEST, ORDERS = 2.8, 6                         # how deep the door and the great window lie in the west front; the door's orders
+STAGES = (18.0, 40.0, 58.0)                   # where the towers' stages end under the belfry
+BUTTRESS = 1.9                                # how far the towers' buttresses reach out
+LEDGES = tuple(y + 0.2 for y in STAGES[:2])   # their string courses, which run on across the west front
 TURRET, TURRET_TIP = 2.2, 82.0                # the ridge turret over the crossing: half its width, its spire's point
 
 
@@ -41,14 +44,22 @@ def nave(m):
     bc.basilica(m, 0.0, CROSS[1], NAVE_END, W, AISLE, LOW, LEAN, EAVE, RIDGE, 6, "slate", wide, clear, 2.6, 7.5, fly=True)
     bc.hall(m, -W, W, NAVE_END - 0.5, FRONT, EAVE, RIDGE, "z", (0, 0, 0, WEST / DEEP))
     front = Face(0.0, FRONT, "+z")                                    # the west front: a wall WEST thick, its openings at its back
-    bc.gable(m, front, W, EAVE, RIDGE, [(17.0, [Hole(0.0, 0.5, 6.4, 2.6, "door", splay=3.3)]), (41.5, [Hole(0.0, 19.0, 28.0, 5.6, lights=6, splay=1.5)]),
+    door = Hole(0.0, 0.5, 6.4, 2.6, "door", splay=3.3)
+    bc.gable(m, front, W, EAVE, RIDGE, [(17.0, [door]), (41.0, [Hole(0.0, 19.0, 27.8, 5.6, lights=6, splay=1.5)]),
         (None, [Hole(0.0, 48.0, None, 1.9)])], deep=WEST)
-    bc.portal(m, front, 0.0, 2.6, 6.4, WEST, 6)                       # six orders, each back behind the last
-    bc.door_steps(m, front, 0.0, 6.2, 2.0)
-    for u0, u1 in ((-W, -6.6), (6.6, W)):
-        bc.plinth(m, front, u0, u1)
-        bc.course(m, front, u0, u1, 17.4)
-    bc.course(m, front, -W, W, 41.8)
+    bc.portal(m, front, 0.0, door.half, door.spring, WEST, ORDERS)    # six orders, each back behind the last
+    bc.door_steps(m, front, 0.0, 5.6, 2.0)
+    edge = door.half + door.splay                                     # where the wall's face ends at the door
+    inner = TOWER_X - TOWER_H                                         # the towers' faces: the wall and its mouldings run into their buttresses
+    for s in (-1, 1):                                                 # the plinth: from the tower into the door, a base under each order
+        bc.plinth(m, front, *sorted((s * inner, s * edge)))           # it ends inside the outermost base
+        count = of(ORDERS, 1, 0, 0) if near(1) else 0
+        for k in range(count):
+            t = (k + 0.5) / count
+            at, o = door.half + ORDERS * 0.5 * t, -WEST * (1 - t)
+            front.box(m, *sorted((s * (at - 0.08), s * (at + 0.56))), FOOT, 2.6, o - 0.5, o + 0.6, head=0.3, shade=0.95)
+    for y in LEDGES:                                                  # the towers' string courses, on across the wall between them
+        bc.course(m, front, -inner, inner, y, 0.35)
     bc.cross(m, front, RIDGE + 0.6, RIDGE + 4.4, -0.4)
 
 
@@ -57,11 +68,13 @@ def towers(m):
     for s, out in ((-1, "-x"), (1, "+x")):
         x = s * TOWER_X
         stages = [
-            (18.0, {k: [Hole(0.0, 5.0, 11.4, 1.6, lights=2, lamp=DARK)] for k in ("+z", out)}, False),
-            (40.0, {k: [Hole(0.0, 24.0, 32.6, 1.5, lights=2, lamp=DARK)] for k in ("+z", out)}, False),
-            (58.0, {k: [Hole(u, 45.4, 52.4, 0.85, splay=0.4, lamp=DARK) for u in (-2.3, 2.3)] for k in ("+z", out)}, False),
+            (STAGES[0], {k: [Hole(0.0, 5.0, 11.4, 1.6, lights=2, lamp=DARK)] for k in ("+z", out)}, False),
+            (STAGES[1], {k: [Hole(0.0, 24.0, 32.6, 1.5, lights=2, lamp=DARK)] for k in ("+z", out)}, False),
+            (STAGES[2], {k: [Hole(u, 45.4, 52.4, 0.85, splay=0.4, lamp=DARK) for u in (-2.3, 2.3)] for k in ("+z", out)}, False),
             (TOWER_TOP, {k: [Hole(u, 61.6, 71.2, 1.35, "louvre", splay=0.45) for u in (-2.5, 2.5)] for k in ("+x", "-x", "+z", "-z")}, True)]
-        faces = bc.square_tower(m, x, TOWER_Z, TOWER_H, stages, TOWER_TOP, deep=1.4, reach=1.9, feet=("+z", out), half=1.15, steps=4, high=54.0)
+        faces = bc.square_tower(m, x, TOWER_Z, TOWER_H, stages, TOWER_TOP, deep=1.4, reach=BUTTRESS, feet=("+z", out), half=1.15, steps=4, high=54.0)
+        clasp = (TOWER_H + FRONT - TOWER_Z + 0.4) / 2                 # a buttress in the angle of tower and west front: the wall's
+        bc.buttress(m, faces["+x" if s < 0 else "-x"], s * clasp, clasp - (FRONT - TOWER_Z), 54.0, BUTTRESS, steps=4)   # mouldings end on it
         for side, f in faces.items():
             if side in ("+z", out):
                 bc.plinth(m, f, -TOWER_H, TOWER_H)
