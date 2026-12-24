@@ -79,8 +79,8 @@ var _casters := Map3DShadowCasters.new()  # the batches of the settlements near 
 var _meshes: Dictionary = {}          # type -> shared tinted mesh
 var _cull_aabbs: Dictionary = {}      # type -> mesh bounds including shader motion
 var _aabbs: Dictionary = {}           # type -> its mesh's AABB, for the footprint
-## What the last refresh() draws of each type: {type: the packs of its settlements, nearest first}.
-var __drawn: Dictionary = {}
+## What the last refresh() draws: the packs of its settlements, of each type the nearest one first.
+var __drawn: Array[Map3DHousePack] = []
 var _wall_tints := PackedVector3Array()
 var _roof_tints := PackedVector3Array()
 var _trim_tints := PackedVector3Array()
@@ -287,7 +287,7 @@ func refresh(camera_xz: Vector2) -> bool:
 ## The houses of the settlements `codes` in batches, kept in `book`. A settlement's own batch of a
 ## type is filled once and never changes; it is culled by itself.
 func __fill(book: Dictionary, codes: Array, houses: Dictionary, shadows: bool) -> void:
-	var by_type: Dictionary = {}  # type -> {settlement: its pack}
+	var by_type: Dictionary[String, Dictionary] = {}  # type -> {settlement: its Map3DHousePack}
 	for code: String in codes:
 		var packs := __packs_of(code, houses[code])
 		for type: String in packs:
@@ -296,31 +296,31 @@ func __fill(book: Dictionary, codes: Array, houses: Dictionary, shadows: bool) -
 	# At distant zooms most settlements are visible: one batch per type.
 	var joined := cam.distance > ctx.repo.bal("map3d_house_shadow_view_m") and codes.size() > 1
 	for type: String in by_type:
-		var packs: Dictionary = by_type[type]
-		if not __drawn.has(type): __drawn[type] = []
-		(__drawn[type] as Array).append_array(packs.values())
+		var packs: Dictionary[String, Map3DHousePack] = {}
+		packs.assign(by_type[type])
+		__drawn.append_array(packs.values())
 		if joined:
 			__show_batch(__joined_batch(book, type, packs, shadows), shadows)
 			continue
 		for code: String in packs:
-			__show_batch(__own_batch(book, type, code, packs[code], shadows), shadows)
+			__show_batch(__own_batch(book, code, packs[code], shadows), shadows)
 
 
-## Settlement `code`'s own batch of a type, filled when it is first asked for.
-func __own_batch(book: Dictionary, type: String, code: String, pack: Dictionary, shadows: bool) -> MultiMeshInstance3D:
-	var made: MultiMeshInstance3D = book.get(type + "|" + code)
+## Settlement `code`'s own batch of its houses `pack`, filled when it is first asked for.
+func __own_batch(book: Dictionary, code: String, pack: Map3DHousePack, shadows: bool) -> MultiMeshInstance3D:
+	var made: MultiMeshInstance3D = book.get(pack.type + "|" + code)
 	if made != null:
 		return made
-	made = __new_batch(book, type, code, shadows)
-	made.set_meta("tall_m", Map3DHouses.tall_of(pack["xf"], _aabbs[type]))
-	made.multimesh.instance_count = (pack["xf"] as Array).size()
-	made.multimesh.buffer = pack["buf"]
-	made.custom_aabb = __box_of(pack, type)
+	made = __new_batch(book, pack.type, code, shadows)
+	made.set_meta("tall_m", pack.tall(_aabbs[pack.type]))
+	made.multimesh.instance_count = pack.size()
+	made.multimesh.buffer = pack.buffer
+	made.custom_aabb = pack.box(_cull_aabbs[pack.type])
 	return made
 
 
 ## The one batch of a type for all of `packs`, filled again only when they are other settlements'.
-func __joined_batch(book: Dictionary, type: String, packs: Dictionary, shadows: bool) -> MultiMeshInstance3D:
+func __joined_batch(book: Dictionary, type: String, packs: Dictionary[String, Map3DHousePack], shadows: bool) -> MultiMeshInstance3D:
 	var node: MultiMeshInstance3D = book.get(type + "|")
 	if node == null:
 		node = __new_batch(book, type, "", shadows)
@@ -329,17 +329,15 @@ func __joined_batch(book: Dictionary, type: String, packs: Dictionary, shadows: 
 	if codes == node.get_meta("codes", []):
 		return node
 	node.set_meta("codes", codes)
-	var buffer := PackedFloat32Array()
-	var count := 0
-	for pack: Dictionary in packs.values():
-		buffer.append_array(pack["buf"])
-		count += (pack["xf"] as Array).size()
-	node.multimesh.instance_count = count
-	node.multimesh.buffer = buffer
+	var all := Map3DHousePack.new(type)
+	for code in packs:
+		all.append(packs[code])
+	node.multimesh.instance_count = all.size()
+	node.multimesh.buffer = all.buffer
 	if _cull_aabbs[type] != _aabbs[type]:  # the engine's own bounds know no motion
-		var box := __box_of(packs[codes[0]], type)
-		for pack: Dictionary in packs.values():
-			box = box.merge(__box_of(pack, type))
+		var box := packs[codes[0]].box(_cull_aabbs[type])
+		for code in packs:
+			box = box.merge(packs[code].box(_cull_aabbs[type]))
 		node.custom_aabb = box
 	return node
 
@@ -385,34 +383,28 @@ var _burg_pos: Dictionary = {}
 var _pos_of: Variant = null
 
 
-## {settlement: {type: Map3DHouses.pack's {buf, xf, picks}}} for the types it has: they never
-## change for a houses dictionary (refresh() forgets them when it is another, as does build()).
-var __packs: Dictionary = {}
+## Each settlement's packs, by the type of house (packs_of): they never change for a houses
+## dictionary (refresh() forgets them when it is another, as does build()).
+var __packs: Dictionary[String, Dictionary] = {}
 
 
-func __packs_of(code: String, rows: Array) -> Dictionary:
+func __packs_of(code: String, rows: Array) -> Dictionary[String, Map3DHousePack]:
 	if not __packs.has(code):
-		var by_type: Dictionary = {}
-		for h: Dictionary in rows:
-			if not _meshes.has(h["type"]): continue
-			if not by_type.has(h["type"]): by_type[h["type"]] = []
-			(by_type[h["type"]] as Array).append(h)
-		for type: String in by_type:
-			by_type[type] = packed(by_type[type], type)
-		__packs[code] = by_type
+		__packs[code] = packs_of(rows)
 	return __packs[code]
 
 
-## The box round a pack's houses, their motion included; kept on it.
-func __box_of(pack: Dictionary, type: String) -> AABB:
-	if not pack.has("box"):
-		pack["box"] = Map3DHouses.box_of(pack["xf"], _cull_aabbs[type])
-	return pack["box"]
-
-
-## Houses of one type seated on the ground and packed for a MultiMesh of mesh_of(type) (Map3DHouses.pack).
-func packed(rows: Array, type: String) -> Dictionary:
-	return Map3DHouses.pack(rows, _seat.bind(type), _wall_tints.size(), _roof_tints.size(), _trim_tints.size())
+## The houses of `rows`, of each type that has a mesh (mesh_of), seated on the ground and packed.
+func packs_of(rows: Array) -> Dictionary[String, Map3DHousePack]:
+	var of_type: Dictionary[String, Array] = {}
+	for h: Dictionary in rows:
+		if _meshes.has(h["type"]):
+			of_type.get_or_add(h["type"], []).append(h)
+	var out: Dictionary[String, Map3DHousePack] = {}
+	for type in of_type:
+		out[type] = Map3DHouses.pack(type, of_type[type], _seat.bind(type),
+			_wall_tints.size(), _roof_tints.size(), _trim_tints.size())
+	return out
 
 
 ## The mesh `type` is drawn in, with the tints and the weather on it; null when it has none.
@@ -487,9 +479,9 @@ func batch_ahead(usec: int) -> void:
 		var near := (_burg_pos[code] as Vector2).distance_to(_built_at) <= reach
 		var book := _instances if near else _far
 		var packs := __packs_of(code, _pos_of[code])
-		for type: String in packs:
+		for type in packs:
 			if not book.has(type + "|" + code):
-				__own_batch(book, type, code, packs[type], near).hide()
+				__own_batch(book, code, packs[type], near).hide()
 
 
 ## Instances per type, for the tests and the bench.
@@ -505,18 +497,19 @@ func counts() -> Dictionary:
 ## storage is missing), so a test reads here what was packed for it: refresh()'s own height lookup
 ## and yaw/scale maths, not a value the test supplied itself.
 func transforms_of(type: String) -> Array:
-	return __drawn_of(type, "xf")
+	var out: Array = []
+	for pack in __drawn:
+		if pack.type == type:
+			out.append_array(pack.transforms)
+	return out
 
 
 ## Test seam: the (wall, roof) variant of each instance of `type`, in transforms_of()'s order.
 func variants_of(type: String) -> Array:
-	return __drawn_of(type, "picks")
-
-
-func __drawn_of(type: String, what: String) -> Array:
 	var out: Array = []
-	for pack: Dictionary in __drawn.get(type, []):
-		out.append_array(pack[what])
+	for pack in __drawn:
+		if pack.type == type:
+			out.append_array(pack.variants())
 	return out
 
 
