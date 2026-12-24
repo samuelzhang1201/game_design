@@ -13,10 +13,13 @@ func test_release_crossing() -> void:
 
 
 func test_flight_time_from_distance() -> void:
-	var tune := {"speed_m": 50.0, "min_s": 1.0, "max_s": 3.0}
-	assert_almost_eq(Map3DVolley.flight_s(100.0, tune), 2.0, 1e-6)
-	assert_almost_eq(Map3DVolley.flight_s(10.0, tune), 1.0, 1e-6)
-	assert_almost_eq(Map3DVolley.flight_s(1000.0, tune), 3.0, 1e-6)
+	var flight := Map3DVolleyTune.Flight.new()
+	flight.speed_m = 50.0
+	flight.min_s = 1.0
+	flight.max_s = 3.0
+	assert_almost_eq(flight.seconds(100.0), 2.0, 1e-6)
+	assert_almost_eq(flight.seconds(10.0), 1.0, 1e-6)
+	assert_almost_eq(flight.seconds(1000.0), 3.0, 1e-6)
 
 
 func test_arc() -> void:
