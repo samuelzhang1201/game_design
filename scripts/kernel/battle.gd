@@ -152,6 +152,10 @@ class Conduct:
 	var inspire_cooldown: Dictionary = {}
 	var inspire_until: Dictionary = {}
 
+	## The tactics chosen so far; empty while none was offered.
+	func chosen() -> Dictionary:
+		return tactics if tactics != null else {}
+
 	func _always() -> Array[String]:
 		return []
 

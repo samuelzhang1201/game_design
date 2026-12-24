@@ -176,6 +176,8 @@ func _offer_battle_event(state: GameState, tx: Dictionary, id: int) -> Progress:
 	if offer.status == Progress.COMPLETE:
 		var event: Dictionary = offer.event
 		var battle := BattleSystem.battle_by_id(state, id)
+		if battle == null:
+			battle = Battle.new()
 		var journal: Dictionary = tx["journal"]
 		if not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == event.token):
 			journal["battles"].append({"kind": "battle_event", "battle_id": id,
@@ -490,6 +492,8 @@ func _resolve_legacy_day(state: GameState, _close_month := false) -> Day:
 			if offer.status == Progress.COMPLETE:
 				var event: Dictionary = offer.event
 				var battle := BattleSystem.battle_by_id(state, id)
+				if battle == null:
+					battle = Battle.new()
 				if not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == event.token):
 					journal["battles"].append({"kind": "battle_event", "battle_id": id,
 						"token": event.token, "event_id": event.event_id, "receipt": event.receipt.duplicate(true),

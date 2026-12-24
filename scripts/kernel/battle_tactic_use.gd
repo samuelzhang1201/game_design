@@ -9,7 +9,7 @@ const TASKS_LEFT: Array[String] = ["retreat", "pursue"]  ## the unit tasks a tac
 
 
 static func of(battle: Battle, code: String) -> String:
-	return String(battle.conduct.tactics.get(code, ""))
+	return String(battle.conduct.chosen().get(code, ""))
 
 
 ## The arm a unit's tactics are listed under: horse and archers by the share of its people, else
@@ -76,7 +76,7 @@ static func factor(repo: DataRepository, state: GameState, battle: Battle, code:
 ## strike: the nearest by file of the foe's front that is in a fight and has a side open.
 static func rides(repo: DataRepository, state: GameState, battle: Battle) -> Dictionary:
 	var out := {}
-	for code: String in battle.conduct.tactics:
+	for code: String in battle.conduct.chosen():
 		var cell := BattleLines.cell_of(battle, code)
 		if not code in battle.att + battle.def or cell.is_empty() or int(cell["line"]) != BattleCells.SECOND \
 				or not repo.battle_tactics[of(battle, code)]["needs_open_side"]:
@@ -133,6 +133,6 @@ static func __open_foe(repo: DataRepository, state: GameState, battle: Battle, c
 ## Per mille of its strength each unit of `battle` keeps while a foe strikes its flank, by its tactic.
 static func flanked(repo: DataRepository, battle: Battle) -> Dictionary:
 	var out := {}
-	for code: String in battle.conduct.tactics:
+	for code: String in battle.conduct.chosen():
 		out[code] = BattleTactics.flanked_permille(repo, of(battle, code))
 	return out

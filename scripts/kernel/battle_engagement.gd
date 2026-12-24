@@ -9,8 +9,8 @@ extends RefCounted
 static func leaving(state: GameState, battle: Battle, code: String) -> bool:
 	var entry := Units.record(state, code)
 	var tie := entry.tie if entry != null else Regiment.BattleTie.new()
-	return tie.battle_retreat or tie.disengaging != 0 or battle.flight.broken.has(code) \
-		or BattleOrders.kind(battle, BattleRules.side_of(battle, code)) == "retreat"
+	return tie.battle_retreat or tie.disengaging != 0 or (battle != null and (battle.flight.broken.has(code) \
+		or BattleOrders.kind(battle, BattleRules.side_of(battle, code)) == "retreat"))
 
 
 static func side_leaves(state: GameState, battle: Battle, side: String) -> bool:

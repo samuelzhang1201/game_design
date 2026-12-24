@@ -156,6 +156,8 @@ static func legal_actions(repo: DataRepository, state: GameState, battle_id: int
 	return actions
 
 static func side_of(battle: Battle, code: String) -> String:
+	if battle == null:
+		return ""
 	for side: String in BattleSystem.SIDES:
 		if code in battle.units(side):
 			return side

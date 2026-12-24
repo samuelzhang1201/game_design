@@ -133,7 +133,7 @@ static func __front(battle: Battle, side: String) -> Array:
 ## opposite, any of the foe's front has.
 static func __side_open(battle: Battle, code: String) -> bool:
 	var opposite := BattleLines.opposite(battle, code)
-	var foes: Array = [opposite] if opposite != "" else battle["def" if code in battle.att else "att"]
+	var foes: Array = [opposite] if opposite != "" else battle.units("def" if code in battle.att else "att")
 	return foes.any(func(foe: String) -> bool: return BattleLines.open_side(battle, foe))
 
 

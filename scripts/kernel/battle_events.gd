@@ -212,8 +212,6 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 		entry.morale = clampi(before + int(row.morale), 0, 100)
 		effects.append({"unit": unit, "metric": "morale", "delta": entry.morale - before, "reason": reason})
 	if int(row.power_permille) != 1000 or row.effect == "charge":
-		if battle.happenings.event_modifiers.is_empty():
-			battle.happenings.event_modifiers = []
 		battle.happenings.event_modifiers.append({"token": token, "unit": unit, "until_day": state.absolute_day() + int(row.duration_days) - 1,
 			"permille": int(row.power_permille), "exposure_permille": 1000 + int(row.amount) if row.effect == "charge" else 1000, "reason": reason})
 	_apply_special(repo, state, battle, event, row, effects)

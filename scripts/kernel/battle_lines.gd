@@ -59,7 +59,7 @@ static func __unplaced(battle: Battle, units: Array[String]) -> String:
 
 ## The cell `code` holds, `{line, file}`; {} when it waits off the field.
 static func cell_of(battle: Battle, code: String) -> Dictionary:
-	return battle.ground.cells.get(code, {})
+	return battle.ground.cells.get(code, {}) if battle != null else {}
 
 
 ## The unit of `side` holding a cell, "" when it is empty.

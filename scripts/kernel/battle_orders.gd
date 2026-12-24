@@ -118,7 +118,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 	var why := refusal(repo, state, order)
 	var live := BattleSystem.battle_by_id(state, int(order["battle_id"]))
 	for code: String in record.get("targets", []):
-		if not code in live.units(String(order["side"])):
+		if live == null or not code in live.units(String(order["side"])):
 			why = Msg.make("order.refused.warrant_named_army_left")
 	if not Msg.is_ok(why):
 		return invalidate(repo, state, id, why)

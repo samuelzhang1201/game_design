@@ -209,7 +209,7 @@ static func recover_month(repo: DataRepository, state: GameState) -> void:
 		var restored := wound_recovery(repo, wounded_count(repo, state, code))
 		if restored > 0:
 			var battle := BattleSystem.battle_of(state, code)
-			if not (battle.pending_round as Dictionary).is_empty(): continue
+			if battle != null and not battle.pending_round.is_empty(): continue
 			var result := MilitaryRoster.transfer_units(repo, state, "recovery:%d:%s" % [state.tick, code],
 				[MenMove.OfUnit.new(code, "wounded", "fit", restored)], Msg.make("army.personnel.wound_recovery", {"regiment": code}))
 			if result.has("error"): continue
