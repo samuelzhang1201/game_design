@@ -175,6 +175,57 @@ jobs:
           cd build
           ./bkw.exe --headless --quit-after 400 2>&1 | tee start.txt
           if grep -E '^(SCRIPT |USER )?ERROR' start.txt | grep -v 'at exit'; then exit 1; fi
+      - name: Start it in its window
+        shell: pwsh
+        run: |
+          # There is no graphics card here: Windows draws Direct3D 12 with the processor, about
+          # one frame a second. The title stands before a wall of planks until its map is loaded.
+          # The planks are brown and the map has a sea, so blue on the screen says it is there.
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = [System.Drawing.Bitmap]::new($screen.Width, $screen.Height)
+          $game = Start-Process build/bkw.exe '--audio-driver', 'Dummy' -PassThru -RedirectStandardOutput window.txt -RedirectStandardError errors.txt
+          $null = $game.Handle  # without it, PowerShell forgets the exit code
+          $until = (Get-Date).AddMinutes(6)
+          $blue = 0
+          while ($blue -lt 0.1 -and (Get-Date) -lt $until -and -not $game.HasExited) {
+            Start-Sleep 10
+            $game.Refresh()
+            if ($game.HasExited -or $game.MainWindowHandle -eq 0) { continue }
+            [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
+            $picture.Save("$PWD/title.png")
+            $points = 0
+            $of_blue = 0
+            for ($x = 8; $x -lt $screen.Width; $x += 16) {
+              for ($y = 8; $y -lt $screen.Height; $y += 16) {
+                $points += 1
+                $colour = $picture.GetPixel($x, $y)
+                if ($colour.B - $colour.R -gt 15) { $of_blue += 1 }
+              }
+            }
+            $blue = $of_blue / $points
+            "{0:HH:mm:ss} blue {1:P0}" -f (Get-Date), $blue
+          }
+          $ended_early = $game.HasExited
+          if (-not $ended_early) {
+            $null = $game.CloseMainWindow()
+            if (-not $game.WaitForExit(120000)) { $game.Kill(); "The window did not close." }
+          }
+          $log = Get-Content window.txt, errors.txt | Select-Object -Unique
+          $log
+          # What the engine says of its own clean-up, after the window has closed, is no error of the game.
+          $errors = $log | Where-Object { $_ -match '^(SCRIPT |USER )?ERROR' -and $_ -notmatch 'at exit|never freed' }
+          if ($ended_early) { throw "The game ended by itself, with code $($game.ExitCode)." }
+          if ($blue -lt 0.1) { throw "The title came without its map: see title.png." }
+          if ($game.ExitCode -ne 0) { throw "The game closed with code $($game.ExitCode)." }
+          if (-not ($log -match '^D3D12 .*Forward\+')) { throw "The game did not draw with Direct3D 12." }
+          if ($errors) { throw "Errors in the log: $errors" }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: title-windows
+          path: title.png
+          retention-days: 7
 
   macos:
     needs: build
