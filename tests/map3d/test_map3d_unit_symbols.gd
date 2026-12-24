@@ -551,6 +551,29 @@ func test_symbol_ink_is_retained_while_projection_moves() -> void:
 	assert_true(ink.is_queued_for_deletion(), "military off removes retained commands")
 
 
+## A symbol stands on its unit's ground as the camera sees it now, and goes with the unit when it moves on the same day.
+func test_a_symbol_stands_on_its_units_ground_after_a_pan_and_after_a_move() -> void:
+	var view := _view()
+	var ctx := view._ctx
+	var st := ctx.game.state()
+	var stands := func(what: String) -> void:
+		for m: Map3DSymbolMarker in view._hud.armies().markers():
+			var spots := m.codes.map(func(code: String) -> Vector2:
+				return ctx.cam.project(ctx.ground_of_pack(ArmyRoute.position_of(ctx.repo, st, Units.row(ctx.repo, code, st)))))
+			assert_true(spots.any(func(at: Vector2) -> bool: return at.is_equal_approx(m.anchor)), what)
+	var target := ctx.to_pack(ctx.cam.target)
+	view.look_at_pack(target, 2000)
+	assert_gt(view._hud.armies().markers().size(), 0)
+	stands.call("where the view opens")
+	view.look_at_pack(target + Vector2(1, 0), 2000)
+	stands.call("after a pan")
+	view.look_at_pack(target, 2300)
+	stands.call("after a zoom")
+	var code: String = _own_codes(view)[0]
+	Play.place(ctx.repo, st, code, ArmyRoute.pack_to_metres(ctx.repo, target) + Vector2i(150, 0), ArmySystem.ORDER_STANDBY)
+	stands.call("after a move on the same day")
+
+
 func test_standing_units_do_not_build_march_route_origins() -> void:
 	var view := _view()
 	var st := view.context().game.state()
