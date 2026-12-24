@@ -71,10 +71,9 @@ static func ensure_parties(battle: Dictionary) -> void:
 
 ## Every agreement the battle carries: its own, then each absorbed source's (in id order).
 static func _agreements(battle: Dictionary) -> Array:
-	ensure_parties(battle)
 	var out: Array = []
 	if battle.has("parley"):
-		out.append(battle["parley"])
+		out.append(__with_parties(battle))
 	var ids: Array = (battle.get("sources", {}) as Dictionary).keys()
 	ids.sort()
 	for id: Variant in ids:
@@ -82,6 +81,17 @@ static func _agreements(battle: Dictionary) -> Array:
 		if not parley.is_empty():
 			out.append(parley)
 	return out
+
+
+## The battle's own agreement with its parties named. It is read, never written: a parley saved
+## without them is filled by the next writer of the battle (ensure_parties).
+static func __with_parties(battle: Dictionary) -> Dictionary:
+	var parley: Dictionary = battle["parley"]
+	if parley.is_empty() or parley.has("parties"):
+		return parley
+	var named := {"parley": parley.duplicate(), "att": battle.get("att", []), "def": battle.get("def", [])}
+	ensure_parties(named)
+	return named["parley"]
 
 
 ## True when an agreement that sets `clause` to `policy` binds one of `members`. With a `target` the target
