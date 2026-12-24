@@ -7400,7 +7400,7 @@ msgid "data.chapter_choice.c0_36k.refuse.label"
 msgstr "Take your candle, and go home"
 
 msgid "data.chapter_choice.c0_37.home.effects.2"
-msgstr "nobody was left in it but him"
+msgstr "his party had come to nothing"
 
 msgid "data.chapter_choice.c0_37.home.effects.3"
 msgstr "he went home, and shut his gate"
@@ -7415,7 +7415,7 @@ msgid "data.chapter_choice.c0_37.home.label"
 msgstr "Go home, and stay there"
 
 msgid "data.chapter_choice.c0_37.stay.effects.2"
-msgstr "nobody was left in it but him"
+msgstr "his party had come to nothing"
 
 msgid "data.chapter_choice.c0_37.stay.effects.3"
 msgstr "nobody looks to him any longer before they speak"
@@ -7430,7 +7430,7 @@ msgid "data.chapter_choice.c0_37.stay.label"
 msgstr "Stay at court, where I can see you"
 
 msgid "data.chapter_choice.c0_37.work.effects.2"
-msgstr "nobody was left in it but him"
+msgstr "his party had come to nothing"
 
 msgid "data.chapter_choice.c0_37.work.effects.3"
 msgstr "stone and masons for the valley road"
@@ -7448,7 +7448,7 @@ msgid "data.chapter_choice.c0_37.work.label"
 msgstr "There are bridges down on the valley road"
 
 msgid "data.chapter_choice.c0_37s.home.effects.2"
-msgstr "nobody was left in it but him"
+msgstr "his party had come to nothing"
 
 msgid "data.chapter_choice.c0_37s.home.effects.3"
 msgstr "he went home, and shut his gate"
@@ -7463,7 +7463,7 @@ msgid "data.chapter_choice.c0_37s.home.label"
 msgstr "Go home, and stay there"
 
 msgid "data.chapter_choice.c0_37s.stay.effects.2"
-msgstr "nobody was left in it but him"
+msgstr "his party had come to nothing"
 
 msgid "data.chapter_choice.c0_37s.stay.effects.3"
 msgstr "nobody looks to him any longer before they speak"
@@ -7478,7 +7478,7 @@ msgid "data.chapter_choice.c0_37s.stay.label"
 msgstr "Stay at court, where I can see you"
 
 msgid "data.chapter_choice.c0_37s.work.effects.2"
-msgstr "nobody was left in it but him"
+msgstr "his party had come to nothing"
 
 msgid "data.chapter_choice.c0_37s.work.effects.3"
 msgstr "stone and masons for the valley road"

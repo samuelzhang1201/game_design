@@ -7131,7 +7131,7 @@ msgid "data.chapter_choice.c0_36k.refuse.label"
 msgstr "拿上你的蜡烛，回家去"
 
 msgid "data.chapter_choice.c0_37.home.effects.2"
-msgstr "里头只剩下他自己"
+msgstr "他这一党已经名存实亡"
 
 msgid "data.chapter_choice.c0_37.home.effects.3"
 msgstr "他回了家，关上了大门"
@@ -7146,7 +7146,7 @@ msgid "data.chapter_choice.c0_37.home.label"
 msgstr "回家去，就待在那里"
 
 msgid "data.chapter_choice.c0_37.stay.effects.2"
-msgstr "里头只剩下他自己"
+msgstr "他这一党已经名存实亡"
 
 msgid "data.chapter_choice.c0_37.stay.effects.3"
 msgstr "再没有人开口之前先看他一眼"
@@ -7161,7 +7161,7 @@ msgid "data.chapter_choice.c0_37.stay.label"
 msgstr "留在宫廷，留在我看得见的地方"
 
 msgid "data.chapter_choice.c0_37.work.effects.2"
-msgstr "里头只剩下他自己"
+msgstr "他这一党已经名存实亡"
 
 msgid "data.chapter_choice.c0_37.work.effects.3"
 msgstr "河谷大路的石料和石匠"
@@ -7179,7 +7179,7 @@ msgid "data.chapter_choice.c0_37.work.label"
 msgstr "河谷大路上有几座桥塌了"
 
 msgid "data.chapter_choice.c0_37s.home.effects.2"
-msgstr "里头只剩下他自己"
+msgstr "他这一党已经名存实亡"
 
 msgid "data.chapter_choice.c0_37s.home.effects.3"
 msgstr "他回了家，关上了大门"
@@ -7194,7 +7194,7 @@ msgid "data.chapter_choice.c0_37s.home.label"
 msgstr "回家去，就待在那里"
 
 msgid "data.chapter_choice.c0_37s.stay.effects.2"
-msgstr "里头只剩下他自己"
+msgstr "他这一党已经名存实亡"
 
 msgid "data.chapter_choice.c0_37s.stay.effects.3"
 msgstr "再没有人开口之前先看他一眼"
@@ -7209,7 +7209,7 @@ msgid "data.chapter_choice.c0_37s.stay.label"
 msgstr "留在宫廷，留在我看得见的地方"
 
 msgid "data.chapter_choice.c0_37s.work.effects.2"
-msgstr "里头只剩下他自己"
+msgstr "他这一党已经名存实亡"
 
 msgid "data.chapter_choice.c0_37s.work.effects.3"
 msgstr "河谷大路的石料和石匠"
