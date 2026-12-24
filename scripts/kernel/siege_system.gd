@@ -521,7 +521,7 @@ static func _take(repo: DataRepository, state: GameState, town: String, attacker
 
 
 ## What a capture gives the crown, once per occupation
-## (GameState.town_takes {town, day}, the occupation's day):
+## (GameState.town_takes, a TownTake of the town and the occupation's day):
 ##  - the council: each seat +round(battle_victory_opinion x (1 + w)), w the
 ##    OpinionDrift.weight of TOWN_TAKEN (the mirror of DefeatSystem's loss), so
 ##    0..2 x base and never a loss; reason "took <town> from <realm> (supports,
@@ -536,10 +536,10 @@ static func occupation_gains(repo: DataRepository, state: GameState, town: Strin
 		month: int) -> Dictionary:
 	var none := {"opinion": [], "sack": 0}
 	var occ: Occupation = state.occupations.get(town)
-	var key := {"town": town, "day": occ.day if occ != null else state.absolute_day()}
-	if key in state.town_takes:
+	var day := occ.day if occ != null else state.absolute_day()
+	if state.town_takes.any(func(t: TownTake) -> bool: return t.is_of(town, day)):
 		return none
-	state.town_takes.append(key)
+	state.town_takes.append(TownTake.make(town, day))
 	return {"opinion": _council_gain(repo, state, town, repo.resolve_realm(defender)),
 		"sack": _sack(repo, state, town, units, month)}
 

@@ -111,7 +111,7 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 	if c.begins_with("town_lost="):
 		# town_lost=<host role>: one of them took a town of the crown's, held still or not
 		var takers := EnemyAi.hosts_in(data, state, c.substr(10))
-		return state.town_losses.any(func(l: Dictionary) -> bool: return String(l["host"]) in takers)
+		return state.town_losses.any(func(l: TownLoss) -> bool: return l.host in takers)
 	if c.begins_with("town_held="):
 		# town_held=<host role>: a town one of them took is still the enemy's
 		var holders := EnemyAi.hosts_in(data, state, c.substr(10))
