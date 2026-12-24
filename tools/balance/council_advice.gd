@@ -46,10 +46,10 @@ func __reign(player: Policies, policy: String, months: int, seed_value: int) -> 
 	var month := 0
 	while month < months:
 		var day := player.play_day()
-		if String(day["status"]) != "complete":
+		if day.status != Progress.COMPLETE:
 			print("%s,stopped on day %d: %s" % [policy, player.state().absolute_day(), day])
 			return
-		if bool(day.get("ticked", false)):
+		if day.ticked:
 			month += 1
 			var report := player.kernel.current_report
 			var concerns: Array = report.concerns.map(func(c: Dictionary) -> String:
