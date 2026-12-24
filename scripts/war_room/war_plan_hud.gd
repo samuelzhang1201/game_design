@@ -38,8 +38,11 @@ var _orders_look: WarPlanDraw
 var _gold := Color.GOLD
 var _road_w := 6.0
 var _road_dash := 16.0
-var _slope: Array = []   # barrier bars where the ground is too steep to climb: [{a, b, hatches}] screen px
-var _slope_look: Dictionary = {}   # {colour, width}
+var _slope: Array[WarSlopeBars.Bar] = []   # barrier bars where the ground is too steep to climb, screen px
+var _slope_colour := Color.WHITE
+var _slope_w := 4.0
+var _hatch_gap := 6.0
+var _hatch_len := 6.0
 
 
 func show_live(ink: WarPlanInk, look: WarPlanDraw, handles: PackedVector2Array, chalk: Color, handle_r: float,
@@ -84,17 +87,21 @@ func show_orders(ink: WarPlanInk, look: WarPlanDraw) -> void:
 
 ## Barrier bars across the marches where the ground is too steep for a column
 ## (WarSlopeBars): each a bar with hachure ticks,
-## over every crayon, the pending one too. `look`: {colour, width}. Empty clears.
-func show_slope(bars: Array, look: Dictionary) -> void:
+## over every crayon, the pending one too; `width`, `hatch_gap` and `hatch_len`
+## in screen px. Empty clears.
+func show_slope(bars: Array[WarSlopeBars.Bar], colour: Color, width: float, hatch_gap: float, hatch_len: float) -> void:
 	if bars.is_empty() and _slope.is_empty():
 		return
 	_slope = bars
-	_slope_look = look
+	_slope_colour = colour
+	_slope_w = width
+	_hatch_gap = hatch_gap
+	_hatch_len = hatch_len
 	queue_redraw()
 
 
 ## The barrier bars drawn now (tests read them).
-func slope_bars() -> Array:
+func slope_bars() -> Array[WarSlopeBars.Bar]:
 	return _slope
 
 
@@ -169,17 +176,12 @@ func _draw() -> void:
 
 
 func _draw_slope() -> void:
-	if _slope.is_empty() or _slope_look.is_empty():
-		return
-	var col: Color = _slope_look["colour"]
-	var w := float(_slope_look["width"])
-	for bar: Dictionary in _slope:
-		var a: Vector2 = bar["a"]
-		var b: Vector2 = bar["b"]
-		for h: Array in bar["hatches"]:
-			draw_line(h[0], h[1], col, maxf(1.5, w * 0.4), true)
-		draw_line(a, b, col.darkened(0.45), w + 2.0, true)
-		draw_line(a, b, col, w, true)
+	for bar in _slope:
+		var ticks := bar.hatches(_hatch_gap, _hatch_len)
+		for i in range(0, ticks.size(), 2):
+			draw_line(ticks[i], ticks[i + 1], _slope_colour, maxf(1.5, _slope_w * 0.4), true)
+		draw_line(bar.a, bar.b, _slope_colour.darkened(0.45), _slope_w + 2.0, true)
+		draw_line(bar.a, bar.b, _slope_colour, _slope_w, true)
 
 
 ## The named exit: a small arrowhead at the sheet's edge pointing off it, and
