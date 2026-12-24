@@ -54,9 +54,9 @@ func _order(p: MapDetailPanel, code: String) -> Button:
 func _owe(gold: int) -> void:
 	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["unpaid"] = gold)
 
-func _report(facts: Array, column := "truth") -> void:
+func _report(facts: Array[Missive.Fact], column := "truth") -> void:
 	session.fixture(func(s: GameState) -> void:
-		MissiveLog.add(session.kernel.data, s, MissiveLog.make("dues", column, 5,
+		MissiveLog.add(session.kernel.data, s, Missive.new("dues", column, 5,
 			MapTarget.province("maldock").placed(Vector2.ZERO), Msg.make("letter.title.dues"), facts)))
 
 
@@ -279,8 +279,8 @@ func test_a_reported_purse_shows_its_day_and_its_month() -> void:
 	var p := await _panel()
 	var change := int(RealmEconomy.purses(session.kernel.data, _state())["houses"][HOUSE]["change"])
 	var month := Words.say(session.kernel.data, null, "card.signed", {"figure_signed": change}) + " gold a month"
-	for case: Array in [[MissiveLog.exact("purse@" + HOUSE, "x", 2140), "2,140"],
-			[MissiveLog.span("purse@" + HOUSE, "x", 1200, 1800), "≈ 1,200–1,800"]]:
+	for case: Array in [[Missive.Exact.new("purse@" + HOUSE, "x", 2140), "2,140"],
+			[Missive.Span.new("purse@" + HOUSE, "x", 1200, 1800), "≈ 1,200–1,800"]]:
 		_report([case[0]])
 		p.show_house(HOUSE)
 		await wait_process_frames(1)
@@ -295,7 +295,7 @@ func test_a_reported_purse_shows_its_day_and_its_month() -> void:
 func test_a_reported_purse_says_how_far_it_is_to_be_believed() -> void:
 	var p := await _panel()
 	for column: String in ["truth", "rumour", "credible"]:
-		_report([MissiveLog.span("purse@" + HOUSE, "x", 1200, 1800)], column)
+		_report([Missive.Span.new("purse@" + HOUSE, "x", 1200, 1800)], column)
 		p.show_house(HOUSE)
 		await wait_process_frames(1)
 		assert_string_ends_with(_value(p, "purse"), "as of Spring 5, Year 1 · " + Words.word("ui.missive.column", column))
@@ -516,7 +516,7 @@ func test_any_other_card_forgets_the_house() -> void:
 func test_the_page_fits_the_left_column() -> void:
 	var p := await _panel()
 	_owe(12345)
-	_report([MissiveLog.span("purse@" + HOUSE, "x", 112000, 118000)])
+	_report([Missive.Span.new("purse@" + HOUSE, "x", 112000, 118000)])
 	session.fixture(func(s: GameState) -> void:
 		HouseContract.remember(session.kernel.data, s, HOUSE, -5, Msg.make("house.reason.undefended")))
 	p.show_house(HOUSE)

@@ -210,15 +210,12 @@ func test_a_spy_sent_to_a_town_answers_its_card() -> void:
 		if reports.is_empty():
 			return
 		var m := MissiveLog.find(s, int(reports[0]["missive"]))
-		var town_people: Dictionary = {}
-		for f: Dictionary in m["facts"]:
-			if String(f["key"]) == "town_people":
-				town_people = f
-		assert_false(town_people.is_empty(), "a report from a town's cell carries the town's people")
+		var town_people := m.fact("town_people")
+		assert_not_null(town_people, "a report from a town's cell carries the town's people")
 		var card: Dictionary = Words.worded(repo, s, MapCards.burg_card(repo, s, code))
 		var row: Dictionary = (card["intel"] as Array).filter(
 			func(r: Dictionary) -> bool: return String(r["label"]) == "People")[0]
-		assert_eq(Words.text(repo, s, row["text"]), Words.text(repo, s, Intel.text_of(town_people)), "the card reads the town's own estimate")
+		assert_eq(Words.text(repo, s, row["text"]), Words.text(repo, s, town_people.told()), "the card reads the town's own estimate")
 		assert_string_contains(String(row["tag"]), "spy")
 		assert_false(_leaks(_texts(card), int(float(b.get("population", 0)))), "still no true figure")
 		return
@@ -300,13 +297,12 @@ func test_the_cards_output_is_the_chief_good_the_spy_reports() -> void:
 	var at := MapTerrain.cell_center(repo, repo.cells[cell])
 	var m := SpySystem.report(repo, s, at, 1000, 0)
 	MissiveLog.add(repo, s, m)
-	var said: Dictionary = (m["facts"] as Array).filter(
-		func(f: Dictionary) -> bool: return String(f["key"]) == "output")[0]
-	assert_eq(Words.text(repo, s, said["label"]), label, "the report names the same good")
-	assert_true(int(said["lo"]) <= int(chief["units"]) and int(chief["units"]) <= int(said["hi"]),
+	var said := m.fact("output") as Missive.Span
+	assert_eq(Words.text(repo, s, said.label), label, "the report names the same good")
+	assert_true(said.lo <= int(chief["units"]) and int(chief["units"]) <= said.hi,
 		"the estimate brackets the chief good's units")
 	rows = (MapCards.manor_card(repo, s, cell)["intel"] as Array).filter(
 		func(r: Dictionary) -> bool: return Words.text(repo, s, r["label"]) == label)
 	assert_eq(rows.size(), 1)
 	if not rows.is_empty():
-		assert_eq(Words.text(repo, s, rows[0]["text"]), Words.text(repo, s, Intel.text_of(said)), "the card shows the report's estimate")
+		assert_eq(Words.text(repo, s, rows[0]["text"]), Words.text(repo, s, said.told()), "the card shows the report's estimate")

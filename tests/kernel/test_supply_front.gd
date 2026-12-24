@@ -234,8 +234,8 @@ func test_the_cards_the_slip_and_the_news_say_it_plainly() -> void:
 	var said := "The supply line of %s from %s is broken: the town now lies on the frontier side of the column — choose a supply town behind it" % [reg, label]
 	assert_eq(Array(Words.each(repo, s, SupplyLines.news(repo, s, ev))), [said])
 	var letter := MissiveWriter.supply_dispatch(repo, s, _of(ev, "front"))
-	assert_eq(Words.text(repo, s, letter["facts"][0]["label"]), "Line broken")
-	assert_eq(Words.text(repo, s, letter["facts"][0]["text"]), said + ".")
+	assert_eq(Words.text(repo, s, letter.facts[0].label), "Line broken")
+	assert_eq(Words.text(repo, s, letter.facts[0].told()), said + ".")
 	_place(3.5)
 	ev = SupplyLines.day_step(repo, s)
 	assert_eq(Array(Words.each(repo, s, SupplyLines.news(repo, s, ev))),

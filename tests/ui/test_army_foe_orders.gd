@@ -140,9 +140,9 @@ func test_the_news_and_a_letter_say_why_an_attack_ended() -> void:
 		Units.row(data, _foe, session.kernel.state)["label"]]
 	var news := DayNews.lines(data, session.kernel.state, out).map(func(m: Dictionary) -> String: return Words.text(data, session.kernel.state, m))
 	assert_true(news.any(func(line: String) -> bool: return line.contains(why)), str(news))
-	var letters := session.kernel.state.missives.filter(func(m: Dictionary) -> bool: return Msg.key_of(m["title"]) == "letter.title.attack_ended")
+	var letters := session.kernel.state.missives.filter(func(m: Missive) -> bool: return Msg.key_of(m.title) == "letter.title.attack_ended")
 	assert_eq(letters.size(), 1)
-	assert_string_contains(Words.text(data, session.kernel.state, letters[0]["facts"][0]["text"]), why)
+	assert_string_contains(Words.text(data, session.kernel.state, letters[0].facts[0].told()), why)
 
 
 ## A town's militia leaves the roster when it is gone: what is written of it never shows its code.

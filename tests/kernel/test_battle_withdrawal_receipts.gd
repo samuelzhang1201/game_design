@@ -57,7 +57,7 @@ func test_partial_withdrawal_without_an_attack_has_one_public_receipt() -> void:
 	assert_eq(SaveLoad.state_hash(saved), SaveLoad.state_hash(f.state))
 	assert_eq(f.battle.book.report_events, events, "the saved journal carries the receipt")
 	var letter := MissiveWriter.battle_report(f.repo, f.state, events)
-	assert_eq((letter.get("facts", []) as Array).size(), 1, "the public letter reports departure, not combat")
+	assert_eq(letter.facts.size(), 1, "the public letter reports departure, not combat")
 	var twin := Scenario.roundtrip(f.state)
 	assert_eq(SaveLoad.state_hash(twin), SaveLoad.state_hash(f.state))
 	assert_eq(BattleSystem.step_battle(f.repo, twin, int(f.battle.id)).events, [], "JSON retry cannot duplicate it")

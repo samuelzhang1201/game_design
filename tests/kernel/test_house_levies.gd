@@ -824,7 +824,7 @@ func test_a_crown_regiment_standing_outside_its_new_houses_land_serves_too() -> 
 	assert_true(HouseLevies.is_kings(data, s, code))
 
 func _free_days_letters() -> Array:
-	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "free_days")
+	return s.missives.filter(func(m: Missive) -> bool: return m.kind == "free_days")
 
 func test_the_marshal_writes_once_when_a_houses_free_days_run_low() -> void:
 	var warn := int(data.bal("house_free_days_warn"))
@@ -838,10 +838,10 @@ func test_the_marshal_writes_once_when_a_houses_free_days_run_low() -> void:
 	var letters := _free_days_letters()
 	assert_eq(letters.size(), 1, "the fewest left reaches the warning")
 	var facts: Dictionary = {}
-	for f: Dictionary in letters[0]["facts"]:
-		facts[String(f["key"])] = f
-	assert_eq(int(facts["free_days@Harrow"]["exact"]), warn)
-	assert_eq(int(facts["regiments@Harrow"]["exact"]), 2)
+	for f: Missive.Fact in letters[0].facts:
+		facts[f.key] = f
+	assert_eq((facts["free_days@Harrow"] as Missive.Exact).exact, warn)
+	assert_eq((facts["regiments@Harrow"] as Missive.Exact).exact, 2)
 	for i in 3:
 		_next_day()
 		HouseLevies.step_day(data, s)
@@ -870,7 +870,7 @@ func test_the_marshal_writes_for_a_crown_column_put_into_a_houses_service() -> v
 		HouseLevies.step_day(data, s)
 	var letters := _free_days_letters()
 	assert_eq(letters.size(), 1, "once")
-	assert_eq(int((letters[0]["facts"] as Array)[0]["exact"]), warn)
+	assert_eq((letters[0].facts[0] as Missive.Exact).exact, warn)
 
 func test_a_regiment_not_yet_come_raises_no_free_days_letter() -> void:
 	_serving(s.absolute_day() + 5, 1)

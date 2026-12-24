@@ -268,7 +268,7 @@ func test_the_card_says_decree_not_stand_and_no_receipt_is_filed() -> void:
 	s.missives = []
 	assert_eq(String(CourierSystem.deliver(repo, s, c)["type"]), "delivered")
 	assert_eq(String(CourierSystem.deliver(repo, s, c)["type"]), "stale")
-	assert_true(s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "receipt").is_empty(),
+	assert_true(s.missives.filter(func(m: Missive) -> bool: return m.kind == "receipt").is_empty(),
 		"no receipt for a decree's courier")
 	var u_sent := LawSystem.decree(repo, s, "plunder", "allow")
 	var unit: Array = u_sent.filter(func(x: Dictionary) -> bool: return not String(x["target"]).begins_with("town:"))

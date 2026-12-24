@@ -113,16 +113,16 @@ func test_the_march_batch_is_one_courier_one_fee() -> void:
 	assert_eq(ArmyStores.carry_of(repo, s.regiments[code]), 10)
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_MARCH)
 	assert_eq(int(s.regiments[code].order_id), c.id)
-	var receipts: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "receipt")
+	var receipts: Array = s.missives.filter(func(m: Missive) -> bool: return m.kind == "receipt")
 	assert_eq(receipts.size(), 1, "one receipt")
 	var r: Dictionary = receipts[0]
-	assert_eq(String(r["column"]), "truth")
-	var said: Array = (r["facts"] as Array).filter(func(f: Dictionary) -> bool: return Words.text(repo, s, f["label"]) == "Orders") \
-		.map(func(f: Dictionary) -> String: return Words.text(repo, s, f["text"]))
+	assert_eq(r.column, "truth")
+	var said: Array = r.facts.filter(func(f: Missive.Fact) -> bool: return Words.text(repo, s, f.label) == "Orders") \
+		.map(func(f: Missive.Fact) -> String: return Words.text(repo, s, f.told()))
 	assert_eq(said, ["Supply from %s at 1.0×" % String(repo.burgs[town]["label"]), "Carry 10 days", "March"])
 	var letter := MissiveWriter.supply_dispatch(repo, s, SupplyLines.set_out_events(events))
-	assert_eq(String(letter["column"]), "truth")
-	assert_string_contains(Words.text(repo, s, letter["facts"][0]["text"]), "set out from %s" % String(repo.burgs[town]["label"]))
+	assert_eq(letter.column, "truth")
+	assert_string_contains(Words.text(repo, s, letter.facts[0].told()), "set out from %s" % String(repo.burgs[town]["label"]))
 
 
 func test_a_courier_on_the_road_takes_no_more_orders() -> void:

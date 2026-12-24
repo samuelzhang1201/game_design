@@ -150,5 +150,5 @@ func test_a_garrison_never_sets_out() -> void:
 func test_the_crown_is_told_it_goes_on() -> void:
 	var s := _taken()
 	var letter := MissiveWriter.host_news(repo, s, _think_after(s, HOLD_DAYS))
-	assert_false(letter.is_empty())
+	assert_not_null(letter)
 	assert_string_contains(JSON.stringify(letter), "host_news_moves_on")

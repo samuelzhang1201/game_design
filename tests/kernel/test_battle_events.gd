@@ -381,9 +381,9 @@ func test_a_day_whose_events_carry_no_place_is_reported_from_the_battle() -> voi
 			continue
 		var place := Words.text(f.repo, state, BattleSystem.place_label(f.repo, state, f.battle.town, f.battle.at()))
 		assert_ne(place, "")
-		var letter: Dictionary = state.missives[0]
+		var letter: Missive = state.missives[0]
 		assert_eq(Words.text(f.repo, state, letter.title), "Field report: " + place)
-		assert_string_ends_with(Words.text(f.repo, state, letter.facts[0].text), " joined the attackers at %s." % place)
+		assert_string_ends_with(Words.text(f.repo, state, letter.facts[0].told()), " joined the attackers at %s." % place)
 
 func test_report_rides_two_real_days_and_json_resume_does_not_publish_early() -> void:
 	var f := _fixture()
@@ -399,7 +399,7 @@ func test_report_rides_two_real_days_and_json_resume_does_not_publish_early() ->
 	f.repo.road_speed.sea = 1000
 	var token := "two-day-report"
 	state.battle_events[token] = {"received_day": -1, "selected": "organize", "event_id": "ev_32", "receipt": {"reason": "The commander held the nobles."}}
-	var payload := {"battle_id": 430, "day": 10, "event_tokens": [token], "title": "Frozen report", "facts": [MissiveLog.words("decision", "Decision", "The commander held the nobles.")]}
+	var payload := {"battle_id": 430, "day": 10, "event_tokens": [token], "title": "Frozen report", "facts": [Missive.Said.new("decision", "Decision", "The commander held the nobles.").to_dict()]}
 	var courier := CourierSystem.dispatch_king_report(f.repo, state, 430,
 		{"place_x_m": 200000, "place_y_m": 0, "report": payload})
 	courier.path = [[0, 0, "sea"]]

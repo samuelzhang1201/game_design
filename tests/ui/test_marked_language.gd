@@ -271,7 +271,7 @@ func test_an_open_screen_follows_a_change_of_language() -> void:
 	await wait_process_frames(2)
 	var found: Array = []
 	var tab := func(name: String) -> void: r.bottom_bar().button(name).pressed.emit()
-	var letter: Dictionary = session.kernel.state.missives[0]
+	var letter: Missive = session.kernel.state.missives[0]
 	var card := r.reign_screen().detail_panel()
 	var cell := int(MapManors.manors_of_province(session.kernel.data, MapManors.home_province(session.kernel.data, session.kernel.state), session.kernel.state)[0])
 	var opens := {"COURT": func() -> void: pass,
@@ -281,7 +281,7 @@ func test_an_open_screen_follows_a_change_of_language() -> void:
 		"REGIMENT": func() -> void: card.show_target(MapTarget.regiment(_land_regiment())),
 		"MANORS": tab.bind("MANORS"), "FAMILIES": tab.bind("FAMILIES"),
 		"LAWS": tab.bind("LAWS"), "RELIGION": tab.bind("RELIGION"), "MISSIVE": tab.bind("MISSIVE"),
-		"LETTER": func() -> void: r.missive_screen().select(int(letter["id"])),
+		"LETTER": func() -> void: r.missive_screen().select(letter.id),
 		"SPY REPORT": func() -> void: (r.find_child("MissiveReportPopup", true, false) as MissiveReportPopup).open(letter),
 		"WAR ROOM": r.tools.toggle_war_room, "FOLIO": func() -> void: r.war_room_screen().view().piece_selected.emit(_land_regiment()),
 		"FOLIO HELD UP": func() -> void: (r.war_room_screen().get_node("%Folio") as WarFolioPanel).set_full(true),
@@ -413,7 +413,7 @@ func test_the_windows_write_no_english_of_their_own() -> void:
 		r.tools.toggle_war_room()
 		await wait_process_frames(2)
 		_offences(r)
-		r.tools.open_missive_over_war_room(int(session.kernel.state.missives[0]["id"]))
+		r.tools.open_missive_over_war_room(int(session.kernel.state.missives[0].id))
 		await wait_process_frames(3)
 		found.append_array(_offences(r).map(func(o: String) -> String: return "MISSIVE OVER WAR ROOM / " + o))
 	_print(found)

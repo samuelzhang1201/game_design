@@ -69,8 +69,8 @@ static func row_of(repo: DataRepository, state: GameState, cell: int) -> ManorBa
 		else province in MapManors.controlled_provinces(repo, state)
 	if known and cell in MapManors.manors_of_province(repo, province, state):
 		return __known(repo, state, cell)
-	var report: Dictionary = __reports(state).get(cell, {})
-	return __estimated(cell, report) if not report.is_empty() else null
+	var report: Missive = __reports(state).get(cell)
+	return __estimated(cell, report) if report != null else null
 
 
 ## A manor the crown knows: its line's own figures.
@@ -82,31 +82,27 @@ static func __known(repo: DataRepository, state: GameState, cell: int) -> ManorB
 
 
 ## The newest credible report on each manor that has one: cell -> letter.
-static func __reports(state: GameState) -> Dictionary:
-	var out: Dictionary = {}
-	for m: Dictionary in state.missives:
-		if String(m.get("column", "")) != "credible":
+static func __reports(state: GameState) -> Dictionary[int, Missive]:
+	var out: Dictionary[int, Missive] = {}
+	for m in state.missives:
+		if m.column != "credible" or m.subject.kind != MapTarget.Kind.MANOR or m.subject.cell < 0:
 			continue
-		var about := MissiveLog.subject_of(m)
-		if about.kind != MapTarget.Kind.MANOR or about.cell < 0:
-			continue
-		if not out.has(about.cell) or int(m["id"]) > int(out[about.cell]["id"]):
-			out[about.cell] = m
+		if not out.has(m.subject.cell) or m.id > out[m.subject.cell].id:
+			out[m.subject.cell] = m
 	return out
 
 
 ## A manor known by a `report` alone: the ranges it gives; null when the report
 ## has no word of the people.
-static func __estimated(cell: int, report: Dictionary) -> ManorBar:
-	var people: ManorFigure = null
-	var worth: ManorFigure = null
-	for fact: Dictionary in report["facts"]:
-		match String(fact["key"]):
-			"people":
-				people = ManorFigure.new(int(fact["lo"]), int(fact["hi"]))
-			"worth":
-				worth = ManorFigure.new(int(fact["lo"]), int(fact["hi"]))
+static func __estimated(cell: int, report: Missive) -> ManorBar:
+	var people := __figure(report, "people")
+	var worth := __figure(report, "worth")
 	return ManorBar.new(cell, true, people, worth) if people != null else null
+
+
+static func __figure(report: Missive, key: String) -> ManorFigure:
+	var span := report.fact(key) as Missive.Span
+	return ManorFigure.new(span.lo, span.hi) if span != null else null
 
 
 ## The bars' figures in words, for the manor's hover: exact for the crown's

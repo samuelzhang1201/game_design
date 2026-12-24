@@ -150,9 +150,9 @@ func test_the_summons_rides_and_is_answered_on_arrival() -> void:
 	for code: String in HouseLevies.regiments_of(data, s, "Harrow"):
 		if ArmyGround.seated_in(data, s, code) == "":
 			assert_true(HouseLevies.is_kings(data, s, code), code)
-	var letters := s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "summons")
+	var letters := s.missives.filter(func(m: Missive) -> bool: return m.kind == "summons")
 	assert_eq(letters.size(), 1)
-	var keys: Array = (letters[0]["facts"] as Array).map(func(f: Dictionary) -> String: return String(f["key"]))
+	var keys: Array = letters[0].facts.map(func(f: Missive.Fact) -> String: return f.key)
 	for k: String in ["summons_regard@Harrow", "summons_enemy_realm@Harrow", "summons_enemy_house@Harrow",
 			"summons_owed@Harrow", "answer@Harrow", "gap@Harrow"]:
 		assert_true(k in keys, k)
@@ -200,12 +200,12 @@ func test_a_house_that_lost_its_land_refuses_with_its_score() -> void:
 			MapManors.set_owner(data, s, cell, MapManors.crown(s), "a test conquest")
 	_ride()
 	assert_eq(String(s.houses["Harrow"]["summons"]["answer"]), "refuse")
-	var letter: Dictionary = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "summons")[0]
-	for f: Dictionary in letter["facts"]:
-		if String(f["key"]) == "summons_regard@Harrow":
-			assert_eq(int(f["exact"]), HouseContract.regard(data, s, "Harrow"), "the score at its arrival")
-		if String(f["key"]) == "answer@Harrow":
-			assert_eq(Msg.key_of(f["text"]), "letter.summons.refuse")
+	var letter: Missive = s.missives.filter(func(m: Missive) -> bool: return m.kind == "summons")[0]
+	for f: Missive.Fact in letter.facts:
+		if f.key == "summons_regard@Harrow":
+			assert_eq((f as Missive.Exact).exact, HouseContract.regard(data, s, "Harrow"), "the score at its arrival")
+		if f.key == "answer@Harrow":
+			assert_eq(Msg.key_of(f.told()), "letter.summons.refuse")
 
 func test_a_summons_again_leaves_a_serving_regiment_as_it_is() -> void:
 	_regard(5)
@@ -341,7 +341,7 @@ func test_a_bad_offer_is_refused() -> void:
 ## --- the letters' orders ---
 
 func _summons_letters() -> Array:
-	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "summons")
+	return s.missives.filter(func(m: Missive) -> bool: return m.kind == "summons")
 
 ## A short answer's letter carries the counter-offer, one order an offer, each
 ## worth the points to the next better answer as far as it goes, and the screen
@@ -349,28 +349,28 @@ func _summons_letters() -> Array:
 @warning_ignore("integer_division")
 func test_a_short_answers_letter_offers_one_counter_an_offer() -> void:
 	_answered(-10)
-	var letter: Dictionary = _summons_letters().back()
-	var actions: Array = letter["actions"]
-	assert_eq(actions.map(func(a: Dictionary) -> String: return String(a["action_code"])),
+	var letter: Missive = _summons_letters().back()
+	var actions: Array = letter.orders
+	assert_eq(actions.map(func(a: OrderOffer) -> String: return a.request.action_code),
 		["HOUSE_COUNTER", "HOUSE_COUNTER", "HOUSE_COUNTER"])
-	assert_eq(actions.map(func(a: Dictionary) -> String: return String(a["params"]["offer"])), ["gold", "manor", "forgive"])
-	for a: Dictionary in actions:
-		assert_eq(String(a["params"]["house"]), "Harrow")
-		assert_true(Msg.is_message(a["label"]), "a message the screen words")
+	assert_eq(actions.map(func(a: OrderOffer) -> String: return String(a.request.params["offer"])), ["gold", "manor", "forgive"])
+	for a: OrderOffer in actions:
+		assert_eq(String(a.request.params["house"]), "Harrow")
+		assert_true(Msg.is_message(a.label), "a message the screen words")
 	var gap := 10   # half at -10: 10 points short of all_late
-	assert_eq(int(actions[0]["params"]["gold"]), (gap * _year_tax() + 99) / 100)
-	assert_eq(HouseSummons.counter_worth(data, s, "Harrow", actions[0]["params"]), gap)
-	var cell := int(actions[1]["params"]["manor"])
+	assert_eq(int(actions[0].request.params["gold"]), (gap * _year_tax() + 99) / 100)
+	assert_eq(HouseSummons.counter_worth(data, s, "Harrow", actions[0].request.params), gap)
+	var cell := int(actions[1].request.params["manor"])
 	assert_true(MapManors.is_crowns(data, s, cell), "a manor of the crown's")
 	assert_eq(MapManors.burg_of(data, cell), "", "never a town's")
-	assert_gte(HouseSummons.counter_worth(data, s, "Harrow", actions[1]["params"]), gap)
-	var shown := MissiveLog.actions_of(data, s, letter)
+	assert_gte(HouseSummons.counter_worth(data, s, "Harrow", actions[1].request.params), gap)
+	var shown := MissiveLog.orders_of(data, s, letter)
 	assert_eq(shown.map(func(offer: OrderOffer) -> String: return Msg.key_of(offer.error)),
 		["", "", "order.refused.nothing_owed"], "nothing owed, nothing to forgive")
-	ActionSystem.new(data).execute(_counter(actions[0]["params"]), s)
-	for offer in MissiveLog.actions_of(data, s, letter):
+	ActionSystem.new(data).execute(_counter(actions[0].request.params), s)
+	for offer in MissiveLog.orders_of(data, s, letter):
 		assert_eq(Msg.key_of(offer.error), "order.refused.counter_not_open", "the answer stands")
-	assert_false(_summons_letters().back().has("actions"), "the counter's own letter offers nothing")
+	assert_true(_summons_letters().back().orders.is_empty(), "the counter's own letter offers nothing")
 
 ## Every answer reads as a sentence, whatever it sends and pays: the count of
 ## regiments goes only with an answer that sends some.
@@ -394,15 +394,15 @@ func test_a_counter_with_no_one_left_to_send_says_so() -> void:
 	HouseSummons.send(data, s, "Harrow", _four().slice(0, 1))
 	s.couriers.clear()
 	HouseSummons.arrive(data, s, "Harrow")
-	var offers: Array = _summons_letters().back()["actions"]
-	assert_eq(Msg.key_of(offers[0]["label"]["params"]["answer"]), "letter.summons.none_left")
+	var offers: Array = _summons_letters().back().orders
+	assert_eq(Msg.key_of(offers[0].label["params"]["answer"]), "letter.summons.none_left")
 	var done := ActionSystem.new(data).execute(_counter({"offer": "gold", "gold": 1}), s)
 	assert_true(done.effects.any(func(e: Effect) -> bool:
 		return Msg.key_of(e.reason) == "outcome.counter.answered_none"))
 
 func test_an_answer_of_all_offers_no_counter() -> void:
 	_answered(25)
-	assert_false(_summons_letters().back().has("actions"))
+	assert_true(_summons_letters().back().orders.is_empty())
 
 ## The border rumour offers the summons of the house that holds the march the
 ## host gathers before: the realm's town nearest the rumour's point.
@@ -412,12 +412,12 @@ func test_the_raid_rumour_offers_the_summons_of_the_threatened_march() -> void:
 		if String(row["role"]) == EnemyAi.ROLE_RAIDER:
 			host = String(row["host_code"])
 	var letter := MissiveWriter.raid_rumour(data, s, EnemyAi.home_m(data, s, host))
-	var actions: Array = letter["actions"]
+	var actions: Array = letter.orders
 	assert_eq(actions.size(), 1)
-	assert_eq(String(actions[0]["action_code"]), "HOUSE_SUMMON")
-	assert_eq(actions[0]["params"], {"house": "Harrow"})
-	assert_eq(actions[0]["label"], Msg.make("letter.order.summon", {"house": "Harrow"}))
-	assert_eq(Msg.key_of(MissiveLog.actions_of(data, s, letter)[0].error), "")
+	assert_eq(actions[0].request.action_code, "HOUSE_SUMMON")
+	assert_eq(actions[0].request.params, {"house": "Harrow"})
+	assert_eq(actions[0].label, Msg.make("letter.order.summon", {"house": "Harrow"}))
+	assert_eq(Msg.key_of(MissiveLog.orders_of(data, s, letter)[0].error), "")
 
 func test_a_number_among_the_regiments_is_refused_not_a_crash() -> void:
 	var sys := ActionSystem.new(data)

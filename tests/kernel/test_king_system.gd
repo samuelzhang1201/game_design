@@ -119,7 +119,7 @@ func test_king_report_courier_tracks_king_and_survives_save_restore() -> void:
 		assert_eq(restored.king_state.to_dict(), state.king_state.to_dict())
 	else:
 		assert_true(MissiveLog.column(state, "credible").any(
-			func(m: Dictionary) -> bool: return String(m["kind"]) == "king_report"),
+			func(m: Missive) -> bool: return m.kind == "king_report"),
 			"a courier arriving during retarget still files the report")
 
 
@@ -139,7 +139,7 @@ func test_king_report_dispatch_uses_battle_event_after_battle_is_removed() -> vo
 func test_king_report_carries_authored_facts_without_dispatch_fee() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 42)
-	var facts := [MissiveLog.exact("casualties", "Our losses", 3)]
+	var facts := [Missive.Exact.new("casualties", "Our losses", 3).to_dict()]
 	var courier := CourierSystem.dispatch_king_report(repo, state, 82,
 		{"battle_id": 82, "place_x_m": 100000, "place_y_m": 100000,
 		"report": {"title": "Battle of the Ford", "facts": facts}})
@@ -148,10 +148,10 @@ func test_king_report_carries_authored_facts_without_dispatch_fee() -> void:
 	CourierSystem.deliver(repo, state, courier)
 	assert_eq(float(state.metrics["treasury"]), treasury, "report delivery has no automatic fee")
 	var letters := MissiveLog.column(state, "credible")
-	var received: Dictionary = letters.filter(func(m: Dictionary) -> bool:
-		return String(m["kind"]) == "king_report")[0]
-	assert_eq(received["title"], "Battle of the Ford")
-	assert_eq(received["facts"], facts)
+	var received: Missive = letters.filter(func(m: Missive) -> bool:
+		return m.kind == "king_report")[0]
+	assert_eq(received.title, "Battle of the Ford")
+	assert_eq(StateRecord.save_list(received.facts), facts)
 
 
 func test_tick_transaction_does_not_repeat_king_movement_after_encounter_pause() -> void:

@@ -917,14 +917,13 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 
 ## An audit's letter, filed LAST, once every opinion the order moves has
 ## moved: its figures are then the flow as it now runs. An audit is a
-## snapshot of ITS month — the LEDGER counts it only while state.tick is the
-## `tick` it was filed in (Ledger._audit_figure).
+## snapshot of ITS month — the LEDGER counts it only in the month it was
+## filed (Ledger._audit_figure).
 func _file_audit(state: GameState, flow: String) -> void:
 	# the crown's own audit of its own flow: ground truth
-	var letter := MissiveLog.make("audit", "truth", state.absolute_day(),
+	var letter := Missive.new("audit", "truth", state.absolute_day(),
 		MapTarget.ledger(flow), Msg.make("letter.title.audit", {"flow": flow}),
 		AuditWriter.facts(data, state, flow))
-	letter["tick"] = state.tick
 	MissiveLog.add(data, state, letter)
 
 ## One man caught skimming `flow` by its audit: his `caught` entry, his
@@ -992,7 +991,7 @@ func _send_courier(state: GameState, effects: Array[Effect], code: String, order
 ## supply TOWN as the order's own courier.
 func _send_supply(state: GameState, effects: Array[Effect], code: String, order: CourierOrder.Supply, town: String,
 		with_column: bool, to_column: Variant, to_town: Variant) -> CourierSystem.Sent:
-	if with_column or not CourierSystem.joinable(state, CourierSystem.ORDINARY, code, order) != null:
+	if with_column or CourierSystem.joinable(state, CourierSystem.ORDINARY, code, order) != null:
 		return _send_courier(state, effects, code, order, to_column)
 	order.to_town = town
 	var sent := CourierSystem.Sent.new()

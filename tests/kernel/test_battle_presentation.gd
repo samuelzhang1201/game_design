@@ -70,7 +70,7 @@ func test_reports_only_become_visible_on_receipt_and_never_expose_payload_state(
 	var view := _view()
 	if view.is_empty(): return
 	assert_eq(view["reports"], [])
-	state.king_state.battle_reports = [{"battle_id":1,"day":8,"received_day":10,"title":"A report", "secret":55,"facts":[MissiveLog.words("round", "Result", "Our line held.")]}]
+	state.king_state.battle_reports = [{"battle_id":1,"day":8,"received_day":10,"title":"A report", "secret":55,"facts":[Missive.Said.new("round", "Result", "Our line held.").to_dict()]}]
 	view = _view()
 	assert_eq(view["reports"].size(), 1)
 	assert_string_contains("\n".join(Words.each(repo, state, view["reports"][0]["lines"])), "Our line held")
