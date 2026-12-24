@@ -144,9 +144,9 @@ func test_the_player_reads_why_in_the_letter_the_dossier_and_the_ledger() -> voi
 	state.tick = 3
 	_decide(MARSHAL, CHANCELLOR, false, 5)
 	CourtTies.settle_month(data, state)
-	var letter: Dictionary = state.missives[-1]
-	assert_string_contains(Words.text(data, state, letter["title"]), "rivals")
-	assert_string_contains(Words.text(data, state, letter["facts"][0]["text"]), "the salt duty")
+	var letter: Missive = state.missives[-1]
+	assert_string_contains(Words.text(data, state, letter.title), "rivals")
+	assert_string_contains(Words.text(data, state, letter.facts[0].told()), "the salt duty")
 	assert_string_contains("\n".join(Words.each(data, state, RelationshipGraph.ties_for(state, MARSHAL))), "the salt duty")
 	var links := Ledger.galaxy(data, state, {}).links.filter(func(l: LedgerLink) -> bool:
 		return l.id == "rival|character:%s|character:%s" % [MARSHAL, CHANCELLOR])

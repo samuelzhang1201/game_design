@@ -687,11 +687,11 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 	var h: Dictionary = state.houses[family]
 	var voice := MapManors.house_voice(repo, state, family)
 	var month: Dictionary = RealmEconomy.purses(repo, state)["houses"][family]
-	var known := HouseContract.purse_known(repo, state, family)
-	var purse := Msg.make(String(PURSE_BANDS[known["band"]])) if known.has("band") \
-		else Msg.make("card.purse.report", {"figure": Intel.text_of(known["fact"]),
-			"change_signed": int(month["change"]), "date": Calendar.date_of_day(int(known["day"])),
-			"column": String(known["column"])})
+	var known := HouseContract.purse_known(state, family)
+	var purse := Msg.make(String(PURSE_BANDS[HouseContract.purse_band(repo, state, family)])) if known == null \
+		else Msg.make("card.purse.report", {"figure": known.fact.told(),
+			"change_signed": int(month["change"]), "date": Calendar.date_of_day(known.letter.day),
+			"column": known.letter.column})
 	var fields: Array = [
 		["voice", state.characters[voice].display_name if voice != "" else Msg.make("card.no_voice")],
 		["regard", signed(HouseContract.regard(repo, state, family))],
@@ -794,7 +794,7 @@ static func __men_fields(repo: DataRepository, state: GameState, family: String)
 		["free_days", Msg.make("card.free_days", {"n": free}) if free >= 0 else Msg.make("card.none")]]
 
 
-## The words for a purse nobody has reported (HouseContract.purse_known's bands).
+## The words for a purse nobody has reported (HouseContract.purse_band).
 const PURSE_BANDS := {"poor": "card.purse.poor", "sound": "card.purse.sound", "rich": "card.purse.rich"}
 
 

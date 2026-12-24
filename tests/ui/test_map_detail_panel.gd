@@ -537,9 +537,9 @@ func test_the_buy_button_fits_the_column_and_keeps_its_full_text_as_a_tooltip() 
 ## tier-3 "point" match hits a manor, province or burg query alike (distance
 ## 0, same province).
 func _point_report(centre: Vector2) -> void:
-	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", st.absolute_day(),
+	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", st.absolute_day(),
 		MapTarget.point(centre), "A spy report",
-		[MissiveLog.span("people", "People", 9600, 18800)])))
+		[Missive.Span.new("people", "People", 9600, 18800)])))
 
 
 ## The fogged/reported cards' fact LABELS (_intel_rows' row["label"], e.g.

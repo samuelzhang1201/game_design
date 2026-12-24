@@ -367,7 +367,7 @@ var war_drafts: Dictionary[String, WarDraft] = {}
 var war_plans := WarPlans.new()
 ## The letters the crown has received (MissiveLog): an Array
 ## of Dictionaries, whole numbers and strings only.
-var missives: Array = []
+var missives: Array[Missive] = []
 var next_missive_id := 0
 ## The highest missive id the player has SEEN (the MISSIVE
 ## tab counts only letters not yet seen): the board shown marks every letter
@@ -536,7 +536,7 @@ func to_dict() -> Dictionary:
 		"army_groups": StateRecord.save_table(army_groups), "army_group_next_id": army_group_next_id,
 		"army_group_log": encode_values(StateRecord.save_list(army_group_log)),
 		"next_courier_id": encode_values(next_courier_id),
-		"missives": encode_values(missives.duplicate(true)),
+		"missives": encode_values(StateRecord.save_list(missives)),
 		"next_missive_id": encode_values(next_missive_id),
 		"missives_seen_id": encode_values(missives_seen_id),
 		"wealth_tiers": encode_values(wealth_tiers.duplicate()),
@@ -566,7 +566,7 @@ const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "militar
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
-	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers",
+	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers", "missives",
 	"event_state", "law_decree", "law_in_force",
 	"territory_log", "world_log", "manor_log", "development_log", "army_group_log"]
 
@@ -816,7 +816,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	if s.loaded_save_version < 12:
 		ChangeLog.keep_sentences(s.army_group_log)
 	# Saves from before the Missive board carry neither key: an empty board.
-	s.missives = decode_values(d.get("missives", []))
+	Missive.load_all(decode_values(d.get("missives", [])), s.missives)
 	s.next_missive_id = int(decode_values(d.get("next_missive_id", 0)))
 	# Saves from before the seen mark: every letter they hold counts as seen.
 	s.missives_seen_id = int(decode_values(d.get("missives_seen_id", s.next_missive_id)))

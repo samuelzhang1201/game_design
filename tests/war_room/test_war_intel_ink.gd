@@ -41,8 +41,8 @@ func test_a_spy_still_riding_is_a_courier_and_files_no_report_yet() -> void:
 func test_an_arrived_spy_report_is_a_ring_with_its_estimate() -> void:
 	var s := _sheet_of_first_regiment()
 	var at: Vector2 = (s["cell"] as Rect2).get_center()
-	MissiveLog.add(repo, state, MissiveLog.make("spy", "credible", state.absolute_day(),
-		MapTarget.point(at), "A report", [MissiveLog.span("people", "People", 2800, 3200)]))
+	MissiveLog.add(repo, state, Missive.new("spy", "credible", state.absolute_day(),
+		MapTarget.point(at), "A report", [Missive.Span.new("people", "People", 2800, 3200)]))
 	var ink := WarIntelInk.strokes(repo, state, s, 1024)
 	assert_eq((ink["spies"] as Array).size(), 1)
 	assert_string_contains(String(ink["spies"][0]["text"]), "2,800")
@@ -73,8 +73,8 @@ func test_the_key_turns_with_land_and_letters_too() -> void:
 func test_a_spy_ring_names_its_source() -> void:
 	var s := _sheet_of_first_regiment()
 	var at: Vector2 = (s["cell"] as Rect2).get_center()
-	MissiveLog.add(repo, state, MissiveLog.make("spy", "rumour", state.absolute_day(),
-		MapTarget.point(at), "A report", [MissiveLog.span("people", "People", 2800, 3200)]))
+	MissiveLog.add(repo, state, Missive.new("spy", "rumour", state.absolute_day(),
+		MapTarget.point(at), "A report", [Missive.Span.new("people", "People", 2800, 3200)]))
 	var ink := WarIntelInk.strokes(repo, state, s, 1024)
 	assert_string_contains(String(ink["spies"][0]["text"]).to_lower(), "rumour")
 

@@ -2000,9 +2000,9 @@ func _seed_war_hint() -> void:
 			break
 	var k := WarSheets.px_per_unit(session.kernel.data)
 	var spot := at + Vector2(24.0, -5.0) * k if _war_focus_px.x < 0.0 else _war_focus_px
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", st.absolute_day(),
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", st.absolute_day(),
 		MapTarget.point(spot), "Spy report — " + Intel.place_label(session.kernel.data, st, spot),
-		[MissiveLog.span("troops_foreign", "Foreign men", 1800, 2600)])))
+		[Missive.Span.new("troops_foreign", "Foreign men", 1800, 2600)])))
 	print("war hint: report %d at %s" % [id, spot])
 
 
@@ -2225,8 +2225,8 @@ func _missive_step() -> void:
 				session.clock.set_speed(0)
 				_play_done = _frames
 				print("play done: day=%d missives=%s" % [session.kernel.state.absolute_day(),
-					session.kernel.state.missives.map(func(m: Dictionary) -> String:
-						return "%s/%s" % [String(m["column"]), String(m["title"])])])
+					session.kernel.state.missives.map(func(m: Missive) -> String:
+						return "%s/%s" % [m.column, m.title])])
 			elif session.clock.speed == 0 and _root.reports.pending.is_empty() \
 					and _shot_on != "flight":
 				session.clock.set_speed(_speed)

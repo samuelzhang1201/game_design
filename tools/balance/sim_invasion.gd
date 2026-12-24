@@ -194,9 +194,9 @@ func _init() -> void:
 						int(e["food"]), int(e["plunder"]), e["purse"], int(e["debit"])])
 				"raid_spoils":
 					lines.append("  SPOILS %d strategic from %s at %s" % [int(e["spoils"]), e["host"], e["place"]])
-		for m: Dictionary in s.missives:
-			if int(m["day"]) == today and String(m["kind"]) in ["rumour", "host_news"]:
-				lines.append("  LETTER %s (%s): %s" % [m["kind"], m["column"], m["title"]])
+		for m in s.missives:
+			if m.day == today and m.kind in ["rumour", "host_news"]:
+				lines.append("  LETTER %s (%s): %s" % [m.kind, m.column, m.title])
 		var sight := _sight(repo, s)
 		if sight != "":
 			lines.append(sight)
@@ -207,8 +207,8 @@ func _init() -> void:
 		print("day %3d %-16s %s" % [today, _date_of(today), _hosts(repo, s)])
 		for l: String in lines:
 			print(l)
-	sums["letters"] = s.missives.filter(func(m: Dictionary) -> bool:
-		return String(m["kind"]) in ["battle", "host_news", "rumour"]).size()
+	sums["letters"] = s.missives.filter(func(m: Missive) -> bool:
+		return m.kind in ["battle", "host_news", "rumour"]).size()
 	_summary(repo, s, start, sums)
 	print("  cost: think_day mean %.2f ms, worst %.2f ms (day %d); whole day mean %.1f ms, worst %.1f ms" % [
 		_mean(think_us) / 1000.0, float(think_us.max()) / 1000.0, think_us.find(think_us.max()) + 1,

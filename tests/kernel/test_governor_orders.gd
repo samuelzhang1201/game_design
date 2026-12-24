@@ -68,9 +68,9 @@ func test_an_audit_catches_a_skimmer() -> void:
 	var op := st.opinion
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "workshop"}), s)
 	assert_eq(s.missives.size(), n + 1)
-	var m: Dictionary = s.missives[-1]
-	assert_eq(String(m["kind"]), "audit")
-	assert_eq(String(m["column"]), "truth", "the crown's own audit is ground truth (2026-10-10)")
+	var m: Missive = s.missives[-1]
+	assert_eq(m.kind, "audit")
+	assert_eq(m.column, "truth", "the crown's own audit is ground truth (2026-10-10)")
 	assert_eq(__caught(st.id)[0][2], skimmed)
 	assert_eq(Governance.skimmed_on(s, st.id, "workshop"), 0, "the count starts again")
 	var record := Words.text(data, s, s.records[st.id][0])

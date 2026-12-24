@@ -157,9 +157,9 @@ func test_a_spy_report_on_a_manors_tax_reaches_its_taxed_thread() -> void:
 	assert_ne(other, "", "the realm has a province the crown does not control")
 	var cell := int(MapManors.manors_of_province(data, other, s)[0])
 	var at := MapTerrain.cell_center(data, data.cells[cell])
-	MissiveLog.add(data, s, MissiveLog.make("spy", "credible", s.absolute_day(),
+	MissiveLog.add(data, s, Missive.new("spy", "credible", s.absolute_day(),
 		MapTarget.manor(cell, MapManors.code_of(data, cell)).placed(at), "A spy report",
-		[MissiveLog.span("tax", "Tax", 40, 60)]))
+		[Missive.Span.new("tax", "Tax", 40, 60)]))
 	var acc: LedgerLink.Account = _link(Ledger.galaxy(data, s, {other: true}), "taxed",
 		"manor:%d" % cell).accounts[0]
 	assert_eq(Words.text(data, s, acc.source), "spy", "the report's own kind")

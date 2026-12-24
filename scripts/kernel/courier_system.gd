@@ -619,13 +619,14 @@ static func deliver(repo: DataRepository, state: GameState, c: Courier) -> Dicti
 static func __hand_over_report(repo: DataRepository, state: GameState, told: Dictionary) -> void:
 	var report := told.duplicate(true)
 	BattleEvents.receive_report(state, report)
-	var facts: Array = report.get("facts", []).duplicate(true)
+	var facts := Missive.Fact.of_rows(report.get("facts", []))
 	if facts.is_empty():
-		facts.append(MissiveLog.words("battle_report", Msg.make("letter.label.report"), Msg.make("letter.battle_report_reached")))
-	var letter := MissiveLog.make("king_report", "credible", state.absolute_day(),
+		facts.append(Missive.Said.new("battle_report", Msg.make("letter.label.report"), Msg.make("letter.battle_report_reached")))
+	var letter := Missive.new("king_report", "credible", state.absolute_day(),
 		MapTarget.king().placed(ArmyRoute.metres_to_pack(repo, KingSystem.position(state))),
 		report.get("title", Msg.make("letter.title.king_report")), facts)
-	MissiveLog.add(repo, state, MissiveLog.battle_payload(letter, report))
+	letter.battle = Missive.Fought.of_report(report)
+	MissiveLog.add(repo, state, letter)
 
 
 ## What a courier whose orders newer ones overtook says (a receipt's line), a message.

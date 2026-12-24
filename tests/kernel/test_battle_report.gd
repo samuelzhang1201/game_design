@@ -117,14 +117,20 @@ func _day(engine: TickEngine, s: GameState) -> TickEngine.Day:
 
 
 func _battle_letters(s: GameState) -> Array:
-	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "battle")
+	return s.missives.filter(func(m: Missive) -> bool: return m.kind == "battle")
 
 
-func _text_of(m: Dictionary) -> String:
-	var parts: Array = []
-	for f: Dictionary in m["facts"]:
-		parts.append(Words.text(repo, null, f.get("text", "")))
-	return "\n".join(parts)
+func _text_of(m: Missive) -> String:
+	return _told(m.facts)
+
+
+func _told(facts: Array[Missive.Fact]) -> String:
+	return "\n".join(facts.map(func(f: Missive.Fact) -> String: return Words.text(repo, null, f.told())))
+
+
+## The last report the king was handed at his battle.
+func _king_was_told(s: GameState) -> String:
+	return _told(Missive.Fact.of_rows(s.king_state.battle_reports.back()["facts"]))
 
 
 func _round_events(events: Array) -> Array:
@@ -151,9 +157,9 @@ func test_battle_day_writes_one_missive() -> void:
 	assert_false(engine.day_battles.is_empty(), "the day's battle events are kept")
 	var letters := _battle_letters(s)
 	assert_eq(letters.size(), 1, "one letter")
-	assert_eq(String(letters[0]["column"]), "credible", "a battle report carries estimates of the foe: never ground truth")
-	assert_eq(String(letters[0]["subject"]["kind"]), "regiment")
-	assert_eq(String(letters[0]["subject"]["code"]), String(m[1]))
+	assert_eq(letters[0].column, "credible", "a battle report carries estimates of the foe: never ground truth")
+	assert_eq(letters[0].subject.kind, MapTarget.Kind.REGIMENT)
+	assert_eq(letters[0].subject.code, String(m[1]))
 	# the next day the battle goes on and nobody breaks: the king there has the
 	# day's report in his battle panel, and no letter
 	_day(engine, s)
@@ -180,7 +186,7 @@ func test_the_next_letter_tells_the_days_between() -> void:
 	BattleLetters.route(repo, s, [{"kind": "break", "battle_id": battle.id, "codes": [m[1]]}])
 	var letters := _battle_letters(s)
 	assert_eq(letters.size(), 2)
-	var text := _text_of(letters.filter(func(l: Dictionary) -> bool: return "breaks and flees" in _text_of(l))[0])
+	var text := _text_of(letters.filter(func(l: Missive) -> bool: return "breaks and flees" in _text_of(l))[0])
 	var label := String(Units.row(repo, m[1], s)["label"])
 	assert_string_contains(text, "Days 2 to 3 at")
 	assert_string_contains(text, "%s: %d dead, %d wounded" % [label, int(between["dead"]), int(between["wounded"])])
@@ -199,7 +205,7 @@ func test_a_militia_gone_home_is_told_in_the_letter_of_the_battle_that_ended() -
 			"town": "altnesbury", "place_x_m": int(b.spot.place_x_m), "place_y_m": int(b.spot.place_y_m), "left": []},
 		{"kind": MissiveWriter.MILITIA_HOME, "town": "altnesbury", "prisoners": 0, "to": "", "ours": true}])
 	assert_eq(_battle_letters(s).size(), had + 1)
-	assert_string_contains(_text_of(_battle_letters(s).filter(func(l: Dictionary) -> bool: return "is over" in _text_of(l))[0]), "gone home")
+	assert_string_contains(_text_of(_battle_letters(s).filter(func(l: Missive) -> bool: return "is over" in _text_of(l))[0]), "gone home")
 
 
 func test_a_king_who_was_away_a_day_is_told_of_it_when_he_is_back() -> void:
@@ -215,9 +221,9 @@ func test_a_king_who_was_away_a_day_is_told_of_it_when_he_is_back() -> void:
 	s.king_state.stand(at)
 	_day(engine, s)
 	assert_eq(s.king_state.battle_reports.size(), before + 1, "he had none while he was away")
-	assert_string_contains(_text_of(s.king_state.battle_reports.back()), "Days 2 to 3 at")
+	assert_string_contains(_king_was_told(s), "Days 2 to 3 at")
 	_day(engine, s)
-	assert_string_contains(_text_of(s.king_state.battle_reports.back()), "Day 4 at", "and only once")
+	assert_string_contains(_king_was_told(s), "Day 4 at", "and only once")
 
 
 func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
@@ -278,7 +284,7 @@ func test_calm_day_writes_nothing() -> void:
 	_day(engine, s)
 	assert_true(engine.day_battles.is_empty())
 	assert_eq(_battle_letters(s).size(), 0)
-	var added: Array = s.missives.slice(before).map(func(x: Dictionary) -> String: return String(x["kind"]))
+	var added: Array = s.missives.slice(before).map(func(x: Missive) -> String: return x.kind)
 	assert_false("battle" in added, "a calm day files no battle letter (other kinds are not ours): %s" % str(added))
 
 
@@ -399,8 +405,8 @@ func test_the_letter_gives_no_exact_foe_figure() -> void:
 	for k: String in ["att_power", "def_power"]:
 		assert_false(text.contains(str(int(round_ev[k]))), "no exact strength (%s %d)" % [k, int(round_ev[k])])
 	assert_false(text.contains("%d in a thousand" % int(round_ev["odds"])), "no odds")
-	var facts: Array = (_battle_letters(s)[0]["facts"] as Array).filter(func(x: Dictionary) -> bool:
-		return String(x["key"]).begins_with("loss@"))
+	var facts: Array = _battle_letters(s)[0].facts.filter(func(x: Missive.Fact) -> bool:
+		return x.key.begins_with("loss@"))
 	assert_eq(facts.size(), 1, "one loss line: ours")
 	# the siege's words give no besieger strength
 	var lines := _battle_lines()
@@ -435,17 +441,17 @@ func test_report_text_uses_templates_and_no_realm_names() -> void:
 	var s: GameState = m[0]
 	var engine := TickEngine.new(repo)
 	_day(engine, s)
-	var letter: Dictionary = _battle_letters(s)[0]
+	var letter: Missive = _battle_letters(s)[0]
 	var text := _text_of(letter)
 	assert_false(text.contains("{") or text.contains("[missing") or text.contains("%"), text)
 	var start: Dictionary = engine.day_battles.filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "start")[0]
 	var place := Words.text(repo, s, BattleSystem.event_place_label(repo, s, start))
 	assert_string_contains(text, place)
-	assert_string_contains(Words.text(repo, null, letter["title"]), place)
+	assert_string_contains(Words.text(repo, null, letter.title), place)
 	var p_label := String(Units.row(repo, String(m[1]), s)["label"])
 	var f_label := String(Units.row(repo, String(m[2]), s)["label"])
-	assert_string_contains(Words.text(repo, null, ((letter["facts"] as Array)[0] as Dictionary)["text"]), f_label)
-	assert_string_contains(Words.text(repo, null, ((letter["facts"] as Array)[0] as Dictionary)["text"]), p_label)
+	assert_string_contains(Words.text(repo, null, letter.facts[0].told()), f_label)
+	assert_string_contains(Words.text(repo, null, letter.facts[0].told()), p_label)
 
 
 ## Finish the route by placing the real routed unit beyond contact with every opponent.
@@ -501,22 +507,22 @@ func test_battle_letters_are_capped_apart() -> void:
 	repo.balance["missive_keep_per_column"] = 2.0
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	s.missives.clear()
-	var first := MissiveLog.add(repo, s, MissiveLog.make("receipt", "credible", 1, MapTarget.point(Vector2.ZERO), "r", []))
+	var first := MissiveLog.add(repo, s, Missive.new("receipt", "credible", 1, MapTarget.point(Vector2.ZERO), "r", []))
 	for i in 5:
-		MissiveLog.add(repo, s, MissiveLog.make("battle", "credible", 1, MapTarget.point(Vector2.ZERO), "b%d" % i, []))
-	var kinds: Array = s.missives.map(func(x: Dictionary) -> String: return String(x["kind"]))
+		MissiveLog.add(repo, s, Missive.new("battle", "credible", 1, MapTarget.point(Vector2.ZERO), "b%d" % i, []))
+	var kinds: Array = s.missives.map(func(x: Missive) -> String: return x.kind)
 	assert_eq(kinds.count("battle"), 3, "missive_keep_battle caps the battle letters")
 	assert_eq(kinds.count("receipt"), 1, "a battle letter never pushes a receipt off")
-	assert_true(MissiveLog.find(s, first).has("id"))
+	assert_not_null(MissiveLog.find(s, first))
 	# the newest three stay
-	var titles: Array = s.missives.filter(func(x: Dictionary) -> bool: return String(x["kind"]) == "battle") \
-		.map(func(x: Dictionary) -> String: return Words.text(repo, null, x["title"]))
+	var titles: Array = s.missives.filter(func(x: Missive) -> bool: return x.kind == "battle") \
+		.map(func(x: Missive) -> String: return Words.text(repo, null, x.title))
 	titles.sort()
 	assert_eq(titles, ["b2", "b3", "b4"])
 	# and the other kinds still run on their own cap
 	for i in 4:
-		MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 1, MapTarget.point(Vector2.ZERO), "p%d" % i, []))
-	kinds = s.missives.map(func(x: Dictionary) -> String: return String(x["kind"]))
+		MissiveLog.add(repo, s, Missive.new("spy", "credible", 1, MapTarget.point(Vector2.ZERO), "p%d" % i, []))
+	kinds = s.missives.map(func(x: Missive) -> String: return x.kind)
 	assert_eq(kinds.count("spy"), 2)
 	assert_eq(kinds.count("battle"), 3)
 
@@ -555,28 +561,28 @@ func test_delivered_battle_reports_share_battle_cap_and_preserve_general_letters
 	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	s.missives.clear()
 	s.couriers.clear()
-	var spy := MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "Spy report", []))
-	var general := MissiveLog.add(repo, s, MissiveLog.make("council", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "Council note", []))
-	MissiveLog.add(repo, s, MissiveLog.make("battle", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "Local battle", []))
+	var spy := MissiveLog.add(repo, s, Missive.new("spy", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "Spy report", []))
+	var general := MissiveLog.add(repo, s, Missive.new("council", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "Council note", []))
+	MissiveLog.add(repo, s, Missive.new("battle", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "Local battle", []))
 	var at := KingSystem.position(s)
 	for i: int in 4:
 		var payload := {"battle_id": 700 + i, "day": s.absolute_day(), "event_tokens": [],
-			"title": "Remote battle %d" % i, "facts": [MissiveLog.words("report", "Report", "The commander's battlefield report.")]}
+			"title": "Remote battle %d" % i, "facts": [Missive.Said.new("report", "Report", "The commander's battlefield report.").to_dict()]}
 		CourierSystem.dispatch_king_report(repo, s, 700 + i, {"place_x_m": at.x, "place_y_m": at.y, "report": payload})
 		CourierSystem.ride_day(repo, s)
 	assert_true(s.couriers.is_empty(), "Reports were physically delivered beside the king")
-	assert_false(MissiveLog.find(s, spy).is_empty(), "Remote battle reports cannot evict spy intelligence")
-	assert_false(MissiveLog.find(s, general).is_empty(), "Remote battle reports cannot evict general correspondence")
-	var battles: Array = s.missives.filter(func(letter: Dictionary) -> bool: return letter.kind in ["battle", "king_report"])
+	assert_not_null(MissiveLog.find(s, spy), "Remote battle reports cannot evict spy intelligence")
+	assert_not_null(MissiveLog.find(s, general), "Remote battle reports cannot evict general correspondence")
+	var battles: Array = s.missives.filter(func(letter: Missive) -> bool: return letter.kind in ["battle", "king_report"])
 	assert_eq(battles.size(), 3, "Local and delivered reports share missive_keep_battle")
-	assert_eq(battles.map(func(letter: Dictionary) -> String: return String(letter.title)), ["Remote battle 1", "Remote battle 2", "Remote battle 3"])
+	assert_eq(battles.map(func(letter: Missive) -> String: return letter.title), ["Remote battle 1", "Remote battle 2", "Remote battle 3"])
 	for i: int in 4:
-		MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "Spy %d" % i, []))
+		MissiveLog.add(repo, s, Missive.new("spy", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "Spy %d" % i, []))
 	assert_eq(Play.letters(s, "spy").size(), 2, "General column cap still applies to spy letters")
 	assert_eq(Play.letters(s, "king_report").size(), 3, "General letters cannot evict delivered battle reports")
-	MissiveLog.add(repo, s, MissiveLog.make("battle", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "Newest local battle", []))
-	battles = s.missives.filter(func(letter: Dictionary) -> bool: return letter.kind in ["battle", "king_report"])
-	assert_eq(battles.map(func(letter: Dictionary) -> String: return String(letter.title)), ["Remote battle 2", "Remote battle 3", "Newest local battle"])
+	MissiveLog.add(repo, s, Missive.new("battle", "credible", s.absolute_day(), MapTarget.point(Vector2.ZERO), "Newest local battle", []))
+	battles = s.missives.filter(func(letter: Missive) -> bool: return letter.kind in ["battle", "king_report"])
+	assert_eq(battles.map(func(letter: Missive) -> String: return letter.title), ["Remote battle 2", "Remote battle 3", "Newest local battle"])
 
 ## The English table's letter.battle.* lines: {key without the prefix: text}.
 static func _battle_lines() -> Dictionary:
@@ -601,9 +607,9 @@ func _withdrawn_key(left: Array) -> String:
 	var letter := MissiveWriter.battle_report(repo, s, [{"kind": "end", "battle_id": 77, "why": "withdrawn",
 		"winner": "", "att": [mine], "def": [foe], "rounds": 3, "town": "", "place_x_m": 1000, "place_y_m": 1000,
 		"left": departures}])
-	for f: Dictionary in letter["facts"]:
-		if String(f["key"]) == "end@77":
-			return Msg.key_of(f["text"])
+	for f: Missive.Fact in letter.facts:
+		if f.key == "end@77":
+			return Msg.key_of(f.told())
 	return ""
 
 func test_a_quiet_end_says_which_side_drew_off() -> void:
