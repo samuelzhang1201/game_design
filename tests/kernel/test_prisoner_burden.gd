@@ -24,8 +24,8 @@ func before_each() -> void:
 	repo.balance["army_supply_per_head_permille"] = 100
 	repo.balance["prisoner_guard_permille"] = 100
 	repo.balance["prisoner_load_permille"] = 250
-	state.regiments[code]["supplies"] = 100000
-	state.regiments[code].erase("camp_state")
+	Regiment.edit_of(state, code).supplies = 100000
+	Regiment.edit_of(state, code).unset("camp_state")
 
 func _hold(commoners: int = 50, nobles: int = 10, wounded: int = 20) -> void:
 	state.set("prisoner_batches", {"burden": {"id": "burden", "holder_code": code,

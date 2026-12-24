@@ -121,6 +121,10 @@ static func court_and_story(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "arc_beats"), ["arc_id", "branch", "from_tick"],
 			func(r): repo.arc_beats.append(r)):
 		return false
+	if not repo.load_if_present(DataCsv.table_path(dir, "chapter_cards"),
+			["card_id", "variant", "requires", "to_tick", "title", "line", "picture"],
+			func(r): repo.chapter_cards.append(r)):
+		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "faction_escalation"),
 			["stage", "stage_code", "label", "min_faction_power", "min_ticks_at_stage",
 			"visible_without_spymaster", "admin_capacity",
@@ -226,6 +230,10 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 			["kind", "margin_m", "lift_px", "grid_n"],
 			func(r): repo.map3d_aprons[String(r["kind"])] = r):
 		return false
+	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_fire_room"),
+			["type", "clear_m", "great_clear_m"],
+			func(r): repo.map3d_fire_room[String(r["type"])] = r):
+		return false
 	if not repo.load_if_present(DataCsv.table_path("res://data", "map3d_ground_kinds"),
 			["id", "texture", "calm", "blade_h", "cover", "corn", "dry", "ridges", "clods", "stones", "loose", "dust", "tread"],
 			func(r): repo.map3d_ground_kinds[int(r["id"])] = r):
@@ -294,13 +302,14 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 			func(r): repo.war_works[String(r["good_code"])] = {"family": String(r["family"]), "glyph": String(r["glyph"])}):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "hazard_kinds"), ["kind", "label", "months", "public", "wounds_permille",
-			"morale", "supply_loss_permille", "pace_permille", "ink", "yield_permille", "goods", "unrest", "contentment"],
+			"morale", "supply_loss_permille", "pace_permille", "ink", "yield_permille", "goods", "unrest", "contentment", "opens_reign"],
 			func(r): repo.hazard_kinds[String(r["kind"])] = {"kind": String(r["kind"]), "label": String(r["label"]), "months": int(r["months"]),
 				"public": String(r["public"]) == "1", "wounds_permille": int(r["wounds_permille"]),
 				"morale": int(r["morale"]), "supply_loss_permille": int(r["supply_loss_permille"]),
 				"pace_permille": int(r["pace_permille"]), "ink": String(r["ink"]),
 				"yield_permille": int(r["yield_permille"]), "goods": Array(String(r["goods"]).split("|", false)),
-				"unrest": float(r["unrest"]), "contentment": float(r["contentment"])}):
+				"unrest": float(r["unrest"]), "contentment": float(r["contentment"]),
+				"opens_reign": String(r["opens_reign"]) == "1"}):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "army_town_defence"), ["works", "arm", "defend_permille", "attack_permille"],
 			func(r): repo.army_town_defence["%s|%s" % [r["works"], r["arm"]]] = {

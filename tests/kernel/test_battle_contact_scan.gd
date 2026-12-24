@@ -43,14 +43,14 @@ func _crowded() -> Dictionary:
 	for code: String in codes:   # the one crown unit alone: the scan's own cost is its pairs
 		if code != own:
 			state.regiments.erase(code)
-	state.regiments[own]["x_m"] = 1000
-	state.regiments[own]["y_m"] = 2000
-	state.regiments[own]["facing_deg"] = 90
+	Regiment.edit_of(state, own).x_m = 1000
+	Regiment.edit_of(state, own).y_m = 2000
+	Regiment.edit_of(state, own).facing_deg = 90
 	Personnel.replace(repo, state, own, 200)
 	for foe: String in state.foes:
-		state.foes[foe]["x_m"] = 1000
-		state.foes[foe]["y_m"] = 4000
-		state.foes[foe]["facing_deg"] = 270
+		Regiment.edit_of(state, foe).x_m = 1000
+		Regiment.edit_of(state, foe).y_m = 4000
+		Regiment.edit_of(state, foe).facing_deg = 270
 		Personnel.replace(repo, state, foe, 200)
 	repo.balance.army_march_grid_px = 1
 	MarchPath.use(repo, _grid(repo, false))
@@ -74,9 +74,9 @@ func _drawn_up(repo: DataRepository, state: GameState, own: String, forget: bool
 	for i: int in 5:
 		if forget:
 			state.contact_refused.clear()
-		state.regiments[own].erase("contact_declined")
+		Regiment.edit_of(state, own).tie_part().unset("contact_declined")
 		BattleContacts.detect_contacts(repo, state)
-		drawn += (state.regiments[own].get("contact_declined", {}) as Dictionary).size()
+		drawn += (state.regiments[own].tie_read().contact_declined as Dictionary).size()
 	return drawn
 
 

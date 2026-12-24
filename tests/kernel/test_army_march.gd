@@ -69,9 +69,9 @@ func test_a_day_of_marching_covers_the_regiments_own_pace() -> void:
 	# pace_tenths is TENTHS of a km a day, so the step is that times 100 m, under the carried load.
 	@warning_ignore("integer_division")
 	assert_eq(step, ArmyRoute.pace_tenths(repo, ArmyRoute.base_pace_km(repo, r),
-		ArmyStores.supply_score(repo, int(s.regiments[code]["supplies"]),
+		ArmyStores.supply_score(repo, s.regiments[code].supplies,
 			ArmyStores.supply_use(repo, r)),
-		int(s.regiments[code]["morale"]), int(s.regiments[code]["training"])) * 100
+		s.regiments[code].morale, s.regiments[code].training) * 100
 		* ArmyStores.load_permille(repo, ArmyStores.carry_of(repo, s.regiments[code])) / 1000)
 
 	# Send it due east, far enough that it cannot arrive in one day.
@@ -210,7 +210,7 @@ func test_the_months_last_day_is_a_day_on_the_road_too() -> void:
 	var step2 := float(ArmyRoute.day_step_m(repo, s, code))
 	# what is left in the whole metres the kernel stores (the float day1 can
 	# tip an exact quotient over a whole day)
-	var left2 := float(int(s.regiments[code]["dest_x_m"]) - int(s.regiments[code]["x_m"]))
+	var left2 := float(s.regiments[code].dest_x_m - s.regiments[code].x_m)
 	var even2 := ceilf(left2 / ceilf(left2 / step2))
 	engine.advance(s)       # day 30 ends, inside the tick
 	assert_eq([s.tick, s.day], [2, 1], "the new month's first day runs")
@@ -234,8 +234,8 @@ func test_the_same_orders_from_the_same_save_give_the_same_march() -> void:
 	for i in 4:
 		ArmyMarch.march_day(repo, a)
 		ArmyMarch.march_day(repo, b)
-	assert_eq(int(b.regiments[code]["x_m"]), int(a.regiments[code]["x_m"]))
-	assert_eq(int(b.regiments[code]["y_m"]), int(a.regiments[code]["y_m"]))
+	assert_eq(b.regiments[code].x_m, a.regiments[code].x_m)
+	assert_eq(b.regiments[code].y_m, a.regiments[code].y_m)
 
 
 func test_an_old_save_with_no_position_is_seated_where_the_pack_put_it() -> void:
@@ -243,9 +243,9 @@ func test_an_old_save_with_no_position_is_seated_where_the_pack_put_it() -> void
 	var r := _marcher()
 	var code := String(r["regiment_code"])
 	# What a save written before the march existed holds.
-	s.regiments[code] = {"morale": 70, "wounded": 0, "supplies": 12, "training": 10}
+	s.regiments[code] = Regiment.from_dict({"morale": 70, "wounded": 0, "supplies": 12, "training": 10})
 	ArmySystem.ensure(repo, s)
-	assert_true(s.regiments[code].has("x_m"), "ensure seats it")
+	assert_true(s.regiments[code].holds("x_m"), "ensure seats it")
 	assert_almost_eq(ArmyRoute.position_of(repo, s, r).x, float(r["x"]), 0.001)
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_STANDBY)
 
@@ -382,11 +382,11 @@ func test_an_arrival_is_told_once() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 11)
 	var code := String(state.regiments.keys()[0])
-	var entry: Dictionary = state.regiments[code]
+	var entry := Regiment.edit_of(state, code)
 	assert_eq(ArmyMarch.untold_arrivals(repo, state, [code]), [code])
-	entry["x_m"] = int(entry["x_m"]) + 500
+	entry.x_m = entry.x_m + 500
 	assert_eq(ArmyMarch.untold_arrivals(repo, state, [code]), [], "it only closed up")
-	entry["order_id"] = int(entry.get("order_id", 0)) + 1
+	entry.order_id = entry.order_id + 1
 	assert_eq(ArmyMarch.untold_arrivals(repo, state, [code]), [code], "a new order, a new arrival")
-	entry["x_m"] = int(entry["x_m"]) + 2 * int(repo.bal("army_arrival_told_m"))
+	entry.x_m = entry.x_m + 2 * int(repo.bal("army_arrival_told_m"))
 	assert_eq(ArmyMarch.untold_arrivals(repo, state, [code]), [code], "it stands somewhere else")

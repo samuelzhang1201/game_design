@@ -795,7 +795,8 @@ static func __men_fields(repo: DataRepository, state: GameState, family: String)
 	var free := -1
 	for code: String in own:
 		men += ArmySystem.living_count(repo, state, code)
-		var left := int((state.regiments[code] as Dictionary).get("free_days", int(repo.bal("house_free_days"))))
+		var service := state.regiments[code].service_read()
+		var left := service.free_days if service.holds("free_days") else int(repo.bal("house_free_days"))
 		free = left if free < 0 else mini(free, left)
 	return [
 		["men", Msg.make("card.men", {"men": MapRegiments.grouped(men), "n": own.size()})],

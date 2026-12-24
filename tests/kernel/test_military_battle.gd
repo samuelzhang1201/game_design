@@ -21,7 +21,7 @@ func before_each() -> void:
 			"infantry": count, "is_naval": "0", "x": "0", "y": "0", "province_code": origins[i]}
 		state.army_roster[code] = unit
 		var entry := ArmySystem.starting_state(repo, unit)
-		entry["morale"] = 70
+		entry.morale = 70
 		if i == 0:
 			state.regiments[code] = entry
 		else:
@@ -57,9 +57,9 @@ func test_both_sides_commit_personnel_and_origin_deaths_together() -> void:
 	assert_eq(int(state.military_cohorts["b"]["dead"]), 40)
 	assert_eq(int(WorldLedger.value_of(repo, state, _path(0))), 1976)
 	assert_eq(int(WorldLedger.value_of(repo, state, _path(1))), 1960)
-	assert_eq(int(state.regiments["a"]["morale"]), 62)
-	assert_eq(int(state.foes["b"]["morale"]), 58)
-	assert_eq(int(state.regiments["a"].get("dead", 0)), 0, "legacy state is not a second writable casualty ledger")
+	assert_eq(int(state.regiments["a"].morale), 62)
+	assert_eq(int(state.foes["b"].morale), 58)
+	assert_eq(int(state.regiments["a"].dead), 0, "legacy state is not a second writable casualty ledger")
 
 func test_defender_population_failure_changes_neither_side() -> void:
 	state.world[_path(1)] = 399
@@ -82,7 +82,7 @@ func test_zero_loss_round_records_morale_once() -> void:
 	tier["attacker_loss_permille"] = 0
 	tier["defender_loss_permille"] = 0
 	assert_false(_round().has("error"))
-	assert_eq(int(state.regiments["a"]["morale"]), 62)
+	assert_eq(int(state.regiments["a"].morale), 62)
 	assert_eq(Roster.fit(state, "a"), 600)
 	var before := SaveLoad.state_hash(state)
 	assert_false(_round().has("error"))
@@ -100,8 +100,12 @@ func test_failed_round_keeps_day_transaction_at_same_battle() -> void:
 		"actions": {"att": {"kind": "attack"}, "def": {"kind": "hold"}}}]
 	# The two stand in their cells, their lines closed, before the day's cursor is frozen.
 	SuiteData.open_country(repo)
-	state.regiments.a.merge({"x_m": 0, "y_m": 0}, true)
-	state.foes.b.merge({"x_m": 140, "y_m": 0}, true)
+	var attacker := Regiment.edit_of(state, "a")
+	attacker.x_m = 0
+	attacker.y_m = 0
+	var defender := Regiment.edit_of(state, "b")
+	defender.x_m = 140
+	defender.y_m = 0
 	BattleDeployment.lay_out(repo, state, state.battles[0])
 	BattleDeployment.deploy_day(repo, state, state.battles[0])
 	state.day_resolution = DayResolution.begin(state.day, false, state.absolute_day())
@@ -146,7 +150,7 @@ func test_visible_unit_readers_use_survivors_and_wounds_from_cohorts() -> void:
 	assert_eq(int(slip[0]["fit"]), 540)
 
 func test_defeated_foreign_column_cannot_fight_from_legacy_full_strength() -> void:
-	state.foes["b"]["host"] = "test_host"
+	Regiment.edit_of(state, "b").host = "test_host"
 	assert_false(Roster.transfer_units(repo, state, "all-wounded", [MenMove.OfUnit.new("b", "fit", "wounded", 400)], "incapacitated").has("error"))
 	assert_false(Units.can_fight(repo, state, "b"))
 	assert_eq(EnemyAi.live_regiments(repo, state, "test_host"), [])

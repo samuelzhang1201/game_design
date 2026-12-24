@@ -145,18 +145,18 @@ func test_scout_report_names_a_credible_estimate() -> void:
 	var main := _host("main")
 	var codes := EnemyAi.regiments_of(s, main)
 	assert_gt(codes.size(), 0)
-	var first: Dictionary = s.foes[codes[0]]
-	var at := ArmyRoute.metres_to_pack(repo, Vector2i(int(first["x_m"]), int(first["y_m"])))
+	var first: Regiment = s.foes[codes[0]]
+	var at := ArmyRoute.metres_to_pack(repo, Vector2i(int(first.x_m), int(first.y_m)))
 	# the truth within the spy's reach: columns and men under arms
 	var reach := int(round(repo.bal("spy_radius_km") * 1000.0))
 	var cols := 0
 	var men := 0
 	for c: Variant in s.foes:
-		var e: Dictionary = s.foes[c]
-		var d := Vector2(float(e["x_m"]), float(e["y_m"])).distance_to(Vector2(float(first["x_m"]), float(first["y_m"])))
+		var e: Regiment = s.foes[c]
+		var d := Vector2(float(e.x_m), float(e.y_m)).distance_to(Vector2(float(first.x_m), float(first.y_m)))
 		if d <= float(reach):
 			cols += 1
-			men += ArmySystem.headcount(repo, Units.row(repo, String(c))) - int(e.get("dead", 0))
+			men += ArmySystem.headcount(repo, Units.row(repo, String(c))) - int(e.dead)
 	assert_gt(men, 0)
 	var r := SpySystem.report(repo, s, at, 999, 0)
 	assert_eq(String(r["column"]), "credible", "a good spy's report is credible")
@@ -179,8 +179,8 @@ func test_scout_report_names_a_credible_estimate() -> void:
 	var far := Vector2(float(prov["center_x"]), float(prov["center_y"]))
 	var near_any := false
 	for c: Variant in s.foes:
-		var e: Dictionary = s.foes[c]
-		var p := ArmyRoute.metres_to_pack(repo, Vector2i(int(e["x_m"]), int(e["y_m"])))
+		var e: Regiment = s.foes[c]
+		var p := ArmyRoute.metres_to_pack(repo, Vector2i(int(e.x_m), int(e.y_m)))
 		near_any = near_any or p.distance_to(far) * float(ArmyRoute.metres_per_pack_px(repo)) <= float(reach)
 	if not near_any:
 		var keys: Array = (SpySystem.report(repo, s, far, 999, 0)["facts"] as Array).map(
@@ -202,13 +202,13 @@ func test_the_minds_run_once_a_day_through_the_tick() -> void:
 	assert_eq(String(s.ai_hosts[main].mode), "WITHDRAW", "nothing worth taking: home")
 	var c0: String = EnemyAi.regiments_of(s, main)[0]
 	var use := ArmyStores.supply_use(repo, Units.row(repo, c0), s)
-	var before := int(s.foes[c0]["supplies"])
+	var before := int(s.foes[c0].supplies)
 	var last := Calendar.DAYS_PER_TICK + 2      # through the thirtieth day's tick
 	var eaten := 0
 	for d in range(appear + 1, last + 1):
 		eaten += ArmyStores.day_bite(use, (d - 1) % Calendar.DAYS_PER_TICK + 1)
 	_play_through(engine, s, last)
-	assert_eq(int(s.foes[c0]["supplies"]), maxi(0, before - eaten), "one meal a day, the tick's day too")
+	assert_eq(int(s.foes[c0].supplies), maxi(0, before - eaten), "one meal a day, the tick's day too")
 
 
 func test_foes_withdraw_when_nothing_is_worth_it() -> void:
@@ -280,14 +280,14 @@ func test_invasion_runs_headless_for_thirty_five_days() -> void:
 	var start := {}
 	var opened := GameState.from_dict(run.opened)
 	for c: Variant in opened.foes:
-		start[c] = Vector2i(int(opened.foes[c]["x_m"]), int(opened.foes[c]["y_m"]))
+		start[c] = Vector2i(int(opened.foes[c].x_m), int(opened.foes[c].y_m))
 	for row: Dictionary in repo.raid_hosts:
 		var h := String(row["host_code"])
 		assert_eq(int(seen["advanced_on"].get(h, -1)), int(row["appear_day"]), h + " leaves ASSEMBLE on its day")
 	assert_gt((seen["targets"] as Dictionary).size(), 0, "a host targets something")
 	var moved := 0
 	for c: Variant in s.foes:
-		if Vector2i(int(s.foes[c]["x_m"]), int(s.foes[c]["y_m"])) != start[c]:
+		if Vector2i(int(s.foes[c].x_m), int(s.foes[c].y_m)) != start[c]:
 			moved += 1
 	assert_gt(moved, 0, "the foes march")
 	var fought := _letters(s, "battle").size() > 0
@@ -297,7 +297,7 @@ func test_invasion_runs_headless_for_thirty_five_days() -> void:
 		"the invasion is observable: %s, battles %s" % [modes.keys(), fought])
 	assert_gt(_letters(s, "host_news").size(), 0, "the crossing is told")
 	var floats: Array = []
-	_floats_in(s.foes, "foes", floats)
+	_floats_in(StateRecord.save_table(s.foes), "foes", floats)
 	_floats_in(StateRecord.save_table(s.ai_hosts), "ai_hosts", floats)
 	_floats_in(s.battles, "battles", floats)
 	assert_eq(floats, [], "no float in the foes, the minds or the battles")
@@ -375,8 +375,8 @@ func test_a_regiment_on_the_hosts_road_is_fought_on_the_day_loop() -> void:
 	var s := _crossed(engine)
 	var main := _host("main")
 	var mind: HostMind = s.ai_hosts[main]
-	var lead: Dictionary = s.foes[EnemyAi.regiments_of(s, main)[0]]
-	var from := Vector2i(int(lead["x_m"]), int(lead["y_m"]))
+	var lead: Regiment = s.foes[EnemyAi.regiments_of(s, main)[0]]
+	var from := Vector2i(int(lead.x_m), int(lead.y_m))
 	var to := EnemyTargets.target_point_m(repo, String(mind.target_kind), String(mind.target_id))
 	# halfway along the straight road the host marches, standing (no garrison)
 	var mine: String = _mine()[0]

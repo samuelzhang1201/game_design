@@ -75,8 +75,8 @@ func test_his_last_leg_goes_round_a_scarp_to_the_moved_column() -> void:
 		if String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break
-	(s.regiments[code] as Dictionary)["x_m"] = 7500
-	(s.regiments[code] as Dictionary)["y_m"] = 2500
+	Regiment.edit_of(s, code).x_m = 7500
+	Regiment.edit_of(s, code).y_m = 2500
 	var reg := Units.row(repo, code, s)
 	assert_eq(ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, reg)), Vector2i(7500, 2500))
 	var c := {"id": 1, "kind": "ordinary", "x_m": 500, "y_m": 2500,

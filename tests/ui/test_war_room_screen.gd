@@ -214,8 +214,8 @@ func test_the_margin_keeps_its_buttons_while_the_list_stands_and_refills_on_reop
 			break
 	session.fixture(func(st: GameState) -> void: ArmySystem.ensure(session.kernel.data, st))
 	var m := ArmyRoute.pack_to_metres(session.kernel.data, (WarSheets.series(session.kernel.data)[far]["rect"] as Rect2).get_center())
-	session.fixture(func(s: GameState) -> void: s.regiments[mover]["x_m"] = m.x)
-	session.fixture(func(s: GameState) -> void: s.regiments[mover]["y_m"] = m.y)
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, mover).x_m = m.x)
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, mover).y_m = m.y)
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	var texts: Array = box.get_children().filter(func(n: Node) -> bool: return n is Button) \

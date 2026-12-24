@@ -171,10 +171,10 @@ func test_two_hazards_both_take_their_toll_once() -> void:
 	var cell := _cell_of(state, code)
 	Hazards.add(state, "p", "Disease", "Test Plague", [cell], state.tick, -1, "test")
 	Hazards.add(state, "r", "Rebels", "Test Rebels", [cell], state.tick, -1, "test")
-	var morale := int(state.regiments[code]["morale"])
+	var morale := int(state.regiments[code].morale)
 	var news := Array(Words.each(repo, state, Hazards.settle_regiments(repo, state)))
 	assert_eq(_toll_of(state, code, news).size(), 1)
-	assert_eq(int(state.regiments[code]["morale"]), clampi(morale + int(Hazards.kind_of(repo, "Rebels")["morale"]), 0, 100))
+	assert_eq(int(state.regiments[code].morale), clampi(morale + int(Hazards.kind_of(repo, "Rebels")["morale"]), 0, 100))
 
 
 func test_no_fit_men_no_toll_and_no_news() -> void:
@@ -198,7 +198,7 @@ func test_the_month_is_deterministic() -> void:
 		Array(Words.each(repo, b, Hazards.settle_regiments(repo, b)))
 		a.tick += 1
 		b.tick += 1
-	assert_eq(a.regiments, b.regiments)
+	assert_eq(StateRecord.save_table(a.regiments), StateRecord.save_table(b.regiments))
 	assert_eq(StateRecord.save_table(a.military_cohorts), StateRecord.save_table(b.military_cohorts))
 
 

@@ -25,12 +25,12 @@ func _fixture(apart_m := 4000, standoff := false) -> Dictionary:
 			state.army_roster[code][arm] = "0"
 		state.army_roster[code].infantry = "500"
 		assert_false(Personnel.replace(repo, state, code, 100).has("error"))
-		var entry := Units.record(state, code)
-		entry["supplies"] = 100000
-		entry["morale"] = 100
-		entry["order"] = ArmySystem.ORDER_GARRISON
-		entry["x_m"] = apart_m if code == a else 0
-		entry["y_m"] = 0
+		var entry := Regiment.edit_of(state, code)
+		entry.supplies = 100000
+		entry.morale = 100
+		entry.order = ArmySystem.ORDER_GARRISON
+		entry.x_m = apart_m if code == a else 0
+		entry.y_m = 0
 	state.battles = [battle]
 	BattleFormation.ensure(battle)
 	BattleDeployment.choose_ground(repo, state, battle)
@@ -44,12 +44,12 @@ func _at(f: Dictionary, code: String) -> Vector2i:
 ## The foe withdraws but its march is held: it stands where it is, as a unit does that is
 ## halted before its own side's camps.
 func _held_withdrawal(f: Dictionary) -> void:
-	var entry := Units.record(f.state, f.enemy)
-	entry["battle_retreat"] = true
-	entry["withdrawal_cause"] = "retreat"
-	entry["order"] = ArmySystem.ORDER_MARCH
-	entry["dest_x_m"] = -60000
-	entry["dest_y_m"] = 0
+	var entry := Regiment.edit_of(f.state, f.enemy)
+	entry.tie_part().battle_retreat = true
+	entry.tie_part().withdrawal_cause = "retreat"
+	entry.order = ArmySystem.ORDER_MARCH
+	entry.dest_x_m = -60000
+	entry.dest_y_m = 0
 
 
 ## One battle day without the marches: the deployment step, then the fight.
@@ -73,12 +73,12 @@ func _lost(round: Dictionary) -> int:
 func test_a_field_battle_fights_no_round_out_of_reach() -> void:
 	var f := _fixture()
 	var rng: Dictionary = f.state.rng.to_dict()
-	var supplies := int(Units.record(f.state, f.a).supplies)
+	var supplies := Units.record(f.state, f.a).supplies
 	BattleSystem.fight(f.repo, f.state, f.battle, f.events)
 	assert_eq(int(f.battle.rounds), 0, "4 km apart: no round")
 	assert_eq(f.state.rng.to_dict(), rng, "no draw")
-	assert_eq(int(Units.record(f.state, f.enemy).morale), 100, "no verdict on anyone's morale")
-	assert_eq(int(Units.record(f.state, f.a).supplies), supplies, "and no attack to feed")
+	assert_eq(Units.record(f.state, f.enemy).morale, 100, "no verdict on anyone's morale")
+	assert_eq(Units.record(f.state, f.a).supplies, supplies, "and no attack to feed")
 	for i in 4:
 		_day(f)
 	assert_gt(_rounds(f).size(), 0, "the attack closes and is fought")
@@ -124,8 +124,8 @@ func test_a_pursuit_that_cannot_close_ends_the_battle() -> void:
 	assert_true(ended, "a battle nobody can fight is not kept")
 	assert_eq(days, int(f.repo.bal("battle_quiet_end_days")) + 1, "ended once it stood quiet")
 	assert_eq(_rounds(f).size(), 0)
-	assert_false(Units.record(f.state, f.enemy).has("battle_retreat"), "the withdrawal is over")
-	assert_eq(Units.record(f.state, f.enemy).get("let_go"), [f.a], "let go on its march")
+	assert_false((Units.record(f.state, f.enemy).tie != null and Units.record(f.state, f.enemy).tie.holds("battle_retreat")), "the withdrawal is over")
+	assert_eq(Units.record(f.state, f.enemy).tie_read().let_go, [f.a], "let go on its march")
 
 
 func test_a_holding_side_does_not_pursue() -> void:

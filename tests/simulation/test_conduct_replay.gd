@@ -33,10 +33,10 @@ func before_each() -> void:
 	state.grievance.clear()
 	state.metrics["legitimacy"] = 50.0
 	for c: String in state.regiments:
-		var e: Dictionary = state.regiments[c]
-		e["forage"] = ""
-		e["forage_days"] = 0
-		e["desert_rem"] = 0
+		var e := Regiment.edit_of(state, c)
+		e.provisions_part().forage = ""
+		e.provisions_part().forage_days = 0
+		e.desertion_part().desert_rem = 0
 
 
 ## Stand `c` in the first manor cell of `province`.
@@ -45,8 +45,8 @@ func _place(c: String, province: String) -> void:
 	assert_false(cells.is_empty())
 	var at := MapTerrain.cell_center(repo, repo.cells[int(cells[0])])
 	var m := ArmyRoute.pack_to_metres(repo, at)
-	state.regiments[c]["x_m"] = m.x
-	state.regiments[c]["y_m"] = m.y
+	Regiment.edit_of(state, c).x_m = m.x
+	Regiment.edit_of(state, c).y_m = m.y
 	assert_eq(ArmyTerrain.province_of(repo, state, Units.row(repo, c, state)), province)
 
 
@@ -63,9 +63,9 @@ func _put(c: String, days: int, morale: int, training: int) -> void:
 	var s := 0
 	while ArmyStores.days_in_hand(s, use) < days:
 		s += 1
-	state.regiments[c]["supplies"] = s
-	state.regiments[c]["morale"] = morale
-	state.regiments[c]["training"] = training
+	Regiment.edit_of(state, c).supplies = s
+	Regiment.edit_of(state, c).morale = morale
+	Regiment.edit_of(state, c).training = training
 
 
 func test_twenty_four_months_twice_identical() -> void:
@@ -74,20 +74,20 @@ func test_twenty_four_months_twice_identical() -> void:
 	for i in range(2):
 		state = SuiteData.campaign(repo, 11)
 		_place(a, foreign)
-		state.regiments[a]["camp_town"] = ""   # in the field, no town feeds it
+		Regiment.edit_of(state, a).camp_town = ""   # in the field, no town feeds it
 		_law(a, "plunder", "forbid")
 		_place(b, home)
 		_put(b, 30, 90, 90)
 		var engine := TickEngine.new(repo)
 		var run_log: Array = []
 		for m in range(24):
-			state.regiments[a]["supplies"] = 0
+			Regiment.edit_of(state, a).supplies = 0
 			for d in range(Calendar.DAYS_PER_TICK - 1):
 				engine.advance_day(state)
 			engine.advance(state)
-			run_log.append(JSON.stringify([state.regiments, StateRecord.save_table(state.military_cohorts), state.forage_stripped, state.grievance, state.conduct_marks]))
+			run_log.append(JSON.stringify([StateRecord.save_table(state.regiments), StateRecord.save_table(state.military_cohorts), state.forage_stripped, state.grievance, state.conduct_marks]))
 			busy = busy or not state.forage_stripped.is_empty() or not state.conduct_marks.is_empty() \
-				or int(state.regiments[a].get("forage_days", 0)) > 0
+				or state.regiments[a].provisions_read().forage_days > 0
 		runs.append(run_log)
 	assert_true(busy, "something happened during the 24 months")
 	assert_eq(runs[0], runs[1])

@@ -10,8 +10,8 @@ const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
 ## A field battle of the one unit `code`, standing at `at` (whole metres) in the middle of its front
 ## and facing `facing` degrees; the men it has now are those it entered with.
 func _battle_of(state: GameState, code: String, at: Vector2i, facing := 0) -> Dictionary:
-	Units.record(state, code)["x_m"] = at.x
-	Units.record(state, code)["y_m"] = at.y
+	Regiment.edit_of(state, code).x_m = at.x
+	Regiment.edit_of(state, code).y_m = at.y
 	var battle := {"id": 1, "town": "", "rounds": 0, "place_x_m": at.x, "place_y_m": at.y, "att": [], "def": [code],
 		"deployment_axis_deg": facing, "cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1}
 	BattleReport.enroll(state, battle, code, "def")
@@ -105,16 +105,16 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 	var repo := SuiteData.open_country(SuiteData.repo())
 	var state := Scenario.contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
-	state.foes[foe]["order"] = ArmySystem.ORDER_GARRISON
+	Regiment.edit_of(state, foe).order = ArmySystem.ORDER_GARRISON
 	var own := ""
 	for code: String in state.regiments:
-		if Vector2(int(state.regiments[code]["x_m"]), int(state.regiments[code]["y_m"])).distance_to(
-				Vector2(int(state.foes[foe]["x_m"]), int(state.foes[foe]["y_m"]))) < 2000:
+		if Vector2(state.regiments[code].x_m, state.regiments[code].y_m).distance_to(
+				Vector2(state.foes[foe].x_m, state.foes[foe].y_m)) < 2000:
 			own = code
 			break
 	assert_ne(own, "")
 	if own == "": return
-	state.regiments[own]["order"] = ArmySystem.ORDER_MARCH
+	Regiment.edit_of(state, own).order = ArmySystem.ORDER_MARCH
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	ctx.cam.view_size = Vector2(2560, 1600)
@@ -290,7 +290,7 @@ func test_a_unit_moved_or_turned_on_the_same_day_is_drawn_anew() -> void:
 	layer.bind(ctx, ctx.cam, ctx.game)
 	var key := Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game)
 	var drawn: Array = Map3DBattleGroups.sample(ctx, ctx.game, code)["key"]
-	state.regiments[code]["x_m"] += 30
+	Regiment.edit_of(state, code).x_m += 30
 	assert_ne(Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game), key, "the unit's step is seen without camera motion")
 	assert_ne(Map3DBattleGroups.sample(ctx, ctx.game, code)["key"], drawn, "and its figures are placed anew")
 	key = Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game)
@@ -307,8 +307,8 @@ func test_only_units_in_sight_expose_rows() -> void:
 	var own := String(state.regiments.keys()[0])
 	var foe := String(state.foes.keys()[0])
 	var battle := _battle_of(state, own, Vector2i(200, 300))
-	state.foes[foe]["x_m"] = -1000000
-	state.foes[foe]["y_m"] = -1000000
+	Regiment.edit_of(state, foe).x_m = -1000000
+	Regiment.edit_of(state, foe).y_m = -1000000
 	battle["att"] = [foe]
 	battle["cells"][foe] = {"line": BattleCells.FRONT, "file": 0}
 	state.battles = [battle]
@@ -320,8 +320,8 @@ func test_only_units_in_sight_expose_rows() -> void:
 	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, "hidden")["rows"], [], "nor has a code nobody bears")
 	var before := Map3DBattleGroups.sample(ctx, ctx.game, own)
 	assert_gt((before["rows"] as Array).size(), 0)
-	state.foes[foe]["x_m"] += 300
-	state.foes[foe]["facing_deg"] = 90
+	Regiment.edit_of(state, foe).x_m += 300
+	Regiment.edit_of(state, foe).facing_deg = 90
 	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, own), before, "a hidden foe's step changes nothing of what is seen")
 	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, foe)["rows"], [])
 
@@ -545,8 +545,8 @@ func test_ghost_nodes_keep_last_known_geometry_after_hidden_mutation() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var foe := String(state.foes.keys()[0])
-	state.foes[foe]["x_m"] = -1000000
-	state.foes[foe]["y_m"] = -1000000
+	Regiment.edit_of(state, foe).x_m = -1000000
+	Regiment.edit_of(state, foe).y_m = -1000000
 	Sighting.record(state, foe, Sighting.from_dict({"kind": Sighting.KIND_UNIT, "code": foe, "x_m": 200, "y_m": 300,
 		"day": state.absolute_day(), "source": Sighting.SEEN, "men": 1000}))
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})

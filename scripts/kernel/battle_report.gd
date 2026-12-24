@@ -32,15 +32,20 @@ static func enroll(state: GameState, battle: Dictionary, code: String, side: Str
 		var who := identity(state, code)
 		battle.unit_entries[code] = {"code": code, "side": side, "label": who.label, "realm": who.realm,
 			"commander_id": UnitRoster.commander_of(state, code),
-			"supplies": int(state.regiments.get(code, state.foes.get(code, {})).get("supplies", 0)),
+			"supplies": __supplies(state, code),
 			"day": state.absolute_day()}
 	else:
 		battle.unit_entries[code].erase("exit_supplies")
 
+## What `code` carries; 0 for a unit with no record.
+static func __supplies(state: GameState, code: String) -> int:
+	var r := Regiment.of(state, code)
+	return r.supplies if r != null else 0
+
 ## Freeze a departing cohort so later fighting elsewhere cannot rewrite this battle.
 static func leave(state: GameState, battle: Dictionary, code: String) -> void:
 	if battle.get("unit_entries", {}).has(code) and not battle.unit_entries[code].has("exit_supplies"):
-		battle.unit_entries[code]["exit_supplies"] = int(state.regiments.get(code, state.foes.get(code, {})).get("supplies", 0))
+		battle.unit_entries[code]["exit_supplies"] = __supplies(state, code)
 	for id: String in battle.get("personnel_entries", {}):
 		var entry: Dictionary = battle.personnel_entries[id]
 		if entry.unit_code == code and not entry.has("exit_counts"):
@@ -156,7 +161,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 	record["supplies"] = []
 	for unit: Dictionary in record.participants:
 		record.supplies.append({"unit_code": unit.code, "before": unit.supplies,
-			"after": int(unit.get("exit_supplies", state.regiments.get(unit.code, state.foes.get(unit.code, {})).get("supplies", 0)))})
+			"after": int(unit.get("exit_supplies", __supplies(state, String(unit.code))))})
 	for id: String in state.battle_orders:
 		var order: Dictionary = state.battle_orders[id]
 		if BattleSystem.canonical(state, int(order.get("request", {}).get("battle_id", -1))) != battle_id: continue

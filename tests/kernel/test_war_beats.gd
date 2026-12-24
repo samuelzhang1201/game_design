@@ -182,7 +182,7 @@ func test_a_foray_that_drew_off_before_a_blow_is_not_turned_back() -> void:
 
 
 func test_a_column_that_gave_itself_up_is_turned_back() -> void:
-	s.foes[EnemyAi.regiments_of(s, foray)[0]]["captured"] = true
+	Regiment.edit_of(s, EnemyAi.regiments_of(s, foray)[0]).tie_part().captured = true
 	assert_eq(_beat(), "war_02t")
 
 

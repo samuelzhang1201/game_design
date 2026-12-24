@@ -22,3 +22,47 @@ func test_the_players_own_card_carries_the_realms_temper() -> void:
 			break
 	panel.show_country(foreign)
 	assert_eq(panel.realm_metric_text("unrest"), "", "a foreign court's temper is not shown")
+
+
+func __words_of(panel: CountryPanel) -> Array:
+	return [panel.title_label().text] + panel.rows().get_children().map(func(l: Label) -> String: return l.text)
+
+
+## A card in a closed column is written when the column opens, with the country hovered by then.
+func test_a_card_nobody_sees_is_written_when_it_is_seen() -> void:
+	session.run(&"start_campaign", [42])
+	var column := VBoxContainer.new()
+	add_child_autofree(column)
+	var panel := CountryPanel.attach(column)
+	var codes: Array = session.kernel.data.kingdoms.keys()
+	column.hide()
+	panel.show_country(codes[0])
+	panel.show_country(codes[1])
+	assert_eq(panel.rows().get_child_count(), 0, "nothing is written for nobody")
+	assert_eq(panel.shown_country(), codes[1])
+	column.show()
+	assert_eq(panel.title_label().text, String(session.kernel.data.kingdoms[codes[1]]["label"]))
+	assert_gt(panel.rows().get_child_count(), 0)
+
+
+## The cursor goes to and fro over a border: each country's card is the one a fresh card would be,
+## and one returned to after a change of the realm tells the change.
+func test_a_country_returned_to_reads_as_a_new_card_would() -> void:
+	session.run(&"start_campaign", [42])
+	var panel := CountryPanel.create()
+	add_child_autofree(panel)
+	var codes: Array = session.kernel.data.kingdoms.keys()
+	for code: String in codes + ["", codes[0], "", codes[0], codes[1]]:
+		panel.show_country(code)
+		assert_eq(panel.visible, code != "")
+		if code == "":
+			continue
+		var fresh := CountryPanel.create()
+		add_child_autofree(fresh)
+		fresh.show_country(code)
+		assert_eq(__words_of(panel), __words_of(fresh), code)
+	var before := __words_of(panel)
+	panel.show_country("")
+	session.fixture(func(st: GameState) -> void: st.grievance[codes[1]] = 7)
+	panel.show_country(codes[1])
+	assert_ne(__words_of(panel), before, "the grievance stored meanwhile is on the card")

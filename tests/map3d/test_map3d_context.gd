@@ -133,28 +133,43 @@ func test_settlement_ground_is_read_at_load_not_per_pose() -> void:
 		return 5.0
 	v.look_at_home(8000.0)
 	calls[0] = 0
-	var list := c.cam.projected_settlements()
+	var list := c.cam.shown_settlements()
 	assert_gt(list.size(), 0)
 	assert_eq(calls[0], 0, "no terrain lookup per settlement")
-	assert_true(is_same(c.cam.projected_settlements(), list), "the same pose hands back the same list")
+	assert_true(is_same(c.cam.shown_settlements(), list), "the same pose hands back the same list")
 	v.look_at_home(9000.0)
-	assert_false(is_same(c.cam.projected_settlements(), list), "a new pose cuts a new one")
+	assert_false(is_same(c.cam.shown_settlements(), list), "a new pose cuts a new one")
 
 
-func test_the_projected_list_matches_the_marked_burgs() -> void:
+## The settlements shown are the marked burgs before the camera and nearer than
+## their ring's fade, in the burgs' order, each where the camera projects it:
+## worked out here from nothing, at camera after camera, since the view keeps
+## what a camera does not change.
+func test_the_shown_settlements_follow_the_camera() -> void:
 	var v := _view()
 	var c := v.context()
-	var codes: Array = []
-	for e: Dictionary in c.cam.projected_settlements():
-		codes.append(String(e["code"]))
-	assert_eq(codes, c.marked_burgs())
-	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
-	var e: Dictionary = c.cam.projected_settlements()[codes.find(capital)]
-	assert_true(bool(e["shown"]), "the capital is shown at the opening zoom")
-	var burg: Dictionary = session.kernel.data.burgs[capital]
-	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])))
-	e = c.cam.projected_settlements()[codes.find(capital)]
-	assert_almost_eq((e["screen"] as Vector2).x, v.size.x * 0.5, 1.0)
+	var repo := session.kernel.data
+	var capital := String(repo.kingdoms[repo.resolve_realm("player_realm")]["capital_burg"])
+	var home := Vector2(float(repo.burgs[capital]["x"]), float(repo.burgs[capital]["y"]))
+	var counts: Array = []
+	for look: Array in [[home, 300.0], [home + Vector2(200, 60), 24000.0], [home, 90000.0], [home, 5000.0]]:
+		v.look_at_pack(look[0], look[1])
+		var want: Array = c.marked_burgs().filter(func(code: String) -> bool:
+			var w := c.burg_ground(code)
+			var spec: Dictionary = repo.map3d_settlements[String(repo.burgs[code]["group"])]
+			return not c.cam.camera.is_position_behind(w) and c.cam.camera.global_position.distance_to(w) \
+				< float(spec["max_view_m"]) * Map3DLayerSettlements.fade_start())
+		var codes: Array = []
+		var astray: Array = []
+		for mark: Map3DCameraView.SettlementMark in c.cam.shown_settlements():
+			codes.append(mark.code)
+			if not mark.screen.is_equal_approx(c.cam.project(c.burg_ground(mark.code))):
+				astray.append(mark.code)
+		assert_eq(codes, want, "which are shown at %d m" % look[1])
+		assert_eq(astray, [], "each stands where the camera sees it at %d m" % look[1])
+		assert_has(codes, capital, "the capital is shown at %d m" % look[1])
+		counts.append(codes.size())
+	assert_ne(counts[0], counts[2], "the cameras differ in what they show")
 
 
 func test_cells_are_memoised() -> void:
@@ -214,11 +229,11 @@ func test_the_projection_carries_every_shown_towns_reach() -> void:
 		session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
 	for dist: float in [300.0, 5000.0, 30000.0]:
 		v.look_at_pack(Vector2(float(capital["x"]), float(capital["y"])), dist)
-		var shown := cam.projected_settlements().filter(func(e: Dictionary) -> bool: return bool(e["shown"]))
+		var shown := cam.shown_settlements()
 		assert_gt(shown.size(), 0, "towns are shown at %d m" % dist)
-		var wrong := shown.filter(func(e: Dictionary) -> bool:
-			var want := cam.pick_reach_px(e["spec"], cam.camera.global_position.distance_to(e["world"]))
-			return absf(float(e["reach"]) - want) > 0.001 * want)
+		var wrong := shown.filter(func(mark: Map3DCameraView.SettlementMark) -> bool:
+			var want := cam.pick_reach_px(mark.kind.spec, cam.camera.global_position.distance_to(mark.world))
+			return absf(mark.reach - want) > 0.001 * want)
 		assert_eq(wrong, [], "at %d m" % dist)
 
 

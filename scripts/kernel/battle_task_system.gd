@@ -13,13 +13,14 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 	var side := BattleRules.side_of(battle, unit)
 	var fallback := BattleOrders.kind(battle, side)
 	var result := {"kind": fallback, "reason": Msg.make("battle.reason.side_action", {"action": BattleOrders.word(repo, fallback)}), "task_id": ""}
-	var hold_battle := int(Units.record(state, unit).get("living_hold_battle", -1))
+	var held := Units.record(state, unit)
+	var hold_battle := held.tie_read().living_hold_battle if held != null else -1
 	if hold_battle >= 0 and BattleSystem.canonical(state, hold_battle) == int(battle.get("id", -1)):
 		result = {"kind": "hold", "reason": Msg.make("battle.reason.detachment_holds"), "task_id": "", "living_hold": true}
 	if side == "":
 		return result
 	if fallback == "retreat" or String(battle.get("routed_side", "")) == side \
-			or bool(Units.record(state, unit).get("battle_retreat", false)):
+			or (held != null and held.tie_read().battle_retreat):
 		result["kind"] = "retreat"
 		result["reason"] = Msg.make("battle.reason.withdrawal_first")
 		return result
@@ -52,7 +53,7 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 	var target := String(request["target_unit"])
 	var legal := BattleRules.legal_actions(repo, state, int(battle["id"]), side, unit, target)
 	if not action in legal or not Units.can_fight(repo, state, unit) \
-			or bool(Units.record(state, unit).get("captured", false)):
+			or Units.record(state, unit).tie_read().captured:
 		result["reason"] = Msg.make("battle.reason.task_barred")
 		return result
 	if request["source"] == "player" and (ArmySystem.is_foe(state, unit) \
@@ -61,7 +62,7 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 		return result
 	if target != "" and (BattleRules.side_of(battle, target) != ("def" if side == "att" else "att") \
 			or not Units.can_fight(repo, state, target) \
-			or bool(Units.record(state, target).get("captured", false))):
+			or Units.record(state, target).tie_read().captured):
 		result["reason"] = Msg.make("battle.reason.task_no_enemy")
 		return result
 	if action == "pursue":
@@ -69,9 +70,9 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 		var withdrawing := false
 		for enemy: String in opponents:
 			if Units.can_fight(repo, state, enemy) \
-					and not bool(Units.record(state, enemy).get("captured", false)) \
+					and not Units.record(state, enemy).tie_read().captured \
 					and (BattleOrders.kind(battle, "def" if side == "att" else "att") == "retreat" \
-					or bool(Units.record(state, enemy).get("battle_retreat", false))):
+					or Units.record(state, enemy).tie_read().battle_retreat):
 				withdrawing = true
 		if not withdrawing:
 			result["reason"] = Msg.make("battle.reason.task_none_withdrawing")
@@ -202,7 +203,7 @@ static func _refusal(repo: DataRepository, state: GameState, order: Dictionary, 
 	if battle.is_empty() or side == "":
 		return Msg.make("order.refused.unit_task_unit_left")
 	var entry := Units.record(state, unit)
-	if not Units.can_fight(repo, state, unit) or bool(entry.get("captured", false)):
+	if not Units.can_fight(repo, state, unit) or entry.tie_read().captured:
 		return Msg.make("order.refused.unit_task_unit_cannot_fight")
 	if order["task"] == "cancel":
 		if order["source"] != "player" or not state.regiments.has(unit) or ArmySystem.is_foe(state, unit) \
@@ -238,7 +239,7 @@ static func _refusal(repo: DataRepository, state: GameState, order: Dictionary, 
 		var eligible := false
 		for member: String in battle[side]:
 			if Units.can_fight(repo, state, member) \
-					and not bool(Units.record(state, member).get("captured", false)) \
+					and not Units.record(state, member).tie_read().captured \
 					and MilitaryCommanders.eligible_for_unit(repo, state, member, issuer) \
 					and UnitRoster.commander_of(state, member) == issuer:
 				eligible = true
@@ -258,7 +259,7 @@ static func _refusal(repo: DataRepository, state: GameState, order: Dictionary, 
 		if target_side == "" or target_side == side:
 			return Msg.make("order.refused.unit_task_target_gone")
 		if target_observed and (not Units.can_fight(repo, state, target) \
-				or bool(Units.record(state, target).get("captured", false))):
+				or Units.record(state, target).tie_read().captured):
 			return Msg.make("order.refused.unit_task_target_gone")
 	if not action in BattleRules.legal_actions(repo, state, int(battle["id"]), side, unit, target):
 		return Msg.make("order.refused.unit_task_forbidden")
@@ -376,8 +377,8 @@ static func deliver_task(repo: DataRepository, state: GameState, order_id: Strin
 		Msg.make("army.task.primary_received"))
 	if not cancelling and String(repo.battle_behaviors.get(order["task"], {}).get("legal_action", "")) == "pursue":
 		var here := Units.record(state, String(order["unit"]))
-		record["pursuit"] = kept if not kept.is_empty() else {"start_x_m": int(here.get("x_m", 0)),
-			"start_y_m": int(here.get("y_m", 0)), "route_m": 0}
+		record["pursuit"] = kept if not kept.is_empty() else {"start_x_m": here.x_m if here != null else 0,
+			"start_y_m": here.y_m if here != null else 0, "route_m": 0}
 		if not Msg.is_blank(kept_bound):
 			_transition(state, record, "bounded", kept_bound)
 	return record.duplicate(true)
@@ -386,10 +387,10 @@ static func deliver_task(repo: DataRepository, state: GameState, order_id: Strin
 ## Pure movement preview, shared by ordinary travel and clearance halts. Limit
 ## the actual detoured polyline before publishing a stop, never move a receipt.
 static func pursuit_walk(repo: DataRepository, state: GameState, unit: String,
-		entry: Dictionary, here: Vector2i, path: Array, step: int) -> MarchWalk:
+		entry: Regiment, here: Vector2i, path: Array, step: int) -> MarchWalk:
 	var record := current(state, unit)
 	var active: bool = not record.is_empty() and record["status"] == "received" and record.has("pursuit") \
-		and not bool(entry.get("battle_retreat", false)) and int(entry.get("disengaging", 0)) != 1
+		and not entry.tie_read().battle_retreat and entry.tie_read().disengaging != 1
 	active = active and (int(record.get("request", {}).get("max_route_m", 0)) > 0 \
 		or String(record.get("request", {}).get("region", "")) != "")
 	var walked := MarchRoute.walk(here, path, step)
@@ -446,12 +447,15 @@ static func credit_pursuit(repo: DataRepository, state: GameState, unit: String,
 	if Msg.is_blank(why):
 		return false
 	_transition(state, record, "bounded", why)
-	var entry := Units.record(state, unit)
-	if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH:
+	var marching := Units.record(state, unit)
+	if marching != null and marching.order == ArmySystem.ORDER_MARCH:
 		BattleContacts.halt(state, unit)
-	ArmyRoute.clear_route(entry)
-	ArmyRoute.drop_hold(entry)
-	entry.erase("departure")
+	var entry := Regiment.edit_of(state, unit)
+	if entry != null:
+		ArmyRoute.clear_route(entry)
+		ArmyRoute.drop_hold(entry)
+		if entry.march != null:
+			entry.march.unset("departure")
 	return true
 
 
@@ -495,16 +499,16 @@ static func track_day(repo: DataRepository, state: GameState) -> void:
 			continue
 		note_interception(repo, state, {}, unit)
 		var entry := Units.record(state, unit)
-		if bool(entry.get("captured", false)) or not Units.can_fight(repo, state, unit):
+		if entry.tie_read().captured or not Units.can_fight(repo, state, unit):
 			continue
 		var track: Dictionary = record.get("track", {})
 		if int(track.get("done_day", -1)) == today:
 			continue
-		var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
+		var here := entry.at()
 		var target_code := String(record["request"]["target_unit"])
 		var target := Units.record(state, target_code)
-		var there := Vector2i(int(target.get("x_m", 0)), int(target.get("y_m", 0)))
-		var seen := not target.is_empty() and Sighting.men_of(repo, state, target_code) > 0 \
+		var there := target.at() if target != null else Vector2i.ZERO
+		var seen := target != null and Sighting.men_of(repo, state, target_code) > 0 \
 			and (there - here).length_squared() <= sight * sight
 		var phase := String(track.get("phase", ""))
 		var point := Vector2i(int(track.get("x_m", 0)), int(track.get("y_m", 0)))
@@ -513,7 +517,7 @@ static func track_day(repo: DataRepository, state: GameState) -> void:
 			seen = (there - point).length_squared() <= range_m * range_m
 		if seen:
 			if record["request"]["task"] == "flank" and (not Units.can_fight(repo, state, target_code) \
-					or bool(target.get("captured", false))):
+					or target.tie_read().captured):
 				_transition(state, record, "completed", Msg.make("army.task.enemy_cannot_fight"))
 				BattleContacts.halt(state, unit)
 				continue
@@ -529,7 +533,7 @@ static func track_day(repo: DataRepository, state: GameState) -> void:
 			var arrived := here == point
 			if record["request"]["task"] == "flank":
 				arrived = _aim_flank(repo, state, unit, record)
-			if arrived and String(entry.get("order", "")) != ArmySystem.ORDER_MARCH:
+			if arrived and Units.record(state, unit).order != ArmySystem.ORDER_MARCH:   # read again: the flank's aim writes
 				track["phase"] = "search"
 				track["search_until_day"] = today + int(repo.bal("battle_search_days"))
 			elif record["request"]["task"] != "flank":
@@ -542,10 +546,10 @@ static func track_day(repo: DataRepository, state: GameState) -> void:
 ## March the unit at `to`. A unit already marching is re-aimed in place (its
 ## packing, if any, is not restarted); a standing one is ordered as any local
 ## march is.
-static func aim(repo: DataRepository, state: GameState, unit: String, entry: Dictionary, to: Vector2i) -> void:
-	if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH:
-		ArmyRoute.aim_entry(repo, entry, to, ArmyRoute.is_naval(repo, state, unit))
-	elif Vector2i(int(entry["x_m"]), int(entry["y_m"])) != to:
+static func aim(repo: DataRepository, state: GameState, unit: String, entry: Regiment, to: Vector2i) -> void:
+	if entry.order == ArmySystem.ORDER_MARCH:
+		ArmyRoute.aim_entry(repo, Regiment.edit_of(state, unit), to, ArmyRoute.is_naval(repo, state, unit))
+	elif entry.at() != to:
 		ArmyRoute.set_march_m(repo, state, unit, to)
 
 
@@ -553,7 +557,7 @@ static func aim(repo: DataRepository, state: GameState, unit: String, entry: Dic
 static func snapshot_flank(repo: DataRepository, state: GameState, unit: String, record: Dictionary) -> void:
 	var target := String(record["request"]["target_unit"])
 	var entry := Units.record(state, target)
-	if entry.is_empty() or Sighting.men_of(repo, state, target) <= 0:
+	if entry == null or Sighting.men_of(repo, state, target) <= 0:
 		return
 	var here := Units.at_m(repo, state, unit)
 	var there := Units.at_m(repo, state, target)
@@ -563,9 +567,9 @@ static func snapshot_flank(repo: DataRepository, state: GameState, unit: String,
 	var battle := BattleSystem.battle_of(state, target)
 	var flank: Dictionary = record.get("flank", {})
 	var previous: Dictionary = flank.get("known", {})
-	var facing := int(entry.get("facing_deg", previous.get("facing_deg", 0))) if battle.is_empty() \
+	var facing := (entry.facing_deg if entry.holds("facing_deg") else int(previous.get("facing_deg", 0))) if battle.is_empty() \
 		else BattleDeployment.facing(repo, state, battle, target)
-	if not entry.has("facing_deg") and battle.is_empty() and not previous.is_empty():
+	if not entry.holds("facing_deg") and battle.is_empty() and not previous.is_empty():
 		var observed := there - Vector2i(int(previous["x_m"]), int(previous["y_m"]))
 		if observed != Vector2i.ZERO:
 			facing = WarFront.facing_deg(Vector2(observed))

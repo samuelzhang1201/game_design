@@ -4632,6 +4632,37 @@ msgstr "the enemy came to the border and went home"
 msgid "data.chapter_arc.spears.5.reason"
 msgstr "three years passed and no host of the enemy's came"
 
+msgid "data.chapter_card.act1.compromise.line"
+msgstr "The valley is fed, and nobody at the table speaks of the grain."
+
+msgid "data.chapter_card.act1.compromise.title"
+msgstr "Act I · The Bond of the Louthton"
+
+msgid "data.chapter_card.act1.iron.line"
+msgstr "The stores are full, and the valley is quiet."
+
+msgid "data.chapter_card.act1.iron.title"
+msgstr "Act I · The Bond of the Louthton"
+
+msgid "data.chapter_card.act1.just.line"
+msgstr "The book went down the long table, and in the valley they rang the mill bells."
+
+msgid "data.chapter_card.act1.just.title"
+msgstr "Act I · The Bond of the Louthton"
+
+msgid "data.chapter_card.act1.winter.line"
+msgstr "Four figures were promised, and the crown is short."
+
+msgid "data.chapter_card.act1.winter.title"
+msgstr "Act I · The Bond of the Louthton"
+
+msgid "data.chapter_card.title.any.line"
+msgstr "The Bond of the Louthton"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
+msgid "data.chapter_card.title.any.title"
+msgstr "Prologue"
+
 msgid "data.chapter_choice.c0_01.hear.effects.1"
 msgstr "heard before the throne spoke"
 
@@ -16181,12 +16212,6 @@ msgid_plural "outcome.house.sent_home"
 msgstr[0] "{n} regiment of House {house}'s marches home"
 msgstr[1] "{n} regiments of House {house}'s march home"
 
-msgid "outcome.king.cannot_follow"
-msgstr "The king cannot follow that regiment."
-
-msgid "outcome.king.cannot_leave"
-msgstr "The king cannot leave safely."
-
 msgid "outcome.king.journey"
 msgstr "the king begins a journey from his present position"
 
@@ -18030,6 +18055,9 @@ msgstr "¶ TEMPER OF THE REALM"
 msgid "ui.scene.panels.realm_dashboard.scroll.body.title.text"
 msgstr "The realm"
 
+msgid "ui.scene.screens.chapter_card.col.continue.text"
+msgstr "Continue"
+
 msgid "ui.scene.screens.conversation.audiencelayer.stage.talksheet.sheetrow.choicesside.continuebutton.text"
 msgstr "Wave them on"
 
@@ -18603,6 +18631,15 @@ msgstr "not yet settled"
 
 msgid "ui.top.play"
 msgstr "Play: a day every {seconds} s"
+
+msgid "ui.top.purse_line"
+msgstr "{amount_signed} {reason}"
+
+msgid "ui.top.purse_ordered"
+msgstr "By your own orders and answers, not in the monthly figure:"
+
+msgid "ui.top.purse_rest"
+msgstr "{amount_signed} in {count} smaller lines"
 
 msgid "ui.war.deploy.gold"
 msgstr "{gold} gold"
@@ -19396,6 +19433,12 @@ msgstr " · "
 msgid "world.month.admin"
 msgstr "council administration"
 
+msgid "world.month.army_supply"
+msgstr "the army's daily supply"
+
+msgid "world.month.carters"
+msgstr "the carters' fee of the supply lines"
+
 msgid "world.month.chapels"
 msgstr "the crown's chapels"
 
@@ -19442,6 +19485,9 @@ msgstr "memory of the crown settles"
 msgid "world.month.mills"
 msgstr "your mills and granaries"
 
+msgid "world.month.paid_to_house"
+msgstr "paid to your house"
+
 msgid "world.month.ration"
 msgstr "the court's ration"
 
@@ -19454,11 +19500,20 @@ msgstr "ministers' salaries"
 msgid "world.month.sermons_soften"
 msgstr "sermons soften"
 
+msgid "world.month.stock_bought"
+msgstr "a house's stores bought for the men"
+
+msgid "world.month.stores_counted"
+msgstr "the towns' stores counted over"
+
 msgid "world.month.tax_income"
 msgstr "taxes collected this month"
 
 msgid "world.month.tax_pressure"
 msgstr "tax pressure and the mood of the villages"
+
+msgid "world.month.town_lost"
+msgstr "stores lost with a town"
 
 msgid "world.month.walls"
 msgstr "the crown's walls"

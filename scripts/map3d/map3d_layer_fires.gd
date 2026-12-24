@@ -172,7 +172,7 @@ func __gather() -> void:
 	for code: String in __shown:
 		if ground != null and not __open.has(code):
 			__open[code] = Map3DTownFires.in_the_open(__of.get(code, []), String((ctx.repo.burgs.get(code, {}) as Dictionary).get("group", "")),
-				ctx.repo.map3d_houses, ctx.height_at, ground.clear, __market(code))
+				ctx.repo, ctx.height_at, ground.clear, __market(code))
 		var town := Town.new()
 		town.fires.assign(__open.get(code, []))
 		if walls != null:

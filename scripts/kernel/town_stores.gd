@@ -205,10 +205,10 @@ static func apportion(amount: int, weights: Dictionary) -> Dictionary:
 	return out
 
 
-## The two metrics are the gold of their pools' units.
-static func sync_metrics(repo: DataRepository, state: GameState) -> void:
+## The two metrics are the gold of their pools' units. `reason`: what moved the units.
+static func sync_metrics(repo: DataRepository, state: GameState, reason := Msg.make("world.month.stores_counted")) -> void:
 	for pool: String in METRIC:
-		state.metrics[METRIC[pool]] = float(gold_of_units(repo, total(state, pool)))
+		Purses.put(state, METRIC[pool], float(gold_of_units(repo, total(state, pool))), reason)
 
 
 ## Absorb what other writers did to the two metrics: a rise
@@ -231,7 +231,8 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 		# the metric less what the lost towns carried off: only what OTHER
 		# writers did to it is left to absorb
 		var lost: int = int(before[pool]) - gold_of_units(repo, total(state, pool))
-		var want := maxi(int(state.metrics.get(METRIC[pool], 0.0)) - lost, 0)
+		Purses.move(state, METRIC[pool], -float(lost), Msg.make("world.month.town_lost"))
+		var want := maxi(int(state.metrics.get(METRIC[pool], 0.0)), 0)
 		var have := gold_of_units(repo, total(state, pool))
 		var diff := want - have
 		if diff > 0:

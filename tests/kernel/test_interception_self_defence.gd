@@ -47,7 +47,7 @@ func test_interceptor_holds_the_flank_then_clearing_resumes_the_original_order()
 	var restored := Drawn.roundtrip(f.state)
 	for state: GameState in [f.state, restored]:
 		var battle := BattleSystem.battle_by_id(state, Drawn.ID)
-		state.foes[f.interceptor].morale = 0
+		Regiment.edit_of(state, f.interceptor).morale = 0
 		assert_eq(BattleBreak.settle(f.repo, state, battle), [f.interceptor] as Array[String], "he breaks and leaves the line")
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")
 		battle = BattleSystem.battle_by_id(state, Drawn.ID)
@@ -88,9 +88,9 @@ func test_search_exhaustion_cancellation_and_withdrawal_never_resume_old_flank()
 	assert_eq(BattleTaskSystem.current(f.state, f.a).status, "search_failed")
 	f.state.battles = [f.battle]
 	f.state.unit_tasks[f.a].orders.flank.status = "received"
-	f.state.regiments[f.a]["battle_retreat"] = true
+	Regiment.edit_of(f.state, f.a).tie_part().battle_retreat = true
 	assert_eq(_action(f).kind, "retreat")
-	f.state.regiments[f.a].erase("battle_retreat")
+	Regiment.edit_of(f.state, f.a).tie_part().unset("battle_retreat")
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "cancel", "unit": f.a,
 		"battle_id": Drawn.ID, "task": "cancel"}).status, "pending")
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "cancel").status, "received")
@@ -112,7 +112,7 @@ func test_only_the_foe_opposite_obstructs_and_a_withdrawing_one_grants_no_pursui
 		assert_eq(_action(f).kind, "hold" if file == 0 else "attack", "the interceptor in file %d" % file)
 		assert_eq(f.state.to_dict(), before, "contact/action queries never write receipts or RNG")
 	f.battle.cells[f.interceptor].file = 0
-	f.state.foes[f.interceptor]["battle_retreat"] = true
+	Regiment.edit_of(f.state, f.interceptor).tie_part().battle_retreat = true
 	var action := _action(f)
 	assert_eq(action.kind, "attack", "original flank may continue when interceptor withdraws")
 	assert_false(action.has("pursuit_target"))
@@ -180,7 +180,7 @@ func test_real_field_encounter_pauses_task_and_keeps_known_target_geometry() -> 
 		var b := BattleSystem.battle_of(state, f.a)
 		b.actions[BattleRules.side_of(b, f.interceptor)] = {"kind": "retreat"}
 		Drawn.stand(state, f.interceptor, at + Vector2i(0, -20000))
-		Units.record(state, f.interceptor)["battle_retreat"] = true
+		Regiment.edit_of(state, f.interceptor).tie_part().battle_retreat = true
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")
 		assert_true(BattleSystem.battle_of(state, f.a).is_empty(), "actual separation ends the interception")
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")
@@ -196,7 +196,7 @@ func test_delivered_replacement_owns_the_unit_after_interception_clears() -> voi
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "defend", "unit": f.a,
 		"battle_id": Drawn.ID, "task": "defend"}).status, "pending")
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "defend").status, "received")
-	f.state.foes[f.interceptor].y_m -= 5000
+	Regiment.edit_of(f.state, f.interceptor).y_m -= 5000
 	f.state.battles.clear()
 	f.state.day += 1
 	BattleTaskSystem.track_day(f.repo, f.state)
