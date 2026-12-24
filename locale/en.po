@@ -1549,6 +1549,11 @@ msgstr "Capital: {town}"
 msgid "card.kingdom.court"
 msgstr "Court: {items}"
 
+msgid "card.kingdom.court_more"
+msgid_plural "card.kingdom.court_more"
+msgstr[0] "Court: {items}, and {n} more"
+msgstr[1] "Court: {items}, and {n} more"
+
 msgid "card.kingdom.neighbors"
 msgstr "Neighbors: {items}"
 
@@ -2877,6 +2882,69 @@ msgstr "She folds it into her sleeve. Her queen will be touched, she says. At th
 
 msgid "council.template.event_c0_39s_silence.any.0.text"
 msgstr "She waits for as long as is polite. Then she bows, a little lower than she needs to, and asks whether she may tell her queen that you read it twice. The cart is out of the gate by noon."
+
+msgid "council.template.event_c0_40c_next.any.0.text"
+msgstr "She lays the first sheet face down, and smooths it with the side of her hand."
+
+msgid "council.template.event_c0_40i_next.any.0.text"
+msgstr "She lays the first sheet face down, and smooths it with the side of her hand."
+
+msgid "council.template.event_c0_40j_next.any.0.text"
+msgstr "She lays the first sheet face down, and smooths it with the side of her hand."
+
+msgid "council.template.event_c0_40ne_on.any.0.text"
+msgstr "She ties the roll with red tape, and puts it under her arm. At the door she remembers that there is a man downstairs about the drains, and that he has been waiting since nine."
+
+msgid "council.template.event_c0_40np_on.any.0.text"
+msgstr "She ties the roll with red tape, and puts it under her arm. At the door she remembers that there is a man downstairs about the drains, and that he has been waiting since nine."
+
+msgid "council.template.event_c0_40ns_on.any.0.text"
+msgstr "She ties the roll with red tape, and puts it under her arm. At the door she remembers that there is a man downstairs about the drains, and that he has been waiting since nine."
+
+msgid "council.template.event_c0_40tc_next.any.0.text"
+msgstr "She waits a moment, in case there is something you would like changed. Then she puts it with the other one."
+
+msgid "council.template.event_c0_40td_next.any.0.text"
+msgstr "She waits a moment, in case there is something you would like changed. Then she puts it with the other one."
+
+msgid "council.template.event_c0_40tg_next.any.0.text"
+msgstr "She waits a moment, in case there is something you would like changed. Then she puts it with the other one."
+
+msgid "council.template.event_c0_40th_next.any.0.text"
+msgstr "She waits a moment, in case there is something you would like changed. Then she puts it with the other one."
+
+msgid "council.template.event_c0_40tr_next.any.0.text"
+msgstr "She waits a moment, in case there is something you would like changed. Then she puts it with the other one."
+
+msgid "council.template.event_c0_40tu_next.any.0.text"
+msgstr "She waits a moment, in case there is something you would like changed. Then she puts it with the other one."
+
+msgid "council.template.event_c0_40vf_next.any.0.text"
+msgstr "She has a drink of water first."
+
+msgid "council.template.event_c0_40vg_next.any.0.text"
+msgstr "She has a drink of water first."
+
+msgid "council.template.event_c0_40vs_next.any.0.text"
+msgstr "She has a drink of water first."
+
+msgid "council.template.event_c0_40w_next.any.0.text"
+msgstr "She lays the first sheet face down, and smooths it with the side of her hand."
+
+msgid "council.template.event_c0_40wb_next.any.0.text"
+msgstr "There is one more, she says, and it is not dry yet."
+
+msgid "council.template.event_c0_40wl_next.any.0.text"
+msgstr "There is one more, she says, and it is not dry yet."
+
+msgid "council.template.event_c0_40wn_next.any.0.text"
+msgstr "There is one more, she says, and it is not dry yet."
+
+msgid "council.template.event_c0_40wr_next.any.0.text"
+msgstr "There is one more, she says, and it is not dry yet."
+
+msgid "council.template.event_c0_40wt_next.any.0.text"
+msgstr "There is one more, she says, and it is not dry yet."
 
 msgid "council.template.event_ev_01_accept.any.0.text"
 msgstr "You accept them with thanks. Somewhere in the hall, someone decides you are the humble sort."
@@ -4652,6 +4720,18 @@ msgstr "Four figures were promised, and the crown is short."
 
 msgid "data.chapter_card.act1.winter.title"
 msgstr "Act I · The Bond of the Louthton"
+
+msgid "data.chapter_card.close.any.line"
+msgstr "The roll is sewn, and the reign goes on."
+
+msgid "data.chapter_card.close.any.title"
+msgstr "The End of the Prologue"
+
+msgid "data.chapter_card.lost.any.line"
+msgstr "Your brother sits in your chair, and the council has stood up for him."
+
+msgid "data.chapter_card.lost.any.title"
+msgstr "The Crown Is Lost"
 
 msgid "data.chapter_card.title.any.line"
 msgstr "The Bond of the Louthton"
@@ -8101,6 +8181,69 @@ msgstr "called home by her queen"
 
 msgid "data.chapter_choice.c0_39s.silence.label"
 msgstr "There is no answer"
+
+msgid "data.chapter_choice.c0_40c.next.label"
+msgstr "And my brother?"
+
+msgid "data.chapter_choice.c0_40i.next.label"
+msgstr "And my brother?"
+
+msgid "data.chapter_choice.c0_40j.next.label"
+msgstr "And my brother?"
+
+msgid "data.chapter_choice.c0_40ne.on.label"
+msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_40np.on.label"
+msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_40ns.on.label"
+msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_40tc.next.label"
+msgstr "And the valley?"
+
+msgid "data.chapter_choice.c0_40td.next.label"
+msgstr "And the valley?"
+
+msgid "data.chapter_choice.c0_40tg.next.label"
+msgstr "And the valley?"
+
+msgid "data.chapter_choice.c0_40th.next.label"
+msgstr "And the valley?"
+
+msgid "data.chapter_choice.c0_40tr.next.label"
+msgstr "And the valley?"
+
+msgid "data.chapter_choice.c0_40tu.next.label"
+msgstr "And the valley?"
+
+msgid "data.chapter_choice.c0_40vf.next.label"
+msgstr "And the west?"
+
+msgid "data.chapter_choice.c0_40vg.next.label"
+msgstr "And the west?"
+
+msgid "data.chapter_choice.c0_40vs.next.label"
+msgstr "And the west?"
+
+msgid "data.chapter_choice.c0_40w.next.label"
+msgstr "And my brother?"
+
+msgid "data.chapter_choice.c0_40wb.next.label"
+msgstr "And the north?"
+
+msgid "data.chapter_choice.c0_40wl.next.label"
+msgstr "And the north?"
+
+msgid "data.chapter_choice.c0_40wn.next.label"
+msgstr "And the north?"
+
+msgid "data.chapter_choice.c0_40wr.next.label"
+msgstr "And the north?"
+
+msgid "data.chapter_choice.c0_40wt.next.label"
+msgstr "And the north?"
 
 msgid "data.chapter_choice.war_01.blame.effects.0"
 msgstr "blamed before the council for the fall of a town"

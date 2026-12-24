@@ -18,6 +18,8 @@ extends VBoxContainer
 var session: Session
 
 const SWATCH := 12.0
+## The roles of data/council/roles.csv who rule a court.
+const RULER_CATEGORIES := ["player", "foreign"]
 ## The realm's temper shown on the player's own country's card.
 const REALM_METRICS := ["unrest", "legitimacy", "army_quality", "church_opinion"]
 
@@ -120,11 +122,41 @@ func __write() -> void:
 			made.theme_type_variation = &"CardText"
 			made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_rows.add_child(made)
-		(_rows.get_child(i) as Label).text = Words.text(data, state, card.lines[i])
+		(_rows.get_child(i) as Label).text = Words.text(data, state, __shortened(card.lines[i]))
 	for i: int in range(_rows.get_child_count() - 1, card.lines.size() - 1, -1):
 		var spare := _rows.get_child(i)
 		_rows.remove_child(spare)
 		spare.queue_free()
+
+
+## The court's line cut to what fits on the screen: the ruler and the holders of
+## the great offices, the others counted. A court with neither names its first few
+## (country_card_court_names). Every other line is as it came.
+func __shortened(line: Variant) -> Variant:
+	if not Msg.is_message(line) or String((line as Dictionary)["key"]) != "card.kingdom.court":
+		return line
+	var data := session.kernel.data
+	var state := session.kernel.state
+	var court: Array = (line as Dictionary)["params"]["items"]
+	var roles: Array = data.roles.filter(func(role: Dictionary) -> bool: return String(role.get("kingdom", "")) == _shown_code)
+	var principals: Array = roles.filter(func(role: Dictionary) -> bool: return String(role.get("category", "")) in RULER_CATEGORIES) \
+		.map(func(role: Dictionary) -> String: return String(role["id"]))
+	# the council sits at the player's court, on the roster or not
+	if state != null and _shown_code == data.resolve_realm("player_realm"):
+		for seat: String in state.council:
+			if not state.council[seat] in principals:
+				principals.append(state.council[seat])
+	var named: Array = principals.map(func(id: String) -> String:
+		if state != null and state.characters.has(id):
+			return (state.characters[id] as Character).display_name
+		return String((roles.filter(func(role: Dictionary) -> bool: return String(role["id"]) == id)[0] as Dictionary)["display_name"]))
+	var others := court.size() - roles.filter(func(role: Dictionary) -> bool: return String(role["id"]) in principals).size()
+	if principals.is_empty():
+		named = court.slice(0, int(data.bal("country_card_court_names")))
+		others = court.size() - named.size()
+	if others <= 0:
+		return line
+	return Msg.make("card.kingdom.court_more", {"items": named, "n": others})
 
 
 ## The temper grid: shown, and filled from the live metrics, only while the
