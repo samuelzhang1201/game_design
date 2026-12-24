@@ -174,15 +174,24 @@ func preview_build(p_ctx: Map3DContext) -> void:
 	refresh()
 
 
-## Hidden, with the camera about to come near enough: the drawn set is cut and the marching pieces
-## seated for today, so that the frame which shows them has only to put them on the screen.
+## How long of a frame makes pieces ready, in microseconds.
+const READY_USEC := 2500
+
+
+## Hidden, with the camera about to come near enough: the drawn set is cut in one frame, and in the
+## next ones each piece gets its day and its seat, also a new one when the day turns meanwhile, so
+## that the frame which shows them has only to put them on the screen.
 func ready_ahead() -> void:
-	if ctx == null or shown or cam.camera == null or not is_inside_tree() or not __cut():
+	if ctx == null or shown or cam.camera == null or not is_inside_tree() or __cut():
 		return
+	_duels.volleys.make_node(_build.pieces)
+	var until := Time.get_ticks_usec() + READY_USEC
 	for code: String in _build.live:
 		var piece: Map3DPiece = _build.pieces[code]
-		if not piece.in_battle() and _walk.has_position(code):
-			_walk.seat(ctx, cam, game, code, piece)
+		if not piece.in_battle():
+			_walk.ready_ahead(ctx, cam, game, code, piece)
+		if Time.get_ticks_usec() >= until:
+			return
 
 
 ## The camera moved: no piece does, only where it lies on screen. The drawn set is `step`'s to re-cut.

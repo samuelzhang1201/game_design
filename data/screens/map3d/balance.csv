@@ -232,7 +232,7 @@ map3d_unit_clear_back_mps,6,"MILITARY's 3D piece: how fast, world metres a real 
 map3d_unit_shade_rim,0.7,"MILITARY's 3D piece (issue #647): how far the shade at a figure's feet (scenes/map3d/unit_contact_shade.tscn, a flat patch on his seat) reaches past its standing extent, as a share of that extent's narrower side: 0 hides it under the body, past 1 it reads as a disc and a close rank's shades run together"
 map3d_unit_symbol_enter_scale,20,"Scale bar span in pack distance units from which land units are symbols, not figures: past it a figure is a few px of specks, and the map opens beyond it"
 map3d_unit_symbol_leave_scale,16,"Scale bar span at which the figures come back; between the two the map keeps whichever it shows, so it never flickers"
-map3d_unit_ready_ahead,1.5,"3D MAP: with the camera nearer than this many times the distance at which the counters become figures, the figures are made ready, so that the frame which shows them is no longer than others"
+map3d_unit_ready_ahead,1.7,"3D MAP: with the camera nearer than this many times the distance at which the counters become figures, the figures are made ready, so that the frame which shows them is no longer than others"
 map3d_unit_symbol_sat,0.75,"how strong a symbol frame's realm hue is (Map3DUnitDress.tint: the tunics' own rule, so a frame and a tunic are one family), the same for every realm"
 map3d_unit_symbol_lum,0.1,"how light a symbol frame's realm hue is, linear relative luminance, the same for every realm so the sides part by hue alone"
 map3d_unit_stack_leave,1.35,"a unit in a stack leaves it once it is this many times the joining distance from the stack's place: the band that keeps stacks steady under a small pan or zoom"

@@ -272,6 +272,7 @@ func _load_lines() -> void:
 func _load_finish() -> void:
 	_loaded = true
 	_rig.place(_ctx.home(), _rig.start_distance(), 0.0)
+	_ctx.cam.shown_settlements()  # their marks are stood here, not in the first frame that asks for them
 	_update_line_scale()
 	_hud.bind(_ctx, Map3DHudSources.new(_mode, _units, _selection, _couriers, aim, _ctx.game, _ctx.cam))  # the HUD redraws itself on every camera move
 	_hud.visible = true
