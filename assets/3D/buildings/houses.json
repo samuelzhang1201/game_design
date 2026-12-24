@@ -370,6 +370,13 @@
   "source": "tools/map3d/build_town_houses.py",
   "tris": 2068
  },
+ "row_house": {
+  "footing_m": 18.0,
+  "footprint_m": 13.2,
+  "height_m": 20.2,
+  "source": "tools/map3d/row_house",
+  "tris": 2054
+ },
  "sacks": {
   "footing_m": 0.309,
   "footprint_m": 4.26,

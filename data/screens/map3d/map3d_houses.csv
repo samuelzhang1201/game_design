@@ -10,6 +10,7 @@ dwelling_a,house,1.0,18.11,9.40,17.00,17.24,house_roof_tile,house_wall_daub,town
 dwelling_b,house,1.0,18.71,11.25,17.60,18.28,house_roof_tile,house_wall_daub,town,0,"a house in a row, three bays wide",,highest,0,1
 dwelling_c,house,0.9,17.91,10.30,16.80,20.83,house_roof_tile,house_wall_daub,town,0,a house in a row with a high loft and its window,,highest,0,1
 dwelling_d,house,0.8,18.61,11.90,17.50,21.37,house_roof_tile,house_wall_stone,town,0,a house in a row with a stone ground floor,,highest,0,1
+row_house,house,0.8,13.20,11.00,13.20,20.20,house_roof_tile,house_wall_daub,town,0,"a narrow house in a row, its gable to the street: a plastered ground storey, the framed upper storey jettied over the door",,highest,0,1
 corner_a,house,0.2,15.93,14.00,14.00,21.45,house_roof_tile,house_wall_daub,town,0,"a corner house with a shop on both streets: its fronts are +z and +x, its -x side joins the row",,highest,0,1
 corner_b,house,0.2,16.85,14.20,14.20,24.45,house_roof_slate,house_wall_daub,city,0,a corner house with an eight-sided turret over the corner of +z and +x,,highest,0,1
 longhouse_b,house,0.4,18.60,18.60,13.00,20.90,house_roof_tile,house_wall_daub,town,0,"a wide house with its eaves to the street, a shop and two dormers",,highest,0,1
