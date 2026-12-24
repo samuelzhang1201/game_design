@@ -217,7 +217,8 @@ func test_a_joiner_kept_in_reserve_holds_until_it_is_committed() -> void:
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, 430).decision
 	assert_eq(event.unit, other)
 	var total_fit := ArmySystem.fit_count(f.repo, f.state, f.code) + ArmySystem.fit_count(f.repo, f.state, other)
-	f.battle.conduct.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+	f.battle.att.order = Battle.Order.new("attack")
+	f.battle.def.order = Battle.Order.new("hold")
 	for code: String in [f.code, other]:
 		Regiment.edit_of(f.state, code).supplies = 1000000
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, other).kind, "attack")
@@ -250,7 +251,8 @@ func test_wounded_delay_uses_real_march_gate() -> void:
 	var cohort: MilitaryCohort = f.state.military_cohorts[f.state.military_rosters[f.code].cohort_ids[0]]
 	cohort.fit -= 1
 	cohort.wounded += 1
-	f.battle.conduct.actions = {"att": {"kind": "retreat"}}
+	f.battle.att.order = Battle.Order.new("retreat")
+	f.battle.def.order = null
 	Regiment.edit_of(f.state, f.code).order = "march"
 	Regiment.edit_of(f.state, f.code).dest_x_m = 1000000
 	Regiment.edit_of(f.state, f.code).dest_y_m = 1000000
@@ -264,7 +266,7 @@ func test_wounded_delay_uses_real_march_gate() -> void:
 func test_abandoned_food_has_single_source_and_collection_conserves_it() -> void:
 	var f := _fixture()
 	_only(f, "ev_35")
-	var foe := String(f.battle.def[0])
+	var foe := String(f.battle.def.units[0])
 	var source := Regiment.edit_of(f.state, foe)
 	source.supplies = 100
 	source.order = "march"
@@ -302,7 +304,7 @@ func test_abandoned_food_has_single_source_and_collection_conserves_it() -> void
 func test_capture_revalidates_access_and_protected_withdrawal() -> void:
 	var f := _fixture()
 	_only(f, "ev_35")
-	f.battle.flight.abandoned_supplies = {"cache": {"unit": f.battle.def[0], "side": "def", "x_m": 0, "y_m": 0, "amount": 25, "reason": "Rear guard abandoned actual stores."}}
+	f.battle.flight.abandoned_supplies = {"cache": {"unit": f.battle.def.units[0], "side": "def", "x_m": 0, "y_m": 0, "amount": 25, "reason": "Rear guard abandoned actual stores."}}
 	Regiment.edit_of(f.state, f.code).x_m = 0
 	Regiment.edit_of(f.state, f.code).y_m = 0
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, 430).decision
@@ -327,8 +329,8 @@ func test_reports_route_each_battle_and_only_arrival_publishes_frozen_receipts()
 		var receipt := {"choice": "organize", "reason": "The commander obeyed the agreement.", "effects": [], "day": 10}
 		state.battle_events[token] = {"token": token, "battle_id": id, "event_id": "ev_32", "selected": "organize", "authority": "commander", "received_day": -1, "receipt": receipt}
 		fights.append({"kind": "battle_event", "battle_id": id, "token": token, "event_id": "ev_32", "receipt": receipt.duplicate(true),
-			"att": [f.code], "def": [f.battle.def[0]], "unit": f.code, "town": "", "place_x_m": 120000, "place_y_m": id - 430})
-		fights.append({"kind": "break", "battle_id": id, "codes": [f.code], "att": [f.code], "def": [f.battle.def[0]],
+			"att": [f.code], "def": [f.battle.def.units[0]], "unit": f.code, "town": "", "place_x_m": 120000, "place_y_m": id - 430})
+		fights.append({"kind": "break", "battle_id": id, "codes": [f.code], "att": [f.code], "def": [f.battle.def.units[0]],
 			"town": "", "place_x_m": 120000, "place_y_m": id - 430})
 	BattleLetters.route(f.repo, state, fights)
 	assert_eq(state.couriers.size(), 2)
@@ -421,11 +423,12 @@ func test_failed_round_retry_keeps_one_event_and_one_paid_receipt() -> void:
 	var f := _fixture()
 	_only(f, "ev_31")
 	f.battle.town = ""
-	f.battle.conduct.actions = {"att": {"kind": "attack"}}
+	f.battle.att.order = Battle.Order.new("attack")
+	f.battle.def.order = null
 	Regiment.edit_of(f.state, f.code).supplies = 100000
 	# The lines are drawn up before the day whose round fails.
 	SuiteData.open_country(f.repo)
-	var foe := String(f.battle.def[0])
+	var foe := String(f.battle.def.units[0])
 	Drawn.stand(f.state, f.code, Vector2i(11550, 10000))
 	Drawn.stand(f.state, foe, Vector2i(8450, 10000))
 	f.state.king_state.x_m = 10000
@@ -486,7 +489,8 @@ func test_charge_exposure_hand_calculation_and_protection() -> void:
 	f.battle.happenings.event_modifiers = [{"unit": code, "token": "charge", "until_day": f.state.absolute_day(), "permille": 1150, "exposure_permille": 1150, "reason": "Nobles expose the charging line."}]
 	assert_eq(Drawn.context(f, code).loss_permille, 1150, "1000 * 1150 / 1000 = 1150 incoming exposure")
 	assert_eq(Drawn.context(f, f.def[0]).loss_permille, 1000, "his alone")
-	f.battle.conduct.actions = {"att": {"kind": "retreat"}, "def": {"kind": "attack"}}
+	f.battle.att.order = Battle.Order.new("retreat")
+	f.battle.def.order = Battle.Order.new("attack")
 	assert_eq(Drawn.context(f, code).loss_permille, 1725, "1500 * 1150 / 1000, as he is pursued")
 	f.battle.talk.parley = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}
 	assert_eq(Drawn.pair_of(f, code), {}, "Exposure cannot revive casualties forbidden by safe withdrawal")
@@ -517,7 +521,8 @@ func test_missing_or_captured_target_has_contextual_zero_cost_report_fallback() 
 
 func test_local_charge_law_revoked_keeps_ordered_safe_fallback() -> void:
 	var f := _nobles_in_line()
-	f.battle.conduct.actions = {"att": {"kind": "attack"}}
+	f.battle.att.order = Battle.Order.new("attack")
+	f.battle.def.order = null
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, Drawn.ID).decision
 	assert_true("charge" in event.choices)
 	f.battle.talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
@@ -542,7 +547,7 @@ func test_tunnel_authorship_defines_material_reroute_and_declared_risk_boundary(
 func test_destroy_abandoned_food_respects_authored_amount_cap() -> void:
 	var f := _fixture()
 	_only(f, "ev_35")
-	f.battle.flight.abandoned_supplies = {"cache": {"unit": f.battle.def[0], "side": "def", "x_m": 0, "y_m": 0, "amount": 250, "reason": "The departing column abandoned its stores."}}
+	f.battle.flight.abandoned_supplies = {"cache": {"unit": f.battle.def.units[0], "side": "def", "x_m": 0, "y_m": 0, "amount": 250, "reason": "The departing column abandoned its stores."}}
 	Regiment.edit_of(f.state, f.code).x_m = 0
 	Regiment.edit_of(f.state, f.code).y_m = 0
 	var supplies: int = f.state.regiments[f.code].supplies
@@ -561,7 +566,8 @@ func test_noble_charge_cannot_resume_a_routed_line_and_fallback_preserves_retrea
 	var f := _nobles_in_line()
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, Drawn.ID).decision
 	f.battle.flight.routed_side = "att"
-	f.battle.conduct.actions = {"att": {"kind": "retreat", "reason": "The line broke and must withdraw."}}
+	f.battle.att.order = Battle.Order.new("retreat", "The line broke and must withdraw.")
+	f.battle.def.order = null
 	Regiment.edit_of(f.state, f.code).tie.battle_retreat = true
 	var warrant := {"id": "routed-charge", "battle_id": Drawn.ID, "side": "att", "kind": "attack", "params": {"regiment": f.code}}
 	var refusal := BattleOrders.refusal(f.repo, f.state, warrant)

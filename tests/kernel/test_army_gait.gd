@@ -114,7 +114,7 @@ func _refresh_reference(state: GameState, code: String, entry: Regiment) -> void
 	for battle: Battle in state.battles:
 		if UnitGait.joins(repo, state, code, entry, battle):
 			entry.gait = _gait({"mode": "run", "reason": "join_battle", "until": "battle_over",
-				"battle_id": int(battle.id)})
+				"battle_id": battle.id})
 			return
 	var town := UnitGait.key_point(repo, state, code, entry)
 	if town != "":

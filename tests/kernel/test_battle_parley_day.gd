@@ -46,9 +46,9 @@ func test_the_day_stops_on_the_parley_once_lines_stand() -> void:
 	var decision: Dictionary = out.decision
 	assert_eq(decision["kind"], "parley")
 	var battle := BattleSystem.battle_by_id(s, int(decision["battle_id"]))
-	for code: String in battle.att + battle.def:
+	for code: String in battle.att.units + battle.def.units:
 		assert_true((battle.ground.formed_day as Dictionary).has(code), "%s stands formed" % code)
-	assert_eq(int(battle.rounds), 0, "no round before the parley")
+	assert_eq(battle.rounds, 0, "no round before the parley")
 	assert_eq(s.day_resolution["pending_decision"], decision)
 	assert_eq(engine.resolve_decision(s, String(decision["token"]), "nonsense").status, "invalid")
 	var choice := "pass" if "pass" in decision["choices"] else "refuse"
@@ -125,11 +125,11 @@ func test_merged_battle_keeps_its_duel_and_offers_no_second() -> void:
 	var survivor := BattleSystem.battle_by_id(s, int(ids[0]))
 	var gone := BattleSystem.battle_by_id(s, int(ids[1]))
 	var formed := {}
-	for code: String in gone.att + gone.def:
+	for code: String in gone.att.units + gone.def.units:
 		formed[code] = s.absolute_day()
 	gone.ground.formed_day = formed
 	var crown := BattleParley.crown_side(s, gone)
-	var at := Units.at_m(repo, s, String(gone.units(crown)[0]))
+	var at := Units.at_m(repo, s, String(gone.side(crown).units[0]))
 	s.king_state["x_m"] = at.x
 	s.king_state["y_m"] = at.y
 	var offer := BattleParley.offer(repo, s, gone.id)
@@ -148,12 +148,12 @@ func test_merged_battle_keeps_its_duel_and_offers_no_second() -> void:
 	assert_eq(lines.size(), 1 if BattleParley.is_news(rites["duel"]) else 0,
 		"the report keeps the duel's line")
 	var formed_all := {}
-	for code: String in survivor.att + survivor.def:
+	for code: String in survivor.att.units + survivor.def.units:
 		formed_all[code] = s.absolute_day()
 	survivor.ground.formed_day = formed_all
 	s.day += 1
 	assert_false(BattleParley.due(repo, s, survivor), "no second parley")
-	assert_eq(BattleParley.offer(repo, s, int(survivor.id)).status, "none")
+	assert_eq(BattleParley.offer(repo, s, survivor.id).status, "none")
 
 
 func test_unattended_invasion_runs_through_parleys() -> void:

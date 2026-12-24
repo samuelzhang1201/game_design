@@ -784,7 +784,7 @@ static func from_dict(d: Dictionary) -> GameState:
 			# the saved row can say, and a record reads it as an empty side.
 			if s.military_migration.has("import_main_v7") and not bool(battle.get("ended", false)) \
 					and not bool(battle.get("finished", false)) \
-					and not (battle.get("att") is Array and battle.get("def") is Array):
+					and not Battle.lists_sides(battle):
 				s.military_migration["import_main_v7"]["sideless_battle"] = true
 	StateRecord.load_list(fought, s.battles)
 	s.battle_aliases = whole(d.get("battle_aliases", {}))   # older saves: none merged
