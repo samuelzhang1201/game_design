@@ -28,7 +28,7 @@ static func of(repo: DataRepository, state: GameState, battle: Battle, code: Str
 	var remote := not ArmySystem.is_foe(state, code) and out.brought > 0 and BattlePresentation.awaits_report(repo, state, code)
 	var known := BattlePresentation.known_unit(repo, state, code) if remote else {}
 	# a round fought since the last word of it: what the king knows is no longer what stands
-	out.stale = remote and int(battle.rounds) > 0 and int(battle.last_resolved_day) > int(known.get("day", -1))
+	out.stale = remote and battle.rounds > 0 and int(battle.last_resolved_day) > int(known.get("day", -1))
 	if remote and known.is_empty():
 		out.men = out.brought
 		return out

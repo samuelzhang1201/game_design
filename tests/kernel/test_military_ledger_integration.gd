@@ -45,16 +45,16 @@ func test_battle_retains_general_then_replaces_an_incapacitated_one() -> void:
 	codes.sort()
 	var battle := Battle.from_dict({"att": [codes[0]], "def": [], "commanders": {}})
 	assert_false(BattleCommand.update_battle(repo, state, battle).has("error"))
-	var incumbent := String(battle.conduct.commanders.att)
+	var incumbent := String(battle.att.commander)
 	assert_ne(incumbent, "")
-	battle.att.append(codes[1])
+	battle.att.units.append(codes[1])
 	assert_false(BattleCommand.update_battle(repo, state, battle).has("error"))
-	assert_eq(battle.conduct.commanders.att, incumbent)
+	assert_eq(battle.att.commander, incumbent)
 	var incumbent_cohort := String(state.military_rosters[codes[0]].commander_cohort_id)
 	assert_true(MilitaryRoster.transition(repo, state, "general:captured", [
 		MenMove.OfCohort.new(incumbent_cohort, "fit", "captured_current", 1)], "General captured in battle").is_ok())
 	assert_false(BattleCommand.update_battle(repo, state, battle).has("error"))
-	assert_ne(battle.conduct.commanders.att, incumbent)
+	assert_ne(battle.att.commander, incumbent)
 
 func test_battle_round_failure_leaves_both_sides_and_morale_unchanged() -> void:
 	var repo := SuiteData.repo()
