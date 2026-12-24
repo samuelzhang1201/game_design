@@ -21,9 +21,9 @@ extends Node3D
 var farms_override: Dictionary = {}
 
 ## How long of each frame seats and packs farms, in microseconds.
-const PACK_USEC := 800
+const PACK_USEC := 1000
 ## They are made ready with the camera nearer than this many times map3d_farm_lod_m.
-const AHEAD := 2.0
+const AHEAD := 4.0
 
 var ctx: Map3DContext
 var cam: Map3DCameraView
@@ -62,7 +62,9 @@ func __on_camera_moved() -> void:
 func _process(_delta: float) -> void:
 	if ctx == null or Engine.is_editor_hint() or not houses_layer._built:
 		return
-	if not __near and cam.distance <= ctx.repo.bal("map3d_farm_lod_m") * AHEAD:
+	if not __near:
+		if not houses_layer.may_go_near or cam.distance > ctx.repo.bal("map3d_farm_lod_m") * AHEAD:
+			return
 		__take()
 		if not __asked_at.is_finite() or __asked_at.distance_to(cam.target) >= ctx.repo.bal("map3d_house_rebuild_move_m"):
 			__ask(cam.target)

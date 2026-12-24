@@ -130,6 +130,7 @@ func test_farms_are_made_ready_before_the_camera_is_near() -> void:
 	_ctx.cam.distance = _repo.bal("map3d_farm_lod_m") + 1.0
 	_ctx.cam.camera_moved.emit()
 	_houses.build()
+	_houses.may_go_near = true
 	for i in 20:
 		_farms._process(0.0)
 	assert_true(_batches().is_empty(), "none is drawn yet")

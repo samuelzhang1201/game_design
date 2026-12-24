@@ -92,6 +92,13 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	seat_ahead(SEAT_AHEAD_USEC)
+	if ctx == null:
+		return
+	may_go_near = cam.target == __target_was or cam.distance < __distance_was
+	if may_go_near:
+		batch_ahead(BATCH_AHEAD_USEC)
+	__target_was = cam.target
+	__distance_was = cam.distance
 
 
 ## The layer self-connects to the rig's
@@ -193,6 +200,7 @@ func build() -> void:
 	_aabbs.clear()
 	__drawn.clear()
 	__packs.clear()
+	__unbatched.clear()
 	_built_at = Vector2.INF
 	_built = true
 	if aprons: aprons.clear()
@@ -248,6 +256,7 @@ func refresh(camera_xz: Vector2) -> bool:
 		for node: MultiMeshInstance3D in _instances.values() + _far.values(): node.hide(); node.queue_free()
 		_instances.clear(); _far.clear()
 		_selected_batches.clear()
+		__unbatched.clear()
 	var shown := Map3DHouses.visible_burgs(houses, _burg_pos, camera_xz,
 		ctx.repo.bal("map3d_house_view_m"), _budget())
 	# Only the settlements within map3d_house_shadow_m cast their shadows
@@ -264,6 +273,8 @@ func refresh(camera_xz: Vector2) -> bool:
 	_casters.clear()
 	__fill(_instances, near, houses, true)
 	__fill(_far, far, houses, false)
+	__unbatched.assign(shown if reach < 0.0 else [])
+	__unbatched.reverse()
 	if aprons: aprons.show_burgs(shown, houses, _aabbs)
 	if streets: streets.show_burgs(shown)
 	if quays: quays.show_burgs(shown, near, camera_xz)
@@ -292,15 +303,20 @@ func __fill(book: Dictionary, codes: Array, houses: Dictionary, shadows: bool) -
 			__show_batch(__joined_batch(book, type, packs, shadows), shadows)
 			continue
 		for code: String in packs:
-			var key := type + "|" + code
-			if not book.has(key):
-				var pack: Dictionary = packs[code]
-				var made := __new_batch(book, type, code, shadows)
-				made.set_meta("tall_m", Map3DHouses.tall_of(pack["xf"], _aabbs[type]))
-				made.multimesh.instance_count = (pack["xf"] as Array).size()
-				made.multimesh.buffer = pack["buf"]
-				made.custom_aabb = __box_of(pack, type)
-			__show_batch(book[key], shadows)
+			__show_batch(__own_batch(book, type, code, packs[code], shadows), shadows)
+
+
+## Settlement `code`'s own batch of a type, filled when it is first asked for.
+func __own_batch(book: Dictionary, type: String, code: String, pack: Dictionary, shadows: bool) -> MultiMeshInstance3D:
+	var made: MultiMeshInstance3D = book.get(type + "|" + code)
+	if made != null:
+		return made
+	made = __new_batch(book, type, code, shadows)
+	made.set_meta("tall_m", Map3DHouses.tall_of(pack["xf"], _aabbs[type]))
+	made.multimesh.instance_count = (pack["xf"] as Array).size()
+	made.multimesh.buffer = pack["buf"]
+	made.custom_aabb = __box_of(pack, type)
+	return made
 
 
 ## The one batch of a type for all of `packs`, filled again only when they are other settlements'.
@@ -445,6 +461,35 @@ func seat_ahead(usec: int) -> void:
 		var h: Dictionary = _seating.pop_back()
 		if _aabbs.has(h["type"]):
 			_seat(h, h["type"])
+
+
+const BATCH_AHEAD_USEC := 2000  ## how long of each frame makes the settlements' own batches
+## They are made with the camera nearer than this many times map3d_house_shadow_view_m.
+const BATCH_AHEAD := 4.0
+var __unbatched: Array[String] = []  ## the settlements batch_ahead has still to take up, the nearest last
+## The camera rests or is on its way in: only then is what stands nearer made ahead (the farms' too),
+## and not while the map is dragged past.
+var may_go_near := false
+var __target_was := Vector2.INF  ## the camera's target and distance a frame ago
+var __distance_was := 0.0
+
+
+## Farther out than map3d_house_shadow_view_m the settlements share a batch a type; nearer, each has
+## its own. Makes those ahead, hidden, for `usec` microseconds, so that the frame which crosses the
+## line has only to show them.
+func batch_ahead(usec: int) -> void:
+	if __unbatched.is_empty() or cam.distance > ctx.repo.bal("map3d_house_shadow_view_m") * BATCH_AHEAD:
+		return
+	var reach := ctx.repo.bal("map3d_house_shadow_m")
+	var until := Time.get_ticks_usec() + usec
+	while not __unbatched.is_empty() and Time.get_ticks_usec() < until:
+		var code: String = __unbatched.pop_back()
+		var near := (_burg_pos[code] as Vector2).distance_to(_built_at) <= reach
+		var book := _instances if near else _far
+		var packs := __packs_of(code, _pos_of[code])
+		for type: String in packs:
+			if not book.has(type + "|" + code):
+				__own_batch(book, type, code, packs[type], near).hide()
 
 
 ## Instances per type, for the tests and the bench.

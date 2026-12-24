@@ -360,6 +360,28 @@ func test_the_far_batch_follows_the_settlements_in_sight() -> void:
 	assert_gt(seen.size(), 1, "settlements came and went")
 
 
+## Crossing map3d_house_shadow_view_m on the way in, every settlement's own batches are there already.
+func test_the_near_batches_are_made_before_the_camera_is_near() -> void:
+	_layer.set_process(false)
+	var line := session.kernel.data.bal("map3d_house_shadow_view_m")
+	_ctx.cam.target = _home()
+	_ctx.cam.distance = line * Map3DLayerHouses.BATCH_AHEAD * 1.1
+	_layer._on_camera_moved()
+	var far_out := _layer.get_child_count()
+	_layer.batch_ahead(1000000)
+	assert_eq(_layer.get_child_count(), far_out, "too far out to need them yet")
+	_ctx.cam.distance = line * 1.1
+	_layer.batch_ahead(1000000)
+	var made := _layer.get_child_count()
+	assert_gt(made, far_out)
+	assert_true(_drawn_batches("chapel", true).is_empty(), "made, not shown")
+	_ctx.cam.distance = line * 0.9
+	_layer._on_camera_moved()
+	assert_eq(_layer.get_child_count(), made, "nothing is left to make")
+	assert_eq(_drawn_batches("chapel", true).size(), 1)
+	assert_eq(_drawn_batches("cottage_a", true).size(), 1)
+
+
 func _drawn_batches(type: String, shadowed: bool) -> Array:
 	var book: Dictionary = _layer._instances if shadowed else _layer._far
 	return book.values().filter(func(n: MultiMeshInstance3D) -> bool: return n.visible and n.get_meta("house_type", "") == type)
