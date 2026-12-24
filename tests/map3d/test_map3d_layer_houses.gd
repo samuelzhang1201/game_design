@@ -402,6 +402,17 @@ func test_a_new_place_is_made_the_nearest_first() -> void:
 	assert_eq(order, sorted)
 
 
+## The settlement the camera looks at stands in the frame of the jump, even on a machine so slow that
+## the frame has no time for it.
+func test_the_place_looked_at_stands_at_once() -> void:
+	_layer.set_process(false)
+	_layer.ready_usec = 0
+	__villages_in_sight(HOUSES)
+	_ctx.cam.target = _home()
+	_layer._on_camera_moved()
+	assert_eq(_layer.transforms_of("chapel").size(), HOUSES)
+
+
 ## Coming in over map3d_house_shadow_view_m before every near settlement has its own batches, the ones
 ## all shared stay until the last has: no house is missing in between.
 func test_no_house_goes_missing_while_the_near_batches_are_made() -> void:

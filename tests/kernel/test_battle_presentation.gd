@@ -17,7 +17,7 @@ func _view() -> Dictionary:
 	return {} if presentation == null else presentation.snapshot(repo, state, repo.resolve_realm("player_realm"))
 
 func test_hidden_enemy_changes_leave_projection_identical() -> void:
-	var code := String(state.battles[0].att[0])
+	var code := String(state.battles[0].att.units[0])
 	state.sightings[code] = Sighting.from_dict({"kind": "unit", "code": code, "x_m": 100, "y_m": 200, "day": 8, "source": "spy", "men": 500})
 	var before := _view()
 	Regiment.edit_of(state, code).x_m = 900000
@@ -54,7 +54,7 @@ func test_other_realm_receives_no_crown_commands() -> void:
 
 func test_orders_explain_reservation_cooldown_and_law() -> void:
 	var battle: Battle = state.battles[0]
-	battle.conduct.inspire_cooldown = {"def": state.absolute_day() + 3}
+	battle.def.inspire_cooldown = state.absolute_day() + 3
 	var view := _view()
 	if view.is_empty(): return
 	var orders: Array = view["battles"][0]["orders"]
@@ -79,8 +79,8 @@ func test_reports_only_become_visible_on_receipt_and_never_expose_payload_state(
 func test_map_projection_obeys_our_delivered_law_and_omits_hidden_armies() -> void:
 	if _view().is_empty(): return
 	var battle: Battle = state.battles[0]
-	var code := String(battle.def[0])
-	var enemy := String(battle.att[0])
+	var code := String(battle.def.units[0])
+	var enemy := String(battle.att.units[0])
 	var map_view: Dictionary = presentation.map_snapshot(repo, state, repo.resolve_realm("player_realm"))
 	assert_true(map_view["map_units"].has(code))
 	assert_false(map_view["map_units"].has(enemy))
@@ -100,17 +100,17 @@ func test_the_map_is_told_each_battle_of_the_crowns_once() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var fields: Array = presentation.map_snapshot(repo, state, realm)["fields"]
 	assert_eq(fields.size(), 1)
-	assert_eq(int(fields[0]["id"]), int(battle.id))
-	assert_true(String(battle.def[0]) in fields[0]["units"])
+	assert_eq(int(fields[0]["id"]), battle.id)
+	assert_true(String(battle.def.units[0]) in fields[0]["units"])
 	var seen: Array = Sighting.seen_foes(repo, state)
 	for code: String in fields[0]["units"]:
 		assert_true(not ArmySystem.is_foe(state, code) or code in seen, "a foe out of sight is not told")
-	battle.def.assign([])
+	battle.def.units.assign([])
 	assert_eq(presentation.map_snapshot(repo, state, realm)["fields"], [], "a battle with no unit of the crown's is not its battle")
 
 func test_a_seen_foe_in_a_fought_battle_fights_without_telling_its_order() -> void:
 	var battle: Battle = state.battles[0]
-	var enemy := String(battle.att[0])
+	var enemy := String(battle.att.units[0])
 	battle.rounds = 1
 	var realm := repo.resolve_realm("player_realm")
 	assert_true(enemy in Sighting.seen_foes(repo, state), "the fixture's foe stands in sight")
@@ -118,14 +118,14 @@ func test_a_seen_foe_in_a_fought_battle_fights_without_telling_its_order() -> vo
 	assert_eq(map_view["map_units"].get(enemy, {}), {"action": "ATTACK"})
 	var before := map_view.duplicate(true)
 	Regiment.edit_of(state, enemy).order = "secret"
-	battle.conduct.actions["att"] = {"kind": "attack"}
+	battle.att.order = Battle.Order.new("attack")
 	assert_eq(presentation.map_snapshot(repo, state, realm), before, "its clip never tells its order")
 	Regiment.edit_of(state, enemy).x_m = 90000000
 	assert_false(presentation.map_snapshot(repo, state, realm)["map_units"].has(enemy), "an unseen foe gets nothing")
 
 func test_remote_missing_reading_is_unknown_and_received_reading_is_frozen() -> void:
 	state.king_state = King.from_dict({"x_m": 10000000, "y_m": 10000000})
-	var code := String(state.battles[0].def[0])
+	var code := String(state.battles[0].def.units[0])
 	var unit: Dictionary = _view().battles[0].units[0]
 	assert_false(unit.get("known", true))
 	assert_false(unit.has("fit"), "Unknown is not a fabricated zero")
@@ -166,10 +166,10 @@ func _parley_battle() -> Battle:
 	var b: Battle = state.battles[0]
 	var formed := {}
 	for side: String in ["att", "def"]:
-		for code: String in b.units(side):
+		for code: String in b.side(side).units:
 			formed[code] = state.absolute_day()
 	b.ground.formed_day = formed
-	var at := Units.at_m(repo, state, String(b.def[0]))
+	var at := Units.at_m(repo, state, String(b.def.units[0]))
 	state.king_state.x_m = at.x
 	state.king_state.y_m = at.y
 	return b
@@ -177,7 +177,7 @@ func _parley_battle() -> Battle:
 
 func test_parley_decision_view_names_men_odds_and_worst() -> void:
 	var b := _parley_battle()
-	var pending: Dictionary = BattleParley.offer(repo, state, int(b.id)).decision
+	var pending: Dictionary = BattleParley.offer(repo, state, b.id).decision
 	var view := BattlePresentation.decision(repo, state, pending)
 	assert_eq(view.kind, "parley")
 	assert_eq(view.step, "duel")
@@ -207,7 +207,7 @@ func test_parley_decision_view_names_men_odds_and_worst() -> void:
 
 func test_story_cast_worst_is_wounded() -> void:
 	var b := _parley_battle()
-	var pending: Dictionary = BattleParley.offer(repo, state, int(b["id"])).decision
+	var pending: Dictionary = BattleParley.offer(repo, state, b.id).decision
 	var id := String(pending.choices[0]).trim_prefix("champion:")
 	repo.commanders[id]["story_cast"] = "1"
 	assert_eq(Msg.key_of(BattlePresentation.decision(repo, state, pending).options[0].worst), "battle.duel.worst.wounded")
@@ -220,11 +220,11 @@ func test_map_snapshot_carries_the_duel_only_on_its_day() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	assert_eq(BattlePresentation.map_snapshot(repo, state, realm).duel_shows, [])
 	b.talk.rites = {"day": state.absolute_day(), "token": "t", "duel": {"called_by": "def", "crown": "a", "enemy": "b",
-		"crown_code": String(b["def"][0]), "enemy_code": String(b["att"][0]), "refused_by": "", "winner": "def", "fate": "wounded",
+		"crown_code": String(b.def.units[0]), "enemy_code": String(b.att.units[0]), "refused_by": "", "winner": "def", "fate": "wounded",
 		"passes": 2, "lapsed": false, "effects": []}}
 	var shows: Array = BattlePresentation.map_snapshot(repo, state, realm).duel_shows
 	assert_eq(shows.size(), 1)
-	assert_eq(shows[0], {"key": "duel:%d" % int(b["id"]), "crown_code": String(b["def"][0]), "enemy_code": String(b["att"][0]),
+	assert_eq(shows[0], {"key": "duel:%d" % b.id, "crown_code": String(b.def.units[0]), "enemy_code": String(b.att.units[0]),
 		"crown_side": "def", "winner": "def", "fate": "wounded", "passes": 2})
 	b.talk.rites["day"] = state.absolute_day() - 1
 	assert_eq(BattlePresentation.map_snapshot(repo, state, realm).duel_shows, [])
@@ -251,8 +251,8 @@ func test_a_duel_reaches_the_kings_report() -> void:
 	var b := _parley_battle()
 	var mine := String(BattleParley.champions(repo, state, b, "def")[0])
 	var theirs := String(BattleParley.champions(repo, state, b, "att")[0])
-	var line := {"kind": "duel", "battle_id": int(b.id), "called_by": "def", "crown": mine, "enemy": theirs, "crown_side": "def",
-		"crown_code": String(b.def[0]), "enemy_code": String(b.att[0]), "refused_by": "", "winner": "def", "fate": "killed",
+	var line := {"kind": "duel", "battle_id": b.id, "called_by": "def", "crown": mine, "enemy": theirs, "crown_side": "def",
+		"crown_code": String(b.def.units[0]), "enemy_code": String(b.att.units[0]), "refused_by": "", "winner": "def", "fate": "killed",
 		"passes": 1, "lapsed": false, "effects": []}
 	var keys: Array = []
 	for fact: Dictionary in MissiveWriter.king_report_payload(repo, state, [line]).get("facts", []):
@@ -274,7 +274,7 @@ func test_a_duel_reaches_the_kings_report() -> void:
 
 func test_the_odds_word_follows_the_odds_against_the_enemys_best_fighter() -> void:
 	var b := _parley_battle()
-	var pending: Dictionary = BattleParley.offer(repo, state, int(b.id)).decision
+	var pending: Dictionary = BattleParley.offer(repo, state, b.id).decision
 	var id := String(pending.choices[0]).trim_prefix("champion:")
 	var foe := BattleParley.best_fighter(state, BattleParley.champions(repo, state, b, "att"))
 	var me: Character = state.characters[id]

@@ -45,7 +45,7 @@ func _day(seen: Dictionary) -> void:
 		if b == null:
 			continue
 		var entry: Dictionary = (seen["battles"] as Dictionary).get(b.id, {"codes": {}})
-		for code: String in (b.def if c in b.att else b.att):
+		for code: String in (b.def.units if c in b.att.units else b.att.units):
 			entry["codes"][code] = HouseLevies.house_of(data, _state(), code)
 		entry["last_day"] = _state().absolute_day()
 		seen["battles"][b.id] = entry

@@ -369,7 +369,7 @@ func test_main_split_preserves_first_id_inventory_and_typed_references() -> void
 	assert_eq(ids[0], "saved")
 	assert_eq(int(s.army_roster[ids[0]].cavalry), 301)
 	assert_eq(int(s.army_roster[ids[1]].cavalry), 300)
-	assert_eq(s.battles[0].att, ["saved"], "ended battle is immutable history")
+	assert_eq(s.battles[0].att.units, ["saved"], "ended battle is immutable history")
 	assert_eq(s.ai_hosts.host.extra.unit_codes, ids)
 	assert_eq(s.ai_hosts.host.target_id, "town")
 	assert_eq(s.war_drafts.size(), 1)
@@ -679,10 +679,12 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	var battle: Battle = state.battles[0]
 	battle.rounds = 2
 	battle.last_resolved_day = 9
-	battle.conduct.actions = {}
+	battle.att.order = null
+	battle.def.order = null
 	battle.talk.parley = {}
-	battle.conduct.formations = {}
-	var battle_id := int(battle.id)
+	battle.att.formation = {}
+	battle.def.formation = {}
+	var battle_id := battle.id
 	var saved := state.to_dict()
 	saved.erase("military_migration")
 	saved.military_organization_version = 1
@@ -713,12 +715,17 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	var imported: Battle = state.battles[0]
 	assert_eq(BattleOrders.kind(imported, "att"), "attack", "saved main engagement retains its active fighting default")
 	assert_eq(BattleOrders.kind(imported, "def"), "hold")
-	assert_false(Msg.is_blank(imported.conduct.actions.att.reason))
-	assert_false(Msg.is_blank(imported.conduct.actions.def.reason))
+	assert_false(Msg.is_blank(imported.att.order.reason))
+	assert_false(Msg.is_blank(imported.def.order.reason))
 	assert_true(not imported.talk.parley.is_empty())
-	assert_true(not imported.conduct.formations.is_empty())
+	assert_true(not imported.att.formation.is_empty())
 	var row := imported.to_dict()
 	var drawn := battle.to_dict()
+	for side: String in BattleSystem.SIDES:
+		# The import gives each side its order and formation; the rest of the side is as drawn.
+		for given: String in ["order", "formation"]:
+			(row[side] as Dictionary).erase(given)
+			(drawn[side] as Dictionary).erase(given)
 	for key: String in drawn:
 		assert_eq(row[key], drawn[key], key)
 	assert_eq(StateRecord.save_table(state.regiments), live, "import spends no carried supply or movement")
@@ -730,7 +737,7 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	assert_true(_migrate().is_ok())
 	assert_eq(state.to_dict(), canonical)
 	var engine := TickEngine.new(repo)
-	var foe: String = state.battles[0].att[0]
+	var foe: String = state.battles[0].att.units[0]
 	var food_before := int(state.foes[foe].supplies)
 	assert_eq(engine.resolve_day(state).status, "complete")
 	assert_eq(int(state.foes[foe].supplies), food_before, "host-less contact fixture spends no enemy meal or replayed prior attack supply cost")

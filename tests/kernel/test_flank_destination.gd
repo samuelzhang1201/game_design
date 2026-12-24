@@ -59,7 +59,7 @@ func _flanked(f: Dictionary, code: String) -> bool:
 func test_flank_task_strikes_an_open_end() -> void:
 	var f := _line(1)
 	var flanker: String = f.att[1]
-	f.battle.conduct.actions.att.kind = "hold"
+	f.battle.att.order.kind = "hold"
 	assert_eq(Drawn.pairs(f), [] as Array[Dictionary], "the side holds")
 	Drawn.order(f, "flank", flanker, "flank", f.def[0])
 	assert_eq(BattleTaskSystem.flanking(f.repo, f.state, f.battle), {flanker: f.def[0]})
@@ -108,7 +108,7 @@ func test_flank_task_waits_while_the_targets_sides_are_covered() -> void:
 
 func test_an_order_not_yet_received_strikes_no_flank() -> void:
 	var f := _line(1)
-	f.battle.conduct.actions.att.kind = "hold"
+	f.battle.att.order.kind = "hold"
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "sent", "unit": f.att[1], "battle_id": Drawn.ID,
 		"task": "flank", "target_unit": f.def[0]}).status, "pending")
 	assert_eq(BattleTaskSystem.flanking(f.repo, f.state, f.battle), {})
@@ -211,7 +211,7 @@ func test_actual_day_delivery_json_and_retry_strike_the_same_flank() -> void:
 	var f := _line(1)
 	var flanker: String = f.att[1]
 	Drawn.fixed_losses(f.repo, 0)
-	f.battle.conduct.actions.att.kind = "hold"
+	f.battle.att.order.kind = "hold"
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "flank", "unit": flanker, "battle_id": Drawn.ID,
 		"task": "flank", "target_unit": f.def[0]}).status, "pending")
 	var courier := Courier.new(0, "", flanker)
