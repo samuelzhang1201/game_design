@@ -436,8 +436,7 @@ func test_summary_shows_this_session_resolution_after_quick_reply() -> void:
 ## ...") must reach the spoken dialogue.
 func test_quick_reply_narrates_kept_promise_effect() -> void:
 	session.run(&"start_campaign", [42])
-	session.fixture(func(st: GameState) -> void: st.promises.append({"character_id": "char_marshal", "promise_code": "LEVY_RAISE",
-		"made_tick": 0, "tick_due": 999, "status": "open"}))
+	session.fixture(func(st: GameState) -> void: st.promises.append(RoyalPromise.new("char_marshal", "LEVY_RAISE", 0, 999)))
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
 	var beats: Array[ConversationBeats.Beat] = [ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt of Harrow", "Fresh levies, my lord?", [sug])]

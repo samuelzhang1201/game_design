@@ -43,8 +43,8 @@ func test_schedule_flag_promise_ops() -> void:
 	assert_eq(int(s.event_state["scheduled"][0]["due_tick"]), 15)
 	assert_true("omen_seen" in s.event_state["flags"])
 	assert_eq(s.promises.size(), 1)
-	assert_eq(String(s.promises[0]["character_id"]), "char_marshal")
-	assert_eq(int(s.promises[0]["tick_due"]), 11)
+	assert_eq(s.promises[0].to, "char_marshal")
+	assert_eq(s.promises[0].due_tick, 11)
 
 ## The optional reason_label param stamps metric/gold results with a
 ## human reason (used by EventSystem.apply_choice to pass the choice label);
