@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Each GUT suite's run time, which CI's batches are packed by (tests/suite_times.json).
+"""Each GUT suite's run time, by which the scripts are dealt to machines and Godots (tests/suite_times.json).
 
   python3 tools/suite_times.py --print JUNIT.xml        # run_tests.sh: one `suite_time` line per suite
   gh run view RUN --log | python3 tools/suite_times.py --update -   # refresh from a CI run's logs

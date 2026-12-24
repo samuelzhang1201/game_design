@@ -96,7 +96,7 @@ jobs:
   gut-selected:
     needs: harness-checks
     if: ${{ needs.harness-checks.outputs.run-gut == 'true' }}
-    name: GUT ${{ matrix.category }} batch ${{ matrix.batch }}
+    name: GUT ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
@@ -137,7 +137,7 @@ jobs:
           restore-keys: |
             godot-import-
 
-      - name: Run selected GUT category
+      - name: Run this machine's GUT categories
         env:
           GODOT: ${{ env.GODOT_DIR }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64
           TEST_TIMEOUT_SECONDS: 2100
@@ -157,7 +157,7 @@ jobs:
               exit "$code"
             fi
           fi
-          time ./run_tests.sh --category "${{ matrix.category }}" --batch "${{ matrix.batch }}"
+          time ./run_tests.sh ${{ matrix.scope }}
 
   tool-tests:
     needs: harness-checks
