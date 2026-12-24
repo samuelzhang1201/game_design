@@ -33,7 +33,7 @@ const __STILL_M := 0.001  ## two stops nearer than this are a halt
 
 var piece: Map3DPiece
 var anim: AnimationPlayer  ## null for a model with no clips
-var figure: Map3DDuellist  ## he, as a duellist of the front ranks is
+var duellist: Map3DDuellist  ## he, as a duellist of the front ranks is
 var scale := 1.0
 var length := 0.0  ## his horse's, as drawn, world metres
 var width := 0.0

@@ -159,7 +159,7 @@ func __begin(row: Dictionary, crown: Map3DPiece, enemy: Map3DPiece) -> void:
 		u = WarFront.facing_vector(crown.battle.facing_deg)
 	var mid := (fronts[0] + fronts[1]) / 2.0
 	__riders = [__rider(champions[0], crown), __rider(champions[1], enemy)]
-	var spacing := Map3DDuel.pair_spacing(__riders[0].figure, __riders[1].figure, repo.bal("map3d_duel_close_h"),
+	var spacing := Map3DDuel.pair_spacing(__riders[0].duellist, __riders[1].duellist, repo.bal("map3d_duel_close_h"),
 		repo.bal("map3d_melee_press_h"), repo.bal("map3d_melee_skin_m"))
 	var clear := __riders[0].length  # a horse's length off each front
 	var width := __riders[0].width
@@ -176,7 +176,7 @@ func __begin(row: Dictionary, crown: Map3DPiece, enemy: Map3DPiece) -> void:
 	# pass 0 is the salute; the crown rides toward the foe's line on the even ones
 	for p in passes + 1:
 		var d := u if p % 2 == 0 else -u
-		var axis := Map3DDuel.pair_axis(d, __riders[0].figure, __riders[1].figure) * spacing / 2.0
+		var axis := Map3DDuel.pair_axis(d, __riders[0].duellist, __riders[1].duellist) * spacing / 2.0
 		var right := Vector2(-d.y, d.x)  # the crown's champion's right on this pass
 		var lat := axis.dot(right)
 		axis = d * axis.dot(d) + right * (1.0 if lat >= 0.0 else -1.0) * maxf(absf(lat), width)  # they ride past flank to flank, never through
@@ -237,11 +237,11 @@ func __rider(champion: Map3DPiece, block: Map3DPiece) -> Map3DDuelRider:
 	var out := Map3DDuelRider.new()
 	out.piece = champion
 	out.anim = anim
-	out.figure = Map3DDuellist.new(NAME)
-	out.figure.child = champion
-	out.figure.anim = anim
-	out.figure.art = art
-	out.figure.h = build.height_m * k
+	out.duellist = Map3DDuellist.new(NAME)
+	out.duellist.child = champion
+	out.duellist.anim = anim
+	out.duellist.art = art
+	out.duellist.h = build.height_m * k
 	out.scale = k
 	out.length = 2.0 * build.extent.y * k
 	out.width = build.extent.x * k
@@ -278,7 +278,7 @@ func __strike(at: float, striker: int, reply: String) -> float:
 
 ## `rider`'s STRIKE met by `reply` (both riders are one arm).
 func __exchange(rider: Map3DDuelRider, reply: String) -> Map3DDuel.Timing:
-	var contact := Map3DDuel.contact_of(rider.figure.art)
+	var contact := Map3DDuel.contact_of(rider.duellist.art)
 	return Map3DDuel.timing(rider.clip_s(STRIKE), float(contact.get(STRIKE, 0.0)),
 		rider.clip_s(reply), float(contact.get(reply, 0.0)))
 
@@ -348,7 +348,7 @@ func __pose() -> void:
 			Map3DCourierRide.apply(rider.look, Map3DFall.alpha(__t - rider.fades_at, repo.bal("map3d_fall_hold_s"), repo.bal("map3d_fall_fade_s")))
 	while not __blows.is_empty() and __blows[0].at <= __t:
 		var blow: Landing = __blows.pop_front()
-		__land(__riders[blow.striker].figure, __riders[1 - blow.striker].figure, blow.kind)
+		__land(__riders[blow.striker].duellist, __riders[1 - blow.striker].duellist, blow.kind)
 	while not __calls.is_empty() and __calls[0].at <= __t:
 		var parley: Call = __calls.pop_front()
 		if is_instance_valid(__crown):
