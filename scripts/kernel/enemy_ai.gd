@@ -43,8 +43,9 @@ const INVASION := ROLE_MAIN + "|" + ROLE_RESERVE
 ## its UNITS (host_units), in the same shape as a player unit's state and keyed
 ## by the unit's code, standing at the host's assembly point (whole metres of
 ## the pack's measure) with no order — the first unit ON it, the rest spread
-## round it on the camp lattice in code order (ArmyGround.free_slot: no two
-## within their clearance; stacked on it when that rule is off) — and a mind in ASSEMBLE. A unit leaves its
+## round it on the camp lattice in code order, each clear of the others and of
+## whoever stands there already (ArmyGround.free_slot; the first too, when the
+## point is held; stacked on it when that rule is off) — and a mind in ASSEMBLE. A unit leaves its
 ## camp: a seat it held is emptied and refilled from the camp it left
 ## (ArmyGround.refill), so no foe holds a town. Run it after the split (the
 ## roster in `state`).
@@ -52,13 +53,18 @@ static func spawn(repo: DataRepository, state: GameState, host: Dictionary) -> v
 	var code := String(host["host_code"])
 	var start := ArmyRoute.pack_to_metres(repo,
 		Vector2(float(host.get("start_x", 0)), float(host.get("start_y", 0))))
+	var units := host_units(repo, state, host)
 	var taken := ArmyGround.new_taken(repo)
+	var all := ArmySystem.roster(repo, state)
+	for c: String in all:
+		if not c in units:
+			ArmyGround.take_unit(repo, state, taken, all[c])
 	var first := true
-	for unit: String in host_units(repo, state, host):
+	for unit: String in units:
 		var reg := Units.row(repo, unit, state)
 		var at := start
 		if ArmyGround.clearance_on(repo):
-			if not first:
+			if not first or not ArmyGround.is_clear(repo, taken, at, ArmyGround.unit_radius(repo, reg)):
 				var arm := MapRegiments.regiment_arm(repo, reg)
 				at = ArmyGround.free_slot(repo, start, arm, taken, "")
 				if at == ArmyGround.NONE:
@@ -119,7 +125,20 @@ static func host_units(repo: DataRepository, state: GameState, host: Dictionary)
 	return out
 
 
-## One day of the hosts' minds, in host-code order. A host
+## Raises the hosts whose camp_day is today: their regiments leave their
+## quarters and stand at the assembly point. On that day alone, and those of
+## the opening day are CampaignFactory's, so a campaign that goes without a
+## host (a fixture that cleared them) never gets it back.
+static func __muster(repo: DataRepository, state: GameState) -> void:
+	if state.absolute_day() <= 1:
+		return
+	for host: Dictionary in repo.raid_hosts:
+		if int(host["camp_day"]) == state.absolute_day() and not state.ai_hosts.has(String(host["host_code"])):
+			spawn(repo, state, host)
+
+
+## One day of the hosts' minds, in host-code order, once the hosts whose
+## camp_day it is have come to their camp (__muster). A host
 ## assembled until its appear_day (the campaign's absolute day, the pack's
 ## row) sets out on that day's end: ASSEMBLE becomes ADVANCE, unless
 ## ForeignCourts.keeps_home keeps it home that day; then its mind keeps the
@@ -142,6 +161,7 @@ static func host_units(repo: DataRepository, state: GameState, host: Dictionary)
 ## that arrives during them is arrival_substep's.
 static func step_day(repo: DataRepository, state: GameState) -> Array:
 	var events: Array = []
+	__muster(repo, state)
 	EnemyHostMarch.ensure_deployments(repo, state, events)
 	var today := state.absolute_day()
 	for code: String in host_codes(state):

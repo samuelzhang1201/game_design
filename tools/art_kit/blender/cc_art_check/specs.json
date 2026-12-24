@@ -199,9 +199,9 @@
    "notes": "a port's timber pier: bake_houses.harbour runs it out from the shore; the runtime seats its deck at the sea (role pier)",
    "tris": 12000,
    "atlas_px": 2048,
-   "materials": ["hh_pier_pier"],
+   "materials": ["hh_wall0_pier", "hh_wall1_pier", "hh_wall2_pier", "hh_wall3_pier"],
    "object": "pier_export",
-   "images": ["pier_atlas"]
+   "images": []
   },
   "pier_cliff": {
    "role": "pier",
