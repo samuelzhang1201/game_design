@@ -12744,6 +12744,9 @@ msgstr "未交战"
 msgid "letter.label.not_reached"
 msgstr "未送达"
 
+msgid "letter.label.on_date"
+msgstr "{date}·{label}"
+
 msgid "letter.label.orders"
 msgstr "命令"
 
@@ -12906,11 +12909,20 @@ msgstr "停驻"
 msgid "letter.order.supply_from"
 msgstr "由{town}以 {times}× 供给"
 
+msgid "letter.order.supply_more"
+msgstr "由{town}加量供给{regiment}"
+
+msgid "letter.order.supply_regiment"
+msgstr "由{town}供给{regiment}"
+
 msgid "letter.order.supply_withdrawn"
 msgstr "补给点已撤销"
 
 msgid "letter.places"
 msgstr "{items}"
+
+msgid "letter.supply.and_more"
+msgstr "{items}及另外 {count} 个"
 
 msgid "letter.supply.cancelled"
 msgstr "{town}已不归我们所有：通往{regiment}的补给线不复存在。"
@@ -12952,7 +12964,7 @@ msgid "letter.supply.sentence"
 msgstr "{line}。"
 
 msgid "letter.supply.town_dry"
-msgstr "{town}的存粮已空：{regiment}改由{from}供给。"
+msgstr "{town}的存粮已空：驻军改由{from}供给。"
 
 msgid "letter.supply.town_low"
 msgstr "{town}只能再供给{regiment} {days_as_days}。"
@@ -13015,7 +13027,13 @@ msgid "letter.title.spy"
 msgstr "密探报告 — {place}"
 
 msgid "letter.title.supply"
-msgstr "补给急报"
+msgstr "补给：{who}"
+
+msgid "letter.title.supply_cut"
+msgstr "补给道路被切断：{who}"
+
+msgid "letter.title.supply_empty"
+msgstr "断粮：{who}"
 
 msgid "letter.title.supply_month"
 msgstr "元帅的补给报告 — 第 {year} 年{Season} {month}"

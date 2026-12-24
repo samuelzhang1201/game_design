@@ -306,7 +306,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts :=
 			var fights: Array = day_battles + SiegeSystem.news(day_siege) + RaidSystem.news(day_raid)
 			BattleLetters.route(data, state, fights)
 			if not day_supply.is_empty():
-				MissiveLog.add(data, state, MissiveWriter.supply_dispatch(data, state, day_supply))
+				SupplyLetters.file(data, state, day_supply)
 			if not day_conduct.is_empty():
 				MissiveLog.add(data, state, MissiveWriter.conduct_dispatch(data, state, day_conduct))
 		"MONTH_END_IF_NEEDED":
@@ -627,10 +627,9 @@ func _after_battles(state: GameState) -> void:
 	HouseLevies.step_day(data, state)
 	# a house's unpaid regiment held by a battle goes home the day it is free
 	ArmyPay.unpaid_leave(data, state)
-	# The day's supply news goes out as ONE letter, when there is any:
-	# day_supply holds all of the day now.
+	# day_supply holds all of the day's supply news now
 	if not day_supply.is_empty():
-		MissiveLog.add(data, state, MissiveWriter.supply_dispatch(data, state, day_supply))
+		SupplyLetters.file(data, state, day_supply)
 	if not day_conduct.is_empty():
 		MissiveLog.add(data, state, MissiveWriter.conduct_dispatch(data, state, day_conduct))
 
