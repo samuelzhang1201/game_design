@@ -199,8 +199,8 @@ static func at_town(state: GameState, town_code: String) -> Siege:
 
 ## The record the host's mind names, null for none. Read only.
 static func of_host(state: GameState, host: String) -> Siege:
-	var mind: Dictionary = state.ai_hosts.get(host, {})
-	return state.sieges.get(String(mind.get("siege_id", "")))
+	var mind := HostMind.of(state, host)
+	return state.sieges.get(mind.siege_id) if mind != null else null
 
 
 ## Record `id`, to be written (StateRecord.edit).
@@ -212,11 +212,11 @@ static func edit_of(state: GameState, id: String) -> Siege:
 ## to be written; the host joins its `hosts` and its mind names it. Null for any other host.
 ## `levy` false opens it with no militia (an old save's siege, already running: migrate).
 static func ensure_for(repo: DataRepository, state: GameState, host: String, levy := true) -> Siege:
-	var mind: Dictionary = state.ai_hosts.get(host, {})
-	if String(mind.get("mode", "")) not in [EnemyAi.MODE_DEPLOYING, EnemyAi.MODE_SIEGE] \
-			or String(mind.get("target_kind", "")) != EnemyAi.KIND_TOWN:
+	var mind := HostMind.of(state, host)
+	if mind == null or mind.mode not in [EnemyAi.MODE_DEPLOYING, EnemyAi.MODE_SIEGE] \
+			or mind.target_kind != EnemyAi.KIND_TOWN:
 		return null
-	var target := String(mind.get("target_id", ""))
+	var target := mind.target_id
 	var old := of_host(state, host)
 	if old != null and old.town != target:
 		leave(state, host)
@@ -226,7 +226,7 @@ static func ensure_for(repo: DataRepository, state: GameState, host: String, lev
 		id = open(repo, state, target, SiegeSystem.kingdom_of(repo, state, host), levy)
 	var rec := edit_of(state, id)
 	rec.add_host(host)
-	mind["siege_id"] = id
+	HostMind.edit_of(state, host).join_siege(id)
 	return rec
 
 
@@ -245,9 +245,10 @@ static func leave(state: GameState, host: String) -> void:
 
 ## The mind forgets its record; the record goes once no host is in it and no mind names it.
 static func drop(state: GameState, host: String) -> void:
-	var mind: Dictionary = state.ai_hosts.get(host, {})
-	var id := String(mind.get("siege_id", ""))
-	mind.erase("siege_id")
+	var mind := HostMind.of(state, host)
+	var id := mind.siege_id if mind != null else ""
+	if id != "":
+		HostMind.edit_of(state, host).forget_siege()
 	__forget(state, id)
 
 
@@ -256,7 +257,7 @@ static func __forget(state: GameState, id: String) -> void:
 	if not state.sieges.has(id) or not state.sieges[id].hosts.is_empty():
 		return
 	for h: String in state.ai_hosts:
-		if String(state.ai_hosts[h].get("siege_id", "")) == id:
+		if state.ai_hosts[h].siege_id == id:
 			return
 	state.sieges.erase(id)
 
@@ -290,34 +291,33 @@ static func migrate(repo: DataRepository, state: GameState) -> void:
 	var minds := 0
 	var occupied := 0
 	for h: String in EnemyAi.host_codes(state):
-		var mind: Dictionary = state.ai_hosts[h]
-		if mind.has("occupied") or mind.has("occupied_house"):
-			var cells: Dictionary = mind.get("occupied", {})
-			var target_town := String(mind.get("target_id", ""))
+		var mind := HostMind.of(state, h)
+		if mind.extra.has("occupied") or mind.extra.has("occupied_house"):
+			var old := HostMind.edit_of(state, h).take_old(["occupied", "occupied_house"])
+			var cells: Dictionary = old.get("occupied", {})
+			var target_town := HostMind.of(state, h).target_id
 			if not cells.is_empty() and target_town != "" and not state.occupations.has(target_town):
 				var by: Variant = SiegeSystem.host_label(repo, state, h)
 				state.occupations[target_town] = {"town": target_town, "occupier": SiegeSystem.kingdom_of(repo, state, h),
-					"from": repo.resolve_realm("player_realm"), "house": String(mind.get("occupied_house", "")),
+					"from": repo.resolve_realm("player_realm"), "house": String(old.get("occupied_house", "")),
 					"host": h, "by": by, "day": state.absolute_day(), "cells": cells.duplicate()}
 				occupied += 1
-			mind.erase("occupied")
-			mind.erase("occupied_house")
-		if not LEGACY.any(func(k: String) -> bool: return mind.has(k)):
+		var kept: Dictionary = HostMind.of(state, h).extra
+		if not LEGACY.any(func(k: String) -> bool: return kept.has(k)):
 			continue
 		var rec := ensure_for(repo, state, h, false)
-		var old_town := String(mind.get("siege_town", ""))
+		var figures := HostMind.edit_of(state, h).take_old(LEGACY)
+		var old_town := String(figures.get("siege_town", ""))
 		if rec != null:
-			rec.take_old_figures(repo, int(mind.get("siege_progress", 0)), int(mind.get("siege_days", 0)),
-				int(mind.get("assault_due", 0)) == 1 or int(mind.get("assault", 0)) == 1, int(mind.get("starved", 0)) == 1)
+			rec.take_old_figures(repo, int(figures.get("siege_progress", 0)), int(figures.get("siege_days", 0)),
+				int(figures.get("assault_due", 0)) == 1 or int(figures.get("assault", 0)) == 1, int(figures.get("starved", 0)) == 1)
 			minds += 1
 		elif old_town != "":
 			var id := of_town(state, old_town)
 			if id == "":
 				id = open(repo, state, old_town, SiegeSystem.kingdom_of(repo, state, h), false)
-			mind["siege_id"] = id
+			HostMind.edit_of(state, h).join_siege(id)
 			minds += 1
-		for k: String in LEGACY:
-			mind.erase(k)
 	if occupied > 0:
 		state.military_migration["occupation"] = {"day": state.absolute_day(), "towns": occupied,
 			"reason": Msg.diag("siege_record.occupations_moved")}

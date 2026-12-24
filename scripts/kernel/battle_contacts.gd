@@ -12,10 +12,10 @@ static func siege_town_of(repo: DataRepository, state: GameState, code: String) 
 	var host := String((state.foes.get(code, {}) as Dictionary).get("host", ""))
 	if host == "" or not state.ai_hosts.has(host):
 		return ""
-	var h: Dictionary = state.ai_hosts[host]
-	if String(h.get("mode", "")) not in ["DEPLOYING", "SIEGE"]:
+	var mind := HostMind.of(state, host)
+	if mind.mode not in ["DEPLOYING", "SIEGE"]:
 		return ""
-	return String(h.get("target_id", ""))
+	return mind.target_id
 
 
 ## The town a foe assaults when it stands within the reach

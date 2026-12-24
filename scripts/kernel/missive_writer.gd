@@ -878,10 +878,10 @@ static func host_news(repo: DataRepository, state: GameState, events: Array) -> 
 			mode = "MOVES_ON"
 		if not mode in ["ADVANCE", "DEPLOYING", "SIEGE", "RAID", "WITHDRAW", "RETREAT", "MOVES_ON"]:
 			continue
-		var mind: Dictionary = state.ai_hosts.get(host, {})
+		var mind := HostMind.of(state, host)
 		var at_m := _host_at_m(repo, state, host)
-		if mode in ["DEPLOYING", "SIEGE", "RAID"] and String(mind.get("target_id", "")) != "":
-			at_m = EnemyTargets.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
+		if mode in ["DEPLOYING", "SIEGE", "RAID"] and mind != null and mind.target_id != "":
+			at_m = EnemyTargets.target_point_m(repo, mind.target_kind, mind.target_id)
 			seen_close = true
 		elif mode == "MOVES_ON":
 			at_m = EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, String(e["left"]))

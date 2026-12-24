@@ -303,9 +303,9 @@ func _crown_besieged() -> Dictionary:
 	Play.place(repo, s, first, at + Vector2i(3000, 0), ArmySystem.ORDER_STANDBY)
 	s.foes[first]["supplies"] = 100000
 	s.foes[first]["morale"] = 100
-	s.ai_hosts[host]["mode"] = "ADVANCE"
-	s.ai_hosts[host]["target_kind"] = "town"
-	s.ai_hosts[host]["target_id"] = town
+	s.ai_hosts[host].mode = "ADVANCE"
+	s.ai_hosts[host].target_kind = "town"
+	s.ai_hosts[host].target_id = town
 	EnemyAi.step_day(repo, s)
 	s.day += 1
 	EnemyAi.step_day(repo, s)

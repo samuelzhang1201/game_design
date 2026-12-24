@@ -24,7 +24,7 @@ func before_each() -> void:
 	s.event_state["scheduled"] = []
 	main = Play.host(repo, EnemyAi.ROLE_MAIN)
 	reserve = Play.host(repo, EnemyAi.ROLE_RESERVE)
-	s.ai_hosts[Play.host(repo, EnemyAi.ROLE_RAIDER)]["beat_day"] = 1  # the foray is over and told
+	s.ai_hosts[Play.host(repo, EnemyAi.ROLE_RAIDER)].beat_day = 1  # the foray is over and told
 
 
 ## --- helpers ----------------------------------------------------------------
@@ -57,9 +57,9 @@ func _crossed() -> void:
 ## Every host that crossed on its way home, over its own border.
 func _all_home() -> void:
 	for host: String in [main, reserve]:
-		if String(s.ai_hosts[host]["mode"]) == EnemyAi.MODE_ASSEMBLE:
+		if String(s.ai_hosts[host].mode) == EnemyAi.MODE_ASSEMBLE:
 			continue
-		s.ai_hosts[host]["mode"] = EnemyAi.MODE_WITHDRAW
+		s.ai_hosts[host].mode = EnemyAi.MODE_WITHDRAW
 		for c: String in EnemyAi.regiments_of(s, host):
 			Play.place(repo, s, c, EnemyAi.home_m(repo, s, host), ArmySystem.ORDER_STANDBY)
 
@@ -127,7 +127,7 @@ func test_the_scene_knows_noras_place_and_the_column_that_stayed_home() -> void:
 			for host: String in [main, reserve]:
 				_at_day(_appear(host))
 				EnemyAi.step_day(repo, s)
-			assert_eq(s.ai_hosts[reserve].has("kept_home"), short)
+			assert_eq(s.ai_hosts[reserve].holds("kept_home"), short)
 			assert_eq(_beat(), "war_03" + nora.substr(5, 1) + ("s" if short else ""), "%s, short: %s" % [nora, short])
 
 
@@ -194,7 +194,8 @@ func test_a_town_still_held_is_the_border_lost() -> void:
 func _left_to_a_garrison(town: String, also := "") -> String:
 	repo.balance["ai_target_reach_km"] = 1000.0
 	__taken(town, s.absolute_day() - int(repo.ai_doctrines[EnemyAi.ROLE_MAIN]["hold_days"]))
-	s.ai_hosts[main].merge({"mode": EnemyAi.MODE_HOLD, "target_kind": EnemyAi.KIND_TOWN, "target_id": town}, true)
+	s.ai_hosts[main].mode = EnemyAi.MODE_HOLD
+	s.ai_hosts[main].aim(EnemyAi.KIND_TOWN, town)
 	for c: String in EnemyAi.regiments_of(s, main):
 		Play.place(repo, s, c, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
 	EnemyAi.think_day(repo, s)
@@ -227,7 +228,7 @@ func test_a_garrisons_town_won_back_is_the_border_burned_once_no_other_is_held()
 		var towns := TownStores.realm_towns(repo, s)
 		var garrison := _left_to_a_garrison(String(towns[0]), String(towns[1]))
 		s.occupations.erase(towns[0])
-		s.ai_hosts[garrison]["mode"] = EnemyAi.MODE_RETREAT
+		s.ai_hosts[garrison].mode = EnemyAi.MODE_RETREAT
 		for c: String in EnemyAi.regiments_of(s, garrison):
 			Play.place(repo, s, c, EnemyAi.home_m(repo, s, garrison), ArmySystem.ORDER_STANDBY)
 		if not held_still:
@@ -246,9 +247,9 @@ func test_plunder_past_the_line_is_the_border_burned() -> void:
 	for gold: int in [149, 150]:
 		before_each()
 		_crossed()
-		s.ai_hosts[main]["plunder"] = 100
-		s.ai_hosts[reserve]["plunder"] = gold - 100
-		s.ai_hosts[main]["came_on_day"] = 610
+		s.ai_hosts[main].plunder = 100
+		s.ai_hosts[reserve].plunder = gold - 100
+		s.ai_hosts[main].came_on_day = 610
 		_all_home()
 		assert_eq(_beat(), "war_04p" if gold == 150 else "war_04t", "%d gold, both hosts' together" % gold)
 
@@ -272,7 +273,7 @@ func test_the_field_is_whose_it_was() -> void:
 	_king_at(_far_from(Units.at_m(repo, s, hers)))
 	_all_home()
 	assert_eq(_beat([_field_lost_to(hers)]), "war_04tn", "her regiment held it")
-	assert_has(s.ai_hosts[main]["field_held_by"], "char_princess")
+	assert_has(s.ai_hosts[main].field_held_by, "char_princess")
 
 
 ## A unit that left the field did not hold it, whoever leads it.
@@ -293,7 +294,7 @@ func test_hosts_that_did_nothing_never_came_on() -> void:
 		before_each()
 		_crossed()
 		if mode != "":
-			s.ai_hosts[main]["mode"] = mode
+			s.ai_hosts[main].mode = mode
 			WarBeats.settle_day(repo, s)
 		_all_home()
 		assert_eq(_beat(), "war_04q" if mode == "" else "war_04t", "after " + mode)
@@ -318,7 +319,7 @@ func test_the_chest_is_found_by_a_king_who_beat_them_with_the_road_open() -> voi
 				s.event_state["flags"].append("c0_smuggling_cut")
 			_crossed()
 			if beaten:
-				s.ai_hosts[main]["field_lost_day"] = 610
+				s.ai_hosts[main].field_lost_day = 610
 			s.event_state["scheduled"] = [{"event_id": "war_04tm", "due_tick": s.tick}]
 			var sys := EventSystem.new(repo)
 			sys.roll(s)

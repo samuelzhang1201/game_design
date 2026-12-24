@@ -245,7 +245,7 @@ func test_a_sieging_host_fights_only_on_its_assault_day() -> void:
 	var besieger := _foe(s, f, town_m + Vector2i(gate_distance, 0), "raid_main")
 	besieger["order"] = ArmySystem.ORDER_GARRISON
 	assert_eq(BattleContacts.town_contact(repo, s, town, f), town, "the deployed column stands at the physical gate")
-	s.ai_hosts["raid_main"] = {"mode": "SIEGE", "assault": 0, "target_kind": "town", "target_id": town}
+	s.ai_hosts["raid_main"] = HostMind.from_dict({"mode": "SIEGE", "assault": 0, "target_kind": "town", "target_id": town})
 	BattleSystem.settle_day(repo, s)
 	assert_eq(s.battles.size(), 0, "a host sitting down to a siege does not fight its garrison every day")
 	EnemyHostMarch.ensure_deployments(repo, s)
@@ -258,14 +258,14 @@ func test_a_sieging_host_fights_only_on_its_assault_day() -> void:
 	var s3 := _campaign(7)
 	_place(s3, p, town_m)
 	_foe(s3, f, town_m + Vector2i(500, 0), "raid_main")
-	s3.ai_hosts["raid_main"] = {"mode": "SIEGE", "assault": 0, "target_kind": "town", "target_id": town}
+	s3.ai_hosts["raid_main"] = HostMind.from_dict({"mode": "SIEGE", "assault": 0, "target_kind": "town", "target_id": town})
 	assert_eq(ArmyGround.garrison_town(repo, s3, p), "", "standing by off seat and camp: no garrison")
 	BattleSystem.settle_day(repo, s3)
 	assert_eq(s3.battles.size(), 1, "a relief is fought in the field")
 	var s2 := _campaign(7)
 	_place(s2, p, town_m)
 	_foe(s2, f, town_m + Vector2i(500, 0), "raid_main")
-	s2.ai_hosts["raid_main"] = {"mode": "ADVANCE"}
+	s2.ai_hosts["raid_main"] = HostMind.from_dict({"mode": "ADVANCE"})
 	BattleSystem.settle_day(repo, s2)
 	assert_eq(s2.battles.size(), 1, "any other mode meets the enemy as it comes")
 

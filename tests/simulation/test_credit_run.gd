@@ -103,12 +103,12 @@ func test_three_months_of_tribute_keep_the_reserve_home() -> void:
 	var main_advanced := false
 	while k.state.absolute_day() < SECOND_WAVE_BY_DAY:
 		_day(k)
-		var reserve: Dictionary = k.state.ai_hosts["raid_reserve"]
-		assert_true(String(reserve["mode"]) == EnemyAi.MODE_ASSEMBLE,
+		var reserve: HostMind = k.state.ai_hosts["raid_reserve"]
+		assert_true(String(reserve.mode) == EnemyAi.MODE_ASSEMBLE,
 			"day %d: the reserve stays assembled" % k.state.absolute_day())
-		main_advanced = main_advanced or String(k.state.ai_hosts["raid_main"]["mode"]) != EnemyAi.MODE_ASSEMBLE
+		main_advanced = main_advanced or String(k.state.ai_hosts["raid_main"].mode) != EnemyAi.MODE_ASSEMBLE
 	gut.p("tribute %d a month; row %s" % [gold, ForeignCourts.tribute_row(k.state, raider)])
-	assert_eq(String(k.state.ai_hosts["raid_reserve"].get("kept_home", "")), "tribute")
+	assert_eq(String(k.state.ai_hosts["raid_reserve"].kept_home), "tribute")
 	assert_true(main_advanced, "the main host crosses")
 
 

@@ -310,8 +310,10 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 		if bool(current.get("ended", false)) or bool(current.get("finished", false)): continue
 		if not code in current.get("att", []) and not code in current.get("def", []): continue
 		_battle(state, current, code, children)
-	for host: Dictionary in state.ai_hosts.values():
-		if host.has("unit_codes"): host.unit_codes = _expanded_codes(host.unit_codes, code, children)
+	for host: String in state.ai_hosts:
+		var kept: Dictionary = state.ai_hosts[host].extra
+		if kept.has("unit_codes"):
+			HostMind.edit_of(state, host).set_unit_codes(_expanded_codes(kept.unit_codes, code, children))
 	for stroke: Dictionary in state.war_plans.get("strokes", {}).values():
 		if stroke.has("codes"): stroke.codes = _expanded_codes(stroke.codes, code, children)
 	error = _projects(repo, state, code, children, targets, cohort_mapping)

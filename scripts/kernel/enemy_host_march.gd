@@ -8,12 +8,11 @@ extends RefCounted
 ## Deduct after all battles, from the current custody holders, once per day.
 static func eat_day(repo: DataRepository, state: GameState) -> void:
 	for code: String in EnemyAi.host_codes(state):
-		var mind: Dictionary = state.ai_hosts[code]
-		if int(mind.get("meal_due_day", -1)) != state.absolute_day() \
-				or int(mind.get("meal_eaten_day", -1)) == state.absolute_day():
+		var mind := HostMind.of(state, code)
+		if mind.meal_due_day != state.absolute_day() or mind.meal_eaten_day == state.absolute_day():
 			continue
 		_eat(repo, state, code)
-		mind["meal_eaten_day"] = state.absolute_day()
+		HostMind.edit_of(state, code).ate(state.absolute_day())
 
 ## A day's meal for every foe of the host (ArmyStores.eat_one).
 static func _eat(repo: DataRepository, state: GameState, host_code: String) -> void:
@@ -99,15 +98,14 @@ static func stands_halted(repo: DataRepository, state: GameState, code: String, 
 ## Called after a repository-backed load and before the day's battles.
 static func ensure_deployments(repo: DataRepository, state: GameState, events: Array = []) -> void:
 	for h: String in EnemyAi.host_codes(state):
-		var mind: Dictionary = state.ai_hosts[h]
-		if String(mind.get("mode", "")) not in [EnemyAi.MODE_DEPLOYING, EnemyAi.MODE_SIEGE]:
+		var found := HostMind.of(state, h)
+		if found.mode not in [EnemyAi.MODE_DEPLOYING, EnemyAi.MODE_SIEGE]:
 			continue
-		if not mind.has("deployment"):
+		if found.deployment == null:
 			start_deployment(repo, state, h)
-			if int(mind.get("assault", 0)) == 1:
-				mind["assault_due"] = 1
-			mind["assault"] = 0
-			if String(mind["mode"]) == EnemyAi.MODE_SIEGE:
+			var mind := HostMind.edit_of(state, h)
+			mind.owe_old_assault()
+			if mind.mode == EnemyAi.MODE_SIEGE:
 				EnemyAi.set_mode(state, h, EnemyAi.MODE_DEPLOYING, "restoring deployment from actual column positions", events)
 			update_deployment(repo, state, h, events)
 	# an old save's siege figures move from the minds to GameState.sieges, once
@@ -115,21 +113,16 @@ static func ensure_deployments(repo: DataRepository, state: GameState, events: A
 
 
 static func start_deployment(_repo: DataRepository, state: GameState, host: String) -> void:
-	var mind: Dictionary = state.ai_hosts[host]
-	mind["deployment"] = {"town": String(mind["target_id"]), "started_day": state.absolute_day(),
-		"complete": false}
+	HostMind.edit_of(state, host).start_deployment(state.absolute_day())
 
 
 ## Establishing a siege is a physical deployment, not a roll call of every
 ## original column. Late columns keep marching and contribute only on arrival.
 static func update_deployment(repo: DataRepository, state: GameState, host: String, events: Array) -> void:
-	var mind: Dictionary = state.ai_hosts[host]
-	var deployment: Dictionary = mind["deployment"]
-	var town := String(deployment["town"])
+	var town := HostMind.of(state, host).deployment.town
 	for c: String in EnemyAi.live_regiments(repo, state, host):
 		if not SiegeSystem.deployed_at(repo, state, c, town):
 			continue
-		deployment["complete"] = true
-		deployment["completed_day"] = state.absolute_day()
+		HostMind.edit_of(state, host).complete_deployment(state.absolute_day())
 		EnemyAi.set_mode(state, host, EnemyAi.MODE_SIEGE, "leading columns deployed at the town", events)
 		return
