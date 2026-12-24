@@ -48,6 +48,11 @@ extends RefCounted
 ## A table or a list of records hashes by identity: what keys a cache on it adds revision_of(table)
 ## or revision_of_list(list).
 
+## Set in the test suite, which fails the test that is running: told of every write to a record
+## that more than one state holds. With it, a transaction that ends also finds a write that
+## called no touch() (StateTx).
+static var on_shared_write: Callable
+
 ## Moves with every write. A change key: never saved, never read by the simulation.
 var revision := 0
 ## The saved keys the class does not know, kept as saved.
@@ -134,9 +139,15 @@ func is_shared() -> bool:
 ## Called first by every method that writes: the change key moves. A shared record is refused.
 func touch() -> void:
 	if __shared:
-		push_error("%s: written while another state holds it; take it with StateRecord.edit" \
+		report_shared_write("%s: written while another state holds it; take it with StateRecord.edit" \
 			% (get_script() as Script).get_global_name())
 	revision += 1
+
+
+static func report_shared_write(what: String) -> void:
+	push_error(what)
+	if on_shared_write.is_valid():
+		on_shared_write.call(what)
 
 
 ## Save `field` although it is at rest: that it was set at all says something.
