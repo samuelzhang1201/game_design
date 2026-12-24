@@ -504,7 +504,7 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 	for battle: Battle in BattleSystem.edit_all(candidate):
 		if bool(battle.ended) or bool(battle.finished):
 			continue
-		if battle.id <= 0:
+		if battle.id <= 0 or battle.att.is_empty() or battle.def.is_empty():
 			return {"error": Msg.diag("military_bootstrap.malformed_saved_active_battlefield")}
 		BattleRules.freeze(repo, candidate, battle)
 		BattleFormation.ensure(battle)

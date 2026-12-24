@@ -103,7 +103,7 @@ static func let_leavers_go(repo: DataRepository, state: GameState, battle: Battl
 				held.tie.unset("battle_retreat")
 				held.tie.unset("withdrawal_cause")
 			if fleeing and ArmySystem.fit_count(repo, state, code) > 0:
-				let_go(repo, state, code, battle["def" if side == "att" else "att"])
+				let_go(repo, state, code, battle.units("def" if side == "att" else "att"))
 
 
 ## `code` got away from `foes`: it enters no battle for `days`, `battle_disengage_days` unless given.

@@ -531,7 +531,7 @@ static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Battle, 
 			if entry != null:
 				entry.tie.unset("battle_retreat")
 				entry.tie.unset("withdrawal_cause")
-				entry.tie.let_go = (b["def" if side == "att" else "att"] as Array).duplicate()
+				entry.tie.let_go = b.codes("def" if side == "att" else "att")
 			BattleReport.leave(state, b, code)
 			left.append({"code": code, "side": side, "why": "withdrawn"})
 	close(repo, state, b, "withdrawn", events, left)
@@ -542,8 +542,8 @@ static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Battle, 
 ## unspent reservation. `members` names the sides when `b`'s own are already emptied.
 static func close(repo: DataRepository, state: GameState, b: Battle, why: String, events: Array, left: Array = [], victorious_side := "", members := {}) -> void:
 	BattleOrders.end_battle(repo, state, int(b.id), Msg.make("army.warrant.battle_ended", {"end": Msg.make(String(ENDS.get(why, "army.warrant.end.emptied")))}))
-	var att: Array = members.get("att", b.att)
-	var def: Array = members.get("def", b.def)
+	var att: Array = members.get("att", b.codes("att"))
+	var def: Array = members.get("def", b.codes("def"))
 	var winner := victorious_side
 	match why:
 		"rout_attacker":

@@ -299,7 +299,7 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> D
 			"tasks": [], "targets": [], "current": {}, "pending": [], "refused": {}}
 		for task: String in repo.battle_behaviors:
 			out.tasks.append({"id": task, "label": _task_label(repo, task)})
-		for enemy: String in battle["def" if side == "att" else "att"]:
+		for enemy: String in battle.units("def" if side == "att" else "att"):
 			# Remote battlefield membership names a target; only royal observation can filter its live condition.
 			if not local_unit(repo, state, enemy) or (Units.can_fight(repo, state, enemy) \
 					and not Units.record(state, enemy).tie.captured):

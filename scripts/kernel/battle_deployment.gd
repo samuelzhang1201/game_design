@@ -216,7 +216,7 @@ static func __stand(state: GameState, code: String, at: Vector2i) -> void:
 ## Where the foes of `code` that stand their ground are: the blocks that stop it.
 static func foes_of(repo: DataRepository, state: GameState, battle: Battle, code: String) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for foe: String in battle["def" if BattleRules.side_of(battle, code) == "att" else "att"]:
+	for foe: String in battle.units("def" if BattleRules.side_of(battle, code) == "att" else "att"):
 		if BattleEngagement.stands(repo, state, battle, foe):
 			out.append(Units.at_m(repo, state, foe))
 	return out

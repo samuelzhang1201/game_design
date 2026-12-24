@@ -69,7 +69,8 @@ func params_of(code: String, state: GameState) -> Dictionary:
 		"KING_FOLLOW", "SUPPLY_POINT_CLEAR": return {"regiment": unit}
 		"KING_SAFE_DEPARTURE":
 			var beside := state.battles.filter(func(b: Battle) -> bool: return KingSystem.present(repo, state, b.id))
-			return {"battle_id": int(of(beside, {"id": battle})["id"])}
+			var near: Battle = of(beside, null)
+			return {"battle_id": near.id if near != null else battle}
 		"ARMY_MARCH":
 			var seen := Sighting.seen_foes(repo, state)
 			if not seen.is_empty() and chance(0.5): return {"regiment": unit, "foe": of(seen)}

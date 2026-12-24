@@ -54,7 +54,7 @@ static func defends(repo: DataRepository, state: GameState, battle: Battle, code
 		return false
 	var foes: Array = []
 	if String(battle.town) != "":
-		foes = (battle["def" if BattleRules.side_of(battle, code) == "att" else "att"] as Array).filter(func(foe: String) -> bool:
+		foes = battle.units("def" if BattleRules.side_of(battle, code) == "att" else "att").filter(func(foe: String) -> bool:
 			return BattleCells.touch(repo, Units.at_m(repo, state, code), Units.at_m(repo, state, foe)))
 	elif battle.ground.joined_day >= 0:
 		foes = [BattleLines.opposite(battle, code)]
