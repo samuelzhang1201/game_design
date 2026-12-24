@@ -120,17 +120,20 @@ func test_a_fan_goes_with_its_piece_and_keeps_its_mesh() -> void:
 	var host := Node3D.new()
 	add_child_autofree(host)
 	var s := Map3DUnitScout.new()
-	var want := {"A": {"at": Vector2(0, 0), "yaw": 0.0, "r_m": 15000, "arc_deg": 120},
-		"B": {"at": Vector2(0, 0), "yaw": 0.0, "r_m": 30000, "arc_deg": 120}}
+	var want: Dictionary[String, Map3DUnitScout.Fan] = {}
+	for code: String in ["A", "B"]:
+		want[code] = Map3DUnitScout.Fan.new()
+		want[code].r_m = 15000 if code == "A" else 30000
+		want[code].arc_deg = 120
 	s.sync(host, repo, WORLD, want, 6, 24)
 	var node := s.fan_node("A")
 	var mesh := node.mesh
 	assert_same(s.fan_node("B").mesh, mesh, "one lattice for all")
-	want["A"]["at"] = Vector2(3, 4)
-	want["A"]["yaw"] = 0.5
+	want["A"].at = Vector2(3, 4)
+	want["A"].yaw = 0.5
 	s.sync(host, repo, WORLD, want, 6, 24)
 	assert_eq(node.position, Vector3(3, 0, 4))
 	assert_almost_eq(node.rotation.y, 0.5, 0.0001)
 	assert_same(node.mesh, mesh, "the shader lays it on the ground: nothing is built again")
-	s.sync(host, repo, WORLD, {}, 6, 24)
+	s.sync(host, repo, WORLD, {} as Dictionary[String, Map3DUnitScout.Fan], 6, 24)
 	assert_eq(s.codes(), [], "a unit no longer wanted loses its fan")

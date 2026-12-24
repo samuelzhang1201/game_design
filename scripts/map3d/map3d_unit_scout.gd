@@ -17,6 +17,14 @@ var _mesh: ArrayMesh
 var _material: ShaderMaterial = MATERIAL
 
 
+## A fan wanted now.
+class Fan:
+	var at := Vector2.ZERO  ## where its piece is drawn, world XZ
+	var yaw := 0.0
+	var r_m := 0  ## the kernel's metres
+	var arc_deg := 0
+
+
 ## The fan's radius in world metres: the kernel's metres over the pack's px, in built metres.
 static func world_radius(repo: DataRepository, meta: Dictionary, r_m: int) -> float:
 	return float(r_m) * float(meta.get("m_per_px", 50.0)) / float(ArmyRoute.metres_per_pack_px(repo))
@@ -59,11 +67,11 @@ func ground_of(terrain: Node, sea_y: float, lift_m: float) -> void:
 	Map3DShaderGround.give(_material, terrain, sea_y)
 
 
-## The fans wanted now, {code: {at, yaw, r_m, arc_deg}}: one for each crown unit with a shown
+## The fans wanted now, by the unit's code: one for each crown unit with a shown
 ## piece that is marching with men (`Sighting.scout_shape` says which; a foe, a ghost, a fleet
 ## has none), at `shown_xz` (where it is drawn, world XZ), turned to its `yaw`.
-static func wanted(repo: DataRepository, st: GameState, pieces: Dictionary, shown_xz: Dictionary, yaw: Dictionary) -> Dictionary:
-	var out: Dictionary = {}
+static func wanted(repo: DataRepository, st: GameState, pieces: Dictionary, shown_xz: Dictionary, yaw: Dictionary) -> Dictionary[String, Fan]:
+	var out: Dictionary[String, Fan] = {}
 	if st == null:
 		return out
 	for code: String in pieces:
@@ -73,8 +81,12 @@ static func wanted(repo: DataRepository, st: GameState, pieces: Dictionary, show
 		var shape := Sighting.scout_shape(repo, st, code)
 		if shape.is_empty():
 			continue
-		out[code] = {"at": shown_xz[code], "yaw": float(yaw.get(code, 0.0)),
-			"r_m": shape["r_m"], "arc_deg": shape["arc_deg"]}
+		var fan := Fan.new()
+		fan.at = shown_xz[code]
+		fan.yaw = float(yaw.get(code, 0.0))
+		fan.r_m = int(shape["r_m"])
+		fan.arc_deg = int(shape["arc_deg"])
+		out[code] = fan
 	return out
 
 
@@ -89,15 +101,14 @@ func fan_node(code: String) -> MeshInstance3D:
 	return _fans.get(code)
 
 
-## One frame: a fan stands for each code in `wanted` ({code: {at, yaw, r_m, arc_deg}}) under
+## One frame: a fan stands for each code in `wanted` under
 ## `host`, where its piece is drawn; every other fan is freed.
-func sync(host: Node3D, repo: DataRepository, meta: Dictionary, wanted: Dictionary, rings: int, spokes: int) -> void:
+func sync(host: Node3D, repo: DataRepository, meta: Dictionary, wanted: Dictionary[String, Fan], rings: int, spokes: int) -> void:
 	for code: String in _fans.keys():
 		if not wanted.has(code):
 			drop(code)
 	for code: String in wanted:
-		var w: Dictionary = wanted[code]
-		var at: Vector2 = w["at"]
+		var w := wanted[code]
 		var node: MeshInstance3D = _fans.get(code)
 		if node == null:
 			if _mesh == null: _mesh = lattice(rings, spokes)
@@ -106,14 +117,14 @@ func sync(host: Node3D, repo: DataRepository, meta: Dictionary, wanted: Dictiona
 			node.mesh = _mesh
 			node.material_override = _material
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var radius := world_radius(repo, meta, int(w["r_m"]))
+			var radius := world_radius(repo, meta, w.r_m)
 			node.custom_aabb = AABB(Vector3(-radius, -Map3DShaderGround.TALL_M, -radius), Vector3(radius, Map3DShaderGround.TALL_M, radius) * 2.0)
 			node.set_instance_shader_parameter("radius", radius)
-			node.set_instance_shader_parameter("half_arc", deg_to_rad(float(w["arc_deg"]) / 2.0))
+			node.set_instance_shader_parameter("half_arc", deg_to_rad(w.arc_deg / 2.0))
 			node.set_instance_shader_parameter("phase", phase_of(code))
 			host.add_child(node)  # no owner: never saved
 			_fans[code] = node
-		node.transform = Transform3D(Basis(Vector3.UP, float(w["yaw"])), Vector3(at.x, 0.0, at.y))
+		node.transform = Transform3D(Basis(Vector3.UP, w.yaw), Vector3(w.at.x, 0.0, w.at.y))
 
 
 func drop(code: String) -> void:

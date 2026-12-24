@@ -122,7 +122,7 @@ func after_all() -> void:
 func _bar_reading(v: Map3DView) -> float:
 	var bar := Map3DHud.scale_bar_for(v.context().cam.metres_per_pixel() * Map3DGeometry.map_units_per_metre(v.context().repo.map_info, v.context().meta),
 		session.kernel.data.bal("map_scale_bar_max_px"), Map3DGeometry.map_unit(v.context().repo.map_info, v.context().meta))
-	return float(bar.get("distance", 0.0))
+	return bar.distance if bar != null else 0.0
 
 func test_zooming_out_stops_before_the_scale_bar_passes_its_cap() -> void:
 	var cap := session.kernel.data.bal("map3d_zoom_max_scale")
