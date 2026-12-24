@@ -40,14 +40,12 @@ func before_each() -> void:
 	_add(code, "noble", "noble", 30)
 
 func _add(unit: String, id: String, identity: String, count: int, stage := "active") -> void:
-	var result := MilitaryRoster.mobilize(repo, state, "raise:" + id, [{"id": id, "unit_code": unit,
-		"source_province": province, "source_population_field": "rural_population", "identity": identity,
-		"family_name": "", "stage": stage, "count": count}], "Quality test enlistment")
-	assert_false(result.has("error"), str(result))
+	var result := MilitaryRoster.mobilize(repo, state, "raise:" + id, [MilitaryCohort.of(id, unit, province, "rural_population", identity, count, stage)], "Quality test enlistment")
+	assert_true(result.is_ok(), str(result.error))
 
 func _move(id: String, cohort: String, from: String, to: String, count: int) -> void:
 	var result := MilitaryRoster.transition(repo, state, id, [MenMove.OfCohort.new(cohort, from, to, count)], "Quality test casualty")
-	assert_false(result.has("error"), str(result))
+	assert_true(result.is_ok(), str(result.error))
 
 func test_full_fit_quality_and_food_are_applied_to_the_real_army() -> void:
 	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 630)
@@ -121,7 +119,7 @@ func test_new_campaign_load_contains_its_live_identity_weighted_start_days() -> 
 		var use := ArmyStores.supply_use(repo, reg, opening)
 		if use < Calendar.DAYS_PER_TICK:
 			continue
-		assert_eq(ArmyStores.days_in_hand(int(opening.regiments[unit]["supplies"]), use), start_days, unit)
+		assert_eq(ArmyStores.days_in_hand(int(opening.regiments[unit].supplies), use), start_days, unit)
 		if start_days == ArmyStores.carry_of(repo, opening.regiments[unit]):
 			assert_eq(ArmySystem.bars_of(repo, opening, unit).y, 1000, "opening carry load is full: " + unit)
 
@@ -134,4 +132,4 @@ func test_foe_spawn_load_contains_its_live_identity_weighted_start_days() -> voi
 		var use := ArmyStores.supply_use(repo, Units.row(repo, unit, opening), opening)
 		if use < Calendar.DAYS_PER_TICK:
 			continue
-		assert_eq(ArmyStores.days_in_hand(int(opening.foes[unit]["supplies"]), use), int(repo.bal("army_start_supply_days")), unit)
+		assert_eq(ArmyStores.days_in_hand(int(opening.foes[unit].supplies), use), int(repo.bal("army_start_supply_days")), unit)

@@ -130,7 +130,7 @@ func test_a_march_drawn_for_two_pencils_two_drafts_with_their_supply_town() -> v
 	for c: String in codes:
 		var d := WarDrafts.of(session.kernel.state, c)
 		assert_true(d.is_march(), c)
-		if String(SupplyLines.line(session.kernel.state, c).get("town", "")) != town:
+		if SupplyLines.town_of(session.kernel.state, c) != town:
 			assert_eq(d.supply_town, town, "the supply town rides on " + c)
 	assert_true(view.aim.supply_road.is_empty(), "the road is put away with the confirm")
 

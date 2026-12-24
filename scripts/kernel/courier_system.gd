@@ -201,17 +201,17 @@ static func dispatch_spy(repo: DataRepository, state: GameState, to_px: Vector2)
 static func dispatch_king_report(repo: DataRepository, state: GameState, battle_id: int,
 		battle_event: Dictionary = {}) -> Dictionary:
 	var battle := BattleSystem.battle_by_id(state, battle_id)
-	var place := battle_event if battle_event.has("place_x_m") else battle
-	if place.is_empty():
+	var told := battle_event.has("place_x_m")
+	if not told and battle == null:
 		return {}
-	var from_m := Vector2i(int(place.get("place_x_m", 0)), int(place.get("place_y_m", 0)))
+	var from_m := Vector2i(int(battle_event.get("place_x_m", 0)), int(battle_event.get("place_y_m", 0))) if told else battle.at()
 	var from := ArmyRoute.metres_to_pack(repo, from_m)
 	var to := ArmyRoute.metres_to_pack(repo, KingSystem.position(state))
 	state.next_courier_id += 1
 	var c := {"id": state.next_courier_id, "kind": KING_REPORT,
 		"x_m": from_m.x, "y_m": from_m.y, "path": path_between(repo, from, to),
 		"target": "", "orders": [{"action_code": "KING_REPORT", "battle_id": battle_id,
-			"place": BattleSystem.place_label(repo, state, {"town": String(place.get("town", "")), "place_x_m": from_m.x, "place_y_m": from_m.y}),
+			"place": BattleSystem.place_label(repo, state, String(battle_event.get("town", "")) if told else battle.town, from_m),
 			"report": battle_event.get("report", {}).duplicate(true)}],
 		"issued": state.absolute_day(), "aim_x_m": KingSystem.position(state).x,
 		"aim_y_m": KingSystem.position(state).y, "days": 0, "day_m": 0, "slow_spell": -1,
@@ -223,11 +223,11 @@ static func dispatch_king_report(repo: DataRepository, state: GameState, battle_
 static func deliver_local(repo: DataRepository, state: GameState, code: String,
 		order: Dictionary) -> Dictionary:
 	var action := String(order.get("action_code", ""))
-	var entry: Dictionary = state.regiments.get(code, {})
+	var entry: Regiment = state.regiments.get(code)
 	var id := state.next_courier_id + 1
 	if action == "ARMY_STANCE" and bool(order.get("on_arrival", false)):
 		order = order.duplicate(true)
-		order["march_order_id"] = int(entry.get("order_id", 0))
+		order["march_order_id"] = entry.order_given() if entry != null else 0
 	state.next_courier_id = id
 	var c := {"id": id, "target": code, "orders": [order], "local": true}
 	if action == "SUPPLY_POINT_SET":
@@ -277,12 +277,13 @@ static func joinable(state: GameState, kind: String, code: String, order: Dictio
 	for c: Dictionary in state.couriers:
 		if has_recipient(c, code) and (newest.is_empty() or int(c["id"]) > int(newest["id"])):
 			newest = c
-	var entry: Dictionary = state.regiments.get(code, {})
-	var latest_id := maxi(int(entry.get("order_id", 0)), maxi(int(entry.get("stance_order_id", 0)),
-		int(entry.get("carry_order_id", 0))))
-	var supply: Dictionary = SupplyLines.line(state, code)
-	var pending: Dictionary = supply.get("pending", {})
-	latest_id = maxi(latest_id, maxi(int(supply.get("order_id", 0)), int(pending.get("order_id", 0))))
+	var entry: Regiment = state.regiments.get(code)
+	var latest_id := 0
+	if entry != null:
+		latest_id = maxi(entry.order_id, maxi(entry.stance_order_id, entry.carry_order_id))
+	var supply := SupplyLines.line(state, code)
+	if supply != null:
+		latest_id = maxi(latest_id, maxi(supply.order_id, supply.pending.order_id if supply.pending != null else 0))
 	if newest.is_empty() or PrisonerCommunications.is_letter(newest) or int(newest["id"]) < latest_id or not (newest.get("recipient_queue", []) as Array).is_empty() or String(newest.get("kind", "")) != kind or _is_spy(newest) \
 			or int(newest.get("days", 0)) != 0 or int(newest.get("issued", -1)) != state.absolute_day() \
 			or not order_with(newest, [LawSystem.ACTION, HouseSummons.ACTION]).is_empty() \
@@ -422,7 +423,7 @@ static func ride_one(repo: DataRepository, state: GameState, c: Dictionary, toda
 		events.append(event_of("lost", c))
 		return _next_recipient(repo, state, c)
 	if _chases(c) and (reg.is_empty() or ArmySystem.is_foe(state, code)
-			or Units.record_or_start(repo, state, code).is_empty()):
+			or Units.record_or_start(repo, state, code) == null):
 		_invalidate_battle_orders(repo, state, c, Msg.make("army.warrant.target_lost"))
 		events.append(event_of("lost", c))
 		return _next_recipient(repo, state, c)
@@ -559,7 +560,7 @@ static func _ride_copy(repo: DataRepository, state: GameState, c: Dictionary, be
 	# a spy or a decree to a place rides for a point, not a regiment: nothing
 	# to lose, nothing to re-aim
 	if _chases(c) and (reg.is_empty() or ArmySystem.is_foe(state, code)
-			or Units.record_or_start(repo, state, code).is_empty()):
+			or Units.record_or_start(repo, state, code) == null):
 		return {}
 	var copy: Dictionary = c.duplicate(true)
 	if PrisonerCommunications.is_letter(c):
@@ -582,7 +583,8 @@ static func _ride_copy(repo: DataRepository, state: GameState, c: Dictionary, be
 ## copy of its row; `ground` as there). A courier delivering today changes nothing: his
 ## order takes effect as the day ENDS, after the march. Nothing is written.
 static func day_path_of(repo: DataRepository, state: GameState, code: String, ground: MarchGround) -> Array:
-	var entry: Dictionary = (state.regiments.get(code, {}) as Dictionary).duplicate(true)
+	var record: Regiment = state.regiments.get(code)
+	var entry: Regiment = record.clone() as Regiment if record != null else null
 	var walked := ArmyMarch.march_ahead(repo, state, code, entry, ground)
 	return walked.passed + [walked.at]
 
@@ -793,9 +795,10 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 		return {"type": "delivered" if result["status"] == "received" else "lapsed", "said": result["reason"]}
 	if action == "ARMY_TASK":
 		var got := ArmyTasks.receive(repo, state, String(order.get("army_task_id", "")), int(order.get("revision", 0)), code)
-		return {"type": "delivered" if got["status"] in ["received", "cancelled"] \
-			else ("stale" if got["status"] == "superseded" else "lapsed"),
-			"said": stale_said() if got["status"] == "superseded" else got["reason"]}
+		var late := got.status == ArmyTasks.Receipt.SUPERSEDED
+		return {"type": "delivered" if got.status in [ArmyTasks.Receipt.RECEIVED, ArmyTasks.Receipt.CANCELLED] \
+			else ("stale" if late else "lapsed"),
+			"said": stale_said() if late else got.said}
 	if action == "BATTLE_ORDER":
 		var result := BattleOrders.deliver(repo, state, String(order.get("battle_order_id", "")))
 		return {"type": "delivered" if result["status"] == "delivered" else "lapsed", "said": result["reason"]}
@@ -806,13 +809,13 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 		if e.has("set_out"):
 			out["set_out"] = e["set_out"]
 		return out
-	var entry: Dictionary = state.regiments.get(code, {})
+	var entry: Regiment = state.regiments.get(code)
 	if action == "BATTLE_FORMATION":
 		# A formation courier from an old save arrives to retired formations.
 		return {"type": "lapsed", "said": Msg.make(BattleFormation.RETIRED)}
 	if action == "ARMY_STANCE":
 		return _deliver_stance(repo, state, c, order, entry)
-	if int(entry.get("order_id", 0)) > int(c["id"]):
+	if entry != null and entry.order_id > int(c["id"]):
 		return {"type": "stale", "said": stale_said()}
 	match action:
 		"ARMY_MARCH":
@@ -823,17 +826,18 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 			ArmyRoute.set_march_m(repo, state, code, Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])),
 				MarchRoute.from_pairs(order.get("waypoints_m", [])), not local)
 			if order.has("foe") and state.regiments.has(code):
-				state.regiments[code]["follow_foe"] = String(order["foe"])
+				Regiment.edit_of(state, code).follow_foe = String(order["foe"])
 		"ARMY_GARRISON":
 			ArmyRoute.set_garrison(repo, state, code)
 		"ARMY_SEAT":
-			entry.erase("follow_foe")
+			if entry != null:
+				Regiment.edit_of(state, code).unset("follow_foe")
 			if not ArmyGround.take_seat(repo, state, code):
 				if state.regiments.has(code):
-					state.regiments[code]["order_id"] = int(c["id"])
+					Regiment.edit_of(state, code).order_id = int(c["id"])
 				return {"type": "lapsed", "said": ""}
 	if state.regiments.has(code):
-		state.regiments[code]["order_id"] = int(c["id"])
+		Regiment.edit_of(state, code).order_id = int(c["id"])
 	return {"type": "delivered", "said": MissiveWriter.order_said(repo, state, order)}
 
 
@@ -845,19 +849,19 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 ## courier's, delivered just before) runs, and ArmyMarch.march_day gives it
 ## on the day the column arrives; a stale march (a newer order_id) makes it
 ## stale too, and a column not marching takes it at once.
-static func _deliver_stance(repo: DataRepository, state: GameState, c: Dictionary, order: Dictionary, entry: Dictionary) -> Dictionary:
-	if entry.is_empty() or int(entry.get("stance_order_id", 0)) > int(c["id"]):
+static func _deliver_stance(repo: DataRepository, state: GameState, c: Dictionary, order: Dictionary, entry: Regiment) -> Dictionary:
+	if entry == null or entry.stance_order_id > int(c["id"]):
 		return {"type": "stale", "said": stale_said()}
 	var stance := String(order.get("stance", ArmySystem.STANCE_DEFAULT))
 	var facing := int(order.get("facing", -1))
 	if bool(order.get("on_arrival", false)):
 		var march_id := int(order.get("march_order_id", c["id"]))
-		if int(entry.get("order_id", 0)) != march_id:
+		if entry.order_given() != march_id:
 			return {"type": "stale", "said": stale_said()}
-		if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH:
-			entry["hold_after"] = {"stance": stance, "facing": maxi(facing, 0), "id": int(c["id"])}
+		if entry.order == ArmySystem.ORDER_MARCH:
+			Regiment.edit_of(state, String(c["target"])).hold_after = Regiment.HoldAfter.new(stance, maxi(facing, 0), int(c["id"]))
 			return {"type": "delivered", "said": MissiveWriter.order_said(repo, state, order)}
-	ArmyRoute.apply_hold(entry, stance, facing, int(c["id"]))
+	ArmyRoute.apply_hold(Regiment.edit_of(state, String(c["target"])), stance, facing, int(c["id"]))
 	return {"type": "delivered", "said": MissiveWriter.order_said(repo, state, order)}
 
 
@@ -901,7 +905,8 @@ static func pending_for(state: GameState, code: String) -> Dictionary:
 	var best: Dictionary = {}
 	if state == null:
 		return best
-	var applied_id := int(state.regiments.get(code, {}).get("order_id", 0))
+	var entry: Regiment = state.regiments.get(code)
+	var applied_id := entry.order_given() if entry != null else 0
 	for c: Dictionary in state.couriers:
 		if int(c.get("id", 0)) < applied_id or march_order(c).is_empty():
 			continue

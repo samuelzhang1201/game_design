@@ -108,8 +108,8 @@ func _opened_trial(engine: TickEngine, scenario: String) -> GameState:
 	var state := Play.opened_summoned(repo, engine)
 	if scenario == "weak":
 		for code: String in EnemyAi.regiments_of(state, Play.host(repo, "main")):
-			var entry: Dictionary = state.foes[code]
-			ArmyRoute.apply_hold(entry, "hold", -1, int(entry.get("stance_order_id", 0)) + 1)
+			var entry := Regiment.edit_of(state, code)
+			ArmyRoute.apply_hold(entry, "hold", -1, int(entry.stance_order_id) + 1)
 	return state
 
 ## Plays the opened campaign `s` until the absolute day `last` has ended; as
@@ -140,16 +140,16 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 		var homeward_before := {}
 		if String(s.ai_hosts[main].mode) in EnemyAi.HOMEWARD:
 			for code: String in EnemyAi.regiments_of(s, main):
-				var entry: Dictionary = s.foes[code]
-				homeward_before[code] = {"at": Vector2i(int(entry["x_m"]), int(entry["y_m"])),
+				var entry: Regiment = s.foes[code]
+				homeward_before[code] = {"at": Vector2i(int(entry.x_m), int(entry.y_m)),
 					"can_march": CampSystem.can_march(s, code, today)}
 		Play.day(engine, s, true)
 		# main_fought includes continuing physical contact when neither side attacks again.
 		if _main_in_contact(s, main) and not today in seen["main_fought"]:
 			seen["main_fought"].append(today)
 		for code: String in homeward_before:
-			var entry: Dictionary = s.foes[code]
-			var at := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
+			var entry: Regiment = s.foes[code]
+			var at := Vector2i(int(entry.x_m), int(entry.y_m))
 			seen["homeward_motion"].append({"code": code, "day": today,
 				"can_march": homeward_before[code]["can_march"], "moved": at != homeward_before[code]["at"]})
 		if int(seen["rumour"]) < 0 and not Play.letters(s, "rumour").is_empty():
@@ -192,8 +192,8 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 							seen["gate_at_fall"] = true
 				"defeat_town_lost":
 					seen["defeat"] = e
-					seen["beat_scheduled"] = (s.event_state["scheduled"] as Array).any(
-						func(sc: Dictionary) -> bool: return String(sc["event_id"]) == DefeatSystem.EVENT_ID)
+					seen["beat_scheduled"] = s.event_state.scheduled.any(
+						func(beat: EventState.Beat) -> bool: return beat.event_id == DefeatSystem.EVENT_ID)
 				"siege_lifted":
 					seen["lifted"] = today
 				"siege_liberated":
@@ -202,7 +202,7 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 		for e: Dictionary in engine.day_battles:
 			for left: Dictionary in e.get("left", []):
 				var code := String(left["code"])
-				if String(left["why"]) == "withdrawn" and String(s.foes.get(code, {}).get("host", "")) == main:
+				if String(left["why"]) == "withdrawn" and (String(s.foes[code].host) if s.foes.has(code) else "") == main:
 					var enemy_side := "def" if left["side"] == "att" else "att"
 					seen["main_withdrawals"].append({"code": code, "day": today,
 						# a quiet battle lets its withdrawing units go where they stand (GAME_RULES.md, "Battles")
@@ -211,7 +211,7 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 			var k := String(e.get("kind", ""))
 			var participants: Array = (e.get("att", []) as Array) + (e.get("def", []) as Array)
 			var main_present := participants.any(func(c: String) -> bool:
-				return String((s.foes.get(c, {}) as Dictionary).get("host", "")) == main)
+				return (String(s.foes[c].host) if s.foes.has(c) else "") == main)
 			var target_guard_present := participants.any(func(c: String) -> bool: return c in seen["garrison"])
 			if k in ["start", "round"] and main_present:
 				if not today in seen["main_fought"]: seen["main_fought"].append(today)
@@ -249,12 +249,12 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 
 
 func _main_in_contact(s: GameState, main: String) -> bool:
-	for battle: Dictionary in s.battles:
+	for battle: Battle in s.battles:
 		for side: String in BattleSystem.SIDES:
-			var opposition: Array = (battle["def" if side == "att" else "att"] as Array).filter(
+			var opposition: Array = battle.units("def" if side == "att" else "att").filter(
 				func(c: String) -> bool: return Units.can_fight(repo, s, c))
-			for code: String in battle[side]:
-				if String(s.foes.get(code, {}).get("host", "")) == main \
+			for code: String in battle.units(side):
+				if (String(s.foes[code].host) if s.foes.has(code) else "") == main \
 						and Units.can_fight(repo, s, code) \
 						and not BattleRetreat.separated(repo, s, code, opposition):
 					return true
@@ -264,7 +264,7 @@ func _main_in_contact(s: GameState, main: String) -> bool:
 ## The war's state in memory holds no float (it is saved whole).
 func _war_floats(s: GameState) -> Array:
 	var out: Array = []
-	Play.floats_in(s.foes, "foes", out)
+	Play.floats_in(StateRecord.save_table(s.foes), "foes", out)
 	Play.floats_in(StateRecord.save_table(s.ai_hosts), "ai_hosts", out)
 	Play.floats_in(s.battles, "battles", out)
 	Play.floats_in(GameState.decode_values(s.to_dict()["town_losses"]), "town_losses", out)

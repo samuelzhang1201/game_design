@@ -38,11 +38,11 @@ func _view() -> Map3DView:
 	return v
 
 
-func _entry(v: Map3DView, code: String) -> Dictionary:
-	for e: Dictionary in v._hud.labels().entries():
-		if String(e["code"]) == code:
+func _entry(v: Map3DView, code: String) -> Map3DName:
+	for e in v._hud.labels().entries():
+		if e.code == code:
 			return e
-	return {}
+	return null
 
 
 # --- the size rule ---------------------------------------------------------------
@@ -69,7 +69,31 @@ func test_a_name_fades_out_as_the_camera_comes_in() -> void:
 	assert_eq(Map3DHudLabels.label_fade(400.0, 80.0, 110.0), 0.0)
 
 
+## The engine cuts letters once a size, which takes milliseconds: over a whole zoom a name asks for
+## few sizes, each a little larger than it is drawn.
+func test_a_zoom_asks_for_few_sizes_of_letters() -> void:
+	var cuts := MapLettering.cuts(16.0, 110.0)
+	assert_lt(cuts.size(), 20)
+	for px in range(16, 111):
+		var cut := MapLettering.cut_px(px, 16.0)
+		assert_has(cuts, cut)
+		assert_gte(cut, px, "never enlarged")
+		assert_lt(cut, px * MapLettering.CUT_STEP + 1.0)
+
+
 # --- the view's labels ------------------------------------------------------------
+
+## Every size a zoom can ask for is cut in the first frames of the map.
+func test_the_names_are_cut_before_a_zoom_needs_them() -> void:
+	var v := _view()
+	var labels := v._hud.labels()
+	assert_gt(labels.uncut(), 0)
+	for i in 2000:
+		if labels.uncut() == 0:
+			break
+		await get_tree().process_frame
+	assert_eq(labels.uncut(), 0)
+
 
 func test_the_players_realm_is_lettered_over_its_live_anchor() -> void:
 	var v := _view()
@@ -77,19 +101,19 @@ func test_the_players_realm_is_lettered_over_its_live_anchor() -> void:
 	var anchor := MapOwnership.label_anchor(session.kernel.data, session.kernel.state, mine)
 	v.look_at_pack(anchor, 20000.0)  # under the 450 px view's zoom ceiling, so the rig holds it
 	var e := _entry(v, mine)
-	assert_false(e.is_empty(), "the realm under the camera is lettered")
-	assert_eq(String(e["text"]), String(session.kernel.data.kingdoms[mine]["label"]))
-	assert_almost_eq((e["pos"] as Vector2).x, v.size.x * 0.5, 2.0, "over the anchor")
-	assert_almost_eq((e["pos"] as Vector2).y, v.size.y * 0.5, 2.0)
+	assert_not_null(e, "the realm under the camera is lettered")
+	assert_eq(e.text, String(session.kernel.data.kingdoms[mine]["label"]))
+	assert_almost_eq(e.pos.x, v.size.x * 0.5, 2.0, "over the anchor")
+	assert_almost_eq(e.pos.y, v.size.y * 0.5, 2.0)
 	var mpp := Map3DGeometry.metres_per_pixel(20000.0, session.kernel.data.bal("map3d_fov_deg"), v.size.y)
-	assert_almost_eq(float(e["px"]), Map3DHudLabels.label_px(
+	assert_almost_eq(e.px, Map3DHudLabels.label_px(
 		session.kernel.data.bal("map_label_scale_px") * 50.0, mpp,
 		session.kernel.data.bal("map_label_min_px")), 0.5,
 		"a word map_label_scale_px pack px tall, seen from the camera")
-	assert_almost_eq(float(e["fade"]), Map3DHudLabels.label_fade(float(e["px"]),
+	assert_almost_eq(e.fade, Map3DHudLabels.label_fade(e.px,
 		session.kernel.data.bal("map_label_fade_from_px"), session.kernel.data.bal("map_label_hide_px")), 0.0001,
 		"shown far out, faded by its size")
-	assert_gt(float(e["fade"]), 0.0)
+	assert_gt(e.fade, 0.0)
 
 
 func test_close_in_the_names_are_gone() -> void:
@@ -97,7 +121,7 @@ func test_close_in_the_names_are_gone() -> void:
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	for at_m: float in [session.kernel.data.bal("map3d_zoom_min_m"), 5000.0]:
 		v.look_at_pack(MapOwnership.label_anchor(session.kernel.data, session.kernel.state, mine), at_m)
-		assert_true(_entry(v, mine).is_empty(), "no name at %d m" % int(at_m))
+		assert_null(_entry(v, mine), "no name at %d m" % int(at_m))
 		await wait_process_frames(2)
 		assert_false(v._hud.labels().drawn().has(mine), "and none lettered at %d m" % int(at_m))
 
@@ -109,13 +133,13 @@ func test_a_name_is_pinned_to_its_anchor() -> void:
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var anchor := MapOwnership.label_anchor(session.kernel.data, session.kernel.state, mine)
 	v.look_at_pack(anchor, 30000.0)
-	var at := _entry(v, mine)["pos"] as Vector2
+	var at := _entry(v, mine).pos
 	v.look_at_pack(anchor + Vector2(60.0, 0.0), 30000.0)
 	var moved := _entry(v, mine)
-	assert_false(moved.is_empty(), "premise: still on screen")
-	assert_lt((moved["pos"] as Vector2).x, at.x - 1.0, "it went with its ground")
+	assert_not_null(moved, "premise: still on screen")
+	assert_lt(moved.pos.x, at.x - 1.0, "it went with its ground")
 	v.look_at_pack(anchor + Vector2(1500.0, 0.0), 30000.0)
-	assert_true(_entry(v, mine).is_empty(), "its anchor off screen, no name")
+	assert_null(_entry(v, mine), "its anchor off screen, no name")
 
 
 func test_a_conquest_moves_the_label() -> void:
@@ -127,8 +151,9 @@ func test_a_conquest_moves_the_label() -> void:
 	for province: String in MapOwnership.provinces_of(session.kernel.data, session.kernel.state, raider):
 		session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, mine, "test: conquest"))
 	var after := _entry(v, mine)
-	assert_false(before.is_empty() or after.is_empty())
-	assert_ne(after["pos"], before["pos"], "the anchor follows the land held")
+	assert_not_null(before)
+	assert_not_null(after)
+	assert_ne(after.pos, before.pos, "the anchor follows the land held")
 
 
 func test_the_hud_letters_the_names() -> void:
@@ -148,7 +173,7 @@ func after_all() -> void:
 
 ## The view's capital entry, from its HUD's Labels piece (the view itself is
 ## held to its line cap by test_map3d_shape.gd).
-func _capital(v: Map3DView) -> Dictionary:
+func _capital(v: Map3DView) -> Map3DName:
 	return (v.find_child("Labels", true, false) as Map3DHudLabels).capital_entry()
 
 ## Whole from 3 m per px out, gone at 2: at 2.5 half, at 2.25 a quarter.
@@ -167,12 +192,12 @@ func test_the_players_capital_is_named_far_out_at_one_size() -> void:
 	var burg: Dictionary = session.kernel.data.burgs[String(realm["capital_burg"])]
 	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])), 30000.0)
 	var e := _capital(v)
-	assert_false(e.is_empty(), "far out the capital is named")
-	assert_eq(String(e["text"]), String(burg["label"]))
-	assert_eq(float(e["px"]), session.kernel.data.bal("map_capital_label_px"), "one size, not the ground's")
-	assert_almost_eq((e["pos"] as Vector2).x, v.size.x * 0.5, 2.0, "over its mark")
+	assert_not_null(e, "far out the capital is named")
+	assert_eq(e.text, String(burg["label"]))
+	assert_eq(e.px, session.kernel.data.bal("map_capital_label_px"), "one size, not the ground's")
+	assert_almost_eq(e.pos.x, v.size.x * 0.5, 2.0, "over its mark")
 	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])), session.kernel.data.bal("map3d_zoom_min_m"))
-	assert_true(_capital(v).is_empty(), "close in the town itself is the mark")
+	assert_null(_capital(v), "close in the town itself is the mark")
 
 
 func test_a_lost_capital_is_not_named() -> void:
@@ -183,4 +208,4 @@ func test_a_lost_capital_is_not_named() -> void:
 	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, session.kernel.data.resolve_realm("raider_realm"),
 		"test: the capital falls"))
 	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])), 30000.0)
-	assert_true(_capital(v).is_empty(), "the realm no longer holds it")
+	assert_null(_capital(v), "the realm no longer holds it")

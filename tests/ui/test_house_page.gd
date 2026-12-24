@@ -143,8 +143,8 @@ func test_the_page_counts_the_houses_men() -> void:
 	for code: String in own:
 		men += ArmySystem.living_count(data, _state(), code)
 	session.fixture(func(s: GameState) -> void:
-		s.regiments[own[0]]["service"] = {"from_day": s.absolute_day()}
-		s.regiments[own[1]]["free_days"] = 12)
+		Regiment.edit_of(s, own[0]).house_service.service = Regiment.Service.new(s.absolute_day())
+		Regiment.edit_of(s, own[1]).house_service.free_days = 12)
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	assert_not_null(p.fields().get_node_or_null("Section_men"))
@@ -183,7 +183,7 @@ func test_a_house_with_no_one_to_summon_greys_the_summons() -> void:
 	var data := session.kernel.data
 	session.fixture(func(s: GameState) -> void:
 		for code: String in HouseLevies.regiments_of(data, s, HOUSE):
-			s.regiments[code]["service"] = {"from_day": s.absolute_day() + 5})
+			Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day() + 5))
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	var summon := _order(p, "HOUSE_SUMMON")
@@ -194,14 +194,14 @@ func test_a_house_with_no_one_to_summon_greys_the_summons() -> void:
 func test_send_home_from_the_page() -> void:
 	var p := await _panel()
 	var code := String(HouseLevies.regiments_of(session.kernel.data, _state(), HOUSE)[0])
-	session.fixture(func(s: GameState) -> void: s.regiments[code]["service"] = {"from_day": s.absolute_day() + 5})
+	session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day() + 5))
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	var home := _order(p, "HOUSE_SEND_HOME")
 	assert_false(home.disabled)
 	home.pressed.emit()
 	await wait_process_frames(2)
-	assert_false((_state().regiments[code] as Dictionary).has("service"), "not yet come: it stays home")
+	assert_false(_state().regiments[code].house_service.service != null, "not yet come: it stays home")
 	assert_eq(_value(p, "serving"), "0 serving")
 
 
@@ -539,13 +539,13 @@ func test_the_page_shows_what_the_crown_owes_and_offers_borrow_and_repay() -> vo
 	borrow.pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(_state().loans.size(), 1)
-	var loan: Dictionary = _state().loans[0]
-	assert_eq(String(loan["lender"]), HOUSE)
-	assert_eq(String(loan["security"]["kind"]), "manor", "a house takes a manor")
+	var loan := _state().loans[0]
+	assert_eq(loan.to, HOUSE)
+	assert_eq(loan.security.kind, "manor", "a house takes a manor")
 	assert_eq(p.shown_house(), HOUSE, "the page is drawn again")
-	assert_eq(_value(p, "you_owe"), "%s gold" % MapRegiments.grouped(int(loan["repay"])))
+	assert_eq(_value(p, "you_owe"), "%s gold" % MapRegiments.grouped(loan.repay))
 	assert_eq(_value(p, "due"), Words.say(session.kernel.data, _state(), "card.loan_due",
-		{"date": Calendar.date(int(loan["due_tick"]))}))
+		{"date": Calendar.date(loan.due_tick)}))
 	var repay := _order(p, "LOAN_REPAY")
 	assert_not_null(repay)
 	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 1000000.0)

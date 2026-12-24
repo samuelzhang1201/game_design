@@ -20,12 +20,11 @@ func before_each() -> void:
 	state.metrics.treasury = 0
 	_add_unit("source", buyer, 60, "noble")
 	_add_unit("holder", seller, 20, "commoner")
-	state.battles = [{"id": 52, "att": ["source"], "def": ["holder"]}]
+	state.battles.assign([Battle.from_dict({"id": 52, "att": ["source"], "def": ["holder"]})])
 	BattleReport.enroll(state, state.battles[0], "source", "att")
-	var result := PrisonerSystem.capture(repo, state, {"capture_id": "capture52", "battle_id": 52,
-		"participants": {"holder": 1}, "reason": "Surrender accepted",
-		"changes": [MenMove.OfCohort.new("source", "fit", "captured_current", 60)]})
-	assert_false(result.has("error"), str(result))
+	var result := PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new("capture52", 52, {"holder": 1},
+		[MenMove.OfCohort.new("source", "fit", "captured_current", 60)], "Surrender accepted"))
+	assert_true(result.is_ok(), str(result.error))
 	batch_id = String(result.batch_ids[0])
 	BattleReport.snapshot(repo, state, 52)
 
@@ -34,7 +33,7 @@ func _treasury(realm: String) -> String:
 
 func _add_unit(code: String, realm: String, count: int, identity: String) -> void:
 	state.army_roster[code] = {"regiment_code": code, "kingdom_code": realm, "is_naval": "0"}
-	state.regiments[code] = {}
+	state.regiments[code] = Regiment.new()
 	state.military_rosters[code] = UnitRoster.from_dict({"commander_id": "", "cohort_ids": [code]})
 	state.military_cohorts[code] = MilitaryCohort.from_dict({"id": code, "unit_code": code, "source_province": province,
 		"source_population_field": "rural_population", "stage": "active", "identity": identity,

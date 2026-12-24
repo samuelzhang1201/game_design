@@ -76,13 +76,14 @@ func test_an_empty_seat_runs_at_the_floor() -> void:
 func test_the_new_state_survives_a_save() -> void:
 	s.governors["workshop"] = "char_x"
 	s.skims["char_x"] = {"workshop": 12, "supply_line": 3}
-	s.caught["char_x"] = [{"flow": "workshop", "day": 40, "amount": 12}]
+	s.caught.append(CaughtSkim.new("char_x", "workshop", 40, 12))
 	s.records["char_x"] = ["Caught skimming the war workshops"]
 	var back := GameState.from_dict(s.to_dict())
 	assert_eq(back.governors, s.governors)
 	assert_eq(Governance.skimmed_on(back, "char_x", "workshop"), 12)
 	assert_eq(Governance.skimmed_on(back, "char_x", "supply_line"), 3)
-	assert_eq(int(back.caught["char_x"][0]["amount"]), 12)
+	assert_eq(s.to_dict()["caught"], {"char_x": [{"flow": "workshop", "day": "i40", "amount": "i12"}]}, "the save keeps them by man")
+	assert_eq(back.to_dict()["caught"], s.to_dict()["caught"])
 	assert_eq(back.records["char_x"], ["Caught skimming the war workshops"])
 
 

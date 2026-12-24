@@ -57,16 +57,16 @@ static func _none() -> Map3DPiece:
 
 
 ## What Map3DBattleGroups.sample gives for a unit whose figures stand for these men, facing 0.
-func _sampled(counts: Array) -> Dictionary:
-	var rows: Array = []
+func _sampled(counts: Array) -> Map3DBattleGroups.Sample:
+	var figures: Array[Array] = []
 	for slot: int in counts.size():
-		rows.append({"slot": slot, "count": counts[slot], "role": "front" if slot % 2 == 0 else "reserve", "x_m": 0, "y_m": 0})
-	return {"mode": "groups", "rows": rows, "facing_deg": 0, "key": ["groups", rows.duplicate(true), 0]}
+		figures.append([slot, counts[slot], "front" if slot % 2 == 0 else "reserve"])
+	return Fixture.sample(figures)
 
 
 func test_only_a_loss_falls() -> void:
 	var piece := _counted([100, 100, 50])
-	piece.battle.sample_key = _sampled([100, 100, 50])["key"]
+	piece.battle.sample_key = _sampled([100, 100, 50]).key()
 	assert_true(Map3DFall.is_loss(piece, _sampled([100, 100])), "a figure's men lost")
 	assert_true(Map3DFall.is_loss(piece, _sampled([100, 100, 40])), "a few men lost")
 	assert_false(Map3DFall.is_loss(piece, _sampled([100, 100, 50])), "none lost")
@@ -144,7 +144,7 @@ func test_a_fallen_duellist_stays_down() -> void:
 ## A game with one battle of this id.
 static func _fighting(id: int) -> GameState:
 	var state := GameState.new()
-	state.battles = [{"id": id, "att": [], "def": []}]
+	state.battles.assign([Battle.from_dict({"id": id, "att": [], "def": []})])
 	return state
 
 
@@ -159,7 +159,7 @@ func test_a_body_lies_still_until_its_battle_is_over() -> void:
 		driver.falls.watch(state)
 	assert_eq(_alpha(body), 1.0, "a hundred seconds on, he lies there whole")
 	assert_false((body.build.anims[0] as AnimationPlayer).is_playing(), "and nothing animates him")
-	state.battles = []
+	state.battles.assign([])
 	driver.falls.watch(state)
 	driver.run([], 1.9, true, tune)
 	assert_eq(_alpha(body), 1.0, "the battle over, he holds")
@@ -235,7 +235,7 @@ func test_sync_shows_one_fall_for_each_figure_lost() -> void:
 	piece.build.model = "probe_arm"
 	for group in piece.battle.groups:
 		group.count = 100
-	piece.battle.sample_key = _sampled([100, 100, 100, 100, 100, 100, 100, 100])["key"]
+	piece.battle.sample_key = _sampled([100, 100, 100, 100, 100, 100, 100, 100]).key()
 	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0].duplicate()
 	reg["regiment_code"] = "A"
 	Map3DBattleGroups.sync(repo, reg, piece, _sampled([100, 100, 100, 100, 100, 100, 100, 60]), driver)

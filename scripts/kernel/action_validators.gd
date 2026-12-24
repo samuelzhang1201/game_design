@@ -36,8 +36,9 @@ static func validate_king_follow(data: DataRepository, req: ActionRequest, state
 	if reg.is_empty() or ArmySystem.is_foe(state, code) \
 			or String(reg.get("kingdom_code", "")) != data.resolve_realm("player_realm"):
 		return Msg.make("order.refused.king_follow_not_friendly")
-	var live_entry: Dictionary = state.regiments.get(code, {})
-	if not state.army_roster.has(code) or String(live_entry.get("camp_town", reg.get("camp_town", ""))) != "":
+	var live_entry: Regiment = state.regiments.get(code)
+	var camp_town := live_entry.camp_town if live_entry != null else String(reg.get("camp_town", ""))
+	if not state.army_roster.has(code) or camp_town != "":
 		return Msg.make("order.refused.king_follow_not_in_field")
 	if ArmyRoute.base_pace_km(data, reg) <= 0:
 		return Msg.make("order.refused.king_follow_no_troops")
@@ -173,8 +174,8 @@ static func validate_army_task(data: DataRepository, req: ActionRequest, state: 
 		var raw: Dictionary = req.params.duplicate(true)
 		raw["id"] = task_id
 		var shown := ArmyTasks.preview(data, state, data.resolve_realm("player_realm"), raw)
-		if not bool(shown["ok"]):
-			return shown["reason"]
+		if not shown.is_ok():
+			return shown.error
 		codes = (raw["unit_codes"] as Array).duplicate()
 		if task_id != "":
 			var task := ArmyTasks.task_of(state, task_id)
@@ -346,7 +347,7 @@ static func validate_supply(data: DataRepository, req: ActionRequest, state: Gam
 			if not Msg.is_ok(why):
 				return why
 		"SUPPLY_POINT_CLEAR":
-			if SupplyLines.line(state, code).is_empty():
+			if SupplyLines.line(state, code) == null:
 				return Msg.make("order.refused.no_supply_point", {"regiment": code})
 		"SUPPLY_CARRY_SET":
 			var days := int(req.params.get("days", 0))
@@ -367,7 +368,7 @@ static func validate_law(data: DataRepository, req: ActionRequest, state: GameSt
 	if not Msg.is_ok(why):
 		return why
 	var quote := LawSystem.preview(data, state, law, value)
-	if BattleOrders.available_gold(state) < int(quote.get("gold", 0)) + int(quote.get("fee", 0)):
+	if BattleOrders.available_gold(state) < quote.gold + quote.fee:
 		return Msg.make("order.refused.decree_reserved_rewards")
 	return Msg.ok()
 
@@ -469,7 +470,7 @@ static func validate_manor(data: DataRepository, req: ActionRequest, state: Game
 		"MANOR_SELL":
 			if not crowns:
 				return Msg.make("order.refused.manor_not_crowns", {"manor": cell})
-			if CrownLoans.pledged(state, {"kind": "manor", "cell": cell}):
+			if CrownLoans.pledged(state, CrownLoan.Security.of_manor(cell)):
 				return Msg.make("order.refused.security_pledged")
 			var buyer := MapManors.default_owner(data, state, cell)
 			if buyer == "" or buyer == MapManors.crown(state):

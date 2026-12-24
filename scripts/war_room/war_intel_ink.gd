@@ -10,7 +10,7 @@ extends RefCounted
 ## `sheet` is the laid sheet's key (WarSheets.union) or a sheet index.
 static func cache_key(state: GameState, sheet: Variant) -> int:
 	var couriers: Array = state.couriers.map(func(c: Dictionary) -> Array: return [c["id"], c["x_m"], c["y_m"]])
-	return hash([sheet, state.absolute_day(), couriers, state.next_missive_id, state.regiments.hash(),
+	return hash([sheet, state.absolute_day(), couriers, state.next_missive_id, StateRecord.revision_of(state.regiments),
 		state.manor_owner.hash(), state.manor_province.hash(), state.hazards_rev, state.hazards.size(), state.forage_stripped.hash()])
 
 
@@ -55,14 +55,14 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 	for id: String in Hazards.active_ids(state):
 		if not Hazards.known(repo, state, id):
 			continue
-		var h: Dictionary = state.hazards[id]
-		var ink := String(Hazards.kind_of(repo, String(h["kind"])).get("ink", "none"))
+		var h := state.hazards[id]
+		var ink := String(Hazards.kind_of(repo, h.kind).get("ink", "none"))
 		if ink == "none":
 			continue
 		var polys: Array = []
 		var centres: Array[Vector2] = []
 		var centre := Vector2.ZERO
-		for c in h["cells"]:
+		for c in h.cells:
 			var cell: Dictionary = repo.cells[int(c)]
 			var poly := PackedVector2Array()
 			for v in (cell["vertex_ids"] as PackedInt32Array):
@@ -75,12 +75,12 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		if not polys.any(func(p: PackedVector2Array) -> bool: return Geometry2D.intersect_polygons(p,
 				PackedVector2Array([tex_rect.position, Vector2(tex_rect.end.x, 0), tex_rect.end, Vector2(0, tex_rect.end.y)])).size() > 0):
 			continue
-		var left := Hazards.months_left(state, id)
+		var left := state.hazards[id].months_left(state)
 		(out["hazards"] as Array).append({"ink": ink, "lines": hatch_lines(polys, ink, gap),
 			"dots": hatch_dots(polys, ink, gap * repo.bal("war_hazard_dot_ratio")), "edges": outline(polys),
 			"at": name_at(centres, centre, tex_rect, repo.bal("war_intel_hazard_label_px")),
-			"text": Words.text(repo, state, h["label"]) if left < 0 \
-				else Words.say(repo, state, "ui.war.hazard_left", {"name": h["label"], "count": left})})
+			"text": Words.text(repo, state, h.label) if left < 0 \
+				else Words.say(repo, state, "ui.war.hazard_left", {"name": h.label, "count": left})})
 	var seen: Dictionary = {}
 	var spies: Array = state.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "spy")
 	spies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) > int(b["id"]))

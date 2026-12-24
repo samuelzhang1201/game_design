@@ -96,8 +96,8 @@ static func gather(ctx: Map3DContext, game: Map3DGameView, pieces: Dictionary) -
 	for code: String in pieces:
 		if (pieces[code] as Map3DPiece).in_battle() and not code.begins_with(Sighting.GHOST_CODE):
 			var battle := BattleSystem.battle_of(st, code)
-			if not battle.is_empty():
-				battles[int(battle.get("id", 0))] = battle  # a hand-built battle may carry none
+			if battle != null:
+				battles[int(battle.id)] = battle  # a hand-built battle may carry none
 	for id: int in battles:
 		for pair in Map3DBattleGroups.fights(ctx, game, battles[id]):
 			var fight := Map3DDuelPairing.Fight.new()

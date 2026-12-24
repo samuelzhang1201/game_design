@@ -63,9 +63,9 @@ func test_old_save_without_heavy_infantry_loads() -> void:
 	assert_gt(loaded.army_roster.size(), 0)
 	# The steps the kernel's load_campaign runs after parsing a save.
 	var personnel := MilitaryBootstrap.migrate(repo, loaded)
-	assert_false(personnel.has("error"), str(personnel))
+	assert_true(personnel.is_ok(), str(personnel.error))
 	var organization := MilitaryReorganization.reconcile(repo, loaded)
-	assert_ne(organization.get("status", "error"), "error", str(organization))
+	assert_true(organization.is_ok(), str(organization.error))
 	for code: String in loaded.army_roster:
 		var reg := Units.row(repo, code, loaded)
 		assert_eq(int(float(reg.get("heavy_infantry", 0))), 0, code)

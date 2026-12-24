@@ -23,8 +23,8 @@ func test_a_regiments_reading_is_its_own_figures_and_days_in_hand() -> void:
 	var code := _land()
 	var reg := Units.row(repo, code)
 	ArmySystem.ensure(repo, state)
-	state.regiments[code]["supplies"] = 600
-	assert_false(People.move(repo, state, code, "fit", "wounded", 10, "slip_wounded").has("error"))
+	Regiment.edit_of(state, code).supplies = 600
+	assert_true(People.move(repo, state, code, "fit", "wounded", 10, "slip_wounded").is_ok())
 	var r: Dictionary = WarPieceSlip.reading(repo, state, [code])[0]
 	var use := ArmyStores.supply_use(repo, reg, state)
 	assert_gt(use, 0)

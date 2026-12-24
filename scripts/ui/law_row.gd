@@ -30,9 +30,9 @@ var __gapped := false
 ## player picks another.
 var _chosen := ""
 var _preview_key := ""
-var _preview: Dictionary = {}
+var _preview: LawSystem.Quote
 var _delivery_key := ""
-var _delivery: Dictionary = {}
+var _delivery: LawSystem.Reach
 
 
 func _enter_tree() -> void:
@@ -124,7 +124,7 @@ func refresh(places := "") -> void:
 		_chosen = decreed
 	_select(_chosen)
 	%Decreed.text = Words.value_word(decreed)
-	var id := int((state.law_decree.get(_law, {}) as Dictionary).get("decree_id", 0))
+	var id := LawDecree.id_of(state, _law)
 	var dkey := "%d|%d|%d|%d|%s" % [state.tick, state.day, state.couriers.size(), id, places]
 	if dkey != _delivery_key:
 		_delivery_key = dkey
@@ -132,7 +132,7 @@ func refresh(places := "") -> void:
 	%Delivery.text = _delivery_words(_delivery)
 	# Places only while something is outstanding: a courier riding, a place
 	# lost or not sent
-	%Places.visible = int(_delivery["riding"]) + (_delivery["missing"] as Array).size() > 0
+	%Places.visible = _delivery.riding.size() + _delivery.missing.size() > 0
 	var pkey := "%s|%s|%d|%d|%d|%d|%d|%s" % [_chosen, decreed, id, state.tick, state.day,
 		state.couriers.size(), int(float(state.metrics.get("treasury", 0.0))), places]
 	if pkey != _preview_key:
@@ -146,8 +146,8 @@ func refresh(places := "") -> void:
 	var parts: Array = LawEffects.summary(repo, _law, _chosen) if differs else []
 	var summary := " · ".join(Words.each(repo, state, parts))
 	%Effects.text = "%s: %s" % [_word("effects"), summary] if summary != "" else ""
-	var refused := not Msg.is_ok(_preview["refusal"])
-	var unchanged := String(_preview.get("refusal_key", "")) == "unchanged"
+	var refused := not _preview.is_ok()
+	var unchanged := _preview.key == "unchanged"
 	%Preview.text = "" if unchanged else (refusal_words(session.kernel.data, session.kernel.state, _preview) if refused else _cost_words(_preview))
 	%Decree.disabled = refused
 	%Decree.tooltip_text = refusal_words(session.kernel.data, session.kernel.state, _preview) if unchanged else ""
@@ -159,48 +159,47 @@ func refresh(places := "") -> void:
 ## "20 / 20 provinces"; "8 / 10 camps and 3 / 5 units in the field"; then
 ## " · 6 couriers riding · the last in 5 days" while any ride, " · 1 lost",
 ## " · 2 laid aside".
-func _delivery_words(d: Dictionary) -> String:
-	var kinds: Dictionary = d["kinds"]
+func _delivery_words(d: LawSystem.Reach) -> String:
 	var parts: PackedStringArray = []
 	for kind: String in ["province", "town", "unit"]:
-		if kinds.has(kind):
-			var k: Dictionary = kinds[kind]
-			parts.append("%d / %d %s" % [int(k["reached"]), int(k["total"]),
+		if d.kinds.has(kind):
+			var told: Array = d.kinds[kind]
+			parts.append("%d / %d %s" % [told[0], told[1],
 				{"province": _word("provinces"), "town": _word("camps"), "unit": _word("units_in_the_field")}[kind]])
 	var text := (" %s " % _word("and")).join(parts) if not parts.is_empty() \
 		else "0 / 0 %s" % (_word("provinces") if String(LawSystem.def(session.kernel.data, _law)["scope"]) == "province" else _word("camps"))
-	var riding := int(d["riding"])
+	var riding := d.riding.size()
 	if riding > 0:
-		var last := int(d["last_days"])
+		var last := d.last_days
 		text += " · %d %s · %s %d %s" % [riding, _word("couriers_riding"), _word("last_in"), last,
 			_word("day") if last == 1 else _word("days")]
-	if int(d["lost"]) > 0:
-		text += " · %d %s" % [int(d["lost"]), _word("lost")]
-	if int(d["laid_aside"]) > 0:
-		text += " · %d %s" % [int(d["laid_aside"]), _word("laid_aside_places")]
-	if int(d["not_sent"]) > 0:
-		text += " · %d %s" % [int(d["not_sent"]), _word("not_sent")]
+	if d.lost > 0:
+		text += " · %d %s" % [d.lost, _word("lost")]
+	if d.laid_aside > 0:
+		text += " · %d %s" % [d.laid_aside, _word("laid_aside_places")]
+	if d.not_sent > 0:
+		text += " · %d %s" % [d.not_sent, _word("not_sent")]
 	return text
 
 
 ## A preview's refusal in the screen's words (law.refusal_<key>, a
 ## cooldown's days filled in); the refusal's own message for a key the screen
 ## has no words for (invalid).
-static func refusal_words(data: DataRepository, state: GameState, p: Dictionary) -> String:
-	var key := "law.refusal_" + String(p.get("refusal_key", ""))
+static func refusal_words(data: DataRepository, state: GameState, no: LawSystem.Refusal) -> String:
+	var key := "law.refusal_" + no.key
 	if String(TranslationServer.translate(key)) == key:
-		return Words.text(data, state, p.get("refusal", ""))
+		return Words.text(data, state, no.error)
 	# only the cooldown counts days (its plural form reads n)
-	var params := {"n": int(p.get("wait_days", 0))} if key == "law.refusal_cooldown" else {}
+	var params := {"n": no.days} if key == "law.refusal_cooldown" else {}
 	return Words.text(data, state, Msg.make(key, params))
 
 
 ## "20 couriers · 40 gold · order 5 gold · 9 days at most".
-func _cost_words(p: Dictionary) -> String:
-	var n := int(p["couriers"])
+func _cost_words(quote: LawSystem.Quote) -> String:
+	var n := quote.couriers
 	return "%d %s · %d %s · %s %d %s · %d %s" % [n, _word("courier") if n == 1 else _word("couriers"),
-		int(p["fee"]), _word("gold"), _word("order"), int(p["gold"]), _word("gold"),
-		int(p["max_days"]), _word("days_at_most")]
+		quote.fee, _word("gold"), _word("order"), quote.gold, _word("gold"),
+		quote.max_days, _word("days_at_most")]
 
 
 func _on_chosen(index: int) -> void:

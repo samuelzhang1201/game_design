@@ -37,7 +37,7 @@ func _loss(cohort: String, from := "fit", to := "dead", n := 1) -> Array[MenMove
 	return [MenMove.OfCohort.new(cohort, from, to, n)]
 
 func test_cadre_death_moves_opinion_with_reason() -> void:
-	var rows: Array = FamilyLosses.consume(repo, state, "L1", _loss("noble_h"), CTX)
+	var rows := FamilyLosses.consume(repo, state, "L1", _loss("noble_h"), CTX).rows
 	assert_eq((state.characters["h1"] as Character).opinion, 8)
 	assert_eq(rows.size(), 1)
 	assert_eq(rows[0].delta, -2)
@@ -47,24 +47,27 @@ func test_cadre_death_moves_opinion_with_reason() -> void:
 	assert_eq((state.characters["h1"] as Character).opinion_log[-1].reason, rows[0].reason)
 
 func test_replay_and_roundtrip_apply_once() -> void:
-	var first: Variant = FamilyLosses.consume(repo, state, "L1", _loss("noble_h"), CTX)
-	var again: Variant = FamilyLosses.consume(repo, state, "L1", _loss("noble_h"), CTX)
-	assert_eq(again, first)
+	var first := FamilyLosses.consume(repo, state, "L1", _loss("noble_h"), CTX)
+	var again := FamilyLosses.consume(repo, state, "L1", _loss("noble_h"), CTX)
+	assert_eq(first.rows.size(), 1)
+	assert_true(again.is_ok())
+	assert_eq(again.rows, [], "charged before")
 	assert_eq((state.characters["h1"] as Character).opinion, 8)
 	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	var third: Variant = FamilyLosses.consume(repo, saved, "L1", _loss("noble_h"), CTX)
-	assert_false(third.is_empty())
+	var third := FamilyLosses.consume(repo, saved, "L1", _loss("noble_h"), CTX)
+	assert_true(third.is_ok())
+	assert_eq(third.rows, [])
 	assert_eq((saved.characters["h1"] as Character).opinion, 8)
 
 func test_commoner_and_wounded_do_nothing() -> void:
-	assert_eq(FamilyLosses.consume(repo, state, "L2", _loss("commoner_h"), CTX), [])
-	assert_eq(FamilyLosses.consume(repo, state, "L3", _loss("noble_h", "fit", "wounded"), CTX), [])
+	assert_eq(FamilyLosses.consume(repo, state, "L2", _loss("commoner_h"), CTX).rows, [])
+	assert_eq(FamilyLosses.consume(repo, state, "L3", _loss("noble_h", "fit", "wounded"), CTX).rows, [])
 	assert_eq((state.characters["h1"] as Character).opinion, 10)
 
 func test_every_family_member_in_id_order_scaled_by_count() -> void:
 	_member("h0", "Harrow", realm)
 	_member("foe", "Harrow", "elsewhere_realm")
-	var rows: Array = FamilyLosses.consume(repo, state, "L4", _loss("noble_h", "fit", "dead", 2), CTX)
+	var rows := FamilyLosses.consume(repo, state, "L4", _loss("noble_h", "fit", "dead", 2), CTX).rows
 	assert_eq(rows.size(), 2)
 	assert_eq(rows[0].person, "h0")
 	assert_eq((state.characters["h0"] as Character).opinion, 6)
@@ -79,6 +82,6 @@ func test_named_captured_uses_its_own_key() -> void:
 func test_same_id_different_request_errors_and_changes_nothing() -> void:
 	FamilyLosses.consume(repo, state, "L1", _loss("noble_h"), CTX)
 	var before := JSON.stringify(state.to_dict())
-	var r: Variant = FamilyLosses.consume(repo, state, "L1", _loss("noble_h", "fit", "dead", 3), CTX)
-	assert_true(r is Dictionary and r.has("error"))
+	var r := FamilyLosses.consume(repo, state, "L1", _loss("noble_h", "fit", "dead", 3), CTX)
+	assert_false(r.is_ok())
 	assert_eq(JSON.stringify(state.to_dict()), before)

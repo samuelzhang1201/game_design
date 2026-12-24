@@ -62,10 +62,10 @@ static func _clause(c: String, state: GameState, data: DataRepository, figures: 
 		return ArmyStores.any_hungry(data, state)
 	if c == "in_debt":
 		# a loan its lender may call in (EV-18): one in default is past that
-		return not CrownLoans.to_call(state).is_empty()
+		return CrownLoans.to_call(state) != null
 	if c == "loan_payable":
 		var called := CrownLoans.to_call(state)
-		return not called.is_empty() and Msg.is_ok(CrownLoans.repay_refusal(data, state, called["id"]))
+		return called != null and Msg.is_ok(CrownLoans.repay_refusal(data, state, called.id))
 	if c == "loan_renewable":
 		return CrownLoans.renewable(data, state, CrownLoans.to_call(state))
 	if c.begins_with("season="):
@@ -109,17 +109,17 @@ static func _clause(c: String, state: GameState, data: DataRepository, figures: 
 		# promises_kept=<seat or character id> — the king has broken no promise to
 		# that person; one that is not due yet breaks nothing
 		var promised := _resolve(c.substr(14), state)
-		return promised != "" and not state.promises.any(func(p: Dictionary) -> bool:
-			return p["character_id"] == promised and p["status"] == "broken")
+		return promised != "" and not state.promises.any(func(p: RoyalPromise) -> bool:
+			return p.to == promised and p.is_broken())
 	if c.begins_with("faction_spent="):
 		# faction_spent=<faction> — it stands in name only (FactionSystem.spent)
 		return FactionSystem.spent(data, state, c.substr(14))
 	if c.begins_with("action_since="):
 		var parts2 := c.substr(13).split(":")
-		var last := int(state.event_state["last_action_tick"].get(parts2[0], -99999))
+		var last := state.event_state.last_action(parts2[0])
 		return last >= state.tick - int(parts2[1])
 	if c.begins_with("flag="):
-		return c.substr(5) in state.event_state["flags"]
+		return c.substr(5) in state.event_state.flags
 	if c.begins_with("faction>="):
 		# faction>=<faction>:<stage> — it stands, at that stage or past it
 		var reached := c.substr(9).split(":")

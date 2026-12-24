@@ -88,16 +88,18 @@ static func sells_to(repo: DataRepository, state: GameState, id: String) -> Arra
 	codes.sort()
 	for c in codes:
 		var code := String(c)
-		var ln: Dictionary = state.supply_lines.get(code, {})
-		var entry: Dictionary = state.regiments[code]
+		var ln := SupplyLines.line(state, code)
+		var month: Regiment.Month = state.regiments[code].provisions.month
 		# the line's own purchases, and the entry's (top-ups in town, a retired
 		# line's): the town that sold them is the line's, else the one held
 		var sold := {}
-		SupplyLines.add_houses(sold, ln.get("m_bought", {}))
-		SupplyLines.add_houses(sold, entry.get("m_bought", {}))
+		if ln != null:
+			SupplyLines.add_houses(sold, ln.m_bought)
+		if month != null:
+			SupplyLines.add_houses(sold, month.m_bought)
 		if sold.is_empty():
 			continue
-		var town := String(ln.get("town", ""))
+		var town := SupplyLines.town_of(state, code)
 		if town == "":
 			town = ArmyGround.camped_by(repo, state, code)
 		if town == "":
@@ -199,16 +201,13 @@ static func governs(repo: DataRepository, state: GameState, id: String, to_t: St
 ## a supply line's.
 static func skims(repo: DataRepository, state: GameState, id: String, to_t: String) -> Array[LedgerLink.Reading]:
 	var flow := Governance.flow_of_type(repo, to_t)
-	var ids: Array = state.caught.keys()
-	ids.sort()
 	var out: Array[LedgerLink.Reading] = []
-	for gid: String in ids:
-		var total := 0
-		for hit: Dictionary in state.caught[gid]:
-			if String(hit["flow"]) == flow:
-				total += int(hit["amount"])
-		if total > 0 and id == "character:" + gid:
-			out.append(LedgerLink.Reading.between(id, "type:" + to_t, total, "gold"))
+	var total := 0
+	for once in state.caught:
+		if once.flow == flow and id == "character:" + once.who:
+			total += once.amount
+	if total > 0:
+		out.append(LedgerLink.Reading.between(id, "type:" + to_t, total, "gold"))
 	return out
 
 
@@ -251,9 +250,9 @@ static func _raised_in(repo: DataRepository, state: GameState, province: String)
 		if not MapManors.is_crowns(repo, state, cell):
 			continue
 		var codes: Array = ManorBuildings.buildings_of(state, cell)
-		for w: Dictionary in ManorBuildings.works_of(state, cell):
-			if not String(w["building"]) in codes:
-				codes.append(String(w["building"]))
+		for w in ManorBuildings.works_of(state, cell):
+			if not w.building in codes:
+				codes.append(w.building)
 		codes.sort()
 		for code: String in codes:
 			out.append([cell, code])

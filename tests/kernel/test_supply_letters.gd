@@ -103,8 +103,8 @@ func test_a_hungry_regiment_in_the_field_is_offered_a_town_that_feeds_it() -> vo
 		if MapEconomy.is_dry(repo, at + d):
 			ArmyRoute.set_march(repo, s, code, at + d)
 			var m := ArmyRoute.pack_to_metres(repo, at + d)
-			for k: String in ["x_m", "dest_x_m"]: s.regiments[code][k] = m.x
-			for k: String in ["y_m", "dest_y_m"]: s.regiments[code][k] = m.y
+			for k: String in ["x_m", "dest_x_m"]: Regiment.edit_of(s, code).set(k, m.x)
+			for k: String in ["y_m", "dest_y_m"]: Regiment.edit_of(s, code).set(k, m.y)
 			break
 	assert_eq(SupplyLines.home_town(repo, s, code), "")
 	var offered := MissiveLog.actions_of(repo, s, s.missives[0])
@@ -115,6 +115,6 @@ func test_a_hungry_regiment_in_the_field_is_offered_a_town_that_feeds_it() -> vo
 	ActionSystem.new(repo).execute(offered[0].request, s)
 	assert_eq(MissiveLog.actions_of(repo, s, s.missives[0]), [], "the order is on its way")
 	s.supply_lines[code] = SupplyLines.new_record(params["town"], 1000, 0)
-	s.supply_lines[code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
 	offered = MissiveLog.actions_of(repo, s, s.missives[0])
 	assert_eq(int(offered[0].request.params["rate"]), 1200, "more from the town that feeds it")

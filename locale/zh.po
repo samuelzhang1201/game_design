@@ -1060,9 +1060,6 @@ msgstr "当日结算中止：{why}"
 msgid "campaign.invalid"
 msgstr "无法开始这一朝：{why}"
 
-msgid "campaign.invalid_organization"
-msgstr "编制无效"
-
 msgid "campaign.no_save"
 msgstr "没有找到存档。"
 
@@ -14013,6 +14010,69 @@ msgstr "葡萄酒"
 msgid "map.good.wood.label"
 msgstr "木材"
 
+msgid "map.province_form.barony"
+msgstr "{name}男爵领"
+
+msgid "map.province_form.captaincy"
+msgstr "{name}统领区"
+
+msgid "map.province_form.clan"
+msgstr "{name}氏族领"
+
+msgid "map.province_form.colony"
+msgstr "{name}殖民地"
+
+msgid "map.province_form.county"
+msgstr "{name}郡"
+
+msgid "map.province_form.department"
+msgstr "{name}辖区"
+
+msgid "map.province_form.earldom"
+msgstr "{name}伯爵领"
+
+msgid "map.province_form.islands"
+msgstr "{name}群岛"
+
+msgid "map.province_form.land"
+msgstr "{name}领地"
+
+msgid "map.province_form.landgrave"
+msgstr "{name}方伯领"
+
+msgid "map.province_form.margrave"
+msgstr "{name}边境伯领"
+
+msgid "map.province_form.prefecture"
+msgstr "{name}府"
+
+msgid "map.province_form.province"
+msgstr "{name}省"
+
+msgid "map.province_form.region"
+msgstr "{name}地区"
+
+msgid "map.province_form.republic"
+msgstr "{name}共和国"
+
+msgid "map.province_form.shire"
+msgstr "{name}郡"
+
+msgid "map.province_form.state"
+msgstr "{name}邦"
+
+msgid "map.province_form.territory"
+msgstr "{name}属地"
+
+msgid "map.province_form.tribe"
+msgstr "{name}部落"
+
+msgid "map.realm_form.empire"
+msgstr "{name}帝国"
+
+msgid "map.realm_form.kingdom"
+msgstr "{name}王国"
+
 msgid "map.town_group.capital"
 msgstr "都城"
 
@@ -14081,6 +14141,9 @@ msgstr "步兵"
 
 msgid "map.unit_type.militia.label"
 msgstr "民兵"
+
+msgid "map.within"
+msgstr "{outer}，{inner}"
 
 msgid "model.text"
 msgstr "{text}"
@@ -15681,12 +15744,6 @@ msgstr "卖出{pool}物资"
 
 msgid "outcome.goods.sold"
 msgstr "卖出 {gold} 金的{pool}物资{market}"
-
-msgid "outcome.king.cannot_follow"
-msgstr "国王不能随那个军团同行。"
-
-msgid "outcome.king.cannot_leave"
-msgstr "国王无法安全离开。"
 
 msgid "outcome.king.journey"
 msgstr "国王从当前位置启程"
@@ -18019,6 +18076,15 @@ msgstr "尚未结算"
 msgid "ui.top.play"
 msgstr "播放：每 {seconds} 秒一天"
 
+msgid "ui.top.purse_line"
+msgstr "{amount_signed} {reason}"
+
+msgid "ui.top.purse_ordered"
+msgstr "你自己的命令和答复（不计入每月数字）："
+
+msgid "ui.top.purse_rest"
+msgstr "{amount_signed} 其余 {count} 笔小额"
+
 msgid "ui.war.deploy.gold"
 msgstr "{gold} 金"
 
@@ -18785,6 +18851,12 @@ msgstr " · "
 msgid "world.month.admin"
 msgstr "议会政务"
 
+msgid "world.month.army_supply"
+msgstr "军队每日的补给"
+
+msgid "world.month.carters"
+msgstr "补给线的车夫费"
+
 msgid "world.month.chapels"
 msgstr "王室的礼拜堂"
 
@@ -18830,6 +18902,9 @@ msgstr "对王室的记忆渐渐平复"
 msgid "world.month.mills"
 msgstr "你的磨坊与粮仓"
 
+msgid "world.month.paid_to_house"
+msgstr "付给你家族的钱"
+
 msgid "world.month.ration"
 msgstr "宫廷口粮"
 
@@ -18842,11 +18917,20 @@ msgstr "大臣们的薪俸"
 msgid "world.month.sermons_soften"
 msgstr "布道渐趋温和"
 
+msgid "world.month.stock_bought"
+msgstr "为士兵买下领主家的存粮"
+
+msgid "world.month.stores_counted"
+msgstr "各城存货重新清点"
+
 msgid "world.month.tax_income"
 msgstr "本月所收税款"
 
 msgid "world.month.tax_pressure"
 msgstr "税负与村庄的情绪"
+
+msgid "world.month.town_lost"
+msgstr "随城镇一起丢失的存货"
 
 msgid "world.month.walls"
 msgstr "王室的城墙"

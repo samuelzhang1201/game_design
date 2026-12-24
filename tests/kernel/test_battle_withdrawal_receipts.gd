@@ -11,7 +11,7 @@ func _fixture() -> Dictionary:
 	var repo := SuiteData.no_clearance(SuiteData.open_country(SuiteData.repo()))
 	var state := Scenario.contact(repo, 10)
 	BattleContacts.detect_contacts(repo, state)
-	var battle: Dictionary = state.battles[0]
+	var battle: Battle = state.battles[0]
 	var unit := String(battle.def[0])
 	var others := Play.land_regiments(repo, 400)
 	others.erase(unit)
@@ -19,14 +19,14 @@ func _fixture() -> Dictionary:
 	var at := Units.at_m(repo, state, unit)
 	Play.place(repo, state, other, at + Vector2i(0, 1000), ArmySystem.ORDER_STANDBY)
 	assert_true(BattleContacts.join(repo, state, int(battle.id), other, "def"))
-	battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	battle.conduct.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
 	assert_true(BattleRetreat.start_retreat(repo, state, unit, battle))
-	state.regiments[unit]["withdrawal_cause"] = "withdrawn"
+	Regiment.edit_of(state, unit).tie.withdrawal_cause = "withdrawn"
 	return {"repo": repo, "state": state, "battle": battle, "unit": unit, "other": other, "at": at}
 
 
 func _separate(f: Dictionary) -> void:
-	var entry: Dictionary = f.state.regiments[f.unit]
+	var entry := Regiment.edit_of(f.state, f.unit)
 	entry.x_m = int(f.at.x) - 30000
 
 
@@ -55,7 +55,7 @@ func test_partial_withdrawal_without_an_attack_has_one_public_receipt() -> void:
 	var resumed := BattleSystem.step_battle(f.repo, saved, int(f.battle.id))
 	assert_eq(resumed.events, events, "saving before separation settlement retains the same receipt")
 	assert_eq(SaveLoad.state_hash(saved), SaveLoad.state_hash(f.state))
-	assert_eq(f.battle.report_events, events, "the saved journal carries the receipt")
+	assert_eq(f.battle.book.report_events, events, "the saved journal carries the receipt")
 	var letter := MissiveWriter.battle_report(f.repo, f.state, events)
 	assert_eq((letter.get("facts", []) as Array).size(), 1, "the public letter reports departure, not combat")
 	var twin := Scenario.roundtrip(f.state)
@@ -88,7 +88,7 @@ func test_contact_observer_rejects_separation_other_hosts_and_empty_opposition()
 	var observer := Invasion.new()
 	observer.repo = f.repo
 	var foe := String(f.battle.att[0])
-	f.state.foes[foe]["host"] = "receipt_main"
+	Regiment.edit_of(f.state, foe).host = "receipt_main"
 	var at := Units.at_m(f.repo, f.state, foe)
 	var reach := int(f.repo.bal("battle_contact_km") * 1000)
 	Drawn.stand(f.state, f.unit, at + Vector2i(reach, 0))
@@ -107,13 +107,13 @@ func test_contact_observer_requires_live_members_on_both_sides() -> void:
 	var observer := Invasion.new()
 	observer.repo = f.repo
 	var foe := String(f.battle.att[0])
-	f.state.foes[foe]["host"] = "receipt_main"
+	Regiment.edit_of(f.state, foe).host = "receipt_main"
 	assert_true(observer._main_in_contact(f.state, "receipt_main"))
 	var no_main := Scenario.roundtrip(f.state)
-	assert_false(People.move(f.repo, no_main, foe, "fit", "dead", MilitaryRoster.fit(no_main, foe), "receipt boundary").has("error"))
+	assert_true(People.move(f.repo, no_main, foe, "fit", "dead", MilitaryRoster.fit(no_main, foe), "receipt boundary").is_ok())
 	assert_false(observer._main_in_contact(no_main, "receipt_main"), "a main host without fit personnel proves no contact")
 	for code: String in f.battle.def:
-		assert_false(People.move(f.repo, f.state, code, "fit", "dead", MilitaryRoster.fit(f.state, code), "receipt boundary:" + code).has("error"))
+		assert_true(People.move(f.repo, f.state, code, "fit", "dead", MilitaryRoster.fit(f.state, code), "receipt boundary:" + code).is_ok())
 	assert_false(observer._main_in_contact(f.state, "receipt_main"), "opposition without fit personnel proves no contact")
 	observer.free()
 
@@ -147,10 +147,11 @@ func test_a_retreating_column_gives_up_its_deployed_clearance() -> void:
 	Drawn.set_arm(repo, state, column, "infantry", 50)
 	var undeployed := MarchGround.of(repo, state).unit(column).radius
 	assert_lt(undeployed, 1500, "a small column")
-	var entry: Dictionary = state.foes[column]
-	state.battles = [{"id": 1, "att": [column], "def": []}]
+	var entry: Regiment = state.foes[column]
+	state.battles.assign([Battle.from_dict({"id": 1, "att": [column], "def": []})])
 	assert_eq(MarchGround.of(repo, state).unit(column).radius, 1500, "the ground it holds")
-	entry["battle_retreat"] = true
+	entry = Regiment.edit_of(state, column)
+	entry.tie.battle_retreat = true
 	assert_eq(MarchGround.of(repo, state).unit(column).radius, undeployed, "the ground it is leaving")
 
 
@@ -167,10 +168,11 @@ func test_only_a_withdrawing_column_goes_round_an_enemy_on_its_road() -> void:
 			state.army_roster.erase(code)
 			state.regiments.erase(code)
 			state.foes.erase(code)
-	var entry: Dictionary = state.foes[column]
+	var entry: Regiment = state.foes[column]
 	var here := Vector2i(int(entry.x_m), int(entry.y_m))
 	Play.place(repo, state, enemy, here + Vector2i(20000, 0), ArmySystem.ORDER_STANDBY)
 	var aim := here + Vector2i(60000, 0)
+	entry = Regiment.edit_of(state, column)
 	entry.order = ArmySystem.ORDER_MARCH
 	entry.dest_x_m = aim.x
 	entry.dest_y_m = aim.y
@@ -178,11 +180,12 @@ func test_only_a_withdrawing_column_goes_round_an_enemy_on_its_road() -> void:
 		return MarchClearance.clearance(repo, state, column, entry, here, [aim], 40000.0, MarchGround.of(repo, state)).kind
 	assert_eq(state.ai_hosts[host].mode, "ASSEMBLE", "a host not going home")
 	assert_eq(verdict.call(), MarchClearance.Verdict.Kind.HALT, "an ordinary march stands before the enemy")
-	entry.battle_retreat = true
+	entry = Regiment.edit_of(state, column)
+	entry.tie.battle_retreat = true
 	assert_eq(verdict.call(), MarchClearance.Verdict.Kind.ROUND, "a column retreating from a battle")
-	entry.erase("battle_retreat")
-	entry.disengaging = 1
+	entry.tie.unset("battle_retreat")
+	entry.tie.disengaging = 1
 	assert_eq(verdict.call(), MarchClearance.Verdict.Kind.ROUND, "a column falling back after its battle")
-	entry.erase("disengaging")
+	entry.tie.unset("disengaging")
 	state.ai_hosts[host].mode = "RETREAT"
 	assert_eq(verdict.call(), MarchClearance.Verdict.Kind.ROUND, "a column of a host going home")

@@ -14,20 +14,20 @@ func _battle(second := false) -> Dictionary:
 	var repo := SuiteData.with_standoff(SuiteData.loaded())
 	var s := Scenario.contact(repo, 10)
 	BattleContacts.detect_contacts(repo, s)
-	var b: Dictionary = s.battles[0]
+	var b: Battle = s.battles[0]
 	if second:
 		# a second crown line beside the first, with its own named commander
 		var code := String(Play.land_regiments(repo, 400)[2])
-		var first: Dictionary = s.regiments[String(b["def"][0])]
-		Play.place(repo, s, code, Vector2i(int(first["x_m"]), int(first["y_m"])), ArmySystem.ORDER_STANDBY)
-		b["def"].append(code)
+		var first: Regiment = s.regiments[String(b.def[0])]
+		Play.place(repo, s, code, Vector2i(first.x_m, first.y_m), ArmySystem.ORDER_STANDBY)
+		b.def.append(code)
 	var formed := {}
 	for side: String in ["att", "def"]:
-		for code: String in b[side]:
+		for code: String in b.units(side):
 			formed[code] = s.absolute_day()
-	b["formed_day"] = formed
-	for code: String in b["att"]:
-		s.foes[code]["host"] = HOST
+	b.ground.formed_day = formed
+	for code: String in b.att:
+		Regiment.edit_of(s, code).host = HOST
 	s.ai_hosts[HOST] = HostMind.from_dict({})
 	var f := {"repo": repo, "state": s, "battle": b, "crown": BattleParley.champions(repo, s, b, "def"),
 		"foe": BattleParley.champions(repo, s, b, "att")[0]}
@@ -87,7 +87,7 @@ func test_offer_blocks_once_and_survives_a_save() -> void:
 	assert_eq(decision.step, "duel")
 	assert_eq(decision.called, "")
 	assert_eq(decision.choices, ["champion:" + String(f.crown[0]), "pass"])
-	assert_eq(f.battle["rites"]["pending"], decision)
+	assert_eq(f.battle.talk.rites["pending"], decision)
 	assert_eq(BattleParley.offer(f.repo, f.state, int(f.battle["id"])).decision, decision)
 	var restored := Scenario.roundtrip(f.state)
 	assert_eq(BattleParley.offer(f.repo, restored, int(f.battle["id"])).decision, decision)
@@ -127,11 +127,11 @@ func test_a_fight_takes_exactly_two_draws_and_replays() -> void:
 	assert_eq(duel.passes, 1 + w % 3)
 	assert_eq(duel.fate, fate)
 	assert_eq(f.state.rng.to_dict(), expect.to_dict(), "a fight is exactly two draws")
-	assert_false(f.battle["rites"].has("pending"))
-	assert_eq(f.battle["rites"]["duel"], duel)
-	assert_eq(int(f.battle["rites"]["day"]), f.state.absolute_day())
+	assert_false(f.battle.talk.rites.has("pending"))
+	assert_eq(f.battle.talk.rites["duel"], duel)
+	assert_eq(int(f.battle.talk.rites["day"]), f.state.absolute_day())
 	assert_eq(int(f.state.ai_hosts[HOST].parley_after_day), f.state.absolute_day() + 10)
-	var noted: Array = f.battle["report_events"].filter(func(e: Dictionary) -> bool: return e.kind == "duel")
+	var noted: Array = f.battle.book.report_events.filter(func(e: Dictionary) -> bool: return e.kind == "duel")
 	assert_eq(noted.size(), 1)
 	var saved: Dictionary = f.state.to_dict()
 	var again := BattleParley.choose(f.repo, f.state, token, "pass")
@@ -150,14 +150,14 @@ func test_the_winner_gains_morale_and_prestige() -> void:
 	(f.state.characters[f.foe] as Character).attributes["boldness"] = 80
 	var crown_code := String(f.battle["def"][0])
 	var foe_code := String(f.battle["att"][0])
-	f.state.regiments[crown_code]["morale"] = 95
+	Regiment.edit_of(f.state, crown_code).morale = 95
 	var prestige := int((f.state.characters[f.crown[0]] as Character).attributes.get("prestige", 50))
 	var token := String(BattleParley.offer(f.repo, f.state, int(f.battle["id"])).decision.token)
 	var duel: Dictionary = BattleParley.choose(f.repo, f.state, token, "champion:" + String(f.crown[0])).duel
 	assert_eq(duel.winner, "def")
 	assert_eq(duel.fate, "unhorsed")
-	assert_eq(int(f.state.regiments[crown_code]["morale"]), 100, "held at 100")
-	assert_eq(int(f.state.foes[foe_code]["morale"]), 60)
+	assert_eq(f.state.regiments[crown_code].morale, 100, "held at 100")
+	assert_eq(f.state.foes[foe_code].morale, 60)
 	assert_eq(int((f.state.characters[f.crown[0]] as Character).attributes["prestige"]), prestige + 8)
 	var kinds: Array = duel.effects.map(func(e: Dictionary) -> String: return "%s %s %d" % [e.kind, e.who, int(e.delta)])
 	assert_has(kinds, "morale %s 5" % crown_code)
@@ -183,7 +183,7 @@ func test_story_cast_only_wounded() -> void:
 	var cohort: MilitaryCohort = f.state.military_cohorts[cohort_id]
 	assert_eq(cohort.count_of("wounded"), 1)
 	assert_eq(cohort.count_of("dead"), 0)
-	assert_eq(f.battle.get("family_changes", []), [], "no house mourns a wound")
+	assert_eq(f.battle.book.family_changes, [], "no house mourns a wound")
 
 
 func test_killed_noble_costs_his_house() -> void:
@@ -203,9 +203,9 @@ func test_killed_noble_costs_his_house() -> void:
 	var duel: Dictionary = BattleParley.choose(f.repo, f.state, token, "champion:" + String(f.crown[0])).duel
 	assert_eq(duel.fate, "killed")
 	assert_eq((f.state.military_cohorts[cohort_id] as MilitaryCohort).count_of("dead"), 1)
-	var rows: Array = f.battle.get("family_changes", [])
+	var rows: Array = f.battle.book.family_changes
 	assert_false(rows.is_empty(), "his house feels it")
-	assert_has(f.battle["family_loss_ids"], token + ":family")
+	assert_has(f.battle.book.family_loss_ids, token + ":family")
 	var kin := {}
 	for row: Dictionary in rows:
 		assert_eq(row.family, (f.state.characters[f.crown[0]] as Character).family_name)
@@ -233,7 +233,7 @@ func test_an_enemy_champions_death_costs_the_king_nothing_more() -> void:
 	var duel: Dictionary = BattleParley.choose(f.repo, f.state, token, "champion:" + String(f.crown[0])).duel
 	assert_eq(duel.winner, "def")
 	assert_eq(duel.fate, "killed")
-	assert_false(f.battle.get("family_changes", []).is_empty(), "his kin at court are charged")
+	assert_false(f.battle.book.family_changes.is_empty(), "his kin at court are charged")
 	assert_eq(duel.effects.filter(func(e: Dictionary) -> bool:
 		return e.kind == "opinion" and e.reason.key == "battle.reason.duel_killed_chosen"), [])
 
@@ -251,7 +251,7 @@ func test_killed_by_the_commanders_choice_is_no_worse() -> void:
 	f.repo.duel_fates = [{"fate": "killed", "weight": 1}]
 	var duel: Dictionary = BattleParley.offer(f.repo, f.state, int(f.battle["id"])).duel
 	assert_eq(duel.fate, "killed")
-	assert_false(f.battle.get("family_changes", []).is_empty())
+	assert_false(f.battle.book.family_changes.is_empty())
 	assert_eq(duel.effects.filter(func(e: Dictionary) -> bool:
 		return e.kind == "opinion" and e.reason.key == "battle.reason.duel_killed_chosen"), [])
 
@@ -267,7 +267,7 @@ func test_a_call_with_no_one_to_answer_lapses() -> void:
 	assert_eq(duel.winner, "")
 	assert_eq(duel.refused_by, "")
 	assert_eq(duel.effects, [])
-	assert_eq(f.battle.get("report_events", []).filter(func(e: Dictionary) -> bool: return e.kind == "duel"), [])
+	assert_eq(f.battle.book.report_events.filter(func(e: Dictionary) -> bool: return e.kind == "duel"), [])
 	assert_eq(int(f.state.ai_hosts[HOST].parley_after_day), f.state.absolute_day() + 10, "the host was challenged")
 	assert_eq(f.state.rng.to_dict(), rng)
 
@@ -280,7 +280,7 @@ func test_refusing_a_caller_who_left_costs_nothing() -> void:
 	UnitRoster.edit_of(f.state, String(f.battle["att"][0])).vacate(Msg.make("test"))
 	var legitimacy := float(f.state.metrics.legitimacy)
 	var code := String(f.battle["def"][0])
-	var morale := int(f.state.regiments[code]["morale"])
+	var morale: int = f.state.regiments[code].morale
 	var marshal := _opinion(f, "char_marshal")
 	var result := BattleParley.choose(f.repo, f.state, token, "refuse")
 	assert_eq(result.status, "accepted")
@@ -288,7 +288,7 @@ func test_refusing_a_caller_who_left_costs_nothing() -> void:
 	assert_eq(result.duel.refused_by, "")
 	assert_eq(result.duel.effects, [])
 	assert_eq(float(f.state.metrics.legitimacy), legitimacy)
-	assert_eq(int(f.state.regiments[code]["morale"]), morale)
+	assert_eq(f.state.regiments[code].morale, morale)
 	assert_eq(_opinion(f, "char_marshal"), marshal)
 
 
@@ -313,7 +313,7 @@ func test_captured_goes_to_the_winner_and_killed_without_quarter() -> void:
 	var duel: Dictionary = BattleParley.choose(f.repo, f.state, token, "champion:" + String(f.crown[0])).duel
 	assert_eq(duel.fate, "captured")
 	assert_eq((f.state.military_cohorts[cohort_id] as MilitaryCohort).count_of("captured_current"), 1)
-	var held: Array = f.state.prisoner_batches.values().filter(func(b: Dictionary) -> bool: return f.crown[0] in b.named_ids)
+	var held: Array = f.state.prisoner_batches.values().filter(func(b: PrisonerBatch) -> bool: return f.crown[0] in b.named_ids)
 	assert_eq(held.size(), 1)
 	assert_eq(held[0].holder_code, foe_code)
 
@@ -322,7 +322,7 @@ func test_captured_goes_to_the_winner_and_killed_without_quarter() -> void:
 	_odds(g, 0)
 	g.repo.duel_fates = [{"fate": "captured", "weight": 1}]
 	(g.state.characters[g.foe] as Character).attributes["boldness"] = 80
-	g.state.foes[String(g.battle["att"][0])]["received_laws"] = {"quarter": {"value": "refuse", "decree_id": 0}}
+	Regiment.edit_of(g.state, String(g.battle["att"][0])).received_laws = {"quarter": LawVersion.new("refuse", 0)}
 	var their_token := String(BattleParley.offer(g.repo, g.state, int(g.battle["id"])).decision.token)
 	assert_eq(BattleParley.choose(g.repo, g.state, their_token, "champion:" + String(g.crown[0])).duel.fate, "killed")
 	assert_true(g.state.prisoner_batches.is_empty())
@@ -342,7 +342,7 @@ func test_refusal_costs_legitimacy_and_bold_councillors() -> void:
 		for seat: String in f.state.council:
 			opinions[f.state.council[seat]] = _opinion(f, f.state.council[seat])
 		var code := String(f.battle["def"][0])
-		var morale := int(f.state.regiments[code]["morale"])
+		var morale: int = f.state.regiments[code].morale
 		var rng: Dictionary = f.state.rng.to_dict()
 		var token := String(BattleParley.offer(f.repo, f.state, int(f.battle["id"])).decision.token)
 		var duel: Dictionary = BattleParley.choose(f.repo, f.state, token, "refuse").duel
@@ -350,7 +350,7 @@ func test_refusal_costs_legitimacy_and_bold_councillors() -> void:
 		assert_eq(duel.called_by, "att")
 		assert_eq(duel.winner, "")
 		assert_eq(float(f.state.metrics.legitimacy), before - 1 - tier, "tier %d" % tier)
-		assert_eq(int(f.state.regiments[code]["morale"]), morale - 5)
+		assert_eq(f.state.regiments[code].morale, morale - 5)
 		for id: String in opinions:
 			var bold := int((f.state.characters[id] as Character).attributes.get("boldness", 50)) >= 60
 			assert_eq(_opinion(f, id), int(opinions[id]) - (3 if bold else 0), id)
@@ -361,21 +361,21 @@ func test_enemy_declines_free_in_cooldown() -> void:
 	var f := _battle()
 	_king_on_field(f)
 	var foe_code := String(f.battle["att"][0])
-	var morale := int(f.state.foes[foe_code]["morale"])
+	var morale: int = f.state.foes[foe_code].morale
 	var token := String(BattleParley.offer(f.repo, f.state, int(f.battle["id"])).decision.token)
 	f.state.ai_hosts[HOST].parley_after_day = f.state.absolute_day() + 5
 	var duel: Dictionary = BattleParley.choose(f.repo, f.state, token, "champion:" + String(f.crown[0])).duel
 	assert_eq(duel.refused_by, "att")
-	assert_eq(int(f.state.foes[foe_code]["morale"]), morale, "no price in the cooldown")
+	assert_eq(f.state.foes[foe_code].morale, morale, "no price in the cooldown")
 
 	var g := _battle()
 	_king_on_field(g)
 	_arm(g.state, g.crown[0], 30, 50)  # the foe's odds are 100 and he is cautious: he declines
 	var their_code := String(g.battle["att"][0])
-	var theirs := int(g.state.foes[their_code]["morale"])
+	var theirs: int = g.state.foes[their_code].morale
 	var their_token := String(BattleParley.offer(g.repo, g.state, int(g.battle["id"])).decision.token)
 	assert_eq(BattleParley.choose(g.repo, g.state, their_token, "champion:" + String(g.crown[0])).duel.refused_by, "att")
-	assert_eq(int(g.state.foes[their_code]["morale"]), theirs - 5, "out of it the refuser pays")
+	assert_eq(g.state.foes[their_code].morale, theirs - 5, "out of it the refuser pays")
 
 
 func test_sent_to_lose_is_remembered() -> void:
@@ -451,7 +451,7 @@ func test_champion_gone_is_invalid_refuse_still_legal() -> void:
 	assert_eq(gone.status, "invalid")
 	assert_eq(gone.error, Msg.make("battle.duel.champion_gone"))
 	assert_eq(BattleParley.fall_price(f.repo, f.state, f.battle, String(f.crown[0])), [], "a man gone from his unit is priced no fall")
-	assert_true(f.battle["rites"].has("pending"), "the choice still waits")
+	assert_true(f.battle.talk.rites.has("pending"), "the choice still waits")
 	assert_eq(BattleParley.choose(f.repo, f.state, token, "nonsense").status, "invalid")
 	assert_eq(BattleParley.choose(f.repo, f.state, token, "refuse").status, "accepted")
 
@@ -471,7 +471,7 @@ func test_absent_king_commander_decides_without_a_stop() -> void:
 	assert_eq(result.duel.enemy, f.foe)
 	assert_eq(result.duel.called_by, "att")
 	assert_ne(result.duel.winner, "")
-	assert_false(f.battle["rites"].has("pending"))
+	assert_false(f.battle.talk.rites.has("pending"))
 	assert_eq(float(f.state.metrics.legitimacy), legitimacy, "the king pays nothing for a choice not his")
 
 
@@ -492,4 +492,4 @@ func test_a_fate_takes_the_loser_out_of_the_fit_men() -> void:
 		assert_eq(duel.fate, fate)
 		assert_eq(ArmySystem.fit_count(f.repo, f.state, code), fit_before - 1, fate + ": the loser leaves his line")
 		assert_eq((f.state.military_cohorts[cohort_id] as MilitaryCohort).fit, 0, fate + ": he himself, no other man")
-		assert_eq(int(f.battle["personnel_entries"][cohort_id]["counts"]["fit"]), 1, fate + ": he entered the battle fit")
+		assert_eq(int(f.battle.book.personnel_entries[cohort_id]["counts"]["fit"]), 1, fate + ": he entered the battle fit")

@@ -63,11 +63,30 @@ var _wind: Map3DLayerWind
 var _sun: Map3DSun
 var _mat: ShaderMaterial
 var _quad: QuadMesh
-## code -> {node, run, last: xz, rose: the run the last row rose at, walks: it walked this frame, n: rows
-## raised so far, dirty: a row its buffer lacks, rows: [{run, at, h: the piece's height, cloud, feet}]}
-var _cols: Dictionary = {}
+var _cols: Dictionary[String, Column] = {}  ## by the unit's code
 var _last_now := -1.0
 var _writes := 0
+
+
+## A unit's dust.
+class Column:
+	var node: MultiMeshInstance3D  ## null while it has none in the air
+	var run := 0.0  ## metres walked, and as many more as its standing dust has aged by
+	var last := Vector2.ZERO  ## where it was, xz
+	var rose := 0.0  ## the run the last row rose at
+	var walks := false  ## it walked this frame
+	var raised := 0  ## rows so far
+	var dirty := false  ## a row its buffer lacks
+	var rows: Array[Row] = []  ## oldest first
+
+
+## What rose at one step of a column.
+class Row:
+	var run := 0.0  ## the column's, when it rose
+	var at := Vector3.ZERO
+	var h := 0.0  ## the piece's height
+	var cloud := PackedFloat32Array()  ## puffs, STRIDE floats each
+	var feet := PackedFloat32Array()
 
 
 func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, weather: Map3DLayerWeather = null, p_qual: Map3DQualityView = null) -> void:
@@ -90,8 +109,8 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, we
 ## Clear air (a new game, a load, the figures put away).
 func clear() -> void:
 	for code: String in _cols:
-		if _cols[code]["node"] != null:
-			(_cols[code]["node"] as Node).queue_free()
+		if _cols[code].node != null:
+			_cols[code].node.queue_free()
 	_cols.clear()
 
 
@@ -104,11 +123,11 @@ func puff_count(code := "") -> int:
 	var n := 0
 	for c: String in _cols:
 		if code == "" or c == code:
-			for row: Dictionary in _cols[c]["rows"]:
-				n += (row["cloud"].size() + (row["feet"].size() if _feet_hang(_cols[c], row) else 0)) / STRIDE
+			for row in _cols[c].rows:
+				n += (row.cloud.size() + (row.feet.size() if _feet_hang(_cols[c], row) else 0)) / STRIDE
 	return n
-func run_of(code: String) -> float: return float(_cols.get(code, {}).get("run", 0.0))
-func rows_of(code: String) -> Array: return _cols.get(code, {}).get("rows", [])
+func run_of(code: String) -> float: return _cols[code].run if _cols.has(code) else 0.0
+func rows_of(code: String) -> Array[Row]: return _cols[code].rows if _cols.has(code) else ([] as Array[Row])
 func writes() -> int: return _writes
 
 
@@ -139,37 +158,38 @@ func step() -> void:
 
 ## A column's walk this frame: a row of puffs every step_share × `h` of it.
 func _walk(code: String, xz: Vector2, h: float) -> void:
-	var col: Dictionary = _cols.get(code, {})
-	if col.is_empty():
-		_cols[code] = {"node": null, "run": 0.0, "last": xz, "rose": 0.0, "rows": [], "walks": false, "n": 0}
+	if not _cols.has(code):
+		_cols[code] = Column.new()
+		_cols[code].last = xz
 		return
-	var from: Vector2 = col["last"]
+	var col := _cols[code]
+	var from := col.last
 	var d := from.distance_to(xz)
-	col["last"] = xz
+	col.last = xz
 	var piece := _units.built_piece(code)
 	# a jump (a frame's walk is metres) bridges nothing; a battle has its own bursts
-	col["walks"] = d >= 0.01 and d <= h * 2.0 and (piece == null or not piece.in_battle())
-	if not col["walks"]:
+	col.walks = d >= 0.01 and d <= h * 2.0 and (piece == null or not piece.in_battle())
+	if not col.walks:
 		return
-	var run := float(col["run"])
+	var run := col.run
 	var step_m := maxf(h * step_share, 1.0)
-	var rose := maxf(float(col["rose"]), run - step_m)  # none owed for the time it stood
+	var rose := maxf(col.rose, run - step_m)  # none owed for the time it stood
 	var ahead := (xz - from) / d
 	while rose + step_m <= run + d:
 		rose += step_m
 		_raise(code, col, piece, rose, xz - ahead * (run + d - rose), ahead, h)
-	col["rose"] = rose
-	col["run"] = run + d
+	col.rose = rose
+	col.run = run + d
 
 
 ## One row of puffs, risen when the column's run was `run` and its middle at `xz`.
-func _raise(code: String, col: Dictionary, piece: Map3DPiece, run: float, xz: Vector2, ahead: Vector2, h: float) -> void:
+func _raise(code: String, col: Column, piece: Map3DPiece, run: float, xz: Vector2, ahead: Vector2, h: float) -> void:
 	var dust := ground.at(xz)
 	dust.x *= arm_share.get(piece.build.footprint if piece != null else "", foot_share)
 	if dust.x <= 0.0:
 		return
-	var n := int(col["n"])
-	col["n"] = n + 1
+	var n := col.raised
+	col.raised = n + 1
 	var feet := PackedFloat32Array()
 	var across := ahead.orthogonal()
 	var back := 0.0  # the rear rank and the two flanks, from the middle
@@ -181,7 +201,7 @@ func _raise(code: String, col: Dictionary, piece: Map3DPiece, run: float, xz: Ve
 		if not fig.is_inside_tree():
 			continue
 		var at := fig.global_position
-		var off := Vector2(at.x, at.z) - (col["last"] as Vector2)
+		var off := Vector2(at.x, at.z) - col.last
 		back = minf(back, off.dot(ahead))
 		wide = Vector2(minf(wide.x, off.dot(across)), maxf(wide.y, off.dot(across)))
 		var sd := seed_of(code, n * 64 + i)
@@ -196,8 +216,14 @@ func _raise(code: String, col: Dictionary, piece: Map3DPiece, run: float, xz: Ve
 		var side := lerpf(wide.x, wide.y, (float(i) + sd) / float(many)) if many > 1 or wide.y > wide.x else (sd - 0.5) * h
 		var p := xz + ahead * (back - cloud_back * h) + across * side
 		_puff(cloud, Vector3(p.x, ctx.height_at(p), p.y), cloud_size * h, tail_share * h, run, sd, dust, true)
-	(col["rows"] as Array).append({"run": run, "at": Vector3(xz.x, ctx.height_at(xz), xz.y), "cloud": cloud, "feet": feet, "h": h})
-	col["dirty"] = true
+	var row := Row.new()
+	row.run = run
+	row.at = Vector3(xz.x, ctx.height_at(xz), xz.y)
+	row.h = h
+	row.cloud = cloud
+	row.feet = feet
+	col.rows.append(row)
+	col.dirty = true
 
 
 ## One puff onto a buffer: the transform holds its size, its tail (metres) and 2 for the cloud's
@@ -208,38 +234,38 @@ func _puff(to: PackedFloat32Array, at: Vector3, size: float, tail: float, run: f
 
 
 ## Whether a row's feet puffs still hang.
-func _feet_hang(col: Dictionary, row: Dictionary) -> bool:
-	return float(col["run"]) - float(row["run"]) < feet_tail * float(row["h"])
+func _feet_hang(col: Column, row: Row) -> bool:
+	return col.run - row.run < feet_tail * row.h
 
 
 ## A column's dust as it stands: the settled rows dropped, its buffer written anew if one rose.
 func _settle(code: String, days: float, h: float) -> void:
-	var col: Dictionary = _cols[code]
+	var col := _cols[code]
 	if not _units.shown_positions().has(code):
-		col["walks"] = false  # drawn no more: its dust settles where it hangs
-	if not col["walks"]:
-		col["run"] = float(col["run"]) + days * tail_share * h / maxf(settle_days, 0.01)
-	var rows: Array = col["rows"]
-	while not rows.is_empty() and float(col["run"]) - float(rows[0]["run"]) >= tail_share * float(rows[0]["h"]):
+		col.walks = false  # drawn no more: its dust settles where it hangs
+	if not col.walks:
+		col.run = col.run + days * tail_share * h / maxf(settle_days, 0.01)
+	var rows := col.rows
+	while not rows.is_empty() and col.run - rows[0].run >= tail_share * rows[0].h:
 		rows.pop_front()
-	var node := col["node"] as MultiMeshInstance3D
+	var node := col.node
 	if rows.is_empty():
 		if node != null:
 			node.queue_free()
-			col["node"] = null
+			col.node = null
 		if not _units.shown_positions().has(code):
 			_cols.erase(code)
 		return
-	if col.get("dirty", false):
+	if col.dirty:
 		node = _write(col, h)
-		col["dirty"] = false
-	node.set_instance_shader_parameter("run", float(col["run"]))
+		col.dirty = false
+	node.set_instance_shader_parameter("run", col.run)
 
 
 ## The column's puffs into its MultiMesh, the far end of its trail first.
-func _write(col: Dictionary, h: float) -> MultiMeshInstance3D:
-	var rows: Array = col["rows"]
-	var node := col["node"] as MultiMeshInstance3D
+func _write(col: Column, h: float) -> MultiMeshInstance3D:
+	var rows := col.rows
+	var node := col.node
 	if node == null:
 		node = MultiMeshInstance3D.new()
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -248,19 +274,19 @@ func _write(col: Dictionary, h: float) -> MultiMeshInstance3D:
 		node.multimesh.use_custom_data = true
 		node.multimesh.mesh = _quad
 		add_child(node)  # no owner: never saved into the authored scene
-		col["node"] = node
+		col.node = node
 	var eye := cam.camera.global_position if cam.camera != null and cam.camera.is_inside_tree() else Vector3.ZERO
-	var first: Vector3 = rows[0]["at"]
-	var last: Vector3 = rows[-1]["at"]
+	var first := rows[0].at
+	var last := rows[-1].at
 	var oldest_first := eye.distance_squared_to(first) >= eye.distance_squared_to(last)
 	var buffer := PackedFloat32Array()
 	var box := AABB(last, Vector3.ZERO)
 	for i in rows.size():
-		var row: Dictionary = rows[i if oldest_first else rows.size() - 1 - i]
-		box = box.expand(row["at"])
-		buffer.append_array(row["cloud"])
+		var row := rows[i if oldest_first else rows.size() - 1 - i]
+		box = box.expand(row.at)
+		buffer.append_array(row.cloud)
 		if _feet_hang(col, row):
-			buffer.append_array(row["feet"])
+			buffer.append_array(row.feet)
 	@warning_ignore("integer_division")  # whole puffs
 	var n := buffer.size() / STRIDE
 	if node.multimesh.instance_count != n:

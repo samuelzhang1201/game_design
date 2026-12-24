@@ -96,25 +96,23 @@ static func fit_permille(repo: DataRepository, state: GameState, code: String) -
 ## in whole supplies rounded UP, so the days in hand read the days it was given
 ## (rounded down, a fresh regiment showed 19 of its 20).
 @warning_ignore("integer_division")  # whole supplies
-static func starting_state(repo: DataRepository, reg: Dictionary, state: GameState = null) -> Dictionary:
+static func starting_state(repo: DataRepository, reg: Dictionary, state: GameState = null) -> Regiment:
 	var home := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.get("x", 0)), float(reg.get("y", 0))))
 	var start_days := int(repo.bal("army_start_supply_days"))
+	var r := Regiment.new()
+	r.morale = int(repo.bal("army_start_morale"))
 	@warning_ignore("integer_division")
-	return {
-		"morale": int(repo.bal("army_start_morale")),
-		"wounded": 0,
-		"dead": 0,
-		"supplies": (ArmyStores.supply_use(repo, reg, state) * start_days + Calendar.DAYS_PER_TICK - 1) / Calendar.DAYS_PER_TICK,
-		"carry_days": int(repo.bal("army_carry_default_days")),
-		"training": int(repo.bal("army_start_training")),
-		"x_m": home.x,
-		"y_m": home.y,
-		"dest_x_m": home.x,
-		"dest_y_m": home.y,
-		"order": ORDER_STANDBY,
-		"stance": STANCE_DEFAULT,
-		"camp_town": String(reg.get("camp_town", "")),
-	}
+	r.supplies = (ArmyStores.supply_use(repo, reg, state) * start_days + Calendar.DAYS_PER_TICK - 1) / Calendar.DAYS_PER_TICK
+	r.carry_days = int(repo.bal("army_carry_default_days"))
+	r.training = int(repo.bal("army_start_training"))
+	r.x_m = home.x
+	r.y_m = home.y
+	r.dest_x_m = home.x
+	r.dest_y_m = home.y
+	r.order = ORDER_STANDBY
+	r.stance = STANCE_DEFAULT
+	r.camp_town = String(reg.get("camp_town", ""))
+	return r
 
 ## Seeds every regiment of the player's realm that has no state yet — a new
 ## campaign, and an old save at its next settlement.
@@ -126,22 +124,25 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 			continue
 		# A save written before the march existed has morale but no position:
 		# seat it where the pack put it, standing.
-		var entry: Dictionary = state.regiments[code]
-		if not entry.has("x_m"):
+		# (A key the save lacks reads at rest: no point, no load, no stance.)
+		var entry: Regiment = state.regiments[code]
+		if entry.order == "":
+			entry = Regiment.edit_of(state, code)
 			var home := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.get("x", 0)), float(reg.get("y", 0))))
-			entry["x_m"] = home.x
-			entry["y_m"] = home.y
-			entry["dest_x_m"] = home.x
-			entry["dest_y_m"] = home.y
-			entry["order"] = ORDER_STANDBY
+			entry.x_m = home.x
+			entry.y_m = home.y
+			entry.dest_x_m = home.x
+			entry.dest_y_m = home.y
+			entry.order = ORDER_STANDBY
 		# A save from before the carried load: the default load, and no more
 		# than the most a train can carry.
-		if not entry.has("carry_days"):
-			entry["carry_days"] = int(repo.bal("army_carry_default_days"))
-			entry["supplies"] = mini(int(entry["supplies"]), ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, state)))
+		if entry.carry_days == 0:
+			entry = Regiment.edit_of(state, code)
+			entry.carry_days = int(repo.bal("army_carry_default_days"))
+			entry.supplies = mini(entry.supplies, ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, state)))
 		# A save from before the battle stances: every regiment stood steady.
-		if not entry.has("stance"):
-			entry["stance"] = STANCE_DEFAULT
+		if entry.stance == "":
+			Regiment.edit_of(state, code).stance = STANCE_DEFAULT
 
 ## True for a regiment of the raider realm in the field (GameState.foes).
 static func is_foe(state: GameState, code: String) -> bool:
@@ -175,12 +176,12 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 		var marker := "army_month:" + code
 		if not state.military_rosters.has(code) or int(state.conduct_marks.get(marker, -1)) == state.tick:
 			continue
-		var entry: Dictionary = state.regiments[code]
 		state.conduct_marks[marker] = state.tick
+		var mark := month_mark(repo, state, code)
+		var entry := Regiment.edit_of(state, code)
 		if String(reg.get("is_naval", "0")) != "1":
-			entry["morale"] = ArmyStores.drift_morale(int(entry["morale"]), month_mark(repo, state, code),
-				int(repo.bal("army_morale_drift_per_month")))
-		entry["training"] = mini(100, int(entry["training"]) + int(repo.bal("army_training_per_month")))
+			entry.morale = ArmyStores.drift_morale(entry.morale, mark, int(repo.bal("army_morale_drift_per_month")))
+		entry.training = mini(100, entry.training + int(repo.bal("army_training_per_month")))
 
 ## The morale a land regiment drifts toward this month, 0..100. It reads the
 ## stores in hand as the month turns, after the supply lines refilled them and
@@ -190,10 +191,10 @@ static func settle_month(repo: DataRepository, state: GameState) -> void:
 ## crown left unpaid (owed_months > 0) army_morale_unpaid_mark
 ## (ECONOMY_SYSTEM.md §8).
 static func month_mark(repo: DataRepository, state: GameState, code: String) -> int:
-	var entry: Dictionary = state.regiments[code]
+	var entry: Regiment = state.regiments[code]
 	var use := ArmyStores.supply_use(repo, Units.row(repo, code, state), state)
-	var unpaid := int(repo.bal("army_morale_unpaid_mark")) if int(entry.get("owed_months", 0)) > 0 else 0
-	return clampi(ArmyStores.morale_mark(repo, ArmyStores.supply_score(repo, int(entry["supplies"]), use),
+	var unpaid := int(repo.bal("army_morale_unpaid_mark")) if entry.house_service.owed_months > 0 else 0
+	return clampi(ArmyStores.morale_mark(repo, ArmyStores.supply_score(repo, entry.supplies, use),
 		ArmyGround.seated_in(repo, state, code) != "") + LawEffects.unit_mark(repo, state, code) + unpaid, 0, 100)
 
 ## Recovery includes personnel not deployed into regiments/foes. A zero-wound
@@ -208,10 +209,10 @@ static func recover_month(repo: DataRepository, state: GameState) -> void:
 		var restored := wound_recovery(repo, wounded_count(repo, state, code))
 		if restored > 0:
 			var battle := BattleSystem.battle_of(state, code)
-			if not (battle.get("pending_round", {}) as Dictionary).is_empty(): continue
+			if battle != null and not battle.pending_round.is_empty(): continue
 			var result := MilitaryRoster.transfer_units(repo, state, "recovery:%d:%s" % [state.tick, code],
 				[MenMove.OfUnit.new(code, "wounded", "fit", restored)], Msg.make("army.personnel.wound_recovery", {"regiment": code}))
-			if result.has("error"): continue
+			if not result.is_ok(): continue
 		state.conduct_marks[marker] = state.tick
 
 
@@ -282,12 +283,12 @@ static func bars_of(repo: DataRepository, state: GameState, code: String) -> Vec
 	if reg.is_empty():
 		return Vector2i.ZERO
 	var st := Units.record_or_start(repo, state, code)
-	if st.is_empty():
+	if st == null:
 		st = starting_state(repo, reg)
 	var use := ArmyStores.supply_use(repo, reg, state)
-	var supply := ArmyStores.supply_score(repo, int(st["supplies"]), use)
-	return Vector2i(readiness_permille(repo, supply, int(st["morale"]), int(st["training"])),
-		ArmyStores.stores_permille(repo, int(st["supplies"]), use, ArmyStores.carry_of(repo, st)))
+	var supply := ArmyStores.supply_score(repo, st.supplies, use)
+	return Vector2i(readiness_permille(repo, supply, st.morale, st.training),
+		ArmyStores.stores_permille(repo, st.supplies, use, ArmyStores.carry_of(repo, st)))
 
 
 ## --- Orders ---------------------------------------------

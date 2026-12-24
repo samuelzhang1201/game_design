@@ -81,9 +81,9 @@ func test_a_hostile_regiment_on_the_road_cuts_it() -> void:
 	assert_eq(String(cut["by"]), String(foe_reg["kingdom_code"]))
 
 func test_the_lines_survive_the_save() -> void:
-	s.supply_lines["x"] = {"town": "t", "rate": 1000, "state": SupplyLines.FLOWING}
+	s.supply_lines["x"] = SupplyLine.new("t", 1000, SupplyLines.FLOWING)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	assert_eq(String(SupplyLines.line(back, "x")["state"]), SupplyLines.FLOWING)
+	assert_eq(String(SupplyLines.line(back, "x").state), SupplyLines.FLOWING)
 
 func test_day_fee_milli_is_the_months_draw_over_the_road_a_day() -> void:
 	var code := _land()
@@ -307,51 +307,49 @@ func _harrow_at_home() -> String:
 	var code := String(HouseLevies.regiments_of(repo, s, "Harrow")[0])
 	assert_ne(SupplyLines.home_town(repo, s, code), "")
 	SupplyLines.day_step(repo, s)
-	s.regiments[code]["supplies"] = 0
+	Regiment.edit_of(s, code).supplies = 0
 	return code
 
 func _set_stock(town: String, pool: String, units: int) -> void:
-	var st := TownStores.stock_of(s, town)
-	st[pool] = units
-	s.town_stock[town] = st
+	TownStock.edit_of(s, town).put(pool, units)
 
 func test_a_house_regiment_at_home_eats_its_houses_stock_first_and_free() -> void:
 	var code := _harrow_at_home()
 	var town := SupplyLines.home_town(repo, s, code)
 	_set_stock(town, "house", 100000)
-	var before := TownStores.stock_of(s, town)
+	var before := TownStores.stock_of(s, town).clone() as TownStock
 	var gold := float(s.metrics["treasury"])
 	SupplyLines.day_step(repo, s)
 	var after := TownStores.stock_of(s, town)
-	var got := int(s.regiments[code]["supplies"])
+	var got := int(s.regiments[code].supplies)
 	assert_gt(got, 0)
-	assert_eq(int(before["house"]) - int(after["house"]), got)
-	assert_eq([after["crown"], after["lord"]], [before["crown"], before["lord"]])
+	assert_eq(before.house - after.house, got)
+	assert_eq([after.crown, after.lord], [before.crown, before.lord])
 	assert_eq(float(s.metrics["treasury"]), gold, "the treasury pays nothing")
 
 func test_with_its_houses_stock_empty_it_draws_as_a_summoned_one_does() -> void:
 	var code := _harrow_at_home()
 	_set_stock(SupplyLines.home_town(repo, s, code), "house", 0)
 	var twin := s.copy()
-	twin.regiments[code]["service"] = {"from_day": twin.absolute_day()}
+	Regiment.edit_of(twin, code).house_service.service = Regiment.Service.new(twin.absolute_day())
 	SupplyLines.day_step(repo, s)
 	SupplyLines.day_step(repo, twin)
-	assert_gt(int(s.regiments[code]["supplies"]), 0)
-	assert_eq(int(s.regiments[code]["supplies"]), int(twin.regiments[code]["supplies"]))
-	assert_eq(s.town_stock, twin.town_stock)
+	assert_gt(int(s.regiments[code].supplies), 0)
+	assert_eq(int(s.regiments[code].supplies), int(twin.regiments[code].supplies))
+	assert_eq(StateRecord.save_table(s.town_stock), StateRecord.save_table(twin.town_stock))
 	assert_eq(float(s.metrics["treasury"]), float(twin.metrics["treasury"]))
 
 func test_a_summoned_house_regiment_buys_the_houses_stock_as_today() -> void:
 	var code := _harrow_at_home()
-	s.regiments[code]["service"] = {"from_day": s.absolute_day()}
+	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(s.absolute_day())
 	var town := SupplyLines.home_town(repo, s, code)
 	_set_stock(town, "crown", 0)
 	_set_stock(town, "lord", 0)
 	_set_stock(town, "house", 100000)
 	var gold := float(s.metrics["treasury"])
 	SupplyLines.day_step(repo, s)
-	assert_gt(int(s.regiments[code]["supplies"]), 0)
-	assert_lt(int(TownStores.stock_of(s, town)["house"]), 100000)
+	assert_gt(int(s.regiments[code].supplies), 0)
+	assert_lt(TownStores.stock_of(s, town).house, 100000)
 	assert_lt(float(s.metrics["treasury"]), gold, "the crown buys it")
 
 ## A house regiment whose march home was cut short is the house's where it
@@ -368,18 +366,18 @@ func test_a_house_regiment_in_another_houses_town_draws_as_today() -> void:
 	assert_ne(other, "")
 	var at := ArmyRoute.pack_to_metres(repo, SupplyLines.burg_px(repo, other))
 	ArmyRoute.set_march_m(repo, s, code, at)
-	s.regiments[code]["x_m"] = at.x
-	s.regiments[code]["y_m"] = at.y
+	Regiment.edit_of(s, code).x_m = at.x
+	Regiment.edit_of(s, code).y_m = at.y
 	ArmyRoute.set_garrison(repo, s, code)
 	assert_eq(SupplyLines.home_town(repo, s, code), other)
-	s.regiments[code]["supplies"] = 0
+	Regiment.edit_of(s, code).supplies = 0
 	_set_stock(other, "crown", 0)
 	_set_stock(other, "lord", 0)
 	_set_stock(other, "house", 100000)
 	var twin := s.copy()
-	twin.regiments[code]["service"] = {"from_day": twin.absolute_day()}
+	Regiment.edit_of(twin, code).house_service.service = Regiment.Service.new(twin.absolute_day())
 	SupplyLines.day_step(repo, s)
 	SupplyLines.day_step(repo, twin)
-	assert_gt(int(s.regiments[code]["supplies"]), 0)
-	assert_eq(s.town_stock, twin.town_stock)
+	assert_gt(int(s.regiments[code].supplies), 0)
+	assert_eq(StateRecord.save_table(s.town_stock), StateRecord.save_table(twin.town_stock))
 	assert_eq(float(s.metrics["treasury"]), float(twin.metrics["treasury"]))

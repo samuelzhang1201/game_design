@@ -284,10 +284,10 @@ func test_a_piece_no_longer_drawn_is_freed() -> void:
 	var foes: Array = session.kernel.state.foes.keys()
 	foes.sort()
 	var foe := String(foes[0])
-	var e: Dictionary = session.kernel.state.foes[foe]
+	var e: Regiment = session.kernel.state.foes[foe]
 	session.fixture(func(st: GameState) -> void: Sighting.record(st, "unit:" + foe, Sighting.unit_entry(st, foe, "spy", 100)))
 	var key := Sighting.GHOST_CODE + "unit:" + foe
-	v.look_at_pack(ArmyRoute.metres_to_pack(session.kernel.data, Vector2i(int(e["x_m"]), int(e["y_m"]))), 2500.0)
+	v.look_at_pack(ArmyRoute.metres_to_pack(session.kernel.data, e.at()), 2500.0)
 	var units := v._units as Map3DLayerUnits
 	units.refresh()
 	assert_true(units.has_piece(key), "the ghost stands as a piece")
@@ -334,7 +334,7 @@ func test_men_lost_on_a_stopped_clock_take_a_figure_with_the_camera_still() -> v
 	var was: Array = (units._build.pieces[code] as Map3DPiece).build.slots
 	var size := int(session.kernel.data.bal("battle_group_size"))
 	session.fixture(func(s: GameState) -> void:
-		assert_false(People.move(session.kernel.data, s, code, "fit", "wounded", size, "one_figure").has("error")))
+		assert_true(People.move(session.kernel.data, s, code, "fit", "wounded", size, "one_figure").is_ok()))
 	units.step(0.0)
 	var now: Array = (units._build.pieces[code] as Map3DPiece).build.slots
 	assert_eq(now.size(), was.size() - 1, "a figure fewer, no pan needed")
@@ -445,9 +445,9 @@ func test_every_unit_round_a_town_is_in_one_symbol() -> void:
 
 
 func test_only_the_household_wears_the_crown() -> void:
-	var points: Array = []
+	var points: Array[ArmyCounters.Unit] = []
 	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		points.append({"reg": r, "pos": Vector2(40.0 * points.size(), 0.0)})
+		points.append(ArmyCounters.Unit.at(r, Vector2(40.0 * points.size(), 0.0)))
 	var crowned: Array = []
 	for m: ArmyCounter in ArmyCounters.layout(session.kernel.data, points, 20.0, []):
 		if bool(m.royal):
@@ -493,8 +493,10 @@ func test_a_piece_walks_on_while_the_day_settles() -> void:
 	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
 	session.run(&"fixture", [func(st: GameState) -> void:
 		ArmyRoute.set_march(session.kernel.data, st, code, here + Vector2(60.0, 0.0))
-		st.regiments[code].erase("departure")
-		st.regiments[code]["camp_state"] = {"phase": CampSystem.NONE}])
+		var stored := Regiment.edit_of(st, code)
+		stored.march.departure = null
+		stored.camp_state = Regiment.Camp.new()
+		stored.camp_state.phase = CampSystem.NONE])
 	var units := _view()._units
 	var now := {"share": 0.5, "settling": false}
 	units.game.day_fn = func() -> float: return now["share"]
@@ -504,7 +506,7 @@ func test_a_piece_walks_on_while_the_day_settles() -> void:
 	now["settling"] = true
 	var end: Vector2 = units._walk.day_of(units.ctx, units.cam, units.game, code, units.built_piece(code))["to"]
 	# what a phase of the day under way would do
-	session.fixture(func(st: GameState) -> void: st.regiments[code]["x_m"] = 0)
+	session.fixture(func(st: GameState) -> void: Regiment.edit_of(st, code).x_m = 0)
 	var was: Vector2 = units.shown_positions()[code]
 	now["share"] = 0.75
 	units.step(0.1)

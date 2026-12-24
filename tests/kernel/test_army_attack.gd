@@ -31,10 +31,10 @@ func before_each() -> void:
 	foe = String(s.foes.keys()[0])
 	s.foes = {foe: s.foes[foe]}
 	for unit: String in s.regiments:
-		_put(s.regiments[unit], FAR)
+		_put(Regiment.edit_of(s, unit), FAR)
 	home = _dry_ground()
-	_put(s.regiments[code], home)
-	_put(s.foes[foe], home + Vector2i(11000, 0))
+	_put(Regiment.edit_of(s, code), home)
+	_put(Regiment.edit_of(s, foe), home + Vector2i(11000, 0))
 	engine = TickEngine.new(repo)
 
 
@@ -53,15 +53,16 @@ func after_each() -> void:
 	MarchPath.forget()
 
 
-func _put(e: Dictionary, at: Vector2i) -> void:
-	e["x_m"] = at.x
-	e["y_m"] = at.y
-	e["dest_x_m"] = at.x
-	e["dest_y_m"] = at.y
-	e["order"] = ArmySystem.ORDER_GARRISON
-	for key: String in ["departure", "camp_town", "route_m", "waypoints_m"]:
-		e.erase(key)
-	e["camp_state"] = {"phase": CampSystem.NONE}
+func _put(e: Regiment, at: Vector2i) -> void:
+	e.x_m = at.x
+	e.y_m = at.y
+	e.dest_x_m = at.x
+	e.dest_y_m = at.y
+	e.order = ArmySystem.ORDER_GARRISON
+	for key: String in ["departure", "route_m", "waypoints_m"]:
+		e.march.unset(key)
+	e.unset("camp_town")
+	e.camp_state = Regiment.from_dict({"camp_state": {"phase": CampSystem.NONE}}).camp_state
 
 
 func _attack() -> void:
@@ -82,13 +83,13 @@ func _day() -> Array:
 
 
 func _dest() -> Vector2i:
-	return Vector2i(int(s.regiments[code]["dest_x_m"]), int(s.regiments[code]["dest_y_m"]))
+	return Vector2i(s.regiments[code].dest_x_m, s.regiments[code].dest_y_m)
 
 
 func test_it_follows_the_foe_it_sees() -> void:
 	_attack()
 	var moved := home + Vector2i(8000, 8000)
-	_put(s.foes[foe], moved)
+	_put(Regiment.edit_of(s, foe), moved)
 	assert_eq(ArmyAttack.follow_day(repo, s), [])
 	assert_eq(_dest(), moved)
 	assert_eq(ArmyAttack.foe_of(s, code), foe)
@@ -97,7 +98,7 @@ func test_it_follows_the_foe_it_sees() -> void:
 func test_out_of_sight_it_goes_to_the_last_place_he_was_seen_and_stops() -> void:
 	_attack()
 	var seen := Units.at_m(repo, s, foe)
-	_put(s.foes[foe], home + Vector2i(300000, 0))
+	_put(Regiment.edit_of(s, foe), home + Vector2i(300000, 0))
 	var said: Array = []
 	for i in 8:
 		said = _day()
@@ -113,13 +114,13 @@ func test_out_of_sight_it_goes_to_the_last_place_he_was_seen_and_stops() -> void
 func test_a_comrade_near_by_reports_him_and_a_distant_one_does_not() -> void:
 	_attack()
 	var there := home + Vector2i(0, 20000)
-	_put(s.foes[foe], there)
-	_put(s.regiments[comrade], home + Vector2i(0, 10000))
+	_put(Regiment.edit_of(s, foe), there)
+	_put(Regiment.edit_of(s, comrade), home + Vector2i(0, 10000))
 	ArmyAttack.follow_day(repo, s)
 	assert_eq(_dest(), there)
 	var further := home + Vector2i(0, 40000)
-	_put(s.foes[foe], further)
-	_put(s.regiments[comrade], home + Vector2i(0, 32000))
+	_put(Regiment.edit_of(s, foe), further)
+	_put(Regiment.edit_of(s, comrade), home + Vector2i(0, 32000))
 	ArmyAttack.follow_day(repo, s)
 	assert_eq(_dest(), there, "the crown sees him, but nobody near enough tells this regiment")
 
@@ -140,14 +141,14 @@ func test_it_ends_when_he_is_home() -> void:
 	s.ai_hosts[garrison] = HostMind.from_dict({"parent": host, "mode": EnemyAi.MODE_RETREAT})
 	var there := Units.at_m(repo, s, foe)
 	for of: String in [host, garrison]:
-		_put(s.foes[foe], there)
+		_put(Regiment.edit_of(s, foe), there)
 		_attack()
-		s.foes[foe]["host"] = of
+		Regiment.edit_of(s, foe).host = of
 		assert_eq(ArmyAttack.follow_day(repo, s), [], "a foe on his way home is still followed: " + of)
-		_put(s.foes[foe], EnemyAi.home_m(repo, s, host) + Vector2i(8800, 0))   # an outer place of its camp
-		s.foes[foe]["order"] = ArmySystem.ORDER_MARCH
+		_put(Regiment.edit_of(s, foe), EnemyAi.home_m(repo, s, host) + Vector2i(8800, 0))   # an outer place of its camp
+		Regiment.edit_of(s, foe).order = ArmySystem.ORDER_MARCH
 		assert_eq(ArmyAttack.follow_day(repo, s), [], "nor is he home while he marches through it: " + of)
-		s.foes[foe]["order"] = ArmySystem.ORDER_GARRISON
+		Regiment.edit_of(s, foe).order = ArmySystem.ORDER_GARRISON
 		assert_eq(ArmyAttack.follow_day(repo, s).map(func(m: Dictionary) -> String: return String(m["key"])), ["news.army.attack_foe_home"], of)
 
 
@@ -171,7 +172,7 @@ func test_reaching_him_it_fights_and_is_after_nobody() -> void:
 
 
 func test_a_foe_nobody_sees_cannot_be_attacked() -> void:
-	_put(s.foes[foe], home + Vector2i(300000, 0))
+	_put(Regiment.edit_of(s, foe), home + Vector2i(300000, 0))
 	var why := engine.actions.validate(ActionRequest.make("ARMY_MARCH", {"regiment": code, "foe": foe}), s)
 	assert_eq(String(why.get("key", "")), "order.refused.attack_unseen")
 
@@ -184,7 +185,7 @@ func test_the_save_keeps_whom_it_is_after() -> void:
 
 func test_a_halt_behind_a_comrade_is_no_news_while_it_follows_the_foe() -> void:
 	_attack()
-	s.regiments[code]["halted_by"] = comrade
+	Regiment.edit_of(s, code).march.halted_by = comrade
 	assert_eq(ArmyMarch.arrival_headline(repo, s, code), "")
-	s.regiments[code].erase("follow_foe")
+	Regiment.edit_of(s, code).unset("follow_foe")
 	assert_eq(ArmyMarch.arrival_headline(repo, s, code)["key"], "news.army.halt_short")

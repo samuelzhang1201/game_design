@@ -20,7 +20,7 @@ func before_each() -> void:
 
 func _flow() -> void:
 	s.supply_lines[code] = SupplyLines.new_record(town, 1200, 1)
-	s.supply_lines[code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
 
 func _run(link_id: String, id: String) -> Array[LedgerLink.Reading]:
 	for row: Dictionary in repo.ledger_links:
@@ -53,7 +53,7 @@ func test_the_link_types_are_the_new_chain() -> void:
 
 func test_the_regiment_card_names_the_supply_point() -> void:
 	s.supply_lines[code] = SupplyLines.new_record(town, 800, 1)
-	s.supply_lines[code]["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
 	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
 	var stat: Dictionary = (card["stats"] as Array).filter(func(x: Dictionary) -> bool:
 		return String(x["key"]) == "army_supply_line")[0]
@@ -73,7 +73,7 @@ func test_stocks_runs_manor_to_town() -> void:
 	var inflow := TownStores.month_inflow(repo, s)
 	var sum := 0
 	for t: String in inflow:
-		sum += int(inflow[t]["lord"]) + int(inflow[t]["crown"]) + int(inflow[t]["house"])
+		sum += inflow[t].total()
 	assert_gt(sum, 0, "the realm's manors make strategic goods")
 	var catch := TownStores.catchment(repo, s)
 	assert_false(catch.is_empty())
@@ -108,7 +108,7 @@ func test_sells_to_reads_the_month_counters() -> void:
 		if c.family_name != "":
 			fam = c.family_name
 			break
-	s.supply_lines[code]["m_bought"] = {fam: 400}
+	SupplyLine.edit_of(s, code).m_bought = {fam: 400}
 	var links := _run("sells_to", "house:" + fam)
 	assert_eq(links.size(), 1)
 	assert_eq(links[0].to, "town:" + town)
@@ -148,14 +148,14 @@ func test_sells_to_counts_a_retired_lines_and_a_towns_topups() -> void:
 			break
 	assert_ne(held, "", "a land regiment stands in a town the realm holds")
 	s.supply_lines.erase(code)
-	s.regiments[code]["m_bought"] = {fam: 300}
+	Regiment.edit_of(s, code).provisions.month.m_bought = {fam: 300}
 	var links := _run("sells_to", "house:" + fam)
 	assert_eq(links.size(), 1)
 	assert_eq(links[0].to, "town:" + held)
 	assert_eq(links[0].flow, TownStores.gold_of_units(repo, 300))
 	# with a line, the entry's purchases go to the line's town, added to the line's own
 	_flow()
-	s.supply_lines[code]["m_bought"] = {fam: 100}
+	SupplyLine.edit_of(s, code).m_bought = {fam: 100}
 	links = _run("sells_to", "house:" + fam)
 	assert_eq(links.size(), 1)
 	assert_eq(links[0].to, "town:" + town)
@@ -175,12 +175,12 @@ func test_sells_to_skips_a_regiment_in_the_open_with_no_line() -> void:
 	var here := ArmyRoute.position_of(repo, s, Units.row(repo, out, s))
 	ArmyRoute.set_march(repo, s, out, here + Vector2(40.0, 0.0))
 	assert_eq(ArmyGround.camped_by(repo, s, out), "", "on the march, in the open")
-	s.regiments[out]["m_bought"] = {fam: 50}
+	Regiment.edit_of(s, out).provisions.month.m_bought = {fam: 50}
 	assert_eq(_run("sells_to", "house:" + fam), [])
 
 func test_the_town_card_says_how_long_its_stores_last() -> void:
 	_flow()
-	s.town_stock[town] = {"crown": 600, "lord": 300, "house": 100}
+	s.town_stock[town] = TownStock.new(600, 300, 100)
 	var draw := 0
 	for month: SupplyRoad.Month in SupplyRoad.months(repo, s):
 		if month.road.town == town:

@@ -15,9 +15,45 @@ const SHADE_NAME := "ContactShade"
 ## The boxes tree_card.gdshader holds (its CLEAR_MAX); the farthest from the camera drop out.
 const MAX_BOXES := 64
 
-## code -> the ground kept clear for it, [Rect2 in its own frame, the frame's angle, where it
-## stood if it rested then (_stand)]: while it rests there its men take the same ground.
-var _kept: Dictionary = {}
+var __kept: Dictionary[String, Kept] = {}  ## by unit
+
+
+## Ground that is kept clear, world metres.
+class Box:
+	var at := Vector2.ZERO  ## its centre, XZ
+	var half := Vector2.ZERO  ## half its sides, in the frame turned by `angle`
+	var angle := 0.0
+	var pad := 0.0  ## how wide its ragged edge is
+	var y := 0.0  ## the ground's height
+
+	func _init(p_at: Vector2, p_half: Vector2, p_angle: float, p_pad: float, p_y: float) -> void:
+		at = p_at
+		half = p_half
+		angle = p_angle
+		pad = p_pad
+		y = p_y
+
+	## Whether it, its ragged edge and the crowns on that edge all lie past one of `frame`'s planes.
+	func outside(frame: Array[Plane]) -> bool:
+		var middle := Vector3(at.x, y, at.y)
+		var reach := half.length() + pad * 3.0
+		return frame.any(func(p: Plane) -> bool: return p.distance_to(middle) > reach)
+
+
+## The ground a unit's men took when it was last looked at. While the piece rests where it stood
+## then, they take the same.
+class Kept:
+	var ground := Rect2()  ## in the frame turned by `angle`
+	var angle := 0.0
+	var node := 0  ## the piece's node, if it rested then; else 0
+	var stood := Transform3D.IDENTITY  ## and where that stood
+
+	func _init(p_ground: Rect2, p_angle: float) -> void:
+		ground = p_ground
+		angle = p_angle
+
+	func rests_at(piece: Map3DPiece) -> bool:
+		return node == piece.build.node.get_instance_id() and stood == piece.build.node.global_transform
 
 
 ## A shade under every figure of `piece` and its commander: the figure's own standing extent
@@ -52,14 +88,13 @@ static func figures(piece: Map3DPiece) -> Array:
 
 
 ## The ground the pieces of `units` keep clear now, nearest `eye` (world XZ) first, none past
-## `far_m`: [{at: centre, half: half extents, angle, pad, y: the ground's height}], world metres. A box takes new
-## ground at once and gives it back at map3d_unit_clear_back_mps, so a man stepping in and
-## out of a duel never makes the wood behind him twitch. A box wholly outside `frame` (the
-## camera's frustum planes) is left out: every crown's vertex pays for every box.
+## `far_m`. A box takes new ground at once and gives it back at map3d_unit_clear_back_mps, so a man
+## stepping in and out of a duel never makes the wood behind him twitch. A box wholly outside
+## `frame` (the camera's frustum planes) is left out: every crown's vertex pays for every box.
 func boxes(units: Map3DLayerUnits, repo: DataRepository, eye: Vector2, far_m: float, delta: float,
-		frame: Array[Plane] = []) -> Array:
-	var out: Array = []
-	var seen: Dictionary = {}
+		frame: Array[Plane] = []) -> Array[Box]:
+	var out: Array[Box] = []
+	var seen: Dictionary[String, Kept] = {}
 	if units.shown:
 		for code: String in units.shown_positions():
 			var piece := units.built_piece(code)
@@ -70,48 +105,37 @@ func boxes(units: Map3DLayerUnits, repo: DataRepository, eye: Vector2, far_m: fl
 			var pad := high * repo.bal("map3d_unit_clear_pad")
 			var node_y := piece.build.node.global_position.y
 			var rider := Map3DCommanderRider.of_piece(piece)
-			var stand := _stand(piece) if units.rests(code) else []
-			var was: Array = _kept.get(code, [])
-			var box := was if not stand.is_empty() and not was.is_empty() and was[2] == stand else _box_of(piece, rider, was, repo, delta)
-			if not box.is_empty():
-				seen[code] = [box[0], box[1], stand]
-				var ground: Rect2 = box[0]
-				out.append({"at": ground.get_center().rotated(box[1]), "half": ground.size * 0.5, "angle": box[1], "pad": pad, "y": node_y})
+			var rests := units.rests(code)
+			var kept: Kept = __kept.get(code)
+			if not rests or kept == null or not kept.rests_at(piece):
+				kept = __ground_of(piece, rider, kept, repo, delta)
+			if kept != null:
+				kept.node = piece.build.node.get_instance_id() if rests else 0
+				kept.stood = piece.build.node.global_transform
+				seen[code] = kept
+				out.append(Box.new(kept.ground.get_center().rotated(kept.angle), kept.ground.size * 0.5, kept.angle, pad, node_y))
 			# he stands clear of his men, before or behind them: the ground between keeps its trees
-			var stands: Array = rider.clear_at() if rider != null else []
-			if not stands.is_empty():
-				out.append({"at": stands[0], "half": Vector2.ZERO,
-					"angle": 0.0, "pad": pad, "y": node_y})
-	_kept = seen
-	out = out.filter(func(b: Dictionary) -> bool: return not _outside(b, frame))
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return eye.distance_squared_to(a["at"]) < eye.distance_squared_to(b["at"]))
+			if rider != null:
+				for at in rider.clear_at():
+					out.append(Box.new(at, Vector2.ZERO, 0.0, pad, node_y))
+	__kept = seen
+	out = out.filter(func(b: Box) -> bool: return not b.outside(frame))
+	out.sort_custom(func(a: Box, b: Box) -> bool:
+		return eye.distance_squared_to(a.at) < eye.distance_squared_to(b.at))
 	return out.slice(0, MAX_BOXES)
 
 
-## The piece's node and where it stands.
-static func _stand(piece: Map3DPiece) -> Array:
-	return [piece.build.node.get_instance_id(), piece.build.node.global_transform]
-
-
-## The ground `piece`'s men take now, [Rect2, its frame's angle], from what they took `was`; [] with none.
-static func _box_of(piece: Map3DPiece, rider: Map3DCommanderRider, was: Array, repo: DataRepository, delta: float) -> Array:
+## The ground `piece`'s men take now, from what they took `was` (null: nothing); null with no men.
+static func __ground_of(piece: Map3DPiece, rider: Map3DCommanderRider, was: Kept, repo: DataRepository, delta: float) -> Kept:
 	var men := figures(piece).filter(func(f: Node3D) -> bool: return f != rider and f.is_inside_tree())
 	if men.is_empty():
-		return []
+		return null
 	var angle := _angle(piece)
 	var now := span(men.map(func(f: Node3D) -> Vector2: return Vector2(f.global_position.x, f.global_position.z)), angle)
 	# a march carries its box along whole; only a battle's men move inside theirs
-	if piece.in_battle() and not was.is_empty() and is_equal_approx(was[1], angle):
-		now = eased(was[0], now, repo.bal("map3d_unit_clear_back_mps") * delta)
-	return [now, angle]
-
-
-## Whether a box, its ragged edge and the crowns on that edge all lie past one of `frame`'s planes.
-static func _outside(box: Dictionary, frame: Array[Plane]) -> bool:
-	var at := Vector3(box["at"].x, box["y"], box["at"].y)
-	var reach: float = (box["half"] as Vector2).length() + box["pad"] * 3.0
-	return frame.any(func(p: Plane) -> bool: return p.distance_to(at) > reach)
+	if piece.in_battle() and was != null and is_equal_approx(was.angle, angle):
+		now = eased(was.ground, now, repo.bal("map3d_unit_clear_back_mps") * delta)
+	return Kept.new(now, angle)
 
 
 ## The box round `points` (world XZ) in the frame turned by `angle`.

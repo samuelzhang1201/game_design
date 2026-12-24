@@ -8,6 +8,8 @@ var tick: int = 0
 var day: int = 1
 var rng: Rng
 var metrics: Dictionary = {}
+## What moved each purse since the month began: purse -> PurseMonth (Purses).
+var purse_month: Dictionary[String, PurseMonth] = {}
 var characters: Dictionary = {}
 var council: Dictionary = {}
 ## What people feel for each other (Tie), found and changed through RelationshipGraph.
@@ -34,11 +36,8 @@ var king_state: Dictionary = {}
 var current_location: String = LocationSystem.DEFAULT_LOCATION
 var cooldowns: Dictionary = {}
 var recent_outcomes: Array[OrderOutcome] = []
-var promises: Array = []
-var event_state: Dictionary = {
-	"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
-	"flags": [], "last_action_tick": {},
-}
+var promises: Array[RoyalPromise] = []
+var event_state := EventState.new()
 var pending_event: PendingEvent = null
 
 const SEASONS := ["spring", "summer", "autumn", "winter"]
@@ -212,11 +211,9 @@ var world_log: Array = []
 var manor_owner: Dictionary = {}
 ## cell id (String) -> [building codes] raised on it (data/economy/manor_buildings.csv).
 var manor_buildings: Dictionary = {}
-## cell id (String) -> [{building, start, days}]: works in progress on a
-## manor (building takes time) — start is the absolute
-## day the work began, days its build_days; ManorBuildings.advance_works moves
-## a finished one into manor_buildings.
-var manor_works: Dictionary = {}
+## The buildings going up (building takes time): ManorBuildings.advance_works moves a finished
+## one into manor_buildings.
+var manor_works: Array[ManorWork] = []
 ## cell id (String) -> {focus, since}: the chief good a manor was SET to
 ## work at (data/economy/manor_focus.csv) and the tick it was set, ONLY for manors
 ## whose focus was chosen — an absent manor works its terrain's default.
@@ -237,9 +234,9 @@ var governors: Dictionary = {}
 ## character id -> {flow type -> whole gold skimmed on that flow since an
 ## audit of it last caught him} (the truth). Per FLOW: the audit of a flow
 ## reads that flow's books, whoever kept them.
-var skims: Dictionary = {}
-## character id -> [{flow, day, amount}] every time an audit caught him.
-var caught: Dictionary = {}
+var skims: Dictionary[String, Dictionary] = {}
+## Every time an audit caught a man skimming; their order says something for one man alone.
+var caught: Array[CaughtSkim] = []
 ## character id -> [record lines], permanent, each a reason (the debrief's data).
 var records: Dictionary = {}
 ## cell id (String) -> province_code, ONLY for manors moved out of their pack
@@ -257,14 +254,12 @@ var houses: Dictionary = {}
 ## {standing, band, host_day, gifts, tribute, tribute_row, log}; the player's
 ## realm has no record.
 var realms: Dictionary = {}
-## The crown's open loans (CrownLoans), by id order: {id, lender, sum, repay,
-## from_tick, due_tick, security: {kind: "manor", cell} | {kind: "tariff",
-## burg}, warned, defaulted, left}; loan_next_id is the id the next one takes.
-var loans: Array = []
+## The crown's open loans (CrownLoans), by id order; loan_next_id is the id the next one takes.
+var loans: Array[CrownLoan] = []
 var loan_next_id: int = 0
 ## The custom occasions the crown has asked the houses for an aid on this
 ## reign (HouseContract.ask_aid), once each.
-var aids_asked: Array = []
+var aids_asked: Array[String] = []
 ## The factions founded this reign: faction_id -> Faction, written by FactionSystem;
 ## saved as each one's to_dict().
 var factions: Dictionary[String, Faction] = {}
@@ -285,12 +280,12 @@ var arcs: Dictionary[String, ChapterArc] = {}
 ## house_field}, owed and owed_months}, whole numbers but the stance, order
 ## and house names. Only the
 ## player's realm's regiments; the pack's arms stay the headcount.
-var regiments: Dictionary = {}
+var regiments: Dictionary[String, Regiment] = {}
 ## The raider realm's regiments in the field: regiment code -> a state of the
 ## same shape as `regiments`, kept APART so the player-only iterations (supply
 ## lines, the LEDGER, hazards, the map) never see a foe. Units.record_or_start
 ## reads both.
-var foes: Dictionary = {}
+var foes: Dictionary[String, Regiment] = {}
 ## The enemy hosts' minds (EnemyAi), each from its host's camp_day: host code -> {mode, target_kind,
 ## target_id, think_day, plunder, siege_id (the record in `sieges` it is in),
 ## kept_home (why it stayed home on its appear_day: "tribute" / "road_closed",
@@ -302,9 +297,8 @@ var sieges: Dictionary[String, Siege] = {}
 var siege_next_id := 0
 ## One per occupied town (SiegeSystem: a capture), either side's: town -> its Occupation.
 var occupations: Dictionary[String, Occupation] = {}
-## The battles being fought (BattleSystem): an Array of {id, att, def
-## (regiment codes), start_day, rounds, place_x_m, place_y_m, town}.
-var battles: Array = []
+## The battles being fought (BattleSystem).
+var battles: Array[Battle] = []
 ## A merged-away battle's id (as a string) -> the id it merged into (BattleMerge);
 ## BattleSystem.battle_by_id and canonical follow it, chains included.
 var battle_aliases: Dictionary = {}
@@ -341,19 +335,13 @@ var army_roster: Dictionary = {}
 ## One personnel ledger: projects and prisoner batches reference these cohorts.
 ## unit code -> UnitRoster; saved as each roster's to_dict().
 var military_rosters: Dictionary[String, UnitRoster] = {}
-## A main-v7 import's roster records as saved, kept raw like its cohorts
-## (military_import_cohorts) until MilitaryBootstrap types them.
-var military_import_rosters: Dictionary = {}
 ## id -> MilitaryCohort; saved as each cohort's to_dict().
 var military_cohorts: Dictionary[String, MilitaryCohort] = {}
-## A main-v7 import's cohort records as saved, kept raw until MilitaryBootstrap
-## validates and converts them; saved back under "military_cohorts" while the
-## import is pending (military_migration has "import_main_v7").
-var military_import_cohorts: Dictionary = {}
-var military_events: Dictionary = {}
-var prisoner_batches: Dictionary = {}
-var prisoner_events: Dictionary = {}
-var prisoner_proposals: Dictionary = {}
+## Event id -> its receipt, so that no change of the men is made twice.
+var military_events: Dictionary[String, PersonnelReceipt] = {}
+var prisoner_batches: Dictionary[String, PrisonerBatch] = {}
+var prisoner_events: Dictionary[String, CustodyEvent] = {}
+var prisoner_proposals: Dictionary[String, PrisonerProposal] = {}
 ## Whole gold earned by the actual capturing unit, separate from crown funds.
 var unit_prize_gold: Dictionary = {}
 var battle_records: Dictionary = {}
@@ -362,9 +350,8 @@ var military_migration: Dictionary = {}
 ## town code -> the one unit holding its seat (ArmyGround).
 var town_seat: Dictionary = {}
 ## The crown's armies as SELECTION GROUPS
-## (ArmyGroups): group id -> {name, members: [codes], formed_tick, formed_day};
-## every change with its reason in army_group_log. No rule reads them.
-var army_groups: Dictionary = {}
+## (ArmyGroups), by id; every change with its reason in army_group_log. No rule reads them.
+var army_groups: Dictionary[String, ArmyGroups.Group] = {}
 var army_group_next_id := 0
 var army_group_log: Array = []
 ## The couriers on the road (CourierSystem): an Array of
@@ -393,18 +380,14 @@ var missives_seen_id := 0
 ## so a card opened mid-month can never decide what a spy's saved report
 ## says. province_code -> int.
 var wealth_tiers: Dictionary = {}
-## Each realm town's strategic stores in SUPPLY UNITS (TownStores): burg ->
-## {crown, lord, house}. crown and lord sum to metrics.strategic /
+## Each realm town's strategic stores in SUPPLY UNITS (TownStores), by burg.
+## crown and lord sum to metrics.strategic /
 ## lord_strategic; house is a house's stock the crown may buy.
-var town_stock: Dictionary = {}
-## The supply lines (SupplyLines):
-## regiment code -> {town, rate, state, order_id, ready_day, cut_x_m, cut_y_m,
-## cut_by, fee_milli, buy_milli, pending, warned, m_*}. Whole numbers only.
-var supply_lines: Dictionary = {}
-## The hazards that come and go
-## (Hazards): id -> {kind, label, cells, start, end, source}, whole numbers;
-## an ended one stays (end <= tick) as the record.
-var hazards: Dictionary = {}
+var town_stock: Dictionary[String, TownStock] = {}
+## The supply lines (SupplyLines): regiment code -> its line.
+var supply_lines: Dictionary[String, SupplyLine] = {}
+## The hazards that come and go (Hazards), by id; an ended one stays (end <= tick).
+var hazards: Dictionary[String, Hazard] = {}
 ## True once the pack's zones were seeded (a new reign, or once for an old save).
 var hazards_seeded := false
 ## Bumped by every change to `hazards` (Hazards' cell index); not saved.
@@ -419,19 +402,16 @@ var military_index: Dictionary = {}
 var cache := StateCache.new()
 ## How many transactions were committed here (StateTx.commit): not saved.
 var commits := 0
-## The laws (LawSystem). Values are
-## Strings ("on", a choice's name, a range's digits).
-## law_code -> {value, decree_id, day}: what the crown has decreed.
-var law_decree: Dictionary = {}
+## The laws (LawSystem). law_code -> what the crown has decreed.
+var law_decree: Dictionary[String, LawDecree] = {}
 ## The development axes
 ## (DevelopmentSystem): realm code -> {renaissance, chivalry, tier_renaissance,
 ## tier_chivalry}, whole numbers; and every move with its reason.
 var development: Dictionary = {}
 var development_log: Array = []
-## scope_key ("province:<code>", "town:<code>", "unit:<code>") -> {law_code ->
-## {value, decree_id}}: what each place or unit follows. A place with no entry
-## follows the law's default. Read it through LawSystem.value.
-var law_in_force: Dictionary = {}
+## scope_key ("province:<code>", "town:<code>", "unit:<code>") -> what the place or unit follows.
+## One with no entry follows the law's default. Read it through LawSystem.value.
+var law_in_force: Dictionary[String, LawsHeld] = {}
 ## law_code -> the tick until which the law is on cooldown.
 var law_cooldown: Dictionary = {}
 ## The orders the council proposed (SuggestionGenerator.order_key) -> the tick it last did.
@@ -455,7 +435,7 @@ var resume_speed := 0
 ## Bump when the save shape changes incompatibly; from_dict refuses saves
 ## newer than it knows (write the matching migration when bumping).
 ## 8: a mobilization's receipt in military_events keeps its request's digest,
-## not the request (MilitaryRoster.receipt); from_dict converts older ones.
+## not the request; PersonnelReceipt.read takes the older ones.
 ## 9: an opinion or attribute log entry's reason is a message;
 ## from_dict wraps an older save's sentences as Msg.legacy (Character.wrap_old_reasons).
 ## 10: a territory_log or manor_log entry's reason is a message;
@@ -479,6 +459,7 @@ func to_dict() -> Dictionary:
 		"version": SAVE_VERSION, "map_id": map_id,
 		"tick": encode_values(tick), "day": encode_values(day), "rng": rng.to_dict(),
 		"metrics": encode_values(metrics.duplicate()),
+		"purse_month": encode_values(StateRecord.save_table(purse_month)),
 		"characters": chars, "council": council.duplicate(),
 		"relationships": encode_values(StateRecord.save_list(relationships)),
 		"knowledge": encode_values(knowledge.duplicate(true)),
@@ -490,8 +471,8 @@ func to_dict() -> Dictionary:
 		"current_location": current_location,
 		"cooldowns": encode_values(cooldowns.duplicate()),
 		"recent_outcomes": encode_values(StateRecord.save_list(recent_outcomes)),
-		"promises": encode_values(promises.duplicate(true)),
-		"event_state": encode_values(event_state.duplicate(true)),
+		"promises": encode_values(StateRecord.save_list(promises)),
+		"event_state": encode_values(event_state.to_dict()),
 		"pending_event": encode_values(pending_event.to_dict()) if pending_event != null else {},
 		"province_owner": province_owner.duplicate(),
 		"territory_log": encode_values(territory_log.duplicate(true)),
@@ -506,24 +487,24 @@ func to_dict() -> Dictionary:
 		"closed_routes": closed_routes.duplicate(),
 		"governors": governors.duplicate(true),
 		"skims": encode_values(skims.duplicate(true)),
-		"caught": encode_values(caught.duplicate(true)),
+		"caught": encode_values(CaughtSkim.save(caught)),
 		"records": encode_values(records.duplicate(true)),
-		"manor_works": encode_values(manor_works.duplicate(true)),
+		"manor_works": encode_values(ManorWork.save(manor_works)),
 		"manor_log": encode_values(manor_log.duplicate(true)),
 		"houses": encode_values(houses.duplicate(true)),
 		"realms": encode_values(realms.duplicate(true)),
-		"loans": encode_values(loans.duplicate(true)),
+		"loans": encode_values(StateRecord.save_list(loans)),
 		"loan_next_id": loan_next_id,
 		"aids_asked": aids_asked.duplicate(),
 		"factions": factions_to_dict(factions),
 		"arcs": StateRecord.save_table(arcs),
-		"regiments": encode_values(regiments.duplicate(true)),
-		"foes": encode_values(foes.duplicate(true)),
+		"regiments": encode_values(StateRecord.save_table(regiments)),
+		"foes": encode_values(StateRecord.save_table(foes)),
 		"ai_hosts": encode_values(StateRecord.save_table(ai_hosts)),
 		"sieges": encode_values(StateRecord.save_table(sieges)),
 		"siege_next_id": siege_next_id,
 		"occupations": encode_values(StateRecord.save_table(occupations)),
-		"battles": encode_values(battles.duplicate(true)),
+		"battles": encode_values(StateRecord.save_list(battles)),
 		"battle_aliases": battle_aliases.duplicate(true),
 		"battle_orders": battle_orders.duplicate(true),
 		"unit_tasks": unit_tasks.duplicate(true),
@@ -532,14 +513,12 @@ func to_dict() -> Dictionary:
 		"battle_events": encode_values(battle_events.duplicate(true)),
 		"day_resolution": encode_values(day_resolution.duplicate(true)),
 		"resume_speed": resume_speed,
-		"military_rosters": military_import_rosters.duplicate(true) if military_migration.has("import_main_v7") \
-			else StateRecord.save_table(military_rosters),
-		"military_cohorts": military_import_cohorts.duplicate(true) if military_migration.has("import_main_v7") \
-			else StateRecord.save_table(military_cohorts),
-		"military_events": military_events.duplicate(true),
-		"prisoner_batches": prisoner_batches.duplicate(true),
-		"prisoner_events": prisoner_events.duplicate(true),
-		"prisoner_proposals": prisoner_proposals.duplicate(true),
+		"military_rosters": StateRecord.save_table(military_rosters),
+		"military_cohorts": StateRecord.save_table(military_cohorts),
+		"military_events": StateRecord.save_table(military_events),
+		"prisoner_batches": StateRecord.save_table(prisoner_batches),
+		"prisoner_events": StateRecord.save_table(prisoner_events),
+		"prisoner_proposals": StateRecord.save_table(prisoner_proposals),
 		"unit_prize_gold": unit_prize_gold.duplicate(true),
 		"battle_records": battle_records.duplicate(true),
 		"recruitment_projects": StateRecord.save_table(recruitment_projects),
@@ -555,21 +534,21 @@ func to_dict() -> Dictionary:
 		# whole numbers and the player's own words only: written plain, so a
 		# name shaped like the codec's "i5" stays a name (whole reads it back)
 		"war_plans": war_plans.to_dict(),
-		"army_groups": army_groups.duplicate(true), "army_group_next_id": army_group_next_id,
+		"army_groups": StateRecord.save_table(army_groups), "army_group_next_id": army_group_next_id,
 		"army_group_log": army_group_log.duplicate(true),
 		"next_courier_id": encode_values(next_courier_id),
 		"missives": encode_values(missives.duplicate(true)),
 		"next_missive_id": encode_values(next_missive_id),
 		"missives_seen_id": encode_values(missives_seen_id),
 		"wealth_tiers": encode_values(wealth_tiers.duplicate()),
-		"town_stock": encode_values(town_stock.duplicate(true)),
-		"supply_lines": encode_values(supply_lines.duplicate(true)),
-		"hazards": encode_values(hazards.duplicate(true)),
+		"town_stock": encode_values(StateRecord.save_table(town_stock)),
+		"supply_lines": encode_values(StateRecord.save_table(supply_lines)),
+		"hazards": encode_values(StateRecord.save_table(hazards)),
 		"hazards_seeded": hazards_seeded,
-		"law_decree": encode_values(law_decree.duplicate(true)),
+		"law_decree": encode_values(StateRecord.save_table(law_decree)),
 		"development": encode_values(development.duplicate(true)),
 		"development_log": encode_values(development_log.duplicate(true)),
-		"law_in_force": encode_values(law_in_force.duplicate(true)),
+		"law_in_force": encode_values(StateRecord.save_table(law_in_force)),
 		"law_cooldown": encode_values(law_cooldown.duplicate(true)),
 		"advice": encode_values(advice.duplicate()),
 		"forage_stripped": encode_values(forage_stripped.duplicate(true)),
@@ -584,9 +563,12 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 
 ## The fields that hold records (StateRecord): a typed table or list of them, or one. A copy
 ## holds the same records, never written again (StateRecord, "SHARING").
-const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "relationships", "sieges", "occupations", "arcs",
+const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "prisoner_batches", "prisoner_events",
+	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
-	"recruitment_projects"]
+	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
+	"loans", "promises", "caught", "hazards", "town_stock", "manor_works",
+	"event_state", "law_decree", "law_in_force"]
 
 ## Field name -> a hash of its value, for every saved field (the kernel's write
 ## seal). Read from the live values, with nothing copied. An object hashes by
@@ -660,39 +642,29 @@ static func from_dict(d: Dictionary) -> GameState:
 	var s := GameState.new()
 	s.loaded_save_version = int(d.get("version", 1))
 	s.day_resolution = decode_values(d.get("day_resolution", {}))
-	s.military_events = whole(d.get("military_events", {}))
-	s.prisoner_batches = whole(d.get("prisoner_batches", {}))
-	s.prisoner_events = whole(d.get("prisoner_events", {}))
-	s.prisoner_proposals = whole(d.get("prisoner_proposals", {}))
+	StateRecord.load_table(whole(d.get("prisoner_batches", {})), s.prisoner_batches)
+	StateRecord.load_table(whole(d.get("prisoner_events", {})), s.prisoner_events)
+	StateRecord.load_table(whole(d.get("prisoner_proposals", {})), s.prisoner_proposals)
 	s.unit_prize_gold = whole(d.get("unit_prize_gold", {}))
 	s.battle_records = whole(d.get("battle_records", {}))
 	StateRecord.load_table(whole(d.get("recruitment_projects", {})), s.recruitment_projects)
 	s.military_migration = whole(d.get("military_migration", {}))
 	if s.military_migration.is_empty() and d.has("military_organization_version"):
-		s.military_events = decode_values(d.get("military_events", {}))
 		s.military_migration = {"import_main_v7": {
 			"organization_version": decode_values(d.get("military_organization_version", 0)),
 			"organization_pending": bool(d.get("military_migration_pending", false)),
 			"unit_mapping": decode_values(d.get("military_unit_aliases", {})),
 			"conflicts": decode_values(d.get("military_conflicts", []))}}
+	var personnel := {"military_cohorts": d.get("military_cohorts", {}), "military_rosters": d.get("military_rosters", {}),
+		"military_events": d.get("military_events", {})}
 	if s.military_migration.has("import_main_v7"):
 		if d.has("military_migration"):
 			s.military_migration = decode_values(d["military_migration"])
-		s.military_import_rosters = decode_values(d.get("military_rosters", {}))
-		s.military_import_cohorts = decode_values(d.get("military_cohorts", {}))
-		s.military_events = decode_values(d.get("military_events", {}))
-	else:
-		StateRecord.load_table(whole(d.get("military_cohorts", {})), s.military_cohorts)
-		StateRecord.load_table(whole(d.get("military_rosters", {})), s.military_rosters)
-	# Before version 8 a mobilization's receipt kept its whole request; it keeps the
-	# digest now (MilitaryRoster.receipt). An unconverted main-v7 import keeps its
-	# raw receipts for MilitaryBootstrap to read.
-	if not s.military_migration.has("import_main_v7"):
-		for id: Variant in s.military_events:
-			var event: Variant = s.military_events[id]
-			if event is Dictionary and event.get("request", null) is Dictionary \
-					and String(event["request"].get("kind", "")) == "mobilize" and event.get("result", null) is Dictionary:
-				s.military_events[id] = MilitaryRoster.receipt(event["request"], event["result"])
+		personnel = decode_values(personnel)
+	personnel = whole(personnel)
+	StateRecord.load_table(personnel["military_cohorts"], s.military_cohorts)
+	StateRecord.load_table(personnel["military_rosters"], s.military_rosters)
+	StateRecord.load_table(personnel["military_events"], s.military_events)
 	# The keys of the per-figure body layer the kernel no longer has (CLAUDE.md, "The
 	# kernel stops at the regiment") are dropped from a save that still carries them.
 	for key: String in ["body_version", "body_motion", "body_battle"]:
@@ -720,6 +692,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	for key: String in CampaignFactory.default_metrics().keys():
 		if not s.metrics.has(key):
 			s.metrics[key] = 0.0
+	# A save from before the count carries none: its first month is short.
+	StateRecord.load_table(decode_values(d.get("purse_month", {})), s.purse_month)
 	for id in d["characters"]:
 		s.characters[id] = Character.from_dict(d["characters"][id])
 		if s.loaded_save_version < 9:
@@ -739,11 +713,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	for k in decoded_cooldowns:
 		s.cooldowns[k] = int(decoded_cooldowns[k])
 	StateRecord.load_list(decode_values(d["recent_outcomes"]), s.recent_outcomes)
-	s.promises = decode_values(d["promises"])
-	s.event_state = decode_values(d.get("event_state", {
-		"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
-		"flags": [], "last_action_tick": {},
-	}))
+	StateRecord.load_list(decode_values(d["promises"]), s.promises)
+	s.event_state.read(decode_values(d.get("event_state", {})))
 	var waiting: Dictionary = decode_values(d.get("pending_event", {}))
 	if not waiting.is_empty():
 		s.pending_event = PendingEvent.new()
@@ -770,14 +741,14 @@ static func from_dict(d: Dictionary) -> GameState:
 	# Saves from before governors could be reassigned or skim carry none of
 	# these: every flow runs at its seat holder, honestly, with no record.
 	s.governors = d.get("governors", {}).duplicate(true)
-	s.skims = _migrate_skims(decode_values(d.get("skims", {})))
-	s.caught = decode_values(d.get("caught", {}))
+	s.skims.assign(_migrate_skims(decode_values(d.get("skims", {}))))
+	CaughtSkim.load_saved(decode_values(d.get("caught", {})), s.caught)
 	s.records = decode_values(d.get("records", {}))
 	if s.loaded_save_version < 12:
 		for who: Variant in s.records:
 			s.records[who] = (s.records[who] as Array).map(
 				func(line: Variant) -> Variant: return Msg.legacy(String(line)) if line is String else line)
-	s.manor_works = decode_values(d.get("manor_works", {}))
+	ManorWork.load_saved(decode_values(d.get("manor_works", {})), s.manor_works)
 	# Saves from before buildings ate carry none: nothing stands idle.
 	s.idle_buildings = d.get("idle_buildings", {}).duplicate(true)
 	# Saves from before the trade routes carry none: every route is open.
@@ -790,30 +761,32 @@ static func from_dict(d: Dictionary) -> GameState:
 	# Saves from before the foreign standing carry none: ForeignCourts.ensure seeds them on load.
 	s.realms = decode_values(d.get("realms", {}))
 	# Saves from before the crown's loans carry none: it owes nothing.
-	s.loans = decode_values(d.get("loans", []))
+	StateRecord.load_list(decode_values(d.get("loans", [])), s.loans)
 	s.loan_next_id = int(d.get("loan_next_id", 0))
 	# Saves from before the aids carry none: nothing has been asked.
-	s.aids_asked = decode_values(d.get("aids_asked", []))
+	s.aids_asked.assign(decode_values(d.get("aids_asked", [])))
 	s.factions = factions_from_dict(d.get("factions", {}))
 	StateRecord.load_table(whole(d.get("arcs", {})), s.arcs)   # absent from an earlier save
-	s.regiments = decode_values(d.get("regiments", {}))
-	Desertion.count_receipts(s)
+	StateRecord.load_table(__without_bodies(decode_values(d.get("regiments", {}))), s.regiments)
+	Desertion.count_receipts(s, personnel["military_events"])
 	# Saves from before the raiders carry none of these: no foe in the field.
-	s.foes = decode_values(d.get("foes", {}))
+	StateRecord.load_table(__without_bodies(decode_values(d.get("foes", {}))), s.foes)
 	StateRecord.load_table(decode_values(d.get("ai_hosts", {})), s.ai_hosts)
 	StateRecord.load_table(decode_values(d.get("sieges", {})), s.sieges)
 	s.siege_next_id = int(d.get("siege_next_id", 0))
 	StateRecord.load_table(decode_values(d.get("occupations", {})), s.occupations)
-	s.battles = decode_values(d.get("battles", []))
-	for units: Dictionary in [s.regiments, s.foes]:
-		for entry: Variant in units.values():
-			if entry is Dictionary:
-				entry.erase("body_groups")
-				entry.erase("body_reconciliation")
-	for battle: Variant in s.battles:
+	var fought: Array = decode_values(d.get("battles", []))
+	for battle: Variant in fought:
 		if battle is Dictionary:
 			for key: String in ["body_version", "body_round", "body_round_plan"]:
 				battle.erase(key)
+			# The version-7 import refuses a battle still being fought with no list for a side; only
+			# the saved row can say, and a record reads it as an empty side.
+			if s.military_migration.has("import_main_v7") and not bool(battle.get("ended", false)) \
+					and not bool(battle.get("finished", false)) \
+					and not (battle.get("att") is Array and battle.get("def") is Array):
+				s.military_migration["import_main_v7"]["sideless_battle"] = true
+	StateRecord.load_list(fought, s.battles)
 	s.battle_aliases = whole(d.get("battle_aliases", {}))   # older saves: none merged
 	s.battle_orders = whole(d.get("battle_orders", {}))
 	s.unit_tasks = whole(d.get("unit_tasks", {}))
@@ -843,7 +816,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.war_plans.read(whole(d.get("war_plans", {})))
 	s.next_courier_id = int(decode_values(d.get("next_courier_id", 0)))
 	# Saves from before the armies carry none: no groups (plain, like war_plans).
-	s.army_groups = whole(d.get("army_groups", {}))
+	StateRecord.load_table(whole(d.get("army_groups", {})), s.army_groups)
 	s.army_group_next_id = int(whole(d.get("army_group_next_id", 0)))
 	s.army_group_log = whole(d.get("army_group_log", []))
 	if s.loaded_save_version < 12:
@@ -858,21 +831,21 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.wealth_tiers = decode_values(d.get("wealth_tiers", {}))
 	# Saves from before the town stores carry none: TownStores.ensure seeds
 	# them from the pools on load (the kernel's load_campaign).
-	s.town_stock = decode_values(d.get("town_stock", {}))
+	StateRecord.load_table(decode_values(d.get("town_stock", {})), s.town_stock)
 	# Saves from before the supply lines carry none.
-	s.supply_lines = decode_values(d.get("supply_lines", {}))
+	StateRecord.load_table(decode_values(d.get("supply_lines", {})), s.supply_lines)
 	# Saves from before the hazards were state carry neither key: the kernel's load_campaign
 	# seeds them once at the save's own tick (Hazards.ensure).
-	s.hazards = decode_values(d.get("hazards", {}))
+	StateRecord.load_table(decode_values(d.get("hazards", {})), s.hazards)
 	s.hazards_seeded = bool(d.get("hazards_seeded", false))
 	# Saves from before the laws carry none: the kernel's load_campaign seeds them from
 	# the metrics (LawSystem.ensure).
-	s.law_decree = decode_values(d.get("law_decree", {}))
+	StateRecord.load_table(decode_values(d.get("law_decree", {})), s.law_decree)
 	s.development = decode_values(d.get("development", {}))
 	s.development_log = decode_values(d.get("development_log", []))
 	if s.loaded_save_version < 12:
 		wrap_old_reasons(s.development_log)
-	s.law_in_force = decode_values(d.get("law_in_force", {}))
+	StateRecord.load_table(decode_values(d.get("law_in_force", {})), s.law_in_force)
 	s.law_cooldown = decode_values(d.get("law_cooldown", {}))
 	s.advice = decode_values(d.get("advice", {}))
 	s.forage_stripped = decode_values(d.get("forage_stripped", {}))
@@ -888,3 +861,12 @@ static func wrap_old_reasons(log: Array) -> void:
 	for e: Variant in log:
 		if e is Dictionary and (e as Dictionary).get("reason") is String:
 			e["reason"] = Msg.legacy(String(e["reason"])) if e["reason"] is String else e["reason"]
+
+
+## The saved rows of a table of regiments without the keys of the retired figure model.
+static func __without_bodies(rows: Dictionary) -> Dictionary:
+	for entry: Variant in rows.values():
+		if entry is Dictionary:
+			entry.erase("body_groups")
+			entry.erase("body_reconciliation")
+	return rows

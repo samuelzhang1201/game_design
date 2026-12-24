@@ -102,17 +102,16 @@ static func __prisoners(repo: DataRepository, state: GameState, out: Array[Strin
 	var held := {}
 	var named := {}
 	for id: String in state.prisoner_batches:
-		var batch: Dictionary = state.prisoner_batches[id]
-		var count := int(batch["commoners"]) + int(batch["nobles"])
-		var is_held: bool = batch["disposition"] == "held"
-		__want(out, (count > 0 or not is_held) and is_held == (batch["holder_code"] != ""), "batch %s is %s, with %d people, at '%s'" % [id, batch["disposition"], count, batch["holder_code"]])
-		__want(out, int(batch["wounded_subset"]) >= 0 and int(batch["wounded_subset"]) <= count, "batch %s has %d wounded of %d" % [id, batch["wounded_subset"], count])
-		if not is_held:
+		var batch := state.prisoner_batches[id]
+		var count := batch.commoners + batch.nobles
+		__want(out, (count > 0 or not batch.is_held()) and batch.is_held() == (batch.holder_code != ""), "batch %s is %s, with %d people, at '%s'" % [id, batch.disposition, count, batch.holder_code])
+		__want(out, batch.wounded_subset >= 0 and batch.wounded_subset <= count, "batch %s has %d wounded of %d" % [id, batch.wounded_subset, count])
+		if not batch.is_held():
 			continue
-		held[batch["source_cohort"]] = int(held.get(batch["source_cohort"], 0)) + count
-		var keeper := Units.row(repo, batch["holder_code"], state)
-		__want(out, not keeper.is_empty() and keeper.get("kingdom_code") != batch["origin_realm"], "batch %s of %s is kept by %s" % [id, batch["origin_realm"], batch["holder_code"]])
-		for person: String in batch["named_ids"]:
+		held[batch.source_cohort] = int(held.get(batch.source_cohort, 0)) + count
+		var keeper := Units.row(repo, batch.holder_code, state)
+		__want(out, not keeper.is_empty() and keeper.get("kingdom_code") != batch.origin_realm, "batch %s of %s is kept by %s" % [id, batch.origin_realm, batch.holder_code])
+		for person in batch.named_ids:
 			__want(out, not named.has(person), "%s is a prisoner twice" % person)
 			named[person] = id
 	for id: String in state.military_cohorts:
@@ -147,15 +146,21 @@ static func __units(repo: DataRepository, state: GameState, out: Array[String]) 
 	for table: Dictionary in [state.regiments, state.foes]:
 		var ours := is_same(table, state.regiments)
 		for code: String in table:
-			var entry: Dictionary = table[code]
+			var entry: Regiment = table[code]
 			var row: Dictionary = state.army_roster.get(code, {})
 			__want(out, not row.is_empty(), "%s has a record and is no unit" % code)
 			__want(out, (row.get("kingdom_code") == repo.resolve_realm("player_realm")) == ours, "%s of %s is among the %s" % [code, row.get("kingdom_code"), "crown's" if ours else "foes"])
-			for key: String in ["morale", "training"]:
-				__want(out, int(entry.get(key, 0)) >= 0 and int(entry.get(key, 0)) <= 100, "%s has %s %s" % [code, key, entry.get(key)])
-			for key: String in ["supplies", "owed", "owed_months", "free_days"]:
-				__want(out, int(entry.get(key, 0)) >= 0, "%s has %s %s" % [code, key, entry.get(key)])
-			__want(out, repo.battle_stances.has(entry.get("stance", ArmySystem.STANCE_DEFAULT)), "%s has the stance %s" % [code, entry.get("stance")])
+			var shares := {"morale": entry.morale, "training": entry.training}
+			for key: String in shares:
+				var share: int = shares[key]
+				__want(out, share >= 0 and share <= 100, "%s has %s %d" % [code, key, share])
+			var service := entry.house_service
+			var counts := {"supplies": entry.supplies, "owed": service.owed, "owed_months": service.owed_months,
+				"free_days": service.free_days if service.free_days >= 0 else 0}   # -1: none given yet
+			for key: String in counts:
+				var count: int = counts[key]
+				__want(out, count >= 0, "%s has %s %d" % [code, key, count])
+			__want(out, repo.battle_stances.has(entry.stance), "%s has the stance %s" % [code, entry.stance])
 	for code: String in state.regiments:
 		__want(out, not state.foes.has(code), "%s is the crown's and a foe" % code)
 
@@ -163,19 +168,19 @@ static func __units(repo: DataRepository, state: GameState, out: Array[String]) 
 static func __battles(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var fights := {}
 	var ids := {}
-	for battle: Dictionary in state.battles:
-		var id := int(battle["id"])
+	for battle: Battle in state.battles:
+		var id := int(battle.id)
 		__want(out, not ids.has(id) and id <= state.foe_next_id, "battle %d is there twice or was never numbered" % id)
 		ids[id] = true
-		__want(out, battle["town"] == "" or repo.burgs.has(battle["town"]), "battle %d is at %s" % [id, battle["town"]])
+		__want(out, battle.town == "" or repo.burgs.has(battle.town), "battle %d is at %s" % [id, battle.town])
 		for side: String in BattleSystem.SIDES:
-			for code: String in battle[side]:
+			for code: String in battle.units(side):
 				__want(out, not fights.has(code), "%s fights in battles %s and %d" % [code, fights.get(code), id])
 				fights[code] = id
-				__want(out, not Units.record(state, code).is_empty(), "%s fights in battle %d and has no record" % [code, id])
-				__want(out, ArmySystem.is_foe(state, code) == ArmySystem.is_foe(state, battle[side][0]), "battle %d has friend and foe on the side %s" % [id, side])
-		if not (battle["att"] as Array).is_empty() and not (battle["def"] as Array).is_empty():
-			__want(out, ArmySystem.is_foe(state, battle["att"][0]) != ArmySystem.is_foe(state, battle["def"][0]), "battle %d is between friends" % id)
+				__want(out, Units.record(state, code) != null, "%s fights in battle %d and has no record" % [code, id])
+				__want(out, ArmySystem.is_foe(state, code) == ArmySystem.is_foe(state, battle.units(side)[0]), "battle %d has friend and foe on the side %s" % [id, side])
+		if not (battle.att as Array).is_empty() and not (battle.def as Array).is_empty():
+			__want(out, ArmySystem.is_foe(state, battle.att[0]) != ArmySystem.is_foe(state, battle.def[0]), "battle %d is between friends" % id)
 	for old: String in state.battle_aliases:
 		__want(out, not ids.has(int(old)), "battle %s was merged away and is there" % old)
 
@@ -186,7 +191,7 @@ static func __orders(_repo: DataRepository, state: GameState, out: Array[String]
 		__want(out, int(record.get("reserved_gold", 0)) >= 0 and (record["status"] == "pending" or int(record.get("reserved_gold", 0)) == 0),
 			"warrant %s is %s and keeps %s gold" % [id, record["status"], record.get("reserved_gold")])
 		if record["status"] == "pending":
-			__want(out, not BattleSystem.battle_by_id(state, int(record["request"]["battle_id"])).is_empty(), "warrant %s waits for a battle that is over" % id)
+			__want(out, BattleSystem.battle_by_id(state, int(record["request"]["battle_id"])) != null, "warrant %s waits for a battle that is over" % id)
 	for unit: String in state.unit_tasks:
 		var ledger: Dictionary = state.unit_tasks[unit]
 		__want(out, ledger["current_id"] == "" or ledger["orders"].has(ledger["current_id"]), "%s has the unknown task %s" % [unit, ledger["current_id"]])
@@ -226,29 +231,29 @@ static func __factions(repo: DataRepository, state: GameState, out: Array[String
 static func __groups(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var member_of := {}
 	for id: String in state.army_groups:
-		var members: Array = state.army_groups[id]["members"]
+		var members := state.army_groups[id].members
 		__want(out, members.size() >= int(repo.bal("army_group_min_members")), "army %s has %d members" % [id, members.size()])
-		for code: String in members:
+		for code in members:
 			__want(out, state.regiments.has(code) and not member_of.has(code), "%s is in the armies %s and %s" % [code, member_of.get(code, "(none)"), id])
 			member_of[code] = id
 
 
 static func __supplies(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	for town: String in state.town_stock:
-		for pool: String in TownStores.POOLS:
-			var units := int(state.town_stock[town].get(pool, 0))
+		for pool: String in TownStock.POOLS:
+			var units := state.town_stock[town].held(pool)
 			__want(out, units >= 0, "%s has %d units of the %s's" % [town, units, pool])
 	for code: String in state.supply_lines:
-		var line: Dictionary = state.supply_lines[code]
+		var line: SupplyLine = state.supply_lines[code]
 		__want(out, state.regiments.has(code), "a supply line to %s, no regiment of the crown's" % code)
-		__want(out, repo.burgs.has(line["town"]), "a supply line from %s" % line["town"])
+		__want(out, repo.burgs.has(line.town), "a supply line from %s" % line.town)
 
 
 ## A battle that a day left has somebody on both sides.
 static func __filled(_repo: DataRepository, state: GameState, out: Array[String]) -> void:
-	for battle: Dictionary in state.battles:
+	for battle: Battle in state.battles:
 		for side: String in BattleSystem.SIDES:
-			__want(out, not (battle[side] as Array).is_empty(), "battle %s has nobody on the side %s" % [battle["id"], side])
+			__want(out, not (battle.units(side) as Array).is_empty(), "battle %s has nobody on the side %s" % [battle.id, side])
 
 
 static func __sieges(repo: DataRepository, state: GameState, out: Array[String]) -> void:
@@ -301,20 +306,22 @@ static func __houses(_repo: DataRepository, state: GameState, out: Array[String]
 static func __loans(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var ids := {}
 	var pledged := {}
-	for loan: Dictionary in state.loans:
-		var id := int(loan["id"])
+	for loan in state.loans:
+		var id := loan.id
 		__want(out, not ids.has(id) and id < state.loan_next_id + 1, "loan %d is there twice or was never numbered" % id)
 		ids[id] = true
-		__want(out, int(loan["left"]) >= 0 and CrownLoans.lender_kind(repo, state, loan["lender"]) != "", "loan %d of %s has %s left" % [id, loan["lender"], loan["left"]])
-		var security := str(loan["security"])
+		__want(out, loan.left >= 0 and CrownLoans.lender_kind(repo, state, loan.to) != "", "loan %d of %s has %d left" % [id, loan.to, loan.left])
+		var security := str(loan.security.words())
 		__want(out, not pledged.has(security), "loans %s and %d are on %s" % [pledged.get(security), id, security])
 		pledged[security] = id
 
 
 static func __manors(repo: DataRepository, state: GameState, out: Array[String]) -> void:
-	for table: Dictionary in [state.manor_owner, state.manor_buildings, state.manor_works, state.manor_focus, state.workshop_rate, state.idle_buildings, state.manor_province]:
+	for table: Dictionary in [state.manor_owner, state.manor_buildings, state.manor_focus, state.workshop_rate, state.idle_buildings, state.manor_province]:
 		for cell: String in table:
 			__want(out, MapManors.is_manor(repo, int(cell)), "%s is no manor" % cell)
+	for work in state.manor_works:
+		__want(out, MapManors.is_manor(repo, work.cell), "%d is no manor" % work.cell)
 	for cell: String in state.manor_buildings:
 		var seen := {}
 		for building: String in state.manor_buildings[cell]:

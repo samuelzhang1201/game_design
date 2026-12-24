@@ -191,7 +191,7 @@ func test_a_requested_world_loads_on_a_thread_and_is_kept() -> void:
 	var ps := Map3DWorldLoader.packed(_fixture)
 	assert_not_null(ps, "the thread's PackedScene")
 	assert_same(Map3DWorldLoader.packed(_fixture), ps, "kept: the same one again")
-	assert_eq(Map3DWorldLoader.status(_fixture)["state"], "legacy")
+	assert_eq(Map3DWorldLoader.status(_fixture).state, "legacy")
 	var w := Map3DWorldLoader.instance(_fixture)
 	assert_not_null(w)
 	assert_eq(w.get_meta("map3d_world"), Map3DWorldLoader.scene_meta(_fixture))

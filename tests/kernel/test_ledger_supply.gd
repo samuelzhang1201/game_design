@@ -25,7 +25,7 @@ func before_each() -> void:
 	for c in codes:
 		if String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
 			s.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(data, s)[0], 1000, 1)
-			s.supply_lines[c]["state"] = SupplyLines.FLOWING
+			SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING
 			break
 
 func after_each() -> void:
@@ -85,12 +85,12 @@ func test_a_garrison_stands_in_its_town() -> void:
 	# is taken only while no unit stands within clearance of the point)
 	var holder := ArmyGround.seat_of(data, s, town)
 	if holder != "" and holder != code and s.regiments.has(holder):
-		s.regiments[holder]["x_m"] = int(s.regiments[holder]["x_m"]) + 40000
-		s.regiments[holder]["dest_x_m"] = int(s.regiments[holder]["x_m"])
+		Regiment.edit_of(s, holder).x_m = int(s.regiments[holder].x_m) + 40000
+		Regiment.edit_of(s, holder).dest_x_m = int(s.regiments[holder].x_m)
 	s.town_seat.erase(town)
 	var m := ArmyRoute.pack_to_metres(data, at)
-	s.regiments[code]["x_m"] = m.x
-	s.regiments[code]["y_m"] = m.y
+	Regiment.edit_of(s, code).x_m = m.x
+	Regiment.edit_of(s, code).y_m = m.y
 	ArmyMarch.march_day(data, s)
 	var g := _link(Ledger.galaxy(data, s, {home: true}), "garrisons", "regiment:" + code)
 	assert_eq(g.to, "town:" + String(p["capital_burg"]))
@@ -103,7 +103,7 @@ func test_a_workshop_takes_its_rate_orders() -> void:
 
 func test_the_hungry_host_loop_runs_when_the_ranks_go_hungry() -> void:
 	for c in s.regiments.keys():
-		s.regiments[c]["supplies"] = 0
+		Regiment.edit_of(s, c).supplies = 0
 	var running := false
 	for lp in Ledger.galaxy(data, s, {}).loops:
 		if lp.id == "hungry_host":
@@ -126,7 +126,7 @@ func test_the_instances_are_the_plans_rows() -> void:
 
 func test_a_regiment_carries_its_supplies_and_morale() -> void:
 	var code := SupplyRoad.months(data, s)[0].code
-	s.regiments[code]["morale"] = 42
+	Regiment.edit_of(s, code).morale = 42
 	var star := Ledger.galaxy(data, s, {}).star("regiment:" + code)
 	var sup := _gauge(star, "supplies")
 	assert_eq(sup.value, ArmySystem.bars_of(data, s, code).y)
@@ -176,7 +176,7 @@ func test_a_foreign_regiment_shows_no_gauge_unless_in_dev_mode() -> void:
 
 func test_a_supply_lines_card_states_its_road() -> void:
 	var code := SupplyRoad.months(data, s)[0].code
-	s.regiments[code]["order"] = ArmySystem.ORDER_MARCH
+	Regiment.edit_of(s, code).order = ArmySystem.ORDER_MARCH
 	var id := "supply_line:" + code
 	var road := SupplyRoad.of(data, s, code)
 	var card := LedgerCards.entry(data, s, id, Ledger.galaxy(data, s, {}))

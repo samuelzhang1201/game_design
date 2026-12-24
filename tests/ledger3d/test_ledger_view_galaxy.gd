@@ -24,7 +24,7 @@ func before_each() -> void:
 	for c in s.regiments.keys():
 		if String(Units.row(repo, String(c), s).get("is_naval", "0")) != "1":
 			s.supply_lines[c] = SupplyLines.new_record(town, 1000, 1)
-			s.supply_lines[c]["state"] = SupplyLines.FLOWING
+			SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING
 	view = _new_view()
 
 
@@ -51,7 +51,7 @@ static var _galaxies := {}
 
 ## Ledger.galaxy of the test's campaign, read once for each start.
 func _galaxy(opened: Dictionary) -> LedgerPicture:
-	var start := hash([SuiteData.content_hash(repo), s.army_roster, s.regiments, s.supply_lines, opened])
+	var start := hash([SuiteData.content_hash(repo), s.army_roster, StateRecord.save_table(s.regiments), s.supply_lines, opened])
 	if not _galaxies.has(start):
 		_galaxies[start] = Ledger.galaxy(repo, s, opened)
 	return _galaxies[start]

@@ -14,9 +14,9 @@ func __free(_square: PackedVector2Array) -> bool: return true
 
 ## A church among cottages.
 func __village() -> Array:
-	var rows := [{"type": "church", "at": Vector2.ZERO, "yaw_deg": 0.0, "scale": 1.0, "height_scale": 1.0}]
+	var rows := [Map3DHouse.new("church")]
 	for k in 9:
-		rows.append({"type": "cottage_a", "at": Vector2.from_angle(TAU * k / 9.0) * 75.0, "yaw_deg": 0.0, "scale": 1.0, "height_scale": 1.0})
+		rows.append(Map3DHouse.new("cottage_a", Vector2.from_angle(TAU * k / 9.0) * 75.0))
 	return rows
 
 
@@ -25,8 +25,8 @@ func test_an_open_fire_keeps_clear_of_every_house_and_a_bigger_place_has_more() 
 	var types: Dictionary = repo.map3d_houses
 	var village := Map3DTownFires.in_the_open(__village(), "village", repo, __ground, __free)
 	assert_eq(village.size(), 1)
-	for h: Dictionary in __village():
-		var room := Vector2(village[0].at.x, village[0].at.z).distance_to(h["at"]) - float(types[h["type"]]["footprint_m"]) * 0.5
+	for h: Map3DHouse in __village():
+		var room := Vector2(village[0].at.x, village[0].at.z).distance_to(h.at) - float(types[h.type]["footprint_m"]) * 0.5
 		assert_gte(room, float(repo.map3d_fire_room[Map3DTownFires.EVERY]["clear_m"]))
 	assert_gt(Map3DTownFires.in_the_open(__village(), "city", repo, __ground, __free).size(), 1)
 	assert_eq(Map3DTownFires.in_the_open([], "village", repo, __ground, __free).size(), 0)
@@ -39,8 +39,8 @@ func test_a_walled_place_has_one_great_fire_with_room_round_it() -> void:
 	var city := Map3DTownFires.in_the_open(__village(), "city", repo, __ground, __free)
 	assert_eq(city.filter(func(f: Map3DTownFires.Fire) -> bool: return f.great).size(), 1)
 	assert_true(city[0].great, "the first of them")
-	for h: Dictionary in __village():
-		var room := Vector2(city[0].at.x, city[0].at.z).distance_to(h["at"]) - float(types[h["type"]]["footprint_m"]) * 0.5
+	for h: Map3DHouse in __village():
+		var room := Vector2(city[0].at.x, city[0].at.z).distance_to(h.at) - float(types[h.type]["footprint_m"]) * 0.5
 		assert_gte(room, float(repo.map3d_fire_room[Map3DTownFires.EVERY]["great_clear_m"]))
 	assert_false(Map3DTownFires.in_the_open(__village(), "village", repo, __ground, __free)[0].great)
 	var narrow := func(square: PackedVector2Array) -> bool: return square[0].distance_to(square[1]) < 8.0
@@ -54,8 +54,8 @@ func test_a_walled_place_has_one_great_fire_with_room_round_it() -> void:
 func __market_with(kind: String, repo: DataRepository) -> Array[Map3DTownFires.Fire]:
 	var market := PackedVector2Array([Vector2(60, -25), Vector2(110, -25), Vector2(110, 25), Vector2(60, 25)])
 	var reach := 10.0
-	var rows := [{"type": "church", "at": Vector2.ZERO, "yaw_deg": 0.0, "scale": 1.0, "height_scale": 1.0},
-		{"type": kind, "at": Vector2(85, 0), "yaw_deg": 0.0, "scale": reach * 2.0 / float(repo.map3d_houses[kind]["footprint_m"]), "height_scale": 1.0}]
+	var rows := [Map3DHouse.new("church"),
+		Map3DHouse.new(kind, Vector2(85, 0), reach * 2.0 / float(repo.map3d_houses[kind]["footprint_m"]))]
 	var none_clear := func(_square: PackedVector2Array) -> bool: return false
 	return Map3DTownFires.in_the_open(rows, "city", repo, __ground, none_clear, market)
 
@@ -105,6 +105,34 @@ func test_the_layer_shows_the_fires_of_the_settlements_shown() -> void:
 	assert_eq(layer.fires().size(), 1)
 	layer._process(0.1)
 	assert_eq(layer.find_children("*", "MultiMeshInstance3D", true, false).size(), 3, "the flames, the small piles and the great ones")
+
+
+## Looking for the open ground of many settlements is spread over frames: a frame takes up no more
+## of them than its time allows, and the fires come once all are found.
+func test_the_open_fires_are_found_a_few_a_frame() -> void:
+	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
+	ctx.height_fn = func(p: Vector2) -> float:
+		OS.delay_usec(20)
+		return __ground(p)
+	var layer := Map3DLayerFires.new()
+	layer.flame = load("res://scenes/map3d/materials/fire_flame.tres")
+	layer.wood = load("res://scenes/map3d/materials/town_wall.tres")
+	add_child_autofree(layer)
+	layer.bind(ctx, ctx.cam, ctx.qual, null, null)
+	layer.set_process(false)
+	var houses := {}
+	for i in 30:
+		houses["town_%d" % i] = __village()
+	layer.show_burgs(houses.keys(), houses)
+	layer._process(0.0)
+	assert_eq(layer.__open.size(), 0, "a worker reads the clear ground first")
+	ctx.clear_ground.finish()
+	layer._process(0.0)
+	assert_between(layer.__open.size(), 1, 29)
+	assert_eq(layer.__fires.size(), 0, "none before the last is found")
+	for i in 60:
+		layer._process(0.0)
+	assert_eq(layer.__fires.size(), 30)
 
 
 func test_every_tier_says_how_many_fires_cast_light() -> void:

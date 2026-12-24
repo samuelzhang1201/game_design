@@ -32,12 +32,12 @@ func test_season_year_seat_trait() -> void:
 	assert_false(TriggerDsl.evaluate("trait_at_court=maimed", s, data))
 
 func test_action_since_and_flags() -> void:
-	s.event_state["last_action_tick"]["LAW_tariff_rate"] = 3
+	EventState.edit_of(s).last_action_tick["LAW_tariff_rate"] = 3
 	assert_true(TriggerDsl.evaluate("action_since=LAW_tariff_rate:24", s, data))
 	s.tick = 40
 	assert_false(TriggerDsl.evaluate("action_since=LAW_tariff_rate:24", s, data))
 	assert_false(TriggerDsl.evaluate("flag=black_market", s, data))
-	s.event_state["flags"].append("black_market")
+	EventState.edit_of(s).flags.append("black_market")
 	assert_true(TriggerDsl.evaluate("flag=black_market", s, data))
 
 ## EV-18's lender calls in a loan: with an empty purse and no loan there is nothing to call in.
@@ -51,11 +51,11 @@ func test_the_debt_that_comes_due_is_a_loan_the_crown_has() -> void:
 
 func test_host_hungry_reads_the_regiments() -> void:
 	for c in s.regiments.keys():
-		s.regiments[c]["supplies"] = 0
+		Regiment.edit_of(s, c).supplies = 0
 	assert_true(TriggerDsl.evaluate("host_hungry", s, data))
 	for c in s.regiments.keys():
 		var use := ArmyStores.supply_use(data, Units.row(data, String(c)), s)
-		s.regiments[c]["supplies"] = ArmyStores.max_units(data, use)
+		Regiment.edit_of(s, c).supplies = ArmyStores.max_units(data, use)
 	assert_false(TriggerDsl.evaluate("host_hungry", s, data))
 
 ## Hungry is under army_supply_low_days days in hand, the same
@@ -67,16 +67,16 @@ func test_host_hungry_is_under_the_low_days() -> void:
 	var land := ""
 	for c in codes:
 		var reg := Units.row(data, String(c))
-		s.regiments[c]["supplies"] = ArmyStores.max_units(data, ArmyStores.supply_use(data, reg, s))
+		Regiment.edit_of(s, c).supplies = ArmyStores.max_units(data, ArmyStores.supply_use(data, reg, s))
 		if land == "" and String(reg.get("is_naval", "0")) != "1":
 			land = String(c)
 	var use := ArmyStores.supply_use(data, Units.row(data, land), s)
 	var at_low := 0
 	while ArmyStores.days_in_hand(at_low, use) < low:
 		at_low += 1
-	s.regiments[land]["supplies"] = at_low
+	Regiment.edit_of(s, land).supplies = at_low
 	assert_false(TriggerDsl.evaluate("host_hungry", s, data), "%d days is not hungry" % low)
-	s.regiments[land]["supplies"] = at_low - 1
+	Regiment.edit_of(s, land).supplies = at_low - 1
 	assert_true(TriggerDsl.evaluate("host_hungry", s, data), "under %d days is" % low)
 
 func _give_unique_trait(person_id: String, trait_code: String) -> void:

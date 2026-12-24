@@ -141,9 +141,9 @@ static func _base_value(data: DataRepository, state: GameState, resolved: String
 
 ## Move a numeric field by delta, clamped to the schema range. Refuses an
 ## unlisted path, an enum, or an empty reason: the change it returns then says
-## why (Change.OfWorld.refused) and moved nothing.
+## why (Change.OfWorld.refused) and moved nothing. `by_king`: his own order or answer (Purses).
 static func apply(data: DataRepository, state: GameState, path: String, delta: float,
-		reason: Variant, source: String) -> Change.OfWorld:
+		reason: Variant, source: String, by_king := false) -> Change.OfWorld:
 	var resolved := resolve(data, path)
 	var row := schema_for(data, resolved)
 	if row.is_empty():
@@ -160,7 +160,7 @@ static func apply(data: DataRepository, state: GameState, path: String, delta: f
 	if alias != "":
 		var key := String(row.get("alias_scale_key", ""))
 		var scale := data.bal(key) if key != "" else 1.0
-		var out := apply(data, state, alias, delta * scale, reason, source)
+		var out := apply(data, state, alias, delta * scale, reason, source, by_king)
 		if not out.moved():
 			return out
 		return __told(resolved, out.delta / scale, float(out.value) / scale, reason, source)
@@ -176,7 +176,7 @@ static func apply(data: DataRepository, state: GameState, path: String, delta: f
 		if int(target) < Population.occupied(state, population[2], population[3]):
 			return Change.OfWorld.refusal(Msg.make("world.refused.reserved_personnel"))
 	var applied := target - float(current)
-	_write(state, resolved, target, applied, reason)
+	_write(state, resolved, target, applied, reason, by_king)
 	state.world_log.append({"tick": state.tick, "path": resolved, "delta": applied,
 		"reason": reason, "source": source})
 	return __told(resolved, applied, target, reason, source)
@@ -214,11 +214,11 @@ static func in_points(data: DataRepository, metric: String) -> bool:
 
 
 static func _write(state: GameState, resolved: String, target: float, applied: float,
-		reason: Variant) -> void:
+		reason: Variant, by_king: bool) -> void:
 	var p := resolved.split(SEP)
 	match p[0]:
 		"metrics":
-			state.metrics[p[1]] = target
+			Purses.put(state, p[1], target, reason, by_king)
 		"opinion":
 			(state.characters[p[1]] as Character).change_opinion(roundi(applied), reason, state.tick)
 		"attribute":

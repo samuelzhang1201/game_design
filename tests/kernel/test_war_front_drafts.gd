@@ -96,13 +96,13 @@ func test_local_arrival_hold_keeps_its_march_link_and_new_stance_order_id() -> v
 	actions.execute(ActionRequest.make("ARMY_STANCE", {"regiment": code, "stance": "hold",
 		"facing": 90, "on_arrival": true}), s)
 	assert_true(s.couriers.is_empty(), "all commands are delivered locally")
-	assert_true(s.regiments[code].has("hold_after"))
-	assert_gt(int(s.regiments[code]["hold_after"]["id"]), int(s.regiments[code]["stance_order_id"]))
-	assert_eq(int(s.regiments[code]["hold_after"]["id"]), s.next_courier_id)
-	assert_eq(String(s.regiments[code]["stance_next"]), "evade", "the new hold waits for arrival")
+	assert_true(s.regiments[code].hold_after != null)
+	assert_gt(int(s.regiments[code].hold_after.id), s.regiments[code].stance_order_id)
+	assert_eq(int(s.regiments[code].hold_after.id), s.next_courier_id)
+	assert_eq(s.regiments[code].stance_next, "evade", "the new hold waits for arrival")
 	_arrive(s, code)
 	BattleSystem.settle_stances(s)
-	assert_eq(String(s.regiments[code]["stance"]), "hold", "the newer arrival hold activates")
+	assert_eq(s.regiments[code].stance, "hold", "the newer arrival hold activates")
 
 
 func test_a_halt_with_a_hold_takes_it_at_once() -> void:
@@ -117,11 +117,11 @@ func test_a_halt_with_a_hold_takes_it_at_once() -> void:
 	for r: ActionRequest in reqs:
 		actions.execute(r, s)
 	_deliver(s)
-	assert_false(s.regiments[code].has("hold_after"))
-	assert_eq(String(s.regiments[code]["stance_next"]), "hold")
-	assert_eq(int(s.regiments[code]["facing_deg"]), 270)
+	assert_false(s.regiments[code].hold_after != null)
+	assert_eq(s.regiments[code].stance_next, "hold")
+	assert_eq(s.regiments[code].facing_deg, 270)
 	BattleSystem.settle_stances(s)
-	assert_eq(String(s.regiments[code]["stance"]), "hold")
+	assert_eq(s.regiments[code].stance, "hold")
 	_near(ArmyRoute.facing_of(s, code), Vector2(0, -1), "faces north")
 
 
@@ -133,18 +133,17 @@ func test_the_hold_waits_for_the_arrival() -> void:
 	for r: ActionRequest in _front_draft(s, code, 20.0).orders(repo, s, code):
 		actions.execute(r, s)
 	_deliver(s)
-	var e: Dictionary = s.regiments[code]
-	assert_eq(String(e["order"]), ArmySystem.ORDER_MARCH)
-	assert_eq(e["hold_after"], {"stance": "hold", "facing": 90, "id": int(e["order_id"])})
-	assert_eq(String(e["stance"]), "steady")
-	assert_false(e.has("stance_next"))
-	assert_false(e.has("facing_deg"))
+	assert_eq(s.regiments[code].order, ArmySystem.ORDER_MARCH)
+	assert_eq(s.regiments[code].hold_after.to_dict(), {"stance": "hold", "facing": 90, "id": s.regiments[code].order_id})
+	assert_eq(s.regiments[code].stance, "steady")
+	assert_false(s.regiments[code].holds("stance_next"))
+	assert_false(s.regiments[code].holds("facing_deg"))
 	assert_eq(ArmyRoute.facing_of(s, code), Vector2.ZERO, "no facing while marching")
 	_arrive(s, code)
-	assert_eq(String(e["order"]), ArmySystem.ORDER_GARRISON, "arrived and holding its ground")
-	assert_false(e.has("hold_after"))
-	assert_eq(int(e["facing_deg"]), 90)
-	assert_eq(String(e["stance"]), "hold", "settled at the day's end")
+	assert_eq(s.regiments[code].order, ArmySystem.ORDER_GARRISON, "arrived and holding its ground")
+	assert_false(s.regiments[code].hold_after != null)
+	assert_eq(s.regiments[code].facing_deg, 90)
+	assert_eq(s.regiments[code].stance, "hold", "settled at the day's end")
 	_near(ArmyRoute.facing_of(s, code), Vector2(0, 1), "faces south")
 	_near(ArmyRoute.piece_heading(repo, s, code), Vector2(0, 1), "the piece turns to it")
 
@@ -157,16 +156,15 @@ func test_a_newer_march_drops_the_hold_and_a_newer_stance_wins() -> void:
 	for r: ActionRequest in _front_draft(s, code, 20.0).orders(repo, s, code):
 		actions.execute(r, s)
 	_deliver(s)
-	var e: Dictionary = s.regiments[code]
-	assert_true(e.has("hold_after"))
+	assert_true(s.regiments[code].hold_after != null)
 	# (a) a plain march delivered mid-way: no front
 	var here := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
 	actions.execute(ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": here.x + 25.0, "y": here.y}), s)
 	_deliver(s)
-	assert_false(e.has("hold_after"))
+	assert_false(s.regiments[code].hold_after != null)
 	_arrive(s, code)
-	assert_eq(String(e["stance"]), "steady")
-	assert_false(e.has("facing_deg"))
+	assert_eq(s.regiments[code].stance, "steady")
+	assert_false(s.regiments[code].holds("facing_deg"))
 	# (b) a newer stance (evade) mid-way: the arrival keeps evade, takes the facing
 	var t := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	t.metrics["treasury"] = 1000.0
@@ -176,19 +174,19 @@ func test_a_newer_march_drops_the_hold_and_a_newer_stance_wins() -> void:
 	actions.execute(ActionRequest.make("ARMY_STANCE", {"regiment": code, "stance": "evade"}), t)
 	_deliver(t)
 	BattleSystem.settle_stances(t)
-	assert_eq(String(t.regiments[code]["stance"]), "evade")
+	assert_eq(t.regiments[code].stance, "evade")
 	_arrive(t, code)
-	assert_eq(String(t.regiments[code]["stance"]), "evade", "the newer stance order wins")
-	assert_eq(int(t.regiments[code]["facing_deg"]), 90, "the facing is taken all the same")
+	assert_eq(t.regiments[code].stance, "evade", "the newer stance order wins")
+	assert_eq(t.regiments[code].facing_deg, 90, "the facing is taken all the same")
 	# (d) a battle's halt drops a parked hold
 	var u := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	u.metrics["treasury"] = 1000.0
 	for r: ActionRequest in _front_draft(u, code, 20.0).orders(repo, u, code):
 		actions.execute(r, u)
 	_deliver(u)
-	assert_true(u.regiments[code].has("hold_after"))
+	assert_true(u.regiments[code].hold_after != null)
 	BattleContacts.halt(u, code)
-	assert_false(u.regiments[code].has("hold_after"))
+	assert_false(u.regiments[code].hold_after != null)
 
 
 func test_a_facing_must_be_a_whole_degree_and_it_all_saves() -> void:
@@ -199,11 +197,11 @@ func test_a_facing_must_be_a_whole_degree_and_it_all_saves() -> void:
 		assert_eq(Msg.key_of(actions.validate(ActionRequest.make("ARMY_STANCE",
 			{"regiment": code, "stance": "hold", "facing": bad}), s)), "order.refused.bad_facing")
 	assert_eq(actions.validate(ActionRequest.make("ARMY_STANCE", {"regiment": code, "stance": "hold", "facing": 359}), s), Msg.ok())
-	s.regiments[code]["facing_deg"] = 90
-	s.regiments[code]["hold_after"] = {"stance": "hold", "facing": 90, "id": 3}
+	Regiment.edit_of(s, code).facing_deg = 90
+	Regiment.edit_of(s, code).hold_after = Regiment.HoldAfter.new("hold", 90, 3)
 	_front_draft(s, code, 20.0)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
-	assert_eq(typeof(back.regiments[code]["facing_deg"]), TYPE_INT)
-	assert_eq(back.regiments[code]["hold_after"], {"stance": "hold", "facing": 90, "id": 3})
-	assert_eq(typeof(back.regiments[code]["hold_after"]["id"]), TYPE_INT)
+	assert_eq(typeof(back.regiments[code].facing_deg), TYPE_INT)
+	assert_eq(back.regiments[code].hold_after.to_dict(), {"stance": "hold", "facing": 90, "id": 3})
+	assert_eq(typeof(back.regiments[code].hold_after.id), TYPE_INT)
 	assert_true(WarDraft.same(back.war_drafts[code], s.war_drafts[code]))

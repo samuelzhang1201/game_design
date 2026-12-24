@@ -40,7 +40,8 @@ func _button(panel: BattleTacticsPanel, unit: Dictionary, tactic: String) -> But
 
 
 func _tactics() -> Dictionary:
-	return session.kernel.state.battles[0].get("tactics", {})
+	var chosen: Variant = session.kernel.state.battles[0].conduct.tactics
+	return chosen if chosen != null else {}
 
 
 func test_to_battle_alone_takes_every_commanders_pick() -> void:

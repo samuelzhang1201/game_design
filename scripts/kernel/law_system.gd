@@ -16,6 +16,126 @@ const PROVINCE_PREFIX := "province:"
 const TOWN_PREFIX := "town:"
 const UNIT_PREFIX := "unit:"
 
+
+## Whether a decree may be sent. The laws screen words a refusal by its `key` (locale
+## law.refusal_<key>): unchanged | cooldown | gold | no_recipient | honour_bound | invalid, "" when
+## it may be sent. `days`: the cooldown's days left, counted as every day count shown is, day-ends
+## with the running day first (the law may change again on the month the cooldown names,
+## `law_cooldown`); 0 for any other.
+class Refusal:
+	extends Answer
+
+	var key := ""
+	var days := 0
+
+
+	static func make(why: Variant, p_key: String, p_days := 0) -> Refusal:
+		var no := Refusal.new()
+		no.error = why
+		no.key = p_key
+		no.days = p_days
+		return no
+
+
+## What a decree would cost and take. The order charges exactly `gold` + `fee`.
+class Quote:
+	extends Refusal
+
+	var couriers := 0
+	## One ordinary fee a courier.
+	var fee := 0
+	## `order_gold`.
+	var gold := 0
+	## The longest ride.
+	var max_days := 0
+
+
+	func _init(why: Refusal) -> void:
+		error = why.error
+		key = why.key
+		days = why.days
+
+
+## An event's change of a law: the value it has now and the one it had.
+class Imposed:
+	extends Answer
+
+	var value := ""
+	var was := ""
+
+
+	func _init(p_value := "", p_was := "") -> void:
+		value = p_value
+		was = p_was
+
+
+	static func refused(why: Variant) -> Imposed:
+		var imposed := Imposed.new()
+		imposed.error = why
+		return imposed
+
+
+## A captor's share of a ransom, in thousandths.
+class CaptorShare:
+	extends Answer
+
+	var permille := 0
+
+
+	func _init(p_permille := 0) -> void:
+		permille = p_permille
+
+
+	static func refused(why: Variant) -> CaptorShare:
+		var share := CaptorShare.new()
+		share.error = why
+		return share
+
+
+## How far the standing decree of a law has got. An undecreed law (decree id 0) is reached
+## everywhere: a place with no entry follows the seeded value.
+class Reach:
+	## Its recipients now, and those whose entry holds it.
+	var total := 0
+	var reached := 0
+	## The scope keys a courier of it still rides for, and the longest ride left (`delivery`).
+	var riding: Array[String] = []
+	var last_days := 0
+	## The scope keys neither reached nor ridden for. Of these, `lost`: a courier set out (`sent`) and
+	## never arrived; `laid_aside`: the house that holds the province laid it aside; `not_sent`: none
+	## set out (a camp or province gained since).
+	var missing: Array[String] = []
+	var lost := 0
+	var laid_aside := 0
+	var not_sent := 0
+	## A recipient kind (province | town | unit) -> [reached, total].
+	var kinds := {}
+
+
+	func count(kind: String, told: bool) -> void:
+		if not kinds.has(kind):
+			kinds[kind] = [0, 0]
+		kinds[kind][1] += 1
+		total += 1
+		if told:
+			kinds[kind][0] += 1
+			reached += 1
+
+
+## A place the standing decree of a law has not reached.
+class Untold:
+	var scope_key := ""
+	var label := ""
+	## The ride its courier has left, -1 for none.
+	var days := -1
+	## No courier rides for it: a decree of the same value sends it again.
+	var lost := false
+	## A courier set out for it (lost and not sent: a place gained since the decree).
+	var sent := false
+	## The house that holds the province lays the king's decrees aside.
+	var laid_aside := false
+
+
 ## Publish the law scopes prepared on an atomic military transaction.
 static func commit_scopes(state: GameState, candidate: GameState) -> void:
 	state.law_in_force = candidate.law_in_force
@@ -27,7 +147,7 @@ static func inherit_unit_scopes(state: GameState, source: String, children: Arra
 	if not state.law_in_force.has(key):
 		return
 	for child: String in children:
-		state.law_in_force[UNIT_PREFIX + child] = state.law_in_force[key].duplicate(true)
+		state.law_in_force[UNIT_PREFIX + child] = state.law_in_force[key].clone()
 
 ## The three laws that mirror a realm-wide metric: law -> metric key. The
 ## metric is the law's initial value and its display mirror.
@@ -62,7 +182,7 @@ static func decreed(repo: DataRepository, state: GameState, law: String) -> Stri
 	if d.is_empty():
 		return ""
 	if state.law_decree.has(law):
-		return String(state.law_decree[law]["value"])
+		return state.law_decree[law].value
 	if state.law_decree.is_empty():
 		return metric_value(law, state, String(d["default"]))
 	return String(d["default"])
@@ -77,81 +197,76 @@ static func value(repo: DataRepository, state: GameState, law: String, scope_cod
 	if d.is_empty():
 		# a hand-built repository with no law tables: the metric
 		return metric_value(law, state, "")
-	var entry := {}
+	var entry: LawVersion = null
 	if String(d["scope"]) == "province":
-		entry = _entry_of(state, PROVINCE_PREFIX + scope_code, law)
+		entry = LawsHeld.at(state, PROVINCE_PREFIX + scope_code, law)
 	else:
 		# A unit camped by a held town follows the newer of the town's entry
 		# and its own (a newer decree it carried in is not forgotten); one
 		# in the field or on the march follows its own.
 		entry = _camp_read(state, ArmyGround.camped_by(repo, state, scope_code), scope_code, law)
-	if not entry.is_empty():
-		return String(entry["value"])
+	if entry != null:
+		return entry.value
 	if state.law_decree.is_empty():
 		return metric_value(law, state, String(d["default"]))
 	return String(d["default"])
 
 ## Snapshot exactly the version received here, never a decree still riding.
-static func received(repo: DataRepository, state: GameState, law: String, code: String) -> Dictionary:
+static func received(repo: DataRepository, state: GameState, law: String, code: String) -> LawVersion:
 	var entry := _camp_read(state, ArmyGround.camped_by(repo, state, code), code, law)
 	if ArmySystem.is_foe(state, code):
 		# Foreign columns have independent received policies; crown decrees do not bind them.
-		entry = (state.foes.get(code, {}).get("received_laws", {}) as Dictionary).get(law, {})
-	return {"value": String(entry.get("value", def(repo, law).get("default", ""))),
-		"decree_id": int(entry.get("decree_id", 0))}
+		var foe: Regiment = state.foes.get(code)
+		entry = foe.received_laws.get(law) if foe != null else null
+	return entry if entry != null else LawVersion.new(String(def(repo, law).get("default", "")))
 
 
 ## The captor follows the division delivered to its own column.
-static func prisoner_share(repo: DataRepository, state: GameState, holder: String) -> Dictionary:
+static func prisoner_share(repo: DataRepository, state: GameState, holder: String) -> CaptorShare:
 	var row := def(repo, "ransom_captor_share")
 	if String(row.get("kind", "")) != "range" or String(row.get("scope", "")) != "camp" \
 			or row.get("values", []) != [0, 1000] or not allowed(repo, "ransom_captor_share", String(row.get("default", ""))):
-		return {"error": Msg.diag("law_system.ransom_share_law_invalid")}
-	var entry := received(repo, state, "ransom_captor_share", holder)
-	if not allowed(repo, "ransom_captor_share", String(entry["value"])):
-		return {"error": Msg.diag("law_system.ransom_share_unlawful", {"value": String(entry["value"])})}
-	return {"permille": int(entry["value"]), "received": entry}
+		return CaptorShare.refused(Msg.diag("law_system.ransom_share_law_invalid"))
+	var told := received(repo, state, "ransom_captor_share", holder).value
+	if not allowed(repo, "ransom_captor_share", told):
+		return CaptorShare.refused(Msg.diag("law_system.ransom_share_unlawful", {"value": told}))
+	return CaptorShare.new(int(told))
 
 
 ## Execution is never a disposition; an accepted ransom protection remains binding.
 ## Msg.ok() when the holder may dispose of `batch` by `kind`, else why not.
-static func prisoner_refusal(repo: DataRepository, state: GameState, batch: Dictionary, kind: String) -> Dictionary:
+static func prisoner_refusal(repo: DataRepository, state: GameState, batch: PrisonerBatch, kind: String) -> Dictionary:
 	if not kind in ["ransom", "exchange", "release"]:
 		return Msg.make("order.refused.prisoner_kind_unavailable")
 	if kind != "ransom":
 		return Msg.ok()
-	if int(batch.get("commoners", 0)) > 0 or int(batch.get("nobles", 0)) <= 0:
+	if batch.commoners > 0 or batch.nobles <= 0:
 		return Msg.make("order.refused.prisoner_ransom_nobles_only")
-	if bool(batch.get("ransom_protected", false)):
+	if batch.ransom_protected:
 		return Msg.ok()
-	var battle_id := BattleSystem.canonical(state, int(batch.get("battle_id", -1)))
+	var battle_id := BattleSystem.canonical(state, batch.battle_id)
 	var battle := BattleSystem.battle_by_id(state, battle_id)
-	if battle.is_empty():
-		battle = state.battle_records.get(str(battle_id), {})
-	var cohort: MilitaryCohort = state.military_cohorts.get(String(batch.get("source_cohort", "")))
+	if battle == null:
+		battle = Battle.from_dict(state.battle_records.get(str(battle_id), {}))
+	var cohort: MilitaryCohort = state.military_cohorts.get(batch.source_cohort)
 	var source := cohort.unit_code if cohort != null else ""
 	if source != "" and BattleRules.binds(battle, "noble_ransom", "allow", state.absolute_day(),
-			[String(batch.get("holder_code", ""))], source):
+			[batch.holder_code], source):
 		return Msg.ok()
-	if String(received(repo, state, "ransom", String(batch.get("holder_code", "")))["value"]) != "ransom":
+	if received(repo, state, "ransom", batch.holder_code).value != "ransom":
 		return Msg.make("order.refused.prisoner_law_forbids_ransom")
 	return Msg.ok()
 
 
-## `law`'s entry in the place `key` ({value, decree_id}), {} for none.
-static func _entry_of(state: GameState, key: String, law: String) -> Dictionary:
-	return (state.law_in_force.get(key, {}) as Dictionary).get(law, {})
-
-
 ## What a unit camped by `town` ("" for none) follows of a camp law: the
 ## entry with the HIGHER decree_id of the town's and its own (the town's on a
-## tie); its own alone out of camp. {} for neither.
-static func _camp_read(state: GameState, town: String, code: String, law: String) -> Dictionary:
-	var own := _entry_of(state, UNIT_PREFIX + code, law)
+## tie); its own alone out of camp. Null for neither.
+static func _camp_read(state: GameState, town: String, code: String, law: String) -> LawVersion:
+	var own := LawsHeld.at(state, UNIT_PREFIX + code, law)
 	if town == "":
 		return own
-	var camp := _entry_of(state, TOWN_PREFIX + town, law)
-	if camp.is_empty() or (not own.is_empty() and int(own["decree_id"]) > int(camp["decree_id"])):
+	var camp := LawsHeld.at(state, TOWN_PREFIX + town, law)
+	if camp == null or (own != null and own.decree_id > camp.decree_id):
 		return own
 	return camp
 
@@ -165,11 +280,8 @@ static func _take_camp(repo: DataRepository, state: GameState, code: String, tow
 		if String(repo.laws[law]["scope"]) != "camp":
 			continue
 		var read := _camp_read(state, town, code, law)
-		if read.is_empty() or read == _entry_of(state, UNIT_PREFIX + code, law):
-			continue
-		var here: Dictionary = state.law_in_force.get(UNIT_PREFIX + code, {})
-		here[law] = read.duplicate()
-		state.law_in_force[UNIT_PREFIX + code] = here
+		if read != null and not read.same_as(LawsHeld.at(state, UNIT_PREFIX + code, law)):
+			LawsHeld.follow(state, UNIT_PREFIX + code, law, read.clone())
 
 
 ## A unit has settled into a camp (ArmyGround.settle, take_seat): it takes,
@@ -183,9 +295,9 @@ static func on_settle(repo: DataRepository, state: GameState, code: String) -> v
 ## cleared — its march order already stands): what it read there becomes its
 ## own entry, so it marches on under the same laws.
 static func on_leave(repo: DataRepository, state: GameState, code: String) -> void:
-	var entry: Dictionary = state.regiments.get(code, {})
+	var entry: Regiment = state.regiments.get(code)
 	var reg := Units.row(repo, code, state)
-	var town := String(entry.get("camp_town", ""))
+	var town := entry.camp_town if entry != null else ""
 	if town == "" or reg.is_empty() or not ArmyGround.holds(repo, state, String(reg["kingdom_code"]), town):
 		return
 	_take_camp(repo, state, code, town)
@@ -234,7 +346,7 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 			var codes := state.regiments.keys()
 			codes.sort()
 			for c in codes:
-				if String((state.regiments[c] as Dictionary).get("camp_town", "")) == town \
+				if state.regiments[c].camp_town == town \
 						and _realm_land(repo, state, String(c)):
 					_take_camp(repo, state, String(c), town)
 			state.law_in_force.erase(key)
@@ -284,24 +396,23 @@ static func weighted_number(repo: DataRepository, state: GameState, law: String)
 ## following the decree. Military laws start with no in-force entry; every
 ## unit reads the default.
 static func seed(repo: DataRepository, state: GameState) -> void:
-	state.law_decree = {}
-	state.law_in_force = {}
+	state.law_decree.clear()
+	state.law_in_force.clear()
 	state.law_cooldown = {}
 	for law: String in repo.law_order:
-		state.law_decree[law] = {"value": metric_value(law, state, String(repo.laws[law]["default"])),
-			"decree_id": 0, "day": 0}
+		state.law_decree[law] = LawDecree.new(metric_value(law, state, String(repo.laws[law]["default"])))
 	for code: String in state.foes:
-		var received_laws := {}
+		var received_laws: Dictionary[String, LawVersion] = {}
 		for law: String in repo.law_order:
 			if String(repo.laws[law]["scope"]) == "camp":
-				received_laws[law] = {"value": String(repo.laws[law]["default"]), "decree_id": 0}
-		state.foes[code]["received_laws"] = received_laws
+				received_laws[law] = LawVersion.new(String(repo.laws[law]["default"]))
+		Regiment.edit_of(state, code).received_laws = received_laws
 	for code: String in MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm")):
-		var entry := {}
+		var entry: Dictionary[String, LawVersion] = {}
 		for law: String in repo.law_order:
 			if String(repo.laws[law]["scope"]) == "province":
-				entry[law] = {"value": String(state.law_decree[law]["value"]), "decree_id": 0}
-		state.law_in_force[PROVINCE_PREFIX + code] = entry
+				entry[law] = LawVersion.new(state.law_decree[law].value)
+		state.law_in_force[PROVINCE_PREFIX + code] = LawsHeld.new(entry)
 
 ## Seed only a state that has no laws yet (the kernel's load_campaign: a save from
 ## before the laws; its decreed values come from the metrics).
@@ -421,20 +532,15 @@ static func recipients(repo: DataRepository, state: GameState, law: String, only
 				"to_px": _town_px(repo, town)})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["scope_key"]) < String(b["scope_key"]))
 	if only_missing:
-		var missing: Array = _tally(repo, state, law)["missing"]
+		var missing := _tally(repo, state, law).missing
 		out = out.filter(func(r: Dictionary) -> bool: return String(r["scope_key"]) in missing)
 	return out
-
-
-## The decree's id now (0: never decreed since the reign began).
-static func _decree_id(state: GameState, law: String) -> int:
-	return int((state.law_decree.get(law, {}) as Dictionary).get("decree_id", 0))
 
 
 ## Whether a decree of `value` re-sends the standing decree: the same
 ## value, with places it has not reached and no courier riding for.
 static func _resend(repo: DataRepository, state: GameState, law: String, val: String) -> bool:
-	return decreed(repo, state, law) == val and not (_tally(repo, state, law)["missing"] as Array).is_empty()
+	return decreed(repo, state, law) == val and not _tally(repo, state, law).missing.is_empty()
 
 
 ## Gold the law's own cost ops take, as a positive number.
@@ -466,40 +572,32 @@ static func is_resend(repo: DataRepository, state: GameState, law: String, val: 
 ## (Msg.ok() when it may be sent). ActionSystem's LAW_SET validation (the
 ## model and the news bar read its words).
 static func refusal(repo: DataRepository, state: GameState, law: String, val: String) -> Dictionary:
-	return refusal_of(repo, state, law, val)["message"]
+	return refusal_of(repo, state, law, val).error
 
 
-## The refusal as {message: `refusal`'s message, key: unchanged | cooldown |
-## gold | no_recipient | honour_bound | invalid ("" when it may be sent), days:
-## the cooldown's days left (0 for any other)}. The laws screen words a key
-## as locale law.refusal_<key>; a cooldown's days count day-ends, the running
-## day first, as every day count shown (the law may change again on the month
-## the cooldown names, `law_cooldown`).
-static func refusal_of(repo: DataRepository, state: GameState, law: String, val: String) -> Dictionary:
+## The same refusal with its key and its days.
+static func refusal_of(repo: DataRepository, state: GameState, law: String, val: String) -> Refusal:
 	val = canonical(repo, law, val)
 	var d := def(repo, law)
 	if d.is_empty():
-		return {"message": Msg.make("order.refused.law_unknown", {"law_id": law}), "key": "invalid", "days": 0}
+		return Refusal.make(Msg.make("order.refused.law_unknown", {"law_id": law}), "invalid")
 	if not allowed(repo, law, val):
-		return {"message": Msg.make("order.refused.law_bad_value", {"value": val, "law_label": law}),
-			"key": "invalid", "days": 0}
+		return Refusal.make(Msg.make("order.refused.law_bad_value", {"value": val, "law_label": law}), "invalid")
 	if _honour_bound(repo, state, law, val):
-		return {"message": Msg.make("law.refusal_honour_bound"), "key": "honour_bound", "days": 0}
+		return Refusal.make(Msg.make("law.refusal_honour_bound"), "honour_bound")
 	var resend := _resend(repo, state, law, val)
 	if decreed(repo, state, law) == val and not resend:
-		return {"message": Msg.make("order.refused.law_unchanged", {"law_label": law, "value_word_lower": val}),
-			"key": "unchanged", "days": 0}
+		return Refusal.make(Msg.make("order.refused.law_unchanged", {"law_label": law, "value_word_lower": val}), "unchanged")
 	var until := int(state.law_cooldown.get(law, 0))
 	if not resend and until > state.tick:
 		var days := (until - state.tick - 1) * Calendar.DAYS_PER_TICK + Calendar.DAYS_PER_TICK - state.day + 1
-		return {"message": Msg.make("order.refused.law_cooldown", {"law_label": law, "tick": until}),
-			"key": "cooldown", "days": days}
+		return Refusal.make(Msg.make("order.refused.law_cooldown", {"law_label": law, "tick": until}), "cooldown", days)
 	var n := recipients(repo, state, law, resend).size()
 	if n == 0:
-		return {"message": Msg.make("order.refused.law_no_recipient"), "key": "no_recipient", "days": 0}
+		return Refusal.make(Msg.make("order.refused.law_no_recipient"), "no_recipient")
 	if float(state.metrics.get("treasury", 0.0)) < float(order_gold(repo, law, resend) + n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)):
-		return {"message": Msg.make("order.refused.law_no_gold"), "key": "gold", "days": 0}
-	return {"message": Msg.ok(), "key": "", "days": 0}
+		return Refusal.make(Msg.make("order.refused.law_no_gold"), "gold")
+	return Refusal.new()
 
 
 ## Whether the player's realm, at a tier carrying the `honour_bound` flag, may
@@ -510,27 +608,21 @@ static func _honour_bound(repo: DataRepository, state: GameState, law: String, v
 	return DevelopmentSystem.flag(repo, state, repo.resolve_realm("player_realm"), "honour_bound")
 
 
-## What a decree would cost and take, for the screen: {couriers, fee
-## (one ordinary fee a courier), gold (order_gold), max_days (the longest
-## ride), refusal (`refusal`'s message), refusal_key and wait_days
-## (`refusal_of`'s key and days)}. ActionSystem charges exactly gold + fee.
-## An unchanged value (the decree's own, nothing missing — most rows of the
-## screen) is refused before any ride is worked out: zeros, the same shape.
-static func preview(repo: DataRepository, state: GameState, law: String, val: String) -> Dictionary:
+## What a decree would cost and take, for the screen. An unchanged value (the decree's own,
+## nothing missing — most rows of the screen) is refused before any ride is worked out: zeros.
+static func preview(repo: DataRepository, state: GameState, law: String, val: String) -> Quote:
 	val = canonical(repo, law, val)
-	var no := refusal_of(repo, state, law, val)
-	var why: Dictionary = no["message"]
-	if def(repo, law).is_empty() or not allowed(repo, law, val) or String(no["key"]) == "unchanged":
-		return {"couriers": 0, "fee": 0, "gold": 0, "max_days": 0, "refusal": why,
-			"refusal_key": String(no["key"]), "wait_days": 0}
+	var quote := Quote.new(refusal_of(repo, state, law, val))
+	if quote.key in ["invalid", "unchanged"]:
+		return quote
 	var resend := _resend(repo, state, law, val)
 	var to := recipients(repo, state, law, resend)
-	var longest := 0
+	quote.couriers = to.size()
+	quote.fee = to.size() * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)
+	quote.gold = order_gold(repo, law, resend)
 	for r: Dictionary in to:
-		longest = maxi(longest, CourierSystem.eta_days_to(repo, state, CourierSystem.ORDINARY, r["to_px"]))
-	return {"couriers": to.size(), "fee": to.size() * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY),
-		"gold": order_gold(repo, law, resend), "max_days": longest, "refusal": why,
-		"refusal_key": String(no["key"]), "wait_days": int(no["days"])}
+		quote.max_days = maxi(quote.max_days, CourierSystem.eta_days_to(repo, state, CourierSystem.ORDINARY, r["to_px"]))
+	return quote
 
 
 ## Decree `law` to `value` (validated by the caller): a new value is a new
@@ -546,24 +638,22 @@ static func decree(repo: DataRepository, state: GameState, law: String, val: Str
 	var to := recipients(repo, state, law, resend)
 	if not resend:
 		var raised := as_number(repo, law, val) > as_number(repo, law, decreed(repo, state, law))
-		state.law_decree[law] = {"value": val, "decree_id": _decree_id(state, law) + 1,
-			"day": state.absolute_day(), "sent": []}
+		state.law_decree[law] = LawDecree.new(val, LawDecree.id_of(state, law) + 1, state.absolute_day())
 		var cd := int(def(repo, law).get("cooldown_ticks", 0))
 		if cd > 0:
 			state.law_cooldown[law] = state.tick + cd
 		_mirror(state, law, val)
 		# what TriggerDsl's action_since=LAW_<law> and LAW_<law>_raised read (an
 		# event that follows a decree, data/story/events.csv)
-		state.event_state["last_action_tick"]["LAW_" + law] = state.tick
+		var story := EventState.edit_of(state)
+		story.note_action("LAW_" + law, state.tick)
 		if raised:
-			state.event_state["last_action_tick"]["LAW_%s_raised" % law] = state.tick
-	var id := _decree_id(state, law)
-	var keys: Array = (state.law_decree[law] as Dictionary).get("sent", [])
+			story.note_action("LAW_%s_raised" % law, state.tick)
+	var id := LawDecree.id_of(state, law)
+	var places: Array[String] = []
 	for r: Dictionary in to:
-		if not String(r["scope_key"]) in keys:
-			keys.append(String(r["scope_key"]))
-	keys.sort()
-	state.law_decree[law]["sent"] = keys
+		places.append(String(r["scope_key"]))
+	LawDecree.send(state, law, places)
 	var sent: Array = []
 	for r: Dictionary in to:
 		var order := {"action_code": ACTION, "law": law, "value": val, "decree_id": id,
@@ -597,16 +687,16 @@ static func close_rides(repo: DataRepository, state: GameState, events: Array) -
 		if not e.has("law") or String(e["type"]) == "slow":
 			continue
 		var law := String(e["law"])
-		if seen.has(law) or int(e.get("decree_id", -1)) != _decree_id(state, law):
+		if seen.has(law) or int(e.get("decree_id", -1)) != LawDecree.id_of(state, law):
 			continue
 		seen[law] = true
 		if not _riders(state, law).is_empty():
 			continue
 		var t := _tally(repo, state, law)
-		var days := state.absolute_day() - int((state.law_decree[law] as Dictionary).get("day", 0)) + 1
-		e["reach"] = {"reached": int(t["reached"]), "total": int(t["total"]), "days": days}
-		MissiveLog.add(repo, state, MissiveWriter.law_reach(repo, state, law, int(t["reached"]),
-			int(t["total"]), days))
+		var days := state.absolute_day() - state.law_decree[law].day + 1
+		e["reach"] = {"reached": t.reached, "total": t.total, "days": days}
+		MissiveLog.add(repo, state, MissiveWriter.law_reach(repo, state, law, t.reached,
+			t.total, days))
 
 
 ## The metric a law mirrors, set to the decreed value.
@@ -620,12 +710,11 @@ static func _mirror(state: GameState, law: String, val: String) -> void:
 ## so it is a new decree (riding couriers of the old one arrive stale) that
 ## every place it would be sent to follows at once. `raw` is one of the law's
 ## values or, for a range law, a signed step ("+1", "-2") clamped to its
-## range. No cooldown and no stamp: it is no order of the crown's. Returns
-## {law, value, was} or {error}.
-static func impose(repo: DataRepository, state: GameState, law: String, raw: String) -> Dictionary:
+## range. No cooldown and no stamp: it is no order of the crown's.
+static func impose(repo: DataRepository, state: GameState, law: String, raw: String) -> Imposed:
 	var d := def(repo, law)
 	if d.is_empty():
-		return {"error": Msg.diag("law_system.no_such_law", {"law_code": law})}
+		return Imposed.refused(Msg.diag("law_system.no_such_law", {"law_code": law}))
 	var was := decreed(repo, state, law)
 	var text := raw.strip_edges()
 	if String(d["kind"]) == "range" and (text.begins_with("+") or text.begins_with("-")) \
@@ -633,17 +722,14 @@ static func impose(repo: DataRepository, state: GameState, law: String, raw: Str
 		text = str(clampi(int(was) + int(text), int(d["values"][0]), int(d["values"][1])))
 	text = canonical(repo, law, text)
 	if not allowed(repo, law, text):
-		return {"error": Msg.diag("law_system.not_a_value", {"value": text, "law_code": law})}
+		return Imposed.refused(Msg.diag("law_system.not_a_value", {"value": text, "law_code": law}))
 	var to := recipients(repo, state, law)
-	var id := _decree_id(state, law) + 1
-	state.law_decree[law] = {"value": text, "decree_id": id, "day": state.absolute_day()}
+	var id := LawDecree.id_of(state, law) + 1
+	state.law_decree[law] = LawDecree.new(text, id, state.absolute_day())
 	_mirror(state, law, text)
 	for r: Dictionary in to:
-		var key := String(r["scope_key"])
-		var here: Dictionary = state.law_in_force.get(key, {})
-		here[law] = {"value": text, "decree_id": id}
-		state.law_in_force[key] = here
-	return {"law": law, "value": text, "was": was}
+		LawsHeld.follow(state, String(r["scope_key"]), law, LawVersion.new(text, id))
+	return Imposed.new(text, was)
 
 
 ## A law courier arrives (CourierSystem.deliver): his place's entry takes
@@ -668,47 +754,33 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 		if not has_camp(repo, state, key.trim_prefix(TOWN_PREFIX)):
 			ev["type"] = "lost"
 			return ev
-	var here: Dictionary = state.law_in_force.get(key, {})
-	var id := int(order["decree_id"])
-	var val := String(order["value"])
-	if here.has(law):
-		var was: Dictionary = here[law]
-		if int(was["decree_id"]) > id or (int(was["decree_id"]) == id and String(was["value"]) == val):
-			ev["type"] = "stale"
-			return ev
+	var version := LawVersion.new(String(order["value"]), int(order["decree_id"]))
+	var was := LawsHeld.at(state, key, law)
+	if was != null and (was.decree_id > version.decree_id or was.same_as(version)):
+		ev["type"] = "stale"
+		return ev
 	# what the province followed until now (its entry, else the default)
 	var before := LawSystem.value(repo, state, law, key.trim_prefix(PROVINCE_PREFIX)) \
 		if key.begins_with(PROVINCE_PREFIX) else ""
-	here[law] = {"value": val, "decree_id": id}
-	state.law_in_force[key] = here
+	LawsHeld.follow(state, key, law, version)
 	# the one-shots: paid here, once, only on a real change of value
 	if key.begins_with(PROVINCE_PREFIX):
-		LawEffects.apply_lines(repo, state, LawEffects.once_lines(repo, state, law, before, val,
+		LawEffects.apply_lines(repo, state, LawEffects.once_lines(repo, state, law, before, version.value,
 			key.trim_prefix(PROVINCE_PREFIX)))
 	return ev
 
 
-## How far the standing decree of `law` has got: {total: its recipients
-## now, reached: those whose entry holds it, riding: those a courier of it
-## still rides for, last_days: the longest ride left, missing: the scope keys
-## neither reached nor ridden for, of which lost: those a courier set out for
-## (`sent`) and never reached, laid_aside: those whose house laid it aside, not_sent: those none set out for (a camp or
-## province gained since); kinds: recipient kind (province |
-## town | unit) -> {reached, total}, the screen's "camps and units in the
-## field"}. An undecreed law (decree id 0) is reached everywhere: a place with
-## no entry follows the seeded value.
-static func delivery(repo: DataRepository, state: GameState, law: String) -> Dictionary:
+## How far the standing decree of `law` has got, the longest ride left with it.
+static func delivery(repo: DataRepository, state: GameState, law: String) -> Reach:
 	var out := _tally(repo, state, law)
-	var last := 0
 	for c: Dictionary in _riders(state, law):
-		last = maxi(last, CourierSystem.days_left(repo, state, c))
-	out["last_days"] = last
+		out.last_days = maxi(out.last_days, CourierSystem.days_left(repo, state, c))
 	return out
 
 
 ## The couriers of the standing decree of `law` still on the road.
 static func _riders(state: GameState, law: String) -> Array:
-	var id := _decree_id(state, law)
+	var id := LawDecree.id_of(state, law)
 	var out: Array = []
 	for c: Dictionary in state.couriers:
 		var sent_to: Array = [{"target": c.get("target", ""), "orders": CourierSystem.orders_of(c)}]
@@ -727,28 +799,29 @@ static func _riders(state: GameState, law: String) -> Array:
 	return out
 
 
-## The places the standing decree of `law` has not reached (the laws
-## screen's list), sorted by scope key: each {scope_key, label, days: the
-## ride its courier has left (-1 for none), lost: no courier rides for it — a
-## decree of the same value sends it again —, laid_aside: the house that holds
-## the province lays the king's decrees aside, and sent: a courier set out
-## for it (lost and not sent: a place gained since the decree)}.
-static func untold(repo: DataRepository, state: GameState, law: String) -> Array:
+## The places the standing decree of `law` has not reached (the laws screen's list), sorted by
+## scope key.
+static func untold(repo: DataRepository, state: GameState, law: String) -> Array[Untold]:
 	var days := {}
 	for c: Dictionary in _riders(state, law):
 		var key := String(CourierSystem.first_order(c)["scope_key"])
 		var left := CourierSystem.days_left(repo, state, c)
 		days[key] = mini(left, int(days[key])) if days.has(key) else left
 	var t := _tally(repo, state, law)
-	var keys: Array = (t["riding_keys"] as Array) + (t["missing"] as Array)
+	var keys := t.riding.duplicate()
+	keys.append_array(t.missing)
 	keys.sort()
 	var sent := _sent(state, law)
-	var out: Array = []
-	for k in keys:
-		var key := String(k)
-		out.append({"scope_key": key, "label": place_label(repo, state, key),
-			"days": int(days.get(key, -1)), "lost": not days.has(key), "sent": sent.has(key),
-			"laid_aside": not days.has(key) and sent.has(key) and __lays_aside(repo, state, key)})
+	var out: Array[Untold] = []
+	for key in keys:
+		var place := Untold.new()
+		place.scope_key = key
+		place.label = place_label(repo, state, key)
+		place.days = int(days.get(key, -1))
+		place.lost = not days.has(key)
+		place.sent = sent.has(key)
+		place.laid_aside = place.lost and place.sent and __lays_aside(repo, state, key)
+		out.append(place)
 	return out
 
 
@@ -759,8 +832,9 @@ static func __lays_aside(repo: DataRepository, state: GameState, key: String) ->
 
 ## The places a courier of the standing decree of `law` set out for (an
 ## event's decree, or a save from before `sent` was kept: none).
-static func _sent(state: GameState, law: String) -> Array:
-	return (state.law_decree.get(law, {}) as Dictionary).get("sent", [])
+static func _sent(state: GameState, law: String) -> Array[String]:
+	var none: Array[String] = []
+	return state.law_decree[law].sent if state.law_decree.has(law) else none
 
 
 ## The realm's land units by the held town they camp by: town -> codes, in
@@ -787,43 +861,39 @@ static func _camp_told(state: GameState, town: String, codes: Array, law: String
 		return false
 	for code: String in codes:
 		var read := _camp_read(state, town, code, law)
-		if read.is_empty() or int(read["decree_id"]) < id:
+		if read == null or read.decree_id < id:
 			return false
 	return true
 
 
-## `delivery` without the days (no ride is reckoned): the counts, missing,
-## the kinds, and riding_keys (the places a courier still rides for).
-static func _tally(repo: DataRepository, state: GameState, law: String) -> Dictionary:
-	var id := _decree_id(state, law)
+## `delivery` without the days: no ride is reckoned.
+static func _tally(repo: DataRepository, state: GameState, law: String) -> Reach:
+	var id := LawDecree.id_of(state, law)
 	var riding := {}
 	for c: Dictionary in _riders(state, law):
 		riding[String(CourierSystem.first_order(c)["scope_key"])] = true
-	var total := 0
-	var reached := 0
-	var on_road: Array = []
-	var missing: Array = []
-	var kinds := {}
+	var out := Reach.new()
 	var campers := _campers(repo, state) if String(def(repo, law).get("scope", "")) == "camp" else {}
 	for r: Dictionary in recipients(repo, state, law):
 		var key := String(r["scope_key"])
 		var kind := String(r["kind"])
-		if not kinds.has(kind):
-			kinds[kind] = {"reached": 0, "total": 0}
-		kinds[kind]["total"] = int(kinds[kind]["total"]) + 1
-		total += 1
-		var entry: Dictionary = (state.law_in_force.get(key, {}) as Dictionary).get(law, {})
-		if id == 0 or (not entry.is_empty() and int(entry["decree_id"]) >= id) \
+		var entry := LawsHeld.at(state, key, law)
+		var told := id == 0 or (entry != null and entry.decree_id >= id) \
 				or (kind == "town" and _camp_told(state, key.trim_prefix(TOWN_PREFIX),
-					campers.get(key.trim_prefix(TOWN_PREFIX), []), law, id)):
-			reached += 1
-			kinds[kind]["reached"] = int(kinds[kind]["reached"]) + 1
-		elif riding.has(key):
-			on_road.append(key)
+					campers.get(key.trim_prefix(TOWN_PREFIX), []), law, id))
+		out.count(kind, told)
+		if told:
+			continue
+		if riding.has(key):
+			out.riding.append(key)
 		else:
-			missing.append(key)
+			out.missing.append(key)
 	var sent := _sent(state, law)
-	var told := missing.filter(func(k: String) -> bool: return sent.has(k))
-	var aside := told.filter(func(k: String) -> bool: return __lays_aside(repo, state, k)).size()
-	return {"total": total, "reached": reached, "riding": on_road.size(), "lost": told.size() - aside,
-		"laid_aside": aside, "not_sent": missing.size() - told.size(), "missing": missing, "kinds": kinds, "riding_keys": on_road}
+	for key in out.missing:
+		if not sent.has(key):
+			out.not_sent += 1
+		elif __lays_aside(repo, state, key):
+			out.laid_aside += 1
+		else:
+			out.lost += 1
+	return out

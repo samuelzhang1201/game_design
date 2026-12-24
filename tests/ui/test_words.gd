@@ -94,7 +94,7 @@ const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "o
 	"battle.envoys.opening.", "battle.envoys.agreed.", "battle.envoys.parted.", "battle.envoys.answer.", "battle.envoys.follows.", "battle.envoys.price.",
 	"ui.recruit.status.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
 	"army.terrain.", "battle.outcome.", "battle.phase.", "supply.line.", "development.axis.", "battle.policy.", "battle.warrant_status.", "prisoner.status.", "card.king.travel.", "ui.settings.quality.", "ui.settings.daylight.",
-	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "ui.skill.", "ui.skill_short.",
+	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "map.province_form.", "map.realm_form.", "ui.skill.", "ui.skill_short.",
 	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.", "aid.occasion.", "ui.talk.opinion_word.", "ui.talk.costs_from.", "hazard.label.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_", "battle.duel.fate.", "battle.duel.worst.", "battle.duel.odds.",
 	"battle.tactic.name.", "battle.tactic.about.", "battle.tactic.foe.", "ui.battle.tactics."]
@@ -450,6 +450,10 @@ func test_every_code_word_is_in_the_table() -> void:
 		for word: Array in [["map.town_group.", burg.get("group", "")], ["map.town_type.", burg.get("type", "")]]:
 			if String(word[1]) != "" and not want.has(String(word[0]) + String(word[1]).to_lower()):
 				want.append(String(word[0]) + String(word[1]).to_lower())
+	for prov: Dictionary in repo.provinces.values():
+		want.append(Msg.key_of(MapObjects.province_title(prov)))
+	for realm: Dictionary in repo.kingdoms.values():
+		want.append(Msg.key_of(MapObjects.realm_title(realm)))
 	for sk: String in CharacterFactory.SKILLS:
 		want.append_array(["ui.skill." + sk, "ui.skill_short." + sk])
 	for tab: String in SpeakerDossier.TAB_NAMES:
@@ -469,6 +473,23 @@ func test_every_code_word_is_in_the_table() -> void:
 		want.append("intel.wealth." + tier)
 	var table := _table()
 	assert_eq(want.filter(func(k: String) -> bool: return not table.has(k)), [], "codes with no words")
+
+
+## A province's and a realm's title reads in English as the map pack writes it, and in
+## Chinese keeps the name and nothing else in Latin letters.
+func test_a_province_and_a_realm_are_titled_in_the_players_language() -> void:
+	for prov: Dictionary in repo.provinces.values():
+		assert_eq(Words.text(repo, null, MapObjects.province_title(prov)), String(prov["full_name"]))
+	for realm: Dictionary in repo.kingdoms.values():
+		assert_eq(Words.text(repo, null, MapObjects.realm_title(realm)), String(realm["full_name"]))
+	TranslationServer.set_locale("zh")
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	for prov: Dictionary in repo.provinces.values():
+		var said := Words.text(repo, null, MapObjects.province_title(prov))
+		assert_string_starts_with(said, String(prov["label"]))
+		assert_null(latin.search(said.trim_prefix(String(prov["label"]))), said)
+	for realm: Dictionary in repo.kingdoms.values():
+		assert_null(latin.search(Words.text(repo, null, MapObjects.realm_title(realm)).trim_prefix(String(realm["label"]))))
 
 
 ## Every diplomatic stance the data uses has its words (Intel.STANCE_WORDS):
@@ -634,8 +655,8 @@ func test_campaign_messages_word_their_detail() -> void:
 		"Cannot restore the army's personnel: No saved realm found.")
 	assert_eq(CampaignMessages.text(repo, null, Kernel.Result.CAMPAIGN_INVALID, "a raw reason"),
 		"This reign cannot begin: a raw reason")
-	assert_eq(Words.text(repo, null, CampaignMessages.day_stopped(Msg.make("campaign.invalid_organization"))),
-		"The day's resolution stopped: invalid organization")
+	assert_eq(Words.text(repo, null, CampaignMessages.day_stopped(Msg.make("campaign.no_save"))),
+		"The day's resolution stopped: No saved realm found.")
 
 
 ## A developer diagnostic (Msg.diag) is its code and its params as

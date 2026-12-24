@@ -51,7 +51,7 @@ func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() 
 	state.day_resolution["phase"] = "battles"
 	state.day_resolution["journal"]["battles"] = [{"kind": "round", "battle_id": 99}]
 	var journal := state.day_resolution.duplicate(true)
-	var before_foes := state.foes.duplicate(true)
+	var before_foes := StateRecord.save_table(state.foes)
 	var path := "user://battle_deployment_load_test.json"
 	assert_true(SaveLoad.save_game(state, path))
 	var loaded: Kernel.Result = session.run(&"load_campaign", [path])
@@ -63,7 +63,7 @@ func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() 
 	assert_eq(SiegeSystem.record_of(session.kernel.state, host).days, 4)
 	assert_false(SiegeSystem.record_of(session.kernel.state, host).assault)
 	assert_true(SiegeSystem.record_of(session.kernel.state, host).assault_due)
-	assert_eq(session.kernel.state.foes, before_foes, "loading does not move or feed columns")
+	assert_eq(StateRecord.save_table(session.kernel.state.foes), before_foes, "loading does not move or feed columns")
 	assert_eq(session.kernel.state.day_resolution, journal, "completed daily work is not replayed")
 	assert_eq(session.kernel.state.day, state.day)
 	assert_true(session.run(&"save_campaign", [path, session.clock.resume_speed]))
@@ -99,15 +99,16 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 			preload("res://tests/invasion_play.gd").place(session.kernel.data, st, code, at + Vector2i(140, 0), ArmySystem.ORDER_STANDBY))
 	session.fixture(func(st: GameState) -> void: BattleContacts.detect_contacts(session.kernel.data, st))
 	session.fixture(func(st: GameState) -> void:
-		st.battles[0]["actions"] = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
-		for entry: Dictionary in st.regiments.values() + st.foes.values():
-			entry["morale"] = 80
-			entry["supplies"] = 10000)
-	var battle: Dictionary = session.kernel.state.battles[0]
-	var defender := String(battle["def"][0])
+		st.battles[0].conduct.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+		for code: String in st.regiments.keys() + st.foes.keys():
+			var entry := Regiment.edit_of(st, code)
+			entry.morale = 80
+			entry.supplies = 10000)
+	var battle: Battle = session.kernel.state.battles[0]
+	var defender := String(battle.def[0])
 	var cohort := String(session.kernel.state.military_rosters[defender]["cohort_ids"][0])
 	session.fixture(func(s: GameState) -> void: s.military_cohorts[cohort]["source_population_field"] = "invalid")
-	var attacker := String(battle["att"][0])
+	var attacker := String(battle.att[0])
 	# This injected write failure needs melee damage, independent of ranged reach.
 	var fit := ArmySystem.fit_count(session.kernel.data, session.kernel.state, attacker)
 	for arm: String in session.kernel.data.world_table("military", "unit_types"):
@@ -115,13 +116,13 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	session.fixture(func(s: GameState) -> void: s.army_roster[attacker]["infantry"] = str(fit))
 	session.fixture(func(st: GameState) -> void: BattleDeployment.deploy_day(session.kernel.data, st, battle))
 	assert_false(BattleEngagement.pairs(session.kernel.data, session.kernel.state, battle).is_empty(), "the two fight today")
-	var food := int(Units.record(session.kernel.state, attacker)["supplies"])
+	var food := Units.record(session.kernel.state, attacker).supplies
 	session.fixture(func(s: GameState) -> void: s.day_resolution = DayResolution.begin(session.kernel.state.absolute_day(), false))
 	session.fixture(func(s: GameState) -> void: s.day_resolution["phase"] = "FIXED_TACTICAL_SUBSTEPS")
 	session.fixture(func(s: GameState) -> void: s.day_resolution["phase_cursor"] = DayResolution.PHASES.find("FIXED_TACTICAL_SUBSTEPS"))
 	session.fixture(func(s: GameState) -> void: s.day_resolution["battle_step"] = "fighting")
-	session.fixture(func(s: GameState) -> void: s.day_resolution["battle_ids"] = [int(battle["id"])])
-	session.fixture(func(s: GameState) -> void: s.day_resolution["acknowledged_encounters"] = [int(battle["id"])])
+	session.fixture(func(s: GameState) -> void: s.day_resolution["battle_ids"] = [int(battle.id)])
+	session.fixture(func(s: GameState) -> void: s.day_resolution["acknowledged_encounters"] = [int(battle.id)])
 	assert_true(DayResolution.incompatibility_reason(session.kernel.state.day_resolution).is_empty(), "the fixture must reach personnel validation")
 	session.clock.set_speed(4)
 	var day := session.kernel.state.absolute_day()
@@ -130,8 +131,8 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	assert_eq(session.clock.speed, 0)
 	assert_eq(session.kernel.state.absolute_day(), day)
 	assert_eq(int(session.kernel.state.day_resolution.get("battle_index", -1)), 0)
-	assert_eq(int(battle["rounds"]), 0)
-	assert_eq(int(Units.record(session.kernel.state, attacker)["supplies"]), food)
+	assert_eq(int(battle.rounds), 0)
+	assert_eq(Units.record(session.kernel.state, attacker).supplies, food)
 	assert_false(Msg.is_blank(out.error))
 
 func test_failed_legacy_personnel_import_does_not_replace_current_reign() -> void:

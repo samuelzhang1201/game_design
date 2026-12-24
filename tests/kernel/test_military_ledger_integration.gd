@@ -43,18 +43,18 @@ func test_battle_retains_general_then_replaces_an_incapacitated_one() -> void:
 	var state := SuiteData.campaign(repo, 42)
 	var codes: Array = state.regiments.keys()
 	codes.sort()
-	var battle := {"att": [codes[0]], "def": [], "commanders": {}}
+	var battle := Battle.from_dict({"att": [codes[0]], "def": [], "commanders": {}})
 	assert_false(BattleCommand.update_battle(repo, state, battle).has("error"))
-	var incumbent := String(battle.commanders.att)
+	var incumbent := String(battle.conduct.commanders.att)
 	assert_ne(incumbent, "")
 	battle.att.append(codes[1])
 	assert_false(BattleCommand.update_battle(repo, state, battle).has("error"))
-	assert_eq(battle.commanders.att, incumbent)
+	assert_eq(battle.conduct.commanders.att, incumbent)
 	var incumbent_cohort := String(state.military_rosters[codes[0]].commander_cohort_id)
-	assert_false(MilitaryRoster.transition(repo, state, "general:captured", [
-		MenMove.OfCohort.new(incumbent_cohort, "fit", "captured_current", 1)], "General captured in battle").has("error"))
+	assert_true(MilitaryRoster.transition(repo, state, "general:captured", [
+		MenMove.OfCohort.new(incumbent_cohort, "fit", "captured_current", 1)], "General captured in battle").is_ok())
 	assert_false(BattleCommand.update_battle(repo, state, battle).has("error"))
-	assert_ne(battle.commanders.att, incumbent)
+	assert_ne(battle.conduct.commanders.att, incumbent)
 
 func test_battle_round_failure_leaves_both_sides_and_morale_unchanged() -> void:
 	var repo := SuiteData.repo()
@@ -87,14 +87,14 @@ func test_delivered_march_waits_for_a_valid_commander() -> void:
 	var named := ""
 	for id: String in roster.cohort_ids:
 		if state.military_cohorts[id].person_id == person: named = id
-	assert_false(MilitaryRoster.transition(repo, state, "commander-hurt", [
-		MenMove.OfCohort.new(named, "fit", "wounded", 1)], "commander wounded").has("error"))
-	var before: Dictionary = state.regiments[code].duplicate(true)
+	assert_true(MilitaryRoster.transition(repo, state, "commander-hurt", [
+		MenMove.OfCohort.new(named, "fit", "wounded", 1)], "commander wounded").is_ok())
+	var before: Dictionary = state.regiments[code].to_dict()
 	var courier := {"target": code, "id": 999}
 	var order := {"action_code": "ARMY_MARCH", "dest_x_m": 12345, "dest_y_m": 67890}
 	var result := CourierSystem.deliver_one(repo, state, courier, order)
 	assert_eq(result.type, "lapsed")
-	assert_eq(state.regiments[code], before)
+	assert_eq(state.regiments[code].to_dict(), before)
 
 func test_invalid_crew_capacity_refuses_a_new_campaign() -> void:
 	var repo := SuiteData.repo()
@@ -152,7 +152,7 @@ func test_realm_personnel_by_arm_counts_mixed_crews_and_live_states() -> void:
 	assert_eq(total, 153)
 	assert_eq(state.to_dict(), before, "the query never initializes or rewrites service")
 	state.military_rosters.erase("mixed")
-	state.regiments.mixed = {"wounded": 7, "captured_current": 5, "dead": 8, "deserted": 6}
+	state.regiments["mixed"] = Regiment.from_dict({"wounded": 7, "captured_current": 5, "dead": 8, "deserted": 6})
 	var missing: Dictionary = subject.personnel_by_arm(repo, state, realm)
 	assert_eq(int(missing.get("infantry", 0)), 0, "missing personnel never refill from equipment")
 	assert_eq(int(missing.get("cavalry", 0)), 0)
@@ -174,12 +174,12 @@ func test_invalid_defender_nomination_preserves_both_commander_choices() -> void
 	var foes: Array = state.foes.keys()
 	players.sort()
 	foes.sort()
-	var battle := {"att": [players[0]], "def": [foes[0]], "commanders": {},
-		"commander_nominees": {"def": "unknown"}}
-	var before := battle.duplicate(true)
+	var battle := Battle.from_dict({"att": [players[0]], "def": [foes[0]], "commanders": {},
+		"commander_nominees": {"def": "unknown"}})
+	var before := battle.to_dict()
 	var saved := state.to_dict()
 	assert_true(BattleCommand.update_battle(repo, state, battle).has("error"))
-	assert_eq(battle, before)
+	assert_eq(battle.to_dict(), before)
 	assert_eq(state.to_dict(), saved)
 
 func test_departure_eligibility_is_pure_and_casualty_removes_it() -> void:
@@ -193,8 +193,8 @@ func test_departure_eligibility_is_pure_and_casualty_removes_it() -> void:
 	var saved := state.to_dict()
 	assert_true(MilitaryCommanders.eligible_for_unit(repo, state, code, officer))
 	assert_eq(state.to_dict(), saved)
-	assert_false(MilitaryRoster.transition(repo, state, "depart:captured", [
-		MenMove.OfCohort.new(roster.commander_cohort_id, "fit", "captured_current", 1)], "Commander captured before departure").has("error"))
+	assert_true(MilitaryRoster.transition(repo, state, "depart:captured", [
+		MenMove.OfCohort.new(roster.commander_cohort_id, "fit", "captured_current", 1)], "Commander captured before departure").is_ok())
 	saved = state.to_dict()
 	assert_false(MilitaryCommanders.eligible_for_unit(repo, state, code, officer))
 	assert_eq(state.to_dict(), saved)

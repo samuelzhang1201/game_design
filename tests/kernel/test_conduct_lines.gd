@@ -139,18 +139,18 @@ func test_folio_rows_only_when_set() -> void:
 	assert_false(_supply_rows().has("conduct.row_foraging"))
 	assert_false(_supply_rows().has("conduct.row_deserted"))
 	assert_false(_brief_rows().has("conduct.row_foraging"))
-	state.regiments[code]["forage"] = "law"
+	Regiment.edit_of(state, code).provisions.forage = "law"
 	_desert(12)
 	assert_eq(_supply_rows()["conduct.row_foraging"], _words("state_law"))
 	assert_eq(_supply_rows()["conduct.row_deserted"], "12")
 	assert_eq(_brief_rows()["conduct.row_foraging"], _words("state_law"))
-	state.regiments[code]["forage"] = "desperate"
+	Regiment.edit_of(state, code).provisions.forage = "desperate"
 	assert_eq(_supply_rows()["conduct.row_foraging"], _words("state_desperate"))
 
 
 func test_under_arms_excludes_the_deserted() -> void:
 	var heads := ArmySystem.headcount(repo, Units.row(repo, code, state))
-	assert_false(Personnel.move(repo, state, code, "fit", "dead", 10).has("error"))
+	assert_true(Personnel.move(repo, state, code, "fit", "dead", 10).is_ok())
 	_desert(20)
 	var want := WarRoom.group(heads - 30)
 	assert_eq(_brief_rows()["war.folio.label.under_arms"], want)
@@ -170,7 +170,7 @@ func test_under_arms_excludes_the_deserted() -> void:
 
 func test_under_arms_never_below_nothing() -> void:
 	_desert(ArmySystem.fit_count(repo, state, code))
-	assert_true(Personnel.move(repo, state, code, "fit", "released", 1).has("error"), "cannot release more than remain")
+	assert_false(Personnel.move(repo, state, code, "fit", "released", 1).is_ok(), "cannot release more than remain")
 	assert_eq(_brief_rows()["war.folio.label.under_arms"], "0")
 
 
@@ -179,7 +179,7 @@ func test_the_card_names_the_state_and_the_deserted() -> void:
 	var labels: Array = card["fields"].map(func(f: Array) -> String: return _name(f[0]))
 	assert_false(labels.has("conduct.row_foraging"))
 	assert_false(labels.has("conduct.row_deserted"))
-	state.regiments[code]["forage"] = "desperate"
+	Regiment.edit_of(state, code).provisions.forage = "desperate"
 	_desert(7)
 	card = MapRegiments.army_card(repo, code, state)
 	assert_has(card["fields"], [_words("row_foraging"), _words("state_desperate")])
@@ -227,7 +227,7 @@ func test_slip_at_home() -> void:
 func test_slip_with_a_unit_chosen() -> void:
 	H.set_stance(repo, state, MapOwnership.owner_of(repo, state, foreign), "Enemy")
 	for c: String in state.regiments:
-		(state.regiments[c] as Dictionary)["supplies"] = 0
+		Regiment.edit_of(state, c).supplies = 0
 	# a host whose need is far above the 100 a day: the whole day is its share
 	var row: Dictionary = state.army_roster[code]
 	for arm: String in repo.world_table("military", "unit_types"):
@@ -235,7 +235,7 @@ func test_slip_with_a_unit_chosen() -> void:
 			row[arm] = "0"
 	row["infantry"] = "900"
 	repo.balance["army_supply_per_head_permille"] = 1000 # 900 × 1000‰: 900 a month.
-	assert_false(Personnel.replace(repo, state, code, 900).has("error"))
+	assert_true(Personnel.replace(repo, state, code, 900).is_ok())
 	var use := ArmyStores.supply_use(repo, Units.row(repo, code, state), state)
 	assert_gt(Forage.need_of(repo, state, code), 100)
 	assert_eq(Forage.cut_permille(repo, state, code), 1000)
@@ -247,5 +247,5 @@ func test_slip_with_a_unit_chosen() -> void:
 func _desert(n: int) -> void:
 	var result := MilitaryRoster.transfer_units(repo, state, "desertion:%d:%s" % [state.absolute_day(), code],
 		[MenMove.OfUnit.new(code, "fit", "released", n)], "Test desertion for displayed history")
-	assert_false(result.has("error"), str(result))
-	state.regiments[code]["deserters"] = Desertion.total(state, code) + n
+	assert_true(result.is_ok(), str(result.error))
+	Regiment.edit_of(state, code).desertion.deserters = Desertion.total(state, code) + n

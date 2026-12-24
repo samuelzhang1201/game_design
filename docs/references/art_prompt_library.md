@@ -1009,10 +1009,10 @@ leaning in confidentially, eyebrows raised, a broad genuinely warm salesman's sm
 
 **角色 id**：`char_queen_isabeau`
 
-**外貌**：`a European queen of forty-five, handsome and hard-eyed, fair hair drawn severely back under an elaborate horned headdress with a sheer veil, wearing a stiff cloth-of-gold gown with a long trailing train and a jewelled collar at the shoulders`
+**外貌**：`a European queen of forty-five, handsome and hard-eyed, dark-blonde hair streaked with grey, parted in the middle and gathered over each ear into a rounded net of gold cord edged with small pearls, a small narrow gold crown set with garnets and pearls on the top of her head, an ivory silk veil falling behind her shoulders, wearing a stiff cloth-of-gold gown with a long trailing train and a jewelled collar at the shoulders`
 
 ```
-[S], a European queen of forty-five, handsome and hard-eyed, fair hair under a horned headdress and veil, in a stiff cloth-of-gold gown and jewelled collar, drawn to full height with her hands clasped low, looking down at the viewer, [C-PORTRAIT]
+[S], a European queen of forty-five, handsome and hard-eyed, dark-blonde hair streaked with grey, parted in the middle and gathered over each ear into a rounded net of gold cord edged with small pearls, a small narrow gold crown set with garnets and pearls on the top of her head, an ivory silk veil falling behind her shoulders, in a stiff cloth-of-gold gown and jewelled collar, drawn to full height with her hands clasped low, looking down at the viewer, [C-PORTRAIT]
 ```
 
 #### `K-19` 皇帝康斯坦斯 · Emperor Constans

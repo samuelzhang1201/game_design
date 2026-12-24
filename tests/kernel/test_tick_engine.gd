@@ -18,7 +18,7 @@ func test_the_months_end_settles_the_three_pools() -> void:
 	# The regiments stand fully supplied, so the month's refill draws on no
 	# stock and the pools move only by what is settled here.
 	for rc: String in s.regiments:
-		s.regiments[rc]["supplies"] = ArmyStores.supply_use(data, Units.row(data, rc, s), s) * 6
+		Regiment.edit_of(s, rc).supplies = ArmyStores.supply_use(data, Units.row(data, rc, s), s) * 6
 	# Two purses: the lord's own provinces in full, the
 	# crown's treasury its share of the rest (RealmEconomy.purses).
 	var p := RealmEconomy.purses(data, s)
@@ -56,11 +56,10 @@ func test_the_months_end_settles_the_three_pools() -> void:
 	# The crown: its share of the realm and its tolls, less the court's
 	# salaries, military wages and table.
 	assert_eq(int(s.metrics["treasury"]), before["treasury"] + int(p["realm_share"]["tax"]) + tolls - salaries - military_wages)
-	var wage_event: Dictionary = s.military_events["military_wages:0"]["result"]
-	assert_eq(int(wage_event["monthly_wages"]), military_wages)
-	assert_eq((wage_event["lines"] as Array).size(), 1, "one whole-realm military wage debit")
-	assert_eq(int(wage_event["lines"][0]["delta"]), -military_wages)
-	assert_ne(Words.text(data, s, wage_event["lines"][0]["reason"]), "", "the wage debit explains its cause")
+	var wages: Array = s.world_log.filter(func(line: Dictionary) -> bool: return line["source"] == "military_wages:0")
+	assert_eq(wages.size(), 1, "one whole-realm military wage debit")
+	assert_eq(int(wages[0]["delta"]), -military_wages)
+	assert_ne(Words.text(data, s, wages[0]["reason"]), "", "the wage debit explains its cause")
 	assert_eq(int(s.metrics["strategic"]), before["strategic"] + int(p["realm_share"]["strategic"]))
 	assert_eq(int(s.metrics["grain"]), before["grain"] + int(p["realm_share"]["civil"]) - ration)
 	# The lord: his own provinces in full, and his buildings.

@@ -60,10 +60,10 @@ func test_encounter_stops_catchup() -> void:
 	assert_eq(session.clock.day_progress, 0.0)
 	assert_eq(session.kernel.state.day, 10)
 	assert_eq(session.kernel.state.battles.size(), 1)
-	assert_eq(int(session.kernel.state.battles[0]["rounds"]), 0)
+	assert_eq(session.kernel.state.battles[0].rounds, 0)
 	for table: Dictionary in [session.kernel.state.regiments, session.kernel.state.foes]:
-		for entry: Dictionary in table.values():
-			assert_eq(int(entry.get("dead", 0)) + int(entry.get("wounded", 0)), 0)
+		for entry: Regiment in table.values():
+			assert_eq(entry.dead + entry.wounded, 0)
 	_confirm_encounter()
 	assert_eq(root.play_clock().banked(), 0.0)
 	if not session.kernel.command_kinds().has(&"resolve_battle_decision"):
@@ -182,13 +182,13 @@ func test_ordinary_reinforcement_does_not_repeat_encounter_pause() -> void:
 	var root := _battle_root()
 	session.clock.set_speed(1)
 	root._process(8.0)
-	var battle: Dictionary = session.kernel.state.battles[0]
-	var code := String(battle["def"][0])
+	var battle: Battle = session.kernel.state.battles[0]
+	var code := String(battle.def[0])
 	var reinforcement := code + "_fixture_reinforcement"
 	session.fixture(func(s: GameState) -> void: s.army_roster[reinforcement] = session.kernel.state.army_roster[code].duplicate(true))
 	session.fixture(func(s: GameState) -> void: s.army_roster[reinforcement]["regiment_code"] = reinforcement)
-	session.fixture(func(s: GameState) -> void: s.regiments[reinforcement] = session.kernel.state.regiments[code].duplicate(true))
-	assert_true(session.fixture(func(st: GameState) -> Variant: return BattleContacts.join(session.kernel.data, st, int(battle["id"]), reinforcement, "def")))
+	session.fixture(func(s: GameState) -> void: s.regiments[reinforcement] = session.kernel.state.regiments[code].clone() as Regiment)
+	assert_true(session.fixture(func(st: GameState) -> Variant: return BattleContacts.join(session.kernel.data, st, int(battle.id), reinforcement, "def")))
 	_confirm_encounter()
 	root._process(0.0)
 	assert_eq(session.clock.speed, 1)
@@ -230,9 +230,9 @@ func test_blocked_day_keeps_notifications_across_json_load() -> void:
 	var cell := int(cells[0])
 	assert_true(session.fixture(func(st: GameState) -> Variant: return ManorBuildings.start_work(session.kernel.data, st, cell, "chapel", "test")))
 	session.fixture(func(st: GameState) -> void:
-		var work: Dictionary = st.manor_works[str(cell)][0]
-		work["days"] = 10
-		work["done"] = 2900)
+		var work := ManorWork.edit_of(st, 0)
+		work.days = 10
+		work.done = 2900)
 	var spy: Dictionary = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch_spy(session.kernel.data, st, Vector2(500, 300)))
 	session.fixture(func(_st: GameState) -> void:   # spy is the state's own courier
 		spy["x_m"] = spy["aim_x_m"]
@@ -242,7 +242,7 @@ func test_blocked_day_keeps_notifications_across_json_load() -> void:
 	root._process(8.0)
 	assert_false(root.report_popup().visible, "daily notices wait until completion")
 	assert_gt(session.kernel.state.next_missive_id, 0, "the spy reported before encounter interruption")
-	assert_gt(ManorBuildings.work_progress(session.kernel.state, cell, "chapel"), 0.3)
+	assert_gt(session.kernel.state.manor_works[0].progress(session.kernel.state.absolute_day()), 0.3)
 	assert_true(session.run(&"save_campaign", [session.save_path, session.clock.resume_speed]))
 	root.load_saved_reign()
 	var got: Array[String] = []

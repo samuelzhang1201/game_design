@@ -88,8 +88,8 @@ func test_standing_units_wake_as_the_towns_defenders() -> void:
 	assert_eq(TownMilitia.standing_at(repo, s, f.town, repo.resolve_realm("raider_realm")), [], "none left standing")
 	for c: String in f.standing:
 		assert_true(s.foes.has(c), "%s is a foe now" % c)
-		assert_eq(String(s.foes[c]["host"]), "", "in no host")
-		assert_eq(String(s.foes[c]["garrison_of"]), f.town)
+		assert_eq(String(s.foes[c].host), "", "in no host")
+		assert_eq(String(s.foes[c].garrison_of), f.town)
 	assert_eq(SiegeSystem.defenders_of(repo, s, f.town), f.standing, "they defend the town")
 	assert_eq(rec.militia, [], "a garrison raises no militia")
 	assert_eq(ArmyGround.seat_of(repo, s, f.town), f.seat, "the seat holder keeps its seat")
@@ -104,7 +104,7 @@ func test_the_woken_unit_returns_with_its_losses() -> void:
 	var living := MilitaryRoster.living(s, code)
 	var died := MilitaryRoster.transfer_units(repo, s, "test:deaths",
 		[MenMove.OfUnit.new(code, "fit", "dead", 10)], "test: ten fall on the walls")
-	assert_false(died.has("error"), str(died))
+	assert_true(died.is_ok(), str(died.error))
 	assert_eq(TownMilitia.send_back(repo, s), [], "not while its siege runs")
 	s.sieges.erase(f.id)
 	var events := TownMilitia.send_back(repo, s)
@@ -123,7 +123,7 @@ func test_the_woken_unit_returns_with_its_losses() -> void:
 func test_a_woken_unit_in_battle_waits() -> void:
 	var f := _woken()
 	var s: GameState = f.s
-	s.battles.append({"id": 999, "att": [f.unit], "def": [f.seat], "town": f.town})
+	s.battles.append(Battle.from_dict({"id": 999, "att": [f.unit], "def": [f.seat], "town": f.town}))
 	s.sieges.erase(f.id)
 	TownMilitia.send_back(repo, s)
 	assert_true(s.foes.has(f.seat), "not while it fights")
@@ -141,14 +141,14 @@ func test_a_town_lost_leaves_its_woken_units_foes() -> void:
 	assert_eq(TownMilitia.send_back(repo, s), [], "no town of theirs to go back to")
 	for c: String in f.standing:
 		assert_true(s.foes.has(c), "%s stays an ordinary foe" % c)
-		assert_false((s.foes[c] as Dictionary).has("garrison_of"), "its mark dropped")
+		assert_false(s.foes[c].holds("garrison_of"), "its mark dropped")
 
 
 func test_woken_units_round_trip_the_save() -> void:
 	var f := _woken()
 	var s2 := GameState.from_dict((f.s as GameState).to_dict())
 	assert_eq(s2.sieges[f.id].woken, f.standing)
-	assert_eq(String(s2.foes[f.seat]["garrison_of"]), f.town)
+	assert_eq(String(s2.foes[f.seat].garrison_of), f.town)
 
 
 func test_an_old_saves_siege_wakes_none() -> void:

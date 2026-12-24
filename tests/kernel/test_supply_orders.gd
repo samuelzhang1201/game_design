@@ -48,12 +48,12 @@ func test_set_rides_to_the_town_and_opens_the_line_on_delivery() -> void:
 	var b: Dictionary = repo.burgs[town]
 	assert_eq(Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"])),
 		ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"]))), "he rides for the town")
-	assert_eq(String(SupplyLines.line(s, code).get("state", "")), SupplyLines.ORDERED)
+	assert_eq(SupplyLines.state_of(s, code), SupplyLines.ORDERED)
 	_run_until_no_couriers()
 	var ln := SupplyLines.line(s, code)
-	assert_true(String(ln["state"]) in [SupplyLines.RIDING, SupplyLines.FLOWING])
-	assert_eq(String(ln["town"]), town)
-	assert_eq(int(ln["rate"]), 1200)
+	assert_true(String(ln.state) in [SupplyLines.RIDING, SupplyLines.FLOWING])
+	assert_eq(String(ln.town), town)
+	assert_eq(int(ln.rate), 1200)
 
 func test_refusals() -> void:
 	var code := _land()
@@ -79,9 +79,9 @@ func test_carry_rides_to_the_regiment_and_sets_the_load() -> void:
 func test_king_in_command_range_sets_supply_load_without_courier_fee() -> void:
 	var code := _land()
 	var pos := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
-	s.regiments[code]["x_m"] = pos.x
-	s.regiments[code]["y_m"] = pos.y
-	s.regiments[code]["camp_town"] = ""
+	Regiment.edit_of(s, code).x_m = pos.x
+	Regiment.edit_of(s, code).y_m = pos.y
+	Regiment.edit_of(s, code).camp_town = ""
 	s.king_state["x_m"] = pos.x
 	s.king_state["y_m"] = pos.y
 	var req := ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": 30})
@@ -121,8 +121,8 @@ func test_local_column_warrant_starts_the_supply_line_immediately() -> void:
 	var before := float(s.metrics["treasury"])
 	actions.execute(req, s)
 	assert_true(s.couriers.is_empty())
-	assert_eq(String(SupplyLines.line(s, code)["state"]), SupplyLines.RIDING)
-	assert_eq(String(SupplyLines.line(s, code)["town"]), town)
+	assert_eq(String(SupplyLines.line(s, code).state), SupplyLines.RIDING)
+	assert_eq(String(SupplyLines.line(s, code).town), town)
 	assert_eq(before - float(s.metrics["treasury"]), OrderCosts.gold_of(repo, "SUPPLY_POINT_SET"))
 
 func test_clear_ends_the_line_when_its_courier_reaches_the_town() -> void:
@@ -130,9 +130,9 @@ func test_clear_ends_the_line_when_its_courier_reaches_the_town() -> void:
 	actions.execute(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": _eligible(code), "rate": 1000}), s)
 	_run_until_no_couriers()
 	actions.execute(ActionRequest.make("SUPPLY_POINT_CLEAR", {"regiment": code}), s)
-	assert_false(SupplyLines.line(s, code).is_empty(), "the wagons run until he arrives")
+	assert_false(SupplyLines.line(s, code) == null, "the wagons run until he arrives")
 	_run_until_no_couriers()
-	assert_true(SupplyLines.line(s, code).is_empty())
+	assert_true(SupplyLines.line(s, code) == null)
 
 func _order_set(code: String, town: String, rate: int) -> Dictionary:
 	actions.execute(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town, "rate": rate}), s)
@@ -147,10 +147,10 @@ func test_a_newer_set_survives_an_older_clear() -> void:
 	var again := _order_set(code, town, 1200)
 	_run_until_no_couriers()
 	var ln := SupplyLines.line(s, code)
-	assert_false(ln.is_empty(), "the second SET outlives the CLEAR before it")
-	assert_eq(int(ln["rate"]), 1200)
-	assert_eq(int(ln["order_id"]), int(again["id"]))
-	assert_true(String(ln["state"]) in [SupplyLines.RIDING, SupplyLines.FLOWING])
+	assert_false(ln == null, "the second SET outlives the CLEAR before it")
+	assert_eq(int(ln.rate), 1200)
+	assert_eq(int(ln.order_id), int(again["id"]))
+	assert_true(String(ln.state) in [SupplyLines.RIDING, SupplyLines.FLOWING])
 
 func test_an_older_clear_arriving_first_leaves_the_new_point_waiting() -> void:
 	var code := _land()
@@ -162,38 +162,38 @@ func test_an_older_clear_arriving_first_leaves_the_new_point_waiting() -> void:
 	var again := _order_set(code, town, 800)
 	SupplyLines.deliver(repo, s, clear)
 	var ln := SupplyLines.line(s, code)
-	assert_false(ln.is_empty())
-	assert_eq(String(ln["state"]), SupplyLines.ORDERED, "waiting for the SET's courier")
-	assert_eq(int(ln["order_id"]), int(again["id"]))
+	assert_false(ln == null)
+	assert_eq(String(ln.state), SupplyLines.ORDERED, "waiting for the SET's courier")
+	assert_eq(int(ln.order_id), int(again["id"]))
 	SupplyLines.deliver(repo, s, again)
-	assert_eq(String(SupplyLines.line(s, code)["state"]), SupplyLines.RIDING)
-	assert_eq(int(SupplyLines.line(s, code)["rate"]), 800)
+	assert_eq(String(SupplyLines.line(s, code).state), SupplyLines.RIDING)
+	assert_eq(int(SupplyLines.line(s, code).rate), 800)
 
 func test_a_clear_issued_before_the_set_arrives_leaves_no_line() -> void:
 	var code := _land()
 	_order_set(code, _eligible(code), 1000)
 	actions.execute(ActionRequest.make("SUPPLY_POINT_CLEAR", {"regiment": code}), s)
 	_run_until_no_couriers()
-	assert_true(SupplyLines.line(s, code).is_empty())
+	assert_true(SupplyLines.line(s, code) == null)
 
 func test_a_replacing_point_keeps_the_months_counters() -> void:
 	var code := _land()
 	var town := _eligible(code)
 	_order_set(code, town, 1000)
 	_run_until_no_couriers()
-	var ln := SupplyLines.line(s, code)
-	ln["m_drawn"] = 7
-	ln["m_fee"] = 3
-	ln["fee_milli"] = 450
-	ln["m_bought"] = {"grain": 2}
+	var ln := SupplyLine.edit_of(s, code)
+	ln.m_drawn = 7
+	ln.m_fee = 3
+	ln.fee_milli = 450
+	ln.m_bought = {"grain": 2}
 	_order_set(code, town, 1200)
 	_run_until_no_couriers()
 	ln = SupplyLines.line(s, code)
-	assert_eq(int(ln["rate"]), 1200)
-	assert_eq(int(ln["m_drawn"]), 7)
-	assert_eq(int(ln["m_fee"]), 3)
-	assert_eq(int(ln["fee_milli"]), 450)
-	assert_eq(ln["m_bought"], {"grain": 2})
+	assert_eq(int(ln.rate), 1200)
+	assert_eq(int(ln.m_drawn), 7)
+	assert_eq(int(ln.m_fee), 3)
+	assert_eq(int(ln.fee_milli), 450)
+	assert_eq(ln.m_bought, {"grain": 2})
 
 func test_a_supply_courier_does_not_move_the_march_readers() -> void:
 	var code := _land()
@@ -244,26 +244,26 @@ func test_a_new_rate_from_the_same_town_keeps_the_line_flowing() -> void:
 		s.couriers.clear()
 		_order_set(code, town, 1000)
 		_run_until_no_couriers()
-		var ln := SupplyLines.line(s, code)
-		ln["state"] = st
-		ln["ready_day"] = 3
-		ln["cut_by"] = "x" if st == SupplyLines.CUT else ""
-		ln["m_drawn"] = 7
-		ln["fee_milli"] = 450
-		ln["warned"] = "town_low"
+		var ln := SupplyLine.edit_of(s, code)
+		ln.state = st
+		ln.ready_day = 3
+		ln.cut_by = "x" if st == SupplyLines.CUT else ""
+		ln.m_drawn = 7
+		ln.fee_milli = 450
+		ln.warned = "town_low"
 		var c := _order_set(code, town, 1200)
-		assert_true(SupplyLines.line(s, code).has("pending"))
+		assert_not_null(SupplyLines.line(s, code).pending)
 		SupplyLines.deliver(repo, s, c)
 		ln = SupplyLines.line(s, code)
-		assert_eq(String(ln["state"]), st, "still %s" % st)
-		assert_eq(int(ln["rate"]), 1200)
-		assert_eq(int(ln["order_id"]), int(c["id"]))
-		assert_false(ln.has("pending"))
-		assert_eq(int(ln["ready_day"]), 3)
-		assert_eq(String(ln["cut_by"]), "x" if st == SupplyLines.CUT else "")
-		assert_eq(int(ln["m_drawn"]), 7)
-		assert_eq(int(ln["fee_milli"]), 450)
-		assert_eq(String(ln["warned"]), "town_low")
+		assert_eq(String(ln.state), st, "still %s" % st)
+		assert_eq(int(ln.rate), 1200)
+		assert_eq(int(ln.order_id), int(c["id"]))
+		assert_null(ln.pending)
+		assert_eq(int(ln.ready_day), 3)
+		assert_eq(String(ln.cut_by), "x" if st == SupplyLines.CUT else "")
+		assert_eq(int(ln.m_drawn), 7)
+		assert_eq(int(ln.fee_milli), 450)
+		assert_eq(String(ln.warned), "town_low")
 
 ## Another town is a new line: its wagons ride first.
 func test_a_new_town_rides_afresh() -> void:
@@ -276,11 +276,11 @@ func test_a_new_town_rides_afresh() -> void:
 		return
 	_order_set(code, String(towns[0]), 1000)
 	_run_until_no_couriers()
-	SupplyLines.line(s, code)["state"] = SupplyLines.FLOWING
+	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
 	var c := _order_set(code, String(towns[1]), 1000)
 	SupplyLines.deliver(repo, s, c)
-	assert_eq(String(SupplyLines.line(s, code)["state"]), SupplyLines.RIDING)
-	assert_eq(String(SupplyLines.line(s, code)["town"]), String(towns[1]))
+	assert_eq(String(SupplyLines.line(s, code).state), SupplyLines.RIDING)
+	assert_eq(String(SupplyLines.line(s, code).town), String(towns[1]))
 
 ## The supply courier rides to the TOWN, and the estimate the
 ## rate menu shows is his ride there.

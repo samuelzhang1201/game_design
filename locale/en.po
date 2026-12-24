@@ -1098,9 +1098,6 @@ msgstr "The day's resolution stopped: {why}"
 msgid "campaign.invalid"
 msgstr "This reign cannot begin: {why}"
 
-msgid "campaign.invalid_organization"
-msgstr "invalid organization"
-
 msgid "campaign.no_save"
 msgstr "No saved realm found."
 
@@ -14549,6 +14546,69 @@ msgstr "Wine"
 msgid "map.good.wood.label"
 msgstr "Wood"
 
+msgid "map.province_form.barony"
+msgstr "{name} Barony"
+
+msgid "map.province_form.captaincy"
+msgstr "{name} Captaincy"
+
+msgid "map.province_form.clan"
+msgstr "{name} Clan"
+
+msgid "map.province_form.colony"
+msgstr "{name} Colony"
+
+msgid "map.province_form.county"
+msgstr "{name} County"
+
+msgid "map.province_form.department"
+msgstr "{name} Department"
+
+msgid "map.province_form.earldom"
+msgstr "{name} Earldom"
+
+msgid "map.province_form.islands"
+msgstr "{name} Islands"
+
+msgid "map.province_form.land"
+msgstr "{name} Land"
+
+msgid "map.province_form.landgrave"
+msgstr "{name} Landgrave"
+
+msgid "map.province_form.margrave"
+msgstr "{name} Margrave"
+
+msgid "map.province_form.prefecture"
+msgstr "{name} Prefecture"
+
+msgid "map.province_form.province"
+msgstr "{name} Province"
+
+msgid "map.province_form.region"
+msgstr "{name} Region"
+
+msgid "map.province_form.republic"
+msgstr "{name} Republic"
+
+msgid "map.province_form.shire"
+msgstr "{name} Shire"
+
+msgid "map.province_form.state"
+msgstr "{name} State"
+
+msgid "map.province_form.territory"
+msgstr "{name} Territory"
+
+msgid "map.province_form.tribe"
+msgstr "{name} Tribe"
+
+msgid "map.realm_form.empire"
+msgstr "Empire of {name}"
+
+msgid "map.realm_form.kingdom"
+msgstr "Kingdom of {name}"
+
 msgid "map.town_group.capital"
 msgstr "Capital"
 
@@ -14618,6 +14678,10 @@ msgstr "Infantry"
 
 msgid "map.unit_type.militia.label"
 msgstr "Militia"
+
+#. a place and the larger one it lies in, under a card's title
+msgid "map.within"
+msgstr "{inner}, {outer}"
 
 msgid "model.text"
 msgstr "{text}"
@@ -16349,12 +16413,6 @@ msgid "outcome.house.sent_home"
 msgid_plural "outcome.house.sent_home"
 msgstr[0] "{n} regiment of House {house}'s marches home"
 msgstr[1] "{n} regiments of House {house}'s march home"
-
-msgid "outcome.king.cannot_follow"
-msgstr "The king cannot follow that regiment."
-
-msgid "outcome.king.cannot_leave"
-msgstr "The king cannot leave safely."
 
 msgid "outcome.king.journey"
 msgstr "the king begins a journey from his present position"
@@ -18776,6 +18834,15 @@ msgstr "not yet settled"
 msgid "ui.top.play"
 msgstr "Play: a day every {seconds} s"
 
+msgid "ui.top.purse_line"
+msgstr "{amount_signed} {reason}"
+
+msgid "ui.top.purse_ordered"
+msgstr "By your own orders and answers, not in the monthly figure:"
+
+msgid "ui.top.purse_rest"
+msgstr "{amount_signed} in {count} smaller lines"
+
 msgid "ui.war.deploy.gold"
 msgstr "{gold} gold"
 
@@ -19568,6 +19635,12 @@ msgstr " · "
 msgid "world.month.admin"
 msgstr "council administration"
 
+msgid "world.month.army_supply"
+msgstr "the army's daily supply"
+
+msgid "world.month.carters"
+msgstr "the carters' fee of the supply lines"
+
 msgid "world.month.chapels"
 msgstr "the crown's chapels"
 
@@ -19614,6 +19687,9 @@ msgstr "memory of the crown settles"
 msgid "world.month.mills"
 msgstr "your mills and granaries"
 
+msgid "world.month.paid_to_house"
+msgstr "paid to your house"
+
 msgid "world.month.ration"
 msgstr "the court's ration"
 
@@ -19626,11 +19702,20 @@ msgstr "ministers' salaries"
 msgid "world.month.sermons_soften"
 msgstr "sermons soften"
 
+msgid "world.month.stock_bought"
+msgstr "a house's stores bought for the men"
+
+msgid "world.month.stores_counted"
+msgstr "the towns' stores counted over"
+
 msgid "world.month.tax_income"
 msgstr "taxes collected this month"
 
 msgid "world.month.tax_pressure"
 msgstr "tax pressure and the mood of the villages"
+
+msgid "world.month.town_lost"
+msgstr "stores lost with a town"
 
 msgid "world.month.walls"
 msgstr "the crown's walls"

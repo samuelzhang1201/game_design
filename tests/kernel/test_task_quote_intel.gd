@@ -29,8 +29,8 @@ func test_hidden_personnel_capture_and_position_preserve_quote_and_json_replay()
 		assert_eq(JSON.stringify(f.state.to_dict()), saved, "A quote mutates neither state nor RNG")
 		match change:
 			"personnel": _remove_fit(f)
-			"capture": f.state.foes[f.enemy].captured = true
-			"position": f.state.foes[f.enemy].x_m -= 100000
+			"capture": Regiment.edit_of(f.state, f.enemy).tie.captured = true
+			"position": Regiment.edit_of(f.state, f.enemy).x_m -= 100000
 		assert_eq(_quote(f), before, "Unobserved " + change + " cannot change a quote")
 		var hidden := JSON.stringify(f.state.to_dict())
 		f.state = GameState.from_dict(JSON.parse_string(hidden))
@@ -50,7 +50,7 @@ func test_direct_observation_refreshes_condition_refusal() -> void:
 		assert_true(BattlePresentation.local_unit(f.repo, f.state, f.enemy))
 		assert_eq(_quote(f).reason, Msg.ok())
 		if change == "personnel": _remove_fit(f)
-		else: f.state.foes[f.enemy].captured = true
+		else: Regiment.edit_of(f.state, f.enemy).tie.captured = true
 		var quote := _quote(f)
 		assert_ne(quote.reason, Msg.ok(), "Current local observation refreshes " + change)
 		assert_eq(quote.reason, ActionSystem.new(f.repo).validate(_request(quote), f.state))
@@ -59,10 +59,10 @@ func test_unknown_target_own_condition_law_and_affordability_still_refuse() -> v
 	var f := _fixture()
 	assert_ne(_quote(f, "not-a-battle-member").reason, Msg.ok())
 	assert_ne(_quote(f, f.b).reason, Msg.ok(), "A friendly unit is not an enemy target")
-	f.state.foes[f.enemy].captured = true
-	f.state.battles[0]["parley"] = {"agreed": {"ceasefire": {"policy": "protect"}}}
+	Regiment.edit_of(f.state, f.enemy).tie.captured = true
+	f.state.battles[0].talk.parley = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	assert_eq(_quote(f).reason, Msg.make("order.refused.unit_task_forbidden"))
-	f.state.battles[0].erase("parley")
+	f.state.battles[0].talk.parley = {}
 	f.state.metrics.treasury = 2
 	assert_eq(_quote(f).reason, Msg.make("order.refused.task_no_fee"))
 	f.state.metrics.treasury = 3
@@ -70,12 +70,12 @@ func test_unknown_target_own_condition_law_and_affordability_still_refuse() -> v
 	assert_eq(_quote(f).reason, Msg.make("order.refused.task_no_fee"), "Reserved rewards cannot fund a quote")
 	f.state.battle_orders.clear()
 	f.state.metrics.treasury = 100
-	f.state.regiments[f.a].captured = true
+	Regiment.edit_of(f.state, f.a).tie.captured = true
 	assert_ne(_quote(f).reason, Msg.ok(), "Own capture cannot be hidden by the preview boundary")
 
 func test_received_law_and_delivery_revalidate_actual_condition() -> void:
 	var f := _fixture()
-	f.state.law_in_force["unit:" + f.a] = {"battle_tactics": {"value": "restrained", "decree_id": 1}}
+	f.state.law_in_force["unit:" + f.a] = LawsHeld.new({"battle_tactics": LawVersion.new("restrained", 1)})
 	assert_ne(BattlePresentation.task_quote(f.repo, f.state, f.a, "charge", f.enemy).reason, Msg.ok())
 	f.state.law_in_force.clear()
 	var quote := _quote(f)

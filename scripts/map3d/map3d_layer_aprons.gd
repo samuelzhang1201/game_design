@@ -58,15 +58,31 @@ func _on_camera_moved() -> void:
 func show_burgs(codes: Array, houses: Dictionary, boxes: Dictionary) -> void:
 	if ctx == null:
 		return
+	_shown = {}
+	for code: String in codes:
+		show_burg(code, houses, boxes)
+	_apply()
+
+
+## Settlement `code`'s apron, hidden until it is shown.
+func make_ready(code: String, houses: Dictionary, boxes: Dictionary) -> void:
 	if not is_same(_of, houses):
 		clear()
 		_of = houses
-	_shown = {}
-	for code: String in codes:
-		if not _nodes.has(code):
-			_nodes[code] = _build(code, houses.get(code, []), boxes)
-		_shown[code] = true
-	_apply()
+	if not _nodes.has(code):
+		_nodes[code] = _build(code, houses.get(code, []), boxes)
+		if _nodes[code] != null:
+			(_nodes[code] as MultiMeshInstance3D).hide()
+
+
+## Show settlement `code`'s apron beside those shown.
+func show_burg(code: String, houses: Dictionary, boxes: Dictionary) -> void:
+	if ctx == null:
+		return
+	make_ready(code, houses, boxes)
+	_shown[code] = true
+	if _nodes[code] != null:
+		(_nodes[code] as MultiMeshInstance3D).visible = _lod_shown
 
 
 ## Forget every mesh and material copy (a preview switched off, another houses set).
@@ -108,8 +124,8 @@ func batch_of(rows: Array, boxes: Dictionary, kind: String) -> MultiMeshInstance
 	var row: Dictionary = ctx.repo.map3d_aprons[kind]
 	var buffer := PackedFloat32Array()
 	var ground := Rect2()
-	for h: Dictionary in rows:
-		var type := String(h["type"])
+	for h: Map3DHouse in rows:
+		var type := h.type
 		if not Map3DHouseApron.wears(type, ctx.repo) or not boxes.has(type):
 			continue
 		var c := Map3DHouseApron.corners(h, boxes[type], float(row["margin_m"]))

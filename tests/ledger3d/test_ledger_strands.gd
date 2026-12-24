@@ -16,7 +16,7 @@ func before_each() -> void:
 	state = SuiteData.campaign(repo, 42)
 	state.metrics["strategic"] = 1000000.0
 	for c in state.regiments.keys():
-		state.regiments[c]["supplies"] = 0
+		Regiment.edit_of(state, c).supplies = 0
 	var m: Character = state.characters[String(state.council["marshal"])]
 	m.skills["sk_admin"] = 16
 	m.opinion = 50
@@ -29,7 +29,7 @@ func before_each() -> void:
 	for c in codes:
 		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
 			state.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(repo, state)[0], 1000, 1)
-			state.supply_lines[c]["state"] = SupplyLines.FLOWING
+			SupplyLine.edit_of(state, c).state = SupplyLines.FLOWING
 			break
 	code = SupplyRoad.months(repo, state)[0].code
 	view = (load("res://scenes/ledger/ledger_view.tscn") as PackedScene).instantiate()

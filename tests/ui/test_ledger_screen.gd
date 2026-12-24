@@ -230,7 +230,7 @@ func test_a_strand_opens_its_links_card() -> void:
 		m.opinion = 50)
 	session.fixture(func(s: GameState) -> void: s.metrics["strategic"] = 1000000.0)
 	for c in session.kernel.state.regiments.keys():
-		session.fixture(func(s: GameState) -> void: s.regiments[c]["supplies"] = 0)
+		session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, c).supplies = 0)
 	# the supply lines are the regiments' own now: the first land regiment
 	# runs one
 	var codes: Array = session.kernel.state.regiments.keys()
@@ -239,7 +239,7 @@ func test_a_strand_opens_its_links_card() -> void:
 		if String(Units.row(session.kernel.data, String(c)).get("is_naval", "0")) != "1":
 			session.fixture(func(st: GameState) -> void: st.supply_lines[c] = SupplyLines.new_record(
 				TownStores.realm_towns(session.kernel.data, session.kernel.state)[0], 1000, 1))
-			session.fixture(func(s: GameState) -> void: s.supply_lines[c]["state"] = SupplyLines.FLOWING)
+			session.fixture(func(s: GameState) -> void: SupplyLine.edit_of(s, c).state = SupplyLines.FLOWING)
 			break
 	var screen := await _open(r)
 	var link: LedgerLink = screen.picture().links.filter(func(l: LedgerLink) -> bool:

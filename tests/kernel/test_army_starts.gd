@@ -253,9 +253,9 @@ func test_an_old_save_gains_none() -> void:
 	var repo := SuiteData.repo()
 	var loaded := GameState.from_dict(data)
 	var personnel := MilitaryBootstrap.migrate(repo, loaded)
-	assert_false(personnel.has("error"), str(personnel))
+	assert_true(personnel.is_ok(), str(personnel.error))
 	var organization := MilitaryReorganization.reconcile(repo, loaded)
-	assert_ne(organization.get("status", "error"), "error", str(organization))
+	assert_true(organization.is_ok(), str(organization.error))
 	ArmySystem.ensure(repo, loaded)
 	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), loaded):
 		assert_false(arms.has(MapRegiments.regiment_arm(repo, reg)), String(reg.get("regiment_code", "")))

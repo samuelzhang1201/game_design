@@ -21,12 +21,16 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for code: String in codes:
-		var entry: Dictionary = state.regiments[code]
-		if entry.has("cut_off") and not HouseLevies.on_its_own(state, code):
-			entry.erase("cut_off")   # the king leads it now: it halts before an enemy again
-		var foe := String(entry.get("halted_by", ""))
-		if foe == "" or entry.has("cut_off") or not HouseLevies.on_its_own(state, code) or bool(entry.get("captured", false)) \
-				or MarchRoute.from_pairs([entry.get("halt_aim_m", [-1, -1])])[0] != home_m(repo, state, code):
+		var entry: Regiment = state.regiments[code]
+		if entry.house_service.cut_off >= 0 and not HouseLevies.on_its_own(state, code):
+			entry = Regiment.edit_of(state, code)
+			entry.house_service.unset("cut_off")   # the king leads it now: it halts before an enemy again
+		var march := entry.march
+		var foe := march.halted_by
+		var halt_aim: Array = march.halt_aim_m if not march.halt_aim_m.is_empty() else [-1, -1]
+		if foe == "" or entry.house_service.cut_off >= 0 or not HouseLevies.on_its_own(state, code) \
+				or entry.tie.captured \
+				or MarchRoute.from_pairs([halt_aim])[0] != home_m(repo, state, code):
 			continue
 		var family := HouseLevies.house_of(repo, state, code)
 		if family == MapManors.crown(state) or HouseLevies.engaged(repo, state, code):
@@ -36,7 +40,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 		if not ground.enemies(code, foe) or LedgerLinks.province_now(repo, state,
 				{"regiment_code": code}) in HouseContract.provinces_of(repo, state, family):
 			continue
-		entry["cut_off"] = state.absolute_day()
+		Regiment.edit_of(state, code).house_service.cut_off = state.absolute_day()
 		var line := {"regiment": code, "foe": foe}
 		if __shut(repo, state, code, home_m(repo, state, code), ground):
 			line["town"] = __refuge(repo, state, code, ground)
@@ -52,7 +56,7 @@ static func goal_m(repo: DataRepository, state: GameState, code: String, ground:
 	if not __shut(repo, state, code, home, ground):
 		return home
 	var town := __refuge(repo, state, code, ground)
-	var standing := String((state.regiments[code] as Dictionary).get("order", "")) != ArmySystem.ORDER_MARCH
+	var standing := (state.regiments[code] as Regiment).order != ArmySystem.ORDER_MARCH
 	if town == "" or (standing and __stands_at(repo, state, code, town)):
 		return STAY
 	return ArmyGround.town_point_m(repo, town)

@@ -48,14 +48,14 @@ static func eat_day(repo: DataRepository, state: GameState) -> void:
 		var reg := Units.row(repo, code, state)
 		if reg.is_empty():
 			continue
-		eat_one(repo, state, reg, state.regiments[code])
+		eat_one(repo, state, reg, Regiment.edit_of(state, code))
 
 
-## One regiment's meal of the day now running, written to its state `entry`
-## (a player's or a foe's — EnemyAi feeds its hosts through this): today's
+## One regiment's meal of the day now running, written to its record `entry`, taken with
+## Regiment.edit_of (a player's or a foe's — EnemyAi feeds its hosts through this): today's
 ## share (day_bite) of the month's use where it stands now, never below 0.
-static func eat_one(repo: DataRepository, state: GameState, reg: Dictionary, entry: Dictionary) -> void:
-	entry["supplies"] = maxi(0, int(entry["supplies"]) - day_bite(supply_use(repo, reg, state), state.day))
+static func eat_one(repo: DataRepository, state: GameState, reg: Dictionary, entry: Regiment) -> void:
+	entry.supplies = maxi(0, entry.supplies - day_bite(supply_use(repo, reg, state), state.day))
 
 
 ## The days in hand of a regiment with no one left to feed.
@@ -74,9 +74,9 @@ static func max_units(repo: DataRepository, use: int) -> int:
 	@warning_ignore("integer_division")  # whole supplies
 	return use * int(repo.bal("army_supply_max_days")) / Calendar.DAYS_PER_TICK
 
-## A regiment entry's carried-load order, the default when it has none.
-static func carry_of(repo: DataRepository, entry: Dictionary) -> int:
-	return int(entry.get("carry_days", int(repo.bal("army_carry_default_days"))))
+## A regiment's carried-load order, the default for no regiment.
+static func carry_of(repo: DataRepository, entry: Regiment) -> int:
+	return entry.carry_days if entry != null else int(repo.bal("army_carry_default_days"))
 
 ## The march's per-mille under a carried load (data/army/army_carry_loads.csv):
 ## the row with the most days not above `carry_days`; 1000 with no rows.
@@ -110,14 +110,15 @@ static func hunger_day(repo: DataRepository, state: GameState) -> void:
 		var use := supply_use(repo, reg, state)
 		if use <= 0:
 			continue   # it eats nothing: it never starves
-		var entry: Dictionary = state.regiments[code]
-		var supplies := int(entry["supplies"])
+		var supplies := state.regiments[code].supplies
 		var loss := 0
 		if supplies <= 0:
 			loss = int(repo.bal("army_morale_starving_day"))
 		elif days_in_hand(supplies, use) < int(repo.bal("army_supply_low_days")):
 			loss = int(repo.bal("army_morale_hungry_day"))
-		entry["morale"] = maxi(0, int(entry["morale"]) - loss)
+		if loss > 0:
+			var entry := Regiment.edit_of(state, code)
+			entry.morale = maxi(0, entry.morale - loss)
 
 
 ## Where a regiment's morale is heading: from army_morale_starving with no
@@ -167,6 +168,6 @@ static func any_hungry(repo: DataRepository, state: GameState) -> bool:
 		var reg := Units.row(repo, code, state)
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 			continue
-		if days_in_hand(int(state.regiments[code]["supplies"]), supply_use(repo, reg, state)) < low:
+		if days_in_hand(state.regiments[code].supplies, supply_use(repo, reg, state)) < low:
 			return true
 	return false

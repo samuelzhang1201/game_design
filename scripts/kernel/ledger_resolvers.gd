@@ -270,10 +270,10 @@ static func gauges_of(repo: DataRepository, state: GameState, id: String) -> Arr
 	if Intel.level(repo, state, MapTarget.regiment(code)) != "full":
 		return []
 	var st := Units.record_or_start(repo, state, code)
-	if st.is_empty():
+	if st == null:
 		st = ArmySystem.starting_state(repo, reg)  # a foreign regiment, read as it would start
 	return [LedgerPicture.Gauge.new("supplies", Msg.make("ledger.gauge.supplies"), ArmySystem.bars_of(repo, state, code).y, 1000),
-		LedgerPicture.Gauge.new("morale", Msg.make("ledger.gauge.morale"), clampi(int(st["morale"]), 0, 100), 100)]
+		LedgerPicture.Gauge.new("morale", Msg.make("ledger.gauge.morale"), clampi(st.morale, 0, 100), 100)]
 
 
 static func _stock(repo: DataRepository, state: GameState, pool: String, metrics: Array) -> LedgerPicture.Gauge:
@@ -446,7 +446,7 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 			if reg.is_empty() or not state.supply_lines.has(rest) \
 					or String(reg.get("is_naval", "0")) == "1":
 				return ""
-			var from := String(state.supply_lines[rest]["town"])
+			var from := state.supply_lines[rest].town
 			return Msg.make("ledger.label.supply_line", {"town": from, "regiment": rest})
 		"courier":
 			for c: Dictionary in state.couriers:

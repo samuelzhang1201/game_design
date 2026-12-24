@@ -44,7 +44,7 @@ func _view() -> Map3DView:
 		var row: Dictionary = keep[i]
 		var code := String(row["regiment_code"])
 		state.army_roster[code] = row
-		assert_false(Personnel.replace(repo, state, code, 1000 if i == 0 else 1).has("error"))
+		assert_true(Personnel.replace(repo, state, code, 1000 if i == 0 else 1).is_ok())
 	var root := Node3D.new()
 	root.set_meta("map3d_world", {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0], "pack_px": [2560, 929], "sea_y": 5.0})
 	var packed := PackedScene.new()
@@ -95,7 +95,7 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 	var view := _view()
 	var st := view._ctx.game.state()
 	var before := SaveLoad.state_hash(st)
-	var geometry := st.battles.duplicate(true)
+	var geometry := StateRecord.save_list(st.battles)
 	assert_false(view._mode.symbols)
 	assert_eq(view._units.drawn_count(), 2)
 	var layer := view._world.get_node("Units") as Map3DLayerUnits
@@ -129,14 +129,14 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 	assert_false(legend.visible)
 	assert_eq(view._units.drawn_count(), 2)
 	assert_eq(SaveLoad.state_hash(st), before)
-	assert_eq(st.battles, geometry)
+	assert_eq(StateRecord.save_list(st.battles), geometry)
 
 
 func test_wounded_only_unit_remains_one_symbol_and_never_reads_strength() -> void:
 	var view := _view()
 	var st := view._ctx.game.state()
 	var code := String(MapRegiments.regiments_of(view._repo, view._repo.resolve_realm("player_realm"), st)[0]["regiment_code"])
-	assert_false(Personnel.move(view._repo, st, code, "fit", "wounded", 1000).has("error"))
+	assert_true(Personnel.move(view._repo, st, code, "fit", "wounded", 1000).is_ok())
 	view.look_at_pack(view._ctx.to_pack(view.context().cam.target), 2000)
 	var markers := view._hud.armies().markers()
 	assert_eq(markers.filter(func(m: ArmyMark) -> bool: return m.code == code).size(), 1)
@@ -151,15 +151,15 @@ func _symbols() -> Map3DUnitSymbols:
 
 
 ## A symbol's grouping point: `realm` "" is the player's.
-func _point(code: String, pos: Vector2, realm := "", more: Dictionary = {}) -> Dictionary:
+func _point(code: String, pos: Vector2, realm := "", more: Dictionary = {}) -> Map3DSymbolPoint:
 	var repo := SuiteData.repo()
 	realm = realm if realm != "" else repo.resolve_realm("player_realm")
 	return _symbols().point_of(repo, {"regiment_code": code, "organization_arm": "infantry", "kingdom_code": realm}.merged(more, true),
 		pos, _symbols().hue_of(repo, realm))
 
 
-func _codes(stacks: Array) -> Array:
-	return stacks.map(func(s: Dictionary) -> Array: return s["members"].map(func(m: Dictionary) -> String: return m["code"]))
+func _codes(stacks: Array[Map3DSymbolStack]) -> Array:
+	return stacks.map(func(s: Map3DSymbolStack) -> Array: return Array(s.codes()))
 
 
 const REACH := Vector2(50, 40)
@@ -169,15 +169,15 @@ func test_a_stack_holds_one_side_and_stands_on_its_leads_ground() -> void:
 	var at := Vector2(100, 100)
 	var near := at + Vector2(20, 0)
 	var foe := SuiteData.repo().resolve_realm("raider_realm")
-	var points := [_point("c", near), _point("b", at), _point("foe", at, foe), _point("other", at, "elsewhere"),
+	var points: Array[Map3DSymbolPoint] = [_point("c", near), _point("b", at), _point("foe", at, foe), _point("other", at, "elsewhere"),
 		_symbols().ghost_of("ghost:x", at), _point("far", at + Vector2(51, 0)),
 		_point("a_fleet", near, "", {"is_naval": "1"})]
 	var stacks := Map3DUnitStacks.group(points, {}, REACH, REACH * 1.35)
 	assert_eq(_codes(stacks), [["b", "c", "a_fleet"], ["far"], ["foe"], ["ghost:x"], ["other"]],
 		"own, each hostile realm and the last-known units stay apart, and a fleet never leads land units")
-	assert_eq(stacks[0]["lead"]["pos"], at, "on a unit's own ground, not between two")
+	assert_eq(stacks[0].lead.pos, at, "on a unit's own ground, not between two")
 	points.append(_point("z", near, "", {"is_royal": "1"}))
-	assert_eq(Map3DUnitStacks.group(points, {}, REACH, REACH)[0]["lead"]["code"], "z", "the household leads")
+	assert_eq(Map3DUnitStacks.group(points, {}, REACH, REACH)[0].lead.code, "z", "the household leads")
 
 
 func test_a_small_pan_or_zoom_neither_makes_nor_breaks_a_stack() -> void:
@@ -185,19 +185,20 @@ func test_a_small_pan_or_zoom_neither_makes_nor_breaks_a_stack() -> void:
 	for gap: Array in [[52.0, 2], [49.0, 1], [52.0, 1], [49.0, 1], [66.0, 1], [68.0, 2], [66.0, 2], [51.0, 2]]:
 		var stacks := Map3DUnitStacks.group([_point("a", Vector2.ZERO), _point("b", Vector2(gap[0], 0))], before, REACH, REACH * 1.35)
 		assert_eq(stacks.size(), gap[1], "%s px apart" % gap[0])
-		for s: Dictionary in stacks:
-			for m: Dictionary in s["members"]: before[m["code"]] = s["lead"]["code"]
+		for s in stacks:
+			for code in s.codes(): before[code] = s.lead.code
 
 
 func test_the_top_card_and_the_count_of_cards() -> void:
 	var symbols := _symbols()
 	var horse := {"organization_arm": "cavalry"}
-	var members := [_point("a", Vector2.ZERO), _point("b", Vector2.ZERO, "", horse), _point("c", Vector2.ZERO, "", horse)]
-	assert_eq(Map3DUnitStacks.top(members)["code"], "b", "the arm most of them belong to")
+	var members: Array[Map3DSymbolPoint] = [_point("a", Vector2.ZERO), _point("b", Vector2.ZERO, "", horse), _point("c", Vector2.ZERO, "", horse)]
+	assert_eq(Map3DUnitStacks.top(members).code, "b", "the arm most of them belong to")
 	members.push_front(_point("r", Vector2.ZERO, "", {"is_royal": "1"}))
-	assert_eq(Map3DUnitStacks.top(members)["code"], "r")
+	assert_eq(Map3DUnitStacks.top(members).code, "r")
 	for n: int in [1, 2, 3, 4, 9]:
-		var many: Array = range(n).map(func(i: int) -> Dictionary: return _point("u%d" % i, Vector2.ZERO))
+		var many := Map3DSymbolStack.new(_point("u0", Vector2.ZERO))
+		for i: int in range(1, n): many.members.append(_point("u%d" % i, Vector2.ZERO))
 		var marker := symbols.marker(many, Vector2.ZERO)
 		assert_eq(marker["cards"], mini(n, 4))
 		assert_eq((marker["codes"] as Array).size(), n)
@@ -238,10 +239,10 @@ func test_a_frame_wears_its_realms_hue_at_one_lightness() -> void:
 	var repo := SuiteData.repo()
 	var own := _point("a", Vector2.ZERO)
 	var foe := _point("b", Vector2.ZERO, repo.resolve_realm("raider_realm"))
-	for p: Dictionary in [own, foe]:
-		assert_almost_eq(Map3DUnitDress.luminance(p["ink"]), repo.bal("map3d_unit_symbol_lum"), 0.005)
-	assert_gt(absf((own["ink"] as Color).h - (foe["ink"] as Color).h), 0.05)
-	assert_almost_eq((own["ink"] as Color).h, Map3DUnitDress.tint_of(repo, repo.resolve_realm("player_realm")).h, 0.01, "the tunics' family")
+	for p: Map3DSymbolPoint in [own, foe]:
+		assert_almost_eq(Map3DUnitDress.luminance(p.ink), repo.bal("map3d_unit_symbol_lum"), 0.005)
+	assert_gt(absf(own.ink.h - foe.ink.h), 0.05)
+	assert_almost_eq(own.ink.h, Map3DUnitDress.tint_of(repo, repo.resolve_realm("player_realm")).h, 0.01, "the tunics' family")
 
 
 func test_every_arm_has_its_own_glyph_and_label() -> void:
@@ -396,13 +397,13 @@ func test_camera_jitter_and_json_reload_preserve_the_campaign_and_its_battles() 
 	var view := _view()
 	var st := view._ctx.game.state()
 	var before := SaveLoad.state_hash(st)
-	var battles := st.battles.duplicate(true)
+	var battles := StateRecord.save_list(st.battles)
 	var target := view._ctx.to_pack(view.context().cam.target)
 	for sample: Array in [[2000.0, true], [1790.0, true], [1810.0, true], [1600.0, false], [1790.0, false], [1810.0, false]]:
 		view.look_at_pack(target, sample[0])
 		assert_eq(view._mode.symbols, sample[1])
 		assert_eq(SaveLoad.state_hash(st), before)
-		assert_eq(st.battles, battles)
+		assert_eq(StateRecord.save_list(st.battles), battles)
 	var reloaded := GameState.from_dict(JSON.parse_string(JSON.stringify(st.to_dict())))
 	view._ctx.game.state_fn = func() -> GameState: return reloaded
 	view.look_at_pack(target, 2000)
@@ -422,10 +423,10 @@ func test_a_pan_places_no_figure_and_their_boxes_follow() -> void:
 	var units := view._units
 	var code := String(units.shown_positions().keys()[0])
 	var at := ArmyRoute.pack_to_metres(repo, target)
-	Units.record(st, code)["x_m"] = at.x
-	Units.record(st, code)["y_m"] = at.y
-	st.battles = [{"place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [], "def": [code], "deployment_axis_deg": 0,
-		"cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1}]
+	Regiment.edit_of(st, code).x_m = at.x
+	Regiment.edit_of(st, code).y_m = at.y
+	st.battles = [Battle.from_dict({"place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [], "def": [code], "deployment_axis_deg": 0,
+		"cells": {code: {"line": BattleCells.FRONT, "file": 0}}, "cells_version": 1})]
 	units.refresh()
 	var piece := units.built_piece(code)
 	assert_true(piece.in_battle())
@@ -478,7 +479,7 @@ func test_symbol_admission_cache_is_independent_of_camera_and_refreshes_same_day
 	assert_eq(sight.calls, 1, "panning must not repeat admission")
 	assert_eq(sight.ghost_calls, 1, "panning must not repeat last-known sight queries")
 	var code: String = st.regiments.keys()[0]
-	st.regiments[code]["x_m"] = int(st.regiments[code].get("x_m", 0)) + 1
+	Regiment.edit_of(st, code).x_m = st.regiments[code].x_m + 1
 	hud.call("_symbol_observations")
 	assert_eq(sight.calls, 2, "a same-day move invalidates admission")
 	st.day += 1
@@ -577,8 +578,8 @@ func test_a_symbol_stands_on_its_units_ground_after_a_pan_and_after_a_move() -> 
 func test_standing_units_do_not_build_march_route_origins() -> void:
 	var view := _view()
 	var st := view.context().game.state()
-	for code: String in st.regiments: st.regiments[code]["order"] = ArmySystem.ORDER_STANDBY
-	for code: String in st.foes: st.foes[code]["order"] = ArmySystem.ORDER_STANDBY
+	for code: String in st.regiments: Regiment.edit_of(st, code).order = ArmySystem.ORDER_STANDBY
+	for code: String in st.foes: Regiment.edit_of(st, code).order = ArmySystem.ORDER_STANDBY
 	var counted := CountedPositionsUnits.new()
 	autofree(counted)
 	var hud := view.get_node("Hud/Armies") as Map3DHudArmies
@@ -592,8 +593,8 @@ func test_standing_units_do_not_build_march_route_origins() -> void:
 func test_route_draw_reuses_the_admitted_units_from_symbol_layout() -> void:
 	var view := _view()
 	var st := view.context().game.state()
-	for code: String in st.regiments: st.regiments[code]["order"] = ArmySystem.ORDER_STANDBY
-	for code: String in st.foes: st.foes[code]["order"] = ArmySystem.ORDER_STANDBY
+	for code: String in st.regiments: Regiment.edit_of(st, code).order = ArmySystem.ORDER_STANDBY
+	for code: String in st.foes: Regiment.edit_of(st, code).order = ArmySystem.ORDER_STANDBY
 	var counted := CountedSight.new(view.context().repo)
 	counted.state_fn = func() -> GameState: return st
 	var admitted := counted.regiments()

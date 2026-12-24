@@ -140,12 +140,12 @@ func test_tribute_is_paid_after_the_mens_pay() -> void:
 		var out: DayReply = _run(k, &"advance_day")
 		assert_eq(out.status, "complete", "the day %d plays through" % d)
 	var wages := 0
-	for id: String in k.state.military_events:
-		if id.begins_with("military_wages:"):
-			wages += int(k.state.military_events[id]["result"]["crown"])
+	for line: Dictionary in k.state.world_log:
+		if String(line["source"]).begins_with("military_wages:"):
+			wages -= int(line["delta"])
 	assert_gt(wages, 0, "the crown paid its men this month")
 	for code: String in k.state.regiments:
-		assert_eq(int((k.state.regiments[code] as Dictionary).get("owed", 0)), 0, "%s is paid" % code)
+		assert_eq(int(k.state.regiments[code].house_service.owed), 0, "%s is paid" % code)
 	var t: Dictionary = k.state.realms["corwyn"]["tribute"]
 	assert_eq(int(t["months_left"]), 2)
 	assert_eq(int(ForeignCourts.tribute_row(k.state, "corwyn")["paid"]), 0, "the tribute month is short")
@@ -182,7 +182,7 @@ func _paid_in_row(n: int) -> void:
 	s.realms["corwyn"]["tribute_row"] = {"paid": n, "last_tick": (day - 1) / Calendar.DAYS_PER_TICK}
 
 func _flags() -> Array:
-	return s.event_state["flags"]
+	return s.event_state.flags
 
 func test_three_months_of_tribute_before_the_crossing_keep_the_reserve_home() -> void:
 	_paid_in_row(3)
@@ -197,7 +197,7 @@ func test_three_months_of_tribute_before_the_crossing_keep_the_reserve_home() ->
 	assert_eq(String(s.ai_hosts["raid_reserve"].mode), EnemyAi.MODE_ASSEMBLE,
 		"a host kept home on its day stays home for good")
 	for code: String in EnemyAi.regiments_of(s, "raid_reserve"):
-		assert_eq(String(s.foes[code]["order"]), ArmySystem.ORDER_STANDBY, "%s never sets out" % code)
+		assert_eq(String(s.foes[code].order), ArmySystem.ORDER_STANDBY, "%s never sets out" % code)
 
 func test_two_months_are_not_enough() -> void:
 	_paid_in_row(2)

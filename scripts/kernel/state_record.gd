@@ -26,9 +26,10 @@ extends RefCounted
 ##     (StateRecord.edit(state.sieges, id) as Siege).pass_day()
 ##
 ## A class writes that cast once (UnitRoster.edit_of). Whoever held the record before the edit
-## still holds the old one: read it again. A record is written only by its own methods, each
-## of which calls touch() first; touch() refuses a shared record. A new record, or an edited
-## clone(), is put in its table as in any dictionary.
+## still holds the old one: read it again. A field may be assigned by whoever took the record
+## with edit (or its class's edit_of, which touches it), and by nobody else; a method of the
+## record's own that writes calls touch() first, and touch() refuses a shared record. A new
+## record, or an edited clone(), is put in its table as in any dictionary.
 ##
 ## PARTS. A field may hold a record, an Array[…] or a Dictionary[…, …] of them: a part, saved
 ## inside its owner and cloned with it. The typed container says the class. A part has no
@@ -36,14 +37,16 @@ extends RefCounted
 ##
 ## FLAT PARTS. A part may also write its keys into its owner's row instead of under a key of its
 ## own, where the save keeps a group of fields flat beside the owner's (`_flat` names those
-## fields). Its own `_always` and `_sometimes` are its keys in the row; it is null at rest, and
-## is there when the row holds any of them. A key claimed twice, by the owner and a flat part or
+## fields). Its own `_always` and `_sometimes` are its keys in the row. A class may make it with
+## the record (Regiment's groups are always there) or leave it null until the row holds any of
+## its keys. A key claimed twice, by the owner and a flat part or
 ## by two flat parts, is an error when the class's plan is made.
 ##
 ##     func _flat() -> Array[String]: return ["march"]
-##     var march: March = null    # March extends StateRecord; its fields are row keys
+##     var march := March.new()   # March extends StateRecord; its fields are row keys
 ##
-## A table of records hashes by identity: what keys a cache on it adds revision_of(table).
+## A table or a list of records hashes by identity: what keys a cache on it adds revision_of(table)
+## or revision_of_list(list).
 
 ## Moves with every write. A change key: never saved, never read by the simulation.
 var revision := 0
@@ -139,6 +142,21 @@ func _let_go(field: String) -> void:
 	__held.erase(field)
 
 
+## Save `field` from now on although it may be at rest: for a writer outside the class whose
+## write at rest says something (a Dictionary row whose key was set to "" or 0). Touches first.
+func keep(field: String) -> void:
+	touch()
+	_hold(field)
+
+
+## Put `field` back at rest and no longer held: the save no longer carries it (a Dictionary
+## row's erase). A writer, so it touches first.
+func unset(field: String) -> void:
+	touch()
+	set(field, __apart(__plan().blank.get(field)))
+	_let_go(field)
+
+
 ## Whether the save carries `field`.
 func holds(field: String) -> bool:
 	return __held.has(field) or not __at_rest(field)
@@ -149,6 +167,14 @@ static func revision_of(table: Dictionary) -> int:
 	var h := table.size()
 	for key: Variant in table:
 		h = hash([h, key, (table[key] as StateRecord).revision])
+	return h
+
+
+## The same for a list of records.
+static func revision_of_list(records: Array) -> int:
+	var h := records.size()
+	for record: StateRecord in records:
+		h = hash([h, record.get_instance_id(), record.revision])
 	return h
 
 
@@ -184,7 +210,7 @@ func read(d: Dictionary) -> void:
 		if d.has(field):
 			known += 1
 			__take(field, d[field])
-			if __at_rest(field):
+			if __at_rest(field) and not (field in plan.parts and get(field) == null):
 				_hold(field)
 	for field in plan.flat:
 		var own := {}
@@ -325,10 +351,20 @@ func __plan() -> Plan:
 		plan.flat = _flat()
 		for field in plan.flat:
 			var part: StateRecord = _new_part(field)
-			plan.flat_keys[field] = part._always() + part._sometimes()
+			plan.flat_keys[field] = part.row_keys()
 		for clash in __clashes(plan):
 			push_error("%s: %s" % [script.get_global_name(), clash])
 	return plan
+
+
+## The keys this record writes into a row: its own fields, and those of its flat parts, theirs
+## included.
+func row_keys() -> Array[String]:
+	var plan := __plan()
+	var out: Array[String] = plan.always + plan.sometimes
+	for field in plan.flat:
+		out.append_array(plan.flat_keys[field])
+	return out
 
 
 ## The row keys this class claims twice, by its own fields and its flat parts: none, for a
@@ -378,12 +414,13 @@ func __give(other: StateRecord) -> void:
 		other.__held = __held.duplicate()
 
 
-## Set `field` from its saved value, as the type the field is.
+## Set `field` from its saved value, as the type the field is. A flag is saved as what it is,
+## true or false; an old save's 0 and 1, or "0" and "1", read as the flag too.
 func __take(field: String, saved: Variant) -> void:
 	var now: Variant = get(field)
 	if field in __plan().parts:
-		if saved == null:
-			return
+		if saved == null or (now == null and saved is Dictionary and (saved as Dictionary).is_empty()):
+			return   # a part saved empty is none
 		if now is Dictionary:
 			load_table(saved, now)
 		elif now is Array:
@@ -392,6 +429,8 @@ func __take(field: String, saved: Variant) -> void:
 			set(field, __loaded(now if now != null else _new_part(field), saved))
 		return
 	match typeof(now):
+		TYPE_BOOL:
+			set(field, saved if saved is bool else int(saved) != 0)
 		TYPE_INT:
 			set(field, int(saved))
 		TYPE_FLOAT:

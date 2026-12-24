@@ -13,12 +13,18 @@ func _fixture(path: Array, extra: Dictionary) -> Dictionary:
 	var enemy := String(state.foes.keys()[0])
 	repo.balance["army_supply_per_head_permille"] = 3000 # 1000 commoners still use 3000 a month.
 	Personnel.replace(repo, state, code, 1000)
-	var e: Dictionary = state.regiments[code]
-	e.merge({"x_m": 100, "y_m": 100, "dest_x_m": path[-1].x, "dest_y_m": path[-1].y,
-		"order": ArmySystem.ORDER_MARCH, "route_m": MarchRoute.to_pairs(path),
-		"morale": 100, "training": 100, "supplies": 100000}, true)
-	e.erase("camp_state")
-	e.erase("departure")
+	var e := Regiment.edit_of(state, code)
+	e.x_m = 100
+	e.y_m = 100
+	e.dest_x_m = path[-1].x
+	e.dest_y_m = path[-1].y
+	e.order = ArmySystem.ORDER_MARCH
+	e.march.route_m = MarchRoute.to_pairs(path)
+	e.morale = 100
+	e.training = 100
+	e.supplies = 100000
+	e.unset("camp_state")
+	e.march.departure = null
 	var provinces := repo.provinces.keys()
 	provinces.sort()
 	var inside := String(provinces[0])
@@ -44,8 +50,8 @@ func _fixture(path: Array, extra: Dictionary) -> Dictionary:
 		repo.province_borders[outside if i == 3 else inside].append(MapEconomy.cell_polygon(repo, repo.cells[i + 1]))
 	MapEconomy.forget()
 	state.manor_province.clear()
-	state.battles = [{"id": 9460, "att": [code], "def": [enemy], "rounds": 0, "town": "",
-		"actions": {"att": {"kind": "hold"}, "def": {"kind": "retreat"}}}]
+	state.battles = [Battle.from_dict({"id": 9460, "att": [code], "def": [enemy], "rounds": 0, "town": "",
+		"actions": {"att": {"kind": "hold"}, "def": {"kind": "retreat"}}})]
 	var order := {"id": "route", "unit": code, "battle_id": 9460, "task": "pursue", "target_unit": enemy}
 	var bounds := extra.duplicate()
 	if bounds.get("region", "") == "inside":
@@ -60,13 +66,13 @@ func _step(f: Dictionary, budget: int, index := 0, slices := 1) -> void:
 	var state: GameState = f.state
 	if state.day_resolution.is_empty():
 		state.day_resolution = DayResolution.begin(state.day, false, state.absolute_day(), slices)
-		state.day_resolution["march_entries"] = {f.code: state.regiments[f.code].duplicate(true)}
+		state.day_resolution["march_entries"] = {f.code: state.regiments[f.code].to_dict()}
 		state.day_resolution["march_budgets"] = {f.code: budget}
 	ArmyMarch.march_day_saved(f.repo, state, slices, index, state.day_resolution.march_entries,
 		state.day_resolution.march_budgets)
 
 func _assert_stop(f: Dictionary, at: Vector2i, metres: int) -> void:
-	var e: Dictionary = f.state.regiments[f.code]
+	var e: Regiment = f.state.regiments[f.code]
 	assert_eq(Vector2i(int(e.x_m), int(e.y_m)), at)
 	assert_eq(e.order, ArmySystem.ORDER_GARRISON)
 	var task := BattleTaskSystem.current(f.state, f.code)
@@ -122,9 +128,9 @@ func test_same_meaning_reissue_keeps_partial_and_completed_budget() -> void:
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 350})
 	_step(f, 800, 0, 4)
 	# Receipt still requires the original live battle; movement itself was out of it.
-	var battle := {"id": 9460, "att": [f.code], "def": [f.enemy], "rounds": 0, "town": ""}
+	var battle := Battle.from_dict({"id": 9460, "att": [f.code], "def": [f.enemy], "rounds": 0, "town": ""})
 	for id: String in ["partial", "completed"]:
-		f.state.battles = [battle]
+		f.state.battles.assign([battle])
 		var order: Dictionary = BattleTaskSystem.current(f.state, f.code).request.duplicate()
 		order.id = id
 		assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, order).status, "pending")
@@ -139,28 +145,32 @@ func test_same_meaning_reissue_keeps_partial_and_completed_budget() -> void:
 func test_target_return_does_not_restart_bounded_task_or_leave_contact() -> void:
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 250})
 	_step(f, 800)
-	var e: Dictionary = f.state.regiments[f.code]
+	var e: Regiment = f.state.regiments[f.code]
 	var before := Vector2i(int(e.x_m), int(e.y_m))
-	f.state.foes[f.enemy].merge({"x_m": 360, "y_m": 100, "supplies": 100000}, true)
+	var back := Regiment.edit_of(f.state, f.enemy)
+	back.x_m = 360
+	back.y_m = 100
+	back.supplies = 100000
 	f.state.day += 1
 	BattleTaskSystem.track_day(f.repo, f.state)
 	_assert_stop(f, before, 250)
 	var today: int = f.state.absolute_day()
-	var battle := {"id": 9460, "att": [f.code], "def": [f.enemy], "rounds": 0, "town": "", "place_x_m": 355, "place_y_m": 100,
+	var battle := Battle.from_dict({"id": 9460, "att": [f.code], "def": [f.enemy], "rounds": 0, "town": "", "place_x_m": 355, "place_y_m": 100,
 		"actions": {"att": {"kind": "attack"}, "def": {"kind": "attack"}}, "deployment_axis_deg": 180, "cells_version": 1,
 		"cells": {f.code: {"line": BattleCells.FRONT, "file": 0}, f.enemy: {"line": BattleCells.FRONT, "file": 0}},
-		"formed_day": {f.code: today, f.enemy: today}, "joined_day": today, "deployed_day": today}
-	f.state.battles = [battle]
+		"formed_day": {f.code: today, f.enemy: today}, "joined_day": today, "deployed_day": today})
+	f.state.battles.assign([battle])
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, battle, f.code).kind, "hold")
 	var pair := BattleEngagement.pair_of(BattleEngagement.pairs(f.repo, f.state, battle), f.code)
 	assert_eq(pair.def, f.enemy, "it fights the foe who attacks it")
 	assert_gt(int(BattleEngagement.powers(f.repo, f.state, battle, pair)[f.code]), 0)
+	e = f.state.regiments[f.code]
 	assert_eq(Vector2i(int(e.x_m), int(e.y_m)), before, "real self-defence does not teleport away")
 
 func test_packing_does_not_walk_or_spend_pursuit_distance() -> void:
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 250})
-	f.state.regiments[f.code]["camp_state"] = {"phase": CampSystem.PACKING,
-		"ready_day": f.state.absolute_day() + 2, "started_day": f.state.absolute_day()}
+	Regiment.edit_of(f.state, f.code).camp_state = _camp({"phase": CampSystem.PACKING,
+		"pack_start_day": f.state.absolute_day(), "move_not_before_day": f.state.absolute_day() + 2})
 	_step(f, 800)
 	assert_eq(int(f.state.regiments[f.code].x_m), 100)
 	assert_eq(int(BattleTaskSystem.current(f.state, f.code).pursuit.route_m), 0)
@@ -168,8 +178,8 @@ func test_packing_does_not_walk_or_spend_pursuit_distance() -> void:
 
 func test_actual_withdrawal_can_cross_pursuit_limit() -> void:
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 250, "region": "inside"})
-	f.state.regiments[f.code]["disengaging"] = 1
-	f.state.regiments[f.code]["battle_retreat"] = true
+	Regiment.edit_of(f.state, f.code).tie.disengaging = 1
+	Regiment.edit_of(f.state, f.code).tie.battle_retreat = true
 	_step(f, 800)
 	assert_eq(int(f.state.regiments[f.code].x_m), 900)
 	assert_eq(int(BattleTaskSystem.current(f.state, f.code).pursuit.route_m), 0)
@@ -177,7 +187,7 @@ func test_actual_withdrawal_can_cross_pursuit_limit() -> void:
 func test_diagonal_rounding_never_exceeds_distance() -> void:
 	var f := _fixture([Vector2i(900,900)], {"max_route_m": 250})
 	_step(f, 1000)
-	var e: Dictionary = f.state.regiments[f.code]
+	var e: Regiment = f.state.regiments[f.code]
 	# (177,177) would be 250.315 m. The inner rounded point is (176,176).
 	_assert_stop(f, Vector2i(276,276), 249)
 	assert_lte(Vector2(100,100).distance_to(Vector2(e.x_m,e.y_m)), 250.0)
@@ -205,9 +215,13 @@ func _isolate_clearance(f: Dictionary, blocker: String, at: Vector2i) -> void:
 			f.state.army_roster.erase(code)
 			f.state.regiments.erase(code)
 			f.state.foes.erase(code)
-	var e: Dictionary = f.state.foes.get(blocker, f.state.regiments.get(blocker, {}))
-	e.merge({"x_m": at.x, "y_m": at.y, "dest_x_m": at.x, "dest_y_m": at.y,
-		"order": ArmySystem.ORDER_GARRISON, "camp_town": ""}, true)
+	var e := Regiment.edit_of(f.state, blocker)
+	e.x_m = at.x
+	e.y_m = at.y
+	e.dest_x_m = at.x
+	e.dest_y_m = at.y
+	e.order = ArmySystem.ORDER_GARRISON
+	e.camp_town = ""
 	Personnel.replace(f.repo, f.state, blocker, 100)
 
 func test_clearance_enemy_halt_cannot_jump_past_the_earlier_bound() -> void:
@@ -216,7 +230,7 @@ func test_clearance_enemy_halt_cannot_jump_past_the_earlier_bound() -> void:
 		_isolate_clearance(f, f.enemy, Vector2i(600,100))
 		_step(f, 800)
 		_assert_stop(f, Vector2i(400,100) if region else Vector2i(350,100), 300 if region else 250)
-		assert_false(f.state.regiments[f.code].has("halted_by"), "the boundary precedes contact")
+		assert_false(f.state.regiments[f.code].march.holds("halted_by"), "the boundary precedes contact")
 
 func test_earlier_real_contact_keeps_membership_and_credits_the_approach() -> void:
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 700})
@@ -224,7 +238,7 @@ func test_earlier_real_contact_keeps_membership_and_credits_the_approach() -> vo
 	_step(f, 800)
 	# D=20+20, halt is D+1 west of x600: 559, walk459.
 	assert_eq(int(f.state.regiments[f.code].x_m), 559)
-	assert_eq(String(f.state.regiments[f.code].halted_by), f.enemy)
+	assert_eq(String(f.state.regiments[f.code].march.halted_by), f.enemy)
 	assert_eq(int(BattleTaskSystem.current(f.state, f.code).pursuit.route_m), 459)
 	assert_eq(BattleTaskSystem.current(f.state, f.code).status, "received")
 
@@ -235,7 +249,7 @@ func test_clearance_detour_is_charged_before_distance_stop() -> void:
 	codes.sort()
 	_isolate_clearance(f, String(codes[0]), Vector2i(600,100))
 	_step(f, 1000)
-	var e: Dictionary = f.state.regiments[f.code]
+	var e: Regiment = f.state.regiments[f.code]
 	var progress := int(BattleTaskSystem.current(f.state, f.code).pursuit.route_m)
 	assert_eq(BattleTaskSystem.current(f.state, f.code).status, "bounded")
 	assert_lte(progress, 600)
@@ -258,7 +272,7 @@ func test_enclosed_region_hole_is_not_skipped() -> void:
 func test_legacy_march_and_preview_share_bounds_without_preview_mutation() -> void:
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 250})
 	var before := JSON.stringify(f.state.to_dict()).sha256_text()
-	var preview: Dictionary = f.state.regiments[f.code].duplicate(true)
+	var preview := f.state.regiments[f.code].clone() as Regiment
 	ArmyMarch.march_one(f.repo, f.state, f.code, preview, f.state.absolute_day(), null, 1, 0, 800, 800)
 	assert_eq(int(preview.x_m), 350)
 	assert_eq(JSON.stringify(f.state.to_dict()).sha256_text(), before)
@@ -267,14 +281,16 @@ func test_legacy_march_and_preview_share_bounds_without_preview_mutation() -> vo
 
 func test_zero_walk_bound_cancels_saved_packing_departure() -> void:
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 250})
-	var e: Dictionary = f.state.regiments[f.code]
-	e["departure"] = {"dest_x_m": 900, "dest_y_m": 100, "waypoints_m": []}
-	e["camp_state"] = {"phase": CampSystem.PACKING, "move_not_before_day": f.state.absolute_day() + 2}
+	var e := Regiment.edit_of(f.state, f.code)
+	e.march.departure = Regiment.Departure.new(Vector2i(900, 100))
+	e.camp_state = _camp({"phase": CampSystem.PACKING, "move_not_before_day": f.state.absolute_day() + 2})
 	assert_true(BattleTaskSystem.credit_pursuit(f.repo, f.state, f.code, 250))
-	assert_false(e.has("departure"))
-	assert_false(e.has("route_m"))
+	e = f.state.regiments[f.code]
+	assert_false(e.march.departure != null)
+	assert_false(e.march.holds("route_m"))
 	f.state.day += 3
 	ArmyMarch.march_day(f.repo, f.state, 1, 0, true, [f.code], {f.code: 800})
+	e = f.state.regiments[f.code]
 	assert_eq(int(e.x_m), 100)
 	assert_eq(e.order, ArmySystem.ORDER_GARRISON)
 
@@ -285,7 +301,7 @@ func test_slanting_border_keeps_the_rounded_stop_inside() -> void:
 		triangle.append(ArmyRoute.metres_to_pack(f.repo, p))
 	f.repo.province_borders[f.inside] = [triangle]
 	_step(f, 1000)
-	var e: Dictionary = f.state.regiments[f.code]
+	var e: Regiment = f.state.regiments[f.code]
 	assert_eq(BattleTaskSystem.current(f.state, f.code).status, "bounded")
 	assert_lte(int(e.x_m) + int(e.y_m), 501)
 	assert_gte(int(e.x_m) + int(e.y_m), 499)
@@ -295,9 +311,14 @@ func test_slanting_border_keeps_the_rounded_stop_inside() -> void:
 func test_short_diagonal_destination_arrives_without_spending_a_bound() -> void:
 	var f := _fixture([Vector2i(101,101)], {"max_route_m": 250})
 	_step(f, 800)
-	var e: Dictionary = f.state.regiments[f.code]
+	var e: Regiment = f.state.regiments[f.code]
 	assert_eq(Vector2i(int(e.x_m), int(e.y_m)), Vector2i(101,101))
 	assert_eq(e.order, ArmySystem.ORDER_GARRISON)
 	var task := BattleTaskSystem.current(f.state, f.code)
 	assert_eq(task.status, "received")
 	assert_eq(int(task.pursuit.route_m), 2)
+
+func _camp(saved: Dictionary) -> Regiment.Camp:
+	var camp := Regiment.Camp.new()
+	camp.read(saved)
+	return camp

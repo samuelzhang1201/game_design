@@ -25,6 +25,10 @@ func test_the_engine_translates_nothing() -> void:
 	assert_eq(offences, [], "only scripts/ui/ turns a message into words")
 
 
+## A sentence in an answer (Answer): set as its `error`, or handed to a static that makes a refusal.
+const ANSWERED := "\\.error\\s*=\\s*\"[^\"]* [^\"]*\"|\\.(refused|refused_for|none|unknown|broken|stopped)\\([^\"]*\"[^\"]* [^\"]*\""
+
+
 ## The validators are validate, validate_place, every validate_* (ActionValidators'),
 ## the place refusal, the request replays and the prisoner commands' checks.
 static func _is_validator(name: String) -> bool:
@@ -35,7 +39,7 @@ static func _is_validator(name: String) -> bool:
 func test_the_validators_return_no_sentence() -> void:
 	var func_re := RegEx.create_from_string("^(?:static\\s+)?func\\s+(\\w+)")
 	# a sentence (a literal with a space in it) returned, or set as an "error"
-	var re := RegEx.create_from_string("return\\s+\"[^\"]* [^\"]*\"|\"error\"\\]?\\s*[:=]\\s*\"[^\"]* [^\"]*\"")
+	var re := RegEx.create_from_string("return\\s+\"[^\"]* [^\"]*\"|\"error\"\\]?\\s*[:=]\\s*\"[^\"]* [^\"]*\"|" + ANSWERED)
 	var offences: Array = []
 	var seen: Array = []
 	var current := ""
@@ -65,18 +69,22 @@ const MOVED := {
 	"map_manors.gd": ["purchase_kind"],
 	"manor_buildings.gd": ["building_blocked"],
 	"supply_lines.gd": ["eligibility", "march_eligibility", "mark_ahead"],
-	"recruitment_system.gd": ["form_refusal", "quote", "__quote_anew", "_progress_refusal"],
+	"recruitment_system.gd": ["form_refusal", "quote", "__quote_anew", "__progress_refusal"],
 	"military_roster.gd": ["composition", "capacity_error"],
 	"military_commanders.gd": ["candidate_error"],
 	"military_population.gd": ["service_refusal"],
 	"law_system.gd": ["prisoner_refusal"],
-	"prisoner_disposition.gd": ["propose", "respond", "settle", "valuation_of", "_pay", "normalize", "inspect"],
-	"prisoner_communications.gd": ["_capital", "_send"],
+	"prisoner_disposition.gd": ["propose", "respond", "settle", "__pay_ransom", "valuation_of", "__move", "__misshapen", "__look"],
+	"prisoner_communications.gd": ["__court", "__send", "__stands", "__decision"],
 }
 
 func test_the_moved_refusals_return_no_sentence() -> void:
 	var func_re := RegEx.create_from_string("^(?:static\\s+)?func\\s+(\\w+)")
-	var re := RegEx.create_from_string("return\\s+\"[^\"]* [^\"]*\"|\\bwhy\\s*=\\s*\"[^\"]* [^\"]*\"|\"(reason|error)\"\\s*:\\s*\"[^\"]* [^\"]*\"")
+	var re := RegEx.create_from_string("return\\s+\"[^\"]* [^\"]*\"|\\bwhy\\s*=\\s*\"[^\"]* [^\"]*\"|\"(reason|error)\"\\s*:\\s*\"[^\"]* [^\"]*\"|" + ANSWERED)
+	for sentence: String in ["valued.error = \"no such captive\"", "return Answer.refused(\"no such captive\")",
+			"return Done.none(\"no such captive\")", "return OrderOutcome.refused(req.action_code, \"no such captive\")"]:
+		assert_not_null(re.search(sentence), sentence)
+	assert_null(re.search("return Answer.refused(Msg.make(\"order.refused.no_captive\", {\"who\": \"a b\"}))"))
 	var offences: Array = []
 	for file: String in MOVED:
 		var seen: Array = []

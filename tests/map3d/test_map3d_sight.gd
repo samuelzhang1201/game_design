@@ -34,7 +34,7 @@ func _codes(rows: Array) -> Array:
 func _two_foes() -> Array:
 	var codes: Array = s.foes.keys()
 	codes.sort()
-	var host := String(s.foes[codes[0]]["host"])
+	var host := s.foes[codes[0]].host
 	var at := EnemyAi.home_m(repo, s, host)
 	Play.park_army(repo, s, at)
 	var unit := String(Play.land_regiments(repo)[0])
@@ -68,8 +68,8 @@ func test_a_foe_that_moves_out_of_sight_leaves_the_map_and_becomes_a_ghost() -> 
 	var foes := _two_foes()
 	Sighting.update(repo, s)
 	assert_eq(ctx.game.ghosts(), [], "seen now: its piece, no ghost")
-	var e: Dictionary = s.foes[foes[0]]
-	var was := Vector2i(int(e["x_m"]), int(e["y_m"]))
+	var e: Regiment = s.foes[foes[0]]
+	var was := e.at()
 	Play.place(repo, s, foes[0], was + Vector2i(3 * Sighting.sight_m(repo), 0), ArmySystem.ORDER_STANDBY)
 	assert_false(foes[0] in _codes(ctx.game.regiments()), "the cache follows the move")
 	var gs := ctx.game.ghosts()
@@ -84,7 +84,7 @@ func test_same_day_personnel_loss_removes_a_seen_foe_without_a_move() -> void:
 	assert_has(_codes(ctx.game.regiments()), foes[0])
 	var count := MilitaryRoster.fit(s, foes[0])
 	var result := MilitaryRoster.transfer_units(repo, s, "sight:foe-gone", [MenMove.OfUnit.new(foes[0], "fit", "released", count)], "Disband the observed column")
-	assert_false(result.has("error"))
+	assert_true(result.is_ok())
 	assert_false(foes[0] in _codes(ctx.game.regiments()), "same-day personnel changes invalidate cached sight")
 
 
@@ -94,5 +94,5 @@ func test_same_day_loss_of_last_viewer_hides_the_enemy() -> void:
 	var viewer := String(Play.land_regiments(repo)[0])
 	var count := MilitaryRoster.fit(s, viewer)
 	var result := MilitaryRoster.transfer_units(repo, s, "sight:viewer-gone", [MenMove.OfUnit.new(viewer, "fit", "released", count)], "Disband the observing column")
-	assert_false(result.has("error"))
+	assert_true(result.is_ok())
 	assert_false(foes[0] in _codes(ctx.game.regiments()), "the old observer no longer reveals a foe while the clock is paused")

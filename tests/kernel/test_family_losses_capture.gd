@@ -18,7 +18,7 @@ func before_each() -> void:
 	state.world[MilitaryPopulation.path(province, "rural_population")] = 1000
 	_add_unit("source", realm, 3, "noble")
 	_add_unit("holder", repo.resolve_realm("raider_realm"), 20, "commoner")
-	state.battles = [{"id": 52, "att": ["holder"], "def": ["source"], "town": "", "place_x_m": 0, "place_y_m": 0}]
+	state.battles.assign([Battle.from_dict({"id": 52, "att": ["holder"], "def": ["source"], "town": "", "place_x_m": 0, "place_y_m": 0})])
 	var c := Character.new()
 	c.id = "h1"
 	c.family_name = "Harrow"
@@ -28,37 +28,36 @@ func before_each() -> void:
 
 func _add_unit(code: String, kingdom: String, count: int, identity: String) -> void:
 	state.army_roster[code] = {"regiment_code": code, "kingdom_code": kingdom, "is_naval": "0"}
-	state.regiments[code] = {}
+	state.regiments[code] = Regiment.new()
 	state.military_rosters[code] = UnitRoster.from_dict({"commander_id": "", "cohort_ids": [code]})
 	state.military_cohorts[code] = MilitaryCohort.from_dict({"id": code, "unit_code": code, "source_province": province,
 		"source_population_field": "rural_population", "stage": "active", "identity": identity,
 		"family_name": "Harrow" if identity == "noble" else "",
 		"initial": count, "fit": count, "wounded": 0, "captured_current": 0, "dead": 0, "released": 0})
 
-func _capture(id: String, cohort: String = "source") -> Dictionary:
-	return PrisonerSystem.capture(repo, state, {"capture_id": id, "battle_id": 52,
-		"participants": {"holder": 1}, "reason": "Surrender accepted",
-		"changes": [MenMove.OfCohort.new(cohort, "fit", "captured_current", 3)]})
+func _capture(id: String, cohort: String = "source") -> PrisonerSystem.Captured:
+	return PrisonerSystem.capture(repo, state, PrisonerSystem.Capture.new(id, 52, {"holder": 1},
+		[MenMove.OfCohort.new(cohort, "fit", "captured_current", 3)], "Surrender accepted"))
 
 func test_noble_cadre_capture_moves_opinion_once() -> void:
-	assert_false(_capture("c1").has("error"))
+	assert_true(_capture("c1").is_ok())
 	assert_eq((state.characters["h1"] as Character).opinion, 7)
-	var rows: Array = state.battles[0]["family_changes"]
+	var rows: Array = state.battles[0].book.family_changes
 	assert_eq(rows.size(), 1)
 	var reason := Words.text(repo, state, rows[0]["reason"])
 	assert_eq(reason, "Harrow had 3 nobles of its following taken prisoner at %s"
-		% Words.text(repo, state, BattleSystem.place_label(repo, state, state.battles[0])))
+		% Words.text(repo, state, BattleSystem.place_label(repo, state, state.battles[0].town, state.battles[0].at())))
 
 func test_replay_changes_nothing() -> void:
 	_capture("c1")
-	var rows: Array = state.battles[0]["family_changes"].duplicate(true)
-	assert_false(_capture("c1").has("error"))
+	var rows: Array = state.battles[0].book.family_changes.duplicate(true)
+	assert_true(_capture("c1").is_ok())
 	assert_eq((state.characters["h1"] as Character).opinion, 7)
-	assert_eq(state.battles[0]["family_changes"], rows)
+	assert_eq(state.battles[0].book.family_changes, rows)
 
 func test_commoner_capture_records_no_row() -> void:
 	_add_unit("plain", realm, 3, "commoner")
-	state.battles[0]["def"] = ["plain"]
-	assert_false(_capture("c2", "plain").has("error"))
+	state.battles[0].def.assign(["plain"])
+	assert_true(_capture("c2", "plain").is_ok())
 	assert_eq((state.characters["h1"] as Character).opinion, 10)
-	assert_eq(state.battles[0].get("family_changes", []), [])
+	assert_eq(state.battles[0].book.family_changes, [])

@@ -12,21 +12,21 @@ func _codes(raw: Array) -> Array[String]:
 
 
 ## A battle whose fronts are given by file -1, 0, 1 ("" an empty cell), the second lines likewise.
-func _battle(att: Array, def: Array, att_second: Array = ["", "", ""], def_second: Array = ["", "", ""]) -> Dictionary:
-	var battle := {"att": [], "def": [], "cells": {}}
+func _battle(att: Array, def: Array, att_second: Array = ["", "", ""], def_second: Array = ["", "", ""]) -> Battle:
+	var battle := Battle.from_dict({"att": [], "def": [], "cells": {}})
 	for row: Array in [["att", BattleCells.FRONT, att], ["def", BattleCells.FRONT, def],
 			["att", BattleCells.SECOND, att_second], ["def", BattleCells.SECOND, def_second]]:
 		for i: int in 3:
 			var code := String(row[2][i])
 			if code != "":
 				battle[row[0]].append(code)
-				battle["cells"][code] = {"line": row[1], "file": i - 1}
+				battle.ground.cells[code] = {"line": row[1], "file": i - 1}
 	return battle
 
 
-func _plan(battle: Dictionary, attacking: Array, shooting: Array = [], flanking := {}, unready: Array = [],
+func _plan(battle: Battle, attacking: Array, shooting: Array = [], flanking := {}, unready: Array = [],
 		held: Array = []) -> Array[Dictionary]:
-	var ready: Array = battle["att"] + battle["def"]
+	var ready: Array = battle.att + battle.def
 	ready = ready.filter(func(code: String) -> bool: return not code in unready)
 	return BattlePairs.plan(battle, _codes(ready), _codes(attacking), _codes(shooting), flanking, _codes(held))
 

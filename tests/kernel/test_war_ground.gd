@@ -100,7 +100,7 @@ func test_an_empty_banner_reads_no_power_no_pace_and_no_days() -> void:
 	var row: Dictionary = state.army_roster[code]
 	for arm in ["infantry", "archers", "cavalry", "artillery", "fleet"]:
 		row[arm] = "0"   # day_step_m is 0 only for an empty banner (base_pace_km 0)
-	assert_false(Personnel.replace(repo, state, code, 0).has("error"))
+	assert_true(Personnel.replace(repo, state, code, 0).is_ok())
 	var r := WarGround.reading(repo, state, at, code)
 	var g: Dictionary = r["regiment"]
 	assert_eq(int(g["defend"]), 0)
@@ -150,8 +150,8 @@ func test_the_garrison_is_the_seat_and_the_camp_a_count() -> void:
 	var through := String((cap["camped"] as Array)[0])
 	ArmySystem.ensure(repo, state)
 	ArmyRoute.set_march(repo, state, through, (cap["at"] as Vector2) + Vector2(40.0, 0.0))
-	state.regiments[through]["x_m"] = ArmyRoute.pack_to_metres(repo, cap["at"]).x
-	state.regiments[through]["y_m"] = ArmyRoute.pack_to_metres(repo, cap["at"]).y
+	Regiment.edit_of(state, through).x_m = ArmyRoute.pack_to_metres(repo, cap["at"]).x
+	Regiment.edit_of(state, through).y_m = ArmyRoute.pack_to_metres(repo, cap["at"]).y
 	var r := WarGround.reading(repo, state, cap["at"], "")
 	var label := String(Units.row(repo, seat, state)["label"])
 	assert_eq(r["garrison"], [label], "one name: the seat's")

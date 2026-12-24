@@ -148,19 +148,19 @@ func test_troops_near_count_men_under_arms() -> void:
 	var codes: Array = s.foes.keys()
 	codes.sort()
 	var code: String = codes[0]
-	var e: Dictionary = s.foes[code]
-	var at := ArmyRoute.metres_to_pack(repo, Vector2i(int(e["x_m"]), int(e["y_m"])))
+	var e: Regiment = s.foes[code]
+	var at := ArmyRoute.metres_to_pack(repo, Vector2i(int(e.x_m), int(e.y_m)))
 	var heads := ArmySystem.headcount(repo, Units.row(repo, code))
 	assert_gt(heads, 300)
 	var t0: Dictionary = SpySystem.troops_near(repo, s, at)
 	var f0 := SpySystem.foes_near(repo, s, at)
 	assert_gte(int(t0["troops_foreign"]), int(f0["foe_troops"]), "the foes are among the foreign troops")
-	assert_false(People.move(repo, s, code, "fit", "dead", 300, "spy_enemy_losses").has("error"))
+	assert_true(People.move(repo, s, code, "fit", "dead", 300, "spy_enemy_losses").is_ok())
 	var t1: Dictionary = SpySystem.troops_near(repo, s, at)
 	var f1 := SpySystem.foes_near(repo, s, at)
 	assert_eq(int(f1["foe_troops"]), int(f0["foe_troops"]) - 300, "foe troops less the dead")
 	assert_eq(int(t1["troops_foreign"]), int(t0["troops_foreign"]) - 300, "foreign troops less the same dead")
-	assert_false(People.move(repo, s, code, "fit", "dead", heads - 300, "spy_enemy_destroyed").has("error"))
+	assert_true(People.move(repo, s, code, "fit", "dead", heads - 300, "spy_enemy_destroyed").is_ok())
 	var t2: Dictionary = SpySystem.troops_near(repo, s, at)
 	assert_eq(int(t2["troops_foreign"]), int(t0["troops_foreign"]) - heads, "a column slain to the last man counts 0")
 	# our own: a regiment of the crown's, 200 of it dead
@@ -168,12 +168,12 @@ func test_troops_near_count_men_under_arms() -> void:
 	var mine := String(reg["regiment_code"])
 	var here := ArmyRoute.position_of(repo, s, reg)
 	var o0: Dictionary = SpySystem.troops_near(repo, s, here)
-	assert_false(People.move(repo, s, mine, "fit", "dead", 200, "spy_own_losses").has("error"))
+	assert_true(People.move(repo, s, mine, "fit", "dead", 200, "spy_own_losses").is_ok())
 	var o1: Dictionary = SpySystem.troops_near(repo, s, here)
 	assert_eq(int(o1["troops_own"]), int(o0["troops_own"]) - 200, "our own less our dead")
 	# and the deserters have left the banner (hand: 200 dead + 40 deserted = 240 fewer, within its heads)
 	assert_gt(ArmySystem.headcount(repo, reg), 240)
-	assert_false(People.move(repo, s, mine, "fit", "released", 40, "spy_own_desertion").has("error"))
+	assert_true(People.move(repo, s, mine, "fit", "released", 40, "spy_own_desertion").is_ok())
 	var o2: Dictionary = SpySystem.troops_near(repo, s, here)
 	assert_eq(int(o2["troops_own"]), int(o0["troops_own"]) - 240, "our own less our dead and deserted")
 

@@ -28,7 +28,7 @@ func _task(kind: String, at: Vector2i, radius: int, extra: Dictionary = {}) -> D
 
 
 func _unit_m() -> Vector2i:
-	return Vector2i(int(s.regiments[unit]["x_m"]), int(s.regiments[unit]["y_m"]))
+	return Vector2i(s.regiments[unit].x_m, s.regiments[unit].y_m)
 
 
 func _town_m(t: String) -> Vector2i:
@@ -74,8 +74,8 @@ func test_refusals_name_their_keys() -> void:
 	]
 	for c: Array in cases:
 		var p := ArmyTasks.preview(repo, s, realm, _task("search", at, 3000, c[0]))
-		assert_false(p["ok"], str(c[1]))
-		assert_eq(p["reason"], Msg.make("order.refused.task_" + String(c[1])), str(c[1]))
+		assert_false(p.is_ok(), str(c[1]))
+		assert_eq(p.error, Msg.make("order.refused.task_" + String(c[1])), str(c[1]))
 	assert_ne(String(TranslationServer.translate("order.refused.task_bad_radius")), "order.refused.task_bad_radius")
 
 
@@ -88,33 +88,33 @@ func test_a_fleet_is_not_a_land_unit() -> void:
 		pending("no fleet in this pack")
 		return
 	var p := ArmyTasks.preview(repo, s, realm, _task("search", _unit_m(), 3000, {"unit_codes": [fleet]}))
-	assert_eq(p["reason"], Msg.make("order.refused.task_bad_unit"))
+	assert_eq(p.error, Msg.make("order.refused.task_bad_unit"))
 
 
 func test_siege_needs_a_known_town_and_a_choice() -> void:
 	var w := _two_towns()
 	var none := ArmyTasks.preview(repo, s, realm, _task("siege", w["at"] + Vector2i(0, 90000), 1000))
-	assert_eq(none["reason"], Msg.make("order.refused.task_siege_no_town"))
+	assert_eq(none.error, Msg.make("order.refused.task_siege_no_town"))
 	var two := ArmyTasks.preview(repo, s, realm, _task("siege", w["at"], w["r"]))
-	assert_false(two["ok"])
-	assert_eq(two["reason"], Msg.make("order.refused.task_siege_choose"), "two known towns, no target named")
+	assert_false(two.is_ok())
+	assert_eq(two.error, Msg.make("order.refused.task_siege_choose"), "two known towns, no target named")
 	var one := ArmyTasks.preview(repo, s, realm, _task("siege", w["at"], w["r"], {"known_target_id": w["b"]}))
-	assert_true(one["ok"], str(one))
-	assert_eq(one["target"], w["b"])
-	assert_true(w["a"] in one["towns"] and w["b"] in one["towns"])
-	var sorted: Array = one["towns"].duplicate()
+	assert_true(one.is_ok(), str(one.error))
+	assert_eq(one.target, w["b"])
+	assert_true(w["a"] in one.towns and w["b"] in one.towns)
+	var sorted: Array = one.towns.duplicate()
 	sorted.sort()
-	assert_eq(one["towns"], sorted, "sorted")
+	assert_eq(one.towns, sorted, "sorted")
 	var bad := ArmyTasks.preview(repo, s, realm, _task("siege", w["at"], w["r"], {"known_target_id": "nowhere"}))
-	assert_eq(bad["reason"], Msg.make("order.refused.task_siege_bad_target"))
+	assert_eq(bad.error, Msg.make("order.refused.task_siege_bad_target"))
 
 
 func test_encounter_policy_follows_the_kind() -> void:
 	var at := _unit_m()
-	assert_eq(ArmyTasks.preview(repo, s, realm, _task("search", at, 3000))["encounter_policy"], "keep_distance")
-	assert_true(ArmyTasks.preview(repo, s, realm, _task("search", at, 3000, {"encounter_policy": "approach"}))["ok"])
-	assert_eq(ArmyTasks.preview(repo, s, realm, _task("raid", at, 3000))["encounter_policy"], "approach")
-	assert_false(ArmyTasks.preview(repo, s, realm, _task("raid", at, 3000, {"encounter_policy": "keep_distance"}))["ok"])
+	assert_eq(ArmyTasks.preview(repo, s, realm, _task("search", at, 3000)).encounter_policy, "keep_distance")
+	assert_true(ArmyTasks.preview(repo, s, realm, _task("search", at, 3000, {"encounter_policy": "approach"})).is_ok())
+	assert_eq(ArmyTasks.preview(repo, s, realm, _task("raid", at, 3000)).encounter_policy, "approach")
+	assert_false(ArmyTasks.preview(repo, s, realm, _task("raid", at, 3000, {"encounter_policy": "keep_distance"})).is_ok())
 
 
 func test_courier_only_beyond_the_kings_range() -> void:
@@ -122,26 +122,24 @@ func test_courier_only_beyond_the_kings_range() -> void:
 	s.king_state["x_m"] = at.x
 	s.king_state["y_m"] = at.y
 	var near := ArmyTasks.preview(repo, s, realm, _task("search", at, 3000))
-	assert_false(near["cost"]["courier"])
-	assert_eq(near["cost"]["gold"], int(OrderCosts.gold_of(repo, "ARMY_TASK")), "the row's gold, no courier fee")
-	assert_gt(near["cost"]["gold"], 0)
+	assert_false(near.courier)
+	assert_eq(near.gold, int(OrderCosts.gold_of(repo, "ARMY_TASK")), "the row's gold, no courier fee")
+	assert_gt(near.gold, 0)
 	s.king_state["x_m"] = at.x + int(repo.bal("king_command_radius_m")) + 1
 	var far := ArmyTasks.preview(repo, s, realm, _task("search", at, 3000))
-	assert_true(far["cost"]["courier"])
-	assert_eq(far["cost"]["gold"], near["cost"]["gold"] + CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
-	assert_eq(far["cells"], TaskCoverage.cells_in_circle(repo, at, 3000).size())
-	assert_eq(far["units"][0]["code"], unit)
+	assert_true(far.courier)
+	assert_eq(far.gold, near.gold + CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
+	assert_eq(far.cells, TaskCoverage.cells_in_circle(repo, at, 3000).size())
+	assert_eq(far.units[0].code, unit)
 
 
 func test_a_forbidding_law_is_listed_for_a_raid_only() -> void:
 	var at := _unit_m()
-	var row: Dictionary = s.law_in_force.get(LawSystem.UNIT_PREFIX + unit, {})
-	row["plunder"] = {"value": "forbid", "decree_id": 1}
-	s.law_in_force[LawSystem.UNIT_PREFIX + unit] = row
-	assert_eq(ArmyTasks.preview(repo, s, realm, _task("raid", at, 3000))["law_limits"], [Msg.make("order.limit.law_plunder")])
-	assert_eq(ArmyTasks.preview(repo, s, realm, _task("search", at, 3000))["law_limits"], [])
-	row["plunder"] = {"value": "allow", "decree_id": 2}
-	assert_eq(ArmyTasks.preview(repo, s, realm, _task("raid", at, 3000))["law_limits"], [])
+	LawsHeld.follow(s, LawSystem.UNIT_PREFIX + unit, "plunder", LawVersion.new("forbid", 1))
+	assert_eq(ArmyTasks.preview(repo, s, realm, _task("raid", at, 3000)).law_limits, [Msg.make("order.limit.law_plunder")])
+	assert_eq(ArmyTasks.preview(repo, s, realm, _task("search", at, 3000)).law_limits, [])
+	LawsHeld.follow(s, LawSystem.UNIT_PREFIX + unit, "plunder", LawVersion.new("allow", 2))
+	assert_eq(ArmyTasks.preview(repo, s, realm, _task("raid", at, 3000)).law_limits, [])
 
 
 func test_task_preview_does_not_reveal_hidden_state() -> void:
@@ -150,9 +148,9 @@ func test_task_preview_does_not_reveal_hidden_state() -> void:
 	var at := _town_m(hidden)
 	var before := s.to_dict().duplicate(true)
 	var a := ArmyTasks.preview(repo, s, realm, _task("search", at, 1500))
-	assert_true(a["ok"], str(a))
-	assert_false(hidden in a["towns"], "an unknown town is not listed")
-	assert_eq(ArmyTasks.preview(repo, s, realm, _task("siege", at, 1500))["reason"], Msg.make("order.refused.task_siege_no_town"))
+	assert_true(a.is_ok(), str(a.error))
+	assert_false(hidden in a.towns, "an unknown town is not listed")
+	assert_eq(ArmyTasks.preview(repo, s, realm, _task("siege", at, 1500)).error, Msg.make("order.refused.task_siege_no_town"))
 	assert_eq(s.to_dict(), before, "the preview never mutates the state")
 	# the same crown knowledge, a hidden foe now standing inside the circle
 	var s2 := SuiteData.campaign(repo, 61)
@@ -167,6 +165,12 @@ func test_task_preview_does_not_reveal_hidden_state() -> void:
 			break
 	assert_ne(foe, "")
 	s2.foes[foe] = ArmySystem.starting_state(repo, Units.row(repo, foe))
-	s2.foes[foe]["x_m"] = at.x
-	s2.foes[foe]["y_m"] = at.y
-	assert_eq(ArmyTasks.preview(repo, s2, realm, _task("search", at, 1500)), a, "a hidden foe changes nothing")
+	Regiment.edit_of(s2, foe).x_m = at.x
+	Regiment.edit_of(s2, foe).y_m = at.y
+	assert_eq(_shown(ArmyTasks.preview(repo, s2, realm, _task("search", at, 1500))), _shown(a), "a hidden foe changes nothing")
+
+
+## All a preview tells the player.
+func _shown(p: ArmyTasks.Preview) -> Array:
+	return [p.error, p.units.map(func(u: ArmyTasks.UnitLine) -> Array: return [u.code, u.commander_id, u.eta_days]),
+		p.towns, p.target, p.cells, p.gold, p.courier, p.encounter_policy, p.law_limits]

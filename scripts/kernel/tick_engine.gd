@@ -102,23 +102,23 @@ func resolve_day(state: GameState, close_month := false, parts := 0) -> Day:
 	# journal as "start", so the day's news (works crossing a milestone, the
 	# letters that came) is measured from it even across a pause and a save.
 	var start := {} if not state.day_resolution.is_empty() else {"tick": state.tick, "day": state.day,
-		"missive_id": state.next_missive_id, "works": state.manor_works.duplicate(true)}
+		"missive_id": state.next_missive_id, "works": ManorWork.save(state.manor_works)}
 	if not state.day_resolution.is_empty():
 		var incompatibility: Variant = DayResolution.incompatibility_reason(state.day_resolution)
 		if not incompatibility.is_empty():
 			return Day.stopped(incompatibility)
 	var custody := PrisonerSystem.migrate_legacy(data, state)
-	if custody.has("error"):
-		return Day.stopped(custody["error"])
+	if not custody.is_ok():
+		return Day.stopped(custody.error)
 	custody = PrisonerSystem.settle_unguarded(data, state)
-	if custody.has("error"):
-		return Day.stopped(custody["error"])
+	if not custody.is_ok():
+		return Day.stopped(custody.error)
 	if not state.day_resolution.is_empty() and not state.day_resolution.has("protocol_version"):
 		return _resolve_legacy_day(state, close_month)
 	if state.day_resolution.is_empty():
 		var reorg := MilitaryReorganization.reconcile(data, state)
-		if reorg.get("status", "error") == "error":
-			return Day.stopped(reorg.get("error", Msg.diag("tick_engine.military_unreconciled")))
+		if not reorg.is_ok():
+			return Day.stopped(reorg.error)
 		state.day_resolution = DayResolution.begin(state.day,
 			close_month or state.day >= Calendar.DAYS_PER_TICK, state.absolute_day(), int(data.bal("battle_substeps")))
 	var tx := state.day_resolution
@@ -163,8 +163,8 @@ func __run_phases(state: GameState, parts: int) -> Day:
 	out.report = last_month_report
 	state.day_resolution = {}
 	var organization := MilitaryReorganization.reconcile(data, state)
-	if organization.get("status", "error") == "error":
-		return Day.stopped(organization.get("error", Msg.diag("tick_engine.military_unreconciled")))
+	if not organization.is_ok():
+		return Day.stopped(organization.error)
 	return out
 
 
@@ -176,12 +176,14 @@ func _offer_battle_event(state: GameState, tx: Dictionary, id: int) -> Progress:
 	if offer.status == Progress.COMPLETE:
 		var event: Dictionary = offer.event
 		var battle := BattleSystem.battle_by_id(state, id)
+		if battle == null:
+			battle = Battle.new()
 		var journal: Dictionary = tx["journal"]
 		if not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == event.token):
 			journal["battles"].append({"kind": "battle_event", "battle_id": id,
 				"token": event.token, "event_id": event.event_id, "receipt": event.receipt.duplicate(true),
-				"unit": event.unit, "att": battle.get("att", []).duplicate(), "def": battle.get("def", []).duplicate(),
-				"town": battle.get("town", ""), "place_x_m": battle.get("place_x_m", 0), "place_y_m": battle.get("place_y_m", 0)})
+				"unit": event.unit, "att": battle.codes("att"), "def": battle.codes("def"),
+				"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y})
 		tx["pending_decision"] = {}
 	return offer
 
@@ -198,14 +200,14 @@ func _offer_parley(state: GameState, tx: Dictionary, id: int) -> Progress:
 		return offer
 	if offer.status == Progress.COMPLETE:
 		var battle := BattleSystem.battle_by_id(state, id)
-		var token := String(battle["rites"]["token"])
+		var token := String(battle.talk.rites["token"])
 		var journal: Dictionary = tx["journal"]
 		(journal["battles"] as Array).append_array(offer.events)
 		if BattleParley.is_news(offer.duel) and not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == token):
 			var line: Dictionary = offer.duel
 			line.merge({"kind": "duel", "battle_id": id, "token": token, "crown_side": BattleParley.crown_side(state, battle),
-				"att": battle.get("att", []).duplicate(), "def": battle.get("def", []).duplicate(),
-				"town": battle.get("town", ""), "place_x_m": battle.get("place_x_m", 0), "place_y_m": battle.get("place_y_m", 0)}, true)
+				"att": battle.codes("att"), "def": battle.codes("def"),
+				"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y}, true)
 			journal["battles"].append(line)
 		tx["pending_decision"] = {}
 	return offer
@@ -258,13 +260,13 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String, in_parts :=
 					if BattleRetreat.may_withdraw(state, code):
 						ArmyMarch.resume_departure(data, state, code, table[code])
 						BattleWayRound.look_ahead(data, state, code)
-					if String(table[code].get("order", "")) == ArmySystem.ORDER_MARCH:
+					var unit: Regiment = table[code]
+					if unit.order == ArmySystem.ORDER_MARCH:
 						moving.append(code)
 						var budget := ArmyMarch.day_walk_budget(data, state, code)
-						var entry: Dictionary = table[code].duplicate(true)
-						var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
-						entry["finish_today"] = budget >= int(ceil(MarchRoute.length_from(here,
-							ArmyRoute.path_of(entry))))
+						var entry := unit.to_dict()   # the day's saved row, with its own keys
+						entry["finish_today"] = budget >= int(ceil(MarchRoute.length_from(unit.at(),
+							ArmyRoute.path_of(unit))))
 						budgets[code] = budget
 						march_entries[code] = entry
 			tx["march_entries"] = march_entries
@@ -401,8 +403,8 @@ func _resolve_battles(state: GameState, tx: Dictionary, in_parts := false) -> Pr
 				return Progress.new(Progress.BLOCKED, tx["pending_decision"])
 		if String(tx.get("battle_step", "")) != "fighting":
 			var ids: Array = []
-			for battle: Dictionary in state.battles:
-				var id := int(battle["id"])
+			for battle: Battle in state.battles:
+				var id := int(battle.id)
 				if not id in (tx.get("over_battle_ids", []) as Array) \
 						and not id in (tx.get("processed_battle_ids", []) as Array):
 					ids.append(id)
@@ -436,8 +438,8 @@ func _resolve_battles(state: GameState, tx: Dictionary, in_parts := false) -> Pr
 			if in_parts and index + 1 < (tx["battle_ids"] as Array).size():
 				return Progress.new(Progress.RUNNING)
 		if not (tx["over_battle_ids"] as Array).is_empty():
-			state.battles = state.battles.filter(func(b: Dictionary) -> bool:
-				return not int(b["id"]) in (tx["over_battle_ids"] as Array))
+			state.battles = state.battles.filter(func(b: Battle) -> bool:
+				return not b.id in (tx["over_battle_ids"] as Array))
 		tx["battle_ids"] = []
 		tx["battle_index"] = 0
 		tx["battle_step"] = ""
@@ -465,7 +467,7 @@ func _resolve_legacy_day(state: GameState, _close_month := false) -> Day:
 		journal["works"] = _before_battles(state, journal)
 		_capture_day(journal)
 		journal["battles"] = BattleContacts.prepare_day(data, state)
-		tx["battle_ids"] = state.battles.map(func(b: Dictionary) -> int: return int(b["id"]))
+		tx["battle_ids"] = state.battles.map(func(b: Battle) -> int: return b.id)
 		tx["battle_ids"].sort()
 		tx["phase"] = "encounters"
 	if tx["phase"] == "encounters":
@@ -490,11 +492,13 @@ func _resolve_legacy_day(state: GameState, _close_month := false) -> Day:
 			if offer.status == Progress.COMPLETE:
 				var event: Dictionary = offer.event
 				var battle := BattleSystem.battle_by_id(state, id)
+				if battle == null:
+					battle = Battle.new()
 				if not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == event.token):
 					journal["battles"].append({"kind": "battle_event", "battle_id": id,
 						"token": event.token, "event_id": event.event_id, "receipt": event.receipt.duplicate(true),
-						"unit": event.unit, "att": battle.get("att", []).duplicate(), "def": battle.get("def", []).duplicate(),
-						"town": battle.get("town", ""), "place_x_m": battle.get("place_x_m", 0), "place_y_m": battle.get("place_y_m", 0)})
+						"unit": event.unit, "att": battle.codes("att"), "def": battle.codes("def"),
+						"town": battle.town, "place_x_m": battle.at().x, "place_y_m": battle.at().y})
 				tx["pending_decision"] = {}
 			var step := BattleSystem.step_battle(data, state, id)
 			if not step.is_ok():
@@ -519,8 +523,8 @@ func _resolve_legacy_day(state: GameState, _close_month := false) -> Day:
 	out.report = report
 	state.day_resolution = {}
 	var organization := MilitaryReorganization.reconcile(data, state)
-	if organization.get("status", "error") == "error":
-		return Day.stopped(organization.get("error", Msg.diag("tick_engine.military_unreconciled")))
+	if not organization.is_ok():
+		return Day.stopped(organization.error)
 	return out
 
 
@@ -769,13 +773,13 @@ func __month_goods(state: GameState, r: TickReport) -> void:
 	# month's turn.
 	var was_idle: Dictionary = state.idle_buildings.duplicate(true)
 	for line in IndustrySystem.settle_month(data, state):
-		_apply(r, state.metrics, line.metric, line.delta, line.reason)
+		_apply(r, state, line.metric, line.delta, line.reason)
 	newly_idle = _newly_idle(state, was_idle)
 	# The war workshops: this
 	# month's civil goods are in; turn the lord's share into arms before the
 	# supply lines ship.
 	for line in WorkshopSystem.settle_month(data, state):
-		_apply(r, state.metrics, line.metric, line.delta, line.reason)
+		_apply(r, state, line.metric, line.delta, line.reason)
 	# The trade tolls: after the workshops, with the month's other flows. A
 	# toll reads only ownership, the deals and the steward, and pays into the
 	# TREASURY, which neither the workshops (the lord's goods) nor the supply
@@ -785,7 +789,7 @@ func __month_goods(state: GameState, r: TickReport) -> void:
 	# toll is in the treasury for the month's tribute
 	# (ForeignCourts.settle_month) and for next month's loans.
 	for line in MarketSystem.settle_month(data, state):
-		_apply(r, state.metrics, line.metric, line.delta, line.reason)
+		_apply(r, state, line.metric, line.delta, line.reason)
 		treasury_income += int(line.delta)
 
 
@@ -831,14 +835,14 @@ func __month_laws(state: GameState, r: TickReport) -> void:
 	# The camp laws' month: each realm line scaled by the share of the
 	# host's men under its value.
 	for line in LawEffects.month_lines(data, state):
-		_apply(r, state.metrics, line.metric, line.delta, line.reason)
+		_apply(r, state, line.metric, line.delta, line.reason)
 	# The development axes' month: the
 	# laws' drift and the untended decay, one DEVELOPMENT outcome.
 	DevelopmentSystem.settle_month(data, state)
 	# Their tier effects pay AFTER the settlement, so a tier reached this month
 	# pays this month.
 	for line in DevelopmentSystem.month_lines(data, state):
-		_apply(r, state.metrics, line.metric, line.delta, line.reason)
+		_apply(r, state, line.metric, line.delta, line.reason)
 
 
 func __month_supply(state: GameState) -> void:
@@ -864,18 +868,17 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 	_drift(state, r)
 	r.relationship_deltas = RelationshipGraph.drift(state, data)
 	r.claim_resolutions = ClaimLedger.resolve_due(data, state, state.tick)
-	for pr in state.promises:
-		if String(pr["status"]) == "open" and state.tick > int(pr["tick_due"]):
-			pr["status"] = "broken"
-			var who: String = String(pr["character_id"])
+	for at in state.promises.size():
+		if state.promises[at].is_open() and state.promises[at].months_left(state) < 0:
+			var promise := RoyalPromise.settle(state, at, RoyalPromise.BROKEN)
+			var who := promise.to
 			if state.characters.has(who):
 				var c: Character = state.characters[who]
 				c.change_opinion(int(data.bal("promise_broken_opinion")),
-					Msg.make("opinion.reason.promise_broken", {"code": String(pr["promise_code"])}), state.tick)
+					Msg.make("opinion.reason.promise_broken", {"code": promise.order}), state.tick)
 				if not "grudge" in c.flags:
 					c.flags.append("grudge")
-			r.promise_events.append({"character_id": who,
-				"promise_code": String(pr["promise_code"]), "status": "broken"})
+			r.promise_events.append(promise)
 	# After the month's opinions have moved, before the council's matter is chosen; the new
 	# tie first, since a faction holds together by its members' ties.
 	r.relationship_deltas.append_array(CourtTies.settle_month(data, state))
@@ -887,6 +890,7 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 	Bond.open_month(data, state)
 	r.event = events.roll(state)
 	MilitaryRoster.forget_spent(state)
+	r.purses = Purses.close_month(state)
 
 ## The month's settlement: the tax of the crown's own manors to the lord's
 ## purse, the dues of every house of the realm to the crown's treasury
@@ -906,15 +910,15 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	var crown_share: Dictionary = p["realm_share"]
 	# Two purses. The LORD's: the tax of the manors the player's house holds and
 	# the goods of the provinces it controls, in full.
-	_apply(r, m, "lord_gold", float(int(lord["tax"])), Msg.make("world.month.lord_tax"))
-	_apply(r, m, "lord_strategic", float(int(lord["strategic"])), Msg.make("world.month.lord_strategic"))
-	_apply(r, m, "lord_civil", float(int(lord["civil"])), Msg.make("world.month.lord_civil"))
+	_apply(r, state, "lord_gold", float(int(lord["tax"])), Msg.make("world.month.lord_tax"))
+	_apply(r, state, "lord_strategic", float(int(lord["strategic"])), Msg.make("world.month.lord_strategic"))
+	_apply(r, state, "lord_civil", float(int(lord["civil"])), Msg.make("world.month.lord_civil"))
 	# The CROWN's treasury and stores: the houses' dues, and its share of every
 	# other province's goods.
-	_apply(r, m, "treasury", float(int(crown_share["tax"])), Msg.make("world.month.crown_tax"))
-	_apply(r, m, "strategic", float(int(crown_share["strategic"])),
+	_apply(r, state, "treasury", float(int(crown_share["tax"])), Msg.make("world.month.crown_tax"))
+	_apply(r, state, "strategic", float(int(crown_share["strategic"])),
 		Msg.make("world.month.crown_strategic"))
-	_apply(r, m, "grain", float(int(crown_share["civil"])), Msg.make("world.month.crown_civil"))
+	_apply(r, state, "grain", float(int(crown_share["civil"])), Msg.make("world.month.crown_civil"))
 	# ...and the same goods into the towns that hold them: the metrics just
 	# raised are the towns' sums.
 	TownStores.deposit_month(data, state)
@@ -925,23 +929,23 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	# Loans due are paid before the ministers (ECONOMY_SYSTEM.md §8), weighed
 	# against the month's income for the church.
 	r.metric_deltas.append_array(CrownLoans.settle_month(data, state, treasury_income))
-	_apply(r, m, "treasury", float(-paid), Msg.make("world.month.salaries"))
+	_apply(r, state, "treasury", float(-paid), Msg.make("world.month.salaries"))
 	var people := court_people(data, state)
 	var ration := ration_of(data, state)
-	_apply(r, m, "grain", float(-ration), Msg.make("world.month.ration"))
+	_apply(r, state, "grain", float(-ration), Msg.make("world.month.ration"))
 	grain_income = int(crown_share["civil"]) - ration
 	# The harvest and the buildings are the lord's own fields and walls.
 	if Calendar.season_name(state.tick + 1) == "Autumn":
-		_apply(r, m, "lord_civil", float(int(roundf(float(people) / 1000.0 * data.bal("harvest_civil_per_1000")))),
+		_apply(r, state, "lord_civil", float(int(roundf(float(people) / 1000.0 * data.bal("harvest_civil_per_1000")))),
 			Msg.make("world.month.harvest"))
 	var built := ManorBuildings.crown_building_effects(data, state)
-	_apply(r, m, "lord_gold", float(int(built["treasury"])), Msg.make("world.month.rents"))
-	_apply(r, m, "lord_civil", float(int(built["grain"])), Msg.make("world.month.mills"))
+	_apply(r, state, "lord_gold", float(int(built["treasury"])), Msg.make("world.month.rents"))
+	_apply(r, state, "lord_civil", float(int(built["grain"])), Msg.make("world.month.mills"))
 	# The floor is a line like any other (invariant 4): what could not be
 	# eaten is written off with its reason, never cut silently.
 	for pool: String in ["grain", "lord_civil"]:
 		if m[pool] < 0.0:
-			_apply(r, m, pool, -m[pool], Msg.make("world.month.floor"))
+			_apply(r, state, pool, -m[pool], Msg.make("world.month.floor"))
 	if data.bal("economy_check_full") > 0.0:
 		var bad := RealmEconomy.check_full(data, state)
 		if not bad.is_empty():
@@ -1000,35 +1004,35 @@ func _drift(state: GameState, r: TickReport) -> void:
 	# chapel's sermons, a hall's order, its walls (the gold and the goods
 	# are settled with the month, in _settle_economy).
 	var built := ManorBuildings.crown_building_effects(data, state)
-	_apply(r, m, "church_opinion", float(built["church_opinion"]), Msg.make("world.month.chapels"))
-	_apply(r, m, "peasant_contentment", float(built["peasant_contentment"]), Msg.make("world.month.lords_in_residence"))
-	_apply(r, m, "unrest", float(built["unrest"]), Msg.make("world.month.walls"))
+	_apply(r, state, "church_opinion", float(built["church_opinion"]), Msg.make("world.month.chapels"))
+	_apply(r, state, "peasant_contentment", float(built["peasant_contentment"]), Msg.make("world.month.lords_in_residence"))
+	_apply(r, state, "unrest", float(built["unrest"]), Msg.make("world.month.walls"))
 	# The hazards' toll on the realm (a lean year's hunger, PROLOGUE_ACTS.md §3.4).
 	for toll in Hazards.realm_toll(data, state):
-		_apply(r, m, toll.metric, toll.delta, toll.reason)
+		_apply(r, state, toll.metric, toll.delta, toll.reason)
 	# the tax in force across the realm, weighted by each province's people
 	# (laws), not the decreed mirror
 	var taxed := LawSystem.weighted_number(data, state, "tax_rate")
 	var unrest_delta: float = (taxed - data.bal("unrest_tax_pivot")) * data.bal("unrest_tax_pressure") - data.bal("unrest_decay")
 	if m["grain"] <= 0.0:
 		unrest_delta += data.bal("unrest_famine")
-	_apply(r, m, "unrest", unrest_delta, Msg.make("world.month.tax_pressure"))
-	_drift_toward(r, m, "peasant_contentment", data.bal("drift_baseline"), data.bal("contentment_drift"), Msg.make("world.month.life_goes_on"))
+	_apply(r, state, "unrest", unrest_delta, Msg.make("world.month.tax_pressure"))
+	_drift_toward(r, state, "peasant_contentment", data.bal("drift_baseline"), data.bal("contentment_drift"), Msg.make("world.month.life_goes_on"))
 	var name_rate := "legitimacy_mend" if m["legitimacy"] < data.bal("drift_baseline") else "legitimacy_drift"
-	_drift_toward(r, m, "legitimacy", data.bal("drift_baseline"), data.bal(name_rate), Msg.make("world.month.memory_settles"))
-	_drift_toward(r, m, "church_opinion", data.bal("drift_baseline"), data.bal("church_drift"), Msg.make("world.month.sermons_soften"))
+	_drift_toward(r, state, "legitimacy", data.bal("drift_baseline"), data.bal(name_rate), Msg.make("world.month.memory_settles"))
+	_drift_toward(r, state, "church_opinion", data.bal("drift_baseline"), data.bal("church_drift"), Msg.make("world.month.sermons_soften"))
 	if m["army_quality"] > data.bal("army_floor"):
-		_apply(r, m, "army_quality", -data.bal("army_decay"), Msg.make("world.month.drills_lapse"))
+		_apply(r, state, "army_quality", -data.bal("army_decay"), Msg.make("world.month.drills_lapse"))
 	# what the month's orders, laws and events summed to is cut only here, so that they weigh against one another
 	for metric: String in m:
 		if WorldLedger.in_points(data, metric):
 			m[metric] = clampf(m[metric], 0.0, 100.0)
 
 ## `reason` is a sentence, or a message (Msg) — a law's month line is one.
-func _apply(r: TickReport, m: Dictionary, metric: String, delta: float, reason: Variant) -> void:
+func _apply(r: TickReport, state: GameState, metric: String, delta: float, reason: Variant) -> void:
 	if is_zero_approx(delta):
 		return
-	m[metric] = m[metric] + delta
+	Purses.move(state, metric, delta, reason)
 	r.metric_deltas.append(Change.OfMetric.new(metric, delta, reason))
 
 func _set_metric(r: TickReport, m: Dictionary, metric: String, value: float, reason: Variant) -> void:
@@ -1037,6 +1041,6 @@ func _set_metric(r: TickReport, m: Dictionary, metric: String, value: float, rea
 	if not is_zero_approx(delta):
 		r.metric_deltas.append(Change.OfMetric.new(metric, delta, reason))
 
-func _drift_toward(r: TickReport, m: Dictionary, metric: String, baseline: float, rate: float, reason: Variant) -> void:
-	var delta := clampf(baseline - m[metric], -rate, rate)
-	_apply(r, m, metric, delta, reason)
+func _drift_toward(r: TickReport, state: GameState, metric: String, baseline: float, rate: float, reason: Variant) -> void:
+	var delta := clampf(baseline - float(state.metrics[metric]), -rate, rate)
+	_apply(r, state, metric, delta, reason)

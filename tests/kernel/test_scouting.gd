@@ -215,7 +215,7 @@ func test_a_foe_without_men_is_dropped_from_the_log() -> void:
 	_put_foe(far + Vector2i(3000, 0))
 	Sighting.scout_day(repo, s)
 	assert_true(s.scout_log.has(foe))
-	assert_false(People.move(repo, s, foe, "fit", "dead", ArmySystem.fit_count(repo, s, foe), "scouted_unit_destroyed").has("error"))
+	assert_true(People.move(repo, s, foe, "fit", "dead", ArmySystem.fit_count(repo, s, foe), "scouted_unit_destroyed").is_ok())
 	Sighting.scout_day(repo, s)
 	assert_false(s.scout_log.has(foe))
 

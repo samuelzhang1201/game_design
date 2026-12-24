@@ -117,17 +117,17 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 	# Only a viewer who knows the regiment "full" reads its state (a foe's
 	# state exists, and is the fog's to keep: the exact men, the morale, the
 	# stores and the rest stay behind the words).
-	var st := Units.record_or_start(repo, state, code) if state != null and reg_known == "full" else {}
+	var st: Regiment = Units.record_or_start(repo, state, code) if state != null and reg_known == "full" else null
 	# the dead and the deserted are no longer under arms (the pack's headcount
 	# is immutable; the fit and the wounded are the personnel ledger's)
 	var under := ArmySystem.living_count(repo, state, code)
-	if st.is_empty():
+	if st == null:
 		stats.append(MapCards.stat_row("army", total_text, Msg.make("card.tip.under_arms", {"value": total_text}), "", "under_arms"))
 	else:
 		var wounded := ArmySystem.wounded_count(repo, state, code)
 		stats.append(MapCards.stat_row("army", grouped(under) if wounded == 0 else Msg.make("card.army.wounded_short", {"men": grouped(under), "wounded": grouped(wounded)}),
 			Msg.make("card.tip.under_arms_wounded", {"men": grouped(under), "wounded": grouped(wounded)}), "", "under_arms"))
-	var fields: Array = [["under_arms", str(under) if reg_known == "full" and not st.is_empty() else total_text]]
+	var fields: Array = [["under_arms", str(under) if reg_known == "full" and st != null else total_text]]
 	if province != "":
 		var where := MapObjects.label_in(repo.provinces, province)
 		stats.append(MapCards.stat_row("manor_province", where, Msg.make("card.tip.quartered_in", {"province": province}), "", "quartered_in"))
@@ -141,7 +141,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 	var sighted: Variant = Sighting.card_line(repo, state, code)
 	if not Msg.is_blank(sighted):
 		fields.append(["sighted", sighted])
-	if not st.is_empty():
+	if st != null:
 		# The ground, the height and the supply tier are the ground the
 		# regiment is on NOW, not the one the pack quartered it on: a column
 		# three days down the road fights on what it has reached.
@@ -172,7 +172,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 					text = Msg.make("card.supply.ordered")
 					tip = Msg.make("card.supply.ordered_tip", {"town": from})
 				SupplyLines.RIDING:
-					var days := maxi(int(ln["ready_day"]) - state.absolute_day(), 0)
+					var days := maxi(ln.ready_day - state.absolute_day(), 0)
 					text = Msg.make("card.supply.riding", {"n": days})
 					tip = Msg.make("card.supply.riding_tip", {"town": from, "n": days})
 				SupplyLines.FLOWING:
@@ -191,22 +191,22 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 				SupplyLines.CUT:
 					text = Msg.make("card.supply.cut")
 					tone = "warn"
-					tip = Msg.make("card.supply.cut_tip", {"town": from, "kingdom": String(ln["cut_by"])})
+					tip = Msg.make("card.supply.cut_tip", {"town": from, "kingdom": ln.cut_by})
 			stats.append(MapCards.stat_row("army_supply_line", text, tip, tone))
 		if naval:
-			stats.append(MapCards.stat_row("army_morale", Msg.make("card.of_hundred", {"count": int(st["morale"])}), Msg.make("card.tip.morale", {"morale": int(st["morale"])})))
+			stats.append(MapCards.stat_row("army_morale", Msg.make("card.of_hundred", {"count": st.morale}), Msg.make("card.tip.morale", {"morale": st.morale})))
 		else:
 			# the stores' band (data/army/army_morale_bands.csv) is what morale is heading by
-			var band := ArmyStores.morale_band(repo, ArmyStores.supply_score(repo, int(st["supplies"]), use))
-			stats.append(MapCards.stat_row("army_morale", Msg.make("card.of_hundred", {"count": int(st["morale"])}),
-				Msg.make("army.card.morale_tip", {"morale": int(st["morale"]), "band": band})))
+			var band := ArmyStores.morale_band(repo, ArmyStores.supply_score(repo, st.supplies, use))
+			stats.append(MapCards.stat_row("army_morale", Msg.make("card.of_hundred", {"count": st.morale}),
+				Msg.make("army.card.morale_tip", {"morale": st.morale, "band": band})))
 		var back := ArmySystem.wound_recovery(repo, ArmySystem.wounded_count(repo, state, code))
 		if ArmySystem.wounded_count(repo, state, code) > 0:   # nothing to say while all are fit
 			stats.append(MapCards.stat_row("army_wounded", Msg.make("card.army.a_month", {"count": grouped(back)}),
 				Msg.make("card.tip.wound_return", {"count": back})))
-		var in_hand := mini(ArmyStores.days_in_hand(int(st["supplies"]), use), 999)
+		var in_hand := mini(ArmyStores.days_in_hand(st.supplies, use), 999)
 		var carry := ArmyStores.carry_of(repo, st)
-		var held := grouped(int(st["supplies"]))
+		var held := grouped(st.supplies)
 		var living: Variant = ""
 		for row: Dictionary in WarFolio.conduct_rows(repo, state, code):
 			fields.append([row["label"], row["text"]])
@@ -214,7 +214,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 				living = row["text"]
 		# how long they last, in days; the store itself is the tooltip's (no "(≈ 20 days)")
 		var supplies_tip := {"held": held, "in_hand": in_hand, "carry": carry, "low": int(repo.bal("army_supply_low_days"))}
-		if String(st.get("forage", "")) != "" and not Msg.is_ok(living):
+		if st.provisions.forage != "" and not Msg.is_ok(living):
 			supplies_tip["living"] = living
 		if use <= 0:
 			stats.append(MapCards.stat_row("army_supply", Msg.make("card.army.unmanned"),
@@ -222,7 +222,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		else:
 			stats.append(MapCards.stat_row("army_supply", Msg.make("card.army.in_hand", {"n": in_hand}),
 				Msg.make("army.card.supplies_tip_living" if supplies_tip.has("living") else "army.card.supplies_tip", supplies_tip)))
-		var drill: Variant = ArmySystem.training_grade(repo, int(st["training"]))
+		var drill: Variant = ArmySystem.training_grade(repo, st.training)
 		stats.append(MapCards.stat_row("army_training", drill, Msg.make("card.tip.training", {"what": drill})))
 		var might: Dictionary = ArmySystem.strength_grade(repo, state, code)
 		stats.append(MapCards.stat_row("army_strength", might, Msg.make("card.tip.strength", {"what": might})))
@@ -254,8 +254,8 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		"actions": house.get("actions", []), "links": house.get("links", {}),
 		"known": "army", "center": ArmyRoute.position_of(repo, state, r),
 		"ask": Msg.make("card.ask.army_state", {"name": label}),
-		# its army, a selection group: {} for none
-		"group": ArmyGroups.summary(repo, state, ArmyGroups.group_of(state, code)) if state != null else {},
+		# its army, a selection group (ArmyGroups.Summary): null for none
+		"group": ArmyGroups.summary(repo, state, ArmyGroups.group_of(state, code)) if state != null else null,
 	}
 
 

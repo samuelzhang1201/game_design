@@ -747,8 +747,8 @@ func _ready() -> void:
 			_frozen_fail(String(source_check["error"]))
 			return
 		var world_status := Map3DWorldLoader.status(Map3DView.scene_path_for(session.kernel.data.map_id))
-		if world_status["state"] not in ["ok", "legacy"]:
-			_frozen_fail("missing/invalid built world: " + String(world_status["why"]))
+		if world_status.state not in ["ok", "legacy"]:
+			_frozen_fail("missing/invalid built world: " + world_status.why)
 			return
 		var warm_error := battle_capture_warm(BootLoads.TABLES + GameShell.OVERLAY_SCENES)
 		if warm_error != "":
@@ -776,7 +776,7 @@ func _ready() -> void:
 				_held.append(r)
 				print("set %s:%s = %s" % [st[0], st[1], r.get(String(st[1]))])
 	if _quiet:
-		session.fixture(func(s: GameState) -> void: s.event_state["scheduled"] = [])
+		session.fixture(func(s: GameState) -> void: EventState.edit_of(s).scheduled.clear())
 		session.kernel.data.balance["event_base_chance"] = 0.0
 		session.kernel.data.balance["event_pity_ticks"] = 1000000.0
 		# the reign's opening tick, as GameRoot.begin_new_reign runs it —
@@ -1414,7 +1414,7 @@ func _lay_supply_flow() -> void:
 		session.fixture(func(st: GameState) -> void: ArmyRoute.set_march(repo, st, code, at + _supply_flow))
 		_supply_flow_code = code
 		var rec := SupplyLines.new_record(cap, 1000, 1)
-		rec["state"] = SupplyLines.FLOWING
+		rec.state = SupplyLines.FLOWING
 		session.fixture(func(s: GameState) -> void: s.supply_lines[code] = rec)
 		print("supply-flow: %s at %s marching to %s, fed from %s" % [code, at, at + _supply_flow, cap])
 		return
@@ -1437,11 +1437,11 @@ func _lay_supply_front() -> void:
 			var b: Dictionary = repo.burgs[t]
 			if SupplyLines.is_ahead(repo, rear, at, Vector2(float(b["x"]), float(b["y"]))):
 				var rec := SupplyLines.new_record(t, 1000, 1)
-				rec["state"] = SupplyLines.FLOWING
+				rec.state = SupplyLines.FLOWING
 				session.fixture(func(s: GameState) -> void: s.supply_lines[code] = rec)
 				var ev: Array = [] if _supply_front_before else SupplyLines.day_step(repo, session.kernel.state)
 				print("supply-front: %s at %s fed from %s at %s -> %s; news %s" % [code, at, t, Vector2(float(b["x"]), float(b["y"])),
-					String(rec["state"]), SupplyLines.news(repo, session.kernel.state, ev)])
+					SupplyLines.state_of(session.kernel.state, code), SupplyLines.news(repo, session.kernel.state, ev)])
 				return
 	print("supply-front: no land regiment has a realm town ahead of it (%d towns); codes %s" % [towns.size(),
 		session.kernel.state.regiments.keys().filter(func(c: String) -> bool: return _supply_front_reg == "" or c.begins_with(_supply_front_reg.left(12)))])
@@ -1469,12 +1469,14 @@ func _trace_courier_frame() -> void:
 			id, int(c.get("days", 0)), int(c["x_m"]), int(c["y_m"]), (c["path"] as Array).size(),
 			at.x, at.y, at.distance_to(reg) if has_reg and drawn.has(id) else -1.0]
 	for code: String in units:
-		var e: Dictionary = session.kernel.state.regiments.get(code, {})
+		var e: Regiment = session.kernel.state.regiments.get(code)
 		var targeted := session.kernel.state.couriers.any(func(c: Dictionary) -> bool: return String(c["target"]) == code)
-		if String(e.get("order", "")) == ArmySystem.ORDER_MARCH or targeted:
+		var order := e.order if e != null else ""
+		if order == ArmySystem.ORDER_MARCH or targeted:
 			var p: Vector2 = units[code]
-			line += " | %s %s engine=(%d,%d) drawn=(%.0f,%.0f) days_left=%d" % [code, String(e.get("order", "")),
-				int(e.get("x_m", -1)), int(e.get("y_m", -1)), p.x, p.y,
+			var stands := e.at() if e != null else Vector2i(-1, -1)
+			line += " | %s %s engine=(%d,%d) drawn=(%.0f,%.0f) days_left=%d" % [code, order,
+				stands.x, stands.y, p.x, p.y,
 				CourierSystem.days_to_arrival(session.kernel.data, session.kernel.state, code)]
 	print(line)
 
@@ -1504,9 +1506,9 @@ func _moment(what: String) -> void:
 
 ## Each battle unit's phase (BattlePresentation.unit_phase), printed with a shot.
 func _print_phases() -> void:
-	for battle: Dictionary in session.kernel.state.battles if session.kernel.state != null else []:
-		print("day %d battle %d rounds=%d phases=%s" % [session.kernel.state.absolute_day(), int(battle["id"]), int(battle.get("rounds", 0)),
-			(battle["att"] + battle["def"]).map(func(c: String) -> String: return c + ":" + BattlePresentation.unit_phase(session.kernel.data, session.kernel.state, battle, c))])
+	for battle: Battle in session.kernel.state.battles if session.kernel.state != null else []:
+		print("day %d battle %d rounds=%d phases=%s" % [session.kernel.state.absolute_day(), int(battle.id), int(battle.rounds),
+			(battle.att + battle.def).map(func(c: String) -> String: return c + ":" + BattlePresentation.unit_phase(session.kernel.data, session.kernel.state, battle, c))])
 		var units: Map3DLayerUnits = _root.current_screen.map3d_view()._units \
 			if _root != null and _root.current_screen != null and _root.current_screen.has_method("map3d_view") else null
 		if units == null:
@@ -1517,15 +1519,15 @@ func _print_phases() -> void:
 ## Each drawn unit's stands along the battle's axis (world metres from the battle's place, toward
 ## the attackers) and the clear ground between the two sides' nearest ranks, in metres and in the
 ## tallest figure's heights: the stand-off's room as the player sees it.
-func _print_lines(battle: Dictionary, units: Map3DLayerUnits) -> void:
-	if not battle.has("deployment_axis_deg") or not battle.has("place_x_m"):
+func _print_lines(battle: Battle, units: Map3DLayerUnits) -> void:
+	if not battle.ground.deployment_axis_deg >= 0 or battle.spot == null:
 		return
-	var place := units.ctx.to_world(ArmyRoute.metres_to_pack(session.kernel.data, Vector2i(int(battle["place_x_m"]), int(battle["place_y_m"]))))
-	var axis := WarFront.facing_vector(int(battle["deployment_axis_deg"]))
+	var place := units.ctx.to_world(ArmyRoute.metres_to_pack(session.kernel.data, battle.at()))
+	var axis := WarFront.facing_vector(int(battle.ground.deployment_axis_deg))
 	var near := {"att": INF, "def": -INF}
 	var h := 0.0
 	for side: String in ["att", "def"]:
-		for code: String in battle[side]:
+		for code: String in battle.units(side):
 			var piece: Map3DPiece = units._build.pieces.get(code)
 			var lo := INF
 			var hi := -INF
@@ -1949,8 +1951,8 @@ func _seed_war_spread() -> void:
 			var cell := MapEconomy.cell_at(session.kernel.data, p)
 			if cell >= 0 and not MapTerrain.is_water(session.kernel.data.cells[cell]) and ArmyTerrain.town_at(session.kernel.data, p) == "":
 				var m := ArmyRoute.pack_to_metres(session.kernel.data, p)
-				session.fixture(func(s: GameState) -> void: s.regiments[c]["x_m"] = m.x)
-				session.fixture(func(s: GameState) -> void: s.regiments[c]["y_m"] = m.y)
+				session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, c).x_m = m.x)
+				session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, c).y_m = m.y)
 				_war_spread_codes.append(c)
 				placed += 1
 				break
@@ -1972,13 +1974,13 @@ func _seed_hold_line() -> void:
 	var hold_days := int(session.kernel.data.bal("camp_after_days"))
 	session.fixture(func(st: GameState) -> void:
 		for c: String in _war_spread_codes:
-			var e: Dictionary = st.regiments[c]
-			e["order"] = ArmySystem.ORDER_GARRISON
-			e["dest_x_m"] = int(e["x_m"])
-			e["dest_y_m"] = int(e["y_m"])
-			e["stance"] = _hold_stance
-			e["facing_deg"] = 90
-			e["hold_days"] = hold_days)
+			var e := Regiment.edit_of(st, c)
+			e.order = ArmySystem.ORDER_GARRISON
+			e.dest_x_m = e.x_m
+			e.dest_y_m = e.y_m
+			e.stance = _hold_stance
+			e.facing_deg = 90
+			e.hold_days = hold_days)
 	for c: String in _war_spread_codes:
 		mid += ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, c, session.kernel.state))
 	if not _war_spread_codes.is_empty():
@@ -2139,7 +2141,7 @@ func _war_click_supply(view: WarRoomView, menu: ArmyOrderMenu) -> void:
 		if at == null or end == null or not Rect2(Vector2.ZERO, view.size).grow(-30).has_point(at):
 			continue
 		var d := (at as Vector2).distance_to(end)
-		if d < best_d and String(SupplyLines.line(session.kernel.state, menu.aiming()).get("town", "")) != t:
+		if d < best_d and SupplyLines.town_of(session.kernel.state, menu.aiming()) != t:
 			best_d = d
 			best = t
 	if best == "":
@@ -2516,9 +2518,11 @@ func battle_capture_source(ctx: Map3DContext) -> Dictionary:
 	for reg: Dictionary in ctx.game.regiments():
 		var code := String(reg["regiment_code"])
 		var sampled := Map3DBattleGroups.sample(ctx, ctx.game, code)
-		if sampled["mode"] == "groups":
-			source[code] = {"rows": sampled["rows"], "facing_deg": sampled["facing_deg"]}
-			count += sampled["rows"].size()
+		if sampled != null:
+			var rows := sampled.groups.map(func(group: Map3DPiece.Group) -> Dictionary: return {"slot": group.slot,
+				"count": group.count, "role": group.role, "x_m": group.x_m, "y_m": group.y_m})
+			source[code] = {"rows": rows, "facing_deg": sampled.facing_deg}
+			count += rows.size()
 	return {"source": source} if count > 0 else {"error": "no admitted physical groups"}
 
 

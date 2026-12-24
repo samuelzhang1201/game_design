@@ -21,13 +21,13 @@ func test_horse_charges_on_the_day_the_lines_close() -> void:
 	Drawn.fixed_losses(f.repo, 100)
 	var waited := 0
 	for i: int in 6:
-		if f.battle.has("joined_day"):
+		if f.battle.ground.joined_day >= 0:
 			break
 		assert_false(_charging(f, f.att[0]), "day %d: the lines stand apart" % i)
 		waited += 1
 		Drawn.next_day(f)
 	assert_gt(waited, 1)
-	assert_eq(int(f.battle.joined_day), f.state.absolute_day())
+	assert_eq(int(f.battle.ground.joined_day), f.state.absolute_day())
 	assert_true(_charging(f, f.att[0]))
 	var context := Drawn.context(f, f.def[0])
 	assert_eq([context.kind, context.loss_permille], ["shock", 1250])
@@ -42,7 +42,7 @@ func test_a_charge_needs_a_day_to_regroup() -> void:
 	var f := _field(["cavalry"], ["infantry"])
 	Drawn.fixed_losses(f.repo, 0)
 	var first: int = f.state.absolute_day()
-	assert_eq(int(f.battle.joined_day), first)
+	assert_eq(int(f.battle.ground.joined_day), first)
 	var impacts: Array[int] = []
 	for i: int in 6:
 		var round := Drawn.fight(f)
@@ -58,9 +58,9 @@ func test_a_day_of_holding_does_not_shorten_the_regrouping() -> void:
 	var f := _field(["cavalry"], ["infantry"])
 	Drawn.fixed_losses(f.repo, 0)
 	assert_eq(Drawn.fight(f).contexts.def.kind, "shock")
-	f.battle.actions.att.kind = "hold"
+	f.battle.conduct.actions.att.kind = "hold"
 	assert_eq(Drawn.fight(f), {})
-	f.battle.actions.att.kind = "attack"
+	f.battle.conduct.actions.att.kind = "attack"
 	Drawn.next_day(f)
 	assert_false(_charging(f, f.att[0]), "attacking again the next day is no charge")
 	Drawn.next_day(f)
@@ -74,7 +74,7 @@ func test_horse_that_relieves_has_no_first_charge() -> void:
 	assert_eq(int(BattleLines.cell_of(f.battle, horse).line), BattleCells.SECOND)
 	assert_false(_charging(f, horse), "the second line charges nobody")
 	Drawn.fight(f)
-	Units.record(f.state, f.att[0])["morale"] = 0
+	Regiment.edit_of(f.state, f.att[0]).morale = 0
 	f.state.day += 1
 	assert_eq(BattleBreak.settle(f.repo, f.state, f.battle), [f.att[0]] as Array[String])
 	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
@@ -116,7 +116,7 @@ func test_a_unit_keeps_its_cell_through_a_charge() -> void:
 
 func test_law_bars_the_charge_but_keeps_the_ordinary_attack() -> void:
 	var f := _field(["cavalry"], ["infantry"])
-	f.battle["parley"] = {"agreed": {"tactics": {"policy": "restrained"}}}
+	f.battle.talk.parley = {"agreed": {"tactics": {"policy": "restrained"}}}
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.att[0]).kind, "attack")
 	assert_false(_charging(f, f.att[0]))
 	assert_eq(Drawn.context(f, f.def[0]).kind, "melee")
@@ -124,13 +124,13 @@ func test_law_bars_the_charge_but_keeps_the_ordinary_attack() -> void:
 
 func test_horse_that_holds_or_is_captured_charges_nobody() -> void:
 	var f := _field(["cavalry"], ["infantry"])
-	f.battle.actions.def.kind = "attack"
-	f.battle.actions.att.kind = "hold"
+	f.battle.conduct.actions.def.kind = "attack"
+	f.battle.conduct.actions.att.kind = "hold"
 	assert_false(_charging(f, f.att[0]))
 	assert_eq(Drawn.context(f, f.def[0]).kind, "melee")
-	f.battle.actions.att.kind = "attack"
+	f.battle.conduct.actions.att.kind = "attack"
 	assert_eq(Drawn.context(f, f.def[0]).kind, "shock")
-	f.state.regiments[f.att[0]]["captured"] = true
+	Regiment.edit_of(f.state, f.att[0]).tie.captured = true
 	assert_eq(Drawn.context(f, f.def[0]), {}, "a captured unit is in no fight")
 
 
@@ -161,11 +161,11 @@ func test_no_food_for_the_attack_is_no_charge() -> void:
 	f.state.day = 30   # whole monthly food has a positive bite on its final day
 	assert_gt(BattleRounds.bite_of(f.repo, f.state, f.att[0]), 0)
 	assert_true(_charging(f, f.att[0]))
-	f.state.regiments[f.att[0]].supplies = 0
+	Regiment.edit_of(f.state, f.att[0]).supplies = 0
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.att[0]).reason, Msg.make("battle.reason.task_holds"))
 	assert_false(_charging(f, f.att[0]))
 	assert_eq(Drawn.fight(f), {})
-	assert_false(f.state.regiments[f.att[0]].has("charge"), "nothing was spent")
+	assert_false(f.state.regiments[f.att[0]].tie.charge != null, "nothing was spent")
 
 
 func test_a_new_foe_or_a_new_battle_does_not_skip_the_regrouping() -> void:
@@ -173,13 +173,13 @@ func test_a_new_foe_or_a_new_battle_does_not_skip_the_regrouping() -> void:
 	Drawn.fixed_losses(f.repo, 0)
 	assert_eq(Drawn.pairs(f)[0].def, f.def[0])
 	Drawn.fight(f)
-	var ready := int(f.state.regiments[f.att[0]].charge.ready_day)
+	var ready := int(f.state.regiments[f.att[0]].tie.charge.ready_day)
 	assert_eq(ready, f.state.absolute_day() + 2)
 	f.state.day += 1
 	assert_false(_charging(f, f.att[0], f.def[1]), "changing the foe is no regrouping")
 	f.battle.id = 9462
-	f.battle.joined_day = f.state.absolute_day()
-	f.battle.formed_day[f.att[0]] = f.state.absolute_day()
+	f.battle.ground.joined_day = f.state.absolute_day()
+	f.battle.ground.formed_day[f.att[0]] = f.state.absolute_day()
 	assert_false(_charging(f, f.att[0]), "nor is another battle whose lines close the next day")
 	f.state.day += 1
 	assert_true(_charging(f, f.att[0]))
@@ -200,9 +200,9 @@ func test_the_regrouping_survives_the_save() -> void:
 	var f := _field(["cavalry"], ["infantry"], 51)
 	Drawn.fixed_losses(f.repo, 0)
 	Drawn.fight(f)
-	var saved: Dictionary = f.state.regiments[f.att[0]].charge.duplicate()
+	var saved: int = f.state.regiments[f.att[0]].tie.charge.ready_day
 	Personnel.move(f.repo, f.state, f.att[0], "fit", "dead", 1)
-	assert_eq(f.state.regiments[f.att[0]].charge, saved, "losses are no fresh charge")
+	assert_eq(f.state.regiments[f.att[0]].tie.charge.ready_day, saved, "losses are no fresh charge")
 	var twin := f.duplicate()
 	twin.state = Drawn.roundtrip(f.state)
 	twin.battle = twin.state.battles[0]
@@ -222,7 +222,7 @@ func test_a_failed_round_keeps_its_impact_through_json() -> void:
 	assert_eq(f.battle.pending_round.contexts.def.kind, "shock")
 	assert_eq(f.battle.pending_round.charged, [f.att[0]])
 	assert_eq(int(f.battle.pending_round.tier.unit_loss_permille[f.def[0]]), 125)
-	assert_false(f.state.regiments[f.att[0]].has("charge"), "an impact nobody wrote down is not spent")
+	assert_false(f.state.regiments[f.att[0]].tie.charge != null, "an impact nobody wrote down is not spent")
 	var frozen := SaveLoad.state_hash(f.state)
 	BattleContacts.prepare_day(f.repo, f.state)
 	assert_eq(SaveLoad.state_hash(f.state), frozen)
@@ -234,4 +234,4 @@ func test_a_failed_round_keeps_its_impact_through_json() -> void:
 		assert_eq(BattleSystem.step_battle(f.repo, state, Drawn.ID).status, "complete")
 	assert_eq(SaveLoad.state_hash(f.state), SaveLoad.state_hash(restored))
 	assert_eq(Personnel.count(f.state, f.def[0], "dead"), 6)
-	assert_eq(int(f.state.regiments[f.att[0]].charge.ready_day), f.state.absolute_day() + 2)
+	assert_eq(int(f.state.regiments[f.att[0]].tie.charge.ready_day), f.state.absolute_day() + 2)

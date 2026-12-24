@@ -87,8 +87,8 @@ static func __hold(state: GameState, id: int, held: Array, today: Array, seen: b
 static func __king_there(repo: DataRepository, state: GameState, id: int, today: Array, place: Dictionary) -> bool:
 	var placed: Array = today.filter(func(event: Dictionary) -> bool: return event.has("place_x_m"))
 	if placed.is_empty():   # a day of joins alone: the battle itself says where
-		return KingSystem.present(repo, state, id) or (not place.is_empty() and KingSystem.attends(repo, state, place))
-	return placed.any(func(event: Dictionary) -> bool: return KingSystem.attends(repo, state, event))
+		return KingSystem.present(repo, state, id) or (not place.is_empty() and KingSystem.attends_event(repo, state, place))
+	return placed.any(func(event: Dictionary) -> bool: return KingSystem.attends_event(repo, state, event))
 
 
 static func __report(repo: DataRepository, state: GameState, id: int, events: Array) -> Dictionary:
@@ -128,7 +128,7 @@ static func __take_held(state: GameState, id: int) -> Array:
 static func __forget_ended(state: GameState) -> void:
 	var held: Dictionary = state.king_state.get("battle_untold", {})
 	for key: String in held.keys():
-		if BattleSystem.battle_by_id(state, BattleSystem.canonical(state, int(key))).is_empty():
+		if BattleSystem.battle_by_id(state, BattleSystem.canonical(state, int(key))) == null:
 			held.erase(key)
 
 

@@ -97,6 +97,16 @@ func test_numbers_take_the_type_of_their_field() -> void:
 	assert_typeof(c.limit, TYPE_INT)
 
 
+func test_an_old_save_s_spelling_reads_as_the_field_and_saves_as_what_it_is() -> void:
+	for saved: Variant in [1, "1", true]:
+		var c := _camp({"name": "a", "open": saved, "share": "0.5", "limit": "7"})
+		assert_true(c.open, "%s reads as true" % [saved])
+		assert_eq([c.share, c.limit], [0.5, 7])
+		assert_typeof(c.to_dict()["open"], TYPE_BOOL)
+	for saved: Variant in [0, "0", false]:
+		assert_false(_camp({"name": "a", "open": saved}).open, "%s reads as false" % [saved])
+
+
 func test_a_clone_shares_nothing() -> void:
 	var c := _camp()
 	var twin := c.clone() as Camp
@@ -174,7 +184,7 @@ func test_every_field_of_a_record_is_in_its_lists() -> void:
 	assert_gt(_classes().size(), 1)
 	for script in _classes():
 		var record: StateRecord = script.new()
-		var named := record._always() + record._sometimes()
+		var named := record._always() + record._sometimes() + record._flat()
 		if "whole" in record:   # how a change's delta is written: to_dict, read and clone carry it
 			named.append("whole")
 		var fields: Array[String] = []
@@ -254,6 +264,37 @@ class Column:
 		return Route.new()
 
 
+## A flat part that holds a flat part of its own.
+class Supply:
+	extends StateRecord
+	var forage := ""
+	var route: Route = null
+
+	func _always() -> Array[String]:
+		return ["forage"]
+
+	func _flat() -> Array[String]:
+		return ["route"]
+
+	func _new_part(_field: String) -> StateRecord:
+		return Route.new()
+
+
+class Train:
+	extends StateRecord
+	var order := ""
+	var supply: Supply = null
+
+	func _always() -> Array[String]:
+		return ["order"]
+
+	func _flat() -> Array[String]:
+		return ["supply"]
+
+	func _new_part(_field: String) -> StateRecord:
+		return Supply.new()
+
+
 ## A flat part whose key is also its owner's own field.
 class Clash:
 	extends StateRecord
@@ -303,3 +344,25 @@ func test_two_claims_on_one_key_are_an_error() -> void:
 func test_no_record_of_the_kernel_claims_a_key_twice() -> void:
 	for script in _classes():
 		assert_eq((script.new() as StateRecord).clashes(), [] as Array[String], script.get_global_name())
+
+
+func test_a_flat_part_inside_a_flat_part_lies_in_the_same_row() -> void:
+	var saved := {"order": "march", "forage": "hay", "halt_day": 2}
+	var t := Train.new()
+	t.read(saved)
+	assert_eq(t.supply.route.halt_day, 2, "the inner part takes its keys from the outer row")
+	assert_true(t.extra.is_empty())
+	assert_eq(t.to_dict(), saved)
+	assert_eq(t.row_keys(), ["order", "forage", "halt_day", "waypoints"] as Array[String])
+
+
+func test_clear_puts_a_field_back_at_rest_and_out_of_the_save() -> void:
+	var c := Column.new()
+	c.read({"order": "march", "halt_day": 3, "waypoints": [[1, 2]]})
+	c.route.unset("waypoints")
+	assert_eq(c.to_dict(), {"order": "march", "halt_day": 3})
+	var held := Camp.new()
+	held.set_breach(0)
+	assert_true(held.holds("breach"))
+	held.unset("breach")
+	assert_false(held.holds("breach"), "no longer held")

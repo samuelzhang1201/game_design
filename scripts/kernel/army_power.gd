@@ -45,11 +45,11 @@ static func power_on(repo: DataRepository, state: GameState, code: String, stanc
 		terrain: String, works: String) -> int:
 	var reg := Units.row(repo, code, state)
 	var st := Units.record_or_start(repo, state, code)
-	if reg.is_empty() or st.is_empty():
+	if reg.is_empty() or st == null:
 		return 0
 	var fit := ArmySystem.fit_count(repo, state, code) - PrisonerBurden.guard_count(repo, state, code)
 	var realm := ArmySystem.realm_of(repo, code, state)
-	var base := power_of_arms(repo, reg, fit, int(st["training"]), int(st["morale"]), stance, terrain, works,
+	var base := power_of_arms(repo, reg, fit, st.training, st.morale, stance, terrain, works,
 		code, 0 if state == null else state.tick, DevelopmentSystem.arm_permille(repo, state, realm))
 	# Identity modifies the equipment-based result once, never the crew count.
 	var quality := 1000 if state == null else int(MilitaryQuality.profile(repo, state, code)["power_permille"])

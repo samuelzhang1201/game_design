@@ -96,11 +96,11 @@ func test_first_clear_retains_subpixel_edges_across_the_lattice() -> void:
 func test_counters_on_one_point_spread_and_the_selected_stays_home() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 42)
-	var points: Array = []
+	var points: Array[ArmyCounters.Unit] = []
 	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		points.append({"reg": r, "pos": Vector2(400.0, 300.0)})
+		points.append(ArmyCounters.Unit.at(r, Vector2(400.0, 300.0)))
 	assert_gt(points.size(), 2, "premise: the crown has several units")
-	var picked := String((points[points.size() - 1]["reg"] as Dictionary)["regiment_code"])
+	var picked := String(points[-1].reg["regiment_code"])
 	var marks := ArmyCounters.layout(repo, points, 20.0, [], [picked])
 	assert_eq(marks.size(), points.size(), "no counter is hidden or merged")
 	for i in marks.size():
@@ -119,7 +119,7 @@ func test_a_counter_with_no_room_is_never_hidden() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 42)
 	var regs := MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state)
-	var points := [{"reg": regs[0], "pos": Vector2(400.0, 300.0)}, {"reg": regs[1], "pos": Vector2(400.0, 300.0)}]
+	var points: Array[ArmyCounters.Unit] = [ArmyCounters.Unit.at(regs[0], Vector2(400.0, 300.0)), ArmyCounters.Unit.at(regs[1], Vector2(400.0, 300.0))]
 	var wall := [Rect2(-1000, -1000, 3000, 3000)]
 	assert_eq(ArmyCounters.layout(repo, points, 20.0, wall).size(), 2)
 
@@ -246,10 +246,10 @@ func test_counters_keep_the_gap_between_them() -> void:
 	var gap := repo.bal("map_army_stack_gap_px")
 	var rim := ArmyCounters.outline_px(repo)
 	assert_gte(gap, 8.0, "the gap reads as a gap")
-	var points: Array = []
+	var points: Array[ArmyCounters.Unit] = []
 	var i := 0
 	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		points.append({"reg": r, "pos": Vector2(400.0 + float(i % 3) * 7.0, 300.0 + float(i % 2) * 5.0)})
+		points.append(ArmyCounters.Unit.at(r, Vector2(400.0 + float(i % 3) * 7.0, 300.0 + float(i % 2) * 5.0)))
 		i += 1
 	var marks := ArmyCounters.layout(repo, points, 20.0, [])
 	assert_eq(marks.size(), points.size())

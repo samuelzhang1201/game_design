@@ -24,7 +24,13 @@ var qual: Map3DQualityView
 var _mat: ShaderMaterial
 ## The river courses as drawn (Map3DRivers.parse, cleared of the terrain):
 ## the bridges look for them.
-var _courses: Array = []
+var _courses: Array[Map3DRivers.Course] = []
+
+
+## What build() draws and tools/map3d/bake_layers.gd saves; empty without a rivers.json.
+class Drawn:
+	var arrays: Array = []  ## the rivers' ribbon arrays
+	var courses: Array[Map3DRivers.Course] = []
 
 
 func _ready() -> void:
@@ -61,22 +67,21 @@ func preview_build(p_ctx: Map3DContext) -> void:
 	twin.apply_scale()
 
 
-## The rivers' ribbon arrays and their drawn courses for `scene_path`'s
-## rivers.json ({arrays: [] , courses: []} without the file): what build()
-## draws and what tools/map3d/bake_layers.gd saves.
-static func arrays_for(p_ctx: Map3DContext, scene_dir: String, step: float) -> Dictionary:
+## The rivers of `scene_dir`'s rivers.json as they are drawn.
+static func arrays_for(p_ctx: Map3DContext, scene_dir: String, step: float) -> Drawn:
+	var out := Drawn.new()
 	var path := scene_dir.path_join("rivers.json")
 	if not FileAccess.file_exists(path):
 		Map3DWorldLoader.warn_once("rivers:" + path,
 			"Map3DView: %s is missing — the 3D map draws no rivers (rebuild: tools/map3d/build_pack.sh)" % path)
-		return {"arrays": [], "courses": []}
+		return out
 	var drawn := Map3DRivers.parse(FileAccess.get_file_as_string(path),
 		p_ctx.repo.bal("map3d_river_split_rise_m"))
-	drawn = Map3DRivers.clear_terrain(drawn, p_ctx.height_at, p_ctx.repo.bal("map3d_river_terrain_clear_m"))
-	var arrays := Map3DRivers.ribbon_arrays(drawn, p_ctx.repo.bal("map3d_river_end_fade_m"),
+	out.courses = Map3DRivers.clear_terrain(drawn, p_ctx.height_at, p_ctx.repo.bal("map3d_river_terrain_clear_m"))
+	out.arrays = Map3DRivers.ribbon_arrays(out.courses, p_ctx.repo.bal("map3d_river_end_fade_m"),
 		step, p_ctx.repo.bal("map3d_river_mouth_extend_w"),
 		float(p_ctx.meta.get("sea_y", 0.0)))
-	return {"arrays": arrays, "courses": drawn}
+	return out
 
 
 func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, scene_path: String, p_qual: Map3DQualityView = null) -> void:
@@ -84,9 +89,8 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, scene_path: String, p_qu
 	cam = p_cam
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
 	var got := arrays_for(ctx, Map3DWorldLoader.data_dir(scene_path), qual.river_step())
-	_courses = got["courses"]
-	var arrays: Array = got["arrays"]
-	if arrays.is_empty():
+	_courses = got.courses
+	if got.arrays.is_empty():
 		# No rivers: the scene's own shared .tres must not stay on this view
 		# (it is one resource for every view — nothing may edit it).
 		mesh = null
@@ -94,7 +98,7 @@ func build(p_ctx: Map3DContext, p_cam: Map3DCameraView, scene_path: String, p_qu
 		material_override = null
 		return
 	_make_material()
-	mesh = Map3DLayerBake.mesh_of(arrays)
+	mesh = Map3DLayerBake.mesh_of(got.arrays)
 	material_override = _mat
 
 
@@ -175,5 +179,5 @@ func material() -> ShaderMaterial:
 	return _mat
 
 
-func courses() -> Array:
+func courses() -> Array[Map3DRivers.Course]:
 	return _courses

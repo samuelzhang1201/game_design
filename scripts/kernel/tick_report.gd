@@ -5,12 +5,14 @@ var tick: int = 0
 var season: String = ""
 var year: int = 1
 var metric_deltas: Array[Change.OfMetric] = []
+## What each purse gained and paid in the month that closed, day by day: purse -> its lines (Purses).
+var purses: Dictionary[String, PurseMonth] = {}
 var relationship_deltas: Array[Change.OfRelationship] = []
 var claim_resolutions: Array = []
 var concerns: Array = []
 var suggestions: Array = []
 var outcomes: Array[OrderOutcome] = []
-var promise_events: Array = []
+var promise_events: Array[RoyalPromise] = []
 var event: PendingEvent = null   ## the event the month opened, null for none
 ## Works finished on the day that closed the month: [{cell, building}].
 var finished_works: Array = []
@@ -25,9 +27,10 @@ func to_dict() -> Dictionary:
 			"source": s.get("source", "concern")})
 	return {"tick": tick, "season": season, "year": year,
 		"metric_deltas": StateRecord.save_list(metric_deltas),
+		"purses": StateRecord.save_table(purses),
 		"relationship_deltas": StateRecord.save_list(relationship_deltas),
 		"claim_resolutions": claim_resolutions.duplicate(true),
 		"concerns": concerns.duplicate(true),
 		"suggestions": sug_dicts, "outcomes": StateRecord.save_list(outcomes),
-		"promise_events": promise_events.duplicate(true), "event": event.to_dict() if event != null else {},
+		"promise_events": StateRecord.save_list(promise_events), "event": event.to_dict() if event != null else {},
 		"status": status, "pending_decision": pending_decision.duplicate(true)}
