@@ -22,18 +22,19 @@ func _hand(look: Dictionary) -> Callable:
 	return func(l: LedgerLink) -> String: return String(look.get(l.type, "flow"))
 
 
-func _snap(ids: Array, links: Array) -> Dictionary:
-	var nodes: Array = []
+func _picture(ids: Array, links: Array) -> LedgerPicture:
+	var picture := LedgerPicture.new()
 	for id: String in ids:
-		nodes.append({"id": id})
-	var ls: Array[LedgerLink] = []
+		var star := LedgerPicture.Star.new()
+		star.id = id
+		picture.stars.append(star)
 	for l: Array in links:
 		var link := LedgerLink.new()
 		link.type = l[2]
 		link.move(l[0], l[1])
 		link.planned = l.size() > 3
-		ls.append(link)
-	return {"nodes": nodes, "links": ls}
+		picture.links.append(link)
+	return picture
 
 
 ## Hand-built: the flow chain runs one way to its end, never back, so no
@@ -41,7 +42,7 @@ func _snap(ids: Array, links: Array) -> Dictionary:
 ## hops, the second FAR.
 func test_the_hybrid_by_hand() -> void:
 	var look := {"f": "flow", "s": "structure", "t": "tie"}
-	var snap := _snap(["x", "a", "b", "c", "d", "e", "u", "w", "sib", "sib2", "n", "m", "t1", "t2", "z", "v", "v2"], [
+	var picture := _picture(["x", "a", "b", "c", "d", "e", "u", "w", "sib", "sib2", "n", "m", "t1", "t2", "z", "v", "v2"], [
 		["x", "a", "f"], ["a", "b", "f"], ["b", "c", "f"],   # downstream x -> a -> b -> c
 		["d", "b", "f"],                                     # flows INTO b: not walked back from b
 		["e", "a", "f"],                                     # flows into x's own outflow: not walked back
@@ -52,7 +53,7 @@ func test_the_hybrid_by_hand() -> void:
 		["v2", "v", "f"], ["v", "n", "f"],                   # its upstream v2 -> v -> n: walked
 		["x", "t1", "t"], ["t1", "t2", "t"],                 # ties: t1 full, t2 far
 		["x", "g", "f", "planned"]])
-	var lin := LedgerLineage.of(snap, "x", _hand(look), 2)
+	var lin := LedgerLineage.of(picture, "x", _hand(look), 2)
 	var st: Dictionary = lin["stars"]
 	for id: String in ["x", "a", "b", "c", "u", "w", "n", "v", "v2", "t1", "g"]:
 		assert_eq(int(st.get(id, 0)), LedgerLineage.FULL, id + " full")
@@ -67,10 +68,10 @@ func test_the_hybrid_by_hand() -> void:
 	assert_false(st.has("m"), "structure past the first hop is not followed")
 	assert_eq(int(lin["links"]["t|t1|t2"]), LedgerLineage.FAR)
 	assert_eq(int(lin["links"]["f|b|c"]), LedgerLineage.FULL)
-	assert_false(LedgerLineage.of(snap, "x", _hand(look), 2, false)["stars"].has("g"),
+	assert_false(LedgerLineage.of(picture, "x", _hand(look), 2, false)["stars"].has("g"),
 		"without planned links the ghost's end is left out")
-	assert_eq(LedgerLineage.of(snap, "x", _hand(look), 1)["stars"].has("t2"), false, "one tie hop: no far ties")
-	assert_true((LedgerLineage.of(snap, "nobody", _hand(look))["stars"] as Dictionary).is_empty())
+	assert_eq(LedgerLineage.of(picture, "x", _hand(look), 1)["stars"].has("t2"), false, "one tie hop: no far ties")
+	assert_true((LedgerLineage.of(picture, "nobody", _hand(look))["stars"] as Dictionary).is_empty())
 
 
 ## The anchors on the real pack after six months (seed 42), counts
@@ -93,10 +94,10 @@ func test_the_real_pack_anchors() -> void:
 		s.pending_event = {}
 	var g := Ledger.galaxy(repo, s, {})
 	var reg := ""
-	for n: Dictionary in g["nodes"]:
-		if String(n["type"]) == "regiment" and (g["nodes"] as Array).any(func(m: Dictionary) -> bool:
-				return String(m["id"]) == "supply_line:" + String(n["id"]).substr(9)):
-			reg = String(n["id"])
+	for n in g.stars:
+		if n.type == "regiment" and g.stars.any(func(m: LedgerPicture.Star) -> bool:
+				return m.id == "supply_line:" + n.id.substr(9)):
+			reg = n.id
 			break
 	assert_ne(reg, "", "a regiment with a supply line")
 	var lin := LedgerLineage.of(g, reg, _look, 2)
@@ -105,7 +106,7 @@ func test_the_real_pack_anchors() -> void:
 	assert_eq(int(st.get(line, 0)), LedgerLineage.FULL, "its supply line")
 	# the town it is fed from folds into its province in the galaxy
 	var feeder := ""
-	for l: LedgerLink in g["links"]:
+	for l in g.links:
 		if l.to == line and _look(l) == "flow" and not l.planned:
 			feeder = l.from
 	assert_ne(feeder, "", "the line is fed from a town's star")
@@ -115,17 +116,17 @@ func test_the_real_pack_anchors() -> void:
 	# a regiment stationed in a province lights what feeds that province,
 	# never the province's other regiments
 	var fed := ""
-	for l: LedgerLink in g["links"]:
-		if l.type == "based_in" and (g["links"] as Array).any(func(m: LedgerLink) -> bool:
+	for l in g.links:
+		if l.type == "based_in" and g.links.any(func(m: LedgerLink) -> bool:
 				return m.to == l.to and _look(m) == "flow" and not m.planned):
 			fed = l.from
 			break
 	assert_ne(fed, "", "a regiment based in a province something flows into")
 	var fs: Dictionary = LedgerLineage.of(g, fed, _look, 2)["stars"]
-	for l: LedgerLink in g["links"]:
+	for l in g.links:
 		if l.type == "based_in" and l.from == fed:
 			var prov := l.to
-			for m: LedgerLink in g["links"]:
+			for m in g.links:
 				if m.to == prov and _look(m) == "flow" and not m.planned:
 					assert_eq(int(fs.get(m.from, 0)), LedgerLineage.FULL, "what feeds its province: " + m.from)
 				if m.to == prov and m.type == "based_in" and m.from != fed:
@@ -133,8 +134,8 @@ func test_the_real_pack_anchors() -> void:
 	# siblings stay dark: a trade route lights its own chain, never the other
 	# routes that feed the same treasury
 	var types := {}
-	for n: Dictionary in g["nodes"]:
-		types[String(n["id"])] = String(n["type"])
+	for n in g.stars:
+		types[n.id] = n.type
 	var routes: Array = types.keys().filter(func(k: String) -> bool: return types[k] == "trade_route")
 	assert_gt(routes.size(), 1, "more than one trade route")
 	var rs: Dictionary = LedgerLineage.of(g, String(routes[0]), _look, 2)["stars"]
@@ -144,7 +145,7 @@ func test_the_real_pack_anchors() -> void:
 	var king := LedgerLineage.of(g, "character:you", _look, 2)
 	var ks: Dictionary = king["stars"]
 	var own := 0
-	for l: LedgerLink in g["links"]:
+	for l in g.links:
 		if l.from == "character:you" or l.to == "character:you":
 			own += 1
 			var other := l.to if l.from == "character:you" else l.from

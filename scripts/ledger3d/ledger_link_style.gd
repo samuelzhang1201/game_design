@@ -21,7 +21,7 @@ func _init(view: LedgerView3D, links_mesh: MeshInstance3D) -> void:
 	mesh = links_mesh
 
 
-## Styles every link afresh (a new snapshot, selection, cluster or window
+## Styles every link afresh (a new picture, selection, cluster or window
 ## scale) and draws it.
 func rebuild() -> void:
 	styled = build_strands()
@@ -54,10 +54,10 @@ func relay() -> void:
 
 func running_links() -> Dictionary:
 	var out := {}
-	for lp: Dictionary in host.st.snap.get("loops", []):
-		if bool(lp["running"]):
-			for t: String in lp["links"]:
-				out[t] = String(lp["kind"])
+	for loop in host.st.picture.loops:
+		if loop.running:
+			for t in loop.link_types:
+				out[t] = loop.kind
 	return out
 
 
@@ -70,12 +70,12 @@ func pair_key(l: LedgerLink) -> Array:
 func build_strands() -> Array:
 	var out: Array = []
 	var pairs := {}
-	for l: LedgerLink in host.st.snap.get("links", []):
+	for l in host.st.picture.links:
 		var key := pair_key(l)
 		pairs[key] = int(pairs.get(key, 0)) + 1
 	var running := running_links()
 	var ws := host.window_scale()
-	for l: LedgerLink in host.st.snap.get("links", []):
+	for l in host.st.picture.links:
 		var a_id := l.from
 		var b_id := l.to
 		if not host.st.drawn.has(a_id) or not host.st.drawn.has(b_id):
@@ -171,7 +171,7 @@ func link_colours(l: LedgerLink) -> Array:
 	var ca: Color = host.st.cluster_col.get(host.cluster_of(l.from), host.st.pal["thread_live"])
 	var cb: Color = host.st.cluster_col.get(host.cluster_of(l.to), host.st.pal["thread_live"])
 	if not l.accounts.is_empty():
-		var age := clampf(float(int(host.st.snap["day"]) - l.accounts[0].day) / host.st.repo.bal("ledger_age_full_days"), 0.0, 1.0)
+		var age := clampf(float(host.st.picture.day - l.accounts[0].day) / host.st.repo.bal("ledger_age_full_days"), 0.0, 1.0)
 		ca = ca.lerp(host.st.pal["thread_aged"], age)
 		cb = cb.lerp(host.st.pal["thread_aged"], age)
 	return [ca, cb]
@@ -194,7 +194,7 @@ func ink(l: LedgerLink) -> float:
 func lit_web(l: LedgerLink) -> bool:
 	if host.st.selected != "":
 		return int(host.st.lineage_links.get(l.id, 0)) == LedgerLineage.FULL
-	if not host.st.nodes.has(LedgerView3D.EGO_AT_REST) or not l.touches(LedgerView3D.EGO_AT_REST):
+	if not host.st.stars.has(LedgerView3D.EGO_AT_REST) or not l.touches(LedgerView3D.EGO_AT_REST):
 		return false
 	var c := host.cluster_of(LedgerView3D.EGO_AT_REST)
 	return host.look(l) in ["tie", "kin"] or (host.cluster_of(l.from) == c and host.cluster_of(l.to) == c)
@@ -220,7 +220,7 @@ func link_fade(l: LedgerLink) -> float:
 				return host.st.repo.bal("ledger_lineage_far_fade")
 			_:
 				f = host.st.repo.bal("ledger_focus_fade")
-	elif host.st.nodes.has(LedgerView3D.EGO_AT_REST) and (host.look(l) in ["tie", "kin"] or (a == host.cluster_of(LedgerView3D.EGO_AT_REST)
+	elif host.st.stars.has(LedgerView3D.EGO_AT_REST) and (host.look(l) in ["tie", "kin"] or (a == host.cluster_of(LedgerView3D.EGO_AT_REST)
 			and b == host.cluster_of(LedgerView3D.EGO_AT_REST))):
 		# at rest the player's own cluster (the court) is read one web at a
 		# time: its ties AND its structure (member, sits) stand back unless

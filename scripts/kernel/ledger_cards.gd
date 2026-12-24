@@ -26,7 +26,7 @@ static func carded(repo: DataRepository, state: GameState, node_id: String) -> M
 
 
 ## The card of a node's threads.
-static func entry(repo: DataRepository, state: GameState, node_id: String, snap: Dictionary) -> LineCard:
+static func entry(repo: DataRepository, state: GameState, node_id: String, picture: LedgerPicture) -> LineCard:
 	var kind := node_id.get_slice(":", 0)
 	var rest := node_id.substr(kind.length() + 1)
 	var lines: Array = []   # a String, or a message (a link line)
@@ -40,13 +40,13 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, snap:
 	var head: Variant = _head(repo, state, kind, rest)
 	if not Msg.is_blank(head):
 		lines.append(head)
-	var folds: Variant = _folds_line(repo, node_id, snap)
+	var folds: Variant = _folds_line(repo, node_id, picture)
 	if not Msg.is_blank(folds):
 		lines.append(folds)
 	# A governor's ties to each workshop or supply line fold into ONE line
 	# per flow, carrying his factors.
 	var governs := {}
-	for l: LedgerLink in snap.get("links", []):
+	for l in picture.links:
 		if not l.touches(node_id):
 			continue
 		var gflow := _governed_flow(repo, l) if l.leaves(node_id) else ""
@@ -55,10 +55,10 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, snap:
 				governs[gflow] = lines.size()
 				lines.append("")
 			continue
-		lines.append(_line(repo, state, l, node_id, int(snap.get("day", 0))))
+		lines.append(_line(repo, state, l, node_id, picture.day))
 	for gflow: String in governs:
 		var n := 0
-		for l: LedgerLink in snap.get("links", []):
+		for l in picture.links:
 			if l.leaves(node_id) and _governed_flow(repo, l) == gflow:
 				n += 1
 		lines[int(governs[gflow])] = Msg.make("ledger.card.governs", {"flow": gflow, "count": n,
@@ -114,15 +114,13 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 ## What a province's star folds, named by the types' own labels in their
 ## table's order — "Folds 37 manors, 2 towns, 1 building" (a type's
 ## `label_one` for one of it) — or "" when it folds nothing.
-static func _folds_line(repo: DataRepository, node_id: String, snap: Dictionary) -> Variant:
-	var folded := {}
-	for n: Dictionary in snap.get("nodes", []):
-		if String(n["id"]) == node_id:
-			folded = n.get("folded", {})
-			break
+static func _folds_line(repo: DataRepository, node_id: String, picture: LedgerPicture) -> Variant:
+	var star := picture.star(node_id)
+	if star == null:
+		return ""
 	var parts: Array = []
 	for r: Dictionary in repo.ledger_types:
-		var n := int(folded.get(String(r["type_id"]), 0))
+		var n := int(star.folds.get(String(r["type_id"]), 0))
 		if n > 0:
 			parts.append(Msg.make("ledger.card.folded_count", {"count": n, "what_lower": _type_words(r, n)}))
 	return "" if parts.is_empty() else Msg.make("ledger.card.folds", {"items": parts})

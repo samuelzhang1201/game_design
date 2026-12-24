@@ -7,8 +7,8 @@ extends RefCounted
 ## a link is a spring (weaker across clusters), every star is pulled home to
 ## its cluster's anchor — an opened manor to its province's star. A new star's
 ## first place is hashed from its id (no RNG) and passes run over sorted ids,
-## so one snapshot always lays out the same way; a star keeps its place
-## across snapshots — a redraw of the same stars runs no pass, one that adds
+## so one picture always lays out the same way; a star keeps its place
+## across pictures — a redraw of the same stars runs no pass, one that adds
 ## or drops stars only a short settle — and `step` runs a
 ## few passes at a time so the chart settles over some frames and then stops.
 ## Past ledger_galaxy_grid_min_stars a pass repels only pairs within
@@ -34,15 +34,12 @@ var _total := 1
 
 ## A star's radius (metres): a pool one fixed size; any other kind grows with
 ## the square root of its links and, on a province, of what it folds.
-static func size_of(repo: DataRepository, node: Dictionary, degree: int) -> float:
-	var row := Ledger.type_row(repo, String(node["type"]))
+static func size_of(repo: DataRepository, star: LedgerPicture.Star, degree: int) -> float:
+	var row := Ledger.type_row(repo, star.type)
 	if String(row.get("star", "instance")) == "pool":
 		return repo.bal("ledger_star_pool")
-	var folded := 0
-	for v: Variant in (node.get("folded", {}) as Dictionary).values():
-		folded += int(v)
 	var r := repo.bal("ledger_star_min") + repo.bal("ledger_star_per_link") * sqrt(float(degree)) \
-		+ repo.bal("ledger_star_per_fold") * sqrt(float(folded))
+		+ repo.bal("ledger_star_per_fold") * sqrt(float(star.folded_count()))
 	return clampf(r, repo.bal("ledger_star_min"), repo.bal("ledger_star_max"))
 
 
@@ -63,23 +60,23 @@ static func jitter(id: String, r: float) -> Vector3:
 	return Vector3(cos(a) * reach, (b - 0.5) * r, sin(a) * reach)
 
 
-## Takes a snapshot: every star it already placed keeps its place, a new one starts round its home star (or its cluster's
+## Takes a picture: every star it already placed keeps its place, a new one starts round its home star (or its cluster's
 ## anchor), and a pin on a star no longer drawn is let go. What runs then:
 ## the first chart settles fully (ledger_galaxy_passes); the same stars as before run nothing
 ## more than they had left; other stars, ledger_galaxy_resettle_passes.
-func setup(repo: DataRepository, snap: Dictionary) -> void:
+func setup(repo: DataRepository, picture: LedgerPicture) -> void:
 	_repo = repo
 	var fresh := pos.is_empty()
 	var at := anchors(repo)
 	var degree := {}
-	for l: LedgerLink in snap["links"]:
+	for l in picture.links:
 		for e: String in [l.from, l.to]:
 			degree[e] = int(degree.get(e, 0)) + 1
-	var by_id := {}
+	var by_id: Dictionary[String, LedgerPicture.Star] = {}
 	_ids.clear()
-	for n: Dictionary in snap["nodes"]:
-		by_id[String(n["id"])] = n
-		_ids.append(String(n["id"]))
+	for s in picture.stars:
+		by_id[s.id] = s
+		_ids.append(s.id)
 	_ids.sort()
 	_index.clear()
 	for i in _ids.size():
@@ -90,14 +87,14 @@ func setup(repo: DataRepository, snap: Dictionary) -> void:
 	_anchor.clear()
 	var cluster_index := {}
 	for i in _ids.size():
-		var n: Dictionary = by_id[_ids[i]]
-		var c := String(n.get("cluster", ""))
+		var s := by_id[_ids[i]]
+		var c := s.cluster
 		if not cluster_index.has(c):
 			cluster_index[c] = cluster_index.size()
 		_cluster_of[i] = int(cluster_index[c])
-		_size[i] = size_of(repo, n, int(degree.get(_ids[i], 0)))
-		_anchor.append(at.get(String(n.get("cluster", "")), Vector3.ZERO))
-		_home_of[i] = int(_index.get(String(n.get("home_id", "")), -1))
+		_size[i] = size_of(repo, s, int(degree.get(_ids[i], 0)))
+		_anchor.append(at.get(c, Vector3.ZERO))
+		_home_of[i] = int(_index.get(s.home_id, -1))
 	var kept := {}
 	for id: String in _ids:
 		if pos.has(id):
@@ -122,14 +119,14 @@ func setup(repo: DataRepository, snap: Dictionary) -> void:
 	var rest := repo.bal("ledger_galaxy_rest_m")
 	var per_link := repo.bal("ledger_galaxy_rest_per_link")
 	var busy_cap := int(repo.bal("ledger_galaxy_rest_busy_cap"))
-	for l: LedgerLink in snap["links"]:
+	for l in picture.links:
 		var a := int(_index.get(l.from, -1))
 		var b := int(_index.get(l.to, -1))
 		if a < 0 or b < 0 or a == b:
 			continue
 		_edges.append(a)
 		_edges.append(b)
-		var same := String(by_id[_ids[a]].get("cluster", "")) == String(by_id[_ids[b]].get("cluster", ""))
+		var same := by_id[_ids[a]].cluster == by_id[_ids[b]].cluster
 		_edge_k.append(k if same else k * repo.bal("ledger_galaxy_cross_spring"))
 		# a hub's many neighbours stand on a sphere round it: the busier end's
 		# links lengthen its springs so they have room on it

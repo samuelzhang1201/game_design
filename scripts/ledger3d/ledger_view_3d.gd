@@ -4,7 +4,7 @@ extends Control
 ## The LEDGER's galaxy: every
 ## object the crown knows of is a small bright star in its tab's cluster, the
 ## links shade from one cluster's colour to the other's, on a warm black
-## night. It draws a snapshot (Ledger.galaxy) and signals what the player did;
+## night. It draws a picture (Ledger.galaxy) and signals what the player did;
 ## it reads no session and changes no state. It renders into a SubViewport at
 ## WINDOW resolution shown by a TextureRect, and only while active. How a
 ## star or a link is drawn comes from its type's row alone (`cluster`, `star`,
@@ -63,8 +63,8 @@ var _spark_mat: ShaderMaterial
 var _link_mat: ShaderMaterial
 var _sky_mat: ShaderMaterial
 var _haze: Dictionary = {}
-var _ids_of_cluster: Dictionary = {}  # cluster -> its stars' ids, in st.order (read once a snapshot)
-var _looks: Dictionary = {}         # link type -> its look (ledger_link_types.csv), read once a snapshot
+var _ids_of_cluster: Dictionary = {}  # cluster -> its stars' ids, in st.order (read once a picture)
+var _looks: Dictionary = {}         # link type -> its look (ledger_link_types.csv), read once a picture
 var _framed := false
 var _button := 0
 var _press_at := Vector2.ZERO
@@ -153,13 +153,13 @@ func window_scale() -> float:
 func _fit_viewport() -> void:
 	var s := window_scale()
 	_viewport.size = Vector2i(maxi(1, int(size.x * s)), maxi(1, int(size.y * s)))
-	if st.repo != null and not st.snap.is_empty() and not is_equal_approx(window_scale(), link_style.styled_ws):
+	if st.repo != null and st.picture != null and not is_equal_approx(window_scale(), link_style.styled_ws):
 		link_style.rebuild()  # widths and shifts are in window px
-	if _framed and st.repo != null and not st.snap.is_empty():
+	if _framed and st.repo != null and st.picture != null:
 		_frame_on(_frame_ids, true)
 	if st.repo != null:
 		update_link_uniforms()
-		if not st.snap.is_empty():
+		if st.picture != null:
 			_place_stars()       # the camera stands still, but a star and its name are
 			names.update_hud()   # at another place on a chart of another size
 
@@ -174,16 +174,16 @@ func set_active(on: bool) -> void:
 		_viewport.size = Vector2i(2, 2)  # its render targets freed while shut
 
 
-## Draw a snapshot. Stars already placed keep their places (the layout is
+## Draw a picture. Stars already placed keep their places (the layout is
 ## warm: the same stars settle no further, other stars only briefly); a
 ## star under a drag or the selection that is no longer drawn
 ## lets go. `keep_camera` holds the camera where it stands — no framing, and a
 ## framing in hand stops following the chart — else the camera frames the
 ## chosen cluster. `select_id`, when given, is selected as the chart is drawn
 ## (one restyle, not a second by select()).
-func show_snapshot(snap: Dictionary, keep_camera: bool, select_id: String = "") -> void:
-	st.snap = snap
-	st.nodes.clear()
+func show_picture(picture: LedgerPicture, keep_camera: bool, select_id: String = "") -> void:
+	st.picture = picture
+	st.stars.clear()
 	_looks.clear()
 	for r: Dictionary in st.repo.ledger_links:
 		_looks[String(r["link_id"])] = String(r.get("look", "flow"))
@@ -191,13 +191,13 @@ func show_snapshot(snap: Dictionary, keep_camera: bool, select_id: String = "") 
 	for r: Dictionary in st.repo.ledger_types:
 		st.hub_type[String(r["type_id"])] = String(r.get("hub", "1")) != "0"
 	var degree := {}
-	for n: Dictionary in snap["nodes"]:
-		st.nodes[String(n["id"])] = n
-	for l: LedgerLink in snap["links"]:
+	for star in picture.stars:
+		st.stars[star.id] = star
+	for l in picture.links:
 		for e: String in [l.from, l.to]:
 			degree[e] = int(degree.get(e, 0)) + 1
 	st.order.clear()
-	for id: String in st.nodes:
+	for id: String in st.stars:
 		st.order.append(id)
 	st.order.sort()
 	_index_of.clear()
@@ -210,18 +210,18 @@ func show_snapshot(snap: Dictionary, keep_camera: bool, select_id: String = "") 
 		(_ids_of_cluster[c] as Array).append(st.order[i])
 	st.size.clear()
 	for id: String in st.order:
-		st.size[id] = drawn_radius(st.nodes[id], int(degree.get(id, 0)))
-	_lay.setup(st.repo, snap)
+		st.size[id] = drawn_radius(st.stars[id], int(degree.get(id, 0)))
+	_lay.setup(st.repo, picture)
 	for id: String in st.drawn.keys():
-		if not st.nodes.has(id):
+		if not st.stars.has(id):
 			st.drawn.erase(id)
 	if select_id != "":
 		st.selected = select_id
-	if not st.nodes.has(st.selected):
+	if not st.stars.has(st.selected):
 		st.selected = ""
-	if not st.nodes.has(st.hovered):
+	if not st.stars.has(st.hovered):
 		st.hovered = ""
-	if _drag_id != "" and not st.nodes.has(_drag_id):
+	if _drag_id != "" and not st.stars.has(_drag_id):
 		_end_gesture()
 	_sync_drawn()
 	_build_stars()
@@ -238,15 +238,15 @@ func show_snapshot(snap: Dictionary, keep_camera: bool, select_id: String = "") 
 ## star's held to an ordinary small star's (ledger_star_planned_max), all at
 ## ledger_star_draw_scale — small stars whose glow carries the size. The layout
 ## keeps the full radius for its forces.
-func drawn_radius(node: Dictionary, degree: int) -> float:
-	var r := LedgerGalaxyLayout.size_of(st.repo, node, degree)
-	if String(node.get("status", "live")) == "planned":
+func drawn_radius(star: LedgerPicture.Star, degree: int) -> float:
+	var r := LedgerGalaxyLayout.size_of(st.repo, star, degree)
+	if star.planned:
 		r = minf(r, st.repo.bal("ledger_star_planned_max"))
 	return r * st.repo.bal("ledger_star_draw_scale")
 
 
 func select(id: String) -> void:
-	st.selected = id if st.nodes.has(id) else ""
+	st.selected = id if st.stars.has(id) else ""
 	_restyle()
 	names.update_hud()
 
@@ -268,7 +268,7 @@ func focus_cluster(cluster_id: String) -> void:
 ## its flow chain, its own ties — not the dimmer ties of its ties), by LIVE
 ## links only: a planned (ghost) link's far end does not pull the camera.
 func frame_web(id: String) -> void:
-	if not st.nodes.has(id):
+	if not st.stars.has(id):
 		return
 	var ids: Array = [id]
 	var star_set: Dictionary = lineage(id, false)["stars"]
@@ -279,20 +279,20 @@ func frame_web(id: String) -> void:
 
 
 ## The lineage a selection of `id` lights (LedgerLineage.of over this
-## snapshot, ledger_lineage_tie_hops); `with_planned` false leaves out a
+## picture, ledger_lineage_tie_hops); `with_planned` false leaves out a
 ## planned link's far end.
 func lineage(id: String, with_planned: bool = true) -> Dictionary:
-	return LedgerLineage.of(st.snap, id, look, int(st.repo.bal("ledger_lineage_tie_hops")), with_planned)
+	return LedgerLineage.of(st.picture, id, look, int(st.repo.bal("ledger_lineage_tie_hops")), with_planned)
 
 
 ## Frame an opened province and the stars it unfolded (its manors, towns
 ## and buildings: every star whose home is it), as frame_web frames a web.
 func frame_opened(province_id: String) -> void:
-	if not st.nodes.has(province_id):
+	if not st.stars.has(province_id):
 		return
 	var ids: Array = [province_id]
 	for id: String in st.order:
-		if String((st.nodes[id] as Dictionary).get("home_id", "")) == province_id:
+		if st.stars[id].home_id == province_id:
 			ids.append(id)
 	_frame_on(ids, false)
 
@@ -524,7 +524,7 @@ func _draw_r(id: String) -> float:
 
 
 func cluster_of(id: String) -> String:
-	return String((st.nodes.get(id, {}) as Dictionary).get("cluster", ""))
+	return st.stars[id].cluster if st.stars.has(id) else ""
 
 
 func look(l: LedgerLink) -> String:
@@ -548,12 +548,11 @@ func _restyle() -> void:
 
 
 func _star_colour(id: String) -> Color:
-	var n: Dictionary = st.nodes[id]
 	var c: Color = st.cluster_col.get(cluster_of(id), st.pal["sphere_planned"])
 	var f := 1.0
 	# a planned (ghost) star: its own cluster's colour, desaturated and
 	# faint — not yet built, never a neutral grey clay ball
-	if String(n.get("status", "live")) == "planned":
+	if st.stars[id].planned:
 		c = Color.from_hsv(c.h, c.s * st.repo.bal("ledger_star_planned_sat"), c.v)
 		f = st.repo.bal("ledger_star_planned_fade")
 	if st.selected != "" and st.near.has(id):
@@ -686,7 +685,7 @@ func _apply_camera() -> void:
 
 
 func _process(delta: float) -> void:
-	if st.repo == null or st.snap.is_empty():
+	if st.repo == null or st.picture == null:
 		return
 	var moved := not _lay.settled()
 	if moved:
@@ -846,7 +845,7 @@ func _on_hover(pos: Vector2) -> void:
 	if id == st.hovered:
 		return
 	st.hovered = id
-	tooltip_text = String(st.nodes[id]["label"]) if id != "" else ""
+	tooltip_text = String(st.stars[id].label) if id != "" else ""
 	names.update_hud()
 
 

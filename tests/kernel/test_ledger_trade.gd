@@ -13,14 +13,14 @@ func before_each() -> void:
 	sys = ActionSystem.new(data)
 
 ## The picture's first link of `type` (that touches `id`, when one is given), or null.
-func _link(g: Dictionary, type: String, id: String = "") -> LedgerLink:
-	for l: LedgerLink in g["links"]:
+func _link(g: LedgerPicture, type: String, id: String = "") -> LedgerLink:
+	for l in g.links:
 		if l.type == type and (id == "" or l.touches(id)):
 			return l
 	return null
 
-func _links(g: Dictionary, type: String) -> Array:
-	return (g["links"] as Array).filter(func(l: LedgerLink) -> bool: return l.type == type)
+func _links(g: LedgerPicture, type: String) -> Array:
+	return g.links.filter(func(l: LedgerLink) -> bool: return l.type == type)
 
 ## The steward runs the tolls in full and honestly (carry 7).
 func _able_honest_steward() -> Character:

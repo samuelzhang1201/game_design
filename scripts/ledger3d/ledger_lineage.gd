@@ -2,7 +2,7 @@
 class_name LedgerLineage
 extends RefCounted
 ## A selected star's LINEAGE (the hybrid): what the LEDGER lights when a star is
-## clicked, not only its neighbours. Pure: a snapshot in, levels out.
+## clicked, not only its neighbours. Pure: a picture in, levels out.
 ##
 ## a. every link of the selected star itself (any look) — FULL;
 ## b. the FLOW chain: from the selected star itself, the links whose look is
@@ -25,26 +25,21 @@ const FAR := 2
 
 
 ## {"stars": {id: FULL|FAR}, "links": {link id: FULL|FAR}} for `id` in
-## `snap` (Ledger.galaxy's nodes and links); `look_of` maps a link to its
+## `picture`; `look_of` maps a link to its
 ## look (flow / tie / kin / structure). A planned link counts at the first
 ## hop only when `with_planned` (the camera's frame leaves it out); it is
-## never walked further. Empty when `id` is not a star of the snapshot.
-static func of(snap: Dictionary, id: String, look_of: Callable, tie_hops: int = 2,
+## never walked further. Empty when `id` is not a star of the picture.
+static func of(picture: LedgerPicture, id: String, look_of: Callable, tie_hops: int = 2,
 		with_planned: bool = true) -> Dictionary:
 	var stars := {}
 	var links := {}
-	var known := false
-	for n: Dictionary in snap.get("nodes", []):
-		if String(n["id"]) == id:
-			known = true
-			break
-	if not known:
+	if picture.star(id) == null:
 		return {"stars": stars, "links": links}
 	var out_flow := {}   # star -> [link] whose look is flow, leaving it
 	var in_flow := {}    # star -> [link] whose look is flow, entering it
 	var ties := {}       # star -> [link] whose look is tie or kin
 	var touching: Array[LedgerLink] = []
-	for l: LedgerLink in snap.get("links", []):
+	for l in picture.links:
 		if l.touches(id) and (with_planned or not l.planned):
 			touching.append(l)
 		if l.planned:
