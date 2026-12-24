@@ -103,6 +103,37 @@ func test_a_war_beat_follows_the_answer_in_the_same_council() -> void:
 	await wait_process_frames(2)
 	assert_true(_finished)
 
+## The one who brought the event stays at the sheet while it is read, though the answer
+## has opened the next one and somebody else brings that; so does the seat they
+## brought it from, though the answer took it away.
+func test_the_presenter_stays_until_waved_on() -> void:
+	session.run(&"start_campaign", [42])
+	var report: TickReport = session.run(&"next_tick")
+	session.fixture(func(st: GameState) -> void:
+		st.event_state["scheduled"] = [{"event_id": "war_01", "due_tick": st.tick}]
+		st.pending_event = {}
+		session.kernel.engine.events._fire("c0_06m", st))
+	var c := _scene_with([{"kind": "event", "portrait_id": "round_table",
+		"speaker": "council", "event": session.kernel.state.pending_event.duplicate(true)}], report)
+	await wait_process_frames(3)
+	var said := func() -> String: return (c.get_node("%NameSeat") as Label).text
+	var steward: Character = session.kernel.state.characters["char_steward"]
+	var line: String = said.call()
+	assert_eq(line, "%s · Steward" % steward.display_name)
+	c.reply_buttons()[1].pressed.emit()   # the first would close the talk on a manor
+	session.fixture(func(st: GameState) -> void: EventEffects.apply("leave_court:steward:gone", st, session.kernel.data))
+	await wait_process_frames(3)
+	var next := ConversationBeats.event_presenter(session.kernel.state, session.kernel.data)
+	assert_eq(String(session.kernel.state.pending_event["event_id"]), "war_01", "the next event waits")
+	assert_ne(next, "char_steward", "and somebody else brings it")
+	c.reword()
+	assert_eq(said.call(), line, "her name and seat")
+	assert_eq(c.figure_id(), "char_steward")
+	c.continue_button().pressed.emit()
+	await wait_process_frames(3)
+	assert_string_starts_with(said.call(), session.kernel.state.characters[next].display_name, "then the next one's")
+	assert_eq(c.figure_id(), next)
+
 ## An answer that decrees a law says so under its outcome line: which law, how
 ## many couriers, and how long the last one rides (the laws tutorial, C0-07).
 func test_an_answer_that_decrees_a_law_says_that_it_rides() -> void:

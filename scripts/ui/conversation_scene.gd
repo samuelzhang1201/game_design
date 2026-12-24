@@ -606,14 +606,14 @@ func _refresh_heading() -> void:
 			if heading == "":
 				heading = TemplateVoicer.line_for(data, String(b["event"]["title_key"]), [], state.tick)
 			if who != null:
-				seat = _seat_and_house(who, true)
+				seat = _presenter_line(who)
 			who = null
 		"narration":
 			heading = ""
 		_:
 			heading = who.display_name if who != null else speaker_name(data, state, String(b.get("speaker", "")))
 			if who != null:
-				seat = _seat_and_house(who, false)
+				seat = _seat_and_house(who)
 	%NameRow.visible = heading != ""
 	%NameInitial.text = heading.left(1)
 	%NameRest.text = heading.substr(1)
@@ -641,6 +641,21 @@ func _refresh_opinion_line(who: Character) -> void:
 	line.tooltip_text = Words.say(data, state, "ui.talk.opinion", {"opinion_signed": who.opinion}) + \
 		(reasons if reasons != "" else "\n" + Words.say(data, state, "ui.talk.opinion_still"))
 
+## Who brings the event on the sheet, and the seat they brought it from, as its beat
+## opened ("" for none). They stand there until the player waves them on: the answer
+## may open the next event behind it, or take their seat away.
+var _presenter_id := ""
+var _presenter_seat := ""
+
+func _note_presenter(b: Dictionary) -> void:
+	_presenter_id = ""
+	_presenter_seat = ""
+	if String(b["kind"]) != "event" or session.kernel.state == null:
+		return
+	_presenter_id = ConversationBeats.presenter_of(b["event"], session.kernel.state, session.kernel.data)
+	if _presenter_id != "":
+		_presenter_seat = session.kernel.state.characters[_presenter_id].seat
+
 ## The person the sheet stands up: for an event its presenter; otherwise the
 ## one the player singled out, else the beat's speaker; null for the round
 ## table, the herald and the narration.
@@ -655,24 +670,28 @@ func _sheet_person() -> Character:
 		"narration", "":
 			return null
 		"event":
-			id = ConversationBeats.event_presenter(state, session.kernel.data)
+			id = _presenter_id
 		_:
 			id = focused_id()
 			if id == "":
 				id = String(b.get("portrait_id", ""))
 	return state.characters.get(id) as Character
 
+## "Mirella of the Weighhouse · Steward": an event's presenter, under its title.
+func _presenter_line(c: Character) -> String:
+	var data := session.kernel.data
+	var parts: Array = [c.display_name]
+	if data.seats.has(_presenter_seat):
+		parts.append(Words.data_line(data, data.seats[_presenter_seat], "label"))
+	return " · ".join(parts)
+
 ## "Chancellor · House Reeve": the seat they hold and their house.
-## `name_first` puts their own name before the seat instead of the house (an
-## event's presenter, under the event's title).
-func _seat_and_house(c: Character, name_first: bool) -> String:
+func _seat_and_house(c: Character) -> String:
 	var data := session.kernel.data
 	var parts: Array = []
-	if name_first:
-		parts.append(c.display_name)
 	if data.seats.has(c.seat):
 		parts.append(Words.data_line(data, data.seats[c.seat], "label"))
-	if c.family_name != "" and not name_first:
+	if c.family_name != "":
 		parts.append(Words.say(data, session.kernel.state, "card.house", {"house": c.family_name}))
 	return " · ".join(parts)
 
@@ -798,7 +817,10 @@ func _place_figure(by: Vector2, art: Control) -> void:
 	art.offset_top = by.y
 	art.offset_bottom = by.y
 
-## The pose the beat gives the person at the sheet, and the pose drawn.
+## Who stands at the sheet, the pose the beat gives them, and the pose drawn.
+func figure_id() -> String:
+	return _figure_id
+
 func figure_pose() -> String:
 	return _figure_pose
 
@@ -1034,6 +1056,7 @@ func _advance() -> void:
 	# A new beat opens a new exchange on the sheet; the record keeps the old.
 	_beat_start = _said
 	_sheet_speaker = String(b["speaker"])
+	_note_presenter(b)
 	_render_history()
 	dossier.show_speaker(b)
 	_continue_btn.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.wave_on")
