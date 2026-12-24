@@ -53,7 +53,7 @@ func test_a_copy_is_independent_of_its_original() -> void:
 	var c := s.copy()
 	c.metrics["treasury"] = float(c.metrics.get("treasury", 0.0)) + 1.0
 	var code := String(c.regiments.keys()[0])
-	c.regiments[code]["morale"] = 1
+	Regiment.edit_of(c, code).morale = 1
 	(c.characters.values()[0] as Character).change_opinion(5, "test", c.tick)
 	c.battles[0]["rounds"] = 99
 	c.rng.randf()
@@ -121,7 +121,7 @@ func test_a_copy_has_its_own_tables_of_the_same_records() -> void:
 	var s := Corpus.build("opening")
 	var c := s.copy()
 	for field: String in GameState.RECORDS:
-		if not s.get(field) is StateRecord:   # a field that is one record has no table
+		if s.get(field) is Dictionary or s.get(field) is Array:   # a field that is one record has no table
 			assert_false(is_same(c.get(field), s.get(field)), field)
 		assert_eq(c.get(field), s.get(field), field + ": the records themselves")
 	var code: String = s.military_rosters.keys()[0]

@@ -52,21 +52,21 @@ func _campaign(seed_value: int) -> GameState:
 
 
 func _place(s: GameState, code: String, at: Vector2i) -> void:
-	var e: Dictionary = s.regiments[code]
-	e["x_m"] = at.x
-	e["y_m"] = at.y
-	e["dest_x_m"] = at.x
-	e["dest_y_m"] = at.y
-	e["order"] = ArmySystem.ORDER_STANDBY
+	var e := Regiment.edit_of(s, code)
+	e.x_m = at.x
+	e.y_m = at.y
+	e.dest_x_m = at.x
+	e.dest_y_m = at.y
+	e.order = ArmySystem.ORDER_STANDBY
 
 
 func _foe(s: GameState, code: String, at: Vector2i) -> void:
 	var st := ArmySystem.starting_state(repo, Units.row(repo, code))
-	st["x_m"] = at.x
-	st["y_m"] = at.y
-	st["dest_x_m"] = at.x
-	st["dest_y_m"] = at.y
-	st["battle_plan"] = "attack"
+	st.x_m = at.x
+	st.y_m = at.y
+	st.dest_x_m = at.x
+	st.dest_y_m = at.y
+	st.extra["battle_plan"] = "attack"
 	s.foes[code] = st
 
 
@@ -98,10 +98,10 @@ func _meeting(seed_value := 7) -> Array:
 
 
 ## This report trial explicitly answers local decisions from their current legal options.
-func _day(engine: TickEngine, s: GameState) -> Dictionary:
+func _day(engine: TickEngine, s: GameState) -> TickEngine.Day:
 	var out := Play.day(engine, s, true)
-	while out["status"] == "blocked":
-		var decision: Dictionary = out["decision"]
+	while out.status == "blocked":
+		var decision := out.decision
 		assert_eq(String(decision["kind"]), "battle_event")
 		var event: Dictionary = s.battle_events.get(String(decision["token"]), {})
 		var choice := BattleEvents.commander_choice(repo, s, event)
@@ -109,8 +109,8 @@ func _day(engine: TickEngine, s: GameState) -> Dictionary:
 		if choice == "":
 			return out
 		var result := engine.resolve_decision(s, String(decision["token"]), choice)
-		assert_eq(String(result["status"]), "accepted")
-		if result["status"] != "accepted":
+		assert_eq(String(result.status), "accepted")
+		if result.status != "accepted":
 			return out
 		out = Play.day(engine, s, true)
 	return out
@@ -135,8 +135,8 @@ func _round_events(events: Array) -> Array:
 ## be inspected without the encounter UI.
 func _advance_day_auto(engine: TickEngine, state: GameState) -> void:
 	var result := engine.resolve_day(state)
-	while String(result["status"]) == "blocked":
-		DayResolution.acknowledge(state.day_resolution, String(result["decision"]["token"]), "continue")
+	while String(result.status) == "blocked":
+		DayResolution.acknowledge(state.day_resolution, String(result.decision["token"]), "continue")
 		result = engine.resolve_day(state)
 
 
@@ -237,7 +237,7 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 	s.king_state["x_m"] = at.x - far.x
 	s.king_state["y_m"] = at.y
 	var engine := TickEngine.new(repo)
-	assert_eq(String(_day(engine, s)["status"]), "complete")
+	assert_eq(String(_day(engine, s).status), "complete")
 	assert_eq(s.battles.size(), 2, "two battles")
 	assert_eq(_round_events(engine.day_battles).size(), 2)
 	assert_eq(_battle_letters(s).size(), 0, "remote facts are not published immediately")
@@ -296,8 +296,8 @@ func test_a_delivered_stance_takes_hold_the_day_the_courier_lands() -> void:
 		if s.couriers.is_empty():
 			break
 	assert_true(s.couriers.is_empty(), "delivered")
-	assert_eq(String(s.regiments[code]["stance"]), "hold", "settled in the day's own end")
-	assert_false(s.regiments[code].has("stance_next"))
+	assert_eq(s.regiments[code].stance, "hold", "settled in the day's own end")
+	assert_false(s.regiments[code].holds("stance_next"))
 
 
 ## --- the numbers -------------------------------------------------------------
@@ -451,7 +451,7 @@ func test_report_text_uses_templates_and_no_realm_names() -> void:
 func _separate_routed_side(s: GameState, engine: TickEngine, meeting: Array, rout: String) -> void:
 	assert_eq(s.battles.size(), 1, "rout starts withdrawal; the battle persists while in contact")
 	var code := String(meeting[2] if rout == "attacker" else meeting[1])
-	var entry := Units.record_or_start(repo, s, code)
+	var entry := Regiment.edit_of(s, code)
 	var reach := int(repo.bal("battle_contact_km")) * 1000
 	var battle: Dictionary = s.battles[0]
 	var from := Units.at_m(repo, s, code)
@@ -460,9 +460,9 @@ func _separate_routed_side(s: GameState, engine: TickEngine, meeting: Array, rou
 	for enemy: String in battle["def" if side == "att" else "att"]:
 		away += Vector2(from - Units.at_m(repo, s, enemy))
 	Play.shift(s, code, Vector2i((away.normalized() * reach * 3).round()))
-	entry["dest_x_m"] = entry["x_m"]
-	entry["dest_y_m"] = entry["y_m"]
-	entry["order"] = ArmySystem.ORDER_STANDBY
+	entry.dest_x_m = entry.x_m
+	entry.dest_y_m = entry.y_m
+	entry.order = ArmySystem.ORDER_STANDBY
 	_day(engine, s)
 
 

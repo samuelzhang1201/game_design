@@ -49,25 +49,6 @@ static func head_m(repo: DataRepository, node: Node3D, fallback: float) -> float
 	return clampf(y * (1.0 + repo.bal("map3d_unit_head_top")), 0.0001, fallback)
 
 
-## The world speed a piece walks its day's march at (world metres per real
-## second): the `day` from `from` to `to` over the part of the day left after
-## `s0`, at `clock` times the day's `day_s` seconds. The gait is timed from
-## this PLAN, never from a frame's own step, which would read a frame that happened not to
-## move as a standstill. The
-## distance is the ROUTE's, by its `via` corners, as along_day walks it. 0 on a
-## stopped clock.
-static func walk_speed(day: Dictionary, day_s: float, clock: int) -> float:
-	if clock <= 0 or day_s <= 0.0:
-		return 0.0
-	var span := (1.0 - float(day["s0"])) * day_s / float(clock)
-	var pts := PackedVector2Array([day["from"]]) + (day.get("via", PackedVector2Array()) as PackedVector2Array) \
-		+ PackedVector2Array([day["to"]])
-	var dist := 0.0
-	for i in range(1, pts.size()):
-		dist += pts[i - 1].distance_to(pts[i])
-	return dist / maxf(span, 0.001)
-
-
 static func _skeleton(node: Node) -> Skeleton3D:
 	if node is Skeleton3D:
 		return node
@@ -184,41 +165,41 @@ static func seat(repo: DataRepository, height_at: Callable, piece: Map3DPiece, x
 		yaw: float, k: float) -> void:
 	var sit := Map3DUnits.seat_at(repo, height_at, xz, piece.build.extent, yaw, k)
 	var high := piece.build.height_m * k
-	var ground := Vector3(xz.x, float(sit["y"]) + high * repo.bal("map3d_unit_seat_clear")
+	var ground := Vector3(xz.x, sit.y + high * repo.bal("map3d_unit_seat_clear")
 		- repo.bal("map3d_unit_sink_m"), xz.y)
-	var up: Vector3 = sit["normal"]
+	var up := sit.up
 	piece.build.node.transform = Transform3D((Basis(Quaternion(Vector3.UP, up))
 		* Basis(Vector3.UP, yaw)).scaled(Vector3(k, k, k)), ground)
-	planted(piece, ground, ground.y - float(sit["y"]))
+	planted(piece, ground, ground.y - sit.y)
 	if not piece.build.figs.is_empty():
 		plant(repo, height_at, piece)  # the plane moved: every figure back on its own ground
 
 
 ## The way a piece faces: a front it holds wins; else the way it last
-## advanced (`track`, Map3DUnits.track); a piece never moved, its order's
+## advanced (`advanced`, Map3DTrack.heading); a piece never moved, its order's
 ## way (else at rest).
-static func heading_for(repo: DataRepository, state: GameState, code: String, track: Dictionary) -> Vector2:
+static func heading_for(repo: DataRepository, state: GameState, code: String, advanced: Vector2) -> Vector2:
 	var heading := ArmyRoute.facing_of(state, code)
 	if heading == Vector2.ZERO:
-		heading = track.get("heading", Vector2.ZERO)
+		heading = advanced
 	return heading if heading != Vector2.ZERO else ArmyRoute.heading_of(repo, state, code)
 
 
-## The feet keep pace with the ground, timed from the day's PLAN (walk_speed,
+## The feet keep pace with the ground, timed from the day's PLAN (Map3DDayMarch.speed,
 ## march_rate); at rest each figure plays its own hashed rate near 1
 ## (Map3DMarchLag.rest_rate, map3d_unit_rest_desync_pace). A marching figure's
 ## speed_scale gets its own hashed jitter, clamped after it. Set only on a change.
 ## A piece with a `phase_map` (army_art.csv, Map3DMarchPhase) instead sets every
 ## marching figure each frame to the map's secant over the next `dt`: never held,
 ## never jittered, so its planted hooves keep the ground at any clock.
-static func keep_pace(repo: DataRepository, piece: Map3DPiece, day: Dictionary, share: float, clock: int,
+static func keep_pace(repo: DataRepository, piece: Map3DPiece, day: Map3DDayMarch, share: float, clock: int,
 		code: String = "", dt: float = 0.0) -> void:
 	if piece.clip.settling:
 		return  # a halt held to its next footfall walks on at its pace (Map3DUnitSettle)
-	var walking := Map3DUnits.walking(day, share)
+	var walking := day.walks(share)
 	var knots: PackedFloat64Array = piece.build.phase_map
 	if not knots.is_empty():
-		_keep_phase(piece, knots, walking, walk_speed(day, repo.bal("time_day_seconds"), clock) if walking else 0.0,
+		_keep_phase(piece, knots, walking, day.speed(repo.bal("time_day_seconds"), clock) if walking else 0.0,
 			code, dt)
 		return
 	# an exact-pace arm (army_art.csv exact_pace: the steps match the movement)
@@ -226,7 +207,7 @@ static func keep_pace(repo: DataRepository, piece: Map3DPiece, day: Dictionary, 
 	var exact := piece.build.exact_pace
 	var lo := 0.0 if exact else repo.bal("map3d_unit_anim_min")
 	var hi := INF if exact else repo.bal("map3d_unit_anim_max")
-	var pace := gait_rate(walk_speed(day, repo.bal("time_day_seconds"), clock),
+	var pace := gait_rate(day.speed(repo.bal("time_day_seconds"), clock),
 		piece.build.node.transform.basis.get_scale().x, piece.build.clip_s,
 		piece.build.stride_m, lo, hi) if walking else 1.0
 	var key := [pace, walking]

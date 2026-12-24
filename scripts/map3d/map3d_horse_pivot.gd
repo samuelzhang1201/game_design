@@ -17,6 +17,32 @@ extends RefCounted
 ## A plan (JSON; its `note` says what each value is) also names where the bones' landmarks come from:
 ## `landmarks`, a Map3DRoyalLocomotionSource, or without it the skin's own bind pose (landmarks_of).
 
+## What solving a model's turns starts from (bind), or why it cannot be turned.
+class Bound:
+	var ok := false
+	var reason := ""
+	var plan: Dictionary = {}  ## the arm's, as its file has it
+	var rest: Dictionary = {}  ## the solver's (Map3DCavalryPivot)
+	var patches: Dictionary = {}  ## hoof -> its patch (patches)
+	var stand: Dictionary = {}  ## the seated stand: bone name -> its local
+	var riders: Dictionary = {}  ## the bones of the rider and his gear
+	var turns: Dictionary[int, Turn] = {}  ## by turn_udeg
+
+	static func refused(p_reason: String) -> Bound:
+		var out := Bound.new()
+		out.reason = p_reason
+		return out
+
+
+## The phase-independent part of one turn of a model (prepared).
+class Turn:
+	var march: Dictionary = {}  ## MARCH's locals at the plan's phase, which the turn leaves and rejoins
+	var horse_w := 0.0  ## the share of the turn the horse eases over
+	var rider_w := 0.0  ## and the rider
+	var op: Dictionary = {}  ## the solver's operation, at phase 0
+	var kernel: Map3DCavalryPivot.Prepared
+
+
 const _Pivot: GDScript = preload("res://scripts/map3d/map3d_cavalry_pivot.gd")
 const _Math: GDScript = preload("res://scripts/map3d/map3d_cavalry_pivot_math.gd")
 const Provider = preload("res://scripts/map3d/map3d_pivot_provider.gd")
@@ -34,38 +60,30 @@ const BOUND: StringName = &"horse_pivot_bound"  # the mesh's and skeleton's meta
 const CONTACT_CACHE: int = 64  # turns whose contact plans a model keeps (cleared whole when full)
 
 
-## One phase of a `turn_udeg` pivot on `clip` by the plan at `plan_path`: {ok, reason,
-## pose: {bone: local Transform3D}}.
+## One phase of a `turn_udeg` pivot on `clip` by the plan at `plan_path`.
 static func solve(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, turn_udeg: int,
-		phase: float, plan_path: String) -> Dictionary:
+		phase: float, plan_path: String) -> Map3DPivotPose:
 	if clip != ("PIVOT_RIGHT" if turn_udeg > 0 else "PIVOT_LEFT"):
-		return _refused("clip %s does not turn %d" % [clip, turn_udeg])
+		return Map3DPivotPose.refused("clip %s does not turn %d" % [clip, turn_udeg])
 	if turn_udeg == 0 or phase < 0.0 or phase > 1.0:
-		return _refused("request")
-	var bound: Dictionary = bind(player, skeleton, plan_path)
+		return Map3DPivotPose.refused("request")
+	var bound := bind(player, skeleton, plan_path)
 	if not bound.ok:
-		return _refused(bound.reason)
-	var turn: Dictionary = prepared(player, skeleton, bound, turn_udeg)
+		return Map3DPivotPose.refused(bound.reason)
+	var turn := prepared(player, skeleton, bound, turn_udeg)
 	if not turn.kernel.ok:
-		return _refused(str(turn.kernel.diagnostics))
+		return Map3DPivotPose.refused(turn.kernel.reason)
 	var op: Dictionary = turn.op.duplicate()
 	op.phase = phase
-	var out: Dictionary = _Pivot.sample_prepared(turn.kernel, _blend(turn, bound, phase), op)
-	if not out.ok:
-		return _refused(str(out.diagnostics))
-	return {"ok": true, "reason": "", "pose": out.locals}
-
-
-static func _refused(reason: String) -> Dictionary:
-	return {"ok": false, "reason": reason, "pose": {}}
+	return _Pivot.sample_prepared(turn.kernel, _blend(turn, bound, phase), op)
 
 
 ## The phase-independent part of a `turn_udeg` pivot for this model, built once and kept (at most
-## CONTACT_CACHE turns a model): {march, horse_w, rider_w, op, kernel} (Map3DCavalryPivot.prepare of the turn's contacts).
+## CONTACT_CACHE turns a model).
 ## MARCH keys only some channels; the rest keep whatever the skeleton held. From the rest pose, seek
 ## the turn's pivot clip first, so the kept MARCH pose never depends on the pose the figure showed before.
-static func prepared(player: AnimationPlayer, skeleton: Skeleton3D, bound: Dictionary, turn_udeg: int) -> Dictionary:
-	var turns: Dictionary = bound.turns
+static func prepared(player: AnimationPlayer, skeleton: Skeleton3D, bound: Bound, turn_udeg: int) -> Turn:
+	var turns := bound.turns
 	if not turns.has(turn_udeg):
 		if turns.size() >= CONTACT_CACHE:
 			turns.clear()
@@ -74,7 +92,7 @@ static func prepared(player: AnimationPlayer, skeleton: Skeleton3D, bound: Dicti
 		skeleton.reset_bone_poses()
 		Provider.seek(player, skeleton, "PIVOT_RIGHT" if turn_udeg > 0 else "PIVOT_LEFT", 0.0)
 		var march: Dictionary = Provider.locals(player, skeleton, "MARCH",
-			float(profile.march_phase) * player.get_animation("MARCH").length, bones)
+			float(profile.march_phase) * player.get_animation("MARCH").length, binds_of(bound.rest))
 		var turn: float = float(turn_udeg) / 1e6
 		var horse_w: float = 1.0 / float(steps_for(turn, profile))
 		var op: Dictionary = {"start_heading": 0.0, "end_heading": fposmod(turn, 360.0), "turn_degrees": turn,
@@ -82,15 +100,20 @@ static func prepared(player: AnimationPlayer, skeleton: Skeleton3D, bound: Dicti
 			"exit_phase": float(profile.march_phase)}
 		var contacts: Dictionary = contacts_for(_Math.fk(bones, march), _Math.fk(bones, bound.stand),
 			bound.patches, turn, profile)
-		turns[turn_udeg] = {"march": march, "horse_w": horse_w, "rider_w": maxf(horse_w, float(profile.blend)),
-			"op": op, "kernel": _Pivot.prepare(bound.rest, march, march, op, contacts)}
+		var made := Turn.new()
+		made.march = march
+		made.horse_w = horse_w
+		made.rider_w = maxf(horse_w, float(profile.blend))
+		made.op = op
+		made.kernel = _Pivot.prepare(bound.rest, march, march, op, contacts)
+		turns[turn_udeg] = made
 	return turns[turn_udeg]
 
 
 ## The horse eases MARCH <-> stand over one step (a longer ease folds the fore legs against the
 ## planted hooves and tears the chest skin); the rider, whose sword swing read as a flick over one
 ## step, eases over at least PLAN.blend.
-static func _blend(turn: Dictionary, bound: Dictionary, phase: float) -> Dictionary:
+static func _blend(turn: Turn, bound: Bound, phase: float) -> Dictionary:
 	var march: Dictionary = turn.march
 	if phase <= 0.0 or phase >= 1.0:
 		return march
@@ -188,6 +211,14 @@ static func rest_of(skeleton: Skeleton3D, skin: Skin, landmarks: Dictionary) -> 
 	return {"version": 1, "turn_axis": TURN_AXIS, "bones": bones, "chains": chains}
 
 
+## Bone name -> its local at rest.
+static func binds_of(rest: Dictionary) -> Dictionary:
+	var out := {}
+	for bone: Dictionary in rest.bones:
+		out[bone.name] = bone.bind
+	return out
+
+
 ## A hoof's patch: its body vertices (weight share over PLAN.patch_share on the hoof bone) within
 ## PLAN.patch_band_m of their lowest at rest, with their packed skin, bound to bone names. The
 ## surfaces are read once for all four hooves, and only a vertex that names the hoof is looked at.
@@ -264,11 +295,11 @@ static func seat(rest: Dictionary, stand: Dictionary, patch_map: Dictionary) -> 
 			if absf(drop) < 1e-6:
 				break
 			var target: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.0, -drop, 0.0)) * globals[hoof]
-			var solved: Dictionary = _Math.solve_chain(rest, chain, locals, target, globals[parent], Transform3D.IDENTITY, Transform3D.IDENTITY)
+			var solved: Map3DPivotPose = _Math.solve_chain(rest, chain, locals, target, globals[parent], Transform3D.IDENTITY, Transform3D.IDENTITY)
 			if not solved.ok:
 				return {}
 			for name: String in chain.bones:
-				locals[name] = solved.locals[name]
+				locals[name] = solved.pose[name]
 	return locals
 
 
@@ -320,17 +351,16 @@ static func body_of(skeleton: Skeleton3D, profile: Dictionary) -> MeshInstance3D
 	return body
 
 
-## {ok, reason, plan, rest, patches, stand, riders, turns}: the kernel rest, hoof patches and seated
-## stand of this figure's model, and its prepared turns. Built once and kept on the model's mesh (meta
+## The rest, hoof patches and seated stand of this figure's model, and its prepared turns. Built once and kept on the model's mesh (meta
 ## BOUND): every figure of a model has the same mesh, skeleton and clips, so they share it, and it is
 ## freed with the mesh.
-static func bind(player: AnimationPlayer, skeleton: Skeleton3D, plan_path: String) -> Dictionary:
+static func bind(player: AnimationPlayer, skeleton: Skeleton3D, plan_path: String) -> Bound:
 	if skeleton.has_meta(BOUND):
 		return skeleton.get_meta(BOUND)
 	var profile: Dictionary = load_plan(plan_path)
 	var body: MeshInstance3D = body_of(skeleton, profile)
 	if body == null:
-		return {"ok": false, "reason": "mounted figure has no skinned body mesh"}
+		return Bound.refused("mounted figure has no skinned body mesh")
 	if not body.mesh.has_meta(BOUND):
 		var marks: Dictionary = load(profile.landmarks).landmarks if profile.has("landmarks") \
 			else landmarks_of(skeleton, body.skin)
@@ -339,10 +369,16 @@ static func bind(player: AnimationPlayer, skeleton: Skeleton3D, plan_path: Strin
 		skeleton.reset_bone_poses()  # the clips key only some channels: seek the stand from the rest pose
 		var clip: String = profile.stand_clip
 		var at: float = float(profile.march_phase) * player.get_animation(clip).length if clip == "MARCH" else 0.0
-		var stand: Dictionary = seat(rest, Provider.locals(player, skeleton, clip, at, rest.bones), hooves)
+		var stand: Dictionary = seat(rest, Provider.locals(player, skeleton, clip, at, binds_of(rest)), hooves)
 		if stand.is_empty():
-			return {"ok": false, "reason": "mounted stand could not be seated"}
-		body.mesh.set_meta(BOUND, {"ok": true, "reason": "", "plan": profile, "rest": rest, "patches": hooves,
-			"stand": stand, "riders": riders(rest, String(profile.rider_root)), "turns": {}})
+			return Bound.refused("mounted stand could not be seated")
+		var made := Bound.new()
+		made.ok = true
+		made.plan = profile
+		made.rest = rest
+		made.patches = hooves
+		made.stand = stand
+		made.riders = riders(rest, String(profile.rider_root))
+		body.mesh.set_meta(BOUND, made)
 	skeleton.set_meta(BOUND, body.mesh.get_meta(BOUND))
 	return skeleton.get_meta(BOUND)

@@ -39,8 +39,8 @@ static func context(repo: DataRepository, state: GameState, battle: Dictionary, 
 		if out["terrain"] == "" or terrain in narrow:
 			out["terrain"] = terrain
 		out["arms"].append(MapRegiments.regiment_arm(repo, reg))
-		out["morale"] = mini(int(out["morale"]), int(entry.get("morale", 0)))
-		out["training"] = mini(int(out["training"]), int(entry.get("training", 0)))
+		out["morale"] = mini(int(out["morale"]), entry.morale if entry != null else 0)
+		out["training"] = mini(int(out["training"]), entry.training if entry != null else 0)
 		if ArmySystem.wounded_count(repo, state, code) > 0:
 			out["centre"] = "wounded:" + code
 		if not ArmySystem.is_foe(state, code) and KingSystem.attends(repo, state, battle):
@@ -66,7 +66,7 @@ static func refusal(repo: DataRepository, state: GameState, battle_id: int, side
 	if battle.is_empty() or not side in BattleSystem.SIDES or (battle[side] as Array).is_empty():
 		return Msg.make("order.refused.formation_army_left")
 	if unit != "" and (not unit in battle[side] or not Units.can_fight(repo, state, unit)
-			or bool(Units.record(state, unit).get("captured", false))):
+			or Units.record(state, unit).tie_read().captured):
 		return Msg.make("order.refused.formation_unit_gone")
 	return Msg.make(RETIRED)
 

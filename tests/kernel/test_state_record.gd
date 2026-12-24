@@ -174,7 +174,7 @@ func test_every_field_of_a_record_is_in_its_lists() -> void:
 	assert_gt(_classes().size(), 1)
 	for script in _classes():
 		var record: StateRecord = script.new()
-		var named := record._always() + record._sometimes()
+		var named := record._always() + record._sometimes() + record._flat()
 		if "whole" in record:   # how a change's delta is written: to_dict, read and clone carry it
 			named.append("whole")
 		var fields: Array[String] = []
@@ -213,6 +213,7 @@ func test_an_outcome_is_saved_again_as_it_was_loaded() -> void:
 ## GameState.RECORDS names every field that holds records, and only those.
 func test_the_state_names_the_fields_that_hold_records() -> void:
 	var s := Corpus.build("opening")
+	s.pending_event = PendingEvent.of("c0_01")   # null while nothing waits
 	for p: Dictionary in s.get_property_list():
 		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			var value: Variant = s.get(p["name"])
@@ -251,6 +252,37 @@ class Column:
 
 	func _new_part(_field: String) -> StateRecord:
 		return Route.new()
+
+
+## A flat part that holds a flat part of its own.
+class Supply:
+	extends StateRecord
+	var forage := ""
+	var route: Route = null
+
+	func _always() -> Array[String]:
+		return ["forage"]
+
+	func _flat() -> Array[String]:
+		return ["route"]
+
+	func _new_part(_field: String) -> StateRecord:
+		return Route.new()
+
+
+class Train:
+	extends StateRecord
+	var order := ""
+	var supply: Supply = null
+
+	func _always() -> Array[String]:
+		return ["order"]
+
+	func _flat() -> Array[String]:
+		return ["supply"]
+
+	func _new_part(_field: String) -> StateRecord:
+		return Supply.new()
 
 
 ## A flat part whose key is also its owner's own field.
@@ -302,3 +334,25 @@ func test_two_claims_on_one_key_are_an_error() -> void:
 func test_no_record_of_the_kernel_claims_a_key_twice() -> void:
 	for script in _classes():
 		assert_eq((script.new() as StateRecord).clashes(), [] as Array[String], script.get_global_name())
+
+
+func test_a_flat_part_inside_a_flat_part_lies_in_the_same_row() -> void:
+	var saved := {"order": "march", "forage": "hay", "halt_day": 2}
+	var t := Train.new()
+	t.read(saved)
+	assert_eq(t.supply.route.halt_day, 2, "the inner part takes its keys from the outer row")
+	assert_true(t.extra.is_empty())
+	assert_eq(t.to_dict(), saved)
+	assert_eq(t.row_keys(), ["order", "forage", "halt_day", "waypoints"] as Array[String])
+
+
+func test_clear_puts_a_field_back_at_rest_and_out_of_the_save() -> void:
+	var c := Column.new()
+	c.read({"order": "march", "halt_day": 3, "waypoints": [[1, 2]]})
+	c.route.unset("waypoints")
+	assert_eq(c.to_dict(), {"order": "march", "halt_day": 3})
+	var held := Camp.new()
+	held.set_breach(0)
+	assert_true(held.holds("breach"))
+	held.unset("breach")
+	assert_false(held.holds("breach"), "no longer held")

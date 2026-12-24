@@ -149,7 +149,7 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 	candidate.prisoner_proposals[id].status = "fulfilled"
 	candidate.prisoner_proposals[id]["result"] = result.duplicate(true)
 	tx.commit(["prisoner_batches", "prisoner_events", "prisoner_proposals", "unit_prize_gold",
-		"military_cohorts", "military_rosters", "military_events", "metrics", "world", "world_log", "relationships"])
+		"military_cohorts", "military_rosters", "military_events", "metrics", "purse_month", "world", "world_log", "relationships"])
 	# Retain character object identity for callers holding references.
 	for person: String in person_ids:
 		(state.characters[person] as Character).opinion = (candidate.characters[person] as Character).opinion
@@ -185,7 +185,7 @@ static func treasury(repo: DataRepository, realm: String) -> String:
 	return "metrics.treasury" if realm == repo.resolve_realm("player_realm") else "economy.kingdoms.%s.treasury" % realm
 
 static func _pay(repo: DataRepository, state: GameState, path: String, amount: int, reason: String, id: String) -> Dictionary:
-	var line := WorldLedger.apply(repo, state, path, amount, reason, "prisoner:" + id)
+	var line := WorldLedger.apply(repo, state, path, amount, reason, "prisoner:" + id, true)
 	if not line.moved() or line.delta != amount:
 		return {"error": Msg.make("order.refused.prisoner_transfer_failed")}
 	return line.in_order(true).to_dict()
@@ -265,11 +265,11 @@ static func inspect(repo: DataRepository, state: GameState, request: Dictionary)
 		if not Msg.is_ok(refusal):
 			return {"error": refusal}
 		var share := LawSystem.prisoner_share(repo, state, holder)
-		if share.has("error"):
-			return share
+		if not share.is_ok():
+			return {"error": share.error}
 		frozen.batches[selection.batch_id] = batch.duplicate(true)
 		if not frozen.holders.has(holder):
-			frozen.holders[holder] = {"realm": realm, "share": int(share.permille), "count": 0}
+			frozen.holders[holder] = {"realm": realm, "share": share.permille, "count": 0}
 		frozen.holders[holder].count += count
 		holders[realm] = true
 		origins[origin] = true

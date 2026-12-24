@@ -67,7 +67,7 @@ func test_general_can_assign_b_but_cannot_replace_player_task_a() -> void:
 	var f := _fixture()
 	var person := String(f.state.military_rosters[f.a].commander_id)
 	f.battle["commanders"] = {"att": person}
-	f.state.regiments[f.a].morale = 1
+	Regiment.edit_of(f.state, f.a).morale = 1
 	tasks.issue_task(f.repo, f.state, _order(f, "royal"))
 	assert_eq(tasks.deliver_task(f.repo, f.state, "royal").status, "received", "risk does not veto receipt")
 	var general := _order(f, "general-a", "defend")
@@ -120,8 +120,8 @@ func test_new_royal_delivery_invalidates_pending_general_without_affecting_curre
 	assert_eq(tasks.current(f.state, f.a).request.id, "royal")
 
 func _ready_for_wedge(f: Dictionary) -> void:
-	f.state.regiments[f.a].morale = 100
-	f.state.regiments[f.a].training = 100
+	Regiment.edit_of(f.state, f.a).morale = 100
+	Regiment.edit_of(f.state, f.a).training = 100
 	for arm: String in f.repo.world_table("military", "unit_types"):
 		f.state.army_roster[f.a][arm] = "0"
 	f.state.army_roster[f.a].infantry = "600"
@@ -194,7 +194,7 @@ func test_invalid_input_and_removed_targets_do_not_mutate_current_task() -> void
 	var sent := _order(f, "lost-target")
 	tasks.issue_task(f.repo, f.state, sent)
 	sent.task = "retreat"
-	f.state.foes[f.enemy]["captured"] = true
+	Regiment.edit_of(f.state, f.enemy).tie_part().captured = true
 	assert_eq(tasks.deliver_task(f.repo, f.state, "lost-target").status, "invalid")
 	assert_eq(tasks.current(f.state, f.a).request.id, "keep")
 	var ledger: Dictionary = f.state.get("unit_tasks")[f.a]

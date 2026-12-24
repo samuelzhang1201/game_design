@@ -48,7 +48,7 @@ func test_executing_prisoners_refused_at_honour_bound() -> void:
 	assert_eq(actions.validate(_law("ransom", "execute"), s), Msg.ok(), "tier 1 may")
 	_tier(2)
 	assert_eq(actions.validate(_law("ransom", "execute"), s), _word())
-	assert_eq(LawSystem.refusal_of(repo, s, "ransom", "execute")["key"], "honour_bound")
+	assert_eq(LawSystem.refusal_of(repo, s, "ransom", "execute").key, "honour_bound")
 	assert_ne(String(TranslationServer.translate("law.refusal_honour_bound")), "law.refusal_honour_bound")
 
 

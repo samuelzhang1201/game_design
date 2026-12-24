@@ -9,18 +9,27 @@ func _panel() -> Control:
 	panel.open()
 	return panel
 
+## A levy two days on.
+func _levy(status: String, why: Variant = "") -> RecruitmentProject:
+	var levy := RecruitmentProject.new()
+	levy.quote.unit_code = "test"
+	levy.quote.build_days = 10
+	levy.worked_days = 2
+	levy.status = status
+	levy.pause_reason = why
+	return levy
+
 func test_preview_is_read_only_and_commander_is_included() -> void:
 	var panel := _panel()
 	var before := session.kernel.state.to_dict()
 	panel.refresh_quote()
 	assert_eq(session.kernel.state.to_dict(), before)
-	var quote: Dictionary = panel.offer()
-	assert_false(quote.has("error"), str(quote))
-	if quote.has("error"):
+	var quote: RecruitmentProject.Quote = panel.offer()
+	assert_eq(quote.error, Msg.ok())
+	if not Msg.is_ok(quote.error):
 		return
-	var c: Dictionary = quote["composition"]
-	assert_eq(int(c["commoners"]) + int(c["noble_troops"]) + int(c["commander"]), int(panel.request()["total"]))
-	assert_eq(int(c["commander"]), 1)
+	assert_eq(quote.composition.total(), panel.request().total)
+	assert_eq(quote.composition.commander, 1)
 	assert_string_contains((panel.get_node("%Share") as Label).text, "actual final share: 0.17%")
 	assert_false(panel.quote_text().contains("Final unit:"), "new-unit composition is already the final composition")
 	assert_eq(int(panel.get_node("%Nobles").max_value), 100)
@@ -32,23 +41,23 @@ func test_insufficient_funds_disable_confirm() -> void:
 	assert_true((panel.get_node("%Confirm") as Button).disabled)
 	assert_string_contains(panel.quote_text(), "treasury")
 	assert_string_contains(panel.quote_text(), "paid once, in full")
-	assert_true(panel.offer().has("composition"), "a funding refusal retains its reviewable quote")
+	assert_true(panel.offer().is_priced(), "a funding refusal retains its reviewable quote")
 
 func test_confirmation_pays_once_and_reserves_assembling_people() -> void:
 	var panel := _panel()
-	var quote: Dictionary = panel.offer()
-	assert_false(quote.has("error"), str(quote))
-	if quote.has("error"):
+	var quote: RecruitmentProject.Quote = panel.offer()
+	assert_eq(quote.error, Msg.ok())
+	if not Msg.is_ok(quote.error):
 		return
 	var before := int(session.kernel.state.metrics["treasury"])
 	panel.confirm()
-	assert_eq(int(session.kernel.state.metrics["treasury"]), before - int(quote["gold"]))
+	assert_eq(int(session.kernel.state.metrics["treasury"]), before - quote.gold)
 	assert_false(panel.visible)
 	panel.confirm()
-	assert_eq(int(session.kernel.state.metrics["treasury"]), before - int(quote["gold"]))
+	assert_eq(int(session.kernel.state.metrics["treasury"]), before - quote.gold)
 	assert_gt(session.kernel.state.recruitment_projects.size(), 0)
-	var project: Dictionary = session.kernel.state.recruitment_projects.values().back()
-	assert_eq(project["status"], "assembling")
+	var project: RecruitmentProject = session.kernel.state.recruitment_projects.values().back()
+	assert_eq(project.status, "assembling")
 
 func test_close_releases_only_its_own_hold() -> void:
 	var panel := _panel()
@@ -61,13 +70,13 @@ func test_close_releases_only_its_own_hold() -> void:
 
 func test_project_pause_reason_is_visible() -> void:
 	var panel := _panel()
-	session.fixture(func(s: GameState) -> void: s.recruitment_projects["test"] = {"unit_code": "test", "status": "paused", "worked_days": 2, "build_days": 10, "pause_reason": "The town is lost."})
+	session.fixture(func(s: GameState) -> void: s.recruitment_projects["test"] = _levy("paused", "The town is lost."))
 	panel.refresh_quote()
 	assert_string_contains((panel.get_node("%Projects") as Label).text, "The town is lost.")
 
 func test_a_projects_status_is_said_in_the_players_words() -> void:
 	var panel := _panel()
-	session.fixture(func(s: GameState) -> void: s.recruitment_projects["test"] = {"unit_code": "test", "status": "ended", "worked_days": 2, "build_days": 10, "pause_reason": Msg.make("order.refused.regiment_surrendered")})
+	session.fixture(func(s: GameState) -> void: s.recruitment_projects["test"] = _levy("ended", Msg.make("order.refused.regiment_surrendered")))
 	TranslationServer.set_locale("zh")
 	panel.refresh_quote()
 	var said := (panel.get_node("%Projects") as Label).text
@@ -85,16 +94,16 @@ func test_static_form_is_authored_in_scene() -> void:
 func test_host_counts_living_people_including_wounded_and_paid_units() -> void:
 	var panel := _panel()
 	var repo := session.kernel.data
-	var request: Dictionary = panel.request()
-	var quote: Dictionary = panel.offer()
-	assert_false(quote.has("error"), str(quote))
-	if quote.has("error"):
+	var request: RecruitmentProject.Request = panel.request()
+	var quote: RecruitmentProject.Quote = panel.offer()
+	assert_eq(quote.error, Msg.ok())
+	if not Msg.is_ok(quote.error):
 		return
 	panel.confirm()
-	for i: int in int(quote["build_days"]):
+	for i: int in quote.build_days:
 		session.fixture(func(st: GameState) -> void: RecruitmentSystem.step_day(repo, st))
 		session.fixture(func(s: GameState) -> void: s.day += 1)
-	var code := String(quote["unit_code"])
+	var code := quote.unit_code
 	assert_true(session.kernel.state.regiments.has(code), "paid assembly completed into a real unit")
 	var roster: UnitRoster = session.kernel.state.military_rosters[code]
 	var cohort_id := String(roster["cohort_ids"][0])
@@ -107,7 +116,7 @@ func test_host_counts_living_people_including_wounded_and_paid_units() -> void:
 	for row in host.regiments_chart().rows:
 		if row.label == MilitaryPanel.short(String(session.kernel.state.army_roster[code]["label"])):
 			found = true
-			assert_eq(int(row.value), int(request["total"]), "paid personnel include their wounded member")
+			assert_eq(int(row.value), request.total, "paid personnel include their wounded member")
 	assert_true(found)
 
 func test_host_names_ships_separately_from_real_living_crews() -> void:
@@ -189,16 +198,15 @@ func test_quote_shows_engine_monthly_wages_in_affordable_and_refused_states() ->
 	for gold: int in [10000000, 0]:
 		session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = gold)
 		panel.refresh_quote()
-		var quote: Dictionary = panel.offer()
-		assert_true(quote.has("quality"))
-		var monthly := int(quote["quality"]["monthly_wages"])
+		var quote: RecruitmentProject.Quote = panel.offer()
+		var monthly := int(quote.quality["monthly_wages"])
 		assert_string_contains(panel.quote_text(), "Military wages: %s gold / month" % UiPalette.format_int(monthly))
 
 func test_completed_assembly_displays_actual_survivors_instead_of_quoted_share() -> void:
 	var panel := _panel()
-	session.fixture(func(st: GameState) -> void: st.recruitment_projects["after-losses"] = {"unit_code": "after-losses", "status": "complete",
-		"worked_days": 2, "build_days": 2, "pause_reason": "",
-		"completion_composition": {"after-losses": {"commoners": 270, "noble_troops": 59, "commander": 1}}})
+	var levy := _levy("complete")
+	levy.completion_composition["test"] = RecruitmentProject.People.of(270, 59, 1)
+	session.fixture(func(st: GameState) -> void: st.recruitment_projects["after-losses"] = levy)
 	panel.refresh_quote()
 	var text := (panel.get_node("%Projects") as Label).text
 	assert_string_contains(text, "Actual survivors: 330 people")

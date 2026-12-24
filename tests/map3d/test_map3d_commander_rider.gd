@@ -234,10 +234,10 @@ func test_a_seen_foe_shows_its_commander_and_a_ghost_never_does() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var foe := String(state.foes.keys()[0])
-	state.foes[foe]["x_m"] = -1000000
-	state.foes[foe]["y_m"] = -1000000
-	Sighting.record(state, foe, {"kind": Sighting.KIND_UNIT, "code": foe, "x_m": 200, "y_m": 300,
-		"day": state.absolute_day(), "source": Sighting.SEEN, "men": 1000})
+	Regiment.edit_of(state, foe).x_m = -1000000
+	Regiment.edit_of(state, foe).y_m = -1000000
+	Sighting.record(state, foe, Sighting.from_dict({"kind": Sighting.KIND_UNIT, "code": foe, "x_m": 200, "y_m": 300,
+		"day": state.absolute_day(), "source": Sighting.SEEN, "men": 1000}))
 	assert_ne(String(state.military_rosters[foe]["commander_id"]), "", "the ghost's live unit has a commander")
 	var ctx := _ctx(repo, state)
 	var layer := _layer(ctx)
@@ -266,8 +266,8 @@ func test_in_a_stand_off_he_stands_close_behind_the_middle_of_his_rear_rank() ->
 	var foe := String(state.foes.keys()[0])
 	var own := ""
 	for code: String in state.regiments:
-		if Vector2(int(state.regiments[code]["x_m"]), int(state.regiments[code]["y_m"])).distance_to(
-				Vector2(int(state.foes[foe]["x_m"]), int(state.foes[foe]["y_m"]))) < 2000:
+		if Vector2(state.regiments[code].x_m, state.regiments[code].y_m).distance_to(
+				Vector2(state.foes[foe].x_m, state.foes[foe].y_m)) < 2000:
 			own = code
 	assert_ne(own, "")
 	var ctx := _ctx(repo, state)
@@ -485,8 +485,8 @@ func _field() -> Dictionary:
 	var foe := String(state.foes.keys()[0])
 	var own := ""
 	for code: String in state.regiments:
-		if Vector2(int(state.regiments[code]["x_m"]), int(state.regiments[code]["y_m"])).distance_to(
-				Vector2(int(state.foes[foe]["x_m"]), int(state.foes[foe]["y_m"]))) < 2000:
+		if Vector2(state.regiments[code].x_m, state.regiments[code].y_m).distance_to(
+				Vector2(state.foes[foe].x_m, state.foes[foe].y_m)) < 2000:
 			own = code
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	_draw_up(repo, state)
@@ -752,8 +752,8 @@ func _walk_in(drawn_up: bool, right_m := 0.0, bal := {}) -> Dictionary:
 	var foe := String(state.foes.keys()[0])
 	var own := ""
 	for code: String in state.regiments:
-		if Vector2(int(state.regiments[code]["x_m"]), int(state.regiments[code]["y_m"])).distance_to(
-				Vector2(int(state.foes[foe]["x_m"]), int(state.foes[foe]["y_m"]))) < 2000:
+		if Vector2(state.regiments[code].x_m, state.regiments[code].y_m).distance_to(
+				Vector2(state.foes[foe].x_m, state.foes[foe].y_m)) < 2000:
 			own = code
 	var ctx := _ctx(repo, state)
 	var at := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, own, state)))
@@ -786,7 +786,7 @@ func _walk_in(drawn_up: bool, right_m := 0.0, bal := {}) -> Dictionary:
 			var root: Node3D = piece.build.node
 			stood[code] = root.global_position + _flat(box["across"] * (float(box["right"]) + right_m)
 				+ box["face"] * 0.5 * (float(box["front"]) + float(box["rear"])))
-			rider._from = [Vector2((stood[code] as Vector3).x, (stood[code] as Vector3).z), 0.0]
+			rider._from = Map3DCommanderRider.Stand.new(Vector2((stood[code] as Vector3).x, (stood[code] as Vector3).z), 0.0)
 		rider.stand()
 		assert_true(rider.visible, code + " is drawn from the walk-in's first frame")
 		assert_almost_eq(Vector2(rider.global_position.x - (stood[code] as Vector3).x, rider.global_position.z - (stood[code] as Vector3).z).length(),
@@ -1005,7 +1005,7 @@ func test_no_ride_after_a_state_swap_or_from_nowhere() -> void:
 	f = _field()
 	layer = f["layer"]
 	rider = Map3DCommanderRider.of_piece(layer.built_piece(f["own"]))
-	rider._from = [Vector2(rider.global_position.x, rider.global_position.z) + Vector2(300.0, 0.0), 0.0]
+	rider._from = Map3DCommanderRider.Stand.new(Vector2(rider.global_position.x, rider.global_position.z) + Vector2(300.0, 0.0), 0.0)
 	rider._state = f["state"]
 	(layer.built_piece(f["own"]).build.node as Node3D).visible = false
 	rider.stand(0.1)
@@ -1048,7 +1048,7 @@ func test_out_of_the_battle_he_rides_back_to_the_front_of_the_new_block() -> voi
 	var facing := int(layer.built_piece(own).battle.facing_deg)
 	# the battle over: the unit stands as an ordinary block again, facing the way it fought
 	state.battles.clear()
-	state.regiments[own]["facing_deg"] = facing
+	Regiment.edit_of(state, own).facing_deg = facing
 	var frozen := SaveLoad.state_hash(state)
 	layer.refresh()
 	var piece := layer.built_piece(own)

@@ -149,8 +149,8 @@ func test_the_king_rides_to_his_army() -> void:
 func test_a_king_already_with_a_regiment_stays_with_it() -> void:
 	var code := _not_noras()
 	Play.place(repo, s, code, KingSystem.position(s), ArmySystem.ORDER_STANDBY)
-	s.regiments[code]["camp_town"] = ""
-	assert_eq(String(KingSystem.follow(repo, s, code)["status"]), "ok")
+	Regiment.edit_of(s, code).camp_town = ""
+	assert_true(KingSystem.follow(repo, s, code).is_ok())
 	EventEffects.apply("king_rides", s, repo)
 	assert_eq(String(s.king_state["follow_code"]), code)
 
@@ -325,7 +325,7 @@ func test_the_chest_is_found_by_a_king_who_beat_them_with_the_road_open() -> voi
 			var sys := EventSystem.new(repo)
 			sys.roll(s)
 			sys.apply_choice("feast", s)
-			assert_eq(String(s.pending_event.get("event_id", "")), CHEST if beaten and not closed else "",
+			assert_eq(PendingEvent.id_of(s.pending_event), CHEST if beaten and not closed else "",
 				"beaten: %s, the road closed: %s" % [beaten, closed])
 
 
@@ -353,11 +353,11 @@ func test_every_variant_plays_to_every_answer() -> void:
 		for id: String in SPEARS + AFTER + [CHEST]:
 			var opened := EventSystem.new(repo)
 			start.event_state["scheduled"] = [{"event_id": id, "due_tick": start.tick}]
-			start.pending_event = {}
-			var offered: Array = opened.roll(start).get("choices", [])
+			start.pending_event = null
+			var offered := opened.roll(start).choices
 			assert_between(offered.size(), 3, 4, id)
-			for c: Dictionary in offered:
-				var choice := String(c["choice_id"])
+			for c in offered:
+				var choice := c.choice_id
 				var t := start.copy()
 				var out := EventSystem.new(repo).apply_choice(choice, t)
 				answered["%s/%s" % [id, choice]] = true

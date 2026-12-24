@@ -274,6 +274,26 @@ func test_badges_are_cut_once_per_pose() -> void:
 	assert_false(is_same(a, v._hud.badges().badges()), "a new pose, a new cut")
 
 
+## Which land the crown sees in full is asked once a kernel revision, not once a
+## pose; so a province that changes hands must still put its badges on and off.
+func test_badges_come_and_go_with_the_land() -> void:
+	var v := _view()
+	v.set_manor_theme("manors")
+	var data := session.kernel.data
+	var cell := _busiest_manor()
+	var province := MapManors.province_of(data, cell, session.kernel.state)
+	var worn := func(at_m: float) -> bool:
+		_look_at_manor(v, cell, at_m)
+		return v._hud.badges().badges().any(func(b: ManorBadge) -> bool: return b.cell == cell)
+	assert_true(worn.call(12000.0), "the crown's own manor wears its badge")
+	session.fixture(func(st: GameState) -> void:
+		MapOwnership.set_owner(data, st, province, data.resolve_realm("raider_realm"), "test: lost"))
+	assert_false(worn.call(12500.0), "lost land shows no true figure")
+	session.fixture(func(st: GameState) -> void:
+		MapOwnership.set_owner(data, st, province, data.resolve_realm("player_realm"), "test: won back"))
+	assert_true(worn.call(12000.0), "and wears it again when it is won back")
+
+
 ## The kept world (Map3DWorldCache) must not leak into the next file.
 func after_all() -> void:
 	Map3DWorldCache.clear()

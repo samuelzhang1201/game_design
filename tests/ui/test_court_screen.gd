@@ -6,10 +6,10 @@ func _report_after_resolving_pending_event() -> TickReport:
 	var report: TickReport = session.run(&"next_tick")
 	# Seed 42's first tick can itself roll a pending event (ev_08). Resolved
 	# directly on state (the court has no event panel) so each test
-	# below starts from a clean, deterministic pending_event == {} baseline,
+	# below starts from a clean, deterministic no-event-waits baseline,
 	# same convention test_conversation_scene.gd already uses.
-	if not session.kernel.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	if session.kernel.state.pending_event != null:
+		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
 	return report
 
 func _screen() -> CourtScreen:
@@ -84,6 +84,7 @@ func test_hovering_a_country_swaps_the_left_column() -> void:
 	var panel := screen.country_panel()
 	assert_not_null(panel, "court owns a country panel")
 	assert_false(panel.visible, "nothing hovered: the log has the column")
+	screen.toggle_realm_card()  # a hover alone does not open the column
 	var log_visible: bool = screen.log_box.get_parent().visible
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	panel.show_country(mine)
@@ -101,6 +102,7 @@ func test_the_country_card_follows_conquest() -> void:
 	var screen := _screen()
 	await wait_process_frames(1)
 	var panel := screen.country_panel()
+	screen.toggle_realm_card()
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	panel.show_country(mine)
 	var before: Array[String] = []

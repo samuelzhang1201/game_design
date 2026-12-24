@@ -69,7 +69,8 @@ static func bite_of(repo: DataRepository, state: GameState, code: String) -> int
 ## Whether `code` carries the day's food and what an attack takes besides.
 static func can_attack(repo: DataRepository, state: GameState, code: String) -> bool:
 	var bite := bite_of(repo, state, code)
-	return int(Units.record(state, code).get("supplies", 0)) >= bite + attack_supply(repo, bite)
+	var r := Units.record(state, code)
+	return (r.supplies if r != null else 0) >= bite + attack_supply(repo, bite)
 
 
 static func attack_supply(repo: DataRepository, bite: int) -> int:
@@ -176,12 +177,11 @@ static func apportion(weights: Array, total: int) -> Array:
 
 
 ## The state entry a round writes: a foe's own, else the player's regiment's
-## (seeded if it has none yet); {} for a code that is neither.
-static func _entry_of(repo: DataRepository, state: GameState, code: String) -> Dictionary:
-	if ArmySystem.is_foe(state, code):
-		return state.foes[code]
-	ArmySystem.ensure(repo, state)
-	return state.regiments.get(code, {})
+## (seeded if it has none yet); null for a code that is neither.
+static func _entry_of(repo: DataRepository, state: GameState, code: String) -> Regiment:
+	if not ArmySystem.is_foe(state, code):
+		ArmySystem.ensure(repo, state)
+	return Regiment.edit_of(state, code)
 
 
 ## Plan both sides before committing any casualties or morale. A failed originating population
@@ -211,7 +211,7 @@ static func __plan_group(repo: DataRepository, state: GameState, codes: Array, l
 	var total_fit := 0
 	for code: String in codes:
 		var entry := Units.record(state, code)
-		if entry.is_empty() or not state.military_rosters.has(code):
+		if entry == null or not state.military_rosters.has(code):
 			return {"error": Msg.diag("battle_system.battle_participant_no_active_personnel", {"detail": code})}
 		var ids: Array = state.military_rosters[code].cohort_ids
 		if ids.is_empty():
@@ -234,7 +234,7 @@ static func __plan_group(repo: DataRepository, state: GameState, codes: Array, l
 			orders.append(MenMove.OfUnit.new(code, "fit", "wounded", wounded))
 		if dead > 0:
 			orders.append(MenMove.OfUnit.new(code, "fit", "dead", dead))
-		var before := int(entry.get("morale", 0))
+		var before := entry.morale
 		var fall := int(tier.get("unit_morale", {}).get(code, side_morale))
 		if fall < 0 and unit_morale.has(code):
 			@warning_ignore("integer_division")
@@ -288,8 +288,8 @@ static func apply_round(repo: DataRepository, state: GameState, codes_att: Array
 		if applied.has("error"):
 			return applied
 	for code: String in out:
-		var entry := Units.record(state, code)
-		entry["morale"] = int(entry.get("morale", 0)) + int(out[code]["morale"])
+		var entry := Regiment.edit_of(state, code)
+		entry.morale += int(out[code]["morale"])
 	# Zero-loss rounds still consume their morale effect exactly once.
 	state.military_events[event_id] = {"request": request, "result": out.duplicate(true)}
 	return out

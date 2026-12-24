@@ -22,8 +22,11 @@ func _meeting(apart_m := 4000) -> Dictionary:
 		var codes: Array = pair[1].keys()
 		codes.sort()
 		for code: String in codes:
-			var entry := Units.record(state, code)
-			entry.merge({"order": ArmySystem.ORDER_STANDBY, "camp_town": "", "supplies": 400000, "morale": 100}, true)
+			var entry := Regiment.edit_of(state, code)
+			entry.order = ArmySystem.ORDER_STANDBY
+			entry.camp_town = ""
+			entry.supplies = 400000
+			entry.morale = 100
 			var i: int = f[pair[0]].size() + 1
 			_stand(f, code, FAR + Vector2i(i * 30000, 0 if pair[0] == "mine" else 300000))
 			if Units.can_fight(repo, state, code):
@@ -33,7 +36,7 @@ func _meeting(apart_m := 4000) -> Dictionary:
 		_foot(f, code)
 	_stand(f, f.a, Vector2i(apart_m, 0))
 	_stand(f, f.enemy, Vector2i.ZERO)
-	state.regiments[f.a]["order"] = ArmySystem.ORDER_MARCH
+	Regiment.edit_of(state, f.a).order = ArmySystem.ORDER_MARCH
 	return f
 
 
@@ -59,9 +62,9 @@ func _foot(f: Dictionary, code: String) -> void:
 
 
 func _stand(f: Dictionary, code: String, at: Vector2i) -> void:
-	var entry := Units.record(f.state, code)
-	entry["x_m"] = at.x
-	entry["y_m"] = at.y
+	var entry := Regiment.edit_of(f.state, code)
+	entry.x_m = at.x
+	entry.y_m = at.y
 
 
 func _day(f: Dictionary) -> void:
@@ -134,7 +137,7 @@ func test_no_way_between_them_starts_none() -> void:
 	assert_eq(told[0].reason, Msg.diag("battle_contacts.no_way_between"))
 	assert_eq(told[0].att + told[0].def, [f.a, f.enemy])
 	assert_eq(f.state.battles, [])
-	assert_eq(String(Units.record(f.state, f.a).order), ArmySystem.ORDER_MARCH, "nobody is halted")
+	assert_eq(Units.record(f.state, f.a).order, ArmySystem.ORDER_MARCH, "nobody is halted")
 	assert_eq(BattleContacts.prepare_day(f.repo, f.state), [], "told once a day")
 	f.state.day += 1
 	assert_eq(BattleContacts.prepare_day(f.repo, f.state), [], "and once for as long as they stand there")
@@ -228,7 +231,7 @@ func test_the_cap_counts_units_still_fighting() -> void:
 	var seventh := String(f.mine[6])
 	_stand(f, seventh, Vector2i(11000, 0))
 	assert_false(BattleContacts.join(f.repo, f.state, int(f.battle.id), seventh, "att"), "six fight: the side is full")
-	f.state.regiments[f.b]["morale"] = 0
+	Regiment.edit_of(f.state, f.b).morale = 0
 	assert_eq(BattleBreak.settle(f.repo, f.state, f.battle), [f.b] as Array[String])
 	assert_true(f.b in f.battle.att, "the broken unit is still on the field")
 	assert_true(BattleContacts.join(f.repo, f.state, int(f.battle.id), seventh, "att"))
@@ -268,7 +271,7 @@ func test_a_draw_makes_no_contact_for_its_days() -> void:
 	assert_eq(f.state.battles, [])
 	# The attacker halts within contact of the defender instead of marching home.
 	_stand(f, f.a, _at(f, f.enemy) + Vector2i(4000, 0))
-	f.state.regiments[f.a]["order"] = ArmySystem.ORDER_STANDBY
+	Regiment.edit_of(f.state, f.a).order = ArmySystem.ORDER_STANDBY
 	var days := int(f.repo.bal("battle_disengage_days"))
 	assert_eq(days, 2)
 	BattleContacts.detect_contacts(f.repo, f.state)
@@ -312,9 +315,9 @@ func test_units_a_battle_left_on_one_another_open_out() -> void:
 	for pair: Array in [[f.a, f.b], [f.enemy, friend]]:
 		assert_false(Units.within(_at(f, pair[0]), _at(f, pair[1]), apart - 1), "each stands clear of the other")
 	for code: String in [f.a, f.b]:
-		var entry := Units.record(f.state, code)
-		assert_eq(String(entry.order), ArmySystem.ORDER_MARCH, "a unit on the march sets out again")
-		assert_ne(Vector2i(int(entry.dest_x_m), int(entry.dest_y_m)), _at(f, code), "for where it was bound")
+		var entry: Regiment = Units.record(f.state, code)
+		assert_eq(entry.order, ArmySystem.ORDER_MARCH, "a unit on the march sets out again")
+		assert_ne(Vector2i(entry.dest_x_m, entry.dest_y_m), _at(f, code), "for where it was bound")
 
 
 # --- a siege holds its units at their posts ---
@@ -341,10 +344,10 @@ func _besieger(f: Dictionary, town: String, at: Vector2i) -> String:
 	for host: String in EnemyAi.host_codes(f.state):
 		for code: String in EnemyAi.live_regiments(f.repo, f.state, host):
 			if code == f.enemy: continue
-			var e: Dictionary = f.state.foes[code]
-			e["x_m"] = at.x
-			e["y_m"] = at.y
-			e["order"] = ArmySystem.ORDER_GARRISON
+			var e := Regiment.edit_of(f.state, code)
+			e.x_m = at.x
+			e.y_m = at.y
+			e.order = ArmySystem.ORDER_GARRISON
 			var mind: HostMind = f.state.ai_hosts[host]
 			mind.mode = "SIEGE"
 			mind.aim("town", town)
@@ -371,7 +374,7 @@ func test_a_besieging_host_column_is_not_drawn_off_its_siege() -> void:
 func test_a_crown_besieger_is_not_drawn_off_its_siege() -> void:
 	var f := _fixture()
 	_past_line(f, _reach(f))
-	f.state.regiments[f.b]["order"] = ArmySystem.ORDER_GARRISON
+	Regiment.edit_of(f.state, f.b).order = ArmySystem.ORDER_GARRISON
 	var id := Siege.open(f.repo, f.state, _town_at(f, false, _at(f, f.b)),
 		f.repo.resolve_realm("player_realm"), false)
 	Siege.edit_of(f.state, id).add_units([f.b])
@@ -388,13 +391,13 @@ func test_a_besieged_garrison_leaves_only_by_order() -> void:
 	var camp := _at(f, f.b)
 	var town := _town_at(f, true, camp)
 	f.state.town_seat.clear()
-	f.state.regiments[f.b]["camp_town"] = town
+	Regiment.edit_of(f.state, f.b).camp_town = town
 	var besieger := _besieger(f, town, camp + Vector2i(0, 4500))
 	assert_eq(ArmyGround.garrison_town(f.repo, f.state, f.b), town, "camped by the town, not on its seat")
 	BattleContacts.detect_contacts(f.repo, f.state)
 	assert_true(BattleSystem.battle_of(f.state, f.b).is_empty(), "the camp stays with its town")
 	# the king's order to march out is a sortie: it meets the besiegers on the field
-	f.state.regiments[f.b]["order"] = ArmySystem.ORDER_MARCH
+	Regiment.edit_of(f.state, f.b).order = ArmySystem.ORDER_MARCH
 	BattleContacts.detect_contacts(f.repo, f.state)
 	var fight := BattleSystem.battle_of(f.state, f.b)
 	assert_false(fight.is_empty(), "marching out, it fights")
@@ -446,21 +449,21 @@ func test_a_march_out_of_a_battle_keeps_its_road() -> void:
 		_stand(f, code, place + Vector2i(9000, 0))
 	var here := _at(f, f.a)
 	ArmyRoute.set_march_m(f.repo, f.state, f.a, here + Vector2i(80000, 0), [here + Vector2i(30000, 40000)], true)
-	var entry := Units.record(f.state, f.a)
-	entry["hold_after"] = {"stance": "hold", "facing": 90, "id": 1}
+	var entry := Regiment.edit_of(f.state, f.a)
+	entry.hold_after = {"stance": "hold", "facing": 90, "id": 1}
 	BattleSystem.step_battle(f.repo, f.state, int(f.battle.id))
 	assert_true(BattleSystem.battle_of(f.state, f.a).is_empty(), "it left on its order")
-	assert_true(entry.has("waypoints_m"), "by the way it was ordered")
-	assert_true(entry.has("hold_after"), "to the front it was ordered to")
+	assert_true((entry.march != null and entry.march.holds("waypoints_m")), "by the way it was ordered")
+	assert_true(entry.holds("hold_after"), "to the front it was ordered to")
 
 
 func test_a_worn_unit_touching_the_foe_stays_out_of_a_battle_under_way() -> void:
 	var f := _fixture()
 	_stand(f, f.b, _at(f, f.enemy) + Vector2i(0, 1000))
-	Units.record(f.state, f.b)["morale"] = int(f.repo.bal("battle_break_morale"))
+	Regiment.edit_of(f.state, f.b).morale = int(f.repo.bal("battle_break_morale"))
 	BattleContacts.detect(f.repo, f.state, [])
 	assert_true(BattleSystem.battle_of(f.state, f.b).is_empty())
-	Units.record(f.state, f.b)["morale"] = int(f.repo.bal("battle_break_morale")) + 1
+	Regiment.edit_of(f.state, f.b).morale = int(f.repo.bal("battle_break_morale")) + 1
 	BattleContacts.detect(f.repo, f.state, [])
 	assert_eq(int(BattleSystem.battle_of(f.state, f.b).get("id", -1)), int(f.battle.id))
 
@@ -468,7 +471,7 @@ func test_a_worn_unit_touching_the_foe_stays_out_of_a_battle_under_way() -> void
 func test_a_worn_unit_that_meets_the_foe_does_not_lose_it_for_the_friend_beside_it() -> void:
 	for friend: bool in [true, false]:
 		var f := _meeting()
-		Units.record(f.state, f.a)["morale"] = int(f.repo.bal("battle_break_morale"))
+		Regiment.edit_of(f.state, f.a).morale = int(f.repo.bal("battle_break_morale"))
 		if friend:
 			_stand(f, f.b, Vector2i(4000, 3000))
 		BattleContacts.detect(f.repo, f.state, [])

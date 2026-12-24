@@ -45,14 +45,14 @@ func _amounts(choice: Dictionary, pool: String) -> Array:
 func _answer(event_id: String, choice_id: String) -> OrderOutcome.OfEvent:
 	s.event_state["scheduled"] = [{"event_id": event_id, "due_tick": s.tick}]
 	es.roll(s)
-	assert_eq(String(s.pending_event.get("event_id", "")), event_id)
+	assert_eq(PendingEvent.id_of(s.pending_event), event_id)
 	return es.apply_choice(choice_id, s)
 
 
 func _offered(event_id: String) -> Array:
 	s.event_state["scheduled"] = [{"event_id": event_id, "due_tick": s.tick}]
 	es.roll(s)
-	return (s.pending_event["choices"] as Array).map(func(c: Dictionary) -> String: return c["choice_id"])
+	return s.pending_event.choices.map(func(c: PendingEvent.Choice) -> String: return c.choice_id)
 
 
 ## A guilds' loan on a town's revenue: `gold` borrowed. Returns the record.
@@ -151,7 +151,7 @@ func test_paying_is_offered_only_to_a_chest_that_holds_the_sum() -> void:
 	var loan := _loan(1000)
 	s.metrics["treasury"] = float(loan["repay"]) - 1.0
 	assert_eq(_offered("ev_18"), ["renegotiate", "default"])
-	s.pending_event = {}
+	s.pending_event = null
 	s.metrics["treasury"] = float(loan["repay"])
 	assert_eq(_offered("ev_18"), ["pay", "renegotiate", "default"])
 

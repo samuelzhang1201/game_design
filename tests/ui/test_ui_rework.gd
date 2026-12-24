@@ -39,11 +39,10 @@ func test_the_window_fits_with_an_illustration_and_four_choices() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
 	var scene := _stage()
-	var ev: Dictionary = session.fixture(func(st: GameState) -> Variant: return EventSystem.new(session.kernel.data)._fire("c0_02", st))
-	assert_eq((ev["choices"] as Array).size(), 4,
+	var ev: PendingEvent = session.fixture(func(st: GameState) -> Variant: return EventSystem.new(session.kernel.data)._fire("c0_02", st))
+	assert_eq(ev.choices.size(), 4,
 		"C0-02 is the chapter's widest beat: three roads and the captain's offer")
-	scene.start([{"kind": "event", "portrait_id": "round_table",
-		"speaker": "council", "event": ev}], TickReport.new())
+	scene.start([ConversationBeats.OfEvent.of(ev)], TickReport.new())
 	await wait_process_frames(3)
 	# Stand in for the installed render at the size install_map_art.py writes.
 	var band: TextureRect = scene.find_child("EventArt", true, false)
@@ -140,8 +139,7 @@ func test_location_panel_shows_occupants_and_moves_freely() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	var scene := _stage()
-	scene.start([{"kind": "minister", "portrait_id": "char_marshal",
-		"speaker": "Ser Brandt", "text": "hm", "suggestions": []}], report)
+	scene.start([ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt", "hm")], report)
 	await wait_process_frames(2)
 	# The upper right container names where you stand and who is present.
 	var slot: Control = scene.find_child("LocationSlot", true, false)
@@ -176,13 +174,12 @@ func test_minister_beats_skip_when_minister_is_elsewhere() -> void:
 	var scene := _stage()
 	session.fixture(func(s: GameState) -> void: s.current_location = "malvern_study")
 	scene.start([
-		{"kind": "minister", "portrait_id": "char_marshal",
-			"speaker": "Ser Brandt", "text": "The levies!", "suggestions": []},
-		{"kind": "summary", "portrait_id": "round_table", "speaker": "council"},
+		ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt", "The levies!"),
+		ConversationBeats.OfSummary.new(),
 	], report)
 	await wait_process_frames(2)
 	# The marshal is not at Malvern's study: his beat is skipped with a note.
-	assert_eq(String(scene.current_beat()["kind"]), "summary")
+	assert_true(scene.current_beat() is ConversationBeats.OfSummary)
 	assert_string_contains(scene.dialogue_text(), "You are elsewhere")
 
 ## --- Talk-to-whom targeting ---
@@ -192,8 +189,7 @@ func _conversation_at(location: String) -> ConversationScene:
 	var report: TickReport = session.run(&"next_tick")
 	session.fixture(func(s: GameState) -> void: s.current_location = location)
 	var scene := _stage()
-	scene.start([{"kind": "minister", "portrait_id": "char_chancellor",
-		"speaker": "Aldwin Reeve", "text": "My lord.", "suggestions": []}], report)
+	scene.start([ConversationBeats.OfMinister.of("char_chancellor", "Aldwin Reeve", "My lord.")], report)
 	await wait_process_frames(2)
 	return scene
 
@@ -233,9 +229,7 @@ func test_transcript_names_are_colored_per_speaker() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	var scene := _stage()
-	scene.start([{"kind": "minister", "portrait_id": "char_marshal",
-		"speaker": "Ser Brandt of Harrow", "text": "The border holds.",
-		"suggestions": []}], report)
+	scene.start([ConversationBeats.OfMinister.of("char_marshal", "Ser Brandt of Harrow", "The border holds.")], report)
 	await wait_process_frames(2)
 	# The record holds what has passed: the beat joins it once the sheet no
 	# longer shows it.

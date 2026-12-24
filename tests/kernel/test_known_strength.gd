@@ -61,7 +61,7 @@ func test_an_own_unit_the_king_can_reach_is_known_to_the_man() -> void:
 	var known := KnownStrength.of(repo, state, battle, own)
 	assert_eq([known.men, known.brought, known.estimate, known.stale], [823, 900, false, false])
 	for morale: int in [31, 30, 20]:
-		Units.record(state, own)["morale"] = morale
+		Regiment.edit_of(state, own).morale = morale
 		assert_eq(KnownStrength.of(repo, state, battle, own).shaken, morale <= 30, "morale %d; it breaks at 20" % morale)
 
 
@@ -75,7 +75,7 @@ func test_an_own_unit_far_from_the_king_stands_as_last_reported() -> void:
 	battle["rounds"] = 2
 	battle["last_resolved_day"] = state.absolute_day()
 	Personnel.move(repo, state, own, "fit", "dead", 400)
-	Units.record(state, own)["morale"] = 21
+	Regiment.edit_of(state, own).morale = 21
 	var known := KnownStrength.of(repo, state, battle, own)
 	assert_eq([known.men, known.brought, known.stale, known.shaken], [900, 900, true, false], "as it came, and no word of its heart")
 	state.king_state["battle_reports"] = [{"unit_readings": {own: {"fit": 640, "wounded": 0, "morale": 25, "supplies": 3, "day": state.absolute_day() - 1}}}]

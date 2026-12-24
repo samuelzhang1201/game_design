@@ -422,7 +422,7 @@ func test_an_audit_letter_opens_the_ledger() -> void:
 ## drawn again.
 func test_the_bonds_page_on_the_desk_follows_the_realm() -> void:
 	session.run(&"start_campaign", [42])
-	session.fixture(func(st: GameState) -> void: Bond.write(session.kernel.data, st, ["c0_br_ending"], 11))
+	session.fixture(func(st: GameState) -> void: Bond.write(session.kernel.data, st, ["c0_br_ending"]))
 	var r := _root()
 	await _enter(r)
 	r.tools.toggle_missives()
@@ -535,3 +535,34 @@ func test_a_factions_letter_offers_the_orders_against_it() -> void:
 	gives.pressed.emit()
 	await wait_process_frames(3)
 	assert_eq(LawSystem.decreed(data, session.kernel.state, "tax_rate"), "3")
+
+
+## A letter that goes on below the desk's foot says so: its last line in sight fades into the
+## parchment until the end is reached. A letter that fits has no fade.
+func test_a_letter_that_goes_on_fades_at_the_desks_foot() -> void:
+	session.run(&"start_campaign", [44])
+	var facts: Array = []
+	for i in 30:
+		facts.append(MissiveLog.exact("n%d" % i, "Men", i))
+	var long: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st,
+		MissiveLog.make("spy", "truth", 3, MapTarget.point(Vector2(500, 300)), "A long letter", facts)))
+	var short := _letter("credible")
+	var r := _root()
+	await _enter(r)
+	r.tools.toggle_missives()
+	var ms := r.missive_screen()
+	var scroll := ms.find_child("FactsScroll", true, false) as ScrollContainer
+	var fade := ms.find_child("ScrollFade", true, false) as ScrollFade
+	assert_not_null(fade)
+	ms.select(short)
+	await wait_process_frames(3)
+	assert_false(fade.visible, "all of it is in sight")
+	ms.select(long)
+	await wait_process_frames(3)
+	assert_true(fade.visible, "more lies below")
+	assert_almost_eq(fade.get_global_rect().end.y, scroll.get_global_rect().end.y, 0.5, "at the scroll's foot")
+	assert_almost_eq(fade.size.x, scroll.size.x, 0.5, "over its whole width")
+	assert_ne(UiPalette.card_ground(fade), UiPalette.PANEL_BG, "into the parchment, not the leather")
+	scroll.scroll_vertical = 100000
+	await wait_process_frames(2)
+	assert_false(fade.visible, "the end is in sight")

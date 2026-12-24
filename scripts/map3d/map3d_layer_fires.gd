@@ -186,7 +186,7 @@ func __find(usec: int) -> void:
 	while not __unfound.is_empty() and Time.get_ticks_usec() < until:
 		var code: String = __unfound.pop_back()
 		__open[code] = Map3DTownFires.in_the_open(__of.get(code, []), String((ctx.repo.burgs.get(code, {}) as Dictionary).get("group", "")),
-			ctx.repo.map3d_houses, ctx.height_at, ground.clear, __market(code))
+			ctx.repo, ctx.height_at, ground.clear, __market(code))
 	__stale = __stale or __unfound.is_empty()
 
 

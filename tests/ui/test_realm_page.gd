@@ -32,7 +32,7 @@ func _province_of(kingdom: String) -> String:
 
 func _title_of(kingdom: String) -> String:
 	var k: Dictionary = _data().kingdoms[kingdom]
-	return String(k.get("full_name", k.get("label", kingdom)))
+	return String(k["full_name"])
 
 func _value(p: MapDetailPanel, code: String) -> String:
 	var row := p.fields().get_node_or_null("Field_" + code)

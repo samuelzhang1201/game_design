@@ -5,13 +5,14 @@ extends StateRecord
 ## ChapterArc; only ChapterArcs writes it. What happened in a scene is a flag, and the
 ## rules of data/story/chapter_arcs.csv read it: it is not kept here a second time.
 
-const SOMETIMES: Array[String] = ["months_held", "outcome", "tick", "reason"]
+const SOMETIMES: Array[String] = ["months_held", "outcome", "tick", "reason", "told"]
 
 ## outcome -> the months in a row one of its rules has held, for those that need a run.
 var months_held: Dictionary[String, int] = {}
 var outcome := ""          # an outcome of the arc's rules; "" while the story is open
 var tick := 0              # the month it ended
 var reason: Dictionary = {}   # the message that says why
+var told := 0              # the month its ending went before the council as a scene, 0 before
 
 
 func _always() -> Array[String]:
@@ -40,3 +41,8 @@ func end(how: String, month: int, why: Dictionary) -> void:
 	outcome = how
 	tick = month
 	reason = why
+
+
+func tell(month: int) -> void:
+	touch()
+	told = month

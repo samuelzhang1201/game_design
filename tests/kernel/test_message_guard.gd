@@ -65,7 +65,7 @@ const MOVED := {
 	"map_manors.gd": ["purchase_kind"],
 	"manor_buildings.gd": ["building_blocked"],
 	"supply_lines.gd": ["eligibility", "march_eligibility", "mark_ahead"],
-	"recruitment_system.gd": ["normalize", "replay", "quote", "_progress_refusal"],
+	"recruitment_system.gd": ["form_refusal", "quote", "__quote_anew", "_progress_refusal"],
 	"military_roster.gd": ["composition", "capacity_error"],
 	"military_commanders.gd": ["candidate_error"],
 	"military_population.gd": ["service_refusal"],

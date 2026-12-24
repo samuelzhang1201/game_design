@@ -81,7 +81,7 @@ func test_a_settling_piece_keeps_its_pace() -> void:
 	var anim: AnimationPlayer = piece.build.anims[0]
 	anim.speed_scale = 3.0
 	piece.clip.settling = true
-	var day := {"from": Vector2.ZERO, "to": Vector2.ZERO, "s0": 0.0}
+	var day := Map3DDayMarch.new()
 	Map3DUnitRig.keep_pace(repo, piece, day, 0.5, 1, "r")
 	assert_eq(anim.speed_scale, 3.0, "held at the march's pace, not reset to 1")
 

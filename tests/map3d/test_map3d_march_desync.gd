@@ -100,7 +100,7 @@ func test_an_exact_figure_plays_the_rate_over_its_stature() -> void:
 	piece.build.stride_m = 4.0
 	piece.build.exact_pace = true
 	piece.build.statures = [0.9, 1.0, 1.25]
-	Map3DUnitRig.keep_pace(repo, piece, {"from": Vector2.ZERO, "to": Vector2(800.0, 0.0), "s0": 0.0}, 0.1, 1, "R1")
+	Map3DUnitRig.keep_pace(repo, piece, Map3DDayMarch.new(Vector2.ZERO, Vector2(800.0, 0.0)), 0.1, 1, "R1")
 	assert_almost_eq((anims[0] as AnimationPlayer).speed_scale, 5.0 / 0.9, 0.0001)
 	assert_almost_eq((anims[1] as AnimationPlayer).speed_scale, 5.0, 0.0001)
 	assert_almost_eq((anims[2] as AnimationPlayer).speed_scale, 4.0, 0.0001)
@@ -241,7 +241,7 @@ func test_standing_figures_play_their_own_rate() -> void:
 	var piece := Fixture.piece(node, anims)
 	piece.build.clip_s = 2.0
 	piece.build.stride_m = 4.0
-	Map3DUnitRig.keep_pace(repo, piece, {"from": Vector2.ZERO, "to": Vector2.ZERO, "s0": 0.0}, 0.5, 1, "R1")
+	Map3DUnitRig.keep_pace(repo, piece, Map3DDayMarch.new(), 0.5, 1, "R1")
 	var rates := {}
 	for i in 7:
 		var r := (anims[i] as AnimationPlayer).speed_scale

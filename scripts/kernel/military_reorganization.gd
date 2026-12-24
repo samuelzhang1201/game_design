@@ -27,7 +27,7 @@ static func reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 	var result := {"status": "complete"} if living_complete else _reconcile(repo, candidate)
 	if result.status == "error":
 		return result
-	for battle: Dictionary in candidate.battles:
+	for battle: Dictionary in BattleSystem.edit_all(candidate):
 		if bool(battle.get("ended", false)) or bool(battle.get("finished", false)): continue
 		if BattleCellsMigration.lay_out_old(repo, candidate, battle).status == "deferred":
 			result.status = "deferred"
@@ -56,16 +56,12 @@ static func _reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 	pending_codes.sort()
 	for code: String in pending_codes:
 		if state.army_roster.has(code): continue
-		var project: Dictionary = state.recruitment_projects[pending.units[code]]
-		var arm := String(project.quote.get("arm", ""))
+		var project := state.recruitment_projects[pending.units[code]]
+		var arm := project.quote.arm
 		var types := repo.world_table("military", "unit_types")
 		if not types.has(arm) or not ArmySplit.is_whole_count(types[arm].get("crew", 0)) or int(types[arm].get("crew", 0)) <= 0:
 			return {"status": "error", "error": Msg.diag("military_reorganization.saved_new_assembly_needs_valid")}
-		var equipment := 0
-		for kind: String in project.equipment:
-			if kind != arm or not ArmySplit.is_whole_count(project.equipment[kind]):
-				return {"status": "error", "error": Msg.diag("military_reorganization.saved_new_assembly_invalid_paid")}
-			equipment += int(project.equipment[kind])
+		var equipment := project.quote.equipment
 		if equipment <= 0: return {"status": "error", "error": Msg.diag("military_reorganization.saved_new_assembly_no_paid")}
 		for id: String in state.military_rosters[code].cohort_ids:
 			var cohort: MilitaryCohort = state.military_cohorts[id]
@@ -179,8 +175,8 @@ static func _validate(repo: DataRepository, state: GameState, code: String) -> D
 		living += cohort.fit + cohort.wounded
 		if cohort.stage == "assembling":
 			var owners := 0
-			for project: Dictionary in state.recruitment_projects.values():
-				if RecruitmentSystem.is_open(project) and id in project.get("cohort_ids", []):
+			for project: RecruitmentProject in state.recruitment_projects.values():
+				if project.is_open() and id in project.cohort_ids:
 					owners += 1
 			if owners != 1:
 				return {"error": Msg.diag("military_reorganization.assembling_personnel_need_one_saved", {"detail": id})}
@@ -280,33 +276,36 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 		state.army_roster[children[i]] = units[i]
 	error = _appoint(repo, state, children, cohort_mapping, serving)
 	if not Msg.is_blank(error): return error
-	for field: String in ["regiments", "foes", "supply_lines"]:
+	for field: String in ["regiments", "foes"]:
 		var table: Dictionary = state.get(field)
 		if not table.has(code): continue
-		var old: Dictionary = table[code].duplicate(true)
+		var old: Regiment = table[code]
 		for i: int in children.size():
-			var entry := old.duplicate(true)
-			_quantities(entry, old, targets, i)
-			if i > 0 and field == "supply_lines":
-				entry.erase("pending")
-			if i > 0 and field != "supply_lines":
-				# Received intent and receipts belong to the retained source alone.
-				for key: String in ["charge", "route_m", "waypoints_m", "hold_after", "stance_next", "stance_order_id",
-						"dest_x_m", "dest_y_m", "order_id", "last_order_id", "carry_order_id", "departure", "camp_state", "battle_retreat",
-						"withdrawal_reason", "withdrawal_dest", "gait", "gait_reason", "follow_foe"]:
-					entry.erase(key)
+			var entry := old.clone() as Regiment
+			entry.touch()
+			_regiment_quantities(entry, old, targets, i)
+			if i > 0:
+				_drop_received(entry)
 				entry.order = ArmySystem.ORDER_STANDBY
 				var point := ArmyRoute.pack_to_metres(repo, Vector2(float(units[i].x), float(units[i].y)))
 				entry.x_m = point.x
 				entry.y_m = point.y
-				entry.camp_town = units[i].get("camp_town", "")
+				entry.camp_town = String(units[i].get("camp_town", ""))
 				entry.organization_reason = partition_reason()
 			table[children[i]] = entry
+	if state.supply_lines.has(code):
+		var old: Dictionary = state.supply_lines[code].duplicate(true)
+		for i: int in children.size():
+			var entry := old.duplicate(true)
+			_quantities(entry, old, targets, i)
+			if i > 0:
+				entry.erase("pending")
+			state.supply_lines[children[i]] = entry
 	if state.unit_prize_gold.has(code):
 		var prizes := BattleRounds.apportion(targets, int(state.unit_prize_gold[code]))
 		for i: int in children.size(): state.unit_prize_gold[children[i]] = int(prizes[i])
 	LawSystem.inherit_unit_scopes(state, code, children)
-	for current: Dictionary in state.battles:
+	for current: Dictionary in BattleSystem.edit_all(state):
 		if bool(current.get("ended", false)) or bool(current.get("finished", false)): continue
 		if not code in current.get("att", []) and not code in current.get("def", []): continue
 		_battle(state, current, code, children)
@@ -334,10 +333,10 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 	var incumbent := old.commander_cohort_id
 	if incumbent in ids: ordered.append(incumbent)
 	# Paid commanders complete against the original unit, like the incumbent.
-	for project: Dictionary in state.recruitment_projects.values():
-		if not RecruitmentSystem.is_open(project) or not bool(project.get("quote", {}).get("needs_commander", false)): continue
+	for project: RecruitmentProject in state.recruitment_projects.values():
+		if not project.is_open() or not project.quote.needs_commander: continue
 		for id: String in ids:
-			if id in project.get("cohort_ids", []) and state.military_cohorts[id].has_person() and not id in ordered:
+			if id in project.cohort_ids and state.military_cohorts[id].has_person() and not id in ordered:
 				ordered.append(id)
 	for id: String in ids:
 		if state.military_cohorts[id].has_person() and not id in ordered: ordered.append(id)
@@ -467,15 +466,60 @@ static func _appoint(repo: DataRepository, state: GameState, children: Array, ma
 		UnitRoster.edit_of(state, child).clear_vacancy()
 	return ""
 
+## Received intent and receipts belong to the retained source alone: take them off a split-off
+## regiment.
+static func _drop_received(entry: Regiment) -> void:
+	for field: String in ["hold_after", "stance_next", "stance_order_id", "dest_x_m", "dest_y_m",
+			"order_id", "carry_order_id", "camp_state", "gait", "follow_foe"]:
+		entry.unset(field)
+	if entry.march != null:
+		for field: String in ["route_m", "waypoints_m", "departure"]:
+			entry.march.unset(field)
+	if entry.tie != null:
+		for field: String in ["charge", "battle_retreat", "withdrawal_reason"]:
+			entry.tie.unset(field)
+	for key: String in ["last_order_id", "withdrawal_dest", "gait_reason"]:
+		entry.extra.erase(key)
+
+## Part `index` of each quantity a regiment holds, apportioned by `weights`, into `out`, a clone
+## of `old`.
+static func _regiment_quantities(out: Regiment, old: Regiment, weights: Array, index: int) -> void:
+	out.supplies = _share(weights, old.supplies, index)
+	if old.provisions != null:
+		out.provisions.buy_milli = _share(weights, old.provisions.buy_milli, index)
+		var month := old.provisions.month
+		if month != null:
+			var part := out.provisions.month
+			part.m_drawn = _share(weights, month.m_drawn, index)
+			part.m_arrived = _share(weights, month.m_arrived, index)
+			part.m_claimed = _share(weights, month.m_claimed, index)
+			part.m_skim = _share(weights, month.m_skim, index)
+			part.m_fee = _share(weights, month.m_fee, index)
+			part.m_buy = _share(weights, month.m_buy, index)
+			part.m_bought = _shares(weights, month.m_bought, index)
+	if old.desertion != null:
+		out.desertion.deserters = _share(weights, old.desertion.deserters, index)
+		out.desertion.desert_rem = _share(weights, old.desertion.desert_rem, index)
+	if old.march != null:
+		out.march.run_supply_rem = _share(weights, old.march.run_supply_rem, index)
+	_quantities(out.extra, old.extra, weights, index)
+
+static func _share(weights: Array, total: int, index: int) -> int:
+	return int(BattleRounds.apportion(weights, total)[index])
+
+static func _shares(weights: Array, totals: Dictionary, index: int) -> Dictionary:
+	var out: Dictionary = {}
+	for key: String in totals: out[key] = _share(weights, int(totals[key]), index)
+	return out
+
+## The same for the keys of a row without typed fields: a supply line, a regiment's `extra`.
 static func _quantities(out: Dictionary, old: Dictionary, weights: Array, index: int) -> void:
 	for key: String in old:
 		if key in ["supplies", "spoils", "plunder", "fee_milli", "buy_milli", "arrive_milli", "claim_milli", "skim_milli", "desert_rem", "deserters", "run_supply_rem", "inventory", "inventories"] or key.begins_with("m_") or key.ends_with("_milli"):
 			if old[key] is Dictionary:
-				var amounts: Dictionary = {}
-				for sub: String in old[key]: amounts[sub] = BattleRounds.apportion(weights, int(old[key][sub]))[index]
-				out[key] = amounts
+				out[key] = _shares(weights, old[key], index)
 			elif old[key] is int or old[key] is float:
-				out[key] = BattleRounds.apportion(weights, int(old[key]))[index]
+				out[key] = _share(weights, int(old[key]), index)
 
 ## The unit that was split keeps its cell and its record in the battle; its children stand by it,
 ## holding, until a cell is empty (BattleDeployment.lay_out).
@@ -483,7 +527,9 @@ static func _battle(state: GameState, battle: Dictionary, code: String, children
 	for child: String in children:
 		if child == code:
 			continue
-		Units.record(state, child)["living_hold_battle"] = int(battle["id"])
+		var held := Regiment.edit_of(state, child)
+		if held != null:
+			held.tie_part().living_hold_battle = int(battle["id"])
 		if battle.get("unit_formations", {}).has(code):
 			battle.unit_formations[child] = battle.unit_formations[code].duplicate(true)
 	for side: String in BattleSystem.SIDES:
@@ -494,24 +540,21 @@ static func _battle(state: GameState, battle: Dictionary, code: String, children
 
 static func _projects(repo: DataRepository, state: GameState, code: String, children: Array,
 		weights: Array[int], mapping: Dictionary) -> Variant:
-	for project: Dictionary in state.recruitment_projects.values():
-		if not RecruitmentSystem.is_open(project): continue
-		var codes: Array = project.get("unit_codes", [project.get("unit_code", "")])
-		if not code in codes: continue
-		var ids: Array = []
-		for id: String in project.get("cohort_ids", []): ids.append_array(mapping.get(id, [id]))
-		project.cohort_ids = ids
-		var gear: Dictionary = project.get("equipment_by_unit", {}).get(code, project.get("equipment", {}) if codes.size() == 1 else {})
-		var allocations: Dictionary = project.get("equipment_by_unit", {}).duplicate(true)
-		allocations.erase(code)
-		for child: String in children: allocations[child] = {}
-		for arm: String in gear:
-			if not repo.world_table("military", "unit_types").has(arm) or not ArmySplit.is_whole_count(gear[arm]):
-				return Msg.diag("military_reorganization.invalid_pending_paid_equipment", {"detail": code})
-			var amounts := BattleRounds.apportion(weights, int(gear[arm]))
-			for i: int in children.size(): allocations[children[i]][arm] = int(amounts[i])
-		project.equipment_by_unit = allocations
-		project.unit_codes = _expanded_codes(codes, code, children)
+	for paid: String in state.recruitment_projects:
+		var project := state.recruitment_projects[paid]
+		if not project.is_open() or not code in project.units(): continue
+		var ids: Array[String] = []
+		for id in project.cohort_ids: ids.append_array(mapping.get(id, [id]))
+		if not repo.world_table("military", "unit_types").has(project.quote.arm) or project.equipment_of(code) < 0:
+			return Msg.diag("military_reorganization.invalid_pending_paid_equipment", {"detail": code})
+		var amounts := BattleRounds.apportion(weights, project.equipment_of(code))
+		var equipment: Dictionary[String, int] = {}
+		for unit in project.units():
+			if unit != code: equipment[unit] = project.equipment_of(unit)
+		for i: int in children.size(): equipment[children[i]] = int(amounts[i])
+		var codes: Array[String] = []
+		codes.assign(_expanded_codes(project.units(), code, children))
+		RecruitmentProject.edit_of(state, paid).split(codes, ids, equipment)
 	return ""
 
 static func _expanded_codes(codes: Array, parent: String, children: Array) -> Array:

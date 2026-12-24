@@ -16,6 +16,7 @@ extends SceneTree
 ## state that meets its trigger, takes every answer from the same save, and plays three days and a month's end
 ## on. An EVENT line tells of an answer not offered, an effect that did not come, and a figure that stands
 ## otherwise a month later than the answer moved it; the last is for the reader to judge.
+## A purse that moved without a line that says why (Purses) is a rule broken too.
 ## Prints a RULE line for each rule broken, once while it stays broken, two lines a reign, the second its
 ## events as event>answer(month), then the orders the kernel never accepted (they were not exercised), and
 ## exits 1 when a reign failed. The same seed gives the same reign. A script error does not end a
@@ -40,6 +41,8 @@ var __accepted := {}  ## action code -> how often
 var __tried := {}
 var __people := {}  ## StateRules.people at the last look
 var __seen := {}  ## the rules broken at the last look
+var __purses := {}  ## what each purse held when its month began: its figure less its lines (Purses)
+var __purse_month := -1  ## the month they are of
 var __events: Array[String] = []  ## the reign's events, each with its answer and the month
 var __broken := 0  ## how many RULE lines the reign has printed
 
@@ -87,6 +90,7 @@ func __every_event(prefix: String) -> void:
 			print("%s: no month for %s" % [id, trigger])
 			continue
 		while kernel.state.tick < month:
+			__weigh_purses(kernel)   # the last ones weighed were another state's
 			__answer(kernel, random)
 			var said := __month(kernel, random)
 			if said != "":
@@ -105,7 +109,7 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 	__ask(kernel, &"adopt_state", [GameState.from_dict(save)])
 	var opened := [false]
 	__ask(kernel, &"fixture", [func(state: GameState) -> void:
-		state.pending_event = {}
+		state.pending_event = null
 		state.event_state["scheduled"] = []
 		EventRounds.stand(__repo, state, id)
 		opened[0] = EventRounds.meet(__repo, state, trigger) and EventRounds.meet(__repo, state, row["requires"])])
@@ -116,7 +120,7 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 	__ask(kernel, &"fixture", [func(state: GameState) -> void:
 		state.event_state["scheduled"] = [{"event_id": id, "due_tick": state.tick}]
 		kernel.engine.events.roll(state)])
-	if not kernel.state.pending_event.get("choices", []).any(func(c: Dictionary) -> bool: return c["choice_id"] == row["choice_id"]):
+	if kernel.state.pending_event == null or not kernel.state.pending_event.offers(row["choice_id"]):
 		__fault("%s is not offered" % what)
 		return
 	var brings := ConversationBeats.event_presenter(kernel.state, __repo)
@@ -124,11 +128,12 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 		__fault("%s: nobody brings it" % what)
 	__people = StateRules.people(kernel.state)
 	__seen = {}
+	__weigh_purses(kernel)
 	var done: OrderOutcome.OfEvent = __ask(kernel, &"apply_event_choice", [row["choice_id"]])
 	__look(kernel, what, false)
 	for op: String in EventRounds.unsaid(row["effects"], done.effects):
 		__fault("%s: nothing came of %s" % [what, op])
-	var next: Array = [kernel.state.pending_event.get("event_id", "")] + kernel.state.event_state["scheduled"].map(func(e: Dictionary) -> String: return "%s in %d" % [e["event_id"], int(e["due_tick"]) - kernel.state.tick])
+	var next: Array = [PendingEvent.id_of(kernel.state.pending_event)] + kernel.state.event_state["scheduled"].map(func(e: Dictionary) -> String: return "%s in %d" % [e["event_id"], int(e["due_tick"]) - kernel.state.tick])
 	var random := RandomOrders.new(__repo, 11)
 	for day in 3:
 		var said := __day(kernel, random, [])
@@ -164,11 +169,13 @@ func __play(reign: int, days: int, orders: int) -> String:
 	__events.clear()
 	__people = StateRules.people(kernel.state)
 	__seen = {}
+	__weigh_purses(kernel)
 	__broken = 0
 	__look(kernel, "the opening")
 	var said := ""
 	for month in int(__arg("--months", "0")):
 		__ask(kernel, &"fixture", [__mood.bind(random)])
+		__weigh_purses(kernel)
 		__answer(kernel, random)
 		said = __month(kernel, random)
 		if said != "":
@@ -219,10 +226,10 @@ func __ask(kernel: Kernel, kind: StringName, args: Array = []) -> Variant:
 
 ## Answers what waits in the council, and what each answer opens behind it.
 func __answer(kernel: Kernel, random: RandomOrders) -> void:
-	while not kernel.state.pending_event.is_empty():
-		var event: Dictionary = kernel.state.pending_event
-		var choice: String = random.of(event["choices"])["choice_id"]
-		__events.append("%s>%s(%d)" % [event["event_id"], choice, kernel.state.tick])
+	while kernel.state.pending_event != null:
+		var event := kernel.state.pending_event
+		var choice: String = (random.of(event.choices) as PendingEvent.Choice).choice_id
+		__events.append("%s>%s(%d)" % [event.event_id, choice, kernel.state.tick])
 		__ask(kernel, &"apply_event_choice", [choice])
 		__look(kernel, "the answer " + choice, false)
 
@@ -249,12 +256,12 @@ func __month(kernel: Kernel, random: RandomOrders) -> String:
 func __day(kernel: Kernel, random: RandomOrders, choices: Array[String], again := false) -> String:
 	var asked := 0
 	while asked < 100:
-		var out: Dictionary = __ask(kernel, &"advance_day")
-		if out["status"] == "complete":
+		var out: DayReply = __ask(kernel, &"advance_day")
+		if out.status == Progress.COMPLETE:
 			return ""
-		if out["status"] != "blocked":
-			return "the day ended as %s" % out
-		var decision: Dictionary = out["decision"]
+		if out.status != Progress.BLOCKED:
+			return "the day ended as %s: %s" % [out.status, out.error]
+		var decision := out.decision
 		if not again:
 			choices.append(random.of(decision["choices"]))
 		elif asked >= choices.size():
@@ -358,3 +365,25 @@ func __look(kernel: Kernel, after: String, settled := true) -> void:
 			print("  RULE day %d after %s: %s" % [kernel.state.absolute_day(), after.left(220), line.left(420)])
 	__seen = now
 	__people = StateRules.people(kernel.state)
+	__audit_purses(kernel, after)
+
+
+func __weigh_purses(kernel: Kernel) -> void:
+	__purse_month = kernel.state.tick
+	for purse in Purses.ALL:
+		var month: PurseMonth = kernel.state.purse_month.get(purse)
+		__purses[purse] = float(kernel.state.metrics[purse]) - (month.moved() if month != null else 0.0)
+
+
+## Every purse when its month began, plus its lines, is the purse now.
+func __audit_purses(kernel: Kernel, after: String) -> void:
+	var was := __purses.duplicate()
+	if kernel.state.tick == __purse_month + 1 and kernel.current_report != null:
+		for purse: String in kernel.current_report.purses:
+			was[purse] = float(was[purse]) + kernel.current_report.purses[purse].moved()
+	__weigh_purses(kernel)
+	for purse: String in was:
+		if absf(float(was[purse]) - float(__purses[purse])) > 0.01:
+			__broken += 1
+			print("  RULE day %d after %s: %s moved by %.2f without a line" % [kernel.state.absolute_day(), after.left(220),
+				purse, float(__purses[purse]) - float(was[purse])])

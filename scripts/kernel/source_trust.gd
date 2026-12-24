@@ -18,18 +18,15 @@ static func key(speaker: String, listener: String) -> String:
 static func derive(data: DataRepository, state: GameState, speaker: String,
 		listener: String) -> float:
 	var base := data.bal("source_trust_default")
-	var edge := RelationshipGraph.edge(state, listener, speaker)
-	if edge.is_empty():
-		return base
-	return clampf(base + float(edge["sentiment"]) / 2.0, 0.0, 100.0)
+	return clampf(base + RelationshipGraph.feeling(state, listener, speaker) / 2.0, 0.0, 100.0)
 
 ## Seeds every derived pair. Optional — get_trust derives on demand — but a
 ## campaign calls it so the opening values are visible in the save.
 static func init_from_relationships(data: DataRepository, state: GameState) -> Dictionary:
 	var out: Dictionary = {}
-	for e in state.relationships:
-		var speaker := String(e["to"])
-		var listener := String(e["from"])
+	for tie in state.relationships:
+		var speaker := tie.to
+		var listener := tie.from
 		out[key(speaker, listener)] = {
 			"value": derive(data, state, speaker, listener), "log": [],
 		}

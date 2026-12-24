@@ -8,8 +8,8 @@ func _court() -> GameRoot:
 	session.run(&"next_tick")
 	# the opening event waits on the table and holds the clock:
 	# answer it, so these tests measure the LEDGER's own hold
-	if not session.kernel.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	if session.kernel.state.pending_event != null:
+		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -230,7 +230,7 @@ func test_a_strand_opens_its_links_card() -> void:
 		m.opinion = 50)
 	session.fixture(func(s: GameState) -> void: s.metrics["strategic"] = 1000000.0)
 	for c in session.kernel.state.regiments.keys():
-		session.fixture(func(s: GameState) -> void: s.regiments[c]["supplies"] = 0)
+		session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, c).supplies = 0)
 	# the supply lines are the regiments' own now: the first land regiment
 	# runs one
 	var codes: Array = session.kernel.state.regiments.keys()

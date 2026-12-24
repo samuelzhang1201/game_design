@@ -70,14 +70,14 @@ func _init() -> void:
 		var engine := TickEngine.new(repo)
 		for t in ticks:
 			for d in Calendar.DAYS_PER_TICK - 1:
-				if _play_day(repo, engine, state)["status"] != "complete":
+				if _play_day(repo, engine, state).status != Progress.COMPLETE:
 					return
 			var monthly := _play_day(repo, engine, state, true)
 			if monthly["status"] != "complete":
 				return
 			var rep: TickReport = monthly["report"]
-			if not rep.event.is_empty():
-				state.pending_event = {}  # nobody is at the table to answer it
+			if rep.event != null:
+				state.pending_event = null  # nobody is at the table to answer it
 			var purses_held := 0
 			for family: String in state.houses:
 				purses_held += HouseContract.purse_of(state, family)
@@ -93,18 +93,20 @@ func _init() -> void:
 ## answered as the commander would (Play.unattended_choice), and a battle's
 ## decision is the commander's own (BattleEvents.commander_choice).
 ## A day that does not complete is printed and ends the run with exit code 1.
-func _play_day(repo: DataRepository, engine: TickEngine, state: GameState, month_end := false) -> Dictionary:
+func _play_day(repo: DataRepository, engine: TickEngine, state: GameState, month_end := false) -> TickEngine.Day:
 	var out := engine.resolve_day(state, month_end)
-	while out["status"] == "blocked":
-		var decision: Dictionary = out["decision"]
+	while out.status == Progress.BLOCKED:
+		var decision := out.decision
 		var token := String(decision["token"])
 		var choice := Play.unattended_choice(repo, state, decision)
 		if choice == "":
 			choice = BattleEvents.commander_choice(repo, state, state.battle_events.get(token, {}))
-		out = engine.resolve_decision(state, token, choice)
-		if out["status"] == "accepted":
-			out = engine.resolve_day(state, month_end)
-	if out["status"] != "complete":
-		print("Day stopped: ", out)
+		var answered := engine.resolve_decision(state, token, choice)
+		if answered.status != DecisionReply.ACCEPTED:
+			print("Answer not taken: ", answered.status, " ", answered.error)
+			break
+		out = engine.resolve_day(state, month_end)
+	if out.status != Progress.COMPLETE:
+		print("Day stopped: ", out.status, " ", out.error)
 		quit(1)
 	return out

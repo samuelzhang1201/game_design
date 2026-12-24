@@ -10,8 +10,7 @@ static func of(repo: DataRepository, state: GameState) -> Array:
 			repo.world_table("society", "cultures"), repo.world_table("society", "religions"), repo.world_table("society", "zones"),
 			state.army_roster]:
 		for row: Dictionary in rows.values():
-			for col: String in ["label", "full_name"]:
-				out[String(row.get(col, "")).to_lower()] = true
+			out[String(row.get("label", "")).to_lower()] = true
 	for family: String in repo.house_bindings.values():
 		out[family.to_lower()] = true
 	for c: Character in state.characters.values():

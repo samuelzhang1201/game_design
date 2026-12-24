@@ -42,8 +42,8 @@ func _field(gap_m := 3000) -> Dictionary:
 	var foe := String(state.foes.keys()[0])
 	var own := ""
 	for code: String in state.regiments:
-		if Vector2(int(state.regiments[code]["x_m"]), int(state.regiments[code]["y_m"])).distance_to(
-				Vector2(int(state.foes[foe]["x_m"]), int(state.foes[foe]["y_m"]))) < 2000:
+		if Vector2(state.regiments[code].x_m, state.regiments[code].y_m).distance_to(
+				Vector2(state.foes[foe].x_m, state.foes[foe].y_m)) < 2000:
 			own = code
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	state.day += 1
@@ -266,10 +266,10 @@ func test_the_fate_is_shown() -> void:
 		var anim := Map3DUnits.find_anim(lost)
 		var skeleton := Map3DLocomotionPolicy.skeleton(anim)
 		var bones := Map3DRiderFall.rider(f["repo"], skeleton)
-		assert_false(bones.is_empty(), "the champion's rider and horse are separate bones")
+		assert_not_null(bones, "the champion's rider and horse are separate bones")
 		# the rider's seat and the horse's saddle, high over the figure's feet
-		var heights := func() -> Vector2: return Vector2(skeleton.get_bone_global_pose(bones["roots"][0]).origin.y,
-			skeleton.get_bone_global_pose(int(bones["saddle"])).origin.y)
+		var heights := func() -> Vector2: return Vector2(skeleton.get_bone_global_pose(bones.roots[0]).origin.y,
+			skeleton.get_bone_global_pose(bones.saddle).origin.y)
 		var first: Vector2 = heights.call()
 		var reach := 3.0 * 2.0 * _half(won.global_basis.get_scale().x).y  # three horse lengths
 		var seen: Array = []

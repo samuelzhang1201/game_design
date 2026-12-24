@@ -11,6 +11,29 @@ extends Node3D
 const NAME := "Commander"
 const PICK_TOP := &"commander_pick_top"  ## on his meshes: the height (mesh metres) a click's ray tests him to
 
+
+## What he plays in one situation: its row (map3d_animation.csv) and the clip that is on his player.
+class Clip:
+	var action := ""
+	var blend_s := 0.0
+	var played := ""  ## the clip's name on the player; "" when it has none
+
+	func _init(row: Dictionary, anim: AnimationPlayer) -> void:
+		action = String(row.get("action", ""))
+		blend_s = float(row.get("blend_s", 0.0))
+		played = Map3DAnimator.clip_named(anim, action)
+
+
+## Where a rider stood and the way he was turned, in the world.
+class Stand:
+	var at := Vector2.ZERO  ## XZ
+	var yaw := 0.0
+
+	func _init(p_at: Vector2, p_yaw: float) -> void:
+		at = p_at
+		yaw = p_yaw
+
+
 var _repo: DataRepository
 var _ctx: Map3DContext
 var _cam: Map3DCameraView  ## the view his scale follows (Map3DLayerUnits.cam)
@@ -25,7 +48,7 @@ var _height := 1.0  ## his model box's height, banner tip included
 var _stood: Array = []  ## what he was last stood from
 var _rest: Array = []  ## what he last stood by outside a battle: while it is the same nothing is worked out
 var _seen := false  ## his piece's players ran when he was last stood
-var _clips: Dictionary = {}  ## situation -> {action, blend_s, clip}: his row and its clip on the player
+var _clips: Dictionary[String, Clip] = {}  ## by situation
 var _turn := 0.0  ## radians a second he turns on a ride (the Units node's turn_deg_per_s)
 var _at := Vector2.ZERO  ## where he is drawn, in his piece's flat frame (x, z)
 var _yaw := 0.0  ## the way he is turned there
@@ -38,7 +61,7 @@ var _pace := 0.0  ## that gait's own pace, model metres a second
 var _drawn := false  ## he stands somewhere: a new place is RIDDEN to, never appeared at
 var _sized: Array = []  ## the scales `_at` was measured in
 var _state: GameState  ## the state he last stood under: a swapped one (a loaded save) rides nobody
-var _from: Array = []  ## [world xz, world yaw] of the rider of the piece this one replaced
+var _from: Stand  ## where the rider of the piece this one replaced stood; null once he rides on from there
 var _joining := false  ## he is riding to his block for the first time, and it is still walking to its own place
 var _anchor := Vector2.ZERO  ## where his battle block's root stood, world xz
 var _men: Dictionary[int, Vector2] = {}  ## where his block's men stood when he last did (_stands_of)
@@ -138,7 +161,7 @@ static func sync(repo: DataRepository, piece: Map3DPiece, reg: Dictionary, flags
 		for old: Node in layer.get_children():
 			var was := old.get_node_or_null(NAME) as Map3DCommanderRider if old.is_queued_for_deletion() else null
 			if was != null and was._drawn and was._code == String(reg.get("regiment_code", "")) and was.is_visible_in_tree():
-				rider._from = [Vector2(was.global_position.x, was.global_position.z), was.global_rotation.y]
+				rider._from = Stand.new(Vector2(was.global_position.x, was.global_position.z), was.global_rotation.y)
 				rider._state = was._state
 	rider._repo = repo
 	rider._ctx = layer.ctx
@@ -179,7 +202,7 @@ func stand(delta := 0.0) -> void:
 		_moving = false
 		_keeping = false
 		_hurry = false
-		_from = []
+		_from = null
 		return
 	var battle := _piece.in_battle()
 	var st := _game.state()
@@ -197,7 +220,7 @@ func stand(delta := 0.0) -> void:
 	if st != _state:  # a swapped state (a loaded save): he stands where he belongs at once
 		_state = st
 		_drawn = false
-		_from = []
+		_from = null
 	# a battle block whose figures walk to their points: he comes in
 	# with them, at their gait — the gallop where his unit's arm gallops in, else the walk
 	visible = not battle or not _piece.battle.groups.is_empty()
@@ -207,7 +230,7 @@ func stand(delta := 0.0) -> void:
 		_moving = false
 		_keeping = false
 		_hurry = false
-		_from = []  # not drawn in between: no ride from where the old piece's rider stood
+		_from = null  # not drawn in between: no ride from where the old piece's rider stood
 	else:
 		var k := _scale_m(battle)
 		var root_k := root.transform.basis.get_scale().x
@@ -260,12 +283,12 @@ func riding() -> bool:
 ## Where the ground under him is kept clear (Map3DUnitGround.boxes), world XZ: where he stands;
 ## on the frame his piece is rebuilt, before he is seated and seen, where the rider he replaces
 ## stood, so the crown he stands on never shows for that frame; [] when he is not drawn.
-func clear_at() -> Array:
+func clear_at() -> Array[Vector2]:
 	if is_visible_in_tree():
 		return [Vector2(global_position.x, global_position.z)]
 	var root := get_parent() as Node3D
-	if not _from.is_empty() and root != null and root.is_visible_in_tree():
-		return [_from[0]]
+	if _from != null and root != null and root.is_visible_in_tree():
+		return [_from.at]
 	return []
 
 
@@ -329,13 +352,13 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 			goal += face * length + across * (_piece.battle.aside * (wide + side) - goal.dot(across))
 		var there := rear_of(stands, tails, face) - behind
 		var coming := there.dot(face) < goal.dot(face)  # his men walk back toward him
-		_joining = _piece.battle.marching and (_joining or not _from.is_empty()) \
-			and (coming or not _from.is_empty() or not _route.is_empty() or _at.distance_to(goal) > length)
+		_joining = _piece.battle.marching and (_joining or _from != null) \
+			and (coming or _from != null or not _route.is_empty() or _at.distance_to(goal) > length)
 		if _joining and coming:
 			goal = there  # he rides to where they will stand, not under their feet
 	var goal_yaw := Map3DUnits.facing_yaw(look)
 	var before := _at
-	var carried := _drawn and battle and _from.is_empty() and not _joining and _route.is_empty() and _piece.battle.marching
+	var carried := _drawn and battle and _from == null and not _joining and _route.is_empty() and _piece.battle.marching
 	if carried:  # his block walks with him at his place: he goes with it, step for step, turned as his men are
 		var step := _step_of(_piece.battle.groups)
 		# and a share of each step the nearer to it, when the rear rank walks faster or slower than the rest
@@ -345,13 +368,13 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	_men.clear()
 	if battle:
 		_men = _stands_of(_piece.battle.groups)
-	if not _from.is_empty():  # handed over by the rider of the piece this one replaced
-		var stood := root.global_transform.affine_inverse() * Vector3(_from[0].x, root.global_position.y, _from[0].y)
+	if _from != null:  # handed over by the rider of the piece this one replaced
+		var stood := root.global_transform.affine_inverse() * Vector3(_from.at.x, root.global_position.y, _from.at.y)
 		_at = Vector2(stood.x, stood.z)
-		_yaw = float(_from[1]) - root.global_rotation.y
+		_yaw = _from.yaw - root.global_rotation.y
 		_route = PackedVector2Array()
 		_drawn = true
-		_from = []
+		_from = null
 	var far := not _drawn
 	if _drawn and not carried and (_at if _route.is_empty() else _route[-1]).distance_to(goal) > 0.001 * length \
 			and (not _route.is_empty() or _keeping or _at.distance_to(goal) >= _repo.bal("map3d_commander_ride_min") * length):
@@ -452,21 +475,24 @@ func _stand_in() -> float:
 	return left
 
 
-## The length of his clip for `situation` (map3d_animation.csv), seconds (0 with none).
-func _clip_s(situation: String) -> float:
+## His clip for `situation`.
+func _clip_of(situation: String) -> Clip:
 	if not _clips.has(situation):  # looked up once, not every frame
-		var row := Map3DAnimator.row_of(_repo.map3d_animation, situation)
-		_clips[situation] = {"action": String(row.get("action", "")), "blend_s": float(row.get("blend_s", 0.0)),
-			"clip": Map3DAnimator.clip_named(_anim, String(row.get("action", "")))}
-	var clip: String = _clips[situation]["clip"]
-	return _anim.get_animation(clip).length if clip != "" else 0.0
+		_clips[situation] = Clip.new(Map3DAnimator.row_of(_repo.map3d_animation, situation), _anim)
+	return _clips[situation]
+
+
+## The length of his clip for `situation`, seconds (0 with none).
+func _clip_s(situation: String) -> float:
+	var clip := _clip_of(situation)
+	return _anim.get_animation(clip.played).length if clip.played != "" else 0.0
 
 
 ## Plays his clip for `situation` at `rate`, from his own hashed phase of it.
 func _play(situation: String, rate: float) -> void:
 	if _clip_s(situation) <= 0.0:
 		return
-	var c: Dictionary = _clips[situation]
-	if _anim.current_animation != c["clip"]:
-		Map3DAnimator.play_from(_anim, c["clip"], float(c["blend_s"]), Map3DMarchLag.unit(_code + "|commander|" + String(c["action"])))
+	var clip := _clip_of(situation)
+	if _anim.current_animation != clip.played:
+		Map3DAnimator.play_from(_anim, clip.played, clip.blend_s, Map3DMarchLag.unit(_code + "|commander|" + clip.action))
 	_anim.speed_scale = rate

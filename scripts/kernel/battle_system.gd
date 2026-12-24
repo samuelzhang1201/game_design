@@ -25,7 +25,8 @@ const SIDES := ["att", "def"]
 ## The stance a regiment fights in today (ArmySystem.STANCE_DEFAULT when its
 ## state names none — an old save's, or a foe's the AI never set).
 static func stance_of(state: GameState, code: String) -> String:
-	return String(Units.record(state, code).get("stance", ArmySystem.STANCE_DEFAULT))
+	var r := Units.record(state, code)
+	return r.stance if r != null and r.holds("stance") else ArmySystem.STANCE_DEFAULT
 
 
 ## The battle stance of one of the CROWN's regiments in words, for its card
@@ -37,10 +38,10 @@ static func stance_words(repo: DataRepository, state: GameState, code: String) -
 	if state == null or not state.regiments.has(code):
 		return ""
 	var now: Variant = DataRepository.authored(stance_row(repo, stance_of(state, code)), "label")
-	var e: Dictionary = state.regiments[code]
-	if not e.has("stance_next") or String(e["stance_next"]) == stance_of(state, code):
+	var e: Regiment = state.regiments[code]
+	if not e.holds("stance_next") or e.stance_next == stance_of(state, code):
 		return now
-	var next := String(e["stance_next"])
+	var next := e.stance_next
 	return Msg.make("battle.stance_next", {"stance_now": now, "stance_next": DataRepository.authored(stance_row(repo, next), "label")})
 
 
@@ -82,6 +83,17 @@ static func battle_by_id(state: GameState, id: int) -> Dictionary:
 	return {}
 
 
+## The battle a caller is about to write, {} when none. A writer takes it here or from edit_all;
+## a reader takes battle_of or battle_by_id.
+static func edit_by_id(state: GameState, id: int) -> Dictionary:
+	return battle_by_id(state, id)
+
+
+## Every battle, in their order, for a caller that writes them.
+static func edit_all(state: GameState) -> Array:
+	return state.battles
+
+
 ## {town, place_x_m, place_y_m} of a battle, or of its record once it is over; {}
 ## when neither is left. For a day whose events carry no place (a join, a duel).
 static func place_of(state: GameState, id: int) -> Dictionary:
@@ -93,29 +105,42 @@ static func place_of(state: GameState, id: int) -> Dictionary:
 	return {"town": String(battle.get("town", "")), "place_x_m": int(battle.place_x_m), "place_y_m": int(battle.place_y_m)}
 
 
-static func step_battle(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
+## One step of a battle, with what happened in it.
+class Step:
+	extends Progress
+
 	var events: Array = []
-	var battle := battle_by_id(state, battle_id)
+
+
+	static func stopped(why: Variant) -> Step:
+		var step := Step.new(Progress.FAILED)
+		step.error = why
+		return step
+
+
+static func step_battle(repo: DataRepository, state: GameState, battle_id: int) -> Step:
+	var events: Array = []
+	var battle := edit_by_id(state, battle_id)
 	if not battle.is_empty():
 		if not battle.has("pending_round") and not battle.has("cells_version"):
 			var admission := MilitaryReorganization.reconcile(repo, state)
 			if admission.status == "error":
-				return {"status": "error", "error": admission.error, "events": []}
+				return Step.stopped(admission.error)
 			if admission.status == "deferred":
-				return {"status": "complete", "events": []}
-			battle = battle_by_id(state, battle_id)
+				return Step.new()
+			battle = edit_by_id(state, battle_id)
 		var had_commanders := battle.has("commanders")
 		var previous: Dictionary = battle.get("commanders", {}).duplicate(true)
 		var leadership := BattleCommand.update_battle(repo, state, battle)
 		if leadership.has("error"):
-			return {"status": "error", "error": leadership["error"], "events": []}
+			return Step.stopped(leadership["error"])
 		var result := fight(repo, state, battle, events)
 		if result.has("error"):
 			if had_commanders:
 				battle["commanders"] = previous
 			else:
 				battle.erase("commanders")
-			return {"status": "error", "error": result["error"], "events": []}
+			return Step.stopped(result["error"])
 		if not bool(result["ended"]):
 			BattleReport.note(battle, events)
 		var out_of_it: Array = events.reduce(func(codes: Array, event: Dictionary) -> Array:
@@ -124,7 +149,9 @@ static func step_battle(repo: DataRepository, state: GameState, battle_id: int) 
 			state.battles = state.battles.filter(func(b: Dictionary) -> bool: return int(b["id"]) != int(battle["id"]))
 			out_of_it.append_array(battle["att"] + battle["def"])
 		ArmyGround.open_out(repo, state, out_of_it)
-	return {"status": "complete", "events": events}
+	var step := Step.new()
+	step.events = events
+	return step
 
 
 static func finish_day(_repo: DataRepository, state: GameState) -> void:
@@ -141,10 +168,10 @@ static func settle_day(repo: DataRepository, state: GameState) -> Array:
 	order.sort()
 	for id: int in order:
 		var result := step_battle(repo, state, id)
-		if result["status"] != "complete":
-			events.append({"kind": "error", "battle_id": id, "reason": result.get("error", Msg.diag("battle_system.battle_incomplete", {"battle_id": id}))})
+		if not result.is_ok():
+			events.append({"kind": "error", "battle_id": id, "reason": result.error})
 			return events
-		events.append_array(result["events"])
+		events.append_array(result.events)
 	finish_day(repo, state)
 	return events
 
@@ -153,11 +180,11 @@ static func settle_day(repo: DataRepository, state: GameState) -> Array:
 ## — at the end of the day's battles, so it fights from the next day.
 static func settle_stances(state: GameState) -> void:
 	for table: Dictionary in [state.regiments, state.foes]:
-		for code: Variant in table:
-			var e: Dictionary = table[code]
-			if e.has("stance_next"):
-				e["stance"] = String(e["stance_next"])
-				e.erase("stance_next")
+		for code: String in table:
+			if (table[code] as Regiment).holds("stance_next"):
+				var e := Regiment.edit_of(state, code)
+				e.stance = e.stance_next
+				e.unset("stance_next")
 
 
 ## The battle's place in words, for the reasons and the report: `b` is a
@@ -184,7 +211,7 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 			for code: String in b[side]:
 				BattleTaskSystem.note_interception(repo, state, b, code)
 	for side: String in SIDES:
-		b[side] = (b[side] as Array).filter(func(c: String) -> bool: return not Units.record(state, c).is_empty())
+		b[side] = (b[side] as Array).filter(func(c: String) -> bool: return Units.record(state, c) != null)
 	var custody := settle_defeated_holders(repo, state, b)
 	if custody.has("error"):
 		return custody
@@ -324,8 +351,8 @@ static func __finish_round(repo: DataRepository, state: GameState, b: Dictionary
 	if custody.has("error"):
 		return custody
 	for cost: Dictionary in pending["costs"]:
-		var entry := Units.record(state, String(cost["code"]))
-		entry["supplies"] = maxi(0, int(entry["supplies"]) - int(cost["supplies"]))
+		var entry := Regiment.edit_of(state, String(cost["code"]))
+		entry.supplies = maxi(0, entry.supplies - int(cost["supplies"]))
 	for code: String in pending.get("unit_actions", {}):
 		var action: Dictionary = pending["unit_actions"][code]
 		if action["kind"] == "attack" and action["task_id"] != "":
@@ -464,12 +491,13 @@ static func __quiet_day_ends(repo: DataRepository, state: GameState, b: Dictiona
 		return false
 	for side: String in SIDES:
 		for code: String in b[side]:
-			var entry := Units.record(state, code)
 			if not BattleEngagement.leaving(state, b, code):
 				continue
-			entry.erase("battle_retreat")
-			entry.erase("withdrawal_cause")
-			entry["let_go"] = (b["def" if side == "att" else "att"] as Array).duplicate()
+			var entry := Regiment.edit_of(state, code)
+			if entry != null:
+				entry.tie_part().unset("battle_retreat")
+				entry.tie_part().unset("withdrawal_cause")
+				entry.tie_part().let_go = (b["def" if side == "att" else "att"] as Array).duplicate()
 			BattleReport.leave(state, b, code)
 			left.append({"code": code, "side": side, "why": "withdrawn"})
 	close(repo, state, b, "withdrawn", events, left)

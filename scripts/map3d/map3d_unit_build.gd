@@ -39,8 +39,8 @@ var leaving: Array[Map3DRally.Leaver] = []  ## men of units drawn no more, walki
 ## What the drawn set reads: the state, its day, its regiments (orders, stances, fronts), foes, sightings, the tactics weighed, DEV MODE.
 static func roster_key(ctx: Map3DContext, game: Map3DGameView) -> Array:
 	var st := game.state()  # native hashes see same-day edits; worked out once a kernel revision (Map3DGameView.per_revision)
-	return [st, game.per_revision(&"units", func() -> Array: return [st.absolute_day(), st.regiments.hash(), st.foes.hash(),
-		st.sightings.hash(), st.army_roster.hash(), st.military_rosters.hash(), StateRecord.revision_of(st.military_rosters),
+	return [st, game.per_revision(&"units", func() -> Array: return [st.absolute_day(), StateRecord.revision_of(st.regiments), StateRecord.revision_of(st.foes),
+		st.sightings.hash(), StateRecord.revision_of(st.sightings), st.army_roster.hash(), st.military_rosters.hash(), StateRecord.revision_of(st.military_rosters),
 		st.military_cohorts.hash(), st.battles.hash(), st.province_owner.hash(), st.manor_owner.hash(), st.ai_hosts.hash(), StateRecord.revision_of(st.ai_hosts)]),
 		ctx.repo.bal("battle_group_size"), game.weighed, game.dev] if st != null else [null, game.dev]
 
@@ -80,7 +80,7 @@ func _cut(ctx: Map3DContext, game: Map3DGameView) -> void:
 		if pieces.has(key) and pieces[key].build.figures != men:
 			drop(key)
 		if not pieces.has(key) and build(ctx, key, Units.row(ctx.repo, Sighting.model_unit(
-				game.state(), g), game.state()), men) != null:
+				game.state(), String(g["kind"]), String(g["code"])), game.state()), men) != null:
 			Map3DCourierRide.fade((pieces[key] as Map3DPiece).build.node, ghost_alpha)
 			var ghost := Map3DAnimator.row_of(ctx.repo.map3d_animation, Map3DSituations.GHOST_STANDING)
 			Map3DUnitAction.play_row(ctx.repo, key, pieces[key], String(ghost["action"]), float(ghost["blend_s"]))
@@ -145,7 +145,7 @@ func part(ctx: Map3DContext, game: Map3DGameView, code: String) -> void:
 	var piece: Map3DPiece = pieces[code]
 	if same_state and piece.in_battle() and piece.build.node.visible:
 		var held := Units.record(game.state(), code)
-		Map3DRally.leave(parent, leaving, piece, code, held.is_empty() or not bool(held.get("captured", false))
+		Map3DRally.leave(parent, leaving, piece, code, held == null or not held.tie_read().captured
 			and ArmySystem.fit_count(ctx.repo, game.state(), code) == 0, ctx.repo, duels)
 	drop(code)
 

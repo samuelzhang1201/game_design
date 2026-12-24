@@ -2,23 +2,40 @@ class_name BattleEvents
 extends RefCounted
 ## Kernel journal, never a view model. Empty event_id is a saved no-event day.
 
-static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
+## A battle's event of the day; `event` once it is answered.
+class Offer:
+	extends Progress
+
+	var event := {}
+
+
+## The king's or a commander's choice; `receipt` says what it did.
+class Reply:
+	extends DecisionReply
+
+	var receipt := {}
+
+
+
+static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Offer:
 	var event := _offer_record(repo, state, battle_id)
 	if event.is_empty():
-		return {"status": "none"}
+		return Offer.new(Progress.NONE)
 	if event.get("selected", "") == "" and event.authority == "commander":
 		var choice := commander_choice(repo, state, event)
 		var result := choose(repo, state, String(event.token), choice)
-		if result.status != "accepted":
-			return {"status": "none"}
+		if result.status != DecisionReply.ACCEPTED:
+			return Offer.new(Progress.NONE)
 		event = state.battle_events[event.token].duplicate(true)
 	if event.get("selected", "") == "":
-		return {"status": "blocked", "decision": event}
-	return {"status": "resolved", "event": event}
+		return Offer.new(Progress.BLOCKED, event)
+	var told := Offer.new()
+	told.event = event
+	return told
 
 
 static func _offer_record(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
-	var battle := BattleSystem.battle_by_id(state, battle_id)
+	var battle := BattleSystem.edit_by_id(state, battle_id)
 	if battle.is_empty():
 		return {}
 	# A local unresolved offer survives a new day and the king's departure.
@@ -80,7 +97,7 @@ static func _offer_record(repo: DataRepository, state: GameState, battle_id: int
 			battle.event_checks[str(state.absolute_day())]["event_id"] = row.event_id
 			break
 		cursor += band
-	record["known_context"] = {"morale": int(state.regiments[record.unit].morale), "observations": state.sightings.duplicate(true)}
+	record["known_context"] = {"morale": state.regiments[record.unit].morale, "observations": StateRecord.save_table(state.sightings)}
 	record["authority"] = "king" if KingSystem.present(repo, state, battle_id) else "commander"
 	record["commander_id"] = UnitRoster.commander_of(state, record.unit)
 	record["choices"] = []
@@ -119,7 +136,7 @@ static func choices_for(repo: DataRepository, state: GameState, event: Dictionar
 	var battle := BattleSystem.battle_by_id(state, int(event.get("battle_id", -1)))
 	var unit := String(event.get("unit", ""))
 	var target_present: bool = not battle.is_empty() and unit in battle.get(String(event.get("side", "")), []) \
-		and state.regiments.has(unit) and not bool(state.regiments[unit].get("captured", false))
+		and state.regiments.has(unit) and not state.regiments[unit].tie_read().captured
 	for row: Dictionary in repo.battle_event_choices:
 		if row.event_id != event.get("event_id", ""):
 			continue
@@ -162,36 +179,38 @@ static func choice_label(repo: DataRepository, event_id: String, choice: String)
 	return choice
 
 
-static func choose(repo: DataRepository, state: GameState, token: String, choice: String) -> Dictionary:
+static func choose(repo: DataRepository, state: GameState, token: String, choice: String) -> Reply:
 	if not state.battle_events.has(token) or state.battle_events[token].get("event_id", "") == "":
-		return {"status": "stale"}
+		return Reply.new(DecisionReply.STALE)
 	var event: Dictionary = state.battle_events[token]
 	if event.get("selected", "") != "":
-		return {"status": "duplicate", "receipt": event.get("receipt", {}).duplicate(true)}
+		var again := Reply.new(DecisionReply.DUPLICATE)
+		again.receipt = event.get("receipt", {}).duplicate(true)
+		return again
 	var legal := false
 	for option: Dictionary in choices_for(repo, state, event):
 		if option.id == choice:
 			if not option.legal:
-				return {"status": "invalid", "reason": option.reason}
+				return Reply.new(DecisionReply.INVALID, option.reason)
 			legal = true
 	if not legal:
-		return {"status": "invalid", "reason": Msg.make("battle.choice.not_this_event")}
+		return Reply.new(DecisionReply.INVALID, Msg.make("battle.choice.not_this_event"))
 	var row: Dictionary = {}
 	for candidate: Dictionary in repo.battle_event_choices:
 		if candidate.event_id == event.event_id and candidate.choice_id == choice:
 			row = candidate
-	var battle := BattleSystem.battle_by_id(state, int(event.battle_id))
+	var battle := BattleSystem.edit_by_id(state, int(event.battle_id))
 	var effects: Array = []
 	var reason: Variant = DataRepository.authored(row, "reason")
 	if int(row.gold) > 0:
-		state.metrics.treasury -= int(row.gold)
+		Purses.move(state, "treasury", -int(row.gold), reason, true)
 		effects.append({"metric": "treasury", "delta": -int(row.gold), "reason": reason})
 	var unit := String(event.unit)
-	var entry: Dictionary = state.regiments.get(unit, {})
 	if int(row.morale) != 0:
-		var before := int(entry.morale)
+		var entry := Regiment.edit_of(state, unit)
+		var before := entry.morale
 		entry.morale = clampi(before + int(row.morale), 0, 100)
-		effects.append({"unit": unit, "metric": "morale", "delta": int(entry.morale) - before, "reason": reason})
+		effects.append({"unit": unit, "metric": "morale", "delta": entry.morale - before, "reason": reason})
 	if int(row.power_permille) != 1000 or row.effect == "charge":
 		if not battle.has("event_modifiers"):
 			battle["event_modifiers"] = []
@@ -210,7 +229,9 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 			event["reason"] = Msg.make("battle.reason.commander_chose", chose)
 	event["received_day"] = state.absolute_day() if event.authority == "king" else -1
 	event["receipt"] = {"choice": choice, "reason": event.reason, "effects": effects, "day": state.absolute_day()}
-	return {"status": "accepted", "receipt": event.receipt.duplicate(true)}
+	var reply := Reply.new()
+	reply.receipt = event.receipt.duplicate(true)
+	return reply
 
 
 ## Scores use the affected unit's real commander and own observable conditions only.
@@ -253,18 +274,18 @@ static func _trigger(repo: DataRepository, state: GameState, battle: Dictionary,
 			if not state.regiments.has(code) or ArmySystem.fit_count(repo, state, code) <= 0 \
 					or battle.get("broken", {}).has(code):   # nobody leads a unit that broke
 				continue
-			var entry: Dictionary = state.regiments[code]
+			var entry: Regiment = state.regiments[code]
 			var matches := false
 			match String(row.trigger):
 				"flank":
-					matches = int(entry.morale) <= int(row.threshold) or bool(BattleFormation.context(repo, state, battle, side).flanked)
+					matches = entry.morale <= int(row.threshold) or bool(BattleFormation.context(repo, state, battle, side).flanked)
 				"nobles":
 					matches = int(battle.get("rounds", 0)) > 0 and __horse_in_line(repo, state, battle, code) \
 						and int(MilitaryQuality.profile(repo, state, code).fit_by_identity.noble) >= int(row.threshold)
 				"reinforcements":
 					matches = code in battle.get("event_reinforcements", []) and not code in battle.get("event_reinforcements_consumed", [])
 				"wounded":
-					matches = BattleOrders.kind(battle, side) == "retreat" and ArmySystem.wounded_count(repo, state, code) >= int(row.threshold) and String(entry.get("order", "")) == "march" and not ArmyRoute.path_of(entry).is_empty()
+					matches = BattleOrders.kind(battle, side) == "retreat" and ArmySystem.wounded_count(repo, state, code) >= int(row.threshold) and entry.order == "march" and not ArmyRoute.path_of(entry).is_empty()
 				"supplies":
 					matches = not _food_source(repo, state, battle, side, code).is_empty()
 				"tunnel":
@@ -354,15 +375,17 @@ static func _apply_special(repo: DataRepository, state: GameState, battle: Dicti
 			if row.effect == "collect":
 				var reg := Units.row(repo, unit, state)
 				var capacity := ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, state))
-				taken = mini(taken, maxi(0, capacity - int(state.regiments[unit].supplies)))
-				state.regiments[unit].supplies = int(state.regiments[unit].supplies) + taken
+				taken = mini(taken, maxi(0, capacity - state.regiments[unit].supplies))
+				var held := Regiment.edit_of(state, unit)
+				held.supplies += taken
 			cache.amount = int(cache.amount) - taken
 			effects.append({"unit": unit, "metric": "supplies", "delta": taken if row.effect == "collect" else 0,
 				"cache_delta": -taken, "destroyed": taken if row.effect == "destroy" else 0, "reason": reason})
 		"escort", "wait":
 			CampSystem.request_departure(state, unit, state.absolute_day() + int(row.duration_days), true)
-			state.regiments[unit]["event_march_after"] = state.absolute_day() + int(row.duration_days) + 1
-			effects.append({"unit": unit, "march_after": state.regiments[unit].event_march_after, "reason": reason})
+			var march_after := state.absolute_day() + int(row.duration_days) + 1
+			Regiment.edit_of(state, unit).event_march_after = march_after
+			effects.append({"unit": unit, "march_after": march_after, "reason": reason})
 
 
 static func _consume_reinforcement(battle: Dictionary, unit: String) -> void:

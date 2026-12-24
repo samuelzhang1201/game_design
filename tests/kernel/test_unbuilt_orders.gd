@@ -1,6 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const SourceCode := preload("res://tests/source_code.gd")
+const Play := preload("res://tests/invasion_play.gd")
 ## Every code of the action tables is one ActionSystem.execute carries out, or
 ## one it does not: ActionSystem.executes says which, and nothing offers,
 ## promises or charges the second kind.
@@ -50,8 +51,9 @@ func test_an_order_nothing_executes_is_refused_before_any_cost() -> void:
 	for code: String in _not_executed():
 		var state := SuiteData.campaign(data, 42)
 		var before := SaveLoad.state_hash(state)
-		var out := OrderPipeline.apply_order(data, state, engine,
-			[ActionRequest.make(code, {}, "char_marshal")], [], {}, "order")
+		var answer := CourtAnswer.new()
+		answer.actions = [ActionRequest.make(code, {}, "char_marshal")]
+		var out := OrderPipeline.apply_order(data, state, engine, answer, "order")
 		assert_eq(out["executed"], [], code)
 		assert_eq(out["rejected"].size(), 1, code)
 		assert_eq(SaveLoad.state_hash(state), before, "%s charged nothing" % code)
@@ -62,6 +64,42 @@ func test_an_unbuilt_order_says_it_cannot_be_done_yet() -> void:
 	for code: String in ActionSystem.UNBUILT:
 		assert_eq(Msg.key_of(actions.validate(ActionRequest.make(code, {}, "char_marshal"), state)),
 			"order.refused.not_built", code)
+
+## An order for an area task of `kind`, legal in everything but perhaps its kind: one of the king's
+## own regiments, and a realm town that stands in the circle and is named.
+func _area_task(state: GameState, kind: String) -> ActionRequest:
+	var town: String = TownStores.realm_towns(data, state)[0]
+	var at := ArmyGround.town_point_m(data, town)
+	var kings := Play.land_regiments(data).filter(func(c: String) -> bool: return HouseLevies.is_kings(data, state, c))
+	return ActionRequest.make("ARMY_TASK", {"request_id": "r_" + kind, "kind": kind,
+		"unit_codes": [kings[0]], "center_x_m": at.x, "center_y_m": at.y,
+		"radius_m": 1000, "known_target_id": town, "encounter_policy": ""})
+
+func test_an_area_task_nothing_carries_out_is_refused_before_any_cost() -> void:
+	var engine := TickEngine.new(data)
+	for kind: String in ActionSystem.UNBUILT_TASKS:
+		assert_true(data.task_kinds.has(kind), "%s is a kind of the table" % kind)
+		var state := SuiteData.campaign(data, 42)
+		var before := SaveLoad.state_hash(state)
+		var order := _area_task(state, kind)
+		assert_eq(ActionSystem.new(data).validate(order, state), Msg.make("order.refused.not_built",
+			{"action": DataRepository.label_of_code(data.task_kinds, kind)}), kind)
+		var answer := CourtAnswer.new()
+		answer.actions = [order]
+		var out := OrderPipeline.apply_order(data, state, engine, answer, "order")
+		assert_eq([out["executed"].size(), out["rejected"].size()], [0, 1], kind)
+		assert_eq(SaveLoad.state_hash(state), before, "%s charged nothing" % kind)
+
+func test_an_area_task_that_is_carried_out_is_accepted() -> void:
+	var kinds := ActionSystem.task_kinds(data)
+	assert_eq(kinds, ["search"], "the kinds ArmyTasks acts on")
+	for kind: String in kinds:
+		var state := SuiteData.campaign(data, 42)
+		assert_eq(ActionSystem.new(data).validate(_area_task(state, kind), state), Msg.ok(), kind)
+
+func test_the_model_is_told_the_kinds_of_area_task_that_are_built() -> void:
+	assert_string_contains(PromptBuilder.action_catalog(SuiteData.campaign(data, 42), data),
+		"Kinds for ARMY_TASK: search\n")
 
 func test_the_model_is_not_offered_them() -> void:
 	var catalog := PromptBuilder.action_catalog(SuiteData.campaign(data, 42), data)
@@ -79,8 +117,8 @@ func test_the_dossier_lists_none_of_them() -> void:
 func test_no_promise_is_recorded_for_one() -> void:
 	var state := SuiteData.campaign(data, 42)
 	var actions := ActionSystem.new(data)
-	var promises: Array = []
+	var answer := CourtAnswer.new()
 	for code: String in _not_executed() + ["LEVY_RAISE"]:
-		promises.append({"character_id": "char_marshal", "promise_code": code, "tick_due": 0})
-	actions.apply_court_reaction({"addressed": [], "tone": "neutral", "promises": promises}, state)
+		answer.promises.append(CourtAnswer.Promise.new("char_marshal", code))
+	actions.apply_court_reaction(answer, state)
 	assert_eq(state.promises.map(func(p: Dictionary) -> String: return p["promise_code"]), ["LEVY_RAISE"])

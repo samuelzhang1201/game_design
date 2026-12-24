@@ -4,6 +4,7 @@ prompt_calls_per_tick,6,LLM parse calls allowed per tick (resource limit)
 news_ticker_speed,36,pixels per second the bottom chronicle strip crawls
 news_build_milestone_1,0.3,news bar: a work in progress is announced when it passes this share done
 news_build_milestone_2,0.7,news bar: and again when it passes this one; completion has its own line
+top_purse_lines,6,top bar: the most lines a purse's tooltip lists for each of the month and the king's orders; the rest stand as one
 map_manor_ring_px,2,economy view: width of the badge's ring in the produce's category colour (data/goods_palette.csv) in screen px
 map_manor_icon_frac,0.82,economy view: the produce icon's height as a fraction of the badge
 map_manor_label_font_px,14,economy view: size of the units chip under a badge in screen px
@@ -28,7 +29,7 @@ ui_manor_painting_aspect,2.0,"UI: the manor card's painting is cut to a band thi
 ui_manor_painting_focus_y,0.58,UI: where the band's middle lies down the painting (0 top .. 1 bottom); the estates stand low in their paintings (measured 0.30-0.85 of the height)
 ui_manor_painting_max_share,0.25,UI: the manor card's painting never takes more than this share of the card's height
 ui_manor_painting_fade_px,0,UI: how deep the manor card painting's edges fade into the card (design px); 0 frames it in a gilt hairline like the audience portrait instead
-ui_card_scroll_fade_px,22,"UI: while more of a map card lies below, its scroll's foot fades into the card over this many design px; 0 is a hard cut"
+ui_card_scroll_fade_px,22,"UI: while more of a map card or of the missive desk's letter lies below, its scroll's foot fades into the ground over this many design px (ScrollFade); 0 is a hard cut"
 dashboard_max_provinces,4,realm dashboard: how many of the realm's largest provinces the bar chart lists
 map_army_font_frac,0.5,military layer: the headcount's font size as a share of the counter's height
 map_army_count_pad_px,3.0,military layer: side padding inside the headcount box in screen px

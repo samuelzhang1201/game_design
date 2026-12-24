@@ -17,8 +17,8 @@ func after_each() -> void:
 
 func test_decision_holds_clock_without_finishing_day() -> void:
 	session.clock.set_speed(4)
-	var out: Dictionary = session.run(&"advance_day")
-	assert_eq(out.get("status", ""), "blocked")
+	var out: DayReply = session.run(&"advance_day")
+	assert_eq(out.status, "blocked")
 	assert_eq(session.kernel.state.day, 10)
 	assert_eq(session.clock.speed, 0)
 	assert_true(session.clock.is_holding("battle_decision"))
@@ -30,13 +30,13 @@ func test_decision_holds_clock_without_finishing_day() -> void:
 ## The face-off notice shows as usual, and answering it does not pause the game.
 func test_encounter_acknowledgement_runs_the_clock_on_at_its_speed() -> void:
 	session.clock.set_speed(4)
-	var out: Dictionary = session.run(&"advance_day")
+	var out: DayReply = session.run(&"advance_day")
 	assert_eq(session.clock.speed, 0, "the notice stops the clock while it is up")
-	session.run(&"resolve_battle_decision", [out["decision"]["token"], "continue"])
+	session.run(&"resolve_battle_decision", [out.decision["token"], "continue"])
 	assert_eq(session.clock.speed, 4, "continue runs it on at the speed it had")
 	assert_false(session.clock.is_holding("battle_decision"))
 	assert_eq(session.kernel.state.day, 10, "selection itself consumes no day")
-	assert_eq(session.run(&"advance_day")["status"], "complete")
+	assert_eq(session.run(&"advance_day").status, "complete")
 	assert_eq(session.kernel.state.day, 11)
 
 func test_encounter_stops_catchup_and_resumes_without_a_second_day_fee() -> void:
@@ -91,7 +91,7 @@ func test_loaded_encounter_restores_named_hold_and_notice() -> void:
 	await wait_process_frames(2)
 	root.set_process(false)
 	root.state = GameShell.State.COURT
-	var out: Dictionary = session.run(&"advance_day")
+	var out: DayReply = session.run(&"advance_day")
 	var saved_decision: Dictionary = session.kernel.state.day_resolution["pending_decision"].duplicate(true)
 	var path := "user://test_battle_clock_save.json"
 	assert_true(session.run(&"save_campaign", [path, session.clock.resume_speed]))
@@ -102,9 +102,9 @@ func test_loaded_encounter_restores_named_hold_and_notice() -> void:
 	assert_true(session.clock.is_holding("battle_decision"))
 	assert_eq(session.clock.speed, 0)
 	assert_eq(session.kernel.state.day_resolution["pending_decision"], saved_decision)
-	assert_eq(session.kernel.query(&"pending_decision"), out["decision"])
+	assert_eq(session.kernel.query(&"pending_decision"), out.decision)
 	assert_true(root.get_node("BattleEncounterPanel").visible)
-	session.run(&"resolve_battle_decision", [out["decision"]["token"], "continue"])
+	session.run(&"resolve_battle_decision", [out.decision["token"], "continue"])
 	assert_gt(session.clock.speed, 0, "a loaded face-off runs on at the saved speed")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
@@ -115,12 +115,12 @@ func test_duplicate_old_confirmation_does_not_hide_the_next_encounter() -> void:
 	await wait_process_frames(2)
 	root.set_process(false)
 	root.state = GameShell.State.COURT
-	var first: Dictionary = session.run(&"advance_day")
+	var first: DayReply = session.run(&"advance_day")
 	var panel: BattleEncounterPanel = root.get_node("BattleEncounterPanel")
-	panel.decision_selected.emit(first["decision"]["token"], "continue")
-	var second: Dictionary = session.run(&"advance_day")
-	assert_ne(second["decision"]["token"], first["decision"]["token"])
-	panel.decision_selected.emit(first["decision"]["token"], "continue")
+	panel.decision_selected.emit(first.decision["token"], "continue")
+	var second: DayReply = session.run(&"advance_day")
+	assert_ne(second.decision["token"], first.decision["token"])
+	panel.decision_selected.emit(first.decision["token"], "continue")
 	assert_true(panel.visible, "a duplicate old response must leave the current decision usable")
 	assert_true(session.clock.is_holding("battle_decision"))
 	assert_eq(session.kernel.state.day_resolution["pending_decision"]["selected"], "")
@@ -129,8 +129,8 @@ func test_local_battle_order_can_be_reissued_after_a_different_order() -> void:
 	session.fixture(func(st: GameState) -> void: BattleContacts.detect_contacts(session.kernel.data, st))
 	var battle: Dictionary = session.kernel.state.battles[0]
 	var code := String(battle["def"][0])
-	session.fixture(func(s: GameState) -> void: s.king_state["x_m"] = session.kernel.state.regiments[code]["x_m"])
-	session.fixture(func(s: GameState) -> void: s.king_state["y_m"] = session.kernel.state.regiments[code]["y_m"])
+	session.fixture(func(s: GameState) -> void: s.king_state["x_m"] = session.kernel.state.regiments[code].x_m)
+	session.fixture(func(s: GameState) -> void: s.king_state["y_m"] = session.kernel.state.regiments[code].y_m)
 	var root: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(root)
 	await wait_process_frames(2)

@@ -46,7 +46,7 @@ func run() -> void:
 	root.add_child(model)
 	var sk: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	var player: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
-	var bound: Dictionary = Provider.bind(player, sk, PLAN)
+	var bound: Map3DHorsePivot.Bound = Provider.bind(player, sk, PLAN)
 	var rest: Dictionary = bound.rest
 	var patches: Dictionary = bound.patches
 	# A hoof's hull: every vertex carrying most of its weight on the hoof bone (wall and rim, not only
@@ -59,7 +59,7 @@ func run() -> void:
 	var native: Array[Dictionary] = []
 	var globals: Array[Dictionary] = []
 	for i: int in KEYS:
-		native.append(Shell.locals(player, sk, "MARCH", length * float(i) / float(KEYS), rest.bones))
+		native.append(Shell.locals(player, sk, "MARCH", length * float(i) / float(KEYS), Provider.binds_of(rest)))
 		globals.append(_Math.fk(rest.bones, native[i]))
 
 	# Stances and the clip's own stride.
@@ -383,9 +383,9 @@ static func _solve_hoof(rest: Dictionary, locals: Dictionary, hoof: String, targ
 	var chain: Dictionary = rest.chains[hoof]
 	var parent: String = _Math.bone_named(rest.bones, chain.bones[0]).parent
 	var globals: Dictionary = _Math.fk(rest.bones, locals)
-	var solved: Dictionary = _Math.solve_chain(rest, chain, locals, target, globals[parent], Transform3D.IDENTITY, Transform3D.IDENTITY)
+	var solved: Map3DPivotPose = _Math.solve_chain(rest, chain, locals, target, globals[parent], Transform3D.IDENTITY, Transform3D.IDENTITY)
 	if not solved.ok:
 		return solved.reason
 	for name: String in chain.bones:
-		locals[name] = solved.locals[name]
+		locals[name] = solved.pose[name]
 	return ""

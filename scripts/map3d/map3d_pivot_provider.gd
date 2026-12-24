@@ -3,7 +3,7 @@ extends RefCounted
 ## The shared turn -> pose provider shell (every arm; Map3DUnitTurn poses figures through it).
 ## An arm script supplies
 ##   static func solve(player: AnimationPlayer, skeleton: Skeleton3D, clip: String,
-##       turn_udeg: int, phase: float, plan_path: String) -> Dictionary   # {ok, reason, pose: {bone name: local Transform3D}}
+##       turn_udeg: int, phase: float, plan_path: String) -> Map3DPivotPose
 ## where `plan_path` is the arm's own (unit_locomotion.csv `plan`), bound by Map3DLocomotionPolicy.
 ## A positive turn plays PIVOT_RIGHT and the world yaw is yaw0 - turn x phase (Map3DUnitTurn). The
 ## consumer (Map3DUnitTurn) seeks the pivot clip, then sets the solve's pose. `solve` may sample
@@ -18,15 +18,15 @@ static func seek(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, ti
 	skeleton.force_update_all_bone_transforms()
 
 
-## Parent-relative locals of `clip` at `time_s` for `bones` ([{name, local}]); a bone the skeleton
-## lacks keeps its own `local` (the rig root of a solver's hierarchy).
+## Parent-relative locals of `clip` at `time_s` for the bones of `rest` (bone name -> its local at
+## rest); a bone the skeleton lacks keeps that one (the rig root of a solver's hierarchy).
 static func locals(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, time_s: float,
-		bones: Array) -> Dictionary:
+		rest: Dictionary) -> Dictionary:
 	seek(player, skeleton, clip, time_s)
 	var out := {}
-	for bone: Dictionary in bones:
-		var index := skeleton.find_bone(bone.name)
-		out[bone.name] = bone.local if index < 0 else skeleton.get_bone_pose(index)
+	for bone: String in rest:
+		var index := skeleton.find_bone(bone)
+		out[bone] = rest[bone] if index < 0 else skeleton.get_bone_pose(index)
 	return out
 
 

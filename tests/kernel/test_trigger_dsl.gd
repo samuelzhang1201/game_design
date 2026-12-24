@@ -51,11 +51,11 @@ func test_the_debt_that_comes_due_is_a_loan_the_crown_has() -> void:
 
 func test_host_hungry_reads_the_regiments() -> void:
 	for c in s.regiments.keys():
-		s.regiments[c]["supplies"] = 0
+		Regiment.edit_of(s, c).supplies = 0
 	assert_true(TriggerDsl.evaluate("host_hungry", s, data))
 	for c in s.regiments.keys():
 		var use := ArmyStores.supply_use(data, Units.row(data, String(c)), s)
-		s.regiments[c]["supplies"] = ArmyStores.max_units(data, use)
+		Regiment.edit_of(s, c).supplies = ArmyStores.max_units(data, use)
 	assert_false(TriggerDsl.evaluate("host_hungry", s, data))
 
 ## Hungry is under army_supply_low_days days in hand, the same
@@ -67,16 +67,16 @@ func test_host_hungry_is_under_the_low_days() -> void:
 	var land := ""
 	for c in codes:
 		var reg := Units.row(data, String(c))
-		s.regiments[c]["supplies"] = ArmyStores.max_units(data, ArmyStores.supply_use(data, reg, s))
+		Regiment.edit_of(s, c).supplies = ArmyStores.max_units(data, ArmyStores.supply_use(data, reg, s))
 		if land == "" and String(reg.get("is_naval", "0")) != "1":
 			land = String(c)
 	var use := ArmyStores.supply_use(data, Units.row(data, land), s)
 	var at_low := 0
 	while ArmyStores.days_in_hand(at_low, use) < low:
 		at_low += 1
-	s.regiments[land]["supplies"] = at_low
+	Regiment.edit_of(s, land).supplies = at_low
 	assert_false(TriggerDsl.evaluate("host_hungry", s, data), "%d days is not hungry" % low)
-	s.regiments[land]["supplies"] = at_low - 1
+	Regiment.edit_of(s, land).supplies = at_low - 1
 	assert_true(TriggerDsl.evaluate("host_hungry", s, data), "under %d days is" % low)
 
 func _give_unique_trait(person_id: String, trait_code: String) -> void:

@@ -1,13 +1,57 @@
 class_name ConversationBeats
 extends RefCounted
-## Builds the turn's conversation as a beat queue. Pure - no Nodes. What a beat says
-## (`text`) is messages, a list of them said together; the stage words it.
+## Builds the turn's conversation as a queue of beats. Pure - no Nodes.
 
-static func build(report: TickReport, state: GameState, data: DataRepository) -> Array:
-	var beats: Array = []
-	if not report.event.is_empty():
-		beats.append({"kind": "event", "portrait_id": "round_table",
-			"speaker": "council", "event": report.event})
+
+## One turn on the stage: what stands before the player until they move on. The opening's
+## pages are beats too (OpeningNarration.Page).
+@abstract class Beat extends RefCounted:
+	var portrait_id := "round_table"   ## who faces the player: a character's id, or the round table
+	var speaker := "council"           ## the name over the words; "council" and "herald" are codes, "" is nobody
+
+	## Whether it is one authored scene, which holds the stage until it is answered.
+	func is_authored() -> bool:
+		return false
+
+
+## An event before the crown, with its choices.
+class OfEvent extends Beat:
+	var event: PendingEvent
+
+	static func of(p_event: PendingEvent) -> OfEvent:
+		var beat := OfEvent.new()
+		beat.event = p_event
+		return beat
+
+	func is_authored() -> bool:
+		return true
+
+
+## A minister speaks, and may offer orders.
+class OfMinister extends Beat:
+	var text: Variant             ## messages, a list of them said together; the stage words it
+	var suggestions: Array = []   ## the reply options
+
+	static func of(id: String, p_name: String, p_text: Variant, p_suggestions: Array = []) -> OfMinister:
+		var beat := OfMinister.new()
+		beat.portrait_id = id
+		beat.speaker = p_name
+		beat.text = p_text
+		beat.suggestions = p_suggestions
+		return beat
+
+
+## The council's last word: what came of last month's orders and of this council's. Its lines
+## are composed when the player reaches it (summary_lines), so an order given earlier in the
+## same conversation is in them.
+class OfSummary extends Beat:
+	pass
+
+
+static func build(report: TickReport, state: GameState, data: DataRepository) -> Array[Beat]:
+	var beats: Array[Beat] = []
+	if report.event != null:
+		beats.append(OfEvent.of(report.event))
 	# A promise broken or kept (report.promise_events): the wronged/vindicated
 	# minister speaks about it, before their (or anyone's) concern/pitch
 	# beat, so it reads as the first thing said about them this session.
@@ -16,17 +60,13 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		if not state.characters.has(pid):
 			continue
 		var pc: Character = state.characters[pid]
-		beats.append({"kind": "minister", "portrait_id": pid,
-			"speaker": pc.display_name,
-			"text": TemplateVoicer.line(data, "promise_" + String(pe["status"]),
-				pc.traits, report.tick),
-			"suggestions": []})
-	var per_minister := {}   # char_id -> {texts: [], suggestions: []}
+		beats.append(OfMinister.of(pid, pc.display_name,
+			TemplateVoicer.line(data, "promise_" + String(pe["status"]), pc.traits, report.tick)))
+	var per_minister: Dictionary[String, OfMinister] = {}   # by character id; each text is a list
 	for c in report.concerns:
 		var id := _seat_char(c["seat"], state)
 		if id == "":
 			continue
-		var entry: Dictionary = per_minister.get_or_add(id, {"texts": [], "suggestions": []})
 		# a concern that carries a date (treasury_months) names it as {day}
 		var vars := {"value": MapRegiments.grouped(int(c["value"]))}
 		if c.has("line"):   # one past a line names it as {line}
@@ -35,7 +75,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 			vars["day"] = c["day"]
 		if c.has("faction"):   # and one about a faction names it as {faction}
 			vars["faction"] = DataRepository.authored(data.factions[c["faction"]], "label")
-		entry["texts"].append(TemplateVoicer.line(data, "concern_" + String(c["told"]),
+		(__beat_of(id, per_minister, state).text as Array).append(TemplateVoicer.line(data, "concern_" + String(c["told"]),
 			state.characters[id].traits, report.tick, vars))
 	for sug in report.suggestions:
 		# Standing-menu fillers raise no topic of their own, so they neither
@@ -46,25 +86,22 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		var id := _seat_char(sug["seat"], state)
 		if id == "":
 			continue
-		var entry: Dictionary = per_minister.get_or_add(id, {"texts": [], "suggestions": []})
-		entry["texts"].append(TemplateVoicer.line(data, "pitch_" + String(sug["pitch_key"]),
+		(__beat_of(id, per_minister, state).text as Array).append(TemplateVoicer.line(data, "pitch_" + String(sug["pitch_key"]),
 			state.characters[id].traits, report.tick, {"tradeoff": sug["tradeoff"]}))
-		entry["suggestions"].append(sug)
+		per_minister[id].suggestions.append(sug)
 	for seat in state.council:   # seat order = insertion order (deterministic)
 		var id: String = state.council[seat]
 		if per_minister.has(id):
-			beats.append({"kind": "minister", "portrait_id": id,
-				"speaker": state.characters[id].display_name,
-				"text": per_minister[id]["texts"],
-				"suggestions": per_minister[id]["suggestions"]})
-	# The summary beat carries no "text" - it's
-	# computed at display time by summary_lines below, from whatever has
-	# actually happened by the moment the player reaches it (report.outcomes
-	# PLUS anything the player just decided earlier in this very
-	# conversation via a quick-reply/free-text, which live-appends to
-	# state.recent_outcomes).
-	beats.append({"kind": "summary", "portrait_id": "round_table", "speaker": "council"})
+			beats.append(per_minister[id])
+	beats.append(OfSummary.new())
 	return beats
+
+## The one beat of minister `id`, begun when their first line comes.
+static func __beat_of(id: String, begun: Dictionary[String, OfMinister], state: GameState) -> OfMinister:
+	if not begun.has(id):
+		begun[id] = OfMinister.of(id, (state.characters[id] as Character).display_name, [])
+	return begun[id]
+
 
 ## The ministers this report would have speak, in the order they would —
 ## the WAR TABLE's seal shows them waiting to be heard.
@@ -72,10 +109,9 @@ static func waiting(report: TickReport, state: GameState, data: DataRepository) 
 	var out: Array[String] = []
 	if report == null:
 		return out
-	for b: Dictionary in build(report, state, data):
-		var id := String(b.get("portrait_id", ""))
-		if String(b.get("kind", "")) == "minister" and state.characters.has(id) and not id in out:
-			out.append(id)
+	for beat in build(report, state, data):
+		if beat is OfMinister and not beat.portrait_id in out:
+			out.append(beat.portrait_id)
 	return out
 
 ## The councillor who brings the event that waits now before the crown
@@ -88,12 +124,11 @@ static func event_presenter(state: GameState, data: DataRepository) -> String:
 ## the event's id, else for its category; failing that (a seat empty, an event the
 ## table does not name) the holder of the first council_seats.csv seat with
 ## `presents_events` 1. "" for no event or nobody to bring it.
-static func presenter_of(event: Dictionary, state: GameState, data: DataRepository) -> String:
-	if event.is_empty():
+static func presenter_of(event: PendingEvent, state: GameState, data: DataRepository) -> String:
+	if event == null:
 		return ""
-	var event_id := String(event.get("event_id", ""))
-	var category := String((data.events_by_id.get(event_id, {}) as Dictionary).get("category", ""))
-	for key in [event_id, category]:
+	var category := String((data.events_by_id.get(event.event_id, {}) as Dictionary).get("category", ""))
+	for key in [event.event_id, category]:
 		var seat := String(data.event_presenters.get(key, ""))
 		var holder := _seat_char(seat, state) if seat != "" else ""
 		if holder != "" and state.characters.has(holder):

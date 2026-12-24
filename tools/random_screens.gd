@@ -143,7 +143,7 @@ func __where() -> String:
 func __through_the_narration() -> void:
 	for i in 40:
 		var stage := __root.current_screen as ConversationScene
-		if stage == null or String(stage.current_beat().get("kind", "")) != "narration":
+		if stage == null or not stage.current_beat() is OpeningNarration.Page:
 			return
 		var options := stage.reply_buttons()
 		if options.is_empty():
@@ -166,10 +166,10 @@ func __age(days: int) -> void:
 ## One day, its decisions taken at random.
 func __day() -> void:
 	for asked in 50:
-		var out: Dictionary = __session.run(&"advance_day")
-		if out.get("status", "") != "blocked":
+		var out: DayReply = __session.run(&"advance_day")
+		if out.status != Progress.BLOCKED:
 			return
-		var decision: Dictionary = out["decision"]
+		var decision := out.decision
 		__session.run(&"resolve_battle_decision", [String(decision["token"]), __orders.of(decision["choices"])])
 
 

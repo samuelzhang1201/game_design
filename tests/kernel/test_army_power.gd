@@ -51,7 +51,7 @@ func test_power_follows_training_morale_and_wounds() -> void:
 	var code: String = _land_codes()[0]
 	var base := ArmyPower.power(repo, s, code, "defend")
 	assert_gt(base, 0)
-	s.regiments[code]["training"] = 90
+	Regiment.edit_of(s, code).training = 90
 	var drilled := ArmyPower.power(repo, s, code, "defend")
 	assert_gt(drilled, base)
 	# training factor 500+10*10=600 -> 500+10*90=1400; each power is a whole ceiling
@@ -77,7 +77,7 @@ func test_the_smallest_fleet_has_power_and_training_still_raises_it() -> void:
 			smallest_heads = heads
 	var base := ArmyPower.power(repo, s, smallest, "defend")
 	assert_gt(base, 0, "even the smallest fleet has power")
-	s.regiments[smallest]["training"] = 90
+	Regiment.edit_of(s, smallest).training = 90
 	var drilled := ArmyPower.power(repo, s, smallest, "defend")
 	assert_gt(drilled, base, "raising training raises its power")
 
@@ -86,8 +86,8 @@ func test_strength_grades_against_the_mean_of_its_kind() -> void:
 	var codes := _land_codes()
 	assert_gt(codes.size(), 1, "the player has several land regiments")
 	var code: String = codes[0]
-	s.regiments[code]["training"] = 100
-	s.regiments[code]["morale"] = 100
+	Regiment.edit_of(s, code).training = 100
+	Regiment.edit_of(s, code).morale = 100
 	assert_eq(ArmySystem.strength_grade(repo, s, code), Msg.make("army.strength.strong"))
 	var weak: String = codes[1]
 	assert_false(Personnel.move(repo, s, weak, "fit", "wounded", ArmySystem.fit_count(repo, s, weak)).has("error"))
@@ -111,7 +111,7 @@ func test_a_lone_kind_is_average() -> void:
 	var lone_code: String = String(fleets[0]["regiment_code"])
 	# Differ the lone fleet's power from its starting value so the assertion
 	# is not trivially satisfied by the untouched default state.
-	s.regiments[lone_code]["training"] = 100
+	Regiment.edit_of(s, lone_code).training = 100
 	assert_eq(ArmySystem.strength_grade(repo, s, lone_code), Msg.make("army.strength.average"))
 
 func test_battle_odds_placeholder() -> void:
@@ -119,7 +119,7 @@ func test_battle_odds_placeholder() -> void:
 	var codes := _land_codes()
 	var odds := ArmyPower.battle_odds(repo, s, codes[0], codes[1])
 	assert_between(odds, 0.0, 1.0)
-	s.regiments[codes[0]]["training"] = 100
+	Regiment.edit_of(s, codes[0]).training = 100
 	assert_gt(ArmyPower.battle_odds(repo, s, codes[0], codes[1]), odds, "a better drilled attacker has better odds")
 
 ## Power is read where the regiment stands NOW: a column
@@ -148,11 +148,11 @@ func test_power_reads_the_ground_the_regiment_stands_on_now() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var home := ArmyPower.power(repo, s, code, "defend")
 	var m := ArmyRoute.pack_to_metres(repo, at)
-	var entry: Dictionary = s.regiments[code]
-	entry["x_m"] = m.x
-	entry["y_m"] = m.y
-	entry["dest_x_m"] = m.x
-	entry["dest_y_m"] = m.y
+	var entry := Regiment.edit_of(s, code)
+	entry.x_m = m.x
+	entry.y_m = m.y
+	entry.dest_x_m = m.x
+	entry.dest_y_m = m.y
 	assert_eq(ArmyTerrain.held_town_of(repo, reg, s), target)
 	_seat(s, code, target)   # the works are the seat's
 	var moved := ArmyPower.power(repo, s, code, "defend")
@@ -161,7 +161,7 @@ func test_power_reads_the_ground_the_regiment_stands_on_now() -> void:
 	var row2: Dictionary = s2.army_roster[code]
 	row2["x"] = str(at.x)
 	row2["y"] = str(at.y)
-	(s2.regiments[code] as Dictionary).erase("x_m")
+	s2.regiments.erase(code)   # no record: it stands where the roster quarters it
 	_seat(s2, code, target)
 	assert_eq(moved, ArmyPower.power(repo, s2, code, "defend"))
 	assert_ne(moved, home, "other works change its power")
@@ -227,9 +227,9 @@ func test_fit_permille_and_power_count_the_dead() -> void:
 
 func test_a_fresh_regiment_has_no_dead_and_old_saves_default_to_none() -> void:
 	var code: String = _land_codes()[0]
-	assert_eq(int(ArmySystem.starting_state(repo, Units.row(repo, code))["dead"]), 0)
+	assert_eq(ArmySystem.starting_state(repo, Units.row(repo, code)).dead, 0)
 	var s := SuiteData.campaign(repo, 7)
-	s.regiments[code].erase("dead")
+	Regiment.edit_of(s, code).unset("dead")
 	assert_eq(ArmySystem.fit_permille(repo, s, code), 1000)
 	ArmySystem.settle_month(repo, s)   # an old entry settles without a dead field
 	assert_eq(ArmySystem.fit_permille(repo, s, code), 1000)
@@ -267,8 +267,8 @@ func test_power_on_is_power_of_arms_with_the_regiments_own_state() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	for code: String in _land_codes():
 		var reg := Units.row(repo, code, s)
-		var st: Dictionary = s.regiments[code]
+		var st: Regiment = s.regiments[code]
 		var fit := ArmySystem.fit_count(repo, s, code)
 		assert_eq(ArmyPower.power_on(repo, s, code, "attack", "hills", "walls"),
-			ArmyPower.power_of_arms(repo, reg, fit, int(st["training"]), int(st["morale"]), "attack", "hills", "walls", code, s.tick))
+			ArmyPower.power_of_arms(repo, reg, fit, st.training, st.morale, "attack", "hills", "walls", code, s.tick))
 	repo.noble_quality["noble"]["power_permille"] = noble_power

@@ -73,7 +73,7 @@ func test_surrender_captures_all_100_with_king_and_camp() -> void:
 	f.battle.parley = {"agreed": {"surrender": {"policy": "accept"}}}
 	f.state.king_state.x_m = 0
 	f.state.king_state.y_m = 0
-	f.state.regiments[f.code].camp_state = {"phase": "camped", "site_x_m": 0, "site_y_m": 0}
+	Regiment.edit_of(f.state, f.code).camp_state = Regiment.from_dict({"camp_state": {"phase": "camped", "site_x_m": 0, "site_y_m": 0}}).camp_state
 	var outcome := BattleOrders.surrender(f.repo, f.state, f.battle, "att", "100-survivors")
 	assert_true(outcome.get("accepted", false))
 	assert_eq(MilitaryRoster.living(f.state, f.code), 0)
@@ -95,21 +95,21 @@ func test_shared_meal_phase_charges_current_holder_once() -> void:
 	assert_true(ai.has_method("eat_day"))
 	if not ai.has_method("eat_day"):
 		return
-	var host := String(f.state.foes[f.enemy].host)
+	var host: String = f.state.foes[f.enemy].host
 	f.state.ai_hosts[host].mode = EnemyAi.MODE_RETREAT
 	f.state.day = 30
-	var enemy_before := int(f.state.foes[f.enemy].supplies)
+	var enemy_before: int = f.state.foes[f.enemy].supplies
 	EnemyAi.step_day(f.repo, f.state)
-	assert_eq(int(f.state.foes[f.enemy].supplies), enemy_before, "AI anticipates its meal without charging before surrender")
+	assert_eq(f.state.foes[f.enemy].supplies, enemy_before, "AI anticipates its meal without charging before surrender")
 	var prisoners: GDScript = load("res://scripts/kernel/prisoner_system.gd")
 	assert_false(prisoners.capture(f.repo, f.state, {"capture_id": "meal-captives", "battle_id": 5551,
 		"round": 0, "participants": {f.enemy: 1}, "reason": "Receiving prisoners before meal",
 		"changes": [MenMove.OfCohort.new(String(f.code) + ":common", "fit", "captured_current", 60)]}).has("error"))
 	var expected := ArmyStores.day_bite(ArmyStores.supply_use(f.repo, Units.row(f.repo, f.enemy, f.state), f.state), 30)
 	ai.eat_day(f.repo, f.state)
-	assert_eq(int(f.state.foes[f.enemy].supplies), maxi(0, enemy_before - expected))
+	assert_eq(f.state.foes[f.enemy].supplies, maxi(0, enemy_before - expected))
 	ai.eat_day(f.repo, f.state)
-	assert_eq(int(f.state.foes[f.enemy].supplies), maxi(0, enemy_before - expected), "Saved meal ownership is idempotent")
+	assert_eq(f.state.foes[f.enemy].supplies, maxi(0, enemy_before - expected), "Saved meal ownership is idempotent")
 
 func test_entry_baseline_excludes_previous_dead_and_captured() -> void:
 	var report: GDScript = load("res://scripts/kernel/battle_report.gd")
@@ -177,24 +177,24 @@ func test_production_day_phases_feed_surrendered_people_only_at_the_new_holder()
 	f.state.day = 12
 	f.state.king_state.x_m = 100000000
 	f.state.king_state.y_m = 100000000
-	f.state.regiments[f.code].x_m = 0
-	f.state.regiments[f.code].y_m = 0
-	f.state.foes[f.enemy].x_m = 1000
-	f.state.foes[f.enemy].y_m = 0
-	f.state.ai_hosts[String(f.state.foes[f.enemy].host)].mode = EnemyAi.MODE_RETREAT
+	Regiment.edit_of(f.state, f.code).x_m = 0
+	Regiment.edit_of(f.state, f.code).y_m = 0
+	Regiment.edit_of(f.state, f.enemy).x_m = 1000
+	Regiment.edit_of(f.state, f.enemy).y_m = 0
+	f.state.ai_hosts[f.state.foes[f.enemy].host].mode = EnemyAi.MODE_RETREAT
 	f.state.supply_lines.clear()
-	f.state.regiments[f.code].supplies = 100000
+	Regiment.edit_of(f.state, f.code).supplies = 100000
 	var engine := TickEngine.new(f.repo)
-	var prior_enemy := int(f.state.foes[f.enemy].supplies)
+	var prior_enemy: int = f.state.foes[f.enemy].supplies
 	engine._before_battles(f.state, {})
-	assert_eq(int(f.state.foes[f.enemy].supplies), prior_enemy)
+	assert_eq(f.state.foes[f.enemy].supplies, prior_enemy)
 	f.battle.parley = {"agreed": {"surrender": {"policy": "accept"}}}
 	assert_true(BattleOrders.surrender(f.repo, f.state, f.battle, "def", "foe-day-surrender").get("accepted", false))
 	var expected := ArmyStores.day_bite(ArmyStores.supply_use(f.repo, Units.row(f.repo, f.code, f.state), f.state), 12)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	engine._after_battles(f.state)
-	assert_eq(int(f.state.foes[f.enemy].supplies), prior_enemy, "Captured troops do not eat again at their former unit")
-	assert_eq(int(f.state.regiments[f.code].supplies), 100000 - expected, "One combined meal includes all received captives")
+	assert_eq(f.state.foes[f.enemy].supplies, prior_enemy, "Captured troops do not eat again at their former unit")
+	assert_eq(f.state.regiments[f.code].supplies, 100000 - expected, "One combined meal includes all received captives")
 	var resumed := TickEngine.new(f.repo)
 	resumed._after_battles(restored)
 	assert_eq(restored.regiments[f.code].supplies, f.state.regiments[f.code].supplies)
@@ -214,3 +214,13 @@ func test_day_entry_releases_prisoners_after_the_last_guard_is_lost_outside_batt
 	TickEngine.new(f.repo).resolve_day(restored)
 	assert_eq(restored.prisoner_batches, f.state.prisoner_batches)
 	assert_eq(restored.prisoner_events, f.state.prisoner_events)
+
+
+## A crown unit with no stored row that surrenders is marked captured in its table, not in a row
+## nobody keeps.
+func test_a_surrendered_unit_with_no_row_is_kept_captured() -> void:
+	var f := _fixture()
+	f.battle.parley = {"agreed": {"surrender": {"policy": "accept"}}}
+	f.state.regiments.erase(f.code)
+	assert_true(BattleOrders.surrender(f.repo, f.state, f.battle, "att", "no-row").get("accepted", false))
+	assert_true(Units.record(f.state, f.code).tie_read().captured, "the capture is kept")

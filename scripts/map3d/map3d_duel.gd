@@ -5,6 +5,23 @@ extends RefCounted
 ## never sees it.
 
 
+## What a turn of a pair is made of, hashed from the pair and the turn (`turn`).
+class Choice:
+	var striker := 0  ## whose turn it is: 0 the battle's attacking side's figure, 1 the other
+	var strike := 0  ## which of the striker's strike clips
+	var reply := ""  ## BLOCK or HIT
+	var variant := 0  ## which of the reply's clips
+	var rest_u := 0.0  ## the guard after it, 0..1 of the balance range
+
+
+## When a turn's two clips play, seconds from its start (`timing`).
+class Timing:
+	var strike_at := 0.0
+	var reply_at := 0.0
+	var contact_at := 0.0  ## when the blow meets: the hit-stop's instant (Map3DDuelBout)
+	var end := 0.0  ## when the later clip ends
+
+
 ## `art`'s `contact`: clip -> the share of its length where the blade meets
 ## (a strike), the shield is fully up (BLOCK) or the jolt lands (HIT).
 static func contact_of(art: Dictionary) -> Dictionary:
@@ -205,44 +222,33 @@ static func reply_count(figs: Array[Map3DDuellist]) -> int:
 	return n
 
 
-## Turn `turn`'s striker `s`, struck `d` and reply `kind` for pair `figs`: one
-## that only takes blows (the archers) is struck every turn; one with no BLOCK takes a HIT.
-static func cast(figs: Array[Map3DDuellist], turn: Dictionary) -> Dictionary:
-	var s: Map3DDuellist = figs[0] if turn["striker"] == "a" else figs[1]
-	var d: Map3DDuellist = figs[1] if turn["striker"] == "a" else figs[0]
-	if not strikes(s.art):
-		var was := s
-		s = d
-		d = was
-	var kind := String(turn["reply"]) if Map3DClipChain.of_column(d.art, "duel").has(turn["reply"]) else "HIT"
-	return {"s": s, "d": d, "kind": kind}
-
-
-## Turn `n` of pair `pair_key`: who strikes ("a" is the battle's attacking side),
-## which of `strikes` strike clips, BLOCK or HIT and which of `variants` of it,
-## and the guard pause after (`rest_u`, 0..1 of the balance range). Turn 0 is
-## a's; each later turn the other's, unless `double` gives the same striker again;
-## a b turn is taken by a by `steal`. `hit` is the share of HIT replies.
+## Turn `n` of pair `pair_key`, one of `strikes` strike clips against one of `variants` replies.
+## Turn 0 is the attacking side's; each later turn the other's, unless `double` gives the same
+## striker again; a turn of the other's is taken by the attacking side's by `steal`. `hit` is the
+## share of HIT replies.
 static func turn(pair_key: String, n: int, strikes: int, variants: int, steal: float, double: float,
-		hit: float) -> Dictionary:
+		hit: float) -> Choice:
 	var u := func(k: int, field: String) -> float: return Map3DMarchLag.unit("%s|duel|%d|%s" % [pair_key, k, field])
-	var striker := "a"
+	var out := Choice.new()
 	for k in range(1, n + 1):
 		if u.call(k, "who") >= double:
-			striker = "b" if striker == "a" else "a"
-		if striker == "b" and u.call(k, "steal") < steal:
-			striker = "a"
-	return {"striker": striker, "strike": mini(int(u.call(n, "strike") * strikes), strikes - 1),
-		"reply": "HIT" if u.call(n, "reply") < hit else "BLOCK",
-		"reply_variant": mini(int(u.call(n, "variant") * variants), variants - 1), "rest_u": u.call(n, "rest")}
+			out.striker = 1 - out.striker
+		if out.striker == 1 and u.call(k, "steal") < steal:
+			out.striker = 0
+	out.strike = mini(int(u.call(n, "strike") * strikes), strikes - 1)
+	out.reply = "HIT" if u.call(n, "reply") < hit else "BLOCK"
+	out.variant = mini(int(u.call(n, "variant") * variants), variants - 1)
+	out.rest_u = u.call(n, "rest")
+	return out
 
 
-## When, from a turn's start, the strike and the reply begin so the blade's
-## contact (`strike_share` of `strike_len`) meets the reply's (`reply_share` of
-## `reply_len`): the earlier starts at 0; `contact_at` is when they meet (the
-## hit-stop's instant, Map3DDuelBout); `end` is when the later clip ends.
-static func timing(strike_len: float, strike_share: float, reply_len: float, reply_share: float) -> Dictionary:
+## When a strike (`strike_share` of `strike_len`) and a reply (`reply_share` of `reply_len`) begin
+## so that their contacts meet: the earlier starts at 0.
+static func timing(strike_len: float, strike_share: float, reply_len: float, reply_share: float) -> Timing:
 	var gap := strike_len * strike_share - reply_len * reply_share  # how much later the reply starts
-	var strike_at := maxf(-gap, 0.0)
-	var reply_at := maxf(gap, 0.0)
-	return {"strike_at": strike_at, "reply_at": reply_at, "contact_at": strike_at + strike_len * strike_share, "end": maxf(strike_at + strike_len, reply_at + reply_len)}
+	var out := Timing.new()
+	out.strike_at = maxf(-gap, 0.0)
+	out.reply_at = maxf(gap, 0.0)
+	out.contact_at = out.strike_at + strike_len * strike_share
+	out.end = maxf(out.strike_at + strike_len, out.reply_at + reply_len)
+	return out

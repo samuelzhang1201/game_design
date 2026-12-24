@@ -34,13 +34,14 @@ func run() -> void:
 		i += 2
 	var Provider: GDScript = load(PROVIDERS[args.arm])
 	var plan_path: String = "res://assets/3D/units/%s/%s_pivot_plan.json" % [args.arm, args.arm]
-	var plan: Dictionary = {"march_phase": 0.0}  # a model's own pivot clips (Map3DOwnPivot): they leave and rejoin MARCH's first pose
+	var march_phase: float = 0.0  # a model's own pivot clips (Map3DOwnPivot): they leave and rejoin MARCH's first pose
 	var solve: Callable = Provider.solve
 	if args.arm != "artillery":
 		solve = solve.bind(plan_path)
-		plan = Provider.load_plan(plan_path)
+		var plan: Variant = Provider.load_plan(plan_path)  # the horse's dictionary or the foot's Plan
 		for pair: String in plan_args:  # --plan overrides a value
-			plan[pair.get_slice("=", 0)] = float(pair.get_slice("=", 1))
+			plan.set(pair.get_slice("=", 0), float(pair.get_slice("=", 1)))
+		march_phase = plan.march_phase
 	root.size = Vector2i(1200, 900)
 	var world := Node3D.new()
 	root.add_child(world)
@@ -84,11 +85,11 @@ func run() -> void:
 		var name: String = "march" if frame < 0 else "%02d" % frame
 		model.basis = Basis(Vector3.UP, -deg_to_rad(float(turn) / 1e6) * phase)
 		if frame < 0:
-			Shell.seek(player, sk, "MARCH", float(plan.march_phase) * player.get_animation("MARCH").length)
+			Shell.seek(player, sk, "MARCH", march_phase * player.get_animation("MARCH").length)
 		elif args.mode == "native":
 			Shell.seek(player, sk, clip, phase * player.get_animation(clip).length)
 		else:
-			var out: Dictionary = solve.call(player, sk, clip, turn, phase)
+			var out: Map3DPivotPose = solve.call(player, sk, clip, turn, phase)
 			if not out.ok:
 				push_error("pivot_frames: " + out.reason)
 				quit(1)
