@@ -142,7 +142,8 @@ static func faction_stage(repo: DataRepository, state: GameState, faction: Strin
 			{"next": DataRepository.authored(next, "label"),
 			"date": Calendar.month(maxi(f.stage_tick + int(row["min_ticks_at_stage"]), state.tick + 1))})))
 	return MissiveLog.make("faction", "truth", state.absolute_day(), _law_subject(repo, state),
-		Msg.make("letter.title.faction", {"faction": DataRepository.authored(repo.factions[faction], "label")}), facts)
+		Msg.make("letter.title.faction", {"faction": DataRepository.authored(repo.factions[faction], "label")}), facts,
+		[{"action_code": FactionOrders.NEGOTIATE, "params": {"faction": faction}}])
 
 
 ## The marshal's letter while the crown owes its men pay (ArmyPay.settle_arrears):

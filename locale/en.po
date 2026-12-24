@@ -1297,6 +1297,9 @@ msgstr "The crown owes"
 msgid "card.field.owes_you"
 msgstr "Owes you"
 
+msgid "card.field.party"
+msgstr "In a faction"
+
 msgid "card.field.people"
 msgstr "People"
 
@@ -1424,6 +1427,9 @@ msgstr "{count}, all {who}'s"
 
 msgid "card.house"
 msgstr "House {house}"
+
+msgid "card.house.party"
+msgstr "{character} stands with {faction}"
 
 msgid "card.king.on_road"
 msgid_plural "card.king.on_road"
@@ -1562,6 +1568,15 @@ msgstr "FORGIVE THE DUES"
 
 msgid "card.order.dues_press"
 msgstr "PRESS FOR THE DUES"
+
+msgid "card.order.faction_all"
+msgstr "GIVE THEM ALL THEY ASK: {law_label_upper}, {value_word_upper}"
+
+msgid "card.order.faction_part"
+msgstr "MEET THEM HALF-WAY: {law_label_upper}, {value_word_upper}"
+
+msgid "card.order.faction_split"
+msgstr "BUY {character_upper} AWAY: {gold} GOLD"
 
 msgid "card.order.hurry"
 msgstr "HURRY {building_upper} — {gold}g"
@@ -1892,7 +1907,7 @@ msgstr "{province} is stripped bare; no army can live off it now."
 
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/words/data_words.py)
 msgid "council.faction.half_brother.label"
-msgstr "The Duke's party"
+msgstr "the Duke's party"
 
 msgid "council.faction_stage.conspiracy.label"
 msgstr "Conspiracy"
@@ -3157,6 +3172,12 @@ msgstr "The minister leans in and speaks freely."
 msgid "council.template.outcome_development.any.0.text"
 msgstr "The realm's arts and its chivalry moved with the month, for the laws and the lack of tending."
 
+msgid "council.template.outcome_faction_negotiate.any.0.text"
+msgstr "Your answer to the petition is sealed, and those who signed it weigh every word."
+
+msgid "council.template.outcome_faction_split.any.0.text"
+msgstr "The gold goes by night, and one chair at their table stands empty."
+
 msgid "council.template.outcome_law_effects.any.0.text"
 msgstr "Where the couriers reached, the new laws were felt at once."
 
@@ -3655,6 +3676,9 @@ msgstr "{what} {num}: {reason}"
 
 msgid "court.effect_what.attribute"
 msgstr "{character} {attribute_lower}"
+
+msgid "court.effect_what.commitment"
+msgstr "how far {character} will go"
 
 msgid "court.effect_what.field"
 msgstr "{field_lower}"
@@ -10750,7 +10774,7 @@ msgid "data.order_cost.faction_negotiate.cost.0"
 msgstr "bargaining with subjects spends authority"
 
 msgid "data.order_cost.faction_split.cost.0"
-msgstr "silver for the waverers"
+msgstr "the go-between's purse"
 
 msgid "data.order_cost.generic_order.cost.0"
 msgstr "the chancery's clerks and couriers"
@@ -11516,6 +11540,15 @@ msgstr "Unknown"
 msgid "diplomacy.stance.vassal"
 msgstr "Vassal"
 
+msgid "faction.reason.bought"
+msgstr "bought away for {gold} gold"
+
+msgid "faction.reason.conceded"
+msgstr "the king gave them what they asked for"
+
+msgid "faction.reason.conceded_half"
+msgstr "the king met them half-way"
+
 msgid "faction.reason.cooled"
 msgstr "lost interest in the cause"
 
@@ -11527,6 +11560,9 @@ msgstr "stood with it from the first"
 
 msgid "faction.reason.gone"
 msgstr "gone from the court"
+
+msgid "faction.reason.half_is_nothing"
+msgstr "half was offered, and half is not what was asked"
 
 msgid "faction.reason.leaderless"
 msgstr "nobody is left to lead it"
@@ -13669,6 +13705,9 @@ msgstr "Spoils at {place}: {spoils} in strategic goods come into the stores."
 msgid "opinion.reason.audited"
 msgstr "the crown's clerks went through his books on {flow_lower}"
 
+msgid "opinion.reason.bought"
+msgstr "paid to leave the faction"
+
 msgid "opinion.reason.caught_skimming"
 msgstr "caught skimming {flow_lower}"
 
@@ -13683,6 +13722,12 @@ msgstr "decreed {law} ({stance} development towards {dev_axis})"
 
 msgid "opinion.reason.drift"
 msgstr "{label} ({stance}, {axis})"
+
+msgid "opinion.reason.faction_conceded"
+msgstr "given what the petition asked for"
+
+msgid "opinion.reason.faction_conceded_half"
+msgstr "given half of what was asked for"
 
 msgid "opinion.reason.family_captured"
 msgstr "{family} had {heads} {part} taken prisoner at {place}"
@@ -13704,8 +13749,14 @@ msgstr "of its own kin"
 msgid "opinion.reason.family_losses"
 msgstr "{family} lost {heads} {part}, {kind}, at {place} ({order_lower})"
 
+msgid "opinion.reason.friend_bought"
+msgstr "bought {character} away"
+
 msgid "opinion.reason.given_to_govern"
 msgstr "given {flow_lower} to govern"
+
+msgid "opinion.reason.left_for_gold"
+msgstr "{character} left for the king's gold"
 
 msgid "opinion.reason.lied"
 msgstr "lied about {subject}"
@@ -13966,6 +14017,27 @@ msgstr "The chancery cannot pay a courier to ride for {regiment}"
 msgid "order.refused.decree_reserved_rewards"
 msgstr "The treasury cannot spend the reserved battlefield rewards on this decree."
 
+msgid "order.refused.faction_asks_nothing"
+msgstr "{Faction} asks for nothing that you have not given"
+
+msgid "order.refused.faction_bad_terms"
+msgstr "A faction is given all it asks for, or half (terms: all or part)"
+
+msgid "order.refused.faction_leader"
+msgstr "{character} leads {faction}, and is not for sale"
+
+msgid "order.refused.faction_no_half"
+msgstr "There is no half of what {faction} asks for"
+
+msgid "order.refused.faction_not_for_sale"
+msgstr "{character} is too far in to be bought. A reward, a word in private or a concession may bring them back within reach"
+
+msgid "order.refused.faction_not_member"
+msgstr "As far as you know, {character} does not stand with {faction}"
+
+msgid "order.refused.faction_unheard"
+msgstr "You have yet to hear what {faction} wants"
+
 msgid "order.refused.field_unit_not_yours"
 msgstr "This field unit is not yours to command."
 
@@ -14176,6 +14248,9 @@ msgstr "No such regiment: {code}"
 
 msgid "order.refused.no_stance"
 msgstr "No such stance: {stance}"
+
+msgid "order.refused.no_such_faction"
+msgstr "You know of no such faction: {named}"
 
 msgid "order.refused.no_such_house"
 msgstr "No such house in the realm: {house}"
@@ -15077,6 +15152,18 @@ msgstr "House {house} pays {gold} gold of its dues"
 
 msgid "outcome.event_changed_law"
 msgstr "an event changed the law"
+
+msgid "outcome.faction.bought"
+msgstr "{character} no longer stands with {faction}"
+
+msgid "outcome.faction.gave_half"
+msgstr "the crown was asked in writing, and gave half"
+
+msgid "outcome.faction.gave_way"
+msgstr "the crown was asked in writing, and gave way"
+
+msgid "outcome.faction.price"
+msgstr "the price of {character}"
 
 msgid "outcome.goods.at_market"
 msgstr " at the market of {town}"

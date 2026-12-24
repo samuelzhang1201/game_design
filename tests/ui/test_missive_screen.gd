@@ -483,3 +483,30 @@ func test_a_letters_refused_order_says_why() -> void:
 	ms.select(int(ids[1]))
 	await wait_process_frames(1)
 	assert_false(hint.visible, "the refusal was the other letter's")
+
+
+## A letter about a faction offers the king's orders against it as they stand when it is read.
+func test_a_factions_letter_offers_the_orders_against_it() -> void:
+	session.run(&"start_campaign", [44])
+	var data := session.kernel.data
+	var id: int = session.fixture(func(st: GameState) -> Variant:
+		st.metrics["treasury"] = 20000.0
+		FactionSystem.found(data, st, "half_brother", "petition", 75, ["char_lord_edgar"])
+		return MissiveLog.add(data, st, MissiveWriter.faction_stage(data, st, "half_brother")))
+	var r := _root()
+	await _enter(r)
+	r.tools.toggle_missives()
+	var ms := r.missive_screen()
+	ms.select(id)
+	await wait_process_frames(1)
+	assert_null(ms.find_child("LetterOrder_0", true, false), "the petition is not heard")
+	session.fixture(func(st: GameState) -> void: st.factions["half_brother"].heard["petition"] = st.tick)
+	ms.refresh()
+	await wait_process_frames(1)
+	var gives := ms.find_child("LetterOrder_0", true, false) as Button
+	assert_not_null(gives)
+	assert_string_contains(gives.text.to_lower(), "give them all they ask")
+	assert_false(gives.disabled, gives.tooltip_text)
+	gives.pressed.emit()
+	await wait_process_frames(3)
+	assert_eq(LawSystem.decreed(data, session.kernel.state, "tax_rate"), "3")

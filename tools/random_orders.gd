@@ -124,6 +124,10 @@ func params_of(code: String, state: GameState) -> Dictionary:
 		"DUES_PRESS", "DUES_FORGIVE", "HOUSE_SUMMON", "HOUSE_SEND_HOME": return {"house": of(state.houses.keys())}
 		"HOUSE_COUNTER":
 			return {"house": of(state.houses.keys()), "offer": of(["gold", "manor", "forgive"]), "gold": rng.randi_range(10, 500), "manor": cell}
+		"FACTION_NEGOTIATE": return {"faction": of(state.factions.keys()), "terms": of([FactionOrders.ALL, FactionOrders.PART])}
+		"FACTION_SPLIT":
+			var party: String = of(state.factions.keys())
+			return {"faction": party, "character": of(state.factions[party].member_ids()) if party != "" else ""}
 		"BUILD_ECONOMIC": return {"project": of(["granary", "road"])}
 		"WORKSHOP_RATE": return {"cell": cell, "rate": of(WorkshopSystem.rates(repo))}
 		"MANOR_FOCUS": return {"cell": cell, "focus": of(repo.manor_focus.keys())}

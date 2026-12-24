@@ -565,3 +565,29 @@ func test_a_house_with_nothing_to_lend_greys_borrow() -> void:
 	var borrow := _order(p, "LOAN_BORROW")
 	assert_true(borrow.disabled)
 	assert_ne(borrow.tooltip_text, "")
+
+
+## One of the house's people in a faction the king can deal with: the page says so and offers
+## to buy him away; bought, both are gone.
+func test_a_house_in_a_faction_says_so_and_can_be_bought_away() -> void:
+	var p := await _panel()
+	var data := session.kernel.data
+	session.fixture(func(s: GameState) -> void:
+		s.metrics["treasury"] = 20000.0
+		FactionSystem.found(data, s, "half_brother", "petition", 75, ["char_lord_edgar"])
+		s.factions["half_brother"].members["char_lord_edgar"].commitment = 40)
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	assert_null(_order(p, "FACTION_SPLIT"), "nothing to deal about before the petition is heard")
+	assert_false(_all_words(p).contains("the Duke's party"))
+	session.fixture(func(s: GameState) -> void: s.factions["half_brother"].heard["petition"] = s.tick)
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	assert_string_contains(_value(p, "party"), "the Duke's party")
+	var buy := _order(p, "FACTION_SPLIT")
+	assert_not_null(buy)
+	assert_false(buy.disabled, buy.tooltip_text)
+	buy.pressed.emit()
+	await wait_process_frames(2)
+	assert_false(_state().factions["half_brother"].members.has("char_lord_edgar"))
+	assert_null(_order(p, "FACTION_SPLIT"), "the page drawn again")

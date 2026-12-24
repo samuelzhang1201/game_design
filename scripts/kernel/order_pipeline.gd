@@ -85,9 +85,11 @@ static func describe_effects(effects: Array, data: DataRepository) -> Dictionary
 				parts.append(Msg.make("court.effect_law", p) if Msg.is_blank(p["reason"]) \
 					else Msg.make("court.effect_law_reason", p))
 				continue
-			"loan":
+			"loan", "departure":   # its reason says it whole
 				parts.append(e["reason"])
 				continue
+			"commitment":
+				what = Msg.make("court.effect_what.commitment", {"character": String(e.get("character_id", ""))})
 			"opinion":
 				what = Msg.make("court.effect_what.opinion", {"character": String(e.get("character_id", ""))})
 			"attribute":
