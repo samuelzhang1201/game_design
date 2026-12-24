@@ -3,7 +3,7 @@ extends RefCounted
 ## A scene's own texts in the current language (docs/design/I18N.md). A
 ## `.tscn` keeps its English, which the editor shows; the game reads each
 ## text from the table under `ui.scene.<scene>.<node>.<property>` (lower
-## case, `/` as `.`), written there by tools/scene_words.py and checked by
+## case, `/` as `.`), written there by tools/words/scene_words.py and checked by
 ## test_words. GameRoot applies it to every scene root that enters the tree,
 ## before the screen's own script runs, so a line the script sets still wins.
 

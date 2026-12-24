@@ -35,7 +35,7 @@ const OPENING_HOSTS := [
 ]
 
 
-## Sets `repo`'s raid hosts to OPENING_HOSTS, before a campaign is made of it,
+## Sets `repo`'s raid hosts to OPENING_HOSTS, at their camps from the first day, before a campaign is made of it,
 ## and lets every host take towns and manors and stay as long as it likes.
 ## Returns `repo`.
 static func open_on_invasion(repo: DataRepository) -> DataRepository:
@@ -43,6 +43,7 @@ static func open_on_invasion(repo: DataRepository) -> DataRepository:
 		for h: Array in OPENING_HOSTS:
 			if String(row["host_code"]) == h[0]:
 				row["regiments"] = (h[1] as Array).duplicate()
+				row["camp_day"] = 1
 				row["appear_day"] = h[2]
 	for role: String in repo.ai_doctrines:
 		repo.ai_doctrines[role]["target_kinds"] = [EnemyAi.KIND_TOWN, EnemyAi.KIND_MANOR]
@@ -140,7 +141,7 @@ static func by_size(repo: DataRepository, codes: Array, smallest: bool) -> Array
 ## The units of the player's `n` smallest (`smallest`) or largest pack
 ## regiments — by the men of their units (ArmySplit: a regiment's units share
 ## its `parent_code`), code order on ties — in code order. The pick of
-## tools/sim_invasion.gd's defences, but for the opening militia regiments
+## tools/balance/sim_invasion.gd's defences, but for the opening militia regiments
 ## (data/army/game_arm_starts.csv), which are left out: these scenarios were
 ## built on a line regiment as the weakest garrison, and a militia one a
 ## quarter its size gives way before the assault they check.

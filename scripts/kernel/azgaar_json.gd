@@ -5,7 +5,7 @@ extends RefCounted
 ## escapes, which Godot's JSON parser rejects outright ("unpaired trail
 ## surrogate") — one bad marker would otherwise cost the whole file. The
 ## lone halves are dropped; well-formed pairs stay and decode normally.
-## Shared by tools/import_azgaar.gd and tools/bake_manors.gd. Pure.
+## Shared by tools/map_import/import_azgaar.gd and tools/bake_manors.gd. Pure.
 
 ## The export parsed, or {} (with an error pushed) when it cannot be read.
 static func load_export(path: String) -> Dictionary:

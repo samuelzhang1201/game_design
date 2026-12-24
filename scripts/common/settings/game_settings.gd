@@ -149,7 +149,7 @@ func cycle_daylight() -> void:
 	__turned("daylight")
 
 ## A tool's override for this run only, never written to settings.cfg
-## (tools/snapshot_screen.gd: a shot is the game as a new player sees it).
+## (tools/screens/snapshot_screen.gd: a shot is the game as a new player sees it).
 func override_unsaved(dev_mode_on: bool, show_fps_on: bool) -> void:
 	__dev_mode = dev_mode_on
 	__show_fps = show_fps_on

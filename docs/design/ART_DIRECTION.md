@@ -258,7 +258,7 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   a choice the face changes before its ledger line appears. A person's poses
   are installed as `cast/full/<id>__<pose>.png` on a canvas framed like their
   `<id>.png`, the head at the same place and size, so every pose is cut the
-  same way (`tools/install_talk_poses.py`).
+  same way (`tools/art/install_talk_poses.py`).
 - **Material over ornament.** One ornament per layer; everything else is
   material and light. A frame inside a frame is noise.
 - **Things arrive the way their object would** — a sheet is laid down, a

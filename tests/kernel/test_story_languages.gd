@@ -1,5 +1,5 @@
 extends GutTest
-## A language's prose (locale/<lang>/…, I18N.md §4 "Prose") mirrors its English
+## A language's prose (game_story/<lang>/…, I18N.md §4 "Prose") mirrors its English
 ## story documents: only ids the English document has, each scene and title
 ## filling the same {…} placeholders; and the game reads it in that language.
 
@@ -25,10 +25,11 @@ func _slots(text: String) -> Array:
 
 func test_every_language_mirrors_the_english_documents() -> void:
 	var english := {"scenes": StorySource.load_all_scenes(), "titles": StorySource.load_all_titles()}
-	var langs := DirAccess.get_directories_at("res://locale")
-	assert_gt(langs.size(), 0, "a language has prose")
 	var offences: Array = []
+	var langs: Array = GameSettings.languages().filter(func(l: String) -> bool: return l != "en")
+	assert_gt(langs.size(), 0, "a language has prose")
 	for lang: String in langs:
+		assert_true(DirAccess.dir_exists_absolute(StorySource.locale_root(lang)), "%s has prose" % lang)
 		var root := StorySource.locale_root(lang)
 		for kind: String in ["scenes", "titles"]:
 			var held: Dictionary = StorySource.load_all_scenes(root) if kind == "scenes" else StorySource.load_all_titles(root)

@@ -304,7 +304,7 @@ static func __answer_loan(data: DataRepository, state: GameState, loan: Dictiona
 	out.append({"kind": "loan", "answer": answer, "reason": why})
 	return out
 
-## The part of an op that is its reason, by the op's name (tools/data_words.py
+## The part of an op that is its reason, by the op's name (tools/words/data_words.py
 ## mirrors the same part).
 const REASON_AT := {"metric": 3, "gold": 2, "law": 3, "world": 3, "attribute": 4, "opinion": 3,
 	"rel": 4, "leave_court": 2, "return_court": 2, "die": 2, "harvest_works": 1,

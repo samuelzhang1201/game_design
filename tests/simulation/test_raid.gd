@@ -10,9 +10,6 @@ extends SessionTest
 const Play := preload("res://tests/invasion_play.gd")
 const SEED := 48
 const LAST_DAY := 160
-## How many days ahead of the foray's lead column, along its last day's march,
-## the summoned men are sent: where a player who watches it go would meet it.
-const LEAD_DAYS := 2
 
 
 func _state() -> GameState:
@@ -102,12 +99,29 @@ func test_left_alone_the_houses_turn_the_foray_back() -> void:
 		assert_false((_state().houses[family] as Dictionary).has("summons"), "nobody was summoned")
 
 
+## The riders of the foray the crown sees now, those already turning for home left out.
+func _riders_seen() -> Array:
+	return Sighting.seen_foes(session.kernel.data, _state()).filter(func(c: String) -> bool:
+		return String((_state().foes[c] as Dictionary).get("host", "")) == _foray() \
+			and not BattleRetreat.homeward(_state(), c))
+
+
+## Whether `code` waits for the king's next word: it fights nobody, follows
+## no foe, does not fall back, and no courier rides to it.
+func _idle(code: String) -> bool:
+	var entry: Dictionary = _state().regiments[code]
+	return not HouseLevies.engaged(session.kernel.data, _state(), code) and ArmyAttack.foe_of(_state(), code) == "" \
+		and not bool(entry.get("battle_retreat", false)) \
+		and not _state().couriers.any(func(r: Dictionary) -> bool: return String(r.get("target", "")) == code)
+
+
 ## The border rumour's SUMMON pressed the day after it is filed (the first the
-## player can), through the order its button gives; once the house's men have
-## come, each is sent LEAD_DAYS ahead of the foray every day. The foray loses
-## a field in a battle they fought.
+## player can), through the order its button gives. The house's men, once come,
+## gather at the town the letter names as threatened; once riders are seen,
+## each idle regiment is ordered to attack the nearest. The foray loses a field
+## in a battle they fought.
 func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
-	var run := {"house": "", "prev": Vector2i(-1, -1)}
+	var run := {"house": "", "gathering": {}}
 	var seen := _played(func(_seen: Dictionary) -> void:
 		var data := session.kernel.data
 		if String(run["house"]) == "":
@@ -121,17 +135,28 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 					run["house"] = String(a["params"]["house"])
 					gut.p("day %d: summoned House %s" % [_state().absolute_day(), run["house"]])
 			return
-		var live := EnemyAi.live_regiments(data, _state(), _foray())
-		if live.is_empty():
-			return
-		var e: Dictionary = _state().foes[live[0]]
-		var now := Vector2i(int(e["x_m"]), int(e["y_m"]))
-		var prev: Vector2i = run["prev"] if run["prev"] != Vector2i(-1, -1) else now
-		run["prev"] = now
-		var at := ArmyRoute.metres_to_pack(data, now + (now - prev) * LEAD_DAYS)
+		var riders := _riders_seen()
 		for code: String in HouseLevies.serving(data, _state(), String(run["house"])):
-			if HouseLevies.is_kings(data, _state(), code) and not HouseLevies.engaged(data, _state(), code):
-				session.run(&"try_execute", [ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": at.x, "y": at.y})]))
+			if not HouseLevies.is_kings(data, _state(), code) or not _idle(code):
+				continue
+			var order := {"regiment": code}
+			var to := Vector2i.ZERO
+			if not riders.is_empty():
+				var here := Units.at_m(data, _state(), code)
+				riders.sort_custom(func(a: String, b: String) -> bool:
+					return (Units.at_m(data, _state(), a) - here).length_squared() \
+						< (Units.at_m(data, _state(), b) - here).length_squared())
+				order["foe"] = riders[0]
+				to = Units.at_m(data, _state(), riders[0])
+			elif not (run["gathering"] as Dictionary).has(code):
+				run["gathering"][code] = true
+				to = Play.town_m(data, TownStores.nearest(data, ArmyRoute.metres_to_pack(data,
+					EnemyAi.home_m(data, _state(), _foray())), TownStores.realm_towns(data, _state())))
+			else:
+				continue
+			var at := ArmyRoute.metres_to_pack(data, to)
+			order.merge({"x": at.x, "y": at.y})
+			session.run(&"try_execute", [ActionRequest.make("ARMY_MARCH", order)]))
 	var data := session.kernel.data
 	var house := String(run["house"])
 	assert_ne(house, "", "the rumour offered a summons")

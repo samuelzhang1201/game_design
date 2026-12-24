@@ -120,7 +120,7 @@ func _sources() -> String:
 ## Every scene text is a line of the table: each text,
 ## tooltip, placeholder or title with a letter in a .tscn under scenes/ has
 ## its line under SceneWords.key_of, saying what the scene says, so the
-## editor's English and the game's cannot drift (tools/scene_words.py writes
+## editor's English and the game's cannot drift (tools/words/scene_words.py writes
 ## them).
 func test_every_scene_text_is_a_line_of_the_table() -> void:
 	var table := _table()
@@ -149,7 +149,7 @@ func test_every_scene_text_is_a_line_of_the_table() -> void:
 					if String(table.get(key, "")) != value:
 						offences.append("%s: %s" % [key, value.left(40)])
 	assert_gt(scenes, 0, "the scenes load")
-	assert_eq(offences, [], "run tools/scene_words.py after changing a scene's text")
+	assert_eq(offences, [], "run tools/words/scene_words.py after changing a scene's text")
 
 
 ## Every mirrored data cell (data/words/words.csv) is the English table's line under
@@ -190,7 +190,7 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 			return k.begins_with(String(m["prefix"]) + ".") and not keys.has(k))
 		assert_eq(stale, [], "lines of a mirrored table that no row holds")
 	assert_false(keys.is_empty(), "the manifest mirrors cells")
-	assert_eq(offences, [], "run tools/data_words.py after changing a mirrored cell")
+	assert_eq(offences, [], "run tools/words/data_words.py after changing a mirrored cell")
 
 
 func test_a_seat_and_a_trait_are_named_from_their_mirrored_rows() -> void:

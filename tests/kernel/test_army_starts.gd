@@ -1,8 +1,8 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-const ArmyStarts := preload("res://tools/army_starts.gd")
+const ArmyStarts := preload("res://tools/map_import/army_starts.gd")
 ## The opening regiments of the game's own arms (data/army/game_arm_starts.csv,
-## tools/army_starts.gd): the rule on a hand-made world, the share rule by hand, the default pack's
+## tools/map_import/army_starts.gd): the rule on a hand-made world, the share rule by hand, the default pack's
 ## rows against the rule re-derived here from the pack's own tables, a new campaign raising them and
 ## an old save gaining none.
 

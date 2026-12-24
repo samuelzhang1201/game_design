@@ -2,7 +2,7 @@ extends SessionTest
 
 
 func test_root_shot_frames_wait_for_overlay_startup() -> void:
-	var shot := load("res://tools/snapshot_screen.gd").new() as Node
+	var shot := load("res://tools/screens/snapshot_screen.gd").new() as Node
 	var root := GameRoot.new()
 	autofree(shot)
 	autofree(root)
@@ -18,13 +18,13 @@ func test_root_shot_frames_wait_for_overlay_startup() -> void:
 
 
 func test_bare_screen_shot_frames_start_without_a_game_root() -> void:
-	var shot := load("res://tools/snapshot_screen.gd").new() as Node
+	var shot := load("res://tools/screens/snapshot_screen.gd").new() as Node
 	autofree(shot)
 	shot._process(0.016)
 	assert_eq(shot._frames, 1)
 
 func test_frozen_save_flags_reject_writers_and_missing_values() -> void:
-	var shot := load("res://tools/snapshot_screen.gd").new() as Node
+	var shot := load("res://tools/screens/snapshot_screen.gd").new() as Node
 	autofree(shot)
 	assert_true(shot.has_method("battle_save_options"), "named-save capture has a callable validation boundary")
 	if not shot.has_method("battle_save_options"):
@@ -59,7 +59,7 @@ func _battle_of(code: String) -> Dictionary:
 
 
 func test_frozen_capture_checks_actual_nodes_and_unchanged_state() -> void:
-	var shot := load("res://tools/snapshot_screen.gd").new() as Node
+	var shot := load("res://tools/screens/snapshot_screen.gd").new() as Node
 	autofree(shot)
 	assert_true(shot.has_method("battle_capture_check"))
 	if not shot.has_method("battle_capture_check"):
@@ -92,7 +92,7 @@ func test_frozen_capture_checks_actual_nodes_and_unchanged_state() -> void:
 	assert_ne(shot.battle_capture_check(ctx, {}, "same", "same", {code: piece}).get("error", ""), "")
 
 func test_a_save_with_no_battle_figure_is_rejected_before_world_startup() -> void:
-	var shot := load("res://tools/snapshot_screen.gd").new() as Node
+	var shot := load("res://tools/screens/snapshot_screen.gd").new() as Node
 	autofree(shot)
 	assert_true(shot.has_method("battle_capture_source"))
 	if not shot.has_method("battle_capture_source"):
@@ -110,7 +110,7 @@ func test_a_save_with_no_battle_figure_is_rejected_before_world_startup() -> voi
 	assert_ne(shot.battle_capture_source(ctx).get("error", ""), "", "a battle whose only unit has no fit man draws no figure")
 
 func test_frozen_assets_are_loaded_or_fail_before_root_threads() -> void:
-	var shot := load("res://tools/snapshot_screen.gd").new() as Node
+	var shot := load("res://tools/screens/snapshot_screen.gd").new() as Node
 	autofree(shot)
 	assert_true(shot.has_method("battle_capture_warm"))
 	if not shot.has_method("battle_capture_warm"):
@@ -121,7 +121,7 @@ func test_frozen_assets_are_loaded_or_fail_before_root_threads() -> void:
 
 
 func test_frozen_yaw_options() -> void:
-	var shot := load("res://tools/snapshot_screen.gd").new() as Node
+	var shot := load("res://tools/screens/snapshot_screen.gd").new() as Node
 	autofree(shot)
 	var frozen := PackedStringArray(["--screen", "root", "--resolution", "1920x1080", "--still", "--battle-save", "/tmp/input.json"])
 	for prefix: PackedStringArray in [PackedStringArray(), frozen]:
@@ -156,7 +156,7 @@ class CaptureView extends Map3DView:
 
 
 func test_frame_camera_applies_default_and_requested_yaw_without_state_writes() -> void:
-	var shot := load("res://tools/snapshot_screen.gd").new() as Node
+	var shot := load("res://tools/screens/snapshot_screen.gd").new() as Node
 	var view := CaptureView.new()
 	autofree(shot)
 	autofree(view)
@@ -180,7 +180,7 @@ func test_frame_camera_applies_default_and_requested_yaw_without_state_writes() 
 
 
 func test_frame_camera_preserves_missing_world_notice_path() -> void:
-	var shot := load("res://tools/snapshot_screen.gd").new() as Node
+	var shot := load("res://tools/screens/snapshot_screen.gd").new() as Node
 	var view := Map3DView.new()
 	autofree(shot)
 	autofree(view)

@@ -13,7 +13,7 @@ static func bounds(repo: DataRepository) -> Dictionary:
 	var info: Dictionary = repo.map_info
 	if not info.has("lat_n") and not _warned:
 		_warned = true
-		push_warning("map_info.csv has no lat_n / lat_s / lon_w / lon_e: the graticule spans the globe (re-import, tools/NEW_MAP.md)")
+		push_warning("map_info.csv has no lat_n / lat_s / lon_w / lon_e: the graticule spans the globe (re-import, tools/map_import/NEW_MAP.md)")
 	return {"lat_n": float(info.get("lat_n", "90")), "lat_s": float(info.get("lat_s", "-90")),
 		"lon_w": float(info.get("lon_w", "-180")), "lon_e": float(info.get("lon_e", "180")),
 		"w": float(info.get("width", "1")), "h": float(info.get("height", "1"))}

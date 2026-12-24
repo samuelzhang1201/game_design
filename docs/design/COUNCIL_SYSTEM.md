@@ -193,7 +193,7 @@ The concern scan, suggestion generation, opinion drift, faction power, and escal
 |---|---|---|
 | Typed words — an order or plain conversation | Each utterance, capped at `prompt_calls_per_tick` (6) a month | ONE call returning `{narrative, impacts}` (`Session.submit_free_text` → `Voicer.order`, order tier); the kernel picks the one speaker before the call, everyone in the audience remembers the words |
 
-**Template-voiced, no API call:** the council briefing — concerns, pitches, promise news, the council summary (`TemplateVoicer`, `data/council/templates.csv`, trait-tinted). **Never model-written:** event stories, which are the authored `**Scene:**` prose of `RANDOM_EVENTS.md` (`Voicer.voice_event` has no path to the API). Clicked suggestions and event choice buttons cost nothing.
+**Template-voiced, no API call:** the council briefing — concerns, pitches, promise news, the council summary (`TemplateVoicer`, `data/council/templates.csv`, trait-tinted). **Never model-written:** event stories, which are the authored `**Scene:**` prose of `game_story/RANDOM_EVENTS.md` (`Voicer.voice_event` has no path to the API). Clicked suggestions and event choice buttons cost nothing.
 
 Designed but not built: a debate scene (one call, both sides), faction petition text, and confrontation / betrayal scenes on the flagship tier — the `model_flagship` tier is configured but nothing calls it yet.
 
