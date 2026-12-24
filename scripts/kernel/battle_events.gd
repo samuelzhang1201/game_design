@@ -144,8 +144,8 @@ static func choices_for(repo: DataRepository, state: GameState, event: Dictionar
 			continue
 		var command_refusal := Msg.ok()
 		if row.effect == "charge":
-			command_refusal = BattleOrders.refusal(repo, state, {"id": String(event.get("token", "event-charge")),
-				"battle_id": int(event.battle_id), "side": String(event.side), "kind": "attack", "params": {"regiment": unit}})
+			command_refusal = BattleOrders.refusal(repo, state, BattleOrder.Request.new(String(event.get("token", "event-charge")),
+				int(event.battle_id), String(event.side), "attack", 0, {"regiment": unit}))
 		var reason: Variant = ""
 		if row.effect == "report":
 			pass

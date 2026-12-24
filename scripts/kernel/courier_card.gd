@@ -48,16 +48,17 @@ static func __order_words(repo: DataRepository, state: GameState, c: Courier, or
 		return Msg.make("courier.order.stance", {"stance_label": BattleSystem.stance_label(repo, order.stance)})
 	if order is CourierOrder.AreaWarrant:
 		var task := ArmyTasks.task_of(state, order.army_task_id)
-		var snap: Dictionary = task.get("revisions", {}).get(str(order.task_revision), {})
-		return Msg.make("courier.order.area_recall") if bool(snap.get("cancel", false)) \
-			else Msg.make("courier.order.area_task", {"kind": ArmyTasks.kind_label(repo, task)})
+		var given := task.numbered(order.task_revision) if task != null else null
+		return Msg.make("courier.order.area_recall") if given != null and given.cancel \
+			else Msg.make("courier.order.area_task", {"kind": task.label(repo) if task != null else ""})
 	if order is CourierOrder.BattleWarrant:
-		var warrant: Dictionary = state.battle_orders.get(order.battle_order_id, {}).get("request", {})
-		return Msg.make("courier.order.warrant", {"kind": BattleOrders.word(repo, String(warrant.get("kind", "")))})
+		var warrant: BattleOrder = state.battle_orders.get(order.battle_order_id)
+		return Msg.make("courier.order.warrant", {"kind": BattleOrders.word(repo, warrant.request.kind if warrant != null else "")})
 	if order is CourierOrder.UnitWarrant:
-		var request: Dictionary = BattleTaskSystem.task_by_id(state, order.unit_task_id).get("request", {})
-		return Msg.make("courier.order.unit_recall") if String(request.get("task", "")) == "cancel" \
-			else Msg.make("courier.order.unit_task", {"task": BattleOrders.word(repo, String(request.get("task", "")))})
+		var task := BattleTaskSystem.task_by_id(state, order.unit_task_id)
+		var what := task.request.task if task != null else ""
+		return Msg.make("courier.order.unit_recall") if what == "cancel" \
+			else Msg.make("courier.order.unit_task", {"task": BattleOrders.word(repo, what)})
 	if order is CourierOrder.Carry:
 		return Msg.make("courier.order.carry", {"n": order.days})
 	if order is CourierOrder.Supply:

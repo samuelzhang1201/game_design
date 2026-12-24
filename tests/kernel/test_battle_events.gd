@@ -105,7 +105,8 @@ func test_reward_respects_reservations_and_reports_actual_clamp() -> void:
 	_only(f, "ev_31")
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, 430).decision
 	f.state.metrics.treasury = 10.0
-	f.state.battle_orders.test = {"status": "pending", "reserved_gold": 4}
+	f.state.battle_orders.test = BattleOrder.new()
+	f.state.battle_orders.test.reserved_gold = 4
 	assert_eq(BattleOrders.available_gold(f.state), 6)
 	assert_eq(BattleEvents.choose(f.repo, f.state, event.token, "rally").status, "invalid")
 	f.state.battle_orders.clear()
@@ -227,7 +228,7 @@ func test_a_joiner_kept_in_reserve_holds_until_it_is_committed() -> void:
 	assert_eq([held.kind, held.reason], ["hold", f.battle.ground.reserves[other].reason])
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.code).kind, "attack", "the other goes on")
 	assert_eq(ArmySystem.fit_count(f.repo, f.state, f.code) + ArmySystem.fit_count(f.repo, f.state, other), total_fit)
-	BattleOrders.issue(f.repo, f.state, {"id": "commit-reserve", "battle_id": 430, "side": "att", "kind": "attack", "params": {"regiment": f.code}})
+	BattleOrders.issue(f.repo, f.state, BattleOrder.Request.new("commit-reserve", 430, "att", "attack", 0, {"regiment": f.code}))
 	BattleOrders.deliver(f.repo, f.state, "commit-reserve")
 	assert_false(f.battle.ground.reserves.has(other))
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, other).kind, "attack")
@@ -569,7 +570,7 @@ func test_noble_charge_cannot_resume_a_routed_line_and_fallback_preserves_retrea
 	f.battle.att.order = Battle.Order.new("retreat", "The line broke and must withdraw.")
 	f.battle.def.order = null
 	Regiment.edit_of(f.state, f.code).tie.battle_retreat = true
-	var warrant := {"id": "routed-charge", "battle_id": Drawn.ID, "side": "att", "kind": "attack", "params": {"regiment": f.code}}
+	var warrant := BattleOrder.Request.new("routed-charge", Drawn.ID, "att", "attack", 0, {"regiment": f.code})
 	var refusal := BattleOrders.refusal(f.repo, f.state, warrant)
 	assert_eq(refusal, Msg.make("order.refused.warrant_side_broken"))
 	var options := BattleEvents.choices_for(f.repo, f.state, event)

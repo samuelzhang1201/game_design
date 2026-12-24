@@ -73,8 +73,14 @@ func test_a_courier_to_no_regiment_is_named_on_his_card() -> void:
 ## A warrant's courier says what it commands, never "Orders to stand".
 func test_a_warrants_courier_says_what_it_commands() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	s.battle_orders["w1"] = {"request": {"kind": "attack"}}
-	s.army_tasks["t1"] = {"kind": "raid", "revisions": {"1": {"kind": "raid", "cancel": false}, "2": {"kind": "raid", "cancel": true}}}
+	s.battle_orders["w1"] = BattleOrder.new(BattleOrder.Request.new("w1", 1, "att", "attack"))
+	var raid := ArmyTask.new("t1")
+	for recall: bool in [false, true]:
+		var given := ArmyTask.Revision.new()
+		given.kind = "raid"
+		given.cancel = recall
+		raid.revisions.append(given)
+	s.army_tasks["t1"] = raid
 	var said := func(o: CourierOrder) -> String:
 		var c := Courier.new(1, "ordinary", _code())
 		c.orders = [o]

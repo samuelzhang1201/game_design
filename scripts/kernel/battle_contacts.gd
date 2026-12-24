@@ -416,8 +416,9 @@ static func _fields_sig(repo: DataRepository, state: GameState) -> int:
 static func _unit_sig(repo: DataRepository, state: GameState, code: String) -> int:
 	var entry := Units.record(state, code).clone() as Regiment
 	entry.tie.unset("contact_declined")
+	var tasks: UnitTasks = state.unit_tasks.get(code)
 	return hash([code, entry.fingerprint(), Units.row(repo, code, state), ArmySystem.fit_count(repo, state, code),
-		state.unit_tasks.get(code, {}), ArmyGround.seated_in(repo, state, code)])
+		tasks.fingerprint() if tasks != null else 0, ArmyGround.seated_in(repo, state, code)])
 
 
 ## Whether `code` joined `b`.

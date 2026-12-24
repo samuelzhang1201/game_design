@@ -65,7 +65,7 @@ func test_the_validators_return_no_sentence() -> void:
 const MOVED := {
 	"battle_task_system.gd": ["_format_error", "_refusal", "refusal_of"],
 	"battle_formation.gd": ["refusal"],
-	"battle_orders.gd": ["refusal", "preview"],
+	"battle_orders.gd": ["refusal", "preview", "issue", "surrender"],
 	"map_manors.gd": ["purchase_of"],
 	"manor_buildings.gd": ["building_blocked"],
 	"supply_lines.gd": ["eligibility", "march_eligibility", "mark_ahead"],

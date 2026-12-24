@@ -700,14 +700,18 @@ static func __deliver_warrant(repo: DataRepository, state: GameState, code: Stri
 				return Delivery.new(Delivery.DELIVERED, got.said)
 		return Delivery.new(Delivery.LAPSED, got.said)
 	if order is CourierOrder.BattleWarrant:
+		if not state.battle_orders.has(order.battle_order_id):
+			return Delivery.new(Delivery.LAPSED, Msg.make("order.refused.warrant_unknown"))
 		var fought := BattleOrders.deliver(repo, state, order.battle_order_id)
-		return Delivery.new(Delivery.DELIVERED if fought["status"] == "delivered" else Delivery.LAPSED, fought["reason"])
+		return Delivery.new(Delivery.DELIVERED if fought.status == BattleOrder.DELIVERED else Delivery.LAPSED, fought.reason)
 	var id: String = (order as CourierOrder.UnitWarrant).unit_task_id
-	var record := BattleTaskSystem.task_by_id(state, id)
-	if not record.is_empty() and record["request"]["unit"] != code:
+	var task := BattleTaskSystem.task_by_id(state, id)
+	if task == null:
+		return Delivery.new(Delivery.LAPSED, Msg.make("order.refused.unit_task_unknown_warrant"))
+	if task.request.unit != code:
 		return Delivery.new(Delivery.LAPSED, Msg.make("order.refused.unit_task_other_recipient"))
-	var result := BattleTaskSystem.deliver_task(repo, state, id)
-	return Delivery.new(Delivery.DELIVERED if result["status"] == "received" else Delivery.LAPSED, result["reason"])
+	task = BattleTaskSystem.deliver_task(repo, state, id)
+	return Delivery.new(Delivery.DELIVERED if task.status == UnitTask.RECEIVED else Delivery.LAPSED, task.reason)
 
 
 ## A standing battle order (ARMY_STANCE) has its own newest-wins count

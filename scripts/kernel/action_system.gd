@@ -643,18 +643,18 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 				effects.append(Effect.Note.new("army", Msg.make("outcome.army.halts", {"regiment": code}) if was == ArmySystem.ORDER_MARCH
 						else Msg.make("outcome.army.stands", {"regiment": code})))
 		"BATTLE_ORDER":
-			var warrant := ActionValidators.battle_warrant(data, req, state)
+			var warrant := ActionValidators.battle_warrant(req, state)
 			var issued := BattleOrders.issue(data, state, warrant)
-			assert(issued["status"] == "pending")
+			assert(issued.is_ok())
 			var sent := _send_courier(state, effects, String(req.params["regiment"]),
-				CourierOrder.BattleWarrant.new(String(warrant["id"])),
+				CourierOrder.BattleWarrant.new(warrant.id),
 				Msg.make("outcome.carry.warrant", {"kind": BattleOrders.word(data, String(req.params["kind"]))}))
 			if sent.obeyed != null:
-				effects.append_array(OrderOutcome.effects_of(state.battle_orders[String(warrant["id"])].get("result", {}).get("effects", [])))
+				effects.append_array(state.battle_orders[warrant.id].result.effects)
 		"BATTLE_TASK", "BATTLE_TASK_CANCEL":
 			var warrant := ActionValidators.task_warrant(data, req)
 			var issued := BattleTaskSystem.issue_task(data, state, warrant)
-			assert(issued["status"] == "pending")
+			assert(issued.is_ok())
 			_send_courier(state, effects, String(req.params["regiment"]),
 				CourierOrder.UnitWarrant.new(String(warrant["id"])),
 				Msg.make("outcome.carry.task_cancel") if req.action_code == "BATTLE_TASK_CANCEL" else \
@@ -667,12 +667,12 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 				raw["id"] = String(raw.get("task_id", ""))
 				issued = ArmyTasks.issue(data, state, raw, rid)
 			else:
-				issued = ArmyTasks.cancel(data, state, String(req.params["task_id"]), rid)
+				issued = ArmyTasks.cancel(state, String(req.params["task_id"]), rid)
 			assert(issued.is_ok())
-			ArmyTasks.request_of(state, rid)["params"] = req.params.duplicate(true)
-			var task := ArmyTasks.task_of(state, issued.id)
+			var task := ArmyTask.edit_of(state, issued.id)
+			task.requests[rid].params = req.params.duplicate(true)
 			var what := Msg.make("outcome.carry.area_recall") if req.action_code == "ARMY_TASK_CANCEL" \
-				else Msg.make("outcome.carry.area_task", {"kind": ArmyTasks.kind_label(data, task)})
+				else Msg.make("outcome.carry.area_task", {"kind": task.label(data)})
 			for code in issued.units:
 				_send_courier(state, effects, code, CourierOrder.AreaWarrant.new(issued.id, issued.revision), what)
 		"ARMY_STANCE":
@@ -904,13 +904,14 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 		outcome = outcome.in_whole_numbers()
 	state.recent_outcomes.append(outcome)
 	if req.action_code == "BATTLE_ORDER":
-		state.battle_orders[String(req.params["request_id"])]["action_outcome"] = outcome.to_dict()
+		BattleOrder.edit_of(state, String(req.params["request_id"])).action_outcome = outcome.to_dict()
 	if req.action_code in ["BATTLE_TASK", "BATTLE_TASK_CANCEL"]:
-		var record := BattleTaskSystem.task_by_id(state, String(req.params["request_id"]))
-		record["action_params"] = req.params.duplicate(true)
-		record["action_outcome"] = outcome.to_dict()
+		var task := BattleTaskSystem.edit_task(state, String(req.params["request_id"]))
+		task.action_params = req.params.duplicate(true)
+		task.action_outcome = outcome.to_dict()
 	if req.action_code in ARMY_TASK_CODES:
-		ArmyTasks.request_of(state, String(req.params["request_id"]))["outcome"] = outcome.to_dict()
+		var rid := String(req.params["request_id"])
+		ArmyTask.edit_of(state, ArmyTasks.task_by_request(state, rid).id).requests[rid].outcome = outcome.to_dict()
 	if req.action_code == "ARMY_RECRUIT":
 		RecruitmentProject.edit_of(state, String(req.params["request_id"])).file_receipt(outcome)
 	return outcome

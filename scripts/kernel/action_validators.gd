@@ -133,11 +133,12 @@ static func place_refusal(data: DataRepository, reg: Dictionary, at: Vector2, of
 static func army_task_replay(req: ActionRequest, state: GameState) -> OrderOutcome:
 	if not req.params.get("request_id", "") is String:
 		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.task_bad_params"))
-	var record := ArmyTasks.request_of(state, String(req.params.get("request_id", "")))
-	if record.is_empty():
+	var rid := String(req.params.get("request_id", ""))
+	var task := ArmyTasks.task_by_request(state, rid)
+	if task == null:
 		return null
-	var outcome: Dictionary = record["outcome"]
-	if req.target != "" or record["params"] != req.params or outcome.is_empty() \
+	var outcome := task.requests[rid].outcome
+	if req.target != "" or task.requests[rid].params != req.params or outcome.is_empty() \
 			or outcome["action_code"] != req.action_code:
 		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.request_id_reused_area_task"))
 	return OrderOutcome.of_row(outcome)
@@ -156,9 +157,9 @@ static func validate_army_task(data: DataRepository, req: ActionRequest, state: 
 			if not key in ["request_id", "task_id"]:
 				return bad
 		var task := ArmyTasks.task_of(state, task_id)
-		if task.is_empty():
+		if task == null:
 			return Msg.make("order.refused.task_no_task")
-		codes = ArmyTasks.live_units(task)
+		codes = task.live_units()
 		if codes.is_empty():
 			return Msg.make("order.refused.task_task_over")
 	else:
@@ -181,11 +182,11 @@ static func validate_army_task(data: DataRepository, req: ActionRequest, state: 
 			var task := ArmyTasks.task_of(state, task_id)
 			var sorted := codes.duplicate()
 			sorted.sort()
-			if task.is_empty():
+			if task == null:
 				return Msg.make("order.refused.task_no_task")
-			if sorted != ArmyTasks.held_units(task):
+			if sorted != Array(task.held_units()):
 				return Msg.make("order.refused.task_task_units")
-			if ArmyTasks.live_units(task).is_empty():
+			if task.live_units().is_empty():
 				return Msg.make("order.refused.task_task_over")
 	if BattleOrders.available_gold(state) < OrderCosts.gold_of(data, req.action_code) + ArmyTasks.courier_fees(data, state, codes):
 		return Msg.make("order.refused.task_cannot_pay")
@@ -205,13 +206,12 @@ static func task_warrant(data: DataRepository, req: ActionRequest) -> Dictionary
 static func task_replay(req: ActionRequest, state: GameState) -> OrderOutcome:
 	if not req.params.get("request_id", "") is String:
 		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.task_request_id_not_text"))
-	var record := BattleTaskSystem.task_by_id(state, String(req.params.get("request_id", "")))
-	if record.is_empty():
+	var task := BattleTaskSystem.task_by_id(state, String(req.params.get("request_id", "")))
+	if task == null:
 		return null
-	if req.target != "" or not record.has("action_params") or record["action_params"] != req.params \
-			or record["action_outcome"]["action_code"] != req.action_code:
+	if req.target != "" or task.action_params != req.params or task.action_outcome.get("action_code", "") != req.action_code:
 		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.request_id_reused_unit_task"))
-	return OrderOutcome.of_row(record["action_outcome"])
+	return OrderOutcome.of_row(task.action_outcome)
 
 
 static func validate_task(data: DataRepository, req: ActionRequest, state: GameState, target_observed := true) -> Dictionary:
@@ -242,22 +242,20 @@ static func validate_task(data: DataRepository, req: ActionRequest, state: GameS
 	return Msg.ok()
 
 
-static func battle_warrant(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
+static func battle_warrant(req: ActionRequest, state: GameState) -> BattleOrder.Request:
 	var battle := BattleSystem.battle_by_id(state, int(req.params.get("battle_id", -1)))
-	return {"id": String(req.params.get("request_id", "")), "battle_id": int(req.params.get("battle_id", -1)),
-		"side": BattleRules.side_of(battle, String(req.params.get("regiment", ""))),
-		"kind": String(req.params.get("kind", "")), "issued_day": state.absolute_day(),
-		"params": req.params.duplicate(true)}
+	return BattleOrder.Request.new(String(req.params.get("request_id", "")), int(req.params.get("battle_id", -1)),
+		BattleRules.side_of(battle, String(req.params.get("regiment", ""))), String(req.params.get("kind", "")),
+		state.absolute_day(), req.params)
 
 
 static func battle_replay(req: ActionRequest, state: GameState) -> OrderOutcome:
-	var id := String(req.params.get("request_id", ""))
-	if not state.battle_orders.has(id):
+	var order: BattleOrder = state.battle_orders.get(String(req.params.get("request_id", "")))
+	if order == null:
 		return null
-	var record: Dictionary = state.battle_orders[id]
-	if req.target != "" or record["request"]["params"] != req.params:
+	if req.target != "" or order.request.params != req.params:
 		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.request_id_reused_warrant"))
-	return OrderOutcome.of_row(record.get("action_outcome", {}))
+	return OrderOutcome.of_row(order.action_outcome)
 
 
 static func validate_battle_order(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
@@ -269,11 +267,11 @@ static func validate_battle_order(data: DataRepository, req: ActionRequest, stat
 		return Msg.make("order.refused.army_not_yours")
 	if not CourierSystem.carries_orders(reg):
 		return Msg.make("order.refused.fleet_no_warrant")
-	var quote := BattleOrders.preview(data, state, battle_warrant(data, req, state))
-	if not Msg.is_ok(quote["reason"]):
-		return quote["reason"]
+	var quote := BattleOrders.preview(data, state, battle_warrant(req, state))
+	if not quote.is_ok():
+		return quote.error
 	var fee := fee_for(data, state, code)
-	var reserve := int(quote["reserved_gold"])
+	var reserve := quote.reserved_gold
 	var filing := OrderCosts.gold_of(data, req.action_code) if fee == 0 and reserve == 0 and req.params.get("kind", "") != "surrender" else 0.0
 	if reserve + fee + filing > 0 and BattleOrders.available_gold(state) < reserve + fee + filing:
 		return Msg.make("order.refused.warrant_no_gold")
