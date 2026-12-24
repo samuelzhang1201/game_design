@@ -1549,6 +1549,11 @@ msgstr "Capital: {town}"
 msgid "card.kingdom.court"
 msgstr "Court: {items}"
 
+msgid "card.kingdom.court_more"
+msgid_plural "card.kingdom.court_more"
+msgstr[0] "Court: {items}, and {n} more"
+msgstr[1] "Court: {items}, and {n} more"
+
 msgid "card.kingdom.neighbors"
 msgstr "Neighbors: {items}"
 

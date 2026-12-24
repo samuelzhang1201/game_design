@@ -1435,6 +1435,10 @@ msgstr "都城：{town}"
 msgid "card.kingdom.court"
 msgstr "宫廷：{items}"
 
+msgid "card.kingdom.court_more"
+msgid_plural "card.kingdom.court_more"
+msgstr[0] "宫廷：{items}，另有 {n} 人"
+
 msgid "card.kingdom.neighbors"
 msgstr "邻国：{items}"
 
