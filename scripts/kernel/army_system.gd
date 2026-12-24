@@ -286,9 +286,9 @@ static func bars_of(repo: DataRepository, state: GameState, code: String) -> Vec
 	if st == null:
 		st = starting_state(repo, reg)
 	var use := ArmyStores.supply_use(repo, reg, state)
-	var supply := ArmyStores.supply_score(repo, int(st["supplies"]), use)
-	return Vector2i(readiness_permille(repo, supply, int(st["morale"]), int(st["training"])),
-		ArmyStores.stores_permille(repo, int(st["supplies"]), use, ArmyStores.carry_of(repo, st)))
+	var supply := ArmyStores.supply_score(repo, st.supplies, use)
+	return Vector2i(readiness_permille(repo, supply, st.morale, st.training),
+		ArmyStores.stores_permille(repo, st.supplies, use, ArmyStores.carry_of(repo, st)))
 
 
 ## --- Orders ---------------------------------------------
