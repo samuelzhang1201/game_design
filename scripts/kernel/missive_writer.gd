@@ -13,8 +13,7 @@ extends RefCounted
 ## The day's event of a town's militia gone home (TownMilitia.stand_down).
 const MILITIA_HOME := "militia_stood_down"
 
-static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said: Array) -> Dictionary:
-	var code := String(c["target"])
+static func receipt(repo: DataRepository, state: GameState, code: String, said: Array) -> Dictionary:
 	var reg := Units.row(repo, code, state)
 	var label := String(reg.get("label", code))
 	var at := ArmyRoute.position_of(repo, state, reg) if not reg.is_empty() else Vector2.ZERO
@@ -40,35 +39,36 @@ static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said:
 ## A regiment's letter that its march after a foe has ended, and why (`said`, ArmyAttack.follow_day).
 static func attack_ended(repo: DataRepository, state: GameState, said: Dictionary) -> Dictionary:
 	var code := String(said["params"]["regiment"])
-	var letter := receipt(repo, state, {"target": code}, [said])
+	var letter := receipt(repo, state, code, [said])
 	letter["title"] = Msg.make("letter.title.attack_ended", {"regiment": code})
 	letter["facts"][0]["label"] = Msg.make("letter.label.report")
 	return letter
 
 
 ## A receipt's line for one order carried out: what the column now does.
-static func order_said(repo: DataRepository, state: GameState, order: Dictionary) -> Dictionary:
-	match String(order.get("action_code", "")):
+static func order_said(repo: DataRepository, state: GameState, order: CourierOrder) -> Dictionary:
+	match order.action_code:
 		"ARMY_MARCH":
-			if order.has("foe"):
-				return Msg.make("letter.order.attack", {"foe": ArmyAttack.name_of(repo, state, String(order["foe"]))})
+			var march := order as CourierOrder.March
+			if march.foe != "":
+				return Msg.make("letter.order.attack", {"foe": ArmyAttack.name_of(repo, state, march.foe)})
 			return Msg.make("letter.order.march")
 		"ARMY_SEAT":
 			return Msg.make("letter.order.seat")
 		"ARMY_STANCE":
-			var stance := String(order.get("stance", ""))
-			var label: Variant = BattleSystem.stance_label(repo, stance)
-			if order.has("facing"):
-				return Msg.make("letter.order.stance_facing_arrival" if bool(order.get("on_arrival", false)) else "letter.order.stance_facing",
-					{"stance_label": label, "compass": WarFront.compass_words(int(order["facing"]))})
+			var stance := order as CourierOrder.Stance
+			var label: Variant = BattleSystem.stance_label(repo, stance.stance)
+			if stance.facing >= 0:
+				return Msg.make("letter.order.stance_facing_arrival" if stance.on_arrival else "letter.order.stance_facing",
+					{"stance_label": label, "compass": WarFront.compass_words(stance.facing)})
 			return Msg.make("letter.order.stance", {"stance_label": label})
 		"SUPPLY_POINT_SET":
-			var town := String(order.get("town", order.get("to_town", "")))
-			return Msg.make("letter.order.supply_from", {"town": town, "times": "%.1f" % (float(int(order.get("rate", 1000))) / 1000.0)})
+			var supply := order as CourierOrder.Supply
+			return Msg.make("letter.order.supply_from", {"town": supply.town, "times": "%.1f" % (float(supply.rate) / 1000.0)})
 		"SUPPLY_POINT_CLEAR":
 			return Msg.make("letter.order.supply_withdrawn")
 		"SUPPLY_CARRY_SET":
-			return Msg.make("letter.order.carry", {"days": int(order.get("days", 0))})
+			return Msg.make("letter.order.carry", {"days": (order as CourierOrder.Carry).days})
 	return Msg.make("letter.order.stand")
 
 

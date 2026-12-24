@@ -645,17 +645,16 @@ func _edit_route(code: String) -> void:
 	var dest := ArmyRoute.destination_of(session.kernel.data, session.kernel.state, code)
 	var wps: Array = Array(ArmyRoute.waypoints_of(session.kernel.data, session.kernel.state, code))
 	var draft: WarDraft = WarDrafts.of(session.kernel.state, code) if drafting else null
-	var riding := CourierSystem.pending_for(session.kernel.state, code)
-	var order := CourierSystem.march_order(riding)
+	var riding := CourierSystem.riding_march(session.kernel.state, code)
 	_edited.clear()
 	if draft != null and draft.is_march():
 		dest = draft.dest_px(session.kernel.data)
 		wps = Array(draft.waypoints_px(session.kernel.data))
 		if draft.hold != null:
 			_edited[code] = draft
-	elif String(order.get("action_code", "")) == "ARMY_MARCH":
-		dest = ArmyRoute.metres_to_pack(session.kernel.data, Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])))
-		wps = CourierSystem.waypoints_px(session.kernel.data, order)
+	elif riding != null:
+		dest = riding.dest_px(session.kernel.data)
+		wps = riding.waypoints_px(session.kernel.data)
 	_set_aim(code)
 	_waypoints = wps
 	_pending = dest

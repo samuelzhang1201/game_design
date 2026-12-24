@@ -354,9 +354,8 @@ var town_seat: Dictionary = {}
 var army_groups: Dictionary[String, ArmyGroups.Group] = {}
 var army_group_next_id := 0
 var army_group_log: Array[Change.Entry] = []
-## The couriers on the road (CourierSystem): an Array of
-## Dictionaries in whole metres and ints, walked in ascending id order.
-var couriers: Array = []
+## The couriers on the road (CourierSystem), walked in ascending id order.
+var couriers: Array[Courier] = []
 ## The last courier id handed out; a higher id is a NEWER order.
 var next_courier_id := 0
 ## The WAR ROOM's pencilled orders
@@ -529,7 +528,7 @@ func to_dict() -> Dictionary:
 		"scout_log": encode_values(scout_log.duplicate(true)),
 		"foe_next_id": encode_values(foe_next_id),
 		"army_roster": army_roster.duplicate(true), "town_seat": town_seat.duplicate(true),
-		"couriers": encode_values(couriers.duplicate(true)),
+		"couriers": encode_values(StateRecord.save_list(couriers)),
 		"war_drafts": encode_values(StateRecord.save_table(war_drafts)),
 		# whole numbers and the player's own words only: written plain, so a
 		# name shaped like the codec's "i5" stays a name (whole reads it back)
@@ -567,7 +566,7 @@ const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "militar
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
 	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
-	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state",
+	"loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers",
 	"event_state", "law_decree", "law_in_force",
 	"territory_log", "world_log", "manor_log", "development_log", "army_group_log"]
 
@@ -805,13 +804,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.army_roster = decode_values(d.get("army_roster", {})) if s.military_migration.has("import_main_v7") else whole(d.get("army_roster", {}))
 	s.town_seat = (d.get("town_seat", {}) as Dictionary).duplicate(true)
 	# Saves from before the couriers carry neither key: no one is on the road.
-	s.couriers = decode_values(d.get("couriers", []))
-	# Saves from before a courier carried several orders
-	# hold one `order`: it becomes his `orders` of one.
-	for c: Dictionary in s.couriers:
-		if c.has("order") and not c.has("orders"):
-			c["orders"] = [c["order"]]
-		c.erase("order")
+	Courier.load_all(decode_values(d.get("couriers", [])), s.couriers)
 	StateRecord.load_table(decode_values(d.get("war_drafts", {})), s.war_drafts)
 	# Saves from before the plans carry none.
 	s.war_plans.read(whole(d.get("war_plans", {})))

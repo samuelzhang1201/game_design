@@ -84,7 +84,7 @@ static func answer(repo: DataRepository, state: GameState, family: String, wante
 ## Sends the summons: the house's record and an ordinary courier to the town
 ## of its first province (MissiveWriter.house_province), the province's centre
 ## when it has no town. Returns the courier. The fee is the order's.
-static func send(repo: DataRepository, state: GameState, family: String, wanted: Array) -> Dictionary:
+static func send(repo: DataRepository, state: GameState, family: String, wanted: Array) -> Courier:
 	HouseContract.ensure(repo, state)
 	state.houses[family]["summons"] = {"sent_day": state.absolute_day(), "regiments": wanted.duplicate(),
 		"answer": "", "answered_day": -1, "countered": false}
@@ -93,7 +93,7 @@ static func send(repo: DataRepository, state: GameState, family: String, wanted:
 	var to := Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"])) if repo.burgs.has(town) \
 		else Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0)))
 	return CourierSystem.dispatch_to(repo, state, CourierSystem.ORDINARY, "",
-		{"action_code": ACTION, "house": family, "regiments": wanted.duplicate()}, to)
+		CourierOrder.Summons.new(family), to)
 
 ## The summons reaches the house: it answers (answer), the regiments it sends
 ## start serving from today plus the answer's delay, its shield money moves from
@@ -249,8 +249,8 @@ static func refusal(repo: DataRepository, state: GameState, family: String, want
 	var riding := not answered and today - int(rec["sent_day"]) <= int(repo.bal("courier_max_days"))
 	var again := int(rec["answered_day"] if answered else rec["sent_day"]) + int(repo.bal("summons_cooldown_days"))
 	if riding:
-		for c: Dictionary in state.couriers:
-			if CourierSystem.house_bound(c) and String(CourierSystem.first_order(c).get("house", "")) == family:
+		for c in state.couriers:
+			if c.house_bound() and (c.first() as CourierOrder.Summons).house == family:
 				again = today + CourierSystem.days_left(repo, state, c) - 1 + int(repo.bal("summons_cooldown_days"))
 	if riding or (answered and today < again and HouseContract.foe_provinces(repo, state).is_empty()):
 		return Msg.make("order.refused.summons_too_soon", {"house": family, "day": Calendar.date_of_day(again)})
@@ -275,7 +275,7 @@ static func __start(repo: DataRepository, state: GameState, result: Dictionary) 
 		var service := entry.house_service
 		service.service = Regiment.Service.new(from_day)
 		service.unset("going_home")
-		if not state.couriers.any(func(c: Dictionary) -> bool: return CourierSystem.has_recipient(c, code)):
+		if not state.couriers.any(func(c: Courier) -> bool: return c.target == code):
 			for mark: String in HouseLevies.PLACE_MARKS:
 				entry.unset(mark)
 		if service.free_days < 0:

@@ -632,7 +632,7 @@ static func preview(repo: DataRepository, state: GameState, law: String, val: St
 ## set out for (so a missing place is told apart: its courier lost, or none
 ## sent — a place gained since). Returns the couriers sent, in scope-key
 ## order. Charges nothing: the fees are ActionSystem's ledger lines.
-static func decree(repo: DataRepository, state: GameState, law: String, val: String) -> Array:
+static func decree(repo: DataRepository, state: GameState, law: String, val: String) -> Array[Courier]:
 	val = canonical(repo, law, val)
 	var resend := _resend(repo, state, law, val)
 	var to := recipients(repo, state, law, resend)
@@ -654,10 +654,9 @@ static func decree(repo: DataRepository, state: GameState, law: String, val: Str
 	for r: Dictionary in to:
 		places.append(String(r["scope_key"]))
 	LawDecree.send(state, law, places)
-	var sent: Array = []
+	var sent: Array[Courier] = []
 	for r: Dictionary in to:
-		var order := {"action_code": ACTION, "law": law, "value": val, "decree_id": id,
-			"scope_key": String(r["scope_key"])}
+		var order := CourierOrder.Decree.new(law, val, id, String(r["scope_key"]))
 		if String(r["kind"]) == "unit":
 			sent.append(CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, String(r["target"]), order))
 		else:
@@ -666,7 +665,7 @@ static func decree(repo: DataRepository, state: GameState, law: String, val: Str
 	# the chancery's letter, at once: how many ride and the longest ride
 	if not sent.is_empty():
 		var last := 0
-		for c: Dictionary in sent:
+		for c in sent:
 			last = maxi(last, CourierSystem.days_left(repo, state, c))
 		MissiveLog.add(repo, state, MissiveWriter.law_decree(repo, state, law, sent.size(), last))
 	return sent
@@ -738,10 +737,10 @@ static func impose(repo: DataRepository, state: GameState, law: String, raw: Str
 ## longer holds, or a town with no camp now, is "lost", and one held by a house
 ## that obstructs (FactionSystem.lays_aside) is "laid_aside": nothing is written.
 ## A unit's courier was already lost by CourierSystem if the unit is gone.
-static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Dictionary:
-	var order := CourierSystem.first_order(c)   # a decree's courier carries it alone
-	var key := String(order["scope_key"])
-	var law := String(order["law"])
+static func deliver(repo: DataRepository, state: GameState, c: Courier) -> Dictionary:
+	var order := c.first() as CourierOrder.Decree   # a decree's courier carries it alone
+	var key := order.scope_key
+	var law := order.law
 	var ev := CourierSystem.event_of("delivered", c)
 	if key.begins_with(PROVINCE_PREFIX):
 		if MapOwnership.owner_of(repo, state, key.trim_prefix(PROVINCE_PREFIX)) != repo.resolve_realm("player_realm"):
@@ -754,7 +753,7 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 		if not has_camp(repo, state, key.trim_prefix(TOWN_PREFIX)):
 			ev["type"] = "lost"
 			return ev
-	var version := LawVersion.new(String(order["value"]), int(order["decree_id"]))
+	var version := LawVersion.new(order.value, order.decree_id)
 	var was := LawsHeld.at(state, key, law)
 	if was != null and (was.decree_id > version.decree_id or was.same_as(version)):
 		ev["type"] = "stale"
@@ -773,38 +772,25 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 ## How far the standing decree of `law` has got, the longest ride left with it.
 static func delivery(repo: DataRepository, state: GameState, law: String) -> Reach:
 	var out := _tally(repo, state, law)
-	for c: Dictionary in _riders(state, law):
+	for c in _riders(state, law):
 		out.last_days = maxi(out.last_days, CourierSystem.days_left(repo, state, c))
 	return out
 
 
 ## The couriers of the standing decree of `law` still on the road.
-static func _riders(state: GameState, law: String) -> Array:
+static func _riders(state: GameState, law: String) -> Array[Courier]:
 	var id := LawDecree.id_of(state, law)
-	var out: Array = []
-	for c: Dictionary in state.couriers:
-		var sent_to: Array = [{"target": c.get("target", ""), "orders": CourierSystem.orders_of(c)}]
-		sent_to.append_array(c.get("recipient_queue", []))
-		for recipient: Dictionary in sent_to:
-			var orders: Array = recipient.get("orders", [])
-			if orders.is_empty():
-				continue
-			var order: Dictionary = orders[0]
-			if String(order.get("action_code", "")) != ACTION or String(order.get("law", "")) != law or int(order.get("decree_id", -1)) != id:
-				continue
-			var rider := c.duplicate(true)
-			rider["orders"] = orders.duplicate(true)
-			rider["pending_recipient"] = String(recipient["target"])
-			out.append(rider)
-	return out
+	return state.couriers.filter(func(c: Courier) -> bool:
+		var order := c.first() as CourierOrder.Decree
+		return order != null and order.law == law and order.decree_id == id)
 
 
 ## The places the standing decree of `law` has not reached (the laws screen's list), sorted by
 ## scope key.
 static func untold(repo: DataRepository, state: GameState, law: String) -> Array[Untold]:
 	var days := {}
-	for c: Dictionary in _riders(state, law):
-		var key := String(CourierSystem.first_order(c)["scope_key"])
+	for c in _riders(state, law):
+		var key := (c.first() as CourierOrder.Decree).scope_key
 		var left := CourierSystem.days_left(repo, state, c)
 		days[key] = mini(left, int(days[key])) if days.has(key) else left
 	var t := _tally(repo, state, law)
@@ -870,8 +856,8 @@ static func _camp_told(state: GameState, town: String, codes: Array, law: String
 static func _tally(repo: DataRepository, state: GameState, law: String) -> Reach:
 	var id := LawDecree.id_of(state, law)
 	var riding := {}
-	for c: Dictionary in _riders(state, law):
-		riding[String(CourierSystem.first_order(c)["scope_key"])] = true
+	for c in _riders(state, law):
+		riding[(c.first() as CourierOrder.Decree).scope_key] = true
 	var out := Reach.new()
 	var campers := _campers(repo, state) if String(def(repo, law).get("scope", "")) == "camp" else {}
 	for r: Dictionary in recipients(repo, state, law):

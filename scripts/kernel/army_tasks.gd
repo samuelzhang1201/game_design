@@ -189,7 +189,7 @@ static func courier_fees(repo: DataRepository, state: GameState, codes: Array) -
 	for c: Variant in codes:
 		var code := String(c)
 		if not KingSystem.can_command(repo, state, code) \
-				and CourierSystem.joinable(state, CourierSystem.ORDINARY, code, {}).is_empty():
+				and CourierSystem.joinable(state, CourierSystem.ORDINARY, code) == null:
 			n += 1
 	return n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)
 
