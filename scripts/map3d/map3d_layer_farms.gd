@@ -31,7 +31,7 @@ var houses_layer: Map3DLayerHouses
 
 var __of: Dictionary = {}  ## the farms the packs below were made from
 var __at: Dictionary[String, Vector2] = {}  ## each farm's house, world XZ
-var __packs: Dictionary[String, Dictionary] = {}  ## farm -> {type: Map3DHouses.pack}, once made
+var __packs: Dictionary[String, Dictionary] = {}  ## farm -> its packs by type (Map3DLayerHouses.packs_of), once made
 var __unpacked: Array[String] = []  ## the farms in reach still to pack, the nearest last
 var __asked_at := Vector2.INF  ## where the camera looked when __unpacked was listed
 var __nodes: Dictionary[String, MultiMeshInstance3D] = {}  ## building type and square -> its batch
@@ -92,7 +92,7 @@ func __pack(usec: int) -> bool:
 	var until := Time.get_ticks_usec() + usec
 	while not __unpacked.is_empty() and Time.get_ticks_usec() < until:
 		var code: String = __unpacked.pop_back()
-		__packs[code] = __packed(code)
+		__packs[code] = houses_layer.packs_of(__of[code])
 	return __unpacked.is_empty()
 
 
@@ -155,18 +155,17 @@ func clear() -> void:
 
 func __draw() -> void:
 	var cell := ctx.repo.bal("map3d_farm_cell_m")
-	var batches: Dictionary[String, Dictionary] = {}  # type and square -> {type, buf, xf}
+	var batches: Dictionary[String, Map3DHousePack] = {}  # type and square -> its farms' houses
 	for code in __shown:
 		if not __packs.has(code):
 			continue  # it comes with the next that are ready
 		var square := Vector2i((__at[code] / cell).floor())
-		var packs := __packs[code]
-		for type: String in packs:
+		var packs: Dictionary[String, Map3DHousePack] = __packs[code]
+		for type in packs:
 			var key := "farm_%s_%d_%d" % [type, square.x, square.y]
 			if not batches.has(key):
-				batches[key] = {"type": type, "buf": PackedFloat32Array(), "xf": []}
-			batches[key]["buf"].append_array(packs[type]["buf"])
-			batches[key]["xf"].append_array(packs[type]["xf"])
+				batches[key] = Map3DHousePack.new(type)
+			batches[key].append(packs[type])
 	for key: String in __nodes.keys():
 		if not batches.has(key):
 			remove_child(__nodes[key])
@@ -174,29 +173,17 @@ func __draw() -> void:
 			__nodes.erase(key)
 	__casters.clear()
 	for key in batches:
-		var type: String = batches[key]["type"]
-		var xforms: Array = batches[key]["xf"]
+		var batch := batches[key]
 		if not __nodes.has(key):
-			__nodes[key] = Map3DHouseMaterials.multimesh_instance(key, houses_layer.mesh_of(type), __casting)
+			__nodes[key] = Map3DHouseMaterials.multimesh_instance(key, houses_layer.mesh_of(batch.type), __casting)
 			__nodes[key].visible = __near
 			add_child(__nodes[key])
-		__nodes[key].multimesh.instance_count = xforms.size()
-		__nodes[key].multimesh.buffer = batches[key]["buf"]
-		var mesh_box: AABB = houses_layer.boxes()[type]
-		__casters.add(__nodes[key], Map3DHouses.box_of(xforms, mesh_box), Map3DHouses.tall_of(xforms, mesh_box))
+		__nodes[key].multimesh.instance_count = batch.size()
+		__nodes[key].multimesh.buffer = batch.buffer
+		var mesh_box: AABB = houses_layer.boxes()[batch.type]
+		__casters.add(__nodes[key], batch.box(mesh_box), batch.tall(mesh_box))
 	__cast()
 	__lay_dirt()
-
-
-## Farm `code`'s buildings of each type that has a mesh, seated and packed.
-func __packed(code: String) -> Dictionary:
-	var of_type: Dictionary = {}
-	for h: Dictionary in __of[code]:
-		if houses_layer.mesh_of(h["type"]) != null:
-			of_type.get_or_add(h["type"], []).append(h)
-	for type: String in of_type:
-		of_type[type] = houses_layer.packed(of_type[type], type)
-	return of_type
 
 
 func __lay_dirt() -> void:
@@ -241,7 +228,9 @@ func shown() -> Array[String]:
 func transforms() -> Dictionary:
 	var out: Dictionary = {}
 	for code in __shown:
-		var packs: Dictionary = __packs.get(code, {})
-		for type: String in packs:
-			out.get_or_add(type, []).append_array(packs[type]["xf"])
+		if not __packs.has(code):
+			continue
+		var packs: Dictionary[String, Map3DHousePack] = __packs[code]
+		for type in packs:
+			out.get_or_add(type, []).append_array(packs[type].transforms)
 	return out
