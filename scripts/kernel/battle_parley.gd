@@ -572,7 +572,7 @@ static func __after(repo: DataRepository, state: GameState, battle: Battle, duel
 
 ## Every unit of `side` in the battle moves morale by `delta`, held 0–100.
 static func __morale(state: GameState, battle: Battle, side: String, delta: int, reason: Dictionary, effects: Array) -> void:
-	var codes: Array = battle.units(side).duplicate()
+	var codes: Array = battle.codes(side)
 	codes.sort()
 	for code: String in codes:
 		var entry := Regiment.edit_of(state, code)
@@ -590,7 +590,7 @@ static func __opinion(state: GameState, id: String, delta: int, reason: Dictiona
 
 ## The unit `person` commands on `side`, first by code; "" for none.
 static func unit_of(state: GameState, battle: Battle, side: String, person: String) -> String:
-	var codes: Array = battle.units(side).duplicate()
+	var codes: Array = battle.codes(side)
 	codes.sort()
 	for code: String in codes:
 		if person != "" and UnitRoster.commander_of(state, code) == person:

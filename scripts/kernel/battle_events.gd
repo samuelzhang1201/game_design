@@ -264,7 +264,7 @@ static func factors(state: GameState, battle: Battle, unit: String) -> Array[Dic
 
 static func _trigger(repo: DataRepository, state: GameState, battle: Battle, row: Dictionary) -> Dictionary:
 	for side: String in BattleSystem.SIDES:
-		var codes: Array = battle.units(side).duplicate()
+		var codes: Array = battle.codes(side)
 		codes.sort()
 		for code: String in codes:
 			if not state.regiments.has(code) or ArmySystem.fit_count(repo, state, code) <= 0 \

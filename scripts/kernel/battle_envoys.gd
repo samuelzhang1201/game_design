@@ -264,7 +264,7 @@ static func __line(repo: DataRepository, state: GameState, battle: Battle, asked
 	return {"kind": STEP, "battle_id": int(battle.id), "token": String(asked["token"]), "crown_side": crown,
 		"crown": speaker(repo, state, battle, crown), "enemy": speaker(repo, state, battle, BattleParley.other_side(crown)),
 		"opening": String(asked["called"]), "choice": choice, "agreed": "", "gold": 0, "effects": [],
-		"att": (battle.att as Array).duplicate(), "def": (battle.def as Array).duplicate(), "town": String(battle.town),
+		"att": battle.codes("att"), "def": battle.codes("def"), "town": String(battle.town),
 		"place_x_m": battle.at().x, "place_y_m": battle.at().y}
 
 
@@ -287,7 +287,7 @@ static func __charge(repo: DataRepository, state: GameState, line: Dictionary) -
 static func __carry_out(repo: DataRepository, state: GameState, battle: Battle, hosts: Array[String], line: Dictionary, events: Array) -> void:
 	var outcome := String(line["agreed"])
 	var crown := String(line["crown_side"])
-	var ours: Array = (battle.units(crown) as Array).duplicate()
+	var ours: Array = battle.codes(crown)
 	var theirs: Array = (battle[BattleParley.other_side(crown)] as Array).duplicate()
 	if outcome == CROWN_LEAVES:
 		for code: String in ours:

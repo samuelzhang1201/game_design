@@ -84,6 +84,14 @@ func _new_part(field: String) -> StateRecord:
 	return super._new_part(field)
 
 
+## A plain copy of the units of `side`, for a row the save keeps: a typed list in such a row
+## is not what a save reads back.
+func codes(side: String) -> Array:
+	var out: Array = []
+	out.assign(units(side))
+	return out
+
+
 static func from_dict(d: Dictionary) -> Battle:
 	var b := Battle.new()
 	b.read(d)

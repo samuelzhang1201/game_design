@@ -139,7 +139,7 @@ static func exits(repo: DataRepository, state: GameState, b: Battle, odds := {})
 	var left: Array = []
 	for side: String in BattleSystem.SIDES:
 		var keep: Array = []
-		var codes: Array = b.units(side).duplicate()
+		var codes: Array = b.codes(side)
 		codes.sort()
 		var other := "def" if side == "att" else "att"
 		for code: String in codes:

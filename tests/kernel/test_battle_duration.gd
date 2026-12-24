@@ -440,7 +440,7 @@ func test_a_column_let_go_and_apart_from_its_old_battle_meets_a_fresh_enemy() ->
 	entry.tie.let_go = [old]
 	var out := Play.day(TickEngine.new(repo), state, true)
 	assert_eq(String(out.status), "complete")
-	var met := state.battles.filter(func(b: Dictionary) -> bool:
-		return code in (b["att"] as Array) + (b["def"] as Array) and fresh in (b["att"] as Array) + (b["def"] as Array))
+	var met := state.battles.filter(func(b: Battle) -> bool:
+		return code in b.att + b.def and fresh in b.att + b.def)
 	assert_eq(met.size(), 1, "it meets the fresh enemy")
 	assert_false(state.regiments[code].tie.holds("let_go"), "apart from its old battle, the mark is gone")

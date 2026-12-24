@@ -102,7 +102,7 @@ func test_alias_resolves_and_chains() -> void:
 	assert_eq(BattleSystem.canonical(f.state, 1), 1)
 	f.state.battle_aliases["7"] = 2
 	assert_eq(BattleSystem.canonical(f.state, 7), 1)
-	assert_eq(BattleSystem.battle_by_id(f.state, 99), {})
+	assert_null(BattleSystem.battle_by_id(f.state, 99))
 
 
 func test_records_migrate_without_loss_or_doubling() -> void:

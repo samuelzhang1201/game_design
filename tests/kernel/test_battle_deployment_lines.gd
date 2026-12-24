@@ -205,7 +205,7 @@ func test_once_per_day_and_save_roundtrip() -> void:
 	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(_at(f, f.a), Vector2i(8500, 0), "the day of contact was its deployment day")
 	var back := BattleScenario.roundtrip(f.state)
-	assert_eq(back.battles[0], f.battle, "cells, ground and formed days survive the save")
+	assert_eq(back.battles[0].to_dict(), f.battle.to_dict(), "cells, ground and formed days survive the save")
 	BattleDeployment.deploy_day(f.repo, back, back.battles[0])
 	assert_eq(Units.at_m(f.repo, back, f.a), Vector2i(8500, 0), "nor does a loaded game walk twice")
 	back.day += 1

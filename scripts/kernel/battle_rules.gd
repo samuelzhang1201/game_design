@@ -29,7 +29,7 @@ static func freeze(repo: DataRepository, state: GameState, battle: Battle) -> vo
 	var received := {}
 	var representatives := {}
 	for side: String in BattleSystem.SIDES:
-		var codes: Array = battle.units(side).duplicate()
+		var codes: Array = battle.codes(side)
 		codes.sort()
 		var code := String(codes[0]) if not codes.is_empty() else ""
 		representatives[side] = code
@@ -63,7 +63,7 @@ static func ensure_parties(battle: Battle) -> void:
 		return
 	var parties := {}
 	for side: String in BattleSystem.SIDES:
-		var codes: Array = (battle.units(side) as Array).duplicate()
+		var codes: Array = battle.codes(side)
 		codes.sort()
 		parties[side] = codes
 	parley["parties"] = parties

@@ -295,7 +295,7 @@ func test_a_unit_moved_or_turned_on_the_same_day_is_drawn_anew() -> void:
 	assert_ne(Map3DBattleGroups.sample(ctx, ctx.game, code)["key"], drawn, "and its figures are placed anew")
 	key = Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game)
 	drawn = Map3DBattleGroups.sample(ctx, ctx.game, code)["key"]
-	battle.ground.deployment_axis_deg = 37
+	BattleSystem.edit_by_id(state, battle.id).ground.deployment_axis_deg = 37
 	assert_ne(Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game), key, "the way the lines face is seen too")
 	assert_ne(Map3DBattleGroups.sample(ctx, ctx.game, code)["key"], drawn)
 	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code)["facing_deg"], 37)

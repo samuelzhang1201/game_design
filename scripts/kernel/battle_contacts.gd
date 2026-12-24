@@ -509,7 +509,7 @@ static func start_battle(repo: DataRepository, state: GameState, p: String, f: S
 		b.ground.deployed_day = state.absolute_day()   # the day of contact draws nobody up; the next prepare_day does
 	else:
 		BattleDeployment.deploy_day(repo, state, b)
-	events.append({"kind": "start", "battle_id": int(b.id), "att": (b.att as Array).duplicate(), "def": (b.def as Array).duplicate(),
+	events.append({"kind": "start", "battle_id": int(b.id), "att": b.codes("att"), "def": b.codes("def"),
 		"town": town, "place_x_m": b.at().x, "place_y_m": b.at().y})
 	return true
 
@@ -537,7 +537,7 @@ static func _decline(state: GameState, p: String, f: String, b: Battle, reason: 
 	var fighters := {}
 	for code: String in b.att + b.def:
 		fighters[code] = BattleReport.identity(state, code)
-	events.append({"kind": "declined", "battle_id": -1, "att": (b.att as Array).duplicate(), "def": (b.def as Array).duplicate(),
+	events.append({"kind": "declined", "battle_id": -1, "att": b.codes("att"), "def": b.codes("def"),
 		"fighters": fighters,
 		"town": String(b.town), "place_x_m": b.at().x, "place_y_m": b.at().y, "reason": reason})
 

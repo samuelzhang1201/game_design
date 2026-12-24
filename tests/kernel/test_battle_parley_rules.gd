@@ -122,7 +122,7 @@ func test_due_only_once_formed_large_field_and_unfought() -> void:
 	b.town = "x"
 	assert_false(BattleParley.due(f.repo, f.state, b))
 	b.town = ""
-	b.talk.rites = {}
+	b.talk.rites = {"token": "held"}
 	assert_false(BattleParley.due(f.repo, f.state, b))
 	b.talk.rites = {}
 	b.flight.routed_side = "att"

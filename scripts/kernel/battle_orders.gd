@@ -206,7 +206,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Battle, si
 		return {"error": Msg.make("army.warrant.surrender_no_captor")}
 	var captor := String(captors[0])
 	var commander := UnitRoster.commander_of(state, captor)
-	var codes: Array = battle.units(side).duplicate()
+	var codes: Array = battle.codes(side)
 	for code: String in codes:
 		var fielded: Array = UnitRoster.cohort_ids_of(state, code).filter(func(id: String) -> bool:
 			return (state.military_cohorts[id] as MilitaryCohort).stage == "active")   # recruits still muster in their town

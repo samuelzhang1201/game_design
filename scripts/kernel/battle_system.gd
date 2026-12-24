@@ -266,8 +266,8 @@ static func __settle_breaks(repo: DataRepository, state: GameState, b: Battle, e
 	var fled := BattleBreak.settle(repo, state, b, routed).filter(func(code: String) -> bool:
 		return ArmySystem.fit_count(repo, state, code) > 0)
 	if not fled.is_empty():
-		events.append({"kind": "break", "battle_id": int(b.id), "codes": fled, "att": (b.att as Array).duplicate(),
-			"def": (b.def as Array).duplicate(), "town": String(b.town), "place_x_m": b.at().x, "place_y_m": b.at().y})
+		events.append({"kind": "break", "battle_id": int(b.id), "codes": fled, "att": b.codes("att"),
+			"def": b.codes("def"), "town": String(b.town), "place_x_m": b.at().x, "place_y_m": b.at().y})
 	if b.flight.routed_side != "":
 		return
 	var side := BattleBreak.loser(repo, state, b)
@@ -296,7 +296,7 @@ static func __day_without_a_fight(repo: DataRepository, state: GameState, b: Bat
 		return true
 	if not left.is_empty():
 		events.append({"kind": "withdrawal", "battle_id": int(b.id), "day": today,
-			"att": (b.att as Array).duplicate(), "def": (b.def as Array).duplicate(),
+			"att": b.codes("att"), "def": b.codes("def"),
 			"town": String(b.town), "place_x_m": b.at().x,
 			"place_y_m": b.at().y, "left": left.duplicate(true)})
 	b.last_resolved_day = today
@@ -461,7 +461,7 @@ static func settle_family_losses(repo: DataRepository, state: GameState, b: Batt
 ## Resolve custody while the defeated unit still has its battlefield context.
 static func settle_defeated_holders(repo: DataRepository, state: GameState, battle: Battle) -> Dictionary:
 	for side: String in SIDES:
-		var codes: Array = battle.units(side).duplicate()
+		var codes: Array = battle.codes(side)
 		codes.sort()
 		for code: String in codes:
 			if MilitaryRoster.fit(state, code) > 0 or int(PrisonerSystem.held_counts(state, code)["total"]) == 0:

@@ -58,7 +58,7 @@ func _day(f: Dictionary) -> void:
 
 
 func _formed(f: Dictionary, code: String) -> int:
-	return int(f.battle.get("formed_day", {}).get(code, -1))
+	return int(f.battle.ground.formed_day.get(code, -1))
 
 
 func _fight(f: Dictionary) -> Array:
@@ -97,7 +97,7 @@ func test_formed_the_day_it_arrives() -> void:
 	assert_eq(_formed(f, f.a), arrived)
 	_day(f)
 	assert_eq(_formed(f, f.a), arrived, "never rewritten")
-	assert_true(f.battle.get("standoff", false))
+	assert_true(f.battle.ground.standoff)
 
 
 func test_blocked_a_whole_day_counts_as_formed() -> void:

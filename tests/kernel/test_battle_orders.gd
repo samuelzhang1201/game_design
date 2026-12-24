@@ -191,7 +191,7 @@ func test_surrender_refusal_preserves_action_acceptance_captures_wounded() -> vo
 		captured += int(f.state.military_cohorts[id].captured_current)
 	assert_eq(captured, living)
 	assert_eq(MilitaryRoster.living(f.state, f.code), 0)
-	assert_true(f.battle.att.is_empty())
+	assert_true(BattleSystem.battle_by_id(f.state, f.battle.id).att.is_empty())
 	assert_eq(accepted.result.capture_handoff.captor_unit, enemy)
 	assert_false(accepted.result.capture_handoff.units[0].equipment.is_empty())
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "accepted"), accepted)
