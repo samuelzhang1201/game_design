@@ -48,7 +48,8 @@ hoof lock, the atlas and the clip keying) changed where the commander differs:
   alive under the banner's two sweeps, hooves planted). The cloth's keys are baked: nothing is simulated at
   run time.
 - **`commander.glb.import`**: the four clips loop; `animation/fps=240` (MARCH's dense keys);
-  `animation/remove_immutable_tracks=false`; mesh compression off. The three atlas `.import` files are the
+  `animation/remove_immutable_tracks=false`; `archer_arp/clip_import.gd` drops the channels that stay at
+  the rest in every clip; mesh compression off. The three atlas `.import` files are the
   cavalry's settings (Basis Universal).
 
 ## Realm tint mask
