@@ -74,9 +74,9 @@ static func __cohorts(repo: DataRepository, state: GameState, out: Array[String]
 
 static func __rosters(repo: DataRepository, state: GameState, out: Array[String]) -> void:
 	var assembling := {}
-	for project: Dictionary in state.recruitment_projects.values():
-		if RecruitmentSystem.is_open(project):
-			for code: String in project.get("unit_codes", [project["unit_code"]]):
+	for project: RecruitmentProject in state.recruitment_projects.values():
+		if project.is_open():
+			for code in project.units():
 				assembling[code] = true
 	var commands := {}
 	for code: String in state.military_rosters:
@@ -258,7 +258,9 @@ static func __sieges(repo: DataRepository, state: GameState, out: Array[String])
 		__want(out, repo.burgs.has(siege.town) and not besieged.has(siege.town), "sieges %s and %s are of %s" % [besieged.get(siege.town, "(none)"), id, siege.town])
 		besieged[siege.town] = id
 		for host: String in siege.hosts:
-			__want(out, state.ai_hosts.get(host, {}).get("siege_id", "") == id, "siege %s has the host %s, which is in '%s'" % [id, host, state.ai_hosts.get(host, {}).get("siege_id", "")])
+			var mind := HostMind.of(state, host)
+			var in_siege := mind.siege_id if mind != null else ""
+			__want(out, in_siege == id, "siege %s has the host %s, which is in '%s'" % [id, host, in_siege])
 		for code: String in siege.units:
 			__want(out, state.regiments.has(code), "siege %s has %s, no regiment of the crown's" % [id, code])
 		for key: String in ["progress", "integrity"]:
@@ -335,8 +337,13 @@ static func __court(repo: DataRepository, state: GameState, out: Array[String]) 
 		__want(out, who == "" or state.characters.has(who), "%s is %s, nobody known" % [seat, who])
 	for flow: String in state.governors:
 		__want(out, state.characters.has(state.governors[flow]) and repo.ledger_governance.has(flow), "%s is governed by %s" % [flow, state.governors[flow]])
-	for tie: Dictionary in state.relationships:
-		__want(out, state.characters.has(tie["from"]) and state.characters.has(tie["to"]), "a tie between %s and %s" % [tie["from"], tie["to"]])
+	var tied := {}
+	for tie in state.relationships:
+		var two := "%s and %s" % [tie.from, tie.to]
+		__want(out, state.characters.has(tie.from) and state.characters.has(tie.to), "a tie between %s" % two)
+		__want(out, not tied.has(two), "two ties from one to the other: %s" % two)
+		__want(out, not Msg.is_blank(tie.why()), "a tie without a reason: %s" % two)
+		tied[two] = true
 
 
 ## Every figure is a number, and a pool is not below nothing.

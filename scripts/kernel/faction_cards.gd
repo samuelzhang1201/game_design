@@ -18,10 +18,10 @@ static func card(repo: DataRepository, state: GameState, faction: String) -> Dic
 	var fields: Array = __standing(repo, state, faction) if stands \
 		else [["faction_stage", Msg.make("card.faction.over")]]
 	fields.append_array(__told(repo, state, faction))
-	var actions: Array = FactionOrders.offers(repo, state, faction) if stands else []
-	var system := ActionSystem.new(repo)
-	for a: Dictionary in actions:
-		a["error"] = system.validate(ActionRequest.make(String(a["action_code"]), a["params"]), state)
+	var actions: Array[OrderOffer] = []
+	if stands:
+		actions = FactionOrders.offers(repo, state, faction)
+	OrderOffer.check_all(actions, repo, state)
 	var title := Msg.make("card.faction", {"faction": DataRepository.authored(row, "label")})
 	return {"kind": "faction", "code": faction, "title": title, "subtitle": "",
 		"kingdom_code": repo.resolve_realm("player_realm"), "initial": String(row["label"]).substr(0, 1),
@@ -91,7 +91,7 @@ static func __member(repo: DataRepository, state: GameState, faction: String, wh
 	if who == leader:
 		return Msg.make("card.faction.leader", said)
 	said["character_to"] = leader
-	said["tie_signed"] = int(float(RelationshipGraph.edge(state, who, leader).get("sentiment", 0.0)))
+	said["tie_signed"] = int(RelationshipGraph.feeling(state, who, leader))
 	return Msg.make("card.faction.member", said)
 
 

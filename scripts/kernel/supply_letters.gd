@@ -69,11 +69,11 @@ static func subject(repo: DataRepository, state: GameState, of: Array) -> MapTar
 	return MapTarget.regiment(String(of[0]).get_slice("@", 1)).on_map(repo, state)
 
 
-## The supply orders that would help the regiments of letter `m` as they stand now, as
-## MissiveLog.actions_of takes them. None for one that a town feeds, whose order is on its way, or that
+## The supply orders that would help the regiments of letter `m` as they stand now, unchecked
+## (MissiveLog.actions_of checks them). None for one that a town feeds, whose order is on its way, or that
 ## is not the king's to command.
-static func offers(repo: DataRepository, state: GameState, m: Dictionary) -> Array:
-	var out: Array = []
+static func offers(repo: DataRepository, state: GameState, m: Dictionary) -> Array[OrderOffer]:
+	var out: Array[OrderOffer] = []
 	var codes: Array = []
 	for one: String in m["about"]:
 		var code := one.get_slice("@", 1)
@@ -83,36 +83,38 @@ static func offers(repo: DataRepository, state: GameState, m: Dictionary) -> Arr
 		if out.size() == MOST_ORDERS:
 			break
 		var order := __order_for(repo, state, code)
-		if not order.is_empty():
+		if order != null:
 			out.append(order)
 	return out
 
 
 ## The order that feeds `code`: more from its own town while that line flows, else the nearest town
-## behind it whose road is open. {} when there is none, or none is wanted.
-static func __order_for(repo: DataRepository, state: GameState, code: String) -> Dictionary:
+## behind it whose road is open. null when there is none, or none is wanted.
+static func __order_for(repo: DataRepository, state: GameState, code: String) -> OrderOffer:
 	if SupplyLines.home_town(repo, state, code) != "" or not HouseLevies.is_kings(repo, state, code):
-		return {}
+		return null
 	var line := SupplyLines.line(state, code)
 	var how := String(line.get("state", ""))
 	if how in [SupplyLines.ORDERED, SupplyLines.RIDING] or line.has("pending"):
-		return {}
+		return null
 	if how == SupplyLines.FLOWING:
 		var most := int(SupplyLines.RATES.max())
-		return {} if int(line["rate"]) >= most else __order(code, String(line["town"]), most, "letter.order.supply_more")
+		if int(line["rate"]) >= most:
+			return null
+		return __order(code, String(line["town"]), most, "letter.order.supply_more")
 	var towns := SupplyLines.mark_ahead(repo, state, code, SupplyLines.eligibility(repo, state, code))
 	for town: String in SupplyLines.rear_order(repo, state, code, towns):
 		if not Msg.is_ok(towns[town]):
-			return {}
+			return null
 		var road := SupplyLines.road_px(repo, state, code, town)
 		if SupplyLines.siege_cut(repo, state, code, road).is_empty() and SupplyLines.cut_point(repo, state, road).is_empty():
 			return __order(code, town, 1000, "letter.order.supply_regiment")
-	return {}
+	return null
 
 
-static func __order(code: String, town: String, rate: int, label: String) -> Dictionary:
-	return {"action_code": "SUPPLY_POINT_SET", "params": {"regiment": code, "town": town, "rate": rate},
-		"label": Msg.make(label, {"regiment": code, "town": town})}
+static func __order(code: String, town: String, rate: int, label: String) -> OrderOffer:
+	return OrderOffer.make("SUPPLY_POINT_SET", {"regiment": code, "town": town, "rate": rate},
+		Msg.make(label, {"regiment": code, "town": town}))
 
 
 ## Whether the king was told lately that this town's stores are empty. They fill at the month's end and

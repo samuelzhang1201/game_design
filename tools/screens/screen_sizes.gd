@@ -153,16 +153,16 @@ func __age() -> void:
 		for i in 5:
 			__session.run(&"try_execute", [orders.order(__session.kernel.state, __session.kernel.engine.actions)])
 		for asked in 50:
-			var out: Dictionary = __session.run(&"advance_day")
-			if out.get("status", "") != "blocked":
+			var out: DayReply = __session.run(&"advance_day")
+			if out.status != Progress.BLOCKED:
 				break
-			var decision: Dictionary = out["decision"]
+			var decision := out.decision
 			__session.run(&"resolve_battle_decision", [String(decision["token"]), orders.of(decision["choices"])])
 
 
 func __answer(orders: RandomOrders) -> void:
-	while not __session.kernel.state.pending_event.is_empty():
-		__session.run(&"apply_event_choice", [orders.of(__session.kernel.state.pending_event["choices"])["choice_id"]])
+	while __session.kernel.state.pending_event != null:
+		__session.run(&"apply_event_choice", [(orders.of(__session.kernel.state.pending_event.choices) as PendingEvent.Choice).choice_id])
 
 
 func __court() -> void:
@@ -253,7 +253,7 @@ func __tour() -> void:
 	(__root.find_child("NewsTicker", true, false) as NewsTicker).show_history(false)
 	await __open("PAUSE", __root.toggle_pause_menu)
 	__root.toggle_pause_menu()
-	if not state.pending_event.is_empty():
+	if state.pending_event != null:
 		await __open("EVENT", __root.audience_with.bind(ConversationBeats.event_presenter(state, repo)))
 	var stage := __root.current_screen as ConversationScene
 	if stage != null:
@@ -273,17 +273,16 @@ func __events() -> void:
 	var repo := __session.kernel.data
 	for id: String in repo.events_by_id:
 		var row: Dictionary = repo.events_by_id[id]
-		var choices: Array = []
+		var event := PendingEvent.of(id, String(row["title_key"]), String(row["voice"]))
 		for c: Dictionary in repo.event_choices_all():
 			if String(c["event_id"]) == id:
-				choices.append({"choice_id": String(c["choice_id"]), "label": DataRepository.authored(c, "label")})
-		if choices.is_empty():
+				event.offer(String(c["choice_id"]), DataRepository.authored(c, "label"))
+		if event.choices.is_empty():
 			continue
 		await __court()
-		__session.fixture(func(st: GameState) -> void: st.pending_event = {"event_id": id, "title_key": String(row["title_key"]),
-			"voice": String(row["voice"]), "choices": choices})
+		__session.fixture(func(st: GameState) -> void: st.pending_event = event)
 		await __open("EVENT " + id, __root.audience_with.bind(ConversationBeats.event_presenter(__session.kernel.state, repo)))
-	__session.fixture(func(st: GameState) -> void: st.pending_event = {})
+	__session.fixture(func(st: GameState) -> void: st.pending_event = null)
 
 
 ## The order menus and the march's confirm over the map, near each corner of it.
@@ -353,12 +352,12 @@ func __battle(sizes: PackedStringArray) -> void:
 		st.king_state["x_m"] = beside.x
 		st.king_state["y_m"] = beside.y)
 	await __court()
-	var out: Dictionary = {}
+	var out: DayReply = null
 	for day in 5:
 		out = __session.run(&"advance_day")
-		if out.get("status", "") == "blocked":
+		if out.status == Progress.BLOCKED:
 			break
-	print("NOTE battle ", out.get("status"), " ", (out.get("decision", {}) as Dictionary).get("kind", ""))
+	print("NOTE battle ", out.status, " ", out.decision.get("kind", ""))
 	for asked in 6:
 		var decision: Dictionary = __session.kernel.query(&"pending_decision")
 		if decision.is_empty():

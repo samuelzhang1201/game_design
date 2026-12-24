@@ -238,15 +238,15 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 					nodes[e] = _star(repo, state, e)
 					if _expands(repo, state, e, controlled, opened):
 						queue.append(e)
-	# a row between two types that have no instances (pool to pool) once
+	# a row between two pools: a lever, with no figure of its own
 	for r: Dictionary in repo.ledger_links:
 		if String(r["status"]) != "live":
 			continue
 		if not nodes.has("type:" + String(r["from_type"])) or not nodes.has("type:" + String(r["to_type"])):
 			continue
-		for reading in LedgerResolvers.run(r, repo, state):
-			var bl := _believed(repo, state, r, reading)
-			raw[bl.id] = bl
+		var lever := _believed(repo, state, r,
+			LedgerLink.Reading.tie("type:" + String(r["from_type"]), "type:" + String(r["to_type"])))
+		raw[lever.id] = lever
 	# the fold
 	var fold: Dictionary[String, String] = {}
 	for id: String in nodes:
@@ -414,10 +414,7 @@ static func _believed(repo: DataRepository, state: GameState, r: Dictionary, t: 
 	var l := LedgerLink.of_row(r, t.from, t.to)
 	l.governor = governor(repo, state, r)
 	l.sentiment = t.sentiment
-	l.vacant = t.vacant
-	if t.vacant:
-		l.accounts = [LedgerLink.Account.new(LedgerLink.Account.TIE, "", Msg.make("ledger.source.ungoverned"), state.absolute_day())]
-	elif not t.claims.is_empty():
+	if not t.claims.is_empty():
 		l.accounts = _claimed(repo, state, r, t)
 	else:
 		l.accounts = [_account(repo, state, t)]
@@ -425,14 +422,12 @@ static func _believed(repo: DataRepository, state: GameState, r: Dictionary, t: 
 
 
 ## The accounts of a governed flow: each claim, then this month's audit's
-## figure for this thread — an instance thread its node's fact, the type
-## level the audit's total — equal figures merged into one account naming
+## figure for this thread, its node's fact — equal figures merged into one account naming
 ## every source. The crown's own books: every account is `full`.
 static func _claimed(repo: DataRepository, state: GameState, r: Dictionary, t: LedgerLink.Reading) -> Array[LedgerLink.Account]:
 	var told := t.claims.duplicate()
 	var flow := governed_flow(repo, r)
-	var node := "total" if t.from.begins_with("type:") and t.to.begins_with("type:") \
-		else (t.from if t.from.begins_with(Governance.type_of_flow(repo, flow) + ":") else t.to)
+	var node := t.from if t.from.begins_with(Governance.type_of_flow(repo, flow) + ":") else t.to
 	var audit := _audit_figure(state, flow, node, t.claims[0].value)
 	if audit != null:
 		told.append(audit)

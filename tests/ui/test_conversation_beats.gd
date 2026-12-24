@@ -10,6 +10,13 @@ func before_each() -> void:
 func _said(what: Variant, state: GameState) -> String:
 	return " ".join(Words.each(data, state, what if what is Array else [what]))
 
+## The first beat of minister `id`, null when they have none.
+func _beat_of(id: String, beats: Array[ConversationBeats.Beat]) -> ConversationBeats.OfMinister:
+	for b in beats:
+		if b is ConversationBeats.OfMinister and b.portrait_id == id:
+			return b
+	return null
+
 func test_minister_beats_group_concern_with_pitch() -> void:
 	var s := SuiteData.campaign(data, 42)
 	var engine := TickEngine.new(data)
@@ -20,21 +27,17 @@ func test_minister_beats_group_concern_with_pitch() -> void:
 	s.metrics["grain"] = 10.0
 	r.concerns = ConcernScanner.scan(s, data)
 	r.suggestions = engine.suggestions.generate(s, r.concerns)
-	if not s.pending_event.is_empty():
-		engine.events.apply_choice(String(s.pending_event["choices"][0]["choice_id"]), s)
-		r.event = {}
+	if s.pending_event != null:
+		engine.events.apply_choice(s.pending_event.choices[0].choice_id, s)
+		r.event = null
 	var beats := ConversationBeats.build(r, s, data)
 	assert_gt(beats.size(), 1)
-	var steward_beat := {}
-	for b in beats:
-		if b["kind"] == "minister" and b["portrait_id"] == "char_steward":
-			steward_beat = b
-	assert_false(steward_beat.is_empty(), "steward speaks about grain")
-	assert_string_contains(_said(steward_beat["text"], s), "Grain")
-	assert_gt(steward_beat["suggestions"].size(), 0)
+	var steward_beat := _beat_of("char_steward", beats)
+	assert_not_null(steward_beat, "steward speaks about grain")
+	assert_string_contains(_said(steward_beat.text, s), "Grain")
+	assert_gt(steward_beat.suggestions.size(), 0)
 	# no numeric metric values spoken beyond the template's own {value} fills:
-	assert_eq(beats[-1]["kind"], "summary")
-	assert_eq(beats[-1]["portrait_id"], "round_table")
+	assert_true(beats[-1] is ConversationBeats.OfSummary)
 
 ## A standing-menu suggestion raises no topic, so it
 ## neither speaks a pitch line nor renders a reply option in conversation —
@@ -48,26 +51,21 @@ func test_standing_suggestions_stay_off_the_conversation_stage() -> void:
 		"source": "standing"}]
 	var beats := ConversationBeats.build(r, s, data)
 	for b in beats:
-		if b["kind"] == "minister":
-			assert_eq(b["suggestions"].size(), 0,
+		if b is ConversationBeats.OfMinister:
+			assert_eq((b as ConversationBeats.OfMinister).suggestions.size(), 0,
 				"no beat may carry a standing suggestion as a reply option")
 	# The same suggestion tagged as concern-driven does reach the stage.
 	r.suggestions[0]["source"] = "concern"
-	var found := false
-	for b in ConversationBeats.build(r, s, data):
-		if b["kind"] == "minister" and b["portrait_id"] == "char_marshal":
-			found = b["suggestions"].size() == 1
-	assert_true(found, "a concern-driven suggestion renders on its minister's beat")
+	assert_eq(_beat_of("char_marshal", ConversationBeats.build(r, s, data)).suggestions.size(), 1, "a concern-driven suggestion renders on its minister's beat")
 
 func test_event_beat_first_when_pending() -> void:
 	var s := SuiteData.campaign(data, 42)
 	var engine := TickEngine.new(data)
 	var r := engine.advance(s)
 	engine.events._fire("ev_01", s)
-	r.event = s.pending_event.duplicate(true)
+	r.event = s.pending_event
 	var beats := ConversationBeats.build(r, s, data)
-	assert_eq(beats[0]["kind"], "event")
-	assert_eq(beats[0]["portrait_id"], "round_table")
+	assert_true(beats[0] is ConversationBeats.OfEvent)
 
 ## The summary beat carries no "text" at
 ## build time - it's computed at display time by ConversationBeats.summary_lines
@@ -83,11 +81,10 @@ func test_summary_reflects_outcomes_without_numbers() -> void:
 	engine.advance(s)
 	engine.actions.execute(ActionRequest.make("LEVY_RAISE"), s)
 	var r2 := engine.advance(s)
-	if not s.pending_event.is_empty():
-		r2.event = {}
+	if s.pending_event != null:
+		r2.event = null
 	var beats := ConversationBeats.build(r2, s, data)
-	assert_eq(beats[-1]["kind"], "summary")
-	assert_false(beats[-1].has("text"), "summary text is composed at display time now")
+	assert_true(beats[-1] is ConversationBeats.OfSummary)
 	var summary := _said(ConversationBeats.summary_lines(r2, s, data), s)
 	assert_string_contains(summary, "Train the standing army")
 	for ch in ["0","1","2","3","4","5","6","7","8","9"]:
@@ -101,15 +98,15 @@ func test_broken_promise_becomes_minister_beat_before_concerns() -> void:
 	var s := SuiteData.campaign(data, 42)
 	var engine := TickEngine.new(data)
 	var r := engine.advance(s)
-	if not s.pending_event.is_empty():
-		engine.events.apply_choice(String(s.pending_event["choices"][0]["choice_id"]), s)
-		r.event = {}
+	if s.pending_event != null:
+		engine.events.apply_choice(s.pending_event.choices[0].choice_id, s)
+		r.event = null
 	r.promise_events.append({"character_id": "char_marshal",
 		"promise_code": "LEVY_RAISE", "status": "broken"})
 	var beats := ConversationBeats.build(r, s, data)
-	assert_eq(beats[0]["kind"], "minister")
-	assert_eq(beats[0]["portrait_id"], "char_marshal")
-	assert_gt(_said(beats[0]["text"], s).length(), 0, "promise beat is spoken")
+	assert_true(beats[0] is ConversationBeats.OfMinister)
+	assert_eq(beats[0].portrait_id, "char_marshal")
+	assert_gt(_said((beats[0] as ConversationBeats.OfMinister).text, s).length(), 0, "promise beat is spoken")
 
 ## The Steward's warning that the pay empties the treasury names the day it
 ## runs dry, worded from the concern's date.
@@ -118,9 +115,6 @@ func test_the_treasury_months_concern_names_the_day_it_runs_dry() -> void:
 	var r := TickReport.new()
 	r.concerns = [{"seat": "steward", "metric": "treasury_months", "told": "treasury_months", "value": 3,
 		"day": Calendar.date(5), "severity": 0.5}]
-	var text := ""
-	for b in ConversationBeats.build(r, s, data):
-		if b["kind"] == "minister" and b["portrait_id"] == "char_steward":
-			text = _said(b["text"], s)
+	var text := _said(_beat_of("char_steward", ConversationBeats.build(r, s, data)).text, s)
 	assert_string_contains(text, Words.text(data, s, Calendar.date(5)))
 	assert_false(text.contains("missing template"), text)

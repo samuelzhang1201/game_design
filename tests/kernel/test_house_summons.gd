@@ -323,10 +323,10 @@ func test_a_counter_is_open_once_only_to_a_short_answer_within_thirty_days() -> 
 func test_a_manor_pledged_to_a_loan_is_never_offered_nor_sold() -> void:
 	_answered(-10)
 	var offers := HouseSummons.counter_offers(data, s, "Harrow", 10)
-	var cell := int(offers[1]["params"]["manor"])
+	var cell := int(offers[1].request.params["manor"])
 	CrownLoans.borrow(data, s, "Harrow", 1, {"manor": cell})
 	offers = HouseSummons.counter_offers(data, s, "Harrow", 10)
-	assert_ne(int(offers[1]["params"].get("manor", -1)), cell, "the counter offers another manor")
+	assert_ne(int(offers[1].request.params.get("manor", -1)), cell, "the counter offers another manor")
 	var sys := ActionSystem.new(data)
 	assert_eq(Msg.key_of(sys.validate(_counter({"offer": "manor", "manor": cell}), s)), "order.refused.security_pledged")
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_SELL", {"manor": cell}), s)),
@@ -365,11 +365,11 @@ func test_a_short_answers_letter_offers_one_counter_an_offer() -> void:
 	assert_eq(MapManors.burg_of(data, cell), "", "never a town's")
 	assert_gte(HouseSummons.counter_worth(data, s, "Harrow", actions[1]["params"]), gap)
 	var shown := MissiveLog.actions_of(data, s, letter)
-	assert_eq(shown.map(func(a: Dictionary) -> String: return Msg.key_of(a["error"])),
+	assert_eq(shown.map(func(offer: OrderOffer) -> String: return Msg.key_of(offer.error)),
 		["", "", "order.refused.nothing_owed"], "nothing owed, nothing to forgive")
 	ActionSystem.new(data).execute(_counter(actions[0]["params"]), s)
-	for a: Dictionary in MissiveLog.actions_of(data, s, letter):
-		assert_eq(Msg.key_of(a["error"]), "order.refused.counter_not_open", "the answer stands")
+	for offer in MissiveLog.actions_of(data, s, letter):
+		assert_eq(Msg.key_of(offer.error), "order.refused.counter_not_open", "the answer stands")
 	assert_false(_summons_letters().back().has("actions"), "the counter's own letter offers nothing")
 
 ## Every answer reads as a sentence, whatever it sends and pays: the count of
@@ -417,7 +417,7 @@ func test_the_raid_rumour_offers_the_summons_of_the_threatened_march() -> void:
 	assert_eq(String(actions[0]["action_code"]), "HOUSE_SUMMON")
 	assert_eq(actions[0]["params"], {"house": "Harrow"})
 	assert_eq(actions[0]["label"], Msg.make("letter.order.summon", {"house": "Harrow"}))
-	assert_eq(Msg.key_of(MissiveLog.actions_of(data, s, letter)[0]["error"]), "")
+	assert_eq(Msg.key_of(MissiveLog.actions_of(data, s, letter)[0].error), "")
 
 func test_a_number_among_the_regiments_is_refused_not_a_crash() -> void:
 	var sys := ActionSystem.new(data)

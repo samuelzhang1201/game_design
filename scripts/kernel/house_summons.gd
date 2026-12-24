@@ -149,13 +149,13 @@ const COUNTER_WORDS := {"gold": "letter.order.counter_gold", "manor": "letter.or
 
 ## The counter-offers the king may make to a short answer `gap` points short
 ## of the next better one, one order an offer, each label saying the answer it
-## would bring (counter_preview): [{action_code, params, label}]. The gold is
+## would bring (counter_preview), unchecked. The gold is
 ## the fewest whole gold worth `gap` points, the manor the crown's least
 ## valuable manor outside a town that is worth them, each as far as its cap
 ## goes (the crown's most valuable when none is); forgiving is the third. With
 ## no such manor there is no manor offer.
 @warning_ignore("integer_division")  # whole gold, rounded up once
-static func counter_offers(repo: DataRepository, state: GameState, family: String, gap: int) -> Array:
+static func counter_offers(repo: DataRepository, state: GameState, family: String, gap: int) -> Array[OrderOffer]:
 	var year := int((RealmEconomy.purses(repo, state)["houses"] as Dictionary).get(family, {}).get("tax", 0)) \
 		* Calendar.TICKS_PER_YEAR
 	var points := mini(gap, int(repo.bal("summons_counter_gold_max")))
@@ -164,14 +164,14 @@ static func counter_offers(repo: DataRepository, state: GameState, family: Strin
 	if manor >= 0:
 		offers.append({"offer": "manor", "manor": manor})
 	offers.append({"offer": "forgive"})
-	var out: Array = []
+	var out: Array[OrderOffer] = []
 	for offer: Dictionary in offers:
 		var params := offer.duplicate()
 		params["house"] = family
 		var said := offer.duplicate()
 		said["answer"] = MissiveWriter.summons_said(state, family, counter_preview(repo, state, family, offer))
-		out.append({"action_code": "HOUSE_COUNTER", "params": params,
-			"label": Msg.make(String(COUNTER_WORDS[String(offer["offer"])]), said)})
+		out.append(OrderOffer.make("HOUSE_COUNTER", params,
+			Msg.make(String(COUNTER_WORDS[String(offer["offer"])]), said)))
 	return out
 
 ## Why the king may not counter the house's answer, Msg.ok() for nothing: it

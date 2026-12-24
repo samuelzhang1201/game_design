@@ -44,8 +44,8 @@ func test_published_news_joins_the_crawl_and_moves_leftward() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
 	# an unheard event holds the clock and speaks on the news
-	if not session.kernel.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	if session.kernel.state.pending_event != null:
+		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameShell.State.COURT)
@@ -94,7 +94,7 @@ func test_works_are_announced_at_their_milestones() -> void:
 	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(1)
-	session.fixture(func(s: GameState) -> void: s.pending_event = {})
+	session.fixture(func(s: GameState) -> void: s.pending_event = null)
 	var cell := -1
 	for c: int in MapManors.manors_of_house(session.kernel.data, session.kernel.state, MapManors.crown(session.kernel.state),
 			session.kernel.data.resolve_realm("player_realm")):
@@ -109,7 +109,7 @@ func test_works_are_announced_at_their_milestones() -> void:
 	session.clock.set_speed(1)
 	for i in 30:
 		await wait_process_frames(1)
-		session.fixture(func(s: GameState) -> void: s.pending_event = {})
+		session.fixture(func(s: GameState) -> void: s.pending_event = null)
 		if not ManorBuildings.is_building(session.kernel.state, cell, "chapel"):
 			break
 	session.clock.set_speed(0)
@@ -130,7 +130,7 @@ func test_a_newly_idle_building_is_announced() -> void:
 	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(1)
-	session.fixture(func(s: GameState) -> void: s.pending_event = {})
+	session.fixture(func(s: GameState) -> void: s.pending_event = null)
 	var cell := -1
 	for c: int in MapManors.manors_of_house(session.kernel.data, session.kernel.state, MapManors.crown(session.kernel.state),
 			session.kernel.data.resolve_realm("player_realm")):
@@ -155,7 +155,7 @@ func test_a_newly_idle_building_is_announced() -> void:
 	session.clock.set_speed(1)
 	for i in 30:
 		await wait_process_frames(1)
-		session.fixture(func(s: GameState) -> void: s.pending_event = {})
+		session.fixture(func(s: GameState) -> void: s.pending_event = null)
 		if session.kernel.state.tick > tick:
 			break
 	session.clock.set_speed(0)

@@ -13,7 +13,7 @@ const FLED: Array[String] = ["rout", "retreat", "evade"]
 static func homeward(state: GameState, code: String) -> bool:
 	var host := String((state.foes.get(code, {}) as Dictionary).get("host", ""))
 	return host != "" and state.ai_hosts.has(host) \
-		and String((state.ai_hosts[host] as Dictionary).get("mode", "")) in EnemyAi.HOMEWARD
+		and state.ai_hosts[host].mode in EnemyAi.HOMEWARD
 
 
 ## Turning home requests withdrawal while leaving the army exposed in contact.

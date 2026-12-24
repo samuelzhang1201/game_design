@@ -22,13 +22,17 @@ const RECEIPT_KINDS := ["receipt"]
 ## The scouts' and contact letters: capped apart too (missive_keep_scout), so a march across the
 ## border never pushes a spy's report or a receipt off a column.
 const SCOUT_KINDS := ["scout", "contact"]
+## The page of the king's bond (Bond): one, and no other letter pushes it off (missive_keep_bond).
+const BOND_KINDS := ["bond"]
 
 
 ## Which cap a kind of letter counts against: "supply", "battle", "law",
-## "receipt", "scout", or "" for the rest (missive_keep_per_column).
+## "receipt", "scout", "bond", or "" for the rest (missive_keep_per_column).
 static func keep_group(kind: String) -> String:
 	if kind in SCOUT_KINDS:
 		return "scout"
+	if kind in BOND_KINDS:
+		return "bond"
 	if kind in RECEIPT_KINDS:
 		return "receipt"
 	if kind in SUPPLY_KINDS:
@@ -52,6 +56,8 @@ static func _keep_key(group: String) -> String:
 			return "missive_keep_receipt"
 		"scout":
 			return "missive_keep_scout"
+		"bond":
+			return "missive_keep_bond"
 	return "missive_keep_per_column"
 
 
@@ -76,35 +82,39 @@ static func words(key: String, label: Variant, text: Variant) -> Dictionary:
 	return {"key": key, "label": label, "text": text}
 
 
-## A letter about `subject`. `actions` are the orders it offers, each {action_code, params,
-## label: Msg}; a letter that offers none has no `actions` field.
+## A letter about `subject`. `actions` are the orders it offers, kept as OrderOffer.to_dict
+## writes them; a letter that offers none has no `actions` field.
 static func make(kind: String, col: String, day: int, subject: MapTarget, title: Variant,
-		facts: Array, actions: Array = []) -> Dictionary:
+		facts: Array, actions: Array[OrderOffer] = []) -> Dictionary:
 	var m := {"kind": kind, "column": col, "day": day, "subject": subject.to_dict(), "title": title,
 		"facts": facts.duplicate(true)}
 	if not actions.is_empty():
-		m["actions"] = actions.duplicate(true)
+		m["actions"] = actions.map(func(offer: OrderOffer) -> Dictionary: return offer.to_dict())
 	return m
 
 
-## A letter's orders as the screen draws them, each validated against the
-## state now: [{action_code, params, label, error}], error Msg.ok() for one
-## the crown may give. A letter about a faction keeps no orders: who stands in
+## A letter's orders as the screen draws them, each checked against the
+## state now. A letter about a faction keeps no orders: who stands in
 ## it and at what price changes, so they are the faction's now; so are the supply letter's.
-static func actions_of(repo: DataRepository, state: GameState, m: Dictionary) -> Array:
-	var system := ActionSystem.new(repo)
-	var out: Array = []
-	var orders: Array = m.get("actions", [])
+static func actions_of(repo: DataRepository, state: GameState, m: Dictionary) -> Array[OrderOffer]:
+	var out: Array[OrderOffer] = []
 	if String(m["kind"]) == "faction":
 		var about := subject_of(m)   # one of an older save is about the realm's home
-		orders = FactionOrders.offers(repo, state, about.code) if about.kind == MapTarget.Kind.FACTION else []
+		if about.kind == MapTarget.Kind.FACTION:
+			out = FactionOrders.offers(repo, state, about.code)
 	elif m.has("about"):
-		orders = SupplyLetters.offers(repo, state, m)
-	for a: Dictionary in orders:
-		var spec := a.duplicate(true)
-		spec["error"] = system.validate(ActionRequest.make(String(a["action_code"]), (a["params"] as Dictionary).duplicate()), state)
-		out.append(spec)
+		out = SupplyLetters.offers(repo, state, m)
+	else:
+		for kept: Dictionary in m.get("actions", []):
+			out.append(OrderOffer.from_dict(kept))
+	OrderOffer.check_all(out, repo, state)
 	return out
+
+
+## What a letter says, its facts as the screens show them: the letter's own, but for the page of a
+## bond that stands, whose figures are the realm's now (Bond.facts).
+static func facts_of(repo: DataRepository, state: GameState, m: Dictionary) -> Array:
+	return Bond.facts(repo, state, m) if m.has("bond") else m["facts"]
 
 
 ## File a letter: a fresh id, unread, then the column's cap. Returns the id.

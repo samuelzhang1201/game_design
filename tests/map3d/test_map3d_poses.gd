@@ -111,7 +111,8 @@ func test_the_poses_of_figures_side_by_side_fall_on_different_frames() -> void:
 		var now := players.map(func(a: AnimationPlayer) -> float: return a.current_animation_position)
 		most = maxi(most, range(40).filter(func(k: int) -> bool: return now[k] != last[k]).size())
 		last = now
-	assert_lt(most, 20, "a regiment's figures are not all worked out in one frame")
+	var share := _repo.bal("map3d_pose_small_hz") * FRAME
+	assert_almost_eq(float(most), 40.0 * share, 2.0, "each frame works out its share of a regiment's figures")
 
 
 func test_a_figure_off_the_view_is_not_posed_and_goes_on_from_there() -> void:

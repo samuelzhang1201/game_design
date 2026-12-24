@@ -39,6 +39,24 @@ func clone() -> StateRecord:
 	return change
 
 
+## A line of a log: what one thing moved by, in which month and why. What moved is the log's owner.
+class Entry:
+	extends Change
+	const ALWAYS: Array[String] = ["tick", "delta", "reason"]
+
+	var tick := 0
+
+
+	func _init(p_tick := 0, p_delta := 0.0, p_reason: Variant = "") -> void:
+		tick = p_tick
+		delta = p_delta
+		reason = p_reason
+
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+
 ## A metric of the realm, or a count under a word of its own ("manor", "promise").
 class OfMetric:
 	extends Change

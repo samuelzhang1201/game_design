@@ -16,6 +16,7 @@ var _shown: Array = []
 var _rows: Dictionary = {}
 var _tops: Dictionary = {}
 var _ownership := 0
+var _casters := Map3DShadowCasters.new()
 
 func bind(context: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, houses: Node3D) -> void:
 	ctx = context
@@ -26,6 +27,7 @@ func bind(context: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, 
 func clear() -> void:
 	for flag: Node in _flags.values(): flag.queue_free()
 	_flags.clear()
+	_casters.clear()
 	_shown.clear()
 	_rows.clear()
 
@@ -34,6 +36,7 @@ func sync(codes: Array, rows: Dictionary) -> void:
 	_shown = codes.duplicate()
 	_rows = rows
 	for code: String in _flags: (_flags[code] as Node3D).hide()
+	_casters.clear()
 	for code: String in codes:
 		var burg: Dictionary = ctx.repo.burgs.get(code, {})
 		var texture := Map3DNationalFlag.texture_for(ctx.repo, realm_flags,
@@ -62,6 +65,8 @@ func sync(codes: Array, rows: Dictionary) -> void:
 		var flag: Map3DNationalFlag = _flags[code]
 		flag.set_texture(texture)
 		flag.visible = true  # the parent gates distance; a far ownership refresh must not hide children
+		for part: GeometryInstance3D in flag.find_children("*", "GeometryInstance3D"):
+			_casters.add(part, AABB(flag.position, Vector3.ZERO), flag.cloth_m() * flag_scale)
 	var state := game.state()
 	_ownership = state.province_owner.hash() if state != null else 0
 
@@ -71,6 +76,8 @@ func _process(_delta: float) -> void:
 	var changed := state.province_owner.hash() if state != null else 0
 	if changed != _ownership: sync(_shown, _rows)
 	visible = _houses.visible and cam.distance <= ctx.repo.bal("map3d_lod_houses_m")
+	if visible:
+		_casters.step(cam)
 
 static func roof_top(mesh: Mesh) -> Vector3:
 	var top := Vector3(0.0, -INF, 0.0)

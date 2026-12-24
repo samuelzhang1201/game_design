@@ -81,10 +81,10 @@ static func due(repo: DataRepository, state: GameState, battle: Dictionary) -> b
 static func price(repo: DataRepository, state: GameState, hosts: Array[String]) -> int:
 	var month := 0
 	for host: String in hosts:
-		var mind: Dictionary = state.ai_hosts[host]
-		var target := String(mind.get("target_id", ""))
+		var mind := HostMind.of(state, host)
+		var target := mind.target_id
 		if target != "":
-			var cell := EnemyTargets.target_cell(repo, state, String(mind["target_kind"]), target)
+			var cell := EnemyTargets.target_cell(repo, state, mind.target_kind, target)
 			if cell >= 0:
 				month = maxi(month, RaidSystem.month_of(repo, state, cell))
 	return maxi(month * int(repo.bal("envoys_price_permille")) / 10000 * 10, int(repo.bal("envoys_price_min")))
@@ -292,12 +292,11 @@ static func __carry_out(repo: DataRepository, state: GameState, battle: Dictiona
 			BattleRetreat.fall_back(repo, state, code, battle)
 			BattleBreak.let_go(repo, state, code, theirs)
 	for host: String in hosts:
-		state.ai_hosts[host]["parley_after_day"] = state.absolute_day() + int(repo.bal("parley_cooldown_days"))
+		HostMind.edit_of(state, host).hold_talks_until(state.absolute_day() + int(repo.bal("parley_cooldown_days")))
 	BattleSystem.close(repo, state, battle, String(ENDS[outcome]), events)
 	state.battles = state.battles.filter(func(b: Dictionary) -> bool: return int(b["id"]) != int(battle["id"]))
 	if int(line["gold"]) > 0:
-		var purse: Dictionary = state.ai_hosts[leading_host(repo, state, hosts)]
-		purse["plunder"] = int(purse.get("plunder", 0)) + int(line["gold"])
+		HostMind.edit_of(state, leading_host(repo, state, hosts)).add_plunder(int(line["gold"]))
 	for host: String in hosts:
 		if outcome != CROWN_LEAVES:
 			EnemyAi.keep_terms(repo, state, host, ours, outcome in [PAID_HOME, FOE_LEAVES])

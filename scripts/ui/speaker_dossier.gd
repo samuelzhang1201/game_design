@@ -32,8 +32,9 @@ var tab_buttons: Array = []
 var tab_index := -1
 ## Whether a person holds the stage (the plate and the tabs show).
 var up := false
-## Who the pages stand open on (show_speaker's beat), {} before the first.
-var __shown: Dictionary = {}
+## Who the pages stand open on (show_speaker), "" before the first.
+var __shown_id := ""
+var __shown_speaker := ""
 ## An open page hides the speech beside it (the CharacterDossier window); the
 ## conversation's card holds its pages under its own head instead.
 var pages_take_speech := true
@@ -65,8 +66,8 @@ func reword() -> void:
 		((skill_badges[sk] as Control).find_child("Abbr", true, false) as Label).text = Words.word("ui.skill_short", sk)
 	for i in tab_buttons.size():
 		(tab_buttons[i] as Button).text = Words.word("ui.dossier.tab", String(TAB_NAMES[i]).to_lower())
-	if not __shown.is_empty():
-		show_speaker(__shown)
+	if __shown_id != "":
+		show_speaker(__shown_id, __shown_speaker)
 
 
 func __build_skill_rows() -> void:
@@ -280,9 +281,9 @@ static func portrait_region(img: Vector2, box_aspect: float) -> Rect2:
 ## (the CharacterDossier window), name plate, seat, opinion (its reasons on
 ## hover), trait chips and skill badges, and the BIO / SKILLS / TIES pages.
 ## Non-character beats (round table, herald) have the speaker's name only.
-func show_speaker(b: Dictionary) -> void:
-	__shown = b
-	var portrait_id := String(b["portrait_id"])
+func show_speaker(portrait_id: String, speaker: String) -> void:
+	__shown_id = portrait_id
+	__shown_speaker = speaker
 	for chip in host.get_node("%TraitChips").get_children():
 		chip.queue_free()
 	var box := host.get_node_or_null("%PortraitBox") as Control
@@ -293,7 +294,7 @@ func show_speaker(b: Dictionary) -> void:
 	if host.session.kernel.state != null and host.session.kernel.state.characters.has(portrait_id):
 		c = host.session.kernel.state.characters[portrait_id]
 	show(c != null)
-	host.get_node("%MinisterName").text = c.display_name if c != null else ConversationScene.speaker_name(host.session.kernel.data, host.session.kernel.state, String(b.get("speaker", "")))
+	host.get_node("%MinisterName").text = c.display_name if c != null else ConversationScene.speaker_name(host.session.kernel.data, host.session.kernel.state, speaker)
 	var arms := HouseArms.texture_of_house(host.session.kernel.data, host.session.kernel.state, c.family_name) if c != null else null
 	plate_arms.set_texture(arms)
 	plate_arms.visible = arms != null
@@ -406,6 +407,6 @@ func refresh() -> void:
 		# over the words names only who has no plate. The narration has no
 		# speaker at all.
 		host.get_node("%NameLabel").visible = not up \
-			and String(host.current_beat().get("kind", "")) != "narration"
+			and not host.current_beat() is OpeningNarration.Page
 	for i in tab_pages.size():
 		tab_pages[i].visible = up and i == tab_index

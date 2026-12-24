@@ -71,10 +71,10 @@ func _arrive(s: GameState, kind: String, id: String, at: Vector2i) -> String:
 	var main := Play.host(repo, "main")
 	for c: String in EnemyAi.regiments_of(s, main):
 		Play.place(repo, s, c, at, ArmySystem.ORDER_STANDBY)
-	var mind: Dictionary = s.ai_hosts[main]
-	mind["mode"] = EnemyAi.MODE_ADVANCE
-	mind["target_kind"] = kind
-	mind["target_id"] = id
+	var mind: HostMind = s.ai_hosts[main]
+	mind.mode = EnemyAi.MODE_ADVANCE
+	mind.target_kind = kind
+	mind.target_id = id
 	return main
 
 
@@ -209,7 +209,7 @@ func test_an_empty_town_is_besieged_not_raided() -> void:
 	var main := _arrive(s, EnemyAi.KIND_TOWN, town, Play.town_m(repo, town))
 	assert_eq(EnemyAi.arrival_mode(repo, s, main), EnemyAi.MODE_DEPLOYING, "besieged")
 	EnemyAi.step_day(repo, s)
-	assert_eq(String(s.ai_hosts[main]["mode"]) in [EnemyAi.MODE_DEPLOYING, EnemyAi.MODE_SIEGE], true)
+	assert_eq(String(s.ai_hosts[main].mode) in [EnemyAi.MODE_DEPLOYING, EnemyAi.MODE_SIEGE], true)
 	var rec := Siege.of_host(s, main)
 	assert_not_null(rec, "the morning's arrival opens the record")
 	var militia: Array = rec.militia

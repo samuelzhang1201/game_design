@@ -13,7 +13,19 @@ reward_opinion_vain_bonus,4,
 punish_opinion,-10,
 confide_opinion,4,
 opinion_drift_scale,20,scales alignment x sensitivity x (1-pragmatism) into opinion points
-relationship_drift_per_tick,0.5,edges heal toward their founding value with time
+relationship_drift_per_tick,0.5,"ties heal toward their baseline with time: the founding value, or the feeling a tie formed with"
+tie_months,4,"CourtTies: a tie needs more than so many months: two friends together in council, a rival's wait for a seat"
+tie_sides_months,12,the months whose decisions count for whether two ministers stood on one side or on opposite ones
+tie_sides_least,2,"and only the decisions that moved the opinion of both by at least this"
+tie_rival_distance,100,two whose views lie farther apart than this may become rivals (0 to about 447)
+tie_rival_ambition,60,and only if both are more ambitious than this
+tie_rival_sides,4,two ministers become rivals once they stood on opposite sides so many times more often than on one
+tie_rival_skill_below,3,how far below the minister in the seat's own skill a rival for the seat may be
+tie_rival_sentiment,-30,"what two rivals feel for each other as the tie forms, and what that returns to"
+tie_friend_distance,100,two ministers whose views lie closer than this may become friends
+tie_friend_temper,30,and only if their tempers are at most so far apart
+tie_friend_sides,4,two ministers become friends once they stood on one side so many times more often than on opposite ones
+tie_friend_sentiment,30,"what two friends feel for each other as the tie forms, and what that returns to"
 belief_threshold,55,claims at or above this belief are swallowed as fact
 belief_corroboration_bonus,8,per agreeing fact the listener already knows; also the penalty per contradicting fact
 belief_trait_paranoid,-10,paranoid listeners discount every claim

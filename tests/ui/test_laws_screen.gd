@@ -12,8 +12,8 @@ extends SessionTest
 func _court() -> GameRoot:
 	session.run(&"start_campaign", [44])
 	session.run(&"next_tick")
-	if not session.kernel.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	if session.kernel.state.pending_event != null:
+		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
 	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 5000.0)
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)

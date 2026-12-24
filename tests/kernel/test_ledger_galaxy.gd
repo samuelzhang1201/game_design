@@ -317,10 +317,11 @@ func _told(account: LedgerLink.Account) -> LedgerLink:
 
 func test_character_graph_memos_match_scans_and_expire_between_reads() -> void:
 	# Include both directions, a self edge and an empty family.
-	s.relationships = [
-		{"from": "you", "to": "other", "type": "rival", "sentiment": -12},
-		{"from": "other", "to": "you", "type": "kin", "sentiment": 7},
-		{"from": "you", "to": "you", "type": "kin", "sentiment": 3}]
+	s.relationships.clear()
+	for row: Array in [["you", "other", "rival", -12.0], ["other", "you", "kin", 7.0], ["you", "you", "kin", 3.0]]:
+		var tie := RelationshipGraph.edit_of(s, row[0], row[1])
+		tie.become(row[2], row[3])
+		tie.move(row[3], "a test", 0)
 	var family := (s.characters["you"] as Character).family_name
 	var ids := ["character:you", "character:other", "character:missing", ""]
 	var expected := {}
@@ -346,7 +347,7 @@ func test_character_graph_memos_match_scans_and_expire_between_reads() -> void:
 
 
 func test_garrison_memo_matches_scan_and_expires_between_reads() -> void:
-	var ids: Array = ["", "regiment:missing", "town:missing"]
+	var ids: Array = ["regiment:missing", "town:missing"]
 	for code: String in s.regiments:
 		ids.append("regiment:" + code)
 	for town: String in s.town_seat:
@@ -359,10 +360,7 @@ func test_garrison_memo_matches_scan_and_expires_between_reads() -> void:
 		assert_eq(str(LedgerFlows.garrisons(data, s, id)), expected[id], id)
 	LedgerResolvers.end_memo()
 	s.town_seat.clear()
-	var empty := str(LedgerFlows.garrisons(data, s, ""))
 	LedgerResolvers.begin_memo()
-	assert_eq(str(LedgerFlows.garrisons(data, s, "")), empty,
-		"the next read sees emptied town seats")
 	for code: String in s.regiments:
-		assert_eq(LedgerFlows.garrisons(data, s, "regiment:" + code), [])
+		assert_eq(LedgerFlows.garrisons(data, s, "regiment:" + code), [], "the next read sees emptied town seats")
 	LedgerResolvers.end_memo()

@@ -24,12 +24,12 @@ func _run(closed: bool) -> Dictionary:
 	var engine := TickEngine.new(repo)
 	var s := Play.opened(repo, engine, 7)
 	s.event_state["scheduled"] = []
-	s.pending_event = {}
+	s.pending_event = null
 	s.tick = START_TICK
 	s.day = START_DAY
-	var foray: Dictionary = s.ai_hosts[Play.host(repo, EnemyAi.ROLE_RAIDER)]
-	foray["mode"] = EnemyAi.MODE_WITHDRAW
-	foray["beat_day"] = 1
+	var foray: HostMind = s.ai_hosts[Play.host(repo, EnemyAi.ROLE_RAIDER)]
+	foray.mode = EnemyAi.MODE_WITHDRAW
+	foray.beat_day = 1
 	for c: String in EnemyAi.regiments_of(s, Play.host(repo, EnemyAi.ROLE_RAIDER)):
 		Play.place(repo, s, c, EnemyAi.home_m(repo, s, Play.host(repo, EnemyAi.ROLE_RAIDER)), ArmySystem.ORDER_STANDBY)
 	if closed:
@@ -37,14 +37,14 @@ func _run(closed: bool) -> Dictionary:
 	var beats: Array = []
 	while s.tick < LAST_TICK:
 		var out := Play.day(engine, s, true)
-		while out["status"] == "blocked":
-			var token := String(out["decision"]["token"])
+		while out.status == "blocked":
+			var token := String(out.decision["token"])
 			engine.resolve_decision(s, token, BattleEvents.commander_choice(repo, s, s.battle_events[token]))
 			out = Play.day(engine, s, true)
-		assert_eq(String(out["status"]), "complete", "day %d" % s.absolute_day())
-		while not s.pending_event.is_empty():
-			beats.append([String(s.pending_event["event_id"]), s.tick])
-			engine.events.apply_choice(String(s.pending_event["choices"][0]["choice_id"]), s)
+		assert_eq(String(out.status), "complete", "day %d" % s.absolute_day())
+		while s.pending_event != null:
+			beats.append([s.pending_event.event_id, s.tick])
+			engine.events.apply_choice(s.pending_event.choices[0].choice_id, s)
 	return {"beats": beats, "s": s}
 
 

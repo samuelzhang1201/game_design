@@ -33,11 +33,11 @@ func test_the_court_is_the_web_of_every_relation() -> void:
 	for l in Ledger.galaxy(data, s, {}).links:
 		by_id[l.id] = l
 	assert_gt(s.relationships.size(), 0)
-	for e: Dictionary in s.relationships:
-		var id := "%s|character:%s|character:%s" % [e["type"], e["from"], e["to"]]
+	for tie in s.relationships:
+		var id := "%s|character:%s|character:%s" % [tie.type, tie.from, tie.to]
 		assert_true(by_id.has(id), id)
-		assert_eq((by_id[id] as LedgerLink).sentiment, int(e["sentiment"]), id)
-		assert_eq((by_id[id] as LedgerLink).flow(), absi(int(e["sentiment"])), id)
+		assert_eq((by_id[id] as LedgerLink).sentiment, int(tie.sentiment), id)
+		assert_eq((by_id[id] as LedgerLink).flow(), absi(int(tie.sentiment)), id)
 
 func test_a_fresh_reign_with_no_letters_still_draws() -> void:
 	s.missives.clear()

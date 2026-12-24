@@ -260,8 +260,8 @@ static func tribute_buys(repo: DataRepository, state: GameState, kingdom: String
 		if String(row["role"]) != EnemyAi.ROLE_RESERVE or today >= int(row["appear_day"]):
 			continue
 		if state.ai_hosts.has(code):
-			var mind: Dictionary = state.ai_hosts[code]
-			if String(mind["mode"]) != EnemyAi.MODE_ASSEMBLE or mind.has("kept_home"):
+			var mind := HostMind.of(state, code)
+			if mind.mode != EnemyAi.MODE_ASSEMBLE or mind.kept_home != "":
 				continue
 		elif today >= int(row["camp_day"]):
 			continue

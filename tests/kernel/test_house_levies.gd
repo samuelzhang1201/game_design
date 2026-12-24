@@ -533,10 +533,10 @@ func test_a_regiment_defending_a_besieged_town_is_refused_and_not_sent() -> void
 	Play.place(repo, st, code, at, ArmySystem.ORDER_GARRISON)
 	for c: String in EnemyAi.regiments_of(st, host):
 		Play.place(repo, st, c, at, ArmySystem.ORDER_GARRISON)
-	var mind: Dictionary = st.ai_hosts[host]
-	mind["mode"] = "SIEGE"
-	mind["target_kind"] = "town"
-	mind["target_id"] = town
+	var mind: HostMind = st.ai_hosts[host]
+	mind.mode = "SIEGE"
+	mind.target_kind = "town"
+	mind.target_id = town
 	EnemyHostMarch.ensure_deployments(repo, st)
 	assert_true(SiegeSystem.besieged(repo, st, town), "besieged")
 	assert_eq(ArmyGround.garrison_town(repo, st, code), town)
@@ -655,10 +655,10 @@ func test_a_seen_weaker_foe_in_harrows_land_draws_its_free_regiments() -> void:
 func test_a_house_marches_on_a_host_besieging_its_town() -> void:
 	var free := _harrow_free()
 	var foes := _foes_at(_near_penkley(), true)
-	var mind: Dictionary = s.ai_hosts[String(data.raid_hosts[0]["host_code"])]
-	mind["mode"] = EnemyAi.MODE_SIEGE
-	mind["target_kind"] = EnemyAi.KIND_TOWN
-	mind["target_id"] = HouseLevies.home_town(data, s, String(free[0]))
+	var mind: HostMind = s.ai_hosts[String(data.raid_hosts[0]["host_code"])]
+	mind.mode = EnemyAi.MODE_SIEGE
+	mind.target_kind = EnemyAi.KIND_TOWN
+	mind.target_id = HouseLevies.home_town(data, s, String(free[0]))
 	HouseLevies.defend_day(data, s)
 	for c: String in free:
 		assert_eq(_dest(c), Units.at_m(data, s, String(foes[0])), c)
@@ -748,7 +748,7 @@ func test_a_foe_turning_for_home_is_let_go() -> void:
 	var free := _harrow_free()
 	var foes := _foes_at(_near_penkley(), true)
 	var host := String(s.foes[foes[0]]["host"])
-	s.ai_hosts[host]["mode"] = EnemyAi.MODE_RETREAT
+	s.ai_hosts[host].mode = EnemyAi.MODE_RETREAT
 	assert_true(BattleRetreat.homeward(s, foes[0]))
 	HouseLevies.defend_day(data, s)
 	for c: String in free:

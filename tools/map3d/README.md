@@ -236,14 +236,15 @@ Rivers, roads, trails and bridges never move, so the build bakes their
 meshes (spec 2026-09-20 §2): `Godot --headless
 --path . -s tools/map3d/bake_layers.gd [-- --map ID]`, run by `build_pack.sh`
 after `build_world.gd`, opens the built world and saves one `ArrayMesh` per
-layer into `<map3d_dir>/layers/<layer>_<step set>.res` — one set per
+layer (the bridges a `MeshLibrary`, a mesh for each square of
+`map3d_bridge_cell_m`) into `<map3d_dir>/layers/<layer>_<step set>.res` — one set per
 distinct step set of `data/screens/ui/graphics_quality.csv` (`road_step_mul` and
 `river_step_mul`, e.g. `r100_v100` for high/ultra, `r140_v150` medium,
 `r200_v250` low) — and `layers/manifest.json`, the key each set was baked
 under (`Map3DLayerBake`). The key covers `Map3DLayerBake.KEYS` (the balance
 numbers the geometry depends on: the road and river steps, the river split,
 clearance and end fade, the road and trail widths, the route smoothing and
-every `map3d_bridge_*` but `max_view_m`, which is only the material's fade),
+every `map3d_bridge_*`),
 the md5 of `rivers.json` and of the pack's `geography/routes.csv`, the world
 manifest's `built_at` and the step set. The view uses a set only when it is
 COMPLETE (all four files) and its key matches today's inputs; otherwise it

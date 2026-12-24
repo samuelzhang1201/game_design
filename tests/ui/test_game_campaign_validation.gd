@@ -37,14 +37,14 @@ func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() 
 	var units := EnemyAi.live_regiments(session.kernel.data, state, host)
 	for i: int in units.size():
 		Play.place(session.kernel.data, state, units[i], at + Vector2i(100000 + i * 5000, 0), ArmySystem.ORDER_STANDBY)
-	var mind: Dictionary = state.ai_hosts[host]
-	mind["mode"] = "SIEGE"
-	mind["target_kind"] = "town"
-	mind["target_id"] = town
-	mind["siege_progress"] = 250
-	mind["siege_days"] = 4
-	mind["assault"] = 1
-	mind.erase("deployment")
+	var mind: HostMind = state.ai_hosts[host]
+	mind.mode = "SIEGE"
+	mind.target_kind = "town"
+	mind.target_id = town
+	mind.extra["siege_progress"] = 250
+	mind.extra["siege_days"] = 4
+	mind.extra["assault"] = 1
+	mind.deployment = null
 	state.day_resolution = DayResolution.begin(state.day, false)
 	state.day_resolution.erase("protocol_version")
 	state.day_resolution.erase("substep_protocol_version")
@@ -58,7 +58,7 @@ func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() 
 	assert_eq(loaded, Kernel.Result.OK, session.kernel.last_error_detail)
 	if loaded != Kernel.Result.OK:
 		return
-	assert_eq(session.kernel.state.ai_hosts[host]["mode"], "DEPLOYING")
+	assert_eq(session.kernel.state.ai_hosts[host].mode, "DEPLOYING")
 	assert_eq(SiegeSystem.record_of(session.kernel.state, host).progress, 250)
 	assert_eq(SiegeSystem.record_of(session.kernel.state, host).days, 4)
 	assert_false(SiegeSystem.record_of(session.kernel.state, host).assault)
@@ -81,8 +81,8 @@ func test_unknown_day_protocol_refuses_before_ui_journal_write() -> void:
 	session.fixture(func(s: GameState) -> void: s.day_resolution["protocol_version"] = 999)
 	session.clock.set_speed(4)
 	var before := SaveLoad.state_hash(session.kernel.state)
-	var result: Dictionary = session.run(&"advance_day")
-	assert_eq(result.get("status", ""), "error")
+	var result: DayReply = session.run(&"advance_day")
+	assert_eq(result.status, "error")
 	assert_eq(session.clock.speed, 0)
 	assert_eq(SaveLoad.state_hash(session.kernel.state), before, "the UI cannot annotate an unsupported transaction")
 
@@ -125,14 +125,14 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	assert_true(DayResolution.incompatibility_reason(session.kernel.state.day_resolution).is_empty(), "the fixture must reach personnel validation")
 	session.clock.set_speed(4)
 	var day := session.kernel.state.absolute_day()
-	var out: Dictionary = session.run(&"advance_day")
-	assert_eq(out.get("status", ""), "error")
+	var out: DayReply = session.run(&"advance_day")
+	assert_eq(out.status, "error")
 	assert_eq(session.clock.speed, 0)
 	assert_eq(session.kernel.state.absolute_day(), day)
 	assert_eq(int(session.kernel.state.day_resolution.get("battle_index", -1)), 0)
 	assert_eq(int(battle["rounds"]), 0)
 	assert_eq(int(Units.record(session.kernel.state, attacker)["supplies"]), food)
-	assert_false(Msg.is_blank(out.get("error", "")))
+	assert_false(Msg.is_blank(out.error))
 
 func test_failed_legacy_personnel_import_does_not_replace_current_reign() -> void:
 	session.run(&"restart")

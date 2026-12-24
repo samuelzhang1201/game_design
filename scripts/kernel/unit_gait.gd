@@ -79,13 +79,12 @@ static func key_point(repo: DataRepository, state: GameState, code: String, entr
 	var town := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, dest))
 	if town == "" or not ArmyTasks.known_town(repo, state, town):
 		return ""
-	for sight: Dictionary in state.sightings.values():
-		var age := state.absolute_day() - int(sight.get("day", 0))
-		if String(sight.get("kind", "")) != Sighting.KIND_UNIT \
-				or not String(sight.get("source", "")) in [Sighting.SEEN, Sighting.SPY] \
-				or int(sight.get("men", 0)) <= 0 or age < 0 or age > int(repo.bal("ghost_keep_days")):
+	for sight: Sighting in state.sightings.values():
+		var age := state.absolute_day() - sight.day
+		if sight.kind != Sighting.KIND_UNIT or not sight.source in [Sighting.SEEN, Sighting.SPY] \
+				or sight.men <= 0 or age < 0 or age > int(repo.bal("ghost_keep_days")):
 			continue
-		var point := Vector2i(int(sight.get("x_m", 0)), int(sight.get("y_m", 0)))
+		var point := Vector2i(sight.x_m, sight.y_m)
 		if ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, point)) == town:
 			return town
 	return ""

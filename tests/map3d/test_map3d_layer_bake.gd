@@ -42,7 +42,7 @@ func _bake() -> void:
 	var rd := Map3DLayerRoads.plan_for(ctx, rv["courses"], qual.road_step())
 	var meshes := {"rivers": Map3DLayerBake.mesh_of(rv["arrays"]),
 		"roads": Map3DLayerBake.mesh_of(rd["Roads"]), "trails": Map3DLayerBake.mesh_of(rd["Trails"]),
-		"bridges": Map3DLayerRoads.bridge_mesh(ctx, rd["bridges"])}
+		"bridges": Map3DLayerRoads.bridge_meshes(ctx, rd["bridges"])}
 	assert_eq(Map3DLayerBake.save(_dir, row, Map3DLayerBake.key(session.kernel.data, _dir, row), meshes), OK)
 
 

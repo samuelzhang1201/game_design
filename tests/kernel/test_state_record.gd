@@ -213,6 +213,7 @@ func test_an_outcome_is_saved_again_as_it_was_loaded() -> void:
 ## GameState.RECORDS names every field that holds records, and only those.
 func test_the_state_names_the_fields_that_hold_records() -> void:
 	var s := Corpus.build("opening")
+	s.pending_event = PendingEvent.of("c0_01")   # null while nothing waits
 	for p: Dictionary in s.get_property_list():
 		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			var value: Variant = s.get(p["name"])
@@ -223,3 +224,82 @@ func test_the_state_names_the_fields_that_hold_records() -> void:
 				assert_has(GameState.RECORDS, p["name"])
 	for field in GameState.RECORDS:
 		assert_true(StateRecord.holds_records(s.get(field)), field)
+
+
+## A group of fields the save keeps flat in its owner's row (a flat part).
+class Route:
+	extends StateRecord
+	var halt_day := 0
+	var waypoints: Array = []
+
+	func _always() -> Array[String]:
+		return ["halt_day"]
+
+	func _sometimes() -> Array[String]:
+		return ["waypoints"]
+
+
+class Column:
+	extends StateRecord
+	var order := ""
+	var route: Route = null
+
+	func _always() -> Array[String]:
+		return ["order"]
+
+	func _flat() -> Array[String]:
+		return ["route"]
+
+	func _new_part(_field: String) -> StateRecord:
+		return Route.new()
+
+
+## A flat part whose key is also its owner's own field.
+class Clash:
+	extends StateRecord
+	var halt_day := 0
+	var route: Route = null
+
+	func _always() -> Array[String]:
+		return ["halt_day"]
+
+	func _flat() -> Array[String]:
+		return ["route"]
+
+	func _new_part(_field: String) -> StateRecord:
+		return Route.new()
+
+
+func test_a_flat_part_writes_its_keys_into_the_row() -> void:
+	var saved := {"order": "march", "halt_day": 3, "waypoints": [[1, 2]], "kept": 7}
+	var c := Column.new()
+	c.read(saved)
+	assert_not_null(c.route, "the row holds the part's keys: the part is there")
+	assert_eq(c.route.halt_day, 3)
+	assert_eq(c.extra, {"kept": 7}, "only what no field claims is extra")
+	assert_eq(c.to_dict(), saved, "saved as it was read")
+	var bare := Column.new()
+	bare.read({"order": "hold"})
+	assert_null(bare.route, "none of its keys: the part is not there")
+	assert_eq(bare.to_dict(), {"order": "hold"})
+
+
+func test_a_flat_part_is_cloned_and_fingerprinted_with_its_owner() -> void:
+	var c := Column.new()
+	c.read({"order": "march", "halt_day": 3})
+	var copy: Column = c.clone()
+	assert_ne(copy.route, c.route, "a part of its own")
+	assert_eq(copy.fingerprint(), c.fingerprint())
+	copy.route.halt_day = 4
+	assert_ne(copy.fingerprint(), c.fingerprint(), "the part is in the fingerprint")
+	assert_eq(c.route.halt_day, 3)
+
+
+func test_two_claims_on_one_key_are_an_error() -> void:
+	assert_eq(Clash.new().clashes(), ["the key halt_day is claimed by the flat part route and by its own field"] as Array[String])
+	assert_eq(Column.new().clashes(), [] as Array[String])
+
+
+func test_no_record_of_the_kernel_claims_a_key_twice() -> void:
+	for script in _classes():
+		assert_eq((script.new() as StateRecord).clashes(), [] as Array[String], script.get_global_name())

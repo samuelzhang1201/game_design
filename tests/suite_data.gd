@@ -146,7 +146,7 @@ static func own_records(state: GameState) -> GameState:
 		elif held is Array:
 			for i in (held as Array).size():
 				StateRecord.edit_at(held, i)
-		else:
+		elif held != null:
 			state.set(field, (held as StateRecord).to_write())
 	return state
 

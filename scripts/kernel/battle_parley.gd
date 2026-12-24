@@ -8,6 +8,37 @@ extends RefCounted
 const KIND := "parley"
 
 
+## The parley of a battle's day. Once it is over: the champions' `duel`, and the `events` the
+## envoys leave the day.
+class Offer:
+	extends Progress
+
+	var duel := {}
+	var events: Array = []
+
+
+	static func over(p_duel: Dictionary) -> Offer:
+		var offer := Offer.new()
+		offer.duel = p_duel
+		return offer
+
+
+## The king's answer to a waiting parley, as taken: the champions' `duel`, or how the envoys'
+## `talk` ended, with the `events` it leaves the day.
+class Reply:
+	extends DecisionReply
+
+	var duel := {}
+	var talk := {}
+	var events: Array = []
+
+
+	static func with_duel(p_status: String, p_duel: Dictionary) -> Reply:
+		var reply := Reply.new(p_status)
+		reply.duel = p_duel
+		return reply
+
+
 ## "att" or "def": the side holding a unit of the crown (a key of `state.regiments`).
 static func crown_side(state: GameState, battle: Dictionary) -> String:
 	for code: String in battle.get("att", []):
@@ -94,7 +125,8 @@ static func best_fighter(state: GameState, ids: Array[String]) -> String:
 static func in_cooldown(state: GameState, battle: Dictionary, side: String) -> bool:
 	for code: String in battle.get(side, []):
 		var host := String((state.foes.get(code, {}) as Dictionary).get("host", ""))
-		if int((state.ai_hosts.get(host, {}) as Dictionary).get("parley_after_day", -1)) > state.absolute_day():
+		var mind := HostMind.of(state, host)
+		if mind != null and mind.parley_after_day > state.absolute_day():
 			return true
 	return false
 
@@ -132,33 +164,34 @@ static func stands_ready(repo: DataRepository, state: GameState, battle: Diction
 	return true
 
 
-## Today's parley for `battle_id`: `{status: "none"}`; `{status: "blocked", decision}` while
-## the king, present, has the choice (saved as `battle.rites.pending` until answered); or
-## `{status: "resolved", duel}` when the crown's commander answered for an absent king, with
-## the `events` the envoys leave the day.
-static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
+## Today's parley for `battle_id`: NONE; BLOCKED while the king, present, has the choice
+## (saved as `battle.rites.pending` until answered); or COMPLETE when the crown's commander
+## answered for an absent king.
+static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Offer:
 	var battle := BattleSystem.battle_by_id(state, battle_id)
 	if battle.is_empty():
-		return {"status": "none"}
+		return Offer.new(Progress.NONE)
 	var rites: Dictionary = battle.get("rites", {})
 	if rites.has("pending"):
-		return {"status": "blocked", "decision": (rites["pending"] as Dictionary).duplicate(true)}
+		return Offer.new(Progress.BLOCKED, (rites["pending"] as Dictionary).duplicate(true))
 	if rites.has("duel"):
 		if int(rites.get("day", -1)) == state.absolute_day():
-			return {"status": "resolved", "duel": (rites["duel"] as Dictionary).duplicate(true)}
-		return {"status": "none"}
+			return Offer.over((rites["duel"] as Dictionary).duplicate(true))
+		return Offer.new(Progress.NONE)
 	if not BattleEnvoys.due(repo, state, battle):
-		return __offer_duel(repo, state, battle, false) if due(repo, state, battle) else {"status": "none"}
+		return __offer_duel(repo, state, battle, false) if due(repo, state, battle) else Offer.new(Progress.NONE)
 	if KingSystem.attends(repo, state, battle):
 		battle["rites"] = {"pending": BattleEnvoys.decision(repo, state, battle)}
-		return {"status": "blocked", "decision": (battle["rites"]["pending"] as Dictionary).duplicate(true)}
+		return Offer.new(Progress.BLOCKED, (battle["rites"]["pending"] as Dictionary).duplicate(true))
 	var told := BattleEnvoys.unanswered(repo, state, battle)
-	return __offer_duel(repo, state, battle, true).merged({"events": told})
+	var parted := __offer_duel(repo, state, battle, true)
+	parted.events = told
+	return parted
 
 
 ## The champions' step. `after_talk`: the envoys have parted with no terms, so a step with
 ## nobody to send still settles, as one passed in silence: the parley is over for this battle.
-static func __offer_duel(repo: DataRepository, state: GameState, battle: Dictionary, after_talk: bool) -> Dictionary:
+static func __offer_duel(repo: DataRepository, state: GameState, battle: Dictionary, after_talk: bool) -> Offer:
 	var crown := crown_side(state, battle)
 	var foe := other_side(crown)
 	var called := calls(repo, state, battle, foe)
@@ -166,7 +199,7 @@ static func __offer_duel(repo: DataRepository, state: GameState, battle: Diction
 	# a side with no man is never asked, and the crown never calls a side that has none
 	var nobody := mine.is_empty() or (called == "" and champions(repo, state, battle, foe).is_empty())
 	if nobody and not after_talk:
-		return {"status": "none"}
+		return Offer.new(Progress.NONE)
 	var choices: Array = []
 	for man: String in mine:
 		choices.append("champion:" + man)
@@ -176,12 +209,12 @@ static func __offer_duel(repo: DataRepository, state: GameState, battle: Diction
 		"step": "duel", "called": called, "choices": choices, "selected": ""}
 	if nobody:
 		decision["called"] = ""
-		return {"status": "resolved", "duel": __settle(repo, state, battle, decision, "pass", false).duplicate(true)}
+		return Offer.over(__settle(repo, state, battle, decision, "pass", false).duplicate(true))
 	if KingSystem.attends(repo, state, battle):
 		battle["rites"] = {"pending": decision}
-		return {"status": "blocked", "decision": decision.duplicate(true)}
+		return Offer.new(Progress.BLOCKED, decision.duplicate(true))
 	var duel := __settle(repo, state, battle, decision, commander_choice(repo, state, battle, decision), false)
-	return {"status": "resolved", "duel": duel.duplicate(true)}
+	return Offer.over(duel.duplicate(true))
 
 
 ## What the crown's commander answers: the envoys, no terms (he may grant none); a call is met by
@@ -201,31 +234,33 @@ static func commander_choice(repo: DataRepository, state: GameState, battle: Dic
 	return "champion:" + caller if caller != "" else "pass"
 
 
-## The king's answer to a waiting parley: `accepted` with the duel, or with the envoys' `talk` and
-## the `events` it leaves the day; `duplicate` once the duel is answered, `stale` when no battle
-## waits on `token`, `invalid` (with a reason) for a choice not offered or a champion who no longer
+## The king's answer to a waiting parley: DUPLICATE once the duel is answered, STALE when no battle
+## waits on `token`, INVALID (with its reason) for a choice not offered or a champion who no longer
 ## commands in the battle. Envoys who part with no terms bring the champions' step at once.
-static func choose(repo: DataRepository, state: GameState, token: String, choice: String) -> Dictionary:
+static func choose(repo: DataRepository, state: GameState, token: String, choice: String) -> Reply:
 	for battle: Dictionary in state.battles:
 		var rites: Dictionary = battle.get("rites", {})
 		if String(rites.get("token", "")) == token:
-			return {"status": "duplicate", "duel": (rites["duel"] as Dictionary).duplicate(true)}
+			return Reply.with_duel(DecisionReply.DUPLICATE, (rites["duel"] as Dictionary).duplicate(true))
 		var decision: Dictionary = rites.get("pending", {})
 		if String(decision.get("token", "")) != token:
 			continue
 		if not choice in decision.get("choices", []):
-			return {"status": "invalid", "reason": Msg.make("battle.choice.not_this_event")}
+			return Reply.new(DecisionReply.INVALID, Msg.make("battle.choice.not_this_event"))
 		if String(decision.get("step", "")) == BattleEnvoys.STEP:
 			battle.erase("rites")
 			var said := BattleEnvoys.answer(repo, state, battle, decision, choice)
 			if not bool(said["over"]):
 				__offer_duel(repo, state, battle, true)
-			return {"status": "accepted", "talk": said["talk"], "events": said["events"]}
+			var reply := Reply.new()
+			reply.talk = said["talk"]
+			reply.events = said["events"]
+			return reply
 		if choice.begins_with("champion:") \
 				and not champions(repo, state, battle, crown_side(state, battle)).has(choice.trim_prefix("champion:")):
-			return {"status": "invalid", "reason": Msg.make("battle.duel.champion_gone")}
-		return {"status": "accepted", "duel": __settle(repo, state, battle, decision, choice, true).duplicate(true)}
-	return {"status": "stale"}
+			return Reply.new(DecisionReply.INVALID, Msg.make("battle.duel.champion_gone"))
+		return Reply.with_duel(DecisionReply.ACCEPTED, __settle(repo, state, battle, decision, choice, true).duplicate(true))
+	return Reply.new(DecisionReply.STALE)
 
 
 ## Whether `duel` is news for the battle's report and the day: a challenge was made and
@@ -292,7 +327,7 @@ static func __settle(repo: DataRepository, state: GameState, battle: Dictionary,
 	for code: String in battle.get(foe, []):
 		var host := String((state.foes.get(code, {}) as Dictionary).get("host", ""))
 		if state.ai_hosts.has(host):
-			state.ai_hosts[host]["parley_after_day"] = state.absolute_day() + int(repo.bal("parley_cooldown_days"))
+			HostMind.edit_of(state, host).hold_talks_until(state.absolute_day() + int(repo.bal("parley_cooldown_days")))
 	return duel
 
 

@@ -34,7 +34,7 @@ func test_the_purses_over_thirty_six_months() -> void:
 		for e: Dictionary in s.manor_log:
 			disturbed[String(e.get("from", ""))] = true
 			disturbed[String(e.get("to", ""))] = true
-		s.pending_event = {}   # nobody is at the table to answer it
+		s.pending_event = null   # nobody is at the table to answer it
 		var sum := 0
 		var withholding := 0
 		var most := 0.0
@@ -64,7 +64,7 @@ func test_the_purses_over_thirty_six_months() -> void:
 	for i in (MONTHS - SAVED_AT) * Calendar.DAYS_PER_TICK:
 		_day(engine, again)
 		if again.day == 1:
-			again.pending_event = {}
+			again.pending_event = null
 	assert_eq(again.tick, s.tick)
 	assert_eq(SaveLoad.state_hash(again), SaveLoad.state_hash(s), "the save plays on as the run it was taken from")
 
@@ -121,9 +121,9 @@ func _save_of(s: GameState) -> String:
 ## One whole day: every encounter goes on, a battle's decision is the commander's own.
 func _day(engine: TickEngine, s: GameState) -> void:
 	var out := Play.day(engine, s, true)
-	while out["status"] == "blocked":
-		var token := String(out["decision"]["token"])
+	while out.status == "blocked":
+		var token := String(out.decision["token"])
 		engine.resolve_decision(s, token, BattleEvents.commander_choice(repo, s, s.battle_events[token]))
 		out = Play.day(engine, s, true)
-	if out["status"] != "complete":
+	if out.status != "complete":
 		fail_test("day %d stopped: %s" % [s.absolute_day(), out])

@@ -104,9 +104,9 @@ static func context(f: Dictionary, code: String) -> Dictionary:
 ## The battle's day: its round event, {} when nobody fought.
 static func fight(f: Dictionary) -> Dictionary:
 	var out := BattleSystem.step_battle(f.repo, f.state, int(f.battle["id"]))
-	if out["status"] != "complete":
-		push_error("battle_drawn_up: %s" % out["error"])
-	for event: Dictionary in out["events"]:
+	if out.status != "complete":
+		push_error("battle_drawn_up: %s" % out.error)
+	for event: Dictionary in out.events:
 		if event["kind"] == "round":
 			return event
 	return {}

@@ -15,8 +15,8 @@ func after_each() -> void:
 	session.kernel.data.balance["time_settle_ms"] = 0.0
 
 
-func _hear(out: Dictionary) -> void:
-	_ended.append(int(out["ended"]))
+func _hear(out: DayReply) -> void:
+	_ended.append(out.ended)
 
 
 func _step(delta := 0.0) -> void:
@@ -104,4 +104,4 @@ func test_a_new_reign_drops_the_day_under_way() -> void:
 	assert_true(session.clock.settling)
 	session.run(&"start_campaign", [45])
 	assert_false(session.clock.settling)
-	assert_eq(session.run(&"advance_day")["ended"], session.kernel.state.absolute_day() - 1, "the new reign's own day")
+	assert_eq(session.run(&"advance_day").ended, session.kernel.state.absolute_day() - 1, "the new reign's own day")

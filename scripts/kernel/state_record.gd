@@ -34,6 +34,15 @@ extends RefCounted
 ## inside its owner and cloned with it. The typed container says the class. A part has no
 ## place in a table, so its owner's methods write it, after the owner's own touch().
 ##
+## FLAT PARTS. A part may also write its keys into its owner's row instead of under a key of its
+## own, where the save keeps a group of fields flat beside the owner's (`_flat` names those
+## fields). Its own `_always` and `_sometimes` are its keys in the row; it is null at rest, and
+## is there when the row holds any of them. A key claimed twice, by the owner and a flat part or
+## by two flat parts, is an error when the class's plan is made.
+##
+##     func _flat() -> Array[String]: return ["march"]
+##     var march: March = null    # March extends StateRecord; its fields are row keys
+##
 ## A table of records hashes by identity: what keys a cache on it adds revision_of(table).
 
 ## Moves with every write. A change key: never saved, never read by the simulation.
@@ -55,6 +64,8 @@ class Plan:
 	var scalars: Array[String] = []   ## numbers, texts, flags: a value is its own copy
 	var plain: Array[String] = []     ## arrays, dictionaries, and what may be either
 	var parts: Array[String] = []     ## records and containers of them
+	var flat: Array[String] = []      ## parts whose keys lie in the owner's row
+	var flat_keys: Dictionary[String, Array] = {}   ## a flat part's row keys
 
 
 static var __plans: Dictionary[Script, Plan] = {}
@@ -66,6 +77,11 @@ static var __plans: Dictionary[Script, Plan] = {}
 
 ## The fields saved only when they are not at rest, or held.
 func _sometimes() -> Array[String]:
+	return []
+
+
+## The fields that hold a flat part: a record whose keys lie in this record's row.
+func _flat() -> Array[String]:
 	return []
 
 
@@ -147,6 +163,10 @@ func to_dict() -> Dictionary:
 	for field in plan.sometimes:
 		if holds(field):
 			d[field] = __saved(get(field))
+	for field in plan.flat:
+		var part: StateRecord = get(field)
+		if part != null:
+			d.merge(part.to_dict())
 	for key: Variant in extra:
 		d[key] = __apart(extra[key])
 	return d
@@ -166,10 +186,20 @@ func read(d: Dictionary) -> void:
 			__take(field, d[field])
 			if __at_rest(field):
 				_hold(field)
+	for field in plan.flat:
+		var own := {}
+		for key: String in plan.flat_keys[field]:
+			if d.has(key):
+				own[key] = d[key]
+		if own.is_empty():
+			continue
+		known += own.size()
+		var part: StateRecord = get(field)
+		set(field, __loaded(part if part != null else _new_part(field), own))
 	if known == d.size():
 		return
 	for key: Variant in d:
-		if not (key in plan.always or key in plan.sometimes):
+		if not (key in plan.always or key in plan.sometimes or __flat_has(plan, key)):
 			extra[key] = __apart(d[key])
 
 
@@ -233,7 +263,7 @@ func fingerprint() -> int:
 		values.append(get(field))
 	for field in plan.plain:
 		values.append(get(field))
-	for field in plan.parts:
+	for field in plan.parts + plan.flat:
 		values.append(fingerprint_of(get(field)))
 	return hash(values)
 
@@ -292,7 +322,39 @@ func __plan() -> Plan:
 				plan.plain.append(field)
 			else:
 				plan.scalars.append(field)
+		plan.flat = _flat()
+		for field in plan.flat:
+			var part: StateRecord = _new_part(field)
+			plan.flat_keys[field] = part._always() + part._sometimes()
+		for clash in __clashes(plan):
+			push_error("%s: %s" % [script.get_global_name(), clash])
 	return plan
+
+
+## The row keys this class claims twice, by its own fields and its flat parts: none, for a
+## class whose save can be read back.
+func clashes() -> Array[String]:
+	return __clashes(__plan())
+
+
+static func __clashes(plan: Plan) -> Array[String]:
+	var out: Array[String] = []
+	var claimed: Dictionary[String, String] = {}
+	for field in plan.always + plan.sometimes:
+		claimed[field] = "its own field"
+	for field in plan.flat:
+		for key: String in plan.flat_keys[field]:
+			if claimed.has(key):
+				out.append("the key %s is claimed by the flat part %s and by %s" % [key, field, claimed[key]])
+			claimed[key] = "the flat part " + field
+	return out
+
+
+static func __flat_has(plan: Plan, key: Variant) -> bool:
+	for field in plan.flat:
+		if key in plan.flat_keys[field]:
+			return true
+	return false
 
 
 func __at_rest(field: String) -> bool:
@@ -308,7 +370,7 @@ func __give(other: StateRecord) -> void:
 		other.set(field, get(field))
 	for field in plan.plain:
 		other.set(field, __apart(get(field)))
-	for field in plan.parts:
+	for field in plan.parts + plan.flat:
 		other.set(field, __clone_of(get(field)))
 	if not (extra.is_empty() and other.extra.is_empty()):
 		other.extra = extra.duplicate(true)

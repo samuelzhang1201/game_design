@@ -105,7 +105,7 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 	__ask(kernel, &"adopt_state", [GameState.from_dict(save)])
 	var opened := [false]
 	__ask(kernel, &"fixture", [func(state: GameState) -> void:
-		state.pending_event = {}
+		state.pending_event = null
 		state.event_state["scheduled"] = []
 		EventRounds.stand(__repo, state, id)
 		opened[0] = EventRounds.meet(__repo, state, trigger) and EventRounds.meet(__repo, state, row["requires"])])
@@ -116,7 +116,7 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 	__ask(kernel, &"fixture", [func(state: GameState) -> void:
 		state.event_state["scheduled"] = [{"event_id": id, "due_tick": state.tick}]
 		kernel.engine.events.roll(state)])
-	if not kernel.state.pending_event.get("choices", []).any(func(c: Dictionary) -> bool: return c["choice_id"] == row["choice_id"]):
+	if kernel.state.pending_event == null or not kernel.state.pending_event.offers(row["choice_id"]):
 		__fault("%s is not offered" % what)
 		return
 	var brings := ConversationBeats.event_presenter(kernel.state, __repo)
@@ -128,7 +128,7 @@ func __one_answer(save: Dictionary, id: String, trigger: String, row: Dictionary
 	__look(kernel, what, false)
 	for op: String in EventRounds.unsaid(row["effects"], done.effects):
 		__fault("%s: nothing came of %s" % [what, op])
-	var next: Array = [kernel.state.pending_event.get("event_id", "")] + kernel.state.event_state["scheduled"].map(func(e: Dictionary) -> String: return "%s in %d" % [e["event_id"], int(e["due_tick"]) - kernel.state.tick])
+	var next: Array = [PendingEvent.id_of(kernel.state.pending_event)] + kernel.state.event_state["scheduled"].map(func(e: Dictionary) -> String: return "%s in %d" % [e["event_id"], int(e["due_tick"]) - kernel.state.tick])
 	var random := RandomOrders.new(__repo, 11)
 	for day in 3:
 		var said := __day(kernel, random, [])
@@ -219,10 +219,10 @@ func __ask(kernel: Kernel, kind: StringName, args: Array = []) -> Variant:
 
 ## Answers what waits in the council, and what each answer opens behind it.
 func __answer(kernel: Kernel, random: RandomOrders) -> void:
-	while not kernel.state.pending_event.is_empty():
-		var event: Dictionary = kernel.state.pending_event
-		var choice: String = random.of(event["choices"])["choice_id"]
-		__events.append("%s>%s(%d)" % [event["event_id"], choice, kernel.state.tick])
+	while kernel.state.pending_event != null:
+		var event := kernel.state.pending_event
+		var choice: String = (random.of(event.choices) as PendingEvent.Choice).choice_id
+		__events.append("%s>%s(%d)" % [event.event_id, choice, kernel.state.tick])
 		__ask(kernel, &"apply_event_choice", [choice])
 		__look(kernel, "the answer " + choice, false)
 
@@ -249,12 +249,12 @@ func __month(kernel: Kernel, random: RandomOrders) -> String:
 func __day(kernel: Kernel, random: RandomOrders, choices: Array[String], again := false) -> String:
 	var asked := 0
 	while asked < 100:
-		var out: Dictionary = __ask(kernel, &"advance_day")
-		if out["status"] == "complete":
+		var out: DayReply = __ask(kernel, &"advance_day")
+		if out.status == Progress.COMPLETE:
 			return ""
-		if out["status"] != "blocked":
-			return "the day ended as %s" % out
-		var decision: Dictionary = out["decision"]
+		if out.status != Progress.BLOCKED:
+			return "the day ended as %s: %s" % [out.status, out.error]
+		var decision := out.decision
 		if not again:
 			choices.append(random.of(decision["choices"]))
 		elif asked >= choices.size():

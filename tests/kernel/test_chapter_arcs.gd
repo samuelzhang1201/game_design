@@ -143,3 +143,73 @@ func test_every_story_has_a_last_rule() -> void:
 	for arc: String in ChapterArcs.ids(data):
 		var last: Dictionary = ChapterArcs.rules_of(data, arc).back()
 		assert_eq([last["requires"], int(last["from_tick"]), int(last["run_months"])], ["always", LAST_MONTH, 1], arc)
+
+
+## An ended story brings its scene before the council once, in the month of arc_beats.csv or
+## the first after it, and a reign saved between the two hears it as well.
+func test_an_ended_story_brings_its_scene() -> void:
+	var beat: Dictionary = data.arc_beats[0]
+	assert_eq(beat["arc_id"], CROWD)
+	var first := int(beat["from_tick"])
+	(s.event_state["flags"] as Array).append("gap_shut")
+	s.event_state["scheduled"] = []
+	s.metrics.merge({"grain": 0.0, "unrest": 10.0}, true)
+	for month in range(first - 7, first):
+		s.tick = month
+		ChapterArcs.settle_month(data, s)
+		assert_eq(__due(s), [], "month %d" % month)
+	assert_eq(ChapterArcs.outcome_of(s, CROWD), "suppressed", "it had ended before")
+	s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	s.tick = first
+	ChapterArcs.settle_month(data, s)
+	assert_eq(__due(s), ["c0_38s"])
+	assert_eq(EventSystem.new(data).roll(s)["event_id"], "c0_38s", "in that same month's council")
+	s.pending_event = null
+	s = GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	s.tick = first + 1
+	ChapterArcs.settle_month(data, s)
+	assert_eq(__due(s), [], "once")
+
+
+## The story that only the last month ends has its scene in the last month's council.
+func test_the_deadline_has_its_scene_too() -> void:
+	s.event_state["scheduled"] = []
+	(s.event_state["flags"] as Array).append("gap_fed")
+	s.metrics.merge({"grain": 0.0, "unrest": 80.0}, true)
+	s.tick = LAST_MONTH
+	ChapterArcs.settle_month(data, s)
+	assert_eq(EventSystem.new(data).roll(s)["event_id"], "c0_38w")
+
+
+## The scene gives the council's first place to the chain's beat of the same month, and
+## opens behind its answer.
+func test_the_scene_waits_behind_the_chain() -> void:
+	s.tick = 33
+	s.event_state["scheduled"] = [{"event_id": "c0_38w", "due_tick": 33}, {"event_id": "c0_39", "due_tick": 33}]
+	var events := EventSystem.new(data)
+	assert_eq(events.roll(s)["event_id"], "c0_39")
+	events.apply_choice("silence", s)
+	assert_eq(PendingEvent.id_of(s.pending_event), "c0_38w")
+
+
+## Which text comes, by how the story ended, where Cassian is and what the king did.
+func test_the_valleys_answer_is_the_one_the_reign_earned() -> void:
+	for case: Array in [["fed", [], "c0_38f"], ["fed", ["c0_cassian_held"], "c0_38fh"],
+			["fed", ["gap_shut"], "c0_38f"], ["co_opted", ["gap_shared", "c0_charter"], "c0_38g"],
+			["co_opted", ["gap_shared", "c0_charter_tithe"], "c0_38g"],
+			["co_opted", ["gap_shared", "c0_charter", "church_bread"], "c0_38b"],
+			["co_opted", ["gap_shared", "prophet_debated"], "c0_38d"], ["suppressed", ["gap_shut"], "c0_38s"],
+			["suppressed", ["gap_shut", "c0_cassian_held"], "c0_38sh"],
+			["suppressed", ["sermons_stopped", "c0_cassian_held"], "c0_38sh"], ["suppressed", ["gap_fed"], "c0_38w"]]:
+		var one := s.copy()
+		one.tick = 30
+		one.event_state["scheduled"] = []
+		(one.event_state["flags"] as Array).append_array(case[1])
+		ChapterArc.edit_of(one, CROWD).end(case[0], 29, Msg.make("ui.close"))
+		ChapterArcs.settle_month(data, one)
+		assert_eq(__due(one), [case[2]], str(case))
+
+
+## The events that wait for a council.
+func __due(state: GameState) -> Array:
+	return state.event_state["scheduled"].map(func(e: Dictionary) -> String: return e["event_id"])

@@ -219,10 +219,9 @@ static func stage_militia(session: Session, fight := false) -> String:
 				for k: String in ["y_m", "dest_y_m"]:
 					e[k] = at.y
 				e["order"] = ArmySystem.ORDER_GARRISON
-			var mind: Dictionary = st.ai_hosts[main]
-			mind["mode"] = EnemyAi.MODE_SIEGE
-			mind["target_kind"] = EnemyAi.KIND_TOWN
-			mind["target_id"] = town
+			var mind := HostMind.edit_of(st, main)
+			mind.enter(EnemyAi.MODE_SIEGE, true)
+			mind.aim(EnemyAi.KIND_TOWN, town)
 			var siege := Siege.ensure_for(repo, st, main)
 			return siege.militia if siege != null else [])
 		print("militia staged at %s: %s" % [town, militia])

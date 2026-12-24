@@ -13,8 +13,8 @@ func _root() -> GameRoot:
 func _court(r: GameRoot) -> CourtScreen:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
-	if not session.kernel.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	if session.kernel.state.pending_event != null:
+		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
 	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	return r.current_screen as CourtScreen
@@ -94,8 +94,8 @@ func test_tally_marks_count_whole_tens() -> void:
 	chart.named = true
 	chart.tally = true
 	chart.size = Vector2(220, 60)
-	chart.set_rows([{"label": "Legitimacy", "value": 49.0, "text": "49"},
-		{"label": "Church", "value": 50.0, "text": "50"}], 100.0)
+	chart.set_rows([BarChart.Row.new("Legitimacy", 49.0, "49"),
+		BarChart.Row.new("Church", 50.0, "50")], 100.0)
 	assert_eq(BarChart.tally_marks(49.0, 10.0), 4, "49 is four strokes")
 	assert_eq(BarChart.tally_marks(50.0, 10.0), 5, "50 is a gate")
 	assert_eq(BarChart.tally_marks(0.0, 10.0), 0)
@@ -113,8 +113,8 @@ func test_the_seal_shows_who_waits_until_the_council_is_entered() -> void:
 	session.fixture(func(s: GameState) -> void: s.metrics["church_opinion"] = 30.0)
 	session.fixture(func(s: GameState) -> void: s.metrics["army_quality"] = 40.0)
 	session.run(&"next_tick")
-	if not session.kernel.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	if session.kernel.state.pending_event != null:
+		session.run(&"apply_event_choice", [session.kernel.state.pending_event.choices[0].choice_id])
 	var waiting := ConversationBeats.waiting(session.kernel.current_report, session.kernel.state, session.kernel.data)
 	gut.p("waiting at tick %d: %s" % [session.kernel.state.tick, waiting])
 	assert_false(waiting.is_empty(), "some month brings a minister with a matter")
@@ -167,10 +167,10 @@ func test_a_councillor_miniature_opens_an_audience() -> void:
 	await wait_process_frames(2)
 	var stage := r.current_screen as ConversationScene
 	assert_not_null(stage, "the conversation stage opens")
-	assert_eq(String(stage.current_beat().get("portrait_id", "")), id, "they speak")
+	assert_eq(stage.current_beat().portrait_id, id, "they speak")
 	assert_has(LocationSystem.occupants(session.kernel.data, session.kernel.state, session.kernel.state.current_location), id,
 		"the player stands where they are")
-	assert_false(Words.text(session.kernel.data, session.kernel.state, stage.current_beat().get("text", "")).begins_with("[missing"), "a greeting")
+	assert_false(Words.text(session.kernel.data, session.kernel.state, (stage.current_beat() as ConversationBeats.OfMinister).text).begins_with("[missing"), "a greeting")
 	stage.continue_button().pressed.emit()
 	await wait_process_frames(2)
 	assert_true(r.current_screen is CourtScreen, "waving them on returns to the court")
@@ -183,15 +183,15 @@ func test_the_first_event_waits_with_its_presenter() -> void:
 	await wait_process_frames(2)
 	r.begin_new_reign()
 	await wait_process_frames(2)
-	assert_false(session.kernel.state.pending_event.is_empty(), "the chapter's first event is pending")
+	assert_not_null(session.kernel.state.pending_event, "the chapter's first event is pending")
 	var stage := r.current_screen as ConversationScene
 	assert_not_null(stage, "the narration plays first")
-	assert_eq(String(stage.current_beat().get("kind", "")), "narration")
+	assert_true(stage.current_beat() is OpeningNarration.Page)
 	# The narration is paged: press its lone option (Continue, Ready on the
 	# last page) as it shows, until the table is laid.
 	for _i in 40:
 		var st := r.current_screen as ConversationScene
-		if st == null or String(st.current_beat().get("kind", "")) != "narration":
+		if st == null or not st.current_beat() is OpeningNarration.Page:
 			break
 		assert_false(st.continue_button().visible, "a page turns by its option, not the talk's Continue")
 		var options := st.reply_buttons()
@@ -213,7 +213,7 @@ func test_the_first_event_waits_with_its_presenter() -> void:
 	seal.councillor_chosen.emit(presenter)
 	await wait_process_frames(2)
 	stage = r.current_screen as ConversationScene
-	assert_eq(String(stage.current_beat().get("kind", "")), "event", "the event stands in the window")
+	assert_true(stage.current_beat() is ConversationBeats.OfEvent, "the event stands in the window")
 
 ## A matter with nobody to bring it could never be opened: with the Chancellor
 ## gone from the court, the Steward brings what was the Chancellor's.
@@ -222,7 +222,7 @@ func test_the_steward_brings_matters_when_the_chancellor_is_gone() -> void:
 	var s := CampaignFactory.new_campaign(repo, 5)
 	EventEffects.apply("leave_court:chancellor:gone", s, repo)
 	for id: String in ["c0_12p", "c0_13", "c0_13k", "c0_14p", "c0_14l", "c0_15", "c0_15p", "c0_16", "c0_16p", "ev_01"]:
-		s.pending_event = {"event_id": id, "choices": []}
+		s.pending_event = PendingEvent.of(id)
 		assert_eq(ConversationBeats.event_presenter(s, repo), "char_steward", id)
 
 ## The man the ledger convicts does not bring the ledger, nor the private talk
@@ -232,7 +232,7 @@ func test_the_chancellor_does_not_bring_the_book_that_convicts_him() -> void:
 	var s := CampaignFactory.new_campaign(repo, 5)
 	for want: Array in [["c0_01", "char_chancellor"], ["c0_03l", "char_spymaster"], ["c0_05", "char_steward"],
 			["c0_06p", "char_steward"], ["c0_06m", "char_steward"], ["c0_12", "char_spymaster"], ["c0_12p", "char_steward"]]:
-		s.pending_event = {"event_id": want[0], "choices": []}
+		s.pending_event = PendingEvent.of(want[0])
 		assert_eq(ConversationBeats.event_presenter(s, repo), want[1], want[0])
 
 ## "Show me the land": the talk closes on the MANORS layer with the card of one
@@ -247,10 +247,10 @@ func test_the_stewards_accounts_lead_to_a_manors_card() -> void:
 	r.audience_with("char_steward")
 	var stage := r.current_screen as ConversationScene
 	await wait_process_frames(2)
-	assert_eq(String(stage.current_beat().get("kind", "")), "event")
+	assert_true(stage.current_beat() is ConversationBeats.OfEvent)
 	stage.reply_buttons()[0].pressed.emit()
 	await wait_process_frames(2)
-	assert_true(session.kernel.state.pending_event.is_empty(), "answered")
+	assert_null(session.kernel.state.pending_event, "answered")
 	assert_eq(r.current_screen, stage, "her line is read before the talk closes")
 	stage.continue_button().pressed.emit()
 	await wait_process_frames(2)
@@ -271,7 +271,7 @@ func test_a_months_event_waits_on_the_table_while_time_runs() -> void:
 	var court := _court(r)
 	await wait_process_frames(2)
 	session.fixture(func(st: GameState) -> void: session.kernel.engine.events._fire("ev_10", st))   # church: the Chaplain's to bring
-	assert_false(session.kernel.state.pending_event.is_empty())
+	assert_not_null(session.kernel.state.pending_event)
 	assert_eq(ConversationBeats.event_presenter(session.kernel.state, session.kernel.data),
 		String(session.kernel.state.council["chaplain"]), "a church event is the Chaplain's")
 	var day := session.kernel.state.absolute_day()
@@ -279,7 +279,7 @@ func test_a_months_event_waits_on_the_table_while_time_runs() -> void:
 	r._process(session.kernel.data.bal("time_day_seconds") * 1.01)
 	assert_eq(session.clock.speed, 1, "the clock runs on")
 	assert_gt(session.kernel.state.absolute_day(), day, "a day passed with the matter unheard")
-	assert_false(session.kernel.state.pending_event.is_empty(), "the matter still waits")
+	assert_not_null(session.kernel.state.pending_event, "the matter still waits")
 	session.clock.set_speed(0)
 	assert_true(r.current_screen is CourtScreen, "the table stays")
 	var seal := court.council_handle() as WaxSeal

@@ -22,22 +22,11 @@ func _home_manor() -> int:
 	var home := MapManors.home_province(data, s)
 	return int(MapManors.manors_of_province(data, home, s)[0])
 
-func test_every_live_link_has_a_reader_that_runs_at_type_level() -> void:
+func test_every_live_link_has_a_reader() -> void:
 	for r: Dictionary in data.ledger_links:
 		if String(r["status"]) != "live":
 			continue
 		assert_true(LedgerResolvers.has(String(r["resolver"])), String(r["link_id"]))
-		assert_true(LedgerResolvers.run(r, data, s) is Array)
-
-func test_type_level_yields_are_the_crowns_own_intake() -> void:
-	var p := RealmEconomy.purses(data, s)
-	var civil := int(p["lord"]["civil"]) + int(p["realm_share"]["civil"])
-	var got := LedgerResolvers.run(_row("yields_civil"), data, s)
-	assert_eq(got.size(), 1)
-	assert_eq(got[0].from, "type:manor")
-	assert_eq(got[0].to, "type:civil_goods")
-	assert_eq(got[0].flow, civil)
-	assert_null(got[0].subject, "the crown's own records")
 
 func test_the_ration_reader_is_the_ticks_ration() -> void:
 	var people := TickEngine.court_people(data, s)
@@ -94,8 +83,12 @@ func test_a_regiment_stands_in_the_province_it_has_reached() -> void:
 	assert_eq(got[0].flow, ArmySystem.headcount(data, reg))
 	assert_true(got[0].to.begins_with("province:"))
 
-func test_trade_is_a_lever_with_no_magnitude() -> void:
-	assert_eq(LedgerResolvers.run(_row("trade_gold"), data, s)[0].flow, -1)
+## Gold buys goods: the thread its orders hang on (GOODS_BUY), from pool to pool.
+func test_the_trade_of_gold_for_goods_is_a_thread_without_a_figure() -> void:
+	var links := Ledger.galaxy(data, s, {}).links.filter(func(l: LedgerLink) -> bool: return l.type == "trade_gold")
+	assert_eq(links.size(), 1)
+	assert_eq(links[0].id, "trade_gold|type:gold|type:civil_goods")
+	assert_eq(links[0].flow(), LedgerLink.Account.TIE)
 
 func test_instances_come_most_strained_first() -> void:
 	var rows := LedgerResolvers.instances("regiments", data, s)
@@ -177,31 +170,21 @@ func test_the_memoised_burg_province_is_the_scan() -> void:
 		assert_eq(memo[burg], MarketSystem.province_of_burg(data, s, burg), burg)
 	assert_eq(memo[moved], String(s.manor_province.values()[0]), "the annexed town's new province")
 
-## A house's dues: the type level is what the houses of the realm paid the crown
-## this month; a house is one link to gold of its own `paid`.
-func test_the_type_level_dues_are_what_the_houses_paid() -> void:
-	var p := RealmEconomy.purses(data, s)
-	var paid := 0
-	for family: String in p["houses"]:
-		paid += int(p["houses"][family]["paid"])
-	assert_gt(paid, 0, "the houses pay something")
-	assert_eq(paid, int(p["realm_share"]["tax"]))
-	var got := LedgerResolvers.run(_row("pays_dues"), data, s)
-	assert_eq(got.size(), 1)
-	assert_eq(got[0].from, "type:house")
-	assert_eq(got[0].to, "type:gold")
-	assert_eq(got[0].flow, paid)
-
-## The type level counts each coin once: the king's own manors' tax and the
-## houses' dues are the month's tax income between them, even when the king holds
+## Each coin is counted once: the tax of the king's own manors and the houses'
+## dues are the month's tax income between them, even when the king holds
 ## manors in another house's province.
-func test_the_type_level_tax_adds_up_to_the_months_income() -> void:
+func test_the_tax_and_the_dues_add_up_to_the_months_income() -> void:
 	var mine := MapManors.crown(s)
 	var cell := int(MapManors.manors_of_house(data, s, "Harrow", data.resolve_realm("player_realm"))[0])
 	assert_true(MapManors.set_owner(data, s, cell, mine, Msg.make("manor.reason.taken_in_siege", {"by": "x", "town": "y"})))
-	var manors := LedgerResolvers.run(_row("taxed"), data, s)[0].flow
+	var manors := 0
+	for held: int in MapManors.manors_of_house(data, s, mine):
+		manors += LedgerResolvers.run(_row("taxed"), data, s, "manor:%d" % held)[0].flow
 	assert_eq(manors, int(RealmEconomy.realm(data, s)["by_house"][mine]), "the king's own manors")
-	var flows := manors + LedgerResolvers.run(_row("pays_dues"), data, s)[0].flow
+	var flows := manors
+	for family: String in RealmEconomy.purses(data, s)["houses"]:
+		for due in LedgerResolvers.run(_row("pays_dues"), data, s, "house:" + family):
+			flows += due.flow
 	TickEngine.new(data)._settle_economy(s, TickReport.new())
 	assert_eq(flows, int(s.metrics["tax_income"]))
 

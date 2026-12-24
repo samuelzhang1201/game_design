@@ -1,7 +1,9 @@
 // The ground of the loaded map for a shader that lies on it, handed over by
-// Map3DShaderGround: Terrain3D's height maps, a layer a region. Read as
-// Map3DContext.height_at reads it: bilinear between the terrain's vertices,
-// never under the sea plane, the sea's height where there is no land.
+// Map3DShaderGround: Terrain3D's height maps, a layer a region. Read as the
+// terrain is drawn near the view: flat triangles between its vertices, never
+// under the sea plane, the sea's height where there is no land.
+// Map3DContext.height_at reads the same vertices bilinear, so on a cell whose
+// corners do not lie in one plane the two part by up to a quarter of the twist.
 uniform highp sampler2DArray height_maps : filter_nearest, repeat_disable;
 uniform int region_map[1024];  // a region's layer plus one, 0 for none
 uniform int region_map_size = 32;
@@ -20,6 +22,11 @@ float height_of(vec2 at) {
 }
 
 // The ground at a world XZ: x its height, yz how fast it rises along x and z.
+// A cell of the terrain is two triangles, cut from the corner at `at` to the
+// one across from it (+x, +z): so the nearest level of Terrain3D's mesh is built
+// (terrain_3d_mesher.cpp's standard grid), which is what is drawn within about
+// a kilometre and a half of the camera. Its coarser levels, farther off, have
+// larger cells and part from this.
 vec3 ground(vec2 xz) {
 	vec2 at = floor(xz / vertex_spacing);
 	vec2 f = xz / vertex_spacing - at;
@@ -27,6 +34,6 @@ vec3 ground(vec2 xz) {
 	float b = height_of(at + vec2(1.0, 0.0));
 	float c = height_of(at + vec2(0.0, 1.0));
 	float d = height_of(at + vec2(1.0, 1.0));
-	return vec3(mix(mix(a, b, f.x), mix(c, d, f.x), f.y),
-		mix(b - a, d - c, f.y) / vertex_spacing, mix(c - a, d - b, f.x) / vertex_spacing);
+	vec2 rise = f.x >= f.y ? vec2(b - a, d - b) : vec2(d - c, c - a);
+	return vec3(a + dot(rise, f), rise / vertex_spacing);
 }

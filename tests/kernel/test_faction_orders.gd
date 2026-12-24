@@ -141,7 +141,7 @@ func test_a_member_who_is_bought_leaves_and_his_house_has_the_gold() -> void:
 	var price := FactionOrders.price_of(data, s, PARTY, EDGAR)
 	var purse := int(s.houses["Harrow"]["purse"])
 	var chest := float(s.metrics["treasury"])
-	var tie := float(RelationshipGraph.edge(s, DUKE, EDGAR).get("sentiment", 0.0))
+	var tie := RelationshipGraph.feeling(s, DUKE, EDGAR)
 	var his := int(s.characters[EDGAR].opinion)
 	var duke := int(s.characters[DUKE].opinion)
 	var out := sys.execute(__split(EDGAR), s)
@@ -151,7 +151,7 @@ func test_a_member_who_is_bought_leaves_and_his_house_has_the_gold() -> void:
 	assert_eq(float(s.metrics["treasury"]), chest - price - 30, "the price and the go-between")
 	assert_gt(int(s.characters[EDGAR].opinion), his)
 	assert_lt(int(s.characters[DUKE].opinion), duke)
-	assert_lt(float(RelationshipGraph.edge(s, DUKE, EDGAR)["sentiment"]), tie)
+	assert_lt(RelationshipGraph.feeling(s, DUKE, EDGAR), tie)
 	assert_eq(__party().history.back()["kind"], "leave")
 	assert_string_contains(__ledger(out), "Edgar")
 
@@ -187,7 +187,7 @@ func test_a_hidden_member_is_refused_like_a_stranger() -> void:
 	assert_eq(Msg.key_of(hers), "order.refused.faction_not_member")
 	assert_eq(hers["key"], his["key"])
 	assert_eq(hers["params"].keys(), his["params"].keys())
-	assert_eq(FactionOrders.offers(data, s, PARTY).filter(func(o: Dictionary) -> bool: return o["params"].get("character", "") == QUEEN), [])
+	assert_eq(FactionOrders.offers(data, s, PARTY).filter(func(o: OrderOffer) -> bool: return o.request.params.get("character", "") == QUEEN), [])
 	__party().members[QUEEN].commitment = 90
 	assert_false(__ledger(sys.execute(__negotiate("all"), s)).contains("Victoria"), "nor may the ledger")
 
@@ -200,8 +200,8 @@ func test_a_price_the_treasury_cannot_pay_is_refused() -> void:
 
 
 func test_the_offers_are_the_orders_the_king_can_see() -> void:
-	var asked := FactionOrders.offers(data, s, PARTY).map(func(o: Dictionary) -> String:
-		return String(o["params"].get("terms", o["params"].get("character", ""))))
+	var asked := FactionOrders.offers(data, s, PARTY).map(func(o: OrderOffer) -> String:
+		return String(o.request.params.get("terms", o.request.params.get("character", ""))))
 	assert_eq(asked, ["all", "part", CORINA, EDGAR])
 	LawSystem.impose(data, s, "tax_rate", "4")
 	assert_eq(FactionOrders.offers(data, s, PARTY).size(), 3, "no half to offer")
@@ -214,7 +214,7 @@ func test_the_letter_offers_what_can_be_done_now() -> void:
 	FactionSystem.join(s, PARTY, CORINA, 50, "she signed")
 	var orders := MissiveLog.actions_of(data, s, letter)
 	assert_eq(orders.size(), 4)
-	assert_true(orders.all(func(o: Dictionary) -> bool: return Msg.is_ok(o["error"])))
+	assert_true(orders.all(func(o: OrderOffer) -> bool: return o.allowed()))
 	FactionSystem.end(data, s, PARTY, "over")
 	assert_eq(MissiveLog.actions_of(data, s, letter), [])
 

@@ -21,9 +21,9 @@ func _init(shell: GameShell) -> void:
 ## The news bar names who waits with the event on the table, once a month
 ## while it waits.
 func announce_waiting_matter() -> void:
-	if host.session.kernel.state == null or host.session.kernel.state.pending_event.is_empty():
+	if host.session.kernel.state == null or host.session.kernel.state.pending_event == null:
 		return
-	var key := "%d|%s" % [host.session.kernel.state.tick, String(host.session.kernel.state.pending_event.get("event_id", ""))]
+	var key := "%d|%s" % [host.session.kernel.state.tick, PendingEvent.id_of(host.session.kernel.state.pending_event)]
 	if key == __announced_event:
 		return
 	__announced_event = key
@@ -73,23 +73,22 @@ func time_may_run() -> bool:
 ## One completed day, for the player: its news (dated the day that ended, not
 ## the one begun), its new letters, and on the month's end the report and the
 ## waiting matter.
-func on_day_ended(out: Dictionary) -> void:
-	var notices: Dictionary = out["day_start"]
+func on_day_ended(out: DayReply) -> void:
+	var notices := out.day_start
 	var before := works_progress(notices)
-	var missives_before := int(notices["missive_id"])
-	host.session.news_day = int(out["ended"])
+	host.session.news_day = out.ended
 	# The news bar: a work's progress at each milestone,
 	# then the day's own lines.
 	announce_milestones(before, works_progress())
 	for said: Dictionary in DayNews.lines(host.session.kernel.data, host.session.kernel.state, out):
 		host.session.publish_news(said)
 	var new_ids: Array = []
-	for id in range(int(out.get("missives_from", missives_before)) + 1, host.session.kernel.state.next_missive_id + 1):
+	for id in range(out.missives_from + 1, host.session.kernel.state.next_missive_id + 1):
 		new_ids.append(id)
 	host.reports.on_new_missives(new_ids)
-	if bool(out["ticked"]):
+	if out.ticked:
 		announce_month(host.session.kernel.current_report)
-		if not host.session.kernel.state.pending_event.is_empty():
+		if host.session.kernel.state.pending_event != null:
 			# The event WAITS on the table as its presenter's matter:
 			# the screen stays, the
 			# presenter's miniature is marked and the bubble rises under it;

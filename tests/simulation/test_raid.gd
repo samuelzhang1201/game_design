@@ -30,16 +30,16 @@ func _foray() -> String:
 ## in it and their houses, last_day: the last day it stood}; and `lost_days`, each day it lost a field.
 func _day(seen: Dictionary) -> void:
 	var data := session.kernel.data
-	var out: Dictionary = session.run(&"advance_day")
-	while String(out["status"]) == "blocked":
-		var d: Dictionary = out["decision"]
+	var out: DayReply = session.run(&"advance_day")
+	while String(out.status) == "blocked":
+		var d: Dictionary = out.decision
 		var token := String(d["token"])
 		var choice := Play.unattended_choice(data, _state(), d)
 		if choice == "":
 			choice = BattleEvents.commander_choice(data, _state(), _state().battle_events[token])
 		session.run(&"resolve_battle_decision", [token, choice])
 		out = session.run(&"advance_day")
-	assert_eq(String(out["status"]), "complete", "day %d" % _state().absolute_day())
+	assert_eq(String(out.status), "complete", "day %d" % _state().absolute_day())
 	for c: String in EnemyAi.regiments_of(_state(), _foray()):
 		var b := BattleSystem.battle_of(_state(), c)
 		if b.is_empty():
@@ -49,14 +49,14 @@ func _day(seen: Dictionary) -> void:
 			entry["codes"][code] = HouseLevies.house_of(data, _state(), code)
 		entry["last_day"] = _state().absolute_day()
 		seen["battles"][int(b["id"])] = entry
-	var lost := int((_state().ai_hosts[_foray()] as Dictionary).get("field_lost_day", -1))
+	var lost: int = _state().ai_hosts[_foray()].field_lost_day
 	if lost >= 0 and not lost in (seen["lost_days"] as Array):
 		(seen["lost_days"] as Array).append(lost)
-	while not _state().pending_event.is_empty():
-		var id := String(_state().pending_event["event_id"])
+	while _state().pending_event != null:
+		var id := _state().pending_event.event_id
 		if id.begins_with(DefeatSystem.BEAT_PREFIX):
 			seen["beat"] = id
-		session.run(&"apply_event_choice", [String(_state().pending_event["choices"][0]["choice_id"])])
+		session.run(&"apply_event_choice", [_state().pending_event.choices[0].choice_id])
 
 
 ## A run from the campaign's start until the foray's beat opens, `each_day`
@@ -128,11 +128,11 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 			for m: Dictionary in _state().missives:
 				if String(m["kind"]) != "rumour":
 					continue
-				for a: Dictionary in MissiveLog.actions_of(data, _state(), m):
+				for offer in MissiveLog.actions_of(data, _state(), m):
 					var out: Dictionary = session.run(&"try_execute",
-						[ActionRequest.make(String(a["action_code"]), (a["params"] as Dictionary).duplicate(true))])
+						[offer.request])
 					assert_true(bool(out["ok"]), str(out["error"]))
-					run["house"] = String(a["params"]["house"])
+					run["house"] = String(offer.request.params["house"])
 					gut.p("day %d: summoned House %s" % [_state().absolute_day(), run["house"]])
 			return
 		var riders := _riders_seen()

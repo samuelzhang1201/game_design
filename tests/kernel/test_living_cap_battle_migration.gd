@@ -81,12 +81,18 @@ func test_paid_assembling_reservations_partition_without_receipt_or_gear_replay(
 	state.military_cohorts.common.initial -= 101
 	_add("paid", 101, 0)
 	state.military_cohorts.paid.stage = "assembling"
-	var request := {"request_id": "paid", "mode": "reinforce", "unit_code": original, "arm": "cavalry",
+	var project := RecruitmentProject.new()
+	project.request = RecruitmentProject.Request.of({"request_id": "paid", "mode": "reinforce", "unit_code": original, "arm": "cavalry",
 		"total": 101, "noble_permille": 0, "source_province": state.military_cohorts.paid.source_province,
 		"source_population_field": "rural_population", "assembly_town": state.army_roster[original].camp_town,
-		"commander_id": state.military_rosters[original].commander_id}
-	state.recruitment_projects = {"paid": {"unit_code": original, "status": "assembling", "cohort_ids": ["paid"],
-		"equipment": {"cavalry": 5}, "quote": {"needs_commander": false}, "request": request.duplicate(true), "result": {"gold": 99}}}
+		"commander_id": state.military_rosters[original].commander_id})
+	project.quote.unit_code = original
+	project.quote.arm = "cavalry"
+	project.quote.equipment = 5
+	project.quote.gold = 99
+	project.cohort_ids = ["paid"]
+	var paid := [project.request.to_dict(), project.quote.to_dict()]
+	state.recruitment_projects["paid"] = project
 	assert_eq(_reconcile().status, "complete")
 	var children := _children()
 	if children.size() != 2: return
@@ -96,12 +102,11 @@ func test_paid_assembling_reservations_partition_without_receipt_or_gear_replay(
 			var cohort: MilitaryCohort = state.military_cohorts[id]
 			totals[i] += int(cohort.fit) + int(cohort.wounded)
 	assert_eq(totals, [501, 500])
-	var project: Dictionary = state.recruitment_projects.paid
+	project = state.recruitment_projects["paid"]
 	assert_eq(project.unit_codes, children)
-	assert_eq(project.request, request)
-	assert_eq(project.result, {"gold": 99})
+	assert_eq([project.request.to_dict(), project.quote.to_dict()], paid)
 	var gear := 0
-	for allocation: Dictionary in project.equipment_by_unit.values(): gear += int(allocation.cavalry)
+	for pieces: int in project.equipment_by_unit.values(): gear += pieces
 	assert_eq(gear, 5)
 	var before := state.to_dict()
 	assert_eq(_reconcile().status, "complete")

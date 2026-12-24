@@ -103,12 +103,12 @@ func test_three_months_of_tribute_keep_the_reserve_home() -> void:
 	var main_advanced := false
 	while k.state.absolute_day() < SECOND_WAVE_BY_DAY:
 		_day(k)
-		var reserve: Dictionary = k.state.ai_hosts["raid_reserve"]
-		assert_true(String(reserve["mode"]) == EnemyAi.MODE_ASSEMBLE,
+		var reserve: HostMind = k.state.ai_hosts["raid_reserve"]
+		assert_true(String(reserve.mode) == EnemyAi.MODE_ASSEMBLE,
 			"day %d: the reserve stays assembled" % k.state.absolute_day())
-		main_advanced = main_advanced or String(k.state.ai_hosts["raid_main"]["mode"]) != EnemyAi.MODE_ASSEMBLE
+		main_advanced = main_advanced or String(k.state.ai_hosts["raid_main"].mode) != EnemyAi.MODE_ASSEMBLE
 	gut.p("tribute %d a month; row %s" % [gold, ForeignCourts.tribute_row(k.state, raider)])
-	assert_eq(String(k.state.ai_hosts["raid_reserve"].get("kept_home", "")), "tribute")
+	assert_eq(String(k.state.ai_hosts["raid_reserve"].kept_home), "tribute")
 	assert_true(main_advanced, "the main host crosses")
 
 
@@ -228,16 +228,16 @@ func _run(k: Kernel, kind: StringName, args: Array = []) -> Variant:
 ## nobody is at the table (the fixture command clears it).
 func _day(k: Kernel) -> void:
 	var tick := k.state.tick
-	var out: Dictionary = _run(k, &"advance_day")
-	while out["status"] == "blocked":
-		var decision: Dictionary = out["decision"]
+	var out: DayReply = _run(k, &"advance_day")
+	while out.status == "blocked":
+		var decision: Dictionary = out.decision
 		var token := String(decision["token"])
 		var choice := Play.unattended_choice(repo, k.state, decision)
 		if choice == "":
 			choice = BattleEvents.commander_choice(repo, k.state, k.state.battle_events[token])
 		_run(k, &"resolve_battle_decision", [token, choice])
 		out = _run(k, &"advance_day")
-	if out["status"] != "complete":
+	if out.status != "complete":
 		fail_test("day %d stopped: %s" % [k.state.absolute_day(), out])
 	if k.state.tick != tick:
-		_run(k, &"fixture", [func(s: GameState) -> void: s.pending_event = {}])
+		_run(k, &"fixture", [func(s: GameState) -> void: s.pending_event = null])

@@ -135,8 +135,8 @@ static func compass_words(deg: int) -> Dictionary:
 ## already stands (within 1 pack px). A march `actions` cannot place is
 ## refused with its reason.
 static func plant(repo: DataRepository, state: GameState, actions: ActionSystem, stroke_id: String,
-		codes: Array) -> WarDrafts.Answer:
-	var out := WarDrafts.Answer.new()
+		codes: Array) -> WarDrafts.Outcome:
+	var out := WarDrafts.Outcome.new()
 	var stroke: WarPlans.Stroke = state.war_plans.strokes.get(stroke_id)
 	if stroke == null:
 		return out

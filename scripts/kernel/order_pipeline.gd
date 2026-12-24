@@ -8,10 +8,10 @@ extends RefCounted
 ## Kernel-pure; the Kernel command that calls it counts the change.
 
 static func apply_order(data: DataRepository, state: GameState, engine: TickEngine,
-		actions: Array, world: Array, court_reaction: Dictionary, source: String) -> Dictionary:
+		answer: CourtAnswer, source: String) -> Dictionary:
 	var executed: Array[OrderOutcome] = []
 	var rejected: Array = []
-	for req: ActionRequest in actions:
+	for req in answer.actions:
 		if req.action_code == "EVENT_CHOICE":
 			var answered := engine.events.apply_choice(String(req.params.get("choice_id", "")), state)
 			if answered == null:
@@ -26,14 +26,14 @@ static func apply_order(data: DataRepository, state: GameState, engine: TickEngi
 			executed.append(engine.actions.execute(req, state))
 	var world_effects: Array[Effect] = []
 	var world_rejected: Array = []
-	for imp in world:
-		var out := WorldLedger.apply(data, state, String(imp["path"]), float(imp["delta"]),
-			Msg.model(String(imp["reason"])), source)   # the model's words, as written (I18N.md §6)
+	for impact in answer.world:
+		var out := WorldLedger.apply(data, state, impact.path, impact.delta,
+			Msg.model(impact.reason), source)   # the model's words, as written (I18N.md §6)
 		if out.moved():
 			world_effects.append(out)
 		else:
-			world_rejected.append({"path": String(imp["path"]), "error": out.refused})
-	engine.actions.apply_court_reaction(court_reaction, state)
+			world_rejected.append({"path": impact.path, "error": out.refused})
+	engine.actions.apply_court_reaction(answer, state)
 	# Every order carries a cost (invariant 8): an order that executed no action is
 	# charged the generic row when its impacts were all gains.
 	var cost_effects: Array[Effect] = []

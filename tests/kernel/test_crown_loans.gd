@@ -137,7 +137,7 @@ func test_the_guilds_lend_from_their_stock() -> void:
 	assert_eq(int(why["params"]["gold"]), stock - first)
 	s.loans[0]["sum"] = stock
 	assert_eq(String(CrownLoans.refusal(data, s, "guilds", 0, {})["key"]), "order.refused.lender_empty", "nothing left to lend")
-	assert_eq(Msg.key_of(RealmCards.borrow_action(data, s, "guilds")["label"]), "card.order.loan_borrow_none")
+	assert_eq(Msg.key_of(RealmCards.borrow_action(data, s, "guilds").label), "card.order.loan_borrow_none")
 
 func test_a_realm_lends_from_its_treasury() -> void:
 	var path := "economy.kingdoms.corwyn.treasury"
