@@ -15,15 +15,7 @@ from bake_houses import VERTEX_M
 from taken_ground import BUILDING, ROAD, STREET, TakenGround, axes, drawn_half, half_extents, rects_too_close
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-# what the tests stand on where map3d_bake.csv has no value of its own
-THINGS = {"ground_max_drop_m": 0.4, "thing_clear_m": 1.5, "thing_way_clear_m": 0.5, "thing_door_way_m": 16.0, "thing_door_wide_m": 10.0,
-          "thing_well_off": 0.55, "thing_stalls_town": 4, "thing_stalls_city": 4, "thing_stalls_capital": 5, "thing_stall_gap_m": 1.6,
-          "thing_market_edge_m": 1.0, "thing_stall_edge_m": 4.5, "thing_goods": 3, "thing_goods_gap_m": 0.6, "thing_handcart_share": 0.5, "thing_quay_side_m": 9.0,
-          "thing_smithy_merchant_m": 30.0, "thing_garden_share": 0.33, "thing_manor_from_m": 40.0, "thing_manor_clear_m": 6.0,
-          "thing_shipyard_slip_m": 13.0, "thing_shipyard_reach_m": 220.0, "thing_shipyard_deep_m": 0.3, "thing_shipyard_water_m": 30.0,
-          "thing_shipyard_clear_m": 4.0, "thing_shipyard_river_m": 15.0, "thing_lean_m": 0.4, "thing_rick_off_m": 2.5, "thing_cart_off_m": 2.0,
-          "thing_monument_clear_m": 1.5, "thing_farm_max": 3, "thing_byre_share": 0.33, "thing_rick_field_clear_m": 8.0, "thing_rick_reach_m": 300.0, "thing_rick_apart_m": 60.0}
-RULES = dict(THINGS, **bake_world.load_rules())
+RULES = bake_world.load_rules()
 TYPES = bake_world.house_types()
 BOXES = {"well": (5.35, 5.0), "market_cross": (6.25, 6.25), "fountain": (9.59, 9.59), "stall_red": (5.9, 4.13), "stall_blue": (5.9, 4.13),
          "stall_gold": (5.9, 4.13), "barrels": (5.56, 2.11), "sacks": (4.26, 2.33), "crates": (3.58, 2.98), "handcart": (2.7, 5.32),
@@ -260,4 +252,4 @@ def test_a_larger_harbours_shipyard_has_its_slip_in_the_sea_and_its_yard_dry():
 def test_the_things_that_follow_the_ground_are_the_tables_ground_rows():
     with open(os.path.join(ROOT, "data", "screens", "map3d", "map3d_houses.csv")) as f:
         seated = {r["type"] for r in csv.DictReader(f) if r.get("seat") == "ground"}
-    assert not seated or seated == set(things.FOLLOW)
+    assert seated == set(things.FOLLOW)

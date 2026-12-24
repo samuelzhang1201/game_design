@@ -41,6 +41,7 @@ from packs import default_pack, map3d_dir  # noqa: E402
 import data_index  # noqa: E402
 import taken_ground  # noqa: E402
 from bake_world import hash01, house_types  # noqa: E402
+from bake_things import GARDEN  # noqa: E402
 from taken_ground import BUILDING, RIVER, ROAD  # noqa: E402
 import bake_inputs  # noqa: E402
 SEED = 20260930
@@ -334,6 +335,22 @@ def lane_points(roads_m, spacing, off_m, seed):
     return np.concatenate(xs), np.concatenate(zs), np.concatenate(yaws)
 
 
+def garden_spots(rows, types, rules):
+    """Where the trees of the walled gardens among `rows` (houses.csv's) stand: an (n, 2) array of world
+    metres, garden_trees to a garden, in its back corners first, garden_tree_in_m inside its walls."""
+    out = []
+    for r in rows:
+        if r["type"] != GARDEN:
+            continue
+        hd, hw = taken_ground.half_extents(types[GARDEN])
+        (fx, fz), (ax, az) = taken_ground.axes(float(r["yaw_deg"]))
+        inset = rules["garden_tree_in_m"]
+        corners = [(-1, -1), (-1, 1), (1, -1), (1, 1)][:int(rules["garden_trees"])]
+        out += [(float(r["x_m"]) + a * (hd - inset) * fx + c * (hw - inset) * ax,
+                 float(r["z_m"]) + a * (hd - inset) * fz + c * (hw - inset) * az) for a, c in corners]
+    return np.array(out, np.float64).reshape(-1, 2)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--map", default="")
@@ -416,8 +433,9 @@ def main(argv=None):
     taken_ground.add_ways(ground, routes, rivers)
     types = house_types()
     with open(os.path.join(OUT, "houses.csv")) as f:
-        for r in csv.DictReader(f):
-            taken_ground.add_building(ground, r, types)
+        house_rows = list(csv.DictReader(f))
+    for r in house_rows:
+        taken_ground.add_building(ground, r, types)
     ground = ground.at(ox, oz)   # read in metres from the pack's own corner, as the clumps are
 
     def off(kind, x, z, gap):
@@ -552,6 +570,16 @@ def main(argv=None):
         row = np.concatenate([row, np.zeros(len(rip), bool)])
         yaw_of = np.concatenate([yaw_of, np.full(len(rip), np.nan)])
         print("bake_trees: %d bankside clumps" % len(rip))
+    # a walled garden's own trees: the map's hedge trees, kept small (no model has trees of its own)
+    plot = garden_spots(house_rows, types, rules) - (ox, oz)
+    garden = np.concatenate([np.zeros(len(X), bool), np.ones(len(plot), bool)])
+    X, Z = np.concatenate([X, plot[:, 0]]), np.concatenate([Z, plot[:, 1]])
+    xi = np.concatenate([xi, np.clip((plot[:, 0] / vm).astype(int), 0, vw - 1)])
+    zi = np.concatenate([zi, np.clip((plot[:, 1] / vm).astype(int), 0, vh - 1)])
+    hedge = np.concatenate([hedge, np.ones(len(plot), bool)])
+    bank, row = np.concatenate([bank, np.zeros(len(plot), bool)]), np.concatenate([row, np.zeros(len(plot), bool)])
+    yaw_of = np.concatenate([yaw_of, np.full(len(plot), np.nan)])
+    print("bake_trees: %d garden trees" % len(plot))
     # the ground's height under the clump, bilinear
     fx, fz = X / vm, Z / vm
     x0 = np.clip(np.floor(fx).astype(int), 0, vw - 2)
@@ -575,7 +603,7 @@ def main(argv=None):
     # the ground under the clump itself
     dry = y >= sea_y + rules["min_above_sea_m"]
     X, Z, y, kind, xi, zi, hedge, bank = X[dry], Z[dry], y[dry], kind[dry], xi[dry], zi[dry], hedge[dry], bank[dry]
-    row, yaw_of = row[dry], yaw_of[dry]
+    row, yaw_of, garden = row[dry], yaw_of[dry], garden[dry]
     yaw = own(SEED + 60, X, Z) * 2 * np.pi
     # a hedgerow's row of cards turned along its line (Map3DTreeCards: a row species' crowns lie along x)
     yaw = np.where(np.isnan(yaw_of), yaw, yaw_of)
@@ -583,6 +611,7 @@ def main(argv=None):
     scale = np.where(hedge, scale * np.where(bank, rules["riparian_scale"], rules["hedge_scale"]), scale)
     # a hedge is kept to one height: its row's scale varies little
     scale = np.where(row, rules["hedgerow_scale"] * (0.85 + 0.3 * own(SEED + 62, X, Z)), scale)
+    scale = np.where(garden, rules["garden_tree_scale"] * (0.85 + 0.3 * own(SEED + 63, X, Z)), scale)
     rows = np.stack([X + ox, y, Z + oz, yaw, scale, kind.astype(np.float32)], axis=1).astype(np.float32)
     rows.tofile(os.path.join(OUT, "trees.bin"))
     # the woods' canopy for the ground shader (Map3DGroundTint): one texel per

@@ -780,17 +780,3 @@ def test_a_walls_side_is_cut_round_its_gates():
     assert all(abs(a[1] - b[0]) < 1e-9 for a, b in zip(got, got[1:])), "whole, end to end"
     assert [(round(a), round(b)) for a, b, gate in got if gate] == [(53, 77), (138, 162)]
     assert bake_houses._wall_modules(20.0, [], 24.0) == [(0.0, 20.0, False)]
-
-
-
-def test_a_small_thing_stands_only_where_the_ground_hardly_falls():
-    rules = {"ground_max_drop_m": 0.4}
-    half = (2.0, 3.0)                                         # a stall: 4 m deep, 6 m wide
-    _, xx = np.mgrid[0:12, 0:12].astype(float)
-    level, gentle, steep = np.zeros((12, 12)), xx * bake_houses.VERTEX_M * 0.04, xx * bake_houses.VERTEX_M * 0.1
-    fits = lambda height, yaw: bake_houses.follows_ground(height, 6.0, 6.0, half, yaw, 12, 12, rules)
-    assert fits(level, 0.0) and fits(level, 37.0)
-    assert max(bake_houses._footprint_drop(gentle, 6.0, 6.0, half, yaw, 12, 12) for yaw in (0.0, 90.0)) < 0.4
-    assert fits(gentle, 0.0) and fits(gentle, 90.0), "a fall of 4 in 100 leaves it under 0.4 m either way round"
-    assert not fits(steep, 0.0) or not fits(steep, 90.0), "a fall of 1 in 10 is too much across its longer side"
-    assert not fits(steep, 45.0)

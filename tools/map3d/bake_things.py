@@ -32,6 +32,7 @@ GOODS = ("barrels", "sacks", "crates")
 HANDCART = "handcart"
 RICK, CART, PILE = "haystack", "hay_cart", "woodpile"
 FOLLOW = (WELL, CROSS, HANDCART, RICK, CART, PILE) + STALLS + GOODS   # the rows whose seat is `ground`
+YARDS = (SHIPYARD, MANOR)            # what stands alone on open ground: the bake treads a yard round each
 MONUMENTS = (FOUNTAIN, CROSS, WELL)   # what a market is built round: each keeps open ground about it
 TOWNS = ("town", "city", "capital")
 HALLS = ("town_hall", "market_hall")   # the houses whose doors keep their way, as a landmark's does
