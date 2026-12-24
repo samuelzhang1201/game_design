@@ -105,7 +105,7 @@ func test_a_caught_steward_skims_the_trade_on_his_ego() -> void:
 	s.skims[st.id] = {"trade_route": 12}
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "trade_route"}), s)
 	var skims := _link(Ledger.snapshot(data, s, "economy", {"id": "character:" + st.id}), "skims_trade")
-	assert_false(skims.is_empty(), "caught, his skim is drawn")
+	assert_not_null(skims, "caught, his skim is drawn")
 	assert_eq(skims.to, "type:trade_route")
 	assert_eq(skims.flow(), 12)
 
@@ -276,7 +276,7 @@ func test_a_work_in_hand_is_a_building_the_artisans_raise() -> void:
 ## flow); a fresh campaign seats none, so the type level draws a vacant tie.
 func test_the_works_are_governed_and_vacant_at_the_start() -> void:
 	var gov := _link(Ledger.snapshot(data, s, "economy", {}), "governs_works")
-	assert_false(gov.is_empty())
+	assert_not_null(gov)
 	assert_true(gov.vacant)
 	var st := String(s.council["steward"])
 	sys.execute(ActionRequest.make("GOVERNOR_SET", {"flow": "works", "character": st}), s)

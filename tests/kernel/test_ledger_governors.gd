@@ -331,7 +331,7 @@ func test_the_governs_tie_offers_audit_and_give() -> void:
 func test_an_empty_seat_draws_a_vacant_tie() -> void:
 	s.council["steward"] = ""
 	var gov := _link(Ledger.snapshot(data, s, "economy", {}), "governs")
-	assert_false(gov.is_empty(), "the tie is drawn")
+	assert_not_null(gov, "the tie is drawn")
 	assert_true(gov.vacant)
 	assert_eq(Words.text(data, s, gov.accounts[0].source), "no one governs it")
 	assert_eq(gov.governor, "")
