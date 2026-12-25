@@ -95,14 +95,14 @@ func test_a_click_on_the_rose_asks_for_north_and_nowhere_else_is_taken() -> void
 func test_the_key_lists_every_sheet_mark() -> void:
 	var keys := WarMarginKey.legend_keys()
 	for type: String in repo.war_marks:
-		if String(repo.war_marks[type]["layer"]) == "sheet":
+		if repo.war_marks[type].layer == "sheet":
 			assert_true(keys.has("mark_" + type), type)
 
 
 func test_the_key_lists_every_works_family() -> void:
 	var keys := WarMarginKey.legend_keys()
 	for good: String in repo.war_works:
-		assert_true(keys.has("works_" + String(repo.war_works[good]["family"])), good)
+		assert_true(keys.has("works_" + repo.war_works[good].family), good)
 
 
 func test_every_legend_word_fits_its_column() -> void:

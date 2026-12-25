@@ -243,7 +243,7 @@ func test_a_brigand_mark_states_its_toll() -> void:
 		assert_true(texts.has(toll), "the toll on a line of its own, its figure and unit unbroken: " + toll)
 		var head: Array = texts.filter(func(t: String) -> bool: return t.begins_with(String(m["label"]) + ","))
 		assert_eq(head.size(), 1)
-		assert_false(String(head[0]).contains(String(repo.war_marks["brigands"]["note"])), "no type words twice beside the legend")
+		assert_false(String(head[0]).contains(repo.war_marks["brigands"].note), "no type words twice beside the legend")
 		return
 	pass_test("no brigands on this pack")
 

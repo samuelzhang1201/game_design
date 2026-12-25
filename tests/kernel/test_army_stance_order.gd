@@ -199,4 +199,4 @@ func test_an_old_save_regiment_is_steady() -> void:
 
 func test_stance_orders_are_not_manual_map_menu_choices() -> void:
 	assert_eq(repo.army_orders.size(), 1)
-	assert_eq(String(repo.army_orders[0]["action_code"]), "ARMY_MARCH")
+	assert_eq(repo.army_orders[0].action_code, "ARMY_MARCH")

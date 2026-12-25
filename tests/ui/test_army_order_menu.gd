@@ -107,10 +107,10 @@ func _land_supply_ids() -> Array:
 func test_the_menu_offers_exactly_the_rows_in_the_table() -> void:
 	_map.army_menu_requested.emit(_marcher(), Vector2(10.0, 10.0))
 	for i in session.kernel.data.army_orders.size():
-		assert_eq(_menu.get_item_text(i), String(session.kernel.data.army_orders[i]["label"]))
+		assert_eq(_menu.get_item_text(i), session.kernel.data.army_orders[i].label)
 	assert_eq(_supply_ids(_menu), _land_supply_ids(), "the supply rows follow the march rows, and only they")
-	for row: Dictionary in session.kernel.data.army_orders:
-		assert_ne(String(row["action_code"]), "ARMY_GARRISON", "no Garrison row")
+	for row: MenuOrder in session.kernel.data.army_orders:
+		assert_ne(row.action_code, "ARMY_GARRISON", "no Garrison row")
 
 
 ## A land unit of the realm camped by a town but not seated in it, "" for none.
@@ -254,7 +254,7 @@ func test_a_row_that_can_be_paid_for_is_live_and_says_what_it_does() -> void:
 	_map.army_menu_requested.emit(_marcher(), Vector2(10.0, 10.0))
 	for i in session.kernel.data.army_orders.size():
 		assert_false(_menu.is_item_disabled(i), _menu.get_item_text(i))
-		assert_eq(_menu.get_item_tooltip(i), String(session.kernel.data.army_orders[i]["hint"]))
+		assert_eq(_menu.get_item_tooltip(i), session.kernel.data.army_orders[i].hint)
 
 
 func test_the_order_is_charged_like_every_other() -> void:
@@ -335,8 +335,8 @@ func test_a_click_away_from_the_confirm_leaves_it_and_escape_gives_it_up() -> vo
 
 ## A route is chosen only on a paused clock, never while time runs.
 func test_march_is_greyed_out_while_time_runs() -> void:
-	var march := session.kernel.data.army_orders.find_custom(func(row: Dictionary) -> bool:
-		return String(row["action_code"]) == "ARMY_MARCH")
+	var march := session.kernel.data.army_orders.find_custom(func(row: MenuOrder) -> bool:
+		return row.action_code == "ARMY_MARCH")
 	assert_gt(march, -1, "the menu has a MARCH row")
 	session.clock.set_speed(1)
 	_map.army_menu_requested.emit(_marcher(), Vector2(10.0, 10.0))
@@ -528,7 +528,7 @@ func test_a_unit_round_a_town_opens_its_own_orders_not_a_list() -> void:
 	map.army_menu_requested.emit(seated, Vector2(40, 40))
 	assert_true(menu.visible, "its orders are open")
 	for i in session.kernel.data.army_orders.size():
-		assert_eq(menu.get_item_text(i), String(session.kernel.data.army_orders[i]["label"]), "the order rows first")
+		assert_eq(menu.get_item_text(i), session.kernel.data.army_orders[i].label, "the order rows first")
 	for i in menu.item_count:
 		for label: String in labels:
 			assert_false(menu.get_item_text(i).begins_with(label), "no row names a unit: %s" % label)

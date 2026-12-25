@@ -210,10 +210,10 @@ func test_the_legend_names_the_tier_lines_under_heights() -> void:
 	# with its metres at their share of the ramp (0..the land's whole height)
 	var top_m := session.kernel.data.bal("elevation_m_per_unit") * (100.0 - session.kernel.data.bal("elevation_sea_level"))
 	var want: Array = []
-	for r: Dictionary in session.kernel.data.army_height_supply:
-		var metres := Elevation.metres_of_height(session.kernel.data, float(r["min_height"]))
+	for r: HeightTier in session.kernel.data.army_height_supply:
+		var metres := Elevation.metres_of_height(session.kernel.data, float(r.min_height))
 		if metres > 0:
-			want.push_front([String(r["tier"]).capitalize(), metres])
+			want.push_front([r.tier.capitalize(), metres])
 	var ticks := v._hud.heat_legend().ticks()
 	assert_eq(ticks.size(), want.size())
 	assert_gt(ticks.size(), 0, "the high ground has tiers to name")

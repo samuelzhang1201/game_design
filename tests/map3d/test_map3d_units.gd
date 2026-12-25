@@ -196,10 +196,10 @@ func test_every_arm_that_should_have_a_model_names_one_that_exists() -> void:
 
 func test_the_menu_rows_are_data_and_every_one_is_a_real_order() -> void:
 	assert_gt(repo.army_orders.size(), 0, "data/army/army_orders.csv is the menu")
-	for row: Dictionary in repo.army_orders:
-		var code := String(row["action_code"])
+	for row: MenuOrder in repo.army_orders:
+		var code := row.action_code
 		assert_true(repo.actions.has(code), code + " is offered but is not an action")
-		assert_ne(String(row["label"]), "", code + " needs something to call it")
+		assert_ne(row.label, "", code + " needs something to call it")
 
 
 # --- the walk between two days ---

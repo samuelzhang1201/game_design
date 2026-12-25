@@ -93,26 +93,26 @@ func is_empty() -> bool:
 ## One stroke, its control points and its radius already in the ink's px. A
 ## stroke of a kind the pack does not know leaves nothing.
 func add_stroke(s: WarPlans.Stroke, ctrl: PackedVector2Array, r: float) -> void:
-	var kind: Dictionary = __repo.war_plan_kinds.get(s.kind, {})
-	if kind.is_empty():
+	var kind: StrokeKind = __repo.war_plan_kinds.get(s.kind)
+	if kind == null:
 		return
-	if String(kind["gesture"]) == "ring":
+	if kind.is_ring():
 		if not ctrl.is_empty() and r > 0.0:
 			__add_ring(ctrl[0], r, s.colour, s.dashed, s.name)
 		return
 	if ctrl.size() < 2:
 		return
 	var path := __curve(ctrl)
-	if bool(kind["pen"]):
+	if kind.pen:
 		__add_pen(path, s.colour, __px("war_plan_pen_mm"), true)
-	elif bool(kind["head"]):
+	elif kind.head:
 		__add_arrow(path, s.colour, s.dashed)
 		return   # an arrow carries no name
 	else:
 		var width := __px("war_plan_front_mm")
 		for run: PackedVector2Array in __dashes(path) if s.dashed else [path]:
 			__add_band(run, width, s.colour)
-		if bool(kind["teeth"]):
+		if kind.teeth:
 			var side := -1 if s.flip != 0 else 1
 			for tooth: PackedVector2Array in WarPlanGeometry.teeth(path, __px("war_plan_tooth_every_mm"),
 					__px("war_plan_tooth_base_mm"), __px("war_plan_tooth_h_mm") + width * 0.5, side):

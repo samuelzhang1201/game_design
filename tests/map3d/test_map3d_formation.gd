@@ -87,9 +87,9 @@ func test_rank_depth_spreads_the_ranks_only() -> void:
 
 
 func test_the_tin_tiers_have_a_slot_a_figure() -> void:
-	assert_eq(repo.army_formations.map(func(row: Dictionary) -> int: return int(row["figures"])), [3, 6, 9])
-	for row: Dictionary in repo.army_formations:
-		assert_eq((row["slots"] as Array).size(), int(row["figures"]))
+	assert_eq(repo.army_formations.map(func(row: PieceFormation) -> int: return row.figures), [3, 6, 9])
+	for row: PieceFormation in repo.army_formations:
+		assert_eq(row.slots.size(), row.figures)
 
 
 func test_strength_is_fit_men_per_mille_of_the_headcount() -> void:

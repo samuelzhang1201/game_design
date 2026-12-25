@@ -49,8 +49,8 @@ func test_militia_has_no_terrain_row_and_holds_works_as_the_infantry() -> void:
 	# the works help only the side that holds them
 	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "militia", "attack", "walls"), 1000)
 	for works: String in ["town", "walls", "citadel"]:
-		assert_eq(repo.army_town_defence["%s|militia" % works]["defend"],
-			repo.army_town_defence["%s|infantry" % works]["defend"], works)
+		assert_eq(repo.army_town_defence["%s|militia" % works].defend,
+			repo.army_town_defence["%s|infantry" % works].defend, works)
 
 
 func test_militia_marches_and_scouts_as_the_infantry() -> void:

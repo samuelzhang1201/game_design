@@ -31,9 +31,9 @@ func test_axe_forest_and_jungle() -> void:
 
 func test_axe_walls_defence() -> void:
 	# plains has no axemen row (1000), so the walls' row for the holder stands alone, and axes gain less by it than foot
-	var walls := int(repo.army_town_defence["walls|axemen"]["defend"])
+	var walls := repo.army_town_defence["walls|axemen"].defend
 	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "axemen", "defend", "walls"), walls)
-	assert_between(walls, 1001, int(repo.army_town_defence["walls|infantry"]["defend"]) - 1)
+	assert_between(walls, 1001, repo.army_town_defence["walls|infantry"].defend - 1)
 
 
 func test_axe_recruits_in_three_days() -> void:

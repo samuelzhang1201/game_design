@@ -31,8 +31,8 @@ func _rows(key: String) -> Dictionary:
 
 
 func test_every_section_in_the_table_has_a_builder() -> void:
-	for row: Dictionary in repo.war_folio_sections:
-		assert_true(WarFolio.has_builder(String(row["key"])), String(row["key"]))
+	for row: FolioSection in repo.war_folio_sections:
+		assert_true(WarFolio.has_builder(row.key), row.key)
 
 
 func test_the_page_carries_the_six_sections_in_order() -> void:
@@ -274,9 +274,9 @@ func test_in_hand_reads_days_of_the_carry() -> void:
 
 
 func test_the_archers_kit_is_not_hidden_by_the_infantrys_names() -> void:
-	var inf: Array = WarFolio.kit_of(repo, "infantry").map(func(r: Dictionary) -> String: return String(r["label"]))
-	for r: Dictionary in WarFolio.kit_of(repo, "archers"):
-		assert_false(String(r["label"]) in inf, "archers' %s shares the infantry's name" % r["part"])
+	var inf: Array = WarFolio.kit_of(repo, "infantry").map(func(r: KitPiece) -> String: return r.label)
+	for r: KitPiece in WarFolio.kit_of(repo, "archers"):
+		assert_false(r.label in inf, "archers' %s shares the infantry's name" % r.part)
 
 
 func test_the_supply_row_names_a_brigand_on_the_road() -> void:

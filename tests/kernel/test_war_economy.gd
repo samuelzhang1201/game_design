@@ -14,11 +14,11 @@ func test_every_works_row_is_a_strategic_good_and_a_family_has_one_glyph() -> vo
 	var glyph_of: Dictionary = {}
 	for good: String in repo.war_works:
 		assert_eq(repo.goods_economy_of(good).pool, "strategic", good)
-		var row: Dictionary = repo.war_works[good]
-		assert_true(WarMarkGlyph.knows(String(row["glyph"])), "%s's glyph" % good)
-		if glyph_of.has(row["family"]):
-			assert_eq(String(glyph_of[row["family"]]), String(row["glyph"]), "one glyph for %s" % row["family"])
-		glyph_of[row["family"]] = row["glyph"]
+		var row := repo.war_works[good]
+		assert_true(WarMarkGlyph.knows(row.glyph), "%s's glyph" % good)
+		if glyph_of.has(row.family):
+			assert_eq(String(glyph_of[row.family]), row.glyph, "one glyph for %s" % row.family)
+		glyph_of[row.family] = row.glyph
 
 
 func test_a_work_reaches_the_floor_and_takes_its_largest_listed_goods_family() -> void:
@@ -29,7 +29,7 @@ func test_a_work_reaches_the_floor_and_takes_its_largest_listed_goods_family() -
 		var w: Dictionary = works[burg]
 		assert_gte(int(w["gold"]), floor_gold, burg)
 		var listed: Array = (w["goods"] as Array).filter(func(g: Dictionary) -> bool: return repo.war_works.has(String(g["good"])))
-		assert_eq(String(w["family"]), String(repo.war_works[String(listed[0]["good"])]["family"]), burg)
+		assert_eq(String(w["family"]), repo.war_works[String(listed[0]["good"])].family, burg)
 		var golds: Array = (w["goods"] as Array).map(func(g: Dictionary) -> int: return int(g["gold"]))
 		var sorted := golds.duplicate()
 		sorted.sort()
@@ -47,7 +47,7 @@ func test_no_floor_marks_every_town_with_a_listed_good_and_a_high_one_none() -> 
 
 
 func test_a_town_with_no_listed_good_is_not_a_work() -> void:
-	repo.war_works = {}
+	repo.war_works.clear()
 	assert_eq(WarEconomy.works(repo).size(), 0)
 
 

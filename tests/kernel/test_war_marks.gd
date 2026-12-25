@@ -14,9 +14,9 @@ func test_every_inked_type_is_an_admitted_marker_type_with_a_known_glyph() -> vo
 	assert_gt(repo.war_marks.size(), 0)
 	for type: String in repo.war_marks:
 		assert_true(admitted.contains("\n%s," % type), "%s is not in marker_types.csv" % type)
-		var row: Dictionary = repo.war_marks[type]
-		assert_true(WarMarks.GLYPHS.has(String(row["glyph"])), "%s's glyph %s is not drawn" % [type, row["glyph"]])
-		assert_true(["sheet", "fine"].has(String(row["layer"])), type)
+		var row := repo.war_marks[type]
+		assert_true(WarMarks.GLYPHS.has(row.glyph), "%s's glyph %s is not drawn" % [type, row.glyph])
+		assert_true(["sheet", "fine"].has(row.layer), type)
 	for type: String in repo.war_mark_hazards:
 		assert_true(repo.war_marks.has(type), "a hazard %s that is not inked" % type)
 
@@ -26,9 +26,9 @@ func test_inked_marks_by_layer_in_code_order() -> void:
 	var fine := WarMarks.inked(repo, "fine")
 	assert_gt(sheet.size(), 0)
 	for m: Dictionary in sheet:
-		assert_eq(String(repo.war_marks[m["type"]]["layer"]), "sheet")
+		assert_eq(repo.war_marks[m["type"]].layer, "sheet")
 	for m: Dictionary in fine:
-		assert_eq(String(repo.war_marks[m["type"]]["layer"]), "fine")
+		assert_eq(repo.war_marks[m["type"]].layer, "fine")
 	var codes: Array = sheet.map(func(m: Dictionary) -> String: return String(m["code"]))
 	var sorted := codes.duplicate()
 	sorted.sort()
@@ -57,5 +57,5 @@ func test_near_is_nearest_first_and_capped() -> void:
 
 func test_the_slips_words_are_for_the_player_not_the_designer() -> void:
 	for type: String in repo.war_marks:
-		var note := String(repo.war_marks[type]["note"])
+		var note := repo.war_marks[type].note
 		assert_false(note.contains("spec") or note.contains("WAR ROOM") or note.contains("("), "%s: %s" % [type, note])

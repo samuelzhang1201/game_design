@@ -98,7 +98,7 @@ static func tier_permille(repo: DataRepository, at_m: Vector2) -> int:
 	var cell := MapEconomy.cell_at(repo, ArmyRoute.metres_to_pack(repo, Vector2i(at_m)))
 	if not repo.cells.has(cell):
 		return 1000
-	var tier := String(Elevation.tier_of(repo, float(repo.cells[cell]["height"]))["tier"])
+	var tier := Elevation.tier_of(repo, float(repo.cells[cell]["height"])).tier
 	return maxi(1, int(repo.road_speed.get("tier_" + tier, 1000)))
 
 

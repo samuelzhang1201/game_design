@@ -250,15 +250,15 @@ func show_parts_from(repo: DataRepository, arm: String, scene: PackedScene) -> b
 	var px := repo.bal("war_explode_label_pixel_m")
 	_label_h_m = repo.bal("war_explode_label_px") * px
 	_note_drop = _label_h_m * repo.bal("war_explode_note_drop")
-	for k: Dictionary in WarFolio.kit_of(repo, arm):
-		var part := String(k["part"])
+	for piece in WarFolio.kit_of(repo, arm):
+		var part := piece.part
 		if not centres.has(part):
 			continue
-		var tag := _label3d(Words.data_line(repo, k, "label"), int(repo.bal("war_explode_label_px")), px, ink)
+		var tag := _label3d(Words.text(repo, null, piece.named()), int(repo.bal("war_explode_label_px")), px, ink)
 		tag.name = "Label_" + part
 		tag.set_meta("part", part)
 		var note: Label3D = null
-		var note_text := Words.data_line(repo, k, "note")
+		var note_text := Words.text(repo, null, piece.noted())
 		if note_text != "":
 			note = _label3d(note_text, int(repo.bal("war_explode_note_px")), px, Color(ink, repo.bal("war_folio_label_alpha")))
 			note.name = "Note_" + part

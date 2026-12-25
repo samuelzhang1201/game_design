@@ -189,7 +189,7 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 		int(alive["commoner"]) - int(fit["commoner"]), int(alive["noble"]) - int(fit["noble"]))
 	var at := Unit.from_row({"regiment_code": code, "is_naval": arm == "fleet"})
 	at.put_px(repo.burgs[town].at)
-	var food_product := int(quality["supply_milli"]) * int(repo.bal("army_supply_per_head_permille")) * int(ArmyTerrain.height_tier(repo, at)["supply_permille"])
+	var food_product := int(quality["supply_milli"]) * int(repo.bal("army_supply_per_head_permille")) * ArmyTerrain.height_tier(repo, at).supply_permille
 	@warning_ignore("integer_division")
 	var food_month := maxi(1, food_product / 1_000_000_000) if food_product > 0 else 0
 	var offer := Quote.new()

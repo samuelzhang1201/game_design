@@ -224,13 +224,10 @@ static func realm_of(repo: DataRepository, code: String, state: GameState = null
 
 ## The training grade a hidden training value shows as: its mirrored cell (a message).
 static func training_grade(repo: DataRepository, training: int) -> Variant:
-	for g: Dictionary in repo.army_training_grades:
-		if training > int(g["above"]):
-			return DataRepository.authored(g, "label")
-	if repo.army_training_grades.is_empty():
-		return ""
-	var lowest: Dictionary = repo.army_training_grades.back()
-	return DataRepository.authored(lowest, "label")
+	for grade in repo.army_training_grades:
+		if training > grade.above:
+			return grade.named()
+	return "" if repo.army_training_grades.is_empty() else repo.army_training_grades[-1].named()
 
 ## Strong, Average or Weak: the regiment's defending power over the mean of
 ## the player's regiments of the same kind (land or fleet). A kind of one is

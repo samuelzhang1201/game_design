@@ -14,11 +14,8 @@ func test_formation_diagram_draws_the_strength_tier_never_a_battle_formation() -
 	add_child_autofree(dots)
 	dots.set_meta("figures", 9)
 	dots.set_meta("formation", "wedge")
-	var tier: Array = []
-	for row: Dictionary in session.kernel.data.army_formations:
-		if int(row["figures"]) == 9:
-			tier = row["slots"]
-	assert_eq(dots.deployment_slots(), tier)
+	assert_eq(dots.deployment_slots().size(), 9)
+	assert_eq(dots.deployment_slots(), PieceFormation.with(session.kernel.data, 9).slots)
 
 func test_the_encounter_panel_has_no_formation_controls() -> void:
 	var panel: BattleEncounterPanel = load("res://scenes/panels/battle_encounter_panel.tscn").instantiate()

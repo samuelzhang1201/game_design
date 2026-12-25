@@ -200,7 +200,7 @@ func test_positive_fractional_monthly_food_keeps_the_minimum_resource_unit() -> 
 	_move("leave_nine", "fit", "released", 91)
 	repo.balance["army_supply_per_head_permille"] = 100
 	var reg: Unit = state.army_roster[code]
-	assert_eq(int(ArmyTerrain.height_tier(repo, reg, state)["supply_permille"]), 1000)
+	assert_eq(ArmyTerrain.height_tier(repo, reg, state).supply_permille, 1000)
 	assert_eq(ArmyStores.supply_use(repo, reg, state), 1, "9 people x 100/1000 x 1000/1000 = 0.9: at least one monthly grain unit")
 	repo.balance["army_supply_per_head_permille"] = 0
 	assert_eq(ArmyStores.supply_use(repo, reg, state), 0, "explicit zero consumption stays zero")

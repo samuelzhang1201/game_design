@@ -128,42 +128,34 @@ var army_art: Dictionary = {}
 ## data/army/army_terrain_biomes.csv: biome id -> the terrain a regiment on it
 ## stands on (ArmyTerrain.terrain_of).
 var army_terrain_biomes: Dictionary = {}
-## data/army/army_terrain.csv: "terrain|arm" -> {defend, attack} per mille.
-var army_terrain: Dictionary = {}
+## By "terrain|arm" and by "works|arm" (FightFactor.at).
+var army_terrain: Dictionary[String, FightFactor] = {}
 ## data/army/army_town_reach.csv: burg group -> km (float) a regiment stands IN a
 ## town of that group within (ArmyTerrain.town_of).
 var army_town_reach: Dictionary = {}
-## data/screens/war_room/war_marks.csv: marker type -> {glyph, layer, note} — which marks the
-## WAR ROOM inks, how, and on which layer.
-var war_marks: Dictionary = {}
+## By the marker's type.
+var war_marks: Dictionary[String, MarkKind] = {}
 ## The marks that take from a supply line, by type.
 var war_mark_hazards: Dictionary[String, MarkHazard] = {}
-## data/army/war_works.csv: strategic good -> {family, glyph} — the goods that make
-## a town a war works on the WAR ROOM's sheet, by family.
-var war_works: Dictionary = {}
+## By the good.
+var war_works: Dictionary[String, WorksGood] = {}
 ## By kind (Hazards.kind_of).
 var hazard_kinds: Dictionary[String, HazardKind] = {}
-## data/army/army_town_defence.csv: "works|arm" -> {defend, attack} per mille, works
-## town / walls / citadel (ArmyTerrain.works_of).
-var army_town_defence: Dictionary = {}
+var army_town_defence: Dictionary[String, FightFactor] = {}
 ## data/army/army_ground_speed.csv: key -> per mille of a march's pace (road, trail,
 ## tier_<tier>, and each terrain of army_terrain_biomes).
 var army_ground_speed: Dictionary = {}
 ## data/army/army_matchups.csv: arm -> [{vs, attack, defense}] per mille, in file order.
 var army_matchups: Dictionary = {}
-## data/army/army_training_grades.csv rows {above, label}, first match wins.
-var army_training_grades: Array[Dictionary] = []
-## data/army/army_orders.csv, IN ORDER: the rows of a regiment's right-click menu
-## on the map, [{action_code, label, hint, params}] (ArmyOrderMenu); params is
-## the row's `key=value|key=value` as a Dictionary of strings, sent with the
-## regiment (ARMY_STANCE's stance). A list, not a dictionary, because the
-## order of the entries is the order they are shown in.
-var army_orders: Array = []
-## data/army/army_carry_loads.csv: [{days, pace_permille, label}], days ascending.
-var army_carry_loads: Array = []
+## In the file's order, the first match wins.
+var army_training_grades: Array[TrainingGrade] = []
+## In the order the menu shows them (ArmyOrderMenu).
+var army_orders: Array[MenuOrder] = []
+## The lightest first.
+var army_carry_loads: Array[CarryLoad] = []
 ## data/army/army_group_names.csv: the armies' default names in order of use
 ## ("1st Army", …; ArmyGroups.form takes the first not in use).
-var army_group_names: Array = []
+var army_group_names: Array[String] = []
 ## data/army/army_hostile_stances.csv: the stances whose regiments cut supply lines.
 var army_hostile_stances: Array[String] = []
 ## data/battle/battle_outcomes.csv: the five
@@ -209,10 +201,8 @@ var raid_hosts: Array[Dictionary] = []
 ## seat whose holder brings that event before the crown
 ## (every event waits on the table as a minister's matter); an id wins.
 var event_presenters: Dictionary[String, String] = {}
-## data/army/army_formations.csv, by min_fit_permille: [{figures, min_fit_permille,
-## slots: [Vector2]}] — how many tin figures a regiment's WAR ROOM piece and its
-## folio's diagram show by its strength (WarFolio.figures).
-var army_formations: Array = []
+## The weakest regiment's first (WarFolio.figures).
+var army_formations: Array[PieceFormation] = []
 ## How the game treats each arm, in the arms' own order (data/army/army_speed.csv's).
 var arm_rules: Dictionary[String, ArmRule] = {}
 ## By kind.
@@ -221,25 +211,18 @@ var task_kinds: Dictionary[String, TaskKind] = {}
 var unit_footprints: Dictionary = {}
 ## data/army/army_camp_blocked.csv: terrain -> true where no unit makes camp (ArmyGround).
 var army_camp_blocked: Dictionary = {}
-## data/army/army_height_supply.csv: [{tier, min_height, supply_permille}],
-## highest min_height first (Elevation.tier_of reads the first it reaches).
-var army_height_supply: Array = []
-## data/army/army_morale_bands.csv: [{min_score, band}], highest min_score first
-## (ArmyStores.morale_band reads the first it reaches). A band's words: locale
-## army.morale.<band>.
-var army_morale_bands: Array = []
-## data/army/war_plan_kinds.csv: kind -> {label, tool_key, gesture, head, teeth,
-## pen, name_default, cut} — the staff's stroke kinds (WAR ROOM plans), in file
-## order.
-var war_plan_kinds: Dictionary = {}
+## The highest first (Elevation.tier_of).
+var army_height_supply: Array[HeightTier] = []
+## The best fed first (ArmyStores.morale_band).
+var army_morale_bands: Array[MoraleBand] = []
+## By kind, in the file's order.
+var war_plan_kinds: Dictionary[String, StrokeKind] = {}
 ## data/screens/war_room/war_palette.csv: key -> Color (WAR ROOM).
 var war_palette: Dictionary = {}
-## data/screens/war_room/war_drills.csv, file order: [{key, clip, label, arms: PackedStringArray}].
-var war_drills: Array = []
-## data/screens/war_room/war_equipment.csv, file order: [{arm, part, label, note}].
-var war_equipment: Array = []
-## data/screens/war_room/war_folio_sections.csv, file order: [{key, label}].
-var war_folio_sections: Array = []
+## The folio's drills, kit and sections, each in the file's order.
+var war_drills: Array[DrillKind] = []
+var war_equipment: Array[KitPiece] = []
+var war_folio_sections: Array[FolioSection] = []
 ## data/economy/workshop_rates.csv, the lowest rate first: the rates WORKSHOP_RATE accepts
 ## and how each is said (WorkshopSystem).
 var workshop_rates: Array[WorkshopRate] = []
@@ -891,15 +874,6 @@ static func locomotion_row(r: Dictionary) -> Dictionary:
 		"hold_clip": String(r.hold_clip), "hold_phases": phases.call(String(r.hold_phases)),
 		"stride_m": String(r.stride_m).to_float(), "provider": "res://" + String(r.provider),
 		"plan": "res://" + String(r.plan)}
-
-## An order row's `key=value|key=value` params as a Dictionary of strings.
-static func order_params(text: String) -> Dictionary:
-	var out: Dictionary = {}
-	for pair: String in text.split("|", false):
-		var kv := pair.split("=", true, 1)
-		if kv.size() == 2 and kv[0].strip_edges() != "":
-			out[kv[0].strip_edges()] = kv[1].strip_edges()
-	return out
 
 func bal(key: String) -> float:
 	assert(balance.has(key), "balance.csv missing key: " + key)

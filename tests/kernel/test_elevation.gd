@@ -23,19 +23,19 @@ func test_metres_of_a_cell_reads_its_height() -> void:
 	assert_eq(Elevation.metres_of_cell(repo, -1), 0, "no cell is the waterline")
 
 func test_tier_edges() -> void:
-	assert_eq(Elevation.tier_of(repo, 44.0)["tier"], "plains")
-	assert_eq(Elevation.tier_of(repo, 45.0)["tier"], "hills")
-	assert_eq(Elevation.tier_of(repo, 61.0)["tier"], "hills")
-	assert_eq(Elevation.tier_of(repo, 62.0)["tier"], "mountains")
-	assert_eq(Elevation.tier_of(repo, 71.0)["tier"], "mountains")
-	assert_eq(Elevation.tier_of(repo, 72.0)["tier"], "peak")
-	assert_eq(int(Elevation.tier_of(repo, 10.0)["supply_permille"]), 1000)
-	assert_eq(int(Elevation.tier_of(repo, 50.0)["supply_permille"]), 1300)
-	assert_eq(int(Elevation.tier_of(repo, 65.0)["supply_permille"]), 1700)
-	assert_eq(int(Elevation.tier_of(repo, 90.0)["supply_permille"]), 2200)
+	assert_eq(Elevation.tier_of(repo, 44.0).tier, "plains")
+	assert_eq(Elevation.tier_of(repo, 45.0).tier, "hills")
+	assert_eq(Elevation.tier_of(repo, 61.0).tier, "hills")
+	assert_eq(Elevation.tier_of(repo, 62.0).tier, "mountains")
+	assert_eq(Elevation.tier_of(repo, 71.0).tier, "mountains")
+	assert_eq(Elevation.tier_of(repo, 72.0).tier, "peak")
+	assert_eq(Elevation.tier_of(repo, 10.0).supply_permille, 1000)
+	assert_eq(Elevation.tier_of(repo, 50.0).supply_permille, 1300)
+	assert_eq(Elevation.tier_of(repo, 65.0).supply_permille, 1700)
+	assert_eq(Elevation.tier_of(repo, 90.0).supply_permille, 2200)
 
 func test_the_table_is_read_highest_first() -> void:
-	var mins: Array = repo.army_height_supply.map(func(r: Dictionary) -> int: return int(r["min_height"]))
+	var mins: Array = repo.army_height_supply.map(func(r: HeightTier) -> int: return r.min_height)
 	assert_gt(mins.size(), 1)
 	for i in range(1, mins.size()):
 		assert_lt(int(mins[i]), int(mins[i - 1]), "row %d is lower than the one before" % i)
@@ -43,8 +43,8 @@ func test_the_table_is_read_highest_first() -> void:
 ## The supply tiers ARE the ground bands, so army_height_supply.csv must never drift from balance.csv.
 func test_the_tiers_match_the_biome_bands() -> void:
 	var by_tier := {}
-	for r: Dictionary in repo.army_height_supply:
-		by_tier[String(r["tier"])] = int(r["min_height"])
+	for r: HeightTier in repo.army_height_supply:
+		by_tier[r.tier] = r.min_height
 	assert_eq(by_tier["hills"], int(repo.bal("map_biome_hill_height")))
 	assert_eq(by_tier["mountains"], int(repo.bal("map_biome_mountain_height")))
 	assert_eq(by_tier["peak"], int(repo.bal("map_biome_peak_height")))
