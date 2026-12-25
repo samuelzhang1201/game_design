@@ -48,8 +48,8 @@ func test_world_radius_is_the_engines_metres_over_the_packs_scale() -> void:
 	assert_eq(ArmyRoute.metres_per_pack_px(repo), 1000, "the pack's measure")
 	assert_almost_eq(Map3DUnitScout.world_radius(repo, WORLD, 30000), 1500.0, 0.001, "cavalry")
 	assert_almost_eq(Map3DUnitScout.world_radius(repo, WORLD, 15000), 750.0, 0.001, "infantry")
-	assert_eq(int((repo.army_scouting["cavalry"] as Dictionary)["scout_km"]), 30)
-	assert_eq(int((repo.army_scouting["infantry"] as Dictionary)["scout_km"]), 15)
+	assert_eq(repo.arm_rules["cavalry"].scout_km, 30)
+	assert_eq(repo.arm_rules["infantry"].scout_km, 15)
 
 
 ## The shader reads a point's share of the arc and of the radius off its UV.

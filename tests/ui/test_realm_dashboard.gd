@@ -36,7 +36,7 @@ func test_charts_carry_engine_truth() -> void:
 		"economy.kingdoms.player_realm.rural_population"))
 	assert_eq(d.resource_text("population"), RealmDashboard.compact(people), "the crown's own people are counted")
 	assert_lt(people, realm_rural, "the crown's people are fewer than the realm's")
-	assert_eq(d.host_line().text.split(" · ").size(), session.kernel.data.world_table("military", "unit_types").size(),
+	assert_eq(d.host_line().text.split(" · ").size(), session.kernel.data.arms.size(),
 		"the host's line names every unit type")
 	var provs := d.provinces_chart().rows
 	assert_eq(provs.size(), mini(own.size(), int(session.kernel.data.bal("dashboard_max_provinces"))))
@@ -54,7 +54,7 @@ func test_refreshes_on_state_change() -> void:
 func test_every_shown_resource_and_unit_has_an_icon_with_a_tooltip() -> void:
 	session.run(&"start_campaign", [42])
 	for key in RealmDashboard.RESOURCES + RealmDashboard.TEMPER + TopBar.ORDER \
-			+ session.kernel.data.world_table("military", "unit_types").keys():
+			+ session.kernel.data.arms.keys():
 		var row: Dictionary = session.kernel.data.resource_icons.get(String(key), {})
 		assert_false(row.is_empty(), "%s has a resource_icons.csv row" % key)
 		assert_ne(String(row["tooltip"]), "", "%s explains itself" % key)
@@ -118,7 +118,7 @@ func test_the_host_counts_live_people() -> void:
 	var fleet_people := 0
 	for regiment: Unit in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
 		var code := regiment.regiment_code
-		fleet_people += regiment.fleet * int(session.kernel.data.world_row("military", "unit_types", "fleet").crew)
+		fleet_people += regiment.fleet * session.kernel.data.arms["fleet"].crew
 		if regiment.fleet > 0 and fleet_code == "":
 			fleet_code = code
 	assert_ne(fleet_code, "")

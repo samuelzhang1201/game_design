@@ -62,7 +62,7 @@ func _entry(state: GameState, key: String, law: String) -> LawVersion:
 func _set_men(sizes: Dictionary) -> void:
 	for code: String in _land_units():
 		var row := Unit.edit_of(s, code)
-		for arm: String in repo.world_table("military", "unit_types"):
+		for arm: String in repo.arms:
 			row.set_men(arm, 0)
 		row.infantry = int(sizes.get(code, 0))
 		assert_true(Personnel.replace(repo, s, code, int(sizes.get(code, 0))).is_ok())

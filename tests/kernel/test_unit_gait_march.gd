@@ -17,8 +17,8 @@ func _fixture(supplies: int) -> Dictionary:
 	state.foes.clear()
 	state.ai_hosts.clear()
 	state.battles.clear()
-	for arm: String in repo.army_speed:
-		repo.army_speed[arm] = 1
+	for arm in repo.arm_rules:
+		repo.arm_rules[arm].km_per_day = 1
 	repo.balance["army_clearance_on"] = 0.0
 	var codes: Array = state.regiments.keys()
 	codes.sort()

@@ -80,7 +80,7 @@ static func _power_of_counts(repo: DataRepository, arms: Dictionary, heads: int,
 	var training_f := int(repo.bal("army_training_base_permille")) + training * int(repo.bal("army_training_step_permille"))
 	var morale_f := int(repo.bal("army_morale_base_permille")) + morale * int(repo.bal("army_morale_step_permille"))
 	var total := 0
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		var n := int(float(arms.get(arm, 0)))
 		if n <= 0:
 			continue
@@ -133,6 +133,6 @@ static func battle_odds(repo: DataRepository, state: GameState, attacker_code: S
 static func power_of_personnel(repo: DataRepository, people: Dictionary, fit: int, training: int,
 		morale: int, stance: String, terrain: String, works: String) -> int:
 	var heads := 0
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		heads += int(people.get(arm, 0))
 	return _power_of_counts(repo, people, heads, fit, training, morale, stance, terrain, works)

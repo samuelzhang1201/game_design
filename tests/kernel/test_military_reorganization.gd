@@ -171,7 +171,7 @@ func test_one_ship_larger_than_cap_keeps_water_point_and_empty_fleet_child() -> 
 	Unit.edit_of(state, original).is_naval = true
 	Unit.edit_of(state, original).source_parts[0].arm = "fleet"
 	Unit.edit_of(state, original).source_parts[0].equipment_count = 1
-	Unit.edit_of(state, original).source_parts[0].crew_per_element = int(repo.world_row("military", "unit_types", "fleet").crew)
+	Unit.edit_of(state, original).source_parts[0].crew_per_element = repo.arms["fleet"].crew
 	var at := Vector2i.ZERO
 	for cell: Dictionary in repo.cells.values():
 		if MapTerrain.is_sea(cell):
@@ -238,7 +238,7 @@ func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
 	var town: String = repo.kingdoms[realm].capital_burg
 	var origin: String = repo.burgs[town].province_code
 	var at := ArmyGround.town_point_m(repo, town)
-	repo.world_table("military", "unit_types").cavalry.crew = "2"
+	repo.arms["cavalry"].crew = 2
 	row.cavalry = 599
 	row.set_parts([{"regiment_code": "saved_source", "province_code": origin, "arm": "cavalry", "equipment_count": 599, "crew_per_element": 2}])
 	ArmySplit.put(repo, row, at)
@@ -258,7 +258,7 @@ func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
 	state.world[MilitaryPopulation.path(origin, "rural_population")] = 100_000
 	repo.balance.army_living_cap_men = 1800
 	repo.balance.recruitment_eligible_permille = 1000
-	repo.recruitment.cavalry = {"commoner_gold": "2", "noble_gold": "10", "commander_gold": "0", "equipment_gold_per_element": "3", "build_days": "2", "requires_port": "0"}
+	repo.arm_rules["cavalry"].hire = SuiteData.filled(ArmRule.Hire.new(), {"commoner_gold": 2, "noble_gold": 10, "equipment_gold": 3, "build_days": 2})
 	var request := RecruitmentProject.Request.of({"request_id": "legacy-paid", "mode": "reinforce", "unit_code": original, "total": 2,
 		"noble_permille": 0, "source_province": origin, "source_population_field": "rural_population",
 		"assembly_town": town, "commander_id": state.military_rosters[original].commander_id})

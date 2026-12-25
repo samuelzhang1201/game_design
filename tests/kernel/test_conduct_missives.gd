@@ -94,7 +94,7 @@ func test_stripped_bare_event_names_the_last_taker() -> void:
 	var last := String(units[1])
 	var prov := H.home_province(repo, state)
 	var row := Unit.edit_of(state, first)
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		row.set_men(arm, 0)
 	row.infantry = 1000
 	repo.balance["army_supply_per_head_permille"] = 10000 # 1000 commoners use 10000 a month.

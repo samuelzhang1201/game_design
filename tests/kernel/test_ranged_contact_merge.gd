@@ -23,7 +23,7 @@ func _fixture(gap := 3300) -> Dictionary:
 	var positions := {p1: Vector2i(4000, 1000), f1: Vector2i(900, 1000),
 		f2: Vector2i(4000 + gap, 1000), p2: Vector2i(7100 + gap, 1000)}
 	for code: String in positions:
-		for arm: String in repo.world_table("military", "unit_types"):
+		for arm: String in repo.arms:
 			Unit.edit_of(state, code).set_men(arm, 0)
 		Unit.edit_of(state, code).set_men("archers" if code == p1 else "infantry", 40)
 		Personnel.replace(repo, state, code, 40)

@@ -58,13 +58,13 @@ func _place(c: String, province: String) -> void:
 
 func _men(c: String, n: int) -> void:
 	var row := Unit.edit_of(state, c)
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		row.set_men(arm, 0)
 	row.infantry = n
 	var source := row.source_parts[0].clone() as Unit.Part
 	source.arm = "infantry"
 	source.equipment_count = n
-	source.crew_per_element = int(repo.world_row("military", "unit_types", "infantry").crew)
+	source.crew_per_element = repo.arms["infantry"].crew
 	row.source_parts = [source]
 	assert_true(Personnel.replace(repo, state, c, n).is_ok())
 

@@ -141,7 +141,7 @@ func test_refill_prefers_infantry_then_the_earlier_code_then_the_larger() -> voi
 		if c != a and c != b:
 			Regiment.edit_of(s, c).camp_town = ""
 	s.town_seat.erase(town)
-	var arms: Array = repo.world_table("military", "unit_types").keys()
+	var arms: Array = repo.arms.keys()
 	var rows := func(ia: int, ib: int, other_a: int, other_b: int) -> void:
 		for unit: String in arms:
 			Unit.edit_of(s, a).set_men(unit, 0)

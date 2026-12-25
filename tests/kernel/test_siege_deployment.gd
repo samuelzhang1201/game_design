@@ -98,13 +98,13 @@ func test_deployed_columns_can_be_attacked_in_the_field() -> void:
 
 func _plain_power(code: String, men: int) -> void:
 	var row := Unit.edit_of(s, code)
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		row.set_men(arm, 0)
 	row.infantry = men
 	var source := row.source_parts[0].clone() as Unit.Part
 	source.arm = "infantry"
 	source.equipment_count = men
-	source.crew_per_element = int(repo.world_row("military", "unit_types", "infantry").crew)
+	source.crew_per_element = repo.arms["infantry"].crew
 	row.source_parts = [source]
 	assert_true(People.move(repo, s, code, "fit", "released", MilitaryRoster.fit(s, code), "resize:" + code).is_ok())
 	assert_true(People.enlist(repo, s, code, men, "raise:" + code).is_ok())

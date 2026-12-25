@@ -19,7 +19,7 @@ func test_every_biome_of_the_pack_names_a_terrain() -> void:
 
 
 func test_every_arm_has_matchups() -> void:
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		assert_true(repo.army_matchups.has(arm), "%s has matchups" % arm)
 		assert_gt((repo.army_matchups[arm] as Array).size(), 0)
 		for m: Dictionary in repo.army_matchups[arm]:

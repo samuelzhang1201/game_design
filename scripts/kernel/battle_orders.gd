@@ -224,7 +224,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Battl
 
 static func _equipment(repo: DataRepository, reg: Unit) -> Dictionary:
 	var equipment := {}
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		equipment[arm] = reg.men(arm)
 	return equipment
 

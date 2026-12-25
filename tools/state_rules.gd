@@ -94,7 +94,7 @@ static func __rosters(repo: DataRepository, state: GameState, out: Array[String]
 	for code: String in state.army_roster:
 		var row: Unit = state.army_roster[code]
 		__want(out, row.is_naval or state.military_rosters.has(code), "unit %s has no people's roster" % code)
-		for arm: String in repo.world_table("military", "unit_types"):
+		for arm: String in repo.arms:
 			__want(out, row.men(arm) >= 0, "%s has %s %s" % [code, row.get(arm), arm])
 
 

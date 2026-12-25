@@ -35,7 +35,7 @@ func test_the_palette_has_every_ink_the_room_draws() -> void:
 
 
 func test_every_drill_names_a_known_clip_and_real_arms() -> void:
-	var arms: Dictionary = repo.world_table("military", "unit_types")
+	var arms: Dictionary = repo.arms
 	assert_gt(repo.war_drills.size(), 0)
 	for row: Dictionary in repo.war_drills:
 		assert_true(String(row["clip"]) in ["MARCH", "STANDBY", "GARRISON", "ATTACK", "DEFEND"], String(row["key"]))
@@ -44,7 +44,7 @@ func test_every_drill_names_a_known_clip_and_real_arms() -> void:
 
 
 func test_every_equipment_row_names_a_real_arm() -> void:
-	var arms: Dictionary = repo.world_table("military", "unit_types")
+	var arms: Dictionary = repo.arms
 	assert_gt(repo.war_equipment.size(), 0)
 	for row: Dictionary in repo.war_equipment:
 		assert_true(arms.has(String(row["arm"])), String(row["part"]))

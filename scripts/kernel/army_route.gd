@@ -5,14 +5,14 @@ extends RefCounted
 ## The day's walking is ArmyMarch.
 
 
-## The km a day a regiment's SLOWEST arm marches (data/army/army_speed.csv): horse
+## The km a day a regiment's SLOWEST arm marches (ArmRule.km_per_day): horse
 ## waits for foot, and everyone waits for the guns. 0 for an empty banner.
 static func base_pace_km(repo: DataRepository, reg: Unit) -> int:
 	var slowest := 0
-	for arm: String in repo.army_speed:
+	for arm in repo.arm_rules:
 		if reg.men(arm) <= 0:
 			continue
-		var km := int(repo.army_speed[arm])
+		var km := repo.arm_rules[arm].km_per_day
 		if slowest == 0 or km < slowest:
 			slowest = km
 	return slowest

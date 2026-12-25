@@ -143,7 +143,7 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 	var f := _foe_code()
 	# Isolate stance timing from whether ranged personnel have a legal shot.
 	var fit := ArmySystem.fit_count(repo, s, p)
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		Unit.edit_of(s, p).set_men(arm, 0)
 	Unit.edit_of(s, p).infantry = fit
 	var e: Regiment = s.regiments[p]

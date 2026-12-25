@@ -15,8 +15,8 @@ var keeper := ""    # another, at its home town: no way leads round it
 
 func before_each() -> void:
 	data = SuiteData.flat_ground(SuiteData.repo())
-	for arm: String in data.army_speed:
-		data.army_speed[arm] = 100
+	for arm in data.arm_rules:
+		data.arm_rules[arm].km_per_day = 100
 	s = SuiteData.campaign(data, 44)
 	engine = TickEngine.new(data)
 	HouseLevies.ensure(data, s)

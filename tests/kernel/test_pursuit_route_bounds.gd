@@ -206,8 +206,8 @@ func test_border_query_is_pure_and_includes_multiple_provinces() -> void:
 
 func _isolate_clearance(f: Dictionary, blocker: String, at: Vector2i) -> void:
 	f.repo.balance["army_clearance_on"] = 1
-	for arm: String in f.repo.army_clearance:
-		f.repo.army_clearance[arm] = 20
+	for arm in f.repo.arm_rules:
+		f.repo.arm_rules[arm].clear_m = 20
 	for code: String in f.state.army_roster.keys():
 		if code not in [f.code, blocker]:
 			f.state.army_roster.erase(code)

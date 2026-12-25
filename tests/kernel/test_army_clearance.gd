@@ -26,8 +26,8 @@ func before_each() -> void:
 
 
 func _pace(km: int) -> void:
-	for arm in repo.army_speed:
-		repo.army_speed[arm] = km
+	for arm in repo.arm_rules:
+		repo.arm_rules[arm].km_per_day = km
 
 
 ## The player's land units of INFANTRY with 400 men or more, in code order (a

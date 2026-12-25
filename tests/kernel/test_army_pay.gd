@@ -20,7 +20,7 @@ func before_each() -> void:
 	s.military_events.clear()
 	s.tick = 2
 	s.day = 1
-	data.world_table("military", "unit_types")["infantry"]["crew"] = "1"
+	data.arms["infantry"].crew = 1
 	for province: String in MapManors.controlled_provinces(data, s):
 		crown_reg = _raised_in(province)
 		if crown_reg != "":
@@ -51,9 +51,9 @@ func _raised_in(province: String) -> String:
 ## `n` commoners and `nobles` nobles under `code`'s banner, in `arm`.
 func _men(code: String, n: int, nobles := 0, arm := "infantry") -> void:
 	var row := Unit.edit_of(s, code)
-	for a: String in data.world_table("military", "unit_types"):
+	for a: String in data.arms:
 		row.set_men(a, 0)
-	data.world_table("military", "unit_types")[arm]["crew"] = "1"
+	data.arms[arm].crew = 1
 	row.set_men(arm, n + nobles)
 	s.world["economy.provinces.%s.rural_population" % crown_home] = 100000
 	var recruits: Array[MilitaryCohort] = [MilitaryCohort.of("c_" + code, code, crown_home, "rural_population", "commoner", n)]

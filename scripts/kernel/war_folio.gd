@@ -146,7 +146,7 @@ static func arms_of(repo: DataRepository, state: GameState, code: String) -> Arr
 	var out: Array = []
 	if reg == null:
 		return out
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		var n := reg.men(arm)
 		if n > 0:
 			out.append({"arm": arm, "heads": n})

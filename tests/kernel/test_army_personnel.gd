@@ -23,10 +23,10 @@ func before_each() -> void:
 			code = c
 			break
 	var row := Unit.edit_of(state, code)
-	for arm: String in repo.world_table("military", "unit_types"):
+	for arm: String in repo.arms:
 		row.set_men(arm, 0)
 	row.infantry = 100
-	repo.world_table("military", "unit_types")["infantry"]["crew"] = "1"
+	repo.arms["infantry"].crew = 1
 	province = MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm"))[0]
 	state.world["economy.provinces.%s.rural_population" % province] = 10000
 	repo.balance["recruitment_eligible_permille"] = 1000
@@ -49,9 +49,9 @@ func _move(id: String, from_status: String, to_status: String, count: int, unit 
 	assert_true(result.is_ok(), str(result.error))
 
 func test_crew_capacity_does_not_multiply_full_strength_equipment_power() -> void:
-	var types := repo.world_table("military", "unit_types")
-	types["fleet"]["crew"] = "100"
-	types["artillery"]["crew"] = "8"
+	var types := repo.arms
+	types["fleet"].crew = 100
+	types["artillery"].crew = 8
 	assert_eq(ArmySystem.headcount(repo, Unit.from_row({"fleet": 1})), 100)
 	assert_eq(ArmySystem.headcount(repo, Unit.from_row({"artillery": 2})), 16)
 	assert_eq(ArmyPower.power_of_arms(repo, {"fleet": 10}, 1000, 0, 0, "attack", "", ""), 10)

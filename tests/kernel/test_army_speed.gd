@@ -18,7 +18,9 @@ func before_each() -> void:
 	repo = SuiteData.flat_ground(SuiteData.repo())
 	# Fix the table and weights so the hand sums below hold whatever the
 	# design data is tuned to later.
-	repo.army_speed = {"infantry": 20, "archers": 22, "cavalry": 40, "artillery": 12, "fleet": 100}
+	var paces := {"infantry": 20, "archers": 22, "cavalry": 40, "artillery": 12, "fleet": 100}
+	for arm: String in paces:
+		repo.arm_rules[arm].km_per_day = paces[arm]
 	repo.balance["army_speed_w_arm"] = 40.0
 	repo.balance["army_speed_w_supply"] = 25.0
 	repo.balance["army_speed_w_morale"] = 20.0
@@ -27,8 +29,8 @@ func before_each() -> void:
 
 func test_every_arm_has_a_pace() -> void:
 	var fresh := SuiteData.repo()
-	for arm: String in fresh.world_table("military", "unit_types"):
-		assert_gt(int(fresh.army_speed.get(arm, 0)), 0, arm + " has a km/day in army_speed.csv")
+	for arm: String in fresh.arms:
+		assert_gt(fresh.arm_rules[arm].km_per_day, 0, arm + " has a km/day in army_speed.csv")
 
 
 func test_readiness_is_the_weighted_mean_of_the_four_scores() -> void:

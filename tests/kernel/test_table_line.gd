@@ -39,3 +39,16 @@ func test_a_quoted_cell_keeps_its_comma() -> void:
 
 func test_a_table_saved_on_windows_reads_the_same() -> void:
 	assert_eq(_read("name,souls\r\nAsh,12\r\nElm,3\r\n"), [["Ash", 12], ["Elm", 3]])
+
+
+func test_an_arm_with_no_crew_or_a_price_below_0_does_not_open_the_game() -> void:
+	var f := FileAccess.open(_path, FileAccess.WRITE)
+	f.store_string("unit_code,label,type,rural_rate,urban_rate,crew,separate\nhorse,Horse,mounted,0.1,0,0,0\n")
+	f.close()
+	assert_false(DataCsv.read_lines(_path, func(line: CsvLine) -> void: Arm.of(line)))
+	assert_eq(DataRepository.last_error, "lines/towns.csv row 2, column crew: an arm needs a crew")
+	f = FileAccess.open(_path, FileAccess.WRITE)
+	f.store_string("arm,commoner_gold,noble_gold,commander_gold,equipment_gold_per_element,build_days,requires_port\nhorse,2,-1,0,0,3,0\n")
+	f.close()
+	assert_false(DataCsv.read_lines(_path, func(line: CsvLine) -> void: ArmRule.Hire.of(line)))
+	assert_eq(DataRepository.last_error, "lines/towns.csv row 2, column noble_gold: -1 is below 0")

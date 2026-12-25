@@ -40,7 +40,7 @@ func test_the_host_opens_from_a_regiments_card_and_closes_back() -> void:
 	assert_lt(panel.get_global_rect().end.x,
 		(screen.find_child("MapPanel", true, false) as Control).get_global_rect().get_center().x,
 		"the left column (lying over the map), not the right slot")
-	var units: Array = session.kernel.data.world_table("military", "unit_types").keys()
+	var units: Array = session.kernel.data.arms.keys()
 	assert_eq(panel.arms_chart().rows.size(), units.size(), "one bar per arm")
 	for row in panel.arms_chart().rows:
 		assert_ne(row.dimension, "", "each arm carries its dimension (its art)")

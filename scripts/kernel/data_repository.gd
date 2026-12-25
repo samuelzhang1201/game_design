@@ -12,7 +12,6 @@ var founding: Array[Dictionary] = []
 var roles: Array[Dictionary] = []
 ## Explicit military eligibility, separate from a character's presentation category.
 var commanders: Dictionary = {}
-var recruitment: Dictionary = {}
 var noble_quality: Dictionary = {}
 var relationships: Array[Dictionary] = []
 var regions: Dictionary = {}
@@ -227,26 +226,15 @@ var event_presenters: Dictionary = {}
 ## slots: [Vector2]}] — how many tin figures a regiment's WAR ROOM piece and its
 ## folio's diagram show by its strength (WarFolio.figures).
 var army_formations: Array = []
-## data/army/army_split.csv: the arms a
-## regiment splits into, in file order: [{arm, start_ring, code_word,
-## label_word, pooled}]; a POOLED arm is one unit a kingdom, at its capital.
-var army_split: Array = []
-## data/army/army_scouting.csv:
-## arm -> {scout_km, arc_deg}, the sector a marching crown unit sees ahead of it
-## (Sighting.scout_shape).
-var army_scouting: Dictionary = {}
+## How the game treats each arm, in the arms' own order (data/army/army_speed.csv's).
+var arm_rules: Dictionary[String, ArmRule] = {}
 ## data/army/task_kinds.csv: kind -> {label, needs_target: bool,
 ## default_encounter, allowed_encounters: Array}.
 var task_kinds: Dictionary = {}
-## data/army/army_clearance.csv: arm -> the clearance radius in whole metres.
-var army_clearance: Dictionary = {}
 ## data/army/unit_footprints.csv: arm -> its calibrated circles and fixed ten-home extents, in simulation metres.
 var unit_footprints: Dictionary = {}
 ## data/army/army_camp_blocked.csv: terrain -> true where no unit makes camp (ArmyGround).
 var army_camp_blocked: Dictionary = {}
-## data/army/army_speed.csv: arm -> km a day (int), the arm's own march
-## (ArmyRoute.base_pace_km).
-var army_speed: Dictionary = {}
 ## data/army/army_height_supply.csv: [{tier, min_height, supply_permille}],
 ## highest min_height first (Elevation.tier_of reads the first it reaches).
 var army_height_supply: Array = []
@@ -412,6 +400,8 @@ var facts: Array[Dictionary] = []
 var kingdoms: Dictionary[String, Kingdom] = {}
 var provinces: Dictionary[String, Province] = {}
 var burgs: Dictionary[String, Burg] = {}
+## The arms the pack has soldiers of, in its order.
+var arms: Dictionary[String, Arm] = {}
 ## kingdom_code -> Array of PackedVector2Array: each kingdom's closed border
 ## loops in native map coordinates (borders.csv, read by MapOwnership).
 var borders: Dictionary = {}
@@ -503,7 +493,6 @@ const WORLD_TABLE_SPECS := [
 	["economy", "market_goods", ["market_id", "good_code"], ["market_id", "good_code"], ":"],
 	["economy", "production", ["burg_code", "good_code"], ["burg_code", "good_code"], ":"],
 	["military", "regiments", ["regiment_code", "kingdom_code"], ["regiment_code"], ""],
-	["military", "unit_types", ["unit_code"], ["unit_code"], ""],
 	["society", "cultures", ["culture_code", "label"], ["culture_code"], ""],
 	["society", "religions", ["religion_code", "label"], ["religion_code"], ""],
 	["society", "zones", ["zone_code", "label", "type"], ["zone_code"], ""],
@@ -844,8 +833,9 @@ func __read_word_rows(dir: String) -> bool:
 ## the member its `field` names; null when there is no such member.
 func mirrored_rows(m: Dictionary) -> Variant:
 	var table := String(m["table"])
-	var held: Variant = world_table(table.get_slice("/", 0), table.get_slice("/", 1)) if table.contains("/") \
-		else get(String(m["field"]))
+	var field := String(m["field"])
+	var held: Variant = get(field) if field != "" \
+		else world_table(table.get_slice("/", 0), table.get_slice("/", 1))
 	return (held as Dictionary).values() if held is Dictionary else held
 
 

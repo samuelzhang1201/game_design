@@ -109,7 +109,7 @@ func test_new_royal_delivery_invalidates_pending_general_without_affecting_curre
 func _ready_for_wedge(f: Dictionary) -> void:
 	Regiment.edit_of(f.state, f.a).morale = 100
 	Regiment.edit_of(f.state, f.a).training = 100
-	for arm: String in f.repo.world_table("military", "unit_types"):
+	for arm: String in f.repo.arms:
 		Unit.edit_of(f.state, f.a).set_men(arm, 0)
 	Unit.edit_of(f.state, f.a).infantry = 600
 

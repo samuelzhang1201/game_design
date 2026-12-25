@@ -23,7 +23,7 @@ func _fixture(merge := true) -> Dictionary:
 		e.x_m = at[code].x
 		e.y_m = at[code].y
 		# Isolate agreement/power-share arithmetic from ranged fire.
-		for arm: String in repo.world_table("military", "unit_types"):
+		for arm: String in repo.arms:
 			Unit.edit_of(state, code).set_men(arm, 0)
 		Unit.edit_of(state, code).infantry = 40
 		Personnel.replace(repo, state, code, 40)

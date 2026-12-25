@@ -19,8 +19,9 @@ static func roster(repo: DataRepository, state: GameState = null) -> Dictionary[
 ## arm order, then the rest (the fleets) by code.
 static func ordered(repo: DataRepository, state: GameState, codes: Array) -> Array:
 	var arm_at: Dictionary = {}
-	for i in repo.army_split.size():
-		arm_at[String(repo.army_split[i]["arm"])] = i
+	for arm in repo.arm_rules:
+		if repo.arm_rules[arm].split != null:
+			arm_at[arm] = arm_at.size()
 	var key := func(c: String) -> String:
 		var r := Units.row(repo, c, state)
 		var rank := 3
@@ -64,7 +65,7 @@ static func under_arms(heads: int, st: Dictionary) -> int:
 
 ## Live people by arm; mixed legacy units attribute unspecified losses proportionally.
 static func personnel_by_arm(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
-	var arms := repo.world_table("military", "unit_types").keys()
+	var arms := repo.arms.keys()
 	var counts: Dictionary = {}
 	for arm: String in arms:
 		counts[arm] = 0
@@ -73,7 +74,7 @@ static func personnel_by_arm(repo: DataRepository, state: GameState, realm: Stri
 		var people := living_count(repo, state, code)
 		var weights: Array = []
 		for arm: String in arms:
-			weights.append(reg_row.men(arm) * int(repo.world_row("military", "unit_types", arm).get("crew", 0)))
+			weights.append(reg_row.men(arm) * repo.arms[arm].crew)
 		var shares := BattleRounds.apportion(weights, people)
 		for i in arms.size():
 			counts[arms[i]] += int(shares[i])

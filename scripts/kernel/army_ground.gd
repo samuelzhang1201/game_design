@@ -34,12 +34,10 @@ static func slot_m(centre_m: Vector2i, axial: Vector2i, spacing: int) -> Vector2
 		int(round(spacing * axial.y * sqrt(3.0) / 2.0)))
 
 
-## The first ring an arm camps on (data/army/army_split.csv); 1 for an arm with no row.
+## The first ring an arm camps on; 1 for an arm that has none of its own.
 static func start_ring(repo: DataRepository, arm: String) -> int:
-	for row: Dictionary in repo.army_split:
-		if String(row["arm"]) == arm:
-			return int(row["start_ring"])
-	return 1
+	var rule: ArmRule = repo.arm_rules.get(arm)
+	return rule.split.start_ring if rule != null and rule.split != null else 1
 
 
 ## Whether the clearance rule is on (army_clearance_on).
@@ -47,9 +45,9 @@ static func clearance_on(repo: DataRepository) -> bool:
 	return int(repo.bal("army_clearance_on")) > 0
 
 
-## An arm's clearance radius in whole metres (data/army/army_clearance.csv); 0 off.
+## An arm's clearance radius in whole metres (ArmRule.clear_m); 0 off.
 static func arm_radius(repo: DataRepository, arm: String) -> int:
-	return int(repo.army_clearance.get(arm, 0)) if clearance_on(repo) else 0
+	return repo.arm_rules[arm].clear_m if clearance_on(repo) and repo.arm_rules.has(arm) else 0
 
 
 ## A unit's clearance radius: its chief arm's (a royal unit too); a fleet's 0.
@@ -62,7 +60,7 @@ static func unit_radius(repo: DataRepository, reg: Unit) -> int:
 ## The largest radius of any arm.
 static func max_radius(repo: DataRepository) -> int:
 	var best := 0
-	for arm: String in repo.army_clearance:
+	for arm: String in repo.arm_rules:
 		best = maxi(best, arm_radius(repo, arm))
 	return best
 

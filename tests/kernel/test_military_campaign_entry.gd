@@ -28,7 +28,7 @@ func _single_source(arm: String, equipment: int) -> DataRepository:
 		if (String(row.get("is_naval", "0")) == "1") == (arm == "fleet"):
 			source = row.duplicate(true)
 			break
-	for kind: String in repo.world_table("military", "unit_types"): source[kind] = "0"
+	for kind: String in repo.arms: source[kind] = "0"
 	source[arm] = str(equipment)
 	rows.clear()
 	rows[String(source.regiment_code)] = source
@@ -41,7 +41,7 @@ func test_opening_all_arms_preserve_source_people_equipment_and_seed() -> void:
 		["infantry", 1001, 1, [501, 500]], ["artillery", 313, 8, [626, 626, 626, 626]],
 		["fleet", 25, 100, [625, 625, 625, 625]]]:
 		var repo := _single_source(example[0], example[1])
-		repo.world_row("military", "unit_types", example[0])["crew"] = str(example[2])
+		repo.arms[example[0]].crew = example[2]
 		var state := CampaignFactory.new_campaign(repo, 42)
 		assert_not_null(state, CampaignFactory.last_error)
 		if state == null: continue

@@ -20,26 +20,22 @@ static func composition(total: int, noble_permille: int, cap_permille: int) -> P
 
 ## Equipment quantities remain equipment: a ship's crew is not another ship.
 ## The people a unit's equipment needs: its men by arm times each arm's crew; -1 when a count
-## or a crew is not a whole number.
+## is below 0.
 static func unit_capacity(repo: DataRepository, unit: Unit) -> int:
 	var total := 0
-	var types := repo.world_table("military", "unit_types")
-	for code: String in types:
-		var row: Dictionary = types[code]
-		if unit.men(code) < 0 or not ArmySplit.is_whole_count(row.get("crew", 0)) or int(row.get("crew", 0)) <= 0:
+	for arm in repo.arms:
+		if unit.men(arm) < 0:
 			return -1
-		total += unit.men(code) * int(row["crew"])
+		total += unit.men(arm) * repo.arms[arm].crew
 	return total
 
 
 static func personnel_capacity(repo: DataRepository, equipment: Dictionary) -> int:
 	var total := 0
-	var types := repo.world_table("military", "unit_types")
-	for code: String in types:
-		var row: Dictionary = types[code]
-		if not ArmySplit.is_whole_count(equipment.get(code, 0)) or not ArmySplit.is_whole_count(row.get("crew", 0)) or int(row.get("crew", 0)) <= 0:
+	for arm in repo.arms:
+		if not ArmySplit.is_whole_count(equipment.get(arm, 0)):
 			return -1
-		total += int(equipment.get(code, 0)) * int(row["crew"])
+		total += int(equipment.get(arm, 0)) * repo.arms[arm].crew
 	return total
 
 const Population := preload("res://scripts/kernel/military_population.gd")

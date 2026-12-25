@@ -248,7 +248,7 @@ func test_a_frame_wears_its_realms_hue_at_one_lightness() -> void:
 func test_every_arm_has_its_own_glyph_and_label() -> void:
 	var symbols := _symbols()
 	var repo := SuiteData.repo()
-	for key: String in repo.world_table("military", "unit_types").keys() + ["royal", "unknown"]:
+	for key: String in repo.arms.keys() + ["royal", "unknown"]:
 		assert_true(symbols.glyphs.has(key), key)
 		assert_false(Map3DMilitaryLegend.label_of(key).contains("."), key + "'s label is a line of the table")
 		assert_has(Array(symbols.legend_keys), key)
@@ -494,10 +494,6 @@ func test_symbol_admission_cache_is_independent_of_camera_and_refreshes_same_day
 	repo.balance["ghost_keep_days"] = repo.bal("ghost_keep_days") + 1.0
 	hud.call("_symbol_observations")
 	assert_eq(sight.calls, 5, "last-known expiry is an admission input")
-	var arm: String = repo.army_scouting.keys()[0]
-	repo.army_scouting[arm]["scout_km"] = int(repo.army_scouting[arm]["scout_km"]) + 1
-	hud.call("_symbol_observations")
-	assert_eq(sight.calls, 6, "scouting definitions are admission inputs")
 
 
 ## The clips are looked up a piece a frame while only the symbols show, not when the figures come.

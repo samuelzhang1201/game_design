@@ -17216,9 +17216,6 @@ msgstr "赎金付款方必须代表所选战俘的原属王国。"
 msgid "order.refused.recruit_already_assembling"
 msgstr "该部队已有一次付清的集结正在进行。"
 
-msgid "order.refused.recruit_bad_contract"
-msgstr "无效的募兵契约：{field}"
-
 msgid "order.refused.recruit_bad_origin"
 msgstr "募兵需要明确的城镇或乡村来源。"
 

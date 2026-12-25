@@ -110,9 +110,8 @@ static func edit_of(state: GameState) -> WarPlans:
 ## separate force (the fleet), in the pack's order.
 static func arms(repo: DataRepository) -> Array:
 	var out: Array = []
-	var types: Dictionary = repo.world_table("military", "unit_types")
-	for arm: String in types:
-		if String((types[arm] as Dictionary).get("separate", "0")) != "1":
+	for arm in repo.arms:
+		if not repo.arms[arm].separate:
 			out.append(arm)
 	return out
 

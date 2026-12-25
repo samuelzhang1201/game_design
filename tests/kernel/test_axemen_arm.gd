@@ -37,20 +37,20 @@ func test_axe_walls_defence() -> void:
 
 
 func test_axe_recruits_in_three_days() -> void:
-	assert_eq(int(repo.recruitment["axemen"]["build_days"]), 3)
-	assert_eq(int(repo.recruitment["axemen"]["equipment_gold_per_element"]), 1)
+	assert_eq(repo.arm_rules["axemen"].hire.build_days, 3)
+	assert_eq(repo.arm_rules["axemen"].hire.equipment_gold, 1)
 
 
 func test_every_land_arm_has_its_rows() -> void:
-	var split_arms: Array = repo.army_split.map(func(r: Dictionary) -> String: return String(r["arm"]))
-	for arm: String in repo.world_table("military", "unit_types"):
-		if String(repo.world_table("military", "unit_types")[arm]["type"]) == "naval":
+	for arm: String in repo.arms:
+		if repo.arms[arm].type == "naval":
 			continue
-		assert_gt(int(repo.army_speed.get(arm, 0)), 0, arm + " army_speed")
-		assert_true(repo.army_scouting.has(arm), arm + " army_scouting")
-		assert_true(repo.army_clearance.has(arm), arm + " army_clearance")
+		var rule := repo.arm_rules[arm]
+		assert_gt(rule.km_per_day, 0, arm + " army_speed")
+		assert_gt(rule.scout_km, 0, arm + " army_scouting")
+		assert_gt(rule.clear_m, 0, arm + " army_clearance")
 		assert_true(repo.unit_footprints.has(arm), arm + " unit_footprints")
-		assert_true(arm in split_arms, arm + " army_split")
+		assert_not_null(rule.split, arm + " army_split")
 		assert_true(repo.army_art.has(arm), arm + " army_art")
 
 

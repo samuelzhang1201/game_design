@@ -171,12 +171,11 @@ func test_defend_power_is_the_militias_power() -> void:
 	var town := _empty_crown_town(s)
 	assert_ne(town, "", "an empty crown town")
 	var arms := TownMilitia.size(repo, s, town)
-	var types := repo.world_table("military", "unit_types")
 	var elements := {}
 	var men := 0
 	for arm: String in arms:
 		@warning_ignore("integer_division")
-		elements[arm] = int(arms[arm]) / int(types[arm]["crew"])
+		elements[arm] = int(arms[arm]) / repo.arms[arm].crew
 		men += int(arms[arm])
 	var b := repo.burgs[town]
 	var want := ArmyPower.power_of_arms(repo, elements, men, int(repo.bal("army_start_training")),
